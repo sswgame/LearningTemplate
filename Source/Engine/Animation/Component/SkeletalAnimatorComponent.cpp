@@ -17,10 +17,10 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

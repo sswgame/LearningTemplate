@@ -22,7 +22,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
@@ -38,9 +38,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Texture/TextureFormatFamily.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"

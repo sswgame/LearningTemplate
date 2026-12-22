@@ -24,11 +24,11 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/PathRemoval.h"
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Content/AssetGUID.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 namespace sw::editor
 {

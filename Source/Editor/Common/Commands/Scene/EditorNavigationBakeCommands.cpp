@@ -6,7 +6,7 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
@@ -15,11 +15,11 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
-#include "Engine/Navigation/INavMesh.h"
-#include "Engine/Navigation/NavMeshSettings.h"
-#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Navigation/INavMesh.h"
+#include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw::editor
 {

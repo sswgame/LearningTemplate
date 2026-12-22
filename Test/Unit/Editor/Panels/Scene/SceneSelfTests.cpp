@@ -17,11 +17,11 @@
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Scene/SceneViewPanel.h"
 
-#include "Engine/Graphics/RHI/RHIConstants.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/MainWindowSubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
 
 #include "Framework/TestTags.h"
 

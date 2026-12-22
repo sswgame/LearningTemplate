@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"

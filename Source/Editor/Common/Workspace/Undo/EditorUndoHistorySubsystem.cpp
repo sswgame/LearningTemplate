@@ -11,8 +11,8 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/Module/IModuleStateTable.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {

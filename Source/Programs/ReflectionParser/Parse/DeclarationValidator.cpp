@@ -106,7 +106,7 @@ namespace sw
 #define REGISTER_TICK_MODE( Name ) \
     if ( type._tickMode == #Name ) \
         return true;
-#include "Core/Predefined/PredefinedTickMode.xxx"
+#include "Core/ReflectionSchema/PredefinedTickMode.xxx"
 #undef REGISTER_TICK_MODE
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUnknownTickMode", type._site, "REFLECT( TickMode = %# ) on '%#' - TickMode is Batch, Task or Main.", type._tickMode, type._fullyQualifiedName );
         return false;

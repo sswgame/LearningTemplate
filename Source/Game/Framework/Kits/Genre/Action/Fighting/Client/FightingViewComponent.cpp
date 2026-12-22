@@ -7,10 +7,10 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Input/Map/GameInputView.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/Client/FightingHUDViewModel.h"

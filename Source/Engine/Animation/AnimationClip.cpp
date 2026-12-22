@@ -13,8 +13,8 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
-#include "Engine/Content/AssetIO.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Data/Content/AssetIO.h"
 
 namespace sw
 {

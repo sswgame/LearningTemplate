@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 

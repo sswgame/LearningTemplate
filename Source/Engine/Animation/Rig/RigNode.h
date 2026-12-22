@@ -20,8 +20,8 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw
 {

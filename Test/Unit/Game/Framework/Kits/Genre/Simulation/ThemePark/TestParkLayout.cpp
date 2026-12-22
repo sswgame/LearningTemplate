@@ -7,8 +7,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetGUID.h"
+#include "Engine/Data/Content/AssetIndex.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchPack.h"
+#include "Unit/Engine/Data/Content/ScopedScratchPack.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 

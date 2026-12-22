@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
@@ -21,9 +21,9 @@
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
-#include "Engine/Character/Socket/SocketSet.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/Character/Socket/SocketSet.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"

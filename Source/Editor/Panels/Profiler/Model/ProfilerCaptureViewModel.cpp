@@ -10,7 +10,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
 {

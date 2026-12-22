@@ -23,7 +23,7 @@
 #include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 

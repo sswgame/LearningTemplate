@@ -7,14 +7,14 @@
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
 

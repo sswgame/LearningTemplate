@@ -7,7 +7,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/GameAPI.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleRegistrarHeads.h"
 
 #include "Host/ModuleManager/GameHostLoop.h"
 

@@ -16,7 +16,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigFileID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

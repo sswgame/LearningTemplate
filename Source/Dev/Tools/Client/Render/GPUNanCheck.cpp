@@ -5,10 +5,10 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
+#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 
 namespace sw
 {

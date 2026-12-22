@@ -2,7 +2,7 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"

@@ -13,11 +13,11 @@
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
 #include "Editor/Panels/Catalog/Model/CatalogTableEditModel.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/XML/XMLWriter.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/XML/XMLWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestCatalogDocument )
 

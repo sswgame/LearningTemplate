@@ -21,7 +21,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 namespace sw
 {

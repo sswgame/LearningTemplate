@@ -7,7 +7,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Layout/UILayoutPass.h"

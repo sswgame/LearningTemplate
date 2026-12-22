@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/TagComponent.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagComponent.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 

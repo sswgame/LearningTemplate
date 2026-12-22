@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/AnimationCore/IAnimationPlayable.h"
+#include "Engine/Animation/Core/IAnimationPlayable.h"
 
 namespace sw
 {

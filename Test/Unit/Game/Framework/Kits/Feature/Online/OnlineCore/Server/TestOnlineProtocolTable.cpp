@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"

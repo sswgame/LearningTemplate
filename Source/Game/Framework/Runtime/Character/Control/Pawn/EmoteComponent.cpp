@@ -5,9 +5,9 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

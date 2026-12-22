@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
 
 namespace sw
 {

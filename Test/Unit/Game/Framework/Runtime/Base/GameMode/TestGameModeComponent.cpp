@@ -3,23 +3,23 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestGameModeComponent )

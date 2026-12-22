@@ -18,7 +18,7 @@
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
-#include "Engine/Content/AssetGUID.h"
+#include "Engine/Data/Content/AssetGUID.h"
 
 namespace sw
 {

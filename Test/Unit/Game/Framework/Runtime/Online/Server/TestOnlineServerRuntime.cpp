@@ -3,9 +3,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Config/ServerConfig.h"
-#include "Engine/Observability/MetricRegistry.h"
-#include "Engine/Server/ServiceHealthRegistry.h"
+#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
+#include "Engine/Net/Server/ServiceHealthRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"

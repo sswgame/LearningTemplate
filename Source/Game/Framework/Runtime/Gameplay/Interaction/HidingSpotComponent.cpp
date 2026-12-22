@@ -5,11 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"

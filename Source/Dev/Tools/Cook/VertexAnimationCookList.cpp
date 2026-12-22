@@ -5,14 +5,14 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -8,12 +8,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

@@ -2,8 +2,8 @@
 
 #include "Core/Math/DeterministicRandom32.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
@@ -13,7 +13,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 

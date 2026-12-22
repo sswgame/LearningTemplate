@@ -12,7 +12,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

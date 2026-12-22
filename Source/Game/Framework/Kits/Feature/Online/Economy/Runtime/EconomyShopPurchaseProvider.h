@@ -16,7 +16,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 namespace sw

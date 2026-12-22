@@ -24,12 +24,12 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Character/Hit/MeleeSweepHistory.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/World/Character/Hit/MeleeSweepHistory.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"

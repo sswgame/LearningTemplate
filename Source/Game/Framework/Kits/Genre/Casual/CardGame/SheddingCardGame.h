@@ -16,7 +16,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 

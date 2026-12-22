@@ -5,9 +5,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Content/IAssetKindSource.h"
-#include "Engine/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

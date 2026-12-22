@@ -4,10 +4,10 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"

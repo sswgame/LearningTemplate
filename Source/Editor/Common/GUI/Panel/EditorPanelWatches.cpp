@@ -1,13 +1,13 @@
 /**
  * @file EditorPanelWatches.cpp
  * @brief 패널 매니저(`EditorPanelRegistrySubsystem`)의 자동화 감시 값입니다 — `Editor.PanelOpen` · `Editor.PanelDirty` · `Editor.HasPanel`.
- * @details 감시 값 레지스트리(`Engine/Automation/Watch`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 패널 id 를 정하는 전역 변수 `gv_editorWatchPanel` 은 `EditorWatchState.h` 에 있습니다.
+ * @details 감시 값 레지스트리(`Engine/Diagnostics/Automation/Watch`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 패널 id 를 정하는 전역 변수 `gv_editorWatchPanel` 은 `EditorWatchState.h` 에 있습니다.
  */
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"

@@ -17,8 +17,8 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 

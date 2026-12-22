@@ -4,11 +4,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
 

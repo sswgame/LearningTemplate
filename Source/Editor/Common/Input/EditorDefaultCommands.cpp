@@ -39,12 +39,12 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
 
 #include "Engine/Base/Module/IModuleCompiler.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneDocument.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Scene/SceneDocument.h"
 
 namespace sw::editor
 {

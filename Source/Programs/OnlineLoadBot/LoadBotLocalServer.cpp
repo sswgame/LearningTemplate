@@ -5,8 +5,8 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Config/ServerConfig.h"
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
+#include "Engine/System/Config/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"

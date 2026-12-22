@@ -17,9 +17,9 @@
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputRemapSerializer.h"
-#include "Engine/InputCore/Key.h"
+#include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputRemapSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

@@ -12,9 +12,9 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"

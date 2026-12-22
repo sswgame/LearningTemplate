@@ -6,7 +6,7 @@
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
+#include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
 
 SW_TEST_FILE_BEGIN( TestAudioOcclusion )
 

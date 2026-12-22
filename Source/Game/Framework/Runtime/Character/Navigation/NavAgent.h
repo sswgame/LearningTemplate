@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Navigation/INavMover.h"
+#include "Engine/World/Navigation/INavMover.h"
 
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 

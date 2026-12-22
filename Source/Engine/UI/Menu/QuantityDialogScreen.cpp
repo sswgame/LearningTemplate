@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/SliderWidget.h"

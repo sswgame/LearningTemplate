@@ -3,11 +3,11 @@
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Graphics/View/LODView.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Rendering/Graphics/View/LODView.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Graphics/View/LODTestView.h"
+#include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationLODViews )
 

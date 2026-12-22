@@ -5,7 +5,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
@@ -19,9 +19,9 @@
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Character/PoseModifier/PoseModifierComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw::editor
 {

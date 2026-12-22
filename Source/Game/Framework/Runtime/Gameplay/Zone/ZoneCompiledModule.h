@@ -13,9 +13,9 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Behavior/GameplayContext.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneProfile.h"
 

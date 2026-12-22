@@ -5,9 +5,9 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Character/Hit/CharacterRayHit.h"
-#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"

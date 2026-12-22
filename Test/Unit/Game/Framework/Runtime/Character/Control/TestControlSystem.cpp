@@ -6,12 +6,12 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"

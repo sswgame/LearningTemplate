@@ -4,7 +4,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

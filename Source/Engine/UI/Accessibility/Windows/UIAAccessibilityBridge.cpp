@@ -14,13 +14,13 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/Window/GenericWindow.h"
 
 #include <objbase.h> // WIN32_LEAN_AND_MEAN 이면 `interface` 매크로가 없다 — UIAutomation.h 가 쓴다
 #include <UIAutomation.h>

@@ -4,10 +4,10 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Reflection/EnumNameCache.h"

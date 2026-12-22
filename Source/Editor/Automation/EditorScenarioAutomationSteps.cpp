@@ -13,12 +13,12 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationResult.h"
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/IAutomationStepContext.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Editor/Automation/EditorScenarioStepValidation.h"
@@ -33,10 +33,10 @@
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/MainWindowSubsystem.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"

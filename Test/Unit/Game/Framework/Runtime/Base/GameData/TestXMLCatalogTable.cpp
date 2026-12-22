@@ -4,7 +4,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 

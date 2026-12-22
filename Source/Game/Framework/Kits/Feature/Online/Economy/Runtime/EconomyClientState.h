@@ -12,7 +12,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 
 namespace sw
 {

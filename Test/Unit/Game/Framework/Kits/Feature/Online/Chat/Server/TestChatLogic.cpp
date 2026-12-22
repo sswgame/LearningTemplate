@@ -7,13 +7,13 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"

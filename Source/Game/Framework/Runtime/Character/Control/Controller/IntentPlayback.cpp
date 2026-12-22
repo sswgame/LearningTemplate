@@ -6,11 +6,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/TagIndex.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"

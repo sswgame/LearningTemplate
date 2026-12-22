@@ -13,14 +13,14 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Scene/Scene.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {

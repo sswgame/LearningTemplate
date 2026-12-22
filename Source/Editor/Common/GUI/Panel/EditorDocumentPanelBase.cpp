@@ -12,7 +12,7 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

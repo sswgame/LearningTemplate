@@ -13,10 +13,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneTeleportCursor.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"

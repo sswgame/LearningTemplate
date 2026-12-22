@@ -184,7 +184,7 @@ class ToolPolicyTest(unittest.TestCase):
         # CodeGraph 가 색인하지 않는 Source 의 데이터 파일은 그래프로 풀 길이 없으니 막지 않는다
         for path in ("D:/P/Source/Game/Samples/Hub/Online/Hub.online.json", "D:/P/Source/Engine/CMakeLists.txt"):
             self.assertIsNone(self.pre("Read", {"file_path": path}), path)
-        self.assertIn("codegraph-before-reading-source-file", self.find_refusal("Read", {"file_path": "D:/P/Source/Engine/Network/A.inl"}))
+        self.assertIn("codegraph-before-reading-source-file", self.find_refusal("Read", {"file_path": "D:/P/Source/Engine/Net/Network/A.inl"}))
 
     def test_hook_call_latency_is_reported(self):
         """통과하는 Bash 호출 하나의 지연(20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다. 기계 · 부하마다 달라
@@ -270,22 +270,22 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIn("ponytail-before-writing", self.pre("Edit", {"file_path": path})["hookSpecificOutput"]["permissionDecisionReason"], path)
         self.post("Skill", {"skill": "ponytail"})
         self.read_docs("CppStyle", "NamingCpp", "Testing")
-        for path in ("D:/P/Source/Engine/Network/NetConnection.cpp", "D:/P/Source/Foundation/Network/Http/HttpClient.cpp", "D:/P/Source/Engine/UserSettings/LoginTokenStore.cpp",
-                     "D:/P/Scripts/online/receipt_check.py", "D:/P/Test/Unit/Engine/Telemetry/TestCrashUploadAuth.cpp",
+        for path in ("D:/P/Source/Engine/Net/Network/NetConnection.cpp", "D:/P/Source/Foundation/Network/Http/HttpClient.cpp", "D:/P/Source/Engine/Gameplay/UserSettings/LoginTokenStore.cpp",
+                     "D:/P/Scripts/online/receipt_check.py", "D:/P/Test/Unit/Engine/Diagnostics/Telemetry/TestCrashUploadAuth.cpp",
                      # 온라인 서버 · 로그인 · 영수증 · 속도 제한 · 서버 설정(Test/Unit 거울 포함)
                      "D:/P/Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.cpp", "D:/P/Config/Server/Online/Providers/Hub.receipts.json",
-                     "D:/P/Test/Unit/Game/Framework/Runtime/Online/RateLimit/Server/TestRateLimiter.cpp", "D:/P/Source/Engine/Config/NetSendThrottleSettings.h",
-                     "D:/P/Test/Unit/Engine/Server/TestOpsHTTPEndpoint.cpp", "D:/P/Source/Game/Samples/Hub/Online/Server/HubOnlineServer.cpp",
-                     "D:/P/Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresConnection.cpp"):
+                     "D:/P/Test/Unit/Game/Framework/Runtime/Online/RateLimit/Server/TestRateLimiter.cpp", "D:/P/Source/Engine/System/Config/NetSendThrottleSettings.h",
+                     "D:/P/Test/Unit/Engine/Net/Server/TestOpsHTTPEndpoint.cpp", "D:/P/Source/Game/Samples/Hub/Online/Server/HubOnlineServer.cpp",
+                     "D:/P/Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresConnection.cpp"):
             self.assertIn("security-before-online-server", self.find_refusal("Edit", {"file_path": path}), path)
         # 낱말 머리가 아닌 글자 조각(catalogInheritance 의 login, Possession 의 session, Authored)은 걸지 않는다
         self.read_docs("EditorUI", "Rendering")
         for path in ("D:/P/Source/Editor/Panels/Catalog/Model/CatalogInheritanceView.cpp", "D:/P/Source/Game/Framework/Runtime/Character/Control/AutoPlayPossession.cpp",
-                     "D:/P/Test/Unit/Engine/Environment/Fog/TestAuthoredColorBoundary.cpp", "D:/P/Source/Engine/Renderer/Pipeline/RenderPassInputSignature.cpp",
+                     "D:/P/Test/Unit/Engine/World/Environment/Fog/TestAuthoredColorBoundary.cpp", "D:/P/Source/Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.cpp",
                      "D:/P/Source/Core/String/MarkupToken.h", "D:/P/Source/Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"):
             self.assertIsNone(self.pre("Edit", {"file_path": path}), path)
         self.post("Skill", {"skill": "security-and-hardening"})
-        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Engine/Network/NetConnection.cpp"}))
+        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Engine/Net/Network/NetConnection.cpp"}))
 
     def test_merge_doc_is_forced_and_debug_skill_is_not_asked_per_edit(self):
         """검증 · push · 병합 · 작업자 띄우기는 Integration.md 를 읽은 뒤에만 된다(2026-12-12 사용자 지적: 문서 · 스킬 누락). 읽기만 하는 종류는 묻지 않는다.
@@ -408,7 +408,7 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
 
     def test_any_of_requirement(self):
-        target = {"file_path": "D:/P/Source/Engine/Graphics/RHI/Vulkan/V.cpp"}
+        target = {"file_path": "D:/P/Source/Engine/Rendering/Graphics/RHI/Vulkan/V.cpp"}
         self.read_docs("CppStyle", "Rendering")
         self.post("Skill", {"skill": "ponytail"})
         self.assertIsNotNone(self.pre("Edit", target))
@@ -446,7 +446,7 @@ class ToolPolicyTest(unittest.TestCase):
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Engine/Audio/TypeRegistry.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveOpsReload.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"}),
-                                 ("Write", {"file_path": os.path.join(hook_policy.PROJECT_ROOT, "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.h")}),  # 있는 파일은 다시 써도 된다. 경로는 move-source 가 고치게 한 글로 적는다
+                                 ("Write", {"file_path": os.path.join(hook_policy.PROJECT_ROOT, "Source/Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h")}),  # 있는 파일은 다시 써도 된다. 경로는 move-source 가 고치게 한 글로 적는다
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"})):
             self.assertIsNone(self.pre(tool, tool_input), (tool, tool_input))
 
@@ -542,8 +542,8 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "ponytail"})
         self.post("Skill", {"skill": "source-driven-development"})
         self.read_docs("CppStyle")
-        self.assertIn("doc-platform-before-platform", self.find_refusal("Edit", {"file_path": "D:/P/Source/Engine/Platform/Android/AndroidInput.cpp"}))
-        self.assertIn("doc-rendering-before-render", self.find_refusal("Edit", {"file_path": "D:/P/Source/Engine/Renderer/Pipeline/Pass.cpp"}))
+        self.assertIn("doc-platform-before-platform", self.find_refusal("Edit", {"file_path": "D:/P/Source/Engine/Platform/Input/Android/AndroidInput.cpp"}))
+        self.assertIn("doc-rendering-before-render", self.find_refusal("Edit", {"file_path": "D:/P/Source/Engine/Rendering/Renderer/Pipeline/Pass.cpp"}))
         for command in ("build/Ninja-Release/Bin/App.exe -gv_profileFrames=300", "ctest -R Benchmark"):
             self.assertIn("perf-skill-before-perf-work", self.find_refusal("Bash", {"command": command}), command)
         self.assertNotIn("perf-skill-before-perf-work", self.find_refusal("Bash", {"command": "git commit -q -F msg.txt"}))

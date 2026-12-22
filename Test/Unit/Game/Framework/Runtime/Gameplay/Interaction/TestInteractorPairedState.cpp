@@ -6,18 +6,18 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Character/PairedAnimation/PairedAnimationTestRig.h"
+#include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestRig.h"
 
 SW_TEST_FILE_BEGIN( TestInteractorPairedState )
 

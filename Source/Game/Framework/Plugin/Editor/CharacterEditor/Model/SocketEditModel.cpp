@@ -10,7 +10,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

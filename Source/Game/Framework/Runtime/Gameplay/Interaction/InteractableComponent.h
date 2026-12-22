@@ -15,11 +15,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Presentation/InstanceHighlight.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"

@@ -23,7 +23,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrain.h"

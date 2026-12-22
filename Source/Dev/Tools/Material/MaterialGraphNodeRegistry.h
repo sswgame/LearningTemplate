@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Engine/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
 namespace sw
 {

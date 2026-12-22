@@ -6,10 +6,10 @@
 #include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
-#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
+#include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
 #include "Editor/Viewport/Model/EditorPlacementDrag.h"
 #include "Core/Math/Ray.h"
 

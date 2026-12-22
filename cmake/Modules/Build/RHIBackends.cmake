@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Build/RHIBackends.cmake
 # @brief RHI 백엔드 표의 CMake 쪽 — 원본은 Config/Engine/CookContract.json 의 rhi_backends(configure 가 intermediate/config/CookContract.cmake 로 옮긴다)
-# @note 백엔드의 장치 소스는 `Source/Engine/Graphics/RHI/<source_folder>/` 아래 .cpp 전부다(모듈 엔트리 `Module/` 는 뺀다) — 목록을 따로 적지 않는다.
+# @note 백엔드의 장치 소스는 `Source/Engine/Rendering/Graphics/RHI/<source_folder>/` 아래 .cpp 전부다(모듈 엔트리 `Module/` 는 뺀다) — 목록을 따로 적지 않는다.
 #       RHI_* MODULE(Dev)과 Engine 정적 링크(Shipping)가 같은 함수로 묻는다.
 # ==============================================================================
 include_guard(GLOBAL)
@@ -15,7 +15,7 @@ endif()
 # 백엔드 NAME(RHIBackend 열거자 — DirectX12 …)의 장치 소스.
 function(sw_get_rhi_backend_sources NAME OUT_VAR)
 	sw_glob_source_tree(list_source RECURSE
-		"${CMAKE_SOURCE_DIR}/Source/Engine/Graphics/RHI/${SW_RHI_BACKEND_${NAME}_SOURCE_FOLDER}/*.cpp")
+		"${CMAKE_SOURCE_DIR}/Source/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${NAME}_SOURCE_FOLDER}/*.cpp")
 	list(FILTER list_source EXCLUDE REGEX "/Module/") # 모듈 엔트리는 RHI_* MODULE 이 짓는다 — 배포 정적 링크는 `sw_get_rhi_backend_entry_source` 로 따로 넣는다
 	list(FILTER list_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}") # 백엔드 단위 테스트는 nogpu 실행에 들도록 Engine 이 짓는다(Source/Engine/CMakeLists.txt)
 	set(${OUT_VAR} ${list_source} PARENT_SCOPE)
@@ -23,7 +23,7 @@ endfunction()
 
 # 백엔드의 진입 파일(`Module/ModuleEntry.cpp`) — 배포 정적 링크에서는 같은 매크로가 정적 등록자가 된다(`SW_IMPLEMENT_RHI_MODULE`).
 function(sw_get_rhi_backend_entry_source NAME OUT_VAR)
-	set(${OUT_VAR} "${CMAKE_SOURCE_DIR}/Source/Engine/Graphics/RHI/${SW_RHI_BACKEND_${NAME}_SOURCE_FOLDER}/Module/ModuleEntry.cpp" PARENT_SCOPE)
+	set(${OUT_VAR} "${CMAKE_SOURCE_DIR}/Source/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${NAME}_SOURCE_FOLDER}/Module/ModuleEntry.cpp" PARENT_SCOPE)
 endfunction()
 
 # 모든 백엔드의 장치 소스와 진입 파일(Engine GLOB 에서 뺀다 — 백엔드 소스는 모듈 · Shipping 갈래가 가져간다).

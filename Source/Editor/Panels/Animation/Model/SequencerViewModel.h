@@ -15,8 +15,8 @@
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Sequencer/SequenceAsset.h"
-#include "Engine/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

@@ -6,7 +6,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 

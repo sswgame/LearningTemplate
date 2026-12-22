@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DevConsole.h"
 
 #include "Engine/Base/EngineSubsystems.h"

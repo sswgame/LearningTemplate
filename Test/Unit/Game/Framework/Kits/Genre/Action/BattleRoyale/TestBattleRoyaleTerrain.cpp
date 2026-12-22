@@ -1,12 +1,12 @@
 // BattleRoyaleTerrainTest — 판이 씬의 정적 바디에 묻는 것: 걷기는 벽에서 멈추고 따라 미끄러지며, 시야는 벽 뒤를 보지 못하고 낮은 엄폐 너머는 보고, 건물 안은 설 자리 · 원 중심이 아니다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSceneTerrain.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleTerrain )
 

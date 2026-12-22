@@ -11,11 +11,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -4,8 +4,8 @@
 
 #include "Editor/Common/Localization/TranslationMemory.h"
 
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Data/Content/AssetGUID.h"
+#include "Engine/Text/Localization/LocalizationProject.h"
 
 #include "Framework/TestCaseRegistration.h"
 

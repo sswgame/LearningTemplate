@@ -11,11 +11,11 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"

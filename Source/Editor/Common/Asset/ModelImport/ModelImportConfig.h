@@ -11,8 +11,8 @@
 
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
 
-#include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

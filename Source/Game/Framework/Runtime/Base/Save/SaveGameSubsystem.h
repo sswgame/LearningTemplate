@@ -14,7 +14,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 

@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Config/NetSendThrottleSettings.h"
+#include "Engine/System/Config/NetSendThrottleSettings.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 

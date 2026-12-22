@@ -19,8 +19,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/DedicatedWorker.h"
 
-#include "Engine/Telemetry/ICrashReportUploader.h"
-#include "Engine/Telemetry/ITelemetryUploader.h"
+#include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
+#include "Engine/Diagnostics/Telemetry/IUploader.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Online/HTTP/BlockingHTTPClient.h"

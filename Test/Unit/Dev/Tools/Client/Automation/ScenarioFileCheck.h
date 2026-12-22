@@ -8,14 +8,14 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
 #include "Core/File/PathText.h"
 
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Module/ModuleLoaderSubsystem.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/System/Module/ModuleLoaderSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

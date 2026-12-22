@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 namespace sw
 {

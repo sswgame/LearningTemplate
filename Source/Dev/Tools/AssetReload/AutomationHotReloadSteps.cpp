@@ -1,6 +1,6 @@
 /**
  * @file AutomationHotReloadSteps.cpp
- * @brief 플레이 중 리로드 단계 `OverwriteConfig` · `RestoreOverwrites` 와 판 표 읽기를 구현합니다. `RebuildModule` 은 모듈 리로드가 있는 구성만 짓는 `ModuleReload/ModuleRebuildAutomationSteps.cpp` 에 있다.
+ * @brief 플레이 중 리로드 단계 `OverwriteConfig` · `RestoreOverwrites` 와 판 표 읽기를 구현합니다. `RebuildModule` 은 모듈 리로드가 있는 구성만 짓는 `Module/HotReload/ModuleRebuildAutomationSteps.cpp` 에 있다.
  */
 #include "pch.h"
 
@@ -13,14 +13,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

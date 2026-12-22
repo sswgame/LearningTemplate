@@ -5,9 +5,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Behavior/ConditionRegistry.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"

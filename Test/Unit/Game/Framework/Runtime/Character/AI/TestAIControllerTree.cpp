@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
@@ -10,7 +10,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestAIControllerTree )
 

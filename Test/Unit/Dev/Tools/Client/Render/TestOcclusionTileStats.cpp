@@ -9,7 +9,7 @@
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
+#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 
 SW_TEST_FILE_BEGIN( TestOcclusionTileStats )
 

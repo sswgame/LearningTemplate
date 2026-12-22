@@ -1,0 +1,206 @@
+#include "pch.h"
+
+#include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
+
+#include "Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h"
+
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/DXGITearing.h"
+
+namespace sw
+{
+    D3D12RHISwapChain::D3D12RHISwapChain()
+        : _renderThread{}
+        , _listBackBuffer{}
+        , _listBackBufferRTV{}
+        , _ownedRTVHeap{}
+        , _pBarrierWatcher{ nullptr }
+        , _bufferCount{ 2 }
+        , _backBufferIndex{ 0 }
+        , _state{}
+    {
+    }
+
+    bool D3D12RHISwapChain::initialize( IDXGIFactory4* pFactory, ID3D12CommandQueue* pQueue, const RHISwapChainDesc& desc )
+    {
+        // 이 백엔드는 Win32 전용이다 — 핸들이 Win32 표면의 것이 아니면 HWND 로 읽지 않고(창 없음으로 대신하지도 않고) 오류로 멈춘다.
+        void* pWindowHandle{ nullptr };
+        if ( desc.tryGetWin32Handle( pWindowHandle ) == false )
+        {
+            SW_LOG_ERROR_ID( "D3D12.D3D12SwapChainNeeds", "The D3D12 swap chain needs a Win32 surface" );
+            return false;
+        }
+        const HWND hWnd = static_cast<HWND>( pWindowHandle );
+        _bufferCount    = desc._bufferCount;
+        markPresented();
+        describe( desc._extent, desc._sdrFormat, desc._colorSpace );
+
+        // 창이 없으면 네이티브 스왑체인도 없다. 크기만 기억해 두면 오프스크린 경로는 그대로 동작한다.
+        const bool bNoNativeSwapChain = hWnd == nullptr || desc._extent.isEmpty();
+        if ( bNoNativeSwapChain )
+            return true;
+
+        if ( pFactory == nullptr || pQueue == nullptr )
+            return false;
+
+        // VSync 를 끄려면 티어링 허용 스왑체인이어야 한다. 동기화 간격 0 만으로는 DWM 합성이
+        // vblank 에 맞춰 넘겨 주므로 화면 주사율에 그대로 붙는다(RHIDxgiTearing.h). VSync 는 실행 중에도 바뀌므로(`IRHIDevice::setVSync`)
+        // 지원하면 항상 티어링 허용으로 만든다. 켜진 VSync 는 Present( 1, 0 ) 이라 이 플래그와 상관없다.
+        const uint32 swapChainFlags = queryDXGIAllowTearing() ? static_cast<uint32>( DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) : 0u;
+
+        DXGI_SWAP_CHAIN_DESC1 scDesc{};
+        scDesc.BufferCount      = _bufferCount;
+        scDesc.Width            = getImageExtent()._width;
+        scDesc.Height           = getImageExtent()._height;
+        scDesc.Format           = DXGIFormatRow::toNative( desc.getFormat() );
+        scDesc.BufferUsage      = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        scDesc.SwapEffect       = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+        scDesc.SampleDesc.Count = 1;
+        scDesc.Flags            = swapChainFlags;
+
+        Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain1;
+        if ( isHrSuccess( pFactory->CreateSwapChainForHwnd( pQueue, hWnd, &scDesc, nullptr, nullptr, swapChain1.GetAddressOf() ), "CreateSwapChainForHwnd" ) == false )
+            return false;
+
+        if ( disableDXGIWindowChanges( swapChain1.Get(), hWnd ) == false )
+            return false; // 이유는 안에서 남겼다
+        Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
+        swapChain1.As( &swapChain3 );
+        attachNative( swapChain3.Get(), swapChainFlags );
+        // SDR 은 DXGI 의 기본 색 공간이라 알릴 것이 없다. HDR 로 만드는 창은 만들 때 알린다(마스터링 값은 기본 — 주 창은 `setColorSpace` 가 실제 값으로 다시 알린다).
+        if ( getColorSpace() != RHIColorSpace::SRGBNonLinear && applyDXGIColorSpace( getNative(), getColorSpace(), RHIDisplayMetadata{}, isForcedHDROutput() ) == false )
+            return false;
+        acquireNextImage();
+        return true;
+    }
+
+    bool D3D12RHISwapChain::createOwnedRTVHeap( ID3D12Device* pDevice )
+    {
+        D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
+        heapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+        heapDesc.NumDescriptors = _bufferCount;
+        return pDevice != nullptr && isHrSuccess( pDevice->CreateDescriptorHeap( &heapDesc, IID_PPV_ARGS( _ownedRTVHeap.GetAddressOf() ) ), "CreateDescriptorHeap (window RTV)" );
+    }
+
+    void D3D12RHISwapChain::shutdown()
+    {
+        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        releaseBackBuffers();
+        releaseNative();
+        _ownedRTVHeap.Reset();
+        _backBufferIndex = 0;
+        markPresented();
+    }
+
+    void D3D12RHISwapChain::createBackBuffers( ID3D12Device* pDevice, ID3D12DescriptorHeap* pRTVHeap, uint32 rtvDescriptorSize )
+    {
+        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        const bool bCannotCreateBackBuffers = isValid() == false || pDevice == nullptr || pRTVHeap == nullptr;
+        if ( bCannotCreateBackBuffers )
+            return;
+
+        _listBackBuffer.resize( _bufferCount );
+        _listBackBufferRTV.resize( _bufferCount );
+        D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle( pRTVHeap->GetCPUDescriptorHandleForHeapStart() );
+
+        for ( uint32 bufferIndex = 0; bufferIndex < _bufferCount; ++bufferIndex )
+        {
+            const HRESULT getHr = getNative()->GetBuffer( bufferIndex, IID_PPV_ARGS( _listBackBuffer[bufferIndex].GetAddressOf() ) );
+            if ( FAILED( getHr ) )
+            {
+                SW_LOG_ERROR_ID( "D3D12.GetBufferFailedHrX", "GetBuffer(%#) failed hr=0x%#", bufferIndex, static_cast<uint32>( getHr ) );
+                releaseBackBuffers();
+                return;
+            }
+            pDevice->CreateRenderTargetView( _listBackBuffer[bufferIndex].Get(), nullptr, rtvHandle );
+            _listBackBufferRTV[bufferIndex] = rtvHandle;
+            rtvHandle.ptr += rtvDescriptorSize;
+        }
+    }
+
+    void D3D12RHISwapChain::releaseBackBuffers()
+    {
+        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        for ( Microsoft::WRL::ComPtr<ID3D12Resource>& backBuffer : _listBackBuffer )
+        {
+            backBuffer.Reset();
+        }
+        _listBackBuffer.clear();
+        _listBackBufferRTV.clear();
+    }
+
+    bool D3D12RHISwapChain::resize( const RHISurfaceRotation& rotation )
+    {
+        // 실패하면 크기는 그대로다. 부르는 쪽이 옛 크기로 백 버퍼를 다시 만든다(`D3D12RHIDevice::resizeSwapChainBuffers`).
+        if ( DXGISwapChain::resize( rotation ) == false )
+            return false;
+        // 새 백버퍼는 PRESENT(COMMON) 상태로 생긴다 — 추적 상태도 그 값으로 맞춘다. present 하지 않고 끝난 프레임(무인 시나리오 · bPresent=false)의 RENDER_TARGET 을
+        // 들고 가면 다음 프레임이 배리어 없이 Clear 해 디버그 레이어가 막았다(id 538).
+        markPresented();
+        return true;
+    }
+
+    bool D3D12RHISwapChain::setColorSpace( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata )
+    {
+        if ( isValid() == false )
+            return false;
+        const bool bChanged = DXGISwapChain::setColorSpace( colorSpace, metadata );
+        markPresented(); // 바꿨든 되돌렸든 `ResizeBuffers` 가 버퍼를 새로 만들어 PRESENT(COMMON) 상태다
+        return bChanged;
+    }
+
+    void D3D12RHISwapChain::acquireNextImage()
+    {
+        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        if ( isValid() == false )
+            return;
+        _backBufferIndex = getNative()->GetCurrentBackBufferIndex();
+    }
+
+    void D3D12RHISwapChain::transitionTo( ID3D12GraphicsCommandList* pCmdList, D3D12_RESOURCE_STATES stateAfter )
+    {
+        _renderThread.assumeHeldByJoinedTask(); // 병렬 패스 기록 태스크가 부른다(렌더 스레드가 합류를 기다린다 — 인덱스는 기록 밖에서만 바뀐다)
+        if ( pCmdList == nullptr || isBackBufferReady() == false )
+            return;
+
+        // 병렬 패스 기록에서 두 스레드가 같은 "이전 상태" 를 보고 각자 배리어를 기록하면 두 번째가 before==after 가 된다 — 비교 교환이 하나에게만 맡긴다.
+        D3D12_RESOURCE_STATES stateBefore{};
+        if ( _state.transitionTo( stateAfter, stateBefore ) == false )
+            return;
+
+        if ( _pBarrierWatcher != nullptr )
+            _pBarrierWatcher->reportBarrierDuringRecording( "swapChain.transitionTo" );
+
+        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
+        pCmdList->ResourceBarrier( 1, &barrier );
+    }
+
+    void D3D12RHISwapChain::markPresented()
+    {
+        _state.store( D3D12_RESOURCE_STATE_PRESENT );
+    }
+
+    D3D12_RESOURCE_STATES D3D12RHISwapChain::getState() const
+    {
+        return _state.load();
+    }
+
+    ID3D12Resource* D3D12RHISwapChain::getCurrentBackBuffer() const
+    {
+        _renderThread.assumeHeldByJoinedTask(); // 병렬 패스 기록 태스크가 부른다(렌더 스레드가 합류를 기다린다 — 인덱스는 기록 밖에서만 바뀐다)
+        if ( isBackBufferReady() == false )
+            return nullptr;
+        return _listBackBuffer[_backBufferIndex].Get();
+    }
+
+    D3D12_CPU_DESCRIPTOR_HANDLE D3D12RHISwapChain::getCurrentRTV() const
+    {
+        _renderThread.assumeHeldByJoinedTask(); // 병렬 패스 기록 태스크가 부른다(렌더 스레드가 합류를 기다린다 — 인덱스는 기록 밖에서만 바뀐다)
+        if ( _backBufferIndex >= _listBackBufferRTV.size() )
+            return D3D12_CPU_DESCRIPTOR_HANDLE{ 0 };
+        return _listBackBufferRTV[_backBufferIndex];
+    }
+} // namespace sw
+#endif

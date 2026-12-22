@@ -10,9 +10,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
-#include "Engine/Content/ContentHash.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 namespace sw::editor
 {

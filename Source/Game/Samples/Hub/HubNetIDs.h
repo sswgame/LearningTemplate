@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Network/NetTableID.h"
+#include "Engine/Net/Network/NetTableID.h"
 
 namespace sw
 {

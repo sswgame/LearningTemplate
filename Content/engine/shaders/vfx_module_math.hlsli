@@ -22,7 +22,7 @@
 #if defined( __cplusplus )
     #include "Core/Math/VectorMath.h"
 
-    #include "Engine/Graphics/Lighting/ShadingMath.h"
+    #include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
 #endif
 
 SW_SHADER_SHARED_BEGIN

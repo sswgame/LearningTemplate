@@ -11,8 +11,8 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

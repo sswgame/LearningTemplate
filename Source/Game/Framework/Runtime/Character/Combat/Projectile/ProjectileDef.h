@@ -17,12 +17,12 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"

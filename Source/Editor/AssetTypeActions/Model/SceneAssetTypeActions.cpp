@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
-#include "Engine/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneDocument.h"
 
 namespace sw::editor
 {

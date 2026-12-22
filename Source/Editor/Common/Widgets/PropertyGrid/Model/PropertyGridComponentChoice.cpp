@@ -6,13 +6,13 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/ComponentStableKey.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

@@ -15,7 +15,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 

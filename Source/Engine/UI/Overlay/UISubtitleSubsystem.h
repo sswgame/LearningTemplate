@@ -15,10 +15,10 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Presentation/ISubtitleSink.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/Widgets/UIBrush.h"

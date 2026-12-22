@@ -7,11 +7,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneStreamingSubsystem.h"
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 

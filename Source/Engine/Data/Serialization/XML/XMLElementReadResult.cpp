@@ -1,0 +1,33 @@
+#include "pch.h"
+
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
+
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+
+namespace sw
+{
+    void XMLElementReadResult::reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node )
+    {
+        (void)source.addErrorFormat( context, "Xml.UnknownElement", node, "<%#> has unknown element <%#>", parent.getName(), node.getName() );
+    }
+
+    void XMLElementReadResult::reportUnknownRoot( ValidationContext& context, const XMLSourceText& source, const XMLNode& node )
+    {
+        (void)source.addErrorFormat( context, "Xml.UnknownElement", node, "unknown element <%#>", node.getName() );
+    }
+
+    void XMLElementReadResult::reportRepeated( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& first, const XMLNode& second )
+    {
+        if ( XMLNode::isSameName( first.getName(), second.getName() ) )
+            (void)source.addErrorFormat( context, "Xml.RepeatedElement", second, "<%#> has <%#> more than once", parent.getName(), second.getName() );
+        else
+            (void)source.addErrorFormat( context, "Xml.RepeatedElement", second, "<%#> has both <%#> and <%#> where only one is allowed", parent.getName(), first.getName(), second.getName() );
+    }
+
+    void XMLElementReadResult::reportMissing( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const utf8* pName )
+    {
+        (void)source.addErrorFormat( context, "Xml.RequiredElementMissing", parent, "<%#> needs one <%#>", parent.getName(), pName != nullptr ? pName : "?" );
+    }
+} // namespace sw

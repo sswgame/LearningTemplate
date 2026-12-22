@@ -5,8 +5,8 @@
 #include "Core/Base/BuildConfig.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/TextItemizer.h"
 

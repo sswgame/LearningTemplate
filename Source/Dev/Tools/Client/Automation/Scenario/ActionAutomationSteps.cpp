@@ -11,16 +11,16 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/Input/Virtual/VirtualInputScript.h"
+#include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

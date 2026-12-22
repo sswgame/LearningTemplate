@@ -8,18 +8,18 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 
 namespace sw::editor
 {

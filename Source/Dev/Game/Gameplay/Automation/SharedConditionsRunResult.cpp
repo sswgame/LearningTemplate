@@ -11,14 +11,14 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Behavior/FlagRegistry.h"
-#include "Engine/Behavior/GameplayContext.h"
-#include "Engine/Content/AssetID.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"

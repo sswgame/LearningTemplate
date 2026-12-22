@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeTypes.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 

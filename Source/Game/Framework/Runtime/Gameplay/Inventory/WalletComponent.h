@@ -9,8 +9,8 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"

@@ -13,9 +13,9 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 namespace sw::editor
 {

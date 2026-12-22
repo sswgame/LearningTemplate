@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Navigation/INavMover.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Navigation/INavMover.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"

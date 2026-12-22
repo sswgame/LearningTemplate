@@ -19,9 +19,9 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Physics/PhysicsSettings.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

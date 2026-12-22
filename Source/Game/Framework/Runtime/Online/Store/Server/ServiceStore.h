@@ -28,7 +28,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"

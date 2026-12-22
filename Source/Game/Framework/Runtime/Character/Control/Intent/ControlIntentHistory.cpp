@@ -7,8 +7,8 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Replay/ReplayFile.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/World/Replay/ReplayFile.h"
 
 namespace sw
 {

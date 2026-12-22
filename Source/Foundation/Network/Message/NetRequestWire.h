@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/GUID/ID128.h"
+#include "Core/Hash/ID128.h"
 #include "Core/Serialization/BitWriter.h"
 
 namespace sw

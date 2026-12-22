@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
@@ -14,7 +14,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCreatureTownReadState )

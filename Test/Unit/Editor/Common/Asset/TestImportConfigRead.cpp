@@ -11,7 +11,7 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

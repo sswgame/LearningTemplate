@@ -7,11 +7,11 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"

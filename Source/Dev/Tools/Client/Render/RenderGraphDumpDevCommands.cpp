@@ -1,13 +1,13 @@
 #include "pch.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Renderer/Frame/FrameRenderer.h"
-#include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Renderer/Graph/RenderGraph.h"
-#include "Engine/Renderer/RenderThread.h"
-#include "Engine/Renderer/RenderThreadSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
+#include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
+#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 
 namespace sw
 {

@@ -3,10 +3,10 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/World/Environment/WeatherShelter.h"
 

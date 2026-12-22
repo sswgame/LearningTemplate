@@ -2,12 +2,12 @@
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 namespace sw
 {

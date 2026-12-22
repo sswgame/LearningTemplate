@@ -4,7 +4,7 @@
 
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 

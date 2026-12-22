@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaMapState.h"
@@ -9,7 +9,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaMapState )
 

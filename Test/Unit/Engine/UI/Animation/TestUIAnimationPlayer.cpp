@@ -5,10 +5,10 @@
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UserSettings/UserSettingsVariables.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
 SW_TEST_FILE_BEGIN( TestUIAnimationPlayer )

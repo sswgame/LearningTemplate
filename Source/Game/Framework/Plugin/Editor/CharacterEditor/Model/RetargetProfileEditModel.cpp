@@ -8,8 +8,8 @@
 
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetIO.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetIO.h"
 
 namespace sw::editor
 {

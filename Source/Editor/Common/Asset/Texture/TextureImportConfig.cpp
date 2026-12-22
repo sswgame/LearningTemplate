@@ -14,11 +14,11 @@
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Asset/Image/DDSFormat.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Asset/Image/DDSFormat.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/EnumNameCache.h"

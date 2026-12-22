@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 namespace sw
 {

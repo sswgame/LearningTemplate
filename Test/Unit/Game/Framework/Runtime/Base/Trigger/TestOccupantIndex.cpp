@@ -1,8 +1,8 @@
 // OccupantIndexTest — 점유된 것 → 원천 역색인: 같은 쌍은 한 번만 적고 먼저 점유된 순서를 지키며, 관계마다 맵이 갈리고, 마지막 원천이 내려가면 색인이 떨어진다(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 

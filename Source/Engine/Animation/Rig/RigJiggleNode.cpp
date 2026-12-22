@@ -8,7 +8,7 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {

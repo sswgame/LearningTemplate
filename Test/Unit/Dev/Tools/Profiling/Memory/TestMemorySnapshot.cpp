@@ -12,10 +12,10 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
-#include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Data/Asset/Cache/AssetCacheBase.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 

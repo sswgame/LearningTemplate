@@ -7,8 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Presentation/UIViewModel.h"
-#include "Engine/Presentation/WidgetVisibility.h"
+#include "Engine/UI/Interface/UIViewModel.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

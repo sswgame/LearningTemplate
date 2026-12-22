@@ -8,8 +8,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 #include "Foundation/Reflection/ReflectValueBinding.h"

@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
@@ -24,11 +24,11 @@
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Physics/Component/PhysicsComponent.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/World/Physics/Component/PhysicsComponent.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/EnumNameCache.h"

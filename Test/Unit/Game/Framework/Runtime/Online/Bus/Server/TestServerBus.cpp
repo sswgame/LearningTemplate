@@ -2,7 +2,7 @@
 
 #include "Core/Time/IClock.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/CacheServerBus.h"

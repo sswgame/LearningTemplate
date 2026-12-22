@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

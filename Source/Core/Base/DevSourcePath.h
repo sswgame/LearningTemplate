@@ -181,19 +181,19 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Features/ClassicJRPG/JRPGDevTools.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/X.cpp" ) == false ); // 키트의 개발 몫은 개발 기능 DLL(`Dev/Features/<키트>/`)
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Engine/Network/FileserveClient.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Engine/Net/Network/FileserveClient.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Developer/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Samples/Hub/DevilComponent.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Animation/Dev/X.cpp" ) == false ); // 표 밖 Dev/ — CMake 도 configure 를 멈춘다
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Editor/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Tests.cpp" ) == false );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Config/Tests/X.cpp" ) == false ); // 테스트 자리는 `Test/` 뿌리뿐이다
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Test/Unit/Engine/Config/TestGlobalVariableMacro.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/System/Config/Tests/X.cpp" ) == false ); // 테스트 자리는 `Test/` 뿌리뿐이다
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Test/Unit/Engine/System/Config/TestGlobalVariableMacro.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Test\\Framework\\TestRunner.cpp" ) );
 
     static_assert( isDevFolderSourcePath( "D:/Repo/Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
-    static_assert( isDevFolderSourcePath( "D:\\Repo\\Source\\Dev\\Engine\\Console\\X.cpp" ) );
+    static_assert( isDevFolderSourcePath( "D:\\Repo\\Source\\Dev\\Engine\\System\\Console\\X.cpp" ) );
     static_assert( isDevFolderSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );
     static_assert( isDevFolderSourcePath( "D:/Repo/Source/Editor/Panels/GlobalVariables/X.cpp" ) == false ); // 에디터 설정은 일반 변수다(전역 변수 창에 나온다)
     static_assert( isDevFolderSourcePath( "D:/Repo/Test/Unit/Dev/Tools/X.cpp" ) == false );                  // 테스트는 일반 매크로 자체를 시험한다

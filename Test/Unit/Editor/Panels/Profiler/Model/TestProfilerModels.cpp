@@ -9,8 +9,8 @@
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 #include "Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.h"
 
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Profiling/ProfileStatGroup.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -14,9 +14,9 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Physics/PhysicsBodyType.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Physics/PhysicsBodyType.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

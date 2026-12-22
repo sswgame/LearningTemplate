@@ -4,18 +4,18 @@
 
 #include "Editor/Common/Commands/Scene/LightProbeBakeInput.h"
 
-#include "Engine/Graphics/Shader/Binding/GPULight.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsCastHit.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Graphics/Shader/Binding/GPUTestLight.h"
-#include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
+#include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
 
 SW_TEST_FILE_BEGIN( TestLightProbeBakeInput )
 using namespace sw;

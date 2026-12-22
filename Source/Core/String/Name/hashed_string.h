@@ -46,7 +46,7 @@ namespace sw
     {
 // 열거자 값(줄 순서)이 곧 intern 인덱스다. 미리 정의된 이름은 빈 테이블에 줄 순서대로 적재되고, hashed_string 은 이 값을 그대로 인덱스로 캐스팅한다.
 #define REGISTER_NAME( name ) NameType_##name,
-#include "Core/Predefined/PredefinedNameType.xxx"
+#include "Core/String/Name/PredefinedNameType.xxx"
 
 #undef REGISTER_NAME
         Count

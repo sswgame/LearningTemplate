@@ -10,8 +10,8 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 namespace sw::editor
 {

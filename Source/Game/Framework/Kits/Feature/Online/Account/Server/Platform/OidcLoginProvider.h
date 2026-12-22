@@ -14,7 +14,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"

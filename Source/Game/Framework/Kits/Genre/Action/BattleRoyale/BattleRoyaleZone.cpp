@@ -8,10 +8,10 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"

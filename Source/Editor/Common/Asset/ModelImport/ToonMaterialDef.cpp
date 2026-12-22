@@ -14,11 +14,11 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/VrmMtoon1Params.h"
 
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Graphics/Material/MaterialStandardProperty.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/Reference/DataPath.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 
 namespace sw::editor
 {

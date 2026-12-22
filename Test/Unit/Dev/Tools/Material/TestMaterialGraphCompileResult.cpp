@@ -12,13 +12,13 @@
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Graphics/Material/Material.h"
+#include "Engine/Data/Content/AssetGUID.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphCompileResult )
 

@@ -10,7 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/InputCore/Key.h"
+#include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw

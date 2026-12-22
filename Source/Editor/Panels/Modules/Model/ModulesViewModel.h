@@ -14,7 +14,7 @@
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
-#include "Engine/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleCatalog.h"
 
 namespace sw::editor
 {

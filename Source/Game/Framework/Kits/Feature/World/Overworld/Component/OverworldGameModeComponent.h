@@ -28,7 +28,7 @@
 #include "Game/Framework/Kits/Feature/World/Overworld/OverworldTileMover.h"
 #include "Game/Framework/Kits/Feature/World/Overworld/TileMap.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
+#include "Game/Framework/Runtime/Character/Movement/FacingDirection.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

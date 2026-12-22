@@ -9,14 +9,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Sequencer/SequenceAsset.h"
-#include "Engine/Sequencer/SequenceDiagnosticRegistry.h"
-#include "Engine/Sequencer/SequencePlayerComponent.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

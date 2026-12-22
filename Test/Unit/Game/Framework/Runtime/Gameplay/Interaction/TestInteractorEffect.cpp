@@ -1,12 +1,12 @@
 // InteractorEffectTest — 진행 동안만의 시작 효과: 대상이 진행 중에 사라져도 취소가 시작 효과를 지운다. 복원 전 누름은 복원한 판에서 쓰지 않는다(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"

@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
@@ -24,12 +24,12 @@
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetPreviewViewModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.h"

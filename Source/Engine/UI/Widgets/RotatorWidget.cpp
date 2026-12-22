@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/UIReply.h"

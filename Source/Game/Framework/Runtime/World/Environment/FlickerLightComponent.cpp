@@ -5,11 +5,11 @@
 #include "Core/Container/string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Visual/Component/LightComponent.h"
+#include "Engine/Rendering/Visual/Component/LightComponent.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

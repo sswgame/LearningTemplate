@@ -10,7 +10,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/Server/ServerSecret.h"
+#include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"

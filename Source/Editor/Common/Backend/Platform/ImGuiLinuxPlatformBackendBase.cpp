@@ -4,9 +4,9 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/NativeWindowEvent.h"
-#include "Engine/Window/WindowTextInputEvent.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/NativeWindowEvent.h"
+#include "Engine/Platform/Window/WindowTextInputEvent.h"
 
 #include <imgui.h>
 

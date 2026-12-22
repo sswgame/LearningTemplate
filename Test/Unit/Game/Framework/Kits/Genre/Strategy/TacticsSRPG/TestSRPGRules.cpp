@@ -3,10 +3,10 @@
 #include "Core/Event/ConsumerLock.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
@@ -20,7 +20,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSRPGRules )

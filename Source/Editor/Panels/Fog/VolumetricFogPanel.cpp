@@ -17,8 +17,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Fog/Model/VolumetricFogViewModel.h"
 
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

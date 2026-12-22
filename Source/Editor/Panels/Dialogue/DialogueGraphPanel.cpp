@@ -29,12 +29,12 @@
 #include "Editor/Panels/Dialogue/Model/DialogueGraphEditModel.h"
 #include "Editor/Panels/Dialogue/Model/DialogueGraphPreviewViewModel.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Dialogue/DialogueCursor.h"
-#include "Engine/Dialogue/DialogueGraphAsset.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

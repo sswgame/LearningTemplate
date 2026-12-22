@@ -1,9 +1,9 @@
 // HidingSpotTest — 숨는 곳: 들어가면 숨음 태그, 나오면 뗌. 걸어 나가거나 숨는 곳이 사라져도 태그가 남지 않는다(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"

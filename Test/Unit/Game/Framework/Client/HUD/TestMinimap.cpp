@@ -5,14 +5,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
 #include "Game/Framework/Client/HUD/MinimapComponent.h"
 #include "Game/Framework/Client/HUD/MinimapMarkerComponent.h"
-#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 

@@ -5,10 +5,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/AnimationSet.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationSet )
 

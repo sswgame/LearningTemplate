@@ -6,19 +6,19 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Registry/TagIndex.h"
-#include "Engine/Physics/Component/RigidBody2DComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/GrabberComponent.h"
 

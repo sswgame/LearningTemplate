@@ -72,7 +72,7 @@ namespace sw
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... )           \
     assertRegistrationOrder( CommandLineArgument::name, #name ); \
     addArgument( std::initializer_list<string_view>{ __VA_ARGS__ }, valueSample );
-#include "Core/Predefined/ArgumentList.xxx"
+#include "Core/CommandLine/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
 
@@ -127,7 +127,7 @@ namespace sw
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... )                                                       \
     if ( const ArgumentRecord* pArgument = findArgument( CommandLineArgument::name ); pArgument != nullptr ) \
         appendUsageLine( text, { __VA_ARGS__ }, *pArgument );
-#include "Core/Predefined/ArgumentList.xxx"
+#include "Core/CommandLine/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
 

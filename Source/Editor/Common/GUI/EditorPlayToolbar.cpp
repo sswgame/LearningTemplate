@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Config/GameAutoplay.h"
+#include "Dev/Engine/System/Config/GameAutoplay.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -19,8 +19,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

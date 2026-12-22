@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

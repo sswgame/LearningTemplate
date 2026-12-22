@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 
-#include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 
 namespace sw::editor
 {

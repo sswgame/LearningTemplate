@@ -115,7 +115,7 @@ namespace sw
 #include "{include}/Component/{name}GameModeComponent.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
@@ -192,9 +192,9 @@ def make_files(name: str, group: str) -> dict[str, str]:
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -251,7 +251,7 @@ namespace sw
 
 #include "{include}/{name}Catalog.h"
 
-#include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
@@ -286,9 +286,9 @@ namespace sw
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 namespace sw
 {{
@@ -323,8 +323,8 @@ namespace sw
 
 #include "{include}/Component/{name}Component.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "{include}/{name}Catalog.h"
 
@@ -409,12 +409,12 @@ SW_TEST_FILE_END()
 
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "{include}/Component/{name}Component.h"
 #include "{include}/{name}Catalog.h"

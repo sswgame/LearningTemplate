@@ -15,9 +15,9 @@
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Curve/FloatCurve.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Curve/FloatCurve.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

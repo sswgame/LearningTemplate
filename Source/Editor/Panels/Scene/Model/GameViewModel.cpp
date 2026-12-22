@@ -11,15 +11,15 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Scene/Scene.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {

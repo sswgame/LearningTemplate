@@ -9,8 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 #include "Game/Framework/Runtime/Base/SQL/SQLTransaction.h"

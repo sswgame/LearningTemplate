@@ -1,8 +1,8 @@
 /**
  * sky_atmosphere.hlsli — 대기 산란(sky.hlsl, C++ SkyAtmosphere · SkyAtmosphereTables)의 구간 수 · LUT 크기 · 매질 상수 정본.
  *
- * sky.hlsl 과 Source/Engine/Environment/Sky/SkyGradient.h 가 같은 파일을 include 한다. SkyGradient.h 는 게임 코드(SkyComponent)까지 퍼지는데,
- * 게임 층은 Engine/Graphics/Shader(ShaderBindingSlots.h)를 볼 수 없어 binding_slots.hlsli 와 떼어 둔다. Content/engine/shaders 는 Engine 의 PUBLIC include 경로라 어느 층이든 읽는다.
+ * sky.hlsl 과 Source/Engine/World/Environment/Sky/SkyGradient.h 가 같은 파일을 include 한다. SkyGradient.h 는 게임 코드(SkyComponent)까지 퍼지는데,
+ * 게임 층은 Engine/Rendering/Graphics/Shader(ShaderBindingSlots.h)를 볼 수 없어 binding_slots.hlsli 와 떼어 둔다. Content/engine/shaders 는 Engine 의 PUBLIC include 경로라 어느 층이든 읽는다.
  * 규칙은 binding_slots.hlsli 와 같다. #define 과 주석만 두고, 값은 숫자 리터럴(`u` · `f` 접미)만 쓴다.
  */
 

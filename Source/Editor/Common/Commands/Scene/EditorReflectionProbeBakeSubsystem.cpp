@@ -4,7 +4,7 @@
 
 #include "Core/Math/PackedValues.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/ReflectionProbeCapture.h"
@@ -14,12 +14,12 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Renderer/RenderThread.h"
-#include "Engine/Renderer/RenderThreadSubsystem.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Visual/Component/ReflectionProbeComponent.h"
+#include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
+#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
+#include "Engine/Rendering/Visual/Component/ReflectionProbeComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {

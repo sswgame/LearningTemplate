@@ -6,7 +6,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
 

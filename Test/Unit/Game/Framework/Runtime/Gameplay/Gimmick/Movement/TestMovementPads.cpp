@@ -5,10 +5,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/IBoostable.h"
@@ -16,7 +16,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 namespace sw
 {

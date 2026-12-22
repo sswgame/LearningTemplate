@@ -11,17 +11,17 @@
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Graphics/Material/MaterialInstance.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/CoasterCarComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/FlatRideComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkGuestComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 

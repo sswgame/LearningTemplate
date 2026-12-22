@@ -2,9 +2,9 @@
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Compose/AssetComposition.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
@@ -26,7 +26,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestUIDocumentAsset )

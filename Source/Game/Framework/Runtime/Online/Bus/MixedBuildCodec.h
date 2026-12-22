@@ -15,8 +15,8 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
-#include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

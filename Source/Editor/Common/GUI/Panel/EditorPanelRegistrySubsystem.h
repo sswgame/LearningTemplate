@@ -13,7 +13,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 
-#include "Engine/Profiling/ProfileScopeID.h"
+#include "Engine/Diagnostics/Profiling/ProfileScopeID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

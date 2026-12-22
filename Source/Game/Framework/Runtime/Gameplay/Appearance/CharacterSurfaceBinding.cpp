@@ -8,11 +8,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Character/Fit/CharacterSurfaceState.h"
-#include "Engine/Graphics/Material/MaterialInstance.h"
-#include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

@@ -3,7 +3,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"

@@ -7,8 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 

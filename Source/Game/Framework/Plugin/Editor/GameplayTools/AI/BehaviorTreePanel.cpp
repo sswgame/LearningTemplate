@@ -14,12 +14,12 @@
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeLiveRunner.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"

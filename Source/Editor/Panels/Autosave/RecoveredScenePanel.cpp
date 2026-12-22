@@ -20,8 +20,8 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Autosave/Model/RecoveredSceneViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include <imgui.h>
 

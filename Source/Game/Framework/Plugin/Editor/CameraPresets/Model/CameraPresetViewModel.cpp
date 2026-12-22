@@ -9,12 +9,12 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 

@@ -10,7 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"

@@ -17,7 +17,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Profiling/ProfilerBackend.h"
+#include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
 
 #if defined( SW_PROFILER_TRACY )
     #include "Core/Base/PlatformOSHeaders.h"

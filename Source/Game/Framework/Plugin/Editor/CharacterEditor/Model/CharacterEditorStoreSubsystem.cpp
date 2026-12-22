@@ -10,7 +10,7 @@
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Config/GameSelection.h"
+#include "Engine/System/Config/GameSelection.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
 

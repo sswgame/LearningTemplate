@@ -7,11 +7,11 @@
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
     #include "Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h"
 
-    #include "Engine/InputCore/InputKeyTable.h"
-    #include "Engine/Window/CursorShape.h"
-    #include "Engine/Window/GenericWindow.h"
-    #include "Engine/Window/NativeWindowEvent.h"
-    #include "Engine/Window/PlatformInputEvent.h"
+    #include "Engine/Platform/Input/Core/InputKeyTable.h"
+    #include "Engine/Platform/Window/CursorShape.h"
+    #include "Engine/Platform/Window/GenericWindow.h"
+    #include "Engine/Platform/Window/NativeWindowEvent.h"
+    #include "Engine/Platform/Window/PlatformInputEvent.h"
 
     #include <imgui.h>
     #include <cfloat>

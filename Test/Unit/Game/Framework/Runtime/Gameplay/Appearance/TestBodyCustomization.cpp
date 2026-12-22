@@ -2,10 +2,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
@@ -15,7 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 

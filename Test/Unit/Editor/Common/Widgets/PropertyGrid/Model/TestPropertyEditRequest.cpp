@@ -4,14 +4,14 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
 SW_TEST_FILE_BEGIN( TestPropertyEditRequest )
 

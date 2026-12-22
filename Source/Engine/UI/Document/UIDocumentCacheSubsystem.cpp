@@ -2,10 +2,10 @@
 
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"

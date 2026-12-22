@@ -17,9 +17,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Environment/Surface/SurfaceKindTable.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"

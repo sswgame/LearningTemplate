@@ -10,8 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Renderer/Frame/Resource/IMaterialPSODelay.h"
+#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/IMaterialPSODelay.h"
 
 namespace sw
 {

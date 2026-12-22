@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 namespace sw::editor
 {

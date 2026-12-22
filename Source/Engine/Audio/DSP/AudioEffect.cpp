@@ -15,7 +15,7 @@
 #include "Engine/Audio/AudioPCM.h"
 #include "Engine/Audio/DSP/AudioBiquadFilter.h"
 #include "Engine/Audio/DSP/AudioFFT.h"
-#include "Engine/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIO.h"
 
 namespace sw
 {

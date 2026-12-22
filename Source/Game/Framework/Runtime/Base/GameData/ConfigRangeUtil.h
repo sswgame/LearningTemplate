@@ -17,7 +17,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 
 namespace sw
 {

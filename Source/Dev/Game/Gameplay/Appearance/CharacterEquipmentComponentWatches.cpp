@@ -8,14 +8,14 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Serialization/Format/FormatUpgradeStep.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 

@@ -1,5 +1,5 @@
 /**
- * gerstner.hlsli — 거스트너 파도 변위 · 노멀. 파도 하나의 항 · 변위 몫 · 접선 몫(`GerstnerMath`)은 C++ `WaterWaveMath`(Source/Engine/Environment/Water)가
+ * gerstner.hlsli — 거스트너 파도 변위 · 노멀. 파도 하나의 항 · 변위 몫 · 접선 몫(`GerstnerMath`)은 C++ `WaterWaveMath`(Source/Engine/World/Environment/Water)가
  * **같은 파일**을 컴파일한다(shader_shared.hlsli) — 부력 · 수면 질의가 CPU 에서 이 값을 다시 계산하므로 두 벌이면 배가 수면에서 떠오르거나 가라앉는다.
  * 파도를 더하는 차례(0..3)도 두 쪽이 같다. 컴퓨트(common/shaders/water_wave_probe.hlsl)로 이 함수를 돌려 CPU 값과 대조하던 GPU 테스트
  * (옛 RenderPassGPUTest.WaterWaveShaderMatchesCPU)는 3f70e665f3 에서 지워져 지금은 없다.
@@ -15,7 +15,7 @@
 #include "shader_shared.hlsli"
 // 2π 는 shader_shared.hlsli 의 kPi 를 두 언어가 함께 쓴다. C++ 는 다리(HLSL 내장 함수 sin · cos · sqrt · max 의 C++ 판, sin · cos 는 결정적 MathUtil 판)가 shading_math.hlsli 를 읽는다.
 #if defined( __cplusplus )
-    #include "Engine/Graphics/Lighting/ShadingMath.h"
+    #include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
 #else
     #include "common.hlsli"
     #include "shading_math.hlsli"

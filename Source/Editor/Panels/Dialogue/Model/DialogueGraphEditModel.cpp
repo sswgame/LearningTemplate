@@ -8,7 +8,7 @@
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Dialogue/DialogueCursor.h"
+#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 
 namespace sw::editor
 {

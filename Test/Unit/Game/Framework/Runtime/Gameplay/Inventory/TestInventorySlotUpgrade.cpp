@@ -1,9 +1,9 @@
 // InventorySlotUpgradeTest — 아이템 슬롯의 꾸미기 스키마 판: 왕복, 더 새 판 거절, 판을 찍지 않은 값은 바이트에 실리지 않는다(nogpu).
 #include "pch.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"

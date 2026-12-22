@@ -1,0 +1,113 @@
+#include "pch.h"
+
+#include "Engine/Rendering/Renderer/RHISubsystem.h"
+
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/Concurrency/DevCounter.h"
+#include "Core/Diagnostics/CrashHandler.h"
+
+#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsEngineHandlers.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/PackEngineSettings.h"
+
+namespace sw
+{
+    RHISubsystem::RHISubsystem()
+        : _rhi{ nullptr }
+        , _initResult{ RHIInitResult::NotStarted }
+        , _bReady{ SW_FALSE }
+    {
+        _rhi = make_unique<RHI>();
+    }
+
+    RHISubsystem::~RHISubsystem() = default;
+
+    SubsystemInitResult RHISubsystem::initializeSubsystem()
+    {
+        CommandLine& commandLine = engine::getSubsystem<CommandLine>();
+
+        RHIBackend          commandLineBackend{};
+        const EngineConfig& engineConfig = engine::getSubsystem<EngineConfig>();
+        if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) == false )
+            gv_rhiBackend = engineConfig._window._defaultRHI;
+
+        const DisplaySettingsRequest& display = engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest();
+        // 주 창의 소유자는 서브시스템 MainWindow 다(의존이라 먼저 서 있다). 창이 이미 있으면(임베드한 호스트가 넘겼다) 만들지 않는다.
+        MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        if ( pWindowHost == nullptr )
+        {
+            SW_LOG_ERROR_ID( "RHI.RHINeedsMainWindowSubsystem", "RHI needs the MainWindow subsystem (the main window owner) in the engine scope" );
+            return SubsystemInitResult::Failed;
+        }
+        if ( pWindowHost->getWindow() == nullptr )
+        {
+            uint32 windowWidth  = display._bHasResolution ? display._width : engineConfig._window._width;
+            uint32 windowHeight = display._bHasResolution ? display._height : engineConfig._window._height;
+            // 인자를 주지 않으면 getArgument 가 false 를 돌려주므로 설정값이 그대로 남는다.
+            commandLine.overrideIfGiven( CommandLineArgument::WIDTH, windowWidth );
+            commandLine.overrideIfGiven( CommandLineArgument::HEIGHT, windowHeight );
+
+            // 창 제목은 팩 설정(`<Engine _windowTitle>`)이다 — 이 단계는 그 설정을 읽은 뒤에 선다(의존).
+            unique_ptr<GenericWindow> defaultWindow = GenericWindow::createMainWindow( engine::getSubsystem<PackEngineSettings>()._windowTitle.c_str(), windowWidth, windowHeight, commandLine );
+            if ( defaultWindow != nullptr )
+            {
+                // 전체 화면은 스왑체인을 만들기 전에 고른다. 스왑체인이 처음부터 모니터 크기다.
+                if ( display._bHasMode && display._mode != WindowDisplayMode::Windowed )
+                    (void)defaultWindow->setDisplayMode( display._mode, windowWidth, windowHeight );
+                // 소유권은 주 창 서브시스템이 갖는다(엔진 종료 때 RHI 가 내려간 뒤 파괴한다). 이미 주 창이 있어 실패하면 defaultWindow 가 여기서 파괴된다.
+                if ( pWindowHost->attach( defaultWindow ) == false )
+                    SW_LOG_ERROR_ID( "RHI.MainWindowOwnerRefused", "The main window owner refused the default window" );
+            }
+        }
+
+        _rhi->setVSync( display._bHasVSync ? display._bVSync : engineConfig._window._bVSync );
+        // RHI 는 창 시스템을 모른다. 표면(IRenderSurface)만 넘긴다. 창은 위에서 만들었거나 호스트가 가지고 있다.
+        const bool bReady = _rhi->initialize( pWindowHost->getWindow() );
+        _initResult       = _rhi->getInitResult();
+        if ( bReady == false )
+            return SubsystemInitResult::Failed;
+        _bReady = SW_TRUE;
+        // 백엔드가 정해졌으니 크래시 리포트에 남긴다. "어느 백엔드에서 났는가"가 범위를 좁히는 첫 질문이다.
+        engine::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::RHI, _rhi->getDevice().getBackendName() );
+        return SubsystemInitResult::Succeeded;
+    }
+
+    void RHISubsystem::shutdownSubsystem()
+    {
+        // 디바이스 생성이 실패하면 RHI 객체는 있어도 디바이스가 없다. getDevice() 를 부르기 전에 hasDevice() 로 확인한다.
+        if ( _rhi->hasDevice() )
+            _rhi->getDevice().waitIdle( RHIWaitIdleReason::Shutdown );
+        _rhi->shutdown();
+        _bReady = SW_FALSE;
+    }
+
+    span<const utf8* const> RHISubsystem::getSubsystemDependencies() const
+    {
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName,
+                                                          MainWindowSubsystem::kSubsystemName };
+        return kArrDependency;
+    }
+
+    SubsystemHostMask RHISubsystem::getSubsystemHost() const
+    {
+        return kSubsystemHost;
+    }
+} // namespace sw
+
+namespace sw
+{
+    // 창 · 디바이스 · 렌더러 · 렌더 스레드 · 씬의 디바이스는 클라이언트 호스트의 것이다(`kSubsystemHost` — 전용 서버는 공장을 부르지 않고, Server 타깃은 렌더러 폴더를 짓지 않는다).
+    SW_ENGINE_SUBSYSTEM( RHISubsystem, Startup, engine::kDefaultSubsystemFactory );
+} // namespace sw

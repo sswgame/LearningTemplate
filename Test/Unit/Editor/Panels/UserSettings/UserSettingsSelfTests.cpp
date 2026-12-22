@@ -6,7 +6,7 @@
 #include "Editor/Panels/UserSettings/Model/UserSettingsViewModel.h"
 #include "Editor/Panels/UserSettings/UserSettingsPanel.h"
 
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 

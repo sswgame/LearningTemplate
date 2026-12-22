@@ -14,9 +14,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 namespace sw::editor
 {

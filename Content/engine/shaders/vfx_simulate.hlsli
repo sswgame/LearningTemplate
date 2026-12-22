@@ -103,7 +103,7 @@
 // 아래 구조체는 C++ 가 같은 선언을 컴파일한다(sw::shadermath). 굽기 크기 표(shaderslot::kGPUStructSizes)는 C++ sizeof 로 채운다.
 SW_SHADER_SHARED_BEGIN
 
-/** @brief 입자 하나의 렌더 입력입니다(C++ 는 Engine/VFX/GPUParticle.h 가 `sw::GPUParticle` 로 꺼낸다). CPU · GPU 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
+/** @brief 입자 하나의 렌더 입력입니다(C++ 는 Engine/Rendering/VFX/GPUParticle.h 가 `sw::GPUParticle` 로 꺼낸다). CPU · GPU 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
 struct GPUParticle
 {
     float4 _positionSize; // xyz = 시뮬레이션 공간 위치(VFXSimulationSpace, 그리기의 행렬이 월드로 옮긴다), w = 크기(월드 변 길이, 그 행렬의 배율이 곱해진다)

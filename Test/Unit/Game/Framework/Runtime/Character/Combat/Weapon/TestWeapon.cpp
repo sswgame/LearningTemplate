@@ -3,16 +3,16 @@
 #include "Core/Math/Ray.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/DamageMath.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestWeapon )
 

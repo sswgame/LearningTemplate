@@ -15,12 +15,12 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

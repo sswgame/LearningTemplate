@@ -13,8 +13,8 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
@@ -31,12 +31,12 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/PathRemoval.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneDocument.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {

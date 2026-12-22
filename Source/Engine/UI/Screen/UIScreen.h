@@ -12,10 +12,10 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Presentation/UILayer.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIBindingDef.h"
+#include "Engine/UI/Interface/UILayer.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"

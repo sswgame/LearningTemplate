@@ -12,10 +12,10 @@
 #include "Core/Math/Radians.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Reference/DataPath.h"
-#include "Engine/TileMap/TileMapXMLData.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/World/TileMap/TileMapXMLData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"

@@ -11,7 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -24,7 +24,7 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"

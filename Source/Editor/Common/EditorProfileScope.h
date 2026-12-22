@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
 {

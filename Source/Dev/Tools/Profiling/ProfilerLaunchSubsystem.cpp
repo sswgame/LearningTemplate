@@ -10,7 +10,7 @@
 #include "Dev/Tools/Profiling/Tracy/TracyProfilerBackend.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {

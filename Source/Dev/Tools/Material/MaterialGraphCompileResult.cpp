@@ -17,15 +17,15 @@
 
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Material/MaterialPacking.h"
-#include "Engine/Graphics/Material/MaterialStandardProperty.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

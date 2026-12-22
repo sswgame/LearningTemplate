@@ -20,7 +20,7 @@
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 namespace sw
 {

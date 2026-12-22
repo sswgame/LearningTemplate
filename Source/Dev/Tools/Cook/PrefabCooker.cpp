@@ -6,17 +6,17 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Scene/SceneCookTransform.h"
+#include "Dev/Engine/World/Scene/SceneCookTransform.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/SceneCooker.h"
 
-#include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Content/AssetCookPath.h"
-#include "Engine/Content/CookJob.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Data/Content/AssetCookPath.h"
+#include "Engine/Data/Content/CookJob.h"
+#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 
 namespace sw
 {

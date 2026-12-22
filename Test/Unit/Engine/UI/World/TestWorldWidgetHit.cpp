@@ -4,7 +4,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 

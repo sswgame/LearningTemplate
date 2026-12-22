@@ -11,16 +11,16 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
 
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Presentation/InstanceHighlight.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

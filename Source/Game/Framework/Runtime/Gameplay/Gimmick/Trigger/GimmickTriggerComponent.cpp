@@ -5,12 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Physics/Component/RigidBody2DComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"

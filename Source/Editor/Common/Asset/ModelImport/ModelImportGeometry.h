@@ -12,8 +12,8 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
-#include "Engine/Asset/BakeStageList.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include <cgltf.h>
 

@@ -2,11 +2,11 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelChunkComponent.h"
 
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 

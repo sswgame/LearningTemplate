@@ -9,9 +9,9 @@
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 
 namespace sw::editor
 {

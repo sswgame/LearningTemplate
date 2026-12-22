@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
 namespace sw

@@ -8,9 +8,10 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -23,7 +24,6 @@
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {

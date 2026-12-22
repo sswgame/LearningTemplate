@@ -8,8 +8,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/IContainerWrapper.h"

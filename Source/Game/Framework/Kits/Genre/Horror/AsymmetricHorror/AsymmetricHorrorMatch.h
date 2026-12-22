@@ -23,8 +23,8 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Network/NetTableID.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Net/Network/NetTableID.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"

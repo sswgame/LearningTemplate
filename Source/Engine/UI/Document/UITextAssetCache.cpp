@@ -4,11 +4,11 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Serializer/ReloadResult.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
 namespace sw
 {

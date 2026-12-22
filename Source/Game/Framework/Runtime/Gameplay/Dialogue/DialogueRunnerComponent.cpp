@@ -6,12 +6,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Dialogue/DialogueCursor.h"
-#include "Engine/Dialogue/DialogueGraphAsset.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Presentation/ISubtitleSink.h"
+#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/UI/Interface/ISubtitleSink.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"

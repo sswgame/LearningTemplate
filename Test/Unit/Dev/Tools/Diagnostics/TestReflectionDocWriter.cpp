@@ -9,7 +9,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionDocWriter )
 

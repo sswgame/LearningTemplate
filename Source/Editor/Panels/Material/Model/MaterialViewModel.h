@@ -13,7 +13,7 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

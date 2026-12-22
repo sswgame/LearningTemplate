@@ -13,17 +13,17 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Observability/DebugChannel.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Diagnostics/Observability/DebugChannel.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

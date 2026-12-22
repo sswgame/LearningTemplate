@@ -8,19 +8,19 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Profiler/Model/EditorTracyLauncher.h"
 
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Scene.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Scene/Scene.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

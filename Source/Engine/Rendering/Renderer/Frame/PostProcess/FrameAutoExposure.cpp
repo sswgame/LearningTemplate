@@ -1,0 +1,204 @@
+/**
+ * @file FrameAutoExposure.cpp
+ * @brief 자동 노출입니다 — 뷰마다 HDR 장면의 평균 로그 휘도를 재어 노출을 천천히 맞춥니다(언리얼 Auto Exposure Basic 에 해당).
+ * @details 흐름: 셋업(`prepareAutoExposure`, 뷰마다 프레임에 한 번)이 잴지 · 측정 상수 · 쓰는 기록 칸을 정하고, 톤맵하는 패스(`RenderPipelineAsset::findTonemapPass`)가 자기 그리기 앞에서
+ *          측정 풀스크린 하나를 같은 리스트에 기록한다(`recordAutoExposure`, auto_exposure.hlsl). 측정은 지난 칸의 EV 를 읽어 목표 EV 로 다가간 값을 이번 칸(1x1 R32)에 쓰고,
+ *          톤맵은 이번 칸을 `g_AutoExposureIndex` 로 읽어 2^-EV 를 곱한다(post_grade.hlsli). 칸이 둘인 까닭은 한 텍스처를 읽으며 쓸 수 없어서다.
+ *          EV 는 평균 휘도가 중간 회색(0.18)일 때 0 이다 — 카메라의 범위가 0 · 0(기본)이면 노출 1 이라 자동 노출을 쓰지 않는 카메라의 화면이 그대로다.
+ *          기록을 버리는 프레임(처음 · 컷 — `FrameViewTarget::_bHistoryReset`)은 다가가는 비율이 1 이라 측정값을 그대로 쓴다(지난 칸은 읽어도 섞지 않는다).
+ *          측정은 휘도 히스토그램(log2 휘도 64 칸) + 백분위 컷이다(언리얼 Auto Exposure Histogram · Adria) — 아래 · 위 몫(EngineConfig `_render._autoExposureLowPercent` ·
+ *          `_autoExposureHighPercent`, 셰이더 define)을 버린 평균이라 화면 대부분이 하늘이거나 광원이 든 장면에서도 평균이 끝으로 끌리지 않는다.
+ *          네이티브 bindless(DX12 · Vulkan)는 컴퓨트 한 그룹(256 스레드가 128² 표본을 그룹 공유 히스토그램에 모은 뒤 한 스레드가 컷 · 적응)이 RW 번호로 기록 칸에 쓴다.
+ *          에뮬 백엔드(DX11 · GL · WebGPU)는 컴퓨트가 샘플 텍스처를 못 읽어(binding.hlsli) 1x1 풀스크린이 32² 표본으로 같은 식을 돈다 — 능력 깃발로 가른 것이다(웹만의 제약이 아니다).
+ */
+#include "pch.h"
+
+#include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
+
+#include "Core/Container/vector.h"
+#include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
+
+#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
+#include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Rendering/Renderer/Frame/PostProcess/TemporalMath.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
+#include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct FrameAutoExposureInternal
+        {
+            /** @brief 지수 적응에서 @p deltaSeconds 동안 목표로 다가가는 비율(1 - e^(-속도 · dt))입니다. 기록을 버리는 프레임은 1(측정값 그대로)입니다. */
+            static float32 computeAdaptRate( float32 speed, float32 deltaSeconds, bool bReset )
+            {
+                return bReset ? 1.0f : 1.0f - MathUtil::exp( -MathUtil::max( 0.0f, speed ) * deltaSeconds );
+            }
+        };
+    } // namespace
+
+    FrameAutoExposure::FrameAutoExposure( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const FramePSOManager& psoManager )
+        : _pDevice{ pDevice }
+        , _pipeline{ pipeline }
+        , _psoManager{ psoManager }
+    {
+    }
+
+    void FrameAutoExposure::ensureAutoExposureHistory( FrameViewTarget& view )
+    {
+        const bool bNotNeeded = _pDevice == nullptr || _pipeline.findTonemapPass() == nullptr || view._autoExposureHistory.isValid();
+        if ( bNotNeeded )
+            return;
+        // 측정 PSO 와 같은 포맷 한 곳(R 지금 EV · G 목표 EV)
+        RHITextureDesc desc = RHITextureDesc::makeColorTarget( 1, 1, RenderPassKindInfo::find( RenderPassKind::AutoExposure ).getColorFormats()[0] );
+        // 히스토그램 컴퓨트가 도는 백엔드(PSO 를 만드는 조건과 같다 — 컴퓨트)는 같은 칸에 RW 로도 쓴다. 풀스크린 길은 RT 로 쓴다.
+        const bool bHistogramCompute = _pDevice->getCapabilities()._bCompute != SW_FALSE;
+        desc._bIsUnorderedAccess     = bHistogramCompute ? SW_TRUE : SW_FALSE;
+        if ( view._autoExposureHistory.ensure( *_pDevice, desc, "AutoExposure" ) == false )
+            SW_LOG_ERROR_ONCE_ID( "FrameAutoExposure.FailedCreateAutoExposure", "Failed to create the auto exposure history (2 x 1x1 R32 float RT) - auto exposure is not measured on this view" );
+    }
+
+    void FrameAutoExposure::releaseAutoExposureHistory( FrameViewTarget& view )
+    {
+        if ( _pDevice != nullptr && view._exposureReadbackTicket.isValid() )
+            _pDevice->discardTextureReadback( view._exposureReadbackTicket );
+        view._exposureReadbackTicket = RHITransferTicket{};
+        view._exposureAdaptationEv   = 0.0f;
+        view._autoExposureHistory.release( _pDevice );
+    }
+
+    void FrameAutoExposure::prepareAutoExposure( FrameViewTarget& view, float32 now, float32& inoutExposureScale )
+    {
+        const PostProcessValues& post = view._settings._postProcess;
+        view._exposureErrorEv         = 0.0f; // 재지 않으면 노출이 고정이다(아래에서 재면 다시 정한다)
+        // 범위가 한 점이면 재지 않는 고정 노출이다(기본 0 · 0 은 노출 1). 후처리를 끈 뷰 · 표면 값 보기는 톤맵이 카메라 노출을 걸지 않으므로 재지 않는다.
+        if ( post.usesAutoExposure() == false )
+        {
+            inoutExposureScale *= MathUtil::pow( 2.0f, -post._autoExposureMinEv );
+            return;
+        }
+        const bool bHasHistory = view._autoExposureHistory.isValid();
+        const bool bHasPSO     = _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) != nullptr || findHistogramPSO( view ) != nullptr;
+        const bool bMeasures   = view._settings.usesPostProcess() && bHasHistory && bHasPSO;
+        if ( bMeasures == false )
+            return;
+        readBackAdaptation( view ); // 칸을 바꾸기 전 — 지난 프레임이 쓴 칸을 읽는다
+
+        // 시각은 패킷의 게임 시계다(고정 프레임 시간이면 결정적이다). 쉬던 추가 뷰(갱신 주기)는 그동안의 시간만큼 한 번에 다가간다.
+        const float32 deltaSeconds = MathUtil::max( 0.0f, now - view._autoExposureClock );
+        // 기록을 버리는 프레임(처음 · 컷)이거나 이 기록에 아직 측정한 값이 없으면(그동안 재지 않던 뷰) 지난 칸을 섞지 않는다 — 새 텍스처에는 값이 없다(NaN 일 수 있다).
+        const bool bReset        = view._autoExposureHistory.isReset();
+        view._autoExposureClock  = now;
+        view._autoExposureParams = float4{ post._autoExposureMinEv, post._autoExposureMaxEv,
+                                           FrameAutoExposureInternal::computeAdaptRate( post._autoExposureSpeedUp, deltaSeconds, bReset ),
+                                           FrameAutoExposureInternal::computeAdaptRate( post._autoExposureSpeedDown, deltaSeconds, bReset ) };
+        view._autoExposureHistory.markWritten();
+        // 사진 앞 정착(조건 `RenderAutoExposure`) — 남은 노출 오차의 상한. 카메라가 움직인 프레임(카메라 정지 프레임 0)은 범위 끝까지 되돌린다.
+        // 물체 움직임으로는 되돌리지 않는다 — 캐릭터가 늘 숨 쉬는 장면은 그러면 상한이 끝내 줄지 않았다(TAA 조건과 같은 카메라 기준).
+        view._exposureErrorEv = RenderConvergenceSample::advanceExposureError( view._exposureErrorEv, bReset, view._cameraStillFrameCount == 0, post._autoExposureMaxEv - post._autoExposureMinEv,
+                                                                               MathUtil::min( view._autoExposureParams._z, view._autoExposureParams._w ) );
+    }
+
+    RHIPipelineStateHandle FrameAutoExposure::findHistogramPSO( const FrameViewTarget& view ) const
+    {
+        return view._autoExposureHistory.isUnorderedAccess() ? _psoManager.getEnginePSO( RenderPassKind::AutoExposureHistogram ) : RHIPipelineStateHandle{ 0 };
+    }
+
+    void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view )
+    {
+        if ( _pDevice == nullptr )
+            return;
+        if ( view._exposureReadbackTicket.isValid() )
+        {
+            const AsyncLoadState status = _pDevice->pollTransfer( view._exposureReadbackTicket );
+            if ( status == AsyncLoadState::Pending )
+                return;
+            vector<uint8>& listByte = _listScratchReadbackByte;
+            const bool     bTaken   = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( view._exposureReadbackTicket, listByte );
+            if ( bTaken == false )
+                _pDevice->discardTextureReadback( view._exposureReadbackTicket );
+            float32 arrEv[2]{};
+            if ( bTaken && listByte.size() >= sizeof( arrEv ) )
+            {
+                Memory::copy( arrEv, listByte.data(), sizeof( arrEv ) );
+                view._exposureAdaptationEv = MathUtil::abs( arrEv[1] - arrEv[0] );
+            }
+            view._exposureReadbackTicket = RHITransferTicket{};
+            return;
+        }
+        // 아직 잰 적이 없는 기록 칸에는 값이 없다(NaN 일 수 있다).
+        if ( view._autoExposureHistory.hasContent() == false )
+            return;
+        RHITextureMipSpan       layout{};
+        const RHITransferSubmit submit = _pDevice->submitTextureReadback( view._autoExposureHistory.getCurrent()._texture, 0, 0, layout );
+        if ( submit.isAccepted() )
+            view._exposureReadbackTicket = submit._ticket; // `Busy`(스테이징이 찼다)면 다음 프레임에 다시 낸다
+    }
+
+    void FrameAutoExposure::recordAutoExposure( FramePassContext& context, const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const
+    {
+        if ( &passDesc != _pipeline.findTonemapPass() || view._autoExposureHistory.isWritten() == false )
+            return;
+        const RenderGraphPassDesc::ResolvedAttachment* pInput  = passDesc.findInputByRole( EngineTextureRole::SourceColor );
+        const TransientAttachmentPool::Attachment*     pSource = pInput != nullptr ? &view._transientPool.find( pInput->_attachment ) : nullptr;
+        // 톤맵하는 패스는 원본이 필수 입력이다(계약) — 이번 프레임에 없으면 그 패스도 그리지 못한다.
+        if ( pSource == nullptr || pSource->_texture == nullptr )
+            return;
+        const TransientAttachmentPool::Attachment& source = *pSource;
+
+        const RHITextureSlot&                 current  = view._autoExposureHistory.getCurrent();
+        const RHITextureSlot&                 previous = view._autoExposureHistory.getPrevious();
+        const RHITextureHandle                target   = current._texture;
+        IRHIPassCommandList&                  cmd      = *context._pCmd;
+        shadermath::AutoExposureRootConstants constants{};
+        // 원본 · 지난 칸 · 이번 칸의 번호는 PSO 뒤에 거는 호출(`bindComputeTextureParameter` · `bindComputeRWTexture` · `bindTextureParameter`)이 정한다.
+        constants._minEv        = view._autoExposureParams._x;
+        constants._maxEv        = view._autoExposureParams._y;
+        constants._rateUp       = view._autoExposureParams._z;
+        constants._rateDown     = view._autoExposureParams._w;
+        constants._sourceWidth  = view.scaleToRect( source, true );
+        constants._sourceHeight = view.scaleToRect( source, false );
+        // 원본은 이 패스의 입력 선언이, 지난 칸 · 이번 칸은 종류의 선언(`ViewGraphResource::autoExposureHistory` · `autoExposureTarget` — 재는 뷰만 등록)이 레벨 콜백에서 옮겼다
+        // (지난 칸 셰이더 읽기, 이번 칸 RW 텍스처). 이번 칸은 같은 패스(톤맵)가 읽으므로 쓴 뒤 셰이더 읽기로 옮긴다.
+        const RenderGraphPassContext& graphPass = *context._pGraphPass;
+
+        // 히스토그램 컴퓨트 — 한 그룹이 표본을 모아 컷 · 적응까지 하고 이번 칸에 RW 로 쓴다. 풀스크린보다 표본이 16 배다.
+        const RHIPipelineStateHandle histogramPSO = findHistogramPSO( view );
+        if ( histogramPSO != nullptr )
+        {
+            cmd.setComputePipelineState( histogramPSO );
+            constants._source  = cmd.bindComputeTextureParameter( EngineTextureRole::SourceColor, source._srv );
+            constants._history = cmd.bindComputeTextureParameter( EngineTextureRole::AutoExposure, previous._srv );
+            constants._output  = cmd.bindComputeRWTexture( ComputeRWTextureSlot::Slot0, current._uav );
+            cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
+            cmd.dispatchCompute( 1, 1, 1 );
+            graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
+            context._resourceRegistry.registerTexture( EngineTextureRole::AutoExposure, target, current._srv );
+            return;
+        }
+        // 1 px 그리기 판: 이번 칸을 렌더 타깃으로 옮긴다(선언은 UAV, 컴퓨트 판이 기본이다).
+        graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::RenderTarget );
+
+        context.beginRenderPass( RHIRenderPassBeginInfo::color( target, RHIRenderPassLoadOp::DontCare ).setExtent( RHIPhysicalExtent{ 1, 1 } ) );
+        context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) );
+        // 입력 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(auto_exposure.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
+        constants._source  = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
+        constants._history = cmd.bindTextureParameter( EngineTextureRole::AutoExposure, previous._srv );
+        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
+        cmd.draw( 3, 0 );
+        cmd.endRenderPass();
+        graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
+        context._resourceRegistry.registerTexture( EngineTextureRole::AutoExposure, target, current._srv );
+    }
+} // namespace sw

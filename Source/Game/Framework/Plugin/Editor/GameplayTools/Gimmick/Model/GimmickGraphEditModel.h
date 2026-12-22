@@ -15,7 +15,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/GraphCommentBox.h"
+#include "Engine/Data/Asset/GraphCommentBox.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
 

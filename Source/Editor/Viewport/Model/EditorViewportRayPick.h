@@ -6,7 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 namespace sw
 {

@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 namespace sw
 {

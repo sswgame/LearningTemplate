@@ -37,9 +37,10 @@ UNIT_TEST_ROOT = "Test/Unit/"
 CHECKED_ROOTS = (SOURCE_ROOT, UNIT_TEST_ROOT, TEST_FRAMEWORK_ROOT)   # 모듈 타깃이 짓는 자리
 PCH_ENTRY = "pch.h"   # `sw_add_pch_entry_folder` 가 타깃의 `Engine/pch.h` 나 `Core/pch.h` 로 넘긴다
 ENGINE_PCH = "Engine/pch.h"
+INTERFACE_FOLDER = "Interface"   # 서버가 보는 창구 폴더(FolderLayout 4 절)
 CORE_PCH = "Core/pch.h"
 GENERATED_INLINE_SUFFIX = ".cpp.gen.inl"   # .cpp 의 REFLECT 가 끝에서 include 하는 생성 파일 — 저장소에 없어 그 파일이 include 하는 헤더로 바꿔 읽는다
-GENERATED_INLINE_INCLUDE = "Engine/Object/HasSerializeState.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄
+GENERATED_INLINE_INCLUDE = "Engine/World/Object/HasSerializeState.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄
 
 
 def read_guard_rules(table: dict, rule_file: Path, target_folder_file: Path) -> dict[str, list[str]]:
@@ -57,6 +58,13 @@ def read_guard_rules(table: dict, rule_file: Path, target_folder_file: Path) -> 
 def is_under_prefix(header: str, prefix: str) -> bool:
     """@p header 가 @p prefix 폴더 안이거나 @p prefix 그 파일이면 참이다(`[guard]` 줄은 폴더도, 헤더 한 장도 된다)."""
     return header == prefix or header.startswith(prefix + "/")
+
+
+def is_blocked_by(header: str, guard_name: str, prefix: str) -> bool:
+    """가드 @p guard_name 의 접두어 @p prefix 가 @p header 를 막는가. 서버가 짓지 않는 엔진 폴더의 `Interface/` 는 서버도 짓는다(CMake `ExcludedSources.cmake` 와 같은 판정)."""
+    if guard_name == "serverbuild" and prefix.startswith("Engine/") and header.startswith(f"{prefix}/{INTERFACE_FOLDER}/"):
+        return False
+    return is_under_prefix(header, prefix)
 
 
 def is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
@@ -133,7 +141,7 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
         set_allowed = set(map_allow.get(guard_name, []))
         set_folder_name = set(map_folder.get(guard_name, []))
         map_guard[guard_name] = [header for header in list_header
-                                 if (any(is_under_prefix(header, prefix) for prefix in list_prefix) or is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
+                                 if (any(is_blocked_by(header, guard_name, prefix) for prefix in list_prefix) or is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
     map_owner = collect_header_owners(list_header, list_module)
     for guard_name, set_visible in collect_module_closures(list_module).items():
         map_guard[guard_name] = sorted(header for header, owner in map_owner.items() if owner not in set_visible)
@@ -179,7 +187,7 @@ class TargetRules:
         for config_guard, target in CONFIG_GUARD_TARGET.items():   # 그 구성이 짓는 파일만 구성 가드를 받는다
             if config_guard == "clientbuild" and (is_test_path(path) or "Dev" in path.split("/")[:-1]):
                 continue   # 클라이언트 구성은 배포뿐이라 테스트 · `Dev/` 를 짓지 않는다
-            b_excluded = (any(is_under_prefix(relative, prefix) for prefix in (*self.map_rule[config_guard], *self.map_not_built[config_guard]))
+            b_excluded = (any(is_blocked_by(relative, config_guard, prefix) for prefix in (*self.map_rule[config_guard], *self.map_not_built[config_guard]))
                           or is_under_folder_name(relative, set(self.map_folder.get(config_guard, []))))
             if not b_excluded and (module is None or target in module.list_target):
                 list_guard.append(config_guard)

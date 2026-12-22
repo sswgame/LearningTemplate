@@ -17,10 +17,10 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

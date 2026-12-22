@@ -4,12 +4,12 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw::editor
 {

@@ -6,7 +6,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/Runner/AutomationTestImage.h"

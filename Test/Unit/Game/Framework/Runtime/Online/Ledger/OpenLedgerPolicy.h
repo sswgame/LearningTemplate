@@ -4,7 +4,7 @@
  * @details 원장 요청은 생성자에서 정책을 받는다(`LedgerTransferRequest{ policy }`). 상한이나 이전 불가를 보는 테스트는 자기 정책을 쓴다.
  */
 #pragma once
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 
 namespace sw::test
 {

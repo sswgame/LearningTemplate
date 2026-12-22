@@ -13,7 +13,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"

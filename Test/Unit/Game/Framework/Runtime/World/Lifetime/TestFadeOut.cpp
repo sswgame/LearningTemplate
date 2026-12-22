@@ -3,16 +3,16 @@
 
 #include "Core/Base/Duration.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Visual/2D/SpriteComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 
 #include "Game/Framework/Runtime/World/Lifetime/FadeOutComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestFadeOut )
 

@@ -4,9 +4,9 @@
 #include "Core/Container/pair.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"

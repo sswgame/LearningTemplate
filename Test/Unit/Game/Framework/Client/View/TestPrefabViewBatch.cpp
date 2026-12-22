@@ -2,9 +2,9 @@
 #include "pch.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 

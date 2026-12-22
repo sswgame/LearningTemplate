@@ -3,8 +3,8 @@
  * @brief 스타일 시트 에셋 종류 정의만 담은 가벼운 헤더입니다 — 시트 칸(`AssetRef<UIStyleSheetAsset>`)을 드는 반사 헤더가 위젯 스타일 전체(`UIStyleSheetAsset.h`)를 끌지 않게 합니다(`PrefabAssetKind.h` 와 같은 꼴).
  */
 #pragma once
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
 {

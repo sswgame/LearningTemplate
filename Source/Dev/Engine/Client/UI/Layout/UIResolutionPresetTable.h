@@ -11,8 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

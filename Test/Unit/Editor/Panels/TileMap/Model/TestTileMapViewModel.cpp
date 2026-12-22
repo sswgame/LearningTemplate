@@ -6,7 +6,7 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 
-#include "Engine/TileMap/TileGridUtil.h"
+#include "Engine/World/TileMap/TileGridUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 

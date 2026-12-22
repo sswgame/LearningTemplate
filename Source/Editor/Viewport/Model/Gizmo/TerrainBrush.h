@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Environment/Placement/SurfaceLayerWeights.h"
+#include "Engine/World/Environment/Placement/SurfaceLayerWeights.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

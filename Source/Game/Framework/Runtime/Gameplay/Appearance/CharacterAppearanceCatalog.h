@@ -10,7 +10,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"

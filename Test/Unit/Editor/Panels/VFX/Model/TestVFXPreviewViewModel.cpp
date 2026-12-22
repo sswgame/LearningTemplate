@@ -7,9 +7,9 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Panels/VFX/Model/VFXPreviewViewModel.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/VFX/VFXEffectDef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Rendering/VFX/VFXEffectDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"

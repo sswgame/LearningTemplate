@@ -10,8 +10,8 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/Mesh/MeshVertex.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"

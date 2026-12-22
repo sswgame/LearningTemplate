@@ -11,7 +11,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -28,9 +28,9 @@
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 #include "Editor/Panels/ProjectSettings/ProjectSettingsTableView.h"
 
-#include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

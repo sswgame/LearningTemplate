@@ -18,7 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 namespace sw
 {

@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 namespace sw
 {

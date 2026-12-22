@@ -2,10 +2,10 @@
 
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
+#include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 
 namespace sw
 {

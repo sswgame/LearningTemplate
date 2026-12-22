@@ -11,7 +11,7 @@
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
-#include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

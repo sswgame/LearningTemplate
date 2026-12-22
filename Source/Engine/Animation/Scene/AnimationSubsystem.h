@@ -24,7 +24,7 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/IAnimationFrameHook.h"
 #include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include <atomic>
 

@@ -8,8 +8,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Platform/Window/WindowTextInputEvent.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
@@ -20,7 +21,6 @@
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
-#include "Engine/Window/WindowTextInputEvent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

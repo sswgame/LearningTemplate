@@ -10,7 +10,7 @@
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
-#include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 
 namespace sw
 {

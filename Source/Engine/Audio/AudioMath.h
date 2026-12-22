@@ -13,7 +13,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Presentation/ISoundPlayer.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 
 namespace sw
 {

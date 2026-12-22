@@ -13,8 +13,8 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 
 namespace sw::editor
 {

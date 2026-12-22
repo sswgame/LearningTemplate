@@ -12,7 +12,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 namespace sw
 {

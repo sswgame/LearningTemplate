@@ -30,7 +30,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

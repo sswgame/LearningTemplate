@@ -9,11 +9,11 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 namespace sw::editor
 {

@@ -1,0 +1,396 @@
+/**
+ * @file AutomationScenario.h
+ * @brief 자동화 시나리오 한 편을 정의합니다. 시작 조건, 시간, 프레임별 단계 목록(읽은 값)을 가집니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
+
+#include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
+
+#include "Engine/Base/EngineFwd.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    // 시나리오를 띄우는 쪽과 실행기가 나누는 글의 정본이다. 명령줄 철자(`-scenario` · `-unattended` …)는
+    // 층마다의 인자 표(`Core/CommandLine/ArgumentList.xxx` · `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx`)가 정본이다.
+    /** @brief 자동화 산출물(시나리오 보고 · 로그 · 사진 · 녹화)을 쓰는 폴더이며 작업 폴더 기준입니다(손 실행과 CTest 모두 `Bin`). 시나리오의 산출물은 그 아래 `<시나리오 name>/<프로세스>/` 에 쌓인다 — 병렬 실행이 겹치지 않는다. */
+    inline constexpr const utf8* kAutomationOutputFolder = "Saved/Automation";
+    /** @brief `kAutomationOutputFolder` 의 절대 경로입니다(`ProcessRoots` 의 실행 산출물 루트 기준 - 작업 폴더를 보지 않는다). 디스크에 쓰는 경로는 이것에서 만든다 — 상대 경로는 에셋 id 입구에서 id 로 읽힌다(`FileUtil::getSavedFolderPath`). */
+    SW_DEV_ENGINE_API AbsolutePath makeAutomationOutputFolderPath();
+    /**
+     * @brief 단계 값 안에서 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)를 가리키는 자리 표시입니다(`{out}/temp.animgraph.xml`).
+     * @details 실행기가 시작할 때 펼친다(`AutomationScenario::setOutputFolder`). 산출물 폴더를 글로 적으면 프로세스 꼬리가 빠져 나란히 도는 실행(백엔드 넷)이
+     *          같은 파일을 덮어썼다 — 읽기(`parse`)가 단계 값 안의 `Saved/Automation/` 직접 표기를 오류로 만든다.
+     */
+    inline constexpr const utf8* kAutomationOutputToken = "{out}";
+    /**
+     * @brief 시나리오 골든 · 테스트 입력을 두는 소스 트리 폴더(프로젝트 기준)입니다. `AssetDomainRole::ScenarioFixture` 도메인으로 붙인다(`AutomationGoldenUtil::mountFixtureDomain`).
+     * @details 골든은 게임 콘텐츠가 아니라 테스트 기준이라 `Content/` 밖에 두고 팩에 굽지 않는다(언리얼 스크린샷 비교의 기준 그림도 프로젝트 `Test/` 아래다).
+     *          파이썬 `common/golden_names.py` 의 `FIXTURE_FOLDER` 가 같은 글이다.
+     */
+    inline constexpr const utf8* kAutomationFixtureFolder = "Test/Integration/Scenario/Fixtures";
+    /**
+     * @brief 골든 그림 폴더 이름 — 픽스처 도메인 아래 `golden/<시나리오 폴더 id>/` 이다(`AutomationGoldenUtil::makeGoldenFolderID`).
+     *        판정(`AutomationEvaluator`)이 읽고 쓰는 자리와 쓰기 문(`AutomationScratch`)이 여는 자리가 이 하나를 본다.
+     */
+    inline constexpr const utf8* kAutomationGoldenFolder = "golden";
+
+    /**
+     * @brief 시나리오 경로의 이름 줄기(`game/testbed/automation/fog.scenario.xml` → `fog`)입니다 — 보고 · 로그 · 에디터 상태 폴더 이름의 앞머리(`<줄기>_<백엔드>`)입니다.
+     * @details 마지막 `/` 뒤 파일 이름의 첫 `.` 앞입니다. 스크립트(`ScenarioDeclaration.stem`)가 같은 규칙을 쓴다.
+     */
+    SW_DEV_ENGINE_API string getAutomationScenarioStem( string_view path );
+
+    /** @brief 시나리오의 프레임 0 이 언제인가입니다. */
+    ENUM()
+    enum class AutomationStartCondition : uint8
+    {
+        Immediately = 0, ///< 시나리오를 시작한 뒤 첫 프레임입니다. 씬이 플레이 중일 필요는 없지만 시작 차단 조건(로딩 화면 · 감시 울타리)이 풀려야 한다 — 차단된 채 시작하지 않는다.
+        ScenePlaying,    ///< 활성 씬의 오브젝트 매니저가 플레이를 시작했고 로딩 화면(UI Loading 층)이 걷힌 첫 프레임(기본)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @struct AutomationAttribute @brief 단계 요소의 속성 하나(이름과 텍스트)입니다. 단계 처리기가 해석합니다. */
+    struct AutomationAttribute
+    {
+        string _name{};
+        string _value{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    class ValidationContext;
+    /** @brief 시나리오 하나가 쓰는 폴더의 원본과 사본입니다(`<Scratch from as>`). 둘 다 에셋 id 입니다. */
+    struct SW_DEV_ENGINE_API AutomationScratchFolder
+    {
+        string _sourceID{};  ///< 원본 폴더(추적 중인 픽스처)
+        string _scratchID{}; ///< 사본 폴더(시나리오가 적은 `as=` 그대로). `scratch/` 로 시작해야 한다
+
+        /** @brief 두 id 가 맞는 모양인지 봅니다(빈 값 · `..` · 사본이 `scratch/` 밖 · 원본이 `scratch/` 안이면 그 이유). */
+        void validate( ValidationContext& context ) const;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 시나리오 사본 폴더의 id 규칙(글 안의 id 바꾸기)입니다. 상태가 없습니다. 선언 검사는 `AutomationScratchFolder::validate` 다.
+     * @details 시나리오가 `Content/` 원본에 쓰면 추적 중인 파일이 바뀌거나 잔여 파일이 남고, 중단된 실행의 잔여물이 다음 실행을 지게 한다(`new_material_2`).
+     *          그래서 시나리오는 쓰는 폴더를 `<Scratch from="engine/automation/editor/assetmanage" as="scratch/assetmanage"/>` 로 선언하고, 실행기는 시작할 때 사본 폴더를 지운 뒤 원본을 복사한다
+     *          (`AutomationScratchWorkspace::prepare`, 개발 도구 `Dev/Tools/Client/Automation` — 배포 구성에는 실행기가 없다). 사본 도메인의 디스크 자리가 이 프로세스의 실행 뿌리 아래라
+     *          (`AssetPaths::getScratchFolderPath`) 같은 체크아웃에서 나란히 도는 App 의 사본이 이 프로세스의 콘텐츠 트리에 없다. 복사하면서 글 파일 안의 원본 id 를 사본 id 로 바꾼다(씬이 사본의 머티리얼을 가리키게).
+     *          여기는 시나리오 읽기(`AutomationScenario`)가 쓰는 규칙만 둔다.
+     */
+    struct SW_DEV_ENGINE_API AutomationScratch
+    {
+        /**
+         * @brief 글 @p text 안의 @p fromID 를 @p toID 로 바꿉니다. id 경계에서만 바꿉니다 — 앞은 id 글자가 아니고, 뒤는 글 끝 · `/` · id 글자가 아닌 곳이다.
+         * @details 뒤 경계가 없으면 `scratch/a` 가 `scratch/ab/…` · `scratch/a_b/…` 의 앞머리도 바꿔 다른 폴더를 가리키게 된다.
+         */
+        static string rebaseText( string_view text, string_view fromID, string_view toID );
+    };
+} // namespace sw
+
+namespace sw
+{
+    struct TypeInfo;
+
+    /** @struct AutomationStep @brief 한 프레임에 할 일 하나입니다(엘리먼트 이름 + 속성). */
+    struct SW_DEV_ENGINE_API AutomationStep
+    {
+        vector<AutomationAttribute> _listAttribute{};
+        string                      _kind{}; ///< 요소 이름입니다(`Tap`, `Expect` 등).
+        uint32                      _frameIndex{ 0 };
+        uint32                      _orderInFile{ 0 }; ///< 파일에서 몇 번째 단계인지입니다(0 부터이며, 오류와 실패 보고에 적습니다).
+
+        /** @brief 속성 글입니다. 없으면 nullptr 입니다. */
+        const string* findAttribute( string_view name ) const;
+        /** @brief 보고에 적는 위치(`frame 40 <Expect> #7`)입니다. */
+        string describe() const;
+        /**
+         * @brief 이 단계의 검사 · 준비 실패를 보고 글(`frame 40 <Expect> #7: <문장>: <대상>`)로 만듭니다.
+         * @details 단계 함수의 오류는 위치를 담지 않는다(`sw::Error` 는 고정 문장 + 대상) — 어느 단계인지는 이 글을 짓는 쪽이 붙인다.
+         */
+        [[nodiscard]] string describeError( const Error& error ) const;
+        /** @brief 속성 이름이 모두 @p listAllowed 안에 있는지 봅니다. 아니면 모르는 속성 이름이 대상인 오류입니다. */
+        [[nodiscard]] expected<void> validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const;
+        /**
+         * @brief 속성을 새 스키마 구조체 `TParams{}` 에 읽어 돌려줍니다(`XMLFields::readProperties` 와 같은 규칙 — 모르는 이름 · 필수 · 범위가 `PROPERTY` 에서 나온다). 틀리면 그 글이 대상인 오류입니다.
+         * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다(`XMLFields::readProperties<TDef>` 와 같은 계약).
+         *          적었는지가 뜻인 속성은 `optional<T>` 칸, 글 그대로 읽는 속성은 `PROPERTY( HandRead )` 칸이다.
+         */
+        template <typename TParams>
+        [[nodiscard]] expected<TParams> readProperties() const
+        {
+            TParams        params{};
+            const TParams  defaults{};
+            expected<void> read = readPropertiesOf( &params, &defaults, *TParams::StaticType() );
+            if ( read.has_value() == false )
+                return unexpected( std::move( read ).error() );
+            return params;
+        }
+        /** @brief 스키마 구조체를 읽을 수 있는지만 보는 검사 함수입니다(`AutomationStepValidateFunction`). 의미 검사가 없는 단계의 등록이 이 함수를 가리킵니다. */
+        template <typename TParams>
+        [[nodiscard]] static expected<void> validateProperties( const AutomationStep& step )
+        {
+            return step.readProperties<TParams>().transform( []( const TParams& ) {} );
+        }
+        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). 프레임마다 도는 대기 함수는 `readHeldProperties` 를 쓴다. */
+        template <typename TParams>
+        [[nodiscard]] TParams readValidatedProperties() const
+        {
+            expected<TParams> read = readProperties<TParams>();
+            if ( read.has_value() == false )
+                reportFatalError( "검사를 지난 단계 속성을 다시 읽지 못했다: %#", describeError( read.error() ) );
+            return std::move( *read );
+        }
+        /** @brief `readProperties` 의 몸통입니다. */
+        [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo ) const;
+        /** @brief 꼭 있어야 하는 속성입니다. 없으면 그 이름이 대상인 `NotFound` 오류입니다(값은 nullptr 이 아니다). */
+        [[nodiscard]] expected<const string*> requireAttribute( string_view name ) const;
+    };
+
+    /** @brief `readHeldProperties` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
+    template <typename TParams>
+    struct AutomationHeldProperties final : IAutomationStepState
+    {
+        TParams _params{};
+    };
+
+    /**
+     * @brief 프레임마다 도는 대기 함수(`AutomationStepHoldFunction`)가 읽는 검사 지난 속성입니다. 붙잡는 동안 한 번만 풀고 단계 상태로 지닌다(`readValidatedProperties` 는 부를 때마다 푼다).
+     * @details 단계의 상태 칸을 쓰므로 같은 단계가 다른 상태(`setHeldStepState`)를 맡기는 대기 함수는 쓰지 않고 그 상태에 속성을 담는다. 참조는 그 대기 함수가 돌아올 때까지 산다(실행기가 걷은 상태를 함수가 돌아온 뒤에 지운다, `AutomationRunner::onFrameEnd`) — 함수 밖으로 넘기지 않는다.
+     */
+    template <typename TParams>
+    [[nodiscard]] const TParams& readHeldProperties( IAutomationStepContext& context, const AutomationStep& step )
+    {
+        IAutomationStepState* pState = context.findHeldStepState( step );
+        if ( pState == nullptr )
+        {
+            unique_ptr<AutomationHeldProperties<TParams>> pHeld = make_unique<AutomationHeldProperties<TParams>>();
+            pHeld->_params                                      = step.readValidatedProperties<TParams>();
+            pState                                              = &context.setHeldStepState( step, std::move( pHeld ) );
+        }
+        return static_cast<AutomationHeldProperties<TParams>*>( pState )->_params;
+    }
+} // namespace sw
+
+namespace sw
+{
+    class XMLNode;
+
+    /**
+     * @struct AutomationLoad
+     * @brief 부하 시나리오의 부하 선언(루트 아래 `<Load>` 한 줄)입니다. 부하 검증이 같은 줄로 App · 온라인 봇 · 루프백 클러스터를 돌린다.
+     * @details 엔진이 쓰는 값은 `_duration` 뿐이다 — 시나리오가 시작한 프레임에 그 시간만큼 프레임 측정 창(`gv_profileSeconds`)을 연다. 나머지는 부하 실행기가
+     *          명령줄로 옮긴다(메시 수 → `-gv_stressTestMeshes`, 회선 → `-gv_netEmulation*`). 형식을 한 곳에서 검사하려고 엔진도 읽는다.
+     *          받는 속성 · 필수 · 범위는 `PROPERTY` 가 정한다(단계 인자 `AutomationStepParams` 와 같은 읽기).
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationLoad
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Network emulation preset name (NetEmulationPresetTable); empty means no emulation" )
+        string _network{};
+        PROPERTY( Required, Min = 0, Units = s, Tooltip = "Measurement window after the 60-frame warm-up; must be more than zero" )
+        Duration _duration{};
+        PROPERTY( Min = 0, Units = s, Tooltip = "Clients are added over this time (bots and clusters)" )
+        Duration _rampUp{};
+        PROPERTY( Name = "clients", Tooltip = "Concurrent clients (bots and clusters); 0 for one App" )
+        uint32 _clientCount{ 0 };
+        PROPERTY( Name = "meshes", Tooltip = "Bench mesh count (-gv_stressTestMeshes); 0 leaves it alone" )
+        uint32 _meshCount{ 0 };
+        PROPERTY( Name = "movers", Tooltip = "Components each mesh moves in tick (-gv_stressTestTickMovers)" )
+        uint32 _moverCount{ 0 };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct AutomationScenarioRoot
+     * @brief `<Scenario>` 루트 속성의 스키마입니다 — 받는 속성 · 범위는 `PROPERTY` 가 정한다(`AutomationLoad` · 단계 인자와 같은 읽기).
+     * @details 적었는지가 뜻을 가르거나 기본값이 `AutomationScenario` 에 있는 칸은 optional 이다(기본값을 이 구조체에 또 적지 않는다). 칸 사이 · 상수와의 비교는 읽는 쪽이 본다.
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationScenarioRoot
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Scenario name; names the report and the output folder (required)" )
+        string _name{};
+        PROPERTY( Min = 0, Units = s, Tooltip = "Fixed simulation step in seconds, more than zero; declaring it enables <AdvanceSimulation>" )
+        optional<float32> _fixedDelta{};
+        PROPERTY( Tooltip = "true runs on the wall clock (frames last the real elapsed time)" )
+        optional<bool> _bRealTime{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frame limit of the written frames" )
+        optional<uint32> _timeoutFrames{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frames to wait for the start condition" )
+        optional<uint32> _startTimeoutFrames{};
+        PROPERTY( Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
+        optional<Duration> _wallTimeout{};
+        PROPERTY( Name = "startAfter" )
+        optional<AutomationStartCondition> _startCondition{};
+        PROPERTY( Name = "input", Tooltip = "exclusive (default) or mixed" )
+        string _inputMode{};
+        PROPERTY( Name = "requireForeground", Tooltip = "Needs the window in the foreground; needs input=\"mixed\"" )
+        optional<bool> _bRequiresForeground{};
+        PROPERTY( Name = "editor", Tooltip = "Runs with the editor enabled" )
+        optional<bool> _bRequiresEditor{};
+        PROPERTY( Name = "present", Tooltip = "Presents the drawn frames on screen even when unattended" )
+        optional<bool> _bPresents{};
+        PROPERTY( Name = "presentCapture", Tooltip = "Keeps the Present capture on during the scenario (default true)" )
+        optional<bool> _bKeepsPresentCapture{};
+        PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
+        vector<string> _listRequiredModule{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct AutomationTestParams
+     * @brief 시나리오 파일이 실행기 · 테스트에게 하는 선언 묶음입니다. 단계 형식(시작 조건 · 시간 · 단계)과 달리 시나리오를 돌리는 쪽만 읽습니다.
+     * @details Scratch · Launch · Load · editor · requireForeground · needsModule 이 여기 든다. 이 묶음이 테스트 Automation 폴더로 가는 경계다 — 형식(`AutomationScenario`)은
+     *          이 구조를 통째로 들고만 있으므로 폴더를 가를 때 이 구조만 옮기면 된다(`AutomationSplit` 3절).
+     */
+    struct SW_DEV_ENGINE_API AutomationTestParams
+    {
+        vector<AutomationScratchFolder> _listScratchFolder{};  ///< 루트 아래 `<Scratch from as>`(여럿 가능). 실행기가 시작할 때 사본을 새로 만든다(`AutomationScratchWorkspace::prepare` — 개발 도구)
+        vector<AutomationAttribute>     _listAllowedLog{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
+        vector<AutomationAttribute>     _listLaunchVariable{}; ///< 루트 아래 `<Launch variable value>`(여럿 가능). 첫 씬 · 렌더 파이프라인처럼 시작한 뒤에는 바꿀 수 없는 기동 때 값
+        vector<string>                  _listRequiredModule{}; ///< 루트 `needsModule="A,B"` — 이 모듈이 모두 켜진 빌드에서만 돈다. 하나라도 없으면 건너뜀이다(언리얼에서 끈 플러그인의 테스트가 없는 것과 같다)
+        optional<AutomationLoad>        _load{};               ///< 부하 선언(`<Load>`), 없으면 부하 시나리오가 아니다. 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
+        /** @brief 에디터를 켠 실행(`-EnableEditor`)에서 도는 시나리오입니다(루트 `editor="true"`). 테스트(`AppScenarioTest`)가 인자를 고른다. `engine/automation/editor/` 의 시나리오는 폴더가 이미 에디터 실행이라 적지 않는다. */
+        bool _bRequiresEditor{ false };
+        /**
+         * @brief 무인 실행(`-unattended`)에서도 그린 프레임을 화면에 내보내는 시나리오입니다(루트 `present="true"`). 표시 경로 자체(스왑체인 획득 · 표시 · 크기 · 최소화)를 보는 시나리오가 쓴다.
+         * @details 무인 실행은 기본으로 내보내지 않는다(`RenderThread::setPresentInterval( 0 )` — 언리얼 -RenderOffScreen 자리). 그 길만 도는 체인은 표시 경로를 한 번도 지나지 않는다.
+         */
+        bool _bPresents{ false };
+        /**
+         * @brief 시나리오 동안 Present 캡처를 켜 두는지입니다(루트 `presentCapture`, 기본 true — `RenderThread::setScenarioCaptureEnabled`).
+         * @details false 면 사진을 찍는 프레임만 캡처를 켠다(사진 모드 · 실행 중 요청과 같은 길). 그 길이 스스로 캡처를 켜는지 보는 시나리오가 쓴다.
+         */
+        bool _bKeepsPresentCapture{ true };
+        /**
+         * @brief 창이 전경이어야 도는 시나리오입니다(루트 `requireForeground="true"` — 실제 커서 클립 · 화면 복사를 본다. 데스크톱 전역 상태라 `input="mixed"` 시나리오에서만 쓸 수 있다).
+         * @details 실행기가 시작 조건을 기다리는 프레임부터 창을 전경으로 가져온다. 시작하는 프레임까지 전경을 얻지 못하면 건너뜀(13)으로 끝낸다.
+         *          단계가 아니라 루트 속성인 이유: 시작 뒤의 단계는 게임의 첫 틱보다 늦다.
+         */
+        bool _bRequiresForeground{ false };
+
+        /** @brief `_listLaunchVariable` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(`AppScenarioTest`, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
+        string makeLaunchArguments() const;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class AutomationScenario
+     * @brief 시나리오 파일 하나를 읽은 값입니다. 단계는 프레임 순이며 같은 프레임은 파일 순입니다.
+     * @details 읽기는 형식만 본다(루트, 적은 순서의 단계와 `<AdvanceSimulation>`, 속성 텍스트). 단계 종류와 속성이 맞는지는 실행기가 시작할 때 본다(`AutomationRunner`).
+     *          게임과 에디터 모듈이 등록하는 단계 종류는 그때 채워져 있다.
+     */
+    class SW_DEV_ENGINE_API AutomationScenario
+    {
+    public:
+        /** @brief 시나리오 파일의 접미입니다(녹화 출력 경로 · 녹화 메뉴가 짓는 이름). */
+        static constexpr const utf8* kExtension = ".scenario.xml";
+
+        AutomationScenario();
+
+        /** @brief 에셋 경로 또는 절대 경로에서 읽습니다. 못 읽거나 형식이 틀리면 그 이유(문장 머리 `[read]` · `[xml]` 이 막힌 단계)입니다. */
+        [[nodiscard]] expected<void> loadFromPath( const AssetID& assetID );
+        /** @brief XML 글에서 읽습니다. 형식이 틀리면 그 이유이고 시나리오는 부르기 전 그대로입니다. */
+        [[nodiscard]] expected<void> parse( string_view xmlText, string_view sourceName );
+
+        const string& getName() const { return _name; }
+        const string& getSourcePath() const { return _sourcePath; }
+        float32       getFixedDelta() const { return _fixedDelta; }
+        /**
+         * @brief 벽시계로 도는 시나리오(`realTime="true"`)이면 true 입니다 — 프레임 시간은 실제 경과이고 초당 프레임은 1 / `fixedDelta` 를 넘지 않는다.
+         * @details 다른 프로세스(전용 서버)와 함께 도는 시나리오다. 고정 시간으로 전속이면 이쪽 시뮬레이션이 상대보다 몇 배 빨라 명령이 쌓이고, 예측 · 반동 · 바닥의 틱이 서버와 어긋난다.
+         */
+        bool isRealTime() const { return _bRealTime == SW_TRUE; }
+        /** @brief `<Load>` 의 측정 창을 시작 프레임이 아니라 단계(`<BeginLoadWindow/>`, `AutomationStepDesc::_bLoadWindowBegin`)가 여는 시나리오면 true 입니다 — 씬을 짓는 준비 구간을 창에서 뺀다. */
+        bool   usesLoadWindowStep() const { return _bLoadWindowByStep == SW_TRUE; }
+        uint32 getTimeoutFrames() const { return _timeoutFrames; }
+        uint32 getStartTimeoutFrames() const { return _startTimeoutFrames; }
+        /**
+         * @brief 시나리오 시작(읽기)부터 끝까지 지나도 되는 벽시계 시간입니다(`wallTimeout`, 없으면 `AutomationTimeLimits::kDefaultWallTimeout`). 넘으면 실행기가 시간 초과(12)로 끝내고 보고를 씁니다.
+         * @details 프레임 시한(`timeoutFrames`)은 시계를 붙잡은 프레임(`WaitUntil` · 시계 잡기 조건)을 세지 않아 붙잡힌 채로는 영영 끝나지 않는다. 이 값은 그 틈을 막는 실시간 총량이다.
+         */
+        Duration                      getWallTimeout() const { return _wallTimeout; }
+        AutomationStartCondition      getStartCondition() const { return _startCondition; }
+        VirtualInputMode              getInputMode() const { return _inputMode; }
+        const vector<AutomationStep>& getSteps() const { return _listStep; }
+        /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulation`). */
+        bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
+        /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 `<AdvanceSimulation>` 진행 구간의 프레임 수입니다. 그 프레임에서 시작하는 구간이 없으면 0 입니다. */
+        uint32 findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const;
+        /**
+         * @brief 시나리오 프레임 @p frameIndex 의 처음(입력 재생 · 게임 틱 전)에 할 일이 있으면 true 입니다 — 그 프레임에서 시작하는 `<AdvanceSimulation>` 구간,
+         *        @p firstStepIndex 부터 그 프레임에 적힌 입력 단계 · 입력 전 단계(`_bBeforeInput`).
+         * @details 실행기가 앞 `<Screenshot>` 이 아직 패킷에 실리지 않았을 때 그 프레임을 붙잡을지 정한다 — 그리지 않는 진행이 사진을 밀거나 입력이 사진에 들지 않게.
+         */
+        bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
+        /** @brief @p step 과 같은 프레임에 있는 다른 단계 하나를 반환합니다. 없으면 nullptr 입니다(`WaitUntil` 은 그 프레임에 혼자 있어야 한다 — 실행기 준비와 실행기 없는 검사가 함께 쓴다). */
+        const AutomationStep* findOtherStepAtSameFrame( const AutomationStep& step ) const;
+        /** @brief 실행기와 테스트만 읽는 선언 묶음입니다(`AutomationTestParams`). 시나리오의 단계 형식과 섞이지 않게 따로 둔다. */
+        const AutomationTestParams& getTestParams() const { return _testParams; }
+        /** @brief 단계 속성 글 안의 `{out}`(`kAutomationOutputToken`)을 이 실행의 산출물 폴더 @p outputFolder 로 바꿉니다. 실행기가 시작할 때 한 번 부른다. */
+        void setOutputFolder( string_view outputFolder );
+
+    private:
+        /** @brief `parse` 의 본문입니다. 기본값 시나리오(`StagedRead` 의 새 값)에서 돈다. */
+        [[nodiscard]] expected<void> parseDocument( string_view xmlText, string_view sourceName );
+        /** @brief `<Load>` 요소를 읽습니다. 모르는 속성 · 틀린 값이면 그 이유입니다. */
+        [[nodiscard]] expected<void> parseLoad( const XMLNode& node );
+        /** @brief `<Scenario>` 의 속성을 `AutomationScenarioRoot` 로 읽어 옮깁니다. 모르는 속성 · 틀린 값이면 그 이유입니다(오타가 기본값으로 조용히 바뀌지 않게 한다). */
+        [[nodiscard]] expected<void> parseRoot( const XMLNode& root );
+        /** @brief `<Scenario>` 의 자식(`<Load>` `<Scratch>` `<Launch>` `<AdvanceSimulation>` 와 단계)을 차례로 읽습니다. 틀리면 그 이유입니다. */
+        [[nodiscard]] expected<void> parseChildren( const XMLNode& root );
+        /** @brief 단계 하나를 지금 프레임(앞의 `<AdvanceSimulation>` 들이 흘린 합)으로 `_listStep` 에 더합니다. 단계 번호를 이어 갱신합니다. */
+        [[nodiscard]] expected<void> parseStepNode( const XMLNode& stepNode, uint32 frameIndex, uint32& inoutOrderInFile );
+
+    private:
+        /** @brief `<AdvanceSimulation>` 하나가 흘리는 프레임 구간입니다([첫 프레임, 첫 프레임 + 수)). */
+        struct AdvanceSpan
+        {
+            uint32 _firstFrame{ 0 };
+            uint32 _frameCount{ 0 };
+        };
+
+    private:
+        vector<AutomationStep>   _listStep;
+        vector<AdvanceSpan>      _listAdvanceSpan; ///< `<AdvanceSimulation>` 구간(적은 순서 — 프레임 순이다)
+        AutomationTestParams     _testParams;
+        string                   _name;
+        string                   _sourcePath;
+        float32                  _fixedDelta;
+        Duration                 _wallTimeout;
+        uint32                   _timeoutFrames;
+        uint32                   _startTimeoutFrames;
+        AutomationStartCondition _startCondition;
+        VirtualInputMode         _inputMode;
+        uint8                    _bFixedDeltaDeclared : 1; ///< 루트에 `fixedDelta` 를 적었다(`<AdvanceSimulation>` 은 이것이 있어야 받는다)
+        uint8                    _bRealTime           : 1; ///< 벽시계로 돈다(`isRealTime`)
+        uint8                    _bLoadWindowByStep   : 1; ///< 측정 창을 단계가 연다(`usesLoadWindowStep`)
+        [[maybe_unused]] uint8   _reservedScenario    : 5;
+    };
+} // namespace sw

@@ -10,12 +10,12 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Character/CharacterDataCache.h"
-#include "Engine/Character/Fit/FitTables.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetReadOrigin.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetReadOrigin.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Character/CharacterDataCache.h"
+#include "Engine/World/Character/Fit/FitTables.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"

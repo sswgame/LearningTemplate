@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"

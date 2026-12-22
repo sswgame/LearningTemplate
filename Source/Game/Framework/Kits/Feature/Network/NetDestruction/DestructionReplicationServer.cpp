@@ -9,10 +9,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Destruction/Fracture/FractureBaseComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"

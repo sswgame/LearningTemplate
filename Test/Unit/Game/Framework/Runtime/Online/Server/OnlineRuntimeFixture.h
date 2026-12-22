@@ -11,7 +11,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"
 

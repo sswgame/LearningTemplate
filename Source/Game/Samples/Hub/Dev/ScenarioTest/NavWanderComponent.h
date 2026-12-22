@@ -12,9 +12,9 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Navigation/Scene/NavPathSolver.h"
-#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Navigation/Scene/NavPathSolver.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

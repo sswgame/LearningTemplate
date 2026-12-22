@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
 

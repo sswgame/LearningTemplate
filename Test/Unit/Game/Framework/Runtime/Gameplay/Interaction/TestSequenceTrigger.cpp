@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Sequencer/SequenceAsset.h"
-#include "Engine/Sequencer/SequencePlayerComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/SequenceTriggerComponent.h"
 

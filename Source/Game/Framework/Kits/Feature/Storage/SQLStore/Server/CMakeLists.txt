@@ -7,6 +7,6 @@ sw_add_game_framework_kit()
 if(NOT TARGET Game_Server_SQLStore)
 	return()
 endif()
-# libpq-fe.h 는 Driver/Postgres 에서만 include 한다 — 링크도 이 파일에서만.
+# libpq-fe.h 는 PostgresDriver.cpp 에서만 include 한다 — 링크도 이 파일에서만.
 find_package(PostgreSQL REQUIRED)
 target_link_libraries(Game_Server_SQLStore PRIVATE PostgreSQL::PostgreSQL)

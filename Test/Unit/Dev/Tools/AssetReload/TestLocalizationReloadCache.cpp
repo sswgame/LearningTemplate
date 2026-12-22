@@ -4,14 +4,14 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Localization/LocalizationTestUtil.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLocalizationReloadCache )
 

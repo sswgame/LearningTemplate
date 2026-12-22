@@ -4,11 +4,11 @@
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( AnimationTestSkeletonBoneLOD )
 

@@ -17,10 +17,10 @@
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
-#include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Asset/GraphCommentBox.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

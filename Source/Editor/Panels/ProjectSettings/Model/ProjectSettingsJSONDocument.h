@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 namespace sw::editor
 {

@@ -15,9 +15,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Content/Pack/PackPatchManifest.h"
-#include "Engine/Content/Pack/PackStreamWriter.h"
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Content/Pack/PackPatchManifest.h"
+#include "Engine/Data/Content/Pack/PackStreamWriter.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 namespace sw
 {

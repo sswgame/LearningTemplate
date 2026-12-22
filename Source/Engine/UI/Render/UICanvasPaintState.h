@@ -8,8 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Presentation/UILayer.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/UI/Interface/UILayer.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 
 namespace sw

@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaEnemyAIComponent.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

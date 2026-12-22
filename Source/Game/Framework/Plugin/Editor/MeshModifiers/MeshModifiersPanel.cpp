@@ -21,8 +21,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Curve/FloatCurve.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Curve/FloatCurve.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"

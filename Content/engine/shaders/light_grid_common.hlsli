@@ -10,7 +10,7 @@
 
 #include "shader_shared.hlsli"
 #if defined( __cplusplus )
-    #include "Engine/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(min · max · saturate · log2)의 C++ 판
+    #include "Engine/Rendering/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(min · max · saturate · log2)의 C++ 판
 #else
     #include "common.hlsli"
 #endif

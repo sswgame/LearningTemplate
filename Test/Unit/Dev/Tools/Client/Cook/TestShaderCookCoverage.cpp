@@ -9,12 +9,12 @@
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Material/MaterialPermutation.h"
-#include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

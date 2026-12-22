@@ -6,8 +6,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"

@@ -11,7 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 namespace sw
 {

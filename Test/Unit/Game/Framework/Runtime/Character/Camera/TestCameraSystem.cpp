@@ -4,17 +4,17 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Input/Devices/KeyboardDevice.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Platform/Input/Devices/KeyboardDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
@@ -23,9 +23,9 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Object/GameObject/GameObjectTestAccess.h"
-#include "Unit/Engine/Input/InputTestUtil.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Object/GameObject/GameObjectTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCameraSystem )

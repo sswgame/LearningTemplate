@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Presentation/InstanceCameraFade.h"
+#include "Engine/Rendering/Renderer/Interface/InstanceCameraFade.h"
 
 namespace sw
 {

@@ -3,15 +3,15 @@
 
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Canvas/CanvasOverlays.h"
-#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasOverlays.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/UISubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Input/InputTestUtil.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestDevOverlayScreensSubsystem )
 

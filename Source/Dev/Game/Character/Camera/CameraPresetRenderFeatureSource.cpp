@@ -3,10 +3,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Scene/SceneCookTransform.h"
+#include "Dev/Engine/World/Scene/SceneCookTransform.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Config/PackEngineSettings.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/System/Config/PackEngineSettings.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"

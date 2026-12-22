@@ -17,7 +17,7 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Behavior/FlagName.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"

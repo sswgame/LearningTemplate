@@ -18,11 +18,11 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Sequencer/SequenceAsset.h"
-#include "Engine/Sequencer/SequencePlayer.h"
-#include "Engine/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayer.h"
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

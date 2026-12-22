@@ -361,7 +361,7 @@ function(sw_add_rhi_backend_module BACKEND_NAME)
 		DEV_TYPE MODULE
 		EXPORTS MODULE
 		LOG_TAG "RHI"
-		FOLDER "Source/Engine/Graphics/RHI"
+		FOLDER "Source/Engine/Rendering/Graphics/RHI"
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/ModuleEntry.cpp" ${list_device_source}
 		LINK_PRIVATE Engine ${SW_RHI_BACKEND_${BACKEND_NAME}_GRAPHICS_LIBS} sw_third_party_includes
 		DEFINITIONS SW_ENGINE_INTERNAL

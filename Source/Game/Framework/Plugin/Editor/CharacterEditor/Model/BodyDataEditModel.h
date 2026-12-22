@@ -14,7 +14,7 @@
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
 {

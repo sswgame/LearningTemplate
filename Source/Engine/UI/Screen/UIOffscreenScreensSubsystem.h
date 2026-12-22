@@ -15,7 +15,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"

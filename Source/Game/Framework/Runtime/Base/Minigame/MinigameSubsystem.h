@@ -32,8 +32,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Scene/SceneSubLevelCapture.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Scene/SceneSubLevelCapture.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
@@ -55,7 +55,7 @@ namespace sw
     struct SceneHandle;
     class SubsystemCollection;
     struct GamePack;
-    enum class SceneLoadKind : uint8; // Engine/Scene/SceneSubsystem.h
+    enum class SceneLoadKind : uint8; // Engine/World/Scene/SceneSubsystem.h
 
     /**
      * @class MinigameSubsystem

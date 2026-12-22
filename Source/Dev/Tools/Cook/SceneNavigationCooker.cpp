@@ -5,15 +5,15 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Cook/CookCache.h"
 
-#include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
-#include "Engine/Navigation/NavMeshAsset.h"
-#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneDocument.h"
+#include "Engine/World/Navigation/Component/NavMeshSurfaceComponent.h"
+#include "Engine/World/Navigation/NavMeshAsset.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
 
 namespace sw
 {

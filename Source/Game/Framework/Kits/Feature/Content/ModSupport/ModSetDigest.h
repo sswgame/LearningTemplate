@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Content/Pack/PackHeader.h"
+#include "Engine/Data/Content/Pack/PackHeader.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 

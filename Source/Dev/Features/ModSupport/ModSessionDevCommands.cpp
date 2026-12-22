@@ -7,11 +7,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/System/Config/GameConfig.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

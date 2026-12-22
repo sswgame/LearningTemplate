@@ -7,13 +7,13 @@
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/SceneNavigationCooker.h"
 
-#include "Engine/Navigation/NavMeshAsset.h"
-#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Navigation/NavMeshAsset.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
 SW_TEST_FILE_BEGIN( TestSceneNavigationCooker )
 

@@ -16,10 +16,10 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/TileMap/TileGridUtil.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/TileMap/TileGridUtil.h"
 
 namespace sw::editor
 {

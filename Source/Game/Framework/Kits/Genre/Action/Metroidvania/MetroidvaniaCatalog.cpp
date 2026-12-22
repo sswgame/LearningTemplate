@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 
-#include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"

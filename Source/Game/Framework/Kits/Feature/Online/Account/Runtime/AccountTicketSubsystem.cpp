@@ -6,8 +6,8 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"

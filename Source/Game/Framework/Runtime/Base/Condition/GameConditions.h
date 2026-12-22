@@ -12,9 +12,9 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Behavior/FlagName.h"
-#include "Engine/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -5,11 +5,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Environment/EnvironmentUtil.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/VFX/VFXComponent.h"
+#include "Engine/Rendering/VFX/VFXComponent.h"
+#include "Engine/World/Environment/EnvironmentUtil.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 

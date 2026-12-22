@@ -9,16 +9,16 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Renderer/Frame/FrameRenderer.h"
-#include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Renderer/Frame/Packet/RenderPacketBuilder.h"
-#include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
-#include "Engine/Renderer/VFX/VFXGPUMeshReadback.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketBuilder.h"
+#include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
 
 namespace sw
 {

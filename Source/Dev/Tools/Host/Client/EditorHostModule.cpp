@@ -5,18 +5,18 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Launch/Engine.h"
-#include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Module/ModuleInstanceUtil.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Renderer/RenderThread.h"
-#include "Engine/Window/GenericWindow.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Graphics/View/FrameViewports.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
+#include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleInstanceUtil.h"
+#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 
 #include "sw/config/ConfigConstants.h"
 

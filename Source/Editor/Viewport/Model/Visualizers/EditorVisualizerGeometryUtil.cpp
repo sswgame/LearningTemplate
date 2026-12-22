@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Engine/Physics/Component/BoxCollider2DComponent.h"
+#include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 
 namespace sw::editor
 {

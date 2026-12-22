@@ -121,7 +121,7 @@ class MoveAssetPackRenameTest(unittest.TestCase):
         self.assertEqual((count.path, count.domain), (3, 2))
 
     def test_string_files_are_code_and_data_but_not_redirect_tables_or_docs(self) -> None:
-        self.assertTrue(is_pack_string_file("Test/Unit/Engine/Content/Pack/TestPack.cpp"))
+        self.assertTrue(is_pack_string_file("Test/Unit/Engine/Data/Content/Pack/TestPack.cpp"))
         self.assertTrue(is_pack_string_file("Scripts/network_sessions/login_connect_session.py"))
         self.assertTrue(is_pack_string_file("Test/Integration/Scenario/CMakeLists.txt"))
         self.assertTrue(is_pack_string_file("Config/Game/Hub.json"))

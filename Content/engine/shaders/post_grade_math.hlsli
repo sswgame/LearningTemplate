@@ -9,7 +9,7 @@
 
 #include "shader_shared.hlsli"
 #if defined( __cplusplus )
-    #include "Engine/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(saturate)의 C++ 판
+    #include "Engine/Rendering/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(saturate)의 C++ 판
 #endif
 
 SW_SHADER_SHARED_BEGIN

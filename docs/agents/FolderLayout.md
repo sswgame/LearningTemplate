@@ -32,8 +32,8 @@
 | `Foundation` | Core 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기 · 반사 몸통 · 오브젝트 핸들 · 프로세스). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
 | `Engine` | 런타임 제품 기능과 그 확장점 | 에디터만 부르는 함수(`WITH_EDITOR` 없음), 개발 도구 구현 |
 | `DevTools` | 엔진 확장점에 스스로 붙는 개발 도구(배포 제외). 클라이언트 전용은 `Dev/Tools/Client`, 머티리얼 그래프 컴파일러는 `Dev/Tools/Material`, 쿠킹 명령 · 쿠커는 `Dev/Tools/Cook`(셰이더는 `Dev/Tools/Client/Cook`), 동적 모듈 라이브러리 · 매니페스트 읽기는 `Dev/Tools/Module` | 게임 · GF · ModuleManager 내부를 아는 것 |
-| `ModuleManager` | 게임 호스트 루프(`GameHostLoop`) · 정적 적재기 · 호스트 공용 기동. 동적 적재기는 `Dev/Tools/ModuleReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것, 아래 층이 include 하는 창구 |
-| `Engine/Base/Module` · `Engine/Module` | 모듈 C-ABI 계약(`GameAPI` · `EditorAPI` · `ModuleABIMacros`, 헤더만)과 호스트 창구(`IDevToolsModule` · `IGameModuleLoader` · `IModuleStateTable` · `IServerKitLocator`, 호스트 모듈 창구 `IHostModule` · `IHostLoop`). 아래 층이 보도록 Engine 에 둔다(층 가드). RHI 를 보는 것은 `Engine/Module` | 호스트 · 게임 형식 |
+| `ModuleManager` | 게임 호스트 루프(`GameHostLoop`) · 정적 적재기 · 호스트 공용 기동. 동적 적재기는 `Dev/Tools/Module/HotReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것, 아래 층이 include 하는 창구 |
+| `Engine/Base/Module` · `Engine/System/Module` | 모듈 C-ABI 계약(`GameAPI` · `EditorAPI` · `ModuleABIMacros`, 헤더만)과 호스트 창구(`IDevToolsModule` · `IGameModuleLoader` · `IModuleStateTable` · `IServerKitLocator`, 호스트 모듈 창구 `IHostModule` · `IHostLoop`). 아래 층이 보도록 Engine 에 둔다(층 가드). RHI 를 보는 것은 `Engine/System/Module` | 호스트 · 게임 형식 |
 | `App` · `Server` | 그 실행 파일에만 있는 호스트 배선 | 엔진 기능, 개발 도구 구현(붙이는 줄만) |
 | `Editor` | 에디터 기능 전부(키트 하나의 에디터 확장은 그 키트 `Editor/`) | 런타임이 쓰는 것 |
 | `Game/Framework` | 장르 공통 틀(`Runtime`) · 키트(`Kits`) · 에디터 플러그인(`Plugin`). 클라이언트 전용은 `Client/` | 범용 수학 · 컨테이너 |
@@ -46,6 +46,23 @@
 
 - 층 격자(`Config/Rules/Layers/LayerGrid.toml`, 높이 Core → Foundation → Engine → Game → Host × 종류 Runtime → Dev → Editor)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`).
 - 같은 층끼리 include 하면 린트 `layers` 가 멈춘다. 층 안 순환이 남은 층은 `EngineLayers.toml` `[sameLayerCycle]` 에 까닭과 끊을 곳이 있다.
+
+`Engine` 최상위 폴더는 성격별 분류만 두고 기능 폴더는 그 아래에 둔다(언리얼 `Engine/Source/Runtime` 의 영역 묶음 자리). `Dev/Engine` · `Test/Unit/Engine` 도 같은 모양이고, 그 최상위의 구성 폴더(`Client/`) 안도 분류 이름을 쓴다. 분류 밖 최상위 폴더와 `X/` 곁의 `XCore/` · `XNotify/` 는 린트 `folder-layout` 이 막는다(분류를 늘리면 `FolderLayout.json` `_engineCategories` 와 이 표를 함께 고친다).
+
+| 분류 | 담는 것 |
+| --- | --- |
+| `Base` | 층 바닥(공용 형식) |
+| `System` | `Subsystem` · `Config` · `Console` · `Module` · `Launch` |
+| `Data` | `Serialization` · `Reflection` · `Content` · `Asset` · `Compression` · `Curve` |
+| `Platform` | `Window` · `Input`(`Input/Core`) |
+| `Rendering` | `Graphics`(`Graphics/Core`) · `Renderer` · `Visual` · `VFX` |
+| `Animation` | `Animation/Core` · `Animation/Notify` 와 재생 · 스켈레탈 |
+| `Audio` · `UI` | 그 기능 |
+| `Text` | 글자 · `Text/Localization` |
+| `World` | `Object` · `Scene` · `TileMap` · `Environment` · `Destruction` · `Navigation` · `Replay` · `Physics`(`Physics/Cloth`) · `Character` |
+| `Gameplay` | `Behavior` · `Dialogue` · `Sequencer` · `UserSettings` |
+| `Diagnostics` | `Profiling` · `Observability` · `Telemetry` · `Automation` |
+| `Net` | `Network` · `Server` |
 
 ## 3 CMake · 테스트 경로
 
@@ -76,7 +93,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 | 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더(`Selection` · `Notification` · `Layout` · `View` · `Undo` · `Play` · `NetPlay` · `HotReload` · `Asset` · `Scene` · `Diagnostics`)에 두고 뿌리에는 `EditorWorkspaceSubsystem` · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더(`Panels/Preferences` · `UserSettings` · `Modules` · `GlobalVariables`), 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 나눠도 층 표가 그대로다. 언리얼 UnrealEd 도 기능마다 폴더 |
 | 층 경계는 실제 순환 · 독립 배포 요구가 확인된 층만 별도 링크 타깃으로 나눈다 | 타깃 수만 는다 |
 | 한 기능의 아래 층 · 위 층 몫은 그 기능 폴더의 하위 폴더에 두고 층 표에 그 경로를 적는다(`Animation/Core`). `XCore` · `XNotify` 를 `X` 옆에 평행하게 만들지 않는다. 서버가 보는 창구는 주인 폴더의 `Interface/` 이고, 여러 기능의 창구를 모은 폴더를 만들지 않는다(사용자 결정 2026-12-23) | 층 표는 가장 긴 접두어가 이기므로 최상위를 나눌 까닭이 없다 |
-| 옮기지 않는 것: `Core/Base/EnumUtil.h`(생성 헤더가 include 하는 잎, `<type_traits>` 만 include), `Engine/UI/Screen/UIScreenSwitches`(확장점 자체), `Core/Diagnostics/SubsystemTimingReport` · `Engine/Profiling/FrameProfileReport`(보고 값 형식), App 의 `Dev/` | |
+| 옮기지 않는 것: `Core/Base/EnumUtil.h`(생성 헤더가 include 하는 잎, `<type_traits>` 만 include), `Engine/UI/Screen/UIScreenSwitches`(확장점 자체), `Core/Diagnostics/SubsystemTimingReport` · `Engine/Diagnostics/Profiling/FrameProfileReport`(보고 값 형식), App 의 `Dev/` | |
 
 ## 5 콘텐츠
 

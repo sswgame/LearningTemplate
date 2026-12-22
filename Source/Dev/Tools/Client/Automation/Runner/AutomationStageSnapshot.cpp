@@ -7,14 +7,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

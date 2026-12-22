@@ -5,12 +5,12 @@
 
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 
-#include "Engine/Content/Pack/PackChunkManifest.h"
-#include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Content/Pack/PackPatchManifest.h"
+#include "Engine/Data/Content/Pack/PackChunkManifest.h"
+#include "Engine/Data/Content/Pack/PackManager.h"
+#include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/Pack/PackTestUtil.h"
+#include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPackPatchBuilder )
 

@@ -12,13 +12,13 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

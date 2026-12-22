@@ -11,9 +11,9 @@
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

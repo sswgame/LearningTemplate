@@ -7,10 +7,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/BinarySerializer.h"
-#include "Engine/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"

@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Module/IHostModule.h"
+#include "Engine/System/Module/IHostModule.h"
 
 #include "Host/ModuleManager/GameHostLoop.h"
 

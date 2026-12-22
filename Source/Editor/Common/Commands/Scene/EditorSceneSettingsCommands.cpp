@@ -9,9 +9,9 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSettings.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSettings.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -6,7 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Content/AssetID.h"
+#include "Engine/Data/Content/AssetID.h"
 
 namespace sw
 {

@@ -8,11 +8,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

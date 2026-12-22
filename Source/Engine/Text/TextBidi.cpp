@@ -4,7 +4,7 @@
 
 #include "Core/Base/CharUtil.h"
 
-#include "Engine/Localization/PseudoLocalizer.h"
+#include "Engine/Text/Localization/PseudoLocalizer.h"
 #include "Engine/Text/TextItemizer.h"
 
 #if defined( SW_TEXT_COMPLEX_SHAPING )

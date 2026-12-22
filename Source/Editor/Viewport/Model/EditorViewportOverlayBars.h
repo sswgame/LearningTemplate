@@ -8,8 +8,8 @@
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
-#include "Engine/Graphics/View/RenderViewMode.h"
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/View/RenderViewMode.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 namespace sw::editor
 {

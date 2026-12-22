@@ -8,7 +8,7 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"

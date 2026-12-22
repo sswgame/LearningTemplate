@@ -10,8 +10,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Replay/ReplayFile.h"
-#include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/World/Replay/ReplayFile.h"
+#include "Engine/World/Scene/SceneObjectHash.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 

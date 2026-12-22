@@ -11,11 +11,11 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/RuleViewCatalog.h"
+#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

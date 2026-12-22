@@ -30,11 +30,11 @@
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/BakeStageList.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

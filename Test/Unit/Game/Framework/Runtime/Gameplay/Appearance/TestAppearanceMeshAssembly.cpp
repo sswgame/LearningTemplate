@@ -3,10 +3,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Character/Fit/AppearanceGeometry.h"
-#include "Engine/Character/Fit/CharacterLODSettings.h"
-#include "Engine/Character/Fit/CharacterMeshUtil.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/CharacterLODSettings.h"
+#include "Engine/World/Character/Fit/CharacterMeshUtil.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceMeshPart.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"

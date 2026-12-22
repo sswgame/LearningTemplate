@@ -10,9 +10,9 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

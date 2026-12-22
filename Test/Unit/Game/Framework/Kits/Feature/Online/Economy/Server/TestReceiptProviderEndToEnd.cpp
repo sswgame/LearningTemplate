@@ -16,11 +16,11 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/ServerConfig.h"
-#include "Engine/Network/HTTPServer.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/Net/Network/HTTPServer.h"
 
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/AppleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -28,7 +28,7 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJwsTestSigner.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"

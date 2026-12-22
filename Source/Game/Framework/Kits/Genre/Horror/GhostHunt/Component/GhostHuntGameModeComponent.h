@@ -17,8 +17,8 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostEncounter.h"

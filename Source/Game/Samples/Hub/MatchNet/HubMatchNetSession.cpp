@@ -5,7 +5,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

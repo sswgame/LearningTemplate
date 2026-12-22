@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 
 namespace sw
 {

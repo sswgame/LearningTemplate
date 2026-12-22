@@ -20,11 +20,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"

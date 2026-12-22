@@ -5,11 +5,11 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

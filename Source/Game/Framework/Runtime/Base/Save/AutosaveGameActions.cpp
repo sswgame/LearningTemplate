@@ -3,8 +3,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"

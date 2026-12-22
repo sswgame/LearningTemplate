@@ -12,8 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/InstancedStruct.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Reflection/InstancedStruct.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 

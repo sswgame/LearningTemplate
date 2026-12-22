@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 
 struct ImDrawList;
 

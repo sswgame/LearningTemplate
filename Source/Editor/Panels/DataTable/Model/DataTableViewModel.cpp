@@ -23,8 +23,8 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

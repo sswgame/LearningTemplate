@@ -1,0 +1,271 @@
+#include "pch.h"
+
+#include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
+
+#include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/2D/Render2DSettingsSubsystem.h"
+#include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
+#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
+#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketBuilder.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/RHISubsystem.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
+#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/PackEngineSettings.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+
+namespace sw
+{
+    namespace
+    {
+        // 렌더러를 세우고 고르는 변수 — 이 파일(게임 스레드)만 읽고 렌더러에는 읽은 파이프라인(`RenderPipelineRequest`) · 보기 모드를 넘긴다. 익명 이름공간이라 렌더 쪽 코드는 이름을 볼 수 없다.
+
+        /**
+         * @brief `-gv_deferredShading=1` 이면 기본 파이프라인을 디퍼드로 고릅니다(기본은 포워드).
+         * @details 디퍼드는 레벨이 나뉘어(레벨 0은 Shadow 와 GBuffer) 병렬 기록이 실제로 도는 유일한 경로이기도 하다.
+         */
+        SW_GLOBAL_VARIABLE( bool, gv_deferredShading, false, "기본 파이프라인을 디퍼드로 (기본 포워드)" );
+        /**
+         * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
+         * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
+         *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipeline/forward2dpipeline.xml` — 그림자 맵과 톤맵이 없다).
+         */
+        SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
+        /**
+         * @brief `-gv_viewMode=<이름>` 은 주 출력(게임 창)의 보기 모드입니다. 에디터 씬 뷰 툴바와 같은 값을 가리킨다(`RenderViewMode`).
+         * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-gv_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
+         *          명령줄은 열거자 이름만 받는다(숫자는 오류). 렌더러 기동 때 한 번 읽는다.
+         */
+        SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (Lit / Unlit / Wireframe / Normals / Depth / Overdraw / LightingOnly / Roughness / Metallic / Mipmaps / LightComplexity / ShadedWireframe / LODLevel / LODFadeCode / MarkerSlots / ShadingPath / ShadowCascades / BaseColor / AmbientOcclusion / Velocity / PreTonemapHDRColor / ExposureFalseColor)" );
+
+        struct FrameRendererSubsystemInternal
+        {
+            /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
+            static RenderPipelineRequest loadChosenPipeline()
+            {
+                const string                  commandLinePath = gv_renderPipeline.get();
+                RenderPipelineRequest::Choice choice{};
+                choice._commandLinePath      = commandLinePath;
+                choice._deferredPath         = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
+                const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
+                for ( const DataPath& path : render._listRenderPipeline )
+                {
+                    choice._listFamilyPath.push_back( path.get() );
+                }
+                choice._defaultPath         = render._defaultRenderPipeline.get();
+                choice._listRequiredFeature = engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
+                choice._bDeferred           = gv_deferredShading;
+                return RenderPipelineRequest::choose( choice );
+            }
+        };
+    } // namespace
+
+    FrameRendererSubsystem::FrameRendererSubsystem( unique_ptr<FrameRenderer> frameRenderer, const RHISubsystem& rhiSubsystem )
+        : _frameRenderer{ std::move( frameRenderer ) }
+        , _offscreenRenderers{ nullptr }
+        , _packetBuilder{ nullptr }
+        , _rhiSubsystem{ rhiSubsystem }
+    {
+        _packetBuilder      = make_unique<RenderPacketBuilder>();
+        _offscreenRenderers = make_unique<OffscreenSceneRenderers>();
+        _frameRenderer->registerToolStateOwner( *this );
+    }
+
+    FrameRendererSubsystem::~FrameRendererSubsystem()
+    {
+        _packetBuilder->destroy();
+        _packetBuilder.reset();
+        _offscreenRenderers.reset();
+        _frameRenderer.reset();
+    }
+
+    SubsystemInitResult FrameRendererSubsystem::initializeSubsystem()
+    {
+        RHI* const pRHI = _rhiSubsystem.findRHI();
+        if ( pRHI == nullptr )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.NoRHIDevice", "FrameRenderer needs a ready RHI device" );
+            return SubsystemInitResult::Failed;
+        }
+        IRHIDevice& device = pRHI->getDevice();
+        _packetBuilder->initialize( device, &engine::getSubsystem<TaskSubsystem>() );
+        // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRendererHost`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
+        FrameRendererHost host{};
+        host._pProfiler        = &engine::getSubsystem<FrameProfilerSubsystem>();
+        host._pExtensions      = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
+        host._pRenderTargets   = engine::findSubsystem<RenderTargetRegistrySubsystem>();
+        host._pRenderDebug     = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+        host._pPixelInspector  = engine::findSubsystem<GPUPixelInspectorSubsystem>();
+        host._pSimulationOnly  = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
+        host._pPinnedMaterials = &engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+
+        const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
+        host._pPinnedMaterials->setQualityCap( render._materialQualityLevel, render._maxShaderLOD ); // 단계가 바뀌면 onConfigReloaded 가 다시 넣는다
+        _frameRenderer->linkHost( host );
+        // 커맨드라인이 주 출력의 보기 모드를 정했으면 여기서 받는다(에디터 씬 뷰는 툴바가 따로 정한다).
+        // 모드가 아닌 값(`Count` 표식, 에디터 · 콘솔이 숫자로 넣은 범위 밖 값)은 Lit 으로 바꾸지 않고 기동을 멈춘다 — 검증 실행이 다른 모드를 찍고 통과하면 안 된다.
+        const RenderViewMode viewMode = gv_viewMode;
+        if ( RenderViewModeInfo::isValidMode( static_cast<int32>( viewMode ) ) == false )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.Initialize", "initialize: -gv_viewMode=%# is not a view mode (0 .. %#)", static_cast<int64>( viewMode ), static_cast<int64>( RenderViewMode::Count ) - 1 );
+            return SubsystemInitResult::Failed;
+        }
+        // 다시 읽기 횟수는 읽기 앞에 적는다 — 읽는 도중의 다시 읽기를 놓치지 않는다(`AssetReloadWatch::markSeen`).
+        _pipelineReload.markSeen();
+        const RenderPipelineRequest firstPipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
+        _chosenPipelinePath                       = firstPipeline._path;
+        if ( _frameRenderer->initialize( &device, &engine::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline,
+                                         engine::getSubsystem<EngineConfig>()._render._occlusionCulling ) == false ) // 엔진 설정을 읽을 때 검사했다
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.FailedInitializeFrameRenderer", "Failed to initialize FrameRenderer!" );
+            return SubsystemInitResult::Failed;
+        }
+        if ( viewMode != RenderViewMode::Lit )
+            _frameRenderer->setViewMode( viewMode );
+        GlobalVariableManager&    globalVariables       = engine::getSubsystem<GlobalVariableManager>();
+        GlobalVariableInfo* const arrPipelineVariable[] = { globalVariables.findVariableOf( gv_renderPipeline ), globalVariables.findVariableOf( gv_deferredShading ) };
+        static_assert( std::size( arrPipelineVariable ) == std::extent_v<decltype( _arrPipelineVariableSubscription )>, "one subscription per pipeline variable" );
+        for ( size_t index = 0; index < std::size( arrPipelineVariable ); ++index )
+        {
+            GlobalVariableInfo* const pVariable = arrPipelineVariable[index];
+            if ( pVariable == nullptr )
+            {
+                SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_deferredShading) is not registered" );
+                return SubsystemInitResult::Failed;
+            }
+            _arrPipelineVariableSubscription[index] = pVariable->registerOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );
+        }
+        // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
+        ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>();
+        if ( pConfigManager == nullptr )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.NoConfigManager", "FrameRenderer needs the Config subsystem - the render quality tier chooses the pipeline" );
+            return SubsystemInitResult::Failed;
+        }
+        _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &FrameRendererSubsystem::onConfigReloaded, this ) );
+        return SubsystemInitResult::Succeeded;
+    }
+
+    void FrameRendererSubsystem::onPipelineVariableChanged( GlobalVariableInfo* pVariable )
+    {
+        StringBuilder<constant::buffer::kMax256> changeBuilder;
+        changeBuilder.appendFormat( "%#=%#", pVariable->_name, pVariable->getValueAsString() );
+        requestPipelineChange( changeBuilder.toString(), FrameRendererSubsystemInternal::loadChosenPipeline() );
+    }
+
+    void FrameRendererSubsystem::onConfigReloaded( const hashed_string& configTypeName )
+    {
+        if ( ( configTypeName == EngineConfig::StaticType()->_fullyQualifiedName ) == false )
+            return;
+        const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
+        engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().setQualityCap( render._materialQualityLevel, render._maxShaderLOD );
+        RenderPipelineRequest pipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
+        if ( pipeline._path == _chosenPipelinePath )
+            return; // 품질 단계가 바뀌어도 고른 파이프라인이 같다(명령줄이 골랐거나 단계가 같은 계열을 적었다)
+        requestPipelineChange( "render quality", pipeline );
+    }
+
+    void FrameRendererSubsystem::refreshReloadedPipeline()
+    {
+        // 파이프라인 XML(또는 그 `_base` 부모)을 다시 읽었다(에디터 핫 리로드 — 공유 캐시 `SharedAssetCache<RenderPipelineAsset>`). 지금 고른 경로를 새 판으로 다시 받는다.
+        if ( _pipelineReload.takeChanged() == false )
+            return;
+        requestPipelineChange( "pipeline reloaded", FrameRendererSubsystemInternal::loadChosenPipeline() );
+    }
+
+    void FrameRendererSubsystem::requestPipelineChange( const string& change, const RenderPipelineRequest& pipeline )
+    {
+        // 렌더 쪽 객체(렌더러 · PSO 캐시)는 렌더 스레드가 다음 프레임 기록 전에 고친다 — 렌더 스레드와 GPU 를 세우지 않는다(셰이더 리로드 `ShaderHotReloadSubsystem` 과 같은 길).
+        // 옛 패스 자원은 디바이스가 그것을 쓴 프레임의 GPU 완료 뒤로 미뤄 놓는다(백엔드 해제 큐). 렌더 스레드는 변수도 파일도 읽지 않는다 — 부르는 쪽(게임 스레드)이 읽어 넘긴다.
+        _chosenPipelinePath                   = pipeline._path;
+        RenderThreadSubsystem* pRenderThreads = engine::findSubsystem<RenderThreadSubsystem>();
+        RenderThread* const    pRenderThread  = pRenderThreads != nullptr ? pRenderThreads->findRenderThread() : nullptr;
+        if ( pRenderThread == nullptr )
+        {
+            applyPipelineChange( change, pipeline ); // 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다
+            return;
+        }
+        // 글 · 요청은 델리게이트 인라인 버퍼를 넘어 명령과 같이 사는 공유 칸에 둔다(파이프라인 바꾸기마다 한 번).
+        struct PipelineChange
+        {
+            string                _change;
+            RenderPipelineRequest _pipeline;
+        };
+        const shared_ptr<const PipelineChange> pChange = make_shared<const PipelineChange>( PipelineChange{ change, pipeline } );
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [this, pChange]( IRHIDevice& )
+        { applyPipelineChange( pChange->_change, pChange->_pipeline ); } ) );
+    }
+
+    void FrameRendererSubsystem::applyPipelineChange( const string& change, const RenderPipelineRequest& pipeline )
+    {
+        // 화면 밖 렌더러는 옛 파이프라인으로 지었고 PSO 캐시를 함께 쓴다 — 내리고 다음 그리기가 새 파이프라인으로 다시 짓는다.
+        _offscreenRenderers->shutdown();
+        if ( _frameRenderer->selectPipeline( pipeline ) == false )
+            SW_LOG_ERROR_ID( "FrameRenderer.ChangedButPipelineCould", "%# but the pipeline could not be selected - %#", change.c_str(), _frameRenderer->getStatusMessage().c_str() );
+        else
+            SW_LOG_INFO_ID( "FrameRenderer.ChangedDrawing", "%# - drawing with %#", change.c_str(), _frameRenderer->getPipelinePath().c_str() );
+    }
+
+    void FrameRendererSubsystem::shutdownSubsystem()
+    {
+        for ( Subscription& subscription : _arrPipelineVariableSubscription )
+        {
+            subscription.reset();
+        }
+        _configReloadedSubscription.reset();
+        _packetBuilder->shutdown();
+        _offscreenRenderers->shutdown(); // 주 렌더러의 PSO 캐시를 빌려 쓴다 — 먼저 내린다
+        _frameRenderer->shutdown();
+    }
+
+    span<const utf8* const> FrameRendererSubsystem::getSubsystemDependencies() const
+    {
+        // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_listRequiredRenderFeature>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
+        // RHI 는 공장이 받아 의존이 적힌다(`EngineSubsystemFactoryScope::get`).
+        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
+        return kArrDependency;
+    }
+
+    SubsystemHostMask FrameRendererSubsystem::getSubsystemHost() const
+    {
+        return kSubsystemHost;
+    }
+} // namespace sw
+
+namespace sw
+{
+    SW_ENGINE_SUBSYSTEM( FrameRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    {
+        unique_ptr<FrameRenderer> frameRenderer          = make_unique<FrameRenderer>(); // 공장이 도는 동안 형식의 용도 태그가 걸려 있다(`EngineSubsystemRegistration::_memoryTag`)
+        FrameRendererSubsystem&   frameRendererSubsystem = scope.emplaceSubsystem<FrameRendererSubsystem>( std::move( frameRenderer ), scope.get<RHISubsystem>() );
+        (void)scope.exposeMember( frameRendererSubsystem, frameRendererSubsystem.getFrameRenderer() );      // 새 범위 — 겹치지 않는다
+        (void)scope.exposeMember( frameRendererSubsystem, frameRendererSubsystem.getOffscreenRenderers() ); // 화면 밖 씬 렌더러(진단 감시 값이 수를 읽는다)
+    } );
+
+    // 위 공장이 건 렌더러 둘의 서브시스템 칸. 비어 있을 수 있다 — 렌더러를 두지 않는 호스트(전용 서버 · 헤드리스 · 테스트 하네스)는 만들지 않는다.
+    SW_ENGINE_SUBSYSTEM_SLOT( FrameRenderer );
+    SW_ENGINE_SUBSYSTEM_SLOT( OffscreenSceneRenderers );
+} // namespace sw

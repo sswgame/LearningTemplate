@@ -21,10 +21,10 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
 

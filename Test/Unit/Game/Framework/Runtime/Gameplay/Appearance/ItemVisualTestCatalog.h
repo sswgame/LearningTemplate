@@ -3,7 +3,7 @@
  * @brief 테스트 글에서 아이템 외형 카탈로그를 읽는 도우미입니다.
  */
 #pragma once
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 

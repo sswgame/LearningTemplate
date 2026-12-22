@@ -15,7 +15,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioEventLibrary.h"
@@ -27,14 +26,15 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/Pack/AssetCookRoot.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/UserSettings/UserSettingsHandlerRegistry.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/Pack/AssetCookRoot.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsHandlerRegistry.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

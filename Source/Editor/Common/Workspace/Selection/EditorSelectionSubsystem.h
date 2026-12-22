@@ -14,7 +14,7 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

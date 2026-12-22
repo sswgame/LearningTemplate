@@ -9,8 +9,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"

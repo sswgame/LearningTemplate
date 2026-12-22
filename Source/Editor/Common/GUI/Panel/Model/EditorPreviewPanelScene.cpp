@@ -8,8 +8,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -19,13 +19,13 @@
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/ScenePlaySnapshot.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/ScenePlaySnapshot.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

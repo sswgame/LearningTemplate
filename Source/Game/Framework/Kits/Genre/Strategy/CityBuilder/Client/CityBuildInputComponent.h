@@ -15,8 +15,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Input/Map/GameInputView.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 

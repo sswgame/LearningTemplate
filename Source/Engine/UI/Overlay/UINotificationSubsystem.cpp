@@ -8,7 +8,8 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
@@ -16,7 +17,6 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
-#include "Engine/UserSettings/UserSettingsVariables.h"
 
 #include <utility>
 

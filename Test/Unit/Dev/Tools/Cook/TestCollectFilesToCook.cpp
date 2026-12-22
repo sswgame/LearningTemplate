@@ -5,9 +5,9 @@
 
 #include "Dev/Tools/Cook/VertexAnimationCookList.h"
 
-#include "Engine/Content/AssetCookPath.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Data/Content/AssetCookPath.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Text/Localization/LocalizationProject.h"
 
 #include "Framework/TestCaseRegistration.h"
 

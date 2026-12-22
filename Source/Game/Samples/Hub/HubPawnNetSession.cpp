@@ -2,7 +2,7 @@
 
 #include "Game/Samples/Hub/HubPawnNetSession.h"
 
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
 

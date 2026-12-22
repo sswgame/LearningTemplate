@@ -10,7 +10,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 
 namespace sw
 {

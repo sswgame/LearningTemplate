@@ -13,8 +13,8 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

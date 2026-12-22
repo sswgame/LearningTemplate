@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Curve/BlendCurve.h"
+#include "Engine/Data/Curve/BlendCurve.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"

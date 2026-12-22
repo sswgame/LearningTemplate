@@ -1,7 +1,7 @@
 /**
  * temporal_math.hlsli — 시간 누적(TAA · TAAU)과 자동 노출 히스토그램의 스칼라 식 한 벌. 셰이더와 C++ 단위 테스트가 **같은 파일**을 읽는다(shading_math.hlsli 와 같은 길).
  *
- * 셰이더는 taa.hlsl · auto_exposure.hlsl 이 include 하고, C++ 는 `Engine/Renderer/Frame/PostProcess/TemporalMath.h` 가 include 해 값을 잰다(두 벌로 두면 테스트가 셰이더가 아닌 사본을 잰다).
+ * 셰이더는 taa.hlsl · auto_exposure.hlsl 이 include 하고, C++ 는 `Engine/Rendering/Renderer/Frame/PostProcess/TemporalMath.h` 가 include 해 값을 잰다(두 벌로 두면 테스트가 셰이더가 아닌 사본을 잰다).
  * 그래서 두 언어가 함께 받는 모양만 쓴다:
  *   - 인자와 반환은 스칼라 `float` 뿐(벡터 · `out` · 배열이 없다 — 벡터 식은 부르는 쪽이 채널마다, 히스토그램 고리는 부르는 쪽이 칸마다 부른다).
  *   - 내장 함수는 C++ 쪽 `sw::shadermath`(ShadingMath.h)가 같은 이름을 둔 것만(`exp2` · `log2` · `abs` · `floor` · `saturate` · `lerp` · `max` · `min` · `clamp`).

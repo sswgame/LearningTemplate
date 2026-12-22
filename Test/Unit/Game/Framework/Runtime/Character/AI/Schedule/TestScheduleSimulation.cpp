@@ -2,8 +2,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"

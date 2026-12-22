@@ -30,7 +30,7 @@
 
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigBodyInput.h"
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"

@@ -1,8 +1,8 @@
 // FollowOwnerAIControllerTest — 주인을 따르는 조종자를 주인 쪽 역색인으로 찾아 부르는 길: 시작 때 심기 · 부르기 · 조종자가 사라질 때 정리(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 

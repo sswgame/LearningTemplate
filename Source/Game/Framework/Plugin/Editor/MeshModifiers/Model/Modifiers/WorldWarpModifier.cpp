@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 
-#include "Engine/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIO.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 

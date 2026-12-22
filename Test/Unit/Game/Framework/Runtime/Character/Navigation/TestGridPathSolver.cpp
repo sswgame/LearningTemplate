@@ -1,7 +1,7 @@
 // GridPathSolverTest — 격자 경로 요청 줄(`PathRequestQueue<GridPathSolver>`)이 동기 길(`NavAgent::planPath`)과 같은 경로를 내고, 구간을 나눠도 결과가 같다(nogpu).
 #include "pch.h"
 
-#include "Engine/Navigation/PathRequestQueue.h"
+#include "Engine/World/Navigation/PathRequestQueue.h"
 
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavAgent.h"

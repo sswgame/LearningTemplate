@@ -11,18 +11,18 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/XML/XMLWriter.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/XML/XMLWriter.h"
+#include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

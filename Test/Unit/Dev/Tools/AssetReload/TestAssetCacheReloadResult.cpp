@@ -6,19 +6,19 @@
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Material/MaterialCache.h"
-#include "Engine/Graphics/Material/MaterialParameterCollection.h"
-#include "Engine/TileMap/TileSetAsset.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
+#include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAssetCacheReloadResult )
 

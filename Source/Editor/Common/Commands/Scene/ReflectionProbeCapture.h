@@ -10,7 +10,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
+#include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
 
 namespace sw
 {

@@ -7,11 +7,11 @@
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
-#include "Engine/Input/Devices/GamepadDevice.h"
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
 
 namespace sw::editor
 {

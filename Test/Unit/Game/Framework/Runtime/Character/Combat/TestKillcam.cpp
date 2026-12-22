@@ -1,11 +1,11 @@
 // KillcamTest — 킬캠 기록(관통 다중 명중 · 상한 · 투사체 사건)과 연출 시간표, 재생 컴포넌트의 컷 카메라(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamShot.h"

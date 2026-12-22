@@ -17,7 +17,7 @@
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
-#include "Engine/Character/Socket/SocketSet.h"
+#include "Engine/World/Character/Socket/SocketSet.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 

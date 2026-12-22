@@ -15,10 +15,10 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Dev/Tools/ModuleReload/HotReload/IReloadableModuleClient.h"
+#include "Dev/Tools/Module/HotReload/IReloadableModuleClient.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
-#include "Engine/Module/IHostModule.h"
+#include "Engine/System/Module/IHostModule.h"
 
 namespace sw
 {

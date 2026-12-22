@@ -7,7 +7,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -19,8 +19,8 @@
 
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
 
-#include "Engine/Config/ConfigFileID.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/System/Config/ConfigFileID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

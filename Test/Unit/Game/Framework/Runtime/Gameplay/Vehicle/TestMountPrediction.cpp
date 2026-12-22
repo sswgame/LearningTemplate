@@ -4,12 +4,12 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Serialization/Serializer/BinarySerializer.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"

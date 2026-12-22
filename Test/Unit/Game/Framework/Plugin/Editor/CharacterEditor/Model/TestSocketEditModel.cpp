@@ -5,7 +5,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
-#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
 

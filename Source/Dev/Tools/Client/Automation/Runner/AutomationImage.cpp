@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 
 namespace sw
 {

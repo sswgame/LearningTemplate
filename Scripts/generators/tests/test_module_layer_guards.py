@@ -1,5 +1,5 @@
 """
-모듈 층 표 회귀 검사 — 실제 `Config/Rules/Layers/EngineLayers.toml` 로 층을 매긴다. 포괄 키가 없는 `Engine/Automation` 뿌리에 더한 파일은
+모듈 층 표 회귀 검사 — 실제 `Config/Rules/Layers/EngineLayers.toml` 로 층을 매긴다. 포괄 키가 없는 `Engine/Diagnostics/Automation` 뿌리에 더한 파일은
 표에 없는 파일이라 configure 오류이고(기능의 감시 값 · 조건은 주인 폴더에서 등록한다), 가장 긴 키가 이긴다.
 없는 파일을 가리키는 [layer] 줄도 configure 오류다(옮긴 파일의 줄이 남아 통합 구성이 선 자리). 실제 표 셋(Engine · GameFramework · Editor)을
 configure 와 같은 생성기로 돌려 지금 저장소에서 서는지도 본다.
@@ -38,21 +38,22 @@ class EngineLayerTableTest(unittest.TestCase):
 
     def test_file_added_to_automation_root_stays_below_features(self) -> None:
         """감시 값 등록이 뿌리에 쌓여 렌더 감시 값을 끌어 전용 서버 빌드가 깨졌다 — 뿌리 파일도 기능 단(6~) · 렌더러보다 아래 층이라 include 가 가드에 걸린다."""
-        for relative in ("Automation/AutomationNewWatches.cpp", "Automation/AutomationNewUtil.h", "Automation/Client/AutomationNewWatches.cpp"):
+        for name in ("AutomationNewWatches.cpp", "AutomationNewUtil.h", "Client/AutomationNewWatches.cpp"):
+            relative = f"Diagnostics/Automation/{name}"
             with self.subTest(relative=relative):
-                self.assertLess(self._assign(relative)[relative], self._map_layer["Visual"])
+                self.assertLess(self._assign(relative)[relative], self._map_layer["Rendering/Visual"])
 
     def test_folder_key_covers_files_below(self) -> None:
-        layers = self._assign_existing("Automation/Scenario/AutomationReadiness.h", "Base/Module/EngineABIDigest.h", "Base/Module/EngineABIDigest.cpp")
-        self.assertEqual(layers, {"Automation/Scenario/AutomationReadiness.h": 5, "Base/Module/EngineABIDigest.h": 0, "Base/Module/EngineABIDigest.cpp": 0})
+        layers = self._assign_existing("Diagnostics/Automation/Scenario/AutomationReadiness.h", "Base/Module/EngineABIDigest.h", "Base/Module/EngineABIDigest.cpp")
+        self.assertEqual(layers, {"Diagnostics/Automation/Scenario/AutomationReadiness.h": 5, "Base/Module/EngineABIDigest.h": 0, "Base/Module/EngineABIDigest.cpp": 0})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
         root_dir = get_project_root() / "Source" / MODULE_ROOT_FOLDER["Engine"]
         map_layer = dict(self._map_layer)
-        map_layer["Input/NoSuchMovedFile.cpp"] = 5
+        map_layer["Platform/Input/NoSuchMovedFile.cpp"] = 5
         with self.assertRaises(GeneratorError) as context:
             require_no_stale_keys(map_layer, (root_dir,), "EngineLayers.toml")
-        self.assertIn("Input/NoSuchMovedFile.cpp", str(context.exception))
+        self.assertIn("Platform/Input/NoSuchMovedFile.cpp", str(context.exception))
         require_no_stale_keys(self._map_layer, (root_dir,), "EngineLayers.toml")   # 지금 표에는 낡은 줄이 없다
 
     def test_test_file_key_resolves_in_unit_test_mirror(self) -> None:

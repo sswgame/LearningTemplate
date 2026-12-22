@@ -6,11 +6,11 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Reflection/PropertyNameSource.h"
+#include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Config/EngineDefaultSettings.h"
+#include "Engine/System/Config/EngineDefaultSettings.h"
 
 namespace sw
 {

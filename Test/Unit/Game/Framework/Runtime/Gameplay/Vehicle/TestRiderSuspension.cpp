@@ -2,11 +2,11 @@
 // 실제 3D 물리(캐릭터 컨트롤러), 디바이스 없음(nogpu).
 #include "pch.h"
 
-#include "Engine/Character/Hit/RagdollComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Character/Hit/RagdollComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

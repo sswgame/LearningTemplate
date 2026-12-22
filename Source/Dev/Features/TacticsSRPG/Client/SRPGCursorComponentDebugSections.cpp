@@ -8,15 +8,15 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Input/Map/GameInputView.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"

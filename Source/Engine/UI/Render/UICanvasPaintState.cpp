@@ -2,8 +2,8 @@
 
 #include "Engine/UI/Render/UICanvasPaintState.h"
 
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/Widget.h"

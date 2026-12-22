@@ -4,8 +4,8 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/ServerConfig.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"

@@ -1,0 +1,194 @@
+// ScenePreloadTest — 열기 전에 미리 읽기(`SceneSubsystem::preloadScene`): 쿠킹이 구운 프리로드 목록이 있는 씬만 미리 읽고, 다른 씬을 미리 읽으면 앞의 것을 놓는다(nogpu).
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/ScenePreloadList.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+
+namespace sw
+{
+    /** @brief 프리팹을 가리키는 칸을 가진 컴포넌트입니다 — 씬의 미리 읽기 모음(`Scene::collectPreloadAssetPaths`)이 컴포넌트 칸을 보는지 본다. */
+    REFLECT( HideInMenu )
+    struct PreloadRefTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        AssetRef<PrefabAsset> _prefab;
+    };
+} // namespace sw
+
+SW_TEST_FILE_BEGIN( TestScenePreload )
+
+using namespace sw;
+
+/**
+ * @brief [SceneManagerTest] 로드 요청의 답을 읽으면 답 전은 Loading, 빈 답(읽기 실패 · 밀려남)은 Failed, 활성 씬의 답은 Active 다
+ * @details 시나리오 `LoadScene` 은 이 판정으로 실패한 로드를 시한까지 붙잡지 않고 바로 끝낸다. 변이: 빈 답을 Loading 으로 보면 둘째 단언이 진다(실패가 시한까지 기다렸다).
+ */
+SW_TEST_CASE( SceneManagerTest, LoadProgressReportsAFailedLoadAtOnce )
+{
+    SceneSubsystem           sceneManager;
+    TaskPromise<SceneHandle> failedLoad{};
+    const TaskFuture<SceneHandle> failedFuture = failedLoad.getFuture();
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( failedFuture ) == SceneLoadProgress::Loading );
+    failedLoad.setValue( SceneHandle{} );
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( failedFuture ) == SceneLoadProgress::Failed );
+
+    Scene* const pScene = sceneManager.createEmptyActiveScene( "Active" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    TaskPromise<SceneHandle> activeLoad{};
+    const TaskFuture<SceneHandle> activeFuture = activeLoad.getFuture();
+    activeLoad.setValue( SceneHandle{ pScene->getHandleSerial() } );
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( activeFuture ) == SceneLoadProgress::Active );
+    sceneManager.shutdownSubsystem();
+}
+
+/** @brief [SceneManagerTest] 월드 플레이 알림은 바뀔 때만 한 번씩 오고, 구독을 놓으면 오지 않는다(활성 씬이 없어도 온다) */
+SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
+{
+    SceneSubsystem sceneManager;
+    vector<int32>  listPlaying;
+    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
+      { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
+    sceneManager.setWorldPlaying( true );
+    sceneManager.setWorldPlaying( true );
+    sceneManager.setWorldPlaying( false );
+    SW_REQUIRE_TRUE( listPlaying.size() == 2 );
+    SW_EXPECT_EQUAL( 1, listPlaying[0] );
+    SW_EXPECT_EQUAL( 0, listPlaying[1] );
+    subscription.reset();
+    sceneManager.setWorldPlaying( true );
+    SW_EXPECT_TRUE( listPlaying.size() == 2 );
+    sceneManager.setWorldPlaying( false );
+}
+
+/**
+ * @brief [SceneManagerTest] 플레이 중에 매니저를 내리면 끝 알림이 한 번 오고 영속 표시도 잊는다.
+ *        결함이면 종료가 플레이 칸만 직접 내려 구독자가 끝을 못 듣고, 남은 표시가 다시 연 매니저의 새 씬에서 같은 id 의 오브젝트를 옮겼다
+ */
+SW_TEST_CASE( SceneManagerTest, ShutdownWhilePlayingBroadcastsTheEndAndForgetsMarks )
+{
+    SceneSubsystem sceneManager;
+    vector<int32>  listPlaying;
+    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
+      { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
+    Scene* const pScene = sceneManager.createEmptyActiveScene( "Playing" );
+    SW_REQUIRE_TRUE( pScene != nullptr );
+    GameObject* const pRoot = pScene->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
+    sceneManager.setWorldPlaying( true );
+    sceneManager.markPersistent( pRoot );
+    SW_REQUIRE_TRUE( sceneManager.findGameInstanceState() != nullptr );
+
+    sceneManager.shutdownSubsystem();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPlaying.size() );
+    SW_EXPECT_EQUAL( 0, listPlaying[1] );
+    SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
+    SW_EXPECT_TRUE( sceneManager.findGameInstanceState() == nullptr );
+}
+
+/** @brief [SceneManagerTest] 씬 핸들은 올라 있는 동안만 풀린다 — 내려간 씬의 핸들은 뒤에 연 씬으로 풀리지 않는다 */
+SW_TEST_CASE( SceneManagerTest, HandleOfAnUnloadedSceneDoesNotResolve )
+{
+    SceneSubsystem sceneManager;
+    Scene* const   pFirst = sceneManager.createEmptyActiveScene( "First" );
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    const SceneHandle first{ pFirst->getHandleSerial() };
+    SW_EXPECT_TRUE( sceneManager.resolveScene( first ) == pFirst );
+    Scene* const pSecond = sceneManager.createEmptyActiveScene( "Second" );
+    SW_REQUIRE_TRUE( pSecond != nullptr );
+    SW_EXPECT_TRUE( sceneManager.resolveScene( first ) == nullptr );
+    SW_EXPECT_TRUE( sceneManager.resolveScene( SceneHandle{ pSecond->getHandleSerial() } ) == pSecond );
+    SW_EXPECT_TRUE( sceneManager.resolveScene( SceneHandle{} ) == nullptr );
+}
+
+/** @brief [SceneManagerTest] 모든 씬 목록은 미리보기 씬도 담는다 — 모듈 경계가 빠뜨리면 열린 편집기가 사라진 코드의 컴포넌트를 틱한다 */
+SW_TEST_CASE( SceneManagerTest, AllScenesIncludePreviewScenes )
+{
+    SceneSubsystem sceneManager;
+    Scene* const   pActive  = sceneManager.createEmptyActiveScene( "Active" );
+    Scene* const   pPreview = sceneManager.createPreviewScene( "Preview", ScenePreviewPolicy{} );
+    vector<Scene*> listScene;
+    sceneManager.collectAllScenes( listScene );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listScene.size() );
+    SW_EXPECT_TRUE( listScene[0] == pActive );
+    SW_EXPECT_TRUE( listScene[1] == pPreview );
+}
+
+/**
+ * @brief [SceneManagerTest] 씬 열쇠는 활성 씬 · 미리보기 씬과 "어느 씬에도 없음" 을 가르고, 열쇠로 그 씬을 다시 찾는다.
+ *        결함이면 씬 밖 매니저도 미리보기 키 0(활성 씬)으로 와 되돌리기가 활성 씬에서 같은 id 의 다른 오브젝트를 찾았다
+ */
+SW_TEST_CASE( SceneManagerTest, SceneKeySeparatesActiveFromNone )
+{
+    SceneSubsystem sceneManager;
+    Scene* const   pActive  = sceneManager.createEmptyActiveScene( "Active" );
+    Scene* const   pPreview = sceneManager.createPreviewScene( "Preview", ScenePreviewPolicy{} );
+    SW_REQUIRE_TRUE( pActive != nullptr && pPreview != nullptr );
+
+    const optional<SceneKey> activeKey = sceneManager.findSceneKeyOf( pActive->getObjectManager() );
+    SW_REQUIRE_TRUE( activeKey.has_value() );
+    SW_EXPECT_TRUE( activeKey->isActive() );
+    SW_EXPECT_TRUE( sceneManager.findScene( *activeKey ) == pActive );
+
+    const optional<SceneKey> previewKey = sceneManager.findSceneKeyOf( pPreview->getObjectManager() );
+    SW_REQUIRE_TRUE( previewKey.has_value() );
+    SW_EXPECT_FALSE( previewKey->isActive() );
+    SW_EXPECT_TRUE( sceneManager.findScene( *previewKey ) == pPreview );
+
+    GameObjectManager loose;
+    SW_EXPECT_FALSE( sceneManager.findSceneKeyOf( &loose ).has_value() );
+    SW_EXPECT_FALSE( sceneManager.findSceneKeyOf( nullptr ).has_value() );
+}
+
+/** @brief [ScenePreloadTest] 목록이 있는 씬은 미리 읽기를 걸고(두 번 불러도 같다), 목록이 없거나 빈 씬은 걸지 않는다 */
+SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "used.txt" ), "x" ).has_value() );
+    const string scene = test::ScopedScratchDomain::makeID( "a.scene.xml" ).str();
+    const string empty = test::ScopedScratchDomain::makeID( "empty.scene.xml" ).str();
+    SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "a.preload.json" ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );
+    SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "empty.preload.json" ), vector<string>{} ) );
+
+    SceneSubsystem sceneManager;
+    SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
+    SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
+    SW_EXPECT_FALSE( sceneManager.preloadScene( empty ) ); // 목록이 비었다 — 앞의 것을 놓고 이것은 걸지 않는다
+    SW_EXPECT_FALSE( sceneManager.preloadScene( test::ScopedScratchDomain::makeID( "none.scene.xml" ).str() ) );
+}
+
+/**
+ * @brief [ScenePreloadTest] 씬의 미리 읽기 모음은 컴포넌트의 에셋 참조 칸(프리팹)을 담는다 — 쿠킹 목록이 없는 실행은 비동기 로드 워커가 이 모음으로 미리 읽기를 세운다.
+ *        없으면 프리팹이 등록 훅에서 하나씩 동기로 읽혔다(farmsoil 9.9 ms)
+ */
+SW_TEST_CASE( ScenePreloadTest, SceneCollectsComponentAssetReferences )
+{
+    Scene             scene{ "PreloadCollect" };
+    GameObject* const pObject = scene.getObjectManager()->createGameObject( hashed_string( "Field" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    PreloadRefTestComponent* const pComp = pObject->addComponent<PreloadRefTestComponent>();
+    SW_REQUIRE_NOT_NULL( pComp );
+    SW_REQUIRE_TRUE( pComp->_prefab.assign( "game/a/soil.prefab.xml" ) );
+
+    vector<string> listPath{ "stale" };
+    scene.collectPreloadAssetPaths( listPath );
+    SW_EXPECT_TRUE( ( listPath == vector<string>{ "game/a/soil.prefab.xml" } ) );
+}
+
+SW_TEST_FILE_END()
+
+#include "TestScenePreload.cpp.gen.inl"

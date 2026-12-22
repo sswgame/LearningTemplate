@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -9,7 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
-#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestBehaviorTreeVariant )
 

@@ -9,8 +9,8 @@
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 
 namespace sw::editor
 {

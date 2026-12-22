@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
-#include "Engine/Character/Hit/MeleeSweepHistory.h"
+#include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"

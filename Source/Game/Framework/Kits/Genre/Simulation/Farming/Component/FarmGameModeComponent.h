@@ -19,9 +19,9 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"

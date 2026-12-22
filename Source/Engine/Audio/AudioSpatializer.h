@@ -16,7 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioPanDirection.h"
-#include "Engine/Curve/FloatCurve.h"
+#include "Engine/Data/Curve/FloatCurve.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

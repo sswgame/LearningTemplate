@@ -1,22 +1,22 @@
 // OverworldGameModeTest — 마을 판의 대화 다시 잇기(러너가 열어 둔 대화를 복원 뒤 첫 걸음에서 다시 잡는다), 워프 도착 칸, 조우 미니게임 필수 검사(nogpu).
 #include "pch.h"
 
-#include "Engine/Dialogue/DialogueGraphAsset.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/TileMap/TileMapComponent.h"
-#include "Engine/TileMap/TileMapXMLData.h"
-#include "Engine/TileMap/TileSetAsset.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/TileMap/TileMapComponent.h"
+#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
-#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldGameMode )
 

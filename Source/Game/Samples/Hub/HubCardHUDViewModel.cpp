@@ -6,7 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Samples/Hub/HubCardTableComponent.h"
 

@@ -6,7 +6,7 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationGraphAsset )
 

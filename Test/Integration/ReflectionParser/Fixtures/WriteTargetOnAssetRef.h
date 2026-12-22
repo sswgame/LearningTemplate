@@ -1,6 +1,6 @@
 // EXPECT-ERROR: PROPERTY( WriteTarget ) '_output'
 #pragma once
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

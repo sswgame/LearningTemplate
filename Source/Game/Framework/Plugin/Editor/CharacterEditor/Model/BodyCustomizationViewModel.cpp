@@ -10,10 +10,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Character/Fit/BodyShapeSet.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/World/Character/Fit/BodyShapeSet.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"

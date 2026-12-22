@@ -4,9 +4,9 @@
 
 #include "Core/Math/Color.h"
 
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
 #include "Engine/UI/Layout/UILayoutPass.h"

@@ -18,7 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Scene/SceneSubLevelCapture.h"
+#include "Engine/World/Scene/SceneSubLevelCapture.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetLiveItemList.h"

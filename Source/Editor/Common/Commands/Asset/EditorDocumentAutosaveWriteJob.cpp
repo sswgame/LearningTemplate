@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 
-#include "Engine/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetIndex.h"
 
 namespace sw::editor
 {

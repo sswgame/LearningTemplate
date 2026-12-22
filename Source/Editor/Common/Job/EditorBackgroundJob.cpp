@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"

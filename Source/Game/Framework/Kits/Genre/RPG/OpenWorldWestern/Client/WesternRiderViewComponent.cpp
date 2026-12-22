@@ -9,11 +9,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Client/WesternHUDViewModel.h"

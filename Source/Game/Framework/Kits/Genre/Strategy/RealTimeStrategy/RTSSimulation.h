@@ -21,8 +21,8 @@
 #include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Navigation/PathRequestQueue.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Navigation/PathRequestQueue.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/FogOfWar.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"

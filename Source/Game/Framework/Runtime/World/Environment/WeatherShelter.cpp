@@ -4,7 +4,7 @@
 
 #include "Core/Base/Macros.h"
 
-#include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterRayHit.h"
 
 namespace sw
 {

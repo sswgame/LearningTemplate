@@ -12,7 +12,7 @@
 #include "Core/Delegate/DelegateSlot.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw
 {

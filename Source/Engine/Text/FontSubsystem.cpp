@@ -6,13 +6,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/SystemFontLocator.h"
 #include "Engine/Text/TextItemizer.h"
 

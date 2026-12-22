@@ -11,7 +11,7 @@
 #include "Editor/Common/Commands/Asset/PrefabOverrideItem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Content/AssetID.h"
+#include "Engine/Data/Content/AssetID.h"
 
 namespace sw
 {

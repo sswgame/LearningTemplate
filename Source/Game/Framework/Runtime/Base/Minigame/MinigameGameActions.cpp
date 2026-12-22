@@ -3,7 +3,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

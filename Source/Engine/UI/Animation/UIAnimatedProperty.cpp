@@ -7,9 +7,9 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
-#include "Engine/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 #include "Foundation/Reflection/ReflectValueBinding.h"

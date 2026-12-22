@@ -16,7 +16,7 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 namespace sw
 {

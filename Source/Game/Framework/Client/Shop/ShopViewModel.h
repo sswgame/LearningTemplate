@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Presentation/UIViewModel.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

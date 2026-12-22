@@ -27,7 +27,7 @@
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Curve/FloatCurve.h"
+#include "Engine/Data/Curve/FloatCurve.h"
 
 #include "binding_slots.hlsli" // GPU 프로그램 배치 수(SW_MODIFIER_*)는 셰이더 mesh_modifier.hlsli 와 같은 정의를 쓴다
 

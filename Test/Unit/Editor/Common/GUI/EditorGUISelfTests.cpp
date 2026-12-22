@@ -25,10 +25,10 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Graphics/Material/MaterialCache.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"

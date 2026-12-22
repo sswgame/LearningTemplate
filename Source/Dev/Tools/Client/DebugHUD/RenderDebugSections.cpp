@@ -11,20 +11,20 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
-#include "Engine/Renderer/Frame/FrameRenderer.h"
-#include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

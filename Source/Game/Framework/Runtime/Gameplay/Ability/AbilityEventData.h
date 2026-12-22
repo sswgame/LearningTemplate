@@ -15,7 +15,7 @@
 #include "Core/Event/EventBase.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 

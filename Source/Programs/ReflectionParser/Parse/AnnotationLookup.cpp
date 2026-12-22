@@ -269,7 +269,7 @@ namespace sw
         outRole = FunctionNetRole::Name;   \
         return true;                       \
     }
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
+#include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 
 #undef REGISTER_FUNCTION_NET_ROLE
                 return false;
@@ -284,7 +284,7 @@ namespace sw
         outKind = ContainerKind::Name;  \
         return true;                    \
     }
-#include "Core/Predefined/PredefinedContainerKind.xxx"
+#include "Core/ReflectionSchema/PredefinedContainerKind.xxx"
 
 #undef REGISTER_CONTAINER_KIND
                 return false;
@@ -453,7 +453,7 @@ namespace sw
 #define SW_ANNOTATION_IN_Property( Row )
 #define SW_ANNOTATION_IN_Function( Row )
         constexpr AnnotationField<ParsedTypeInfo> kArrReflectField[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Reflect
 #undef SW_ANNOTATION_IN_Enum
@@ -462,7 +462,7 @@ namespace sw
 #define SW_ANNOTATION_IN_Reflect( Row )
 #define SW_ANNOTATION_IN_Enum( Row ) Row
         constexpr AnnotationField<ParsedEnumInfo> kArrEnumField[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Enum
 #undef SW_ANNOTATION_IN_Property
@@ -471,7 +471,7 @@ namespace sw
 #define SW_ANNOTATION_IN_Enum( Row )
 #define SW_ANNOTATION_IN_Property( Row ) Row
         constexpr AnnotationField<ParsedPropertyInfo> kArrPropertyField[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Property
 #undef SW_ANNOTATION_IN_Function
@@ -480,7 +480,7 @@ namespace sw
 #define SW_ANNOTATION_IN_Property( Row )
 #define SW_ANNOTATION_IN_Function( Row ) Row
         constexpr AnnotationField<ParsedFunctionInfo> kArrFunctionField[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 #undef SW_ANNOTATION_IN_Function
 #undef SW_ANNOTATION_IN_Enumerator
@@ -489,7 +489,7 @@ namespace sw
 #define SW_ANNOTATION_IN_Function( Row )
 #define SW_ANNOTATION_IN_Enumerator( Row ) Row
         constexpr AnnotationField<ParsedEnumeratorInfo> kArrEnumeratorField[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
         };
 
 #undef SW_ANNOTATION_IN_Reflect

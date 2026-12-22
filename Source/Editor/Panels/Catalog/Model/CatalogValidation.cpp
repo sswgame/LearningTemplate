@@ -7,8 +7,8 @@
 
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw::editor
 {

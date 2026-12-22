@@ -14,7 +14,7 @@
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 
-#include "Engine/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

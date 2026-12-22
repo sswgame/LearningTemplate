@@ -16,15 +16,15 @@
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Audio/Interface/IVoiceDecoder.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Graphics/Material/MaterialInstance.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Presentation/IVoiceDecoder.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 namespace sw
 {

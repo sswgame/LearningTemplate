@@ -11,8 +11,8 @@
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 namespace sw::editor
 {

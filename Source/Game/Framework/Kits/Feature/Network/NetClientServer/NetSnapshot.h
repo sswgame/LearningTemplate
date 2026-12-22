@@ -8,8 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Network/NetTableID.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Network/NetTableID.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

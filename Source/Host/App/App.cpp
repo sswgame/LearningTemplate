@@ -30,28 +30,28 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Config/PackEngineSettings.h"
-#include "Engine/CoreSubsystems/EngineDevArguments.h"
-#include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/RHI/RHIInitResult.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Launch/Engine.h"
-#include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Module/ModuleLoaderSubsystem.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Telemetry/CrashReportSubsystem.h"
-#include "Engine/Telemetry/ICrashReportUploader.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
+#include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsHost.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
+#include "Engine/Platform/Window/NativeWindowEvent.h"
+#include "Engine/Platform/Window/SplashSubsystem.h"
+#include "Engine/Platform/Window/SplashWindow.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleLoaderSubsystem.h"
+#include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/UI/UIPlatformBinding.h"
-#include "Engine/UserSettings/UserSettingsHost.h"
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/MainWindowSubsystem.h"
-#include "Engine/Window/NativeWindowEvent.h"
-#include "Engine/Window/SplashSubsystem.h"
-#include "Engine/Window/SplashWindow.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Host/App/AppEntry.h"
 #include "Host/ModuleManager/GameHostLoop.h"
@@ -73,7 +73,7 @@ namespace
 extern "C" void swMountWebPersistentRoot( const char* pRoot );
 // 영속 폴더를 IndexedDB 로 내리기 시작한다(기다리지 않는다 — 페이지가 남아 있어 끝난다). 앱이 끝날 때 부른다: 숨김 · 닫힘 없이 끝난 세션의 마지막 세이브를 잃지 않게.
 extern "C" void swFlushWebPersistentRoot();
-// 브라우저의 다음 프레임까지 멈춘다(JSPI) — 본문은 Engine/Window/Web/WebFrame.js 다.
+// 브라우저의 다음 프레임까지 멈춘다(JSPI) — 본문은 Engine/Platform/Window/Web/WebFrame.js 다.
 extern "C" void swWebFrameWait();
 #endif
 

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Object/GameObject/Registry/CameraShakeChannel.h"
+#include "Engine/World/Object/GameObject/Registry/CameraShakeChannel.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 

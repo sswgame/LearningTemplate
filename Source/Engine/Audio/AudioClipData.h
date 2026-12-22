@@ -18,10 +18,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Asset/AssetHandle.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Presentation/AudioPlayableAsset.h"
+#include "Engine/Data/Asset/AssetHandle.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
@@ -189,4 +189,4 @@ namespace sw
     };
 } // namespace sw
 
-// `AudioPlayableAsset` 는 표현 폴더에 있다(`Engine/Presentation/AudioPlayableAsset.h` — 게임 데이터가 소리 참조 칸으로 든다).
+// `AudioPlayableAsset` 는 표현 폴더에 있다(`Engine/Audio/Interface/AudioPlayableAsset.h` — 게임 데이터가 소리 참조 칸으로 든다).

@@ -1,0 +1,109 @@
+#include "pch.h"
+
+#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
+
+#include "Core/Container/EnumArray.h"
+
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/Map/InputRemapSerializer.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief `DebugKeyAction` 순서의 액션 이름입니다. */
+        constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = makeKeyedEnumTable<DebugKeyAction, const utf8*>( {
+            {DebugKeyAction::ReloadShaders, InputMapDefaults::kReloadShadersAction},
+            {   DebugKeyAction::ReloadGame,    InputMapDefaults::kReloadGameAction},
+            { DebugKeyAction::ReloadEditor,  InputMapDefaults::kReloadEditorAction},
+        } );
+    } // namespace
+
+    DebugKeyActionsSubsystem::DebugKeyActionsSubsystem()
+        : _mapDebugAction{ nullptr }
+        , _userBindingsPath{}
+        , _arrActionName{}
+        , _titleLayerName{}
+    {
+    }
+
+    DebugKeyActionsSubsystem::~DebugKeyActionsSubsystem() = default;
+
+    void DebugKeyActionsSubsystem::update( InputSubsystem& inputManager, RealSeconds deltaTime )
+    {
+        if ( _mapDebugAction == nullptr )
+        {
+            _mapDebugAction = createInputMap( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._debugKeyInputMap.get() } );
+            // 이름은 여기서 한 번 intern 한다 — 프레임마다 묻는 이름을 글로 넘기면 묻을 때마다 이름 풀의 샤드 잠금을 지난다. 생성자는 풀보다 먼저 설 수 있어 쓰지 않는다.
+            for ( size_t actionIndex = 0; actionIndex < kEnumCount<DebugKeyAction>; ++actionIndex )
+            {
+                _arrActionName[actionIndex] = hashed_string( kArrActionText[static_cast<DebugKeyAction>( actionIndex )] );
+            }
+            _titleLayerName = hashed_string( InputMapDefaults::kTitleLayerName );
+            // 플레이어가 디버그 키(콘솔 여는 키 …)를 바꿨으면 에셋의 기본 위에 입힌다. 읽지 못한 파일은 로그가 알리고 기본 키로 돈다.
+            if ( _userBindingsPath.empty() == false )
+                (void)InputRemapSerializer::load( *_mapDebugAction, _userBindingsPath ); // 실패는 load 가 경고 · 오류로 남긴다
+        }
+
+        // _mapDebugAction 은 위에서 처음 한 번 만든 뒤로 계속 있으므로 nullptr 일 수 없다.
+
+        if ( _mapDebugAction->hasLayer( _titleLayerName ) )
+            _mapDebugAction->setLayerEnabled( _titleLayerName, false );
+        _mapDebugAction->setInputManager( &inputManager );
+        _mapDebugAction->update( deltaTime.count() );
+    }
+
+    void DebugKeyActionsSubsystem::reset()
+    {
+        _mapDebugAction.reset();
+    }
+
+    unique_ptr<InputMap> DebugKeyActionsSubsystem::createInputMap( const AssetID& assetID )
+    {
+        const string_view     inputMapPath = assetID.view();
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        unique_ptr<InputMap>  map = make_unique<InputMap>();
+        // 셸 단축키와 개발 콘솔은 콘솔이 키보드를 쥔 동안에도 키를 받아야 한다(닫는 키 · 편집 키).
+        map->setKeyboardFocusIgnored( true );
+        // 리로드 단축키(Ctrl+F6~F8)는 에디터 패널이 키보드를 쥔 편집 모드에서도 받는다. 맨 키(`~`)는 여전히 가린다.
+        map->setToolShortcutReader( true );
+        if ( inputMapPath.empty() || map->loadFromAsset( assetID ) == false )
+        {
+            map->clear();
+            SW_LOG_ERROR_ID( "DebugKeyActionsSubsystem.DebugKeyMapCould", "Debug key map '%#' could not be loaded - debug key actions stay unbound", inputMapPath );
+        }
+        return map;
+    }
+
+    bool DebugKeyActionsSubsystem::wasActionTriggered( DebugKeyAction action ) const
+    {
+        if ( _mapDebugAction == nullptr )
+            return false;
+        return _mapDebugAction->wasActionTriggered( _arrActionName[static_cast<size_t>( action )] );
+    }
+
+    AbsolutePath DebugKeyActionsSubsystem::makeUserBindingsPath( const AbsolutePath& userSettingsFilePath )
+    {
+        if ( userSettingsFilePath.empty() )
+            return {};
+        return userSettingsFilePath.getParent().join( kUserBindingsFileName );
+    }
+
+    bool DebugKeyActionsSubsystem::saveUserBindings() const
+    {
+        if ( _mapDebugAction == nullptr )
+            return false;
+        return InputRemapSerializer::save( *_mapDebugAction, _userBindingsPath );
+    }
+} // namespace sw
+
+namespace sw
+{
+    // 셸 디버그 키 맵 — 호스트 루프가 프레임마다 돌리고 개발 도구 · 개발 명령이 읽는다. 맵은 처음 돌 때 만든다(기동 단계의 입력 매니저에 붙는다).
+    SW_ENGINE_SUBSYSTEM_SLOT( DebugKeyActionsSubsystem );
+    SW_ENGINE_SUBSYSTEM( DebugKeyActionsSubsystem, Shared, engine::kDefaultSubsystemFactory );
+} // namespace sw

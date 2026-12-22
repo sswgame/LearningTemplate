@@ -3,10 +3,10 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 
 namespace sw
 {

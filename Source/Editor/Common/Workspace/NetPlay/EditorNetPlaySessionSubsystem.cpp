@@ -29,9 +29,9 @@
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/CoreSubsystems/EngineDevArguments.h"
-#include "Engine/Network/NetSessionSubsystem.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"

@@ -9,12 +9,12 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneDataLayerSubsystem.h"
-#include "Engine/Scene/SceneSettings.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDataLayerSubsystem.h"
+#include "Engine/World/Scene/SceneSettings.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {

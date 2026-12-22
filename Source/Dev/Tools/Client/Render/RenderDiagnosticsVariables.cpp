@@ -11,8 +11,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 
 #include <limits>
 

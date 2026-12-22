@@ -2,8 +2,8 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"

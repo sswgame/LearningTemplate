@@ -8,7 +8,7 @@
 #include "Editor/Common/EditorNaming.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Content/AssetID.h"
+#include "Engine/Data/Content/AssetID.h"
 
 namespace sw::editor
 {

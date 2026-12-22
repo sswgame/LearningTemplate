@@ -14,8 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 
-#include "Engine/Network/HTTPServer.h"
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
+#include "Engine/Net/Network/HTTPServer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"

@@ -2,8 +2,8 @@
 // 결함: 같은 수치를 어빌리티 세트와 몬스터 표가 따로 적어(`MonsterStatsDef::applyTo` 는 운영 호출이 없었다) 어느 쪽이 맞는지 알 수 없었다. 키트 Game_AbilityArena(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"

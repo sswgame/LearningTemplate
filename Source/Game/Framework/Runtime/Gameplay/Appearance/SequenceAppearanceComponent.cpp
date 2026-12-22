@@ -4,12 +4,12 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Sequencer/SequenceAsset.h"
-#include "Engine/Sequencer/SequencePlayerComponent.h"
-#include "Engine/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 

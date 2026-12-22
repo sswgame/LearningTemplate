@@ -14,16 +14,16 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

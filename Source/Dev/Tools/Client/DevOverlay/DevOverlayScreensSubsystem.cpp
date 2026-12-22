@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/Canvas/CanvasOverlays.h"
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasOverlays.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UIPaintContext.h"

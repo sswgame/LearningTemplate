@@ -13,12 +13,12 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/TagComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
-#include "Engine/Visual/2D/SpriteComponent.h"
+#include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Rendering/Visual/2D/SpriteComponent.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

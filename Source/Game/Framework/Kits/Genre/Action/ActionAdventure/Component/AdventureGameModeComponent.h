@@ -20,9 +20,9 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCampaign.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
@@ -33,9 +33,9 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWorldMap.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
+#include "Game/Framework/Runtime/Character/Movement/FacingDirection.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"

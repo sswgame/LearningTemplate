@@ -20,7 +20,7 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/FighterCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.h"

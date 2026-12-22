@@ -5,8 +5,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
-#include "Engine/UserSettings/UserSettingsVariables.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

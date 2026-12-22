@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Character/Hit/MeleeSweepHistory.h"
+#include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"

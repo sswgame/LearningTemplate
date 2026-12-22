@@ -12,7 +12,7 @@
 
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 
-#include "Engine/Profiling/FrameProfilerEnableRequest.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
 
 namespace sw::editor
 {

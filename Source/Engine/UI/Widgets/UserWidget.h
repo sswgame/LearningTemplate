@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

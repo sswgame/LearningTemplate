@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Module/IDevToolsModule.h"
-#include "Engine/Console/StandardInputCommands.h"
+#include "Engine/System/Console/StandardInputCommands.h"
 
 namespace sw
 {

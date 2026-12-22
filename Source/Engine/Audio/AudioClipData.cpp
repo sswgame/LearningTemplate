@@ -8,8 +8,6 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Asset/AssetHandle.h"
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioDownmix.h"
@@ -19,9 +17,11 @@
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Asset/AssetHandle.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
 
 namespace sw
 {

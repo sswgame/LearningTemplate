@@ -13,7 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -2,9 +2,9 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
-#include "Engine/Graphics/Material/MaterialInstance.h"
-#include "Engine/Graphics/Material/MaterialStandardProperty.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 namespace sw
 {

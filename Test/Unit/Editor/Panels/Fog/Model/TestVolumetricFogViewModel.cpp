@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Fog/Model/VolumetricFogViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Framework/TestCaseRegistration.h"
 

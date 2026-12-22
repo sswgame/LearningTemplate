@@ -10,11 +10,11 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/PrefabAssetKind.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"

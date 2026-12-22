@@ -26,9 +26,9 @@
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
+#include "Engine/Audio/Interface/IEngineAudio.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Presentation/IEngineAudio.h"
-#include "Engine/Presentation/ISoundPlayer.h"
 
 namespace sw
 {

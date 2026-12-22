@@ -4,13 +4,13 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/TextWidget.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {

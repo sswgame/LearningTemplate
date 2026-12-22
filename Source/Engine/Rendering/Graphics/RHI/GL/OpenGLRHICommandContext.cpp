@@ -1,0 +1,932 @@
+#include "pch.h"
+
+#include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHICommandContext.h"
+
+#include "Core/Container/EnumArray.h"
+#include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
+#include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Rendering/Graphics/RHI/RHICheckedTextureBlit.h"
+#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+
+#include <glad/glad.h>
+
+namespace sw
+{
+    IRHIDevice& OpenGLRHICommandContext::getContextDevice() const
+    {
+        return *_pDevice;
+    }
+
+    bool OpenGLRHICommandContext::hasNativeStream() const
+    {
+        // GL 의 스트림은 장치의 문맥 하나다. 문맥을 잡지 못한 리스트는 장치 손실로 남기고(`beginCommandList`) 기록은 그대로 받는다(호출은 무시된다).
+        return _pDevice != nullptr && _pDevice->_bInitialized != SW_FALSE;
+    }
+
+    namespace
+    {
+        /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
+        struct OpenGLRenderStateInternal
+        {
+            static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, GLenum>( {
+                {               BlendFactor::Zero,                GL_ZERO},
+                {                BlendFactor::One,                 GL_ONE},
+                {           BlendFactor::SrcColor,           GL_SRC_COLOR},
+                {     BlendFactor::InvSourceColor, GL_ONE_MINUS_SRC_COLOR},
+                {           BlendFactor::SrcAlpha,           GL_SRC_ALPHA},
+                {     BlendFactor::InvSourceAlpha, GL_ONE_MINUS_SRC_ALPHA},
+                {           BlendFactor::DstColor,           GL_DST_COLOR},
+                {BlendFactor::InvDestinationColor, GL_ONE_MINUS_DST_COLOR},
+                {           BlendFactor::DstAlpha,           GL_DST_ALPHA},
+                {BlendFactor::InvDestinationAlpha, GL_ONE_MINUS_DST_ALPHA},
+                {   BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
+            } );
+            static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, GLenum>( {
+                {            BlendOp::Add,              GL_FUNC_ADD},
+                {       BlendOp::Subtract,         GL_FUNC_SUBTRACT},
+                {BlendOp::ReverseSubtract, GL_FUNC_REVERSE_SUBTRACT},
+                {            BlendOp::Min,                   GL_MIN},
+                {            BlendOp::Max,                   GL_MAX},
+            } );
+            static constexpr auto kArrCompare     = makeKeyedEnumTable<CompareOp, GLenum>( {
+                {       CompareOp::Never,    GL_NEVER},
+                {        CompareOp::Less,     GL_LESS},
+                {       CompareOp::Equal,    GL_EQUAL},
+                {   CompareOp::LessEqual,   GL_LEQUAL},
+                {     CompareOp::Greater,  GL_GREATER},
+                {    CompareOp::NotEqual, GL_NOTEQUAL},
+                {CompareOp::GreaterEqual,   GL_GEQUAL},
+                {      CompareOp::Always,   GL_ALWAYS},
+            } );
+            static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, GLenum>( {
+                {          StencilOp::Keep,      GL_KEEP},
+                {          StencilOp::Zero,      GL_ZERO},
+                {       StencilOp::Replace,   GL_REPLACE},
+                {StencilOp::IncrementClamp,      GL_INCR},
+                {StencilOp::DecrementClamp,      GL_DECR},
+                {        StencilOp::Invert,    GL_INVERT},
+                { StencilOp::IncrementWrap, GL_INCR_WRAP},
+                { StencilOp::DecrementWrap, GL_DECR_WRAP},
+            } );
+
+            static GLenum toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
+            static GLenum toBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
+            static GLenum toCompare( CompareOp func ) { return kArrCompare[func]; }
+            static GLenum toStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
+
+            static void apply( const RenderState& state, uint32 colorCount )
+            {
+                glPolygonMode( GL_FRONT_AND_BACK, state._fillMode == FillMode::Wireframe ? GL_LINE : GL_FILL );
+
+                // 깊이 바이어스 — 다른 백엔드와 같은 상수 · 기울기 두 칸이다(FixedRenderState::_depthBias). 채우기 · 선 다각형 모드 모두에 건다.
+                if ( state._depthBias != 0 || state._slopeScaledDepthBias != 0.0f )
+                {
+                    glEnable( GL_POLYGON_OFFSET_FILL );
+                    glEnable( GL_POLYGON_OFFSET_LINE );
+                    glPolygonOffset( state._slopeScaledDepthBias, static_cast<GLfloat>( state._depthBias ) );
+                }
+                else
+                {
+                    glDisable( GL_POLYGON_OFFSET_FILL );
+                    glDisable( GL_POLYGON_OFFSET_LINE );
+                }
+
+                glFrontFace( state._frontFace == FrontFace::CounterClockwise ? GL_CCW : GL_CW ); // 기본은 DirectX · 클립 제어 경로와 같은 앞면 방향
+                if ( state._cullMode == CullMode::None )
+                {
+                    glDisable( GL_CULL_FACE );
+                }
+                else
+                {
+                    glEnable( GL_CULL_FACE );
+                    glCullFace( state._cullMode == CullMode::Front ? GL_FRONT : GL_BACK );
+                }
+
+                if ( state._bEnableDepthClip != SW_FALSE )
+                    glDisable( GL_DEPTH_CLAMP );
+                else
+                    glEnable( GL_DEPTH_CLAMP );
+
+                if ( state._bEnableDepthTest != SW_FALSE )
+                {
+                    glEnable( GL_DEPTH_TEST );
+                    glDepthFunc( toCompare( state._depthCompare ) );
+                    glDepthMask( state._bEnableDepthWrite != SW_FALSE ? GL_TRUE : GL_FALSE );
+                }
+                else
+                {
+                    glDisable( GL_DEPTH_TEST );
+                    glDepthMask( GL_FALSE );
+                }
+
+                if ( state._bEnableStencil != SW_FALSE )
+                {
+                    glEnable( GL_STENCIL_TEST );
+                    glStencilFuncSeparate( GL_FRONT, toCompare( state._stencilFrontCompare ), state._stencilRef, state._stencilReadMask );
+                    glStencilFuncSeparate( GL_BACK, toCompare( state._stencilBackCompare ), state._stencilRef, state._stencilReadMask );
+                    glStencilOpSeparate( GL_FRONT, toStencilOp( state._stencilFrontFail ), toStencilOp( state._stencilFrontDepthFail ), toStencilOp( state._stencilFrontPass ) );
+                    glStencilOpSeparate( GL_BACK, toStencilOp( state._stencilBackFail ), toStencilOp( state._stencilBackDepthFail ), toStencilOp( state._stencilBackPass ) );
+                    glStencilMask( state._stencilWriteMask );
+                }
+                else
+                {
+                    glDisable( GL_STENCIL_TEST );
+                }
+
+                for ( uint32 targetIndex = 0; targetIndex < colorCount; ++targetIndex )
+                {
+                    const BlendTargetState& target = state._arrBlendTarget[targetIndex];
+                    const uint32            mask   = static_cast<uint32>( target._colorWriteMask );
+                    glColorMaski( targetIndex, ( mask & 1u ) != 0, ( mask & 2u ) != 0, ( mask & 4u ) != 0, ( mask & 8u ) != 0 );
+                    if ( target._bEnableBlend == SW_FALSE )
+                    {
+                        glDisablei( GL_BLEND, targetIndex );
+                        continue;
+                    }
+                    glEnablei( GL_BLEND, targetIndex );
+                    glBlendFuncSeparatei( targetIndex, toBlendFactor( target._sourceColor ), toBlendFactor( target._destinationColor ), toBlendFactor( target._sourceAlpha ), toBlendFactor( target._destinationAlpha ) );
+                    glBlendEquationSeparatei( targetIndex, toBlendOp( target._colorOp ), toBlendOp( target._alphaOp ) );
+                }
+            }
+        };
+
+        /** @brief 디스패치(직접 · 간접) 뒤 이미지 스토어 결과를 이후 샘플링 · 읽기 · 업로드가 보게 하는 비트입니다. SSBO 는 transitionBuffer 가 따로 막는다. */
+        constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
+
+        /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
+        constexpr auto kArrBufferStateBarrier = makeKeyedEnumTable<RHIBufferState, GLbitfield>( {
+            {          RHIBufferState::Common,                                                                  0},
+            {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
+            { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
+            {RHIBufferState::IndirectArgument,             GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT},
+            { RHIBufferState::CopyDestination,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+            // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
+            {RHIBufferState::VertexOrConstant,        GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT},
+            {           RHIBufferState::Index,                                       GL_ELEMENT_ARRAY_BARRIER_BIT},
+            {      RHIBufferState::CopySource,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+        } );
+
+        /** @brief 정점 속성 형식 하나의 GL 정점 속성 인자입니다. 정수 속성은 `glVertexAttribIPointer` 로 건다. */
+        struct GLVertexFormatRow
+        {
+            GLint     _componentCount;
+            GLenum    _type;
+            GLboolean _normalized;
+            uint8     _bInteger;
+        };
+
+        constexpr auto kArrGlVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, GLVertexFormatRow>( {
+            {  RHIVertexAttributeFormat::Float2,       { 2, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {  RHIVertexAttributeFormat::Float3,       { 3, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {  RHIVertexAttributeFormat::Float4,       { 4, GL_FLOAT, GL_FALSE, SW_FALSE }},
+            {   RHIVertexAttributeFormat::Uint1, { 1, GL_UNSIGNED_INT, GL_FALSE, SW_TRUE }},
+            {RHIVertexAttributeFormat::Snorm8x4,         { 4, GL_BYTE, GL_TRUE, SW_FALSE }},
+            {   RHIVertexAttributeFormat::Half4,  { 4, GL_HALF_FLOAT, GL_FALSE, SW_FALSE }}, // GL 3.0 · GLES 3.0 코어
+        } );
+
+        constexpr auto kArrGlPrimitive = makeKeyedEnumTable<RHIPrimitiveTopology, GLenum>( {
+            {RHIPrimitiveTopology::TriangleList, GL_TRIANGLES},
+            {    RHIPrimitiveTopology::LineList,     GL_LINES},
+            {   RHIPrimitiveTopology::PointList,    GL_POINTS},
+            {  RHIPrimitiveTopology::PatchList3,   GL_PATCHES},
+        } );
+
+        /**
+         * @brief 범위 동안 GL_SCISSOR_TEST 를 끄고 끝나면 setScissorRect 가 걸어 둔 상태로 되돌립니다.
+         * @details glBlitFramebuffer 는 가위를 따른다 — D3D · Vulkan 의 복사는 가위를 모르므로 blitTexture 는 가위 없이 옮긴다.
+         */
+        struct ScopedScissorTestOff
+        {
+            uint8 _bRestore;
+
+            explicit ScopedScissorTestOff( const OpenGLRecordingState& state )
+                : _bRestore{ state._bScissorEnabled }
+            {
+                if ( _bRestore == SW_TRUE )
+                    glDisable( GL_SCISSOR_TEST );
+            }
+            ~ScopedScissorTestOff()
+            {
+                if ( _bRestore == SW_TRUE )
+                    glEnable( GL_SCISSOR_TEST );
+            }
+            ScopedScissorTestOff( const ScopedScissorTestOff& )            = delete;
+            ScopedScissorTestOff& operator=( const ScopedScissorTestOff& ) = delete;
+        };
+    } // namespace
+
+    OpenGLRHICommandContext::OpenGLRHICommandContext( OpenGLRHIDevice* pDevice, bool bCommandList )
+        : _pDevice{ pDevice }
+        , _pState{ pDevice != nullptr ? &pDevice->_recordingState : nullptr }
+        , _bCommandList{ bCommandList ? SW_TRUE : SW_FALSE }
+    {
+    }
+
+    void OpenGLRHICommandContext::beginCommandList()
+    {
+        if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
+            return;
+        beginRecording();
+        // 시한 안에 못 잡으면 이 리스트의 GL 호출이 모두 무시된다. 기록을 이어 성공처럼 내지 않고 장치 손실로 둔다(이후 제출은 거절된다).
+        if ( _pDevice->bindGraphicsContext() == false )
+            _pDevice->reportDeviceLost( "beginCommandList: the GL context could not be acquired" );
+    }
+
+    void OpenGLRHICommandContext::writeTimestamp( uint32 slotIndex )
+    {
+        if ( _bCommandList != SW_FALSE && _pDevice != nullptr )
+            _pDevice->writeTimestampSlot( slotIndex );
+    }
+
+    void OpenGLRHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
+    {
+        const bool bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
+        const bool bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
+        // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
+        const bool                      bUsesBackBuffer = bSourceBack || bDestinationBack;
+        const OpenGLRHISwapChain* const pMainWindow     = bUsesBackBuffer ? _pDevice->useSwapChain( nullptr ) : nullptr;
+        if ( bUsesBackBuffer && pMainWindow == nullptr )
+            return;
+        // 강제 회전 중이면 메인 창의 백버퍼는 돌린 크기의 FBO 다. FBO 는 0 행이 위라 뒤집지 않는다.
+        const GLuint backFbo          = pMainWindow != nullptr ? _pDevice->getBackBufferFramebuffer( *pMainWindow ) : 0;
+        const bool   bFlipSource      = bSourceBack && backFbo == 0;
+        const bool   bFlipDestination = bDestinationBack && backFbo == 0;
+        // 공용 입구가 둘 다 컬러 렌더 타깃임을 봤으므로 텍스처마다 복사용 FBO 가 있다(createTextureNative).
+        const auto findFbo = [this]( RHITextureHandle texture ) -> GLuint
+        {
+            const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
+            return pRecord != nullptr ? pRecord->_fbo : 0;
+        };
+        const GLuint sourceFbo           = bSourceBack ? backFbo : findFbo( blit.getSource() );
+        const GLuint destinationFbo      = bDestinationBack ? backFbo : findFbo( blit.getDestination() );
+        const bool   bSourceMissing      = bSourceBack == false && sourceFbo == 0;
+        const bool   bDestinationMissing = bDestinationBack == false && destinationFbo == 0;
+        if ( bSourceMissing || bDestinationMissing )
+            return;
+
+        // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
+        // 창 쪽 반전은 오프스크린을 읽는 스크린샷으로는 보이지 않는다. 창을 읽어 보던 GPU 테스트(옛 RenderPassGPUTest.PresentedBackBufferMatchesTheCapture)는 3f70e665f3 에서 지워져 지금은 없다.
+        // 크기가 같아 필터는 결과를 바꾸지 않는다. NEAREST 는 정수 형식도 받는다(GL_LINEAR 는 정수 읽기 버퍼에서 GL_INVALID_OPERATION).
+        const GLint                width  = static_cast<GLint>( blit.getWidth() );
+        const GLint                height = static_cast<GLint>( blit.getHeight() );
+        const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
+        glBindFramebuffer( GL_READ_FRAMEBUFFER, sourceFbo );
+        glBindFramebuffer( GL_DRAW_FRAMEBUFFER, destinationFbo );
+        glBlitFramebuffer( 0, bFlipSource ? height : 0, width, bFlipSource ? 0 : height, 0, bFlipDestination ? height : 0, width, bFlipDestination ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
+        glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+    }
+
+    void OpenGLRHICommandContext::beginRecording()
+    {
+        resetBindings();
+        _pState->_pLastFlushedSlots = nullptr;
+    }
+
+    // 길이 유지(긴 함수 정리 기준): 프레임버퍼 바인딩 · 드로우 버퍼 · 클리어 · 뷰포트의 순서가 곧 의미라 나누지 않는다.
+    RHIRenderPassBeginResult OpenGLRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
+    {
+        // 백버퍼(컬러 `kRHIBackBufferTexture`)면 그 창에 컨텍스트를 건다 — 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다.
+        const bool                bBackBufferTarget = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
+        const OpenGLRHISwapChain* pSwapChain        = bBackBufferTarget ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : &_pDevice->_swapChain;
+        if ( pSwapChain == nullptr )
+            return RHIRenderPassBeginResult::Failed;
+        outTargetExtent = pSwapChain->getImageExtent();
+
+        const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
+        const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
+        const uint32     colorCount = beginInfo.getBoundColorCount();
+        RHITextureHandle colorHandles[kMaxColorAttachments]{};
+        for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
+        {
+            colorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
+        }
+
+        bool       bDepthOnly         = ( bBindColor == false );
+        const bool bSingleColorTarget = bDepthOnly == false && colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture;
+        if ( bSingleColorTarget )
+        {
+            const OpenGLRHIDevice::OpenGLTextureRecord* pColorRecord = _pDevice->resolveTexture( colorHandles[0] );
+            if ( pColorRecord != nullptr && pColorRecord->_bDepthStencil != SW_FALSE )
+                bDepthOnly = true;
+        }
+
+        const RHITextureHandle sizedTarget = bBindColor ? colorHandles[0] : beginInfo._depthTarget;
+        if ( sizedTarget != nullptr && sizedTarget != kRHIBackBufferTexture )
+        {
+            const OpenGLRHIDevice::OpenGLTextureRecord* const pSized = _pDevice->resolveTexture( sizedTarget );
+            const uint32                                      mip    = bBindColor ? beginInfo._arrColorTargetMip[0] : beginInfo._depthTargetMip;
+            if ( pSized != nullptr )
+                outTargetExtent = RHIPhysicalExtent{ MathUtil::getMipExtent( pSized->_width, mip ), MathUtil::getMipExtent( pSized->_height, mip ) };
+        }
+
+        // 프레임버퍼는 합성 FBO 하나로만 만든다. 만들지 못하면 텍스처별 FBO 로 대신하지 않고 멈춘다 — 대신하면 깊이 · 나머지 컬러 첨부가
+        // 조용히 빠진 채 그려진다(다른 백엔드도 패스를 열지 못한 대상에는 그리지 않는다).
+        GLuint     fbo{ 0 };
+        const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && colorHandles[0] != kRHIBackBufferTexture;
+        const bool bDepthAsColor      = bSingleColorTarget && bDepthOnly; // 깊이 텍스처를 컬러 자리로 건 경우 — 그 텍스처를 깊이 첨부로 쓴다
+        if ( bUseColorComposite )
+        {
+            fbo = _pDevice->ensureCompositeFboMrt( colorHandles, beginInfo._arrColorTargetSlice, beginInfo._arrColorTargetMip, colorCount, beginInfo._depthTarget,
+                                                   beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
+        }
+        else if ( bDepthAsColor )
+        {
+            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, colorHandles[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
+        }
+        else if ( bBindColor == false && bHasDepth )
+        {
+            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, beginInfo._depthTarget, beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
+        }
+        else if ( bBackBufferTarget )
+        {
+            fbo = _pDevice->getBackBufferFramebuffer( *pSwapChain ); // 강제 회전 중인 메인 창만 FBO 이고, 아래는 오프스크린처럼(UPPER_LEFT · 컬러 첨부 0) 연다
+        }
+
+        const bool bOffscreenRequested = bUseColorComposite || bDepthAsColor || ( bBindColor == false && bHasDepth );
+        if ( bOffscreenRequested && fbo == 0 )
+            reportFatalError( "GL render pass could not build its framebuffer (color0 %#, depth %#) - invalid attachment or incomplete FBO", colorHandles[0].getPacked(), beginInfo._depthTarget.getPacked() );
+
+        glBindFramebuffer( GL_FRAMEBUFFER, fbo );
+
+        // 클립 원점은 대상에 따라 달라야 한다.
+        //  - FBO(오프스크린): GL_UPPER_LEFT. 텍스처 0 행이 화면 위가 되어 DX/Vulkan 과 행 순서가 같다.
+        //    이래야 SceneColor 를 읽거나 다시 샘플링할 때 백엔드끼리 그림이 일치한다.
+        //  - 기본 프레임버퍼(fbo 0): GL_LOWER_LEFT. 창에 보여줄 때 GL 은 y=0 을 아래로 표시한다.
+        //    여기에도 UPPER_LEFT 를 걸면 NDC 위쪽이 창 아래로 가서 화면만 상하가 뒤집힌다.
+        //    주의: 오프스크린 텍스처만 읽는 스크린샷 검증으로는 이 반전이 보이지 않는다(읽은 텍스처는 맞다).
+        // 풀스크린 블릿의 uv 는 DX 규약(NDC 위쪽 = uv.y 0)이라, 위 조합이면 두 경로 모두 바로 선다.
+        glClipControl( fbo == 0 ? GL_LOWER_LEFT : GL_UPPER_LEFT, GL_ZERO_TO_ONE );
+        _pDevice->_recordingState._renderTargetHeight     = outTargetExtent._height;
+        _pDevice->_recordingState._bDefaultFramebuffer    = fbo == 0 ? SW_TRUE : SW_FALSE;
+        _pDevice->_recordingState._boundColorCount        = bBindColor ? colorCount : 0;
+        _pDevice->_recordingState._boundNativeGraphicsPSO = nullptr; // 아래가 깊이 · 쓰기 마스크를 바꾼다 — 첫 드로우가 PSO 상태를 다시 건다
+        // 가위는 기반이 패스를 연 뒤 건다. 앞 패스의 가위를 아래 클리어보다 먼저 끈다 — glClear 는 가위를 따른다(D3D · Vulkan 의 클리어는 따르지 않는다).
+        if ( _pDevice->_recordingState._bScissorEnabled != SW_FALSE )
+            glDisable( GL_SCISSOR_TEST );
+        _pDevice->_recordingState._bScissorEnabled = SW_FALSE;
+
+        if ( bHasDepth || bDepthOnly )
+        {
+            glEnable( GL_DEPTH_TEST );
+            glDepthMask( GL_TRUE );
+        }
+        else
+        {
+            glDisable( GL_DEPTH_TEST );
+            glDepthMask( GL_FALSE );
+        }
+
+        if ( bDepthOnly == false )
+        {
+            if ( fbo != 0 )
+            {
+                if ( colorCount > 1 )
+                {
+                    GLenum drawBuffers[kMaxColorAttachments]{};
+                    for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
+                    {
+                        drawBuffers[attachmentIndex] = GL_COLOR_ATTACHMENT0 + attachmentIndex;
+                    }
+                    glDrawBuffers( static_cast<GLsizei>( colorCount ), drawBuffers );
+                }
+                else
+                {
+                    glDrawBuffer( GL_COLOR_ATTACHMENT0 );
+                }
+            }
+            else
+            {
+                glDrawBuffer( GL_BACK );
+            }
+
+            // 첨부마다 드로우 버퍼 상태를 건드리지 않고 지운다.
+            //
+            // 주의: 지울 첨부를 고르려고 `glDrawBuffers` 로 목록을 하나로 좁히고 되돌리지 않으면, 드로우 버퍼가
+            // "마지막으로 지운 첨부" 하나만 남아 이어지는 지오메트리의 `SV_TARGET0` 이 그 첨부로 가고 `SV_TARGET1` 은
+            // 버려진다. G버퍼 패스에서는 알베도가 노멀 첨부에 써져 디퍼드 조명이 OpenGL 만 거의 검게 나온다.
+            //
+            // `glClearBufferfv` 는 드로우 버퍼 인덱스로 직접 지우므로 목록을 바꿀 이유가 없다.
+            // 다만 쓰기 마스크는 지우기에도 걸린다 — 앞 PSO 의 마스크가 남아 있으면 지운 값이 일부 채널만 들어간다(다른 API 의 지우기는 마스크를 보지 않는다).
+            glColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
+            for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
+            {
+                const RHIRenderPassLoadOp loadOp = beginInfo._arrLoadOp[attachmentIndex];
+                const float4&             clear  = beginInfo._arrClearColor[attachmentIndex];
+                if ( loadOp != RHIRenderPassLoadOp::Clear )
+                    continue;
+
+                const GLfloat arrClearValue[4] = { clear._x, clear._y, clear._z, clear._w };
+                glClearBufferfv( GL_COLOR, static_cast<GLint>( attachmentIndex ), arrClearValue );
+            }
+        }
+        const bool bDepthAttached = bHasDepth || bDepthOnly;
+        if ( bDepthAttached && beginInfo._depthLoadOp == RHIRenderPassLoadOp::Clear )
+        {
+            glStencilMask( 0xFFu ); // 쓰기 마스크는 지우기에도 걸린다(위 컬러와 같다). 깊이 마스크는 위에서 이미 켰다
+            glClearDepth( static_cast<GLclampd>( beginInfo._clearDepth ) );
+            glClearStencil( static_cast<GLint>( beginInfo._clearStencil ) );
+            glClear( GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT );
+        }
+        return RHIRenderPassBeginResult::Begun;
+    }
+
+    void OpenGLRHICommandContext::endRenderPassNative()
+    {
+        glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+        // 패스 밖에서는 GL 기본 상태로 되돌린다(기본 프레임버퍼 · 좌하단 원점 · 가위 없음). 오프스크린 패스가 걸어 둔 UPPER_LEFT 가 다음 패스 밖 일(블릿 · 되읽기)에 새지 않게 한다.
+        if ( _pDevice->_recordingState._bScissorEnabled != SW_FALSE )
+            glDisable( GL_SCISSOR_TEST );
+        _pDevice->_recordingState._bScissorEnabled = SW_FALSE;
+        glClipControl( GL_LOWER_LEFT, GL_ZERO_TO_ONE );
+    }
+
+    bool OpenGLRHICommandContext::canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const
+    {
+        // 이은 패스는 FBO · 클립 원점을 다시 걸지 않는다. 그것을 바꾸는 일만 패스를 끊는다(GL 은 FBO 가 걸린 채 디스패치 · 복사를 받는다).
+        switch ( command )
+        {
+            case RHIOutOfPassCommand::Transition:
+            case RHIOutOfPassCommand::Copy:     // GL_COPY_READ · WRITE_BUFFER 지점만 쓴다
+            case RHIOutOfPassCommand::Dispatch: // 드로우가 프로그램 · 슬롯을 다시 건다(bindDrawPipeline)
+                return true;
+            case RHIOutOfPassCommand::Blit: // glBlitFramebuffer 앞뒤로 FBO 를 바꿔 건다
+            case RHIOutOfPassCommand::NewRenderPass:
+                return false;
+        }
+        return false;
+    }
+
+    void OpenGLRHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& /*barrier*/ )
+    {
+        // GL 에는 버퍼 단위 배리어가 없다. 비트로 어떤 접근을 기다릴지 고른다.
+        glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT );
+    }
+
+    void OpenGLRHICommandContext::uavBarrierTextureNative( RHITextureHandle /*texture*/ )
+    {
+        // GL 에는 텍스처 단위 배리어가 없다 — 이미지 저장 뒤의 이미지 접근 · 텍스처 읽기를 기다린다.
+        glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT );
+    }
+
+    void OpenGLRHICommandContext::fullBarrierNative()
+    {
+        // 특수값 GL_ALL_BARRIER_BITS 는 이 문맥이 지원하는 장벽을 모두 넣는다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glMemoryBarrier.xhtml).
+        glMemoryBarrier( GL_ALL_BARRIER_BITS );
+    }
+
+    void OpenGLRHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
+    {
+        // 비트는 합쳐 한 번만 친다 — 배리어 호출은 비트의 합집합과 같고 호출마다 드라이버가 파이프라인을 비운다.
+        GLbitfield barrierBits{ 0 };
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            barrierBits |= kArrBufferStateBarrier[pTransition[index]._state];
+        }
+        if ( barrierBits != 0 )
+            glMemoryBarrier( barrierBits );
+    }
+
+    uint64 OpenGLRHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const
+    {
+        return _pDevice->resolveGlBufferSize( buffer );
+    }
+
+    void OpenGLRHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
+    {
+        const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
+        const GLuint targetName = _pDevice->resolveGlBuffer( copy.getDestination() );
+        if ( sourceName == 0 || targetName == 0 )
+            return;
+        // DSA(GL 4.5)라 바인딩을 건드리지 않는다. GL 은 명령 순서를 지키므로 상태 전이가 없다.
+        glCopyNamedBufferSubData( sourceName, targetName, static_cast<GLintptr>( copy.getSourceOffset() ), static_cast<GLintptr>( copy.getDestinationOffset() ), static_cast<GLsizeiptr>( copy.getSizeBytes() ) );
+    }
+
+    void OpenGLRHICommandContext::flushBindings( RHIBindPoint point )
+    {
+        RHIShaderSlots&       slots     = _bindings.getSlots( point );
+        RHIRootConstants&     constants = _bindings.getRootConstants( point );
+        OpenGLRecordingState& native    = *_pState;
+        if ( native._pLastFlushedSlots != &slots )
+        {
+            // 다른 스트림 · 다른 바인드 포인트가 건 것이 남아 있다 — 걸린 것은 모두 다시 걸고, 이쪽이 걸지 않은 칸은 뗀다.
+            slots.markAllDirty();
+            for ( uint32 kind = 0; kind < RHIShaderSlots::kKindCount; ++kind )
+            {
+                slots._arrDirtyMask[kind] |= native._arrBoundSlotMask[kind];
+            }
+            constants.markAllDirty();
+            native._pLastFlushedSlots = &slots;
+        }
+        if ( slots.isDirty( RHIShaderSlotKind::ConstantBuffer ) )
+        {
+            slots.flush( RHIShaderSlotKind::ConstantBuffer, [this]( uint32 slot, RHIDescriptorIndex index )
+            { bindUniformSlot( slot, index ); } );
+        }
+        if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) )
+        {
+            slots.flush( RHIShaderSlotKind::ShaderResource, [this]( uint32 slot, RHIDescriptorIndex index )
+            { bindResourceSlot( slot, index ); } );
+        }
+        if ( slots.isDirty( RHIShaderSlotKind::UnorderedAccess ) )
+        {
+            slots.flush( RHIShaderSlotKind::UnorderedAccess, [this]( uint32 slot, RHIDescriptorIndex index )
+            { bindUnorderedAccessSlot( slot, index ); } );
+        }
+        for ( uint32 kind = 0; kind < RHIShaderSlots::kKindCount; ++kind )
+        {
+            native._arrBoundSlotMask[kind] = slots._arrBoundMask[kind];
+        }
+
+        if ( constants.isDirty() == false || _pDevice->ensureRootConstantUbo( point ) == false )
+            return;
+        // GL 에는 루트 상수가 없다 — 계약 슬롯(b SW_SLOT_ROOT_CB_EMUL → UBO binding, SW_ROOT_CONSTANTS_BEGIN)의 작은 UBO 로 흉내 낸다. 바인드 포인트마다 따로다.
+        const GLuint ubo = _pDevice->_arrRootConstantUbo[static_cast<uint32>( point )];
+        glNamedBufferSubData( ubo, 0, static_cast<GLsizeiptr>( sizeof( constants._arrDword ) ), constants._arrDword ); // 초기화가 GL 4.5 함수를 확인했다
+        glBindBufferBase( GL_UNIFORM_BUFFER, shaderslot::kRootConstantEmulationSlot, ubo );
+        constants.markFlushed();
+    }
+
+    void OpenGLRHICommandContext::bindUnorderedAccessSlot( uint32 slot, RHIDescriptorIndex index )
+    {
+        // 인덱스는 UAV 레지스트리의 것이다. 그 레지스트리는 RW 텍스처와 버퍼를 함께 담으므로 어느 쪽인지는 레코드가 말해 준다.
+        // u5..u7 은 이미지 유닛(SW_GL_IMAGE_UNIT0 + 서수), 그 앞은 SSBO `kUAVBinding0 + slot`(= `-fvk-u-shift`)이다. GL 의 번호는 단계를 가리지 않아 그래픽스도 같은 자리다.
+        const bool                     bImageSlot = slot >= shaderslot::kComputeTextureUAV0;
+        const bool                     bBound     = index != kInvalidDescriptorIndex;
+        const RHIBindlessResourceEntry record     = bBound ? _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } ) : RHIBindlessResourceEntry{};
+        if ( bImageSlot )
+        {
+            const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = record._texture != nullptr ? _pDevice->resolveTexture( record._texture ) : nullptr;
+            const GLuint                                      texture = pRecord != nullptr ? pRecord->_texture : 0;
+            if ( bBound && texture == 0 )
+                _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "u", slot, index );
+            glBindImageTexture( shaderslot::gl::kImageUnit0 + ( slot - shaderslot::kComputeTextureUAV0 ), texture, 0, GL_FALSE, 0, GL_READ_WRITE,
+                                texture != 0 ? pRecord->_internalFormat : static_cast<GLenum>( GL_R32F ) );
+            return;
+        }
+        const GLuint ssbo = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
+        if ( bBound && ssbo == 0 )
+            _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "u", slot, index );
+        glBindBufferBase( GL_SHADER_STORAGE_BUFFER, shaderslot::gl::kUAVBinding0 + slot, ssbo );
+    }
+
+    void OpenGLRHICommandContext::bindResourceSlot( uint32 slot, RHIDescriptorIndex index )
+    {
+        // 칸 번호가 종류를 정한다 — 버퍼 칸(t0..t15)은 SSBO, 텍스처 칸(머티리얼 t16..t31 · 엔진 t32..)은 텍스처 유닛이다.
+        // 주의: 텍스처 레지스트리에 없다고 버퍼 레지스트리로 흘러내리면 안 된다. 텍스처 · 버퍼 · UAV 는 각자 0 부터 시작하는 별개의 프리리스트라 같은 번호가 셋 다 유효할 수 있다
+        // (모프 정점 버퍼 t7 이 텍스처로 걸리면 정점 셰이더가 SSBO 7 에서 0 을 읽어 OpenGL 에서만 기하가 사라진다).
+        const bool bBound = index != kInvalidDescriptorIndex;
+        if ( slot < RHIShaderSlots::kBufferResourceCount )
+        {
+            // HLSL t# 는 시프트 없이 그대로 GL SSBO 바인딩 # 이다(common.hlsli SW_GL_BINDING).
+            const RHIBufferHandle buffer = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } )._buffer : RHIBufferHandle{ 0 };
+            const GLuint          ssbo   = buffer != nullptr ? _pDevice->resolveGlBuffer( buffer ) : 0;
+            if ( bBound && ssbo == 0 )
+                _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
+            glBindBufferBase( GL_SHADER_STORAGE_BUFFER, slot, ssbo );
+            return;
+        }
+        const RHITextureHandle                            texture = bBound ? _pDevice->_bindless.findTexture( RHITextureSRVIndex{ index } ) : RHITextureHandle{ 0 };
+        const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = texture != nullptr ? _pDevice->resolveTexture( texture ) : nullptr;
+        const GLuint                                      name    = pRecord != nullptr ? pRecord->_texture : 0;
+        if ( bBound && name == 0 )
+            _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
+        // GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 t16..t31 · 엔진 t32..). 유닛 번호는 결합 유닛 수(GL 4.5 최소 80) 안이면 되고,
+        // 스테이지 한도(프래그먼트 32)는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다 — 초기화가 결합 유닛 수를 확인한다.
+        static_assert( RHIShaderSlots::kShaderResourceCount <= shaderslot::gl::kTextureUnitLimit, "엔진 텍스처 유닛이 GL 텍스처 유닛 한도를 넘는다" );
+        glBindTextureUnit( slot, name ); // 초기화가 GL 4.5 함수를 확인했다
+    }
+
+    void OpenGLRHICommandContext::bindUniformSlot( uint32 slot, RHIDescriptorIndex index )
+    {
+        // 상수버퍼는 HLSL b# 가 SPIR-V binding # 로 그대로 나온다.
+        // `-fvk-b-shift 16 0` 은 명시 `[[vk::binding]]` 이 있으면 적용되지 않는다(common.hlsli 가 항상 명시한다).
+        // 주의: 엔진이 16+# 에 걸면 셰이더가 PassCB 를 못 읽어 g_ViewProj 가 0 이 되고, 드로우도 GL 에러도
+        // 정상인 채로 메시가 하나도 그려지지 않는다.
+        // 확인 방법: 쿠킹된 .spv 의 OpDecorate 를 읽으면 `PassCB DescriptorSet 0 Binding 0` 이 그대로 보인다.
+        const bool                     bBound = index != kInvalidDescriptorIndex;
+        const RHIBindlessResourceEntry record = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
+        const GLuint                   ubo    = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
+        if ( bBound && ubo == 0 )
+            _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );
+        // 상수 버퍼 페이지의 구간이면 그 범위만 건다(감사 R-4).
+        if ( ubo != 0 && record._sliceSize != 0 )
+            glBindBufferRange( GL_UNIFORM_BUFFER, slot, ubo, static_cast<GLintptr>( record._sliceOffset ), static_cast<GLsizeiptr>( record._sliceSize ) );
+        else
+            glBindBufferBase( GL_UNIFORM_BUFFER, slot, ubo );
+    }
+
+    bool OpenGLRHICommandContext::bindVertexInputsForDraw( const RHIVertexLayout& input )
+    {
+        // GL 은 슬롯마다 버퍼를 걸지 않고 속성마다 포인터를 건다 — 순회는 슬롯의 GL 버퍼만 풀어 두고, 속성은 아래 공용 표로 건다.
+        GLuint     arrBuffer[constant::render::kVertexBufferSlotCount]{};
+        const bool bResolved = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), input, [this, &arrBuffer]( uint32 slot, const RHIBufferBinding& binding )
+        {
+            arrBuffer[slot] = _pDevice->resolveGlBuffer( binding._buffer );
+            return arrBuffer[slot] != 0;
+        } );
+        if ( bResolved == false )
+            return false;
+        if ( input._slotMask == 0 )
+        {
+            if ( _pDevice->_vao == 0 )
+                return false;
+            bindVertexArray( _pDevice->_vao );
+            return true;
+        }
+        if ( _pDevice->_meshVao == 0 )
+            return false;
+        // 정점 속성은 공용 표(PSO 의 메시 정점 형식 — constant::render::getMeshVertexAttributes)에서 건다. DX11 · DX12 · Vulkan 과 같은 표다.
+        // VAO 상태는 드로우 사이에 남으므로 PSO 가 읽지 않는 슬롯의 속성은 꺼 둔다 — 켜 둔 채 버퍼가 없으면 코어 프로파일에서 드로우가 거부된다.
+        // 사본(_meshVaoAttribShadow)과 같은 칸은 건너뛴다 — 언리얼 OpenGLDrv 의 속성 사본과 같다(R-16, 예전에는 드로우마다 여섯 칸을 모두 다시 걸었다).
+        bindVertexArray( _pDevice->_meshVao );
+        OpenGLVertexAttribShadow&       shadow          = _pDevice->_meshVaoAttribShadow;
+        const RHIVertexAttribute* const pAttributeTable = constant::render::getMeshVertexAttributes( input._format );
+        for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
+        {
+            const RHIVertexAttribute& attribute = pAttributeTable[attributeIndex];
+            const GLuint              glBuffer  = arrBuffer[attribute._inputSlot];
+            if ( glBuffer == 0 )
+            {
+                if ( shadow.update( attributeIndex, OpenGLVertexAttribShadow::Entry::makeDisabled() ) )
+                    glDisableVertexAttribArray( attribute._location );
+                continue;
+            }
+            const RHIBufferBinding&               binding = _bindings._geometry._arrVertexSlot[attribute._inputSlot];
+            const OpenGLVertexAttribShadow::Entry desired{ glBuffer, binding._stride, binding._offset + attribute._byteOffset, attribute._format, attribute._bPerInstance, SW_TRUE };
+            if ( shadow.update( attributeIndex, desired ) == false )
+                continue;
+            const GLsizei     stride  = static_cast<GLsizei>( desired._stride );
+            const void* const pOffset = OpenGLRHIDevice::toGlBufferOffset( desired._offset );
+            glBindBuffer( GL_ARRAY_BUFFER, glBuffer );
+            glEnableVertexAttribArray( attribute._location );
+            const GLVertexFormatRow& vertexFormat = kArrGlVertexFormat[attribute._format];
+            if ( vertexFormat._bInteger != SW_FALSE )
+                glVertexAttribIPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, stride, pOffset );
+            else
+                glVertexAttribPointer( attribute._location, vertexFormat._componentCount, vertexFormat._type, vertexFormat._normalized, stride, pOffset );
+            glVertexAttribDivisor( attribute._location, attribute._bPerInstance != SW_FALSE ? 1u : 0u );
+        }
+        return true;
+    }
+
+    const RHIVertexLayout& OpenGLRHICommandContext::bindDrawPipeline( uint32& outMode )
+    {
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                  OpenGLRHIDevice::OpenGLPipelineStateRecord::hasProgram );
+        outMode                                                = kArrGlPrimitive[pPSO->_topology];
+        if ( outMode == GL_PATCHES )
+            glPatchParameteri( GL_PATCH_VERTICES, 3 );
+        useProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾸므로 `useProgram` 이 현재 프로그램과 비교해 건다
+        if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
+        {
+            OpenGLRenderStateInternal::apply( pPSO->_renderState, _pState->_boundColorCount );
+            _pState->_boundNativeGraphicsPSO = _bindings._graphicsPSO;
+        }
+        flushBindings( RHIBindPoint::Graphics );
+        return pPSO->_vertexLayout;
+    }
+
+    uint32 OpenGLRHICommandContext::resolveComputeProgram() const
+    {
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                  OpenGLRHIDevice::OpenGLPipelineStateRecord::hasProgram );
+        return pPSO->_program;
+    }
+
+    void OpenGLRHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 /*startInstance*/ )
+    {
+        // startInstance 는 무시한다(GL 3.1 호환 glDrawArraysInstanced 에는 시작 인스턴스 인자가 없다).
+        // 인스턴스 자리가 필요한 씬 드로우는 drawIndirect 와 인스턴스 슬롯 스트림을 쓴다.
+        GLenum mode{ GL_TRIANGLES };
+        if ( bindVertexInputsForDraw( bindDrawPipeline( mode ) ) == false )
+            return;
+
+        // 메시 VAO 가 없으면 디바이스 기본 VAO 로 그린다. 인스턴스가 하나면 glDrawArrays(언리얼 OpenGL RHI `RHIDrawPrimitive` 와 같은 분기).
+        if ( instanceCount == 1 )
+            glDrawArrays( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ) );
+        else
+            glDrawArraysInstanced( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ), static_cast<GLsizei>( instanceCount ) );
+    }
+
+    void OpenGLRHICommandContext::bindVertexArray( uint32 vao )
+    {
+        if ( _pState->_currentVertexArray == vao )
+            return;
+        glBindVertexArray( vao );
+        _pState->_currentVertexArray = vao;
+    }
+
+    void OpenGLRHICommandContext::useProgram( uint32 program )
+    {
+        if ( _pState->_currentProgram == program )
+            return;
+        glUseProgram( program );
+        _pState->_currentProgram = program;
+    }
+
+    void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
+    {
+        // 컴퓨트는 컴퓨트 PSO 의 프로그램으로 디스패치해야 한다. 그래픽스 PSO(또는 디바이스 기본 프로그램)로
+        // 디스패치하면 GL_INVALID_OPERATION("no active compute program") 이 나는데, 컬링 결과가 CPU 가 채운
+        // 인자 그대로 남아 화면에는 드러나지 않는다.
+        useProgram( resolveComputeProgram() );
+        flushBindings( RHIBindPoint::Compute );
+        glDispatchCompute( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
+        glMemoryBarrier( kAfterDispatchBarrierBits );
+    }
+
+    void OpenGLRHICommandContext::setViewportNative( const RHIViewport& viewport )
+    {
+        // RHIViewport 는 왼쪽 위 원점이다(DX 규약). 기본 프레임버퍼는 glClipControl( GL_LOWER_LEFT )라 창 좌표가 아래 원점이므로 y 를 뒤집는다 —
+        // 안 뒤집으면 화면 사각형 뷰(PiP · 분할 화면)가 위아래가 바뀐 자리에 그려진다. 오프스크린 FBO(GL_UPPER_LEFT)는 그대로다.
+        const OpenGLRecordingState& state   = _pDevice->_recordingState;
+        const float32               originY = ( state._bDefaultFramebuffer == SW_TRUE && state._renderTargetHeight > 0 )
+                                                ? static_cast<float32>( state._renderTargetHeight ) - viewport._y - viewport._height
+                                                : viewport._y;
+        glViewport( static_cast<GLint>( viewport._x ),
+                    static_cast<GLint>( originY ),
+                    static_cast<GLsizei>( viewport._width ),
+                    static_cast<GLsizei>( viewport._height ) );
+    }
+
+    void OpenGLRHICommandContext::setScissorRectNative( const RHIScissorRect& rect )
+    {
+        // 가위도 뷰포트와 같은 창 좌표다 — 기본 프레임버퍼(GL_LOWER_LEFT)는 y 를 아래 원점으로 뒤집고, 오프스크린 FBO(GL_UPPER_LEFT)는 그대로다.
+        const OpenGLRecordingState& state   = _pDevice->_recordingState;
+        const int64                 originY = ( state._bDefaultFramebuffer == SW_TRUE && state._renderTargetHeight > 0 )
+                                                ? static_cast<int64>( state._renderTargetHeight ) - rect._y - rect._height
+                                                : static_cast<int64>( rect._y );
+        if ( state._bScissorEnabled == SW_FALSE )
+            glEnable( GL_SCISSOR_TEST );
+        glScissor( static_cast<GLint>( rect._x ), static_cast<GLint>( originY ), static_cast<GLsizei>( rect._width ), static_cast<GLsizei>( rect._height ) );
+        _pDevice->_recordingState._bScissorEnabled = SW_TRUE;
+    }
+
+    void OpenGLRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
+    {
+        const uint32          argumentBufferOffset = args.getArgumentOffset();
+        const uint32          drawCount            = args.getCommandCount();
+        const RHIBufferHandle countBuffer          = args.getCountBuffer();
+        const GLuint          argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
+        const GLuint          countName            = countBuffer != nullptr ? _pDevice->resolveGlBuffer( countBuffer ) : 0;
+        // 개수 버퍼(4.6) → 멀티(4.3) → 하나씩. 준 개수 버퍼가 부서졌으면 걸린 GL_PARAMETER_BUFFER 없이 부르지 않고 버린다.
+        const bool                bCountSupported = bIndexed ? glad_glMultiDrawElementsIndirectCount != nullptr : glad_glMultiDrawArraysIndirectCount != nullptr;
+        const bool                bMultiDraw      = bIndexed ? glad_glMultiDrawElementsIndirect != nullptr : glad_glMultiDrawArraysIndirect != nullptr;
+        const RHIIndirectDrawPath path            = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, bCountSupported, countName != 0, bMultiDraw );
+        if ( path == RHIIndirectDrawPath::Drop )
+        {
+            SW_LOG_ERROR_ONCE_ID( "OpenGL.IndirectCountBufferDestroyed", "OpenGL 간접 드로우: 개수 버퍼 %# 가 부서져 드로우를 버린다", countBuffer.getPacked() );
+            return;
+        }
+        if ( argumentBuffer == 0 )
+            return;
+        // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawInstancedNative 와 같다).
+        GLenum mode{ GL_TRIANGLES };
+        GLenum indexType{ GL_UNSIGNED_INT };
+        bool   bBound = false;
+        if ( bIndexed )
+            bBound = bindIndexedMeshForDraw( mode, indexType );
+        else
+            bBound = bindVertexInputsForDraw( bindDrawPipeline( mode ) );
+        if ( bBound == false )
+            return;
+        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer ); // 걸어 둔 채 둔다 — 간접 호출은 늘 먼저 걸고, 지워진 버퍼는 GL 이 바인딩을 0 으로 돌린다
+
+        const GLsizei stride  = static_cast<GLsizei>( bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand ) );
+        const void*   pOffset = OpenGLRHIDevice::toGlBufferOffset( argumentBufferOffset );
+        if ( path == RHIIndirectDrawPath::CountBuffer )
+        {
+            glBindBuffer( GL_PARAMETER_BUFFER, countName );
+            const GLintptr countOffset = static_cast<GLintptr>( args.getCountOffset() );
+            if ( bIndexed )
+                glMultiDrawElementsIndirectCount( mode, indexType, pOffset, countOffset, static_cast<GLsizei>( drawCount ), stride );
+            else
+                glMultiDrawArraysIndirectCount( mode, pOffset, countOffset, static_cast<GLsizei>( drawCount ), stride );
+        }
+        else if ( path == RHIIndirectDrawPath::MultiDraw )
+        {
+            if ( bIndexed )
+                glMultiDrawElementsIndirect( mode, indexType, pOffset, static_cast<GLsizei>( drawCount ), stride );
+            else
+                glMultiDrawArraysIndirect( mode, pOffset, static_cast<GLsizei>( drawCount ), stride );
+        }
+        else
+        {
+            for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
+            {
+                const void* pCmdOffset = OpenGLRHIDevice::toGlBufferOffset( argumentBufferOffset + commandIndex * stride );
+                if ( bIndexed )
+                    glDrawElementsIndirect( mode, indexType, pCmdOffset );
+                else
+                    glDrawArraysIndirect( mode, pCmdOffset );
+            }
+        }
+    }
+
+    bool OpenGLRHICommandContext::bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType )
+    {
+        // 정점 슬롯은 PSO 가 읽는 것만 건다(다른 드로우 진입점 · 세 백엔드와 같다). 인덱스 버퍼는 VAO 상태라 VAO 를 건 뒤에 건다.
+        if ( bindVertexInputsForDraw( bindDrawPipeline( outMode ) ) == false )
+            return false;
+        const bool bIndexBound = _bindings._geometry.bindIndexBufferForDraw( _pDevice->getDrawDiagnostics(), [this]( const RHIBufferBinding& binding )
+        {
+            const GLuint ibo = _pDevice->resolveGlBuffer( binding._buffer );
+            if ( ibo == 0 )
+                return false;
+            glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, ibo );
+            return true;
+        } );
+        if ( bIndexBound == false )
+            return false;
+        outIndexType = ( _bindings._geometry._index._stride == 2 ) ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
+        return true;
+    }
+
+    void OpenGLRHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 /*startInstance*/ )
+    {
+        // startInstance 는 drawInstanced 와 같이 무시한다(인스턴스 자리가 필요한 씬 드로우는 인스턴스 슬롯 스트림을 쓴다).
+        GLenum mode{ GL_TRIANGLES };
+        GLenum indexType{ GL_UNSIGNED_INT };
+        if ( bindIndexedMeshForDraw( mode, indexType ) == false )
+            return;
+        const uint32 indexBytes = ( indexType == GL_UNSIGNED_SHORT ) ? 2u : 4u;
+        const void*  pOffset    = OpenGLRHIDevice::toGlBufferOffset( _bindings._geometry._index._offset + startIndex * indexBytes );
+        glDrawElementsInstancedBaseVertex( mode, static_cast<GLsizei>( indexCount ), indexType, pOffset, static_cast<GLsizei>( instanceCount ), static_cast<GLint>( baseVertex ) );
+    }
+
+    void OpenGLRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
+    {
+        const uint32 argumentBufferOffset = args.getArgumentOffset();
+        const GLuint argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
+        if ( argumentBuffer == 0 )
+            return;
+        // dispatchCompute 와 같다 — 간접 디스패치도 컴퓨트 PSO 의 프로그램으로 한다. 앞서 그래픽스 PSO 가 건 프로그램이 남아 있으면
+        // GL_INVALID_OPERATION("no active compute program")이 난다(D3D · Vulkan 은 컴퓨트 PSO 를 따로 걸어 이 차이가 없다).
+        useProgram( resolveComputeProgram() );
+        flushBindings( RHIBindPoint::Compute );
+        glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, argumentBuffer ); // 걸어 둔 채 둔다 — 간접 드로우 · 디스패치는 늘 먼저 건다
+        glDispatchComputeIndirect( static_cast<GLintptr>( argumentBufferOffset ) );
+        glMemoryBarrier( kAfterDispatchBarrierBits );
+    }
+
+    void OpenGLRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
+    {
+        // 비트는 합쳐 한 번만 친다 — 배리어 호출은 비트의 합집합과 같고 호출마다 드라이버가 파이프라인을 비운다.
+        GLbitfield barrierBits{ 0 };
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            switch ( pTransition[index]._state )
+            {
+                case RHITextureState::ShaderResource:
+                {
+                    // FBO 로 그린 결과를 텍스처로 샘플링하기 전에 필요한 배리어.
+                    // FBO 0 재바인딩은 여기서 하지 않는다. 다음 beginRenderPass 가 타깃을 명시적으로 정한다.
+                    barrierBits |= GL_FRAMEBUFFER_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT;
+                    break;
+                }
+                case RHITextureState::UnorderedAccess:
+                {
+                    // 이전 렌더 · 샘플 결과가 이미지 스토어 전에 끝나도록 배리어만 친다.
+                    barrierBits |= GL_FRAMEBUFFER_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT;
+                    break;
+                }
+                case RHITextureState::RenderTarget: // 리소스 상태를 추적하지 않아 할 일이 없다
+                case RHITextureState::Count:        // 끝 표식이라 상태가 아니다
+                {
+                    break;
+                }
+            }
+        }
+        if ( barrierBits != 0 )
+            glMemoryBarrier( barrierBits );
+    }
+
+    void OpenGLRHICommandContext::writeBreadcrumb( uint32 /*markerID*/ )
+    {
+        // OpenGL 은 컨텍스트를 잃은 뒤 GPU 가 닿은 자리를 읽을 길이 없다(`RHICapabilities::_bGPUBreadcrumbs` 거짓). 소실 보고는 CPU 가 마지막으로 기록한 패스를 싣는다.
+    }
+
+    void OpenGLRHICommandContext::beginEventMarker( const utf8* pName )
+    {
+        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
+            return;
+        // OpenGL 4.3+ / 4.6 Core: KHR_debug
+        glPushDebugGroup( GL_DEBUG_SOURCE_APPLICATION, 0, -1, pName );
+    }
+
+    void OpenGLRHICommandContext::endEventMarker()
+    {
+        if ( isRecordable( "endEventMarker" ) == false )
+            return;
+        glPopDebugGroup();
+    }
+} // namespace sw

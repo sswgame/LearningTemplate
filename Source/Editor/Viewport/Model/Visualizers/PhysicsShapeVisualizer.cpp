@@ -8,13 +8,13 @@
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Component/RigidBody2DComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/IPhysicsDebugRenderer.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw::editor
 {

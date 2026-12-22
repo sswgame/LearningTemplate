@@ -5,11 +5,11 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Object/Component/TagComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/World/Object/Component/TagComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestGameFeature )
 

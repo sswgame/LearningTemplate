@@ -20,12 +20,12 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {

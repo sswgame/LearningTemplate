@@ -8,11 +8,11 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
-#include "Engine/Asset/Cook/AssetCompanionRule.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 namespace sw
 {

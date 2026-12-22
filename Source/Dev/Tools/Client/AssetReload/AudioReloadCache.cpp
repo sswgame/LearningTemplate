@@ -9,12 +9,12 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/Serializer/ReloadResult.h"
+#include "Engine/Data/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
 namespace sw
 {

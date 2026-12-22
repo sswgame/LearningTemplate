@@ -2,7 +2,7 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"

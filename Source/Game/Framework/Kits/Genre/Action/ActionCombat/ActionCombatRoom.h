@@ -14,14 +14,14 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Physics/Collision/CollisionLayers.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
-#include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
+#include "Game/Framework/Runtime/Character/Movement/FacingDirection.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -78,7 +78,7 @@ namespace sw
     class Archive;
 
     // ------------------------------------------------------------------------------
-    // 1) 룸 종류와 프레임 입출력(FacingDirection 은 Runtime/Base/Grid/FacingDirection.h)
+    // 1) 룸 종류와 프레임 입출력(FacingDirection 은 Runtime/Character/Movement/FacingDirection.h)
     // ------------------------------------------------------------------------------
     /** @brief 액션 룸 전투 종류입니다. */
     ENUM()

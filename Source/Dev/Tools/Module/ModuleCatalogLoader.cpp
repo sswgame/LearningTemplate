@@ -5,7 +5,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleCatalog.h"
 
 namespace sw
 {

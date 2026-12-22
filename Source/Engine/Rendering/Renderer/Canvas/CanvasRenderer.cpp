@@ -1,0 +1,209 @@
+#include "pch.h"
+
+#include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
+
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct CanvasRendererInternal
+        {
+            static_assert( shaderslot::kCanvasTextureCount == std::extent_v<decltype( shadermath::CanvasRootConstants::_textures )>, "루트 상수의 일괄 텍스처 칸 수가 캔버스 텍스처 칸 수와 같아야 한다" );
+
+            /** @brief 사각형 하나의 정점 수입니다 — canvas.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다(정점 입력이 없는 PSO 라 정점 버퍼를 걸지 않는다). */
+            static constexpr uint32 kVerticesPerQuad = 6;
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    CanvasRenderer::CanvasRenderer()
+        : _atlas{}
+        , _textures{}
+        , _quadBuffer{}
+        , _markers{}
+    {
+    }
+
+    CanvasRenderer::~CanvasRenderer() = default;
+
+    void CanvasRenderer::acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource )
+    {
+        _atlas.applyUploads( inoutListUpload, pSource );
+    }
+
+    void CanvasRenderer::prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache )
+    {
+        IRHIDevice& device = phase.getDevice();
+        _textures.prepareTargets( device, inoutFrame, psoCache );
+        _markers.prepare( phase, inoutFrame );
+        SW_PROFILE_SCOPE( "RT.Canvas.Upload" );
+
+        // 페이지 텍스처 — 없으면 만들고 거울의 바뀐 구간을 올린다(GPU 완료를 기다리지 않는다). 아틀라스 업로드는 렌더 스레드가 패킷 차분을 받을 때 이미 거울에 옮겼다.
+        _atlas.uploadPages( device );
+        // 경로 그림 — 게임 스레드는 디바이스가 없어 경로만 실었다. 머티리얼 텍스처와 같은 캐시에서 빌린다(기록 전이라 만들 수 있다).
+        _textures.acquirePathTextures( inoutFrame.getMainOutput() );
+        _textures.acquirePathTextures( inoutFrame.getDevOverlay() );
+        for ( const CanvasTargetDrawList& target : inoutFrame._listTarget )
+        {
+            _textures.acquirePathTextures( *target._pList );
+        }
+
+        // 3) 사각형 버퍼 — 마커 투영 컴퓨트가 앵커 원소를 쓰는 프레임이면 UAV 가 있어야 한다.
+        _quadBuffer.upload( phase, inoutFrame, _markers.getMarkerCount() > 0 );
+    }
+
+    void CanvasRenderer::recordMarkerProjection( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer, RHIBufferSRVIndex instanceSRV,
+                                                 RHIBufferSRVIndex placeholderSRV, const GPUMessageChannel& messages, bool bShowInstanceSlots )
+    {
+        _markers.record( cmd, _quadBuffer, pipeline, instanceBuffer, instanceSRV, placeholderSRV, messages, bShowInstanceSlots );
+    }
+
+    uint32 CanvasRenderer::drawList( IRHIPassCommandList& cmd, const CanvasDrawList& list, uint32 quadBase, RHIPipelineStateHandle pso, const RHISurfaceRotation& target,
+                                     uint32 colorVisionMode ) const
+    {
+        const uint32 targetWidth    = target._logicalExtent._width;
+        const uint32 targetHeight   = target._logicalExtent._height;
+        const bool   bNothingToDraw = list.isEmpty() || pso == nullptr || _quadBuffer.getSlot().isValid() == false || target._logicalExtent.isEmpty();
+        if ( bNothingToDraw )
+            return 0;
+        SW_PROFILE_SCOPE( "RT.Canvas.Draw" );
+
+        // 정점은 셰이더가 SV_VertexID 로 만든다 — PSO 의 입력 레이아웃이 비어 정점 버퍼를 걸지 않는다.
+        cmd.setPipelineState( pso );
+        // setPipelineState 가 슬롯 상태를 비운다 — 버퍼는 PSO 뒤에 건다.
+        cmd.bindStructuredBuffer( _quadBuffer.getSlot()._srv, shaderslot::kPassBuffer );
+
+        // 가위는 대상 이미지 픽셀이다 — 일괄의 논리 사각형을 미리 돌린 자리로 옮긴다(Android pre-rotation 지침의 가위 대응, Identity 면 그대로).
+        const RHIPhysicalExtent physical = target.getPhysicalExtent();
+        const RHIScissorRect    wholeTarget{ 0, 0, physical._width, physical._height };
+        uint32                  drawnBatchCount = 0;
+        for ( const CanvasBatch& batch : list._listBatch )
+        {
+            if ( batch._quadCount == 0 )
+                continue;
+            cmd.setScissorRect( batch._bScissor == SW_TRUE ? target.mapLogicalRect( batch._scissor ) : wholeTarget );
+
+            shadermath::CanvasRootConstants root{};
+            root._quadBase     = quadBase + batch._firstQuad;
+            root._targetWidth  = static_cast<float32>( targetWidth );
+            root._targetHeight = static_cast<float32>( targetHeight );
+            root._colorVision  = colorVisionMode;
+            root._quarterTurns = target.getQuarterTurns();
+            for ( uint32 slot = 0; slot < shaderslot::kCanvasTextureCount; ++slot )
+            {
+                RHITextureSRVIndex srv    = kInvalidDescriptorIndex;
+                const Texture2D*   pImage = nullptr;
+                if ( slot < batch._textureCount )
+                    srv = findTextureSRV( batch._arrTexture[slot], pImage );
+                if ( srv == kInvalidDescriptorIndex )
+                {
+                    root._textures[slot] = constant::invalid_index::kUint32;
+                    continue;
+                }
+                // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수(MaterialTexture::sampleIndex 가 고른다). 캔버스는 감마 공간이라 표지 없이 아래 선형 칸 표로 고친다.
+                root._textures[slot] = cmd.bindTextureParameter( RHITextureParameter::materialSlot( slot ), srv );
+                // 글리프 아틀라스 페이지는 신호 값 그대로라 텍스처 객체 · 경로 이미지만 본다(sRGB 형식 · 선형 렌더 텍스처는 미니맵 같은 카메라 출력).
+                if ( pImage != nullptr && pImage->isSampledLinear() )
+                    root._linearMask |= 1u << slot;
+            }
+            cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
+            // 시작 인스턴스는 0 — D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않는다. 시작 사각형은 루트 상수로 간다.
+            cmd.drawInstanced( CanvasRendererInternal::kVerticesPerQuad, batch._quadCount, 0, 0 );
+            ++drawnBatchCount;
+        }
+        // 가위를 대상 전체로 되돌린다(같은 패스에서 뒤에 그리는 것이 있어도 잘리지 않게).
+        cmd.setScissorRect( wholeTarget );
+        SW_PROFILE_COUNT( "RT.Draw.canvasBatches", drawnBatchCount );
+        return drawnBatchCount;
+    }
+
+    void CanvasRenderer::release( IRHIDevice* pDevice )
+    {
+        _atlas.release( pDevice );
+        _textures.release();
+        _quadBuffer.release( pDevice );
+        _markers.release( pDevice );
+    }
+
+    void CanvasRenderer::drawTargets( IRHICommandList& cmd, const CanvasFrameData& frame, const RenderPSOCache& psoCache )
+    {
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._listTarget.size() ); ++targetIndex )
+        {
+            const CanvasTargetDrawList& target                 = frame._listTarget[targetIndex];
+            CanvasTargetLease*          pState                 = _textures.findTarget( target._targetPath );
+            const bool                  bUnusableCanvasTexture = pState == nullptr || pState->_pTexture == nullptr || pState->_pTexture->isRHIValid() == false;
+            if ( bUnusableCanvasTexture )
+                continue;
+            // 텍스처는 그린 것을 지킨다 — 내용이 같고 같은 텍스처면 다시 그리지 않는다.
+            const RHITextureHandle texture          = pState->_pTexture->getHandle();
+            const bool             bCanvasUnchanged = target._contentRevision != 0 && target._contentRevision == pState->_drawnRevision && texture == pState->_drawnTexture;
+            if ( bCanvasUnchanged )
+                continue;
+            const uint32 width  = pState->_pTexture->getWidth();
+            const uint32 height = pState->_pTexture->getHeight();
+            // 셋업에 없는 포맷은 등록(`CanvasTextureLeases::prepareTargets`)이 거절하고 알렸다 — 다른 포맷의 PSO 로 대신 그리지 않는다.
+            RHIPipelineStateHandle pso{ 0 };
+            const bool             bHasPSO              = psoCache.findOutputPSO( RenderPassKind::Canvas, pState->_pTexture->getFormat(), pso );
+            const bool             bInvalidCanvasTarget = bHasPSO == false || pso == nullptr || width == 0 || height == 0;
+            if ( bInvalidCanvasTarget )
+                continue;
+            cmd.beginRenderPass( RHIRenderPassBeginInfo::color( texture, RHIRenderPassLoadOp::Clear, target._clearColor ).setExtent( RHIPhysicalExtent{ width, height } ) );
+            (void)drawList( cmd, *target._pList, _quadBuffer.getTargetQuadBase( targetIndex ), pso, RHISurfaceRotation{
+                                                                                                        RHISurfaceTransform::Identity, RHILogicalExtent{ width, height }
+            } );
+            cmd.endRenderPass();
+            // 그린 텍스처는 셰이더가 읽는다(머티리얼 · 에디터 ImGui 이미지) — 카메라 렌더 텍스처 출력과 같이 읽기 상태로 둔다(Vulkan 레이아웃).
+            cmd.prepareTextureForShaderRead( texture );
+            // 이미지가 온 프레임의 셰이더 가시 사본은 아직 자리 텍스처일 수 있다(예약한 번호의 다시 묶기는 다음 프레임부터 보인다 — `LightCookieAtlas` 와 같다). 두 프레임 이어 다 와 있을 때 굳힌다.
+            const bool bWhole      = hasAllTextures( *target._pList );
+            pState->_drawnRevision = bWhole && pState->_bDrawnWhole == SW_TRUE ? target._contentRevision : 0;
+            pState->_bDrawnWhole   = bWhole ? SW_TRUE : SW_FALSE;
+            pState->_drawnTexture  = texture;
+        }
+    }
+
+    bool CanvasRenderer::hasAllTextures( const CanvasDrawList& list ) const
+    {
+        for ( const CanvasBatch& batch : list._listBatch )
+        {
+            for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
+            {
+                const CanvasTextureRef& texture  = batch._arrTexture[slot];
+                bool                    bArrived = true;
+                if ( texture._texture != nullptr )
+                    bArrived = texture._texture->isRHIValid();
+                else if ( texture._texturePath.empty() == false )
+                    bArrived = _textures.isPathTexturePending( texture._texturePath ) == false && TextureCache::isRenderTargetPath( texture._texturePath.view() ) == false;
+                else
+                    bArrived = texture._atlasPage == constant::invalid_index::kUint16 || _atlas.isPagePending( texture._atlasPage ) == false;
+                if ( bArrived == false )
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    RHITextureSRVIndex CanvasRenderer::findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& outImage ) const
+    {
+        outImage = nullptr;
+        if ( texture._texture != nullptr )
+            outImage = texture._texture.get();
+        else if ( texture._texturePath.empty() == false )
+            outImage = _textures.findPathTexture( texture._texturePath );
+        else
+            return _atlas.findPageSRV( texture._atlasPage );
+        return outImage != nullptr && outImage->isRHIValid() ? outImage->getSRV() : kInvalidDescriptorIndex;
+    }
+} // namespace sw

@@ -20,7 +20,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Config/IConfig.h"
+#include "Engine/System/Config/IConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

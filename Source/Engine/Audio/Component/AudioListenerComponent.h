@@ -9,7 +9,7 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/Audio/AudioSpatializer.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

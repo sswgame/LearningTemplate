@@ -2,12 +2,12 @@
 
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
-#include "Engine/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
-#include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
-#include "Engine/Renderer/Graph/RenderGraphImportedResourceTable.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
+#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
+#include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 namespace sw
 {

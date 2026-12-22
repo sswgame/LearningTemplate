@@ -9,10 +9,10 @@
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsDocument.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/System/Config/PlatformConfigOverride.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

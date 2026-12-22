@@ -14,8 +14,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Renderer/Capture/SceneCapture.h"
+#include "Engine/Rendering/Renderer/Capture/SceneCapture.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 namespace sw
 {

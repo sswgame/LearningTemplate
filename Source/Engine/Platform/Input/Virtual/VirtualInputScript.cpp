@@ -1,0 +1,190 @@
+#include "pch.h"
+
+#include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+
+namespace sw
+{
+    VirtualInputScript::VirtualInputScript()
+        : _listEntry{}
+        , _cursor{ 0 }
+    {
+    }
+
+    void VirtualInputScript::addEvent( uint32 frameIndex, const RawInputEvent& rawEvent )
+    {
+        (void)insertEvent( frameIndex, rawEvent );
+    }
+
+    size_t VirtualInputScript::insertEvent( uint32 frameIndex, const RawInputEvent& rawEvent )
+    {
+        // 같은 프레임 안의 순서를 지키려면 그 프레임의 마지막 항목 뒤에 넣는다.
+        size_t insertIndex = _listEntry.size();
+        while ( insertIndex > 0 && _listEntry[insertIndex - 1]._frameIndex > frameIndex )
+        {
+            --insertIndex;
+        }
+        VirtualInputScriptEntry entry{};
+        entry._frameIndex = frameIndex;
+        entry._event      = rawEvent;
+        _listEntry.insert( _listEntry.begin() + static_cast<ptrdiff_t>( insertIndex ), entry );
+        _cursor = 0;
+        return insertIndex;
+    }
+
+    bool VirtualInputScript::addSlot( uint32 frameIndex, const InputSlot& slot, bool bDown )
+    {
+        RawInputEvent rawEvent{};
+        if ( makeSlotEvent( frameIndex, slot, bDown, rawEvent ) == false )
+            return false;
+        addEvent( frameIndex, rawEvent );
+        return true;
+    }
+
+    bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputSlot& slot, bool bDown, RawInputEvent& outEvent ) const
+    {
+        switch ( slot._deviceKind )
+        {
+            case InputDeviceKind::Keyboard:
+            {
+                if ( slot._controlIndex >= static_cast<uint16>( Key::Count ) )
+                    return false;
+                const Key key = static_cast<Key>( slot._controlIndex );
+                outEvent      = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
+                return true;
+            }
+            case InputDeviceKind::Mouse:
+            {
+                if ( slot._controlIndex >= static_cast<uint16>( MouseButton::Count ) )
+                    return false;
+                const MouseButton button  = static_cast<MouseButton>( slot._controlIndex );
+                const int2        pointer = getPointerPosition( frameIndex );
+                outEvent                  = bDown ? RawInputEvent::makeMouseButtonDown( button, pointer._x, pointer._y )
+                                                  : RawInputEvent::makeMouseButtonUp( button, pointer._x, pointer._y );
+                return true;
+            }
+            case InputDeviceKind::Gamepad:
+            {
+                // 트리거(100, 101)와 스틱은 축이다. `addGamepadAxis` 로 낸다.
+                if ( slot._controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
+                    return false;
+                const GamepadButton button = static_cast<GamepadButton>( slot._controlIndex );
+                outEvent                   = bDown ? RawInputEvent::makeGamepadButtonDown( button, slot._deviceIndex ) : RawInputEvent::makeGamepadButtonUp( button, slot._deviceIndex );
+                return true;
+            }
+            default:
+            {
+                return false;
+            }
+        }
+    }
+
+    bool VirtualInputScript::addTap( uint32 frameIndex, const InputSlot& slot, uint32 holdFrameCount )
+    {
+        RawInputEvent pressEvent{};
+        RawInputEvent releaseEvent{};
+        if ( makeSlotEvent( frameIndex, slot, true, pressEvent ) == false || makeSlotEvent( frameIndex + holdFrameCount, slot, false, releaseEvent ) == false )
+            return false;
+        addEvent( frameIndex, pressEvent );
+        addSpanEnd( frameIndex + holdFrameCount, releaseEvent, frameIndex );
+        return true;
+    }
+
+    void VirtualInputScript::addMouseDelta( uint32 frameIndex, float32 deltaX, float32 deltaY )
+    {
+        addEvent( frameIndex, RawInputEvent::makeMouseRawDelta( deltaX, deltaY ) );
+    }
+
+    void VirtualInputScript::addMousePosition( uint32 frameIndex, int32 x, int32 y )
+    {
+        addEvent( frameIndex, RawInputEvent::makeMouseMove( x, y ) );
+    }
+
+    int2 VirtualInputScript::getPointerPosition( uint32 frameIndex ) const
+    {
+        for ( size_t index = _listEntry.size(); index > 0; --index )
+        {
+            const VirtualInputScriptEntry& entry = _listEntry[index - 1];
+            if ( entry._frameIndex <= frameIndex && entry._event._type == RawInputEventKind::MouseMove )
+                return int2{ entry._event._payload._mouseData._x, entry._event._payload._mouseData._y };
+        }
+        return int2{};
+    }
+
+    void VirtualInputScript::addGamepadConnection( uint32 frameIndex, uint8 padIndex )
+    {
+        addEvent( frameIndex, RawInputEvent::makeGamepadConnection( padIndex, true ) );
+    }
+
+    void VirtualInputScript::addGamepadAxis( uint32 frameIndex, uint16 axisIndex, float32 value, uint8 padIndex )
+    {
+        addEvent( frameIndex, RawInputEvent::makeGamepadAxis( axisIndex, value, padIndex ) );
+    }
+
+    void VirtualInputScript::addGamepadAxisHold( uint32 startFrameIndex, uint32 holdFrameCount, uint16 axisIndex, float32 value, uint8 padIndex )
+    {
+        addEvent( startFrameIndex, RawInputEvent::makeGamepadAxis( axisIndex, value, padIndex ) );
+        addSpanEnd( startFrameIndex + holdFrameCount, RawInputEvent::makeGamepadAxis( axisIndex, 0.0f, padIndex ), startFrameIndex );
+    }
+
+    void VirtualInputScript::addSpanEnd( uint32 frameIndex, const RawInputEvent& rawEvent, uint32 startFrameIndex )
+    {
+        const size_t endIndex                 = insertEvent( frameIndex, rawEvent );
+        _listEntry[endIndex]._pressFrameIndex = startFrameIndex;
+    }
+
+    void VirtualInputScript::delayEventsFrom( uint32 firstFrameIndex, uint32 frameCount )
+    {
+        // 커서 앞(이미 낸 이벤트)은 프레임이 @p firstFrameIndex 보다 앞이라 닿지 않는다. 누르기가 이미 나간 탭의 떼기만 제자리에 두므로,
+        // 그 앞에 있던 같은 프레임의 이벤트가 밀려 넘어갈 수 있다 — 민 뒤에 프레임 순서를 다시 맞춘다(같은 프레임은 더한 순서를 지킨다).
+        bool bKeptRelease = false;
+        for ( VirtualInputScriptEntry& entry : _listEntry )
+        {
+            if ( entry._frameIndex < firstFrameIndex )
+                continue;
+            const bool bPressAlreadyOut = entry._pressFrameIndex != VirtualInputScriptEntry::kNoPress && entry._pressFrameIndex < firstFrameIndex;
+            if ( bPressAlreadyOut )
+            {
+                bKeptRelease = true;
+                continue;
+            }
+            entry._frameIndex += frameCount;
+            if ( entry._pressFrameIndex != VirtualInputScriptEntry::kNoPress )
+                entry._pressFrameIndex += frameCount;
+        }
+        if ( bKeptRelease )
+        {
+            VectorUtil::sort<SortStability::Stable>( _listEntry, []( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
+            { return lhs._frameIndex < rhs._frameIndex; } );
+        }
+    }
+
+    void VirtualInputScript::clear()
+    {
+        _listEntry.clear();
+        _cursor = 0;
+    }
+
+    void VirtualInputScript::emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent )
+    {
+        // 프레임 번호가 되돌아갔으면(뗐다가 다시 붙인 경우) 처음부터 찾는다.
+        const bool bFrameRewound = 0 < _cursor && _cursor <= _listEntry.size() && _listEntry[_cursor - 1]._frameIndex >= frameIndex;
+        if ( bFrameRewound )
+            _cursor = 0;
+        while ( _cursor < _listEntry.size() && _listEntry[_cursor]._frameIndex < frameIndex )
+        {
+            ++_cursor;
+        }
+        while ( _cursor < _listEntry.size() && _listEntry[_cursor]._frameIndex == frameIndex )
+        {
+            outListEvent.push_back( _listEntry[_cursor]._event );
+            ++_cursor;
+        }
+    }
+
+    bool VirtualInputScript::isFinished( uint32 frameIndex ) const
+    {
+        return _listEntry.empty() || _listEntry.back()._frameIndex < frameIndex;
+    }
+} // namespace sw

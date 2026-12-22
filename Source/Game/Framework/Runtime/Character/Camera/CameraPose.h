@@ -8,8 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Graphics/View/CameraDepthOfFieldValues.h"
-#include "Engine/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/CameraDepthOfFieldValues.h"
+#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -9,7 +9,7 @@
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
 SW_TEST_FILE_BEGIN( TestEditorDrawReleaseQueue )
 

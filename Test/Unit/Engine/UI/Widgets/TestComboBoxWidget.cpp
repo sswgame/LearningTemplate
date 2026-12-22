@@ -1,7 +1,7 @@
 // ComboBoxWidgetTest — 콤보 상자의 팝업 화면 핸들이 화면 스택과 맞는지 본다. 창 없는 입력 관리자 위의 UI 시스템이다(nogpu).
 #include "pch.h"
 
-#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
@@ -9,8 +9,8 @@
 #include "Engine/UI/Widgets/ComboBoxWidget.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Input/InputTestUtil.h"
-#include "Engine/Content/AssetID.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Engine/Data/Content/AssetID.h"
 
 SW_TEST_FILE_BEGIN( TestComboBoxWidget )
 

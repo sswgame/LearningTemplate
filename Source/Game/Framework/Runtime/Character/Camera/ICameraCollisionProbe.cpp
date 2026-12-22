@@ -5,12 +5,12 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Hit/CharacterRayHit.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/PhysicsSettings.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsSettings.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {

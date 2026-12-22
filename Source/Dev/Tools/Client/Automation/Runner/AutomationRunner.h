@@ -14,10 +14,10 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Dev/Engine/Automation/AutomationFrameStats.h"
-#include "Dev/Engine/Automation/AutomationResult.h"
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationFrameStats.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
@@ -25,10 +25,10 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
-#include "Engine/Automation/Scenario/AutomationReadiness.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Input/Virtual/VirtualInputScript.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
+#include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
+#include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 
 namespace sw
 {

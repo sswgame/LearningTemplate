@@ -25,13 +25,13 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Dialogue/DialogueGraphAsset.h"
-#include "Engine/Localization/CultureInfo.h"
-#include "Engine/Localization/LocalizationProject.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/CultureInfo.h"
+#include "Engine/Text/Localization/LocalizationProject.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 namespace sw
 {

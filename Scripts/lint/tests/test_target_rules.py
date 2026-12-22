@@ -17,13 +17,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.config_file import ConfigError, require_config  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.target_rules import (MODULE_GUARD_GROUP, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards,  # noqa: E402
-                                      find_target_problems, read_guard_rules, read_target_rules)
+                                      find_target_problems, is_blocked_by, read_guard_rules, read_target_rules)
 
-DEBUG_DRAW = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
+DEBUG_DRAW = "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 MONOTONIC_CLOCK = "Core/Time/MonotonicClock.h"
-ENGINE_DEV = "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+ENGINE_DEV = "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 DEV_TOOLS = "Dev/Tools/DevToolsHostSubsystem.h"
-RHI_HANDLE = "Engine/Graphics/RHI/RHIHandle.h"
+RHI_HANDLE = "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 GAME = "Source/Game/Samples/Hub"
 ENGINE_BRIDGE = "Source/Engine/Fake/Bridge.h"
 
@@ -66,7 +66,7 @@ class TargetRuleTest(unittest.TestCase):
         self.assertEqual(1, len(list_problem), list_problem)
 
     def test_generated_inline_counts_as_its_engine_include(self) -> None:
-        self.require_one("Engine/Object/HasSerializeState.h", "Source/Foundation/Fake.cpp", "Fake.cpp.gen.inl")
+        self.require_one("Engine/World/Object/HasSerializeState.h", "Source/Foundation/Fake.cpp", "Fake.cpp.gen.inl")
 
     def test_module_outside_dependencies_is_denied(self) -> None:
         kit, header = next((module, sorted(denied)[0]) for module in self.rules.list_module
@@ -100,10 +100,16 @@ class TargetRuleTest(unittest.TestCase):
         self.require_none("Source/Host/App/Fake.cpp", client)   # 전용 서버 구성이 타깃째 짓지 않는다([notBuilt])
         self.require_none("Test/Unit/Engine/Fake.cpp", server)   # 클라이언트 구성은 테스트를 짓지 않는다
 
+    def test_server_builds_interface_of_excluded_engine_folder(self) -> None:
+        self.assertTrue(is_blocked_by("Engine/Audio/Scene/Fake.h", "serverbuild", "Engine/Audio"))
+        self.assertTrue(is_blocked_by("Engine/Audio/Interfaces/Fake.h", "serverbuild", "Engine/Audio"))
+        self.assertFalse(is_blocked_by("Engine/Audio/Interface/Fake.h", "serverbuild", "Engine/Audio"))
+        self.assertTrue(is_blocked_by("Engine/Audio/Interface/Fake.h", "core", "Engine/Audio"))
+
     def test_allowed_header_is_the_only_exception(self) -> None:
         folder = self.find_kind_folder("EditorExtension")
         self.require_none(f"Source/{folder}/Fake.cpp", RHI_HANDLE)
-        other = next(header for header in sorted(self.rules.map_guard["editorextension"]) if header.startswith("Engine/Graphics/RHI/"))
+        other = next(header for header in sorted(self.rules.map_guard["editorextension"]) if header.startswith("Engine/Rendering/Graphics/RHI/"))
         self.require_one(other, f"Source/{folder}/Fake.cpp", other)
         self.require_one(other, f"Source/{folder}/Fake.cpp", RHI_HANDLE, **{f"Source/{RHI_HANDLE}": [other]})   # 연 헤더가 막힌 헤더를 끌어온다
 
@@ -127,7 +133,7 @@ class TargetRuleTest(unittest.TestCase):
                 collect_guards(root / "Source", case_rule, case_allow, case_folder, self.rules.list_module, rule_file)
             self.assertIn(stale, str(context.exception))
         with self.assertRaises(ConfigError):
-            collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Graphics/DebugDraw"]}, {"game": []}, rule_file)
+            collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Rendering/Graphics/DebugDraw"]}, {"game": []}, rule_file)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Menu/MainMenuScreen.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

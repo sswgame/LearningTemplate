@@ -5,9 +5,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Network/HTTPServer.h"
+#include "Engine/Net/Network/HTTPServer.h"
 
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/SteamReceiptValidator.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Transport/StreamTransportDesc.h"

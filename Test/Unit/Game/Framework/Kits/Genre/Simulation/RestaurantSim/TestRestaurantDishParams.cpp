@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantCatalog.h"
 

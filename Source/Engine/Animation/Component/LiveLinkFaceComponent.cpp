@@ -10,10 +10,10 @@
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

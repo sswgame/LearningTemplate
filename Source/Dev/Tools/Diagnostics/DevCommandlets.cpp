@@ -5,7 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/IAutomationRuntime.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/ReflectionDocWriter.h"
 #include "Dev/Tools/Diagnostics/UnitTestRun.h"
@@ -13,7 +13,7 @@
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
 

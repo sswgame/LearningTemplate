@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Wind/WindComponent.h"
-#include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherSceneWriter.h"

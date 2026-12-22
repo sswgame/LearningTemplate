@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Sequencer/SequencePlayerComponent.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimGame.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"

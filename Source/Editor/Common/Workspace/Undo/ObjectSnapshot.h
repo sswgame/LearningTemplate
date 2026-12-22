@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
-#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 namespace sw
 {

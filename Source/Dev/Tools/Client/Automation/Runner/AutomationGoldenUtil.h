@@ -14,7 +14,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigFileID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

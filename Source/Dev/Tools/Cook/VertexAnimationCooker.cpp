@@ -12,10 +12,10 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Scene/MeshVertexAnimationBaker.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Content/CookJob.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
+#include "Engine/Data/Content/CookJob.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

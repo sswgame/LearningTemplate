@@ -18,7 +18,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"
 

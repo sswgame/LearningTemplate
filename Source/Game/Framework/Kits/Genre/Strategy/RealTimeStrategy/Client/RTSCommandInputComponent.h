@@ -17,8 +17,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
@@ -29,7 +29,7 @@
 
 namespace sw
 {
-    enum class SelectionMode : uint8; // Engine/Input/RawInputEvent.h, 값으로만 넘겨 헤더를 끌어오지 않는다
+    enum class SelectionMode : uint8; // Engine/Platform/Input/RawInputEvent.h, 값으로만 넘겨 헤더를 끌어오지 않는다
 
     /**
      * @class RTSSelection

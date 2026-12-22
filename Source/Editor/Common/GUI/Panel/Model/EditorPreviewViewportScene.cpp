@@ -10,15 +10,15 @@
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Environment/Sky/SkyComponent.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Renderer/Capture/CaptureReadiness.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Visual/Component/DirectionalLightComponent.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
+#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Environment/Sky/SkyComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {

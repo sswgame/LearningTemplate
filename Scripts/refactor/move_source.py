@@ -66,7 +66,7 @@ def expand_moves(source: Path, list_pair: list[str]) -> dict[str, str]:
 
 # include 뿌리(빌드의 include 경로, 루트 CMakeLists.txt 의 sw_public_source_includes). 헤더의 include 글은 뿌리 뒤 경로다.
 INCLUDE_ROOTS = ("Source/", "Test/")
-HEADER_SUFFIX = (".h", ".hpp", ".inl")
+HEADER_SUFFIX = (".h", ".hpp", ".inl", ".xxx")   # `.xxx` 는 X 매크로 표 — include 로만 읽힌다
 
 
 def map_include_paths(map_file: dict[str, str]) -> dict[str, str]:
@@ -523,9 +523,9 @@ class MoveSourceCommand(Command):
                     changed_cpp_set.add(path)
         list_changed_cpp = sorted(changed_cpp_set)
 
-        from lint.format_files import run_clang_format_batch
+        from lint.format_files import filter_cpp_format_targets, run_clang_format_batch
 
-        run_clang_format_batch(list_changed_cpp, cwd=root)  # 경로가 바뀌면 include 순서와 정렬 칸이 어긋난다
+        run_clang_format_batch(filter_cpp_format_targets(list_changed_cpp, root), cwd=root)  # 경로가 바뀌면 include 순서와 정렬 칸이 어긋난다
         for warning in list_warning:
             print(f"[move-source] 경고: {warning}")
         print(f"[move-source] {len(map_file)} 파일을 옮기고 C++ {len(list_changed_cpp)} 파일의 참조 · include 순서를 고쳤다")

@@ -12,12 +12,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 

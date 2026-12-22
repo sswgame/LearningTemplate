@@ -25,12 +25,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Format/FormatUpgradeStep.h"
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/BinarySerializer.h"
-#include "Engine/Serialization/Serializer/PropertyConstraints.h"
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"

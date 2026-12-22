@@ -8,20 +8,20 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchPack.h"
-#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Data/Content/ScopedScratchPack.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
 SW_TEST_FILE_BEGIN( TestParkGameMode )
@@ -86,7 +86,10 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/coasters.xml" ), kParkCoasters ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), layoutText.view() ).has_value() );
     // 로더는 같은 팩의 코스터 레이아웃을 매니페스트 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingKindPath`) — 두 파일을 선언한다.
-    SW_REQUIRE_TRUE( pack.declareData( { { ParkLayout::kDataKind, "data/rides.xml" }, { CoasterLayoutCatalog::kDataKind, "data/coasters.xml" } } ) );
+    SW_REQUIRE_TRUE( pack.declareData( {
+        {          ParkLayout::kDataKind,    "data/rides.xml"},
+        {CoasterLayoutCatalog::kDataKind, "data/coasters.xml"}
+    } ) );
 
     GameObjectManager     manager;
     GameObject* const     pDirector = manager.createGameObject( hashed_string( "Director" ) );

@@ -18,11 +18,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Character/Fit/AppearanceGeometry.h"
-#include "Engine/Character/Socket/ResolvedSocketTable.h"
-#include "Engine/Character/Socket/SocketSet.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Socket/ResolvedSocketTable.h"
+#include "Engine/World/Character/Socket/SocketSet.h"
 
 namespace sw
 {

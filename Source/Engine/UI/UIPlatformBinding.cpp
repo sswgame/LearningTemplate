@@ -6,14 +6,14 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/PlatformClipboard.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/PlatformClipboard.h"
 
 namespace sw
 {

@@ -11,8 +11,8 @@
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 

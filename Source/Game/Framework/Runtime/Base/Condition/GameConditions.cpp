@@ -6,9 +6,9 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 

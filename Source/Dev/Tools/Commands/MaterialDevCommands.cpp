@@ -3,20 +3,20 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Material/MaterialCache.h"
-#include "Engine/Graphics/Material/MaterialParameterCollection.h"
-#include "Engine/Graphics/Material/MaterialTagIndex.h"
-#include "Engine/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/Pack/PackManager.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
+#include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 
 namespace sw
 {

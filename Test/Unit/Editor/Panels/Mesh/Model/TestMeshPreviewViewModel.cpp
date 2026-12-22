@@ -3,9 +3,9 @@
 
 #include "Editor/Panels/Mesh/Model/MeshPreviewViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

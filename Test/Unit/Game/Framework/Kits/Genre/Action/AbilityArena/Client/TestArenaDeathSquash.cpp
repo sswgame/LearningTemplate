@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Client/ArenaDeathSquashComponent.h"
 

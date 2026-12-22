@@ -1,0 +1,129 @@
+// UserSettingsSubsystem 품질 번들 — 옛 사용자 파일에 없는(판이 오른 뒤 번들에 새로 묶인) 설정이 저장된 프리셋을 따르는지, 렌더 품질 옵션 이름이 단계 이름과 한 벌인지(nogpu).
+#include "pch.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
+
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsHost.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+
+#include "sw/config/ShippingHostDefaults.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestUserSettingsScalability )
+
+using namespace sw;
+
+namespace
+{
+    // 대상 없는 설정만 둔다 — 전역 변수 · 핸들러 없이 값 · 번들만 본다. graphics.renderQuality 가 나중에 묶인 설정의 자리다.
+    constexpr const char* kSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"graphics\"/>"
+                                       "<Setting id=\"graphics.quality\" category=\"graphics\" type=\"Enum\" default=\"high\">"
+                                       "<Option value=\"low\"/><Option value=\"high\"/><Option value=\"custom\"/></Setting>"
+                                       "<Setting id=\"graphics.shadowQuality\" category=\"graphics\" type=\"Enum\" default=\"high\"><Option value=\"low\"/><Option value=\"high\"/></Setting>"
+                                       "<Setting id=\"graphics.renderQuality\" category=\"graphics\" type=\"Enum\" default=\"high\"><Option value=\"low\"/><Option value=\"high\"/></Setting>"
+                                       "<Scalability setting=\"graphics.quality\" custom=\"custom\">"
+                                       "<Preset name=\"low\"><Value setting=\"graphics.shadowQuality\" value=\"low\"/><Value setting=\"graphics.renderQuality\" value=\"low\"/></Preset>"
+                                       "<Preset name=\"high\"><Value setting=\"graphics.shadowQuality\" value=\"high\"/><Value setting=\"graphics.renderQuality\" value=\"high\"/></Preset>"
+                                       "</Scalability>"
+                                       "</UserSettingsSchema>";
+
+    // 확인 시한은 실제 시간으로 흐른다. 게임 시간을 넘기면 일시 정지 · 시간 배율 0 에서 시한이 멈춰 확인 창이 되돌리지 않는다.
+    static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, RealSeconds> );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, GameSeconds> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsSubsystem::update ), UserSettingsSubsystem&, float32> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, RealSeconds> );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, GameSeconds> == false );
+    static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, float32> == false );
+} // namespace
+
+/**
+ * @brief [UserSettingsScalabilityTest] 옛 파일(quality=low, renderQuality 키 없음)을 읽으면 빠진 설정이 프리셋 low 를 따르고 번들은 low 로 남는다(Custom 으로 떨어지지 않는다)
+ * @details custom 파일의 빠진 설정은 기본값 그대로다. 적힌 값은 프리셋보다 이긴다.
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, MissingBundledSettingFollowsSavedPreset )
+{
+    {
+        sw::UserSettingsSubsystem manager;
+        SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+        SW_REQUIRE_TRUE( manager.loadUserFromDetachedText( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "low", "graphics.shadowQuality": "low" } })", "old" ) ==
+                         sw::UserSettingsFileReadResult::Read );
+        SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.renderQuality" ) ) == "low" );
+        SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "low" );
+    }
+    {
+        sw::UserSettingsSubsystem manager;
+        SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+        SW_REQUIRE_TRUE( manager.loadUserFromDetachedText( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "custom", "graphics.shadowQuality": "low" } })", "custom" ) ==
+                         sw::UserSettingsFileReadResult::Read );
+        SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.renderQuality" ) ) == "high" );
+        SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "custom" );
+    }
+}
+
+/**
+ * @brief [UserSettingsScalabilityTest] 게임이 번들의 기본 프리셋을 바꾸면(`setGameDefault`) 묶인 설정의 기본값도 그 프리셋을 따른다. 스키마의 기본 프리셋과 같은 길이다
+ * @details 변이: 묶인 설정의 확정 값만 바꾸고 기본값을 두면 "기본값으로 되돌리기" 가 high 로 돌아가 번들이 Custom 으로 떨어진다.
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, GameDefaultPresetMovesBundledDefaults )
+{
+    sw::UserSettingsSubsystem manager;
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "high" );
+    SW_REQUIRE_TRUE( manager.setGameDefault( sw::hashed_string( "graphics.quality" ), "low" ) );
+    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "low" );
+    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.renderQuality" ) ) == "low" );
+    SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "low" );
+    SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "low" );
+}
+
+/**
+ * @brief [UserSettingsScalabilityTest] 이름은 한 벌이다 — 옵션 `graphics.renderQuality` 의 선택지 = 커밋된 단계 표의 단계 = 품질 프리셋 이름이고, 프리셋마다 같은 이름의 단계를 고른다
+ * @details 두 벌이면(옵션 low · 단계 Low) 옵션이 넣은 이름을 단계 표가 찾지 못해 로드 오류가 된다. 옵션은 `gv_renderQuality` 에 선택지 이름 그대로 넣는다.
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames )
+{
+    string schemaText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/settings/engine.settings.xml" ), schemaText ).has_value() );
+    UserSettingsSchema schema;
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( schemaText, "engine.settings.xml" ) );
+    const UserSettingDef* pSetting = schema.findSetting( hashed_string( "graphics.renderQuality" ) );
+    SW_REQUIRE_NOT_NULL( pSetting );
+    SW_EXPECT_TRUE( pSetting->_targetKind == UserSettingTargetKind::GlobalVariable && pSetting->_targetName == hashed_string( "gv_renderQuality" ) );
+
+    JSONDocument tiers;
+    SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
+    vector<string> listTier = tiers.getRoot().getMemberNames();
+    vector<string> listOption;
+    for ( const UserSettingOption& option : pSetting->_listOption )
+    {
+        SW_EXPECT_TRUE_MSG( option._targetValue.empty(), option._value.c_str() ); // 글 변수에는 선택지 이름이 그대로 간다
+        listOption.push_back( option._value );
+    }
+    VectorUtil::sort( listTier );
+    VectorUtil::sort( listOption );
+    SW_EXPECT_TRUE( listTier == listOption );
+    SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // gv_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
+
+    bool bFoundGroup = false;
+    for ( const ScalabilityGroupDef& group : schema.getScalabilityGroups() )
+    {
+        if ( ( group._settingID == hashed_string( "graphics.quality" ) ) == false )
+            continue;
+        bFoundGroup = true;
+        for ( const ScalabilityPresetDef& preset : group._listPreset )
+        {
+            const ScalabilityPresetValue* pValue = VectorUtil::findIf( preset._listValue, []( const ScalabilityPresetValue& value )
+            { return value._settingID == hashed_string( "graphics.renderQuality" ); } );
+            SW_REQUIRE_TRUE_MSG( pValue != nullptr, preset._name.c_str() );
+            SW_EXPECT_TRUE_MSG( pValue->_value == preset._name.c_str(), preset._name.c_str() );
+        }
+    }
+    SW_EXPECT_TRUE( bFoundGroup );
+}
+
+SW_TEST_FILE_END()

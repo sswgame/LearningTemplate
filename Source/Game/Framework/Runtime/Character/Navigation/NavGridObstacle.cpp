@@ -3,8 +3,8 @@
 #include "Game/Framework/Runtime/Character/Navigation/NavGridObstacle.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Navigation/NavMeshGeometry.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Navigation/NavMeshGeometry.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 

@@ -7,9 +7,9 @@
 
 #include "Dev/Tools/Cook/CookCache.h"
 
-#include "Engine/Content/CookJob.h"
-#include "Engine/Localization/LocalizationProject.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Data/Content/CookJob.h"
+#include "Engine/Text/Localization/LocalizationProject.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 namespace sw
 {

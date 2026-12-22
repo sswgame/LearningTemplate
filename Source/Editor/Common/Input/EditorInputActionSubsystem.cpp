@@ -16,9 +16,9 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputTriggerRules.h"
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputTriggerRules.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 #include <imgui.h>
 

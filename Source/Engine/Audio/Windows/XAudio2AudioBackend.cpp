@@ -23,7 +23,7 @@
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
 #include "Engine/Base/EnginePlatformHeaders.h"
-#include "Engine/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIO.h"
 
 namespace sw
 {

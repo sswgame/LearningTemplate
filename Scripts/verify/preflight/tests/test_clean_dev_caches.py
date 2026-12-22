@@ -159,7 +159,7 @@ class RepositoryTableTest(unittest.TestCase):
         from verify.preflight.shader_syntax_check import CACHE_DIR as SHADER_SYNTAX_CACHE_DIR
 
         section = require_table(REPOSITORY_ROOT / DEV_CONFIG_PATH)["_cacheEviction"]
-        header = (REPOSITORY_ROOT / "Source/Engine/Asset/Cook/CookRecord.h").read_text(encoding="utf-8")
+        header = (REPOSITORY_ROOT / "Source/Engine/Data/Asset/Cook/CookRecord.h").read_text(encoding="utf-8")
         body = re.search(r"enum class DerivedDataBucket\b[^{]*\{(.*?)\}", header, re.S)
         self.assertIsNotNone(body)
         list_engine = [name for name in re.findall(r"^\s*(\w+),", body.group(1), re.M) if name != "Count"]

@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/UISubsystem.h"
 
 namespace sw

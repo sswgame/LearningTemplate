@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 
-#include "Engine/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetIndex.h"
 
 namespace sw::editor
 {

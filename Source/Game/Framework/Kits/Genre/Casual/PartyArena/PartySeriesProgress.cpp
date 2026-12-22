@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartySeriesProgress.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include <utility>
 

@@ -36,9 +36,9 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Destruction/DestructionDamageEvent.h"
-#include "Engine/Destruction/Fracture/FractureBaseComponent.h"
-#include "Engine/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/World/Destruction/DestructionDamageEvent.h"
+#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

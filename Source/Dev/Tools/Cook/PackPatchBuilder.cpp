@@ -11,9 +11,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/Pack/PackChunkManifest.h"
-#include "Engine/Content/Pack/PackReader.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/Pack/PackChunkManifest.h"
+#include "Engine/Data/Content/Pack/PackReader.h"
 
 namespace sw
 {

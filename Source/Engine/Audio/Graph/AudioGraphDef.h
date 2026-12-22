@@ -39,12 +39,12 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Asset/GraphCommentBox.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

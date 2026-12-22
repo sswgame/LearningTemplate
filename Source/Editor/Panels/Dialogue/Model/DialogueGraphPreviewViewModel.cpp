@@ -4,8 +4,8 @@
 
 #include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
 
-#include "Engine/Dialogue/DialogueCursor.h"
-#include "Engine/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 
 namespace sw::editor
 {

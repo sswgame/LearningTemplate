@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/Undo/UndoRecorder.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
 

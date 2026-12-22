@@ -1,0 +1,140 @@
+/**
+ * @file TestRHIPipelineFront.cpp
+ * @brief PSO 앞단(`IRHIDevice::createPipelineState` · `RHIShaderRequest::buildGraphicsStages`)이 컴파일 전에 끊어야 할 것을 끊는가: 묶지 않은 앞단, 기동 능력에 없는 선택 스테이지 —
+ *        그리고 정점 속성 마스크를 리플렉션(바이트코드가 아니라)에서 읽는가입니다(nogpu · 셰이더 캐시 없음).
+ */
+#include "pch.h"
+
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
+#include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
+#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
+#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+
+SW_TEST_FILE_BEGIN( TestRHIPipelineFront )
+
+using namespace sw;
+
+/**
+ * @brief [RHIPipelineFrontTest] 장치가 앞단을 묶기 전의 PSO 생성은 오류이고 핸들 0 이다(셰이더 캐시를 부르기 전에 끊는다)
+ * @details 변이: 묶임 검사를 빼면 셰이더 형식이 값 초기화(0)인 채로 컴파일을 부른다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, UnboundFrontRejectsBeforeCompiling )
+{
+    SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
+    test::FakeRHIDevice  device;
+    RHIPipelineStateDesc desc;
+    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    RHIPipelineState pso;
+    SW_EXPECT_FALSE( pso.createGraphics( device, desc ) ); // 컴퓨트 앞단의 같은 거절은 `SplitFrontAndCreateBuildsThePipeline` 이 본다
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] 앞단(컴파일 · 리플렉션)과 생성을 나눠 불러도 PSO 가 선다 — 렌더 스레드가 앞단을 작업자에 나누고 생성만 차례로 하는 길(`PreparedGraphicsPSO`)
+ * @details 변이: `compilePipelineStages` 가 서술을 싣지 않으면 첫 단언이, 생성이 받은 스테이지 대신 다시 컴파일하거나 묶임 검사를 앞단에서 빼면 묶기 전 단언이 진다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, SplitFrontAndCreateBuildsThePipeline )
+{
+    const test::FakeShaderBytecodeScope shaders;
+    test::FakeRHIDevice                 device;
+    RHIPipelineStateDesc                desc;
+    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    {
+        SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
+        RHICompiledGraphicsStages unbound;
+        SW_EXPECT_FALSE( device.compilePipelineStages( desc, unbound ) );
+        RHICompiledShaderStage unboundCompute;
+        SW_EXPECT_FALSE( device.compileComputeStage( "engine/shaders/cull.hlsl", {}, {}, unboundCompute ) );
+    }
+    device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() ); // 가짜 공급자는 SPIR-V 만 낸다
+
+    RHICompiledGraphicsStages stages;
+    SW_REQUIRE_TRUE( device.compilePipelineStages( desc, stages ) );
+    SW_EXPECT_EQUAL( desc.computeHash(), stages._desc.computeHash() );
+    RHIPipelineState graphics;
+    SW_EXPECT_TRUE( graphics.createGraphics( device, stages ) );
+
+    RHICompiledShaderStage computeStage;
+    SW_REQUIRE_TRUE( device.compileComputeStage( "engine/shaders/cull.hlsl", {}, {}, computeStage ) );
+    RHIPipelineState compute;
+    SW_EXPECT_TRUE( compute.createCompute( device, computeStage, "engine/shaders/cull.hlsl" ) );
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] 기동 능력에 지오메트리 · 테셀레이션이 없으면 컴파일하기 전에 거절한다(예전에는 WebGPU 와 Vulkan 이 각자 다른 차례로 거절했다)
+ * @details 변이: 능력 검사를 빼면 셰이더 캐시를 불러(이 테스트에는 없다) 멈추거나 컴파일 실패 경고가 난다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, OptionalStageOutsideTheCapabilitiesIsRejected )
+{
+    SW_EXPECT_LOG( "RHI.PipelineOptionalStageUnsupported" );
+    RHIPipelineStateDesc desc;
+    desc._vertexShaderPath   = "engine/shaders/forward_lit.hlsl";
+    desc._geometryEntryPoint = "GSMain";
+    RHICapabilities           capabilities{}; // 선택 스테이지 없음(WebGPU 와 같다)
+    RHICompiledGraphicsStages stages;
+    SW_EXPECT_FALSE( RHIShaderRequest::buildGraphicsStages( desc, RHIBackend::WebGPU, capabilities, stages ) );
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] 정점 리플렉션은 셰이더 캐시의 공급자에게서 받는다 — 바이트코드를 직접 읽으면 리플렉터가 없는 배포본에서 PSO 가 서지 않는다
+ * @details 변이: 앞단이 `ShaderReflectionData::reflect` 로 바이트코드를 읽으면 가짜의 빈 SPIR-V 에는 입력이 없어 마스크가 0 이다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, VertexReflectionComesFromTheShaderCache )
+{
+    const test::FakeShaderBytecodeScope shaders;
+    RHIPipelineStateDesc                desc;
+    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    RHICompiledGraphicsStages stages;
+    SW_REQUIRE_TRUE( RHIShaderRequest::buildGraphicsStages( desc, RHIBackend::Vulkan, RHICapabilities{}, stages ) );
+    SW_EXPECT_EQUAL( 1u, stages._consumedAttributeMask );
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] 셰이더 데우기(`appendGraphicsStages`)는 PSO 생성이 컴파일하는 스테이지를 모두 낸다 — 지오메트리 · 테셀레이션 포함, define 도 같다
+ * @details 변이: 데우기가 지오메트리 스테이지를 빼면 목록이 VS · PS · HS · DS 넷이라 첫 단언이 지고, 데운 캐시가 지오메트리 PSO 에 적중하지 않는다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, WarmupListsEveryStageThePipelineCompiles )
+{
+    RHIPipelineStateDesc desc;
+    desc._vertexShaderPath   = "engine/shaders/forward_lit.hlsl";
+    desc._pixelShaderPath    = "engine/shaders/forward_lit.hlsl";
+    desc._geometryEntryPoint = "GSMain";
+    desc._hullEntryPoint     = "HSMain";
+    desc._domainEntryPoint   = "DSMain";
+    desc._listShaderDefine   = { "SW_FORWARD" };
+    vector<ShaderCompileDesc> listShader;
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::Vulkan, desc, listShader );
+    SW_REQUIRE_EQUAL( size_t( 5 ), listShader.size() );
+    const ShaderStage arrStage[] = { ShaderStage::Vertex, ShaderStage::Pixel, ShaderStage::Geometry, ShaderStage::Hull, ShaderStage::Domain };
+    for ( size_t index = 0; index < listShader.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listShader[index]._stage == arrStage[index] );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listShader[index]._listDefine.size() );
+        SW_EXPECT_EQUAL( string( "SW_FORWARD" ), listShader[index]._listDefine[0]._name );
+    }
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] 정점 속성 마스크는 리플렉션의 시맨틱으로 정한다 — 입력이 없으면 0, POSITION 을 읽으면 위치 슬롯이 켜진다
+ * @details 변이: 시맨틱 대조를 빼거나 리플렉션 대신 늘 전체 표를 내면 둘째 · 셋째 단언이 진다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
+{
+    ShaderReflectionData empty;
+    SW_EXPECT_EQUAL( 0u, RHIShaderRequest::computeConsumedVertexAttributeMask( empty ) );
+
+    ShaderReflectionData  positionOnly;
+    ShaderVertexInputInfo input{};
+    input._semantic = "POSITION";
+    positionOnly._listVertexInput.push_back( input );
+    const uint32 mask = RHIShaderRequest::computeConsumedVertexAttributeMask( positionOnly );
+    SW_EXPECT_EQUAL( 1u, mask );
+    SW_EXPECT_NOT_EQUAL( 0u, RHIShaderRequest::toVertexSlotMask( mask ) );
+}
+
+SW_TEST_FILE_END()

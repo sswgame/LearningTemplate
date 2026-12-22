@@ -83,33 +83,33 @@ class PlatformFolderTest(unittest.TestCase):
         "Source/Core/File/Linux/LinuxFile.cpp",
         "Source/Core/File/LinuxKernel/Inotify.cpp",
         "Source/Core/File/Posix/PosixFile.cpp",
-        "Source/Engine/Window/Android/AndroidWindow.cpp",
-        "Source/Engine/Window/Web/WebWindow.cpp",
-        "Source/Engine/Scene/Scene.cpp",
+        "Source/Engine/Platform/Window/Android/AndroidWindow.cpp",
+        "Source/Engine/Platform/Window/Web/WebWindow.cpp",
+        "Source/Engine/World/Scene/Scene.cpp",
     ]
 
     def test_windows(self) -> None:
         built = platform_folder_built("Windows", True, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
-                         ["Source/Core/File/Windows/WindowsFile.cpp", "Source/Engine/Scene/Scene.cpp"])
+                         ["Source/Core/File/Windows/WindowsFile.cpp", "Source/Engine/World/Scene/Scene.cpp"])
 
     def test_linux(self) -> None:
         built = platform_folder_built("Linux", False, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/Linux/LinuxFile.cpp", "Source/Core/File/LinuxKernel/Inotify.cpp",
-                          "Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/Scene/Scene.cpp"])
+                          "Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/World/Scene/Scene.cpp"])
 
     def test_android_shares_linux_kernel_not_desktop_linux(self) -> None:
         built = platform_folder_built("Android", False, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/LinuxKernel/Inotify.cpp", "Source/Core/File/Posix/PosixFile.cpp",
-                          "Source/Engine/Window/Android/AndroidWindow.cpp", "Source/Engine/Scene/Scene.cpp"])
+                          "Source/Engine/Platform/Window/Android/AndroidWindow.cpp", "Source/Engine/World/Scene/Scene.cpp"])
 
     def test_web(self) -> None:
         built = platform_folder_built("Emscripten", False, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
-                         ["Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/Window/Web/WebWindow.cpp",
-                          "Source/Engine/Scene/Scene.cpp"])
+                         ["Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/Platform/Window/Web/WebWindow.cpp",
+                          "Source/Engine/World/Scene/Scene.cpp"])
 
 
 def link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:
@@ -239,7 +239,7 @@ class CookContractTableTest(unittest.TestCase):
                 module, source_folder, command_name = table[name].split("|")
                 self.assertTrue(module.startswith("RHI_"), module)
                 self.assertTrue(command_name and command_name.islower(), command_name)
-                self.assertTrue((PROJECT_ROOT / "Source/Engine/Graphics/RHI" / source_folder).is_dir(), source_folder)
+                self.assertTrue((PROJECT_ROOT / "Source/Engine/Rendering/Graphics/RHI" / source_folder).is_dir(), source_folder)
 
     def test_table_name_passes_and_command_line_name_stops_configure(self) -> None:
         rhi_backend_table("DirectX12")

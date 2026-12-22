@@ -8,8 +8,8 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

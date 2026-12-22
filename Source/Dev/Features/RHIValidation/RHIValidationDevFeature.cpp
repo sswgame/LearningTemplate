@@ -7,14 +7,14 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/Graphics/RHI/BindlessIndexValidationLayer.h"
+#include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Renderer/RHISubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Renderer/RHISubsystem.h"
 
 // RHI 검증 개발 기능 — bindless 바인드 검사 겹을 RHI 칸에 붙인다. 언리얼이 `-rhivalidation` 으로 검증 RHI 를 끼우는 자리를 DLL 로 붙였다 뗀다.
 // 리로드 시나리오(`engine/automation/devfeaturereload.scenario.xml`)가 `module.reload` 앞뒤로 다시 붙는지 본다.

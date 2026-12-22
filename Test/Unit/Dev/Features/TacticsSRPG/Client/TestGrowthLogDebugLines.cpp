@@ -1,13 +1,13 @@
 // GrowthLogDebugLinesTest — 성장 디버거 줄: 최근 것부터 · 출처, 줄 상한, 빈 기록(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/GrowthLog.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGrowthLogDebugLines )
 

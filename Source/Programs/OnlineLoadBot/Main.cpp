@@ -17,8 +17,8 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
-#include "Engine/Launch/Engine.h"
-#include "Engine/Module/ModuleCatalog.h"
+#include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/ModuleCatalog.h"
 
 #include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"

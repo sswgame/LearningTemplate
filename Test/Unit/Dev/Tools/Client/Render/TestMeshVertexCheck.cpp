@@ -8,9 +8,9 @@
 
 #include "Dev/Tools/Client/Render/MeshVertexCheck.h"
 
-#include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
-#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+#include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
+#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
 

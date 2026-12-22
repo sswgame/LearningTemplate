@@ -6,8 +6,8 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 namespace sw::editor
 {

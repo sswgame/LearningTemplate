@@ -20,8 +20,8 @@
 
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
 
 namespace sw::editor
 {

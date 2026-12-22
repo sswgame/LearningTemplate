@@ -8,7 +8,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/SceneObjectHash.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"

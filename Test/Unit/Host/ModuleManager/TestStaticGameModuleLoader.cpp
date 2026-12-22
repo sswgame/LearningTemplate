@@ -4,7 +4,7 @@
 #include "Core/Base/BuildConfig.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Host/ModuleManager/GameHostLoop.h"

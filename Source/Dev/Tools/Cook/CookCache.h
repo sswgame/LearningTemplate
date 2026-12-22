@@ -21,9 +21,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Asset/Cook/CookRecord.h"
-#include "Engine/Content/AssetCookPath.h"
-#include "Engine/Content/CookJob.h"
+#include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Content/AssetCookPath.h"
+#include "Engine/Data/Content/CookJob.h"
 
 namespace sw
 {

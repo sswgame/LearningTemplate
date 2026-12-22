@@ -9,7 +9,7 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Content/IDirectoryWatcher.h"
+#include "Engine/Data/Content/IDirectoryWatcher.h"
 
 namespace sw
 {

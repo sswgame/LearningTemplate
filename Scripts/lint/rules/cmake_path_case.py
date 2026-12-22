@@ -21,10 +21,12 @@ from lint.lint_scope import LintScope, list_repo_files
 
 _PATH_CALL_RE = re.compile(r'\b(?:include|add_subdirectory)\(\s*"?([^\s")]+)', re.IGNORECASE)
 _ROOT_PATH_RE = re.compile(r'\$\{CMAKE_SOURCE_DIR\}/([^\s"$)<]+)')
+_COMMENT_LINE_RE = re.compile(r'^\s*#.*$', re.MULTILINE)   # 주석의 글("include(SYSTEM …)")은 호출이 아니다
 
 
 def extract_paths(text: str) -> dict[str, list[str]]:
     """CMake 글 하나가 적은 경로 — 저장소 루트 기준(`${CMAKE_SOURCE_DIR}/…`)과 `include()` · `add_subdirectory()` 인자. 색인(`index_cache`)에 둔다."""
+    text = _COMMENT_LINE_RE.sub("", text)
     return {"root": [match.group(1) for match in _ROOT_PATH_RE.finditer(text)],
             "call": [match.group(1) for match in _PATH_CALL_RE.finditer(text) if "$" not in match.group(1) and "<" not in match.group(1)]}   # 변수 · 생성기 식은 구성 때에만 풀린다
 
@@ -91,6 +93,7 @@ class CMakePathCaseRule(LintRule):
         assert list_violation == ["Source/Engine/CMakeLists.txt: 'cmake/modules/build/OutputLayout.cmake' → 실제 이름 'cmake/Modules/Build/OutputLayout.cmake'",
                                  "Source/Engine/CMakeLists.txt: 'audio' → 실제 이름 'Source/Engine/Audio'"], list_violation
         assert evaluate_paths(list_file, {"CMakeLists.txt": extract_paths("add_subdirectory(Source/Engine)\n")}) == [], "맞는 대소문자는 통과한다"
+        assert extract_paths("  # include(audio) 는 주석이다\n") == {"root": [], "call": []}, "주석 줄은 호출이 아니다"
         fact = extract_paths("add_subdirectory(b)\nadd_subdirectory(a)\nadd_subdirectory(b)\n")
         tokens = [json.dumps(["x/CMakeLists.txt", kind, index, written]) for kind in ("root", "call") for index, written in enumerate(fact[kind])]
         assert expand_paths(["x/CMakeLists.txt"], reversed(tokens)) == {"x/CMakeLists.txt": fact}, "요약에서 차례 · 겹친 경로를 되돌린다"

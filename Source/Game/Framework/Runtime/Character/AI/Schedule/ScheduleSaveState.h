@@ -13,7 +13,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Scene/SceneObjectReference.h"
+#include "Engine/World/Scene/SceneObjectReference.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

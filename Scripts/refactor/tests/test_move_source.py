@@ -28,6 +28,10 @@ class PathRuleTest(unittest.TestCase):
         expected = '#include "Framework/TestRunner.h"\nTest/Framework/TestRunner.h\nTest/Unit/Engine/A/TestA.cpp'
         assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
 
+    def test_macro_table_include(self) -> None:
+        map_include = map_include_paths({"Source/Core/A/List.xxx": "Source/Core/B/List.xxx"})
+        assert map_include == {"Core/A/List.xxx": "Core/B/List.xxx"}, map_include
+
     def test_single_pass(self) -> None:
         pattern, replacement = make_path_rule({"A/X.h": "A/Server/X.h"}, [("A/", "A/Server/")])
         text = '#include "A/X.h"\n#include "A/Y.h"\nMyA/X.h'

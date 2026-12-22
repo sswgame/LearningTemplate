@@ -11,7 +11,7 @@
 // .cpp 입력 — 다른 파일이 쓰지 않는 형식을 헤더 없이 .cpp 에 두고, 등록 코드 · 에디터 메타데이터를 그 .cpp 끝에서 include 하는 inl 하나로 받는다.
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

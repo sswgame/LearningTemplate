@@ -12,7 +12,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Module/DynamicLibrary.h"
 
-#include "Engine/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleRegistrarHeads.h"
 
 namespace sw
 {

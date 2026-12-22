@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/UserSettings/UserSettingsSchema.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 
 namespace sw
 {
