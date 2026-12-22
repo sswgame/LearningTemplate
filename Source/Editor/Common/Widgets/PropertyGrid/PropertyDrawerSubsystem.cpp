@@ -808,7 +808,9 @@ namespace sw::editor
                 outbUnknownSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() ) == nullptr;
                 if ( outbUnknownSource )
                 {
-                    (void)PropertyGridViewModel::collectNameChoices( source, value, _listName ); // 모르는 출처 오류를 한 번 남긴다(로그 한 번)
+                    // 모르는 출처 오류를 남긴다(로그 한 번). 위젯 하나가 모든 행을 그리므로 `_listName`(다른 행의 열린 콤보 목록)은 넘기지 않는다
+                    vector<hashed_string> listUnused;
+                    (void)PropertyGridViewModel::collectNameChoices( source, value, listUnused );
                     return false;
                 }
                 // 닫힌 칸은 지금 값만 그린다. 이름 목록은 콤보가 열리는 프레임에만 모은다(`drawPicker` 와 같다).
