@@ -39,7 +39,7 @@ namespace sw
         /** @brief 프레임 간격 백분위 읽기와 캐시 계측(`CacheStats`) 보고입니다 — 측정 창 보고만 쓴다(개발 도구 전용이라 배포 엔진에 두지 않는다). */
         struct FrameProfileSessionSubsystemInternal
         {
-            /** @brief 프레임 간격 히스토그램(칸 너비 `FrameProfileSessionSubsystem::kPacingBinMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
+            /** @brief 프레임 간격 히스토그램(칸 폭은 `FrameProfileSessionSubsystem::getPacingBinLowerMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
             static int64 findBinMiddleMicro( const uint32* pArrBin, uint32 binCount, uint64 rank )
             {
                 uint64 seen     = 0;
@@ -50,7 +50,7 @@ namespace sw
                     if ( seen >= rank )
                         break;
                 }
-                return static_cast<int64>( binIndex ) * FrameProfileSessionSubsystem::kPacingBinMicro + FrameProfileSessionSubsystem::kPacingBinMicro / 2;
+                return ( FrameProfileSessionSubsystem::getPacingBinLowerMicro( binIndex ) + FrameProfileSessionSubsystem::getPacingBinLowerMicro( binIndex + 1 ) ) / 2;
             }
 
             static constexpr uint32 kItemCountTextSize  = 24;   ///< 항목 수 글 칸(int64 열 자리 + 부호)
@@ -342,8 +342,7 @@ namespace sw
             if ( intervalMicro > kArrHitchThresholdMicro[index] )
                 ++_arrHitchCount[index];
         }
-        const int64 binIndex = MathUtil::clamp<int64>( intervalMicro / kPacingBinMicro, 0, static_cast<int64>( kPacingBinCount ) - 1 );
-        ++_arrPacingBin[binIndex];
+        ++_arrPacingBin[findPacingBinIndex( intervalMicro )];
         // 큰 순으로 다섯 칸 — 들어갈 자리부터 뒤로 민다.
         for ( uint32 index = 0; index < kWorstFrameCount; ++index )
         {
@@ -370,6 +369,20 @@ namespace sw
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", _report._pacingMedianMicro, _report._pacingOverOneAndHalf, _report._pacingOverTwoAndHalf );
     }
 
+    uint32 FrameProfileSessionSubsystem::findPacingBinIndex( int64 intervalMicro )
+    {
+        constexpr int64 kFineEndMicro = kPacingBinMicro * kPacingFineBinCount;
+        const int64     binIndex      = intervalMicro < kFineEndMicro ? intervalMicro / kPacingBinMicro : kPacingFineBinCount + ( intervalMicro - kFineEndMicro ) / kPacingCoarseBinMicro;
+        return static_cast<uint32>( MathUtil::clamp<int64>( binIndex, 0, static_cast<int64>( kPacingBinCount ) - 1 ) );
+    }
+
+    int64 FrameProfileSessionSubsystem::getPacingBinLowerMicro( uint32 binIndex )
+    {
+        if ( binIndex < kPacingFineBinCount )
+            return static_cast<int64>( binIndex ) * kPacingBinMicro;
+        return kPacingBinMicro * kPacingFineBinCount + static_cast<int64>( binIndex - kPacingFineBinCount ) * kPacingCoarseBinMicro;
+    }
+
     FrameProfileSessionSubsystem::FramePacing FrameProfileSessionSubsystem::computePacing( const uint32* pArrBin, uint32 binCount )
     {
         FramePacing pacing{};
@@ -390,7 +403,7 @@ namespace sw
         const int64 twoAndHalf = pacing._medianMicro * 5 / 2;
         for ( uint32 index = 0; index < binCount; ++index )
         {
-            const int64 lowerMicro = static_cast<int64>( index ) * kPacingBinMicro;
+            const int64 lowerMicro = getPacingBinLowerMicro( index );
             if ( lowerMicro >= oneAndHalf )
                 pacing._overOneAndHalfMedian += pArrBin[index];
             if ( lowerMicro >= twoAndHalf )

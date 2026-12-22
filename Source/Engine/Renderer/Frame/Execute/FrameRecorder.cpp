@@ -360,16 +360,19 @@ namespace sw
         // 정점 풀의 GPU 복사가 여기 든다 — 어느 파이프라인이든 그리기보다 먼저 풀이 채워진다(R-15).
         // 시작하지 못한 프레임은 여기 오지 않는다(`RenderThread::executeFrameBody` · `SceneCapture` 가 그리지 않는다).
         SW_ASSERT( pDevice->isFrameStarted() );
-        _state._gpuScene.recordFrameUploads( *_pCmd, *pDevice );
-        // 실시간 프로브의 복셀 칠하기가 읽을 위치 흐름의 GPU 복사도 같은 단계다.
-        _state._probeUpdater.recordUploads( *_pCmd );
-        // 셋업이 새로 만든 화면 대상(HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
-        _displayEncode.recordPendingClear( *_pCmd );
-        // 개발 검사(정점 대조 · RHI 계약)는 우편함이 있는 주 렌더러만 든다. 개발 도구를 짓지 않은 구성은 `create` 가 비어 늘 건너뛴다.
-        if ( _state._pRenderDebug != nullptr )
         {
-            if ( _pDebugChecks != nullptr )
-                _pDebugChecks->recordAfterFrameUploads( *_pCmd, *pDevice, _state._gpuScene, *_state._pRenderDebug );
+            SW_PROFILE_SCOPE( "RT.Submit.frameUploads" );
+            _state._gpuScene.recordFrameUploads( *_pCmd, *pDevice );
+            // 실시간 프로브의 복셀 칠하기가 읽을 위치 흐름의 GPU 복사도 같은 단계다.
+            _state._probeUpdater.recordUploads( *_pCmd );
+            // 셋업이 새로 만든 화면 대상(HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
+            _displayEncode.recordPendingClear( *_pCmd );
+            // 개발 검사(정점 대조 · RHI 계약)는 우편함이 있는 주 렌더러만 든다. 개발 도구를 짓지 않은 구성은 `create` 가 비어 늘 건너뛴다.
+            if ( _state._pRenderDebug != nullptr )
+            {
+                if ( _pDebugChecks != nullptr )
+                    _pDebugChecks->recordAfterFrameUploads( *_pCmd, *pDevice, _state._gpuScene, *_state._pRenderDebug );
+            }
         }
 #if SW_PROFILE_COMPILED
         // 프레임 그래프 구간은 프로파일러 기록 중일 때만 쓴다. 게이트는 패스 타임스탬프와 같다(`onGraphPassExecute`).
@@ -380,16 +383,19 @@ namespace sw
 
         // 프레임 그래프(파이프라인 XML 의 `_listFramePass`) — 깊이 히스토리 · 입자 · 변형 · 컬링 · 라이트 그리드 등, 이번 프레임에 그리는 모든 뷰의 몫이다.
         // 순서는 XML 의 자원 읽기 · 쓰기가 정한다. 앞 프레임들의 셰이더 assert · NaN 기록이 도착했으면 로그로 낸다(몇 프레임 늦다).
-        if ( _pDebugChecks != nullptr )
-            _pDebugChecks->pollNanCheck();
-        recordFrameGraph( pDevice );
-        drawRainOcclusion(); // 컬링 뒤 · 모든 뷰 앞 — 이번 프레임의 뷰가 같은 맵을 읽는다
-        // 월드 공간 UI 의 렌더 텍스처다. 장면 뷰가 그 텍스처를 읽기 전에 먼저 제출하는 프리패스 리스트(같은 큐)로 그린다.
-        _state._canvasRenderer.drawTargets( *_pCmd, _state._canvasFrame, _psoManager.getCache() );
-        // 2D 빛 쿠키 아틀라스 — 새로 칸을 받은 쿠키만 그 칸에 그린다. 빛 받는 스프라이트 패스가 읽기 전에 같은 프리패스 리스트에서 끝난다.
-        drawLightCookieAtlas();
-        // UV 공간 층 굽기(피부 화장 · 문신 · 번짐) — 구운 텍스처를 머티리얼이 읽기 전에 같은 프리패스 리스트에서 끝난다.
-        drawTextureLayerBakes();
+        {
+            SW_PROFILE_SCOPE( "RT.Submit.frameGraph" );
+            if ( _pDebugChecks != nullptr )
+                _pDebugChecks->pollNanCheck();
+            recordFrameGraph( pDevice );
+            drawRainOcclusion(); // 컬링 뒤 · 모든 뷰 앞 — 이번 프레임의 뷰가 같은 맵을 읽는다
+            // 월드 공간 UI 의 렌더 텍스처다. 장면 뷰가 그 텍스처를 읽기 전에 먼저 제출하는 프리패스 리스트(같은 큐)로 그린다.
+            _state._canvasRenderer.drawTargets( *_pCmd, _state._canvasFrame, _psoManager.getCache() );
+            // 2D 빛 쿠키 아틀라스 — 새로 칸을 받은 쿠키만 그 칸에 그린다. 빛 받는 스프라이트 패스가 읽기 전에 같은 프리패스 리스트에서 끝난다.
+            drawLightCookieAtlas();
+            // UV 공간 층 굽기(피부 화장 · 문신 · 번짐) — 구운 텍스처를 머티리얼이 읽기 전에 같은 프리패스 리스트에서 끝난다.
+            drawTextureLayerBakes();
+        }
 
 #if SW_PROFILE_COMPILED
         if ( bWriteGPUTime )
@@ -398,7 +404,10 @@ namespace sw
 
         // 프리패스 리스트를 먼저 닫아 큐에 낸다. 뷰마다의 리스트와 병렬 패스 리스트보다 인다이렉트 인자 준비가 GPU 타임라인에서 먼저 끝나게 하려는 것이다
         // (같은 큐의 ExecuteCommandLists 호출 순서가 곧 실행 순서다).
-        pDevice->executeCommandList( _pCmd->closeCommandList() );
+        {
+            SW_PROFILE_SCOPE( "RT.Submit.closePrepass" );
+            pDevice->executeCommandList( _pCmd->closeCommandList() );
+        }
         _pCmd = nullptr;
 
         // 주 시점이 읽는 렌더 텍스처(CCTV 모니터)를 먼저 그린다. 주 시점의 패스 시드는 추가 뷰가 덮어쓰므로 보존해 둔다.
@@ -407,7 +416,10 @@ namespace sw
         const bool bHasExtraView = hasExtraViewToRender();
         if ( bHasExtraView )
             _state._mainSeedScratch = _state._frameContext;
-        renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
+        {
+            SW_PROFILE_SCOPE( "RT.Submit.renderTextureViews" );
+            renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
+        }
         _bHasExecutedDepthPrepass.store( 0 );
 
         // 주 출력의 캔버스는 주 출력에 마지막으로 그리는 뷰가 그린다. 화면 사각형 뷰는 주 시점 뒤에 겹치므로, 주 시점이 그리면 그 뷰가 UI 를 덮는다.
@@ -418,10 +430,15 @@ namespace sw
                 _pMainOutputCanvasView = pView.get();
         }
 
-        const bool bOk = executeMainGraph( pDevice );
+        bool bOk = false;
+        {
+            SW_PROFILE_SCOPE( "RT.Submit.mainGraph" );
+            bOk = executeMainGraph( pDevice );
+        }
         // 그래프가 끝난 주 시점의 패스 출력을 NaN · Inf 감시 컴퓨트로 훑는다(진단 정책이 NaN 감시를 켰을 때만).
         scanPassOutputsForNan( pDevice );
 
+        SW_PROFILE_SCOPE( "RT.Submit.afterMainGraph" );
         // 화면 사각형 뷰(분할 화면, PiP)는 주 시점 위에 겹친다.
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ScreenRect );
         // 호스트 타깃 뷰(에디터 씬 뷰)는 자기 RT 에 그린다. 이번 프레임에 그린 렌더 텍스처(CCTV)를 읽을 수 있도록 마지막에 그린다.
