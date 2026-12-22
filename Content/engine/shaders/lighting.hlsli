@@ -924,7 +924,7 @@ static void RectLight::loadTable( uint firstElement, float roughness, float norm
 /**
  * @brief 면광원 원소 하나(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_RECT 배치)가 이 점에 주는 확산 + 반사(빛 색 · 세기 · 창 곱함)입니다.
  * @param diffuseColor · specularColor · roughness 표면의 바탕 PBR 층(SurfacePBR). 셰이딩 모델의 다른 엽(코트 · 시엔 …)은 면광원에서 빠진다
- * @details 세기는 복사 휘도 π · I / 면적이다 — 사각형이 아주 작으면 I · cos θ빛 · cos θ면 / d² 라 같은 세기의 역제곱 점광(빛 정면)과 같다(C++ 테스트 RectLightMathTest).
+ * @details 세기는 복사 휘도 π · I / 면적이다 — 사각형이 아주 작으면 I · cos θ빛 · cos θ면 / d² 라 같은 세기의 역제곱 점광(빛 정면)과 같다.
  *          한 면 빛은 뒤에서 0, 양면 빛은 감은 차례를 뒤집어 같은 식이다. 표가 붙지 않은 원소(_params.w < 0 — 프로브 원소를 모으지 않은 경로)는 0 이다.
  * @note early-return 이 없다(GL 드라이버 함정, binding.hlsli MorphPool::computeElement).
  */
