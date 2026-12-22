@@ -161,21 +161,14 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readGold( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief gamesettings 칸 @p TCurrency 가 적은 재화의 잔액입니다. */
+            template <auto TCurrency>
+            [[nodiscard]] static bool readBalance( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
-                outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings()._onlineSoftCurrency ) );
-                return true;
-            }
-
-            [[nodiscard]] static bool readGem( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings()._onlineHardCurrency ) );
+                outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings().*TCurrency ) );
                 return true;
             }
         };
@@ -197,8 +190,8 @@ namespace sw
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMailCount, "Hub.OnlineMailCount", "Mails in the mailbox kit client's first page cache", &HubOnlineDevCommandsInternal::readMailCount, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineGold, "Hub.OnlineGold", "Gold balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readGold, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineGem, "Hub.OnlineGem", "Gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readGem, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGold, "Hub.OnlineGold", "Gold balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineSoftCurrency>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGem, "Hub.OnlineGem", "Gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineHardCurrency>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMatchFound, "Hub.OnlineMatchFound", "1 once the matchmaking kit assigned this player a match", &HubOnlineDevCommandsInternal::readMatchFound, Simulation );
     SW_AUTOMATION_WATCH( hubMatchState, "Hub.MatchState", "HubMatchState name of the match session step", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getMatchState>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineTopKillsScore, "Hub.OnlineTopKillsScore", "Best score in the last arena_kills top list", &HubOnlineDevCommandsInternal::readTopKillsScore, Simulation );

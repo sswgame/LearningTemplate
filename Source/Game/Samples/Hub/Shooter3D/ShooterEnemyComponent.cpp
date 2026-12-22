@@ -32,8 +32,14 @@ namespace sw
     {
         struct ShooterEnemyComponentInternal
         {
-            static constexpr const utf8* kAttackButton = "Attack"; ///< 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)
-            static constexpr FormatDesc  kStateFormat{ "SENM" };   ///< 적 상태 코덱(`serializeState`)
+            static constexpr FormatDesc kStateFormat{ "SENM" }; ///< 적 상태 코덱(`serializeState`)
+
+            /** @brief 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)입니다. 적마다 프레임마다 쓰므로 한 번만 intern 한다. */
+            static const hashed_string& getAttackButtonName()
+            {
+                static const hashed_string s_name{ "Attack" };
+                return s_name;
+            }
 
             /** @brief 최대 체력만 정한 체력 설정을 만듭니다. 실드 · 회복 · 기절은 기본값(꺼짐)입니다. */
             static HealthRules makeHealthRules( float32 maxHealth )
@@ -49,7 +55,10 @@ namespace sw
 namespace sw
 {
     ShooterEnemyComponent::ShooterEnemyComponent()
-        : _replicaVelocity{ 0.0f, 0.0f, 0.0f }
+        : _notifySubscription{}
+        , _bodySuspension{}
+        , _restore{}
+        , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
         , _netObjectID{ 0 }
         , _autoPossessBeforeReplica{ PawnAutoPossess::None }
         , _bLaunched{ SW_FALSE }
@@ -312,7 +321,7 @@ namespace sw
 
         // 판단은 AI 조종자가 했다 — 여기는 폰의 의도(이동 축 · 조종 요 · Attack)만 읽는다.
         const PawnComponent*     pPawn       = pOwner->getComponent<PawnComponent>();
-        const bool               bAttackHeld = pPawn != nullptr && pPawn->isButtonDown( pPawn->findButton( hashed_string( ShooterEnemyComponentInternal::kAttackButton ) ) );
+        const bool               bAttackHeld = pPawn != nullptr && pPawn->isButtonDown( pPawn->findButton( ShooterEnemyComponentInternal::getAttackButtonName() ) );
         const float32            controlYaw  = pPawn != nullptr ? pPawn->getIntent()._controlYaw : _yaw;
         const ShooterPlayerView* pTarget     = pGameMode->findNearestPlayer( AbsolutePosition{ _position } );
         const float3             target      = pTarget != nullptr ? pTarget->_feet._value : _position;

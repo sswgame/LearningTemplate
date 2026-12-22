@@ -77,6 +77,9 @@ namespace sw
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
         uint8             _kindIndex{ 0 };     ///< 적 종류(`_listEnemyKind` 의 자리, `kEliteKindIndex` 는 정예)
         uint8             _teleportCount{ 0 }; ///< 순간 이동 번호(서버가 복제할 때 채운다)
+
+        /** @brief 발에서 키의 @p heightFraction 만큼 올라간 점입니다(조준점, 절대). */
+        float3 computeAimPoint( float32 heightFraction ) const { return _position._value + float3{ 0.0f, _height * heightFraction, 0.0f }; }
     };
 } // namespace sw
 
