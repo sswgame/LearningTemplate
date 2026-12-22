@@ -157,7 +157,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     desc._pDigestProvider = &provider;
     PackStreamWriter writer;
     SW_REQUIRE_TRUE( writer.open( chunkPath, desc ).has_value() );
-    SW_REQUIRE_TRUE( writer.append( "data/test/b.xml",PackEntryStorage::Blocks, vector<uint8>( 3000, uint8{ 'b' } ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.append( "data/test/b.xml", PackEntryStorage::Blocks, vector<uint8>( 3000, uint8{ 'b' } ) ).has_value() );
     const expected<PackWriteResult> written = writer.close();
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
 

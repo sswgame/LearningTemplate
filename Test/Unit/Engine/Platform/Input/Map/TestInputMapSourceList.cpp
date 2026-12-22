@@ -81,7 +81,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 SW_TEST_CASE( InputMapSourceListTest, DifferentLayersMayShareAKey )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "other_layer"} ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "other_layer" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == Util::firstSlot( map, "Game.Fire" ) );
 
     const hashed_string gameplay( "Gameplay" );
