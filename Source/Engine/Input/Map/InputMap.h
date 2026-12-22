@@ -195,7 +195,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".input.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMapAsset.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
+        /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMap.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
         static constexpr AssetTypeDef kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         InputMap();

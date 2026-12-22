@@ -39,7 +39,6 @@ namespace sw
             context.addError( "HapticEffect.LoopWithoutLength", "a looping haptic effect needs two keys or more (its length is 0)" );
             return;
         }
-        return;
     }
 
     Duration HapticEffectDef::getDuration() const

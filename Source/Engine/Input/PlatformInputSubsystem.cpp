@@ -115,28 +115,34 @@ namespace sw
                 manager.postRawEvent( bPositive ? RawInputEvent::makeGamepadButtonDown( positive, padIndex ) : RawInputEvent::makeGamepadButtonUp( positive, padIndex ) );
             }
 
-            /** @brief 패드 축 하나를 엔진 축(0 ~ 5) · D패드로 옮겨 원시 이벤트로 냅니다. 엔진이 쓰지 않는 축은 버린다. */
+            /** @brief 패드 축 하나를 원시 이벤트의 축 번호(`GamepadDevice::Axis`)로 냅니다. */
+            static void postEngineAxis( InputSubsystem& manager, GamepadDevice::Axis axis, float32 value, uint8 padIndex )
+            {
+                manager.postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( axis ), value, padIndex ) );
+            }
+
+            /** @brief 패드 축 하나를 엔진 축 · D패드로 옮겨 원시 이벤트로 냅니다. 엔진이 쓰지 않는 축은 버린다. */
             static void postGamepadAxis( InputSubsystem& manager, int32 axis, float32 value, uint8 padIndex )
             {
                 switch ( axis )
                 {
                     case AMOTION_EVENT_AXIS_X:
-                        manager.postRawEvent( RawInputEvent::makeGamepadAxis( 0, value, padIndex ) );
+                        postEngineAxis( manager, GamepadDevice::Axis::LeftX, value, padIndex );
                         break;
                     case AMOTION_EVENT_AXIS_Y:
-                        manager.postRawEvent( RawInputEvent::makeGamepadAxis( 1, PlatformGamepadLayout::toEngineStickY( value ), padIndex ) );
+                        postEngineAxis( manager, GamepadDevice::Axis::LeftY, PlatformGamepadLayout::toEngineStickY( value ), padIndex );
                         break;
                     case AMOTION_EVENT_AXIS_Z:
-                        manager.postRawEvent( RawInputEvent::makeGamepadAxis( 2, value, padIndex ) );
+                        postEngineAxis( manager, GamepadDevice::Axis::RightX, value, padIndex );
                         break;
                     case AMOTION_EVENT_AXIS_RZ:
-                        manager.postRawEvent( RawInputEvent::makeGamepadAxis( 3, PlatformGamepadLayout::toEngineStickY( value ), padIndex ) );
+                        postEngineAxis( manager, GamepadDevice::Axis::RightY, PlatformGamepadLayout::toEngineStickY( value ), padIndex );
                         break;
                     case AMOTION_EVENT_AXIS_LTRIGGER: // 창이 BRAKE 와 합쳐 보낸다(`AndroidWindow::queueGamepadMotion`)
-                        manager.postRawEvent( RawInputEvent::makeGamepadAxis( 4, value, padIndex ) );
+                        postEngineAxis( manager, GamepadDevice::Axis::LeftTrigger, value, padIndex );
                         break;
                     case AMOTION_EVENT_AXIS_RTRIGGER: // GAS 와 합쳐 보낸다
-                        manager.postRawEvent( RawInputEvent::makeGamepadAxis( 5, value, padIndex ) );
+                        postEngineAxis( manager, GamepadDevice::Axis::RightTrigger, value, padIndex );
                         break;
                     case AMOTION_EVENT_AXIS_HAT_X:
                         postHatAxis( manager, value, GamepadButton::DPadLeft, GamepadButton::DPadRight, padIndex );

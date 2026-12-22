@@ -209,23 +209,6 @@ namespace sw
         return wasButtonReleased( static_cast<GamepadButton>( controlIndex ) );
     }
 
-    float32 GamepadDevice::getControlValue( uint16 controlIndex ) const
-    {
-        if ( controlIndex == kLeftTriggerControl )
-            return _leftTrigger;
-        if ( controlIndex == kRightTriggerControl )
-            return _rightTrigger;
-        if ( controlIndex == kLeftStickXControl )
-            return _leftStick._x;
-        if ( controlIndex == kLeftStickYControl )
-            return _leftStick._y;
-        if ( controlIndex == kRightStickXControl )
-            return _rightStick._x;
-        if ( controlIndex == kRightStickYControl )
-            return _rightStick._y;
-        return isControlDown( controlIndex ) ? 1.0f : 0.0f;
-    }
-
     bool GamepadDevice::isButtonDown( GamepadButton button ) const
     {
         const uint32 bit = EnumUtil::bit<uint32>( button );
@@ -294,4 +277,46 @@ namespace sw
         }
     }
 
+    GamepadButton PlatformGamepadLayout::mapStandardButton( uint32 index )
+    {
+        // https://w3c.github.io/gamepad/#remapping — 0 아래 · 1 오른쪽 · 2 왼쪽 · 3 위 얼굴 버튼, 4 · 5 어깨, 6 · 7 방아쇠, 8 · 9 가운데 왼쪽 · 오른쪽, 10 · 11 스틱 누름, 12 ~ 15 D패드 위 · 아래 · 왼쪽 · 오른쪽, 16 홈.
+        static constexpr GamepadButton kArrButton[kStandardButtonCount] = {
+            GamepadButton::A,
+            GamepadButton::B,
+            GamepadButton::X,
+            GamepadButton::Y,
+            GamepadButton::LeftShoulder,
+            GamepadButton::RightShoulder,
+            GamepadButton::Count,
+            GamepadButton::Count,
+            GamepadButton::Back,
+            GamepadButton::Start,
+            GamepadButton::LeftThumb,
+            GamepadButton::RightThumb,
+            GamepadButton::DPadUp,
+            GamepadButton::DPadDown,
+            GamepadButton::DPadLeft,
+            GamepadButton::DPadRight,
+            GamepadButton::Count,
+        };
+        return index < kStandardButtonCount ? kArrButton[index] : GamepadButton::Count;
+    }
+
+    uint32 PlatformGamepadLayout::makeStandardButtonMask( const bool* pDigital, uint32 count )
+    {
+        uint32 mask = 0;
+        for ( uint32 index = 0; pDigital != nullptr && index < count; ++index )
+        {
+            const GamepadButton button = mapStandardButton( index );
+            if ( pDigital[index] && button != GamepadButton::Count )
+                mask |= EnumUtil::bit<uint32>( button );
+        }
+        return mask;
+    }
+
+    void PlatformGamepadLayout::splitHatAxis( float32 value, bool& outNegative, bool& outPositive )
+    {
+        outNegative = value <= -kHatThreshold;
+        outPositive = value >= kHatThreshold;
+    }
 } // namespace sw

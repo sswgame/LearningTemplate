@@ -97,13 +97,9 @@ namespace sw
     public:
         using GamepadConnectionDelegate = Delegate<void( uint32, bool )>;
 
-        // 버튼 뒤의 컨트롤 번호(`isControlDown` · `getControlValue`). 버튼 열거자와 겹치지 않게 100 부터 쓴다.
+        // 버튼 뒤의 컨트롤 번호(`isControlDown`). 버튼 열거자와 겹치지 않게 100 부터 쓴다.
         static constexpr uint16 kLeftTriggerControl  = 100;
         static constexpr uint16 kRightTriggerControl = 101;
-        static constexpr uint16 kLeftStickXControl   = 102;
-        static constexpr uint16 kLeftStickYControl   = 103;
-        static constexpr uint16 kRightStickXControl  = 104;
-        static constexpr uint16 kRightStickYControl  = 105;
 
         /** @brief 백엔드 · 원시 이벤트가 넣는 축 번호입니다(`setAxis`). 녹화 파일의 `RawInputEvent` 축 칸이 이 번호라 순서를 바꾸지 않는다. */
         enum class Axis : uint16
@@ -141,10 +137,9 @@ namespace sw
         /** @brief 실제 장치가 연결돼 있는지 반환합니다(백엔드 · 창 이벤트가 `setHardwareConnected` 로 넣는다). */
         bool isHardwareConnected() const { return _bHardwareConnected == SW_TRUE; }
 
-        bool    isControlDown( uint16 controlIndex ) const override;
-        bool    wasControlPressed( uint16 controlIndex ) const override;
-        bool    wasControlReleased( uint16 controlIndex ) const override;
-        float32 getControlValue( uint16 controlIndex ) const override;
+        bool isControlDown( uint16 controlIndex ) const override;
+        bool wasControlPressed( uint16 controlIndex ) const override;
+        bool wasControlReleased( uint16 controlIndex ) const override;
 
         // ------------------------------------------------------------------------------
         // 2) 게임패드 전용 쿼리와 햅틱 진동
