@@ -14,7 +14,7 @@
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessReadSlot.h"
-#include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
+#include "Engine/Graphics/RHI/Backend/RHIBindlessState.h"
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
@@ -612,13 +612,13 @@ namespace sw
         void recordTextureStateDetour( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
         /** @brief 오프스크린 레코드를 찾아 @p slice 면의 뷰와 함께 복사합니다. 오프스크린 레코드가 없으면 false 입니다(락 없음 — 레코드는 만든 뒤 바뀌지 않는다). */
         [[nodiscard]] bool findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView );
-        /** @brief bindless 번호 @p index 의 기록 경로 값을 쓰고 마지막에 등록표를 공개합니다. `_bindlessMutex` 배타 락 아래에서 부릅니다. */
+        /** @brief bindless 번호 @p index 의 기록 경로 값을 쓰고 마지막에 등록표를 공개합니다. `_bindless._mutex` 배타 락 아래에서 부릅니다. */
         void publishBindlessReadSlot( RHIDescriptorIndex index, RHIBindlessReadRegistry registry, const BindlessResourceRecord& record );
         /** @brief 번호 @p index 가 고른 등록표(@p bUAV)에 살아 있으면 그 읽기 칸을, 아니면 nullptr 를 줍니다(락 없음 — 기록 경로의 바인딩이 부른다). */
         const RHIBindlessReadSlot* findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const;
         /** @brief 걸지 않은 b 슬롯이 읽는 0 버퍼의 주소입니다. */
         D3D12_GPU_VIRTUAL_ADDRESS getNullConstantBufferAddress() const { return _nullConstantBuffer != nullptr ? _nullConstantBuffer->GetGPUVirtualAddress() : 0; }
-        /** @brief bindless 번호 @p index 를 기록 경로에서 비웁니다(값은 번호가 다시 나갈 때까지 남긴다). `_bindlessMutex` 배타 락 아래에서 부릅니다. */
+        /** @brief bindless 번호 @p index 를 기록 경로에서 비웁니다(값은 번호가 다시 나갈 때까지 남긴다). `_bindless._mutex` 배타 락 아래에서 부릅니다. */
         void retireBindlessReadSlot( RHIDescriptorIndex index );
         /**
          * @brief 오프스크린 RTV(@p bDepth 면 DSV) 칸 하나를 받고 그 디스크립터를 줍니다. 쪽이 모자라면 하나 더 만들고, 만들지 못하면 false 입니다.
@@ -890,7 +890,7 @@ namespace sw
         RHIBufferHandle createReadbackBufferResource( uint32 sizeBytes );
         /**
          * @brief bindless 힙에서 디스크립터 인덱스를 하나 가져옵니다.
-         * @param lock 부르는 쪽이 이미 잡고 있는 `_bindlessMutex` 잠금.
+         * @param lock 부르는 쪽이 이미 잡고 있는 `_bindless._mutex` 잠금.
          * @return 힙이 가득 찼으면 `kInvalidDescriptorIndex`.
          * @details 여기서 잠그지 않고 이미 잡은 잠금을 받는 이유는, 인덱스를 가져오는 것과 그 자리에 뷰를 만드는 것이
          *          한 임계 구역이어야 합니다. 여기서 잠갔다 풀면 그 틈에 다른 스레드가 같은 인덱스를 받습니다.
@@ -917,12 +917,6 @@ namespace sw
         static D3D12_SHADER_RESOURCE_VIEW_DESC makeBindlessTextureDesc( ID3D12Resource* pResource );
 
         /**
-         * @brief 레지스트리의 슬롯 하나를 비우고 인덱스를 펜스 뒤 회수에 맡깁니다.
-         * @details 이미 빈 슬롯을 다시 돌려주면 같은 인덱스가 두 리소스에 발급됩니다. 그 검사를 SRV/CBV 쪽과
-         *          UAV 쪽이 같이 씁니다. 산 칸이 아니면 false 입니다(입구가 알린다).
-         */
-        [[nodiscard]] bool releaseBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index );
-        /**
          * @brief 레지스트리의 슬롯 `index` 에 리소스, 핸들 쌍, 원래 핸들(버퍼나 텍스처 하나, 다른 쪽은 0)을 기록합니다. 슬롯이 모자라면 늘립니다.
          * @details 다섯 등록 경로(텍스처 SRV, 구조 버퍼 SRV, CBV, 버퍼 UAV, 텍스처 UAV)가 같이 씁니다.
          *          인덱스를 집은 잠금 안에서 부릅니다. @p link 는 번호가 자원의 것인가(등록) · 받은 쪽의 것인가(예약)다(`RHIBindlessLink`).
@@ -930,7 +924,7 @@ namespace sw
         void writeBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource, const BindlessHandleSet& handle,
                                   RHIBufferHandle buffer, RHITextureHandle texture, RHIBindlessLink link, uint32 sliceOffset = 0 );
 
-        /** @brief 인덱스를 GPU 펜스 뒤에 프리리스트로 돌려보냅니다. 실행 중인 리스트가 새 리소스를 읽지 않게 합니다. */
+        /** @brief 비운 인덱스를 기록 경로의 읽기 칸에서 바로 지우고 GPU 펜스 뒤에 프리리스트로 돌려보냅니다. `_bindless._mutex` 배타 락 아래에서 부릅니다. */
         void deferFreeBindlessIndex( RHIDescriptorIndex index );
 
         /** @brief 버퍼 복사를 어디에 기록하는가입니다. */
@@ -1052,7 +1046,7 @@ namespace sw
         SlotHandleTable<TextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         /// @brief 이 stride 로 적힌 버퍼는 원시 버퍼다(`RHIBufferUsage::Raw` — SRV · UAV 가 R32_TYPELESS RAW 뷰).
         static constexpr uint32 kRawViewStride = 0;
-        /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). `_bindlessMutex` 가 보호합니다(등록이 그 배타 락 안에서 읽습니다).
+        /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). `_bindless._mutex` 가 보호합니다(등록이 그 배타 락 안에서 읽습니다).
         unordered_map<RHIBufferHandle, uint32> _mapStructuredStride;
 
         /// @brief 오프스크린 RTV · DSV 힙 칸의 발급기를 지킵니다(텍스처 생성 · 파괴만 잡는다 — 기록 경로는 잡지 않는다).
@@ -1064,8 +1058,8 @@ namespace sw
         /// @brief 오프스크린 RTV · DSV 힙 쪽입니다(쪽마다 `kOffscreenViewPageSize` 칸). 늘기만 하고 장치 종료가 비운다. 기록 경로는 레코드의 핸들만 읽는다.
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenRTVPage SW_GUARDED_BY( _offscreenViewMutex );
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenDSVPage SW_GUARDED_BY( _offscreenViewMutex );
-        RHIDescriptorRingMirror _bindlessRingMirror                                SW_GUARDED_BY( _bindlessMutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(R-6)
-        RHIConstantBufferMirror                                                    _constantBufferMirror;           ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
+        RHIDescriptorRingMirror _bindlessRingMirror                                SW_GUARDED_BY( _bindless._mutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(R-6)
+        RHIConstantBufferMirror                                                    _constantBufferMirror;             ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
 
         SlotHandleTable<D3D12PipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 
@@ -1107,16 +1101,17 @@ namespace sw
         ///          커맨드 리스트(`D3D12RHICommandContext`)와는 다른 스트림이라는 뜻일 뿐입니다.
         D3D12RecordingState _frameStreamState;
 
-        /// @brief bindless 레지스트리, 프리리스트, 디스크립터 카운터, 상수 버퍼 맵을 보호합니다. 구조를 바꾸는 register/unregister 와
-        /// 파괴만 배타 잠금을 잡습니다. 기록 중의 읽기(컨텍스트의 resolveBufferAddress, resolveOfflineView)는 이 락도 등록표도 보지 않고
-        /// 고정 크기 표 `_arrBindlessReadSlot` 를 읽습니다. 병렬 기록 중의 등록 · 해제는 `requireRegistryMutableNow` 가 멈춥니다.
-        mutable RHIBindlessMutex _bindlessMutex;
         /// @brief 셰이더 가시 힙의 번호 발급기입니다. SRV/CBV 와 UAV 가 같은 힙 인덱스 공간을 나눈다 — 셰이더가 RWStructuredBuffer<T> name[] 을
-        ///        그 번호로 고르므로 힙 슬롯 번호와 같아야 한다. 0 번은 null 텍스처 자리라 초기화가 그 다음부터 내게 한다.
-        RHIBindlessIndexAllocator                   _bindlessIndexAllocator;
-        RHIBindlessRegistry<BindlessResourceRecord> _srvRegistry; ///< SRV/CBV 표(`_bindlessIndexAllocator` 를 나눈다)
-        RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry; ///< UAV 표(`_bindlessIndexAllocator` 를 나눈다)
-        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다(종료는 읽는 쪽이 없어 표를 새로 만든다).
+        /// 그 번호로 고르므로 힙 슬롯 번호와 같아야 한다. 0 번은 null 텍스처 자리라 초기화가 그 다음부터 내게 한다.
+        RHIBindlessIndexAllocator _bindlessIndexAllocator;
+        /// @brief 텍스처 SRV · 버퍼 SRV/CBV · UAV 표와 잠금입니다(셋이 `_bindlessIndexAllocator` 를 나눈다). 힙 뷰가 GPU 에 읽히므로 비운 번호는 펜스 뒤에 다시 낸다.
+        /// 잠금은 발급기 · 구조 버퍼 stride 맵 · 링 미러도 지킵니다. 구조를 바꾸는 register/unregister 와 파괴만 배타로 잡습니다. 기록 중의 읽기(컨텍스트의
+        /// resolveBufferAddress, resolveOfflineView)는 이 락도 등록표도 보지 않고 고정 크기 표 `_arrBindlessReadSlot` 를 읽습니다. 병렬 기록 중의 등록 ·
+        /// 해제는 `requireRegistryMutableNow` 가 멈춥니다.
+        RHIBindlessState<BindlessResourceRecord, BindlessResourceRecord, BindlessResourceRecord, RHIBindlessOwnerOf<BindlessResourceRecord>,
+                         RHIBindlessOwnerOf<BindlessResourceRecord>, RHIBindlessReuse::AfterFence>
+            _bindless;
+        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindless._mutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다(종료는 읽는 쪽이 없어 표를 새로 만든다).
         FixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
 
         UINT _rtvDescriptorSize;

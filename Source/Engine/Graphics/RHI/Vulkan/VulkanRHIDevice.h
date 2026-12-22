@@ -11,7 +11,7 @@
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
+#include "Engine/Graphics/RHI/Backend/RHIBindlessState.h"
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
@@ -722,7 +722,7 @@ namespace sw
         RHIBufferSlice bindlessSourceSliceAt( RHIDescriptorIndex index ) const;
         /** @brief UAV 번호의 원본 버퍼입니다(없거나 RW 텍스처면 0). 락 없이 고정 읽기 표를 본다(`_arrUAVBufferReadSlot`). */
         RHIBufferHandle uavSourceBufferAt( RHIDescriptorIndex index ) const;
-        /** @brief 번호 @p index 의 읽기 표 칸에 @p buffer 를 공개합니다(0 이면 비운다). `_bindlessMutex` 를 배타로 쥔 등록 · 해제가 부른다. */
+        /** @brief 번호 @p index 의 읽기 표 칸에 @p buffer 를 공개합니다(0 이면 비운다). `_bindless._mutex` 를 배타로 쥔 등록 · 해제가 부른다. */
         void publishBufferReadSlot( RHIDescriptorIndex index, bool bUAV, RHIBufferHandle buffer, uint32 sliceOffset = 0, uint32 sliceSize = 0 );
         /** @brief 지금 열려 있는 프레임 세그먼트 버퍼입니다. 프레임 밖이면 VK_NULL_HANDLE 입니다. */
         VkCommandBuffer currentCommandBuffer() const;
@@ -772,9 +772,6 @@ namespace sw
         }
         /** @brief `recordReadbackCopy` 의 장벽 몸통입니다(TRANSFER_WRITE → HOST_READ). 되읽기 복사는 `recordReadbackCopy` 로만 기록한다. */
         static void recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size );
-        /** @brief UAV 번호 @p index 가 든 표입니다(RW 텍스처 배열 칸 수 미만이면 텍스처 표, 아니면 버퍼 표 — `_uavRegistry` 설명). */
-        RHIBindlessRegistry<RHIBindlessResourceEntry>& findUAVRegistry( RHIDescriptorIndex index );
-
         /**
          * @brief 텍스처를 `targetLayout` 으로 전이합니다. 확인, 배리어, 기록이 한 덩어리입니다.
          * @details "현재 레이아웃을 읽고, 배리어를 쏘고, 레코드를 갱신" 하는 세 동작을 호출 지점에서 따로 하지 않는다.
@@ -1020,7 +1017,7 @@ namespace sw
          * @details `createTextureNative` 가 서술의 배치 칸(`RHITextureDesc::_placement`)에서 힙을 찾아 넘긴다(DX12 `createTextureResource` 와 같다).
          */
         RHITextureHandle createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes );
-        /** @brief 등록표에서 비운 텍스처 번호를 GPU 펜스 뒤에 더미로 되돌리고 빈 목록에 넣습니다(`_bindlessMutex` 를 쥔 채로 부릅니다). */
+        /** @brief 등록표에서 비운 텍스처 번호를 GPU 펜스 뒤에 더미로 되돌리고 빈 목록에 넣습니다(`_bindless._mutex` 를 쥔 채로 부릅니다). */
         void scheduleTextureBindlessIndexFree( RHIDescriptorIndex index );
         /** @brief 버퍼 인덱스(SRV/CB 또는 UAV)를 GPU 펜스 뒤에 프리리스트로 돌려보냅니다. 부르기 전에 원본 테이블은 비워 둡니다. */
         void deferFreeBufferIndex( RHIDescriptorIndex index, bool bUAV );
@@ -1220,24 +1217,19 @@ namespace sw
         /// @brief 프레임 스트림 컨텍스트(백버퍼 패스, Present, 프레임 세그먼트)가 쓰는 기록 상태입니다. 리스트는
         /// 각자 자기 것을 가지므로, 여기 있는 것은 "디바이스가 직접 여는 버퍼" 전용입니다.
         VulkanRecordingState _recordingState;
-        /// @brief 디스크립터 레지스트리를 보호합니다. 커맨드 기록 경로가 인덱스로 이 목록들을 읽는 동안
-        /// register/unregister 가 resize 로 재할당하면 기록 스레드가 쓰레기를 읽습니다
-        /// (gv_useRenderThread 기본 true 라 렌더 스레드와 게임 스레드 사이에서 이미 성립하는 레이스).
-        /// 읽기는 공유 락이라 서로를 막지 않습니다.
-        mutable RHIBindlessMutex _bindlessMutex;
-
-        /// @brief SRV/CB 버퍼 번호 → 원본 버퍼(`_bindlessMutex` 아래). 디스크립터는 그리는 순간 슬롯 세트에 쓰므로 비운 번호도 이 프레임이 끝난 뒤 다시 낸다(`RHIBindlessReuse::AfterFence`).
-        RHIBindlessRegistry<RHIBufferHandle, RHIBindlessBufferOwnerOf> _bufferRegistry;
         /**
-         * @brief UAV 번호 → 원본(`_bindlessMutex` 아래). 번호 공간은 버퍼 UAV 와 RW 텍스처가 하나로 쓰되 구간을 나눈다 — RW 텍스처는 그 배열 칸 수
-         *        (`kBindlessStorageImageCount`) 미만, 버퍼 UAV 는 그 위다. 한 발급기를 나누면 버퍼 UAV 가 1024 개를 넘게 살 때 텍스처 번호가 배열 밖으로 나가 등록이 줄줄이 실패했다.
-         *        표를 고르는 것은 `findUAVRegistry` 하나다. 칸 값은 버퍼 UAV 면 `_buffer`, RW 텍스처 배열 원소(set 1 binding 3)면 `_texture` 다(구간 칸은 0).
+         * @brief bindless 등록표 셋과 잠금입니다. 커맨드 기록 경로가 번호로 표를 읽는 동안 register/unregister 가 resize 로 재할당하면 기록 스레드가
+         *        쓰레기를 읽는다. 비운 번호는 펜스 뒤에 다시 낸다(`RHIBindlessReuse::AfterFence` — 디스크립터는 그리는 순간 슬롯 세트에 쓴다).
+         * @details `_texture` 는 set 1 binding 0 배열 원소 → 텍스처(등록마다 새 번호라 다른 쪽의 해제가 내 번호를 놓지 않는다), `_buffer` 는 SRV/CB 번호 → 원본 버퍼,
+         *          `_uav` 는 UAV 번호 → 원본이다(버퍼 UAV 면 `_buffer`, RW 텍스처 배열 원소(set 1 binding 3)면 `_texture`, 구간 칸은 0).
+         *          UAV 번호 공간은 구간을 나눈다 — RW 텍스처는 배열 칸 수(`kBindlessStorageImageCount`) 미만이라 `_textureUAVIndexAllocator` 가, 버퍼 UAV 는 그 위라
+         *          `_uav` 의 발급기가 낸다. 발급기 하나를 나누면 버퍼 UAV 가 1024 개를 넘게 살 때 텍스처 번호가 배열 밖으로 나가 등록이 줄줄이 실패했다.
          */
-        RHIBindlessRegistry<RHIBindlessResourceEntry> _uavRegistry;
-        RHIBindlessRegistry<RHIBindlessResourceEntry> _textureUAVRegistry;
+        RHIBindlessState<RHITextureHandle, RHIBufferHandle, RHIBindlessResourceEntry, RHIBindlessTextureOwnerOf, RHIBindlessBufferOwnerOf, RHIBindlessReuse::AfterFence> _bindless;
+        RHIBindlessIndexAllocator                                                                                                                                        _textureUAVIndexAllocator; ///< RW 텍스처 배열 원소 번호(`_bindless._mutex` 아래)
         /**
          * @brief 기록 경로가 버퍼 번호로 읽는 원본 버퍼 핸들입니다(SRV/CB 와 UAV 각각, 번호마다 한 칸 · 크기 고정).
-         * @details 바인딩마다 `_bindlessMutex` 읽기 락과 등록표 · 상수 버퍼 크기 해시 맵을 거치던 것을 걷어 낸 자리다(DX12 `BindlessReadSlot` 과 같은 모양).
+         * @details 바인딩마다 `_bindless._mutex` 읽기 락과 등록표 · 상수 버퍼 크기 해시 맵을 거치던 것을 걷어 낸 자리다(DX12 `BindlessReadSlot` 과 같은 모양).
          *          쓰기(등록 · 해제)는 배타 락 아래에서 하고 읽기는 락 없이 acquire 로 본다. 해제와 겹친 읽기가 옛 핸들을 받아도 핸들 표의 세대가 지운 버퍼를 가리고,
          *          버퍼 메모리는 GPU 펜스 뒤에 놓인다. 표가 늘지 않으므로 게임 스레드의 등록이 기록과 겹쳐도 읽는 쪽 참조가 매달리지 않는다.
          */
@@ -1250,11 +1242,8 @@ namespace sw
         /// @brief PSO 호환 렌더 패스, 합성 프레임버퍼, desc 렌더 패스 캐시입니다. Vulkan 만 가지고 있습니다(스왑체인 RP 는 스왑체인이 든다 — `VulkanRHISwapChain::getRenderPass`).
         VulkanRHIRenderPassCache _renderPassCache;
 
-        /// @brief 텍스처 번호(set 1 binding 0 배열 원소) → 그 번호를 가진 텍스처(`_bindlessMutex` 아래). 등록마다 새 번호이고(다른 쪽의 해제가 내 번호를 놓지 않는다),
-        ///        텍스처별 번호 목록은 등록표가 든다(`releaseTexture`). 비운 번호는 펜스 뒤에 원소를 더미로 되돌리고 다시 낸다(`RHIBindlessReuse::AfterFence`).
-        RHIBindlessRegistry<RHITextureHandle, RHIBindlessTextureOwnerOf> _textureRegistry;
-        RHIDescriptorRingMirror                                          _bindlessRingMirror; ///< 산 텍스처 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(`_bindlessMutex` 아래 — R-6)
-        RHIDescriptorRingMirror                                          _storageRingMirror;  ///< RW 텍스처 원소를 링 슬롯마다 그 차례에 쓰도록 예약한다(`_bWriteAllRingSetsNow` 가 거짓인 장치만)
+        RHIDescriptorRingMirror _bindlessRingMirror; ///< 산 텍스처 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(`_bindless._mutex` 아래 — R-6)
+        RHIDescriptorRingMirror _storageRingMirror;  ///< RW 텍스처 원소를 링 슬롯마다 그 차례에 쓰도록 예약한다(`_bWriteAllRingSetsNow` 가 거짓인 장치만)
 
         /// @brief set 1(텍스처 배열)을 프레임 링 슬롯마다 한 벌 둔다(감사 R-6). 커맨드 버퍼마다 이번 슬롯의 것을 한 번 바인딩한다(`getTextureSet`).
         VkDescriptorSet _arrTextureSet[constant::render::kMaxFrameCountInFlight];

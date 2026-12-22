@@ -93,7 +93,7 @@ namespace sw
                 // 백엔드마다 꼴이 같아야 셰이더가 한 벌이다.
                 if ( buffer != nullptr && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
                 {
-                    UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+                    UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
                     _mapStructuredStride[buffer] = D3D12RHIDevice::kRawViewStride;
                 }
                 return buffer;
@@ -172,7 +172,7 @@ namespace sw
             pRecord->_bTrackedState = SW_TRUE;
         {
             // 등록(registerBindlessBufferSRV · registerBindlessBufferUAV)이 같은 배타 락 안에서 읽는다. 다른 스레드의 생성과 겹쳐 재해시되지 않게 한다.
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _mapStructuredStride[handle] = elementSize;
         }
         return handle;
@@ -702,25 +702,24 @@ namespace sw
         // 렌더 스레드의 기록 상태(`_frameStreamState` 의 묶인 정점 · 인덱스 버퍼)는 여기서 지우지 않는다. 이 함수는 게임 스레드에서도 불리는데 그 값은
         // 렌더 스레드만 쓴다(여기서 쓰면 경쟁이다). 핸들은 세대가 있어 다시 쓰이지 않으므로, 지운 핸들은 드로우의 `resolveBuffer` 가 null 로
         // 풀어 건너뛴다.
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
-        _mapStructuredStride.erase( buffer );
         // 상수 버퍼는 매핑한 채 놓는다(D3D12 는 매핑한 자원을 그대로 놓아도 된다 — 자원은 GPU 펜스 뒤에 사라진다). 레코드는 미러의 칸 잠금 안에서 거둔다: 진행 중인 쓰기가 그 잠금 안에서 레코드를 읽는다.
         D3D12RHIDevice::BufferRecord taken{};
         bool                         bTaken{ false };
-        _constantBufferMirror.remove( buffer, [&]()
-        { bTaken = _gpuBuffers.take( buffer, taken ); } );
+        {
+            // 레코드 거두기도 bindless 배타 락 안이다 — 읽기 칸 공개(`publishBindlessReadSlot`)가 그 락 안에서 버퍼 레코드를 읽는다.
+            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+            _mapStructuredStride.erase( buffer );
+            _constantBufferMirror.remove( buffer, [&]()
+            { bTaken = _gpuBuffers.take( buffer, taken ); } );
+        }
         if ( bTaken == false )
             return false;
         Microsoft::WRL::ComPtr<ID3D12Resource> owned = std::move( taken._resource );
 
-        // 이 버퍼의 번호를 모두 놓는다(다섯 백엔드 같은 계약 — 위 `registryLock` 아래). 예전에는 값만 지우고 번호를 돌려받지 않아 힙 칸이 샜다.
+        // 이 버퍼의 번호를 모두 놓는다(다섯 백엔드 같은 계약). 예전에는 값만 지우고 번호를 돌려받지 않아 힙 칸이 샜다.
         const auto deferFree = [this]( RHIDescriptorIndex index )
-        {
-            retireBindlessReadSlot( index );
-            deferFreeBindlessIndex( index );
-        };
-        _srvRegistry.releaseBuffer( RHIBindlessReuse::AfterFence, buffer, deferFree );
-        _uavRegistry.releaseBuffer( RHIBindlessReuse::AfterFence, buffer, deferFree );
+        { deferFreeBindlessIndex( index ); };
+        _bindless.releaseOwnedBy( buffer, deferFree, deferFree );
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;
@@ -981,21 +980,9 @@ namespace sw
 
         // 이 텍스처에 발급한 bindless 번호는 파괴가 모두 놓는다(DX11 · GL · Vulkan 과 같은 규칙 — IRHIDevice::registerBindlessTexture). 남겨 두면 등록한 쪽이 해제를
         // 잊거나 늦게 한 번호가 새고, 늦은 해제가 이미 다른 리소스에 다시 발급된 번호를 놓는다.
-        vector<RHIDescriptorIndex> listFreedIndex;
-        {
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-            const auto                   collect = [this, &listFreedIndex]( RHIDescriptorIndex index )
-            {
-                retireBindlessReadSlot( index );
-                listFreedIndex.push_back( index );
-            };
-            _srvRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, collect );
-            _uavRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, collect );
-        }
-        for ( const RHIDescriptorIndex index : listFreedIndex )
-        {
-            deferFreeBindlessIndex( index );
-        }
+        const auto deferFree = [this]( RHIDescriptorIndex index )
+        { deferFreeBindlessIndex( index ); };
+        _bindless.releaseOwnedBy( texture, deferFree, deferFree );
 
         // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6). 같은 핸들이 다시 쓰이지 않도록 표의 칸도 지운다.
         outReleased._transferSerial = findTextureTransferSerial( texture );
@@ -1064,7 +1051,7 @@ namespace sw
         if ( pResource == nullptr )
             return kInvalidDescriptorIndex;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
         const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
@@ -1084,7 +1071,7 @@ namespace sw
         if ( pResource == nullptr )
             return kInvalidDescriptorIndex;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
         const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
@@ -1138,7 +1125,7 @@ namespace sw
         if ( pResource == nullptr )
             return kInvalidDescriptorIndex;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
         const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
@@ -1148,7 +1135,8 @@ namespace sw
 
     bool D3D12RHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        return releaseBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index );
+        return _bindless.releaseBuffer( index, [this]( RHIDescriptorIndex freed )
+        { deferFreeBindlessIndex( freed ); } );
     }
 
     bool D3D12RHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
@@ -1157,10 +1145,9 @@ namespace sw
         if ( pResource == nullptr )
             return false;
 
-        UniqueLock<RHIBindlessMutex>                  lock{ _bindlessMutex };
-        const D3D12RHIDevice::BindlessResourceRecord* pPrevious = _srvRegistry.find( index );
-        if ( pPrevious == nullptr || pPrevious->_entry._texture == nullptr )
-            return false; // 산 텍스처 번호가 아니다(버퍼 번호를 텍스처로 다시 묶지 않는다)
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        if ( _bindless._texture.isLive( index ) == false )
+            return false; // 산 텍스처 번호가 아니다(버퍼 번호는 다른 표라 다시 묶이지 않는다)
 
         const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = makeBindlessTextureDesc( pResource );
         // 오프라인 뷰는 지금 덮는다 — 슬롯 테이블은 기록 때 복사해 가고 병렬 기록 중에는 여기 오지 않는다. 셰이더 가시 사본은 진행 중 프레임이 읽으므로
@@ -1169,7 +1156,7 @@ namespace sw
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
         D3D12RHIDevice::BindlessResourceRecord record{ pResource, handle._cpu, handle._offline };
         record._entry._texture = texture;
-        if ( _srvRegistry.rebind( index, record ) == false )
+        if ( _bindless._texture.rebind( index, record ) == false )
             return false;
         publishBindlessReadSlot( index, RHIBindlessReadRegistry::ShaderResource, record );
         _bindlessRingMirror.recordRewrite( index );
@@ -1179,8 +1166,7 @@ namespace sw
     RHITextureSRVIndex D3D12RHIDevice::reserveBindlessTextureIndexNative()
     {
         // 힙 번호 발급기만 건드린다 — 뷰 · 읽기 칸은 그대로라 기록 경로가 읽는 상태를 바꾸지 않는다(어느 스레드든).
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHITextureSRVIndex{ acquireBindlessIndex( lock ) };
+        return RHITextureSRVIndex{ _bindless.reserveTextureIndex() };
     }
 
     bool D3D12RHIDevice::activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
@@ -1189,8 +1175,9 @@ namespace sw
         if ( pResource == nullptr )
             return false;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        if ( _srvRegistry.isLive( index ) || _uavRegistry.isLive( index ) )
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const bool                   bReadLive = _bindless._texture.isLive( index ) || _bindless._buffer.isLive( index );
+        if ( bReadLive || _bindless._uav.isLive( index ) )
             return false;
         const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = makeBindlessTextureDesc( pResource );
         // 새 번호다(예약은 펜스 뒤에야 다시 나간 번호를 준다) — 등록과 같이 힙 · 오프라인 뷰를 쓰고 모든 링 사본에 복사한다(`writeBindlessRecord`).
@@ -1204,26 +1191,15 @@ namespace sw
     bool D3D12RHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
         // DX12 는 텍스처와 버퍼가 같은 셰이더 가시 힙을 나눠 쓰므로 인덱스 공간이 하나다.
-        return releaseBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index );
-    }
-
-    bool D3D12RHIDevice::releaseBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index )
-    {
-        UniqueLock<RHIBindlessMutex>                                 lock{ _bindlessMutex };
-        RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target = registry == RHIBindlessReadRegistry::UnorderedAccess ? _uavRegistry : _srvRegistry;
-        // 이미 빈 슬롯을 다시 프리리스트에 넣으면 같은 인덱스가 두 리소스에 발급된다 — 등록표가 거절한다.
-        if ( target.release( index, RHIBindlessReuse::AfterFence ) == false )
-            return false;
-        retireBindlessReadSlot( index );
-        deferFreeBindlessIndex( index ); // 힙 인덱스 공간이 하나라 발급기도 하나다
-        return true;
+        return _bindless.releaseTexture( index, [this]( RHIDescriptorIndex freed )
+        { deferFreeBindlessIndex( freed ); } );
     }
 
     void D3D12RHIDevice::writeBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource,
                                               const BindlessHandleSet& handle, RHIBufferHandle buffer, RHITextureHandle texture, RHIBindlessLink link, uint32 sliceOffset )
     {
         RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target =
-            ( registry == RHIBindlessReadRegistry::UnorderedAccess ) ? _uavRegistry : _srvRegistry;
+            registry == RHIBindlessReadRegistry::UnorderedAccess ? _bindless._uav : ( texture != nullptr ? _bindless._texture : _bindless._buffer );
         D3D12RHIDevice::BindlessResourceRecord record{ pResource, handle._cpu, handle._offline };
         record._entry._buffer      = buffer;
         record._entry._texture     = texture;
@@ -1239,11 +1215,12 @@ namespace sw
 
     void D3D12RHIDevice::deferFreeBindlessIndex( RHIDescriptorIndex index )
     {
+        retireBindlessReadSlot( index ); // 기록 경로의 읽기 칸은 바로 비운다(부르는 쪽이 배타 락을 쥐고 있다)
         // 인덱스는 GPU 가 이 프레임까지의 커맨드를 다 읽은 뒤에야 재사용한다(언리얼의 지연 디스크립터 해제와 같다).
         // 즉시 프리리스트에 넣으면 같은 프레임에 등록된 새 리소스가 그 자리를 받아, 아직 실행 중인 리스트가 새 리소스를 읽는다.
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, index]()
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindlessIndexAllocator.free( index );
         } ) );
     }
@@ -1257,7 +1234,7 @@ namespace sw
         // UAV 도 SRV/CBV 와 같은 힙 인덱스 공간을 쓴다. 셰이더가 RWStructuredBuffer<T> name[] 을 이 인덱스로
         // 고르고, 루트 시그니처의 UAV 무제한 범위가 힙 시작(offset 0)을 가리키므로 인덱스 = 힙 슬롯이어야 한다
         // (UAV 목록 안의 순번을 돌려주면 안 된다).
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
         const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
@@ -1297,7 +1274,7 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         // 텍스처 UAV 도 같은 힙 인덱스 공간이다. 셰이더가 RWTexture2D g_SwBindlessRWTex2D[] (u0 space1) 을 이 인덱스로 고른다.
-        UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
         const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
@@ -1318,7 +1295,8 @@ namespace sw
 
     bool D3D12RHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return releaseBindlessRecord( RHIBindlessReadRegistry::UnorderedAccess, index );
+        return _bindless.releaseUAV( index, [this]( RHIDescriptorIndex freed )
+        { deferFreeBindlessIndex( freed ); } );
     }
 
     RHIPipelineStateHandle D3D12RHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )

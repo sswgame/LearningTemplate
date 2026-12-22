@@ -1,6 +1,6 @@
 /**
  * @file RHIBindlessState.h
- * @brief 번호를 기록 때 자원으로 푸는 백엔드(DX11 · GL · WebGPU)의 bindless 번호 공간 셋과 그 잠금입니다.
+ * @brief 그래픽 백엔드의 bindless 번호 공간 셋(텍스처 · 버퍼 · UAV)과 그 잠금입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -14,16 +14,18 @@ namespace sw
     /**
      * @struct RHIBindlessState
      * @brief 텍스처 SRV · 버퍼 · UAV 등록표 셋과 그것을 지키는 잠금입니다. 등록 · 해제 · 예약은 배타, 읽기(바인딩 · 생존 진단 · 점유)는 공유 잠금이다.
-     * @details 이 백엔드들은 기록 때 번호를 뷰 · 이름으로 풀므로 비운 번호를 바로 다시 쓴다(`RHIBindlessReuse::Immediately`). 등록 · 다시 묶기 · 해제 · 예약 · 생존 · 점유는
-     *          백엔드마다 글자까지 같아 잠금과 함께 여기 둔다. 백엔드는 칸 값만 정해 넘긴다(기록 경로의 칸 읽기 · 장치 종료의 비우기만 `_mutex` 를 직접 쥔다).
-     *          Vulkan(해제가 펜스 뒤 · UAV 표 둘)과 DX12(SRV/CBV 한 표 · CPU 핸들)는 모양이 달라 쓰지 않는다. 언리얼 `FRHIDescriptorAllocator` 처럼 번호 관리를 백엔드 밖 한 곳에 둔다.
+     * @details @p TReuse 는 비운 번호를 다시 내는 때다. 기록 때 번호를 자원으로 푸는 백엔드(DX11 · GL · WebGPU)는 `Immediately`, 디스크립터 힙 · 세트를
+     *          GPU 가 읽는 백엔드(DX12 · Vulkan)는 `AfterFence` 다. `AfterFence` 의 해제는 펜스 뒤 회수를 맡는 콜백을 받는 꼴만 컴파일된다 — 콜백 없는
+     *          꼴로는 번호를 비울 수 없다. 디스크립터를 쓰는 등록 · 다시 묶기는 백엔드가 `_mutex` 를 직접 쥐고 표를 부른다(쓰기와 표 갱신이 한 임계 구역).
+     *          언리얼 `FRHIDescriptorAllocator` 처럼 번호 관리를 백엔드 밖 한 곳에 둔다.
      */
-    template <typename TTextureEntry, typename TBufferEntry, typename TUAVEntry, typename TTextureOwnerOf = RHIBindlessOwnerOf<TTextureEntry>>
+    template <typename TTextureEntry, typename TBufferEntry, typename TUAVEntry, typename TTextureOwnerOf = RHIBindlessOwnerOf<TTextureEntry>,
+              typename TBufferOwnerOf = RHIBindlessOwnerOf<TBufferEntry>, RHIBindlessReuse TReuse = RHIBindlessReuse::Immediately>
     struct RHIBindlessState
     {
         mutable RHIBindlessMutex                            _mutex;
         RHIBindlessRegistry<TTextureEntry, TTextureOwnerOf> _texture;
-        RHIBindlessRegistry<TBufferEntry>                   _buffer;
+        RHIBindlessRegistry<TBufferEntry, TBufferOwnerOf>   _buffer;
         RHIBindlessRegistry<TUAVEntry>                      _uav;
 
         // 집합체로 두면 `_bindless{}` 가 표를 복사 목록 초기화해 explicit 생성자를 고르지 못한다 — 표마다 직접 초기화한다.
@@ -34,6 +36,22 @@ namespace sw
             , _uav{}
         {
         }
+        /** @brief 표마다 디스크립터 배열 크기가 있는 백엔드(Vulkan)입니다. UAV 표는 [@p uavFirstIndex, @p uavCapacity) 를 낸다. */
+        RHIBindlessState( uint32 textureCapacity, uint32 bufferCapacity, uint32 uavCapacity, uint32 uavFirstIndex )
+            : _mutex{}
+            , _texture{ textureCapacity }
+            , _buffer{ bufferCapacity }
+            , _uav{ uavCapacity, uavFirstIndex }
+        {
+        }
+        /** @brief 표 셋이 번호 공간 하나(힙 하나)를 나누는 백엔드(DX12)입니다. @p sharedAllocator 는 이 객체보다 오래 살고 비우기는 그 주인이 한다. */
+        explicit RHIBindlessState( RHIBindlessIndexAllocator& sharedAllocator )
+            : _mutex{}
+            , _texture{ sharedAllocator }
+            , _buffer{ sharedAllocator }
+            , _uav{ sharedAllocator }
+        {
+        }
 
         /** @brief 텍스처 칸 @p entry 를 등록합니다. 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex registerTexture( const TTextureEntry& entry ) { return allocateIn( _texture, entry ); }
@@ -42,11 +60,41 @@ namespace sw
         /** @brief UAV 칸 @p entry 를 등록합니다. 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex registerUAV( const TUAVEntry& entry ) { return allocateIn( _uav, entry ); }
         /** @brief 텍스처 번호 @p index 를 비웁니다. 산 칸이 아니면(이중 해제 · 다른 공간의 번호) false 다. */
-        [[nodiscard]] bool releaseTexture( RHIDescriptorIndex index ) { return releaseIn( _texture, index ); }
+        [[nodiscard]] bool releaseTexture( RHIDescriptorIndex index )
+        {
+            static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백을 받는 꼴을 쓴다" );
+            return releaseIn( _texture, index, []( RHIDescriptorIndex ) {} );
+        }
         /** @brief 버퍼 번호 @p index 를 비웁니다. 산 칸이 아니면 false 다. */
-        [[nodiscard]] bool releaseBuffer( RHIDescriptorIndex index ) { return releaseIn( _buffer, index ); }
+        [[nodiscard]] bool releaseBuffer( RHIDescriptorIndex index )
+        {
+            static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백을 받는 꼴을 쓴다" );
+            return releaseIn( _buffer, index, []( RHIDescriptorIndex ) {} );
+        }
         /** @brief UAV 번호 @p index 를 비웁니다. 산 칸이 아니면 false 다. */
-        [[nodiscard]] bool releaseUAV( RHIDescriptorIndex index ) { return releaseIn( _uav, index ); }
+        [[nodiscard]] bool releaseUAV( RHIDescriptorIndex index )
+        {
+            static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백을 받는 꼴을 쓴다" );
+            return releaseIn( _uav, index, []( RHIDescriptorIndex ) {} );
+        }
+        /** @brief 텍스처 번호를 비우고, 비웠으면 같은 배타 잠금 아래에서 @p fnFreed( index ) 를 부릅니다(`AfterFence` 의 회수 예약). */
+        template <typename FnFreed>
+        [[nodiscard]] bool releaseTexture( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        {
+            return releaseIn( _texture, index, fnFreed );
+        }
+        /** @brief 버퍼 번호 판입니다. */
+        template <typename FnFreed>
+        [[nodiscard]] bool releaseBuffer( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        {
+            return releaseIn( _buffer, index, fnFreed );
+        }
+        /** @brief UAV 번호 판입니다. */
+        template <typename FnFreed>
+        [[nodiscard]] bool releaseUAV( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        {
+            return releaseIn( _uav, index, fnFreed );
+        }
         /** @brief 산 텍스처 번호 @p index 가 @p entry 를 가리키게 합니다(`RHIBindlessRegistry::rebind`). */
         [[nodiscard]] bool rebindTexture( RHIDescriptorIndex index, const TTextureEntry& entry )
         {
@@ -69,33 +117,51 @@ namespace sw
         /** @brief UAV 번호 @p index 의 칸 사본입니다. 산 칸이 아니면 빈 값이다. */
         [[nodiscard]] TUAVEntry findUAV( RHIUnorderedAccessIndex index ) const { return findIn( _uav, index ); }
         /**
-         * @brief 버퍼 @p buffer 가 가진 버퍼 · UAV 번호를 모두 비웁니다(버퍼를 부술 때 — 백엔드 셋의 같은 계약, `IRHIDevice::registerBindlessTexture`).
+         * @brief 버퍼 @p buffer 가 가진 버퍼 · UAV 번호를 모두 비웁니다(버퍼를 부술 때 — 백엔드 공통 계약, `IRHIDevice::registerBindlessTexture`).
          * @details 같은 배타 잠금 아래에서 @p fnUnderLock() 을 부른다. 잠금 밖으로 빼면 경쟁인 일(WebGPU 의 파괴 시리얼)이 쓴다.
          *          놓친 표가 있으면 번호가 부순 자원을 가리킨 채 남으므로 표 둘을 한 자리에서 놓는다.
          */
         template <typename FnUnderLock>
         void releaseOwnedBy( RHIBufferHandle buffer, FnUnderLock&& fnUnderLock )
         {
+            static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-            _uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+            _buffer.releaseBuffer( TReuse, buffer, ignore );
+            _uav.releaseBuffer( TReuse, buffer, ignore );
             fnUnderLock();
         }
         /** @brief 텍스처 @p texture 가 가진 텍스처 · UAV 번호를 모두 비웁니다(텍스처를 부술 때). @p fnUnderLock 은 버퍼 판과 같다. */
         template <typename FnUnderLock>
         void releaseOwnedBy( RHITextureHandle texture, FnUnderLock&& fnUnderLock )
         {
+            static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            _uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
+            _texture.releaseTexture( TReuse, texture, ignore );
+            _uav.releaseTexture( TReuse, texture, ignore );
             fnUnderLock();
         }
         template <typename THandle>
         void releaseOwnedBy( THandle handle )
         {
             releaseOwnedBy( handle, []() {} );
+        }
+        /** @brief 버퍼의 번호를 모두 비우며 비운 칸마다 @p fnFreedBuffer · @p fnFreedUAV( index ) 를 배타 잠금 아래에서 부릅니다(`AfterFence` 의 회수 예약). */
+        template <typename FnFreedBuffer, typename FnFreedUAV>
+        void releaseOwnedBy( RHIBufferHandle buffer, FnFreedBuffer&& fnFreedBuffer, FnFreedUAV&& fnFreedUAV )
+        {
+            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            _buffer.releaseBuffer( TReuse, buffer, fnFreedBuffer );
+            _uav.releaseBuffer( TReuse, buffer, fnFreedUAV );
+        }
+        /** @brief 텍스처 판입니다. */
+        template <typename FnFreedTexture, typename FnFreedUAV>
+        void releaseOwnedBy( RHITextureHandle texture, FnFreedTexture&& fnFreedTexture, FnFreedUAV&& fnFreedUAV )
+        {
+            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            _texture.releaseTexture( TReuse, texture, fnFreedTexture );
+            _uav.releaseTexture( TReuse, texture, fnFreedUAV );
         }
         /** @brief 텍스처 번호 하나만 받습니다(칸 값은 그대로라 기록 경로의 풀이에 닿지 않는다 — 어느 스레드든). 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex reserveTextureIndex()
@@ -131,11 +197,14 @@ namespace sw
             ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
             return registry.get( index );
         }
-        template <typename TRegistry>
-        bool releaseIn( TRegistry& registry, RHIDescriptorIndex index )
+        template <typename TRegistry, typename FnFreed>
+        bool releaseIn( TRegistry& registry, RHIDescriptorIndex index, FnFreed&& fnFreed )
         {
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
-            return registry.release( index, RHIBindlessReuse::Immediately );
+            if ( registry.release( index, TReuse ) == false )
+                return false;
+            fnFreed( index );
+            return true;
         }
     };
 } // namespace sw

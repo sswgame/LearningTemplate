@@ -18,7 +18,7 @@ namespace sw
      * @brief 다시 쓴 번호를 링 슬롯마다 예약하고, 링이 그 슬롯에 들어온 직후(앞 사용의 펜스를 지난 뒤, 기록 전)에만 그 슬롯의 사본에 쓰게 합니다.
      * @details 네이티브 bindless(DX12 · Vulkan)는 디스크립터 표를 링 슬롯마다 한 벌 둔다. 진행 중인 커맨드가 읽는 디스크립터를 덮으면 정의되지 않은 동작이라
      *          산 번호 다시 쓰기는 등록표 값만 바꾸고 이 미러에 예약한다. 같은 번호를 여러 번 예약해도 슬롯마다 한 번만 쓴다(등록표의 지금 값으로).
-     *          `RHIConstantBufferMirror`(상수 버퍼의 슬롯 채우기)와 같은 자리다. 잠금은 갖지 않는다 — 쓰는 쪽의 `_bindlessMutex` 아래에서 부른다.
+     *          `RHIConstantBufferMirror`(상수 버퍼의 슬롯 채우기)와 같은 자리다. 잠금은 갖지 않는다 — 쓰는 쪽의 `_bindless._mutex` 아래에서 부른다.
      */
     class RHIDescriptorRingMirror
     {

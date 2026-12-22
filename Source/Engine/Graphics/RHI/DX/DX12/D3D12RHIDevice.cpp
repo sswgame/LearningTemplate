@@ -109,8 +109,7 @@ namespace sw
         , _validationCallbackCookie{ 0 }
         , _frameStreamState{}
         , _bindlessIndexAllocator{ kBindlessDescriptorCapacity, kNullTextureBindlessIndex + 1 }
-        , _srvRegistry{ _bindlessIndexAllocator }
-        , _uavRegistry{ _bindlessIndexAllocator }
+        , _bindless{ _bindlessIndexAllocator }
         , _arrBindlessReadSlot{ makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>() }
         , _rtvDescriptorSize{ 0 }
         , _cbvDescriptorSize{ 0 }
@@ -321,11 +320,11 @@ namespace sw
     {
         // 미러를 비우므로 배타 락이다(rebind 가 같은 락 아래에서 예약한다). 죽은 번호(그 사이 해제)는 건너뛴다 — 번호는 펜스 뒤에야 다시 나간다.
         const ScopedDeferredLog      deferredLog;
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
         const uint32                 slot = _frameFenceRing.getRecordingSlot();
         _bindlessRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
-            if ( _srvRegistry.isLive( index ) )
+            if ( _bindless._texture.isLive( index ) ) // 예약된 다시 쓰기는 텍스처 다시 묶기뿐이다
             {
                 copyBindlessDescriptorToRingSlot( slot, index );
                 SW_PROFILE_COUNT( "RT.Bindless.mirrorWrites", 1 );
@@ -1297,10 +1296,11 @@ namespace sw
             track = BreadcrumbTrack{};
         }
         _pipelineStates.clear();
-        _srvRegistry.clear();
-        _uavRegistry.clear();
+        _bindless._texture.clear();
+        _bindless._buffer.clear();
+        _bindless._uav.clear();
         {
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _bindlessRingMirror.clear();
         }
         _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
@@ -2154,9 +2154,7 @@ namespace sw
 
     void D3D12RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        out.addReadRegistry( _srvRegistry.getOccupancy() ); // SRV/CBV 표 하나에 텍스처 · 버퍼가 섞인다. 등록표가 주인 종류로 나눠 센다
-        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+        _bindless.collectOccupancy( out );
     }
 
     void D3D12RHIDevice::beginFrameInternal()
@@ -2586,7 +2584,7 @@ namespace sw
 
     bool D3D12RHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        // 락이 없다(L-1). 드로우마다 묻는 진단이 `_bindlessMutex` 읽기 락을 잡던 자리다. 기록 경로와 같은 고정 표를 본다(종류까지, `RHIBindlessReadSlot::isLive`).
+        // 락이 없다(L-1). 드로우마다 묻는 진단이 `_bindless._mutex` 읽기 락을 잡던 자리다. 기록 경로와 같은 고정 표를 본다(종류까지, `RHIBindlessReadSlot::isLive`).
         return index < kBindlessDescriptorCapacity && _arrBindlessReadSlot.get()[index].isLive( space );
     }
 
