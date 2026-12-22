@@ -97,7 +97,7 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, ConnectsAndDisconnects )
     _settings._onlineRequestRetryLimit     = 3;
     unique_ptr<IStreamTransport> transport = rig._network.createTransport();
     {
-        const auto result = _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( rig._server._port ) );
+        const expected<void> result = _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( rig._server._port ) );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     for ( int32 round = 0; round < 8; ++round )

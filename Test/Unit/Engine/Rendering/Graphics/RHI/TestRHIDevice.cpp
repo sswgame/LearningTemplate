@@ -459,7 +459,7 @@ SW_TEST_CASE( RHINativeHandlesTest, QueryRejectsAnotherLayoutAndFillsTheMatching
     // 컨텍스트 콜백도 같은 종류 확인을 거친다.
     RHINativeHandles otherBackend{};
     uint32           contextVisitCount{ 0 };
-    const auto       countVisit = SW_DELEGATE_LAMBDA( RHINativeContextVisitor, [&contextVisitCount]( void* /*pContext*/ )
+    const RHINativeContextVisitor countVisit = SW_DELEGATE_LAMBDA( RHINativeContextVisitor, [&contextVisitCount]( void* /*pContext*/ )
           { ++contextVisitCount; } );
     SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::Vulkan, otherBackend ) );
     SW_EXPECT_TRUE( device.tryGetNativeTexturePointer( RHIBackend::DirectX11, RHITextureHandle{ 1 } ) == nullptr );

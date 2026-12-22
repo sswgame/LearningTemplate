@@ -222,7 +222,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailabl
 SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
 {
     AdminToolSubsystem session;
-    const auto         failed1 = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
+    const expected<void> failed1 = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );

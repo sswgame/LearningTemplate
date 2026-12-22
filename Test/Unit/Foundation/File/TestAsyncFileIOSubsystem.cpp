@@ -433,16 +433,16 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
 
         std::thread::id     openThreadID{};
         sw::AsyncReadResult rangeResult{};
-        const auto          onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID]( const sw::DiskPath& filePath )
+        const sw::AsyncFileOpenDelegate     onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID]( const sw::DiskPath& filePath )
         {
             openThreadID = std::this_thread::get_id();
             return sw::AsyncFileHandle::open( filePath );
         } );
-        const auto          onComplete    = SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
+        const sw::AsyncReadCompleteDelegate onComplete    = SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
                     {
             rangeResult = std::move( result );
         } );
-        const auto          onOpenMissing = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, []( const sw::DiskPath& )
+        const sw::AsyncFileOpenDelegate     onOpenMissing = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, []( const sw::DiskPath& )
         {
             return sw::AsyncFileHandle{};
         } );

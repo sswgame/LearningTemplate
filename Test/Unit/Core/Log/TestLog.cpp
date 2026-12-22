@@ -1253,7 +1253,7 @@ SW_TEST_CASE( LogTest, FatalFormatCarriesTheCallSite )
     const auto readFormat = []( sw::FatalFormat format )
     { return format; };
     const int32 expectedLine = __LINE__ + 1;
-    const auto  format       = readFormat( "value %#" );
+    const sw::FatalFormat format       = readFormat( "value %#" );
     SW_EXPECT_EQUAL( expectedLine, format._location._line );
     SW_EXPECT_EQUAL( sw::string( __FILE__ ), sw::string( format._location._pFile ) );
     SW_EXPECT_EQUAL( sw::string( "value %#" ), sw::string( format._format ) );

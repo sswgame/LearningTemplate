@@ -2902,7 +2902,7 @@ namespace sw
 
         // 제출한 리스트가 바꾼 레이아웃은 실제로 일어났으므로 되돌릴 기록에서 뺀다.
         ScopedLock<mutex> layoutLock{ _droppedLayoutMutex };
-        VectorUtil::removeIf( _listDroppedFrameLayout, [listBuffer]( const auto& dropped )
+        VectorUtil::removeIf( _listDroppedFrameLayout, [listBuffer]( const VulkanPendingLayout& dropped )
         { return dropped._cmd == listBuffer; } );
     }
 

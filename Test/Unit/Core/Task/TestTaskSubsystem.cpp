@@ -1899,7 +1899,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsHeavyItemsAtTheFirstItem )
     SW_EXPECT_EQUAL( 1u, listCall.front().second );
     SW_EXPECT_TRUE( listCall.size() >= 3u );
     bool bRestInOneBlock = false;
-    for ( const auto& call : listCall )
+    for ( const std::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 64u )
             bRestInOneBlock = true;
@@ -1960,7 +1960,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
     SW_EXPECT_EQUAL( 0u, listCall.front().first );
     SW_EXPECT_EQUAL( 1u, listCall.front().second );
     bool bRestInOneBlock = false;
-    for ( const auto& call : listCall )
+    for ( const std::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 4000u )
             bRestInOneBlock = true;

@@ -304,24 +304,24 @@ SW_TEST_CASE( AbilityAttributeTest, HealthReadingNeedsBothAttributes )
 SW_TEST_CASE( AbilityEffectTest, InstantEffectsWriteTheBase )
 {
     Rig  rig;
-    auto pAdd = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pAdd = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pAdd, Rig::kHealth, AttributeModOp::Add, -10.0f, -5.0f );
     (void)rig.apply( pAdd, 3 ); // 레벨 3 = -10 + -5 × 2
     SW_EXPECT_EQUAL( 80.0f, rig.base( Rig::kHealth ) );
     SW_EXPECT_EQUAL( 80.0f, rig.current( Rig::kHealth ) );
     SW_EXPECT_EQUAL( 0u, rig._pAbilities->getActiveEffectCount() ); // 즉시 이펙트는 남지 않는다
 
-    auto pMultiply = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pMultiply = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pMultiply, Rig::kMana, AttributeModOp::Multiply, 2.0f );
     (void)rig.apply( pMultiply );
     SW_EXPECT_EQUAL( 100.0f, rig.base( Rig::kMana ) );
 
-    auto pDivide = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pDivide = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pDivide, Rig::kMana, AttributeModOp::Divide, 4.0f );
     (void)rig.apply( pDivide );
     SW_EXPECT_EQUAL( 25.0f, rig.base( Rig::kMana ) );
 
-    auto pOverride = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pOverride = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pOverride, Rig::kPower, AttributeModOp::Override, 7.0f );
     (void)rig.apply( pOverride );
     SW_EXPECT_EQUAL( 7.0f, rig.base( Rig::kPower ) );
@@ -331,7 +331,7 @@ SW_TEST_CASE( AbilityEffectTest, MissingAttributeIsWarnedAndSkipped )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectModifiesWhichObject" );
     Rig  rig;
-    auto pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pDef, hashed_string( "Nope" ), AttributeModOp::Add, 1.0f );
     (void)rig.apply( pDef );
 }
@@ -339,7 +339,7 @@ SW_TEST_CASE( AbilityEffectTest, MissingAttributeIsWarnedAndSkipped )
 SW_TEST_CASE( AbilityEffectTest, MagnitudeComesFromAttributesAndCallers )
 {
     Rig                   rig;
-    auto                  pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
     AbilityEffectModifier fromSource;
     fromSource._attribute            = Rig::kHealth;
     fromSource._magnitudeSource      = EffectMagnitudeSource::AttributeBased;
@@ -367,7 +367,7 @@ SW_TEST_CASE( AbilityEffectTest, UnsetCallerMagnitudeSkipsTheModifier )
 {
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectSetByCallerNotSet" );
     Rig                   rig;
-    auto                  pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
     AbilityEffectModifier byCaller;
     byCaller._attribute       = Rig::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
@@ -386,7 +386,7 @@ SW_TEST_CASE( AbilityEffectTest, NonFiniteBaseValueIsRefused )
     SW_EXPECT_LOG( "AbilitySystemComponent.EffectValueNotFinite" );
     Rig rig;
     SW_EXPECT_FALSE( rig._pAbilities->setAttributeBaseValue( Rig::kMana, std::nanf( "" ) ) );
-    auto                  pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
     AbilityEffectModifier byCaller;
     byCaller._attribute       = Rig::kMana;
     byCaller._magnitudeSource = EffectMagnitudeSource::SetByCaller;
@@ -403,7 +403,7 @@ SW_TEST_CASE( AbilityEffectTest, NonFiniteBaseValueIsRefused )
 SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
 {
     Rig  rig;
-    auto pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = rig.apply( pDef );
     SW_EXPECT_EQUAL( 15.0f, rig.current( Rig::kPower ) );
@@ -422,7 +422,7 @@ SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
 SW_TEST_CASE( AbilityEffectTest, InfiniteEffectLastsUntilRemoved )
 {
     Rig  rig;
-    auto pDef = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Infinite );
     Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = rig.apply( pDef );
     rig._pAbilities->advanceTime( GameSeconds{ 1000.0f } );
@@ -436,20 +436,20 @@ SW_TEST_CASE( AbilityEffectTest, InfiniteEffectLastsUntilRemoved )
 SW_TEST_CASE( AbilityEffectTest, ModifiersAggregateInAFixedOrder )
 {
     Rig  rig;
-    auto pMultiply = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pMultiply = Rig::makeEffect( EffectDurationPolicy::Infinite );
     Rig::addModifier( *pMultiply, Rig::kPower, AttributeModOp::Multiply, 2.0f );
-    auto pAdd = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pAdd = Rig::makeEffect( EffectDurationPolicy::Infinite );
     Rig::addModifier( *pAdd, Rig::kPower, AttributeModOp::Add, 5.0f );
     (void)rig.apply( pMultiply );
     (void)rig.apply( pAdd );
     SW_EXPECT_EQUAL( 30.0f, rig.current( Rig::kPower ) ); // ( 10 + 5 ) × 2
 
-    auto pDivide = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pDivide = Rig::makeEffect( EffectDurationPolicy::Infinite );
     Rig::addModifier( *pDivide, Rig::kPower, AttributeModOp::Divide, 3.0f );
     (void)rig.apply( pDivide );
     SW_EXPECT_EQUAL( 10.0f, rig.current( Rig::kPower ) );
 
-    auto pOverride = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pOverride = Rig::makeEffect( EffectDurationPolicy::Infinite );
     Rig::addModifier( *pOverride, Rig::kPower, AttributeModOp::Override, 1.0f );
     const ActiveEffectHandle handle = rig.apply( pOverride );
     SW_EXPECT_EQUAL( 1.0f, rig.current( Rig::kPower ) );
@@ -462,7 +462,7 @@ SW_TEST_CASE( AbilityEffectTest, ModifiersAggregateInAFixedOrder )
 SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
 {
     Rig  rig;
-    auto pDef             = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 2.0f ) );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 2.0f ) );
     pDef->_id             = hashed_string( "Buff" );
     pDef->_stackingPolicy = EffectStackingPolicy::AggregateByTarget;
     pDef->_stackLimit     = 2;
@@ -486,7 +486,7 @@ SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
 SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
 {
     Rig  rig;
-    auto pDef                    = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_stackingPolicy        = EffectStackingPolicy::AggregateByTarget;
     pDef->_stackLimit            = 3;
     pDef->_stackExpirationPolicy = EffectStackExpirationPolicy::RemoveSingleStackAndRefreshDuration;
@@ -505,7 +505,7 @@ SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
 SW_TEST_CASE( AbilityEffectTest, PeriodicEffectWritesTheBaseEachPeriod )
 {
     Rig  rig;
-    auto pDef     = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_period = Duration::fromSeconds( 0.25 );
     Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
     (void)rig.apply( pDef );
@@ -521,7 +521,7 @@ SW_TEST_CASE( AbilityEffectTest, PeriodicEffectWritesTheBaseEachPeriod )
 SW_TEST_CASE( AbilityEffectTest, PeriodicEffectCanWaitForTheFirstPeriod )
 {
     Rig  rig;
-    auto pDef                            = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pDef    = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_period                        = Duration::fromSeconds( 1 );
     pDef->_bExecutePeriodicOnApplication = SW_FALSE;
     Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
@@ -537,10 +537,10 @@ SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
 {
     Rig         rig;
     const TagID wet                  = "Test.State.Wet"_tag;
-    auto        pNeeds               = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pNeeds               = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pNeeds->_applicationRequiredTags = Util::makeTags( { wet } );
     SW_EXPECT_FALSE( rig.apply( pNeeds ).isValid() );
-    auto pBlocked                     = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pBlocked = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pBlocked->_applicationBlockedTags = Util::makeTags( { wet } );
     SW_EXPECT_TRUE( rig.apply( pBlocked ).isValid() );
 
@@ -562,7 +562,7 @@ SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
 SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
 {
     Rig               rig;
-    auto              pEffect       = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pEffect       = Rig::makeEffect( EffectDurationPolicy::Infinite );
     AbilityEffectSpec spec          = rig._pAbilities->makeOutgoingSpec( pEffect );
     spec._context._sourceName       = hashed_string( "volume:Swamp" );
     const ActiveEffectHandle handle = rig._pAbilities->applyGameplayEffectSpecToSelf( spec );
@@ -587,7 +587,7 @@ SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
 {
     Rig         rig;
     const TagID slow   = "Test.State.Slow"_tag;
-    auto        pDef   = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pDef   = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pDef->_grantedTags = Util::makeTags( { slow } );
     (void)rig.apply( pDef );
     SW_EXPECT_TRUE( rig._pAbilities->getOwnedTagCounts().hasMatchingTag( slow ) );
@@ -606,9 +606,9 @@ SW_TEST_CASE( AbilityEffectTest, MovementConstraintComposesByEffectLifetime )
     SW_EXPECT_FALSE( MovementConstraint::read( owner )._bMoveBlocked == SW_TRUE );
     SW_EXPECT_EQUAL( 1.0f, MovementConstraint::read( owner )._speedScale ); // 배율 속성이 없는 개체
 
-    auto pRoot                    = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pRoot = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pRoot->_grantedTags           = Util::makeTags( { "State.MoveBlocked.Rooted"_tag } );
-    auto pStun                    = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pStun = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pStun->_grantedTags           = Util::makeTags( { "State.MoveBlocked.Stunned"_tag } );
     const ActiveEffectHandle root = rig.apply( pRoot );
     (void)rig.apply( pStun );
@@ -625,12 +625,12 @@ SW_TEST_CASE( AbilityEffectTest, EffectsCanRemoveOthersByTag )
 {
     Rig         rig;
     const TagID poison  = "Test.Effect.Poison"_tag;
-    auto        pPoison = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pPoison = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pPoison->_assetTags = Util::makeTags( { poison } );
     (void)rig.apply( pPoison );
     SW_EXPECT_EQUAL( 1u, rig._pAbilities->getActiveEffectCount() );
 
-    auto pCure                    = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pCure = Rig::makeEffect( EffectDurationPolicy::Instant );
     pCure->_removeEffectsWithTags = Util::makeTags( { poison } );
     (void)rig.apply( pCure );
     SW_EXPECT_EQUAL( 0u, rig._pAbilities->getActiveEffectCount() );
@@ -643,7 +643,7 @@ SW_TEST_CASE( AbilityEffectTest, OngoingTagsInhibitAndResume )
     Rig         rig;
     const TagID rage           = "Test.State.Rage"_tag;
     const TagID hot            = "Test.State.Hot"_tag;
-    auto        pDef           = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef> pDef           = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_ongoingRequiredTags = Util::makeTags( { rage } );
     pDef->_grantedTags         = Util::makeTags( { hot } );
     Rig::addModifier( *pDef, Rig::kPower, AttributeModOp::Add, 5.0f );
@@ -670,7 +670,7 @@ SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
     uint32       cues         = 0;
     Subscription subscription = rig._pAbilities->registerGameplayCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityPresentationDelegate, [&]( const AbilityPresentationEvent& )
     { ++cues; } ) );
-    auto         pHit         = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pHit         = Rig::makeEffect( EffectDurationPolicy::Instant );
     pHit->_cueTags            = Util::makeTags( { cue } );
     Rig::addModifier( *pHit, Rig::kHealth, AttributeModOp::Add, -10.0f );
     (void)rig.apply( pHit );
@@ -682,7 +682,7 @@ SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
     SW_EXPECT_EQUAL( 90.0f, rig.base( Rig::kHealth ) );
     SW_EXPECT_EQUAL( 1u, cues );
 
-    auto pHeal = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pHeal = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pHeal, Rig::kHealth, AttributeModOp::Add, 5.0f );
     (void)rig.apply( pHeal );
     SW_EXPECT_EQUAL( 95.0f, rig.base( Rig::kHealth ) );
@@ -694,7 +694,7 @@ SW_TEST_CASE( AbilityEffectTest, CuesFollowThePhases )
     vector<AbilityPresentationPhase> listPhase;
     Subscription                     subscription = rig._pAbilities->registerGameplayCue( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityPresentationDelegate, [&]( const AbilityPresentationEvent& event )
                         { listPhase.push_back( event._phase ); } ) );
-    auto                             pDef         = Rig::makeEffect( EffectDurationPolicy::Infinite );
+    shared_ptr<AbilityEffectDef>     pDef         = Rig::makeEffect( EffectDurationPolicy::Infinite );
     pDef->_cueTags                                = Util::makeTags( { "Test.Cue.Aura"_tag } );
     const ActiveEffectHandle handle               = rig.apply( pDef );
     SW_EXPECT_TRUE( rig._pAbilities->removeActiveEffect( handle ) );
@@ -708,12 +708,12 @@ SW_TEST_CASE( AbilityEffectTest, CuesFollowThePhases )
 SW_TEST_CASE( AbilityEffectTest, CostChecksTheCurrentValue )
 {
     Rig  rig;
-    auto pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -60.0f );
     SW_EXPECT_FALSE( rig._pAbilities->canApplyAttributeModifiers( rig._pAbilities->makeOutgoingSpec( pCost ) ) );
     SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( Rig::kMana, 60.0f ) );
     SW_EXPECT_TRUE( rig._pAbilities->canApplyAttributeModifiers( rig._pAbilities->makeOutgoingSpec( pCost ) ) );
-    auto pMissing = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pMissing = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pMissing, hashed_string( "Nope" ), AttributeModOp::Add, -1.0f );
     SW_EXPECT_FALSE( rig._pAbilities->canApplyAttributeModifiers( rig._pAbilities->makeOutgoingSpec( pMissing ) ) );
 }
@@ -722,7 +722,7 @@ SW_TEST_CASE( AbilityEffectTest, CostChecksTheCurrentValue )
 SW_TEST_CASE( AbilityEffectTest, CostSumsModifiersOfTheSameAttribute )
 {
     Rig  rig;
-    auto pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
     Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
     SW_EXPECT_FALSE( rig._pAbilities->canApplyAttributeModifiers( rig._pAbilities->makeOutgoingSpec( pCost ) ) );
@@ -841,9 +841,9 @@ SW_TEST_CASE( AbilityTest, RunningAbilityOwnsTagsBlocksAndCancelsOthers )
 SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
 {
     Rig  rig;
-    auto pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
+    shared_ptr<AbilityEffectDef> pCost = Rig::makeEffect( EffectDurationPolicy::Instant );
     Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
-    auto pCooldown          = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    shared_ptr<AbilityEffectDef> pCooldown = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pCooldown->_grantedTags = Util::makeTags( { "Test.Cooldown.Fire"_tag } );
     AbilityDef config;
     config._pCostEffect            = pCost;
@@ -975,7 +975,7 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     (void)rig.apply( Rig::makeEffect( EffectDurationPolicy::Infinite ) );
     SW_EXPECT_FALSE( rig._pAbilities->canEverTick() ); // 시간으로 움직이지 않는다
 
-    const auto               pTimed = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
+    const shared_ptr<AbilityEffectDef> pTimed = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     const ActiveEffectHandle handle = rig.apply( pTimed );
     SW_EXPECT_TRUE( rig._pAbilities->canEverTick() );
     rig._pAbilities->advanceTime( GameSeconds{ 1.1f } );

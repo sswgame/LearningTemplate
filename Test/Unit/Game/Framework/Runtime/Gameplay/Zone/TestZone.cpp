@@ -110,7 +110,7 @@ namespace
             module._name      = hashed_string( pName );
             module._kind      = hashed_string( pKind );
             module._condition = pCondition;
-            for ( const auto& param : listParam )
+            for ( const std::pair<const utf8*, const utf8*>& param : listParam )
             {
                 ZoneParamDef def;
                 def._name  = hashed_string( param.first );
@@ -895,7 +895,7 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
         {"SurfaceChannel",  GameplayAuthority::Local},
         {  "SurfaceStamp",  GameplayAuthority::Local},
     };
-    for ( const auto& kind : arrKind )
+    for ( const std::pair<const utf8*, GameplayAuthority>& kind : arrKind )
     {
         const IZoneModuleProcessor* pProcessor = ZoneModuleRegistry::find( kind.first );
         SW_REQUIRE_NOT_NULL( pProcessor );

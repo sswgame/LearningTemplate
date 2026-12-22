@@ -250,7 +250,7 @@ namespace
             settings._serverAddress                    = NetAddress::makeLoopback( port );
             settings._gameBuild                        = "test-1";
             {
-                const auto result = _client.initialize( _transport.get(), settings );
+                const expected<void> result = _client.initialize( _transport.get(), settings );
                 SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
             }
         }
@@ -290,7 +290,7 @@ namespace
             if ( settings._pCacheStore == nullptr )
                 settings._pCacheStore = &_cache._store;
             {
-                const auto result = _host.initialize( _hostTransport.get(), settings );
+                const expected<void> result = _host.initialize( _hostTransport.get(), settings );
                 SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
             }
         }
@@ -786,7 +786,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
         OnlineServiceHost host;
         SW_REQUIRE_TRUE( host.registerServerService( &playerService ) );
         {
-            const auto result = host.initialize( lateTransport.get(), settings );
+            const expected<void> result = host.initialize( lateTransport.get(), settings );
             SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
         }
         SW_EXPECT_LOG( "OnlineHost.ExposureRefused" ); // GM 리슨이 없는 호스트는 GM 전용 서비스를 받지 않는다

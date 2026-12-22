@@ -724,7 +724,7 @@ SW_TEST_CASE( RenderGraphTest, InPassTransitionBecomesTheTrackedAccess )
     for ( const bool bParallel : { false, true } )
     {
         RenderGraph graph;
-        const auto  buildAndRead = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&table, &hzb]( const RenderGraphPassContext& context )
+        const RenderGraphPassExecuteFn buildAndRead = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&table, &hzb]( const RenderGraphPassContext& context )
          {
             RenderGraphPassContext passContext = context;
             passContext._pResourceTable        = &table;
@@ -872,7 +872,7 @@ SW_TEST_CASE( RenderGraphTest, SerialExecuteCarriesCommandListAndPayload )
     test::FakeRHICommandList cmd( 0 );
     vector<uint32>           listPayload;
     uint32                   listMismatchCount = 0;
-    const auto               record            = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&]( const RenderGraphPassContext& context )
+    const RenderGraphPassExecuteFn record            = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&]( const RenderGraphPassContext& context )
                              {
         listPayload.push_back( context._payload );
         listMismatchCount += context.getCommandList() == &cmd ? 0u : 1u;

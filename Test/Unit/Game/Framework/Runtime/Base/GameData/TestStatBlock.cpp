@@ -55,7 +55,7 @@ SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
     SW_REQUIRE_NOT_NULL( pList );
 
     StatBlock cost;
-    auto&     listValue = *static_cast<vector<StatValue>*>( pList->getRawPointer( &cost ) ); // 칸이 비공개라 프로퍼티로 쓴다
+    vector<StatValue>& listValue = *static_cast<vector<StatValue>*>( pList->getRawPointer( &cost ) ); // 칸이 비공개라 프로퍼티로 쓴다
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
     SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );

@@ -63,7 +63,7 @@ namespace sw
         template <typename TVisitor>
         void forEachBody( TVisitor&& visitor ) const
         {
-            _softBodies.forEachHandle( [&visitor]( auto /*slot*/, const Record& record )
+            _softBodies.forEachHandle( [&visitor]( SlotHandle /*slot*/, const Record& record )
             { visitor( record._userData, record._bodyID ); } );
         }
 
