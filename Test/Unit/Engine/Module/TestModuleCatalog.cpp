@@ -22,6 +22,17 @@ namespace
             return string( line.view() );
         }
 
+        /** @brief `makeLine` 줄들을 이어 표 하나로 만듭니다(`sw::string` 에는 `operator+` 가 없다). */
+        static string makeTable( std::initializer_list<string> listLine )
+        {
+            string table;
+            for ( const string& line : listLine )
+            {
+                table += line;
+            }
+            return table;
+        }
+
         static void parse( ModuleCatalog& catalog, const string& table )
         {
             const expected<void> parsed = catalog.parseTable( table, {} );
@@ -104,16 +115,16 @@ SW_TEST_CASE( ModuleCatalogTest, BrokenLinesAreErrors )
         SW_EXPECT_FALSE_MSG( catalog.parseTable( pLine, {} ).has_value(), pLine );
     }
     ModuleCatalog twice;
-    const string  error = Util::describe( twice.parseTable( Util::makeLine( "A" ) + Util::makeLine( "A" ), {} ) );
+    const string  error = Util::describe( twice.parseTable( Util::makeTable( { Util::makeLine( "A" ), Util::makeLine( "A" ) } ), {} ) );
     SW_EXPECT_TRUE( error.find( "declared twice" ) != string::npos );
 }
 
 SW_TEST_CASE( ModuleCatalogTest, SelectKeepsTableOrderAndFollowsTheHostTarget )
 {
     ModuleCatalog catalog;
-    Util::parse( catalog, Util::makeLine( "Base" ) + Util::makeLine( "ClientOnly", "Kit", "Base", "", "not built for the Server target" ) +
-                              Util::makeLine( "Zed", "Kit", "", "disabled by default", "disabled by default" ) +
-                              Util::makeLine( "Ask", "Kit", "", "disabled by the project", "disabled by the project" ) );
+    Util::parse( catalog, Util::makeTable( { Util::makeLine( "Base" ), Util::makeLine( "ClientOnly", "Kit", "Base", "", "not built for the Server target" ),
+                                             Util::makeLine( "Zed", "Kit", "", "disabled by default", "disabled by default" ),
+                                             Util::makeLine( "Ask", "Kit", "", "disabled by the project", "disabled by the project" ) } ) );
     const ModuleResolution client = Util::selectClient( catalog );
     const vector<string>   listClient{ "Base", "ClientOnly" };
     SW_EXPECT_TRUE( client._listLoadOrder == listClient );
@@ -139,7 +150,8 @@ SW_TEST_CASE( ModuleCatalogTest, DisabledDevFeatureIsNotLoaded )
 SW_TEST_CASE( ModuleCatalogTest, KeepOnlyLeavesTheModuleAndItsDependencies )
 {
     ModuleCatalog catalog;
-    Util::parse( catalog, Util::makeLine( "Base" ) + Util::makeLine( "Middle", "Kit", "Base" ) + Util::makeLine( "Other", "Kit", "Base" ) + Util::makeLine( "Top", "Kit", "Middle" ) );
+    Util::parse( catalog, Util::makeTable( { Util::makeLine( "Base" ), Util::makeLine( "Middle", "Kit", "Base" ), Util::makeLine( "Other", "Kit", "Base" ),
+                                             Util::makeLine( "Top", "Kit", "Middle" ) } ) );
 
     ModuleResolution resolution = Util::selectClient( catalog );
     ModuleResolution kept       = resolution;
