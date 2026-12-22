@@ -725,37 +725,53 @@ namespace sw::editor
             return; // 로드가 모르는 종류를 받지 않는다 — 코드가 지운 종류다
         if ( _poseDraftNodeID != node._id )
             _poseDraftNodeID = 0; // 다른 상태를 골랐다 — 들이지 않은 초안은 버린다
-        AnimationGraphPoseNodeDef edited        = _poseDraftNodeID != 0 ? _poseDraft : node._poseNode;
-        bool                      bEdited       = false;
-        bool                      bDraftChanged = false; // 끄는 중 — 놓을 때 들인다
+        // 위젯은 칸마다 지역 값에 그리고, 고친 때만 정의를 뜬다(입력 · 섹션 벡터를 프레임마다 복사하지 않는다).
+        const AnimationGraphPoseNodeDef&    shown = _poseDraftNodeID != 0 ? _poseDraft : node._poseNode;
+        optional<AnimationGraphPoseNodeDef> edited;
+        const auto                          edit = [&edited, &shown]() -> AnimationGraphPoseNodeDef&
+        {
+            if ( edited.has_value() == false )
+                edited = shown;
+            return *edited;
+        };
+        bool bEdited       = false;
+        bool bDraftChanged = false; // 끄는 중 — 놓을 때 들인다
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeInputs" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeInputsTip" ) );
-        for ( size_t inputIndex = 0; inputIndex < edited._listInput.size(); ++inputIndex )
+        for ( size_t inputIndex = 0; inputIndex < shown._listInput.size(); ++inputIndex )
         {
             const EditorIDScope idScope( static_cast<int32>( inputIndex ) );
-            bEdited = drawNameField( "##poseInput", edited._listInput[inputIndex] ) || bEdited;
+            hashed_string       input = shown._listInput[inputIndex];
+            if ( drawNameField( "##poseInput", input ) )
+            {
+                edit()._listInput[inputIndex] = input;
+                bEdited                       = true;
+            }
         }
         EditorAutomationMarks::record( "animationGraph.pose.input" );
 
-        if ( edited._weightParameter.empty() == false )
+        if ( shown._weightParameter.empty() == false )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeight" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeightTip" ) );
-            bEdited = AnimationGraphParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, edited._weightParameter, AnimationParameterKind::Float,
-                                                                 AnimationParameterKind::Float, false ) ||
-                      bEdited;
+            hashed_string weight = shown._weightParameter;
+            if ( AnimationGraphParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, weight, AnimationParameterKind::Float, AnimationParameterKind::Float, false ) )
+            {
+                edit()._weightParameter = weight;
+                bEdited                 = true;
+            }
         }
 
-        if ( edited._mirrorAxis != AnimationMirrorAxis::None )
+        if ( shown._mirrorAxis != AnimationMirrorAxis::None )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxis" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxisTip" ) );
             EditorWidth::fill().applyToNextItem();
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( edited._mirrorAxis ) ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( shown._mirrorAxis ) ) )
             {
                 for ( const AnimationMirrorAxis axis : { AnimationMirrorAxis::X, AnimationMirrorAxis::Y, AnimationMirrorAxis::Z } )
                 {
-                    if ( EditorWidgets::drawSelectable( { getEnumName( axis ), axis == edited._mirrorAxis } ) && axis != edited._mirrorAxis )
+                    if ( EditorWidgets::drawSelectable( { getEnumName( axis ), axis == shown._mirrorAxis } ) && axis != shown._mirrorAxis )
                     {
-                        edited._mirrorAxis = axis;
+                        edit()._mirrorAxis = axis;
                         bEdited            = true;
                     }
                 }
@@ -763,68 +779,93 @@ namespace sw::editor
             EditorAutomationMarks::record( "animationGraph.pose.mirrorAxis" );
         }
 
-        if ( edited._listSection.empty() == false )
+        if ( shown._listSection.empty() == false )
         {
             // 몽타주 섹션 — 이름 · 시작 · 다음 · 분기 파라미터 · 분기(언리얼 AnimMontage 의 섹션 · 링크 자리). 끝은 다음 섹션의 시작이다.
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeSections" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeSectionsTip" ) );
-            size_t removeIndex = edited._listSection.size();
-            for ( size_t sectionIndex = 0; sectionIndex < edited._listSection.size(); ++sectionIndex )
+            size_t removeIndex = shown._listSection.size();
+            for ( size_t sectionIndex = 0; sectionIndex < shown._listSection.size(); ++sectionIndex )
             {
-                AnimationMontageSection& section = edited._listSection[sectionIndex];
-                const EditorIDScope      idScope( static_cast<int32>( sectionIndex ) );
+                const AnimationMontageSection& section = shown._listSection[sectionIndex];
+                const EditorIDScope            idScope( static_cast<int32>( sectionIndex ) );
                 ImGui::SeparatorText( section._name.view().empty() ? "?" : section._name.c_str() );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionName" ) );
-                bEdited = drawNameField( "##sectionName", section._name ) || bEdited;
+                hashed_string name = section._name;
+                if ( drawNameField( "##sectionName", name ) )
+                {
+                    edit()._listSection[sectionIndex]._name = name;
+                    bEdited                                 = true;
+                }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionStart" ), SW_LOCKEY( "EditorAnimationGraph", "SectionStartTip" ) );
                 EditorWidth::fill().applyToNextItem();
-                bDraftChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &section._startSeconds, AnimationGraphPanelInternal::kSectionStartDragSpeed, 0.0f, AnimationGraphPanelInternal::kSectionStartMax, "%.2f s" ) || bDraftChanged;
-                bEdited       = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
+                float32 startSeconds = section._startSeconds;
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &startSeconds, AnimationGraphPanelInternal::kSectionStartDragSpeed, 0.0f, AnimationGraphPanelInternal::kSectionStartMax, "%.2f s" ) )
+                {
+                    edit()._listSection[sectionIndex]._startSeconds = startSeconds;
+                    bDraftChanged                                   = true;
+                }
+                bEdited = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
                 EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionStart.%#", static_cast<uint64>( sectionIndex ) );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionNext" ), SW_LOCKEY( "EditorAnimationGraph", "SectionNextTip" ) );
-                bEdited = drawNameField( "##sectionNext", section._next ) || bEdited;
+                hashed_string next = section._next;
+                if ( drawNameField( "##sectionNext", next ) )
+                {
+                    edit()._listSection[sectionIndex]._next = next;
+                    bEdited                                 = true;
+                }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParam" ), SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParamTip" ) );
                 fixed_string<constant::buffer::kMax64> branchParamMark;
                 formatstring( branchParamMark, "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
-                bEdited = AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, section._branchParameter, AnimationParameterKind::Bool,
-                                                                     AnimationParameterKind::Bool, true ) ||
-                          bEdited;
+                hashed_string branchParameter = section._branchParameter;
+                if ( AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, branchParameter, AnimationParameterKind::Bool, AnimationParameterKind::Bool, true ) )
+                {
+                    edit()._listSection[sectionIndex]._branchParameter = branchParameter;
+                    bEdited                                            = true;
+                }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranch" ) );
-                bEdited = drawNameField( "##sectionBranch", section._branch ) || bEdited;
+                hashed_string branch = section._branch;
+                if ( drawNameField( "##sectionBranch", branch ) )
+                {
+                    edit()._listSection[sectionIndex]._branch = branch;
+                    bEdited                                   = true;
+                }
                 EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
-                if ( edited._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
+                if ( shown._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                     removeIndex = sectionIndex;
             }
-            if ( removeIndex < edited._listSection.size() )
+            if ( removeIndex < shown._listSection.size() )
             {
-                VectorUtil::removeAt( edited._listSection, removeIndex );
+                VectorUtil::removeAt( edit()._listSection, removeIndex );
                 bEdited = true;
             }
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) } ) )
             {
                 // 새 섹션은 마지막 섹션 뒤 시작이다(차례 계약). 이름은 번호로 유일하게.
-                AnimationMontageSection added{};
-                added._name         = AnimationGraphEditModel::makeNewSectionName( edited._listSection );
-                added._startSeconds = edited._listSection.back()._startSeconds + AnimationGraphPanelInternal::kNewSectionGap;
-                edited._listSection.push_back( added );
+                AnimationGraphPoseNodeDef& target = edit();
+                AnimationMontageSection    added{};
+                added._name         = AnimationGraphEditModel::makeNewSectionName( target._listSection );
+                added._startSeconds = target._listSection.back()._startSeconds + AnimationGraphPanelInternal::kNewSectionGap;
+                target._listSection.push_back( added );
                 bEdited = true;
             }
             EditorAutomationMarks::record( "animationGraph.pose.addSection" );
         }
 
-        const bool bBranchIncomplete = ContainerUtil::containsIf( edited._listSection, []( const AnimationMontageSection& section )
-        { return section._branch.empty() != section._branchParameter.empty(); } );
         if ( bEdited == false && bDraftChanged == false )
             return;
+        AnimationGraphPoseNodeDef& result            = edit(); // 끌기를 놓은 프레임은 고친 값 없이 초안을 들인다
+        const bool                 bBranchIncomplete = ContainerUtil::containsIf( result._listSection, []( const AnimationMontageSection& section )
+                        { return section._branch.empty() != section._branchParameter.empty(); } );
         if ( bEdited == false || bBranchIncomplete )
         {
-            _poseDraft       = std::move( edited );
+            _poseDraft       = std::move( result );
             _poseDraftNodeID = node._id;
             return;
         }
         // 계약을 어기는 편집(빈 입력 · 섹션 차례 · 없는 링크)은 들이지 않는다 — 까닭은 표가 오류로 남겼다.
         _poseDraftNodeID = 0;
-        if ( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, edited, node._name ) )
-            AnimationGraphEditModel::setPoseNode( node._poseNode, getDocumentEditRecorder(), std::move( edited ) );
+        if ( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, result, node._name ) )
+            AnimationGraphEditModel::setPoseNode( node._poseNode, getDocumentEditRecorder(), std::move( result ) );
     }
 
     void AnimationGraphPanel::drawTransitionList()

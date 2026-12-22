@@ -511,33 +511,45 @@ namespace sw::editor
 
     void InspectorViewModel::applyToPrefab( uint64 objectID )
     {
-        GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-        if ( pObject != nullptr )
-            (void)EditorInspectorCommands::applyToPrefab( pObject, AssetID{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } ); // 실패는 프리팹 저장이 알린다
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        {
+            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
+            if ( pObject != nullptr )
+                (void)EditorInspectorCommands::applyToPrefab( pObject, AssetID{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } ); // 실패는 프리팹 저장이 알린다
+        } );
     }
 
     void InspectorViewModel::revertToPrefab( uint64 objectID )
     {
-        GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-        if ( pObject == nullptr )
-            return;
-        const string_view prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject );
-        if ( EditorInspectorCommands::revertToPrefab( pObject, prefabPath ) == false )
-            SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", pObject->getName().c_str(), prefabPath );
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        {
+            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
+            if ( pObject == nullptr )
+                return;
+            const string_view prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject );
+            if ( EditorInspectorCommands::revertToPrefab( pObject, prefabPath ) == false )
+                SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", pObject->getName().c_str(), prefabPath );
+        } );
     }
 
     void InspectorViewModel::unlinkPrefab( uint64 objectID )
     {
-        GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-        if ( pObject != nullptr )
-            (void)EditorInspectorCommands::unlinkPrefab( pObject ); // 거절 이유는 명령이 경고 로그로 남긴다. 부품이면 맨 바깥 인스턴스를 한 겹 푼다
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        {
+            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
+            if ( pObject != nullptr )
+                (void)EditorInspectorCommands::unlinkPrefab( pObject ); // 거절 이유는 명령이 경고 로그로 남긴다. 부품이면 맨 바깥 인스턴스를 한 겹 푼다
+        } );
     }
 
     void InspectorViewModel::applyToOuterPrefab( uint64 objectID )
     {
-        GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-        if ( pObject != nullptr )
-            (void)EditorInspectorCommands::applyToOuterPrefab( pObject ); // 실패는 프리팹 저장이 알린다
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        {
+            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
+            if ( pObject != nullptr )
+                (void)EditorInspectorCommands::applyToOuterPrefab( pObject ); // 실패는 프리팹 저장이 알린다
+        } );
     }
 
     const utf8* InspectorViewModel::getPrefabActionTooltipKey( InspectorPrefabAction action )

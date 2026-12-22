@@ -1069,6 +1069,8 @@ namespace sw::editor
         }
         ImGui::SameLine();
         drawImage( *pScreen );
-        _model.updateWatchValues( pScreen, isDocumentDirty(), _image.getTextureID() != nullptr );
+        // 관찰 값은 자동화만 읽는데 위젯 트리를 다 훑는다.
+        if ( EditorAutomationMarks::isEnabled() )
+            _model.updateWatchValues( pScreen, isDocumentDirty(), _image.getTextureID() != nullptr );
     }
 } // namespace sw::editor
