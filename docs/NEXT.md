@@ -36,6 +36,11 @@
 - `automation/`(709 개)을 `Content/` 밖 개발 전용 콘텐츠 뿌리로 옮긴다.
 - `data/` 의 접미사 없는 카탈로그에 형식 접미사를 붙여 형식 폴더로 옮긴다.
 - git 이 무시하는 Content 의 scratch 도메인 잔여물을 만든 쪽을 확인한다.
+- Content 파일 · 폴더 이름의 낱말을 `_` 로 나눈다(`framecomputerenderfeature` → `frame_compute.renderfeature…`). 붙여 쓴 이름을 `move-asset` 으로 바꾸고 린트 `assets` 로 막는다.
+- `render/`(1 개) · `renderfeature/`(4 개) · `renderstate/`(1 개)를 `render/` 하나로 합치고 파일에 형식 접미사를 붙인다. `ContentFolders.json` 과 읽는 쪽을 함께 바꾼다.
+- 쿠커 · 도구의 규칙표(`datacatalogreferences` · `datacataloginheritance` · `packstorage`)를 `Content/engine/settings/` 에서 `Config/` 로 옮긴다. 쿠커 · 에디터 · `create_kit.py` 의 읽는 경로를 함께 바꾼다.
+- `vfx/`(30 개)의 접두어 묶음(`footstep_` · `precipitation_` · `vfxsort_` · `gpu` · `sparks`)을 하위 폴더로 나눈다. 다른 형식 폴더의 같은 모양도 본다.
+- `cmake/Templates/WindowsHostBootstrap.cpp.in` 의 `std::wstring` · `std::string` · `std::snprintf` · `std::fputs` 를 고정 버퍼와 Win32 API 로 바꾼다(DLL 검색 폴더 등록 전에 도는 진입점).
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
