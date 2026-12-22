@@ -172,7 +172,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "ModelImporter.VRMAvatarHumanBones", "VRM '%#': avatar with %# human bones, %# expressions, %# springs", sourcePath, result._avatar._listHumanBone.size(),
                         result._avatar._listExpression.size(), result._avatar._listSpring.size() );
 
-        // 런타임이 읽는 형식만 쓴다 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(VrmRuntimeAssets). humanoid 본 표 · 1인칭은 읽는 런타임이 생길 때 형식을 정한다.
+        // 런타임이 읽는 형식만 쓴다 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(`VrmAvatarDef::makeSpringRigXML`). humanoid 본 표 · 1인칭은 읽는 런타임이 생길 때 형식을 정한다.
         vector<string> listNotConverted;
         if ( writesFacialRig( result ) )
         {

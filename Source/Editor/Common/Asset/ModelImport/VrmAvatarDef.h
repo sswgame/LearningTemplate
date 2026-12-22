@@ -4,7 +4,7 @@
  * @details 0.x(`extensions.VRM` 의 humanoid · blendShapeMaster · secondaryAnimation · firstPerson)와 1.0(`VRMC_vrm` · `VRMC_springBone`)을 한 모양으로 모은다.
  *          이름은 1.0 의 것을 쓴다(0.x 의 표정 프리셋 joy 는 happy, 엄지 Proximal 은 Metacarpal). 본은 glTF 노드 번호가 아니라 스켈레톤 본 이름이고,
  *          표정은 메시 · 타깃 번호가 아니라 엔진 메시의 모프 타깃 이름이다(`ModelImportUtil::makeMorphTargetName` 과 같은 규칙).
- *          런타임은 이 파일 대신 임포트가 옮긴 엔진 형식을 읽는다 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(`VrmRuntimeAssets`). humanoid 본 표와 1인칭은
+ *          런타임은 이 파일 대신 임포트가 옮긴 엔진 형식을 읽는다 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(`makeFacialRigXML` · `makeSpringRigXML`). humanoid 본 표와 1인칭은
  *          이 파일에만 있다(1인칭 메시 숨김은 엔진 메시에 머티리얼 구간이 생겨야 한다 — 본 메시는 구간을 합친 것이다).
  */
 #pragma once

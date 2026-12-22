@@ -2,7 +2,6 @@
  * @file EditorAutomationAssetDevCommands.cpp
  * @brief 시나리오가 저장소 에셋을 바꾸지 않고 에셋 편집 · 임포트 · 프리팹 만들기를 거치게 하는 콘솔 명령입니다(`asset.open` · `asset.import` · `prefab.create` …).
  * @details 쓰는 자리는 작업 폴더의 `Saved/Automation/`(콘텐츠 트리 밖)과 사본 도메인의 `scratch/import` 만 받는다 — 이 파일의 경로 검사가 그 문지기다.
- *          예전 `EditorDevCommands.cpp`(여러 기능의 콘솔 명령을 모은 파일)에서 뗐다. 플레이 · 씬 · 선택 명령은 그 기능의 명령 파일로 갔다.
  */
 #include "pch.h"
 

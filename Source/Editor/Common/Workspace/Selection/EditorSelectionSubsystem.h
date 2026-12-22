@@ -38,7 +38,7 @@ namespace sw::editor
      *          (`EditorPreviewPanel`)은 자기 인스턴스를 자기 씬과 자기 스택에 묶는다(`linkPreviewScope`).
      *          인스펙터와 기즈모처럼 "지금 대상인 선택" 을 쓰는 곳은 `editor::getFocusedSelection` 하나로 묻는다. 가장 최근에 바뀌었거나 포커스를 얻은
      *          선택이며, 메인 선택이 바뀌거나 메인 씬 창이 포커스를 얻으면 메인으로 돌아온다. 타입 조회로는 얻지 못한다(`kAccessorOnly`).
-     *          `EditorService.h` 의 세 접근자 중 하나를 골라 호출부에 어느 선택인지 적는다.
+     *          `EditorSubsystems.h` 의 세 접근자 중 하나를 골라 호출부에 어느 선택인지 적는다.
      */
     class SW_EDITOR_API EditorSelectionSubsystem : public EditorSubsystem
     {

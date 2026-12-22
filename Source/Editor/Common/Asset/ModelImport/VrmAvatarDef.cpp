@@ -757,7 +757,7 @@ namespace sw::editor
                 return pTail;
             }
 
-            /** @brief 스프링 하나의 관절을 스켈레톤 부모를 따라 사슬로 끊습니다(VrmRuntimeAssets::makeSpringRigXML 의 규칙). */
+            /** @brief 스프링 하나의 관절을 스켈레톤 부모를 따라 사슬로 끊습니다. */
             static void splitSpring( const VrmAvatarDef& def, uint32 springIndex, const Skeleton& skeleton, vector<SpringChainDesc>& inoutListChain,
                                      vector<string>* pOutListIgnored )
             {

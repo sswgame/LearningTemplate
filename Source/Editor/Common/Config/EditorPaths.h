@@ -49,7 +49,7 @@ namespace sw::editor
         static DiskPath findContentFolder( string_view folderID );
         /**
          * @brief 에디터 범위의 에셋 경로 해석(`AssetPaths` — id ↔ 디스크, 붙인 도메인)입니다. 없으면 멈춘다.
-         * @details 패널 View 가 서비스 창구(`EditorService.h`)를 보지 않고 경로를 풀게 여기를 지난다(`docs/agents/EditorUI.md` MVVM 계약). 경로 해석은 읽기만 한다.
+         * @details 패널 View 가 서비스 창구(`EditorSubsystems.h`)를 보지 않고 경로를 풀게 여기를 지난다(`docs/agents/EditorUI.md` MVVM 계약). 경로 해석은 읽기만 한다.
          */
         static const AssetPaths& getAssetPaths();
         /**

@@ -58,7 +58,7 @@ namespace sw::editor
         static constexpr float32 kFixedStepSeconds = 1.0f / 120.0f;
         /// @brief 바디 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
         static constexpr float32 kEditorColumns = 48.0f;
-        /// @brief 셰이프 손잡이 사각형의 반 변과 집을 수 있는 마우스 거리(픽셀)입니다 — 씬 뷰 모양 손잡이(`PropertyShapeTool`)와 같다.
+        /// @brief 셰이프 손잡이 사각형의 반 변과 집을 수 있는 마우스 거리(픽셀)입니다 — 씬 뷰 모양 손잡이(`PropertyShapeVisualizer.cpp`)와 같다.
         static constexpr float32 kHandleHalfSize   = 4.0f;
         static constexpr float32 kHandlePickRadius = 9.0f;
 
