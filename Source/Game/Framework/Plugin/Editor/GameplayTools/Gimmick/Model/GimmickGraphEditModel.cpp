@@ -536,7 +536,7 @@ namespace sw::editor
         exportDef( def, context );
         ValidationContext circuitIssues;
         (void)Gimmick::validate( def, *_pRegistry, circuitIssues );
-        NameHashIndex<uint32> graphIDIndex;
+        NameHashIndex<uint32, uint32> graphIDIndex; // 노드 id 해시 → 그래프 번호
         // 뒤에서부터 넣어 겹친 id 는 첫 노드가 남는다. 해시 충돌은 `Gimmick::validate` 가 이미 문제로 적었다.
         for ( size_t index = _listNode.size(); index > 0; --index )
         {
