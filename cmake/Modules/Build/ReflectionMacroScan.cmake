@@ -13,7 +13,7 @@ if(NOT DEFINED SW_REFLECTION_MACRO_LINE_PATTERN)
 endif()
 
 # 줄 머리에 반사 매크로가 있으면 OUT_VAR 가 ON 이다. 확장자는 보지 않는다(입력 판정은 `sw_is_reflection_input`).
-# 구성 때는 지난 판정을 다시 쓴다 — 입력 약 6000 개 · 71 MB 를 구성마다 읽어 디스크 캐시가 찬 상태로 2 초, 빈 상태로 18 초였다(감사 104-11).
+# 구성 때는 지난 판정을 다시 쓴다(감사 104-11). 입력 약 6000 개 · 71 MB 를 파이썬으로 읽어 재면 디스크 캐시가 찬 상태 2 초, 빈 상태 18 초였다.
 # `cmake -P`(빌드 때 후보 검사)는 바뀐 헤더를 실제로 읽어야 하고 저장할 자리도 없어 늘 읽는다.
 function(sw_has_reflection_macro OUT_VAR FILE_PATH)
 	if(CMAKE_SCRIPT_MODE_FILE)

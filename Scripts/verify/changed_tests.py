@@ -251,9 +251,6 @@ class UnitScope:
     selection: DependentSelection
     list_editor_file: list[ChangedFile]        # 에디터 단위 테스트를 돌게 하는 바뀐 파일(`select_editor_files` + 에디터 테스트 TU 에 닿은 것)
 
-    def is_empty(self) -> bool:
-        return not self.map_folder and not self.list_editor_file
-
 
 def select_unit_scope(project_root: Path, list_changed: Sequence[ChangedFile]) -> UnitScope:
     """@p list_changed 가 (헤더 · 짝 .cpp 를 거쳐서라도) 닿는 단위 테스트 TU 와 에디터 단위 테스트를 돌게 하는 파일을 고른다."""
@@ -291,11 +288,11 @@ def read_pair_scenarios(item: CtestItem) -> list[str]:
     return [scenario for scenario in listed.split(",") if scenario]
 
 
-def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path, *, record_missing: bool = True) -> list[ChangedRun]:
+def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path) -> list[ChangedRun]:
     """
     `--test-source` 항목(테스트 파일 · 스냅숏 폴더, `select_unit_tests`)을 그것을 싣는 단위 항목(라벨 `unit`)에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
     (엔진 · 활성 게임)이 돈다. 거르개 항목(`UnitTests.OtherWorkingFolder`)은 뺀다. 몫으로 나눈 항목(`UnitTests.<i>`)은 첫 몫 하나에서 몫 인자를 빼고 돈다.
-    @p record_missing 이 참이면 없는 스냅숏을 쓴다(`MissingBaseline`). 기준 파일은 changed 만 처음 쓴다.
+    없는 스냅숏은 쓴다(`MissingBaseline`).
     """
     list_unit: list[CtestItem] = []
     for item in list_item:
@@ -328,8 +325,7 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
             command = without(replace_value(item.command, "test-source", source, dash), "test-shard")
         command = replace_value(command, "test-report", output / f"{name}.json", dash)
         command = replace_value(command, "log-file", output / f"{name}.log")
-        if record_missing:
-            command.append(flag("record-missing-snapshots", dash))
+        command.append(flag("record-missing-snapshots", dash))
         list_changed = [changed for folder in list_folder for changed in map_folder[folder]]
         list_run.append(ChangedRun(name, list_changed, command, item.working_directory, output / f"{name}.json", timeout))
     return list_run
@@ -463,9 +459,9 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
     return list_run, list_batch, list_row
 
 
-def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[ChangedFile], output: Path, *, record_missing: bool = True) -> ChangedRun | None:
+def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[ChangedFile], output: Path) -> ChangedRun | None:
     """
-    에디터 쪽이 바뀌었으면 에디터 단위 테스트(라벨 `unit-editor` 항목 하나)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다). @p record_missing 은 `make_unit_runs` 와 같다.
+    에디터 쪽이 바뀌었으면 에디터 단위 테스트(라벨 `unit-editor` 항목 하나)를 통째로 도는 실행(13 초 안팎이라 좁히지 않는다). 없는 스냅숏은 `make_unit_runs` 처럼 쓴다.
     그 라벨의 항목이 하나가 아니면 RuntimeError(어느 것을 돌지 이름으로 짐작하지 않는다).
     """
     if not list_editor_file:
@@ -477,8 +473,7 @@ def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[
     dash = read_dash(item.command, "test-editor")
     command = replace_value(item.command, "test-report", output / f"{item.name}.json", dash)
     command = replace_value(command, "log-file", output / f"{item.name}.log")
-    if record_missing:
-        command.append(flag("record-missing-snapshots", dash))
+    command.append(flag("record-missing-snapshots", dash))
     return ChangedRun(item.name, list_editor_file, command, item.working_directory, output / f"{item.name}.json", item.timeout_seconds, whole_test=item.name)
 
 

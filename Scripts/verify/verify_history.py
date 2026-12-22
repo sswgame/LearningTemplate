@@ -80,7 +80,7 @@ class VerifyHistoryCommand(Command):
             record_parser.add_argument("sha")
         sub.add_parser("clear", help="단계 통과 기록을 지운다(build/verify.stages.json)").add_argument("stage")
         sub.add_parser("ok", help="Windows 통과를 적는다(build/verify.ok)").add_argument("sha")
-        failed_parser = sub.add_parser("failed", help="기록 칸(changed · cpu.nogpu · cpu.nogpu.files · cpu.server · gpu-release · linux)의 진 테스트 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 그 칸을 지운다 — 다음 preflight 가 이어 돈다)")
+        failed_parser = sub.add_parser("failed", help="기록 칸(changed · cpu.server · gpu-release · linux)의 진 테스트 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 그 칸을 지운다 — 다음 preflight 가 이어 돈다)")
         failed_parser.add_argument("stage")
         failed_parser.add_argument("sha")
         failed_parser.add_argument("tests", nargs="*")

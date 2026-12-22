@@ -225,11 +225,10 @@ class StageContext:
                             f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
 
     def run(self, command: Sequence[str], log: str, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
-            extra_environment: Mapping[str, str] | None = None, timeout_seconds: float | None = None) -> int:
+            extra_environment: Mapping[str, str] | None = None) -> int:
         """
         명령 하나 — `log` 는 출력 파일(`folder` 기준), `on_line` 은 로그 줄마다, `extra_environment` 는 자식에게 더 걸 환경 변수다.
         --dry-run 이면 찍기만 하고 통과로 친다. 이 스레드의 시한(`use_time_limit`)을 넘기면 이 호출이 띄운 자식 트리를 끝내고 진 것으로 돌려준다.
-        @p timeout_seconds 는 이 명령 하나의 시한이다(ctest 를 거치지 않고 띄우는 테스트 — 항목의 TIMEOUT). 단계 시한보다 짧을 때만 쓴다.
         시한이 없는 스레드는 자식을 띄우지 못한다 — 멈춘 자식을 끝없이 기다리는 단계를 만들 수 없게.
         """
         if self.options.dry_run:
@@ -242,9 +241,7 @@ class StageContext:
         cwd = self.root / folder
         added = {**({"PYTHONUTF8": "1"} if utf8 else {}), **(extra_environment or {})}
         cancellation = CancellationToken()
-        stage_seconds = limit.deadline - time.monotonic()
-        own_limit = timeout_seconds is not None and timeout_seconds < stage_seconds
-        timer = threading.Timer(max(0.0, timeout_seconds if own_limit else stage_seconds), cancellation.cancel)
+        timer = threading.Timer(max(0.0, limit.deadline - time.monotonic()), cancellation.cancel)
         timer.daemon = True
         timer.start()
         try:
@@ -253,7 +250,7 @@ class StageContext:
             timer.cancel()
         if not cancellation.is_cancelled:
             return code
-        reason = f"실행 시한 {timeout_seconds:g} 초를 넘겨 자식 프로세스 트리를 끝냈다" if own_limit else f"시한 {limit.seconds:g} 초({limit.key})를 넘겨 자식 프로세스 트리를 끝냈다"
+        reason = f"시한 {limit.seconds:g} 초({limit.key})를 넘겨 자식 프로세스 트리를 끝냈다"
         (cwd / log).parent.mkdir(parents=True, exist_ok=True)
         with open(cwd / log, "a", encoding="utf-8", newline="\n") as stream:
             stream.write(f"{reason}\n")
@@ -430,7 +427,7 @@ class StageContext:
         return list_failure
 
     def find_rerun_tests(self, record: str) -> tuple[str, ...]:
-        """앞 실행이 @p record 칸에 남긴 진 이름(이어 돌 수 있을 때), 아니면 빈 것(일 전체를 돈다). 범위 기준은 그 칸이 속한 단계(`cpu.nogpu` 는 cpu)의 통과 기록이다."""
+        """앞 실행이 @p record 칸에 남긴 진 이름(이어 돌 수 있을 때), 아니면 빈 것(일 전체를 돈다). 범위 기준은 그 칸이 속한 단계(`cpu.server` 는 cpu)의 통과 기록이다."""
         if self.options.full or self.options.dry_run:
             return ()
         resume = self.find_resume(record, self.find_scope_base(record.partition(".")[0]))
