@@ -73,7 +73,7 @@ namespace sw::test
             vector<string> listID;
             for ( const string& domain : listDomain )
             {
-                const AbsolutePath folder = contentRoot.join( domain ).join( "pipeline" );
+                const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain ).join( "pipeline" );
                 if ( FileUtil::isFolder( folder ) == false )
                     continue; // 파이프라인을 두지 않은 게임 팩
                 vector<AbsolutePath> listFile;

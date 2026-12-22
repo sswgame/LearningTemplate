@@ -164,7 +164,7 @@ namespace sw
 
     const string* AssetImportedFolder::findSourceExtension( ContentRootKind sourceRoot, string_view body ) const
     {
-        const bool bRootMatches = _bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
+        const bool bRootMatches = _bPackedSource == ( sourceRoot != ContentRootKind::Source );
         if ( bRootMatches == false || body.empty() )
             return nullptr;
         const auto itExtension = std::find_if( _listSourceExtension.begin(), _listSourceExtension.end(), [body]( const string& extension )
@@ -260,7 +260,7 @@ namespace sw
         const string      contentID = PathText::normalizePath( outputID ).str();
         const string_view fileName  = PathText::getFileNamePart( contentID );
         const bool        bFile     = fileName.find( '.' ) != string_view::npos; // 폴더는 접미사를 보지 않는다
-        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) != ContentRootKind::Authored )
+        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) == ContentRootKind::Source )
             return;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
@@ -367,8 +367,7 @@ namespace sw
         // 산출물 자리는 원본의 콘텐츠 경로 줄기다(`makeOutputID`). 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 원본 id 그대로다.
         const string          lowered    = PathText::normalizePath( sourceID ).str();
         const ContentRootKind sourceRoot = AssetPaths::findRootKind( lowered );
-        const string          body       = sourceRoot == ContentRootKind::Source ? findImportSourceContentID( lowered ) : sourceRoot == ContentRootKind::Authored ? lowered
-                                                                                                                                                                  : string{};
+        const string          body       = sourceRoot == ContentRootKind::Source ? findImportSourceContentID( lowered ) : lowered;
         string                stemID;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
@@ -882,7 +881,7 @@ namespace sw
         using Internal                     = AssetDatabaseInternal;
         const AbsolutePath            root = contentRoot;
         vector<Internal::ScannedFile> listScanned;
-        // 원본 뿌리의 파일은 그 도메인 id(`raw/…`)로 든다 — 원본 `.meta` 가 원본과 산출물의 정체성을 든다.
+        // 이웃 뿌리의 파일은 그 도메인 id(`raw/…` · `dev/…`)로 든다 — 원본 `.meta` 가 원본과 산출물의 정체성을 든다.
         const auto collectUnder = [&listScanned]( const AbsolutePath& rootPath, string_view domain )
         {
             return FileUtil::forEachFolderEntry( rootPath, ScanDepth::Recursive, [&rootPath, domain, &listScanned]( const FolderEntry& entry )
@@ -904,12 +903,16 @@ namespace sw
             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, root.str(), {} } );
             return AssetDatabase{};
         }
-        // 원본 뿌리가 없는 체크아웃(원본을 빼고 받음 · 테스트 뿌리)은 그 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
-        const AbsolutePath sourceRoot = AssetIdentityRules::makeImportSourceRoot( root );
-        if ( FileUtil::isFolder( sourceRoot ) && collectUnder( sourceRoot, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ) == false )
+        // 이웃 뿌리(원본 `raw/…` · 개발 전용 `dev/…`)가 없는 체크아웃(원본을 빼고 받음 · 테스트 뿌리)은 그 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
+        const string_view arrSiblingDomain[] = { AssetPaths::getDomainName( AssetDomainRole::ImportSource ), constant::path::kDevelopmentPack };
+        for ( const string_view domain : arrSiblingDomain )
         {
-            outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, sourceRoot.str(), {} } );
-            return AssetDatabase{};
+            const AbsolutePath sibling = AssetPaths::joinContentPath( root, domain );
+            if ( FileUtil::isFolder( sibling ) && collectUnder( sibling, domain ) == false )
+            {
+                outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, sibling.str(), {} } );
+                return AssetDatabase{};
+            }
         }
         vector<AssetIdentityFile> listFile;
         for ( const Internal::ScannedFile& scanned : listScanned )

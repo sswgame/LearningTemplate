@@ -24,7 +24,7 @@ GAME = "game/hub"
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
 CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
-EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=engine/automation/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editortest.scene.xml"), "", labels=("hostgpu",))
+EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editortest.scene.xml"), "", labels=("hostgpu",))
 PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/automation/sequence/s.1.scenario.xml,{GAME}/automation/sequence/s.2.scenario.xml",
                                               "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))

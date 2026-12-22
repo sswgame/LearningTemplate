@@ -18,7 +18,6 @@
 
 #include "Editor/Automation/EditorSelfTest.h"
 #include "Editor/Automation/Model/EditorTestSelection.h"
-#include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -119,7 +118,7 @@ namespace sw::editor
     private:
         /** @brief 에디터 자체 테스트 탭 — 레지스트리 목록(영역별 그룹) · 체크 · 검색 · Run Selected · Run All · 결과 색. */
         void drawSelfTestTab();
-        /** @brief 시나리오 탭 — `Content/<영역>/automation/<이름>.scenario.xml` 목록, 고른 것을 새 프로세스로. */
+        /** @brief 시나리오 탭 — `dev/automation/<묶음>/<이름>.scenario.xml` 목록, 고른 것을 새 프로세스로. */
         void drawScenarioTab();
         /** @brief 단위 테스트 탭 — 이 프로세스에 등록된 케이스 나무, 고른 케이스를 새 프로세스로. */
         void drawUnitTestTab();
@@ -144,7 +143,7 @@ namespace sw::editor
         unique_ptr<EditorExternalToolJob>  _pJob;
         EditorTestSelection                _selfTests;          ///< 자체 테스트 목록 · 체크 · 검색
         EditorTestSelection                _unitTests;          ///< 단위 테스트 목록 · 체크
-        EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `engine/automation/…`)
+        EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `dev/automation/engine/…`)
         vector<TestRunCaseResult>          _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
         unordered_map<string_view, uint32> _mapUnitTestResult;  ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
         unordered_map<string_view, uint32> _mapSelfTestResult;  ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
@@ -274,8 +273,7 @@ namespace sw::editor
             _bScenarioListDirty       = SW_FALSE;
             const AbsolutePath   root = editor::getSubsystem<AssetPaths>().getRootFolderPath();
             vector<AbsolutePath> listFilePath;
-            // 옛 작업 도메인 자리의 찌꺼기는 고를 시나리오가 아니다(EditorContentScan 이 뺀다)
-            if ( EditorContentScan::collectFiles( root, ".xml", listFilePath, ScanDepth::Recursive ) == false )
+            if ( AssetPaths::collectContentFiles( root, ".xml", listFilePath ) == false )
                 listFilePath.clear(); // 도중에 멈춘 목록을 전부로 보이지 않는다
             _scenarios.setFromFiles( listFilePath, root );
         }

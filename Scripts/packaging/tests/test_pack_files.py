@@ -32,15 +32,15 @@ class PackFilesTest(unittest.TestCase):
             (root / DIR_RUNTIME_GAME_PRESET / "Sample.json").write_text('{ "_packRoot": "game/hub" }', encoding="utf-8")
             with self.assertRaises(ConfigError):   # 매니페스트가 없으면 함께 담을 팩을 모른다
                 list_pack_name_of_game(root, "Sample", include_automation=False)
-            for pack, text in (("game/hub", '<ContentPack><Depends pack="common"/><Depends pack="game/arena"/><Depends pack="game/testbed" automationOnly="true"/></ContentPack>'),
+            for pack, text in (("game/hub", '<ContentPack><Depends pack="common"/><Depends pack="game/arena"/><Depends pack="dev" automationOnly="true"/></ContentPack>'),
                                ("common", "<ContentPack/>"), ("game/arena", '<ContentPack><Depends pack="game/extra"/></ContentPack>'),
-                               ("game/extra", "<ContentPack/>"), ("game/testbed", '<ContentPack automationOnly="true"/>')):
-                make_manifest_path(root / "Content", pack).parent.mkdir(parents=True, exist_ok=True)
-                make_manifest_path(root / "Content", pack).write_text(text, encoding="utf-8")
-            # 배포 패키지는 자동화 전용 팩(testbed)을 빼고, 의존을 따라 닿는 팩(arena 가 적은 extra)도 담는다.
+                               ("game/extra", "<ContentPack/>"), ("dev", '<ContentPack automationOnly="true"/>')):
+                make_manifest_path(root, pack).parent.mkdir(parents=True, exist_ok=True)
+                make_manifest_path(root, pack).write_text(text, encoding="utf-8")
+            # 배포 패키지는 자동화 전용 팩(dev)을 빼고, 의존을 따라 닿는 팩(arena 가 적은 extra)도 담는다.
             list_base = ["engine/engine.pack", "common/common.pack", "game/game_hub.pack", "game/game_arena.pack", "game/game_extra.pack"]
             self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=False), list_base)
-            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*list_base[:4], "game/game_testbed.pack", list_base[4]])
+            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*list_base[:4], "dev/dev.pack", list_base[4]])
             # 패키지는 고른 팩 · 그 형제 팩(도메인 폴더와 chunks/)과 빌드 기록을 싣는다. 빌드 기록이 없으면 나중의 패치가 설치된 빌드를 몰라 멈춘다.
             pack_dir = root / "Packs"
             list_sibling = ["game/game_hub.1.pack", "chunks/game_hub.map_a.0.pack"]
@@ -58,16 +58,16 @@ class PackFilesTest(unittest.TestCase):
         self.assertTrue(document["_listCase"])
         for case in document["_listCase"]:
             with self.subTest(case=case["_name"]), tempfile.TemporaryDirectory() as folder:
-                content_root = Path(folder)
+                project_root = Path(folder)
                 for manifest in case["_listManifest"]:
-                    path = make_manifest_path(content_root, manifest["_pack"])
+                    path = make_manifest_path(project_root, manifest["_pack"])
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(manifest["_text"], encoding="utf-8")
                 if case.get("_bError", False):
                     with self.assertRaises(ConfigError):
-                        read_pack_list_manifests(content_root, case["_game"])
+                        read_pack_list_manifests(project_root, case["_game"])
                     continue
-                list_pack = read_pack_list_manifests(content_root, case["_game"])
+                list_pack = read_pack_list_manifests(project_root, case["_game"])
                 self.assertEqual([pack for pack, _ in list_pack], case["_listPack"])
                 self.assertEqual([pack for pack, manifest in list_pack if manifest.automation_only], case["_listAutomationOnly"])
 

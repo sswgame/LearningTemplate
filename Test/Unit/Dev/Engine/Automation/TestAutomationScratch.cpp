@@ -66,12 +66,12 @@ SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )
  */
 SW_TEST_CASE( AutomationScratchTest, ScratchFolderOutsideTheTableDomainIsRefused )
 {
-    const sw::AutomationScratchFolder good{ "engine/automation/editor/assetmanage", "scratch/assetmanage" };
+    const sw::AutomationScratchFolder good{ "dev/automation/engine/editor/assetmanage", "scratch/assetmanage" };
     sw::ValidationContext             goodContext;
     good.validate( goodContext );
     SW_EXPECT_FALSE( goodContext.hasError() );
 
-    const sw::AutomationScratchFolder wrong{ "engine/automation/editor/assetmanage", "temp/assetmanage" };
+    const sw::AutomationScratchFolder wrong{ "dev/automation/engine/editor/assetmanage", "temp/assetmanage" };
     sw::ValidationContext             wrongContext;
     wrong.validate( wrongContext );
     SW_REQUIRE_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( wrongContext, "AutomationScratch.Invalid" ) );

@@ -34,7 +34,7 @@ class MoveAssetScenarioRenameTest(unittest.TestCase):
     def test_the_name_follows_the_file_and_the_pack(self) -> None:
         text = '<Scenario name="game.oldpack.mount" timeoutFrames="9">'
         self.assertEqual(get_scenario_rename("game/newpack/old/automation/mount.scenario.xml", "game/newpack/automation/old_mount.scenario.xml", text), self.RENAME)
-        editor = get_scenario_rename("engine/automation/editor/a.scenario.xml", "engine/automation/editor/b.scenario.xml", '<Scenario name="editor.a">')
+        editor = get_scenario_rename("dev/automation/engine/editor/a.scenario.xml", "dev/automation/engine/editor/b.scenario.xml", '<Scenario name="editor.a">')
         self.assertEqual(editor.new_name if editor is not None else "", "editor.b")
         self.assertIsNone(get_scenario_rename("game/x/automation/a.scenario.xml", "game/x/automation/b.scenario.xml", '<Scenario name="game.x.other">'))   # 이름이 파일을 따르지 않는 시나리오
         self.assertIsNone(get_scenario_rename("game/x/data/a.xml", "game/x/data/b.xml", text))

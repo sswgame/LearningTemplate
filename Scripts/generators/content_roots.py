@@ -22,7 +22,7 @@ def make_header_text(roots: tuple[ContentRoot, ...], domain_roles: dict[str, str
     role_rows = " \\\n".join(f'    X( {role}, "{name}" )' for role, name in domain_roles.items())
     return make_generated_header("content_roots", f"{CONTENT_FOLDERS_FILE} 의 _roots · _domainRoles", f"""
 /**
- * @brief 콘텐츠 뿌리 둘입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootKind` 열거자(줄 순서가 열거 값), Folder = 프로젝트 기준 폴더,
+ * @brief 콘텐츠 뿌리 셋입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootKind` 열거자(줄 순서가 열거 값), Folder = 프로젝트 기준 폴더,
  *        Domain = 그 뿌리의 id 도메인(사람이 적는 뿌리는 빈 글 — 맨 id).
  */
 #define SW_CONTENT_ROOT_TABLE( X ) \\

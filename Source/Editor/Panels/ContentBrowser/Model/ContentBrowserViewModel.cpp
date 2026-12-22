@@ -335,7 +335,7 @@ namespace sw::editor
         (void)addRoot( constant::path::kEnginePack, findAssetFile( constant::path::kEnginePack ) );
         (void)addRoot( constant::path::kCommonPack, findAssetFile( constant::path::kCommonPack ) );
         (void)addRoot( constant::path::kEditorPack, findAssetFile( constant::path::kEditorPack ) );
-        // 뿌리 셋(`ContentRootKind`)을 이렇게 보인다. 원본 뿌리(`raw/…`, 디스크 `Content_Raw/`)는 루트 하나로 두고, 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
+        // 원본 뿌리(`raw/…`, 디스크 `Content_Raw/`)는 루트 하나로 두고, 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
         // 산출물은 `Content/` 의 제 자리에 있고, 원본 폴더 목록에서는 원본 아래 하위 에셋으로도 보인다(`EditorFolderListing::attachImportedOutputs`) —
         // 유니티가 모델 아래에 메시 · 머티리얼을 보이는 것과 같다. 원본 트리가 없는 체크아웃은 도메인이 붙지 않아 건너뛴다.
         const string_view sourceDomain = AssetPaths::getDomainName( AssetDomainRole::ImportSource );
@@ -533,7 +533,7 @@ namespace sw::editor
 
     AbsolutePath ContentBrowserViewModel::findOwnerSourceFile( string_view assetID )
     {
-        if ( AssetPaths::findRootKind( assetID ) != ContentRootKind::Authored )
+        if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
             return {};
         const string sourceID = AssetIdentityRules::getProjectRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );

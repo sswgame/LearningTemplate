@@ -7,7 +7,7 @@
 
 모든 쌍을 가상 배치에 먼저 옮겨 보고(하나라도 안 되면 아무것도 옮기지 않는다), 파일을 한 번에 옮긴 뒤 추적 파일을 한 번만 돌며 고친다.
 
-경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다)다. 임포트 원본은 원본 도메인 id(`raw/<경로>` = `Content_Raw/<경로>`)로 옮기고,
+경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다, 개발 전용 뿌리 `Content_Dev/` 는 `dev/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>` = `Content_Raw/<경로>`)로 옮기고,
 콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
   1. 파일 옮기기(색인에 함께 올린다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
      원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
@@ -50,9 +50,9 @@ from common.git import list_tracked_files, run_git
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SCENARIO_KEY, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                  read_scenario_name_text)
-from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
+from assets.asset_guid import (CONTENT_FOLDERS, CONTENT_ROOTS, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
-from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
+from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, REDIRECT_FILE_NAME, load_config,
                                          make_redirect_table_id, rewrite_asset_path, rewrite_config_patterns)
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
@@ -150,7 +150,7 @@ def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename |
     if len(list_part) > 1 and list_part[0] == new_parts[0] == "game":
         list_part[1] = new_parts[1]
     new_name = ".".join([*list_part, new_stem])
-    return ScenarioRename(old_name, new_name, make_golden_folder(f"{CONTENT_FOLDER}/{old_id}"), make_golden_folder(f"{CONTENT_FOLDER}/{new_id}"), old_id)
+    return ScenarioRename(old_name, new_name, make_golden_folder(make_source_disk_path(old_id)), make_golden_folder(make_source_disk_path(new_id)), old_id)
 
 
 def list_golden_folder_moves(list_index: list[str], old_id: str, new_id: str) -> list[tuple[str, str]]:
@@ -262,11 +262,11 @@ def list_golden_renames(list_index: list[str], rename: PackRename) -> list[tuple
 
 
 def to_asset_id(argument: str) -> str:
-    """인자를 에셋 id 로 바꾼다(`Content/` · `Content_Raw/` 를 붙여도 된다 — 뒤쪽은 원본 도메인 `raw/…`). 빈 마디 · `.` · `..` · 드라이브(`:`)가 있으면 두 뿌리 밖을 옮길 수 있으므로 ValueError."""
+    """인자를 에셋 id 로 바꾼다(`Content/` · `Content_Raw/` 를 붙여도 된다 — 뒤쪽은 원본 도메인 `raw/…`). 빈 마디 · `.` · `..` · 드라이브(`:`)가 있으면 콘텐츠 뿌리 밖을 옮길 수 있으므로 ValueError."""
     normalized = argument.replace("\\", "/").strip("/")
     normalized = find_asset_id(normalized) or normalized
-    if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")) or normalized.lower() == IMPORT_SOURCE_DOMAIN:
-        raise ValueError(f"'{argument}' 는 Content/ · Content_Raw/ 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
+    if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")) or normalized.lower() in {content_root.domain for content_root in CONTENT_ROOTS}:
+        raise ValueError(f"'{argument}' 는 콘텐츠 뿌리({' · '.join(CONTENT_FOLDERS)}) 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
     return normalized
 
 
@@ -485,7 +485,7 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     duplicate = next((new_id for new_id, count in Counter(list_new).items() if count > 1), None)
     if duplicate is not None:
         raise ValueError(f"'{duplicate}' 로 옮기는 쌍이 둘 이상입니다")
-    plan = MovePlan(VirtualTree(list_tree_files(root, ("Content", "Content_Raw", GOLDEN_ROOT))), [], [], [], [], [])
+    plan = MovePlan(VirtualTree(list_tree_files(root, (*CONTENT_FOLDERS, GOLDEN_ROOT))), [], [], [], [], [])
     for old_id, new_id in list_pair:
         plan_pair(root, config, plan, old_id, new_id, resume)
     return plan

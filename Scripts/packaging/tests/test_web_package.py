@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.platform.web_package_check import RunReport, evaluate_run, evaluate_scenario, AUDIO_STARTED_LINE, PROBE_PATH, write_check_page, write_scenario_page  # noqa: E402
 from packaging.web_package_builder import IsolatedRequestHandler, WebPackageError, INDEX_HTML, PACK_LOADER_NAME, make_web_package  # noqa: E402
+from common.golden_names import make_scenario_path  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 
 PROJECT_ROOT = get_project_root()
@@ -74,8 +75,8 @@ class WebPackageTest(unittest.TestCase):
         self.assertEqual(1, len(evaluate_run("run3", silent)))  # 워클릿이 링을 당기지 않으면 진다
 
     def test_scenario_page_passes_arguments_and_exit_code_decides(self) -> None:
-        scenario = "game/testbed/automation/web/dominput.scenario.xml"
-        self.assertTrue((PROJECT_ROOT / "Content" / scenario).is_file())
+        scenario = "dev/automation/testbed/web/dominput.scenario.xml"
+        self.assertTrue((PROJECT_ROOT / make_scenario_path(scenario)).is_file())
         with tempfile.TemporaryDirectory() as folder:
             write_scenario_page(Path(folder), "Hub", scenario)
             page = (Path(folder) / "check.html").read_text(encoding="utf-8")

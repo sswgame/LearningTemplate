@@ -23,7 +23,7 @@ SW_TEST_CASE( EditorSelectionSyncSubsystemTest, PreviewNeverOverwritesTheMainSce
     const uint64 mainSequence = sync.getEntry( EditorSelectionContext::MainScene )._sequence;
     SW_EXPECT_TRUE( mainSequence != 0 );
 
-    sync.publish( EditorSelectionContext::PreviewScene, "game/testbed/prefabs/testprop.prefab.xml", 3 );
+    sync.publish( EditorSelectionContext::PreviewScene, "dev/prefabs/testprop.prefab.xml", 3 );
     SW_EXPECT_EQUAL( mainSequence, sync.getEntry( EditorSelectionContext::MainScene )._sequence );
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._assetPath == "game/hub/models/crate_medium.mesh" );
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::PreviewScene )._sequence > mainSequence );

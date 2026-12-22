@@ -56,7 +56,7 @@ function(sw_cook_command_prefix COOKER_DIR OUT_VAR)
 	endforeach()
 	set(${OUT_VAR} "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-if-inputs-changed
 		--stamp "${CMAKE_BINARY_DIR}/CookAssets.inputs"
-		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Config"
+		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Content_Dev" --input "${CMAKE_SOURCE_DIR}/Config"
 		${list_binary_argument}
 		--output "${CMAKE_BINARY_DIR}/Cooked" --output "${pack_output_dir}"
 		-- PARENT_SCOPE)

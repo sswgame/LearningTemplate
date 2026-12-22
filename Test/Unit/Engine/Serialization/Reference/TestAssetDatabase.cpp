@@ -103,11 +103,13 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
     SW_EXPECT_TRUE( rules.classify( "game/x/rigs/imported/skeleton_1.skeleton.xml" ) == AssetIdentityKind::Skipped );
 }
 
-/** @brief [AssetDatabaseTest] 뿌리는 둘이다 — 원본(`raw/`)과 사람이 적는 뿌리(산출물 포함) */
-SW_TEST_CASE( AssetDatabaseTest, RootKindIsSourceOrAuthored )
+/** @brief [AssetDatabaseTest] 뿌리는 셋이다 — 원본(`raw/`) · 개발 전용(`dev/`) · 사람이 적는 뿌리(산출물 포함) */
+SW_TEST_CASE( AssetDatabaseTest, RootKindFollowsTheFirstSegment )
 {
     SW_EXPECT_TRUE( AssetPaths::findRootKind( "raw/common/models/a.glb" ) == ContentRootKind::Source );
     SW_EXPECT_TRUE( AssetPaths::findRootKind( "scratch/raw/x/a.glb" ) == ContentRootKind::Source );
+    SW_EXPECT_TRUE( AssetPaths::findRootKind( "raw/dev/models/a.glb" ) == ContentRootKind::Source );
+    SW_EXPECT_TRUE( AssetPaths::findRootKind( "dev/maps/a.scene.xml" ) == ContentRootKind::Development );
     SW_EXPECT_TRUE( AssetPaths::findRootKind( "common/models/a.mesh" ) == ContentRootKind::Authored );
 }
 

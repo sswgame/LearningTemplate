@@ -549,7 +549,7 @@ namespace sw
             // 원본 뿌리의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
             const string      normalized  = PathText::normalizePath( value ).str();
-            const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) != ContentRootKind::Authored;
+            const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) == ContentRootKind::Source;
             const bool        bPathShape  = value.find( '*' ) != string_view::npos || AssetPaths::startsWithDomain( normalized, _listDomain ) || bRootPath;
             const size_t      lastDot     = keyPath.rfind( '.' );
             const string_view field       = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
@@ -881,7 +881,7 @@ namespace sw
         const ContentRootKind newRoot      = AssetPaths::findRootKind( newPath );
         for ( const AssetImportedFolder& imported : _identityRules._listImportedFolder )
         {
-            const bool  bAuthored = oldRoot == ContentRootKind::Authored && newRoot == ContentRootKind::Authored;
+            const bool  bAuthored = oldRoot != ContentRootKind::Source && newRoot != ContentRootKind::Source;
             string_view oldBody   = imported._bPackedSource ? ( bAuthored ? string_view{ oldPath } : string_view{} ) : string_view{ oldContentID };
             string_view newBody   = imported._bPackedSource ? ( bAuthored ? string_view{ newPath } : string_view{} ) : string_view{ newContentID };
             if ( oldBody.empty() || newBody.empty() )

@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Iterator
 
 from common.config_file import require_config
-from common.content_roots import load_content_roots
+from common.content_roots import SOURCE as SOURCE_ROOT, load_content_roots, make_content_path
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.project_paths import get_project_root
 from lint.index_cache import Facts, decode_text, get_dirty_files, get_index_keys, open_facts, read_index_blobs
@@ -40,6 +40,8 @@ RULES_PATH = "Config/Dev/AssetIdentity.json"
 CONTENT_ROOTS = load_content_roots(get_project_root())
 CONTENT_FOLDER = CONTENT_ROOTS[0].folder         # 사람이 적는 뿌리(맨 id)
 CONTENT_RAW_FOLDER = CONTENT_ROOTS[1].folder     # 임포트 원본 뿌리
+CONTENT_FOLDERS = tuple(content_root.folder for content_root in CONTENT_ROOTS)   # 에셋이 놓이는 모든 뿌리 폴더
+ASSET_FOLDERS = tuple(content_root.folder for content_root in CONTENT_ROOTS if content_root.kind != SOURCE_ROOT)   # 원본이 아닌 에셋 뿌리(게임 · 개발 전용)
 IMPORT_SOURCE_DOMAIN = CONTENT_ROOTS[1].domain   # C++ `AssetPaths::getDomainName( AssetDomainRole::ImportSource )`
 META_EXTENSION = ".meta"
 REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
@@ -105,7 +107,7 @@ class Issue:
             "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
-            "uppercase-name": f"{path}: {CONTENT_FOLDER} · {CONTENT_RAW_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
+            "uppercase-name": f"{path}: {' · '.join(CONTENT_FOLDERS)} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
             "changed": f"{path}: HEAD 의 GUID {self.other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 .meta 를 되살린다)",
         }[self.kind]
 
@@ -150,11 +152,7 @@ def find_import_source_content_id(source_id: str) -> str:
 
 def make_source_disk_path(asset_id: str) -> str:
     """에셋 id 의 저장소 기준 경로 — 뿌리 표의 도메인(`raw/…`)은 그 뿌리 폴더, 나머지는 `Content/…`(C++ `AssetPaths::joinContentPath`)."""
-    for content_root in CONTENT_ROOTS[1:]:
-        rest = _find_under_domain(asset_id, content_root.domain)
-        if rest:
-            return f"{content_root.folder}/{rest}"
-    return f"{CONTENT_FOLDER}/{asset_id}"
+    return make_content_path(CONTENT_ROOTS, asset_id)
 
 
 def find_asset_id(relative_path: str) -> str | None:
@@ -476,8 +474,8 @@ def _decode(data: bytes | None) -> str | None:
 
 
 def list_worktree_ids(project_root: Path) -> list[str]:
-    """작업 트리에 있는 Content · Content_Raw 파일(추적 + 무시하지 않는 새 파일)의 에셋 id."""
-    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER, CONTENT_RAW_FOLDER], cwd=project_root, hook_repository=True)
+    """작업 트리에 있는 콘텐츠 뿌리 셋의 파일(추적 + 무시하지 않는 새 파일)의 에셋 id."""
+    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *CONTENT_FOLDERS], cwd=project_root, hook_repository=True)
     list_id = {asset_id for path in output.decode("utf-8").split("\0") if (asset_id := find_asset_id(path)) is not None}
     return sorted(asset_id for asset_id in list_id if (project_root / make_source_disk_path(asset_id)).is_file())
 
@@ -600,7 +598,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     저장소 전체는 `py -3 -m Scripts asset-ids` 가 본다(묶음 검증).
     """
     if scope is not None and not any(find_asset_id(path) is not None for path in (*scope.list_file, *scope.list_removed)):
-        return None   # 범위에 Content · Content_Raw 가 없으면 git 을 띄우지 않는다
+        return None   # 범위에 콘텐츠 뿌리가 없으면 git 을 띄우지 않는다
     status = run_git_in_hook_repository(["diff", "--cached", "--name-status", "--no-renames"], cwd=project_root)
     if status.return_code != 0:
         raise RuntimeError(f"git diff --cached 실패: {status.stderr.strip()}")
@@ -799,7 +797,7 @@ def redirect_identity(project_root: Path, from_id: str, to_id: str) -> str:
         if asset_id.lower() not in map_path_to_guid:
             raise ValueError(f"'{asset_id}' 는 정체성 색인에 없다")
     table_id = make_redirect_table_id(from_id, rules.list_pack_domain)
-    table_path = project_root / CONTENT_FOLDER / table_id
+    table_path = project_root / make_source_disk_path(table_id)
     text = table_path.read_text(encoding="utf-8") if table_path.is_file() else "<Redirects>\n</Redirects>\n"
     write_with_identity(table_path, add_identity_redirect(text, map_path_to_guid[from_id.lower()], map_path_to_guid[to_id.lower()]))
     return table_id

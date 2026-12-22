@@ -35,13 +35,14 @@ namespace sw
     using DiskDomainUnmountedEvent = MulticastDelegate<void( string_view domain )>;
 
     /**
-     * @brief 콘텐츠 뿌리의 종류입니다. 뿌리 둘(폴더 · 종류 · id 도메인)의 표는 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` 하나다(생성 헤더 `ContentRoots.gen.h`, 파이썬 `asset_guid.py`).
+     * @brief 콘텐츠 뿌리의 종류입니다. 뿌리 셋(폴더 · 종류 · id 도메인)의 표는 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` 하나다(생성 헤더 `ContentRoots.gen.h`, 파이썬 `asset_guid.py`).
      * @details 임포트 산출물은 따로 뿌리를 두지 않고 원본과 같은 상대 경로의 `Content/` 에 둔다(언리얼 .uasset 처럼 커밋한다). 산출물인지는 원본 `.meta` 의 산출물 표가 말한다(`AssetIdentityRules`).
      */
     enum class ContentRootKind : uint8
     {
-        Authored, ///< 사람이 적는 에셋과 임포트 산출물(`Content/`, 도메인 없는 맨 id)
-        Source,   ///< 임포트 원본(`Content_Raw/`, `AssetDomainRole::ImportSource` 도메인)
+        Authored,    ///< 사람이 적는 에셋과 임포트 산출물(`Content/`, 도메인 없는 맨 id)
+        Source,      ///< 임포트 원본(`Content_Raw/`, `AssetDomainRole::ImportSource` 도메인)
+        Development, ///< 배포에 담지 않는 개발 전용 콘텐츠(`Content_Dev/`, 자동화 시나리오 · 시험 자료). 도메인 `dev` 의 팩 하나로 굽는다(언리얼 `Developers` 폴더 자리)
         Count
     };
 
@@ -103,23 +104,24 @@ namespace sw
          */
         [[nodiscard]] static const AbsolutePath& getScratchFolderPath();
         /**
-         * @brief 에셋 id @p assetID 의 뿌리 종류입니다. 첫 마디가 뿌리 표의 도메인(원본 도메인)이면 그 종류, 아니면 `Authored` 입니다(도메인 이름은 대소문자 무시).
+         * @brief 에셋 id @p assetID 의 뿌리 종류입니다. 첫 마디가 뿌리 표의 도메인(원본 · 개발 전용)이면 그 종류, 아니면 `Authored` 입니다(도메인 이름은 대소문자 무시).
          * @details 작업 도메인 사본은 그 안에 같은 뿌리를 둔다(`<작업 도메인>/<원본 도메인>/…`). 표 조회이고 폴더 이름은 보지 않는다.
          */
         [[nodiscard]] static ContentRootKind findRootKind( string_view assetID );
 
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다 — 작업 도메인(`AssetDomainRole::Scratch`)은 뺀다.
+         * @brief 콘텐츠 뿌리 @p contentRoot 와 그 이웃 개발 전용 뿌리(있을 때만) 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다 — 작업 도메인(`AssetDomainRole::Scratch`)은 뺀다.
          * @details 콘텐츠 전체를 훑는 쿠커 · 임포터는 `FileUtil::collectFiles` 대신 이것을 쓴다. 실패하면(목록을 끝까지 못 읽음) 이유를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile );
         /**
-         * @brief `collectContentFiles` 가 모은 파일의 에셋 id(루트 상대, `/` 구분)를 @p outListAssetID 에 더합니다. 루트가 폴더가 아니면 더할 것이 없고 true 입니다.
-         * @details 목록을 못 읽었거나 루트 밖 파일이 있으면 오류를 남기고 false 입니다. 루트 밖 파일만 빼고 나머지 id 는 더한다(부르는 쪽이 나머지를 계속 본다).
+         * @brief `collectContentFiles` 가 모은 파일의 에셋 id(`toContentAssetID`)를 @p outListAssetID 에 더합니다. 루트가 폴더가 아니면 더할 것이 없고 true 입니다.
+         * @details 목록을 못 읽었거나 뿌리 밖 파일이 있으면 오류를 남기고 false 입니다. 루트 밖 파일만 빼고 나머지 id 는 더한다(부르는 쪽이 나머지를 계속 본다).
          */
         [[nodiscard]] static bool collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outListAssetID );
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 아래 게임 팩의 도메인 id(`game/<팩>`, 이름 순)를 @p outListDomain 에 더합니다. `game/` 이 없으면 더할 것이 없고 true 입니다.
+         * @brief 콘텐츠 뿌리 @p contentRoot 의 공용 팩 밖 도메인 id(개발 전용 뿌리 `dev`, 게임 팩 `game/<팩>` 은 이름 순)를 @p outListDomain 에 더합니다. 폴더가 없는 몫은 더하지 않고 true 입니다.
+         *        id 의 디스크 자리는 `joinContentPath` 다(`dev` 는 콘텐츠 뿌리의 이웃이다).
          * @details 게임 도메인은 이름을 코드가 알지 않고 폴더를 훑어 찾는다 - 쿠커 · 셰이더 스탬프 · 에셋 DB · 검색 순서 · 에디터가 함께 쓰는 나열 하나다.
          *          목록을 끝까지 읽지 못하면(빠진 팩을 모른 채 넘어간다) 이유를 남기고 false 입니다.
          */
@@ -148,14 +150,14 @@ namespace sw
         [[nodiscard]] static AssetDomainParts parseDomain( string_view assetID, const vector<string>& listPackDomain );
         /**
          * @brief 디스크 경로 @p diskPath 의 에셋 id 입니다(`joinContentPath` 의 짝). 디스크 경로를 에셋 id 로 되돌리는 길은 이것과 `toAssetID` 둘이다.
-         *        작업 도메인 폴더 아래는 `scratch/…`, 콘텐츠 루트 @p contentRoot 의 이웃 뿌리(`Content_Raw`) 아래는 `raw/…`,
+         *        작업 도메인 폴더 아래는 `scratch/…`, 콘텐츠 루트 @p contentRoot 의 이웃 뿌리(`Content_Raw` · `Content_Dev`) 아래는 `raw/…` · `dev/…`,
          *        콘텐츠 루트 아래는 그 상대 경로입니다. 모두 밖이거나 콘텐츠 루트 안 옛 `scratch/` 찌꺼기면 빈 글입니다.
          * @details 서비스를 찾지 않고 루트만 받은 쪽(임포터 · 핫 리로드 · 색인 워커)이 쓴다. 아래 부분은 원래 표기를 둔다(구분자만 `/`). Linux 에서 다시 디스크로 이을 때 같은 파일이어야 한다.
          *          붙인 디스크 도메인은 이 모양이 아니라 `toAssetID` 로 푼다.
          */
         [[nodiscard]] static string toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath );
         /**
-         * @brief 디스크 경로 @p diskPath 가 든 체크아웃의 콘텐츠 루트입니다. 가장 가까운 조상 가운데 뿌리 표의 폴더(`Content` · `Content_Raw`)를 찾아 그 이웃 `Content` 를 돌려준다.
+         * @brief 디스크 경로 @p diskPath 가 든 체크아웃의 콘텐츠 루트입니다. 가장 가까운 조상 가운데 뿌리 표의 폴더(`Content` · `Content_Raw` · `Content_Dev`)를 찾아 그 이웃 `Content` 를 돌려준다.
          *        작업 도메인 폴더 아래는 그 부모(실행 뿌리)입니다. 어느 뿌리 아래도 아니면 없음입니다.
          * @details 콘텐츠 루트를 받지 않는 임포터 내부(결과 글의 공유 저장소 참조 · 중첩 원본 자취)가 쓴다. 판정은 뿌리 표 조회이고 폴더 이름을 코드에 적지 않는다.
          *          루트를 아는 쪽은 그 루트로 `toContentAssetID` 를 부른다. 돌려주는 루트는 쓰기 경로(`AbsolutePath`)라 받는 경로도 그 형식이다.
@@ -164,16 +166,18 @@ namespace sw
         [[nodiscard]] static optional<AbsolutePath> findContentRootOf( const AbsolutePath& diskPath );
         /**
          * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`AssetDomainRole::Scratch`)은 `getScratchFolderPath` 아래,
-         *        뿌리 표의 도메인(`raw`)은 @p contentRoot 의 부모(프로젝트) 아래 그 뿌리 폴더(`Content_Raw`)입니다(도메인 이름만이면 그 폴더 자신).
+         *        뿌리 표의 도메인(`raw` · `dev`)은 @p contentRoot 의 부모(프로젝트) 아래 그 뿌리 폴더입니다(도메인 이름만이면 그 폴더 자신).
          * @details 도메인 아래 부분은 원래 표기대로 잇는다. 접은 키로 자르면 Linux 에서 다른 파일이 된다. 그 밖의 붙인 디스크 도메인과 검색 순서는 보지 않으니 그런 id 는 `toDiskPath` 로 푼다.
          *          서비스를 찾지 않고 루트만 받은 쪽(에디터 에셋 색인의 작업 스레드)이 쓴다.
          */
         [[nodiscard]] static AbsolutePath joinContentPath( const AbsolutePath& contentRoot, string_view assetID );
-        /** @brief 콘텐츠 루트 @p contentRoot 의 뿌리 가운데 사람이 적는 뿌리 밖의 폴더(원본 뿌리)를 @p outListRoot 끝에 더합니다. 디스크를 보지 않는다. */
+        /** @brief 콘텐츠 루트 @p contentRoot 의 뿌리 가운데 사람이 적는 뿌리 밖의 폴더(원본 · 개발 전용 뿌리)를 @p outListRoot 끝에 더합니다. 디스크를 보지 않는다. */
         static void collectSiblingRoots( const AbsolutePath& contentRoot, vector<AbsolutePath>& outListRoot );
+        /** @brief 게임 · 에디터가 읽는 에셋이 사는 뿌리(콘텐츠 루트 @p contentRoot 와 있을 때의 개발 전용 뿌리)를 @p outListRoot 끝에 더합니다. 임포트 원본 뿌리는 들지 않는다. */
+        static void collectAssetRoots( const AbsolutePath& contentRoot, vector<AbsolutePath>& outListRoot );
         /**
          * @brief `joinContentPath` 의 짝입니다. 에셋 id @p assetID 의 디스크 자리 @p diskPath 에서 콘텐츠 루트를 되찾는다(글로만 — 디스크를 보지 않는다).
-         * @details 원본 뿌리의 자리는 `<프로젝트>/<뿌리 폴더>/<도메인 아래 부분>` 이라 그 뿌리 폴더를 떼고 사람이 적는 뿌리 폴더를 잇는다. 작업 도메인 id 는 콘텐츠 루트와 상관없이
+         * @details 이웃 뿌리의 자리는 `<프로젝트>/<뿌리 폴더>/<도메인 아래 부분>` 이라 그 뿌리 폴더를 떼고 사람이 적는 뿌리 폴더를 잇는다. 작업 도메인 id 는 콘텐츠 루트와 상관없이
          *          풀리므로(`getScratchFolderPath`) 자리에서 id 를 뗀 앞부분이다. 자리가 그 꼴로 끝나지 않을 만큼 짧으면 없음입니다.
          */
         [[nodiscard]] static optional<AbsolutePath> findContentRoot( const DiskPath& diskPath, string_view assetID );
@@ -230,13 +234,13 @@ namespace sw
          */
         [[nodiscard]] optional<DiskPath> toDiskPath( string_view assetID ) const;
         /**
-         * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 뿌리 둘(`Content/` · `Content_Raw/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::registerCreateRule` — `initialize` 가 건다).
+         * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 뿌리(`Content/` · `Content_Raw/` · `Content_Dev/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::registerCreateRule` — `initialize` 가 건다).
          * @return 대문자가 있으면 그 상대 경로가 대상인 오류입니다. 콘텐츠 트리 밖은 늘 통과합니다.
          * @details 엔진 밖에서 넣은 파일은 만들기 규칙을 지나지 않는다 — 대소문자를 가리는 파일 시스템에서 원래 표기로만 찾은 파일(`findLooseFile`)도 이 규칙으로 거절한다.
          */
         [[nodiscard]] static expected<void> validateLowercaseAssetName( string_view diskPath );
         /**
-         * @brief @p diskPath 가 버전 관리 트리(콘텐츠 뿌리 — `Content/` · `Content_Raw/`, 작업 도메인 `scratch/` 는 뺀다)이면 true 입니다 — 그 자리의 읽기 전용은 체크아웃하지 않은 파일이다(`FileWritePolicy::registerCheckoutRule` — `initialize` 가 건다).
+         * @brief @p diskPath 가 버전 관리 트리(콘텐츠 뿌리 — `Content/` · `Content_Raw/` · `Content_Dev/`, 작업 도메인 `scratch/` 는 뺀다)이면 true 입니다 — 그 자리의 읽기 전용은 체크아웃하지 않은 파일이다(`FileWritePolicy::registerCheckoutRule` — `initialize` 가 건다).
          * @details `scratch/` 는 추적하지 않는 작업 사본이다. 시나리오가 잠긴(읽기 전용) 원본을 복사하면 속성이 따라오는데, 그 사본의 정리를 막으면 안 된다.
          */
         [[nodiscard]] static bool isUnderSourceControl( string_view diskPath );
@@ -244,7 +248,7 @@ namespace sw
         /**
          * @brief 디스크 경로를 에셋 id(전역 id. 예: `game/hub/maps/x.scene.xml`, 소문자와 `/`)로 바꿉니다.
          * @param diskPath 디스크 경로입니다.
-         * @return 에셋 id 입니다. 붙인 디스크 도메인(`mountDiskDomain`) 폴더 아래면 `<도메인>/…`, 콘텐츠 루트 아래면 루트 기준입니다. 그 밖이면 빈 문자열입니다.
+         * @return 에셋 id 입니다. 붙인 디스크 도메인(`mountDiskDomain`) 폴더와 이웃 뿌리 아래면 `<도메인>/…`, 콘텐츠 루트 아래면 루트 기준입니다. 그 밖이면 빈 문자열입니다.
          * @details 예전에는 한 함수가 디스크 경로 · 프로젝트 기준 경로(`Content/…`) · 에셋 id 를 모두 받고 상대 글이 무엇인지 추측했다 — 작업 폴더 기준 디스크
          *          경로(`Saved/…`)가 id 로 읽혀 쿠킹 기록 · 버그 리포트 저장이 다른 파일을 가리켰다. 이제 글 정규화는 `normalizeAssetID` 이고, 둘 다 받는 입구는 없다
          *          (언리얼 `FPackageName::TryConvertFilenameToLongPackageName` 과 이름 검사가 따로인 것과 같다).
@@ -299,10 +303,10 @@ namespace sw
          */
         bool isMountedDiskDomainID( string_view assetID ) const;
         /**
-         * @brief @p assetID 가 서버와 나누지 않는 id 면 true 입니다. 붙인 디스크 도메인이거나 원본 뿌리(`raw`, `findRootKind` 가 `Authored` 가 아님)입니다.
+         * @brief @p assetID 가 서버와 나누지 않는 id 면 true 입니다. 붙인 디스크 도메인이거나 원본 뿌리(`raw`, `findRootKind` 가 `Source`)입니다.
          * @details 원본 뿌리는 개발 머신의 임포트 원본이라 서버가 갖지 않고, 그 id 를 바깥으로 내보내면 내부 폴더 구조가 드러난다.
          */
-        [[nodiscard]] bool isLocalOnlyID( string_view assetID ) const { return isMountedDiskDomainID( assetID ) || findRootKind( assetID ) != ContentRootKind::Authored; }
+        [[nodiscard]] bool isLocalOnlyID( string_view assetID ) const { return isMountedDiskDomainID( assetID ) || findRootKind( assetID ) == ContentRootKind::Source; }
         /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outListDomain 에 담습니다(먼저 비운다). 붙인 순서입니다. */
         void collectMountedDiskDomains( vector<string>& outListDomain ) const;
         /** @brief 붙인 디스크 도메인 목록의 세대입니다. 붙이고 뗄 때마다 오른다 — 목록으로 지은 표가 판정마다 목록을 복사해 견주지 않고 이 수만 견준다. */

@@ -185,7 +185,7 @@ class LinuxVerifyTest(unittest.TestCase):
             self.assertEqual(linux_verify.run_stage_set(["focus"], {}, "x_stages"), 0)
         command = run.call_args.args[0]
         self.assertEqual(run.call_args.kwargs["timeout_seconds"], sections["_linuxStageSetSeconds"])
-        self.assertIn("-scenario=engine/automation/editor/focus.scenario.xml", command)
+        self.assertIn("-scenario=dev/automation/engine/editor/focus.scenario.xml", command)
         self.assertEqual(command.count("-scenario-keep-going"), 1)
         self.assertIn("-scenario-backends=vk", command)
         source = Path(linux_verify.__file__).read_text(encoding="utf-8")

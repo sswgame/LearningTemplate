@@ -108,7 +108,7 @@ if(NOT SW_SHIPPING_BUILD AND SW_TARGET_TYPE STREQUAL "Game")
 	add_subdirectory(Source/Programs/OnlineLoadBot)
 endif()
 
-# CTest 항목(Test/Integration/ — 단위 테스트 실행 · 시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구). 배포 구성은 짓지 않는다. 시나리오(Content/**/automation/)는 App 이 돌린다.
+# CTest 항목(Test/Integration/ — 단위 테스트 실행 · 시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구). 배포 구성은 짓지 않는다. 시나리오(Content_Dev/automation/)는 App 이 돌린다.
 if(NOT SW_SHIPPING_BUILD)
 	enable_testing()
 	add_subdirectory(Test/Integration)

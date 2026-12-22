@@ -97,7 +97,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, KeyWithoutSettingsIsTheCommittedContentNam
 
     // 커밋한 원본 하나의 바이트가 제 파일 이름을 다시 낸다
     vector<uint8> committed;
-    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/game/testbed/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
+    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/dev/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
     SW_EXPECT_EQUAL( string( "14e2857fcdbad500" ), ImportedAssetStore::makeKey( committed.data(), committed.size(), string_view{} ) );
 }
 
@@ -383,13 +383,13 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfOwnerFoldersAreSwept )
  */
 SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceKeepsTheCommittedGroupFolder )
 {
-    const AbsolutePath domain     = AssetIdentityRules::makeImportSourceRoot( test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ) ).join( "game/testbed" );
+    const AbsolutePath domain     = AssetIdentityRules::makeImportSourceRoot( test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ) ).join( "dev" );
     const string       normalPath = TextureImportConfig::makeSharedSourcePath( domain, "Normal", "aaaa", ".png" ).str();
     const string       colorPath  = TextureImportConfig::makeSharedSourcePath( domain, "Color", "aaaa", ".png" ).str();
-    SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "Content_Raw/game/testbed/textures/extracted/normal/aaaa.png" ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "Content_Raw/dev/textures/extracted/normal/aaaa.png" ) );
     SW_EXPECT_TRUE( normalPath != colorPath );
     const string toonPath = TextureImportConfig::makeSharedSourcePath( domain, ModelImportMaterial::kToonImageGroup, "14e2857fcdbad500", ".png" ).str();
-    SW_EXPECT_TRUE( StringUtil::endsWith( toonPath, "Content_Raw/game/testbed/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" ) ); // 커밋한 원본(`KeyWithoutSettingsIsTheCommittedContentName`)의 자리
+    SW_EXPECT_TRUE( StringUtil::endsWith( toonPath, "Content_Raw/dev/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" ) ); // 커밋한 원본(`KeyWithoutSettingsIsTheCommittedContentName`)의 자리
 
     SW_EXPECT_TRUE( TextureImportConfig::isSharedSource( "raw/game/x/textures/extracted/normal/a.png" ) );
     SW_EXPECT_FALSE( TextureImportConfig::isSharedSource( "raw/game/x/textures/avatar/a.png" ) );

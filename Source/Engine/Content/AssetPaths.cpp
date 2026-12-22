@@ -178,17 +178,19 @@ namespace sw
             }
 
             /**
-             * @brief 콘텐츠 루트 아래 도메인 루트 @p root 의 키 @p key 를 쿠킹 폴더에서 찾습니다. 덮는 층이 없거나 @p root 가 콘텐츠 루트 밖(붙인 도메인 · 작업 도메인)이거나
+             * @brief 콘텐츠 도메인 루트 @p root 의 키 @p key 를 쿠킹 폴더의 같은 에셋 id 자리에서 찾습니다. 덮는 층이 없거나 @p root 가 콘텐츠 뿌리 밖(붙인 도메인 · 작업 도메인)이거나
              *        그 자리에 파일이 없으면 빈 경로입니다. 폴더는 덮지 않는다(쿠킹 폴더에도 같은 이름의 폴더가 생겨 폴더 id 가 산출물 쪽으로 풀린다).
              * @details 찾는 차례는 쿠킹 폴더 → 콘텐츠 루트다. 언리얼 pak 마운트 우선순위(패치 pak 이 같은 경로를 덮는다)와 같고, 유니티 Library 처럼 산출물을 원본과 다른 폴더에 둔다.
              */
             static AbsolutePath findInCookedOverlay( const AssetPathTable& table, const AbsolutePath& root, string_view key )
             {
-                string     underContent;
                 const bool bHasOverlay = table._cookedOverlayFolder.empty() == false && table._contentRootFolderPath.empty() == false;
-                if ( bHasOverlay == false || PathText::tryMakePathUnderRoot( table._contentRootFolderPath.str(), root.str(), underContent ) == false )
+                if ( bHasOverlay == false )
                     return {};
-                const AbsolutePath cooked = table._cookedOverlayFolder.join( PathText::normalizeSeparators( underContent ) ).join( key );
+                const string assetID = AssetPaths::toContentAssetID( table._contentRootFolderPath, root.join( key ).str() );
+                if ( assetID.empty() || AssetPaths::isScratchAssetID( assetID ) )
+                    return {};
+                const AbsolutePath cooked = table._cookedOverlayFolder.join( assetID );
                 return FileUtil::exists( cooked ) && FileUtil::isFolder( cooked ) == false ? cooked : AbsolutePath{};
             }
 
@@ -197,7 +199,7 @@ namespace sw
             {
                 if ( root.empty() || domainName.empty() )
                     return {};
-                AbsolutePath domainDir = root.join( domainName );
+                AbsolutePath domainDir = AssetPaths::joinContentPath( root, domainName );
                 return FileUtil::isFolder( domainDir ) ? domainDir : AbsolutePath{};
             }
 
@@ -231,14 +233,14 @@ namespace sw
                             (void)AssetPaths::collectGamePackDomains( root, listPackDomain ); // 다 읽지 못하면 이유를 남겼다 - 읽은 팩만 찾는다
                             for ( const string& packDomain : listPackDomain )
                             {
-                                appendFolder( root.join( packDomain ) );
+                                appendFolder( AssetPaths::joinContentPath( root, packDomain ) );
                             }
                             appendFolder( gameDir );
                         }
                     }
                     else
                     {
-                        // 모든 도메인 · 커스텀 팩 · DLC · 모드를 이름으로 푼다("engine", "common", "editor", "dlc/expansion1", "mods/pack1")
+                        // 모든 도메인 · 커스텀 팩 · DLC · 모드를 이름으로 푼다("engine", "common", "editor", "dev", "dlc/expansion1", "mods/pack1")
                         const AbsolutePath domainDir = findDomainFolderUnder( root, token );
                         if ( domainDir.empty() == false )
                             appendFolder( domainDir );
@@ -414,12 +416,12 @@ namespace sw
                     return location;
                 }
 
-                // 2. 그 밖의 도메인(<domain>/<key>)을 이름으로 푼다(engine, common, editor, dlc, mods 등). 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키) -
+                // 2. 그 밖의 도메인(<domain>/<key>)을 이름으로 푼다(engine, common, editor, dlc, mods 등. 이웃 뿌리 `dev` 는 `joinContentPath` 가 그 폴더로 잇는다). 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키) -
                 //    `game` 은 팩 이름까지가 도메인이라 이름만으로는 도메인이 아니다.
                 const bool bBareDomain = lowerRel.find( '/' ) == string_view::npos && lowerRel.find( ':' ) == string_view::npos && lowerRel != constant::path::kGamePack;
                 if ( bBareDomain )
                 {
-                    DomainLocation location{ contentRoot.join( lowerRel ), {} };
+                    DomainLocation location{ AssetPaths::joinContentPath( contentRoot, lowerRel ), {} };
                     if ( FileUtil::isFolder( location._root ) )
                         return location;
                 }
@@ -429,7 +431,7 @@ namespace sw
                     const string_view domain = lowerRel.substr( 0, firstSlash );
                     if ( domain.find( ':' ) == string_view::npos )
                     {
-                        DomainLocation location{ contentRoot.join( domain ), string( lowerRel.substr( firstSlash + 1 ) ) };
+                        DomainLocation location{ AssetPaths::joinContentPath( contentRoot, domain ), string( lowerRel.substr( firstSlash + 1 ) ) };
                         if ( FileUtil::isFolder( location._root ) )
                             return location;
                     }
@@ -611,6 +613,7 @@ namespace sw
         // Core 는 엔진 표를 읽기 전에 이 폴더로 소스 트리 파일이 적은 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Authored )._folder == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match the authored root of ContentFolders.json _roots" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._folder == string_view{ constant::path::kContentRawFolder }, "kContentRawFolder must match the source root of ContentFolders.json _roots" );
+        static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Development )._domain == string_view{ constant::path::kDevelopmentPack }, "kDevelopmentPack must match the development root of ContentFolders.json _roots" );
     } // namespace
 } // namespace sw
 
@@ -791,7 +794,7 @@ namespace sw
     {
         if ( isScratchAssetID( assetID ) )
             return getScratchFolderPath().join( findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) ) );
-        // 원본 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것만 여기서 푼다.
+        // 원본 · 개발 전용 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 여기서 푼다.
         const AssetPathsRootInternal::Row* pRow = AssetPathsRootInternal::findRootRow( assetID );
         if ( pRow != nullptr )
             return contentRoot.getParent().join( pRow->_folder ).join( findUnderDomain( assetID, pRow->_domain ) );
@@ -805,6 +808,14 @@ namespace sw
             if ( row._domain.empty() == false )
                 outListRoot.push_back( contentRoot.getParent().join( row._folder ) );
         }
+    }
+
+    void AssetPaths::collectAssetRoots( const AbsolutePath& contentRoot, vector<AbsolutePath>& outListRoot )
+    {
+        outListRoot.push_back( contentRoot );
+        const AbsolutePath developmentRoot = AssetPathsRootInternal::makeRootFolder( contentRoot.getParent(), ContentRootKind::Development );
+        if ( FileUtil::isFolder( developmentRoot ) )
+            outListRoot.push_back( developmentRoot );
     }
 
     optional<AbsolutePath> AssetPaths::findContentRoot( const DiskPath& diskPath, string_view assetID )
@@ -854,8 +865,11 @@ namespace sw
     bool AssetPaths::isUnderSourceControl( string_view diskPath )
     {
         string relative;
-        if ( PathText::isPathUnderRoot( AssetPathsRootInternal::makeRootFolder( ProcessRoots::get()._project, ContentRootKind::Source ).str(), diskPath, RootInclusion::IncludeRoot ) )
-            return true; // 원본 트리는 통째로 추적한다(작업 도메인 자리가 없다)
+        for ( const ContentRootKind kind : { ContentRootKind::Source, ContentRootKind::Development } )
+        {
+            if ( PathText::isPathUnderRoot( AssetPathsRootInternal::makeRootFolder( ProcessRoots::get()._project, kind ).str(), diskPath, RootInclusion::IncludeRoot ) )
+                return true; // 이웃 뿌리는 통째로 추적한다(작업 도메인 자리가 없다)
+        }
         if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative ) == false )
             return false; // 콘텐츠 트리 밖(Saved · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
         return isScratchAssetID( relative ) == false;
@@ -1004,14 +1018,7 @@ namespace sw
         // 붙인 디스크 도메인(시나리오의 `Saved/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
         if ( AssetPathsInternal::findDiskDomainID( *_pState, absolutePath, domainID ) )
             return domainID;
-        const AbsolutePath& root = getRootFolderPath();
-        string              underRoot;
-        if ( root.empty() || FileUtil::makeRelativePath( root, absolutePath, underRoot ) == false )
-            return {};
-        // 콘텐츠 트리 안의 `scratch/` 는 작업 도메인의 옛 자리에 남은 찌꺼기다 — 그 id 는 실행 뿌리의 사본을 가리키므로 돌려주지 않는다(디스크 경로라 OS 규칙으로 견준다).
-        if ( PathText::isPathUnderRoot( root.join( getDomainName( AssetDomainRole::Scratch ) ).str(), absolutePath.str(), RootInclusion::IncludeRoot ) )
-            return {};
-        return normalizeAssetID( underRoot );
+        return normalizeAssetID( toContentAssetID( getRootFolderPath(), absolutePath.str() ) );
     }
 
     string AssetPaths::normalizeAssetID( string_view text )
@@ -1285,6 +1292,9 @@ namespace sw
 
     bool AssetPaths::collectGamePackDomains( const AbsolutePath& contentRoot, vector<string>& outListDomain )
     {
+        // 개발 전용 뿌리(`Content_Dev`)는 뿌리 하나가 팩 하나다(`dev`). 배포 체크아웃에는 없을 수 있다.
+        if ( FileUtil::isFolder( joinContentPath( contentRoot, constant::path::kDevelopmentPack ) ) )
+            outListDomain.emplace_back( constant::path::kDevelopmentPack );
         const AbsolutePath gameRoot = contentRoot.join( constant::path::kGamePack );
         if ( FileUtil::isFolder( gameRoot ) == false )
             return true;
@@ -1304,8 +1314,15 @@ namespace sw
 
     bool AssetPaths::collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile )
     {
-        if ( FileUtil::collectFiles( contentRoot, extension, outListFile, ScanDepth::Recursive ) == false )
-            return false;
+        vector<AbsolutePath> listRoot;
+        collectAssetRoots( contentRoot, listRoot );
+        for ( const AbsolutePath& root : listRoot )
+        {
+            vector<AbsolutePath> listRootFile;
+            if ( FileUtil::collectFiles( root, extension, listRootFile, ScanDepth::Recursive ) == false )
+                return false;
+            outListFile.insert( outListFile.end(), listRootFile.begin(), listRootFile.end() );
+        }
         const auto isScratch = [&contentRoot]( const AbsolutePath& path )
         {
             string relative;
@@ -1323,14 +1340,14 @@ namespace sw
         bool bAllUnderRoot = true;
         for ( const AbsolutePath& filePath : listFile )
         {
-            string relativePath;
-            if ( FileUtil::makeRelativePath( contentRoot, filePath, relativePath ) == false )
+            string assetID = toContentAssetID( contentRoot, filePath.str() );
+            if ( assetID.empty() )
             {
                 SW_LOG_ERROR_ID( "AssetPaths.FileOutsideContentRoot", "'%#' 이(가) 콘텐츠 루트 '%#' 아래가 아니다", filePath.str(), contentRoot.str() );
                 bAllUnderRoot = false;
                 continue;
             }
-            outListAssetID.push_back( PathText::normalizeSeparators( relativePath ) );
+            outListAssetID.push_back( std::move( assetID ) );
         }
         return bAllUnderRoot;
     }

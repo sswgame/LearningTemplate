@@ -454,7 +454,7 @@ namespace sw
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
         /**
-         * @brief 디스크 폴더 @p contentRoot(에셋 id 의 뿌리, `Content`)와 그 이웃 원본 뿌리(`AssetPaths::joinContentPath`, 있을 때만 — id 는 `raw/…`)를 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
+         * @brief 디스크 폴더 @p contentRoot(에셋 id 의 뿌리, `Content`)와 그 이웃 뿌리(`AssetPaths::collectSiblingRoots`, 있을 때만 — id 는 `raw/…` · `dev/…`)를 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
          */
         static AssetDatabase scan( const AbsolutePath& contentRoot, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue, AssetScanCache* pCache = nullptr );

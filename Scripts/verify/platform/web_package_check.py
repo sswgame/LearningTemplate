@@ -21,7 +21,7 @@
 사용법:
     py -3 -m Scripts web-package-check
     py -3 -m Scripts web-package-check --skip-package --headed
-    py -3 -m Scripts web-package-check --scenario game/testbed/automation/web/dominput.scenario.xml
+    py -3 -m Scripts web-package-check --scenario dev/automation/testbed/web/dominput.scenario.xml
 """
 
 from __future__ import annotations
@@ -306,7 +306,7 @@ class WebCheckCommand(Command):
         build_dir = get_build_dir(SCENARIO_PRESET_NAME if args.scenario else PRESET_NAME, project_root).resolve()
         folder = build_dir / "Web" / GAME_NAME
         if args.skip_package is False:
-            # 시나리오는 개발 빌드(자동화 실행기가 있다)로 돌린다 — 자동화 전용 팩(testbed)의 시나리오 · 맵을 함께 담는다.
+            # 시나리오는 개발 빌드(자동화 실행기가 있다)로 돌린다 — 자동화 전용 팩(dev)의 시나리오 · 맵을 함께 담는다.
             make_web_package(GAME_NAME, build_dir, build_dir / "Bin" / PACK_FOLDER_NAME, folder, project_root, include_automation=bool(args.scenario))
         elif (folder / "App.wasm").is_file() is False:
             print(f"[web-package-check] FAILED {folder} has no package - run without --skip-package")

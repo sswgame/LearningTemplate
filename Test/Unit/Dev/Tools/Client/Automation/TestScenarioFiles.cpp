@@ -20,16 +20,16 @@ SW_TEST_FILE_BEGIN( TestScenarioFiles )
 
 using namespace sw;
 
-// 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진과 게임 팩마다의 자동화 폴더(하위 폴더 포함).
+// 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진과 게임 묶음마다의 자동화 폴더(하위 폴더 포함).
 SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
 {
     const ModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
-    SW_EXPECT_TRUE( test::validateScenarioFolder( "engine/automation", pModuleLoader ) );
-    (void)test::validateScenarioFolder( "engine/automation/rhiswap", pModuleLoader ); // 조건이 붙은 시나리오(네 백엔드) — 없어도 된다
-    (void)test::validateScenarioFolder( "engine/automation/render", pModuleLoader );
-    (void)test::validateScenarioFolder( "engine/automation/load", pModuleLoader );
-    bool bGameScenario = false; // 팩마다는 시나리오가 없어도 되지만 게임 전체에 하나도 없으면 폴더를 잘못 짚었다
-    for ( const string& gameFolder : test::listGamePackFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "automation" ) )
+    SW_EXPECT_TRUE( test::validateScenarioFolder( "dev/automation/engine", pModuleLoader ) );
+    (void)test::validateScenarioFolder( "dev/automation/engine/rhiswap", pModuleLoader ); // 조건이 붙은 시나리오(네 백엔드) — 없어도 된다
+    (void)test::validateScenarioFolder( "dev/automation/engine/render", pModuleLoader );
+    (void)test::validateScenarioFolder( "dev/automation/engine/load", pModuleLoader );
+    bool bGameScenario = false; // 묶음마다는 시나리오가 없어도 되지만 게임 전체에 하나도 없으면 폴더를 잘못 짚었다
+    for ( const string& gameFolder : test::listGameAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), {} ) )
     {
         bGameScenario = test::validateScenarioFolder( gameFolder, pModuleLoader ) || bGameScenario;
         // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, netpair: 여러 프로세스(Test/Integration/Net),

@@ -31,7 +31,7 @@ namespace
             {
                 fixed_string<constant::buffer::kMax64> fileName;
                 formatTruncated( fileName, "%#.input.xml", pName );
-                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "game/testbed/input/bundletest", fileName ) } );
+                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "dev/input/bundletest", fileName ) } );
             }
             return listAsset;
         }
@@ -53,7 +53,7 @@ namespace
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "game/testbed/input/bundletest/data/gamesettings.xml" } ) );
+    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/input/bundletest/data/gamesettings.xml" } ) );
 
     SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );

@@ -16,7 +16,7 @@ from typing import Callable, Sequence
 from common.config_file import read_json
 from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, read_head_commit
-from common.golden_names import read_scenario_name_text
+from common.golden_names import make_scenario_path, read_scenario_name_text
 from common.project_paths import get_bin_dir, get_project_root
 from common.stage_report import PASSED_RESULTS, to_stage_report
 from verify.preflight.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
@@ -126,8 +126,8 @@ def read_backend_chain_order(log_text: str) -> list[str]:
 
 
 def read_scenario_name(path: str) -> str:
-    """시나리오 에셋 id(`game/x/automation/y.scenario.xml`)의 `name` 속성. 없으면 멈춘다(체인 목록이 지금 Content 와 다르다)."""
-    name = read_scenario_name_text((REPO / 'Content' / path).read_text(encoding='utf-8'))
+    """시나리오 에셋 id(`dev/automation/x/y.scenario.xml`)의 `name` 속성. 없으면 멈춘다(체인 목록이 지금 Content 와 다르다)."""
+    name = read_scenario_name_text((REPO / make_scenario_path(path)).read_text(encoding='utf-8'))
     if name is None:
         sys.exit(f'{path}: <Scenario name="…"> 이 없다')
     return name
@@ -289,7 +289,7 @@ def print_advance_steps(paths: list[str]) -> int:
     """체인의 진행 목록과 분류별 프레임 합 — 조건 대기로 바꿀 후보(condition) · 사진 앞 진행 시간(photo) · 모두 그리는 진행(render)을 가른다."""
     totals: dict[str, int] = {}
     for path in paths:
-        for row in list_advance_steps((REPO / 'Content' / path).read_text(encoding='utf-8')):
+        for row in list_advance_steps((REPO / make_scenario_path(path)).read_text(encoding='utf-8')):
             kind = row['kind'] + (' render' if row['render'] else '')
             totals[kind] = totals.get(kind, 0) + row['frames']
             print(f'{kind:16s} {row["frames"]:5d}  → {row["next"]:18s} {path}')

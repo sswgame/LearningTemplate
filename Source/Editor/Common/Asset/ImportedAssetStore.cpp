@@ -96,7 +96,7 @@ namespace sw::editor
     bool ImportedAssetStore::isStoreID( string_view assetID )
     {
         const string contentID = PathText::normalizePath( assetID ).str();
-        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) != ContentRootKind::Authored )
+        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) == ContentRootKind::Source )
             return false; // 원본 트리(`raw/`)에는 저장소가 없다
         StringBuilder<constant::buffer::kMax32> componentBuilder;
         componentBuilder.appendFormat( "/%#/", kStoreFolderName );
@@ -207,7 +207,7 @@ namespace sw::editor
         bool           bListed     = AssetPaths::collectGamePackDomains( contentRoot, listDomain );
         for ( size_t index = 0; index < listDomain.size(); ++index )
         {
-            const AbsolutePath   folder = contentRoot.join( listDomain[index] );
+            const AbsolutePath   folder = AssetPaths::joinContentPath( contentRoot, listDomain[index] );
             vector<AbsolutePath> listFolder{ folder };
             // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
             const bool bGamePackFolder = index >= sharedCount && FileUtil::isFolder( folder );

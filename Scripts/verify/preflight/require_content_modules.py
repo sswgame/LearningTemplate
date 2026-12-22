@@ -32,7 +32,8 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
-from packaging.pack_files import read_pack_list  # noqa: E402
+from packaging.pack_files import LIST_SHARED_PACK, read_pack_list  # noqa: E402
+from assets.asset_guid import make_source_disk_path  # noqa: E402
 
 TAG = "ContentModules"
 CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
@@ -119,11 +120,10 @@ def find_problems(pack_root: str, pack_folder: Path, set_module: set[str], map_o
 def require_content_modules(project_root: Path, inputs_path: Path) -> int:
     """어긋남이 있으면 `GeneratorError`. 본 팩 수를 돌려줍니다.
 
-    도메인마다 쓸 수 있는 모듈: `game/<팩>` 은 그 게임이 가진 것, `common/` 은 모든 게임이 가진 것(어느 게임이 쓸지 정적으로 알 수 없다 — 장치 프리팹은
+    도메인마다 쓸 수 있는 모듈: 게임 팩과 개발 전용 팩(`dev`)은 그 게임이 가진 것, `common/` 은 모든 게임이 가진 것(어느 게임이 쓸지 정적으로 알 수 없다 — 장치 프리팹은
     코드가 이름으로 찾는다), `editor/` 는 엔진과 `EditorModule`, `engine/` 은 엔진만(모든 호스트 — 서버 · 도구도 읽는다).
     """
     source_root = project_root / "Source"
-    content_root = project_root / "Content"
     map_manifest_by_name = collect_manifests(source_root)
     map_owner = read_type_owners(inputs_path)
 
@@ -133,25 +133,25 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
         pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
-        pack_folder = content_root / pack_root
+        pack_folder = project_root / make_source_disk_path(pack_root)
         if not pack_folder.is_dir():
             raise GeneratorError(preset_path, f"_packRoot '{pack_root}' 폴더가 없다")
         set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         try:
-            list_pack_root = [pack for pack in read_pack_list(content_root, pack_root) if pack.startswith("game/")]
+            list_pack_root = [pack for pack in read_pack_list(project_root, pack_root) if pack not in LIST_SHARED_PACK]
         except ConfigError as error:
             raise GeneratorError(preset_path, f"그 게임이 싣는 팩을 모른다 — {error}") from error
         for game_pack_root in list_pack_root:
-            list_problem += find_problems(game_pack_root, content_root / game_pack_root, set_module, map_owner,
+            list_problem += find_problems(game_pack_root, project_root / make_source_disk_path(game_pack_root), set_module, map_owner,
                                         f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
-    list_problem += find_problems("common", content_root / "common", set_every_game or set(), map_owner,
+    list_problem += find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
-    list_problem += find_problems("editor", content_root / "editor", {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
-    list_problem += find_problems("engine", content_root / "engine", set(), map_owner, "engine/ 은 엔진 형식만 쓴다(모든 호스트가 읽는다)")
+    list_problem += find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
+    list_problem += find_problems("engine", project_root / make_source_disk_path("engine"), set(), map_owner, "engine/ 은 엔진 형식만 쓴다(모든 호스트가 읽는다)")
     if list_problem:
-        raise GeneratorError(content_root, "그 도메인이 가질 수 없는 모듈의 형식을 쓴다:\n  " + "\n  ".join(list_problem))
+        raise GeneratorError(project_root, "그 도메인이 가질 수 없는 모듈의 형식을 쓴다:\n  " + "\n  ".join(list_problem))
     return len(list_game_folder)
 
 

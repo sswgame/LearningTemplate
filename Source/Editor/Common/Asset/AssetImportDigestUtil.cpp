@@ -55,7 +55,7 @@ namespace sw::editor
             /** @brief 입력 줄의 머리입니다. 해시 줄은 16진 수로 시작해 겹치지 않고, 이 줄을 모르는 옛 읽기는 해시를 못 읽어 건너뛴다. */
             static constexpr string_view kInputLinePrefix = "@ ";
             /**
-             * @brief 원본 폴더 줄의 머리입니다(머리 줄 바로 아래 한 줄, `< raw/common/models`). 장부는 산출물 곁(`Content/`)에 있어 자리만으로는 원본 폴더를 되찾지 못한다
+             * @brief 원본 폴더 줄의 머리입니다(머리 줄 바로 아래 한 줄, `< raw/common/models`). 장부는 산출물 곁(`Content/` · `Content_Dev/`)에 있어 자리만으로는 원본 폴더를 되찾지 못한다
              *        (팩 포함 원본 `common/voice` 는 `raw/` 아래가 아니다) — 장부가 제 원본 폴더 id 를 든다. 입력 역참조가 이 줄로 원본 id 를 짓는다.
              */
             static constexpr string_view kSourceFolderLinePrefix = "< ";
@@ -71,7 +71,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본의 입력 @p input 을 기록 줄의 글로 바꿉니다. 파일은 에셋 id(`toImportAssetID` — 원본 뿌리는 `raw/…`)이고 두 뿌리 밖의 파일은 적을 수 없어 뺀다(대조는 해시가 한다). 에셋 참조는 그대로다.
+             * @brief 원본의 입력 @p input 을 기록 줄의 글로 바꿉니다. 파일은 에셋 id(`toImportAssetID` — 원본 뿌리는 `raw/…`)이고 콘텐츠 뿌리 밖의 파일은 적을 수 없어 뺀다(대조는 해시가 한다). 에셋 참조는 그대로다.
              */
             static vector<string> makeInputPaths( const AbsolutePath& contentRoot, const AssetImportInputList& input )
             {
@@ -135,10 +135,16 @@ namespace sw::editor
                 return isPackedSourceFolder( folderName ) ? string( contentID ) : AssetIdentityRules::makeImportSourceID( contentID );
             }
 
-            /** @brief 원본 폴더 @p folderName 의 원본을 훑는 뿌리입니다. 원본 도메인 줄은 콘텐츠 뿌리의 이웃(`AssetIdentityRules::makeImportSourceRoot`), 팩 포함 줄은 콘텐츠 뿌리다. */
-            static AbsolutePath findSourceRoot( const AbsolutePath& contentRoot, string_view folderName )
+            /** @brief 원본 폴더 @p folderName 의 원본을 훑는 뿌리들입니다. 원본 도메인 줄은 콘텐츠 뿌리의 이웃(`AssetIdentityRules::makeImportSourceRoot`, 없는 체크아웃이면 비었다), 팩 포함 줄은 에셋이 사는 뿌리(`AssetPaths::collectAssetRoots`)다. */
+            static vector<AbsolutePath> collectSourceRoots( const AbsolutePath& contentRoot, string_view folderName )
             {
-                return isPackedSourceFolder( folderName ) ? contentRoot : AssetIdentityRules::makeImportSourceRoot( contentRoot );
+                vector<AbsolutePath> listRoot;
+                const AbsolutePath   importRoot = AssetIdentityRules::makeImportSourceRoot( contentRoot );
+                if ( isPackedSourceFolder( folderName ) )
+                    AssetPaths::collectAssetRoots( contentRoot, listRoot );
+                else if ( FileUtil::isFolder( importRoot ) )
+                    listRoot.push_back( importRoot );
+                return listRoot;
             }
 
             /** @brief 디스크 경로 @p path 의 에셋 id(`AssetPaths::toContentAssetID`)를 소문자로 맞춘 글입니다. 스탬프 · 문제 줄 · 범위 표의 열쇠라 대소문자를 접는다. */
@@ -1056,40 +1062,48 @@ namespace sw::editor
             };
 
             /**
-             * @brief 원본 뿌리(`findSourceRoot`)를 한 번 훑어 원본 폴더마다 파일을 모읍니다(폴더 경로 순). 원본 폴더를 먼저 찾고 다시 훑지 않는다. 옛 작업 도메인 자리의 찌꺼기는 `EditorContentScan` 이 뺀다.
+             * @brief 원본 뿌리(`collectSourceRoots`)를 한 번 훑어 원본 폴더마다 파일을 모읍니다(폴더 경로 순). 원본 폴더를 먼저 찾고 다시 훑지 않는다. 옛 작업 도메인 자리의 찌꺼기는 `EditorContentScan` 이 뺀다.
              * @details 폴더 구간은 원본 뿌리 아래 상대 경로에서만 찾는다(뿌리 위 디스크 폴더 이름이 `textures` 여도 걸리지 않는다). 원본 트리(`Content_Raw`)가 없는 체크아웃은 `NoSourceTree` 다.
              */
             [[nodiscard]] static RawTreeScan collectRawFolders( const AbsolutePath& contentRoot, string_view rawFolderName, map<string, vector<EditorContentFile>>& outMapFolder )
             {
                 if ( contentRoot.empty() )
                     return RawTreeScan::Failed;
-                const AbsolutePath sourceRoot = findSourceRoot( contentRoot, rawFolderName );
-                if ( isPackedSourceFolder( rawFolderName ) == false && FileUtil::isFolder( sourceRoot ) == false )
+                const vector<AbsolutePath> listSourceRoot = collectSourceRoots( contentRoot, rawFolderName );
+                if ( listSourceRoot.empty() )
                     return RawTreeScan::NoSourceTree;
-                vector<EditorContentFile> listTreeFile;
-                if ( EditorContentScan::collectTreeFiles( sourceRoot, AbsolutePath{}, listTreeFile ) == false )
-                    return RawTreeScan::Failed;
-                for ( EditorContentFile& file : listTreeFile )
+                for ( const AbsolutePath& sourceRoot : listSourceRoot )
                 {
-                    string relative;
-                    string rawFolder;
-                    string relativePath;
-                    if ( PathText::tryMakePathUnderRoot( sourceRoot.str(), file._path, relative ) && splitRawPath( relative, rawFolderName, rawFolder, relativePath ) )
-                        outMapFolder[sourceRoot.join( rawFolder ).str()].push_back( std::move( file ) );
+                    vector<EditorContentFile> listTreeFile;
+                    if ( EditorContentScan::collectTreeFiles( sourceRoot, AbsolutePath{}, listTreeFile ) == false )
+                        return RawTreeScan::Failed;
+                    for ( EditorContentFile& file : listTreeFile )
+                    {
+                        string relative;
+                        string rawFolder;
+                        string relativePath;
+                        if ( PathText::tryMakePathUnderRoot( sourceRoot.str(), file._path, relative ) && splitRawPath( relative, rawFolderName, rawFolder, relativePath ) )
+                            outMapFolder[sourceRoot.join( rawFolder ).str()].push_back( std::move( file ) );
+                    }
                 }
                 return RawTreeScan::Scanned;
             }
 
             /**
              * @brief 파일이 하나도 남지 않은 원본 폴더를 장부로 찾아 @p inoutMapFolder 에 빈 파일 목록으로 더합니다(전체 대조만 부른다).
-             * @details 장부는 `Content/` 의 산출물 곁에 있어 원본 트리 훑기(`collectRawFolders`)가 마지막 원본을 지운 폴더를 보지 못한다. 그러면 그 폴더의 결과와 장부 줄이 남는다.
+             * @details 장부는 산출물 곁에 있어 원본 트리 훑기(`collectRawFolders`)가 마지막 원본을 지운 폴더를 보지 못한다. 그러면 그 폴더의 결과와 장부 줄이 남는다.
              *          장부의 원본 폴더 줄(`kSourceFolderLinePrefix`)로 폴더를 되찾는다. 훑기가 이미 찾은 폴더는 파일이 남은 폴더라 더하지 않는다.
              */
             static void collectRecordedRawFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, map<string, vector<EditorContentFile>>& inoutMapFolder )
             {
                 const string_view    digestFileName = importer.getDigestFileName();
+                vector<AbsolutePath> listRoot;
                 vector<AbsolutePath> listDigest;
-                (void)EditorContentScan::collectFiles( contentRoot, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
+                AssetPaths::collectAssetRoots( contentRoot, listRoot );
+                for ( const AbsolutePath& root : listRoot )
+                {
+                    (void)EditorContentScan::collectFiles( root, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
+                }
                 unordered_set<string> uniqueScanned;
                 for ( const auto& scanned : inoutMapFolder )
                 {
@@ -1142,7 +1156,7 @@ namespace sw::editor
                     if ( scan == RawTreeScan::Failed )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
-                        problemBuilder.appendFormat( "원본 뿌리를 훑지 못했습니다: %#", findSourceRoot( rootDir, importer.getSourceFolderName() ).str() );
+                        problemBuilder.appendFormat( "원본 폴더를 훑지 못했습니다: %#", importer.getSourceFolderName() );
                         summary._listProblem.push_back( problemBuilder.toString() );
                         return summary;
                     }
@@ -1509,10 +1523,13 @@ namespace sw::editor
     {
         _mapFileRecord.clear();
         _mapDependent.clear();
-        // 장부는 산출물 곁(`Content/…/import.stamp`)과 작업 도메인 사본(`scratch/…`)에 있다.
+        // 장부는 산출물 곁(`Content/…/import.stamp`, 개발 전용 뿌리 포함)과 작업 도메인 사본(`scratch/…`)에 있다.
+        vector<AbsolutePath> listRoot;
+        AssetPaths::collectAssetRoots( assetPaths.getRootFolderPath(), listRoot );
+        listRoot.push_back( AssetPaths::getScratchFolderPath() );
         vector<EditorContentFile> listFile;
         bool                      bComplete = true;
-        for ( const AbsolutePath& root : { assetPaths.getRootFolderPath(), AssetPaths::getScratchFolderPath() } )
+        for ( const AbsolutePath& root : listRoot )
         {
             if ( FileUtil::isFolder( root ) )
                 bComplete = EditorContentScan::collectTreeFiles( root, AbsolutePath{}, listFile, stopToken ) && bComplete;

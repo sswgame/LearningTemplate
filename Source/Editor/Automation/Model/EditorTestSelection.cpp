@@ -12,13 +12,15 @@
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
+#include "Engine/Content/AssetPaths.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct EditorTestSelectionInternal
         {
-            /** @brief 시나리오가 있는 폴더 이름입니다(`<영역>/automation/`). */
+            /** @brief 시나리오가 있는 폴더 이름입니다(`dev/automation/<묶음>/`). */
             static constexpr string_view kAutomationFolder = "/automation/";
 
             /** @brief 패턴에 이름 하나를 잇습니다. 자체 테스트 패턴과 `--test-filter` 가 모두 쉼표로 가른다. */
@@ -116,13 +118,11 @@ namespace sw::editor
         _listPath.clear();
         for ( const AbsolutePath& filePath : listFilePath )
         {
-            string relative;
-            if ( PathText::tryMakePathUnderRoot( root.str(), filePath.str(), relative ) == false )
-                continue;
-            const bool bScenario = StringUtil::endsWith( relative, AutomationScenario::kExtension ) &&
-                                   string_view( relative ).find( EditorTestSelectionInternal::kAutomationFolder ) != string_view::npos;
+            string     assetID   = AssetPaths::toContentAssetID( root, filePath.str() ); // 뿌리 밖 파일은 빈 글이다
+            const bool bScenario = StringUtil::endsWith( assetID, AutomationScenario::kExtension ) &&
+                                   string_view( assetID ).find( EditorTestSelectionInternal::kAutomationFolder ) != string_view::npos;
             if ( bScenario )
-                _listPath.push_back( relative );
+                _listPath.push_back( std::move( assetID ) );
         }
         VectorUtil::sort( _listPath );
         if ( VectorUtil::contains( _listPath, _chosen ) == false )

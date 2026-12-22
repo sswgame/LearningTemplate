@@ -17,6 +17,7 @@ from unittest import mock
 SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
+from common.golden_names import make_scenario_path  # noqa: E402
 from network_sessions import login_connect_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
@@ -79,7 +80,7 @@ class NetChecks(unittest.TestCase):
         list_scenario = [scenario for item in list_item for scenario in item.scenarios]
         self.assertEqual(len(set(list_scenario)), len(list_scenario))
         for scenario in list_scenario:
-            self.assertTrue((SCRIPTS_ROOT.parent / "Content" / scenario).is_file(), scenario)
+            self.assertTrue((SCRIPTS_ROOT.parent / make_scenario_path(scenario)).is_file(), scenario)
 
 
 if __name__ == "__main__":

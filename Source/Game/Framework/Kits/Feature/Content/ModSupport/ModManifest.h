@@ -8,7 +8,7 @@
  *          <Mod id="demo_lantern" version="1.0.0" minContentVersion="0" maxContentVersion="0" priority="0">
  *              <Dependency id="base_pack" minVersion="1.0.0" optional="false"/>
  *              <Conflict id="other_mod"/>
- *              <Override path="game/testbed/data/mods/welcome.xml"/>
+ *              <Override path="dev/data/mods/welcome.xml"/>
  *              <Layer path="game/velmora/data/quests.xml"/>
  *          </Mod>
  *

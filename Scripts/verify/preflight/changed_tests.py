@@ -47,11 +47,12 @@ from verify.preflight.history_store import BackendRun, QuarantineEntry, read_par
 from verify.scenario.affected_scenarios import read_reach, select_reached
 from verify.preflight.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
 from common.compile_database import make_include_index
-from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, make_source_disk_path
+from assets.asset_guid import ASSET_FOLDERS, CONTENT_FOLDERS, find_asset_id, make_source_disk_path
 from verify.preflight.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, format_remaining, make_one_line, write_failed_tests
 from common.cpp_text import is_reflection_input
 from network_sessions.network_test_items import read_items as read_net_items
 
+ASSET_PREFIXES = tuple(folder + "/" for folder in ASSET_FOLDERS)   # 시나리오 · 편집기 데이터가 놓이는 뿌리(원본 뿌리는 뺀다)
 CHANGED_OUTPUT = Path("Bin") / "Saved" / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # {"sha", "tests": 통째로 통과한 ctest 이름, "scenarios": 묶음으로 모든 백엔드에서 통과한 시나리오}. 같은 sha 의 gpu-release 가 그 항목을 빼고,
 # 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
@@ -213,19 +214,19 @@ def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[st
 
 def select_scenarios(list_changed: Sequence[ChangedFile], find_scenario: Callable[[str], str]) -> dict[str, list[ChangedFile]]:
     """
-    시나리오(Content 기준 에셋 경로) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든 — 골든은 Content 밖 `GOLDEN_ROOT` 아래다).
+    시나리오(에셋 id) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든 — 골든은 콘텐츠 뿌리 밖 `GOLDEN_ROOT` 아래다).
     @p find_scenario 는 골든 저장소 경로 → 시나리오 저장소 경로다(`golden_names.find_golden_scenario`, 메타가 선언하지 않으면 GoldenMetaError).
     """
     map_scenario: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
-        if changed.path.startswith("Content/") and changed.path.endswith(SCENARIO_SUFFIX):
+        if changed.path.startswith(ASSET_PREFIXES) and changed.path.endswith(SCENARIO_SUFFIX):
             scenario: str | None = changed.path
         elif is_golden_path(changed.path):
             scenario = find_scenario(changed.path)
         else:
             scenario = None
         if scenario is not None:
-            map_scenario.setdefault(scenario[len("Content/"):], []).append(changed)
+            map_scenario.setdefault(find_asset_id(scenario) or scenario, []).append(changed)
     return map_scenario
 
 
@@ -239,7 +240,7 @@ def select_editor_files(list_changed: Sequence[ChangedFile], read_text: Callable
     return [changed for changed in list_changed
             if (find_module_path(changed.path) is not None and "/Editor/" in changed.path)
             or has_reflected_type(changed.path, read_text)
-            or (changed.path.startswith("Content/") and "/automation/editor/" in changed.path and changed.path.endswith(SCENARIO_SUFFIX))
+            or (changed.path.startswith(ASSET_PREFIXES) and "/editor/" in changed.path and changed.path.endswith(SCENARIO_SUFFIX))
             or changed.path.startswith("Content/editor/")]
 
 
@@ -765,7 +766,7 @@ def select_determinism_stages(item: CtestItem, scenario: str, name: str, build_d
     return list_path, next(index for index, path in enumerate(list_path) if read_scenario_name(path) == name), note
 
 
-def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: dict[str, list[ChangedFile]], content_root: Path, build_dir: Path,
+def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: dict[str, list[ChangedFile]], project_root: Path, build_dir: Path,
                                  find_branch: Callable[[str], str], map_quarantine: dict[str, QuarantineEntry]) -> list[ChangedRow]:
     """새 시나리오마다 혼자 · 앞 단계 하나 · 두 번 이어 돌려 사진을 바이트로 견준 줄(사진을 찍지 않는 시나리오는 통과 줄).
 
@@ -775,10 +776,10 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
     from verify.scenario.scenario_reports import read_scenario_name
     list_row: list[ChangedRow] = []
     for scenario, list_changed in sorted(map_scenario.items()):
-        if not any(changed.status == "A" and changed.path == f"Content/{scenario}" for changed in list_changed):
+        if not any(changed.status == "A" and changed.path == make_source_disk_path(scenario) for changed in list_changed):
             continue   # 새 시나리오만 — 바뀐 시나리오는 파일을 읽지도 않는다
         item = next((item for item in list_item if scenario in (read_value(item.command, "scenario") or "").split(",")), None)
-        text = (content_root / scenario).read_text(encoding="utf-8")
+        text = (project_root / make_source_disk_path(scenario)).read_text(encoding="utf-8")
         if item is None or ("<Screenshot" not in text and "<ExpectImage" not in text) or item.name in map_quarantine or item.evaluated_by_output:
             continue
         name = read_scenario_name(scenario)
@@ -811,7 +812,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     since_previous = None if previous_passed is None else run_git(["diff", "--name-status", "-M", str(previous_passed.get("sha")), sha], cwd=project_root)
     carried_passed = select_carried_passed(previous_passed, parse_name_status(since_previous.stdout) if since_previous is not None and since_previous.succeeded else None, list_changed)
     write_failed_tests(project_root, CHANGED_RECORD, sha, [changed.path for changed in list_changed])
-    list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
+    list_content_file = list_tracked_files(project_root, *CONTENT_FOLDERS)
     unit_scope = select_unit_scope(project_root, list_changed)
     map_folder, unit_selection, list_editor_file = unit_scope.map_folder, unit_scope.selection, unit_scope.list_editor_file
     map_scenario = select_scenarios(list_changed, lambda golden: find_golden_scenario(project_root, golden))
@@ -923,14 +924,14 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         execute_batch(batch)
     for run in list_scenario_run:
         execute(run)
-    list_determinism_row = run_new_scenario_determinism(list_item, map_scenario, project_root / "Content", build_dir, find_branch, map_quarantine)
+    list_determinism_row = run_new_scenario_determinism(list_item, map_scenario, project_root, build_dir, find_branch, map_quarantine)
     append_failures(project_root, make_row_failures(list_determinism_row, "", rerun_changed))
     list_row += list_determinism_row
     for key in [*list_unit_run, *list_batch, *list_scenario_run]:
         list_row += map_run_row[id(key)]
     for line in format_changed_summary(list_row):
         print(line)
-    list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Content", "Source"], cwd=project_root))
+    list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", *ASSET_FOLDERS, "Source"], cwd=project_root))
     if list_recorded:
         print(f"[Changed] 처음 쓴 기준 파일 {len(list_recorded)} 개 — 그림 · 글을 보고 커밋한 뒤 `preflight.sh --from changed` 로 기록 없이 통과시킨다:")
         for path in list_recorded:

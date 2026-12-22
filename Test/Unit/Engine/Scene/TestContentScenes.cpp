@@ -22,7 +22,7 @@ SW_TEST_CASE( ContentScenesTest, EngineAndActiveGameScenesLoad )
     vector<AbsolutePath> listFolder;
     for ( const string& domain : listDomain )
     {
-        listFolder.push_back( contentRoot.join( domain ) );
+        listFolder.push_back( AssetPaths::joinContentPath( contentRoot, domain ) );
     }
     uint32 sceneCount = 0;
     for ( const AbsolutePath& folder : listFolder )

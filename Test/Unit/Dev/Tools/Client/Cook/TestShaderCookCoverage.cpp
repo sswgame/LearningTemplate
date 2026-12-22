@@ -121,7 +121,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "game/testbed/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     uint32 tessellatedVertexCount = 0;
     for ( const ShaderCookRequest& request : listRequest )
@@ -148,7 +148,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
 SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "game/testbed/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     const auto isMaterialOrigin = []( const ShaderCookRequest::OriginAssets& pOrigin )
     { return ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };

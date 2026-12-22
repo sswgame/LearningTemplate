@@ -28,7 +28,7 @@
   <Depends pack="game/sidescrollconquest"/>
   <Depends pack="game/starskirmish"/>
   <Depends pack="game/survivalhorror"/>
-  <Depends pack="game/testbed" automationOnly="true"/>
+  <Depends pack="dev" automationOnly="true"/>
   <Depends pack="game/themepark"/>
   <Depends pack="game/velmora"/>
   <Depends pack="game/voxelcraft"/>

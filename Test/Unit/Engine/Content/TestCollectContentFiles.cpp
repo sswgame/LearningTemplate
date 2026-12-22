@@ -60,6 +60,22 @@ SW_TEST_CASE( CollectContentFilesTest, GamePackDomainsAreListedByName )
     SW_EXPECT_TRUE( listNone.empty() );
 }
 
+// 개발 전용 뿌리(`Content_Dev`)는 콘텐츠 뿌리의 이웃이고 id 는 `dev/…` 다 — 콘텐츠 전체를 훑는 쪽이 이 뿌리를 빠뜨리면 자동화 콘텐츠가 쿠킹 · 검사에서 사라진다.
+SW_TEST_CASE( CollectContentFilesTest, DevelopmentRootIsPartOfTheContent )
+{
+    const AbsolutePath root = test::makeScratchPath( "Content" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    const AbsolutePath devFile = AssetPaths::joinContentPath( root, "dev/maps/a.scene.xml" );
+    SW_EXPECT_TRUE( devFile == test::makeScratchPath( "Content_Dev/maps/a.scene.xml" ) );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( devFile.getParent() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( devFile, "<Scene/>" ).has_value() );
+
+    vector<string> listID;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".xml", listID ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );
+    SW_EXPECT_EQUAL( string( "dev/maps/a.scene.xml" ), listID[0] );
+}
+
 SW_TEST_CASE( CollectContentFilesTest, AssetIDsAreRootRelativeWithSlashes )
 {
     // 에셋 id 목록은 루트 상대 · `/` 구분이고, 루트가 없으면 빈 목록이다(실패가 아니다).

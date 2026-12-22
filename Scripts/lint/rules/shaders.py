@@ -124,7 +124,7 @@ def find_problems_in_text(path: str, text: str) -> list[str]:
 
 class BranchChainPart(RulePart):
     key = "branchChains"
-    roots = ("Content/", "Source/")
+    roots = ("Content/", "Content_Dev/", "Source/")
     suffixes = EXTENSIONS
     skip_parts = SKIP_THIRD_PARTY
 
@@ -291,10 +291,10 @@ class KillOrderPart(RulePart):
         Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
         `result.json` 에 둔다. 본문 조각은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`evaluate_incremental`).
         """
-        if not scope.whole_repo and not scope.touches(("Content", "Source"), EXTENSIONS):
+        if not scope.whole_repo and not scope.touches(("Content", "Content_Dev", "Source"), EXTENSIONS):
             return []
         list_path = [path for path in list_repo_files(self.root)
-                    if path.startswith(("Content/", "Source/")) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
+                    if path.startswith(("Content/", "Content_Dev/", "Source/")) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
 
         def open_functions(want: Iterable[str]) -> Facts:
             return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in collect_functions(path, text)],

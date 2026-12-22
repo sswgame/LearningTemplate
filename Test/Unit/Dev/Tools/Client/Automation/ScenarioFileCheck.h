@@ -11,6 +11,7 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -22,16 +23,20 @@
 namespace sw::test
 {
     /**
-     * @brief @p contentRoot 의 게임 팩마다(`game/<팩>`) 그 아래 @p subFolder 의 에셋 폴더 id 입니다. 콘텐츠 루트는 엔진 · 편집기가 저마다의 창구로 찾아 넘긴다. 게임마다 팩이라 활성 게임 이름으로 폴더 하나(`game/<게임>`)를 짓지 않는다.
-     * @details 이름으로 지은 폴더는 팩을 나눈 뒤 없는 자리를 가리켰고, 그 폴더를 `(void)` 로 본 검사는 아무것도 보지 않고 통과했다. 팩 목록을 못 읽으면 테스트 실패다.
+     * @brief 엔진 밖의 자동화 묶음마다(`dev/automation/<묶음>`) 그 아래 @p subFolder 의 에셋 폴더 id 입니다. 콘텐츠 루트는 엔진 · 편집기가 저마다의 창구로 찾아 넘긴다.
+     * @details 이름으로 지은 폴더는 묶음을 나눈 뒤 없는 자리를 가리켰고, 그 폴더를 `(void)` 로 본 검사는 아무것도 보지 않고 통과했다. 폴더 목록을 못 읽으면 테스트 실패다.
      */
-    inline vector<string> listGamePackFolders( const AbsolutePath& contentRoot, string_view subFolder )
+    inline vector<string> listGameAutomationFolders( const AbsolutePath& contentRoot, string_view subFolder )
     {
+        const string_view    automationID = "dev/automation";
+        vector<AbsolutePath> listDiskFolder;
+        SW_EXPECT_TRUE( FileUtil::collectFolders( AssetPaths::joinContentPath( contentRoot, automationID ), listDiskFolder, ScanDepth::TopOnly ) );
         vector<string> listFolder;
-        SW_EXPECT_TRUE( AssetPaths::collectGamePackDomains( contentRoot, listFolder ) );
-        for ( string& folder : listFolder )
+        for ( const AbsolutePath& diskFolder : listDiskFolder )
         {
-            folder = PathText::joinPath( folder, subFolder );
+            const string folderID = AssetPaths::toContentAssetID( contentRoot, diskFolder.str() );
+            if ( PathText::getFileNamePart( folderID ) != "engine" )
+                listFolder.push_back( subFolder.empty() ? folderID : PathText::joinPath( folderID, subFolder ) );
         }
         return listFolder;
     }

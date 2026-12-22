@@ -29,8 +29,8 @@ namespace
     struct MaterialGraphTestUtil
     {
         static constexpr const utf8* kSource          = "game/x/materials/test.matgraph.xml";
-        static constexpr const utf8* kCustomSample    = "game/testbed/materials/matgraph/custom_nodes.matgraph.xml";
-        static constexpr const utf8* kSamplePackKinds = "game/testbed/materials/matgraph/testbed.matnodes.xml";
+        static constexpr const utf8* kCustomSample    = "dev/materials/matgraph/custom_nodes.matgraph.xml";
+        static constexpr const utf8* kSamplePackKinds = "dev/materials/matgraph/testbed.matnodes.xml";
 
         /** @brief @p text 안 @p part 의 수입니다. */
         [[nodiscard]] static size_t countOf( string_view text, string_view part )
@@ -736,7 +736,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
     // 하위 그래프 견본(rim_glow), 층 견본(layered_stone), 손으로 쓴 HLSL 견본(custom_nodes — 팩 노드 종류를 쓴다)
     MaterialGraphNodeLibrary packKinds;
     SW_REQUIRE_TRUE( packKinds.loadFile( MaterialGraphTestUtil::kSamplePackKinds ) );
-    for ( const utf8* const pGraphID : { "game/testbed/materials/matgraph/rim_glow.matgraph.xml", "game/testbed/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
+    for ( const utf8* const pGraphID : { "dev/materials/matgraph/rim_glow.matgraph.xml", "dev/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
     {
         MaterialGraphDef graph;
         SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ pGraphID } ) );
@@ -1016,7 +1016,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ MaterialGraphTestUtil::kCustomSample } ) );
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kCustomSample, result ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, "// File game/testbed/shaders/custom/wave_bands.hlsli" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, "// File dev/shaders/custom/wave_bands.hlsli" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "computeWaveBands( context._uv, " ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "return lerp( Cold, Warm, Mask );" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "tintByHeight( " ) );
@@ -1026,7 +1026,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
 /** @brief [MaterialGraphCompilerTest] 겹 셰이딩 모델 견본(clearcoat_paint)은 코트 엽과 ClearCoat 번호로 컴파일된다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ClearCoatSampleCompiles )
 {
-    constexpr const utf8* kGraphID = "game/testbed/materials/matgraph/clearcoat_paint.matgraph.xml";
+    constexpr const utf8* kGraphID = "dev/materials/matgraph/clearcoat_paint.matgraph.xml";
     MaterialGraphDef      graph;
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ kGraphID } ) );
     MaterialGraphCompileResult result;

@@ -27,7 +27,7 @@ from typing import Callable, Iterable, Iterator
 from common.config_file import require_config, require_value
 from common.content_roots import SCRATCH, load_domain_roles
 from common.git import list_tracked_files, read_blobs
-from assets.asset_guid import CONTENT_FOLDER, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
+from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generators/asset_reference_field_list.py 가 쓴다
@@ -36,6 +36,8 @@ TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`obje
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
 TEMPLATE_CHARACTERS = "{}$*%<>"
 
+
+ASSET_FOLDER_PREFIXES = tuple(folder.lower() + "/" for folder in ASSET_FOLDERS)
 
 PATTERN_ASSET_ID = "AssetID"                 # 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤) — 맞는 에셋이 있어야 하고 옮기기가 고친다
 PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game/<팩>`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
@@ -309,16 +311,16 @@ def is_checked_path(asset_id: str, config: FieldConfig) -> bool:
 
 
 def is_referrer(relative_path: str, config: FieldConfig) -> bool:
-    """참조를 훑는 파일인지 — Content 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
+    """참조를 훑는 파일인지 — Content · Content_Dev 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
     normalized = relative_path.replace("\\", "/")
     if normalized in config.list_cmake_file or is_config_referrer(normalized, config):
         return True
     lowered = normalized.lower()
-    if not lowered.startswith(CONTENT_FOLDER.lower() + "/") or not lowered.endswith(config.list_text_extension):
+    if not lowered.startswith(ASSET_FOLDER_PREFIXES) or not lowered.endswith(config.list_text_extension):
         return False
     if lowered.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME:
         return False   # 리다이렉트 표는 저장된 기록의 옛 경로를 적는 글이다 — 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다, C++ `AssetReferenceFields::isReferrer` 와 같다)
-    asset_id = lowered[len(CONTENT_FOLDER) + 1:]
+    asset_id = find_asset_id(lowered) or ""
     return not any(asset_id.startswith(domain + "/") for domain in config.list_unchecked_domain)
 
 

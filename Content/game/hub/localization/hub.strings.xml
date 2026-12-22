@@ -7,7 +7,7 @@
 		</entry>
 		<entry key="Actor" source="Actor" context="SequenceBinding._name">
 			<origins>
-				<item>game/testbed/cinematics/cinematic.seq.xml</item>
+				<item>dev/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="All sites" source="All sites" context="TextWidget._text">
@@ -199,12 +199,12 @@
 		</entry>
 		<entry key="CutA" source="CutA" context="SequenceBinding._name">
 			<origins>
-				<item>game/testbed/cinematics/cinematic.seq.xml</item>
+				<item>dev/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="CutB" source="CutB" context="SequenceBinding._name">
 			<origins>
-				<item>game/testbed/cinematics/cinematic.seq.xml</item>
+				<item>dev/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dark rooms" source="Dark rooms" context="TextWidget._text">
@@ -348,7 +348,7 @@
 		</entry>
 		<entry key="GateCut" source="GateCut" context="SequenceBinding._name">
 			<origins>
-				<item>game/testbed/cinematics/cutscenegate.seq.xml</item>
+				<item>dev/cinematics/cutscenegate.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Generators left" source="Generators left" context="TextWidget._text">
@@ -1154,7 +1154,7 @@
 		</entry>
 		<entry key="The warrior wakes." source="The warrior wakes." context="SequenceTrackItem._text">
 			<origins>
-				<item>game/testbed/cinematics/cinematic.seq.xml</item>
+				<item>dev/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Thorn Burst" source="Thorn Burst" context="Monster name">

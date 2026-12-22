@@ -154,12 +154,12 @@ SW_TEST_CASE( EditorScenarioListTest, KeepsOnlyScenariosUnderAutomationSorted )
 {
     const AbsolutePath content = ProcessRoots::get()._saved.join( "Content" );
     EditorScenarioList list;
-    list.setFromFiles( { content.join( "game/a/automation/z.scenario.xml" ), content.join( "engine/automation/editor/b.scenario.xml" ), content.join( "engine/automation/plain.xml" ),
-                         content.join( "engine/other/c.scenario.xml" ), content.join( "automation/rootless.scenario.xml" ) },
+    list.setFromFiles( { AssetPaths::joinContentPath( content, "dev/automation/engine/editor/b.scenario.xml" ), AssetPaths::joinContentPath( content, "dev/automation/a/z.scenario.xml" ),
+                         AssetPaths::joinContentPath( content, "dev/automation/engine/plain.xml" ), content.join( "engine/other/c.scenario.xml" ), content.join( "automation/rootless.scenario.xml" ) },
                        content );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( list.getPaths().size() ) );
-    SW_EXPECT_TRUE( list.getPaths()[0] == "engine/automation/editor/b.scenario.xml" );
-    SW_EXPECT_TRUE( list.getPaths()[1] == "game/a/automation/z.scenario.xml" );
+    SW_EXPECT_TRUE( list.getPaths()[0] == "dev/automation/a/z.scenario.xml" );
+    SW_EXPECT_TRUE( list.getPaths()[1] == "dev/automation/engine/editor/b.scenario.xml" );
 }
 
 // 결함: 뿌리를 글자 그대로 앞에서 잘라, 끝 빗금이 있으면 절대 경로가 에셋 id 로 나갔다(구분자 표기는 형식이 맞춘다).
@@ -169,9 +169,9 @@ SW_TEST_CASE( EditorScenarioListTest, RootSpellingDoesNotChangeTheID )
     StringBuilder<constant::buffer::kMax512> rootText;
     rootText.appendFormat( "%#/", content.str() );
     EditorScenarioList list;
-    list.setFromFiles( { content.join( "engine/automation/a.scenario.xml" ) }, FileUtil::toDiskPath( rootText.view() ) );
+    list.setFromFiles( { AssetPaths::joinContentPath( content, "dev/automation/engine/a.scenario.xml" ) }, FileUtil::toDiskPath( rootText.view() ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( list.getPaths().size() ) );
-    SW_EXPECT_TRUE( list.getPaths()[0] == "engine/automation/a.scenario.xml" );
+    SW_EXPECT_TRUE( list.getPaths()[0] == "dev/automation/engine/a.scenario.xml" );
 }
 
 // 결함: 번호로 들어 Refresh 뒤 번호가 다른 시나리오를 가리켰다 — 고르지 않은 시나리오가 돈다.

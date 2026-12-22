@@ -522,7 +522,7 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             if changed != map_text[path]:
                 map_text[path] = changed
                 touched.append(path)
-        data = [path for path in touched if path.relative_to(root).as_posix().startswith("Content/")]
+        data = [path for path in touched if path.relative_to(root).as_posix().startswith(("Content/", "Content_Dev/"))]
         print(f"{TAG} {old} → {new}: 파일 {len(touched)}" + (f" · 데이터 {len(data)}" if data else "")
               + (" · 직렬화 이름 {} → {}".format(*serialized_pairs[old]) if old in serialized_pairs else "") + (" (dry-run)" if options.dry_run else ""))
         if list_kept:

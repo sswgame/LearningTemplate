@@ -88,20 +88,20 @@
         {
             "_syntax": "CMake",
             "_path": "Test/Integration/CMakeLists.txt",
-            "_text": "add_test(NAME x COMMAND App -scenario=game/x/automation/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=game/x/automation/b.scenario.xml)\n",
+            "_text": "add_test(NAME x COMMAND App -scenario=dev/automation/x/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=dev/automation/x/b.scenario.xml)\n",
             "_listReference": [
                 {
                     "_line": 1,
                     "_field": "-scenario",
                     "_offset": 38,
-                    "_length": 32,
-                    "_path": "game/x/automation/a.scenario.xml"
+                    "_length": 31,
+                    "_path": "dev/automation/x/a.scenario.xml"
                 }
             ]
         },
         {
             "_syntax": "XML",
-            "_path": "Content/game/x/automation/a.scenario.xml",
+            "_path": "Content_Dev/automation/x/a.scenario.xml",
             "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n</Scenario>\n",
             "_listReference": [
                 {

@@ -15,7 +15,7 @@ msgid "Accuracy (%)"
 msgstr "정확도(%)"
 
 #. Context: SequenceBinding._name
-#: game/testbed/cinematics/cinematic.seq.xml
+#: dev/cinematics/cinematic.seq.xml
 msgctxt "Actor"
 msgid "Actor"
 msgstr "배우"
@@ -234,13 +234,13 @@ msgid "Credits"
 msgstr "크레딧"
 
 #. Context: SequenceBinding._name
-#: game/testbed/cinematics/cinematic.seq.xml
+#: dev/cinematics/cinematic.seq.xml
 msgctxt "CutA"
 msgid "CutA"
 msgstr "컷 A"
 
 #. Context: SequenceBinding._name
-#: game/testbed/cinematics/cinematic.seq.xml
+#: dev/cinematics/cinematic.seq.xml
 msgctxt "CutB"
 msgid "CutB"
 msgstr "컷 B"
@@ -390,7 +390,7 @@ msgid "Follow the lantern trail to its end"
 msgstr "등불 길의 끝까지 가세요"
 
 #. Context: SequenceBinding._name
-#: game/testbed/cinematics/cutscenegate.seq.xml
+#: dev/cinematics/cutscenegate.seq.xml
 msgctxt "GateCut"
 msgid "GateCut"
 msgstr "문 컷"
@@ -1285,7 +1285,7 @@ msgid "The warden has fallen"
 msgstr "파수꾼이 쓰러졌습니다"
 
 #. Context: SequenceTrackItem._text
-#: game/testbed/cinematics/cinematic.seq.xml
+#: dev/cinematics/cinematic.seq.xml
 msgctxt "The warrior wakes."
 msgid "The warrior wakes."
 msgstr "전사가 깨어난다."
