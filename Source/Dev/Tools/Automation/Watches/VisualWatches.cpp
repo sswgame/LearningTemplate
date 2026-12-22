@@ -89,8 +89,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p object 의 메시 컴포넌트마다 판정 한 줄을 @p outText 에 잇습니다. 메시 컴포넌트가 없으면 false 입니다. */
-            static bool describeObject( const GameObject& object, string& outText )
+            /** @brief @p object 의 메시 컴포넌트마다 판정 한 줄을 @p inoutReply 에 잇습니다. 메시 컴포넌트가 없으면 false 입니다. */
+            static bool describeObject( const GameObject& object, DevCommandReply& inoutReply )
             {
                 const GameObjectManager* const pManager = object.getManager();
                 if ( pManager == nullptr )
@@ -103,8 +103,8 @@ namespace sw
                     if ( pMesh == nullptr )
                         continue;
                     if ( bFound )
-                        outText += "; ";
-                    outText += system.explainLOD( *pMesh );
+                        inoutReply.append( "; " );
+                    inoutReply.append( system.explainLOD( *pMesh ) );
                     bFound = true;
                 }
                 return bFound;
@@ -116,10 +116,9 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::makeFormat( "lod.explain: %#", found.error() );
-                string text;
-                if ( describeObject( **found, text ) == false )
+                DevCommandReply reply = DevCommandReply::okFormat( "%#: ", listArgument[0] );
+                if ( describeObject( **found, reply ) == false )
                     return DevCommandFailure::makeFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
-                const DevCommandReply reply = DevCommandReply::okFormat( "%#: %#", listArgument[0], text );
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", reply );
                 return reply;
             }

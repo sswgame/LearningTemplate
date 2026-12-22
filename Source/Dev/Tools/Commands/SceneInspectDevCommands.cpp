@@ -79,35 +79,25 @@ namespace sw
 
             static DevCommandResult runObjectDump( const vector<string>& listArgument )
             {
-                string                      replyText;
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
                 const GameObject* const pObject = *found;
-                replyText                       = "object ";
-                replyText += listArgument[0];
-                replyText += " id=";
-                StringUtil::appendNumber( replyText, pObject->getObjectID() );
-                replyText += pObject->isActiveSelf() ? " active=1\n" : " active=0\n";
+                DevCommandReply         reply   = DevCommandReply::ok();
+                reply.appendFormat( "object %# id=%#%#", listArgument[0], pObject->getObjectID(), pObject->isActiveSelf() ? " active=1\n" : " active=0\n" );
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Snapshot );
-                pObject->forEachComponent( [&replyText, &context]( Component* pComponent )
+                pObject->forEachComponent( [&reply, &context]( Component* pComponent )
                 {
                     const TypeInfo* pType = pComponent->getTypeInfo();
                     if ( pType == nullptr )
                         return;
-                    replyText += '[';
-                    replyText += pType->_name.c_str();
-                    replyText += "]\n";
-                    pType->forEachProperty( [&replyText, &context, pComponent]( const PropertyInfo& prop )
+                    reply.appendFormat( "[%#]\n", pType->_name.c_str() );
+                    pType->forEachProperty( [&reply, &context, pComponent]( const PropertyInfo& prop )
                     {
-                        replyText += "  ";
-                        replyText += prop._name.c_str();
-                        replyText += " = ";
-                        replyText += PropertySerializer::formatPropertyText( prop, ObjectAddress{ pComponent }, context );
-                        replyText += '\n';
+                        reply.appendFormat( "  %# = %#\n", prop._name.c_str(), PropertySerializer::formatPropertyText( prop, ObjectAddress{ pComponent }, context ) );
                     }, true );
                 } );
-                return DevCommandReply::ok( replyText );
+                return reply;
             }
 
             /** @brief 활성 씬에서 이름 붙은 오브젝트(`AutomationTarget` 규칙)의 첫 씬 컴포넌트입니다. 못 고르거나 씬 컴포넌트가 없으면 그 까닭입니다. */

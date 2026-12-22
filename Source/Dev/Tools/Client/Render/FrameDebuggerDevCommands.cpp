@@ -8,7 +8,6 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -23,24 +22,23 @@ namespace sw
         struct FrameDebuggerDevCommandsInternal
         {
             /** @brief 지금 멈춤 지점을 한 줄로 적습니다(기록에 있으면 그 드로우의 PSO · 인덱스 · 묶음 수까지). */
-            static string describeStop( const RenderDebugRegistrySubsystem& registry )
+            static DevCommandReply describeStop( const RenderDebugRegistrySubsystem& registry )
             {
                 const FrameDebuggerSettings settings = registry.getFrameDebugger();
                 if ( settings._bEnabled == SW_FALSE )
-                    return "frame debugger off";
+                    return DevCommandReply::ok( "frame debugger off" );
                 if ( settings._stopPass.empty() )
-                    return "frame debugger on - recording the whole frame (framedebug next to stop at the first draw)";
+                    return DevCommandReply::ok( "frame debugger on - recording the whole frame (framedebug next to stop at the first draw)" );
                 vector<FrameDebugDrawEvent> listEvent;
                 registry.copyDrawEvents( listEvent );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "stopped at %# draw %#", settings._stopPass.c_str(), settings._stopDraw );
+                DevCommandReply reply = DevCommandReply::okFormat( "stopped at %# draw %#", settings._stopPass.c_str(), settings._stopDraw );
                 if ( const optional<uint32> index = RenderDebugRegistrySubsystem::findStopEvent( listEvent, settings ) )
                 {
                     const FrameDebugDrawEvent& event = listEvent[*index];
                     reply.appendFormat( " (event %# of %#, PSO %#, %# indices, %# batches)", *index + 1, static_cast<uint32>( listEvent.size() ), event._pso, event._indexCount,
                                         event._groupCount );
                 }
-                return reply.toString();
+                return reply;
             }
 
             static DevCommandResult runFrameDebug( const vector<string>& listArgument )
@@ -78,7 +76,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 }
                 pRegistry->setFrameDebugger( settings );
-                return DevCommandReply::ok( describeStop( *pRegistry ) );
+                return describeStop( *pRegistry );
             }
         };
     } // namespace

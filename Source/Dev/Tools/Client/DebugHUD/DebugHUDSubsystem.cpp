@@ -145,17 +145,16 @@ namespace sw
             }
 
             /** @brief 사용자가 켜고 끄는 섹션과 그 상태를 `fps on, memory off` 꼴로 늘어놓습니다. */
-            static string makeSectionList()
+            static DevCommandReply makeSectionList()
             {
-                string list;
+                DevCommandReply list = DevCommandReply::ok();
                 for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pRegistration->isUserSection() == false )
                         continue; // 실행이 켜는 섹션 — 사용자가 켜고 끄지 않는다
-                    if ( list.empty() == false )
-                        list += ", ";
-                    list += pRegistration->_pName;
-                    list += DebugHUDSubsystem::isSectionShown( *pRegistration ) ? " on" : " off";
+                    if ( list.toString().empty() == false )
+                        list.append( ", " );
+                    list.appendFormat( "%#%#", pRegistration->_pName, DebugHUDSubsystem::isSectionShown( *pRegistration ) ? " on" : " off" );
                 }
                 return list;
             }
@@ -187,7 +186,7 @@ namespace sw
                 }
                 const string& word = listArgument[0];
                 if ( StringUtil::equals( word, "list", TextCase::IgnoreCase ) )
-                    return DevCommandReply::ok( makeSectionList() );
+                    return makeSectionList();
                 if ( StringUtil::equals( word, "window", TextCase::IgnoreCase ) )
                 {
                     if ( pHUD->openWindow() == false )
