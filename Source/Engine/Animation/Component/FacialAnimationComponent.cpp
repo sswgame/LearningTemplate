@@ -3,11 +3,13 @@
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -26,6 +28,16 @@
 
 namespace sw
 {
+    /** @brief 워커가 푸는 음성 하나입니다. 컴포넌트와 작업이 함께 쥐어, 컴포넌트가 먼저 사라지거나 다른 말을 시작해도 작업은 제 칸에만 쓴다. */
+    struct VoiceDecodeJob
+    {
+        AssetID         _assetID{};
+        vector<float32> _listSample{};
+        uint32          _sampleRate{ 0 };
+        bool            _bDecoded{ false };
+        atomic<bool>    _bDone{ false }; ///< 워커가 위 칸을 다 쓴 뒤 올린다(release / acquire)
+    };
+
     namespace
     {
         struct FacialAnimationInternal
@@ -77,6 +89,7 @@ namespace sw
         // 실시간 입력은 게임 스레드에서 표정 순서대로 옮겨 둔다 — 워커의 얼굴 단계는 이 값만 읽는다.
         const vector<FacialPose>& listExpression = getFacialRig().getExpressions();
         _listLiveWeight.assign( listExpression.size(), 0.0f );
+        applyDecodedVoice();
         if ( _pLiveSource == nullptr )
             return;
         // 표정 이름 → 입력 번호 표는 리그 · 입력 · 입력 세대가 바뀔 때만 다시 짓는다 — 프레임마다는 번호로 값만 읽는다.
@@ -129,6 +142,7 @@ namespace sw
     FacialAnimationComponent::FacialAnimationComponent()
         : _pRig{}
         , _pLipSync{}
+        , _pVoiceDecode{}
         , _speechTrack{}
         , _listSpeechSample{}
         , _listExpressionWeight{}
@@ -341,15 +355,7 @@ namespace sw
         }
         else
         {
-            // 음성 디코드는 오디오의 창구다 — 오디오를 짓지 않는 구성(전용 서버)은 트랙만 쓴다.
-            IVoiceDecoder*  pDecoder = IVoiceDecoder::find();
-            vector<float32> listSample;
-            uint32          sampleRate = 0;
-            if ( pDecoder != nullptr && pDecoder->decodeMono( assetID, listSample, sampleRate ) )
-            {
-                speakSamples( std::move( listSample ), sampleRate );
-                bStarted = true;
-            }
+            bStarted = startVoiceDecode( assetID );
         }
         if ( bStarted == false )
         {
@@ -364,8 +370,54 @@ namespace sw
         return true;
     }
 
+    bool FacialAnimationComponent::startVoiceDecode( const AssetID& assetID )
+    {
+        // 음성 디코드는 오디오의 창구다 — 오디오를 짓지 않는 구성(전용 서버)은 트랙만 쓴다.
+        IVoiceDecoder* pDecoder = IVoiceDecoder::find();
+        if ( pDecoder == nullptr || AssetIO::hasAsset( assetID ) == false )
+            return false;
+        // 음성 클립 하나의 디코드는 수 ms 라 게임 스레드에서 풀지 않는다(언리얼 `FAsyncAudioDecompress`)
+        shared_ptr<VoiceDecodeJob> pJob = make_shared<VoiceDecodeJob>();
+        pJob->_assetID                  = assetID;
+        TaskHandle task                 = engine::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
+                        {
+            pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
+            pJob->_bDone.store( true, std::memory_order_release );
+        } ) );
+        if ( task.isValid() == false )
+            return false;
+        // 디코드가 끝날 때까지 말하는 중으로 둔다 — 소리는 바로 나가고, 입은 지난 시간 자리에서 따라붙는다.
+        stopSpeaking();
+        _speechSampleRate = 0;
+        _speechTime       = 0.0f;
+        _bSpeaking        = SW_TRUE;
+        _listTrackToRigViseme.clear();
+        _pVoiceDecode = std::move( pJob );
+        task.submit();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+        return true;
+    }
+
+    void FacialAnimationComponent::applyDecodedVoice()
+    {
+        if ( _pVoiceDecode == nullptr || _pVoiceDecode->_bDone.load( std::memory_order_acquire ) == false )
+            return;
+        const shared_ptr<VoiceDecodeJob> pJob = std::move( _pVoiceDecode );
+        if ( pJob->_bDecoded == false )
+        {
+            stopSpeaking();
+            SW_LOG_ERROR_ID( "FacialAnimation.VoiceDecodeFailed", "'%#': voice audio could not be decoded for lip sync", string( pJob->_assetID.view() ).c_str() );
+            return;
+        }
+        const float32 elapsed = _speechTime;
+        speakSamples( std::move( pJob->_listSample ), pJob->_sampleRate );
+        _speechTime = elapsed;
+    }
+
     void FacialAnimationComponent::speakTrack( const VisemeTrack& track )
     {
+        _pVoiceDecode.reset();
         _speechTrack = track;
         _listSpeechSample.clear();
         _speechSampleRate = 0;
@@ -395,6 +447,7 @@ namespace sw
 
     void FacialAnimationComponent::speakSamples( vector<float32> listSample, uint32 sampleRate )
     {
+        _pVoiceDecode.reset();
         _speechTrack      = VisemeTrack{};
         _listSpeechSample = std::move( listSample );
         _speechSampleRate = sampleRate;
@@ -412,6 +465,7 @@ namespace sw
 
     void FacialAnimationComponent::stopSpeaking()
     {
+        _pVoiceDecode.reset();
         _bSpeaking   = SW_FALSE;
         _speechTrack = VisemeTrack{};
         _listSpeechSample.clear();
@@ -474,7 +528,7 @@ namespace sw
             _speechTime += deltaSeconds;
             const float32 duration = _speechSampleRate > 0 ? static_cast<float32>( _listSpeechSample.size() ) / static_cast<float32>( _speechSampleRate )
                                                            : _speechTrack.getDuration().toSecondsFloat32();
-            if ( _speechTime >= duration )
+            if ( _pVoiceDecode == nullptr && _speechTime >= duration )
                 _bSpeaking = SW_FALSE;
         }
     }

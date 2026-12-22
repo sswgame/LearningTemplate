@@ -174,6 +174,30 @@ SW_TEST_CASE( AnimationClipBytesTest, CraftedCountsAndNonFiniteValuesAreRefused 
     XTestUtil::expectClipRefused( longer );
 }
 
+/** @brief [AnimationClipBytesTest] 커브 키 시각이 내림차순이면 거절한다 — 커브 평가는 오름차순을 믿는다 */
+SW_TEST_CASE( AnimationClipBytesTest, UnsortedCurveKeyTimesAreRefused )
+{
+    SW_EXPECT_LOG( "AnimationClip.AnimationClipMalformed" );
+    const vector<uint8> good = XTestUtil::makeClipBytes();
+    AnimationClip       source;
+    SW_REQUIRE_TRUE( source.readFromBytes( good.data(), good.size(), "good" ) );
+    AnimationClipCurve curve;
+    curve._name    = hashed_string( "Unsorted" );
+    curve._listKey = { AnimationClipCurveKey{ 0.5f, 0.0f }, AnimationClipCurveKey{ 1.0f, 1.0f } };
+    AnimationClip sorted;
+    SW_REQUIRE_TRUE( sorted.readFromBytes( good.data(), good.size(), "good" ) );
+    sorted.addCurve( curve );
+    vector<uint8> bytes;
+    sorted.makeBytes( bytes );
+    AnimationClip accepted;
+    SW_REQUIRE_TRUE( accepted.readFromBytes( bytes.data(), bytes.size(), "sorted" ) ); // 대조: 오름차순은 받는다
+    curve._listKey = { AnimationClipCurveKey{ 1.0f, 0.0f }, AnimationClipCurveKey{ 0.5f, 1.0f } };
+    source.addCurve( curve );
+    vector<uint8> unsortedBytes;
+    source.makeBytes( unsortedBytes );
+    XTestUtil::expectClipRefused( unsortedBytes );
+}
+
 /** @brief [AnimationClipBytesTest] 블롭의 트랙 수가 트랙 이름 수와 다르면 거절한다 — 본 LOD 마스크는 이름 수 길이라 코덱이 그 밖을 읽는다 */
 SW_TEST_CASE( AnimationClipBytesTest, CodecTrackCountMustMatchTrackNames )
 {

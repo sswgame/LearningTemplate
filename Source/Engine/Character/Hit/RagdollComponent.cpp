@@ -224,7 +224,7 @@ namespace sw
         }
         // 바디마다 한 칸이다. 바디가 아직 서지 않았으면 크기를 견줄 수 없다(프레임이 바디 수로 다시 맞춘다)
         const size_t bodyCount = _ragdoll._listBody.size();
-        const bool   bTooMany  = bodyCount != 0 && ( listReactionTime.size() > bodyCount || listBlendStart.size() > bodyCount );
+        const bool   bTooMany  = bodyCount != 0 && ( listReactionTime.size() > bodyCount || listPartialMask.size() > bodyCount || listBlendStart.size() > bodyCount );
         bValid                 = bValid && bTooMany == false;
         if ( io.check( bValid ) == false )
             return;

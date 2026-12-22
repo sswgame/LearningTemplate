@@ -52,4 +52,27 @@ SW_TEST_CASE( SurfaceStateClearTest, ClearReturnsValuesAndMasksToZero )
     SW_EXPECT_EQUAL( 2u, state.getRegionCount() );
 }
 
+/** @brief [SurfaceStateClearTest] 마스크 셀은 처음 칠할 때 잡고, 칠한 사각형은 비워도 남아 그 자리를 다시 올릴 수 있다 */
+SW_TEST_CASE( SurfaceStateClearTest, MaskAllocatesOnFirstPaintAndKeepsPaintedRect )
+{
+    CharacterSurfaceState state;
+    state.initialize( SurfaceStateClearTestUtil::makeTable(), 2, 1 );
+    const SurfaceMask* pMask = state.findMask( 0, "Blood" );
+    SW_REQUIRE_NOT_NULL( pMask );
+    SW_EXPECT_TRUE( pMask->getTexels().empty() );
+    SW_EXPECT_NEAR( 0.0f, pMask->sample( float2{ 0.5f, 0.5f } ), 1.0e-6f );
+    SW_EXPECT_EQUAL( 0, pMask->getPaintedMax()._x );
+
+    SW_REQUIRE_TRUE( state.paintHit( 0, 1, "Blood", float2{ 0.5f, 0.5f }, 0.1f, 1.0f ) );
+    SW_EXPECT_EQUAL( size_t{ 64 }, pMask->getTexels().size() );
+    const int2 paintedMin = pMask->getPaintedMin();
+    const int2 paintedMax = pMask->getPaintedMax();
+    SW_EXPECT_TRUE( 0 < paintedMin._x && paintedMin._x <= 4 && 4 < paintedMax._x && paintedMax._x < 8 );
+
+    state.clear();
+    SW_EXPECT_NEAR( 0.0f, pMask->sample( float2{ 0.5f, 0.5f } ), 1.0e-6f );
+    SW_EXPECT_EQUAL( paintedMin._x, pMask->getPaintedMin()._x );
+    SW_EXPECT_EQUAL( paintedMax._y, pMask->getPaintedMax()._y );
+}
+
 SW_TEST_FILE_END()

@@ -402,6 +402,74 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadsWithFalloff )
 }
 
 /**
+ * @brief [FitOperatorTest] 감쇠의 최근접 제약 정점은 전수 검색과 같고, 거리가 같으면 번호가 작은 정점이다
+ */
+SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
+{
+    using Util         = FitOperatorTestUtil;
+    const auto addPoint = []( AppearanceGeometry& geometry, float32 x, float32 y, float32 z )
+    {
+        geometry._listPosition.push_back( float3{ x, y, z } );
+        geometry._listNormal.push_back( float3::UnitZ );
+    };
+    const auto expectSpread = []( const AppearanceGeometry& points, uint32 constrainedCount )
+    {
+        constexpr float32    kQuadZ        = 0.01f;
+        constexpr float32    kMargin       = 0.002f; // 연산의 기본 여유
+        constexpr float32    kFalloffWidth = 0.05f;  // 프로필의 기본 감쇠 폭
+        FitOperatorTestScene scene;
+        scene._innerGeometry = points;
+        Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, kQuadZ );
+        scene.build();
+        scene.run( "Shrink" );
+        const FitPartState& inner = scene._state._listPart[0];
+        for ( uint32 vertex = constrainedCount; vertex < points.getVertexCount(); ++vertex )
+        {
+            uint32  nearest         = 0;
+            float32 nearestDistance = float3::getDistanceSquared( points._listPosition[vertex], points._listPosition[0] );
+            for ( uint32 constrained = 1; constrained < constrainedCount; ++constrained )
+            {
+                const float32 distance = float3::getDistanceSquared( points._listPosition[vertex], points._listPosition[constrained] );
+                if ( distance < nearestDistance )
+                {
+                    nearestDistance = distance;
+                    nearest         = constrained;
+                }
+            }
+            const float32 amount = points._listPosition[nearest]._z - kQuadZ + kMargin;
+            const float32 gap    = ( points._listPosition[vertex] - points._listPosition[nearest] ).getLength();
+            const float32 spread = amount * CharacterGeometryUtil::computeFalloff( gap / kFalloffWidth );
+            if ( spread > 0.0f )
+                Util::expectDisplacement( inner, vertex, float3{ 0.0f, 0.0f, -spread } );
+            else
+                Util::expectUntouched( inner, vertex );
+        }
+    };
+
+    // 앞 12 개는 사각형 안(제약), 나머지는 사각형 밖(감쇠만)
+    AppearanceGeometry scattered;
+    for ( uint32 index = 0; index < 12u; ++index )
+    {
+        addPoint( scattered, -0.008f + 0.0014f * static_cast<float32>( index ), 0.003f * static_cast<float32>( index % 3u ) - 0.0025f, 0.013f + 0.002f * static_cast<float32>( index % 5u ) );
+    }
+    for ( uint32 index = 0; index < 8u; ++index )
+    {
+        const float32 offset = 0.004f * static_cast<float32>( index );
+        addPoint( scattered, 0.011f + offset, 0.002f * static_cast<float32>( index % 4u ), 0.02f );
+        addPoint( scattered, -0.011f - offset, -0.012f, 0.012f );
+        addPoint( scattered, 0.0005f * static_cast<float32>( index ), 0.011f + offset, 0.018f );
+    }
+    expectSpread( scattered, 12u );
+
+    // 동률: 셋째 정점은 두 제약 정점에서 정확히 같은 거리다(좌표가 2 의 거듭제곱 합이라 오차가 없다)
+    AppearanceGeometry tie;
+    addPoint( tie, 0.0078125f, 0.001953125f, 0.015625f ); // 정렬 훑기는 z 가 큰 정점 1 을 먼저 본다
+    addPoint( tie, 0.0078125f, 0.001953125f, 0.03125f );
+    addPoint( tie, 0.015625f, 0.001953125f, 0.0234375f );
+    expectSpread( tie, 2u );
+}
+
+/**
  * @brief [FitOperatorTest] 밀어내기 — 안쪽 표면 뒤에 묻힌 정점은 깊이 + 거리만큼, 거리보다 가까운 정점은 모자란 만큼 밀고, 충분히 떨어진 정점은 두며, 다 단단하면 걸지 않는다
  */
 SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )

@@ -36,6 +36,7 @@ namespace sw
     class Mesh;
     class SkeletalAnimatorComponent;
     class Skeleton;
+    struct VoiceDecodeJob;
 
     /**
      * @class FacialAnimationComponent
@@ -86,7 +87,8 @@ namespace sw
         void clearLookAtTarget();
         /**
          * @brief 음성을 말합니다 — 비즘 트랙이 있으면 그것, 없으면 PCM 진폭으로 입을 엽니다. 오디오가 있으면 소리도 냅니다.
-         * @return 트랙도 PCM 도 읽지 못하면 false 입니다.
+         * @details PCM 은 워커가 푼다. 그 동안 말하는 중이고, 다 풀린 프레임부터 지난 시간 자리에서 입이 움직인다. 디코드가 실패하면 그때 오류를 남기고 멈춘다.
+         * @return 트랙을 읽지 못했고 PCM 을 풀 수도 없으면(오디오 없는 구성 · 없는 에셋) false 입니다.
          */
         bool speak( const AssetID& assetID );
         /** @brief 비즘 트랙을 직접 말합니다(테스트 · 절차 생성 — 소리는 내지 않는다). */
@@ -125,6 +127,10 @@ namespace sw
         void linkToUnit();
         /** @brief 리그를 경로에서 다시 읽습니다. */
         void loadRig();
+        /** @brief 음성 PCM 을 푸는 작업을 워커에 겁니다. 창구나 에셋이 없으면 false 입니다. */
+        [[nodiscard]] bool startVoiceDecode( const AssetID& assetID );
+        /** @brief 게임 스레드 — 워커가 다 푼 음성이 있으면 표본 말하기로 바꿉니다. */
+        void applyDecodedVoice();
         /** @brief 말하는 트랙의 비즘 순서를 지금 리그의 비즘 번호로 잇습니다(`_listTrackToRigViseme`). 리그에 없는 비즘은 경고를 남깁니다. */
         void remapTrackVisemes();
         /** @brief 유닛의 메시 · 스켈레톤에 맞춰 타깃 번호 · 눈 본 번호를 다시 짓습니다(바뀌었을 때만). */
@@ -158,8 +164,9 @@ namespace sw
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )
         AssetRef<FacialRig> _facialRigPath;
 
-        SharedAssetRef<FacialRig>       _pRig;     ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
-        SharedAssetRef<LipSyncSettings> _pLipSync; ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
+        SharedAssetRef<FacialRig>       _pRig;         ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
+        SharedAssetRef<LipSyncSettings> _pLipSync;     ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
+        shared_ptr<VoiceDecodeJob>      _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
         PROPERTY( Transient )
         VisemeTrack _speechTrack;
         PROPERTY( Transient )
