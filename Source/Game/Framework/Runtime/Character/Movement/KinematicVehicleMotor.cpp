@@ -390,12 +390,7 @@ namespace sw
             pushEvent( KinematicVehicleEvent::Kind::NitroCharged, _nitroCount );
         }
         if ( _nitroCount >= drift._maxNitroCount )
-            _nitroGauge.reset(); // 가득이면 쓸 때까지 더 차지 않는다. 눈금은 `getNitroGauge` 가 1 로 보인다
-    }
-
-    float32 KinematicVehicleMotor::getNitroGauge() const
-    {
-        return _nitroCount >= _settings._drift._maxNitroCount ? 1.0f : _nitroGauge.getFraction();
+            _nitroGauge.reset(); // 가득이면 쓸 때까지 더 차지 않는다
     }
 
     void KinematicVehicleMotor::endDrift( bool bReward )

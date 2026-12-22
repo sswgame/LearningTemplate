@@ -64,8 +64,7 @@ namespace sw
         /** @brief 간격이 @p stride 틱인 기능의 지난 틱 번호입니다. */
         uint32 getWholeTick( uint32 stride ) const { return getWholeTick() / stride; }
         /** @brief 시각을 아는지입니다 — 서버는 늘, 클라이언트는 틱을 하나라도 받았으면 참입니다. */
-        bool         hasServerTick() const { return _side == NetClockSide::Authority || _bObserved == SW_TRUE; }
-        NetClockSide getSide() const { return _side; }
+        bool hasServerTick() const { return _side == NetClockSide::Authority || _bObserved == SW_TRUE; }
 
     private:
         float64      _serverTick; ///< float64 — float32 틱은 60 Hz 로 약 19 시간(2^22 틱)에서 한 프레임 걸음을 잃어 보간이 멈춘다

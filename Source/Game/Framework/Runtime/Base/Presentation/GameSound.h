@@ -80,8 +80,6 @@ namespace sw
     public:
         GameSoundQueue();
 
-        /** @brief 효과음 클립(에셋 경로, `GameSound::play`)을 쌓습니다. 빈 이름은 단언으로 막습니다. */
-        void queueClip( const hashed_string& path );
         /**
          * @brief 이벤트(2D, `GameSound::postEvent`)를 쌓습니다. 빈 이름은 소리 없음이라 쌓지 않습니다.
          * @details 소리 칸의 빈 값은 데이터가 정한 소리 없음이다(사건별 소리 표 `EnumArray<사건 종류, hashed_string>` 의 빈 칸). 거르기를 이 한 곳에 두어 부르는 쪽은 칸을 그대로 넘긴다
@@ -100,19 +98,11 @@ namespace sw
         bool isEmpty() const { return _listEntry.empty(); }
 
     private:
-        /** @brief 소리 하나를 내는 방식입니다. */
-        enum class Kind : uint8
-        {
-            Clip,
-            Event
-        };
-
-        /** @brief 쌓인 소리 하나입니다. */
+        /** @brief 쌓인 이벤트 하나입니다. */
         struct Entry
         {
-            optional<float3> _position{}; ///< 이벤트의 월드 위치(비면 2D)
+            optional<float3> _position{}; ///< 월드 위치(비면 2D)
             hashed_string    _name;
-            Kind             _kind{ Kind::Clip };
         };
 
         vector<Entry> _listEntry;

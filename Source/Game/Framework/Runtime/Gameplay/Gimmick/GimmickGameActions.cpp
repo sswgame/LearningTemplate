@@ -21,12 +21,13 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Character/Movement/IBoostReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 장치 볼륨의 상태 없는 반응(부스트 패드 · 발사대 · 연출 신호)입니다. 볼륨의 진입 동작(`TriggerComponent::_onEnter`)이 대상 칸에 활성자를 넣어 부른다.
-// 셋 다 월드마다 같이 도는 일(이동 시뮬레이션 · 보이는 연출)이라 판정 자리를 거르지 않는다(`GameplayAuthority::Local`).
+// 장치 볼륨의 상태 없는 반응(부스트 패드 · 발사대 · 연출 신호)과 기믹 회로 명령(체크포인트 · 되돌리기)입니다. 볼륨의 진입 동작(`TriggerComponent::_onEnter`)이 대상 칸에 활성자를 넣어 부른다.
+// 모두 월드마다 같이 도는 일(이동 · 회로 시뮬레이션 · 보이는 연출)이라 판정 자리를 거르지 않는다(`GameplayAuthority::Local`).
 
 namespace sw
 {
@@ -66,10 +67,62 @@ namespace sw
         AssetRef<AudioPlayableAsset> _sound{};
     };
 
+    /** @brief `gimmick.checkpoint` · `gimmick.restore` · `gimmick.reset` 의 칸입니다. */
+    REFLECT()
+    struct GimmickNameParams
+    {
+        REFLECT_BODY();
+
+        // 대상 칸에는 볼륨을 밟은 활성자가 들어 기믹을 가리키지 못하므로 이름으로 고른다(`object.teleport` 의 `_to` 와 같은 꼴).
+        PROPERTY( Required, Tooltip = "Object name that holds the gimmick circuit" )
+        hashed_string _gimmick{};
+    };
+
     namespace
     {
         struct GimmickGameActionsInternal
         {
+            /** @brief 칸의 이름을 가진 오브젝트의 회로입니다. 없거나 회로를 만들지 못했으면 오류를 남기고 nullptr 입니다. */
+            static GimmickComponent* findGimmick( const ActionContext& context, const GimmickNameParams& params )
+            {
+                GameObject* const        pTarget  = context._world.find<ActionTargetSlot>();
+                GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getMutableManager() : nullptr;
+                GameObject* const        pOwner   = pManager != nullptr ? pManager->findGameObjectByName( params._gimmick ) : nullptr;
+                GimmickComponent* const  pGimmick = pOwner != nullptr ? pOwner->getComponent<GimmickComponent>() : nullptr;
+                if ( pGimmick != nullptr && pGimmick->getCircuit().isBuilt() )
+                    return pGimmick;
+                SW_LOG_ERROR_ID( "GimmickActions.NoCircuit", "gimmick action: object '%#' has no built gimmick circuit", params._gimmick.c_str() );
+                return nullptr;
+            }
+
+            static ActionResult runCheckpoint( ActionContext& context, const GimmickNameParams& params )
+            {
+                GimmickComponent* const pGimmick = findGimmick( context, params );
+                if ( pGimmick == nullptr )
+                    return ActionResult::Failed;
+                pGimmick->captureCheckpoint();
+                return ActionResult::Succeeded;
+            }
+
+            static ActionResult runRestore( ActionContext& context, const GimmickNameParams& params )
+            {
+                GimmickComponent* const pGimmick = findGimmick( context, params );
+                if ( pGimmick == nullptr )
+                    return ActionResult::Failed;
+                pGimmick->restoreCheckpoint();
+                // 잡은 체크포인트의 노드 종류가 회로와 어긋나면 회로가 비워진다(`applySavedState`).
+                return pGimmick->getCircuit().isBuilt() ? ActionResult::Succeeded : ActionResult::Failed;
+            }
+
+            static ActionResult runReset( ActionContext& context, const GimmickNameParams& params )
+            {
+                GimmickComponent* const pGimmick = findGimmick( context, params );
+                if ( pGimmick == nullptr )
+                    return ActionResult::Failed;
+                pGimmick->resetCircuit();
+                return ActionResult::Succeeded;
+            }
+
             static ActionResult runBoost( ActionContext& context, const MovementBoostParams& params )
             {
                 // 받는 쪽은 밟은 몸의 이동 컴포넌트 하나라 이벤트 없이 계약(`IBoostReceiver`)으로 직접 부른다. 세기는 받는 쪽 튜닝이 정한다(마리오 카트 대시 판).
@@ -141,6 +194,9 @@ namespace sw
     SW_GAME_ACTION( MovementBoost, "movement.boost", MovementBoostParams, &GimmickGameActionsInternal::runBoost );
     SW_GAME_ACTION( MovementLaunch, "movement.launch", MovementLaunchParams, &GimmickGameActionsInternal::runLaunch );
     SW_GAME_ACTION( CueSend, "cue.send", CueSendParams, &GimmickGameActionsInternal::runCueSend );
+    SW_GAME_ACTION( GimmickCheckpoint, "gimmick.checkpoint", GimmickNameParams, &GimmickGameActionsInternal::runCheckpoint );
+    SW_GAME_ACTION( GimmickRestore, "gimmick.restore", GimmickNameParams, &GimmickGameActionsInternal::runRestore );
+    SW_GAME_ACTION( GimmickReset, "gimmick.reset", GimmickNameParams, &GimmickGameActionsInternal::runReset );
 } // namespace sw
 
 #include "GimmickGameActions.cpp.gen.inl"

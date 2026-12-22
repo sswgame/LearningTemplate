@@ -139,11 +139,6 @@ namespace sw
         /** @brief 활성 씬에서 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드인지입니다. 씬이나 그 디렉터가 없으면 값이 없다. 대상 없이 읽는 감시 값이라 정적이다. */
         FUNCTION( Watch = "PhotoMode.Active", Tooltip = "1 while the camera director that drives the view is in photo mode, else 0" )
         static optional<bool> findViewDirectorPhotoMode();
-        /** @brief 포토 모드 자유 카메라입니다. 조절 값을 바꾸거나 테스트가 읽습니다. */
-        PhotoModeCamera&       getPhotoMode() { return _photoMode; }
-        const PhotoModeCamera& getPhotoMode() const { return _photoMode; }
-        /** @brief 덮어쓰기에 들어가고 나오는 블렌드입니다. */
-        void setOverrideBlend( const BlendCurveDef& blend ) { _overrideBlend = blend; }
         /**
          * @brief 화면 점 아래의 땅(y 가 @p groundHeight) 점을 구합니다. 지금 낸 포즈(블렌드 중이면 섞인 포즈)와 카메라 화면 비율로 광선을 쏩니다.
          * @details 디렉터는 PostPhysics 틱 뒤에 포즈를 쓰므로, 앞 그룹(PrePhysics)에서 부르면 지난 프레임의 시점이다. 땅과 만나지 않으면 false 입니다.

@@ -168,8 +168,7 @@ namespace sw
         const NetConnectionStats& getStats() const { return _stats; }
         int32                     getPendingReliableCount() const;
         /** @brief 보낼 줄에서 기다리는 비신뢰 메시지 수입니다. 0 보다 크면 앞 패킷이 다 싣지 못했다(대역폭 포화). */
-        int32  getQueuedUnreliableCount() const { return static_cast<int32>( _listOutgoingUnreliable.size() ); }
-        uint16 getNextPacketSequence() const { return _nextPacketSequence; }
+        int32 getQueuedUnreliableCount() const { return static_cast<int32>( _listOutgoingUnreliable.size() ); }
         /**
          * @brief 트레이스 흐름 id 를 만들 연결 신원(양쪽 솔트의 XOR 토큰, 이쪽 역할)을 줍니다. `NetEndpoint` 가 연결이 맺어질 때 부릅니다. `reset` 이 지웁니다.
          * @details 신원이 있는 동안 모든 채널의 메시지가 흐름을 남긴다(`NetFlowLog` — 타임라인이 기록할 때만). 채널마다 양쪽이 같게 아는 번호가 다르다(`recordFlow`).

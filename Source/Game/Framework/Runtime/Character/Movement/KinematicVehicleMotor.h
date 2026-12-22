@@ -339,18 +339,16 @@ namespace sw
         /** @brief 지금 위치 · 방향의 오르막 사인입니다(+ 오르막). 땅의 앞뒤 높이 차로 잽니다. */
         float32 computeSlopeSin() const;
 
-        const float3& getPosition() const { return _position; }
-        const float3& getVelocity() const { return _velocity; }
-        float32       getYaw() const { return _yaw; }
-        float32       getForwardSpeed() const;
-        float32       getLateralSpeed() const;
-        bool          isDrifting() const { return _driftDirection != 0; }
-        int32         getDriftTier() const;
-        float32       getBoostTime() const { return _boost.getRemaining(); }
-        bool          isBoosting() const { return _boost.isActive(); }
-        bool          isAirborne() const { return _bAirborne != SW_FALSE; }
-        /** @brief 다음 니트로까지 찬 몫(0..1)입니다. 니트로가 가득이면 1 입니다. */
-        float32                         getNitroGauge() const;
+        const float3&                   getPosition() const { return _position; }
+        const float3&                   getVelocity() const { return _velocity; }
+        float32                         getYaw() const { return _yaw; }
+        float32                         getForwardSpeed() const;
+        float32                         getLateralSpeed() const;
+        bool                            isDrifting() const { return _driftDirection != 0; }
+        int32                           getDriftTier() const;
+        float32                         getBoostTime() const { return _boost.getRemaining(); }
+        bool                            isBoosting() const { return _boost.isActive(); }
+        bool                            isAirborne() const { return _bAirborne != SW_FALSE; }
         float32                         getRailDistance() const { return _railDistance; }
         const KinematicVehicleSettings& getSettings() const { return _settings; }
 

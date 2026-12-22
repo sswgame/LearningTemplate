@@ -41,8 +41,7 @@ namespace sw
         AIStimulusSourceComponent();
         ~AIStimulusSourceComponent() override = default;
 
-        uint8 getTeam() const { return _team; }
-        bool  isVisible() const { return _bVisible; }
+        bool isVisible() const { return _bVisible; }
         /** @brief 소리를 냅니다. 반경 안의 다른 팀 감각이 듣습니다. 다시 부르면 반경을 바꾸고, `clearNoise` 까지 남습니다. */
         void reportNoise( float32 radius );
         /** @brief 소리를 거둡니다. */

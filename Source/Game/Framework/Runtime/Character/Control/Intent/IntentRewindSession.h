@@ -95,7 +95,6 @@ namespace sw
         /** @brief 세계의 지금 틱입니다. 세계가 없으면 0 입니다. */
         uint32                    getWorldTick() const { return _pWorld != nullptr ? _pWorld->getTick() : 0; }
         bool                      isSeeking() const { return _bSeeking != SW_FALSE; }
-        uint32                    getSeekTarget() const { return _targetTick; }
         uint32                    getRemainingTickCount() const;
         const IntentRewindBuffer& getBuffer() const { return _buffer; }
         /** @brief 되감을 수 있는 가장 이른 틱(가장 오래된 키)입니다. 키가 없으면 false 입니다. */

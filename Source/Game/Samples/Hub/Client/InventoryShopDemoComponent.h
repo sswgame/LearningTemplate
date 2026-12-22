@@ -11,6 +11,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Behavior/GameplayContext.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -65,13 +66,11 @@ namespace sw
         void                         closeScreens();
         /** @brief 가게 카탈로그와 아이템 표로 가게를 세웁니다. 둘 중 하나가 없으면 비어 있습니다. */
         [[nodiscard]] optional<ShopManager> makeShop() const;
-        /** @brief 시작한 판의 가게입니다. 시작 전이면 호출 순서의 결함이라 모든 구성에서 멈춘다(빈 값으로 답하지 않는다). */
-        ShopManager& requireShop()
-        {
-            if ( _shop.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_shop;
-        }
+        /**
+         * @brief 시작한 판의 가게입니다. 시작 전이면 호출 순서의 결함이라 모든 구성에서 멈춘다(빈 값으로 답하지 않는다).
+         * @details 진열 잠금(`requires`)이 읽을 씬의 월드 플래그를 여기서 걸어 둔다 — 사기 · 화면 · 걸음이 모두 이 길을 지나 걸음마다 새로 걸린다.
+         */
+        ShopManager& requireShop();
         /** @brief 가게 알림 @p kind 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
         const hashed_string& findSound( ShopEvent::Kind kind ) const;
 
@@ -96,6 +95,7 @@ namespace sw
         hashed_string _restockedSound{};
 
         BoundAssetRef<ShopCatalog> _pShops;
+        GameplayContext            _shopContext; ///< 가게가 주소를 빌려 조건을 평가하는 문맥(`requireShop`)
         PROPERTY( CustomState )
         optional<ShopManager> _shop; ///< 비어 있으면 열리지 않은 판이다(카탈로그를 받아야 만들 수 있다)
         PROPERTY( Transient )

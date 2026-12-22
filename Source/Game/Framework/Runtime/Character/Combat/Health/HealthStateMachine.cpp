@@ -305,13 +305,6 @@ namespace sw
         return DepletingValue::ratio( _health, _settings._maxHealth );
     }
 
-    float32 HealthStateMachine::getReviveProgress() const
-    {
-        if ( _settings._reviveTime <= Duration::zero() )
-            return _state == LifeState::Downed ? 0.0f : 1.0f;
-        return MathUtil::saturate( _reviveElapsed / _settings._reviveTime.toSecondsFloat32() );
-    }
-
     void HealthStateMachine::enterDowned( optional<int32> instigatorID )
     {
         _state        = LifeState::Downed;

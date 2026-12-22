@@ -44,8 +44,6 @@ namespace sw
 
         /** @brief 퀘스트 · 종류 · 이름 대상을 정합니다. 코드로 만든 오브젝트와 테스트가 씁니다. */
         void configure( const hashed_string& quest, const hashed_string& kind, const hashed_string& target );
-        /** @brief 퀘스트 · 종류 · 태그 대상을 정합니다(`Defeat` 목표). */
-        void configureTag( const hashed_string& quest, const hashed_string& kind, TagID tag );
         /** @brief 퀘스트 id · 종류가 있고 대상이 정확히 하나(이름이나 태그)면 true 입니다. */
         bool isConfigured() const;
         /** @brief 이 목표가 @p log 에서 지금 열려 있으면 true 입니다(`isConfigured` 여야 한다). */
@@ -96,14 +94,6 @@ namespace sw
         _kind   = kind;
         _target = target;
         _tag    = TagID{};
-    }
-
-    void QuestObjectiveMarkerComponent::configureTag( const hashed_string& quest, const hashed_string& kind, TagID tag )
-    {
-        _quest  = CatalogKey<QuestDef>( quest );
-        _kind   = kind;
-        _target = hashed_string{};
-        _tag    = tag;
     }
 
     bool QuestObjectiveMarkerComponent::isConfigured() const

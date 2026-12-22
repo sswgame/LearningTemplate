@@ -92,15 +92,6 @@ namespace sw
     {
     }
 
-    void GameSoundQueue::queueClip( const hashed_string& path )
-    {
-        SW_ASSERT( path.empty() == false );
-        Entry entry;
-        entry._name = path;
-        entry._kind = Kind::Clip;
-        _listEntry.push_back( entry );
-    }
-
     void GameSoundQueue::queueEvent( const hashed_string& eventName, const optional<float3>& position )
     {
         if ( eventName.empty() )
@@ -108,7 +99,6 @@ namespace sw
         Entry entry;
         entry._position = position;
         entry._name     = eventName;
-        entry._kind     = Kind::Event;
         _listEntry.push_back( entry );
     }
 
@@ -116,19 +106,7 @@ namespace sw
     {
         for ( const Entry& entry : _listEntry )
         {
-            switch ( entry._kind )
-            {
-                case Kind::Clip:
-                {
-                    (void)GameSound::play( AssetID{ entry._name.c_str() } );
-                    break;
-                }
-                case Kind::Event:
-                {
-                    (void)GameSound::postEvent( entry._name, entry._position );
-                    break;
-                }
-            }
+            (void)GameSound::postEvent( entry._name, entry._position );
         }
         _listEntry.clear();
     }

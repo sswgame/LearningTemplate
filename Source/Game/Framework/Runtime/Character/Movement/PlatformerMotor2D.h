@@ -206,12 +206,10 @@ namespace sw
         void addImpulse( const float2& impulse );
         void update( const PlatformTileMap& map, const PlatformerInput& input, GameSeconds frameTime );
 
-        const float2& getPosition() const { return _position; }
-        const float2& getVelocity() const { return _velocity; }
-        bool          isGrounded() const { return _bGrounded != SW_FALSE; }
-        bool          isClimbing() const { return _bClimbing != SW_FALSE; }
-        /** @brief 벽 미끄러짐 중에 붙은 벽 쪽입니다. -1 은 왼쪽, 1 은 오른쪽, 0 은 없음입니다. */
-        int32                     getWallSide() const { return _wallSide; }
+        const float2&             getPosition() const { return _position; }
+        const float2&             getVelocity() const { return _velocity; }
+        bool                      isGrounded() const { return _bGrounded != SW_FALSE; }
+        bool                      isClimbing() const { return _bClimbing != SW_FALSE; }
         int32                     getFacing() const { return _facing; }
         bool                      hasEvent( uint32 event ) const { return ( _events & event ) != 0; }
         float32                   getGravity() const;

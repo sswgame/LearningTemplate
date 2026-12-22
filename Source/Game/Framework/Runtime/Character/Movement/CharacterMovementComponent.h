@@ -97,9 +97,8 @@ namespace sw
         /** @brief 몸의 요를 바로 둡니다(텔레포트 도착). 다음 틱부터 그 요에서 돕니다. 게임 스레드(틱 밖)에서 부릅니다. */
         void setFacingYaw( float32 facingYaw );
 
-        float32 getWalkSpeed() const { return _walkSpeed; }
-        void    setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
-        void    setAcceleration( float32 acceleration ) { _acceleration = acceleration; }
+        void setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
+        void setAcceleration( float32 acceleration ) { _acceleration = acceleration; }
 
         /** @brief 고정 넷 틱이 이 몸을 움직이는가입니다. 컨트롤러도 함께 손으로 돌린다(`CharacterControllerComponent::setManualSimulation`). 게임 스레드, 틱 밖에서 부릅니다. */
         void setNetDriven( bool bNetDriven );

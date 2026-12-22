@@ -201,8 +201,7 @@ namespace sw
         void setHiddenSlots( const vector<hashed_string>& listSlot );
         /** @brief 칸 하나를 숨기거나 다시 보입니다(`setHiddenSlots` 목록의 한 칸만 바꾼다). */
         FUNCTION( Category = "Appearance", Exec )
-        void                         setSlotHidden( const hashed_string& slot, bool bHidden );
-        const vector<hashed_string>& getHiddenSlots() const { return _listHiddenSlot; }
+        void setSlotHidden( const hashed_string& slot, bool bHidden );
         /** @brief 스폰한 부품 오브젝트를 모두 지웁니다(풀에도 남기지 않는다). 다음 조립에서 다시 스폰합니다. */
         void despawnParts();
         /**

@@ -149,7 +149,6 @@ namespace sw
         int32 getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
         FUNCTION( Watch = "Adventure.Falls", Tooltip = "Times the adventure player fell this game" )
         int32                getFallCount() const { return _fallCount; }
-        const hashed_string& getCurrentRegion() const { return _currentRegion; }
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
         /** @brief 지금 지역 id 입니다. 디렉터는 씬에 하나라 씬에 둘이면 값이 없다(번호가 작은 쪽을 고르지 않는다, `findUnique`). */
         FUNCTION( Watch = "Adventure.Region", Tooltip = "Region id the adventure player stands in" )

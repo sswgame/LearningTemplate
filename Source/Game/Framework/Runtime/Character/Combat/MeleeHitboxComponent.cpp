@@ -43,8 +43,6 @@ namespace sw
         /** @brief 지난 칼날 자리를 옮깁니다 — 옮기지 않으면 다음 쓸기가 옛 원점에서 지금 자리까지 월드를 가로질러 맞힌다. */
         void onWorldOriginShifted( const float3& delta ) override;
 
-        bool  isAttackActive() const { return _bIsAttacking; }
-        int32 getDamage() const { return _damage; }
         /** @brief 칼날을 정합니다. 두 점은 이 오브젝트 기준이고 @p radius 는 두께(0 이면 선)입니다. 두 점이 같으면 칼날이 없어 `beginAttack` 이 오류를 냅니다. */
         void setBlade( const float3& bladeStart, const float3& bladeEnd, float32 radius );
         /**

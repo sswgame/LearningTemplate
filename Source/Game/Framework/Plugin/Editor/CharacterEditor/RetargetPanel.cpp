@@ -147,11 +147,8 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Retarget Profile"; }
 
-        const RetargetProfile&           getProfile() const { return _model.getProfile(); }
-        const RetargetProfileInspection& getInspection() const { return _inspection; }
-        /** @brief 지난 점검이 실패한 까닭입니다. 묶였으면 비어 있습니다. */
-        const string&    getInspectionError() const { return _inspectionError; }
-        const Published& getPublished() const { return _published; }
+        const RetargetProfile& getProfile() const { return _model.getProfile(); }
+        const Published&       getPublished() const { return _published; }
 
     protected:
         void               drawDocumentContent() override;

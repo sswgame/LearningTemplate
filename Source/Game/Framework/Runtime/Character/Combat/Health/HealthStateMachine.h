@@ -218,12 +218,9 @@ namespace sw
         float32            getShield() const { return _shield; }
         float32            getDownedHealth() const { return _downedHealth; }
         bool               isReviving() const { return _bReviving == SW_TRUE; }
-        int32              getReviverID() const { return _reviverID; }
-        /** @brief 부활 진행 0..1 입니다. */
-        float32 getReviveProgress() const;
-        bool    isInvulnerable() const { return _invulnerable.isActive(); }
-        float32 getPoise() const { return _poise; }
-        bool    isPoiseBroken() const { return _poiseBreak.isActive(); }
+        bool               isInvulnerable() const { return _invulnerable.isActive(); }
+        float32            getPoise() const { return _poise; }
+        bool               isPoiseBroken() const { return _poiseBreak.isActive(); }
 
         /**
          * @brief 체력, 보호막, 다운, 강인도, 무적, 부활 진행, 상태를 씁니다. 설정은 `initialize` 의 것이고, 알림은 이미 일어난 일이라 싣지 않으며 읽을 때 비웁니다.
