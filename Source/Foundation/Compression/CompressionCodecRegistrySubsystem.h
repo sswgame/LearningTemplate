@@ -68,13 +68,10 @@ namespace sw
          */
         [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
-        void initialize();
-        void shutdown();
-
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Compression" );
         /**
-         * @brief 기동 순서의 자리 — 내장 코덱을 갖추고 슬롯에 겁니다(`bindActive`, 토큰은 이 객체가 쥐고 종료 · 소멸이 놓는다). 맨 먼저 서므로 맨 나중에 소멸한다(팩을 내리는 Resource 해제까지 코덱이 산다).
+         * @brief 기동 순서의 자리 — 슬롯에 겁니다(`bindActive`, 토큰은 이 객체가 쥐고 종료 · 소멸이 놓는다. 내장 코덱은 생성자가 갖춘다).맨 먼저 서므로 맨 나중에 소멸한다(팩을 내리는 Resource 해제까지 코덱이 산다).
          * @details 종료는 코덱을 거두지 않는다 — 등록한 쪽이 든 구독이 거둔다(`registerCodec`). 외부 라이브러리 코덱은 호스트가 기동 전에 붙인다.
          */
         SubsystemInitResult initializeSubsystem() override;
@@ -91,12 +88,8 @@ namespace sw
          * @details 공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
          */
         [[nodiscard]] shared_ptr<ICompressionCodec> getCodec( CompressionCodecKind type ) const;
-        [[nodiscard]] shared_ptr<ICompressionCodec> getCodec( string_view name ) const;
-
-        bool isCodecRegistered( CompressionCodecKind type ) const;
 
     private:
-        void registerBuiltinCodecs() SW_REQUIRES_LOCK( _mutex );
         /** @brief 등록 구독 @p id 가 풀렸습니다. 그 타입의 지금 등록이 이 구독이면 거둡니다. */
         void releaseSubscription( uint64 id );
 

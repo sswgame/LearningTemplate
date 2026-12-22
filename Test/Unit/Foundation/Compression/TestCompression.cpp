@@ -134,13 +134,12 @@ SW_TEST_CASE( CompressionTest, RLECodecRepetitionAndLiterals )
 SW_TEST_CASE( CompressionTest, CodecRegistryAndDynamicLookup )
 {
     sw::CompressionCodecRegistrySubsystem registry;
-    registry.initialize();
 
     const sw::shared_ptr<sw::ICompressionCodec> pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
     SW_REQUIRE_NOT_NULL( pRLE.get() );
     SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
 
-    const sw::shared_ptr<sw::ICompressionCodec> pNull = registry.getCodec( "Null" );
+    const sw::shared_ptr<sw::ICompressionCodec> pNull = registry.getCodec( sw::CompressionCodecKind::None );
     SW_EXPECT_TRUE( pNull != nullptr );
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecKind::None ), static_cast<uint32>( pNull->getCodecType() ) );
 }
@@ -229,7 +228,7 @@ SW_TEST_CASE( CompressionTest, UnavailableCodecFailsInsteadOfSwappingForNull )
     SW_EXPECT_LOG( "Compression.CodecNotRegistered" ); // 거절 · 실패 로그가 이 테스트가 보려는 동작이다
     // Zstd 코덱은 Engine 쪽에 있고 빈 레지스트리에는 없으므로 "등록 안 된 코덱" 의 실물이다.
     sw::CompressionCodecRegistrySubsystem registry;
-    SW_EXPECT_TRUE( registry.isCodecRegistered( sw::CompressionCodecKind::Zstd ) == false );
+    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecKind::Zstd ) == nullptr );
 
     const sw::string  source( 512, 'Q' );
     sw::vector<uint8> compressedStream;
@@ -537,23 +536,6 @@ SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
     SW_EXPECT_EQUAL( static_cast<uint8>( 1 ^ XorTestCodec::kMask ), out[0] );
 }
 
-/**
- * @brief [CompressionTest] 종료(`shutdown`) 전에 내준 등록 구독이 다시 선 레지스트리의 내장 코덱을 거두지 않는다
- * @details 종료가 코덱 표만 비우고 구독의 주인 표를 남기면, 다시 선 뒤(`initialize` 가 내장 RLE 를 되올린다) 옛 구독이 풀릴 때 그 종류를 지운다.
- */
-SW_TEST_CASE( CompressionTest, SubscriptionFromBeforeShutdownKeepsBuiltinAfterRestart )
-{
-    sw::CompressionCodecRegistrySubsystem registry;
-    sw::Subscription                      overRLE = registry.registerCodec( sw::make_unique<XorTestCodec>( sw::CompressionCodecKind::RLE ) );
-    registry.shutdown();
-    registry.initialize();
-    SW_REQUIRE_TRUE( registry.isCodecRegistered( sw::CompressionCodecKind::RLE ) );
-
-    overRLE.reset();
-    const sw::shared_ptr<sw::ICompressionCodec> pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
-    SW_REQUIRE_NOT_NULL( pRLE.get() );
-    SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
-}
 
 /**
  * @brief [CompressionTest] `findCodec` 은 준 레지스트리 → 활성 레지스트리를 보고, 둘 다 없으면 내장 코덱으로 대신하지 않고 실패한다
