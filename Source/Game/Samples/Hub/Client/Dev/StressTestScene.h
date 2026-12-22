@@ -119,11 +119,7 @@ namespace sw
         void update( GameSeconds deltaTime );
 
         /** @brief 벤치가 씬을 만들어 두었으면 true 를 반환합니다. */
-        bool isActive() const
-        {
-            return _listBenchMesh.empty() == false || _listInstanceBatch.empty() == false || _framingMode == FramingMode::Character ||
-                   _framingMode == FramingMode::Combat || _framingMode == FramingMode::Face || _listRigBody.empty() == false;
-        }
+        bool isActive() const { return _listBenchMesh.empty() == false || _listInstanceBatch.empty() == false || _framingMode != FramingMode::Grid; }
 
     private:
         /** @brief 씬을 확보하고 큐브 meshCount 개를 격자로 채웁니다. */
@@ -148,7 +144,7 @@ namespace sw
          * @details 모든 모드의 맞춤은 이 한 곳을 지납니다. 스폰은 자기 모드를 @p requested 로 넘깁니다.
          */
         void applyFraming( Scene* pScene, FramingMode requested );
-        /** @brief 지금의 보기 모드, 그 모드의 맞춤이 읽는 입력 값(`-gv_stressTest…`), @p pScene 의 카메라 수를 모읍니다. 카메라 수를 담아 맞춘 뒤에 생긴 카메라를 놓치지 않습니다. */
+        /** @brief 지금의 보기 모드, 그 모드의 맞춤이 읽는 입력 값(`-gv_stressTest…`), @p pScene 의 카메라 일련번호를 모읍니다. 일련번호를 담아 맞춘 뒤에 생긴 카메라를 놓치지 않습니다. */
         FramingInput captureFramingInput( const Scene* pScene ) const;
         /** @brief @p pScene 의 카메라 레지스트리 변경 일련번호입니다(없으면 0). 수가 아니라 번호라 한 프레임의 교체도 잡습니다. */
         static uint32 getCameraSerial( const Scene* pScene );
@@ -203,11 +199,6 @@ namespace sw
         void updateRigCharacters( GameObjectManager* pObjects );
         /** @brief 리그 데모 카메라를 맞춥니다. 기사 한 명이면 상반신 가까이, 여럿이면 줄 전체를 봅니다. */
         void frameRigCameras( Scene* pScene );
-        /** @brief `-gv_stressTestRig` 값입니다(스위치는 StressTestScene.cpp 가 선언합니다). */
-        static uint32 getRigCharacterCount();
-        /** @brief `-gv_stressTestRigView` 값입니다(스위치는 StressTestScene.cpp 가 선언하므로 StressTestScene.cpp 의 맞춤 입력은 이 함수로 읽습니다). */
-        static int32 getRigView();
-
         /** @brief 인덱스로부터 결정적인 밝은 색(적은 sRGB)을 만듭니다. */
         static SRGBColor makeBenchColor( uint32 index );
         /** @brief 인덱스가 투명 큐브인지 반환합니다(결정적 해시이므로 실행마다 같은 이미지가 나와 비교할 수 있습니다). */
@@ -252,7 +243,7 @@ namespace sw
 
         /**
          * @brief 머티리얼 스트레스입니다. 값, 집합, 퍼뮤테이션을 무작위로 바꿉니다.
-         * @details `-gv_stressTestMaterialChurn*` 스위치 세 개가 모두 꺼져 있으면 바로 반환합니다. 자세한 이유는 그 스위치들의 주석에 있습니다.
+         * @details `-gv_stressTestMaterialChurn*` 스위치 네 개가 모두 꺼져 있으면 바로 반환합니다. 자세한 이유는 그 스위치들의 주석에 있습니다.
          */
         void updateMaterialChurn( GameObjectManager* pObjects );
         /** @brief 외형 교체 스트레스(`-gv_stressTestAppearanceChurn=N`)입니다. N 프레임마다 프리팹 캐릭터의 외형 씨앗을 돌려 차림을 바꿉니다. */

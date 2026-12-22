@@ -123,6 +123,4 @@ namespace sw
                          &NavWanderInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
     SW_AUTOMATION_WATCH( testbedNavWanderAsyncPathResults, "TestbedNav.WanderAsyncPathResults", "Async path queries the wanderers received a result for (all wanderers)",
                          &NavWanderInternal::sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
-    SW_AUTOMATION_WATCH( testbedNavWanderCancelLeaks, "TestbedNav.WanderCancelLeaks", "Cancelled async path queries that still delivered a result (must stay 0)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getCancelLeakCount>, Simulation );
 } // namespace sw

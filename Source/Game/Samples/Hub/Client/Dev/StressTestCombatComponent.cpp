@@ -97,6 +97,8 @@ namespace sw
         outListObject.push_back( pFloor->getHandle() );
 
         GameObject* pEnemy = spawnEnemy( *pObjects, settings, hashed_string( "CombatEnemy" ), float3{} );
+        if ( pEnemy == nullptr )
+            return;
         outListObject.push_back( pEnemy->getHandle() );
 
         // 칼은 강체(손을 따라갈 때는 키네마틱, 손에서 떨어지면 동적)와 메시, 소켓 부착으로 구성합니다.
@@ -244,8 +246,7 @@ namespace sw
         const uint32 second = static_cast<uint32>( _elapsed );
         if ( second == _loggedSecond )
             return;
-        _loggedSecond = second;
-        // `[[maybe_unused]]` 를 붙인 이유: 아래 SW_LOG_INFO 에서만 쓰이는데, 그 매크로는 Shipping 빌드에서 사라집니다.
+        _loggedSecond                    = second;
         const RagdollComponent* pRagdoll = enemy.getComponent<RagdollComponent>();
         const float3            swordAt  = sword.getPrimarySceneComponent() != nullptr ? sword.getPrimarySceneComponent()->getWorldPosition() : float3{};
         SW_LOG_INFO_ID( "StressTestCombat.TFootstepsRagdollState", "[StressTestCombat] t=%# footsteps %# ragdoll state %# sword (%#, %#, %#)", second, _footstepCount,

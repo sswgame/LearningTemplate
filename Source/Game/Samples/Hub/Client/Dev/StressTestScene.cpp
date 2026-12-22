@@ -447,6 +447,19 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestViews, 0, "격자를 둘러보는 캡처 카메라(렌더 텍스처 512²) 수 (0=사용 안 함)" );
 
+    /**
+     * @brief `-gv_stressTestRig=N` — 후처리 리그를 건 기사 N 명(1 이면 데모 장면, 여럿이면 리그 비용 측정).
+     * @details 기사마다 무기(쇠뇌) · 망토 유닛이 자식으로 붙는다. 비용을 측정하려면 `-gv_stressTestRigEnabled=0` 과 짝으로 돌려
+     *          `GT.Animation.evaluate` 차이를 기사 수로 나눈다.
+     */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRig, 0, "후처리 리그 데모 기사 수 (0=사용 안 함, 발 디딤 · 시선 · 왼손 IK · 망토 스프링)", 0, MathUtil::kMaxInt32 );
+
+    /** @brief `-gv_stressTestRigEnabled=0` — 리그 컴포넌트를 끈 채 세웁니다(리그 비용 대조군). */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestRigEnabled, 1, "리그 데모의 PoseModifierComponent 를 켤지 (0=대조군)" );
+
+    /** @brief `-gv_stressTestRigView=N` — 리그 데모 카메라(기사 한 명일 때): 0 왼쪽 앞(시선 · 왼손 · 발) · 1 정면 · 2 오른쪽 옆(쇠뇌 · 망토) · 3 오른쪽 뒤(망토 · 발). */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRigView, 0, "리그 데모 카메라 (0 왼쪽 앞 · 1 정면 · 2 오른쪽 옆 · 3 오른쪽 뒤)", 0, 3 );
+
     StressTestScene::StressTestScene()
         : _settings{}
         , _listBenchMesh{}
@@ -483,7 +496,7 @@ namespace sw
         // 커맨드라인은 게임에 열려 있지 않지만(CommandLine HostOnly), 이 스위치는
         // 이 모듈이 선언한다(이 파일 위쪽). 그래서 이름으로 조회하지 않고 그대로 읽는다.
         // 주의: 문자열 조회는 이름을 잘못 쓰면 조용히 0 으로 읽힌다.
-        const bool bNoBenchmarkRequested = gv_stressTestMeshes <= 0 && gv_stressTestCharacters <= 0 && gv_stressTestFaces <= 0 && getRigCharacterCount() == 0 && gv_stressTestCombat <= 0 && gv_stressTestRagdolls <= 0;
+        const bool bNoBenchmarkRequested = gv_stressTestMeshes <= 0 && gv_stressTestCharacters <= 0 && gv_stressTestFaces <= 0 && gv_stressTestRig <= 0 && gv_stressTestCombat <= 0 && gv_stressTestRagdolls <= 0;
         if ( bNoBenchmarkRequested )
             return false;
         // 배치 값과 튜닝 값의 원본은 데이터입니다. 읽지 못해도 코드에 있는 값으로 대신 만들지 않습니다. 대신 만들면 기준 이미지와 다른 이미지가 나옵니다.
@@ -496,8 +509,8 @@ namespace sw
             spawnCharacters( static_cast<uint32>( gv_stressTestCharacters ) );
         if ( gv_stressTestFaces > 0 )
             spawnFaces( static_cast<uint32>( gv_stressTestFaces ) );
-        if ( getRigCharacterCount() > 0 )
-            spawnRigCharacters( getRigCharacterCount() );
+        if ( gv_stressTestRig > 0 )
+            spawnRigCharacters( static_cast<uint32>( gv_stressTestRig ) );
         if ( gv_stressTestCombat > 0 )
             spawnCombat();
         if ( gv_stressTestRagdolls > 0 )
@@ -507,11 +520,9 @@ namespace sw
 
     void StressTestScene::despawn()
     {
-        Scene* const       pScene   = game::findActiveScene();
-        GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
-        // `[[maybe_unused]]` 인 이유: 이 수는 아래 `SW_LOG_INFO` 에만 쓰이는데 그 매크로는
-        // Shipping 빌드에서 통째로 사라지므로, 붙이지 않으면 "set but not used" 경고가 납니다.
-        uint32 removedCount = 0;
+        Scene* const       pScene       = game::findActiveScene();
+        GameObjectManager* pObjects     = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
+        uint32             removedCount = 0;
         if ( pObjects != nullptr )
         {
             // 핸들이 해석되면 그 소유 오브젝트를 지운다. 이미 없으면(씬이 바뀌었으면) 할 일이 없다.
@@ -1544,7 +1555,7 @@ namespace sw
             case FramingMode::Rig:
             {
                 input.rigCount = static_cast<uint32>( _listRigBody.size() );
-                input.rigView  = getRigView();
+                input.rigView  = gv_stressTestRigView;
                 break;
             }
         }
@@ -1816,32 +1827,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief `-gv_stressTestRig=N` — 후처리 리그를 건 기사 N 명(1 이면 데모 장면, 여럿이면 리그 비용 측정).
-     * @details 기사마다 무기(쇠뇌) · 망토 유닛이 자식으로 붙는다. 비용을 측정하려면 `-gv_stressTestRigEnabled=0` 과 짝으로 돌려
-     *          `GT.Animation.evaluate` 차이를 기사 수로 나눈다.
-     */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRig, 0, "후처리 리그 데모 기사 수 (0=사용 안 함, 발 디딤 · 시선 · 왼손 IK · 망토 스프링)", 0, MathUtil::kMaxInt32 );
-
-    /** @brief `-gv_stressTestRigEnabled=0` — 리그 컴포넌트를 끈 채 세웁니다(리그 비용 대조군). */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestRigEnabled, 1, "리그 데모의 PoseModifierComponent 를 켤지 (0=대조군)" );
-
-    /** @brief `-gv_stressTestRigView=N` — 리그 데모 카메라(기사 한 명일 때): 0 왼쪽 앞(시선 · 왼손 · 발) · 1 정면 · 2 오른쪽 옆(쇠뇌 · 망토) · 3 오른쪽 뒤(망토 · 발). */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestRigView, 0, "리그 데모 카메라 (0 왼쪽 앞 · 1 정면 · 2 오른쪽 옆 · 3 오른쪽 뒤)", 0, 3 );
-
-    /** @brief 벤치 공통 스위치 — 0 이면 시간 구동 변화를 멈춘다(StressTestScene.cpp 가 정의). */
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( int32, gv_stressTestAnimate );
-
-    uint32 StressTestScene::getRigCharacterCount()
-    {
-        return static_cast<uint32>( static_cast<int32>( gv_stressTestRig ) );
-    }
-
-    int32 StressTestScene::getRigView()
-    {
-        return gv_stressTestRigView;
-    }
-
     void StressTestScene::spawnRigSlope( Scene* pScene, GameObjectManager& objects, float32 halfWidth )
     {
         // 기울어진 바닥입니다. 물리용 정적 상자(발 디딤의 광선이 맞는 대상)와, 같은 위치와 크기의 큐브(화면에 보이는 것)로 이루어집니다.

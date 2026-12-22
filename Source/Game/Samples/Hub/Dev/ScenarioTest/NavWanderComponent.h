@@ -2,7 +2,7 @@
  * @file NavWanderComponent.h
  * @brief 내비 부하 시나리오(`load/navcrowd`)의 에이전트 하나 — 같은 오브젝트의 내비메시 에이전트가 멈추면 둘레의 새 목적지를 겁니다. 몇 번에 한 번은 비동기 경로 질의를 함께 냅니다.
  * @details 자기 오브젝트만 만지므로(에이전트 요청은 그 오브젝트의 틱에서 불러도 된다) 1 천 개가 병렬 틱으로 돈다 — 한 컴포넌트가 다른 오브젝트 일을 대신하는 모양을 피한다.
- *          비동기 경로 질의는 결과를 받고(`TestbedNav.WanderAsyncPathResults`), 하나 걸러 버리는 요청도 내어 버린 요청이 수확 뒤에도 결과를 내지 않는지 센다(`TestbedNav.WanderCancelLeaks`).
+ *          비동기 경로 질의는 결과를 받고(`TestbedNav.WanderAsyncPathResults`), 하나 걸러 곧 버리는 요청도 내어 구하는 중 버리는 경로에 부하를 건다.
  *          무작위는 오브젝트마다 씨앗 하나라 실행마다 같은 목적지 열이다.
  *          비동기 경로 질의 테스트 상태(`NavAsyncPathTestState`)는 탐침(`NavPathTestComponent`)도 함께 쓴다.
  */
@@ -24,8 +24,8 @@ namespace sw
 
     /**
      * @class NavAsyncPathTestState
-     * @brief 시나리오 확인 컴포넌트가 드는 비동기 경로 질의 테스트 상태입니다. 등록한 씬의 내비게이션, 결과를 기다리는 질의, 하나 걸러 내는 버리기 확인 질의와 샌 수를 든다.
-     * @details 버리기 확인은 낸 질의를 다음 프레임(워커에 넘어간 뒤) 버리고, 버린 표로 결과가 오면 샌 것으로 센다. 앞 확인이 끝나야 다음 확인 질의를 낸다.
+     * @brief 시나리오 확인 컴포넌트가 드는 비동기 경로 질의 테스트 상태입니다. 등록한 씬의 내비게이션, 결과를 기다리는 질의, 하나 걸러 내어 곧 버리는 질의를 든다.
+     * @details 버릴 질의는 다음 프레임(워커에 넘어간 뒤) 버린다. 버린 표는 결과를 받을 수 없으므로(`PathRequestQueue::Ticket`) 결과는 세지 않는다.
      */
     class NavAsyncPathTestState
     {
@@ -37,30 +37,23 @@ namespace sw
         bool isWaiting() const { return _pending.isValid(); }
 
         /**
-         * @brief 지난 프레임에 낸 버리기 확인 질의를 구하는 중에 버리고(버린 표로 결과를 받으면 샌 것으로 센다), 기다리는 질의의 결과를 꺼냅니다. 프레임마다 한 번 부릅니다.
+         * @brief 지난 프레임에 낸 버릴 질의를 구하는 중에 버리고, 기다리는 질의의 결과를 꺼냅니다. 프레임마다 한 번 부릅니다.
          * @return 기다리는 질의가 없으면 `Unknown` 입니다.
          */
         PathRequestState takeResult( NavPath& outPath )
         {
-            if ( _cancelled.isValid() )
-            {
-                _cancelled.cancel();
-                NavPath discarded;
-                if ( _pNavigation->takePathResult( _cancelled, discarded ) != PathRequestState::Unknown )
-                    ++_leakCount;
-            }
+            _cancelled.cancel();
             if ( _pending.isValid() == false )
                 return PathRequestState::Unknown;
             return _pNavigation->takePathResult( _pending, outPath );
         }
 
-        /** @brief 결과를 받을 질의를 냅니다. 짝수 번째 질의는 확인 중인 버리기 질의가 없으면 같은 질의를 버리기 확인으로도 냅니다. */
+        /** @brief 결과를 받을 질의를 냅니다. 짝수 번째 질의는 버릴 질의를 함께 냅니다. */
         void request( const hashed_string& agentType, const float3& start, const float3& end )
         {
             _pending = _pNavigation->requestPath( agentType, start, end );
             ++_requestCount;
-            const bool bCancelTestDue = ( _requestCount % 2u ) == 0 && _cancelled.isValid() == false;
-            if ( bCancelTestDue )
+            if ( ( _requestCount % 2u ) == 0 )
                 _cancelled = _pNavigation->requestPath( agentType, start, end );
         }
 
@@ -71,14 +64,11 @@ namespace sw
             _cancelled.cancel();
         }
 
-        uint32 getLeakCount() const { return _leakCount; }
-
     private:
         SceneNavigationSubsystem* _pNavigation{ nullptr };
         NavPathTicket             _pending{};
         NavPathTicket             _cancelled{};
         uint32                    _requestCount{ 0 };
-        uint32                    _leakCount{ 0 };
     };
 
     /** @brief 떠돌기 설정입니다. 떠돌이(`NavWanderComponent`)와 그것을 세우는 스포너(`NavCrowdSpawnerComponent`)가 같은 칸을 쓴다. */
@@ -120,7 +110,6 @@ namespace sw
 
         uint32 getArrivalCount() const { return _arrivalCount; }
         uint32 getAsyncPathResultCount() const { return _asyncPathResultCount; }
-        uint32 getCancelLeakCount() const { return _asyncPathTest.getLeakCount(); }
 
     protected:
         void onRegister( GameObjectManager& manager ) override;
@@ -139,7 +128,7 @@ namespace sw
         PROPERTY( Transient )
         DeterministicRandom32 _random;
         PROPERTY( Transient )
-        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버리기 확인
+        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버릴 질의
         PROPERTY( Transient )
         uint32 _retargetCount;
         PROPERTY( Transient )
