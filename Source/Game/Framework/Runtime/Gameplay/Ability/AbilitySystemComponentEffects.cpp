@@ -39,6 +39,15 @@ namespace sw
         };
     } // namespace
 
+    void ActiveGameplayEffect::assignGrantedTags()
+    {
+        _grantedTags = _spec._pDef->_grantedTags;
+        for ( const TagID& tag : _spec._dynamicGrantedTags.getTags() )
+        {
+            _grantedTags.addTag( tag );
+        }
+    }
+
     // ------------------------------------------------------------------------------
     // 4) 게임플레이 이펙트
     // ------------------------------------------------------------------------------
@@ -235,7 +244,7 @@ namespace sw
 
     int32 AbilitySystemComponent::removeActiveEffectsFromSource( const hashed_string& sourceName )
     {
-        if ( sourceName.size() == 0 )
+        if ( sourceName.empty() )
             return 0;
         return removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&sourceName]( const ActiveGameplayEffect& activeEffect )
         { return activeEffect._spec._context._sourceName == sourceName; } );
@@ -531,11 +540,7 @@ namespace sw
         pNewEffect->_periodTimer = def._period.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
         pNewEffect->_startTime   = _time;
         pNewEffect->_stackCount  = 1;
-        pNewEffect->_grantedTags = def._grantedTags;
-        for ( const TagID& tag : spec._dynamicGrantedTags.getTags() )
-        {
-            pNewEffect->_grantedTags.addTag( tag );
-        }
+        pNewEffect->assignGrantedTags();
 
         // 주기 이펙트의 모디파이어는 주기마다 base 에 쓴다(도트 대미지). 걸려 있는 동안 current 에는 반영하지 않는다(언리얼과 같음).
         if ( def.isPeriodic() == false )

@@ -172,16 +172,12 @@ namespace sw
 
     void CombatAttributeSet::clampCombatValue( const hashed_string& name, float32& inoutValue ) const
     {
-        const AbilitySystemComponent* pAbilitySystem = getOwningAbilitySystem();
-        if ( name == CombatAttributes::health() )
+        const bool bHealth = name == CombatAttributes::health();
+        if ( bHealth || name == CombatAttributes::mana() )
         {
-            const float32 maxValue = pAbilitySystem != nullptr ? CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::maxHealth() )._currentValue : inoutValue;
-            inoutValue             = MathUtil::clamp( inoutValue, 0.0f, MathUtil::max( 0.0f, maxValue ) );
-        }
-        else if ( name == CombatAttributes::mana() )
-        {
-            const float32 maxValue = pAbilitySystem != nullptr ? CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::maxMana() )._currentValue : inoutValue;
-            inoutValue             = MathUtil::clamp( inoutValue, 0.0f, MathUtil::max( 0.0f, maxValue ) );
+            const hashed_string& maxName  = bHealth ? CombatAttributes::maxHealth() : CombatAttributes::maxMana();
+            const float32        maxValue = getOwningAbilitySystem() != nullptr ? CombatAttributeSetInternal::requireOwnAttribute( *this, maxName )._currentValue : inoutValue;
+            inoutValue                    = MathUtil::clamp( inoutValue, 0.0f, MathUtil::max( 0.0f, maxValue ) );
         }
         else
         {
