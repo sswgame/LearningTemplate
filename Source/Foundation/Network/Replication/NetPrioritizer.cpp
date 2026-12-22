@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include <algorithm>
 #include <cmath>
 
 namespace sw
@@ -17,20 +16,17 @@ namespace sw
 
     size_t NetPrioritizer::findLowerIndex( uint32 netObjectID ) const
     {
-        const auto found = std::lower_bound( _listEntry.begin(), _listEntry.end(), netObjectID, []( const Entry& entry, uint32 id )
-        { return entry._netObjectID < id; } );
-        return static_cast<size_t>( found - _listEntry.begin() );
+        return static_cast<size_t>( VectorUtil::lowerBoundBy<&Entry::_netObjectID>( _listEntry, netObjectID ) - _listEntry.begin() );
     }
 
     NetPrioritizer::Entry* NetPrioritizer::findEntry( uint32 netObjectID )
     {
-        return const_cast<Entry*>( static_cast<const NetPrioritizer&>( *this ).findEntry( netObjectID ) );
+        return VectorUtil::findSortedBy<&Entry::_netObjectID>( _listEntry, netObjectID );
     }
 
     const NetPrioritizer::Entry* NetPrioritizer::findEntry( uint32 netObjectID ) const
     {
-        const size_t index = findLowerIndex( netObjectID );
-        return index < _listEntry.size() && _listEntry[index]._netObjectID == netObjectID ? &_listEntry[index] : nullptr;
+        return VectorUtil::findSortedBy<&Entry::_netObjectID>( _listEntry, netObjectID );
     }
 
     void NetPrioritizer::beginAccumulate()

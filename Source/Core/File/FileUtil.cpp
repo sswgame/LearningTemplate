@@ -1010,12 +1010,10 @@ namespace sw
 
     bool FileUtil::isReservedNameBefore( string_view left, string_view right )
     {
-        const auto isDigit = []( utf8 character )
-        { return '0' <= character && character <= '9'; };
-        const auto takeDigits = [&isDigit]( string_view text, size_t& inoutIndex )
+        const auto takeDigits = []( string_view text, size_t& inoutIndex )
         {
             const size_t begin = inoutIndex;
-            while ( inoutIndex < text.size() && isDigit( text[inoutIndex] ) )
+            while ( inoutIndex < text.size() && CharUtil::isDigit( text[inoutIndex] ) )
             {
                 ++inoutIndex;
             }
@@ -1030,7 +1028,7 @@ namespace sw
         size_t rightIndex = 0;
         while ( leftIndex < left.size() && rightIndex < right.size() )
         {
-            if ( isDigit( left[leftIndex] ) && isDigit( right[rightIndex] ) )
+            if ( CharUtil::isDigit( left[leftIndex] ) && CharUtil::isDigit( right[rightIndex] ) )
             {
                 // 앞 0 을 뗀 숫자 묶음은 길이 → 글자 순이 수의 크기 순이다(넘침 없이 견준다).
                 const string_view leftDigits  = takeDigits( left, leftIndex );

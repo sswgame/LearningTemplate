@@ -46,10 +46,7 @@ namespace sw
         uint32 _bits{ 0 };
 
         static constexpr PropertyRoleMask makeAll() noexcept { return PropertyRoleMask{}; }
-        static constexpr PropertyRoleMask makeReplicated() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kReplicated }; }
-        static constexpr PropertyRoleMask makeSaveGame() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kSaveGame }; }
         static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kRuntimeState }; }
-        static constexpr PropertyRoleMask makeInterp() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kInterp }; }
 
         constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ _bits | other._bits }; }
 

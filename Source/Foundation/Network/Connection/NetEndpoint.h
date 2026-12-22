@@ -272,7 +272,6 @@ namespace sw
             Notified         ///< 비신뢰 메시지에 전달 통지 `_notifyTag` 를 단다(언리얼 `PacketNotify`). 판정은 `NetInbound::_listDeliveryNotification` 로 온다
         };
 
-        static constexpr NetSendMode closeOnFull() { return NetSendMode{}; }
         static constexpr NetSendMode failOnFull() { return NetSendMode{ 0, Kind::FailOnFull }; }
         static constexpr NetSendMode notified( uint32 tag ) { return NetSendMode{ tag, Kind::Notified }; }
 
@@ -430,7 +429,7 @@ namespace sw
         /** @brief 소켓에서 받고(잠금 밖), 패킷 처리와 타임아웃 확인과 보낼 패킷 생성을 하고(잠금 안), 보냅니다(잠금 밖). 한 번에 한 스레드만 부른다. */
         void update( MonotonicNanoseconds now ) SW_EXCLUDES_LOCK( _mutex );
         /**
-         * @brief 받을 데이터그램이 생기거나, 다음 갱신 시각(`getNextUpdateTime` — 재전송 · 타임아웃 · 유지)이 되거나, 다른 스레드가 보낼 것을 넣거나(`wake`),
+         * @brief 받을 데이터그램이 생기거나, 다음 갱신 시각(`_nextUpdateTime` —재전송 · 타임아웃 · 유지)이 되거나, 다른 스레드가 보낼 것을 넣거나(`wake`),
          *        @p maxWait 가 지날 때까지 잠듭니다. `update` 를 도는 스레드가 부릅니다(@p now 는 `update` 와 같은 시계).
          * @details 기다리는 동안만 보내기 · 연결이 전송을 깨운다 — 게임 스레드가 직접 `update` 하는 엔드포인트는 깨우기 시스템 호출을 내지 않는다.
          *          자는 시간을 정하는 것과 "기다리는 중" 표시를 한 잠금 안에서 해서, 그 사이에 넣은 메시지의 깨움을 잃지 않는다.
@@ -438,8 +437,6 @@ namespace sw
         bool waitForReceive( MonotonicNanoseconds now, Duration maxWait ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief `waitForReceive` 에서 자는 스레드를 깨웁니다(`NetEndpointThread::stop`). */
         void wake() SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 다음에 `update` 를 불러야 하는 시각입니다 — 살아 있는 연결의 가장 이른 기한. 연결이 없으면 `max()` 이고, 아직 `update` 를 돈 적이 없으면 `min()` 입니다. */
-        MonotonicNanoseconds getNextUpdateTime() const SW_EXCLUDES_LOCK( _mutex );
         /** @brief 이 스레드를 `update` 스레드 역할의 소유자로 정합니다(`NetEndpointThread` 가 스레드를 시작할 때). Debug 가 `update` 진입에서 스레드를 확인한다. */
         void attachUpdateThread() { _updateThread.attachToCurrentThread(); }
         /** @brief `update` 스레드 역할을 놓습니다(그 스레드가 끝날 때) — 다음에 `update` 를 부르는 스레드가 받는다. */
@@ -832,7 +829,7 @@ namespace sw
         DevCounter                                 _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(테스트가 개발 구성 칸으로 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
         MonotonicNanoseconds _lastUpdateTime       SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
         MonotonicNanoseconds _nextDebuggerPollTime SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
-        MonotonicNanoseconds _nextUpdateTime       SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각(`getNextUpdateTime`). 보내기 · 연결이 앞당긴다.
+        MonotonicNanoseconds _nextUpdateTime       SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각 — 살아 있는 연결의 가장 이른 기한. 연결이 없으면 `max()`, `update` 전이면 `min()`. 보내기 · 연결이 앞당긴다.
         uint32 _protocolID                         SW_GUARDED_BY( _mutex );
         atomic<uint32>                             _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
         atomic<uint32>                             _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.

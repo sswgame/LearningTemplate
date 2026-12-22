@@ -12,10 +12,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
+
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -27,7 +30,8 @@ namespace sw
     enum class LoadBotPacing : uint8
     {
         Closed = 0, ///< 응답을 받은 뒤부터 기다림을 센다
-        Open        ///< 보내려던 시각부터 기다림을 센다 — 지연은 보내려던 시각 기준
+        Open,       ///< 보내려던 시각부터 기다림을 센다 — 지연은 보내려던 시각 기준
+        Count
     };
 
     /**
@@ -305,8 +309,14 @@ namespace sw
         static constexpr string_view kLoginModeGuest    = "guest"; ///< `login` 의 기본
         static constexpr string_view kLoginModePassword = "password";
         static constexpr string_view kArrLoginMode[]    = { kLoginModeGuest, kLoginModePassword };
-        /** @brief `social_presence` 의 상태 낱말. 칸 i 가 `SocialPresenceStatus` 값 i 다(Offline = 0). 비우면 online 이다. */
-        static constexpr string_view kArrPresenceStatus[] = { "offline", "online", "away", "busy", "in_game" };
+        /** @brief `social_presence` 의 상태 낱말입니다. 비우면 online 이다. */
+        static constexpr EnumArray<SocialPresenceStatus, string_view> kArrPresenceStatus = makeKeyedEnumTable<SocialPresenceStatus, string_view>( {
+            {SocialPresenceStatus::Offline, "offline"},
+            { SocialPresenceStatus::Online,  "online"},
+            {   SocialPresenceStatus::Away,    "away"},
+            {   SocialPresenceStatus::Busy,    "busy"},
+            { SocialPresenceStatus::InGame, "in_game"},
+        } );
 
         vector<LoadBotStep> _listStep{}; ///< `repeat` · `pick` 의 자식
         LoadBotStepParams   _params{};
@@ -330,7 +340,8 @@ namespace sw
     enum class LoadBotExecutor : uint8
     {
         PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `_load._clients` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
-        ConstantArrivalRate    ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
+        ConstantArrivalRate,   ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
+        Count
     };
 
     /** @brief 시나리오 · 보고서의 철자입니다(`closed` · `open`, `per_vu_iterations` · `constant_arrival_rate`). 읽기와 쓰기가 같은 표를 쓴다. */

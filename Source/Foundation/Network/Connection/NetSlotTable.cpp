@@ -8,8 +8,6 @@
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
-#include <algorithm>
-
 namespace sw
 {
     NetSlotTable::NetSlotTable()
@@ -46,8 +44,7 @@ namespace sw
         SW_ASSERT( removedFreeCount == 1 && "NetSlotTable::open needs a free slot" );
         _listSlot[static_cast<size_t>( slotIndex )]._state      = state;
         _listSlot[static_cast<size_t>( slotIndex )]._connection = make_unique<NetConnection>();
-        const auto liveIter                                     = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
-                                            { return live._slotIndex < index; } );
+        const auto liveIter                                     = VectorUtil::lowerBoundBy<&NetLiveSlot::_slotIndex>( _listLiveSlot, slotIndex );
         _listLiveSlot.insert( liveIter, NetLiveSlot{ MonotonicNanoseconds::min(), slotIndex } );
     }
 
@@ -122,11 +119,10 @@ namespace sw
 
     optional<size_t> NetSlotTable::findLive( int32 slotIndex ) const
     {
-        const auto iter = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
-        { return live._slotIndex < index; } );
-        if ( iter == _listLiveSlot.end() || iter->_slotIndex != slotIndex )
+        const NetLiveSlot* const pLive = VectorUtil::findSortedBy<&NetLiveSlot::_slotIndex>( _listLiveSlot, slotIndex );
+        if ( pLive == nullptr )
             return nullopt;
-        return static_cast<size_t>( iter - _listLiveSlot.begin() );
+        return static_cast<size_t>( pLive - _listLiveSlot.data() );
     }
 
     bool NetSlotTable::isValid( int32 slotIndex ) const

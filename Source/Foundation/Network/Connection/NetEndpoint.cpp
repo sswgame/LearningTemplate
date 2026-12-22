@@ -867,12 +867,6 @@ namespace sw
         wakeTransport( pTransport );
     }
 
-    MonotonicNanoseconds NetEndpoint::getNextUpdateTime() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _nextUpdateTime;
-    }
-
     void NetEndpoint::requestWake( MonotonicNanoseconds dueTime )
     {
         if ( dueTime >= _nextUpdateTime )

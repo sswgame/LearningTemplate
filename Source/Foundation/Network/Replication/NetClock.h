@@ -121,7 +121,6 @@ namespace sw
 
         /** @brief 그릴 틱(소수)입니다. 표본을 받기 전에는 `kNoRenderTick` 이고, 처음 몇 틱은 지연 때문에 음수일 수 있습니다(음수면 그리지 않습니다). */
         float64 getRenderTick() const { return _renderTick; }
-        uint32  getNewestTick() const { return _newestTick; }
         bool    hasSample() const { return _bHasSample == SW_TRUE; }
         /** @brief 표본 간격입니다. 주기가 다른 표본을 여럿 받으면 가장 긴 것을 씁니다(파괴 덩어리에서는 등록한 오브젝트의 가장 긴 자세 간격). */
         void     setSampleInterval( Duration interval ) { _settings._sampleInterval = interval; }

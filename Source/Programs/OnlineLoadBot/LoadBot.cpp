@@ -2,7 +2,6 @@
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Memory/Memory.h"
@@ -78,8 +77,6 @@ namespace sw
     {
         struct LoadBotInternal
         {
-            static_assert( SW_COUNT_OF( LoadBotStep::kArrPresenceStatus ) == static_cast<size_t>( SocialPresenceStatus::Count ), "상태 낱말 표는 SocialPresenceStatus 값 순서와 수가 같다" );
-
             static constexpr string_view kGameBuild           = "loadbot";
             static constexpr string_view kClientBuild         = "1.0.0";
             static constexpr string_view kClientPlatform      = "loadbot";
@@ -104,10 +101,11 @@ namespace sw
             {
                 if ( name.empty() )
                     return SocialPresenceStatus::Online;
-                const optional<size_t> index = VectorUtil::findIndex( LoadBotStep::kArrPresenceStatus, name );
-                if ( index.has_value() == false )
+                SocialPresenceStatus status{};
+                if ( tryFindEnumIf<SocialPresenceStatus>( [name]( SocialPresenceStatus key )
+                { return LoadBotStep::kArrPresenceStatus[key] == name; }, status ) == false )
                     return nullopt;
-                return static_cast<SocialPresenceStatus>( *index );
+                return status;
             }
         };
     } // namespace

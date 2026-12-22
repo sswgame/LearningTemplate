@@ -208,7 +208,7 @@ SW_TEST_CASE( NetSlotTableTest, ConnectionObjectLivesOnlyWhileTheSlotIsOpen )
 
 SW_TEST_CASE( NetSlotTableTest, NextDueTimeIsTheEarliestLiveDeadline )
 {
-    // 네트워크 스레드는 이 시각까지만 잔다(`NetEndpoint::getNextUpdateTime`) — 살아 있는 슬롯이 없으면 기한이 없다.
+    // 네트워크 스레드는 이 시각까지만 잔다(`NetEndpoint::waitForReceive`) — 살아 있는 슬롯이 없으면 기한이 없다.
     NetSlotTable table;
     table.reset( 4 );
     SW_EXPECT_TRUE( table.getNextDueTime() == MonotonicNanoseconds::max() );

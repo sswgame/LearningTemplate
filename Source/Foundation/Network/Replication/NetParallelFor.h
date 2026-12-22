@@ -43,7 +43,6 @@ namespace sw
         uint32 getSlotCount() const { return _pTaskManager != nullptr ? _pTaskManager->getScratchSlotCount() : 1; }
         /** @brief 지금 스레드의 작업 슬롯입니다(본문 안에서 부른다). 한 슬롯은 한 번에 한 스레드만 쓴다. */
         uint32 getCurrentSlot() const { return _pTaskManager != nullptr ? _pTaskManager->getCurrentThreadScratchSlot() : 0; }
-        bool   isParallel() const { return _pTaskManager != nullptr && _pTaskManager->getWorkerCount() > 0; }
 
     private:
         TaskSubsystem* _pTaskManager;
