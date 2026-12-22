@@ -36,6 +36,7 @@
 - `automation/`(709 개)을 `Content/` 밖 개발 전용 콘텐츠 뿌리로 옮긴다.
 - `data/` 의 접미사 없는 카탈로그에 형식 접미사를 붙여 형식 폴더로 옮긴다.
 - git 이 무시하는 Content 의 scratch 도메인 잔여물을 만든 쪽을 확인한다.
+- 에셋 GUID 자리를 곁 `<파일>.meta` 하나로 통일한다(사용자 결정 2026-12-23: 확장자마다 자리가 다르면 안 된다). `.xml` · `.material` 머리의 `<?asset guid?>`(파일 약 2,200 개)를 `.meta` 로 옮기고 `_listHeaderSuffix` · 머리 읽기 / 쓰기 · 파이썬 거울(`asset_guid.py`)을 지운다. 임포트 산출물은 지금처럼 원본 `.meta` 의 산출물 표가 든다.
 - Content 파일 · 폴더 이름의 낱말을 `_` 로 나눈다(`framecomputerenderfeature` → `frame_compute.renderfeature…`). 붙여 쓴 이름을 `move-asset` 으로 바꾸고 린트 `assets` 로 막는다.
 - `render/`(1 개) · `renderfeature/`(4 개) · `renderstate/`(1 개)를 `render/` 하나로 합치고 파일에 형식 접미사를 붙인다. `ContentFolders.json` 과 읽는 쪽을 함께 바꾼다.
 - 쿠커 · 도구의 규칙표(`datacatalogreferences` · `datacataloginheritance` · `packstorage`)를 `Content/engine/settings/` 에서 `Config/` 로 옮긴다. 쿠커 · 에디터 · `create_kit.py` 의 읽는 경로를 함께 바꾼다.
