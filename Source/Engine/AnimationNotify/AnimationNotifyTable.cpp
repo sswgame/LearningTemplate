@@ -45,6 +45,17 @@
 
 namespace sw
 {
+    /** @brief `SpawnPrefab` 처리기의 에셋 인자입니다. */
+    REFLECT()
+    struct AnimationNotifySpawnPrefabParams
+    {
+        REFLECT_BODY();
+
+        /** @brief 소켓 자리에 스폰할 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). */
+        PROPERTY( Required, Tooltip = "Prefab spawned at the socket" )
+        AssetRef<PrefabAsset> _prefab{};
+    };
+
     namespace
     {
         struct AnimationNotifyTableInternal
@@ -718,21 +729,6 @@ namespace sw
         _bHasPrevious   = SW_FALSE;
         _bPlanted       = SW_FALSE;
     }
-} // namespace sw
-
-namespace sw
-{
-    /** @brief `SpawnPrefab` 처리기의 에셋 인자입니다. */
-    REFLECT()
-    struct AnimationNotifySpawnPrefabParams
-    {
-        REFLECT_BODY();
-
-        /** @brief 소켓 자리에 스폰할 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). */
-        PROPERTY( Required, Tooltip = "Prefab spawned at the socket" )
-        AssetRef<PrefabAsset> _prefab{};
-    };
-
 } // namespace sw
 
 namespace sw

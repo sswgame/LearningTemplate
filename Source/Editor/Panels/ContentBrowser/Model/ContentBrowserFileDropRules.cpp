@@ -3,6 +3,7 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
