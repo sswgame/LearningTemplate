@@ -10,8 +10,8 @@
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
-#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
+#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 
 #include "Framework/TestCaseRegistration.h"
 
