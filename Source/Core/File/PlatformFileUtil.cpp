@@ -441,7 +441,7 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::markSparse( [[maybe_unused]] FILE* pFile )
+    bool PlatformFileUtil::markSparse( FILE* pFile )
     {
         if ( pFile == nullptr )
             return false;
