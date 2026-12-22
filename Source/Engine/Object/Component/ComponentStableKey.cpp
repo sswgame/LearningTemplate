@@ -199,6 +199,13 @@ namespace sw
         const optional<uint64> localID = parseKey( key );
         if ( localID.has_value() == false )
             return nullptr;
+        // 적힌 id 는 `resolveLocalIDs` 가 그대로 두고 정해 주는 id 는 적힌 것을 피한다. 적힌 것에서 찾으면 목록(이름 복사)을 만들지 않는다.
+        for ( Component* pComp : pOwner->getComponents() )
+        {
+            const bool bStoredMatch = pComp != nullptr && pComp->getStoredLocalID() == *localID;
+            if ( bStoredMatch && pComp->isPendingDestroy() == false )
+                return pComp;
+        }
         size_t                             unused   = 0;
         const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( *pOwner, nullptr, unused );
         size_t                             index    = 0;

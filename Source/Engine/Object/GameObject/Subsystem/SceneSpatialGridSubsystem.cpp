@@ -129,6 +129,30 @@ namespace sw
         _listEntry[entryIndex]._arrSeenVersion[_frontIndex] = version;
     }
 
+    void SceneSpatialGridSubsystem::writeFrontLayer( Layer& layer )
+    {
+        for ( const uint32 entryIndex : layer._listEntryIndex )
+        {
+            if ( isSourceAlive( _listEntry[entryIndex] ) )
+                writeFrontEntry( layer, entryIndex );
+        }
+    }
+
+    void SceneSpatialGridSubsystem::queueEntry( uint32 entryIndex )
+    {
+        _arrPendingEntry[0].push_back( entryIndex );
+        _arrPendingEntry[1].push_back( entryIndex );
+    }
+
+    bool SceneSpatialGridSubsystem::growCellSize( uint32 layerIndex, float32 cellSize )
+    {
+        if ( cellSize <= _listLayer[layerIndex]._cellSize )
+            return false;
+        _listLayer[layerIndex]._cellSize = cellSize;
+        refreshLayer( layerIndex );
+        return true;
+    }
+
     SlotHandle SceneSpatialGridSubsystem::add( const SpatialGridLayerDesc& layer, Component& key, const SceneComponent& source, float32 extent )
     {
         waitBackBufferRebuild();
@@ -150,19 +174,12 @@ namespace sw
         entry._arrSeenVersion[1] = 0;
         addedLayer._listEntryIndex.push_back( entryIndex );
         linkSource( entryIndex );
-        _arrPendingEntry[0].push_back( entryIndex ); // 같은 소스의 둘째 항목은 움직임 줄에 새로 서지 않는다
-        _arrPendingEntry[1].push_back( entryIndex );
+        queueEntry( entryIndex ); // 같은 소스의 둘째 항목은 움직임 줄에 새로 서지 않는다
 
-        const float32 neededCell = extent * 2.0f;
-        if ( neededCell > addedLayer._cellSize )
-        {
-            addedLayer._cellSize = neededCell;
-            refreshLayer( layerIndex ); // 새 항목도 다시 짓는 앞 버퍼에 든다
-        }
-        else if ( addedLayer._arrBuiltCell[_frontIndex] > 0.0f )
-        {
+        // 셀이 커지면 새 항목도 다시 짓는 앞 버퍼에 든다.
+        const bool bGrown = growCellSize( layerIndex, extent * 2.0f );
+        if ( bGrown == false && addedLayer._arrBuiltCell[_frontIndex] > 0.0f )
             writeFrontEntry( addedLayer, entryIndex );
-        }
         return SlotHandle::make( entryIndex, entry._generation );
     }
 
@@ -200,16 +217,10 @@ namespace sw
         // 두 버퍼 모두 다시 넣는다 — 앞은 지금, 뒤는 다음 일이(본 번호를 지운다).
         pEntry->_arrSeenVersion[0] = 0;
         pEntry->_arrSeenVersion[1] = 0;
-        _arrPendingEntry[0].push_back( entry.index() );
-        _arrPendingEntry[1].push_back( entry.index() );
-        Layer&        layer      = _listLayer[pEntry->_layerIndex];
-        const float32 neededCell = extent * 2.0f;
-        if ( neededCell > layer._cellSize )
-        {
-            layer._cellSize = neededCell;
-            refreshLayer( pEntry->_layerIndex );
+        queueEntry( entry.index() );
+        if ( growCellSize( pEntry->_layerIndex, extent * 2.0f ) )
             return;
-        }
+        Layer& layer = _listLayer[pEntry->_layerIndex];
         if ( layer._arrBuiltCell[_frontIndex] > 0.0f && isSourceAlive( *pEntry ) )
             writeFrontEntry( layer, entry.index() );
     }
@@ -236,11 +247,7 @@ namespace sw
     void SceneSpatialGridSubsystem::requireCellSize( const SpatialGridLayerDesc& layer, float32 cellSize )
     {
         waitBackBufferRebuild();
-        const uint32 layerIndex = getOrCreateLayer( layer );
-        if ( cellSize <= _listLayer[layerIndex]._cellSize )
-            return;
-        _listLayer[layerIndex]._cellSize = cellSize;
-        refreshLayer( layerIndex );
+        (void)growCellSize( getOrCreateLayer( layer ), cellSize );
     }
 
     void SceneSpatialGridSubsystem::refreshLayer( uint32 layerIndex )
@@ -264,12 +271,7 @@ namespace sw
         layer._arrGrid[front]      = layer.makeGrid();
         layer._arrBuiltCell[front] = layer._cellSize;
         layer._arrBuiltCell[back]  = 0.0f;
-        for ( const uint32 entryIndex : layer._listEntryIndex )
-        {
-            if ( isSourceAlive( _listEntry[entryIndex] ) == false )
-                continue;
-            writeFrontEntry( layer, entryIndex );
-        }
+        writeFrontLayer( layer );
     }
 
     bool SceneSpatialGridSubsystem::isActive( const SpatialGridLayerDesc& layer ) const
@@ -388,8 +390,7 @@ namespace sw
                 continue;
             for ( uint32 entryIndex = it->second; entryIndex != constant::invalid_index::kUint32; entryIndex = _listEntry[entryIndex]._nextOfSource )
             {
-                _arrPendingEntry[0].push_back( entryIndex );
-                _arrPendingEntry[1].push_back( entryIndex );
+                queueEntry( entryIndex );
             }
         }
     }
@@ -479,14 +480,8 @@ namespace sw
         waitBackBufferRebuild();
         for ( Layer& layer : _listLayer )
         {
-            if ( layer._arrBuiltCell[_frontIndex] <= 0.0f )
-                continue;
-            for ( const uint32 entryIndex : layer._listEntryIndex )
-            {
-                if ( isSourceAlive( _listEntry[entryIndex] ) == false )
-                    continue;
-                writeFrontEntry( layer, entryIndex );
-            }
+            if ( layer._arrBuiltCell[_frontIndex] > 0.0f )
+                writeFrontLayer( layer );
         }
     }
 } // namespace sw

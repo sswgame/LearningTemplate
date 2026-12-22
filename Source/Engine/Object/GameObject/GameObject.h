@@ -521,7 +521,7 @@ namespace sw
          *          맞히는 경우처럼) 흔히 일어난다. 없애는 쪽은 반드시 이 함수가 `true` 를 반환한 스레드 하나만 진행해야 한다.
          *
          *          컴포넌트가 먼저다. 컴포넌트 표시(release)가 오브젝트 표시보다 먼저라, 오브젝트가 삭제 예정인 것을 본(acquire) 스레드는 그
-         *          컴포넌트들이 삭제 예정인 것도 본다. 반대 순서면 그 사이에 다른 스레드의 순회(`GameObjectRegistry::forEachComponentOfType`)가
+         *          컴포넌트들이 삭제 예정인 것도 본다. 반대 순서면 그 사이에 다른 스레드의 순회(`GameObjectRegistry::visitComponentsOfType`)가
          *          "오브젝트는 삭제 예정, 컴포넌트는 아님" 을 보게 되어 소유 오브젝트를 다시 읽어야 했다. 컴포넌트 표시는 몇 번 해도 같으므로
          *          선점에 진 스레드가 먼저 표시해도 해가 없다. 저장소(`GameObjectRegistry::destroyGameObject`)만 부른다. 표시만 하고 파괴 목록에 넣지 않으면
          *          오브젝트가 사라지지 않으므로 공개하지 않는다.

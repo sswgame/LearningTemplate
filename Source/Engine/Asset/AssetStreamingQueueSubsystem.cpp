@@ -27,19 +27,12 @@ namespace sw
         , _listDetachedIO{}
         , _completedMutex{}
         , _listCompleted{}
-        , _bInitialized{ SW_FALSE }
     {
     }
 
     AssetStreamingQueueSubsystem::~AssetStreamingQueueSubsystem()
     {
         shutdown();
-    }
-
-    void AssetStreamingQueueSubsystem::initialize()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        _bInitialized = SW_TRUE;
     }
 
     void AssetStreamingQueueSubsystem::waitForOwnTasks( const string_view owner )
@@ -104,7 +97,6 @@ namespace sw
             }
             _mapActivePath.clear();
             _listDetachedIO.clear();
-            _bInitialized = SW_FALSE;
         }
         ScopedLock<mutex> completedLock{ _completedMutex };
         _listCompleted.clear();
@@ -399,7 +391,6 @@ namespace sw
 {
     SubsystemInitResult AssetStreamingQueueSubsystem::initializeSubsystem()
     {
-        initialize();
         return SubsystemInitResult::Succeeded;
     }
 

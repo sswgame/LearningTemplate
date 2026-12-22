@@ -216,12 +216,6 @@ namespace sw
         [[nodiscard]] bool writeCookedBinary( const AbsolutePath& absPath ) const;
 
         /**
-         * @brief 상태를 다른 형식의 텍스트로 옮깁니다(XML ↔ JSON). 매니저가 있는 임시 오브젝트를 거칩니다.
-         * @details 매니저 없는 `GameObject` 를 거치면 컴포넌트를 만들 팩토리가 없어 컴포넌트를 모두 버린 본문이 나온다.
-         */
-        string convertState( SerializeFormat targetFormat ) const;
-
-        /**
          * @brief 변형을 읽습니다 — 부모를 읽어 @p overrideXML 을 얹은 상태와 부모 노드 + @p listOwnNode 를 이 자산에 채웁니다. 순환 · 없는 부모 · 없는 대상 · 깊이 초과는 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, string_view sourceName );

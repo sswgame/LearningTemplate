@@ -38,7 +38,6 @@ SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
 {
     constexpr const utf8*            kPath = "materials/defaultmaterial.material";
     sw::AssetStreamingQueueSubsystem queue;
-    queue.initialize();
 
     RequestResult              cancelled;
     RequestResult              kept;

@@ -16,7 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/AssetReloadWatch.h"
+#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"

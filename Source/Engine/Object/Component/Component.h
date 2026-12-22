@@ -716,6 +716,10 @@ namespace sw
          * @details 핸들로 다시 찾으므로 그 사이에 파괴돼도 안전하다. 틱 설정(그룹, 틱 여부, 서브틱)이 `GameObject` 의 setName, addTag 와 같은 규칙을 따른다.
          */
         bool deferIfStructureFrozen( Delegate<void( Component& )> func );
+        /** @brief 소유자의 틱 항목을 다시 만들게 표시합니다(틱 그룹 · 서브틱 · 선행 조건이 바뀐 뒤). 소유자가 없으면 아무것도 하지 않습니다. */
+        void markOwnerTickOrderDirty() const;
+        /** @brief 소유자가 든 매니저입니다(없으면 nullptr). 틱 중의 구조 변경 큐 · 스폰 장부가 부르므로 `getMutableManager` 의 틱 단언을 지나지 않습니다. */
+        GameObjectManager* findOwnerManagerUnchecked() const;
         // 붙는 순간의 장부(트랜스폼 계층 · 매니저 연결)는 씬 컴포넌트만 쓴다 — 가상 함수가 아니라 `_bIsSceneComponent` 를 보고 `SceneComponent::linkToManager` 를 바로 부른다.
 
     protected:

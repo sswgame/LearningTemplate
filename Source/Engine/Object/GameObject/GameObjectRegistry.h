@@ -6,8 +6,7 @@
  *          API(`createGameObject`, `resolveComponent`, `destroyGameObject` 등)는 매니저가 같은 이름으로 전달한다. 프레임 순서와 틱 중 규칙은 모르고,
  *          틱 중인지는 `StructuralChangeBuffer::isFrozen` 으로만 읽는다.
  *
- *          헤더 템플릿(`forEachGameObject`)은 이 타입의 멤버 위치를 부르는 모듈에 컴파일해 넣는다. 멤버를 바꾸면 모든 모듈(게임, 킷, 에디터, RHI)을
- *          함께 다시 빌드해야 한다. 스레드별 상태와 정적 상태(`IterationScope` 의 깊이, id 발급 카운터)는 Engine 의 TU 에 있다. 헤더의
+ *          스레드별 상태와 정적 상태(`IterationScope` 의 깊이, id 발급 카운터)는 Engine 의 TU 에 있다. 헤더의
  *          `inline thread_local` 로 옮기면 모듈마다 별도 변수가 생겨 모듈의 순회를 세지 못한다.
  *
  *          잠금 순서: `_mutex` → `ComponentBeginPlayQueue` 의 잠금 · `TickRegistry` 의 잠금(둘 다 가장 안쪽).
@@ -46,7 +45,7 @@ namespace sw
     /**
      * @struct ComponentPoolEntry
      * @brief 정확한 타입 하나의 컴포넌트 풀과 버킷(그 타입 인스턴스 목록)입니다. 저장소가 타입 FQN 마다 하나 가지며, 주소는 저장소가 죽을 때까지 그대로입니다.
-     * @details 매니저 순회(`forEachComponentOfType`)는 오브젝트를 훑지 않고 이 버킷들을 돈다. 버킷마다 `_pType->isDerivedFrom( 찾는 타입 )` 을
+     * @details 매니저의 타입별 순회(`forEachComponentOfType`)는 오브젝트를 훑지 않고 이 버킷들을 돈다. 버킷마다 `_pType->isDerivedFrom( 찾는 타입 )` 을
      *          한 번 묻는다(언리얼 `GetObjectsOfClass` 의 정확한 클래스 버킷과 파생 열거). 풀과 같은 FQN 키라 맵을 하나 더 두지 않는다.
      *
      *          `_pType` 은 버킷이 비어 있지 않을 때만 값이 있다. 비면 nullptr 로 놓는다. 모듈 언로드 전에 `destroyComponentsOfModule` 이 그 모듈 타입의
@@ -97,7 +96,7 @@ namespace sw
         void addToBucket( Component* pComp );
         /** @brief 버킷에 든 컴포넌트를 뺍니다(마지막 원소를 빈 자리로 옮긴다). 버킷이 비면 `_pType` 을 놓아 언로드된 모듈의 `TypeInfo` 를 가리키지 않게 합니다. */
         void removeFromBucket( Component* pComp );
-        /** @brief 항목을 처음 나온 순서로 돌려줍니다. 타입별 순회(`forEachComponentOfType`)가 이 목록을 돈다. */
+        /** @brief 항목을 처음 나온 순서로 돌려줍니다. 타입별 순회(`visitComponentsOfType`)가 이 목록을 돈다. */
         const vector<ComponentPoolEntry*>& getEntries() const { return _listEntry; }
         /** @brief 모든 항목의 풀을 비웁니다. 항목 · 버킷 용량은 남긴다(같은 타입을 다시 스폰할 때 할당하지 않게). 버킷은 이미 비어 있어야 합니다. */
         void clearPools();
@@ -156,7 +155,7 @@ namespace sw
 
         /**
          * @struct IterationScope
-         * @brief `forEachGameObject` 가 공유 잠금을 쥔 동안을 표시합니다(스레드별 범위 사슬). 그 안에서 구조를 바꾸는 호출은 Debug 에서 단언합니다.
+         * @brief 순회(`visitGameObjects` · `visitComponentsOfType`)가 공유 잠금을 쥔 동안을 표시합니다(스레드별 범위 사슬). 그 안에서 구조를 바꾸는 호출은 Debug 에서 단언합니다.
          * @details `_mutex` 는 재진입하지 않는다. 순회 콜백이 오브젝트를 만들거나(배타 잠금) 컴포넌트를 붙이면(풀 맵의 배타 잠금) 같은
          *          스레드가 자기 공유 잠금을 기다리며 멈춘다. 예를 들어 beginPlay → onBeginPlay → addTag → addComponent 경로에서 에디터 Play 가 멈춘다.
          *          멈추는 대신 단언으로 알린다. 범위 사슬은 엔진 쪽 변수 하나라서 모듈이 순회를 인스턴스화해도 같은 변수를 본다.
@@ -168,7 +167,7 @@ namespace sw
             ~IterationScope();
             IterationScope( const IterationScope& )            = delete;
             IterationScope& operator=( const IterationScope& ) = delete;
-            /** @brief 지금 스레드가 `forEachGameObject` 안에 있으면 true 입니다. */
+            /** @brief 지금 스레드가 순회 콜백 안에 있으면 true 입니다. */
             static bool isIterating();
             /** @brief 지금 스레드가 @p registry 를 도는 중이라 그 `_mutex` 공유 잠금을 이미 쥐었으면 true 입니다. */
             static bool isIterating( const GameObjectRegistry& registry );
@@ -246,36 +245,6 @@ namespace sw
         /** @brief 구조 세대를 올립니다(`GameObjectManager::notifyStructureChanged`). 어느 스레드에서나 됩니다. */
         void notifyStructureChanged() { _structureGeneration.fetch_add( 1, std::memory_order_relaxed ); }
 
-        /**
-         * @brief 힙 할당 없이 등록된 모든 유효한 GameObject 를 순회합니다.
-         * @note 공유 잠금을 쥔 채 콜백을 부릅니다(콜백이 남긴 로그는 잠금을 놓은 뒤에 쓴다 — 잎 잠금). 콜백 안에서 오브젝트를 만들거나 지우거나 컴포넌트를 붙이면 안 됩니다(`IterationScope`).
-         */
-        template <typename Func>
-        void forEachGameObject( Func&& func ) const
-        {
-            visitGameObjects( []( void* pContext, GameObject* pTarget )
-            { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( pTarget ); }, const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
-        }
-
-        /**
-         * @brief @p pToType 이나 그 파생 타입의 컴포넌트를 모두 방문합니다. 오브젝트를 훑지 않고 타입별 버킷(`ComponentPoolEntry`)을 돕니다.
-         * @details 비용은 씬에 있는 정확한 타입 수 K 와 맞는 컴포넌트 수의 합이다. 삭제 대기 컴포넌트와 삭제 대기 오브젝트의 컴포넌트는 건너뛴다(오브젝트 순회와 같은 결과).
-         *          컴포넌트의 표시 하나만 본다. 삭제 대기 오브젝트의 컴포넌트는 항상 삭제 대기라서(`GameObject::isPendingDestroy` 의 불변식) 소유 오브젝트를
-         *          읽지 않는다. 그 읽기는 컴포넌트 풀과 다른 메모리를 건드려, 빼기 전에는 오브젝트 10만 · 말단 질의가 2.8 배 느렸다(8.3 → 3.0 µs).
-         *          병렬 틱의 `destroyGameObject` 는 저장소 잠금 밖에서 표시하므로 이 순회와 겹칠 수 있다. 그때 표시 전에 읽은 컴포넌트는 방문하는데, 그것은
-         *          파괴가 방문 뒤에 일어난 것과 같은 답이다(옛 이중 검사도 같은 창이 있었다). 해체는 틱 뒤 게임 스레드의 지연 파괴에서 배타 잠금으로 하므로
-         *          방문한 포인터는 콜백 동안 유효하다.
-         *          순서는 약속하지 않는다. 버킷은 타입이 처음 나온 순서, 버킷 안은 추가 순서지만 제거가 마지막 원소를 빈 자리로 옮긴다.
-         *          런타임 `TypeInfo` 로 부를 수 있으므로 타입을 템플릿으로 모르는 곳(인스펙터 선택기)도 쓴다. @p pToType 이 nullptr 이면 아무것도 방문하지 않는다.
-         * @note `forEachGameObject` 와 같이 공유 잠금과 `IterationScope` 안에서 콜백을 부른다. 콜백 안에서 구조를 바꾸면 안 된다.
-         */
-        template <typename Func>
-        void forEachComponentOfType( const TypeInfo* pToType, Func&& func ) const
-        {
-            visitComponentsOfType( pToType, []( void* pContext, Component* pComp )
-            { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( pComp ); }, const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
-        }
-
         /** @brief 플레이를 시작합니다(`GameObjectManager::beginPlay`). */
         void beginPlay();
         /** @brief 플레이를 끝냅니다(`GameObjectManager::endPlay`). */
@@ -332,9 +301,23 @@ namespace sw
         void registerTypedComponent( Component* pComp );
 
         // 매니저 순회(`GameObjectManager::visitGameObjects`)도 이 둘을 부른다. 매니저 .inl 이 이 헤더를 읽지 않게 하려고 공개한다.
-        /** @brief `forEachGameObject` 의 몸체입니다(잠금 · 로그 미루기를 헤더에 두지 않는다). */
+        /**
+         * @brief 힙 할당 없이 병합 여부와 무관하게 삭제 대기가 아닌 모든 GameObject 를 방문합니다.
+         * @note 공유 잠금을 쥔 채 콜백을 부릅니다(콜백이 남긴 로그는 잠금을 놓은 뒤에 쓴다 — 잎 잠금). 콜백 안에서 오브젝트를 만들거나 지우거나 컴포넌트를 붙이면 안 됩니다(`IterationScope`).
+         */
         void visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const;
-        /** @brief `forEachComponentOfType` 의 몸체입니다. */
+        /**
+         * @brief @p pToType 이나 그 파생 타입의 컴포넌트를 모두 방문합니다. 오브젝트를 훑지 않고 타입별 버킷(`ComponentPoolEntry`)을 돕니다.
+         * @details 비용은 씬에 있는 정확한 타입 수 K 와 맞는 컴포넌트 수의 합이다. 삭제 대기 컴포넌트와 삭제 대기 오브젝트의 컴포넌트는 건너뛴다(오브젝트 순회와 같은 결과).
+         *          컴포넌트의 표시 하나만 본다. 삭제 대기 오브젝트의 컴포넌트는 항상 삭제 대기라서(`GameObject::isPendingDestroy` 의 불변식) 소유 오브젝트를
+         *          읽지 않는다. 그 읽기는 컴포넌트 풀과 다른 메모리를 건드려, 빼기 전에는 오브젝트 10만 · 말단 질의가 2.8 배 느렸다(8.3 → 3.0 µs).
+         *          병렬 틱의 `destroyGameObject` 는 저장소 잠금 밖에서 표시하므로 이 순회와 겹칠 수 있다. 그때 표시 전에 읽은 컴포넌트는 방문하는데, 그것은
+         *          파괴가 방문 뒤에 일어난 것과 같은 답이다(옛 이중 검사도 같은 창이 있었다). 해체는 틱 뒤 게임 스레드의 지연 파괴에서 배타 잠금으로 하므로
+         *          방문한 포인터는 콜백 동안 유효하다.
+         *          순서는 약속하지 않는다. 버킷은 타입이 처음 나온 순서, 버킷 안은 추가 순서지만 제거가 마지막 원소를 빈 자리로 옮긴다.
+         *          런타임 `TypeInfo` 로 부를 수 있으므로 타입을 템플릿으로 모르는 곳(인스펙터 선택기)도 쓴다. @p pToType 이 nullptr 이면 아무것도 방문하지 않는다.
+         * @note 콜백 안에서 구조를 바꾸면 안 된다(`visitGameObjects` 와 같다).
+         */
         void visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const;
 
     private:

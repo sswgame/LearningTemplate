@@ -361,7 +361,7 @@ namespace sw
         // 표시를 먼저 켠다. 순회하는 동안 onBeginPlay 가 붙이는 컴포넌트도 대기열에 들어간다(이미 시작했으면 비트가 걸러 낸다).
         _beginPlayQueue.start();
         mergePendingAdds();
-        // 잠금을 쥔 채 컴포넌트 코드를 부르지 않는다. `forEachGameObject` 의 공유 잠금 안에서 onBeginPlay 를 부르면, onBeginPlay 가
+        // 잠금을 쥔 채 컴포넌트 코드를 부르지 않는다. 순회의 공유 잠금 안에서 onBeginPlay 를 부르면, onBeginPlay 가
         // 태그를 붙일 때(`addTag` → `addComponent<TagComponent>` → 풀 맵의 배타 잠금) 같은 스레드가 자기 공유 잠금을 기다려
         // 에디터 Play 가 멈춘다. 목록을 받아 잠금 없이 순회한다. 활성 여부와 무관하게
         // 시작한다(언리얼과 같다. 짝은 컴포넌트의 "시작됨" 비트가 맞춘다). 순회하는 동안 생긴 오브젝트는 아래 대기열 처리가 시작한다.
@@ -459,7 +459,7 @@ namespace sw
         // `_poolGameObject.destroy` 가 같은 블록을 두 번 반납한다. `onTick` 은 병렬로 실행되므로
         // (총알 둘이 같은 적을 맞히는) 그 경우는 흔하다. 선점한 스레드만 진행한다.
         // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`). 이 함수는 저장소 잠금 밖에서 돌고
-        // 다른 스레드의 순회(`forEachComponentOfType`)는 공유 잠금 안에서 컴포넌트 표시만 읽으므로, 그 순서가 순회의 답을 정한다(헤더 설명).
+        // 다른 스레드의 순회(`visitComponentsOfType`)는 공유 잠금 안에서 컴포넌트 표시만 읽으므로, 그 순서가 순회의 답을 정한다(헤더 설명).
         // 계층 활성은 다시 맞추지 않는다. 삭제 대기는 그 값의 입력이 아니다.
         // 자손은 명시적 스택으로 걷는다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다.
         vector<GameObject*> listMarked;
@@ -577,10 +577,9 @@ namespace sw
         {
             // 소유 오브젝트가 삭제 대기면 건너뛴다. 오브젝트를 없앨 때 컴포넌트도 함께 없앤다(아래). 즉시 경로가 이미 해제했으면
             // 목록에 없다. 둘 다 아니고 여전히 삭제 표시된 것만 뺀다.
-            GameObject* pOwner = findGameObjectByID( handle.objectID() );
-            Component*  pComp  = ( pOwner != nullptr ) ? pOwner->findComponentByID( handle.componentID(), true ) : nullptr;
+            Component* pComp = resolveComponent( handle );
             if ( pComp != nullptr && pComp->isPendingDestroy() )
-                (void)pOwner->removeComponent( pComp ); // 실패(목록에 없음)는 removeComponent 가 알린다
+                (void)pComp->getOwner()->removeComponent( pComp ); // 실패(목록에 없음)는 removeComponent 가 알린다
         }
 
         if ( _listProcessingDestroyObject.empty() == false )
@@ -797,15 +796,17 @@ namespace sw
 
         const hashed_string     hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
         vector<ComponentHandle> listToDestroy;
-        forEachGameObject( [&]( GameObject* pTarget )
+        vector<GameObject*>     listObject;
+        getAllGameObjects( listObject );
+        for ( const GameObject* pTarget : listObject )
         {
             pTarget->forEachComponent( [&]( Component* pComp )
             {
-                const TypeInfo* pTypeInfo = ( pComp != nullptr ) ? pComp->getTypeInfo() : nullptr;
+                const TypeInfo* pTypeInfo = pComp->getTypeInfo();
                 if ( pTypeInfo != nullptr && pTypeInfo->_moduleName == hashModule )
                     listToDestroy.push_back( pComp->getHandle() );
             } );
-        } );
+        }
         // 핸들로 모으고 매번 다시 찾는다. 지우는 동안 모듈 콜백(onEndPlay, onUnregister, onDestroy)이 돌고, 그 콜백이 형제 컴포넌트를
         // 곧바로 지울 수 있다. 날 포인터로 순회하면 다음 차례가 풀에 반납된 위치(다른 컴포넌트가 다시 받았으면 엉뚱한 것)를
         // 지운다. 지연 파괴(`processDeferredDestruction`)가 핸들로 다시 찾는 것과 같은 이유다.
@@ -854,12 +855,10 @@ namespace sw
         if ( isNameTakenLocked( requested ) == false )
             return requested;
 
-        const utf8* pBase = requested.c_str();
-        if ( StringUtil::isNullOrEmpty( pBase ) )
-            pBase = "GameObject";
-
         // 번호를 붙여도 버퍼(128)에 들게 밑 이름을 자른다. 글자 한가운데서 자르면 깨진 UTF-8 이름이 intern 된다.
-        string_view baseView{ pBase };
+        string_view baseView = requested.view();
+        if ( baseView.empty() )
+            baseView = GameObject::kDefaultName;
         baseView = baseView.substr( 0, StringUtil::floorToUTF8Boundary( baseView, kMaxBaseNameBytes ) );
 
         // 이름마다 번호 상태를 기억한다(언리얼의 MakeUniqueObjectName 에 해당). 매번 _2 부터 다시 물으면 같은

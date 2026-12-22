@@ -102,7 +102,6 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     const IContentFileSource::CurrentSubscription bind = IContentFileSource::setCurrent( &counter );
 
     AssetStreamingQueueSubsystem queue;
-    queue.initialize();
     {
         PreloadJob preload{ vector<string>{ path }, Priority::Normal, 4 };
         preload.enablePinning( engine::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );

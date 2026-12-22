@@ -44,11 +44,10 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapDerivedSpawn )
         {
-            const GameObject* const pDerived     = _registry.resolveGameObject( entry.second._object );
-            const Component* const  pSpawner     = pDerived != nullptr ? _registry.resolveComponent( entry.second._spawner ) : nullptr;
-            const bool              bLive        = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActiveSelf();
-            const bool              bSpawnerLive = pSpawner != nullptr && pSpawner->isPendingDestroy() == false;
-            if ( bLive && bSpawnerLive )
+            if ( findLiveDerived( entry.second ) == nullptr )
+                continue;
+            const Component* const pSpawner = _registry.resolveComponent( entry.second._spawner );
+            if ( pSpawner != nullptr && pSpawner->isPendingDestroy() == false )
                 outListRecord.push_back( entry.second );
         }
     }
@@ -66,14 +65,19 @@ namespace sw
                 const auto record = _mapDerivedSpawn.find( objectID );
                 if ( record == _mapDerivedSpawn.end() || record->second._spawner != spawner )
                     continue; // 다른 주인이 다시 꺼냈다
-                const GameObject* const pDerived = _registry.resolveGameObject( record->second._object );
-                const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActiveSelf();
-                if ( bLive )
+                if ( findLiveDerived( record->second ) != nullptr )
                     outListRecord.push_back( record->second );
             }
         }
         VectorUtil::sort( outListRecord, []( const DerivedSpawnRecord& lhs, const DerivedSpawnRecord& rhs )
         { return lhs._key < rhs._key; } );
+    }
+
+    const GameObject* DerivedSpawnLedger::findLiveDerived( const DerivedSpawnRecord& record ) const
+    {
+        const GameObject* const pDerived = _registry.resolveGameObject( record._object );
+        const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActiveSelf();
+        return bLive ? pDerived : nullptr;
     }
 
     bool DerivedSpawnLedger::hasStateOf( ComponentHandle spawner ) const

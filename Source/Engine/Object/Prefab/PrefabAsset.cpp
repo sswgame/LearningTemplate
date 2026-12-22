@@ -732,7 +732,7 @@ namespace sw
         {
             arch >> node._name >> node._prefabPath >> node._attachKey >> node._overrideXML >> node._resolvedStateXML >> node._partPath >> node._parentIndex >> node._localID;
         }
-        if ( arch.isError() )
+        if ( arch.isError() || _stateData.empty() )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.BinaryPrefabStreamCorrupted", "Binary prefab stream corrupted in %#", absPath );
             return false;
@@ -740,13 +740,7 @@ namespace sw
         if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, absPath ) == false )
             return false;
         _listNestedInstance = std::move( listNode );
-
-        if ( _stateData.empty() )
-        {
-            SW_LOG_ERROR_ID( "PrefabAsset.BinaryPrefabStreamCorrupted", "Binary prefab stream corrupted in %#", absPath );
-            return false;
-        }
-        _stateFormat = PrefabAssetInternal::detectStateFormat( _stateData );
+        _stateFormat        = PrefabAssetInternal::detectStateFormat( _stateData );
 
         _bValid = SW_TRUE;
         SW_LOG_INFO_ID( "PrefabAsset.LoadedBinary", "Loaded '%#' from binary %#", _name, absPath );
@@ -770,9 +764,11 @@ namespace sw
         XMLFields::writeProperties( root, PrefabRootParams{ _name } );
 
         // 저장 입구에 넘기는 빼지 않은 짝(펼친 한 벌)이다. 루트 칸은 같고 본문 · 노드는 갈래가 채운다.
-        const string  fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
-        XMLDocument   completeDoc;
-        const XMLNode completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
+        string                      convertedBody;
+        const optional<string_view> bodyView = viewXMLBaseState( convertedBody );
+        const string                fullBody = bodyView.has_value() ? string{ *bodyView } : string{};
+        XMLDocument                 completeDoc;
+        const XMLNode               completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
@@ -1015,23 +1011,6 @@ namespace sw
             }
         }
         return true;
-    }
-
-    string PrefabAsset::convertState( SerializeFormat targetFormat ) const
-    {
-        // 컴포넌트는 매니저가 이름으로 만든다(역직렬화 팩토리). 쓰고 버리는 매니저 안에서 읽고 다른 형식으로 쓴다 — 씬 쿠커와 같은 방법이다.
-        GameObjectManager scratch;
-        GameObject*       pTemp = scratch.createGameObject( hashed_string( _name.c_str() ) );
-        if ( applyStateTo( pTemp ) == false )
-            return {};
-        const ObjectSaveParams saveParams{ SerializePurpose::Authoring };
-        expected<string>       text = ObjectStateSerializer::save( pTemp, targetFormat, saveParams );
-        if ( text.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "PrefabAsset.StateNotConverted", "Prefab '%#' state could not be written in the other format: %#", _name, text.error() );
-            return {};
-        }
-        return std::move( *text );
     }
 
     void PrefabAsset::collectReferencedPrefabPaths( vector<string>& outListPath ) const

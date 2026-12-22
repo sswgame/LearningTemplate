@@ -64,7 +64,7 @@ namespace sw
 
             /**
              * @brief 상태 글에서 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)의 경로를 모읍니다. 읽지 못하는 글은 빈 목록이다(역직렬화가 알린다).
-             * @details 컴포넌트 목록 원소는 런타임 타입의 칸으로 본다(`XMLSerializer` · `JSONSerializer::collectMissingRequired`). 읽기와 저장이 이 하나를 쓰고,
+             * @details 컴포넌트 목록 원소는 런타임 타입의 칸으로 본다(`XMLSerializer` · `JSONSerializer::collectMissingRequired`).
              *          형식은 문서를 여는 법만 가른다 — 빠짐 · 빈 이름 판정은 `PropertyConstraints::isRequiredValueMissing` 하나다.
              */
             template <typename TSerializer>
@@ -105,19 +105,6 @@ namespace sw
                 vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
                 // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 빠진 필수 칸만 엄격한 읽기와 같은 로그로 알린다.
                 return StrictRead( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
-            }
-
-            /** @brief 저작 저장(씬 · 프리팹)이 쓴 글의 빠졌거나 빈 필수 칸을 경고로 알립니다 — 저장은 막지 않지만 다음 로드가 실패할 글이다. */
-            template <typename TSerializer>
-            static void warnMissingRequiredOnSave( const TypeInfo& typeInfo, string_view stateText )
-            {
-                string               objectName;
-                const vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
-                for ( const string& missingPath : listMissing )
-                {
-                    SW_LOG_WARNING_ID( "ObjectStateSerializer.RequiredEmptyOnSave", "Object '%#' is saved without required '%#' - the next load fails until it is written",
-                                       objectName.empty() ? "(unnamed)" : objectName.c_str(), missingPath.c_str() );
-                }
             }
 
             /**

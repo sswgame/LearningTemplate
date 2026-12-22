@@ -234,7 +234,7 @@ namespace sw
             }
             if ( listBody.empty() == false )
             {
-                componentKey = ComponentStableKey::formatKey( ComponentStableKey::getLocalID( pComponent ) );
+                componentKey = ComponentStableKey::makeKey( pComponent );
                 arch << ComponentStateCodecInternal::kDerivedBodiesName << string_view( componentKey ) << stateBytes;
                 ++count;
             }
@@ -254,7 +254,7 @@ namespace sw
                 if ( stateBytes.empty() )
                     continue; // 지금 실을 상태가 없다고 답한 컴포넌트 — 되돌린 쪽은 데이터의 처음 상태로 시작한다
                 if ( componentKey.empty() )
-                    componentKey = ComponentStableKey::formatKey( ComponentStableKey::getLocalID( pComponent ) );
+                    componentKey = ComponentStableKey::makeKey( pComponent );
                 arch << typeName << string_view( componentKey ) << stateBytes;
                 ++count;
             }
