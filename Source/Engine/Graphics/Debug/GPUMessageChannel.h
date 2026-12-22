@@ -59,7 +59,7 @@ namespace sw
 
     /**
      * @struct GPUMessageFormat
-     * @brief 메시지 id 하나의 서식 표 항목입니다(`gpu_message_ids.hlsli` 의 id 와 같은 번호). 엔진 표는 `GPUMessage.cpp`, 게임 · 키트는 자기 .cpp 에서 `SW_GPU_MESSAGE_FORMAT` 으로 더한다.
+     * @brief 메시지 id 하나의 서식 표 항목입니다(`gpu_message_ids.hlsli` 의 id 와 같은 번호). 엔진 표는 `GPUMessageChannel.cpp`, 게임 · 키트는 자기 .cpp 에서 `SW_GPU_MESSAGE_FORMAT` 으로 더한다.
      * @details 서식은 영어 한 줄이고 쓰는 인자 칸마다 `%#` 하나를 칸 순서대로 둔다. 등록이 `%#` 수와 쓰는 칸(`None` 이 아닌 칸) 수를 맞춰 보고 다르면 거절한다(로그 줄이 인자를 잃거나 남기지 않는다).
      *          같은 id 가 둘이면 뒤의 것을 거절한다(셰이더 하나가 두 뜻으로 읽힌다).
      */
