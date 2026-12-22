@@ -150,20 +150,20 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     AssetIDSet assets;
-    assets.addFile( "raw/common/models/kaykit/knight.glb" );
-    assets.addFile( "common/models/kaykit/knight.mesh" );
-    assets.addFile( "common/models/kaykit/knight/clips/idle.animclip" );
-    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight.mesh" ) );
-    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/clips" ) ); // 옆 폴더
+    assets.addFile( "raw/common/models/kaykit/knight/knight.glb" );
+    assets.addFile( "common/models/kaykit/knight/knight.mesh" );
+    assets.addFile( "common/models/kaykit/knight/knight/clips/idle.animclip" );
+    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/knight.mesh" ) );
+    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/knight/clips" ) ); // 옆 폴더
     SW_EXPECT_TRUE( assets.contains( "common/models" ) );                               // 콘텐츠 폴더
     SW_EXPECT_TRUE( assets.contains( "raw/common/models" ) );                           // 원본 폴더
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/typo.material" ) ); // 원본은 있지만 산출물이 없다
-    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight.skeleton.xml" ) );
+    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight/typo.material" ) ); // 원본은 있지만 산출물이 없다
+    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight/knight.skeleton.xml" ) );
     SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/rogue.mesh" ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
     // 산출물과 손 머티리얼은 id 로 갈리지 않는다 — 부르는 쪽이 이름 판정과 디스크 정체성(`isImportOutput`)을 함께 묻는다
-    SW_EXPECT_TRUE( params.isReferrer( "common/materials/kaykit/knight/a.material" ) );
-    SW_EXPECT_TRUE( params.isGeneratedReferrerName( "common/materials/kaykit/knight/a.material" ) );
+    SW_EXPECT_TRUE( params.isReferrer( "common/materials/kaykit/knight/knight/a.material" ) );
+    SW_EXPECT_TRUE( params.isGeneratedReferrerName( "common/materials/kaykit/knight/knight/a.material" ) );
     SW_EXPECT_FALSE( params.isGeneratedReferrerName( "game/x/maps/a.scene.xml" ) );
     SW_EXPECT_TRUE( params.isReferrer( "game/x/maps/a.scene.xml" ) );
     SW_EXPECT_FALSE( params.isReferrer( "game/x/redirects.xml" ) ); // 리다이렉트 표는 옛 id 를 적는다 — 참조가 아니다

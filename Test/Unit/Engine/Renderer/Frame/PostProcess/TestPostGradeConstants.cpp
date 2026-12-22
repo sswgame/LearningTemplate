@@ -5,7 +5,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "post_grade_math.hlsli"
+#include "post/post_grade_math.hlsli"
 
 SW_TEST_FILE_BEGIN( TestPostGradeConstants )
 

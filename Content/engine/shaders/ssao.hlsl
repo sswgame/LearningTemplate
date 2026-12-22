@@ -1,5 +1,6 @@
-#include "binding.hlsli"
 #include "fullscreen.hlsli"
+
+#include "binding/binding.hlsli"
 
 #if defined( SW_AO_NORMAL_FROM_DEPTH )
     #error "ssao.hlsl reads the G-buffer normal at every tap - a pass without GBufferNormal uses gtao.hlsl (_shaderPath) for SW_AO_NORMAL_FROM_DEPTH"

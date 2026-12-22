@@ -26,7 +26,7 @@ SW_MATERIAL_END
 #define SW_MATERIAL_UNLIT
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #define SW_MATERIAL_CUSTOM_DISTORTION
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
@@ -49,4 +49,4 @@ float2 computeMaterialDistortion( PixelContext context, MaterialSurface surface 
     return screenDir * material._strength * context._color.a;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

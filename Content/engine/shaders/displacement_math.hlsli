@@ -8,8 +8,9 @@
 #ifndef SW_ENGINE_DISPLACEMENTMATH_HLSLI
 #define SW_ENGINE_DISPLACEMENTMATH_HLSLI
 
-#include "binding_slots.hlsli"
 #include "shader_shared.hlsli"
+
+#include "binding/binding_slots.hlsli"
 #if defined( __cplusplus )
     #include "Engine/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(max · clamp · log2 · abs · saturate · lerp)의 C++ 판
 #endif

@@ -22,7 +22,7 @@ IMPORTED = [ImportedFolder("models", (".glb",), (".mesh",), True)]
 SOURCE = IMPORTED[0].make_source_path("game/g", "tree.glb")   # 원본 자리는 배치 규칙으로 짓는다
 GUID = "a45146ba951afbe1d718e7011b81f425"
 CONTENT = frozenset({"dev/automation/g/walk.scenario.xml", "dev/automation/g/idle.scenario.xml", "game/g/maps/town.scene.xml", "game/g/materials/stone.material",
-                     "engine/shaders/lit.hlsl", "engine/shaders/light.hlsli", SOURCE, "game/g/textures/wall.png"})
+                     "engine/shaders/lit.hlsl", "engine/shaders/light.hlsli", "engine/shaders/post/tone.hlsli", SOURCE, "game/g/textures/wall.png"})
 TEXT = {
     "dev/automation/g/walk.scenario.xml": '<Scenario><!-- game/g/textures/wall.png 는 주석이다 --><Launch variable="gv_firstScene" value="game/g/maps/town.scene.xml"/></Scenario>',
     "dev/automation/g/idle.scenario.xml": '<Scenario><Expect watch="Nav.Agents" equals="1"/><ExpectLog id="Nav.Lost"/><Click/></Scenario>',
@@ -47,6 +47,14 @@ class ScenarioReachTest(unittest.TestCase):
         self.assertEqual(map_guid, {source_guid: SOURCE, output_guid: SOURCE})
         self.assertEqual(collect_references("game/g/maps/a.scene.xml", f'<Mesh mesh="guid:{output_guid}"/>', CONTENT, map_guid, IMPORTED), {SOURCE})
         self.assertEqual(map_meta_identities(SOURCE + ".meta", "<NotMeta/>"), {})
+
+    def test_include_resolves_from_the_shader_root_of_a_domain(self) -> None:
+        reference = collect_references("game/g/shaders/water.hlsl", '#include "post/tone.hlsli"\n#include "missing.hlsli"\n', CONTENT, {}, IMPORTED)
+        self.assertEqual(reference, {"engine/shaders/post/tone.hlsli"})
+
+    def test_include_resolves_from_the_shader_root_of_a_domain(self) -> None:
+        reference = collect_references("game/g/shaders/water.hlsl", '#include "post/tone.hlsli"\n#include "missing.hlsli"\n', CONTENT, {}, IMPORTED)
+        self.assertEqual(reference, {"engine/shaders/post/tone.hlsli"})
 
     def test_changed_include_model_and_guid_target_reach_the_scenario(self) -> None:
         for changed in ("engine/shaders/light.hlsli", SOURCE, SOURCE + ".meta", "game/g/textures/wall.png"):

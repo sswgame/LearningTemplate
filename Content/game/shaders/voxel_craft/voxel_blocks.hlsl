@@ -28,7 +28,7 @@ SW_MATERIAL_END
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 
 // VoxelMesher::kTileUVStride 와 같다(TestVoxelMesher 가 이 줄을 읽어 견준다). 면 안 블록 좌표(최대 청크 높이 64)보다 커야 칸과 좌표가 섞이지 않는다.
 static const float kVoxelTileUVStride = 128.0f;
@@ -55,4 +55,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

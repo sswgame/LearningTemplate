@@ -3,7 +3,7 @@
 # 판정: 종료 0, 출력 클립 파일이 비어 있지 않다.
 # 입력: APP · CONTENT_DIR(콘텐츠 뿌리 `Content`) · OUT_DIR · LOG_DIR(절대 경로).
 set(profile "common/rigs/knight_to_minion.retarget.xml")
-set(animset "${CONTENT_DIR}/common/models/kaykit/knight/knight.animset.xml")
+set(animset "${CONTENT_DIR}/common/models/kaykit/knight/knight/knight.animset.xml")
 set(out_clip "${OUT_DIR}/knight_on_minion.animclip")
 set(log_path "${LOG_DIR}/Tool.BakeRetarget.log")
 file(REMOVE_RECURSE "${OUT_DIR}")

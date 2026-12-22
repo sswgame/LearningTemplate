@@ -9,7 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 #include "displacement_math.hlsli"
 
 namespace sw

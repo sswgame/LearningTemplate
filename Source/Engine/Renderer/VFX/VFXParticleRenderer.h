@@ -23,7 +23,7 @@
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 #include "Engine/VFX/GPUParticle.h"
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 
 namespace sw
 {

@@ -27,9 +27,8 @@
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/VFX/GPUParticle.h"
 
-#include "binding_slots.hlsli"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "binding/binding_slots.hlsli"
 
 namespace sw
 {

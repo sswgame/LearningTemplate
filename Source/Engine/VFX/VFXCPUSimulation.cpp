@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "vfx_module_math.hlsli"
+#include "vfx/vfx_module_math.hlsli"
 
 namespace sw
 {

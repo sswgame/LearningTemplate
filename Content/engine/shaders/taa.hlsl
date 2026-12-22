@@ -10,9 +10,10 @@
 //   - 시간 업스케일(g_TemporalUpscale.x 1 — 출력이 렌더보다 크다)이면 이번 색을 출력 픽셀 중심 둘레 3x3 렌더 표본의 업샘플 가중 평균으로 짓는다. 가중은 지터한 표본 자리와
 //     출력 픽셀 중심 사이 거리의 가우스(블랙먼-해리스 근사)이고, 가장 가까운 표본이 멀수록 기록을 더 믿는다. 0 이면 업스케일 없는 경로와 같은 값이다.
 // 스칼라 식은 temporal_math.hlsli(C++ TemporalMath.h 가 같은 파일을 읽어 단위 테스트한다) 하나다.
-#include "binding.hlsli"
 #include "fullscreen.hlsli"
 #include "temporal_math.hlsli"
+
+#include "binding/binding.hlsli"
 
 // 값은 Config/Engine/EngineConfig.json `_render._taa*` 가 정본이고 엔진이 모든 컴파일에 define 으로 넣는다(ShaderCompiler::appendEngineDefines).
 #if !defined( SW_TAA_HISTORY_WEIGHT ) || !defined( SW_TAA_MIN_HISTORY_WEIGHT ) || !defined( SW_TAA_VARIANCE_CLIP_GAMMA ) || !defined( SW_TAA_VELOCITY_REJECT_PIXELS )

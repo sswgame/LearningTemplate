@@ -41,7 +41,7 @@ struct MaterialVaryings
     nointerpolation float4 _axisY : TEXCOORD13;      // w 구 반지름 / 그늘 높이(뿌리 그늘 — `computeRootShade`)
     nointerpolation float3 _axisZ : TEXCOORD14;
 };
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 
 struct Impostor
 {
@@ -269,4 +269,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

@@ -358,7 +358,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
 SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantNamesAreDeclaredInTheirBuffer )
 {
     using Util               = ShaderBindingValidatorTestUtil;
-    const string bindingText = test::EngineShaderText::read( "binding.hlsli" );
+    const string bindingText = test::EngineShaderText::read( "binding/binding.hlsli" );
     SW_REQUIRE_FALSE( bindingText.empty() );
 
     const string_view text( bindingText );

@@ -1481,7 +1481,7 @@ namespace sw
             varyingFill.append( "    return varyings;\n}\n\n" );
         }
         // 후처리 그래프는 풀스크린 뼈대(post_process_material_graph.hlsli)로 낸다 — 표면 뼈대(정점 · 패스 · 깊이)를 거치지 않는다(언리얼 Material Domain).
-        const utf8* const pSkeleton = session._bPostProcess ? "post_process_material_graph" : "material_graph";
+        const utf8* const pSkeleton = session._bPostProcess ? "post/post_process_material_graph" : "material/material_graph";
         const utf8* const pOutput   = session._bPostProcess ? "PostProcessGraphOutput" : "MaterialGraphOutput";
         // 손으로 쓴 함수는 뼈대 뒤(PixelContext 가 선 뒤), 평가 함수 앞이다. 없으면 생성물이 전과 같다.
         hlsl.append( "#include \"" ).append( pSkeleton ).append( ".hlsli\"\n\n" ).append( varyingFill ).append( session._functions ).append( pOutput ).append( " evaluateMaterialGraph( PixelContext context )\n{\n" );

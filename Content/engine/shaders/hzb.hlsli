@@ -10,8 +10,9 @@
 #ifndef SW_ENGINE_HZB_HLSLI
 #define SW_ENGINE_HZB_HLSLI
 
-#include "binding_slots.hlsli"
 #include "shader_shared.hlsli"
+
+#include "binding/binding_slots.hlsli"
 #if defined( __cplusplus )
     #include "Engine/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(min · max · saturate)의 C++ 판
 #endif

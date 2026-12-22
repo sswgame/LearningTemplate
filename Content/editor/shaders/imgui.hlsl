@@ -11,7 +11,7 @@
 #elif MATERIAL_TEXTURE_COUNT != 1
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 
 static const uint kImGuiVertexWords = 5u; // ImDrawVert 하나 = uint 다섯(TestImGuiRendererShader 가 이 줄을 읽어 sizeof( ImDrawVert ) 와 견준다)
 

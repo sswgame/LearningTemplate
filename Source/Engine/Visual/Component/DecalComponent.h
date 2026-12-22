@@ -14,9 +14,8 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
-#include "binding_slots.hlsli"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "binding/binding_slots.hlsli"
 
 namespace sw
 {

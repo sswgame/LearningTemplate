@@ -288,7 +288,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ObjectPositionOpensVaryingOnlyWhenRead 
     MaterialGraphCompileResult result;
     SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
     const size_t switchAt   = result._hlsl.find( kSwitch );
-    const size_t skeletonAt = result._hlsl.find( "#include \"material_graph.hlsli\"" );
+    const size_t skeletonAt = result._hlsl.find( "#include \"material/material_graph.hlsli\"" );
     const size_t fillAt     = result._hlsl.find( "MaterialVaryings computeMaterialVaryings( VertexContext context )" );
     SW_EXPECT_TRUE( switchAt != string::npos && skeletonAt != string::npos && switchAt < skeletonAt && skeletonAt < fillAt && fillAt != string::npos );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "    nointerpolation float3 _objectPosition : TEXCOORD8;\n    float3 _localNormal : TEXCOORD9;\n" ) );
@@ -346,11 +346,11 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PostProcessGraphUsesTheFullscreenSkelet
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
     SW_EXPECT_TRUE( result._bPostProcess );
-    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "#include \"post_process_material_graph.hlsli\"" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "#include \"post_process_material_graph_main.hlsli\"" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "#include \"post/post_process_material_graph.hlsli\"" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "#include \"post/post_process_material_graph_main.hlsli\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "PostProcessInput::sampleSceneColor( context._uv )" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._opacity = " ) );
-    SW_EXPECT_FALSE( StringUtil::contains( result._hlsl, "#include \"material_graph_main.hlsli\"" ) ); // 표면 뼈대를 거치지 않는다
+    SW_EXPECT_FALSE( StringUtil::contains( result._hlsl, "#include \"material/material_graph_main.hlsli\"" ) ); // 표면 뼈대를 거치지 않는다
     const string text = MaterialGraphCompileResult::makeMaterialText( result, "test", "x", "y" );
     SW_EXPECT_TRUE( StringUtil::contains( text, "MATERIAL_DOMAIN_POST_PROCESS" ) );
     SW_EXPECT_FALSE( StringUtil::contains( text, "MATERIAL_DOMAIN_SURFACE" ) || StringUtil::contains( text, "FogMode" ) );

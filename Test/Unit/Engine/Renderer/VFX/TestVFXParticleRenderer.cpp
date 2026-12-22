@@ -60,7 +60,7 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
 /** @brief [VFXParticleRendererTest] GPU 정렬 한도(C++ 로드 검사)와 정렬 셰이더의 워크그룹 크기가 같고, 셰이더의 모드 값이 VFXSortMode 와 같다(PS-3 계약). */
 SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
 {
-    const string sortText = test::EngineShaderText::read( "vfx_particle_sort.hlsl" );
+    const string sortText = test::EngineShaderText::read( "vfx/vfx_particle_sort.hlsl" );
     SW_REQUIRE_FALSE( sortText.empty() );
     // 한도는 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 정렬 셰이더가 그 정의를 넘기는지만 본다.
     SW_EXPECT_TRUE( findTokenAfter( sortText, "#define SW_SORT_MAX_ELEMENTS" ) == "SW_GPU_SORT_GROUP_ELEMENTS" );

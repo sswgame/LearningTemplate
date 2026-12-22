@@ -115,9 +115,10 @@ SW_MATERIAL_END
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
-#include "material_functions.hlsli"
-#include "material_shader.hlsli"
 #include "normal_map.hlsli"
+
+#include "material/material_functions.hlsli"
+#include "material/material_shader.hlsli"
 
 /** @brief 무늬 한 점의 결과 — 둘째 색 비율, 범프 높이(1 = 칸 위, 0 = 홈 바닥), 칸마다의 밝기 흔들림(0.5 중립). */
 struct EnvironmentPattern
@@ -340,4 +341,4 @@ SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface sur
 }
 #endif
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

@@ -15,7 +15,7 @@
 #ifndef SW_ENGINE_LIGHTING_HLSLI
 #define SW_ENGINE_LIGHTING_HLSLI
 
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 
 // 씬 라이트 한 개(LightData)의 정의는 light_data.hlsli 하나다 — 컴퓨트(light_grid.hlsl)도 같은 파일을 쓴다. float4 로만 채운 이유는 그 파일 머리 주석.
 #include "light_data.hlsli"

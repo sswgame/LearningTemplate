@@ -51,7 +51,8 @@ SW_MATERIAL_END
     #define SW_MATERIAL_USES_TANGENT
 #endif
 #include "hair_shading.hlsli"
-#include "material_shader.hlsli"
+
+#include "material/material_shader.hlsli"
 
 /** @brief 가닥 좌표 s(뿌리 0 → 끝 1)입니다. */
 float computeStrandCoordinate( MaterialData material, float2 uv )
@@ -122,4 +123,4 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 }
 #endif
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

@@ -7,10 +7,11 @@
  *          원본은 네이티브(DX12 · Vulkan)는 bindless 번호, 에뮬(DX11)은 SourceColor 칸이다. 크기가 같은 옮김이라 걸러 읽지 않고 텍셀을 그대로 읽는다.
  */
 #define SW_OWN_ROOT_CONSTANTS 1
-#include "binding.hlsli"
 #include "display_encode.hlsli"
 #include "fullscreen.hlsli"
 #include "root_constant_blocks.hlsli"
+
+#include "binding/binding.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     DisplayEncodeRootConstants g_Root;

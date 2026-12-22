@@ -367,7 +367,7 @@ SW_TEST_CASE( ModelImportConfigTest, SingleFilePatternIsRejected )
 {
     SW_EXPECT_LOG( "AssetImportConfig.SingleFilePattern" );
     sw::editor::ModelImportConfig config;
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["raw/common/models/kaykit/skeleton_minion.glb"] } } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["raw/common/models/kaykit/skeleton/skeleton_minion.glb"] } } ] })" ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
     SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["raw/common/models/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })" ) );
 }

@@ -14,7 +14,7 @@ SW_MATERIAL_BEGIN
 SW_MATERIAL_END
 
 #define SW_MATERIAL_GRAPH_EMISSIVE
-#include "material_graph.hlsli"
+#include "material/material_graph.hlsli"
 
 MaterialGraphOutput evaluateMaterialGraph( PixelContext context )
 {
@@ -53,4 +53,4 @@ MaterialGraphOutput evaluateMaterialGraph( PixelContext context )
     return output;
 }
 
-#include "material_graph_main.hlsli"
+#include "material/material_graph_main.hlsli"

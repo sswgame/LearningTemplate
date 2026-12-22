@@ -1,5 +1,6 @@
-#include "binding.hlsli"
 #include "fullscreen.hlsli"
+
+#include "binding/binding.hlsli"
 
 /**
  * shadow_cache_restore.hlsl — 그림자 캐시 복원(RenderPassKind::ShadowCacheRestore).

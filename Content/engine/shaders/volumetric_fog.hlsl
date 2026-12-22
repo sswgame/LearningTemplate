@@ -1,8 +1,9 @@
-#include "binding.hlsli"
 #include "fog_common.hlsli"
 #include "fullscreen.hlsli"
 #include "lighting.hlsli"
 #include "local_fog_volume_data.hlsli"
+
+#include "binding/binding.hlsli"
 
 /**
  * volumetric_fog.hlsl — 볼륨 안개의 froxel 패스 둘(RenderPassKind::VolumetricFog · VolumetricFogIntegrate). 언리얼 Volumetric Fog(Wronski 2014)와 같은 구조다:

@@ -1,8 +1,9 @@
 // motion_blur_neighbor_max.hlsl — 모션 블러 이웃 최대 속도(NeighborMax). 타일마다 자기와 이웃 여덟 타일의 TileMax 중 가장 긴 속도를 낸다 —
 // 빠른 물체의 흐림이 자기 타일 밖(윤곽 바깥)으로 번질 수 있게 한다. McGuire 외 2012 의 NeighborMax, 언리얼 · 유니티 HDRP 모션 블러의 같은 단계다.
 // 입력(VelocityTileMax)은 원본 역할(SourceColor)로 걸리고, 출력(VelocityNeighborMax)은 같은 타일 크기다. 모션 블러(motion_blur.hlsl)가 그 방향으로 흐린다.
-#include "binding.hlsli"
 #include "fullscreen.hlsli"
+
+#include "binding/binding.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {

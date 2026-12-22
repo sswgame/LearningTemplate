@@ -180,15 +180,15 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
         return AssetDatabase::build( listFile, rules, outListIssue );
     };
     vector<AssetIdentityIssue> listIssue;
-    const AssetDatabase        database = scan( "kaykit/knight", listIssue );
+    const AssetDatabase        database = scan( "kaykit/knight/knight", listIssue );
     const AssetDatabase        moved    = scan( "people/hero", listIssue );
     SW_EXPECT_TRUE( listIssue.empty() );
     SW_EXPECT_EQUAL( size_t{ 4 }, database.getCount() ); // 원본 · 산출물 둘 · 손으로 적은 표
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight.mesh" ), database.findPath( mesh ).value_or( string{} ) );
-    SW_EXPECT_EQUAL( string( "common/materials/kaykit/knight/mi_eyes.material" ), database.findPath( eyes ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight.mesh" ), database.findPath( mesh ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/materials/kaykit/knight/knight/mi_eyes.material" ), database.findPath( eyes ).value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "common/models/people/hero.mesh" ), moved.findPath( mesh ).value_or( string{} ) );
     SW_EXPECT_FALSE( database.findPath( AssetGUID::fromName( source, ".mesh" ) ).has_value() ); // 이름에서 짐작하지 않는다
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
     SW_EXPECT_FALSE( database.findGUID( "common/materials/imported/00ff.material" ).has_value() );
 }
 
@@ -201,17 +201,17 @@ SW_TEST_CASE( AssetDatabaseTest, OutputGUIDComesFromTheSourceName )
     const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();
     const AssetGUID                 source = AssetGUID::create();
     const vector<AssetIdentityFile> listFile{
-        { "raw/common/models/kaykit/knight.glb", {} },
-        { "raw/common/models/kaykit/knight.glb.meta", AssetMeta::makeText( "raw/common/models/kaykit/knight.glb", source ) },
-        { "common/models/kaykit/knight.mesh", {} },
+        { "raw/common/models/kaykit/knight/knight.glb", {} },
+        { "raw/common/models/kaykit/knight/knight.glb.meta", AssetMeta::makeText( "raw/common/models/kaykit/knight/knight.glb", source ) },
+        { "common/models/kaykit/knight/knight.mesh", {} },
         { "common/models/kaykit/orphan.mesh", {} }, // 원본이 없다
     };
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
-    const optional<AssetGUID>  mesh     = database.findGUID( "common/models/kaykit/knight.mesh" );
+    const optional<AssetGUID>  mesh     = database.findGUID( "common/models/kaykit/knight/knight.mesh" );
     SW_REQUIRE_TRUE( mesh.has_value() );
     SW_EXPECT_TRUE( *mesh == AssetGUID::fromName( source, ".mesh" ) );
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight.mesh" ), rules.makeOutputID( "raw/common/models/kaykit/knight.glb", ".mesh" ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight.mesh" ), rules.makeOutputID( "raw/common/models/kaykit/knight/knight.glb", ".mesh" ).value_or( string{} ) );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingMeta, "common/models/kaykit/orphan.mesh" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, listIssue.size() );
 }

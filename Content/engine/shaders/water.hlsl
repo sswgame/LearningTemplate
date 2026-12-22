@@ -52,7 +52,8 @@ static const float kReflectionHitThickness  = 0.5f;  // m — 걸음 길이가 �
 static const float kReflectionEdgeFade      = 0.1f;  // 화면 가장자리에서 반사가 옅어지는 폭(uv)
 #include "gerstner.hlsli"
 #include "mask_volume.hlsli"
-#include "scene_refraction.hlsli"
+
+#include "scene/scene_refraction.hlsli"
 
 // water.material 의 프로퍼티와 같은 이름 · 타입이다.
 SW_MATERIAL_BEGIN
@@ -87,8 +88,8 @@ struct MaterialVaryings
     float2 _flow : TEXCOORD12;
     float3 _waveNormal : TEXCOORD13; // 거스트너 파도의 노멀(정규화 전 — 메시 노멀이 아니다)
 };
-#include "material_functions.hlsli"
-#include "material_shader.hlsli"
+#include "material/material_functions.hlsli"
+#include "material/material_shader.hlsli"
 
 /** @brief 거스트너 파도 넷(머티리얼 프로퍼티)입니다. */
 GerstnerWaves loadWaves( MaterialData material )
@@ -356,4 +357,4 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     return bMasked ? float4( 0.0f, 0.0f, 0.0f, 0.0f ) : float4( color, alpha );
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

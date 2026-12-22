@@ -12,9 +12,10 @@
  * 바인딩 계약: 엔진 상수 g_SSRParams(세기, 최대 거리 m, 두께 m, 최대 거칠기) · g_SSRHZBParams(xy HZB 를 지은 깊이 사각형 px, z 밉 수), HZB 피라미드 t11(SW_SLOT_PASS_SRV),
  * 입력 역할 SceneColorCopy · SceneDepth · GBufferNormal · GBufferAlbedo(필수 — 알파가 셰이딩 모델) · GBufferMaterial(선택). HZB 가 없는 프레임은 C++ 가 패스를 그리지 않는다.
  */
-#include "binding.hlsli"
 #include "fullscreen.hlsli"
 #include "hzb.hlsli"
+
+#include "binding/binding.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( float2, g_SSRHZB, SW_SLOT_PASS_SRV );
 

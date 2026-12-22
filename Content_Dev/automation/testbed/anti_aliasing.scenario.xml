@@ -5,11 +5,11 @@
   위 한도(maxDiffering)로 그림 전체가 깨지지 않았는지도 본다. 골든은 통합 때 뜬다.
   합친 판과 단계 판(forward_pipeline_staged.xml)의 FXAA 그림이 같은지도 본다. 두 판의 차례(FXAA → 블룸 → 외곽선 → 톤맵)가 어긋나면 가장자리 화소가 갈린다.
   포워드 시간 업스케일: 품질 low(렌더 배율 0.5)에서 TAA 가 출력 해상도로 키운 그림이 배율 1 과 거의 같아야 한다. 출력 공간 패스가 렌더 크기로 그리면 한 귀퉁이만 남아 크게 갈린다.
-  결정적: 애니메이션 없는 무대(maps/render_test_3d), 고정 프레임 시간, 카메라는 순간이동으로만 둔다. 사진마다 렌더 안정(TAA 누적 · 노출)을 기다린다.
+  결정적: 애니메이션 없는 무대(maps/render/render_test_3d), 고정 프레임 시간, 카메라는 순간이동으로만 둔다. 사진마다 렌더 안정(TAA 누적 · 노출)을 기다린다.
   실행: ctest -R Scenario.game.testbed.antialiasing
 -->
 <Scenario name="game.testbed.anti_aliasing" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/maps/render_test_3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="dev/maps/render/render_test_3d.scene.xml"/>
 	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다 — 기준 상태(높음)로 못 박는다 -->
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
@@ -26,7 +26,7 @@
 	<Screenshot file="aa_fxaa.ppm"/>
 
 	<!-- 단계 판 — 블룸 · 외곽선을 패스마다 그리고 FXAA 는 블룸 패스 앞머리에서 한다. 중간 타깃(RGBA16F) 반올림 차이만 남아야 한다. -->
-	<Variable name="gv_renderPipeline" value="engine/pipeline/forward_pipeline_staged.xml"/>
+	<Variable name="gv_renderPipeline" value="engine/pipeline/forward/forward_pipeline_staged.xml"/>
 	<WaitRenderStable/>
 	<Screenshot file="aa_fxaa_staged.ppm"/>
 	<Variable name="gv_renderPipeline" value=""/>

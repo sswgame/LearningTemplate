@@ -12,9 +12,8 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetIO.h"
 
-#include "binding_slots.hlsli"
-
 #include "Foundation/Reflection/ReflectionValidation.h"
+#include "binding/binding_slots.hlsli"
 
 namespace sw
 {

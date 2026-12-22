@@ -17,8 +17,9 @@
 #include "Engine/Graphics/Lighting/LensFlareAsset.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 
-#include "binding_slots.hlsli"
 #include "lens_flare_sprite.hlsli"
+
+#include "binding/binding_slots.hlsli"
 
 namespace sw
 {

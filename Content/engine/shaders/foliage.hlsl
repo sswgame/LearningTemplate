@@ -48,7 +48,7 @@ struct MaterialVaryings
     nointerpolation float _alphaCutoff : TEXCOORD10; // 머티리얼 알파 컷오프(픽셀은 머티리얼을 읽지 않는다)
 #endif
 };
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 
 /**
  * @brief 위치를 [0, 1) 로 섞는다 — 인스턴스마다 다른 흔들림 위상.
@@ -141,4 +141,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

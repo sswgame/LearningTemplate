@@ -21,9 +21,10 @@
  * 바인딩 계약: 엔진 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 공중 원근 LUT(역할 SkyAerialPerspective, 선택),
  * froxel 누적(역할 FogVolume, 볼륨이 켜진 뷰만 걸린다).
  */
-#include "binding.hlsli"
 #include "fog_common.hlsli"
 #include "fullscreen.hlsli"
+
+#include "binding/binding.hlsli"
 
 /**
  * @brief 화면 칸 쌍선형으로 읽은 조각 @p slice 의 누적 값입니다(조각 끝까지의 산란과 투과율). @p slice 가 -1 이면 시작(산란 0, 투과율 1)이다.

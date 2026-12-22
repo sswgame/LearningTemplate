@@ -201,7 +201,7 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
         if ( info._pShaderDefine == nullptr )
             continue;
         ++viewModeDefineCount;
-        Internal::expectDefineUsed( "engine/shaders/binding_output.hlsli", info._pShaderDefine, getEnumName( renderViewMode ) );
+        Internal::expectDefineUsed( "engine/shaders/binding/binding_output.hlsli", info._pShaderDefine, getEnumName( renderViewMode ) );
     }
     SW_EXPECT_TRUE( viewModeDefineCount > 10u );
 }

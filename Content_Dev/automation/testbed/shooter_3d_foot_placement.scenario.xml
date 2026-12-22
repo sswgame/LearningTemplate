@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  사격장 발 디딤 — 몸 리그(common/rigs/ubc_player_body.rig.xml 의 FootPlacement 노드 Feet)가 물리 광선으로 땅 높이를 읽어 발을 올리는지 본다.
+  사격장 발 디딤 — 몸 리그(common/rigs/ubc/ubc_player_body.rig.xml 의 FootPlacement 노드 Feet)가 물리 광선으로 땅 높이를 읽어 발을 올리는지 본다.
   무대는 maps/footplacement.scene.xml(아레나 + 계단 두 칸, 윗면 0.12 · 0.24 m). 슈터 몸은 늘 y = 0 에 서므로 발 높이 보정(감시 값 Rig.Output 의
   Feet.foot_offset_0 · _1)이 곧 발밑 윗면 높이다(max_raise 0.35 안). 골반은 낮은 발만큼만 내리므로 두 발이 다 올라가면 0 이다(pelvis_offset).
   걸음: 시작 (0, -16) 에서 +Z 로 걷는다(_walkSpeed 5.5 m/s — 프레임마다 0.092 m). 27 프레임이면 첫 칸 가운데(z ≈ -13.5), 24 프레임 더 가면 둘째 칸 가운데(z ≈ -11.3)다.
