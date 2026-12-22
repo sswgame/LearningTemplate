@@ -423,7 +423,7 @@ namespace sw
         return changedCount;
     }
 
-    uint32 SceneTransformHierarchy::applyQueuedWriteSlots( GameObjectManager& /*manager*/ )
+    uint32 SceneTransformHierarchy::applyQueuedWriteSlots()
     {
         // 틱 큐의 대상은 같은 `tick()` 안에서 쌓이고 적용되므로 건이 든 `_pTarget` 을 믿는다(핸들을 다시 풀지 않는다).
         _listOrderedWrite.clear();
@@ -495,7 +495,7 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Scene.tick.pendingSlotApply" );
             changedCount += applyPendingSlots( registry );
         }
-        changedCount += applyQueuedWriteSlots( manager );
+        changedCount += applyQueuedWriteSlots();
         mergeQueuedDirtyRoots();
         clearQueuedWrites();
         if ( changedCount > 0 )

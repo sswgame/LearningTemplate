@@ -359,32 +359,19 @@ namespace sw
         { self.registerSubTick( group, subTickID, phase, priority, interval ); } ) ) )
             return makeTickHandle( subTickID );
 
-        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
+        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
+        if ( pInfo == nullptr )
         {
-            pInfo->_interval = interval;
-            pInfo->_group    = group;
-            pInfo->_phase    = phase;
-            pInfo->_priority = priority;
-            pInfo->_bActive  = SW_TRUE;
-            setSubTickRunnable( subTickID, true );
-            if ( _pOwner != nullptr )
-                _pOwner->markTickOrderDirty();
-            return makeTickHandle( subTickID );
+            pInfo             = &_listSubTick.emplace_back();
+            pInfo->_subTickID = subTickID;
         }
-
-        SubTickRecord newInfo{};
-        newInfo._subTickID = subTickID;
-        newInfo._interval  = interval;
-        newInfo._group     = group;
-        newInfo._phase     = phase;
-        newInfo._priority  = priority;
-        newInfo._bActive   = SW_TRUE;
-        _listSubTick.push_back( std::move( newInfo ) );
+        pInfo->_interval = interval;
+        pInfo->_group    = group;
+        pInfo->_phase    = phase;
+        pInfo->_priority = priority;
+        pInfo->_bActive  = SW_TRUE;
         setSubTickRunnable( subTickID, true );
-
-        if ( _pOwner != nullptr )
-            _pOwner->markTickOrderDirty();
-
+        markOwnerTickOrderDirty();
         return makeTickHandle( subTickID );
     }
 
@@ -407,8 +394,7 @@ namespace sw
         if ( index.has_value() == false )
             return false;
         VectorUtil::removeAt( _listSubTick, static_cast<size_t>( *index ) );
-        if ( _pOwner != nullptr )
-            _pOwner->markTickOrderDirty();
+        markOwnerTickOrderDirty();
         return true;
     }
 
@@ -447,13 +433,11 @@ namespace sw
             if ( prerequisite._kind == kind )
                 return true;
             prerequisite._kind = kind; // 같은 간선의 종류만 바뀌었다 — 스테이지가 레벨 · 태스크 간선을 다시 가른다
-            if ( _pOwner != nullptr )
-                _pOwner->markTickOrderDirty();
+            markOwnerTickOrderDirty();
             return true;
         }
         pInfo->_listPrerequisite.push_back( SubTickPrerequisite{ prerequisiteHandle, kind } );
-        if ( _pOwner != nullptr )
-            _pOwner->markTickOrderDirty();
+        markOwnerTickOrderDirty();
         return true;
     }
 
@@ -474,8 +458,7 @@ namespace sw
                 if ( info._listPrerequisite[index]._handle != prerequisiteHandle )
                     continue;
                 VectorUtil::removeAt( info._listPrerequisite, static_cast<size_t>( index ) );
-                if ( _pOwner != nullptr )
-                    _pOwner->markTickOrderDirty();
+                markOwnerTickOrderDirty();
                 return true;
             }
             return false;
@@ -498,8 +481,7 @@ namespace sw
         if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
         {
             pInfo->_bActive = bActive ? SW_TRUE : SW_FALSE;
-            if ( _pOwner != nullptr )
-                _pOwner->markTickOrderDirty();
+            markOwnerTickOrderDirty();
         }
     }
 
@@ -575,13 +557,23 @@ namespace sw
         if ( _bCanEverTick == newValue )
             return;
         _bCanEverTick = newValue;
+        markOwnerTickOrderDirty();
+    }
+
+    void Component::markOwnerTickOrderDirty() const
+    {
         if ( _pOwner != nullptr )
             _pOwner->markTickOrderDirty();
     }
 
+    GameObjectManager* Component::findOwnerManagerUnchecked() const
+    {
+        return _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr;
+    }
+
     bool Component::deferIfStructureFrozen( Delegate<void( Component& )> func )
     {
-        GameObjectManager* pManager = ( _pOwner != nullptr ) ? _pOwner->_pOwnerManager : nullptr; // 틱 중에 부른다(구조 변경 큐) — getMutableManager 의 틱 단언을 지나지 않는다
+        GameObjectManager* const pManager = findOwnerManagerUnchecked();
         if ( pManager == nullptr || pManager->isStructuralMutationFrozen() == false )
             return false;
         pManager->deferStructuralChange( getHandle(), std::move( func ) );
@@ -637,14 +629,14 @@ namespace sw
 
     void Component::recordDerived( GameObject& derived, DerivedKey key ) const
     {
-        GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr; // 틱 중 스폰(구조 변경 큐)도 적는다 — getMutableManager 의 틱 단언을 지나지 않는다
+        GameObjectManager* const pManager = findOwnerManagerUnchecked();
         if ( pManager != nullptr )
             pManager->recordDerivedSpawn( derived, *this, key );
     }
 
     GameObject* Component::spawnDerived( string_view prefabPath, DerivedKey key, const utf8* pInstanceName ) const
     {
-        GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr;
+        GameObjectManager* const pManager = findOwnerManagerUnchecked();
         if ( pManager == nullptr || prefabPath.empty() )
             return nullptr;
         GameObject* const pObject = PrefabCache::spawnInScene( *pManager, prefabPath, SpawnLifetime::Derived, pInstanceName );
@@ -655,7 +647,7 @@ namespace sw
 
     bool Component::hasRestoredDerivedState( DerivedKey key ) const
     {
-        const GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr;
+        const GameObjectManager* const pManager = findOwnerManagerUnchecked();
         return pManager != nullptr && pManager->hasRestoredDerivedState( *this, key );
     }
 } // namespace sw

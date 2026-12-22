@@ -238,7 +238,7 @@ namespace sw
         /** @brief 대기 슬롯 목록을 이어 붙인 번호 공간을 고르게 나눠 적용합니다(`applyTickWrites` 의 앞 절반). 바뀐 슬롯 수를 반환합니다. */
         uint32 applyPendingSlots( PrimitiveRegistry& registry );
         /** @brief 쓰기 큐를 대상 단위로 정렬하고 분할해 적용합니다(`applyTickWrites` 의 뒤 절반). 바뀐 건수를 반환합니다. */
-        uint32 applyQueuedWriteSlots( GameObjectManager& manager );
+        uint32 applyQueuedWriteSlots();
         /** @brief 정렬한 틱 큐 건 [start, end) 를 순서대로 적용합니다. 워커에서 불립니다. 대상은 건이 가진 `_pTarget` 입니다. */
         static uint32 applyOrderedWrites( const OrderedTickWrite* pOrdered, uint32 start, uint32 end );
 
