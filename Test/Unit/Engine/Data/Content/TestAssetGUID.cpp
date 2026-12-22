@@ -35,7 +35,7 @@ SW_TEST_CASE( AssetGUIDTest, FromNameIsDeterministicAndDistinct )
 {
     const AssetGUID first = AssetGUID::fromName( "common/models/kaykit/knight/knight/knight.skeleton.xml" );
     SW_EXPECT_TRUE( first == AssetGUID::fromName( "common/models/kaykit/knight/knight/knight.skeleton.xml" ) );
-    SW_EXPECT_TRUE( first == AssetGUID::fromName( "Common/Models/KayKit/Knight/Knight.skeleton.xml" ) );
+    SW_EXPECT_TRUE( first == AssetGUID::fromName( "Common/Models/KayKit/Knight/Knight/Knight.skeleton.xml" ) );
     SW_EXPECT_TRUE( first != AssetGUID::fromName( "common/models/kaykit/knight/knight/knight.animset.xml" ) );
     SW_EXPECT_TRUE( first != AssetGUID::fromName( "common/models/kaykit/rogue/rogue.skeleton.xml" ) );
     const optional<AssetGUID> parsed = AssetGUID::tryParse( first.toString() );

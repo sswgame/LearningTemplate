@@ -1,6 +1,6 @@
 /**
  * @file ShooterAutoAimControllerComponent.h
- * @brief 사격장 의 자동 플레이 — 플레이어 폰에 빙의하는 AI 조종자의 감각입니다. 판단(돌기 · 겨누기 · 쏘기 · 무기 고르기)은 행동 트리 데이터(`data/ai/autoaim.bt.xml`)입니다.
+ * @brief 사격장 의 자동 플레이 — 플레이어 폰에 빙의하는 AI 조종자의 감각입니다. 판단(돌기 · 겨누기 · 쏘기 · 무기 고르기)은 행동 트리 데이터(`ai/shooter_3d/auto_aim.bt.xml`)입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

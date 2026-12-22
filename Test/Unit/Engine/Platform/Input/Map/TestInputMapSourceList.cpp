@@ -81,7 +81,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 SW_TEST_CASE( InputMapSourceListTest, DifferentLayersMayShareAKey )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "otherlayer" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "other_layer"} ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == Util::firstSlot( map, "Game.Fire" ) );
 
     const hashed_string gameplay( "Gameplay" );
@@ -102,7 +102,7 @@ SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
     SW_EXPECT_LOG( "InputMap.InputMapActionUsesSame" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "samelayer" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "same_layer" } ) ) );
     SW_EXPECT_TRUE( map.getActionNames().empty() );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getSourceCount() );
 }
@@ -113,7 +113,7 @@ SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
 SW_TEST_CASE( InputMapSourceListTest, LaterDiffCanResolveAnEarlierClash )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "samelayer", "unsnarl" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "same_layer", "unsnarl" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::G ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Game.Clash" ) == InputSlot::fromKey( Key::E ) );
 }
@@ -127,7 +127,7 @@ SW_TEST_CASE( InputMapSourceListTest, OneDiffPerAction )
     SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "unsnarl", "secondoverride" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "unsnarl", "second_override" } ) ) );
 }
 
 /**
@@ -139,7 +139,7 @@ SW_TEST_CASE( InputMapSourceListTest, DiffOfUnknownActionIsRejected )
     SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "badtarget" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "bad_target" } ) ) );
 }
 
 /**
@@ -150,7 +150,7 @@ SW_TEST_CASE( InputMapSourceListTest, ThresholdInAMapFileIsRejected )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "mapwide" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "map_wide" } ) ) );
 }
 
 /**
@@ -181,7 +181,7 @@ SW_TEST_CASE( InputMapSourceListTest, VirtualCursorIsCheckedAgainstAllSources )
 
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "cursorclash", "cursor" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "cursor_clash", "cursor" } ) ) );
 }
 
 /**
@@ -303,7 +303,7 @@ SW_TEST_CASE( InputMapSourceListTest, RemovingAnOverrideBecomesARemove )
 SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonFiles )
 {
     vector<AssetID> listAsset;
-    for ( const utf8* pName : { "move", "traversal", "look", "camera", "camerapan", "cameraorbit", "menu", "time", "fastforward", "interact" } )
+    for ( const utf8* pName : { "move", "traversal", "look", "camera", "camera_pan", "camera_orbit", "menu", "time", "fast_forward", "interact" } )
     {
         fixed_string<constant::buffer::kMax64> fileName;
         formatTruncated( fileName, "%#.input.xml", pName );

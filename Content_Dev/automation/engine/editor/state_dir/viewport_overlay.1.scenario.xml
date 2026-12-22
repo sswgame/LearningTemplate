@@ -2,7 +2,7 @@
 <!--
   에디터 시나리오 묶음 viewportoverlay(1/2) — 씬 뷰 오버레이 바(유니티 씬 뷰 Overlays): 보기 바는 처음에 위쪽 왼편(붙은 쪽 1)이다. 손잡이를 끌어 가운데에 놓으면
   떠 있는 바(0)가 되고 자리가 옮겨지며, 왼쪽 가장자리로 끌면 붙어(3) 세로로 쌓인다. 트랜스폼 바를 접고 도구 바를 숨긴 채 끝낸다(2/2 가 다시 켜서 본다).
-  실행: App.exe -EnableEditor -gv_editorStateDir=<빈 폴더> -scenario=dev/automation/engine/editor/viewportoverlay.1.scenario.xml -dx12
+  실행: App.exe -EnableEditor -gv_editorStateDir=<빈 폴더> -scenario=dev/automation/engine/editor/state_dir/viewport_overlay.1.scenario.xml -dx12
 -->
 <Scenario name="editor.viewport_overlay.1" fixedDelta="0.0166667" timeoutFrames="400" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>

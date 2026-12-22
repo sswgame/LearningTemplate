@@ -40,8 +40,9 @@ namespace
         }
 
         /**
-         * @brief @p assetPath 와 그 파일이 include 하는 같은 폴더 셰이더의 전처리 줄(`#` 줄과 `\` 로 이은 줄)을 @p inoutPreprocessorText 에 모읍니다. 주석 속 이름은 세지 않는다.
-         * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. 경로가 든 include(`Core/...h`)는 C++ 공유 헤더라 따라가지 않는다.
+         * @brief @p assetPath 와 그 파일이 include 하는 셰이더의 전처리 줄(`#` 줄과 `\` 로 이은 줄)을 @p inoutPreprocessorText 에 모읍니다. 주석 속 이름은 세지 않는다.
+         * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. include 글은 컴파일러(`ShaderIncludeResolver`)처럼 `shaders` 루트 기준이고,
+         *          `.hlsl` · `.hlsli` 만 따라간다(`Core/...h` 는 C++ 공유 헤더다).
          */
         static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutVisited, string& inoutPreprocessorText )
         {
@@ -54,8 +55,8 @@ namespace
             string text;
             if ( AssetIO::readTextAsset( AssetID{ assetPath }, text ) == false )
                 return false;
-            const string_view folder     = string_view( assetPath ).substr( 0, assetPath.rfind( '/' ) + 1 );
-            bool              bReadAll   = true;
+            const string_view root       = string_view( assetPath ).substr( 0, assetPath.find( "shaders/" ) + string_view( "shaders/" ).size() );
+            bool             bReadAll   = true;
             bool              bContinued = false;
             size_t            begin      = 0;
             while ( begin < text.size() )
@@ -79,10 +80,10 @@ namespace
                     if ( trimmed.find( "include" ) != string_view::npos && quote != string_view::npos )
                     {
                         const string_view name    = trimmed.substr( quote + 1, trimmed.find( '"', quote + 1 ) - quote - 1 );
-                        const bool        bShader = name.find( '/' ) == string_view::npos && name.find( ".hlsl" ) != string_view::npos; // .hlsl · .hlsli
+                        const bool        bShader = name.find( ".hlsl" ) != string_view::npos; // .hlsl · .hlsli
                         if ( bShader )
                         {
-                            string includePath( folder.data(), folder.size() );
+                            string includePath( root.data(), root.size() );
                             includePath.append( name.data(), name.size() );
                             bReadAll = collectPreprocessorText( includePath, inoutVisited, inoutPreprocessorText ) && bReadAll;
                         }

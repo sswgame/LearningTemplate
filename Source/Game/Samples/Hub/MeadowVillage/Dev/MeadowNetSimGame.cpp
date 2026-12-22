@@ -27,7 +27,7 @@ namespace sw
     {
     public:
         static constexpr const utf8* kName         = "MeadowVillage: housing"; ///< `NetSimGameRegistry` 에 등록하는 이름
-        static constexpr const utf8* kMinigame     = "meadowvillage";          ///< 맵을 가진 미니게임(`minigames/meadowvillage.minigame.xml`)
+        static constexpr const utf8* kMinigame     = "meadowvillage";          ///< 맵을 가진 미니게임(`minigames/meadow_village/meadow_village.minigame.xml`)
         static constexpr float32     kViewTargetX  = 4.0f;                     ///< 밭과 집 부지 사이(m)
         static constexpr float32     kViewTargetZ  = -2.0f;                    ///< 집 부지(z -7 ~ -1)와 밭(z 0 ~ 2) 사이(m)
         static constexpr float32     kViewDistance = 24.0f;
