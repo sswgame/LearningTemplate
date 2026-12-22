@@ -218,6 +218,9 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     const RHIDescriptorIndex                bufferC  = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 7 }, RHITextureHandle{ 0 } } );
     // 낱개 해제(unregister)는 주인 목록에서도 빠진다 — 뒤의 파괴가 같은 번호를 두 번 놓지 않는다.
     SW_EXPECT_TRUE( registry.release( bufferB, RHIBindlessReuse::AfterFence ) );
+    registry.finishRelease( bufferB );
+    const RHIDescriptorIndex reusedB = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 10 }, RHITextureHandle{ 0 } } );
+    SW_EXPECT_EQUAL( bufferB, reusedB );
 
     vector<RHIDescriptorIndex> listReleased;
     registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&listReleased]( RHIDescriptorIndex index )
@@ -227,6 +230,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     SW_EXPECT_FALSE( registry.isLive( bufferA ) );
     SW_EXPECT_FALSE( registry.isLive( bufferC ) );
     SW_EXPECT_TRUE( registry.isLive( textureA ) );
+    SW_EXPECT_TRUE( registry.isLive( reusedB ) );
 
     // 두 번째 파괴 · 모르는 주인 · 빈 핸들은 아무것도 놓지 않는다.
     uint32     extraCount{ 0 };
@@ -249,9 +253,13 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     SW_EXPECT_EQUAL( 1u, extraCount );
     SW_EXPECT_FALSE( registry.isLive( textureA ) );
 
+    // 비운 표의 주인 목록에는 남은 번호가 없다 — 같은 번호를 다시 받은 새 주인은 옛 주인의 파괴에 놓이지 않는다.
     registry.clear();
+    const RHIDescriptorIndex fresh = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 11 }, RHITextureHandle{ 0 } } );
+    SW_EXPECT_EQUAL( reused, fresh );
     registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 8 }, countExtra );
-    SW_EXPECT_EQUAL( 1u, extraCount ); // 비운 표의 주인 목록에는 남은 번호가 없다
+    SW_EXPECT_EQUAL( 1u, extraCount );
+    SW_EXPECT_TRUE( registry.isLive( fresh ) );
 }
 
 /**
