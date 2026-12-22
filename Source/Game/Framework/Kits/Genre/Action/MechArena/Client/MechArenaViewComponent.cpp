@@ -28,10 +28,6 @@
 
 namespace sw
 {
-    class GameObjectManager;
-    class MechArenaGameModeComponent;
-    class MechArenaHUDViewModel;
-
     /**
      * @class MechArenaViewComponent
      * @brief `Move` 축과 액션을 디렉터에 넘기고 기체 · 탄 · HUD 를 맞춥니다. 점프 액션을 누른 채면 부유합니다.
@@ -40,6 +36,9 @@ namespace sw
              Tooltip = "Client side of a mech arena match: sends input commands to the Mech Arena Game Mode on the same object and shows mechs, projectiles and the HUD" )
     class MechArenaViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kDownedHeightRatio = 0.4f; ///< 다운된 기체의 높이 비율
+
     public:
         REFLECT_BODY();
 
@@ -94,13 +93,6 @@ namespace sw
         PROPERTY( Transient )
         vector<GameObjectHandle> _listProjectileView; ///< 꺼낸 탄 모습(판의 탄 목록 순서)
     };
-
-    namespace
-    {
-
-        /** @brief 다운된 기체의 높이 비율입니다. */
-        constexpr float32 kMechArenaDownHeightRatio = 0.4f;
-    } // namespace
 
     MechArenaViewComponent::MechArenaViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&MechArenaViewComponent::updateView, &MechArenaViewComponent::submitInput>() )
@@ -164,7 +156,7 @@ namespace sw
                 hideBody( manager, _listPilotBody[index] );
                 continue;
             }
-            const float32        height = pPilot->_state == MechPilotState::Down ? _mechHeight * kMechArenaDownHeightRatio : _mechHeight;
+            const float32        height = pPilot->_state == MechPilotState::Down ? _mechHeight * kDownedHeightRatio : _mechHeight;
             const float32        width  = pPilot->getMech()->_radius * 2.0f;
             MeshComponent* const pMesh  = placeBody( manager, _listPilotBody[index], director.getPilotPosition( pilot ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( width, height, width ) );
             if ( pMesh != nullptr )

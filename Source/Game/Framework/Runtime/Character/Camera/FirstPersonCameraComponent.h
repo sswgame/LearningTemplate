@@ -40,8 +40,10 @@ namespace sw
         /** @brief 반동을 줍니다. 피치를 올리고(위로 튄다) 요를 조금 흔듭니다(라디안). */
         void addRecoil( float32 pitchKick, float32 yawKick );
         void setAngles( float32 yaw, float32 pitch );
-        /** @brief 피치 한계(라디안)입니다. 기본 85°. */
-        /** @details 0 ~ 90° 밖이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
+        /**
+         * @brief 피치 한계(라디안)입니다. 기본 85°.
+         * @details 0 ~ 90° 밖이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다).
+         */
         [[nodiscard]] bool setMaxPitch( float32 maxPitch );
 
         float32 getYaw() const { return _yaw; }

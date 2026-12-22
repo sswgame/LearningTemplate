@@ -22,9 +22,6 @@
 
 namespace sw
 {
-    class ActionCombatGameModeComponent;
-    class GameObjectManager;
-
     /**
      * @class ActionCombatAvatarComponent
      * @brief `Move` 축 · 공격 · 대시 액션을 프레임마다 디렉터 입력 명령으로 넘기고 판을 그립니다.

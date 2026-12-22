@@ -787,11 +787,7 @@ namespace sw
 
     void ArenaGameModeComponent::updatePlayerRespawn( float32 deltaTime )
     {
-        bool bPlayerPresent = hasPendingUnit( ArenaUnitKind::Player );
-        for ( const ArenaUnit& unit : _listUnit )
-        {
-            bPlayerPresent = bPlayerPresent || unit._kind == ArenaUnitKind::Player;
-        }
+        const bool bPlayerPresent = hasPendingUnit( ArenaUnitKind::Player ) || VectorUtil::containsBy<&ArenaUnit::_kind>( _listUnit, ArenaUnitKind::Player );
         if ( bPlayerPresent )
         {
             _playerRespawn.reset();

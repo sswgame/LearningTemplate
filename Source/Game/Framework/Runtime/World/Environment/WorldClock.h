@@ -105,8 +105,10 @@ namespace sw
         void setPaused( bool bPaused ) { _bPaused = bPaused ? SW_TRUE : SW_FALSE; }
         /** @brief 배속이 음수이면 오류를 남기고 false 입니다(조용히 0 으로 맞추지 않습니다). */
         [[nodiscard]] bool setTimeScale( float32 timeScale );
-        /** @brief 그 날 그 시각으로 옮깁니다. 알림은 없으며 로드에 씁니다. */
-        /** @details 날이 음수이거나 시각이 [0, 24) 밖이면 오류를 남기고 false 입니다(맞추지 않습니다). */
+        /**
+         * @brief 그 날 그 시각으로 옮깁니다. 알림은 없으며 로드에 씁니다.
+         * @details 날이 음수이거나 시각이 [0, 24) 밖이면 오류를 남기고 false 입니다(맞추지 않습니다).
+         */
         [[nodiscard]] bool setTime( int32 day, float32 hour );
         /** @brief 다음 @p hour 시까지 건너뜁니다. 잠에 씁니다. 지나간 경계는 알립니다. 시각이 [0, 24) 밖이면 오류를 남기고 옮기지 않습니다(`setTime` 과 같다). */
         void advanceToHour( float32 hour );

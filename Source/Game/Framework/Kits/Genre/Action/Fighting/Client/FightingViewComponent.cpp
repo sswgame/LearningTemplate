@@ -23,10 +23,6 @@
 
 namespace sw
 {
-    class FightingGameModeComponent;
-    class FightingHUDViewModel;
-    class GameObjectManager;
-
     /**
      * @class FightingViewComponent
      * @brief `Move` 축을 넘패드 방향으로, 버튼 액션 누름을 카탈로그 버튼 비트로 바꿔 디렉터에 넘기고 두 몸 · HUD 를 맞춥니다.
