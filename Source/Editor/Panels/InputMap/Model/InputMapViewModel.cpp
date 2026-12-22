@@ -47,6 +47,8 @@ namespace sw::editor
         , _recordedBeginFrameCount{ 0 }
         , _capturingBindIndex{ 0 }
         , _conflictRevision{ 0 }
+        , _mapActionGlyph{}
+        , _glyphRevision{ 0 }
         , _pendingCaptureModifier{ Key::Unknown }
         , _bCapturingKey{ SW_FALSE }
         , _bCaptureNewBinding{ SW_FALSE }
@@ -167,6 +169,7 @@ namespace sw::editor
     {
         _pInputMap       = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
         _bConflictsFresh = SW_FALSE;            // 새 맵의 번호는 옛 맵과 우연히 같을 수 있다
+        _mapActionGlyph.clear();
         cancelKeyCapture();
         // 새 맵에 없는 액션을 든 채면 오른쪽 칸이 없는 액션의 "바인딩 없음" 을 보여 준다.
         if ( _pInputMap->hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
@@ -607,6 +610,26 @@ namespace sw::editor
                 return;
             }
         }
+    }
+
+    InputGlyphStyle InputMapViewModel::getActiveGlyphStyle() const
+    {
+        const InputSubsystem* pInput = _pInputMap->getInputManager();
+        return pInput != nullptr ? pInput->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
+    }
+
+    const string& InputMapViewModel::getOrCreateActionGlyph( const hashed_string& action, InputGlyphStyle style )
+    {
+        const uint32 revision = _pInputMap->getBindingRevision();
+        if ( _glyphRevision != revision )
+        {
+            _mapActionGlyph.clear();
+            _glyphRevision = revision;
+        }
+        string& glyph = _mapActionGlyph[action][static_cast<size_t>( style )];
+        if ( glyph.empty() )
+            glyph = InputGlyphResolver::findActionGlyph( *_pInputMap, action, style );
+        return glyph;
     }
 
     void InputMapViewModel::refreshConflicts()

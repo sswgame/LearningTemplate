@@ -212,12 +212,12 @@ namespace sw::editor
                 if ( bConflict )
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ActionConflictTip" ) );
                 // 키 글리프는 오른쪽 끝에 맞춘다 — 고정 폭으로 비워 두면 "[ LeftControl+... ]" 같은 긴 글리프가 잘린다.
-                const string glyphText = bDown ? string{ "DOWN" } : InputGlyphResolver::findActionGlyph( inputMap, actionName );
-                ImGui::SameLine( MathUtil::max( ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( glyphText.c_str() ).x - ImGui::GetStyle().ItemSpacing.x, 0.0f ) );
+                const utf8* pGlyphText = bDown ? "DOWN" : _document.getOrCreateActionGlyph( actionName, _document.getActiveGlyphStyle() ).c_str();
+                ImGui::SameLine( MathUtil::max( ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( pGlyphText ).x - ImGui::GetStyle().ItemSpacing.x, 0.0f ) );
                 if ( bDown )
-                    EditorThemeUtil::textSuccess( glyphText.c_str() );
+                    EditorThemeUtil::textSuccess( pGlyphText );
                 else
-                    ImGui::TextDisabled( "%s", glyphText.c_str() );
+                    ImGui::TextDisabled( "%s", pGlyphText );
             }
         }
     }
@@ -434,7 +434,7 @@ namespace sw::editor
         {
             ImGui::TextDisabled( "%s", LocalizedText::findEnum( style ) );
             ImGui::SameLine( nameWidth + ImGui::GetStyle().ItemSpacing.x * 2.0f ); // 가장 긴 이름 뒤에 맞춘다(고정 폭이면 글꼴에 따라 겹친다)
-            ImGui::TextUnformatted( InputGlyphResolver::findActionGlyph( _document.getInputMap(), action, style ).c_str() );
+            ImGui::TextUnformatted( _document.getOrCreateActionGlyph( action, style ).c_str() );
         }
     }
 

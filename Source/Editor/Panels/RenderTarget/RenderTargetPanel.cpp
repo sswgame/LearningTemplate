@@ -202,6 +202,7 @@ namespace sw::editor
         float32 exposure = _viewState._viewParams._exposure;
         if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Exposure" ), &exposure, -RenderTargetViewParams::kMaxExposure, RenderTargetViewParams::kMaxExposure, "%+.1f EV" ) )
             _viewModel.setExposure( exposure );
+        _viewModel.setExposureDragging( ImGui::IsItemActive() ); // 끄는 동안은 분포를 다시 세지 않는다
         EditorAutomationMarks::record( "renderTargets.exposure" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ExposureTip" ) );
     }

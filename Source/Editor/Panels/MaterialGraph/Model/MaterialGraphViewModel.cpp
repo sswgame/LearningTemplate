@@ -190,18 +190,24 @@ namespace sw::editor
         _nodeIDs.rebuild( listName ); // 지우기 · 되돌리기로 번호가 밀려도 남은 노드는 이름으로 옛 id 를 이어 받는다
         for ( size_t nodeIndex = 0; nodeIndex < _graph._listNode.size(); ++nodeIndex )
         {
-            const MaterialGraphNodeDef& node = _graph._listNode[nodeIndex];
-            NodePins&                   pins = _listNodePin[nodeIndex];
-            // 모르는 종류 · 읽지 못한 하위 그래프는 핀 없이 그린다 — 컴파일 문제가 노드에 이유를 붙인다.
-            (void)MaterialGraphCompileResult::collectNodePins( node, pins._listInput, pins._listOutput );
-            if ( pins._listInput.size() > kOutputPinBase || pins._listOutput.size() > kOutputPinBase )
-            {
-                SW_LOG_ERROR_ID( "MaterialGraphPanel.TooManyPins", "Material graph node '%#' has more than %# input or output pins - the rest are not shown", node._name, kOutputPinBase );
-                if ( pins._listInput.size() > kOutputPinBase )
-                    pins._listInput.resize( kOutputPinBase );
-                if ( pins._listOutput.size() > kOutputPinBase )
-                    pins._listOutput.resize( kOutputPinBase );
-            }
+            rebuildNodePins( nodeIndex );
+        }
+    }
+
+    void MaterialGraphViewModel::rebuildNodePins( size_t nodeIndex )
+    {
+        _bLinksDirty                     = SW_TRUE;
+        const MaterialGraphNodeDef& node = _graph._listNode[nodeIndex];
+        NodePins&                   pins = _listNodePin[nodeIndex];
+        // 모르는 종류 · 읽지 못한 하위 그래프는 핀 없이 그린다 — 컴파일 문제가 노드에 이유를 붙인다.
+        (void)MaterialGraphCompileResult::collectNodePins( node, pins._listInput, pins._listOutput );
+        if ( pins._listInput.size() > kOutputPinBase || pins._listOutput.size() > kOutputPinBase )
+        {
+            SW_LOG_ERROR_ID( "MaterialGraphPanel.TooManyPins", "Material graph node '%#' has more than %# input or output pins - the rest are not shown", node._name, kOutputPinBase );
+            if ( pins._listInput.size() > kOutputPinBase )
+                pins._listInput.resize( kOutputPinBase );
+            if ( pins._listOutput.size() > kOutputPinBase )
+                pins._listOutput.resize( kOutputPinBase );
         }
     }
 
@@ -388,7 +394,7 @@ namespace sw::editor
             value._value = string{ text };
             node._listValue.push_back( std::move( value ) );
         }
-        rebuildPins(); // 하위 그래프 입력 노드의 `Type` · `Name` 이 핀을 바꾼다
+        rebuildNodePins( nodeIndex ); // 하위 그래프 입력 노드의 `Type` · `Name` 이 그 노드의 핀을 바꾼다(핀은 노드 정의 하나로 정해진다)
         recordEdit( "Edit Material Graph Value", true );
     }
 
@@ -396,7 +402,7 @@ namespace sw::editor
     {
         if ( MaterialGraphViewModelInternal::assignAsset( _graph._listNode[nodeIndex], path ) == false )
             return; // 종류가 다른 에셋이다 — 칸이 이유를 남겼다
-        rebuildPins();
+        rebuildNodePins( nodeIndex );
         recordEdit( "Edit Material Graph Asset", true );
     }
 

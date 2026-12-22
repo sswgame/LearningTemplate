@@ -9,7 +9,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/RingBuffer.h"
+#include "Core/Container/array.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Subscription.h"
@@ -188,6 +190,10 @@ namespace sw::editor
         // 2) 액션 · 바인딩
         // ------------------------------------------------------------------------------
         const InputMap& getInputMap() const { return *_pInputMap; }
+        /** @brief 지금 활성 장치의 글리프 표기 종류입니다(입력 매니저가 없으면 키보드). */
+        InputGlyphStyle getActiveGlyphStyle() const;
+        /** @brief 액션의 키 표기입니다(`InputGlyphResolver::findActionGlyph`). 바인딩 번호가 같으면 만들어 둔 글을 돌려준다 — 목록이 프레임마다 부른다. */
+        const string& getOrCreateActionGlyph( const hashed_string& action, InputGlyphStyle style );
         /** @name 편집 — 맵을 고치는 길은 이 함수들뿐이라 저장하지 않은 표시를 빠뜨릴 수 없다. 실제로 바뀌었으면 true 입니다.
          *  @{ */
         void resetAllBindingsToDefault();
@@ -360,11 +366,14 @@ namespace sw::editor
         uint32                               _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
         uint32                               _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
         uint32                               _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
-        Key                                  _pendingCaptureModifier;  ///< 키 잡기 중 혼자 눌린 수식 키. 없으면 `Key::Unknown`
-        uint8                                _bCapturingKey      : 1;
-        uint8                                _bCaptureNewBinding : 1; ///< 키 잡기가 있는 바인딩을 바꾸지 않고 새 바인딩을 더한다
-        uint8                                _bPlotPaused        : 1;
-        uint8                                _bConflictsFresh    : 1; ///< `_listConflict` 가 `_conflictRevision` 의 맵에서 모은 것이다(맵을 바꿔 끼우면 꺼진다)
-        [[maybe_unused]] uint8               _reserved           : 4;
+        /** @brief 액션마다 표기 종류별 글입니다(빈 글은 아직 만들지 않은 칸 — 표기는 늘 `[ … ]` 다). */
+        unordered_map<hashed_string, array<string, 4>> _mapActionGlyph;
+        uint32                                         _glyphRevision;          ///< `_mapActionGlyph` 를 만든 바인딩 번호
+        Key                                            _pendingCaptureModifier; ///< 키 잡기 중 혼자 눌린 수식 키. 없으면 `Key::Unknown`
+        uint8                                          _bCapturingKey      : 1;
+        uint8                                          _bCaptureNewBinding : 1; ///< 키 잡기가 있는 바인딩을 바꾸지 않고 새 바인딩을 더한다
+        uint8                                          _bPlotPaused        : 1;
+        uint8                                          _bConflictsFresh    : 1; ///< `_listConflict` 가 `_conflictRevision` 의 맵에서 모은 것이다(맵을 바꿔 끼우면 꺼진다)
+        [[maybe_unused]] uint8                         _reserved           : 4;
     };
 } // namespace sw::editor

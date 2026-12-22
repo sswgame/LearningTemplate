@@ -82,6 +82,8 @@ namespace sw::editor
         void setChannel( RenderTargetChannel channel );
         /** @brief 색에 곱할 노출(EV)을 정합니다(스냅샷 이미지를 다시 만든다). */
         void setExposure( float32 exposure );
+        /** @brief 노출 슬라이더를 끄는 중인지 알립니다. 끄는 동안은 분포를 다시 세지 않고, 놓으면 이미지와 함께 다시 센다. */
+        void setExposureDragging( bool bDragging );
         /** @brief 읽어 볼 밉을 정합니다. 고른 타깃의 밉 수 밖이면 마지막 밉이다. 바뀌면 다시 읽는다. */
         void setMip( uint32 mip );
         /**
@@ -164,5 +166,6 @@ namespace sw::editor
         uint8 _bAutoRefresh;
         uint8 _bProbedPixel;
         uint8 _bHasHistogram; ///< `_histogram` 이 지금 스냅샷에서 센 것이다
+        uint8 _bExposureDragging;
     };
 } // namespace sw::editor

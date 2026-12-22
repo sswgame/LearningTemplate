@@ -53,6 +53,7 @@ namespace sw::editor
         , _bAutoRefresh{ SW_FALSE }
         , _bProbedPixel{ SW_FALSE }
         , _bHasHistogram{ SW_FALSE }
+        , _bExposureDragging{ SW_FALSE }
     {
     }
 
@@ -125,6 +126,13 @@ namespace sw::editor
     {
         _viewParams.setExposure( exposure );
         _bSnapshotImageDirty = SW_TRUE;
+    }
+
+    void RenderTargetViewModel::setExposureDragging( bool bDragging )
+    {
+        if ( _bExposureDragging != SW_FALSE && bDragging == false )
+            _bSnapshotImageDirty = SW_TRUE; // 미뤄 둔 분포를 센다
+        _bExposureDragging = bDragging ? SW_TRUE : SW_FALSE;
     }
 
     void RenderTargetViewModel::setMip( uint32 mip )
@@ -359,11 +367,14 @@ namespace sw::editor
     {
         const RenderTargetInfo* pSelected = findSelected();
         releaseSnapshotTexture();
-        _bHasHistogram = SW_FALSE;
         if ( pSelected == nullptr || hasSnapshot() == false )
+        {
+            _bHasHistogram = SW_FALSE;
             return;
-        // 분포는 색 그대로 보기(GPU 텍스처)에서도 센다 — 스냅샷은 고르면 늘 읽는다.
-        _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams ) ? SW_TRUE : SW_FALSE;
+        }
+        // 분포는 색 그대로 보기(GPU 텍스처)에서도 센다 — 스냅샷은 고르면 늘 읽는다. 노출을 끄는 동안은 지난 분포를 둔다(화소를 두 번 훑는다).
+        if ( _bExposureDragging == SW_FALSE )
+            _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams ) ? SW_TRUE : SW_FALSE;
 
         RenderTargetPreviewImage image{};
         if ( RenderTargetViewParams::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
