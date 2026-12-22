@@ -104,8 +104,14 @@ namespace sw
         if ( _held.isValid() && findHeld() == nullptr )
         {
             // 쥔 것이 지워졌다 — 놓을 것이 없으니 칸과 색인 항목만 비운다(다음 쥠까지 죽은 핸들이 색인에 남지 않게 한다).
-            setHeld( GameObjectHandle{} );
-            _heldUnloadSubscription.reset();
+            // 역색인(`OccupantIndex`)은 씬이 함께 쓰므로 틱 뒤 게임 스레드에서 고친다.
+            context.deferPostTickOnComponent( *this, []( GrabberComponent& component )
+            {
+                if ( component._held.isValid() == false || component.findHeld() != nullptr )
+                    return;
+                component.setHeld( GameObjectHandle{} );
+                component._heldUnloadSubscription.reset();
+            } );
         }
         if ( _grabIndex.has_value() == false )
             return;
