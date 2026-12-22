@@ -159,7 +159,8 @@ def find_category_problems(list_path: Sequence[str], table: Mapping[str, Any], f
             if prefix in seen_folder:
                 continue
             seen_folder.add(prefix)
-            if parent in table["_categoryRoots"] and folder not in categories and folder not in set_configuration:
+            is_top = any(parent == root or parent in {f"{root}{name}/" for name in set_configuration} for root in table["_categoryRoots"])
+            if is_top and folder not in categories and folder not in set_configuration:
                 list_problem.append(f"{prefix}: `Engine` 최상위에는 분류 폴더만 둔다 — {' · '.join(table['_engineCategories'])} 아래로 옮긴다(FolderLayout 2 절)")
             for suffix in suffixes:
                 base = folder.removesuffix(suffix)
@@ -334,8 +335,8 @@ class FolderLayoutRule(LintRule):
         set_folder = {"Source/Engine/Animation", "Source/Kits/Online"}
         list_category = find_category_problems(["Source/Engine/Animation/Core/a.h", "Source/Engine/a.h", "Source/Engine/Client/c.h", "Source/Kits/Online/OnlineCore/b.h"], category_table, set_folder.__contains__)
         assert list_category == [], list_category   # 음성: 분류 폴더 · 뿌리의 파일 · 형제 `Online/` 이 없는 OnlineCore
-        list_category = find_category_problems(["Source/Engine/AnimationCore/a.h", "Source/Engine/Animation/b.h"], category_table, set_folder.__contains__)
-        assert [line.split(":")[0] for line in list_category] == ["Source/Engine/AnimationCore/"] * 2, list_category   # 양성: 분류 밖 · 평행 폴더
+        list_category = find_category_problems(["Source/Engine/AnimationCore/a.h", "Source/Engine/Client/Renderer/b.h"], category_table, set_folder.__contains__)
+        assert [line.split(":")[0] for line in list_category] == ["Source/Engine/AnimationCore/"] * 2 + ["Source/Engine/Client/Renderer/"], list_category   # 양성: 분류 밖 · 평행 · 구성 폴더 안
 
         assert find_named_folder("Source/A/Dev/B/Dev/x.h", "Dev") == "Source/A/Dev/" and find_named_folder("Source/A/Devices/x.h", "Dev") is None
         tables = {DEV_FOLDERS_FILE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
