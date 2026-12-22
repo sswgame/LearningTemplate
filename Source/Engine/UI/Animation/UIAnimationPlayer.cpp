@@ -78,14 +78,19 @@ namespace sw
         return VectorUtil::containsBy<&ActiveAnimation::_name>( _listActive, name );
     }
 
-    bool UIAnimationPlayer::play( const hashed_string& name, float32 speed, uint32 loopCount, PlayDirection direction )
+    const UIAnimation* UIAnimationPlayer::findAnimationOrWarn( const hashed_string& name ) const
     {
         const UIAnimation* pAnimation = findAnimation( name );
         if ( pAnimation == nullptr )
-        {
             SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationNotScreen", "[UI] Animation '%#' is not in this screen", name.c_str() );
+        return pAnimation;
+    }
+
+    bool UIAnimationPlayer::play( const hashed_string& name, float32 speed, uint32 loopCount, PlayDirection direction )
+    {
+        const UIAnimation* pAnimation = findAnimationOrWarn( name );
+        if ( pAnimation == nullptr )
             return false;
-        }
         stop( name );
         ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
@@ -128,12 +133,9 @@ namespace sw
         ActiveAnimation* pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
         if ( pActive == nullptr )
         {
-            const UIAnimation* pAnimation = findAnimation( name );
+            const UIAnimation* pAnimation = findAnimationOrWarn( name );
             if ( pAnimation == nullptr )
-            {
-                SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationNotScreen", "[UI] Animation '%#' is not in this screen", name.c_str() );
                 return false;
-            }
             _listActive.push_back( makeActive( *pAnimation, 1.0f, 1, PlayDirection::Forward ) );
             pActive = &_listActive.back();
         }

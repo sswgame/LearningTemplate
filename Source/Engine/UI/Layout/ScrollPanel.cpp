@@ -11,21 +11,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ScrollPanelInternal
-        {
-            /** @brief 점이 로컬 사각형 안이면 true 입니다(왼쪽과 위쪽 변은 포함). */
-            static bool isInside( const float2& point, const float2& position, const float2& size )
-            {
-                return position._x <= point._x && point._x < position._x + size._x && position._y <= point._y && point._y < position._y + size._y;
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     ScrollPanel::ScrollPanel()
         : PanelWidget{}
         , _scrollOffset{}
@@ -216,10 +201,10 @@ namespace sw
         for ( const UIOrientation axis : arrAxis )
         {
             ScrollBarLayout bar{};
-            if ( computeScrollBar( axis, bar ) == false || ScrollPanelInternal::isInside( local, bar._trackPosition, bar._trackSize ) == false )
+            if ( computeScrollBar( axis, bar ) == false || UIRect::makeFromPositionSize( bar._trackPosition, bar._trackSize ).contains( local ) == false )
                 continue;
             const bool bVertical = axis == UIOrientation::Vertical;
-            if ( ScrollPanelInternal::isInside( local, bar._thumbPosition, bar._thumbSize ) == false )
+            if ( UIRect::makeFromPositionSize( bar._thumbPosition, bar._thumbSize ).contains( local ) == false )
             {
                 // 트랙: 누른 쪽으로 한 화면만큼 옮긴다(Godot 와 브라우저가 같다).
                 const float32 thumbStart = bVertical ? bar._thumbPosition._y : bar._thumbPosition._x;

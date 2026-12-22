@@ -11,6 +11,7 @@
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 
 #include "Engine/Input/RawInputEvent.h"
+#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include <imgui.h>
 
@@ -48,7 +49,7 @@ namespace sw::editor
         const EditorPointerState pointer        = EditorInputGUI::getPointerState();
         const float2&            imagePosition  = viewport.getImagePosition();
         const float2&            mouse          = pointer._position;
-        const bool               bInsideImage   = imagePosition._x <= mouse._x && mouse._x < imagePosition._x + imageSize._x && imagePosition._y <= mouse._y && mouse._y < imagePosition._y + imageSize._y;
+        const bool               bInsideImage   = UIRect::makeFromPositionSize( imagePosition, imageSize ).contains( mouse );
         const bool               bClickToPick   = pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) && hasMouse() == false; // 끌었으면 오빗이었다(입력 맵의 끌기 문턱)
         const bool               bPickThisClick = bClickToPick && bInsideImage && ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
         if ( bPickThisClick == false )
