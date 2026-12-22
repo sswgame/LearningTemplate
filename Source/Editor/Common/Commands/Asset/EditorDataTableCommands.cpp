@@ -300,8 +300,6 @@ namespace sw::editor
 
     bool EditorDataTableCommands::collectGameDataFiles( const DiskPath& dataFolder, vector<GameDataFileEntry>& outList )
     {
-        outList.clear();
-
         vector<DiskPath> listFile;
         const bool       bListed = FileUtil::collectFiles( dataFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::TopOnly );
 
@@ -333,12 +331,10 @@ namespace sw::editor
         if ( stopToken.isStopRequested() )
             return nullopt;
         vector<GameDataFileEntry> listEntry;
-        vector<GameDataFileEntry> listFolderEntry;
         for ( const DiskPath& dataFolder : listDataFolder )
         {
             // 표시용 목록이다 — data 폴더가 없으면 빈 목록이 맞고, 도중에 멈춘 목록은 경로와 함께 알린 뒤 모은 데까지 보인다.
-            (void)collectGameDataFiles( dataFolder, listFolderEntry );
-            listEntry.insert( listEntry.end(), listFolderEntry.begin(), listFolderEntry.end() );
+            (void)collectGameDataFiles( dataFolder, listEntry );
         }
         if ( stopToken.isStopRequested() )
             return nullopt;
