@@ -404,7 +404,10 @@ namespace sw
         advanceWeapons( commandStep );
         const bool bIdle = pCamera == nullptr || pPawn == nullptr || pGameMode == nullptr || isAlive() == false || isServerDown();
         if ( bIdle )
+        {
+            _bMeleeActive = SW_FALSE; // 쓰러진 동안 멈춘 창을 다시 태어난 자리에서 잇지 않는다(클라이언트는 `resetRound` 를 타지 않는다)
             return;
+        }
         runIntent( *pGameMode, *pCamera, *pPawn, intent, step, commandTick );
         resolveShots( manager );
         resolveMelee( manager );
@@ -1072,6 +1075,7 @@ namespace sw
         {
             point = point + delta; // 지난 프레임의 칼날은 씬 자리다
         }
+        _bodyMuzzle = _bodyMuzzle + delta; // 지난 틱 뒤에 받은 씬 자리 사본이다
     }
 
     void ShooterPlayerComponent::restartRound()
@@ -1133,8 +1137,10 @@ namespace sw
     void ShooterPlayerComponent::resetRound()
     {
         _healthMachine.respawn();
-        _downTimer                              = 0.0f;
-        _bRoundJustRestarted                    = SW_TRUE;
+        _downTimer           = 0.0f;
+        _bRoundJustRestarted = SW_TRUE;
+        _bMeleeActive        = SW_FALSE; // 열린 창이 남으면 쓰러진 자리에서 처음 자리까지 칼날이 쓴다(다음 창이 지난 칼날 · 맞힌 목록을 비운다)
+        _listPendingSwing.clear();
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement != nullptr )
             pMovement->teleport( AbsolutePosition{ _spawnPosition } );
@@ -1153,12 +1159,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 틱이 끝난 뒤(게임 스레드). 다른 오브젝트에 쓰는 일.
     // ------------------------------------------------------------------------------
-    bool ShooterPlayerComponent::hasPending() const
-    {
-        return _listPendingShot.empty() == false || _listPendingSwing.empty() == false || _listPendingEffect.empty() == false || _listPendingTracer.empty() == false || _soundQueue.isEmpty() == false ||
-               _bWeaponModelDirty == SW_TRUE || _bViewWeaponSynced == SW_FALSE || _bViewModeDirty == SW_TRUE || _bBodyRequested == SW_TRUE;
-    }
-
     void ShooterPlayerComponent::scheduleFlush()
     {
         const GameObjectManager* pManager = findManager();

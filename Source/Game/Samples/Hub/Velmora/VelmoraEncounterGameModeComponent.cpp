@@ -320,6 +320,7 @@ namespace sw
             return;
         }
         pDirector->finishEncounter();
+        _targeting.release(); // 다음 룸은 적 번호를 다시 매긴다 — 버튼을 누른 채 들어가도 옛 대상 번호를 쥐지 않는다
         _phase = VelmoraPhase::Explore;
         SW_LOG_INFO_ID( "Velmora.RegionCleared", "[Velmora] '%#' cleared%#", pArena->_name, result._bBossDefeated == SW_TRUE ? " - the boss fell" : "" );
     }

@@ -13,14 +13,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Delegate.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 
 namespace sw
 {
-    class NetSessionSubsystem;
     class SkirmishMatch;
 
     /**
@@ -47,9 +45,9 @@ namespace sw
         [[nodiscard]] bool open();
         void               close();
 
-        bool isActive() const { return _handlerSubscription.isActive(); }
+        bool isActive() const { return _link.isAttached(); }
         /** @brief 이 화면이 맡은 플레이어입니다(혼자 하면 0). 세션이 닫힌 뒤에도 그 판이 끝날 때까지 같다. */
-        int32 getLocalPlayer() const { return _localPlayer; }
+        int32 getLocalPlayer() const { return _link.getLocalPlayer(); }
         /**
          * @brief 판 도중에 상대를 잃었으면 락스텝을 놓고 true 입니다(한 번). 맡은 플레이어는 그대로다.
          * @details 잃은 것은 셋이다 — 넷 세션이 닫혔다, 판의 월드에 들어왔던 상대가 나갔다(연결이 끊김 · 다른 씬), 두 판이 어긋났다(체크섬).
@@ -69,21 +67,18 @@ namespace sw
         int32 getAppliedCommandCount( int32 player ) const;
 
     private:
-        /** @brief 상대가 이 판의 월드(씬)에 들어와 있으면 true 입니다. 붙기만 하고 씬을 읽는 상대에게 낸 입력은 받을 처리기가 없어 사라진다. */
-        [[nodiscard]] bool isPeerInWorld() const;
+        /** @brief 쌓인 명령 가운데 입력 하나에 들어가는 앞쪽을 `_listPendingInput` 에 쓰고 목록에서 뺍니다. */
+        void takeStepInput();
 
     private:
         LockstepSession        _session;
-        Subscription           _handlerSubscription;
+        NetLockstepDuelLink    _link; ///< `_session` 의 주소를 구독하므로 그 뒤에 둔다
         vector<RTSCommand>     _listLocalCommand;
         vector<uint8>          _listPendingInput; ///< 내려다 막힌 입력(앞선 틱이 다 찼다). 다음 걸음에 그대로 다시 낸다
         vector<vector<uint8>>  _listTickInput;
         vector<RTSCommand>     _listDecoded;
-        NetSessionSubsystem*   _pNetSession;
-        int32                  _localPlayer;
         float32                _accumulator;
         int32                  _arrAppliedCount[kPlayerCount];
-        NetLockstepPeerWatch   _peerWatch;
         uint8                  _bPendingInput   : 1;
         uint8                  _bReportedDesync : 1;
         [[maybe_unused]] uint8 _reserved        : 6;

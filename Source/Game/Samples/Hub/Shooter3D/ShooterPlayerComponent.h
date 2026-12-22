@@ -326,7 +326,6 @@ namespace sw
         ShooterNetPawnComponent* findNetPawn( GameObjectManager& manager ) const;
         void                     scheduleFlush();
         void                     flushPending();
-        bool                     hasPending() const;
         /** @brief 몸을 스폰합니다(게임 스레드, 틱 밖). */
         void spawnBody();
         /** @brief 1인칭인지 아닌지에 따라 손에 든 총과 몸의 가시성을 맞춥니다(게임 스레드). 조준선은 `updateHUD` 가 맞춥니다. */

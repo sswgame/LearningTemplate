@@ -7,13 +7,70 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Network/NetSessionSubsystem.h"
+
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetConnectionState.h"
 
 namespace sw
 {
+    bool NetLockstepDuelLink::attach( INetMessageHandler& handler )
+    {
+        close();
+        NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+        if ( pNetSession == nullptr || pNetSession->isActive() == false )
+            return true; // 혼자 하는 판이다
+        _subscription = pNetSession->getRouter().registerHandler( &handler );
+        if ( _subscription.isActive() == false )
+        {
+            SW_LOG_ERROR_ID( "NetLockstep.HandlerTaken", "[NetLockstep] the message range is taken by another handler - the network match cannot start" );
+            return false;
+        }
+        _pNetSession = pNetSession;
+        _localPlayer = pNetSession->getRole() == NetSessionRole::Server ? 0 : 1; // 세션의 번호 규칙: 서버 0, 클라이언트는 연결 id + 1(첫 연결은 0)
+        return true;
+    }
+
+    void NetLockstepDuelLink::close()
+    {
+        _subscription.reset(); // 세션 상태는 다음 `initialize` 가 비운다
+        _pNetSession = nullptr;
+        _localPlayer = 0;
+        _bPeerJoined = false;
+    }
+
+    INetPeers& NetLockstepDuelLink::getPeers() const
+    {
+        return _pNetSession->getPeers();
+    }
+
+    uint32 NetLockstepDuelLink::getWorldGeneration() const
+    {
+        return _pNetSession->getRouter().getWorldGeneration();
+    }
+
+    bool NetLockstepDuelLink::isPeerInWorld( uint32 matchID ) const
+    {
+        if ( _pNetSession == nullptr )
+            return false;
+        const INetPeers& peers = _pNetSession->getPeers();
+        if ( peers.isServer() )
+            return peers.getInWorldCount() > 0;
+        // 서버가 다음 씬을 열면 세대가 달라진다 — 그 뒤의 입력은 지난 판의 것이라 서버가 받지 않는다.
+        return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == matchID;
+    }
+
+    bool NetLockstepDuelLink::observeLost( uint32 matchID, bool bFault )
+    {
+        const bool bInWorld  = isAttached() && isPeerInWorld( matchID );
+        const bool bPeerLeft = _bPeerJoined && bInWorld == false;
+        _bPeerJoined         = _bPeerJoined || bInWorld;
+        return isAttached() == false || bPeerLeft || bFault; // 넷 세션이 닫히면 라우터가 구독을 푼다
+    }
+
     LockstepSession::LockstepSession()
         : _listTickInput{}
         , _listTickChecksum{}
