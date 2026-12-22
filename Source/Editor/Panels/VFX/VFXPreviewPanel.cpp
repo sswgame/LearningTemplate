@@ -90,7 +90,6 @@ namespace sw::editor
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 방출기 편집 칸(고른 방출기의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 효과면 까닭을 보인다. */
         void drawEmitterEditor();
-        void onEmitterPropertyEdited( const PropertyInfo& property );
 
     private:
         VFXPreviewViewModel _model;
@@ -141,11 +140,6 @@ namespace sw::editor
         return selected.has_value() ? static_cast<int32>( *selected ) : VFXPreviewViewModel::kNoSolo;
     }
 
-    void VFXPreviewPanel::onEmitterPropertyEdited( const PropertyInfo& property )
-    {
-        _model.commitEmitterProperty( property );
-    }
-
     void VFXPreviewPanel::drawEmitterEditor()
     {
         EditorItemEditorDesc desc{};
@@ -161,7 +155,7 @@ namespace sw::editor
         desc._bCanRemove        = _model.getEmitterRows().size() >= 2; // 방출기 없는 효과는 로드 오류다
         desc._target._pInstance = _model.editSelectedEmitter();
         desc._target._pType     = VFXPreviewViewModel::getEmitterType();
-        desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &VFXPreviewPanel::onEmitterPropertyEdited, this );
+        desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &VFXPreviewViewModel::commitEmitterProperty, &_model );
         desc._hiddenProperty    = _model.findHiddenProperty();
         switch ( _grid.drawItemEditor( desc ) )
         {

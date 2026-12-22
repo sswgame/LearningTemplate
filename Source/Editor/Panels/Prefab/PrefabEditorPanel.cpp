@@ -141,8 +141,7 @@ namespace sw::editor
     void PrefabEditorPanel::drawIsolationBar()
     {
         const bool bNested = _viewState._bNested != SW_FALSE;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
-            (void)saveDocumentAndClearDirty(); // 저장 경로는 모두 이것을 거친다 — 실패는 상태 줄에 남는다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "prefabwindow", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bNested ? "Save & Back" : "Save & Close" } ) )
             (void)exitIsolation( true );
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bNested ? "Back" : "Close" } ) )
@@ -170,8 +169,8 @@ namespace sw::editor
             return;
         }
 
-        ImGui::TextDisabled( "%s%s", _viewState._prefabPath.c_str(), isDocumentDirty() ? " *" : "" );
         drawIsolationBar();
+        ImGui::TextDisabled( "%s%s", _viewState._prefabPath.c_str(), isDocumentDirty() ? " *" : "" );
 
         const float32 side   = PrefabEditorPanelInternal::kMinViewportSide;
         const ImVec2  avail  = ImGui::GetContentRegionAvail();

@@ -130,14 +130,12 @@ namespace sw::editor
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         ImGui::TextUnformatted( row._label.c_str() );
-        EditorWidgets::drawTooltip( row._id.c_str() );
+        EditorWidgets::drawTooltip( row._description.empty() ? row._id.c_str() : row._description.c_str() );
         if ( row._bPending )
         {
             ImGui::SameLine();
             ImGui::TextUnformatted( "*" );
         }
-        if ( row._descriptionKey.empty() == false )
-            EditorWidgets::drawTooltip( row._descriptionKey.c_str() );
 
         ImGui::TableNextColumn();
         const EditorIDScope idScope( row._id.c_str() );

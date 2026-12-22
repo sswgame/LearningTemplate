@@ -24,8 +24,11 @@ namespace sw::editor
         , _previewSerial{ 0 }
         , _gatheredViolationSerial{ 0 }
         , _gatheredViolationEditSerial{ 0 }
+        , _rejectedCellSize{ 0.0f }
+        , _rejectedLoadingRadius{ 0.0f }
         , _bHasPreview{ SW_FALSE }
         , _bLastFailed{ SW_FALSE }
+        , _bGridRejected{ SW_FALSE }
         , _reservedFlag{ 0 }
     {
     }
@@ -102,12 +105,19 @@ namespace sw::editor
             return;
         }
 
-        StreamingCellGrid grid;
-        if ( StreamingCellGrid::tryCreate( sceneSettings._cellGrid, grid ) == false )
+        // 한 번 거절된 설정은 다시 만들어 보지 않는다 — `tryCreate` 는 부를 때마다 오류를 남겨 창이 열린 동안 프레임마다 로그가 쌓였다.
+        const StreamingCellGridDef& gridDef       = sceneSettings._cellGrid;
+        const bool                  bKnownInvalid = _bGridRejected != SW_FALSE && gridDef._cellSize == _rejectedCellSize && gridDef._loadingRadius == _rejectedLoadingRadius;
+        StreamingCellGrid           grid;
+        if ( bKnownInvalid || StreamingCellGrid::tryCreate( gridDef, grid ) == false )
         {
-            outState._content = StreamingCellsContent::GridInvalid; // 미리보기가 섰다면 격자는 쓸 수 있다 — 그 사이 설정을 고쳤다(오류는 로그에)
+            _bGridRejected         = SW_TRUE;
+            _rejectedCellSize      = gridDef._cellSize;
+            _rejectedLoadingRadius = gridDef._loadingRadius;
+            outState._content      = StreamingCellsContent::GridInvalid; // 미리보기가 섰다면 격자는 쓸 수 있었다 — 그 사이 설정을 고쳤다(오류는 로그에)
             return;
         }
+        _bGridRejected                 = SW_FALSE;
         const CameraComponent* pCamera = pScene->getActiveGameCamera();
         outState._content              = StreamingCellsContent::Cells;
         outState._bHasGameCamera       = pCamera != nullptr ? SW_TRUE : SW_FALSE;

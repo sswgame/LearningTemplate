@@ -199,7 +199,6 @@
     "Source/Editor/Panels/Scene/StreamingCellsPanel.cpp": {"float": 2},
     "Source/Editor/Panels/Scene/ViewportWatches.cpp": {"float": 1},
     "Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp": {"float": 3},
-    "Source/Editor/Panels/TileMap/Model/TileMapCanvasView.cpp": {"float": 1},
     "Source/Editor/Panels/TileMap/Model/TileMapViewModel.cpp": {"minus-one": 2, "integer": 2},
     "Source/Editor/Panels/TileMap/TileMapPanel.cpp": {"float": 4, "integer": 3, "hex": 3},
     "Source/Editor/Panels/TileSet/TileSetPanel.cpp": {"minus-one": 3, "float": 2, "integer": 2},
