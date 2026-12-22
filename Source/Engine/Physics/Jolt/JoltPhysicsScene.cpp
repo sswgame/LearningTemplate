@@ -2926,6 +2926,7 @@ namespace sw
         const uint32 count = static_cast<uint32>( _listCharacterMoveJob.size() );
         if ( count == 0 )
             return;
+        SW_PROFILE_COUNT( "Physics.Character.moved", count );
         _characterMoveDeltaTime  = deltaTime;
         _characterMoveChunkCount = MathUtil::min( _settings._characterChunkCount, count );
         while ( _listCharacterChunkAllocator.size() < _characterMoveChunkCount )
