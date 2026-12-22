@@ -3,6 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -158,6 +159,21 @@ SW_TEST_CASE( MeshCPUAccessTest, MorphMeshKeepsItsVertices )
     SW_REQUIRE_TRUE( mesh->getRenderData().initRHI( &device ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, mesh->getCPUView().getVertices().size() );
     mesh->getRenderData().releaseRHI( &device );
+}
+
+/**
+ * @brief [MeshCPUAccessTest] 쥔 메시를 다시 읽으면 다시 읽기 판이 오른다 — 판으로 거르는 쪽(외형 조립의 틱)이 바뀐 내용을 놓치지 않는다
+ */
+SW_TEST_CASE( MeshCPUAccessTest, ReloadAdvancesTheReloadEpoch )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    path = writeMesh( domain, "cpuaccessepoch.mesh", makeData() );
+    const shared_ptr<Mesh>          mesh = MeshCache::acquire( path, MeshCPUAccess::Keep );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+
+    const uint32 epoch = SharedAssetCacheLookup::getReloadEpoch();
+    SW_REQUIRE_TRUE( MeshCache::reloadShared( path ) );
+    SW_EXPECT_TRUE( SharedAssetCacheLookup::getReloadEpoch() != epoch );
 }
 
 SW_TEST_FILE_END()

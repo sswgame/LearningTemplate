@@ -74,7 +74,7 @@ namespace sw
         [[nodiscard]] static AssetCacheBase* findCache( const utf8* pKindName );
         /** @brief 모듈 캐시 @p cache 를 레지스트리에 올립니다(@p pReload 는 핫 리로드 함수 — 배포는 nullptr). 매니저가 없거나 이름이 겹치면 오류를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload );
-        /** @brief 다시 읽기 판입니다. 어느 캐시든 다시 읽거나 새로 올라오면 오릅니다(`AssetManager::advanceReloadEpoch`). 매니저가 없으면 0 입니다. 워커에서 불러도 됩니다. */
+        /** @brief 다시 읽기 판입니다. 공유 캐시나 메시 캐시가 다시 읽거나 새 캐시가 올라오면 오릅니다(`AssetManager::advanceReloadEpoch`). 매니저가 없으면 0 입니다. 워커에서 불러도 됩니다. */
         [[nodiscard]] static uint32 getReloadEpoch();
         /** @brief 다시 읽기 판을 올립니다. 캐시의 다시 읽은 횟수를 올린 뒤에 부릅니다. */
         static void advanceReloadEpoch();
@@ -187,14 +187,19 @@ namespace sw
             _seenCount = SharedAssetCache<TAsset>::getReloadCount();
         }
         /**
-         * @brief 마지막으로 본 뒤에 다시 읽혔으면 true 입니다. 적지는 않습니다(다시 받는 함수가 `markSeen` 을 부른다).
+         * @brief 마지막으로 본 뒤에 다시 읽혔으면 true 입니다. 본 횟수는 적지 않습니다(다시 받는 함수가 `markSeen` 을 부른다).
          * @details 다시 읽기 판(`SharedAssetCacheLookup::getReloadEpoch`)이 그대로면 캐시를 찾지 않는다. 컴포넌트 틱이 캐릭터마다 여러 번 묻는데, 횟수는 레지스트리에서 이름으로 찾은 캐시에 있다.
+         *          판만 오르고 이 종류의 횟수가 그대로면(다른 종류의 다시 읽기) 판을 적는다 — 적지 않으면 그 뒤로 영영 물을 때마다 캐시를 찾는다.
          */
         [[nodiscard]] bool isStale() const
         {
-            if ( SharedAssetCacheLookup::getReloadEpoch() == _seenEpoch )
+            const uint32 epoch = SharedAssetCacheLookup::getReloadEpoch();
+            if ( epoch == _seenEpoch )
                 return false;
-            return _seenCount != SharedAssetCache<TAsset>::getReloadCount();
+            if ( _seenCount != SharedAssetCache<TAsset>::getReloadCount() )
+                return true;
+            _seenEpoch = epoch;
+            return false;
         }
         /** @brief 마지막으로 본 뒤에 다시 읽혔으면 지금 횟수를 적고 true 입니다(true 는 다시 읽힐 때마다 한 번). */
         [[nodiscard]] bool takeChanged()
@@ -213,8 +218,8 @@ namespace sw
         [[nodiscard]] uint32 getSeenCount() const { return _seenCount; }
 
     private:
-        uint32 _seenCount{ 0 };
-        uint32 _seenEpoch{ 0 };
+        uint32         _seenCount{ 0 };
+        mutable uint32 _seenEpoch{ 0 }; ///< 횟수를 마지막으로 대조한 판 — 쥔 쪽 하나만 묻는다
     };
 } // namespace sw
 

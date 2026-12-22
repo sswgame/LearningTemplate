@@ -354,6 +354,7 @@ namespace sw
         , _assembleCount{ 0 }
         , _fitTablesReload{}
         , _fitPartReload{}
+        , _checkedReloadEpoch{ 0 }
         , _bodyPart{ constant::invalid_index::kInt32 }
         , _bPartsVisible{ SW_TRUE }
         , _bMergeParts{ SW_FALSE }
@@ -415,9 +416,15 @@ namespace sw
         applySkinLayers();
         // 소켓 파일을 고치면 공유 캐시가 제자리에서 다시 읽는다 — 몸 소켓은 조립 때 덮어쓰기와 합쳐 사본으로 들었으므로 다시 조립해야 바뀐다.
         // 베이크한 메시도 원본 메시 · 피팅 표 · 피팅 데이터의 사본이라 같다.
+        const uint32 reloadEpoch = SharedAssetCacheLookup::getReloadEpoch();
+        if ( reloadEpoch == _checkedReloadEpoch )
+            return; // 다시 읽은 것이 없으면 대조하지 않는다(대조는 로드마다 메시 참조를 올렸다 내린다)
         const bool bSocketsStale = _socketCache.isStale();
         if ( bSocketsStale == false && isMeshAssemblyStale() == false )
+        {
+            _checkedReloadEpoch = reloadEpoch;
             return;
+        }
         if ( bSocketsStale )
             _socketCache.clear();
         requestAssemble( context );
