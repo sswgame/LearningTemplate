@@ -131,13 +131,14 @@ namespace sw
 
         // 1) 기록된 쌍만 모은다(한쪽이라도 기록되지 않았으면 구간이 성립하지 않는다. 엔진 프로파일러와 같은 규칙이다).
         _listScratchSpan.clear();
-        const size_t passCount = MathUtil::min( listPassSite.size(), static_cast<size_t>( GPUTimestampSlotLayout::kTimedPassCapacity ) );
-        for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
+        for ( size_t passIndex = 0; passIndex < listPassSite.size(); ++passIndex )
         {
-            int64        beginNanos{ 0 };
-            int64        endNanos{ 0 };
-            const uint32 beginSlot = static_cast<uint32>( passIndex * 2u );
-            const bool   bWritten  = listPassSite[passIndex] != nullptr && tryFindSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
+            const uint32 beginSlot = GPUTimestampSlotLayout::findPassSlot( passIndex );
+            if ( beginSlot == constant::invalid_index::kUint32 )
+                break;
+            int64      beginNanos{ 0 };
+            int64      endNanos{ 0 };
+            const bool bWritten = listPassSite[passIndex] != nullptr && tryFindSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
             if ( bWritten )
                 _listScratchSpan.push_back( Span{ beginNanos, endNanos, listPassSite[passIndex] } );
         }

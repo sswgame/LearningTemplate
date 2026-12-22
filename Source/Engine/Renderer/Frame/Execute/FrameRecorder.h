@@ -505,11 +505,11 @@ namespace sw
          *          캐시 층을 옮기고 움직이는 배치만 그린다.
          */
         void drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer );
-        /** @brief 그림자 타일 하나의 칸을 뷰포트로 잡고 새 상수 슬롯에 그 타일의 행렬을 올립니다(앞 타일의 행렬로 그리지 않는다). */
+        /** @brief 그림자 타일 하나의 칸을 뷰포트로 잡고 그 타일의 행렬을 드로우 루트 상수에 싣습니다(PassCB 칸은 타일마다 잡지 않는다). */
         void beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile );
         /**
          * @brief 그림자 타일 여럿을 그립니다. 묶을 수 있으면(`canMergeShadowTiles`) 타일 표를 걸고 배치 묶음마다 바인딩을 한 번만 한 뒤 타일마다 뷰포트 · 루트 상수 · 간접 인자만 바꿔 부른다.
-         *        묶을 수 없으면 타일마다 새 상수 슬롯에 그 타일의 행렬을 올려 씬을 한 번씩 그린다(`beginShadowTile`). 두 길의 그림은 같다(정점 셰이더가 같은 행렬로 투영한다).
+         *        묶을 수 없으면 타일마다 그 타일의 행렬을 루트 상수에 실어 씬을 한 번씩 그린다(`beginShadowTile`). 두 길의 그림은 같다(정점 셰이더가 같은 행렬로 투영한다).
          * @details 언리얼 VSM · 인스턴스드 스테레오처럼 뷰 번호를 인스턴스에서 고르게 해 타일 수만큼의 바인딩 · 상수 버퍼 갱신을 없앤다. 거르기는 부르는 쪽의 `_shadowCasterFilter` 하나다.
          */
         void drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
@@ -612,7 +612,7 @@ namespace sw
          *        @p pso 의 셰이더가 그 버퍼를 읽는데 배치에 버퍼가 없으면 false 이고, 그 배치는 그리지 않습니다(오류는 한 번 남깁니다).
          */
         [[nodiscard]] bool registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso );
-        /** @brief 씬 메시를 그립니다. GPUScene 이 올라가 있으면 drawGPUBatches 로 넘기고, 아니면 상태만 맞춥니다. */
+        /** @brief 씬 메시를 그립니다. GPUScene 이 올라가 있으면 drawGPUBatches 로 넘기고, 아니면 아무것도 하지 않습니다. */
         void drawSceneMeshes( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass );
         /**
          * @brief GPUScene 배치를 간접 드로우로 그립니다.
@@ -736,9 +736,7 @@ namespace sw
         /** @brief 트랜지언트 텍스처 핸들을 찾습니다. 없으면 0 입니다. */
         RHITextureHandle findTransient( const hashed_string& name ) const;
         /**
-         * @brief Present 소스 어태치먼트 이름을 정합니다. 없으면 빈 뷰입니다.
-         * @details 반환한 뷰는 파이프라인 선언(`_listResolvedInput`)이나 폴백 리터럴을 가리킨다. 매 프레임 불리므로 사본을 만들지 않는다.
-         *          파이프라인을 바꾸기 전까지만 유효하므로 프레임을 넘겨 보관하지 않는다.
+         * @brief Present 소스 어태치먼트 이름(Present 의 SourceColor 입력)입니다. 없거나 이번 프레임에 텍스처가 없으면 빈 이름입니다.
          */
         hashed_string resolvePresentSource() const;
         /** @brief 개발 보기 `gpu.show <첨부>`(GPUPixelInspectorSubsystem)가 켜져 있으면 주 시점 Present 의 SourceColor 를 그 첨부로 다시 등록합니다. 선언한 입력 등록 뒤에 부릅니다. */

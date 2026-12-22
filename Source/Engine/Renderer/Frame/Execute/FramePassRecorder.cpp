@@ -4,7 +4,7 @@
  *        볼륨 안개 · 실시간 프로브 · 화면 마커 투영.
  * @details 순서는 여기에 없다. 파이프라인 XML 의 `_listFramePass` 가 자원(`_listResource`)의 읽기 · 쓰기로 선언하고 프레임 그래프가 정한다
  *          (애니메이션 · 모프 · 스킨이 컬링보다 앞인 것(컬링이 이번 프레임 바운드로 판정한다)은 `InstanceBuffer` · `DeformVertices` 의 쓰기 · 읽기다).
- *          각 패스는 자기가 쓰는 버퍼의 배리어를 스스로 건다(쓰기 전 UAV, 끝나면 읽기 상태) — 그래프 자원 이름은 순서만 정하고 버퍼를 모른다.
+ *          프레임 시작에 등록한 버퍼(`beginFrame`)의 앞뒤 전이는 그래프가 내고, 패스는 안의 UAV 배리어 · 왕복 전이만 선언한 접근 핸들로 낸다.
  *          상수 버퍼는 `RHIConstantBuffer` 이고 프레임 데이터(`FrameRenderState::_deform` · 뷰)에 있다.
  */
 #include "pch.h"
@@ -413,6 +413,12 @@ namespace sw
             cmd.dispatchThreads( instanceCount, 1, 1 );
     }
 
+    bool FramePassRecorder::canRunGPUDeform( MeshMorphDiagMode morphDiag ) const
+    {
+        // 능력이 없는 백엔드는 풀도 디스패치도 두지 않는다. 진단(ForceOn · SkipDispatch)은 능력을 무시한다.
+        return _pDevice->getCapabilities()._bGPUMeshMorph != SW_FALSE || morphDiag != MeshMorphDiagMode::Normal;
+    }
+
     bool FramePassRecorder::isDeformPassDeclared() const
     {
         return _psoManager.getEnginePSO( RenderPassKind::MeshMorph ) != nullptr || _psoManager.getEnginePSO( RenderPassKind::MeshSkin ) != nullptr;
@@ -440,9 +446,7 @@ namespace sw
         // 백엔드가 못 하면 풀을 만들지도 않는다. 배치의 base 가 kInvalidPoolBase 로 남아 셰이더가
         // 레스트 포즈로 그린다(언리얼의 스킨 캐시 폴백과 같다). 자세한 사연은 RHICapabilities.h 를 참고한다.
         _state._deform._bDeformDispatchSkipped = SW_FALSE;
-        if ( _pDevice == nullptr )
-            return;
-        if ( _pDevice->getCapabilities()._bGPUMeshMorph == SW_FALSE && morphDiag == MeshMorphDiagMode::Normal )
+        if ( _pDevice == nullptr || canRunGPUDeform( morphDiag ) == false )
             return;
         // 결과 버퍼를 채우는 패스가 이 파이프라인에 없다 — 능력이 없을 때와 같이 풀을 만들지 않는다(배치는 레스트 포즈로 그린다).
         if ( isDeformPassDeclared() == false )
@@ -573,9 +577,7 @@ namespace sw
     {
         IRHIPassCommandList&    cmd       = *graphContext.getCommandList();
         const MeshMorphDiagMode morphDiag = _state._settings._meshMorphDebugMode;
-        if ( _pDevice == nullptr )
-            return;
-        if ( _pDevice->getCapabilities()._bGPUMeshMorph == SW_FALSE && morphDiag == MeshMorphDiagMode::Normal )
+        if ( _pDevice == nullptr || canRunGPUDeform( morphDiag ) == false )
             return;
         if ( _state._deform._meshMorphPool.isDispatchable() == false )
             return;
@@ -617,8 +619,7 @@ namespace sw
             return;
         const MeshMorphDiagMode morphDiag = _state._settings._meshMorphDebugMode;
         // 진단 SkipDispatch 는 "컴퓨트 없이" 를 본다. 스키닝도 돌리지 않는다(칸 표를 걸지 않아 스킨 메시는 그리지 않는다).
-        const bool bSkipMorphSkinning = ( _pDevice->getCapabilities()._bGPUMeshMorph == SW_FALSE && morphDiag == MeshMorphDiagMode::Normal ) ||
-                                        morphDiag == MeshMorphDiagMode::SkipDispatch;
+        const bool bSkipMorphSkinning = canRunGPUDeform( morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
         if ( bSkipMorphSkinning )
             return;
         if ( _state._deform._meshMorphPool.isSkinDispatchable() == false )
@@ -1027,11 +1028,11 @@ namespace sw
             SW_ASSERT( bOccludes == false || jobCount == 1 );
             if ( bOccludes )
                 occlusionSRV = pView->_hzb._srv;
-            const bool bMainView    = pView == &_state.getMainView();
-            const bool bOrdersReady = _occludedOrders._uav != kInvalidDescriptorIndex && _occludedOrders._capacityElements >= instanceCount + SW_OCCLUDED_ORDERS_HEADER_UINTS;
-            const bool bRowEarly    = bMainView && bOccludes && isTwoPhaseOcclusionEnabled() && bOrdersReady && _lateCullCb.isValid();
-            view._cullPhase[0]      = bRowEarly ? FrameRendererUtil::kCullPhaseEarly : FrameRendererUtil::kCullPhaseSingle;
-            bEarly                  = bEarly || bRowEarly;
+            const bool bMainView = pView == &_state.getMainView();
+            // 차례 표시를 갖췄는지(2 단계 가림 켬 · 인자 버퍼 · 용량)는 프레임 시작에 `collectCullJobs` 가 정했다.
+            const bool bRowEarly = bMainView && bOccludes && _bOccludedOrdersReady != 0 && _lateCullCb.isValid();
+            view._cullPhase[0]   = bRowEarly ? FrameRendererUtil::kCullPhaseEarly : FrameRendererUtil::kCullPhaseSingle;
+            bEarly               = bEarly || bRowEarly;
             if ( bMainView )
             {
                 _bLatePhasePending = bRowEarly ? 1u : 0u;
