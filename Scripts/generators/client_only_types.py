@@ -8,7 +8,7 @@ Scripts/generators/client_only_types.py
 - 왜 표인가: 서버는 그 소스를 짓지 않아 형식을 모른다. 씬 · 프리팹에 HUD · 마커 · 월드 위젯 · 소리(에미터 · 리스너 · 잔향 존) 컴포넌트가 있으면 서버는 모르는 형식을 만나는데,
   이름 바꾸기 · 빠진 모듈(오류)과 클라이언트 전용(정상)을 가르려면 이 이름들을 서버도 알아야 한다. 서버의 직렬화기는 표의 형식이면 만들지 않고 조용히
   건너뛴다(`ClientOnlyTypeTable`. 언리얼은 클래스를 서버도 지어 두고 액터를 띄우지 않는다. 여기는 클래스를 짓지 않으니 이름만 싣는다).
-- 누가 쓰는가: Engine 빌드(`Source/Engine/CMakeLists.txt`)가 헤더 목록을 넘겨 C++ 헤더(`ClientOnlyTypeNames.gen.h`)로 쓰고 `ClientOnlyTypeTable.cpp` 가 Engine 이미지에 굽는다.
+- 누가 쓰는가: Engine 빌드(`Source/Engine/CMakeLists.txt`)가 헤더 목록을 넘겨 C++ 헤더(`ClientOnlyTypeNames.gen.h`)로 쓰고 `ObjectStateSerializer.cpp`(`ClientOnlyTypeTable`)가 Engine 이미지에 굽는다.
   실행 파일과 표가 한 이미지라 어긋나지 않고 패키지에 따로 싣는 파일이 없다. 저장소에는 두지 않는다(낡을 사본이 없다).
 
   python -m Scripts client-only-types --headers <헤더 목록 파일> --output <빌드>/ClientOnlyTypeNames.gen.h

@@ -15,8 +15,9 @@
 
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
-#include "Engine/Serialization/Serializer/NestedObjectCodec.h"
+#include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
@@ -244,7 +245,7 @@ namespace sw
                 ByteWriter{ buffer }.writeString( pName != nullptr ? string_view( pName, pRuntimeType->_name.size() ) : string_view{} );
 
                 return writeSizedBlock( buffer, [&]()
-                { return NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context ); } );
+                { return BinarySerializer::serialize( pObject, *pRuntimeType, buffer, {}, context ); } );
             }
 
             /**
@@ -288,7 +289,7 @@ namespace sw
                     return ContainerReadResult::Read;
                 }
 
-                switch ( NestedObjectCodec::readBinary( pObject, *pType, pData + bodyStart, bodySize, context ) )
+                switch ( BinarySerializer::readNested( pObject, *pType, pData + bodyStart, bodySize, context ) )
                 {
                     case FieldReadResult::Read:
                         return ContainerReadResult::Read;
@@ -584,7 +585,7 @@ namespace sw
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
             return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
-            { return NestedObjectCodec::writeBinary( pValuePointer, *pStructInfo, listBuffer, context ); } );
+            { return BinarySerializer::serialize( pValuePointer, *pStructInfo, listBuffer, {}, context ); } );
         }
 
         const SerializeContext::TextWriteFn* pTextWriter = codecs.findTextWriter( context );
@@ -631,7 +632,7 @@ namespace sw
             if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
                 return FieldReadResult::FieldFailed;
             // 구조체 안의 객체째 실패(금지된 필드)는 그대로 올린다. bool 로 접으면 부른 쪽이 이 칸만 되돌리고 orphan 으로 넘긴다.
-            return NestedObjectCodec::readBinary( pValuePointer, *pStructInfo, pData + blockStart, blockSize, context );
+            return BinarySerializer::readNested( pValuePointer, *pStructInfo, pData + blockStart, blockSize, context );
         }
 
         const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
@@ -699,7 +700,7 @@ namespace sw
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            ss.append( NestedObjectCodec::writeJSON( pValuePointer, *pStructInfo, context ) );
+            ss.append( JSONSerializer::writeNestedText( pValuePointer, *pStructInfo, context ) );
             return;
         }
 
@@ -771,9 +772,9 @@ namespace sw
                 if ( bQuotedStruct )
                 {
                     const string unescaped = JSONDocument::unescapeString( sv.substr( 1, sv.size() - 2 ) );
-                    return NestedObjectCodec::readJSON( pValuePointer, *pStructInfo, unescaped, context );
+                    return JSONSerializer::deserialize( pValuePointer, *pStructInfo, unescaped, {}, context ).isRead();
                 }
-                return NestedObjectCodec::readJSON( pValuePointer, *pStructInfo, sv, context );
+                return JSONSerializer::deserialize( pValuePointer, *pStructInfo, sv, {}, context ).isRead();
             }
         }
 

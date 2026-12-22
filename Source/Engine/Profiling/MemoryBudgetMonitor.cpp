@@ -16,7 +16,6 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
-#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -38,36 +37,6 @@ namespace sw
         , _liveCounterSlot{ FrameProfilerSubsystem::kInvalidSlot }
     {
         _arrTagCounterSlot.fill( FrameProfilerSubsystem::kInvalidSlot );
-    }
-
-    void MemoryBudgetSettings::validate( ValidationContext& context ) const
-    {
-        array<uint8, kMemoryTagCount> arrListed{};
-        for ( const auto& budget : _mapBudget )
-        {
-            const MemoryBudgetEntry&                 entry = budget.second;
-            MemoryTag                                tag{ MemoryTag::Unknown };
-            StringBuilder<constant::buffer::kMax128> detailBuilder;
-            detailBuilder.appendFormat( "'%#'", budget.first );
-            if ( tryFindMemoryTagByName( budget.first, tag ) == false )
-            {
-                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
-                return;
-            }
-            if ( entry._megabytes <= 0.0 )
-            {
-                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
-                return;
-            }
-            uint8& listed = arrListed[static_cast<uint32>( tag )];
-            if ( listed == SW_TRUE ) // 태그 이름은 대소문자를 무시하므로 표의 키가 달라도 같은 태그일 수 있다
-            {
-                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry lists its tag twice (%#)", detailBuilder.view() );
-                return;
-            }
-            listed = SW_TRUE;
-        }
-        return;
     }
 
     void MemoryBudgetMonitor::applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler )

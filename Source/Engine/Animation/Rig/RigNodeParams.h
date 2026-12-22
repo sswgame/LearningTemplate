@@ -80,7 +80,7 @@ namespace sw
 
 namespace sw
 {
-    // ---- 제약 노드(RigConstraintNodes.cpp)
+    // ---- 제약 노드(`RigConstraintNodes`)
 
     /** @brief 위치 · 회전 제약(`Position` · `Rotation`)의 칸입니다. */
     REFLECT()
@@ -388,7 +388,7 @@ namespace sw
 
 namespace sw
 {
-    // ---- 2 차 동작 노드(RigSecondaryNodes.cpp)
+    // ---- 2 차 동작 노드(`RigSecondaryNodes`)
 
     /**
      * @brief 스프링 사슬(`SpringChain`)에서 물성 밖의 칸입니다. 물성 칸은 `RigSpringSettings` 의 PROPERTY 이고 같은 요소에서 함께 읽는다.

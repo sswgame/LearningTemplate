@@ -425,7 +425,7 @@ namespace sw
 
     bool CodeGenerator::needsStateValue( const ParsedPropertyInfo& prop ) const
     {
-        // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 Transient 만 빼고 실린다(`StateIOReflected` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
+        // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 Transient 만 빼고 실린다(`StateIO.cpp` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
         const bool bNotCarried = prop._bTransient == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
         if ( bNotCarried )
             return false;

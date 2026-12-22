@@ -199,7 +199,7 @@ add_custom_command(
 )
 add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
 set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Object/GameObject/Serialization/ClientOnlyTypeTable.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")

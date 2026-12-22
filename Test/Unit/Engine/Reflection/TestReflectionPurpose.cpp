@@ -216,7 +216,7 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheSo
 
 /**
  * @brief [ReflectionPurposeTest] 바이너리도 컨테이너 원소인 값 구조체 안의 RuntimeState 필드가 소프트 읽기를 객체째 실패시킨다
- * @details 원소 구조체는 구조체 칸 읽기(`NestedObjectCodec::readBinary`)의 `FieldReadResult::ObjectRejected` 를 그대로 올린다(예전에는 원소 실패로 내려와 orphan 이 되어 읽기가 성공했다).
+ * @details 원소 구조체는 구조체 칸 읽기(`BinarySerializer::readNested`)의 `FieldReadResult::ObjectRejected` 를 그대로 올린다(예전에는 원소 실패로 내려와 orphan 이 되어 읽기가 성공했다).
  */
 SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheBinarySoftRead )
 {

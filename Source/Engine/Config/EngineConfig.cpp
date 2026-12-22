@@ -3,6 +3,9 @@
 #include "Engine/Config/EngineConfig.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/Container/array.h"
+#include "Core/Memory/MemoryTag.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -39,6 +42,35 @@ namespace sw
             context.addError( "InputSettings.TriggerPressNotAboveDeadzone", "_input._triggerPressThreshold %# must be above _triggerDeadzone %#", _triggerPressThreshold, _triggerDeadzone );
         if ( _navRepeatDelay < _navRepeatRate )
             context.addError( "InputSettings.NavRepeatRateAboveDelay", "_input repeat rate %# s must not exceed delay %# s", _navRepeatRate.toSeconds(), _navRepeatDelay.toSeconds() );
+    }
+
+    void MemoryBudgetSettings::validate( ValidationContext& context ) const
+    {
+        array<uint8, kMemoryTagCount> arrListed{};
+        for ( const auto& budget : _mapBudget )
+        {
+            const MemoryBudgetEntry&                 entry = budget.second;
+            MemoryTag                                tag{ MemoryTag::Unknown };
+            StringBuilder<constant::buffer::kMax128> detailBuilder;
+            detailBuilder.appendFormat( "'%#'", budget.first );
+            if ( tryFindMemoryTagByName( budget.first, tag ) == false )
+            {
+                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
+                return;
+            }
+            if ( entry._megabytes <= 0.0 )
+            {
+                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
+                return;
+            }
+            uint8& listed = arrListed[static_cast<uint32>( tag )];
+            if ( listed == SW_TRUE ) // 태그 이름은 대소문자를 무시하므로 표의 키가 달라도 같은 태그일 수 있다
+            {
+                context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry lists its tag twice (%#)", detailBuilder.view() );
+                return;
+            }
+            listed = SW_TRUE;
+        }
     }
 
     void EngineConfig::validate( ValidationContext& context ) const

@@ -9,7 +9,6 @@
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
-#include "Engine/Serialization/Serializer/NestedObjectCodec.h"
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -674,18 +673,9 @@ namespace sw
             return deserialize( pInstance, typeInfo, pData, dataSize, params, context );
         } );
     }
-} // namespace sw
 
-namespace sw
-{
-    // Base 가 선언한 구조체 칸 창구의 바이너리 몸통이다(`NestedObjectCodec.h` — Base 가 이 형식을 include 하지 않게).
-    bool NestedObjectCodec::writeBinary( const void* pObject, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeContext& context )
+    FieldReadResult BinarySerializer::readNested( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeContext& context )
     {
-        return BinarySerializer::serialize( pObject, typeInfo, outListBuffer, {}, context );
-    }
-
-    FieldReadResult NestedObjectCodec::readBinary( void* pObject, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeContext& context )
-    {
-        return BinarySerializerInternal::readStrict( pObject, typeInfo, pData, dataSize, context );
+        return BinarySerializerInternal::readStrict( pInstance, typeInfo, pData, dataSize, context );
     }
 } // namespace sw

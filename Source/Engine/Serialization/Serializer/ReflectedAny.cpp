@@ -97,7 +97,7 @@ namespace sw
         return BinarySerializer::deserialize( pOut, info, _bytes.data(), _bytes.size() ).isRead();
     }
 
-    void registerReflectAnyHandlers( SerializeContext& context )
+    void ReflectedAny::registerHandlers( SerializeContext& context )
     {
         // 이름공간이 붙은 이름과 짧은 이름이 같은 처리기를 받는다.
         for ( const utf8* const pTypeName : { "sw::ReflectedAny", "ReflectedAny" } )

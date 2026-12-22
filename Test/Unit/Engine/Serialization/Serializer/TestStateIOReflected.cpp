@@ -8,7 +8,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
-#include "Engine/Serialization/Serializer/NestedObjectCodec.h"
+#include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -398,9 +398,9 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     SW_REQUIRE_EQUAL( size_t{ 1 }, fromBinary._listCooldown.size() );
     SW_EXPECT_EQUAL( 3.0f, fromBinary._listCooldown[0]._remaining );
 
-    const sw::string               json = sw::NestedObjectCodec::writeJSON( &state, *pType, context );
+    const sw::string               json = sw::JSONSerializer::writeNestedText( &state, *pType, context );
     sw::StateIOReflectedTestValues fromText;
-    SW_REQUIRE_TRUE_MSG( sw::NestedObjectCodec::readJSON( &fromText, *pType, json, context ), json.c_str() );
+    SW_REQUIRE_TRUE_MSG( sw::JSONSerializer::deserialize( &fromText, *pType, json, {}, context ).isRead(), json.c_str() );
     SW_EXPECT_EQUAL( 1.25f, fromText._cooldown._remaining );
     SW_EXPECT_EQUAL( uint32{ 6 }, fromText._ticket._value );
 
