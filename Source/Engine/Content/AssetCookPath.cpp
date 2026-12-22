@@ -58,8 +58,7 @@ namespace sw
         }
     }
 
-    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, const vector<string>& listActivePackRoot, const vector<string_view>& listSuffix,
-                                            vector<CookSourceFile>& outListSource )
+    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, const vector<string_view>& listSuffix, vector<CookSourceFile>& outListSource )
     {
         outListSource.clear();
         // 접미사가 모두 같은 확장자(`.xml`)로 끝나면 나열에서 거른다. 콘텐츠 트리의 텍스처 · 메시까지 목록에 담지 않으려는 것이다.
@@ -78,11 +77,6 @@ namespace sw
             return false;
         VectorUtil::sort( listFile ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
 
-        vector<PathKey> listActiveKey;
-        for ( const string& activePackRoot : listActivePackRoot )
-        {
-            listActiveKey.push_back( PathText::normalizePath( PathText::trimTrailingSlashes( activePackRoot ) ) );
-        }
         for ( AbsolutePath& filePath : listFile )
         {
             bool bSuffix = false;
@@ -99,13 +93,6 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetCookPath.ScannedFileNotAssetID", "Cook scan listed '%#', which is not an asset id under the content root '%#'", filePath.str(), contentRoot.str() );
                 return false;
             }
-            // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다.
-            const PathKey key           = PathText::normalizePath( assetID );
-            const bool    bInactivePack = listActiveKey.empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) &&
-                                       ContainerUtil::containsIf( listActiveKey, [&key]( const PathKey& activeKey )
-            { return key.isAtOrUnderComponent( activeKey.str() ); } ) == false;
-            if ( bInactivePack )
-                continue;
             outListSource.push_back( CookSourceFile{ std::move( assetID ), std::move( filePath ) } );
         }
         return true;

@@ -2,7 +2,7 @@
   "rules": [
     {
       "name": "StarSkirmish_KayKitSpaceBase",
-      "filter": { "includePatterns": ["raw/game/starskirmish/models/kaykit_space/**"] }
+      "filter": { "includePatterns": ["raw/game/models/starskirmish/kaykit_space/**"] }
     },
     {
       "name": "StarSkirmish_KitLayoutOffset",
@@ -11,7 +11,7 @@
     },
     {
       "name": "Shooter_KayKitDungeon",
-      "filter": { "includePatterns": ["raw/game/shooter3d/models/kaykit_dungeon/**"] },
+      "filter": { "includePatterns": ["raw/game/models/shooter3d/kaykit_dungeon/**"] },
       "importMaterials": false
     },
     {

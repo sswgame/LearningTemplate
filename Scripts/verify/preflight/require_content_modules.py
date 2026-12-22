@@ -3,7 +3,7 @@
 """
 Scripts/verify/preflight/require_content_modules.py
 
-콘텐츠(씬 · 프리팹)가 쓰는 리플렉션 형식의 모듈을 그 도메인이 가질 수 있는지 빌드 단계(`ContentModuleCheck`)가 본다 — `game/<팩>` 은 그 게임
+콘텐츠(씬 · 프리팹)가 쓰는 리플렉션 형식의 모듈을 그 도메인이 가질 수 있는지 빌드 단계(`ContentModuleCheck`)가 본다 — `game/` 은 그 게임
 매니페스트의 의존(따라 닿는 것 포함), `common/` 은 모든 게임이 가진 것, `editor/` 는 엔진 · EditorModule, `engine/` 은 엔진만.
 
 왜 하는가. 키트는 게임 매니페스트의 의존으로만 링크된다(`sw_add_game_module`). 의존에 없는 키트의 컴포넌트를 쓰는 씬은 그 게임의 어떤 실행 ·
@@ -13,7 +13,7 @@ Scripts/verify/preflight/require_content_modules.py
   - 형식 → 모듈: 리플렉션 대상마다 파서가 쓴 `ReflectedTypes.list`(`<FQN>\t<모듈>`)와 CMake 가 적은 그 대상의 주인(`--inputs` 파일의
     `<주인>\t<목록>` 줄, 주인이 비면 엔진 · 실행 파일이라 늘 있다)만 본다. 헤더를 글자로 훑지 않는다(예전 정규식은 주석 · 템플릿의 REFLECT 도 셌다).
     이름이 여러 모듈에 있으면 그 가운데 하나라도 게임이 가지면 된다.
-  - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로)에서 시작한 팩 목록(`read_pack_list`, C++ `ContentPackList`)의 게임 팩(허브가 싣는 미니게임 팩). 없으면 멈춘다.
+  - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로)에서 시작한 팩 목록(`read_pack_list`, C++ `ContentPackList`)의 공용 아닌 팩. 없으면 멈춘다.
   - 게임이 가진 모듈: 자기 폴더, `_listDependency` 를 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
   - 타입 목록이 바뀔 때(또는 다시 구성할 때) 돈다 — 씬마다 의존을 걸면 저장할 때마다 돈다.
 

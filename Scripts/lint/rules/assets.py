@@ -83,7 +83,7 @@ class IdentityPart(RulePart):
         # 원본 자리는 배치 규칙(`ImportedFolder.make_source_path`)으로 짓는다 — 사례가 배치를 따로 적지 않게 한다.
         models = next(imported for imported in rules.list_imported if imported.folder == "models")
         glb = models.make_source_path("common", "a.glb")
-        for source_id in (glb, models.make_source_path("game/x", ""), models.make_source_path("common", "a/b.glb")):
+        for source_id in (glb, models.make_source_path("game", "x"), models.make_source_path("common", "a/b.glb")):
             assert models.make_source_path(*(models.split_source_path(source_id) or ("", "x"))) == source_id, source_id
             assert find_asset_id(make_source_disk_path(source_id)) == source_id, source_id
         assert find_asset_id("Content/common/a.xml") == "common/a.xml" and find_asset_id("Source/a.cpp") is None
@@ -222,8 +222,8 @@ CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 
 
 def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
     """
-    콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인>/<형식 폴더>/…`. 개발 뿌리는 뿌리가 곧 도메인이다(`Content_Dev/<형식 폴더>/…`). 도메인은 `engine` · `common` 처럼 한 마디이거나, `_packDomains`
-    (`game` · `dlc`) 아래 팩 하나(`game/<게임>`)다. 팩 안에 소유자 층은 없다(게임마다 팩이다). 형식 폴더는 표의 이름, 접미사가 표에 있으면 그 폴더,
+    콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인>/<형식 폴더>/…`. 개발 뿌리는 뿌리가 곧 도메인이다(`Content_Dev/<형식 폴더>/…`). 도메인은 한 마디(`engine` · `common` · `game`)이고
+    미니게임 이름은 형식 폴더 뒤 상대 경로에 든다. 형식 폴더는 표의 이름, 접미사가 표에 있으면 그 폴더,
     이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다.
     """
     asset_id = find_asset_id(path)
@@ -231,15 +231,14 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
         return None
     is_raw = asset_id.startswith(RAW_PREFIX)   # 원본 트리는 같은 상대 경로의 임포트 종류 폴더(`_rawFolders`)에만 둔다
     segments = asset_id.removeprefix(RAW_PREFIX).split("/")
-    domain_length = 2 if segments[0] in table["_packDomains"] else 1
-    rest = segments[domain_length:]
+    rest = segments[1:]
     if len(rest) < 2 or (not is_raw and any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"])):
         return None   # 도메인 뿌리 파일(credits.md · *.pack.xml)은 형식 폴더 밖이다
     map_format: Mapping[str, str] = table["_formatFolders"]
     set_folder = set(table["_rawFolders"]) if is_raw else {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
     folder = rest[0]
     if folder not in set_folder:
-        return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {'/'.join(segments[:domain_length])} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다"
+        return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {segments[0]} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다"
     if folder == AUTOMATION_FOLDER and segments[0] != DEVELOPMENT_DOMAIN:
         return f"{path}: 시나리오와 시험 자료는 개발 뿌리 {DEVELOPMENT_DOMAIN}/{AUTOMATION_FOLDER}/ 에 둔다 — 배포 콘텐츠에 섞지 않는다"
     if is_raw or folder in table["_exemptFolders"]:
@@ -279,33 +278,28 @@ class PlacementPart(RulePart):
         return list_problem
 
     def self_check(self) -> None:
-        table = {"_packDomains": ["game", "dlc"], "_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
+        table = {"_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
                  "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
                  "_rawFolders": {"textures": "", "models": ""}}
-        list_pass = ["Content_Raw/game/p/textures/a.png", "Content_Raw/game/p/models/a.glb", "Content_Raw/common/textures/ui/a.png", "Content/engine/input/a.input.xml", "Content/common/credits.md",
-                     "Content/game/p/maps/a.scene.xml", "Content/game/p/data/a.xml", "Content/game/p/p.pack.xml", "Content/game/p/models/a.mirrortable.xml",
-                     "Content_Dev/automation/p/x/a.scene.xml", "Content_Dev/automation/engine/a.scenario.xml", "Content_Dev/maps/a.scene.xml", "Content_Dev/dev.pack.xml", "Content_Raw/dev/textures/a.png", "Content/engine/textures/test/a.sprite.xml", "Content/game/p/input/a.input.xml", "Content/common/sounds/a.ogg",
-                     "Content/game/p/maps/a.scene.xml.meta"]
+        list_pass = ["Content_Raw/game/textures/p/a.png", "Content_Raw/game/models/p/a.glb", "Content_Raw/common/textures/ui/a.png", "Content/engine/input/a.input.xml", "Content/common/credits.md",
+                     "Content/game/maps/p/a.scene.xml", "Content/game/data/p/a.xml", "Content/game/game.pack.xml", "Content/game/models/p/a.mirrortable.xml",
+                     "Content_Dev/automation/p/x/a.scene.xml", "Content_Dev/automation/engine/a.scenario.xml", "Content_Dev/maps/a.scene.xml", "Content_Dev/dev.pack.xml", "Content_Raw/dev/textures/a.png", "Content/engine/textures/test/a.sprite.xml", "Content/game/input/p/a.input.xml", "Content/common/sounds/a.ogg",
+                     "Content/game/maps/p/a.scene.xml.meta"]
         assert [path for path in list_pass if find_placement_problem(path, table)] == [], [find_placement_problem(path, table) for path in list_pass]
-        list_fail = ["Content/common/data/a.input.xml", "Content/engine/character/a.xml", "Content/game/p/arena/maps/a.scene.xml", "Content/game/p/arena/stuff/a.xml",
-                     "Content/common/data/a.unknown.xml", "Content/game/p/input/a.scene.xml", "Content/dlc/w/arena/data/a.input.xml", "Content/game/p/data/a.settings.xml",
-                     "Content_Raw/common/data/a.png", "Content_Raw/game/p/arena/maps/a.png", "Content/game/p/textures_raw/a.png",
-                     "Content/game/p/automation/x/a.scene.xml", "Content_Dev/maps/a.input.xml", "Content_Dev/stuff/a.xml"]
+        list_fail = ["Content/common/data/a.input.xml", "Content/engine/character/a.xml", "Content/game/p/maps/a.scene.xml", "Content/game/stuff/p/a.xml",
+                     "Content/common/data/a.unknown.xml", "Content/game/input/p/a.scene.xml", "Content/game/data/dlc_w/a.input.xml", "Content/game/data/p/a.settings.xml",
+                     "Content_Raw/common/data/a.png", "Content_Raw/game/maps/p/a.png", "Content/game/textures_raw/p/a.png",
+                     "Content/game/automation/p/x/a.scene.xml", "Content_Dev/maps/a.input.xml", "Content_Dev/stuff/a.xml"]
         assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
 
 
 GUID_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{32}(?![0-9a-fA-F])")
-DEPENDS_TAG = re.compile(r"<Depends\s+pack=\"([^\"]+)\"")
-PACK_MANIFEST_SUFFIX = ".pack.xml"
 
 
-def find_layer(asset_id: str, table: Mapping[str, Any]) -> str:
-    """에셋 id 의 층 — `engine` · `common` · `editor` 이거나 팩 하나(`game/<게임>`)."""
-    segments = asset_id.split("/")
-    return "/".join(segments[:2]) if segments[0] in table["_packDomains"] and len(segments) > 2 else segments[0]
+LAYERS = frozenset({"engine", "common", "editor", "game", DEVELOPMENT_DOMAIN})   # 에셋 id 의 첫 마디. 원본 · 작업 사본 같은 역할 도메인은 층이 아니다
 
 
-def find_layer_problem(source: str, target: str, depends: Mapping[str, set[str]], table: Mapping[str, Any]) -> str | None:
+def find_layer_problem(source: str, target: str) -> str | None:
     """층 @p source 의 파일이 층 @p target 의 에셋을 가리켜도 되는지(안 되면 까닭). 방향은 `_layerReferences` 의 `_comment` 가 말한다."""
     if source == target or target == "engine" or source == DEVELOPMENT_DOMAIN:
         return None
@@ -315,11 +309,7 @@ def find_layer_problem(source: str, target: str, depends: Mapping[str, set[str]]
         return "engine 은 common 을 가리키지 않는다 — 가리키는 것을 engine 으로 옮긴다" if source == "engine" else None
     if target == "editor":
         return f"{source} 는 editor 를 가리키지 않는다"
-    if source in ("engine", "common", "editor"):
-        return f"{source} 는 게임 팩 {target} 을 가리키지 않는다 — 둘 이상이 쓰면 common, 하나만 쓰면 그 팩으로 옮긴다"
-    if target in depends.get(source, ()):
-        return None
-    return f"게임 팩 {source} 는 다른 팩 {target} 을 가리키지 않는다 — 둘 이상이 쓰면 common 으로 옮기거나 {source} 팩 매니페스트에 <Depends pack=\"{target}\"/> 를 적는다"
+    return f"{source} 는 {target} 을 가리키지 않는다 — 가리키는 것을 {source} 로 옮긴다"
 
 
 class LayerPart(RulePart):
@@ -330,42 +320,33 @@ class LayerPart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         if not scope.whole_repo:
             return []   # shortcut: 참조를 GUID 로 풀려면 저장소 전체 지도가 필요해 커밋 훅(스테이지 범위)에서는 건너뛴다. 묶음 검증의 `lint --all` 이 본다.
-        table = read_table(self.root, CONTENT_FOLDERS_FILE)
         config = load_config(self.root)
         rules = load_rules(self.root)
         list_index = list(get_index_keys(self.root))
         list_referrer = [path for path in list_referrers(list_index, config, open_index_outputs(self.root, rules).summary, rules) if path.startswith(tuple(folder + "/" for folder in ASSET_FOLDERS))]
         map_text = read_staged_texts(self.root, list_referrer)
         map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, rules).map_fact.values() for guid, asset_id in list_row}
-        depends: dict[str, set[str]] = {}
-        for path, text in map_text.items():
-            if path.endswith(PACK_MANIFEST_SUFFIX):
-                depends.setdefault(find_layer(find_asset_id(path) or path, table), set()).update(DEPENDS_TAG.findall(text))
         list_problem: list[str] = []
         for path, text in map_text.items():
             asset_id = find_asset_id(path) or path
-            source = find_layer(asset_id, table)
+            source = asset_id.split("/", 1)[0]
             if source == DEVELOPMENT_DOMAIN:
                 continue   # 개발 뿌리는 어느 층이든 연다
             set_target = {reference.path for reference in extract_references(path, text, config) if is_checked_path(reference.path, config)}
             set_target |= {map_guid[token].lower() for token in set(GUID_TOKEN.findall(text)) if token in map_guid}
             set_target.discard(asset_id.lower())
             for target_id in sorted(set_target):
-                if target_id.split("/")[0] not in {"engine", "common", "editor", DEVELOPMENT_DOMAIN, *table["_packDomains"]}:
-                    continue   # 원본 · 작업 사본 같은 역할 도메인은 층이 아니다
-                problem = find_layer_problem(source, find_layer(target_id, table), depends, table)
+                target = target_id.split("/", 1)[0]
+                problem = find_layer_problem(source, target) if target in LAYERS else None
                 if problem:
                     list_problem.append(f"{path}: {target_id} — {problem}")
         return list_problem
 
     def self_check(self) -> None:
-        table = {"_packDomains": ["game", "dlc"]}
-        depends = {"game/hub": {"game/a"}}
-        assert find_layer("game/a/maps/x.scene.xml", table) == "game/a" and find_layer("common/a.xml", table) == "common" and find_layer("game/a/p.pack.xml", table) == "game/a"
-        assert [find_layer_problem(source, target, depends, table) for source, target in (("game/a", "engine"), ("game/a", "common"), ("game/a", "game/a"), ("common", "common"), ("editor", "common"),
-                                                                                        ("game/hub", "game/a"), ("dev", "game/a"), ("dev", "editor"))] == [None] * 8
-        assert all(find_layer_problem(source, target, depends, table) for source, target in (("engine", "common"), ("common", "game/a"), ("engine", "game/a"), ("game/a", "game/b"),
-                                                                                           ("game/a", "game/hub"), ("common", "editor"), ("game/a", "editor"), ("game/hub", "dev"), ("engine", "dev")))
+        assert [find_layer_problem(source, target) for source, target in (("game", "engine"), ("game", "common"), ("game", "game"), ("common", "common"), ("editor", "common"),
+                                                                         ("dev", "game"), ("dev", "editor"))] == [None] * 7
+        assert all(find_layer_problem(source, target) for source, target in (("engine", "common"), ("common", "game"), ("engine", "game"), ("editor", "game"), ("common", "editor"),
+                                                                            ("game", "editor"), ("game", "dev"), ("engine", "dev")))
 
 
 class AssetsRule(LintRule):

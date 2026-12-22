@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 오디오 이벤트 창(audioevents). 허브의 이벤트 라이브러리(game/hub/audio/hub.audioevents.xml)로 본다 — 라이브러리의 이벤트 수를 박지 않고 앞뒤를 견준다.
+  에디터 시나리오 — 오디오 이벤트 창(audioevents). 허브의 이벤트 라이브러리(game/audio/hub/hub.audioevents.xml)로 본다 — 라이브러리의 이벤트 수를 박지 않고 앞뒤를 견준다.
   ① 창을 열면 이벤트가 목록에 뜨고 테마파크의 ParkBuilt 를 고른다. ② Post Event 를 누르면 오디오 스레드가 이벤트를 받아들인다(받은 수가 는다 — 벽시계로 기다린다).
   ③ Edit 은 라이브러리 파일을 사본으로 읽는다. Duplicate 는 사본에 하나를 더하고 창이 저장 안 된 상태가 되며, Delete 가 그 복제를 지운다.
   ④ 저장하지 않은 사본에서 Stop Editing 을 누르면 버리기 전에 Save / Don't Save / Cancel 을 묻는다. Cancel 은 사본 · 미저장 표시를 그대로 두고,

@@ -128,7 +128,7 @@ namespace sw
         /**
          * @brief 출력 파일 하나를 만듭니다.
          * @param desc 작업 키의 쿠커 쪽 값입니다(출력 이름은 이 함수가 채운다).
-         * @param outputID 쿠킹 폴더 기준 출력 경로입니다(예: `game/hub/maps/x.scene.bin`). 기록 파일 이름이자 작업 키의 출력 이름입니다 — 같은 입력의 출력이 여럿이어도 열쇠가 갈린다.
+         * @param outputID 쿠킹 폴더 기준 출력 경로입니다(예: `game/maps/hub/x.scene.bin`). 기록 파일 이름이자 작업 키의 출력 이름입니다 — 같은 입력의 출력이 여럿이어도 열쇠가 갈린다.
          * @param outputPath 출력 파일의 경로입니다.
          * @param cook 출력 파일을 @p outputPath 에 쓰고 `CookOutputResult` 을 돌려주는 함수입니다. 빈 에셋 캐시와 작업 범위 안에서 부릅니다.
          */
@@ -162,7 +162,7 @@ namespace sw
         }
 
         /**
-         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`, 활성 게임이 싣는 팩만 — `collectActivePackRoots`) 소스마다 @p cookSource 를 부릅니다.
+         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`) 소스마다 @p cookSource 를 부릅니다.
          * @param cookSource `( const CookSourceFile& source, CookPassResult& inoutPass )` — 소스 하나의 출력을 `cookFile` 로 만들고 결과를 @p inoutPass 에 센다.
          * @return 돌지 못했으면(`CookPassStatus`) 실패 하나를 센 결과입니다. 로그는 쿠커가 남긴다(돌지 못한 까닭 · 요약).
          * @details 언리얼 `UCookCommandlet` 이 패키지 루프 하나에 종류별 쿠킹을 맡기는 것과 같다. 쿠커는 무엇을 굽는지만 쓴다.
@@ -196,12 +196,6 @@ namespace sw
          *          모든 쿠커를 돌린 뒤, 실패가 없을 때만 부른다 — 돌지 않은 쿠커의 출력도 요청에 없는 것으로 보인다. 기록은 남긴다(소스가 돌아오면 DDC 로 다시 쓴다).
          */
         [[nodiscard]] uint32 removeUnrequestedOutputs( const AbsolutePath& cookedDir, uint32& outFailedCount ) const;
-
-        /**
-         * @brief 쿠커가 구울 게임 팩(활성 게임이 싣는 팩 목록 `ContentPackList`)을 @p outListPackRoot 에 채웁니다. 활성 게임이 없으면 비어 있다(모든 게임 팩을 굽는다).
-         * @return 목록을 읽지 못하면 오류를 남기고 false 입니다(게임 팩 하나만 굽고 넘어가면 미니게임 팩의 씬이 빠진다).
-         */
-        [[nodiscard]] static bool collectActivePackRoots( vector<string>& outListPackRoot );
 
         /** @brief 출력 @p outputID 의 표지 기록 파일 경로입니다(파일 머리말 — 재사용 판정은 DDC 의 동작 기록을 본다). */
         AbsolutePath makeRecordPath( string_view outputID ) const;
@@ -248,10 +242,8 @@ namespace sw
         CookResult record( string_view outputID, CookResult result ) const;
 
     private:
-        AbsolutePath     _recordRootPath;
-        DerivedDataCache _derivedDataCache;
-        /// 구울 게임 팩(`collectActivePackRoots`)이다. 쿠킹 세션 안에서 매니페스트를 읽으면 `CookJob` 밖 읽기라 지므로 만들 때 한 번 읽는다. 읽지 못했으면 비었다(오류는 남겼다)
-        optional<vector<string>>      _listActivePackRoot;
+        AbsolutePath                  _recordRootPath;
+        DerivedDataCache              _derivedDataCache;
         mutable CookStats             _stats;             ///< 결과 수만 센다 — 출력을 만드는 일은 저장소의 상태를 바꾸지 않는다
         mutable unordered_set<string> _uniqueRequestedID; ///< 이 저장소로 `cookFile` 한 출력 id(`removeUnrequestedOutputs` 의 기준)
         mutable int64                 _outputHashNanos;   ///< `hashOutputFile` 에 쓴 시간(ns) — `_tally` 처럼 `cookFile` 을 부르는 스레드에서만 바뀐다

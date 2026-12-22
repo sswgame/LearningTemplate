@@ -115,7 +115,6 @@ namespace sw
         PROPERTY( Required )
         vector<string> _listSkipPattern; ///< 정체성이 없는 파일의 에셋 id 패턴
         PROPERTY( Required )
-        vector<string> _listPackDomain; ///< 도메인이 두 마디인 뿌리(팩 `game/<팩>` · 묶음 `dlc/<묶음>`) — 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 읽는다
         PROPERTY( Required )
         vector<AssetImportedFolder> _listImportedFolder; ///< 임포트 원본 종류 — 원본에서 나오는 산출물의 자리 · 접미사를 정한다
 

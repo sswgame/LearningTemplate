@@ -14,7 +14,7 @@
     <Part name="Body" kind="Skinned" mesh="guid:280e04fea2b71b78b96d6d5cfc90a04c" skeleton="guid:da44ca46ec3e5fa38917b725d5eb227d"
           material="guid:eab2332dcf9f011cb2733c761c7a0cc5" sockets="guid:65901d6696c541a34bd64e5757c69d66"/>
   </ItemVisual>
-  <!-- 사격장 적 생물(Quaternius Sci-Fi Essentials, CC0) — 자기 스켈레톤 · 클립 · 맞음 상자를 가진 몸이라 프리팹이 종류마다 따로다(game/shooter3d/prefabs/). -->
+  <!-- 사격장 적 생물(Quaternius Sci-Fi Essentials, CC0) — 자기 스켈레톤 · 클립 · 맞음 상자를 가진 몸이라 프리팹이 종류마다 따로다(game/prefabs/shooter3d/). -->
   <ItemVisual id="body_quadshell">
     <Part name="Body" kind="Skinned" mesh="guid:bad1c6ff17aa64d3fb7e312980333ba3" skeleton="guid:ec39c97e9a8959def26b9b64f43a2bba"
           material="guid:7faeeb1c61b3e8ab295021e7a9f66b42" sockets="guid:bd5f4a3c59696eb0db82050f5d18a545"/>

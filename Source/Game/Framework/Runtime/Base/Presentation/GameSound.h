@@ -25,7 +25,7 @@ namespace sw
      */
     struct SW_GAME_API GameSound
     {
-        /** @brief 효과음 클립 하나를 비동기로 냅니다. 에셋 경로는 `game/<게임>/sounds/x.ogg` 형식이며, 버스가 비면 sfx 입니다. */
+        /** @brief 효과음 클립 하나를 비동기로 냅니다. 에셋 경로는 `game/sounds/<게임>/x.ogg` 형식이며, 버스가 비면 sfx 입니다. */
         static bool play( const AssetID& assetID, const hashed_string& bus = hashed_string{} );
         /** @brief 배경 음악을 바꿉니다. */
         static bool playMusic( const AssetID& assetID );

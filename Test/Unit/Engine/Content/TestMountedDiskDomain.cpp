@@ -233,7 +233,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 }
 
 /**
- * @brief [MountedDiskDomainTest] 도메인 이름만인 id 는 붙인 폴더 자신으로 풀린다 — 콘텐츠 트리의 도메인(`engine` · `game/<팩>`)이 뿌리를 가리키는 것과 같다
+ * @brief [MountedDiskDomainTest] 도메인 이름만인 id 는 붙인 폴더 자신으로 풀린다 — 콘텐츠 트리의 도메인(`engine` · `game`)이 뿌리를 가리키는 것과 같다
  * @details 도메인 전체를 훑는 읽기(머티리얼 태그 색인의 소스 갈래)가 도메인 뿌리를 `collectLooseFolders` 로 푼다. 음성 대조: 붙인 도메인을 `<도메인>/…` 꼴로만 받으면
  *          폴더 목록이 비어 첫 단언이 지고, 쓰기 자리(`toDiskPath`)는 상대 키로 보아 `AssetPaths.WriteRelativeKeyMissing` 오류를 남긴다(MaterialTagIndexTest.SourceIndexWalksTheWholeDomain 이 그렇게 졌다).
  */

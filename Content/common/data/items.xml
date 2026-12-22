@@ -2,8 +2,8 @@
 <!-- 사격장 의 장비 아이템(게임플레이 정의). 외형은 visual 이 가리키는 data/appearance/itemvisuals.xml 의 항목이다 — 아티스트는 이 파일을 건드리지 않는다.
      블래스터 셋은 플레이어 무기(weapons.xml 의 rifle · shotgun · pistol)의 외형이다 — weapons.xml 의 item 이 이 id 를 가리키고, 무기를 바꾸면 MainHand 칸의 아이템이 바뀐다.
      무기의 표시 이름은 여기 name 이 유일한 원본이다(HUD 의 WeaponName · ItemName 두 줄이 모두 이것을 읽는다).
-     _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md). 다른 게임 팩은 _base="common/data/items.xml#helmet_knight" 로 물려받는다.
-     배틀로얄 미니게임(game/hub data/battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
+     _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md). 게임 팩은 _base="common/data/items.xml#helmet_knight" 로 물려받는다.
+     배틀로얄 미니게임(game/data/hub/battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
 
 <ItemCatalog>
   <!-- 벨모라 골짜기의 시작 무기. 휘두를 때마다 닳아(durability 40 번) 부서진다(AdventureWeaponWear). 부서진 채 다음 싸움에 들어서면 새로 받는다. -->
@@ -63,25 +63,25 @@
   <Item id="herbMix" name="Mixed Herbs" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
   <Item id="ribbon" name="Ink Ribbon" category="Consumable"><SurvivalHorrorItem kind="SaveItem"/></Item>
   <Item id="bullet" name="Handgun Bullets" category="Ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
-  <!-- 서부 평원 미니게임(game/hub wildwest/data/western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
+  <!-- 서부 평원 미니게임(game/hub data/wildwest/western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
   <Item id="oats" name="Oats" category="Food" maxStack="10"><WesternFood stamina="100" staminaCore="10"/></Item>
   <Item id="jerky" name="Jerky" category="Food" maxStack="10"><WesternFood healthCore="25" staminaCore="25" health="20"/></Item>
   <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
   <Item id="bandana" name="Bandana" category="Armor"><WesternClothing warmth="1" mask="true"/></Item>
   <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
-  <!-- 카트 경기 미니게임(game/hub kartracing/data/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 data/projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
+  <!-- 카트 경기 미니게임(game/hub data/kartracing/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 data/projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
   <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spin="1" hitSpeedScale="0.5"/></Item>
   <Item id="green" name="Green Shell" category="KartItem"><KartItem kind="GreenShell" projectile="kart_green" spin="1"/></Item>
   <Item id="red" name="Red Shell" category="KartItem"><KartItem kind="RedShell" projectile="kart_red" spin="1.2"/></Item>
   <Item id="booster" name="Booster" category="KartItem"><KartItem kind="Booster" boost="1.5"/></Item>
   <Item id="shield" name="Shield" category="KartItem"><KartItem kind="Shield" shield="6"/></Item>
-  <!-- 파티 아레나 미니게임(game/hub partyarena/data/trampoline.partyitems.xml 의 나오는 표)의 아이템. 효과 이름은 <PartyItem> 조각, 수치는 <Stats> 다. 외형이 없다. -->
+  <!-- 파티 아레나 미니게임(game/hub data/partyarena/trampoline.partyitems.xml 의 나오는 표)의 아이템. 효과 이름은 <PartyItem> 조각, 수치는 <Stats> 다. 외형이 없다. -->
   <Item id="spring" name="Spring" category="PartyItem"><PartyItem effect="SuperBounce"/></Item>
   <Item id="anvil" name="Anvil" category="PartyItem"><Stats duration="6" knockbackTaken="0.5" knockbackDealt="1.5"/><PartyItem effect="Heavy"/></Item>
   <Item id="bubble" name="Bubble" category="PartyItem"><PartyItem effect="Shield"/></Item>
   <!-- 메트로배니아 미니게임(game/hub data/metroidvania.xml 의 <Pickup charm>)의 부적. 슬롯 비용은 <MetroidvaniaTrinket> 조각, 끼고 있는 동안 더하는 값은 <Stats> 다. 외형이 없다. -->
   <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
-  <!-- 허물이 떨어뜨리는 부적(game/metroidvania/data/caverns.loot.xml). 슬롯 하나를 쓴다. -->
+  <!-- 허물이 떨어뜨리는 부적(game/data/metroidvania/caverns.loot.xml). 슬롯 하나를 쓴다. -->
   <Item id="husk_charm" name="Husk Charm" category="Trinket"><Stats damage="1"/><MetroidvaniaTrinket cost="1"/></Item>
   <!-- 벨모라 야영지 요리(game/velmora data/cooking.xml · recipes.xml). 불씨 도깨비가 단단이풀을 떨어뜨리고, 단단이풀 둘이 단단이 스튜가 된다(Sturdy 효과 — 받는 피해를 줄인다). 일반 요리 · 수상한 요리는 규칙의 기본 이름이다. -->
   <Item id="herb_sturdy" name="Sturdy Herb" category="Food" maxStack="20"><AdventureIngredient effect="Sturdy" potency="2" duration="120" hearts="1"/></Item>

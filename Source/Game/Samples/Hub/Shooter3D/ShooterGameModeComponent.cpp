@@ -61,7 +61,7 @@ namespace sw
             }
             /** @brief 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
             static constexpr const utf8* kValueKills = "kills";
-            // 플레이어 통계 id 다(`game/hub/data/hub.stats.xml`).
+            // 플레이어 통계 id 다(`game/data/hub/hub.stats.xml`).
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
 

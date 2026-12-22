@@ -390,7 +390,7 @@
     <Tag tag="Team.Player"/>
   </AbilitySet>
 
-  <!-- 적 세트는 체력 · 최대 체력 · 공격력 · 이동 속도를 적지 않는다 — 아레나 몬스터 표(game/abilityarena/data/monsters.xml)가 정하고 적이 설 때 함께 준다(적으면 세트를 주지 못한다). -->
+  <!-- 적 세트는 체력 · 최대 체력 · 공격력 · 이동 속도를 적지 않는다 — 아레나 몬스터 표(game/data/abilityarena/monsters.xml)가 정하고 적이 설 때 함께 준다(적으면 세트를 주지 못한다). -->
   <AbilitySet id="ArenaGrunt">
     <AttributeSet class="Combat">
       <Attribute name="Armor" base="20"/>

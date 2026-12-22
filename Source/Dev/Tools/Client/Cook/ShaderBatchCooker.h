@@ -123,7 +123,7 @@ namespace sw
         [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& uniqueReachedAsset,
                                                       PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem );
 
-        /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game/<팩>`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
+        /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
         static void collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain );
         /**
          * @brief 이 콘텐츠 트리의 요청이 굽는 도메인마다 쿠킹 스테이징(@p cookedDir)의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다.

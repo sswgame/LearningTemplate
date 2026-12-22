@@ -19,13 +19,13 @@ SW_TEST_CASE( EditorSelectionSyncSubsystemTest, PreviewNeverOverwritesTheMainSce
     EditorSelectionSyncSubsystem sync;
     SW_EXPECT_EQUAL( uint64{ 0 }, sync.getEntry( EditorSelectionContext::MainScene )._sequence );
 
-    sync.publish( EditorSelectionContext::MainScene, "game/hub/models/crate_medium.mesh", 7 );
+    sync.publish( EditorSelectionContext::MainScene, "game/models/hub/crate_medium.mesh", 7 );
     const uint64 mainSequence = sync.getEntry( EditorSelectionContext::MainScene )._sequence;
     SW_EXPECT_TRUE( mainSequence != 0 );
 
     sync.publish( EditorSelectionContext::PreviewScene, "dev/prefabs/testprop.prefab.xml", 3 );
     SW_EXPECT_EQUAL( mainSequence, sync.getEntry( EditorSelectionContext::MainScene )._sequence );
-    SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._assetPath == "game/hub/models/crate_medium.mesh" );
+    SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._assetPath == "game/models/hub/crate_medium.mesh" );
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::PreviewScene )._sequence > mainSequence );
 }
 
@@ -38,7 +38,7 @@ SW_TEST_CASE( EditorSelectionSyncSubsystemTest, SameValueKeepsTheSequenceAndEmpt
     sync.publish( EditorSelectionContext::PreviewScene, "engine/vfx/sparks/default.vfx.xml", 0 );
     SW_EXPECT_EQUAL( first, sync.getEntry( EditorSelectionContext::PreviewScene )._sequence );
 
-    sync.publish( EditorSelectionContext::MainScene, "game/hub/models/crate_medium.mesh", 7 );
+    sync.publish( EditorSelectionContext::MainScene, "game/models/hub/crate_medium.mesh", 7 );
     sync.publish( EditorSelectionContext::MainScene, "", 0 ); // 선택을 비웠다
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._sequence > first );
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._assetPath.empty() );

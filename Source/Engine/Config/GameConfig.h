@@ -22,13 +22,14 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        DataPath _packRoot; ///< 활성 게임 팩의 에셋 경로(`game/<팩 폴더>`) — 팩 마운트 · 게임 도메인 경로가 이것으로 풀린다
+        DataPath _packRoot; ///< 활성 게임 팩의 에셋 경로(`game`) — 팩 마운트 · 게임 도메인 경로가 이것으로 풀린다
+
+        PROPERTY( Required )
+        string _gameName; ///< 게임 이름(소문자, 예: `hub`). 텔레메트리 · 사용자 설정 · 플레이어 통계 · 전역 변수 프리셋의 게임별 자리가 이 이름을 쓴다
 
         PROPERTY()
         GameCookRules _cookRules; ///< 팩 쿠커가 엔진 쿠킹 규칙 뒤에 합치는 이 게임의 규칙(`PackCookRules::mergeGameRules`). 쿠킹만 읽는다
 
-        /** @brief 게임 이름 — 팩 루트의 끝 폴더 이름(`game/hub` 면 `hub`)입니다. 텔레메트리 · 사용자 설정 · 플레이어 통계의 게임별 자리가 이 이름을 쓴다. */
-        [[nodiscard]] string getGameName() const;
         // 정적 창구는 두지 않는다 — 소유자는 `ConfigSubsystem` 이고 쓰는 쪽이 범위 창구(`engine::` · `editor::` · `game::getSubsystem<const GameConfig>()`)로 찾는다.
 
         SW_SUBSYSTEM_SLOT_CONST( GameConfig, Required, GameVisible );

@@ -823,7 +823,7 @@ namespace sw
                     const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", TextCase::IgnoreCase ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
                     if ( bShaderHeader == false )
                     {
-                        reportFormat( scope, node._name, "BadCustom", "file '%#' must be a .hlsli asset path under a domain shaders folder (game/<pack>/shaders/...)", path );
+                        reportFormat( scope, node._name, "BadCustom", "file '%#' must be a .hlsli asset path under a domain shaders folder (game/shaders/<pack>/...)", path );
                         return false;
                     }
                     string text;

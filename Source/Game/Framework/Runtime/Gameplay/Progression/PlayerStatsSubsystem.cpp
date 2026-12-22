@@ -85,7 +85,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.CatalogNotRead", "Player stats: the stat catalog '%#' could not be read", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Failed;
         }
-        const string       gameName = game::getSubsystem<const GameConfig>().getGameName();
+        const string       gameName = game::getSubsystem<const GameConfig>()._gameName;
         const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
         // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
         const LocalStoreDesc              config{ LocalStoreFactory::kFileBackendName, LocalStoreLocation::absolute( folder ) };

@@ -301,13 +301,13 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntri
     DataCatalogKeyCheck inherited( rules );
     SW_EXPECT_TRUE( inherited.isMentioned( kLootScene ) );
     SW_EXPECT_FALSE( inherited.isMentioned( "<LootComponentExtra/>" ) );
-    addDataText( inherited, kLootScene, "game/test/maps/loot.scene.xml" );
-    addDataText( inherited, R"(<ItemCatalog _base="common/data/items.xml"><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/test/data/items.xml" );
+    addDataText( inherited, kLootScene, "game/maps/test/loot.scene.xml" );
+    addDataText( inherited, R"(<ItemCatalog _base="common/data/items.xml"><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     SW_EXPECT_TRUE( inherited.validate() );
 
     DataCatalogKeyCheck otherPack( rules );
-    addDataText( otherPack, kLootScene, "game/test/maps/loot.scene.xml" );
-    addDataText( otherPack, R"(<ItemCatalog><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/test/data/items.xml" );
+    addDataText( otherPack, kLootScene, "game/maps/test/loot.scene.xml" );
+    addDataText( otherPack, R"(<ItemCatalog><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     XMLDocument common;
     SW_REQUIRE_TRUE( common.loadAsset( AssetID{ "common/data/items.xml" } ) );
     otherPack.addDocument( common.getRoot(), "common/data/items.xml" );
@@ -320,18 +320,18 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
     DataCatalogReferenceRules rules;
     SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
     DataCatalogKeyCheck check( rules );
-    addDataText( check, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/test/data/items.xml" );
+    addDataText( check, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     addDataText( check, R"(<Prefab><GameObject><LootComponent _item="nope"><_listItem><item>my_extra</item><item>None</item><item>gone</item></_listItem></LootComponent></GameObject></Prefab>)",
-                 "game/test/prefabs/loot.prefab.xml" );
+                 "game/prefabs/test/loot.prefab.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( check.validate() );
 
     // 열거자 표(`EnumArray<E, CatalogKey<T>>`)의 `<entry>` 값도 본다. 빈 값은 명시적 없음이다.
     DataCatalogKeyCheck mapCheck( rules );
-    addDataText( mapCheck, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/test/data/items.xml" );
+    addDataText( mapCheck, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     addDataText( mapCheck, R"(<Prefab><GameObject><LootComponent><_listItem><entry key="A">my_extra</entry><entry key="B"></entry><entry key="C">gone</entry></_listItem></LootComponent></GameObject></Prefab>)",
-                 "game/test/prefabs/lootmap.prefab.xml" );
+                 "game/prefabs/test/lootmap.prefab.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( mapCheck.validate() );
 }
@@ -366,9 +366,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, SingleEntryFileDefinesItsEntry )
     DataCatalogReferenceRules rules;
     SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
     DataCatalogKeyCheck check( rules );
-    addDataText( check, R"(<ItemCatalog><Item id="cape_rogue"/><Item id="my_extra"/></ItemCatalog>)", "game/test/data/items.xml" );
-    addDataText( check, R"(<Item id="helmet_knight"/>)", "game/test/data/helmet_knight.xml" );
-    addDataText( check, kLootScene, "game/test/maps/loot.scene.xml" );
+    addDataText( check, R"(<ItemCatalog><Item id="cape_rogue"/><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
+    addDataText( check, R"(<Item id="helmet_knight"/>)", "game/data/test/helmet_knight.xml" );
+    addDataText( check, kLootScene, "game/maps/test/loot.scene.xml" );
     SW_EXPECT_TRUE( check.validate() );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( R"(<Item id="helmet_knight"/>)", "test" ) );
@@ -393,8 +393,8 @@ SW_TEST_CASE( DataCatalogReferencesTest, StructRowFindsSingleStructField )
     SW_REQUIRE_TRUE( rules.findKeyStruct( "LootComponent", "_drop" ) != nullptr );
     DataCatalogKeyCheck check( rules );
     SW_EXPECT_TRUE( check.isMentioned( "<LootComponent/>" ) );
-    addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/test/data/items.xml" );
-    addDataText( check, R"(<Scene><LootComponent><_drop _item="coin"><_bonus _item="gem"/></_drop></LootComponent></Scene>)", "game/test/maps/loot.scene.xml" );
+    addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/data/test/items.xml" );
+    addDataText( check, R"(<Scene><LootComponent><_drop _item="coin"><_bonus _item="gem"/></_drop></LootComponent></Scene>)", "game/maps/test/loot.scene.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( check.validate() ); // 구조체 안 구조체(`_bonus`)의 gem 하나만 없다
 }
@@ -418,9 +418,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, ElementRowFindsCatalogDefinitionKeys )
     SW_EXPECT_EQUAL( string( "loot" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_lootID" ) ) );
     SW_EXPECT_EQUAL( string( "listSpare" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_listSpare" ) ) );
     DataCatalogKeyCheck check( rules );
-    addDataText( check, R"(<Turrets><Turret id="t" loot="coin" listSpare="coin, gone" action="help"/></Turrets>)", "game/test/data/turrets.xml" );
-    addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/test/data/items.xml" );
-    addDataText( check, R"(<Western><Honor><Action id="help"/></Honor></Western>)", "game/test/data/western.xml" );
+    addDataText( check, R"(<Turrets><Turret id="t" loot="coin" listSpare="coin, gone" action="help"/></Turrets>)", "game/data/test/turrets.xml" );
+    addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/data/test/items.xml" );
+    addDataText( check, R"(<Western><Honor><Action id="help"/></Honor></Western>)", "game/data/test/western.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( check.validate() ); // gone 하나만 없다
 }

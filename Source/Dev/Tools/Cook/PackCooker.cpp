@@ -537,11 +537,8 @@ namespace sw
                     if ( gamePackLists.find( normalized.str() ) != gamePackLists.end() )
                         outInputs._files._listGameDomain.push_back( normalized.str() );
                 }
-                // 굽지 않는 게임 팩(자동화 전용)의 매니페스트도 읽을 수 있어야 게임의 팩 목록(`ContentPackList`)을 짓는다 — 담을 수 있는 파일로는 넣지 않는다.
-                vector<string> listContentDomain;
-                if ( AssetPaths::collectGamePackDomains( params._contentRoot, listContentDomain ) == false )
-                    return false;
-                for ( const string& domain : listContentDomain )
+                // 굽지 않는 팩(자동화 전용)의 매니페스트도 읽을 수 있어야 게임의 팩 목록(`ContentPackList`)을 짓는다 — 담을 수 있는 파일로는 넣지 않는다.
+                for ( const string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
                 {
                     const string       manifestID   = ContentPackManifest::makeAssetID( domain );
                     const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, manifestID );
@@ -728,7 +725,7 @@ namespace sw
             }
 
             /**
-             * @brief 굽을 도메인(`engine` · `common` · `dev` · `game/<팩>`)을 모읍니다. 게임 팩 목록을 읽지 못하거나 게임 팩 매니페스트가 틀렸으면 false 입니다.
+             * @brief 굽을 도메인(`engine` · `common` · `dev` · `game`)을 모읍니다. 팩 매니페스트가 틀렸으면 false 입니다.
              * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `dev.pack` 이 생기지 않는다.
              *          언리얼이 `NeverCook` 디렉터리 · 에디터 전용 플러그인을 배포 쿠킹에서 빼는 자리다(기억에 의존).
              */
@@ -740,11 +737,7 @@ namespace sw
                     if ( FileUtil::isFolder( params._contentRoot.join( pShared ) ) )
                         outListDomain.emplace_back( pShared );
                 }
-                // 게임 폴더가 없으면 공용 팩만 베이크한다. 도중에 멈춘 목록이면 빠진 게임 팩을 모른 채 넘어가므로 실패다.
-                vector<string> listGameDomain;
-                if ( AssetPaths::collectGamePackDomains( params._contentRoot, listGameDomain ) == false )
-                    return false;
-                for ( string& domain : listGameDomain )
+                for ( string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
                 {
                     const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
                     string             text;

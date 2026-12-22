@@ -20,7 +20,7 @@ from common.script_command import CommandError  # noqa: E402
 from assets.rewrite_localization import compute_source_hash, find_changed_files, make_project_files, read_sources, read_translations  # noqa: E402
 
 CONTENT = get_project_root() / "Content"
-HUB = CONTENT / "game" / "hub" / "localization"
+HUB = CONTENT / "game" / "localization" / "hub"
 HUB_FILES = ("hub.locproject.xml", "hub.strings.xml", "ko.translation.xml", "tm/ko.tm.xml", "po/ko.po")
 
 

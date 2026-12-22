@@ -5,7 +5,7 @@
   실행: App -scenario=dev/automation/hub/hubserver_rules.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.hub.hubserver_rules" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/maps/hub/hub.scene.xml"/>
 	<WaitUntil watch="Hub.RulesValid" equals="1" timeoutFrames="30"/> <!-- 규칙 표를 읽었다 -->
 	<Expect watch="Hub.NetRole" is="Alone"/>
 	<Pass/>

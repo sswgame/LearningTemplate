@@ -1,8 +1,0 @@
-SWMODELIMPORT 0
-< raw/game/meadowvillage/models
-9616110751ad6986 6e67f442bdd19347 ground_grass.glb
-@ raw/game/meadowvillage/models/ground_grass.clips.json
-80ea7f9a6c48c257 cf11dfac50f93f94 ground_path_tile.glb
-@ raw/game/meadowvillage/models/ground_path_tile.clips.json
-1fb9992b11c773e1 ef8059dd620358e5 ground_river_tile.glb
-@ raw/game/meadowvillage/models/ground_river_tile.clips.json

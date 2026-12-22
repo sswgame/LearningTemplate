@@ -90,11 +90,10 @@ namespace sw::editor
         static void collectReferencedFiles( const AbsolutePath& importedPath, string_view text, vector<AbsolutePath>& outListPath );
 
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 에서 도메인(`engine` · `common` · `game/<팩>`)과 게임 팩의 소유자 폴더(`game/<팩>/<미니게임>`) 가운데 저장소가 있는 폴더를
-         *        @p inoutListDomainFolder 에 겹치지 않게 더합니다.
-         * @details 모델 원본이 모두 사라진 도메인의 저장소도 거두려고 원본이 아니라 폴더로 찾는다. 게임 팩 · 소유자 폴더 목록을 다 읽지 못하면 false 입니다(읽은 만큼은 더한다).
+         * @brief 콘텐츠 뿌리 @p contentRoot 의 도메인(`engine` · `common` · `game` · `dev`) 가운데 저장소가 있는 폴더입니다.
+         * @details 모델 원본이 모두 사라진 도메인의 저장소도 거두려고 원본이 아니라 폴더로 찾는다.
          */
-        [[nodiscard]] static bool collectDomainFolders( const AbsolutePath& contentRoot, vector<AbsolutePath>& inoutListDomainFolder );
+        [[nodiscard]] static vector<AbsolutePath> collectDomainFolders( const AbsolutePath& contentRoot );
 
         /**
          * @brief @p listDomainFolder(도메인 폴더 — `findDomainFolder`)의 저장소에서 같은 도메인의 임포트 결과가 가리키지 않는 파일을 지웁니다(원본을 고치면 옛 키의 파일이 남는다).

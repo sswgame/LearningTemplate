@@ -294,7 +294,7 @@ namespace sw
                     // 정상으로 본다(설계 2026-11-17 X1). 그 표는 쿠킹 오류다.
                     for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
-                        if ( AssetRedirect::isTable( assetID ) == false || AssetRedirect::makeTableID( assetID, AssetIdentityRules::getProjectRules()._listPackDomain ) != assetID )
+                        if ( AssetRedirect::isTable( assetID ) == false || AssetRedirect::makeTableID( assetID ) != assetID )
                             continue;
                         if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, assetID ) == false )
                         {
@@ -325,28 +325,31 @@ namespace sw
                             continue;
                         for ( const DeclarationTableFile& file : DeclarationTableSubsystem::kArrTableFile )
                         {
-                            const ContentPackEntry* const pEntry = manifest->findEntry( file._pKind, {} );
-                            if ( pEntry == nullptr )
+                            bool bListed = false;
+                            for ( const ContentPackEntry& entry : manifest->getEntries() )
                             {
-                                if ( file._bRequiredInEnginePack && bEngine )
+                                if ( entry._kind != file._pKind )
+                                    continue;
+                                bListed              = true;
+                                const string tableID = makeEntryID( domain, entry );
+                                if ( tableID.empty() )
+                                    continue;
+                                if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, tableID ) == false )
                                 {
-                                    SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack manifest does not list its '%#' table - a shipped build stops at startup", file._pKind );
+                                    SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
+                                                     tableID );
                                     _bFailed = SW_TRUE;
+                                    continue;
                                 }
-                                continue;
+                                include( tableID, PackCatalogReach::Whole );
+                                ++rootCount;
                             }
-                            const string tableID = makeEntryID( domain, *pEntry );
-                            if ( tableID.empty() )
-                                continue;
-                            if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, tableID ) == false )
+                            const bool bRequired = file._bRequiredInEnginePack && bEngine;
+                            if ( bRequired && bListed == false )
                             {
-                                SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
-                                                 tableID );
+                                SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack manifest does not list its '%#' table - a shipped build stops at startup", file._pKind );
                                 _bFailed = SW_TRUE;
-                                continue;
                             }
-                            include( tableID, PackCatalogReach::Whole );
-                            ++rootCount;
                         }
                     }
                     return rootCount;

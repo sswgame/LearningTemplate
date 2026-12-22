@@ -313,7 +313,7 @@ namespace sw::editor
 
         // 게임 루트는 활성 게임이 싣는 팩(게임 팩 + 의존 팩, `ContentPackList`)이다. 공용 팩은 아래에서 늘 보이는 루트라 게임 루트로 세지 않는다.
         // 언리얼도 프로젝트 하나만 열고 켜고 끄는 것은 Show Engine Content · Show Plugin Content 뿐이며(게임 기능 플러그인은 플러그인 콘텐츠 루트로 보인다), 여기서는 engine · common · editor 가 늘 보인다.
-        // 활성 팩이 없는 에디터만 game/ 의 팩을 모두 루트로 둔다.
+        // 활성 팩이 없는 에디터는 콘텐츠 뿌리에 있는 게임 · 개발 도메인을 루트로 둔다.
         const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
         _listGamePackRoot         = EditorPaths::collectGamePackRoots();
         _listFavoriteFolder.clear();
@@ -321,11 +321,7 @@ namespace sw::editor
         {
             _listFavoriteFolder.push_back( favorite.findFolder( _listGamePackRoot ) );
         }
-        vector<string> listPackDomain;
-        if ( bHasActiveGame )
-            listPackDomain = _listGamePackRoot;
-        else
-            (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // game/ 이 없으면 팩 루트가 없다
+        const vector<string> listPackDomain = bHasActiveGame ? _listGamePackRoot : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() );
         for ( const string& packDomain : listPackDomain )
         {
             const string packName = PathText::normalizePath( packDomain ).str();

@@ -1,6 +1,6 @@
 /**
  * @file PackCooker.h
- * @brief 도메인 폴더(`engine` · `common` · `game/<팩>`)마다 팩 하나(`engine.pack` · `common.pack` · `game_<팩>.pack`)를 베이크합니다. `App --cook-packs` · `--cook-all` 이 부릅니다.
+ * @brief 도메인 폴더(`engine` · `common` · `game` · `dev`)마다 팩 하나(`engine.pack` · `common.pack` · `game.pack` · `dev.pack`)를 베이크합니다. `App --cook-packs` · `--cook-all` 이 부릅니다.
  * @details 무엇을 담을지(이 파일)와 어떤 바이트가 되는지(`PackStreamWriter`)를 나눈다.
  *          - 담는 것(쓰는 것만): 도메인 폴더의 파일 중 `PackConfig` 의 제외(전역 · 규칙별 폴더 · 패턴), 셰이더 원본, 다른 백엔드의 셰이더 바이너리, 빌드 타깃이 빼는
  *            종류(`AssetPaths::isExcludedForTarget`, 런타임이 같은 표로 읽지 않는다)를 지나고, 뿌리에서 참조로 닿는 것(`PackReachableSet`, 뿌리 규칙은
@@ -52,7 +52,7 @@ namespace sw
 
 namespace sw
 {
-    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 아래 모두다. */
+    /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 하나다. */
     struct PackCookParams
     {
         AbsolutePath   _projectRoot;                      ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
@@ -113,8 +113,8 @@ namespace sw
     struct PackCooker
     {
         /**
-         * @brief 도메인(`engine` · `common` · `game/hub`)의 팩 파일 이름입니다. 도메인은 이름이 아니라 팩 안(마운트 도메인)에 적는다. 놓는 하위 폴더는 `PackFolderLayout` 이다.
-         * @details 기본 청크의 0 번은 `<도메인>.pack`(`engine.pack` · `game_hub.pack` — 배포 스크립트 · 도구가 아는 이름 그대로), 그 뒤 번호는 `<도메인>.<번호>.pack`,
+         * @brief 도메인(`engine` · `common` · `game`)의 팩 파일 이름입니다. 도메인은 이름이 아니라 팩 안(마운트 도메인)에 적는다. 놓는 하위 폴더는 `PackFolderLayout` 이다.
+         * @details 기본 청크의 0 번은 `<도메인>.pack`(`engine.pack` · `game.pack` — 배포 스크립트 · 도구가 아는 이름 그대로), 그 뒤 번호는 `<도메인>.<번호>.pack`,
          *          이름 붙은 청크는 `<도메인>.<청크>.<번호>.pack` 이다(언리얼 IoStore 의 청크 컨테이너 이름 자리).
          */
         static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );

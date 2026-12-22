@@ -334,13 +334,13 @@ SW_TEST_CASE( PackReachabilityTest, RedirectTablesAreRootsAndNotFollowed )
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "game/x/redirects.xml", R"(<Redirects><IdentityRedirect from="0000000000000000000000000000000a" to="0000000000000000000000000000000b" /></Redirects>)" );
+    Util::addText( files, source, "game/redirects.xml", R"(<Redirects><IdentityRedirect from="0000000000000000000000000000000a" to="0000000000000000000000000000000b" /></Redirects>)" );
     Util::addText( files, source, "common/redirects.xml", R"(<Redirects><IdentityRedirect from="0000000000000000000000000000000c" to="0000000000000000000000000000000d" /></Redirects>)" );
     Util::addText( files, source, "common/data/redirects.xml", "<Redirects/>" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/redirects.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/redirects.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/redirects.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/redirects.xml" ) ) );
     SW_EXPECT_EQUAL( 4u, result._rootCount ); // 맵 하나 + 표 둘 + 게임 매니페스트의 줄 하나
@@ -787,7 +787,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
 
 /**
  * @brief [PackReachabilityTest] 게임 규칙은 그 게임 몫의 팩 모두(게임 팩 + 의존 팩)에 닿고, 패턴이 그 팩들 밖이면 합치지 않는다
- * @details 예전에는 규칙이 게임 팩 하나(`game/hub`)에 묶여 미니게임 팩(`game/nilecity/models/` 아래 전부)의 파일에 닿지 않았다.
+ * @details 규칙을 게임 팩 하나에 묶으면 의존 팩의 파일에 닿지 않는다.
  */
 SW_TEST_CASE( PackReachabilityTest, GameCookRulesReachEveryPackOfTheGame )
 {

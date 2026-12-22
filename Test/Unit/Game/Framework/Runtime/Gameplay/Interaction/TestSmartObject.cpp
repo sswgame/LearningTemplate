@@ -179,7 +179,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservesTimeWindows )
 SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
 {
     Scene scene( "SmartObjectReservation" );
-    scene.setSourcePath( "game/test/maps/reservation.scene.xml" );
+    scene.setSourcePath( "game/maps/test/reservation.scene.xml" );
     GameObjectManager&         manager = *scene.getObjectManager();
     SmartObjectComponent*      pSmart  = Util::makeObject( manager, "Bench", float3{} );
     GameObject*                pPlayer = manager.createGameObject( hashed_string( "Player" ) );
@@ -220,7 +220,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
 SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
 {
     Scene first( "SmartObjectFirstRun" );
-    first.setSourcePath( "game/test/maps/reservation.scene.xml" );
+    first.setSourcePath( "game/maps/test/reservation.scene.xml" );
     SmartObjectComponent*      pFirstBench = Util::makeObject( *first.getObjectManager(), "Bench", float3{} );
     SmartObjectScheduleLocator locator{ first };
     ScheduleLocation           spot;
@@ -232,7 +232,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
 
     // 다른 실행 — 저장할 때의 런타임 id 는 다른 벤치가 받고, 예약한 벤치는 새 id 를 받는다.
     Scene second( "SmartObjectSecondRun" );
-    second.setSourcePath( "game/test/maps/reservation.scene.xml" );
+    second.setSourcePath( "game/maps/test/reservation.scene.xml" );
     GameObjectManager& manager = *second.getObjectManager();
     GameObject*        pOther  = manager.createGameObjectWithID( hashed_string( "Other" ), pFirstBench->getOwner()->getObjectID() );
     pOther->addComponent<SceneComponent>()->setLocalPosition( float3{ 50.0f, 0.0f, 0.0f } );

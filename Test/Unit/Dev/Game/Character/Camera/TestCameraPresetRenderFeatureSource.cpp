@@ -26,7 +26,7 @@ SW_TEST_CASE( CameraPresetRenderFeaturesTest, OpenApertureLensUsesDepthOfField )
     SW_REQUIRE_NOT_NULL( pSource );
 
     vector<RenderPipelineFeature> listFeature;
-    SW_REQUIRE_TRUE( pSource->_pCollect( "game/shooter3d/cameras/shooter.cameras.xml", listFeature ) );
+    SW_REQUIRE_TRUE( pSource->_pCollect( "game/cameras/shooter3d/shooter.cameras.xml", listFeature ) );
     SW_EXPECT_TRUE( listFeature.size() == 1 && listFeature.front() == RenderPipelineFeature::DepthOfField );
 
     listFeature.clear();

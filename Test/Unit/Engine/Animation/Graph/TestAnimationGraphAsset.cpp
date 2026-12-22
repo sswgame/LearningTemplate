@@ -499,7 +499,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, BoneMaskFileKeepsTheNameGivenByTheGraph )
 {
     sw::AnimationBoneMaskDef mask{};
     mask._name = sw::hashed_string( "UpperBody" );
-    SW_REQUIRE_TRUE( mask.loadFromAsset( sw::AssetID{ "game/shooter3d/animation/masks/ubc_upper_body.bonemask.xml" } ) );
+    SW_REQUIRE_TRUE( mask.loadFromAsset( sw::AssetID{ "game/animation/shooter3d/masks/ubc_upper_body.bonemask.xml" } ) );
     SW_EXPECT_TRUE( mask._name == sw::hashed_string( "UpperBody" ) );
 }
 

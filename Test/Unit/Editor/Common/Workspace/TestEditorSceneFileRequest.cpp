@@ -26,14 +26,14 @@ SW_TEST_CASE( EditorSceneFileRequestTest, RequestsAreTakenInOrderOnce )
     SW_EXPECT_TRUE( listRequest.empty() );
 
     workspace.requestSaveSceneAs( "C:/Out/a.scene.xml" );
-    workspace.requestLoadScene( "game/hub/maps/b.scene.xml" );
+    workspace.requestLoadScene( "game/maps/hub/b.scene.xml" );
 
     SW_REQUIRE_TRUE( workspace.takeSceneFileRequests( listRequest ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRequest.size() );
     SW_EXPECT_TRUE( listRequest[0]._kind == sw::editor::EditorSceneFileRequestKind::SaveAs );
     SW_EXPECT_TRUE( listRequest[0]._path == "C:/Out/a.scene.xml" );
     SW_EXPECT_TRUE( listRequest[1]._kind == sw::editor::EditorSceneFileRequestKind::Open );
-    SW_EXPECT_TRUE( listRequest[1]._path == "game/hub/maps/b.scene.xml" );
+    SW_EXPECT_TRUE( listRequest[1]._path == "game/maps/hub/b.scene.xml" );
 
     SW_EXPECT_FALSE( workspace.takeSceneFileRequests( listRequest ) );
     SW_EXPECT_TRUE( listRequest.empty() );
@@ -50,7 +50,7 @@ SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
     };
     sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
 
-    workspace.requestLoadScene( "game/hub/maps/b.scene.xml" );
+    workspace.requestLoadScene( "game/maps/hub/b.scene.xml" );
     workspace.requestUnsavedSceneChoice( sw::editor::EditorUnsavedChoice::Discard );
 
     SW_REQUIRE_TRUE( workspace.takeSceneFileRequests( listRequest ) );
@@ -100,9 +100,9 @@ SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
     sw::editor::CameraBookmark bookmark;
     bookmark._bValid = true;
     workspace.setCameraBookmark( 0, bookmark );
-    workspace.setFocusedAssetPath( "game/hub/data/a.xml" );
+    workspace.setFocusedAssetPath( "game/data/hub/a.xml" );
     workspace.requestOpenPanelByID( "material" );
-    workspace.requestLoadScene( "game/hub/maps/a.scene.xml" );
+    workspace.requestLoadScene( "game/maps/hub/a.scene.xml" );
     workspace.setPendingSceneAction( sw::editor::EditorPendingSceneAction::New );
     const uint32 editSerial = workspace.getSceneEditSerial();
 

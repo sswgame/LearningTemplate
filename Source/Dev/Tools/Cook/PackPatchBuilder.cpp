@@ -84,7 +84,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", outListPackPath[packIndex].str() );
                         return false;
                     }
-                    // 도메인은 팩이 적은 마운트 도메인이다(예전에는 파일 이름 `game_<팩>` 에서 추측했다 - 런타임 마운트와 같은 사실을 따로 셈했다).
+                    // 도메인은 팩이 적은 마운트 도메인이다(파일 이름에서 추측하면 런타임 마운트와 같은 사실을 따로 셈한다).
                     const string domain = reader.getMountDomain();
                     if ( domain.empty() )
                     {

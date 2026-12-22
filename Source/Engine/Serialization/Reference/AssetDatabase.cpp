@@ -86,9 +86,9 @@ namespace sw
             }
 
             /** @brief @p assetID 가 도메인 뿌리의 리다이렉트 표(`<도메인>/redirects.xml`)이면 true 입니다 — 판정이 그 글을 본다. */
-            [[nodiscard]] static bool isRootRedirectTable( string_view assetID, const AssetIdentityRules& rules )
+            [[nodiscard]] static bool isRootRedirectTable( string_view assetID )
             {
-                return AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == assetID;
+                return AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID ) == assetID;
             }
 
             /** @brief 훑은 파일 하나입니다. */
@@ -112,7 +112,6 @@ namespace sw
                 context.addError( "AssetIdentityRules.EmptyEntry", "'%#' has an empty entry", pKey );
         };
         validateTexts( _listSkipPattern, "_listSkipPattern" );
-        validateTexts( _listPackDomain, "_listPackDomain" );
         if ( _listImportedFolder.empty() )
             context.addError( "AssetIdentityRules.NoImportedFolder", "'_listImportedFolder' is empty" );
         for ( const AssetImportedFolder& folder : _listImportedFolder )
@@ -830,7 +829,7 @@ namespace sw
                 }
                 case AssetIdentityKind::Source:
                 {
-                    if ( Internal::isRootRedirectTable( assetID, rules ) )
+                    if ( Internal::isRootRedirectTable( assetID ) )
                     {
                         const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( pFile->_text, assetID );
                         if ( rows.has_value() )
@@ -922,7 +921,7 @@ namespace sw
             if ( kind == AssetIdentityKind::Skipped )
                 continue;
             AssetIdentityFile file{ assetID, {} };
-            if ( kind == AssetIdentityKind::Sidecar || Internal::isRootRedirectTable( assetID, rules ) )
+            if ( kind == AssetIdentityKind::Sidecar || Internal::isRootRedirectTable( assetID ) )
             {
                 const vector<uint8>* pCached = pCache != nullptr ? pCache->find( assetID, scanned._fileStat ) : nullptr;
                 if ( pCached != nullptr )

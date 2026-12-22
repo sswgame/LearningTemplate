@@ -14,7 +14,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open game/themepark/maps/park.scene.xml"/>
+	<DevCommand line="scene.open game/maps/themepark/park.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

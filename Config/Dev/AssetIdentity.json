@@ -8,10 +8,6 @@
     "*.etc2.dds",
     "*/imported/*"
   ],
-  "_listPackDomain": [
-    "game",
-    "dlc"
-  ],
   "_listImportedFolder": [
     { "_folder": "models", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture", ".dds" ], "_bGeneratedReferrers": true },
     { "_folder": "models", "_listSourceExtension": [ ".vrm" ], "_listOutputSuffix": [ ".facial.xml", ".rig.xml" ], "_bGeneratedReferrers": true },

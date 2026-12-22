@@ -10,7 +10,7 @@
   실행: App -scenario=dev/automation/shooter3d/showcase/equipmentdye.scenario.xml -unattended
 -->
 <Scenario name="game.shooter3d.equipmentdye" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/shooter3d/maps/equipmentdyeshowcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/maps/shooter3d/equipmentdyeshowcase.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightA" equals="1" timeoutFrames="300"/>

@@ -199,30 +199,20 @@ namespace sw::editor
         }
     }
 
-    bool ImportedAssetStore::collectDomainFolders( const AbsolutePath& contentRoot, vector<AbsolutePath>& inoutListDomainFolder )
+    vector<AbsolutePath> ImportedAssetStore::collectDomainFolders( const AbsolutePath& contentRoot )
     {
-        // 팩은 콘텐츠 뿌리에서 나열한다 — 모델 원본이 모두 사라진 팩의 저장소도 거둔다.
-        vector<string> listDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-        const size_t   sharedCount = listDomain.size();
-        bool           bListed     = AssetPaths::collectGamePackDomains( contentRoot, listDomain );
-        for ( size_t index = 0; index < listDomain.size(); ++index )
+        vector<string> listDomain = AssetPaths::collectProjectDomains( contentRoot );
+        listDomain.insert( listDomain.begin(), std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
+        vector<AbsolutePath> listDomainFolder;
+        for ( const string& domain : listDomain )
         {
-            const AbsolutePath   folder = AssetPaths::joinContentPath( contentRoot, listDomain[index] );
-            vector<AbsolutePath> listFolder{ folder };
-            // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
-            const bool bGamePackFolder = index >= sharedCount && FileUtil::isFolder( folder );
-            if ( bGamePackFolder && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
-                bListed = false;
-            for ( const AbsolutePath& candidate : listFolder )
-            {
-                for ( const string_view kind : kArrStoreKind )
-                {
-                    if ( FileUtil::isFolder( candidate.join( kind ).join( kStoreFolderName ) ) )
-                        VectorUtil::addUnique( inoutListDomainFolder, candidate );
-                }
-            }
+            const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain );
+            const bool         bStore = std::any_of( std::begin( kArrStoreKind ), std::end( kArrStoreKind ), [&folder]( const string_view kind )
+                    { return FileUtil::isFolder( folder.join( kind ).join( kStoreFolderName ) ); } );
+            if ( bStore )
+                listDomainFolder.push_back( folder );
         }
-        return bListed;
+        return listDomainFolder;
     }
 
     uint32 ImportedAssetStore::removeUnreferenced( const vector<AbsolutePath>& listDomainFolder, vector<string>& inoutListProblem )

@@ -43,7 +43,7 @@ namespace sw::editor
         static constexpr const utf8* kIconFontFileName = "sweditoricons.ttf";
 
         /**
-         * @brief 에셋 폴더 id(`game/hub/maps` · `editor/theme`)의 디스크 폴더를 반환합니다. 폴더가 없으면 빈 문자열입니다.
+         * @brief 에셋 폴더 id(`game/maps/hub` · `editor/theme`)의 디스크 폴더를 반환합니다. 폴더가 없으면 빈 문자열입니다.
          * @details 에셋 경로 해석은 `AssetPaths::toDiskPath` 를 사용해 마운트된 도메인도 처리한다.
          */
         static DiskPath findContentFolder( string_view folderID );

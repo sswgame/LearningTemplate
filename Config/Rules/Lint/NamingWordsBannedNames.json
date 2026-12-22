@@ -9023,6 +9023,11 @@
     "generate_target_guards": "(없앰) 타깃 경계 가드 파일을 쓰지 않는다 — common/target_rules.py. reapply 하지 않는다(2026-12-23)",
     "TargetGuardsGenerator": "(없앰) 타깃 경계 가드 파일을 쓰지 않는다 — common/target_rules.py. reapply 하지 않는다(2026-12-23)",
     "target_guards": "(없앰) 타깃 경계 판정은 common/target_rules.py, 층 가드 파일 쓰기는 generators/guard_files.py 다. reapply 하지 않는다(2026-12-23)",
+    "collectGamePackDomains": "AssetPaths::collectProjectDomains — 게임 도메인이 `game` 하나라 팩 폴더를 나열하지 않는다",
+    "AssetDomainKind": "지움 — 도메인은 첫 마디 하나다(AssetPaths::parseDomain)",
+    "_listPackDomain": "지움 — 두 마디 도메인이 없다(도메인 = 첫 마디)",
+    "list_pack_domain": "지움 — 두 마디 도메인이 없다(도메인 = 첫 마디)",
+    "collectActivePackRoots": "지움 — 쿠킹은 모든 도메인을 훑는다(AssetCookPath::collectFilesToCook)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

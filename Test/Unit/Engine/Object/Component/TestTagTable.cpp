@@ -133,7 +133,7 @@ SW_TEST_CASE( TagTableTest, NativeTagsWithTheSameNameHashKeepTheirOwnValues )
 /** @brief [TagTableTest] 기동은 팩마다 표를 읽는다 — 공용 팩의 프레임워크 태그 · 게임 팩의 콘텐츠 태그 · 엔진 팩의 엔진 콘텐츠 태그가 모두 찾아진다 */
 SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
 {
-    const optional<TagID> gameTag   = TagRegistry::find( "West.Carryable" ); // game/wildwest/data/tags.xml
+    const optional<TagID> gameTag   = TagRegistry::find( "West.Carryable" ); // game/data/wildwest/tags.xml
     const optional<TagID> west      = TagRegistry::find( "West" );
     SW_REQUIRE_TRUE( gameTag.has_value() && west.has_value() );
     SW_EXPECT_TRUE( gameTag->isSubtagOf( *west ) );

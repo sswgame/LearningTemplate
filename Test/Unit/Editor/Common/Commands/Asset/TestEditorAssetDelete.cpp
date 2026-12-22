@@ -41,7 +41,7 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
     const ScopedEditorScope scopedEditor( scope );
     const AbsolutePath      path = test::makeScratchPath( "crate.fbx" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "model" ).has_value() );
-    hotReload.requestSourceImport( "game/test/models/raw/crate.fbx", nullptr ); // 기다리는 원본 하나 — 잡은 `update` 가 시작한다
+    hotReload.requestSourceImport( "game/models/test/raw/crate.fbx", nullptr ); // 기다리는 원본 하나 — 잡은 `update` 가 시작한다
     SW_REQUIRE_TRUE( hotReload.isImportBusy() );
 
     SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path, AssetDeleteMode::Permanent ) );

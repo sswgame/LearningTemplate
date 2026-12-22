@@ -2,7 +2,7 @@
 에셋 파일 · 폴더를 옮기고(이름 바꾸기 포함) 그것을 가리키는 참조를 한 번에 고친다 — 언리얼 Fix Up Redirectors 를 옮기면서 바로 하는 것과 같다.
 
   py -3 -m Scripts move-asset common/prefabs/props/bow.prefab.xml common/prefabs/weapons/bow.prefab.xml [--dry-run]
-  py -3 -m Scripts move-asset game/hub/materials game/hub/surfaces
+  py -3 -m Scripts move-asset game/materials/hub game/materials/lobby
   py -3 -m Scripts move-asset <옛1> <새1> <옛2> <새2> …   # 여러 쌍을 차례로. 명령줄에 안 들어가면 --table <표 파일>
 
 모든 쌍을 가상 배치에 먼저 옮겨 보고(하나라도 안 되면 아무것도 옮기지 않는다), 파일을 한 번에 옮긴 뒤 추적 파일을 한 번만 돌며 고친다.
@@ -15,20 +15,13 @@
      에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
      코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
      칸 밖의 글(주석 · 문서 · 출처 표)은 고치지 않는다 — 끝에 남은 옛 경로를 찍는다.
-  3. 팩 이름 바꾸기(`game/<옛>` → `game/<새>`)면 팩 이름이 든 이름도 함께: 골든 파일(`<Scenario name>.<이름>.<백엔드>…` — `AutomationGoldenUtil::makeGoldenID`)의
-     `game.<옛>.` 접두, 글 파일(C++ · 파이썬 · CMake · JSON · XML) 속 시나리오 이름 `game.<옛>.`, 콘텐츠 경로 문자열 `game/<옛>/`, CTest 체인 이름
-     `Scenario.<옛>`(`Test/Integration/Scenario/CMakeLists.txt` 가 팩 이름으로 짓는다 — 격리 표 · 로그 이름), 따옴표로 끝나는 도메인 `"game/<옛>"`(게임 프리셋 `_packRoot`), 팩 줄기 `game_<옛>`,
-     씬 청크 이름 `scene_<옛>_`, 대소문자 · 구분자가 다른 경로 `Game/<Old>/` · `Game\\<Old>/`(옛 이름의 대소문자 꼴을 새 이름에 옮긴다).
-     정확한 접두만 바꾼다(앞 글자가 낱말 글자면 다른 낱말이다) — 일반 낱말 `Empty` 는 건드리지 않는다. 리다이렉트 표는 옛 id 를 적으려고 있어 건너뛴다.
-     팩 흡수(`game/<옛>` → `game/<새>/<하위>` — 폐기할 게임을 허브 팩의 미니게임 폴더로)면 콘텐츠 경로 `game/<옛>/` 와 도메인 `"game/<옛>"` 만 새 자리로 바꾸고,
-     시나리오 이름 `game.<옛>.` · 체인 `Scenario.<옛>` 은 새 자리를 시나리오마다 고르므로 남은 목록에 찍는다.
-     시나리오 파일 하나를 옮기면(`….scenario.xml` → `….scenario.xml`) 이름이 파일을 따라간다: `<Scenario name>` 의 끝 마디는 새 파일 이름, 팩 마디는 새 팩이고
-     그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
+  3. 시나리오 파일 하나를 옮기면(`….scenario.xml` → `….scenario.xml`) 이름이 파일을 따라간다: `<Scenario name>` 의 끝 마디는 새 파일 이름, 팩 마디(`game.<팩>.`)는 새 묶음 폴더
+     (`dev/automation/<팩>/`)이고, 그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
      그 시나리오의 골든은 메타(`.golden.json`)의 `scenario` 칸으로 고른다. 메타가 없으면 아무것도 옮기지 않고 멈춘다.
      콘텐츠 폴더를 옮기면 그 폴더를 비춘 골든 폴더(`…/Fixtures/golden/<옛 id>`)도 `…/golden/<새 id>` 로 따라간다.
      어느 옮기기든 골든 메타의 `scenario` 칸이 옮긴 경로를 가리키면 새 경로로 고친다.
   4. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
-`--resume` 은 파일 옮기기를 건너뛰고 2–5 만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
+`--resume` 은 파일 옮기기를 건너뛰고 2–4 만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
 산출물 곁 `import.stamp` 는 옛 원본 id 를 적고 있어 다음 임포트가 옮긴 원본을 다시 임포트한다.
 """
 
@@ -53,16 +46,15 @@ from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SCENARIO_KEY, M
 from assets.asset_guid import (CONTENT_FOLDERS, CONTENT_ROOTS, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
 from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, REDIRECT_FILE_NAME, load_config,
-                                         make_redirect_table_id, rewrite_asset_path, rewrite_config_patterns)
+                                         rewrite_asset_path, rewrite_config_patterns)
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
 # 옮긴 뒤 옛 경로가 칸 밖에 남았는지 훑는 글 파일 — 경로 칸의 글 에셋 · 문서 · 출처 표 · 테스트 CMake.
+AUTOMATION_PREFIX = "dev/automation/"   # 시나리오 묶음 폴더의 부모
 LEFTOVER_SUFFIX = (".xml", ".json", ".material", ".md", ".txt", ".cpp", ".h", ".py", ".cmake", ".js")
-# 팩 이름 바꾸기에서 팩 이름 문자열(시나리오 이름 · 콘텐츠 경로)을 고치는 글 파일 — 문서(.md)는 사람이 읽고 고친다(남은 목록에 찍힌다).
-# 번역 팩(.po 의 `#:` 출처 줄) · 셰이더 · 머티리얼 · 셸 스크립트 · .gitignore 예외 줄도 팩 경로를 적는다.
-# `Tools/` 의 우리 확장(launch-args · comment-fold)은 자바스크립트다.
-PACK_STRING_SUFFIX = (".cpp", ".h", ".hpp", ".inl", ".py", ".cmake", ".json", ".xml", ".po", ".hlsl", ".hlsli", ".material", ".sh", ".js")
-PACK_STRING_FILE_NAME = ("CMakeLists.txt", ".gitignore")
+# 시나리오 이름을 고치는 글 파일 — 문서(.md)는 사람이 읽고 고친다(남은 목록에 찍힌다). `Tools/` 의 우리 확장(launch-args)은 자바스크립트다.
+SCENARIO_NAME_SUFFIX = (".cpp", ".h", ".inl", ".py", ".cmake", ".json", ".xml", ".sh", ".js")
+SCENARIO_NAME_FILE = ("CMakeLists.txt",)
 # 옮기기가 문자열 리터럴을 고치는 코드 폴더. 고치기 전용이라 없는 참조 검사(lint assets · ToolCheckAssetRefs)는 이 목록을 보지 않는다(테스트의 가짜 경로가 걸린다).
 # 공유 규칙 파일(AssetReferenceFields.json)에 두지 않는다: C++ 짝(에디터 옮기기)은 소스를 고치지 않아 이 칸을 읽을 일이 없는데, 설정 읽기가 엄격해 칸을 더하면 C++ 형식에도 칸이 생긴다.
 REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
@@ -70,59 +62,6 @@ REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
 # 골든 메타의 시나리오 칸 줄(C++ `AutomationGoldenUtil::makeMetaText` 가 한 줄에 쓴다)
 META_SCENARIO_LINE = re.compile(r'(?P<head>"' + META_SCENARIO_KEY + r'"\s*:\s*")(?P<id>[^"]*)(?P<tail>")')
 PYTHON_LITERAL = re.compile(r"#[^\n]*|\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|(?P<quote>[\"'])(?P<body>(?:(?!(?P=quote))[^\\\n]|\\.)*)(?P=quote)")
-
-
-@dataclass(frozen=True)
-class PackRename:
-    """팩 이름 바꾸기(`game/<옛>` → `game/<새>`)의 이름 접두들."""
-    old_pack: str
-    new_pack: str
-
-    @property
-    def old_scenario_prefix(self) -> str:
-        return f"game.{self.old_pack}."
-
-    @property
-    def new_scenario_prefix(self) -> str:
-        return f"game.{self.new_pack}."
-
-
-@dataclass
-class PackStringCount:
-    scenario_name: int = 0   # `<Scenario name="game.<옛>.…">`
-    other_name: int = 0      # 그 밖의 `game.<옛>.` (시나리오 목록 · 체인 · 주석)
-    path: int = 0            # `game/<옛>/`
-    chain: int = 0           # CTest 체인 이름 `Scenario.<옛>`(뒤에 `.<하위>` 가 붙어도)
-    domain: int = 0          # 따옴표 속 도메인 `"game/<옛>"` · 팩 줄기 `game_<옛>`
-
-
-def get_pack_rename(old_id: str, new_id: str) -> PackRename | None:
-    """두 id 가 모두 팩 뿌리(`game/<팩>`)면 팩 이름 바꾸기다."""
-    old_parts, new_parts = old_id.split("/"), new_id.split("/")
-    if len(old_parts) == 2 and len(new_parts) == 2 and old_parts[0] == new_parts[0] == "game":
-        return PackRename(old_parts[1], new_parts[1])
-    return None
-
-
-@dataclass(frozen=True)
-class PackAbsorb:
-    """팩 흡수(`game/<옛>` → `game/<새>/<하위>`)의 옛 팩 이름과 새 자리."""
-    old_pack: str
-    new_id: str
-
-
-def get_pack_absorb(old_id: str, new_id: str) -> PackAbsorb | None:
-    """옛 id 가 팩 뿌리이고 새 id 가 다른 팩 아래 폴더면 팩 흡수다."""
-    old_parts, new_parts = old_id.split("/"), new_id.split("/")
-    if len(old_parts) == 2 and len(new_parts) > 2 and old_parts[0] == new_parts[0] == "game" and old_parts[1] != new_parts[1]:
-        return PackAbsorb(old_parts[1], new_id)
-    return None
-
-
-def rewrite_absorbed_strings(text: str, absorb: PackAbsorb) -> tuple[str, int]:
-    """글 속 `game/<옛>/…` 경로와 따옴표로 끝나는 도메인 `"game/<옛>"` 를 새 자리로. 앞 글자가 낱말 글자(`mygame/<옛>/`)거나 더 긴 이름이면 두지 않는다."""
-    pattern = re.compile(r"(?<![A-Za-z0-9_.])game/" + re.escape(absorb.old_pack) + r"(?=[/\"'`])")
-    return pattern.subn(absorb.new_id, text)
 
 
 @dataclass(frozen=True)
@@ -136,7 +75,7 @@ class ScenarioRename:
 
 
 def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename | None:
-    """두 id 가 모두 시나리오 파일이고 이름의 끝 마디가 파일 이름이면 새 이름을 짓는다. 팩 마디(`game.<팩>.`)는 새 팩을 따르고 그 밖의 앞 마디(`editor.` · `engine.`)는 그대로다."""
+    """두 id 가 모두 시나리오 파일이고 이름의 끝 마디가 파일 이름이면 새 이름을 짓는다. 팩 마디(`game.<팩>.`)는 새 묶음 폴더(`dev/automation/<팩>/`)를 따르고 그 밖의 앞 마디(`editor.` · `engine.`)는 그대로다."""
     if not old_id.endswith(SCENARIO_SUFFIX) or not new_id.endswith(SCENARIO_SUFFIX):
         return None
     old_name = read_scenario_name_text(text)
@@ -146,9 +85,9 @@ def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename |
     if old_name is None or not old_name.endswith("." + old_stem):
         return None
     list_part = old_name[:-len(old_stem) - 1].split(".")
-    new_parts = new_id.split("/")
-    if len(list_part) > 1 and list_part[0] == new_parts[0] == "game":
-        list_part[1] = new_parts[1]
+    old_group, new_group = (path.removeprefix(AUTOMATION_PREFIX).split("/")[0] if path.startswith(AUTOMATION_PREFIX) else "" for path in (old_id, new_id))
+    if len(list_part) > 1 and new_group and list_part[:2] == ["game", old_group]:
+        list_part[1] = new_group
     new_name = ".".join([*list_part, new_stem])
     return ScenarioRename(old_name, new_name, make_golden_folder(make_source_disk_path(old_id)), make_golden_folder(make_source_disk_path(new_id)), old_id)
 
@@ -196,69 +135,9 @@ def rewrite_scenario_name(text: str, rename: ScenarioRename) -> tuple[str, int]:
     return pattern.subn(rename.new_name, text)
 
 
-def list_leftover_patterns(old_id: str, absorb: PackAbsorb | None) -> list[str]:
-    """옮긴 뒤 칸 밖에 남았는지 훑을 옛 글(소문자) — 흡수면 바꾸지 않은 시나리오 이름 · 체인 이름도."""
-    list_pattern = [old_id.lower()]
-    if absorb is not None:
-        list_pattern += [f"game.{absorb.old_pack}.", f"scenario.{absorb.old_pack}"]
-    return list_pattern
-
-
-def is_domain_root(asset_id: str, list_pack_domain: tuple[str, ...]) -> bool:
-    """도메인 뿌리(`game/<팩>` · `dlc/<묶음>` · `common` …) — 그 아래 표 하나를 런타임 검색 순서가 읽는다."""
-    return make_redirect_table_id(asset_id, list_pack_domain) == f"{asset_id}/{REDIRECT_FILE_NAME}"
-
-
-def rewrite_pack_strings(text: str, rename: PackRename) -> tuple[str, PackStringCount]:
-    """글 속 `game.<옛>.` 시나리오 이름과 `game/<옛>/` 경로 접두를 새 팩 이름으로. 앞 글자가 낱말 글자(`mygame/empty/`)면 다른 낱말이라 두지 않는다."""
-    count = PackStringCount()
-    old_name, new_name = rename.old_scenario_prefix, rename.new_scenario_prefix
-    scenario_pattern = re.compile(r"(<Scenario\b[^>]*?\bname\s*=\s*[\"'])" + re.escape(old_name))
-    count.scenario_name = len(scenario_pattern.findall(text))
-    name_pattern = re.compile(r"(?<![A-Za-z0-9_.])" + re.escape(old_name))
-    text, name_total = name_pattern.subn(new_name, text)
-    count.other_name = name_total - count.scenario_name
-    path_pattern = re.compile(r"(?<![A-Za-z0-9_.])" + re.escape(f"game/{rename.old_pack}/"))
-    text, count.path = path_pattern.subn(f"game/{rename.new_pack}/", text)
-    chain_pattern = re.compile(r"(?<![A-Za-z0-9_.])Scenario\." + re.escape(rename.old_pack) + r"(?![A-Za-z0-9_])")
-    text, count.chain = chain_pattern.subn(f"Scenario.{rename.new_pack}", text)
-    domain_pattern = re.compile(r"(?<![A-Za-z0-9_.])game/" + re.escape(rename.old_pack) + r"(?=[\"'`])")   # `"game/<옛>"` · `".../Content/game/<옛>"`
-    text, domain_count = domain_pattern.subn(f"game/{rename.new_pack}", text)
-    stem_pattern = re.compile(r"(?<![A-Za-z0-9_])game_" + re.escape(rename.old_pack) + r"(?![A-Za-z0-9_])")
-    text, stem_count = stem_pattern.subn(f"game_{rename.new_pack}", text)
-    chunk_pattern = re.compile(r"(?<![A-Za-z0-9_])scene_" + re.escape(rename.old_pack) + "_")   # 씬 청크 이름 `scene_<팩>_<씬>`(`PackSceneChunkPlan::makeSceneChunkName`)
-    text, chunk_count = chunk_pattern.subn(f"scene_{rename.new_pack}_", text)
-    count.domain = domain_count + stem_count + chunk_count
-    # 대소문자 · 구분자가 다른 경로(`Game/Old/Maps` · `Game\\Old/` — 경로를 맞춤 꼴로 접는 테스트 자료)는 옛 이름의 대소문자 꼴을 새 이름에 옮긴다.
-    folded_pattern = re.compile(r"(?<![A-Za-z0-9_.])((?i:game)[/\\]+)(" + "".join(f"[{c.lower()}{c.upper()}]" if c.isalpha() else re.escape(c) for c in rename.old_pack)
-                                + r")(?=[/\\\"'`])")
-    text, folded_count = folded_pattern.subn(lambda match: match.group(1) + match_case(match.group(2), rename.new_pack), text)
-    count.path += folded_count
-    return text, count
-
-
-def match_case(sample: str, name: str) -> str:
-    """@p name 을 @p sample 의 대소문자 꼴(모두 소문자 · 모두 대문자 · 첫 글자만 대문자)로."""
-    if sample.isupper():
-        return name.upper()
-    if sample[:1].isupper():
-        return name[:1].upper() + name[1:]
-    return name
-
-
-def is_pack_string_file(relative_path: str) -> bool:
+def is_scenario_name_file(relative_path: str) -> bool:
     name = relative_path.rsplit("/", 1)[-1]
-    return (relative_path.lower().endswith(PACK_STRING_SUFFIX) or name in PACK_STRING_FILE_NAME) and name != REDIRECT_FILE_NAME   # 표는 옛 id 를 적는 글이다
-
-
-def list_golden_renames(list_index: list[str], rename: PackRename) -> list[tuple[str, str]]:
-    """골든 폴더의 `game.<옛>.…` 파일(그림 · 기록 메타)마다 (옛 경로, 새 경로) — 팩 폴더 밖 골든도 이름에 팩이 들면 함께."""
-    list_rename = []
-    for path in list_index:
-        folder, _, name = path.rpartition("/")
-        if is_golden_path(path) and name.startswith(rename.old_scenario_prefix):
-            list_rename.append((path, f"{folder}/{rename.new_scenario_prefix}{name[len(rename.old_scenario_prefix):]}"))
-    return list_rename
+    return (relative_path.lower().endswith(SCENARIO_NAME_SUFFIX) or name in SCENARIO_NAME_FILE) and name != REDIRECT_FILE_NAME   # 표는 옛 id 를 적는 글이다
 
 
 def to_asset_id(argument: str) -> str:
@@ -400,8 +279,6 @@ class MovePlan:
     """표 전체의 옮기기 — 파일 배치와 글 바꾸기 규칙."""
     tree: VirtualTree
     list_rule: list[tuple[str, str, bool]]
-    list_pack: list[PackRename]
-    list_absorb: list[PackAbsorb]
     list_scenario: list[ScenarioRename]
     list_leftover: list[str]
 
@@ -428,13 +305,10 @@ def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_
     if not resume and (tree.exists(new_path) or tree.exists(new_path + META_EXTENSION)):
         raise ValueError(f"'{new_path}'(또는 그 .meta)가 이미 있습니다")
     is_folder = tree.is_folder(moved_path)
-    # 옛 도메인 뿌리를 통째로 옮기면 옛 도메인 폴더가 사라진다 — 그 표의 줄(정체성 대체)은 새 도메인 표에 있어야 읽힌다.
-    is_root_move = is_folder and is_domain_root(old_id, config.list_pack_domain)
-    if is_root_move and not is_domain_root(new_id, config.list_pack_domain) and tree.exists(f"{moved_path}/{REDIRECT_FILE_NAME}"):
-        raise ValueError(f"'{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id, config.list_pack_domain)} 에 먼저 합친 뒤 지우고 다시 옮긴다")
+    if "/" not in old_id or "/" not in new_id:
+        raise ValueError(f"'{old_id if '/' not in old_id else new_id}' 는 도메인 뿌리다 — 도메인은 팩 하나이고 코드가 이름을 알아 옮기지 않는다")
 
     add_rules(plan, make_rules(old_id, new_id, is_folder, config))
-    pack, absorb = get_pack_rename(old_id, new_id), get_pack_absorb(old_id, new_id)
     scenario = None
     if not is_folder and old_id.endswith(SCENARIO_SUFFIX) and new_id.endswith(SCENARIO_SUFFIX):
         scenario = get_scenario_rename(old_id, new_id, (root / tree.map_origin[moved_path]).read_bytes().decode("utf-8", "surrogateescape"))
@@ -468,15 +342,10 @@ def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_
     if is_folder and not resume:
         for old_golden, new_golden in list_golden_folder_moves(tree.list_under(f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
             tree.move(old_golden, new_golden)
-    if pack is not None:
-        plan.list_pack.append(pack)
-        list_golden = list_golden_renames(sorted(tree.map_origin), pack)
     for old_golden, new_golden in list_golden:
         print(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
         tree.move(old_golden, new_golden)
-    if absorb is not None:
-        plan.list_absorb.append(absorb)
-    plan.list_leftover += list_leftover_patterns(old_id, absorb)
+    plan.list_leftover.append(old_id.lower())
 
 
 def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> MovePlan:
@@ -485,7 +354,7 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     duplicate = next((new_id for new_id, count in Counter(list_new).items() if count > 1), None)
     if duplicate is not None:
         raise ValueError(f"'{duplicate}' 로 옮기는 쌍이 둘 이상입니다")
-    plan = MovePlan(VirtualTree(list_tree_files(root, (*CONTENT_FOLDERS, GOLDEN_ROOT))), [], [], [], [], [])
+    plan = MovePlan(VirtualTree(list_tree_files(root, (*CONTENT_FOLDERS, GOLDEN_ROOT))), [], [], [])
     for old_id, new_id in list_pair:
         plan_pair(root, config, plan, old_id, new_id, resume)
     return plan
@@ -537,18 +406,17 @@ def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
 
 
 def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:
-    """추적 파일을 한 번만 돌며 참조 칸 · 코드 리터럴 · 골든 메타 · 팩 이름 글을 고친다."""
+    """추적 파일을 한 번만 돌며 참조 칸 · 코드 리터럴 · 골든 메타 · 시나리오 이름을 고친다."""
     rules = RewriteRules(plan.list_rule)
     map_scenario_name = {scenario.old_name: scenario.new_name for scenario in plan.list_scenario}
     scenario_pattern = None
     if map_scenario_name:
         list_name = sorted(map_scenario_name, key=len, reverse=True)
         scenario_pattern = re.compile(r"(?<![A-Za-z0-9_.])(?:" + "|".join(map(re.escape, list_name)) + r")(?![A-Za-z0-9_])")
-    has_string_rewrite = bool(plan.list_pack or plan.list_absorb or plan.list_scenario)
     fixed_count = 0
     for relative_path in list_tracked_files(root):
         is_field_file = is_referrer(relative_path, config)
-        is_string_file = has_string_rewrite and is_pack_string_file(relative_path)
+        is_string_file = scenario_pattern is not None and is_scenario_name_file(relative_path)
         is_code_file = is_rewrite_only_code_file(relative_path)
         is_golden_meta = is_golden_path(relative_path) and relative_path.endswith(META_SUFFIX)
         if not (is_field_file or is_string_file or is_code_file or is_golden_meta) or not (root / relative_path).is_file():
@@ -565,16 +433,9 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
             edit_count += pattern_count
         elif is_code_file:
             rewritten, edit_count = rewrite_code_literals(relative_path, text, rules)
-        if is_string_file:
-            for absorb in plan.list_absorb:
-                rewritten, count = rewrite_absorbed_strings(rewritten, absorb)
-                edit_count += count
-            for pack in plan.list_pack:
-                rewritten, count = rewrite_pack_strings(rewritten, pack)
-                edit_count += count.scenario_name + count.other_name + count.path + count.chain + count.domain
-            if scenario_pattern is not None:
-                rewritten, count = scenario_pattern.subn(lambda match: map_scenario_name[match.group(0)], rewritten)
-                edit_count += count
+        if is_string_file and scenario_pattern is not None:
+            rewritten, count = scenario_pattern.subn(lambda match: map_scenario_name[match.group(0)], rewritten)
+            edit_count += count
         if rewritten == text:
             continue
         fixed_count += 1

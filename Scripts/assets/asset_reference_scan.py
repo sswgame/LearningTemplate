@@ -27,7 +27,7 @@ from typing import Callable, Iterable, Iterator
 from common.config_file import require_config, require_value
 from common.content_roots import SCRATCH, load_domain_roles
 from common.git import list_tracked_files, read_blobs
-from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
+from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generators/asset_reference_field_list.py 가 쓴다
@@ -40,7 +40,7 @@ TEMPLATE_CHARACTERS = "{}$*%<>"
 ASSET_FOLDER_PREFIXES = tuple(folder.lower() + "/" for folder in ASSET_FOLDERS)
 
 PATTERN_ASSET_ID = "AssetID"                 # 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤) — 맞는 에셋이 있어야 하고 옮기기가 고친다
-PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game/<팩>`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
+PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
 PATTERN_FILE_NAME = "FileName"               # 파일 이름 패턴(`*.psd`) — 자리를 가리키지 않아 맞는지 보지도, 고치지도 않는다
 PATTERN_KINDS = (PATTERN_ASSET_ID, PATTERN_DOMAIN_RELATIVE, PATTERN_FILE_NAME)   # C++ `AssetConfigPatternKind`
 
@@ -67,7 +67,6 @@ class FieldConfig:
     list_imported: tuple[ImportedFolder, ...]
     list_cmake_file: tuple[str, ...]
     list_cmake_argument: tuple[str, ...]
-    list_pack_domain: tuple[str, ...]   # `Config/Dev/AssetIdentity.json` 의 _listPackDomain — 리다이렉트 표 자리
     list_tag_attribute: tuple[str, ...]   # `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 경로를 담는 속성(시나리오 `Launch.value`, 값이 전역 변수라 형식이 없다)
     list_config_file: tuple[str, ...]   # 경로 칸(리플렉션 표)을 훑는 설정 JSON 의 저장소 기준 패턴
     list_config_pattern: tuple[ConfigPattern, ...]
@@ -110,7 +109,7 @@ def load_config(project_root: Path) -> FieldConfig:
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
     return FieldConfig((*require_value(document, "_listDomain", list, config_path), scratch_domain), (*require_value(document, "_listUncheckedDomain", list, config_path), scratch_domain),
                        tuple(require_value(document, "_listTextExtension", list, config_path)), frozenset(set_field), rules.list_imported,
-                       tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)), rules.list_pack_domain,
+                       tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)),
                        tuple(require_value(document, "_listTagAttribute", list, config_path)), tuple(require_value(document, "_listConfigFile", list, config_path)), list_config_pattern,
                        tuple(sorted(set_write_target)))
 
@@ -423,13 +422,6 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
     return list_row
 
 
-def _strip_domain(asset_id: str, list_pack_domain: tuple[str, ...]) -> str:
-    """도메인(`engine` · 두 마디 `game/<팩>`) 뒤 경로. 도메인뿐이면 빈 글."""
-    list_part = asset_id.split("/")
-    domain_length = 2 if list_part[0] in list_pack_domain else 1
-    return "/".join(list_part[domain_length:])
-
-
 def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConfig) -> list[tuple[str, str]]:
     """
     `extract_config_patterns` 의 줄 가운데 맞는 에셋이 없는 패턴을 `(키 길, 패턴 소문자)` 로 냅니다.
@@ -440,7 +432,7 @@ def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConf
     out: list[tuple[str, str]] = []
     for key_path, pattern, list_within, is_domain_relative in list_row:
         if is_domain_relative and set_domain_relative is None:
-            set_domain_relative = {relative for owner_id in set_owner_id if (relative := _strip_domain(owner_id, config.list_pack_domain))}
+            set_domain_relative = {owner_id.partition("/")[2] for owner_id in set_owner_id if "/" in owner_id}
         set_candidate = set_domain_relative if is_domain_relative else set_owner_id
         list_within_match = [compile_path_pattern(within) for within in list_within] if list_within is not None else None
         matches = compile_path_pattern(pattern)

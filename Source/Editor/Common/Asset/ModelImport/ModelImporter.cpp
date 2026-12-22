@@ -1279,21 +1279,8 @@ namespace sw::editor
         TaskSubsystem* const   pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const ModelRawImporter importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
         AssetImportSummary     summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager );
-        unordered_set<string>  uniqueDomain;
-        vector<AbsolutePath>   listDomain;
-        for ( const string& sourcePath : summary._listSourcePath )
-        {
-            AbsolutePath domain = ImportedAssetStore::findDomainFolder( contentRoot, AssetPaths::joinContentPath( contentRoot, sourcePath ) );
-            if ( domain.empty() == false && uniqueDomain.insert( domain.str() ).second ) // 모델 폴더 밖 원본은 저장소가 없다 — 빈 도메인을 거두기에 넘기지 않는다
-                listDomain.push_back( std::move( domain ) );
-        }
-        if ( mode == WriteMode::Apply )
-        {
-            // 원본을 고치면 옛 키의 공유 파일이 남는다. 모델 원본이 모두 사라진 도메인의 저장소도 거둔다.
-            if ( ImportedAssetStore::collectDomainFolders( contentRoot, listDomain ) == false )
-                summary._listProblem.push_back( "ModelImporter: the game pack list could not be read - shared results of unlisted packs are not swept" );
-            (void)ImportedAssetStore::removeUnreferenced( listDomain, summary._listProblem );
-        }
+        if ( mode == WriteMode::Apply ) // 원본을 고치면 옛 키의 공유 파일이 남는다. 모델 원본이 모두 사라진 도메인의 저장소도 거둔다.
+            (void)ImportedAssetStore::removeUnreferenced( ImportedAssetStore::collectDomainFolders( contentRoot ), summary._listProblem );
         for ( const string& rule : config.findRulesMatchingNothing( summary._listSourcePath ) )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;

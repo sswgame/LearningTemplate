@@ -41,7 +41,7 @@ namespace
             settings._maxEntryBytes         = 4096;
             settings._maxUnpackedBytes      = 16 * 4096;
             settings._packBlockSize         = kPackMinBlockSize;
-            settings._listOverridablePrefix = { "game/test/data/" };
+            settings._listOverridablePrefix = { "game/data/test/" };
             return settings;
         }
 
@@ -96,7 +96,7 @@ SW_TEST_CASE( ModManifestTest, ReadsEveryField )
         <Dependency id="base_pack" minVersion="0.9.0" optional="false"/>
         <Dependency id="extras" minVersion="1.0.0" optional="true"/>
         <Conflict id="dark_mode"/>
-        <Override path="game/test/data/welcome.xml"/>
+        <Override path="game/data/test/welcome.xml"/>
     </Mod>)",
                                                 "test", manifest ) );
     SW_EXPECT_EQUAL( string( "lantern_2" ), manifest._id );
@@ -106,7 +106,7 @@ SW_TEST_CASE( ModManifestTest, ReadsEveryField )
     SW_REQUIRE_EQUAL( size_t{ 2 }, manifest._listDependency.size() );
     SW_EXPECT_TRUE( manifest._listDependency[1]._bOptional );
     SW_EXPECT_EQUAL( string( "dark_mode" ), manifest._listConflict[0] );
-    SW_EXPECT_EQUAL( string( "game/test/data/welcome.xml" ), manifest._listOverride[0] );
+    SW_EXPECT_EQUAL( string( "game/data/test/welcome.xml" ), manifest._listOverride[0] );
     SW_EXPECT_EQUAL( string( "mods/lantern_2" ), ModManifest::makePackRoot( manifest._id ) );
 }
 
@@ -115,18 +115,18 @@ SW_TEST_CASE( ModManifestTest, ReadsLayersUnderTheOverrideRules )
 {
     ModManifest manifest;
     SW_REQUIRE_TRUE( ModManifest::parseXMLText( R"(<Mod id="tide" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0">
-        <Layer path="game/test/data/quests.xml"/>
-        <Layer path="game/test/data/monsters.xml"/>
+        <Layer path="game/data/test/quests.xml"/>
+        <Layer path="game/data/test/monsters.xml"/>
     </Mod>)",
                                                 "test", manifest ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, manifest._listLayer.size() );
-    SW_EXPECT_EQUAL( string( "game/test/data/monsters.xml" ), manifest._listLayer[1] );
+    SW_EXPECT_EQUAL( string( "game/data/test/monsters.xml" ), manifest._listLayer[1] );
     SW_EXPECT_TRUE( manifest._listOverride.empty() );
     SW_EXPECT_EQUAL( string( "mods/tide/layer" ), ModManifest::makeLayerRoot( manifest._id ) );
 
     SW_EXPECT_LOG( "ModManifest.DuplicateOverride" ); // 같은 에셋을 덮어쓰면서 층을 얹는다
     SW_EXPECT_FALSE( ModManifest::parseXMLText(
-        R"(<Mod id="a" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Override path="game/test/data/q.xml"/><Layer path="game/test/data/q.xml"/></Mod>)", "test",
+        R"(<Mod id="a" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Override path="game/data/test/q.xml"/><Layer path="game/data/test/q.xml"/></Mod>)", "test",
         manifest ) );
     SW_EXPECT_LOG( "ModManifest.OverridesModContent" ); // 다른 모드의 콘텐츠에는 얹지 않는다
     SW_EXPECT_FALSE(
@@ -138,8 +138,8 @@ SW_TEST_CASE( ModManifestTest, ReadsLayersUnderTheOverrideRules )
     SW_EXPECT_LOG( "ModResolver.LayerNotAllowed" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), TestModManifestInternal::resolveIDs( listManifest ) );
     listManifest = { TestModManifestInternal::makeManifest( "first", 0 ), TestModManifestInternal::makeManifest( "second", 1 ) };
-    listManifest[0]._listLayer.push_back( "game/test/data/quests.xml" );
-    listManifest[1]._listLayer.push_back( "game/test/data/quests.xml" );
+    listManifest[0]._listLayer.push_back( "game/data/test/quests.xml" );
+    listManifest[1]._listLayer.push_back( "game/data/test/quests.xml" );
     SW_EXPECT_EQUAL( string( "first,second" ), TestModManifestInternal::resolveIDs( listManifest ) );
 }
 
@@ -195,7 +195,7 @@ SW_TEST_CASE( ModManifestTest, RejectsOverridesOutsideBaseContent )
     SW_EXPECT_FALSE( Internal::parseOverride( "welcome.xml" ) );
     SW_EXPECT_LOG( "ModManifest.OverridesModContent" );
     SW_EXPECT_FALSE( Internal::parseOverride( "mods/other/data/x.xml" ) );
-    SW_EXPECT_TRUE( Internal::parseOverride( "game/test/data/welcome.xml" ) );
+    SW_EXPECT_TRUE( Internal::parseOverride( "game/data/test/welcome.xml" ) );
 }
 
 // 같은 집합이면 넣은 순서와 상관없이 같은 순서 — 의존이 아래, 그다음 우선순위 · id.
@@ -259,9 +259,9 @@ SW_TEST_CASE( ModResolverTest, OverrideCollisionNeedsADependency )
 {
     using Internal  = TestModManifestInternal;
     ModManifest red = Internal::makeManifest( "red", 0 );
-    red._listOverride.push_back( "game/test/data/welcome.xml" );
+    red._listOverride.push_back( "game/data/test/welcome.xml" );
     ModManifest blue = Internal::makeManifest( "blue", 1 );
-    blue._listOverride.push_back( "game/test/data/welcome.xml" );
+    blue._listOverride.push_back( "game/data/test/welcome.xml" );
     SW_EXPECT_LOG( "ModResolver.OverrideCollision" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { red, blue } ) );
 
@@ -378,10 +378,10 @@ SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )
 {
     ModSupportSettings settings;
     SW_REQUIRE_TRUE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="2" maxManifestBytes="100" maxPackBytes="5000000000" maxEntryCount="3" maxEntryBytes="4" maxUnpackedBytes="12" packBlockSize="65536"><Overridable prefix="game/test/data/"/></ModSupportSettings>)",
+        R"(<ModSupportSettings contentVersion="1" maxModCount="2" maxManifestBytes="100" maxPackBytes="5000000000" maxEntryCount="3" maxEntryBytes="4" maxUnpackedBytes="12" packBlockSize="65536"><Overridable prefix="game/data/test/"/></ModSupportSettings>)",
         "test", settings ) );
     SW_EXPECT_EQUAL( uint64{ 5000000000ull }, settings._maxPackBytes );
-    SW_EXPECT_TRUE( settings.isOverridable( "game/test/data/welcome.xml" ) );
+    SW_EXPECT_TRUE( settings.isOverridable( "game/data/test/welcome.xml" ) );
     SW_EXPECT_FALSE( settings.isOverridable( "game/test/database.xml" ) );
     SW_EXPECT_FALSE( settings.isOverridable( "game/test/tables/quests.xml" ) );
     // 파일 하나만 여는 줄 — 같은 폴더의 다른 표는 열리지 않는다
@@ -393,7 +393,7 @@ SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )
     SW_EXPECT_FALSE( settings.isOverridable( "game/test/tables/gamesettings.xml" ) );
     SW_EXPECT_LOG( "ModSupportSettings.BadPath" ); // 접두와 파일을 한 줄에 적었다
     SW_EXPECT_FALSE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"><Overridable prefix="game/test/data/" path="game/test/tables/quests.xml"/></ModSupportSettings>)",
+        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"><Overridable prefix="game/data/test/" path="game/test/tables/quests.xml"/></ModSupportSettings>)",
         "test", settings ) );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" ); // 한계는 리플렉션 필수 칸이다(XMLFields)
     SW_EXPECT_FALSE( ModSupportSettings::parseXMLText( R"(<ModSupportSettings contentVersion="1"/>)", "test", settings ) );
@@ -403,7 +403,7 @@ SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )
         R"(<ModSupportSettings contentVersion="1" maxModCount="0" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"/>)", "test", settings ) );
     SW_EXPECT_LOG( "ModSupportSettings.BadPrefix" );
     SW_EXPECT_FALSE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"><Overridable prefix="game/test/data"/></ModSupportSettings>)",
+        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"><Overridable prefix="game/data/test"/></ModSupportSettings>)",
         "test", settings ) );
 }
 

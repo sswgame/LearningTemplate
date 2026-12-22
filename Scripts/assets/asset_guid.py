@@ -86,7 +86,6 @@ class Rules:
     """`Config/Dev/AssetIdentity.json` 의 내용(C++ `AssetIdentityRules`)."""
 
     list_skip_pattern: tuple[str, ...]
-    list_pack_domain: tuple[str, ...]   # 도메인이 두 마디인 뿌리(`game/<팩>` · `dlc/<묶음>`) — 리다이렉트 표 자리(`make_redirect_table_id`)
     list_imported: tuple[ImportedFolder, ...]
 
 
@@ -114,12 +113,9 @@ class Issue:
 
 def load_rules(project_root: Path) -> Rules:
     document = require_config(project_root / RULES_PATH)
-    list_value = []
-    for key in ("_listSkipPattern", "_listPackDomain"):
-        value = document.get(key)
-        if not isinstance(value, list) or not value or not all(isinstance(item, str) and item for item in value):
-            raise ValueError(f"{RULES_PATH}: '{key}' 는 빈 글이 없는 목록이어야 한다")
-        list_value.append(tuple(item.lower() for item in value))
+    list_skip = document.get("_listSkipPattern")
+    if not isinstance(list_skip, list) or not list_skip or not all(isinstance(item, str) and item for item in list_skip):
+        raise ValueError(f"{RULES_PATH}: '_listSkipPattern' 는 빈 글이 없는 목록이어야 한다")
     list_imported = []
     for entry in document.get("_listImportedFolder") or []:
         required = {"_folder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers"}
@@ -131,7 +127,7 @@ def load_rules(project_root: Path) -> Rules:
         list_imported.append(ImportedFolder(entry["_folder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"], packed))
     if not list_imported:
         raise ValueError(f"{RULES_PATH}: _listImportedFolder 가 없다")
-    return Rules(*list_value, tuple(list_imported))
+    return Rules(tuple(item.lower() for item in list_skip), tuple(list_imported))
 
 
 def _find_under_domain(asset_id: str, domain: str) -> str:
@@ -257,10 +253,9 @@ def classify(asset_id: str, rules: Rules) -> str:
     return SOURCE
 
 
-def make_redirect_table_id(asset_id: str, list_pack_domain: tuple[str, ...]) -> str:
-    """에셋 id 가 속한 도메인의 리다이렉트 표 id(`<도메인>/redirects.xml`) — 첫 마디가 팩 · 묶음 뿌리(`_listPackDomain` — `game/<팩>` · `dlc/<묶음>`)면 두 마디(C++ `AssetRedirect::makeTableID`)."""
-    parts = asset_id.split("/")
-    return "/".join(parts[:2] if parts[0] in list_pack_domain and len(parts) > 1 else parts[:1]) + "/" + REDIRECT_FILE_NAME
+def make_redirect_table_id(asset_id: str) -> str:
+    """에셋 id 가 속한 도메인(첫 마디)의 리다이렉트 표 id(`<도메인>/redirects.xml`, C++ `AssetRedirect::makeTableID`)."""
+    return f"{asset_id.split('/', 1)[0]}/{REDIRECT_FILE_NAME}"
 
 
 def is_valid_redirect_table(text: str) -> bool:
@@ -378,14 +373,14 @@ def read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:
     return meta[0] if meta else None
 
 
-def is_redirect_table(asset_id: str, list_pack_domain: tuple[str, ...]) -> bool:
-    return asset_id.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME and make_redirect_table_id(asset_id, list_pack_domain) == asset_id
+def is_redirect_table(asset_id: str) -> bool:
+    return make_redirect_table_id(asset_id) == asset_id
 
 
 def needs_text(asset_id: str, rules: Rules) -> bool:
     """판정이 글을 보는 파일 — `.meta` 와 리다이렉트 표."""
     kind = classify(asset_id, rules)
-    return kind == SIDECAR or (kind == SOURCE and is_redirect_table(asset_id, rules.list_pack_domain))
+    return kind == SIDECAR or (kind == SOURCE and is_redirect_table(asset_id))
 
 
 def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
@@ -796,7 +791,7 @@ def redirect_identity(project_root: Path, from_id: str, to_id: str) -> str:
     for asset_id in (from_id, to_id):
         if asset_id.lower() not in map_path_to_guid:
             raise ValueError(f"'{asset_id}' 는 정체성 색인에 없다")
-    table_id = make_redirect_table_id(from_id, rules.list_pack_domain)
+    table_id = make_redirect_table_id(from_id)
     table_path = project_root / make_source_disk_path(table_id)
     text = table_path.read_text(encoding="utf-8") if table_path.is_file() else "<Redirects>\n</Redirects>\n"
     write_with_identity(table_path, add_identity_redirect(text, map_path_to_guid[from_id.lower()], map_path_to_guid[to_id.lower()]))

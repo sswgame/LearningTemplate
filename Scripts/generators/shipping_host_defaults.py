@@ -97,8 +97,9 @@ def generate_shipping_host_defaults(output_path: Path, game_output_path: Path, g
 
     require_config(engine_path)   # 글을 그대로 싣는다 — 읽기는 꼴 확인이다
     engine_json = engine_path.read_text(encoding="utf-8").strip()
-    # 프리셋의 꼴은 C++ `GameConfig` 의 엄격 읽기 하나가 정한다(`TestConfigFileSchema` 가 `Config/Game/` 을 `loadStrict`). 여기서는 굽는 칸 `_packRoot` 만 읽는다.
-    pack_root = require_value(require_config(game_path), "_packRoot", str, game_path)
+    # 프리셋의 꼴은 C++ `GameConfig` 의 엄격 읽기 하나가 정한다(`TestConfigFileSchema` 가 `Config/Game/` 을 `loadStrict`). 여기서는 굽는 칸 둘만 읽는다(`_cookRules` 는 쿠킹만 읽는다).
+    game_config = require_config(game_path)
+    baked_config = {key: require_value(game_config, key, str, game_path) for key in ("_packRoot", "_gameName")}
 
     platform_lines = _platform_override_lines(collect_platform_overrides(project_root))
     render_quality_json = load_render_quality(project_root)
@@ -121,7 +122,7 @@ namespace sw::shipping_host
 
 namespace sw::shipping_host
 {{
-	inline constexpr const char* kGameConfigJSON = {_escape_raw_string(json.dumps({"_packRoot": pack_root}))};
+	inline constexpr const char* kGameConfigJSON = {_escape_raw_string(json.dumps(baked_config))};
 }}
 """
 

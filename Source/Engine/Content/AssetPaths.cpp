@@ -9,7 +9,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
@@ -203,48 +202,19 @@ namespace sw
                 return FileUtil::isFolder( domainDir ) ? domainDir : AbsolutePath{};
             }
 
-            /** @brief @p root 와 우선순위 @p listPriority, 활성 게임 팩 @p activePack(비면 없음)으로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). */
-            static vector<AbsolutePath> makeAssetFolders( const AbsolutePath& root, const vector<string>& listPriority, string_view activePack )
+            /** @brief @p root 와 우선순위 @p listPriority 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). 도메인(`game` · `dev` · `common` · `mods/pack1`)을 이름으로 푼다. */
+            static vector<AbsolutePath> makeAssetFolders( const AbsolutePath& root, const vector<string>& listPriority )
             {
                 vector<AbsolutePath> listFolder;
                 if ( root.empty() )
                     return listFolder;
-                listFolder.reserve( 16 );
+                listFolder.reserve( listPriority.size() );
                 // 순서는 우선순위 그대로 두고 같은 폴더는 한 번만 넣는다.
-                unordered_set<string> uniqueFolder;
-                const auto            appendFolder = [&listFolder, &uniqueFolder]( const AbsolutePath& folder )
-                {
-                    if ( uniqueFolder.insert( folder.str() ).second )
-                        listFolder.push_back( folder );
-                };
                 for ( const string& tokenRaw : listPriority )
                 {
-                    const string token = PathText::normalizePath( tokenRaw ).str();
-                    if ( token == constant::path::kGamePack )
-                    {
-                        // 게임 프리셋을 읽기 전(기동의 콘텐츠 루트 단계)에는 활성 팩이 비어 있다. 그때는 game/ 아래 팩만 순서에 넣는다.
-                        const AbsolutePath activePackFolder = findDomainFolderUnder( root, activePack );
-                        if ( activePackFolder.empty() == false )
-                            appendFolder( activePackFolder );
-                        const AbsolutePath gameDir = findDomainFolderUnder( root, constant::path::kGamePack );
-                        if ( gameDir.empty() == false )
-                        {
-                            vector<string> listPackDomain;
-                            (void)AssetPaths::collectGamePackDomains( root, listPackDomain ); // 다 읽지 못하면 이유를 남겼다 - 읽은 팩만 찾는다
-                            for ( const string& packDomain : listPackDomain )
-                            {
-                                appendFolder( AssetPaths::joinContentPath( root, packDomain ) );
-                            }
-                            appendFolder( gameDir );
-                        }
-                    }
-                    else
-                    {
-                        // 모든 도메인 · 커스텀 팩 · DLC · 모드를 이름으로 푼다("engine", "common", "editor", "dev", "dlc/expansion1", "mods/pack1")
-                        const AbsolutePath domainDir = findDomainFolderUnder( root, token );
-                        if ( domainDir.empty() == false )
-                            appendFolder( domainDir );
-                    }
+                    const AbsolutePath domainDir = findDomainFolderUnder( root, PathText::normalizePath( tokenRaw ).str() );
+                    if ( domainDir.empty() == false )
+                        VectorUtil::addUnique( listFolder, domainDir );
                 }
                 return listFolder;
             }
@@ -329,7 +299,7 @@ namespace sw
             /** @brief 소문자 id 의 첫 성분이 붙인 도메인이면 그 폴더와 나머지 키입니다. */
             [[nodiscard]] static optional<DomainLocation> findMountedDiskDomain( State& state, string_view lowerRel )
             {
-                // 도메인 이름만인 id(`testproject`)는 그 폴더 자신이다 — 콘텐츠 트리의 도메인(`engine` · `game/<팩>`)이 빈 키로 뿌리를 가리키는 것과 같다.
+                // 도메인 이름만인 id(`testproject`)는 그 폴더 자신이다 — 콘텐츠 트리의 도메인(`engine` · `game`)이 빈 키로 뿌리를 가리키는 것과 같다.
                 const size_t firstSlash    = lowerRel.find( '/' );
                 const bool   bNoDiskDomain = state._diskDomainCount.load( std::memory_order_acquire ) == 0;
                 const bool   bNoDomainPart = firstSlash == 0 || lowerRel.empty();
@@ -379,9 +349,9 @@ namespace sw
             }
 
             /**
-             * @brief 전역 ID(`engine/` · `common/` · `editor/` · `game/<pack>/`)를 도메인 루트로 매핑합니다.
+             * @brief 전역 ID(`engine/` · `common/` · `editor/` · `game/`)를 도메인 루트로 매핑합니다.
              * @param lowerRel normalizePath 한 상대 키
-             * @return 알려진 전역 ID 이고 그 루트가 있으면 도메인 루트와 그 아래 키입니다(팩 이름만 있으면 빈 키).
+             * @return 알려진 전역 ID 이고 그 루트가 있으면 도메인 루트와 그 아래 키입니다(도메인 이름만 있으면 빈 키).
              */
             [[nodiscard]] static optional<DomainLocation> mapGlobalIDToRoot( State& state, string_view lowerRel )
             {
@@ -405,20 +375,8 @@ namespace sw
                 if ( bUnresolvablePath )
                     return nullopt;
 
-                // 1. game/<pack>/... 형식을 쪼갠다
-                if ( key.isAtOrUnderComponent( constant::path::kGamePack ) )
-                {
-                    const string   rest  = key.getSuffixAfterComponent( constant::path::kGamePack );
-                    const size_t   slash = rest.find( '/' );
-                    DomainLocation location{ contentRoot.join( constant::path::kGamePack ).join( rest.substr( 0, slash ) ), slash == string::npos ? string{} : rest.substr( slash + 1 ) };
-                    if ( FileUtil::isFolder( location._root ) == false )
-                        return nullopt;
-                    return location;
-                }
-
-                // 2. 그 밖의 도메인(<domain>/<key>)을 이름으로 푼다(engine, common, editor, dlc, mods 등. 이웃 뿌리 `dev` 는 `joinContentPath` 가 그 폴더로 잇는다). 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키) -
-                //    `game` 은 팩 이름까지가 도메인이라 이름만으로는 도메인이 아니다.
-                const bool bBareDomain = lowerRel.find( '/' ) == string_view::npos && lowerRel.find( ':' ) == string_view::npos && lowerRel != constant::path::kGamePack;
+                // 도메인(<domain>/<key>)을 이름으로 푼다(engine, common, editor, game, mods 등. 이웃 뿌리 `dev` 는 `joinContentPath` 가 그 폴더로 잇는다). 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키).
+                const bool bBareDomain = lowerRel.find( '/' ) == string_view::npos && lowerRel.find( ':' ) == string_view::npos;
                 if ( bBareDomain )
                 {
                     DomainLocation location{ AssetPaths::joinContentPath( contentRoot, lowerRel ), {} };
@@ -450,7 +408,7 @@ namespace sw
             {
                 if ( root.empty() )
                     return {};
-                // 빈 키는 도메인 루트 자신이다(`game/hub` 처럼 팩 폴더를 가리키는 id — `mapGlobalIDToRoot` 가 빈 키로 돌려준다).
+                // 빈 키는 도메인 루트 자신이다(`game` 처럼 도메인 폴더를 가리키는 id — `mapGlobalIDToRoot` 가 빈 키로 돌려준다).
                 AbsolutePath absolutePath = root.join( relFile );
                 return FileUtil::exists( absolutePath ) ? absolutePath : AbsolutePath{};
             }
@@ -488,7 +446,7 @@ namespace sw
                         found = tryUnderRoot( location->_root, location->_key );
 #if defined( SW_PLATFORM_POSIX )
                     // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다. 키는 접은 글의 끝 조각이라 같은 길이로 원문에서 뗀다 —
-                    // 첫 `/` 뒤를 키로 보면 `game/<팩>/…` 의 팩 이름이 키에 남는다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
+                    // 붙인 디스크 도메인은 `scratch/raw` 처럼 `/` 를 담을 수 있어 첫 `/` 뒤를 키로 볼 수 없다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
                     const string raw       = PathText::normalizeSeparators( assetID );
                     const bool   bRetryRaw = found.empty() && lowerFile != assetID && raw.size() == lowerFile.size();
                     if ( bRetryRaw )
@@ -691,30 +649,12 @@ namespace sw
         { return isUnderDomain( path, domain ); } );
     }
 
-    AssetDomainParts AssetPaths::parseDomain( string_view assetID, const vector<string>& listPackDomain )
+    AssetDomainParts AssetPaths::parseDomain( string_view assetID )
     {
-        AssetDomainParts parts;
-        const size_t     firstSlash = assetID.find( '/' );
+        const size_t firstSlash = assetID.find( '/' );
         if ( firstSlash == string_view::npos )
-        {
-            parts._relative = assetID;
-            return parts;
-        }
-        parts._head      = assetID.substr( 0, firstSlash );
-        const bool bPack = std::any_of( listPackDomain.begin(), listPackDomain.end(), [&parts]( const string& head )
-        { return string_view( head ) == parts._head; } );
-        if ( bPack == false )
-        {
-            parts._kind     = AssetDomainKind::Layer;
-            parts._domain   = parts._head;
-            parts._relative = assetID.substr( firstSlash + 1 );
-            return parts;
-        }
-        const size_t secondSlash = assetID.find( '/', firstSlash + 1 );
-        parts._kind              = AssetDomainKind::Pack;
-        parts._domain            = assetID.substr( 0, secondSlash );
-        parts._relative          = secondSlash == string_view::npos ? string_view{} : assetID.substr( secondSlash + 1 );
-        return parts;
+            return AssetDomainParts{ {}, assetID };
+        return AssetDomainParts{ assetID.substr( 0, firstSlash ), assetID.substr( firstSlash + 1 ) };
     }
 
     string_view AssetPaths::getDomainName( AssetDomainRole role )
@@ -1067,7 +1007,7 @@ namespace sw
         const optional<DomainLocation> location = AssetPathsInternal::mapGlobalIDToRoot( *_pState, id );
         if ( location.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetPaths.WriteRelativeKeyMissing", "'%#' is a relative key with no file yet - give the domain (e.g. game/<pack>/%#) to create it", assetID, id );
+            SW_LOG_ERROR_ID( "AssetPaths.WriteRelativeKeyMissing", "'%#' is a relative key with no file yet - give the domain (e.g. game/%#) to create it", assetID, id );
             return nullopt;
         }
         AbsolutePath result = location->makePath();
@@ -1217,7 +1157,7 @@ namespace sw
         return isScratchAssetID( assetID ) ? ProcessRoots::get()._run : getRootFolderPath();
     }
 
-    bool AssetPaths::setSearchPriority( const vector<string>& listPriority, string_view activePack )
+    bool AssetPaths::setSearchPriority( const vector<string>& listPriority )
     {
         if ( listPriority.empty() )
             return false;
@@ -1227,7 +1167,7 @@ namespace sw
             AssetPathsInternal::assertSerialPhase( "setSearchPriority" );
 
         // 검색 루트는 디스크를 보고 짓는다 — 잠금 밖에서 지은 뒤 우선순위와 함께 한 표로 갈아 끼운다.
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority, activePack );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._listSearchPriority = listPriority;
@@ -1290,26 +1230,15 @@ namespace sw
         return false;
     }
 
-    bool AssetPaths::collectGamePackDomains( const AbsolutePath& contentRoot, vector<string>& outListDomain )
+    vector<string> AssetPaths::collectProjectDomains( const AbsolutePath& contentRoot )
     {
-        // 개발 전용 뿌리(`Content_Dev`)는 뿌리 하나가 팩 하나다(`dev`). 배포 체크아웃에는 없을 수 있다.
-        if ( FileUtil::isFolder( joinContentPath( contentRoot, constant::path::kDevelopmentPack ) ) )
-            outListDomain.emplace_back( constant::path::kDevelopmentPack );
-        const AbsolutePath gameRoot = contentRoot.join( constant::path::kGamePack );
-        if ( FileUtil::isFolder( gameRoot ) == false )
-            return true;
-        vector<AbsolutePath> listPackFolder;
-        if ( FileUtil::collectFolders( gameRoot, listPackFolder, ScanDepth::TopOnly ) == false )
+        vector<string> listDomain;
+        for ( const utf8* pDomain : { constant::path::kDevelopmentPack, constant::path::kGamePack } ) // 개발 전용 뿌리는 배포 체크아웃에 없을 수 있다
         {
-            SW_LOG_ERROR_ID( "AssetPaths.GamePackFoldersUnder", "Game pack folders under '%#' could not all be listed - the packs left out are not seen", gameRoot.str() );
-            return false;
+            if ( FileUtil::isFolder( joinContentPath( contentRoot, pDomain ) ) )
+                listDomain.emplace_back( pDomain );
         }
-        VectorUtil::sort( listPackFolder );
-        for ( const AbsolutePath& packFolder : listPackFolder )
-        {
-            outListDomain.push_back( PathText::joinPath( constant::path::kGamePack, PathText::getFileNamePart( PathRules::trimTrailingSlashes( packFolder.str() ) ) ) );
-        }
-        return true;
+        return listDomain;
     }
 
     bool AssetPaths::collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile )

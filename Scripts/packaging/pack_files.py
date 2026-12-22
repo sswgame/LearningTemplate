@@ -23,31 +23,27 @@ LIST_DOMAIN_FOLDER_NAME: tuple[str, ...] = ("engine", "common", "game", "dev")
 BUILD_RECORD_FILE_NAME = "base.packbuild"
 
 
-#: 런타임이 늘 올리는 공용 팩. 게임 팩은 `game/game_<팩 폴더>.pack` 이다(파일 이름은 `PackCooker::makePackFileName`). 팩 이름은 팩 폴더 기준 상대 경로(`/` 구분)다.
+#: 런타임이 늘 올리는 공용 팩. 게임 팩은 `game/game.pack` 이다(파일 이름은 `PackCooker::makePackFileName`). 팩 이름은 팩 폴더 기준 상대 경로(`/` 구분)다.
 LIST_SHARED_PACK: tuple[str, ...] = ("engine", "common")
 LIST_SHARED_PACK_NAME: tuple[str, ...] = tuple(f"{pack}/{pack}.pack" for pack in LIST_SHARED_PACK)
 _CONTENT_ROOTS = load_content_roots(get_project_root())
 
 
 def make_pack_name(pack_root: str) -> str:
-    """팩 루트(`game/hub` · `dev`)의 기본 팩 상대 경로(C++ `PackCooker::makePackFileName` · `PackFolderLayout::findDomainFolder`)."""
+    """팩 루트(`game` · `dev`)의 기본 팩 상대 경로(C++ `PackCooker::makePackFileName` · `PackFolderLayout::findDomainFolder`)."""
     return f"{pack_root.split('/', 1)[0]}/{pack_root.lower().replace('/', '_')}.pack"
 
 
 def list_pack_name_of_game(project_root: Path, game: str, *, include_automation: bool) -> list[str]:
-    """그 게임의 배포 패키지가 담는 기본 팩의 상대 경로들입니다 — 공용 팩, 그 게임이 싣는 팩 목록(`read_pack_list`)의 게임 팩들(허브가 싣는 미니게임 팩).
+    """그 게임의 배포 패키지가 담는 기본 팩의 상대 경로들입니다 — 공용 팩, 그 게임이 싣는 팩 목록(`read_pack_list`)의 나머지.
 
-    팩 폴더는 게임 프리셋(`Config/Game/<게임>.json`)의 `_packRoot`(`game/<폴더>`)에서 읽는다 — 게임 이름과 폴더 이름이 다를 수 있다.
-    게임마다 팩이라(언리얼 GameFeature 플러그인마다 Content 뿌리) 매니페스트의 `<Depends pack="game/<팩>"/>` 를 따라 닿는 팩이 함께 담을 팩이다.
+    게임 팩은 게임 프리셋(`Config/Game/<게임>.json`)의 `_packRoot` 에서 읽고, 매니페스트의 `<Depends pack=…/>` 를 따라 닿는 팩이 함께 담을 팩이다.
     자동화 · 편집기 전용 팩(매니페스트 머리 `automationOnly`, `dev`)은 @p include_automation 일 때만 담는다 — 배포 패키지는 거짓, 시나리오를 돌리는
     개발 빌드 묶기(`web-package-check --scenario`)만 참이다. 쿠커도 자동화 실행기가 없는 구성에서는 그 팩을 굽지 않는다(`PackCooker` 도메인 고르기).
     프리셋 · 키 · 매니페스트가 없으면 ConfigError 로 멈춘다.
     """
     preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game}.json"
     pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
-    folder_name = pack_root.removeprefix("game/")
-    if not pack_root.startswith("game/") or not folder_name or "/" in folder_name:
-        raise ConfigError(preset_path, f"`_packRoot` 는 `game/<폴더>` 다(`{pack_root}`)")
     return [*LIST_SHARED_PACK_NAME, *(make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, pack_root)
                                       if pack not in LIST_SHARED_PACK and (include_automation or not manifest.automation_only))]
 
