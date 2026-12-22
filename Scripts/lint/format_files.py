@@ -30,6 +30,12 @@ def select_format_files(scope: LintScope) -> list[str]:
     return list_cpp + list_shader
 
 
+def filter_cpp_format_targets(list_path: Sequence[Path], root: Path) -> list[Path]:
+    """도구가 고친 C++ 가운데 포맷 검사가 보는 것 — 검사 밖(`Test/`)을 포맷하면 고친 곳과 무관한 줄이 수백 파일에서 바뀐다."""
+    set_head = tuple(f"{folder}/" for folder in LINT_TARGET_REL_DIRS)
+    return [path for path in list_path if path.relative_to(root).as_posix().startswith(set_head)]
+
+
 def select_vcpkg_manifests(scope: LintScope) -> list[str]:
     return [path for path in scope.list_file if path.rsplit("/", 1)[-1] == VCPKG_MANIFEST_NAME]
 
