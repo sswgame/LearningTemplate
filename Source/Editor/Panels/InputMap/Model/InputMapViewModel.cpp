@@ -40,7 +40,7 @@ namespace sw::editor
         , _pReplay{ make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
         , _listConflict{}
-        , _replayFilePath{ getEditorToolDefaults()._inputReplayFile } // 처음 가리키는 파일 — 원본은 editortooldefaults.json
+        , _replayFilePath{ getEditorToolDefaults()._inputReplayFile } // 처음 가리키는 파일 — 원본은 EditorToolDefaults.json
         , _selectedAction{ "" }
         , _newBindingLayer{}
         , _plot{}

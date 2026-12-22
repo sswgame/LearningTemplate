@@ -108,12 +108,13 @@ def replace_when_released(source: str, target: Path) -> None:
 
 def update_shared_text_file(path: Path, update: Callable[[str], str]) -> bool:
     """
-    잠금 안에서 @p path 를 읽어 @p update(지금 글) 로 새 글을 만들고, 바뀌었을 때만 원자 교체로 쓴다. 썼으면 True.
+    잠금 안에서 @p path 를 읽어 @p update(지금 글) 로 새 글을 만들고, 바뀌었을 때만 원자 교체로 쓴다. 썼으면 True. 파일이 없으면 지금 글은 빈 글이고 새로 만든다.
     다른 프로세스의 갱신 사이에 읽고 쓰므로 서로 다른 칸을 고친 둘이 서로의 갱신을 잃지 않는다.
     """
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     with lock_shared_file(path):
-        current = path.read_text(encoding="utf-8")
+        current = path.read_text(encoding="utf-8") if path.is_file() else ""
         updated = update(current)
         if updated == current:
             return False

@@ -20,7 +20,6 @@ namespace sw::config
     // 2) 설정 및 리플렉션 도구 파일 경로
     // -------------------------------------------------------------------------
     inline constexpr const utf8* kFileParserConfig       = "@SW_DIR_CONFIG_ENV@/@SW_FILE_PARSER_CONFIG@";
-    inline constexpr const utf8* kFileParserDefaults     = "@SW_DIR_CONFIG_ENV@/@SW_FILE_PARSER_DEFAULTS@";
     inline constexpr const utf8* kFileReflectBuiltins    = "@SW_FILE_REFLECT_BUILTINS@";
 
     // -------------------------------------------------------------------------
@@ -52,6 +51,8 @@ namespace sw::config
     inline constexpr const utf8* kFileReflectedTypesList = "@SW_FILE_REFLECTED_TYPES_LIST@";
     /** @brief 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄)입니다 — 참조 칸 생성 목록이 읽는다. */
     inline constexpr const utf8* kFileAssetReferenceFieldList = "@SW_FILE_ASSET_REFERENCE_FIELD_LIST@";
+    /** @brief 그 목록을 주인별로 모은 경로 칸 표(프로젝트 루트 기준)입니다. 빌드가 쓰는 생성물입니다. */
+    inline constexpr const utf8* kFileAssetReferenceFieldTable = "@SW_FILE_ASSET_REFERENCE_FIELD_TABLE@";
     /** @brief 리플렉션 생성 계약(`Scripts/common/project_constants.py` 한 곳) — 산출물 확장자 · 스탬프 · FlagOps 우산 · 머리 글입니다. */
     inline constexpr const utf8* kExtReflectionGenCpp    = "@SW_EXT_REFLECTION_GEN_CPP@";
     inline constexpr const utf8* kExtReflectionGenMetaCpp = "@SW_EXT_REFLECTION_GEN_META_CPP@"; ///< 개발 전용 에디터 메타데이터 단위(배포는 짓지 않는다)

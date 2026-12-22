@@ -3,7 +3,7 @@
 # @brief 아카이버(llvm-lib / llvm-ar) 바인딩과 IPO(LTO) 지원 판정 — 플랫폼 공통
 # ==============================================================================
 #
-# **여기가 "아카이버를 누구로 쓸 것인가" 의 한 자리다.** 플랫폼별 파일이 `toolchain_config.json` 을 직접
+# **여기가 "아카이버를 누구로 쓸 것인가" 의 한 자리다.** 플랫폼별 파일이 `ToolchainConfig.json` 을 직접
 # 읽어 `llvm_path` 를 뒤지지 않는다 — DetectToolchain 이 생성 파일로 받아 둔 `SW_TOOLCHAIN_LLVM_PATH` 를 쓴다.
 #
 # 왜 아카이버가 중요한가: clang 이 `-flto` 로 내는 `.obj`/`.o` 는 LLVM 비트코드다.

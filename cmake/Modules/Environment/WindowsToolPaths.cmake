@@ -2,7 +2,7 @@
 # @file cmake/Modules/Environment/WindowsToolPaths.cmake
 # @brief Windows 아카이버(llvm-lib) · 매니페스트 도구 고르기와 clang-cl 아카이버 재바인딩(본 프로젝트)
 # ==============================================================================
-# 도구 경로는 여기서 찾지 않는다. `setup`(Scripts/environment_setup/setup.py)이 toolchain_config.json 에 적고 DetectToolchain 이 include 한
+# 도구 경로는 여기서 찾지 않는다. `setup`(Scripts/environment_setup/setup.py)이 ToolchainConfig.json 에 적고 DetectToolchain 이 include 한
 # ToolchainVars.cmake 의 `SW_TOOLCHAIN_*` 로 받는다. 언리얼 UBT 가 SDK 경로를 플랫폼 SDK 설정 한 곳에서 읽는 자리다.
 include_guard(GLOBAL)
 
@@ -39,7 +39,7 @@ function(sw_bind_clang_cl_windows_tools)
 
 		if(NOT CMAKE_MT OR CMAKE_MT MATCHES "NOTFOUND")
 			if(NOT found_mt)
-				message(FATAL_ERROR "[WindowsToolPaths] manifest tool missing — toolchain_config.json manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (py -3 -m Scripts setup)")
+				message(FATAL_ERROR "[WindowsToolPaths] manifest tool missing — ToolchainConfig.json manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (py -3 -m Scripts setup)")
 			endif()
 
 			set(CMAKE_MT "${found_mt}" CACHE FILEPATH "매니페스트 도구" FORCE)

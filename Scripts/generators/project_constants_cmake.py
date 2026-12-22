@@ -17,7 +17,7 @@ Scripts/generators/project_constants_cmake.py
 
 경로를 합치지 않는다. 같은 이름은 파이썬과 CMake 에서 같은 값(파일 이름)을 뜻해야 한다. 한 상수만 디렉터리를
 붙여 내보내면, 그걸 모르는 자리가 `${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}` 로 디렉터리를 두 번 붙이고,
-없는 경로를 `if(EXISTS)` 가 조용히 걸러 내 `parser_config.json` 이 바뀌어도 리플렉션 코드젠이 다시 돌지 않는다.
+없는 경로를 `if(EXISTS)` 가 조용히 걸러 내 `ParserConfig.json` 이 바뀌어도 리플렉션 코드젠이 다시 돌지 않는다.
 합치는 일은 합칠 줄 아는 쪽(`ConfigConstants.h.in` · 호출부)이 한다.
 
 Usage:

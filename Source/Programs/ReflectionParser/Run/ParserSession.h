@@ -31,7 +31,7 @@ namespace sw
      */
     struct ParserSession
     {
-        ParserConfig     _config;                ///< parser_config · toolchain_config 에서 읽은 설정(clang 인자 · 코드젠 표식 · 규칙)
+        ParserConfig     _config;                ///< ParserConfig.json 에서 읽은 설정(clang 인자 · 코드젠 표식 · 규칙)
         TypeNameMap      _typeNameMap;           ///< clang 표기 → canonical
         ContainerTypeMap _containerTypeMap;      ///< 컨테이너 판별 규칙
         bool             _bModuleLocal{ false }; ///< `--module-local`: 대상의 타입이 모듈 경계를 넘지 않아 버스 본문 타입의 내보내기 검사를 하지 않는다(`DeclarationValidator`)

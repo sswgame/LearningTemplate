@@ -1,11 +1,11 @@
 # ==============================================================================
 # @file cmake/Modules/Environment/DetectToolchain.cmake
 # @brief setup 명령(Scripts/environment_setup/setup.py)을 실행하여 개발 환경을 탐색하고,
-# 생성된 Config/Environment/toolchain_config.json으로부터 LLVM/vcpkg/SDK 경로를 CMake에 주입
+# 생성된 build/Environment/ToolchainConfig.json으로부터 LLVM/vcpkg/SDK 경로를 CMake에 주입
 #
 # [동작 파이프라인]:
 # 1. Python 서브프로세스로 `setup` 을 실행하여 툴체인 및 패키지 매니저 경로를 자동 탐지/다운로드.
-# 2. `toolchain_config.json`의 키(llvm_path, vcpkg_root, windows_sdk_dir, manifest_tool_path, ninja_path 등)를 파싱.
+# 2. `ToolchainConfig.json`의 키(llvm_path, vcpkg_root, windows_sdk_dir, manifest_tool_path, ninja_path 등)를 파싱.
 # 3. `CMAKE_TOOLCHAIN_FILE`, `CMAKE_C_COMPILER`, `CMAKE_CXX_COMPILER`, `CMAKE_AR` 등의 빌드 도구 변수를 강제 바인딩(FORCE).
 # ==============================================================================
 
@@ -23,7 +23,7 @@ if(SW_LLVM_AUTO_BOOTSTRAP)
 endif()
 
 # setup 실행 (설정 파일 변경 및 도구 경로 갱신을 항상 정확하게 반영).
-# 필수다 — 실패하면 아래가 낡은 toolchain_config.json 이나 빈 값으로 지나가 다른 컴파일러를 집는다.
+# 필수다 — 실패하면 아래가 낡은 ToolchainConfig.json 이나 빈 값으로 지나가 다른 컴파일러를 집는다.
 # 같은 프로세스가 아래 2) 의 ToolchainVars.cmake 도 쓴다(`--cmake-vars` — 파이썬을 한 번 덜 띄운다).
 set(SW_GENERATED_TOOLCHAIN_VARS "${CMAKE_BINARY_DIR}/intermediate/config/ToolchainVars.cmake")
 sw_run_scripts_command(
@@ -33,9 +33,9 @@ sw_run_scripts_command(
 )
 
 # ------------------------------------------------------------------------------
-# 2) toolchain_config.json 파싱 및 project() 호출 전 빌드 환경 주입
+# 2) ToolchainConfig.json 파싱 및 project() 호출 전 빌드 환경 주입
 # ------------------------------------------------------------------------------
-# toolchain_config.json 을 CMake 가 다시 파싱하지 않는다. 그 파일을 쓰는 쪽이 파이썬이니
+# ToolchainConfig.json 을 CMake 가 다시 파싱하지 않는다. 그 파일을 쓰는 쪽이 파이썬이니
 # 읽는 모양도 파이썬이 준다 — CMake 가 키마다 `string(JSON ... GET)` 블록을 두면 같은 키를 곳마다
 # 다른 철자(상수 · 리터럴)로 적게 된다.
 # 키는 Environment 가 늘 모두 쓴다. 값이 빈 것은 "이 호스트에 그 도구가 없다" 이다(리눅스의 Windows SDK 등) —
@@ -44,7 +44,7 @@ sw_run_scripts_command(
 include("${SW_GENERATED_TOOLCHAIN_VARS}")
 
 if(NOT SW_TOOLCHAIN_CONFIG_FOUND)
-	message(FATAL_ERROR "[DetectToolchain] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} is missing after setup ran")
+	message(FATAL_ERROR "[DetectToolchain] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} is missing after setup ran")
 endif()
 
 if(SW_TOOLCHAIN_CONFIG_FOUND)
@@ -92,7 +92,7 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 			endif()
 
 			if(NOT mt)
-				message(FATAL_ERROR "[DetectToolchain] manifest tool missing — ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (Windows SDK '${SW_TOOLCHAIN_WINDOWS_SDK_DIR}' ${SW_TOOLCHAIN_WINDOWS_SDK_VERSION})")
+				message(FATAL_ERROR "[DetectToolchain] manifest tool missing — ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (Windows SDK '${SW_TOOLCHAIN_WINDOWS_SDK_DIR}' ${SW_TOOLCHAIN_WINDOWS_SDK_VERSION})")
 			endif()
 
 			set(CMAKE_AR "${ar}" CACHE FILEPATH "정적 라이브러리 아카이버" FORCE)

@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief parser_config.defaults.json 의 섹션 · 키입니다. */
+        /** @brief ParserConfig.json 의 섹션 · 키입니다. */
         namespace jsonkey
         {
             constexpr const utf8* kParserArgsSection  = "parser_args";
@@ -57,16 +57,16 @@ namespace sw
         };
 
         constexpr OptionRow kArrOptionRow[] = {
-            {          cli::kInput,       &ParserParams::_listInputFile,          "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
-            {         cli::kOutput,           &ParserParams::_outputDir,               "<dir>",                                         "directory for .gen.cpp / .gen.meta.cpp / .gen.inl / FlagOps.gen.h"},
-            {   cli::kIntermediate,     &ParserParams::_intermediateDir,               "<dir>",                                                      "directory for stamps and target lists (not compiled)"},
-            {        cli::kInclude,     &ParserParams::_listIncludePath,               "<dir>",                                                                           "clang include path (repeatable)"},
-            {         cli::kConfig,          &ParserParams::_configPath, "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
-            {         cli::kModule,          &ParserParams::_moduleName,              "<name>",                                       "runtime module the types register under (the CMake target's module)"},
-            {cli::kEmitBuiltinsGen, &ParserParams::_emitBuiltinsGenPath,          "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
-            { cli::kTargetArgument,  &ParserParams::_listTargetArgument,         "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
-            {   cli::kTargetOption,    &ParserParams::_listTargetOption,    "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
-            {        cli::kDepfile,         &ParserParams::_depfilePath,            "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
+            {          cli::kInput,       &ParserParams::_listInputFile,              "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
+            {         cli::kOutput,           &ParserParams::_outputDir,                   "<dir>",                                         "directory for .gen.cpp / .gen.meta.cpp / .gen.inl / FlagOps.gen.h"},
+            {   cli::kIntermediate,     &ParserParams::_intermediateDir,                   "<dir>",                                                      "directory for stamps and target lists (not compiled)"},
+            {        cli::kInclude,     &ParserParams::_listIncludePath,                   "<dir>",                                                                           "clang include path (repeatable)"},
+            {         cli::kConfig,          &ParserParams::_configPath, "<abs ParserConfig.json>",                                                            "committed Config/Environment/ParserConfig.json"},
+            {         cli::kModule,          &ParserParams::_moduleName,                  "<name>",                                       "runtime module the types register under (the CMake target's module)"},
+            {cli::kEmitBuiltinsGen, &ParserParams::_emitBuiltinsGenPath,              "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
+            { cli::kTargetArgument,  &ParserParams::_listTargetArgument,             "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
+            {   cli::kTargetOption,    &ParserParams::_listTargetOption,        "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
+            {        cli::kDepfile,         &ParserParams::_depfilePath,                "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
         };
 
         /** @brief 멤버 형식을 CommandLine 이 저장하는 견본 형식으로 바꿉니다(디스크 경로는 기동 폴더 기준으로 푸는 `CommandLineDiskPath`). */
@@ -146,15 +146,6 @@ namespace sw
                         return true;
                 }
                 return false;
-            }
-
-            /**
-             * @brief 커밋된 기본 설정(`--config`) 옆의 설정 파일 경로입니다 — 로컬 `parser_config.json` 은 같은 폴더에 있다.
-             * @details CMake 가 기본 설정의 절대 경로를 넘기므로 작업 폴더와 무관하게 같은 폴더의 로컬 설정을 찾는다.
-             */
-            static AbsolutePath makeSiblingPath( const AbsolutePath& defaultsPath, const utf8* pConfigRelPath )
-            {
-                return defaultsPath.getParent().join( PathText::getFileNamePart( pConfigRelPath ) );
             }
 
             /**
@@ -285,79 +276,28 @@ namespace sw
             }
 
             /**
-             * @brief 로컬 문서에서 이 기계에 딸린 키만 남깁니다 — `parser_args.extra` · `parser_args.force_include`.
-             * @details 기계별 옵션 외에는 커밋된 기본값을 사용한다. 로컬 사본이 기본값을 가리면 설정 갱신 뒤에도 오래된 값이 남을 수 있다.
-             *          기본값에 없는 키(삭제된 이름)도 알린다.
-             */
-            static nlohmann::json keepMachineLocalKeys( const nlohmann::json& defaultsDoc, const nlohmann::json& localDoc, const string& localPath )
-            {
-                nlohmann::json kept = nlohmann::json::object();
-                if ( localDoc.is_object() == false )
-                    return kept;
-                for ( auto sectionIt = localDoc.begin(); sectionIt != localDoc.end(); ++sectionIt )
-                {
-                    const std::string& section    = sectionIt.key();
-                    const auto         defaultsIt = defaultsDoc.is_object() ? defaultsDoc.find( section ) : defaultsDoc.end();
-                    if ( defaultsIt == defaultsDoc.end() )
-                    {
-                        SW_LOG_WARNING_ID( "ParserConfig.NotParserSettingOld", "%#: '%#' is not a parser setting (an old name?) and is ignored - remove it", localPath, section.c_str() );
-                        continue;
-                    }
-                    if ( sectionIt.value().is_object() == false || defaultsIt->is_object() == false )
-                    {
-                        if ( *defaultsIt != sectionIt.value() )
-                        {
-                            SW_LOG_WARNING_ID( "ParserConfig.DiffersParserConfigDefaults", "%#: '%#' differs from parser_config.defaults.json and is ignored - only parser_args.extra and "
-                                                                                           "parser_args.force_include are local settings",
-                                               localPath, section.c_str() );
-                        }
-                        continue;
-                    }
-                    for ( auto keyIt = sectionIt.value().begin(); keyIt != sectionIt.value().end(); ++keyIt )
-                    {
-                        const std::string& key           = keyIt.key();
-                        const bool         bMachineLocal = section == jsonkey::kParserArgsSection &&
-                                                   ( key == jsonkey::kArgsExtra || key == jsonkey::kArgsForceInclude );
-                        if ( bMachineLocal )
-                        {
-                            kept[section][key] = keyIt.value();
-                            continue;
-                        }
-                        const auto defaultIt = defaultsIt->find( key );
-                        if ( defaultIt == defaultsIt->end() || *defaultIt != keyIt.value() )
-                        {
-                            SW_LOG_WARNING_ID( "ParserConfig.DiffersParserConfigDefaults2", "%#: '%#.%#' differs from parser_config.defaults.json and is ignored - only parser_args.extra "
-                                                                                            "and parser_args.force_include are local settings (remove it, or rerun py -3 -m Scripts setup)",
-                                               localPath, section.c_str(), key.c_str() );
-                        }
-                    }
-                }
-                return kept;
-            }
-
-            /**
-             * @brief 커밋된 기본 설정이 채워야 하는 값이 모두 있는지 봅니다. 빠진 것마다 키를 알리고 false 입니다.
+             * @brief 커밋된 설정이 채워야 하는 값이 모두 있는지 봅니다. 빠진 것마다 키를 알리고 false 입니다.
              * @details 필수 설정을 코드 기본값으로 대신하지 않는다. 누락된 항목은 경고와 함께 실패 처리한다.
              */
-            [[nodiscard]] static bool hasRequiredValues( const ParserConfig& config, const string& defaultsPath )
+            [[nodiscard]] static bool hasRequiredValues( const ParserConfig& config, const string& configPath )
             {
                 bool bComplete = true;
                 for ( const ListBinding& binding : kArrParsingBinding )
                 {
                     if ( binding._bRequired == false || ( config.*binding._member ).empty() == false )
                         continue;
-                    SW_LOG_ERROR_ID( "ParserConfig.RequiredNonEmptyList", "%#: '%#.%#' is required (a non-empty list)", defaultsPath, jsonkey::kParsing, binding._pKey );
+                    SW_LOG_ERROR_ID( "ParserConfig.RequiredNonEmptyList", "%#: '%#.%#' is required (a non-empty list)", configPath, jsonkey::kParsing, binding._pKey );
                     bComplete = false;
                 }
                 if ( config._maxParallelParses == 0 )
                 {
-                    SW_LOG_ERROR_ID( "ParserConfig.TuningMaxParallelParses", "%#: 'tuning.max_parallel_parses' is required (a positive number)", defaultsPath );
+                    SW_LOG_ERROR_ID( "ParserConfig.TuningMaxParallelParses", "%#: 'tuning.max_parallel_parses' is required (a positive number)", configPath );
                     bComplete = false;
                 }
                 if ( config._minTranslationUnitsForPch < 2 )
                 {
                     SW_LOG_ERROR_ID( "ParserConfig.TuningMinTranslationUnitsForPch", "%#: 'tuning.min_translation_units_for_pch' is required (2 or more - one unit gains nothing from a PCH)",
-                                     defaultsPath );
+                                     configPath );
                     bComplete = false;
                 }
                 return bComplete;
@@ -365,16 +305,12 @@ namespace sw
 
             using ApplyFn = void ( * )( ParserConfig&, const nlohmann::json& );
 
-            /** @brief 기본값 문서 다음 로컬 문서 순으로 한 섹션을 덮어씁니다(로컬이 이긴다). */
-            static void mergeConfigSection( ParserConfig& config, const nlohmann::json& defaultsDoc, const nlohmann::json& localDoc,
-                                            const utf8* sectionKey, ApplyFn applyFn )
+            /** @brief 설정 문서의 한 섹션을 적용합니다. */
+            static void applyConfigSection( ParserConfig& config, const nlohmann::json& configDoc, const utf8* sectionKey, ApplyFn applyFn )
             {
-                const auto itDefaults = defaultsDoc.find( sectionKey );
-                if ( itDefaults != defaultsDoc.end() && itDefaults->is_object() )
-                    applyFn( config, *itDefaults );
-                const auto itLocal = localDoc.find( sectionKey );
-                if ( itLocal != localDoc.end() && itLocal->is_object() )
-                    applyFn( config, *itLocal );
+                const auto itSection = configDoc.find( sectionKey );
+                if ( itSection != configDoc.end() && itSection->is_object() )
+                    applyFn( config, *itSection );
             }
 
             static vector<string> loadArgsFromDocument( const nlohmann::json& doc )
@@ -406,16 +342,16 @@ namespace sw
              *        그대로 넘기는 접두어(`target_option_pass_prefixes`: `-march=` 같은 대상 기능), 파싱 뜻이 없어 버리는 접두어(`target_option_ignored_prefixes`: 경고 · 최적화 · `/FI`).
              * @details 어느 표에도 없는 옵션은 생성 오류다. 조용히 버리면 뜻 있는 옵션(매크로를 정의하거나 언어 규칙을 바꾸는 것)이 새로 생겨도 파서만 옛 규칙으로 읽는다.
              */
-            [[nodiscard]] static bool appendTargetArgs( const nlohmann::json& defaultsDoc, const string& defaultsPath, const vector<string>& listTargetOption, vector<string>& outListArgument )
+            [[nodiscard]] static bool appendTargetArgs( const nlohmann::json& configDoc, const string& configPath, const vector<string>& listTargetOption, vector<string>& outListArgument )
             {
-                const auto mapIt          = defaultsDoc.find( jsonkey::kTargetOptionMap );
-                const auto passIt         = defaultsDoc.find( jsonkey::kTargetOptionPass );
-                const auto ignoreIt       = defaultsDoc.find( jsonkey::kTargetOptionIgnore );
-                const bool bTablesMissing = mapIt == defaultsDoc.end() || mapIt->is_object() == false || passIt == defaultsDoc.end() || passIt->is_array() == false ||
-                                            ignoreIt == defaultsDoc.end() || ignoreIt->is_array() == false;
+                const auto mapIt          = configDoc.find( jsonkey::kTargetOptionMap );
+                const auto passIt         = configDoc.find( jsonkey::kTargetOptionPass );
+                const auto ignoreIt       = configDoc.find( jsonkey::kTargetOptionIgnore );
+                const bool bTablesMissing = mapIt == configDoc.end() || mapIt->is_object() == false || passIt == configDoc.end() || passIt->is_array() == false ||
+                                            ignoreIt == configDoc.end() || ignoreIt->is_array() == false;
                 if ( bTablesMissing )
                 {
-                    SW_LOG_ERROR_ID( "ParserConfig.NoTargetOptionMap", "ERROR: %#: parser config needs '%#' (object), '%#' and '%#' (arrays) for the target compile options", defaultsPath, jsonkey::kTargetOptionMap,
+                    SW_LOG_ERROR_ID( "ParserConfig.NoTargetOptionMap", "ERROR: %#: parser config needs '%#' (object), '%#' and '%#' (arrays) for the target compile options", configPath, jsonkey::kTargetOptionMap,
                                      jsonkey::kTargetOptionPass, jsonkey::kTargetOptionIgnore );
                     return false;
                 }
@@ -427,7 +363,7 @@ namespace sw
                     {
                         if ( rowIt->is_array() == false )
                         {
-                            SW_LOG_ERROR_ID( "ParserConfig.BadTargetOptionRow", "ERROR: %#: '%#.%#' must be an array of clang arguments", defaultsPath, jsonkey::kTargetOptionMap, targetOption );
+                            SW_LOG_ERROR_ID( "ParserConfig.BadTargetOptionRow", "ERROR: %#: '%#.%#' must be an array of clang arguments", configPath, jsonkey::kTargetOptionMap, targetOption );
                             return false;
                         }
                         for ( const string& argument : collectStringArray( *rowIt ) )
@@ -447,7 +383,7 @@ namespace sw
                         continue;
                     }
                     SW_LOG_ERROR_ID( "ParserConfig.UnknownTargetOption",
-                                     "Target compile option '%#' is in none of %# / %# / %# (Config/Environment/parser_config.defaults.json) - say whether it changes parsing",
+                                     "Target compile option '%#' is in none of %# / %# / %# (Config/Environment/ParserConfig.json) - say whether it changes parsing",
                                      targetOption, jsonkey::kTargetOptionMap, jsonkey::kTargetOptionPass, jsonkey::kTargetOptionIgnore );
                     bAllKnown = false;
                 }
@@ -516,47 +452,39 @@ namespace sw
     {
     }
 
-    bool ParserConfig::load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
+    bool ParserConfig::load( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
     {
         return StagedRead::into( *this, [&]( ParserConfig& staged )
-        { return staged.readDocuments( defaultsPath, listTargetArgument, listTargetOption ); } );
+        { return staged.readDocument( configPath, listTargetArgument, listTargetOption ); } );
     }
 
-    bool ParserConfig::readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
+    bool ParserConfig::readDocument( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
     {
-        if ( defaultsPath.empty() )
+        if ( configPath.empty() )
         {
-            SW_LOG_ERROR_ID( "ParserConfig.MustAbsolutePathGot", "%# must be an absolute path to %# (got '%#')", cli::kConfig, sw::config::kFileParserDefaults, defaultsPath.str() );
+            SW_LOG_ERROR_ID( "ParserConfig.MustAbsolutePathGot", "%# must be an absolute path to %# (got '%#')", cli::kConfig, sw::config::kFileParserConfig, configPath.str() );
             return false;
         }
-        const AbsolutePath localPath = ParserConfigInternal::makeSiblingPath( defaultsPath, sw::config::kFileParserConfig );
-        nlohmann::json     defaultsDoc;
-        nlohmann::json     rawLocalDoc;
-        if ( ParserConfigInternal::loadDocument( defaultsPath, _listLoadedFile, defaultsDoc, Requirement::Required ) == false ||
-             ParserConfigInternal::loadDocument( localPath, _listLoadedFile, rawLocalDoc, Requirement::Optional ) == false )
+        nlohmann::json configDoc;
+        if ( ParserConfigInternal::loadDocument( configPath, _listLoadedFile, configDoc, Requirement::Required ) == false )
             return false;
-        // 로컬은 이 기계에 딸린 키만 받는다(`keepMachineLocalKeys`) — 나머지는 커밋된 기본값이 정한다.
-        const nlohmann::json localDoc = ParserConfigInternal::keepMachineLocalKeys( defaultsDoc, rawLocalDoc, localPath.str() );
 
         BLOCK( "Load Base Arguments from Config" )
         {
-            vector<string> listMerged = ParserConfigInternal::loadArgsFromDocument( defaultsDoc );
-            ParserConfigInternal::appendUnique( listMerged, ParserConfigInternal::loadArgsFromDocument( localDoc ) );
-            _listBaseArgument = std::move( listMerged );
+            _listBaseArgument = ParserConfigInternal::loadArgsFromDocument( configDoc );
         }
 
         BLOCK( "Load parsing / tuning" )
         {
-            ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kParsing, ParserConfigInternal::applyParsingSection );
-            ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kTuning, ParserConfigInternal::applyTuningSection );
-            if ( ParserConfigInternal::hasRequiredValues( *this, defaultsPath.str() ) == false )
+            ParserConfigInternal::applyConfigSection( *this, configDoc, jsonkey::kParsing, ParserConfigInternal::applyParsingSection );
+            ParserConfigInternal::applyConfigSection( *this, configDoc, jsonkey::kTuning, ParserConfigInternal::applyTuningSection );
+            if ( ParserConfigInternal::hasRequiredValues( *this, configPath.str() ) == false )
                 return false;
         }
 
         BLOCK( "Load force_include" )
         {
-            ParserConfigInternal::appendUnique( _listForceInclude, ParserConfigInternal::loadForceIncludeFromDocument( defaultsDoc ) );
-            ParserConfigInternal::appendUnique( _listForceInclude, ParserConfigInternal::loadForceIncludeFromDocument( localDoc ) );
+            ParserConfigInternal::appendUnique( _listForceInclude, ParserConfigInternal::loadForceIncludeFromDocument( configDoc ) );
         }
 
         if ( _listBaseArgument.empty() )
@@ -576,7 +504,7 @@ namespace sw
             }
             // 타깃의 컴파일 옵션(clang-cl 의 `/GR-` · `/EHsc` · `-clang:…` 등)은 표 `target_options` 가 libclang 이 받는 꼴로 바꾼다. 표에 없는 옵션
             // (경고 · 최적화 · 코드 생성 · `/FI`)은 파싱 뜻이 없어 버린다 — 옵션마다 손으로 파서 설정에 다시 적지 않는다.
-            if ( ParserConfigInternal::appendTargetArgs( defaultsDoc, defaultsPath.str(), listTargetOption, _listBaseArgument ) == false )
+            if ( ParserConfigInternal::appendTargetArgs( configDoc, configPath.str(), listTargetOption, _listBaseArgument ) == false )
                 return false;
             _listBaseArgument.emplace_back( "-DSW_COMPILER_CLANG" );
         }

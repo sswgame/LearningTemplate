@@ -3,12 +3,13 @@
 """
 Scripts/generators/asset_reference_field_list.py
 
-리플렉션 파서가 대상마다 쓴 칸 목록(`AssetReferenceFields.list`, `<이름>\\t<대상>\\t<쓰임>` 줄)을 저장소의 표 `Config/Dev/AssetReferenceFields.generated.json` 으로 모은다.
+리플렉션 파서가 대상마다 쓴 칸 목록(`AssetReferenceFields.list`, `<이름>\\t<대상>\\t<쓰임>` 줄)을 경로 칸 표(`common.project_constants.FILE_ASSET_REFERENCE_FIELD_TABLE`, `build/` 아래)로 모은다.
 
-- 표를 저장소에 두는 까닭: 커밋 전 린트(`Scripts/assets/asset_reference_scan.py`)와 `move-asset` 은 빌드 없이 돈다.
+- 표는 빌드 생성물이라 커밋하지 않는다. 커밋 전 린트(`Scripts/assets/asset_reference_scan.py`)와 `move-asset` 은 마지막 빌드의 표를 읽고, 워크트리는 메인 작업 폴더의 것을 읽는다.
 - 표는 주인(`CONTENT_OWNER` — 엔진은 빈 글, 게임은 `game:<폴더>`)별이다. 한 구성은 게임 하나만 지으므로 이 구성이 짓는 주인의 줄만 갈아 끼우고 나머지는 그대로 둔다.
   저장소에서 지운 게임(`Source/Game/Samples/<폴더>` 없음)의 줄은 아무 구성도 다시 짓지 않으므로 여기서 뺀다.
-- 낡음은 `App --check-asset-refs` 가 리플렉션과 표를 대조해 잡는다. 내용이 같으면 쓰지 않는다(빌드가 저장소를 더럽히지 않게).
+- 낡음은 `App --check-asset-refs` 가 리플렉션과 표를 대조해 잡는다. 내용이 같으면 쓰지 않는다.
+- 칸을 일부만 짓는 구성(서버 · Client · 정적)은 `--add-only` 로 있던 줄에 더하기만 한다(서버만 지은 새 체크아웃도 표가 있고, 다른 구성이 쓴 칸은 지우지 않는다).
 - 여러 빌드 폴더가 동시에 갱신한다(구성 · 게임마다). 읽기 → 합치기 → 쓰기를 프로세스 사이 잠금 하나로 묶고 원자 교체로 쓴다(`common.shared_file_update`) —
   예전에는 둘이 같은 옛 표를 읽고 차례로 덮어 앞 빌드의 주인 줄을 잃었다. 회귀 검사: `Scripts/generators/tests/test_asset_reference_field_list.py`(CTest `Scripts.AssetReferenceFieldList`).
 """
@@ -64,10 +65,12 @@ def make_row(owner: str, list_field: Iterable[str], list_write: Iterable[str]) -
     return row
 
 
-def merge_owners(list_existing: list[dict], map_built: dict[str, tuple[set[str], set[str]]]) -> list[dict]:
+def merge_owners(list_existing: list[dict], map_built: dict[str, tuple[set[str], set[str]]], add_only: bool = False) -> list[dict]:
     """있던 표에 이 구성의 주인 줄을 갈아 끼웁니다. 주인 순으로 정렬합니다. 칸이 없는 주인은 적지 않고, 모르는 옛 키는 떨군다."""
     map_merged = {entry["owner"]: make_row(entry["owner"], entry[KEY_FIELD], entry.get(KEY_WRITE_TARGET, [])) for entry in list_existing}
-    map_merged |= {owner: make_row(owner, set_field, set_write) for owner, (set_field, set_write) in map_built.items()}
+    for owner, (set_field, set_write) in map_built.items():
+        old = map_merged.get(owner, {}) if add_only else {}
+        map_merged[owner] = make_row(owner, set_field | set(old.get(KEY_FIELD, [])), set_write | set(old.get(KEY_WRITE_TARGET, [])))
     return [row for _, row in sorted(map_merged.items()) if row[KEY_FIELD]]
 
 
@@ -81,25 +84,27 @@ def format_table(list_owner: list[dict]) -> str:
     return json.dumps({GENERATED_MARKER: GENERATOR_PATH, "listOwner": list_owner}, ensure_ascii=False, indent=2) + "\n"
 
 
-def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str]]], set_game: set[str]) -> bool:
-    """저장소의 표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고 지운 게임의 줄을 뺍니다. 바뀌었으면 True."""
+def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str]]], set_game: set[str], add_only: bool = False) -> bool:
+    """표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고(@p add_only 면 더하기만) 지운 게임의 줄을 뺍니다. 표가 없으면 새로 만듭니다. 바뀌었으면 True."""
     def merge_text(current: str) -> str:
-        return format_table(drop_removed_games(merge_owners(json.loads(current)["listOwner"], map_built), set_game))
+        list_existing = json.loads(current)["listOwner"] if current else []
+        return format_table(drop_removed_games(merge_owners(list_existing, map_built, add_only), set_game))
     return update_shared_text_file(output_path, merge_text)
 
 
 class AssetReferenceFieldListCommand(Command):
     name = "asset-reference-field-list"
-    help = "파서가 쓴 경로 칸 목록을 저장소의 표로 모은다(빌드 단계)"
+    help = "파서가 쓴 경로 칸 목록을 경로 칸 표로 모은다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--inputs", type=Path, required=True, help="CMake 가 쓴 `<주인>\\t<목록>` 줄 파일")
-        parser.add_argument("--output", type=Path, required=True, help="저장소의 표")
+        parser.add_argument("--output", type=Path, required=True, help="경로 칸 표")
+        parser.add_argument("--add-only", action="store_true", help="있던 줄에 더하기만 한다(칸을 일부만 짓는 구성)")
         parser.add_argument("--stamp", type=Path, required=True, help="마치면 건드리는 파일(빌드 의존)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         game_folder = context.root / DIR_SOURCE_GAMES
-        update_table(args.output, read_built_owners(args.inputs), {path.name for path in game_folder.iterdir() if path.is_dir()})
+        update_table(args.output, read_built_owners(args.inputs), {path.name for path in game_folder.iterdir() if path.is_dir()}, args.add_only)
         args.stamp.touch()
         return ExitCode.PASSED
 

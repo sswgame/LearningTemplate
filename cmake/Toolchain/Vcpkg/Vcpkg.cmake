@@ -3,7 +3,7 @@
 # @brief vcpkg 통합 모듈: root 탐색 · triplet · manifest hash/stamp · install gate · INTERFACE
 #
 # 최상위 CMakeLists.txt 가 DetectToolchain 다음, project() 전에 include. 역할:
-# 1. vcpkg 루트 확인 (setup 이 적은 toolchain_config.json 의 vcpkg_root)
+# 1. vcpkg 루트 확인 (setup 이 적은 ToolchainConfig.json 의 vcpkg_root)
 # 2. VCPKG_TARGET_TRIPLET 자동 결정
 # 3. install 게이트 — 읽기 전용(사용자가 끈 설치 · 소스 트리 밖 설치 폴더, VcpkgInstallPolicy.cmake)이면 설치 · 스탬프 쓰기를 하지 않는다.
 #    그 밖에는 스탬프(매니페스트 해시)가 같으면 바로 skip, 다르면 `vcpkg install --dry-run` 계획으로:
@@ -176,12 +176,12 @@ function(sw_write_vcpkg_manifest_stamp)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 3) vcpkg 루트 — setup 이 찾아 toolchain_config.json `vcpkg_root` 에 적은 값 하나(VCPKG_ROOT · VCPKG_INSTALLATION_ROOT · 부트스트랩도 setup 이 본다).
+# 3) vcpkg 루트 — setup 이 찾아 ToolchainConfig.json `vcpkg_root` 에 적은 값 하나(VCPKG_ROOT · VCPKG_INSTALLATION_ROOT · 부트스트랩도 setup 이 본다).
 #   DetectToolchain 이 그 값을 SW_VCPKG_ROOT 로 받아 둔다. 비었으면 여기서 멈춘다. 캐시의 옛 SW_VCPKG_ROOT 로 지나가지 않게 생성 값을 본다.
 # ------------------------------------------------------------------------------
 if(NOT SW_TOOLCHAIN_VCPKG_ROOT OR NOT EXISTS "${SW_TOOLCHAIN_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
     message(FATAL_ERROR
-        "[vcpkg] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: vcpkg_root='${SW_TOOLCHAIN_VCPKG_ROOT}' has no scripts/buildsystems/vcpkg.cmake.\n"
+        "[vcpkg] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: vcpkg_root='${SW_TOOLCHAIN_VCPKG_ROOT}' has no scripts/buildsystems/vcpkg.cmake.\n"
         "  Run py -3 -m Scripts setup --install (or set VCPKG_ROOT / vcpkg_auto_bootstrap) and reconfigure."
     )
 endif()
@@ -416,7 +416,7 @@ if(toolchain_file AND NOT EXISTS "${toolchain_file}")
         message(FATAL_ERROR
             "[vcpkg] CMAKE_TOOLCHAIN_FILE does not exist:\n"
             "  ${toolchain_file}\n"
-            "Enable SW_VCPKG_AUTO_BOOTSTRAP / search_paths.vcpkg_auto_bootstrap, or run:\n"
+            "Enable SW_VCPKG_AUTO_BOOTSTRAP / SearchPaths.vcpkg_auto_bootstrap, or run:\n"
             "    py -3 -m Scripts setup --install"
         )
     endif()

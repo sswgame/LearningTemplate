@@ -139,7 +139,7 @@ namespace sw::editor
     class InputMapViewModel : public EditorDocumentModel<unique_ptr<InputMap>>
     {
     public:
-        /** @brief 처음 여는 맵은 디버그 키 맵(enginedefaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */
+        /** @brief 처음 여는 맵은 디버그 키 맵(enginedefaultassets.xml), 리플레이 파일은 EditorToolDefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */
         /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 맵을 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13). */
         explicit InputMapViewModel( const DocumentEditRecorder& recorder );
         ~InputMapViewModel();
@@ -359,7 +359,7 @@ namespace sw::editor
         unique_ptr<ReplayRawInputTrack> _pReplay;        ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
         Subscription                    _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
         vector<InputMapConflict>        _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
-        EditableAssetPath               _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
+        EditableAssetPath               _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 EditorToolDefaults 의 `_inputReplayFile`
         string                          _selectedAction;
         hashed_string                   _newBindingLayer; ///< 바인딩이 없는 액션의 새 바인딩이 들어갈 레이어(패널에서 고른다)
         InputMapPlotSamples             _plot;

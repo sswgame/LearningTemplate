@@ -13,7 +13,7 @@ function(sw_require_reflection_parser TARGET_NAME)
 	if(NOT TARGET ReflectionParser)
 		message(FATAL_ERROR
 			"[Reflection] ReflectionParser target missing (${TARGET_NAME}).\n"
-			"  Install LLVM/libclang (Config/Environment/toolchain_config.json llvm_path).")
+			"  Install LLVM/libclang (build/Environment/ToolchainConfig.json llvm_path).")
 	endif()
 endfunction()
 
@@ -201,8 +201,8 @@ function(sw_make_reflection_parser_args OUT_VAR TARGET_NAME)
 	foreach(target_arg IN LISTS list_target_arg)
 		list(APPEND parser_args "--target-arg" "${target_arg}")
 	endforeach()
-	# 설정은 절대 경로로 넘긴다(파서가 작업 폴더 · 프로젝트 루트를 추측하지 않는다). 로컬 parser_config.json 은 그 옆이다.
-	list(APPEND parser_args "--config" "${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}")
+	# 설정은 절대 경로로 넘긴다(파서가 작업 폴더 · 프로젝트 루트를 추측하지 않는다).
+	list(APPEND parser_args "--config" "${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}")
 
 	# 실행 파일과 게임 모듈의 타입은 모듈 경계를 넘지 않는다. 그래서 생성기가 서버 버스 본문 타입(`kBusVersion`)에 내보내기 매크로를 요구하지 않게 알린다.
 	# 그 밖의 라이브러리(Base · 키트, STATIC 배포 포함)는 늘 검사한다. 정적 배포에서도 같은 헤더가 DLL 빌드로 쓰이기 때문이다.
@@ -413,18 +413,6 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	sw_make_reflection_parser_args(parser_args ${TARGET_NAME})
 
-	# 파서가 런타임에 읽는 설정. 바뀌면 clang 인자/SDK 경로가 달라지므로 재생성해야 함.
-	set(parser_configs "")
-
-	foreach(cfg
-		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
-		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}"
-		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}")
-		if(EXISTS "${cfg}")
-			list(APPEND parser_configs "${cfg}")
-		endif()
-	endforeach()
-
 	file(MAKE_DIRECTORY "${out_dir}" "${intermediate_dir}")
 	sw_plan_reflection_outputs(generated_files generated_cpp_files generated_meta_files ${TARGET_NAME} "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
 
@@ -474,7 +462,8 @@ function(sw_add_reflection_step TARGET_NAME)
 		COMMAND "$<TARGET_FILE:ReflectionParser>" "@${reflect_response_file}" "@${reflect_target_file}"
 		DEPFILE "${reflect_depfile}"
 		DEPENDS ${ARG_HEADERS} "${reflect_input_list}" "${reflect_response_file}" "${reflect_target_file}" ReflectionParser "$<TARGET_FILE:ReflectionParser>"
-		${parser_configs}
+		# 파서가 런타임에 읽는 설정. 바뀌면 clang 인자가 달라지므로 다시 만든다.
+		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 		COMMENT "[Reflection] Running ReflectionParser for target: ${TARGET_NAME}"
 		VERBATIM
 	)
@@ -584,8 +573,9 @@ endfunction()
 
 # 3)과 4)의 몸통 — 리플렉션 단계가 전역 속성 PROPERTY 에 `<주인>|<타깃>|<목록 경로>` 로 적은 목록을 입력 파일 INPUT_LIST(`<주인>\t<목록 경로>` 줄)로 쓰고,
 # `py Scripts <COMMAND_NAME> --inputs … [EXTRA_ARG…] --stamp …` 를 도는 ALL 타깃 TARGET 을 세운다. 목록이 비었으면 아무것도 세우지 않는다.
+# ALWAYS 는 스탬프 없이 빌드마다 돈다(산출물 BYPRODUCTS 를 다른 빌드 폴더도 쓸 때). 스크립트는 내용이 같으면 쓰지 않는다.
 function(sw_add_reflection_list_step_internal)
-	cmake_parse_arguments(ARG "" "PROPERTY;TARGET;INPUT_LIST;STAMP;COMMAND_NAME;SCRIPT;COMMENT" "EXTRA_ARG" ${ARGN})
+	cmake_parse_arguments(ARG "ALWAYS" "PROPERTY;TARGET;INPUT_LIST;STAMP;COMMAND_NAME;SCRIPT;COMMENT" "EXTRA_ARG;BYPRODUCTS" ${ARGN})
 	get_property(list_entry GLOBAL PROPERTY ${ARG_PROPERTY})
 	if(NOT list_entry)
 		return()
@@ -605,30 +595,42 @@ function(sw_add_reflection_list_step_internal)
 	string(REPLACE ";" "\n" input_text "${list_input_line}")
 	sw_write_file_if_changed("${ARG_INPUT_LIST}" "${input_text}
 ")
-	add_custom_command(
-		OUTPUT "${ARG_STAMP}"
-		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}"
-		DEPENDS ${list_input_file} "${ARG_INPUT_LIST}" "${CMAKE_SOURCE_DIR}/Scripts/${ARG_SCRIPT}"
-		COMMENT "${ARG_COMMENT}"
-		VERBATIM
-	)
-	add_custom_target(${ARG_TARGET} ALL DEPENDS "${ARG_STAMP}")
+	set(run_command "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}")
+	if(ARG_ALWAYS)
+		add_custom_target(${ARG_TARGET} ALL COMMAND ${run_command} BYPRODUCTS ${ARG_BYPRODUCTS} COMMENT "${ARG_COMMENT}" VERBATIM)
+	else()
+		add_custom_command(
+			OUTPUT "${ARG_STAMP}"
+			COMMAND ${run_command}
+			DEPENDS ${list_input_file} "${ARG_INPUT_LIST}" "${CMAKE_SOURCE_DIR}/Scripts/${ARG_SCRIPT}"
+			COMMENT "${ARG_COMMENT}"
+			VERBATIM
+		)
+		add_custom_target(${ARG_TARGET} ALL DEPENDS "${ARG_STAMP}")
+	endif()
 	add_dependencies(${ARG_TARGET} ${list_gen_target})
 	set_target_properties(${ARG_TARGET} PROPERTIES FOLDER "Reflection")
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 4) sw_add_asset_reference_field_list — 파서가 쓴 경로 칸 목록을 커밋하는 표(`Config/Dev/AssetReferenceFields.generated.json`)로 모은다
-# 커밋 전 린트와 `move-asset` 은 빌드 없이 돌아 빌드 폴더를 읽을 수 없다. 그래서 표를 저장소에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다(게임은 구성마다 하나라 다른 게임의 줄은 그대로다).
+# 4) sw_add_asset_reference_field_list — 파서가 쓴 경로 칸 목록을 경로 칸 표(`SW_FILE_ASSET_REFERENCE_FIELD_TABLE`)로 모은다
+# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/DerivedData 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
 # 낡음은 `App --check-asset-refs`(ToolCheckAssetRefs)가 리플렉션과 표를 대조해 잡는다.
 # ------------------------------------------------------------------------------
 function(sw_add_asset_reference_field_list)
 	# 배포 구성은 개발 전용 소스(`Test/` 뿌리 · `SW_DEV_ONLY_SOURCE_PATTERNS` 의 `Dev/`)를 짓지 않아 그 형식의 칸을 모른다 — 표를 다시 쓰면 그 칸이 빠져 구성마다 표가 갈린다.
-	# 표는 클라이언트 개발 구성(검사 `ToolCheckAssetRefs` 가 도는 곳)만 쓴다 — 서버 구성은 렌더 칸을 짓지 않아 그 줄을 지운다.
-	if(SW_SHIPPING_BUILD OR SW_TARGET_TYPE STREQUAL "Server")
+	if(SW_SHIPPING_BUILD)
 		return()
 	endif()
+	# 모든 칸을 짓는 구성(Game 타깃 · 동적 모듈)만 주인의 줄을 갈아 끼운다. 서버 · Client · 정적 구성(웹 · Android 는 에디터가 없다)은 더하기만 해 다른 구성이 쓴 칸을 지우지 않는다.
+	set(merge_option "")
+	if(SW_STATIC_MODULES OR NOT SW_TARGET_TYPE STREQUAL "Game")
+		set(merge_option --add-only)
+	endif()
+	set(table_file "${CMAKE_SOURCE_DIR}/${SW_FILE_ASSET_REFERENCE_FIELD_TABLE}")
+	# 표는 빌드 폴더들이 함께 쓴다. 스탬프를 두면 다른 구성이 다시 만든 부분 표를 이 구성이 고치지 못해 빌드마다 돈다.
 	sw_add_reflection_list_step_internal(
+		ALWAYS
 		PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS
 		TARGET AssetReferenceFieldList
 		INPUT_LIST "${CMAKE_BINARY_DIR}/intermediate/AssetReferenceFieldInputs.list"
@@ -636,6 +638,13 @@ function(sw_add_asset_reference_field_list)
 		COMMAND_NAME asset-reference-field-list
 		SCRIPT generators/asset_reference_field_list.py
 		COMMENT "[Reflection] Collecting asset reference fields"
-		EXTRA_ARG --output "${CMAKE_SOURCE_DIR}/Config/Dev/AssetReferenceFields.generated.json"
+		EXTRA_ARG --output "${table_file}" ${merge_option}
+		BYPRODUCTS "${table_file}"
 	)
+	# 표를 읽는 실행 파일(에디터 · 쿠킹)만 지어도 표가 있게 한다.
+	foreach(host IN ITEMS App Server OnlineLoadBot)
+		if(TARGET ${host} AND TARGET AssetReferenceFieldList)
+			add_dependencies(${host} AssetReferenceFieldList)
+		endif()
+	endforeach()
 endfunction()

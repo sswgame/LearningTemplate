@@ -150,7 +150,6 @@ function(sw_add_module_library TARGET_NAME)
 	# 이 구성이 짓지 않는 소스(배포의 개발 전용, 반대쪽 대상 전용, 다른 플랫폼 폴더)는 모든 모듈이 구성의 표로 거른다(GameFramework · 키트 · 게임 · 에디터 확장 · RHI).
 	sw_filter_configuration_sources(ARG_SOURCES)
 	sw_add_bin_library(${TARGET_NAME} ${lib_type} ${ARG_SOURCES}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다
-	sw_collect_rollback_contract(${TARGET_NAME} ${ARG_SOURCES})
 	sw_keep_import_library_if_unchanged(${TARGET_NAME})
 	set_target_properties(${TARGET_NAME} PROPERTIES FOLDER "${ARG_FOLDER}")
 	if(NOT ARG_MODULE_NAME STREQUAL TARGET_NAME)

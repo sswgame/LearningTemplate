@@ -4,7 +4,7 @@ Scripts/assets/asset_reference_scan.py
 에셋 참조 검사 — 경로 글로 적은 참조(CMake · 정체성이 없는 폴더 · 작업 사본처럼 글로 남는 것)가 끊어지면 커밋 전에 잡는다.
 GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asset-refs` · 쿠킹)이 본다. 정체성(GUID · `.meta`)의 짝은 `asset_guid.py`(`asset-ids`)가 본다.
 
-- 어떤 칸이 경로인지는 리플렉션 선언이 정하고 파서가 낸 표(`Config/Dev/AssetReferenceFields.generated.json`) 한 곳에 모인다. 도메인 · 확장자는
+- 어떤 칸이 경로인지는 리플렉션 선언이 정하고 파서가 낸 표(`GENERATED_PATH`, 빌드 생성물) 한 곳에 모인다. 도메인 · 확장자는
   `Config/Dev/AssetReferenceFields.json`, 임포트 폴더는 `Config/Dev/AssetIdentity.json` 이다. 같은 파일을 C++ 검사(`App --check-asset-refs`,
   ctest `ToolCheckAssetRefs`)와 에디터 이름 바꾸기 · 옮기기(`AssetReferenceFields`), `py -3 -m Scripts move-asset` 이 읽는다.
   글 모양을 짐작하는 정규식으로 찾지 않는다 — 칸 이름이 목록에 있는 속성 · 요소 글 · JSON 키의 값만, 그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다.
@@ -26,11 +26,13 @@ from typing import Callable, Iterable, Iterator
 
 from common.config_file import require_config, require_value
 from common.content_roots import SCRATCH, load_domain_roles
-from common.git import list_tracked_files, read_blobs
+from common.git import get_main_working_tree, list_tracked_files, read_blobs
+from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE
 from assets.asset_guid import CONTENT_FOLDER, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
-GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generators/asset_reference_field_list.py 가 쓴다
+GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/asset_reference_field_list.py)가 쓴다
+MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
 TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/items.xml#helmet_knight"`)
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
@@ -83,9 +85,20 @@ class Reference:
     path: str
 
 
+def find_field_table(project_root: Path) -> Path | None:
+    """빌드가 만든 경로 칸 표 — 이 체크아웃의 `build/` 에 없으면 메인 작업 폴더의 것(워크트리는 빌드하지 않는다). 둘 다 없으면 None."""
+    local = project_root / GENERATED_PATH
+    if local.is_file():
+        return local
+    shared = get_main_working_tree(project_root) / GENERATED_PATH
+    return shared if shared.is_file() else None
+
+
 def load_config(project_root: Path) -> FieldConfig:
     """규칙(도메인 · 확장자 · 임포트 폴더 · CMake)과 칸 목록(파서가 낸 표 하나)을 읽습니다. 파일이 없거나 칸이 빠지면 예외다(기본값으로 검사하지 않는다)."""
-    config_path, generated_path = project_root / CONFIG_PATH, project_root / GENERATED_PATH
+    config_path, generated_path = project_root / CONFIG_PATH, find_field_table(project_root)
+    if generated_path is None:
+        raise FileNotFoundError(MISSING_TABLE_MESSAGE)
     document = require_config(config_path)
     generated = require_config(generated_path)
     set_field: set[str] = set()

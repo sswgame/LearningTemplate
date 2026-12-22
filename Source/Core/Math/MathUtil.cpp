@@ -15,7 +15,6 @@ namespace sw
         /**
          * @brief float32 삼각함수의 결정적 구현입니다. 계산은 전부 float64 의 IEEE 기본 연산(+ − × ÷ sqrt floor)이고 마지막에 한 번 float32 로 줄인다.
          * @details 중간 오차가 1e-15 아래라 줄인 값이 거의 늘 올바로 반올림된 값이다. 연산 순서를 바꾸면 기록값 테스트(`DeterministicMathTest`)의 비트가 바뀐다.
-         *          이 TU 는 결정성 표(`Config/Build/DeterministicSources.json`, Math 폴더)에 들어 축약(FMA 합치기)이 꺼진다. 부르는 TU 의 옵션은 줄 밖이라 닿지 않는다.
          */
         struct MathUtilInternal
         {

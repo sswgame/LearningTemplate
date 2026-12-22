@@ -22,9 +22,9 @@ from assets.asset_guid import (
     read_output_ids, read_worktree_texts,
 )
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
-from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
+from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, MISSING_TABLE_MESSAGE, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
-                                         list_referrers, load_config, make_asset_set, read_staged_texts)
+                                         find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope, read_staged_renames
@@ -177,8 +177,12 @@ class ReferencePart(RulePart):
         """
         인덱스 전체의 끊어진 참조 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)까지 잡으려고 판정은 늘 전체로 낸다.
         참조 파일마다 뽑은 경로는 블롭 id 를 키로 한 색인(`index_cache`)에 두어 바뀐 파일만 다시 읽는다. 커밋 훅은 Content · Config · CMake 참조 파일이 바뀌었을 때만 돈다
-        (칸 목록이 바뀌면 `inputs` 가 저장소 전체로 돌린다).
+        (규칙 파일이 바뀌면 `inputs` 가 저장소 전체로 돌린다. 빌드가 표를 바꾼 뒤의 전체 검사는 preflight 의 `lint assets --all` 이다).
         """
+        table_path = find_field_table(self.root)
+        if table_path is None:
+            print(f"[assets] 에셋 참조 검사를 건너뜀: {MISSING_TABLE_MESSAGE}", flush=True)
+            return []
         config = load_config(self.root)
         if not scope.whole_repo and not scope.touches((CONTENT_FOLDER, CONTENT_RAW_FOLDER, DIR_CONFIG), files=config.list_cmake_file):
             return []
@@ -189,7 +193,7 @@ class ReferencePart(RulePart):
         assets = make_asset_set(list_index, set_output_id)   # 커밋한 파일에 원본 `.meta` 표에 오른 산출물 이름을 더한다
         list_referrer = list_referrers(list_index, config, set_output_id, rules)
         def open_references(**options: Any) -> Facts:
-            return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,
+            return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(table_path), str(self.root / RULES_PATH)], list_referrer,
                              lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path]
                                                  for reference in extract_references(path, text, config) + find_opened_folder_references(path, text)],
                              map_key=map_key, read_texts=lambda list_path: read_staged_texts(self.root, list_path),
@@ -197,7 +201,7 @@ class ReferencePart(RulePart):
 
         # 설정 파일 — 뽑은 패턴과 선언 밖 경로 모양 칸은 색인에 두고, 패턴 판정은 지금 있는 에셋으로 늘 다시 낸다(에셋이 바뀌어도 걸린다).
         list_config_file = sorted(set(list_pattern_files(list_index, config)) | {path for path in list_referrer if is_config_referrer(path, config)})
-        map_config = open_facts(self.root, "assets-config", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), extract_config_patterns.__code__.co_filename],
+        map_config = open_facts(self.root, "assets-config", [__file__, str(self.root / CONFIG_PATH), str(table_path), extract_config_patterns.__code__.co_filename],
                                 list_config_file, lambda path, text: [extract_config_patterns(path, text, config), find_undeclared_path_values(path, text, config)],
                                 map_key=map_key, read_texts=lambda list_path: read_staged_texts(self.root, list_path),
                                 want=list_config_file, shard_of=lambda _: "config").map_fact   # 늘 함께 묻는 몇십 파일이라 한 조각
@@ -321,6 +325,9 @@ class LayerPart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         if not scope.whole_repo:
             return []   # shortcut: 참조를 GUID 로 풀려면 저장소 전체 지도가 필요해 커밋 훅(스테이지 범위)에서는 건너뛴다. 묶음 검증의 `lint --all` 이 본다.
+        if find_field_table(self.root) is None:
+            print(f"[assets] 층 사이 참조 검사를 건너뜀: {MISSING_TABLE_MESSAGE}", flush=True)
+            return []
         table = read_table(self.root, CONTENT_FOLDERS_FILE)
         test_folders = table["_layerReferences"]["_testFolders"]
         config = load_config(self.root)
@@ -367,7 +374,7 @@ class AssetsRule(LintRule):
     why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
-    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json", CONTENT_FOLDERS_FILE)
+    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", CONTENT_FOLDERS_FILE)
     parts = (IdentityPart, ReferencePart, PlacementPart, LayerPart)
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
                         "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")

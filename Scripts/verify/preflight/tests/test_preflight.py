@@ -34,10 +34,11 @@ from verify.preflight.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight.preflight_stages import (  # noqa: E402
-    COOKED_PACKS, AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
+    COOKED_PACKS, AppStartup, AssetReferenceLint, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
     DebugBuildJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.preflight.gpu_scope import GpuPlan  # noqa: E402
+from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE  # noqa: E402
 from verify.preflight.verify_record import VERIFY_FOLDER, read_failures, reset_failures  # noqa: E402
 
 def wait_process_exit(pid: int, timeout_seconds: float) -> bool:
@@ -124,6 +125,8 @@ class PreflightTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).parent.mkdir(parents=True)   # 빌드가 만드는 표 — 빌드 뒤 단계가 있는지 본다
+        (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).touch()
         self.slots = verify_config.CpuSlots(2, self.root / "slots")   # load 단계가 쥐는 토큰 — 이 기계에서 도는 작업자의 토큰과 섞지 않는다
         self.addCleanup(self.slots.close)   # 임시 폴더 정리보다 먼저 돈다(열린 잠금 파일은 Windows 에서 지워지지 않는다)
         patcher = mock.patch.object(preflight_stages, "get_machine_slots", return_value=self.slots)
@@ -226,6 +229,14 @@ class StageTest(PreflightTest):
         self.assertEqual(self.commands(shell), ["py -3 -m Scripts preflight startup-check"])
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release App 기동$"):
             AppStartup().prepare(self.shell("startup-check"))
+
+    def test_asset_references_need_the_built_table(self) -> None:
+        AssetReferenceLint().prepare(self.shell())
+        (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).unlink()
+        shell = self.shell()
+        with self.assertRaisesRegex(StageFailedError, "가 없다$"):
+            AssetReferenceLint().prepare(shell)
+        self.assertEqual(shell.list_call, [])
 
     def test_jobs(self) -> None:
         (self.root / ShaderWarmJob.folder).mkdir(parents=True)
@@ -574,7 +585,7 @@ class StageTest(PreflightTest):
 class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
-    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "tidy", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
+    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "tidy", "lint assets --all", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Debug"]
     REST = ["verify-history changed", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
     AFTER = ["linux-verify all"]

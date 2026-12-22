@@ -24,7 +24,7 @@ from pathlib import Path
 class HostTraits:
     """호스트 OS 한 줄."""
     name: str                   # 사람이 읽는 이름("Windows" · "Linux")
-    key: str                    # 설정 표(search_paths.json 등)의 열쇠("windows" · "linux")
+    key: str                    # 설정 표(SearchPaths.json 등)의 열쇠("windows" · "linux")
     executable_suffix: str       # 실행 파일 접미사
     shared_library_prefix: str    # 공유 라이브러리 접두사(POSIX 의 lib)
     shared_library_suffix: str    # 공유 라이브러리 확장자

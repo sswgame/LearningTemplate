@@ -13,11 +13,12 @@ from __future__ import annotations
 DIR_CONFIG = "Config"
 DIR_CONFIG_EDITOR = "Config/Editor"
 DIR_CONFIG_ENV = "Config/Environment"
-FILE_TOOLCHAIN_CONFIG = "toolchain_config.json"
-FILE_PARSER_CONFIG = "parser_config.json"
-FILE_PARSER_DEFAULTS = "parser_config.defaults.json"
-FILE_SEARCH_PATHS = "search_paths.json"
-FILE_SEARCH_PATHS_DEFAULTS = "search_paths.defaults.json"
+# setup 이 적는 도구 경로 캐시. 생성물이라 Config 가 아니라 `DIR_BUILD_ENV` 에 둔다.
+FILE_TOOLCHAIN_CONFIG = "ToolchainConfig.json"
+FILE_PARSER_CONFIG = "ParserConfig.json"
+# 뒤의 것은 커밋한 기본값, 앞의 것은 손으로 적는 선택 덮어쓰기(git 밖)다.
+FILE_SEARCH_PATHS = "SearchPaths.json"
+FILE_SEARCH_PATHS_DEFAULTS = "SearchPaths.defaults.json"
 
 FILE_RUNTIME_ENGINE_CONFIG = "Config/Engine/EngineConfig.json"
 # 렌더 품질 단계 표 — 단계 이름마다 `EngineConfig._render` 의 덮어쓰기(바탕 → 플랫폼 → 단계 순으로 합친다, `RenderQualityOverride`). 정적 구성은 configure 가 굽는다.
@@ -28,6 +29,7 @@ FILE_RUNTIME_RENDER_QUALITY = "Config/Engine/RenderQuality.json"
 # `Saved` 는 실행 산출물(`<Bin>/Saved`, `ProcessRoots::_saved`)만 뜻한다. 프로젝트 루트에는 `Saved` 를 두지 않는다(언리얼 Saved · DerivedDataCache 분리, 유니티 Library · UserSettings 분리).
 # 파생물: 지워도 다시 만들어진다(DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서 · 린트 · tidy · 셰이더 구문 · 바이트코드 캐시 · 패키지 산출). 정리는 `clean-dev-caches`.
 DIR_BUILD = "build"
+DIR_BUILD_ENV = DIR_BUILD + "/Environment"                     # configure 가 만드는 기계별 환경 파일
 DIR_DERIVED_DATA_NAME = "DerivedData"                          # 폴더 이름
 DIR_DERIVED_DATA = DIR_BUILD + "/" + DIR_DERIVED_DATA_NAME     # 소스 트리(프로젝트 루트 기준)
 # 프로젝트 상태: 지우면 잃는다(에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소 · 검증 이력). 에디터 상태는 도킹 · 레이아웃 · 캔버스 · 테마 · gv 프리셋이고 사람이 쓰는 설정(Config/)과 나눈다.
@@ -69,7 +71,7 @@ FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
 # 이 빌드의 소스 트리 루트(절대 경로 한 줄)를 담는 파일(`Bin/<이 이름>`). configure 가 쓰고 `ProcessRoots::findSourceTreeRoot` 가 읽는다.
 # 패키지는 베끼지 않으므로(`build_package.py`) 없으면 배포본이다. 위쪽 폴더의 빌드 파일 이름으로 소스 트리를 짐작하지 않는다.
 # 사람이 쓰는 에디터 도구 값 — 기본값과 다른 값이 있을 때만 만든다(없으면 기본값).
-FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/editortooldefaults.json"
+FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/EditorToolDefaults.json"
 # 개발 전용 소스 자리(Dev · Editor 종류) 표. CMake(SourceFolderTable.cmake) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.
 DEV_FOLDERS_FILE = "Config/Rules/Build/DevFolders.json"
 # 콘텐츠 뿌리(`_roots`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_roots` 가 읽는다.
@@ -97,6 +99,8 @@ FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
+# 그 목록을 주인별로 모은 경로 칸 표. 빌드가 만드는 생성물이라 커밋하지 않고, 구성들이 함께 쓰는 파생물 폴더에 둔다(워크트리는 메인 폴더 빌드의 것을 읽는다).
+FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_DERIVED_DATA + "/AssetReferenceFields.generated.json"
 # 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`)가 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자에 나눠 두지 않는다).
 # 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionManifest>`)를 지운다.
 EXT_REFLECTION_GEN_CPP = ".gen.cpp"
@@ -144,12 +148,7 @@ DIR_TOOLS_CACHE = "Tools/_cache"
 # --- 4. JSON Schema Keys & Environment Variables (JSON 필드명 및 환경변수 심볼) -
 # =============================================================================
 
-# Reflection Parser (parser_config.json)
-KEY_PARSER_ARGS_SECTION = "parser_args"
-KEY_PARSER_ARGS_EXTRA = "extra"
-KEY_PARSER_ARGS_FORCE_INCLUDE = "force_include"
-
-# Toolchain Paths (toolchain_config.json)
+# Toolchain Paths (ToolchainConfig.json)
 KEY_LLVM_PATH = "llvm_path"
 KEY_LIBCLANG_DLL_PATH = "libclang_dll_path"
 KEY_WINDOWS_SDK_DIR = "windows_sdk_dir"
@@ -158,7 +157,7 @@ KEY_MANIFEST_TOOL_PATH = "manifest_tool_path"
 KEY_VCPKG_ROOT = "vcpkg_root"
 KEY_NINJA_PATH = "ninja_path"
 
-# Search Roots & Downloads (search_paths.json)
+# Search Roots & Downloads (SearchPaths.json)
 KEY_NINJA_TOOLS_SUBDIR = "ninja_tools_subdir"
 KEY_NINJA_SEARCH_ROOTS = "ninja_search_roots"
 KEY_NINJA_DOWNLOAD_URLS = "ninja_download_urls"

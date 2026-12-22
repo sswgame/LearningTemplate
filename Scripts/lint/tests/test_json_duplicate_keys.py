@@ -1,5 +1,5 @@
 """
-json-duplicate-keys 회귀 검사 — 엔진 JSON 읽기가 거절하는 중복 키(`Config/Editor/editortooldefaults.json`)를 린트가 잡는가.
+json-duplicate-keys 회귀 검사 — 엔진 JSON 읽기가 거절하는 중복 키(`Config/Editor/EditorToolDefaults.json`)를 린트가 잡는가.
 
 실행: python -X utf8 Scripts/lint/tests/test_json_duplicate_keys.py. 저장소를 읽지 않는다.
 """
@@ -38,7 +38,7 @@ class JsonDuplicateKeysTest(unittest.TestCase):
 
     def test_rule_selects_tracked_json_roots(self) -> None:
         rule = JsonDuplicateKeysRule(Path("."))
-        self.assertTrue(rule.selects("Config/Editor/editortooldefaults.json"))
+        self.assertTrue(rule.selects("Config/Editor/EditorToolDefaults.json"))
         self.assertTrue(rule.selects("Source/Dev/Features/Economy/Server/DevFeature_Server_Economy.module.json"))
         self.assertTrue(rule.selects("Content/common/data/a.json"))
         self.assertFalse(rule.selects("Scripts/x.json"))

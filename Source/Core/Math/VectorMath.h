@@ -18,27 +18,6 @@ namespace sw
     struct float4x4;
 } // namespace sw
 
-// ------------------------------------------------------------------------------
-// 0) 부동소수 축약(FMA 합치기)을 이 헤더의 정의 전체에서 끈다
-//
-//    결정성(파괴 · 파쇄 · 롤백이 구성 · 플랫폼을 넘어 같은 비트) 때문에 벡터 연산은 축약 없이 짓는다. 축약 금지를 TU 옵션이 아니라 이 구간의 pragma 로 걸면 인라인해도 비트가 같다.
-//    클랭은 축약을 프런트엔드가 식 단위로 정하고(`llvm.fmuladd` · `contract` 깃발), 템플릿은 정의 자리의 상태로 인스턴스화된다. 그래서 이 구간에서 정의한 `VectorBase` 의 곱 · 덧셈은
-//    부르는 TU 가 축약을 켜도 깃발 없는 명령으로 나오고, 인라인된 뒤에도 백엔드가 합치지 않는다(유니티 Burst 의 결정성 모드 · 언리얼 `FVector` 도 기본 연산은 헤더 인라인이다).
-//    - 클랭(clang-cl · Android · 웹): `float_control( push )` 가 축약 상태를 포함한 부동소수 상태 전체를 쌓고 `pop` 이 되돌린다. 그래서 이 헤더를 먼저 include 한
-//      유니티 묶음(`sw_set_unity_build`, 여러 .cpp 를 한 TU 로 잇는다)에서도 구간 뒤 · 다음 파일은 명령줄 설정(Release 의 `-ffp-contract=on`, 결정성 TU 의 `off`) 그대로다.
-//      되돌리기를 `contract( on )` 으로 적으면 결정성 TU 의 나머지가 축약 켜짐으로 바뀌므로 쓰지 않는다. `#pragma once` 라 묶음 안에서 구간은 한 번이다.
-//    - GCC: `push_options` · `optimize( "fp-contract=off" )` · `pop_options`. GCC 는 최적화 옵션이 다른 함수를 인라인하지 않아 호출로 남는다(비트는 같다).
-//    - cl.exe: `/fp:precise` 는 VS2022 부터 축약하지 않고 이 저장소는 `/fp:contract` 를 켜지 않는다. pragma 가 없어도 같다.
-//    행렬 · 쿼터니언 형식이 필요한 `transform*` 과 `getAngleBetween` 은 `VectorMath.cpp` 의 줄 밖에 있다(인라인 판은 따로 없다).
-// ------------------------------------------------------------------------------
-#if defined( SW_COMPILER_CLANG )
-    #pragma float_control( push )
-    #pragma clang fp contract( off )
-#elif defined( SW_COMPILER_GCC )
-    #pragma GCC push_options
-    #pragma GCC optimize( "fp-contract=off" )
-#endif
-
 namespace sw
 {
     // ------------------------------------------------------------------------------
@@ -104,18 +83,18 @@ namespace sw
         static TVector lerp( const TVector& from, const TVector& to, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b )
-            { return lerpScalar( a, b, t ); }, from, to );
+            { return MathUtil::lerp( a, b, t ); }, from, to );
         }
         /** @brief 차이 꼴 선형 보간 `from + ( to - from ) * t` 입니다(`MathUtil::lerpDelta` 와 같은 식 — `lerp` 와 비트가 다르다). */
         static TVector lerpDelta( const TVector& from, const TVector& to, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b )
-            { return lerpDeltaScalar( a, b, t ); }, from, to );
+            { return MathUtil::lerpDelta( a, b, t ); }, from, to );
         }
         /** @brief 두 벡터 사이를 부드럽게 보간합니다(smoothstep). */
         static TVector smoothStep( const TVector& from, const TVector& to, TScalar t ) noexcept
         {
-            return lerp( from, to, smoothstepScalar( TScalar( 0 ), TScalar( 1 ), t ) );
+            return lerp( from, to, MathUtil::smoothstep( TScalar( 0 ), TScalar( 1 ), t ) );
         }
         /** @brief 무게중심(barycentric) 좌표 f, g 로 세 점 사이의 점을 구합니다(v1 + f(v2 - v1) + g(v3 - v1)). */
         static TVector barycentric( const TVector& v1, const TVector& v2, const TVector& v3, TScalar f, TScalar g ) noexcept
@@ -126,7 +105,7 @@ namespace sw
         static TVector catmullRom( const TVector& v1, const TVector& v2, const TVector& v3, const TVector& v4, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b, TScalar c, TScalar d )
-            { return catmullRomScalar( a, b, c, d, t ); }, v1, v2, v3, v4 );
+            { return MathUtil::catmullRom( a, b, c, d, t ); }, v1, v2, v3, v4 );
         }
         /** @brief 제어점 넷의 3차 베지어 곡선 위 t(0 ~ 1) 자리입니다(번스타인 기저). */
         static TVector cubicBezier( const TVector& p0, const TVector& p1, const TVector& p2, const TVector& p3, TScalar t ) noexcept
@@ -138,7 +117,7 @@ namespace sw
         static TVector hermite( const TVector& p1, const TVector& slope1, const TVector& p2, const TVector& slope2, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b, TScalar c, TScalar d )
-            { return hermiteScalar( a, b, c, d, t ); }, p1, slope1, p2, slope2 );
+            { return MathUtil::hermite( a, b, c, d, t ); }, p1, slope1, p2, slope2 );
         }
 
         /** @brief 법선 normal 에 대해 입사 벡터 source 가 반사된 벡터를 구합니다. 법선이 거의 0 이면 source 그대로입니다. */
@@ -348,36 +327,10 @@ namespace sw
             return sumImpl( function, std::make_index_sequence<N>{}, vectors... );
         }
 
-        // 보간 다항식. `MathUtil::lerp` · `smoothstep` · `catmullRom` · `hermite` 와 같은 식을 축약을 끈 구간 안에 다시 적었다. `MathUtil` 의 것은
-        // 구간 밖의 부동소수 상태로 인스턴스화되어 부르는 TU 가 축약을 켜면 `a * b + c` 가 FMA 가 된다. 식을 바꿀 때는 `MathUtil` 과 함께 바꾼다.
-        static SW_INLINE constexpr TScalar lerpScalar( TScalar x, TScalar y, TScalar a ) noexcept { return x * ( TScalar( 1 ) - a ) + y * a; }
-        static SW_INLINE constexpr TScalar lerpDeltaScalar( TScalar x, TScalar y, TScalar a ) noexcept { return x + ( y - x ) * a; }
-        static SW_INLINE constexpr TScalar smoothstepScalar( TScalar edge0, TScalar edge1, TScalar x ) noexcept
-        {
-            const TScalar t = MathUtil::saturate( MathUtil::inverseLerp( edge0, edge1, x ) );
-            return t * t * ( TScalar( 3 ) - TScalar( 2 ) * t );
-        }
-        static SW_INLINE constexpr TScalar catmullRomScalar( TScalar v1, TScalar v2, TScalar v3, TScalar v4, TScalar t ) noexcept
-        {
-            const TScalar t2 = t * t;
-            const TScalar t3 = t2 * t;
-            return TScalar( 0.5 ) *
-                   ( ( TScalar( 2 ) * v2 ) + ( -v1 + v3 ) * t + ( TScalar( 2 ) * v1 - TScalar( 5 ) * v2 + TScalar( 4 ) * v3 - v4 ) * t2 + ( -v1 + TScalar( 3 ) * v2 - TScalar( 3 ) * v3 + v4 ) * t3 );
-        }
         static SW_INLINE constexpr TScalar cubicBezierScalar( TScalar p0, TScalar p1, TScalar p2, TScalar p3, TScalar t ) noexcept
         {
             const TScalar u = TScalar( 1 ) - t;
             return p0 * ( u * u * u ) + p1 * ( TScalar( 3 ) * u * u * t ) + p2 * ( TScalar( 3 ) * u * t * t ) + p3 * ( t * t * t );
-        }
-        static SW_INLINE constexpr TScalar hermiteScalar( TScalar p1, TScalar s1, TScalar p2, TScalar s2, TScalar t ) noexcept
-        {
-            const TScalar t2 = t * t;
-            const TScalar t3 = t2 * t;
-            const TScalar h1 = TScalar( 2 ) * t3 - TScalar( 3 ) * t2 + TScalar( 1 );
-            const TScalar h2 = -TScalar( 2 ) * t3 + TScalar( 3 ) * t2;
-            const TScalar h3 = t3 - TScalar( 2 ) * t2 + t;
-            const TScalar h4 = t3 - t2;
-            return h1 * p1 + h2 * p2 + h3 * s1 + h4 * s2;
         }
     };
 
@@ -844,9 +797,3 @@ namespace sw
         return double3{ _y * other._z - _z * other._y, _z * other._x - _x * other._z, _x * other._y - _y * other._x };
     }
 } // namespace sw
-
-#if defined( SW_COMPILER_CLANG )
-    #pragma float_control( pop )
-#elif defined( SW_COMPILER_GCC )
-    #pragma GCC pop_options
-#endif

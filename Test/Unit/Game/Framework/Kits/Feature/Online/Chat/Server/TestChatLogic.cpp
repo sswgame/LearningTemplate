@@ -186,7 +186,7 @@ namespace
                 dependencies._pBus      = _bus.get();
                 dependencies._pPresence = &_presence;
             }
-            settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/chat_ignored_characters.txt" );
+            settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/ChatIgnoredCharacters.txt" );
             SW_EXPECT_TRUE( _service.initialize( dependencies, settings ) );
             _directory._listOnline = vector<AccountID>{ kAlice, kBob, kCarol };
         }
@@ -358,7 +358,7 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     dependencies._pDirectory        = &directory;
     dependencies._pScheduler        = &scheduler;
     ChatLogicDesc settings          = makeChatSettings();
-    settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/chat_ignored_characters.txt" );
+    settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/ChatIgnoredCharacters.txt" );
     settings._bannedWordsPath       = test::makeScratchPath( "missing_banned.txt" );
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) ); // 한도를 서버 전체로 셀 캐시가 없다 — 서버마다 세는 갈래로 물러나지 않는다
 
@@ -1114,7 +1114,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     OnlineServerKitEntry entry;
     entry._name     = "chat";
-    entry._settings = R"({ "_bannedWordsFile": "", "_ignoredCharactersFile": "Config/Server/chat_ignored_characters.txt",
+    entry._settings = R"({ "_bannedWordsFile": "", "_ignoredCharactersFile": "Config/Server/ChatIgnoredCharacters.txt",
 "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
 "_spam": { "_refillInterval": 1000, "_repeatWindow": 10000, "_burstCount": 5, "_maxRepeatCount": 2 } })";
     ChatKitConfig kitConfig;

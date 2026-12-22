@@ -88,7 +88,7 @@ namespace sw
         /** @brief 정규 이름 @p canonical 의 모양 · 역할입니다. 내장 타입이 아니면(열거형 · 구조체) nullptr 입니다. */
         const BuiltinTypeTraits* findTraits( const string& canonical ) const;
 
-        /** @brief 정규화 전에 떼어 낼 clang 수식어(`const ` · `class ` …)를 정합니다. parser_config 의 `type_strip_prefixes` 입니다. */
+        /** @brief 정규화 전에 떼어 낼 clang 수식어(`const ` · `class ` …)를 정합니다. ParserConfig 의 `type_strip_prefixes` 입니다. */
         void setStripPrefixes( const vector<string>& listPrefix ) { _listStripPrefix = listPrefix; }
 
         /** @brief clang 수식어(`type_strip_prefixes` — const · class 등)와 참조를 제거합니다. 수식어 목록의 정본이라 컨테이너 규칙 맞추기도 이것을 거친다. */

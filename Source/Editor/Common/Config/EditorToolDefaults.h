@@ -1,6 +1,6 @@
 /**
  * @file EditorToolDefaults.h
- * @brief Config/Editor/editortooldefaults.json 에서 읽는 에디터 도구 시드입니다(배포용 Resource 데이터가 아닙니다).
+ * @brief Config/Editor/EditorToolDefaults.json 에서 읽는 에디터 도구 시드입니다(배포용 Resource 데이터가 아닙니다).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -23,7 +23,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
 
     /**
-     * @brief editortooldefaults.json 의 에디터 도구 시드입니다.
+     * @brief EditorToolDefaults.json 의 에디터 도구 시드입니다.
      * @details 읽기는 `JSONSerializer` 가 PROPERTY 그래프로 합니다. 필드를 추가하면 읽기가 따라옵니다(손으로 파싱하지 않습니다).
      *          값의 원본은 json 파일 하나이고 이 헤더는 형식만 가진다. `Required` 칸의 초기값은 형식일 뿐 기본값이 아니다 — 파일에 없으면 읽기가 실패한다.
      */
@@ -69,7 +69,7 @@ namespace sw::editor
         vector<string> _listHotReloadExtension{};
 
         /**
-         * @brief 에디터 시드 파일의 절대 경로입니다 — 프로젝트 루트(`ProcessRoots::_project`) 아래 `config::kFileRuntimeEditorToolDefaults`(Config/Editor/editortooldefaults.json).
+         * @brief 에디터 시드 파일의 절대 경로입니다 — 프로젝트 루트(`ProcessRoots::_project`) 아래 `config::kFileRuntimeEditorToolDefaults`(Config/Editor/EditorToolDefaults.json).
          * @details 읽기(`loadFromHost`)와 리로드 판정(`EditorToolDefaultsReloadSubsystem`)이 이 하나로 같은 자리를 본다(R7).
          */
         [[nodiscard]] static AbsolutePath getHostPath();

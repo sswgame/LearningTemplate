@@ -1,18 +1,18 @@
 """
 Scripts/common/toolchain_config.py
 
-툴체인 경로 캐시(toolchain_config.json)와 도구 검색 경로(search_paths.json) 읽기 · 쓰기. 설정 JSON 읽기 자체는 `config_file.py` 다.
+툴체인 경로 캐시(ToolchainConfig.json)와 도구 검색 경로(SearchPaths.json) 읽기 · 쓰기. 설정 JSON 읽기 자체는 `config_file.py` 다.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import sys
 from pathlib import Path
 from typing import Any
 
 from .project_constants import (
+    DIR_BUILD_ENV,
     DIR_CONFIG_ENV,
     FILE_SEARCH_PATHS,
     FILE_SEARCH_PATHS_DEFAULTS,
@@ -43,22 +43,22 @@ def _merge_json_dict(base: dict[str, Any], override: dict[str, Any]) -> dict[str
 
 def load_toolchain_config() -> dict[str, Any] | None:
     """
-    개발 환경 툴체인 경로 캐시 파일(Config/Environment/toolchain_config.json)을 읽어 반환합니다.
+    개발 환경 툴체인 경로 캐시 파일(build/Environment/ToolchainConfig.json)을 읽어 반환합니다.
 
     이 파일은 Environment 가 채우는 캐시라 처음 실행에는 없다 — 없으면 None 이다. 빈 사전으로 바꾸지 않는다:
     호출부의 `.get(키, 기본값)` 이 "캐시 없음" 을 조용히 삼키지 못하게 호출부가 None 을 직접 다룬다. 깨졌으면 멈춘다.
     """
-    config_file = get_project_root() / DIR_CONFIG_ENV / FILE_TOOLCHAIN_CONFIG
+    config_file = get_project_root() / DIR_BUILD_ENV / FILE_TOOLCHAIN_CONFIG
     return read_optional_config(config_file)
 
 
 def update_toolchain_config(key: str, value: Any) -> None:
     """
-    toolchain_config.json에 특정 키-값을 기록합니다.
+    ToolchainConfig.json에 특정 키-값을 기록합니다.
     (기존 값과 동일하면 디스크 쓰기를 생략하여 불필요한 CMake 재구성을 방지합니다.)
     읽기부터 쓰기까지 프로세스 사이 잠금 하나로 묶는다 — 워크트리마다 도는 setup 이 서로 다른 키를 쓰면 나중 쓰기가 앞 쓰기의 키를 지웠다.
     """
-    config_dir = get_project_root() / DIR_CONFIG_ENV
+    config_dir = get_project_root() / DIR_BUILD_ENV
     config_file = config_dir / FILE_TOOLCHAIN_CONFIG
     config_dir.mkdir(parents=True, exist_ok=True)
     normalized_value = normalize_path(str(value)) if isinstance(value, (str, Path)) else value
@@ -103,11 +103,11 @@ def _expand_self_references(config: dict[str, Any]) -> dict[str, Any]:
 
 def load_search_paths() -> dict[str, Any]:
     """
-    도구 탐색 경로 설정(search_paths.json)을 읽어 반환합니다.
+    도구 탐색 경로 설정(SearchPaths.json)을 읽어 반환합니다.
 
-    - search_paths.json 이 없으면 빈 오버라이드 파일로 만듭니다.
+    - SearchPaths.json 은 손으로 적는 선택 파일이다. 없으면 만들지 않는다.
     - 로컬 파일의 값이 기본값을 덮어씁니다(리스트는 통째로 교체, 없는 키는 기본값 유지).
-    - search_paths.defaults.json 이 존재하지 않거나 유효하지 않으면 ConfigError 로 멈춥니다. 로컬 파일이 깨져도 멈춥니다.
+    - SearchPaths.defaults.json 이 존재하지 않거나 유효하지 않으면 ConfigError 로 멈춥니다. 로컬 파일이 깨져도 멈춥니다.
 
     주의: defaults 를 통째로 복사해 두면 로컬 파일이 모든 키를 갖게 되고, 로컬이 우선이므로 defaults 를
     아무리 고쳐도 그 PC 에는 영원히 닿지 않는다. 그래서 로컬 파일에는 사용자가 실제로 바꾼 것만 남기고,
@@ -118,14 +118,6 @@ def load_search_paths() -> dict[str, Any]:
     defaults_path = config_dir / FILE_SEARCH_PATHS_DEFAULTS
 
     defaults = require_config(defaults_path)
-
-    if not json_path.is_file():
-        # 오버라이드 파일은 사용자가 손볼 자리를 보여 주려고 만들 뿐이다 — 못 만들어도 defaults 만으로 맞게 돈다.
-        try:
-            config_dir.mkdir(parents=True, exist_ok=True)
-            json_path.write_text("{\n}\n", encoding="utf-8")
-        except OSError as exception:
-            sys.stderr.write(f"[Config] {FILE_SEARCH_PATHS} 를 만들지 못했습니다(defaults 만 씁니다): {exception}\n")
 
     local = read_optional_config(json_path)
     if local is None:
@@ -153,7 +145,7 @@ def auto_bootstrap_enabled(force: bool,
     if force:
         return True
     search_config = search if search is not None else load_search_paths()
-    if bool(search_config[config_key]):   # search_paths.defaults 의 필수 키
+    if bool(search_config[config_key]):   # SearchPaths.defaults 의 필수 키
         return True
     flag = os.environ.get(env_key)
     return flag is not None and flag.strip().lower() in ("1", "true", "on", "yes")

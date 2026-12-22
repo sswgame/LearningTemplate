@@ -36,7 +36,7 @@ def _clang_format_file_name() -> str:
 
 
 def pinned_clang_format_version() -> str:
-    """search_paths.json 이 고정한 clang-format 버전입니다(필수 키 — 없으면 KeyError)."""
+    """SearchPaths.json 이 고정한 clang-format 버전입니다(필수 키 — 없으면 KeyError)."""
     return str(load_search_paths()[KEY_CLANG_FORMAT_VERSION]).strip()
 
 
@@ -151,7 +151,7 @@ def ensure_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> 
 
     version = pinned_clang_format_version()
     if not version:
-        raise RuntimeError(f"[ClangFormat] search_paths 의 {KEY_CLANG_FORMAT_VERSION} 이 비어 있습니다")
+        raise RuntimeError(f"[ClangFormat] SearchPaths 의 {KEY_CLANG_FORMAT_VERSION} 이 비어 있습니다")
 
     if allow_download:
         dest_bin = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, load_search_paths()) / "bin"
@@ -173,7 +173,7 @@ def ensure_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> 
 def resolve_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> str:
     """
     포맷을 돌릴 clang-format 실행 파일 경로입니다. `ensure_clang_format` 과 같은 규칙이고, LLVM 경로를 주지 않으면
-    toolchain_config.json 의 것을 씁니다.
+    ToolchainConfig.json 의 것을 씁니다.
 
     `.clang-format` 은 규칙만 고정하지 도구 버전은 고정하지 못합니다. 한쪽에서 커밋한 줄을 다른 쪽 pre-commit 훅이
     거부하고, 고쳐서 올리면 원래 PC 가 다시 되돌리는 왕복이 생깁니다(판마다 이어붙인 줄의 정렬 칸 수가 다릅니다).

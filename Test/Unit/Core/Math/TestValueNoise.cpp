@@ -91,7 +91,7 @@ SW_TEST_CASE( ValueNoiseTest, SignedNoiseStaysInRangeAndContinuous )
 
 /**
  * @brief [ValueNoiseTest] [0, 1) 단위 실수는 1 에 닿지 않고, 1D 값 노이즈는 ±1e6 밖 입력을 한계로 자르며, 같은 입력 · 씨앗이면 늘 같은 값이다
- * @details 카메라 흔들림 · 메시 모디파이어가 이 함수만 부르므로 옛 복사본과 대조하지 않고 성질로 본다(값은 결정성 TU 하나의 식이 정한다).
+ * @details 카메라 흔들림 · 메시 모디파이어가 이 함수만 부르므로 옛 복사본과 대조하지 않고 성질로 본다(값은 ValueNoise 의 식 하나가 정한다).
  */
 SW_TEST_CASE( ValueNoiseTest, SignedNoiseClampsHugeInputAndRepeats )
 {

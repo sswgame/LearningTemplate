@@ -418,12 +418,14 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNone(self.pre("Edit", target))
 
     def test_forbidden_commands_and_generated_files(self):
+        marked_json = os.path.join(hook_policy.STATE_DIR, "Table.generated.json")
+        Path(marked_json).write_text('{"_generated": "x"}', encoding="utf-8")
         refused = {
             "no-git-stash": [("Bash", {"command": "git stash"}), ("Bash", {"command": "cd x && git -C D:/P stash pop"}), ("PowerShell", {"command": "git stash push -m a"})],
             "move-with-tools": [("Bash", {"command": "git mv Source/Engine/A.h Source/Engine/B/A.h"}), ("Bash", {"command": "git mv Content/game/a.png Content/game/b.png"})],
             "no-hand-edit-generated": [("Edit", {"file_path": "D:/P/Content/game/testbed/materials/matgraph/layered_stone.gen.material"}),
                                        ("Write", {"file_path": "D:/P/Content/shaders/matgraph/x_1a2b.hlsl"})],
-            "no-hand-edit-generated-json": [("Edit", {"file_path": os.path.join(hook_policy.PROJECT_ROOT, "Config/Dev/AssetReferenceFields.generated.json")})],
+            "no-hand-edit-generated-json": [("Edit", {"file_path": marked_json})],
             "no-hand-edit-lint-baseline": [("Edit", {"file_path": "D:/P/Config/Rules/Lint/MagicLiteralsBaseline.json"}),
                                            ("Write", {"file_path": "D:/P/Config/Rules/Lint/NamingWordsBaseline.json"})],
             "no-banned-header-name": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveReloadWatch.h"})],

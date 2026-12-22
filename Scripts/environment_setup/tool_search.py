@@ -165,11 +165,11 @@ def _expand_search_root_globs(roots: list[str]) -> list[str]:
 
 def platform_search_roots(search: dict[str, Any], roots_key: str) -> list[str]:
     """
-    설정 파일(search_paths.json)에서 현재 OS 플랫폼(windows, linux)에 해당하는 탐색 경로 목록을 가져옵니다.
+    설정 파일(SearchPaths.json)에서 현재 OS 플랫폼(windows, linux)에 해당하는 탐색 경로 목록을 가져옵니다.
 
     `*` 가 든 항목은 실제 디렉터리로 펼쳐진다(자연순 내림차순).
     """
-    raw = search[roots_key]   # search_paths.defaults 의 필수 키 — 플랫폼 표면 이 플랫폼 칸도 필수
+    raw = search[roots_key]   # SearchPaths.defaults 의 필수 키 — 플랫폼 표면 이 플랫폼 칸도 필수
     if isinstance(raw, dict):
         return _expand_search_root_globs(list(raw[platform_key()]))
     if isinstance(raw, list):

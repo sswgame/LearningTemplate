@@ -15,7 +15,7 @@
 #   sw_read_optional_json_value( min_version "${manifest}" _listDependency 0 _minVersion )
 #
 # 파일 내용은 configure 한 번에 한 번만 읽어 전역 속성에 둔다 — 매니페스트 하나에 키를 열 번 넘게 묻는다.
-# 그래서 configure 도중에 다시 쓰는 파일은 쓴 **뒤에** 처음 읽어야 한다(`toolchain_config.json` 은 DetectToolchain 이 먼저 쓴다).
+# 그래서 configure 도중에 다시 쓰는 파일은 쓴 **뒤에** 처음 읽어야 한다(`ToolchainConfig.json` 은 DetectToolchain 이 먼저 쓴다).
 include_guard(GLOBAL)
 
 # 파일 내용(OUT_VAR). 없거나 JSON 이 아니면 구성을 세운다.

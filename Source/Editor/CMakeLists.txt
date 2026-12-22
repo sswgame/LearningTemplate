@@ -276,7 +276,6 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		list(APPEND list_editor_core_target ${part})
 	endforeach()
 	set_property(GLOBAL PROPERTY SW_EDITOR_CORE_TARGETS "${list_editor_core_target}")
-	# 모델 임포트의 메시 쪼개기(결정성 표시)는 표 `Config/Build/DeterministicSources.json` 이 정하고 그 파일을 짓는 부분에 걸린다.
 endif()
 
 # 정적 모듈 구성(배포 · 웹 · Android 개발)은 에디터(코어 포함)를 짓지 않는다 — 에디터는 동적으로 올리는 모듈이다. 소스 검사 게이트가 알도록 적는다(`sw_declare_excluded_sources`).

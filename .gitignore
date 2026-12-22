@@ -88,12 +88,7 @@ vcpkg_installed/
 # Local Config & Generated Files
 # ==============================================================================
 # Machine-specific generated configs (Seeds *.defaults.json are committed)
-Config/Environment/toolchain_config.json
-Config/Environment/parser_config.json
-Config/Environment/search_paths.json
-Config/toolchain_config.json
-Config/parser_config.json
-Config/search_paths.json
+Config/Environment/SearchPaths.json
 # Editor: app-written state lives in build/LocalState/Editor (ignored by the build folder rule above); Config/Editor holds hand-written settings only
 Config/Editor/*.local.json
 

@@ -24,7 +24,7 @@ from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.verify_config import get_machine_slots
-from common.project_constants import DEBUG_PRESET, RELEASE_PRESET, RELEASE_SERVER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
+from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, RELEASE_SERVER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
@@ -86,11 +86,23 @@ class AppStartup(Prerequisite):
             raise StageFailedError(f"{RELEASE_PRESET} App 기동")
 
 
+@dataclass(frozen=True)
+class AssetReferenceLint(Prerequisite):
+    """빌드가 만든 경로 칸 표로 에셋 참조를 다시 본다. 함께 도는 `lint --all` 은 첫 빌드 전이라 표가 없으면 참조 검사를 건너뛰므로, 빌드 뒤에는 표가 있어야 한다."""
+
+    def prepare(self, shell: StageContext) -> None:
+        if not shell.options.dry_run and not (shell.root / FILE_ASSET_REFERENCE_FIELD_TABLE).is_file():
+            raise StageFailedError(f"{RELEASE_PRESET} 빌드 뒤에도 {FILE_ASSET_REFERENCE_FIELD_TABLE} 가 없다")
+        if shell.run_logged("lint assets", [*SCRIPTS, "lint", "assets", "--all"], "build/verify.assets.log", 20, exit_name="lint") != 0:
+            raise StageFailedError("lint assets")
+
+
 RELEASE = PresetBuild(RELEASE_PRESET)
 SERVER = PresetBuild(RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
 COOKED_PACKS = CookedPacks()
 APP_STARTUP = AppStartup()
+ASSET_REFERENCES = AssetReferenceLint()
 
 
 # ------------------------------------------------------------------------------
@@ -243,7 +255,7 @@ class ShaderWarmJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check → Debug 빌드(테스트 없음).
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check → Debug 빌드(테스트 없음).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
@@ -253,7 +265,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), DebugBuildJob())
+    steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShippingBuildJob(), DebugBuildJob())
     prepares = (RELEASE, SERVER, IMPORTED)
 
 
@@ -425,7 +437,7 @@ class FlakyStage(Stage):
 
 
 class TreeStage(Stage):
-    """HEAD 가 시작 때 그대로이고 트리가 깨끗한가 — 빌드 · 테스트가 커밋되는 파일을 고치면(예: 리플렉션 생성의 AssetReferenceFields.generated.json) 여기서 진다."""
+    """HEAD 가 시작 때 그대로이고 트리가 깨끗한가 — 빌드 · 테스트가 커밋되는 파일을 고치면 여기서 진다."""
 
     name = "tree"
     time_limit = None   # git 만 묻고 자식을 띄우지 않는다

@@ -165,7 +165,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
 
     Args:
         allow_bootstrap: True일 경우 vcpkg가 없으면 Tools/vcpkg에 자동으로 clone 및 빌드합니다.
-            False여도 search_paths.vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP 이면 허용됩니다.
+            False여도 SearchPaths.vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP 이면 허용됩니다.
 
     Returns:
         탐색된 vcpkg 경로(Path 객체). 찾지 못한 경우 None을 반환합니다.
