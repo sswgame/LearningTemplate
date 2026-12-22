@@ -22,7 +22,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
-#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -74,7 +73,7 @@ namespace sw
      *          - 디렉터 계약 셋(모든 미니게임 · 허브 디렉터가 같은 셋만 적는다 — 키트 규칙 객체에는 계약을 더하지 않는다):
      *            ① 걸음 `updateGame`(틱 뒤 게임 스레드) — 베이스가 프로파일러 구간(`kStepScopeName`)으로 감싸 감시 값 `GameMode.StepMs` · `GameMode.StepPeakMs` 가 그 구간을 읽는다(줄 추가 없이 모든 미니게임이 값을 낸다).
      *            ② 세이브 `serializeGameState`(리플렉션 상태 칸 뒤에 잇는 손 본문 하나).
-     *            ③ 결과 `MatchGameModeComponent::finishMatch`(스스로 끝난다) 또는 플레이어의 나가기 → `IMinigameResultSource::collectMinigameResult`(디렉터가 포트로 내보낸다) — 한 판 임시 상태(미니게임 지갑 · 창고 · 점수)는 디렉터가 소유하고
+     *            ③ 결과 `MatchGameModeComponent::finishMatch`(스스로 끝난다) 또는 플레이어의 나가기 → `IMinigameResultSource::collectMinigameResult`(결과를 내는 디렉터가 제 포트로 내보낸다) — 한 판 임시 상태(미니게임 지갑 · 창고 · 점수)는 디렉터가 소유하고
      *            바탕 판(플레이어 진행 · 월드 상태)에 직접 쓰지 않으며 `MinigameResult` 의 값 목록으로만 내보낸다(`MinigameSubsystem::requestLeave`).
      *
      *          디렉터의 시뮬레이션은 키트의 보통 클래스이고 PROPERTY 가 아니다.
@@ -132,12 +131,6 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
         /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
-
-        /**
-         * @brief 한 판 임시 상태(번 돈 · 점수)를 결과 값으로 @p outListValue 뒤에 더합니다(`IMinigameResultSource` 포트의 몸체, 비우지 않는다). 기본은 없음입니다.
-         * @details 포트는 이 베이스에 하나다 — 파생은 이 함수만 덮고 포트 · `PROPERTY( Interface )` 를 다시 적지 않는다. 승리 보상을 먼저 내는 판은 `MatchGameModeComponent`.
-         */
-        virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
 
         /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
         virtual void logStatus() const {}
@@ -371,8 +364,5 @@ namespace sw
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8                  _bAutoPlay : 1;
         [[maybe_unused]] uint8 _reserved  : 3;
-
-        PROPERTY( Interface = IMinigameResultSource )
-        MinigameResultPort<GameModeComponent> _minigameResultPort{ *this };
     };
 } // namespace sw

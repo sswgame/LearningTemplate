@@ -87,8 +87,6 @@ namespace sw
 
         /** @brief 몸 영역 테이블 경로를 바꾸고 다시 읽습니다. */
         void setRegionTablePath( string_view path );
-        /** @brief 잘라 낼 수 있는 영역 이름들을 정합니다. */
-        void setSeverableRegions( const vector<hashed_string>& listRegion ) { _listSeverableRegion = listRegion; }
         /**
          * @brief 영역 하나를 자릅니다(게임 스레드, 틱 밖). 떨어진 조각에 @p impulse 를 줍니다.
          * @return 자른 삼각형이 없거나(이미 잘렸거나 영역이 비었음) 유닛, 메시, 테이블이 없으면 false 를 반환합니다.

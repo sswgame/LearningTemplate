@@ -272,14 +272,6 @@ namespace sw
             uint8       _bAnswer{ SW_FALSE }; ///< 클라이언트가 물었다 — 기다리므로 보낼 상태가 없어도 "없음" 으로 답한다(늦은 참가 줄은 묻지 않았다)
         };
 
-        /** @brief (연결, 오브젝트)에 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. */
-        struct SentSnapshot
-        {
-            int32       _connectionID{ constant::invalid_index::kInt32 };
-            NetObjectID _netID{ 0 };
-            uint32      _tick{ 0 };
-        };
-
         FractureBaseComponent* resolve( const Entry& entry ) const;
         /** @brief 그 (연결, 오브젝트)에 간격 안에 스냅숏을 보냈으면 true 입니다. */
         bool isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const;
@@ -307,10 +299,13 @@ namespace sw
         int32 broadcastMessage();
 
     private:
-        vector<Entry>                             _listEntry;
-        vector<Request>                           _listRequest;      ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        vector<SentSnapshot>                      _listSentSnapshot; ///< (연결, netID) 하나에 하나. 연결이 월드를 떠나면 지운다
-        unordered_map<NetObjectID, vector<uint8>> _mapTickSnapshot;  ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
+        vector<Entry>                      _listEntry;
+        vector<Request>                    _listRequest;     ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
+        unordered_map<NetObjectID, size_t> _mapEntryIndex;   ///< netID → `_listEntry` 칸(오브젝트는 지우지 않아 칸이 밀리지 않는다)
+        unordered_map<uint64, size_t>      _mapRequestIndex; ///< (연결, netID) 키 → `_listRequest` 칸. 보내는 차례는 목록이 지킨다
+        /** @brief (연결, netID) 키 → 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. 연결이 월드를 떠나면 지운다 */
+        unordered_map<uint64, uint32>             _mapSentSnapshotTick;
+        unordered_map<NetObjectID, vector<uint8>> _mapTickSnapshot; ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
         // `sendPoses` 가 틱 · 오브젝트마다 쓰는 목록 — 용량을 틱 사이에 재사용한다(게임 스레드 하나만 쓴다). `_listKeepScratch` 는 끝에서 `Entry::_listChunk` 와 맞바꿔 버퍼가 오브젝트 사이를 돈다
         vector<FractureGroupPose>        _listPoseScratch;
         vector<const FractureGroupPose*> _listMovingScratch;

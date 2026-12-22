@@ -15,6 +15,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -49,7 +50,7 @@ namespace sw
 
         /** @brief 도시 금고는 플레이어 지갑입니다. 없으면 nullptr 입니다. */
         const Wallet* findCityWallet() const override;
-        void          collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void          collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -92,5 +93,8 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bFastForward : 1; ///< 지금 빨리 감기 명령(`submitFastForward`)
         [[maybe_unused]] uint8 _reserved     : 6;
+
+        PROPERTY( Interface = IMinigameResultSource )
+        MinigameResultPort<CityGameModeComponent> _minigameResultPort{ *this };
     };
 } // namespace sw

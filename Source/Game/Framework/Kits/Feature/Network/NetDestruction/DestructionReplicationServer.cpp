@@ -114,12 +114,12 @@ namespace sw
                 return true;
             }
 
-            /** @brief (연결, netID) 가 같은 항목입니다(스냅숏 요청 · 보낸 스냅숏 줄). 없으면 nullptr 입니다. */
-            template <typename TList>
-            static auto findByConnectionAndNetID( TList& list, int32 connectionID, NetObjectID netID )
+            static_assert( sizeof( NetObjectID ) == sizeof( uint32 ) && sizeof( int32 ) == sizeof( uint32 ), "the (connection, net object) key packs two 32 bit values" );
+
+            /** @brief (연결, netID) 하나를 가리키는 키입니다(스냅숏 요청 · 보낸 기록). 위 32 비트가 연결입니다. */
+            static uint64 makeConnectionKey( int32 connectionID, NetObjectID netID )
             {
-                return VectorUtil::findIf( list, [connectionID, netID]( const auto& item )
-                { return item._connectionID == connectionID && item._netID == netID; } );
+                return ( static_cast<uint64>( static_cast<uint32>( connectionID ) ) << 32 ) | static_cast<uint64>( netID );
             }
 
             static FractureBaseComponent* resolveFracture( GameObjectManager* pManager, TComponentHandle<FractureBaseComponent> handle )
@@ -140,7 +140,9 @@ namespace sw
     DestructionReplicationServer::DestructionReplicationServer()
         : _listEntry{}
         , _listRequest{}
-        , _listSentSnapshot{}
+        , _mapEntryIndex{}
+        , _mapRequestIndex{}
+        , _mapSentSnapshotTick{}
         , _mapTickSnapshot{}
         , _listPoseScratch{}
         , _listMovingScratch{}
@@ -164,7 +166,9 @@ namespace sw
         _settings = settings;
         _listEntry.clear();
         _listRequest.clear();
-        _listSentSnapshot.clear();
+        _mapEntryIndex.clear();
+        _mapRequestIndex.clear();
+        _mapSentSnapshotTick.clear();
         _stats    = DestructionReplicationStats{};
         _hashTime = 0.0f;
         _lastTick = 0;
@@ -176,6 +180,7 @@ namespace sw
         Entry* pEntry = findEntry( netID );
         if ( pEntry == nullptr )
         {
+            _mapEntryIndex.try_emplace( netID, _listEntry.size() );
             _listEntry.emplace_back();
             pEntry = &_listEntry.back();
         }
@@ -187,7 +192,8 @@ namespace sw
 
     DestructionReplicationServer::Entry* DestructionReplicationServer::findEntry( NetObjectID netID )
     {
-        return VectorUtil::findBy<&Entry::_netID>( _listEntry, netID );
+        const auto found = _mapEntryIndex.find( netID );
+        return found != _mapEntryIndex.end() ? &_listEntry[found->second] : nullptr;
     }
 
     FractureBaseComponent* DestructionReplicationServer::resolve( const Entry& entry ) const
@@ -207,23 +213,31 @@ namespace sw
     {
         (void)VectorUtil::removeIf( _listRequest, [connectionID]( const Request& request )
         { return request._connectionID == connectionID; } );
-        (void)VectorUtil::removeIf( _listSentSnapshot, [connectionID]( const SentSnapshot& sent )
-        { return sent._connectionID == connectionID; } );
+        // 지운 요청 뒤의 칸이 당겨지므로 색인을 다시 적는다.
+        _mapRequestIndex.clear();
+        for ( size_t index = 0; index < _listRequest.size(); ++index )
+        {
+            const Request& request = _listRequest[index];
+            _mapRequestIndex.try_emplace( DestructionReplicationInternal::makeConnectionKey( request._connectionID, request._netID ), index );
+        }
+        for ( auto sent = _mapSentSnapshotTick.begin(); sent != _mapSentSnapshotTick.end(); )
+        {
+            if ( static_cast<int32>( sent->first >> 32 ) == connectionID )
+                sent = _mapSentSnapshotTick.erase( sent );
+            else
+                ++sent;
+        }
     }
 
     bool DestructionReplicationServer::isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const
     {
-        const SentSnapshot* pSent = DestructionReplicationInternal::findByConnectionAndNetID( _listSentSnapshot, request._connectionID, request._netID );
-        return pSent != nullptr && static_cast<float32>( serverTick - pSent->_tick ) * NetClock::kTickStep < _settings._snapshotInterval.toSecondsFloat32();
+        const auto sent = _mapSentSnapshotTick.find( DestructionReplicationInternal::makeConnectionKey( request._connectionID, request._netID ) );
+        return sent != _mapSentSnapshotTick.end() && static_cast<float32>( serverTick - sent->second ) * NetClock::kTickStep < _settings._snapshotInterval.toSecondsFloat32();
     }
 
     void DestructionReplicationServer::recordSnapshotSent( const Request& request, uint32 serverTick )
     {
-        SentSnapshot* pSent = DestructionReplicationInternal::findByConnectionAndNetID( _listSentSnapshot, request._connectionID, request._netID );
-        if ( pSent != nullptr )
-            pSent->_tick = serverTick;
-        else
-            _listSentSnapshot.push_back( SentSnapshot{ request._connectionID, request._netID, serverTick } );
+        _mapSentSnapshotTick[DestructionReplicationInternal::makeConnectionKey( request._connectionID, request._netID )] = serverTick;
     }
 
     NetHandleResult DestructionReplicationServer::receive( NetDestructionMessage::SnapshotRequest, const NetMessageContext& context, const DestructionSnapshotRequestBody& body )
@@ -239,11 +253,11 @@ namespace sw
     void DestructionReplicationServer::queueRequest( int32 connectionID, NetObjectID netID, uint8 bAnswer )
     {
         // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않고, 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
-        Request* pRequest = DestructionReplicationInternal::findByConnectionAndNetID( _listRequest, connectionID, netID );
-        if ( pRequest != nullptr )
-            pRequest->_bAnswer = static_cast<uint8>( pRequest->_bAnswer | bAnswer );
-        else
+        const auto [slot, bAdded] = _mapRequestIndex.try_emplace( DestructionReplicationInternal::makeConnectionKey( connectionID, netID ), _listRequest.size() );
+        if ( bAdded )
             _listRequest.push_back( Request{ connectionID, netID, bAnswer } );
+        else
+            _listRequest[slot->second]._bAnswer = static_cast<uint8>( _listRequest[slot->second]._bAnswer | bAnswer );
     }
 
     bool DestructionReplicationServer::sendUnavailable( int32 connectionID, NetObjectID netID, uint32 eventCount )
@@ -291,11 +305,12 @@ namespace sw
         // 이벤트(순서 없음)와 스냅숏(순서 있음)은 받는 쪽에서 도착 순서가 바뀔 수 있으므로 클라이언트가 번호로 맞춘다.
         vector<Request> listRequest;
         listRequest.swap( _listRequest );
+        _mapRequestIndex.clear(); // 미룬 요청은 `holdBack` 이 다시 적는다
         // 이번 틱에 미룬 요청이 있는 연결이다. 요청마다 미룬 목록을 훑지 않는다(요청 수의 제곱).
         unordered_set<int32> uniqueBlockedConnection;
         const auto           holdBack = [this, &uniqueBlockedConnection]( const Request& request )
         {
-            _listRequest.push_back( request );
+            queueRequest( request._connectionID, request._netID, request._bAnswer );
             uniqueBlockedConnection.insert( request._connectionID );
         };
         for ( const Request& request : listRequest )

@@ -130,8 +130,7 @@ namespace sw
 
     size_t HousingLayout::computePlacementInsertIndex( const vector<HousingPlacement>& listPlacement, uint32 placementID )
     {
-        const auto iter = std::lower_bound( listPlacement.begin(), listPlacement.end(), placementID, []( const HousingPlacement& placement, uint32 id )
-        { return placement._placementID < id; } );
+        const auto iter = VectorUtil::lowerBoundBy<&HousingPlacement::_placementID>( listPlacement, placementID );
         return static_cast<size_t>( iter - listPlacement.begin() );
     }
 

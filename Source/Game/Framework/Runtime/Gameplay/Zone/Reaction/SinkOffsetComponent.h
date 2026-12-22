@@ -44,8 +44,6 @@ namespace sw
         /** @brief 메시를 원래 자리로 되돌립니다(씬 전환 · 컴포넌트 제거에서 표현이 지하에 남지 않게). */
         void onEndPlay() override;
 
-        /** @brief 내리는 메시 수입니다(감시 값 · 진단). */
-        uint32 getLoweredMeshCount() const { return static_cast<uint32>( _listVisual.size() ); }
         /** @brief 속성을 읽어 자기 메시를 내립니다(PostPhysics 틱, 이번 프레임 지역 처리 뒤). 자기 오브젝트만 쓰므로 매니저를 받지 않는다. */
         void applySinkDepth();
 

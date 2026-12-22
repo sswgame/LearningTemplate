@@ -344,7 +344,7 @@ namespace sw
     bool ReplicationServer::handleInput( ClientState& client, BitReader& reader )
     {
         // 이미 꺼낸 틱과 이미 가진 틱은 버퍼에 넣지 않고 넘긴다. 길이나 개수가 상한을 넘거나 모자라면 하나도 넣지 않고 손상된 메시지로 본다.
-        // 보던 틱은 항목마다의 스탬프로 온다 — 꺼낼 때(`popInput`) 그 입력의 값으로 정한다.
+        // 보던 틱은 항목마다의 스탬프로 온다 — 꺼낼 때(`popIntent`) 그 입력의 값으로 정한다.
         return client._input.read( reader ); // 번들은 메시지 끝이다 — 남는 바이트가 있으면 하나도 넣지 않는다
     }
 
@@ -352,16 +352,6 @@ namespace sw
     {
         const ClientState* const pClient = _clientTable.find( connectionID );
         return pClient != nullptr ? pClient->_input.findOldestTick() : nullopt;
-    }
-
-    bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact )
-    {
-        outbExact                  = false;
-        ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
-            return false;
-        outInputBuffer = pClient->_lastInput;
-        return true;
     }
 
     bool ReplicationServer::takeInput( ClientState& client, uint32 tick, bool& outbExact )
@@ -503,9 +493,9 @@ namespace sw
         _pPolicy->collectWokenNetObjects( _listWokenScratch );
         for ( const uint32 netObjectID : _listWokenScratch )
         {
-            const auto netObjectIt = std::lower_bound( listWorld.begin(), listWorld.end(), netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
-            if ( netObjectIt != listWorld.end() && netObjectIt->_netObjectID == netObjectID )
-                netObjectIt->_wakeTick = _world._tick;
+            NetObjectState* const pNetObject = VectorUtil::findSortedBy<&NetObjectState::_netObjectID>( listWorld, netObjectID );
+            if ( pNetObject != nullptr )
+                pNetObject->_wakeTick = _world._tick;
         }
         // 연결마다 묻는 후보는 깨어 있는 복제 객체다 — 연결당 평가가 월드 크기가 아니라 깨어 있는 수에 비례한다.
         _listAwakeIndex.clear();

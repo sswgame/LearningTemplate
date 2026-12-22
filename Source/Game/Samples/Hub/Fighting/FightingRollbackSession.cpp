@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Network/NetSessionSubsystem.h"
+#include "Engine/Scene/SceneObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -23,8 +24,8 @@ namespace sw
         , _pMatch{ nullptr }
         , _localPlayer{ 0 }
         , _nextFrame{ 0 }
+        , _peerWatch{}
         , _bFault{ SW_FALSE }
-        , _bPeerJoined{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -60,6 +61,10 @@ namespace sw
         }
         _pNetSession = pNetSession;
         _localPlayer = localPlayer;
+        // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 확인된 프레임의 해시를 `rollback` 줄로 남긴다 — 두 쪽 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
+        StateHashHistorySubsystem* const pHistory = game::findSubsystem<StateHashHistorySubsystem>();
+        if ( pHistory != nullptr && pHistory->isRecording() )
+            _hashSubscription = pHistory->registerChannel( "rollback", &_session.getStateHashProvider() );
         SW_LOG_INFO_ID( "FightingRollback.Opened", "[Fighting] rollback match - you are player %# (%#)", localPlayer, localPlayer == 0 ? "host, left" : "client, right" );
         return true;
     }
@@ -67,12 +72,13 @@ namespace sw
     void FightingRollbackSession::close()
     {
         _handlerSubscription.reset(); // 세션 상태는 다음 `open` 의 `initialize` 가 비운다
+        _hashSubscription.reset();
         _pNetSession = nullptr;
         _pMatch      = nullptr;
         _localPlayer = 0;
         _nextFrame   = 0;
         _bFault      = SW_FALSE;
-        _bPeerJoined = SW_FALSE;
+        _peerWatch   = {};
         _listHeldEvent.clear();
     }
 
@@ -80,10 +86,8 @@ namespace sw
     {
         if ( _pNetSession == nullptr )
             return false;
-        const bool bPeerInWorld = isActive() && isPeerInWorld();
-        const bool bPeerLeft    = _bPeerJoined != SW_FALSE && bPeerInWorld == false;
-        _bPeerJoined            = bPeerInWorld ? SW_TRUE : _bPeerJoined;
-        const bool bNoFault     = bPeerLeft == false && _bFault == SW_FALSE;
+        const bool bPeerLeft = _peerWatch.observe( isActive() && isPeerInWorld() );
+        const bool bNoFault  = bPeerLeft == false && _bFault == SW_FALSE;
         if ( isActive() && bNoFault )
             return false;
         const int32 localPlayer = _localPlayer;
@@ -94,13 +98,7 @@ namespace sw
 
     bool FightingRollbackSession::isPeerInWorld() const
     {
-        if ( _pNetSession == nullptr )
-            return false;
-        const INetPeers& peers = _pNetSession->getPeers();
-        if ( peers.isServer() )
-            return peers.getInWorldCount() > 0;
-        // 서버가 다음 씬을 열면 세대가 달라진다 - 그 뒤의 입력은 지난 판의 것이라 서버가 받지 않는다.
-        return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == _session.getMatchID();
+        return _pNetSession != nullptr && NetLockstepPeerWatch::isPeerInWorld( _pNetSession->getPeers(), _session.getMatchID() );
     }
 
     bool FightingRollbackSession::advance( FightingMatch& match, const InputFrame& localInput )

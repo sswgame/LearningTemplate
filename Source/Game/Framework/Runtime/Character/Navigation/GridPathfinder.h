@@ -59,9 +59,6 @@ namespace sw
         /** @brief 셀 경로의 길이(월드 단위)입니다. */
         static float32 computePathLength( const NavGrid& grid, const vector<int2>& listCell );
 
-        /** @brief 마지막 물음에서 펼친 셀 수입니다(예산 · 프로파일). */
-        uint32 getLastExpansionCount() const { return _lastExpansionCount; }
-
     private:
         /** @brief 열린 목록 항목입니다. f(`_cost`)가 작은 것이 위에 옵니다(최소 힙). */
         using OpenEntry = GridOpenEntry<float32>;

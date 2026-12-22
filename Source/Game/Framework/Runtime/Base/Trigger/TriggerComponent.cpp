@@ -284,13 +284,6 @@ namespace sw
         return pManager != nullptr ? pManager->resolveGameObject( activator.getHandle() ) : nullptr;
     }
 
-    void TriggerComponent::resetActivation( TagID activatorTag )
-    {
-        _activatorTag     = activatorTag;
-        _fireCount        = 0;
-        _bActivatorInside = false;
-    }
-
     bool TriggerComponent::hasActivationAuthority() const
     {
         const GameObjectManager* pManager = findManager();

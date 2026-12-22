@@ -285,11 +285,6 @@ namespace sw
         }
     }
 
-    ScheduleLOD ScheduleSimulation::getNPCLOD( int32 npcIndex ) const
-    {
-        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._lod : ScheduleLOD::Far;
-    }
-
     void ScheduleSimulation::addNPCTag( int32 npcIndex, const TagID& tag )
     {
         const bool bHasTag = VectorUtil::isValidIndex( _listNPC, npcIndex ) && _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact );
@@ -313,11 +308,6 @@ namespace sw
             return;
         _listNPC[static_cast<size_t>( npcIndex )]._affinity   = affinity;
         _listNPC[static_cast<size_t>( npcIndex )]._bTagsDirty = SW_TRUE;
-    }
-
-    int32 ScheduleSimulation::getNPCAffinity( int32 npcIndex ) const
-    {
-        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._affinity : 0;
     }
 
     bool ScheduleSimulation::pushInterruption( int32 npcIndex, const hashed_string& interruptID )

@@ -36,13 +36,6 @@ namespace sw
         _state = _stateTimer.isActive() ? LocomotionState::Walk : LocomotionState::Idle;
     }
 
-    void TileStepLocomotion::notifyStepFinished()
-    {
-        if ( _state == LocomotionState::Walk )
-            _state = LocomotionState::Idle;
-        _stateTimer.clear();
-    }
-
     void TileStepLocomotion::beginInteract( Duration durationSeconds )
     {
         _stateTimer.start( durationSeconds );

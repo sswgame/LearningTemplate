@@ -66,7 +66,6 @@ namespace sw
         , _listAutoPossessPawn{}
         , _listQueuedPossess{}
         , _pInputOverride{ nullptr }
-        , _pInputCaptureOverride{ nullptr }
         , _pReplayRecorder{ nullptr }
         , _pPlaybackHistory{ nullptr }
         , _serverTickSource{}
@@ -189,7 +188,7 @@ namespace sw
 
     const IInputCaptureQuery* ControlSystem::findInputCapture() const
     {
-        return _pInputCaptureOverride != nullptr ? _pInputCaptureOverride : game::findSubsystem<IInputCaptureQuery>();
+        return game::findSubsystem<IInputCaptureQuery>();
     }
 
     void ControlSystem::setRecording( bool bRecording, int32 capacityTicks )

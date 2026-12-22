@@ -79,9 +79,7 @@ namespace sw::editor
     const BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id ) const
     {
         // 캔버스가 프레임마다 노드 수만큼 부르므로 이분 탐색이다(번호 순서는 `_listNode` 의 불변식)
-        const auto itFound = std::lower_bound( _listNode.begin(), _listNode.end(), id, []( const BehaviorTreeEditNode& node, uint32 key )
-        { return node._id < key; } );
-        return itFound != _listNode.end() && itFound->_id == id ? &*itFound : nullptr;
+        return VectorUtil::findSortedBy<&BehaviorTreeEditNode::_id>( _listNode, id );
     }
 
     BehaviorTreeEditNode* BehaviorTreeEditModel::findForEdit( uint32 id )

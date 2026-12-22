@@ -847,11 +847,10 @@ namespace sw
     optional<int32> RestaurantSimulation::findCustomerIndex( uint32 customerID ) const
     {
         // 손님은 id 오름차순으로만 쌓이고(`_nextCustomerID` 가 늘기만 한다) 읽을 때도 그 순서를 검사하므로 이분 탐색이다.
-        const auto customerIter = std::lower_bound( _listCustomer.begin(), _listCustomer.end(), customerID, []( const RestaurantCustomer& customer, uint32 id )
-        { return customer._id < id; } );
-        if ( customerIter == _listCustomer.end() || customerIter->_id != customerID )
+        const RestaurantCustomer* const pCustomer = VectorUtil::findSortedBy<&RestaurantCustomer::_id>( _listCustomer, customerID );
+        if ( pCustomer == nullptr )
             return nullopt;
-        return static_cast<int32>( customerIter - _listCustomer.begin() );
+        return static_cast<int32>( pCustomer - _listCustomer.data() );
     }
 
     optional<int32> RestaurantSimulation::findIdleStaff( StaffRole role ) const

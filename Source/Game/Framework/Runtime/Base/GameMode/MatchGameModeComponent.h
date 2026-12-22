@@ -13,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -54,7 +55,7 @@ namespace sw
          * @brief 결과에 실을 값을 모읍니다(`IMinigameResultSource` 포트의 몸체). 이긴 판이면 결과 값 `money`(`_winReward`)를 먼저 내고, 파생이 더 내는 값(`collectExtraResult`)을 잇습니다.
          * @details 승리 보상을 베이스가 먼저 내므로 파생이 베이스를 먼저 부르는 약속을 지키지 않아도 보상이 빠지지 않는다.
          */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         /** @brief 결과를 보이지 않고 바로 끝내는 디렉터면 @p resultHoldSeconds 를 0 으로 엽니다. */
@@ -97,5 +98,8 @@ namespace sw
         MatchResult _matchResult{ MatchResult::Ongoing }; ///< 판의 결과(도는 판은 `Ongoing`)
         PROPERTY( RuntimeState )
         Countdown _resultHoldLeft{}; ///< 끝난 뒤 미니게임을 끝내기까지 남은 시간(다 된 걸음에 한 번 끝낸다)
+
+        PROPERTY( Interface = IMinigameResultSource )
+        MinigameResultPort<MatchGameModeComponent> _minigameResultPort{ *this };
     };
 } // namespace sw

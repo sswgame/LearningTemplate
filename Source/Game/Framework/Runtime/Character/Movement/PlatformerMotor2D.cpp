@@ -59,32 +59,12 @@ namespace sw
         return true;
     }
 
-    void PlatformTileMap::setTile( int32 x, int32 y, PlatformTile tile )
-    {
-        if ( writeTile( x, y, tile ) )
-            _revision = IdentityToken::make();
-    }
-
     void PlatformTileMap::setTiles( const vector<int2>& listCell, PlatformTile tile )
     {
         bool bChanged = false;
         for ( const int2& cell : listCell )
         {
             bChanged |= writeTile( cell._x, cell._y, tile );
-        }
-        if ( bChanged )
-            _revision = IdentityToken::make();
-    }
-
-    void PlatformTileMap::fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile )
-    {
-        bool bChanged = false;
-        for ( int32 y = minY; y <= maxY; ++y )
-        {
-            for ( int32 x = minX; x <= maxX; ++x )
-            {
-                bChanged |= writeTile( x, y, tile );
-            }
         }
         if ( bChanged )
             _revision = IdentityToken::make();

@@ -612,8 +612,6 @@ namespace sw
          *          Cinemachine 의 Custom Blends 와 같은 순서이다.
          */
         const BlendCurveDef& getBlend( const hashed_string& from, const hashed_string& to ) const;
-        const BlendCurveDef& getDefaultBlend() const { return _defaultBlend; }
-        void                 setDefaultBlend( const BlendCurveDef& blend ) { _defaultBlend = blend; }
 
         /** @brief 상황 표입니다(적은 순서). */
         const vector<CameraContextDef>& getContextList() const { return _listContext; }

@@ -69,24 +69,4 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         _bFailNextWrite = SW_TRUE;
     }
-
-    bool MemoryLocalStoreBackend::modifyEnvelopeByte( const string& slot, size_t offset, uint8 xorMask )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        slotIt = _mapSlot.find( slot );
-        if ( slotIt == _mapSlot.end() || offset >= slotIt->second._envelope.size() )
-            return false;
-        slotIt->second._envelope[offset] ^= xorMask;
-        return true;
-    }
-
-    bool MemoryLocalStoreBackend::findEnvelope( const string& slot, vector<uint8>& outEnvelopeBytes ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        slotIt = _mapSlot.find( slot );
-        if ( slotIt == _mapSlot.end() )
-            return false;
-        outEnvelopeBytes = slotIt->second._envelope;
-        return true;
-    }
 } // namespace sw

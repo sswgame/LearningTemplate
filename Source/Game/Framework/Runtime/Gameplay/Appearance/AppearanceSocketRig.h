@@ -128,8 +128,6 @@ namespace sw
 
         /** @brief 해석된 소켓 테이블입니다. */
         const ResolvedSocketTable& getTable() const { return _table; }
-        /** @brief 몸을 포함한 유닛 수입니다. */
-        uint32 getUnitCount() const { return static_cast<uint32>( _listUnitPart.size() ); }
         /** @brief 유닛의 부품 번호입니다. 몸 유닛도 몸 부품 번호이며, 몸 부품이 없거나 유닛이 없으면 비어 있습니다. */
         optional<uint32> getUnitPart( uint32 unitIndex ) const { return unitIndex < _listUnitPart.size() ? _listUnitPart[unitIndex] : nullopt; }
 

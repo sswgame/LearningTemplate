@@ -236,16 +236,14 @@ namespace sw
         /** @brief 게임이 조건 입력(세계 태그 등)을 바꿨음을 알립니다. 지금 시각에 계획을 모두 다시 세웁니다. */
         void notifyConditionsChanged() { _bConditionsDirty = SW_TRUE; }
 
-        void        setNPCLOD( int32 npcIndex, ScheduleLOD lod );
-        ScheduleLOD getNPCLOD( int32 npcIndex ) const;
-        void        addNPCTag( int32 npcIndex, const TagID& tag );
-        void        removeNPCTag( int32 npcIndex, const TagID& tag );
+        void setNPCLOD( int32 npcIndex, ScheduleLOD lod );
+        void addNPCTag( int32 npcIndex, const TagID& tag );
+        void removeNPCTag( int32 npcIndex, const TagID& tag );
         /**
          * @brief NPC 의 호감도(하트 수 같은 정수 관계 단계)를 정합니다. 조건의 `minAffinity` 와 `maxAffinity` 가 읽습니다. 값이 바뀌면 그 NPC 의 계획을 다시 세웁니다.
          * @details 기본은 0 입니다. 저장 상태에 실립니다(`NPCScheduleSaveState::_affinity`).
          */
-        void  setNPCAffinity( int32 npcIndex, int32 affinity );
-        int32 getNPCAffinity( int32 npcIndex ) const;
+        void setNPCAffinity( int32 npcIndex, int32 affinity );
 
         /** @brief 끼어들기(카탈로그 `<Interrupt>` id)를 쌓습니다. 모르는 id 면 경고하고 false, 이미 있으면 만료만 다시 셉니다. */
         bool pushInterruption( int32 npcIndex, const hashed_string& interruptID );

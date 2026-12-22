@@ -27,6 +27,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -152,7 +153,7 @@ namespace sw
         [[nodiscard]] bool findTargetTile( int32& outX, int32& outY ) const;
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
-        void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         /** @brief 작물 카탈로그를 읽고 밭과 출하함을 새로 만들며, 같은 오브젝트의 판 상태와 플레이어 상태(조종자)의 가방 · 지갑을 엽니다(새 판일 때만 시작 돈과 씨앗을 줍니다). */
@@ -307,5 +308,8 @@ namespace sw
     private:
         PROPERTY( Interface = IHourOfDaySource )
         HourOfDayPort<FarmGameModeComponent> _hourOfDayPort{ *this };
+
+        PROPERTY( Interface = IMinigameResultSource )
+        MinigameResultPort<FarmGameModeComponent> _minigameResultPort{ *this };
     };
 } // namespace sw

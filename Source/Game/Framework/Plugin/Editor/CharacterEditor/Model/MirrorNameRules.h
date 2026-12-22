@@ -57,8 +57,6 @@ namespace sw::editor
          * @details 토큰은 대소문자를 구분한다(`_L` 은 `_l` 과 다른 쌍이다).
          */
         [[nodiscard]] bool findMirrorName( string_view name, string& outMirrorName ) const;
-        /** @brief 가운데 이름(짝이 없는 이름)이면 true 입니다. */
-        bool isCenterName( string_view name ) const;
 
         const vector<MirrorTokenPair>& getPairs() const { return _listPair; }
 

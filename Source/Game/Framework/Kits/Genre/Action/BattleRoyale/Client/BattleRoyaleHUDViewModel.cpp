@@ -37,6 +37,6 @@ namespace sw
     void BattleRoyaleHUDViewModel::setResult( MatchResult result )
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, result == MatchResult::Win );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, result != MatchResult::Ongoing && result != MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, isEndedWithoutWin( result ) );
     }
 } // namespace sw

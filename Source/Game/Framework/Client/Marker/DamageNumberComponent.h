@@ -53,8 +53,6 @@ namespace sw
 
         /** @brief 보일 값을 정합니다. 데미지 이벤트의 입력이며, 음수면 '-' 가 붙습니다. 시작 전이면 시작할 때 그립니다. */
         void setDamageValue( int32 value );
-        /** @brief 보일 값입니다. */
-        int32 getDamageValue() const { return _damageValue; }
         /** @brief 글자 색(알파 포함)을 정합니다. 그리는 불투명도는 이 알파에 `getAlpha()` 를 곱한 값입니다. */
         void setColor( const SRGBColor& color );
         /** @brief 글자 색입니다. */
@@ -62,10 +60,8 @@ namespace sw
         /** @brief 지금 흐림 정도입니다. 1 에서 0 으로 줄어듭니다. */
         float32 getAlpha() const { return _alpha; }
         /** @brief 사라지기까지의 시간입니다. 0 이면 지우지 않고 그대로 두며, 씬에 놓은 견본 숫자가 그렇습니다. */
-        void     setLifeTime( Duration lifeTime ) { _lifeTime = lifeTime < Duration::zero() ? Duration::zero() : lifeTime; }
         Duration getLifeTime() const { return _lifeTime; }
         /** @brief 위로 떠오르는 빠르기(m/s)입니다. 수명이 0 이면 움직이지 않습니다. */
-        void    setFloatSpeed( float32 floatSpeed ) { _floatSpeed = floatSpeed; }
         float32 getFloatSpeed() const { return _floatSpeed; }
 
         /**
@@ -76,9 +72,6 @@ namespace sw
          *          수명 · 빠르기 · 색은 컴포넌트 칸의 C++ 기본값이다.
          */
         static void spawnNumber( const GameObjectManager& manager, const float3& position, int32 value );
-
-        /** @brief 숫자 글 위젯을 반환합니다. 아직 넣지 않았으면 nullptr 이며, 테스트가 글, 색, 불투명도를 읽을 때 씁니다. */
-        const TextWidget* findTextWidget() const;
 
     protected:
         /** @brief 소유 오브젝트가 꺼지면 숫자를 숨깁니다. */

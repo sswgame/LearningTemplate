@@ -245,7 +245,6 @@ namespace sw
         float3 chooseAvatarStart() const;
 
         const HubAvatar*         findAvatar( uint32 avatarID ) const;
-        const HubAvatar*         findAvatarByAccount( uint64 accountID ) const;
         const HubPlacementState* findPlacement( uint32 placementID ) const;
         /** @brief 아바타가 든 파티의 인원입니다. 파티가 없으면 1 입니다. 아바타가 없으면 0 입니다. */
         int32 getPartySize( uint32 avatarID ) const;

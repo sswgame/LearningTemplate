@@ -117,8 +117,6 @@ namespace sw
          *          보는 사람의 조작은 재생 자유 시점(`ReplaySubsystem::setFreeCamera`)이 받는다(언리얼 데모 재생의 관전 컨트롤러 자리).
          */
         static InputSubsystem* findLiveInput( const GameObjectManager& manager );
-        /** @brief 플레이어 조종자가 볼 입력 포획 질의를 바꿉니다. 테스트가 씁니다. nullptr 이면 게임 서비스의 질의를 씁니다. */
-        void setInputCapture( const IInputCaptureQuery* pCapture ) { _pInputCaptureOverride = pCapture; }
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 반환합니다. 없을 수 있습니다(테스트 하네스). */
         const IInputCaptureQuery* findInputCapture() const;
         /** @brief 지금까지 돈 틱 수입니다. 기록과 네트워크 창의 틱 번호로 씁니다. */
@@ -247,7 +245,6 @@ namespace sw
         vector<TComponentHandle<PawnComponent>> _listAutoPossessPawn; ///< 이번 프레임에 자동 빙의할 폰(레지스트리를 도는 동안 오브젝트를 만들지 않게 모은다)
         vector<QueuedPossess>                   _listQueuedPossess;
         InputSubsystem*                         _pInputOverride;
-        const IInputCaptureQuery*               _pInputCaptureOverride;
         ReplayRecorder*                         _pReplayRecorder;        ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
         const ControlIntentHistory*             _pPlaybackHistory;       ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
         SubTickHandle                           _serverTickSource;       ///< 서버 틱을 알리는 틱(없으면 빈 핸들)

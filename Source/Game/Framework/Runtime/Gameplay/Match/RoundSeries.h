@@ -121,7 +121,6 @@ namespace sw
         bool  isFinished() const { return _phase == RoundSeriesPhase::Finished; }
         int32 getRoundIndex() const { return _roundIndex; }
         int32 getRoundTicksRemaining() const { return _roundTicksRemaining; }
-        int32 getIntermissionTicksRemaining() const { return _intermissionTicksRemaining; }
         /** @brief 우승자입니다. 끝나지 않았거나 무승부이면 `kNoWinner` 입니다. */
         int32 getWinner() const { return _winner; }
         int32 getParticipantCount() const { return static_cast<int32>( _listTotal.size() ); }

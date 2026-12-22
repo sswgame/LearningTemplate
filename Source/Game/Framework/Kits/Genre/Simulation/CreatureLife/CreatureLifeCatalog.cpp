@@ -149,18 +149,6 @@ namespace sw
     {
     }
 
-    expected<int32> CreatureLifeCatalog::addHabitat( const HabitatDef& habitat )
-    {
-        const int32 cellCount         = habitat._topology.getCellCount();
-        const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._listCell.size() ) != cellCount;
-        if ( bMalformedHabitat )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the habitat pattern does not fill its topology", habitat._id.c_str() } );
-        const expected<int32> added = _habitatCatalog.tryAdd( habitat );
-        if ( added.has_value() )
-            rebuildHabitatOrder();
-        return added;
-    }
-
     void CreatureLifeCatalog::rebuildHabitatOrder()
     {
         _listHabitatOrder.clear();

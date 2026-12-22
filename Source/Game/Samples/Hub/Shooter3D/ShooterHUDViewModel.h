@@ -39,14 +39,10 @@ namespace sw
         void setCrosshairShown( bool bShown );
         void setHitMarkerShown( bool bShown );
 
-        int32            getHealth() const { return _health; }
-        float32          getHealthRatio() const { return _healthRatio; }
-        int32            getMagazineAmmo() const { return _magazineAmmo; }
-        int32            getReserveAmmo() const { return _reserveAmmo; }
-        const string&    getWeaponName() const { return _weaponName; }
-        const string&    getItemName() const { return _itemName; }
-        WidgetVisibility getCrosshairVisibility() const { return _crosshairVisibility; }
-        WidgetVisibility getHitMarkerVisibility() const { return _hitMarkerVisibility; }
+        int32   getHealth() const { return _health; }
+        float32 getHealthRatio() const { return _healthRatio; }
+        int32   getMagazineAmmo() const { return _magazineAmmo; }
+        int32   getReserveAmmo() const { return _reserveAmmo; }
 
     private:
         PROPERTY( DisplayName = "Health" )

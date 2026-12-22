@@ -4,6 +4,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -394,11 +395,14 @@ namespace sw
 
     void FarmFieldViewComponent::prepareLooks( const FarmGameModeComponent& director, Material* pSoilMaterial, Material* pCropMaterial )
     {
-        const SRGBColor arrSoilColor[] = { _grassSoilColor, _tilledSoilColor, _wateredSoilColor }; // `FarmSoilState` 차례
-        static_assert( SW_COUNT_OF( arrSoilColor ) == static_cast<size_t>( FarmSoilState::Count ) );
-        for ( size_t soilState = 0; soilState < SW_COUNT_OF( arrSoilColor ); ++soilState )
+        static constexpr auto kSoilColorMember = makeKeyedEnumTable<FarmSoilState, SRGBColor FarmFieldViewComponent::*>( {
+            {  FarmSoilState::Grass,   &FarmFieldViewComponent::_grassSoilColor},
+            { FarmSoilState::Tilled,  &FarmFieldViewComponent::_tilledSoilColor},
+            {FarmSoilState::Watered, &FarmFieldViewComponent::_wateredSoilColor},
+        } );
+        for ( size_t soilState = 0; soilState < kSoilColorMember.size(); ++soilState )
         {
-            _arrSoilLook[soilState] = _tintCache.acquire( pSoilMaterial, arrSoilColor[soilState] );
+            _arrSoilLook[soilState] = _tintCache.acquire( pSoilMaterial, this->*kSoilColorMember.data()[soilState] );
         }
         _plainCropLook    = _tintCache.acquire( pCropMaterial, SRGBColor{} );
         _witheredCropLook = _tintCache.acquire( pCropMaterial, _witheredCropColor );

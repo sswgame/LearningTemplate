@@ -27,6 +27,6 @@ namespace sw
     {
         // 비김은 따로 글이 없어 진 글을 보인다(이기지 못한 끝).
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, result == MatchResult::Win );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, result != MatchResult::Ongoing && result != MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, isEndedWithoutWin( result ) );
     }
 } // namespace sw

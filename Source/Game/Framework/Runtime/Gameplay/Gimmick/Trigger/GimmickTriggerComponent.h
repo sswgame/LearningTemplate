@@ -54,8 +54,8 @@ namespace sw
      */
     struct GimmickTriggerImpulse
     {
-        float32 _amount{ 0.0f };      ///< 회로가 받는 값(쌓인 몫 + 새로 완료된 상호작용 수)
-        float32 _pending{ 0.0f };     ///< 읽을 때 쌓여 있던 몫
+        float32 _amount{ 0.0f };      ///< 회로가 받는 값(피해는 쌓인 몫, 사용은 새로 완료된 상호작용 수)
+        float32 _pending{ 0.0f };     ///< 읽을 때 쌓여 있던 몫(피해만)
         uint32  _completedCount{ 0 }; ///< 읽을 때의 `InteractableComponent::getCompletedCount`(사용만)
     };
 } // namespace sw
@@ -64,8 +64,8 @@ namespace sw
 {
     /**
      * @class GimmickTriggerComponent
-     * @brief 겹친 오브젝트 목록(태그로 거름), 쌓이는 충격(피해, 사용), 신호 하나를 담습니다. 틱하지 않습니다.
-     * @details 겹침 목록은 게임 스레드의 겹침 사건이 바꾸고, 회로는 다음 틱에 읽는다. 피해, 사용, 신호는 아무 스레드(병렬 틱)에서 넣어도 되도록
+     * @brief 겹친 오브젝트 목록(태그로 거름), 쌓이는 피해, 상호작용 완료 수, 신호 하나를 담습니다. 틱하지 않습니다.
+     * @details 겹침 목록은 게임 스레드의 겹침 사건이 바꾸고, 회로는 다음 틱에 읽는다. 피해와 신호는 아무 스레드(병렬 틱)에서 넣어도 되도록
      *          원자 값으로 두었고, 회로의 스텝이 소비한다(`peekDamage` · `peekUses` 로 읽고 틱 뒤에 비운다). 겹침 목록은 PROPERTY 이므로 핫 리로드와 플레이 복원을 거쳐도 유지된다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Gimmick Trigger", Tooltip = "Occupants, damage, uses and a signal that gimmick triggers read" )
@@ -103,8 +103,6 @@ namespace sw
 
         /** @brief 피해를 받습니다. 아무 스레드에서 불러도 됩니다. 다음 회로 스텝의 Damage 트리거가 소비합니다. */
         void applyDamage( float32 amount );
-        /** @brief 쓰였음을 알립니다. 상호작용이 완료되면 부르며 아무 스레드에서 불러도 됩니다. 다음 스텝의 Interaction 트리거가 소비합니다. */
-        void notifyUsed();
         /** @brief 신호 값을 정합니다. 원소 상태나 게임 규칙이 넣는 수준이며, Signal 트리거가 읽습니다. */
         void    setSignal( float32 value ) { _signal.store( value, std::memory_order_relaxed ); }
         float32 getSignal() const { return _signal.load( std::memory_order_relaxed ); }
@@ -113,11 +111,11 @@ namespace sw
         float32 consumeDamage();
         /** @brief 쌓인 피해를 비우지 않고 읽습니다(`GimmickTriggerImpulse`). */
         GimmickTriggerImpulse peekDamage() const;
-        /** @brief 쌓인 사용 횟수를 비우지 않고 읽습니다. `notifyUsed` 로 쌓인 것과, 같은 오브젝트의 `InteractableComponent` 가 지난번 이후 완료한 수를 더한 값입니다. */
+        /** @brief 같은 오브젝트의 `InteractableComponent` 가 지난번 이후 완료한 상호작용 수를 읽습니다. */
         GimmickTriggerImpulse peekUses() const;
         /** @brief @p read 로 읽은 피해만큼 비웁니다(읽은 뒤 들어온 것은 남는다). */
         void acknowledgeDamage( const GimmickTriggerImpulse& read );
-        /** @brief @p read 로 읽은 사용 횟수만큼 비웁니다(읽은 뒤 들어온 것은 남는다). */
+        /** @brief @p read 로 읽은 완료 수까지 본 것으로 적습니다(읽은 뒤 완료한 것은 남는다). */
         void acknowledgeUses( const GimmickTriggerImpulse& read );
 
     protected:
@@ -155,8 +153,6 @@ namespace sw
 
         PROPERTY( Transient )
         atomic<float32> _pendingDamage;
-        PROPERTY( Transient )
-        atomic<float32> _pendingUse;
         PROPERTY( Transient )
         atomic<uint32> _seenCompletedCount; ///< 지난번에 읽은 `InteractableComponent::getCompletedCount` 값
         PROPERTY( Transient )

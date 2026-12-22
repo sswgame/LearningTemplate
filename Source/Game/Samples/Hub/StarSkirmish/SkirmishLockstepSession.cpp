@@ -22,9 +22,9 @@ namespace sw
         , _localPlayer{ 0 }
         , _accumulator{ 0.0f }
         , _arrAppliedCount{ 0, 0 }
+        , _peerWatch{}
         , _bPendingInput{ SW_FALSE }
         , _bReportedDesync{ SW_FALSE }
-        , _bPeerJoined{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -73,7 +73,7 @@ namespace sw
         _arrAppliedCount[1] = 0;
         _bPendingInput      = SW_FALSE;
         _bReportedDesync    = SW_FALSE;
-        _bPeerJoined        = SW_FALSE;
+        _peerWatch          = {};
         _listLocalCommand.clear();
         _listPendingInput.clear();
     }
@@ -82,10 +82,8 @@ namespace sw
     {
         if ( _pNetSession == nullptr )
             return false;
-        const bool bPeerInWorld = isActive() && isPeerInWorld();
-        const bool bPeerLeft    = _bPeerJoined != SW_FALSE && bPeerInWorld == false;
-        _bPeerJoined            = bPeerInWorld ? SW_TRUE : _bPeerJoined;
-        const bool bNoFault     = bPeerLeft == false && _bReportedDesync == SW_FALSE;
+        const bool bPeerLeft = _peerWatch.observe( isActive() && isPeerInWorld() );
+        const bool bNoFault  = bPeerLeft == false && _bReportedDesync == SW_FALSE;
         if ( isActive() && bNoFault )
             return false;
         const int32 localPlayer = _localPlayer;
@@ -109,13 +107,7 @@ namespace sw
 
     bool SkirmishLockstepSession::isPeerInWorld() const
     {
-        if ( _pNetSession == nullptr )
-            return false;
-        const INetPeers& peers = _pNetSession->getPeers();
-        if ( peers.isServer() )
-            return peers.getInWorldCount() > 0;
-        // 서버가 다음 씬을 열면 세대가 달라진다 — 그 뒤의 입력은 지난 판의 것이라 서버가 받지 않는다.
-        return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == _session.getMatchID();
+        return _pNetSession != nullptr && NetLockstepPeerWatch::isPeerInWorld( _pNetSession->getPeers(), _session.getMatchID() );
     }
 
     int32 SkirmishLockstepSession::advance( float32 deltaTime, float32 step, SkirmishMatch& match )

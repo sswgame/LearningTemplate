@@ -406,7 +406,7 @@ namespace sw
         // 정의. 코드로 추가한다
         // --------------------------------------------------------------------------
         // 이펙트 · 어빌리티 · 세트의 add 는 `GameCatalog::tryAdd` 다. id(큐는 태그)가 비었으면 `InvalidArgument`, 이미 있으면 `AlreadyExists`(대상은 id)이고 앞 정의를 바꾸지 않는다.
-        // 다시 읽을 때는 `clearDefinitions` 뒤에 더한다. 데이터 읽기는 이 오류를 검사 문맥에 적어(`GameDataXML.DuplicateID`) 그 글의 로드를 실패시킨다.
+        // 데이터 읽기는 이 오류를 검사 문맥에 적어(`GameDataXML.DuplicateID`) 그 글의 로드를 실패시킨다.
 
         /** @brief 이펙트 정의를 추가하고 그 정의를 돌려줍니다. */
         [[nodiscard]] expected<shared_ptr<const AbilityEffectDef>> addEffect( const AbilityEffectDef& def );
@@ -421,12 +421,6 @@ namespace sw
         [[nodiscard]] expected<int32> addCue( const AbilityPresentationDef& def ) { return _cues.tryAdd( def ); }
 
         // --------------------------------------------------------------------------
-        // 데이터. XML 로 읽는다
-        // --------------------------------------------------------------------------
-        /** @brief 정의를 모두 지웁니다. 실행 계산 어휘는 그대로 둡니다. */
-        void clearDefinitions();
-
-        // --------------------------------------------------------------------------
         // 찾기와 만들기
         // --------------------------------------------------------------------------
         shared_ptr<const AbilityEffectDef> findEffect( const hashed_string& effectID ) const;
@@ -435,7 +429,6 @@ namespace sw
         /** @brief @p cueTag 나 그 가장 가까운 조상 태그의 큐 정의입니다. 없으면 nullptr 입니다(그 큐는 연출 없이 이벤트만 나간다). */
         const AbilityPresentationDef* findCue( TagID cueTag ) const;
 
-        uint32 getEffectCount() const { return static_cast<uint32>( _effects.getCount() ); }
         uint32 getAbilityCount() const { return static_cast<uint32>( _abilities.getCount() ); }
         uint32 getAbilitySetCount() const { return static_cast<uint32>( _abilitySets.getCount() ); }
         uint32 getCueCount() const { return static_cast<uint32>( _cues.getCount() ); }

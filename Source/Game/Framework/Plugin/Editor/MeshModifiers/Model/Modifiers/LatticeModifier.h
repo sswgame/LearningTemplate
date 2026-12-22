@@ -70,18 +70,13 @@ namespace sw::editor
         void moveControlPoints( const vector<int32>& listIndex, const float3& delta, bool bMirror, uint32 mirrorAxisIndex );
 
         int32         getControlPointIndex( int32 indexX, int32 indexY, int32 indexZ ) const;
-        int32         getResolutionX() const { return _countX; }
-        int32         getResolutionY() const { return _countY; }
-        int32         getResolutionZ() const { return _countZ; }
         int32         getControlPointCount() const { return static_cast<int32>( _listControlPoint.size() ); }
         const float3& getControlPoint( int32 index ) const { return _listControlPoint[static_cast<size_t>( index )]; }
-        void          setControlPoint( int32 index, const float3& normalizedPosition );
         /** @brief 항등 격자에서 이 제어점이 있을 정규 좌표입니다. */
         float3 getIdentityControlPoint( int32 index ) const;
         /** @brief 쓰는 격자 상자입니다. 저장된 상자가 무효면 @p fallback 입니다. */
         AABB        getEffectiveBox( const AABB& fallback ) const;
         const AABB& getBox() const { return _box; }
-        void        setBox( const AABB& box ) { _box = box; }
 
     protected:
         void onFitToBounds( const AABB& modifierBounds ) override;

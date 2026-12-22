@@ -412,12 +412,12 @@ namespace sw
     }
 
     void AppearanceSelection::applySelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
-                                              const IAppearanceUnlockQuery* pUnlockQuery, ExpandedAppearance& outSpec, AppearanceSelectionReport& outReport )
+                                              ExpandedAppearance& outSpec, AppearanceSelectionReport& outReport )
     {
         using Internal = AppearanceSelectionInternal;
         outReport      = AppearanceSelectionReport{};
 
-        // 슬롯의 기본값(지워졌거나 잠긴 아이템이 돌아갈 값)은 기준 프리셋의 것이다.
+        // 슬롯의 기본값(지워진 아이템이 돌아갈 값)은 기준 프리셋의 것이다.
         ExpandedAppearance baseSpec = current;
         const bool         bBaseKnown =
             selection._basePresetID.empty() == false && database.getPresets().expand( selection._basePresetID, selection._seed, database.getSlotCatalog(), database.getSets(), database.getSchemas(), baseSpec );
@@ -504,12 +504,10 @@ namespace sw
             AppearanceSlotRequest        accepted    = request;
             if ( request._itemID.empty() == false )
             {
-                const bool bMissing = itemCatalog.find( request._itemID ) == nullptr;
-                const bool bLocked  = bMissing == false && pUnlockQuery != nullptr && pUnlockQuery->isItemUnlocked( request._itemID ) == false;
-                if ( bMissing || bLocked )
+                if ( itemCatalog.find( request._itemID ) == nullptr )
                 {
-                    Internal::addFallback( outReport, request._slot, request._itemID, defaultItem, bMissing ? AppearanceFallbackReason::MissingItem : AppearanceFallbackReason::LockedItem );
-                    // 슬롯을 통째로 되돌린다 - 형상 변경이 남으면 잠긴 아이템의 외형이 기본 아이템 위에 그대로 보인다
+                    Internal::addFallback( outReport, request._slot, request._itemID, defaultItem, AppearanceFallbackReason::MissingItem );
+                    // 슬롯을 통째로 되돌린다 - 형상 변경이 남으면 지워진 아이템의 외형이 기본 아이템 위에 그대로 보인다
                     accepted       = pBaseSlot != nullptr ? *pBaseSlot : AppearanceSlotRequest{};
                     accepted._slot = request._slot;
                 }
@@ -606,10 +604,10 @@ namespace sw
     }
 
     void AppearanceSelection::previewSelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
-                                                const IAppearanceUnlockQuery* pUnlockQuery, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport )
+                                                ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport )
     {
         ExpandedAppearance previewSpec;
-        applySelection( database, selection, current, pUnlockQuery, previewSpec, outReport );
+        applySelection( database, selection, current, previewSpec, outReport );
         ResolvedAppearance::resolve( database, previewSpec, outResolved );
     }
 
