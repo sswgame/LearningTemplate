@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -386,9 +387,7 @@ namespace sw::editor
             {
                 case BufferViewScalar::Float:
                 {
-                    float32 value = 0.0f;
-                    Memory::copy( &value, &bits, sizeof( value ) );
-                    cell.appendFormat( "%.6g", static_cast<float64>( value ) );
+                    cell.appendFormat( "%.6g", static_cast<float64>( BitUtil::bitsToFloat( bits ) ) );
                     break;
                 }
                 case BufferViewScalar::Int:

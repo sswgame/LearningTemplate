@@ -920,6 +920,9 @@ namespace sw
         /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
         [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
 
+        /** @brief 선언한 입력(`_listResolvedInput`) 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
+        [[nodiscard]] const ResolvedAttachment* findInputByRole( EngineTextureRole role ) const;
+
         /**
          * @brief 이름 바인딩 컴퓨트 패스가 쓰는 루트 상수 칸 수입니다(크기 둘 + 출력 + 이름 칸). 로드 검증과 실행이 같은 차례를 이 값 하나로 본다.
          */

@@ -239,8 +239,7 @@ namespace sw
         return ContainerUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
         {
             const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
-            return bPass && ( requiredInput == EngineTextureRole::Invalid || ContainerUtil::containsIf( pass._listResolvedInput, [requiredInput]( const RenderGraphPassDesc::ResolvedAttachment& input )
-            { return input._role == requiredInput; } ) );
+            return bPass && ( requiredInput == EngineTextureRole::Invalid || pass.findInputByRole( requiredInput ) != nullptr );
         } );
     }
 
@@ -1173,9 +1172,7 @@ namespace sw
                                          sourcePath, pass._name );
                         ++issueCount;
                     }
-                    const bool bInputRole = ContainerUtil::containsIf( pass._listResolvedInput, [historyRole]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                    { return input._role == historyRole; } );
-                    if ( historyRole != EngineTextureRole::Invalid && bInputRole )
+                    if ( historyRole != EngineTextureRole::Invalid && pass.findInputByRole( historyRole ) != nullptr )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleIsInput", "[%#] pass '%#': history role %# is also an input role - the history would replace that input",
                                          sourcePath, pass._name, getEngineTextureRoleName( historyRole ) );
@@ -1788,9 +1785,7 @@ namespace sw
                     for ( uint32 requiredIndex = 0; requiredIndex < pContract->_requiredCount; ++requiredIndex )
                     {
                         const EngineTextureRole required = pContract->_arrRequired[requiredIndex];
-                        const bool              bFound   = ContainerUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                                       { return input._role == required; } );
-                        if ( bFound )
+                        if ( pass.findInputByRole( required ) != nullptr )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassRequiredInputRole", "[%#] pass '%#' (%#): required input (role %#) is not declared - the shader reads kInvalidIndex",
                                          sourcePath, pass._name, getEnumName( pass._type ), getEngineTextureRoleName( required ) );
@@ -2102,8 +2097,7 @@ namespace sw
                 {
                     if ( pass._type != RenderPassKind::SSAO )
                         continue;
-                    const bool bGBufferNormal = ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
-                    { return input._role == EngineTextureRole::GBufferNormal; } );
+                    const bool bGBufferNormal = pass.findInputByRole( EngineTextureRole::GBufferNormal ) != nullptr;
                     const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, kAmbientOcclusionNormalFromDepthDefine );
                     if ( bGBufferNormal != bFromDepth )
                         continue;

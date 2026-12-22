@@ -150,12 +150,8 @@ namespace sw
     {
         if ( &passDesc != _pipeline.findTonemapPass() || view._autoExposureHistory.isWritten() == false )
             return;
-        const TransientAttachmentPool::Attachment* pSource = nullptr;
-        for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
-        {
-            if ( input._role == EngineTextureRole::SourceColor )
-                pSource = &view._transientPool.find( input._attachment );
-        }
+        const RenderGraphPassDesc::ResolvedAttachment* pInput  = passDesc.findInputByRole( EngineTextureRole::SourceColor );
+        const TransientAttachmentPool::Attachment*     pSource = pInput != nullptr ? &view._transientPool.find( pInput->_attachment ) : nullptr;
         // 톤맵하는 패스는 원본이 필수 입력이다(계약) — 이번 프레임에 없으면 그 패스도 그리지 못한다.
         if ( pSource == nullptr || pSource->_texture == nullptr )
             return;

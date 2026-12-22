@@ -2,8 +2,8 @@
 
 #include "Engine/Renderer/Lighting/LightGrid.h"
 
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 
@@ -17,14 +17,6 @@ namespace sw
         {
             /** @brief 행벡터 규약으로 점을 클립 공간으로 옮깁니다(셰이더 `mul( float4( p, 1 ), m )`). */
             static float4 computeClip( const float3& position, const float4x4& matrix ) { return float4::transform( float4{ position._x, position._y, position._z, 1.0f }, matrix ); }
-
-            /** @brief 실수 비트를 단어로 담습니다. */
-            static uint32 makeFloatWord( float32 value )
-            {
-                uint32 word = 0;
-                Memory::copy( &word, &value, sizeof( word ) );
-                return word;
-            }
         };
     } // namespace
 } // namespace sw
@@ -126,7 +118,6 @@ namespace sw
 
     bool LightGrid::populate( const float4x4& viewProj, const GPULight* pLight, uint32 lightCount )
     {
-        using Internal = LightGridInternal;
         namespace grid = shaderslot::lightgrid;
         _listWord.clear();
         _listRangeScratch.clear();
@@ -207,8 +198,8 @@ namespace sw
         _listWord[grid::kWordDimY]        = shaderslot::lightgrid::kDimY;
         _listWord[grid::kWordDimZ]        = shaderslot::lightgrid::kDimZ;
         _listWord[grid::kWordPerspective] = _slicing._bPerspective == SW_TRUE ? 1u : 0u;
-        _listWord[grid::kWordNearDepth]   = Internal::makeFloatWord( _slicing._nearDepth );
-        _listWord[grid::kWordSliceScale]  = Internal::makeFloatWord( _slicing._sliceScale );
+        _listWord[grid::kWordNearDepth]   = BitUtil::floatToBits( _slicing._nearDepth );
+        _listWord[grid::kWordSliceScale]  = BitUtil::floatToBits( _slicing._sliceScale );
         _listWord[grid::kWordGlobalCount] = globalCount;
         _listWord[grid::kWordClusterBase] = clusterBase;
         _listWord[grid::kWordIndexBase]   = indexBase;
