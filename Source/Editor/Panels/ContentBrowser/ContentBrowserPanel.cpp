@@ -296,9 +296,11 @@ namespace sw::editor
         subject._pPopupID  = "AssetCtx";
         subject._kind      = EditorCommandTargetKind::Asset;
         subject._hoveredID = EditorDragPayload::registerAssetID( entry._relativePath );
+        vector<uint64> listSelectedID;
         if ( _model.getSelectedAssetPath().empty() == false )
-            subject._listSelectedID.push_back( EditorDragPayload::registerAssetID( EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() ) ) );
-        subject._selectOnly = &ContentBrowserPanelInternal::selectOnlyAsset;
+            listSelectedID.push_back( EditorDragPayload::registerAssetID( EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() ) ) );
+        subject._pListSelectedID = &listSelectedID;
+        subject._selectOnly      = &ContentBrowserPanelInternal::selectOnlyAsset;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }
 

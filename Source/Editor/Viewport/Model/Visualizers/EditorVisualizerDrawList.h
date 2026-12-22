@@ -113,6 +113,11 @@ namespace sw::editor
     {
         /** @brief 꺾은선이 선분을 내는 가장 적은 점 수입니다. */
         static constexpr uint32 kMinLoopPointCount = 2;
+        /**
+         * @brief 선택한 오브젝트마다 선 도형(선택 상자 · 선언형 모양)을 내는 상한입니다. 그 뒤의 선택은 감싸는 상자 하나로 그립니다.
+         * @details shortcut: CPU 선분은 선택 수에 비례해 8000 개 선택이면 선택 상자만 96,000 개다. 선택 전부의 윤곽이 필요해지면 상용 엔진처럼 GPU 외곽선 패스로 바꾼다.
+         */
+        static constexpr uint32 kMaxDrawnSelectionCount = 256;
 
         vector<EditorVisualizerLine>      _listLine;
         vector<EditorVisualizerText>      _listText;

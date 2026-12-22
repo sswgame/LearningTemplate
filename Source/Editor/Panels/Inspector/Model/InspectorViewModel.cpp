@@ -18,6 +18,7 @@
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -255,6 +256,7 @@ namespace sw::editor
 
     void InspectorViewModel::gather( InspectorViewState& outState )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.inspector.gather" );
         using Internal = InspectorViewModelInternal;
         // 저장 파일은 처음 그릴 때 읽는다. 패널을 만들 때는 에디터 상태 폴더가 아직 정해지지 않았을 수 있다.
         if ( _bFavoritesLoaded == SW_FALSE )
