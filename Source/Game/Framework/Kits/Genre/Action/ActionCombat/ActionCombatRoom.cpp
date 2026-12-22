@@ -30,6 +30,15 @@ namespace sw
 
         struct ActionCombatRoomInternal
         {
+            /** @brief 룸 평면 (x, y) 의 중심 · 반경을 충돌 판정의 상자(XZ 평면, 높이 1)로 만듭니다. 플레이어 · 적 · 탄의 상자가 모두 이 모양입니다. */
+            [[nodiscard]] static AABB makeRoomBox( float32 x, float32 y, float32 radius )
+            {
+                return AABB{
+                    float3{x - radius, 0.0f, y - radius},
+                    float3{x + radius, 1.0f, y + radius}
+                };
+            }
+
             /**
              * @brief 이 행동 유형이 플레이어 쪽으로 움직이는지 반환합니다.
              * @details 벽 · 높이가 없는 방에서는 근접 순찰 · 비행 추적 · 돌진이 모두 같은 추적이다. 사격수는 제자리에서 쏜다(속도 칸이 있어도 움직이지 않는다).
@@ -245,12 +254,7 @@ namespace sw
 
     AABB ActionCombatRoom::computeProjectileBounds( const ProjectileState& projectile )
     {
-        const float3& position = projectile._position;
-        const float32 radius   = projectile._radius;
-        return AABB{
-            float3{position._x - radius, 0.0f, position._y - radius},
-            float3{position._x + radius, 1.0f, position._y + radius}
-        };
+        return ActionCombatRoomInternal::makeRoomBox( projectile._position._x, projectile._position._y, projectile._radius );
     }
 
     void ActionCombatRoom::spawnMonster( const hashed_string& monsterID, const float2& position )
@@ -428,31 +432,19 @@ namespace sw
 
     AABB ActionCombatRoom::computeCombatantBounds( const Combatant& combatant ) const
     {
-        const float32 radius = _listMonsterDef[combatant._defIndex]._stats._radius;
-        return AABB{
-            float3{combatant._position._x - radius, 0.0f, combatant._position._y - radius},
-            float3{combatant._position._x + radius, 1.0f, combatant._position._y + radius}
-        };
+        return ActionCombatRoomInternal::makeRoomBox( combatant._position._x, combatant._position._y, _listMonsterDef[combatant._defIndex]._stats._radius );
     }
 
     AABB ActionCombatRoom::playerHurtBox( float32 x, float32 y ) const
     {
-        const float32 radius = _settings._playerRadius;
-        return AABB{
-            float3{x - radius, 0.0f, y - radius},
-            float3{x + radius, 1.0f, y + radius}
-        };
+        return ActionCombatRoomInternal::makeRoomBox( x, y, _settings._playerRadius );
     }
 
     AABB ActionCombatRoom::playerAttackBox( float32 x, float32 y, FacingDirection facing ) const
     {
-        const float32 radius  = _settings._attackRadius;
         const float32 centerX = x + _settings._attackReach * static_cast<float32>( FacingDirectionInfo::getStepX( facing ) );
         const float32 centerY = y + _settings._attackReach * static_cast<float32>( FacingDirectionInfo::getStepY( facing ) );
-        return AABB{
-            float3{centerX - radius, 0.0f, centerY - radius},
-            float3{centerX + radius, 1.0f, centerY + radius}
-        };
+        return ActionCombatRoomInternal::makeRoomBox( centerX, centerY, _settings._attackRadius );
     }
 
     void ActionCombatRoom::serializeState( StateIO& io )
