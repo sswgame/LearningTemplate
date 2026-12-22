@@ -194,6 +194,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentPoolTableGivesOneEntryPerType )
     SW_EXPECT_TRUE( table.getOrCreate( pType, kSize, kAlign ) == pEntry );
     SW_EXPECT_TRUE( table.getOrCreate( nullptr, kSize, kAlign ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), table.getEntries().size() );
+    SW_EXPECT_TRUE( pEntry->_pType == nullptr ); // 버킷에 넣은 것이 없으면 타입 포인터를 쥐지 않는다
     table.clearPools();
 }
 
@@ -206,12 +207,17 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentBucketEmptiesWhenItsObjectIsDestroyed
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Bucketed" ) );
     SW_REQUIRE_NOT_NULL( pObject->addComponent<TickModeMainTestComponent>() );
+    const auto countVisited = [&manager]()
+    {
+        uint32 visitedCount = 0;
+        manager.forEachComponentOfType<TickModeMainTestComponent>( SceneIterationTestAccess::getKey(), [&visitedCount]( TickModeMainTestComponent* ) { ++visitedCount; } );
+        return visitedCount;
+    };
+    SW_REQUIRE_EQUAL( 1u, countVisited() ); // 순회가 버킷을 본다 — 아래 0 이 빈 순회가 아니다
 
     manager.destroyGameObject( pObject );
     manager.update( GameSeconds{ kFrameSeconds } );
-    uint32 remainingCount = 0;
-    manager.forEachComponentOfType<TickModeMainTestComponent>( SceneIterationTestAccess::getKey(), [&remainingCount]( TickModeMainTestComponent* ) { ++remainingCount; } );
-    SW_EXPECT_EQUAL( 0u, remainingCount );
+    SW_EXPECT_EQUAL( 0u, countVisited() );
 }
 
 /**
@@ -220,11 +226,10 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentBucketEmptiesWhenItsObjectIsDestroyed
  */
 SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot )
 {
-    constexpr uint64  kSlotCount = 1ull << 22;
     GameObjectManager manager;
     GameObject*       pFirst  = manager.createGameObject( hashed_string( "SlotOwner" ) );
-    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "SlotSharer" ), pFirst->getObjectID() + kSlotCount );
-    SW_REQUIRE_EQUAL( pFirst->getObjectID() + kSlotCount, pSecond->getObjectID() );
+    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "SlotSharer" ), pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount );
+    SW_REQUIRE_EQUAL( pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount, pSecond->getObjectID() );
     SW_EXPECT_TRUE( manager.findGameObjectByID( pFirst->getObjectID() ) == pFirst );
     SW_EXPECT_TRUE( manager.findGameObjectByID( pSecond->getObjectID() ) == pSecond );
     SW_EXPECT_TRUE( manager.resolveGameObject( pSecond->getHandle() ) == pSecond );
@@ -243,11 +248,10 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot
  */
 SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgain )
 {
-    constexpr uint64  kSlotCount = 1ull << 22;
     GameObjectManager manager;
     GameObject*       pFirst  = manager.createGameObject( hashed_string( "IterOwner" ) );
-    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "IterSharer" ), pFirst->getObjectID() + kSlotCount );
-    SW_REQUIRE_EQUAL( pFirst->getObjectID() + kSlotCount, pSecond->getObjectID() ); // 같은 칸이라 넘침 맵 찾기(잠그는 길)를 탄다
+    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "IterSharer" ), pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount );
+    SW_REQUIRE_EQUAL( pFirst->getObjectID() + GameObjectRegistry::ObjectIDTable::kSlotCount, pSecond->getObjectID() ); // 같은 칸이라 넘침 맵 찾기(잠그는 길)를 탄다
     manager.update( GameSeconds{ kFrameSeconds } );
 
     uint32 visitCount = 0;

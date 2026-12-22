@@ -178,6 +178,23 @@ namespace sw
             const IterationScope*     _pOuter; ///< 이 스레드에서 바깥에 열린 범위(다른 저장소를 도는 콜백 안에서 또 돌 때)
         };
         /**
+         * @struct ObjectIDKey
+         * @brief id 표(`ObjectIDTable`)의 키 정책입니다. 칸 수는 4096 × 1024 = 2^22(청크 상한 32 MB)이고 키는 오브젝트 id 입니다.
+         * @details 핸들 해석(`resolveComponent`)이 프레임당 오브젝트 수만큼 일어난다. 매번 `_mutex` 를 공유 잠금하고 해시 맵을 찾으면
+         *          큐브 20,000 개 벤치에서 호출당 110 ns, 프레임당 2.2 ms 가 들어 잠금 없는 칸 표에 둔다. id 범위를 넓히면(2 단 디렉터리)
+         *          지나간 id 범위마다 청크가 남아 메모리가 스폰 수에 비례해 늘어나서 칸은 id 의 아래 비트로 고른다(`SlotKeyedBy`).
+         */
+        struct ObjectIDKey
+        {
+            static constexpr uint32 kChunkSize = 4096;
+            static constexpr uint32 kMaxChunk  = 1024;
+            /** @brief 오브젝트의 id 입니다. 표의 찾기는 이 TU(GameObjectRegistry.cpp)에서만 부르므로 몸체를 .cpp 에 둔다(헤더가 GameObject.h 를 읽지 않게). */
+            static uint64 getKey( const GameObject& object );
+        };
+        /** @brief 테스트가 칸 수(`kSlotCount`)를 손으로 적지 않고 여기서 읽으려고 공개다. */
+        using ObjectIDTable = SlotHandleTable<GameObject*, SlotTableSync::External, void, SlotKeyedBy<ObjectIDKey>>;
+
+        /**
          * @brief 매니저의 다른 단위를 받아 만듭니다. 받은 참조는 매니저가 함께 소유하므로 이 타입보다 오래 삽니다.
          * @param manager 만든 오브젝트의 소유 매니저이자, 컴포넌트 등록 해제(`onUnregister`)가 받는 매니저
          * @param tickScheduler 지운 컴포넌트와 오브젝트를 알릴 틱 레지스트리의 주인(이미 만들어져 있어야 한다)
@@ -346,22 +363,6 @@ namespace sw
             uint32                               _nextSuffix{ 2 }; ///< 빈 번호가 없을 때 쓸 다음 새 번호다. 첫 중복은 `_2` 이다
             IDAllocator<uint32, IDPolicy::Reuse> _freeSuffix{};    ///< 지운 오브젝트가 반납한 번호 목록이다
         };
-
-        /**
-         * @struct ObjectIDKey
-         * @brief id 표(`ObjectIDTable`)의 키 정책입니다. 칸 수는 4096 × 1024 = 2^22(청크 상한 32 MB)이고 키는 오브젝트 id 입니다.
-         * @details 핸들 해석(`resolveComponent`)이 프레임당 오브젝트 수만큼 일어난다. 매번 `_mutex` 를 공유 잠금하고 해시 맵을 찾으면
-         *          큐브 20,000 개 벤치에서 호출당 110 ns, 프레임당 2.2 ms 가 들어 잠금 없는 칸 표에 둔다. id 범위를 넓히면(2 단 디렉터리)
-         *          지나간 id 범위마다 청크가 남아 메모리가 스폰 수에 비례해 늘어나서 칸은 id 의 아래 비트로 고른다(`SlotKeyedBy`).
-         */
-        struct ObjectIDKey
-        {
-            static constexpr uint32 kChunkSize = 4096;
-            static constexpr uint32 kMaxChunk  = 1024;
-            /** @brief 오브젝트의 id 입니다. 표의 찾기는 이 TU(GameObjectRegistry.cpp)에서만 부르므로 몸체를 .cpp 에 둔다(헤더가 GameObject.h 를 읽지 않게). */
-            static uint64 getKey( const GameObject& object );
-        };
-        using ObjectIDTable = SlotHandleTable<GameObject*, SlotTableSync::External, void, SlotKeyedBy<ObjectIDKey>>;
 
         /** @brief 구조 세대의 시작 값에서 오브젝트 id 를 올려 둘 비트 수입니다(`getStructureGeneration`). */
         static constexpr uint32 kStructureGenerationShift = 24;
