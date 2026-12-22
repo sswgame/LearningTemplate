@@ -119,9 +119,9 @@ namespace sw
          * @details 조건이 다시 맞으면 숨김을 해제하는 것도 여기서 한다.
          */
         EquipResult settleConditions( vector<EquipmentSlot>& inoutListSlot, bool bAllowRefuse, vector<InventorySlot>& outListRemoved ) const;
-        /** @brief 슬롯 @p slotIndex 에 @p item 을 둔 테스트용 상태를 만들고 판정합니다. */
+        /** @brief 슬롯 @p slotIndex 에 @p item 을 둔 시험 상태를 만들고 판정합니다. */
         EquipResult makeTrialEquip( const optional<int32>& foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outListSlot, vector<InventorySlot>& outListRemoved ) const;
-        /** @brief 테스트용 상태를 실제 상태로 반영하고, 실제로 바뀌었으면 버전을 올립니다. */
+        /** @brief 시험해 본 상태를 실제 상태로 반영하고, 실제로 바뀌었으면 버전을 올립니다. */
         void commitSlots( vector<EquipmentSlot>&& listSlot );
 
     private:

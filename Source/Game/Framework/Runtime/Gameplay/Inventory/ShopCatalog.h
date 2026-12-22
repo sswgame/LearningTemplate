@@ -272,7 +272,7 @@ namespace sw
         const ShopState* findRuntime( const hashed_string& shopID ) const;
 
         /**
-         * @brief 가게마다 런타임 상태(가게 id, 재고, 시세, 사들이지 않는 분류, 가격 배율, 재입고 후 지난 날, 되사기 목록)를 씁니다. 카탈로그는 `initialize` 가 받은 것이므로 저장하지 않습니다.
+         * @brief 가게마다 런타임 상태(가게 id, 재고, 시세, 사들이지 않는 분류, 가격 배율, 재입고 후 지난 날, 되사기 목록)를 씁니다. 카탈로그는 생성자가 받은 것이므로 저장하지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
