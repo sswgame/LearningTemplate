@@ -32,7 +32,7 @@ namespace sw
     /**
      * @struct EnumUtil
      * @brief 비트플래그로 쓰는 enum class 를 다루는 컴파일 타임 도우미입니다.
-     * @details `TypeRegistry::hasFlag<E>()` 와 달리 리플렉션 레지스트리를 조회하지 않아 자주 도는 경로에서도 부담이 없습니다.
+     * @details 리플렉션 레지스트리를 조회하지 않아 자주 도는 경로에서도 부담이 없습니다.
      *          기반 정수 타입의 비트 연산만 하고 전부 constexpr 이라 컴파일 타임에 계산될 수 있습니다. ENUM(Flags) 로
      *          선언했는지와 관계없이 아무 enum class 에나 쓸 수 있습니다.
      */
