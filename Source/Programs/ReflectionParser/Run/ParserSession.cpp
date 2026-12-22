@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Programs/ReflectionParser/Run/ParserSession.h"
+
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
@@ -9,7 +11,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
-#include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
 // Layout 칸의 멤버 목록 — `f32(_x,_y)` 는 토큰 붙이기로 `SW_BUILTIN_LAYOUT_MEMBERS_f32(_x,_y)` 가 되어 `"_x,_y"` 를 낸다(모양은 `SW_BUILTIN_LAYOUT_KIND_*`).
@@ -29,7 +30,7 @@ namespace sw
          * @details 표는 X-macro 로 펼쳐 상수 배열이 된다. 모르는 Layout 철자 · 컨테이너 종류 · 역할 이름은 펼친 식이 컴파일되지 않고, 칸끼리의 규칙은 아래 `static_assert` 가 본다.
          *          틀린 줄은 파서 빌드가 멈춰 생성 코드가 틀린 표로 나가지 않는다(언리얼 UHT 가 엔진 형식 표를 코드로 드는 것과 같은 자리).
          */
-        struct ParserSessionBuiltinsInternal
+        struct ParserSessionInternal
         {
             // Roles 칸 철자(`Interp|State` · `State|Fixed`)를 식으로 읽게 하는 비트입니다. TYPE 줄은 Interp · State, CONTAINER 줄은 State · Fixed 만 받는다.
             static constexpr uint32 None   = 0;
@@ -182,7 +183,7 @@ namespace sw
             }
         };
 
-        using Builtins = ParserSessionBuiltinsInternal;
+        using Builtins = ParserSessionInternal;
 
         static_assert( Builtins::areAllValid( Builtins::kArrTypeRow, &Builtins::isValidTypeRow ), "a ReflectBuiltins.xxx TYPE row breaks a column rule (isValidTypeRow)" );
         static_assert( Builtins::areAllValid( Builtins::kArrContainerRow, &Builtins::isValidContainerRow ), "a ReflectBuiltins.xxx CONTAINER row breaks a column rule (isValidContainerRow)" );

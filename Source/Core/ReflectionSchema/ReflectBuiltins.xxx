@@ -3,7 +3,7 @@
  * @brief 기본 타입 · 컨테이너의 단일 등록표입니다. 엔진과 ReflectionParser 가 모두 X-macro 로 include 합니다.
  * @details
  * - 파서가 Foundation 헤더를 보지 못해(가드 `reflectionparser`) 표는 Core 의 스키마 자리에 둔다. 칸은 철자 · 식으로만 쓰여 Core 가 엔진 형식을 몰라도 된다.
- * - 칸 규칙(아래)은 파서가 컴파일 때 `static_assert` 로 본다(`ParserSessionBuiltins.cpp`). 틀린 줄은 파서 빌드를 멈춘다.
+ * - 칸 규칙(아래)은 파서가 컴파일 때 `static_assert` 로 본다(`ParserSession.cpp`). 틀린 줄은 파서 빌드를 멈춘다.
  * - 직접 만든 타입: REFLECT() / REFLECT_CONTAINER() 를 쓰고, 여기 넣지 않습니다.
  * - 손댈 수 없는 타입(sw::vector, int …): 이 파일에 한 번만 적습니다.
  * - Serialize/RPC/TypeRegistry: include 하기 전에 SW_REFLECT_BUILTIN_* 를 정의하면 여러 번 include 할 수 있습니다

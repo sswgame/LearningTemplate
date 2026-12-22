@@ -63,14 +63,7 @@ namespace sw
         uint8                  _bPacked  : 1; ///< 글 처리기가 `packed` 다
         [[maybe_unused]] uint8 _reserved : 7;
 
-        BuiltinTypeTraits()
-            : _listMember{}
-            , _layout{ ReflectBuiltinLayout::None }
-            , _roles{ ReflectBuiltinRole::None }
-            , _bPacked{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
+        BuiltinTypeTraits();
 
         bool hasRole( const ReflectBuiltinRole role ) const { return EnumUtil::hasFlag( _roles, role ); }
     };
@@ -139,7 +132,7 @@ namespace sw
 
         /** @brief 정규 이름(`array` · `vector` …)이 같은 규칙입니다. 없으면 nullptr 입니다. */
         const ContainerTypeRule* findByMatch( string_view match ) const;
-        /** @brief 래퍼 줄기(`Vector` · `Array` …)가 같은 첫 규칙입니다. 같은 줄기의 규칙은 종류 · 역할이 같다(파서 빌드의 `static_assert`, `ParserSessionBuiltins.cpp`). 없으면 nullptr 입니다. */
+        /** @brief 래퍼 줄기(`Vector` · `Array` …)가 같은 첫 규칙입니다. 같은 줄기의 규칙은 종류 · 역할이 같다(파서 빌드의 `static_assert`, `ParserSession.cpp`). 없으면 nullptr 입니다. */
         const ContainerTypeRule* findByWrapperStem( string_view wrapperStem ) const;
 
         /**

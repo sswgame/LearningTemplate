@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/span.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/Serialization/ReadLimits.h"
@@ -166,12 +167,7 @@ namespace sw
             {
                 if ( row._pAllowedText == nullptr || value.empty() )
                     return true;
-                for ( uint32 index = 0; index < row._allowedTextCount; ++index )
-                {
-                    if ( row._pAllowedText[index] == value )
-                        return true;
-                }
-                return false;
+                return VectorUtil::contains( span<const string_view>( row._pAllowedText, row._allowedTextCount ), value );
             }
 
             /** @brief 단계 하나를 읽습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */

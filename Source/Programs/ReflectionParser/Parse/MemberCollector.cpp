@@ -212,7 +212,7 @@ namespace sw
                     result->_bIntegerMath   = pTraits->_layout == ReflectBuiltinLayout::Int32 ? SW_TRUE : SW_FALSE;
                     return result;
                 }
-                // 각은 메모리가 라디안 float32 하나다 — 압축 타입 표시보다 먼저 float32 칸으로 분류한다(경계 변환은 `LayoutSchemaEmitStateInternal::emitProperty`).
+                // 각은 메모리가 라디안 float32 하나다 — 압축 타입 표시보다 먼저 float32 칸으로 분류한다(경계 변환은 `LayoutSchemaGeneratorInternal::emitProperty`).
                 if ( pTraits->_layout == ReflectBuiltinLayout::Angle )
                 {
                     result->_kind   = LayoutValueKind::Float32;

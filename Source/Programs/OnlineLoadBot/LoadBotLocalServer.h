@@ -20,7 +20,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
-#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 namespace sw
 {
@@ -69,8 +68,7 @@ namespace sw
         /** @brief 호스트 틱 · 서버 등록 하트비트입니다. @p now 는 서비스 시각(실제 실행은 UTC 밀리초, 테스트는 가짜 시각) — 캐시 만료도 이 시각으로 측정한다. */
         void update( UnixMilliseconds now );
 
-        OnlineServiceHost& getHost();
-        uint16             getListenPort() const;
+        uint16 getListenPort() const;
 
         /** @brief 저장소를 감사합니다(`runLedgerAudit`). 서버가 서지 않았으면 오류입니다. */
         [[nodiscard]] expected<LedgerAuditReport> readLedgerAudit();

@@ -299,6 +299,14 @@ namespace sw
                 return b.toString();
             }
 
+            /** @brief 리플렉션 타입이 없는 입력의 산출물 글입니다(.gen.cpp · .cpp.gen.inl 공통). */
+            static string makeNoTypesText( const string& sourceFilePath )
+            {
+                CodeEmitBuffer buffer;
+                buffer.appendFormat( "// No reflected types found in %#\n", sourceFilePath );
+                return buffer.toString();
+            }
+
             /**
              * @brief 열거형 하나를 불투명(opaque) 선언으로 앞세웁니다.
              * @details `namespace sw::editor { enum class EditorPanelFlags : unsigned char; }` 형태입니다.
@@ -336,13 +344,10 @@ namespace sw
 
     string CodeGenerator::makeSourceText() const
     {
-        CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
-        {
-            buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return buffer.toString();
-        }
+            return CodeGeneratorInternal::makeNoTypesText( _sourceFilePath );
 
+        CodeEmitBuffer buffer;
         emitFileHeader( buffer );
         emitRegistrationBody( buffer );
         return buffer.toString();
@@ -350,13 +355,10 @@ namespace sw
 
     string CodeGenerator::makeInlineText() const
     {
-        CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
-        {
-            buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return buffer.toString();
-        }
+            return CodeGeneratorInternal::makeNoTypesText( _sourceFilePath );
 
+        CodeEmitBuffer buffer;
         // 원본을 include 하지 않는다. 이 파일은 원본(.cpp)의 끝에서 그 .cpp 안으로 들어간다.
         buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
         // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.

@@ -190,6 +190,15 @@ namespace sw
 
 namespace sw
 {
+    BuiltinTypeTraits::BuiltinTypeTraits()
+        : _listMember{}
+        , _layout{ ReflectBuiltinLayout::None }
+        , _roles{ ReflectBuiltinRole::None }
+        , _bPacked{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
     vector<string> TypeSpelling::splitCommaRespectingAngles( string_view inner )
     {
         return StringUtil::splitToStrings( inner, ",", { ._bTrim = true, ._bDropEmpty = true, ._bracketPairs = "<>()" } );

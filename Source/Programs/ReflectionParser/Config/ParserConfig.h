@@ -130,10 +130,11 @@ namespace sw
          */
         static void printUsage();
 
-        /** @brief 대상 인자가 있으면 true, 없으면 이유를 알리고 false 입니다. */
-        [[nodiscard]] bool hasTargetArgs() const;
-
         /** @brief ReflectBuiltins.gen.cpp 만 쓰는 모드인지 봅니다. */
         bool isBuiltinsGenMode() const noexcept { return _emitBuiltinsGenPath.empty() == false; }
+
+    private:
+        /** @brief 타깃 인자가 하나라도 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool hasTargetArgs() const;
     };
 } // namespace sw

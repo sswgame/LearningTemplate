@@ -2,6 +2,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Memory/Memory.h"
@@ -92,6 +93,10 @@ namespace sw
             static constexpr int32       kPurchaseCount       = 1;
 
             /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
+            /** @brief 비밀번호 로그인의 계정 이름 · 길드 이름의 머리입니다. 가입과 로그인이 같은 머리를 써야 한다. */
+            static constexpr string_view kLoginNamePrefix = "bot";
+            static constexpr string_view kGuildNamePrefix = "lb";
+
             static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return RandomMix::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
 
             /** @brief 시나리오 상태 낱말의 값입니다. 비면 online, 표에 없으면 빈 값입니다(시나리오 읽기가 이미 거절한다 — 대신할 값을 고르지 않는다). */
@@ -99,12 +104,10 @@ namespace sw
             {
                 if ( name.empty() )
                     return SocialPresenceStatus::Online;
-                for ( size_t index = 0; index < SW_COUNT_OF( LoadBotStep::kArrPresenceStatus ); ++index )
-                {
-                    if ( LoadBotStep::kArrPresenceStatus[index] == name )
-                        return static_cast<SocialPresenceStatus>( index );
-                }
-                return nullopt;
+                const optional<size_t> index = VectorUtil::findIndex( LoadBotStep::kArrPresenceStatus, name );
+                if ( index.has_value() == false )
+                    return nullopt;
+                return static_cast<SocialPresenceStatus>( *index );
             }
         };
     } // namespace
@@ -464,8 +467,8 @@ namespace sw
         _bPasswordLogin = step.getParams<LoadBotModeParams>()._mode == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
-            _pendingAccountOperation = AccountMethodName::Register;                                   // 처음이면 가입 — 이름이 있으면 그대로 로그인
-            (void)_accountClient.registerAccount( makeBotName( "bot" ), LoadBotInternal::kPassword ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
+            _pendingAccountOperation = AccountMethodName::Register;                                                               // 처음이면 가입 — 이름이 있으면 그대로 로그인
+            (void)_accountClient.registerAccount( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
             return;
         }
         // 게스트 — 장치 비밀은 씨앗 · 봇 번호에서 정해진다(같은 시나리오를 다시 돌리면 같은 계정)
@@ -601,7 +604,7 @@ namespace sw
             case LoadBotAction::GuildCreate:
             {
                 SocialTextRequest request;
-                request._text = makeBotName( "lb" );
+                request._text = makeBotName( LoadBotInternal::kGuildNamePrefix );
                 (void)_socialClient.call<SocialMethod::GuildCreate>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::GuildCreate>, &LoadBot::onGuildCreated, this ) );
                 return true;
             }
@@ -882,7 +885,7 @@ namespace sw
             if ( reply._operation == AccountMethodName::Register )
             {
                 _pendingAccountOperation = AccountMethodName::Login; // 가입 결과(이미 있음 포함)와 상관없이 로그인
-                (void)_accountClient.login( makeBotName( "bot" ), LoadBotInternal::kPassword );
+                (void)_accountClient.login( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword );
                 continue;
             }
             const bool bLoggedIn = reply._errorCode == 0 && reply._result == LoginResult::Ok &&
