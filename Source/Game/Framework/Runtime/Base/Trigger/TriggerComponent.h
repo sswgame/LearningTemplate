@@ -11,6 +11,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Behavior/FlagName.h"
 #include "Engine/Behavior/GameActionCall.h"
@@ -174,8 +175,8 @@ namespace sw
         vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
         PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)", Units = s )
         Duration _cooldown{};
-        PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime", Units = s )
-        float32 _cooldownLeft{ 0.0f };
+        PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime" )
+        Countdown _cooldownLeft{};
 
         PROPERTY( Category = "Volume", DisplayName = "Activator Tag", Tooltip = "Only objects with this tag activate it (empty: any object)" )
         TagID _activatorTag{};

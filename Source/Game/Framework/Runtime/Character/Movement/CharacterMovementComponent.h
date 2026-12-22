@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
@@ -47,8 +48,8 @@ namespace sw
         PROPERTY( Replicated, Min = -10000, Max = 10000 )
         float3 _velocity{}; ///< 이동기의 수평 속도(가감속)
 
-        PROPERTY( Replicated, Min = 0, Max = 1000 )
-        float32 _climbReleaseLeft{ 0.0f };
+        PROPERTY( Replicated, Max = 1000 )
+        Countdown _climbReleaseLeft{}; ///< 끝난 걸음의 늦음은 음수라 Min 을 적지 않는다
 
         PROPERTY( Replicated, Min = -3.2, Max = 3.2 )
         float32 _facingYaw{ 0.0f }; ///< 몸의 요([-π, π] 로 감은 값)
@@ -168,7 +169,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Velocity", Tooltip = "Runtime: horizontal velocity" )
         float3 _velocity{}; ///< 지금 수평 속도 — 상태 칸이라 스냅샷에서 돌아와도 같은 가감속을 잇는다
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
-        float32 _climbReleaseLeft{ 0.0f };
+        Countdown _climbReleaseLeft{};
 
         PROPERTY( Transient )
         SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다

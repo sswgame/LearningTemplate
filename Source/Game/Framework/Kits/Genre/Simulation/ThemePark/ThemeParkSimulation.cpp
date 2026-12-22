@@ -219,7 +219,7 @@ namespace sw
         guest._maxIntensity    = MathUtil::max( minIntensity, maxIntensity );
         guest._nauseaTolerance = nauseaTolerance;
         guest._state           = ParkGuestState::Walking;
-        guest._walkTimer       = 0.0f; // 다음 갱신에 바로 고른다
+        guest._walkTimer.clear(); // 다음 갱신에 바로 고른다
         _pWallet->add( _settings._currency, _settings._entryFee );
         ++_totalVisitorCount;
         _listGuest.push_back( guest );
@@ -409,10 +409,10 @@ namespace sw
                 case ParkGuestState::Walking:
                 case ParkGuestState::Leaving:
                 {
-                    guest._walkTimer -= deltaTime;
-                    const float32 progress = 1.0f - guest._walkTimer / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
+                    (void)guest._walkTimer.update( GameSeconds{ deltaTime } ); // 도착은 아래 isActive 로 본다
+                    const float32 progress = 1.0f - guest._walkTimer.getRemaining() / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
                     guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
-                    if ( guest._walkTimer > 0.0f )
+                    if ( guest._walkTimer.isActive() )
                         break;
                     guest._position = guest._walkTo;
                     if ( guest._listWalkPoint.empty() == false )
@@ -604,7 +604,7 @@ namespace sw
         guest._walkTo             = to;
         const float32 walkSeconds = MathUtil::max( minSeconds.toSecondsFloat32(), float3::getDistance( guest._position, to ) / _settings._walkSpeed ); // `_walkSpeed` 는 Min 0.01 이라 0 이 아니다
         guest._walkDuration       = Duration::fromSeconds( walkSeconds );
-        guest._walkTimer          = walkSeconds; // 남은 시간은 걸음마다 deltaTime 을 빼는 누적이라 float 초다
+        guest._walkTimer.start( guest._walkDuration );
     }
 
     void ThemeParkSimulation::ensureQueueRoute( ParkRide& inoutRide )

@@ -159,7 +159,7 @@ namespace sw
         PROPERTY()
         float32 _nauseaTolerance{ 0.6f };
         PROPERTY()
-        float32 _walkTimer{ 0.0f }; ///< 걷기가 끝나기까지 남은 시간
+        Countdown _walkTimer{}; ///< 걷기가 끝나기까지 남은 시간
         PROPERTY( Units = s )
         Duration _walkDuration{ Duration::fromSeconds( 1 ) }; ///< 이번 다리를 걷는 길이(진행률의 분모)
         PROPERTY( Min = 0 )

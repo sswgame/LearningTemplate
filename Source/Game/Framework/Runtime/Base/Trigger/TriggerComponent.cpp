@@ -97,7 +97,7 @@ namespace sw
         Component::onSubTick( subTickID, context );
         if ( subTickID == kCooldownSubTickID )
         {
-            _cooldownLeft = MathUtil::max( 0.0f, _cooldownLeft - context.getDeltaTime().count() );
+            (void)_cooldownLeft.update( context.getDeltaTime() ); // 끝난 걸음은 쓰지 않는다
             return;
         }
         if ( subTickID != kDistanceSubTickID )
@@ -254,7 +254,7 @@ namespace sw
         const bool bCannotFire = pActivator == nullptr || bOnceSpent;
         if ( bCannotFire || hasActivationAuthority() == false )
             return false;
-        if ( _bEnterActionsBroken || _cooldownLeft > 0.0f )
+        if ( _bEnterActionsBroken || _cooldownLeft.isActive() )
             return false;
         if ( hasActivatorTag( *pActivator ) == false )
             return false;
@@ -267,7 +267,7 @@ namespace sw
         if ( onVolumeActivated( *pActivator ) == false || runEnterActions( *pActivator ) == false )
             return false;
         ++_fireCount;
-        _cooldownLeft = _cooldown.toSecondsFloat32();
+        _cooldownLeft.start( _cooldown );
         if ( pFlags != nullptr )
             (void)pFlags->addFlag( _progressFlag, 1 );
         return true;

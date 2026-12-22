@@ -20,6 +20,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Viewport/EditorPreviewGizmo.h"
@@ -288,7 +289,7 @@ namespace sw::editor
         uint32                         _bodyPickLayer;            ///< 배치 집기 중인 층 번호(무효면 구간 고르기)
         hashed_string                  _bodyPickLayerID;          ///< 그 층의 이름. 번호가 다른 층을 가리키게 되면 집기를 끝낸다(`dropStalePickLayer`)
         float3                         _bodyPickMarker;           ///< 마지막으로 집은 월드 자리
-        float32                        _bodyStepTimer;            ///< 동작 태그 시험의 다음 걸음까지 남은 시간(초)
+        RealCountdown                  _bodyStepTimer;            ///< 동작 태그 시험의 다음 걸음까지 남은 시간
         vector<const GameObject*>      _pickObjectScratch;        ///< 집기 오브젝트 목록(`collectPickObjects`) — 프레임마다 저장 공간을 다시 쓴다
         vector<GameObjectHandle>       _pickPartScratch;          ///< 외형 조립이 스폰한 부품 핸들(`collectPickObjects`)
         vector<BodySurfacePick>        _pickSurfaceScratch;       ///< 광선 집기 표면(정점 목록이 표면마다 크다) — 저장 공간과 스키닝 결과를 다시 쓴다

@@ -1066,9 +1066,9 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, BlockedWindowReopens )
     SW_EXPECT_EQUAL( 0, _match->findWindow( 0 )->_chaseVaultCount );
     advance( 1.2f );
     SW_EXPECT_FALSE( _match->vault( 0, 0 ) );
-    SW_EXPECT_TRUE( _match->findWindow( 0 )->_blockedRemaining > 0.0f );
+    SW_EXPECT_TRUE( _match->findWindow( 0 )->_blockedRemaining.isActive() );
     advance( 1.0f );
-    SW_EXPECT_NEAR( 0.0f, _match->findWindow( 0 )->_blockedRemaining, kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.0f, _match->findWindow( 0 )->_blockedRemaining.getRemaining(), kAsymmetricTolerance );
     SW_EXPECT_TRUE( _match->vault( 0, 0 ) );
     SW_EXPECT_TRUE( _match->findWindow( 9 ) == nullptr );
 }
