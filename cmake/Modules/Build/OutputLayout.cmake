@@ -210,19 +210,18 @@ endif()
 # ------------------------------------------------------------------------------
 # 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
 # ------------------------------------------------------------------------------
-# SUBDIR 를 주면 실행 파일 폴더 아래 그 하위 폴더에 놓는다(검증 레이어 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다(없으면 `|<원본>`).
-function(sw_queue_runtime_copy TARGET_NAME SRC_FILE)
+# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
+function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
 	if(NOT TARGET ${TARGET_NAME})
 		message(FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
 	endif()
-	set(subdir "${ARGV2}")
 
 	# 없는 파일은 구성 오류 — 조용히 넘기면 실행 때(검증 레이어 LAYER_NOT_PRESENT · DLL 없음)에야 드러난다. 선택 파일은 부르는 쪽이 거른다.
 	if(NOT SRC_FILE OR NOT EXISTS "${SRC_FILE}")
 		message(FATAL_ERROR "sw_queue_runtime_copy: '${SRC_FILE}' for ${TARGET_NAME} does not exist")
 	endif()
 
-	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${subdir}|${SRC_FILE}")
+	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${SUBDIR}|${SRC_FILE}")
 endfunction()
 
 function(sw_apply_runtime_copies TARGET_NAME)

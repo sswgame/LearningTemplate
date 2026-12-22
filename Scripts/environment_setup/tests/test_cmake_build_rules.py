@@ -350,6 +350,21 @@ class FileScanCacheTest(unittest.TestCase):
             'message(NOTICE "found=[${found}]")',
         ]) + "\n")["found"]
 
+    def test_caller_arguments_do_not_leak_into_the_exclude_pattern(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            header = Path(folder) / "A.h"
+            header.write_text("REFLECT()\n", encoding="utf-8")
+            found = run_cmake_script("\n".join([
+                "cmake_minimum_required(VERSION 3.24)",
+                f'include("{(PROJECT_ROOT / "cmake/Modules/Build/FileScanCache.cmake").as_posix()}")',
+                "function(outer A B C D)",
+                f'    sw_file_has_line(found "{header.as_posix()}" "^REFLECT" "")',
+                '    message(NOTICE "found=[${found}]")',
+                "endfunction()",
+                'outer(a b c "REFLECT")',
+            ]) + "\n")["found"]
+        self.assertEqual(found, "ON")
+
     def test_rules_on_one_file_keep_separate_results(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             header, cache = Path(folder) / "A.h", Path(folder) / "Scan.cmake"

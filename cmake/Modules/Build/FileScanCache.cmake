@@ -6,17 +6,18 @@
 #          `cmake -P`(빌드 때 후보 검사)는 바뀐 파일을 실제로 읽어야 하고 저장할 자리도 없어 늘 읽는다.
 # ==============================================================================
 
-# FILE_PATH 에 PATTERN 에 맞고 EXCLUDE_PATTERN(넷째 인자, 생략 가능)에는 맞지 않는 줄이 있으면 OUT_VAR 가 ON 이다.
-function(sw_file_has_line OUT_VAR FILE_PATH PATTERN)
+# FILE_PATH 에 PATTERN 에 맞고 EXCLUDE_PATTERN(없으면 "")에는 맞지 않는 줄이 있으면 OUT_VAR 가 ON 이다.
+# EXCLUDE_PATTERN 은 생략하지 않는다: 넘기지 않은 `ARGV3` 은 부른 함수의 넷째 인자를 읽는다.
+function(sw_file_has_line OUT_VAR FILE_PATH PATTERN EXCLUDE_PATTERN)
 	if(CMAKE_SCRIPT_MODE_FILE)
-		sw_read_file_has_line_internal(found "${FILE_PATH}" "${PATTERN}" "${ARGV3}")
+		sw_read_file_has_line_internal(found "${FILE_PATH}" "${PATTERN}" "${EXCLUDE_PATTERN}")
 	else()
 		get_property(loaded GLOBAL PROPERTY SW_FILE_SCAN_LOADED)
 		if(NOT loaded)
 			set_property(GLOBAL PROPERTY SW_FILE_SCAN_LOADED ON)
 			sw_load_file_scan_cache("${CMAKE_BINARY_DIR}/CMakeFiles/swFileScan.cmake")
 		endif()
-		sw_find_file_line_cached(found "${FILE_PATH}" "${PATTERN}" "${ARGV3}")
+		sw_find_file_line_cached(found "${FILE_PATH}" "${PATTERN}" "${EXCLUDE_PATTERN}")
 		# 뿌리 CMakeLists 를 다 읽은 뒤 저장한다(DEFER 의 인자는 부를 때 풀린다). 저장 뒤에 도는 다른 DEFER 의 훑기(유니티 묶음)는 저장을 다시 건다.
 		get_property(save_pending GLOBAL PROPERTY SW_FILE_SCAN_SAVE_PENDING)
 		if(NOT save_pending)
@@ -41,8 +42,8 @@ function(sw_read_file_has_line_internal OUT_VAR FILE_PATH PATTERN EXCLUDE_PATTER
 endfunction()
 
 # 파일의 고친 시각(마이크로초) · 크기가 지난 판정 때와 같으면 그 판정이고, 아니면 읽는다. 판정은 전역 속성에 남는다.
-function(sw_find_file_line_cached OUT_VAR FILE_PATH PATTERN)
-	string(MD5 rule "${PATTERN}\n${ARGV3}")
+function(sw_find_file_line_cached OUT_VAR FILE_PATH PATTERN EXCLUDE_PATTERN)
+	string(MD5 rule "${PATTERN}\n${EXCLUDE_PATTERN}")
 	set(key "SW_FILE_SCAN:${rule}:${FILE_PATH}")
 	file(TIMESTAMP "${FILE_PATH}" modified "%s.%f" UTC)
 	file(SIZE "${FILE_PATH}" size)
@@ -52,7 +53,7 @@ function(sw_find_file_line_cached OUT_VAR FILE_PATH PATTERN)
 	elseif(entry STREQUAL "${modified}:${size}:OFF")
 		set(found OFF)
 	else()
-		sw_read_file_has_line_internal(found "${FILE_PATH}" "${PATTERN}" "${ARGV3}")
+		sw_read_file_has_line_internal(found "${FILE_PATH}" "${PATTERN}" "${EXCLUDE_PATTERN}")
 		set_property(GLOBAL PROPERTY "${key}" "${modified}:${size}:${found}")
 	endif()
 	set_property(GLOBAL APPEND PROPERTY SW_FILE_SCAN_SEEN "${key}")

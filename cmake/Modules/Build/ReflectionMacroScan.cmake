@@ -17,7 +17,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
 # 줄 머리에 반사 매크로가 있으면 OUT_VAR 가 ON 이다. 확장자는 보지 않는다(입력 판정은 `sw_is_reflection_input`).
 # 구성 때는 지난 판정을 다시 쓴다(감사 104-11). 입력 약 6000 개 · 71 MB 를 파이썬으로 읽어 재면 디스크 캐시가 찬 상태 2 초, 빈 상태 18 초였다.
 function(sw_has_reflection_macro OUT_VAR FILE_PATH)
-	sw_file_has_line(reflected "${FILE_PATH}" "${SW_REFLECTION_MACRO_LINE_PATTERN}")
+	sw_file_has_line(reflected "${FILE_PATH}" "${SW_REFLECTION_MACRO_LINE_PATTERN}" "")
 	set(${OUT_VAR} ${reflected} PARENT_SCOPE)
 endfunction()
 
