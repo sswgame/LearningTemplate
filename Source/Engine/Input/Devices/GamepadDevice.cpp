@@ -209,23 +209,6 @@ namespace sw
         return wasButtonReleased( static_cast<GamepadButton>( controlIndex ) );
     }
 
-    float32 GamepadDevice::getControlValue( uint16 controlIndex ) const
-    {
-        if ( controlIndex == kLeftTriggerControl )
-            return _leftTrigger;
-        if ( controlIndex == kRightTriggerControl )
-            return _rightTrigger;
-        if ( controlIndex == kLeftStickXControl )
-            return _leftStick._x;
-        if ( controlIndex == kLeftStickYControl )
-            return _leftStick._y;
-        if ( controlIndex == kRightStickXControl )
-            return _rightStick._x;
-        if ( controlIndex == kRightStickYControl )
-            return _rightStick._y;
-        return isControlDown( controlIndex ) ? 1.0f : 0.0f;
-    }
-
     bool GamepadDevice::isButtonDown( GamepadButton button ) const
     {
         const uint32 bit = EnumUtil::bit<uint32>( button );

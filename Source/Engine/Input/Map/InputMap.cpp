@@ -687,8 +687,7 @@ namespace sw
                 if ( canLayersFireTogether( binding._layer, layer ) == false )
                     continue;
 
-                // 슬롯 수는 테이블에서 가져온다. switch 의 `default:` 로 두면 새 종류를 추가했을 때 충돌 검사가 그 바인딩을
-                // 보지 못한 채 지나가고, 같은 키를 두 번 바인딩해도 조용하다.
+                // 슬롯 수는 테이블에서 가져온다(새 종류가 충돌 검사에서 빠지지 않게).
                 const uint32 slotCount = BindingKinds::getConflictSlotCount( binding._kind );
 
                 for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
@@ -1392,8 +1391,7 @@ namespace sw
     void InputMap::readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid )
     {
         auto [params, bProperties] = XMLFields::readProperties<InputMapRemoveParams>( node, context );
-        const bool bKnown          = node.reportUnknownChildren( nullptr, 0, context );
-        const bool bChildren       = bKnown;
+        const bool bChildren       = node.reportUnknownChildren( nullptr, 0, context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
@@ -2381,11 +2379,7 @@ namespace sw
             }
             case BindingKind::Count:
             {
-                // 이 저장소는 모든 switch 에 `default:` 를 요구한다(-Wswitch-default). 그래서 컴파일러는
-                // 이 switch 에서 빠진 종류를 알려 주지 못한다. 컴파일 시점에 잡히는 것은 테이블에서 빠진 줄뿐이다
-                // (`kArrBindingKindInfo` 의 makeKeyedEnumTable). 여기까지 왔다면 종류를 추가하고
-                // 이 switch 를 빠뜨린 것이고, 그 액션은 영원히 발동하지 않는다.
-                // 매 프레임 도는 경로라 로그는 남기지 않고, 개발 빌드에서 단언으로 멈춘다.
+                // `Count` 는 바인딩이 가질 수 없는 값이다. 매 프레임 도는 경로라 로그는 남기지 않고 개발 빌드에서 단언으로 멈춘다.
                 SW_ASSERT( false );
                 return false;
             }

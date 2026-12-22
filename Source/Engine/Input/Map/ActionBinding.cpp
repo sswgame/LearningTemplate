@@ -21,9 +21,7 @@ namespace sw
         /**
          * @brief `BindingKind` 한 종류에 딸린 값입니다.
          * @details 이 테이블에 없는 값은 종류마다 실제로 다른 것(어떤 특성을 읽고 쓰는가, 어떻게 평가하는가)이고,
-         *          그것들은 각자의 switch 에 남는다. 이 저장소는 모든 switch 에 `default:` 를
-         *          요구하므로(-Wswitch-default) 컴파일러가 그 switch 에서 빠진 종류를 알려 주지 못한다.
-         *          대신 `default:` 에서 알린다(저장과 로드는 오류 로그, 평가는 단언).
+         *          그것들은 각자의 switch 에 남는다(`default:` 없이 열거자를 다 적어 `-Werror=switch` 가 빠진 종류를 막는다).
          */
         struct BindingKindInfo
         {

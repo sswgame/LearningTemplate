@@ -284,6 +284,13 @@ namespace sw
                     case BindingKind::AnyKey:
                     {
                         auto [params, bParamsRead] = readLeaf<InputMapAnyKeyParams>( element, context );
+                        // `bindAnyKey` 는 Pressed 로 고정한다. 액션에 적은 다른 trigger 는 조용히 버리지 않는다.
+                        const bool bIgnoredTrigger = context._trigger != ActionTrigger::Count && context._trigger != ActionTrigger::Pressed;
+                        if ( bIgnoredTrigger )
+                        {
+                            SW_LOG_WARNING_ID( "Input.AnyKeyTriggerIgnored", "Action '%#' sets trigger '%#', but its anyKey binding always fires on press - the trigger is ignored for it", context._action.c_str(),
+                                               getEnumName( context._trigger ) );
+                        }
                         if ( bParamsRead )
                             context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
                         break;

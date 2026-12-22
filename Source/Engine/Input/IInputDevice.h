@@ -147,8 +147,6 @@ namespace sw
         virtual bool wasControlPressed( uint16 controlIndex ) const = 0;
         /** @brief 컨트롤이 이번 프레임에 떼어졌는지 반환합니다. */
         virtual bool wasControlReleased( uint16 controlIndex ) const = 0;
-        /** @brief 아날로그 축이나 압력 값을 반환합니다(기본 0.0 ~ 1.0). */
-        virtual float32 getControlValue( uint16 controlIndex ) const { return isControlDown( controlIndex ) ? 1.0f : 0.0f; }
     };
 } // namespace sw
 
