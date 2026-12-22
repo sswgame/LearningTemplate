@@ -355,9 +355,9 @@ namespace sw::editor
             ImGui::SameLine();
         }
         ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", getEnumName( node._type ) );
-        const string display = _model.makeDisplayName( node._id );
+        const string_view display = BehaviorTreeEditModel::getDisplayName( node );
         if ( display != getEnumName( node._type ) )
-            ImGui::TextUnformatted( display.c_str() );
+            ImGui::TextUnformatted( display.data(), display.data() + display.size() );
         Internal::drawSummary( node );
         if ( bActive )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "running" );
@@ -385,6 +385,16 @@ namespace sw::editor
         return true;
     }
 
+    void BehaviorTreePanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    {
+        outListKind.clear();
+        for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
+        {
+            const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
+            outListKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getShape( type ) ), static_cast<uint32>( enumerator._value ) } );
+        }
+    }
+
     void BehaviorTreePanel::handleCanvasInteractions()
     {
         // 새 링크 = 부모 바꾸기. 방향(나가는 핀에서 들어오는 핀)과 타입 판정, 거절 표시는 프레임워크(`EditorNodeGraph::queryNewLink`)가 한다.
@@ -404,16 +414,7 @@ namespace sw::editor
         // 종류 목록은 팝업이 열린 프레임에만 모은다(닫힌 프레임마다 짓지 않는다).
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_LAMBDA( EditorNodeGraph::CollectNodeKindsDelegate, []( vector<EditorGraphNodeKind>& outListKind )
-        {
-            outListKind.clear();
-            for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
-            {
-                const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
-                outListKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getShape( type ) ), static_cast<uint32>( enumerator._value ) } );
-            }
-        } ),
-                                          kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &BehaviorTreePanel::collectAddKinds ), kindID, canvasPosition ) )
             addNodeFromSelection( static_cast<BehaviorNodeKind>( kindID ) ); // 거절하면 상태 줄이 이유를 알린다
 
         handleEditCommands(); // 잘라내기가 지우므로 아래 지우기 처리보다 먼저
@@ -673,8 +674,9 @@ namespace sw::editor
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Problems", TextArgumentList().addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
         for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
-            const string where = issue._nodeID != 0 ? _model.makeDisplayName( issue._nodeID ) : string{ "Tree" };
-            ImGui::BulletText( "%s: %s", where.c_str(), issue._message.c_str() );
+            const BehaviorTreeEditNode* pNode = _model.find( issue._nodeID ); // 0 은 트리 전체의 문제라 찾지 못한다
+            const string_view           where = pNode != nullptr ? BehaviorTreeEditModel::getDisplayName( *pNode ) : string_view{ "Tree" };
+            ImGui::BulletText( "%.*s: %s", static_cast<int>( where.size() ), where.data(), issue._message.c_str() );
         }
     }
 } // namespace sw::editor

@@ -93,6 +93,8 @@ namespace sw::editor
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 등록부 종류 목록의 자리다. */
         static void        collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
+        /** @brief 핀 @p pinID 가 가리키는 포트 이름입니다. 노드나 포트가 없으면 nullptr 입니다. */
+        [[nodiscard]] const hashed_string* findPinPort( uint32 pinID ) const;
         /** @brief 배선마다 양 끝 핀을 한 번 풀어 `_listDrawnWire` 와 `_uniqueLinkedPin` 을 다시 채웁니다(노드를 그리기 전). */
         void resolveWires();
 

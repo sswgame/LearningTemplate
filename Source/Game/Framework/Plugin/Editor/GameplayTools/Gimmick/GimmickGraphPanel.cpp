@@ -307,18 +307,33 @@ namespace sw::editor
         _nodeGraph.endNode();
     }
 
-    bool GimmickGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
+    const hashed_string* GimmickGraphPanel::findPinPort( uint32 pinID ) const
     {
         const GimmickNodeKind* pKind = _model.findKindByGraphID( GimmickGraphPanelInternal::decodeNode( pinID ) );
         if ( pKind == nullptr )
-            return false;
-        const bool   bOutput = GimmickGraphPanelInternal::isOutputPin( pinID );
-        const size_t port    = static_cast<size_t>( GimmickGraphPanelInternal::decodePort( pinID ) );
-        if ( port >= ( bOutput ? pKind->_listOutput.size() : pKind->_listInput.size() ) )
+            return nullptr;
+        const vector<hashed_string>& listPort = GimmickGraphPanelInternal::isOutputPin( pinID ) ? pKind->_listOutput : pKind->_listInput;
+        const size_t                 port     = static_cast<size_t>( GimmickGraphPanelInternal::decodePort( pinID ) );
+        return port < listPort.size() ? &listPort[port] : nullptr;
+    }
+
+    bool GimmickGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
+    {
+        if ( findPinPort( pinID ) == nullptr )
             return false;
         outInfo._type   = 0;
-        outInfo._bInput = bOutput == false;
+        outInfo._bInput = GimmickGraphPanelInternal::isOutputPin( pinID ) == false;
         return true;
+    }
+
+    void GimmickGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    {
+        const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
+        outListKind.clear();
+        for ( size_t kindIndex = 0; kindIndex < listRegistryKind.size(); ++kindIndex )
+        {
+            outListKind.push_back( EditorGraphNodeKind{ listRegistryKind[kindIndex]->_name.c_str(), getEnumName( listRegistryKind[kindIndex]->_category ), static_cast<uint32>( kindIndex ) } );
+        }
     }
 
     void GimmickGraphPanel::resolveWires()
@@ -353,36 +368,22 @@ namespace sw::editor
         uint32 toPin{ 0 };
         if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &GimmickGraphPanel::findGraphPin, this ), fromPin, toPin ) )
         {
-            const uint32           fromNode  = GimmickGraphPanelInternal::decodeNode( fromPin );
-            const uint32           toNode    = GimmickGraphPanelInternal::decodeNode( toPin );
-            const GimmickNodeKind* pFromKind = _model.findKindByGraphID( fromNode );
-            const GimmickNodeKind* pToKind   = _model.findKindByGraphID( toNode );
-            if ( pFromKind != nullptr && pToKind != nullptr )
-            {
-                const size_t fromPort = static_cast<size_t>( GimmickGraphPanelInternal::decodePort( fromPin ) );
-                const size_t toPort   = static_cast<size_t>( GimmickGraphPanelInternal::decodePort( toPin ) );
-                if ( fromPort < pFromKind->_listOutput.size() && toPort < pToKind->_listInput.size() )
-                    editConnect( fromNode, pFromKind->_listOutput[fromPort].c_str(), toNode, pToKind->_listInput[toPort].c_str() );
-            }
+            const hashed_string* pFromPort = findPinPort( fromPin );
+            const hashed_string* pToPort   = findPinPort( toPin );
+            if ( pFromPort != nullptr && pToPort != nullptr )
+                editConnect( GimmickGraphPanelInternal::decodeNode( fromPin ), pFromPort->c_str(), GimmickGraphPanelInternal::decodeNode( toPin ), pToPort->c_str() );
         }
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다
         // 종류 목록은 팝업이 열린 프레임에만 모은다(닫힌 프레임마다 짓지 않는다).
-        const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
-        uint32                          kindID{ 0 };
-        float2                          canvasPosition{};
-        const bool                      bPicked = _nodeGraph.drawAddNodePopup( SW_DELEGATE_LAMBDA( EditorNodeGraph::CollectNodeKindsDelegate, [&listRegistryKind]( vector<EditorGraphNodeKind>& outListKind )
-                             {
-            outListKind.clear();
-            for ( size_t kindIndex = 0; kindIndex < listRegistryKind.size(); ++kindIndex )
-            {
-                outListKind.push_back( EditorGraphNodeKind{ listRegistryKind[kindIndex]->_name.c_str(), getEnumName( listRegistryKind[kindIndex]->_category ),
-                                                            static_cast<uint32>( kindIndex ) } );
-            }
-        } ),
-                                                                               kindID, canvasPosition );
-        if ( bPicked && kindID < listRegistryKind.size() )
-            editAddNode( listRegistryKind[kindID]->_name, &canvasPosition );
+        uint32 kindID{ 0 };
+        float2 canvasPosition{};
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &GimmickGraphPanel::collectAddKinds ), kindID, canvasPosition ) )
+        {
+            const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
+            if ( kindID < listRegistryKind.size() )
+                editAddNode( listRegistryKind[kindID]->_name, &canvasPosition );
+        }
 
         handleEditCommands();
 
@@ -510,8 +511,9 @@ namespace sw::editor
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
             // 모델이 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-            const uint32        fromIndex = _model.findNodeIndex( wire._fromNode ).value();
-            const uint32        toIndex   = _model.findNodeIndex( wire._toNode ).value();
+            uint32 fromIndex = 0;
+            uint32 toIndex   = 0;
+            _model.findWireEnds( wire, fromIndex, toIndex );
             const EditorIDScope idScope( static_cast<int32>( wire._graphID ) );
             ImGui::Text( "%s.%s -> %s.%s", _model.getNodes()[fromIndex]._id.c_str(), wire._fromPort.c_str(), _model.getNodes()[toIndex]._id.c_str(), wire._toPort.c_str() );
             bool bInvert = wire._bInvert;

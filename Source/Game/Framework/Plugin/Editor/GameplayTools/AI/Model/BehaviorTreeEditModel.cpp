@@ -26,6 +26,8 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
+#include <algorithm>
+
 namespace sw::editor
 {
     namespace
@@ -76,12 +78,15 @@ namespace sw::editor
 
     const BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id ) const
     {
-        return VectorUtil::findBy<&BehaviorTreeEditNode::_id>( _listNode, id );
+        // 캔버스가 프레임마다 노드 수만큼 부르므로 이분 탐색이다(번호 순서는 `_listNode` 의 불변식)
+        const auto itFound = std::lower_bound( _listNode.begin(), _listNode.end(), id, []( const BehaviorTreeEditNode& node, uint32 key )
+        { return node._id < key; } );
+        return itFound != _listNode.end() && itFound->_id == id ? &*itFound : nullptr;
     }
 
     BehaviorTreeEditNode* BehaviorTreeEditModel::findForEdit( uint32 id )
     {
-        return VectorUtil::findBy<&BehaviorTreeEditNode::_id>( _listNode, id );
+        return const_cast<BehaviorTreeEditNode*>( std::as_const( *this ).find( id ) );
     }
 
     BehaviorTreeEditNode* BehaviorTreeEditModel::findMutable( uint32 id )
@@ -243,17 +248,14 @@ namespace sw::editor
             collectSubtree( _rootID, outListID );
     }
 
-    string BehaviorTreeEditModel::makeDisplayName( uint32 id ) const
+    string_view BehaviorTreeEditModel::getDisplayName( const BehaviorTreeEditNode& node )
     {
-        const BehaviorTreeEditNode* pNode = find( id );
-        if ( pNode == nullptr )
-            return {};
-        if ( pNode->_name.empty() == false )
-            return pNode->_name;
-        const BehaviorActionParams* pAction = pNode->_params.find<BehaviorActionParams>();
+        if ( node._name.empty() == false )
+            return node._name;
+        const BehaviorActionParams* pAction = node._params.find<BehaviorActionParams>();
         if ( pAction != nullptr && pAction->_task.empty() == false )
             return pAction->_task;
-        return string{ getEnumName( pNode->_type ) };
+        return getEnumName( node._type );
     }
 
     void BehaviorTreeEditModel::validate( ValidationContext& context ) const

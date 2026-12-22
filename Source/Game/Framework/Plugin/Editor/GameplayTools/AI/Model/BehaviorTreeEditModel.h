@@ -129,8 +129,8 @@ namespace sw::editor
         void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
         /** @brief 앞 자식부터 깊이 우선 순서의 노드 번호입니다 - 읽은 `BehaviorTree` 의 노드 번호(`getNode( i )`)와 i 번째가 같은 노드다. */
         void collectPreorder( vector<uint32>& outListID ) const;
-        /** @brief 노드의 표시 이름입니다(이름이 있으면 그것, 없으면 종류 이름). */
-        string makeDisplayName( uint32 id ) const;
+        /** @brief 노드의 표시 이름입니다(이름이 있으면 그것, 없으면 동작 이름, 없으면 종류 이름). 노드가 살아 있는 동안만 쓴다(복사하지 않는다). */
+        static string_view getDisplayName( const BehaviorTreeEditNode& node );
 
     private:
         /** @brief @p path 의 파일을 @p outStaged 에 읽습니다. 파일을 읽지 못하거나 `parse` 가 거절하면 `Malformed` 이고 까닭은 @p outStatus 와 로그에 남는다. */
@@ -157,7 +157,7 @@ namespace sw::editor
         BehaviorTreeEditNode* findMutable( uint32 id );
 
     private:
-        vector<BehaviorTreeEditNode>         _listNode{};
+        vector<BehaviorTreeEditNode>         _listNode{}; ///< 번호(`_id`) 오름차순. 새 노드는 `_nextID++` 로 맨 뒤에만 붙고 지우기는 순서를 지켜 `find` 가 이분 탐색한다
         uint32                               _rootID{ kNoNode };
         uint32                               _nextID{ 1 };
         string                               _baseID{};             ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
