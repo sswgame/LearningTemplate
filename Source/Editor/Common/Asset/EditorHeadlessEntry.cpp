@@ -20,6 +20,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
 
@@ -148,6 +149,7 @@ namespace sw::editor
             static int32 importAssets( EditorImportKind kind, WriteMode mode )
             {
                 AssetImportSummary summary;
+                const Stopwatch    stopwatch; // 종류 하나의 전체 임포트 · 대조 시간
                 const utf8* const  pKindLabel = runImport( kind, mode, summary );
                 if ( pKindLabel == nullptr )
                     return kFailed;
@@ -166,8 +168,8 @@ namespace sw::editor
                 {
                     SW_LOG_ERROR_ID( "AssetImportEntry.ImportProblem", "%#", problem.c_str() );
                 }
-                SW_LOG_INFO_ID( "AssetImportEntry.SourcesImportedProblems", "%# %#: %# sources, %# imported, %# problems.", pKindLabel, mode == WriteMode::CheckOnly ? "check" : "import", summary._sourceCount,
-                                summary._importedCount, summary._listProblem.size() );
+                SW_LOG_INFO_ID( "AssetImportEntry.SourcesImportedProblems", "%# %#: %# sources, %# imported, %# problems, %# ms.", pKindLabel, mode == WriteMode::CheckOnly ? "check" : "import", summary._sourceCount,
+                                summary._importedCount, summary._listProblem.size(), stopwatch.getElapsed().toMilliseconds() );
                 return static_cast<int32>( summary._listProblem.size() );
             }
 
