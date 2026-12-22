@@ -19,6 +19,7 @@ namespace sw
         : _listHandleScratch{}
         , _pendingSeconds{ 0.0f }
         , _precipitationValue{ WeatherState::kWetnessValueName } // 이름은 생성자가 만든다(정적 초기화에는 이름 풀이 없다)
+        , _userCount{ 0 }
     {
     }
 
@@ -27,14 +28,25 @@ namespace sw
         return manager.findFrameSystem<DecalRainWashSystem>();
     }
 
-    DecalRainWashSystem& DecalRainWashSystem::getOrCreate( GameObjectManager& manager )
+    DecalRainWashSystem& DecalRainWashSystem::acquire( GameObjectManager& manager )
     {
-        return manager.getOrCreateFrameSystem<DecalRainWashSystem>();
+        DecalRainWashSystem& system = manager.getOrCreateFrameSystem<DecalRainWashSystem>();
+        ++system._userCount;
+        return system;
     }
 
     void DecalRainWashSystem::release( GameObjectManager& manager )
     {
-        manager.removeFrameSystem<DecalRainWashSystem>();
+        // 매니저를 비울 때는 프레임 시스템이 먼저 떨어진다 — 없으면 뗄 것이 없다.
+        DecalRainWashSystem* pSystem = find( manager );
+        if ( pSystem == nullptr )
+            return;
+        SW_ASSERT( pSystem->_userCount > 0 );
+        if ( pSystem->_userCount == 0 )
+            return;
+        --pSystem->_userCount;
+        if ( pSystem->_userCount == 0 )
+            manager.removeFrameSystem<DecalRainWashSystem>();
     }
 
     void DecalRainWashSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )

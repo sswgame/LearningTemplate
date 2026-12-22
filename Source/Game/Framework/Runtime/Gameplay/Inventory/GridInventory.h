@@ -114,8 +114,10 @@ namespace sw
         [[nodiscard]] bool            findShape( const hashed_string& itemID, GridItemShape& outShape ) const;
         [[nodiscard]] optional<int32> findItemIndex( uint32 instanceID ) const;
         void                          computeFootprint( const GridItemShape& shape, bool bRotated, int32& outWidth, int32& outHeight ) const;
-        void                          fillItemCells( const GridItem& item, uint32 value );
-        void                          removeItemAt( size_t itemIndex );
+        /** @brief 사각형이 격자 안이고 그 셀이 비었거나 @p ignoreInstanceID 의 것이면 true 입니다. */
+        [[nodiscard]] bool isAreaFree( int32 x, int32 y, int32 width, int32 height, uint32 ignoreInstanceID ) const;
+        void               fillItemCells( const GridItem& item, uint32 value );
+        void               removeItemAt( size_t itemIndex );
 
     private:
         PROPERTY( RuntimeState )

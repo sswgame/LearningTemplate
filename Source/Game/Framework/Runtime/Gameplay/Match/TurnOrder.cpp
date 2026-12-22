@@ -13,8 +13,6 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
-#include <algorithm>
-
 namespace sw
 {
     void TurnOrder::initialize( TurnOrderMode mode, uint32 seed )

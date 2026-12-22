@@ -36,9 +36,9 @@ namespace sw
 
         /** @brief 매니저에 붙은 시스템입니다. 없으면 nullptr 입니다. */
         static DecalRainWashSystem* find( const GameObjectManager& manager );
-        /** @brief 매니저의 시스템을 반환합니다. 없으면 붙입니다(게임 스레드, 틱 밖). */
-        static DecalRainWashSystem& getOrCreate( GameObjectManager& manager );
-        /** @brief 시스템을 뗍니다(날씨가 닫힐 때). */
+        /** @brief 시스템을 반환하고 쓰는 감독을 하나 올립니다. 없으면 붙입니다(게임 스레드, 틱 밖). */
+        static DecalRainWashSystem& acquire( GameObjectManager& manager );
+        /** @brief 쓰는 감독을 하나 내립니다. 0 이 되면 뗍니다. */
         static void release( GameObjectManager& manager );
 
         /** @brief 시간을 쌓고, 간격이 차면 씻김(`runWashPass`)을 틱 뒤 큐에 넣습니다. */
@@ -52,5 +52,6 @@ namespace sw
         vector<ComponentHandle> _listHandleScratch;  ///< 도는 동안의 핸들 사본(재사용 버퍼)
         float32                 _pendingSeconds;     ///< 아직 넣지 않은 플레이 시간
         hashed_string           _precipitationValue; ///< 강수 날씨 값 이름(프레임마다 intern 하지 않게 한 번 만든다)
+        uint32                  _userCount;          ///< `acquire` 한 감독 수
     };
 } // namespace sw
