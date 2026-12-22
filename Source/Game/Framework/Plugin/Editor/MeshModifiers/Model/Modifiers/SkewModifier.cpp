@@ -1,7 +1,6 @@
 /**
  * @file SkewModifier.cpp
- * @brief 주축 위치에 비례해 주축에 수직인 방향으로 미는 모디파이어입니다(전단). 밀림 = 양 · s, s 는 범위 안 비율(범위 아래 0 · 위 1)입니다.
- * @details 방향은 주축을 도는 각(도)이다. 범위 폭이 0 이면 범위 아래 0 · 위 1 로 계단이 된다. 양 0 이면 항등이다.
+ * @brief 메시를 기울이는 모디파이어입니다.
  */
 #include "pch.h"
 
@@ -12,7 +11,10 @@
 
 namespace sw::editor
 {
-    /** @brief 축 기울임(전단)입니다. */
+    /**
+     * @brief 주축 위치에 비례해 주축에 수직인 방향으로 미는 모디파이어입니다(전단). 밀림 = 양 · s, s 는 범위 안 비율(범위 아래 0 · 위 1)입니다.
+     * @details 방향은 주축을 도는 각(도)이다. 범위 폭이 0 이면 범위 아래 0 · 위 1 로 계단이 된다. 양 0 이면 항등이다.
+     */
     class SkewModifier final : public MeshModifier
     {
     public:
@@ -42,4 +44,40 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( SkewModifier, "skew", "Skew", "Deform", SW_MODIFIER_SKEW );
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
+     * @brief 주축에서 바깥쪽으로 높이에 비례해 기울이는 모디파이어입니다. 축까지 거리 += tan(각) · (높이 - 상자 아래)입니다.
+     * @details 상자 아래 면은 그대로이고 위로 갈수록 원뿔처럼 벌어진다(음수 각은 오므린다). 거리는 0 아래로 내려가지 않는다. 각 0 이면 항등이다.
+     */
+    class RadialSkewModifier final : public MeshModifier
+    {
+    public:
+        RadialSkewModifier()
+            : MeshModifier()
+            , _angleParam{
+                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamKind::Float, kSkewAngleRange, float3{ 0.0f, 0.0f, 0.0f } }
+                                .withLayout( nullptr, "Outward lean of the sides (0 = no change, negative narrows toward the top)", "deg" ) )
+        }
+        {
+        }
+
+        const utf8* getDescription() const override { return "Flares the mesh outward from the main axis in proportion to height, like a cone."; }
+
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        {
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyRadialSkew( context.toAxisPoint( point._position ), context.getRadialDistance( point._position ), getFloat( _angleParam ),
+                                                                                         context.getAxisLowerBound() ) );
+        }
+
+    private:
+        static constexpr MeshModifierParamRange kSkewAngleRange{ -85.0f, 85.0f }; ///< 90 도면 기울기가 발산한다(deg)
+
+    private:
+        uint32 _angleParam;
+    };
+
+    SW_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIALSKEW );
 } // namespace sw::editor
