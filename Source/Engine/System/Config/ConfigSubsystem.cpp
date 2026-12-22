@@ -31,8 +31,6 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
-#include <thread>
-
 namespace sw
 {
     namespace
@@ -67,12 +65,6 @@ namespace sw
                     outListKey.push_back( path );
             }
         }
-
-        struct ConfigSubsystemInternal
-        {
-            /** @brief 지금 스레드를 가리키는 값입니다(헤더가 `<thread>` 를 들이지 않게 해시로 둔다). */
-            static uint64 getCurrentThreadHash() { return ThreadUtil::getCurrentThreadNumber(); }
-        };
     } // namespace
 } // namespace sw
 
@@ -124,7 +116,7 @@ namespace sw
         if ( pConfig != nullptr )
         {
             _pEngineSource    = make_unique<ConfigSource>( source );
-            _engineLoadThread = ConfigSubsystemInternal::getCurrentThreadHash();
+            _engineLoadThread = ThreadUtil::getCurrentThreadNumber();
         }
         return pConfig;
     }
@@ -181,7 +173,7 @@ namespace sw
 
     bool ConfigSubsystem::overwriteEngineRender( EngineConfig& existing, RenderSettings&& render )
     {
-        const bool bWrongThread = _engineLoadThread.has_value() && *_engineLoadThread != ConfigSubsystemInternal::getCurrentThreadHash();
+        const bool bWrongThread = _engineLoadThread.has_value() && *_engineLoadThread != ThreadUtil::getCurrentThreadNumber();
         if ( bWrongThread )
         {
             SW_LOG_ERROR_ID( "Config.EngineConfigWrongThread", "엔진 설정은 처음 읽은 스레드에서만 덮는다 - 이번 변경은 버린다" );

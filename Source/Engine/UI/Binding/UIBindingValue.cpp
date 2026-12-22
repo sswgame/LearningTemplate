@@ -304,15 +304,13 @@ namespace sw
 
     expected<void> UIBindingValue::resolvePath( const TypeInfo& type, string_view path, UIPropertyPath& outPath )
     {
-        outPath                 = UIPropertyPath{};
-        const TypeInfo* pType   = &type;
-        size_t          begin   = 0;
-        bool            bIsLast = false;
-        while ( bIsLast == false )
+        outPath                = UIPropertyPath{};
+        const TypeInfo* pType  = &type;
+        size_t          cursor = 0;
+        string_view     segment;
+        while ( StringUtil::takeToken( path, cursor, ".", StringSplitParams{}, segment ) )
         {
-            const size_t      dot     = path.find( '.', begin );
-            const string_view segment = path.substr( begin, dot == string_view::npos ? string_view::npos : dot - begin );
-            bIsLast                   = dot == string_view::npos;
+            const bool bIsLast = cursor > path.size();
             if ( pType == nullptr )
             {
                 outPath = UIPropertyPath{};
@@ -331,10 +329,7 @@ namespace sw
             }
             outPath._listProperty.push_back( PropertyHandle::of( *pType, *pProperty ) );
             if ( bIsLast == false )
-            {
                 pType = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
-                begin = dot + 1;
-            }
         }
         const PropertyInfo&       leaf         = outPath.getLeafProperty();
         const ReflectBuiltinIndex builtinIndex = leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;

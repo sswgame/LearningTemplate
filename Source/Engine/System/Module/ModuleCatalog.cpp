@@ -23,20 +23,6 @@ namespace sw
         {
             static constexpr size_t kModuleFieldCount = 10; ///< `module` 줄의 칸 수(태그 포함). 순서는 `resolve_modules.py` 머리말
 
-            /** @brief @p text 를 @p separator 로 나눕니다(빈 칸도 남긴다). */
-            static vector<string_view> splitColumns( string_view text, utf8 separator )
-            {
-                vector<string_view> listField;
-                for ( size_t begin = 0;; )
-                {
-                    const size_t end = text.find( separator, begin );
-                    listField.push_back( text.substr( begin, end == string_view::npos ? string_view::npos : end - begin ) );
-                    if ( end == string_view::npos )
-                        return listField;
-                    begin = end + 1;
-                }
-            }
-
             /** @brief `module` 줄의 칸을 모듈로 옮깁니다. 값이 틀리면 false 입니다. */
             [[nodiscard]] static bool readModule( const vector<string_view>& listField, ModuleManifest& outManifest )
             {
@@ -59,7 +45,7 @@ namespace sw
                 outManifest._bOverrideEnabled  = bEntryOn;
                 if ( listField[6].empty() == false )
                 {
-                    for ( const string_view dependency : splitColumns( listField[6], ',' ) )
+                    for ( const string_view dependency : StringUtil::split( listField[6], "," ) )
                     {
                         outManifest._listDependency.push_back( string( dependency ) );
                     }
@@ -168,7 +154,7 @@ namespace sw
                 line.remove_suffix( 1 );
             if ( line.empty() )
                 continue;
-            const vector<string_view> listField = ModuleCatalogInternal::splitColumns( line, '\t' );
+            const vector<string_view> listField = StringUtil::split( line, "\t" );
             const string_view         tag       = listField[0];
             if ( tag == "source" || tag == "game" )
                 continue;
