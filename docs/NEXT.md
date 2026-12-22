@@ -26,7 +26,6 @@
 - `<빌드>/guards/`(파일 13,283 개)를 없애고 직접 include 를 보는 린트로 바꾼다. 같은 위반(층 · 타깃 · 모듈 의존 · 개발 전용)을 모두 잡는지 음성 테스트로 확인하고, 바꾸기 전후의 configure · 전체 빌드 시간을 잰다.
 - `<빌드>/Saved/Culprit` 처럼 `Bin/Saved` 밖에 실행 산출물을 쓰는 도구를 `Bin/Saved` 로 옮긴다.
 - `<빌드>/generated/` 최상위의 `.list` · `.stamp` 와 타깃 폴더 안의 `.stamp` · `.list` · `.rsp` 를 빌드 중간 폴더로 옮겨, `generated/` 에는 컴파일되는 `.h` · `.inl` · `.cpp` 만 남긴다. 타깃 폴더 120 여 개는 종류별(Engine · Game · Kits · EditorPlugin)로 묶는다.
-- `build/Saved_OldRoot`(23 GB, `Certificates` 포함)는 만드는 코드가 없다. 지우기는 사용자 확인을 받는다.
 - `<도메인>.packchunks`(+ `.sig`)를 도메인 기본 팩 안의 항목으로 넣어 파일을 없앤다. 팩 서명이 그 항목까지 덮는지와 받기 전에 목록을 읽을 수 있는지(데스크톱 · Android · 웹)를 먼저 확인한다. `.packbuild` · `.packpatch` 도 같은 기준으로 본다.
 - 내용이 빈 `.gen.h`(1,387 개 중 1,257 개)를 만들지 않는다. 헤더가 `.gen.h` 를 include 하는 경우에만 출력으로 선언한다.
 - Content 를 `<레이어>/<형식>/<상대 경로>` 로 옮긴다(FolderLayout 5 "목표 구조"). `game/<게임>/` 층, `models/…/materials`(148 개, 같은 `colormap.material` 은 하나로), `shared_imports`(478 개)를 없앤다. 임포터 출력 자리 · 팩 굽기 단위(매니페스트) · 참조 린트를 함께 바꾼다.
