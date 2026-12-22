@@ -15,6 +15,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -219,6 +220,11 @@ namespace sw
          */
         void finishPendingAssetJobs();
 
+        /** @brief 공유 캐시 다시 읽기 판입니다(`AssetReloadWatch` 가 캐시를 찾기 전에 본다). */
+        uint32 getReloadEpoch() const { return _reloadEpoch.load( std::memory_order_acquire ); }
+        /** @brief 다시 읽기 판을 올립니다(`SharedAssetCacheLookup::advanceReloadEpoch` · 캐시 등록). */
+        void advanceReloadEpoch() { _reloadEpoch.fetch_add( 1, std::memory_order_release ); }
+
     private:
         /** @struct ReloadEntry @brief 캐시 하나의 리로드 함수입니다(`registerAssetCache` · 내장 등록 줄). */
         struct ReloadEntry
@@ -263,6 +269,7 @@ namespace sw
          */
         RegistrationList<AssetCacheBase> _registeredAssetCache;
         vector<ReloadEntry>              _listReloadEntry;                 ///< 리로드 함수가 있는 캐시만(배포는 늘 비었다)
+        atomic<uint32>                   _reloadEpoch;                     ///< 공유 캐시 다시 읽기 · 등록마다 오른다(`getReloadEpoch`)
         Subscription                     _configReloadedSubscription;      ///< 설정 다시 읽기 알림 구독(`publishLoadPolicy`)
         Subscription                     _diskDomainUnmountedSubscription; ///< 디스크 도메인 떼기 알림 구독(`onDiskDomainUnmounted`)
         vector<AssetIndexLayer>          _listBaseIndexLayer;              ///< 마지막으로 지은 바닥 층(`tryMakeBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다

@@ -22,12 +22,28 @@ namespace sw
     {
     public:
         /** @brief 지금의 횟수를 봤다고 적습니다(에셋을 받을 때 — 받기 전에 적어야 받는 도중의 다시 읽기를 놓치지 않는다). */
-        void markSeen() { _seenCount = SharedAssetCache<TAsset>::getReloadCount(); }
-        /** @brief 마지막으로 본 뒤에 다시 읽혔으면 true 입니다. 적지는 않습니다(다시 받는 함수가 `markSeen` 을 부른다). */
-        [[nodiscard]] bool isStale() const { return _seenCount != SharedAssetCache<TAsset>::getReloadCount(); }
+        void markSeen()
+        {
+            _seenEpoch = SharedAssetCacheLookup::getReloadEpoch(); // 판을 횟수보다 먼저 읽는다 — 사이에 다시 읽히면 판이 낡아 다음에 횟수를 다시 본다
+            _seenCount = SharedAssetCache<TAsset>::getReloadCount();
+        }
+        /**
+         * @brief 마지막으로 본 뒤에 다시 읽혔으면 true 입니다. 적지는 않습니다(다시 받는 함수가 `markSeen` 을 부른다).
+         * @details 다시 읽기 판(`SharedAssetCacheLookup::getReloadEpoch`)이 그대로면 캐시를 찾지 않는다. 컴포넌트 틱이 캐릭터마다 여러 번 묻는데, 횟수는 레지스트리에서 이름으로 찾은 캐시에 있다.
+         */
+        [[nodiscard]] bool isStale() const
+        {
+            if ( SharedAssetCacheLookup::getReloadEpoch() == _seenEpoch )
+                return false;
+            return _seenCount != SharedAssetCache<TAsset>::getReloadCount();
+        }
         /** @brief 마지막으로 본 뒤에 다시 읽혔으면 지금 횟수를 적고 true 입니다(true 는 다시 읽힐 때마다 한 번). */
         [[nodiscard]] bool takeChanged()
         {
+            const uint32 epoch = SharedAssetCacheLookup::getReloadEpoch();
+            if ( epoch == _seenEpoch )
+                return false;
+            _seenEpoch         = epoch;
             const uint32 count = SharedAssetCache<TAsset>::getReloadCount();
             if ( count == _seenCount )
                 return false;
@@ -39,5 +55,6 @@ namespace sw
 
     private:
         uint32 _seenCount{ 0 };
+        uint32 _seenEpoch{ 0 };
     };
 } // namespace sw

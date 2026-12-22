@@ -86,7 +86,8 @@ namespace sw
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag }; // 처음 읽을 때와 같은 태그 — 같은 줄에서 센다
         if ( table.reloadShared( path, &SharedAssetCacheType<AssetType>::load ) == false )
             return false;
-        (void)table.followRefs(); // 사슬 정리 한 입구 — 다시 읽은 직후(게임 스레드, 틱 밖) 참조를 최신 판으로 옮긴다
+        SharedAssetCacheLookup::advanceReloadEpoch(); // 표의 횟수가 오른 뒤다 — 새 판을 본 감시가 새 횟수를 본다
+        (void)table.followRefs();                     // 사슬 정리 한 입구 — 다시 읽은 직후(게임 스레드, 틱 밖) 참조를 최신 판으로 옮긴다
         return true;
     }
 
