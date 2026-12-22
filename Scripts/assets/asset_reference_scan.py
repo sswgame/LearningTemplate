@@ -508,18 +508,33 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
     return out
 
 
-def rewrite_asset_path(path: str, list_rule: list[tuple[str, str, bool]], ignore_case: bool = False) -> str | None:
+class RewriteRules:
+    """(옛 접두, 새 접두, 폴더인가) 규칙의 색인 — 옮기기 표가 수천 줄이어도 경로 하나를 마디 수만큼만 찾는다. 같은 옛 접두가 둘이면 앞 줄이 이긴다."""
+
+    def __init__(self, list_rule: list[tuple[str, str, bool]]) -> None:
+        self.map_exact: dict[str, str] = {}
+        self.map_prefix: dict[str, str] = {}
+        for old_prefix, new_prefix, is_prefix in list_rule:
+            self.map_exact.setdefault(old_prefix, new_prefix)
+            if is_prefix:
+                self.map_prefix.setdefault(old_prefix, new_prefix)
+
+    def find(self, path: str, lowered: str) -> str | None:
+        if (exact := self.map_exact.get(lowered)) is not None:
+            return exact
+        for end in range(len(lowered) - 1, 0, -1):   # 가장 긴 접두가 이긴다
+            if lowered[end] in "/." and (new_prefix := self.map_prefix.get(lowered[:end])) is not None:
+                return new_prefix + path[end:]
+        return None
+
+
+def rewrite_asset_path(path: str, list_rule: list[tuple[str, str, bool]] | RewriteRules, ignore_case: bool = False) -> str | None:
     """
     @p path 가 옮기는 자리(규칙의 옛 자리 그 자체, 또는 폴더 · 산출물 접두 규칙이면 그 아래 `/` · `.`)면 새 자리로 바꾼 글, 아니면 None.
     규칙 접두는 소문자다(`move_asset.make_rules`). 옮기기의 참조 · 리터럴은 글자 그대로 견주고, 설정 패턴 칸(C++ `rewriteConfigPatterns`)만 @p ignore_case 로 견준다.
     """
-    lowered = path.lower() if ignore_case else path
-    for old_prefix, new_prefix, is_prefix in list_rule:
-        if lowered == old_prefix:
-            return new_prefix
-        if is_prefix and (lowered.startswith(old_prefix + "/") or lowered.startswith(old_prefix + ".")):
-            return new_prefix + path[len(old_prefix):]
-    return None
+    rules = list_rule if isinstance(list_rule, RewriteRules) else RewriteRules(list_rule)
+    return rules.find(path, path.lower() if ignore_case else path)
 
 
 def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int]:

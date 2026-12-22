@@ -10,6 +10,7 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
@@ -19,8 +20,8 @@ from assets.asset_reference_scan import load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, find_move_problem, find_pairs_problem, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
-                            is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
+from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, apply_file_moves, find_leftover, find_pairs_problem, make_plan, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
+                            is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, rewrite_tracked_files,
                             rewrite_absorbed_strings, rewrite_code_literals, rewrite_golden_meta_scenario, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
 
 RENAME = PackRename("oldpack", "newpack")
@@ -213,7 +214,7 @@ class MoveAssetPairsTest(unittest.TestCase):
             self.assertIn("game/x/b.png", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/b.png")], False) or "",
                           "체인의 뒤 쌍도 새 자리가 이미 있으면 시작 전에 멈춘다")
             self.assertIn("둘 이상", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/b.png", "game/x/c.png")], False) or "")
-            self.assertIsNone(find_move_problem(root, config, "game/x/a.png", "game/x/e.png", False))   # 시나리오가 아닌 에셋은 글을 읽지 않는다
+            self.assertIsNone(find_pairs_problem(root, config, [("game/x/a.png", "game/x/e.png")], False))   # 시나리오가 아닌 에셋은 글을 읽지 않는다
             self.assertTrue((root / "Content/game/x/a.png").is_file())
 
 
@@ -235,16 +236,47 @@ class MoveAssetOutputTest(unittest.TestCase):
     def test_a_moved_source_takes_its_table_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            meta = make_meta_text("raw/game/x/models/stone.glb", "0123456789abcdef0123456789abcdef", outputs=(("/stone.mesh", "11111111111111111111111111111111"), ("/gone.mesh", "22222222222222222222222222222222")))
-            for path, data in (("Content_Raw/game/x/models/stone.glb.meta", meta), ("Content/game/x/models/rock/stone.mesh", ""), ("Content/game/x/models/rock/hand.prefab.xml", "")):
-                (root / path).parent.mkdir(parents=True, exist_ok=True)
-                (root / path).write_text(data, encoding="utf-8")
-            self.assertTrue(run_git(["init", "-q"], cwd=root).succeeded)
-            self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
-            move_outputs(root, "raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb", load_config(get_project_root()))
+            meta = make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/stone.mesh", "11111111111111111111111111111111"), ("/gone.mesh", "22222222222222222222222222222222")))
+            write_files(root, {"Content_Raw/game/x/models/rock.glb": "", "Content_Raw/game/x/models/rock.glb.meta": meta, "Content/game/x/models/rock/stone.mesh": "",
+                               "Content/game/x/models/rock/hand.prefab.xml": ""})
+            plan = make_plan(root, load_config(get_project_root()), [("raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb")], False)
+            apply_file_moves(root, plan.list_moved())
             self.assertTrue((root / "Content/game/x/models/stone/stone.mesh").is_file())
             self.assertFalse((root / "Content/game/x/models/rock/stone.mesh").exists())
             self.assertTrue((root / "Content/game/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
+            self.assertIn("stone.glb", (root / "Content_Raw/game/x/models/stone.glb.meta").read_text(encoding="utf-8"))
+
+
+def write_files(root: Path, map_text: dict[str, str]) -> None:
+    for path, text in map_text.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8", newline="\n")
+    if not (root / ".git").exists():
+        assert run_git(["init", "-q"], cwd=root).succeeded
+    assert run_git(["add", "."], cwd=root).succeeded
+
+
+class MoveAssetTableTest(unittest.TestCase):
+    def test_a_whole_table_moves_at_once(self) -> None:
+        """겹친 접두 · 체인(a→b→c)이 한 번의 글 바꾸기로 끝 자리를 가리키고, 추적 파일을 훑는 횟수는 쌍 수와 무관하다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            code = 'a = "game/x/a.png"\nb = "game/x/a.png.bak"\nc = "game/x/d/e.png"\n'
+            write_files(root, {"Content/game/x/a.png": "a", "Content/game/x/d/e.png": "e", "Scripts/use.py": code})
+            config = load_config(get_project_root())
+            pairs = [("game/x/a.png", "game/x/b.png"), ("game/x/b.png", "game/x/c.png"), ("game/x/d", "game/x/f")]
+            plan = make_plan(root, config, pairs, False)
+            apply_file_moves(root, plan.list_moved())
+            with mock.patch("refactor.move_asset.list_tracked_files", wraps=lambda cwd, *spec: run_git(["ls-files"], cwd=cwd).stdout.split()) as listing:
+                rewrite_tracked_files(root, config, plan, False)
+            self.assertEqual(listing.call_count, 1)
+            self.assertEqual((root / "Scripts/use.py").read_text(encoding="utf-8"), 'a = "game/x/c.png"\nb = "game/x/a.png.bak"\nc = "game/x/f/e.png"\n')
+            self.assertEqual(run_git(["ls-files", "Content"], cwd=root).stdout.split(), ["Content/game/x/c.png", "Content/game/x/f/e.png"])
+
+    def test_leftover_words_are_found_at_part_edges(self) -> None:
+        self.assertTrue(find_leftover("see content/game/x/maps/a.scene.xml", {"game/x"}))
+        self.assertTrue(find_leftover("game.x.boat.gallop", {"game.x.boat"}))
+        self.assertFalse(find_leftover("mygame/x game/xy", {"game/x"}))
 
 
 if __name__ == "__main__":

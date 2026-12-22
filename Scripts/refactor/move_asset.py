@@ -3,11 +3,13 @@
 
   py -3 -m Scripts move-asset common/prefabs/props/bow.prefab.xml common/prefabs/weapons/bow.prefab.xml [--dry-run]
   py -3 -m Scripts move-asset game/hub/materials game/hub/surfaces
-  py -3 -m Scripts move-asset <옛1> <새1> <옛2> <새2> …   # 여러 쌍을 차례로 — 끊어진 참조 검사(4)는 끝에 한 번
+  py -3 -m Scripts move-asset <옛1> <새1> <옛2> <새2> …   # 여러 쌍을 차례로. 명령줄에 안 들어가면 --table <표 파일>
+
+모든 쌍을 가상 배치에 먼저 옮겨 보고(하나라도 안 되면 아무것도 옮기지 않는다), 파일을 한 번에 옮긴 뒤 추적 파일을 한 번만 돌며 고친다.
 
 경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다)다. 임포트 원본은 원본 도메인 id(`raw/<경로>` = `Content_Raw/<경로>`)로 옮기고,
 콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
-  1. `git mv`: 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
+  1. 파일 옮기기(색인에 함께 올린다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
      원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
   2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
      에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
@@ -33,7 +35,10 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
+import tempfile
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -41,13 +46,13 @@ from typing import Callable
 from common.script_command import Command, ScriptContext
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
-from common.git import list_tracked_files, move_tracked_file, run_git
+from common.git import list_tracked_files, run_git
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SCENARIO_KEY, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                  read_scenario_name_text)
 from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
-from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
+from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
                                          make_redirect_table_id, rewrite_asset_path, rewrite_config_patterns)
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
@@ -345,51 +350,278 @@ def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[s
     return pattern.sub(replace, text), count
 
 
-def git_move(root: Path, old_path: str, new_path: str) -> None:
-    move_tracked_file(root, old_path, new_path)
-    folder = (root / old_path).parent
-    content = root / old_path.split("/", 1)[0]   # 뿌리(Content · Content_Raw)는 남긴다
-    while folder != content and folder.is_dir() and not any(folder.iterdir()):   # 비워진 옛 폴더를 남기지 않는다
-        folder.rmdir()
-        folder = folder.parent
+def list_tree_files(root: Path, list_folder: tuple[str, ...]) -> list[str]:
+    """@p list_folder 아래 디스크의 파일(저장소 기준 `/` 경로) — 추적하지 않는 파일도 폴더와 함께 옮긴다."""
+    list_result = []
+    for folder in list_folder:
+        for current, _, list_name in os.walk(root / folder):
+            relative = Path(current).relative_to(root).as_posix()
+            list_result += [f"{relative}/{name}" for name in list_name]
+    return list_result
 
 
-def move_sidecar(root: Path, old_path: str, new_path: str) -> None:
-    """원본 곁의 `.meta` 를 원본과 함께 옮기고 원본 이름 칸을 새 이름으로 쓴다(GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로 — 표의 이름은 원본 기준이다)."""
-    old_meta, new_meta = old_path + META_EXTENSION, new_path + META_EXTENSION
-    if not (root / old_meta).is_file():
+class VirtualTree:
+    """옮긴 뒤의 파일 배치를 디스크를 건드리지 않고 따라간다(지금 경로 → 디스크의 원래 경로). 모든 쌍을 여기서 먼저 옮겨 보고 탈이 없을 때만 디스크를 옮긴다."""
+
+    def __init__(self, list_file: list[str]) -> None:
+        self.map_origin = {path: path for path in list_file}
+        self.folder_count: Counter[str] = Counter()
+        for path in list_file:
+            self._count(path, 1)
+
+    def _count(self, path: str, delta: int) -> None:
+        end = path.rfind("/")
+        while end > 0:
+            self.folder_count[path[:end]] += delta
+            end = path.rfind("/", 0, end)
+
+    def is_folder(self, path: str) -> bool:
+        return self.folder_count[path] > 0
+
+    def exists(self, path: str) -> bool:
+        return path in self.map_origin or self.is_folder(path)
+
+    def list_under(self, folder: str) -> list[str]:
+        if not self.is_folder(folder):
+            return []
+        prefix = folder + "/"
+        return sorted(path for path in self.map_origin if path.startswith(prefix))
+
+    def move(self, old_path: str, new_path: str) -> None:
+        if new_path in self.map_origin:
+            raise ValueError(f"'{new_path}' 가 이미 있습니다")
+        self.map_origin[new_path] = self.map_origin.pop(old_path)
+        self._count(old_path, -1)
+        self._count(new_path, 1)
+
+
+@dataclass
+class MovePlan:
+    """표 전체의 옮기기 — 파일 배치와 글 바꾸기 규칙."""
+    tree: VirtualTree
+    list_rule: list[tuple[str, str, bool]]
+    list_pack: list[PackRename]
+    list_absorb: list[PackAbsorb]
+    list_scenario: list[ScenarioRename]
+    list_leftover: list[str]
+
+    def list_moved(self) -> list[tuple[str, str]]:
+        """(디스크의 원래 경로, 새 경로) — 자리가 바뀌는 파일만."""
+        return sorted((origin, path) for path, origin in self.tree.map_origin.items() if origin != path)
+
+
+def add_rules(plan: MovePlan, list_rule: list[tuple[str, str, bool]]) -> None:
+    """앞 쌍이 옮긴 자리를 뒤 쌍이 다시 옮기면(`a→b`, `b→c`) 앞 규칙의 새 자리를 고쳐 둔다 — 규칙은 옮기기 전 글에 한 번에 적용한다."""
+    rules = RewriteRules(list_rule)
+    plan.list_rule = [(old, rules.find(new, new) or new, is_prefix) for old, new, is_prefix in plan.list_rule] + list_rule
+
+
+def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_id: str, resume: bool) -> None:
+    """한 쌍을 가상 배치에 옮긴다. 옮길 수 없으면 까닭을 담은 ValueError."""
+    tree = plan.tree
+    old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
+    if not set(new_id) <= NAME_CHARACTERS:
+        raise ValueError(f"'{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다")
+    moved_path = new_path if resume else old_path   # 다시 돌기면 옮긴 자리가 있고 옛 자리가 없어야 한다
+    if not tree.exists(moved_path) or (resume and tree.exists(old_path)):
+        raise ValueError(f"'{moved_path}' 가 없습니다" + (f"(또는 옛 자리 '{old_path}' 가 아직 있습니다)" if resume else ""))
+    if not resume and (tree.exists(new_path) or tree.exists(new_path + META_EXTENSION)):
+        raise ValueError(f"'{new_path}'(또는 그 .meta)가 이미 있습니다")
+    is_folder = tree.is_folder(moved_path)
+    # 옛 도메인 뿌리를 통째로 옮기면 옛 도메인 폴더가 사라진다 — 그 표의 줄(정체성 대체)은 새 도메인 표에 있어야 읽힌다.
+    is_root_move = is_folder and is_domain_root(old_id, config.list_pack_domain)
+    if is_root_move and not is_domain_root(new_id, config.list_pack_domain) and tree.exists(f"{moved_path}/{REDIRECT_FILE_NAME}"):
+        raise ValueError(f"'{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id, config.list_pack_domain)} 에 먼저 합친 뒤 지우고 다시 옮긴다")
+
+    add_rules(plan, make_rules(old_id, new_id, is_folder, config))
+    pack, absorb = get_pack_rename(old_id, new_id), get_pack_absorb(old_id, new_id)
+    scenario = None
+    if not is_folder and old_id.endswith(SCENARIO_SUFFIX) and new_id.endswith(SCENARIO_SUFFIX):
+        scenario = get_scenario_rename(old_id, new_id, (root / tree.map_origin[moved_path]).read_bytes().decode("utf-8", "surrogateescape"))
+
+    if scenario is not None:   # 골든의 시나리오는 메타의 `scenario` 칸이 정한다 — 메타가 선언하지 않았으면 ValueError(GoldenMetaError 포함)
+        list_golden = list_scenario_golden_renames(tree.list_under(scenario.old_golden_folder), scenario, lambda golden: read_golden_scenario_id(root, tree.map_origin[golden]))
+        plan.list_scenario.append(scenario)
+        plan.list_leftover.append(scenario.old_name.lower())
+        print(f"  [시나리오 이름] {scenario.old_name} -> {scenario.new_name}")
+    else:
+        list_golden = []
+
+    if not resume:
+        if is_folder:
+            for path in tree.list_under(old_path):
+                tree.move(path, new_path + path[len(old_path):])
+        else:
+            meta_path = old_path + META_EXTENSION
+            meta = None
+            if meta_path in tree.map_origin:
+                meta = parse_meta((root / tree.map_origin[meta_path]).read_text(encoding="utf-8"))
+                if meta is None:
+                    raise ValueError(f"{meta_path} 를 읽지 못했다 — 손으로 고친 뒤 다시 옮긴다")
+                tree.move(meta_path, new_path + META_EXTENSION)
+            tree.move(old_path, new_path)
+            # 원본 파일이면 산출물 표의 산출물도 새 원본 자리로 옮긴다. 디스크에 없는 줄은 건너뛴다.
+            for name, _ in meta[3] if meta else ():
+                old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, name, config.list_imported)
+                if old_output and new_output and make_source_disk_path(old_output) in tree.map_origin:
+                    tree.move(make_source_disk_path(old_output), make_source_disk_path(new_output))
+    if is_folder and not resume:
+        for old_golden, new_golden in list_golden_folder_moves(tree.list_under(f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
+            tree.move(old_golden, new_golden)
+    if pack is not None:
+        plan.list_pack.append(pack)
+        list_golden = list_golden_renames(sorted(tree.map_origin), pack)
+    for old_golden, new_golden in list_golden:
+        print(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
+        tree.move(old_golden, new_golden)
+    if absorb is not None:
+        plan.list_absorb.append(absorb)
+    plan.list_leftover += list_leftover_patterns(old_id, absorb)
+
+
+def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> MovePlan:
+    """모든 쌍을 디스크를 건드리지 않고 차례로 옮겨 본다 — 하나라도 옮길 수 없으면 ValueError 라 앞 쌍만 옮긴 채 남지 않는다."""
+    list_new = [new_id for _, new_id in list_pair]
+    duplicate = next((new_id for new_id, count in Counter(list_new).items() if count > 1), None)
+    if duplicate is not None:
+        raise ValueError(f"'{duplicate}' 로 옮기는 쌍이 둘 이상입니다")
+    plan = MovePlan(VirtualTree(list_tree_files(root, ("Content", "Content_Raw", GOLDEN_ROOT))), [], [], [], [], [])
+    for old_id, new_id in list_pair:
+        plan_pair(root, config, plan, old_id, new_id, resume)
+    return plan
+
+
+def find_pairs_problem(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
+    """표를 옮길 수 없는 까닭(옮길 수 있으면 None). 디스크를 읽기만 한다."""
+    try:
+        make_plan(root, config, list_pair, resume)
+    except ValueError as problem:
+        return str(problem)
+    return None
+
+
+def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
+    """디스크에서 옮기고 색인에 한 번에 올린다(파일마다 `git mv` 를 띄우지 않는다). 임시 폴더를 거쳐 서로 자리를 바꾸는 표도 된다."""
+    tracked = set(list_tracked_files(root))
+    with tempfile.TemporaryDirectory(dir=root, prefix=".move_asset_") as stage:
+        list_staged = []
+        for index, (old_path, new_path) in enumerate(list_move):
+            staged = Path(stage) / str(index)
+            (root / old_path).replace(staged)
+            list_staged.append((staged, root / new_path))
+        for staged, target in list_staged:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            staged.replace(target)
+    for old_path, new_path in list_move:
+        if new_path.endswith(META_EXTENSION) and old_path.rsplit("/", 1)[-1] != new_path.rsplit("/", 1)[-1]:
+            # 곁 `.meta` 는 원본 이름을 적는다 — GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로다(표의 이름은 원본 기준이다)
+            meta = parse_meta((root / new_path).read_text(encoding="utf-8"))
+            if meta is not None:
+                (root / new_path).write_bytes(make_meta_text(new_path[:-len(META_EXTENSION)], meta[0], meta[2], meta[1], meta[3], meta[4]).encode("utf-8"))
+    for folder in sorted({Path(old_path).parent.as_posix() for old_path, _ in list_move}, key=len, reverse=True):
+        current = root / folder
+        while current.parent != root and current.is_dir() and not any(current.iterdir()):   # 비워진 옛 폴더를 남기지 않는다
+            current.rmdir()
+            current = current.parent
+    list_path = [path for old_path, new_path in list_move if old_path in tracked for path in (old_path, new_path)]
+    if not list_path:
         return
-    meta = parse_meta((root / old_meta).read_text(encoding="utf-8"))
-    if meta is None:
-        raise RuntimeError(f"{old_meta} 를 읽지 못했다 — 손으로 고친 뒤 다시 옮긴다")
-    git_move(root, old_meta, new_meta)
-    (root / new_meta).write_bytes(make_meta_text(new_path, meta[0], meta[2], meta[1], meta[3], meta[4]).encode("utf-8"))
-    result = run_git(["add", new_meta], cwd=root)
-    if not result.succeeded:
-        raise RuntimeError(f"git add {new_meta} 실패: {result.stderr.strip()}")
+    with tempfile.NamedTemporaryFile("wb", delete=False) as spec:
+        spec.write("\0".join(list_path).encode("utf-8"))
+    try:
+        result = run_git(["--literal-pathspecs", "add", "-A", f"--pathspec-from-file={spec.name}", "--pathspec-file-nul"], cwd=root)
+        if not result.succeeded:
+            raise RuntimeError(f"git add 실패: {result.stderr.strip()}")
+    finally:
+        os.unlink(spec.name)
 
 
-def move_outputs(root: Path, old_id: str, new_id: str, config: FieldConfig) -> None:
-    """옮긴 원본 파일(@p new_id, .meta 는 이미 옮겼다)의 산출물 표 줄마다 옛 원본 자리의 산출물을 새 원본 자리로 옮긴다. 디스크에 없는 줄은 건너뛴다."""
-    new_meta = root / make_source_disk_path(new_id + META_EXTENSION)
-    meta = parse_meta(new_meta.read_text(encoding="utf-8")) if new_meta.is_file() else None
-    for name, _ in meta[3] if meta else ():
-        old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, name, config.list_imported)
-        if old_output and new_output and (root / make_source_disk_path(old_output)).is_file():
-            git_move(root, make_source_disk_path(old_output), make_source_disk_path(new_output))
+def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:
+    """추적 파일을 한 번만 돌며 참조 칸 · 코드 리터럴 · 골든 메타 · 팩 이름 글을 고친다."""
+    rules = RewriteRules(plan.list_rule)
+    map_scenario_name = {scenario.old_name: scenario.new_name for scenario in plan.list_scenario}
+    scenario_pattern = None
+    if map_scenario_name:
+        list_name = sorted(map_scenario_name, key=len, reverse=True)
+        scenario_pattern = re.compile(r"(?<![A-Za-z0-9_.])(?:" + "|".join(map(re.escape, list_name)) + r")(?![A-Za-z0-9_])")
+    has_string_rewrite = bool(plan.list_pack or plan.list_absorb or plan.list_scenario)
+    fixed_count = 0
+    for relative_path in list_tracked_files(root):
+        is_field_file = is_referrer(relative_path, config)
+        is_string_file = has_string_rewrite and is_pack_string_file(relative_path)
+        is_code_file = is_rewrite_only_code_file(relative_path)
+        is_golden_meta = is_golden_path(relative_path) and relative_path.endswith(META_SUFFIX)
+        if not (is_field_file or is_string_file or is_code_file or is_golden_meta) or not (root / relative_path).is_file():
+            continue
+        text = (root / relative_path).read_bytes().decode("utf-8", "surrogateescape")
+        rewritten, edit_count = text, 0
+        if is_golden_meta:
+            # 메타의 `scenario` 칸이 골든의 시나리오를 정한다(golden_names) — 옮긴 시나리오를 따라가지 않으면 다음 changed 가 멈춘다
+            rewritten, edit_count = rewrite_golden_meta_scenario(text, rules)
+        elif is_field_file:
+            rewritten, edit_count = rewrite_references(relative_path, text, rules, config)
+            # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로.
+            rewritten, pattern_count = rewrite_config_patterns(relative_path, rewritten, rules, config)
+            edit_count += pattern_count
+        elif is_code_file:
+            rewritten, edit_count = rewrite_code_literals(relative_path, text, rules)
+        if is_string_file:
+            for absorb in plan.list_absorb:
+                rewritten, count = rewrite_absorbed_strings(rewritten, absorb)
+                edit_count += count
+            for pack in plan.list_pack:
+                rewritten, count = rewrite_pack_strings(rewritten, pack)
+                edit_count += count.scenario_name + count.other_name + count.path + count.chain + count.domain
+            if scenario_pattern is not None:
+                rewritten, count = scenario_pattern.subn(lambda match: map_scenario_name[match.group(0)], rewritten)
+                edit_count += count
+        if rewritten == text:
+            continue
+        fixed_count += 1
+        print(f"  {relative_path}: {edit_count}")
+        if not dry_run:
+            (root / relative_path).write_bytes(rewritten.encode("utf-8", "surrogateescape"))
+    print(f"[move-asset] 고친 참조 파일 {fixed_count} 개{' (dry run — 아무것도 바꾸지 않았다)' if dry_run else ''}")
+
+
+LEFTOVER_TOKEN = re.compile(r"[a-z0-9_.\-/]+")
+
+
+def find_leftover(text: str, set_pattern: set[str]) -> bool:
+    """@p text(소문자)의 경로 · 이름 낱말 가운데 마디 앞에서 시작해 `/` · `.` 앞에서 끝나는 토막이 옛 글인가."""
+    for token in set(LEFTOVER_TOKEN.findall(text)):
+        start = 0
+        while True:
+            part = token[start:]
+            if part in set_pattern or any(part[:end] in set_pattern for end in range(1, len(part)) if part[end] in "/."):
+                return True
+            start = token.find("/", start) + 1
+            if start == 0:
+                break
+    return False
 
 
 def report_leftovers(root: Path, list_pattern: list[str]) -> None:
     """칸 밖에 옛 경로 · 이름(@p list_pattern, 소문자)이 남은 추적 글 파일(주석 · 출처 표 · 문서)을 알립니다. 고치지 않는다 — 경로인지 사람이 읽고 정한다."""
-    list_leftover = []
+    set_pattern = {pattern.rstrip("./") for pattern in list_pattern}
     for relative_path in list_tracked_files(root):
         if not relative_path.lower().endswith(LEFTOVER_SUFFIX) or relative_path.endswith("/" + REDIRECT_FILE_NAME) or not (root / relative_path).is_file():
             continue   # 리다이렉트 표는 옛 id 를 적으려고 있다
-        lowered_text = (root / relative_path).read_bytes().decode("utf-8", "replace").lower()
-        if any(pattern_text in lowered_text for pattern_text in list_pattern):
-            list_leftover.append(relative_path)
-    for relative_path in list_leftover:
-        print(f"  [남은 옛 경로 — 칸 밖] {relative_path}")
+        if find_leftover((root / relative_path).read_bytes().decode("utf-8", "replace").lower(), set_pattern):
+            print(f"  [남은 옛 경로 — 칸 밖] {relative_path}")
+
+
+def read_pair_table(table_path: Path) -> list[str]:
+    """`<옛 id> <새 id>` 줄의 표(빈 줄 · `#` 줄은 건너뛴다)를 인자 목록으로."""
+    list_argument = []
+    for number, line in enumerate(table_path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        list_part = line.split()
+        if len(list_part) != 2:
+            raise ValueError(f"{table_path}:{number}: '<옛 id> <새 id>' 가 아니다")
+        list_argument += list_part
+    return list_argument
 
 
 class MoveAssetCommand(Command):
@@ -397,33 +629,36 @@ class MoveAssetCommand(Command):
     help = "에셋 파일 · 폴더를 옮기고 경로 칸(Config/Dev/AssetReferenceFields.json)의 참조를 고친다(에셋 id old new)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("id", nargs="+", help="옛 에셋 id(파일 또는 폴더)와 새 에셋 id — 여러 쌍이면 차례로 옮긴다")
+        parser.add_argument("id", nargs="*", help="옛 에셋 id(파일 또는 폴더)와 새 에셋 id — 여러 쌍이면 차례로 옮긴다")
+        parser.add_argument("--table", type=Path, help="`<옛 id> <새 id>` 줄의 표 파일(명령줄 길이 한도를 넘는 옮기기)")
         parser.add_argument("--dry-run", action="store_true", help="고칠 파일만 찍는다")
         parser.add_argument("--resume", action="store_true", help="파일은 이미 옮겼다 — 이름 · 참조 · 옛 경로 표 고치기만 다시 돈다(도구 규칙을 넓힌 뒤 같은 옮기기에 적용)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        if len(args.id) % 2 != 0:
-            self.parser.error("옛 id 와 새 id 는 짝이다")
-
         try:
-            list_pair = [(to_asset_id(old_argument), to_asset_id(new_argument)) for old_argument, new_argument in zip(args.id[0::2], args.id[1::2])]
+            list_argument = args.id + (read_pair_table(args.table) if args.table else [])
+            if not list_argument or len(list_argument) % 2 != 0:
+                raise ValueError("옛 id 와 새 id 는 짝이다")
+            list_pair = [(to_asset_id(old_argument), to_asset_id(new_argument)) for old_argument, new_argument in zip(list_argument[0::2], list_argument[1::2])]
         except ValueError as error:
             self.parser.error(str(error))   # 한 쌍이라도 틀리면 아무것도 옮기기 전에 멈춘다
 
         root = context.root
         list_pair = list_companion_pairs(root, list_pair, args.resume)
         config = load_config(root)
-        problem = find_pairs_problem(root, config, list_pair, args.resume)
-        if problem is not None:
+        try:
+            plan = make_plan(root, config, list_pair, args.resume)
+        except ValueError as problem:
             print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
             return ExitCode.USAGE_ERROR
-        for old_id, new_id in list_pair:
-            exit_code = move_one(root, config, old_id, new_id, args.dry_run, args.resume)
-            if exit_code != ExitCode.PASSED:
-                return exit_code
+        print(f"[move-asset] {len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
+        if not args.dry_run:
+            apply_file_moves(root, plan.list_moved())
+        rewrite_tracked_files(root, config, plan, args.dry_run)
         if args.dry_run:
             return ExitCode.PASSED
 
+        report_leftovers(root, plan.list_leftover)
         list_problem = find_working_tree_reference_problems(root)
         for problem in list_problem:
             print(f"  - {problem}")
@@ -431,150 +666,3 @@ class MoveAssetCommand(Command):
             print(f"[move-asset] 끊어진 참조 {len(list_problem)}건이 남았습니다 — 목록에 없는 칸이면 그 칸을 AssetRef<T> · DataPath 로 선언한다(Config/Dev/AssetReferenceFields.generated.json)")
             return ExitCode.FAILURE
         return ExitCode.PASSED
-
-
-def read_scenario_rename(root: Path, old_id: str, new_id: str, moved_path: str, is_folder: bool) -> ScenarioRename | None:
-    """두 id 가 시나리오 파일일 때만 그 글을 읽어 이름 바꿈을 짓는다(다른 에셋 — 큰 그림 · 소리 — 은 읽지 않는다)."""
-    if is_folder or not old_id.endswith(SCENARIO_SUFFIX) or not new_id.endswith(SCENARIO_SUFFIX):
-        return None
-    return get_scenario_rename(old_id, new_id, (root / moved_path).read_bytes().decode("utf-8", "surrogateescape"))
-
-
-def find_move_problem(root: Path, config: FieldConfig, old_id: str, new_id: str, resume: bool) -> str | None:
-    """한 쌍을 옮길 수 없는 까닭(옮길 수 있으면 None). 디스크를 읽기만 한다 — 여러 쌍이면 부르는 쪽이 하나라도 옮기기 전에 모든 쌍에 부른다."""
-    old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
-    if not set(new_id) <= NAME_CHARACTERS:
-        return f"'{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다"
-    moved_path = new_path if resume else old_path   # 다시 돌기면 옮긴 자리가 있고 옛 자리가 없어야 한다
-    if not (root / moved_path).exists() or (resume and (root / old_path).exists()):
-        return f"'{moved_path}' 가 없습니다" + (f"(또는 옛 자리 '{old_path}' 가 아직 있습니다)" if resume else "")
-    if not resume and ((root / new_path).exists() or (root / (new_path + META_EXTENSION)).exists()):
-        return f"'{new_path}'(또는 그 .meta)가 이미 있습니다"
-    is_folder = (root / moved_path).is_dir()
-    # 옛 도메인 뿌리를 통째로 옮기면 옛 도메인 폴더가 사라진다 — 그 표의 줄(정체성 대체)은 새 도메인 표에 있어야 읽힌다.
-    is_root_move = is_folder and is_domain_root(old_id, config.list_pack_domain)
-    if is_root_move and not is_domain_root(new_id, config.list_pack_domain) and (root / moved_path / REDIRECT_FILE_NAME).is_file():
-        return f"'{moved_path}/{REDIRECT_FILE_NAME}' 는 옮긴 뒤 아무 검색 순서도 읽지 않는다 — 그 줄을 {make_redirect_table_id(new_id, config.list_pack_domain)} 에 먼저 합친 뒤 지우고 다시 옮긴다"
-    scenario = read_scenario_rename(root, old_id, new_id, moved_path, is_folder)
-    if scenario is not None:
-        try:   # 시나리오의 골든은 옮기기 전에 고른다 — 메타가 시나리오를 선언하지 않았으면 옮기지 않는다
-            list_scenario_golden_renames(list_tracked_files(root, scenario.old_golden_folder), scenario, lambda golden: read_golden_scenario_id(root, golden))
-        except ValueError as problem:   # GoldenMetaError 포함
-            return str(problem)
-    return None
-
-
-def find_pairs_problem(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
-    """여러 쌍을 하나라도 옮기기 전에 모두 본다 — 뒤 쌍이 멈추면 앞 쌍만 옮긴 채 남았다. 앞 쌍이 만드는 자리(체인 `a→b`, `b→c`)는 그 차례에 `move_one` 이 본다."""
-    list_new = [new_id for _, new_id in list_pair]
-    duplicate = next((new_id for index, new_id in enumerate(list_new) if new_id in list_new[:index]), None)
-    if duplicate is not None:
-        return f"'{duplicate}' 로 옮기는 쌍이 둘 이상입니다"
-    for index, (old_id, new_id) in enumerate(list_pair):
-        if any(old_id == earlier or old_id.startswith(earlier + "/") for earlier in list_new[:index]):
-            # 옛 자리는 앞 쌍이 만든다 — 새 자리만 지금 본다
-            new_path = make_source_disk_path(new_id)
-            if not set(new_id) <= NAME_CHARACTERS:
-                return f"'{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다"
-            if not resume and ((root / new_path).exists() or (root / (new_path + META_EXTENSION)).exists()):
-                return f"'{new_path}'(또는 그 .meta)가 이미 있습니다"
-            continue
-        problem = find_move_problem(root, config, old_id, new_id, resume)
-        if problem is not None:
-            return problem
-    return None
-
-
-def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run: bool, resume: bool) -> ExitCode:
-    """한 쌍을 옮기고 참조 · 이름 · 옛 경로 표를 고칩니다(끊어진 참조 검사는 부르는 쪽이 끝에 한 번). 옮길 수 없으면 까닭을 찍고 USAGE_ERROR."""
-    problem = find_move_problem(root, config, old_id, new_id, resume)
-    if problem is not None:
-        print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
-        return ExitCode.USAGE_ERROR
-    old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
-    moved_path = new_path if resume else old_path
-    is_folder = (root / moved_path).is_dir()
-    list_rule = make_rules(old_id, new_id, is_folder, config)
-    rename = get_pack_rename(old_id, new_id)
-    absorb = get_pack_absorb(old_id, new_id)
-    scenario = read_scenario_rename(root, old_id, new_id, moved_path, is_folder)
-    list_scenario_golden: list[tuple[str, str]] = []
-    if scenario is not None:   # find_move_problem 이 이미 고를 수 있음을 보았다
-        list_scenario_golden = list_scenario_golden_renames(list_tracked_files(root, scenario.old_golden_folder), scenario,
-                                                            lambda golden: read_golden_scenario_id(root, golden))
-
-    if not dry_run and not resume:
-        git_move(root, old_path, new_path)
-        if not is_folder:
-            move_sidecar(root, old_path, new_path)   # 폴더는 안의 .meta 가 함께 간다
-            move_outputs(root, old_id, new_id, config)
-    if is_folder and not resume:
-        for old_golden, new_golden in list_golden_folder_moves(list_tracked_files(root, f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
-            print(f"  [골든 폴더] {old_golden} -> {new_golden}")
-            if not dry_run:
-                git_move(root, old_golden, new_golden)
-    list_golden = list_golden_renames(list_tracked_files(root), rename) if rename is not None else []
-    if scenario is not None:
-        list_golden = list_scenario_golden
-        print(f"  [시나리오 이름] {scenario.old_name} -> {scenario.new_name}")
-    for old_golden, new_golden in list_golden:
-        print(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
-        if not dry_run:
-            git_move(root, old_golden, new_golden)
-    fixed_count, string_file_count, string_count = 0, 0, PackStringCount()
-    for relative_path in list_tracked_files(root):
-        if not (root / relative_path).is_file():
-            continue
-        is_field_file = is_referrer(relative_path, config)
-        is_string_file = (rename is not None or absorb is not None or scenario is not None) and is_pack_string_file(relative_path)
-        is_code_file = is_rewrite_only_code_file(relative_path)
-        is_golden_meta = is_golden_path(relative_path) and relative_path.endswith(META_SUFFIX)
-        if not is_field_file and not is_string_file and not is_code_file and not is_golden_meta:
-            continue
-        text = (root / relative_path).read_bytes().decode("utf-8", "surrogateescape")
-        if is_golden_meta:
-            # 메타의 `scenario` 칸이 골든의 시나리오를 정한다(golden_names) — 옮긴 시나리오를 따라가지 않으면 다음 changed 가 멈춘다
-            rewritten, edit_count = rewrite_golden_meta_scenario(text, list_rule)
-        elif is_field_file:
-            rewritten, edit_count = rewrite_references(relative_path, text, list_rule, config)
-            # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로.
-            rewritten, pattern_count = rewrite_config_patterns(relative_path, rewritten, list_rule, config)
-            edit_count += pattern_count
-        else:
-            rewritten, edit_count = rewrite_code_literals(relative_path, text, list_rule) if is_code_file else (text, 0)
-        if is_string_file and absorb is not None:
-            rewritten, absorbed_count = rewrite_absorbed_strings(rewritten, absorb)
-            if absorbed_count:
-                string_file_count += 1
-                string_count.path += absorbed_count
-                print(f"  [팩 흡수 경로] {relative_path}: {absorbed_count}")
-        elif is_string_file and scenario is not None:
-            rewritten, name_count = rewrite_scenario_name(rewritten, scenario)
-            if name_count:
-                print(f"  [시나리오 이름] {relative_path}: {name_count}")
-        elif is_string_file:
-            rewritten, count = rewrite_pack_strings(rewritten, rename)
-            if count.scenario_name + count.other_name + count.path + count.chain + count.domain:
-                string_file_count += 1
-                string_count.scenario_name += count.scenario_name
-                string_count.other_name += count.other_name
-                string_count.path += count.path
-                string_count.chain += count.chain
-                string_count.domain += count.domain
-                print(f"  [팩 이름 문자열] {relative_path}: 시나리오 이름 {count.scenario_name} · 그 밖 이름 {count.other_name} · 경로 {count.path} · "
-                      f"체인 {count.chain} · 도메인 {count.domain}")
-        if edit_count:
-            fixed_count += 1
-            print(f"  {relative_path}: {edit_count}")
-        if rewritten != text and not dry_run:
-            (root / relative_path).write_bytes(rewritten.encode("utf-8", "surrogateescape"))
-    print(f"[move-asset] {old_id} -> {new_id}: 참조 파일 {fixed_count} 개{' (dry run — 아무것도 바꾸지 않았다)' if dry_run else ''}")
-    if rename is not None:
-        print(f"[move-asset] 팩 이름 {rename.old_pack} -> {rename.new_pack}: 골든 {len(list_golden)} 개, 문자열 파일 {string_file_count} 개 — "
-              f"시나리오 이름 {string_count.scenario_name} · 그 밖 이름 {string_count.other_name} · 경로 {string_count.path} · 체인 {string_count.chain} · 도메인 {string_count.domain}")
-    if absorb is not None:
-        print(f"[move-asset] 팩 흡수 {absorb.old_pack} -> {absorb.new_id}: 문자열 파일 {string_file_count} 개 — 경로 {string_count.path}"
-              f"(시나리오 이름 game.{absorb.old_pack}. · 체인 Scenario.{absorb.old_pack} 은 남은 목록을 보고 고친다)")
-    if not dry_run:
-        report_leftovers(root, list_leftover_patterns(old_id, absorb) + ([scenario.old_name.lower()] if scenario is not None else []))
-    return ExitCode.PASSED
