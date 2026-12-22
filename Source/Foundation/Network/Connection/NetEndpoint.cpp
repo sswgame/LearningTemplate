@@ -1883,13 +1883,6 @@ namespace sw
         return _slotTable.isValid( connectionID ) ? _slotTable.get( connectionID )._state : NetConnectionState::Disconnected;
     }
 
-    const NetConnection* NetEndpoint::findConnection( int32 connectionID ) const
-    {
-        ScopedLock<mutex>      lock{ _mutex };
-        const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );
-        return pSlot != nullptr ? pSlot->_connection.get() : nullptr;
-    }
-
     NetAddress NetEndpoint::getConnectionAddress( int32 connectionID ) const
     {
         ScopedLock<mutex> lock{ _mutex };

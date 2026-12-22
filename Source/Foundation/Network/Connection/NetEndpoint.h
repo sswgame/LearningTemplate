@@ -465,13 +465,8 @@ namespace sw
         NetConnectionState getConnectionState( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 연결 통계의 사본입니다. 연결돼 있지 않으면 false 를 반환합니다. 다른 스레드가 `update` 하는 중에도 안전합니다. */
         [[nodiscard]] bool getConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const SW_EXCLUDES_LOCK( _mutex ) override;
-        /**
-         * @brief 연결 객체를 그대로 빌려줍니다.
-         * @warning 잠금 밖으로 나가는 포인터이므로 `update` 를 도는 다른 스레드가 없을 때만(한 스레드에서 쓰거나 테스트에서) 쓴다. 스레드가 돌고 있으면 `getConnectionStats` 를 쓴다.
-         */
-        const NetConnection* findConnection( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex );
-        NetAddress           getConnectionAddress( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
-        int32                getConnectedCount() const SW_EXCLUDES_LOCK( _mutex ) override;
+        NetAddress         getConnectionAddress( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
+        int32              getConnectedCount() const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 클라이언트에서 서버가 준 자기 번호(서버 쪽 연결 ID)를 반환합니다. 연결 전이면 비어 있습니다. */
         [[nodiscard]] optional<int32> getClientIndex() const SW_EXCLUDES_LOCK( _mutex ) override;
         void                          collectConnected( vector<int32>& outListConnection ) const SW_EXCLUDES_LOCK( _mutex ) override;

@@ -95,8 +95,8 @@ namespace
 
         static uint64 getClientResentCount( test::LoopbackCluster& cluster )
         {
-            const NetConnection* pConnection = cluster.getClient( 0 ).findConnection( 0 );
-            return pConnection != nullptr ? pConnection->getStats()._resentMessageCount : 0;
+            NetConnectionStats stats;
+            return cluster.getClient( 0 ).getConnectionStats( 0, stats ) ? stats._resentMessageCount : 0;
         }
     };
 } // namespace

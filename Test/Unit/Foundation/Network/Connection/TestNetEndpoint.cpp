@@ -136,13 +136,14 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
         SW_EXPECT_EQUAL( index, listReceived[static_cast<size_t>( index )] );
     }
     // RTT · 손실률 · 깨짐은 패킷이 쌓여야 보인다(메시지 200 개는 패킷 스무 개 남짓에 다 실렸다) — 6 초 동안 매 프레임 입력 같은 비신뢰 메시지를 보낸다.
-    const NetConnectionStats& stats = pair.getClient( 0 ).findConnection( 0 )->getStats();
     for ( int32 frame = 0; frame < 60 * 6; ++frame )
     {
         const vector<uint8> input = NetTestUtil::makeMessage( frame, 8 );
         SW_REQUIRE_TRUE( pair.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::Unreliable, input ) );
         pair.run( 1.0 / 60.0 );
     }
+    NetConnectionStats stats;
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionStats( 0, stats ) );
     SW_EXPECT_TRUE( pair.getServer().getCounters()._rejectedPacketCount > 0 ); // 깨진 패킷을 체크섬이 걸렀다
     SW_EXPECT_TRUE( 0.12f < stats._rtt && stats._rtt < 0.3f );                // 지연 80 ms 왕복 + 흔들림
     SW_EXPECT_TRUE( 0.12f < stats._packetLoss && stats._packetLoss < 0.45f ); // 보낸 쪽 손실 20 % + 깨짐 5 %
@@ -599,11 +600,15 @@ SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterv
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
     // 4 초 동안 아무것도 보내지 않는다 — 보낼 간격(1/30 초)마다가 아니라 유지 간격(0.25 초)마다 유지 패킷과 그 확인만 오간다.
-    const NetConnectionStats& clientStats = pair.getClient( 0 ).findConnection( 0 )->getStats();
-    const NetConnectionStats& serverStats = pair.getServer().findConnection( 0 )->getStats();
-    const uint64              clientSent  = clientStats._sentPacketCount;
-    const uint64              serverSent  = serverStats._sentPacketCount;
+    NetConnectionStats clientStats;
+    NetConnectionStats serverStats;
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionStats( 0, clientStats ) );
+    SW_REQUIRE_TRUE( pair.getServer().getConnectionStats( 0, serverStats ) );
+    const uint64 clientSent = clientStats._sentPacketCount;
+    const uint64 serverSent = serverStats._sentPacketCount;
     pair.run( 4.0 );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionStats( 0, clientStats ) );
+    SW_REQUIRE_TRUE( pair.getServer().getConnectionStats( 0, serverStats ) );
     const uint64 clientIdleSent = clientStats._sentPacketCount - clientSent;
     const uint64 serverIdleSent = serverStats._sentPacketCount - serverSent;
     SW_EXPECT_TRUE( 8 <= clientIdleSent && clientIdleSent <= 40 ); // 30 Hz 였다면 120
@@ -787,10 +792,10 @@ SW_TEST_CASE( NetEndpointTest, ReliableMessagesUpTo64KbArriveWholeOverABadLine )
     {
         SW_EXPECT_TRUE_MSG( listReceived[index] == listSent[index], "every message arrives whole, byte for byte, in the order sent" );
     }
-    const NetConnection* pClientSide = cluster.getClient( 0 ).findConnection( 0 );
-    SW_REQUIRE_TRUE( pClientSide != nullptr );
-    SW_EXPECT_TRUE( pClientSide->getStats()._resentMessageCount > 0 ); // 잃은 조각을 다시 보냈다(회선이 실제로 나빴다)
-    SW_EXPECT_EQUAL( 0, pClientSide->getPendingReliableCount() );
+    NetConnectionStats clientStats;
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, clientStats ) );
+    SW_EXPECT_TRUE( clientStats._resentMessageCount > 0 ); // 잃은 조각을 다시 보냈다(회선이 실제로 나빴다)
+    SW_EXPECT_EQUAL( 0, clientStats._pendingReliableCount );
 }
 
 /**
@@ -807,9 +812,9 @@ SW_TEST_CASE( NetEndpointTest, DisconnectMidMessageLeavesNoFragmentsBehind )
     vector<vector<uint8>> listReceived;
     NetTestUtil::pollServerMessages( cluster, listReceived );
     SW_REQUIRE_TRUE( listReceived.empty() );
-    const NetConnection* pServerSide = cluster.getServer().findConnection( 0 );
-    SW_REQUIRE_TRUE( pServerSide != nullptr );
-    SW_REQUIRE_TRUE( pServerSide->getStats()._receivedPacketCount > 3 ); // 서버는 앞 조각을 모으는 중이다
+    NetConnectionStats serverStats;
+    SW_REQUIRE_TRUE( cluster.getServer().getConnectionStats( 0, serverStats ) );
+    SW_REQUIRE_TRUE( serverStats._receivedPacketCount > 3 ); // 서버는 앞 조각을 모으는 중이다
 
     cluster.getClient( 0 ).disconnect( 0, NetLinger::none() );
     cluster.run( 0.5 );
@@ -850,9 +855,9 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         SW_EXPECT_TRUE_MSG( 9.0 < seconds && seconds < 12.5, "a 20 KB/s cap paces 192 KB to about ten seconds" );
         SW_EXPECT_TRUE( cluster.isEveryLoopbackClientConnected() );
         SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
-        const NetConnection* pClientSide = cluster.getClient( 0 ).findConnection( 0 );
-        SW_REQUIRE_TRUE( pClientSide != nullptr );
-        SW_EXPECT_TRUE( pClientSide->getStats()._sentBandwidth < 20000.0f * 8.0f / 1000.0f * 1.2f ); // 최근 1 초(킬로비트) — 상한 안
+        NetConnectionStats clientStats;
+        SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, clientStats ) );
+        SW_EXPECT_TRUE( clientStats._sentBandwidth <20000.0f * 8.0f / 1000.0f * 1.2f ); // 최근 1 초(킬로비트) — 상한 안
     }
 }
 
