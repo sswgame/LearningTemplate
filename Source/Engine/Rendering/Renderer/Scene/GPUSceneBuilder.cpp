@@ -575,12 +575,12 @@ namespace sw
                 return kInvalidMaterialElement;
             return _batchElementTable.getElementIndices()[_batchElementTable.getBatchRanges()[batchIndex]._start];
         };
-        // 강조된 인스턴스가 하나도 없고 들어오는 칸도 강조가 없으면 배치 강조 비트는 모두 0 그대로다(전 인스턴스를 다시 세지 않는다).
-        if ( _snapshot._highlightStyleMask != 0u )
-            _bBatchHighlightStale = SW_TRUE;
         for ( const uint32 candidateIndex : _listMembershipLeave )
         {
             const uint32 batchIndex = listPrevious[candidateIndex]._meshBatchIndex;
+            // 배치 강조 비트는 구성원 강조의 합이라, 강조 있는 칸이 드나들 때만 다시 센다(다른 칸에 강조가 있어도 전 인스턴스를 훑지 않는다).
+            if ( listPrevious[candidateIndex]._highlight != 0u )
+                _bBatchHighlightStale = SW_TRUE;
             if ( findSoleElement( batchIndex ) == kInvalidMaterialElement )
                 _listScratchElementStale[batchIndex] = SW_TRUE;
             if ( listPrevious[candidateIndex]._spinSeed != 0u && _snapshot._spinInstanceCount > 0u )
@@ -1175,12 +1175,13 @@ namespace sw
         const uint32 count = static_cast<uint32>( _listScratchCandidate.size() );
         // 크기가 그대로거나 끝에 칸이 붙기만 했으면 raw 의 지난 프레임 값이 살아 있다(붙은 칸은 모두 더티라 채운다). 부분 채우기의 전제다(전체 수집은 raw 를 통째로 새로 썼다).
         const bool bRawKept = _listScratchRaw.empty() == false && _listScratchRaw.size() <= count;
-        _listScratchRaw.resize( count );
         // 불투명이 기존 배치에 드나들기만 했으면 나누기(정렬)를 건너뛰고 그 배치의 구성원만 고쳐 본다. 못 고치면 `rebuildBatches` 가 나누기부터 한다.
         const bool bTryMembershipPatch = collect._bPartialDone && bBatchKeysSame == false && _bMembershipOnly != SW_FALSE &&
                                          ( _listMembershipEnter.empty() == false || _listMembershipLeave.empty() == false );
         if ( bContentSame == false )
             fillPayloadsAndPartition( collect._bPartialDone && bRawKept, bBatchKeysSame || bTryMembershipPatch );
+        else
+            _listScratchRaw.resize( count ); // 실리지 않는 칸만 끝에 붙은 프레임도 raw 는 칸 수만큼이다
         rebuildBatches( cameraPosition, bBatchKeysSame, collect._bPartialDone, bTryMembershipPatch );
 
         // scratch 를 기준 집합으로 넘기고 낡은 기준을 scratch 로 돌려받는다. 복사 없이 두 버퍼를
@@ -1504,6 +1505,7 @@ namespace sw
         // 새로 만들어지므로 모두 채워야 한다).
         // raw 는 이 스레드가 쓴다. 워커가 자기 슬롯의 raw 까지 쓰면 정렬과 제자리 갱신이 그 raw 를 원격 캐시에서
         // 끌어와 배치 단계가 그만큼 느려진다(실측).
+        _listScratchRaw.resize( count );
         if ( bOnlyDirtySlots )
         {
             for ( uint32 slot : _listDirtyPrimitive )
@@ -2470,8 +2472,7 @@ namespace sw
         batch._visibleCapacity = batch._instanceCount;
 
         // 인스턴스마다 자기 (머티리얼, 인스턴스) 원소를 받는다. 합치기가 켜져 있으면 한 배치에 여러 머티리얼이 들어간다.
-        // 배치가 쓰는 원소는 중복 없이 기록해 둔다(회수 스탬프가 인스턴스가 아니라 이 목록을 돈다). 정렬되어 있어 같은
-        // 원소는 연속으로 오므로 직전 것과 다를 때만 추가한다.
+        // 배치가 쓰는 원소는 중복 없이 기록해 둔다(회수 스탬프가 인스턴스가 아니라 이 목록을 돈다).
         const uint32 batchIndex = static_cast<uint32>( _snapshot.getAllBatches().size() );
         _batchElementTable.beginBatch();
         for ( uint32 entryIndex = begin; entryIndex < end; ++entryIndex )

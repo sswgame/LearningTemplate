@@ -1,6 +1,6 @@
 /**
  * @file TestGPUSceneBuilderPartition.cpp
- * @brief 불투명 나누기 정렬(`GPUSceneBuilder::rebuildPartitionTables`)의 동률 순서와 후보 배치 키 · 내용의 경계입니다. 씬 없이 후보를 직접 채워 돌린다.
+ * @brief 불투명 나누기 정렬(`GPUSceneBuilder::rebuildPartitionTables`)의 동률 순서, 후보 배치 키 · 내용의 경계, 구성원 고치기가 새로 지은 것과 같은지입니다. 씬 없이 후보를 직접 채워 돌린다.
  * @details 띠 · 차례 · 퍼뮤테이션이 같은 후보는 머티리얼 · 메시의 에셋 id 해시로 줄 서고, 해시가 같은 다른 주소(절차 메시)만 그 주소를 처음 쓴 칸 번호로 가른다.
  *          힙 주소 순서로 서면 같은 장면이 프로세스마다 다른 그리기 순서를 낸다.
  */
@@ -8,9 +8,12 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
+#include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -37,6 +40,80 @@ struct GPUSceneBuilderTestAccess
     static constexpr const utf8* kFillPayload             = "fillPayload";
     static constexpr const utf8* kDirtyPrimitiveField     = "_listDirtyPrimitive";
     static constexpr const utf8* kUpdateStaticShadow      = "updateStaticShadowGeneration";
+    static constexpr const utf8* kFillPayloads            = "fillPayloadsAndPartition";
+    static constexpr const utf8* kRebuildBatches          = "rebuildBatches";
+    static constexpr const utf8* kPublishInstances        = "publishInstances";
+    static constexpr const utf8* kMembershipEnter         = "_listMembershipEnter";
+    static constexpr const utf8* kMembershipLeave         = "_listMembershipLeave";
+    static constexpr const utf8* kHighlightStale          = "_bBatchHighlightStale";
+
+    /** @brief `buildSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 입니다. */
+    static constexpr uint32 kAbsent = constant::invalid_index::kUint32;
+
+    /**
+     * @brief 메시 · 머티리얼 하나를 쓰는 후보를 칸마다 싣고 한 빌드를 돌립니다.
+     * @param bPatch 참이면 @p listEnter · @p listLeave 를 드나든 칸으로 알려 구성원 고치기를 해 봅니다.
+     * @return 발행 직전에 배치 강조 비트를 다시 세야 했으면 true 입니다.
+     */
+    static bool buildSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot, bool bPatch,
+                            const vector<uint32>& listEnter = {}, const vector<uint32>& listLeave = {} )
+    {
+        auto& listCandidate          = test::reflectedField<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+        auto& listPrimitiveCandidate = test::reflectedField<vector<uint32>>( builder, kPrimitiveToCandidate );
+        listCandidate.clear();
+        listPrimitiveCandidate.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( listSlot.size() ); ++slot )
+        {
+            const bool                     bIncluded = listSlot[slot] != kAbsent;
+            GPUSceneBuilder::DrawCandidate candidate;
+            if ( bIncluded )
+            {
+                candidate._mesh      = pMesh;
+                candidate._material  = pMaterial;
+                candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
+                candidate._highlight = listSlot[slot];
+            }
+            listCandidate.push_back( std::move( candidate ) );
+            listPrimitiveCandidate.push_back( bIncluded ? slot : kAbsent );
+        }
+        test::reflectedField<vector<uint32>>( builder, kMembershipEnter ) = listEnter;
+        test::reflectedField<vector<uint32>>( builder, kMembershipLeave ) = listLeave;
+        test::ReflectedMethod<void( bool, bool )>::call( builder, kFillPayloads, false, bPatch );
+        test::ReflectedMethod<void( const float3&, bool, bool, bool )>::call( builder, kRebuildBatches, float3{}, false, bPatch, bPatch );
+        const bool bHighlightStale = test::reflectedField<uint8>( builder, kHighlightStale ) != SW_FALSE;
+        test::ReflectedMethod<void()>::call( builder, kPublishInstances );
+        return bHighlightStale;
+    }
+
+    /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치 수 · 강조 비트가 처음부터 지은 빌더와 같으면 true 입니다. */
+    static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot )
+    {
+        GPUSceneBuilder fresh;
+        buildSlots( fresh, pMesh, pMaterial, listSlot, false );
+        GPUSceneSnapshot patchedSnapshot;
+        GPUSceneSnapshot freshSnapshot;
+        patched.exportCPUSnapshot( patchedSnapshot );
+        fresh.exportCPUSnapshot( freshSnapshot );
+
+        const vector<GPUInstance>& listPatched = patchedSnapshot.getInstances();
+        const vector<GPUInstance>& listFresh   = freshSnapshot.getInstances();
+        const bool                 bSameSize   = listPatched.size() == listFresh.size() && patchedSnapshot.getAllBatches().size() == 1 && freshSnapshot.getAllBatches().size() == 1;
+        const bool bHasOrder = patchedSnapshot._pListInstanceSlot != nullptr && freshSnapshot._pListInstanceSlot != nullptr;
+        if ( bSameSize == false || bHasOrder == false )
+            return false;
+        const GPUMeshBatch& patchedBatch = patchedSnapshot.getAllBatches()[0];
+        const GPUMeshBatch& freshBatch   = freshSnapshot.getAllBatches()[0];
+        return Memory::compare( listPatched.data(), listFresh.data(), listFresh.size() * sizeof( GPUInstance ) ) == 0 &&
+               *patchedSnapshot._pListInstanceSlot == *freshSnapshot._pListInstanceSlot && patchedBatch._instanceCount == freshBatch._instanceCount &&
+               patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask && patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask;
+    }
+    /** @brief 마지막 빌드가 전체 방출이 아니라 바뀐 칸 구간만 실었으면 true 입니다(구성원 고치기가 됐다). */
+    static bool isPartialUpload( GPUSceneBuilder& builder )
+    {
+        GPUSceneSnapshot snapshot;
+        builder.exportCPUSnapshot( snapshot );
+        return snapshot._bAllInstancesDirty == SW_FALSE;
+    }
 
     /** @brief 레지스트리의 더티 칸을 가져와 정적 그림자 세대를 맞추고 그 값을 돌려줍니다. */
     static uint64 readStaticShadowGeneration( GPUSceneBuilder& builder, PrimitiveRegistry& registry )
@@ -106,6 +183,52 @@ struct GPUSceneBuilderTestAccess
         return before.hasSameBatchKey( after ) && before != after;
     }
 };
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 구성원 고치기의 결과는 처음부터 지은 것과 같고, 배치 강조 비트는 강조 있는 칸이 드나들 때만 다시 센다
+ * @details 변이: 배치에 강조가 있다는 이유로 다시 세면 첫 고치기의 `SW_EXPECT_FALSE` 가 지고, 빠지는 칸의 강조를 안 보면 둘째 고치기 뒤 강조 비트가 남는다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
+{
+    using Access                        = GPUSceneBuilderTestAccess;
+    const shared_ptr<Mesh>     pMesh    = Mesh::create( MeshCPUAccess::Keep );
+    const shared_ptr<Material> material = Material::create();
+    const uint32               outline  = GPUInstanceHighlight::pack( InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f } );
+    constexpr uint32           kAbsent  = Access::kAbsent;
+
+    GPUSceneBuilder builder;
+    Access::buildSlots( builder, pMesh, material, vector<uint32>{ 0u, 0u, outline, 0u }, false );
+
+    // 강조 없는 칸 1 이 빠지고 칸 4 가 들어온다.
+    const vector<uint32> listFirst{ 0u, kAbsent, outline, 0u, 0u };
+    SW_EXPECT_FALSE( Access::buildSlots( builder, pMesh, material, listFirst, true, vector<uint32>{ 4u }, vector<uint32>{ 1u } ) );
+    SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
+    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, listFirst ) );
+
+    // 강조한 칸 2 가 빠진다.
+    const vector<uint32> listSecond{ 0u, kAbsent, kAbsent, 0u, 0u };
+    SW_EXPECT_TRUE( Access::buildSlots( builder, pMesh, material, listSecond, true, vector<uint32>{}, vector<uint32>{ 2u } ) );
+    SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
+    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, listSecond ) );
+}
+
+/** @brief [GPUSceneBuilderPartitionTest] 원소 표는 배치마다 원소를 한 번씩만 든다 — 칸 순이라 원소가 번갈아 와도 같다 */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, BatchElementTableKeepsEachElementOncePerBatch )
+{
+    GPUSceneBuilder::BatchElementTable table;
+    table.beginBatch();
+    for ( const uint32 elementIndex : { 4u, 7u, 4u, 7u } )
+    {
+        table.appendElement( elementIndex );
+    }
+    table.beginBatch();
+    table.appendElement( 4u );
+
+    SW_EXPECT_TRUE( table.getElementIndices() == ( vector<uint32>{ 4u, 7u, 4u } ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( table.getBatchRanges().size() ) );
+    SW_EXPECT_EQUAL( 2u, table.getBatchRanges()[0]._count );
+    SW_EXPECT_EQUAL( 1u, table.getBatchRanges()[1]._count );
+}
 
 /**
  * @brief [GPUSceneBuilderPartitionTest] 다른 키가 모두 같으면 메시를 처음 쓴 칸 순서로 서고, 같은 메시는 칸 번호 순으로 이웃한다

@@ -569,6 +569,7 @@ namespace sw
         // 투명 꼬리를 자르는 위치(불투명 인스턴스 수 · 원소 항목 수)는 따로 들지 않는다. 경계는 스냅샷의 불투명 배치 수 하나이고
         // 나머지는 그 배치에서 끌어낸다(`GPUSceneSnapshot::getOpaqueInstanceCount`, `BatchElementTable::truncateToBatches`).
 
+    public: // 테스트가 표를 직접 만든다
         /**
          * @class BatchElementTable
          * @brief 배치마다 그 배치의 인스턴스가 쓰는 머티리얼 원소 인덱스(중복 없음)입니다. 배치 하나에 구간 하나이며 스냅샷의 배치 목록과 나란하다.
@@ -592,16 +593,22 @@ namespace sw
                 _listBatchRange.clear();
             }
             /** @brief 다음 배치의 빈 구간을 엽니다. 이후 `appendElement` 는 이 배치에 들어갑니다. */
-            void beginBatch() { _listBatchRange.push_back( GPUInstanceDirtyRange{ static_cast<uint32>( _listElementIndex.size() ), 0 } ); }
-            /** @brief 지금 배치에 원소를 붙입니다. 정렬되어 같은 원소가 연속으로 오므로 직전 것과 같으면 넣지 않습니다. */
+            void beginBatch()
+            {
+                ++_batchSerial;
+                _listBatchRange.push_back( GPUInstanceDirtyRange{ static_cast<uint32>( _listElementIndex.size() ), 0 } );
+            }
+            /** @brief 지금 배치에 원소를 붙입니다. 이 배치에 이미 있으면 넣지 않습니다. 배치 안은 칸 순이라 합치기가 켜지면 원소가 번갈아 옵니다. */
             void appendElement( uint32 elementIndex )
             {
                 SW_ASSERT( _listBatchRange.empty() == false );
-                GPUInstanceDirtyRange& range = _listBatchRange.back();
-                if ( range._count != 0 && _listElementIndex.back() == elementIndex )
+                if ( elementIndex >= _listSeenBatchSerial.size() )
+                    _listSeenBatchSerial.resize( elementIndex + 1, 0u );
+                if ( _listSeenBatchSerial[elementIndex] == _batchSerial )
                     return;
+                _listSeenBatchSerial[elementIndex] = _batchSerial;
                 _listElementIndex.push_back( elementIndex );
-                ++range._count;
+                ++_listBatchRange.back()._count;
             }
             /** @brief @p other 의 배치 @p batchIndex 구간을 다음 배치로 그대로 붙입니다. */
             void appendBatchFrom( const BatchElementTable& other, uint32 batchIndex )
@@ -627,7 +634,11 @@ namespace sw
         private:
             vector<uint32>                _listElementIndex;
             vector<GPUInstanceDirtyRange> _listBatchRange;
+            vector<uint64>                _listSeenBatchSerial; ///< 원소 번호마다 마지막으로 넣은 배치의 일련 번호
+            uint64                        _batchSerial{ 0 };    ///< `beginBatch` 마다 는다. 지우거나 잘라도 되돌리지 않는다
         };
+
+    private:
         /** @brief `populateFromScene` 의 메시 쪽입니다(프리미티브 수집 · 나누기 · 투명 정렬). 바뀐 것이 없거나 후보가 없으면 일찍 끝난다. */
         void populateMeshesFromScene( Scene* pScene, const float3& cameraPosition );
         /** @brief 레지스트리 칸 @p slot 의 후보가 실렸는지 반환합니다(후보 번호 = 칸 번호, 실리지 않은 칸은 구멍). */
@@ -649,11 +660,13 @@ namespace sw
         /** @brief 레지스트리 칸 @p slot 에 들어온 차례입니다(메시 칸은 `PrimitiveRegistry::getPrimitiveSerials`, 인스턴스 항목은 `PrimitiveInstanceEntry::_serial`). */
         static uint32 readSlotSerial( const MeshCollectInput& input, uint32 slot );
         /** @brief 후보의 raw 페이로드를 채우고(@p bOnlyDirtySlots 면 더티 슬롯만), @p bSkipPartition 이 아니면 분할 테이블을 다시 짓습니다. */
+        FUNCTION( DevOnly )
         void fillPayloadsAndPartition( bool bOnlyDirtySlots, bool bSkipPartition );
         /**
          * @brief 투명을 정렬하고 배치를 제자리 갱신하거나(키 그대로) 구성원만 고치거나(@p bTryMembershipPatch) 다시 지은 뒤 쓰지 않는 머티리얼 원소를 놓습니다.
          * @details 다시 지을 때 분할 테이블이 낡았으면(구성원 고치기 뒤) 먼저 다시 짓는다.
          */
+        FUNCTION( DevOnly )
         void rebuildBatches( const float3& cameraPosition, bool bBatchKeysSame, bool bPartialCollect, bool bTryMembershipPatch );
         /**
          * @brief 부분 수집에서 불투명 후보가 기존 배치에 드나들기만 했으면 다시 나누지 않고 그 배치의 구성원만 고칩니다(언리얼 FScene 의 프리미티브 더하기 · 빼기, 유니티 GPU Resident Drawer 의 배치 인스턴스 목록).
@@ -867,6 +880,7 @@ namespace sw
         /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::acquireWrite`). */
         vector<GPUInstance>& acquireInstanceWriteSlot() { return _instanceRing.acquireWrite(); }
         /** @brief 쓰기 슬롯을 발행합니다. 이번 빌드의 더티 구간을 이력으로 남깁니다. */
+        FUNCTION( DevOnly )
         void publishInstances();
         /** @brief 부분 갱신 전에 쓰기 슬롯을 마지막 발행본에 맞춥니다(`GPUInstanceRing::syncWriteFromPublished`). */
         void syncWriteSlotFromPublished() { _instanceRing.syncWriteFromPublished(); }
@@ -927,7 +941,9 @@ namespace sw
         /** @brief 이번 부분 수집에서 메시만 바뀐 불투명 후보의 인덱스입니다(`swapSingleInstanceBatchMeshes`). 수집마다 비웁니다. */
         vector<uint32> _listMeshSwapCandidate;
         /** @brief 이번 부분 수집에서 배치에 들어가는 · 빠지는 후보입니다(키가 바뀐 후보는 둘 다). 수집마다 비웁니다(`patchBatchMembership`). */
+        PROPERTY( Transient )
         vector<uint32> _listMembershipEnter;
+        PROPERTY( Transient )
         vector<uint32> _listMembershipLeave;
         /** @brief 배치마다의 나누기 키와 키 → 배치 맵입니다(불투명 배치 번호와 나란하다 — LOD 단계 배치는 메시가 널인 키). 전체 방출이 채우고 구성원 고치기가 배치를 찾고 새 배치를 붙인다. */
         OpaqueBatchKeyIndex _opaqueBatchKey;
@@ -1046,7 +1062,8 @@ namespace sw
         uint8 _bMembershipOnly{ SW_FALSE };
         /// @brief 분할 테이블(`_listScratchOpaqueEntry` · `_listScratchOpaqueIndex`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.
         uint8 _bPartitionStale{ SW_FALSE };
-        /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 다시 나누기 · 강조가 걸린 구성원 고치기가 세운다.
+        /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 다시 나누기 · 강조 있는 칸이 드나든 구성원 고치기가 세운다.
+        PROPERTY( Transient )
         uint8 _bBatchHighlightStale{ SW_TRUE };
         /// @brief 배치 강조 비트의 스크래치입니다(`computeBatchHighlightMasks`).
         vector<uint8> _listScratchHighlightMask;
