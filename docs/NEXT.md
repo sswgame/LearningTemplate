@@ -32,6 +32,10 @@
 - 남은 `build/Saved_OldRoot` 를 만든 쪽을 확인하고 지운다.
 - `<도메인>.packchunks`(+ `.sig`)를 도메인 기본 팩 안의 항목으로 넣어 파일을 없앤다. 팩 서명이 그 항목까지 덮는지와 받기 전에 목록을 읽을 수 있는지(데스크톱 · Android · 웹)를 먼저 확인한다. `.packbuild` · `.packpatch` 도 같은 기준으로 본다.
 - 내용이 빈 `.gen.h`(1,387 개 중 1,257 개)를 만들지 않는다. 헤더가 `.gen.h` 를 include 하는 경우에만 출력으로 선언한다.
+- Content 를 `<레이어>/<형식>/<상대 경로>` 로 옮긴다(FolderLayout 5 "목표 구조"). `game/<게임>/` 층, `models/…/materials`(148 개, 같은 `colormap.material` 은 하나로), `shared_imports`(478 개)를 없앤다. 임포터 출력 자리 · 팩 굽기 단위(매니페스트) · 참조 린트를 함께 바꾼다.
+- `automation/`(709 개)을 `Content/` 밖 개발 전용 콘텐츠 뿌리로 옮긴다.
+- `data/` 의 접미사 없는 카탈로그에 형식 접미사를 붙여 형식 폴더로 옮긴다.
+- git 이 무시하는 Content 의 scratch 도메인 잔여물을 만든 쪽을 확인한다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
