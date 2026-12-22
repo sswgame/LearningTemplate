@@ -1,4 +1,3 @@
-<?asset guid="327031afe9560c5c0a8df84e4b6c8cbb"?>
 <Scene formatVersion="0" name="SkyCloudShadow">
 	<!-- 구름 그림자 시나리오(automation/skycloudshadow)의 무대 — skyclouds 와 같은 해 · 대기 · 볼륨 구름에 덩이를 작게(노이즈 배율 4/km, 덩이 약 250 m) 하고,
 	     넓은 바닥(400 m)을 내려다본다. 구름 그림자 맵(CloudShadow 패스)이 바닥의 방향광에 구름 그늘을 얼룩으로 드리운다. 바람은 0 이다(기록이 쌓인 뒤의 사진이 프레임 번호에 기대지 않는다). -->

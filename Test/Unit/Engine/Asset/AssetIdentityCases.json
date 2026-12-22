@@ -1,5 +1,5 @@
 {
-    "_comment": "에셋 정체성 판정의 공통 사례 — C++ AssetDatabase::build(Test/Unit/Engine/Serialization/Reference/TestAssetDatabase.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 evaluate_identities(Scripts/lint/tests/test_asset_identity_cases.py)가 같은 파일을 읽어 같은 결함 · GUID 표를 내는지 본다. 규칙은 프로젝트 정책 Config/Dev/AssetIdentity.json 이다. _listFile 은 에셋 id 와 글(머리 글 · .meta 만, 원본은 빈 글), _listIssue 의 _kind 는 파이썬 결함 이름이다(C++ AssetIdentityIssueKind 와 짝). 순서는 보지 않는다. 판정이 갈렸던 것을 담는다: 정체성(머리 · .meta) 없는 콘텐츠 파일은 같은 콘텐츠 경로의 원본 서술(raw/… 의 .meta)이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 원본이 없으면 머리 · .meta 가 빠진 결함이다, 원본 도메인 raw/… 의 파일은 산출물이 아니다, .meta 산출물 표의 줄은 산출물이 디스크에 없어도 정체성이다, 리다이렉트 표(<도메인>/redirects.xml)의 정체성 대체 줄을 검사한다. _listRedirectTableCase 는 리다이렉트 표 자리 규칙(C++ AssetRedirect::makeTableID ↔ 파이썬 make_redirect_table_id)의 사례다 — 도메인은 첫 마디이고, Config/Dev/AssetIdentity.json 의 _listPackDomain(팩 · 묶음 뿌리)이면 두 마디다.",
+    "_comment": "에셋 정체성 판정의 공통 사례 — C++ AssetDatabase::build(Test/Unit/Engine/Serialization/Reference/TestAssetDatabase.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 evaluate_identities(Scripts/lint/tests/test_asset_identity_cases.py)가 같은 파일을 읽어 같은 결함 · GUID 표를 내는지 본다. 규칙은 프로젝트 정책 Config/Dev/AssetIdentity.json 이다. _listFile 은 에셋 id 와 글(.meta · 리다이렉트 표만, 그 밖은 빈 글), _listIssue 의 _kind 는 파이썬 결함 이름이다(C++ AssetIdentityIssueKind 와 짝). 순서는 보지 않는다. 판정이 갈렸던 것을 담는다: 정체성(.meta) 없는 콘텐츠 파일은 같은 콘텐츠 경로의 원본 서술(raw/… 의 .meta)이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 원본이 없으면 .meta 가 빠진 결함이다, 원본 도메인 raw/… 의 파일은 산출물이 아니다, .meta 산출물 표의 줄은 산출물이 디스크에 없어도 정체성이다, 리다이렉트 표(<도메인>/redirects.xml)의 정체성 대체 줄을 검사한다. _listRedirectTableCase 는 리다이렉트 표 자리 규칙(C++ AssetRedirect::makeTableID ↔ 파이썬 make_redirect_table_id)의 사례다 — 도메인은 첫 마디이고, Config/Dev/AssetIdentity.json 의 _listPackDomain(팩 · 묶음 뿌리)이면 두 마디다.",
     "_listCase": [
         {
             "_name": "source-domain-shares-output-folder-names-but-is-not-an-output",
@@ -20,7 +20,7 @@
                     "_otherAssetID": ""
                 },
                 {
-                    "_kind": "missing-header",
+                    "_kind": "missing-meta",
                     "_assetID": "raw/game/x/models/bare.prefab.xml",
                     "_otherAssetID": ""
                 }
@@ -28,11 +28,15 @@
             "_mapGUID": {}
         },
         {
-            "_name": "header-and-sidecar",
+            "_name": "xml-and-binary-keep-identity-beside",
             "_listFile": [
                 {
                     "_assetID": "game/x/prefabs/a.prefab.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef0000000000000001\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                    "_text": "<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/prefabs/a.prefab.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000001\" _source=\"a.prefab.xml\" />"
                 },
                 {
                     "_assetID": "game/x/sounds/hit.ogg",
@@ -67,7 +71,7 @@
             ],
             "_listIssue": [
                 {
-                    "_kind": "missing-header",
+                    "_kind": "missing-meta",
                     "_assetID": "game/x/prefabs/b.prefab.xml",
                     "_otherAssetID": ""
                 },
@@ -85,15 +89,23 @@
             "_mapGUID": {}
         },
         {
-            "_name": "duplicate-header",
+            "_name": "duplicate-guid",
             "_listFile": [
                 {
                     "_assetID": "game/x/prefabs/d1.prefab.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef0000000000000004\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                    "_text": "<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/prefabs/d1.prefab.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000004\" _source=\"d1.prefab.xml\" />"
                 },
                 {
                     "_assetID": "game/x/prefabs/d2.prefab.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef0000000000000004\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                    "_text": "<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/prefabs/d2.prefab.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000004\" _source=\"d2.prefab.xml\" />"
                 }
             ],
             "_listIssue": [
@@ -133,7 +145,7 @@
             ],
             "_listIssue": [
                 {
-                    "_kind": "missing-header",
+                    "_kind": "missing-meta",
                     "_assetID": "game/x/models/stray.prefab.xml",
                     "_otherAssetID": ""
                 }
@@ -157,7 +169,11 @@
                 },
                 {
                     "_assetID": "game/x/prefabs/e.prefab.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef0000000000000009\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                    "_text": "<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/prefabs/e.prefab.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000009\" _source=\"e.prefab.xml\" />"
                 },
                 {
                     "_assetID": "game/x/sounds/w.ogg",
@@ -187,11 +203,15 @@
             }
         },
         {
-            "_name": "output-place-file-with-its-own-header-wins-over-the-table-row",
+            "_name": "output-place-file-with-its-own-meta-wins-over-the-table-row",
             "_listFile": [
                 {
                     "_assetID": "game/x/models/tree.skeleton.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef0000000000000020\"?>\n<Skeleton/>\n"
+                    "_text": "<Skeleton/>\n"
+                },
+                {
+                    "_assetID": "game/x/models/tree.skeleton.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000020\" _source=\"tree.skeleton.xml\" />"
                 },
                 {
                     "_assetID": "raw/game/x/models/tree.glb",
@@ -213,15 +233,27 @@
             "_listFile": [
                 {
                     "_assetID": "game/x/redirects.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef000000000000000c\"?>\n<Redirects>\n\t<IdentityRedirect from=\"0123456789abcdef000000000000000d\" to=\"0123456789abcdef000000000000000e\" />\n</Redirects>\n"
+                    "_text": "<Redirects>\n\t<IdentityRedirect from=\"0123456789abcdef000000000000000d\" to=\"0123456789abcdef000000000000000e\" />\n</Redirects>\n"
+                },
+                {
+                    "_assetID": "game/x/redirects.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef000000000000000c\" _source=\"redirects.xml\" />"
                 },
                 {
                     "_assetID": "game/y/redirects.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef000000000000000f\"?>\n<Redirects>\n\t<IdentityRedirect from=\"0123456789abcdef000000000000000d\" to=\"0123456789abcdef000000000000000d\" />\n</Redirects>\n"
+                    "_text": "<Redirects>\n\t<IdentityRedirect from=\"0123456789abcdef000000000000000d\" to=\"0123456789abcdef000000000000000d\" />\n</Redirects>\n"
+                },
+                {
+                    "_assetID": "game/y/redirects.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef000000000000000f\" _source=\"redirects.xml\" />"
                 },
                 {
                     "_assetID": "game/x/sub/redirects.xml",
-                    "_text": "<?asset guid=\"0123456789abcdef0000000000000010\"?>\n<Redirects>\n\t<Other />\n</Redirects>\n"
+                    "_text": "<Redirects>\n\t<Other />\n</Redirects>\n"
+                },
+                {
+                    "_assetID": "game/x/sub/redirects.xml.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000010\" _source=\"redirects.xml\" />"
                 }
             ],
             "_listIssue": [

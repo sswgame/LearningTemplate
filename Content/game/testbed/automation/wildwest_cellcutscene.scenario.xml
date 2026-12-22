@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="5c6411db839948319818edd330f2a6d9"?>
 <!--
   서부극 스트리밍 셀 경계의 컷씬 트리거 — 무대 automation/wildwest_cellstate/cellstate.scene.xml(prairie 를 물려받음, 16 m 셀 · 32 m 반경)의 셀 A 에 든 CellGate(시퀀스 트리거)가
   늘 올라 있는 ArrivalDirector 를 튼다. 정책은 씬 데이터다: _progressFlag cellstate.gateSeen · _bOnce · _bIgnoreSpawnInside false(트리거 계약 — 안에서 생성 = 진입).

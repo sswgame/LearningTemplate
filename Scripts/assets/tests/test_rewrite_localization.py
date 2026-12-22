@@ -30,8 +30,8 @@ class RewriteLocalizationTest(unittest.TestCase):
         self.assertEqual(compute_source_hash("Ability Catalog"), 0xC1624BAE5AA53BAE)
         compared = 0
         for table_path in CONTENT.rglob("*.translation.xml"):
-            map_source = {key: row for strings_path in table_path.parent.glob("*.strings.xml") for key, row in read_sources(strings_path)[2].items()}
-            for key, row in read_translations(table_path)[2].items():
+            map_source = {key: row for strings_path in table_path.parent.glob("*.strings.xml") for key, row in read_sources(strings_path)[1].items()}
+            for key, row in read_translations(table_path)[1].items():
                 if key in map_source and row.source_hash:
                     self.assertEqual(row.source_hash, compute_source_hash(map_source[key].source), f"{table_path}: {key}")
                     compared += 1
@@ -47,15 +47,14 @@ class RewriteLocalizationTest(unittest.TestCase):
 
     def test_lone_quote_before_argument_is_rejected(self) -> None:
         """`'{path}'` 는 인자 대신 글자 "{path}" 를 보인다. 원문 · 번역 표 모두 읽을 때 멈추고, 겹따옴표 `''{path}''` 는 받는다."""
-        head = '<?asset guid="0123456789abcdef"?>\n'
         with tempfile.TemporaryDirectory() as folder_text:
             strings_path, translation_path = Path(folder_text) / "a.strings.xml", Path(folder_text) / "ko.translation.xml"
-            strings_path.write_text(head + "<SourceStringTable culture=\"en\"><entries><entry key=\"A.B\" source=\"Open ''{path}''\" /></entries></SourceStringTable>",
+            strings_path.write_text("<SourceStringTable culture=\"en\"><entries><entry key=\"A.B\" source=\"Open ''{path}''\" /></entries></SourceStringTable>",
                                     encoding="utf-8", newline="")
-            self.assertEqual(read_sources(strings_path)[2]["A.B"].source, "Open ''{path}''")
-            strings_path.write_text(head + "<SourceStringTable culture=\"en\"><entries><entry key=\"A.B\" source=\"Open '{path}'\" /></entries></SourceStringTable>",
+            self.assertEqual(read_sources(strings_path)[1]["A.B"].source, "Open ''{path}''")
+            strings_path.write_text("<SourceStringTable culture=\"en\"><entries><entry key=\"A.B\" source=\"Open '{path}'\" /></entries></SourceStringTable>",
                                     encoding="utf-8", newline="")
-            translation_path.write_text(head + "<TranslationTable culture=\"ko\"><entries><entry key=\"A.B\" text=\"'{path}' 열기\" /></entries></TranslationTable>",
+            translation_path.write_text("<TranslationTable culture=\"ko\"><entries><entry key=\"A.B\" text=\"'{path}' 열기\" /></entries></TranslationTable>",
                                         encoding="utf-8", newline="")
             with self.assertRaises(CommandError):
                 read_sources(strings_path)
@@ -80,7 +79,7 @@ class RewriteLocalizationTest(unittest.TestCase):
             translation = translation_path.read_text(encoding="utf-8")
             match = re.search(r'<entry key="([^"]+)" text="([^"]+)" sourceHash="[0-9a-f]{16}" />', translation)
             self.assertIsNotNone(match)
-            source = read_sources(strings_path)[2][match.group(1)].source
+            source = read_sources(strings_path)[1][match.group(1)].source
             unhashed = translation.replace(match.group(0), f'<entry key="{match.group(1)}" text="{match.group(2)}" />')
             orphan = unhashed.replace("\t<entries>\n", '\t<entries>\n\t\t<entry key="Gone.Key" text="사라진 키" />\n', 1)
             translation_path.write_text(orphan, encoding="utf-8", newline="")

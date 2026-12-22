@@ -185,7 +185,7 @@ namespace sw::editor
 
     /**
      * @brief 정체성 읽기 잡의 입력입니다. 규칙은 잡이 함께 들어 에디터가 먼저 내려가도 유효하다.
-     * @details 바뀐 파일의 정체성(머리 · `.meta`)을 워커에서 읽는다. 에디터 스레드는 결과를 런타임 GUID 색인에 넣기만 한다(`AssetHotReloadSubsystem::pollIdentityJob`).
+     * @details 바뀐 파일의 정체성(`.meta`)을 워커에서 읽는다. 에디터 스레드는 결과를 런타임 GUID 색인에 넣기만 한다(`AssetHotReloadSubsystem::pollIdentityJob`).
      */
     struct AssetIdentityReadInput
     {

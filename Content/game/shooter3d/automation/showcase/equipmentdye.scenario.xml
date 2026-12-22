@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="33d51a24995c4479ae210470daa6b8b7"?>
 <!--
   게임 중 꾸미기 ④ 장비 염색(아이템 인스턴스) — 무대 maps/equipmentdyeshowcase 의 KnightA(부품 합침) · KnightB(부품 그대로), 장비 컴포넌트(장비 칸 + 가방).
   같은 아이템 정의(helmet_knight_tinted, 스키마 ArmorDye)의 인스턴스마다 색이 다르다 — 색은 인스턴스(InventorySlot 의 꾸미기 값)를 따라 외형 해석을 지나 그 부품의 머티리얼 값이 된다.

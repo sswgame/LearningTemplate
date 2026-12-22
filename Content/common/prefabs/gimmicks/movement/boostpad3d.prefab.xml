@@ -1,4 +1,3 @@
-<?asset guid="af37077a1b39819248fbf5141f8d96e9"?>
 <Prefab formatVersion="0" _base="guid:16e1bef4436f6fbbe8a7530e7a6840cd" name="BoostPad3D">
 	<PrefabOverrides>
 		<Remove key="#9db080fc534fcdd9" />

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="c4b4a9bfe44d4e78be6a54d836ae7dcf"?>
 <!--
   사격장 플레이어 몸 체형 — 몸 부품(UBC)의 체형 축(common/characters/ubc/ubc.bodyshape.xml: Shoulder.Width · Arm.Length · Leg.Length)을 마을 사람 스키마 슬라이더
   (ShoulderWidth · ArmLength · LegLength)로 바꾼 뒤에도 손 IK 가 총의 Grip · SupportHand 에 닿고(Shooter.HandReachError ≤ 0.03 m, bodyviews 와 같은 한도)

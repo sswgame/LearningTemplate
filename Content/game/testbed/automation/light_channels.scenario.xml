@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="105efafd78a54351812b81dec7e2a7a8"?>
 <!--
   조명 채널(언리얼 Lighting Channels · 유니티 HDRP Light Layers) — 같은 무대(maps/shadowtest)를 찍고, 점광을 채널 1 에만 두고 상자만 채널 0 · 1 에 둔
   무대(maps/shadowtest_lightchannels)를 찍는다. 조명 고리(lighting.hlsli LightCursor)가 받는 쪽 조명 채널로 빛을 거른다 — 포워드는 인스턴스 플래그, 디퍼드는 G버퍼 알베도 알파.

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b2ad1b3876e9482d91d5d67c0ed3de7a"?>
 <!--
   생존 공포 미니게임(열쇠 · 단서 · 손전등 · 괴물을 지나 집을 빠져나간다) — SurvivalHorror 키트. 규칙 · 아이템 · 괴물 · 자물쇠(data/horror.xml)는 게임 기능 SurvivalHorror 가 미니게임 범위에 걸고,
   방 그래프(survivalhorror/data/house.areas.xml)는 맵의 디렉터가 씬 참조로 받는다.

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="8cc0019cce65c2874f16bbbece196418"?>
 <!--
   사격장 온라인 상점 — 프로세스 안 서버(Config/Server/Online/Hub.json, 전용 서버와 같은 파일)에 붙어 로그인 → 금화 우편 250 받기 → 상점 화면(ShopScreen +
   EconomyShopPurchaseProvider, 상품 game/hub/data/hub.offers.xml: Offer0 gem_from_gold 100 · Offer1 gem_starter 50 계정당 1 · Offer2 gem_bundle 500).

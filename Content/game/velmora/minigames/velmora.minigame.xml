@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f85f9ae486412b408ca264fd51f3f773"?>
 <!--
   액션 어드벤처 미니게임(벨모라 골짜기 — 지역 · 봉화 · 야영지 · 지역 전투 · 퀘스트 보상 · 확장 팩 세이브 승계) — ActionAdventure · ActionCombat 키트. 옛 게임 Velmora 를 미니게임으로 흡수했다.
   지역 표(data/regions.xml) · 퀘스트(data/quests.xml)는 게임 기능 ActionAdventure 가, 몬스터 표(data/monsters.xml)는 ActionCombat 가 미니게임 범위에 건다.

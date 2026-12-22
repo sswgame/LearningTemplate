@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="a125daf825f240b6a835de0e448f71b4"?>
 <!--
   격투 미니게임(minigames/fighting)의 캐릭터 — 게임 기능 Fighting 이 미니게임 범위에 건다. 프레임 데이터는 fighting/data/ring.moves.xml.
   버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _listButtonAction)과 같은 순서다: 1 손, 2 발, 3 하단, 4 잡기.

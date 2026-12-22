@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="4445240422534c26bda7ed9d7736cffa"?>
 <!--
   자막 — 대사 음성(game/hub/audio/hub.audioevents.xml 의 Subtitle* — 클립의 자막 키 · 이벤트의 화자 키)을 내면 자막 서비스가 띄우는지 값(UI.Subtitle*)으로 본다.
   ① 대사 하나 → 줄 하나, 화자 이름. ② 둘이 겹치면 쌓인다(동시에 보이는 줄 수는 EngineConfig _subtitles 의 2). ③ 크기 설정(accessibility.subtitleSize)이 글 크기에 곱해진다(문서 30 × 크게 1.3).

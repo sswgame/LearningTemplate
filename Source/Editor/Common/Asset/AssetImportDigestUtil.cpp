@@ -347,7 +347,7 @@ namespace sw::editor
             /** @brief 콘텐츠 루트 @p contentRoot 기준 @p path 가 공유 저장소 파일(`ImportedAssetStore::isStoreID`)인지 봅니다. 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
             static bool isSharedStorePath( const AbsolutePath& contentRoot, string_view path ) { return ImportedAssetStore::isStoreID( AssetPaths::toContentAssetID( contentRoot, path ) ); }
 
-            /** @brief @p path 가 제 산출물이 아닌 파일(머리 · 곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다. */
+            /** @brief @p path 가 제 산출물이 아닌 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다. */
             static bool isForeignFile( const AbsolutePath& contentRoot, const AbsolutePath& path )
             {
                 return AssetIdentityRules::getProjectRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) );
@@ -465,11 +465,10 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> pathBuilder;
                     pathBuilder.appendFormat( "%#%#%#", base, bHasStem ? string_view( stem ) : string_view{}, string_view( entry._name ).substr( bHasStem ? 1 : 0 ) ); // 이름 첫 `*` 자리가 줄기다
                     const AbsolutePath path( FileUtil::toDiskPath( pathBuilder.view() ) );
-                    const uint8*       pBytes  = payload.data() + entry._offset;
-                    const bool         bShared = isSharedStorePath( file._contentRoot, path.str() );
-                    // 머리를 벗기는 산출물 쓰기 입구를 지난다 — 머리를 벗기기 전 판이 DDC 에 넣은 바이트도 풀 때 고쳐진다.
-                    const bool bWritten = bShared ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size )
-                                                  : transaction.setAside( path ) && AssetIdentityRules::writeImportOutput( path, string_view( reinterpret_cast<const char*>( pBytes ), entry._size ) );
+                    const uint8*       pBytes   = payload.data() + entry._offset;
+                    const bool         bShared  = isSharedStorePath( file._contentRoot, path.str() );
+                    const bool         bWritten = bShared ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size )
+                                                          : transaction.setAside( path ) && FileUtil::writeFile( path, string_view( reinterpret_cast<const char*>( pBytes ), entry._size ) ).has_value();
                     if ( bWritten == false )
                         return abandon();
                 }
@@ -1199,16 +1198,6 @@ namespace sw::editor
 {
     uint64 IRawAssetImporter::computeImportedHash( const AbsolutePath& importedPath ) const
     {
-        // 머리를 벗기기 전 판이 쓴 산출물은 스탬프와 맞아도 결과가 없는 것으로 본다. 다시 임포트(DDC 풀기 포함)가 `AssetIdentityRules::writeImportOutput` 로 벗겨 쓴다.
-        // 머리는 맨 앞(XML 선언 뒤) 한 줄이라 앞쪽만 읽는다.
-        constexpr uint64 kHeadByteCount = 256;
-        vector<uint8>    head;
-        FileStat         importedStat{};
-        const bool       bHasGUIDHeader = FileUtil::getFileStat( importedPath, importedStat ) &&
-                                    FileUtil::readFile( importedPath, head, ByteRange{ 0, MathUtil::min( kHeadByteCount, importedStat._sizeBytes ) } ).has_value() &&
-                                    AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found;
-        if ( bHasGUIDHeader )
-            return 0;
         // 읽지 못한 결과는 없는 결과(0)다 — 다시 임포트가 그 자리를 새로 쓰고, 쓰지 못하면 그 실패를 알린다.
         const expected<uint64> primaryHash = AssetImportDigestUtil::computeFileHash( importedPath );
         const bool             bPrimary    = primaryHash.has_value() && *primaryHash != 0;

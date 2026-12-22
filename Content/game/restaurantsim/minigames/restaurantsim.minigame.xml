@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="ecae4f66396c4aceab548d94a5ef47b8"?>
 <!--
   식당 경영 미니게임(항구 식당 — 장을 보고 가격을 정해 이틀 동안 목표 이익을 남긴다) — RestaurantSim 키트. 메뉴 · 손님(data/restaurant.xml)과 레시피(data/recipes.xml)를 게임 기능 RestaurantSim 이 미니게임 범위에 건다.
   맵의 Director 오브젝트에 RestaurantGameModeComponent → RestaurantCounterComponent(Game_Client_RestaurantSim) → HUD 컨트롤러가 그 순서로 붙는다. 장(restaurantsim/data/market.shops.xml)은 씬 참조다.

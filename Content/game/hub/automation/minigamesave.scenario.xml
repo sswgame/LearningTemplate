@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="df56080ae3eb46d691a1801e784687af"?>
 <!--
   미니게임 안의 세이브 왕복(docs/agents/Gameplay.md "게임 기능 · 미니게임"). 무대 maps/hub.
   ① 허브의 Marker 를 옮기고 pixeltown 에 들어가 저장한다 — 저장을 허락하는 정의라 막히지 않는다. 세이브는 칸 스택(pixeltown, 덮인 허브)을 머리에 담는다.

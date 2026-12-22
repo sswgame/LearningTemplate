@@ -1,4 +1,3 @@
-<?asset guid="af866f948ac946a688822358c517ba34"?>
 <SourceStringTable culture="en">
 	<entries>
 		<entry key="Enum.InventoryCommandResult.EmptySlot" source="The slot is empty.">

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="359abe6ab5e94b448706805cc70d8673"?>
 <!--
   부하 시나리오 — 머티리얼 파라미터 애니메이션. 큐브 512 개가 저마다 머티리얼 인스턴스를 들고(-gv_stressTestMaterialInstances=1 — 머티리얼 원소 512 개),
   그중 32 개의 값(색 · 러프니스)을 프레임마다 바꾼다. 비용이 머티리얼 수가 아니라 바뀐 수에 비례하는지 잰다(유니티 SRP Batcher · 언리얼 MID 자리).

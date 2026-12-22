@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="50dad929e9ad4e6c91fa6b42da6f39e0"?>
 <!--
   스트리밍 폭주(bindless 계획 S4). 프레임마다 bindless 텍스처 번호 500 개를 놓고 새로 등록한다(-gv_stressTestBindlessChurn=500).
   펜스 뒤에야 번호가 다시 나가므로 표는 500 × (앞서가는 프레임 + 1) 칸을 함께 쓴다. 가장 작은 표(Vulkan 텍스처 4096)에 맞춘 수다.

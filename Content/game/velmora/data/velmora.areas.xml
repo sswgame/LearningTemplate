@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="66b5b4503778408ca10a537b47b95dd2"?>
 <!--
   액션 어드벤처 미니게임(velmora)의 방 그래프 — 사각형은 평면(x, z) 위 칸 좌표(m)이고 지역 표(regions.xml)의 경계와 맞춘다. 디렉터의 _areaDataPath 가 가리킨다.
   지역(region)은 지도를 한 번에 드러내는 단위다: cinderhold 는 고사리숲 봉화(탑, velmora.worldmap.xml)가, deeps 는 요새 지도 상자(던전, velmora.dungeons.xml)가 드러낸다.

@@ -47,33 +47,4 @@ SW_TEST_CASE( TranslationMemoryTest, ExactNormalizedAndFuzzyMatches )
     SW_EXPECT_EQUAL( memory.getCulture(), reloaded.getCulture() );
 }
 
-/**
- * @brief [TranslationMemoryTest] 번역 메모리 · 원문 표를 다시 써도 파일의 정체성 머리는 그대로다 — 글 수집이 문서를 통째로 다시 쓰고, 같은 내용이면 쓰지 않는다
- */
-SW_TEST_CASE( TranslationMemoryTest, SavingKeepsTheAssetIdentityHeader )
-{
-    const sw::AssetGUID    guid       = sw::AssetGUID::create();
-    const sw::AbsolutePath memoryPath = sw::test::makeScratchPath( "ko.tm.xml" );
-    const sw::AbsolutePath tablePath  = sw::test::makeScratchPath( "test.strings.xml" );
-
-    sw::TranslationMemory memory;
-    memory.setCulture( "ko" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( memoryPath, sw::AssetGUIDHeader::write( memory.saveToString(), guid ).value() ).has_value() );
-    (void)memory.addPair( "Open the door", "문을 연다" );
-    SW_REQUIRE_TRUE( memory.saveToFile( memoryPath ) );
-
-    sw::SourceStringTable table;
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( tablePath, sw::AssetGUIDHeader::write( table.saveToString(), guid ).value() ).has_value() );
-    table.getOrCreateEntry( "Door.Open" )._source = "Open the door";
-    SW_REQUIRE_TRUE( table.saveToFile( tablePath ) );
-
-    for ( const sw::AbsolutePath* pPath : { &memoryPath, &tablePath } )
-    {
-        sw::string text;
-        SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( *pPath, text ).has_value() );
-        SW_EXPECT_TRUE( sw::AssetGUIDHeader::read( text )._guid == guid );
-        SW_EXPECT_TRUE( text.find( "Open the door" ) != sw::string::npos );
-    }
-}
-
 SW_TEST_FILE_END()

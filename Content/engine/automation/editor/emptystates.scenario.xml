@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="0d8b1be02f0c4d6c9c31f4ce5a7b9e62"?>
 <!--
   에디터 시나리오 — 빈 상태의 다음 행동: 새 씬의 Hierarchy 는 씬이 세운 게임 카메라 한 줄(GameCamera — 에디터 카메라는 줄이 없다) 아래에 이유와 오브젝트 만들기 단추(toolbar.scene.object.create)를 보이고, 누르면 오브젝트가 하나 생기며 단추가 사라진다.
   Map Check 에 결과가 있으면 다음 행동 한 줄, 첫 패키징 전의 Packaging 창은 로그 상자에 할 일을 보인다 — 글은 캡처로 본다.

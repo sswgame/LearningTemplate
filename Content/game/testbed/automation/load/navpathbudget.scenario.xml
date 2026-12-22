@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="c8c1811b4a2a48c2b027c3473367c4e8"?>
 <!--
   부하 시나리오 — 군중 경로 줄의 반복 예산(NavAgentTypeDef::_pathSearchIterationsPerUpdate, 기본 4096)을 잰다. 장면은 load/navcrowd 와 같다(에이전트 1 천이 목적지를 바꿔 가며 걷는다).
   볼 값: Task.Navigation.pathQueue 구간(군중 갱신 하나가 줄에 쓴 마이크로초 · 횟수)과 Task.Navigation.pathSearchesCarried 카운터(다음 갱신으로 넘어간 탐색 수).

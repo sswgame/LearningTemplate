@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="7339dc8b0e2e455adadbf6caa677bfb2"?>
 <!--
   서부 평원의 서부극 카탈로그(Game_OpenWorldWestern `WesternCatalog`) — 디렉터 `_westernDataPath` 가 가리킨다.
   말: 품종 둘, 말 먹이(H 돌봄 입력으로 먹인다), 유대. 말 오브젝트의 `WesternHorseComponent::_breed` 가 `<Horse id healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25">` 다.

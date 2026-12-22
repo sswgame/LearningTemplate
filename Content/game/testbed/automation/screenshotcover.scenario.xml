@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="a8a0a87a30b246ce8a7a305db8fc154e"?>
 <!--
   사진 단계와 <WaitRenderStable/> 이 화면 덮개(로딩 화면 · 씬 전환 뒤 검은 페이드 ScreenFade)를 기다린다. stability="None" 도 같다.
   LoadScene 은 새 씬이 활성이 되면 놓이고, 그때 화면은 로딩 화면이나 페이드에 덮여 있다. 바로 뒤 사진은 덮개가 걷힐 때까지 시계를 붙잡아야 한다.

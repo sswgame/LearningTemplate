@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="d6f13141cfe043d2952df4e7dffc98c6"?>
 <!--
   사격장 로컬 킬캠(리플레이 P6, ReplaySubsystem::startKillcam). 값으로 판정한다(골든 없음).
   ① 기록 중에 플레이어가 쓰러지면(cheat.shooter.down) replay.killcam 이 기록의 마지막 1 초를 다시 튼다(기록 중이고 트는 중).

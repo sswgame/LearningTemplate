@@ -1,4 +1,3 @@
-<?asset guid="0aedcbdbe6498f757ed2418be6656a47"?>
 <RenderPipelineDesc _name="DeferredPipeline" _shadingModel="Deferred">
 	<!-- 화면 공간 GI 는 자식 deferredpipeline_gi.xml 이 그린다. -->
 	<_listUnsupportedFeature>

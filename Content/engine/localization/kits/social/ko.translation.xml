@@ -1,4 +1,3 @@
-<?asset guid="1cd6c823daa243a8933d9b1d616ad481"?>
 <TranslationTable culture="ko">
 	<entries>
 		<entry key="Enum.SocialPresenceStatus.Away" text="자리 비움" sourceHash="6f3fb3842ffa02bb" />

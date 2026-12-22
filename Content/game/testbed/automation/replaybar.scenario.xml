@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e1413fcfed844c41b5e7396a811918df"?>
 <!--
   리플레이 재생 막대 · 배속 · 일시정지 · 자유 시점(ReplaySubsystem · ReplayBarHostSubsystem) — 무대 maps/photomode. 값으로 판정한다(골든 없음).
   ① 기록 → 저장 → 틀면 막대가 열린다 ② 배속 0 은 멈춘다 ③ 자유 시점을 켜고 포토 모드 조작(W)으로 움직여도 상태 해시가 같다(재생 카메라는 파생 오브젝트)

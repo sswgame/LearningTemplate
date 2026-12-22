@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="6dabb0809e4d40539a82207002a3b3e1"?>
 <!--
   아레나 미니게임(웨이브를 막는 탑다운 전투 — 어빌리티 시스템) — AbilityArena 키트. 옛 게임 AbilityArena 를 미니게임으로 흡수했다.
   게임 기능 AbilityArena 가 키트의 어빌리티 클래스를 게임 범위의 레지스트리(HubAbilities)에 등록한다. 탄 표(data/projectiles.xml)는 미니게임이 나눠 쓰는 게임 범위 카탈로그다(HubAbilities).

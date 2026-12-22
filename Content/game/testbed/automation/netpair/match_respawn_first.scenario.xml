@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="886f4df206379b5282fb0376ffbd770c"?>
 <!--
   온라인 매치에서 두 사람이 동시에 두고 서로 쓰러뜨린다(첫 사람) — `py -3 -m Scripts login-connect-session respawn` 이 허브 서버 · 매치 서버(적 없는 판) · 두 클라이언트로 돈다. 접속마다 몸이 하나다.
   ① 허브 → 줄 → 매치 서버. 서버가 알린 체력(Shooter.ServerHealth)이 오고, 둘째가 들어오면 그 몸이 보인다(Shooter.RemotePawnCount).

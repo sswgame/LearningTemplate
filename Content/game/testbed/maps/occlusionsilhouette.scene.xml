@@ -1,4 +1,3 @@
-<?asset guid="58f77516d4a7468ba3700665ae742346"?>
 <Scene formatVersion="0" name="OcclusionSilhouette">
 	<!-- 시나리오 automation/occlusionsilhouette 의 무대 — 벽 둘 뒤에 캡슐 캐릭터가 반쯤 숨어 있다. 왼쪽은 단색 실루엣(Fill), 오른쪽은 외곽선 실루엣(Outline)이다.
 	     벽에 가린 부분만 실루엣 색이 비치고, 보이는 부분과 벽 밖 배경에는 색이 없어야 한다. -->

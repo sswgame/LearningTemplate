@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="abc0f48b2ba047099e4a61c18eda1fd3"?>
 <!--
   에디터 시나리오: 버퍼 보기 모드 다섯(Base Color · Ambient Occlusion · Velocity · Pre-Tonemap HDR Color · Exposure False Color)을 씬 뷰 툴바 콤보로 하나씩 골라 한 장씩 뜬다.
   Base Color 는 표면 define(SW_VIEWMODE_BASECOLOR), 나머지 넷은 톤맵하는 패스가 출력 대신 화면 버퍼를 낸다(post_grade.hlsli CameraGrade::applyScreenBuffer, PassCB g_DisplayOutput.w).

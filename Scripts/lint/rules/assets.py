@@ -3,7 +3,7 @@ Scripts/lint/rules/assets.py
 
 에셋(Content) 글의 결함 — 두 갈래는 같은 에셋 파일과 같은 정체성 표(`Config/Dev/AssetIdentity.json`)를 보고, 고치는 명령이 다르다.
 
-1. 정체성(`identity`): 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `assets/asset_guid.py`,
+1. 정체성(`identity`): 짝 없는 .meta · .meta 없는 파일, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `assets/asset_guid.py`,
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
 2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
    옮기는 명령은 `py -3 -m Scripts move-asset`.
@@ -17,9 +17,9 @@ import re
 from typing import Any, Mapping
 
 from assets.asset_guid import (
-    CONTENT_RAW_FOLDER, FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
-    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta, read_header,
-    read_output_ids, read_worktree_texts, write_header,
+    CONTENT_RAW_FOLDER, GUID_LENGTH, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
+    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
+    read_output_ids, read_worktree_texts,
 )
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
 from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
@@ -45,25 +45,7 @@ class IdentityPart(RulePart):
     def self_check(self) -> None:
         """C++ `AssetGUIDTest` 와 같은 사례 · 규칙 파일의 산출물 폴더가 참조 칸 표의 임포트 폴더와 같은가."""
         sample = "0123456789abcdef0011223344556677"
-        with_declaration = write_header('<?xml version="1.0" encoding="utf-8"?>\n<!-- note -->\n<Root/>\n', sample)
-        assert with_declaration == f'<?xml version="1.0" encoding="utf-8"?>\n<?asset guid="{sample}"?>\n<!-- note -->\n<Root/>\n', with_declaration
-        assert read_header(with_declaration) == (FOUND, sample)
-        assert write_header("<Root/>\r\n", sample) == f'<?asset guid="{sample}"?>\r\n<Root/>\r\n'
         other = create_guid()
-        assert read_header(write_header(with_declaration, other)) == (FOUND, other) and len(write_header(with_declaration, other)) == len(with_declaration)
-        assert read_header('<?xml version="1.0"?>\n<Root/>')[0] == MISSING
-        assert read_header('<?asset guid="nope"?>\n<Root/>')[0] == INVALID
-        assert read_header(f'<?asset guid="{sample}" extra="1"?>\n<Root/>')[0] == INVALID
-        assert read_header(f'<Root/>\n<?asset guid="{sample}"?>')[0] == MISSING
-        assert read_header(f'<?asset guid="{sample}"?>\n<!-- <?asset guid?> -->\n<Root/>') == (FOUND, sample)
-        assert read_header('<?xml version="1.0"\n<Root/>')[0] == INVALID
-        unclosed = f'<?asset guid="{sample}"\n<Root/>'
-        assert read_header(unclosed)[0] == INVALID, "닫히지 않은 머리는 없음이 아니라 깨진 머리다(`--fix` 가 둘째 머리를 넣지 않게)"
-        try:
-            write_header(unclosed, sample)
-            raise AssertionError("닫히지 않은 머리 앞에 머리를 쓰지 않는다")
-        except ValueError:
-            pass
         assert not is_guid(sample.upper()) and not is_guid("0" * GUID_LENGTH) and not is_guid(sample[:-1])
         assert parse_meta(make_meta_text("a/b/hit.ogg", sample)) == (sample, "hit.ogg", (), (), ())
         overrides = (("animationCodec", "raw"), ("generateMips", "false"))
@@ -126,15 +108,16 @@ class IdentityPart(RulePart):
         assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
         assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue   # 임포트하지 않는 자리의 원본에 산출물 표
-        table = add_identity_redirect('<?asset guid="x"?>\n<Redirects>\n</Redirects>\n', sample, other)
-        assert table == f'<?asset guid="x"?>\n<Redirects>\n\t<IdentityRedirect from="{sample}" to="{other}" />\n</Redirects>\n', table
+        table = add_identity_redirect('<Redirects>\n</Redirects>\n', sample, other)
+        assert table == f'<Redirects>\n\t<IdentityRedirect from="{sample}" to="{other}" />\n</Redirects>\n', table
         assert add_identity_redirect(table, sample, "0" * 31 + "1").count("IdentityRedirect") == 1   # 같은 옛 GUID 의 줄은 바꾼다
-        list_issue, _ = collect_issues({"a/x.prefab.xml": write_header("<P/>", sample), "a/y.prefab.xml": write_header("<P/>", sample), "a/z.ogg": "",
-                                      "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/shared_imports/q.bin": ""}, rules)
-        # 정체성 없는 콘텐츠 파일은 원본 서술이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 없으면 머리가 빠진 결함이다. 머리가 있으면 손 에셋이다
-        outputs, map_output = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample), "common/models/a/a.prefab.xml": "<P/>", "common/models/b/b.prefab.xml": "<P/>",
-                                              "common/models/a/a.mirrortable.xml": write_header("<M/>", other)}, rules)
-        assert [(issue.kind, issue.asset_id) for issue in outputs] == [("missing-header", "common/models/b/b.prefab.xml")], outputs
+        list_issue, _ = collect_issues({"a/x.prefab.xml": "", "a/x.prefab.xml.meta": make_meta_text("x.prefab.xml", sample),
+                                      "a/y.prefab.xml": "", "a/y.prefab.xml.meta": make_meta_text("y.prefab.xml", sample),
+                                      "a/z.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/shared_imports/q.bin": ""}, rules)
+        # 곁 .meta 없는 콘텐츠 파일은 원본 서술이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 없으면 .meta 가 빠진 결함이다. 곁 .meta 가 있으면 손 에셋이다
+        outputs, map_output = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample), "common/models/a/a.prefab.xml": "", "common/models/b/b.prefab.xml": "",
+                                              "common/models/a/a.mirrortable.xml": "", "common/models/a/a.mirrortable.xml.meta": make_meta_text("a.mirrortable.xml", other)}, rules)
+        assert [(issue.kind, issue.asset_id) for issue in outputs] == [("missing-meta", "common/models/b/b.prefab.xml")], outputs
         assert map_output == {sample: glb, make_output_guid(sample, "/a.prefab.xml"): "common/models/a/a.prefab.xml", other: "common/models/a/a.mirrortable.xml"}, map_output
         assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("orphan-meta", "a/w.ogg.meta"), ("duplicate", "a/y.prefab.xml"), ("missing-meta", "a/z.ogg")], list_issue
         list_issue, map_guid = collect_issues({"a/horse.glb.meta": stored}, rules)   # 원본이 저장소 밖에 있다 — 짝 잃은 서술이 아니다
@@ -380,8 +363,8 @@ class LayerPart(RulePart):
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
-    why_not_type = ("정체성은 파일 글(머리 · 곁 .meta)이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
+    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
+    why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
     inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json", CONTENT_FOLDERS_FILE)

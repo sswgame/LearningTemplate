@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="606df65a48bc4849b5af25c005d248d7"?>
 <!--
   게임 중 꾸미기 ⑤ 굽 신발 · 다리 길이 — 무대 maps/bodycustomization 의 Dancer(해골 전사, 애니메이터 · 발 디딤 리그 skeleton_bodydemo · 몸 동작).
   시작에 외형을 CustomizeDancer 로 바꾼다(굽 기본층이 없는 몸 프로필 — 굽은 신발 칸 Feet 만 올린다, 체형 슬라이더 스키마 SkeletonBody).

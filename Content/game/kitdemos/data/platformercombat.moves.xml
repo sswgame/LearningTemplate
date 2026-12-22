@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="3619c921b61f4f53aec89588484139d3"?>
 <!--
   액션 플랫포머 싸움 시연(maps/kitdemo_platformercombat)의 근접 기술(60 Hz). data/actionplatformer.xml 의 콤보 slash 가 순서대로 잇는다.
   첫 기술의 캔슬 창(6 ~ 18 프레임)에서 공격을 다시 누르면 두 번째 기술로 이어진다.

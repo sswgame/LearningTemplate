@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="1f133893b45c4ccbb2e8c330472eef6d"?>
 <!--
   허브 폰 두 클라이언트(남쪽(-Z)) — `py -3 -m Scripts login-connect-session mmo` 가 앞의 두 접속 뒤 같은 서버에 두 클라이언트를 함께 띄운다(회선 흉내: 지연 60 ms · 흔들림 10 ms · 손실 3 %).
   접속한 계정마다 서버가 폰을 세우고, 자기 폰은 예측하며(Hub.PawnPredicted), 남의 폰은 보간한 모습(HubRemotePawn)으로 보인다.

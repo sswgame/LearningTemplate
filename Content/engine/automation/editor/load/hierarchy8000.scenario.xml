@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b625642fc0a84b5da61466ce2cdbb573"?>
 <!--
   편집기 부하 시나리오 — 큐브 8000 씬의 계층 · 선택 비용. 씬은 커밋하지 않고 빈 씬에서 명령으로 짓는다.
   ① 루트 8000: 큐브 하나를 만들고 복제(scene.duplicate 는 사본을 고른다)와 MeshComponent 전체 고르기(select.type)로 늘린다 — 1 → 5 → 25 → 125 → ×2 여섯 번 = 8000.

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="8fb6a2ad5ddb48888694c863a59ad8d0"?>
 <!--
   아레나 적의 몬스터 정의(MonsterCatalog). 게임 기능 AbilityArena 가 미니게임 abilityarena 범위에 걸고, 맵의 ArenaGameModeComponent(_gruntMonster · _casterMonster)가 행 id 로 찾는다.
   체력 · 최대 체력 · 공격력 · 이동 속도의 정본은 이 표다 — 적이 서면 MonsterStatsDef::applyTo 가 어빌리티 세트(common/data/abilities.xml 의 ArenaGrunt · ArenaCaster)를 주며 전투 세트의 시작값으로 쓴다.

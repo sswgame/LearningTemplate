@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="6d8d7cfd165c4853967c1efa9cd43381"?>
 <!--
   강체 반응 소리 — 무대 maps/rigidbodyreactions. 표면 종류 표의 강체 줄(엔진 표 Stone · Wood · Metal 의 impact · slide · roll + 사격장 층의 소리)이
   접촉 사건에서 소리를 내고 반복 소리를 놓는지 본다(SurfaceReactionSubsystem). 바닥은 Default(강체 줄 없음)라 반응은 몸 쪽 종류에서 나온다.

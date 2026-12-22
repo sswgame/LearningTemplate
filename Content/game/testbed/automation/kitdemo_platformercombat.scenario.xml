@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="35d6e526a9f64ad9a2a64f221d6eac7f"?>
 <!--
   액션 플랫포머 키트(Game_ActionPlatformer)의 이동 모드와 싸움 — 글라이드 · 갈고리 · 드릴로 길을 열고, 적 넷(근접 · 총 · 패리 · 맞고 되받기)을 차례로 쓰러뜨린다.
   플레이어와 같은 입력(Key.D 달리기, Key.Space 점프, Key.G 글라이드, Key.F 갈고리, Key.R 드릴, Key.J 공격, Key.K 사격, Key.L 패리)으로만 움직인다.

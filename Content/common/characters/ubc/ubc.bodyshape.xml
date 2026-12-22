@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f549d6ea71184b4db8d07a439514d4a8"?>
 <!-- Quaternius UBC 리그(65 관절, 뼈 길이 축 +y)의 몸 채널 매핑 — 마을 사람 남녀 몸(body_ubc_male · body_ubc_female)과 사격장 플레이어 몸이 쓴다.
      다리 길이는 발 디딤(ubc_player_body.rig.xml 의 Feet)이 다리 길이 비만큼 골반을 옮겨 발을 땅에 세운다. 팔 길이는 손 IK(TwoBoneIK)가 지금 포즈의 마디 길이로 푼다 —
      시나리오 shooter3d_bodyshapehands 가 팔 · 다리 극값에서 Shooter.HandReachError 와 발바닥 틈(Feet.sole_gap_peak)을 본다.

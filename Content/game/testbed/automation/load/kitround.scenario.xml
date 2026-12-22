@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f4a7c2e09b1d4638a5c2e8b07d9f3a61"?>
 <!--
   부하 시나리오 — 게임플레이 키트 차례: 한 프로세스에서 미니게임 11 개에 차례로 들어가(minigame.enter) 자동 플레이로 300 프레임을 그리고 나온다.
   키트마다의 값은 산출물 폴더의 kit_<이름>.json(<BeginFrameStats> ~ <EndFrameStats>) 이다. profile.report.json 의 구간 표

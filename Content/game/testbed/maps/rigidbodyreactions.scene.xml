@@ -1,4 +1,3 @@
-<?asset guid="79dc407f1b3b414495c202cb5649d5e6"?>
 <Scene formatVersion="0" name="RigidBodyReactions">
 	<!-- 강체 반응 무대(시나리오 automation/rigidbodyreactions) — 돌 · 나무 · 금속 상자와 공이 반응 없는 바닥(Default)에 놓여 있다.
 	     바닥 종류에 강체 줄이 없어 반응은 몸 쪽 종류(Stone · Wood · Metal)의 Impact · Slide · Roll 줄에서 나온다(SurfaceReactionSubsystem — A 쪽 줄이 없으면 B 쪽).

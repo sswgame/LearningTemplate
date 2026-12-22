@@ -13,7 +13,7 @@ Scripts/assets/rewrite_localization.py
   - 번역 메모리(`tm/<culture>.tm.xml`): 지금 원문과 맞는 번역(검토 표시 없음 · 해시 일치)을 더하고 원문 순서로 쓴다.
   - PO(`po/<culture>.po`): 있는 파일만 표에서 다시 만든다(`makePortableObject`).
 코드 · 에셋을 훑어 출처를 모으는 일과 메모리로 번역을 미리 채우는 일은 하지 않는다. 그 일은 빌드한 App 의 `--gather-text` 가 하고, 이 명령이 쓴 표를 그대로 이어받는다.
-쓰는 꼴은 C++ 직렬화기와 바이트까지 같다(pugixml 들여쓰기 · 이스케이프, `XMLDocument` 의 120 바이트 줄 접기, 정체성 머리 줄). 새 파일은 만들지 않는다(GUID 를 받는 첫 수집이 만든다).
+쓰는 꼴은 C++ 직렬화기와 바이트까지 같다(pugixml 들여쓰기 · 이스케이프, `XMLDocument` 의 120 바이트 줄 접기). 새 파일은 만들지 않는다(GUID 를 받는 첫 수집이 만든다).
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ from common.exit_code import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
 from assets.asset_guid import CONTENT_FOLDER, fnv1a64
 
-HEADER = re.compile(r'<\?asset guid="[0-9a-f]+"\?>\n')
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 LONE_QUOTE_BEFORE_ARGUMENT = re.compile(r"(?<!')'\{")
 WRAP_COLUMN = 120   # `XMLDocument.cpp` 의 kXMLWrapColumn
@@ -133,22 +132,19 @@ def write_table(root_name: str, culture: str, list_entry: list[tuple[list[tuple[
     return "".join(wrap_long_line(line) + "\n" for line in list_line)
 
 
-def _split_header(path: Path) -> tuple[str, ElementTree.Element]:
-    """정체성 머리 줄과 문서 루트. 머리가 없으면 멈춘다(머리를 새로 만드는 것은 수집의 일이다)."""
+def _read_root(path: Path) -> ElementTree.Element:
+    """표 파일의 문서 루트."""
     text = path.read_bytes().decode("utf-8")
-    match = HEADER.match(text)
-    if match is None:
-        raise CommandError(f"{path}: 첫 줄에 정체성 머리 `<?asset guid=...?>` 가 없다")
     try:
         # 주석은 버린다. pugixml 은 주석 속 `--`(`--gather-text`)를 받지만 ElementTree 는 거절한다
-        return match.group(0), ElementTree.fromstring(COMMENT.sub("", text[match.end():]))
+        return ElementTree.fromstring(COMMENT.sub("", text))
     except ElementTree.ParseError as error:
         raise CommandError(f"{path}: XML 을 읽지 못했다 ({error})") from error
 
 
-def _read_entries(path: Path, root_name: str, key_name: str) -> tuple[str, str, dict[str, ElementTree.Element]]:
-    """(머리 줄, 문화권, 키 → entry 요소). 루트가 다르거나 키가 겹치면 멈춘다."""
-    header, root = _split_header(path)
+def _read_entries(path: Path, root_name: str, key_name: str) -> tuple[str, dict[str, ElementTree.Element]]:
+    """(문화권, 키 → entry 요소). 루트가 다르거나 키가 겹치면 멈춘다."""
+    root = _read_root(path)
     if root.tag != root_name:
         raise CommandError(f"{path}: 루트가 <{root_name}> 가 아니다")
     map_element: dict[str, ElementTree.Element] = {}
@@ -157,7 +153,7 @@ def _read_entries(path: Path, root_name: str, key_name: str) -> tuple[str, str, 
         if key in map_element:
             raise CommandError(f"{path}: {key_name} '{key}' 가 두 번 있다")
         map_element[key] = element
-    return header, root.get("culture", ""), map_element
+    return root.get("culture", ""), map_element
 
 
 def _require_unquoted_arguments(path: Path, map_element: dict[str, ElementTree.Element], attribute: str) -> None:
@@ -170,13 +166,13 @@ def _require_unquoted_arguments(path: Path, map_element: dict[str, ElementTree.E
             raise CommandError(f"{path}: '{key}' 의 {attribute} 에 홑따옴표 바로 뒤 {{ 가 있다 — 인자를 감싸려면 ''{{x}}'' 로 쓴다")
 
 
-def read_sources(path: Path) -> tuple[str, str, dict[str, SourceRow]]:
-    """원문 표 하나: (머리 줄, 문화권, 키 → 줄)."""
-    header, culture, map_element = _read_entries(path, "SourceStringTable", "key")
+def read_sources(path: Path) -> tuple[str, dict[str, SourceRow]]:
+    """원문 표 하나: (문화권, 키 → 줄)."""
+    culture, map_element = _read_entries(path, "SourceStringTable", "key")
     _require_unquoted_arguments(path, map_element, "source")
     map_row = {key: SourceRow(element.get("source", ""), element.get("context", ""), element.get("comment", ""), int(element.get("maxLength", "0")),
                               [item.text or "" for item in element.iterfind("origins/item")]) for key, element in map_element.items()}
-    return header, culture, map_row
+    return culture, map_row
 
 
 def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
@@ -190,13 +186,13 @@ def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
     return write_table("SourceStringTable", culture, list_entry)
 
 
-def read_translations(path: Path) -> tuple[str, str, dict[str, TranslationRow]]:
+def read_translations(path: Path) -> tuple[str, dict[str, TranslationRow]]:
     """번역 표 하나: (머리 줄, 문화권, 키 → 줄)."""
-    header, culture, map_element = _read_entries(path, "TranslationTable", "key")
+    culture, map_element = _read_entries(path, "TranslationTable", "key")
     _require_unquoted_arguments(path, map_element, "text")
     map_row = {key: TranslationRow(element.get("text", ""), int(element.get("sourceHash", "0"), 16), element.get("review") == "true", element.get("translatorComment", ""))
                for key, element in map_element.items()}
-    return header, culture, map_row
+    return culture, map_row
 
 
 def write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
@@ -211,10 +207,10 @@ def write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
     return write_table("TranslationTable", culture, list_entry)
 
 
-def read_memory(path: Path) -> tuple[str, str, dict[str, str]]:
+def read_memory(path: Path) -> tuple[str, dict[str, str]]:
     """번역 메모리 하나: (머리 줄, 문화권, 원문 → 번역)."""
-    header, culture, map_element = _read_entries(path, "TranslationMemory", "source")
-    return header, culture, {source: element.get("text", "") for source, element in map_element.items()}
+    culture, map_element = _read_entries(path, "TranslationMemory", "source")
+    return culture, {source: element.get("text", "") for source, element in map_element.items()}
 
 
 def write_memory(culture: str, map_text: dict[str, str]) -> str:
@@ -271,15 +267,15 @@ def write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], 
 
 def make_project_files(project_path: Path) -> dict[Path, str]:
     """프로젝트 하나에서 다시 쓴 파일 → 글. 있는 파일만 담는다."""
-    _, root = _split_header(project_path)
+    root = _read_root(project_path)
     folder = project_path.parent
     project_name = root.get("name", "")
     map_output: dict[Path, str] = {}
     map_source: dict[str, SourceRow] = {}
     for item in root.iterfind("stringTables/item"):
         table_path = folder / (item.text or "")
-        header, culture, map_row = read_sources(table_path)
-        map_output[table_path] = header + write_sources(culture, map_row)
+        culture, map_row = read_sources(table_path)
+        map_output[table_path] = write_sources(culture, map_row)
         for key, row in map_row.items():
             map_source.setdefault(key, row)   # 같은 키는 앞 표의 것(`collectSourceEntries`)
     for item in root.iterfind("cultures/item"):
@@ -287,13 +283,13 @@ def make_project_files(project_path: Path) -> dict[Path, str]:
         translation_path = folder / f"{culture}.translation.xml"
         memory_path = folder / "tm" / f"{culture}.tm.xml"
         po_path = folder / "po" / f"{culture}.po"
-        translation_header, translation_culture, map_translation = read_translations(translation_path) if translation_path.is_file() else ("", culture, {})
-        memory_header, memory_culture, map_memory = read_memory(memory_path) if memory_path.is_file() else ("", culture, {})
+        translation_culture, map_translation = read_translations(translation_path) if translation_path.is_file() else (culture, {})
+        memory_culture, map_memory = read_memory(memory_path) if memory_path.is_file() else (culture, {})
         reconcile(map_source, map_translation, map_memory)
-        if translation_header:
-            map_output[translation_path] = translation_header + write_translations(translation_culture, map_translation)
-        if memory_header:
-            map_output[memory_path] = memory_header + write_memory(memory_culture, map_memory)
+        if translation_path.is_file():
+            map_output[translation_path] = write_translations(translation_culture, map_translation)
+        if memory_path.is_file():
+            map_output[memory_path] = write_memory(memory_culture, map_memory)
         if po_path.is_file():
             map_output[po_path] = write_po(project_name, culture, map_source, map_translation, map_memory)
     return map_output

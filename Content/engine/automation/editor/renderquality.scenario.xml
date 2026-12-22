@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="5c1f0a6be2d94f7796b4c0d1e83a7f25"?>
 <!--
   에디터 시나리오 — 사용자 설정의 렌더 품질을 바꾸면 그림자 · 텍스처 풀 값이 그 자리에서 따라온다(손 확인을 대신한다).
   옵션 메뉴와 같은 길(settings.apply)로 low · ultra 를 고르고, 렌더러가 프레임마다 바로 읽는 엔진 설정 칸(RenderQuality.* — Config/Engine/RenderQuality.json 의 단계 값)을 본다.

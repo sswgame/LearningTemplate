@@ -33,9 +33,9 @@ SW_TEST_CASE( EditorSelectionSyncSubsystemTest, PreviewNeverOverwritesTheMainSce
 SW_TEST_CASE( EditorSelectionSyncSubsystemTest, SameValueKeepsTheSequenceAndEmptyClearsThePath )
 {
     EditorSelectionSyncSubsystem sync;
-    sync.publish( EditorSelectionContext::PreviewScene, "engine/vfx/sparks.vfx.xml", 0 );
+    sync.publish( EditorSelectionContext::PreviewScene, "engine/vfx/sparks/default.vfx.xml", 0 );
     const uint64 first = sync.getEntry( EditorSelectionContext::PreviewScene )._sequence;
-    sync.publish( EditorSelectionContext::PreviewScene, "engine/vfx/sparks.vfx.xml", 0 );
+    sync.publish( EditorSelectionContext::PreviewScene, "engine/vfx/sparks/default.vfx.xml", 0 );
     SW_EXPECT_EQUAL( first, sync.getEntry( EditorSelectionContext::PreviewScene )._sequence );
 
     sync.publish( EditorSelectionContext::MainScene, "game/hub/models/crate_medium.mesh", 7 );

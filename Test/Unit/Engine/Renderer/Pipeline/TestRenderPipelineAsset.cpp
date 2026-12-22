@@ -128,7 +128,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, RenderPassAttachmentsAreMerged )
     StringBuilder<constant::buffer::kMax256> passAttributes;
     passAttributes.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
     const string        xml = RenderPipelineTestUtil::makeXML( passAttributes.view(), "",
-                                                               "<_listRenderFeatureRef><item>engine/renderfeature/defaultrenderfeature.xml</item></_listRenderFeatureRef>", "" );
+                                                               "<_listRenderFeatureRef><item>engine/render/default.renderfeature.xml</item></_listRenderFeatureRef>", "" );
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, xml ) );
     const vector<RenderPassAttachment>& listAttachment = asset.getDesc()._listAttachment;
@@ -151,9 +151,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, BadRenderPassRefFails )
     passAttributesBuilder.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
     const string_view   passAttributes = passAttributesBuilder.view();
     RenderPipelineAsset missing;
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( missing, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/renderfeature/nothing.xml</item></_listRenderFeatureRef>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( missing, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/nothing.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
     RenderPipelineAsset duplicated; // 기본 첨부에 SceneDepth 가 있고 렌더 패스에도 있다
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( duplicated, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/renderfeature/defaultrenderfeature.xml</item></_listRenderFeatureRef>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( duplicated, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/default.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
 }
 
 /**
@@ -175,7 +175,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedReloadKeepsTheLoadedDesc )
 
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "_shadingModel=\"Deferred\"" ) ) );
     SW_EXPECT_TRUE( asset.getDesc()._shadingModel == RenderPipelineShadingModel::Forward );
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/renderfeature/defaultrenderfeature.xml</item></_listRenderFeatureRef>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/render/default.renderfeature.xml</item></_listRenderFeatureRef>" ) ) );
     SW_EXPECT_EQUAL( size_t( 2 ), asset.getDesc()._listAttachment.size() );
     SW_EXPECT_TRUE( asset.getDesc()._listRenderFeatureRef.empty() );
 }
@@ -2280,7 +2280,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassRejectsTwoAccessesOfOneName )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( viewList.view() ) ) );
 }
 
-/** @brief [RenderPipelineAssetTest] 엔진 파이프라인은 모두 프레임 패스 한 벌(framecomputerenderfeature.xml)을 합쳐 컬링 · 그리드 · 스킨을 선언한다 */
+/** @brief [RenderPipelineAssetTest] 엔진 파이프라인은 모두 프레임 패스 한 벌(frame_compute.renderfeature.xml)을 합쳐 컬링 · 그리드 · 스킨을 선언한다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
 {
     for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( false ) )

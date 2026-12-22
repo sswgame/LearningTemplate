@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="88fd79e4364c4ce9bc3b60ba874b33da"?>
 <!--
   등불 길 미니게임(classicjrpg/maps/trail)의 직업 · 주문 · 적 · 조우 지역. 물리 피해는 (공격 / 2 - 방어 / 4) × 0.875..1.125 다.
   수치가 시나리오(automation/classicjrpg_slice)의 바탕이다: 두 사람은 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번에, 보스(HP 100)는 두 라운드째에 쓰러진다

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="2d97938fd539b47988e212672bcd8b18"?>
 <!--
   시차 오클루전(POM) · 디테일 맵 — 체커 높이 맵의 칸이 판 안에 패이고(pbr_lit _parallaxHeightRatio), 모래 디테일 맵(UV × 8)이 알베도 · 노멀 결을 더한다(_detailTiling).
   같은 실행의 두 장을 견주는 음성 대조다. 시차 · 디테일이 꺼진 같은 판과 그림이 다르지 않으면 진다. 바뀐 그림은 골든으로도 지킨다.

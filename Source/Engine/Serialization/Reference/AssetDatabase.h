@@ -1,13 +1,13 @@
 /**
  * @file AssetDatabase.h
  * @brief 에셋 정체성의 규칙(`AssetIdentityRules`), 원본 곁의 서술(`AssetMeta`), 그리고 콘텐츠 루트를 훑어 지은 GUID ↔ 에셋 id 색인(`AssetDatabase`)입니다.
- * @details 정체성은 무작위 GUID(`AssetGUID`)다 — 경로 id 는 옮기면 바뀌어 리다이렉트 표가 영구히 자란다. 우리 형식 글(XML)은 파일 머리(`AssetGUIDHeader`)에, 원본(png · ogg · glb …)은
+ * @details 정체성은 무작위 GUID(`AssetGUID`)다 — 경로 id 는 옮기면 바뀌어 리다이렉트 표가 영구히 자란다. 모든 파일이
  *          곁의 `<파일>.meta` 에 든다(유니티 `.meta`, Godot 4.4 의 `.uid` 곁 파일과 같은 자리). 도구가 만들고 짝을 지킨다 — 사람은 서술을 만지지 않는다
  *          (`py -3 -m Scripts asset-ids --fix` · 에디터 옮기기 · 복제 · 가져오기 · 내용 바꾸기).
- *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/models/x.mesh`, 커밋한다)은 자기 머리 · 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
+ *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/models/x.mesh`, 커밋한다)은 자기 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
  *          유니티 `.meta` 의 하위 에셋 표(`internalIDToNameTable`) 자리다. 임포터가 표를 결과에 맞추고(새 이름은 `AssetGUID::fromName( 원본, 이름 )`, 있던 이름은 그 GUID 그대로), 색인은 표의 줄을 산출물마다 적어
- *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 자기 정체성(머리 · 곁 `.meta`)이 있는 파일은 산출물 자리에 있어도 사람이 적는 에셋이다.
- *          색인을 짓다 만난 결함(겹친 GUID · 짝 없는 `.meta` · `.meta` 없는 원본 · 머리 없는 글)은 모두 문제 목록으로 낸다 — 고르거나 새 GUID 로 메우지 않는다(폴백 없음).
+ *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 자기 정체성(곁 `.meta`)이 있는 파일은 산출물 자리에 있어도 사람이 적는 에셋이다.
+ *          색인을 짓다 만난 결함(겹친 GUID · 짝 없는 `.meta` · `.meta` 없는 파일)은 모두 문제 목록으로 낸다 — 고르거나 새 GUID 로 메우지 않는다(폴백 없음).
  *          개발 실행은 이 색인을 런타임 색인(`AssetIndex`)의 층으로 건다(`AssetManager`), 배포 구성은 팩마다 든 `assetindex.xml` 을 건다.
  *          `.meta` · 리다이렉트 표를 XML 로 읽어서 직렬화 폴더에 둔다. 언리얼 AssetRegistry 도 CoreUObject 직렬화 위에 있다(콘텐츠 경로 층은 이것을 모른다). keep-old-name
  */
@@ -36,7 +36,6 @@ namespace sw
     enum class AssetIdentityKind : uint8
     {
         Skipped, ///< 정체성이 없는 파일(골든 · 출처 문서 · 도구 설정)
-        Header,  ///< 우리 형식 글 — 파일 머리 `<?asset guid?>`
         Sidecar, ///< 원본의 서술 `<파일>.meta` 자신
         Source,  ///< 원본 — 곁의 `.meta` 가 정체성을 든다. 곁 `.meta` 가 없는 임포트 산출물도 이 자리다(정체성은 원본 `.meta` 의 표 줄)
     };
@@ -103,7 +102,7 @@ namespace sw
      *            `scratch/`(테스트 · 시나리오 작업 폴더)는 빼지 않는다 — 사본 안의 가져오기가 GUID 를 받아야 한다(기동 색인은 작업 도메인을 건너뛴다).
      *          - `_listImportedFolder`: 임포트 원본 종류(원본 폴더 · 원본 확장자 · 산출물 접미사). `_listSourceExtension` 이 원본 확장자의 정본이다(임포터 · 에디터 종류 판정 · 파일 감시 ·
      *            가져오기 대화상자가 `isImportSource` 로 묻는다). 새 확장자는 그 임포터의 디코더가 읽을 수 있을 때만 더한다. 산출물의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput`) 줄이다.
-     *          산출물은 자기 정체성(머리 · 곁 `.meta`)이 없고 디스크의 원본이 그 자리를 내는 파일이다(`isImportOutput`). 폴더 이름은 보지 않는다.
+     *          산출물은 자기 정체성(곁 `.meta`)이 없고 디스크의 원본이 그 자리를 내는 파일이다(`isImportOutput`). 폴더 이름은 보지 않는다.
      */
     REFLECT()
     struct SW_API AssetIdentityRules
@@ -113,8 +112,6 @@ namespace sw
         /** @brief 규칙 파일(프로젝트 루트 기준)입니다. 개발 정책이라 `Config/Dev` 에 둔다. */
         static constexpr const utf8* kConfigFile = "Config/Dev/AssetIdentity.json";
 
-        PROPERTY( Required )
-        vector<string> _listHeaderSuffix; ///< 정체성을 파일 머리 `<?asset guid?>` 에 드는 우리 형식(XML 글)의 접미사(소문자). 그 밖의 파일(원본)은 곁의 `<파일>.meta` 가 든다
         PROPERTY( Required )
         vector<string> _listSkipPattern; ///< 정체성이 없는 파일의 에셋 id 패턴
         PROPERTY( Required )
@@ -161,7 +158,7 @@ namespace sw
         /** @brief 에셋 id @p assetID 의 정체성 자리입니다(접미사로 정한다). 건너뛰는 패턴이 먼저입니다. 대소문자는 가리지 않습니다. */
         AssetIdentityKind classify( string_view assetID ) const;
         /**
-         * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 자기 정체성을 들면 true 입니다 — 머리 자리는 머리가 있거나 깨졌을 때(읽지 못하면 든 것으로 본다, 없는 파일은 false), 원본 자리는 곁 `.meta` 가 있을 때.
+         * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 자기 정체성을 들면 true 입니다 — 곁 `.meta` 가 있을 때(`.meta` 자신도).
          * @details 건너뛰는 파일은 정체성이 없다(false). 임포터는 정체성을 든 파일을 제 산출물로 보지 않아 묻지 않고 덮지 않는다(언리얼 임포트의 덮어쓰기 확인).
          */
         [[nodiscard]] bool hasOwnIdentity( const DiskPath& absPath, string_view assetID ) const;
@@ -240,36 +237,30 @@ namespace sw
         /** @brief 정체성 읽기가 글을 읽는 입구입니다. 쿠커는 읽은 파일이 작업 입력으로 기록되게 `AssetIO::readTextFile` 을 넘긴다. */
         using TextReader = bool ( * )( const DiskPath& path, string& outText );
         /**
-         * @brief 디스크 파일 @p absPath(에셋 id @p assetID, 경로는 id 로 끝난다)의 GUID 입니다. 우리 형식 글은 머리, 원본은 곁의 `.meta`, 임포트 산출물은 원본의 `.meta` 와 산출물 이름.
+         * @brief 디스크 파일 @p absPath(에셋 id @p assetID, 경로는 id 로 끝난다)의 GUID 입니다. 곁의 `.meta`, 임포트 산출물은 원본의 `.meta` 와 산출물 이름.
          * @param readText 글을 읽는 입구입니다. 기본은 디스크를 바로 읽는다(`FileUtil::readTextFile`).
          * @return 정체성이 없거나 읽지 못하면 없음입니다.
          */
         [[nodiscard]] optional<AssetGUID> readIdentity( const DiskPath& absPath, string_view assetID, TextReader readText = &readDiskText ) const;
         /**
-         * @brief 막 생긴 파일 @p absPath(에셋 id @p assetID)에 새 GUID 를 줍니다. 베낀 글이 든 머리 · 베낀 원본의 옛 서술은 새 것으로 바꾼다(복사본은 새 에셋이다).
+         * @brief 막 생긴 파일 @p absPath(에셋 id @p assetID)에 새 GUID 를 줍니다. 베낀 파일의 옛 서술은 새 것으로 바꾼다(복사본은 새 에셋이다).
          * @return 읽거나 쓰지 못하면 오류를 남기고 false 입니다. 정체성이 없는 파일(건너뛰는 파일 · `.meta` 자신)은 할 일이 없어 true 입니다.
          */
         [[nodiscard]] bool assignNewIdentity( const AbsolutePath& absPath, string_view assetID ) const;
         /**
          * @brief 통째로 다시 만든 글 @p text 를 @p absPath(에셋 id @p assetID)에 씁니다. 생성기 · 문서를 다시 쓰는 저장이 지나는 입구다.
-         * @details 있던 파일의 머리(GUID)는 옮겨 쓰고, 머리 자리의 파일(`classify` 가 `Header`)인데 머리가 없으면(새 파일) 새 GUID 를 주고 `AssetIndex` 에 적는다.
-         *          머리 자리가 아니거나 콘텐츠 밖(@p assetID 가 빔)이면 글 그대로, 임포트 산출물 자리(`isImportOutput` — 정체성은 원본 `.meta` 의 표 줄)면 머리 없이 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
-         * @param pOutbWritten 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
-         * @return 있던 파일을 읽지 못했거나 머리 꼴이 틀렸으면(정체성을 잃는다) · 쓰지 못하면 오류를 남기고 false 입니다.
+         * @details 곁 `.meta` 가 없는 새 파일은 새 GUID 의 `.meta` 를 함께 쓰고 `AssetIndex` 에 적는다. 정체성이 없는 파일 · 콘텐츠 밖(@p assetID 가 빔) · 임포트 산출물 자리
+         *          (`isImportOutput` — 정체성은 원본 `.meta` 의 표 줄)는 글만 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 글을 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
+         * @param pOutbWritten 글을 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
+         * @return 쓰지 못하면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool writeHeaderText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pOutbWritten = nullptr ) const;
-        /** @brief 위와 같고, 에셋 id 는 @p absPath 에서 찾습니다(`AssetPaths::toAssetID` — 콘텐츠 밖이거나 서비스가 없으면 머리 없이 쓴다). 디스크 경로만 아는 문서 저장이 쓴다. */
-        [[nodiscard]] bool writeHeaderText( const AbsolutePath& absPath, string_view text ) const;
-        /**
-         * @brief 임포트 산출물 바이트 @p bytes 를 @p absPath 에 씁니다. 맨 앞의 정체성 머리(`<?asset guid?>`)는 벗긴다. 실패하면 false 입니다(오류는 부르는 쪽이 자기 이름으로 남긴다).
-         * @details 산출물의 정체성은 원본 `.meta` 의 산출물 표 줄이라 머리가 있으면 한 에셋 id 에 GUID 가 둘이 된다. 새로 굽기 · DDC 풀기 · 결과 글 쓰기가 모두 이 입구를 지나,
-         *          머리가 붙은 채 남은 옛 판의 바이트(DDC 항목)도 풀 때 벗겨진다.
-         */
-        [[nodiscard]] static bool writeImportOutput( const AbsolutePath& absPath, string_view bytes );
+        [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pOutbWritten = nullptr ) const;
+        /** @brief 위와 같고, 에셋 id 는 @p absPath 에서 찾습니다(`AssetPaths::toAssetID` — 콘텐츠 밖이거나 서비스가 없으면 글만 쓴다). 디스크 경로만 아는 문서 저장이 쓴다. */
+        [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view text ) const;
         /**
          * @brief 에셋 @p targetAbs 의 내용을 @p newContentAbs 의 바이트로 바꾸고 정체성(GUID)은 그대로 둡니다 — 지우고 다시 만들면 새 GUID 가 되어 가리키던 참조가 끊긴다.
-         * @details 우리 형식 글은 새 글에 옛 머리를 다시 쓰고, 원본은 바이트만 바꾼다(곁의 `.meta` 는 그대로). 쓰기가 지면 옛 바이트로 되돌린다.
-         * @return 대상에 정체성이 없거나(머리 · `.meta` 없음 — `asset-ids --fix` 먼저) 읽기 · 쓰기가 지면 오류를 남기고 false 입니다(디스크는 시작 상태).
+         * @details 바이트만 바꾼다(곁의 `.meta` 는 그대로). 쓰기가 지면 옛 바이트로 되돌린다.
+         * @return 대상에 정체성이 없거나(`.meta` 없음 — `asset-ids --fix` 먼저) 읽기 · 쓰기가 지면 오류를 남기고 false 입니다(디스크는 시작 상태).
          */
         [[nodiscard]] bool replaceContentKeepingIdentity( const AbsolutePath& targetAbs, string_view targetID, const AbsolutePath& newContentAbs ) const;
 
@@ -422,8 +413,6 @@ namespace sw
     enum class AssetIdentityIssueKind : uint8
     {
         DuplicateGUID,   ///< 두 파일이 같은 GUID 를 든다(복사)
-        MissingHeader,   ///< 우리 형식 글에 머리가 없다
-        InvalidHeader,   ///< 머리를 읽지 못했다 · 자리가 틀렸다
         MissingMeta,     ///< 원본 곁에 `.meta` 가 없다
         OrphanMeta,      ///< `.meta` 곁에 원본이 없고 저장소 주소도 아니다(원본만 옮기거나 지웠다)
         InvalidMeta,     ///< `.meta` 를 읽지 못했다 · 원본 이름이 맞지 않는다 · 곁에 원본이 있는데 저장소 주소를 적었다
@@ -442,11 +431,11 @@ namespace sw
         string toString() const;
     };
 
-    /** @brief 색인을 지을 파일 하나입니다 — 에셋 id 와, 정체성을 드는 파일(머리 글 · `.meta`)이면 그 글입니다. */
+    /** @brief 색인을 지을 파일 하나입니다 — 에셋 id 와, 판정이 글을 보는 파일(`.meta` · 리다이렉트 표)이면 그 글입니다. */
     struct AssetIdentityFile
     {
         string _assetID;
-        string _text; ///< `Header` · `Sidecar` 만 — 그 밖은 비어도 된다
+        string _text; ///< `.meta` · 리다이렉트 표만 — 그 밖은 비어도 된다
     };
 
     /**
@@ -459,8 +448,8 @@ namespace sw
         /**
          * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
          * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
-         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 자기 정체성이 없는 파일(머리 없는 글 · 곁 `.meta` 없는 원본)은 원본 `.meta` 가 그 자리를 내면
-         *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 머리 · `.meta` 가 빠진 결함이다.
+         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 곁 `.meta` 가 없는 파일은 원본 `.meta` 가 그 자리를 내면
+         *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 `.meta` 가 빠진 결함이다.
          *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Asset/AssetIdentityCases.json`).
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
@@ -469,8 +458,8 @@ namespace sw
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
          */
         static AssetDatabase scan( const AbsolutePath& contentRoot, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue, AssetScanCache* pCache = nullptr );
-        /** @brief 훑기 캐시에 두는 글(머리 글 한 줄 · `.meta` 글)의 판입니다. 남기는 글의 규칙이나 머리 글의 읽기 규칙을 바꾸면 올린다. */
-        static constexpr uint32 kScanPayloadVersion = 0;
+        /** @brief 훑기 캐시에 두는 글(`.meta` · 리다이렉트 표)의 판입니다. 남기는 글의 규칙을 바꾸면 올린다. */
+        static constexpr uint32 kScanPayloadVersion = 1;
 
         /** @brief @p guid 의 에셋 id 입니다(복사). 없으면 없음입니다. */
         [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;

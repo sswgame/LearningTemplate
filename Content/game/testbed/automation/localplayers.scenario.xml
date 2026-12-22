@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="bd05692754764d6aadc73f631aff8e09"?>
 <!--
   로컬 멀티 — 미니게임이 켜는 동안 입력 사용자 둘을 연다(minigames/localplayers, InputSubsystem::openLocalUsers). 무대 maps/localplayers: 폰 Player0(x -2) · Player1(x 2).
   ① 키보드 W 는 사용자 0 의 폰만 앞(z+)으로 움직인다.

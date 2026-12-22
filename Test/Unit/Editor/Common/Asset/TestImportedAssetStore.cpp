@@ -396,7 +396,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceKeepsTheCommittedGroupF
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 임포트 결과 글은 정체성 머리를 들지 않고(GUID 는 원본에서 나온다), 원본 폴더의 내용 주소 파일은 경로에서 나온 `.meta` 를 함께 쓴다
+ * @brief [ImportedAssetStoreTest] 임포트 결과 글은 곁 `.meta` 를 쓰지 않고(GUID 는 원본에서 나온다), 원본 폴더의 내용 주소 파일은 경로에서 나온 `.meta` 를 함께 쓴다
  */
 SW_TEST_CASE( ImportedAssetStoreTest, ResultsCarryNoIdentityAndContentAddressedSourcesGetOne )
 {
@@ -406,7 +406,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, ResultsCarryNoIdentityAndContentAddressedS
     SW_REQUIRE_TRUE( ImportedAssetStore::writeResultText( skeletonPath, R"(<Skeleton formatVersion="0"/>)" ) );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( skeletonPath, text ).has_value() );
-    SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Missing );
+    SW_EXPECT_FALSE( FileUtil::isRegularFile( AssetMeta::makePath( skeletonPath ) ) );
 
     const AbsolutePath  imagePath = domain.makeDiskPath( "textures/extracted/color/00ff00ff00ff00ff.png" );
     const vector<uint8> bytes{ 1, 2, 3 };

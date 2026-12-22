@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="a3c1e8d27b5f4096b8e1d4f7a2c93b60"?>
 <!--
   서부극 입막음 시나리오 — 금고를 털어 점원이 보았지만(신고 대기 1), 신고가 닿기 전(1 초)에 점원 곁으로 가 행동 버튼(G)을 눌러 입을 막으면 신고가 지워지고 현상금이 오르지 않는다.
   입력 → 디렉터 → WesternOutlaw → WesternLawState::silenceWitness 까지 본다. 입막음은 값(명예 −30)을 치르고, 점원은 한 번만 막을 수 있다(쓴 자리는 꺼진다).

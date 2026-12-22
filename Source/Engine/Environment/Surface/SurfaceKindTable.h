@@ -24,7 +24,7 @@
  *            <_listKind>
  *              <SurfaceKindDef _name="Snow" _moveScale="0.85">
  *                <_listReaction>
- *                  <SurfaceReactionDef _name="step" _event="Footstep" _effect="engine/vfx/footstep_snow.vfx.xml"><_footprint _shape="Print" _size="0.14,0.28" _depth="0.06" _fillSpeed="0.0025"/></SurfaceReactionDef>
+ *                  <SurfaceReactionDef _name="step" _event="Footstep" _effect="engine/vfx/footstep/snow.vfx.xml"><_footprint _shape="Print" _size="0.14,0.28" _depth="0.06" _fillSpeed="0.0025"/></SurfaceReactionDef>
  *                </_listReaction>
  *              </SurfaceKindDef>
  *            </_listKind>

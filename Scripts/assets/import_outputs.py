@@ -18,8 +18,8 @@ from dataclasses import dataclass, field
 
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
-from assets.asset_guid import (HEADER, META_EXTENSION, MISSING, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,
-                               make_meta_text, make_output_id, make_source_disk_path, parse_meta, read_header, read_worktree_texts)
+from assets.asset_guid import (META_EXTENSION, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,
+                               make_meta_text, make_output_id, make_source_disk_path, parse_meta, read_worktree_texts)
 
 
 @dataclass
@@ -29,18 +29,13 @@ class Mismatches:
     list_unlisted: list[str] = field(default_factory=list)                  # .meta 가 있는 가장 가까운 원본의 표에 이름이 없는 산출물 id
 
 
-def has_own_identity(asset_id: str, text: str | None, set_present: set[str], rules: Rules) -> bool:
-    """머리 · 곁 .meta 를 든 파일과 건너뛰는 파일이다. 산출물 후보가 아니다(읽지 못한 머리 · 틀린 머리는 `asset-ids` 가 본다)."""
-    kind = classify(asset_id, rules)
-    if kind == HEADER:
-        return text is None or read_header(text)[0] != MISSING
-    if kind == SOURCE:
-        return (asset_id + META_EXTENSION).lower() in set_present
-    return True
+def has_own_identity(asset_id: str, set_present: set[str], rules: Rules) -> bool:
+    """곁 .meta 를 든 파일과 건너뛰는 파일이다. 산출물 후보가 아니다."""
+    return classify(asset_id, rules) != SOURCE or (asset_id + META_EXTENSION).lower() in set_present
 
 
 def find_mismatches(map_text: dict[str, str | None], rules: Rules) -> Mismatches:
-    """`map_text` 는 작업 트리의 에셋 id → 글(머리 글 · .meta 만, 나머지는 빈 글)이다(`read_worktree_texts`)."""
+    """`map_text` 는 작업 트리의 에셋 id → 글(.meta · 리다이렉트 표만, 나머지는 빈 글)이다(`read_worktree_texts`)."""
     set_present = {asset_id.lower() for asset_id in map_text}
     map_meta = {}   # 원본 id(소문자) → (원본 id, 읽은 .meta)
     for asset_id, text in map_text.items():
@@ -49,7 +44,7 @@ def find_mismatches(map_text: dict[str, str | None], rules: Rules) -> Mismatches
             map_meta[source_id.lower()] = (source_id, meta)
     found = Mismatches()
     for asset_id in sorted(map_text):
-        list_source = [] if has_own_identity(asset_id, map_text[asset_id], set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
+        list_source = [] if has_own_identity(asset_id, set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
         if not list_source:
             continue
         nearest = next(((map_meta[source_id][1], name) for source_id, name in list_source if source_id in map_meta), None)

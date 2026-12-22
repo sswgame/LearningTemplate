@@ -6,7 +6,7 @@
 원본을 바꾸면 다시 돌린다: py -3 -m Scripts make-sky-hdri-prefabs
 방향 식은 sky.hlsl 의 evaluateHdri 와 같고, 기저 순서는 Core/Math/SH9Color.cpp 의 computeBasis 와,
 옥타헤드럴 접기는 ReflectionProbeAsset::encodeOctahedral 과 같다.
-프리팹의 에셋 칸은 `guid:` 참조다. 텍스처는 원본 .hdr .meta 의 산출물 표 줄, .radiancemap 은 곁 .meta 의 GUID 를 쓰고, 있던 프리팹의 머리 GUID · 컴포넌트 `_localID` 는 지킨다.
+프리팹의 에셋 칸은 `guid:` 참조다. 텍스처는 원본 .hdr .meta 의 산출물 표 줄, .radiancemap 은 곁 .meta 의 GUID 를 쓰고, 있던 프리팹의 GUID(`.meta`) · 컴포넌트 `_localID` 는 지킨다.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from common.script_command import Command, CommandError, ScriptContext  # noqa: 
 from common.exit_code import ExitCode  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from assets.asset_guid import (GUID_REFERENCE_PREFIX, META_EXTENSION, create_guid, make_meta_text, make_output_guid,  # noqa: E402
-                               parse_meta, write_keeping_identity)
+                               parse_meta, write_with_identity)
 
 if TYPE_CHECKING:
     import numpy as np   # 굽는 함수만 numpy 를 import 한다. 프리팹 글 테스트는 numpy 없이 돈다
@@ -158,7 +158,7 @@ def ensure_radiance_map_guid(radiance_map: Path) -> str:
 
 
 def make_prefab_text(name: str, list_coefficient: Sequence[float], texture_guid: str, radiance_map_guid: str, local_id: str | None) -> str:
-    """하늘 프리팹 글(머리 줄 없이 — `write_keeping_identity` 가 있던 머리를 옮긴다). @p local_id 는 있던 컴포넌트의 `_localID`(처음이면 None)."""
+    """하늘 프리팹 글(`write_with_identity` 가 없는 .meta 를 함께 쓴다). @p local_id 는 있던 컴포넌트의 `_localID`(처음이면 None)."""
     items = "\n".join(f"\t\t\t\t\t<item>{value:.6f}</item>" for value in list_coefficient)
     local_id_attribute = f' _localID="{local_id}"' if local_id else ""
     return f"""<!-- Scripts/content_baking/make_sky_hdri_prefabs.py 가 지었다 — 손으로 고치지 않는다. 그림은 텍스처, 간접 조명은 원본을 투영한 SH9 계수, 반사는 곁의 .radiancemap 을 거른 것이다. -->
@@ -186,7 +186,7 @@ def _write_prefab(name: str, list_coefficient: list[float]) -> None:
     prefab = _OUTPUT / f"{name}.prefab.xml"
     texture_guid = read_texture_guid(_SOURCE / f"{name}.hdr{META_EXTENSION}")
     radiance_map_guid = ensure_radiance_map_guid(_OUTPUT / f"{name}.radiancemap")
-    write_keeping_identity(prefab, make_prefab_text(name, list_coefficient, texture_guid, radiance_map_guid, read_local_id(prefab)))
+    write_with_identity(prefab, make_prefab_text(name, list_coefficient, texture_guid, radiance_map_guid, read_local_id(prefab)))
 
 
 class MakeSkyHdriPrefabsCommand(Command):

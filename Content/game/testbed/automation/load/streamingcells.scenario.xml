@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="82d97c28ae8554884087e58984947a98"?>
 <!--
   부하 시나리오 — 씬 스트리밍(감사 A-13): 20 x 20 셀 × 셀마다 상자 5 개(모두 2000, maps/streaming_bulk.scene.xml)를 카메라가 대각선으로 지나가고 위 변을 따라 돌아온다.
   셀 내용의 비동기 읽기(워커) → 게임 스레드의 시간 예산 짓기 → 내릴 때 상태 뜨기가 프레임마다 돈다. 측정은 구간 `GT.Scene.service.SceneStreaming` 의 최대 프레임.

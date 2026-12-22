@@ -156,17 +156,8 @@ namespace sw::editor
                 const bool               bSourceRead = sourcePath.has_value() && targetPath.has_value() && FileUtil::readTextFile( *sourcePath, text ).has_value();
                 if ( bSourceRead == false )
                     return DevCommandFailure::makeFormat( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
-                // 덮어써도 대상의 정체성은 그대로다(편집 저장처럼) — 원본의 GUID 머리까지 옮기면 대상을 GUID 로 가리키던 참조가 끊긴다.
-                string      targetText;
+                // 덮어써도 대상의 정체성은 그대로다 — 곁의 `.meta` 는 건드리지 않는다.
                 AssetWriter writer;
-                if ( writer.readText( *targetPath, targetText ) )
-                {
-                    const AssetGUIDHeader identity     = AssetGUIDHeader::read( targetText );
-                    optional<string>      withIdentity = identity._state == AssetGUIDHeaderState::Found ? AssetGUIDHeader::write( text, *identity._guid ) : optional<string>{ text };
-                    if ( withIdentity.has_value() == false )
-                        return DevCommandFailure::makeFormat( "'%#' has an unclosed XML declaration - nothing was written", listArgument[0] );
-                    text = std::move( *withIdentity );
-                }
                 if ( writer.writeText( *targetPath, text ) != AssetWriteResult::Written )
                     return DevCommandFailure::makeFormat( "could not write '%#'", targetPath->str() );
                 return DevCommandReply::okFormat( "overwrote %# with %#", listArgument[1], listArgument[0] );

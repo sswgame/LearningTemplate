@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="2fa9b0d4d1c84f67a3c0b8f1e7d25a90"?>
 <!--
   에디터 시나리오 — 물리 에셋 편집: 물리 에셋 사본(사슬 견본)을 열고 몸을 놓지 않은 채 바디를 골라 질량을 고치면 문서가 dirty 가 되고 Ctrl+Z · Ctrl+Y 로 되돌리고 다시 한다.
   바디를 빼면 표가 하나 줄고 Ctrl+Z 로 돌아온다. Ctrl+S 로 저장하면 dirty 가 풀린다. 이어 skeleton_warrior 를 열어 몸을 놓고 바디를 고르면 셰이프 크기 손잡이가 서고,

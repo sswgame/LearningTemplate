@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b440c4aa457f4ee4a6c684b36d341994"?>
 <!--
   항구 식당 미니게임(restaurantsim/maps/diner)의 메뉴 · 손님 · 도착. 재료의 유통 기한은 common/data/items.xml 의 <RestaurantIngredient> 조각이다. 하루는 11 ~ 13 시, 손님은 시간당 6 명이 온다(날씨 clear 는 그대로).
   직원은 요리 하나에 경험치 10 을 받아 20 마다 레벨이 오르고(레벨이 품질 · 조리 시간을 바꾼다), 손님 평판은 restaurantsim/data/friendship.xml 이다.

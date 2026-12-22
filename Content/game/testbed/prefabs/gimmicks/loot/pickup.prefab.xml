@@ -1,4 +1,3 @@
-<?asset guid="035aa9cc6dce4590b4c25dd89d9d9e67"?>
 <!-- 월드에 떨어진 아이템 — 버리기(PickupComponent::spawn)가 세워 조각을 쥐인다. 모습(작은 상자)과 줍는 상호작용(PickUpItem)은 여기 있다. -->
 <Prefab formatVersion="0" name="Pickup">
 	<GameObject _schemaVersion="0" _name="Pickup" _bActive="true">

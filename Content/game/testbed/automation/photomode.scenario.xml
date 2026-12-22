@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="8548d3c641f66c8f0a369775049e1452"?>
 <!--
   사진 모드(CameraDirectorComponent · PhotoModeCamera) — 무대 maps/photomode. 값으로 판정한다(골든 없음).
   ① 켜면 게임이 멈추고(Runner 가 선다) HUD 층이 숨는다 ② 멈춘 동안에도 이동 키로 카메라가 앞으로 간다 ③ 줌으로 시야각이 바뀐다 ④ 끄면 카메라 · 시야각이 켜기 전으로 돌아오고 게임이 다시 흐른다

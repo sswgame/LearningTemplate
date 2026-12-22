@@ -599,7 +599,7 @@ namespace sw::editor
         // 이름은 슬롯의 것이라 키에서 뺀다 — 값이 같으면 이름이 달라도 한 파일이다.
         root.setAttribute( "name", "" );
         const string nameless = document.saveToString();
-        // 설정 글에 임포터 판을 섞는다 — 판이 바뀌면 결과 바이트(예: 판 10 이 뺀 GUID 머리)가 바뀌므로 옛 판의 같은 키 파일과 부딪히지 않는다(언리얼 DDC 키의 판 GUID 자리).
+        // 설정 글에 임포터 판을 섞는다 — 판이 바뀌면 결과 바이트가 바뀌므로 옛 판의 같은 키 파일과 부딪히지 않는다(언리얼 DDC 키의 판 GUID 자리).
         StringBuilder<constant::buffer::kMax32> paramsText;
         paramsText.appendFormat( "importer=%#", static_cast<uint64>( ModelImportUtil::kImporterVersion ) );
         outShared._key = ImportedAssetStore::makeKey( nameless.data(), nameless.size(), paramsText.view() );

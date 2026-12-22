@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e2550e6115594e16b861bdf2e47ff196"?>
 <!--
   톤 곡선 선택(display_encode.hlsli 의 DisplayEncode::applyToneCurve, PostProcessValues::_toneCurve) — 레이어 ToneACES · ToneAgx · ToneTony 의 무한 볼륨이 곡선을 바꾼다.
   Reinhard(기본) · ACES 근사 · AgX 세 장은 서로 달라야 하고(곡선 번호가 셰이더에 닿지 않으면 같다), 끄면 처음 그림으로 돌아와야 한다(기본은 Reinhard 그대로).

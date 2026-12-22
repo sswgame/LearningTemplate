@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="fbd2e3d56739c783db5379651b831900"?>
 <!--
   에디터 시나리오 — 크기 손잡이 선언(Shapes, property_shapes 기본 켜짐): 셰이프 · 볼륨 형식의 메타만으로 손잡이가 서고, 끌면 값이 바뀌어 되돌리기 하나가 남으며
   (Editor.PropertyShapeCommitCount), Ctrl+Z 로 처음 값이 돌아온다. 끈 방향은 카메라에 따라 달라 늘었는지 줄었는지는 보지 않는다.

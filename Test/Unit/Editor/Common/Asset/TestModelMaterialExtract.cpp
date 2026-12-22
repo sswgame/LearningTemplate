@@ -1,4 +1,4 @@
-// 모델 머티리얼 꺼내기(Extract Materials) — 손 머티리얼 자리 · GUID 머리, 서술 리맵, 리맵한 슬롯 건너뛰기, 있는 대상 거절, 다시 임포트가 리맵을 따르는지.
+// 모델 머티리얼 꺼내기(Extract Materials) — 손 머티리얼 자리 · GUID(`.meta`), 서술 리맵, 리맵한 슬롯 건너뛰기, 있는 대상 거절, 다시 임포트가 리맵을 따르는지.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -86,7 +86,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ModelMaterialExtractTest] 꺼내기는 슬롯마다 주인 폴더 `materials/<모델>_<슬롯>.material` 에 GUID 머리를 단 손 머티리얼을 쓰고 서술 리맵에 그 GUID 를 적는다.
+ * @brief [ModelMaterialExtractTest] 꺼내기는 슬롯마다 주인 폴더 `materials/<모델>_<슬롯>.material` 에 손 머티리얼과 그 `.meta` 를 쓰고 서술 리맵에 그 GUID 를 적는다.
  *        다시 임포트하면 슬롯이 손 머티리얼을 가리키고, 다시 꺼내면 할 일이 없다
  */
 SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
@@ -109,11 +109,13 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     SW_REQUIRE_TRUE( extracted.has_value() );
     SW_EXPECT_EQUAL( uint32{ 1 }, *extracted );
 
-    // 손 머티리얼은 GUID 머리와 공유 머티리얼의 값 · 부모를 들고 이름만 제 것이다. 부모(`_base`)는 견본의 GUID 참조로 적힌다(`DataInheritance::makeBaseText`).
+    // 손 머티리얼은 곁 `.meta` 의 GUID 를 갖고, 글은 공유 머티리얼의 값 · 부모를 들고 이름만 제 것이다. 부모(`_base`)는 견본의 GUID 참조로 적힌다(`DataInheritance::makeBaseText`).
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( target, text ).has_value() );
-    const AssetGUIDHeader header = AssetGUIDHeader::read( text );
-    SW_REQUIRE_TRUE( header._state == AssetGUIDHeaderState::Found && header._guid.has_value() );
+    string materialMetaText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( target ), materialMetaText ).has_value() );
+    const optional<AssetGUID> materialGUID = AssetMeta::findGUID( materialMetaText );
+    SW_REQUIRE_TRUE( materialGUID.has_value() );
     SW_EXPECT_TRUE( StringUtil::contains( text, "name=\"crate_body\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "defaultValue=\"0.5\"" ) );
     const optional<AssetGUID> templateGUID = AssetIndex::resolveGUID( Util::kTemplatePath );
@@ -123,7 +125,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     const AssetMeta meta = model.readMeta();
     SW_REQUIRE_EQUAL( size_t{ 1 }, meta._listMaterialRemap.size() );
     SW_EXPECT_EQUAL( string( "body" ), meta._listMaterialRemap[0]._slot );
-    SW_EXPECT_EQUAL( AssetIndex::makeReferenceText( *header._guid ), meta._listMaterialRemap[0]._material );
+    SW_EXPECT_EQUAL( AssetIndex::makeReferenceText( *materialGUID ), meta._listMaterialRemap[0]._material );
 
     // 다시 임포트 — 슬롯이 손 머티리얼을 가리킨다. 표에는 리맵이 보이고 다시 꺼낼 것은 없다.
     SW_REQUIRE_TRUE( model.writeSlot( "body", "0.5" ) );

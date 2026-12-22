@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="7ace1077f5f643f68e6ce63888d5cbe6"?>
 <!--
   메트로배니아 미니게임(metroidvania — Game_Metroidvania 키트)의 한 판 — 쉬기 → 보통 적 → 능력 줍기 → 저장 · 불러오기 → 2단 점프로 문턱 넘기 → 보스 → 결과 보고 → 허브.
   플레이어와 같은 입력(키 · 입력 맵 액션 Metroidvania.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.

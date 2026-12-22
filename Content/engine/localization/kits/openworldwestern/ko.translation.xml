@@ -1,4 +1,3 @@
-<?asset guid="8b5eaaa973524e8399911b91575b3f19"?>
 <TranslationTable culture="ko">
 	<entries>
 		<entry key="Western.Bounty" text="현상금 ${amount}" sourceHash="c58db76a5bd04bb6" />

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="c48ef2a51d7b46e09f0a6c2b93d1e877"?>
 <!--
   에디터 시나리오 — 충돌 응답 칸의 마우스 · 키 공통 규칙(R10 · R13): 칸을 누르면 다음 응답으로 돌고(문서 dirty), Ctrl+Z 로 되돌아온다.
   복사 · 붙여넣기의 글 왕복은 CollisionResponseEditModelTest 가 본다. 저장하지 않는다 — 프로젝트 물리 설정은 그대로다.

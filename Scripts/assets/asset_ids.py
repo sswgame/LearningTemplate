@@ -19,7 +19,7 @@ from assets.asset_guid import CONTENT_FOLDER, collect_issues, fix_worktree, list
 
 class AssetIdsCommand(Command):
     name = "asset-ids"
-    help = "에셋 정체성(GUID — 우리 형식 글의 머리 <?asset guid?> · 원본 곁 .meta) 검사, --fix 로 없는 GUID 만들기 · 짝 잃은 .meta 다시 붙이기 · 복사본 새 GUID"
+    help = "에셋 정체성(GUID — 곁 .meta) 검사, --fix 로 없는 GUID 만들기 · 짝 잃은 .meta 다시 붙이기 · 복사본 새 GUID"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--fix", action="store_true", help="없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다")

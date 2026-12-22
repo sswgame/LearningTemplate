@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="6b76c00adfc54c04870d5d61dae6455e"?>
 <!--
   서부극 스트리밍 셀 경계 — prairie 를 물려받은 무대(automation/wildwest_cellstate/cellstate.scene.xml, 16 m 셀 · 32 m 반경 · 여유 8 m)를 기수가 오가며 셀 A(X -80 ~ -64)를 올리고 내린다.
   셀은 쿠킹본에만 있어 소스 콘텐츠로는 gv_sceneStreamSourceCells 로 씬 로드가 메모리에서 셀을 나눈다(언리얼 PIE 의 World Partition 스트리밍 자리).

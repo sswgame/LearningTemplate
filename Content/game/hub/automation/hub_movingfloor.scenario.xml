@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="9c1f3d6a7b5e48d2a0c4e7f18b2d6053"?>
 <!--
   허브의 움직이는 바닥 셋 — 혼자(접속 없음). 바닥은 틱의 함수(InterpToMovement)이고 위의 플레이어는 물리가 실어 나른다.
   ① 왕복 발판(FloorShuttle): 바닥 X 가 끝(9) 가까이 갈 때 플레이어가 함께 가 있고 떨어지지 않는다.

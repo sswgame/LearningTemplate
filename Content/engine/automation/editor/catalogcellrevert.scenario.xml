@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="99dcd38fa98e2c446e21ffa3ff162062"?>
 <!--
   에디터 시나리오 — 카탈로그 칸 휠클릭 = 상속값으로(EditorUI R10 · 데이터 상속 _base). 아이템 표의 변형 행 helmet_knight_merged(_base="helmet_knight")가 적은 name 칸을
   휠클릭하면 그 칸을 지워 부모 값을 물려받고(원문이 줄고 Catalog.TableEdited "Unset Item.name" 한 번), Undo 한 번에 적은 값이 돌아온다(원문 크기가 처음과 같다). 파일은 저장하지 않는다.

@@ -80,21 +80,15 @@ namespace sw
         if ( AssetPaths::isUnderDomain( relativePath, ModManifest::kModDomainRoot ) == false )
             return;
         const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
-        if ( AssetMeta::isSidecarPath( relativePath ) )
-        {
-            // 원본 곁의 서술 — 정체성은 원본의 것이다.
-            AssetMeta                 meta;
-            const optional<AssetGUID> guid = meta.parseXML( text, relativePath );
-            if ( guid.has_value() )
-                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
-            return;
-        }
-        const AssetGUIDHeader header = AssetGUIDHeader::read( text ); // 우리 형식 글의 머리 — 없으면 정체성이 없는 파일(바이너리 · 머리 없는 글)이다
-        if ( header._state == AssetGUIDHeaderState::Found )
-            inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *header._guid, relativePath } );
+        if ( AssetMeta::isSidecarPath( relativePath ) == false )
+            return; // 정체성은 곁의 `.meta` 만 든다
+        AssetMeta                 meta;
+        const optional<AssetGUID> guid = meta.parseXML( text, relativePath );
+        if ( guid.has_value() )
+            inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
     }
 
-    bool ModPackBuilder::addMaterialTags( const string& relativePath, const vector<uint8>& bytes, MaterialTagIndex& inoutIndex )
+    bool ModPackBuilder::addMaterialTags( const string& relativePath, const vector<uint8>& bytes, const AbsolutePath& sourcePath, MaterialTagIndex& inoutIndex )
     {
         if ( StringUtil::endsWith( relativePath, Material::kExtension ) == false )
             return true;
@@ -105,9 +99,13 @@ namespace sw
             SW_LOG_ERROR_ID( "ModPackBuilder.MaterialUnreadable", "Mod material '%#' could not be read for the material index", relativePath );
             return false;
         }
-        // 열쇠는 팩 색인과 같은 참조 글이다 — 머리 GUID 가 있으면 GUID 참조(덮어쓴 기본 머티리얼은 기본 줄을 이긴다), 없으면 전체 에셋 id.
-        const AssetGUIDHeader header = AssetGUIDHeader::read( text );
-        inoutIndex._listEntry.push_back( MaterialTagIndex::makeEntry( AssetIndex::makeReferenceText( relativePath, header._guid ), *material ) );
+        // 열쇠는 팩 색인과 같은 참조 글이다 — 곁 `.meta` 의 GUID 가 있으면 GUID 참조(덮어쓴 기본 머티리얼은 기본 줄을 이긴다), 없으면 전체 에셋 id.
+        const AbsolutePath  metaPath = AssetMeta::makePath( sourcePath );
+        string              metaText;
+        optional<AssetGUID> guid;
+        if ( FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, metaText ).has_value() )
+            guid = AssetMeta::findGUID( metaText );
+        inoutIndex._listEntry.push_back( MaterialTagIndex::makeEntry( AssetIndex::makeReferenceText( relativePath, guid ), *material ) );
         return true;
     }
 
@@ -117,12 +115,6 @@ namespace sw
         if ( FileUtil::collectFiles( contentFolder, {}, listFilePath, ScanDepth::Recursive ) == false )
         {
             SW_LOG_ERROR_ID( "ModPackBuilder.CannotList", "Mod source folder '%#' could not be listed", contentFolder.str() );
-            return false;
-        }
-        if ( listFilePath.size() > settings._maxEntryCount )
-        {
-            SW_LOG_ERROR_ID( "ModPackBuilder.TooManyFiles", "Mod source folder '%#' has %# files, more than the %# a mod pack may hold", contentFolder.str(), listFilePath.size(),
-                             settings._maxEntryCount );
             return false;
         }
         using Internal = ModPackBuilderInternal;
@@ -147,6 +139,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not an asset id in normal form (lowercase, '/', no '..')", relativePath );
                 return false;
             }
+            // 덮어쓰는 기본 에셋의 `.meta`(에셋과 함께 베껴 온 것)는 담지 않는다 — 정체성은 기본 색인의 것이고, 담으면 밝히지 않은 항목이 된다
+            if ( AssetMeta::isSidecarPath( relativePath ) && AssetPaths::isUnderDomain( relativePath, ModManifest::kModDomainRoot ) == false )
+                continue;
             FileStat entryStat{};
             if ( FileUtil::getFileStat( filePath, entryStat ) == false || entryStat._sizeBytes > settings._maxEntryBytes )
             {
@@ -165,6 +160,12 @@ namespace sw
             entry._sourcePath = filePath;
             listEntry.push_back( std::move( entry ) );
         }
+        if ( listEntry.size() > settings._maxEntryCount )
+        {
+            SW_LOG_ERROR_ID( "ModPackBuilder.TooManyFiles", "Mod source folder '%#' has %# files, more than the %# a mod pack may hold", contentFolder.str(), listEntry.size(),
+                             settings._maxEntryCount );
+            return false;
+        }
         Internal::sortByPathHash( listEntry );
 
         // 정체성 색인(모드 에셋의 GUID — 런타임이 도메인 색인 뒤 층으로 합친다, `AssetManager`)은 모든 파일을 본 뒤에야 정해진다. 스트림 쓰기는 경로 해시 순만 받으므로
@@ -175,7 +176,7 @@ namespace sw
             if ( Internal::readSource( entry, bytes ) == false )
                 return false;
             addIdentity( entry._entryPath, bytes, identityIndex );
-            if ( addMaterialTags( entry._entryPath, bytes, materialIndex ) == false )
+            if ( addMaterialTags( entry._entryPath, bytes, entry._sourcePath, materialIndex ) == false )
                 return false;
         }
         // 만든 색인(팩 루트의 글 파일)은 원본 경로가 빈 항목으로 같은 차례에 끼운다.

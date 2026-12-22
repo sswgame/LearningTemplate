@@ -1,4 +1,3 @@
-<?asset guid="5d3eb2ef3b6193d88112322f3fdfd94a"?>
 <Scene formatVersion="0" name="DefaultMaterialCube">
 	<!-- 머티리얼을 적지 않은 큐브(씬 기본 머티리얼 — 퍼뮤테이션이 없는 배치) 하나의 무대 — automation/defaultmaterialmirror 와 presentcapture_onshot 이 쓴다.
 	     큐브는 회전 없이 원점 X 축에 대칭이라 X 로 뒤집은 판(defaultmaterialcube_mirrored)과 같은 그림이어야 한다. 애니메이션 · 비동기 메시가 없다. -->

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="c9b7458145714b43a5c2b606f7a17cc6"?>
 <!--
   씬 스트리밍 (라) — HLOD 대리 · 로드 큐. 무대는 maps/streaming_hlod.scene.xml(10 m 셀 · 15 m 반경, 정적 바위가 셀 (0,0) 과 (6,0) 에 있다).
   셀은 쿠킹본에만 있어 소스 콘텐츠로는 gv_sceneStreamSourceCells 로 씬 로드가 쿠커와 같은 나누기(HLOD 굽기 포함)를 메모리에서 한다.

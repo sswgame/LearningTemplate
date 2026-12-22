@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="3ada6d58c19a4c6cb25ff90d25957d3b"?>
 <!--
   사격장 몸 맞음 데칼 — 적의 몸(표면 종류 Flesh 의 ProjectileHit 줄 _decal = prefabs/blood_decal)을 맞히면 피가 움직이는 몸이 아니라
   탄 방향 뒤, 없으면 아래의 움직이지 않는 면(벽 · 바닥)에 튄다(ShooterPlayerComponent _bodyDecalReach, HitDecalComponent::findSurface 와 같은 면 찾기).

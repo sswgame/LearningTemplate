@@ -257,10 +257,9 @@ namespace sw
                 return unexpected( Error{ ErrorKind::NotFound, "cannot read the file", absolutePath.str() } );
             }
 
-            [[nodiscard]] static bool writeWithIdentityHeader( const AbsolutePath& absolutePath, const string& text )
+            [[nodiscard]] static bool writeWithIdentity( const AbsolutePath& absolutePath, const string& text )
             {
-                // 정체성 머리는 문서 밖의 처리 지시라 다시 쓴 글에 없다. 있던 머리는 옮기고 새 파일은 새 GUID 를 받는다.
-                return AssetIdentityRules::getProjectRules().writeHeaderText( absolutePath, text );
+                return AssetIdentityRules::getProjectRules().writeAssetText( absolutePath, text );
             }
         };
     } // namespace
@@ -324,7 +323,7 @@ namespace sw
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationProjectInternal::writeWithIdentityHeader( absPath, saveToString() );
+        return LocalizationProjectInternal::writeWithIdentity( absPath, saveToString() );
     }
 
     void SourceStringTable::setCulture( string_view culture )
@@ -370,7 +369,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationProjectInternal::writeWithIdentityHeader( absPath, saveToString() );
+        return LocalizationProjectInternal::writeWithIdentity( absPath, saveToString() );
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const

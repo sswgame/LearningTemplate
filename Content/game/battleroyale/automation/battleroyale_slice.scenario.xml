@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="5d87f4bddf1a4f4a948ba00eaaf4b2f3"?>
 <!--
   배틀로얄 미니게임(battleroyale — Game_BattleRoyale 키트)의 한 판 — 비행 → 플레이어가 뛰어내림 → 전투 시작 → 구역이 줄기 시작 → 자동 플레이로 판 끝 → 결과 보고 → 허브.
   플레이어 조작은 입력 맵 액션(BattleRoyale.Use)으로만 한다. 이긴 분대는 씨앗에 달려 판정하지 않는다 — 기절이 나오고 판이 끝나 결과가 나가는 것을 본다.

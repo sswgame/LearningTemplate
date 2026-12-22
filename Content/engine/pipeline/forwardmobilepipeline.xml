@@ -1,4 +1,3 @@
-<?asset guid="e5965185bb2be0abebadf7169d26afbb"?>
 <!--
 	모바일(타일 GPU)용 포워드 파이프라인. forwardpipeline.xml 에서 전체 해상도 왕복을 늘리는 패스를 뺐다. Android 계열의 기본 파일이다(Config/Platform/Android/EngineConfig.json 의 _defaultRenderPipeline). DBuffer 데칼을 요구하는 팩은 자식 forwardmobileprepasspipeline.xml 을 그린다.
 	뺀 것: 볼륨 구름 · 구름 그림자, 볼륨 안개, 피사계 심도, 모션 블러 · TAA 와 그 화면 속도 MRT. 안티에일리어싱은 Present 의 FXAA 다.

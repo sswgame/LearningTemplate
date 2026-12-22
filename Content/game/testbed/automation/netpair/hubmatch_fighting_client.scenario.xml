@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="1e68277c779d4d36988bb1008facf947"?>
 <!--
   격투 롤백 2 인 대전(클라이언트, 1 번) — `py -3 -m Scripts hub-match-session fighting` 이 격투 미니게임을 리슨 호스트(`hubmatch_fighting_host`)와 이 클라이언트로 띄운다.
   두 프로세스 모두 자동 플레이라 양쪽이 자기 선수의 컴퓨터 입력을 롤백 세션에 넣는다. 이 프로세스가 1 번 선수로 240 걸음 넘게 나아가는지(입력 교환과 되감기 재생이 멈추지 않는지) 본다.

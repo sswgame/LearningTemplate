@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="011e43d0031a4259a0cb640be1e32f39"?>
 <!--
   자동 렌더 배율의 단계 전환(감사 RN-8 · RS-4) — 배율은 첨부 풀을 다시 만들지 않고 그리는 사각형만 줄인다.
   배율은 gv_autoRenderScaleForce 로 고정한다(GPU 시간과 무관하게 결정적인 단계 — 조정기 자체는 단위 테스트 RenderScaleAdjusterTest 가 본다).

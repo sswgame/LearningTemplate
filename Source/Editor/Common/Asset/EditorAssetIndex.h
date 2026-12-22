@@ -61,7 +61,7 @@ namespace sw::editor
     /** @brief 파일 하나에서 뽑은 것입니다 — 정체성과 나가는 참조. 훑기 캐시에 두는 값도 이것이다. */
     struct EditorAssetContent
     {
-        optional<AssetGUID>     _guid;     ///< 텍스트 에셋의 머리 · 원본 곁 `.meta` 의 정체성(없을 수 있다)
+        optional<AssetGUID>     _guid;     ///< 곁 `.meta` 의 정체성(없을 수 있다)
         vector<EditorAssetLink> _listLink; ///< 나가는 참조(텍스트 에셋만)
     };
 
@@ -78,7 +78,7 @@ namespace sw::editor
     {
         unordered_map<string, EditorAssetEntry>  _mapEntry;              ///< 키: 소문자 에셋 id
         unordered_map<string, vector<string>>    _mapReferrer;           ///< 참조 대상 열쇠(`EditorAssetLink::_target`) → 그것을 적은 파일 id(겹치지 않는다) — 역방향 표
-        unordered_map<string, AssetGUID>         _mapPathToGUID;         ///< 정체성이 있는 파일(머리 글 · `.meta` 를 가진 원본)
+        unordered_map<string, AssetGUID>         _mapPathToGUID;         ///< 정체성이 있는 파일(곁 `.meta` 가 있는 것)
         unordered_map<AssetGUID, vector<string>> _mapGUIDToPath;         ///< 그 정체성을 적은 파일들(들어온 순서, 맨 앞이 주인) — 복사본이 같은 GUID 를 든 동안에도 원본 줄을 잃지 않는다
         Duration                                 _scanTime{};            ///< 전체 스캔에 걸린 시간(로그용)
         uint32                                   _scannedFileCount{ 0 }; ///< 읽은 텍스트 에셋 수
@@ -130,7 +130,7 @@ namespace sw::editor
      * @details 바뀐 파일 하나의 비용은 그 파일의 참조 수에 비례한다 — 전체 목록을 지우거나 정렬하지 않는다(이 색인 앞의 참조 역색인은 파일 하나에도 전체 `removeIf` + 정렬을 했다).
      *          참조는 텍스트에서 도메인(`AssetReferenceFields::getDomains` — `engine/` · `scratch/` …)으로 시작하는 경로와 GUID 참조(`guid:<32자>`)다. GUID 참조는 물을 때 지금 경로로 푼다 —
      *          대상을 옮겨도 참조자는 그대로다(옮기기가 글을 고칠 필요가 없다).
-     *          정체성은 텍스트 에셋의 머리(`AssetGUIDHeader`)와 원본 곁 `.meta` 에서 읽는다(런타임 `AssetIndex` 의 줄은 파일 감시가 따로 고친다).
+     *          정체성은 곁 `.meta` 에서 읽는다(런타임 `AssetIndex` 의 줄은 파일 감시가 따로 고친다).
      */
     class SW_EDITOR_API EditorAssetIndex
     {
@@ -145,7 +145,7 @@ namespace sw::editor
          */
         static void scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken = {}, AssetScanCache* pCache = nullptr );
         /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · `_listDomain`) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
-        static constexpr uint32 kScanPayloadVersion = 0;
+        static constexpr uint32 kScanPayloadVersion = 1;
         /** @brief 스캔한 결과로 색인을 바꿉니다. 이후 `isReady` 가 true 입니다. */
         void assign( EditorAssetIndexData&& data );
         /**
@@ -160,7 +160,7 @@ namespace sw::editor
         static void readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& listRequest, vector<EditorAssetIndexChange>& outListChange );
         /** @brief `applyChanges` 의 뒤 절반(UI 스레드)입니다 — 읽은 줄을 넣고 사라진 줄을 뺍니다. 디스크를 보지 않는다. */
         void applyReadChanges( vector<EditorAssetIndexChange>&& listChange );
-        /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
+        /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). 정체성은 색인에 있던 값을 지킨다. @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
         void applyText( string_view assetID, string_view text, const FileStat& fileStat = {} );
 
         /** @brief @p targetPath 를 적은 참조를 모읍니다(경로로 적은 것과 GUID 로 적은 것 모두). 먼저 출력 목록을 비우며, 참조자 · 줄 순서입니다. 없는 파일이면 비어 있습니다. */
@@ -196,7 +196,7 @@ namespace sw::editor
         static void extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain = {} );
         /**
          * @brief 파일의 글에서 줄의 내용을 뽑습니다. @p pText 는 텍스트 에셋의 글, @p pMetaText 는 원본 곁 `.meta` 의 글이고, 없으면 nullptr 입니다. 아무 스레드에서나 부른다.
-         * @details 정체성은 텍스트 에셋이면 머리, 그 밖이면 곁의 `.meta` 에서 읽는다(`.meta` 는 목록의 파일이 아니다 — `EditorContentScan::isListedFile`).
+         * @details 정체성은 곁의 `.meta` 에서 읽는다(`.meta` 는 목록의 파일이 아니다 — `EditorContentScan::isListedFile`).
          */
         static EditorAssetContent makeContent( const string* pText, const string* pMetaText, const vector<string>& listMountedDomain = {} );
 

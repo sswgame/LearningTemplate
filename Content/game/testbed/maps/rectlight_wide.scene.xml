@@ -1,4 +1,3 @@
-<?asset guid="7d455afe2b76443fbe535bfce7485e46"?>
 <Scene formatVersion="0" name="RectLightWide">
 	<!-- 시나리오 automation/rectlight 의 넓힌 무대. rectlight.scene.xml 과 같고 면광원의 너비만 2.4 m(넷 배)다. 세기는 면적으로 나누므로 전체 빛의 양은 같고 바닥의 반사 무늬가 옆으로 넓어진다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">

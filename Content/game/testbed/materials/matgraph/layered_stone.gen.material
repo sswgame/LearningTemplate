@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b57284fa22393893dd76c20ebe05da8b"?>
 <!-- Generated from game/testbed/materials/matgraph/layered_stone.matgraph.xml by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->
 <MaterialDef formatVersion="0" name="matgraph_layered_stone" shaderPath="guid:3262beaa561996b8c190370cd6c967ae" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>

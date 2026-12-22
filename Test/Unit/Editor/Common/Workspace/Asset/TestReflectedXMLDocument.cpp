@@ -160,8 +160,8 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
 {
     using Internal = ReflectedXMLDocumentTestInternal;
     ReflectedXMLDocument document;
-    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef _base=\"engine/vfx/sparks.vfx.xml\" />", "test" ).has_value() );
-    SW_EXPECT_EQUAL( string( "engine/vfx/sparks.vfx.xml" ), document.getBaseID() );
+    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef _base=\"engine/vfx/sparks/default.vfx.xml\" />", "test" ).has_value() );
+    SW_EXPECT_EQUAL( string( "engine/vfx/sparks/default.vfx.xml" ), document.getBaseID() );
     SW_REQUIRE_TRUE( document.isEditable() );
     const optional<uint32> emitterIndex = Internal::findEmitter( Internal::getEffect( document ), "Sparks" );
     SW_REQUIRE_TRUE( emitterIndex.has_value() );
@@ -189,7 +189,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedItemsDuplicateAndRemove )
 {
     using Internal = ReflectedXMLDocumentTestInternal;
     ReflectedXMLDocument document;
-    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef _base=\"engine/vfx/sparks.vfx.xml\" />", "test" ).has_value() );
+    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef _base=\"engine/vfx/sparks/default.vfx.xml\" />", "test" ).has_value() );
     const size_t           parentCount  = Internal::getEffect( document )._listEmitter.size();
     const optional<uint32> emitterIndex = Internal::findEmitter( Internal::getEffect( document ), "Sparks" );
     SW_REQUIRE_TRUE( emitterIndex.has_value() );

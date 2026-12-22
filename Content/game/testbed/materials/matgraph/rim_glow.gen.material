@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="6d510cd251efbf6da8e4ba8821a7bb1e"?>
 <!-- Generated from game/testbed/materials/matgraph/rim_glow.matgraph.xml by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->
 <MaterialDef formatVersion="0" name="matgraph_rim_glow" shaderPath="guid:a45cd2cdfa731f6badd7e85bc600ef08" surfaceModel="Emissive" alphaMode="Opaque">
 	<_properties>

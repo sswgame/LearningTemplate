@@ -1,4 +1,3 @@
-<?asset guid="7d0892dbb3d548d6a8ee0b8a39c88ef2"?>
 <Scene formatVersion="0" name="RectLight">
 	<!-- 시나리오 automation/rectlight 의 무대. 카메라 앞 5 m 에 세운 좁은 면광원(0.6 × 0.3 m, 양면)이 매끈한 바닥(거칠기 0.15)에 비친다. rectlight_wide 는 너비만 넷 배다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">

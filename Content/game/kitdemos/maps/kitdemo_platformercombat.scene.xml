@@ -1,4 +1,3 @@
-<?asset guid="300e8063462142958c34e505ab67dabc"?>
 <Scene formatVersion="0" name="KitDemoPlatformerCombat">
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />

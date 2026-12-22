@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b3530e45062f42a78e4def954451cd1d"?>
 <!--
   시간 업스케일(TAAU) — 디퍼드 장면을 렌더 배율 1(품질 high)과 0.5(품질 low — RenderQuality.json 의 _temporalUpscaleRenderScale)로 찍는다.
   0.5 이면 장면(G버퍼 · 깊이 · 속도 · 조명)을 출력의 반 크기로 그리고 TAA 가 출력 해상도로 키운다(첨부의 _resolutionSpace — 렌더 · 출력 두 공간).

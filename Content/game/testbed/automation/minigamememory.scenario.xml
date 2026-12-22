@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="475df1a7bc6546afb012df1e78af40e5"?>
 <!--
   미니게임에서 나올 때 메모리를 돌려주는지 재는 시나리오 — 들어가기(minigame.enter) → 나오기(minigame.leave)를 네 번 되풀이하고, 나올 때마다
   감시 값 Minigame.LeaveAssetCacheBytes(에셋 캐시가 쥔 바이트 추정 합) · Minigame.LeaveHeapBytes(힙 바이트)를 기록한다.

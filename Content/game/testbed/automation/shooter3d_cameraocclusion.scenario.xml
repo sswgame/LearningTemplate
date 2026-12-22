@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="a81b84ddd557459e97c732f3c7014b88"?>
 <!--
   사격장 3인칭 카메라 가림 — 몬스터에게 몰려 북쪽 벽(Wall, 층 Static)을 등진 플레이어. 3인칭 암(3.8 m)이 벽 뒤로 나가는데, 가림 프리셋은 벽에 암을 당기지 않고
   벽을 흐린다(shooter.cameras.xml 의 thirdperson_fade · thirdperson_hole, 프리셋 <Occlusion>). 값은 감시 값 CameraDirector.Occluder* 로 보고 조건 대기로 기다린다.

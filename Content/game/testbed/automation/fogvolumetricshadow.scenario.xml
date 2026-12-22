@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="3d9b7e2a1c5f48d0b6e8a4c2f7d1e095"?>
 <!--
   볼륨 안개의 방향광 그림자와 시간 재투영(froxel 주입 volumetric_fog.hlsl). 골든 대신 같은 실행의 사진끼리 견준다.
   ① 그림자: 판(Canopy) 아래 안개가 해를 받지 못한다. 안개의 Volumetric Shadows 만 끈 씬(fogvolumetricshadow_off)과 그림이 달라야 한다(바닥 그림자는 두 씬이 같다).

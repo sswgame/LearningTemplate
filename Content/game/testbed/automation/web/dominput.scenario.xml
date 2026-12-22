@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="12a1693fade7145d3a0fc8a288fbeb3a"?>
 <!--
   웹 입력 길 전체 — 페이지에 DOM 이벤트(`DispatchDOMEvent`)를 내 창 콜백(WebWindow) · 숨은 글 칸(WebTextInput.js) · 입력 관리자 · UI 까지 닿는지 본다.
   포인터 이동이 마우스 자리로, 탭 키가 UI 포커스로, 한글 조합(compositionupdate)이 조합 글로, compositionend 가 확정 글로(두 번 들지 않는다), 백스페이스가 글자 하나 지우기로 온다.

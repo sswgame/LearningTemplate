@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="9a6c0e52cf7d4a7c8f10b1b9be4f3d68"?>
 <!--
   에디터 시나리오 — 폴리지 칠하기: 폴리지 배치는 지형 레이어 가중치(밀도 레이어)를 따르므로 지형 브러시로 칠하고 지운다.
   풀의 밀도 레이어는 바탕(0)이다 — 다른 레이어(3)를 칠하면 풀이 줄고(Editor.TerrainFoliageInstances), 그 레이어를 지우개(erase)로 지우면 다시 늘며,

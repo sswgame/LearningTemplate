@@ -1,4 +1,3 @@
-<?asset guid="6b2e8d4f1a9c47e3b5d0c8a2e6f1b937"?>
 <Scene formatVersion="0" _base="guid:c8b55a066b522e9826b37e481a3191bc" name="LocalFogVolume">
 	<!-- 지역 안개 볼륨 시나리오(automation/localfogvolume)의 무대 — fogvolumetric 을 물려받아 화면 가운데 앞에 붉은 안개 상자 하나를 둔다. 시나리오가 상자를 카메라 뒤로 옮겨 견준다.
 	     산란 배율은 6 이고 점광(FogLamp)은 끈다. 물려받은 배율 30 과 상자 옆 점광이면 상자 안 산란이 흰색으로 포화해 붉은 색이 사라진다(두 장이 1.3 % 다름). -->

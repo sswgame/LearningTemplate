@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="7d60fb8ccc64659d4d1bcb63a4de3cc4"?>
 <!--
   개척 마을 미니게임(frontiertown) 키트 둘의 흐름 — 도시와 RTS 가 한 땅 · 한 지갑 · 한 시계를 나누며 판이 열리고, 공유 시계를 날 단위로 감아 도시의 달 결산이 돈다.
   배치가 땅과 맞지 않아 거절되면 로그에 `[City] ... was refused` 가 남는다 — 끝에서 그 줄이 없는지 본다.

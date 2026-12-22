@@ -1,4 +1,3 @@
-<?asset guid="5f3c9a1e7b2d48c6a0e4f19b3d7c2a58"?>
 <Scene formatVersion="0" _base="guid:c8b55a066b522e9826b37e481a3191bc" name="FogVolumetricShadow">
 	<!-- 볼륨 안개 그림자 시나리오(automation/fogvolumetricshadow)의 무대 — fogvolumetric 을 물려받아 해가 그림자를 드리우게 하고, 시야 위에 넓은 판을 띄워 판 아래 안개가 해를 받지 못하게 한다.
 	     판 그림자는 바닥에도 지지만 견주는 두 씬(fogvolumetricshadow_off 는 안개의 Volumetric Shadows 만 끈다)이 같으므로 차이는 안개뿐이다.

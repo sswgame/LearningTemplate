@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b6f1e0c2a8d94b3e9c47a5d1f2e83b60"?>
 <!--
   게임 중 꾸미기 ⑦ 머리 교체 뒤 머리 물리 — 무대 maps/customizationshowcase 의 Twin(부품 그대로)을 마을 사람 여자(TownsfolkFemale)로 바꾸고 긴 머리(Long = hair_long_spring —
   사슬 4 뼈 메시 + 리그 ubc_hair_long, 뿌리는 몸의 Head, SpringChain "Hair")를 입힌다. 감시 값은 Appearance.PartRigOutput(key '<부품>.<노드>.<출력>'):

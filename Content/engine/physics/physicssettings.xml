@@ -1,4 +1,3 @@
-<?asset guid="ce37bf1319aafa023874bf49d2fd11a0"?>
 <!--
 	물리 설정 표 — 충돌 채널 · 충돌 프로필(순서가 레이어 번호 0..31, 채널마다의 응답 Block · Overlap · Ignore) · 물리 재질 · 중력 · 서브스텝(고정 스텝 길이는 EngineConfig._fixedDeltaTime 하나).
 	코드는 이름으로만 고른다(PhysicsSettings::findLayerIndex — 프로필, makeTraceLayerMask — 트레이스 채널, findMaterial). 모르는 이름 · 겹친 이름은 읽을 때 오류다.

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="4ee10b45c6d441dcb59fe4c704b68435"?>
 <!--
   늪지 사냥 미니게임(monsterhuntrpg/maps/marsh)의 연금술 · 전투 수치 · 괴물 · 의뢰. 보상 100 에 한도 1.5 배(150)까지 흥정한다.
   오일 · 물약(howler_oil · amber_tonic)은 common/data/items.xml 의 아이템이고 쓰임은 <MonsterHuntAlchemy> 조각이다.

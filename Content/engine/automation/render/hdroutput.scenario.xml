@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="aa1b502823344d219712653dfc127d31"?>
 <!--
   엔진 시나리오 — HDR 디스플레이 출력의 SDR 떨어짐: HDR10 을 요청하고(-gv_displayOutput=HDR10ST2084 — 옵션 메뉴 display.hdr 와 같은 변수),
   백엔드 · 모니터가 받지 않는 기계에서 정보 로그 한 줄(Display.OutputUnsupported)과 함께 SDR 로 그려 그림이 SDR 과 같은지 본다. 골든은 SDR 그림이다(통합이 HDR 없는 기계의 첫 실행에서 기록한다).

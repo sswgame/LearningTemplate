@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="457ab34030b54967878c05e24bb2a67d"?>
 <!--
   선체 마스크(MaskVolumeComponent — 언리얼 Water Body Exclusion Volume · 유니티 HDRP Water Excluder 자리). 수면 아래로 가라앉힌 배(노 젓는 배 프리팹)를 위에서 찍고,
   카메라를 같은 깊이의 마스크 없는 상자 위로 옮겨 다시 찍는다. 물 표면이 선체 마스크를 읽지 않으면 두 장의 선체 자리가 같아서 진다(같은 실행의 두 장).
