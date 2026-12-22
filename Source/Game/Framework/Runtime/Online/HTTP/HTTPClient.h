@@ -58,7 +58,7 @@ namespace sw
     class SW_GAME_API HTTPClient final : public IStreamHandler
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static constexpr const utf8* kHTTP2ProtocolID = "h2";       ///< HTTP/2 의 ALPN 프로토콜 식별자(RFC 9113 3.1)
         static constexpr const utf8* kHTTP1ProtocolID = "http/1.1"; ///< HTTP/1.1 의 ALPN 프로토콜 식별자(RFC 7301 6)

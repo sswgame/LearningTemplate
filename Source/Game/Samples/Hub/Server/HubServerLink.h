@@ -56,7 +56,7 @@ namespace sw
     class HubServerLink final : public IHubServer
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         HubServerLink();
         ~HubServerLink() override;
 

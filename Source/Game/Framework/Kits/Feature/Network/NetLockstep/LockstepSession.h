@@ -70,7 +70,7 @@ namespace sw
     class SW_KIT_API LockstepSession : public NetTableHandler<LockstepSession, NetLockstepMessage::Table, NetLockstepMessage::Input, NetLockstepMessage::Checksum, NetLockstepMessage::Leave>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 틱 하나에 받은 입력입니다. 플레이어 순서로 보관합니다(테스트가 `_listTickInput` 칸의 형식으로 쓴다). */
         struct TickInput

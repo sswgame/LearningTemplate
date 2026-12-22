@@ -271,9 +271,8 @@ namespace sw
     class SW_GAME_API ApplyEffectsAbility : public Ability
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         ApplyEffectsAbility() = default;
 
         void activateAbility( const AbilityEventData* pTriggerEvent ) override;

@@ -24,12 +24,10 @@ namespace sw
     class SW_API WrapPanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         WrapPanel();
         ~WrapPanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         UIOrientation getOrientation() const { return _orientation; }
         /** @brief 흐름 방향을 바꿉니다(가로면 줄이 아래로 쌓인다). kLayout. */

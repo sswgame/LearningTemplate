@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @class IOverlapOccupantSource
-     * @brief 겹친 것 목록 읽기 계약입니다(`REFLECT_INTERFACE( IOverlapOccupantSource, _occupantSourcePort )`). 찾기는 `GameObject::findTickSafeInterface` 다.
+     * @brief 겹친 것 목록 읽기 계약입니다(`PROPERTY( Interface = IOverlapOccupantSource )`). 찾기는 `GameObject::findTickSafeInterface` 다.
      */
     REFLECT( Interface, Category = "Trigger", DisplayName = "Overlap Occupant Source", Tooltip = "Contract of the component that lists the objects overlapping its object's trigger" )
     struct SW_GAME_API IOverlapOccupantSource
@@ -31,12 +31,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `getOccupants` 로 겹친 것 목록 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IOverlapOccupantSource, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `getOccupants` 로 겹친 것 목록 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IOverlapOccupantSource )` 와
      *        `OverlapOccupantSourcePort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct OverlapOccupantSourcePort final : IOverlapOccupantSource
     {
-        const vector<GameObjectHandle>& getOccupants() const override { return getPortOwner<TOwner, IOverlapOccupantSource>( *this ).getOccupants(); }
+        explicit OverlapOccupantSourcePort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        const vector<GameObjectHandle>& getOccupants() const override { return _owner->getOccupants(); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

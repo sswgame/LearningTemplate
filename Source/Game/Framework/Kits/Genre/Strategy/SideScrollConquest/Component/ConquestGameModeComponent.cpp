@@ -31,7 +31,6 @@ namespace sw
         , _world{}
         , _eventLease{}
         , _listEvent{}
-        , _cameraFocusPort{}
     {
     }
 

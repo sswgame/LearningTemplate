@@ -57,7 +57,7 @@ namespace sw
     class SW_API GPUMeshVertexPool
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 풀 안 메시 하나의 자리입니다. 못 들어간 메시는 둘 다 `kInvalidPoolBase` 입니다. */
         struct Placement

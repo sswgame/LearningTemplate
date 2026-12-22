@@ -116,7 +116,7 @@ namespace sw
     REFLECT( DevOnly )
     struct ServiceWrite
     {
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         enum class Kind : uint8
         {
             Put = 0,

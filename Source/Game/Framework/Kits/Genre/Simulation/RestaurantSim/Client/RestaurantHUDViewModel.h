@@ -26,9 +26,7 @@ namespace sw
     class SW_KIT_CLIENT_API RestaurantHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 이 단계의 위젯 묶음만 보이게 합니다. 판이 끝났으면(@p result 가 `Ongoing` 이 아니면) 결과 묶음만 보입니다. */
         void setPhase( RestaurantPhase phase, MatchResult result );

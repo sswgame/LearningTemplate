@@ -63,8 +63,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IHealthSource, _healthSourcePort );
-        REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
 
         /** @brief 적은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 자기 코덱 바이트(`serializeState`)에 싣는다 — 상태 코덱이 감독 오브젝트의 바이트에 세운 몸마다 그 바이트를 싣는다. */
         static constexpr bool kStateBytesRoot = true;
@@ -234,7 +232,9 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 1;
 
     private:
-        HealthSourcePort<ShooterEnemyComponent> _healthSourcePort; ///< `REFLECT_INTERFACE` 포트
-        HitReceiverPort<ShooterEnemyComponent>  _hitReceiverPort;  ///< `REFLECT_INTERFACE` 포트(`CharacterRayHit::deliverHit` 가 찾는다)
+        PROPERTY( Interface = IHealthSource )
+        HealthSourcePort<ShooterEnemyComponent> _healthSourcePort{ *this };
+        PROPERTY( Interface = IHitReceiver )
+        HitReceiverPort<ShooterEnemyComponent> _hitReceiverPort{ *this };
     };
 } // namespace sw

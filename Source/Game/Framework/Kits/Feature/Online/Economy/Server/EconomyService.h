@@ -177,7 +177,7 @@ namespace sw
     class SW_KIT_SERVER_API EconomyService final : public OnlineProtocolService<EconomyService, EconomyProtocol>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         using LocalCallTable = OnlineLocalCallTable<OnlineResult<EconomyCallReply>>; ///< 같은 프로세스의 호출도 원격과 같은 모양(공통 범주는 `_errorCode`)으로 받는다
         using ReplyDelegate  = LocalCallTable::ReplyDelegate;

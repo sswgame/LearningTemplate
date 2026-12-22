@@ -88,7 +88,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         ArenaGameModeComponent();
         ~ArenaGameModeComponent() override;
@@ -340,6 +339,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 6;
 
     private:
-        CameraFocusPort<ArenaGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<ArenaGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

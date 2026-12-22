@@ -31,7 +31,7 @@ namespace sw
     class SW_API GameConnectSecurity final : public INetConnectAuthenticator
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         GameConnectSecurity();
 
         /** @brief 암호 제공자를 넣습니다(GameFramework 의 게임 인스턴스가 서며 넣고, 내려갈 때 nullptr 로 뺍니다). 소유하지 않으며, 제공자가 내려가기 전에 저절로 빠집니다(`INetSecurityProvider::subscribeRetiring`). */

@@ -33,7 +33,7 @@ namespace sw
     /**
      * @class IHealthListener
      * @brief 체력 변화를 받는 계약입니다. 체력 원천(어빌리티 시스템, 키트의 유닛 스탯, 게임의 적)이 `IHealthSource::notifyHealthChanged` 에서
-     *        `broadcast` 로 같은 오브젝트에서 이 인터페이스를 내보내는 컴포넌트(`REFLECT_INTERFACE( IHealthListener, _healthListenerPort )`) 모두에 알립니다.
+     *        `broadcast` 로 같은 오브젝트에서 이 인터페이스를 내보내는 컴포넌트(`PROPERTY( Interface = IHealthListener )`) 모두에 알립니다.
      * @details 모델은 뷰를 모릅니다. 체력 시스템은 이 인터페이스(전투 레이어)만 알고, HP 바(`HealthBarComponent`, UI 레이어)가 이것을 내보내 받습니다.
      *          언리얼 Lyra 에서 위젯이 `ULyraHealthComponent::OnHealthChanged` 를 받는 것에 해당합니다.
      *          알림은 같은 스레드, 같은 프레임에 바로 갑니다. 체력 시스템이 자기 오브젝트를 틱하는 중이면 같은 워커이므로 받는 쪽은 자기 상태만 고칩니다.
@@ -53,12 +53,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `onHealthChanged` 로 체력 변화 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IHealthListener, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `onHealthChanged` 로 체력 변화 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IHealthListener )` 와
      *        `HealthListenerPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct HealthListenerPort final : IHealthListener
     {
-        void onHealthChanged( const HealthChangedEvent& event ) override { getPortOwner<TOwner, IHealthListener>( *this ).onHealthChanged( event ); }
+        explicit HealthListenerPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        void onHealthChanged( const HealthChangedEvent& event ) override { _owner->onHealthChanged( event ); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

@@ -17,7 +17,7 @@ namespace sw
 
     /**
      * @class IGameFlagsOwner
-     * @brief 열린 월드 플래그를 내는 계약입니다. 내보내는 컴포넌트(`REFLECT_INTERFACE( IGameFlagsOwner, _gameFlagsOwnerPort )`)는 씬을 훑지 않고 레지스트리에서 찾힌다
+     * @brief 열린 월드 플래그를 내는 계약입니다. 내보내는 컴포넌트(`PROPERTY( Interface = IGameFlagsOwner )`)는 씬을 훑지 않고 레지스트리에서 찾힌다
      *        (`ComponentRegistry::getAllInterfaces<IGameFlagsOwner>()`).
      */
     REFLECT( Interface, Category = "Framework", DisplayName = "Game Flags Owner", Tooltip = "Contract of the components that own the scene's world flags" )
@@ -38,12 +38,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `findOpenFlags` 로 월드 플래그 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IGameFlagsOwner, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `findOpenFlags` 로 월드 플래그 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IGameFlagsOwner )` 와
      *        `GameFlagsOwnerPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct GameFlagsOwnerPort final : IGameFlagsOwner
     {
-        [[nodiscard]] GameFlags* findOpenFlags() override { return getPortOwner<TOwner, IGameFlagsOwner>( *this ).findOpenFlags(); }
+        explicit GameFlagsOwnerPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        [[nodiscard]] GameFlags* findOpenFlags() override { return _owner->findOpenFlags(); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

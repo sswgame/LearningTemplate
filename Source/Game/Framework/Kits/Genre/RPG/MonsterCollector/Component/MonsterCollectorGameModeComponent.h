@@ -77,7 +77,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         MonsterCollectorGameModeComponent();
         ~MonsterCollectorGameModeComponent() override;
@@ -283,6 +282,7 @@ namespace sw
         DeterministicRandom32 _random{};
 
     private:
-        CameraFocusPort<MonsterCollectorGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<MonsterCollectorGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

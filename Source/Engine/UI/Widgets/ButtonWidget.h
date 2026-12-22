@@ -25,15 +25,13 @@ namespace sw
     class SW_API ButtonWidget : public BorderPanel
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 클릭 알림입니다(인자는 버튼 번호). */
         using ClickedDelegate = MulticastDelegate<void( WidgetID )>;
 
         ButtonWidget();
         ~ButtonWidget() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         bool             supportsFocus() const override { return true; }
         ClickedDelegate& getOnClicked() { return _onClicked; }

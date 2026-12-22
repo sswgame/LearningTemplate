@@ -128,7 +128,7 @@ namespace sw
         ComponentRegistry& operator=( const ComponentRegistry& ) = delete;
 
         /**
-         * @brief @p component 를 형식(조상 포함)이 표시한 목록(`SW_REGISTERED_COMPONENT`, 칸 `getRegistryChannel`)과 내보내는 인터페이스(`REFLECT_INTERFACE`) 칸(0)에 올립니다. `Component::dispatchRegister` 가 부른다.
+         * @brief @p component 를 형식(조상 포함)이 표시한 목록(`SW_REGISTERED_COMPONENT`, 칸 `getRegistryChannel`)과 내보내는 인터페이스(`PROPERTY( Interface )`) 칸(0)에 올립니다. `Component::dispatchRegister` 가 부른다.
          * @details 언리얼 `UInterface` 로 찾는 쪽이 객체를 훑는 대신 등록받은 목록을 쓰는 자리다 — 인터페이스로 찾는 씬 전체 조회(`getAllInterfaces`)가 씬을 훑지 않는다.
          */
         void addComponent( Component& component );

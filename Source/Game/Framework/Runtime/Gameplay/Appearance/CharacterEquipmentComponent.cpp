@@ -43,8 +43,6 @@ namespace sw
         , _bag{}
         , _restore{}
         , _bStarted{ SW_FALSE }
-        , _itemReceiverPort{}
-        , _commandReceiverPort{}
     {
     }
 

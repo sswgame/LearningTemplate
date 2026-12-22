@@ -39,7 +39,7 @@ namespace sw
     class SW_API RHIReleaseQueue
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 소멸 시 abandonAll

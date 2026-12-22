@@ -16,7 +16,7 @@ namespace sw
 
     /**
      * @class ICameraFocusSource
-     * @brief 카메라 초점 읽기 계약입니다(`REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort )`). 찾기는 `GameObject::findTickSafeInterface` 다.
+     * @brief 카메라 초점 읽기 계약입니다(`PROPERTY( Interface = ICameraFocusSource )`). 찾기는 `GameObject::findTickSafeInterface` 다.
      */
     REFLECT( Interface, Category = "Camera", DisplayName = "Camera Focus Source", Tooltip = "Contract of the component that tells the follow camera where to look" )
     struct SW_GAME_API ICameraFocusSource
@@ -36,15 +36,23 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `readCameraFocus` 로 카메라 초점 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( ICameraFocusSource, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `readCameraFocus` 로 카메라 초점 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = ICameraFocusSource )` 와
      *        `CameraFocusPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct CameraFocusPort final : ICameraFocusSource
     {
+        explicit CameraFocusPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override
         {
-            return getPortOwner<TOwner, ICameraFocusSource>( *this ).readCameraFocus( outFocusObject, outFocusPosition );
+            return _owner->readCameraFocus( outFocusObject, outFocusPosition );
         }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

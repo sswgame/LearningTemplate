@@ -27,7 +27,6 @@ namespace sw
         : _pCatalog{}
         , _match{}
         , _listEvent{}
-        , _cameraFocusPort{}
     {
     }
 

@@ -277,7 +277,7 @@ namespace sw
         if ( _bRegistered == SW_TRUE )
             return;
         _bRegistered = SW_TRUE;
-        // 형식의 표시(`SW_REGISTERED_COMPONENT` 목록 · `REFLECT_INTERFACE` 칸)대로 레지스트리에 저절로 오른다 — 손으로 올리는 길은 없다.
+        // 형식의 표시(`SW_REGISTERED_COMPONENT` 목록 · `PROPERTY( Interface )` 칸)대로 레지스트리에 저절로 오른다 — 손으로 올리는 길은 없다.
         manager.getComponentRegistry().addComponent( *this );
         onRegister( manager );
     }

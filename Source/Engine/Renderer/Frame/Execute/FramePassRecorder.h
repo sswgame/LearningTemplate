@@ -48,7 +48,7 @@ namespace sw
     class FramePassRecorder
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
         using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
 

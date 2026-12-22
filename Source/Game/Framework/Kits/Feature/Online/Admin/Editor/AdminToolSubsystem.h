@@ -28,7 +28,7 @@ namespace sw::editor
     class AdminToolSubsystem final : public EditorSubsystem
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         SW_SUBSYSTEM_NAME( "AdminToolSubsystem" );
 
         /** @brief 감사 열람이 한 번에 가져오는 줄 수입니다. */

@@ -315,6 +315,7 @@ namespace sw
         , _bHasError{ SW_FALSE }
         , _bBusBody{ SW_FALSE }
         , _bExported{ SW_FALSE }
+        , _bBodyDevOnly{ SW_FALSE }
         , _reserved{ 0 }
     {
         // 개발 전용 형식은 이름으로 만드는 길이 없다(비공개 칸 · 메서드를 읽는 선언일 뿐) — 생성자 인자 형식이 반사 형식이 아니어도 등록이 서게 생성자를 모으지 않는다.
@@ -586,6 +587,27 @@ namespace sw
                 field._declaration = StateDeclaration::Transient;
             else if ( arguments == annotation::kCustomStateKey )
                 field._declaration = StateDeclaration::Custom;
+            const vector<string> listToken = AnnotationLookup::splitAnnotationArgs( arguments );
+            for ( const string& token : listToken )
+            {
+                const size_t equalsPosition = token.find( '=' );
+                if ( equalsPosition == string::npos || StringUtil::trim( string_view( token ).substr( 0, equalsPosition ) ) != annotation::kInterfaceKey )
+                    continue;
+                field._declaration              = StateDeclaration::Interface;
+                const string_view interfaceName = StringUtil::trim( string_view( token ).substr( equalsPosition + 1 ) );
+                if ( listToken.size() != 1 || interfaceName.empty() )
+                {
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportShape", CursorReader::makeSourceSite( cursor ),
+                                            "PROPERTY( Interface = IInterface ) on '%#' of '%#' is written alone - a port is not a reflected value.", field._name,
+                                            _pType->_fullyQualifiedName );
+                    _bHasError = SW_TRUE;
+                    break;
+                }
+                ParsedInterfaceExport entry;
+                entry._interfaceSpelling = string( interfaceName );
+                entry._portMember        = field._name;
+                _pType->_listInterfaceExport.push_back( std::move( entry ) );
+            }
         }
         const StateDeclaration declaration = field._declaration;
         _listField.push_back( std::move( field ) );
@@ -801,6 +823,13 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
+        if ( prop._interfaceName.empty() == false )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportShape", CursorReader::makeSourceSite( cursor ),
+                                    "PROPERTY( Interface ) on method '%#' - a port is a data member.", owner );
+            _bHasError = SW_TRUE;
+            return;
+        }
         if ( PropertyResolver::fillContainerDetails( prop, valueType, session ) == false || prop._container._bIsContainer == SW_TRUE )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMethodReturns", CursorReader::makeSourceSite( cursor ),
@@ -970,38 +999,16 @@ namespace sw
         _listMethodSignature.push_back( std::move( signature ) );
     }
 
-    void MemberCollector::collectInterfaceExport( const CXCursor cursor )
-    {
-        const string              text         = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectInterfacePrefix );
-        const string_view         view         = text;
-        const size_t              head         = view.find( ';' );
-        const vector<string_view> listArgument = head == string_view::npos ? vector<string_view>{} : StringUtil::split( view.substr( head + 1 ), "," );
-        if ( listArgument.size() != 2 )
-        {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportShape", CursorReader::makeSourceSite( cursor ),
-                                    "REFLECT_INTERFACE in '%#' needs two arguments - REFLECT_INTERFACE( IInterface, _portMember ).", _pType->_fullyQualifiedName );
-            _bHasError = SW_TRUE;
-            return;
-        }
-        // 매크로가 `#InterfaceType "," #PortMember` 로 붙여 공백이 없다.
-        ParsedInterfaceExport entry;
-        entry._interfaceSpelling = string( listArgument[0] );
-        entry._portMember        = string( listArgument[1] );
-        _pType->_listInterfaceExport.push_back( std::move( entry ) );
-    }
-
     void MemberCollector::collectFunctionMember( const CXCursor cursor, const CXCursorKind kind )
     {
         // REFLECT_BODY 마커 함수다. 리플렉트 FUNCTION 이 아니다.
         const string spelling = CursorReader::getCursorSpelling( cursor );
         if ( spelling == annotation::kReflectBodyMarkerFn )
         {
-            _bBodyFound = SW_TRUE;
-            return;
-        }
-        if ( StringUtil::startsWith( spelling, annotation::kReflectInterfaceMarkerFn ) )
-        {
-            collectInterfaceExport( cursor );
+            _bBodyFound               = SW_TRUE;
+            const string marker       = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyAnnotation );
+            const bool   bBodyDevOnly = string_view( marker ).substr( string_view( annotation::kReflectBodyAnnotation ).size() ) == annotation::kDevOnlySpecifier;
+            _bBodyDevOnly             = bBodyDevOnly ? SW_TRUE : SW_FALSE;
             return;
         }
 
@@ -1195,16 +1202,11 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            const bool bDeclared = bUndeclaredAllowed || bMarked || field._declaration == StateDeclaration::Property;
-            if ( bDeclared || MemberCollectorInternal::hasStateValue( field._type ) == false )
-                continue;
-            // 남는 비트(`[[maybe_unused]]` 비트 필드)와 인터페이스 포트는 값이 아니다.
-            bool bWithoutValue = field._bUnusedBits;
-            for ( const ParsedInterfaceExport& entry : _pType->_listInterfaceExport )
-            {
-                bWithoutValue = bWithoutValue || entry._portMember == field._name;
-            }
-            if ( bWithoutValue )
+            const bool bValueDeclared = field._declaration == StateDeclaration::Property || field._declaration == StateDeclaration::Interface;
+            const bool bDeclared      = bUndeclaredAllowed || bMarked || bValueDeclared;
+            // 남는 비트(`[[maybe_unused]]` 비트 필드)는 값이 아니다.
+            const bool bWithoutValue = field._bUnusedBits || MemberCollectorInternal::hasStateValue( field._type ) == false;
+            if ( bDeclared || bWithoutValue )
                 continue;
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateUndeclared", _pType->_site,
                                     "'%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload; also a value the rules write after a tick "
@@ -1233,14 +1235,14 @@ namespace sw
             if ( _pType->_baseCount != 0 )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasBase", _pType->_site,
-                                        "REFLECT( Interface ) '%#' has a base '%#' - an interface stands alone; export each interface with its own REFLECT_INTERFACE line.",
+                                        "REFLECT( Interface ) '%#' has a base '%#' - an interface stands alone; export each interface with its own PROPERTY( Interface ) port.",
                                         _pType->_fullyQualifiedName, _pType->_parentFQN );
                 bValid = false;
             }
             if ( _pType->_listInterfaceExport.empty() == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExports", _pType->_site,
-                                        "REFLECT( Interface ) '%#' has REFLECT_INTERFACE - only components export interfaces through port members.", _pType->_fullyQualifiedName );
+                                        "REFLECT( Interface ) '%#' has PROPERTY( Interface ) - only components export interfaces through port members.", _pType->_fullyQualifiedName );
                 bValid = false;
             }
             return bValid;
@@ -1253,7 +1255,7 @@ namespace sw
                 if ( _pType->_listInterfaceExport[earlier]._interfaceSpelling == entry._interfaceSpelling )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportedTwice", _pType->_site,
-                                            "'%#' exports interface '%#' twice - keep one REFLECT_INTERFACE line per interface.", _pType->_fullyQualifiedName,
+                                            "'%#' exports interface '%#' twice - keep one PROPERTY( Interface ) port per interface.", _pType->_fullyQualifiedName,
                                             entry._interfaceSpelling );
                     bValid = false;
                 }
@@ -1263,14 +1265,6 @@ namespace sw
             {
                 if ( field._name == entry._portMember )
                     pField = &field;
-            }
-            if ( pField == nullptr )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfacePortMissing", _pType->_site,
-                                        "REFLECT_INTERFACE( %#, %# ) in '%#' names no data member - declare the port member in the same type.", entry._interfaceSpelling,
-                                        entry._portMember, _pType->_fullyQualifiedName );
-                bValid = false;
-                continue;
             }
             entry._interfaceFQN = MemberCollectorInternal::findPortInterface( pField->_type, entry._interfaceSpelling );
             if ( entry._interfaceFQN.empty() )

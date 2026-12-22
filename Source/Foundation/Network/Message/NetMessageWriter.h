@@ -56,7 +56,7 @@ namespace sw
     class SW_API NetMessageWriter
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         NetMessageWriter();
 
         /** @brief 비우고 표 밖 종류 바이트를 씁니다(라우터 판 알림 · 채널 등록 메시지 · 테스트). 채널을 받는 `sendRaw` 로만 보냅니다. 표 메시지는 `beginMessage` 입니다. */

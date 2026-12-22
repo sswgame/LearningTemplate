@@ -61,7 +61,7 @@ namespace sw
     class SW_KIT_API VoxelBody
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 몸이 설 수 있는 좌표 성분의 절댓값 상한(m)입니다. 블록 좌표의 int32 변환이 정의되고 float 이 블록 안을 가르는 범위다. */
         static constexpr float32 kMaxCoordinate = 1.0e6f;

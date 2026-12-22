@@ -54,14 +54,12 @@ namespace sw
     class SW_GAME_API InventoryScreen : public UIScreen
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         static constexpr const utf8* kGridName      = "Grid";
         static constexpr const utf8* kEquipmentName = "Equipment";
         static constexpr const utf8* kActionsName   = "Actions";
         static constexpr int32       kNoSlot        = InventoryCommand::kNoSlot;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         InventoryScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~InventoryScreen() override;

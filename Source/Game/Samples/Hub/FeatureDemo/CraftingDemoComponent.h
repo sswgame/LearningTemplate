@@ -35,7 +35,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IGameCommandReceiver, _commandReceiverPort );
 
         CraftingDemoComponent();
         ~CraftingDemoComponent() override;
@@ -94,7 +93,8 @@ namespace sw
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
         PROPERTY( CustomState )
-        optional<Crafter>                              _crafter;             ///< 비어 있으면 시작 전이다(레시피 카탈로그를 받아야 만들 수 있다)
-        GameCommandReceiverPort<CraftingDemoComponent> _commandReceiverPort; ///< `REFLECT_INTERFACE` 포트
+        optional<Crafter> _crafter; ///< 비어 있으면 시작 전이다(레시피 카탈로그를 받아야 만들 수 있다)
+        PROPERTY( Interface = IGameCommandReceiver )
+        GameCommandReceiverPort<CraftingDemoComponent> _commandReceiverPort{ *this };
     };
 } // namespace sw

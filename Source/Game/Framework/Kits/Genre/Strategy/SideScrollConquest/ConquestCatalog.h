@@ -226,7 +226,7 @@ namespace sw
         friend class XMLCatalog<ConquestCatalog>;
 
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `data/conquest.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
         static constexpr const utf8* kDataKind = "ConquestCatalog";

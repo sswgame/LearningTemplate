@@ -23,12 +23,10 @@ namespace sw
     class SW_API BorderPanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         BorderPanel();
         ~BorderPanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 배경 브러시를 바꿉니다. kPaint. */
         void           setBackground( const UIBrush& brush );

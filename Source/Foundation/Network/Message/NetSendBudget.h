@@ -32,7 +32,7 @@ namespace sw
     class NetSendBudget
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         static constexpr float32 kReplicationShare = 0.5f; ///< 연결 상한 가운데 상태 복제 하나(스냅샷 · MMO 갱신)가 틱마다 쓰는 비율 — 나머지는 신뢰 메시지 · 재전송 · 다른 키트
 
         /**

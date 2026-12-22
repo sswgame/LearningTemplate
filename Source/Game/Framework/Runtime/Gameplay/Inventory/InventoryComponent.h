@@ -48,7 +48,6 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( InventoryComponent );
-        REFLECT_INTERFACE( IItemReceiver, _itemReceiverPort );
 
         /** @brief 가방을 코덱 상태 바이트로만 싣습니다(`io.reflected`, 가방은 제 값 코덱 `Inventory::serializeState` 로 실린다). */
         static constexpr bool kStateBytesRoot = true;
@@ -109,7 +108,8 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
 
-        ItemReceiverPort<InventoryComponent> _itemReceiverPort; ///< `REFLECT_INTERFACE` 포트
+        PROPERTY( Interface = IItemReceiver )
+        ItemReceiverPort<InventoryComponent> _itemReceiverPort{ *this };
 
         PROPERTY( Min = 0, Tooltip = "Slots of the bag opened at begin play with the game's item catalog - only for scenes without a kit director; 0 = a director opens it" )
         int32 _openSlotCount{ 0 };

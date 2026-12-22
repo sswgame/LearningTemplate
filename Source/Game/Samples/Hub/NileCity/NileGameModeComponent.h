@@ -39,7 +39,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICityAutoPlan, _autoPlanPort );
 
         NileGameModeComponent();
         ~NileGameModeComponent() override;
@@ -91,8 +90,9 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "Nile.Month", Tooltip = "Months the city has run" )
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
-        int32                                   _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).
-        CityAutoPlanPort<NileGameModeComponent> _autoPlanPort;      ///< `REFLECT_INTERFACE` 포트(입력 컴포넌트가 `findInterface` 로 찾는다)
+        int32 _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).
+        PROPERTY( Interface = ICityAutoPlan )
+        CityAutoPlanPort<NileGameModeComponent> _autoPlanPort{ *this };
 
         PROPERTY( RuntimeState )
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).

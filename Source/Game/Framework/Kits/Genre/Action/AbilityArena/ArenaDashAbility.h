@@ -21,9 +21,8 @@ namespace sw
     class SW_KIT_API ArenaMeleeStrikeAbility final : public Ability
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void activateAbility( const AbilityEventData* pTriggerEvent ) override;
     };
 } // namespace sw
@@ -38,9 +37,8 @@ namespace sw
     class SW_KIT_API ArenaProjectileAbility final : public Ability
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void activateAbility( const AbilityEventData* pTriggerEvent ) override;
     };
 } // namespace sw
@@ -56,9 +54,8 @@ namespace sw
     class SW_KIT_API ArenaDashAbility final : public Ability
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void activateAbility( const AbilityEventData* pTriggerEvent ) override;
 
     private:

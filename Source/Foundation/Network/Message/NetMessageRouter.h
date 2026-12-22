@@ -65,7 +65,7 @@ namespace sw
     class SW_API NetMessageRouter
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         static constexpr int32 kKindCount = NetMessageKindStatsTable::kKindCount;
         /** @brief 연결 하나가 보류 줄에 둘 수 있는 메시지 수 · 바이트입니다. 넘는 것은 전하지 못한 것이다(상대가 줄을 끝없이 늘리지 못한다). */
         static constexpr int32 kMaxHeldMessages = 64;

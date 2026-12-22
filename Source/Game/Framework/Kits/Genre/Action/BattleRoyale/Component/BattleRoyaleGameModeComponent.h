@@ -72,7 +72,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         static constexpr int32 kPlayer      = 0;
         static constexpr int32 kPlayerSquad = 0;
@@ -309,6 +308,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved    : 4;
 
     private:
-        CameraFocusPort<BattleRoyaleGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<BattleRoyaleGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

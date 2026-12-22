@@ -76,7 +76,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        REFLECT_TYPE_INFO_OVERRIDE();                    // 모듈을 내릴 때 UI 가 이 타입으로 닫는다(`UIScreen` 의 타입 규칙)
+        REFLECT_BODY( Override );                        // 모듈을 내릴 때 UI 가 이 타입으로 닫는다(`UIScreen` 의 타입 규칙)
         static constexpr float32 kCellWidth    = 140.0f; ///< 칸 하나의 크기입니다(UI 단위).
         static constexpr float32 kCellHeight   = 44.0f;
         static constexpr uint32  kChurnWindow  = 128;   ///< 텍스트를 바꾸는 칸은 앞쪽 이만큼 안에서 돕니다(보이는 칸이며, 칠하기까지 측정합니다).

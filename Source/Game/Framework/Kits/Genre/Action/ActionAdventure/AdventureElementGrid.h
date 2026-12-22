@@ -99,7 +99,7 @@ namespace sw
     class SW_KIT_API AdventureElementGrid
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 격자는 규칙 테이블을 가리키므로, 복사하면 새 규칙 테이블을 가리키도록 다시 연결합니다. */
         AdventureElementGrid( const AdventureElementGrid& other );

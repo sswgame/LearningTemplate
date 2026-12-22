@@ -54,7 +54,7 @@ namespace sw
     class SW_KIT_API PartyItemSpawnProgress
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /**
          * @brief @p catalog 를 빌려 놓인 아이템이 없는 채로 엽니다. 첫 아이템은 최소 간격 뒤에 나옵니다.

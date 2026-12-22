@@ -54,7 +54,7 @@ namespace sw
     class SW_API ScrollPanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 스크롤 막대 하나의 사각형입니다(패널 로컬, UI 단위). */
         struct ScrollBarLayout
@@ -67,8 +67,6 @@ namespace sw
 
         ScrollPanel();
         ~ScrollPanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 스크롤 축을 정합니다(기본은 세로만). kLayout 입니다. */
         void setScrollAxes( bool bHorizontal, bool bVertical );

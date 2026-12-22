@@ -362,7 +362,7 @@ namespace sw
         }
 
         /**
-         * @brief 리플렉션 인터페이스 I(`REFLECT( Interface )`)를 내보내는 첫 컴포넌트의 포트입니다(`REFLECT_INTERFACE`). 유니티 `GetComponent<IFoo>()` · 언리얼
+         * @brief 리플렉션 인터페이스 I(`REFLECT( Interface )`)를 내보내는 첫 컴포넌트의 포트입니다(`PROPERTY( Interface = I )`). 유니티 `GetComponent<IFoo>()` · 언리얼
          *        `FindComponentByInterface` 와 같은 자리다.
          * @details 컴포넌트마다 합친 인터페이스 표 몇 칸을 견준다(`Component::findInterfacePort`). 병렬 틱 규칙은 `getComponent` 와 같다(검사 구성에서 남 읽기를 멈춘다).
          *          받은 쪽은 계약만 쓴다 — 포트에서 주인 컴포넌트로 되돌아가는 길은 두지 않는다.

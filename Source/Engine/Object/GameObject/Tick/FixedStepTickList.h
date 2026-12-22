@@ -46,7 +46,7 @@ namespace sw
     class SW_API FixedStepTickList
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 단계 버킷 수입니다(`TickPhase` 의 64 간격 칸). */
         static constexpr uint32 kPhaseBucketCount = 4;
         /** @brief 단계 버킷 하나의 너비입니다(`TickPhase` 는 64 간격 — 그 사이는 서브틱 우선순위 자리). */

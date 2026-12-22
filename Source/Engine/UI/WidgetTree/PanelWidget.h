@@ -54,12 +54,10 @@ namespace sw
     class SW_API PanelWidget : public Widget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         PanelWidget();
         ~PanelWidget() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 자식을 끝에 붙이고 그 포인터를 반환합니다(소유는 패널). kLayout 으로 무효화합니다. */
         Widget* addChild( unique_ptr<Widget> child );

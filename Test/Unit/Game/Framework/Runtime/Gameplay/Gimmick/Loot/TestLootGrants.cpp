@@ -31,12 +31,12 @@ namespace sw
     struct ItemReceiverTestComponent : public Component
     {
         REFLECT_BODY();
-        REFLECT_INTERFACE( IItemReceiver, _itemReceiverPort );
 
         int32                                       _room{ 0 };
         int32                                       _received{ 0 };
         hashed_string                               _lastItem{};
-        ItemReceiverPort<ItemReceiverTestComponent> _itemReceiverPort;
+        PROPERTY( Interface = IItemReceiver )
+        ItemReceiverPort<ItemReceiverTestComponent> _itemReceiverPort{ *this };
 
         /** @brief 자리가 남으면 받습니다(포트가 넘긴다). */
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count )

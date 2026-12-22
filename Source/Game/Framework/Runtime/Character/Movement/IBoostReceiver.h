@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @class IBoostReceiver
-     * @brief 부스트를 받는 계약입니다. 이동 컴포넌트(바디 없는 탈것 등)가 포트 멤버로 내보내고(`REFLECT_INTERFACE( IBoostReceiver, _boostReceiverPort )`),
+     * @brief 부스트를 받는 계약입니다. 이동 컴포넌트(바디 없는 탈것 등)가 포트 멤버로 내보내고(`PROPERTY( Interface = IBoostReceiver )`),
      *        주는 쪽(부스트 패드)은 대상 오브젝트에서 `GameObject::findInterface<IBoostReceiver>()` 로 찾는다 — 범용 장치가 구체 이동 클래스를 모르게 한다.
      * @details 언리얼 UINTERFACE · 유니티 `GetComponent<IBoostable>()` 자리. 세기(최고 속도 보너스 · 밀기)는 받는 쪽 튜닝이 정하고 주는 쪽은 시간만 준다.
      */
@@ -30,12 +30,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `receiveBoost` 로 부스트 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IBoostReceiver, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `receiveBoost` 로 부스트 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IBoostReceiver )` 와
      *        `BoostReceiverPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct BoostReceiverPort final : IBoostReceiver
     {
-        [[nodiscard]] bool receiveBoost( Duration duration ) override { return getPortOwner<TOwner, IBoostReceiver>( *this ).receiveBoost( duration ); }
+        explicit BoostReceiverPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        [[nodiscard]] bool receiveBoost( Duration duration ) override { return _owner->receiveBoost( duration ); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

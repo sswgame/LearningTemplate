@@ -282,6 +282,7 @@ namespace sw
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
         string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
+        string                       _interfaceName; ///< `Interface = I` — 칸이 아닌 포트 표지라 `MemberCollector::recordField` 가 따로 읽는다
         string                       _units;         ///< `Units = m` — 단위 표(`ReflectUnit.h`)에 있어야 한다. 런타임 메타데이터 `PropertyMetadata::_unit` 으로 실린다. `Duration` 칸은 시간 단위가 필수다
         vector<pair<string, string>> _listCustomMeta;
         /** @brief 타입 핸들(`TComponentHandle<T>`)의 대상 타입 `T` 입니다. 타입 핸들이 아니면 비어 있습니다. 이때 위 타입 이름은 내장 `ComponentHandle` 로 바뀌어 있습니다. */
@@ -378,6 +379,7 @@ namespace sw
             , _editCondition{}
             , _fileFilter{}
             , _watch{}
+            , _interfaceName{}
             , _units{}
             , _listCustomMeta{}
             , _handleTargetTypeName{}
@@ -567,7 +569,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `REFLECT_INTERFACE( I, _port )` 한 줄입니다 — 컴포넌트가 포트 멤버로 내보내는 리플렉션 인터페이스. */
+    /** @brief `PROPERTY( Interface = I )` 포트 멤버 하나입니다 — 컴포넌트가 내보내는 리플렉션 인터페이스. */
     struct ParsedInterfaceExport
     {
         string _interfaceSpelling; ///< 소스에 적은 인터페이스 이름(`IHealthSource`)
@@ -605,7 +607,7 @@ namespace sw
         /** @brief `FUNCTION( DevOnly )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kDevMethods` · `withDevMethods`)를 낸다. `_listMethod` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
         vector<ParsedFunctionInfo>    _listDevMethod;
         vector<ParsedEventInfo>       _listEvent;
-        vector<ParsedInterfaceExport> _listInterfaceExport; ///< `REFLECT_INTERFACE` 줄들(선언 차례)
+        vector<ParsedInterfaceExport> _listInterfaceExport; ///< `PROPERTY( Interface = I )` 포트들(선언 차례)
         string                        _site;                ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
         uint32                        _version;             ///< `REFLECT( Version = N )` — 타입의 저장 판. 적지 않았으면 첫 판(0)
         uint32                        _baseCount;           ///< 기반 클래스 수입니다. 둘 이상이면 `collectBase` 가 생성 오류로 멈추므로 코드젠에는 0 이나 1 만 옵니다

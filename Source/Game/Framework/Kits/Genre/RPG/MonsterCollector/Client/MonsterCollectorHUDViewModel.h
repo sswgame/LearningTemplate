@@ -26,9 +26,7 @@ namespace sw
     class SW_KIT_CLIENT_API MonsterCollectorHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 이 단계의 위젯 묶음만 보이게 합니다. 판이 끝났으면 결과 묶음만 보입니다. @p bAwaitingSwitch 면 전투 안내 대신 교체 안내입니다. */
         void setPhase( MonsterCollectorPhase phase, MatchResult result, bool bAwaitingSwitch );

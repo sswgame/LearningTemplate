@@ -54,15 +54,13 @@ namespace sw
     class SW_API GridPanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 트랙 정의가 없을 때 슬롯 번호로 만드는 한 축의 트랙 수 상한입니다. 슬롯 번호는 문서 값이라 이 상한이 패스마다의 할당을 묶는다. */
         static constexpr uint32 kMaxImplicitTrackCount = 256;
 
         GridPanel();
         ~GridPanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         const vector<UIGridTrack>& getColumns() const { return _listColumn; }
         /** @brief 열 트랙을 바꿉니다. kLayout 입니다. */

@@ -36,7 +36,7 @@ namespace sw
     class SW_API TextInputWidget : public BorderPanel
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 텍스트 알림입니다(바뀐 텍스트와 확정한 텍스트). */
         using TextDelegate = MulticastDelegate<void( const string& )>;
@@ -44,7 +44,6 @@ namespace sw
         TextInputWidget();
         ~TextInputWidget() override;
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 커서를 글 안으로 제한하고 보이는 글(글 · 힌트)과 색을 맞춥니다. */
         void synchronizeProperties() override;
 

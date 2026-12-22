@@ -29,7 +29,6 @@ namespace sw
         , _run{}
         , _listBattleEvent{}
         , _commandMove{ 0.0f, 0.0f }
-        , _cameraFocusPort{}
     {
     }
 

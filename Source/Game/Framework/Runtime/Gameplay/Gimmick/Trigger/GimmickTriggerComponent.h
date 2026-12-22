@@ -74,7 +74,6 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( GimmickTriggerComponent );
-        REFLECT_INTERFACE( IOverlapOccupantSource, _occupantSourcePort );
 
         /**
          * @brief 병렬 틱 중 남(회로)이 읽어도 됩니다 — 겹침 목록은 게임 스레드의 겹침 사건만 바꾸고, 충격 · 신호는 원자 값입니다.
@@ -135,7 +134,8 @@ namespace sw
         OccupantIndex* findOccupantIndex() const;
 
     private:
-        OverlapOccupantSourcePort<GimmickTriggerComponent> _occupantSourcePort; ///< `REFLECT_INTERFACE` 포트(겹친 것 목록을 오르기 구역처럼 기믹을 모르는 쪽에 낸다)
+        PROPERTY( Interface = IOverlapOccupantSource )
+        OverlapOccupantSourcePort<GimmickTriggerComponent> _occupantSourcePort{ *this };
         PROPERTY( Transient )
         GameObjectHandle _indexSource{};            ///< 색인에 적는 이 원천의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         Subscription     _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)

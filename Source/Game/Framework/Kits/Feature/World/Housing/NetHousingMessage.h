@@ -260,7 +260,7 @@ namespace sw
         : public NetTableHandler<HousingReplicationServer, NetHousingMessage::Table, NetHousingMessage::Edit, NetHousingMessage::SnapshotRequest>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         HousingReplicationServer();
 
@@ -383,7 +383,7 @@ namespace sw
         : public NetTableHandler<HousingReplicationClient, NetHousingMessage::Table, NetHousingMessage::Reply, NetHousingMessage::PlotSnapshot, NetHousingMessage::PlotDelta>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         HousingReplicationClient();
 

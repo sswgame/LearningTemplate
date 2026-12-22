@@ -17,9 +17,8 @@ namespace sw
     class SW_GAME_API ShopViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void setBalance( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _balance, text ); }
         void setStatus( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _status, text ); }
 

@@ -36,7 +36,7 @@ namespace sw
     class SW_API IRHIPassCommandList
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 복사 금지

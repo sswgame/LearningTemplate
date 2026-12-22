@@ -115,7 +115,7 @@ namespace sw
     class SW_GAME_API ServiceScheduler
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         ServiceScheduler();
         ~ServiceScheduler();

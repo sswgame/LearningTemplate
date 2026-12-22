@@ -17,9 +17,8 @@ namespace sw
     class SW_GAME_API InventoryViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void setDetails( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _details, text ); }
         void setStats( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _stats, text ); }
         void setWeight( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _weight, text ); }

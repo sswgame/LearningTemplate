@@ -24,9 +24,7 @@ namespace sw
     class SW_KIT_CLIENT_API CardBattleHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 내 체력입니다. */
         void setPlayerHP( int32 playerHP );

@@ -28,7 +28,7 @@ namespace sw
     class SW_API TypeRegistry
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Reflection; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
         // ------------------------------------------------------------------------------
         // 1) 수명: 모듈별 등록과 해제, 복제 금지

@@ -86,7 +86,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
         SW_REGISTERED_COMPONENT( GameModeComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 규칙은 앞 그룹 — 뷰 · 컨트롤러 · 카메라 리그(뒤 그룹)가 같은 프레임에 이 결과를 읽는다.
@@ -136,7 +135,7 @@ namespace sw
 
         /**
          * @brief 한 판 임시 상태(번 돈 · 점수)를 결과 값으로 @p outListValue 뒤에 더합니다(`IMinigameResultSource` 포트의 몸체, 비우지 않는다). 기본은 없음입니다.
-         * @details 포트는 이 베이스에 하나다 — 파생은 이 함수만 덮고 포트 · `REFLECT_INTERFACE` 를 다시 적지 않는다. 승리 보상을 먼저 내는 판은 `MatchGameModeComponent`.
+         * @details 포트는 이 베이스에 하나다 — 파생은 이 함수만 덮고 포트 · `PROPERTY( Interface )` 를 다시 적지 않는다. 승리 보상을 먼저 내는 판은 `MatchGameModeComponent`.
          */
         virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
 
@@ -371,6 +370,7 @@ namespace sw
         uint8                  _bAutoPlay : 1;
         [[maybe_unused]] uint8 _reserved  : 3;
 
-        MinigameResultPort<GameModeComponent> _minigameResultPort;
+        PROPERTY( Interface = IMinigameResultSource )
+        MinigameResultPort<GameModeComponent> _minigameResultPort{ *this };
     };
 } // namespace sw

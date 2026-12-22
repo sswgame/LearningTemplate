@@ -79,7 +79,7 @@ namespace sw::editor
     class FakeAdminProvider final : public IAdminCommandProvider
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 처음 들어 있는 계정입니다(`kSeedPlayerID` 의 "Player One" 은 cur.gold 100). */
         static constexpr AccountID kSeedPlayerID = 0x100;

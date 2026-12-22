@@ -48,7 +48,7 @@ namespace sw
     class SW_GAME_API CameraDirector
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 블렌드 스택의 최대 층 수입니다. 넘치면 가장 아래 둘을 고정 포즈 하나로 합칩니다. */
         static constexpr uint32 kMaxLayerCount = 4;

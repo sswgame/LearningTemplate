@@ -27,7 +27,7 @@ namespace sw
 {
     /**
      * @class IBehaviorTreeDebugSource
-     * @brief 행동 트리 실행기 목록을 내놓는 쪽의 계약입니다. 실행기를 쥔 컴포넌트가 포트 멤버로 내보내고(`REFLECT_INTERFACE`), 행동 트리 창이
+     * @brief 행동 트리 실행기 목록을 내놓는 쪽의 계약입니다. 실행기를 쥔 컴포넌트가 포트 멤버로 내보내고(`PROPERTY( Interface )`), 행동 트리 창이
      *        선택한 오브젝트에서 `GameObject::findInterface<IBehaviorTreeDebugSource>()` 로 찾습니다.
      * @details 실행기의 노드 번호는 깊이 우선 번호라 창에 연 파일과 실행기가 쥔 트리가 같은 파일일 때만 맞다. 그래서 경로를 함께 내놓고, 창의 파일과 다르면 표시하지 않는다.
      *          디렉터 기반 형식에 편집기용 가상 함수를 두지 않으려고 인터페이스로 찾는다(유니티 `GetComponent<IFoo>()` 자리).
@@ -44,12 +44,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `collectBehaviorTreeRunners` 로 실행기 목록 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IBehaviorTreeDebugSource, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `collectBehaviorTreeRunners` 로 실행기 목록 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IBehaviorTreeDebugSource )` 와
      *        `BehaviorTreeDebugSourcePort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct BehaviorTreeDebugSourcePort final : IBehaviorTreeDebugSource
     {
-        void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const override { getPortOwner<TOwner, IBehaviorTreeDebugSource>( *this ).collectBehaviorTreeRunners( outList ); }
+        explicit BehaviorTreeDebugSourcePort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const override { _owner->collectBehaviorTreeRunners( outList ); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

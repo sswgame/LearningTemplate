@@ -33,7 +33,7 @@ namespace sw
     class SW_GAME_API LocalPlatformServices final : public IPlatformServices
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static constexpr const utf8* kAchievementsSlot = "platform/achievements"; ///< 푼 업적 id 목록(바이너리, 틀 `SWPA`)
         static constexpr const utf8* kStatsSlot        = "platform/stats";        ///< 통계 이름 · int64 값 목록(바이너리, 틀 `SWPS`)

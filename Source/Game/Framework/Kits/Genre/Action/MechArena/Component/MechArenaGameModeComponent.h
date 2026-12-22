@@ -69,7 +69,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         static constexpr int32 kPlayer     = 0;
         static constexpr int32 kPlayerTeam = 0;
@@ -190,6 +189,7 @@ namespace sw
         MechInput _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
 
     private:
-        CameraFocusPort<MechArenaGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<MechArenaGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

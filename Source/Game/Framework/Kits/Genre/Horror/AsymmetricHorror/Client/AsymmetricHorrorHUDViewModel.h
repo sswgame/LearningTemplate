@@ -22,9 +22,7 @@ namespace sw
     class SW_KIT_CLIENT_API AsymmetricHorrorHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 전원까지 남은 발전기 수입니다. */
         void setRemainingGenerators( int32 value );

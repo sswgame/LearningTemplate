@@ -34,13 +34,11 @@ namespace sw
     class SW_GAME_API ShopScreen : public UIScreen
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         static constexpr const utf8* kOffersName   = "Offers";
         static constexpr const utf8* kPickCommand  = "Pick";
         static constexpr const utf8* kCloseCommand = "Close";
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         ShopScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~ShopScreen() override;

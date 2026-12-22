@@ -24,9 +24,7 @@ namespace sw
     class SW_KIT_CLIENT_API PartyHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 지금 라운드입니다(1 부터). */
         void setRound( int32 round );

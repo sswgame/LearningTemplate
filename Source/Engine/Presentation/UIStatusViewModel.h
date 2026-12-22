@@ -16,9 +16,8 @@ namespace sw
     class SW_API UIStatusViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void setStatus( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _status, text ); }
 
     private:

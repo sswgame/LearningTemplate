@@ -25,12 +25,10 @@ namespace sw
     class SW_API BoxPanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         BoxPanel();
         ~BoxPanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         UIOrientation getOrientation() const { return _orientation; }
         /** @brief 주축 방향을 바꿉니다. 바뀌면 kLayout. */

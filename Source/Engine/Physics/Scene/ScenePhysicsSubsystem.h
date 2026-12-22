@@ -158,7 +158,7 @@ namespace sw
     class SW_API ScenePhysicsSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "ScenePhysicsSubsystem" );

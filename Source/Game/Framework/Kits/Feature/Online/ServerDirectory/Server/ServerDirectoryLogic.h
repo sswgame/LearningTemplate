@@ -131,7 +131,7 @@ namespace sw
     class SW_KIT_SERVER_API ServerDirectoryLogic final : public IServerDirectoryControl
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static const ServiceRecordTable<MaintenanceWindow>&   getMaintenanceTable();  ///< "sd_maintenance" 이다
         static const ServiceRecordTable<ServiceAnnouncement>& getAnnouncementTable(); ///< "sd_notice" 이다

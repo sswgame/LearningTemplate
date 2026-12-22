@@ -33,7 +33,7 @@ namespace sw
     class SW_KIT_SERVER_API OidcLoginProvider final : public IPlatformLoginProvider
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 티켓 `ID 토큰[|nonce[|인가 코드]]` 의 조각입니다. 원본 티켓 글을 가리키므로 그 수명 안에서만 씁니다. */
         struct TicketParts

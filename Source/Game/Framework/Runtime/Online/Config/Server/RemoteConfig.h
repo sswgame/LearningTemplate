@@ -87,7 +87,7 @@ namespace sw
     class SW_GAME_API RemoteConfig
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         RemoteConfig();
         ~RemoteConfig();

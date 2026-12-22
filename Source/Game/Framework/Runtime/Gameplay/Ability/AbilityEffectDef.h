@@ -283,9 +283,8 @@ namespace sw
     class SW_GAME_API DamageExecution final : public IGameplayEffectExecution
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         DamageExecution();
 
         void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const override;

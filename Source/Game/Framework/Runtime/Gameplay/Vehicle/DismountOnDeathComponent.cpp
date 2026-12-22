@@ -13,8 +13,7 @@
 namespace sw
 {
     DismountOnDeathComponent::DismountOnDeathComponent()
-        : _healthListenerPort{}
-        , _movementSuspension{}
+        : _movementSuspension{}
         , _bFallen{ SW_FALSE }
         , _reserved{ 0 }
     {

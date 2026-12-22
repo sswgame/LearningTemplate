@@ -27,9 +27,7 @@ namespace sw
     class SW_KIT_CLIENT_API KlondikeHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 판 @p game 과 고른 출발 자리 @p selectedSource(`KlondikeGameModeComponent::kWasteSource` 가 웨이스트), 판 결과 @p result 를 글로 풀어 넣습니다. */
         void setBoard( const KlondikeGame& game, int32 selectedSource, MatchResult result );

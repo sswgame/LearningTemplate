@@ -35,7 +35,7 @@ namespace sw::editor
     class GameViewModel
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         GameViewModel();
 
         EditorGameViewAspect getAspect() const { return _aspect; }

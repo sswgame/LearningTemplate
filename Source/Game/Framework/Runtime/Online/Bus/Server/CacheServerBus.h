@@ -34,7 +34,7 @@ namespace sw
     class SW_GAME_API CacheServerBus final : public IServerBusTransport
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief @p pRouter 는 빌려 씁니다. 버스보다 오래 살아야 하며, 구독은 라우터가 초기화된 뒤에만 됩니다. null 이면 `linkRouter` 로 나중에 정합니다. */
         CacheServerBus( CacheStoreRouter* pRouter, uint64 serverID );

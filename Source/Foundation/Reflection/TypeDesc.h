@@ -220,7 +220,7 @@ namespace sw
     // 3) 타입 — 플래그 비트(`TypeDescFlag`)는 `TypeInfo::_flags` 와 함께 쓰므로 `ReflectionFwd.h` 에 있다
     // ------------------------------------------------------------------------------
 
-    /** @brief 내보낸 인터페이스 한 줄(`REFLECT_INTERFACE( I, _port )`)입니다. */
+    /** @brief 내보낸 인터페이스 한 줄(`PROPERTY( Interface = I )`)입니다. */
     struct TypeInterfaceDesc
     {
         const utf8* _pInterfaceFQN;

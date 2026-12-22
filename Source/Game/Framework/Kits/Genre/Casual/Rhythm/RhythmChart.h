@@ -159,7 +159,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RhythmChart>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

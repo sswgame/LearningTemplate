@@ -182,7 +182,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         MetroidvaniaGameModeComponent();
         ~MetroidvaniaGameModeComponent() override;
@@ -405,6 +404,7 @@ namespace sw
         MetroidvaniaPhase _phase{ MetroidvaniaPhase::Explore };
 
     private:
-        CameraFocusPort<MetroidvaniaGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<MetroidvaniaGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

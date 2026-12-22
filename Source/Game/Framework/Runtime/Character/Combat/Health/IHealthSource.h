@@ -29,7 +29,7 @@ namespace sw
     /**
      * @class IHealthSource
      * @brief 체력 읽기 계약입니다. 체력을 가진 컴포넌트는 자기 수치(정수 HP, 어트리뷰트, 게임의 float)를 그대로 보관하고, 포트 멤버로 이 인터페이스를 내보냅니다
-     *        (`REFLECT_INTERFACE( IHealthSource, _healthSourcePort )`).
+     *        (`PROPERTY( Interface = IHealthSource )`).
      * @details 언리얼 Lyra 의 `ULyraHealthComponent`(어빌리티 시스템의 체력을 HP 바와 죽음 처리에 내는 컴포넌트) 자리이고, 찾기는 유니티 `GetComponent<IHealth>()` 와 같다
      *          (`GameObject::findInterface<IHealthSource>()`). 예전에는 RTTI 가 없어 리플렉션 베이스(`Component` 파생)였고, 역할 하나가 단일 기반 자리를 차지해
      *          체력 원천이면서 다른 역할을 겸할 수 없었다 — 지금은 상태 없는 인터페이스라 구현 컴포넌트의 기반이 자유롭다.
@@ -59,12 +59,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `getHealthReading` 으로 체력 읽기 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IHealthSource, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `getHealthReading` 으로 체력 읽기 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IHealthSource )` 와
      *        `HealthSourcePort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct HealthSourcePort final : IHealthSource
     {
-        HealthReading getHealthReading() const override { return getPortOwner<TOwner, IHealthSource>( *this ).getHealthReading(); }
+        explicit HealthSourcePort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        HealthReading getHealthReading() const override { return _owner->getHealthReading(); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

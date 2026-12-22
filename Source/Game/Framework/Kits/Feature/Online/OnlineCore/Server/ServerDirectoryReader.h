@@ -58,7 +58,7 @@ namespace sw
     class SW_ONLINE_CORE_SERVER_API ServerDirectoryReader
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static constexpr int32 kMaxServerCount = 1024;
 

@@ -174,7 +174,7 @@ namespace sw
     class SW_API FrameRenderer
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 파이프라인 XML, 핫패스 서비스

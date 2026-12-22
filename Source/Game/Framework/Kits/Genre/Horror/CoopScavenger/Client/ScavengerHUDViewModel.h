@@ -23,9 +23,7 @@ namespace sw
     class SW_KIT_CLIENT_API ScavengerHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 이번 주기에 더 팔아야 할 값입니다. */
         void setQuotaLeft( int32 value );

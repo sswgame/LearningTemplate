@@ -35,7 +35,7 @@ namespace sw
     class SW_KIT_API JRPGEncounterWalker
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static constexpr int32 kNoEncounterYet = StepEncounterCounter::kNoEncounterYet;
 

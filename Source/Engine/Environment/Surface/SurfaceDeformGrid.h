@@ -30,7 +30,7 @@ namespace sw
     class SW_API SurfaceDeformGrid
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 칸 사각형(시작 포함, 끝 제외)입니다. */
         struct TexelRect
         {

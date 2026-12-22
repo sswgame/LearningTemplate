@@ -64,7 +64,7 @@ namespace sw
     class SW_API TickBatchRegistrySubsystem final : public Subsystem
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "TickBatchRegistrySubsystem" );
 

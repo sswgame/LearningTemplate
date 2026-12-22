@@ -30,7 +30,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IHealthSource, _healthSourcePort );
 
         RuleHealthViewComponent();
         ~RuleHealthViewComponent() override;
@@ -56,6 +55,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved     : 7;
 
     private:
-        HealthSourcePort<RuleHealthViewComponent> _healthSourcePort; ///< `REFLECT_INTERFACE` 포트
+        PROPERTY( Interface = IHealthSource )
+        HealthSourcePort<RuleHealthViewComponent> _healthSourcePort{ *this };
     };
 } // namespace sw

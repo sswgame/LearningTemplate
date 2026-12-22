@@ -37,7 +37,7 @@ namespace sw
     class SW_API AudioVoice
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         AudioVoice();
 
         /**

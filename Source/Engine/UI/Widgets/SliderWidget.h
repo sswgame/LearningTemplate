@@ -24,7 +24,7 @@ namespace sw
     class SW_API SliderWidget : public Widget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 값이 바뀌었을 때의 알림입니다. */
         using ValueChangedDelegate = MulticastDelegate<void( float32 )>;
@@ -32,7 +32,6 @@ namespace sw
         SliderWidget();
         ~SliderWidget() override;
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 범위와 걸음을 바로잡고 값을 범위로 제한합니다. */
         void synchronizeProperties() override;
 
@@ -95,12 +94,11 @@ namespace sw
     class SW_API ProgressBarWidget : public Widget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         ProgressBarWidget();
         ~ProgressBarWidget() override;
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 비율을 0..1 로 제한합니다. */
         void synchronizeProperties() override;
 

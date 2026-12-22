@@ -25,9 +25,7 @@ namespace sw
     class SW_KIT_CLIENT_API BattleRoyaleHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 체력 비율(0..1)입니다. */
         void setHealth( float32 ratio );

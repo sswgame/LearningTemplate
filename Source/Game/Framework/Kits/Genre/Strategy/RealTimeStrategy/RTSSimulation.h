@@ -280,7 +280,7 @@ namespace sw
     class SW_KIT_API RTSSimulation
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static constexpr int32 kNoOwner = constant::invalid_index::kInt32;
 

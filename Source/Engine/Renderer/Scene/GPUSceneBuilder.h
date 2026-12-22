@@ -87,7 +87,7 @@ namespace sw
         friend struct GPUSceneBuilderParticleSink;
 
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 프리미티브가 이 수 이상이면 전체 수집의 채우기를 잡으로 나눕니다.
          * @details 채우기는 프리미티브당 약 12ns 라 8000개가 직렬로 100µs 다. 잡 디스패치 바닥(약 50µs)과 같은

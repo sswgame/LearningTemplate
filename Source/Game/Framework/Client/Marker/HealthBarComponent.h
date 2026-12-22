@@ -43,7 +43,6 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
-        REFLECT_INTERFACE( IHealthListener, _healthListenerPort );
 
         /** @brief 막대 위젯 안의 자식 순서입니다. 겹침 패널의 아래에서 위로 셉니다. */
         static constexpr uint32 kTrailBarIndex = 0;
@@ -143,6 +142,7 @@ namespace sw
         uint8 _bRatioResyncPending : 1; ///< 풀 반환 뒤 첫 틱이 비율을 체력 원천에서 다시 읽는다
 
     private:
-        HealthListenerPort<HealthBarComponent> _healthListenerPort; ///< `REFLECT_INTERFACE` 포트
+        PROPERTY( Interface = IHealthListener )
+        HealthListenerPort<HealthBarComponent> _healthListenerPort{ *this };
     };
 } // namespace sw

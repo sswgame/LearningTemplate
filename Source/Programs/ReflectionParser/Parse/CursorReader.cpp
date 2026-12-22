@@ -514,7 +514,7 @@ namespace sw
             {
                 if ( clang_getCursorKind( cursor ) != CXCursor_CXXMethod || CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kReflectBodyMarkerFn ) == false )
                     return CXChildVisit_Continue;
-                *static_cast<bool*>( data ) = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyAnnotation ) == annotation::kReflectBodyAnnotation;
+                *static_cast<bool*>( data ) = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyAnnotation ).empty() == false;
                 return CXChildVisit_Break;
             }
         };

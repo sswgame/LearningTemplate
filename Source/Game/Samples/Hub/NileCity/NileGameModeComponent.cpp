@@ -24,7 +24,6 @@ namespace sw
         : _clock{}
         , _planner{}
         , _listClockEvent{}
-        , _autoPlanPort{}
         , _bAutoPlanToggle{ SW_FALSE }
         , _reserved{ 0 }
     {

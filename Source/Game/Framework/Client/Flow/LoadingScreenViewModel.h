@@ -19,9 +19,7 @@ namespace sw
     class SW_GAME_API LoadingScreenViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 로드 진행(0..1)을 보입니다. 진행을 모르면(없음) 막대를 접습니다. */
         void setProgress( optional<float32> progress );

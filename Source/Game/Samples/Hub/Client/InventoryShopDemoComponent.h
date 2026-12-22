@@ -36,7 +36,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IGameCommandReceiver, _commandReceiverPort );
 
         InventoryShopDemoComponent();
         ~InventoryShopDemoComponent() override;
@@ -110,7 +109,8 @@ namespace sw
         PROPERTY( Transient )
         UIOwnedScreen _inventoryScreen;
         PROPERTY( Transient )
-        UIOwnedScreen                                       _shopScreen;
-        GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort; ///< `REFLECT_INTERFACE` 포트
+        UIOwnedScreen _shopScreen;
+        PROPERTY( Interface = IGameCommandReceiver )
+        GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort{ *this };
     };
 } // namespace sw

@@ -33,7 +33,7 @@ namespace sw
     class SW_KIT_API AccountGMLogin
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         AccountGMLogin();
         AccountGMLogin( const AccountGMLogin& )            = delete; // 서비스 클라이언트가 계정 클라이언트를 가리킨다

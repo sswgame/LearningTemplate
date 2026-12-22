@@ -82,7 +82,7 @@ namespace sw::editor
     REFLECT( DevOnly )
     struct PlaySessionData
     {
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 롤백 스냅샷에 오브젝트 하나를 저장하는 함수입니다(`ObjectStateSerializer::save` 와 같은 꼴). */
         using SnapshotSaveFunc = bool ( * )( const GameObject* pObject, vector<uint8>& outBytes );
 

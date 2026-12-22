@@ -22,9 +22,7 @@ namespace sw
     class SW_KIT_CLIENT_API FightingHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 두 쪽 체력 비율(0..1)입니다. */
         void setHealth( float32 playerRatio, float32 opponentRatio );

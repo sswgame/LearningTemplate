@@ -87,7 +87,7 @@ namespace sw
     class SW_KIT_SERVER_API PushNotificationDispatcher
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 보낸 배달 하나입니다(테스트가 `_mapDelivery` 칸의 형식으로 쓴다). */
         struct Delivery

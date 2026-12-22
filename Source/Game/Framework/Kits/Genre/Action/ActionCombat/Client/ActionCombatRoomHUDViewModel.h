@@ -18,9 +18,7 @@ namespace sw
     class SW_KIT_CLIENT_API ActionCombatRoomHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 문이 잠겼다는 표시를 보이거나 숨깁니다. */
         void setGateLockedShown( bool bShown );

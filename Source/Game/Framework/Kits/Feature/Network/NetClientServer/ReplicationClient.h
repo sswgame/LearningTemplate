@@ -72,7 +72,7 @@ namespace sw
     class SW_KIT_API ReplicationClient : public NetTableHandler<ReplicationClient, NetClientServerMessage::Table, NetClientServerMessage::Snapshot>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 스냅샷에서 받을 타입 번호 @p acceptedTypes 를 받습니다. 모음에 없는 번호가 오면 그 스냅샷은 깨진 메시지다(`NetSnapshot::readDelta`). */
         explicit ReplicationClient( const NetObjectTypeSet& acceptedTypes );

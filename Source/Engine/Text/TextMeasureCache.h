@@ -37,7 +37,7 @@ namespace sw
     class TextMeasureKey
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /**
          * @param text       측정하는 글입니다(키가 쓰이는 동안 살아 있어야 합니다).
          * @param contextHash 글 밖에서 결과를 정하는 입력(스타일 · 너비 · 면 연쇄 · 리치 구간)을 섞은 해시입니다.

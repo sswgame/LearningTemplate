@@ -36,7 +36,6 @@ namespace sw
         , _session{}
         , _encounter{}
         , _listEvent{}
-        , _cameraFocusPort{}
     {
     }
 

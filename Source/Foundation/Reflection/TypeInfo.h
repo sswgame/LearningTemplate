@@ -93,9 +93,9 @@ namespace sw
         size_t                     _count;
     };
 
-    // ── 리플렉션 인터페이스 표(`REFLECT_INTERFACE( I, _port )`) ────────────────────────
+    // ── 리플렉션 인터페이스 표(`PROPERTY( Interface = I )`) ────────────────────────
     // 언리얼 `UClass::Interfaces`(`FImplementedInterface`: 인터페이스 클래스 + 포인터 오프셋)와 같은 자리다. 다른 점은 다중 상속 대신 포트 멤버라는 것 —
-    // "기반 하나" 규칙(CppStyle)을 지키고, 포트가 주인을 찾는 길도 오프셋 하나다(`getPortOwner`). 이름은 정규 FQN 이다 — 조상 표(`TypeCastHeader`)처럼
+    // "기반 하나" 규칙(CppStyle)을 지키고, 포트는 주인 포인터를 든다(`InterfacePortOwner`). 이름은 정규 FQN 이다 — 조상 표(`TypeCastHeader`)처럼
     // 포인터가 아니라 이름을 견줘 모듈을 다시 올려도 같은 칸이다. 이 헤더의 pch 밖 포함 상한(header-include-limits) 때문에 따로 떼지 않는다.
     /** @brief 표의 한 칸입니다. */
     struct TypeInterfaceEntry
@@ -214,7 +214,7 @@ namespace sw
         {
             vector<const PropertyInfo*>                       _listProperty;                ///< 기반부터, 파생이 같은 이름을 제자리에서 덮는다
             unordered_map<hashed_string, const PropertyInfo*> _mapNameToProperty;           ///< 이름과 별칭에서 항목으로. 뒤의 항목(파생)이 앞(기반)을 덮는다
-            TypeInterfaceTable                                _interfaces;                  ///< 조상부터 합친 인터페이스 표(`REFLECT_INTERFACE`) — 찾기에 사슬 걷기가 없다
+            TypeInterfaceTable                                _interfaces;                  ///< 조상부터 합친 인터페이스 표(`PROPERTY( Interface )`) — 찾기에 사슬 걷기가 없다
             vector<hashed_string>                             _listRegisteredComponentType; ///< 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식의 FQN(`SW_REGISTERED_COMPONENT`)
         };
 
@@ -395,7 +395,7 @@ namespace sw
          */
         vector<DevMethodInfo> _listDevMethod;
         /**
-         * @brief 이 형식이 선언한 인터페이스 표입니다(`REFLECT_INTERFACE( I, _port )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfacesWithBase`.
+         * @brief 이 형식이 선언한 인터페이스 표입니다(`PROPERTY( Interface = I )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfacesWithBase`.
          * @details 직렬화하지 않는다 — 형식의 성질이다(언리얼 `UClass::Interfaces` 와 같은 자리).
          */
         TypeInterfaceTable               _ownInterfaces;

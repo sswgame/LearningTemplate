@@ -86,7 +86,7 @@ namespace sw
     class SW_API LocalizationSubsystem : public Subsystem
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 서브시스템 이름입니다. 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)은 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "Localization" );

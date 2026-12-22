@@ -38,7 +38,6 @@ namespace sw
         , _provider{}
         , _inventoryScreen{}
         , _shopScreen{}
-        , _commandReceiverPort{}
     {
     }
 

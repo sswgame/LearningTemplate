@@ -388,6 +388,7 @@ namespace sw
                 typeInfo._bAbstract = SW_TRUE;
         }
 
+        bool bBodyDevOnly = false;
         BLOCK( "Collect Bases / Markers / Fields / Methods" )
         {
             MemberCollector collector( typeInfo, *_pSession );
@@ -405,6 +406,7 @@ namespace sw
             const bool bRequiresFactory = MemberCollector::isDerivedFromComponent( cursor, _pSession->_config );
             const bool bFactory         = bRequiresFactory && typeInfo._bAbstract == SW_FALSE && typeInfo._bNotPlaceable == SW_FALSE;
             typeInfo._bReflectBody      = collector.isBodyFound() ? SW_TRUE : SW_FALSE;
+            bBodyDevOnly                = collector.isBodyDevOnly();
             typeInfo._bComponentFactory = bFactory ? SW_TRUE : SW_FALSE;
             typeInfo._bComponent        = bRequiresFactory ? SW_TRUE : SW_FALSE;
             // 틱 모드는 컴포넌트 틱의 선언이다. 다른 타입에 적으면 아무 데도 닿지 않는 선언이 조용히 남는다.
@@ -447,6 +449,15 @@ namespace sw
                                     "Add REFLECT_BODY(); as the first line of the type body "
                                     "(and include \"Foundation/Reflection/ReflectionMacros.h\").",
                                     typeInfo._fullyQualifiedName.c_str() );
+            markHeaderError( outHeader );
+            return;
+        }
+
+        // 배포에서 빠지는 쪽이 등록(`REFLECT`)과 몸통(`REFLECT_BODY`)에서 갈리면, 등록은 있는데 `StaticType()` 이 없거나 그 반대가 된다.
+        if ( ( typeInfo._bDevOnly == SW_TRUE ) != bBodyDevOnly )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevOnlyBodyMismatch", typeInfo._site, "'%#' writes DevOnly in only one of REFLECT( DevOnly ) and REFLECT_BODY( DevOnly ) - write it in both or in neither.",
+                                    typeInfo._fullyQualifiedName );
             markHeaderError( outHeader );
             return;
         }

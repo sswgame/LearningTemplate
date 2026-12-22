@@ -97,7 +97,7 @@ namespace sw
     class SW_API FrameRecorder
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 개발 검사 셋입니다(렌더 타깃 목록 공개 · 렌더 스레드 프레임 끝). 개발 도구가 없는 구성은 nullptr 입니다. */
         [[nodiscard]] IRenderDebugChecks* findDebugChecks() const { return _pDebugChecks.get(); }
 

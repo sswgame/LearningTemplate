@@ -39,7 +39,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         ConquestGameModeComponent();
         ~ConquestGameModeComponent() override;
@@ -137,6 +136,7 @@ namespace sw
         vector<ConquestEvent> _listEvent;
 
     private:
-        CameraFocusPort<ConquestGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<ConquestGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

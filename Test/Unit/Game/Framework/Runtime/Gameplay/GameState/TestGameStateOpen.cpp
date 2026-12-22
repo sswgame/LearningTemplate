@@ -22,10 +22,10 @@ namespace sw
     struct FlagsOwnerTestComponent : public Component
     {
         REFLECT_BODY();
-        REFLECT_INTERFACE( IGameFlagsOwner, _gameFlagsOwnerPort );
 
         GameFlags                                   _flags;
-        GameFlagsOwnerPort<FlagsOwnerTestComponent> _gameFlagsOwnerPort;
+        PROPERTY( Interface = IGameFlagsOwner )
+        GameFlagsOwnerPort<FlagsOwnerTestComponent> _gameFlagsOwnerPort{ *this };
 
         /** @brief 자기 `_flags` 를 냅니다(포트가 넘긴다). */
         GameFlags* findOpenFlags() { return &_flags; }

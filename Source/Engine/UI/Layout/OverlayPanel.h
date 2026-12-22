@@ -21,12 +21,10 @@ namespace sw
     class SW_API OverlayPanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         OverlayPanel();
         ~OverlayPanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
     protected:
         float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override;

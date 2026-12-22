@@ -84,7 +84,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IHourOfDaySource, _hourOfDayPort );
 
         static constexpr int32 kBagSlotCount = 24; ///< 플레이어 가방 슬롯 수(공유 상태).
         static constexpr int32 kButtonCount  = static_cast<int32>( FarmButton::Count );
@@ -304,6 +303,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 6;
 
     private:
-        HourOfDayPort<FarmGameModeComponent> _hourOfDayPort;
+        PROPERTY( Interface = IHourOfDaySource )
+        HourOfDayPort<FarmGameModeComponent> _hourOfDayPort{ *this };
     };
 } // namespace sw

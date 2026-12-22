@@ -135,7 +135,7 @@ namespace sw
     class SW_KIT_API SequenceReplicationServer : public NetTableHandler<SequenceReplicationServer, NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 서버가 보낸 재생 하나입니다(테스트가 `_livePlay` 칸의 형식으로 쓴다). */
         struct Play

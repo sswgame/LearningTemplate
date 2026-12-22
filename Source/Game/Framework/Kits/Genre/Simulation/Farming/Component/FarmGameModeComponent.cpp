@@ -96,7 +96,6 @@ namespace sw
         , _bRaining{ SW_FALSE }
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
-        , _hourOfDayPort{}
     {
         for ( const FarmButton button : EnumRange<FarmButton>{} )
         {

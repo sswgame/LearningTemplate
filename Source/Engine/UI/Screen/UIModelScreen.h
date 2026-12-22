@@ -39,9 +39,8 @@ namespace sw
     class SW_API UIModelScreen : public UIScreen
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         UIModelScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~UIModelScreen() override;
 

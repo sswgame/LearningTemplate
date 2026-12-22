@@ -199,7 +199,7 @@ namespace sw
     class SW_API MontagePoseNode final : public IAnimationPoseNode
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 반복 섹션이 있는 몽타주의 길이입니다. */
         static constexpr float32 kEndlessLength = 3.0e38f;
         /** @brief 다음 섹션이 없음(멈춤)입니다. */

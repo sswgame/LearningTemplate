@@ -140,9 +140,6 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( AbilitySystemComponent );
-        REFLECT_INTERFACE( IHealthSource, _healthSourcePort );
-        REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
-        REFLECT_INTERFACE( IMovementConstraintSource, _movementConstraintPort );
 
         using AttributeChangedDelegate    = Delegate<void( const AttributeChangeData& )>;
         using EffectDelegate              = Delegate<void( const ActiveGameplayEffect& )>;
@@ -661,8 +658,11 @@ namespace sw
         uint8 _bShowDamageNumbers : 1;
 
     private:
-        HealthSourcePort<AbilitySystemComponent>       _healthSourcePort;       ///< `REFLECT_INTERFACE` 포트
-        HitReceiverPort<AbilitySystemComponent>        _hitReceiverPort;        ///< `REFLECT_INTERFACE` 포트(`CharacterRayHit::deliverHit` 가 찾는다)
-        MovementConstraintPort<AbilitySystemComponent> _movementConstraintPort; ///< `REFLECT_INTERFACE` 포트
+        PROPERTY( Interface = IHealthSource )
+        HealthSourcePort<AbilitySystemComponent> _healthSourcePort{ *this };
+        PROPERTY( Interface = IHitReceiver )
+        HitReceiverPort<AbilitySystemComponent> _hitReceiverPort{ *this };
+        PROPERTY( Interface = IMovementConstraintSource )
+        MovementConstraintPort<AbilitySystemComponent> _movementConstraintPort{ *this };
     };
 } // namespace sw

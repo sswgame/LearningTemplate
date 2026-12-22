@@ -29,9 +29,7 @@ namespace sw
     class SW_KIT_CLIENT_API ChatScreen : public UIModelScreen
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         ChatScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
 

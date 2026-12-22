@@ -103,7 +103,7 @@ namespace sw
     class SW_API ShaderCacheSubsystem : public Subsystem
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킵니다). */
         SW_SUBSYSTEM_NAME( "ShaderCacheSubsystem" );

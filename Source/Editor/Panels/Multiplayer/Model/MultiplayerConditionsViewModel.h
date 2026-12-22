@@ -38,7 +38,7 @@ namespace sw::editor
     class MultiplayerConditionsViewModel
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 프로세스 하나의 패널 값입니다. 값 구조체뿐이라 공개하고, 테스트가 `findLink` 의 반환 형식을 이름으로 쓴다. */
         struct ProcessLink

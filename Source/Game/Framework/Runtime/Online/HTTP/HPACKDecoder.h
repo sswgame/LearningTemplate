@@ -44,7 +44,7 @@ namespace sw
     class SW_GAME_API HPACKDecoder
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static constexpr uint32 kDefaultTableSize       = 4096;      ///< SETTINGS_HEADER_TABLE_SIZE 의 처음 값
         static constexpr uint32 kDefaultHeaderListBytes = 64 * 1024; ///< 블록 하나를 푼 헤더 목록의 상한(RFC 9113 6.5.2 의 셈 — 이름 + 값 + 32)

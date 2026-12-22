@@ -221,7 +221,7 @@ namespace sw
     class SW_API IRHIDevice
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 렌더 스레드가 받은 작업을 모두 끝낼 때까지 기다리는 함수의 타입입니다. 호출하는 쪽은 렌더 스레드가 아닙니다. */
         using RenderThreadFlushFunction = void ( * )( void* pContext );

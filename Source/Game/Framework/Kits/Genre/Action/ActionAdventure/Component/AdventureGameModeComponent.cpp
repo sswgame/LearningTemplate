@@ -47,7 +47,6 @@ namespace sw
         , _bCookQueued{ SW_FALSE }
         , _bTorchQueued{ SW_FALSE }
         , _reserved{ 0 }
-        , _cameraFocusPort{}
     {
     }
 

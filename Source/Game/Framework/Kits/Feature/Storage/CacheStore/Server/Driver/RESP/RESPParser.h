@@ -63,7 +63,7 @@ namespace sw
     class SW_KIT_SERVER_API RESPCommand
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         explicit RESPCommand( string_view name );
 

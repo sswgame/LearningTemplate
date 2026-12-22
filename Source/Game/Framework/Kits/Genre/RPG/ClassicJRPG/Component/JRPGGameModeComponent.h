@@ -80,7 +80,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         JRPGGameModeComponent();
         ~JRPGGameModeComponent() override;
@@ -320,6 +319,7 @@ namespace sw
         uint8 _bBossBattle{ SW_FALSE };
 
     private:
-        CameraFocusPort<JRPGGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<JRPGGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

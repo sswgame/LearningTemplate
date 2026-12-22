@@ -65,7 +65,7 @@ namespace sw::constant::reflection
      */
     inline constexpr ReadLimits kValueLimits = ReadLimits::depthOnly( 32 );
     /**
-     * @brief 형식 하나가 (조상 포함) 내보내는 리플렉션 인터페이스(`REFLECT_INTERFACE`)의 상한입니다.
+     * @brief 형식 하나가 (조상 포함) 내보내는 리플렉션 인터페이스(`PROPERTY( Interface = I )`)의 상한입니다.
      * @details 찾기는 표를 선형으로 본다 — 상한이 작아야 컴포넌트마다 몇 칸 비교로 끝난다(언리얼 `UClass::Interfaces` 도 보통 한두 칸이다).
      */
     inline constexpr uint32 kMaxInterfaceCount = 4;

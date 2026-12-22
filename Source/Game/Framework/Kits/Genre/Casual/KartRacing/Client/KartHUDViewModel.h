@@ -22,9 +22,7 @@ namespace sw
     class SW_KIT_CLIENT_API KartHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 지금 순위입니다(1 부터). */
         void setPlace( int32 place );

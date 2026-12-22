@@ -38,7 +38,7 @@ namespace sw
     class SW_API UIDocumentCacheSubsystem final : public Subsystem
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         UIDocumentCacheSubsystem();
         ~UIDocumentCacheSubsystem() override;
 

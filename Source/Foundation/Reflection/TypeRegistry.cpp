@@ -153,7 +153,7 @@ namespace sw
                         {
                             if ( merged.find( entry._interfaceName ) != nullptr )
                             {
-                                SW_LOG_ERROR_ID( "Reflection.InterfaceExportedTwice", "'%#' exports interface '%#' twice (through '%#') - findInterface cannot choose a port; keep one REFLECT_INTERFACE line in the chain",
+                                SW_LOG_ERROR_ID( "Reflection.InterfaceExportedTwice", "'%#' exports interface '%#' twice (through '%#') - findInterface cannot choose a port; keep one PROPERTY( Interface ) port in the chain",
                                                  pType->_fullyQualifiedName.c_str(), entry._interfaceName.c_str(), pDeclaring->_fullyQualifiedName.c_str() );
                                 continue;
                             }

@@ -74,7 +74,7 @@ namespace sw
     class SW_API DestructionState
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 무너짐 계산을 반복하는 상한입니다. 연결이 한 번 끊기면 하중이 다시 흐르기 때문입니다. */
         static constexpr uint32 kMaxSupportPass = 8;

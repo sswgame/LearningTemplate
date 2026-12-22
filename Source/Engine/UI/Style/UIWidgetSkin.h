@@ -151,7 +151,7 @@ namespace sw
     class SW_API UIWidgetSkinSubsystem final : public Subsystem
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         UIWidgetSkinSubsystem();
         ~UIWidgetSkinSubsystem() override;
 

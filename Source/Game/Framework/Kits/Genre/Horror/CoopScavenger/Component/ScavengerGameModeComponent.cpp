@@ -39,7 +39,6 @@ namespace sw
         , _storage{}
         , _expedition{}
         , _listEvent{}
-        , _cameraFocusPort{}
     {
     }
 

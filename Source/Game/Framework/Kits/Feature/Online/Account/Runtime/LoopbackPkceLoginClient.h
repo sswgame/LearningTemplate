@@ -51,7 +51,7 @@ namespace sw
     class SW_KIT_API LoopbackPkceLoginClient final : public IPlatformLoginClient
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @param clock 토큰 요청(HTTP)의 시한을 재는 단조 시계입니다. 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         explicit LoopbackPkceLoginClient( const IClock& clock );

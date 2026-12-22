@@ -46,7 +46,6 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
-        REFLECT_INTERFACE( IBoostReceiver, _boostReceiverPort );
 
         KinematicVehicleComponent();
         ~KinematicVehicleComponent() override;
@@ -135,6 +134,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bReady : 1; ///< 튜닝 · 땅 · 레일을 갖춰 달리는 중이다(시작이 오류였으면 꺼짐). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
 
-        BoostReceiverPort<KinematicVehicleComponent> _boostReceiverPort; ///< `REFLECT_INTERFACE` 포트
+        PROPERTY( Interface = IBoostReceiver )
+        BoostReceiverPort<KinematicVehicleComponent> _boostReceiverPort{ *this };
     };
 } // namespace sw

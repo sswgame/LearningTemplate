@@ -59,9 +59,8 @@ namespace sw
     class SW_GAME_API CombatAttributeSet : public AttributeSet
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         CombatAttributeSet();
 
         /** @brief 체력이 0 에 닿을 때 보내는 게임플레이 이벤트 태그("Event.Death")입니다. */

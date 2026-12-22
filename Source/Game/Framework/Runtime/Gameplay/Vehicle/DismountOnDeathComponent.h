@@ -26,7 +26,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IHealthListener, _healthListenerPort );
 
         DismountOnDeathComponent();
         ~DismountOnDeathComponent() override = default;
@@ -46,7 +45,8 @@ namespace sw
         void resumeAfterFall();
 
     private:
-        HealthListenerPort<DismountOnDeathComponent> _healthListenerPort; ///< `REFLECT_INTERFACE` 포트
+        PROPERTY( Interface = IHealthListener )
+        HealthListenerPort<DismountOnDeathComponent> _healthListenerPort{ *this };
         Subscription                                 _movementSuspension; ///< 물리로 떨어진 뒤 부활까지 쥔 걷기 멈춤
         PROPERTY( RuntimeState )
         uint8                  _bFallen  : 1; ///< 물리로 떨어져 걷기가 꺼져 있다

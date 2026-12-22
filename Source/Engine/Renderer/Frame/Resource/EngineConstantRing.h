@@ -107,7 +107,7 @@ namespace sw
     class SW_API EngineConstantRing
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 슬롯 하나입니다. 덩어리 버퍼의 구간(쓰기 · `IRHIPassCommandList::updateConstantBufferSlice`)과 그 구간 디스크립터(바인딩 · 칸 가르기)다. */
         struct Slot
         {

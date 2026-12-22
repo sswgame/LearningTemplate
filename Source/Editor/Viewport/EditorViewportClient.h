@@ -30,7 +30,7 @@ namespace sw::editor
     class EditorViewportClient
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         EditorViewportClient();
         ~EditorViewportClient() = default;
 

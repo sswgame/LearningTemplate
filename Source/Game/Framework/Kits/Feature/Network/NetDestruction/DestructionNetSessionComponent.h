@@ -63,7 +63,7 @@ namespace sw
     class SW_KIT_API DestructionNetSession : public IStateHashProvider
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static constexpr size_t kMaxHashRecordCount = 4096; ///< 해시 기록 상한. 넘으면 오래된 절반을 버린다 — 서버가 오래 돌아도 사건마다 쌓이기만 하지 않는다
 

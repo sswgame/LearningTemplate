@@ -25,12 +25,10 @@ namespace sw
     class SW_API CanvasPanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         CanvasPanel();
         ~CanvasPanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         bool hasCustomPaintOrder() const override { return true; }
         /** @brief 그리는 순서의 자식 인덱스를 담습니다. z 순서 오름차순이고, 같으면 자식 순서(안정)입니다. 히트 테스트는 그 역순입니다. */

@@ -25,7 +25,6 @@ namespace sw
     InventoryComponent::InventoryComponent()
         : _catalog{}
         , _restore{}
-        , _itemReceiverPort{}
         , _slotCount{ 0 }
     {
     }

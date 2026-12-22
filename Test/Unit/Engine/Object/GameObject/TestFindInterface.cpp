@@ -1,4 +1,4 @@
-// FindInterfaceTest — 리플렉션 인터페이스(`REFLECT( Interface )` · `REFLECT_INTERFACE`)는 형식의 표에 (이름, 포트 오프셋)으로 오르고, 오브젝트 · 씬 레지스트리가
+// FindInterfaceTest — 리플렉션 인터페이스(`REFLECT( Interface )` · `PROPERTY( Interface )`)는 형식의 표에 (이름, 포트 오프셋)으로 오르고, 오브젝트 · 씬 레지스트리가
 // 그 표로 포트를 찾는다. 파생은 조상의 표를 물려받고, 같은 인터페이스를 사슬에서 두 번 내보내면 등록이 오류를 남긴다(nogpu, 물리 없음).
 #include "pch.h"
 
@@ -33,7 +33,15 @@ namespace sw
     template <typename TOwner>
     struct CountSourcePort final : ICountSourceTest
     {
-        uint32 getCount() const override { return getPortOwner<TOwner, ICountSourceTest>( *this ).getCount(); }
+        explicit CountSourcePort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        uint32 getCount() const override { return _owner->getCount(); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 
     /** @brief `ICountSourceTest` 를 포트 멤버로 내보냅니다 — 포트는 주인의 `_count` 를 읽는다. */
@@ -41,10 +49,10 @@ namespace sw
     struct CountSourceTestComponent : public Component
     {
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICountSourceTest, _countSourcePort );
 
         uint32                                    _count{ 0 };
-        CountSourcePort<CountSourceTestComponent> _countSourcePort;
+        PROPERTY( Interface = ICountSourceTest )
+        CountSourcePort<CountSourceTestComponent> _countSourcePort{ *this };
 
         /** @brief 수를 냅니다(포트가 넘긴다). */
         uint32 getCount() const { return _count; }
@@ -81,6 +89,10 @@ SW_TEST_CASE( FindInterfaceTest, InterfaceTypeAndTableAreRegistered )
     SW_REQUIRE_EQUAL( 1u, table.size() );
     SW_EXPECT_TRUE( table.begin()->_interfaceName == pInterface->_fullyQualifiedName );
     SW_EXPECT_TRUE( PlainInterfaceTestComponent::StaticType()->getInterfacesWithBase().empty() );
+    // 포트 멤버는 칸이 아니다 — 직렬화 · 인스펙터에 실리지 않는다
+    SW_EXPECT_NULL( CountSourceTestComponent::StaticType()->findProperty( hashed_string( "_countSourcePort" ) ) );
+    // 포트는 주인 포인터를 든다 — 복사되면 옛 주인을 가리키므로 형식이 막는다
+    static_assert( std::is_copy_constructible_v<CountSourcePort<CountSourceTestComponent>> == false );
 }
 
 /** @brief [FindInterfaceTest] 오브젝트는 인터페이스로 포트를 찾고, 포트는 주인 컴포넌트의 값을 읽는다 — 파생은 조상의 표로 찾힌다 */
@@ -105,7 +117,7 @@ SW_TEST_CASE( FindInterfaceTest, GameObjectFindsPortsThroughTheChain )
     small_vector<ICountSourceTest*, 4> listSource;
     pObject->findInterfaces<ICountSourceTest>( listSource );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSource.size() );
-    SW_EXPECT_EQUAL( 7u, listSource[1]->getCount() ); // 파생은 조상의 `REFLECT_INTERFACE` 로 찾힌다
+    SW_EXPECT_EQUAL( 7u, listSource[1]->getCount() ); // 파생은 조상의 인터페이스 포트로 찾힌다
 }
 
 /** @brief [FindInterfaceTest] 씬 레지스트리는 내보낸 인터페이스 칸에 컴포넌트를 저절로 올리고(손 등록 없음), 지우면 내린다 */

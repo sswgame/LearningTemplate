@@ -79,7 +79,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
         SW_REGISTERED_COMPONENT( AdventureGameModeComponent );
 
         static constexpr FormatDesc kStateFormat{ "VLDR" };
@@ -310,6 +309,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved     : 5;
 
     private:
-        CameraFocusPort<AdventureGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<AdventureGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

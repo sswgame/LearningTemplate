@@ -100,7 +100,7 @@ namespace sw
     class SW_KIT_SERVER_API PasswordHashQueue
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         PasswordHashQueue();
         ~PasswordHashQueue();

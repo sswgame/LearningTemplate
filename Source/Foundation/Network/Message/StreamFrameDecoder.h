@@ -92,7 +92,7 @@ namespace sw
     class SW_API StreamFrameDecoder
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize );
 
         void                            append( const uint8* pData, int32 size );

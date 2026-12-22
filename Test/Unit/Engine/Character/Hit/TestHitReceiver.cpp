@@ -20,11 +20,11 @@ namespace sw
     struct HitReceiverTestComponent : public Component
     {
         REFLECT_BODY();
-        REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
 
         string                                    _order;
         Subscription                              _hitSubscription;
-        HitReceiverPort<HitReceiverTestComponent> _hitReceiverPort;
+        PROPERTY( Interface = IHitReceiver )
+        HitReceiverPort<HitReceiverTestComponent> _hitReceiverPort{ *this };
 
         /** @brief 피해를 받으면 `R` 을 적습니다(포트가 넘긴다). */
         void receiveHit( const HitInfo& /*hit*/ ) { _order.push_back( 'R' ); }

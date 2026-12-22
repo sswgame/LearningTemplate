@@ -39,7 +39,6 @@ namespace sw
         , _pMoves{}
         , _world{}
         , _listEvent{}
-        , _cameraFocusPort{}
     {
     }
 

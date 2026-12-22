@@ -31,7 +31,7 @@ namespace sw
     class SW_API RHIContractValidator
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 검사를 도는 구성인가. 배포 구성은 텍스처 쓰임 밖의 사실을 적지 않는다. */
         static constexpr bool kEnabled = build::kShipping == false;

@@ -116,7 +116,7 @@ namespace sw
     class SW_API AudioStreamWindow
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 한 번에 푸는 프레임 수입니다(48 kHz 에서 약 43 ms). */
         static constexpr uint32 kChunkFrames = 2048;
         /** @brief 창을 이어 붙일 때 남기는 마지막 프레임 수입니다. */

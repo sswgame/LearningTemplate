@@ -24,9 +24,7 @@ namespace sw
     class SW_KIT_CLIENT_API ConquestHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 내 거점 수입니다. */
         void setTerritory( int32 territory );

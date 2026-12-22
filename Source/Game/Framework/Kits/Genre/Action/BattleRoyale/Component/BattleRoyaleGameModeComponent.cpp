@@ -62,7 +62,6 @@ namespace sw
         , _bUseQueued{ SW_FALSE }
         , _bFireQueued{ SW_FALSE }
         , _reserved{ 0 }
-        , _cameraFocusPort{}
     {
     }
 

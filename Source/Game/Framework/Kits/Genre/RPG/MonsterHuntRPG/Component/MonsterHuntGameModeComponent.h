@@ -96,7 +96,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         MonsterHuntGameModeComponent();
         ~MonsterHuntGameModeComponent() override;
@@ -456,6 +455,7 @@ namespace sw
         Countdown _monsterAttack{};
 
     private:
-        CameraFocusPort<MonsterHuntGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<MonsterHuntGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

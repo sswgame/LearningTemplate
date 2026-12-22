@@ -22,9 +22,8 @@ namespace sw
     class SW_API QuantityDialogViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void setTitle( const string& title );
         void setCount( int32 count );
 

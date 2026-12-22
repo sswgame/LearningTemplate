@@ -34,7 +34,7 @@ namespace sw
     class SW_KIT_API ActionTerrainGrid
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         ActionTerrainGrid();
 

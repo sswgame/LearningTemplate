@@ -35,7 +35,7 @@ namespace sw
     class SW_API PassVisibilityReadback
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         /** @brief 주 시점 컬링 통계입니다(되읽은 프레임의 값). 렌더 디버거가 띄운다. */
         struct CullStats
         {

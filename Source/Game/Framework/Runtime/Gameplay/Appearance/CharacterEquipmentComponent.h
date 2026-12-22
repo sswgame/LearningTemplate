@@ -46,8 +46,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IItemReceiver, _itemReceiverPort );
-        REFLECT_INTERFACE( IGameCommandReceiver, _commandReceiverPort );
 
         static constexpr FormatDesc kStateFormat{ "CEQP" };
 
@@ -177,9 +175,11 @@ namespace sw
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Transient )
-        uint8                                                _bStarted;
-        ItemReceiverPort<CharacterEquipmentComponent>        _itemReceiverPort;    ///< `REFLECT_INTERFACE` 포트
-        GameCommandReceiverPort<CharacterEquipmentComponent> _commandReceiverPort; ///< `REFLECT_INTERFACE` 포트
+        uint8 _bStarted;
+        PROPERTY( Interface = IItemReceiver )
+        ItemReceiverPort<CharacterEquipmentComponent> _itemReceiverPort{ *this };
+        PROPERTY( Interface = IGameCommandReceiver )
+        GameCommandReceiverPort<CharacterEquipmentComponent> _commandReceiverPort{ *this };
         // 컴포넌트 핸들(`TComponentHandle`)은 오브젝트 관리자마다의 id 공간이라 관리자가 새로 서면 같은 id 가 다른 컴포넌트를 가리킬 수 있다 — 관리자보다 오래 사는 빌림은 약한 참조다.
         PROPERTY( Transient )
         WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다

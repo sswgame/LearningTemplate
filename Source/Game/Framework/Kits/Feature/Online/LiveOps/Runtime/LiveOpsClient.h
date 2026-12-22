@@ -27,7 +27,7 @@ namespace sw
     class SW_KIT_API LiveOpsClient final : public OnlineProtocolClient<LiveOpsClient, LiveOpsProtocol>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         LiveOpsClient();
 

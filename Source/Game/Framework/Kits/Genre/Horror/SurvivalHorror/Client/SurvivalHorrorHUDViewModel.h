@@ -22,9 +22,7 @@ namespace sw
     class SW_KIT_CLIENT_API SurvivalHorrorHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 가방에 든 물건 수입니다. */
         void setItems( int32 value );

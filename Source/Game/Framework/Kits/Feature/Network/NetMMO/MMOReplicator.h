@@ -205,7 +205,7 @@ namespace sw
     class SW_KIT_API MMOReplicator : public INetMessageHandler
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         MMOReplicator();
 
@@ -454,7 +454,7 @@ namespace sw
     class SW_KIT_API MMOClientView : public NetTableHandler<MMOClientView, NetMMOMessage::Table, NetMMOMessage::Enter, NetMMOMessage::Leave, NetMMOMessage::Update>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         explicit MMOClientView( const NetObjectTypeSet& acceptedTypes )
             : _acceptedTypes{ acceptedTypes }

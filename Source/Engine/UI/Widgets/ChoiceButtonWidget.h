@@ -30,14 +30,13 @@ namespace sw
     class SW_API ChoiceButtonWidget : public ButtonWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 고른 항목 알림입니다(항목 인덱스). */
         using SelectionDelegate = MulticastDelegate<void( uint32 )>;
 
         ~ChoiceButtonWidget() override;
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 고른 인덱스를 항목 범위로 제한하고 보이는 글을 맞춥니다. */
         void synchronizeProperties() override;
 

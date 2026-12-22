@@ -195,7 +195,7 @@ namespace sw
     class SW_KIT_API RemoteCallServer : public NetTableHandler<RemoteCallServer, NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 호출률 버킷이 읽는 단조 시계입니다. */
         using ClockFunction = MonotonicNanoseconds ( * )();

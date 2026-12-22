@@ -101,7 +101,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         ScavengerGameModeComponent();
         ~ScavengerGameModeComponent() override;
@@ -283,6 +282,7 @@ namespace sw
         vector<Countdown> _listStep{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
 
     private:
-        CameraFocusPort<ScavengerGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<ScavengerGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

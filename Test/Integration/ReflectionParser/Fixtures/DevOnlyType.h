@@ -19,7 +19,7 @@ namespace sw::fixture
     REFLECT( DevOnly )
     struct DevOnlyType
     {
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
     private:
         // 개발 메서드(`FUNCTION( DevOnly )`)는 비공개여도 된다 — 서명은 선언에서 읽고 인자 · 반환 형식은 반사 형식이 아니어도 된다.

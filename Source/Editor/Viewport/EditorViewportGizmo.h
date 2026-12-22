@@ -26,7 +26,7 @@ namespace sw::editor
     class EditorViewportGizmo
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         EditorViewportGizmo();
 
         /**

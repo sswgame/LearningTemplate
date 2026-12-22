@@ -22,15 +22,13 @@ namespace sw
     class SW_API CheckBoxWidget : public ButtonWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 바뀐 값 알림입니다. */
         using CheckedDelegate = MulticastDelegate<void( bool )>;
 
         CheckBoxWidget();
         ~CheckBoxWidget() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 값을 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). kPaint 입니다. */
         void setChecked( bool bChecked );

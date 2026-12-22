@@ -39,12 +39,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `receiveCommand` 로 명령 받기 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IGameCommandReceiver, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `receiveCommand` 로 명령 받기 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IGameCommandReceiver )` 와
      *        `GameCommandReceiverPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 증표는 그대로 넘어가 주인이 쓰기 API 에 건넨다.
      */
     template <typename TOwner>
     struct GameCommandReceiverPort final : IGameCommandReceiver
     {
-        void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override { getPortOwner<TOwner, IGameCommandReceiver>( *this ).receiveCommand( reader, accepted ); }
+        explicit GameCommandReceiverPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override { _owner->receiveCommand( reader, accepted ); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

@@ -46,7 +46,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IBehaviorTreeDebugSource, _commanderDebugSource );
         SW_REGISTERED_COMPONENT( SkirmishGameModeComponent );
 
         SkirmishGameModeComponent();
@@ -121,8 +120,9 @@ namespace sw
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
         GameSpeedRange _speedRange{};
 
-        BoundAssetRef<BehaviorTreeAsset>                       _pCommanderTree;
-        BehaviorTreeDebugSourcePort<SkirmishGameModeComponent> _commanderDebugSource; ///< `REFLECT_INTERFACE` 포트
+        BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
+        PROPERTY( Interface = IBehaviorTreeDebugSource )
+        BehaviorTreeDebugSourcePort<SkirmishGameModeComponent> _commanderDebugSource{ *this };
         PROPERTY( CustomState )
         SkirmishMatch _match;
         PROPERTY( Transient )

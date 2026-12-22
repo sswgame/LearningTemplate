@@ -33,7 +33,6 @@ namespace sw
     CraftingDemoComponent::CraftingDemoComponent()
         : _pRecipes{}
         , _crafter{}
-        , _commandReceiverPort{}
     {
     }
 

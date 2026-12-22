@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @class IMovementConstraintSource
-     * @brief 이동 제약 읽기 계약입니다. 어빌리티 시스템이 태그 · 속성에서 지금 제약을 계산해 내보냅니다(`REFLECT_INTERFACE( IMovementConstraintSource, _movementConstraintPort )`).
+     * @brief 이동 제약 읽기 계약입니다. 어빌리티 시스템이 태그 · 속성에서 지금 제약을 계산해 내보냅니다(`PROPERTY( Interface = IMovementConstraintSource )`).
      */
     REFLECT( Interface, Category = "Movement", DisplayName = "Movement Constraint Source", Tooltip = "Contract of the component that constrains its object's movement (ability system)" )
     struct SW_GAME_API IMovementConstraintSource
@@ -28,12 +28,20 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `readMovementConstraint` 로 이동 제약 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IMovementConstraintSource, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `readMovementConstraint` 로 이동 제약 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IMovementConstraintSource )` 와
      *        `MovementConstraintPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct MovementConstraintPort final : IMovementConstraintSource
     {
-        MovementConstraint readMovementConstraint() const override { return getPortOwner<TOwner, IMovementConstraintSource>( *this ).readMovementConstraint(); }
+        explicit MovementConstraintPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        MovementConstraint readMovementConstraint() const override { return _owner->readMovementConstraint(); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

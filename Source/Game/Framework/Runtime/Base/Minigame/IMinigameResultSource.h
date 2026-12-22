@@ -16,7 +16,7 @@ namespace sw
 
     /**
      * @class IMinigameResultSource
-     * @brief 한 판 임시 상태(미니게임 지갑 · 창고 · 점수)를 결과 값 목록으로 내는 계약입니다(`GameModeComponent` 의 `REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort )`).
+     * @brief 한 판 임시 상태(미니게임 지갑 · 창고 · 점수)를 결과 값 목록으로 내는 계약입니다(`GameModeComponent` 의 `PROPERTY( Interface = IMinigameResultSource )`).
      * @details 찾기는 `ComponentRegistry::getAllInterfaces<IMinigameResultSource>()` 다(`MinigameSubsystem::collectDirectorResults`). 같은 이름의 값은 목록에 따로 실려 받는 쪽이 더한다.
      */
     REFLECT( Interface, Category = "Minigame", DisplayName = "Minigame Result Source", Tooltip = "Contract of the component that reports the values a minigame hands back to its base world" )
@@ -31,15 +31,23 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `collectMinigameResult` 로 결과 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IMinigameResultSource, _port )` 와
+     * @brief 주인 @p TOwner 의 공개 `collectMinigameResult` 로 결과 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IMinigameResultSource )` 와
      *        `MinigameResultPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct MinigameResultPort final : IMinigameResultSource
     {
+        explicit MinigameResultPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override
         {
-            getPortOwner<TOwner, IMinigameResultSource>( *this ).collectMinigameResult( outListValue );
+            _owner->collectMinigameResult( outListValue );
         }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

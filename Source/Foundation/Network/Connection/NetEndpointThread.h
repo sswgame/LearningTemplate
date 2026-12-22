@@ -53,7 +53,7 @@ namespace sw
     class SW_API NetEndpointThread
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         NetEndpointThread();
         ~NetEndpointThread();
 

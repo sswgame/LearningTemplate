@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @class IHourOfDaySource
-     * @brief 지금 시각 읽기 계약입니다(`REFLECT_INTERFACE( IHourOfDaySource, _hourOfDayPort )`). 찾기는 `GameObject::findTickSafeInterface` 다.
+     * @brief 지금 시각 읽기 계약입니다(`PROPERTY( Interface = IHourOfDaySource )`). 찾기는 `GameObject::findTickSafeInterface` 다.
      */
     REFLECT( Interface, Category = "Environment", DisplayName = "Hour Of Day Source", Tooltip = "Contract of the component that owns the time of day (the daylight sun reads it)" )
     struct SW_GAME_API IHourOfDaySource
@@ -30,10 +30,18 @@ namespace sw
         [[nodiscard]] virtual bool readHourOfDay( float32& outHourOfDay ) const = 0;
     };
 
-    /** @brief 주인 @p TOwner 의 공개 `readHourOfDay` 로 시각 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IHourOfDaySource, _port )` 와 `HourOfDayPort<TOwner> _port;` 를 둔다. */
+    /** @brief 주인 @p TOwner 의 공개 `readHourOfDay` 로 시각 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IHourOfDaySource )` 와 `HourOfDayPort<TOwner> _port;` 를 둔다. */
     template <typename TOwner>
     struct HourOfDayPort final : IHourOfDaySource
     {
-        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override { return getPortOwner<TOwner, IHourOfDaySource>( *this ).readHourOfDay( outHourOfDay ); }
+        explicit HourOfDayPort( TOwner& owner ) noexcept
+            : _owner{ owner }
+        {
+        }
+
+        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override { return _owner->readHourOfDay( outHourOfDay ); }
+
+    private:
+        InterfacePortOwner<TOwner> _owner;
     };
 } // namespace sw

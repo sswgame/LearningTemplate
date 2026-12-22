@@ -10,7 +10,7 @@ namespace sw::fixture
     REFLECT( DevOnly )
     struct DevOnlyOverloadedType
     {
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
     private:
         FUNCTION( DevOnly )

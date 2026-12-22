@@ -92,7 +92,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 범용 층(Engine · GameFramework Runtime)의 형식 이름에 장르 · 게임 · 콘텐츠 어휘(Horse · Scare · Gore · Escape)를 쓰지 않는다. 장르 키트 안에서만 쓰는 형식은 키트 접두(`ActionPlatformer…`) | 언리얼 `UDestructibleComponent` 는 기전 이름 |
 | 컴포넌트 이름에 `Manager` · `System` 을 쓰지 않는다 — 여러 오브젝트를 도는 일은 씬 서브시스템 · 프레임 시스템의 몫 | 언리얼 `UWorldSubsystem` · 유니티 ECS `System` |
 | 층 이름(`SceneComponent` · `PrimitiveComponent` · `PhysicsComponent`)은 그 층의 기반만 가진다 — 트랜스폼 · 모양을 쓰면 `SceneComponent`, 아니면 `Component` 를 잇는다 | 언리얼 `USceneComponent` · `UPrimitiveComponent`, Godot `Node3D` |
-| 상태 없는 역할 계약은 리플렉션 인터페이스(`REFLECT( Interface )`, 이름 `I…` — **린트가 강제**)로 두고 컴포넌트가 포트 멤버로 내보낸다(`REFLECT_INTERFACE`) | 유니티 `GetComponent<IFoo>()` · 언리얼 `UINTERFACE` |
+| 상태 없는 역할 계약은 리플렉션 인터페이스(`REFLECT( Interface )`, 이름 `I…` — **린트가 강제**)로 두고 컴포넌트가 포트 멤버로 내보낸다(`PROPERTY( Interface = I )`) | 유니티 `GetComponent<IFoo>()` · 언리얼 `UINTERFACE` |
 
 ### Function names
 

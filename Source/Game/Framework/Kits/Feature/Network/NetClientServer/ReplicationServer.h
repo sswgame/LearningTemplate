@@ -142,7 +142,7 @@ namespace sw
     class SW_KIT_API ReplicationServer : public NetTableHandler<ReplicationServer, NetClientServerMessage::Table, NetClientServerMessage::SnapshotAck, NetClientServerMessage::Input>
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 한 연결이 보낸 깨진 의도가 이만큼이면 끊습니다. 한 번은 경고만 한다(전송 중 손상 · 판 어긋남을 바로 끊지 않는다). */
         static constexpr uint32 kMaxMalformedIntentCount = 3;

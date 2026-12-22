@@ -47,7 +47,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         /** @brief 사람 차의 번호입니다 — 늘 먼저 세운다(격자 맨 앞). */
         static constexpr int32 kPlayerRacer = 0;
@@ -165,6 +164,7 @@ namespace sw
         vector<KartRaceEvent> _listEvent;
 
     private:
-        CameraFocusPort<KartGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<KartGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

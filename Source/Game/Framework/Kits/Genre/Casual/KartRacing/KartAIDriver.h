@@ -89,7 +89,7 @@ namespace sw
     class SW_KIT_API KartAIDriver
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         KartAIDriver();
 

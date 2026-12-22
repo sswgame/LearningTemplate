@@ -77,7 +77,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         SurvivalHorrorGameModeComponent();
         ~SurvivalHorrorGameModeComponent() override;
@@ -237,6 +236,7 @@ namespace sw
         Countdown _turn{};
 
     private:
-        CameraFocusPort<SurvivalHorrorGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<SurvivalHorrorGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

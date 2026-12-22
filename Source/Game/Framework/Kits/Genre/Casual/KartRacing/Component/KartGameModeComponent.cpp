@@ -65,7 +65,6 @@ namespace sw
         , _ghostReadRequest{}
         , _ghostWriteRequest{}
         , _listEvent{}
-        , _cameraFocusPort{}
     {
     }
 

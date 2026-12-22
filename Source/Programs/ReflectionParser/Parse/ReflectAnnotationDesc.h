@@ -50,16 +50,13 @@ namespace sw
          */
         inline constexpr const utf8* kArrLeadingMacroName[] = { kReflect._pMacroName, kEnum._pMacroName, kProperty._pMacroName, kFunction._pMacroName,
                                                                 kReflectContainer._pMacroName, kReflectBodyMacro };
-        /** @brief `REFLECT_BODY()` 표식 함수의 annotate 글 전체입니다. 머리 글로 견주지 않고 같은지로 본다. */
+        /** @brief `REFLECT_BODY( … )` 표식 함수의 annotate 머리 글입니다. 뒤에 지정자(`DevOnly`)가 붙고, 없으면 비어 있다. */
         inline constexpr const utf8* kReflectBodyAnnotation = SW_REFLECT_ANNOTATION_REFLECT_BODY;
         inline constexpr const utf8* kReflectBodyMarkerFn   = "__sw_reflect_body";
-        /** @brief `REFLECT_INTERFACE( I, _port )` 의 애노테이션 머리와 표식 함수 이름 머리입니다(`ReflectionMacros.h`). */
-        inline constexpr const utf8* kReflectInterfacePrefix   = SW_REFLECT_ANNOTATION_REFLECT_INTERFACE;
-        inline constexpr const utf8* kReflectInterfaceMarkerFn = "__sw_reflect_interface_";
-        inline constexpr const utf8* kCtorLookupName           = "$ctor";
-        inline constexpr const utf8* kVoidTypeName             = "void";
-        inline constexpr const utf8* kDefaultMethodCategory    = "General";
-        inline constexpr const utf8* kConstructorCategory      = "Constructor";
+        inline constexpr const utf8* kCtorLookupName        = "$ctor";
+        inline constexpr const utf8* kVoidTypeName          = "void";
+        inline constexpr const utf8* kDefaultMethodCategory = "General";
+        inline constexpr const utf8* kConstructorCategory   = "Constructor";
         /** @brief 끝에 오면 개수 표식으로 보는 열거자 이름입니다(`ENUM( Count = … )` 을 적지 않아도 된다). */
         inline constexpr const utf8* kCountEnumerator = "Count";
 
@@ -95,6 +92,10 @@ namespace sw
          */
         inline constexpr const utf8* kTransientKey   = "Transient";
         inline constexpr const utf8* kCustomStateKey = "CustomState";
+        /** @brief `PROPERTY( Interface = I )` — 혼자 적는다. 그 멤버는 칸이 아니라 인터페이스 `I` 를 내보내는 포트다. */
+        inline constexpr const utf8* kInterfaceKey = "Interface";
+        /** @brief `REFLECT_BODY( DevOnly )` 의 지정자 철자 — `REFLECT( DevOnly )` 와 같아야 한다. */
+        inline constexpr const utf8* kDevOnlySpecifier = "DevOnly";
         /** @brief `PROPERTY( CustomState )` 멤버를 싣는 손 직렬화 메서드 이름입니다(컴포넌트 · 값 형식의 `serializeState`, 게임 모드 디렉터의 `serializeGameState`). */
         inline constexpr const utf8* kSerializeStateMethod     = "serializeState";
         inline constexpr const utf8* kSerializeGameStateMethod = "serializeGameState";

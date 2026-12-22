@@ -36,7 +36,6 @@ namespace sw
 {
     SkirmishGameModeComponent::SkirmishGameModeComponent()
         : _pCommanderTree{}
-        , _commanderDebugSource{}
         , _match{}
         , _listStepEvent{}
         , _bAutoPlayChangeReported{ SW_FALSE }

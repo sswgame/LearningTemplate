@@ -22,12 +22,10 @@ namespace sw
     class SW_API SafeZonePanel : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         SafeZonePanel();
         ~SafeZonePanel() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
     protected:
         float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override;

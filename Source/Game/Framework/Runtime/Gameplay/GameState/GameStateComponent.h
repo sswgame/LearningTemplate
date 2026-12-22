@@ -81,7 +81,6 @@ namespace sw
         SW_REGISTERED_COMPONENT( GameStateComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 디렉터와 같은 그룹이다. 같은 오브젝트 안에서는 붙은 순서대로 처리하며, 이 컴포넌트가 맨 앞이다.
-        REFLECT_INTERFACE( IGameFlagsOwner, _gameFlagsOwnerPort );
 
         /** @brief 플래그 · 시계 · 땅을 코덱 상태 바이트로만 싣습니다(`io.reflected`). 날씨는 손 줄이다. */
         static constexpr bool kStateBytesRoot = true;
@@ -211,6 +210,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved        : 6;
 
     private:
-        GameFlagsOwnerPort<GameStateComponent> _gameFlagsOwnerPort; ///< `REFLECT_INTERFACE` 포트
+        PROPERTY( Interface = IGameFlagsOwner )
+        GameFlagsOwnerPort<GameStateComponent> _gameFlagsOwnerPort{ *this };
     };
 } // namespace sw

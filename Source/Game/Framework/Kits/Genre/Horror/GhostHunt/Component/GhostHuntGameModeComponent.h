@@ -77,7 +77,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         GhostHuntGameModeComponent();
         ~GhostHuntGameModeComponent() override;
@@ -225,6 +224,7 @@ namespace sw
         uint8 _bStrobeHeld{ SW_FALSE }; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
 
     private:
-        CameraFocusPort<GhostHuntGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<GhostHuntGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

@@ -30,7 +30,7 @@ namespace sw
     class SW_API ListViewWidget : public PanelWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 줄 위젯 하나를 만듭니다(보이는 줄 수가 늘 때만 호출됩니다). */
         using RowFactoryDelegate = Delegate<unique_ptr<Widget>()>;
@@ -40,7 +40,6 @@ namespace sw
         ListViewWidget();
         ~ListViewWidget() override;
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 줄 높이의 하한을 지킵니다. */
         void synchronizeProperties() override;
 

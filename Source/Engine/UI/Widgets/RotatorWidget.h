@@ -25,13 +25,11 @@ namespace sw
     class SW_API RotatorWidget : public ChoiceButtonWidget
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
         /** @brief 접근성 역할은 선택기(스핀 버튼)이고 라벨은 가운데 정렬입니다. */
         RotatorWidget();
         ~RotatorWidget() override;
-
-        REFLECT_TYPE_INFO_OVERRIDE();
 
         /**
          * @brief 항목을 @p step 칸(-1 이전, +1 다음) 넘깁니다. 끝에서 반대쪽 끝으로 돌고, 아무것도 고르지 않았으면 처음(또는 끝)을 고릅니다.

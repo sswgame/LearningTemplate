@@ -77,9 +77,20 @@ namespace sw::reflect::attr
 #define ENUM( ... )                           \
     SW_REFLECT_ATTR_DEFERRED_OPEN( EnumKeys ) \
     __VA_ARGS__ SW_REFLECT_ATTR_DEFERRED_CLOSE
-#define PROPERTY( ... )                           \
+// `PROPERTY( Interface = I )` 의 값은 형식 이름이라 식으로 풀 수 없다 — 첫 키가 Interface 면 검사하지 않는다(키 · 값 검사는 ReflectionParser).
+#define SW_PROPERTY_FIRST( first, ... )  first
+#define SW_PROPERTY_SECOND( a, b, ... )  b
+#define SW_PROPERTY_PROBE_Interface      ~, 1,
+#define SW_PROPERTY_PASTE_PROBE( first ) SW_PROPERTY_PROBE_##first
+#define SW_PROPERTY_PICK( ... )          SW_PROPERTY_SECOND( __VA_ARGS__ )
+#define SW_PROPERTY_IS_PORT( first )     SW_PROPERTY_PICK( SW_PROPERTY_PASTE_PROBE( first ), 0, ~)
+#define SW_PROPERTY_CHECK_1( ... )
+#define SW_PROPERTY_CHECK_0( ... )                \
     SW_REFLECT_ATTR_DEFERRED_OPEN( PropertyKeys ) \
     __VA_ARGS__ SW_REFLECT_ATTR_DEFERRED_CLOSE
+#define SW_PROPERTY_CHECK_PASTE( flag ) SW_PROPERTY_CHECK_##flag
+#define SW_PROPERTY_CHECK( flag )       SW_PROPERTY_CHECK_PASTE( flag )
+#define PROPERTY( ... )                 SW_PROPERTY_CHECK( SW_PROPERTY_IS_PORT( SW_PROPERTY_FIRST( __VA_ARGS__, ~) ) )( __VA_ARGS__ )
 #define FUNCTION( ... )                         \
     SW_REFLECT_ATTR_STRICT_OPEN( FunctionKeys ) \
     __VA_ARGS__ SW_REFLECT_ATTR_STRICT_CLOSE

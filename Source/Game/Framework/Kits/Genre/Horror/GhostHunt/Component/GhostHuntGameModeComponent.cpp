@@ -44,7 +44,6 @@ namespace sw
         , _mansion{}
         , _listGhostEvent{}
         , _listMansionEvent{}
-        , _cameraFocusPort{}
     {
     }
 

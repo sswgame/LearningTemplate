@@ -43,9 +43,8 @@ namespace sw
     class SW_API ConfirmDialogViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         void apply( const ConfirmDialogDesc& desc );
 
     private:

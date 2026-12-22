@@ -41,7 +41,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         AsymmetricHorrorGameModeComponent();
         ~AsymmetricHorrorGameModeComponent() override;
@@ -151,6 +150,7 @@ namespace sw
         Countdown _killerRelease{};
 
     private:
-        CameraFocusPort<AsymmetricHorrorGameModeComponent> _cameraFocusPort;
+        PROPERTY( Interface = ICameraFocusSource )
+        CameraFocusPort<AsymmetricHorrorGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

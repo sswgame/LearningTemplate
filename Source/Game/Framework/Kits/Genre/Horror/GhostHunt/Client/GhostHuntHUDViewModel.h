@@ -22,9 +22,7 @@ namespace sw
     class SW_KIT_CLIENT_API GhostHuntHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 불을 켜야 할 남은 방 수입니다. */
         void setDarkRooms( int32 value );

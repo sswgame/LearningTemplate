@@ -27,6 +27,8 @@ namespace sw
 
         [[nodiscard]] bool hasError() const noexcept { return _bHasError == SW_TRUE; }
         [[nodiscard]] bool isBodyFound() const noexcept { return _bBodyFound == SW_TRUE; }
+        /** @brief 몸통이 `REFLECT_BODY( DevOnly )` 입니다. */
+        [[nodiscard]] bool isBodyDevOnly() const noexcept { return _bBodyDevOnly == SW_TRUE; }
 
         static bool isDerivedFromComponent( CXCursor cursor, const ParserConfig& config );
         /** @brief @p cursor 가 @p listBaseType(FQN · 짧은 이름 목록) 가운데 하나이거나 그 파생이면 true 입니다(컴포넌트 · 물리 훅 기반 판정이 같은 탐색을 쓴다). */
@@ -78,20 +80,19 @@ namespace sw
         [[nodiscard]] bool validateDevMethods() const;
         /** @brief 메서드의 이름 · 인자 타입을 적어 둡니다. FUNCTION 이 없어도 — `RepNotify` 처럼 애노테이션이 이름으로 가리킬 수 있다. */
         void recordMethodSignature( CXCursor cursor, const string& name );
-        /** @brief `REFLECT_INTERFACE` 표식 함수의 애노테이션(`REFLECT_INTERFACE;I,_port`)을 내보내기 한 줄로 모읍니다. */
-        void collectInterfaceExport( CXCursor cursor );
         /**
-         * @brief 인터페이스 선언(`REFLECT( Interface )`)과 내보내기 줄(`REFLECT_INTERFACE`)을 봅니다. 인터페이스는 데이터 멤버 · 기반 · 내보내기가 없어야 하고,
+         * @brief 인터페이스 선언(`REFLECT( Interface )`)과 포트(`PROPERTY( Interface )`)를 봅니다. 인터페이스는 데이터 멤버 · 기반 · 내보내기가 없어야 하고,
          *        내보내기는 같은 인터페이스를 두 번 적지 않으며 포트 멤버의 형식이 그 인터페이스를 이어야 합니다(포트 기반에서 정규 이름을 찾는다).
          */
         [[nodiscard]] bool validateInterfaces();
         /** @brief 데이터 멤버 하나의 상태 선언입니다(`PROPERTY` 의 인자가 정한다). */
         enum class StateDeclaration : uint8
         {
-            None = 0, ///< 적지 않았다
-            Property, ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
-            Custom,   ///< `PROPERTY( CustomState )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다
-            Transient ///< `PROPERTY( Transient )` — 싣지 않는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다(`classifyDevProperty`)
+            None = 0,  ///< 적지 않았다
+            Property,  ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
+            Custom,    ///< `PROPERTY( CustomState )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다
+            Transient, ///< `PROPERTY( Transient )` — 싣지 않는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다(`classifyDevProperty`)
+            Interface  ///< `PROPERTY( Interface = I )` — 인터페이스 포트. 칸이 아니고 개발 구성 칸도 없다
         };
         /** @brief 이 타입이 선언한 데이터 멤버 하나입니다(PROPERTY 여부와 무관). */
         struct CollectedField
@@ -150,6 +151,7 @@ namespace sw
         uint8                         _bHasError         : 1;
         uint8                         _bBusBody          : 1; ///< `kBusVersion` 멤버가 있다(서버 버스 본문 타입)
         uint8                         _bExported         : 1; ///< 레코드에 dllexport · dllimport · visibility 속성이 있다(모듈 내보내기 매크로)
-        [[maybe_unused]] uint8        _reserved          : 3;
+        uint8                         _bBodyDevOnly      : 1; ///< 몸통 지정자가 `DevOnly` 다
+        [[maybe_unused]] uint8        _reserved          : 2;
     };
 } // namespace sw

@@ -29,9 +29,8 @@ namespace sw
     class SW_KIT_CLIENT_API ServerPickerScreen : public UIModelScreen
     {
     public:
-        REFLECT_BODY();
+        REFLECT_BODY( Override );
 
-        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 서버를 골랐을 때 불립니다. 화면은 곧 닫힌다. */
         using ServerPickedDelegate = Delegate<void( const ServerListEntry& server )>;
 

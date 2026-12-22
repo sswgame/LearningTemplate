@@ -68,7 +68,7 @@ namespace sw
     class SW_API RigInstance
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         RigInstance();
         ~RigInstance();
         RigInstance( const RigInstance& )            = delete;

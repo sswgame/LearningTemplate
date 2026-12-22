@@ -115,7 +115,7 @@ namespace sw
     class SW_KIT_SERVER_API LoginLogic final : public IAccountDirectory
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         LoginLogic();
         ~LoginLogic() override;

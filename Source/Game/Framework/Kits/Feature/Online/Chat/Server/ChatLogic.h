@@ -134,7 +134,7 @@ namespace sw
     class SW_KIT_SERVER_API ChatLogic
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         static const ServiceRecordTable<ChatMessage>& getHistoryTable();                 ///< "chat_history" 이다
         static const ServiceIndexTable&               getHistoryIndexTable();            ///< "chat_history_expiry" 이다

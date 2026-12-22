@@ -48,7 +48,7 @@ namespace sw
     class SW_GAME_API CacheValue
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         CacheValue() = default;
 
         /** @brief 답이 든 값입니다(비교 후 쓰기의 기대 값으로 쓴다). */
@@ -124,7 +124,7 @@ namespace sw
     REFLECT( DevOnly )
     struct SW_GAME_API CacheRequest
     {
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         string         _key{};
         string         _member{};
         Duration       _ttl{};
@@ -182,7 +182,7 @@ namespace sw
     REFLECT( DevOnly )
     struct CacheReply
     {
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         vector<CacheScoredMember> _listMember{};
         uint64                    _requestID{ 0 };
         int64                     _integer{ 0 };
@@ -216,7 +216,7 @@ namespace sw
     REFLECT( DevOnly )
     struct CacheMessage
     {
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
         string _channel{};
 
     private:

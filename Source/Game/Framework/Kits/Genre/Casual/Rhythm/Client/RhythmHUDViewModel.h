@@ -22,9 +22,7 @@ namespace sw
     class SW_KIT_CLIENT_API RhythmHUDViewModel : public UIViewModel
     {
     public:
-        REFLECT_BODY();
-
-        REFLECT_TYPE_INFO_OVERRIDE();
+        REFLECT_BODY( Override );
 
         /** @brief 점수입니다. */
         void setScore( int32 score );

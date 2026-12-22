@@ -46,7 +46,7 @@ namespace sw
     class SW_API RenderViewScheduler
     {
     public:
-        REFLECT_DEV_BODY();
+        REFLECT_BODY( DevOnly );
 
         /** @brief 뷰 후보 하나입니다. */
         struct Candidate
