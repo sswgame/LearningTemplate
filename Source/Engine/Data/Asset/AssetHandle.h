@@ -92,7 +92,7 @@ namespace sw
          *        `CallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Worker` 를 이 자리에서 실행합니다(`canLoadOnWorker`). 결정적 실행도 그렇다(`AssetManager::launchLoadJob`).
          * @details 태스크는 이 로드 작업을 `shared_ptr` 로 쥐므로 핸들이 먼저 사라져도 해제된 로드 작업에 쓰지 않습니다.
          *          동기 API(`acquire` · `loadPrefab`)는 `CallingThread` 로 로드 작업을 만들어 그 자리에서 읽는다. 워커에 맡겼다가 곧바로 기다리면 태스크가 하나
-         *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아닌 워커에서 나와 누가 낸 오류인지 가려지지 않는다.
+         *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아닌 워커에서 나온다.
          *          로드 작업과 진행 중 표는 같으므로 그 사이 같은 경로를 비동기로 요청한 쪽은 같은 로드를 받는다.
          */
         static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement );
