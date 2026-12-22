@@ -84,4 +84,37 @@ SW_TEST_CASE( BitStreamWireTest, ExpectedBytesReadBackTheFixedInput )
     SW_EXPECT_FALSE( reader.hasFailed() );
 }
 
+/**
+ * @brief [BitStreamWireTest] 정렬 안 된 긴 바이트 쓰기 · 읽기가 한 바이트씩 한 것과 같다
+ */
+SW_TEST_CASE( BitStreamWireTest, UnalignedBytesMatchByteByByte )
+{
+    constexpr uint8 kArrByte[] = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB };
+    constexpr int32 kByteCount = static_cast<int32>( sizeof( kArrByte ) );
+
+    sw::BitWriter writer;
+    sw::BitWriter expected;
+    writer.writeBits( 0x5, 3 );
+    expected.writeBits( 0x5, 3 );
+    writer.writeBytes( kArrByte, kByteCount );
+    for ( const uint8 byte : kArrByte )
+    {
+        expected.writeBits( byte, 8 );
+    }
+    SW_REQUIRE_EQUAL( expected.getBytes().size(), writer.getBytes().size() );
+    for ( size_t index = 0; index < writer.getBytes().size(); ++index )
+    {
+        SW_EXPECT_EQUAL( static_cast<uint32>( expected.getBytes()[index] ), static_cast<uint32>( writer.getBytes()[index] ) );
+    }
+
+    sw::BitReader reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
+    SW_EXPECT_EQUAL( 0x5u, reader.readBits( 3 ) );
+    uint8 arrRead[sizeof( kArrByte )]{};
+    SW_REQUIRE_TRUE( reader.readBytes( arrRead, kByteCount ) );
+    for ( int32 index = 0; index < kByteCount; ++index )
+    {
+        SW_EXPECT_EQUAL( static_cast<uint32>( kArrByte[index] ), static_cast<uint32>( arrRead[index] ) );
+    }
+}
+
 SW_TEST_FILE_END()

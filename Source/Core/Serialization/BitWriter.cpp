@@ -233,7 +233,16 @@ namespace sw
             _bitCount += byteCount * 8;
             return;
         }
-        for ( int32 index = 0; index < byteCount; ++index )
+        // 경계가 아니면 4 바이트씩 모아 보낸다. x64 · ARM64 는 리틀 엔디언이라 메모리 순서가 비트 순서와 같다.
+        constexpr int32 kWordByteCount = static_cast<int32>( sizeof( uint32 ) );
+        int32           index          = 0;
+        for ( ; index + kWordByteCount <= byteCount; index += kWordByteCount )
+        {
+            uint32 word = 0;
+            std::memcpy( &word, pData + index, sizeof( word ) );
+            writeBits( word, BitMath::kMaxBitsPerCall );
+        }
+        for ( ; index < byteCount; ++index )
         {
             writeBits( pData[index], 8 );
         }
@@ -498,7 +507,14 @@ namespace sw
             _bitPosition += byteCount * 8;
             return true;
         }
-        for ( int32 index = 0; index < byteCount; ++index )
+        constexpr int32 kWordByteCount = static_cast<int32>( sizeof( uint32 ) );
+        int32           index          = 0;
+        for ( ; index + kWordByteCount <= byteCount; index += kWordByteCount )
+        {
+            const uint32 word = readBits( BitMath::kMaxBitsPerCall );
+            std::memcpy( pOutData + index, &word, sizeof( word ) );
+        }
+        for ( ; index < byteCount; ++index )
         {
             pOutData[index] = static_cast<uint8>( readBits( 8 ) );
         }
