@@ -111,7 +111,7 @@ namespace sw
         // 데이터(씬 파일)의 값은 인스펙터 범위를 거치지 않는다 — uint16 으로 잘리면 다른 포트가 열린다.
         if ( _port < 0 || _port > kMaxPort )
         {
-            SW_LOG_ERROR_ID( "LiveLinkFace.PortOutOfRange", "Live Link Face port %# is outside 0..%#", _port, kMaxPort );
+            SW_LOG_ERROR_ID( "LiveLinkFace.PortOutOfRange", "Live Link Face 포트 %# 는 0..%# 밖이다", _port, kMaxPort );
             return;
         }
         _transport = make_unique<UDPNetTransport>();

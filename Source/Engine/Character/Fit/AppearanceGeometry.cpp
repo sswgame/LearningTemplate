@@ -387,7 +387,7 @@ namespace sw
     {
         outGeometry.clear();
         // 아래는 인덱스와 모프 델타를 정점 번호로 바로 읽는다
-        if ( SW_ENSURE( source.isValid(), "AppearanceGeometry::extractTriangles: source arrays do not match" ) == false )
+        if ( SW_ENSURE( source.isValid(), "AppearanceGeometry::extractTriangles: 원본의 배열 길이 · 인덱스가 맞지 않는다" ) == false )
             return;
         outGeometry._listGroupName   = source._listGroupName;
         const uint32   vertexCount   = source.getVertexCount();
@@ -474,7 +474,7 @@ namespace sw
 
     void AppearanceGeometry::appendGeometry( AppearanceGeometry& inoutTarget, const AppearanceGeometry& source, uint16 trianglePart )
     {
-        if ( SW_ENSURE( source.isValid(), "AppearanceGeometry::appendGeometry: source arrays do not match" ) == false )
+        if ( SW_ENSURE( source.isValid(), "AppearanceGeometry::appendGeometry: 원본의 배열 길이 · 인덱스가 맞지 않는다" ) == false )
             return;
         const uint32 baseVertex        = inoutTarget.getVertexCount();
         const uint32 sourceVertexCount = source.getVertexCount();

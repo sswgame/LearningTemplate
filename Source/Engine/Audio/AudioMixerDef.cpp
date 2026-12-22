@@ -186,7 +186,7 @@ namespace sw
                 if ( parameterIndex.has_value() == false )
                     context.addError( "AudioMixerDef.SnapshotChangesGraphDoes", "snapshot '%#' changes '%#.%#.%#' that the graph does not have", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
                 else if ( pTypeInfo->_pParameter[*parameterIndex]._bGraphOnly )
-                    context.addError( "AudioMixerDef.SnapshotChangesGraphOnly", "snapshot '%#' changes '%#.%#.%#' that only the graph data may set (it reallocates)", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
+                    context.addError( "AudioMixerDef.SnapshotChangesGraphOnly", "스냅샷 '%#' 가 그래프 데이터만 정하는 '%#.%#.%#' 를 바꾼다(버퍼를 다시 잡는 값)", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
             }
         }
     }
