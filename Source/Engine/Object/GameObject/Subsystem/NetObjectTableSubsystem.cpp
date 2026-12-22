@@ -121,8 +121,7 @@ namespace sw
 
     size_t NetObjectTableSubsystem::findSceneIndex( NetObjectID netID ) const
     {
-        const auto it = std::lower_bound( _listScene.begin(), _listScene.end(), netID, []( const Entry& entry, NetObjectID id )
-        { return entry._netID < id; } );
+        const auto it = VectorUtil::lowerBoundBy<&Entry::_netID>( _listScene, netID );
         return ( it != _listScene.end() && it->_netID == netID ) ? static_cast<size_t>( it - _listScene.begin() ) : _listScene.size();
     }
 

@@ -211,16 +211,6 @@ namespace sw
         (void)pUI->getInputRouter().getFocusManager().setFocus( tree, _listRow.front()._value );
     }
 
-    Widget* OptionsMenuScreen::findRowValueWidget( const hashed_string& settingID ) const
-    {
-        for ( const RowEntry& row : _listRow )
-        {
-            if ( row._settingID == settingID )
-                return getTree().findWidgetByID( row._value );
-        }
-        return nullptr;
-    }
-
     void OptionsMenuScreen::apply()
     {
         if ( _pSettings == nullptr )

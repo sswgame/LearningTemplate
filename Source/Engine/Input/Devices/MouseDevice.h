@@ -107,8 +107,6 @@ namespace sw
          */
         float32 getSmoothing() const { return _smoothingFactor; }
         void    setSmoothing( float32 factor ) { _smoothingFactor = factor < 0.0f ? 0.0f : ( factor > 0.99f ? 0.99f : factor ); }
-        /** @brief 스무딩 설정값을 시간 상수(초)로 바꾼 값입니다. 스무딩이 꺼져 있으면 0 입니다. */
-        float32 getSmoothingTimeConstant() const;
         /**
          * @brief 가속 지수입니다. 1 이면 가속하지 않습니다.
          * @details 속도를 `kSmoothingReferenceSeconds` 당 픽셀로 측정한 값 s 가 1 보다 크면 이동에 s^( power - 1 ) 을 곱한다.

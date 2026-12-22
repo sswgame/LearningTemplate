@@ -3,6 +3,7 @@
 #include "Engine/Localization/CultureInfo.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -307,8 +308,7 @@ namespace sw
         SW_ASSERT( _listDigit.size() == kDigitCount && "the culture table reads exactly ten digits per numbering system" );
         for ( const utf8 character : asciiDigits )
         {
-            const bool bDigit = '0' <= character && character <= '9';
-            if ( bDigit )
+            if ( CharUtil::isDigit( character ) )
                 inoutText.append( _listDigit[static_cast<size_t>( character - '0' )] );
             else
                 inoutText.push_back( character );
@@ -471,8 +471,7 @@ namespace sw
                 CultureInfoInternal::appendQuotedLiteral( text, pattern, position );
                 continue;
             }
-            const bool bLetter = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' );
-            if ( bLetter == false )
+            if ( CharUtil::isAlpha( character ) == false )
             {
                 text.push_back( character );
                 ++position;

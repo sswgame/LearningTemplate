@@ -209,8 +209,6 @@ namespace sw
         /** @brief `applyPending` 이 저장할 경로입니다. 비면 저장하지 않습니다(테스트와 헤드리스). 초기화 전에 정하면(기동 확장) 초기화가 그 자리를 읽고 쓴다. */
         void                setUserFilePath( const AbsolutePath& filePath ) { _userFilePath = filePath; }
         const AbsolutePath& getUserFilePath() const { return _userFilePath; }
-        /** @brief 사용자 파일을 읽었는지(첫 실행이 아닌지) 반환합니다. */
-        bool hasLoadedUserFile() const { return _bUserFileLoaded; }
         /**
          * @brief 사용자 폴더의 설정 파일 경로입니다. Windows 는 `%LOCALAPPDATA%/SWEngine/<game>/usersettings.json` 이고,
          *        Linux 는 `$XDG_CONFIG_HOME`(없으면 `~/.config`)`/swengine/<game>/usersettings.json` 입니다. 사용자 폴더를 모르면 `Saved/<game>/` 를 씁니다(`UserDataPath::getConfigFolder`).
@@ -273,8 +271,6 @@ namespace sw
         bool hasPendingChanges() const;
         /** @brief 이 플랫폼에서 쓰고 의존 조건(`enabledWhen`)을 모두 만족하면 true 입니다(메뉴가 회색으로 보일지). */
         bool isSettingEnabled( const hashed_string& settingID ) const;
-        /** @brief 이 플랫폼에서 쓰는 설정이면 true 입니다. */
-        bool isSettingAvailable( const hashed_string& settingID ) const;
 
         // ------------------------------------------------------------------------------
         // 5) 적용, 되돌리기, 기본값, 확인 카운트다운
@@ -401,8 +397,7 @@ namespace sw
         UserSettingsFileContent                 _carriedFile; ///< 읽은 사용자 파일에서 이 빌드가 모르는 키 · 주인입니다. 저장이 원문 그대로 다시 쓴다.
         UserSettingEventDelegate                _onEvent;
         AbsolutePath                            _userFilePath;
-        RealCountdown                           _confirm; ///< 확인 대기 남은 시간입니다(메뉴가 게임을 멈춰도 흐르는 실제 시간).
-        uint8                                   _bUserFileLoaded : 1;
+        RealCountdown                           _confirm;                ///< 확인 대기 남은 시간입니다(메뉴가 게임을 멈춰도 흐르는 실제 시간).
         uint8                                   _bStartupApplied : 1;    ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
         vector<DataPath EngineDefaultAssets::*> _listStartupSchemaField; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
         vector<ScalabilityPresetValue>          _listStageBaseline;      ///< 자동화 단계 경계의 기준 확정 값(`captureStageBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다

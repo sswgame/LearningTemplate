@@ -62,17 +62,9 @@ namespace sw
         void onTreeRebuilt() override;
 
         uint32 getTabCount() const { return static_cast<uint32>( _listCategory.size() ); }
-        uint32 getSelectedTab() const { return _selectedTab; }
         /** @brief 탭 @p index 를 선택합니다. 행을 다시 만들고(탐색 방식이면 첫 행에 포커스) 탭 버튼의 `selected` 클래스를 옮깁니다. */
         void   selectTab( uint32 index );
         uint32 getRowCount() const { return static_cast<uint32>( _listRow.size() ); }
-        /** @brief 행 @p index 의 설정 id 입니다. */
-        const hashed_string& getRowSetting( uint32 index ) const { return _listRow[index]._settingID; }
-        /** @brief 설정 @p settingID 행의 값 위젯(`Value`)입니다. 지금 탭에 없으면 nullptr 입니다. */
-        Widget* findRowValueWidget( const hashed_string& settingID ) const;
-        /** @brief 이 메뉴가 연 확인 창(카운트다운, 변경 확인, 키 받기)입니다. 없으면 무효입니다. */
-        UIScreenHandle getPromptScreen() const { return _promptScreen; }
-
         /** @brief 보류 값을 적용합니다(확인 대기면 카운트다운 창). */
         void apply();
         /** @brief 닫기를 요청합니다. 보류 값이 있으면 "적용, 버리기, 취소" 창을 열고, 없으면 닫습니다. */

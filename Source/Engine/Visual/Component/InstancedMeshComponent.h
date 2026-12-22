@@ -102,8 +102,6 @@ namespace sw
         const string& getMaterialPath() const { return _materialPath.path(); }
         /** @brief 그릴 메시 구간입니다(비면 메시 전체). */
         hashed_string getSectionName() const { return _sectionName; }
-        /** @brief 배치를 지었으면 true 입니다(메시가 오기 전 · 등록 전에는 false). */
-        bool isBatchBuilt() const { return _pBatch != nullptr; }
         /** @brief 합칠 부품입니다(셀 나누기가 쓴 HLOD 대리). 비었으면 `_meshID` 하나를 그린다. */
         const vector<HLODMeshPart>& getParts() const { return _listPart; }
         /** @brief 부품을 합친 메시를 그리는 HLOD 대리이면 true 입니다. */

@@ -3,6 +3,7 @@
 #include "Engine/Network/HTTPMessageParser.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/map.h"
 #include "Core/Encoding/PercentUtil.h"
@@ -170,8 +171,7 @@ namespace sw
             return nullopt;
         for ( size_t index = 0; index < kShape.size(); ++index )
         {
-            const bool bDigit   = '0' <= text[index] && text[index] <= '9';
-            const bool bMatched = kShape[index] == '_' || ( kShape[index] == 'd' ? bDigit : text[index] == kShape[index] );
+            const bool bMatched = kShape[index] == '_' || ( kShape[index] == 'd' ? CharUtil::isDigit( text[index] ) : text[index] == kShape[index] );
             if ( bMatched == false )
                 return nullopt;
         }

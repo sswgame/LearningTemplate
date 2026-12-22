@@ -42,7 +42,6 @@ namespace sw
         , _onEvent{}
         , _userFilePath{}
         , _confirm{}
-        , _bUserFileLoaded{ SW_FALSE }
         , _bStartupApplied{ SW_FALSE }
         , _listStartupSchemaField{}
         , _listStageBaseline{}
@@ -66,7 +65,6 @@ namespace sw
         _onEvent.removeAll();
         _userFilePath = {};
         _confirm.clear();
-        _bUserFileLoaded = SW_FALSE;
         _bStartupApplied = SW_FALSE;
     }
 
@@ -269,7 +267,6 @@ namespace sw
             refreshScalabilityGroup( group, true );
         }
 
-        _bUserFileLoaded = SW_TRUE;
         broadcast( {}, UserSettingEventKind::Loaded );
         return UserSettingsFileReadResult::Read;
     }
@@ -599,12 +596,6 @@ namespace sw
     {
         const optional<uint32> settingIndex = findIndex( settingID );
         return settingIndex.has_value() && isEnabledAt( *settingIndex );
-    }
-
-    bool UserSettingsSubsystem::isSettingAvailable( const hashed_string& settingID ) const
-    {
-        const optional<uint32> settingIndex = findIndex( settingID );
-        return settingIndex.has_value() && isAvailableAt( *settingIndex );
     }
 
     // ------------------------------------------------------------------------------

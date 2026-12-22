@@ -440,9 +440,7 @@ namespace sw
         bool       bAnySuspect = false;
         const auto isChanged   = [&listChanged]( const string& assetID )
         {
-            const auto it = std::lower_bound( listChanged.begin(), listChanged.end(), assetID, []( const AssetDigestEntry& changed, const string& id )
-            { return changed._assetID < id; } );
-            return it != listChanged.end() && it->_assetID == assetID;
+            return VectorUtil::findSortedBy<&AssetDigestEntry::_assetID>( listChanged, assetID ) != nullptr;
         };
         const size_t firstNew = outListMismatch.size();
         for ( auto& [peer, mapLine] : _pTable->_mapPeer )

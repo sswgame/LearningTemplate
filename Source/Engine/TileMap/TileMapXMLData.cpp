@@ -179,8 +179,10 @@ namespace sw
             static void readTiles( const XMLNode& tiles, TileMapXMLData& data, size_t count, bool& inoutValid, ValidationContext& context )
             {
                 int32 index{ 0 };
-                for ( XMLNode tileNode = tiles.findChild( "t" ); tileNode && index < static_cast<int32>( count ); tileNode = tileNode.findNextSibling( "t" ), ++index )
+                for ( const XMLNode tileNode : tiles.children( "t" ) )
                 {
+                    if ( index >= static_cast<int32>( count ) )
+                        break;
                     const size_t elementIndex = static_cast<size_t>( index );
                     inoutValid                = tileNode.reportUnknownAttributes( kArrKnownTileAttribute, context, &isFlagLayerAttribute ) && inoutValid;
                     for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
@@ -194,6 +196,7 @@ namespace sw
                     TileMapXMLData::Visual tileVisual{};
                     readTileVisual( tileNode, index, bEncounter, bWalkable, bPassThrough, context, tileVisual, inoutValid );
                     data._listVisual[elementIndex] = tileVisual;
+                    ++index;
                 }
             }
 
@@ -248,9 +251,8 @@ namespace sw
                 const bool bKnownChildren            = tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, context );
                 if ( ( bKnownChildren && bKnownAttributes ) == false )
                     return false;
-                data._tileSetPath     = layerParams._tileSet.path();
-                const XMLNode palette = tileLayer.findChild( "palette" );
-                for ( XMLNode entry = palette.isValid() ? palette.findChild( "b" ) : XMLNode{}; entry; entry = entry.findNextSibling( "b" ) )
+                data._tileSetPath = layerParams._tileSet.path();
+                for ( const XMLNode entry : tileLayer.findChild( "palette" ).children( "b" ) )
                 {
                     auto [entryParams, bEntryParamsRead] = XMLFields::readProperties<TilePaletteEntryParams>( entry, context );
                     if ( bEntryParamsRead == false )
@@ -265,7 +267,7 @@ namespace sw
             /** @brief `<dataLayers>` 의 `<layer>` 를 읽습니다. 이름 · 기본값 필수, 이름은 겹치지 않고, 값 수 = 셀 수. 하나라도 어긋나면 false 입니다(모자란 칸을 기본값으로 메우지 않는다). */
             [[nodiscard]] static bool readDataLayers( const XMLNode& dataLayers, TileMapXMLData& data, size_t count, ValidationContext& context )
             {
-                for ( XMLNode layerNode = dataLayers.isValid() ? dataLayers.findChild( "layer" ) : XMLNode{}; layerNode; layerNode = layerNode.findNextSibling( "layer" ) )
+                for ( const XMLNode layerNode : dataLayers.children( "layer" ) )
                 {
                     auto [params, bPropertiesRead] = XMLFields::readProperties<TileDataLayerParams>( layerNode, context ); // 이름 · 기본값 필수는 PROPERTY
                     const bool bHeaderValid        = bPropertiesRead && params._name.empty() == false && data.findDataLayer( params._name ).has_value() == false;

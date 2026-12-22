@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -486,7 +487,7 @@ namespace sw
             address._contentHash = rest.substr( 0, kContentHashLength );
             text                 = rest.substr( kContentHashLength + 1 );
             const bool bHex      = std::all_of( address._contentHash.begin(), address._contentHash.end(), []( utf8 character )
-                 { return ( '0' <= character && character <= '9' ) || ( 'a' <= character && character <= 'f' ); } );
+                 { return CharUtil::isLowerHexDigit( character ); } );
             if ( bHex == false )
                 return nullopt;
         }

@@ -140,8 +140,6 @@ namespace sw
 
         /** @brief 등록된 씬의 물리입니다(등록 전이면 nullptr). */
         ScenePhysicsSubsystem* getScenePhysics() const { return _pScenePhysics; }
-        /** @brief 이 컴포넌트의 단계입니다. */
-        PhysicsComponentPhase getPhysicsPhase() const { return _phase; }
         /** @brief 고정 스텝 그룹 안의 단계입니다(바디 Early → 관절 Normal → 캐릭터 Late — `FixedStepTickList` 의 차례). */
         TickPhase getFixedStepPhase() const;
         /**

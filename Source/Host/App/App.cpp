@@ -699,14 +699,9 @@ namespace sw
 
     bool App::onWindowMessage( const NativeWindowEvent& event )
     {
-        // 사람 입력은 버리기 전에 센다(데모 재생의 "손대면 멈춤"). 무인 자동화는 사람의 마우스와 키보드 입력을 여기서 버린다. 에디터(ImGui)와 게임 입력 둘 다에 닿지 않는다.
-        if ( engine::isEveryEngineSubsystemBound() )
-        {
-            InputSubsystem& inputManager = engine::getSubsystem<InputSubsystem>();
-            inputManager.recordNativeEvent( event );
-            if ( inputManager.shouldDropNativeEvent( event ) )
-                return false;
-        }
+        // 무인 자동화는 사람의 마우스와 키보드 입력을 여기서 버린다. 에디터(ImGui)와 게임 입력 둘 다에 닿지 않는다.
+        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<InputSubsystem>().shouldDropNativeEvent( event ) )
+            return false;
 
         // 이벤트를 호스트 모듈(에디터 ImGui)에 먼저 보낸다.
         GameHostLoop* const pHostLoop         = getHostLoop();

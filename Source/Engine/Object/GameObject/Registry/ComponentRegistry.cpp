@@ -110,8 +110,7 @@ namespace sw
         if ( found == pBucket->_mapComponentToSerial.end() )
             return;
         // 순서를 지키며 뺀다 — 모두 도는 순회의 차례가 실행마다 같다. 순번이 오름차순이라 자리는 이분 검색이고, 뒤쪽은 바이트로 당긴다.
-        const auto itEntry = std::lower_bound( pBucket->_listEntry.begin(), pBucket->_listEntry.end(), found->second, []( const Entry& entry, uint64 serial )
-        { return entry._serial < serial; } );
+        const auto itEntry = VectorUtil::lowerBoundBy<&Entry::_serial>( pBucket->_listEntry, found->second );
         pBucket->_listEntry.erase( itEntry );
         pBucket->_mapComponentToSerial.erase( found );
     }

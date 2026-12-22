@@ -264,15 +264,6 @@ namespace sw
         return ( pArrWord[slot >> 6].fetch_and( ~bit, std::memory_order_acq_rel ) & bit ) != 0u;
     }
 
-    void PrimitiveRegistry::storeWordBit( atomic<uint64>* pArrWord, uint32 slot, bool bDirty )
-    {
-        const uint64 bit = static_cast<uint64>( 1 ) << ( slot & 63u );
-        if ( bDirty )
-            pArrWord[slot >> 6].fetch_or( bit, std::memory_order_acq_rel );
-        else
-            pArrWord[slot >> 6].fetch_and( ~bit, std::memory_order_acq_rel );
-    }
-
     PrimitiveRegistry::~PrimitiveRegistry()
     {
         for ( const BatchSlot& batch : _listInstanceBatch )

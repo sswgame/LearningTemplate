@@ -1482,11 +1482,6 @@ namespace sw
         return true;
     }
 
-    bool WaylandWindow::supportsFractionalScale() const
-    {
-        return _pState->_pFractionalScaleManager != nullptr;
-    }
-
     bool WaylandWindow::supportsPointerLock() const
     {
         return _pState->_pPointerConstraints != nullptr && _pState->_pRelativePointerManager != nullptr && _pState->_pPointer != nullptr;

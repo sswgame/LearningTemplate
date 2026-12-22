@@ -942,10 +942,10 @@ namespace sw
             static void forEachElement( const XMLNode& child, const PropertyInfo& /*prop*/, const TVisit& visit )
             {
                 size_t elementIndex{ 0 };
-                for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling(), ++elementIndex )
+                for ( const XMLNode item : child.children() )
                 {
                     const utf8* const pTagName = item.getName();
-                    visit( elementIndex, item, StringUtil::isNullOrEmpty( pTagName ) ? nullptr : PropertyConstraints::findWrittenType( pTagName ) );
+                    visit( elementIndex++, item, StringUtil::isNullOrEmpty( pTagName ) ? nullptr : PropertyConstraints::findWrittenType( pTagName ) );
                 }
             }
         };

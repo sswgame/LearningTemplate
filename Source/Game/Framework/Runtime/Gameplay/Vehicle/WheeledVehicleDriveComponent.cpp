@@ -8,6 +8,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Component/WheeledVehicleComponent.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -27,12 +28,12 @@ namespace sw
         _handBrakeIndex = PawnComponent::findOwnerButton( *this, _handBrakeButton );
     }
 
-    WheeledVehicleDriveInput WheeledVehicleDriveComponent::toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed,
-                                                                       optional<int32> handBrakeIndex )
+    VehicleDriverInput WheeledVehicleDriveComponent::toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed,
+                                                                 optional<int32> handBrakeIndex )
     {
-        const float2             localMove = intent.computeLocalMove( carForward );
-        const float32            pedal     = localMove._y;
-        WheeledVehicleDriveInput input{};
+        const float2       localMove = intent.computeLocalMove( carForward );
+        const float32      pedal     = localMove._y;
+        VehicleDriverInput input{};
         input._right     = localMove._x;
         input._handBrake = intent.isDown( std::move( handBrakeIndex ) ) ? 1.0f : 0.0f;
         if ( pedal < 0.0f && forwardSpeed > reverseSpeed )
@@ -51,8 +52,7 @@ namespace sw
         const bool               bMissingCarParts = pPawn == nullptr || pVehicle == nullptr || pRoot == nullptr;
         if ( bMissingCarParts )
             return;
-        const float3                   forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() );
-        const WheeledVehicleDriveInput input   = toCarInput( pPawn->getIntent(), forward, pVehicle->getVehicleState()._forwardSpeed, _reverseSpeed, _handBrakeIndex );
-        pVehicle->setDriverInput( input._forward, input._right, input._brake, input._handBrake );
+        const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() );
+        pVehicle->setDriverInput( toCarInput( pPawn->getIntent(), forward, pVehicle->getVehicleState()._forwardSpeed, _reverseSpeed, _handBrakeIndex ) );
     }
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Engine/Text/RichTextParser.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/MarkupToken.h"
@@ -72,16 +73,11 @@ namespace sw
             {
                 if ( value.empty() )
                     return false;
-                const utf8 first  = value.front();
-                const bool bLower = 'a' <= first && first <= 'z';
-                const bool bUpper = 'A' <= first && first <= 'Z';
-                if ( bLower == false && bUpper == false )
+                if ( CharUtil::isAlpha( value.front() ) == false )
                     return false;
                 for ( const utf8 character : value )
                 {
-                    const bool bAllowed = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
-                                          character == '_' || character == '.' || character == '-';
-                    if ( bAllowed == false )
+                    if ( CharUtil::isAlphaNumeric( character ) == false && CharUtil::isAnyOf( character, "_.-" ) == false )
                         return false;
                 }
                 return true;

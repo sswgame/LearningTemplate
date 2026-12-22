@@ -91,13 +91,6 @@ namespace sw
         return float2{ static_cast<float32>( _delta._x ), static_cast<float32>( _delta._y ) };
     }
 
-    float32 MouseDevice::getSmoothingTimeConstant() const
-    {
-        if ( _smoothingFactor <= 0.0f )
-            return 0.0f;
-        return -kSmoothingReferenceSeconds / MathUtil::log( _smoothingFactor );
-    }
-
     void MouseDevice::onFrameBegin( [[maybe_unused]] float32 deltaTime )
     {
         _buttons.clearEdges();

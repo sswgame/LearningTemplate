@@ -153,8 +153,6 @@ namespace sw
         float2  getRightStick() const { return _rightStick; }
         float32 getLeftTrigger() const { return _leftTrigger; }
         float32 getRightTrigger() const { return _rightTrigger; }
-        float32 getLeftMotorVibration() const { return _leftMotorSpeed; }
-        float32 getRightMotorVibration() const { return _rightMotorSpeed; }
 
         /** @brief 두 모터(왼쪽 저주파 · 오른쪽 고주파)의 세기를 지금 값으로 둡니다. 하드웨어가 연결돼 있으면 백엔드가 장치에 보냅니다. */
         bool setVibration( float32 leftMotor, float32 rightMotor );

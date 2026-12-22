@@ -22,10 +22,10 @@ namespace sw
 
     WheeledVehicleComponent::~WheeledVehicleComponent() = default;
 
-    void WheeledVehicleComponent::setDriverInput( float32 forward, float32 right, float32 brake, float32 handBrake )
+    void WheeledVehicleComponent::setDriverInput( const VehicleDriverInput& driverInput )
     {
-        _inputSlot.edit( [&]( VehicleDriverInput& input )
-        { input = VehicleDriverInput{ forward, right, brake, handBrake }; } );
+        _inputSlot.edit( [&driverInput]( VehicleDriverInput& input )
+        { input = driverInput; } );
     }
 
     PhysicsVehicleState WheeledVehicleComponent::getVehicleState() const

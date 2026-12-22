@@ -92,8 +92,6 @@ namespace sw
         float3 computeCellCenter( int32 x, int32 y ) const;
         /** @brief 병합된 충돌 사각형(칸 단위)입니다. */
         const vector<TileRect>& getSolidRects() const { return _listSolidRect; }
-        /** @brief 외곽선 토막(칸 꼭짓점 단위)입니다. */
-        const vector<TileEdge>& getOutlineEdges() const { return _listOutlineEdge; }
         /** @brief 외곽선 토막을 월드 (x0, y0, x1, y1) 로 옮깁니다. 바깥쪽 방향은 @p outListOutward 에 같은 순서로 넣습니다. */
         void computeWorldOutline( vector<float4>& outListSegment, vector<float2>& outListOutward ) const;
         /** @brief 칸마다 이동 비용(`NavGrid` 와 같은 값)을 만듭니다. */

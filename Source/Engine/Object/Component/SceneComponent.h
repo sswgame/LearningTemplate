@@ -292,8 +292,6 @@ namespace sw
          *          붙이거나 떼면(`attachToComponent`, `detachFromComponent`) 이 참조를 버린다.
          */
         void keepUnresolvedAttach( const SceneAttachReference& reference );
-        /** @brief 남겨 둔(찾지 못한) 부착 참조가 있으면 true 입니다. */
-        bool hasUnresolvedAttach() const { return _unresolvedAttach != nullptr; }
 
     protected:
         /**

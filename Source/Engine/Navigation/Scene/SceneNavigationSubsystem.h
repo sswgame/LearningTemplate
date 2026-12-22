@@ -258,8 +258,6 @@ namespace sw
         const INavMesh* findNavMesh( const hashed_string& agentType ) const;
         /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
         INavCrowd* findCrowd( const hashed_string& agentType ) const;
-        /** @brief 마지막 전체 베이크(또는 쿠킹본 읽기)의 숫자입니다. */
-        const NavMeshBakeStats* findBakeStats( const hashed_string& agentType ) const;
         /**
          * @brief 에이전트 종류의 내비메시를 마련하고(`ensureNavMesh`) 쿠킹본 항목(해시 · 경계 · 타일)을 채웁니다. 게임 스레드에서만 — 쿠킹(`SceneNavigationCooker`)이 씁니다.
          * @return 마련하지 못했으면 false 입니다.

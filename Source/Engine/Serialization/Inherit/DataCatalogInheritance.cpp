@@ -445,9 +445,9 @@ namespace sw
             return true; // 깨진 글은 읽는 쪽이 자기 오류로 알린다
         const XMLNode root      = doc.getRoot();
         bool          bHasBases = root.hasAttribute( DataInheritance::kBaseAttribute );
-        for ( XMLNode child = root.findChild(); child.isValid() && bHasBases == false; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
-            bHasBases = child.hasAttribute( DataInheritance::kBaseAttribute );
+            bHasBases = bHasBases || child.hasAttribute( DataInheritance::kBaseAttribute );
         }
         if ( bHasBases == false )
             return true;
