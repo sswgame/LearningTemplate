@@ -8496,7 +8496,7 @@
     "readDetachedDocument": "loadDetachedDocument — loadFromDetachedText 꼴, read 는 바이트 스트림",
     "finishSwapchainOutput": "copyCaptureAndDrawDevOverlay — 캡처를 화면 · 사진으로 옮기고 개발 겹치기를 그린다, finish 는 게임 흐름",
     "prepareOutputHistoryRead": "transitionOutputHistoryForRead — 지난 기록을 셰이더 읽기 상태로 옮기고 번호를 돌려준다",
-    "requireMaterialIndex": "findMaterialIndex — optional 을 돌려주고 멈추지 않는다, require 는 멈춤",
+    "requireMaterialIndex": "PhysicsSettings::resolveMaterial — 고른 칸의 `_listMaterial` 안 위치가 번호다",
     "readJointPosition": "getSceneJointPosition — 물리 씬에서 지금 값을 얻는다, read 는 스트림",
     "makeScreenshotPathNow": "reserveScreenshotPath — 빈 파일을 만들어 이름을 선점한다, make 는 부작용 없는 값",
     "pushSource": "appendSource — 스택 · 큐 밖의 push 는 쓰지 않는다",
