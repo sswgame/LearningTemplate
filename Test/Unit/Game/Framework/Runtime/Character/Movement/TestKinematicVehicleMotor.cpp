@@ -213,6 +213,36 @@ SW_TEST_CASE( KinematicVehicleMotorTest, GripScaleKeepsSideSlip )
     SW_EXPECT_NEAR( 4.0f, runSide( 1.0f, false ), 1.0e-3f );
 }
 
+/** @brief [KinematicVehicleMotorTest] 결함: 드리프트를 놓아 생긴 미니터보의 부스트 임펄스를 같은 걸음의 속도 재구성이 버렸다 */
+SW_TEST_CASE( KinematicVehicleMotorTest, MiniTurboImpulseSurvivesTheReleaseStep )
+{
+    const auto runRelease = []( float32 impulse )
+    {
+        KinematicVehicleSettings settings;
+        settings._boost._impulse = impulse;
+        KinematicVehicleMotor motor;
+        motor.setSettings( settings );
+        motor.reset( float3{}, 0.0f );
+        motor.setVelocity( float3{ 0.0f, 0.0f, 20.0f } );
+        KinematicVehicleInput input;
+        input._throttle   = 1.0f;
+        input._steer      = 1.0f;
+        input._bDriftHeld = SW_TRUE;
+        for ( int32 stepIndex = 0; stepIndex < 60; ++stepIndex )
+        {
+            motor.update( input, sw::StepSeconds{ Util::kStep } );
+        }
+        input._bDriftHeld = SW_FALSE;
+        motor.update( input, sw::StepSeconds{ Util::kStep } );
+        SW_EXPECT_TRUE( motor.isBoosting() );
+        const float3& velocity = motor.getVelocity();
+        return MathUtil::sqrt( velocity._x * velocity._x + velocity._z * velocity._z );
+    };
+    const float32 gain = runRelease( 5.0f ) - runRelease( 0.0f );
+    SW_EXPECT_TRUE( gain > 3.0f ); // 옆 성분이 있어 5 보다 조금 작다
+    SW_EXPECT_TRUE( gain < 5.1f );
+}
+
 /** @brief [KinematicVehicleMotorTest] 모듈을 끄면 그 일이 없다: 부스트 모듈 없이 부스트가 걸리지 않고, 공중 제어 없이 점프하지 않는다 */
 SW_TEST_CASE( KinematicVehicleMotorTest, DisabledModulesDoNothing )
 {

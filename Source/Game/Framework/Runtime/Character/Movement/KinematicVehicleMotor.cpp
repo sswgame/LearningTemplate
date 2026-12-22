@@ -81,7 +81,7 @@ namespace sw
         _driftCharge = 0.0f;
         _boost.clear();
         _nitroGauge.reset();
-        _railDistance   = _pRail != nullptr && _pRail->isValid() ? _pRail->findClosest( position )._distance : 0.0f;
+        setRail( _pRail ); // 새 위치에서 레일 거리를 다시 잡는다
         _nitroCount     = 0;
         _driftDirection = 0;
         _bAirborne      = SW_FALSE;
@@ -158,7 +158,12 @@ namespace sw
 
         // 5) 드리프트 — 시작 · 충전 · 끝.
         if ( _settings._drift._bEnabled )
+        {
+            // 드리프트를 놓으면 미니터보의 부스트 임펄스가 `_velocity` 에 더해진다 — 7 단계가 지역 값으로 덮으므로 늘어난 몫을 옮긴다.
+            const float32 speedBeforeDrift = getForwardSpeed();
             updateDrift( clamped, forwardSpeed, deltaTime );
+            forwardSpeed += getForwardSpeed() - speedBeforeDrift;
+        }
 
         // 6) 조향 — 드리프트 중이면 드리프트 방향으로 늘 돈다(조향은 조이기 · 풀기). 후진은 반대로 돈다.
         float32 steerAmount = steer;
