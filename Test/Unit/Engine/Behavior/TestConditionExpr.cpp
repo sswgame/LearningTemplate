@@ -340,6 +340,13 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     SW_EXPECT_TRUE( engineCall.invoke( context ) == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 1, values._actionCount );
     SW_EXPECT_TRUE( engineExpr.evaluate( context._world ) );
+
+    // 행동 트리는 식을 값으로 복사한다 — 복사 생성 · 대입 뒤에도 같은 답이다.
+    const ConditionExpr copied = engineExpr;
+    ConditionExpr       assigned;
+    assigned = moduleExpr;
+    SW_EXPECT_TRUE( copied.evaluate( context._world ) );
+    SW_EXPECT_FALSE( assigned.evaluate( context._world ) );
 }
 
 namespace
