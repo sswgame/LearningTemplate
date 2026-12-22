@@ -23,10 +23,12 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     /** @brief 머리 읽기의 결과입니다. */
+    ENUM()
     enum class [[nodiscard]] ProxyHeaderResult : uint8
     {
         NeedMore = 0, ///< 아직 머리가 다 오지 않았다(지금까지는 맞다)

@@ -48,6 +48,7 @@
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -75,6 +76,7 @@ namespace sw
 namespace sw
 {
     /** @brief 비신뢰 메시지와 앞서 넣은 신뢰 메시지 사이의 순서입니다. 보내는 쪽만 알고 와이어에는 ID 만 실립니다. */
+    ENUM()
     enum class NetReliableOrder : uint8
     {
         Independent = 0, ///< 닿는 대로 넘긴다

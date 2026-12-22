@@ -21,6 +21,7 @@
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 /*
  * StreamSendQueue: 스트림 연결 하나의 보낼 줄 — 덩어리(64 KB) 목록에 복사해 쌓고, 앞에서부터 연속 구간을 꺼내 OS 쓰기(WSASend · sendmsg)에 그대로 건다.
@@ -123,6 +124,7 @@ namespace sw
 namespace sw
 {
     /** @brief 연결 슬롯의 상태입니다. */
+    ENUM()
     enum class StreamConnectionPhase : uint8
     {
         Free = 0,

@@ -110,6 +110,7 @@ namespace sw
      *          알리는 쪽은 데이터 패킷마다 1비트를 켠다. 받는 쪽은 그 연결의 타임아웃을 `NetEndpointDesc::_debugHoldTimeout` 로 늘린다.
      *          알리는 쪽 자신은 `update` 사이가 크게 벌어지면(프로세스가 멈췄다고 보고) 그만큼 시계가 멈춘 것으로 간주한다(가상 시계).
      */
+    ENUM()
     enum class NetDebugHold : uint8
     {
         Off = 0,              ///< 알리지 않는다. 타임아웃 테스트나 디버거 아래에서 원래 타임아웃을 보려는 경우에 쓴다.

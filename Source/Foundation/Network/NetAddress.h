@@ -9,9 +9,12 @@
 #include "Core/Container/string.h"
 #include "Core/Hash/Hash.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 주소군입니다. 값은 저장 · 와이어에 쓰지 않는다(소켓 주소군과의 대응은 `NativeSocketAddress` 한 곳). */
+    ENUM()
     enum class NetAddressFamily : uint8
     {
         Ipv4 = 0,
@@ -232,6 +235,7 @@ namespace sw
 namespace sw
 {
     /** @brief 연결의 보호 수준입니다. 인증서만 보고 이름을 보지 않는 TLS(libpq `verify-ca` · `require`)는 `Plaintext` 로 친다. 가로채는 쪽이 제 인증서를 내밀 수 있다. */
+    ENUM()
     enum class TransportProtection : uint8
     {
         Plaintext = 0,

@@ -15,6 +15,7 @@ namespace sw
      * @brief 연결의 이쪽 역할입니다. 메시지 라우터(서버는 `ToServer` · `Both` 종류만, 클라이언트는 `ToClient` · `Both` 종류만 받는다) · TLS 설정
      *        (서버는 인증서와 키를, 클라이언트는 신뢰 목록을 가진다) · 월드의 넷 링크 · 넷 키트 세션이 같은 값을 쓴다. 역할이 없을 수 있는 자리는 `NetSessionRole` 이다.
      */
+    ENUM()
     enum class NetPeerRole : uint8
     {
         Server = 0,
@@ -22,6 +23,7 @@ namespace sw
     };
 
     /** @brief 연결 상태입니다. */
+    ENUM()
     enum class NetConnectionState : uint8
     {
         Disconnected = 0,

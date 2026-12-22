@@ -31,6 +31,8 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class BitReader;
@@ -70,6 +72,7 @@ namespace sw
 namespace sw
 {
     /** @brief 받는 창을 누가 옮기는지 정합니다. */
+    ENUM()
     enum class NetInputWindowMode : uint8
     {
         Manual,       ///< 쓰는 쪽이 `setWindow` 로 옮긴다(롤백에서는 현재 프레임 ± 링 크기의 절반).

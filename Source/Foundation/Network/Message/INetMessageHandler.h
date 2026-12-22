@@ -13,10 +13,12 @@
 
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     /** @brief 전달 통지를 단 비신뢰 메시지(`NetSendMode::notified`)의 판정입니다. 메시지마다 정확히 한 번 납니다. */
+    ENUM()
     enum class NetDeliveryResult : uint8
     {
         Delivered = 0, ///< 실린 패킷을 상대가 확인했다.
@@ -39,6 +41,7 @@ namespace sw
 namespace sw
 {
     /** @brief 처리기가 메시지 하나를 어떻게 처리했는지 나타냅니다. */
+    ENUM()
     enum class NetHandleResult : uint8
     {
         Handled = 0, ///< 받아서 처리했다(낡아서 버린 것도 포함한다. 형식은 맞았다).
@@ -48,6 +51,7 @@ namespace sw
     };
 
     /** @brief 보류한 메시지를 끝내 전하지 못한 까닭입니다. */
+    ENUM()
     enum class NetDeliveryFailure : uint8
     {
         TimedOut = 0, ///< 조건이 차지 않은 채 선언한 시간이 지났다
@@ -56,6 +60,7 @@ namespace sw
     };
 
     /** @brief 메시지가 가는 방향입니다. 메시지 서술자(`NetMessageDesc`)마다 하나를 적고, 라우터가 받는 쪽 역할과 견준다. 와이어 버전에 섞인다. */
+    ENUM()
     enum class NetMessageDirection : uint8
     {
         ToServer = 0, ///< 클라이언트 → 서버

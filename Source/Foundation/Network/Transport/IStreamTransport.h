@@ -11,6 +11,7 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -226,6 +227,7 @@ namespace sw
 namespace sw
 {
     /** @brief `StreamReceiveHold::accept` 의 결과입니다. */
+    ENUM()
     enum class [[nodiscard]] StreamReceiveHoldResult : uint8
     {
         Deliver = 0, ///< 멈추지 않았고 든 것이 없다 — 받은 바이트를 바로 위 층에 넘긴다

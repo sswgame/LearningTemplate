@@ -12,6 +12,7 @@
 #include "Core/Encoding/HexUtil.h"
 
 #include "Foundation/Network/NetConnectionState.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -30,6 +31,7 @@ namespace sw
 namespace sw
 {
     /** @brief AEAD 알고리즘입니다. 양쪽이 같아야 하며 협상하지 않습니다. */
+    ENUM()
     enum class NetAEADAlgorithm : uint8
     {
         AES256Gcm = 0,   ///< AES-NI 가 있는 x64 의 기본값.
@@ -37,6 +39,7 @@ namespace sw
     };
 
     /** @brief TLS 버전입니다. 서비스 스트림은 1.3 만 쓰며, 1.2 는 다운그레이드 거절 테스트에만 씁니다. */
+    ENUM()
     enum class TLSVersion : uint8
     {
         TLS12 = 0,
@@ -44,6 +47,7 @@ namespace sw
     };
 
     /** @brief TLS 세션의 상태입니다. */
+    ENUM()
     enum class TLSSessionState : uint8
     {
         Handshaking = 0, ///< 핸드셰이크 중이다. 쓴 평문은 모아 둔다.
@@ -69,6 +73,7 @@ namespace sw
 namespace sw
 {
     /** @brief 서명 알고리즘입니다(외부 로그인 ID 토큰, 클라이언트 비밀 JWT). JWS 이름은 RS256과 ES256입니다. */
+    ENUM()
     enum class NetSignatureAlgorithm : uint8
     {
         RsaPkcs1SHA256 = 0, ///< RS256. RSASSA-PKCS1-v1_5와 SHA-256.

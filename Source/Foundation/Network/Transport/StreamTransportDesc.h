@@ -51,6 +51,7 @@ namespace sw
     };
 
     /** @brief 연결을 누가 열었는지입니다(`IStreamHandler::onStreamOpened`). */
+    ENUM()
     enum class StreamOpenOrigin : uint8
     {
         Connected = 0, ///< 이쪽이 `connect` 로 건 연결
@@ -58,6 +59,7 @@ namespace sw
     };
 
     /** @brief 닫는 방식입니다. */
+    ENUM()
     enum class StreamCloseMode : uint8
     {
         Graceful = 0, ///< 쌓인 것을 다 보내고 FIN, 저쪽 FIN(또는 `_closeLinger`)을 기다린다
@@ -65,6 +67,7 @@ namespace sw
     };
 
     /** @brief `send` 의 결과입니다. */
+    ENUM()
     enum class StreamSendResult : uint8
     {
         Queued = 0,               ///< 쌓았다
@@ -127,6 +130,7 @@ namespace sw
 namespace sw
 {
     /** @brief 전송 누계 통계의 칸입니다. 값 사본(`StreamTransportStats`)과 원자 계수(`StreamTransportCounters`)가 같은 칸 목록으로 색인한다. */
+    ENUM()
     enum class StreamTransportStat : uint8
     {
         AcceptedCount,

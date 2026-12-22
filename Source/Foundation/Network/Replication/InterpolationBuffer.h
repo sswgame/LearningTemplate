@@ -17,9 +17,12 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 렌더 틱이 표본들의 어디에 있는지 나타냅니다. */
+    ENUM()
     enum class InterpolationBracketKind : uint8
     {
         Empty,       ///< 표본이 없다. 앞과 뒤가 모두 nullptr 이다.

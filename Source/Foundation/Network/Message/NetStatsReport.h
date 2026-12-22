@@ -10,6 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 메시지 종류 하나 몫 누적 셈입니다(받은 쪽은 라우터, 보낸 쪽은 엔드포인트가 센다). 개발 명령 `net.stats` 의 메시지 종류별 비중이 이 값입니다. */
@@ -66,6 +68,7 @@ namespace sw
 namespace sw
 {
     /** @brief 메시지 종류별 셈의 방향입니다. */
+    ENUM()
     enum class NetStatsKindDirection : uint8
     {
         Received = 0, ///< 라우터가 꺼낸 메시지(`kinds=`)

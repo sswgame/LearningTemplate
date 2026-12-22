@@ -13,10 +13,12 @@
 
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     /** @brief 프레임 종류 — 값이 머리 첫 바이트의 opcode 4 비트다(RFC 6455 5.2). 8 이상은 제어 프레임이다. */
+    ENUM()
     enum class WebSocketFrameKind : uint8
     {
         Continuation = 0,

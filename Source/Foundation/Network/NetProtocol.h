@@ -8,6 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <initializer_list>
 
 namespace sw
@@ -67,6 +69,7 @@ namespace sw
 namespace sw
 {
     /** @brief 채널 종류입니다. 메시지마다 고르며, 값은 와이어 형식이므로 바꾸면 `NetWireVersion::kCore` 를 올려야 합니다. */
+    ENUM()
     enum class NetChannelKind : uint8
     {
         ReliableOrdered = 0, ///< 반드시 도착하고, 보낸 순서대로 처리한다(채팅, 거래, 턴 행동, 생성과 파괴 스냅샷). 64KB까지 보낼 수 있다(조각으로 나눈다).
@@ -83,6 +86,7 @@ namespace sw
     }
 
     /** @brief 메시지가 이쪽에서 나갔는지 들어왔는지입니다(`NetFlowLog` 의 흐름 사건). */
+    ENUM()
     enum class NetFlowDirection : uint8
     {
         Send = 0, ///< 보낸 곳(트레이스 흐름 `s`)

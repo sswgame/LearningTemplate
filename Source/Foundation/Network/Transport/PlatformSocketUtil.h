@@ -8,10 +8,12 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     /** @brief 수신 결과입니다. */
+    ENUM()
     enum class [[nodiscard]] SocketReceiveResult : uint8
     {
         Received = 0,
@@ -29,6 +31,7 @@ namespace sw
     };
 
     /** @brief UDP 포트를 다른 소켓과 나누는가입니다. */
+    ENUM()
     enum class UDPPortSharing : uint8
     {
         Exclusive = 0, ///< 이 소켓만 그 포트를 쓴다

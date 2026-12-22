@@ -17,6 +17,7 @@
 #include "Core/Task/TaskHandle.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <condition_variable>
 
@@ -57,6 +58,7 @@ namespace sw
 namespace sw
 {
     /** @brief 요청 하나가 어디쯤 있는지입니다. */
+    ENUM()
     enum class AsyncReadState : uint8
     {
         Queued,     ///< 큐에서 기다린다(취소하면 OS 에 넘기지 않는다)

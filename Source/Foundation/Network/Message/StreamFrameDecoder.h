@@ -17,6 +17,7 @@
 namespace sw
 {
     /** @brief 프레임 종류입니다. 끊는 까닭은 프레임 종류가 아니라 키트 메시지로 보낸다(중복 로그인 등) — 그 뒤 우아하게 닫는다. */
+    ENUM()
     enum class StreamFrameKind : uint8
     {
         Message = 0, ///< 키트 메시지(몸의 해석은 키트 — 보통 첫 2 바이트가 메시지 id)
@@ -74,6 +75,7 @@ namespace sw
     };
 
     /** @brief 바이트 흐름에서 프레임 하나를 읽은 결과입니다. 길이 접두 프레임(`StreamFrameDecoder`)과 WebSocket 프레임(`WebSocketFrameDecoder`)이 함께 쓴다. */
+    ENUM()
     enum class [[nodiscard]] FrameDecodeResult : uint8
     {
         Frame = 0, ///< `outFrame` 에 하나

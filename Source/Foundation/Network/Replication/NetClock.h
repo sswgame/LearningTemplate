@@ -19,9 +19,12 @@
 #include "Core/Base/expected.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 시계가 서버의 것인지 클라이언트의 추정인지입니다. */
+    ENUM()
     enum class NetClockSide : uint8
     {
         Authority = 0, ///< 서버 — 흐른 시간이 시각이다

@@ -19,6 +19,7 @@
 namespace sw
 {
     /** @brief 메시지 서술자의 채널을 누가 정하는가입니다. 표 메시지는 모두 둘 중 하나를 적는다(`NetMessageDesc` · `NetMessageSenderChannelDesc`). */
+    ENUM()
     enum class NetChannelPolicy : uint8
     {
         Descriptor = 0, ///< 서술자의 채널(`kChannel`)로만 나간다
