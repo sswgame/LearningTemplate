@@ -39,16 +39,10 @@ namespace sw::editor
     class MaterialGraphPanel final : public EditorPreviewPanel
     {
     private:
-        /** @brief 텍스처 노드가 받는 원본 확장자입니다 — 값 칸의 에셋 슬롯과 캔버스에 놓기가 같은 거르개를 쓴다. */
-        /** @brief 텍스처 칸에 놓을 수 있는 에셋입니다 — 쿠킹본과 원본 이미지(모델이 쿠킹본으로 푼다, `TextureImporter::resolveTextureAsset`). */
-        static constexpr const utf8* kArrTextureAssetExtension[] = { ".dds", ".png" };
-        static constexpr const utf8* kTextureAssetExtensions     = ".dds,.png";
         /** @brief 텍스처를 캔버스에 놓으면 만드는 노드 종류 이름입니다(언리얼 머티리얼 그래프의 Texture Sample). */
         static constexpr string_view kTextureSampleKindName = "TextureSample";
         /** @brief 미리보기의 세로 / 가로 비율입니다. */
         static constexpr float32 kPreviewAspect = 0.75f;
-        /** @brief 미리보기 구의 맞춤 반지름입니다(머티리얼 창과 같다). */
-        static constexpr float32 kPreviewRadius = 0.75f;
 
         /** @brief 형식의 핀 색 번호입니다. `any` 는 색 표 밖이라 글자색이다. */
         [[nodiscard]] static uint32 toPinColorIndex( MaterialGraphValueKind type )
@@ -146,7 +140,7 @@ namespace sw::editor
             // 에셋 → 노드 종류 표(EditorGraphAssetNodeRule) — 텍스처는 샘플 노드로 놓인다.
             if ( string_view{ _listKind[kindIndex]->getName() } == kTextureSampleKindName )
             {
-                for ( const utf8* const pExtension : kArrTextureAssetExtension )
+                for ( const utf8* const pExtension : MaterialViewModel::kArrTextureSlotExtension )
                 {
                     _listAssetNodeRule.push_back( EditorGraphAssetNodeRule{ pExtension, kindIndex } );
                 }
@@ -193,13 +187,13 @@ namespace sw::editor
     void MaterialGraphPanel::populatePreviewScene( Scene& scene )
     {
         _model.populatePreview( scene );
-        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, kPreviewRadius );
+        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, MaterialViewModel::kPreviewSphereRadius );
     }
 
     bool MaterialGraphPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, 0.0f, 0.0f };
-        outRadius = kPreviewRadius;
+        outRadius = MaterialViewModel::kPreviewSphereRadius;
         return true;
     }
 
@@ -393,7 +387,7 @@ namespace sw::editor
         if ( bTextureNode || bSubgraph )
         {
             string     assetPath = bSubgraph ? node._subgraph.path() : node._texture.path();
-            const bool bChanged  = EditorWidgets::drawAssetSlot( SW_LOCKEY( "EditorMaterialGraph", "AssetSlot" ), assetPath, bSubgraph ? MaterialGraphDef::kExtension.data() : kTextureAssetExtensions );
+            const bool bChanged  = EditorWidgets::drawAssetSlot( SW_LOCKEY( "EditorMaterialGraph", "AssetSlot" ), assetPath, bSubgraph ? MaterialGraphDef::kExtension.data() : MaterialViewModel::kTextureSlotExtensionList );
             if ( bChanged )
                 _model.setAssetPath( nodeIndex, assetPath );
         }

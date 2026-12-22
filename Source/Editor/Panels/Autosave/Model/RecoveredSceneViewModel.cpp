@@ -61,21 +61,14 @@ namespace sw::editor
     {
         if ( savedTicks <= 0 )
             return string( "-" );
-        const int64 seconds = ( nowTicks - savedTicks ) / FileUtil::kFileTimeTicksPerSecond;
+        const int64                              seconds = ( nowTicks - savedTicks ) / FileUtil::kFileTimeTicksPerSecond;
+        StringBuilder<constant::buffer::kMax256> text;
         if ( seconds < constant::time::kSecondsPerMinute )
-        {
-            StringBuilder<constant::buffer::kMax256> resultBuilder3;
-            resultBuilder3.appendFormat( "%# s ago", seconds < 0 ? 0 : seconds );
-            return resultBuilder3.toString();
-        }
-        if ( seconds < constant::time::kSecondsPerHour )
-        {
-            StringBuilder<constant::buffer::kMax256> resultBuilder2;
-            resultBuilder2.appendFormat( "%# min ago", seconds / constant::time::kSecondsPerMinute );
-            return resultBuilder2.toString();
-        }
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "%# h ago", seconds / constant::time::kSecondsPerHour );
-        return resultBuilder.toString();
+            text.appendFormat( "%# s ago", seconds < 0 ? 0 : seconds );
+        else if ( seconds < constant::time::kSecondsPerHour )
+            text.appendFormat( "%# min ago", seconds / constant::time::kSecondsPerMinute );
+        else
+            text.appendFormat( "%# h ago", seconds / constant::time::kSecondsPerHour );
+        return text.toString();
     }
 } // namespace sw::editor

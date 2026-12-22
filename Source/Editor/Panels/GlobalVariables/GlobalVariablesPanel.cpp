@@ -320,27 +320,20 @@ namespace sw::editor
         // 4) 메인 변수 테이블. 모듈별 그룹이거나 평면이다
         if ( _bGroupByModule == SW_TRUE )
         {
-            string currentModule;
+            // 삼항식이 string 임시를 만들지 않게 view 로 고른다(줄마다 · 프레임마다 도는 비교다)
+            const auto getModuleName = []( const GlobalVariableInfo& info )
+            { return info._moduleName.empty() ? string_view{ "Global / Core" } : string_view{ info._moduleName }; };
 
             for ( size_t varIndex = 0; varIndex < listFiltered.size(); )
             {
-                GlobalVariableInfo* pInfo      = listFiltered[varIndex];
-                const string&       moduleName = pInfo->_moduleName.empty() ? "Global / Core" : pInfo->_moduleName;
-
-                if ( moduleName != currentModule )
-                    currentModule = moduleName;
+                const string currentModule{ getModuleName( *listFiltered[varIndex] ) };
 
                 const EditorTreeNodeScope moduleHeader      = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, currentModule.c_str(), EditorTreeNodeFlags::DefaultOpen } );
                 const bool                bModuleHeaderOpen = moduleHeader.isOpen();
 
                 size_t rangeEnd = varIndex;
-                while ( rangeEnd < listFiltered.size() )
+                while ( rangeEnd < listFiltered.size() && getModuleName( *listFiltered[rangeEnd] ) == string_view{ currentModule } )
                 {
-                    const string& rowModule = listFiltered[rangeEnd]->_moduleName.empty()
-                                                ? "Global / Core"
-                                                : listFiltered[rangeEnd]->_moduleName;
-                    if ( rowModule != currentModule )
-                        break;
                     ++rangeEnd;
                 }
 

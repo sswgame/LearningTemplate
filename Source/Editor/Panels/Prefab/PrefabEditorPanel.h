@@ -47,7 +47,7 @@ namespace sw::editor
 
         /**
          * @brief 지금 단계를 나갑니다. @p bSaveToPrefab 이면 먼저 지금 단계의 루트를 프리팹 파일에 씁니다. 쓰지 못하면 나가지 않고 false 입니다.
-         * @details 중첩 단계면 한 단계 내려가고, 문서 단계면 창을 닫습니다(문서 루트는 씬에 남아 다시 열면 그대로다).
+         * @details 중첩 단계면 한 단계 내려가고, 문서 단계면 창을 닫습니다(닫으면 미리보기 씬을 놓고, 다시 열면 문서 루트를 새로 스폰한다).
          */
         bool exitIsolation( bool bSaveToPrefab );
 

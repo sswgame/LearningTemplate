@@ -50,6 +50,12 @@ namespace sw
             /** @brief 프레임 머리 · 상태의 대략 바이트(진단 표시용)입니다. */
             static constexpr uint64 kFrameOverheadBytes = sizeof( AnimationRewindFrame );
 
+            static uint64 computeFrameBytes( const AnimationRewindFrame& frame )
+            {
+                return kFrameOverheadBytes + frame._poseByte.size() + ( frame._state._listNotify.size() + frame._state._listCurveName.size() ) * sizeof( hashed_string ) +
+                       frame._state._listCurveValue.size() * sizeof( float32 );
+            }
+
             static int16 quantize( float32 value, float32 range )
             {
                 if ( range <= 0.0f )
@@ -316,6 +322,7 @@ namespace sw
     AnimationRewindRecorder::AnimationRewindRecorder()
         : _listTrack{}
         , _mapTrackIndex{}
+        , _byteCount{ 0 }
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
         , _window{ AnimationRewindRecorderInternal::clampWindow( getRequestedWindowSeconds() ) }
@@ -391,13 +398,17 @@ namespace sw
         return _listTrack.back();
     }
 
-    AnimationRewindFrame& AnimationRewindRecorder::appendFrame( AnimationRewindTrack& track ) const
+    AnimationRewindFrame& AnimationRewindRecorder::appendFrame( AnimationRewindTrack& track )
     {
         // 가장 오래된 프레임이 창 밖이면 그 자리를 다시 쓴다(용량 · 목록의 할당을 그대로 쓴다). 아니면 고리를 늘린다.
-        if ( track._count > 0 && _clock - track.getFrame( 0 )._time > _window.toSeconds() )
+        // 고리가 꽉 찼을 때만 다시 쓴다. 빈 자리가 있는데 다시 쓰면 새 프레임이 살아 있는 범위 밖에 놓여, 버린 옛 프레임이 가장 새 것이 된다.
+        const bool bFull          = track._count == track._listFrame.size();
+        const bool bOldestExpired = track._count > 0 && _clock - track.getFrame( 0 )._time > _window.toSeconds();
+        if ( bFull && bOldestExpired )
         {
             AnimationRewindFrame& reused = track._listFrame[track._head];
-            track._head                  = ( track._head + 1 ) % static_cast<uint32>( track._listFrame.size() );
+            _byteCount -= AnimationRewindRecorderInternal::computeFrameBytes( reused ); // 새 내용은 채운 쪽이 더한다
+            track._head = ( track._head + 1 ) % static_cast<uint32>( track._listFrame.size() );
             return reused;
         }
         if ( track._count < track._listFrame.size() )
@@ -428,6 +439,7 @@ namespace sw
         encodePose( skeletalMesh.getLocalPose(), frame );
         frame._state.reset();
         skeletalMesh.collectDebugState( frame._state );
+        _byteCount += AnimationRewindRecorderInternal::computeFrameBytes( frame );
     }
 
     void AnimationRewindRecorder::recordState( const Component& target, AnimationRewindKind kind, const AnimationDebugState& state, uint64 frameIndex )
@@ -442,6 +454,7 @@ namespace sw
         frame._poseByte.clear();
         frame._boneCount = 0;
         frame._state     = state;
+        _byteCount += AnimationRewindRecorderInternal::computeFrameBytes( frame );
     }
 
     void AnimationRewindRecorder::trimToWindow()
@@ -451,6 +464,7 @@ namespace sw
         {
             while ( track._count > 0 && track.getFrame( 0 )._time < oldest )
             {
+                _byteCount -= AnimationRewindRecorderInternal::computeFrameBytes( track.getFrame( 0 ) );
                 track._head = ( track._head + 1 ) % static_cast<uint32>( track._listFrame.size() );
                 --track._count;
             }
@@ -505,26 +519,11 @@ namespace sw
         return foundIt != _mapTrackIndex.end() ? &_listTrack[foundIt->second] : nullptr;
     }
 
-    uint64 AnimationRewindRecorder::getByteCount() const
-    {
-        uint64 byteCount = 0;
-        for ( const AnimationRewindTrack& track : _listTrack )
-        {
-            for ( uint32 order = 0; order < track._count; ++order )
-            {
-                const AnimationRewindFrame& frame = track.getFrame( order );
-                byteCount += AnimationRewindRecorderInternal::kFrameOverheadBytes + frame._poseByte.size() +
-                             ( frame._state._listNotify.size() + frame._state._listCurveName.size() ) * sizeof( hashed_string ) +
-                             frame._state._listCurveValue.size() * sizeof( float32 );
-            }
-        }
-        return byteCount;
-    }
-
     void AnimationRewindRecorder::clear()
     {
         _listTrack.clear();
         _mapTrackIndex.clear();
+        _byteCount  = 0;
         _bScrubbing = SW_FALSE;
     }
 

@@ -263,10 +263,16 @@ namespace sw::editor
         // 고칠 이벤트 — 사본의 이벤트에서 고른다(복제한 새 이벤트는 저장 전에는 엔진 목록에 없다).
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
         {
-            for ( const AudioEventDef& candidate : _edit.getLibrary()._listEvent )
+            const vector<AudioEventDef>& listEvent = _edit.getLibrary()._listEvent;
+            EditorVirtualList            virtualList( static_cast<int32>( listEvent.size() ) ); // 라이브러리 하나의 이벤트 수는 묶이지 않는다
+            while ( virtualList.step() )
             {
-                if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._name == _edit.getEventName() } ) )
-                    _edit.selectEvent( candidate._name );
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    const AudioEventDef& candidate = listEvent[static_cast<size_t>( rowIndex )];
+                    if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._name == _edit.getEventName() } ) )
+                        _edit.selectEvent( candidate._name );
+                }
             }
         }
         EditorAutomationMarks::record( "audioevents.editedEvent" );

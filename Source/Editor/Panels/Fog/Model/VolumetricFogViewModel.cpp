@@ -42,6 +42,24 @@ namespace sw::editor
         };
     } // namespace
 
+    VolumetricFogSeverity VolumetricFogViewModel::getSeverity( FogVolumeState state )
+    {
+        switch ( state )
+        {
+            case FogVolumeState::NoFog:
+            case FogVolumeState::Disabled:
+            case FogVolumeState::Underwater:
+                return VolumetricFogSeverity::Neutral;
+            case FogVolumeState::NoDevice:
+            case FogVolumeState::MissingPipeline:
+            case FogVolumeState::BufferFailed:
+                return VolumetricFogSeverity::Problem;
+            case FogVolumeState::Active:
+                return VolumetricFogSeverity::Active;
+        }
+        return VolumetricFogSeverity::Problem;
+    }
+
     void VolumetricFogViewModel::gather( VolumetricFogViewState& outState ) const
     {
         using Internal        = VolumetricFogViewModelInternal;

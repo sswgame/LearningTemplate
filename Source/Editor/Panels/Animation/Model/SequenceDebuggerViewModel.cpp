@@ -3,6 +3,7 @@
 #include "Editor/Panels/Animation/Model/SequenceDebuggerViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -47,6 +48,7 @@ namespace sw::editor
 
     SequenceDebuggerViewModel::SequenceDebuggerViewModel()
         : _listProvider{}
+        , _mapBoundHandle{}
         , _watched{}
     {
     }
@@ -99,12 +101,23 @@ namespace sw::editor
             outState._listActiveItem.emplace_back( text.c_str() );
         }
 
+        // 바인딩마다 `findBoundObject` · `findSpawnItem` 을 부르면 그때마다 항목 표를 훑는다 — 표를 한 번씩만 만든다.
+        player.makeBindingView().collectHandles( _mapBoundHandle );
+        unordered_set<uint32> uniqueSpawnBinding;
+        for ( const SequenceTrackItem& item : asset._listItem )
+        {
+            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+            if ( pInfo != nullptr && pInfo->_bSpawns )
+                uniqueSpawnBinding.insert( item._binding );
+        }
+        GameObjectManager* const pManager = editor::getActiveObjectManager(); // 플레이어를 모은 매니저다(여기 왔으면 있다)
         for ( const SequenceBinding& binding : asset._listBinding )
         {
             SequenceDebuggerBindingRow& row = outState._listBinding.emplace_back();
             row._id                         = binding._id;
             row._name                       = binding._name.c_str();
-            const GameObject* const pBound  = player.findBoundObject( binding._id );
+            const auto              itBound = _mapBoundHandle.find( binding._id );
+            const GameObject* const pBound  = itBound != _mapBoundHandle.end() && itBound->second.isValid() ? pManager->resolveGameObject( itBound->second ) : nullptr;
             if ( pBound != nullptr )
             {
                 row._state      = SequenceDebuggerBindingState::Bound;
@@ -112,7 +125,7 @@ namespace sw::editor
             }
             else
             {
-                row._state = asset.findSpawnItem( binding._id ) != nullptr ? SequenceDebuggerBindingState::NotSpawnedYet : SequenceDebuggerBindingState::Unbound;
+                row._state = uniqueSpawnBinding.count( binding._id ) != 0 ? SequenceDebuggerBindingState::NotSpawnedYet : SequenceDebuggerBindingState::Unbound;
             }
         }
 

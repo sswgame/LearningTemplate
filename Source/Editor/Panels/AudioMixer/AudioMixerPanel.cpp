@@ -19,6 +19,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/AudioMixer/Model/AudioMixerViewModel.h"
 
@@ -105,10 +106,15 @@ namespace sw::editor
         const utf8* pPreview = listEventName.empty() ? "(no event library loaded)" : listEventName[_model.getSelectedEvent()].c_str();
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
         {
-            for ( uint32 index = 0; index < listEventName.size(); ++index )
+            EditorVirtualList virtualList( static_cast<int32>( listEventName.size() ) ); // 모든 라이브러리의 이벤트라 길이가 묶이지 않는다
+            while ( virtualList.step() )
             {
-                if ( EditorWidgets::drawSelectable( { listEventName[index].c_str(), index == _model.getSelectedEvent() } ) )
-                    _model.selectEvent( index );
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    const uint32 index = static_cast<uint32>( rowIndex );
+                    if ( EditorWidgets::drawSelectable( { listEventName[index].c_str(), index == _model.getSelectedEvent() } ) )
+                        _model.selectEvent( index );
+                }
             }
         }
         {

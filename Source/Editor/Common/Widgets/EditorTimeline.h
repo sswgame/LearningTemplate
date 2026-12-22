@@ -62,6 +62,7 @@ namespace sw::editor
     /**
      * @brief 트랙 행을 주는 쪽입니다(패널이 구현한다). 행마다 이름 열 · 키 · 구간 · 그래프와 누름 처리를 맡는다.
      * @details 위젯은 행 내용 칸 하나를 항목(InvisibleButton)으로 두고 바로 뒤에 `recordRowMark` 를 부른다. 시나리오 표시가 그 칸에 찍힌다.
+     *          화면 밖 행은 `drawRowLabel` · `collectRow` · `drawRowGraph` 를 부르지 않는다 — 모든 행을 세는 값은 트랙 자료 밖에서 센다.
      */
     class IEditorTimelineTrackSource
     {

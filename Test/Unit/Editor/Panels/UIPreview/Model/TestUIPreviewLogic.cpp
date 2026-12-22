@@ -5,7 +5,7 @@
 #include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
+#include "Editor/Panels/MapCheck/Model/MapCheckViewModel.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
 
 #include "Engine/UI/Layout/BoxPanel.h"

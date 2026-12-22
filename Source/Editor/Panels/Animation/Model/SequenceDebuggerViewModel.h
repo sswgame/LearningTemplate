@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -87,7 +88,8 @@ namespace sw::editor
         void watchPlayer( GameObjectHandle handle ) { _watched = handle; }
 
     private:
-        vector<const SequenceDiagnosticRegistration*> _listProvider; ///< 이번 프레임의 제공자(멤버라 프레임마다 할당하지 않는다)
-        GameObjectHandle                              _watched;      ///< 고른 플레이어의 오브젝트
+        vector<const SequenceDiagnosticRegistration*> _listProvider;   ///< 이번 프레임의 제공자(멤버라 프레임마다 할당하지 않는다)
+        unordered_map<uint32, GameObjectHandle>       _mapBoundHandle; ///< 바인딩 id → 지금 핸들(멤버라 프레임마다 버킷을 다시 잡지 않는다)
+        GameObjectHandle                              _watched;        ///< 고른 플레이어의 오브젝트
     };
 } // namespace sw::editor

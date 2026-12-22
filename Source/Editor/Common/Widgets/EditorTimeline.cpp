@@ -447,6 +447,18 @@ namespace sw::editor
                 const float32       height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
                 const float32       top       = rowOrigin.y;
                 const float32       bottom    = top + height;
+                // 화면 밖 행은 자리만 차지한다(이름 열 · 키 수집 · 그리기를 하지 않는다). 끄는 중인 행은 스크롤돼 나가도 끝까지 처리한다
+                const ImGuiID rowItemID = ImGui::GetID( "##row" );
+                const bool    bVisible  = ImGui::IsRectVisible( ImVec2( rowOrigin.x, top ), ImVec2( strip._left + strip._width, bottom ) );
+                const bool    bHeld     = ImGui::GetActiveID() == rowItemID || state._dragItemID == rowItemID;
+                if ( bVisible == false && bHeld == false )
+                {
+                    ImGui::SetCursorScreenPos( ImVec2( strip._left, top ) );
+                    ImGui::Dummy( ImVec2( strip._width, height ) );
+                    source.recordRowMark( row );
+                    groupBottom = bottom;
+                    continue;
+                }
                 if ( labelWidth > 0.0f )
                     source.drawRowLabel( row, labelWidth - ImGui::GetStyle().ItemSpacing.x );
                 ImGui::SetCursorScreenPos( ImVec2( strip._left, top ) );

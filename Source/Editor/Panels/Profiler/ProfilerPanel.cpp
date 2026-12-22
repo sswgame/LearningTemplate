@@ -159,8 +159,9 @@ namespace sw::editor
             }
 
             /** @brief 살아 있는 할당이 큰 호출 스택 표입니다(최대 100 개). */
-            static void drawTopCallStacks( const vector<CallStackAllocationStats>& listTopStack )
+            static void drawTopCallStacks( ProfilerMemoryViewState& inoutState )
             {
+                const vector<CallStackAllocationStats>& listTopStack = inoutState._listTopStack;
                 if ( listTopStack.empty() )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "NoDetailedCallStackDataAvailableOrAll" ) );
@@ -170,11 +171,12 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     return;
 
-                int32 displayCount{ 0 };
+                constexpr uint32 kMaxShownCallStack = 100;
+                uint32           displayCount       = 0;
                 for ( const auto& info : listTopStack )
                 {
-                    if ( displayCount++ > 100 )
-                        break; // 최대 100개만 표시한다
+                    if ( displayCount++ >= kMaxShownCallStack )
+                        break;
 
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -190,8 +192,11 @@ namespace sw::editor
                     string treeLabel = treeLabelBuilder.toString();
                     if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str() } ) )
                     {
-                        string stackString = CallStackCapture::symbolize( info._stack );
-                        ImGui::TextUnformatted( stackString.c_str() );
+                        // 심볼 변환은 전역 잠금을 잡는다 — 표를 새로 뜰 때까지 글을 다시 쓴다.
+                        string& stackText = inoutState._mapStackText[info._stack._hash];
+                        if ( stackText.empty() )
+                            stackText = CallStackCapture::symbolize( info._stack );
+                        ImGui::TextUnformatted( stackText.c_str() );
                     }
                 }
             }
@@ -262,16 +267,11 @@ namespace sw::editor
 
     void ProfilerPanel::drawScopeTab( ProfilerScopeKind kind )
     {
-        drawCaptureControls();
+        drawCaptureHistoryControls();
+        drawExternalProfilerControls();
         drawFrameGraph();
         ImGui::Separator();
         drawScopeTable( kind );
-    }
-
-    void ProfilerPanel::drawCaptureControls()
-    {
-        drawCaptureHistoryControls();
-        drawExternalProfilerControls();
     }
 
     void ProfilerPanel::drawCaptureHistoryControls()
@@ -458,14 +458,12 @@ namespace sw::editor
             const vector<ProfilerTimelineThread>& _listThread;
             float32                               _laneLines;    ///< 겹 하나의 높이(글자 줄)
             const ProfilerTimelineRect*           _pHoveredRect; ///< 마우스 아래 구간(없으면 nullptr)
-            uint32                                _searchMatched;
 
             ProfilerThreadTracks( const ProfilerTimelineViewModel& timeline, const vector<ProfilerTimelineThread>& listThread, float32 laneLines )
                 : _timeline{ timeline }
                 , _listThread{ listThread }
                 , _laneLines{ laneLines }
                 , _pHoveredRect{ nullptr }
-                , _searchMatched{ 0 }
             {
             }
 
@@ -495,9 +493,7 @@ namespace sw::editor
                     const utf8*                  pName     = _timeline.findSlotName( event._slot );
                     ImU32                        slotColor = ProfilerPanelInternal::computeSlotColor( event._slot );
                     // 검색어가 있으면 일치하는 구간만 또렷하게 두고 나머지는 흐리게 한다.
-                    if ( _timeline.matchesTraceSearch( pName ) )
-                        ++_searchMatched;
-                    else
+                    if ( rect._bMatched == SW_FALSE )
                         slotColor = ( slotColor & 0x00FFFFFFu ) | ( 50u << IM_COL32_A_SHIFT );
                     pDrawList->AddRectFilled( minPoint, maxPoint, slotColor );
                     if ( rect._bShowsLabel == SW_TRUE && pName != nullptr )
@@ -564,7 +560,6 @@ namespace sw::editor
         const float32              lineHeight = ImGui::GetTextLineHeight();
         ProfilerThreadTracks       tracks{ _timeline, listThread, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
         const EditorTimelineResult result = timeline.drawTracks( _timelineState, tracks );
-        _timeline.setTraceSearchMatchCount( tracks._searchMatched );
         if ( tracks._pHoveredRect != nullptr )
             drawTimelineTooltip( listThread, *tracks._pHoveredRect );
         if ( result._zoomFactor != 1.0f )
@@ -885,7 +880,7 @@ namespace sw::editor
         else if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TopMemoryAllocationsByCallStack" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             ProfilerViewModel::gatherTopCallStacks( _memoryState );
-            ProfilerPanelInternal::drawTopCallStacks( _memoryState._listTopStack );
+            ProfilerPanelInternal::drawTopCallStacks( _memoryState );
         }
 
         ImGui::Separator();

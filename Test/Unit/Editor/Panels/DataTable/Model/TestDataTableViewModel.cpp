@@ -557,6 +557,26 @@ SW_TEST_CASE( DataTableViewModelTest, NeedsWorkFilterSkipsFinishedRows )
     SW_EXPECT_EQUAL( size_t{ 1 }, listIndex[0] );
 }
 
+// 결함: "할 일만 보기" 에서 빈 번역 칸에 첫 글자를 치면 줄이 목록에서 빠져 입력칸이 사라졌다.
+SW_TEST_CASE( DataTableViewModelTest, RowBeingEditedStaysVisible )
+{
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    LocalizationRecord&        record = SheetUtil::addRecord( model, "a", "", TranslationState::Missing );
+
+    model.beginRecordEdit( record );
+    record._listTranslation[0] = "글";
+    model.markTranslationEdited( record, 0 );
+    vector<size_t> listIndex;
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex, LocalizationRowFilter::NeedsWork );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIndex.size() );
+
+    model.flushRecordEdit(); // 칸을 놓으면 다음 거르기에서 빠진다
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex, LocalizationRowFilter::NeedsWork );
+    SW_EXPECT_TRUE( listIndex.empty() );
+}
+
 SW_TEST_CASE( DataTableViewModelTest, TranslationLengthCountsCharactersNotBytes )
 {
     LocalizationRecord record;

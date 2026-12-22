@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -49,11 +50,11 @@ namespace sw::editor
     /** @brief 시퀀서 창이 한 프레임 그릴 씬 쪽 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct SequencerSceneViewState
     {
-        vector<string> _listBoundName{};           ///< 문서 바인딩 순서대로 묶인 오브젝트 이름(묶이지 않았으면 빈 글)
-        string         _contextName{};             ///< 바인딩 문맥 플레이어의 오브젝트 이름
-        string         _selectionName{};           ///< 에디터에서 고른 오브젝트 이름
-        uint8          _bHasContext{ SW_FALSE };   ///< 이 시퀀스를 트는 플레이어가 지금 씬에 있다
-        uint8          _bHasSelection{ SW_FALSE }; ///< 메인 씬에서 고른 오브젝트가 있다
+        unordered_map<uint32, string> _boundName{};               ///< 문맥 플레이어의 칸에 묶인 살아 있는 오브젝트 이름(바인딩 id 로 찾는다, 없으면 묶이지 않았다)
+        string                        _contextName{};             ///< 바인딩 문맥 플레이어의 오브젝트 이름
+        string                        _selectionName{};           ///< 에디터에서 고른 오브젝트 이름
+        uint8                         _bHasContext{ SW_FALSE };   ///< 이 시퀀스를 트는 플레이어가 지금 씬에 있다
+        uint8                         _bHasSelection{ SW_FALSE }; ///< 메인 씬에서 고른 오브젝트가 있다
     };
 
     /**
@@ -66,8 +67,8 @@ namespace sw::editor
         SequencerViewModel();
         ~SequencerViewModel();
 
-        /** @brief 문서 @p asset(경로 @p documentPath)의 바인딩 문맥 · 선택 · 바인딩 대상 이름을 모읍니다(@p outState 를 비우고 채운다). */
-        void gather( const SequenceAsset& asset, string_view documentPath, SequencerSceneViewState& outState ) const;
+        /** @brief 문서(경로 @p documentPath)의 바인딩 문맥 · 선택 · 바인딩 대상 이름을 모읍니다(@p outState 를 비우고 채운다). */
+        void gather( string_view documentPath, SequencerSceneViewState& outState ) const;
 
         /** @brief 문서를 새로 읽었다 — 그 시퀀스를 트는 첫 플레이어를 바인딩 문맥으로 고릅니다(없으면 비운다). */
         void resetContext( string_view documentPath );

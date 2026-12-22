@@ -267,6 +267,34 @@ namespace sw
         return pSlot != nullptr ? pSlot->_object : GameObjectHandle{};
     }
 
+    void SequenceBindingView::collectHandles( unordered_map<uint32, GameObjectHandle>& outMapHandle ) const
+    {
+        outMapHandle.clear();
+        // `emplace` 는 먼저 넣은 것을 지킨다 — 차례가 `findHandle` 의 우선순위다(스폰한 오브젝트 → 아직 없는 스폰 바인딩 → 표의 칸).
+        if ( _pAsset != nullptr && _pListSpawned != nullptr )
+        {
+            for ( const SequenceSpawnedObject& spawned : *_pListSpawned )
+            {
+                if ( spawned._itemIndex < _pAsset->_listItem.size() )
+                    outMapHandle.emplace( _pAsset->_listItem[spawned._itemIndex]._binding, spawned._object );
+            }
+            for ( const SequenceTrackItem& item : _pAsset->_listItem )
+            {
+                const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+                if ( pInfo != nullptr && pInfo->_bSpawns )
+                    outMapHandle.emplace( item._binding, GameObjectHandle{} );
+            }
+        }
+        if ( _pListSlot != nullptr )
+        {
+            for ( const SequenceBindingSlot& slot : *_pListSlot )
+            {
+                outMapHandle.emplace( slot._binding, slot._object );
+            }
+        }
+        outMapHandle.erase( kSequenceNoBinding );
+    }
+
     bool SequenceBindingView::hasSlot( uint32 bindingID ) const
     {
         if ( _pListSlot == nullptr )

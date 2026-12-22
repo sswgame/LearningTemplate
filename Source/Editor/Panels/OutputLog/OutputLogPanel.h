@@ -55,11 +55,11 @@ namespace sw::editor
         void drawLogList( bool bNewLogs );
         /** @brief 툴바에 보이는 레벨별 줄 수입니다. */
         using LevelCounts = EnumArray<LogLevel, size_t>;
-        /** @brief 툴바의 첫 줄(지우기 · 자동 스크롤 · 접기 · 재생 때 지우기 · 오류 때 멈춤)입니다. 지우면 @p bNewLogs 를 끕니다. */
+        /** @brief 툴바의 지우기 · 접기 단추입니다. 지우면 @p bNewLogs 를 끕니다. */
         void drawToolbarToggles( bool& bNewLogs );
         /** @brief 레벨 보기 토글 칩(오류 · 경고 · 정보 · 추적)입니다. */
         void drawLevelChips( const LevelCounts& counts );
-        /** @brief 툴바의 복사 · 로그 파일 열기 · 태그 거르기 · 검색창입니다. */
+        /** @brief 툴바의 검색창 · 태그 거르기 · 옵션 메뉴 단추입니다. */
         void drawToolbarCommands();
         /** @brief 로그 한 줄(선택 칠하기 · 글 · 툴팁 · 클릭 선택 · 우클릭 메뉴)을 그립니다. */
         void drawLogRow( int32 rowIndex, float32 rowWidth, float32 lineHeight, bool bListHovered );
@@ -106,7 +106,7 @@ namespace sw::editor
         void clearEntries();
         /** @brief 선택한 행을 클립보드에 복사합니다. 접힌 행은 한 번만 복사합니다. */
         void copySelectedRows() const;
-        /** @brief 로그 파일 폴더에서 가장 최근 파일을 파일 탐색기로 엽니다. */
+        /** @brief 이번 실행의 로그 파일(없으면 로그 폴더)을 파일 탐색기로 보입니다. */
         static void showLogFileInExplorer();
         /** @brief Play 시작(Clear on Play)과 새 오류(Error Pause)를 보고 반응합니다. */
         void updatePlayReactions();

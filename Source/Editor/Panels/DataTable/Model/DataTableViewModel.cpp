@@ -463,6 +463,12 @@ namespace sw::editor
         for ( size_t recordIndex = 0; recordIndex < _localizationSheet._listRecord.size(); ++recordIndex )
         {
             const LocalizationRecord& record = _localizationSheet._listRecord[recordIndex];
+            // 치는 중인 줄은 조건을 벗어나도 남긴다 — 첫 글자에 "번역됨" 이 되어 줄이 빠지면 입력칸을 잃는다
+            if ( _pendingRecord.has_value() && _pendingRecord->_key == record._key )
+            {
+                outListVisibleIndex.push_back( recordIndex );
+                continue;
+            }
             if ( rowFilter == LocalizationRowFilter::NeedsWork && record.needsWork() == false )
                 continue;
             bool bMatches = filter.matchesAny( { record._key, record._source } );

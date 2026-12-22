@@ -31,6 +31,27 @@ namespace sw::editor
             static constexpr size_t kCharactersPerLine = 70;
             static constexpr uint32 kMinLines          = 2;
             static constexpr uint32 kMaxLines          = 6;
+
+            static bool isMultiline( const string& text ) { return text.size() > kSingleLineLimit || StringUtil::contains( text, "\n" ); }
+
+            /**
+             * @brief 화면 밖의 한 줄 말단 행이면 높이만 두고 true 입니다. 린트 표는 키가 9000 개라 다 그리면 프레임마다 수십 ms 다.
+             * @details 화면 위아래 두 줄은 그려 키보드 이동이 이어지게 한다. 여러 줄 칸 · 컨테이너는 높이가 달라 늘 그린다.
+             */
+            static bool skipOffscreenRow( const ProjectSettingsJSONNode& value )
+            {
+                const bool bContainer = value._type == JSONType::Array || value._type == JSONType::Object;
+                const bool bMultiline = value._type == JSONType::String && isMultiline( value._text );
+                if ( bContainer || bMultiline )
+                    return false;
+                const float32 height = ImGui::GetFrameHeight();
+                const float32 margin = height * 2.0f;
+                const ImVec2  cursor = ImGui::GetCursorScreenPos();
+                if ( ImGui::IsRectVisible( ImVec2{ cursor.x, cursor.y - margin }, ImVec2{ cursor.x + 1.0f, cursor.y + height + margin } ) )
+                    return false;
+                EditorWidgets::dummy( EditorSize::measured( 0.0f, height ) );
+                return true;
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -46,6 +67,7 @@ namespace sw::editor
         , _leafText{}
         , _pendingNode{ kNoNode }
         , _pendingIndex{ 0 }
+        , _activeNode{ kNoNode }
         , _pendingEdit{ PendingEdit::None }
         , _bEdited{ 0 }
     {
@@ -55,6 +77,7 @@ namespace sw::editor
     {
         _numberDraft.reset();
         _newKeyDraft.reset();
+        _activeNode  = kNoNode;
         _pendingEdit = PendingEdit::None;
     }
 
@@ -74,6 +97,8 @@ namespace sw::editor
                 {
                     const uint32                   child      = root._listChild[index];
                     const ProjectSettingsJSONNode& childValue = document.getNode( child );
+                    if ( child != _activeNode && ProjectSettingsTableViewInternal::skipOffscreenRow( childValue ) )
+                        continue;
                     drawNode( document, child, childValue._key.c_str(), childValue._key, ProjectSettingsJSONDocument::kRootNode, index );
                 }
             }
@@ -147,6 +172,8 @@ namespace sw::editor
         {
             const uint32                   child      = value._listChild[index];
             const ProjectSettingsJSONNode& childValue = document.getNode( child );
+            if ( child != _activeNode && ProjectSettingsTableViewInternal::skipOffscreenRow( childValue ) )
+                continue;
             if ( value._type == JSONType::Array )
             {
                 fixed_string<constant::buffer::kMax32> indexText;
@@ -172,7 +199,7 @@ namespace sw::editor
             {
                 string& text         = _leafText;
                 text                 = value._text;
-                const bool bLong     = text.size() > Internal::kSingleLineLimit || StringUtil::contains( text, "\n" );
+                const bool bLong     = Internal::isMultiline( text );
                 const auto lineCount = MathUtil::clamp( static_cast<uint32>( text.size() / Internal::kCharactersPerLine ) + 1u, Internal::kMinLines, Internal::kMaxLines );
                 const bool bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, EditorWidth::fill() );
                 if ( bChanged && document.setLeafText( node, text ) )
@@ -202,6 +229,11 @@ namespace sw::editor
                 break;
             }
         }
+        // 끌거나 치는 칸은 화면 밖으로 밀려도 계속 그린다 — 안 그리면 ImGui 가 활성을 풀어 칸을 떠난 글이 들어가지 않는다
+        if ( ImGui::IsItemActive() )
+            _activeNode = node;
+        else if ( _activeNode == node )
+            _activeNode = kNoNode;
         EditorAutomationMarks::recordFormat( "projectsettings.table.%#", _path );
     }
 

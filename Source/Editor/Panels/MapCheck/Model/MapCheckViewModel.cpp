@@ -2,7 +2,9 @@
 
 #include "Editor/Panels/MapCheck/Model/MapCheckViewModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -14,6 +16,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -104,6 +107,20 @@ namespace sw::editor
     {
         struct MapCheckViewModelInternal
         {
+            /** @brief 오류가 먼저, 그다음 오브젝트 이름 · 타입 · 프로퍼티 · 메시지 순입니다. */
+            static bool isRowBefore( const ValidationIssue& left, const ValidationIssue& right )
+            {
+                if ( left._severity != right._severity )
+                    return left._severity == LogLevel::Error;
+                if ( left._sourceLabel != right._sourceLabel )
+                    return left._sourceLabel < right._sourceLabel;
+                if ( left._typeName.isEqual( right._typeName, TextCase::Exact ) == false )
+                    return HashedStringLexicalLess{}( left._typeName, right._typeName );
+                if ( left._propertyName.isEqual( right._propertyName, TextCase::Exact ) == false )
+                    return HashedStringLexicalLess{}( left._propertyName, right._propertyName );
+                return left._message < right._message;
+            }
+
             /** @brief 오브젝트를 화면에 담는 기본 반지름(m)입니다 — 더블클릭 초점. */
             static constexpr float32 kFocusRadius = 2.0f;
             /** @brief 씬을 열 때 띄우는 오류 토스트가 머무는 시간(초)입니다. */
@@ -155,6 +172,37 @@ namespace sw::editor
             }
         };
     } // namespace
+
+    MapCheckCounts MapCheckCounts::countIssues( const vector<ValidationIssue>& listIssue )
+    {
+        MapCheckCounts counts{};
+        for ( const ValidationIssue& issue : listIssue )
+        {
+            if ( issue._severity == LogLevel::Error )
+                ++counts._errorCount;
+            else
+                ++counts._warningCount;
+        }
+        return counts;
+    }
+
+    void MapCheckCounts::populate( const vector<ValidationIssue>& listIssue, const MapCheckFilter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts )
+    {
+        outListRow.clear();
+        outCounts = countIssues( listIssue );
+        const EditorListFilter search{ filter._search };
+        for ( const ValidationIssue& issue : listIssue )
+        {
+            const bool bShown = issue._severity == LogLevel::Error ? filter._bShowErrors : filter._bShowWarnings;
+            if ( bShown == false )
+                continue;
+            const bool bMatched = search.matches( issue._sourceLabel ) || search.matches( issue._typeName.c_str() ) || search.matches( issue._propertyName.c_str() ) ||
+                                  search.matches( issue._message );
+            if ( bMatched )
+                outListRow.push_back( issue );
+        }
+        VectorUtil::sort<SortStability::Stable>( outListRow, &MapCheckViewModelInternal::isRowBefore );
+    }
 
     MapCheckViewModel::MapCheckViewModel()
         : _listIssue{}

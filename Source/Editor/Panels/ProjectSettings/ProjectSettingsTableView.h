@@ -57,6 +57,7 @@ namespace sw::editor
         string               _leafText;     ///< 글 칸이 고치는 사본(프레임마다 새로 할당하지 않고 용량을 다시 쓴다)
         uint32               _pendingNode;  ///< 더하기 · 빼기의 대상 컨테이너
         size_t               _pendingIndex; ///< 뺄 자식 번호
+        uint32               _activeNode;   ///< 입력 중인 말단(화면 밖이어도 그린다), 없으면 `kNoNode`
         PendingEdit          _pendingEdit;
         uint8                _bEdited : 1; ///< 이번 그리기에 글 · 불을 바꿨다
 

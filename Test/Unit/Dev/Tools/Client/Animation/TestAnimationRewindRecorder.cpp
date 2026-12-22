@@ -4,6 +4,9 @@
 #include "Dev/Tools/Client/Animation/AnimationRewindRecorder.h"
 
 #include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -38,6 +41,34 @@ SW_TEST_CASE( AnimationRewindRecorderTest, ZeroScalePoseKeepsItsStride )
     SW_EXPECT_NEAR( 2.0f, decodedSecond._translation._y, 1.0e-3f );
     SW_EXPECT_NEAR( 0.0f, decodedSecond._translation._x, 1.0e-3f );
     SW_EXPECT_NEAR( 0.0f, decodedSecond._scale._x, 1.0e-3f );
+}
+
+/**
+ * @brief [AnimationRewindRecorderTest] 고리에 빈 자리가 있으면 창 밖 프레임을 다시 쓰지 않아, 방금 기록한 프레임이 가장 새 것이고 바이트 합도 비울 때 0 이 된다
+ * @details 변이: 꽉 찼는지 보지 않고 가장 오래된 자리를 다시 쓰면, 긴 프레임 뒤의 기록이 살아 있는 범위 밖에 놓여 가장 늦은 시각이 버린 프레임의 것이 된다.
+ */
+SW_TEST_CASE( AnimationRewindRecorderTest, NewestFrameStaysNewestAfterAHitch )
+{
+    GameObjectManager manager;
+    const Component&  target = *manager.createGameObject( hashed_string( "Rewind" ) )->addComponent<SceneComponent>();
+
+    AnimationRewindRecorder recorder;
+    recorder.setEnabled( true );
+    recorder.setWindowSeconds( Duration::fromSeconds( 1.0f ) );
+    const AnimationDebugState state;
+    for ( const float32 deltaSeconds : { 0.5f, 0.5f, 0.6f } ) // 0 · 0.5 · 1.0 초에 기록한다(자리 셋)
+    {
+        recorder.recordState( target, AnimationRewindKind::Sprite, state, 0 );
+        recorder.endFrame( deltaSeconds );
+    }
+    recorder.endFrame( 0.6f ); // 기록 없는 프레임 — 0 · 0.5 초를 버려 빈 자리가 둘이다
+    recorder.recordState( target, AnimationRewindKind::Sprite, state, 1 );
+    SW_EXPECT_NEAR( 2.2, recorder.getLatestTime(), 1.0e-3 );
+    SW_EXPECT_NEAR( 1.0, recorder.getEarliestTime(), 1.0e-3 );
+
+    recorder.endFrame( 10.0f );
+    recorder.endFrame( 0.0f ); // 모두 창 밖이다
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( recorder.getByteCount() ) );
 }
 
 SW_TEST_FILE_END()

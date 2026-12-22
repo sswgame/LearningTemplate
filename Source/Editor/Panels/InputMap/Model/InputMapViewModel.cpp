@@ -412,13 +412,14 @@ namespace sw::editor
         return recordEdit( true );
     }
 
-    void InputMapViewModel::collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outListVisibleAction ) const
+    void InputMapViewModel::collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outListVisibleAction )
     {
         // 호출한 쪽이 멤버 버퍼를 다시 쓴다. 키 표기로도 찾는다 — "Space 에 뭐가 묶였나" 를 묻는 일이 많다(Godot 입력 맵의 이벤트 검색).
         outListVisibleAction.clear();
         for ( const hashed_string& action : _pInputMap->getActionNames() )
         {
-            if ( filter.isActive() == false || filter.matchesAny( { action.view(), string_view{ InputGlyphResolver::findActionGlyph( *_pInputMap, action ) } } ) )
+            // 검색 중에는 프레임마다 도니 표기는 만들어 둔 글을 쓴다
+            if ( filter.isActive() == false || filter.matchesAny( { action.view(), string_view{ getOrCreateActionGlyph( action, getActiveGlyphStyle() ) } } ) )
                 outListVisibleAction.push_back( action );
         }
     }

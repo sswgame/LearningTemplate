@@ -392,7 +392,7 @@ namespace sw::editor
     {
         ImGui::SeparatorText( SW_LOCKEY( "EditorSequencer", "BindingsSection" ) );
         // 바인딩 줄 바로 앞에서 모은다 — 위 도구줄 · 타임라인이 같은 프레임에 문서를 다시 읽거나 바꿀 수 있다
-        gatherViewState( _viewModel, _document._asset, getLoadedAssetPath(), _sceneState );
+        gatherViewState( _viewModel, getLoadedAssetPath(), _sceneState );
         const bool bHasContext   = _sceneState._bHasContext != SW_FALSE;
         const bool bHasSelection = _sceneState._bHasSelection != SW_FALSE;
         if ( bHasContext == false )
@@ -415,12 +415,12 @@ namespace sw::editor
                 EditorAutomationMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
                 ImGui::SameLine();
                 // 묶인 오브젝트 · 스폰 · 묶이지 않음(오류 색 하나 — 고칠 일이 있는 줄)입니다.
-                const string* pBoundName = bindingIndex < _sceneState._listBoundName.size() ? &_sceneState._listBoundName[bindingIndex] : nullptr;
-                const bool    bSpawned   = _document._asset.findSpawnItem( binding._id ) != nullptr;
+                const auto itBoundName = _sceneState._boundName.find( binding._id );
+                const bool bSpawned    = _document._asset.findSpawnItem( binding._id ) != nullptr;
                 if ( bSpawned )
                     ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSequencer", "SpawnedBinding" ) );
-                else if ( pBoundName != nullptr && pBoundName->empty() == false )
-                    ImGui::TextUnformatted( pBoundName->c_str() );
+                else if ( itBoundName != _sceneState._boundName.end() && itBoundName->second.empty() == false )
+                    ImGui::TextUnformatted( itBoundName->second.c_str() );
                 else
                     ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequencer", "UnboundBinding" ) );
                 ImGui::SameLine();

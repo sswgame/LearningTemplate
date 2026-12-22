@@ -242,34 +242,28 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleResetOverrideTip" ) );
 
         // 의존은 클릭하면 그 모듈로 상세를 옮긴다(언리얼 Plugins 상세의 의존 링크)
-        string                                  jumpTo;
-        fixed_string<constant::buffer::kMax128> treeLabel;
-        formatTruncated( treeLabel, "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependencies" ), static_cast<int32>( detail._listDependency.size() ) );
-        if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, "##Dependencies" } ) )
-        {
-            for ( const string& name : detail._listDependency )
-            {
-                const bool bActive = _model.getResolution().isActive( name );
-                if ( EditorWidgets::drawSelectable( { name.c_str() } ) )
-                    jumpTo = name;
-                ImGui::SameLine();
-                ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );
-            }
-        }
-        formatTruncated( treeLabel, "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependents" ), static_cast<int32>( detail._listDependent.size() ) );
-        if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, "##Dependents" } ) )
-        {
-            for ( const string& name : detail._listDependent )
-            {
-                const bool bActive = _model.getResolution().isActive( name );
-                if ( EditorWidgets::drawSelectable( { name.c_str() } ) )
-                    jumpTo = name;
-                ImGui::SameLine();
-                ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );
-            }
-        }
+        string jumpTo;
+        drawModuleLinks( SW_LOCKEY( "EditorSettings", "ModuleDependencies" ), "##Dependencies", detail._listDependency, jumpTo );
+        drawModuleLinks( SW_LOCKEY( "EditorSettings", "ModuleDependents" ), "##Dependents", detail._listDependent, jumpTo );
         if ( jumpTo.empty() == false )
             _model.selectModule( jumpTo );
+    }
+
+    void ModulesPanel::drawModuleLinks( const utf8* pTitle, const utf8* pTreeID, const vector<string>& listName, string& outJumpTo )
+    {
+        fixed_string<constant::buffer::kMax128> treeLabel;
+        formatTruncated( treeLabel, "%# (%#)", pTitle, static_cast<int32>( listName.size() ) );
+        const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, pTreeID } );
+        if ( node.isOpen() == false )
+            return;
+        for ( const string& name : listName )
+        {
+            const bool bActive = _model.getResolution().isActive( name );
+            if ( EditorWidgets::drawSelectable( { name.c_str() } ) )
+                outJumpTo = name;
+            ImGui::SameLine();
+            ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );
+        }
     }
 
     void ModulesPanel::requestToggle( const string& moduleName, bool bEnabled )

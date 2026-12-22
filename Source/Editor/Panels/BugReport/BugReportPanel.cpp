@@ -47,7 +47,7 @@ namespace sw::editor
 
     private:
         BugReportViewModel _viewModel;
-        BugReportViewState _viewState; ///< 프레임마다 다시 채운다
+        BugReportViewState _viewState; ///< 줄을 다시 읽은 프레임에만 다시 채운다
         string             _note;      ///< 메모 칸의 편집 버퍼(모으면 비운다)
     };
 

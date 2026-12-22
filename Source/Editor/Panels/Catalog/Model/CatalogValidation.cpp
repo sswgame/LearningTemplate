@@ -5,6 +5,8 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Log/Logger.h"
 
+#include "Editor/Common/Commands/Scene/EditorMapCheck.h"
+
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
@@ -59,7 +61,33 @@ namespace sw::editor
             vector<string> _listWarning;
             Subscription   _subscription; ///< 마지막 멤버라 먼저 풀린다 — 콜백이 만지는 `_mutex` · `_listWarning` 보다 먼저
         };
+
+        /** @brief 맵 검사 "카탈로그 파일" — 창은 연 파일 하나를, 맵 검사는 팩 전체를 같은 판정으로 본다. 씬이 쓰는 카탈로그가 깨진 것을 플레이 전에 안다. */
+        struct CatalogMapCheckInternal
+        {
+            static constexpr int32 kOrder = 100;
+
+            static void validateCatalogs( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
+            {
+                vector<string> listWarning;
+                for ( const string& assetID : outReport.getPackAssets() )
+                {
+                    const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( assetID );
+                    if ( pKind == nullptr )
+                        continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일 — 카탈로그 창의 목록과 같은 규칙
+                    const bool bLoaded = CatalogValidation::validate( *pKind, assetID, listWarning );
+                    for ( const string& warning : listWarning )
+                    {
+                        outReport.add( bLoaded ? LogLevel::Warning : LogLevel::Error, assetID, warning );
+                    }
+                    if ( bLoaded == false && listWarning.empty() )
+                        outReport.add( LogLevel::Error, assetID, "the catalog could not be loaded" );
+                }
+            }
+        };
     } // namespace
+
+    SW_EDITOR_MAP_CHECK( CatalogFiles, "catalog.files", CatalogMapCheckInternal::kOrder, &CatalogMapCheckInternal::validateCatalogs );
 
     bool CatalogValidation::validate( const AssetTypeDef& kind, string_view assetID, vector<string>& outListWarning )
     {

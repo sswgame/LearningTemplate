@@ -1208,8 +1208,7 @@ namespace sw::editor
         const float32 rowHeight = cell + ImGui::GetTextLineHeight() * static_cast<float32>( ContentBrowserPanelInternal::kTileLabelLineCount ) +
                                   ImGui::GetStyle().ItemSpacing.y + paddingY;
 
-        const bool    bHasSyncedAsset = _syncedAssetID.empty() == false;
-        const PathKey syncedKey       = bHasSyncedAsset ? PathText::normalizePath( _syncedAssetID ) : PathKey{}; // 카드마다 다시 접지 않는다(프레임에 한 번)
+        const bool bHasSyncedAsset = _syncedAssetID.empty() == false;
 
         EditorVirtualList virtualList( rowCount, EditorHeight::measured( rowHeight ) );
         while ( virtualList.step() )
@@ -1250,7 +1249,7 @@ namespace sw::editor
 
                             drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                            const bool bSyncedAsset = bHasSyncedAsset && entry._bIsFolder == false && PathText::normalizePath( entry._relativePath ) == syncedKey;
+                            const bool bSyncedAsset = bHasSyncedAsset && entry._bIsFolder == false && PathText::isSameAssetID( entry._relativePath, _syncedAssetID );
                             if ( bSyncedAsset )
                             {
                                 constexpr EditorPx kSelectionOutline{ 2.0f };

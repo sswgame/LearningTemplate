@@ -18,10 +18,6 @@
 
 namespace sw::editor
 {
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /**
      * @class MultiplayerInspectorTab
      * @brief Inspector 탭 — 전용 서버의 하이어라키(`scene.tree`) · 컴포넌트 값(`object.dump`)을 보이고 개발 명령 입력줄을 디버그 채널로 보냅니다(서버 디버깅 S3).

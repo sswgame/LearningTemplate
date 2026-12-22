@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Preferences/Model/PreferencesViewModel.h"
 
@@ -18,7 +17,7 @@ namespace
     /**
      * @brief 값 있는 섹션 하나와 그리기 함수 페이지 하나를 등록부에 잠시 올립니다. 값은 프로퍼티가 둘인 `ModuleOverride`(`_name` · `_bEnabled`)를 빌려 씁니다.
      * @details 항목을 등록자 없이 목록에 바로 올린다 — 등록자의 떼기는 진짜 환경설정 파일에 쓴다(테스트는 그 파일에 쓰지 않는다). 파일 값을 입힌 것으로 두어 파일을 읽지도 않는다.
-     *          저장(`savePendingChanges` · `closeView`)은 `EditorPreferencesStore::saveOpened` 로 가고, 에디터 범위가 없는 이 테스트에서는 파일에 쓰지 않는다.
+     *          저장(`savePendingChanges` · `closeView`)은 파일 대신 `_saveCount` 를 세는 함수로 가고, `_bSaveSucceeds` 로 쓰기가 지는 경우를 정한다.
      */
     struct PreferencesViewModelTest
     {
@@ -29,8 +28,10 @@ namespace
         EditorPreferencesRegistration _section;
         EditorPreferencesRegistration _page;
         EditInteraction               _interaction; ///< 창의 `EditorWidgets::getEditInteraction` 자리 — 테스트가 끌기를 정한다
+        uint32                        _saveCount;
+        uint8                         _bSaveSucceeds : 1;
         PreferencesViewModel          _model;
-        Subscription                  _sectionSubscription; ///< 구독은 줄 다음에 선언한다 — 먼저 풀려 줄이 목록에서 빠진다
+        Subscription                 _sectionSubscription; ///< 구독은 줄 다음에 선언한다 — 먼저 풀려 줄이 목록에서 빠진다
         Subscription                  _pageSubscription;
 
         PreferencesViewModelTest()
@@ -40,8 +41,15 @@ namespace
             , _section{ { "zztest.section", 1000000 }, "ZzTest/Section", &ModuleOverride::StaticType, &_instance, &_default, &PreferencesViewModelTest::onChanged, nullptr, SW_TRUE },
             _page{ { "zztest.page", 1000001 }, "ZzTest/Page", &EditorPreferencesPageNone::getType, nullptr, nullptr, nullptr, &PreferencesViewModelTest::drawPage, SW_TRUE },
             _interaction{ EditInteraction::Commit },
+            _saveCount{ 0 },
+            _bSaveSucceeds{ SW_TRUE },
             _model{ SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, [this]()
-        { return _interaction; } ) },
+        { return _interaction; } ),
+                    SW_DELEGATE_LAMBDA( PreferencesViewModel::SaveDelegate, [this]()
+        {
+            ++_saveCount;
+            return _bSaveSucceeds == SW_TRUE;
+        } ) },
             _sectionSubscription{},
             _pageSubscription{}
         {
@@ -162,15 +170,16 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ModifiedOnlyHidesNothingOnAPageOrWitho
 SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )
 {
     _model.savePendingChanges( true ); // 기다리는 것이 없으면 쓰지 않는다
-    SW_EXPECT_FALSE( _model.hasPendingSave() );
+    SW_EXPECT_EQUAL( 0u, _saveCount );
 
     _model.selectSection( _section );
     _model.recordEdited( "Edit" );
     SW_EXPECT_EQUAL( 1, s_changedCount );
-    SW_EXPECT_TRUE( _model.hasPendingSave() );
 
     _model.savePendingChanges( false ); // 시간이 지나지 않았다 — 끌기 한 번을 한 번의 쓰기로 묶는다
-    SW_EXPECT_TRUE( _model.hasPendingSave() );
+    SW_EXPECT_EQUAL( 0u, _saveCount );
+    _model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 1u, _saveCount );
 }
 
 // 닫힌 창은 그리지 않아 지연 저장이 돌지 않는다. 닫는 순간 쥔 편집을 한 단계로 올리고 바로 쓴다.
@@ -180,37 +189,29 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ClosingTheViewSavesThePendingEdit )
     _interaction    = EditInteraction::Continuous; // 끄다가 놓은 프레임에 닫았다
     _instance._name = "closing";
     _model.recordEdited( "Edit _name" );
-    SW_REQUIRE_TRUE( _model.hasPendingSave() );
+    SW_REQUIRE_EQUAL( 0u, _saveCount );
     _interaction = EditInteraction::Commit;
 
     _model.closeView();
-    SW_EXPECT_FALSE( _model.hasPendingSave() );
+    SW_EXPECT_EQUAL( 1u, _saveCount );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.getCommandStack().getCommandCount() );
 }
 
 // 쓰기가 지면 기다림을 남긴다 — 지우면 고친 값이 다음 편집까지 파일에 가지 않았다. 다음 쓰기가 되면 기다림이 빈다.
 SW_TEST_CASE_F( PreferencesViewModelTest, FailedSaveKeepsThePendingSave )
 {
-    bool                 bSaveSucceeds = false;
-    uint32               saveCount     = 0;
-    PreferencesViewModel model{ SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, [this]() { return _interaction; } ),
-                                SW_DELEGATE_LAMBDA( PreferencesViewModel::SaveDelegate, [&bSaveSucceeds, &saveCount]()
-    {
-        ++saveCount;
-        return bSaveSucceeds;
-    } ) };
-    model.selectSection( _section );
-    model.recordEdited( "Edit" );
-    SW_REQUIRE_TRUE( model.hasPendingSave() );
+    _bSaveSucceeds = SW_FALSE;
+    _model.selectSection( _section );
+    _model.recordEdited( "Edit" );
 
-    model.savePendingChanges( true );
-    SW_EXPECT_EQUAL( 1u, saveCount );
-    SW_EXPECT_TRUE( model.hasPendingSave() );
+    _model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 1u, _saveCount );
 
-    bSaveSucceeds = true;
-    model.savePendingChanges( true );
-    SW_EXPECT_EQUAL( 2u, saveCount );
-    SW_EXPECT_FALSE( model.hasPendingSave() );
+    _bSaveSucceeds = SW_TRUE;
+    _model.savePendingChanges( true ); // 진 쓰기의 기다림이 남아 다시 쓴다
+    SW_EXPECT_EQUAL( 2u, _saveCount );
+    _model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 2u, _saveCount );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )
@@ -218,7 +219,8 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )
     _model.selectSection( _page );
     _model.recordEdited( "Edit" );
     SW_EXPECT_EQUAL( 0, s_changedCount );
-    SW_EXPECT_TRUE( _model.hasPendingSave() );
+    _model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 1u, _saveCount );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, ResetRestoresDefaultsAndCallsTheHookOnce )
@@ -232,7 +234,8 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ResetRestoresDefaultsAndCallsTheHookOn
     SW_EXPECT_TRUE( _instance._name == _default._name );
     SW_EXPECT_TRUE( _instance._bEnabled == _default._bEnabled );
     SW_EXPECT_EQUAL( 1, s_changedCount );
-    SW_EXPECT_TRUE( _model.hasPendingSave() );
+    _model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 1u, _saveCount );
 }
 
 // 저장 단추가 없는 창이라 잘못 누른 되돌리기 · 편집을 되돌릴 길이 Ctrl+Z 뿐이다 — 끌기는 한 단계, 섹션 되돌리기도 한 단계다.
@@ -266,7 +269,8 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ResetWithoutSelectionDoesNothing )
 {
     _model.resetSelectedSection();
     SW_EXPECT_EQUAL( 0, s_changedCount );
-    SW_EXPECT_FALSE( _model.hasPendingSave() );
+    _model.savePendingChanges( true );
+    SW_EXPECT_EQUAL( 0u, _saveCount );
 }
 
 SW_TEST_FILE_END()

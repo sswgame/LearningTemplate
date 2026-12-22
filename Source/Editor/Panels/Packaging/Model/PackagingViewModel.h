@@ -129,10 +129,6 @@ namespace sw::editor
         uint32 getLiveLineCount() const { return _liveLineCount; }
 
     private:
-        /** @brief 끝난 실행의 출력을 받아 진행을 정합니다. */
-        void collectResult();
-
-    private:
         unique_ptr<EditorExternalToolJob> _pJob;
         vector<string>                    _listLine;
         uint32                            _liveLineCount{ 0 }; ///< 끝나기 전에 받은 줄 수(`getLiveLineCount`) — 시작할 때 비운다

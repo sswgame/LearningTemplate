@@ -86,9 +86,7 @@ namespace sw::editor
         void              setStateFilter( ModuleStateFilter stateFilter ) { _stateFilter = stateFilter; }
         /** @brief 종류 필터에 맞으면 true 입니다. */
         bool isKindVisible( ModuleKind kind ) const { return _kindFilter < 0 || static_cast<int32>( kind ) == _kindFilter; }
-        /** @brief 켜짐 필터에 맞으면 true 입니다. */
-        bool isStateVisible( const string& name ) const { return matchesStateFilter( _resolution.isActive( name ) ); }
-        /** @brief 켜짐 필터에 맞으면 true 입니다(켜짐을 이미 아는 줄 — 이름 꼴과 겹쳐 `"이름"` 이 bool 로 읽히지 않게 이름을 달리한다). */
+        /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
         bool matchesStateFilter( bool bActive ) const;
 
         const string& getSelectedModule() const { return _selectedModule; }

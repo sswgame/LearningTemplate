@@ -52,8 +52,6 @@ namespace sw::editor
         void drawPerformanceTab();
         /** @brief 구간 테이블 탭을 그립니다. CPU 구간과 카운터 또는 GPU 패스를 보여 주며, 위쪽에 프레임 그래프와 계측, Tracy 행이 있습니다. */
         void drawScopeTab( ProfilerScopeKind kind );
-        /** @brief 계측 켜기, 창 크기, Tracy 상태, "Open Tracy" 버튼이 있는 행을 그립니다. */
-        void drawCaptureControls();
         /** @brief 계측 켜기 · 지우기 · 정지 · 스파이크 · 캡처 저장 · 불러오기 단추입니다. */
         void drawCaptureHistoryControls();
         /** @brief Tracy 상태와 RenderDoc 캡처 단추입니다. */

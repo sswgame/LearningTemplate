@@ -23,8 +23,6 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <algorithm>
-
 namespace sw::editor
 {
     namespace
@@ -158,12 +156,9 @@ namespace sw::editor
         return getEditRecorder().edit( "Delete Audio Event", [this]
         {
             vector<AudioEventDef>& listEvent = _library._listEvent;
-            const auto             eventIt   = std::find_if( listEvent.begin(), listEvent.end(), [this]( const AudioEventDef& event )
-                          { return event._name == _eventName; } );
-            if ( eventIt == listEvent.end() )
+            if ( VectorUtil::removeSingleBy<&AudioEventDef::_name>( listEvent, _eventName ) == 0 )
                 return false;
-            listEvent.erase( eventIt );
-            _eventName = _library._listEvent.empty() ? hashed_string{} : _library._listEvent.front()._name;
+            _eventName = listEvent.empty() ? hashed_string{} : listEvent.front()._name;
             return true;
         } );
     }

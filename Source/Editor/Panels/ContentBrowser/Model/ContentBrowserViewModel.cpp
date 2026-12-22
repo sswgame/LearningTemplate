@@ -347,7 +347,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::hasRoot( string_view displayName ) const
     {
         return ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-        { return PathText::normalizePath( root._displayName ) == PathText::normalizePath( displayName ); } );
+        { return PathText::isSameAssetID( root._displayName, displayName ); } );
     }
 
     void ContentBrowserViewModel::refreshCurrentFolder()

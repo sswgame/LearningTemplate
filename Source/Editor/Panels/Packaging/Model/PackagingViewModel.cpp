@@ -54,11 +54,6 @@ namespace sw::editor
         _pJob->cancelAndWait();
     }
 
-    void PackagingViewModel::update()
-    {
-        collectResult();
-    }
-
     bool PackagingViewModel::isBusy() const
     {
         return _pJob->isPending();
@@ -148,7 +143,7 @@ namespace sw::editor
         return true;
     }
 
-    void PackagingViewModel::collectResult()
+    void PackagingViewModel::update()
     {
         EditorExternalToolResult result{};
         if ( _pJob->take( result ) != EditorJobPoll::Ready )
