@@ -4,6 +4,7 @@
 
 #include "Core/Base/expected.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/System/Module/ModuleCatalog.h"
 
