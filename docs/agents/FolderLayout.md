@@ -75,6 +75,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 | 실행 중 바꾸기 · 핫스왑은 개발, 기동 때 고르기는 제품 | 언리얼도 RHI · 모듈 교체는 재시작 |
 | 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더(`Selection` · `Notification` · `Layout` · `View` · `Undo` · `Play` · `NetPlay` · `HotReload` · `Asset` · `Scene` · `Diagnostics`)에 두고 뿌리에는 `EditorWorkspaceSubsystem` · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더(`Panels/Preferences` · `UserSettings` · `Modules` · `GlobalVariables`), 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 나눠도 층 표가 그대로다. 언리얼 UnrealEd 도 기능마다 폴더 |
 | 층 경계는 실제 순환 · 독립 배포 요구가 확인된 층만 별도 링크 타깃으로 나눈다 | 타깃 수만 는다 |
+| 한 기능의 아래 층 · 위 층 몫은 그 기능 폴더의 하위 폴더에 두고 층 표에 그 경로를 적는다(`Animation/Core`). `XCore` · `XNotify` 를 `X` 옆에 평행하게 만들지 않는다. 서버가 보는 창구는 주인 폴더의 `Interface/` 이고, 여러 기능의 창구를 모은 폴더를 만들지 않는다(사용자 결정 2026-12-23) | 층 표는 가장 긴 접두어가 이기므로 최상위를 나눌 까닭이 없다 |
 | 옮기지 않는 것: `Core/Base/EnumUtil.h`(생성 헤더가 include 하는 잎, `<type_traits>` 만 include), `Engine/UI/Screen/UIScreenSwitches`(확장점 자체), `Core/Diagnostics/SubsystemTimingReport` · `Engine/Profiling/FrameProfileReport`(보고 값 형식), App 의 `Dev/` | |
 
 ## 5 콘텐츠
