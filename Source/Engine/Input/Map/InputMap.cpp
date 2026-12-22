@@ -1091,8 +1091,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool InputMap::loadFromAsset( const AssetID& assetID )
     {
-        const string_view relativePath = assetID.view();
-        return loadDefinition( AssetID{ relativePath }, false, true );
+        return loadDefinition( assetID, false, true );
     }
 
     bool InputMap::appendFromAsset( const AssetID& assetID )

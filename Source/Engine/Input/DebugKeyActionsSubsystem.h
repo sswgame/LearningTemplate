@@ -61,8 +61,8 @@ namespace sw
         void reset();
 
         /**
-         * @brief 디버그 키 액션 맵을 @p inputMapPath 의 InputMap 에셋에서 만듭니다.
-         * @details 경로가 비었거나 읽지 못하면 오류를 남기고 빈 맵을 돌려줍니다. 손으로 적은 바인딩으로 바꿔 끼우지 않습니다 —
+         * @brief 디버그 키 액션 맵을 InputMap 에셋 @p assetID 에서 만듭니다.
+         * @details id 가 비었거나 읽지 못하면 오류를 남기고 빈 맵을 돌려줍니다. 손으로 적은 바인딩으로 바꿔 끼우지 않습니다 —
          *          그 내용은 에셋과 따로 낡고, 실패를 가립니다.
          */
         static unique_ptr<InputMap> createInputMap( const AssetID& assetID );

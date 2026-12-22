@@ -55,10 +55,9 @@ namespace sw
         void onFrameEnd() override;
         void resetState() override;
 
-        bool    isControlDown( uint16 controlIndex ) const override;
-        bool    wasControlPressed( uint16 controlIndex ) const override;
-        bool    wasControlReleased( uint16 controlIndex ) const override;
-        float32 getControlValue( uint16 controlIndex ) const override;
+        bool isControlDown( uint16 controlIndex ) const override;
+        bool wasControlPressed( uint16 controlIndex ) const override;
+        bool wasControlReleased( uint16 controlIndex ) const override;
 
         // ------------------------------------------------------------------------------
         // 2) 마우스 전용 쿼리

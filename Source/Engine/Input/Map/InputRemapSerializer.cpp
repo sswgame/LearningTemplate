@@ -557,13 +557,19 @@ namespace sw
             map.ensureLayer( actionLayer );
         }
 
-        // 연속 값 바인딩(2D 합성, 스틱, 마우스 이동량)은 매 프레임 읽는 값이라 Down 으로 고정한다. 다른 trigger 는 조용히 버리지 않고 경고한다.
-        const bool bContinuous = actionNode.findChild( BindingKinds::toName( BindingKind::Vector2DComposite ) ).isValid() || actionNode.findChild( BindingKinds::toName( BindingKind::GamepadStick2D ) ).isValid() ||
-                                 actionNode.findChild( BindingKinds::toName( BindingKind::MouseDelta2D ) ).isValid();
+        // 연속 값 바인딩(`InputMap::bind…` 이 Down 으로 고정하는 종류)은 매 프레임 읽는 값이다. 다른 trigger 는 조용히 버리지 않고 경고한다.
+        static constexpr BindingKind kArrContinuousKind[] = { BindingKind::Vector2DComposite, BindingKind::GamepadStick2D, BindingKind::MouseDelta2D, BindingKind::MouseWheel1D,
+                                                              BindingKind::VirtualJoystick2D };
+        bool                         bContinuous          = false;
+        for ( const BindingKind kind : kArrContinuousKind )
+        {
+            bContinuous = bContinuous || actionNode.findChild( BindingKinds::toName( kind ) ).isValid();
+        }
         const bool bOtherTrigger = params._trigger != ActionTrigger::Count && params._trigger != ActionTrigger::Down;
         if ( bOtherTrigger && bContinuous )
         {
-            SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored", "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta bindings are continuous values read every frame - the trigger is ignored for them",
+            SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored",
+                               "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta/mouseWheel/virtualJoystick bindings are continuous values read every frame - the trigger is ignored for them",
                                params._name.c_str(), getEnumName( params._trigger ) );
         }
 

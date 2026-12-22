@@ -165,19 +165,6 @@ namespace sw
         return wasButtonReleased( static_cast<MouseButton>( controlIndex ) );
     }
 
-    float32 MouseDevice::getControlValue( uint16 controlIndex ) const
-    {
-        if ( controlIndex == 100 ) // 세로 휠
-            return _mouseWheelDelta;
-        if ( controlIndex == 101 ) // 가로 휠
-            return _mouseWheelHorizontalDelta;
-        if ( controlIndex == 102 ) // 스무딩 델타 X
-            return _smoothDelta._x;
-        if ( controlIndex == 103 ) // 스무딩 델타 Y
-            return _smoothDelta._y;
-        return isControlDown( controlIndex ) ? 1.0f : 0.0f;
-    }
-
     void MouseDevice::setPosition( int32 x, int32 y )
     {
         // 첫 위치는 기준점이 없다. (0, 0) 에서 그 위치까지를 이동으로 내면 시작할 때 1인칭 시점이 수백 픽셀만큼 튄다.
