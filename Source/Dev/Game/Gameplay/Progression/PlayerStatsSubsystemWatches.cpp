@@ -21,15 +21,22 @@ namespace sw
     {
         struct PlayerStatsSubsystemWatchesInternal
         {
+            /** @brief 도는 중인 통계 서브시스템입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
+            static const PlayerStatsSubsystem* findActiveStats( AutomationWatchValue& outValue )
+            {
+                const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+                if ( pSubsystem != nullptr && pSubsystem->isActive() )
+                    return pSubsystem;
+                outValue.setText( "no player stats on this host" );
+                return nullptr;
+            }
+
             /** @brief 감시 값 `Stats.Value`(key = 통계 id)입니다. */
             [[nodiscard]] static bool tryGetValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
-                if ( pSubsystem == nullptr || pSubsystem->isActive() == false )
-                {
-                    outValue.setText( "no player stats on this host" );
+                const PlayerStatsSubsystem* const pSubsystem = findActiveStats( outValue );
+                if ( pSubsystem == nullptr )
                     return false;
-                }
                 outValue.setNumber( pSubsystem->requireStats().getValue( hashed_string( query._key ) ) );
                 return true;
             }
@@ -37,12 +44,9 @@ namespace sw
             /** @brief 감시 값 `Stats.AchievementUnlocked`(key = 업적 id)입니다. 풀렸으면 1 입니다. */
             [[nodiscard]] static bool tryGetAchievementUnlocked( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
-                if ( pSubsystem == nullptr || pSubsystem->isActive() == false )
-                {
-                    outValue.setText( "no player stats on this host" );
+                const PlayerStatsSubsystem* const pSubsystem = findActiveStats( outValue );
+                if ( pSubsystem == nullptr )
                     return false;
-                }
                 outValue.setNumber( pSubsystem->requireAchievements().isUnlocked( hashed_string( query._key ) ) );
                 return true;
             }
