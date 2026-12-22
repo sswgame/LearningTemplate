@@ -473,10 +473,11 @@ namespace sw
         const size_t dot = track._propertyPath.find( '.' );
         if ( pTarget == nullptr || dot == string::npos )
             return false;
-        Component* pComponent = pTarget->findComponentByTypeName( hashed_string( track._propertyPath.substr( 0, dot ).c_str() ) );
+        const string_view path{ track._propertyPath }; // 프레임마다 트랙마다 불린다 — 잘라낸 사본 문자열을 만들지 않는다
+        Component*        pComponent = pTarget->findComponentByTypeName( hashed_string( path.substr( 0, dot ) ) );
         if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
             return false;
-        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( track._propertyPath.substr( dot + 1 ).c_str() ) );
+        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( path.substr( dot + 1 ) ) );
         if ( pProperty == nullptr )
             return false;
         if ( pProperty->isNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ) ) == false ) // 시간 길이는 칸 단위로 센 수다

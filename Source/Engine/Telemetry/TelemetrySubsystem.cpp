@@ -109,7 +109,6 @@ namespace sw
         , _totalMs{ 0.0 }
         , _maxMs{ 0.0f }
         , _count{ 0 }
-        , _overflowCount{ 0 }
     {
         _listBucket.assign( kBucketCount, 0u );
     }
@@ -119,9 +118,7 @@ namespace sw
         const float32 clamped     = MathUtil::max( 0.0f, milliseconds );
         const uint32  bucketIndex = static_cast<uint32>( clamped / kBucketMs );
         if ( bucketIndex < kBucketCount )
-            ++_listBucket[bucketIndex];
-        else
-            ++_overflowCount;
+            ++_listBucket[bucketIndex]; // 넘는 프레임은 `_count` 와 `_maxMs` 에만 든다
         _totalMs += static_cast<float64>( clamped );
         _maxMs = MathUtil::max( _maxMs, clamped );
         ++_count;
@@ -130,10 +127,9 @@ namespace sw
     void TelemetryFrameHistogram::reset()
     {
         std::fill( _listBucket.begin(), _listBucket.end(), 0u );
-        _totalMs       = 0.0;
-        _maxMs         = 0.0f;
-        _count         = 0;
-        _overflowCount = 0;
+        _totalMs = 0.0;
+        _maxMs   = 0.0f;
+        _count   = 0;
     }
 
     float32 TelemetryFrameHistogram::computePercentileMs( uint32 percent ) const

@@ -79,7 +79,6 @@ namespace sw
         float64        _totalMs;
         float32        _maxMs;
         uint32         _count;
-        uint32         _overflowCount;
     };
 } // namespace sw
 

@@ -53,7 +53,6 @@ namespace sw
     /** @brief 스풀(`TelemetrySpool`)이 세는 계수입니다. */
     struct TelemetrySpoolStats
     {
-        uint32 _writtenEvents{ 0 };
         uint32 _rotatedFiles{ 0 }; ///< 크기 상한으로 닫은 파일
         uint32 _droppedFiles{ 0 }; ///< 수 · 전체 크기 상한으로 지운 파일(보내지 못한 채)
         uint32 _uploadedFiles{ 0 };

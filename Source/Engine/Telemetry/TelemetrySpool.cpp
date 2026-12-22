@@ -269,7 +269,6 @@ namespace sw
             chunk += line;
             chunk += '\n';
             ++_currentFileEvents;
-            ++_stats._writtenEvents;
         }
         appendChunk();
     }
