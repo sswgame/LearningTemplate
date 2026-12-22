@@ -141,7 +141,7 @@ namespace sw::editor
 
             /**
              * @brief 실제로 감시할 확장자 목록을 정합니다.
-             * @details `editortooldefaults.json` 의 `_listHotReloadExtension` 이 정책이고, 다시 읽을 캐시가 있는 종류(`EditorAssetTypeRegistry`)가 한계입니다.
+             * @details `EditorToolDefaults.json` 의 `_listHotReloadExtension` 이 정책이고, 다시 읽을 캐시가 있는 종류(`EditorAssetTypeRegistry`)가 한계입니다.
              *          설정이 비어 있으면 그 종류 전부를 봅니다. 설정에 처리할 수 없는 확장자가 있으면 경고하고 뺍니다.
              */
             static vector<string> resolveWatchExtensions()
@@ -166,7 +166,7 @@ namespace sw::editor
                         listExtension.push_back( extension );
                         continue;
                     }
-                    SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.IgnoringHotReloadExtension", "Ignoring hot-reload extension '%#' because it has no handler (editortooldefaults.json)", extension.c_str() );
+                    SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.IgnoringHotReloadExtension", "Ignoring hot-reload extension '%#' because it has no handler (EditorToolDefaults.json)", extension.c_str() );
                 }
                 return listExtension;
             }

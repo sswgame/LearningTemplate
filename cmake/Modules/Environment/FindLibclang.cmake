@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Environment/FindLibclang.cmake
-# @brief ReflectionParser 가 링크하는 libclang 찾기 — setup 이 고른 LLVM(toolchain_config.json llvm_path) 안에서만 본다
+# @brief ReflectionParser 가 링크하는 libclang 찾기 — setup 이 고른 LLVM(ToolchainConfig.json llvm_path) 안에서만 본다
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -20,7 +20,7 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	set(llvm_install_prefix "${SW_TOOLCHAIN_LLVM_PATH}")
 
 	if(NOT llvm_install_prefix OR NOT IS_DIRECTORY "${llvm_install_prefix}")
-		message(FATAL_ERROR "[ReflectionParser] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 llvm_path('${llvm_install_prefix}')가 폴더가 아니다 — py -3 -m Scripts setup --install 로 LLVM 을 받거나 LLVM_DIR 을 정하고 다시 구성하세요.")
+		message(FATAL_ERROR "[ReflectionParser] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 llvm_path('${llvm_install_prefix}')가 폴더가 아니다 — py -3 -m Scripts setup --install 로 LLVM 을 받거나 LLVM_DIR 을 정하고 다시 구성하세요.")
 	endif()
 
 	# 배포판 패키지에는 libclang-N.so 처럼 버전이 붙은 이름만 있을 수 있다. 여기도 목록 대신 glob 으로 모은다.
@@ -67,7 +67,7 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	if(CMAKE_HOST_WIN32)
 		set(libclang_dll "${SW_TOOLCHAIN_LIBCLANG_DLL_PATH}")
 		if(NOT libclang_dll OR NOT EXISTS "${libclang_dll}")
-			message(FATAL_ERROR "[ReflectionParser] ${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 libclang_dll_path('${libclang_dll}')가 없다 — py -3 -m Scripts setup")
+			message(FATAL_ERROR "[ReflectionParser] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 libclang_dll_path('${libclang_dll}')가 없다 — py -3 -m Scripts setup")
 		endif()
 	endif()
 

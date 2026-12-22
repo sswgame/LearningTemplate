@@ -209,7 +209,7 @@ LLVM_TOOL_DESC = ToolDesc(
 
 def find_llvm_path() -> str:
     """
-    환경변수 → 시스템 PATH → search_paths.json 탐색 루트 → Tools/LLVM 순서로 유효한 LLVM 키트를 찾습니다.
+    환경변수 → 시스템 PATH → SearchPaths.json 탐색 루트 → Tools/LLVM 순서로 유효한 LLVM 키트를 찾습니다.
     """
     search = load_search_paths()
     if found := find_tool_root(LLVM_TOOL_DESC, search):
@@ -460,7 +460,7 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     result = run_process([bin_dir / "lldb.exe", "--version"])
     if not result.succeeded:
         raise RuntimeError(f"[Llvm] {bin_dir / 'lldb.exe'} does not run ({result.return_code}): {result.stderr.strip()} — "
-                           f"liblldb.dll needs {python_dll} ({KEY_LLDB_PYTHON_VERSION} in search_paths)")
+                           f"liblldb.dll needs {python_dll} ({KEY_LLDB_PYTHON_VERSION} in SearchPaths)")
     print(f"[Llvm] Debugger ready: {result.stdout.strip()}")
 
 
@@ -502,7 +502,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
         )
         return ""
 
-    url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]   # search_paths.defaults 의 필수 키 — 없으면 KeyError
+    url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
 
     filename = url.rsplit("/", 1)[-1]
     if filename.lower().endswith(".exe") or not filename.endswith(

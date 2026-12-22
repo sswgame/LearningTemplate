@@ -13,7 +13,7 @@ function(sw_require_reflection_parser TARGET_NAME)
 	if(NOT TARGET ReflectionParser)
 		message(FATAL_ERROR
 			"[Reflection] ReflectionParser target missing (${TARGET_NAME}).\n"
-			"  Install LLVM/libclang (Config/Environment/toolchain_config.json llvm_path).")
+			"  Install LLVM/libclang (build/Environment/ToolchainConfig.json llvm_path).")
 	endif()
 endfunction()
 
@@ -191,8 +191,8 @@ function(sw_make_reflection_parser_args OUT_VAR TARGET_NAME)
 	foreach(target_arg IN LISTS list_target_arg)
 		list(APPEND parser_args "--target-arg" "${target_arg}")
 	endforeach()
-	# 설정은 절대 경로로 넘긴다(파서가 작업 폴더 · 프로젝트 루트를 추측하지 않는다). 로컬 parser_config.json 은 그 옆이다.
-	list(APPEND parser_args "--config" "${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}")
+	# 설정은 절대 경로로 넘긴다(파서가 작업 폴더 · 프로젝트 루트를 추측하지 않는다).
+	list(APPEND parser_args "--config" "${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}")
 
 	# 실행 파일과 게임 모듈의 타입은 모듈 경계를 넘지 않는다. 그래서 생성기가 서버 버스 본문 타입(`kBusVersion`)에 내보내기 매크로를 요구하지 않게 알린다.
 	# 그 밖의 라이브러리(Base · 키트, STATIC 배포 포함)는 늘 검사한다. 정적 배포에서도 같은 헤더가 DLL 빌드로 쓰이기 때문이다.
@@ -411,18 +411,6 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	sw_make_reflection_parser_args(parser_args ${TARGET_NAME})
 
-	# 파서가 런타임에 읽는 설정. 바뀌면 clang 인자/SDK 경로가 달라지므로 재생성해야 함.
-	set(parser_configs "")
-
-	foreach(cfg
-		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
-		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}"
-		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}")
-		if(EXISTS "${cfg}")
-			list(APPEND parser_configs "${cfg}")
-		endif()
-	endforeach()
-
 	file(MAKE_DIRECTORY "${ARG_OUTPUT_DIR}")
 	sw_plan_reflection_outputs(generated_files generated_cpp_files generated_meta_files ${TARGET_NAME} "${ARG_OUTPUT_DIR}" ${ARG_HEADERS})
 
@@ -472,7 +460,8 @@ function(sw_add_reflection_step TARGET_NAME)
 		COMMAND "$<TARGET_FILE:ReflectionParser>" "@${reflect_response_file}" "@${reflect_target_file}"
 		DEPFILE "${reflect_depfile}"
 		DEPENDS ${ARG_HEADERS} "${reflect_input_list}" "${reflect_response_file}" "${reflect_target_file}" ReflectionParser "$<TARGET_FILE:ReflectionParser>"
-		${parser_configs}
+		# 파서가 런타임에 읽는 설정. 바뀌면 clang 인자가 달라지므로 다시 만든다.
+		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 		COMMENT "[Reflection] Running ReflectionParser for target: ${TARGET_NAME}"
 		VERBATIM
 	)

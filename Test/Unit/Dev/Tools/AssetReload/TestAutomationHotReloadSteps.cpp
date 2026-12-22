@@ -80,7 +80,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVar
 /** @brief [AutomationHotReloadStepsTest] 설정 덮어쓰기 경로는 Config/ 아래 .json 상대 경로만 받는다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, ConfigFileMustBeARelativeJSONPath )
 {
-    SW_EXPECT_TRUE( AutomationHotReloadSteps::validateConfigFile( "Editor/editortooldefaults.json" ).has_value() );
+    SW_EXPECT_TRUE( AutomationHotReloadSteps::validateConfigFile( "Editor/EditorToolDefaults.json" ).has_value() );
     SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "" ).has_value() );
     SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "../Source/a.json" ).has_value() );
     SW_EXPECT_FALSE( AutomationHotReloadSteps::validateConfigFile( "Editor/../../a.json" ).has_value() );
@@ -97,7 +97,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, ConfigFileMustBeARelativeJSONPath )
 SW_TEST_CASE( AutomationHotReloadStepsTest, StepAttributesAreValidatedAtLoad )
 {
     using Util = AutomationStepTestUtil;
-    SW_EXPECT_TRUE( Util::validateSingleStep( "<OverwriteConfig configFile=\"Editor/editortooldefaults.json\"/>" ).has_value() );
+    SW_EXPECT_TRUE( Util::validateSingleStep( "<OverwriteConfig configFile=\"Editor/EditorToolDefaults.json\"/>" ).has_value() );
     SW_EXPECT_FALSE( Util::validateSingleStep( "<OverwriteConfig/>" ).has_value() );
     SW_EXPECT_FALSE( Util::validateSingleStep( "<OverwriteConfig configFile=\"../Config/a.json\"/>" ).has_value() );
     SW_EXPECT_FALSE( Util::validateSingleStep( "<OverwriteConfig configFile=\"Editor/a.json\" form=\"typo\"/>" ).has_value() ); // 모르는 속성

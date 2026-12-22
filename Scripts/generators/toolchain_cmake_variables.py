@@ -3,7 +3,7 @@
 """
 Scripts/generators/toolchain_cmake_variables.py
 
-`Config/Environment/toolchain_config.json` 을 CMake 가 바로 읽을 수 있는 `set()` 목록으로 찍습니다.
+`build/Environment/ToolchainConfig.json` 을 CMake 가 바로 읽을 수 있는 `set()` 목록으로 찍습니다.
 
 왜 CMake 가 JSON 을 직접 파싱하지 않나. 이 JSON 은 `environment.py` 가 쓰는 파일이다. CMake 여러 곳이
 각자 파싱하면 같은 키를 상수와 리터럴 두 가지로 적게 되고, 한쪽만 바뀌는 날이 온다. 쓰는 쪽이 파이썬이니 **읽는 모양도
@@ -23,7 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from common.config_file import require_config
-from common.project_constants import DIR_CONFIG_ENV, FILE_TOOLCHAIN_CONFIG
+from common.project_constants import DIR_BUILD_ENV, FILE_TOOLCHAIN_CONFIG
 from generators.generator_output import format_cmake_set, write_generated_file
 from common.project_paths import get_project_root
 
@@ -46,7 +46,7 @@ def _to_cmake_name(key: str) -> str:
 
 def generate_toolchain_cmake(output_path: Path, project_root: Path | None = None) -> None:
     root = (project_root or get_project_root()).resolve()
-    rel_path = f"{DIR_CONFIG_ENV}/{FILE_TOOLCHAIN_CONFIG}"
+    rel_path = f"{DIR_BUILD_ENV}/{FILE_TOOLCHAIN_CONFIG}"
     config_path = root / rel_path
 
     list_line: list[str] = [HEADER.format(rel_path=rel_path)]

@@ -4,7 +4,7 @@ Scripts/environment_setup/toolchain_detect.py
 도구 · SDK 경로 탐색. 두 층이다.
 
 1. 선언적 도구 탐색(`ToolDesc` · `find_tool_root` — Ninja · LLVM · vcpkg 가 같이 쓴다): OS 환경 변수 → 시스템 PATH →
-   search_paths.json 탐색 루트 → 프로젝트 로컬 `Tools/<subdir>` 키트. 없으면 부르는 쪽이 부트스트랩 · 다운로드한다.
+   SearchPaths.json 탐색 루트 → 프로젝트 로컬 `Tools/<subdir>` 키트. 없으면 부르는 쪽이 부트스트랩 · 다운로드한다.
 2. 호스트 SDK · 빌드 도구 경로 탐색(Windows SDK, 매니페스트 도구, Ninja 설치).
 """
 
@@ -36,12 +36,12 @@ class ToolDesc:
 
     Attributes:
         name: 도구 표시명 (예: 'Ninja', 'LLVM', 'vcpkg').
-        tools_subdir_key: search_paths 내 로컬 서브디렉터리 키 (예: 'ninja_tools_subdir').
-        search_roots_key: search_paths 내 탐색 루트 배열 키 (예: 'ninja_search_roots').
+        tools_subdir_key: SearchPaths 내 로컬 서브디렉터리 키 (예: 'ninja_tools_subdir').
+        search_roots_key: SearchPaths 내 탐색 루트 배열 키 (예: 'ninja_search_roots').
         bin_names: 시스템 PATH 상에서 탐색할 실행 파일 이름 튜플 (예: ('ninja.exe', 'ninja')).
         env_vars: 우선 검사할 환경 변수 이름 튜플 (예: ('VCPKG_ROOT',)).
         download_urls_key: 자동 다운로드 URL 딕셔너리 키 (선택 사항).
-        auto_bootstrap_key: search_paths 내 자동 부트스트랩 활성화 키 (선택 사항).
+        auto_bootstrap_key: SearchPaths 내 자동 부트스트랩 활성화 키 (선택 사항).
         env_auto_bootstrap_key: 환경 변수 자동 부트스트랩 오버라이드 키 (선택 사항).
         validate_func: 특정 디렉터리가 해당 도구의 유효한 루트인지 검증하는 콜백.
     """
@@ -64,12 +64,12 @@ def find_tool_root(
     logger: logging.Logger | None = None,
 ) -> Path | None:
     """
-    선언된 ToolDesc에 따라 환경변수 -> 시스템 PATH -> search_paths -> 로컬 Tools 디렉터리 순서로
+    선언된 ToolDesc에 따라 환경변수 -> 시스템 PATH -> SearchPaths -> 로컬 Tools 디렉터리 순서로
     도구의 설치 루트 디렉터리를 탐색합니다.
 
     Args:
         desc: 도구 명세 (ToolDesc).
-        search: search_paths 딕셔너리 (None일 경우 load_search_paths() 호출).
+        search: SearchPaths 딕셔너리 (None일 경우 load_search_paths() 호출).
         logger: 로깅에 사용할 Logger 객체 (선택 사항).
 
     Returns:
@@ -100,7 +100,7 @@ def find_tool_root(
                     log.info(f"[{desc.name}] Using PATH: {parent_candidate}")
                     return Path(normalize_path(str(parent_candidate)))
 
-    # 3. search_paths.json 탐색 루트 확인
+    # 3. SearchPaths.json 탐색 루트 확인
     found = find_first_valid_root(
         platform_search_roots(search_config, desc.search_roots_key),
         is_valid,
@@ -126,7 +126,7 @@ def find_tool_root(
 def find_manifest_tool_path(sdk_dir: str, sdk_version: str) -> str:
     """
     Windows SDK 의 mt.exe 경로. SDK `bin/<판>/` 다음 SDK `bin/10.*`(높은 판부터)를 보고 판마다 x64 → x86 차례다.
-    본 프로젝트와 vcpkg 포트가 이 값 하나(toolchain_config.json `manifest_tool_path`)를 읽는다. Windows 가 아니거나 못 찾으면 빈 문자열이다.
+    본 프로젝트와 vcpkg 포트가 이 값 하나(ToolchainConfig.json `manifest_tool_path`)를 읽는다. Windows 가 아니거나 못 찾으면 빈 문자열이다.
     llvm-mt 는 보지 않는다: libxml2 없이 지은 llvm-mt 는 매니페스트를 합치지 못하고(고정 키트에는 없다), clang-cl 이 Windows 를 겨냥하면 SDK 는 늘 있다.
     """
     if not is_windows_host() or not sdk_dir:
@@ -205,7 +205,7 @@ def _setup_build_tool(tool_name: str,
         resolved_exe = found if found.is_file() else (found / exe_name if (found / exe_name).is_file() else found)
         return record_engine_path(path_key, resolved_exe)
 
-    url = search[download_urls_key][platform_key()]   # search_paths.defaults 의 필수 키 — 없으면 KeyError
+    url = search[download_urls_key][platform_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
 
     logger.info(f"[{tool_name}] Downloading into {tools_dir}")
     tools_dir.mkdir(parents=True, exist_ok=True)
@@ -228,7 +228,7 @@ def _setup_build_tool(tool_name: str,
 
 
 def setup_ninja() -> str:
-    """시스템 PATH 또는 search_paths.json에서 Ninja 빌드 도구를 탐색하며, 없을 경우 다운로드하여 Tools/Ninja에 설치합니다."""
+    """시스템 PATH 또는 SearchPaths.json에서 Ninja 빌드 도구를 탐색하며, 없을 경우 다운로드하여 Tools/Ninja에 설치합니다."""
     exe_name = "ninja.exe" if is_windows_host() else "ninja"
 
     return _setup_build_tool("Ninja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SHA256, KEY_NINJA_PATH)

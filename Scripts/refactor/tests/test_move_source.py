@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.move_source import (SOURCE_PREFIX, find_split_view_folders, make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
+from refactor.move_source import (SOURCE_PREFIX, expand_moves, find_split_view_folders,make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
                                   map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
                                   rewrite_python_folder_tables, to_source_moves)
 
@@ -90,6 +90,12 @@ class PathRuleTest(unittest.TestCase):
             text = '#include "pch.h"\n\n#include "Near.h"\n'
             moves = {"Engine/Engine.cpp": "Engine/Launch/Engine.cpp"}
             assert rewrite_bare_includes(text, "Engine", "Engine/Launch", source, moves) == '#include "pch.h"\n\n#include "Engine/Near.h"\n'
+
+    def test_case_only_rename_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "toolconfig.json").write_text("{}", encoding="utf-8")
+            assert expand_moves(source, ["toolconfig.json=ToolConfig.json"]) == {"toolconfig.json": "ToolConfig.json"}
 
 
 class TableRuleTest(unittest.TestCase):

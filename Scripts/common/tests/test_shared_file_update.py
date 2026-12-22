@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import shared_file_update, toolchain_config  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
-from common.project_constants import DIR_CONFIG_ENV, FILE_TOOLCHAIN_CONFIG  # noqa: E402
+from common.project_constants import DIR_BUILD_ENV, FILE_TOOLCHAIN_CONFIG  # noqa: E402
 
 
 class SharedFileUpdateTest(unittest.TestCase):
@@ -46,7 +46,7 @@ class SharedFileUpdateTest(unittest.TestCase):
         """다른 프로세스가 갱신 잠금을 쥔 동안에는 쓰지 않는다 — 잠금 없이 읽고 쓰면 나란히 도는 setup 이 서로의 키를 지운다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            config_file = root / DIR_CONFIG_ENV / FILE_TOOLCHAIN_CONFIG
+            config_file = root / DIR_BUILD_ENV / FILE_TOOLCHAIN_CONFIG
             config_file.parent.mkdir(parents=True)
             config_file.write_text(json.dumps({"kept": 1}), encoding="utf-8")
             with mock.patch.object(toolchain_config, "get_project_root", return_value=root), \

@@ -11,7 +11,7 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 
 | 단계 | 도구 | 하는 일 |
 | --- | --- | --- |
-| manifest | (이 스크립트) | `cmake/Templates/AndroidManifest.xml` 틀을 `Config/Environment/android_package.json` 값으로 채운다 |
+| manifest | (이 스크립트) | `cmake/Templates/AndroidManifest.xml` 틀을 `Config/Environment/AndroidPackage.json` 값으로 채운다 |
 | java | javac | `Source/Engine/Window/Android/Java/**/*.java` 를 android.jar 위에서 Java 8 바이트코드로(d8 이 최소 API 에 맞춰 내린다) |
 | dex | d8 | 클래스 파일을 `classes.dex` 로(`--release`, `--min-api` = 프리셋 최소 API) — APK 뿌리에 넣는다 |
 | link | aapt2 | 이진 매니페스트 + `assets/Packs/*.pack`(압축하지 않는다 — AAsset 으로 바로 읽는다) |
@@ -19,7 +19,7 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 | align | zipalign | 압축하지 않은 항목 4 바이트, .so 는 페이지(`page_size_kb`, Android 15 의 16KB 페이지 기기) 경계 |
 | sign | keytool · apksigner | 디버그 키(`debug_keystore`, build/ 아래 — 저장소에 두지 않는다)로 서명하고 검증 |
 
-판 · 경로의 정본: 대상 API 와 build-tools 판은 `Config/Environment/search_paths.defaults.json`(`android_platform` · `android_build_tools`),
+판 · 경로의 정본: 대상 API 와 build-tools 판은 `Config/Environment/SearchPaths.defaults.json`(`android_platform` · `android_build_tools`),
 최소 API · ABI 는 `CMakePresets.json` 의 묶는 프리셋(상속 사슬을 따라)의 `ANDROID_PLATFORM` · `ANDROID_ABI` 다.
 같은 값을 두 번 적지 않는다. 값이 없으면 멈춘다(폴백 없음).
 
@@ -46,7 +46,7 @@ from common.toolchain_config import load_search_paths
 from packaging.pack_files import PackageError, PACK_FOLDER_NAME, select_staged_packs
 
 #: 패키징 값 파일과 매니페스트 틀(저장소 기준).
-PACKAGE_CONFIG_PATH = Path("Config") / "Environment" / "android_package.json"
+PACKAGE_CONFIG_PATH = Path("Config") / "Environment" / "AndroidPackage.json"
 MANIFEST_TEMPLATE_PATH = Path("cmake/Templates/AndroidManifest.xml")   # 한 글로 적는다 — 조각으로 쪼개면 경로 옮기기(move-source)가 찾지 못한다
 #: 앱 dex 에 담는 Java 소스 뿌리(패키지 폴더가 그 아래) — 엔진의 Android 창이 액티비티 클래스 로더로 찾는 클래스(`AndroidInputView::kJavaClassName`)다.
 JAVA_SOURCE_ROOT = Path("Source/Engine/Window/Android/Java")
@@ -138,7 +138,7 @@ def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk
     if orientation not in SET_SCREEN_ORIENTATION:
         raise ApkError(f"{source}: screen_orientation '{orientation}' is not an Android screenOrientation value")
     if target_sdk < min_sdk:
-        raise ApkError(f"target API {target_sdk} (search_paths android_platform) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
+        raise ApkError(f"target API {target_sdk} (SearchPaths android_platform) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
     application_id = str(require_key(config, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
     if re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", application_id) is None:
         raise ApkError(f"{source}: application id '{application_id}' is not a valid Java package name")
@@ -183,7 +183,7 @@ class AndroidTools:
         build_tools_version = str(search.get("android_build_tools") or "")
         platform = str(search.get("android_platform") or "")
         if not build_tools_version or not platform:
-            raise ApkError("search_paths: android_build_tools and android_platform are required")
+            raise ApkError("SearchPaths: android_build_tools and android_platform are required")
         build_tools = sdk_root / "build-tools" / build_tools_version
         self.target_sdk = int(platform)
         self.android_jar = sdk_root / "platforms" / f"android-{platform}" / "android.jar"

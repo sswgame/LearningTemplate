@@ -4,7 +4,7 @@
  * @details 이 표를 두 곳이 같은 줄로 펼칩니다.
  *          - ReflectionParser(`AnnotationLookup.cpp`): 키 철자로 줄을 찾아 값을 넣고, 코드젠이 Emit 열을 따른다.
  *          - 편집기 키 목록(`Foundation/Reflection/AnnotationKey.h`, clangd 전용): 키 완성 · 오타 오류.
- *          예전에는 철자 표(AnnotationMeta.txt) · 이 필드 표 · 손으로 맞춘 키 목록 · parser_config 의 `-D` 매크로가 같은 사실을 넷으로 들었고 이미 어긋나 있었다.
+ *          예전에는 철자 표(AnnotationMeta.txt) · 이 필드 표 · 손으로 맞춘 키 목록 · ParserConfig 의 `-D` 매크로가 같은 사실을 넷으로 들었고 이미 어긋나 있었다.
  *
  *          include 하기 전에 두 매크로를 정의하십시오.
  *          REGISTER_ANNOTATION_FIELD( Scope, Key, Member, Emit )         값을 멤버에 그대로 넣는다

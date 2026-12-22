@@ -87,7 +87,7 @@ namespace sw::editor
     public:
         /** @brief 되돌리기는 패널 문서의 스택 @p documentStack 에 쌓는다(감사 E-3 — 패널보다 오래 살지 않는다). 미리볼 문서 경로는 문서 패널이 든다. */
         explicit UIPreviewViewModel( CommandStack& documentStack );
-        /** @brief 처음 여는 문서입니다(에디터 도구 시드 editortooldefaults.json). 문서 패널의 기본 문서다. View 가 서비스 로케이터에 닿지 않게 Model 이 읽는다. */
+        /** @brief 처음 여는 문서입니다(에디터 도구 시드 EditorToolDefaults.json). 문서 패널의 기본 문서다. View 가 서비스 로케이터에 닿지 않게 Model 이 읽는다. */
         [[nodiscard]] static const DataPath& getDefaultDocument();
         ~UIPreviewViewModel();
         UIPreviewViewModel( const UIPreviewViewModel& )            = delete;

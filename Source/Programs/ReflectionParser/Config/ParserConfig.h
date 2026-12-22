@@ -1,6 +1,6 @@
 /**
  * @file ParserConfig.h
- * @brief parser_config.defaults.json(+ 로컬 parser_config.json)에서 읽은 설정과 명령줄 인자(`ParserParams`)입니다.
+ * @brief ParserConfig.json 에서 읽은 설정과 명령줄 인자(`ParserParams`)입니다.
  * @details clang 인자 · 코드젠 표식 · 튜닝이 여기 있습니다(타입의 모듈은 CMake 가 `--module` 로 넘긴다). 시스템 헤더 자리는 설정에 없다(`appendResourceDir`). 파서 실행 한 번에 한 번 읽어
  *          `ParserSession::_config` 로 내려 보냅니다(프로세스 전역으로 두지 않습니다).
  *          CLI 플래그(`cli`)도 여기 둔다 — cmake/Modules/Build/ReflectionCodeGen.cmake 와 맞춘다. 설정 JSON 키는 읽는 곳(ParserConfig.cpp)에 있다.
@@ -46,11 +46,11 @@ namespace sw
         ParserConfig() noexcept;
 
         /**
-         * @brief 커밋된 기본 설정(`--config`, 절대 경로)과 그 옆의 로컬 설정을 읽고 대상 인자(`--target-arg`)를 붙입니다.
-         * @return 절대 경로가 아니거나, 기본 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없거나, 내장 헤더 자리가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
+         * @brief 커밋된 설정(`--config`, 절대 경로)을 읽고 대상 인자(`--target-arg`)를 붙입니다.
+         * @return 절대 경로가 아니거나, 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없거나, 내장 헤더 자리가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
          *         false 면 설정은 부르기 전 그대로다(새 값에 읽어 옮긴다 — 앞 읽기의 칸이 빠진 키의 값으로 남지 않는다).
          */
-        [[nodiscard]] bool load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption );
+        [[nodiscard]] bool load( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption );
 
         /**
          * @brief 기본 인자에 포함 경로와 강제 include 를 붙여 최종 clang 인자를 만듭니다.
@@ -63,7 +63,7 @@ namespace sw
 
     private:
         /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */
-        [[nodiscard]] bool readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption );
+        [[nodiscard]] bool readDocument( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption );
         /**
          * @brief 링크한 libclang 의 내장 헤더 자리(빌드가 구운 `SW_LIBCLANG_RESOURCE_DIR`)를 `-resource-dir` 로 기본 인자에 더합니다. 그 include 폴더가 없으면 false.
          * @details libclang(LLVM 20)은 드라이버에 argv[0] 으로 "clang" 만 넘겨 자기 위치로 내장 헤더를 찾지 못한다(CIndex.cpp 의 `clang_parseTranslationUnit_Impl`).
@@ -109,7 +109,7 @@ namespace sw
         vector<string>       _listTargetArgument;  ///< --target-arg (여러 번): 빌드 대상을 그리는 clang 인자(타깃 매크로 `-D` · `--target=` · `--sysroot=` · `-isystem`). CMake 가 대상 빌드의 값으로 넘긴다 — 파서가 자기(호스트) 빌드로 추측하지 않는다(교차 빌드)
         vector<string>       _listTargetOption;    ///< --target-option (여러 번): 그 타깃의 컴파일 옵션 그대로(CMake 의 COMPILE_OPTIONS). 설정의 `target_options` 표가 libclang 인자로 바꾸고, 표에 없는 것은 파싱에 뜻이 없어 버린다
         AbsolutePath         _outputDir;           ///< --output
-        AbsolutePath         _configPath;          ///< --config: 커밋된 parser_config.defaults.json 의 절대 경로(로컬 · 툴체인 설정은 그 옆)
+        AbsolutePath         _configPath;          ///< --config: 커밋된 ParserConfig.json 의 절대 경로
         string               _moduleName;          ///< --module: 이 대상의 타입이 오르는 런타임 모듈 이름(CMake 가 정한다 - 경로로 추측하지 않는다)
         AbsolutePath         _emitBuiltinsGenPath; ///< --emit-builtins-gen: ReflectBuiltins.gen.cpp 만 쓰는 모드
         AbsolutePath         _depfilePath;         ///< --depfile: 입력들이 include 한 헤더를 Makefile 꼴 의존 파일로 쓴다(빌드 체계의 DEPFILE)

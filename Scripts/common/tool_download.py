@@ -31,13 +31,13 @@ def tools_cache_dir() -> Path:
 def resolve_tools_subdir(subdir_key: str,
                        search: dict[str, Any] | None = None) -> Path:
     """
-    search_paths.json에서 도구 설치 하위 경로(예: Tools/Ninja)를 읽어 프로젝트 루트 기준 절대 경로로 반환합니다.
+    SearchPaths.json에서 도구 설치 하위 경로(예: Tools/Ninja)를 읽어 프로젝트 루트 기준 절대 경로로 반환합니다.
     설정 파일에 해당 키가 없으면 KeyError를 발생시킵니다.
     """
     search_config = search if search is not None else load_search_paths()
     subdir = search_config.get(subdir_key)
     if not subdir:
-        raise KeyError(f"[Config Error] Missing required key '{subdir_key}' in search_paths config")
+        raise KeyError(f"[Config Error] Missing required key '{subdir_key}' in SearchPaths config")
     return (get_project_root() / str(subdir)).resolve()
 
 
@@ -153,7 +153,7 @@ def require_sha256(value: Any, label: str) -> str:
     """설정의 고정 해시 값을 소문자 64 자리 16진수로 돌려준다. 비었거나 꼴이 틀리면 RuntimeError(폴백 없음)."""
     digest = str(value or "").strip().lower()
     if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
-        raise RuntimeError(f"[{label}] pinned SHA-256 in Config/Environment/search_paths is missing or malformed: {value!r}")
+        raise RuntimeError(f"[{label}] pinned SHA-256 in Config/Environment/SearchPaths is missing or malformed: {value!r}")
     return digest
 
 
@@ -164,7 +164,7 @@ def ensure_cached_download(url: str,
                          label: str = "Download") -> Path:
     """
     @p url 을 @p dest_path 로 받는다. 받은 파일의 SHA-256 이 설정에 고정한 @p sha256 과 다르면 파일을 지우고 RuntimeError 로 멈춘다.
-    캐시에 같은 해시의 파일이 있으면 다시 받지 않는다. 해시는 공식 배포 값이다(search_paths.defaults.json 의 `*_sha256`).
+    캐시에 같은 해시의 파일이 있으면 다시 받지 않는다. 해시는 공식 배포 값이다(SearchPaths.defaults.json 의 `*_sha256`).
 
     Returns:
         다운로드되었거나 캐시에서 재사용된 파일 경로

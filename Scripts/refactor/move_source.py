@@ -56,7 +56,7 @@ def expand_moves(source: Path, list_pair: list[str]) -> dict[str, str]:
             raise FileNotFoundError(f"{old_path} 이 없다")
     map_old_of_new: dict[str, str] = {}
     for old, new in map_file.items():
-        if (source / new).exists():
+        if (source / new).exists() and not (source / new).samefile(source / old):   # 대소문자만 바꾸면 NTFS 에서는 같은 파일이다
             raise FileExistsError(f"{source / new} 이 이미 있다")
         if new in map_old_of_new:   # 폴더를 펼치면 두 원본이 한 대상으로 모일 수 있다(`A/Tests/B/x` 와 `A/B/Tests/x` → `…/A/B/x`)
             raise FileExistsError(f"{map_old_of_new[new]} 와 {old} 가 같은 {new} 로 간다")

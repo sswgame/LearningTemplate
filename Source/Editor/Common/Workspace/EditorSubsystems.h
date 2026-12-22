@@ -103,7 +103,7 @@ namespace sw::editor
     using ScopedEditorScope = ScopedSubsystemCollection<EditorSubsystemLookup>;
 
     /**
-     * @brief 에디터 도구 시드(`editortooldefaults.json`)입니다. 셸이 자기 범위에 빌려 건 값(`ImGuiEditor::initializeEditorScope`)을 찾는다.
+     * @brief 에디터 도구 시드(`EditorToolDefaults.json`)입니다. 셸이 자기 범위에 빌려 건 값(`ImGuiEditor::initializeEditorScope`)을 찾는다.
      * @details 정적 칸을 두지 않는다. 범위가 서기 전에 읽는 기동 단계(글꼴)는 값을 인자로 받는다. 없으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다.
      */
     SW_EDITOR_API EditorToolDefaults& getEditorToolDefaults();

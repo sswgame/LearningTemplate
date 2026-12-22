@@ -3,7 +3,7 @@
 Scripts/environment_setup/platform_sdk.py
 
 웹 · Android 빌드 도구를 Tools/ 아래에 받는다(LLVM · Ninja 와 같은 자리, .gitignore 대상).
-판과 주소는 Config/Environment/search_paths.defaults.json 이 정본이다.
+판과 주소는 Config/Environment/SearchPaths.defaults.json 이 정본이다.
 
   py -3 -m Scripts setup --platform web|android|all   # 명령은 setup 하나다(setup.py)
 
@@ -42,7 +42,7 @@ def require_succeeded(result: ProcessResult, what: str) -> None:
 
 
 class PlatformSdk:
-    """설정 한 벌(search_paths)을 읽어 웹 · Android 도구를 받는다. 값이 없으면 KeyError 로 멈춘다(폴백 없음)."""
+    """설정 한 벌(SearchPaths)을 읽어 웹 · Android 도구를 받는다. 값이 없으면 KeyError 로 멈춘다(폴백 없음)."""
 
     def __init__(self) -> None:
         self._search = load_search_paths()
@@ -51,7 +51,7 @@ class PlatformSdk:
     def require(self, key: str) -> str:
         value = self._search.get(key)
         if not value:
-            raise KeyError(f"[Config Error] Missing required key '{key}' in search_paths config")
+            raise KeyError(f"[Config Error] Missing required key '{key}' in SearchPaths config")
         if isinstance(value, dict):
             value = value.get(self._host_key)
             if not value:
@@ -144,6 +144,6 @@ class PlatformSdk:
             if actual != expected:
                 list_mismatch.append(f"{preset_name}.{section}.{key} = {actual} (expected {expected})")
         if list_mismatch:
-            raise ValueError("[PlatformSdk] CMakePresets.json does not match Config/Environment/search_paths: " + "; ".join(list_mismatch))
+            raise ValueError("[PlatformSdk] CMakePresets.json does not match Config/Environment/SearchPaths: " + "; ".join(list_mismatch))
         print("[PlatformSdk] presets match the configured emsdk · NDK")
 

@@ -129,7 +129,7 @@ namespace
         static constexpr ConfigKind kArrKind[] = {
             {          "Config/Editor/ModelImportConfig.json",                                                                           "",   &loadModelImportConfig},
             {        "Config/Editor/TextureImportConfig.json",                                                                           "", &loadTextureImportConfig},
-            {         "Config/Editor/editortooldefaults.json",                                                                           "",  &loadEditorToolDefaults},
+            {         "Config/Editor/EditorToolDefaults.json",                                                                           "",  &loadEditorToolDefaults},
             {          "Config/Editor/ContentCollections.txt",                 "content browser shared collections (a name list, not keys)",                  nullptr},
             {                     "Config/Dev/DevConfig.json",                                                                           "",           &loadDevConfig},
             {                 "Config/Dev/AssetIdentity.json",                      "AssetIdentityRules::load (AssetDatabaseTest reads it)",                  nullptr},

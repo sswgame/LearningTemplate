@@ -27,7 +27,7 @@ namespace sw
 
             /**
              * @brief 프로젝트가 받아 두는 RenderDoc 폴더(프로젝트 루트 기준)입니다. `py -3 -m Scripts setup --install` 이 판을 고정해 받는 자리와 같다
-             *        (`Config/Environment/search_paths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
+             *        (`Config/Environment/SearchPaths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
              */
             static constexpr const utf8* kToolsFolder = "Tools/RenderDoc";
 

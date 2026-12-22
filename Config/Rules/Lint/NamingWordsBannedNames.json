@@ -4709,6 +4709,8 @@
     "sw_require_deterministic_mark": "빌드 전체가 축약을 끈다(cmake/Toolchain/Compiler/Clang.cmake). 파일 표는 새 시뮬레이션 파일이 조용히 빠진다",
     "sw_apply_deterministic_source_table": "빌드 전체가 축약을 끈다(cmake/Toolchain/Compiler/Clang.cmake). 파일 표는 새 시뮬레이션 파일이 조용히 빠진다",
     "sw_collect_rollback_contract": "빌드 전체가 축약을 끈다(cmake/Toolchain/Compiler/Clang.cmake). 파일 표는 새 시뮬레이션 파일이 조용히 빠진다",
+    "FILE_PARSER_DEFAULTS": "파서 설정은 커밋한 ParserConfig.json 하나다(FILE_PARSER_CONFIG · kFileParserConfig). 로컬 덮어쓰기 층은 없다",
+    "kFileParserDefaults": "파서 설정은 커밋한 ParserConfig.json 하나다(FILE_PARSER_CONFIG · kFileParserConfig). 로컬 덮어쓰기 층은 없다",
     "sw_filter_platform_sources": "sw_filter_configuration_sources — 플랫폼 · 대상 · 배포 거르기는 표(SW_EXCLUDED_SOURCE_PATTERNS) 하나다",
     "sw_remove_other_target_sources": "sw_filter_configuration_sources — 플랫폼 · 대상 · 배포 거르기는 표(SW_EXCLUDED_SOURCE_PATTERNS) 하나다",
     "sw_is_platform_folder_built": "sw_get_excluded_platform_patterns — 플랫폼 폴더 규칙은 구성이 짓지 않는 소스의 표에 드는 정규식이다",
