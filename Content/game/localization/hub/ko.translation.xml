@@ -1,7 +1,6 @@
 <TranslationTable culture="ko">
 	<entries>
 		<entry key="Accuracy (%)" text="정확도(%)" sourceHash="67e78eeed325a546" />
-		<entry key="Actor" text="배우" sourceHash="f865a44470a1eb3a" />
 		<entry key="All sites" text="모든 거점" sourceHash="2942d2349667a12c" />
 		<entry key="Allied strength" text="아군 전력" sourceHash="8d3ba6769f2ebd03" />
 		<entry key="Allied strength broken - you lose"
@@ -44,8 +43,6 @@
 		<entry key="Commander" text="지휘관" sourceHash="86f5c914f970d605" />
 		<entry key="Cook level" text="요리사 레벨" sourceHash="109cb4a29d9591cb" />
 		<entry key="Credits" text="크레딧" sourceHash="7a391ae3182a86b5" />
-		<entry key="CutA" text="컷 A" sourceHash="770f429cae410066" />
-		<entry key="CutB" text="컷 B" sourceHash="770f419cae40feb3" />
 		<entry key="Dark rooms" text="어두운 방" sourceHash="26d45aeeea26be71" />
 		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
 		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
@@ -81,7 +78,6 @@
 		<entry key="Follow the lantern trail to its end"
 		       text="등불 길의 끝까지 가세요"
 		       sourceHash="0929e78693e66e6f" />
-		<entry key="GateCut" text="문 컷" sourceHash="14d8a97b531f1462" />
 		<entry key="Generators left" text="남은 발전기" sourceHash="91d6d40e5ad59434" />
 		<entry key="Geo" text="지오" sourceHash="eaeb8c19986395a2" />
 		<entry key="Get ready!" text="준비!" sourceHash="c8e029afe946a77f" />
@@ -264,7 +260,6 @@
 		<entry key="The party has fallen" text="일행이 쓰러졌습니다" sourceHash="b9e9faeca81d229e" />
 		<entry key="The trail is safe again" text="길이 다시 안전해졌습니다" sourceHash="ecbbdec92e6e0755" />
 		<entry key="The warden has fallen" text="파수꾼이 쓰러졌습니다" sourceHash="f907141e36178ebd" />
-		<entry key="The warrior wakes." text="전사가 깨어난다." sourceHash="2cbe2d95a0824eaf" />
 		<entry key="Thorn Burst" text="가시 폭발" sourceHash="80c15e802f700dd4" />
 		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />

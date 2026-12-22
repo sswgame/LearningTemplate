@@ -1,6 +1,6 @@
 <MaterialDef _base="guid:c53b70381487d19f77e50269c9f5bab2"
              formatVersion="0"
-             name="2956375cc22885b3"
+             name="6ea58c4d1eb1cbff"
              alphaMode="Mask"
              cullMode="None"
              twoSidedLighting="true">
@@ -15,8 +15,8 @@
 		<item defaultValue="0.00075" name="_outlineWidth" />
 		<item defaultValue="0" name="_outlineWidthMode" />
 		<item defaultValue="0" name="_outlineLightingMix" />
-		<item assetPath="dev/textures/extracted/vrm_character_textures/66901a7430a90560.dds" name="_baseColorMap" />
-		<item assetPath="dev/textures/extracted/vrm_character_textures/66901a7430a90560.dds" name="_shadeMap" />
+		<item assetPath="dev/textures/extracted/vrm_character_textures/5999ed1ebc152895.dds" name="_baseColorMap" />
+		<item assetPath="dev/textures/extracted/vrm_character_textures/5999ed1ebc152895.dds" name="_shadeMap" />
 		<item assetPath="dev/textures/extracted/vrm_character_textures/f8b18fbe99dfee59.dds" name="_emissiveMap" />
 		<item assetPath="dev/textures/extracted/vrm_character_textures/f93387f590626261.dds" name="_matcapMap" />
 	</_properties>

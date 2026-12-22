@@ -532,7 +532,7 @@
 		</entry>
 		<entry key="EdButton.PlayClip" source="Play Clip">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.PlusCreate" source="+ Create">
@@ -542,7 +542,7 @@
 		</entry>
 		<entry key="EdButton.PostEvent" source="Post Event">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.PreviewSplit" source="Preview Split">
@@ -1625,7 +1625,7 @@
 		<entry key="EdField.Atlas" source="Atlas">
 			<origins>
 				<item>Source/Editor/Panels/Animation/SpriteClipPanel.cpp</item>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.AtlasID" source="Atlas ID">
@@ -2477,7 +2477,7 @@
 		</entry>
 		<entry key="EdFormat.Virtual" source="{voiceCount} ({virtualVoiceCount} virtual)">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Wheel" source="Wheel: {mouseWheel}">
@@ -2693,7 +2693,7 @@
 		</entry>
 		<entry key="EdLabel.NoMixerGraphHasBeenPublishedYet" source="No mixer graph has been published yet">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.NoSettingsFileWasLoadedFromConfigOr"
@@ -2900,7 +2900,7 @@
 		</entry>
 		<entry key="EdLabel.TheAudioServiceIsNotRunning" source="The audio service is not running">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.UnsetAttribute" source="Unset attribute">
@@ -3230,7 +3230,7 @@
 		<entry key="EdStatus.BrushNameRejected"
 		       source="Brush name ''{name}'' is empty or already used - the name stays ''{current}''">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.CatalogDiskReadFailed" source="Could not read the file on disk - not overwritten">
@@ -3345,7 +3345,7 @@
 		</entry>
 		<entry key="EdStatus.NotSavedIssue" source="Not saved: {reason}">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.NotSavedReadOnly" source="Not saved: the file is read-only or changed on disk">
@@ -3439,7 +3439,7 @@
 		</entry>
 		<entry key="EdStatus.RuleTileKeepsOneRule" source="A rule tile keeps at least one rule">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SaveFailedPath" source="Failed to save {path} (see the log)">
@@ -3743,7 +3743,7 @@
 		<entry key="EdText.Clip" source="Clip">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Close" source="Close">
@@ -3879,7 +3879,7 @@
 		</entry>
 		<entry key="EdText.Event" source="Event">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.ExitIsolation" source="Exit Isolation">
@@ -4672,7 +4672,7 @@
 		</entry>
 		<entry key="EdTip.Mute" source="Mute">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdTip.OnlyTheBodiesUnderTheRagdollS"
@@ -4771,7 +4771,7 @@
 		<entry key="EdTip.SoloOnlyThisBusItsAncestorsAnd"
 		       source="Solo - only this bus, its ancestors and its descendants are heard">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdTip.StopAndClearTheParticles" source="Stop and clear the particles">
@@ -4830,7 +4830,7 @@
 		<entry key="EdTip.UserVolumeTheOptionsMenuValueCtrl"
 		       source="User volume (the options-menu value) - Ctrl+click types a number">
 			<origins>
-				<item>Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdTip.WriteTheWeightsAndOnOffOf"
@@ -4977,7 +4977,7 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsTableView.cpp</item>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Reset" source="Reset">
@@ -5241,7 +5241,7 @@
 		<entry key="EdWidget.Name" source="Name">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.NewActionName" source="New Action Name">
@@ -5781,334 +5781,334 @@
 		</entry>
 		<entry key="EditorAudioEvents.AllVoices" source="All voices">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.Clips" source="Clips">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.ColumnBus" source="Bus">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.ColumnElapsed" source="Elapsed">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.ColumnEvent" source="Event">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.ColumnField" source="Field">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.ColumnRemaining" source="Remaining">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.ColumnValue" source="Value">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.ColumnVoices" source="Voices">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.DeleteEvent" source="Delete Event">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.DeleteEventTip"
 		       source="Removes the event from the edited copy; saving writes the library file">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.DuplicateEvent" source="Duplicate Event">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.EditEvent" source="Edit">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.EditEventTip"
 		       source="Edits a copy of this event's library file; Save writes it only when it passes validation, and hot reload applies it">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.EditedEvent" source="Edited Event">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldBus" source="Bus">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldClipCount" source="Clips">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldContainer" source="Container">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldCooldown" source="Cooldown">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldFade" source="Fade">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldLoop" source="Loop">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldMaxInstances" source="Max instances">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldParameterCount" source="Parameter curves">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldPitch" source="Pitch">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldPriority" source="Priority">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldRadius" source="Radius">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldSteal" source="Steal policy">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldVirtual" source="Virtual mode">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldVolume" source="Volume">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.Instances" source="Instances">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.LibrarySettings" source="Library Parameters and Attenuation">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.NoLibrary" source="No event library loaded">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.NoService" source="The audio service is not running">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.NothingPlaying" source="Nothing is playing">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.OnlySelected" source="Only the selected event">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.OpenDataFile" source="Open Data File">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.OpenDataFileTip"
 		       source="Event data is edited in its .audioevents.xml file; saving reloads it. Copies the path when no tool opens it">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.PeakRealVoices" source="Peak real voices">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.PlayedDropped" source="Played / dropped">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.PlayedDroppedTip"
 		       source="Events posted since start, and events dropped by cooldown, limit or slot shortage">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.PostEvent" source="Post Event">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.PublishCost" source="Publish cost (avg / peak)">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.PublishCostTip"
 		       source="Time the audio thread spends per block copying instances and voices for this window">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.RealVoices" source="Real voices">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.RemainingLoop" source="loop">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
+				<item>Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.SaveEditsTip"
 		       source="Writes the library file; an invalid library is not written and the error is logged">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.SelectEvent" source="Select an event on the left">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.StopEditing" source="Stop Editing">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.StopEditingUnsaved" source="The library copy has unsaved changes. Stop editing anyway?">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.TabPlaying" source="Playing">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.TabProperties" source="Properties">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.TabVoices" source="Voices">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.Unsaved" source="Unsaved changes">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.VirtualVoices" source="Virtual voices">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.BrokenLinks"
 		       source="The graph has links to missing nodes or a cycle - it is not processed">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.CanvasFailed" source="The node canvas could not be drawn">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.NoGraph" source="Open an audio graph (.audiograph.json) to edit it">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.Preview" source="Preview">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.PreviewTip" source="Play the graph through the editor audio device">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.ProcessingOrder" source="Processing order">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.SaveTip" source="Write the graph to its file">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.SelectNodeHint" source="Select a node to edit its settings">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.SetOutput" source="Set as output">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.StopPreview" source="Stop preview">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.Unsaved" source="Unsaved changes">
 			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAutosave.CanRestore" source="Ready to restore">
@@ -7686,43 +7686,43 @@
 		</entry>
 		<entry key="EditorMaterialGraph.AssetSlot" source="Asset">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterialGraph.CanvasFailed" source="The node canvas could not be drawn">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterialGraph.CompiledStatus" source="Compiled - no problems">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterialGraph.NoGraph" source="Open a material graph (.matgraph.xml) to edit it">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterialGraph.ReloadTip" source="Reload the graph from its file, discarding unsaved edits">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterialGraph.SaveTip"
 		       source="Save the graph if it compiles; the generated shader and material follow">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterialGraph.SelectNodeHint" source="Select a node to edit its values">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterialGraph.SubgraphStatus" source="Subgraph - it compiles inside the graphs that use it">
 			<origins>
-				<item>Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMemory.AllKinds" source="All">
@@ -10140,172 +10140,172 @@
 		</entry>
 		<entry key="EditorTileSet.AddRule" source="Add rule">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.AddRuleTile" source="Add rule tile">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.AddTile" source="Add tile">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.AtlasCellTip" source="Click a cell to use it. Shift-click adds it as an animation frame.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.AtlasCells" source="Atlas">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.BrushNameTip" source="Maps paint brushes by this name. It must be unique.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.Brushes" source="Brushes">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.DefaultLook" source="Default look">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.Fps" source="Frames per second">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.Frames" source="Frames">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.FramesTip"
 		       source="Click an atlas cell to set the look. Shift-click adds a frame and makes it animated.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.Grid" source="Columns, rows">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.GridTip"
 		       source="How many cells the atlas is cut into. Cell numbers stay, so cells that fall outside are shown as problems.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.KindRule" source="rule tile">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.KindTile" source="tile">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.LoadingAtlasHint" source="Loading the atlas texture.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.Look" source="Look">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.NavCost" source="Move cost">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.NavCostTip" source="Path finding cost from 1 to 255. 255 blocks the cell.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.NoAtlasHint" source="Enter an atlas texture to pick cells from.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.NoBrushesHint" source="No brushes yet. Add a tile, then pick its cell in the atlas.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.OutsideSame" source="Outside is same">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.OutsideSameTip"
 		       source="Treat cells outside the map as this brush, so map edges draw no border.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.Pattern" source="Neighbors">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.PatternTip"
 		       source="Click a neighbor to cycle it: . any, o the same brush, x not the same brush. The middle shows the cell this rule picks.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.RemoveLastFrame" source="Remove last frame">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.RuleLabel" source="Rule {index}">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.RuleOrderTip" source="The first rule that matches its neighbors wins.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.SaveTip"
 		       source="Write the tile set. A tile set with problems is not saved, so the game never reads a broken file.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.Solid" source="Solid">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.SolidTip" source="Characters cannot walk through this tile.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.TileSize" source="Tile size">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.TileSizeTip" source="World size of one cell.">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTip.CameraFOV"
