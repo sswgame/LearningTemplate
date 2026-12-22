@@ -5,6 +5,7 @@
  *          목록 본문(`RegistrationList.h`)은 올리기를 정의하는 `AssetTypeRegistry.cpp` 가 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Registry/StaticRegistrar.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"

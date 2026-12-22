@@ -39,6 +39,20 @@ SW_TEST_CASE( Base64UtilTest, DecodeRejectsCharactersOutsideTheAlphabet )
     SW_EXPECT_FALSE( Base64Util::decode( "TW!u", listDecoded ) );
 }
 
+/** @brief [Base64UtilTest] 64 칸이 모두 제 값으로 풀리고 다른 글자표의 끝 두 글자는 거절한다 */
+SW_TEST_CASE( Base64UtilTest, DecodeMapsEveryDigitOfItsAlphabet )
+{
+    const string  standard = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const string  urlSafe  = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    vector<uint8> listDecoded;
+    SW_REQUIRE_TRUE( Base64Util::decode( standard, listDecoded ) );
+    SW_EXPECT_EQUAL( standard, Base64Util::encode( listDecoded.data(), listDecoded.size() ) );
+    SW_REQUIRE_TRUE( Base64Util::decode( urlSafe, listDecoded, Base64Alphabet::URLSafe ) );
+    SW_EXPECT_EQUAL( urlSafe, Base64Util::encode( listDecoded.data(), listDecoded.size(), Base64Alphabet::URLSafe ) );
+    SW_EXPECT_FALSE( Base64Util::decode( urlSafe, listDecoded ) );
+    SW_EXPECT_FALSE( Base64Util::decode( standard, listDecoded, Base64Alphabet::URLSafe ) );
+}
+
 /** @brief [Base64UtilTest] 채움(`=`)은 두 글자까지, 채운 길이는 4 의 배수여야 한 바이트 열에 글이 하나다 */
 SW_TEST_CASE( Base64UtilTest, DecodeRejectsExtraOrMisplacedPadding )
 {

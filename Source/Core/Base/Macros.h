@@ -1,6 +1,6 @@
 /**
  * @file Macros.h
- * @brief Core 공통 매크로(어서션, 디버그 브레이크, SW_API, 인라인 힌트 등)를 정의합니다. 타깃 매크로 검사는 TargetMacroCheck.h 에 있습니다.
+ * @brief Core 공통 매크로(어서션, 디버그 브레이크, SW_API, 인라인 힌트 등)와 단언이 받는 `SourceLocation` 을 정의합니다. 타깃 매크로 검사는 TargetMacroCheck.h 에 있습니다.
  */
 #pragma once
 #include "Core/Base/TargetMacroCheck.h"
