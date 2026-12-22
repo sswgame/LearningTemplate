@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
@@ -1023,6 +1024,29 @@ SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
     SW_EXPECT_EQUAL( checkpointHash, rig._pGimmick->getCircuit().computeStateHash() );
     run( "gimmick.reset(Puzzle)" );
     SW_EXPECT_EQUAL( initialHash, rig._pGimmick->getCircuit().computeStateHash() );
+}
+
+/** @brief [GimmickTest] 회로가 아직 읽지 않은 트리거의 피해와 사용 수는 상태에 실려 되살아난다 */
+SW_TEST_CASE( GimmickTest, TriggerCarriesUnreadDamageAndUses )
+{
+    GameObjectManager manager;
+    GameObject*       pSource = manager.createGameObject( hashed_string( "Source" ) );
+    GameObject*       pTarget = manager.createGameObject( hashed_string( "Target" ) );
+    pSource->addComponent<InteractableComponent>();
+    pTarget->addComponent<InteractableComponent>();
+    GimmickTriggerComponent* pWritten  = pSource->addComponent<GimmickTriggerComponent>();
+    GimmickTriggerComponent* pRestored = pTarget->addComponent<GimmickTriggerComponent>();
+    pWritten->applyDamage( 3.0f );
+    GimmickTriggerImpulse seen;
+    seen._completedCount = static_cast<uint32>( -2 ); // 완료 수 0 가운데 둘이 아직 읽히지 않았다
+    pWritten->acknowledgeUses( seen );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSource, bytes ) );
+    ComponentStateCodec::restoreObject( *pTarget, bytes );
+
+    SW_EXPECT_NEAR( 3.0f, pRestored->peekDamage()._amount, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, pRestored->peekUses()._amount, 1.0e-4f );
 }
 
 SW_TEST_FILE_END()

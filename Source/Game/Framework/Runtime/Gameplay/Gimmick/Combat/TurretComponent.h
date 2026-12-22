@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -81,7 +82,7 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 지난 스텝의 대상 자리와 날아가는 탄을 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
-        /** @brief 날아가는 탄입니다(대상 · 쿨다운 · 쏜 수는 상태 칸). 탄이 없으면 쓰는 것이 없다. */
+        /** @brief 날아가는 탄과 지난 대상의 자리입니다(대상 · 쿨다운 · 쏜 수는 상태 칸). 탄도 지난 대상도 없으면 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
         void stepOnce();
 
@@ -141,11 +142,13 @@ namespace sw
         vector<TurretShotTarget> _listShotTarget; ///< 날아가는 탄이 이번 스텝에 맞힐 대상(용량 재사용)
         PROPERTY( CustomState )
         ProjectileSimulation _projectiles; ///< 날아가는 탄
-        PROPERTY( Transient )
-        GameObjectHandle _previousTarget; ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)
+        PROPERTY( RuntimeState )
+        GameObjectHandle _previousTarget{}; ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)
         PROPERTY( Transient )
         SceneTeleportCursor _targetTeleport; ///< 대상이 순간이동하면 그 스텝의 속도를 세지 않는다
         PROPERTY( Transient )
-        float3 _previousTargetPosition; ///< 지난 스텝의 대상 자리
+        optional<bool> _restoredTeleport{}; ///< 상태가 실어 온 "안 읽은 순간이동" — 되돌린 뒤 첫 스텝이 커서 대신 읽는다
+        PROPERTY( CustomState )
+        float3 _previousTargetPosition; ///< 지난 스텝의 대상 자리(상태는 `serializeState` 가 절대 자리로 싣는다)
     };
 } // namespace sw

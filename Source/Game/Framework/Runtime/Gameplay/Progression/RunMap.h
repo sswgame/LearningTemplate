@@ -17,7 +17,6 @@
 namespace sw
 {
     class Archive;
-    struct DeterministicRandom32;
     class ValidationContext;
 
     /** @brief 노드 종류의 규칙입니다. */

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -104,7 +105,6 @@ namespace sw
         , _listTagged{}
         , _listShotTarget{}
         , _projectiles{}
-        , _previousTarget{}
         , _targetTeleport{}
         , _previousTargetPosition{}
     {
@@ -183,23 +183,34 @@ namespace sw
 
     void TurretComponent::serializeState( StateIO& io )
     {
-        const GameObjectManager* pManager       = findManager();
-        const bool               bNothingFlying = io.isWriting() && _projectiles.getProjectiles().empty();
-        if ( bNothingFlying || pManager == nullptr )
+        const GameObjectManager* pManager = findManager();
+        // 지난 대상이 있으면 탄이 없어도 싣는다 — 다음 스텝이 그 자리와의 차이로 대상 속도를 잰다.
+        const bool bNothingToCarry = io.isWriting() && _projectiles.getProjectiles().empty() && _previousTarget.isValid() == false;
+        if ( bNothingToCarry || pManager == nullptr )
             return;
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다.
         const WorldOrigin&   origin      = pManager->getWorldOrigin();
         ProjectileSimulation projectiles = _projectiles;
         projectiles.applyWorldOffset( origin.toAbsolute( float3{} ) );
+        float3 previousPosition = origin.toAbsolute( _previousTargetPosition );
+        // 순간이동 횟수는 저장하지 않으므로 "아직 안 읽은 순간이동이 있나" 를 싣는다(사본으로 읽어 커서는 그대로다).
+        const GameObject* const     pTarget          = pManager->resolveGameObject( _previousTarget );
+        const SceneComponent* const pTargetScene     = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        SceneTeleportCursor         peek             = _targetTeleport;
+        bool                        bTeleportPending = pTargetScene != nullptr && peek.consume( *pTargetScene ).has_value();
         io.header( TurretComponentInternal::kStateFormat );
         io.value( projectiles );
+        io.value( previousPosition );
+        io.value( bTeleportPending );
         if ( io.isWriting() )
             return;
         io.end();
         if ( io.isOk() == false )
             return;
         projectiles.applyWorldOffset( origin.toLocal( float3{} ) );
-        _projectiles = std::move( projectiles );
+        _projectiles            = std::move( projectiles );
+        _previousTargetPosition = origin.toLocal( previousPosition );
+        _restoredTeleport       = bTeleportPending;
     }
 
     void TurretComponent::stepOnce()
@@ -247,15 +258,17 @@ namespace sw
         // 조준: 요를 겨눌 곳 쪽으로 돌린다. 날아가는 탄은 대상이 움직인 만큼 앞을 겨눈다 — 처음 본 스텝은 속도를 모르므로 멈춘 것으로 본다.
         const float3                targetPosition = listCandidate[static_cast<size_t>( *pick )]._position;
         const SceneComponent* const pTargetScene   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-        const bool                  bTeleported    = pTargetScene != nullptr && _targetTeleport.consume( *pTargetScene ).has_value();
-        const float3                targetVelocity = _previousTarget == _target && bTeleported == false ? ( targetPosition - _previousTargetPosition ) * ( 1.0f / constant::time::kDefaultFixedStepSeconds ) : float3{};
-        _previousTarget                            = _target;
-        _previousTargetPosition                    = targetPosition;
+        const bool                  bSerialMoved   = pTargetScene != nullptr && _targetTeleport.consume( *pTargetScene ).has_value();
+        const bool                  bTeleported    = _restoredTeleport.has_value() ? *_restoredTeleport : bSerialMoved; // 되돌린 뒤 첫 스텝의 커서는 새 것이다
+        _restoredTeleport.reset();
+        const float3 targetVelocity = _previousTarget == _target && bTeleported == false ? ( targetPosition - _previousTargetPosition ) * ( 1.0f / constant::time::kDefaultFixedStepSeconds ) : float3{};
+        _previousTarget             = _target;
+        _previousTargetPosition     = targetPosition;
         float3        aimPoint{};
         float3        direction{};
         const bool    bCanHit    = computeAim( origin, targetPosition, targetVelocity, _projectileSpeed, _projectileGravityScale, aimPoint, direction );
         const float3  toTarget   = ( bCanHit ? aimPoint : targetPosition ) - origin;
-        const float32 desiredYaw = MathUtil::atan2( toTarget._x, toTarget._z );
+        const float32 desiredYaw = OrientationUtil::computeYaw( toTarget );
         float3        rotation   = pScene->getLocalRotation();
         const float32 delta      = MathUtil::wrapAngle( desiredYaw - rotation._y );
         const float32 maxTurn    = _turnSpeed * constant::time::kDefaultFixedStepSeconds;

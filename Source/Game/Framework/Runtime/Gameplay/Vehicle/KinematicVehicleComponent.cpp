@@ -149,6 +149,20 @@ namespace sw
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다. 사본에 받아 끝까지 맞을 때만 옮긴다.
         const WorldOrigin&    origin = pManager->getWorldOrigin();
         KinematicVehicleMotor motor  = _motor;
+        const SceneComponent* pRoot  = pOwner->getPrimarySceneComponent();
+        if ( io.isWriting() && pRoot != nullptr )
+        {
+            // 다음 틱 전에 뜨면 순간이동이 아직 모터에 없다 — `onTick` 과 같이 사본에 옮긴다
+            SceneTeleportCursor cursor = _teleport;
+            if ( const optional<TeleportType> teleport = cursor.consume( *pRoot ) )
+            {
+                motor.rebindRail( findRailPath() ); // 곡선 포인터는 지난 걸음에 빌린 것이다
+                if ( *teleport == TeleportType::ResetPhysics )
+                    motor.reset( pRoot->getWorldPosition(), pRoot->getLocalRotation()._y );
+                else
+                    motor.setPosition( pRoot->getWorldPosition() );
+            }
+        }
         motor.setPosition( origin.toAbsolute( motor.getPosition() ) );
         io.header( KinematicVehicleComponentInternal::kStateFormat );
         io.value( motor );
@@ -159,7 +173,7 @@ namespace sw
             return;
         motor.setPosition( origin.toLocal( motor.getPosition() ) );
         _motor = motor;
-        if ( const SceneComponent* pRoot = pOwner->getPrimarySceneComponent() )
+        if ( pRoot != nullptr )
             (void)_teleport.consume( *pRoot ); // 트랜스폼 복원의 순간이동은 되돌린 자리다 — 다음 틱이 모터를 멈추지 않게
     }
 

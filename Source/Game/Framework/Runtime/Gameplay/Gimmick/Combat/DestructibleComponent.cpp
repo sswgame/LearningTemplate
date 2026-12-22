@@ -36,6 +36,8 @@ namespace sw
         ~DestructibleComponent() override = default;
 
         void onTick( TickContext& context ) override;
+        /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 단계에서 다시 세운다. */
+        void onStateApplied( bool bRestored ) override;
         void stepOnce();
 
         int32 getStage() const { return _stage; }
@@ -62,6 +64,16 @@ namespace sw
     {
         Component::onTick( context );
         context.forEachStep( *this, &DestructibleComponent::stepOnce );
+    }
+
+    void DestructibleComponent::onStateApplied( bool /*bRestored*/ )
+    {
+        GameObject* const pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        const FractureBaseComponent* pFracture = pOwner->getComponent<FractureBaseComponent>();
+        if ( pFracture == nullptr || pFracture->hasFractureData() == false ) // 파쇄 몸은 조각 상태가 따로 있다
+            GimmickUtil::setBodyActive( *pOwner, isDestroyed() == false, this );
     }
 
     void DestructibleComponent::stepOnce()

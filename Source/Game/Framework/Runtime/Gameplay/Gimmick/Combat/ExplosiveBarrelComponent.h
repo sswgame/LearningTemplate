@@ -35,7 +35,9 @@ namespace sw
         ExplosiveBarrelComponent();
         ~ExplosiveBarrelComponent() override = default;
 
-        void    onTick( TickContext& context ) override;
+        void onTick( TickContext& context ) override;
+        /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세웁니다. */
+        void    onStateApplied( bool bRestored ) override;
         void    stepOnce();
         bool    hasExploded() const { return _bExploded; }
         float32 getDamageTaken() const { return _damageTaken; }
