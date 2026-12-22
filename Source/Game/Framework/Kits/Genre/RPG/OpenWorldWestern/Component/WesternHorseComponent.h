@@ -13,13 +13,12 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
 #include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -31,14 +30,14 @@ namespace sw
     /**
      * @class WesternHorseComponent
      * @brief 말 오브젝트(폰, `MountMovementComponent`, 좌석)에 붙습니다. 품종(`_breed`)은 디렉터(`WesternGameModeComponent`)가 연 서부극 카탈로그의 `<Horse id>` 입니다.
-     * @details 첫 틱에 디렉터(`_gameMode`)의 카탈로그로 말을 연다. 디렉터가 판을 열지 못했거나 품종이 카탈로그에 없으면 오류를 한 번 남기고 서지 않는다(기본 품종으로 바꾸지 않는다).
+     * @details 첫 틱에 디렉터(`getGameMode`)의 카탈로그로 말을 연다. 디렉터가 판을 열지 못했거나 품종이 카탈로그에 없으면 오류를 한 번 남기고 서지 않는다(기본 품종으로 바꾸지 않는다).
      *          PostUpdate 틱 하나가 탈것을 몬 뒤(`ride`) 시간을 흘린다. 걸음새는 PrePhysics 의 탈것 이동이 이번 프레임에 이미 골랐으므로 그 질주로 스태미나를 쓰고,
      *          바닥나면 질주를 막았다가 `_resumeGallopRatio` 만큼 돌아오면 푼다(막기 · 풀기는 다음 프레임의 걸음새 고르기가 읽는다). 게임 시간은 디렉터가 월드 시계에서 읽어 넘긴다(`addGameHours`).
      *          겁은 `frighten` 으로 주며, 반응이 `Bucked` 면 앉은 이를 모두 강제로 내린다(결정 9: 탑승 중 쓰러지거나 말이 떨어뜨리면 강제 하차).
      *          상태는 스냅숏에 싣는다(`writeState` · `readState`, 이 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다). 복원 바이트는 말을 연 뒤에 적용한다.
      */
     REFLECT( Category = "Western", DisplayName = "Western Horse", Tooltip = "Owns one WesternHorse (stamina, bond, fear), ties it to mount movement (gallop on stamina, bond abilities, buck the rider off) and runs its time" )
-    class SW_KIT_API WesternHorseComponent : public Component
+    class SW_KIT_API WesternHorseComponent : public GameComponent
     {
     public:
         REFLECT_BODY();
@@ -97,8 +96,6 @@ namespace sw
         bool pollRidden();
 
     private:
-        PROPERTY( Category = "Horse", DisplayName = "Game Mode", Tooltip = "Object with the western game mode whose catalog has this breed" )
-        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Horse", DisplayName = "Breed", Tooltip = "<Horse id> in the western catalog" )
         CatalogKey<WesternHorseDef> _breed{};
         PROPERTY( Category = "Horse", DisplayName = "Seed", Min = 0, Tooltip = "Random seed for fear reactions" )

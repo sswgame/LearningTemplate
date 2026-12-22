@@ -14,6 +14,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -98,7 +99,7 @@ namespace sw
         void    setEnabled( bool bEnabled ) { _bEnabled = bEnabled; }
         bool    isEnabled() const { return _bEnabled; }
         int32   getPriority() const { return _priority; }
-        float32 getCooldownRemaining() const { return _cooldownRemaining; }
+        float32 getCooldownRemaining() const { return _cooldownLeft.getRemaining(); }
 
         /** @brief 강조를 요청하거나 취소합니다. 아무 스레드에서 불러도 됩니다. */
         void setHighlightRequested( bool bRequested ) { _bHighlightRequested.store( bRequested ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
@@ -164,8 +165,8 @@ namespace sw
         AssetRef<InteractionCatalog> _catalogPath;
         PROPERTY( Category = "Interaction", DisplayName = "Last Interactor", Tooltip = "Who completed it last (runtime)" )
         GameObjectHandle _lastInteractor{};
-        PROPERTY( Category = "Interaction", DisplayName = "Cooldown Remaining", Tooltip = "Seconds until usable again (runtime)", Units = s )
-        float32 _cooldownRemaining{ 0.0f };
+        PROPERTY( RuntimeState, Category = "Interaction", DisplayName = "Cooldown Left", Tooltip = "Runtime" )
+        Countdown _cooldownLeft{};
         PROPERTY( Category = "Interaction", DisplayName = "Priority", Tooltip = "Higher wins over nearer candidates" )
         int32 _priority{ 0 };
         PROPERTY( Category = "Interaction", DisplayName = "Enabled" )

@@ -94,7 +94,7 @@ namespace sw
 
     bool ShooterEnemyComponent::launchRestored( GameObjectHandle gameMode )
     {
-        _gameMode                        = gameMode;
+        linkGameMode( gameMode );
         const bool                bHeld  = _restore.hasHeldBytes();
         const GameStateInitResult opened = _restore.open( *this );
         return bHeld == false || opened == GameStateInitResult::Restored; // 바이트가 아직 오지 않았으면 받을 때 붙는다
@@ -104,7 +104,7 @@ namespace sw
     {
         if ( bRestored == false )
             return;
-        finishLaunch( _gameMode );
+        finishLaunch( getGameMode() );
     }
 
     void ShooterEnemyComponent::serializeState( StateIO& io )
@@ -129,7 +129,7 @@ namespace sw
 
     void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )
     {
-        _gameMode          = gameMode;
+        linkGameMode( gameMode );
         _bLaunched         = SW_TRUE;
         GameObject* pOwner = getOwner();
         syncSceneTransform();
@@ -156,7 +156,7 @@ namespace sw
     void ShooterEnemyComponent::launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw )
     {
         (void)_healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 체력은 서버 몫이고 살아 있음만 뜻한다
-        _gameMode        = gameMode;
+        linkGameMode( gameMode );
         _position        = position._value;
         _replicaVelocity = float3{ 0.0f, 0.0f, 0.0f };
         _yaw             = yaw;
@@ -312,7 +312,7 @@ namespace sw
         }
         GameObject* pOwner = getOwner();
         // 디렉터는 틱 뒤에만 쓰는 형식이다(`kTickReadSafe`) — 판 상태(플레이어 자리 · 상자)를 남 읽기 길로 읽는다.
-        const ShooterGameModeComponent* pGameMode = context.readOther<ShooterGameModeComponent>( _gameMode );
+        const ShooterGameModeComponent* pGameMode = context.readOther<ShooterGameModeComponent>( getGameMode() );
         if ( pGameMode == nullptr )
             return;
         const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간

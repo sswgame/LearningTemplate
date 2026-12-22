@@ -149,8 +149,7 @@ namespace sw
         // 상호작용 테이블 파일이 바뀌었으므로 새 테이블에서 정의를 다시 찾는다. 진행 중인 세션은 옛 테이블을 쥐고 있어(`shareDefinition`) 끝까지 옛 정의를 읽는다.
         if ( _bHasOverride == SW_FALSE && _catalogReload.isStale() )
             resolveDefinition();
-        if ( _cooldownRemaining > 0.0f )
-            _cooldownRemaining = MathUtil::max( 0.0f, _cooldownRemaining - context.getDeltaTime().count() );
+        (void)_cooldownLeft.update( context.getDeltaTime() ); // 끝난 걸음에 할 일이 없다 — 남았는지는 `findBlockReason` 이 본다
         applyHighlightToMeshes();
     }
 
@@ -216,7 +215,7 @@ namespace sw
             return InteractionBlockReason::NoDefinition;
         if ( _bEnabled == false )
             return InteractionBlockReason::Disabled;
-        if ( _cooldownRemaining > 0.0f )
+        if ( _cooldownLeft.isActive() )
             return InteractionBlockReason::Cooldown;
         if ( interactor.getTags().hasAllTags( pDef->_requiredTags ) == false )
             return InteractionBlockReason::MissingRequiredTag;
@@ -273,8 +272,8 @@ namespace sw
         if ( findBlockReason( interactor ) != InteractionBlockReason::None || _completedUpdateCount == optional<uint64>{ updateCount } )
             return;
         _completedUpdateCount = updateCount;
-        _cooldownRemaining    = pDef->_cooldown.toSecondsFloat32();
-        _lastInteractor       = interactor.getHandle(); // 완료 수보다 먼저 — 수가 늘어난 것을 본 장치(채집 · 밀기 · 숨기)이 끝낸 쪽을 읽는다
+        _cooldownLeft.start( pDef->_cooldown );
+        _lastInteractor = interactor.getHandle(); // 완료 수보다 먼저 — 수가 늘어난 것을 본 장치(채집 · 밀기 · 숨기)이 끝낸 쪽을 읽는다
         _completedCount.fetch_add( 1, std::memory_order_relaxed );
         InteractionCompletedEvent event;
         event._request._interactor        = interactor.getHandle();
