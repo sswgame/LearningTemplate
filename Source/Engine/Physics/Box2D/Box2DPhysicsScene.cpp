@@ -138,6 +138,7 @@ namespace sw
             static void fillHit( const Box2DPhysicsScene& scene, b2ShapeId shapeID, b2Vec2 point, b2Vec2 normal, float32 fraction, float32 maxDistance,
                                  const vector<PhysicsMaterialDef>* pListMaterial, PhysicsCastHit2D& outHit )
             {
+                outHit           = PhysicsCastHit2D{}; // 호출자가 다시 쓰는 결과에 옛 재질 이름이 남지 않게
                 outHit._body     = scene.findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
                 outHit._userData = scene.getBodyUserData( outHit._body );
                 outHit._point    = Box2DUtil::toEngine( point );
@@ -422,8 +423,8 @@ namespace sw
 
     void Box2DPhysicsScene::drawDebug( IPhysicsDebugRenderer& renderer ) const
     {
-        _bodies.forEachHandle( [&]( SlotHandle, const BodyRecord& record )
-        { drawBodyRecord( record, renderer ); } );
+        _bodies.forEachHandle( [&]( SlotHandle slot, const BodyRecord& )
+        { IPhysicsDebugRenderer::drawBody( renderer, *this, PhysicsBodyHandle::fromSlot( slot ) ); } );
         _characters.forEachHandle( [&]( SlotHandle, const CharacterRecord& record )
         {
             PhysicsShapeDesc2D capsule;
@@ -433,28 +434,6 @@ namespace sw
             const float2 center = record._state._position + float2{ 0.0f, record._desc._halfHeight + record._desc._radius };
             IPhysicsDebugRenderer::drawShape2D( renderer, capsule, center, 0.0f, float4{ 0.9f, 0.4f, 1.0f, 1.0f } );
         } );
-    }
-
-    bool Box2DPhysicsScene::drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        if ( pRecord == nullptr )
-            return false;
-        drawBodyRecord( *pRecord, renderer );
-        return true;
-    }
-
-    void Box2DPhysicsScene::drawBodyRecord( const BodyRecord& record, IPhysicsDebugRenderer& renderer ) const
-    {
-        if ( record._bEnabled == false || record._pListShape == nullptr )
-            return;
-        const b2Transform transform = b2Body_GetTransform( record._bodyID );
-        const bool        bSleeping = record._type != PhysicsBodyType::Static && b2Body_IsAwake( record._bodyID ) == false;
-        const float4      color     = IPhysicsDebugRenderer::getBodyColor( static_cast<uint8>( record._type ), bSleeping, record.isSensor() );
-        for ( const PhysicsShapeDesc2D& shape : *record._pListShape )
-        {
-            IPhysicsDebugRenderer::drawShape2D( renderer, shape, Box2DUtil::toEngine( transform.p ), b2Rot_GetAngle( transform.q ), color );
-        }
     }
 
     // --- 셰이프와 필터 ----------------------------------------------------------------------------------------------------
@@ -739,6 +718,7 @@ namespace sw
         record._bTrigger      = desc._bTrigger;
         record._bOverlapOnly  = desc._bOverlapOnly;
         record._bEnabled      = SW_TRUE;
+        record._mass          = desc._mass;
         const b2BodyId bodyID = record._bodyID;
         handle                = PhysicsBodyHandle::fromSlot( _bodies.insert( std::move( record ) ) );
         BodyRecord& stored    = *findBody( handle );
@@ -789,6 +769,7 @@ namespace sw
         pRecord->_listChainID.clear();
         _contactTracker.resetSubContacts( body );
         pRecord->_pListShape = make_shared<const ShapeDescList>( listShape.begin(), listShape.end() );
+        pRecord->_mass       = mass;
         for ( const PhysicsShapeDesc2D& shape : listShape )
         {
             if ( attachShape( *pRecord, shape, material, body ) == false )
@@ -860,11 +841,6 @@ namespace sw
         listRecord.clear(); // 기록이 쥔 목록을 놓는다(용량만 남는다)
     }
 
-    bool Box2DPhysicsScene::isBodyValid( PhysicsBodyHandle body ) const
-    {
-        return findBody( body ) != nullptr;
-    }
-
     uint32 Box2DPhysicsScene::getBodyCount() const
     {
         return _bodies.size(); // 따로 센 수는 만들다 진 바디(셰이프 붙이기 실패)를 지울 때 어긋난다
@@ -891,12 +867,6 @@ namespace sw
             _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
         }
         pRecord->_bEnabled = bEnabled;
-    }
-
-    bool Box2DPhysicsScene::isBodyEnabled( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr && pRecord->_bEnabled;
     }
 
     bool Box2DPhysicsScene::getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const
@@ -1018,12 +988,7 @@ namespace sw
             return;
         b2Body_SetType( pRecord->_bodyID, Box2DPhysicsSceneInternal::toBodyType( type ) );
         pRecord->_type = type;
-    }
-
-    PhysicsBodyType Box2DPhysicsScene::getBodyType( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr ? pRecord->_type : PhysicsBodyType::Static;
+        Box2DPhysicsSceneInternal::overrideMass( pRecord->_bodyID, type, pRecord->_mass ); // Box2D 가 셰이프로 다시 셌다
     }
 
     void Box2DPhysicsScene::setBodyLayer( PhysicsBodyHandle body, uint8 layer )
@@ -1033,12 +998,6 @@ namespace sw
             return;
         pRecord->_layer = layer;
         applyFilter( *pRecord );
-    }
-
-    uint8 Box2DPhysicsScene::getBodyLayer( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr ? pRecord->_layer : 0;
     }
 
     void Box2DPhysicsScene::setGravityFactor( PhysicsBodyHandle body, float32 factor )
@@ -1065,18 +1024,6 @@ namespace sw
         const BodyRecord* pRecord = findBody( body );
         if ( pRecord != nullptr && pRecord->_type != PhysicsBodyType::Static )
             b2Body_SetAwake( pRecord->_bodyID, true );
-    }
-
-    uint64 Box2DPhysicsScene::getBodyUserData( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr ? pRecord->_userData : 0;
-    }
-
-    bool Box2DPhysicsScene::isBodyTrigger( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr && pRecord->_bTrigger;
     }
 
     void Box2DPhysicsScene::setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide )
@@ -1560,13 +1507,10 @@ namespace sw
         (void)moveCharacter( character, float2{}, 0.0f ); // 길이 0 의 이동은 자리를 두고 디딤만 다시 찾는다(무버는 접촉을 이어 쓰지 않는다)
     }
 
-    bool Box2DPhysicsScene::getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState2D& outState ) const
+    const PhysicsCharacterState2D* Box2DPhysicsScene::findCharacterState( PhysicsCharacterHandle character ) const
     {
         const CharacterRecord* pRecord = _characters.find( character.getSlot() );
-        if ( pRecord == nullptr )
-            return false;
-        outState = pRecord->_state;
-        return true;
+        return pRecord != nullptr ? &pRecord->_state : nullptr;
     }
 
     // --- 질의 -------------------------------------------------------------------------------------------------------------
@@ -1580,7 +1524,6 @@ namespace sw
                          &context );
         if ( context._bHit == false )
             return false;
-        outHit = PhysicsCastHit2D{};
         Box2DPhysicsSceneInternal::fillHit( *this, context._shapeID, context._point, context._normal, context._fraction, maxDistance, &_settings._listMaterial, outHit );
         return true;
     }

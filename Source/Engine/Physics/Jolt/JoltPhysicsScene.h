@@ -323,10 +323,8 @@ namespace sw
 
         void   destroyBody( PhysicsBodyHandle body ) override;
         void   destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
-        bool   isBodyValid( PhysicsBodyHandle body ) const override;
         uint32 getBodyCount() const override;
         void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
-        bool   isBodyEnabled( PhysicsBodyHandle body ) const override;
 
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
 
@@ -345,18 +343,13 @@ namespace sw
         void   addImpulseAtPoint( PhysicsBodyHandle body, const float3& impulse, const float3& point ) override;
         void   addTorque( PhysicsBodyHandle body, const float3& torque ) override;
 
-        void            setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override;
-        PhysicsBodyType getBodyType( PhysicsBodyHandle body ) const override;
-        void            setBodyLayer( PhysicsBodyHandle body, uint8 layer ) override;
-        uint8           getBodyLayer( PhysicsBodyHandle body ) const override;
-        void            setGravityFactor( PhysicsBodyHandle body, float32 factor ) override;
-        float32         getBodyMass( PhysicsBodyHandle body ) const override;
-        bool            isBodySleeping( PhysicsBodyHandle body ) const override;
-        void            wakeBody( PhysicsBodyHandle body ) override;
-        uint64          getBodyUserData( PhysicsBodyHandle body ) const override;
-        bool            isBodyTrigger( PhysicsBodyHandle body ) const override;
-        void            setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
-        bool            drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const override;
+        void    setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override;
+        void    setBodyLayer( PhysicsBodyHandle body, uint8 layer ) override;
+        void    setGravityFactor( PhysicsBodyHandle body, float32 factor ) override;
+        float32 getBodyMass( PhysicsBodyHandle body ) const override;
+        bool    isBodySleeping( PhysicsBodyHandle body ) const override;
+        void    wakeBody( PhysicsBodyHandle body ) override;
+        void    setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
 
         void    destroyJoint( PhysicsJointHandle joint ) override;
         bool    isJointValid( PhysicsJointHandle joint ) const override;
@@ -370,7 +363,6 @@ namespace sw
         PhysicsCharacterState3D replayCharacterMove( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float3& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
-        bool                    getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState3D& outState ) const override;
         /** @brief @p body 가 캐릭터의 속 바디인지입니다(캐릭터 이동이 속 바디에 막히지 않게 거른다). */
         bool isCharacterInnerBody( PhysicsBodyHandle body ) const;
 
@@ -417,15 +409,9 @@ namespace sw
 
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
-        struct BodyRecord
+        struct BodyRecord : PhysicsBodyRecord<PhysicsDimension3D>
         {
-            shared_ptr<const ShapeDescList> _pListShape;
-            uint64                          _userData{ 0 };
-            JPH::BodyID                     _bodyID{};
-            PhysicsBodyType                 _type{ PhysicsBodyType::Dynamic };
-            uint8                           _layer{ 0 };
-            bool                            _bTrigger{ false };
-            bool                            _bEnabled{ SW_TRUE };
+            JPH::BodyID _bodyID{};
             /// 캐릭터의 속 바디다(`PhysicsCharacterDesc::_bInnerBody`). Jolt 가 캐릭터와 함께 만들고 지우므로 `destroyBody` · 소멸자는 지우지 않고 `destroyCharacter` 가 표에서만 뺀다.
             bool _bCharacterInner{ false };
         };
@@ -495,13 +481,12 @@ namespace sw
         JPH::RefConst<JPH::Shape>   createSingleJoltShape( const PhysicsShapeDesc3D& shape, const PhysicsMaterialDef& material, const JPH::PhysicsMaterial* pMaterial ) const;
         const JPH::PhysicsMaterial* findJoltMaterial( const hashed_string& name ) const;
         /** @brief 바디 하나를 Jolt 에 만들기만 합니다(넣지 않는다). 실패하면 무효 핸들입니다. */
-        PhysicsBodyHandle createBodyUnadded( const PhysicsBodyDesc3D& desc );
-        const BodyRecord* findBody( PhysicsBodyHandle body ) const;
-        BodyRecord*       findBody( PhysicsBodyHandle body );
+        PhysicsBodyHandle              createBodyUnadded( const PhysicsBodyDesc3D& desc );
+        const BodyRecord*              findBody( PhysicsBodyHandle body ) const override;
+        BodyRecord*                    findBody( PhysicsBodyHandle body );
+        const PhysicsCharacterState3D* findCharacterState( PhysicsCharacterHandle character ) const override;
         /** @brief @p body 의 Jolt 번호입니다. 없는 바디면 무효 번호입니다(질의의 무시할 바디 · 관절의 둘째 바디). */
         JPH::BodyID findBodyID( PhysicsBodyHandle body ) const;
-        /** @brief 켜진 바디 하나의 셰이프를 지금 자세로 선으로 냅니다(`drawDebug` 와 `drawBodyDebug` 가 나눠 쓴다). */
-        void drawBodyRecord( const BodyRecord& record, IPhysicsDebugRenderer& renderer ) const;
         /** @brief 광선 닿음 하나를 엔진 결과로 옮깁니다(법선과 재질 이름은 바디를 잠그고 읽는다). */
         void makeRayHit( const JPH::RRayCast& ray, const JPH::RayCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const;
         /** @brief 셰이프 캐스트 닿음 하나를 엔진 결과로 옮깁니다. */
@@ -694,7 +679,6 @@ namespace sw
         vector<JPH::BodyID>                       _listRemoveIDScratch;          ///< `destroyBodies` 의 Jolt 시스템에서 뺄 번호(용량을 다시 쓴다)
         vector<JPH::BodyID>                       _listDestroyIDScratch;         ///< `destroyBodies` 의 Jolt 에서 지울 번호
         vector<PhysicsBodyHandle>                 _listDestroyedScratch;         ///< `destroyBodies` 가 실제로 지운 바디(추적기 · 쌍 필터에 알린다)
-        uint32                                    _bodyCount;
-        uint8                                     _bTempFallbackWarned : 1; ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
+        uint8                                     _bTempFallbackWarned : 1;      ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
     };
 } // namespace sw

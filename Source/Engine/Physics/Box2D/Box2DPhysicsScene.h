@@ -59,10 +59,8 @@ namespace sw
 
         void   destroyBody( PhysicsBodyHandle body ) override;
         void   destroyBodies( span<const PhysicsBodyHandle> listBody ) override;
-        bool   isBodyValid( PhysicsBodyHandle body ) const override;
         uint32 getBodyCount() const override;
         void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
-        bool   isBodyEnabled( PhysicsBodyHandle body ) const override;
 
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
         bool                             getBodyTransform( PhysicsBodyHandle body, float2& outPosition, float32& outRotation ) const override;
@@ -80,18 +78,13 @@ namespace sw
         void    addImpulseAtPoint( PhysicsBodyHandle body, const float2& impulse, const float2& point ) override;
         void    addTorque( PhysicsBodyHandle body, const float32& torque ) override;
 
-        void            setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override;
-        PhysicsBodyType getBodyType( PhysicsBodyHandle body ) const override;
-        void            setBodyLayer( PhysicsBodyHandle body, uint8 layer ) override;
-        uint8           getBodyLayer( PhysicsBodyHandle body ) const override;
-        void            setGravityFactor( PhysicsBodyHandle body, float32 factor ) override;
-        float32         getBodyMass( PhysicsBodyHandle body ) const override;
-        bool            isBodySleeping( PhysicsBodyHandle body ) const override;
-        void            wakeBody( PhysicsBodyHandle body ) override;
-        uint64          getBodyUserData( PhysicsBodyHandle body ) const override;
-        bool            isBodyTrigger( PhysicsBodyHandle body ) const override;
-        void            setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
-        bool            drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const override;
+        void    setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override;
+        void    setBodyLayer( PhysicsBodyHandle body, uint8 layer ) override;
+        void    setGravityFactor( PhysicsBodyHandle body, float32 factor ) override;
+        float32 getBodyMass( PhysicsBodyHandle body ) const override;
+        bool    isBodySleeping( PhysicsBodyHandle body ) const override;
+        void    wakeBody( PhysicsBodyHandle body ) override;
+        void    setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
 
         void    destroyJoint( PhysicsJointHandle joint ) override;
         bool    isJointValid( PhysicsJointHandle joint ) const override;
@@ -106,7 +99,6 @@ namespace sw
         PhysicsCharacterState2D replayCharacterMove( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float2& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
-        bool                    getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState2D& outState ) const override;
 
         /** @brief Box2D 바디 사용자 데이터(칸 번호 + 1)의 엔진 핸들입니다. 엔진 바디가 없는 Box2D 바디(바닥)면 무효 핸들입니다. 질의 콜백도 부른다. */
         PhysicsBodyHandle findHandleOfUserData( void* pUserData ) const;
@@ -137,18 +129,13 @@ namespace sw
         /** @brief 센서가 아닌 셰이프의 마스크에만 있는 비트입니다(`makeFilter`). 레이어 비트(0..31) 밖입니다. */
         static constexpr uint64 kSolidShapeBit = static_cast<uint64>( 1 ) << 63;
 
-        struct BodyRecord
+        struct BodyRecord : PhysicsBodyRecord<PhysicsDimension2D>
         {
-            shared_ptr<const ShapeDescList> _pListShape;
-            vector<b2ShapeId>               _listShapeID;
-            vector<b2ChainId>               _listChainID;
-            uint64                          _userData{ 0 };
-            b2BodyId                        _bodyID{};
-            PhysicsBodyType                 _type{ PhysicsBodyType::Dynamic };
-            uint8                           _layer{ 0 };
-            bool                            _bTrigger{ false };
-            bool                            _bOverlapOnly{ false }; ///< 트리거가 아닌 센서다(`PhysicsBodyDesc::_bOverlapOnly`)
-            bool                            _bEnabled{ SW_TRUE };
+            vector<b2ShapeId> _listShapeID;
+            vector<b2ChainId> _listChainID;
+            b2BodyId          _bodyID{};
+            float32           _mass{ 0.0f };          ///< 지정한 질량(kg)이다. 0 이면 셰이프로 센 값. Box2D 는 종류를 바꾸면 셰이프로 다시 세므로 기록해 둔다.
+            bool              _bOverlapOnly{ false }; ///< 트리거가 아닌 센서다(`PhysicsBodyDesc::_bOverlapOnly`)
 
             /** @brief Box2D 센서 셰이프로 만드는지입니다(트리거이거나 겹침 전용). */
             bool isSensor() const { return _bTrigger || _bOverlapOnly; }
@@ -204,13 +191,12 @@ namespace sw
          * @details 마스크는 겹침 쌍도 남긴다 — 센서(트리거)가 그 상대를 봐야 하므로 마스크에서 빼지 않는다. Box2D 는 막는 셰이프끼리 겹침 이벤트를 내지 못한다(센서만 낸다):
          *          2D 에서 겹침 이벤트를 받으려면 한쪽이 트리거여야 한다(유니티 2D 와 같다).
          */
-        static bool       filterShapePair( b2ShapeId shapeA, b2ShapeId shapeB, void* pContext );
-        void              applyFilter( const BodyRecord& record );
-        const BodyRecord* findBody( PhysicsBodyHandle body ) const;
-        BodyRecord*       findBody( PhysicsBodyHandle body );
-        /** @brief 켜진 바디 하나의 셰이프를 지금 자세로 선으로 냅니다(`drawDebug` 와 `drawBodyDebug` 가 나눠 쓴다). */
-        void              drawBodyRecord( const BodyRecord& record, IPhysicsDebugRenderer& renderer ) const;
-        PhysicsBodyHandle findHandleOfShape( b2ShapeId shapeID ) const;
+        static bool                    filterShapePair( b2ShapeId shapeA, b2ShapeId shapeB, void* pContext );
+        void                           applyFilter( const BodyRecord& record );
+        const BodyRecord*              findBody( PhysicsBodyHandle body ) const override;
+        BodyRecord*                    findBody( PhysicsBodyHandle body );
+        const PhysicsCharacterState2D* findCharacterState( PhysicsCharacterHandle character ) const override;
+        PhysicsBodyHandle              findHandleOfShape( b2ShapeId shapeID ) const;
         /** @brief 셰이프 @p shapeID 의 바디와 재질입니다(맵 조회 한 번). 모르는 셰이프면 nullptr 입니다. */
         const ShapeOwner* findShapeOwner( b2ShapeId shapeID ) const;
         /** @brief 이번 스텝의 고체 시작 · 유지 사건에 두 바디의 상대 속도(접점 · 중심)를 채웁니다. */

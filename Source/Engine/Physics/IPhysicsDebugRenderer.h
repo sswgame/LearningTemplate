@@ -11,7 +11,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
 {
@@ -31,6 +33,12 @@ namespace sw
         /** @brief 2D 셰이프 하나를 바디 자세(@p bodyPosition, @p bodyAngle)에 그립니다(Z = 0). */
         static void drawShape2D( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc2D& shape, const float2& bodyPosition, float32 bodyAngle,
                                  const float4& color );
+        /**
+         * @brief 살아 있는 바디 하나의 셰이프를 지금 자세로 그립니다(색은 씬 `drawDebug` 와 같다). 없거나 꺼 둔 바디면 아무것도 그리지 않습니다.
+         * @details 시뮬레이션 전(에디터 편집 중)에는 바디가 없으므로 컴포넌트의 셰이프 서술자와 트랜스폼을 `drawShape3D` · `drawShape2D` 에 바로 넘긴다. 둘 다 같은 선을 낸다.
+         */
+        static void drawBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene3D& scene, PhysicsBodyHandle body );
+        static void drawBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene2D& scene, PhysicsBodyHandle body );
 
         IPhysicsDebugRenderer()                                          = default;
         virtual ~IPhysicsDebugRenderer()                                 = default;
@@ -57,7 +65,7 @@ namespace sw
 {
     /**
      * @brief 받은 선을 목록에 모으는 출구입니다. 셰이프 시각화(에디터 기즈모, 테스트)가 선을 직접 그리지 않고 목록으로 받을 때 씁니다.
-     * @details `IPhysicsDebugRenderer::drawShape3D`(시뮬레이션 없이 서술자와 자세만으로)나 `IPhysicsScene::drawBodyDebug`(살아 있는 바디)에 넘긴다.
+     * @details `IPhysicsDebugRenderer::drawShape3D`(시뮬레이션 없이 서술자와 자세만으로)나 `drawBody`(살아 있는 바디)에 넘긴다.
      *          `clear` 는 용량을 남기므로 프레임마다 다시 써도 할당하지 않는다. 언리얼의 `FKAggregateGeom` 선 그리기, 유니티의 `OnDrawGizmos` 콜라이더 선에 해당한다.
      */
     class SW_API PhysicsDebugLineCollector final : public IPhysicsDebugRenderer

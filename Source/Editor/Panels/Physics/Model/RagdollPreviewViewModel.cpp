@@ -405,7 +405,7 @@ namespace sw::editor
             if ( pPhysicsScene->isBodyValid( ragdoll._listBody[bodyIndex] ) == false )
                 continue;
             if ( _bDrawBodies == SW_TRUE )
-                (void)pPhysicsScene->drawBodyDebug( ragdoll._listBody[bodyIndex], renderer );
+                IPhysicsDebugRenderer::drawBody( renderer, *pPhysicsScene, ragdoll._listBody[bodyIndex] );
 
             float3     position{};
             quaternion rotation{};

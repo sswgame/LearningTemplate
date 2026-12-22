@@ -7,6 +7,7 @@
 
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
@@ -57,12 +58,43 @@ namespace sw
                     }
                 }
             }
+
+            template <typename TDimension>
+            static void drawSceneBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene<TDimension>& scene, PhysicsBodyHandle body )
+            {
+                const PhysicsBodyRecord<TDimension>* const pRecord        = scene.findBody( body );
+                const bool                                 bNothingToDraw = pRecord == nullptr || pRecord->_bEnabled == false;
+                if ( bNothingToDraw || pRecord->_pListShape == nullptr )
+                    return;
+                typename TDimension::Vector   position{};
+                typename TDimension::Rotation rotation{};
+                if ( scene.getBodyTransform( body, position, rotation ) == false )
+                    return;
+                const float4 color = IPhysicsDebugRenderer::getBodyColor( static_cast<uint8>( pRecord->_type ), scene.isBodySleeping( body ), pRecord->_bTrigger );
+                for ( const typename TDimension::ShapeDesc& shape : *pRecord->_pListShape )
+                {
+                    if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
+                        IPhysicsDebugRenderer::drawShape3D( renderer, shape, position, rotation, color );
+                    else
+                        IPhysicsDebugRenderer::drawShape2D( renderer, shape, position, rotation, color );
+                }
+            }
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
+    void IPhysicsDebugRenderer::drawBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene3D& scene, PhysicsBodyHandle body )
+    {
+        PhysicsDebugDrawInternal::drawSceneBody<PhysicsDimension3D>( renderer, scene, body );
+    }
+
+    void IPhysicsDebugRenderer::drawBody( IPhysicsDebugRenderer& renderer, const IPhysicsScene2D& scene, PhysicsBodyHandle body )
+    {
+        PhysicsDebugDrawInternal::drawSceneBody<PhysicsDimension2D>( renderer, scene, body );
+    }
+
     float4 IPhysicsDebugRenderer::getBodyColor( uint8 bodyType, bool bSleeping, bool bTrigger )
     {
         float4 color{ 0.2f, 0.9f, 0.3f, 1.0f };

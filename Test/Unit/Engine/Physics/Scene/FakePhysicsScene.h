@@ -42,10 +42,9 @@ namespace sw
 
         void                             destroyBody( PhysicsBodyHandle ) override {}
         void                             destroyBodies( span<const PhysicsBodyHandle> ) override {}
-        bool                             isBodyValid( PhysicsBodyHandle ) const override { return false; }
+        const PhysicsBodyRecord<TDimension>* findBody( PhysicsBodyHandle ) const override { return nullptr; }
         uint32                           getBodyCount() const override { return 0; }
         void                             setBodyEnabled( PhysicsBodyHandle, bool ) override {}
-        bool                             isBodyEnabled( PhysicsBodyHandle ) const override { return false; }
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
         bool                             getBodyTransform( PhysicsBodyHandle, Vector&, Rotation& ) const override { return false; }
         void                             readBodyStates( span<const PhysicsBodyHandle>, span<BodyState> ) const override {}
@@ -61,17 +60,12 @@ namespace sw
         void                             addImpulseAtPoint( PhysicsBodyHandle, const Vector&, const Vector& ) override {}
         void                             addTorque( PhysicsBodyHandle, const Angular& ) override {}
         void                             setBodyType( PhysicsBodyHandle, PhysicsBodyType ) override {}
-        PhysicsBodyType                  getBodyType( PhysicsBodyHandle ) const override { return PhysicsBodyType::Static; }
         void                             setBodyLayer( PhysicsBodyHandle, uint8 ) override {}
-        uint8                            getBodyLayer( PhysicsBodyHandle ) const override { return 0; }
         void                             setGravityFactor( PhysicsBodyHandle, float32 ) override {}
         float32                          getBodyMass( PhysicsBodyHandle ) const override { return 0.0f; }
         bool                             isBodySleeping( PhysicsBodyHandle ) const override { return false; }
         void                             wakeBody( PhysicsBodyHandle ) override {}
-        uint64                           getBodyUserData( PhysicsBodyHandle ) const override { return 0; }
-        bool                             isBodyTrigger( PhysicsBodyHandle ) const override { return false; }
         void                             setPairCollision( PhysicsBodyHandle, PhysicsBodyHandle, bool ) override {}
-        bool                             drawBodyDebug( PhysicsBodyHandle, IPhysicsDebugRenderer& ) const override { return false; }
 
         void    destroyJoint( PhysicsJointHandle ) override {}
         bool    isJointValid( PhysicsJointHandle ) const override { return false; }
@@ -85,7 +79,6 @@ namespace sw
         CharacterState replayCharacterMove( PhysicsCharacterHandle, const Vector&, float32 ) override { return CharacterState{}; }
         void           setCharacterPosition( PhysicsCharacterHandle, const Vector& ) override {}
         void           refreshCharacterContacts( PhysicsCharacterHandle ) override {}
-        bool           getCharacterState( PhysicsCharacterHandle, CharacterState& ) const override { return false; }
 
         bool   raycast( const Vector&, const Vector&, float32, const PhysicsQueryFilter&, CastHit& ) const override { return false; }
         bool   shapeCast( const ShapeDesc&, const Vector&, const Rotation&, const Vector&, float32, const PhysicsQueryFilter&, CastHit& ) const override { return false; }
@@ -94,6 +87,8 @@ namespace sw
         uint32 overlapShape( const ShapeDesc&, const Vector&, const Rotation&, const PhysicsQueryFilter&, vector<PhysicsBodyHandle>& ) const override { return 0; }
 
     protected:
+        const CharacterState* findCharacterState( PhysicsCharacterHandle ) const override { return nullptr; }
+
         PhysicsShapeHandle     createValidShape( span<const ShapeDesc>, const hashed_string& ) override { return PhysicsShapeHandle{}; }
         PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> ) override { return PhysicsShapeHandle{}; }
         PhysicsBodyHandle      createValidBody( const BodyDesc& ) override { return PhysicsBodyHandle{}; }
