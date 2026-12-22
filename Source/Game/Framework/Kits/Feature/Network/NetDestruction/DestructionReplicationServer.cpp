@@ -114,14 +114,6 @@ namespace sw
                 return true;
             }
 
-            static_assert( sizeof( NetObjectID ) == sizeof( uint32 ) && sizeof( int32 ) == sizeof( uint32 ), "the (connection, net object) key packs two 32 bit values" );
-
-            /** @brief (연결, netID) 하나를 가리키는 키입니다(스냅숏 요청 · 보낸 기록). 위 32 비트가 연결입니다. */
-            static uint64 makeConnectionKey( int32 connectionID, NetObjectID netID )
-            {
-                return ( static_cast<uint64>( static_cast<uint32>( connectionID ) ) << 32 ) | static_cast<uint64>( netID );
-            }
-
             static FractureBaseComponent* resolveFracture( GameObjectManager* pManager, TComponentHandle<FractureBaseComponent> handle )
             {
                 if ( pManager == nullptr )
@@ -218,26 +210,23 @@ namespace sw
         for ( size_t index = 0; index < _listRequest.size(); ++index )
         {
             const Request& request = _listRequest[index];
-            _mapRequestIndex.try_emplace( DestructionReplicationInternal::makeConnectionKey( request._connectionID, request._netID ), index );
+            _mapRequestIndex[request._connectionID].try_emplace( request._netID, index );
         }
-        for ( auto sent = _mapSentSnapshotTick.begin(); sent != _mapSentSnapshotTick.end(); )
-        {
-            if ( static_cast<int32>( sent->first >> 32 ) == connectionID )
-                sent = _mapSentSnapshotTick.erase( sent );
-            else
-                ++sent;
-        }
+        _mapSentSnapshotTick.erase( connectionID );
     }
 
     bool DestructionReplicationServer::isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const
     {
-        const auto sent = _mapSentSnapshotTick.find( DestructionReplicationInternal::makeConnectionKey( request._connectionID, request._netID ) );
-        return sent != _mapSentSnapshotTick.end() && static_cast<float32>( serverTick - sent->second ) * NetClock::kTickStep < _settings._snapshotInterval.toSecondsFloat32();
+        const auto connection = _mapSentSnapshotTick.find( request._connectionID );
+        if ( connection == _mapSentSnapshotTick.end() )
+            return false;
+        const auto sent = connection->second.find( request._netID );
+        return sent != connection->second.end() && static_cast<float32>( serverTick - sent->second ) * NetClock::kTickStep < _settings._snapshotInterval.toSecondsFloat32();
     }
 
     void DestructionReplicationServer::recordSnapshotSent( const Request& request, uint32 serverTick )
     {
-        _mapSentSnapshotTick[DestructionReplicationInternal::makeConnectionKey( request._connectionID, request._netID )] = serverTick;
+        _mapSentSnapshotTick[request._connectionID][request._netID] = serverTick;
     }
 
     NetHandleResult DestructionReplicationServer::receive( NetDestructionMessage::SnapshotRequest, const NetMessageContext& context, const DestructionSnapshotRequestBody& body )
@@ -253,7 +242,7 @@ namespace sw
     void DestructionReplicationServer::queueRequest( int32 connectionID, NetObjectID netID, uint8 bAnswer )
     {
         // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않고, 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
-        const auto [slot, bAdded] = _mapRequestIndex.try_emplace( DestructionReplicationInternal::makeConnectionKey( connectionID, netID ), _listRequest.size() );
+        const auto [slot, bAdded] = _mapRequestIndex[connectionID].try_emplace( netID, _listRequest.size() );
         if ( bAdded )
             _listRequest.push_back( Request{ connectionID, netID, bAnswer } );
         else

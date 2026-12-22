@@ -12,6 +12,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/EditorCommandInfo.h"
@@ -208,11 +209,16 @@ namespace sw::editor
          *          실행할 때 대상이 사라졌으면 아무것도 하지 않아야 한다. 언리얼 Slate 가 게임 스레드에 넘기는 편집과 같은 자리다.
          */
         void requestSceneEdit( const Delegate<void( EditorTransaction& )>& edit );
-        /** @brief 값만 붙잡는 람다 @p edit 를 위 `Delegate` 로 감싸 넘깁니다(뷰모델마다 같은 감싸개를 따로 두지 않는다). */
+        /**
+         * @brief 값만 붙잡는 람다 @p edit 를 위 `Delegate` 로 감싸 넘깁니다(뷰모델마다 같은 감싸개를 따로 두지 않는다).
+         * @details 캡처(목록 · 글 · 경로)가 델리게이트 인라인 버퍼를 넘을 수 있어 사본 하나를 힙에 두고 나눠 쥔다. 사용자 조작마다 한 번이라 할당 비용은 무시한다.
+         */
         template <typename TEdit>
         void requestSceneEdit( const TEdit& edit )
         {
-            requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
+            const shared_ptr<const TEdit> pEdit = make_shared<const TEdit>( edit );
+            requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pEdit]( EditorTransaction& transaction )
+            { ( *pEdit )( transaction ); } ) );
         }
         /**
          * @brief UI 쪽 — 되돌리기 스택 움직임(History 창의 그 시점으로 가기 · 기록 지우기)을 게임 스레드에 넘깁니다. 씬 편집과 같은 줄에 요청 순서대로 서고, 거래를 열지 않는다
