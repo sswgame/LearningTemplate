@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 기본 파괴 재질(콘크리트 · 벽돌 벽). 형식은 Source/Engine/Destruction/DestructionProfile.h -->
+<!-- 기본 파괴 재질(콘크리트 · 벽돌 벽). 형식은 Source/Engine/World/Destruction/DestructionProfile.h -->
 <DestructionProfile density="2000" physicsMaterial="Stone">
   <Strain thresholds="60 90 40"/>
   <Links strength="400" supportStrength="30000"/>
