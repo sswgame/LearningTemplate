@@ -2,6 +2,7 @@
 
 #include "Core/Encoding/Base64Util.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 
 namespace sw
@@ -13,6 +14,11 @@ namespace sw
             static constexpr utf8  kStandardAlphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
             static constexpr utf8  kURLAlphabet[]      = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
             static constexpr int32 kInvalidDigit       = constant::invalid_index::kInt32;
+
+            static constexpr int32 kFirstLowerDigit   = 26;
+            static constexpr int32 kFirstDecimalDigit = 52;
+            static constexpr int32 kFirstSymbolDigit  = 62; ///< 두 글자표가 갈리는 끝 두 칸 가운데 앞
+            static constexpr int32 kSecondSymbolDigit = 63;
 
             static const utf8* getAlphabet( Base64Alphabet alphabet ) { return alphabet == Base64Alphabet::Standard ? kStandardAlphabet : kURLAlphabet; }
 
@@ -41,14 +47,18 @@ namespace sw
                 return text;
             }
 
+            // 두 글자표는 앞 62 글자가 같아 범위 계산으로 찾고 끝 두 글자만 글자표를 본다(글자마다 64 번 훑지 않는다).
             static int32 findDigit( utf8 character, const utf8* pAlphabet )
             {
-                for ( int32 digit = 0; digit < 64; ++digit )
-                {
-                    if ( pAlphabet[digit] == character )
-                        return digit;
-                }
-                return kInvalidDigit;
+                if ( CharUtil::isUpper( character ) )
+                    return character - 'A';
+                if ( CharUtil::isLower( character ) )
+                    return character - 'a' + kFirstLowerDigit;
+                if ( CharUtil::isDigit( character ) )
+                    return character - '0' + kFirstDecimalDigit;
+                if ( character == pAlphabet[kFirstSymbolDigit] )
+                    return kFirstSymbolDigit;
+                return character == pAlphabet[kSecondSymbolDigit] ? kSecondSymbolDigit : kInvalidDigit;
             }
 
             static bool decode( string_view text, const utf8* pAlphabet, vector<uint8>& outBytes )
