@@ -97,8 +97,9 @@ SW_TEST_CASE( GlyphAtlasTest, UploadsCarryOnlyWrittenRegions )
     {
         SW_EXPECT_EQUAL( arrSecondByte[index], listUpload[1]._bytes[index] );
     }
-    const uint8* pPage = atlas.getPageBytes( 0 );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 4 ), pPage[( static_cast<size_t>( first._y ) + 1 ) * sw::test::kTestGlyphAtlasLayout._pageSize + first._x] ); // 둘째 행 첫 바이트
+    sw::vector<uint8> pageBytes( static_cast<size_t>( first._width ) * first._height );
+    atlas.read( first, pageBytes.data() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 4 ), pageBytes[first._width] ); // 둘째 행 첫 바이트
 
     listUpload.clear();
     atlas.takeUploads( listUpload );
@@ -264,9 +265,9 @@ SW_TEST_CASE( GlyphAtlasTest, MSDFAtlasStoresFourBytesPerTexel )
         bytes[index] = static_cast<uint8>( index + 1 );
     }
     atlas.write( rect, bytes.data() );
-    const uint8* pPage = atlas.getPageBytes( 0 );
-    // 둘째 행 첫 텍셀은 쓴 바이트의 (너비 × 4)번째부터다.
-    SW_EXPECT_EQUAL( bytes[static_cast<size_t>( rect._width ) * 4], pPage[( ( static_cast<size_t>( rect._y ) + 1 ) * sw::test::kTestGlyphAtlasLayout._pageSize + rect._x ) * 4] );
+    sw::vector<uint8> pageBytes( bytes.size() );
+    atlas.read( rect, pageBytes.data() );
+    SW_EXPECT_TRUE( pageBytes == bytes );
     atlas.takeUploads( listUpload );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
     SW_EXPECT_EQUAL( bytes.size(), listUpload[0]._bytes.size() );
@@ -285,11 +286,11 @@ SW_TEST_CASE( GlyphAtlasTest, MSDFCacheUsesTheMSDFRasterizer )
     SW_REQUIRE_NOT_NULL( pGlyph );
     const sw::GlyphAtlasRect& rect = pGlyph->_rect;
     SW_REQUIRE_TRUE( rect._width > 0 );
-    const uint8* pPage = cache.getAtlas().getPageBytes( rect._page );
-    const size_t first = ( static_cast<size_t>( rect._y ) * sw::test::kTestGlyphAtlasLayout._pageSize + rect._x ) * 4;
+    sw::vector<uint8> pageBytes( static_cast<size_t>( rect._width ) * rect._height * 4 );
+    cache.getAtlas().read( rect, pageBytes.data() );
     for ( size_t channel = 0; channel < 4; ++channel )
     {
-        SW_EXPECT_EQUAL( static_cast<uint8>( 128 ), pPage[first + channel] );
+        SW_EXPECT_EQUAL( static_cast<uint8>( 128 ), pageBytes[channel] );
     }
 }
 
@@ -375,14 +376,12 @@ namespace
         /** @brief 사각형 자리의 아틀라스 바이트가 모두 가짜 래스터 값(128)인지 봅니다(옮긴 바이트가 새 자리에 있는지). */
         bool hasRasterBytes( const sw::GlyphAtlasRect& rect ) const
         {
-            const uint8* pPage = _cache.getAtlas().getPageBytes( rect._page );
-            for ( uint32 row = 0; row < rect._height; ++row )
+            sw::vector<uint8> pageBytes( static_cast<size_t>( rect._width ) * rect._height );
+            _cache.getAtlas().read( rect, pageBytes.data() );
+            for ( const uint8 value : pageBytes )
             {
-                for ( uint32 column = 0; column < rect._width; ++column )
-                {
-                    if ( pPage[( static_cast<size_t>( rect._y ) + row ) * kLayout._pageSize + rect._x + column] != 128 )
-                        return false;
-                }
+                if ( value != 128 )
+                    return false;
             }
             return true;
         }
