@@ -24,6 +24,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingRing.h"
@@ -335,9 +336,9 @@ namespace sw
         /**
          * @brief SRV/CB · UAV 버퍼 번호 공간 하나의 크기입니다(기록 경로의 고정 읽기 표 `_arrBufferReadSlot` · `_arrUAVBufferReadSlot`).
          * @details 버퍼는 그리는 순간 슬롯 세트에 쓰므로 디스크립터 배열 크기 상한이 없지만, 표가 늘면 락 없는 읽기가 매달린다. DX12 의 bindless 힙 용량
-         *          (`D3D12RHIDevice::kBindlessDescriptorCapacity`)과 같은 값이라 DX12 에서 들어가는 콘텐츠는 여기서도 들어간다. 차면 등록이 실패하고 오류를 남긴다.
+         *          (`D3D12RHIDevice::kBindlessDescriptorCapacity`)과 같은 값이어야 해 `constant::render` 에서 읽는다. 차면 등록이 실패하고 오류를 남긴다.
          */
-        static constexpr uint32 kBindlessBufferCapacity = 32768;
+        static constexpr uint32 kBindlessBufferCapacity = constant::render::kBindlessIndexCapacity;
         /** @brief 슬롯 세트(set 0) 풀 하나의 세트 수입니다. 바인딩 상태가 바뀔 때마다 하나씩 쓰며(배치, 패스 단위), 차면 풀을 하나 더 만듭니다. */
         static constexpr uint32 kSlotSetsPerPool = 4096;
 

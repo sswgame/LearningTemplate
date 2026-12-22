@@ -62,6 +62,7 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
     shared_ptr<FractureLeafShapeManager> second = table.acquire( *pScene2D, asset, 1.0f, 0.0f, stone );
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_EXPECT_TRUE( first == second );
+    SW_EXPECT_TRUE( first == table.acquire( *pScene2D, asset, 1.0f, -0.0f, stone ) ); // -0.0 == 0.0 인 키는 해시도 같다
     SW_EXPECT_FALSE( first == table.acquire( *pScene2D, asset, 2.0f, 0.0f, stone ) );
     SW_EXPECT_FALSE( first == table.acquire( *pScene2D, asset, 1.0f, 0.1f, stone ) );
     SW_EXPECT_FALSE( first == table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Wood" ) ) );
@@ -73,6 +74,9 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
     SW_EXPECT_EQUAL( table.countLive(), size_t( 1 ) );
     second.reset();
     SW_EXPECT_EQUAL( table.countLive(), size_t( 0 ) );
+
+    const shared_ptr<FractureLeafShapeManager> zeroScale = table.acquire( *pScene2D, asset, 0.0f, 0.0f, stone );
+    SW_EXPECT_TRUE( zeroScale == table.acquire( *pScene2D, asset, -0.0f, 0.0f, stone ) );
 }
 
 /**
