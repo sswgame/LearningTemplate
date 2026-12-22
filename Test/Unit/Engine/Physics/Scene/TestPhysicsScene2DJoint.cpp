@@ -15,6 +15,52 @@ SW_TEST_FILE_BEGIN( TestPhysicsScene2DJoint )
 
 using namespace sw;
 
+/** @brief [PhysicsScene2DJointTest] 결함: `setBodyType` 이 셰이프로 질량을 다시 세어 지정한 질량이 사라졌다 */
+SW_TEST_CASE( PhysicsScene2DJointTest, BodyTypeChangeKeepsTheAuthoredMass )
+{
+    constexpr float32                 kMass  = 7.5f; // 1 m² 상자의 셰이프 질량과 다른 값
+    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._type               = PhysicsBodyType::Dynamic;
+    bodyDesc._mass               = kMass;
+    const PhysicsBodyHandle body = pScene->createBody( bodyDesc );
+    SW_REQUIRE_TRUE( body.isValid() );
+    SW_EXPECT_NEAR( kMass, pScene->getBodyMass( body ), 1.0e-3f );
+
+    pScene->setBodyType( body, PhysicsBodyType::Kinematic );
+    pScene->setBodyType( body, PhysicsBodyType::Dynamic );
+    SW_EXPECT_NEAR( kMass, pScene->getBodyMass( body ), 1.0e-3f );
+}
+
+/** @brief [PhysicsScene2DJointTest] 결함: 호출자가 다시 쓰는 캐스트 결과에 앞 결과의 재질 이름이 남았다 */
+SW_TEST_CASE( PhysicsScene2DJointTest, ReusedCastHitDropsTheOldMaterialName )
+{
+    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D bodyDesc;
+    bodyDesc._listShape.push_back( box );
+    bodyDesc._type = PhysicsBodyType::Static;
+    SW_REQUIRE_TRUE( pScene->createBody( bodyDesc ).isValid() );
+    pScene->step( 1.0f / 60.0f );
+
+    PhysicsCastHit2D hit;
+    SW_REQUIRE_TRUE( pScene->raycast( float2{ -5.0f, 0.0f }, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{}, hit ) );
+    SW_REQUIRE_FALSE( hit._material.empty() ); // 기본 재질 이름 — 비면 이 테스트는 결함 자리를 지나지 않는다
+    PhysicsShapeDesc2D probe;
+    probe._type   = PhysicsShapeType2D::Circle;
+    probe._radius = 0.25f;
+    SW_REQUIRE_TRUE( pScene->shapeCast( probe, float2{ -5.0f, 0.0f }, 0.0f, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{}, hit ) );
+    SW_EXPECT_TRUE( hit._material.empty() );
+}
+
 /**
  * @brief [PhysicsScene2DJointTest] Box2D 가 Debug 단언으로만 보는 조건(Hinge 한계 [-0.99π, 0.99π] · 아래 <= 위, Slider 이동축 · 아래 <= 0 <= 위, Distance 길이)을 어기면 짓지 않고 오류를 낸다
  */

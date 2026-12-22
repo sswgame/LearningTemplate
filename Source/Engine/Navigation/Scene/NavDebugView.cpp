@@ -190,6 +190,7 @@ namespace sw
         {
             pView = manager.createGameObject( hashed_string( "NavMeshDebugView" ) );
             pView->setTransient( true ); // 세운 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
+            // 수정자를 메시보다 먼저 단다 — 뒤에 달면 상자 있는 메시의 타일을 다시 베이크하고, 베이크가 이 보기를 다시 만들어 고리가 된다.
             pView->addComponent<NavMeshModifierComponent>()->setIgnoreFromBuild( true );
             (void)pView->addComponent<MeshComponent>();
             _viewObject = pView->getHandle();

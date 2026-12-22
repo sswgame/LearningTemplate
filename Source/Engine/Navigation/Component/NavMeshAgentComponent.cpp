@@ -80,6 +80,7 @@ namespace sw
         , _routeRevision{ 0 }
         , _routeReplanCount{ 0 }
         , _moveStatus{ NavMoveStatus::Idle }
+        , _pendingOutsideMove{ NavOutsideMove::None }
         , _bHasDestination{ SW_FALSE }
         , _bDestinationDirty{ SW_FALSE }
         , _bWarpPending{ SW_FALSE }

@@ -13,6 +13,7 @@
 #include "Engine/Navigation/Scene/NavStreamRoute.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
@@ -52,6 +53,7 @@ namespace sw
         INavCrowd&                    crowd           = *runtime._pCrowd;
         const WorldOrigin&            origin          = agent.getWorldOrigin(); // 에이전트는 로컬, 군중은 절대 자리다
         const bool                    bJoining        = agent._crowdAgentID == NavCrowdAgentID{};
+        NavOutsideMove                outsideMove     = NavOutsideMove::None; // 막 넣은 에이전트는 그 자리 그대로다
         if ( bJoining )
         {
             if ( agent._driveMode == NavAgentDriveMode::CharacterController && pController == nullptr )
@@ -96,10 +98,9 @@ namespace sw
                 {
                     agent._bDestinationDirty = requestedSinceRestore;
                     agent._routeRevision     = runtime._pNavMesh->getRevision(); // 기록의 먼 경로를 잇는다 — 판 번호 차이로 다시 계획하지 않는다
-                    // 기록에서 이 갱신은 이미 든 에이전트의 갈래를 탔다 — `Transform` 은 스스로 쓴 자리라 바깥 이동이 없고, 다른 방식은 바깥이 옮긴 자리를 받았다.
-                    if ( agent._driveMode != NavAgentDriveMode::Transform )
-                        crowd.syncAgentPosition( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
-                    else if ( pScene != nullptr )
+                    // 기록에서 이 갱신은 이미 든 에이전트의 갈래를 탔다 — `Transform` 은 키가 실은 바깥 이동을, 다른 방식은 바깥이 옮긴 자리를 받는다.
+                    outsideMove = agent._driveMode == NavAgentDriveMode::Transform ? agent._pendingOutsideMove : NavOutsideMove::Push;
+                    if ( pScene != nullptr )
                         agent._writtenTransformVersion = pScene->getWorldTransformVersion();
                 }
                 else
@@ -108,6 +109,14 @@ namespace sw
                                      pOwner->getName().c_str() );
                 }
             }
+        }
+        else if ( agent._driveMode != NavAgentDriveMode::Transform )
+        {
+            outsideMove = NavOutsideMove::Push; // 컨트롤러 · 폰 이동이 옮긴 자리(SteerOnly 는 군중이 낸 속도를 조종자가 의도로 바꿔 폰이 걸었다)
+        }
+        else
+        {
+            outsideMove = classifyOutsideMove( agent, agent._teleport );
         }
         // 군중에 들기 전에 건 순간이동(풀에서 꺼낸 직후)도 여기서 한다.
         if ( agent._bWarpPending == SW_TRUE )
@@ -123,30 +132,15 @@ namespace sw
             agent._bDestinationDirty = agent._bHasDestination;
             NavStreamRoute::clearAgentRoute( agent ); // 새 자리에서 다시 계획한다(가상 이동도 끝난다)
         }
-        else if ( bJoining )
+        else if ( outsideMove == NavOutsideMove::Push )
         {
-            // 방금 넣은 자리 그대로다
-        }
-        else if ( agent._driveMode != NavAgentDriveMode::Transform )
-        {
-            // 컨트롤러 · 폰 이동이 옮긴 자리를 받아들인다(SteerOnly 는 군중이 낸 속도를 조종자가 의도로 바꿔 폰이 걸었다).
             crowd.syncAgentPosition( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
         }
-        else
+        else if ( outsideMove == NavOutsideMove::Teleport )
         {
-            // 마지막 쓰기 뒤 월드 변경 번호가 그대로면 바깥이 옮기지 않았다 — 거리를 재지 않는다. 밀림(넉백 · 컨베이어 · 움직이는 부모)은 다른 방식처럼 군중이 받아들이고,
-            // 순간이동이거나 통로로 이어 갈 수 없게 멀리 옮겼으면 그 자리에서 다시 길을 찾는다.
-            const bool bMovedOutside = agent._bHasWritten == SW_TRUE && pScene != nullptr && pScene->getWorldTransformVersion() != agent._writtenTransformVersion;
-            const bool bTeleported   = ( pScene != nullptr && agent._teleport.consume( *pScene ).has_value() ) ||
-                                     ( bMovedOutside && float3::getHorizontalDistance( currentPosition, agent._writtenPosition ) > Internal::kTeleportDistance );
-            if ( bMovedOutside && bTeleported == false )
-                crowd.syncAgentPosition( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
-            if ( bTeleported )
-            {
-                crowd.teleportAgent( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
-                agent._bDestinationDirty = agent._bHasDestination;
-                NavStreamRoute::clearAgentRoute( agent );
-            }
+            crowd.teleportAgent( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
+            agent._bDestinationDirty = agent._bHasDestination;
+            NavStreamRoute::clearAgentRoute( agent );
         }
         agent._bWarpPending = SW_FALSE;
         if ( agent._bParamsDirty == SW_TRUE )
@@ -173,6 +167,20 @@ namespace sw
                 agent._moveStatus = crowd.requestMoveTarget( agent._crowdAgentID, origin.toAbsolute( agent._destination ) ) ? NavMoveStatus::Moving : NavMoveStatus::Failed;
             }
         }
+    }
+
+    NavOutsideMove NavAgentCrowdSync::classifyOutsideMove( const NavMeshAgentComponent& agent, SceneTeleportCursor& inoutCursor )
+    {
+        const SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+        if ( pScene == nullptr )
+            return NavOutsideMove::None;
+        // 마지막 쓰기 뒤 월드 변경 번호가 그대로면 바깥이 옮기지 않았다 — 거리를 재지 않는다. 순간이동이거나 통로로 이어 갈 수 없게 멀리 옮겼으면 `Teleport` 다.
+        const bool bMovedOutside = agent._bHasWritten == SW_TRUE && pScene->getWorldTransformVersion() != agent._writtenTransformVersion;
+        const bool bTeleported   = inoutCursor.consume( *pScene ).has_value() ||
+                                 ( bMovedOutside && float3::getHorizontalDistance( pScene->getWorldPosition(), agent._writtenPosition ) > NavAgentCrowdSyncInternal::kTeleportDistance );
+        if ( bTeleported )
+            return NavOutsideMove::Teleport;
+        return bMovedOutside ? NavOutsideMove::Push : NavOutsideMove::None;
     }
 
     bool NavAgentCrowdSync::writeAgentResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
@@ -318,6 +326,10 @@ namespace sw
         io.flag( _bRouteIntermediate );
         io.flag( _bVirtualMove );
         io.flag( _bVirtualOverLoaded );
+        io.flag( _bDestinationDirty );
+        io.flag( _bWarpPending );
+        io.value( _pendingWarp );
+        io.enumValue( _outsideMove, NavOutsideMove::Teleport );
         io.value( _routeTarget );
         io.list( _listRoutePoint, sizeof( float3 ), [&io]( float3& point )
         { io.value( point ); } );
@@ -347,6 +359,16 @@ namespace sw
         for ( const float3& point : agent._listRoutePoint )
         {
             outState._listRoutePoint.push_back( origin.toAbsolute( point ) );
+        }
+        // 뜬 때 아직 다음 갱신을 기다리는 요청 — 싣지 않으면 기록 쪽만 한다.
+        outState._bDestinationDirty = agent._bDestinationDirty == SW_TRUE;
+        outState._bWarpPending      = agent._bWarpPending == SW_TRUE;
+        if ( outState._bWarpPending )
+            outState._pendingWarp = origin.toAbsolute( agent._pendingWarp );
+        if ( agent._driveMode == NavAgentDriveMode::Transform && agent._crowdAgentID != NavCrowdAgentID{} )
+        {
+            SceneTeleportCursor cursor = agent._teleport; // 읽기만 한다 — 기록 쪽의 다음 갱신이 같은 이동을 받아야 한다
+            outState._outsideMove      = classifyOutsideMove( agent, cursor );
         }
         if ( pCrowd != nullptr && agent._crowdAgentID != NavCrowdAgentID{} )
             (void)pCrowd->writeAgentState( agent._crowdAgentID, outState._crowdBytes ); // 군중에 없는 번호면 빈 바이트(쓰기가 실패하면 군중이 오류를 남긴다) — 되돌린 에이전트는 목적지에서 경로를 찾는다
@@ -383,9 +405,12 @@ namespace sw
             agent._listRoutePoint.push_back( origin.toLocal( point ) );
         }
         // 다시 세운 주인(감독의 적)이 건 순간이동 · 목적지 요청은 키의 상태가 덮는다. 군중 바이트가 없으면 군중에 넣을 때 목적지에서 경로를 찾는다.
-        agent._bWarpPending = SW_FALSE;
-        // 군중 바이트가 있으면 목표 요청도 그 안에 있다. 여기 뒤에 새로 건 요청만 남는다(`syncAgentIntoCrowd`).
-        agent._bDestinationDirty = state._crowdBytes.empty() ? agent._bHasDestination : SW_FALSE;
+        agent._bWarpPending       = state._bWarpPending ? SW_TRUE : SW_FALSE;
+        agent._pendingWarp        = origin.toLocal( state._pendingWarp );
+        agent._pendingOutsideMove = state._outsideMove;
+        // 군중 바이트가 있으면 넣은 목표 요청은 그 안에 있다. 키의 밀린 요청과 여기 뒤에 새로 건 요청만 남는다(`syncAgentIntoCrowd`).
+        const uint8 keyDirty     = state._bDestinationDirty ? SW_TRUE : SW_FALSE;
+        agent._bDestinationDirty = state._crowdBytes.empty() ? agent._bHasDestination : keyDirty;
         agent._pendingCrowdSlot  = state._crowdBytes.empty() ? NavCrowdAgentID{} : NavCrowdAgentID{ static_cast<int32>( state._crowdSlot ) };
         agent._pendingCrowdState = std::move( state._crowdBytes );
     }

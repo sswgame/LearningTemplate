@@ -172,6 +172,18 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 마지막 내비게이션 쓰기 뒤 바깥이 에이전트를 옮긴 것을 다음 갱신이 어떻게 받는가입니다. */
+    ENUM()
+    enum class NavOutsideMove : uint8
+    {
+        None = 0, ///< 옮기지 않았다
+        Push,     ///< 밀림(넉백 · 컨베이어 · 움직이는 부모, 컨트롤러 · 폰 이동) — 통로를 두고 자리만 받는다
+        Teleport, ///< 순간이동 — 그 자리에서 다시 길을 찾는다
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 군중 에이전트 하나의 몸과 움직임 값입니다. */
     struct NavCrowdAgentParams
     {
