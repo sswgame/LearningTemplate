@@ -433,21 +433,16 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorsWhoseNameHashesClashAreReported
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, CurrentEnumeratorNameWinsOverItsRedirect )
 {
-    sw::EnumInfo info;
-    info._name               = sw::hashed_string( "RedirectOrderColor" );
-    info._fullyQualifiedName = info._name;
-    info._mapNameToValue     = {
-        {  sw::hashed_string( "Red" ), 0},
-        {sw::hashed_string( "Green" ), 1}
+    static constexpr sw::NamedValue<int64> kArrEntry[] = {
+        {  "Red", 0},
+        {"Green", 1},
     };
-    info._mapValueToName = {
-        {0,   sw::hashed_string( "Red" )},
-        {1, sw::hashed_string( "Green" )}
+    static constexpr sw::NamedValue<int64> kArrRedirect[] = {
+        {"Green", 0},
+        { "Lime", 1},
     };
-    info._mapRedirectNameToValue = {
-        {sw::hashed_string( "Green" ), 0},
-        { sw::hashed_string( "Lime" ), 1}
-    };
+    const sw::EnumInfo info = sw::EnumInfo::createFromDesc(
+        { "RedirectOrderColor", "RedirectOrderColor", "TestRedirectOrder", kArrEntry, kArrRedirect, nullptr, nullptr, false, 4, true } );
 
     int64 value{ -1 };
     SW_EXPECT_TRUE( info.findValueByNameHash( sw::hashed_string( "Green" ).getHash(), value ) );

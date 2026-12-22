@@ -545,10 +545,14 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, CollectsInitializedSubsystemsOfMoun
 
     vector<Subsystem*> listSubsystem;
     parent.collectInitializedSubsystems( listSubsystem );
-    SW_EXPECT_TRUE( listSubsystem.empty() ); // 아직 아무것도 서지 않았다
+    SW_EXPECT_TRUE( listSubsystem.empty() );                                                    // 아직 아무것도 서지 않았다
+    SW_EXPECT_TRUE( parent.findInitializedByName( probe.getSubsystemName() ) == nullptr ); // 이름 조회도 같은 규칙이다
 
     SW_REQUIRE_TRUE( parent.initializeAll( SubsystemHostMask::All ) );
     SW_REQUIRE_TRUE( child.initializeAll( SubsystemHostMask::All ) );
+    SW_EXPECT_TRUE( parent.findInitializedByName( probe.getSubsystemName() ) == &probe );
+    SW_EXPECT_TRUE( parent.findInitializedByName( instance.getSubsystemName() ) == &instance ); // 매단 자식의 것
+    SW_EXPECT_TRUE( parent.findInitializedByName( "NoSuchSubsystem" ) == nullptr );
     parent.collectInitializedSubsystems( listSubsystem );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSubsystem.size() );
     SW_EXPECT_TRUE( listSubsystem[0] == &probe );

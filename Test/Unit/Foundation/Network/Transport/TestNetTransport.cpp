@@ -311,6 +311,17 @@ SW_TEST_CASE( NetTransportTest, Ipv6AddressTextRoundTrips )
 }
 
 /**
+ * @brief [NetTransportTest] `hasSameHost` 는 주소군과 주소만 견주고 포트는 보지 않는다(LiveLinkFace 송신자 고정, 감사 033-9)
+ */
+SW_TEST_CASE( NetTransportTest, SameHostIgnoresThePortOnly )
+{
+    const NetAddress sender = NetAddress::make( 10, 0, 0, 7, 7777 );
+    SW_EXPECT_TRUE( sender.hasSameHost( NetAddress::make( 10, 0, 0, 7, 50000 ) ) );
+    SW_EXPECT_FALSE( sender.hasSameHost( NetAddress::make( 10, 0, 0, 8, 7777 ) ) );
+    SW_EXPECT_FALSE( NetAddress::makeLoopback( 1 ).hasSameHost( NetAddress::makeIpv6Loopback( 1 ) ) );
+}
+
+/**
  * @brief [NetTransportTest] `host[:port]` 가르기는 주소 읽기 · URL 권한부 · 캐시 엔드포인트가 함께 쓴다. 대괄호 밖 쌍점이 둘 이상이면 포트가 없다
  */
 SW_TEST_CASE( NetTransportTest, HostPortTextSplitsLikeAddressParse )

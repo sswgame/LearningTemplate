@@ -87,6 +87,7 @@
         "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.cpp|configFolder": "프로젝트 설정 창이 표 페이지로 여는 `Config/` 다 — 콘텐츠 트리(Content) 밖이라 다른 프로세스의 시나리오 사본이 없다"
     },
     "_nameHashKey": {
+        "Source/Foundation/Reflection/EnumInfo.cpp": "바이너리의 열거자 이름 해시로 여는 표다 — 다른 값의 해시 충돌은 등록 때 TypeRegistry 의 tryFindNameHashClash 가 알린다(Reflection.EnumeratorHashClash)",
         "Source/Foundation/Reflection/TypeRegistry.cpp": "기반 자신이다 — 해시 표는 NameHashIndex(find 로 종류 · 지운 이름을 먼저 본다)이고, tryFindNameHashClash 는 열거자 해시 충돌을 찾는 검사 표다",
         "Source/Engine/Serialization/Serializer/BinarySerializer.cpp": "LogOnce 키(경고를 필드마다 한 번)다 — 겹치면 경고 한 줄이 빠질 뿐 데이터는 바뀌지 않는다",
         "Source/Engine/Serialization/Serializer/ValueSerializer.cpp": "LogOnce 키(모르는 열거자 경고를 한 번)다 — 겹쳐도 데이터는 바뀌지 않는다",

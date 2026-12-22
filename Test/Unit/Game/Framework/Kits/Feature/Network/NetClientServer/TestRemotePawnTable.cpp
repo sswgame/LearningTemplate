@@ -78,4 +78,29 @@ SW_TEST_CASE( RemotePawnTableTest, KeepsVisibleEntryTheGameSkipped )
     SW_EXPECT_EQUAL( 0u, destroyedCount );
 }
 
+/**
+ * @brief [RemotePawnTableTest] 보인 차례가 뒤섞여도 항목은 id 오름차순이고, 같은 id 를 다시 세우지 않는다
+ * @details `acquire` 가 이분 탐색이라 끝에 붙이는 구현으로 되돌리면 3 을 못 찾아 다시 세운다.
+ */
+SW_TEST_CASE( RemotePawnTableTest, KeepsEntriesSortedByNetObjectID )
+{
+    RemotePawnTable<TestRemote> table;
+    const auto                  spawn = []( TestRemote& added )
+    { ++added._spawnCount; };
+
+    for ( const uint32 netObjectID : { 9u, 3u, 40u, 3u, 9u } )
+    {
+        (void)table.acquire( netObjectID, spawn );
+    }
+
+    SW_REQUIRE_EQUAL( size_t( 3 ), table.getCount() );
+    SW_EXPECT_EQUAL( 3u, table.getEntries()[0]._netObjectID );
+    SW_EXPECT_EQUAL( 9u, table.getEntries()[1]._netObjectID );
+    SW_EXPECT_EQUAL( 40u, table.getEntries()[2]._netObjectID );
+    for ( const TestRemote& remote : table.getEntries() )
+    {
+        SW_EXPECT_EQUAL( 1u, remote._spawnCount );
+    }
+}
+
 SW_TEST_FILE_END()

@@ -5,7 +5,7 @@
  *          회로 `n`(키 순 번호)의 조각 `c` 는 복제 객체 id `firstNetObjectID + n * kMaxChunksPerCircuit + c` 에 들어가고, 바이트는
  *          `u64 ownerKey  u8 chunkIndex  u8 chunkCount  payload[...]` 이다. 조각을 이은 바이트는 그 회로의 `GimmickState` 를 스키마 결합형(`LayoutSerializer::write`,
  *          스키마 해시 64 비트 머리 포함)으로 쓴 것이다. 넷 채널이 핸드셰이크에서 해시를 섞기 전에는 이 머리가 다른 빌드의 바이트를 거절하는 유일한 장치다.
- *          varuint 인코딩이라 상태 값에 따라 길이와 조각 수가 바뀔 수 있다(Delay 의 절대 스텝 번호). 델타 복제는 바뀐 복제 객체만 보내므로 상태가 변하지 않은 회로는 대역폭을 쓰지 않는다.
+ *          varuint 인코딩이라 상태 값에 따라 길이와 조각 수가 바뀔 수 있다(Delay 의 절대 스텝 번호). 델타 복제는 바뀐 복제 객체만 보낸다. 도는 회로는 상태의 스텝 번호(`GimmickState::_stepIndex`)가 고정 스텝마다 올라 바이트가 계속 바뀐다.
  *          받는 쪽은 `decode` 로 조각을 모아 읽고(`SchemaMismatch` 를 포함한 실패는 그 회로만 건너뛴다) `GimmickStateSnapshot::apply` 로 씬에 적용한다. 조각이 하나라도 빠진 회로는 이번 스냅샷에서 건너뛴다(델타가 못 실은 조각은 다음에 온다).
  *          회로가 늘거나 줄면 번호가 밀려 뒤쪽 복제 객체가 모두 바뀐다 — 회로 집합은 씬을 만들 때 정해지고 플레이 중에는 거의 변하지 않는다고 가정한다.
  */
