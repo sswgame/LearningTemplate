@@ -22,21 +22,18 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
-#include <limits>
-
 namespace sw
 {
     namespace
     {
         struct ShopInternal
         {
-            /** 값 × 배율 × 시세가 int32 를 넘거나 NaN 이면 정수 변환이 정의되지 않은 동작이라, 변환 전에 [0, int32 최댓값] 으로 묶는다. */
+            /** 값 × 배율 × 시세를 [0, int32 최댓값] 의 값으로 반올림한다. 유한하지 않으면(NaN · 무한대) 0 이다. */
             static int32 roundPrice( float32 value )
             {
                 if ( MathUtil::isFinite( value ) == false || value <= 0.0f )
                     return 0;
-                const float64 clamped = MathUtil::min<float64>( value, std::numeric_limits<int32>::max() );
-                return static_cast<int32>( MathUtil::roundToInt<int64>( clamped ) );
+                return MathUtil::roundToIntClamped<int32>( value );
             }
 
             /** 한 개 사는 값 — 진열 단가 × 가게 사기 배율 × 실행 중 사기 배율. */

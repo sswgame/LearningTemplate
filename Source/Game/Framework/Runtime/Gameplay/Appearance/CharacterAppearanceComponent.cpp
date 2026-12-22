@@ -8,7 +8,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
@@ -211,17 +210,6 @@ namespace sw
 
             /** @brief 병합한 메시를 같은 차림끼리 나누는 캐시 키에 섞는 값입니다(구운 메시와 키가 겹치지 않게). */
             static constexpr uint64 kMergedMeshKeySalt = 0x4D45524745ull; // "MERGE"
-
-            /** @brief 보고에 한 줄을 덧붙입니다. */
-            template <typename... Args>
-            static void appendReport( string& inoutReport, string_view format, Args&&... args )
-            {
-                utf8 arrMessage[constant::buffer::kMax512]{};
-                formatTruncated( arrMessage, constant::buffer::kMax512, format, std::forward<Args>( args )... );
-                if ( inoutReport.empty() == false )
-                    inoutReport += "\n";
-                inoutReport += arrMessage;
-            }
 
             /** @brief 오브젝트의 메시 컴포넌트마다 @p func 를 부릅니다. */
             template <typename Func>
@@ -1874,14 +1862,14 @@ namespace sw
         }
         // 읽기 실패는 데이터 오류다 — 어느 것인지 알리고 원본을 그린다(베이크한 것과 원본이 섞인 차림을 만들지 않는다).
         if ( _fitTablesLoad.hasFailed() )
-            Internal::appendReport( job._report, "fit tables: %#", _fitTablesLoad.getError().c_str() );
+            AppearanceMeshPart::appendReport( job._report, "fit tables: %#", _fitTablesLoad.getError().c_str() );
         for ( MeshAssemblyLoad& load : _listMeshAssemblyLoad )
         {
             const ResolvedPart&                part = job._resolved._listPart[load._partIndex];
             shared_ptr<Mesh>                   mesh = load._mesh.get();
             const shared_ptr<const FitPartDef> fit  = load._fit.get();
             if ( load._fit.hasFailed() || mesh == nullptr )
-                Internal::appendReport( job._report, "part '%#' mesh or fit data could not be read", part._partName.c_str() );
+                AppearanceMeshPart::appendReport( job._report, "part '%#' mesh or fit data could not be read", part._partName.c_str() );
             load._sourceContentID = mesh != nullptr ? mesh->getContentID() : IdentityToken{};
             job._listSourceContent.push_back( load._sourceContentID );
             job._listPart.push_back( AppearanceMeshPart{ part._partName, part._owner, mesh.get(), fit.get() } );
