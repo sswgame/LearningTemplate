@@ -92,15 +92,13 @@ SW_TEST_CASE( PairedAnimationSessionTest, SnapshotWithoutUsableSessionIDIsRefuse
 {
     SW_EXPECT_LOG( "PairedAnimation.PairedAnimationSnapshotNo" );
     test::PairedAnimationTestRig rig;
-    rig.update();
-    PairedAnimationSystem* pSystem = PairedAnimationSystem::find( rig.getManager() );
-    SW_REQUIRE_NOT_NULL( pSystem );
-    const shared_ptr<const PairedAnimationDef> def = make_shared<PairedAnimationDef>();
+    PairedAnimationSystem&                     system = PairedAnimationSystem::getOrCreate( rig.getManager() );
+    const shared_ptr<const PairedAnimationDef> def    = make_shared<PairedAnimationDef>();
     for ( const uint32 sessionID : { 0u, UINT32_MAX } )
     {
         PairedAnimationSessionSnapshot snapshot;
         snapshot._sessionID = sessionID;
-        SW_EXPECT_TRUE( pSystem->restoreSession( rig.getManager(), def, {}, snapshot ) == PairedAnimationStartResult::InvalidSnapshot );
+        SW_EXPECT_TRUE( system.restoreSession( rig.getManager(), def, {}, snapshot ) == PairedAnimationStartResult::InvalidSnapshot );
     }
 }
 

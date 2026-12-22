@@ -1261,7 +1261,7 @@ namespace sw
         for ( const AsymmetricHorrorWindow& window : _listWindow )
         {
             const bool bVaultCountValid = 0 <= window._chaseVaultCount && window._chaseVaultCount < rules._window._blockCount;
-            if ( bVaultCountValid == false )
+            if ( window._blockedRemaining._remaining < 0.0f || bVaultCountValid == false )
                 return false;
         }
         const AsymmetricHorrorPallet* const pBreaking        = VectorUtil::findAt( _listPallet, _killer._breakingPallet );
@@ -1746,7 +1746,9 @@ namespace sw
     {
         for ( AsymmetricHorrorWindow& window : _listWindow )
         {
-            (void)window._blockedRemaining.update( GameSeconds{ deltaTime } ); // 막힘이 풀린 걸음은 따로 알리지 않는다
+            // 풀린 걸음의 늦음은 쓰는 곳이 없어 바로 지운다 — 상태의 남은 시간은 늘 0 이상이고, 읽기는 음수를 거절한다
+            if ( window._blockedRemaining.update( GameSeconds{ deltaTime } ) )
+                window._blockedRemaining.clear();
         }
     }
 
