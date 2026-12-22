@@ -1,7 +1,7 @@
 /**
  * @file AutomationWatchRegistration.h
  * @brief 자동화 감시 값의 등록 창구입니다. 게임 · 키트의 `Dev/` 와 개발 도구 · 에디터가 .cpp 에 `SW_AUTOMATION_WATCH` 한 줄로 등록합니다.
- * @details 등록 항목 · 등록 목록 · 등록 매크로를 둔다. 값 형식(`AutomationWatchValue`)은 배포 키트도 쓰므로 Engine 에 있고,
+ * @details 등록 항목 · 등록 목록 · 등록 매크로를 둔다. 값 형식은 `AutomationWatchValue.h`,
  *          질의 · 대상 고르기 · 읽기(`AutomationWatchQuery` · `AutomationTarget` · `AutomationWatchRegistry`)는 `AutomationWatchRegistry.h` 에 있다.
  *          배포는 EngineDev 를 짓지 않으므로 배포 TU 는 이 헤더를 쓸 수 없다(`SW_DEV_ENGINE_API` 가 없어 선언에서 멈춘다).
  */
@@ -11,13 +11,26 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Dev/Engine/Automation/AutomationReadSource.h"
 #include "Dev/Engine/Automation/AutomationWatchValue.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /**
+     * @brief 감시 값 · 시나리오 단계가 무엇을 따라 읽는가입니다. 등록 매크로(`SW_AUTOMATION_WATCH` 계열 · `SW_AUTOMATION_STEP`)의 마지막 인자(`Simulation` · `Render`)로 꼭 적는다. 빠뜨리면 매크로 인자 수가 맞지 않아 컴파일되지 않는다.
+     * @details `<WaitUntil>` 은 `Simulation` 감시 값을 그리지 않는 프레임(`SimulationOnlyFrameCounterSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` 감시 값만 그리며 기다린다.
+     *          뒤에 `Render` 단계가 있어도 그리며 기다린다(`AutomationRunner::canWaitWithoutDrawing`).
+     *          그리지 않는 프레임에도 게임 스레드 프레임(입력 · 씬 틱 · UI 레이아웃 · ImGui 프레임 · 패킷 짓기의 LOD · 그려진 화면비)은 그대로 돈다. 렌더 스레드가 패스를 기록하거나 GPU 가 돌아야
+     *          바뀌는 것(GPU 판독 · 시간 · 정착 · 그린 프레임 수 · 컬링 통계 · 글리프 배치 · 미리보기 장면 · 굽기 · 화면과 창 캡처 · 뷰포트 고르기)을 읽으면 `Render` 다. 애매하면 `Render` 로 둔다.
+     *          언리얼 Automation 의 latent command 는 모두 그리는 틱에서 돌고 Gauntlet · 기능 테스트는 `-nullrhi` 로 통째로 그리지 않는다. 여기서는 등록마다 고른다.
+     */
+    enum class AutomationReadSource : uint8
+    {
+        Simulation, ///< 게임 상태 · 컴포넌트 값 · 이벤트 · 입력 · 바깥 일(파일 · 프로세스)
+        Render,     ///< 렌더 스레드 · GPU 가 낸 것(그린 화면 포함)
+    };
+
     class AutomationWatchQuery;
     class GameObjectManager;
     class SceneIterationKey;

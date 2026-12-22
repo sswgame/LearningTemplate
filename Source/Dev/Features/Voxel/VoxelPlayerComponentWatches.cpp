@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 
 #include "Engine/Base/WorldOrigin.h"
 

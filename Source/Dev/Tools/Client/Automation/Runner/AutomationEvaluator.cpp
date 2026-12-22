@@ -12,7 +12,6 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Dev/Engine/Automation/AutomationCaptureUtil.h"
 #include "Dev/Engine/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"

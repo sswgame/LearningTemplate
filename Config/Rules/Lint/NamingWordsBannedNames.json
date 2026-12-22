@@ -7371,7 +7371,7 @@
     "disengageActiveEffect": "removeActiveEffectGrants — addActiveEffectGrants 의 짝",
     "registerKill": "recordKill — 처치를 기록하고 통화를 돌려준다 — register 는 나중에 불릴 것 넘기기",
     "hasOnlyAttributes": "validateAllowedAttributes — expected 로 오류를 돌려준다 — has 는 bool 술어",
-    "hasRequiredAttributes": "validateRequiredAttributes — expected 로 오류를 돌려준다 — has 는 bool 술어",
+    "hasRequiredAttributes": "validateAllowedAttributes — expected 로 오류를 돌려준다 — has 는 bool 술어. 필수 속성은 requireAttribute",
     "getPropertyManager": "getPropertyDrawerSubsystem — 돌려주는 것은 PropertyDrawerSubsystem",
     "setModuleClient": "registerModuleClient — 창구를 걸고 Subscription 을 돌려준다(등록)",
     "setFlushWorkers": "registerFlushWorkers — 델리게이트를 걸고 Subscription 을 돌려준다(등록)",

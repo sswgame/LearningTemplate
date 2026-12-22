@@ -191,6 +191,13 @@ namespace sw
         return AutomationWatchInternal::fail( ErrorKind::NotFound, pMessage, "'%#' %#", target, pType != nullptr ? pType->_name.c_str() : "(type unloaded)" );
     }
 
+    const GameObject* AutomationWatchQuery::findTargetObject( AutomationWatchValue& outValue ) const
+    {
+        if ( _pTargetObject == nullptr )
+            outValue.setText( _targetProblem );
+        return _pTargetObject;
+    }
+
     string AutomationWatchQuery::describeMissing( const utf8* pWhat ) const
     {
         if ( _pTargetObject == nullptr )

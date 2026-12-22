@@ -6,7 +6,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 
 #include "Game/Samples/Hub/StarSkirmish/LockstepSkirmishGameModeComponent.h"
 

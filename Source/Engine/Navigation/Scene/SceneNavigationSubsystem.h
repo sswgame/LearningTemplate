@@ -314,7 +314,7 @@ namespace sw
         uint32 getPendingTileCount() const;
         /**
          * @brief 기하의 메시를 아직 읽는 중이라 내비메시 마련을 미룬 메시 수입니다(0 이면 기다리는 마련이 없다).
-         * @details 자동화의 "에셋 일 0"(`AutomationCaptureUtil::countPendingAssetWork`)이 센다 — 메시가 도착한 뒤 내비메시가 서고 에이전트가 움직이기 전에 찍지 않게.
+         * @details 자동화의 "에셋 일 0"(`CaptureReadiness::countPendingSceneJobs`)이 센다 — 메시가 도착한 뒤 내비메시가 서고 에이전트가 움직이기 전에 찍지 않게.
          */
         uint32 getWaitingMeshCount() const { return _waitingMeshCount; }
         /** @brief 베이크하는 중 · 줄에 선 타일을 모두 지금 베이크하고 끼웁니다(게임 스레드 — 테스트 · 쿠킹). */

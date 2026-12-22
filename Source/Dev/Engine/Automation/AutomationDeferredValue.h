@@ -33,13 +33,7 @@ namespace sw
         /** @brief 값을 낼 수 없었음(읽기 실패 등, 까닭은 내는 쪽이 로그로 남긴다)을 알립니다(한 번, 아무 스레드). */
         void abandon() { _slot.publish( AsyncLoadState::Failed ); }
         /** @brief 지금 단계(`Pending` · `Ready` · `Failed`)입니다. `Ready` 면 @p outValue 에 값을 담습니다. */
-        AsyncLoadState findValue( float64& outValue ) const
-        {
-            const AsyncLoadState state = _slot.getState();
-            if ( state == AsyncLoadState::Ready )
-                outValue = _slot.getValue();
-            return state;
-        }
+        AsyncLoadState findValue( float64& outValue ) const;
 
     private:
         AsyncLoadSlot<float64> _slot;

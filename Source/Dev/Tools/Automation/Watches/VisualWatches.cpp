@@ -1,6 +1,6 @@
 /**
  * @file VisualWatches.cpp
- * @brief 보이는 계통(메시 LOD · VFX 풀)의 자동화 감시 값과 개발 명령입니다. 메시 LOD 단계 · 빛 세기는 컴포넌트의 `FUNCTION( Watch )` 다.
+ * @brief 보이는 계통(메시 LOD · VFX 풀 · 텍스처 스트리밍 · 머티리얼 파라미터 묶음)의 자동화 감시 값과 개발 명령입니다. 메시 LOD 단계 · 빛 세기는 컴포넌트의 `FUNCTION( Watch )` 다.
  * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
@@ -24,8 +24,11 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Content/AssetID.h"
 #include "Engine/Environment/EnvironmentUtil.h"
+#include "Engine/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -61,6 +64,31 @@ namespace sw
         /** @brief 보이는 계통 감시 값과 LOD 판정 확인(보기 모드 LODLevel 의 색을 숫자로 읽는다: 지금 단계 · 화면 크기 · 임계값 · 고른 쪽). */
         struct VisualWatchesInternal
         {
+            static constexpr string_view kChannelNames{ "xyzw" };
+
+            /** @brief 감시 값 `Material.CollectionValue` 입니다. 대상은 묶음 경로, 키는 `<이름>.<x|y|z|w>` 입니다. 쥔 묶음만 읽습니다(파일을 새로 읽지 않는다 — 핫 리로드가 쥔 묶음을 바꿨는지 본다). */
+            [[nodiscard]] static bool tryGetCollectionValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const size_t dot = query._key.rfind( '.' );
+                if ( dot == string_view::npos || dot + 2 != query._key.size() )
+                {
+                    outValue.setText( "key must be <parameter>.<x|y|z|w>" );
+                    return false;
+                }
+                const size_t                                  channel = kChannelNames.find( query._key[dot + 1] );
+                const shared_ptr<MaterialParameterCollection> pCollection =
+                    channel != string_view::npos ? engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().findLive( AssetID{ query._target } ) : nullptr;
+                const float4* pValue = pCollection != nullptr ? pCollection->findValue( hashed_string( query._key.substr( 0, dot ) ) ) : nullptr;
+                if ( pValue == nullptr )
+                {
+                    outValue.setText( "no such channel, no material holds the collection, or no such parameter" );
+                    return false;
+                }
+                const float32 arrComponent[] = { pValue->_x, pValue->_y, pValue->_z, pValue->_w };
+                outValue.setNumber( arrComponent[channel] );
+                return true;
+            }
+
             /** @brief @p object 의 메시 컴포넌트마다 판정 한 줄을 @p outText 에 잇습니다. 메시 컴포넌트가 없으면 false 입니다. */
             static bool describeObject( const GameObject& object, string& outText )
             {
@@ -173,4 +201,8 @@ namespace sw
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
                          &VisualWatchesInternal::tryGetTextureStreamingQueueCount, Render );
+
+    SW_AUTOMATION_QUERY_WATCH( materialCollectionValue, "Material.CollectionValue",
+                               "Value channel of a material parameter collection a material holds (target = collection path, key = <parameter>.<x|y|z|w>)",
+                               &VisualWatchesInternal::tryGetCollectionValue, true, true, Simulation );
 } // namespace sw
