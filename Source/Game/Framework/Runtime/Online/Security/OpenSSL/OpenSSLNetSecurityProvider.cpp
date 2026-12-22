@@ -431,6 +431,8 @@ namespace sw
                 const bool bSSLSetupFailed = _pSSL == nullptr || _pReadBio == nullptr || _pWriteBio == nullptr;
                 if ( bSSLSetupFailed )
                 {
+                    SSL_free( _pSSL ); // BIO 를 넘기기 전이라 BIO 는 소멸자가 따로 놓는다
+                    _pSSL = nullptr;
                     (void)fail( "SSL_new failed" );
                     return;
                 }
@@ -493,6 +495,9 @@ namespace sw
                 bool  bRead   = true;
                 for ( ;; )
                 {
+                    // TLS I/O 앞에는 스레드의 오류 큐가 비어 있어야 `SSL_get_error` 가 맞다 — 다른 세션 · AEAD 가 남긴 오류가 이 세션을 끊는다.
+                    // 출처: https://docs.openssl.org/3.6/man3/SSL_get_error/
+                    ERR_clear_error();
                     const int32 read = SSL_read( _pSSL, arrBuffer, static_cast<int32>( sizeof( arrBuffer ) ) );
                     if ( read > 0 )
                     {
@@ -569,6 +574,7 @@ namespace sw
                 int32 offset = 0;
                 while ( offset < size )
                 {
+                    ERR_clear_error();                                                       // `SSL_get_error` 를 부르지 않지만 실패 글(`takeErrorText`)에 남의 오류가 섞이지 않게
                     const int32 written = SSL_write( _pSSL, pData + offset, size - offset ); // 메모리 BIO 라 늘 다 받는다
                     if ( written <= 0 )
                         return fail( OpenSSLNetSecurityInternal::takeErrorText() );
@@ -579,6 +585,7 @@ namespace sw
 
             void advanceHandshake()
             {
+                ERR_clear_error(); // `SSL_get_error` 의 전제(`readPlaintext` 의 출처)
                 const int32 result = SSL_do_handshake( _pSSL );
                 if ( result == 1 )
                 {
