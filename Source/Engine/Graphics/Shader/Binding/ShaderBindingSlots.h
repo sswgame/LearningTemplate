@@ -1156,7 +1156,7 @@ namespace sw
             inline constexpr uint32 kVertexStageEngineTexture = getSlot( EngineTextureRole::SurfaceDeform );
 
             /** @brief 컴퓨트 RW 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_RW_TEXTURE2D` 셋). */
-            inline constexpr auto kRWTextureNames = NumberedNameTable<ComputeRWTextureSlot>::make( "g_SwRWSlot" );
+            inline constexpr NumberedNameTable<ComputeRWTextureSlot> kRWTextureNames = NumberedNameTable<ComputeRWTextureSlot>::make( "g_SwRWSlot" );
             static_assert( kEnumCount<ComputeRWTextureSlot> == kComputeTextureUAVSlotCount, "컴퓨트 RW 텍스처 칸 열거자 수와 칸 수(SW_COMPUTE_TEXUAV_SLOT_COUNT)가 다르다" );
 
             /** @brief 칸의 셰이더 선언 이름입니다. 매개변수 표(상수 문맥)도 이것으로 이름을 적는다. */
@@ -1176,10 +1176,10 @@ namespace sw
              * @brief 엔진 텍스처 칸의 셰이더 선언 이름입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 가 칸 번호로 짓는 `g_SwEngineTex<n>`). 역할 하나가 칸 하나라 역할로 고른다.
              * @details 쿠킹의 계약 검사(ShaderBindingValidatorIssue)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
              */
-            inline constexpr auto kEngineTextureSlotNames = NumberedNameTable<EngineTextureRole>::make( "g_SwEngineTex" );
+            inline constexpr NumberedNameTable<EngineTextureRole> kEngineTextureSlotNames = NumberedNameTable<EngineTextureRole>::make( "g_SwEngineTex" );
 
             /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTex<n>, SW_SLOT_MATERIAL_TEX<n> )` 16 줄). */
-            inline constexpr auto kMaterialTextureNames = NumberedNameTable<MaterialTextureSlot>::make( "g_SwMaterialTex" );
+            inline constexpr NumberedNameTable<MaterialTextureSlot> kMaterialTextureNames = NumberedNameTable<MaterialTextureSlot>::make( "g_SwMaterialTex" );
             static_assert( kEnumCount<MaterialTextureSlot> == kMaterialTextureCount, "머티리얼 텍스처 칸 열거자 수와 칸 수(SW_MATERIAL_TEXTURE_SLOT_COUNT)가 다르다" );
 
             /** @brief 칸의 HLSL 레지스터(t#)입니다. */
@@ -1246,7 +1246,7 @@ namespace sw
         [[nodiscard]] SW_API bool tryParseBindlessIndexField( string_view fieldName, BindlessIndexField& outField );
 
         /** @brief DX12 정적 샘플러의 선언 이름입니다(binding_texture.hlsli 의 `SamplerState g_SwSampler<n> : register( s<n> )` 일곱 줄). 레지스터 s# 가 열거자 값입니다. */
-        inline constexpr auto kStaticSamplerNames = NumberedNameTable<StaticSampler>::make( "g_SwSampler" );
+        inline constexpr NumberedNameTable<StaticSampler> kStaticSamplerNames = NumberedNameTable<StaticSampler>::make( "g_SwSampler" );
         static_assert( kEnumCount<StaticSampler> == kStaticSamplerArrayCount, "정적 샘플러 열거자 수와 배열 칸 수(SW_STATIC_SAMPLER_ARRAY_COUNT)가 다르다" );
 
         static_assert( kPassConstantBuffer != kMaterialConstantBuffer && kMaterialConstantBuffer < kConstantBufferSlotCount &&

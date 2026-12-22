@@ -346,8 +346,8 @@ namespace sw
             bool overlapsStaticWorld( const FractureAsset& asset, uint32 leaf, float32 scale, const float3& position, const quaternion& rotation,
                                       uint64 ignoreUserData ) const override
             {
-                const auto                shape = TAxes::makeQueryShape( asset, leaf, scale );
-                vector<PhysicsBodyHandle> listBody;
+                const typename TDimension::ShapeDesc shape = TAxes::makeQueryShape( asset, leaf, scale );
+                vector<PhysicsBodyHandle>            listBody;
                 (void)_scene.overlapShape( shape, TAxes::toVector( position ), TAxes::toRotation( rotation ), PhysicsQueryFilter{}, listBody );
                 return ContainerUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
                 { return _scene.getBodyType( body ) == PhysicsBodyType::Static && _scene.getBodyUserData( body ) != ignoreUserData; } );

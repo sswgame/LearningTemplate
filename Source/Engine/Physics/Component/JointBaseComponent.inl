@@ -97,18 +97,18 @@ namespace sw
         float3     scale{};
         if ( PhysicsComponent::readWorldPose( *this, position, rotation, scale ) == false )
             return; // 배율 0 — 축을 정할 수 없다(`readWorldPose` 가 알렸다). 배율이 돌아오면 만든다
-        auto desc                     = makeDesc( position, rotation, pBodyB );
-        desc._bodyA                   = bodyA;
-        desc._bodyB                   = bodyB;
-        desc._motor                   = PhysicsJointMotor{ _motorTarget, _motorMaxForce, _motorMode };
-        desc._minLimit                = _minLimit;
-        desc._maxLimit                = _maxLimit;
-        desc._type                    = _jointType;
-        desc._bLimitsEnabled          = _bLimitsEnabled;
-        desc._bCollideConnectedBodies = _bCollideConnectedBodies;
-        _joint                        = pScene->createJoint( desc );
-        _jointBodyA                   = bodyA;
-        _jointBodyB                   = bodyB;
-        _bJointRejected               = _joint.isValid() ? SW_FALSE : SW_TRUE; // 거절은 백엔드가 알렸다 — 값을 고칠 때까지 프레임마다 다시 알리지 않는다
+        PhysicsJointDesc<TDimension> desc = makeDesc( position, rotation, pBodyB );
+        desc._bodyA                       = bodyA;
+        desc._bodyB                       = bodyB;
+        desc._motor                       = PhysicsJointMotor{ _motorTarget, _motorMaxForce, _motorMode };
+        desc._minLimit                    = _minLimit;
+        desc._maxLimit                    = _maxLimit;
+        desc._type                        = _jointType;
+        desc._bLimitsEnabled              = _bLimitsEnabled;
+        desc._bCollideConnectedBodies     = _bCollideConnectedBodies;
+        _joint                            = pScene->createJoint( desc );
+        _jointBodyA                       = bodyA;
+        _jointBodyB                       = bodyB;
+        _bJointRejected                   = _joint.isValid() ? SW_FALSE : SW_TRUE; // 거절은 백엔드가 알렸다 — 값을 고칠 때까지 프레임마다 다시 알리지 않는다
     }
 } // namespace sw

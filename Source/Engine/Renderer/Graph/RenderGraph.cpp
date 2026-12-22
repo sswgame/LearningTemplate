@@ -121,9 +121,9 @@ namespace sw
                         if ( it == mapResourceWriter.end() || it->second.empty() )
                             continue;
 
-                        const auto& listWriter    = it->second;
-                        size_t      producerIndex = listWriter.front();
-                        bool        bWrittenAhead = false;
+                        const vector<size_t>& listWriter    = it->second;
+                        size_t                producerIndex = listWriter.front();
+                        bool                  bWrittenAhead = false;
                         for ( size_t writerIndex : listWriter )
                         {
                             if ( writerIndex < consumerIndex )

@@ -511,11 +511,11 @@ namespace sw
                 return listKey.front()._value;
             for ( size_t index = 1; index < listKey.size(); ++index )
             {
-                const auto& next = listKey[index];
+                const typename TKeyList::value_type& next = listKey[index];
                 if ( time > next._time )
                     continue;
-                const auto&   previous = listKey[index - 1];
-                const float32 span     = next._time - previous._time;
+                const typename TKeyList::value_type& previous = listKey[index - 1];
+                const float32                        span     = next._time - previous._time;
                 return span > 0.0f ? lerp( previous._value, next._value, ( time - previous._time ) / span ) : next._value;
             }
             return listKey.back()._value;

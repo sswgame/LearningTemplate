@@ -460,7 +460,7 @@ namespace sw
         }
         else
         {
-            emit.line( "auto* self = static_cast<Self*>( objPtr );" );
+            emit.line( "Self* self = static_cast<Self*>( objPtr );" );
             // 타입 핸들 인자는 이 컴포넌트의 씬에서 대상 타입을 확인해 만든다. 틀리면 확인 쪽이 오류를 남기고 메서드를 부르지 않는다(파서가 컴포넌트의 비정적 메서드만 받는다).
             for ( size_t paramIndex = 0; paramIndex < method._listParameter.size(); ++paramIndex )
             {

@@ -108,7 +108,7 @@ namespace sw::editor
             vector<TOverride> listOverride;
             if ( readMetaOverrides( sourcePath, listOverride ) == false )
                 return false;
-            auto match = config.resolveRule( assetPath, listOverride );
+            AssetImportRuleMatch<TRule> match = config.resolveRule( assetPath, listOverride );
             if ( match.hasError() )
             {
                 reportRuleRejected( match._error );

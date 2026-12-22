@@ -134,8 +134,8 @@ namespace sw
                     const SPIRVType* pStruct = findStructType( structTypeID );
                     if ( pStruct == nullptr )
                         return;
-                    const auto& memberNameMap   = _mapMemberName[structTypeID];
-                    const auto& memberOffsetMap = _mapMemberOffset[structTypeID];
+                    const unordered_map<uint32, string>& memberNameMap   = _mapMemberName[structTypeID];
+                    const unordered_map<uint32, uint32>& memberOffsetMap = _mapMemberOffset[structTypeID];
 
                     uint32 memberIndex{ 0 };
                     for ( uint32 memberTypeID : pStruct->_listMemberTypeID )
@@ -173,16 +173,16 @@ namespace sw
                     const SPIRVType* pBlock = findStructType( blockTypeID );
                     if ( pBlock == nullptr )
                         return false;
-                    const auto&  listMember = pBlock->_listMemberTypeID;
-                    const uint32 innerID    = ( listMember.size() == 1 && findStructType( listMember[0] ) != nullptr ) ? listMember[0] : 0;
+                    const vector<uint32>& listMember = pBlock->_listMemberTypeID;
+                    const uint32          innerID    = ( listMember.size() == 1 && findStructType( listMember[0] ) != nullptr ) ? listMember[0] : 0;
                     if ( innerID == 0 )
                     {
                         appendStructMembers( blockTypeID, 0, outBuffer );
                         return true;
                     }
-                    const auto&  offsetMap  = _mapMemberOffset[blockTypeID];
-                    const auto   offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
-                    const uint32 baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
+                    const unordered_map<uint32, uint32>& offsetMap  = _mapMemberOffset[blockTypeID];
+                    const auto                           offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
+                    const uint32                         baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
                     appendStructMembers( innerID, baseOffset, outBuffer );
                     return true;
                 }
