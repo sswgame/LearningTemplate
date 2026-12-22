@@ -73,7 +73,7 @@ namespace sw
                 AudioPCM::encodeWAVFloat32( listSample.data(), static_cast<uint32>( listSample.size() / channelCount ), channelCount,
                                             AudioChannelLayoutInfo::getChannelMask( layout ), AudioBlockView::kSampleRate, bytes );
                 listSample.clear();
-                if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
+                if ( FileUtil::writeFile( path, bytes ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "AudioSubsystem.CouldNotWriteAudio", "Could not write the audio dump '%#'", path.str() );
                     return;

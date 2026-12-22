@@ -11,7 +11,6 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
@@ -127,9 +126,7 @@ namespace sw
 
     bool DialogueGraphAsset::saveToFile( const AbsolutePath& absPath ) const
     {
-        if ( absPath.str().empty() )
-            return false;
-        return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
+        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
     }
 
     bool DialogueGraphAsset::loadFromDetachedText( string_view xml )

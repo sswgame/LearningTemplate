@@ -45,7 +45,7 @@ SW_TEST_CASE( PassVisibilityReadbackTest, ReadbackStatsUseTheRequestMeta )
     SW_EXPECT_TRUE( readback.getCullStats()._bValid == SW_FALSE );
 
     Access::apply( readback, 40, 9, 5 );
-    const PassVisibilityReadback::CullStats stats = readback.getCullStats();
+    const RenderCullStats stats = readback.getCullStats();
     SW_EXPECT_TRUE( stats._bValid != SW_FALSE );
     SW_EXPECT_EQUAL( 5u, stats._visibleInstances );
     SW_EXPECT_EQUAL( 9u, stats._candidateInstances );

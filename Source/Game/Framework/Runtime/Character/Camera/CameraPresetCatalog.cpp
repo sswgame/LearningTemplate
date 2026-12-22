@@ -45,11 +45,10 @@ namespace sw
             template <typename TBlend>
             [[nodiscard]] static bool readBlend( const XMLNode& node, TBlend& inoutBlend, ValidationContext& context )
             {
-                bool    bValid  = XMLFields::overlayProperties( node, inoutBlend, context );
-                XMLNode keyNode = node.findChild( "Key" );
-                if ( keyNode.isValid() )
+                bool bValid = XMLFields::overlayProperties( node, inoutBlend, context );
+                if ( node.findChild( "Key" ).isValid() )
                     inoutBlend._listCustomKey.clear();
-                for ( ; keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
+                for ( const XMLNode keyNode : node.children( "Key" ) )
                 {
                     auto [key, bKeyRead] = XMLFields::readProperties<BlendCurveKey>( keyNode, context );
                     if ( bKeyRead == false )
@@ -134,12 +133,11 @@ namespace sw
             /** @brief 돌리 경로를 읽습니다. `<Point>` 의 `position` 은 필수이고 점은 둘 이상이어야 합니다. */
             [[nodiscard]] static bool readDolly( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
-                PropertyReadResult<CameraDollyDef> read      = XMLFields::readProperties<CameraDollyDef>( node, context );
-                CameraDollyDef&                    dolly     = read._value;
-                XMLNode                            pointNode = node.findChild( "Point" );
-                if ( pointNode.isValid() )
+                PropertyReadResult<CameraDollyDef> read  = XMLFields::readProperties<CameraDollyDef>( node, context );
+                CameraDollyDef&                    dolly = read._value;
+                if ( node.findChild( "Point" ).isValid() )
                     dolly._listPoint.clear();
-                for ( ; pointNode; pointNode = pointNode.findNextSibling( "Point" ) )
+                for ( const XMLNode pointNode : node.children( "Point" ) )
                 {
                     auto [point, bPointRead] = XMLFields::readProperties<CameraDollyPointParams>( pointNode, context );
                     if ( bPointRead )

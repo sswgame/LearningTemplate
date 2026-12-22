@@ -307,7 +307,7 @@ namespace sw
             return false;
 
         const AbsolutePath outPath = absFolder.join( getManifestFileName() );
-        if ( FileUtil::writeFile( outPath, bytes.data(), bytes.size() ).has_value() == false )
+        if ( FileUtil::writeFile( outPath, bytes ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderReflectionLibrary.FailedWriteReflectionManifest", "Failed to write the reflection manifest: %#", outPath.c_str() );
             return false;

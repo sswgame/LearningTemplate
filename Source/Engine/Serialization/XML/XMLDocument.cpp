@@ -690,7 +690,7 @@ namespace sw
     uint32 XMLNode::collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName ) const
     {
         uint32 unknownCount{ 0 };
-        for ( XMLNode child = findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : children() )
         {
             if ( isKnownName( child.getName(), ppKnown, knownCount ) )
                 continue;

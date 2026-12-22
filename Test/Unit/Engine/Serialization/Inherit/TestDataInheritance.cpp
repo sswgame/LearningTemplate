@@ -410,7 +410,7 @@ SW_TEST_CASE( DataInheritanceTest, TextKeyedListMergesByText )
         string      tags;
         if ( doc.parse( text ) == false )
             return tags;
-        for ( XMLNode item = doc.getRoot().findChild( "_tags" ).findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+        for ( const XMLNode item : doc.getRoot().findChild( "_tags" ).children( "item" ) )
         {
             tags += item.getText();
             tags.push_back( ',' );

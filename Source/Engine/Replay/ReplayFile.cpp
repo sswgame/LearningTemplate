@@ -102,7 +102,7 @@ namespace sw
         write( bytes );
         if ( bytes.size() > kMaxFileBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay is over the file size limit and could not be read back", path.c_str() } );
-        return FileUtil::writeFile( path, bytes.data(), bytes.size() );
+        return FileUtil::writeFile( path, bytes );
     }
 
     bool ReplayFile::read( const uint8* pData, size_t byteCount, optional<uint64> expectedBuildID, string_view sourceName )

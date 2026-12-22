@@ -467,7 +467,7 @@ namespace sw
                 if ( spirvPath.empty() )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempFolder().str() } );
                 const AbsolutePath wgslPath = spirvPath.removeExtension().appendSuffix( ".wgsl" ); // 잡은 이름에서 나온다 — 다른 작업과 겹치지 않는다
-                if ( FileUtil::writeFile( spirvPath, inoutBytecode.data(), inoutBytecode.size() ).has_value() == false )
+                if ( FileUtil::writeFile( spirvPath, inoutBytecode ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
                 string         toolOutput;
                 const auto     onOutput         = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )

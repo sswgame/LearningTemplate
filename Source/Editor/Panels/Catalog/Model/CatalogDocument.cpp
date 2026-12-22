@@ -650,7 +650,7 @@ namespace sw::editor
             const XMLNode         flatOwner  = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( row ), ownerPath );
             const string          key        = EditorNaming::makeUnique( "new", "_", [&]( string_view candidate )
                             {
-                for ( XMLNode child = flatOwner.isValid() ? flatOwner.findChild( nameText.c_str() ) : XMLNode{}; child.isValid(); child = child.findNextSibling( nameText.c_str() ) )
+                for ( const XMLNode child : flatOwner.children( nameText.c_str() ) )
                 {
                     if ( child.getAttributeText( keyName.c_str() ) == candidate )
                         return true;
@@ -785,7 +785,7 @@ namespace sw::editor
         const CatalogChildStep& leaf      = path.back();
         const XMLNode           flatOwner = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( _parsed.getElement( rowIndex ) ), CatalogDocumentInternal::makeOwnerPath( path ) );
         vector<string>          listKey;
-        for ( XMLNode child = flatOwner.isValid() ? flatOwner.findChild( leaf._name.c_str() ) : XMLNode{}; child.isValid(); child = child.findNextSibling( leaf._name.c_str() ) )
+        for ( const XMLNode child : flatOwner.children( leaf._name.c_str() ) )
         {
             listKey.push_back( string( child.getAttributeText( leaf._keyAttribute.c_str() ) ) );
         }

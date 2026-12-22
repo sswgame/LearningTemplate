@@ -413,7 +413,7 @@ namespace sw::editor
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "OcclusionHeader" ) );
         // 주 시점 GPU 컬링 — 몇 프레임 늦게 되읽은 배치마다의 그린 수(PassVisibilityReadback). 후보와 그린 수의 차이가 절두체 밖 · 가림 · LOD 로 빠진 인스턴스다.
-        const RenderCullCounters& cull = state._cull;
+        const RenderCullStats& cull = state._cull;
         if ( cull._bValid != SW_FALSE )
         {
             ImGui::TextDisabled( "GPU cull  drawn %u / %u instances  culled %u  batches %u", cull._visibleInstances, cull._candidateInstances,

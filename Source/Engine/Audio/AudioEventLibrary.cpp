@@ -59,12 +59,12 @@ namespace sw
             /** @brief 이벤트 목록에서 이름이 @p name 인 이벤트 원소입니다. 없으면 무효 노드입니다. */
             [[nodiscard]] static XMLNode findEvent( const XMLNode& eventList, string_view name )
             {
-                XMLNode event = eventList.findChild();
-                while ( event.isValid() && event.getAttributeText( kEventNameAttribute ) != name )
+                for ( const XMLNode event : eventList.children() )
                 {
-                    event = event.findNextSibling();
+                    if ( event.getAttributeText( kEventNameAttribute ) == name )
+                        return event;
                 }
-                return event;
+                return {};
             }
 
             /**

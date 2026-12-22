@@ -204,7 +204,7 @@ namespace sw
 #else
         const AbsolutePath shadowPath = shadowDir.join( DynamicLibrary::formatSharedLibraryName( tempName ) );
 #endif
-        const bool bWritten = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
+        const bool bWritten = FileUtil::writeFile( shadowPath, bytes ).has_value();
         if ( bWritten == false )
         {
             inoutLibraryName._current = inoutLibraryName._loaded;

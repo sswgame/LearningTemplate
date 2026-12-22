@@ -186,7 +186,7 @@ namespace sw
             const bool bBinary = std::find( bytes.begin(), bytes.end(), uint8{ 0 } ) != bytes.end();
             if ( bBinary )
             {
-                if ( FileUtil::writeFile( targetFile, bytes.data(), bytes.size() ).has_value() == false )
+                if ( FileUtil::writeFile( targetFile, bytes ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
                 continue;
             }

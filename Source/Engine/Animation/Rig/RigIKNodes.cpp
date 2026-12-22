@@ -3,6 +3,7 @@
 #include "Engine/Animation/Rig/RigIKNodes.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -1500,7 +1501,7 @@ namespace sw
              *        `foot_offset_<번호>`(`feet` 순서의 발 높이 보정), `ground_hits`(땅에 닿은 발 수), `leg_lift`(체형의 다리 길이로 골반을 옮긴 높이), `rest_leg_lift`(같은 비를 쉬는 자세 엉덩 높이에 건 값 — 흔들리지 않는다, 1인칭 눈높이),
              *        `sole_gap`(가장 낮은 발목 - (땅 + 레퍼런스 발목 높이 + 굽), 미터, 음수면 땅에 묻힘), `sole_gap_peak`(최근 1 ~ 2 초 `sole_gap` 절댓값의 최댓값으로 걷기 한 주기를 덮는다).
              */
-            span<const RigOutputPin> getOutputPins() const override { return kArrOutputPin; }
+            span<const RigOutputPin> getOutputPins() const override { return span<const RigOutputPin>{ kArrOutputPin.data(), kArrOutputPin.size() }; }
 
             bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
             {
@@ -1541,7 +1542,7 @@ namespace sw
                 _soleGapPeak = MathUtil::max( _soleGapPeak, MathUtil::abs( _soleGap ) );
             }
 
-            /** @brief 출력 핀 번호입니다(`kArrOutputPin` 의 줄 차례와 같다). */
+            /** @brief 출력 핀 번호입니다(`readOutput` 이 받는 번호). */
             enum class OutputPin : uint32
             {
                 PelvisOffset,
@@ -1552,23 +1553,23 @@ namespace sw
                 SoleGap,
                 SoleGapPeak,
                 FootOffset,
+                Count,
             };
 
             /** @brief 원소 없는 출력 핀의 게임 스레드 사본입니다(준비 단계가 지난 평가 값을 옮긴다). */
             float32& output( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
 
         private:
-            static constexpr RigOutputPin kArrOutputPin[] = {
-                { "pelvis_offset" },
-                { "foot_lift" },
-                { "ground_hits" },
-                { "leg_lift" },
-                { "rest_leg_lift" },
-                { "sole_gap" },
-                { "sole_gap_peak" },
-                { "foot_offset", true },
-            };
-            static_assert( SW_COUNT_OF( kArrOutputPin ) == static_cast<uint32>( OutputPin::FootOffset ) + 1, "출력 핀 표와 열거자가 같은 차례다" );
+            static constexpr auto kArrOutputPin = makeKeyedEnumTable<OutputPin, RigOutputPin>( {
+                {OutputPin::PelvisOffset,     { "pelvis_offset" }},
+                {    OutputPin::FootLift,         { "foot_lift" }},
+                {  OutputPin::GroundHits,       { "ground_hits" }},
+                {     OutputPin::LegLift,          { "leg_lift" }},
+                { OutputPin::RestLegLift,     { "rest_leg_lift" }},
+                {     OutputPin::SoleGap,          { "sole_gap" }},
+                { OutputPin::SoleGapPeak,     { "sole_gap_peak" }},
+                {  OutputPin::FootOffset, { "foot_offset", true }},
+            } );
 
             RigFootPlacementParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             struct Foot : RigIKNodesInternal::LegBones

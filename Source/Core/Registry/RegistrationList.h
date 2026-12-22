@@ -637,6 +637,16 @@ namespace sw
         T* getAt( uint32 index ) const { return _listItem[index]; }
         /** @brief index 번째 항목을 올릴 때 복사한 이름입니다(없으면 빈 글). */
         const string& getNameAt( uint32 index ) const override { return _listKey[index]._name; }
+        /** @brief 올라 있는 이름을 순서대로 @p outListName 뒤에 붙입니다. 원소는 `string_view` 로 만드는 이름 형식이다(`string` · `hashed_string`). */
+        template <typename TName>
+        void collectNames( vector<TName>& outListName ) const
+        {
+            outListName.reserve( outListName.size() + getCount() );
+            for ( uint32 index = 0; index < getCount(); ++index )
+            {
+                outListName.emplace_back( string_view{ getNameAt( index ) } );
+            }
+        }
         /** @brief 항목을 올릴 때 복사한 이름을 순서대로 이은 글입니다(모르는 이름 오류에 보인다). */
         [[nodiscard]] string joinNames( string_view separator = ", " ) const
         {
@@ -843,10 +853,7 @@ namespace sw
         void collectNames( vector<string>& outListName ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( uint32 index = 0; index < _list.getCount(); ++index )
-            {
-                outListName.push_back( _list.getNameAt( index ) );
-            }
+            _list.collectNames( outListName );
         }
         /** @brief 잠금을 잡고 올라 있는 이름을 순서대로 @p separator 로 이은 글입니다(모르는 이름 오류에 보인다). */
         string joinNames( string_view separator = ", " ) const

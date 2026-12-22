@@ -39,8 +39,7 @@ namespace sw
             [[nodiscard]] static bool parseEnumEntries( XMLNode parent, string_view sourceName, vector<MaterialEnumEntry>& outListEntry )
             {
                 outListEntry.clear();
-                const XMLNode list = parent.findChild( "_enumEntries" );
-                for ( XMLNode item = list.isValid() ? list.findChild( "item" ) : XMLNode{}; item; item = item.findNextSibling( "item" ) )
+                for ( const XMLNode item : parent.findChild( "_enumEntries" ).children( "item" ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<MaterialEnumEntryParams>( item, sourceName );
                     if ( bParamsRead == false )
@@ -54,7 +53,7 @@ namespace sw
             static void parseStringListItems( XMLNode list, vector<string>& outListItem )
             {
                 outListItem.clear();
-                for ( XMLNode item = list.isValid() ? list.findChild( "item" ) : XMLNode{}; item; item = item.findNextSibling( "item" ) )
+                for ( const XMLNode item : list.children( "item" ) )
                 {
                     const string_view itemText = item.getText() != nullptr ? StringUtil::trim( item.getText() ) : string_view{};
                     if ( itemText.empty() == false )
@@ -327,7 +326,7 @@ namespace sw
                 fail();
             }
         }
-        for ( XMLNode item = blendTargets.isValid() ? blendTargets.findChild( "BlendTargetState" ) : XMLNode{}; item; item = item.findNextSibling( "BlendTargetState" ) )
+        for ( const XMLNode item : blendTargets.children( "BlendTargetState" ) )
         {
             auto [target, bTargetRead] = XMLFields::readPropertiesAndReport<BlendTargetState>( item, sourceName );
             if ( bTargetRead == false )

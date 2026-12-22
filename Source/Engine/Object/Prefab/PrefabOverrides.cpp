@@ -733,8 +733,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PrefabOverrides.PrefabOverridesNoRoot2", "Prefab overrides have no <%#> root - nested part overrides are not read", kRootName );
             return false;
         }
-        for ( XMLNode entry = root.findChild( PrefabOverridesInternal::kPart ); entry.isValid();
-              entry         = entry.findNextSibling( PrefabOverridesInternal::kPart ) )
+        for ( const XMLNode entry : root.children( PrefabOverridesInternal::kPart ) )
         {
             const utf8*   pPath = entry.findAttribute( PrefabOverridesInternal::kPath );
             const XMLNode body  = PrefabOverridesInternal::findChildElement( entry, kRootName );

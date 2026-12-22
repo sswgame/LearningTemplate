@@ -17,6 +17,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
+#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 
@@ -36,18 +37,6 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevOnly );
-        /** @brief 주 시점 컬링 통계입니다(되읽은 프레임의 값). 렌더 디버거가 띄운다. */
-        struct CullStats
-        {
-            uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스 수(배치 인자의 인스턴스 수 합)
-            uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스 수(배치 인스턴스 구간의 합)
-            uint32 _batchCount{ 0 };
-            uint32 _frustumCulled{ 0 };            ///< 절두체 밖이라 빠진 인스턴스 수(`_bCullReasonsValid` 일 때만)
-            uint32 _occluded{ 0 };                 ///< 가려서 빠진 인스턴스 수(2 단계 가림은 뒤 단계의 마지막 판정)
-            uint8  _bValid{ SW_FALSE };            ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
-            uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
-        };
-
         /** @brief 요청 때의 값입니다. 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다(값 구조체라 공개다 — 테스트가 `applyReadback` 의 인자로 만든다). */
         struct ReadbackMeta
         {
@@ -80,7 +69,7 @@ namespace sw
          */
         [[nodiscard]] uint8 computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames );
         /** @brief 마지막으로 되읽은 컬링 통계입니다. 어느 스레드에서 불러도 됩니다. */
-        [[nodiscard]] CullStats getCullStats() const;
+        [[nodiscard]] RenderCullStats getCullStats() const;
         /** @brief 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값이 읽을 때마다). 어느 스레드에서 불러도 되고, 마지막 요청 뒤 `kCullReasonHoldFrames` 동안 센다. */
         void requestCullReasons() { _bCullReasonsRequested.store( 1 ); }
         /** @brief 이번 프레임 주 시점 컬링이 빠진 수를 세는지입니다(렌더 스레드 — `FramePassRecorder::fillCullParams`). */
@@ -100,22 +89,22 @@ namespace sw
         static constexpr uint32 kCullReasonHoldFrames = 60; ///< 요청이 끊긴 뒤에도 세는 프레임(읽는 쪽이 매 프레임 묻지 않아도 수가 끊기지 않는다)
         static constexpr uint32 kKindCount            = static_cast<uint32>( RenderPassVisibility::Count );
 
-        void publishStats( const CullStats& stats );
+        void publishStats( const RenderCullStats& stats );
         /** @brief 되읽은 바이트 @p bytes 를 그 요청 때 적은 값 @p meta 로 풀어 판정 · 통계를 고칩니다(`poll` 이 고리에서 받은 뒤 부른다). */
         FUNCTION( DevOnly )
         void applyReadback( const vector<uint8>& bytes, const ReadbackMeta& meta );
 
     private:
-        AsyncBufferReadbackWithMeta<ReadbackMeta>        _readback{};
-        vector<uint8>                                    _listScratchReadbackByte{};      ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
-        uint64                                           _arrLastSeenFrame[kKindCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
-        uint64                                           _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
-        uint8                                            _hiddenMask{ 0 };                ///< 마지막 `computeHiddenMask` 가 낸 값
-        uint8                                            _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
-        DevCounter                                       _frustumOverrideFrames{};
-        DevCounter                                       _hiddenDrawnFrames{};
-        SeqlockCell<CullStats, SeqlockWriters::Multiple> _stats{ CullStats{} }; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
-        atomic<uint8>                                    _bCullReasonsRequested{ 0 };
-        uint32                                           _cullReasonFramesLeft{ 0 }; ///< 렌더 스레드만 — 0 이 아니면 세는 중
+        AsyncBufferReadbackWithMeta<ReadbackMeta>              _readback{};
+        vector<uint8>                                          _listScratchReadbackByte{};      ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
+        uint64                                                 _arrLastSeenFrame[kKindCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
+        uint64                                                 _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
+        uint8                                                  _hiddenMask{ 0 };                ///< 마지막 `computeHiddenMask` 가 낸 값
+        uint8                                                  _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
+        DevCounter                                             _frustumOverrideFrames{};
+        DevCounter                                             _hiddenDrawnFrames{};
+        SeqlockCell<RenderCullStats, SeqlockWriters::Multiple> _stats{ RenderCullStats{} }; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
+        atomic<uint8>                                          _bCullReasonsRequested{ 0 };
+        uint32                                                 _cullReasonFramesLeft{ 0 }; ///< 렌더 스레드만 — 0 이 아니면 세는 중
     };
 } // namespace sw

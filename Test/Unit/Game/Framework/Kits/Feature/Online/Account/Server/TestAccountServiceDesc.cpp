@@ -54,7 +54,7 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
     formatTruncated( upper, "  %#\n", text );
     for ( utf8& character : upper )
     {
-        character = 'a' <= character && character <= 'f' ? static_cast<utf8>( character - 'a' + 'A' ) : character;
+        character = CharUtil::toUpper( character );
     }
     uint8 arrUpper[LoginTicketAuthority::kMasterKeySize]{};
     SW_EXPECT_TRUE( LoginTicketAuthority::parseMasterKeyHex( upper.view(), arrUpper ) );

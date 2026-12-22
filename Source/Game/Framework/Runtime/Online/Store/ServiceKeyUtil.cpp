@@ -25,8 +25,7 @@ namespace sw
                 {
                     uint32 digit = 0;
                     // 키는 소문자 하나로 정한다. 대문자를 받으면 같은 값이 두 키가 된다.
-                    const bool bUpperHex = 'A' <= ch && ch <= 'F';
-                    if ( bUpperHex || CharUtil::tryParseHexDigit( ch, digit ) == false )
+                    if ( CharUtil::isLowerHexDigit( ch ) == false || CharUtil::tryParseHexDigit( ch, digit ) == false )
                         return false;
                     value = ( value << 4 ) | digit;
                 }

@@ -576,8 +576,7 @@ namespace sw
         if ( readFile( relativePath, ByteRange::whole(), bytes ) == false )
             return false;
 
-        const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
-        outText.assign( text.data(), text.size() );
+        StringUtil::assignTextWithoutBom( outText, bytes );
         return true;
     }
 

@@ -179,6 +179,12 @@ namespace sw
             assignBytes( bytes, text );
             return bytes;
         }
+        /** @brief 바이트로 읽은 UTF-8 파일 내용을 @p outText 에 담습니다(BOM 은 뗀다). `assignBytes` 의 반대 방향입니다. */
+        static void assignTextWithoutBom( string& outText, const vector<uint8>& bytes )
+        {
+            const string_view text = skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
+            outText.assign( text.data(), text.size() );
+        }
         /**
          * @brief 바이트 오프셋이 몇째 줄 · 몇째 글자인지 셉니다(둘 다 1 부터). 열은 바이트가 아니라 UTF-8 글자 수입니다.
          * @details 파서 오류를 `경로:줄:열` 로 적을 때 쓴다 — IDE 터미널은 그 형식을 눌러 그 위치로 간다. 오프셋이 글 밖이면 끝 위치입니다.

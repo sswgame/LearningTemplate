@@ -40,11 +40,7 @@ namespace
     {
         for ( const utf8 character : text )
         {
-            const bool bDigit = '0' <= character && character <= '9';
-            const bool bLower = 'a' <= character && character <= 'f';
-            const bool bUpper = 'A' <= character && character <= 'F';
-            const bool bHex   = bDigit || bLower || bUpper;
-            if ( bHex == false )
+            if ( CharUtil::isHexDigit( character ) == false )
                 return false;
         }
         return text.empty() == false;

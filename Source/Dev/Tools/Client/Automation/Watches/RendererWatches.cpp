@@ -68,7 +68,7 @@ namespace sw
                     return false;
                 FrameRenderer& renderer = pSubsystem->getFrameRenderer();
                 renderer.requestCullReasons();
-                const PassVisibilityReadback::CullStats stats = renderer.getCullStats();
+                const RenderCullStats stats = renderer.getCullStats();
                 if ( stats._bValid == SW_FALSE || stats._bCullReasonsValid == SW_FALSE )
                     return false;
                 outValue = static_cast<float64>( read( stats ) );
@@ -77,20 +77,20 @@ namespace sw
 
             [[nodiscard]] static bool tryGetCullFrustumCulled( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+                return tryGetCullStats( outValue, []( const RenderCullStats& stats )
                 { return stats._frustumCulled; } );
             }
 
             [[nodiscard]] static bool tryGetCullOccluded( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+                return tryGetCullStats( outValue, []( const RenderCullStats& stats )
                 { return stats._occluded; } );
             }
 
             [[nodiscard]] static bool tryGetCullReasonGap( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 // 후보 - 그린 수 - (절두체 밖 + 가림). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 0 이다.
-                return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+                return tryGetCullStats( outValue, []( const RenderCullStats& stats )
                 {
                     return static_cast<int64>( stats._candidateInstances ) - static_cast<int64>( stats._visibleInstances ) - static_cast<int64>( stats._frustumCulled ) -
                            static_cast<int64>( stats._occluded );

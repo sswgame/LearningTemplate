@@ -330,6 +330,11 @@ namespace sw
          *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FileFailureLog` 칸이 정한다.
          */
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteParams params = FileWriteParams{} );
+        /** @brief 바이트 벡터 전체를 씁니다(위 포인터 판과 같다). */
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const vector<uint8>& bytes, FileWriteParams params = FileWriteParams{} )
+        {
+            return writeFile( fileName, bytes.data(), bytes.size(), params );
+        }
         /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteParams params = FileWriteParams{} );
         /**

@@ -25,16 +25,14 @@ namespace
         /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
         static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
 
-        static bool isIdentifierChar( char c ) { return ( 'A' <= c && c <= 'Z' ) || ( 'a' <= c && c <= 'z' ) || ( '0' <= c && c <= '9' ) || c == '_'; }
-
         /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
         static bool containsToken( string_view text, string_view name )
         {
             for ( size_t at = text.find( name ); at != string_view::npos; at = text.find( name, at + 1 ) )
             {
                 const size_t end = at + name.size();
-                const bool   bWordStart = at == 0 || isIdentifierChar( text[at - 1] ) == false;
-                const bool   bWordEnd   = end == text.size() || isIdentifierChar( text[end] ) == false;
+                const bool   bWordStart = at == 0 || CharUtil::isIdentifierChar( text[at - 1] ) == false;
+                const bool   bWordEnd   = end == text.size() || CharUtil::isIdentifierChar( text[end] ) == false;
                 if ( bWordStart && bWordEnd )
                     return true;
             }

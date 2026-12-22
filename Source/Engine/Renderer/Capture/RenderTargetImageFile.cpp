@@ -38,7 +38,7 @@ namespace sw
                 pOut[1] = pIn[1];
                 pOut[2] = pIn[2];
             }
-            return FileUtil::writeFile( outFilePath, outBytes.data(), outBytes.size() ).has_value();
+            return FileUtil::writeFile( outFilePath, outBytes ).has_value();
         }
 
         /** @brief 이미지 8 비트 채널의 최댓값(흰색 · 불투명 알파)입니다. */
