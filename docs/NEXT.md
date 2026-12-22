@@ -21,6 +21,8 @@
   - `RT.Deform.preparePool` 1.1 ms(스킨 팔레트가 없으면 `collectSkinInstances` 를 건너뜀)
   - `GT.TextureStreaming.recordScreenSize` 1.1 ms(여러 프레임에 나눔)
   - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 는 따로 잰다.
+- 단일화(`e12595caf2` 조사): 열거 옆 이름 · 행 표를 키 표로(24 곳), XML 자식 손 루프를 `XMLNode::children` 으로(18 곳), 글자 범위 판정을 `CharUtil` 로(19 파일), 정렬 벡터 키 찾기 도우미(37 곳), 시선 방향, 컬링 통계, Hub 세션, 승패 표시, 등록 이름 목록, 에셋 저장, 테스트만 구현하는 확장점, BOM 제거 읽기.
+- 참조 없는 함수 후보 461 개(1674 줄): 연결이 빠진 기능(`resetCircuit` 등)은 연결하고 나머지는 지운다. 하나씩 원문과 호출처를 확인한다.
 - 리플렉션 옵션은 매크로를 늘리지 않고 지정자로 쓴다(사용자 지시 2026-12-22).
 - friend TestAccess 는 Core 6 파일만 남긴다(사용자 결정 2026-12-20).
 - 소스 트리의 `DerivedData` · `LocalState` 는 최상위가 아니라 `build/` 아래(구성 공용)에 둔다. 옛 `DerivedData` 는 지우고 `LocalState` 는 옮긴다(사용자 지시 2026-12-22).
