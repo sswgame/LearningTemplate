@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetImportPathFilter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
@@ -65,7 +66,9 @@ namespace
                 const XMLNode root = document.getRoot( "MaterialDef" );
                 root.setAttribute( "name", pSlot );
                 root.findChild( "_properties" ).findChild( "item" ).setAttribute( "defaultValue", pRoughness );
-                return ModelImportMaterial::writeSharedMaterial( editor::getSubsystem<AssetPaths>(), document.saveToString(), kTemplate, kTemplatePath, pSlot, _sourcePath, _sideFolder );
+                AssetMeta sourceMeta;
+                return AssetImportPathFilter::readSourceMeta( _sourcePath, sourceMeta ) &&
+                       ModelImportMaterial::writeSharedMaterial( editor::getSubsystem<AssetPaths>(), document.saveToString(), kTemplate, kTemplatePath, pSlot, sourceMeta, _sourcePath, _sideFolder );
             }
 
             /** @brief 원본 서술을 읽습니다. */

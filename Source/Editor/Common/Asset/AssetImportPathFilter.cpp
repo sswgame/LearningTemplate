@@ -145,14 +145,12 @@ namespace sw::editor
 
     expected<void> AssetImportPathFilter::makeOverrideObject( const vector<AssetImportOverride>& listOverride, JSONDocument& outDoc )
     {
-        const auto isNameChar = []( const utf8 c )
-        { return CharUtil::isDigit( c ) || ( 'a' <= CharUtil::toLower( c ) && CharUtil::toLower( c ) <= 'z' ) || c == '_'; };
         StringBuilder<constant::buffer::kMax1024> text;
         text.append( '{' );
         for ( size_t index = 0; index < listOverride.size(); ++index )
         {
             const AssetImportOverride& item       = listOverride[index];
-            const bool                 bNameValid = item._key.empty() == false && std::all_of( item._key.begin(), item._key.end(), isNameChar );
+            const bool                 bNameValid = item._key.empty() == false && std::all_of( item._key.begin(), item._key.end(), CharUtil::isIdentifierChar<utf8> );
             const bool                 bForbidden = isSelectorKey( item._key );
             const auto                 itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
             const bool                 bRepeated  = std::any_of( listOverride.begin(), itEnd, [&item]( const AssetImportOverride& other )
