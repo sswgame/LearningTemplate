@@ -4,7 +4,7 @@
  * @details 흐름: 게임 스레드의 `collectSceneLights` 가 실시간 볼륨마다 `RealtimeProbeRequest`(볼륨 원소 사본, 갱신 값, 복셀 격자)를 만든다. 이 클래스는
  *          (1) `prepare` 가 기록 전에 버퍼를 갖춘다 - 복셀 칠하기(장면이 바뀐 프레임에 바뀐 구간만, `SceneVoxelizer::planPaint`), 기록(볼륨 정체마다 구간. 새로 든 볼륨만 0 에서 쌓는다),
  *          입력 행(프레임마다);
- *          (2) `recordUploads` 가 프레임 업로드 단계에서 칠할 메시의 위치 흐름(렌더 프록시 버퍼)을 위치 버퍼로 GPU 복사하고, `dispatchVoxelClear` · `dispatchVoxelPaint` 가
+ *          (2) `recordUploads` 가 프레임 업로드 단계에서 칠할 메시의 위치 흐름(렌더 프록시 버퍼)을 위치 버퍼로 GPU 복사하고, `dispatchVoxelPass` 가
  *          `scene_voxelize.hlsl` 로 칸을 지우고 칠한다 — CPU 정점을 읽지 않는다(R-15);
  *          (3) `dispatch` 가 라이트 업로드 뒤 · 조명 전에 컴퓨트 한 번을 돈다. 컴퓨트는 모든 실시간 프로브를 한 번에 돈다 - 프로브마다 이번 프레임의 조면 광선을 쏘아 기록을 갱신하고,
  *          기록을 소비 셰이더 배치로 바꿔 프로브 버퍼(t13)에 쓴다. 프로브 버퍼는 CPU 가 프레임마다 0 으로 올리므로 갱신하지 않는 프레임에도 전부 다시 쓴다.
@@ -256,8 +256,6 @@ namespace sw
         [[nodiscard]] bool prepareVoxelPaint( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& outChanged );
         /** @brief 칠할 일의 입력 행 · 인덱스를 올리고 위치 복사를 쌓습니다. 버퍼를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool uploadPaint( const RHIUploadPhase& phase, const SceneVoxelPaintPlan& plan, bool bCreateMissingMeshes );
-        /** @brief 칠하기 디스패치 하나를 기록합니다(@p jobBuffer 의 입력 행, 스레드 @p threadCount 개). */
-        void dispatchVoxelJobs( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const RHIStructuredBuffer& jobBuffer, uint32 threadCount ) const;
 
     private:
         RHIStructuredBuffer           _voxelBuffer;                            ///< 볼륨들의 점유 비트 · 발광 순위 단어(uint, 프로브 갱신 t2, 칠하기 u0, 프레임을 넘어 남는다)

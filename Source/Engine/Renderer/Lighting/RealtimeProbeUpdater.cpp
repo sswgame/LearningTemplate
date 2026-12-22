@@ -540,13 +540,14 @@ namespace sw
         _listPendingCopy.clear();
     }
 
-    void RealtimeProbeUpdater::dispatchVoxelJobs( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const RHIStructuredBuffer& jobBuffer, uint32 threadCount ) const
+    void RealtimeProbeUpdater::dispatchVoxelPass( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, uint32 dispatchIndex ) const
     {
+        const uint32 threadCount = _arrVoxelThreadCount[dispatchIndex];
         if ( pipeline.isValid() == false || threadCount == 0 )
             return;
         // 그룹 크기는 셰이더 리플렉션이 준다. 스레드가 한 줄(`kThreadsPerRow`)을 넘으면 y 축으로 접는다.
         ComputeShaderParameters<SceneVoxelizeShader> parameters;
-        parameters.set( SceneVoxelizeShader::Jobs, jobBuffer._srv );
+        parameters.set( SceneVoxelizeShader::Jobs, _arrVoxelJobBuffer[dispatchIndex]._srv );
         parameters.set( SceneVoxelizeShader::Positions, _voxelPositionBuffer._srv );
         parameters.set( SceneVoxelizeShader::Indices, _voxelIndexBuffer._srv );
         parameters.set( SceneVoxelizeShader::VoxelGrid, _voxelBuffer._uav );
@@ -554,11 +555,6 @@ namespace sw
             return;
         const SceneVoxelizer::DispatchSize size = SceneVoxelizer::computeDispatchSize( threadCount );
         cmd.dispatchThreads( size._x, size._y, 1 );
-    }
-
-    void RealtimeProbeUpdater::dispatchVoxelPass( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, uint32 dispatchIndex ) const
-    {
-        dispatchVoxelJobs( cmd, pipeline, _arrVoxelJobBuffer[dispatchIndex], _arrVoxelThreadCount[dispatchIndex] );
     }
 
     void RealtimeProbeUpdater::dispatch( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const GPULightBuffer& lightBuffer, RHIBufferSRVIndex placeholderSRV ) const

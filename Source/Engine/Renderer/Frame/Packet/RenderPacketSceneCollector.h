@@ -3,7 +3,7 @@
  * @brief 씬 하나의 내용을 패킷에 싣습니다(게임 스레드). 주 광원 · 라이트 · 하늘 · 안개 · 그림자 배치, 애니메이션 LOD · 메시 LOD 의 뷰, GPUScene 스냅샷입니다.
  * @details 씬마다 하나씩 둔다 — 주 화면은 `RenderPacketBuilder`, 미리보기 씬은 `RenderPacketScenePreviews`, 화면 밖 캡처는 `SceneCapture` 가 소유한다(스냅샷 빌더의 재구축 판단 캐시가 씬별이다).
  *          렌더 스레드는 씬을 보지 못하므로(패킷이 유일한 통로) 씬에서 읽을 것은 여기서 패킷에 담습니다. 언리얼 `FScene` 의 게임 스레드 쪽 갱신에 해당합니다.
- *          예전에는 미리보기 · 캡처의 채우기(`RenderPacketSceneFill`)가 같은 단계를 따로 적어 서로 갈라질 수 있었다 — 단계는 여기 한 벌이다.
+ *          주 화면 · 미리보기 · 캡처의 채우기 단계는 여기 한 벌이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

@@ -1,7 +1,7 @@
 /**
  * @file MeshVertex.h
  * @brief CPU 쪽 메시 정점(`MeshVertex` — 임포트 · 지형 · 파괴 · 천 · 물이 짓는 기하)입니다. RHI 형식을 모르는 값 헤더라 게임이 보는 메시 · 파괴 · 물 헤더가 RHI 헤더 없이 쓴다.
- * @details GPU 정점 배치(속성 스트림 · 형식)는 `RHIMeshVertexLayout.h` 다(언리얼 `FStaticMeshBuildVertex` 와 정점 버퍼 선언이 나뉜 자리).
+ * @details GPU 정점 스트림으로 옮기고 거는 일은 `RHIMeshVertexStreams` 다(언리얼 `FStaticMeshBuildVertex` 와 정점 버퍼 선언이 나뉜 자리).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -140,7 +140,7 @@ namespace sw
     /**
      * @brief GPU 메시 정점의 속성 스트림 형식입니다. 메시마다 고르고(`Mesh::setVertexFormat`), PSO 가 같은 형식으로 레이아웃을 짓는다(`RHIPipelineStateDesc::_meshVertexFormat`).
      * @details 위치 스트림(슬롯 0, float3)은 두 형식이 같다. 언리얼이 메시 종류마다 vertex factory 로 정점 선언을 고르는 자리다.
-     *          메시가 고르는 값이라 RHI 헤더가 아니라 여기 둔다 — 게임이 보는 `Mesh.h` 가 RHI 헤더 없이 쓴다(배치 표는 `RHIMeshVertexLayout.h`).
+     *          메시가 고르는 값이라 RHI 헤더가 아니라 여기 둔다 — 게임이 보는 `Mesh.h` 가 RHI 헤더 없이 쓴다(스트림 크기 · 바인딩은 `RHIMeshVertexStreams`).
      */
     enum class MeshVertexFormat : uint8
     {
