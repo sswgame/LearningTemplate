@@ -567,8 +567,13 @@ namespace sw
         const uint32                   patchedBatchCount = opaqueBatchCount + freshBatchCount;
         vector_reference<GPUMeshBatch> listBatch         = _snapshot.getMutableBatches();
         _listScratchDirtySlot.clear();
+        _listScratchBatchChanged.assign( patchedBatchCount, SW_FALSE );
+        // 강조된 인스턴스가 하나도 없고 들어오는 칸도 강조가 없으면 배치 강조 비트는 모두 0 그대로다(전 인스턴스를 다시 세지 않는다).
+        if ( _snapshot._highlightStyleMask != 0u )
+            _bBatchHighlightStale = SW_TRUE;
         for ( const uint32 candidateIndex : _listMembershipLeave )
         {
+            _listScratchBatchChanged[listPrevious[candidateIndex]._meshBatchIndex] = SW_TRUE;
             if ( listPrevious[candidateIndex]._spinSeed != 0u && _snapshot._spinInstanceCount > 0u )
                 --_snapshot._spinInstanceCount;
             pendingJob[candidateIndex]               = GPUSceneSlotBuffer::makeHole();
@@ -584,6 +589,9 @@ namespace sw
             instance._materialIndex                    = _materialRegistry.assignMaterialElement( candidate._material, candidate._instance, listBatch[enter._batchIndex]._materialGroup, _snapshot );
             _listCandidateMaterialElement[enter._slot] = instance._materialIndex;
             _listScratchDirtySlot.push_back( enter._slot );
+            _listScratchBatchChanged[enter._batchIndex] = SW_TRUE;
+            if ( instance._highlight != 0u )
+                _bBatchHighlightStale = SW_TRUE;
             if ( instance._materialIndex == kInvalidMaterialElement )
             {
                 instance = GPUSceneSlotBuffer::makeHole(); // 원소가 없으면 그리지 않는다(`emitBatch` 와 같다)
@@ -608,9 +616,16 @@ namespace sw
             listBatch[batchIndex]._materialIndex = pendingJob[_listInstanceSourceIndex[listBatch[batchIndex]._instanceBase]]._materialIndex;
         }
         // 원소 표는 배치 구간과 나란하다 — 회수 스탬프가 지금 구성원의 원소를 보도록 새 구간으로 다시 쓴다(투명 꼬리는 재방출이 붙인다).
+        // 구성원이 드나들지 않은 배치는 원소가 같아 지난 구간을 베낀다(인스턴스를 읽지 않는다).
+        std::swap( _batchElementTable, _scratchElementTable );
         _batchElementTable.clear();
         for ( uint32 batchIndex = 0; batchIndex < patchedBatchCount; ++batchIndex )
         {
+            if ( _listScratchBatchChanged[batchIndex] == SW_FALSE )
+            {
+                _batchElementTable.appendBatchFrom( _scratchElementTable, batchIndex );
+                continue;
+            }
             const GPUMeshBatch& batch = listBatch[batchIndex];
             _batchElementTable.beginBatch();
             for ( uint32 order = batch._instanceBase; order < batch._instanceBase + batch._instanceCount; ++order )
@@ -1515,9 +1530,7 @@ namespace sw
         // 물체가 움직였다고 인스턴스와 배치 목록을 통째로 다시 만들면 GPUScene 빌드의 절반이 넘는다. 언리얼 GPUScene 도
         // 프리미티브가 움직였다고 자료구조를 다시 만들지는 않는다. 불투명이 기존 배치에 드나들기만 했으면 그 배치의 구성원만 고친다.
         bool bRefreshed = bBatchKeysSame && refreshInstancesInPlace( bPartialCollect );
-        // 구성원이 드나들거나 다시 나누면 배치마다의 강조 비트를 다시 센다. 제자리 갱신은 강조가 바뀐 칸이 있을 때만 세운다(`refreshDirtyInstances`).
-        if ( bRefreshed == false )
-            _bBatchHighlightStale = SW_TRUE;
+        // 배치마다의 강조 비트는 다시 나누면 늘 다시 센다. 제자리 갱신 · 구성원 고치기는 비트가 바뀔 수 있을 때만 세운다(`refreshDirtyInstances` · `patchBatchMembership`).
         if ( bRefreshed == false && bTryMembershipPatch )
             bRefreshed = patchBatchMembership();
         if ( bRefreshed == false )
@@ -1532,6 +1545,7 @@ namespace sw
             acquireInstanceWriteSlot().clear();
             _snapshot.clearBatches();
             populateBatches();
+            _bBatchHighlightStale = SW_TRUE;
         }
         {
             SW_PROFILE_SCOPE( "GT.GPUScene.build.free" );
