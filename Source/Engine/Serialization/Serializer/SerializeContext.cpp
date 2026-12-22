@@ -526,7 +526,7 @@ namespace sw
                     hashed_string( "ComponentHandle" ),
                     []( const void* pPointer )
                 {
-                    const auto&                             handle = *static_cast<const ComponentHandle*>( pPointer );
+                    const ComponentHandle&                  handle = *static_cast<const ComponentHandle*>( pPointer );
                     StringBuilder<constant::buffer::kMax64> sb;
                     sb.append( handle.objectID() ).append( ':' ).append( handle.componentID() );
                     return string{ sb.c_str(), sb.size() };

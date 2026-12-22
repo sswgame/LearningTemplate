@@ -214,7 +214,7 @@ namespace sw
     bool PlatformSocketUtil::sendTo( uint64 socketHandle, const NetAddress& to, const uint8* pData, int32 size )
     {
         const NativeSocketAddress native = NativeSocketAddress::toNative( to );
-        const auto                sent   = sendto( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<const utf8*>( pData ), size, 0, native.get(),
+        const int64               sent   = sendto( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<const utf8*>( pData ), size, 0, native.get(),
                                                    static_cast<PlatformSocketUtilInternal::SocketLength>( native._length ) );
         return sent == size;
     }
@@ -223,7 +223,7 @@ namespace sw
     {
         sockaddr_storage                         from{};
         PlatformSocketUtilInternal::SocketLength length   = sizeof( from );
-        const auto                               received = recvfrom( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<utf8*>( pBuffer ),
+        const int64                              received = recvfrom( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<utf8*>( pBuffer ),
                                                                       bufferSize, 0, reinterpret_cast<sockaddr*>( &from ), &length );
         if ( received < 0 )
             return PlatformSocketUtilInternal::isWouldBlock() ? SocketReceiveResult::WouldBlock : SocketReceiveResult::Error;
@@ -422,7 +422,7 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-        const auto sent = send( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<const utf8*>( pData ), size, kSendFlags );
+        const int64 sent = send( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<const utf8*>( pData ), size, kSendFlags );
         if ( sent < 0 )
             return PlatformSocketUtilInternal::isWouldBlock() ? 0 : kStreamSendFailed;
         return static_cast<int32>( sent );
@@ -430,8 +430,8 @@ namespace sw
 
     SocketReceiveResult PlatformSocketUtil::receiveStream( uint64 socketHandle, uint8* pBuffer, int32 bufferSize, int32& outSize )
     {
-        outSize             = 0;
-        const auto received = recv( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<utf8*>( pBuffer ), bufferSize, 0 );
+        outSize              = 0;
+        const int64 received = recv( PlatformSocketUtilInternal::toNative( socketHandle ), reinterpret_cast<utf8*>( pBuffer ), bufferSize, 0 );
         if ( received < 0 )
             return PlatformSocketUtilInternal::isWouldBlock() ? SocketReceiveResult::WouldBlock : SocketReceiveResult::Error;
         outSize = static_cast<int32>( received );

@@ -119,7 +119,7 @@ namespace sw
             element.appendFormat( " id=\"%#\"", pID );
         const utf8* const       pElement         = element.c_str();
         const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const auto&             listProperty     = typeInfo.getPropertiesWithBase();
+        const PropertyListView  listProperty     = typeInfo.getPropertiesWithBase();
         bool                    bOk              = true;
         // 칸마다의 속성 이름은 한 번만 만든다 — 속성마다 칸 수만큼 글을 새로 만들지 않는다.
         vector<string> listAttributeName;

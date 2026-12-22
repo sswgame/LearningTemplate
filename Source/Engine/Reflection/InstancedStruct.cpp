@@ -142,7 +142,7 @@ namespace sw
     {
         using Internal                       = InstancedStructInternal;
         const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const auto&             listProperty = typeInfo.getPropertiesWithBase();
+        const PropertyListView  listProperty = typeInfo.getPropertiesWithBase();
         vector<uint8>           listWritten( listProperty.size(), uint8{ 0 } );
         vector<string>          listWrittenText( listProperty.size() ); // 필수 칸 판정(빈 이름)에 쓴다 — 따옴표를 푼 글이다
         size_t                  nextPositional = 0;

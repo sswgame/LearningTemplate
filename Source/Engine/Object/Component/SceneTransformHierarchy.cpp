@@ -703,7 +703,7 @@ namespace sw
 
             if ( bNeedsUpdate || node->hasDirtyDescendant() )
             {
-                const auto& children = node->getChildren();
+                const vector<SceneComponent*>& children = node->getChildren();
                 for ( auto it = children.rbegin(); it != children.rend(); ++it )
                 {
                     stack.emplace_back( *it, bNeedsUpdate );
