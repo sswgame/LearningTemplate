@@ -298,7 +298,6 @@
         "Source/Engine/Window/Linux/X11InputMethod.cpp|s_pFunction": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Window/Linux/X11Monitors.cpp|s_api": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Window/Windows/Win32Window.cpp|s_pfnGetDpiForMonitor": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
-        "Source/Editor/Common/Asset/EditorContentScan.cpp|s_leftoverFolder": "프로세스 뿌리 파생 — 실행 파일 위치로 한 번 정한 ProcessRoots 를 이은 경로라 프로세스 동안 바뀌지 않는다.",
         "Source/Engine/Content/AssetPaths.cpp|s_scratchFolderPath": "프로세스 뿌리 파생 — 실행 파일 위치로 한 번 정한 ProcessRoots 를 이은 경로라 프로세스 동안 바뀌지 않는다.",
         "Source/Dev/Tools/Client/DebugHUD/EngineDebugSections.cpp|s_gtSlot": "등록 손잡이 캐시 — 같은 이름이면 같은 칸을 돌려주는 등록부(FrameProfilerSubsystem 서비스 범위 · CacheStats 프로세스 칸 · 프로파일 지점 표)의 번호를 호출 자리에 한 번 담는다. 등록부가 엔진보다 오래 살아 다시 세워도 번호가 맞다(SW_PROFILE_SCOPE 매크로와 같은 자리).",
         "Source/Dev/Tools/Client/DebugHUD/EngineDebugSections.cpp|s_rtSlot": "등록 손잡이 캐시 — 같은 이름이면 같은 칸을 돌려주는 등록부(FrameProfilerSubsystem 서비스 범위 · CacheStats 프로세스 칸 · 프로파일 지점 표)의 번호를 호출 자리에 한 번 담는다. 등록부가 엔진보다 오래 살아 다시 세워도 번호가 맞다(SW_PROFILE_SCOPE 매크로와 같은 자리).",
