@@ -51,7 +51,7 @@ namespace sw::editor
 
     const DataPath& UIPreviewViewModel::getDefaultDocument()
     {
-        return getEditorToolDefaults()._uiPreviewDocument;
+        return editor::getSubsystem<EditorToolDefaults>()._uiPreviewDocument;
     }
 
     UIPreviewViewModel::UIPreviewViewModel( CommandStack& documentStack )

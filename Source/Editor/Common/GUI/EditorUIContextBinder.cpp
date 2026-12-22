@@ -74,7 +74,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutLoad( const vector<string>& listArgument )
             {
-                EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>(); // 셸이 배치를 알리기 전 · 셸 없는 테스트 호스트에는 없다
+                EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>();
                 const bool        bLoadLayoutFailed = pDock == nullptr || pDock->requestLoadNamedLayout( listArgument[0] ) == false;
                 if ( bLoadLayoutFailed )
                     return DevCommandFailure::invalidArguments();
@@ -215,7 +215,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutReset( const vector<string>& /*listArgument*/ )
             {
-                EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 셸이 배치를 알리기 전 · 셸 없는 테스트 호스트에는 없다
+                EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>();
                 if ( pDock == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pDock->requestResetDefault();

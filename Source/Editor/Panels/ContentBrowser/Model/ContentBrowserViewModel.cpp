@@ -788,7 +788,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ContentBrowserViewModel.ImportCancelledNoDestination", "Import cancelled — no destination folder." );
             return 0;
         }
-        const EditorToolDefaults&   defaults = editor::getEditorToolDefaults();
+        const EditorToolDefaults&   defaults = editor::getSubsystem<EditorToolDefaults>();
         ContentBrowserFileDropRules rules{};
         EditorAssetTypeRegistry::appendImportExtensions( rules._listExtension );
         rules._maxBytes = static_cast<uint64>( defaults._fileDropMaxMegabytes ) * constant::memory::kBytesPerMegabyte;

@@ -639,8 +639,7 @@ namespace sw::editor
                                                           const EditorSize& outerSize = EditorSize::inherit() );
         [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize = EditorSize::inherit() );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.

@@ -71,7 +71,7 @@ namespace sw::editor
             static constexpr string_view kPendingStoreKey = "editor.assetHotReload.pending";
             static constexpr FormatDesc  kPendingFormat{ "EDHR" };
 
-            /** @brief 감시 값 `Editor.AssetImportBusy` — 원본 임포트가 돌거나 기다리면 1 입니다. 시나리오가 임포트가 끝나기를 기다린다. */
+            /** @brief 감시 값 `Editor.AssetImportBusy` — 원본 임포트가 돌거나 기다리면 1 입니다(감시 값은 에디터 없는 호스트에도 등록돼 조회가 nullptr 일 수 있다). 시나리오가 임포트가 끝나기를 기다린다. */
             [[nodiscard]] static bool tryGetImportBusy( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
@@ -142,7 +142,7 @@ namespace sw::editor
             {
                 // 반환 객체는 하나다 — 두 지역 변수를 각각 return 하면 NRVO 가 빠진다(`-Wnrvo`).
                 vector<string>        listExtension{};
-                const vector<string>& listConfigured = getEditorToolDefaults()._listHotReloadExtension;
+                const vector<string>& listConfigured = editor::getSubsystem<EditorToolDefaults>()._listHotReloadExtension;
                 if ( listConfigured.empty() )
                 {
                     EditorAssetTypeRegistry::appendReloadableSuffixes( listExtension );

@@ -6,6 +6,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorDataTableCommands.h"
+#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -96,7 +97,7 @@ SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
 {
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_EXPECT_TRUE( model.getGameDataPath().empty() );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
@@ -112,7 +113,7 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
     AssetWriter                writer;
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     model.setGameDataFiles( { files._first, files._second } );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
@@ -132,7 +133,7 @@ SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
     AssetWriter                writer;
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     const uint32 loadCount = model.getGameDataLoadCount();
@@ -158,7 +159,7 @@ SW_TEST_CASE( DataTableViewModelTest, TableEditUpdatesTheRawText )
 {
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.editGameDataDocument().setCell( 0, "a", "3" ) );
@@ -176,7 +177,7 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
     const DataTableTestFiles   files;
     const AbsolutePath         missingPath = test::makeScratchPath( "SwDataTableMissing.xml" );
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<First a=\"4\"/>" );
@@ -194,7 +195,7 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
 SW_TEST_CASE( DataTableViewModelTest, KeysAreUniqueAndNeedATable )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_EXPECT_FALSE( model.addKey( "hello" ) ); // 표가 없다
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
@@ -216,7 +217,7 @@ SW_TEST_CASE( DataTableViewModelTest, KeysAreUniqueAndNeedATable )
 SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     EditInteraction            interaction = EditInteraction::Commit;
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( interaction ) };
     (void)SheetUtil::addRecord( model, "a", "에이", TranslationState::Current );
@@ -259,7 +260,7 @@ SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
 SW_TEST_CASE( DataTableViewModelTest, MovingFocusKeepsThePreviousCellsStep )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     EditInteraction            interaction = EditInteraction::Commit;
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( interaction ) };
     (void)SheetUtil::addRecord( model, "a", "에이", TranslationState::Current );
@@ -291,7 +292,7 @@ SW_TEST_CASE( DataTableViewModelTest, MovingFocusKeepsThePreviousCellsStep )
 SW_TEST_CASE( DataTableViewModelTest, DeletedKeyIsRememberedForTheSave )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     model.editSheet()._listTablePath.push_back( test::makeScratchPath( "strings.csv" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
@@ -308,7 +309,7 @@ SW_TEST_CASE( DataTableViewModelTest, DeletedKeyIsRememberedForTheSave )
 SW_TEST_CASE( DataTableViewModelTest, FilterLooksAtKeySourceAndTranslations )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     model.editSheet()._listTablePath.push_back( test::makeScratchPath( "strings.csv" ) );
     model.editSheet()._listCulture.push_back( "ko" );
@@ -335,7 +336,7 @@ SW_TEST_CASE( DataTableViewModelTest, FilterLooksAtKeySourceAndTranslations )
 SW_TEST_CASE( DataTableViewModelTest, SheetRevisionRisesOnEveryEdit )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     uint32                     revision = model.getSheetRevision();
     SW_EXPECT_TRUE( revision != 0u ); // 0 은 패널 캐시의 "아직 안 셌다"
@@ -375,7 +376,7 @@ SW_TEST_CASE( DataTableViewModelTest, BrokenXMLIsNotSaved )
     SW_EXPECT_LOG( "DataTablePanel.GameDataNotValidXML" );
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<First a=" );
@@ -393,7 +394,7 @@ SW_TEST_CASE( DataTableViewModelTest, RawEditInPlaceUpdatesTheDocument )
 {
     const DataTableTestFiles   files;
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.editGameDataRawText() = "<First a=\"8\"/>";
@@ -408,7 +409,7 @@ SW_TEST_CASE( DataTableViewModelTest, RawEditInPlaceUpdatesTheDocument )
 SW_TEST_CASE( DataTableViewModelTest, EditingUpdatesTheTranslationState )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     LocalizationRecord&        record = SheetUtil::addRecord( model, "a", "옛 글", TranslationState::Stale );
 
@@ -434,7 +435,7 @@ SW_TEST_CASE( DataTableViewModelTest, EditingUpdatesTheTranslationState )
 SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     (void)SheetUtil::addRecord( model, "stale", "글", TranslationState::Stale );
     (void)SheetUtil::addRecord( model, "missing", "", TranslationState::Missing );
@@ -467,7 +468,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "ko.translation.xml" ), translationText.view() ).has_value() );
 
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( EditorDataTableCommands::loadLocalizationProject( projectPath.str(), model.editSheet() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getSheet()._listRecord.size() );
@@ -543,7 +544,7 @@ SW_TEST_CASE( DataTableViewModelTest, RecordWithUnknownTableIsNotSaved )
 SW_TEST_CASE( DataTableViewModelTest, NeedsWorkFilterSkipsFinishedRows )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     (void)SheetUtil::addRecord( model, "menu.done", "끝", TranslationState::Current );
     (void)SheetUtil::addRecord( model, "menu.stale", "낡음", TranslationState::Stale );
@@ -561,7 +562,7 @@ SW_TEST_CASE( DataTableViewModelTest, NeedsWorkFilterSkipsFinishedRows )
 SW_TEST_CASE( DataTableViewModelTest, RowBeingEditedStaysVisible )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     LocalizationRecord&        record = SheetUtil::addRecord( model, "a", "", TranslationState::Missing );
 
@@ -606,7 +607,7 @@ SW_TEST_CASE( DataTableViewModelTest, ToolFinishWithUnsavedEditsIsAConflict )
 SW_TEST_CASE( DataTableViewModelTest, SheetOfAnotherProjectIsDiscarded )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     model.setLocalizationProjects( { "a.locproject", "b.locproject" } );
     model.selectProject( 1 );
@@ -631,7 +632,7 @@ SW_TEST_CASE( DataTableViewModelTest, SheetOfAnotherProjectIsDiscarded )
 SW_TEST_CASE( DataTableViewModelTest, ReloadEmptiesTheSheetUntilItIsRead )
 {
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     model.editSheet()._listTablePath.push_back( test::makeScratchPath( "strings.xml" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
@@ -649,7 +650,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
     uint32                     notifyCount{ 0 };
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&notifyCount]( string_view )
     { ++notifyCount; } ) };
-    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
     DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
     SW_EXPECT_TRUE( model.captureGameDataText().empty() ); // 열린 표가 없으면 되돌릴 글이 없다
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );

@@ -583,7 +583,7 @@ namespace sw::editor
         const EditorJobPoll                 poll = state._writeJob.take( listWritten ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다 — 확정이 아래 꺼내기보다 먼저다
         if ( poll == EditorJobPoll::Ready )
             confirmWrittenCopies( listPanel, listWritten, state );
-        if ( state._bForceNext == false && state._sinceCopy.getElapsed() < getEditorToolDefaults()._documentAutosave )
+        if ( state._bForceNext == false && state._sinceCopy.getElapsed() < editor::getSubsystem<EditorToolDefaults>()._documentAutosave )
             return;
         if ( poll == EditorJobPoll::Running )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다

@@ -5,6 +5,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -42,7 +43,7 @@ namespace sw::editor
     }
 
     PreferencesViewModel::PreferencesViewModel( Delegate<EditInteraction()> readInteraction, SaveDelegate save )
-        : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) ) }
         , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack, std::move( readInteraction ) ) }
         , _save{ std::move( save ) }
         , _listVisibleSection{}

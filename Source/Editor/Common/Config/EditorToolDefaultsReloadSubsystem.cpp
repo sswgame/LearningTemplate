@@ -31,7 +31,7 @@ namespace sw::editor
         EditorToolDefaults reloaded{};
         if ( reloaded.loadFromHost() == false )
             return ReloadResult::Failed;
-        getEditorToolDefaults() = std::move( reloaded );
+        editor::getSubsystem<EditorToolDefaults>() = std::move( reloaded );
         SW_LOG_INFO_ID( "EditorToolDefaultsReloadSubsystem.EditorToolDefaultsReloaded", "Editor tool defaults reloaded from %#", toolDefaultsPath.c_str() );
         return ReloadResult::Reloaded;
     }

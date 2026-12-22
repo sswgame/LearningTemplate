@@ -4,6 +4,7 @@
 
 #include "Core/Container/vector.h"
 
+#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -20,7 +21,7 @@ namespace sw::editor
         : EditorPanel{ EditorPanelOpenState::Closed, initialSize }
         , _bConfirmClose{ SW_FALSE }
         , _lastCaptureMicroseconds{ 0 }
-        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) ) }
+        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) ) }
     {
     }
 
