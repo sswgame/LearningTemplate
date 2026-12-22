@@ -1,15 +1,16 @@
 /**
  * @file IHostModule.h
- * @brief 게임 호스트 루프에 끼는 호스트 모듈(App 의 에디터)의 창구 `IHostModule` 과, 호스트 모듈이 보는 루프 `IHostLoop` 입니다.
+ * @brief 게임 호스트 루프에 끼는 호스트 모듈(App 의 에디터)의 창구 `IHostModule` 과, 호스트 모듈 · 자동화 실행기가 보는 루프 `IHostLoop` 입니다.
  *        모듈을 내리는 범위 `ModuleScope` · 까닭 `FlushReason` 과 한 프레임 동안 고정하는 상태 `ModuleFrameState` 도 여기 둔다.
  * @details 구현은 에디터 하나(`Dev/Tools/Host/Client/EditorHostModule`)이고 DevTools 에만 있다. 루프(`Host/ModuleManager/GameHostLoop`)가 DevTools 를 보지 않고,
- *          DevTools(Engine.Dev 칸)는 층 격자상 Host 칸 헤더를 볼 수 없어 두 창구를 Engine 에 둔다(`IGameRestarter` 와 같은 자리, 의존 뒤집기).
+ *          DevTools(Engine.Dev 칸)는 층 격자상 Host 칸 헤더를 볼 수 없어 두 창구를 Engine 에 둔다(의존 뒤집기).
  *          호스트 모듈이 없는 루프(배포 App · 전용 서버 · 에디터를 켜지 않은 개발 실행)는 기본 답(게임이 늘 돌고 월드는 루프가 켠다)을 쓴다.
  *          모듈 적재 방식(`IGameModuleLoader`)과 따로 둔 것은 언리얼 `FEngineLoop` 가 엔진(`UEditorEngine`)을 들고 적재는 `FModuleManager` 가 하는 자리라서다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -82,6 +83,18 @@ namespace sw
     {
     public:
         virtual ~IHostLoop() = default;
+
+        /** @brief 앞 인스턴스 · 씬 · 인스턴스 수명 상태가 모두 사라지고 새 인스턴스가 서기 전에 불립니다(`restartGame`). */
+        using GameInstanceEndedDelegate = Delegate<void()>;
+
+        /**
+         * @brief 게임 인스턴스를 상태 복원 없이 내리고 활성 씬을 닫은 뒤 새로 만듭니다(프로세스 기동과 같은 빈 자리). 새 인스턴스의 초기화가 기동 때처럼 첫 씬을 요청하고 벤치를 세운다.
+         *        게임 스레드에서만 부릅니다.
+         * @details 시나리오 체인이 단계마다 게임의 기동 흐름을 처음부터 다시 돌게 합니다. 언리얼 PIE 가 플레이마다 새 GameInstance 를 만드는 것과 같다 — 앞 단계의 게임 상태가 다음 단계로 새지 않는다.
+         *          호스트는 이 루프를 호스트 범위에 걸고(`HostLaunch::addGameHostSubsystem`), 루프가 없는 곳(테스트 하네스)은 건너뛴다.
+         * @return 게임 인스턴스가 없었거나 새로 만들지 못했으면 false 입니다(그러면 게임이 없다).
+         */
+        [[nodiscard]] virtual bool restartGame( const GameInstanceEndedDelegate& onInstanceEnded ) = 0;
 
         /**
          * @brief 모듈 인스턴스를 안전하게 종료합니다(워커 비우기, 상태 보존, 파괴 순서).

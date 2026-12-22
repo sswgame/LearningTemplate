@@ -40,7 +40,7 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Launch/HeadlessSubsystem.h"
-#include "Engine/Module/IGameRestarter.h"
+#include "Engine/Module/IHostModule.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/IEngineRenderer.h"
@@ -391,16 +391,16 @@ namespace sw
             // 그래서 단계는 첫 단계와 같은 길로 선다(첫 씬을 선언하지 않은 단계도 체인에 든다). 재시작할 호스트가 없으면 앞 단계의 상태로 돌지 않고 멈춘다.
             if ( bLaterStage )
             {
-                IGameRestarter* const                           pRestarter = engine::findSubsystem<IGameRestarter>();
-                string                                          leak;
-                const IGameRestarter::GameInstanceEndedDelegate onInstanceEnded = SW_DELEGATE_LAMBDA( IGameRestarter::GameInstanceEndedDelegate, [this, &leak]()
+                IHostLoop* const                           pHostLoop = engine::findSubsystem<IHostLoop>();
+                string                                     leak;
+                const IHostLoop::GameInstanceEndedDelegate onInstanceEnded = SW_DELEGATE_LAMBDA( IHostLoop::GameInstanceEndedDelegate, [this, &leak]()
                 {
                     leak = captureStageAndDescribeLeaks();
                 } );
-                if ( pRestarter == nullptr || pRestarter->restartGame( onInstanceEnded ) == false )
+                if ( pHostLoop == nullptr || pHostLoop->restartGame( onInstanceEnded ) == false )
                 {
                     _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::Assertion,
-                                                                   pRestarter == nullptr ? "this host cannot restart the game for a later chain stage" : "the game could not be restarted for this stage", {} ) );
+                                                                   pHostLoop == nullptr ? "this host cannot restart the game for a later chain stage" : "the game could not be restarted for this stage", {} ) );
                     return;
                 }
                 if ( leak.empty() == false )
