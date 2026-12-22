@@ -116,7 +116,7 @@ namespace sw::editor
     void HierarchyFilter::collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName )
     {
         outListName.clear();
-        // 메뉴가 열린 동안 프레임마다 도는 길이라 컴포넌트마다 글 사본을 만들지 않는다 — 처음 보는 이름만 담는다(오브젝트 수 × 컴포넌트 수 번의 할당을 형식 수 번으로).
+        // 큰 씬에서 메뉴를 열 때 멈칫하지 않게 컴포넌트마다 글 사본을 만들지 않는다 — 처음 보는 이름만 담는다(오브젝트 수 × 컴포넌트 수 번의 할당을 형식 수 번으로).
         unordered_set<hashed_string> uniqueName;
         manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&outListName, &uniqueName]( const GameObject* pObject )
         {

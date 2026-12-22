@@ -101,18 +101,6 @@ namespace sw::editor
                 formatRowLabel( outEntry._label, "%# %###go%#", pIcon, object.getName().c_str(), object.getObjectID() );
             }
 
-            /** @brief "모두 선택" 하위 메뉴의 종류 항목(이 오브젝트의 컴포넌트 종류, 붙은 순서)입니다. 메뉴와 명령이 같은 순서를 쓴다. */
-            static void collectSelectSameTypes( const GameObject& object, vector<const TypeInfo*>& outListType )
-            {
-                outListType.clear();
-                for ( const Component* pComponent : object.getComponents() )
-                {
-                    const TypeInfo* pType = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
-                    if ( pType != nullptr )
-                        outListType.push_back( pType );
-                }
-            }
-
             // 단축키는 대상이 없다 — 빈 대상은 주 선택을 옮긴다
             static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
             static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
@@ -548,13 +536,13 @@ namespace sw::editor
         const GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
-        vector<const TypeInfo*> listType;
-        HierarchyViewModelInternal::collectSelectSameTypes( *pFound, listType );
-        for ( const TypeInfo* pType : listType )
+        for ( const Component* pComponent : pFound->getComponents() )
         {
-            outMenu._listItem.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
+            const TypeInfo* pType = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
+            if ( pType != nullptr )
+                outMenu._listItem.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
         }
-        outMenu._typeCount = static_cast<uint32>( listType.size() );
+        outMenu._typeCount = static_cast<uint32>( outMenu._listItem.size() );
         for ( const TagID tag : pFound->getTags().getTags() )
         {
             fixed_string<constant::buffer::kMax128> label;

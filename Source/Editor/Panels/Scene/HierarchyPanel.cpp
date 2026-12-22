@@ -187,6 +187,7 @@ namespace sw::editor
     HierarchyPanel::HierarchyPanel()
         : _state{}
         , _listOpenNode{}
+        , _listTypeFilterName{}
         , _lastDrawnRootID{ 0 }
         , _filterBuffer{}
         , _renameBuffer{}
@@ -264,7 +265,10 @@ namespace sw::editor
             ImGui::SameLine();
             const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() ).value_or( string_view{} );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
+            {
+                viewModel.collectTypeFilterNames( _listTypeFilterName ); // 여는 때 한 번 — 씬 전체를 훑는다
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
+            }
             EditorAutomationMarks::record( "hierarchy.typeFilter" );
             if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##HierarchyTypeFilter" ) )
             {
@@ -272,9 +276,7 @@ namespace sw::editor
                     _filterBuffer.clear();
                 EditorAutomationMarks::record( "hierarchy.typeFilter.all" );
                 ImGui::Separator();
-                vector<string> listTypeName; // 메뉴가 열렸을 때만 씬을 훑는다
-                viewModel.collectTypeFilterNames( listTypeName );
-                for ( const string& typeName : listTypeName )
+                for ( const string& typeName : _listTypeFilterName )
                 {
                     // 잘린 `t:` 거르개는 다른 종류를 거르거나 아무것도 못 찾는다 — 넘치면 거르개를 비우고 알린다
                     if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) && formatInto( _filterBuffer, "t:%#", typeName ).isTruncated() )
