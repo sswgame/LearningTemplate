@@ -215,8 +215,8 @@ namespace sw
             ThreadState&    state = _mapThreadState[tid];
 
             const uint64 tidHash = ThreadUtil::getThreadNumber( tid ); // 레이스 보고 · GL 로그와 같은 값(예전 uint32 잘림은 다른 보고와 맞춰 볼 수 없었다)
-            builder.appendFormat( "Thread [%#] is waiting for lock at address: %#\n", tidHash,
-                                  reinterpret_cast<uintptr_t>( state._pWaitingLock ) );
+            builder.appendFormat( "Thread [%#] is waiting for lock at address: 0x%#\n", tidHash,
+                                  Fmt( reinterpret_cast<uint64>( state._pWaitingLock ), Format().hex() ) );
             builder.append( "  Waiting Call Stack:\n" );
             builder.append( CallStackCapture::symbolize( state._waitingCallStack ) );
             builder.append( "\n" );
@@ -224,7 +224,7 @@ namespace sw
             builder.appendFormat( "  But it currently holds %# locks:\n", static_cast<int32>( state._listHeldLock.size() ) );
             for ( void* pHeld : state._listHeldLock )
             {
-                builder.appendFormat( "    - Lock at address: %#\n", reinterpret_cast<uintptr_t>( pHeld ) );
+                builder.appendFormat( "    - Lock at address: 0x%#\n", Fmt( reinterpret_cast<uint64>( pHeld ), Format().hex() ) );
                 builder.append( "    - Acquired at Call Stack:\n" );
                 builder.append( CallStackCapture::symbolize( state._mapAcquiredCallStack[pHeld] ) );
                 builder.append( "\n" );

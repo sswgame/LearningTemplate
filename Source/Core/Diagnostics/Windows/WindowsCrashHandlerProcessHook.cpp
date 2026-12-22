@@ -7,6 +7,7 @@
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/CrashHandlerProcessHook.h"
+#include "Core/File/PathText.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -374,12 +375,7 @@ namespace sw
                 if ( bModuleResolved )
                 {
                     offset = reinterpret_cast<uint64>( record.ExceptionAddress ) - reinterpret_cast<uint64>( hModule );
-                    pName  = arrModule;
-                    for ( const utf8* pChar = arrModule; *pChar != '\0'; ++pChar )
-                    {
-                        if ( *pChar == '\\' || *pChar == '/' )
-                            pName = pChar + 1;
-                    }
+                    pName  = PathText::getFileNamePart( string_view( arrModule ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
                 }
                 // 폴트가 난 스레드의 이름(`SetThreadDescription` 으로 붙인 것 — 렌더 스레드 · 워커 · 게임 스레드를 가른다). 없으면 번호만 적는다.
                 utf8       arrThreadName[96]{};

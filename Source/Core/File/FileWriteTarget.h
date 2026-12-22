@@ -29,8 +29,8 @@ namespace sw
      * @class FileWriteTarget
      * @brief 바꿀 자리 하나입니다. 부모 폴더(없으면 가장 깊이 있는 조상)를 열어 쥐고, 그 핸들에서 읽은 실제 자리로 쓰기 정책을 지난 값만 만들어진다(`open`).
      * @details 판정과 쓰기 사이에 경로의 링크를 바꾸는 경합(TOCTOU)을 막는다. `FileUtil` 의 바꾸는 입구는 판정한 경로 글을 다시 열지 않고 이 값이 쥔 폴더 핸들 기준으로
-     *          쓴다(`PlatformFileSystem::*Child*`). 언리얼 `IFileHandle` · Godot `FileAccess` 처럼 연 핸들이 기준이고, Win32 에 `openat` 이 없어 Windows 는 Godot 처럼 열고 나서
-     *          그 핸들의 실제 자리를 본다. 쓰기 게이트(`FileWritePolicy::registerWriteFilter`)는 이 값만 받으므로 경로 글로 판정하고 따로 쓰는 꼴을 만들 수 없다.
+     *          쓴다(`PlatformFileSystem::*Child*`). 언리얼 `IFileHandle` · Godot `FileAccess` 처럼 연 핸들이 기준이고, Win32 에 `openat` 이 없어 Windows 는 `NtCreateFile` 의 `RootDirectory` 를
+     *          그 자리에 쓴다. 쓰기 게이트(`FileWritePolicy::registerWriteFilter`)는 이 값만 받으므로 경로 글로 판정하고 따로 쓰는 꼴을 만들 수 없다.
      *          부르는 쪽의 가두기(이 폴더 안에서만 지운다)는 `isUnder` · `canReach` 로 판정하고, 같은 값을 `FileUtil::removeFile( const FileWriteTarget& )` 같은 입구에 넘긴다.
      *          핸들을 쥐므로 옮길 수만 있다.
      */

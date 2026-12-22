@@ -300,10 +300,7 @@ namespace sw
         builder.append( "\n==================== CRASH ====================\n" );
         builder.append( ( pReason != nullptr ) ? pReason : "unknown fault" );
         if ( pFaultAddress != nullptr )
-        {
-            builder.append( "\n  at address: " );
-            builder.append( reinterpret_cast<uint64>( pFaultAddress ) );
-        }
+            builder.appendFormat( "\n  at address: 0x%#", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
         builder.append( "\n----------------- call stack ------------------\n" );
         // 기호 파일을 처음 읽는 프레임은 길다 — 프레임마다 진척으로 세어 시한(진척 없는 시간)에 끊기지 않게 한다.
         builder.append( CallStackCapture::symbolize( stack, &_reportProgress ).c_str() );

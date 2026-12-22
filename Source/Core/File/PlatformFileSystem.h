@@ -56,7 +56,7 @@ namespace sw
         [[nodiscard]] static bool queryStatus( string_view path, FileStatus& outStatus );
 
         // 아래 `*Child*` 연산은 연 폴더(`HeldFolder`) 안의 이름 하나만 받는다. POSIX 는 서술자 기준(`openat` · `renameat` · `unlinkat`, 링크는 `O_NOFOLLOW`)이고,
-        // Windows 는 실제 자리 아래 이름을 링크 자체로 연 뒤 그 핸들의 자리(`GetFinalPathNameByHandleW`)가 그 폴더인지 보고 그 핸들로 바꾼다(Win32 에 `openat` 이 없다).
+        // Windows 는 `NtCreateFile` 의 `RootDirectory` 에 연 폴더 핸들을 주어 그 기준으로 이름을 연다(Win32 `CreateFileW` 에는 뿌리 핸들이 없다).
 
         /** @brief 폴더 @p path 를 엽니다. 경로의 링크는 따라간다(연 폴더의 실제 자리를 판정한다). 실패하면 false 이고 @p outFolder 는 열지 않은 채다. */
         [[nodiscard]] static bool openHeldFolder( string_view path, HeldFolder& outFolder );
