@@ -1,8 +1,7 @@
 /**
  * @file SceneSpatialGridSubsystem.h
  * @brief 씬 하나가 함께 쓰는 수평 공간 색인입니다 — 층(`SpatialGridLayerDesc`)마다 점 · 상자 항목을 2D 해시 격자에 두고, 월드 변경 번호로 움직인 것만 맞춥니다.
- * @details 예전에는 공간 질의를 쓰는 기능마다 프레임마다 자기 격자를 처음부터 지었다(`InteractionSpatialIndex` · `ZoneOccupantIndex`). 이제 항목을 가진 쪽(대상 · 물리
- *          컴포넌트)이 등록 · 해제할 때만 항목을 올리고 내리며, 읽는 쪽은 질의만 한다(언리얼 Chaos 의 외부 가속 구조 — 물리가 맞춘 구조를 게임 스레드 질의가
+ * @details 항목을 가진 쪽(대상 · 물리 컴포넌트)이 등록 · 해제할 때만 항목을 올리고 내리며, 읽는 쪽은 질의만 한다(언리얼 Chaos 의 외부 가속 구조 — 물리가 맞춘 구조를 게임 스레드 질의가
  *          읽기만 하는 것, 유니티 `Physics` 의 질의 트리와 같은 자리).
  *
  *          - 증분: 움직인 소스만 받는다(`SceneMoveConsumer` — 유니티 `TransformChangeDispatch`, 언리얼 이동이 물리 구조에 올리는 더티, Godot 의 이동 알림과 같은 자리).

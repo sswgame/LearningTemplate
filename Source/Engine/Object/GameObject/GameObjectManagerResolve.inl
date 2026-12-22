@@ -1,7 +1,7 @@
 /**
  * @file GameObjectManagerResolve.inl
  * @brief `GameObjectManager` 의 타입 핸들 찾기(`resolveComponent<T>` · `makeTypedHandle`)와 틱 뒤 컴포넌트 작업(`executeOrDeferPostTickOnComponent` · `deferPostTickOnComponent`)의 템플릿 몸체입니다.
- * @details 이 몸체는 컴포넌트를 앞 선언으로만 보고(`T` 가 실체화될 때 `T` 의 헤더가 `Component` 를 이미 정의한다) 리플렉션 형식 검사(`ReflectionCast.h`)만 쓴다.
+ * @details 이 몸체는 컴포넌트를 앞 선언으로만 보고(`T` 가 실체화될 때 `T` 의 헤더가 `Component` 를 이미 정의한다) 리플렉션 형식 검사(`HasStaticType.h`)만 쓴다.
  *          순회 몸체(`GameObjectManager.inl`)가 보는 저장소 · 레지스트리 · GameObject 를 읽지 않게 따로 둔다 — 이 템플릿만 부르는 TU 가 .inl 을 포함하던 TU 의 3 분의 1 이다(헤더 팬인 점수로 정했다).
  *          포함을 잊으면 clang 은 컴파일에서(`-Werror=undefined-func-template`), MSVC 는 링크에서 정의 없는 템플릿 심볼로 멈춘다. `GameObjectManager.inl` 은 이것을 포함하지 않는다 —
  *          포함하면 순회만 쓰는 TU 도 이 몸체의 의존을 읽는다(점수로 견줬다).
