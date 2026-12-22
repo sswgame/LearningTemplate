@@ -1,6 +1,10 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "setHashInput": "LoginAccountRecord::setPasswordHash — 해시 입력과 해시 값은 한 함수가 함께 쓴다(2026-12-22)",
+    "LiveOpsDeviceReply": "OnlineNoBody — 늘 Ok 인 결과 칸만 든 응답 형식은 두지 않는다(2026-12-22)",
+    "OnlineReplyHasRetryCheck": "OnlineResultRetry<TResult> — 재시도 판정은 결과 열거형 옆의 규칙 하나다(2026-12-22)",
+    "waitForSubscriptionAck": "RESPCacheStore 는 구독 확인을 기다리지 않는다. 시한은 maintainSubscribeConnection 이 맡는다(2026-12-22)",
     "DevCommandFormat": "DevCommandFailure::makeFormat · DevCommandReply::okFormat · okOrFailureFormat — 서식 개발 명령 결과는 주인 형식의 멤버 한 벌이다. 레지스트리 헤더 밖 도우미 구조체를 두지 않는다(2026-12-22)",
     "computeEffectiveBrush": "BorderPanel::paint — 칠하는 배경은 paint 안에서 상태 브러시 위에 겉모습을 덧씌워 만든다(운영 호출 0, 2026-12-21)",
     "isChildName": "PathText::isPlainFileName — 폴더 안 이름 한 칸의 판정은 하나다. 옛 것은 Windows 의 `a:b`(대체 데이터 스트림) · NUL 을 통과시켰다(2026-12-21)",

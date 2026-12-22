@@ -6,6 +6,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -31,7 +32,7 @@ namespace sw
             static constexpr uint32 kStepCompareWrite   = 4;
             static constexpr uint32 kStepCompareExec    = 5;
 
-            static bool isWrongType( const RESPValue& value ) { return value.isError() && value.getText().substr( 0, 9 ) == "WRONGTYPE"; }
+            static bool isWrongType( const RESPValue& value ) { return value.isError() && StringUtil::startsWith( value.getText(), "WRONGTYPE" ); }
 
             /**
              * @brief `PX` · `PEXPIRE` 의 정수 밀리초입니다. 올림한다 — 0 쪽으로 버리면 1 ms 아래 양수 TTL 이 `PX 0`(서버가 거절해 Invalid)이나 `PEXPIRE 0`(키를 바로 지움)이 된다.
@@ -50,7 +51,6 @@ namespace sw
         , _settings{}
         , _transportSettings{}
         , _mutex{}
-        , _subscribeProgress{}
         , _commandConnection{ false, clock }
         , _subscribeConnection{ true, clock }
         , _messageBuffer{}
@@ -168,36 +168,32 @@ namespace sw
         const bool bCannotSubscribe = _bInitialized == SW_FALSE || _bShutdown == SW_TRUE || CacheRequest::isValidKey( channel ) == false;
         if ( bCannotSubscribe )
             return;
-        {
-            // 채널 목록은 다시 연결할 때 잠금 아래에서 다시 구독하며 읽는다(`ensureSubscribeConnection`) — 고치는 것도 잠금 아래에서 한다.
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
-            // 이미 구독한 채널이면 정렬 · 중복 제거 뒤 개수가 그대로다(채널은 수십 이하, 다시 구독하는 순서는 상관없다).
-            const size_t channelCount = _listChannel.size();
-            _listChannel.emplace_back( channel );
-            VectorUtil::sortUnique( _listChannel );
-            if ( _listChannel.size() == channelCount )
-                return;
-            if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
-                (void)ensureSubscribeConnection(); // 열리면 모든 채널을 다시 구독한다. 이 채널도 포함한다
-            else
-                sendSubscribeCommand( RESPCommand{ "SUBSCRIBE" }.addText( makeKey( channel ) ) );
-        }
-        waitForSubscriptionAck();
+        // 확인을 기다리지 않는다 — 서비스 틱이 부르는 길이라(채팅 채널 입장 · 퇴장이 버스 주제를 바꾼다) 기다리면 모든 서비스가 시한까지 선다.
+        // 확인은 펌프가 받고, 오지 않으면 `maintainSubscribeConnection` 이 시한에 연결을 끊어 채널을 다시 구독한다. 확인 전에 발행된 메시지는 못 받는다(배달은 최대 한 번).
+        // 채널 목록은 다시 연결할 때 잠금 아래에서 다시 구독하며 읽는다(`ensureSubscribeConnection`) — 고치는 것도 잠금 아래에서 한다.
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       lock{ _mutex };
+        // 이미 구독한 채널이면 정렬 · 중복 제거 뒤 개수가 그대로다(채널은 수십 이하, 다시 구독하는 순서는 상관없다).
+        const size_t channelCount = _listChannel.size();
+        _listChannel.emplace_back( channel );
+        VectorUtil::sortUnique( _listChannel );
+        if ( _listChannel.size() == channelCount )
+            return;
+        if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
+            (void)ensureSubscribeConnection(); // 열리면 모든 채널을 다시 구독한다. 이 채널도 포함한다
+        else
+            sendSubscribeCommand( RESPCommand{ "SUBSCRIBE" }.addText( makeKey( channel ) ) );
     }
 
     void RESPCacheStore::unsubscribe( string_view channel )
     {
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
-            if ( VectorUtil::removeSingle( _listChannel, channel ) == 0 )
-                return;
-            if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
-                return;
-            sendSubscribeCommand( RESPCommand{ "UNSUBSCRIBE" }.addText( makeKey( channel ) ) );
-        }
-        waitForSubscriptionAck();
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       lock{ _mutex };
+        if ( VectorUtil::removeSingle( _listChannel, channel ) == 0 )
+            return;
+        if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
+            return;
+        sendSubscribeCommand( RESPCommand{ "UNSUBSCRIBE" }.addText( makeKey( channel ) ) ); // 확인은 `subscribe` 와 같이 기다리지 않는다
     }
 
     int32 RESPCacheStore::pollMessages( vector<CacheMessage>& outListMessage )
@@ -255,26 +251,20 @@ namespace sw
 
     void RESPCacheStore::handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
-            if ( _commandConnection.handleReceived( *_transport.get(), handle, pData, size ) )
-                return;
-            if ( _subscribeConnection.handleReceived( *_transport.get(), handle, pData, size ) )
-                _subscribeActivityTime = _clock.now();
-        }
-        _subscribeProgress.notify_all(); // 구독 연결이 답을 받았다 — 확인을 기다리는 `waitForSubscriptionAck` 가 다시 본다
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       lock{ _mutex };
+        if ( _commandConnection.handleReceived( *_transport.get(), handle, pData, size ) )
+            return;
+        if ( _subscribeConnection.handleReceived( *_transport.get(), handle, pData, size ) )
+            _subscribeActivityTime = _clock.now();
     }
 
     void RESPCacheStore::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
-            if ( _commandConnection.handleClosed( handle, reason ) == false )
-                (void)_subscribeConnection.handleClosed( handle, reason );
-        }
-        _subscribeProgress.notify_all(); // 끊긴 연결은 기다리던 확인 수를 0 으로 만든다
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       lock{ _mutex };
+        if ( _commandConnection.handleClosed( handle, reason ) == false )
+            (void)_subscribeConnection.handleClosed( handle, reason );
     }
 
     void RESPCacheStore::pollTransport()
@@ -731,42 +721,13 @@ namespace sw
         if ( value._listElement.size() < 3 ) // 연결이 `message` 배열만 넘긴다
             return;
         const string_view channel = value._listElement[1].getText();
-        if ( channel.substr( 0, _settings->_endpoint._keyPrefix.size() ) != _settings->_endpoint._keyPrefix )
+        if ( StringUtil::startsWith( channel, _settings->_endpoint._keyPrefix ) == false )
             return;
         _messageBuffer.push( CacheMessage{} );
         CacheMessage& message    = _messageBuffer.getLast();
         message._channel         = string( channel.substr( _settings->_endpoint._keyPrefix.size() ) );
         const SecretBuffer& body = value._listElement[2]._bytes;
         accessBytes( message ).assign( body.data(), body.size() );
-    }
-
-    void RESPCacheStore::waitForSubscriptionAck()
-    {
-        // 실제 소켓의 답을 잠들며 기다린다. 주입 시계(`_clock`, 테스트는 ManualClock)로 재면 답이 오지 않을 때 끝나지 않는다.
-        const Deadline deadline            = Deadline::after( SystemMonotonicClock::get(), _settings->_endpoint._timeout );
-        const bool     bTransportHasThread = _transportSettings->_ioThreadCount != 0;
-        for ( ;; )
-        {
-            pollTransport();
-            const Duration remaining = deadline.getRemaining();
-            {
-                // 확인을 기다리는 수는 연결이 든다 — 끊기면 함께 0 이 되어 오지 않을 확인을 기다리지 않고, 옛 연결의 확인이 새 구독의 확인으로 세어지지 않는다.
-                UniqueLock<mutex> lock{ _mutex };
-                if ( _subscribeConnection.getAwaitingCount() == 0 )
-                    return;
-                if ( remaining <= Duration::zero() )
-                    break;
-                if ( bTransportHasThread )
-                {
-                    // I/O 스레드의 받기 · 닫힘 콜백이 깨운다(`_subscribeProgress`). 조건은 위에서 잠금 안에서 봤다.
-                    (void)_subscribeProgress.wait_for( lock, remaining.toChrono() );
-                    continue;
-                }
-            }
-            // I/O 스레드가 없으면 이 스레드가 전송을 돌린다 — 소켓에 일이 생길 때까지 전송 안에서 기다린다(`HTTPClient::waitForProgress` 와 같다).
-            (void)_transport->pollIO( remaining.toWaitMilliseconds() );
-        }
-        SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_endpoint._timeout.toMilliseconds() );
     }
 
     string RESPCacheStore::makeKey( string_view key ) const

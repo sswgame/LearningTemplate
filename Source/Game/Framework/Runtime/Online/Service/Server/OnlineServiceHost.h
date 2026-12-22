@@ -237,16 +237,13 @@ namespace sw
         }
         /**
          * @brief 키트 응답 @p reply 를 성공 응답으로 보냅니다. 쓰기 규칙은 `respondMessage` 와 같습니다.
-         * @details 응답 형식에 `isRetryable()` 이 있고 참이면(대기 · 충돌 · 일시 장애 — 같은 멱등 키로 다시 시도하라는 결과) 응답을 기억하지 않아(`NetResponseRetention::Discard`) 재시도가 서비스에 다시 닿는다.
-         *          재시도할 업무 결과가 없는 응답 형식은 판정을 두지 않고 늘 기억한다(`OnlineReplyHasRetryCheck`). 서버는 그 판정을 여기 한 곳에서만 쓴다.
+         * @details 응답의 업무 결과가 다시 시도할 결과(`OnlineResultRetry` — 대기 · 일시 장애, 같은 멱등 키로 다시 시도하라는 결과)면 응답을 기억하지 않아(`NetResponseRetention::Discard`) 재시도가 서비스에 다시 닿는다.
+         *          규칙이 없는 결과 열거형은 늘 기억한다. 서버는 그 판정을 여기 한 곳에서만 쓴다.
          */
         template <typename TMessages, typename TReply>
         bool respondReply( const NetRequestToken& token, const TReply& reply )
         {
-            if constexpr ( OnlineReplyHasRetryCheck<TReply>::value )
-                return writeAndRespond<TMessages>( token, reply, reply.isRetryable() ? NetResponseRetention::Discard : NetResponseRetention::Keep );
-            else
-                return respondMessage<TMessages>( token, reply );
+            return writeAndRespond<TMessages>( token, reply, isOnlineReplyRetryable( reply ) ? NetResponseRetention::Discard : NetResponseRetention::Keep );
         }
         /** @brief 공통 오류로 응답합니다. 다시 시도할 오류(`OnlineError::isRetryable`)는 멱등 키가 있어도 기억하지 않습니다. */
         bool respondError( const NetRequestToken& token, uint16 errorCode, const BitWriter* pDetail = nullptr );

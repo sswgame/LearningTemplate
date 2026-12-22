@@ -72,9 +72,8 @@ namespace sw
         finished._result  = reply._errorCode != OnlineError::kOk ? EconomyServiceResult::fail( reply._errorCode ) : EconomyServiceResult{ reply._reply._result };
 
         const EconomyServiceResult result = finished._result;
-        // 공통 범주의 재시도(장애 · 충돌 · 도배 제한)와 업무 결과의 재시도(스토어 대기)를 함께 본다
-        const bool bRetryable = reply.isRetryable() || ( reply._errorCode == OnlineError::kOk && reply._reply.isRetryable() );
-        finished._bRetryable  = bRetryable ? SW_TRUE : SW_FALSE;
+        // 공통 범주의 재시도(장애 · 충돌 · 도배 제한)와 업무 결과의 재시도(스토어 대기)를 `OnlineResult::isRetryable` 이 함께 본다
+        finished._bRetryable = reply.isRetryable() ? SW_TRUE : SW_FALSE;
         if ( result == EconomyResult::BuyerTokenMissing )
             SW_LOG_WARNING_ID( "StorePurchaseFlow.BuyerTokenMissing", "The store answer has no account token - the '%#' billing bridge must pass StoreBillingRequest::_buyerToken to the purchase (obfuscatedAccountId / appAccountToken)", _bridge.getStoreName() );
         // 지급됐거나, 돌려줄 것이 없거나, 이 거래가 이미 지급됐다(AlreadyRedeemed — 어느 계정이 다시 내도 더 받지 못한다). 그 밖의 거절은 마치지 않아 맞는 계정이 다시 낼 수 있다.

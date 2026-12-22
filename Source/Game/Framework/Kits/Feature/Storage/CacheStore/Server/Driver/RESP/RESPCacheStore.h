@@ -33,8 +33,6 @@
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
-#include <condition_variable>
-
 namespace sw
 {
     class IClock;
@@ -65,8 +63,7 @@ namespace sw
     public:
         /**
          * @param clock 요청 시한과 다시 연결 백오프를 측정하는 시계이다(운영 `SystemMonotonicClock`, 테스트는 손으로 미는 시계). I/O 스레드에서도 읽는다.
-         *              저장소보다 오래 살아야 한다(참조만 들고 있다). 구독 확인을 기다리는 루프(`waitForSubscriptionAck`)는 I/O 진행을 기다리는 것이라
-         *              이 시계를 쓰지 않고 실제 시간으로 측정한다.
+         *              저장소보다 오래 살아야 한다(참조만 들고 있다).
          */
         explicit RESPCacheStore( const IClock& clock );
         ~RESPCacheStore() override;
@@ -82,7 +79,10 @@ namespace sw
         uint64 submit( const CacheRequest& request ) override;
         int32  pollReplies( vector<CacheReply>& outListReply ) override;
 
-        /** @brief 구독합니다. 서버가 확인할 때까지 최대 `_timeout` 동안 기다리므로, 이 함수가 돌아온 뒤에는 다른 인스턴스의 발행이 이 저장소에 도착합니다. */
+        /**
+         * @brief 구독합니다. 서버의 확인을 기다리지 않고 바로 돌아옵니다(서비스 틱이 부른다). 확인은 펌프가 받고, 시한 안에 오지 않으면 연결을 끊고 다시 구독합니다.
+         * @details 확인 전에 다른 인스턴스가 발행한 메시지는 받지 못합니다(배달은 최대 한 번).
+         */
         void  subscribe( string_view channel ) override;
         void  unsubscribe( string_view channel ) override;
         int32 pollMessages( vector<CacheMessage>& outListMessage ) override;
@@ -134,11 +134,9 @@ namespace sw
         /** @brief 답이 늦은 구독 연결을 끊고, 말이 없으면 PING 을 보내고, 끊겨 있으면 다시 연결합니다. 구독한 채널이 있을 때 펌프마다 부릅니다. */
         void maintainSubscribeConnection() SW_REQUIRES_LOCK( _mutex );
         /** @brief 구독 연결에 명령 하나를 보냅니다. 보내지 못하면 연결이 끊기고 다음 펌프가 채널을 모두 다시 구독합니다. */
-        void sendSubscribeCommand( const RESPCommand& command ) SW_REQUIRES_LOCK( _mutex );
-        void abortTimedOutRequests();
-        void handlePushValue( const RESPValue& value );
-        /** @brief 구독 연결이 보낸 명령의 확인을 모두 받을 때까지(또는 끊길 때까지) 기다립니다. 전송이 별도 스레드 없이 돌면 직접 돌립니다. */
-        void   waitForSubscriptionAck();
+        void   sendSubscribeCommand( const RESPCommand& command ) SW_REQUIRES_LOCK( _mutex );
+        void   abortTimedOutRequests();
+        void   handlePushValue( const RESPValue& value );
         string makeKey( string_view key ) const;
         /** @brief `SET 키 값 [PX 만료]` 입니다(조건 `NX` · `XX` 는 부르는 쪽이 붙인다). */
         static RESPCommand makeSetCommand( const CacheRequest& request, string_view key );
@@ -150,8 +148,7 @@ namespace sw
         StreamHandlerRelay<RESPCacheStore>          _streamEvents; ///< 전송에 넘기는 처리기(`initialize`). 전송보다 먼저 선언해 나중에 사라진다
         OnceInit<RESPStoreDesc>                     _settings;
         OnceInit<StreamTransportDesc>               _transportSettings;
-        mutable mutex                               _mutex;             ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
-        std::condition_variable_any                 _subscribeProgress; ///< I/O 스레드의 받기 · 닫힘 콜백이 깨운다 — `waitForSubscriptionAck` 가 `_mutex` 아래에서 잠든다
+        mutable mutex                               _mutex; ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
         RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );
         RESPConnection _subscribeConnection         SW_GUARDED_BY( _mutex );
         EventBuffer<CacheMessage>                   _messageBuffer;

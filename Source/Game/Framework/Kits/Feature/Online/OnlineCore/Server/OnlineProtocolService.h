@@ -8,7 +8,7 @@
  *          - 결과는 두 길입니다. 키트 업무 결과는 `respond`(응답 칸 `_result`. 끝난 결과이므로 요청 층이 기억합니다), 공통 범주는 `fail`(`OnlineError` — 재시도할 범주는 기억하지 않습니다,
  *            `OnlineServiceHost::respondError`). 어느 길인지가 보존을 정하므로 키트가 보존을 고를 일이 없습니다.
  *          - 키트 결과 열거형에는 공통 범주가 없다. 로직은 `OnlineServiceResult::fail` 로 내고 `finish` · `finishCall` 이 공통 오류로 끝낸다. 그래서 지표 · 보존이 형식에서 나온다.
- *            응답에 `isRetryable()` 이 있으면(공통 범주가 아니면서 같은 키로 다시 할 업무 결과, 스토어 대기) 그 응답은 기억하지 않습니다.
+ *            응답의 업무 결과에 재시도 규칙(`OnlineResultRetry`)이 있고 참이면(공통 범주가 아니면서 같은 키로 다시 할 업무 결과, 스토어 대기) 그 응답은 기억하지 않습니다.
  *          - 완료 큐로 답하는 로직(`XxxService::takeCompletions`)은 호출 번호(`call._callID`)를 요청 태그로 받고, 바인딩이 `completeCall` 로 답합니다. 표에 없는 태그(내부 작업 · 끝난 호출)는 조용히 버립니다.
  *          - 모르는 메서드와 깨진 본문의 답은 모든 키트가 `kInvalidRequest` 로 같습니다. 멱등 키가 필수인 메서드(`RequiresIdempotencyKey`)에 키가 없어도 같습니다.
  *          - 지표는 `service_requests_total{result}` 에 키트 결과와 공통 범주를 함께 셉니다(`ServiceMetrics::initializeWithErrors`).
@@ -85,7 +85,7 @@ namespace sw
             return callID;
         }
 
-        /** @brief @p message 로 응답하고 @p resultIndex 로 셉니다. 기억 여부는 응답 형식의 재시도 판정이 정합니다(`OnlineServiceHost::respondReply`). 모르는 id 면 경고를 남기고 false 입니다. */
+        /** @brief @p message 로 응답하고 @p resultIndex 로 셉니다. 기억 여부는 응답 결과의 재시도 규칙(`OnlineResultRetry`)이 정합니다(`OnlineServiceHost::respondReply`). 모르는 id 면 경고를 남기고 false 입니다. */
         template <typename TMessages, typename TMessage>
         bool respond( uint64 callID, const TMessage& message, int32 resultIndex )
         {

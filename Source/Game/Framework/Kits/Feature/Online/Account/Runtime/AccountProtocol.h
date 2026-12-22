@@ -184,6 +184,17 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 계정 응답 넷(`AccountGrantReply` · `AccountTicketReply` · `AccountNonceReply` · `AccountLinkReply`)이 함께 쓰는, 같은 멱등 키로 다시 시도할 업무 결과(제공자 일시 장애, 시간이 지나면 풀리는 잠금)의 규칙입니다.
+     * @details 서버는 이 결과를 멱등 응답으로 기억하지 않는다(`NetResponseRetention::Discard`) — 기억하면 같은 키의 재시도가 서비스에 닿지 못하고 같은 답을 받는다.
+     *          저장소 장애 · 주소 제한은 공통 범주(`kUnavailable` · `kRateLimited`)로 오고 보존은 그 범주가 정한다 — 이 판정은 업무 결과만 본다.
+     */
+    template <>
+    struct OnlineResultRetry<LoginResult>
+    {
+        [[nodiscard]] static constexpr bool isRetryable( LoginResult result ) { return result == LoginResult::ProviderUnavailable || result == LoginResult::AccountLocked; }
+    };
+
     /** @brief 로그인, 게스트 로그인, 외부 로그인, 재접속, 연동, 탈퇴의 응답입니다. 결과와 발급 결과를 담으며, 실패하면 결과와 이유 필드만 의미가 있습니다. */
     REFLECT()
     struct AccountGrantReply
@@ -193,9 +204,6 @@ namespace sw
         LoginGrant _grant{};
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
-
-        /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다(`AccountProtocol::isRetryable`). */
-        [[nodiscard]] bool isRetryable() const;
     };
 } // namespace sw
 
@@ -210,9 +218,6 @@ namespace sw
         NetGameTicket _ticket{};
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
-
-        /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다(`AccountProtocol::isRetryable`). */
-        [[nodiscard]] bool isRetryable() const;
     };
 } // namespace sw
 
@@ -230,9 +235,6 @@ namespace sw
         string _nonce{};
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
-
-        /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다(`AccountProtocol::isRetryable`). */
-        [[nodiscard]] bool isRetryable() const;
     };
 
     /** @brief 로그인 수단 목록(`ListLinks`)과 연동 해제의 응답입니다. */
@@ -244,9 +246,6 @@ namespace sw
         AccountLinkSummary _summary{};
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
-
-        /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다(`AccountProtocol::isRetryable`). */
-        [[nodiscard]] bool isRetryable() const;
     };
 } // namespace sw
 
@@ -332,29 +331,5 @@ namespace sw
         using ResultName   = LoginResult;
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
-
-        /**
-         * @brief @p result 가 같은 멱등 키로 다시 시도할 업무 결과(제공자 일시 장애, 시간이 지나면 풀리는 잠금)인지입니다.
-         * @details 서버는 이 결과를 멱등 응답으로 기억하지 않는다(`NetResponseRetention::Discard`) — 기억하면 같은 키의 재시도가 서비스에 닿지 못하고 같은 답을 받는다. 응답 형식 셋이 함께 쓴다.
-         *          저장소 장애 · 주소 제한은 공통 범주(`kUnavailable` · `kRateLimited`)로 오고 보존은 그 범주가 정한다 — 이 판정은 업무 결과만 본다.
-         */
-        [[nodiscard]] static constexpr bool isRetryable( LoginResult result ) { return result == LoginResult::ProviderUnavailable || result == LoginResult::AccountLocked; }
     };
-
-    inline bool AccountGrantReply::isRetryable() const
-    {
-        return AccountProtocol::isRetryable( _result );
-    }
-    inline bool AccountTicketReply::isRetryable() const
-    {
-        return AccountProtocol::isRetryable( _result );
-    }
-    inline bool AccountLinkReply::isRetryable() const
-    {
-        return AccountProtocol::isRetryable( _result );
-    }
-    inline bool AccountNonceReply::isRetryable() const
-    {
-        return AccountProtocol::isRetryable( _result );
-    }
 } // namespace sw

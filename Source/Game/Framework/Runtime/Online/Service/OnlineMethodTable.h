@@ -255,6 +255,32 @@ namespace sw
     {
     };
 
+    /**
+     * @brief 키트 결과 열거형 @p TResult 의 "같은 멱등 키로 다시 시도할 업무 결과" 규칙입니다. 기본은 없음(늘 끝난 결과)이고, 있는 키트가 결과 열거형 옆에서 특수화해 `isRetryable` 을 둡니다.
+     * @details 응답 형식마다 멤버를 두지 않고 결과 열거형이 규칙을 하나만 갖는다. 서버는 이 결과를 기억하지 않고(`OnlineServiceHost::respondReply`) 클라이언트는 거래를 마치지 않는다(`OnlineResult::isRetryable`).
+     *          공통 범주(`kBusy` · `kUnavailable` · `kRateLimited`)는 `OnlineError::isRetryable` 이 정한다 — 이 규칙은 업무 결과만 본다.
+     */
+    template <typename TResult>
+    struct OnlineResultRetry
+    {
+        [[nodiscard]] static constexpr bool isRetryable( TResult ) { return false; }
+    };
+
+    /** @brief 응답의 업무 결과 `_result` 가 다시 시도할 결과인지입니다(`OnlineResultRetry`). 결과 칸이 없는 응답은 늘 끝난 결과입니다. */
+    template <typename TReply>
+    [[nodiscard]] constexpr bool isOnlineReplyRetryable( const TReply& reply )
+    {
+        if constexpr ( OnlineReplyHasResult<TReply>::value )
+        {
+            return OnlineResultRetry<decltype( reply._result )>::isRetryable( reply._result );
+        }
+        else
+        {
+            (void)reply;
+            return false;
+        }
+    }
+
     /** @brief 메서드 하나의 끝난 호출입니다. @p TReply 는 메서드 서술자의 응답 타입입니다. 원격 클라이언트(`OnlineProtocolClient`)와 같은 프로세스의 호출(`EconomyService::submitCall`)이 같은 모양으로 받습니다. */
     template <typename TReply>
     struct OnlineResult
@@ -276,19 +302,8 @@ namespace sw
             else
                 return true;
         }
-        /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다. 범주에서 나오므로 키트마다 판정하지 않습니다. */
-        [[nodiscard]] bool isRetryable() const { return OnlineError::isRetryable( _errorCode ); }
-    };
-
-    /** @brief 응답에 재시도 판정 `isRetryable()` 이 있는지입니다. 공통 범주가 아니면서 같은 키로 다시 할 업무 결과(스토어 대기)를 가진 키트만 둡니다. */
-    template <typename TReply, typename = void>
-    struct OnlineReplyHasRetryCheck : std::false_type
-    {
-    };
-
-    template <typename TReply>
-    struct OnlineReplyHasRetryCheck<TReply, std::void_t<decltype( std::declval<const TReply&>().isRetryable() )>> : std::true_type
-    {
+        /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다. 공통 범주(`OnlineError::isRetryable`)이거나, 오류 없이 받은 응답의 업무 결과가 다시 시도할 결과(`OnlineResultRetry`, 스토어 대기)입니다. */
+        [[nodiscard]] bool isRetryable() const { return OnlineError::isRetryable( _errorCode ) || ( _errorCode == OnlineError::kOk && isOnlineReplyRetryable( _reply ) ); }
     };
 
     /**

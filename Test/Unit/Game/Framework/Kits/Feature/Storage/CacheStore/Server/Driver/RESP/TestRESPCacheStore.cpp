@@ -423,7 +423,6 @@ SW_TEST_CASE_F( RESPStoreTest, RejectedAuthNeverReconnects )
     start( config );
     SW_EXPECT_LOG( "RespConnection.RESPAUTHRejected" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionAborted" );
-    SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     for ( int32 index = 0; index < 64; ++index )
     {
         _server._listReply.emplace_back( "-WRONGPASS\r\n" );
@@ -488,10 +487,7 @@ SW_TEST_CASE_F( RESPStoreTest, ErrorRepliesDoNotResetTheBackoff )
 // 구독: 접두어를 붙여 구독하고, 받은 메시지는 접두어를 떼어 준다. 다른 접두어의 메시지는 버린다.
 SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
 {
-    RESPStoreDesc config;
-    config._endpoint._timeout = Duration::fromMilliseconds( 1 ); // 같은 스레드라 구독 확인을 기다릴 수 없다 - 바로 넘어가게 한다
-    start( config );
-    SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
+    start();
     _store.subscribe( "chan" );
     (void)collectMessages();
     SW_EXPECT_EQUAL( takeCommands(), string( "SUBSCRIBE g:chan" ) );
@@ -517,13 +513,26 @@ SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
     SW_EXPECT_EQUAL( takeCommands(), string() );
 }
 
+// 결함: 구독 · 해지가 서버의 확인을 `_timeout` 까지 기다려, 서비스 틱이 부르는 채팅 채널 입장 · 퇴장이 틱을 세웠다. 답하지 않는 서버 앞에서도 바로 돌아온다.
+SW_TEST_CASE_F( RESPStoreTest, SubscribeDoesNotWaitForConfirmation )
+{
+    RESPStoreDesc config;
+    config._endpoint._timeout = Duration::fromSeconds( 10 ); // 기다렸다면 이 시한까지 선다
+    start( config );
+    const Deadline budget = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 5 ) );
+    _store.subscribe( "chan" );
+    _store.unsubscribe( "chan" );
+    SW_EXPECT_FALSE( budget.isExpired() );
+    (void)collectMessages();
+    SW_EXPECT_EQUAL( takeCommands(), string( "SUBSCRIBE g:chan | UNSUBSCRIBE g:chan" ) );
+}
+
 // 구독 연결이 끊기면 물러섬 뒤 채널을 모두 다시 구독한다.
 SW_TEST_CASE_F( RESPStoreTest, ReconnectResubscribes )
 {
     RESPStoreDesc config;
     config._endpoint._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
-    SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionClosed" );
     _store.subscribe( "b" );
     _store.subscribe( "a" );
@@ -610,7 +619,6 @@ SW_TEST_CASE_F( RESPStoreTest, UnconfirmedSubscriptionReconnects )
     RESPStoreDesc config;
     config._endpoint._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
-    SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionAborted" );
     _store.subscribe( "a" );
     (void)collectMessages();
@@ -631,7 +639,6 @@ SW_TEST_CASE_F( RESPStoreTest, SilentSubscriptionIsPingedAndReplaced )
     RESPStoreDesc config;
     config._endpoint._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
-    SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionAborted" );
     _store.subscribe( "a" );
     (void)collectMessages();
