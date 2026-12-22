@@ -1054,6 +1054,19 @@ SW_TEST_CASE( MathTest, SignNearZeroAndDivideAndRoundUp )
     SW_EXPECT_EQUAL( 0u, MathUtil::divideAndRoundUp( 0u, 4u ) );
 }
 
+/** @brief [MathTest] divideAndRoundUp · align 은 타입 최댓값 근처에서도 중간 합이 넘치지 않는다 */
+SW_TEST_CASE( MathTest, DivideAndRoundUpNearTypeMaximum )
+{
+    SW_EXPECT_EQUAL( 2147483648u, MathUtil::divideAndRoundUp( MathUtil::kMaxUInt32, 2u ) );
+    SW_EXPECT_EQUAL( 1u, MathUtil::divideAndRoundUp( MathUtil::kMaxUInt32, MathUtil::kMaxUInt32 ) );
+    SW_EXPECT_EQUAL( 1073741824, MathUtil::divideAndRoundUp( MathUtil::kMaxInt32, 2 ) );
+    SW_EXPECT_EQUAL( uint64{ 1 } << 63, MathUtil::divideAndRoundUp( MathUtil::kMaxUInt64, uint64{ 2 } ) );
+    SW_EXPECT_EQUAL( -1, MathUtil::divideAndRoundUp( -5, 3 ) );
+    // 2 의 거듭제곱이 아닌 정렬: 답이 담기는데 중간 합만 넘치던 값이다(uint32 최댓값은 3 의 배수).
+    SW_EXPECT_EQUAL( MathUtil::kMaxUInt32, MathUtil::align( MathUtil::kMaxUInt32, 3u ) );
+    SW_EXPECT_EQUAL( -3, MathUtil::align( -3, 3 ) );
+}
+
 /** @brief [MathTest] repeat 은 [0, 길이) 로 감고(음수 포함), pingPong 은 0 → 길이 → 0 을 오간다, deltaAngle 은 짧은 쪽의 부호 있는 차이다 */
 SW_TEST_CASE( MathTest, RepeatPingPongAndDeltaAngle )
 {

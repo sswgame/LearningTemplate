@@ -9,6 +9,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
@@ -33,7 +34,7 @@ namespace sw
             if ( sampleCount == 0 )
                 return 0;
             const uint64 clampedPercent = percent < kPercentMax ? percent : kPercentMax;
-            const uint64 rank           = ( sampleCount * clampedPercent + ( kPercentMax - 1 ) ) / kPercentMax;
+            const uint64 rank           = MathUtil::divideAndRoundUp( sampleCount * clampedPercent, uint64{ kPercentMax } );
             return rank == 0 ? 1 : rank;
         }
 

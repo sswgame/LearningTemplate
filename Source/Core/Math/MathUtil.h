@@ -267,12 +267,13 @@ namespace sw
             return static_cast<T>( static_cast<int32>( T( 0 ) < value ) - static_cast<int32>( value < T( 0 ) ) );
         }
 
-        /** @brief 양의 정수 나눗셈을 올림합니다(언리얼 `FMath::DivideAndRoundUp`). @p divisor 는 0 보다 커야 합니다. */
+        /** @brief 정수 나눗셈을 올림합니다(언리얼 `FMath::DivideAndRoundUp`). @p divisor 는 0 보다 커야 합니다. 타입 최댓값 근처의 @p numerator 도 넘치지 않는다. */
         template <typename T>
         [[nodiscard]] static SW_INLINE constexpr T divideAndRoundUp( T numerator, T divisor ) noexcept
         {
             static_assert( std::is_integral_v<T>, "T should be integral" );
-            return ( numerator + divisor - T( 1 ) ) / divisor;
+            // `( numerator + divisor - 1 ) / divisor` 는 합이 먼저 넘친다. 음수 분자는 `/` 가 이미 올림이라 양의 나머지만 올린다.
+            return static_cast<T>( numerator / divisor + ( numerator % divisor > T( 0 ) ? T( 1 ) : T( 0 ) ) );
         }
 
         /** @brief 내림 나눗셈입니다(C++ 의 `/` 는 0 쪽으로 자른다). 음수 좌표를 칸으로, 1970 앞의 초를 일로 가를 때 쓴다. @p divisor 는 0 이 아니어야 한다. */
@@ -586,19 +587,20 @@ namespace sw
             return h1 * p1 + h2 * p2 + h3 * s1 + h4 * s2;
         }
 
-        /** @brief `alignment` 의 배수로 올림합니다. 정수이고 2 의 거듭제곱이면 비트 연산으로 합니다. */
+        /** @brief 정수 @p value 를 @p alignment 의 배수로 올림합니다. @p alignment 가 0 이하면 @p value 그대로이고, 2 의 거듭제곱이면 비트 연산입니다. */
         template <typename T, typename U = T>
         static SW_INLINE constexpr T align( T value, U alignment )
         {
+            static_assert( std::is_integral_v<T>, "T should be integral" );
             const T alignT = static_cast<T>( alignment );
             if ( alignT <= T( 0 ) )
                 return value;
-            if constexpr ( std::is_integral_v<T> )
+            if ( isPowerOfTwo( alignT ) )
             {
-                if ( ( alignT & ( alignT - 1 ) ) == 0 )
-                    return ( value + alignT - 1 ) & ~( alignT - 1 );
+                const T mask = static_cast<T>( alignT - T( 1 ) );
+                return static_cast<T>( ( value + mask ) & ~mask );
             }
-            return ( ( value + alignT - T( 1 ) ) / alignT ) * alignT;
+            return static_cast<T>( divideAndRoundUp( value, alignT ) * alignT );
         }
 
         // 전역 난수(스레드마다 다른 씨앗)는 두지 않는다. 어디서나 부를 수 있으면 시뮬레이션이 읽어 리플레이가 갈린다.
