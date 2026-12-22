@@ -354,6 +354,18 @@ SW_TEST_CASE( ScenarioFilesTest, LoadScenarioRejectsAPassingEnd )
     SW_EXPECT_TRUE( rejected.error().detail().find( "<Pass>" ) != string_view::npos );
 }
 
+// `<BeginLoadWindow/>` 가 있으면 실행기가 시작 프레임에 측정 창을 열지 않는다. `<Load>` 없이 적거나 두 번 적으면 읽기가 거절한다.
+SW_TEST_CASE( ScenarioFilesTest, LoadWindowStepNeedsLoadAndAppearsOnce )
+{
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.window\"><Load duration=\"5\"/><BeginLoadWindow/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_TRUE( scenario.usesLoadWindowStep() );
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.window\"><Load duration=\"5\"/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.usesLoadWindowStep() );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.window\"><BeginLoadWindow/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.window\"><Load duration=\"5\"/><BeginLoadWindow/><BeginLoadWindow/></Scenario>", "test.scenario.xml" ).has_value() );
+}
+
 // 루트 아래 선언 원소(`<Load>` · `<AllowLog>` · `<Launch>`)는 스키마 구조체로 읽는다 - 칸 이름(`clients` · `rampUp`)과 초 단위가 읽히고, 모르는 속성 · 빠진 필수 칸은 거절이다.
 SW_TEST_CASE( ScenarioFilesTest, DeclarationElementsReadTheirSchema )
 {

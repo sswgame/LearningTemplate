@@ -445,7 +445,8 @@ namespace sw
                 (void)pWindow->requestInputFocus(); // 청하지 않는 창 시스템(Windows · Wayland · 웹)은 OS 가 초점을 맡는다
             SW_LOG_INFO_ID( "Automation.StartedAfterFrame", "[Scenario] %# started after %# frame(s)", _scenario.getName().c_str(), _run._waitFrameCount );
             updateCrashContext( "started" );
-            startLoadWindow();
+            if ( _scenario.usesLoadWindowStep() == false )
+                startLoadWindow();
         }
         else if ( holdClockForBackgroundJobs( input ) || holdClockForScreenshot( input ) )
         {
@@ -587,7 +588,7 @@ namespace sw
         if ( declared.has_value() == false )
             return;
         const AutomationLoad& load = *declared;
-        // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
+        // 측정 창은 시나리오가 시작한 프레임이나 `<BeginLoadWindow/>` 프레임부터다(로딩 · 준비를 빼고 측정한다 —`FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
         // 판정 단계(시뮬레이션 시계)가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
         FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
         if ( pProfileSession == nullptr )

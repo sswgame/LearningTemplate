@@ -17,4 +17,5 @@
 	<Expect watch="Housing.PlacementCount" target="HousingPlot" equals="864"/>
 	<Expect watch="Housing.Funds" target="HousingPlot" equals="8480"/>
 	<WaitUntil watch="Housing.ViewCount" target="HousingPlot" equals="864" timeoutFrames="120"/>
+	<BeginLoadWindow/>
 </Scenario>

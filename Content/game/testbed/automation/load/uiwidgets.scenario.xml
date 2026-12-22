@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="2c84a9d17e5b4b0fa3f61d9c8e07b254"?>
+<!--
+  부하 시나리오 — UI 위젯 대량: 격자 셀 10000(셀마다 테두리 · 아이콘 · 글), 프레임마다 글 200 칸 바꾸기와 루트 불투명도 흔들기, 월드 위 이름표 200 · 마커 500.
+  읽을 구간은 `GT.UI.Animate` · `GT.UI.Style` · `GT.UI.Layout` · `GT.UI.Bind` · `GT.UI.Paint` · `GT.UI.Markers`, 카운터 `UI.PaintWidgets` · `UI.StyleWidgets` · `UI.LayoutWidgets`.
+  마커 번호는 이름표(앞 200) 뒤부터라 `gv_stressTestUiMarkers` 700 이 500 개다. 측정 창(<Load>)이 끝내므로 <Pass/> 가 없다.
+  실행: ctest -L load (항목 Scenario.testbed.load.uiwidgets) · App -scenario=game/testbed/automation/load/uiwidgets.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.load.uiwidgets" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestUiWidgets" value="10000"/>
+	<Launch variable="gv_stressTestUiChurn" value="200"/>
+	<Launch variable="gv_stressTestUiOpacityPulse" value="1"/>
+	<Launch variable="gv_stressTestMeshes" value="2000"/>
+	<Launch variable="gv_stressTestUiNameplates" value="200"/>
+	<Launch variable="gv_stressTestUiMarkers" value="700"/>
+	<Load duration="15"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="2000" timeoutFrames="600"/>
+	<Record watch="Scene.ObjectCount"/>
+	<BeginLoadWindow/>
+</Scenario>

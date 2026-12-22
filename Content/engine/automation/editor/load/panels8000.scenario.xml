@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="6d1f0b8e3a7c4f52b9e4c07a5d2e8143"?>
+<!--
+  편집기 부하 시나리오 — 큐브 8000 을 모두 고른 채 패널을 하나씩 앞으로 가져와 그린다. 읽을 구간은 패널마다 `GT.Editor.panel.<id>`(전체 `GT.Editor.step.panels`).
+  씬은 빈 씬에서 명령으로 짓고(hierarchy8000 ① 과 같은 복제 사슬), 측정 창은 다 고른 자리(<BeginLoadWindow/>)에서 연다. 창이 닫힌 뒤에 그린 패널은 보고에 없으므로
+  duration 은 패널 수 × 30 프레임이 다 들어갈 만큼 둔다. 값은 판정하지 않고 <Record> · 프로파일 보고로 남긴다.
+  패널별 평균 · 최대 · gather 몫은 로그 `EditorPanelTime|<id>|…` 에도 한 번 남는다(창을 연 뒤 570 프레임, gv_editorPanelTimes).
+  실행: ctest -L load (항목 Scenario.engine.editor.load.panels8000) · App -EnableEditor -scenario=engine/automation/editor/load/panels8000.scenario.xml -unattended
+-->
+<Scenario name="editor.load.panels8000" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
+	<Load duration="90"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor scene.new"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor scene.object.create"/>
+	<DevCommand line="component.add MeshComponent"/>
+	<EditorWaitStable/>
+	<!-- 1 → 5 → 25 → 125 -->
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="125"/>
+	<!-- 125 → 8000 -->
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<DevCommand line="editor scene.duplicate"/>
+	<EditorWaitStable/>
+	<DevCommand line="select.type MeshComponent"/>
+	<Expect watch="Editor.SelectionCount" equals="8000"/>
+	<BeginLoadWindow/>
+	<Variable name="gv_editorPanelTimes" value="570"/>
+	<AdvanceSimulation frames="90" render="true"/> <!-- 측정 워밍업 60 프레임을 넘긴다 -->
+	<DevCommand line="panel.focus hierarchy"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.focus inspector"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.focus scene_view"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.focus game_view"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.focus content_browser"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.focus console"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.focus profiler"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.focus history"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close history"/>
+	<DevCommand line="panel.focus data_layers"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close data_layers"/>
+	<DevCommand line="panel.focus world_cells"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close world_cells"/>
+	<DevCommand line="panel.focus prefab_editor"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close prefab_editor"/>
+	<DevCommand line="panel.focus memory"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close memory"/>
+	<DevCommand line="panel.focus global_variables"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close global_variables"/>
+	<DevCommand line="panel.focus modules"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close modules"/>
+	<DevCommand line="panel.focus render_targets"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close render_targets"/>
+	<DevCommand line="panel.focus map_check"/>
+	<AdvanceSimulation frames="30" render="true"/>
+	<DevCommand line="panel.close map_check"/>
+	<Expect watch="Editor.SelectionCount" equals="8000"/>
+	<Record watch="Editor.SelectionCount"/>
+	<Record watch="Editor.ObjectCount"/>
+</Scenario>
