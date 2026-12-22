@@ -195,7 +195,17 @@ namespace sw
 
     AbsolutePath DynamicLibrary::findModuleLibraryPath( string_view baseName )
     {
-        return getModuleFolder().join( formatSharedLibraryName( baseName ) );
+        const string         fileName     = formatSharedLibraryName( baseName );
+        const AbsolutePath   moduleFolder = getModuleFolder();
+        vector<AbsolutePath> listGroupFolder;
+        (void)FileUtil::collectFolders( moduleFolder, listGroupFolder, ScanDepth::TopOnly ); // 폴더가 없으면 빈 목록이고, 아래 경로로 "없다"를 알린다
+        for ( const AbsolutePath& groupFolder : listGroupFolder )
+        {
+            AbsolutePath found = groupFolder.join( fileName );
+            if ( FileUtil::exists( found ) )
+                return found;
+        }
+        return moduleFolder.join( fileName );
     }
 
     AbsolutePath DynamicLibrary::getThirdPartyFolder()

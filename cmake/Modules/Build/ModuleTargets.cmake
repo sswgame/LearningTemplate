@@ -26,11 +26,19 @@ function(sw_deploy_module_runtime_dlls TARGET_NAME)
 endfunction()
 
 function(sw_set_module_bin_output TARGET_NAME MODULE_NAME)
+	sw_get_module_group(${MODULE_NAME} group)
 	sw_get_module_output_dir(${MODULE_NAME} output_dir)
 	set_target_properties(${TARGET_NAME} PROPERTIES
 		RUNTIME_OUTPUT_DIRECTORY "${output_dir}$<0:>"
 		LIBRARY_OUTPUT_DIRECTORY "${output_dir}$<0:>"
+		ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib/${group}$<0:>"
 	)
+	# 링크 PDB 도 같은 이름의 하위 폴더다(OutputLayout.cmake). 구성별 변수가 구성별 속성을 채우므로 그 속성까지 덮는다.
+	if(CMAKE_PDB_OUTPUT_DIRECTORY)
+		foreach(config_suffix "" _DEBUG _RELEASE)
+			set_target_properties(${TARGET_NAME} PROPERTIES PDB_OUTPUT_DIRECTORY${config_suffix} "${CMAKE_PDB_OUTPUT_DIRECTORY}/${group}$<0:>")
+		endforeach()
+	endif()
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -182,9 +190,7 @@ function(sw_add_module_library TARGET_NAME)
 		sw_configure_dll_exports(${TARGET_NAME} ${lib_type} ${ARG_EXPORTS})
 	endif()
 
-	if(NOT lib_type STREQUAL "STATIC")
-		sw_set_module_bin_output(${TARGET_NAME} ${ARG_MODULE_NAME})
-	endif()
+	sw_set_module_bin_output(${TARGET_NAME} ${ARG_MODULE_NAME}) # STATIC 은 `Lib/<성격>` 만 해당한다
 
 	if(NOT ARG_NO_REGISTRY)
 		sw_register_dynamic_module(${TARGET_NAME} MODULE_NAME ${ARG_MODULE_NAME})

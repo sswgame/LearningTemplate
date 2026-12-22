@@ -152,6 +152,9 @@ function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
 
 	set(SW_HOST_PREFERS_DISCRETE_GPU ${ARG_PREFER_DISCRETE_GPU})
 	set(SW_HOST_CODE_IMAGE_NAME "${code_target}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+	sw_get_module_group(${code_target} SW_HOST_CODE_IMAGE_GROUP)
+	list(TRANSFORM SW_MODULE_GROUPS REPLACE "^(.+)$" "L\"\\1\"" OUTPUT_VARIABLE list_group_literal)
+	list(JOIN list_group_literal ", " SW_HOST_MODULE_GROUP_LITERALS)
 	set(bootstrap_source "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}Bootstrap.cpp")
 	configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsHostBootstrap.cpp.in" "${bootstrap_source}" @ONLY)
 	set(VCPKG_APPLOCAL_DEPS OFF) # 부트스트랩은 시스템 DLL 과 VC++ 런타임만 import 한다 — 옆에 복사할 서드파티가 없다

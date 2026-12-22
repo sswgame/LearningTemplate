@@ -1,12 +1,12 @@
 // 생성 파일 — cmake/Templates/WindowsHostBootstrap.cpp.in 을 `sw_add_host_executable`(cmake/Modules/Build/ExecutableTargets.cmake)이 실행 파일마다 채운다. 손으로 고치지 않는다.
 // Windows 호스트 실행 파일의 진입점이다. 실행 파일은 이 파일 하나만 짓고 시스템 DLL 과 VC++ 런타임(System32 의 재배포 패키지)만 import 하므로 `Bin` 최상위에 DLL 이 없어도 뜬다.
-// 엔진 · 서드파티는 아래 차례로 `Bin/@SW_MODULE_FOLDER_NAME@` · `Bin/@SW_THIRD_PARTY_FOLDER_NAME@` 에서 올린다.
+// 엔진 · 서드파티는 아래 차례로 `Bin/@SW_MODULE_FOLDER_NAME@/<성격>` · `Bin/@SW_THIRD_PARTY_FOLDER_NAME@` 에서 올린다.
 //   1) 실행 파일 폴더(`Bin`)를 얻는다.
 //   2) SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS): 이 뒤로 프로세스의 모든 DLL 로드(플래그 0 인 LoadLibrary 포함 — dxcompiler 가 dxil 을 이름으로 찾는 것도)는
 //      응용 프로그램 폴더 · AddDllDirectory 로 더한 폴더 · System32 만 본다. 현재 폴더와 PATH 는 빠진다(DLL 바꿔치기 차단).
-//   3) AddDllDirectory(`Bin/@SW_THIRD_PARTY_FOLDER_NAME@`) · AddDllDirectory(`Bin/@SW_MODULE_FOLDER_NAME@`). 이후 모듈 로더(`DynamicLibrary::loadAt`)와 핫 리로드 섀도 사본도 이 등록으로 서드파티를 찾는다.
-//   4) LoadLibraryExW(`Bin/@SW_MODULE_FOLDER_NAME@/@SW_HOST_CODE_IMAGE_NAME@`, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS):
-//      이미지가 import 하는 Engine · ModuleManager · DevTools 는 같은 폴더(DLL 로드 폴더)에서, 서드파티는 사용자 폴더에서 풀린다.
+//   3) AddDllDirectory(`Bin/@SW_THIRD_PARTY_FOLDER_NAME@`) · AddDllDirectory(`Bin/@SW_MODULE_FOLDER_NAME@/<성격>` 마다). 이후 모듈 로더(`DynamicLibrary::loadAt`)와 핫 리로드 섀도 사본도 이 등록으로 서드파티를 찾는다.
+//   4) LoadLibraryExW(`Bin/@SW_MODULE_FOLDER_NAME@/@SW_HOST_CODE_IMAGE_GROUP@/@SW_HOST_CODE_IMAGE_NAME@`, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS):
+//      이미지가 import 하는 Engine · ModuleManager 는 같은 폴더(DLL 로드 폴더)에서, DevTools 와 서드파티는 사용자 폴더에서 풀린다.
 //   5) 이미지 핸들을 내보내는 변수 `swHostCodeImage` 에 적고, 진입 함수(`sw::HostEntry::kSymbolName`)를 부르고 그 반환값으로 끝낸다. 이미지는 내리지 않는다(프로세스 끝까지 쓴다).
 // 출처: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories
 //       https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order#search-order-using-load_library_search-flags
@@ -42,6 +42,9 @@ namespace
     constexpr wchar_t kModuleFolderName[]     = L"@SW_MODULE_FOLDER_NAME@";
     constexpr wchar_t kThirdPartyFolderName[] = L"@SW_THIRD_PARTY_FOLDER_NAME@";
     constexpr wchar_t kCodeImageName[]        = L"@SW_HOST_CODE_IMAGE_NAME@";
+    constexpr wchar_t kCodeImageGroupName[]   = L"@SW_HOST_CODE_IMAGE_GROUP@";
+
+    constexpr const wchar_t* kArrModuleGroupName[] = { @SW_HOST_MODULE_GROUP_LITERALS@ }; // cmake `SW_MODULE_GROUPS`
 
     constexpr size_t kPathCapacity = 32768; // 긴 경로 한도(매니페스트 longPathAware)
 
@@ -103,6 +106,7 @@ int main( int argc, char* pArgv[] )
     static wchar_t s_arrBinFolder[kPathCapacity];
     static wchar_t s_arrThirdPartyFolder[kPathCapacity];
     static wchar_t s_arrModuleFolder[kPathCapacity];
+    static wchar_t s_arrGroupFolder[kPathCapacity];
     static wchar_t s_arrImagePath[kPathCapacity];
     if ( Internal::readExecutableFolder( s_arrBinFolder ) == false )
         return Internal::reportFailure( "GetModuleFileNameW", L"" );
@@ -111,9 +115,14 @@ int main( int argc, char* pArgv[] )
 
     if ( Internal::joinPath( s_arrThirdPartyFolder, s_arrBinFolder, kThirdPartyFolderName ) == false || Internal::addSearchFolder( s_arrThirdPartyFolder ) == false )
         return Internal::reportFailure( "AddDllDirectory", s_arrThirdPartyFolder );
-    if ( Internal::joinPath( s_arrModuleFolder, s_arrBinFolder, kModuleFolderName ) == false || Internal::addSearchFolder( s_arrModuleFolder ) == false )
-        return Internal::reportFailure( "AddDllDirectory", s_arrModuleFolder );
-    if ( Internal::joinPath( s_arrImagePath, s_arrModuleFolder, kCodeImageName ) == false )
+    if ( Internal::joinPath( s_arrModuleFolder, s_arrBinFolder, kModuleFolderName ) == false )
+        return Internal::reportFailure( "경로 조립", s_arrBinFolder );
+    for ( const wchar_t* pGroupName : kArrModuleGroupName )
+    {
+        if ( Internal::joinPath( s_arrGroupFolder, s_arrModuleFolder, pGroupName ) == false || Internal::addSearchFolder( s_arrGroupFolder ) == false )
+            return Internal::reportFailure( "AddDllDirectory", s_arrGroupFolder );
+    }
+    if ( Internal::joinPath( s_arrGroupFolder, s_arrModuleFolder, kCodeImageGroupName ) == false || Internal::joinPath( s_arrImagePath, s_arrGroupFolder, kCodeImageName ) == false )
         return Internal::reportFailure( "경로 조립", s_arrModuleFolder );
 
     const HMODULE hImage = LoadLibraryExW( s_arrImagePath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
