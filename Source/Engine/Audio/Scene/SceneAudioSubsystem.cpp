@@ -348,10 +348,12 @@ namespace sw
             const uint32 checkCount = MathUtil::min( emitterCount, _pEngineConfig->_audio._occlusionChecksPerFrame );
             for ( uint32 checkOffset = 0; checkOffset < checkCount; ++checkOffset )
             {
-                AudioEmitterComponent* pEmitter = _listEmitterSnapshot[( _occlusionCursor + checkOffset ) % emitterCount];
+                const uint32           index    = ( _occlusionCursor + checkOffset ) % emitterCount;
+                AudioEmitterComponent* pEmitter = _listEmitterSnapshot[index];
                 if ( pEmitter->usesOcclusion() == false )
                     continue;
-                audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), pQuery->computePropagation( _primaryListenerPosition, pEmitter->_lastAudioPosition.value_or( float3{} ) ) );
+                // 자리는 방금 `updateEmitters` 가 같은 순서로 채운 칸이다
+                audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), pQuery->computePropagation( _primaryListenerPosition, _listEmitterMotion[index]._position ) );
             }
             _occlusionCursor = ( _occlusionCursor + checkCount ) % emitterCount;
         }
