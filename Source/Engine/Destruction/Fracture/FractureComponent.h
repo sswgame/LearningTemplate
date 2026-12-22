@@ -55,8 +55,6 @@ namespace sw
         FractureComponent();
         ~FractureComponent() override = default;
 
-        /** @brief 파쇄 에셋 경로를 바꿉니다. 다음 물리 프레임에 읽으며, 쪼갠 뒤에는 현재 조각을 유지합니다. */
-        void setFracturePath( string_view path );
         /** @brief 현재 쓰는(또는 쓸) 경로를 반환합니다. 비었으면 오브젝트 메시 옆 경로입니다. 없으면 빈 문자열입니다. */
         string resolveFracturePath() const;
 

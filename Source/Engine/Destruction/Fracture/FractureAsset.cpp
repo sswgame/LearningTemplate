@@ -2,6 +2,7 @@
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
@@ -206,6 +207,16 @@ namespace sw
         if ( expectedVertex != _listVertex.size() )
         {
             context.addError( "FractureAsset.Invalid", "vertex list longer than the pieces" );
+            return;
+        }
+        const bool bNonFiniteShape = _boundsMin.isFinite() == false || _boundsMax.isFinite() == false ||
+                                     ContainerUtil::containsIf( _listHullPoint, []( const float3& point )
+        { return point.isFinite() == false; } ) ||
+                                     ContainerUtil::containsIf( _listVertex, []( const MeshVertex& vertex )
+        { return vertex.getPosition().isFinite() == false; } );
+        if ( bNonFiniteShape )
+        {
+            context.addError( "FractureAsset.Invalid", "non-finite bounds, vertex or hull point" );
             return;
         }
         for ( const uint8 slot : _listTriangleSlot )

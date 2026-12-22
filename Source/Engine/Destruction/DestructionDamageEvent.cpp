@@ -11,6 +11,11 @@
 
 namespace sw
 {
+    bool DestructionDamageEvent::isFinite() const
+    {
+        return _position.isFinite() && _direction.isFinite() && MathUtil::isFinite( _strain ) && MathUtil::isFinite( _radius ) && MathUtil::isFinite( _impulse );
+    }
+
     void DestructionDamageEvent::computeLeafStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> listLeafGroup,
                                                     vector<DestructionLeafStrain>& outListStrain )
     {

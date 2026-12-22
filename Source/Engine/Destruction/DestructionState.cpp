@@ -222,8 +222,7 @@ namespace sw
 
     optional<uint32> DestructionState::findGroupIndex( uint32 groupID ) const
     {
-        const auto found = std::lower_bound( _listGroup.begin(), _listGroup.end(), groupID, []( const auto& group, uint32 id )
-        { return group._id < id; } );
+        const auto found = VectorUtil::lowerBoundBy<&DestructionGroup::_id>( _listGroup, groupID );
         if ( found == _listGroup.end() || found->_id != groupID )
             return nullopt;
         return static_cast<uint32>( found - _listGroup.begin() );
@@ -277,6 +276,7 @@ namespace sw
             ++outChange._brokenLinkCount;
         }
         _listLeafAnchored[leaf] = SW_FALSE;
+        _listNodeBroken[leaf]   = SW_TRUE; // 잎 노드 번호는 잎 번호와 같다
     }
 
     bool DestructionState::breakNode( uint32 node, DestructionChange& outChange )
@@ -754,8 +754,7 @@ namespace sw
     {
         using Internal = DestructionStateInternal;
         // NaN 변형은 `<= 0` 거름과 `after < threshold` 를 모두 지나 노드를 가르고 `_listNodeStrain` 에 영구히 남는다.
-        const bool bFiniteEvent = MathUtil::isFinite( event._strain ) && MathUtil::isFinite( event._radius ) && event._position.isFinite();
-        if ( _pGraph == nullptr || bFiniteEvent == false )
+        if ( _pGraph == nullptr || event.isFinite() == false )
             return false;
         const FractureGraph& graph = *_pGraph;
         ++_eventCount;
@@ -805,7 +804,6 @@ namespace sw
                 continue;
             if ( data.isLeaf() )
             {
-                _listNodeBroken[current._node] = SW_TRUE;
                 ++outChange._brokenNodeCount;
                 severLeaf( current._node, outChange );
                 continue;

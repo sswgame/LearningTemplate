@@ -47,6 +47,9 @@ namespace sw
         uint32                _groupID{ 0 };            ///< 이 그룹의 잎만 맞는다(떨어져서 다른 곳에 있는 덩어리를 맞힌 경우). 0 이면 모든 잎이 대상이다.
         DestructionDamageKind _kind{ DestructionDamageKind::Point };
 
+        /** @brief 실수 칸이 모두 유한한지입니다. NaN · 무한은 상태와 속도에 그대로 번지므로 적용하기 전에 거절합니다. */
+        bool isFinite() const;
+
         // 피해 계산 도우미입니다. 전부 static 입니다.
         /**
          * @brief 사건이 잎마다 주는 변형을 @p outListStrain 에 채웁니다(잎 번호 순이고 0 은 뺍니다). 반경 안은 선형 감쇠 `1 - 거리 / 반경` 을 쓰고, 반경이 0 이면

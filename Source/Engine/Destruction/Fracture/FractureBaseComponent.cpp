@@ -145,19 +145,6 @@ namespace sw
             }
             static constexpr FormatDesc kStateFormat{ "FRST" };
 
-            /// `_listRuntime` 은 그룹 번호 오름차순이다(그룹 변경 뒤 정렬, 복원은 상태의 오름차순 그룹 순서). 그 순서로 이분 탐색한다 — 사건 · 충돌마다 부르는 곳이라 선형이면 그룹 수만큼 든다.
-            static bool isGroupBefore( const FractureGroupState& lhs, const FractureGroupState& rhs ) { return lhs._groupID < rhs._groupID; }
-
-            template <class TList>
-            static auto* findSortedRuntime( TList& list, uint32 groupID )
-            {
-                SW_ASSERT( std::is_sorted( list.begin(), list.end(), &isGroupBefore ) );
-                const auto it = std::lower_bound( list.begin(), list.end(), groupID, []( const FractureGroupState& runtime, uint32 id )
-                { return runtime._groupID < id; } );
-                using Runtime = std::remove_reference_t<decltype( *it )>;
-                return ( it != list.end() && it->_groupID == groupID ) ? &*it : static_cast<Runtime*>( nullptr );
-            }
-
             static constexpr uint32   kBakeAfterStillFrames = 30;
             static constexpr Duration kSpawnGraceTime       = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
             /// 미리 짓기 예산을 다시 채우는 창이다. 한 프레임(60 Hz 16.7 ms · 240 Hz 4.2 ms)보다 짧아 보통 프레임마다 채워지고, 아주 빠른 프레임에서는 몇 프레임에 한 번이 된다.
@@ -486,25 +473,6 @@ namespace sw
         queuePending( std::move( pending ) );
     }
 
-    bool FractureBaseComponent::applyRaycastDamage( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 strain,
-                                                    float32 impulse, float3* pOutPoint )
-    {
-        IPhysicsScene3D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        if ( pScene == nullptr )
-            return false;
-        PhysicsCastHit3D hit;
-        if ( pScene->raycast( origin, direction.normalize(), maxDistance, PhysicsQueryFilter{}, hit ) == false )
-            return false;
-        GameObject*            pObject   = manager.findGameObjectByID( hit._userData );
-        FractureBaseComponent* pFracture = pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr;
-        if ( pFracture == nullptr )
-            return false;
-        if ( pOutPoint != nullptr )
-            *pOutPoint = hit._point;
-        pFracture->applyPointDamageAtWorld( hit._point, direction.normalize(), strain, impulse, hit._body );
-        return true;
-    }
-
     void FractureBaseComponent::handleCollisionBegin( const CollisionInfo& collision )
     {
         const bool bIgnoreCollision = _bAuthority == false || _bStateReady == SW_FALSE || collision._impulse <= getProfile()._impact._minImpulse;
@@ -694,7 +662,11 @@ namespace sw
             _listPiecePose[leaf] = FractureRenderUnits::makeBoneTransform( _asset->_graph._listNode[leaf]._centroid, quaternion::Identity, float3{}, 1.0f );
         }
         _listLeafStaticBody.assign( _asset->getPieceCount(), PhysicsBodyHandle{} );
-        _eventLog._seed = _seed;
+        // 다시 시작한 상태는 사건 0 번부터다 — 앞 상태의 기록이 남으면 사건 번호가 어긋난다.
+        _eventLog._listEvent.clear();
+        _eventLog._firstEvent = 0;
+        _eventLog._seed       = _seed;
+        _listEventGroupPose.clear();
         _bStateReady    = SW_TRUE;
         _leafShapeScale = 0.0f;
         prepareLeafShapes( scale );
@@ -849,22 +821,37 @@ namespace sw
                 _bPoseDirty = SW_TRUE;
             }
         }
-        _listEventGroupPose.push_back( makeEventGroupPose( pHit, getManagerWorldOrigin() ) );
-        DestructionChange change;
+        const optional<FractureGroupPose> eventPose = makeEventGroupPose( pHit, getManagerWorldOrigin() ); // 적용 전 자세
+        DestructionChange                 change;
         // 흩기 시드는 상태의 사건 수다. 스냅샷을 받은 쪽은 기록이 짧아도 서버와 같은 번호가 된다.
         const uint32 eventIndex = _state.getEventCount();
         const bool   bChanged   = _state.applyDamage( event, change );
-        _eventLog._listEvent.push_back( event );
+        if ( _state.getEventCount() == eventIndex )
+            return;        // 상태가 거절했다(유한하지 않은 사건) — 번호가 없으니 기록하지 않는다
+        if ( _bAuthority ) // 기록은 보내는 쪽(서버)만 읽는다
+            recordEvent( event, eventPose );
         recordRecentStateHash();
         if ( bChanged == false )
             return;
         if ( _bFractured == SW_FALSE )
         {
-            if ( change.hasGroupChange() == false )
+            if ( change.hasGroupChange() == false || activate( physics ) == false )
                 return;
-            activate( physics );
         }
         applyGroupChange( physics, change, &event, eventIndex );
+    }
+
+    void FractureBaseComponent::recordEvent( const DestructionDamageEvent& event, const optional<FractureGroupPose>& eventPose )
+    {
+        if ( _eventLog._listEvent.size() >= FractureNetworkSync::kMaxLoggedEvents )
+        {
+            constexpr size_t kDropCount = FractureNetworkSync::kMaxLoggedEvents / 2;
+            _eventLog._listEvent.erase( _eventLog._listEvent.begin(), _eventLog._listEvent.begin() + kDropCount );
+            _listEventGroupPose.erase( _listEventGroupPose.begin(), _listEventGroupPose.begin() + kDropCount );
+            _eventLog._firstEvent += static_cast<uint32>( kDropCount );
+        }
+        _eventLog._listEvent.push_back( event );
+        _listEventGroupPose.push_back( eventPose );
     }
 
     // --- 쪼갠 상태 -----------------------------------------------------------------------------------------------------------------
@@ -878,19 +865,13 @@ namespace sw
         _leafShapeScale = scale;
     }
 
-    uint32 FractureBaseComponent::getPendingLeafShapeCount() const
-    {
-        const FractureLeafShapeManager* pLeafShapes = _physics != nullptr ? _physics->getLeafShapes() : nullptr;
-        return pLeafShapes != nullptr ? pLeafShapes->getPendingCount() : 0;
-    }
-
-    void FractureBaseComponent::activate( ScenePhysicsSubsystem& /*physics*/ )
+    bool FractureBaseComponent::activate( ScenePhysicsSubsystem& /*physics*/ )
     {
         GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || _physics == nullptr )
-            return;
+            return false;
         if ( readObjectPose( _objectPosition, _objectRotation, _objectScale ) == false )
-            return; // 배율 0 — 조각 자리를 정할 수 없다(`readWorldPose` 가 알렸다)
+            return false; // 배율 0 — 조각 자리를 정할 수 없다(`readWorldPose` 가 알렸다)
 
         // 오브젝트의 온전한 메시와 강체를 넘겨받는다. 메시는 숨기고, 바디는 새 조각 바디와 겹치지 않게 지금 끄며, 컴포넌트도 끈다.
         MeshComponent* pMesh = pOwner->getComponent<MeshComponent>();
@@ -932,6 +913,7 @@ namespace sw
         _renderUnits.create( *pOwner, *_asset, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
         _bFractured = SW_TRUE;
         _bPoseDirty = SW_TRUE;
+        return true;
     }
 
     void FractureBaseComponent::removeGroupRuntimes( const DestructionChange& change, vector<PhysicsBodyHandle>& outListDestroy, vector<FractureGroupState>& outListRemoved )
@@ -975,8 +957,14 @@ namespace sw
         float32 falloff = 1.0f;
         if ( event._kind == DestructionDamageKind::Radial && event._radius > 0.0f )
             falloff = MathUtil::max( 0.0f, 1.0f - float3::getDistance( center, event._position ) / event._radius );
-        const float32 mass = groupMass * _objectScale * _objectScale * _objectScale;
+        const float32 mass = groupMass * computeVolumeScale();
         return float3::transform( push, runtime._rotation ) * ( event._impulse * falloff / MathUtil::max( mass, 1.0f ) );
+    }
+
+    float32 FractureBaseComponent::computeVolumeScale() const
+    {
+        const float32 area = _objectScale * _objectScale; // 2D 의 부피는 넓이다
+        return uses2DPhysics() ? area : area * _objectScale;
     }
 
     void FractureBaseComponent::createGroupRuntime( const DestructionGroup& group, bool bFirst, const vector<FractureGroupState>& listRemoved, const DestructionDamageEvent* pEvent,
@@ -1084,7 +1072,7 @@ namespace sw
 
     void FractureBaseComponent::spawnGroup( FractureGroupState& inoutRuntime, const DestructionGroup& group, const float3& linearVelocity, const float3& angularVelocity )
     {
-        const float32  cube = uses2DPhysics() ? _objectScale * _objectScale : _objectScale * _objectScale * _objectScale;
+        const float32  volumeScale = computeVolumeScale();
         vector<uint32> listLeaf;
         float32        volume = 0.0f;
         for ( const uint32 node : group._listNode )
@@ -1096,7 +1084,7 @@ namespace sw
                 listLeaf.push_back( leaf );
             }
         }
-        inoutRuntime._volume                = volume * cube;
+        inoutRuntime._volume                = volume * volumeScale;
         inoutRuntime._spawnOrder            = _nextSpawnOrder++;
         const bool                   bChunk = inoutRuntime._volume >= getProfile()._debris._keepCollisionVolume;
         const ScenePhysicsSubsystem* pScene = getScenePhysics();
@@ -1343,14 +1331,15 @@ namespace sw
         return nullopt;
     }
 
+    // `_listRuntime` 은 그룹 번호 오름차순이다(그룹 변경 뒤 정렬, 복원은 상태의 오름차순 그룹 순서) — 사건 · 충돌마다 부르는 곳이라 이분 탐색한다.
     FractureGroupState* FractureBaseComponent::findRuntime( uint32 groupID )
     {
-        return FractureComponentBaseInternal::findSortedRuntime( _listRuntime, groupID );
+        return VectorUtil::findSortedBy<&FractureGroupState::_groupID>( _listRuntime, groupID );
     }
 
     const FractureGroupState* FractureBaseComponent::findRuntime( uint32 groupID ) const
     {
-        return FractureComponentBaseInternal::findSortedRuntime( _listRuntime, groupID );
+        return VectorUtil::findSortedBy<&FractureGroupState::_groupID>( _listRuntime, groupID );
     }
 
     uint32 FractureBaseComponent::getDynamicBodyCount() const
@@ -1369,16 +1358,6 @@ namespace sw
         for ( const PhysicsBodyHandle& body : _listLeafStaticBody )
         {
             count += body.isValid() ? 1u : 0u;
-        }
-        return count;
-    }
-
-    uint32 FractureBaseComponent::getDebrisGroupCount() const
-    {
-        uint32 count = 0;
-        for ( const FractureGroupState& runtime : _listRuntime )
-        {
-            count += ( runtime._bAnchored == SW_FALSE && runtime._bGone == SW_FALSE ) ? 1u : 0u;
         }
         return count;
     }
@@ -1620,8 +1599,8 @@ namespace sw
         const bool                      bIntact   = listGroup.size() == 1 && listGroup[0]._id == 1;
         if ( bIntact && _bFractured == SW_FALSE )
             return;
-        if ( _bFractured == SW_FALSE )
-            activate( physics );
+        if ( _bFractured == SW_FALSE && activate( physics ) == false )
+            return;
 
         // 그룹 런타임을 모두 해제하고 스냅샷의 그룹마다 다시 생성한다(정적 잎 바디는 `syncStaticBodies` 가 맞춘다).
         vector<PhysicsBodyHandle> listDestroy;
@@ -1630,13 +1609,6 @@ namespace sw
             releaseGroupRuntime( runtime, listDestroy );
         }
         _listRuntime.clear();
-        // 그룹마다 자세를 선형으로 찾지 않도록 번호로 한 번 색인한다(같은 번호가 겹치면 뒤의 것이 이긴다 — 옛 선형 탐색과 같다).
-        unordered_map<uint32, const FractureGroupPose*> mapPoseOfGroup;
-        mapPoseOfGroup.reserve( listPose.size() );
-        for ( const FractureGroupPose& pose : listPose )
-        {
-            mapPoseOfGroup[pose._groupID] = &pose;
-        }
         for ( const DestructionGroup& group : listGroup )
         {
             FractureGroupState runtime;
@@ -1646,8 +1618,7 @@ namespace sw
             runtime._bAnchored = group._bAnchored;
             if ( runtime._bAnchored == SW_FALSE )
             {
-                const auto               itPose = mapPoseOfGroup.find( group._id );
-                const FractureGroupPose* pPose  = itPose != mapPoseOfGroup.end() ? itPose->second : nullptr;
+                const FractureGroupPose* pPose = VectorUtil::findSortedBy<&FractureGroupPose::_groupID>( listPose, group._id ); // 읽기가 오름차순을 보장한다
                 if ( pPose != nullptr && pPose->_bGone == SW_TRUE )
                 {
                     runtime._bGone = SW_TRUE;
