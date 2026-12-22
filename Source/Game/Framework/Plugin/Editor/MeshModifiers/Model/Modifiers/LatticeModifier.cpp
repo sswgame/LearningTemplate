@@ -345,6 +345,13 @@ namespace sw::editor
         return LatticeModifierInternal::makeIndex( indexX, indexY, indexZ, _countX, _countY );
     }
 
+    void LatticeModifier::setControlPoint( int32 index, const float3& normalizedPosition )
+    {
+        if ( index < 0 || getControlPointCount() <= index )
+            return;
+        _listControlPoint[static_cast<size_t>( index )] = normalizedPosition;
+    }
+
     float3 LatticeModifier::getIdentityControlPoint( int32 index ) const
     {
         int32 indexX = 0;

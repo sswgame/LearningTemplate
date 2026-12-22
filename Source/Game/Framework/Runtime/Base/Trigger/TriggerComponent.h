@@ -120,6 +120,8 @@ namespace sw
         [[nodiscard]] virtual bool onVolumeActivated( const GameObject& activator );
         /** @brief 몸(상대 트리거가 아닌 것)이 겹침에서 나갔습니다(Godot `Area3D.body_exited`). 태그 · 한 번 · 판정 자리로 거르지 않는다. 바탕은 아무것도 하지 않는다. */
         virtual void onBodyExited( const GameObject& /*other*/ ) {}
+        /** @brief 태그를 정하고 발동 기록을 지웁니다. 파생의 `configure` 가 부릅니다. */
+        void resetActivation( TagID activatorTag );
         /**
          * @brief 진행 플래그(`_progressFlag` 가 있을 때만 부른다)를 적을 곳입니다. 바탕은 판 상태(세션)이고, 플레이어별 기록을 고르는 파생이 덮는다.
          * @param pActivator 들어온 활성자입니다. nullptr 이면 활성자 없이 묻는 것(`hasFired`)이다 — 플레이어별 기록은 이때 nullptr 을 돌려준다.

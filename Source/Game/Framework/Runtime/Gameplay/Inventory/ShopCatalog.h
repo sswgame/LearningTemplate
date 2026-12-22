@@ -98,7 +98,8 @@ namespace sw
         PROPERTY( Min = 0, Required )
         int32 _buybackLimit{ 0 }; ///< 되사기 목록에 남기는 판매 수(넘치면 오래된 것부터 버린다). 필수 — 0 이면 판 아이템은 사라진다(WoW 상인은 12)
 
-        bool isRefusedCategory( const hashed_string& category ) const;
+        const ShopStockDef* findStock( const hashed_string& itemID ) const;
+        bool                isRefusedCategory( const hashed_string& category ) const;
     };
 } // namespace sw
 

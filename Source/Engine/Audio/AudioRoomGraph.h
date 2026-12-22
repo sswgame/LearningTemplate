@@ -51,6 +51,8 @@ namespace sw
         uint32 findRoom( const float3& point ) const;
         /** @brief 방 수입니다. */
         uint32 getRoomCount() const { return static_cast<uint32>( _listRoom.size() ); }
+        /** @brief 포털 수입니다. */
+        uint32 getPortalCount() const { return static_cast<uint32>( _listPortal.size() ); }
 
         /** @brief 리스너 → 에미터의 가림(0 = 같은 방이거나 열린 길, 1 = 길이 없음)과, 문을 돌아 오는 길이면 겉보기 위치 · 회절입니다. */
         AudioPropagation computePropagation( const float3& listener, const float3& emitter ) const override;

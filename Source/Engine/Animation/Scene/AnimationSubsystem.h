@@ -709,6 +709,8 @@ namespace sw
         void setLODViewPosition( const float3& position );
         /** @brief 주 시점 위치를 지웁니다. */
         void clearLODViewPosition() { _bHasLODViewPosition = SW_FALSE; }
+        /** @brief 주 시점 위치를 찾습니다. 정하지 않았으면 비어 있습니다. */
+        [[nodiscard]] optional<float3> findLODViewPosition() const;
 
     private:
         /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */

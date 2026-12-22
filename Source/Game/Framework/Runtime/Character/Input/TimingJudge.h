@@ -45,6 +45,7 @@ namespace sw
         float32             _offset{ 0.0f };     ///< 누른 시각 - 목표 시각. 음수면 이르다
 
         bool isHit() const { return _pWindow != nullptr; }
+        bool isEarly() const { return _offset < 0.0f; }
     };
 } // namespace sw
 

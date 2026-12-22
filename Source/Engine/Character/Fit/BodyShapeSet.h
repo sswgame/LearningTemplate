@@ -202,7 +202,10 @@ namespace sw
          * @details 아이템은 뼈가 아니라 채널 이름(`Bust.Compression`)에 값을 적는다. 채널을 본 · 모프로 옮기는 매핑은 스켈레톤마다 이 파일이 가진다 —
          *          같은 아이템이 사람 · 작은 몸 · 짐승 스켈레톤에 그대로 맞는다. 매핑도 선언도 없는 채널은 오류다(조용히 건너뛰지 않는다).
          */
-        bool isUnsupported( const hashed_string& axis ) const;
+        bool                         isUnsupported( const hashed_string& axis ) const;
+        const vector<hashed_string>& getUnsupported() const { return _listUnsupported; }
+        /** @brief 발 들림 축 이름입니다(`footLiftAxis`). 비어 있으면 없다. */
+        const hashed_string& getFootLiftAxis() const { return _params._footLiftAxis; }
         /** @brief 축 값들에서 발 들림(m)을 구합니다. 발 들림 축이 없으면 0, 값이 없으면 그 축의 기본값이고 범위로 묶습니다. */
         float32 computeFootLift( vector_reference<const BodyShapeValue> listValue ) const;
         /**

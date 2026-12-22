@@ -160,6 +160,8 @@ namespace sw
         hashed_string computeRank() const;
         /** @brief 노트가 판정선 위로 떨어진 거리를 반환합니다(전역 오프셋과 설정의 스크롤 방식을 반영합니다). */
         float32 computeNoteY( float32 noteBeat, float32 now, float32 hiSpeed ) const;
+        /** @brief 등급의 판정 수를 반환합니다. */
+        int32 findGradeCount( const hashed_string& grade ) const;
 
         /** @brief 판의 결과입니다. `Win` 은 모든 판정이 끝났고 라이프가 남았다, `Lose` 는 라이프가 0 이 되어 더 판정하지 않는다. */
         MatchResult                      getState() const { return _state; }

@@ -36,6 +36,13 @@ namespace sw::editor
             pPopup->close();
     }
 
+    void EditorPopupSubsystem::togglePopup( string_view id )
+    {
+        EditorPopup* pPopup = findPopup( id );
+        if ( pPopup != nullptr )
+            pPopup->toggle();
+    }
+
     bool EditorPopupSubsystem::isPopupOpen( string_view id ) const
     {
         for ( const EditorPopupEntry& entry : _listPopup )

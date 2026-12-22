@@ -214,6 +214,8 @@ namespace sw
         void pauseMusic();
         /** @brief 일시정지된 배경음악을 멈춘 자리에서 재개합니다. */
         void resumeMusic();
+        /** @brief 마지막으로 요청된 배경음악 경로입니다. 재생 중이 아니면 비어 있습니다. 요청 시점에 정해집니다. */
+        string getMusicPath() const { return _musicPath; }
 
         /** @brief 믹서 그래프를 에셋에서 읽어 교체합니다(게임이 자기 그래프를 쓸 때). 읽기나 검사에 실패하면 false 를 반환하고 현재 그래프를 그대로 씁니다. */
         [[nodiscard]] bool loadMixer( const AssetID& assetID );

@@ -175,11 +175,15 @@ namespace sw
         AIDirectorIntensityModel&        getBuiltinIntensityModel() { return _builtinModel; }
         const IAIDirectorIntensityModel& getIntensityModel() const;
         const AIDirectorProfile*         getProfile() const { return _pProfile; }
-        hashed_string                    getPhase() const;
-        int32                            getPhaseIndex() const { return _phaseIndex; }
-        float32                          getPhaseTime() const { return _phaseTime; }
-        float32                          getTime() const { return _time; }
-        float32                          getIntensity() const { return _intensity; }
+        const SpawnTable*                getSpawnTable() const { return _pSpawnTable; }
+        const SpawnDirector&             getSpawnDirector() const { return _spawnDirector; }
+        /** @brief 풀마다의 상태입니다. 칸은 프로필의 풀 순서(`AIDirectorProfile::getPools`)와 같습니다. */
+        const vector<AIDirectorPoolState>& getPoolStates() const { return _listPoolState; }
+        hashed_string                      getPhase() const;
+        int32                              getPhaseIndex() const { return _phaseIndex; }
+        float32                            getPhaseTime() const { return _phaseTime; }
+        float32                            getTime() const { return _time; }
+        float32                            getIntensity() const { return _intensity; }
         /** @brief 페이싱이 시작 단계로 돌아온 횟수입니다. 판의 "몇 번째 파도"에 해당합니다. */
         int32                         getCycle() const { return _cycle; }
         float32                       getPoolBudget( int32 poolIndex ) const;

@@ -65,6 +65,7 @@ namespace sw
 
         size_t getCount() const { return _listSnapshot.size(); }
         size_t getByteCount() const { return _byteCount; }
+        uint32 getIntervalTicks() const { return _intervalTicks; }
 
     private:
         vector<KeySnapshot> _listSnapshot; ///< 틱 오름차순

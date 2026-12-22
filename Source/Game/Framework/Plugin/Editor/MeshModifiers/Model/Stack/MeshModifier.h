@@ -87,6 +87,8 @@ namespace sw::editor
 
         /** @brief 기준 공간 점을 모디파이어 공간으로 옮깁니다. */
         float3 toModifierSpace( const float3& point ) const;
+        /** @brief 모디파이어 공간 점을 기준 공간으로 돌려놓습니다. */
+        float3 toBaseSpace( const float3& modifierPoint ) const;
         /** @brief 기준 공간 방향을 모디파이어 공간으로 옮깁니다(평행 이동 없음). */
         float3 toModifierDirection( const float3& direction ) const;
         /** @brief 모디파이어 공간 방향을 기준 공간으로 돌려놓습니다. */
@@ -529,6 +531,8 @@ namespace sw::editor
         void setScalar( uint32 paramIndex, float32 value );
         /** @brief 벡터 값을 선언 범위로 잘라 넣습니다. */
         void setVector3( uint32 paramIndex, const float3& value );
+        /** @brief 선형 곡선 키를 넣습니다. x 는 [0,1] 로 자르고 x 순서로 정렬합니다(보간 · 접선을 정하려면 `setParamValue`). */
+        void setCurveKeys( uint32 paramIndex, const vector<float2>& listKey );
         /** @brief 수 목록을 넣습니다. 원소는 선언 범위로 자르고, 길이는 `getSafeStride` 의 배수로 자릅니다. */
         void setNumberList( uint32 paramIndex, const vector<float32>& listNumber );
         /** @brief 참조 · 경로 글을 넣습니다. */

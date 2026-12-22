@@ -232,6 +232,14 @@ namespace sw
         return pDef;
     }
 
+    void AbilityCatalog::clearDefinitions()
+    {
+        _effects.clear();
+        _abilities.clear();
+        _abilitySets.clear();
+        _cues.clear();
+    }
+
     const AbilityPresentationDef* AbilityCatalog::findCue( TagID cueTag ) const
     {
         if ( cueTag.isValid() == false || _cues.isEmpty() )

@@ -107,9 +107,22 @@ namespace sw
         _appliedIterationCount = count;
     }
 
+    void ClothComponent::setPinMode( ClothPinMode pinMode )
+    {
+        _pinMode = pinMode;
+        requestRebuild();
+    }
+
     void ClothComponent::setLayer( const hashed_string& layer )
     {
         _layer = layer;
+        requestRebuild();
+    }
+
+    void ClothComponent::setPinBones( const vector<hashed_string>& listBoneName )
+    {
+        _listPinBone           = listBoneName;
+        _bPinBoneErrorReported = SW_FALSE;
         requestRebuild();
     }
 

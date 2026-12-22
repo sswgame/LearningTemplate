@@ -196,6 +196,7 @@ namespace sw
         bool isScanning() const { return _scanPendingCount > 0; }
         /** @brief 맡긴 저장(상태 슬롯 쓰기)이 아직 끝나지 않았으면 true 입니다. */
         bool                 isSaving() const { return _saveRequest.isActive(); }
+        AutosaveTrigger      getPendingTrigger() const { return _pendingTrigger; }
         const hashed_string& getLastCheckpointID() const { return _lastCheckpointID; }
         uint32               getSaveCount() const { return _saveCount; }
         const AutosaveRules& getSettings() const { return _settings; }

@@ -329,6 +329,16 @@ namespace sw
         return iter != _mapAvatar.end() ? &iter->second : nullptr;
     }
 
+    const HubAvatar* HubSimulation::findAvatarByAccount( uint64 accountID ) const
+    {
+        for ( const auto& entry : _mapAvatar )
+        {
+            if ( entry.second._accountID == accountID )
+                return &entry.second;
+        }
+        return nullptr;
+    }
+
     const HubPlacementState* HubSimulation::findPlacement( uint32 placementID ) const
     {
         const bool bInRange = placementID >= kPlacementIDBase && placementID - kPlacementIDBase < static_cast<uint32>( _listPlacement.size() );

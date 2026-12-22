@@ -290,6 +290,13 @@ namespace sw
         _bHasLODViewPosition = SW_TRUE;
     }
 
+    optional<float3> AnimationSubsystem::findLODViewPosition() const
+    {
+        if ( _bHasLODViewPosition == SW_FALSE )
+            return nullopt;
+        return _lodViewPosition;
+    }
+
     void AnimationSubsystem::setCrowdSettings( const AnimationCrowdSettings& settings )
     {
         _crowd.setSettings( settings );

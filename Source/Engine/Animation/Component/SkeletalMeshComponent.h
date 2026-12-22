@@ -168,7 +168,8 @@ namespace sw
         void holdUntilAnimationAssetsReady() { holdAppearanceUntilReady(); }
 
         /** @brief 포즈를 만드는 주기(프레임 수)입니다. 1 이면 매 프레임입니다. */
-        void setUpdateRateDivisor( uint32 divisor );
+        void   setUpdateRateDivisor( uint32 divisor );
+        uint32 getUpdateRateDivisor() const { return _updateRateDivisor; }
         /** @brief 화면에 보이는지 알려 주는 훅입니다(가시성 판정 쪽이 부르며, 기본은 보임입니다). */
         void setVisibleHint( bool bVisible ) { _bVisibleHint = bVisible ? SW_TRUE : SW_FALSE; }
         bool isVisibleHint() const { return _bVisibleHint == SW_TRUE; }

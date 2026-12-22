@@ -178,6 +178,11 @@ namespace sw::editor
         return toModifierDirection( point - _center );
     }
 
+    float3 MeshModifierGizmo::toBaseSpace( const float3& modifierPoint ) const
+    {
+        return toBaseDirection( modifierPoint ) + _center;
+    }
+
     float3 MeshModifierGizmo::toModifierDirection( const float3& direction ) const
     {
         // 회전 행렬의 역은 전치다
@@ -520,6 +525,19 @@ namespace sw::editor
             return;
         _listParamValue[paramIndex]._value = float3{ MathUtil::clamp( value._x, def._range._min, def._range._max ), MathUtil::clamp( value._y, def._range._min, def._range._max ),
                                                      MathUtil::clamp( value._z, def._range._min, def._range._max ) };
+    }
+
+    void MeshModifier::setCurveKeys( uint32 paramIndex, const vector<float2>& listKey )
+    {
+        if ( _listParamDef[paramIndex]._kind != MeshModifierParamKind::Curve )
+            return;
+        FloatCurve curve{};
+        curve._listKey.reserve( listKey.size() );
+        for ( const float2& key : listKey )
+        {
+            curve._listKey.push_back( MeshModifierInternal::makeLinearKey( key._x, key._y ) );
+        }
+        MeshModifierInternal::sanitizeCurve( curve, _listParamValue[paramIndex]._curve );
     }
 
     void MeshModifier::setNumberList( uint32 paramIndex, const vector<float32>& listNumber )

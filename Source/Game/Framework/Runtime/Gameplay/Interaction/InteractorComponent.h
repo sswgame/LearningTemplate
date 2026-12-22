@@ -77,10 +77,12 @@ namespace sw
         void setFacing2D( const float3& facing ) { _facing2D = facing; }
         /** @brief 공간을 바꿉니다. 플레이 중이면 공간 색인 층(`InteractableComponent::getSpatialLayer`)의 사용자도 옮깁니다(게임 스레드, 틱 밖). */
         void setSpace( InteractionSpace space );
+        void setEyeOffset( const float3& eyeOffset ) { _eyeOffset = eyeOffset; }
         /** @brief 누를 의도 버튼 이름을 정합니다. 코드로 만든 오브젝트 · 테스트가 시작 전에 부릅니다. 씬에 놓은 것은 PROPERTY 가 채웁니다. */
         void setInteractButton( const hashed_string& button ) { _interactButton = button; }
 
         const InteractionPrompt& getPrompt() const { return _prompt; }
+        GameObjectHandle         getFocus() const { return _focus; }
         float32                  getKeepDistanceScale() const { return _keepDistanceScale; }
         bool                     isInteracting() const { return _session.isActive(); }
         /** @brief 진행 중인 반응 단계가 지금 누를 때인지입니다(`InteractionSession::isReactionOpen`). */
