@@ -8,9 +8,12 @@
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief bindless 번호 한 칸이 어느 등록표에 살아 있는가입니다. SRV · UAV 표가 번호 공간 하나를 나눈다(DX12). */
+    ENUM()
     enum class RHIBindlessReadRegistry : uint8
     {
         Empty,

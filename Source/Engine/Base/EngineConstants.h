@@ -95,6 +95,7 @@ namespace sw
     };
 
     /** @brief 월드 자리를 내리는 평면입니다. 3D 는 XZ(위 = Y), 2D 는 XY(z = 0)입니다. 격자 · 경로 평면이 같은 값을 쓴다. */
+    ENUM()
     enum class WorldPlane : uint8
     {
         XZ = 0, ///< 3D 지면(y 가 높이). `NavGrid` 의 평면이다
@@ -162,6 +163,7 @@ namespace sw
      * @details `Component.h`(PCH 안)의 `AnimationNotifyInfo` 가 값으로 든다. 컴포넌트 모델 코어(층 5)는 Animation 폴더를 include 하지 않으므로 여기 둔다.
      *          구간 사이의 매 프레임(`Tick`)은 트랙이 아니라 구간을 열어 둔 쪽(알림 디스패치)이 센다. 트랙은 지나간 시각만 안다.
      */
+    ENUM()
     enum class AnimationNotifyPhase : uint8
     {
         Instant = 0,

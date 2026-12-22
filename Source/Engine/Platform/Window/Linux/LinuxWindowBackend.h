@@ -6,9 +6,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 리눅스에서 고른 창 계층입니다. */
+    ENUM()
     enum class LinuxWindowBackend : uint8
     {
         X11 = 0,

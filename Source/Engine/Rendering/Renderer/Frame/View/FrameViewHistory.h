@@ -11,12 +11,15 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
     struct RHITextureDesc;
 
     /** @brief 기록을 쓰는 패스가 쉰 프레임 뒤의 첫 프레임이 기록을 어떻게 하는지입니다. */
+    ENUM()
     enum class FrameViewHistoryIdleRule : uint8
     {
         Discard, ///< 버린다 — 화면 그림의 기록은 쉬는 동안 움직인 것의 옛 그림이 남는다(TAA · 볼륨 구름)
@@ -24,6 +27,7 @@ namespace sw
     };
 
     /** @brief 기록이 든 텍스처 수입니다. */
+    ENUM()
     enum class FrameViewHistoryLayout : uint8
     {
         Copy,     ///< 하나 — 패스가 출력을 끝에 복사한다. 읽는 것과 쓰는 것이 같은 텍스처다

@@ -8,6 +8,8 @@
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <initializer_list>
 
 namespace sw
@@ -24,6 +26,7 @@ namespace sw
      * @details 받는 종류는 다섯 백엔드의 생성 용도가 모두 허락하는 것만이다. 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없어 복사 원본이 될 수 없다.
      *          정점 버퍼(`Vertex`, 내용을 담아 만든 정적 버퍼) · 상수 · 인덱스 버퍼는 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `GPUVertex`). 간접 인자 용도(Vulkan INDIRECT_BUFFER · WebGPU Indirect)는 구조 버퍼에만 있다.
      */
+    ENUM()
     enum class RHIBufferKind : uint8
     {
         Constant,     ///< 통째로 묶는 상수 버퍼(`_sizeBytes`)

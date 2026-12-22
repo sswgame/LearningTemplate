@@ -19,6 +19,8 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CommandLine;
@@ -58,6 +60,7 @@ namespace sw
     };
 
     /** @brief 모듈 호스트가 모듈 라이브러리를 여는 방법입니다. 헤드리스 작업은 등록 줄에 적고, 보통 실행은 `ShadowCopy` 입니다(`CommandletRegistration::findModuleOpenMode`). */
+    ENUM()
     enum class ModuleOpenMode : uint8
     {
         ShadowCopy, ///< 섀도 복사본으로 연다. 도는 동안 원본(`Bin/Modules`)을 다시 짓고 갈아 끼울 수 있다(App · Server 의 보통 실행, 자식 App 을 띄워 기다리는 작업)
@@ -69,6 +72,7 @@ namespace sw
      * @details 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 글 수집 · 베이크)이 쿠킹본 정책(`-cooked-content`)에서 돌면 원본 뿌리(`raw/…`)를 못 읽고 템플릿 · 입력을 팩의 사본에서 읽는다.
      *          그래서 둘을 함께 주면 기동이 멈춘다(언리얼 커맨드릿도 쿠킹 데이터로 돌지 않는다).
      */
+    ENUM()
     enum class CommandletContent : uint8
     {
         Any,    ///< 콘텐츠 정책을 묻지 않는다(도움말 · 단위 테스트 · 문서 · 자식 App 을 띄우는 작업 · 팩만 다루는 작업)
@@ -106,6 +110,7 @@ namespace sw
     using CommandletRunFunction = bool ( * )( CommandletContext& context );
 
     /** @brief 헤드리스로 들어갈 때 누수 기준선을 잡을지입니다 — 기준선은 프로세스 전역이라 실제 기동 길(`runRequested`)만 잡는다. */
+    ENUM()
     enum class CommandletLeakBaseline : uint8
     {
         Capture, ///< 기동 길 — 기준선을 잡는다(`CommandletState::enterHeadless`)
@@ -113,6 +118,7 @@ namespace sw
     };
 
     /** @brief `CommandletRegistration::selectAndRun` 의 결과입니다. */
+    ENUM()
     enum class CommandletResult : uint8
     {
         NotRequested, ///< 청한 작업이 없다 — 보통 기동을 이어 간다

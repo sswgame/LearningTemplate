@@ -9,9 +9,12 @@
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 바이쿼드 형태입니다. */
+    ENUM()
     enum class AudioBiquadKind : uint8
     {
         LowPass = 0,

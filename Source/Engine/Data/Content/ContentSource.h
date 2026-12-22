@@ -10,9 +10,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 콘텐츠를 어디서 읽는가입니다. 호스트가 기동 때 한 번 고른다(`AssetManager::initializeSubsystem`). */
+    ENUM()
     enum class ContentSource : uint8
     {
         Cooked, ///< 쿠킹한 팩만 읽는다. 낱개 파일 · 소스(씬 XML · 셰이더 HLSL)를 읽지 않고, 쿠킹본이 없으면 오류다 — 배포 구성의 값

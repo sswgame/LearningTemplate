@@ -27,6 +27,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     enum class BuildTarget : uint8; // Core/Base/BuildTarget.h — 생성 쿠킹 표 헤더를 이 헤더의 모든 사용처에 끌어오지 않는다
@@ -38,6 +40,7 @@ namespace sw
      * @brief 콘텐츠 뿌리의 종류입니다. 뿌리 셋(폴더 · 종류 · id 도메인)의 표는 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` 하나다(생성 헤더 `ContentRoots.gen.h`, 파이썬 `asset_guid.py`).
      * @details 임포트 산출물은 따로 뿌리를 두지 않고 원본과 같은 상대 경로의 `Content/` 에 둔다(언리얼 .uasset 처럼 커밋한다). 산출물인지는 원본 `.meta` 의 산출물 표가 말한다(`AssetIdentityRules`).
      */
+    ENUM()
     enum class ContentRootKind : uint8
     {
         Authored,    ///< 사람이 적는 에셋과 임포트 산출물(`Content/`, 도메인 없는 맨 id)
@@ -52,6 +55,7 @@ namespace sw
      *          마운트 이름, 유니티 · Godot 의 설정에 적는 경로 이름). 표는 생성 헤더로 모든 구성에 구워 실행 때 빠질 수 없고, 줄이 빠지면 configure 가 멈춘다.
      *          배포 엔진도 푸는 역할은 Scratch · ImportSource 이고(작업 도메인 해석, 원본 id 를 로컬 전용으로 거르기), 나머지는 개발 · 에디터 코드만 묻는다.
      */
+    ENUM()
     enum class AssetDomainRole : uint8
     {
         Scratch,         ///< 실행이 쓰고 버리는 작업 도메인. 디스크 자리는 실행 뿌리 아래(`AssetPaths::getScratchFolderPath`)

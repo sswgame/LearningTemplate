@@ -50,6 +50,7 @@ namespace sw
      * @details 머티리얼이 고르는 값이라 머티리얼 쪽에 둔다(언리얼 `EMaterialShadingModel` 자리) — 렌더러를 짓지 않는 전용 서버 구성의 머티리얼 그래프 컴파일도 읽는다.
      *          머티리얼 그래프 Output 의 설정 ShadingModel 도 이 형식이다(MaterialGraphCompileResult::_shadingModel). 번호 표를 두 벌 두지 않는다.
      */
+    ENUM()
     enum class ShadingModelID : uint8
     {
         None                = SW_SHADING_MODEL_ID_NONE,
@@ -71,6 +72,7 @@ namespace sw
     static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
 
     /// @brief 머티리얼 프로퍼티 타입 종류입니다.
+    ENUM()
     enum class MaterialPropertyKind : uint8
     {
         Float,

@@ -33,6 +33,7 @@ namespace sw
     enum class ContentRootKind : uint8;
 
     /** @brief 콘텐츠 파일 하나가 정체성을 어디에 드는가입니다(`AssetIdentityRules::classify`). */
+    ENUM()
     enum class AssetIdentityKind : uint8
     {
         Skipped, ///< 정체성이 없는 파일(골든 · 출처 문서 · 도구 설정)
@@ -429,6 +430,7 @@ namespace sw
     };
 
     /** @brief 색인을 짓다 만난 결함의 종류입니다. */
+    ENUM()
     enum class AssetIdentityIssueKind : uint8
     {
         DuplicateGUID,   ///< 두 파일이 같은 GUID 를 든다(복사)

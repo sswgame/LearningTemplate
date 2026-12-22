@@ -37,6 +37,7 @@ namespace sw
      * @details 이름대로 물리 파이프라인 단계(언리얼의 ETickingGroup)를 뜻한다. 물리는 DuringPhysics 와 PostPhysics 사이에 한 번 step 한다.
      *          프레임 안에서 어느 단계가 무엇을 보는지는 프레임 단계 열거형 `SceneFrameStep`(`Engine/World/Object/GameObject/Tick/SceneFrameStep.h`) 한 곳에 있다.
      */
+    ENUM()
     enum class TickGroup : uint8
     {
         PrePhysics,    ///< 이른 업데이트 단계
@@ -59,6 +60,7 @@ namespace sw
      *          오브젝트 사이 순서는 그룹(`TickGroup`)이나 틱 선행 조건(`addTickPrerequisite`)으로 정한다.
      *          예: 래그돌 합성이 애니메이션 평가 뒤에 와야 하는 컴포넌트는 `registerSubTick( TickGroup::PrePhysics, id, TickPhase::Late )` 로 등록한다.
      */
+    ENUM()
     enum class TickPhase : uint8
     {
         Early    = 0,   ///< 선행 연산 (데이터 준비, 물리 전처리)
@@ -114,6 +116,7 @@ namespace sw
      *          있어야 하고, 순서만 필요한 간선(선행이 고친 자기 멤버를 직접 읽거나 그냥 뒤에 돌면 되는 규칙 틱)은 태스크 간선(`TaskHandle::runAfter`)으로
      *          충분하다 — 장벽 · 적용 없이 선행이 끝나는 대로 돈다. 언리얼은 쓰기가 즉시라 이 구분이 없다(틱 함수 간선 하나). 여기서는 대기 칸 때문에 고른다.
      */
+    ENUM()
     enum class TickPrerequisiteKind : uint8
     {
         OrderOnly,   ///< 선행이 먼저 끝나기만 하면 된다 — 같은 레벨 안의 태스크 간선
@@ -136,6 +139,7 @@ namespace sw
      *          `KeepWorld` 는 월드 위치를 유지하도록 로컬 값을 다시 계산한다. 에디터에서 부모를 바꾸거나 떼어 낼 때 쓴다.
      *          이때 `KeepRelative` 로 부모를 바꾸면 계층 창에서 끌어 놓은 오브젝트가 새 부모만큼 튄다.
      */
+    ENUM()
     enum class AttachRule : uint8
     {
         KeepRelative,
@@ -277,6 +281,7 @@ namespace sw
      * @brief 풀 반환 계약의 답입니다(`Component::resetToSpawnState`). 언리얼 Lyra 의 풀 반환 · 유니티 `IPoolable.OnReturn` 의 자리입니다.
      * @details 기본은 `Unsupported` 다 — 되돌리기를 구현하지 않은 컴포넌트가 붙은 프리팹은 풀(`PrefabPool`)이 받지 않는다(오류로 멈추고 매번 스폰으로 물러서지 않는다).
      */
+    ENUM()
     enum class SpawnStateReset : uint8
     {
         Unsupported = 0, ///< 되돌리기를 모른다 — 이 컴포넌트가 붙은 프리팹은 풀 정책으로 쓸 수 없다

@@ -76,6 +76,7 @@ namespace sw
     class Texture2D;
 
     /** @brief FrameRenderer 의 초기화와 파이프라인 상태를 나타냅니다. */
+    ENUM()
     enum class FrameRendererStatus : uint8
     {
         Uninitialized = 0, ///< initialize 를 아직 부르지 않았다.
@@ -89,6 +90,7 @@ namespace sw
      * @details 단계 이름은 언리얼 `FSceneViewExtension` 의 단계(BeginRenderViewFamily · PreRenderViewFamily_RenderThread)와 Godot RenderingServer 의 frame_pre_draw 자리를 따른다.
      *          모듈 확장(`IRenderExtension` · `FrameExtensionHost`)은 모듈이 내려갈 수 있는 상자 안 계약(커맨드 리스트를 주지 않는다)이라 엔진 기능은 이 표를 쓴다.
      */
+    ENUM()
     enum class FrameFeaturePhase : uint8
     {
         CreateDeviceResources,  ///< 셋업 — 패스 PSO 를 만든 뒤(첫 셋업 · 백버퍼 형식 변경 · 셰이더 리로드). 기능 PSO 를 짓는다

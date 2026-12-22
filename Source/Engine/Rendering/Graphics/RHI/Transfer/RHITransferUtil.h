@@ -15,6 +15,8 @@
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct RHITextureMipSpan;
@@ -25,6 +27,7 @@ namespace sw
      * @enum RHITransferWaitResult
      * @brief `RHITransferUtil` 의 대기가 끝난 이유입니다. 백엔드가 돌려주는 `AsyncLoadState` 에 "시간 초과" 를 끼워 넣지 않으려고 따로 둡니다.
      */
+    ENUM()
     enum class RHITransferWaitResult : uint8
     {
         Complete = 0, ///< 전송이 끝났다.

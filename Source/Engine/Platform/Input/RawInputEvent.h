@@ -16,6 +16,8 @@
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace ModifierKey
@@ -57,6 +59,7 @@ namespace sw
     } // namespace ModifierKey
 
     /** @brief 원시 입력 이벤트 종류입니다. */
+    ENUM()
     enum class RawInputEventKind : uint8
     {
         None = 0,
@@ -355,6 +358,7 @@ namespace sw
 namespace sw
 {
     /** @brief 선택 모드입니다. 순서가 없는 선택(씬 오브젝트 · 애셋 집합 · 유닛)에는 범위가 없어 `Extend` · `ExtendAdd` 가 `Add` 와 같다. */
+    ENUM()
     enum class SelectionMode : uint8
     {
         Replace = 0, ///< 기존 선택을 지우고 새로 선택
@@ -385,6 +389,7 @@ namespace sw
 namespace sw
 {
     /** @brief 가상 입력이 붙어 있는 동안 OS 입력을 어떻게 처리할지 정합니다. */
+    ENUM()
     enum class VirtualInputMode : uint8
     {
         Exclusive = 0, ///< OS 키, 마우스, 패드 이벤트와 패드 폴링, 창 포커스 이벤트, 커서 가두기를 무시합니다(테스트와 시나리오 기본).

@@ -40,6 +40,7 @@ namespace sw
      * @enum AnimationCrowdMode
      * @brief 유닛이 군중 공유에서 어느 상태인지 나타냅니다.
      */
+    ENUM()
     enum class AnimationCrowdMode : uint8
     {
         Own = 0,         ///< 공유를 켜지 않았다. 자기 사본 메시와 자기 포즈를 쓴다

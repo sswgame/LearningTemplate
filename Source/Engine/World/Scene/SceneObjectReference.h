@@ -29,6 +29,7 @@ namespace sw
     class TypeRegistry;
 
     /** @brief `SceneObjectReference::resolve` 의 결과입니다. */
+    ENUM()
     enum class SceneObjectResolveResult : uint8
     {
         Resolved = 0,    ///< 살아 있는 오브젝트를 찾았다

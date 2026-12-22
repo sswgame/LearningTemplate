@@ -8,6 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 생성 표의 한 줄입니다. */
@@ -45,6 +47,7 @@ namespace sw
     X( LipSyncImport )
 
 #define SW_COOKER_ID_ENUMERATOR( Name ) Name,
+    ENUM()
     enum class CookerID : uint8
     {
         SW_COOKER_ID_TABLE( SW_COOKER_ID_ENUMERATOR ) Count,

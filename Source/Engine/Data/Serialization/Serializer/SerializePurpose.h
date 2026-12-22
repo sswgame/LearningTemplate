@@ -5,6 +5,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -17,6 +19,7 @@ namespace sw
      *          | `RuntimeState` | 안 씀(파일에 있으면 로드 오류) | 씀 | 타입에 `SaveGame` 필드가 없으면 씀 |
      *          | `SaveGame` | 씀(`RuntimeState` 와 함께면 안 씀) | 씀 | 씀 |
      */
+    ENUM()
     enum class SerializePurpose : uint8
     {
         Authoring, ///< 저작 파일입니다(씬 · 프리팹 · 데이터 파일, 쿠킹, 에디터의 복사 · 복제 · 되돌리기)
@@ -30,6 +33,7 @@ namespace sw
      * @details 언리얼 `FArchive` 는 형식을 아카이브 종류로, `FJsonSerializer` 는 따로 둔 클래스로 가른다. 여기는 형식이 셋뿐이고 처리 순서가 같아 열거 인자 하나로 고른다.
      *          글을 돌려주는 입구(XML · JSON)에 `Binary` 를 주면 오류이고, 바이너리는 바이트 버퍼를 받는 오버로드로 간다.
      */
+    ENUM()
     enum class SerializeFormat : uint8
     {
         XML,    ///< 저작 원본의 기본 형식입니다

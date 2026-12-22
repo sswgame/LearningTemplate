@@ -19,6 +19,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AssetReadOrigin;
@@ -29,6 +31,7 @@ namespace sw
      * @enum XMLRootStatus
      * @brief `XMLReadUtil::loadRoot` · `parseRoot` 의 결과입니다.
      */
+    ENUM()
     enum class XMLRootStatus : uint8
     {
         Found,       ///< 루트 원소를 찾았다

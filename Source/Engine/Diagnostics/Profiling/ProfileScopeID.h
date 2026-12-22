@@ -6,6 +6,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 /**
  * @brief 외부 프로파일러 출력이 이 빌드에 컴파일되는지 나타냅니다. Shipping 에서는 0 입니다(계측 매크로가 출력을 묻지도 않는다).
  * @details `ProfileScopeID` 의 칸(`_pSite`)이 이 값으로 갈려 정의를 여기 둔다. 출력 헤더(`ProfilerBackend.h`)는 이 헤더를 포함해 같은 값을 본다.
@@ -28,6 +30,7 @@ namespace sw
      * @brief 구간의 시간을 잰 장치입니다. 그룹(`ProfileStatGroup`)이 들고, 그룹 없는 구간은 CPU 입니다. 에디터 프로파일러는 이 값으로 CPU · GPU 표를 가른다.
      * @details 닫힌 축이라 열거로 둔다. 무엇을 재는지(패스 · 프레임 합계 · 서비스)는 열린 축이라 등록 표의 그룹이 든다. 카운터는 쌓는 함수(`addCount`)가 따로 표시한다.
      */
+    ENUM()
     enum class ProfileDevice : uint8
     {
         CPU, ///< CPU 시간 구간(`SW_PROFILE_SCOPE`)과 카운터

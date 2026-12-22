@@ -20,11 +20,14 @@
 
 #include "Engine/Text/Localization/CultureInfo.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct TimeZoneInfo;
 
     /** @brief 인자 값의 종류입니다. */
+    ENUM()
     enum class TextArgumentKind : uint8
     {
         Text = 0,

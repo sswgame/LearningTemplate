@@ -12,6 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct MeshVertex;
@@ -19,6 +21,7 @@ namespace sw
     class TerrainHeightfield;
 
     /** @brief 청크의 네 변입니다. 이웃 LOD 배열의 순서입니다. */
+    ENUM()
     enum class TerrainChunkSide : uint8
     {
         West = 0, ///< x−

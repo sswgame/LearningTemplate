@@ -18,6 +18,8 @@
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <condition_variable>
 
 namespace sw
@@ -32,6 +34,7 @@ namespace sw
     };
 
     /** @brief 스풀 워커가 할 일의 종류입니다. */
+    ENUM()
     enum class TelemetrySpoolJobKind : uint8
     {
         Write = 0, ///< 줄을 덧붙이고 상한을 지키고 닫힌 파일을 올린다

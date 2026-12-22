@@ -82,6 +82,7 @@ namespace sw
      * @brief 에뮬 백엔드(DX11 · GL)의 컴퓨트 RW 텍스처 칸(u5..u7, 셰이더의 `g_SwRWSlot<n>`)입니다. 열거자 값이 셰이더가 받는 서수(`Bindless::loadRwTexture2D` 의 index)입니다.
      * @details 칸은 이 열거자로만 고른다(`EngineTextureRole` 과 같은 꼴). 이름은 `shaderslot::emulated::kRWTextureNames` 가 든다.
      */
+    ENUM()
     enum class ComputeRWTextureSlot : uint8
     {
         Slot0,
@@ -94,6 +95,7 @@ namespace sw
      * @brief 에뮬 백엔드(DX11 · GL)의 머티리얼 텍스처 칸(t16..t31, 셰이더의 `g_SwMaterialTex<n>`)입니다. 열거자 값이 머티리얼 데이터에 실리는 서수입니다.
      * @details 이름은 `shaderslot::emulated::kMaterialTextureNames` 가 든다(`ComputeRWTextureSlot` 과 같은 꼴). 칸 수는 binding_slots.hlsli 의 SW_MATERIAL_TEXTURE_SLOT_COUNT 다.
      */
+    ENUM()
     enum class MaterialTextureSlot : uint8
     {
         Slot0,
@@ -119,6 +121,7 @@ namespace sw
      * @brief 정적 샘플러 배열의 칸입니다(SW_SAMPLER_*, 비교 샘플러는 빠진다). 열거자 값이 셰이더가 고르는 샘플러 번호입니다(binding_slots.hlsli 4).
      * @details DX12 정적 샘플러의 선언 이름(`g_SwSampler<n>`)은 `shaderslot::kStaticSamplerNames` 가 든다. 값은 셰이더 번호 매크로가 정본이라 열거자에 그대로 적는다(`kEnumCount` 가 0 부터 이어짐을 전제로 하므로 아래 `kEnumCount<StaticSampler>` 단언이 본다).
      */
+    ENUM()
     enum class StaticSampler : uint8
     {
         LinearWrap   = SW_SAMPLER_LINEAR_WRAP,
@@ -136,6 +139,7 @@ namespace sw
      * @details 같은 이름을 렌더러의 등록 키와 굽기 검사의 예약 목록이 따로 적으면 한쪽만 바뀌어도 컴파일된다(등록한 버퍼를 셰이더가 못 찾는다).
      *          그래서 둘 다 이 열거자로 표에서 꺼낸다. 프레임 레지스트리의 버퍼 칸도 이 열거자가 열쇠다(`FrameResourceRegistry::registerBuffer`).
      */
+    ENUM()
     enum class EngineStructuredBuffer : uint8
     {
         Instances,              ///< t4. GPUScene 인스턴스
@@ -159,6 +163,7 @@ namespace sw
      * @brief 엔진 상수 버퍼입니다. 갱신 빈도로 나눈다(binding_slots.hlsli 1 절 — 언리얼 View · 패스 유니폼 버퍼, 유니티 SRP UnityPerFrame · UnityPerCamera).
      * @details 선언 이름 · 레지스터는 `shaderslot::kEngineConstantBuffers` 가 든다. 바인더는 셰이더 리플렉션의 버퍼 이름으로 칸을 이 열거자에 나눈다(`ShaderBindingLayout::getEngineCbPlan`).
      */
+    ENUM()
     enum class EngineConstantBuffer : uint8
     {
         Pass,  ///< b0. 패스마다 올린다
@@ -174,6 +179,7 @@ namespace sw
      *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지와 필드마다 표에 있는지를 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
      *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `EngineConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
      */
+    ENUM()
     enum class EngineConstant : uint8
     {
         LightViewProj,
@@ -710,6 +716,7 @@ namespace sw
             static_assert( kMaterialTextureCount <= kFragmentTextureUnitBudget && kCombinedTextureUnitCount <= kTextureUnitLimit, "GL 텍스처 유닛 예산이 칸 계약보다 작다" );
 
             /** @brief 드라이버 한도가 모자란 쪽입니다. */
+            ENUM()
             enum class TextureUnitCheck : uint8
             {
                 None,     ///< 둘 다 충분하다

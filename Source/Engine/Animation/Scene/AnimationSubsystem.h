@@ -26,6 +26,8 @@
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <atomic>
 
 namespace sw
@@ -42,6 +44,7 @@ namespace sw
      * @brief 한 프레임의 단계입니다. 시간 단계는 모든 유닛을 순서 없이 병렬로 돌리고(자기 유닛만 읽는다), 나머지 넷(포즈 단계)은 의존으로 이어진 유닛 묶음(성분)마다 한 번에 돕니다 —
      *        묶음 안은 위 유닛이 네 단계를 모두 마친 뒤 아래 유닛이 시작합니다(`AnimationDependencyEdge`). 단계 사이에 모든 유닛을 기다리는 장벽은 시간 단계 뒤와 포즈 단계 뒤, 둘뿐입니다.
      */
+    ENUM()
     enum class AnimationPhase : uint8
     {
         Time = 0,    ///< 시간, 상태 기계, 알림, 루트 모션, 커브를 처리한다. 포즈는 만들지 않으며, LOD 로 건너뛴 유닛도 처리한다
@@ -79,6 +82,7 @@ namespace sw
      * @enum AnimationPoseAccess
      * @brief 단계 작업이 유닛 포즈에 하는 일입니다. 군중 공유가 "포즈를 만드는 작업이 하나뿐인가" 를 이 값으로 셉니다(`SkeletalMeshComponent::describeSharedPose`).
      */
+    ENUM()
     enum class AnimationPoseAccess : uint8
     {
         Writes = 0, ///< 포즈 · 모프 가중치 · 본 회전을 쓴다(애니메이터, IK, 래그돌, 리타깃). 둘 이상이면 유닛마다 포즈가 달라 나눌 수 없다

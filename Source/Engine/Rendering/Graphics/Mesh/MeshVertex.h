@@ -11,6 +11,8 @@
 
 #include "binding/binding_slots.hlsli"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -142,6 +144,7 @@ namespace sw
      * @details 위치 스트림(슬롯 0, float3)은 두 형식이 같다. 언리얼이 메시 종류마다 vertex factory 로 정점 선언을 고르는 자리다.
      *          메시가 고르는 값이라 RHI 헤더가 아니라 여기 둔다 — 게임이 보는 `Mesh.h` 가 RHI 헤더 없이 쓴다(스트림 크기 · 바인딩은 `RHIMeshVertexStreams`).
      */
+    ENUM()
     enum class MeshVertexFormat : uint8
     {
         Packed,        ///< 노멀 · 탄젠트 snorm8x4, UV float2, 색 float4(32 B). 노멀 · 탄젠트가 단위 벡터인 일반 메시

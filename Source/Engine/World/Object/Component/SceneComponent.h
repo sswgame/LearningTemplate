@@ -53,6 +53,7 @@ namespace sw
      * @enum TeleportType
      * @brief 순간이동이 물리 운동을 어떻게 다루는지입니다(언리얼 `ETeleportType`).
      */
+    ENUM()
     enum class TeleportType : uint8
     {
         TeleportPhysics, ///< 경로를 쓸지 않고 옮긴다 — 속도는 잇는다(리스폰 뒤에도 떨어지던 몸은 계속 떨어진다)

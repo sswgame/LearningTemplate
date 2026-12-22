@@ -38,6 +38,7 @@ namespace sw
      * @enum PairedAnimationStartResult
      * @brief 세션 시작의 결과입니다. `Started` 밖은 아무것도 바꾸지 않은 거절입니다(모두 검사한 뒤에 바꾼다).
      */
+    ENUM()
     enum class PairedAnimationStartResult : uint8
     {
         Started = 0,
@@ -69,6 +70,7 @@ namespace sw
     };
 
     /** @enum PairedAnimationAbortReason @brief 세션이 `Aborted` 로 끝난 까닭입니다. 끝나지 않았거나 끝까지 갔으면 `None` 입니다. */
+    ENUM()
     enum class PairedAnimationAbortReason : uint8
     {
         None = 0,

@@ -13,12 +13,15 @@
 
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct RHIMemoryBudget;
     struct RHIMemoryHeapStats;
 
     /** @brief Vulkan 버퍼의 메모리 자리입니다. 기본값이 없다 — 만드는 쪽이 CPU 가 무엇을 하는지로 고른다. */
+    ENUM()
     enum class VulkanBufferMemory : uint8
     {
         HostWrite,    ///< CPU 가 매핑해 순서대로 쓴다(상수 링 · 업로드 스테이징). 쓴 뒤 `VulkanMemoryAllocator::flush`

@@ -30,6 +30,7 @@ namespace sw
      * @brief 표면 · 앱 수명 이벤트입니다. 데스크톱은 오지 않고, 모바일 · 웹의 플랫폼 창이 냅니다(`GenericWindow::notifyLifecycleEvent`).
      * @details Android 는 `onPause` 에서 프로세스가 산 채 표면이 사라지고 브라우저도 탭을 숨기면 프레임이 멈춘다. 언리얼 `FAppEventManager`(기억) 자리다.
      */
+    ENUM()
     enum class WindowLifecycleEvent : uint8
     {
         SurfaceLost = 0, ///< 네이티브 표면이 사라진다. 이 통보가 돌아오면 더는 그 표면에 그리면 안 된다
@@ -50,6 +51,7 @@ namespace sw
      * @details 전용 전체 화면(디스플레이 모드 변경)은 두지 않는다. 플립 모델과 티어링 스왑체인을 함께 쓰면 Present 규칙이 달라지고 Alt+Tab 이
      *          모드를 되돌리므로, 전체 화면은 모니터를 덮는 테두리 없는 창 하나로 처리한다(Unreal `WindowedFullscreen`, Unity `FullScreenWindow`).
      */
+    ENUM()
     enum class WindowDisplayMode : uint8
     {
         Windowed = 0,         ///< 테두리와 제목 줄이 있는 창입니다. 클라이언트 크기를 그대로 씁니다.
@@ -60,6 +62,7 @@ namespace sw
      * @brief 포인터를 창에 묶는 방식입니다(`GenericWindow::setPointerLock`).
      * @details `Released` 는 `None` 이라 쓰지 않는다 — 입력 관리자가 X11 헤더(`None` 매크로) 뒤에 이 헤더를 읽는다.
      */
+    ENUM()
     enum class WindowPointerLock : uint8
     {
         Released = 0, ///< 묶지 않는다.

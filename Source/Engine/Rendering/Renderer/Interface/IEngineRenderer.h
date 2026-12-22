@@ -11,6 +11,8 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CameraComponent;
@@ -36,6 +38,7 @@ namespace sw
      * @brief 예약된 장치 교체 · 다시 만들기(`IEngineRenderer::applyPendingBackendChange`)의 결과입니다. 장치를 쓸 수 있는지가 결과 안에 있다 — 부르는 쪽이 RHI 를 다시 묻지 않는다.
      * @details 게임 호스트 루프(`GameHostLoop::applyPendingDeviceChange`)가 이것으로 모듈을 다시 세울지, 끝낼지를 가른다.
      */
+    ENUM()
     enum class BackendChangeResult : uint8
     {
         Applied,  ///< 요청한 장치가 섰고 장면을 다시 묶었다(예약이 없었어도 이것이다)

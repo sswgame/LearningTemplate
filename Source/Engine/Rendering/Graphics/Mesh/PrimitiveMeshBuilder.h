@@ -13,6 +13,8 @@
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AssetCacheBase;
@@ -22,6 +24,7 @@ namespace sw
      * @enum PrimitiveVertexColor
      * @brief 내장 도형의 정점 색입니다. 셰이더는 정점 색에 머티리얼 색을 곱합니다.
      */
+    ENUM()
     enum class PrimitiveVertexColor : uint8
     {
         White,      ///< 모두 1입니다. 머티리얼 색이 그대로 보입니다. 게임, 씬, 에디터가 쓰는 도형입니다(상용 엔진의 기본 도형과 같습니다)

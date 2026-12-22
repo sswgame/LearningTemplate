@@ -11,9 +11,12 @@
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 창이 내는 글의 종류입니다. */
+    ENUM()
     enum class WindowTextInputKind : uint8
     {
         Composition = 0, ///< 조합 중 글 전체입니다(확정 전, 빈 글이면 조합이 끝났거나 취소됐다).
@@ -36,6 +39,7 @@ namespace sw
     };
 
     /** @brief 입력기를 원하는 쪽입니다(`GenericWindow::requestTextInput`). 둘이 따로 켜고 끄므로 한쪽이 끄는 일이 다른 쪽을 끄지 않는다. */
+    ENUM()
     enum class WindowTextInputClient : uint8
     {
         Engine = 0, ///< 런타임 UI 글자 입력 · 개발 콘솔(`InputSubsystem::claimKeyboardFocus`)

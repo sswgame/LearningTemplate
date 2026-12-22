@@ -25,6 +25,8 @@
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Scene/SceneLoadLeakCheck.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class TaskArgs;
@@ -57,6 +59,7 @@ namespace sw
     using SceneObjectsInvalidatedDelegate = MulticastDelegate<void()>;
 
     /** @brief 씬을 여는 까닭입니다. 요청마다 적는다(기본값이 없다) — 게임 흐름이 반응할 로드인지가 여기서 갈린다. */
+    ENUM()
     enum class SceneLoadKind : uint8
     {
         Travel, ///< 게임이 씬을 옮겨 간다(게임 흐름 · 시나리오 · 게임 코드) — 로딩 화면 · 로드 이벤트가 따른다
@@ -75,6 +78,7 @@ namespace sw
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
 
     /** @brief 씬 로드 요청 하나의 지금 상태입니다(`SceneSubsystem::readLoadProgress`). */
+    ENUM()
     enum class SceneLoadProgress : uint8
     {
         Loading, ///< 아직 답이 없다
@@ -84,6 +88,7 @@ namespace sw
     };
 
     /** @brief 매니저가 받아들인 씬의 자리입니다(`SceneSubsystem::applyScene`). */
+    ENUM()
     enum class SceneRole : uint8
     {
         Loaded,  ///< 로드된 씬 목록에 더한다. 활성 씬이 없을 때만 활성이 된다

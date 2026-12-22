@@ -15,9 +15,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 검사 하나의 상태입니다. */
+    ENUM()
     enum class HealthState : uint8
     {
         Ok = 0,

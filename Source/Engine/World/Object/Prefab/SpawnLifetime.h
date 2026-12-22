@@ -5,6 +5,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -12,6 +14,7 @@ namespace sw
      * @brief 스폰할 때 반드시 정합니다(`PrefabCache::spawn` · `PrefabPool`) — 기본값이 없어, 모습이 세이브 · 스트리밍 셀 · 전환 · 상태 해시에 섞이는 것을 잊을 수 없다.
      * @details 언리얼 `FActorSpawnParameters::ObjectFlags` 의 `RF_Transient`, 유니티 `HideFlags.DontSave` 자리다.
      */
+    ENUM()
     enum class SpawnLifetime : uint8
     {
         Persistent, ///< 상태다 — 세이브 · 셀 · 전환 · 모듈 리로드 · 상태 해시에 든다

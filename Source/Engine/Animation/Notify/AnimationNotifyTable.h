@@ -104,6 +104,7 @@ namespace sw
     class XMLNode;
 
     /** @brief 처리기 인자의 종류입니다. 읽을 때 이 종류로 검사합니다(숫자 필드에 문자열이 있으면 오류입니다). */
+    ENUM()
     enum class AnimationNotifyParamKind : uint8
     {
         Name = 0, ///< 이름이다(소켓, 이벤트, 레이어). `hashed_string` 으로 보관한다.

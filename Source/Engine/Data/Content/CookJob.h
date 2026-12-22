@@ -36,6 +36,7 @@ namespace sw
     class ByteWriter;
 
     /** @brief 쿠킹 출력 하나를 베이크 · 쓰는 함수(쿠커의 `cookFile` 함수 · 씬 곁 출력 쓰기)가 알리는 결과입니다. */
+    ENUM()
     enum class CookOutputResult : uint8
     {
         Written, ///< 출력 파일을 썼다

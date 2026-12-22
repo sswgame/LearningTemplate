@@ -17,6 +17,8 @@
 
 #include "shading_model_ids.hlsli"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -24,6 +26,7 @@ namespace sw
      * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_KIND_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightKindMask).
      *          예전에는 거르는 곳마다 "점광 · 스폿" 을 손으로 적어(`<= SPOT` 등) 새 종류(면광원)가 조용히 빠졌다.
      */
+    ENUM()
     enum class LightAbility : uint8
     {
         Lit,           ///< PBR 조명 고리(lighting.hlsli SurfaceBRDF::shadeLights — 포워드 · 디퍼드 · 셰이딩 모델)가 셰이딩한다

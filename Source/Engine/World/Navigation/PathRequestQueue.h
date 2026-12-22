@@ -34,12 +34,15 @@
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 경로 요청 하나의 칸 번호와 세대입니다(`SlotHandle` 한 벌). 줄 안에서만 쓴다 — 요청자는 `PathRequestQueue::Ticket` 을 쥔다. */
     using PathRequestHandle = SlotHandle;
 
     /** @brief 요청의 지금 상태입니다. */
+    ENUM()
     enum class PathRequestState : uint8
     {
         Unknown = 0, ///< 빈 핸들이거나 이미 받았거나 취소했다(줄을 비웠다)

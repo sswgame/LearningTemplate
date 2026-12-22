@@ -30,9 +30,12 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @enum AssetCacheSource @brief 캐시 값이 어디서 오는가입니다(`AssetCache` 정책의 `kSource`). 다시 읽기 · `isCached` · 메모리 줄의 이름이 이것으로 갈린다. */
+    ENUM()
     enum class AssetCacheSource : uint8
     {
         Built, ///< 코드로 짓는 값이다(내장 도형 · 9-슬라이스 메시 · 스프라이트 텍스처 인스턴스). 키가 에셋 경로가 아니고, 짓는 함수는 `acquire` 가 받는다

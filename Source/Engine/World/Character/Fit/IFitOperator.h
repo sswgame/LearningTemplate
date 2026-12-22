@@ -12,12 +12,15 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct FitInteractionDef;
     struct FitSolveState;
 
     /** @brief 연산이 도는 단계입니다(이 순서로 돕니다). */
+    ENUM()
     enum class FitPhase : uint8
     {
         Deform = 0, ///< 정점을 옮긴다(조임, 밀어내기). 몇 번의 야코비 반복 안에서 실행한다.

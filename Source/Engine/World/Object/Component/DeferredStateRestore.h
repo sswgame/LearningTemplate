@@ -12,11 +12,14 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Component;
 
     /** @brief `DeferredStateRestore::open` 을 부르는 `initialize`(월드 상태 · 플레이어 상태 컴포넌트)의 결과입니다. */
+    ENUM()
     enum class GameStateInitResult : uint8
     {
         Fresh = 0,          ///< 새 판이다. 여는 디렉터가 시작값(시작 돈, 첫 플래그)을 넣는다

@@ -42,6 +42,7 @@ namespace sw
     };
 
     /** @brief 떼는 방식입니다. */
+    ENUM()
     enum class SocketReleaseMode : uint8
     {
         Animated = 0, ///< `ReleasedAnimated`

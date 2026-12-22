@@ -17,9 +17,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 읽는 메시지의 방향입니다. */
+    ENUM()
     enum class HTTPMessageKind : uint8
     {
         Request = 0, ///< 서버가 받는 요청(요청 줄)
@@ -27,6 +30,7 @@ namespace sw
     };
 
     /** @brief 머리 뒤 몸을 어떻게 읽을지입니다(RFC 9112 6.3). */
+    ENUM()
     enum class HTTPBodyFraming : uint8
     {
         None = 0,      ///< 몸이 없다(길이 머리 없는 요청, 1xx · 204 · 304 응답)
@@ -36,6 +40,7 @@ namespace sw
     };
 
     /** @brief 받은 바이트에서 머리 끝(빈 줄)을 찾은 결과입니다. */
+    ENUM()
     enum class HTTPHeadScan : uint8
     {
         NeedMore = 0, ///< 아직 빈 줄이 없고 상한 안이다

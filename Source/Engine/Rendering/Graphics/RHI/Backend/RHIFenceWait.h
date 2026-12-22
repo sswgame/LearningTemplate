@@ -12,9 +12,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 조각 한 번의 결과입니다. 백엔드의 대기 함수가 돌려준다. */
+    ENUM()
     enum class RHIFenceWaitStep : uint8
     {
         Reached,    ///< GPU 가 그 지점을 지났다
@@ -23,6 +26,7 @@ namespace sw
     };
 
     /** @brief 대기 전체의 결과입니다. */
+    ENUM()
     enum class RHIFenceWaitResult : uint8
     {
         Reached,

@@ -19,12 +19,15 @@
 
 #include "Engine/Data/Content/AssetID.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class InputSubsystem;
     class InputMap;
 
     /** @brief 호스트 · 개발 도구가 디버그 키 맵에서 묻는 액션입니다. 이름은 `InputMapDefaults` 상수이고, 맵을 만들 때 한 번 intern 한다. */
+    ENUM()
     enum class DebugKeyAction : uint8
     {
         ReloadShaders = 0, ///< `InputMapDefaults::kReloadShadersAction`

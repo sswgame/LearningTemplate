@@ -18,6 +18,8 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Diagnostics/Telemetry/ConsentLink.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct CrashReportPayload;
@@ -28,6 +30,7 @@ namespace sw
     class IUploader;
 
     /** @brief 크래시 보고 동의 — 사용자 설정 `telemetry.crashReports` 의 선택지입니다. */
+    ENUM()
     enum class CrashReportConsent : uint8
     {
         Local = 0, ///< 묶음만 만들어 기계 안에 둔다(기본)
@@ -37,6 +40,7 @@ namespace sw
     };
 
     /** @brief 묶음 하나의 상태(매니페스트의 `state`)입니다. */
+    ENUM()
     enum class CrashReportState : uint8
     {
         Local = 0,        ///< 보내지 않는다

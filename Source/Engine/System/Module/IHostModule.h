@@ -13,6 +13,8 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct FrameViewports;
@@ -28,6 +30,7 @@ namespace sw
     class SubsystemCollection;
 
     /** @brief 모듈 인스턴스를 종료할 범위입니다. `Host` 는 호스트 모듈(App 의 에디터)이고, 그것이 없는 루프에서는 종료할 것이 없습니다. */
+    ENUM()
     enum class ModuleScope : uint8
     {
         Host,
@@ -36,6 +39,7 @@ namespace sw
     };
 
     /** @brief 모듈을 내리기 전에 워커를 비우는 까닭입니다. 비우기가 시한을 넘겼을 때 리로드 그래프를 막을지가 이것으로 갈립니다. */
+    ENUM()
     enum class FlushReason : uint8
     {
         Reload,      ///< 모듈 리로드 앞 — 시한을 넘기면 그래프를 막는다(옛 라이브러리를 내리면 도는 태스크가 해제된 코드를 탄다)

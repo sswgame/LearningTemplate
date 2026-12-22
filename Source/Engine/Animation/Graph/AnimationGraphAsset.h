@@ -228,6 +228,7 @@ namespace sw
      * @enum AnimationConditionKind
      * @brief 전이 조건의 종류입니다. XML 은 링크의 자식 원소로 가른다(없음 · `<condition>` · `<trigger>`). 유니티 AnimatorConditionMode 의 If 와 비교 모드를 나눈 것이다.
      */
+    ENUM()
     enum class AnimationConditionKind : uint8
     {
         None = 0, ///< 조건이 없습니다. 현재 상태가 반복 없이 끝나면 넘어갑니다("끝나면 다음").

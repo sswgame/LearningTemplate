@@ -11,9 +11,12 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 샘플러 필터입니다. 축소 · 확대 · 밉에 같은 필터를 쓴다(이방성은 선형 밉). */
+    ENUM()
     enum class RHISamplerFilter : uint8
     {
         Point,
@@ -23,6 +26,7 @@ namespace sw
     };
 
     /** @brief 세 축(U · V · W)에 같이 쓰는 주소 모드입니다. */
+    ENUM()
     enum class RHISamplerAddress : uint8
     {
         Wrap,

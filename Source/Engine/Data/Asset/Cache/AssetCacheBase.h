@@ -23,6 +23,8 @@
 
 #include "Engine/Base/EngineFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     // 리로드 함수 형식은 이름만 쓴다 — 캐시 계약을 읽는 TU(1000 여)가 열거 값 · AssetID 정의를 끌지 않게(값은 ReloadResult.h · AssetID.h).
@@ -84,6 +86,7 @@ namespace sw
     class AssetLoadOperation;
 
     /** @enum AssetRetention @brief 캐시 표가 값을 언제까지 쥐는가입니다(`AssetLoadTable` 정책의 `kRetention`). 정책 헤더가 표 헤더를 끌지 않게 여기 둔다. */
+    ENUM()
     enum class AssetRetention : uint8
     {
         Weak,   ///< 마지막 사용자가 놓으면 사라진다(공유 에셋 · 메시). 표는 약한 참조만 든다

@@ -11,9 +11,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 옮긴 동작 하나의 종류입니다. */
+    ENUM()
     enum class AndroidTextActionKind : uint8
     {
         Composition,  ///< 조합 중 글 전체(빈 글이면 조합 끝)

@@ -22,6 +22,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct AABB; // 값은 Core/Math/AABB.h — 경계 상자를 구하는 쪽이 include 한다
@@ -107,6 +109,7 @@ namespace sw
      * @enum MeshPersonVisibility
      * @brief 구간이 1인칭 · 3인칭 시점에서 보이는지입니다(VRM firstPerson 의 meshAnnotations). 값은 `.mesh` 의 `SECT` 덩어리에 그대로 들어갑니다.
      */
+    ENUM()
     enum class MeshPersonVisibility : uint8
     {
         Both            = 0, ///< 두 시점 모두 보인다
@@ -325,6 +328,7 @@ namespace sw
      * @brief 메시의 CPU 정점을 GPU 업로드 뒤에도 쥐는가입니다(언리얼 `bAllowCPUAccess` · 유니티 Read/Write 자리). 만들거나 요청하는 쪽이 정합니다(`Mesh::create` · `MeshCache::request` — 기본값이 없다). CPU 정점을 읽는 길은 `MeshCPUView` 하나이고 `Keep` 메시에서만 얻는다.
      * @details 같은 파일의 요청이 갈리면 `Keep` 이 이긴다. 이미 놓은 메시에 `Keep` 요청이 오면 파일을 다시 읽어 되돌린다(`Mesh::retainCPUVertices`). 한 번 `Keep` 이 된 메시는 끝까지 쥔다.
      */
+    ENUM()
     enum class MeshCPUAccess : uint8
     {
         Keep,              ///< CPU 정점을 쥔다 — 절차 메시(되읽을 파일이 없다) · 조립 · 베이크 · 내비 · 에디터 픽킹의 원본. 스킨 · 모프가 있는 메시는 저절로 이것이다(휴지 자세를 CPU 정점에서 올린다)

@@ -73,6 +73,7 @@ namespace sw
      *          (DX12 `WriteBufferImmediate` 와 같은 모양 — [0] 시작 표지 TOP_OF_PIPE, [1] 끝 표지 BOTTOM_OF_PIPE). 둘 다 없으면 None 이고 CPU 가 마지막으로 기록한 패스만 보고한다.
      *          언리얼 Vulkan RHI 도 같은 순서로 고른다(NV 체크포인트 → AMD 버퍼 마커, 기억에 의존한 비교).
      */
+    ENUM()
     enum class VulkanBreadcrumbMode : uint8
     {
         None,

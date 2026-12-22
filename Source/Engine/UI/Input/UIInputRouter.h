@@ -20,6 +20,8 @@
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct InputSettings;
@@ -31,6 +33,7 @@ namespace sw
     class UIScreen;
 
     /** @brief UI 를 지금 어떤 방식으로 다루는지 나타냅니다(CommonUI 의 입력 방식). 탐색이면 포커스 테두리를 보이고, 포인터면 숨깁니다. */
+    ENUM()
     enum class UIInputMode : uint8
     {
         Pointer,   ///< 마우스, 터치

@@ -23,6 +23,7 @@
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -46,6 +47,7 @@ namespace sw
 namespace sw
 {
     /** @brief 주장을 서버 기록과 맞춘 결과입니다. */
+    ENUM()
     enum class MeleeClaimResult : uint8
     {
         Confirmed = 0, ///< 서버 칼날 기록이 표적을 덮는다

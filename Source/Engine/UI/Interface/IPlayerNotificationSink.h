@@ -9,9 +9,12 @@
 #include "Core/CoreFwd.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 알림의 종류입니다. 알림 화면이 모양 · 순서를 고른다(힌트는 지금 할 일이라 쌓인 알림보다 먼저 보인다). */
+    ENUM()
     enum class PlayerNotificationKind : uint8
     {
         Info, ///< 일반 알림(저장됨 · 게임 흐름)

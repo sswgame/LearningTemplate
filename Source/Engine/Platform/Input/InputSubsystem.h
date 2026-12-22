@@ -30,6 +30,8 @@
 #include "Engine/Platform/Input/Virtual/VirtualCursor.h"
 #include "Engine/Platform/Window/CursorShape.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct InputSettings;
@@ -49,6 +51,7 @@ namespace sw
      *          콜백에만 간다. 장치 상태는 계속 갱신한다.
      *          열거자 순서가 우선순위다. 여럿이 함께 쥐면 뒤의 것이 받는다(글 칸을 쓰다 콘솔을 열면 콘솔, 도구 창으로 가면 도구).
      */
+    ENUM()
     enum class InputKeyboardFocus : uint8
     {
         Game = 0,   ///< 게임 코드와 통합 InputMap 이 받습니다.

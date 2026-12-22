@@ -12,9 +12,12 @@
 #include "Engine/Platform/Input/Devices/InputButtonState.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 마우스 커서 잠금과 클리핑 모드입니다. */
+    ENUM()
     enum class MouseLockMode : uint8
     {
         None = 0,

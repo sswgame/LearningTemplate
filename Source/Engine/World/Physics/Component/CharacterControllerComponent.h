@@ -27,6 +27,7 @@ namespace sw
 namespace sw
 {
     /** @brief 손으로 돌리는 걸음(`CharacterControllerComponent::simulateMotion`)이 실제 걸음인지 되감아 다시 돌리는 걸음인지입니다. */
+    ENUM()
     enum class CharacterMotionPass : uint8
     {
         Live = 0, ///< 실제 걸음 — 밖에서 쌓은 충격(점프 · 발사 · 루트 모션 · 멈춤)을 꺼내 쓰고 닿은 바디를 민다

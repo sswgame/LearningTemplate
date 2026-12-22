@@ -52,6 +52,7 @@ namespace sw
         RightStick, ///< 오른쪽 스틱이 커서를 움직인다
     };
 
+    ENUM()
     enum class BindingKind : uint8
     {
         SingleSlot = 0,    ///< 단일 Key / MouseButton / GamepadButton
@@ -126,6 +127,7 @@ namespace sw
 
 namespace sw
 {
+    ENUM()
     enum class ConflictResolution : uint8
     {
         Swap = 0,    ///< 기존 액션과 새 액션의 키를 서로 맞바꾼다.
@@ -156,6 +158,7 @@ namespace sw
         Count
     };
 
+    ENUM()
     enum class ActionPhase : uint8
     {
         None = 0,

@@ -10,9 +10,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 그림자 필터 품질입니다. 값은 `gv_shadowFilter` · 셰이더 `g_ShadowFilter.x` 와 같습니다. */
+    ENUM()
     enum class ShadowFilterMode : uint32
     {
         Pcf3x3 = 0, ///< 고정 3x3 PCF(쌍선형 비교 탭 아홉) — 값싼 단계, 기본

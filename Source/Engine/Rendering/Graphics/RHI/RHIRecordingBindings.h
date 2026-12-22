@@ -9,11 +9,14 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <limits>
 
 namespace sw
 {
     /** @brief 루트 상수(푸시 상수)를 쓴 결과입니다. */
+    ENUM()
     enum class RHIRootConstantWrite : uint8
     {
         Written,  ///< 썼다
@@ -73,6 +76,7 @@ namespace sw
     };
 
     /** @brief 셰이더 슬롯의 종류(레지스터 글자)입니다. */
+    ENUM()
     enum class RHIShaderSlotKind : uint8
     {
         ConstantBuffer,  ///< b#
@@ -142,6 +146,7 @@ namespace sw
     };
 
     /** @brief 파이프라인을 거는 자리입니다. 그래픽스와 컴퓨트의 슬롯 · 루트 상수는 서로 독립입니다(D3D12 루트 인자와 같다). */
+    ENUM()
     enum class RHIBindPoint : uint8
     {
         Graphics,

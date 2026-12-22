@@ -21,6 +21,7 @@ namespace sw
     class SerializeContext;
 
     /** @brief 컨테이너 원소(시퀀스 원소 · 맵 값)가 실리는 모양입니다. 컨테이너 하나에 한 번 정합니다(`ContainerElementPlan`). */
+    ENUM()
     enum class ContainerElementKind : uint8
     {
         NestedContainer, ///< 원소가 또 컨테이너입니다(`NestedContainerInfo::_elementNested`).
@@ -30,6 +31,7 @@ namespace sw
     };
 
     /** @brief 원소가 놓이는 자리입니다. 형식마다 자리별 표기가 다릅니다(XML 은 시퀀스 원소를 `<item>` 으로, 맵 값을 `<entry>` 안에 바로 적는다). */
+    ENUM()
     enum class ContainerSlot : uint8
     {
         SequenceElement,
@@ -37,6 +39,7 @@ namespace sw
     };
 
     /** @brief 원소 하나 · 컨테이너 하나를 읽은 결과입니다. 뒤로 갈수록 나쁩니다(`ContainerVisitor::mergeResult`). */
+    ENUM()
     enum class ContainerReadResult : uint8
     {
         Read,           ///< 모두 읽었습니다.
@@ -51,6 +54,7 @@ namespace sw
      *          예전에는 둘 다 `bool` 의 false 였다. 그래서 컨테이너 원소인 구조체 안의 금지된 필드가 칸 실패로 내려와 orphan 으로 넘어갔다.
      *          받는 쪽은 `switch` 로 세 값을 다 다룬다(`default` 없이 — 값이 늘면 빌드가 멈춘다).
      */
+    ENUM()
     enum class FieldReadResult : uint8
     {
         Read,           ///< 읽었습니다. 소프트 읽기는 안쪽에서 넘긴 필드가 있어도 Read 입니다(orphan 목록에 있다).

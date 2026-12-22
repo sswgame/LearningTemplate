@@ -28,6 +28,8 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     enum class InputGlyphStyle : uint8;
@@ -36,6 +38,7 @@ namespace sw
     struct InputSlot;
 
     /** @brief 키 바인딩이 겹칠 때의 처리입니다. */
+    ENUM()
     enum class UserSettingBindingPolicy : uint8
     {
         Reject, ///< 겹치면 받지 않는다(메뉴가 "이미 X 에 쓰입니다" 를 묻는다)
@@ -43,6 +46,7 @@ namespace sw
     };
 
     /** @brief 변경 통보의 종류입니다. */
+    ENUM()
     enum class UserSettingEventKind : uint8
     {
         PendingChanged,  ///< 보류 값이 바뀜(`_settingID`)

@@ -15,9 +15,12 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 이번 프레임을 그리는가입니다. 정하는 쪽은 `SimulationOnlyFrameCounterSubsystem::beginFrame` 하나이고, 렌더러 창구(`IEngineRenderer::submitFrame`)와 렌더 패킷이 함께 씁니다. */
+    ENUM()
     enum class FrameDrawMode : uint8
     {
         Draw,           ///< 그린다(Present 포함)

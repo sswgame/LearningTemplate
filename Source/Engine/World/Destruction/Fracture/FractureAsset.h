@@ -23,10 +23,13 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Destruction/Fracture/FractureGraph.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class ValidationContext;
     /** @brief 삼각형의 머티리얼 슬롯입니다. */
+    ENUM()
     enum class FractureSurfaceSlot : uint8
     {
         Outer    = 0, ///< 원래 메시의 겉면이다.

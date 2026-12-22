@@ -103,6 +103,7 @@ namespace sw
 namespace sw
 {
     /** @brief 카메라 컷 표시를 읽는 쪽입니다. 읽는 쪽마다 표시가 따로라 한 쪽이 읽어도 다른 쪽의 표시는 남습니다. */
+    ENUM()
     enum class CameraCutReader : uint8
     {
         Render, ///< 렌더 뷰를 만드는 쪽(`RenderViewCollector`) — 시간 누적(TAA 기록)을 버린다

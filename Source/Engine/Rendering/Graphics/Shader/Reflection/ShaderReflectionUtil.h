@@ -8,11 +8,14 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     enum class RHIBackend : uint32;
 
     /** @brief SPIR-V 연산 번호입니다(명령 첫 낱말의 하위 16 비트). */
+    ENUM()
     enum class SPIRVOp : uint32
     {
         SourceContinued      = 2u,
@@ -64,6 +67,7 @@ namespace sw
     };
 
     /** @brief OpExecutionMode 의 모드 번호입니다. */
+    ENUM()
     enum class SPIRVExecutionMode : uint32
     {
         OriginUpperLeft = 7u,
@@ -72,6 +76,7 @@ namespace sw
     };
 
     /** @brief Capability 번호입니다(OpCapability 의 피연산자). 장치 기능이 필요한 것만 둔다(Vulkan 명세 부록 "SPIR-V Capabilities"). */
+    ENUM()
     enum class SPIRVCapability : uint32
     {
         Geometry                                  = 2u,
@@ -121,6 +126,7 @@ namespace sw
     };
 
     /** @brief 장식 번호입니다(OpDecorate · OpMemberDecorate 의 피연산자). */
+    ENUM()
     enum class SPIRVDecoration : uint32
     {
         BufferBlock   = 3u, ///< SPIR-V 1.3 이하: Uniform 클래스 + BufferBlock = SSBO 다
@@ -133,6 +139,7 @@ namespace sw
     };
 
     /** @brief 진입점의 실행 모델 번호입니다(OpEntryPoint 의 첫 피연산자). */
+    ENUM()
     enum class SPIRVExecutionModel : uint32
     {
         Vertex   = 0u,
@@ -141,6 +148,7 @@ namespace sw
     };
 
     /** @brief 저장 클래스 번호입니다(OpTypePointer · OpVariable 의 피연산자). */
+    ENUM()
     enum class SPIRVStorageClass : uint32
     {
         UniformConstant = 0u,
@@ -152,6 +160,7 @@ namespace sw
     };
 
     /** @brief 내장 변수 번호입니다(BuiltIn 장식의 피연산자). */
+    ENUM()
     enum class SPIRVBuiltIn : uint32
     {
         VertexID      = 5u,

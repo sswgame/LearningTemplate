@@ -35,6 +35,8 @@
 #include "Engine/Platform/Input/Map/ActionBinding.h"
 #include "Engine/Platform/Input/Map/InputTriggerRules.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <initializer_list>
 
 // 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)을 선언합니다.
@@ -42,12 +44,14 @@
 namespace sw
 {
     class ValidationContext;
+    ENUM()
     enum class DeadzoneShape : uint8
     {
         Radial = 0, ///< 360도 원형 거리 기반 데드존(자유 이동).
         Axial       ///< X/Y 독립 십자형 데드존(4방향 그리드, 플랫포머).
     };
 
+    ENUM()
     enum class DigitalNormalization : uint8
     {
         Circular = 0,   ///< 대각선 입력의 반경을 1.0 으로 정규화한다(표준 3D/FPS 액션).

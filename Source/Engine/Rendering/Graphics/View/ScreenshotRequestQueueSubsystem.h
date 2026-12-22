@@ -20,9 +20,12 @@
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 요청 표 하나의 상태입니다(`ScreenshotRequestQueueSubsystem::findResult` · `findScreenshotResult`). */
+    ENUM()
     enum class ScreenshotTicketState : uint8
     {
         Pending, ///< 아직 처리하지 않았다
@@ -35,6 +38,7 @@ namespace sw
 namespace sw
 {
     /** @brief 요청한 사진을 어디로 내는지입니다. */
+    ENUM()
     enum class ScreenshotOutput : uint8
     {
         File,     ///< `_path` 에 이미지 파일(확장자가 `.png` 면 PNG, 아니면 PPM)로 쓴다
@@ -56,6 +60,7 @@ namespace sw
     };
 
     /** @brief 패킷 사진을 찍는 프레임의 자동 노출입니다. */
+    ENUM()
     enum class PacketScreenshotExposure : uint8
     {
         AsDrawn, ///< 그 프레임의 노출 그대로다(적응 중이면 적응 중인 그림)

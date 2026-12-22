@@ -12,6 +12,8 @@
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHICommandList;
@@ -25,6 +27,7 @@ namespace sw
     };
 
     /** @brief 시계의 상태입니다(게임 스레드가 락 없이 읽는다). */
+    ENUM()
     enum class GPUFrameClockState : uint8
     {
         Off,         ///< 아무도 원하지 않아 타임스탬프를 쓰지 않는다

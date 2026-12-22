@@ -17,6 +17,7 @@
 namespace sw
 {
     /** @brief 확인 대화 상자의 답입니다. */
+    ENUM()
     enum class ConfirmDialogResult : uint8
     {
         Accepted = 0, ///< [확인]

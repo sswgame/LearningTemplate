@@ -10,6 +10,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -19,6 +21,7 @@ namespace sw
      * @details Created 는 내용이 정해지지 않은 새 텍스처다. 읽거나 Load 로 열기 전에 부르는 쪽이 비우거나 전부 덮어쓴다(언리얼 RDG 는 새 텍스처를 첫 패스가 Clear 로 연다).
      *          참 · 거짓만 돌려주면 부르는 쪽이 핸들 · 크기를 견줘 "새로 만들었나" 를 따로 추측하고, 그 추측을 빠뜨린 자리가 비우지 않은 RT 를 읽는다.
      */
+    ENUM()
     enum class RHITextureEnsureResult : uint8
     {
         Failed,  ///< 텍스처나 요청한 뷰를 못 만들었다. 칸은 비었다

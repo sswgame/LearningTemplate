@@ -17,12 +17,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct DataInheritanceSchema;
     class DataInheritanceSource;
 
     /** @brief 규칙 표의 줄 종류입니다. */
+    ENUM()
     enum class DataInheritanceRuleKind : uint8
     {
         Catalog,  ///< `<Catalog root>`: 한 파일에 항목이 여럿인 카탈로그

@@ -11,6 +11,8 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct PropertyInfo;
@@ -19,6 +21,7 @@ namespace sw
     class Component;
 
     /** @brief 에셋 경로 값의 C++ 형식입니다. */
+    ENUM()
     enum class AssetPathValueKind : uint8
     {
         AssetRef, ///< `AssetRef<T>`(`AssetRefBase`)
