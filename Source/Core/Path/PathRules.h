@@ -47,6 +47,19 @@ namespace sw
             return kPathsAreCaseInsensitive ? CharUtil::toLower( ch ) : ch;
         }
 
+        /** @brief 두 글을 `foldDiskPathChar` 로 접어 견줍니다. 접은 글을 만들지 않아 할당이 없습니다. 끝 구분자는 떼지 않으므로 부르는 쪽이 맞춰 넘긴다. */
+        [[nodiscard]] static bool isSameFoldedDiskText( string_view lhs, string_view rhs ) noexcept
+        {
+            if ( lhs.size() != rhs.size() )
+                return false;
+            for ( size_t index = 0; index < lhs.size(); ++index )
+            {
+                if ( foldDiskPathChar( lhs[index] ) != foldDiskPathChar( rhs[index] ) )
+                    return false;
+            }
+            return true;
+        }
+
         /** @brief @p path 가 드라이브 표기(`C:`, ASCII 영문자 하나와 `:`)로 시작하는지 봅니다. 뒤가 구분자인지(`C:/` 절대 · `C:foo` 드라이브 상대)는 부르는 쪽이 가른다. */
         [[nodiscard]] static constexpr bool hasDrivePrefix( string_view path ) noexcept { return path.size() >= 2 && CharUtil::isAlpha( path[0] ) && path[1] == ':'; }
 

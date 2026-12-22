@@ -583,6 +583,19 @@ namespace sw::internal
             removeNode( targetIndex );
         }
 
+        /** @brief 컨테이너 `erase( position )` 의 몸통입니다. 끝이면 끝을 돌려주고, 아니면 지우고 같은 번호(옮겨 온 마지막 원소)를 @p TResult 로 돌려줍니다. */
+        template <typename TResult, typename TPosition>
+        TResult eraseIterator( const TPosition& position )
+        {
+            const size_t index = position.getIndex();
+            if ( index == _listDenseData.size() )
+                return TResult( this, index );
+            (void)*position; // 낡은 이터레이터면 여기서 단언한다(세대 검사)
+            SW_SCOPED_RACE_WRITE();
+            eraseAt( index );
+            return TResult( this, index );
+        }
+
         /** @brief 노드 하나를 더 넣을 만큼 색인을 키웁니다(`emplace` 가 노드를 붙이기 전에 부른다). */
         void reserveForInsert()
         {

@@ -106,25 +106,6 @@ namespace sw
 
             using ReportField = DebugReplyLine::Field<NetEmulationReport>;
 
-            static void appendReportValue( string& inoutText, int32 value ) { StringUtil::appendNumber( inoutText, value ); }
-            static void appendReportValue( string& inoutText, uint64 value ) { StringUtil::appendNumber( inoutText, value ); }
-            static void appendReportValue( string& inoutText, float32 value ) { appendRounded( inoutText, static_cast<float64>( value ) ); }
-
-            [[nodiscard]] static bool parseReportValue( string_view text, int32& outValue ) { return StringUtil::parseInt( text, outValue ); }
-            [[nodiscard]] static bool parseReportValue( string_view text, uint64& outValue ) { return StringUtil::parseUint64( text, outValue ); }
-            [[nodiscard]] static bool parseReportValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
-
-            template <auto TMember>
-            static void appendReportMember( string& inoutText, const NetEmulationReport& report )
-            {
-                appendReportValue( inoutText, report.*TMember );
-            }
-            template <auto TMember>
-            [[nodiscard]] static bool parseReportMember( string_view text, NetEmulationReport& outReport )
-            {
-                return parseReportValue( text, outReport.*TMember );
-            }
-
             static const ConditionField* findConditionField( string_view key );
         };
 
@@ -140,12 +121,12 @@ namespace sw
 
         /** @brief 보고 줄의 칸 표입니다. `makeLine` 이 이 차례로 쓴다. */
         constexpr NetEmulationInternal::ReportField kArrReportField[] = {
-            {"connections",     &NetEmulationInternal::appendReportMember<&NetEmulationReport::_connectionCount>,     &NetEmulationInternal::parseReportMember<&NetEmulationReport::_connectionCount>},
-            {       "sent",     &NetEmulationInternal::appendReportMember<&NetEmulationReport::_sentPacketCount>,     &NetEmulationInternal::parseReportMember<&NetEmulationReport::_sentPacketCount>},
-            {    "dropped",  &NetEmulationInternal::appendReportMember<&NetEmulationReport::_droppedPacketCount>,  &NetEmulationInternal::parseReportMember<&NetEmulationReport::_droppedPacketCount>},
-            {     "resent",  &NetEmulationInternal::appendReportMember<&NetEmulationReport::_resentMessageCount>,  &NetEmulationInternal::parseReportMember<&NetEmulationReport::_resentMessageCount>},
-            {"lossPercent", &NetEmulationInternal::appendReportMember<&NetEmulationReport::_measuredLossPercent>, &NetEmulationInternal::parseReportMember<&NetEmulationReport::_measuredLossPercent>},
-            {      "rttMs",     &NetEmulationInternal::appendReportMember<&NetEmulationReport::_rttMilliseconds>,     &NetEmulationInternal::parseReportMember<&NetEmulationReport::_rttMilliseconds>},
+            {"connections",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_connectionCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_connectionCount>},
+            {       "sent",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_sentPacketCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_sentPacketCount>},
+            {    "dropped",  &DebugReplyLine::appendNumberField<&NetEmulationReport::_droppedPacketCount>,  &DebugReplyLine::parseNumberField<&NetEmulationReport::_droppedPacketCount>},
+            {     "resent",  &DebugReplyLine::appendNumberField<&NetEmulationReport::_resentMessageCount>,  &DebugReplyLine::parseNumberField<&NetEmulationReport::_resentMessageCount>},
+            {"lossPercent", &DebugReplyLine::appendNumberField<&NetEmulationReport::_measuredLossPercent>, &DebugReplyLine::parseNumberField<&NetEmulationReport::_measuredLossPercent>},
+            {      "rttMs",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_rttMilliseconds>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_rttMilliseconds>},
         };
 
         const NetEmulationInternal::ConditionField* NetEmulationInternal::findConditionField( string_view key )

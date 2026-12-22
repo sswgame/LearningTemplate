@@ -834,16 +834,6 @@ namespace sw
         return input.substr( start );
     }
 
-    wstring_view StringUtil::trimStart( wstring_view input )
-    {
-        size_t start{ 0 };
-        while ( start < input.size() && CharUtil::isWhiteSpace( input[start] ) )
-        {
-            ++start;
-        }
-        return input.substr( start );
-    }
-
     string_view StringUtil::trimEnd( string_view input )
     {
         size_t end = input.size();
@@ -854,22 +844,7 @@ namespace sw
         return input.substr( 0, end );
     }
 
-    wstring_view StringUtil::trimEnd( wstring_view input )
-    {
-        size_t end = input.size();
-        while ( end > 0 && CharUtil::isWhiteSpace( input[end - 1] ) )
-        {
-            --end;
-        }
-        return input.substr( 0, end );
-    }
-
     string_view StringUtil::trim( string_view input )
-    {
-        return trimEnd( trimStart( input ) );
-    }
-
-    wstring_view StringUtil::trim( wstring_view input )
     {
         return trimEnd( trimStart( input ) );
     }

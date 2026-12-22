@@ -2,6 +2,7 @@
 
 #include "Core/Log/Backend/AsyncLogBackend.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/thread.h"
@@ -140,12 +141,7 @@ namespace sw
             /** @brief 본문에 텍스트 줄의 모양을 바꾸는 글자(줄바꿈 · 탭 밖의 제어 문자)가 있으면 true 입니다. */
             static bool needsLineEscape( string_view message )
             {
-                for ( const utf8 ch : message )
-                {
-                    if ( isEscapedControl( ch ) )
-                        return true;
-                }
-                return false;
+                return ContainerUtil::containsIf( message, &isEscapedControl );
             }
 
             /** @brief 텍스트 줄에서 바꿀 제어 문자(줄바꿈 포함, 탭 제외)면 true 입니다. */

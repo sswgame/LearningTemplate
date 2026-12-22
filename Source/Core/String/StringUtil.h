@@ -289,18 +289,12 @@ namespace sw
 
         /** @brief string_view 의 앞 공백을 제거한 뷰를 반환합니다. */
         static string_view trimStart( string_view input );
-        /** @brief wstring_view 의 앞 공백을 제거한 뷰를 반환합니다. */
-        static wstring_view trimStart( wstring_view input );
 
         /** @brief string_view 의 뒤 공백을 제거한 뷰를 반환합니다. */
         static string_view trimEnd( string_view input );
-        /** @brief wstring_view 의 뒤 공백을 제거한 뷰를 반환합니다. */
-        static wstring_view trimEnd( wstring_view input );
 
         /** @brief string_view 의 앞뒤 공백을 제거한 뷰를 반환합니다(할당 없음). */
         static string_view trim( string_view input );
-        /** @brief wstring_view 의 앞뒤 공백을 제거한 뷰를 반환합니다(할당 없음). */
-        static wstring_view trim( wstring_view input );
 
         /**
          * @brief @p input 앞뒤에서 @p chars 에 든 글자를 뗀 뷰입니다(C# `string.Trim( char[] )`, 언리얼 `FString::TrimChar`).

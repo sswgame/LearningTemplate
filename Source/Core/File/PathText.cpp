@@ -145,17 +145,8 @@ namespace sw
 
     bool PathText::isSameDiskPath( string_view lhs, string_view rhs )
     {
-        // 접기는 글자마다 1:1 이라 길이가 같다. 접은 글 둘을 만들지 않고 글자마다 접어 견준다(반복문 · 프레임마다 부르는 호출처가 부를 때마다 할당 2 번을 냈다).
-        const string_view left  = PathRules::trimTrailingSlashes( lhs );
-        const string_view right = PathRules::trimTrailingSlashes( rhs );
-        if ( left.size() != right.size() )
-            return false;
-        for ( size_t index = 0; index < left.size(); ++index )
-        {
-            if ( PathRules::foldDiskPathChar( left[index] ) != PathRules::foldDiskPathChar( right[index] ) )
-                return false;
-        }
-        return true;
+        // 접은 글 둘을 만들지 않고 글자마다 접어 견준다(반복문 · 프레임마다 부르는 호출처가 부를 때마다 할당 2 번을 냈다).
+        return PathRules::isSameFoldedDiskText( PathRules::trimTrailingSlashes( lhs ), PathRules::trimTrailingSlashes( rhs ) );
     }
 
     bool PathText::isSameDiskPath( const ComparableDiskPath& key, string_view path )

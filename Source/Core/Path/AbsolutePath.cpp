@@ -153,21 +153,10 @@ namespace sw
 
     bool DiskPath::isSamePath( const DiskPath& other ) const noexcept
     {
-        if ( _path.size() != other._path.size() )
-            return false;
-        if constexpr ( PathRules::kPathsAreCaseInsensitive == false )
-        {
-            return _path == other._path;
-        }
+        if constexpr ( PathRules::kPathsAreCaseInsensitive )
+            return PathRules::isSameFoldedDiskText( _path, other._path );
         else
-        {
-            for ( size_t index = 0; index < _path.size(); ++index )
-            {
-                if ( PathRules::foldDiskPathChar( _path[index] ) != PathRules::foldDiskPathChar( other._path[index] ) )
-                    return false;
-            }
-            return true;
-        }
+            return _path == other._path;
     }
 
     string DiskPath::makeParentText() const

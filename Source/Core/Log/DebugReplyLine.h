@@ -11,6 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 namespace sw
@@ -93,6 +94,29 @@ namespace sw
             void ( *_pAppend )( string& inoutText, const TReport& report ); ///< `=` 뒤의 값을 쓴다. nullptr 이면 다른 곳이 쓰는 칸이다(꼬리 · 잘림 표시)
             bool ( *_pParse )( string_view text, TReport& outReport );
         };
+
+        /** @brief 수 칸(int32 · uint64 · float32)의 `_pAppend` 입니다. 실수는 소수 둘째 자리 고정 소수점이다(큰 값이 지수 표기로 나가지 않는다). */
+        template <auto TMember, typename TReport>
+        static void appendNumberField( string& inoutText, const TReport& report )
+        {
+            if constexpr ( std::is_floating_point_v<std::decay_t<decltype( report.*TMember )>> )
+                StringUtil::appendNumber( inoutText, report.*TMember, 2 );
+            else
+                StringUtil::appendNumber( inoutText, report.*TMember );
+        }
+
+        /** @brief 수 칸(int32 · uint64 · float32)의 `_pParse` 입니다. */
+        template <auto TMember, typename TReport>
+        [[nodiscard]] static bool parseNumberField( string_view text, TReport& outReport )
+        {
+            using TValue = std::decay_t<decltype( outReport.*TMember )>;
+            if constexpr ( std::is_same_v<TValue, int32> )
+                return StringUtil::parseInt( text, outReport.*TMember );
+            else if constexpr ( std::is_same_v<TValue, uint64> )
+                return StringUtil::parseUint64( text, outReport.*TMember );
+            else
+                return StringUtil::parseFloat( text, outReport.*TMember );
+        }
 
         /** @brief @p arrField 차례로 ` key=value` 를 붙입니다(`_pAppend` 가 없는 칸은 건너뛴다). */
         template <typename TReport, size_t N>

@@ -156,15 +156,7 @@ namespace sw
 
         using Base::erase;
 
-        iterator erase( const_iterator position )
-        {
-            if ( position == end() )
-                return end();
-            (void)*position; // 낡은 이터레이터면 여기서 단언한다(세대 검사)
-            SW_SCOPED_RACE_WRITE();
-            this->eraseAt( position.getIndex() );
-            return iterator( this, position.getIndex() );
-        }
+        iterator erase( const_iterator position ) { return this->template eraseIterator<iterator>( position ); }
     };
 
     /** @brief 색인 · 밀집 배열과 함수 객체뿐이다. */

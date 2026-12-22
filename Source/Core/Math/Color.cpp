@@ -31,13 +31,6 @@ namespace sw
                 return unorm8::fromRaw( static_cast<uint8>( byte ) ).toFloat();
             }
 
-            static float32 srgbToLinear( const float32 value ) noexcept
-            {
-                if ( value <= 0.04045f )
-                    return value / 12.92f;
-                return std::pow( ( value + 0.055f ) / 1.055f, 2.4f );
-            }
-
             /** @brief 색상환 구간 하나에서 폭을 받는 채널과 구간 안 위치를 받는 채널(0 빨강 · 1 초록 · 2 파랑)입니다. */
             struct HueSectorChannel
             {
@@ -107,13 +100,6 @@ namespace sw
             {
                 const float3 terms{ 1.0f, temperature, temperature * temperature };
                 return terms.dot( numerator ) / terms.dot( denominator );
-            }
-
-            static float32 linearToSRGB( const float32 value ) noexcept
-            {
-                if ( value <= 0.0031308f )
-                    return value * 12.92f;
-                return 1.055f * std::pow( value, 1.0f / 2.4f ) - 0.055f;
             }
         };
     } // namespace
@@ -221,42 +207,46 @@ namespace sw
 
     Color Color::toLinear() const noexcept
     {
-        return Color{ ColorInternal::srgbToLinear( _r ), ColorInternal::srgbToLinear( _g ), ColorInternal::srgbToLinear( _b ), _a };
+        return Color{ decodeSRGB( _r ), decodeSRGB( _g ), decodeSRGB( _b ), _a };
     }
 
     Color Color::toSRGB() const noexcept
     {
-        return Color{ ColorInternal::linearToSRGB( _r ), ColorInternal::linearToSRGB( _g ), ColorInternal::linearToSRGB( _b ), _a };
+        return Color{ encodeSRGB( _r ), encodeSRGB( _g ), encodeSRGB( _b ), _a };
     }
 
     float3 Color::decodeSRGB( const float3& srgb ) noexcept
     {
-        return float3{ ColorInternal::srgbToLinear( srgb._x ), ColorInternal::srgbToLinear( srgb._y ), ColorInternal::srgbToLinear( srgb._z ) };
+        return float3{ decodeSRGB( srgb._x ), decodeSRGB( srgb._y ), decodeSRGB( srgb._z ) };
     }
 
     float4 Color::decodeSRGB( const float4& srgb ) noexcept
     {
-        return float4{ ColorInternal::srgbToLinear( srgb._x ), ColorInternal::srgbToLinear( srgb._y ), ColorInternal::srgbToLinear( srgb._z ), srgb._w };
+        return float4{ decodeSRGB( srgb._x ), decodeSRGB( srgb._y ), decodeSRGB( srgb._z ), srgb._w };
     }
 
     float32 Color::decodeSRGB( const float32 srgb ) noexcept
     {
-        return ColorInternal::srgbToLinear( srgb );
+        if ( srgb <= 0.04045f )
+            return srgb / 12.92f;
+        return std::pow( ( srgb + 0.055f ) / 1.055f, 2.4f );
     }
 
     float32 Color::encodeSRGB( const float32 linear ) noexcept
     {
-        return ColorInternal::linearToSRGB( linear );
+        if ( linear <= 0.0031308f )
+            return linear * 12.92f;
+        return 1.055f * std::pow( linear, 1.0f / 2.4f ) - 0.055f;
     }
 
     float4 SRGBColor::toLinear() const noexcept
     {
-        return float4{ ColorInternal::srgbToLinear( _r ), ColorInternal::srgbToLinear( _g ), ColorInternal::srgbToLinear( _b ), _a };
+        return float4{ Color::decodeSRGB( _r ), Color::decodeSRGB( _g ), Color::decodeSRGB( _b ), _a };
     }
 
     float3 SRGBColor::toLinearRGB() const noexcept
     {
-        return float3{ ColorInternal::srgbToLinear( _r ), ColorInternal::srgbToLinear( _g ), ColorInternal::srgbToLinear( _b ) };
+        return float3{ Color::decodeSRGB( _r ), Color::decodeSRGB( _g ), Color::decodeSRGB( _b ) };
     }
 
     PackedFloats PackedValueTraits<SRGBColor>::toFloats( const SRGBColor& value ) noexcept
