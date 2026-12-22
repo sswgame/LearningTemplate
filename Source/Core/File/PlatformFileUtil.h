@@ -7,7 +7,7 @@
  *          고쳐야 합니다. 그래서 원시 연산은 여기 한 곳에만 둡니다.
  *
  * @note 분기가 짧아 이 `.cpp` 하나가 두 플랫폼을 모두 담습니다. 플랫폼 코드가 큰 것(비동기 IO 백엔드 · FileDialog · FileWatcher)은
- *       `File/Windows` · `File/Linux` 에 있습니다.
+ *       `File/Windows` · `File/Posix` 에 있습니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
