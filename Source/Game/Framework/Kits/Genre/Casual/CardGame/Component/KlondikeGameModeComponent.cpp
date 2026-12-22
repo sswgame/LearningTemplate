@@ -34,7 +34,6 @@ namespace sw
     bool KlondikeGameModeComponent::startGame()
     {
         _game.reset(); // 다시 여는 판이 앞 판을 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
-        _idleDrawCount              = 0;
         optional<KlondikeGame> game = makeGame();
         if ( game.has_value() == false )
             return false;

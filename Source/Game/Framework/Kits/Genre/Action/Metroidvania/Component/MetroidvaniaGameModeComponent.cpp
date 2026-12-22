@@ -182,7 +182,6 @@ namespace sw
             return false;
         _graph = *_pAreas;
         _graph.resetState();
-        _wallet.clear();
         _flags.clear();
         optional<MetroidvaniaRun> run = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
         if ( run.has_value() == false )
@@ -192,10 +191,6 @@ namespace sw
         _run->_abilities.applyToMotor( _motor );
         _motor.setPosition( _startPosition );
         _random = DeterministicRandom32( _seed );
-        _timer.reset();
-        _attackCooldown.clear();
-        _respawnDelay.clear();
-        _command = MetroidvaniaPlayerCommand{};
         stepMarkers();
         return true;
     }

@@ -270,17 +270,17 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     use._bUsePressed = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
     test.run( 2 );
-    for ( int32 frame = 0; frame < 60 && test._pGameMode->getExplorePhase() != MetroidvaniaPhase::Dead; ++frame )
+    for ( int32 frame = 0; frame < 60 && test._pGameMode->getPhase() != MetroidvaniaPhase::Dead; ++frame )
     {
         test.run( 1 );
     }
-    SW_REQUIRE_TRUE( test._pGameMode->getExplorePhase() == MetroidvaniaPhase::Dead );
+    SW_REQUIRE_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Dead );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
-    for ( int32 frame = 0; frame < 60 && test._pGameMode->getExplorePhase() == MetroidvaniaPhase::Dead; ++frame )
+    for ( int32 frame = 0; frame < 60 && test._pGameMode->getPhase() == MetroidvaniaPhase::Dead; ++frame )
     {
         test.run( 1 );
     }
-    SW_EXPECT_TRUE( test._pGameMode->getExplorePhase() == MetroidvaniaPhase::Explore );
+    SW_EXPECT_TRUE( test._pGameMode->getPhase() == MetroidvaniaPhase::Explore );
     SW_EXPECT_NEAR( 2.5f, test._pGameMode->getPlayerX(), 0.05f );
     SW_EXPECT_EQUAL( 10.0f, test._pGameMode->getPlayer().getHealthMachine().getHealth() );
     test._manager.endPlay();

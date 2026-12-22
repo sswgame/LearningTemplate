@@ -209,7 +209,6 @@ namespace sw
         /** @brief 줍는 것 @p index 를 아직 줍지 않았으면 true 입니다. */
         bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && requireRun()._mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
         const hashed_string& getArea() const { return _area; }
-        MetroidvaniaPhase    getExplorePhase() const { return _phase; }
         FUNCTION( Watch = "Metroidvania.Phase", Tooltip = "MetroidvaniaPhase name of the metroidvania game" )
         MetroidvaniaPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "Metroidvania.PlayerX", Tooltip = "Player body X (m)" )

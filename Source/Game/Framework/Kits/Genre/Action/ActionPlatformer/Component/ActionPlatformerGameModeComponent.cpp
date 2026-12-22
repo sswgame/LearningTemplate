@@ -121,9 +121,8 @@ namespace sw
         _listSpawnPoint.clear();
         _listSpawnPoint.push_back( startPoint );
         placeBody( _startPosition );
-        _command      = ActionPlatformerPlayerCommand{};
-        _playerFacing = 1;
-        _combatTimer  = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
+        _command     = ActionPlatformerPlayerCommand{};
+        _combatTimer = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
         _combat.reset(); // 싸움을 쓰지 않는 판이나 못 연 판은 앞 판을 남기지 않는다
         _listEnemy.clear();
         if ( acquireCombatData() == false )

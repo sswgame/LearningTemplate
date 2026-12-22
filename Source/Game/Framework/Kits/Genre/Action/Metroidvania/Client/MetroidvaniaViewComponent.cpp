@@ -131,7 +131,7 @@ namespace sw
     void MetroidvaniaViewComponent::updateScene( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director ) const
     {
         const float2 halfExtents = director.getMotor().getSettings()._halfExtents;
-        const bool   bAlive      = director.getExplorePhase() != MetroidvaniaPhase::Dead;
+        const bool   bAlive      = director.getPhase() != MetroidvaniaPhase::Dead;
         placeBody( manager, _playerBody, bAlive, director.getMotor().getPosition(), float3( halfExtents._x * 2.0f, halfExtents._y * 2.0f, halfExtents._x * 2.0f ) );
         const MetroidvaniaCorpse& corpse = director.getDeathRest().getCorpse();
         placeBody( manager, _corpseBody, corpse._bActive == SW_TRUE, corpse._position, _markerSize );
@@ -154,7 +154,7 @@ namespace sw
         const HealthStateMachine& health = director.getPlayer().getHealthMachine();
         _hudViewModel->setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getDeathRest().getFlaskCharges() );
         _hudViewModel->setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
-        _hudViewModel->setHints( director.getExplorePhase() == MetroidvaniaPhase::Dead );
+        _hudViewModel->setHints( director.getPhase() == MetroidvaniaPhase::Dead );
         _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw

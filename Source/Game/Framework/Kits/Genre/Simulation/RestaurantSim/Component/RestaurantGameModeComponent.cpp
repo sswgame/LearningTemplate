@@ -54,7 +54,6 @@ namespace sw
     bool RestaurantGameModeComponent::startGame()
     {
         _simulation.reset(); // 시작이 실패하면 식당이 없는 채로 둔다
-        _supplyDay                = 0;
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
             return false;
@@ -73,7 +72,6 @@ namespace sw
         if ( _reputationCatalog.empty() == false && acquireRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
             return false;
         _reputation.emplace( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
-        _wallet.clear();
         if ( _startGold > 0 )
             _wallet.add( Wallet::getDefaultCurrency(), _startGold );
         RestaurantSimulation& simulation = _simulation.emplace( makeSimulation() );
@@ -350,12 +348,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 날 · 이익 합 · 단계 · 시계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 창고 · 평판을 먼저 읽는다.
-        if ( _simulation.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "Restaurant.StateNeedsSimulation", "[Restaurant] 식당이 열리기 전에는 상태를 읽고 쓰지 않는다" );
-            io.fail();
+        if ( io.validateFilled( _simulation ) == false )
             return;
-        }
         const bool bBorrowed = io.valueMade( _pantry, [this]()
         { return optional<Inventory>{
               Inventory{ *_pItemCatalog, _pantrySlotCount }
