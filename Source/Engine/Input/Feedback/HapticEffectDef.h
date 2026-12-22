@@ -62,7 +62,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 진동 에셋 종류입니다(등록은 `HapticEffect.cpp` 의 공유 캐시 줄). 판 0. */
+        /** @brief 진동 에셋 종류입니다(등록은 `HapticEffectDef.cpp` 의 공유 캐시 줄). 판 0. */
         static constexpr AssetTypeDef kAssetType{ "HapticEffect", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Keys in time order; values between keys are interpolated linearly" )
@@ -82,6 +82,6 @@ namespace sw
         static shared_ptr<const HapticEffectDef> createConstant( float32 lowFrequency, float32 highFrequency, Duration length );
     };
 
-    /** @brief 이 종류의 공유 캐시입니다 — 인스턴스화는 `HapticEffect.cpp` 의 정의 줄이 한다. */
+    /** @brief 이 종류의 공유 캐시입니다 — 인스턴스화는 `HapticEffectDef.cpp` 의 정의 줄이 한다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, HapticEffectDef );
 } // namespace sw
