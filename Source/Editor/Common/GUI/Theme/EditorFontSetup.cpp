@@ -103,6 +103,13 @@ namespace sw::editor
             SW_LOG_TRACE_ID( "EditorFontSetup.LoadedBaseFont", "Loaded base font: %#", basePath.c_str() );
         }
 
+        // 한글 글꼴에 없는 글자만 일본어 글꼴에서 온다(먼저 병합한 쪽이 이긴다).
+        auto mergeCjk = [&]( float32 size, const ImFontConfig& mergeConfig )
+        {
+            io.Fonts->AddFontFromFileTTF( koreanPath.c_str(), size, &mergeConfig, io.Fonts->GetGlyphRangesKorean() );
+            io.Fonts->AddFontFromFileTTF( kanaPath.c_str(), size, &mergeConfig, io.Fonts->GetGlyphRangesJapanese() );
+        };
+
         BLOCK( "Korean Glyph Merge" )
         {
             ImFontConfig mergeConfig{};
@@ -110,8 +117,7 @@ namespace sw::editor
             mergeConfig.OversampleH = 2;
             mergeConfig.OversampleV = 1;
             mergeConfig.PixelSnapH  = true;
-            io.Fonts->AddFontFromFileTTF( koreanPath.c_str(), baseSize, &mergeConfig, io.Fonts->GetGlyphRangesKorean() );
-            io.Fonts->AddFontFromFileTTF( kanaPath.c_str(), baseSize, &mergeConfig, io.Fonts->GetGlyphRangesJapanese() ); // 한글 글꼴에 없는 글자만 이쪽에서 온다(먼저 병합한 쪽이 이긴다)
+            mergeCjk( baseSize, mergeConfig );
             SW_LOG_TRACE_ID( "EditorFontSetup.MergedKoreanGlyphs", "Merged Korean glyphs from: %# (Japanese fallback %#)", koreanPath.c_str(), kanaPath.c_str() );
         }
 
@@ -142,8 +148,7 @@ namespace sw::editor
             ImFontConfig mergeConfig{};
             mergeConfig.MergeMode  = true;
             mergeConfig.PixelSnapH = true;
-            io.Fonts->AddFontFromFileTTF( koreanPath.c_str(), monoSize, &mergeConfig, io.Fonts->GetGlyphRangesKorean() );
-            io.Fonts->AddFontFromFileTTF( kanaPath.c_str(), monoSize, &mergeConfig, io.Fonts->GetGlyphRangesJapanese() );
+            mergeCjk( monoSize, mergeConfig );
             mergeIcons( monoSize );
             _monoFontIndex = static_cast<uint32>( io.Fonts->Fonts.index_from_ptr( io.Fonts->Fonts.find( pMonoFont ) ) ); // 병합 글꼴은 이 글꼴에 더해진다 — 번호는 그대로다
         }

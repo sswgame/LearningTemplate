@@ -19,8 +19,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.project_constants import DIR_BUILD  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from generators.generator_output import BUILD_ROOT_NAME, GeneratorError, require_build_output_dir  # noqa: E402
+from generators.generator_output import GeneratorError, require_build_output_dir  # noqa: E402
 from common.module_manifest import read_module_manifests  # noqa: E402
 from generators.target_guards import (CLIENT_GUARD_NAME, GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, SERVER_GUARD_NAME, collect_dev_allow_headers,  # noqa: E402
                                       collect_guard_units, collect_guards, generate_target_guards, make_dev_allow_files, plan_guard_units, read_guard_rules, write_guard_files,
@@ -47,7 +48,7 @@ class GeneratorOutputDirTest(unittest.TestCase):
             require_build_output_dir(root / "Source" / "generated")
 
     def test_build_folder_and_outside_folder_pass(self) -> None:
-        require_build_output_dir(get_project_root() / BUILD_ROOT_NAME / "Ninja-Release" / "generated" / "sw" / "config")
+        require_build_output_dir(get_project_root() / DIR_BUILD / "Ninja-Release" / "generated" / "sw" / "config")
         with tempfile.TemporaryDirectory() as folder:
             require_build_output_dir(Path(folder) / "generated")
 

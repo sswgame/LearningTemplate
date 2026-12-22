@@ -66,9 +66,7 @@ namespace sw
         _pDispatcher->takeCompletions( _listDeviceCompletionScratch );
         for ( const LiveOpsCompletion& completion : _listDeviceCompletionScratch )
         {
-            LiveOpsDeviceReply reply;
-            reply._result = completion._result._result;
-            (void)finishCall( completion._requestTag, completion._result, reply );
+            (void)finishCall( completion._requestTag, completion._result, OnlineNoBody{} );
         }
         _pService->update( now );
         announceStarts( now );

@@ -48,7 +48,7 @@ namespace sw
         [[nodiscard]] static expected<string> resolve( bool bAllowOutside );
         /** @brief `-gv_automationAllowOutsideUserData` 의 값입니다(백엔드별 부모도 같은 값을 본다). */
         static bool isOutsideAllowed();
-        /** @brief 사람의 폴더들입니다 — 에디터 상태(`<프로젝트>/LocalState/Editor`)와 OS 사용자 데이터 · 설정 폴더(게임들의 부모, 모르면 뺀다). */
+        /** @brief 사람의 폴더들입니다 — 에디터 상태(`<프로젝트>/build/LocalState/Editor`)와 OS 사용자 데이터 · 설정 폴더(게임들의 부모, 모르면 뺀다). */
         static vector<string> makePersonFolders();
         /** @brief 상태 자리 변수 @p name 의 값 @p path 가 @p listPersonFolder 의 어느 것 자신이거나 아래면 오류입니다(대소문자는 OS 규칙, 연 폴더 핸들에서 읽은 실제 자리로도 본다 — `FileWriteTarget::canReach`). */
         [[nodiscard]] static expected<void> validateStatePath( string_view name, string_view path, const vector<string>& listPersonFolder );

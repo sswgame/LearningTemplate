@@ -8,7 +8,7 @@ Scripts/verify/verify_history.py
 여러 묶음 검증을 모아야 보인다 — 언리얼 Gauntlet · Horde 의 테스트 이력, 크로미움 Flakiness Dashboard 와 같은 자리를 저장소 안 sqlite 하나로 둔다.
 흔들림 지수 = 연속 두 실행의 결과가 바뀐 횟수 / (실행 수 - 1). 0 은 늘 같음, 1 은 매번 바뀜.
 
-  py -3 -m Scripts verify-history ingest <보고 폴더…> [--commit <sha>] [--kind verify|manual|rerun] [--since <표지 파일>]   # DB: LocalState/TestHistory/history.sqlite
+  py -3 -m Scripts verify-history ingest <보고 폴더…> [--commit <sha>] [--kind verify|manual|rerun] [--since <표지 파일>]   # DB: build/LocalState/TestHistory/history.sqlite
   py -3 -m Scripts verify-history flaky                                    # 최근 검증 커밋의 흔들림 — 끝 줄 FLAKY=<수>, 문턱을 넘으면 진다
   py -3 -m Scripts verify-history stage <단계> --commit <sha> --result passed|failed|skipped --seconds <초>   # 묶음 검증 단계 시간
   py -3 -m Scripts verify-history report [--min-runs 3] [--top 30]        # 묶음 검증 실행만, 옛 시나리오 이름은 git 이력으로 지금 이름에, 추세는 통과한 실행의 p95

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
@@ -269,6 +270,91 @@ SW_TEST_CASE( PropertyGridViewModelTest, PasteTextIsCheckedAgainstTheFieldType )
     SW_REQUIRE_NOT_NULL( pWidth );
     SW_EXPECT_TRUE( model.formatPropertyText( pWidth->_rowID ) == "512" );
     model.endTarget();
+}
+
+/**
+ * @brief [PropertyGridViewModelTest] 열거형 행은 선택지를 싣지 않고, 콤보를 열 때 모으는 선택지는 선언 순서의 값이다
+ */
+SW_TEST_CASE( PropertyGridViewModelTest, EnumChoicesAreCollectedOnDemandInDeclarationOrder )
+{
+    using Internal = PropertyGridViewModelTestInternal;
+    sw::CameraRenderOutput output{};
+
+    sw::editor::PropertyGridViewModel    model;
+    sw::editor::EditorPropertyGridTarget target{};
+    target._pInstance = &output;
+    target._pType     = sw::editor::PropertyGridViewModel::getTypeRegistry().findType<sw::CameraRenderOutput>();
+    SW_REQUIRE_NOT_NULL( target._pType );
+    SW_REQUIRE_TRUE( model.beginTarget( target ) );
+
+    sw::editor::PropertyGridGatherParams params{};
+    params._window._bSkipOffscreen = SW_FALSE;
+    sw::editor::PropertyGridViewState state;
+    model.gather( params, state );
+    const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_target" );
+    SW_REQUIRE_NOT_NULL( pRow );
+    SW_EXPECT_TRUE( pRow->_kind == sw::editor::PropertyRowKind::Enum );
+
+    sw::vector<sw::editor::PropertyEnumChoice> listChoice;
+    model.collectEnumChoices( pRow->_typeName, listChoice );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listChoice.size() );
+    SW_EXPECT_TRUE( listChoice[0]._value == static_cast<int64>( sw::CameraOutputTarget::MainView ) );
+    SW_EXPECT_TRUE( listChoice[1]._value == static_cast<int64>( sw::CameraOutputTarget::ScreenRect ) );
+    SW_EXPECT_TRUE( listChoice[2]._value == static_cast<int64>( sw::CameraOutputTarget::RenderTexture ) );
+
+    model.collectEnumChoices( sw::hashed_string( "NoSuchEnum" ), listChoice );
+    SW_EXPECT_TRUE( listChoice.empty() );
+    model.endTarget();
+}
+
+/**
+ * @brief [PropertyGridViewModelTest] 이름 콤보의 목록 — 표에 없는 지금 값은 맨 끝에 한 번 남고, 표의 값 · 빈 값은 더하지 않으며, 모르는 출처는 false 와 빈 목록이다
+ */
+SW_TEST_CASE( PropertyGridViewModelTest, NameChoicesKeepTheUnlistedCurrentValue )
+{
+    using Model = sw::editor::PropertyGridViewModel;
+    const sw::hashed_string source( "CollisionProfile" );
+
+    sw::vector<sw::hashed_string> listName;
+    SW_REQUIRE_TRUE( Model::collectNameChoices( source, sw::hashed_string{}, listName ) );
+    const size_t tableCount = listName.size();
+    SW_REQUIRE_TRUE( tableCount > 0 );
+
+    const sw::hashed_string listed = listName.front();
+    SW_REQUIRE_TRUE( Model::collectNameChoices( source, listed, listName ) );
+    SW_EXPECT_EQUAL( tableCount, listName.size() );
+
+    const sw::hashed_string removed( "RemovedProfile" );
+    SW_REQUIRE_TRUE( Model::collectNameChoices( source, removed, listName ) );
+    SW_REQUIRE_EQUAL( tableCount + 1, listName.size() );
+    SW_EXPECT_TRUE( listName.back() == removed );
+
+    SW_EXPECT_LOG( "Reflection.UnknownNameSource" ); // 출처마다 한 번만 남으므로 다른 테스트와 겹치지 않는 이름을 쓴다
+    SW_EXPECT_FALSE( Model::collectNameChoices( sw::hashed_string( "NoSuchGridNameSource" ), removed, listName ) );
+    SW_EXPECT_TRUE( listName.empty() );
+}
+
+/**
+ * @brief [PropertyGridViewModelTest] 핸들 콤보의 경고 색을 정하는 상태 — 무효는 Empty, 사라진 대상은 Missing, 타입이 다르면 WrongType 이다
+ */
+SW_TEST_CASE( PropertyGridViewModelTest, HandleStateSelectsTheComboWarning )
+{
+    using Choice = sw::editor::PropertyGridComponentChoice;
+    using State  = sw::editor::PropertyGridHandleState;
+    sw::GameObjectManager manager;
+    sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Owner" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    sw::TagComponent* pTag = pObject->addComponent<sw::TagComponent>();
+    SW_REQUIRE_NOT_NULL( pTag );
+    const sw::TypeInfo* pTagType = pTag->getTypeInfo();
+    SW_REQUIRE_NOT_NULL( pTagType );
+    const sw::ComponentHandle handle = pTag->getHandle();
+
+    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, sw::ComponentHandle{} ) == State::Empty );
+    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, handle ) == State::Valid );
+    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *sw::CameraComponent::StaticType(), handle ) == State::WrongType );
+    const sw::ComponentHandle gone = sw::ComponentHandle::makeOwned( handle.objectID(), handle.componentID() + 1000 );
+    SW_EXPECT_TRUE( Choice::computeHandleState( manager, *pTagType, gone ) == State::Missing );
 }
 
 SW_TEST_FILE_END()

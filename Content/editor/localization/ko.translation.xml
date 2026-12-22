@@ -500,8 +500,8 @@
 		       text="{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, 아니면 새 경로에 저장하세요"
 		       sourceHash="78b1a9160cf7bffb" />
 		<entry key="EdCommon.SaveLayout"
-		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)"
-		       sourceHash="6d94d0369245836a" />
+		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)"
+		       sourceHash="3558564bce1d630f" />
 		<entry key="EdCommon.SaveRefusedTitle" text="저장 거절" sourceHash="e7a38c133e13c130" />
 		<entry key="EdCommon.ScaleSnap"
 		       text="크기 스냅: 크기가 오른쪽 값 단위로 바뀝니다."
@@ -2843,8 +2843,8 @@
 		       text="고른 Net Mode 로 서버와 클라이언트를 시작합니다"
 		       sourceHash="6a5be5838aced527" />
 		<entry key="EditorMultiplayer.Preset"
-		       text="저장한 멀티플레이 구성입니다(LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
-		       sourceHash="43a15016939d9d4d" />
+		       text="저장한 멀티플레이 구성입니다(build/LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
+		       sourceHash="b0422cba3a6d6400" />
 		<entry key="EditorMultiplayer.PresetNameHint" text="프리셋 이름" sourceHash="14edb97df7e47b21" />
 		<entry key="EditorMultiplayer.ProfilerClear" text="모은 기록을 지웁니다" sourceHash="e9fdfcfffd494bf0" />
 		<entry key="EditorMultiplayer.ProfilerKinds" text="받은 메시지 종류별 비중" sourceHash="31b3c1f16f666fbb" />

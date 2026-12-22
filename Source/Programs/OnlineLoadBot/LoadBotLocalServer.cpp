@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"
+#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/IServiceStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
@@ -146,11 +147,6 @@ namespace sw
     void LoadBotLocalServer::update( UnixMilliseconds now )
     {
         _runtime->update( now );
-    }
-
-    OnlineServiceHost& LoadBotLocalServer::getHost()
-    {
-        return _runtime->getHost();
     }
 
     uint16 LoadBotLocalServer::getListenPort() const

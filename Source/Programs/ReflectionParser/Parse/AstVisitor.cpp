@@ -14,7 +14,7 @@
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
+#include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
 namespace sw
 {

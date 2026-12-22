@@ -42,21 +42,7 @@ namespace sw
         [[maybe_unused]] uint8          _reserved             : 5;
         [[maybe_unused]] uint16         _padding;
 
-        ParsedContainerNode() noexcept
-            : _containerType{}
-            , _typeName{}
-            , _elementTypeName{}
-            , _elementIdentity{}
-            , _keyTypeName{}
-            , _elementNested{ nullptr }
-            , _containerKind{ ContainerKind::None }
-            , _bIsContainer{ SW_FALSE }
-            , _bInvalid{ SW_FALSE }
-            , _bInPlaceElementWrite{ SW_FALSE }
-            , _reserved{ 0 }
-            , _padding{ 0 }
-        {
-        }
+        ParsedContainerNode() noexcept;
     };
 } // namespace sw
 
@@ -75,18 +61,7 @@ namespace sw
         uint8                        _bHidden  : 1; ///< 에디터 선택지에서 숨긴다(`ENUMERATOR( Hidden )`)
         [[maybe_unused]] uint8       _reserved : 7;
 
-        ParsedEnumeratorInfo() noexcept
-            : _name{}
-            , _value{ 0 }
-            , _displayName{}
-            , _tooltip{}
-            , _color{}
-            , _unit{}
-            , _listCustomMeta{}
-            , _bHidden{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
+        ParsedEnumeratorInfo() noexcept;
     };
 } // namespace sw
 
@@ -179,32 +154,10 @@ namespace sw
         uint8                        _bIsBitFlag : 1;
         [[maybe_unused]] uint8       _reserved   : 7;
 
-        ParsedLayoutEnum() noexcept
-            : _fullyQualifiedName{}
-            , _underlyingTypeName{}
-            , _listEnumerator{}
-            , _countEnumerator{}
-            , _bIsBitFlag{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
+        ParsedLayoutEnum() noexcept;
 
         /** @brief 등록 값이 되는 열거자입니다(선언 순서). 개수 표식과, 앞 열거자와 값이 겹친 열거자는 뺀다. */
-        vector<const ParsedEnumeratorInfo*> collectDistinctValues() const
-        {
-            vector<const ParsedEnumeratorInfo*> listDistinct;
-            for ( const ParsedEnumeratorInfo& enumerator : _listEnumerator )
-            {
-                bool bSkip = enumerator._name == _countEnumerator;
-                for ( const ParsedEnumeratorInfo* pSeen : listDistinct )
-                {
-                    bSkip = bSkip || pSeen->_value == enumerator._value;
-                }
-                if ( bSkip == false )
-                    listDistinct.push_back( &enumerator );
-            }
-            return listDistinct;
-        }
+        vector<const ParsedEnumeratorInfo*> collectDistinctValues() const;
     };
 } // namespace sw
 
@@ -229,32 +182,10 @@ namespace sw
         uint8                        _bDuration    : 1; ///< 시간 길이(int64 나노초 Integer) — `Units` 로 적힌 숫자 경계를 나노초로 바꾼다
         [[maybe_unused]] uint8       _reserved     : 4;
 
-        ParsedLayoutType() noexcept
-            : _typeName{}
-            , _reason{}
-            , _fullyQualifiedName{}
-            , _element{ nullptr }
-            , _enum{ nullptr }
-            , _kind{ LayoutValueKind::Ineligible }
-            , _listMathMember{}
-            , _bPacked{ SW_FALSE }
-            , _bIntegerMath{ SW_FALSE }
-            , _bAngle{ SW_FALSE }
-            , _bDuration{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
+        ParsedLayoutType() noexcept;
 
         /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
-        const ParsedLayoutType& getLeaf() const noexcept
-        {
-            const ParsedLayoutType* pType = this;
-            while ( pType->_element != nullptr )
-            {
-                pType = pType->_element.get();
-            }
-            return *pType;
-        }
+        const ParsedLayoutType& getLeaf() const noexcept;
     };
 } // namespace sw
 
@@ -362,75 +293,7 @@ namespace sw
         uint8                   _bHasNameLiteralDefault : 1;
         [[maybe_unused]] uint16 _padding;
 
-        ParsedPropertyInfo() noexcept
-            : _name{}
-            , _memberName{}
-            , _externalKey{}
-            , _typeName{}
-            , _listAlias{}
-            , _category{}
-            , _displayName{}
-            , _tooltip{}
-            , _defaultValue{}
-            , _assetType{}
-            , _catalogKeyTag{}
-            , _repNotify{}
-            , _nameSource{}
-            , _editCondition{}
-            , _fileFilter{}
-            , _watch{}
-            , _interfaceName{}
-            , _units{}
-            , _listCustomMeta{}
-            , _handleTargetTypeName{}
-            , _container{}
-            , _layoutType{ nullptr }
-            , _minRangeExpr{}
-            , _maxRangeExpr{}
-            , _maxCountName{}
-            , _minRange{ 0.0f }
-            , _maxRange{ 1.0f }
-            , _uiMinRange{ 0.0f }
-            , _uiMaxRange{ 1.0f }
-            , _step{ 0.0f }
-            , _maxCount{ 0 }
-            , _line{ 0 }
-            , _bIsBitField{ SW_FALSE }
-            , _bReadOnly{ SW_FALSE }
-            , _bXMLAttribute{ SW_FALSE }
-            , _bAssetPath{ SW_FALSE }
-            , _bWriteTarget{ SW_FALSE }
-            , _bHasMinRange{ SW_FALSE }
-            , _bHasMaxRange{ SW_FALSE }
-            , _bTransient{ SW_FALSE }
-            , _bSkipIfEmpty{ SW_FALSE }
-            , _bRequired{ SW_FALSE }
-            , _bInheritKey{ SW_FALSE }
-            , _bRequiredAtRoot{ SW_FALSE }
-            , _bInheritParent{ SW_FALSE }
-            , _bLooseNumber{ SW_FALSE }
-            , _bHandRead{ SW_FALSE }
-            , _bHideInInspector{ SW_FALSE }
-            , _bIsAccessor{ SW_FALSE }
-            , _bReplicated{ SW_FALSE }
-            , _bSaveGame{ SW_FALSE }
-            , _bInterp{ SW_FALSE }
-            , _bRepNotifyTakesOldValue{ SW_FALSE }
-            , _bHasUIMinRange{ SW_FALSE }
-            , _bHasUIMaxRange{ SW_FALSE }
-            , _bEditConditionHides{ SW_FALSE }
-            , _bColorHDR{ SW_FALSE }
-            , _bMultiline{ SW_FALSE }
-            , _bHasStep{ SW_FALSE }
-            , _bHasMaxCount{ SW_FALSE }
-            , _bPublic{ SW_FALSE }
-            , _bRuntimeState{ SW_FALSE }
-            , _bDefaultName{ SW_FALSE }
-            , _bCustomState{ SW_FALSE }
-            , _bHasNameLiteralDefault{ SW_FALSE }
-            , _padding{ 0 }
-        {
-        }
+        ParsedPropertyInfo() noexcept;
 
         /**
          * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 파서 검사와 생성기(범위 읽기 · 레이아웃 스키마 경계)가 함께 씁니다.
@@ -517,38 +380,7 @@ namespace sw
         [[maybe_unused]] uint8       _reservedReturn       : 4;
         [[maybe_unused]] uint8       _padding;
 
-        ParsedFunctionInfo() noexcept
-            : _name{}
-            , _returnTypeName{}
-            , _optionalValueTypeName{}
-            , _listParameter{}
-            , _category{ annotation::kDefaultMethodCategory }
-            , _displayName{}
-            , _tooltip{}
-            , _editorPreview{}
-            , _devCommand{}
-            , _watch{}
-            , _clock{}
-            , _maxCallsPerSecondName{}
-            , _listCustomMeta{}
-            , _maxCallsPerSecond{ 0 }
-            , _netRole{ FunctionNetRole::Local }
-            , _bReliable{ SW_FALSE }
-            , _bValidate{ SW_FALSE }
-            , _bConstructor{ SW_FALSE }
-            , _bStatic{ SW_FALSE }
-            , _bConst{ SW_FALSE }
-            , _bCallInEditor{ SW_FALSE }
-            , _bSynthesized{ SW_FALSE }
-            , _bExec{ SW_FALSE }
-            , _bReturnsExpected{ SW_FALSE }
-            , _bReturnsExpectedVoid{ SW_FALSE }
-            , _bReturnsVoid{ SW_FALSE }
-            , _bDevOnly{ SW_FALSE }
-            , _reservedReturn{ 0 }
-            , _padding{ 0 }
-        {
-        }
+        ParsedFunctionInfo() noexcept;
     };
 } // namespace sw
 
@@ -630,54 +462,10 @@ namespace sw
         uint8                  _bDevOnly       : 1;
         [[maybe_unused]] uint8 _reservedTraits : 2;
 
-        ParsedTypeInfo() noexcept
-            : _name{}
-            , _fullyQualifiedName{}
-            , _parentFQN{}
-            , _category{}
-            , _displayName{}
-            , _tooltip{}
-            , _listAlias{}
-            , _listRemovedField{}
-            , _listRemovedType{}
-            , _readValidate{}
-            , _tickMode{}
-            , _versionName{}
-            , _listCustomMeta{}
-            , _listProperty{}
-            , _listDevProperty{}
-            , _listMethod{}
-            , _listDevMethod{}
-            , _listEvent{}
-            , _listInterfaceExport{}
-            , _site{}
-            , _version{ 0 }
-            , _baseCount{ 0 }
-            , _bAbstract{ SW_FALSE }
-            , _bStatic{ SW_FALSE }
-            , _bReflectBody{ SW_FALSE }
-            , _bComponentFactory{ SW_FALSE }
-            , _bHideInMenu{ SW_FALSE }
-            , _bNotPlaceable{ SW_FALSE }
-            , _bParentReflected{ SW_FALSE }
-            , _bComponent{ SW_FALSE }
-            , _bHidden{ SW_FALSE }
-            , _bInterface{ SW_FALSE }
-            , _bDevOnly{ SW_FALSE }
-            , _reservedTraits{ 0 }
-        {
-        }
+        ParsedTypeInfo() noexcept;
 
         /** @brief 이 타입이 선언한 프로퍼티 중 C++ 이름이 @p memberName 인 것입니다. 없으면(기반의 이름 포함) nullptr 입니다. */
-        const ParsedPropertyInfo* findProperty( const string_view memberName ) const
-        {
-            for ( const ParsedPropertyInfo& prop : _listProperty )
-            {
-                if ( string_view( prop._memberName ) == memberName )
-                    return &prop;
-            }
-            return nullptr;
-        }
+        const ParsedPropertyInfo* findProperty( const string_view memberName ) const;
 
         bool needsTypeAPI() const noexcept { return _bReflectBody == SW_TRUE; }
         bool needsComponentFactory() const noexcept { return _bComponentFactory == SW_TRUE; }
@@ -686,12 +474,7 @@ namespace sw
          * @details 모드를 적지 않은 컴포넌트는 `makeDeclaredTickEntry` 줄이고, 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 이름 · 인자 수를 보지 않는다).
          *          추상 타입은 `TickMode` 를 적었을 때만 낸다(파생이 물려받는 모드 — 재정의만으로는 그 타입의 인스턴스가 없다).
          */
-        bool needsTickRegistration() const noexcept
-        {
-            if ( _bComponent == SW_FALSE )
-                return false;
-            return _tickMode.empty() == false || _bAbstract == SW_FALSE;
-        }
+        bool needsTickRegistration() const noexcept;
     };
 } // namespace sw
 
@@ -720,24 +503,7 @@ namespace sw
         uint8                  _bHidden  : 1;
         [[maybe_unused]] uint8 _reserved : 5;
 
-        ParsedEnumInfo() noexcept
-            : _name{}
-            , _fullyQualifiedName{}
-            , _listAlias{}
-            , _listValueAlias{}
-            , _listRemovedEnumerator{}
-            , _listCustomMeta{}
-            , _listEnumerator{}
-            , _invalidEnumerator{}
-            , _countEnumerator{}
-            , _underlyingType{}
-            , _site{}
-            , _bIsBitFlag{ SW_FALSE }
-            , _bNestedInType{ SW_FALSE }
-            , _bHidden{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
+        ParsedEnumInfo() noexcept;
     };
 } // namespace sw
 
@@ -755,20 +521,9 @@ namespace sw
         uint8                  _bHasError : 1;
         [[maybe_unused]] uint8 _reserved  : 7;
 
-        ParsedHeader() noexcept
-            : _listType{}
-            , _listEnum{}
-            , _bHasError{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
+        ParsedHeader() noexcept;
 
         /** @brief 로그 위치 `파일:줄` 입니다(`SW_PARSER_LOG_ERROR_AT` 가 싣는다). libclang 없이 만들어 Emit 도 같은 꼴을 쓴다. 커서에서는 `CursorReader::makeSourceSite`. */
-        [[nodiscard]] static string makeSourceSite( const string_view path, const uint32 line )
-        {
-            StringBuilder<constant::buffer::kMax512> site;
-            site.appendFormat( "%#:%#", path, line );
-            return site.toString();
-        }
+        [[nodiscard]] static string makeSourceSite( const string_view path, const uint32 line );
     };
 } // namespace sw

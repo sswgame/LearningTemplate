@@ -49,7 +49,7 @@ namespace sw
         if ( requiredTexels <= 0.0f )
             return lastMip;
         uint32 mip = 0;
-        while ( mip < lastMip && static_cast<float32>( MathUtil::max( topWidth >> ( mip + 1u ), 1u ) ) >= requiredTexels )
+        while ( mip < lastMip && static_cast<float32>( MathUtil::getMipExtent( topWidth, mip + 1u ) ) >= requiredTexels )
         {
             ++mip;
         }

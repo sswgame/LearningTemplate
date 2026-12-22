@@ -20,7 +20,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
-#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 namespace sw
 {
@@ -28,7 +27,6 @@ namespace sw
     struct LoadBotServerStats;
     class MetricRegistry;
     class OnlineServerRuntime;
-    class OnlineServiceHost;
     class ServiceStore;
 
     struct ServerConfig;
@@ -40,7 +38,7 @@ namespace sw
         OnlineServerConfig  _config{};                ///< `LoadBot.online.json` 에서 읽은 키트 목록 · 옵션 · 서버 값. 아래 부하 값이 그 위에 얹힌다
         const ServerConfig* _pStoreConfig{ nullptr }; ///< 있으면 그 `_mapStore` · `_mapCache` 에서 온라인 설정의 `_storeName` · `_cacheName` 을 고른다(비밀은 환경 변수). 없으면 메모리. 빌려 쓴다
         string              _region{ "kr" };          ///< 게임 서버 지역
-        UnixMilliseconds    _startMs{ 0 };            ///< 서비스 시각의 시작. 0 이면 지금 — 가짜 시계 테스트는 첫 `tick` 과 같은 값을 준다
+        UnixMilliseconds    _startMs{ 0 };            ///< 서비스 시각의 시작. 0 이면 지금 — 가짜 시계 테스트는 첫 `update` 와 같은 값을 준다
         const IClock*       _pClock{ nullptr };       ///< 필수. 메모리 캐시 만료를 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock` 을 틱마다 민다). 빌려 쓴다
         uint64              _serverID{ 1 };           ///< 버스 · 접속 상태 · 디렉터리의 서버 id
         int32               _maxConnections{ 1024 };  ///< 받을 연결 상한(봇 수보다 크게)
@@ -52,7 +50,7 @@ namespace sw
 {
     /**
      * @class LoadBotLocalServer
-     * @brief 한 프로세스 온라인 서버입니다(실행기 스레드 하나에서 `tick`).
+     * @brief 한 프로세스 온라인 서버입니다(실행기 스레드 하나에서 `update`).
      */
     class LoadBotLocalServer
     {
@@ -70,8 +68,7 @@ namespace sw
         /** @brief 호스트 틱 · 서버 등록 하트비트입니다. @p now 는 서비스 시각(실제 실행은 UTC 밀리초, 테스트는 가짜 시각) — 캐시 만료도 이 시각으로 측정한다. */
         void update( UnixMilliseconds now );
 
-        OnlineServiceHost& getHost();
-        uint16             getListenPort() const;
+        uint16 getListenPort() const;
 
         /** @brief 저장소를 감사합니다(`runLedgerAudit`). 서버가 서지 않았으면 오류입니다. */
         [[nodiscard]] expected<LedgerAuditReport> readLedgerAudit();

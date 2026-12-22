@@ -31,7 +31,6 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
-#include "Programs/OnlineLoadBot/LoadBotSchedule.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
@@ -121,7 +120,6 @@ namespace sw
         bool                   isConnectionOpen() const { return _bConnectionOpen == SW_TRUE; }
         StreamConnectionHandle getConnection() const { return _connection; }
         AccountID              getAccountID() const { return _accountID; }
-        int32                  getIndex() const { return _botIndex; }
         const string&          getDisplayName() const { return _displayName; }
         /** @brief 거래 단계에서 짝의 신청을 기다리는 중인가 — 신청하는 짝이 이것을 보고 신청을 낸다(받을 쪽이 단계에 오기 전에 내면 그 쪽이 단계를 지나 버린다). */
         bool isWaitingTradeInvite() const { return _awaitKind == AwaitKind::Trade && _tradeID == 0; }
@@ -164,9 +162,8 @@ namespace sw
         void   startPick( const LoadBotStep& step );
         void   startTrade( const LoadBotStep& step, MonotonicNanoseconds now );
         void   pollTrade( MonotonicNanoseconds now );
-        /** @brief 비밀번호 로그인의 계정 이름입니다 — 가입과 로그인이 같은 이름을 써야 한다(씨앗 · 봇 번호). */
-        string makeLoginName() const;
-        string makeGuildName() const;
+        /** @brief 머리 @p prefix 에 씨앗 · 봇 번호를 붙인 이름입니다(계정 · 길드). */
+        string makeBotName( string_view prefix ) const;
         string makeReceiptPayload( const string& productID );
         void   stop();
 

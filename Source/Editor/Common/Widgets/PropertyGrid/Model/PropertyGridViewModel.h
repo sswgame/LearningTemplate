@@ -309,6 +309,13 @@ namespace sw::editor
         [[nodiscard]] expected<string, string> describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, PropertyGridHandleState& outState ) const;
         /** @brief 편집 대상의 씬에서 @p targetTypeName 이나 그 파생 컴포넌트를 라벨 순으로 모읍니다. 타입 · 씬이 없으면 비웁니다. */
         void collectComponentChoices( const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& outListChoice ) const;
+        /** @brief 열거형 @p enumTypeName(행의 `_typeName`)의 보이는 선택지를 선언 순서로 모읍니다. 콤보가 열리는 프레임에만 부른다(닫힌 행은 선택지를 짓지 않는다). 모르는 열거형이면 비웁니다. */
+        void collectEnumChoices( const hashed_string& enumTypeName, vector<PropertyEnumChoice>& outListChoice ) const;
+        /**
+         * @brief 이름 출처 @p source(`PROPERTY( NameSource = … )`)의 이름 목록을 모읍니다. 지금 값 @p current 가 목록에 없으면(지운 프로필 · 오타) 맨 끝 항목으로 남겨 조용히 바꾸지 않는다.
+         * @return 출처를 알면 true. 모르면 비우고 false 이다(모르는 출처 오류는 `PropertyNameSource::collectNames` 가 로그에 한 번 남긴다).
+         */
+        [[nodiscard]] static bool collectNameChoices( const hashed_string& source, const hashed_string& current, vector<hashed_string>& outListName );
 
         // ------------------------------------------------------------------------------
         // 편집 구간 — View 가 위젯 상태를 넘기고 프레임 끝에 마감한다(`PropertyEditSpanSet`)

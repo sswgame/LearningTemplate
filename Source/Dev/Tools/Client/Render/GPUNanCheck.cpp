@@ -18,6 +18,7 @@ namespace sw
         , _readback{}
         , _listSlotName{}
         , _listPreviousCount{}
+        , _listPollByte{}
         , _frameSerial{ 0 }
         , _bScannedThisFrame{ SW_FALSE }
     {
@@ -127,8 +128,8 @@ namespace sw
     {
         if ( isActive() == false )
             return;
-        vector<uint8> bytes;
-        uint64        frame = 0;
+        vector<uint8>& bytes = _listPollByte;
+        uint64         frame = 0;
         if ( _readback.takeLatest( bytes, frame ) == false )
             return;
         if ( bytes.size() < static_cast<size_t>( kMaxSlot ) * 2 * sizeof( uint32 ) )

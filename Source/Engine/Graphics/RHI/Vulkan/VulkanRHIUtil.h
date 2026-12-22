@@ -33,6 +33,17 @@ namespace sw
     /** @brief Vulkan 백엔드 조각들이 함께 쓰는 순수 변환과 조회 도우미입니다. */
     struct VulkanRHIUtil
     {
+        /** @brief 풀에서 기본(primary) 커맨드버퍼 `count` 개를 받는 할당 정보입니다. 백엔드의 모든 커맨드버퍼 할당이 이 한 곳을 지난다. */
+        [[nodiscard]] static VkCommandBufferAllocateInfo makePrimaryCommandBufferAllocateInfo( VkCommandPool pool, uint32 count = 1 )
+        {
+            VkCommandBufferAllocateInfo info{};
+            info.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+            info.commandPool        = pool;
+            info.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+            info.commandBufferCount = count;
+            return info;
+        }
+
         /** @brief RHIFormat 하나의 Vulkan 값입니다. `Unknown` 은 첨부 없음이라 Vulkan 에 대응 값이 없다. */
         struct TextureFormatRow
         {

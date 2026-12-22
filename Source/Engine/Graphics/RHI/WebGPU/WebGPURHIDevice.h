@@ -257,16 +257,13 @@ namespace sw
         WGPUFuture              _jobDoneFuture{};    ///< 큐 완료 콜백의 퓨처 — 링이 차면 `wgpuInstanceWaitAny` 로 기다린다
         vector<WGPUFuture>      _listMapFuture{};    ///< 매핑 콜백의 퓨처(같은 대기)
 
-        /** @brief 이 칸에 새 프레임을 겁니다. 칸의 앞 프레임은 끝났어야 합니다(링이 기다린다). */
+        /** @brief 이 칸에 새 프레임을 겁니다. 칸의 앞 프레임은 끝났어야 합니다(링이 기다린다). 비운 뒤 "끝나지 않음" 으로 건다. */
         void arm( uint64 serial, WebGPURHIDevice* pDevice )
         {
-            _serial = serial;
-            _bJobDone.store( SW_FALSE, std::memory_order_release );
-            _pendingMapCount.store( 0, std::memory_order_release );
+            clear();
+            _serial  = serial;
             _pDevice = pDevice;
-            _listMappedBuffer.clear();
-            _jobDoneFuture = WGPUFuture{};
-            _listMapFuture.clear();
+            _bJobDone.store( SW_FALSE, std::memory_order_release );
         }
         /** @brief 칸을 빈 상태(끝남)로 되돌립니다(장치를 놓을 때). */
         void clear()

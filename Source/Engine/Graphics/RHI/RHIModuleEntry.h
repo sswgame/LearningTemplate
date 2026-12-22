@@ -51,5 +51,5 @@ namespace sw
 {
     class IRHIDevice;
 
-    using PFN_CreateRHIDevice = IRHIDevice* (*)( uint32 deviceGeneration ); ///< v45: 장치 세대를 등록표가 넘긴다
+    using PFN_CreateRHIDevice = IRHIDevice* (*)( uint32 deviceGeneration ); ///< 장치 세대는 등록표가 넘긴다
 } // namespace sw

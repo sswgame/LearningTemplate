@@ -67,6 +67,18 @@ namespace sw
     /** @brief WebGPU 백엔드의 순수 변환입니다. 장치 상태를 모른다 — 장치가 고르는 대체(R16G16_SNORM · 깊이)는 `WebGPURHIDevice::toTextureFormat` 이 한다. */
     struct WebGPURHIUtil
     {
+        /** @brief 스텐실 측면이 있는 깊이 형식입니다. */
+        [[nodiscard]] static bool hasStencilAspect( WGPUTextureFormat format )
+        {
+            return format == WGPUTextureFormat_Depth24PlusStencil8 || format == WGPUTextureFormat_Depth32FloatStencil8;
+        }
+
+        /** @brief 깊이 형식입니다(스텐실 겸용 포함). */
+        [[nodiscard]] static bool isDepthFormat( WGPUTextureFormat format )
+        {
+            return hasStencilAspect( format ) || format == WGPUTextureFormat_Depth32Float || format == WGPUTextureFormat_Depth24Plus || format == WGPUTextureFormat_Depth16Unorm;
+        }
+
         /** @brief RHIFormat 하나의 WebGPU 형식입니다. 없는 형식은 `Undefined` 다(`supportsTextureFormat` 이 거짓). */
         struct TextureFormatRow
         {

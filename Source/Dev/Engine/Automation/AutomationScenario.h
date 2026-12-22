@@ -10,7 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 
-#include "Dev/Engine/Automation/AutomationScratch.h"
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
@@ -49,11 +48,7 @@ namespace sw
      * @brief 시나리오 경로의 이름 줄기(`game/testbed/automation/fog.scenario.xml` → `fog`)입니다 — 보고 · 로그 · 에디터 상태 폴더 이름의 앞머리(`<줄기>_<백엔드>`)입니다.
      * @details 마지막 `/` 뒤 파일 이름의 첫 `.` 앞입니다. 스크립트(`ScenarioDeclaration.stem`)가 같은 규칙을 쓴다.
      */
-    inline string getAutomationScenarioStem( string_view path )
-    {
-        const string_view fileName = PathText::getFileNamePart( path );
-        return string( fileName.substr( 0, fileName.find( '.' ) ) );
-    }
+    SW_DEV_ENGINE_API string getAutomationScenarioStem( string_view path );
 
     /** @brief 시나리오의 프레임 0 이 언제인가입니다. */
     ENUM()
@@ -71,6 +66,40 @@ namespace sw
     {
         string _name{};
         string _value{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    class ValidationContext;
+    /** @brief 시나리오 하나가 쓰는 폴더의 원본과 사본입니다(`<Scratch from as>`). 둘 다 에셋 id 입니다. */
+    struct SW_DEV_ENGINE_API AutomationScratchFolder
+    {
+        string _sourceID{};  ///< 원본 폴더(추적 중인 픽스처)
+        string _scratchID{}; ///< 사본 폴더(시나리오가 적은 `as=` 그대로). `scratch/` 로 시작해야 한다
+
+        /** @brief 두 id 가 맞는 모양인지 봅니다(빈 값 · `..` · 사본이 `scratch/` 밖 · 원본이 `scratch/` 안이면 그 이유). */
+        void validate( ValidationContext& context ) const;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 시나리오 사본 폴더의 id 규칙(글 안의 id 바꾸기)입니다. 상태가 없습니다. 선언 검사는 `AutomationScratchFolder::validate` 다.
+     * @details 시나리오가 `Content/` 원본에 쓰면 추적 중인 파일이 바뀌거나 잔여 파일이 남고, 중단된 실행의 잔여물이 다음 실행을 지게 한다(`new_material_2`).
+     *          그래서 시나리오는 쓰는 폴더를 `<Scratch from="engine/automation/editor/assetmanage" as="scratch/assetmanage"/>` 로 선언하고, 실행기는 시작할 때 사본 폴더를 지운 뒤 원본을 복사한다
+     *          (`AutomationScratchWorkspace::prepare`, 개발 도구 `Dev/Tools/Client/Automation` — 배포 구성에는 실행기가 없다). 사본 도메인의 디스크 자리가 이 프로세스의 실행 뿌리 아래라
+     *          (`AssetPaths::getScratchFolderPath`) 같은 체크아웃에서 나란히 도는 App 의 사본이 이 프로세스의 콘텐츠 트리에 없다. 복사하면서 글 파일 안의 원본 id 를 사본 id 로 바꾼다(씬이 사본의 머티리얼을 가리키게).
+     *          여기는 시나리오 읽기(`AutomationScenario`)가 쓰는 규칙만 둔다.
+     */
+    struct SW_DEV_ENGINE_API AutomationScratch
+    {
+        /**
+         * @brief 글 @p text 안의 @p fromID 를 @p toID 로 바꿉니다. id 경계에서만 바꿉니다 — 앞은 id 글자가 아니고, 뒤는 글 끝 · `/` · id 글자가 아닌 곳이다.
+         * @details 뒤 경계가 없으면 `scratch/a` 가 `scratch/ab/…` · `scratch/a_b/…` 의 앞머리도 바꿔 다른 폴더를 가리키게 된다.
+         */
+        static string rebaseText( string_view text, string_view fromID, string_view toID );
     };
 } // namespace sw
 
@@ -97,8 +126,6 @@ namespace sw
         [[nodiscard]] string describeError( const Error& error ) const;
         /** @brief 속성 이름이 모두 @p listAllowed 안에 있는지 봅니다. 아니면 모르는 속성 이름이 대상인 오류입니다. */
         [[nodiscard]] expected<void> validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const;
-        /** @brief `validateAllowedAttributes` 에 더해 @p listRequired 의 속성이 모두 있는지 봅니다. 없으면 빠진 이름이 대상인 오류입니다. */
-        [[nodiscard]] expected<void> validateRequiredAttributes( std::initializer_list<string_view> listAllowed, std::initializer_list<string_view> listRequired ) const;
         /**
          * @brief 속성을 새 스키마 구조체 `TParams{}` 에 읽어 돌려줍니다(`XMLFields::readProperties` 와 같은 규칙 — 모르는 이름 · 필수 · 범위가 `PROPERTY` 에서 나온다). 틀리면 그 글이 대상인 오류입니다.
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다(`XMLFields::readProperties<TDef>` 와 같은 계약).
@@ -276,7 +303,7 @@ namespace sw
     /**
      * @class AutomationScenario
      * @brief 시나리오 파일 하나를 읽은 값입니다. 단계는 프레임 순이며 같은 프레임은 파일 순입니다.
-     * @details 읽기는 형식만 본다(루트, 적은 순서의 단계와 `<Wait>`, 속성 텍스트). 단계 종류와 속성이 맞는지는 실행기가 시작할 때 본다(`AutomationRunner`).
+     * @details 읽기는 형식만 본다(루트, 적은 순서의 단계와 `<AdvanceSimulation>`, 속성 텍스트). 단계 종류와 속성이 맞는지는 실행기가 시작할 때 본다(`AutomationRunner`).
      *          게임과 에디터 모듈이 등록하는 단계 종류는 그때 채워져 있다.
      */
     class SW_DEV_ENGINE_API AutomationScenario
@@ -334,9 +361,9 @@ namespace sw
         [[nodiscard]] expected<void> parseLoad( const XMLNode& node );
         /** @brief `<Scenario>` 의 속성을 `AutomationScenarioRoot` 로 읽어 옮깁니다. 모르는 속성 · 틀린 값이면 그 이유입니다(오타가 기본값으로 조용히 바뀌지 않게 한다). */
         [[nodiscard]] expected<void> parseRoot( const XMLNode& root );
-        /** @brief `<Scenario>` 의 자식(`<Load>` `<Scratch>` `<Launch>` `<Wait>` 와 단계)을 차례로 읽습니다. 틀리면 그 이유입니다. */
+        /** @brief `<Scenario>` 의 자식(`<Load>` `<Scratch>` `<Launch>` `<AdvanceSimulation>` 와 단계)을 차례로 읽습니다. 틀리면 그 이유입니다. */
         [[nodiscard]] expected<void> parseChildren( const XMLNode& root );
-        /** @brief 단계 하나를 지금 프레임(앞의 `<Wait>` 들이 흘린 합)으로 `_listStep` 에 더합니다. 단계 번호를 이어 갱신합니다. */
+        /** @brief 단계 하나를 지금 프레임(앞의 `<AdvanceSimulation>` 들이 흘린 합)으로 `_listStep` 에 더합니다. 단계 번호를 이어 갱신합니다. */
         [[nodiscard]] expected<void> parseStepNode( const XMLNode& stepNode, uint32 frameIndex, uint32& inoutOrderInFile );
 
     private:

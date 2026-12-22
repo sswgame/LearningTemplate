@@ -57,14 +57,16 @@ namespace sw::editor
             }
 
             /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
-            static void drawBitFlagEnum( const PropertyValueRow& row, int64& inoutEditedValue )
+            static void drawBitFlagEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& inoutEditedValue )
             {
                 const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
+                if ( ImGui::IsWindowAppearing() )
+                    model.collectEnumChoices( row._typeName, inoutListChoice ); // 선택지는 콤보가 열리는 프레임에만 짓는다
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SelectAll" ) } ) )
                 {
-                    for ( const PropertyEnumChoice& choice : row._listChoice )
+                    for ( const PropertyEnumChoice& choice : inoutListChoice )
                     {
                         inoutEditedValue |= choice._value;
                     }
@@ -73,7 +75,7 @@ namespace sw::editor
                     inoutEditedValue = 0;
                 ImGui::Separator();
 
-                for ( const PropertyEnumChoice& choice : row._listChoice )
+                for ( const PropertyEnumChoice& choice : inoutListChoice )
                 {
                     if ( choice._value == 0 )
                         continue;
@@ -90,12 +92,14 @@ namespace sw::editor
             }
 
             /** @brief 하나만 고르는 열거형을 콤보로 그립니다. 고른 값은 @p outEditedValue 에 둡니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
-            static void drawPlainEnum( const PropertyValueRow& row, int64& outEditedValue )
+            static void drawPlainEnum( const PropertyValueRow& row, const PropertyGridViewModel& model, vector<PropertyEnumChoice>& inoutListChoice, int64& outEditedValue )
             {
                 const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
-                for ( const PropertyEnumChoice& choice : row._listChoice )
+                if ( ImGui::IsWindowAppearing() )
+                    model.collectEnumChoices( row._typeName, inoutListChoice ); // 선택지는 콤보가 열리는 프레임에만 짓는다
+                for ( const PropertyEnumChoice& choice : inoutListChoice )
                 {
                     const bool bSelected = ( choice._value == row._enumValue );
                     if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bSelected } ) )
@@ -119,6 +123,7 @@ namespace sw::editor
         , _mapRunLabel{}
         , _containerAddDraft{}
         , _listMethodArgumentChoice{}
+        , _listEnumChoice{}
         , _methodArgumentTagCombo{}
         , _model{}
         , _viewState{}
@@ -804,9 +809,9 @@ namespace sw::editor
         }
         int64 editedValue = row._enumValue;
         if ( row._kind == PropertyRowKind::BitFlagEnum )
-            EditorPropertyGridInternal::drawBitFlagEnum( row, editedValue );
+            EditorPropertyGridInternal::drawBitFlagEnum( row, _model, _listEnumChoice, editedValue );
         else
-            EditorPropertyGridInternal::drawPlainEnum( row, editedValue );
+            EditorPropertyGridInternal::drawPlainEnum( row, _model, _listEnumChoice, editedValue );
         if ( editedValue != row._enumValue )
             _model.setEnumValue( row._rowID, editedValue );
     }
@@ -1104,7 +1109,7 @@ namespace sw::editor
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어
                 // 좁은 창에서 위젯 사각형의 가운데가 레이블 글 위에 놓이므로 입력 칸만 표식으로 남긴다.
                 StringBuilder<constant::buffer::kMax256> argumentMarkBuilder;
-                argumentMarkBuilder.appendFormat( "%#%#.%#", string( "inspector.method.arg." ), method._name.c_str(), paramIndex );
+                argumentMarkBuilder.appendFormat( "inspector.method.arg.%#.%#", method._name.c_str(), paramIndex );
                 const string argumentMark = argumentMarkBuilder.toString();
                 EditorAutomationMarks::recordInputFrame( argumentMark.c_str() );
             }

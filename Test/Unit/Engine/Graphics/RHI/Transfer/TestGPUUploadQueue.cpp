@@ -28,7 +28,6 @@ SW_TEST_CASE( GPUUploadQueueTest, BackendWithoutWorkerCreationTakesNothing )
     queue.linkDevice( &device, &taskManager );
     SW_EXPECT_FALSE( queue.shouldCreateMeshes() );
     queue.requestMesh( mesh );
-    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     SW_EXPECT_EQUAL( 0u, queue.flush() );
     SW_EXPECT_FALSE( mesh->getRenderData().isRHIValid() );
 }
@@ -50,14 +49,11 @@ SW_TEST_CASE( GPUUploadQueueTest, FlushCreatesEachRequestedMeshOnce )
     queue.requestMesh( second );
     queue.requestMesh( empty );
     queue.requestMesh( nullptr );
-    SW_EXPECT_EQUAL( 2u, queue.getPendingCount() );
     SW_EXPECT_EQUAL( 2u, queue.flush() );
-    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     SW_EXPECT_TRUE( first->getRenderData().isRHIValid() );
     SW_EXPECT_TRUE( second->getRenderData().isRHIValid() );
 
     queue.requestMesh( first );
-    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     SW_EXPECT_EQUAL( 0u, queue.flush() );
 }
 
@@ -67,22 +63,23 @@ SW_TEST_CASE( GPUUploadQueueTest, RebindingDropsOldRequests )
     test::FakeRHIDevice device;
     device._bThreadSafeBufferCreation = SW_TRUE;
     const shared_ptr<Mesh> mesh       = test::MeshTestShapes::makeTriangle();
+    const shared_ptr<Mesh> stale      = test::MeshTestShapes::makeTriangle();
     TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
     queue.linkDevice( &device, &taskManager );
+    queue.requestMesh( stale );
     queue.requestMesh( mesh );
-    SW_EXPECT_EQUAL( 1u, queue.getPendingCount() );
     queue.linkDevice( &device, &taskManager );
-    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     queue.requestMesh( mesh ); // 거르는 표도 비었다
-    SW_EXPECT_EQUAL( 1u, queue.getPendingCount() );
+    SW_EXPECT_EQUAL( 1u, queue.flush() );
+    SW_EXPECT_TRUE( mesh->getRenderData().isRHIValid() );
+    SW_EXPECT_FALSE( stale->getRenderData().isRHIValid() );
 
     queue.linkDevice( nullptr, nullptr );
     SW_EXPECT_FALSE( queue.shouldCreateMeshes() );
-    queue.requestMesh( mesh );
-    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
+    queue.requestMesh( stale );
     SW_EXPECT_EQUAL( 0u, queue.flush() );
-    SW_EXPECT_FALSE( mesh->getRenderData().isRHIValid() );
+    SW_EXPECT_FALSE( stale->getRenderData().isRHIValid() );
 }
 
 /**

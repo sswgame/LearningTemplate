@@ -150,8 +150,7 @@ namespace sw::editor
                 _viewModel.setMip( static_cast<uint32>( mip ) );
             EditorAutomationMarks::record( "renderTargets.mip" );
             ImGui::SameLine();
-            ImGui::TextDisabled( "%ux%u", RenderTargetViewParams::getMipExtent( selected._width, _viewState._mip ),
-                                 RenderTargetViewParams::getMipExtent( selected._height, _viewState._mip ) );
+            ImGui::TextDisabled( "%ux%u", MathUtil::getMipExtent( selected._width, _viewState._mip ), MathUtil::getMipExtent( selected._height, _viewState._mip ) );
         }
         if ( selected._bDepth != SW_FALSE )
         {

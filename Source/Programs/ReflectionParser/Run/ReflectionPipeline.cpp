@@ -17,8 +17,8 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
+#include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
@@ -26,7 +26,7 @@
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
+#include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -943,11 +943,6 @@ namespace sw
         return true;
     }
 
-    /**
-     * @details 이 파일은 타깃의 모든 TU 에 `/FI` 로 강제 include 됩니다. 트레이트는 열거형이 보이는 곳이면 어디서나 함께
-     *          보여야 하기 때문입니다. 그래서 원본 헤더는 절대 들이지 않습니다 — 들이면 그 헤더가 끌어오는 것이 모든 TU 에 들어가
-     *          다른 헤더들의 include 누락을 통째로 가립니다. `.gen.h` 자신이 열거형을 전방 선언하므로 그것 하나만 모으면 됩니다.
-     */
     bool ReflectionPipeline::writeDepfile( const vector<InputRecord>& listInput ) const
     {
         if ( _pParams->_depfilePath.empty() )
@@ -1058,6 +1053,11 @@ namespace sw
                         arrMs[6] );
     }
 
+    /**
+     * @details 이 파일은 타깃의 모든 TU 에 `/FI` 로 강제 include 됩니다. 트레이트는 열거형이 보이는 곳이면 어디서나 함께
+     *          보여야 하기 때문입니다. 그래서 원본 헤더는 절대 들이지 않습니다 — 들이면 그 헤더가 끌어오는 것이 모든 TU 에 들어가
+     *          다른 헤더들의 include 누락을 통째로 가립니다. `.gen.h` 자신이 열거형을 전방 선언하므로 그것 하나만 모으면 됩니다.
+     */
     bool ReflectionPipeline::writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const
     {
         CodeEmitBuffer buffer;

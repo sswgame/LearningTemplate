@@ -18,6 +18,7 @@ namespace sw
             static constexpr int64   kMaxExactScore      = 1ll << 53;
             static constexpr float64 kMaxExactScoreFloat = static_cast<float64>( kMaxExactScore ); // 2^53 은 배정밀도로 정확하다
             static constexpr size_t  kMinValueBytes      = 3;                                      ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
+            static constexpr size_t  kCompactMinOffset   = 4096;                                   ///< 다 읽은 앞 바이트가 이만큼 넘고 버퍼의 절반을 넘으면 뒤를 당겨 온다
 
             /** @brief @p value 를 10 진 글로 @p arrBuffer 에 쓰고 그 뷰를 돌려줍니다(길이 줄 · 정수 인자가 함께 쓴다). */
             static string_view formatDecimal( int64 value, utf8 ( &arrBuffer )[constant::buffer::kMax32] )
@@ -156,7 +157,7 @@ namespace sw
             return;
         }
         // 앞쪽에 다 읽은 바이트가 쌓이면 뒤의 바이트를 앞으로 당겨 온다. 버퍼가 끝없이 커지지 않게 하려는 것이다.
-        const bool bShouldCompact = _readOffset > 4096 && _readOffset * 2 > _buffer.size();
+        const bool bShouldCompact = _readOffset > RESPCodecInternal::kCompactMinOffset && _readOffset * 2 > _buffer.size();
         if ( bShouldCompact )
         {
             _buffer.consumeFront( _readOffset );

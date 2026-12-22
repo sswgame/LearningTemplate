@@ -23,11 +23,6 @@ namespace sw
         return nullptr;
     }
 
-    bool IOpenGLPlatformContext::makeCurrentOnWindowSurface( void* pSurface )
-    {
-        return pSurface == nullptr && makeCurrent();
-    }
-
     unique_ptr<IOpenGLPlatformContext> IOpenGLPlatformContext::create( [[maybe_unused]] NativeSurfaceKind surfaceKind )
     {
         // 플랫폼을 하나 더 지원하려면 여기 한 줄과 파일 한 쌍이면 된다.

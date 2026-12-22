@@ -12,7 +12,6 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Dev/Engine/Automation/AutomationCaptureUtil.h"
 #include "Dev/Engine/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
@@ -714,7 +713,7 @@ namespace sw
             if ( pManager != nullptr )
                 pManager->getPrimitiveRegistry().finishTimedAssetWaits();
             AutomationStepTimeline&          run             = runner._run;
-            const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( pManager );
+            const uint32                     pendingJobCount = AutomationBlocker::countPendingCaptureJobs( pManager );
             const AutomationWaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             const bool                       bNothingPending = pendingJobCount == 0 && cover.isWaiting() == false;
             if ( bNothingPending && run._historyRestartPresentedFrames.has_value() == false )
@@ -827,7 +826,7 @@ namespace sw
             // `None` 도 덮개(로딩 화면 · 화면 페이드)는 기다린다. 덮인 화면은 그 프레임의 그림이 아니어서, LoadScene 바로 뒤 사진이 검은 페이드를 찍었다.
             // 에셋 일 · 뒤 프레임은 세지 않는다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로 기다린 프레임 수도 실행마다 같다.
             const bool bNone           = stability == AutomationScreenshotStability::None;
-            const bool bStable         = bNone ? cover.isWaiting() == false : AutomationCaptureUtil::isReadyForCapture( runner.findActiveObjectManager() );
+            const bool bStable         = bNone ? cover.isWaiting() == false : AutomationBlocker::isReadyForCapture( runner.findActiveObjectManager() );
             run._assetStableFrameCount = bStable ? run._assetStableFrameCount + 1 : 0;
             const bool bReady          = bNone ? bStable : run._assetStableFrameCount > kAssetStabilityTrailFrames;
             // 덮개 · 에셋 일의 시한은 렌더 정착이 선 뒤부터 센다(정착을 기다린 프레임은 그 대기의 몫이다).

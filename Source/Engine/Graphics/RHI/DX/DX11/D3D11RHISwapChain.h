@@ -57,8 +57,6 @@ namespace sw
 
     private:
         Microsoft::WRL::ComPtr<ID3D11RenderTargetView> _backBufferRTV;
-
-        HWND _pHWnd{ nullptr };
     };
 } // namespace sw
 #endif

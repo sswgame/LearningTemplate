@@ -73,6 +73,9 @@ namespace sw
          */
         inline constexpr uint32 kMaxGPUTimestampSlot = 256;
 
+        /** @brief bindless 번호 공간 하나의 크기입니다. DX12 의 레지스트리 힙 구간과 Vulkan 의 버퍼 읽기 표가 같아야 DX12 에서 들어가는 콘텐츠가 Vulkan 에서도 들어갑니다. */
+        inline constexpr uint32 kBindlessIndexCapacity = 32768;
+
         /**
          * @brief 게임 스레드가 만든 프레임 패킷이 렌더 스레드에 소비되기까지 큐에 쌓일 수 있는 최대
          *        프레임 수입니다(RenderThread 패킷 링 깊이).

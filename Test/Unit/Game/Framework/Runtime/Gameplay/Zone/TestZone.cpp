@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 
@@ -597,13 +598,13 @@ SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
     ZoneProfile placed = preset;
     SW_REQUIRE_TRUE( placed.applyOverrides( listOverride, "test" ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), placed._listModule.size() );
-    const ZoneModuleDef* pSink = placed.findModule( hashed_string( "sink" ) );
+    const ZoneModuleDef* pSink = VectorUtil::findBy<&ZoneModuleDef::_name>( placed._listModule, hashed_string( "sink" ) );
     SW_REQUIRE_TRUE( pSink != nullptr );
     SW_EXPECT_TRUE( pSink->_kind == hashed_string( "Action" ) );                               // 적지 않은 칸은 물려받는다
     SW_EXPECT_EQUAL( string( "1" ), pSink->findParam( hashed_string( "interval" ) )->_value ); // 적은 칸만 바뀐다
     SW_EXPECT_EQUAL( string( "Stay" ), pSink->findParam( hashed_string( "on" ) )->_value );
-    SW_EXPECT_TRUE( placed.findModule( hashed_string( "npcAvoid" ) ) == nullptr );
-    SW_EXPECT_TRUE( placed.findModule( hashed_string( "wet" ) ) != nullptr );
+    SW_EXPECT_FALSE( VectorUtil::containsBy<&ZoneModuleDef::_name>( placed._listModule, hashed_string( "npcAvoid" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::containsBy<&ZoneModuleDef::_name>( placed._listModule, hashed_string( "wet" ) ) );
 
     ZoneProfile           broken = preset;
     vector<ZoneModuleDef> listBad{ removeAvoid, removeAvoid };

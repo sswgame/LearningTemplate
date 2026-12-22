@@ -8,7 +8,7 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationStageResetRegistry.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
 
 #include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
 #include "Editor/Common/EditorSubsystem.h"

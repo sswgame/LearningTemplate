@@ -56,6 +56,31 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUnti
 }
 
 /**
+ * @brief [AsyncBufferReadbackTest] `takeLatest` 는 복사 없이 그릇을 맞바꾼다 — 같은 그릇을 프레임마다 넘겨도 매번 읽은 크기이고, 가져간 뒤에는 새 값이 없다
+ * @details 변이: 맞바꾼 그릇의 옛 크기가 남는 구현(크기를 다시 맞추지 않음)이면 크기 단언이 진다.
+ */
+SW_TEST_CASE( AsyncBufferReadbackTest, TakeLatestReusesTheCallerVectorAcrossRounds )
+{
+    test::FakeRHIDevice      device;
+    test::FakeRHICommandList commands{ 0 };
+    AsyncBufferReadback      readback;
+    SW_REQUIRE_TRUE( readback.initialize( &device, 4, 1 ) );
+    vector<uint8> bytes( 64, 0xAB ); // 옛 내용이 든 소비자의 그릇
+    uint64        tag{ 0 };
+    for ( uint64 round = 1; round <= 3; ++round )
+    {
+        SW_REQUIRE_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, round ) );
+        RHIDeviceTestAccess::takeFrameCompletions( device )[0]( RHIFrameCompletion::Completed );
+        SW_REQUIRE_TRUE( readback.takeLatest( bytes, tag ) );
+        SW_EXPECT_EQUAL( round, tag );
+        SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), bytes.size() );
+        SW_EXPECT_FALSE( readback.takeLatest( bytes, tag ) ); // 가져간 값은 한 번뿐이다
+        SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), bytes.size() ); // 실패한 가져오기는 그릇을 건드리지 않는다
+    }
+    readback.shutdown();
+}
+
+/**
  * @brief [AsyncBufferReadbackTest] 칸이 모두 `Abandoned` 로 격리되면 `request` 가 복사 없는 통지를 걸고, 그 통지의 `Completed` 가 칸을 푼다
  * @details 변이: 격리를 뒤 요청의 `Completed` 로만 풀면 요청이 늘 false 라 통지가 쌓이지 않고 마지막 요청이 진다.
  */

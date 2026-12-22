@@ -170,7 +170,7 @@ Checks: >
 #                                                       이름은 naming-words 린트가 본다. 2026-12-02 대표 TU 5 개 검사 시간의 1.1%.
 # -readability-non-const-parameter                   0  (취향) 캐시된 TU 출력 4 만 개에서 0 건이다. 2026-12-02 대표 TU 5 개 검사 시간의 1.8%.
 #
-# 정책 검사 넷(2026-12-01, 건수는 DerivedData/TidyCache 전체에서 파일 · 줄 중복을 뺀 값):
+# 정책 검사 넷(2026-12-01, 건수는 build/DerivedData/TidyCache 전체에서 파일 · 줄 중복을 뺀 값):
 # -readability-implicit-bool-conversion           1728  (규약) 깃발은 `uint8 _bX : 1` 이라 읽고 쓸 때마다 uint8 ↔ bool 변환이다(CppStyle "Booleans" · "Bit packing").
 #                                                       SDK 의 BOOL · GLboolean · WGPUBool 도 같다. 고침은 static_cast · `!= 0` 을 흩뿌린다.
 # -readability-static-accessed-through-instance   2934  (규약) `buf.data(), buf.capacity()` 가 fixed_string 을 쓰는 꼴이다(정적 capacity, 호출 518 곳).

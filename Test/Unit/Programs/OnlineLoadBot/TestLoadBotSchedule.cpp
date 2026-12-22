@@ -9,7 +9,6 @@
 #include "Programs/OnlineLoadBot/LoadBot.h"
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
-#include "Programs/OnlineLoadBot/LoadBotSchedule.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"

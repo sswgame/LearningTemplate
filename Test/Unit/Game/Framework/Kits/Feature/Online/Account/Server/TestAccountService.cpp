@@ -657,16 +657,17 @@ SW_TEST_CASE( AccountServiceTest, GameTicketNeedsASession )
     SW_EXPECT_TRUE( reply._ticket._expiresAt > kNow );
 }
 
-/** @brief [AccountServiceTest] 다시 시도할 결과는 멱등 응답으로 기억하지 않는다 — 저장소 오류(공통 범주) 뒤 같은 키의 재시도가 서비스에 닿아 로그인된다. 업무 결과의 판정은 `AccountProtocol::isRetryable` 이다 */
+/** @brief [AccountServiceTest] 다시 시도할 결과는 멱등 응답으로 기억하지 않는다 — 저장소 오류(공통 범주) 뒤 같은 키의 재시도가 서비스에 닿아 로그인된다. 업무 결과의 판정은 `OnlineResultRetry<LoginResult>` 이다 */
 SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
 {
+    using LoginRetry = OnlineResultRetry<LoginResult>;
     SW_EXPECT_TRUE( OnlineError::isRetryable( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( AccountProtocol::isRetryable( LoginResult::ProviderUnavailable ) );
+    SW_EXPECT_TRUE( LoginRetry::isRetryable( LoginResult::ProviderUnavailable ) );
     SW_EXPECT_TRUE( OnlineError::isRetryable( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( AccountProtocol::isRetryable( LoginResult::AccountLocked ) );
-    SW_EXPECT_FALSE( AccountProtocol::isRetryable( LoginResult::Ok ) );
-    SW_EXPECT_FALSE( AccountProtocol::isRetryable( LoginResult::WrongCredentials ) );
-    SW_EXPECT_TRUE( ( AccountGrantReply{ LoginGrant{}, LoginResult::ProviderUnavailable } ).isRetryable() );
+    SW_EXPECT_TRUE( LoginRetry::isRetryable( LoginResult::AccountLocked ) );
+    SW_EXPECT_FALSE( LoginRetry::isRetryable( LoginResult::Ok ) );
+    SW_EXPECT_FALSE( LoginRetry::isRetryable( LoginResult::WrongCredentials ) );
+    SW_EXPECT_TRUE( isOnlineReplyRetryable( AccountGrantReply{ LoginGrant{}, LoginResult::ProviderUnavailable } ) );
 
     AccountServiceFixture rig;
     const int32           client    = rig.addClient();

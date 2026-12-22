@@ -45,6 +45,17 @@ namespace sw
             return ( value >> ( byteIndex * 8u ) ) & 0xFFu;
         }
 
+        /** @brief @p value 를 담는 비트 수입니다(가장 높은 켜진 비트의 자리 + 1, 0 이면 0 — C++20 `std::bit_width`). 가장 긴 변을 넣으면 텍스처의 전체 밉 수다. */
+        [[nodiscard]] static constexpr uint32 getBitWidth( uint64 value ) noexcept
+        {
+            uint32 width = 0;
+            for ( ; value != 0; value >>= 1 )
+            {
+                ++width;
+            }
+            return width;
+        }
+
         /** @brief float32 의 IEEE 754 비트 패턴입니다(저장 · 해시 · 비트 단위 비교용). 값이 NaN 이어도 비트를 그대로 돌려줍니다. */
         [[nodiscard]] static constexpr uint32 floatToBits( const float32 value ) noexcept { return __builtin_bit_cast( uint32, value ); }
 
@@ -62,6 +73,8 @@ namespace sw
                    "bit 은 index 번째 비트 하나다" );
     static_assert( BitUtil::packBytes( 0x11u, 0x22u, 0x33u, 0x44u ) == 0x11223344u, "packBytes 는 높은 바이트부터다" );
     static_assert( BitUtil::getByte( 0x11223344u, 3u ) == 0x11u && BitUtil::getByte( 0x11223344u, 0u ) == 0x44u, "getByte 의 0 은 가장 낮은 바이트다" );
+    static_assert( BitUtil::getBitWidth( 0 ) == 0u && BitUtil::getBitWidth( 1 ) == 1u && BitUtil::getBitWidth( 2 ) == 2u && BitUtil::getBitWidth( ~uint64{ 0 } ) == static_cast<uint32>( std::numeric_limits<uint64>::digits ),
+                   "getBitWidth 는 가장 높은 켜진 비트의 자리 + 1 이다" );
     static_assert( BitUtil::floatToBits( 1.0f ) == 0x3F800000u && BitUtil::bitsToFloat( 0x3F800000u ) == 1.0f, "float32 비트는 IEEE 754 다" );
     static_assert( BitUtil::doubleToBits( 1.0 ) == 0x3FF0000000000000ull && BitUtil::bitsToDouble( 0x3FF0000000000000ull ) == 1.0, "float64 비트는 IEEE 754 다" );
 } // namespace sw

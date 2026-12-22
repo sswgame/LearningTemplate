@@ -255,13 +255,7 @@ namespace sw
 
     uint64 RHIMemoryTracker::getTrackedBytes() const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        uint64            total{ 0 };
-        for ( const RHIMemoryKindStats& stat : _arrStat )
-        {
-            total += stat._liveBytes;
-        }
-        return total;
+        return makeSummary()._trackedBytes; // 합산은 `makeSummary` 한 곳
     }
 
     array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> RHIMemoryTracker::makeKindOrderByLiveBytes() const
@@ -304,6 +298,7 @@ namespace sw
             for ( const RHIMemoryKindStats& stat : _arrStat )
             {
                 summary._trackedBytes += stat._liveBytes;
+                summary._liveCount += stat._liveCount;
                 summary._unknownSizeCount += stat._unknownSizeCount;
             }
         }
@@ -321,15 +316,10 @@ namespace sw
     {
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
         const RHIMemorySummary summary = makeSummary();
-        uint32                 liveCount{ 0 };
-        for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
-        {
-            liveCount += getStats( static_cast<RHIMemoryKind>( kindIndex ) )._liveCount;
-        }
 
         const uint64 trackedX10 = RHIMemoryTrackerInternal::toMegabytesX10( summary._trackedBytes );
         SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryKindLive", "[Profile] GPU memory by kind (live, %# · %# size)  %#.%# MB in %# resources  + %# of unknown size", pBackendName,
-                        getEnumName( summary._sizeBasis ), trackedX10 / 10, trackedX10 % 10, liveCount, summary._unknownSizeCount );
+                        getEnumName( summary._sizeBasis ), trackedX10 / 10, trackedX10 % 10, summary._liveCount, summary._unknownSizeCount );
         for ( const RHIMemoryKind kind : makeKindOrderByLiveBytes() )
         {
             const RHIMemoryKindStats stats = getStats( kind );

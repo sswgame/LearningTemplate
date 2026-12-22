@@ -75,6 +75,13 @@ namespace sw
             return true;
         }
 
+        /** @brief 카탈로그 키 형식 이름입니다. 감시 값을 읽을 때마다 intern 표를 찾지 않도록 한 번만 intern 합니다. */
+        [[nodiscard]] const hashed_string& getCatalogKeyTypeName()
+        {
+            static const hashed_string s_name{ CatalogKeyBase::kTypeName };
+            return s_name;
+        }
+
         /**
          * @brief 감시 값 `Object.Property` 입니다. 대상 오브젝트의 컴포넌트 PROPERTY 값(`key="<컴포넌트 타입>.<프로퍼티>"`)입니다.
          * @details 수(float32 · int32 · uint32)와 글(string)을 읽는다. 선택과 무관하게 이름으로 고르므로 여러 오브젝트를 한 프레임에 비교할 수 있다
@@ -125,7 +132,7 @@ namespace sw
             {
                 outValue.setText( ReflectBuiltinInfo::formatBuiltin( builtinIndex, pValue ) );
             }
-            else if ( pProperty->_typeName == hashed_string( CatalogKeyBase::kTypeName ) && pValue != nullptr )
+            else if ( pProperty->_typeName == getCatalogKeyTypeName() && pValue != nullptr )
             {
                 outValue.setText( static_cast<const CatalogKeyBase*>( pValue )->toText() ); // 카탈로그 키는 항목 id 글이다(인스펙터 · XML 과 같은 글)
             }

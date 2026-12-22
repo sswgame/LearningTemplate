@@ -7,6 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -41,11 +42,7 @@ namespace sw
         {
             if ( nanos < FrameProfilerSubsystem::kSubBucketCount )
                 return static_cast<uint32>( nanos );
-            uint32 octave = 0;
-            for ( uint64 remaining = nanos; remaining > 1u; remaining >>= 1 )
-            {
-                ++octave;
-            }
+            const uint32 octave   = BitUtil::getBitWidth( nanos ) - 1u; // 위 갈래를 지난 값은 0 이 아니다
             const uint32 mantissa = static_cast<uint32>( nanos >> ( octave - FrameProfilerSubsystem::kSubBucketBit ) ) & FrameProfilerSubsystem::kSubBucketMask;
             return ( octave << FrameProfilerSubsystem::kSubBucketBit ) + mantissa;
         }

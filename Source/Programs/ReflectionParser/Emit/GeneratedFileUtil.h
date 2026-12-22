@@ -1,6 +1,6 @@
 /**
  * @file GeneratedFileUtil.h
- * @brief 입력 하나가 만드는 산출물(.gen.cpp · .gen.h · .gen.meta.cpp 또는 .cpp.gen.inl · 스탬프)의 경로 · 쓰기 · 증분 판정입니다.
+ * @brief 입력 하나가 만드는 산출물(.gen.cpp · .gen.h · .gen.meta.cpp 또는 .cpp.gen.inl · 스탬프)의 경로 · 쓰기 · 증분 판정, 그리고 생성 글을 내는 `CodeEmit` 입니다.
  * @details "내용이 같으면 쓰지 않기"(.gen.cpp · .gen.h · FlagOps 우산)와 스탬프 읽기 · 쓰기(증분 판정 · 이름 충돌 검사 · 대상 목록)가
  *          여기 한 벌입니다. 입력 하나에 대해 알아야 할 사실(원본 경로 · 타입 · Flags 여부)은 스탬프에 적고, 생성 글을 다시 읽어 추측하지 않습니다.
  */
@@ -8,6 +8,111 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
+
+namespace sw
+{
+    using CodeEmitBuffer = StringBuilder<constant::buffer::kMax8192>;
+
+    // ------------------------------------------------------------------------------
+    // 1) emit — 들여쓰기·한 줄 서식 (.gen.cpp)
+    // ------------------------------------------------------------------------------
+    /**
+     * @class CodeEmit
+     * @brief CodeEmitBuffer 위에 들여쓰기·서식을 얇게 감쌉니다. 제어 흐름은 C++에 둡니다.
+     */
+    class CodeEmit
+    {
+    public:
+        /** @brief 출력 버퍼를 받아 이미터를 구성합니다. */
+        explicit CodeEmit( CodeEmitBuffer& outBuffer ) noexcept;
+
+        /** @brief 내부 출력 버퍼를 반환합니다. */
+        CodeEmitBuffer& buffer() noexcept { return _out; }
+
+        /** @brief 들여쓰기 단계를 올립니다. */
+        CodeEmit& push( int32 levels = 1 );
+        /** @brief 들여쓰기 단계를 내립니다. */
+        CodeEmit& pop( int32 levels = 1 );
+        // ------------------------------------------------------------------------------
+        // 2) emit — 줄
+        // ------------------------------------------------------------------------------
+        /** @brief 빈 줄을 출력합니다. */
+        CodeEmit& blank();
+
+        /** @brief 들여쓰기 후 한 줄을 출력합니다. */
+        CodeEmit& line( const string_view text );
+
+        /** @brief 들여쓰기 후 서식 문자열을 한 줄로 출력합니다. */
+        template <typename... Args>
+        CodeEmit& linef( const string_view format, const Args&... args )
+        {
+            writeIndent();
+            _out.appendFormat( format, args... );
+            _out.append( '\n' );
+            return *this;
+        }
+
+        // ------------------------------------------------------------------------------
+        // 3) emit — 따옴표 / 이스케이프
+        // ------------------------------------------------------------------------------
+        /** @brief 이스케이프된 C++ 문자열 리터럴 `"..."` 을 만듭니다. */
+        static string quoted( const string_view value );
+
+        /** @brief 빈 글이면 `nullptr`, 아니면 `quoted` 입니다(적지 않은 선택 글 칸을 서술자에 넣는 꼴). */
+        static string quotedOrNull( const string_view value ) { return value.empty() ? string( "nullptr" ) : quoted( value ); }
+
+        /** @brief C++ 문자열 리터럴에 넣을 수 있도록 특수문자를 이스케이프합니다. */
+        static string escapeCppString( const string_view value );
+
+        // ------------------------------------------------------------------------------
+        // 4) emit — C++ 식 조각(실수 리터럴 · 플래그 OR 식 · 집합체 칸 · 글 표)
+        // ------------------------------------------------------------------------------
+        /**
+         * @brief 범위 경계 하나를 float32 글(`1.5f`)로 냅니다. 등록 단위의 허용 범위와 개발 전용 단위의 슬라이더 범위가 함께 쓴다.
+         * @details 접미사 f 가 없으면 `0.100000` 은 double 이라, float32 멤버에 넣을 때 정밀도 손실 경고가 생성된 파일마다 난다.
+         *          경계는 float32 가 되돌아오는 자릿수(9)로 낸다. 6 자리로 자르면 `Max = 6.2831853` 이 6.283185f 가 되어 2π 를 담은 값이 범위 밖이 된다.
+         */
+        static string floatLiteral( const float32 value );
+
+        /** @brief float32 가 되돌아오는 자릿수(9)의 수 글(`1.5`)입니다. 레이아웃 스키마의 정규 문자열과 `floatLiteral` 이 같은 글을 쓴다. */
+        static string floatText( const float64 value );
+
+        /** @brief 이름들로 문자열 리터럴 표 `static constexpr const ::utf8* <이름>[]` 을 씁니다(옛 이름 · 지운 이름). */
+        void textTable( const string_view tableName, const vector<string>& listText );
+
+        /** @brief 플래그 이름들을 엔진 상수의 OR 식(`PropertyMetadataFlag::kReadOnly | …`)으로 만듭니다. 없으면 `0u` 입니다. */
+        static string flagExpr( const vector<string>& listFlag, const utf8* pFlagStruct );
+
+        /** @brief 열거자를 생성 코드의 식(`sw::ContainerKind::Map`)으로 씁니다. 열거자 글은 그 열거의 `toString` 이 준다(런타임 헤더에 식 변환을 따로 두지 않는다). */
+        static string enumeratorExpr( const string_view qualifiedEnumName, const string_view enumeratorName );
+
+        /** @brief 집합체 칸(식, 엔진 쪽 기본값) 목록을 초기화 목록 글로 잇습니다. 뒤에서부터 기본값과 같은 칸은 뺀다 — 모두 기본값이면 빈 글입니다. */
+        static string cellList( std::initializer_list<pair<string, string_view>> listCell );
+
+    private:
+        /** @brief 현재 들여쓰기만큼 탭을 출력합니다. */
+        void writeIndent();
+
+    private:
+        CodeEmitBuffer& _out;
+        uint8           _indent;
+    };
+
+    // ------------------------------------------------------------------------------
+    // emit — 코드 생성 지시문 및 주석
+    // ------------------------------------------------------------------------------
+    namespace emitdirective
+    {
+        inline constexpr const utf8* kPragmaOnce    = "#pragma once";
+        inline constexpr const utf8* kIfndefParser  = "#if !defined(__REFLECT_PARSER__)";
+        inline constexpr const utf8* kEndif         = "#endif";
+        inline constexpr const utf8* kIfNotShipping = "#if !defined( SW_SHIPPING )"; ///< 개발 구성에만 드는 생성 글(에디터 메타데이터 · 개발 구성 칸)
+        inline constexpr const utf8* kNoEnumFlags   = "// no ENUM(Flags) in this target";
+        /** @brief 생성 등록기를 담는 이름 공간 — C++ 만 아는 계약이라 설정에 두지 않는다. */
+        inline constexpr const utf8* kGeneratedNsOpen  = "namespace sw::generated\n{\n";
+        inline constexpr const utf8* kGeneratedNsClose = "} // namespace sw::generated\n\n";
+    } // namespace emitdirective
+} // namespace sw
 
 namespace sw
 {

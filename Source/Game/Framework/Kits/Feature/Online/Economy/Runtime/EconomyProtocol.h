@@ -73,6 +73,16 @@ namespace sw
      *          로그인 없음은 `kUnauthenticated` 이다. 서버 로직과 같은 프로세스의 호출(`EconomyService::submitCall`)이 이 형식을 쓴다.
      */
     using EconomyServiceResult = OnlineServiceResult<EconomyResult>;
+
+    /**
+     * @brief 같은 멱등 키로 다시 시도할 경제 업무 결과(스토어 대기)의 규칙입니다. 서버는 이 답을 기억하지 않고(`OnlineServiceHost::respondReply`) 클라이언트 흐름은 거래를 마치지 않는다(`OnlineResult::isRetryable`).
+     * @details 충돌 · 일시 장애는 공통 범주(`kBusy` · `kUnavailable`)로 오고 보존은 그 범주가 정한다 — 이 판정은 공통 범주가 아닌 재시도 결과만 본다. 스토어 대기는 영수증 지급(`EconomyStoreLogic`)에서만 난다.
+     */
+    template <>
+    struct OnlineResultRetry<EconomyResult>
+    {
+        [[nodiscard]] static constexpr bool isRetryable( EconomyResult result ) { return result == EconomyResult::ReceiptPending; }
+    };
 } // namespace sw
 
 namespace sw
@@ -197,12 +207,6 @@ namespace sw
         EconomyResult _result{ EconomyResult::Ok };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReplayed{ SW_FALSE }; ///< 같은 영수증의 지난 결과이다
-
-        /**
-         * @brief 같은 멱등 키로 다시 시도할 업무 결과(스토어 대기)인지입니다. 서버는 이 답을 기억하지 않고(`OnlineServiceHost::respondReply`) 클라이언트 흐름은 거래를 마치지 않는다.
-         * @details 충돌 · 일시 장애는 공통 범주(`kBusy` · `kUnavailable`)로 오고 보존은 그 범주가 정한다 — 이 판정은 공통 범주가 아닌 재시도 결과만 본다. 스토어 대기는 지급에서만 난다.
-         */
-        [[nodiscard]] bool isRetryable() const { return _result == EconomyResult::ReceiptPending; }
     };
 
     /** @brief 청약철회(`WithdrawPurchase`)의 응답입니다. */

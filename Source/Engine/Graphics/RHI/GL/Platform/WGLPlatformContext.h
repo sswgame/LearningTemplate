@@ -35,8 +35,10 @@ namespace sw
 
         [[nodiscard]] void* createWindowSurface( const RHISwapChainDesc& desc ) override;
         void                destroyWindowSurface( void* pSurface ) override;
-        [[nodiscard]] bool  makeCurrentOnWindowSurface( void* pSurface ) override;
         void                presentWindowSurface( void* pSurface ) override;
+
+    protected:
+        [[nodiscard]] bool makeCurrentOnCreatedSurface( void* pSurface ) override;
 
     private:
         void* _pWindowHandle;  ///< HWND

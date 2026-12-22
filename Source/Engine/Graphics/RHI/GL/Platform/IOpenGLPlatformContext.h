@@ -127,11 +127,15 @@ namespace sw
         /** @brief `createWindowSurface` 가 만든 표면을 놓습니다. 렌더 스레드는 프레임 끝마다 메인 창으로 돌아가 있으므로 그 표면에 걸려 있지 않습니다. */
         virtual void destroyWindowSurface( void* /*pSurface*/ ) {}
         /** @brief 이 스레드에서 컨텍스트를 @p pSurface 에 겁니다. nullptr 이면 메인 창입니다(`makeCurrent`). */
-        [[nodiscard]] virtual bool makeCurrentOnWindowSurface( void* pSurface );
+        [[nodiscard]] bool makeCurrentOnWindowSurface( void* pSurface ) { return pSurface == nullptr ? makeCurrent() : makeCurrentOnCreatedSurface( pSurface ); }
         /** @brief @p pSurface 의 백버퍼를 내보냅니다. 컨텍스트가 그 표면에 걸려 있어야 합니다. */
         virtual void presentWindowSurface( void* /*pSurface*/ ) {}
 
         /** @brief VSync 간격을 바꿉니다. 값이 바뀔 때만 불립니다. */
         virtual void setSwapInterval( bool bVSync ) = 0;
+
+    protected:
+        /** @brief `createWindowSurface` 가 만든 표면(nullptr 아님)에 겁니다. 표면을 만들지 않는 플랫폼(EGL)은 false 입니다. */
+        [[nodiscard]] virtual bool makeCurrentOnCreatedSurface( void* /*pSurface*/ ) { return false; }
     };
 } // namespace sw

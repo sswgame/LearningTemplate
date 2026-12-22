@@ -26,12 +26,16 @@ namespace sw
         MeshVertexFormat _format{ MeshVertexFormat::Packed };
     };
 
-    /** @brief 버퍼 하나를 건 칸입니다 — 버퍼 · 원소 크기(정점 하나, 인덱스는 2 또는 4) · 시작 바이트. 버퍼 0 은 비어 있다는 뜻입니다. */
+    /**
+     * @brief 버퍼 하나를 건 칸입니다 — 버퍼 · 원소 크기(정점 하나, 인덱스는 2 또는 4) · 시작 바이트. 버퍼 0 은 비어 있다는 뜻입니다.
+     * @details `_bufferBytes` 는 드로우의 범위 검사가 처음 물어 채우는 버퍼 크기입니다(0 = 아직 안 물음). 핸들 하나의 크기는 바뀌지 않고, 걸기 · 비우기는 칸을 통째로 다시 쓴다.
+     */
     struct RHIBufferBinding
     {
         RHIBufferHandle _buffer{ 0 };
         uint32          _stride{ 0 };
         uint32          _offset{ 0 };
+        mutable uint64  _bufferBytes{ 0 }; ///< 상수 문맥의 범위 검사가 채우는 캐시
     };
 
     /**
@@ -82,7 +86,7 @@ namespace sw
         RHIBufferBinding _index{ makeEmptyIndex() };
 
         /** @brief 비운 인덱스 바인딩입니다. 초기값 · 잘못된 폭 · 버퍼 제거가 같은 값을 쓴다(셋이 따로 적혀 있었다). */
-        static RHIBufferBinding makeEmptyIndex() { return RHIBufferBinding{ nullptr, sizeof( uint32 ), 0 }; }
+        static RHIBufferBinding makeEmptyIndex() { return RHIBufferBinding{ nullptr, sizeof( uint32 ), 0, 0 }; }
 
         /** @brief 정점 슬롯에 겁니다. 범위 밖 슬롯은 오류를 남기고 무시합니다. */
         void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset );

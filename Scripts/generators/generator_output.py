@@ -20,11 +20,9 @@ from typing import Any, Iterator
 
 from common.script_command import CommandError
 from common.config_file import describe_path
+from common.project_constants import DIR_BUILD
 from common.project_paths import get_project_root
 from common.shared_file_update import replace_text_atomically
-
-#: 저장소 안에서 configure 생성물을 받는 유일한 폴더(프리셋 `binaryDir` = `${sourceDir}/build/<프리셋>`, git 이 추적하지 않는다).
-BUILD_ROOT_NAME = "build"
 
 
 def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "", newline: str | None = None,
@@ -146,9 +144,9 @@ def require_build_output_dir(path: Path) -> None:
     """
     root = get_project_root().resolve()
     resolved = Path(path).resolve()
-    if resolved.is_relative_to(root) and not resolved.is_relative_to(root / BUILD_ROOT_NAME):
-        raise GeneratorError(resolved, f"configure 생성물 폴더가 저장소 안 `{BUILD_ROOT_NAME}/` 밖이다 — "
-                                       f"빌드 폴더는 `{BUILD_ROOT_NAME}/<프리셋>`(cmake --preset) 이나 저장소 밖이어야 한다")
+    if resolved.is_relative_to(root) and not resolved.is_relative_to(root / DIR_BUILD):
+        raise GeneratorError(resolved, f"configure 생성물 폴더가 저장소 안 `{DIR_BUILD}/` 밖이다 — "
+                                       f"빌드 폴더는 `{DIR_BUILD}/<프리셋>`(cmake --preset) 이나 저장소 밖이어야 한다")
 
 
 class CodeGenerator(abc.ABC):

@@ -270,6 +270,7 @@ namespace sw::editor
         unordered_map<uint64, LocalizedFormatCache<string>> _mapRunLabel;              ///< 인자 없는 메서드 단추의 "실행" 글. 키는 단추 이름의 해시이고 칸 안의 키 글이 이름이라 해시가 부딪혀도 글은 틀리지 않는다
         EditorTextFieldDraft                                _containerAddDraft;        ///< 치는 중인 컨테이너 "추가" 입력란의 글(한 번에 하나만 친다 — 칸마다 버퍼를 두지 않는다. Enter 나 칸을 떠날 때 더한다)
         vector<PropertyGridComponentChoice>                 _listMethodArgumentChoice; ///< 메서드 인자 핸들 선택기의 선택지 — 콤보가 열리는 프레임에만 채운다
+        vector<PropertyEnumChoice>                          _listEnumChoice;           ///< 열거형 콤보의 선택지 — 콤보가 열리는 프레임에만 채운다
         DeclaredNameCombo<TagID>                            _methodArgumentTagCombo;   ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
         PropertyGridViewModel                               _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
         PropertyGridViewState                               _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)

@@ -15,7 +15,6 @@
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -299,27 +298,35 @@ namespace sw
                     b.appendFormat( "decltype( Self::%# )", prop._memberName );
                 return b.toString();
             }
-        };
 
-        /**
-         * @brief 열거형 하나를 불투명(opaque) 선언으로 앞세웁니다.
-         * @details `namespace sw::editor { enum class EditorPanelFlags : unsigned char; }` 형태입니다.
-         *          네임스페이스가 없으면(전역 열거형) 선언만 씁니다. 기반 타입은 원본 철자를 쓰므로
-         *          원본이 `uint8` 이어도 `unsigned char` 로 나오고, 같은 타입이라 재선언이 어긋나지
-         *          않습니다.
-         */
-        void emitEnumForwardDeclaration( CodeEmit& emit, const ParsedEnumInfo& enumInfo )
-        {
-            string_view       namespacePath;
-            const string_view enumName = TypeSpelling::splitLastScope( enumInfo._fullyQualifiedName, namespacePath );
-
-            if ( namespacePath.empty() )
+            /** @brief 리플렉션 타입이 없는 입력의 산출물 글입니다(.gen.cpp · .cpp.gen.inl 공통). */
+            static string makeNoTypesText( const string& sourceFilePath )
             {
-                emit.linef( "enum class %# : %#;", enumName, enumInfo._underlyingType );
-                return;
+                CodeEmitBuffer buffer;
+                buffer.appendFormat( "// No reflected types found in %#\n", sourceFilePath );
+                return buffer.toString();
             }
-            emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, enumInfo._underlyingType );
-        }
+
+            /**
+             * @brief 열거형 하나를 불투명(opaque) 선언으로 앞세웁니다.
+             * @details `namespace sw::editor { enum class EditorPanelFlags : unsigned char; }` 형태입니다.
+             *          네임스페이스가 없으면(전역 열거형) 선언만 씁니다. 기반 타입은 원본 철자를 쓰므로
+             *          원본이 `uint8` 이어도 `unsigned char` 로 나오고, 같은 타입이라 재선언이 어긋나지
+             *          않습니다.
+             */
+            static void emitEnumForwardDeclaration( CodeEmit& emit, const ParsedEnumInfo& enumInfo )
+            {
+                string_view       namespacePath;
+                const string_view enumName = TypeSpelling::splitLastScope( enumInfo._fullyQualifiedName, namespacePath );
+
+                if ( namespacePath.empty() )
+                {
+                    emit.linef( "enum class %# : %#;", enumName, enumInfo._underlyingType );
+                    return;
+                }
+                emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, enumInfo._underlyingType );
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -337,13 +344,10 @@ namespace sw
 
     string CodeGenerator::makeSourceText() const
     {
-        CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
-        {
-            buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return buffer.toString();
-        }
+            return CodeGeneratorInternal::makeNoTypesText( _sourceFilePath );
 
+        CodeEmitBuffer buffer;
         emitFileHeader( buffer );
         emitRegistrationBody( buffer );
         return buffer.toString();
@@ -351,13 +355,10 @@ namespace sw
 
     string CodeGenerator::makeInlineText() const
     {
-        CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
-        {
-            buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return buffer.toString();
-        }
+            return CodeGeneratorInternal::makeNoTypesText( _sourceFilePath );
 
+        CodeEmitBuffer buffer;
         // 원본을 include 하지 않는다. 이 파일은 원본(.cpp)의 끝에서 그 .cpp 안으로 들어간다.
         buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
         // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
@@ -979,7 +980,7 @@ namespace sw
                     return false;
                 }
 
-                emitEnumForwardDeclaration( emit, enumInfo );
+                CodeGeneratorInternal::emitEnumForwardDeclaration( emit, enumInfo );
                 emit.linef( "template <> struct sw::IsBitFlagEnum<%#> : std::true_type {};", enumInfo._fullyQualifiedName );
                 emit.blank();
             }

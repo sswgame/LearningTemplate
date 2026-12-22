@@ -371,19 +371,15 @@ namespace sw
             D3D12_CPU_DESCRIPTOR_HANDLE _dsvHandle{};
             uint32                      _rtvIndex{ 0 };
             uint32                      _dsvIndex{ 0 };
-            DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN;
-            uint32                      _width{ 0 };
-            uint32                      _height{ 0 };
-            uint32                      _mipLevels{ 1 }; ///< 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다 — R-10)
-            /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
+            DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN; ///< 뷰 포맷(깊이면 DSV 포맷). 서술의 포맷과 다르다
+            /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _info._arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
+            /// 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다 — R-10).
             /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`_listOffscreenRTVPage`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
             vector<uint32>                      _listExtraRTVIndex;
             vector<uint32>                      _listExtraDSVIndex;
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraRTVHandle;
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraDSVHandle;
-            uint32                              _arraySize{ 1 };
-            RHITextureDimension                 _dimension{ RHITextureDimension::Texture2D };
-            RHITextureInfo                      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
+            RHITextureInfo                      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). 크기 · 밉 수 · 면 수의 유일한 사본이며 `describeTextureNative` 가 그대로 돌려준다
             uint8                               _bHasRTV  : 1;
             uint8                               _bHasDSV  : 1;
             [[maybe_unused]] uint8              _reserved : 6;
@@ -434,13 +430,16 @@ namespace sw
             RHIVertexLayout                             _vertexLayout;                                    ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
             D3D_PRIMITIVE_TOPOLOGY                      _topology{ D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST }; ///< 드로우가 거는 위상입니다
             uint8                                       _stencilRef{ 0 };                                 ///< PSO 를 걸 때 함께 거는 스텐실 참조 값입니다(`OMSetStencilRef`)
+
+            /** @brief 드로우 · 디스패치의 `requirePipeline` 이 함께 쓰는 판정입니다(그래픽스 · 컴퓨트가 같은 칸에 PSO 를 든다). */
+            static bool hasPipeline( const D3D12PipelineStateRecord& record ) { return record._pso != nullptr; }
         };
 
         // 셰이더 가시 힙 하나는 [레지스트리 구간 | 온라인 블록 구간]으로 나뉜다. 레지스트리는 bindless 인덱스가 곧 힙 슬롯이다(텍스처 배열이 힙 시작을
         // 가리킨다). 온라인 구간은 슬롯 테이블을 확정하는 블록들이다(컨텍스트가 빌리고 펜스 뒤 반납한다). 언리얼의 bindless 힙과 서브할당
         // 온라인 힙을 나누는 방식과 같다. 오프라인(CPU 전용) 힙은 레지스트리와 같은 인덱스 공간에 null 뷰 둘을 더한 것이다.
         static constexpr uint32 kMaxShaderVisibleDescriptors = shaderslot::bindless::kDx12DescriptorHeapSize; ///< 셰이더가 첨자를 이 크기로 마스크한다
-        static constexpr uint32 kBindlessDescriptorCapacity  = 32768;
+        static constexpr uint32 kBindlessDescriptorCapacity  = constant::render::kBindlessIndexCapacity;
         static constexpr uint32 kOnlineBlockDescriptorCount  = 512;
         static constexpr uint32 kOnlineBlockCount            = ( kMaxShaderVisibleDescriptors - kBindlessDescriptorCapacity ) / kOnlineBlockDescriptorCount;
         /// @brief bindless 구간의 링 사본 수입니다(프레임 링 슬롯마다 한 벌 — 감사 R-6). 0 번은 힙 시작, 나머지는 온라인 블록 뒤에 잇는다(`getBindlessRingBase`).
@@ -1117,7 +1116,7 @@ namespace sw
         RHIBindlessIndexAllocator                   _bindlessIndexAllocator;
         RHIBindlessRegistry<BindlessResourceRecord> _srvRegistry; ///< SRV/CBV 표(`_bindlessIndexAllocator` 를 나눈다)
         RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry; ///< UAV 표(`_bindlessIndexAllocator` 를 나눈다)
-        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다.
+        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다(종료는 읽는 쪽이 없어 표를 새로 만든다).
         FixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
 
         UINT _rtvDescriptorSize;
@@ -1147,7 +1146,7 @@ namespace sw
         D3D12StagingRing _readbackRing; ///< 텍스처 되읽기 도착지(READBACK 힙). 예전에는 되읽기마다 읽기 버퍼를 새로 만들었다
         /// @brief 놀고 있는 전송 작업입니다(복사 큐 쪽은 COPY 얼로케이터 · 리스트).
         RHITransferJobPool<D3D12TransferJob> _transferJobPool;
-        /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다(DX12 텍스처는 레코드 없이 리소스 포인터만 들고 있다).
+        /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다.
         mutable mutex _textureTransferMutex;
         /// @brief 텍스처 핸들에서 마지막 전송의 시리얼을 찾는 표입니다. `_textureTransferMutex` 가 지킵니다.
         unordered_map<RHITextureHandle, RHITextureTransferSerials> _mapTextureTransferMarks SW_GUARDED_BY( _textureTransferMutex );

@@ -80,19 +80,14 @@ namespace sw
         template <typename SubmitFn>
         [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, Duration timeout = kWaitTimeout )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
-            for ( uint32 iteration = 0;; ++iteration )
+            const RHITransferWaitResult waited = waitWhilePending(
+                [&]()
             {
                 outSubmit = submit();
-                if ( outSubmit._result != RHISubmitResult::Busy )
-                    return true;
-                if ( deadline.isExpired() )
-                {
-                    reportTimeout( timeout );
-                    return false;
-                }
-                backoff( iteration );
-            }
+                return outSubmit._result == RHISubmitResult::Busy ? AsyncLoadState::Pending : AsyncLoadState::Ready;
+            },
+                timeout );
+            return waited != RHITransferWaitResult::TimedOut;
         }
 
         /** @brief 티켓이 `Ready` 가 될 때까지 기다립니다. `Failed` 이거나 시간이 다 되면 false 입니다. 무효 티켓도 false 입니다. */

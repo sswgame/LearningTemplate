@@ -47,8 +47,8 @@ namespace sw::editor
                 picked = item._typeName;
             // 자동화 시나리오가 타입 이름으로 누른다(EditorClick mark="<머리>.<타입>")
             EditorAutomationMarks::recordFormat( "%#.%#", markPrefix, item._typeName.c_str() );
-            if ( item._tooltip.empty() == false )
-                EditorWidgets::drawTooltip( string{ item._tooltip }.c_str() );
+            if ( item._tooltip.empty() == false && EditorWidgets::isTooltipHovered() ) // 가리킬 때만 그린다(항목마다 프레임마다 글을 짓지 않는다)
+                EditorWidgets::showTooltip( item._tooltip );
         };
 
         if ( bHasFilter )

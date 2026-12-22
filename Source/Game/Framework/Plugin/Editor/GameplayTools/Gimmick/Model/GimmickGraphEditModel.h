@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -129,8 +130,10 @@ namespace sw::editor
         [[nodiscard]] optional<uint32>  findNodeIndex( uint32 graphID ) const;              ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findNodeIndexByID( const hashed_string& id ) const; ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findWireIndex( uint32 wireGraphID ) const;          ///< 없으면 비어 있습니다
-        const GimmickNodeKind*          findKind( const GimmickGraphNode& node ) const;
-        const GimmickNodeKind*          findKindByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
+        /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
+        void                   findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
+        const GimmickNodeKind* findKind( const GimmickGraphNode& node ) const;
+        const GimmickNodeKind* findKindByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
         /** @brief 매개변수 값입니다. 적혀 있지 않으면 빈 문자열입니다. */
         static string readParam( string_view params, string_view name );
         /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */
@@ -148,19 +151,21 @@ namespace sw::editor
 
     private:
         /** @brief 정의로 옮깁니다. 매개변수 글이 깨진 노드는 @p context 에 그 노드 번호로 적는다. */
-        void   exportDef( GimmickDef& outDef, ValidationContext& context ) const;
-        string makeUniqueID( const hashed_string& kind ) const;
-        string makePortReference( const GimmickGraphNode& node, string_view port ) const;
-        /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
-        void findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
+        void exportDef( GimmickDef& outDef, ValidationContext& context ) const;
+        /** @brief 지금 노드들의 이름입니다. */
+        unordered_set<hashed_string> collectNodeIDs() const;
+        /** @brief @p uniqueUsed 에 없는 `<종류>_<n>` 이름입니다. */
+        hashed_string makeUniqueID( const hashed_string& kind, const unordered_set<hashed_string>& uniqueUsed ) const;
+        string        makePortReference( const GimmickGraphNode& node, string_view port ) const;
 
     private:
         const GimmickNodeRegistry* _pRegistry;
-        vector<GimmickGraphNode>   _listNode;
-        vector<GimmickGraphWire>   _listWire;
-        vector<GimmickWireDesc>    _listOrphanWire;
-        vector<GraphCommentBox>    _listComment;
-        uint32                     _nextNodeGraphID;
-        uint32                     _nextWireGraphID;
+        // 두 목록은 늘 `_graphID` 오름차순이다(번호는 늘기만 하고, 끝에 더하고, 지울 때 순서를 지킨다) — 번호 찾기가 이분 탐색한다.
+        vector<GimmickGraphNode> _listNode;
+        vector<GimmickGraphWire> _listWire;
+        vector<GimmickWireDesc>  _listOrphanWire;
+        vector<GraphCommentBox>  _listComment;
+        uint32                   _nextNodeGraphID;
+        uint32                   _nextWireGraphID;
     };
 } // namespace sw::editor

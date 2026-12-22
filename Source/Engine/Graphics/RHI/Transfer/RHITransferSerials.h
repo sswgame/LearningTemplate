@@ -198,16 +198,8 @@ namespace sw
         template <typename RetireFn>
         void retireAll( RetireFn&& retire )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            uint64            doneSerial{ 0 };
-            while ( _listEntry.empty() == false )
-            {
-                doneSerial = _listEntry.front()._serial;
-                retire( _listEntry.front()._probe );
-                _listEntry.pop_front();
-            }
-            if ( doneSerial != 0 )
-                _serials.advanceWatermark( doneSerial );
+            (void)retireDone( []( Probe& )
+            { return true; }, std::forward<RetireFn>( retire ) );
         }
 
         /** @brief 아직 끝나지 않은 제출 수입니다. */
@@ -316,13 +308,6 @@ namespace sw
             return true;
         }
 
-        /** @brief 아직 가져가지 않은 읽기 수입니다. */
-        [[nodiscard]] uint32 getCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return static_cast<uint32>( _mapPayload.size() );
-        }
-
         /** @brief 남은 읽기를 모두 버립니다. 결과를 담은 스테이징을 장치 종료와 함께 놓을 때 부릅니다(그 뒤의 `take` 는 false). */
         void clear()
         {
@@ -336,7 +321,7 @@ namespace sw
         }
 
     private:
-        mutable mutex                              _mutex;
+        mutex                                      _mutex;
         unordered_map<uint64, Payload> _mapPayload SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

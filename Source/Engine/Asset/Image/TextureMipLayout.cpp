@@ -41,8 +41,8 @@ namespace sw
             MipRange entry;
             entry._offset = offset;
             entry._size   = static_cast<uint32>( mipBytes );
-            entry._width  = MathUtil::max( info._width >> mip, 1u );
-            entry._height = MathUtil::max( info._height >> mip, 1u );
+            entry._width  = MathUtil::getMipExtent( info._width, mip );
+            entry._height = MathUtil::getMipExtent( info._height, mip );
             offset += entry._size;
             layout._listMip.push_back( entry );
         }

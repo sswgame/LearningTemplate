@@ -67,6 +67,24 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief 스텐실 한 면의 상태입니다. 마스크 · 참조 값은 두 면이 같습니다.
+         * @details 멤버 순서가 fail · pass · depthFail 이라 위치 초기화를 하지 않고 이름으로 적는다.
+         *          https://docs.vulkan.org/refpages/latest/refpages/source/VkStencilOpState.html
+         */
+        VkStencilOpState makeStencilFace( StencilOp fail, StencilOp depthFail, StencilOp pass, CompareOp compare, const RenderState& renderState )
+        {
+            VkStencilOpState face{};
+            face.failOp      = VulkanRHIUtil::toVulkanStencilOp( fail );
+            face.depthFailOp = VulkanRHIUtil::toVulkanStencilOp( depthFail );
+            face.passOp      = VulkanRHIUtil::toVulkanStencilOp( pass );
+            face.compareOp   = VulkanRHIUtil::toVulkanCompareOp( compare );
+            face.compareMask = renderState._stencilReadMask;
+            face.writeMask   = renderState._stencilWriteMask;
+            face.reference   = renderState._stencilRef;
+            return face;
+        }
+
         /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
         void recordQueueTransferBarrier( VkCommandBuffer cmd, const VulkanRHIBarrier::QueueTransferBarrier& queueTransfer )
         {
@@ -294,16 +312,8 @@ namespace sw
         // vkCmdCopyBuffer 는 렌더 패스 인스턴스 밖에서만 기록한다(VUID-vkCmdCopyBuffer-renderpass). 열린 패스의 위반은 공통 입구(IRHIDevice::routeBufferUpload)가 알리고 닫았고, 열어 둔 패스는 여기서 닫는다.
         _frameStreamContext->endRenderPassForCopy();
 
-        // 앞 프레임의 읽기(셰이더 · 간접 인자 · 정점 입력 · 컴퓨트 쓰기)가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번 프레임이 읽는다.
-        // 상태 추적(_state)은 건드리지 않으므로 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 · 인덱스 버퍼도 이 길로 올린다 — R-15).
-        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
-        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination] );
-        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], kAnyUse );
-        const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kBeforeCopy );
-        vkCmdPipelineBarrier( cmd, kBeforeCopy._sourceStages, kBeforeCopy._destinationStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
-        vkCmdCopyBuffer( cmd, stagingBuffer, pRecord->_buffer, static_cast<uint32_t>( listRegion.size() ), listRegion.data() );
-        const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kAfterCopy );
-        vkCmdPipelineBarrier( cmd, kAfterCopy._sourceStages, kAfterCopy._destinationStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
+        // 정점 · 인덱스 버퍼도 이 길로 올린다(R-15). 앞 · 뒤 쓰임은 복사 한 곳(`recordBufferCopyWithBarriers`)이 정한다.
+        recordBufferCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
         return RHISubmitResult::Accepted;
     }
 
@@ -1286,20 +1296,10 @@ namespace sw
         depthStencil.depthCompareOp        = VulkanRHIUtil::toVulkanCompareOp( renderState._depthCompare );
         depthStencil.depthBoundsTestEnable = VK_FALSE;
         depthStencil.stencilTestEnable     = renderState._bEnableStencil != SW_FALSE ? VK_TRUE : VK_FALSE;
-        depthStencil.front.failOp          = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilFrontFail );
-        depthStencil.front.depthFailOp     = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilFrontDepthFail );
-        depthStencil.front.passOp          = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilFrontPass );
-        depthStencil.front.compareOp       = VulkanRHIUtil::toVulkanCompareOp( renderState._stencilFrontCompare );
-        depthStencil.front.compareMask     = renderState._stencilReadMask;
-        depthStencil.front.writeMask       = renderState._stencilWriteMask;
-        depthStencil.front.reference       = renderState._stencilRef;
-        depthStencil.back.failOp           = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilBackFail );
-        depthStencil.back.depthFailOp      = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilBackDepthFail );
-        depthStencil.back.passOp           = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilBackPass );
-        depthStencil.back.compareOp        = VulkanRHIUtil::toVulkanCompareOp( renderState._stencilBackCompare );
-        depthStencil.back.compareMask      = renderState._stencilReadMask;
-        depthStencil.back.writeMask        = renderState._stencilWriteMask;
-        depthStencil.back.reference        = renderState._stencilRef;
+        depthStencil.front                 = makeStencilFace( renderState._stencilFrontFail, renderState._stencilFrontDepthFail, renderState._stencilFrontPass,
+                                                              renderState._stencilFrontCompare, renderState );
+        depthStencil.back                  = makeStencilFace( renderState._stencilBackFail, renderState._stencilBackDepthFail, renderState._stencilBackPass,
+                                                              renderState._stencilBackCompare, renderState );
 
         constexpr VkDynamicState         kArrDynamicState[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
         VkPipelineDynamicStateCreateInfo dynamicState{};

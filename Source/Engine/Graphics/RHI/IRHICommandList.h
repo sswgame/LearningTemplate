@@ -133,7 +133,7 @@ namespace sw
         virtual void dispatchCompute( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) = 0;
         /**
          * @brief 일의 크기(스레드 수)로 디스패치합니다 — 그룹 수는 축마다 올림( 스레드 / 그룹 크기 )이고, 일이 없는 축(0)이 있으면 디스패치하지 않습니다.
-         * @details 그룹 크기는 걸려 있는 컴퓨트 PSO 의 셰이더(`[numthreads]` 리플렉션, `IRHIDevice::getThreadGroupSize`)가 정한다 — 부르는 쪽이 같은 수를 다시 적으면 셰이더만 고쳤을 때
+         * @details 그룹 크기는 걸려 있는 컴퓨트 PSO 의 셰이더(`[numthreads]` 리플렉션, `IRHIDevice::getPipelineShaderInfo`)가 정한다 — 부르는 쪽이 같은 수를 다시 적으면 셰이더만 고쳤을 때
          *          조용히 덜 · 더 돈다(유니티 `GetKernelThreadGroupSizes` 자리). 컴퓨트 PSO 가 걸려 있지 않으면 assert 뒤 건너뛴다.
          */
         virtual void dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) = 0;

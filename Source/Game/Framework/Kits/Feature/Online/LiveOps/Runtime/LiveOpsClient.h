@@ -2,7 +2,7 @@
  * @file LiveOpsClient.h
  * @brief 라이브 운영 클라이언트입니다. 열린 이벤트를 받아 보관하고 변경 알림(`LiveOpsMethod::LiveState`)이 오면 스스로 다시 받습니다. 기기 등록 · 해제는 `call<LiveOpsMethod::RegisterDevice>( request, onReply )` 입니다.
  * @details - 게임은 `hasEventKind` 만 본다. 이벤트 종류를 해석하는 것은 게임이며 경험치 2배나 상점 할인이 예이다.
- *          - 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다. 결과는 본문의 `LiveOpsResult` 에, 전송 오류와 공통 오류는 `_errorCode` 에 있다.
+ *          - 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다. 기기 등록 · 해제의 응답은 본문이 없고, 전송 오류와 공통 오류는 `_errorCode` 에 있다.
  *
  *          PlayFab 의 타이틀 데이터와 Unity Remote Config 클라이언트처럼 "알림을 받으면 다시 받는" 방식이다. 사람마다 대상이 다르므로 알림에는 내용을 싣지 않는다.
  */

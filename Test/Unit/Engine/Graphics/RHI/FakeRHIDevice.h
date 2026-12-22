@@ -665,6 +665,7 @@ namespace sw::test
         uint32                   _dispatchNativeCount{ 0 };                       /**< 백엔드에 닿은 디스패치 수(간접 포함) */
         uint32                   _uavBarrierNativeCount{ 0 };                     /**< 백엔드에 닿은 버퍼 UAV 배리어 수 */
         uint64                   _bufferBytes{ 256 };                             /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
+        mutable uint32           _findBufferBytesCount{ 0 };                      /**< `findBufferBytes` 호출 수 */
         RHIPhysicalExtent        _targetExtent{ 64, 32 };                         /**< 패스 타깃의 크기 */
         RHIRenderPassBeginResult _beginResult{ RHIRenderPassBeginResult::Begun }; /**< `beginRenderPassNative` 가 답할 결과(타깃을 못 건 백엔드 흉내) */
         RHIViewport              _viewport{ 0.0f, 0.0f };                         /**< 백엔드에 닿은 마지막 뷰포트(닿기 전에는 크기 0) */
@@ -728,7 +729,11 @@ namespace sw::test
         void   blitTextureNative( const RHICheckedTextureBlit& ) override { ++_blitNativeCount; }
         void   transitionBuffersNative( const RHIBufferTransition*, uint32 ) override {}
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override { _readbackCopyBytes += copy.getCopyBytes(); }
-        uint64 findBufferBytes( RHIBufferHandle ) const override { return _bufferBytes; }
+        uint64 findBufferBytes( RHIBufferHandle ) const override
+        {
+            ++_findBufferBytesCount;
+            return _bufferBytes;
+        }
         void   copyBufferRegionNative( const RHICheckedBufferCopy& ) override { ++_copyRegionCount; }
         void   uavBarrierNative( const RHICheckedUAVBarrier& ) override { ++_uavBarrierNativeCount; }
         void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }

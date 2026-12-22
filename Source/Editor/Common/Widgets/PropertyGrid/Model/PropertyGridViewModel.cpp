@@ -13,6 +13,8 @@
 #include "Core/String/formatString.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Dev/Engine/Reflection/PropertyNameSource.h"
+
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -68,6 +70,20 @@ namespace sw::editor
         {
             /** @brief 화면 밖 판정에 더하는 여유(보이는 높이에 대한 비) — 스크롤이 한 프레임에 움직이는 만큼은 미리 채워 빈 줄이 비치지 않게 한다. */
             static constexpr float32 kOffscreenMarginRatio = 0.5f;
+
+            /** @brief 형식 이름이 `AssetRef<T>` 이면 true 입니다. 이름은 함수 안 정적 값이다 — 행마다(에셋 선택 팝업은 에셋마다) intern 표를 찾지 않는다. */
+            static bool isAssetRefType( const hashed_string& typeName )
+            {
+                static const hashed_string s_name{ AssetRefBase::kTypeName };
+                return typeName == s_name;
+            }
+
+            /** @brief 형식 이름이 `DataPath` 이면 true 입니다(`isAssetRefType` 와 같은 까닭으로 정적 값). */
+            static bool isDataPathType( const hashed_string& typeName )
+            {
+                static const hashed_string s_name{ DataPath::kTypeName };
+                return typeName == s_name;
+            }
 
             /**
              * @brief @p listSource 에서 @p keep 이 남기는 줄만 @p outListGroup 에 옮깁니다. 남은 줄이 없는 카테고리는 넣지 않습니다.
@@ -140,7 +156,7 @@ namespace sw::editor
             /** @brief 경로 칸 @p prop(인스턴스 @p pInstance)이 @p path 를 받으면 true 입니다 — `AssetRef<T>` 는 대상 종류(언리얼 `TSoftObjectPtr<T>`), 그 밖의 경로 칸은 `FileFilter`. */
             static bool isAssetPathAccepted( const PropertyInfo& prop, const void* pInstance, string_view path )
             {
-                if ( prop._typeName != hashed_string( AssetRefBase::kTypeName ) )
+                if ( isAssetRefType( prop._typeName ) == false )
                     return PropertyGridLayout::matchesFileFilter( prop._metadata->getEditor()._fileFilter, path );
                 const AssetRefBase* pRef = prop.getValuePointer<AssetRefBase>( pInstance );
                 return pRef != nullptr && AssetRefBase::isPathOfTarget( path, pRef->getTargetType() );
@@ -376,12 +392,12 @@ namespace sw::editor
             }
 
             /** @brief 저장 꼴이 GUID 참조인 칸 형식(`AssetRef<T>` · `DataPath`)이면 true 입니다. */
-            static bool isAssetReference( const hashed_string& typeName ) { return typeName == hashed_string( AssetRefBase::kTypeName ) || typeName == hashed_string( DataPath::kTypeName ); }
+            static bool isAssetReference( const hashed_string& typeName ) { return isAssetRefType( typeName ) || isDataPathType( typeName ); }
 
             /** @brief 칸 값(맵 키 · 시퀀스 원소도)의 표시 글입니다. 에셋 참조는 경로를 보인다 — 저장 꼴(`guid:<32자>`)은 사람이 읽지 못하고, 고친 글은 경로로 다시 넣는다(`AssetIndex::readReferenceText`). */
             static string formatValueText( const void* pValue, const hashed_string& typeName )
             {
-                if ( typeName == hashed_string( AssetRefBase::kTypeName ) )
+                if ( isAssetRefType( typeName ) )
                     return static_cast<const AssetRefBase*>( pValue )->path();
                 if ( isAssetReference( typeName ) )
                 {
@@ -702,16 +718,7 @@ namespace sw::editor
                 return;
             row._kind      = pEnumInfo->_bIsBitFlag ? PropertyRowKind::BitFlagEnum : PropertyRowKind::Enum;
             row._enumValue = pEnumInfo->readValueFromMemory( pEnumMemory );
-            Internal::formatEnumPreview( *pEnumInfo, row._enumValue, row._valueText );
-            // 선언 순서로 보이고 `Count` 표식은 선택지가 아니다(`EnumInfo::_listEnumerator`). `ENUMERATOR( Hidden )` 은 숨기고 표시 이름은 현지화한 글이다.
-            for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator )
-            {
-                const EnumeratorEditorMetadata& display = pEnumInfo->findEnumeratorEditorMetadata( enumerator._name );
-                if ( display._bHidden != SW_FALSE )
-                    continue;
-                const string label = display._displayName.empty() ? string( enumerator._name.toString() ) : string( LocalizedText::findEnum( pEnumInfo, enumerator._value ) );
-                row._listChoice.push_back( PropertyEnumChoice{ enumerator._name, label, LocalizedText::findEnumTooltip( pEnumInfo, enumerator._value ), enumerator._value } );
-            }
+            Internal::formatEnumPreview( *pEnumInfo, row._enumValue, row._valueText ); // 선택지는 행에 싣지 않는다 — 콤보가 열릴 때 `collectEnumChoices` 로 모은다
             return;
         }
 
@@ -1617,6 +1624,33 @@ namespace sw::editor
         const GameObjectManager* pManager    = findEditOwnerManager();
         if ( pTargetType != nullptr && pManager != nullptr )
             PropertyGridComponentChoice::collectChoices( *pManager, *pTargetType, outListChoice );
+    }
+
+    void PropertyGridViewModel::collectEnumChoices( const hashed_string& enumTypeName, vector<PropertyEnumChoice>& outListChoice ) const
+    {
+        outListChoice.clear();
+        const EnumInfo* pEnumInfo = getTypeRegistry().findEnum( enumTypeName );
+        if ( pEnumInfo == nullptr )
+            return;
+        // 선언 순서로 보이고 `Count` 표식은 선택지가 아니다(`EnumInfo::_listEnumerator`). `ENUMERATOR( Hidden )` 은 숨기고 표시 이름은 현지화한 글이다.
+        for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator )
+        {
+            const EnumeratorEditorMetadata& display = pEnumInfo->findEnumeratorEditorMetadata( enumerator._name );
+            if ( display._bHidden != SW_FALSE )
+                continue;
+            const string label = display._displayName.empty() ? string( enumerator._name.toString() ) : string( LocalizedText::findEnum( pEnumInfo, enumerator._value ) );
+            outListChoice.push_back( PropertyEnumChoice{ enumerator._name, label, LocalizedText::findEnumTooltip( pEnumInfo, enumerator._value ), enumerator._value } );
+        }
+    }
+
+    bool PropertyGridViewModel::collectNameChoices( const hashed_string& source, const hashed_string& current, vector<hashed_string>& outListName )
+    {
+        outListName.clear();
+        if ( PropertyNameSource::collectNames( source, outListName ) == false )
+            return false;
+        if ( current.empty() == false && VectorUtil::contains( outListName, current ) == false )
+            outListName.push_back( current );
+        return true;
     }
 
     // ------------------------------------------------------------------------------

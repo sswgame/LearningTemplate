@@ -24,6 +24,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingRing.h"
@@ -325,8 +326,8 @@ namespace sw
         struct VulkanBufferRecord;
         struct VulkanTextureRecord;
 
-        /** @brief 큐 잠금을 쥐고(로그는 잠금 밖으로 미룬다) `waitForQueuesIdle` 을 부릅니다. 실패는 장치 소실로 보고되므로 부르는 쪽은 `isDeviceLost` 를 본다. */
-        void lockAndWaitForQueuesIdle( const utf8* pWhat );
+        /** @brief 큐 잠금을 쥐고(로그는 잠금 밖으로 미룬다) `waitForQueuesIdle` 을 부르고, 장치가 멀쩡하면 프레임 펜스 링을 모두 끝난 것으로 올립니다(GPU 가 쉰다). 장치를 잃었으면(실패는 소실로 보고된다) 링을 올리지 않고 false 입니다. */
+        [[nodiscard]] bool waitForQueuesIdleAndRetireFrames( const utf8* pWhat );
 
         /** @brief 텍스처 배열 세트(set 1)의 원소 수입니다. DX12 는 힙 하나(kMaxShaderVisibleDescriptors)를 쓰므로 값이 다릅니다. */
         static constexpr uint32 kBindlessTextureCount = shaderslot::bindless::kVkTextureCount;
@@ -335,9 +336,9 @@ namespace sw
         /**
          * @brief SRV/CB · UAV 버퍼 번호 공간 하나의 크기입니다(기록 경로의 고정 읽기 표 `_arrBufferReadSlot` · `_arrUAVBufferReadSlot`).
          * @details 버퍼는 그리는 순간 슬롯 세트에 쓰므로 디스크립터 배열 크기 상한이 없지만, 표가 늘면 락 없는 읽기가 매달린다. DX12 의 bindless 힙 용량
-         *          (`D3D12RHIDevice::kBindlessDescriptorCapacity`)과 같은 값이라 DX12 에서 들어가는 콘텐츠는 여기서도 들어간다. 차면 등록이 실패하고 오류를 남긴다.
+         *          (`D3D12RHIDevice::kBindlessDescriptorCapacity`)과 같은 값이어야 해 `constant::render` 에서 읽는다. 차면 등록이 실패하고 오류를 남긴다.
          */
-        static constexpr uint32 kBindlessBufferCapacity = 32768;
+        static constexpr uint32 kBindlessBufferCapacity = constant::render::kBindlessIndexCapacity;
         /** @brief 슬롯 세트(set 0) 풀 하나의 세트 수입니다. 바인딩 상태가 바뀔 때마다 하나씩 쓰며(배치, 패스 단위), 차면 풀을 하나 더 만듭니다. */
         static constexpr uint32 kSlotSetsPerPool = 4096;
 
@@ -408,23 +409,34 @@ namespace sw
             uint8                     _bDepthStencil : 1;
             [[maybe_unused]] uint8    _reserved      : 6;
 
+            /** @brief (밉 `mip`, 면 `slice`) 의 뷰 · 프레임버퍼 칸입니다. 면 · 밉이 하나뿐이면 (0, 0) 만 칸 0 이고, 없는 서브리소스는 비어 있습니다. */
+            optional<size_t> findViewSlot( uint32 slice, uint32 mip ) const
+            {
+                if ( _views._listSliceView.empty() )
+                {
+                    if ( slice == 0 && mip == 0 )
+                        return size_t{ 0 };
+                    return nullopt;
+                }
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
+                if ( slice < _arrayLayers && viewIndex < _views._listSliceView.size() )
+                    return viewIndex;
+                return nullopt;
+            }
             /** @brief (밉 `mip`, 면 `slice`) 를 렌더 패스 첨부로 쓸 뷰입니다. 없으면 nullptr 입니다. */
             VkImageView findAttachmentView( uint32 slice, uint32 mip ) const
             {
-                if ( _views._listSliceView.empty() )
-                    return ( slice == 0 && mip == 0 ) ? _views._imageView.get() : nullptr;
-                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
-                return ( slice < _arrayLayers && viewIndex < _views._listSliceView.size() ) ? _views._listSliceView[viewIndex].get() : nullptr;
+                const optional<size_t> viewSlot = findViewSlot( slice, mip );
+                if ( viewSlot.has_value() == false )
+                    return nullptr;
+                return _views._listSliceView.empty() ? _views._imageView.get() : _views._listSliceView[*viewSlot].get();
             }
             /** @brief (밉 `mip`, 면 `slice`) 하나를 타깃으로 하는 오프스크린 프레임버퍼입니다. 없으면 nullptr 입니다. */
             VkFramebuffer findSliceFramebuffer( uint32 slice, uint32 mip ) const
             {
-                if ( _views._listFramebuffer.empty() )
-                    return nullptr;
-                if ( _views._listSliceView.empty() )
-                    return ( slice == 0 && mip == 0 ) ? _views._listFramebuffer.front().get() : nullptr;
-                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
-                return ( slice < _arrayLayers && viewIndex < _views._listFramebuffer.size() ) ? _views._listFramebuffer[viewIndex].get() : nullptr;
+                // 렌더 타깃이 아닌 텍스처는 뷰가 있어도 프레임버퍼 목록이 비어 있다.
+                const optional<size_t> viewSlot = findViewSlot( slice, mip );
+                return ( viewSlot.has_value() && *viewSlot < _views._listFramebuffer.size() ) ? _views._listFramebuffer[*viewSlot].get() : nullptr;
             }
         };
 
@@ -433,6 +445,9 @@ namespace sw
         {
             VulkanOwned<VkPipeline> _pipeline;
             RHIVertexLayout         _vertexLayout; ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
+
+            /** @brief 드로우 · 디스패치의 `requirePipeline` 이 함께 쓰는 판정입니다(그래픽스 · 컴퓨트가 같은 칸에 파이프라인을 든다). */
+            static bool hasPipeline( const VulkanPipelineStateRecord& record ) { return record._pipeline.isValid(); }
         };
         /// @brief 텍스처 하나를 옮길 레이아웃 요청입니다(`transitionTextureLayouts` 의 한 원소).
         struct VulkanLayoutRequest
@@ -827,6 +842,8 @@ namespace sw
         };
         /** @brief 버퍼 복사 하나(원본 → 도착 구간)와 앞뒤 배리어(앞 읽기 → 전송 쓰기 → 정점 입력 · 셰이더 · 간접 인자 · 전송 읽기)를 @p cmd 에 기록합니다. */
         void recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes );
+        /** @brief 구간 @p count 개의 `vkCmdCopyBuffer` 를 앞뒤 배리어(버퍼가 놓일 수 있는 모든 쓰임 ↔ 전송 쓰기)로 감싸 @p cmd 에 기록합니다. 상태 추적을 건드리지 않는 복사의 한 곳입니다. */
+        static void recordBufferCopyWithBarriers( VkCommandBuffer cmd, VkBuffer source, VkBuffer target, const VkBufferCopy* pRegion, uint32 count );
         /**
          * @brief @p pData 를 업로드 스테이징에 쓰고 도착 구간으로의 복사를 업로드 커맨드버퍼에 기록합니다 — 아무 스레드나 부른다(`_uploadMutex`).
          * @details 다음 그래픽스 제출(프레임 세그먼트 · 프레임 끝 · 즉시 제출 · 장치 대기)이 이 버퍼를 맨 앞에 둔다. 블록보다 크면 그 업로드만 전용 스테이징을 쓴다.
@@ -852,8 +869,6 @@ namespace sw
         void trimIdleStagingBlocks();
         /** @brief 업로드 커맨드버퍼 · 풀 · 모든 스테이징 블록을 놓습니다 — 종료가 해제 큐를 비운 뒤, 버퍼 표를 비우기 전에 부른다. */
         void shutdownUploads();
-        /** @brief 렌더 스레드가 있고 이 스레드가 그것이 아니면 true 입니다 — 그 업로드는 프레임 세그먼트가 아니라 업로드 커맨드버퍼로 간다. */
-        bool isOtherThanRenderThread() const;
         /** @brief 이 스레드가 지금 프레임 스트림을 기록하는 렌더 스레드면 true 입니다(렌더 스레드가 없으면 부르는 스레드가 그 자리) — 그때만 구조 버퍼 갱신을 프레임 스트림에 바로 기록한다(앞뒤 그리기와 기록 순서 그대로). */
         bool isRecordingFrameOnThisThread() const;
         /** @brief `_listDroppedFrameLayout` 의 기록을 텍스처 레코드에 되돌리고 비웁니다. 새 프레임의 기록이 시작되기 전에만 부릅니다. */

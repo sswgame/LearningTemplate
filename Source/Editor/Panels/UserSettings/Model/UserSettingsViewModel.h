@@ -29,22 +29,21 @@ namespace sw::editor
     /** @brief 설정 한 줄의 값입니다. 종류(`_kind`)에 맞는 칸만 뜻이 있다. */
     struct UserSettingsRow
     {
-        hashed_string                 _id{};
-        string                        _label{};          ///< 보일 이름(스키마 `text` 현지화, 없으면 id)
-        string                        _descriptionKey{}; ///< 설명 현지화 키(없으면 빈 글)
-        string                        _value{};          ///< 메뉴가 보일 값 글(보류 값이 있으면 그것)
-        string                        _valueLabel{};     ///< 열거형: 지금 값의 선택지 이름(빈 값이면 `(default)`)
-        string                        _glyph{};          ///< 키 바인딩: 키 표기
-        vector<UserSettingsChoiceRow> _listChoice{};     ///< 열거형 선택지
-        float64                       _minValue{ 0.0 };
-        float64                       _maxValue{ 0.0 };
-        float32                       _floatValue{ 0.0f };
-        int32                         _intValue{ 0 };
-        UserSettingKind               _kind{ UserSettingKind::Bool };
-        bool                          _bTypedValue{ false }; ///< bool · int · float 읽기 핸들이 풀렸다(못 풀면 매니저가 오류를 남기고 칸을 그리지 않는다)
-        bool                          _bBoolValue{ false };
-        bool                          _bPending{ false };
-        bool                          _bEnabled{ false };
+        hashed_string   _id{};
+        string          _label{};          ///< 보일 이름(스키마 `text` 현지화, 없으면 id)
+        string          _descriptionKey{}; ///< 설명 현지화 키(없으면 빈 글)
+        string          _value{};          ///< 메뉴가 보일 값 글(보류 값이 있으면 그것)
+        string          _valueLabel{};     ///< 열거형: 지금 값의 선택지 이름(빈 값이면 `(default)`)
+        string          _glyph{};          ///< 키 바인딩: 키 표기
+        float64         _minValue{ 0.0 };
+        float64         _maxValue{ 0.0 };
+        float32         _floatValue{ 0.0f };
+        int32           _intValue{ 0 };
+        UserSettingKind _kind{ UserSettingKind::Bool };
+        bool            _bTypedValue{ false }; ///< bool · int · float 읽기 핸들이 풀렸다(못 풀면 매니저가 오류를 남기고 칸을 그리지 않는다)
+        bool            _bBoolValue{ false };
+        bool            _bPending{ false };
+        bool            _bEnabled{ false };
     };
 
     /** @brief 범주(탭) 하나와 그 설정 줄입니다. */
@@ -77,6 +76,8 @@ namespace sw::editor
          * @details 열린 탭은 그리는 도중에야 알 수 있어 범주를 모두 모은다. 지난 프레임 탭만 모으면 탭을 바꾼 첫 프레임에 앞 탭의 줄이 그려진다.
          */
         void gather( UserSettingsViewState& outState );
+        /** @brief 열거형 설정 @p id 의 선택지를 모읍니다. 콤보가 열리는 프레임에만 부른다(닫힌 줄은 선택지를 짓지 않는다). */
+        void collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outListChoice );
 
         void setPendingBool( const hashed_string& id, bool bValue );
         void setPendingInt( const hashed_string& id, int32 value );

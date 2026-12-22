@@ -188,8 +188,6 @@ namespace sw
         void fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const;
         /** @brief 장치를 다시 만든 뒤 게임을 다시 만듭니다. 테이블이 비었으면 모듈에서 다시 바인딩합니다. */
         [[nodiscard]] bool recreateGameInstance();
-        /** @brief 호스트 서브시스템 범위를 다시 만들어 게임 모듈에 넘깁니다(게임에 허용된 것만 겁니다). */
-        void relinkGameSubsystems() { relinkModuleSubsystems( _gameAPI.registerService, _gameServices, true ); }
         /** @brief 게임 인스턴스를 shutdown, destroy 하고 핸들을 비웁니다. @p bReleaseAPITable 은 `suspendModules` 와 같습니다. */
         void destroyGameInstance( bool bReleaseAPITable );
         /**

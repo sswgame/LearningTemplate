@@ -2,9 +2,9 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
@@ -39,8 +39,6 @@ namespace sw::editor
                 {  AbilityEntryKind::AbilitySet,  "id"},
                 {AbilityEntryKind::Presentation, "tag"},
             } );
-
-            static const utf8* getNameAttribute( AbilityEntryKind kind ) { return kArrNameAttribute[kind]; }
         };
     } // namespace
 
@@ -62,6 +60,7 @@ namespace sw::editor
         , _listEntry{}
         , _listReference{}
         , _listIssue{}
+        , _arrMapEntryByID{}
     {
         _document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { rebuild(); } ) ); // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 항목 표가 원문을 따라간다
@@ -114,6 +113,10 @@ namespace sw::editor
         _listEntry.clear();
         _listReference.clear();
         _listIssue.clear();
+        for ( unordered_map<string, int32>& mapEntry : _arrMapEntryByID )
+        {
+            mapEntry.clear();
+        }
         if ( _document.isParsed() == false )
             return;
         collectEntries();
@@ -131,8 +134,10 @@ namespace sw::editor
             {
                 if ( row._name != AbilityCatalogEditModelInternal::kArrElementName[kind] )
                     continue;
-                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::getNameAttribute( kind ) );
+                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kArrNameAttribute[kind] );
                 _listEntry.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, kind } );
+                // 겹친 id 는 처음 것이 남는다(`collectIssues` 가 둘째부터 알린다)
+                _arrMapEntryByID[kind].try_emplace( _listEntry.back()._id, static_cast<int32>( _listEntry.size() ) - 1 );
             }
         }
     }
@@ -186,8 +191,8 @@ namespace sw::editor
                 addReference( entryIndex, entry._element, DataInheritance::kBaseAttribute, "base", entry._kind, true );
             if ( entry._kind == AbilityEntryKind::Ability )
             {
-                addReference( entryIndex, entry._element, "cost", "cost", AbilityEntryKind::Effect, true );
-                addReference( entryIndex, entry._element, "cooldown", "cooldown", AbilityEntryKind::Effect, true );
+                addReference( entryIndex, entry._element, kCostAttribute, kCostAttribute, AbilityEntryKind::Effect, true );
+                addReference( entryIndex, entry._element, kCooldownAttribute, kCooldownAttribute, AbilityEntryKind::Effect, true );
             }
             for ( const int32 child : row._listChild )
             {
@@ -250,7 +255,7 @@ namespace sw::editor
             const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
             if ( entry._id.empty() )
             {
-                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._kind ) ).addText( "attribute", AbilityCatalogEditModelInternal::getNameAttribute( entry._kind ) ) ), entryIndex } );
+                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._kind ) ).addText( "attribute", AbilityCatalogEditModelInternal::kArrNameAttribute[entry._kind] ) ), entryIndex } );
                 continue;
             }
             if ( findEntry( entry._kind, entry._id ) != entryIndex )
@@ -264,8 +269,10 @@ namespace sw::editor
 
     optional<int32> AbilityCatalogEditModel::findEntry( AbilityEntryKind kind, string_view id ) const
     {
-        return VectorUtil::findIndexIf<int32>( _listEntry, [kind, id]( const AbilityCatalogEntry& entry )
-        { return entry._kind == kind && string_view( entry._id ) == id; } );
+        const auto itFound = ContainerUtil::find( _arrMapEntryByID[kind], id );
+        if ( itFound == _arrMapEntryByID[kind].end() )
+            return nullopt;
+        return itFound->second;
     }
 
     void AbilityCatalogEditModel::collectReferencesFrom( int32 entry, vector<int32>& outListReference ) const
@@ -313,7 +320,7 @@ namespace sw::editor
     bool AbilityCatalogEditModel::setAbilityEffectSlot( int32 entry, string_view attribute, string_view effectID )
     {
         const bool bAbility    = VectorUtil::isValidIndex( _listEntry, entry ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::Ability;
-        const bool bEffectSlot = attribute == "cost" || attribute == "cooldown";
+        const bool bEffectSlot = attribute == kCostAttribute || attribute == kCooldownAttribute;
         if ( bAbility == false || bEffectSlot == false )
             return false;
         const bool bSet = _document.setCell( _listEntry[static_cast<size_t>( entry )]._element, attribute, effectID );

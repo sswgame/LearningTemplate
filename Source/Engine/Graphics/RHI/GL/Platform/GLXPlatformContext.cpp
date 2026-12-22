@@ -285,10 +285,8 @@ namespace sw
         return desc._pWindowHandle;
     }
 
-    bool GLXPlatformContext::makeCurrentOnWindowSurface( void* pSurface )
+    bool GLXPlatformContext::makeCurrentOnCreatedSurface( void* pSurface )
     {
-        if ( pSurface == nullptr )
-            return makeCurrent();
         return _pDisplay != nullptr && _pRenderContext != nullptr &&
                glXMakeCurrent( static_cast<Display*>( _pDisplay ), static_cast<Window>( reinterpret_cast<uintptr_t>( pSurface ) ), static_cast<GLXContext>( _pRenderContext ) ) != 0;
     }

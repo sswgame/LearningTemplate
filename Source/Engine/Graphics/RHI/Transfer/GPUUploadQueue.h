@@ -77,8 +77,6 @@ namespace sw
          * @details 메시 하나를 만드는 쪽은 하나다. 이 값이 참인 패킷의 메시는 렌더 스레드가 다시 만들지 않는다(`GPUSceneSnapshot::_bMeshesCreatedBeforeHandoff`).
          */
         bool shouldCreateMeshes() const;
-        /** @brief 아직 만들지 않은 요청 수입니다. */
-        uint32 getPendingCount() const { return static_cast<uint32>( _listPendingMesh.size() ); }
 
     private:
         /** @brief 워커가 쓰는 디바이스입니다. 소유하지 않습니다. */

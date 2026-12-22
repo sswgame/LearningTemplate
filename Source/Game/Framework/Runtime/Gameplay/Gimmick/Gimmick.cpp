@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/DependencyGraph.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -153,7 +155,8 @@ namespace sw
         const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
         _listNode.resize( listNodeDef.size() );
         // 저장 상태는 노드를 id 의 32 비트 해시로 짝짓는다(`loadState`) — 같은 해시의 두 id 를 공용 충돌 검사 색인으로 막는다.
-        NameHashIndex<uint32> nodeIDIndex;
+        NameHashIndex<uint32>        nodeIDIndex;
+        unordered_set<hashed_string> uniqueID;
         for ( size_t nodeIndex = 0; nodeIndex < listNodeDef.size(); ++nodeIndex )
         {
             const GimmickNodeDef& nodeDef = listNodeDef[nodeIndex];
@@ -166,14 +169,11 @@ namespace sw
                 Internal::addError( context, nodeDef._id, message.view() );
                 continue;
             }
-            for ( size_t otherIndex = 0; otherIndex < nodeIndex; ++otherIndex )
+            if ( uniqueID.insert( nodeDef._id ).second == false )
             {
-                if ( listNodeDef[otherIndex]._id == nodeDef._id )
-                {
-                    StringBuilder<constant::buffer::kMax512> message;
-                    message.appendFormat( "%#: duplicate node id", def.describeNode( nodeDef ) );
-                    Internal::addError( context, nodeDef._id, message.view() );
-                }
+                StringBuilder<constant::buffer::kMax512> message;
+                message.appendFormat( "%#: duplicate node id", def.describeNode( nodeDef ) );
+                Internal::addError( context, nodeDef._id, message.view() );
             }
             const expected<void> assigned = nodeIDIndex.assign( nodeDef._id.view(), nodeDef._id.getHash() );
             if ( assigned.has_value() == false )
@@ -232,13 +232,23 @@ namespace sw
     void Gimmick::populateWires( const GimmickDef& def, ValidationContext& context )
     {
         using Internal = GimmickInternal;
-        vector<vector<InputWire>> listWirePerNode( _listNode.size() );
+        vector<vector<InputWire>>           listWirePerNode( _listNode.size() );
+        unordered_map<hashed_string, int32> mapNodeIndex; // 겹친 id 는 첫 노드다(`findNode` 와 같다)
+        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        {
+            mapNodeIndex.emplace( _listNode[nodeIndex]._id, static_cast<int32>( nodeIndex ) );
+        }
+        const auto findIndexed = [&mapNodeIndex]( const hashed_string& id ) -> optional<int32>
+        {
+            const auto iter = mapNodeIndex.find( id );
+            return iter != mapNodeIndex.end() ? optional<int32>( iter->second ) : nullopt;
+        };
         for ( const GimmickWireDef& wire : def.getWires() )
         {
             StringBuilder<constant::buffer::kMax512> where;
             where.appendFormat( "%#: wire %#.%# -> %#.%#", def.describeSource(), wire._fromNode.c_str(), wire._fromPort.c_str(), wire._toNode.c_str(), wire._toPort.c_str() );
-            const optional<int32> fromNode = findNode( wire._fromNode );
-            const optional<int32> toNode   = findNode( wire._toNode );
+            const optional<int32> fromNode = findIndexed( wire._fromNode );
+            const optional<int32> toNode   = findIndexed( wire._toNode );
             if ( fromNode.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;

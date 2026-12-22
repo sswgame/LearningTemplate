@@ -110,6 +110,9 @@ namespace sw::editor
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
+        /** @brief 집기 표면(과 그 표면이 쥔 `Keep` 메시)을 놓고 기반이 미리보기를 놓습니다. */
+        void onPanelClosed() override;
+
         /** @brief 소켓 표를 고쳤으면 경로 칸의 자리에 쓴다 — 칸이 연 문서가 아니면 다른 이름 저장이고 기반이 열린 경로를 옮긴다. 고치지 않았으면 소켓 파일을 쓰지 않아 연 문서 그대로다. */
         string getSaveAssetPath() const override;
 

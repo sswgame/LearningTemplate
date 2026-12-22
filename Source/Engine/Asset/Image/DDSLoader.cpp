@@ -6,6 +6,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -103,20 +104,6 @@ namespace sw
                 return DDSFormat::kDXGIFormatUnknown;
             }
 
-            /** @brief 너비 · 높이 · 깊이 중 가장 큰 변을 1 까지 반씩 줄인 밉 수(온전한 밉 사슬의 길이)입니다. */
-            static uint32 computeFullMipCount( uint32 width, uint32 height, uint32 depth )
-            {
-                uint32 extent   = width > height ? width : height;
-                extent          = extent > depth ? extent : depth;
-                uint32 mipCount = 1;
-                while ( extent > 1 )
-                {
-                    extent >>= 1;
-                    ++mipCount;
-                }
-                return mipCount;
-            }
-
             /**
              * @brief 머리가 적을 수 있는 3D 변의 상한입니다. D3D11 · D3D12 하드웨어 한도(D3D11_REQ_TEXTURE3D_U_V_OR_W_DIMENSION)이고 DirectXTex DDSTextureLoader 도 이 값으로 거른다.
              * @details 2D 변 · 배열 층은 `constant::texture` 의 한도다. 이보다 큰 머리는 깨진 파일이고, 이 한도 안에서는 바이트 셈이 64 비트를 넘지 않는다.
@@ -131,9 +118,9 @@ namespace sw
                 uint64 total = 0;
                 for ( uint32 mip = 0; mip < mipCount; ++mip )
                 {
-                    const uint64 mipWidth  = ( width >> mip ) > 0 ? ( width >> mip ) : 1;
-                    const uint64 mipHeight = ( height >> mip ) > 0 ? ( height >> mip ) : 1;
-                    const uint64 mipDepth  = ( depth >> mip ) > 0 ? ( depth >> mip ) : 1;
+                    const uint64 mipWidth  = MathUtil::getMipExtent( width, mip );
+                    const uint64 mipHeight = MathUtil::getMipExtent( height, mip );
+                    const uint64 mipDepth  = MathUtil::getMipExtent( depth, mip );
                     const uint64 blocksX   = ( mipWidth + size._blockWidth - 1 ) / size._blockWidth;
                     const uint64 blocksY   = ( mipHeight + size._blockHeight - 1 ) / size._blockHeight;
                     uint64       mipBytes  = 0;
@@ -319,7 +306,8 @@ namespace sw
         image._bCompressed = pFormatRow->_blockWidth > 1 ? 1 : 0;
         image._formatRow   = *pFormatRow;
 
-        const uint32 fullMipCount = DDSLoaderInternal::computeFullMipCount( image._width, image._height, image._depth );
+        // 온전한 밉 사슬의 길이 = 가장 큰 변의 비트 수(변이 모두 0 이어도 밉 하나로 센다).
+        const uint32 fullMipCount = BitUtil::getBitWidth( MathUtil::max( MathUtil::max( image._width, image._height ), MathUtil::max( image._depth, 1u ) ) );
         if ( image._mipCount > fullMipCount )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header lists %# mips but a %# x %# x %# image has at most %#.", image._mipCount, image._width, image._height, image._depth,
@@ -333,7 +321,7 @@ namespace sw
 
     uint64 DDSHeaderInfo::computeMipBytes( uint32 mip ) const
     {
-        return DDSLoaderInternal::computeLayerBytes( _formatRow, MathUtil::max( _width >> mip, 1u ), MathUtil::max( _height >> mip, 1u ), MathUtil::max( _depth >> mip, 1u ), 1 );
+        return DDSLoaderInternal::computeLayerBytes( _formatRow, MathUtil::getMipExtent( _width, mip ), MathUtil::getMipExtent( _height, mip ), MathUtil::getMipExtent( _depth, mip ), 1 );
     }
 
     uint64 DDSHeaderInfo::computePayloadBytes() const

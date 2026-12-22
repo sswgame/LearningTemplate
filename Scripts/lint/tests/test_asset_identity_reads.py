@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, write_header  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
+from common.project_constants import DIR_DERIVED_DATA, DIR_LOCAL_STATE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from lint.lint import list_blob_reads  # noqa: E402
 from lint.lint_scope import LintScope, clear_read_cache  # noqa: E402
@@ -49,7 +50,7 @@ def count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[st
     def counting_open(file, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003 — io.open 과 같은 인자
         if isinstance(file, (str, Path)) and resolved_root in Path(file).resolve().parents:
             relative = Path(file).resolve().relative_to(resolved_root).as_posix()
-            if not relative.startswith(("Config/", "DerivedData/", "LocalState/", ".git/")):
+            if not relative.startswith(("Config/", f"{DIR_DERIVED_DATA}/", f"{DIR_LOCAL_STATE}/", ".git/")):
                 list_opened.append(relative)
         return original_open(file, *args, **kwargs)
 

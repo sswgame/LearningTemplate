@@ -2,15 +2,19 @@
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 
 namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( AutomationStepRegistration::getEntries, const AutomationStepRegistration, "AutomationStepRegistry", RegistrationOrder::Insertion )
     SW_DEFINE_REGISTRATION_LIST( AutomationBlocker::getEntries, const AutomationBlocker, "AutomationBlocker", RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRATION_LIST( AutomationStageResetRegistration::getEntries, const AutomationStageResetRegistration, "AutomationStageResetRegistry", RegistrationOrder::Insertion )
 } // namespace sw
 
 namespace sw
@@ -62,5 +66,28 @@ namespace sw
                 return configured;
         }
         return {};
+    }
+
+    bool AutomationBlocker::isReadyForCapture( const GameObjectManager* pManager )
+    {
+        return findWaiting( AutomationBlockScope::Capture ).isWaiting() == false && countPendingCaptureJobs( pManager ) == 0;
+    }
+
+    uint32 AutomationBlocker::countPendingCaptureJobs( const GameObjectManager* pManager )
+    {
+        const IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+        return pEngineRenderer != nullptr ? pEngineRenderer->countPendingCaptureJobs( pManager ) : 0u;
+    }
+
+    uint32 AutomationStageResetRegistry::resetAll()
+    {
+        const RegistrationList<const AutomationStageResetRegistration>& registrations = AutomationStageResetRegistration::getEntries();
+        for ( uint32 index = 0; index < registrations.getCount(); ++index )
+        {
+            const AutomationStageResetRegistration* pRegistration = registrations.getAt( index );
+            SW_LOG_INFO_ID( "AutomationStageReset.StageReset", "[Scenario] stage reset: %#", pRegistration->_pName );
+            pRegistration->_pFunction();
+        }
+        return registrations.getCount();
     }
 } // namespace sw

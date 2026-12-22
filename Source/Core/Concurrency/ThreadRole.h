@@ -76,7 +76,6 @@ namespace sw
         {
 #if defined( SW_DO_CHECKS )
             _owner.store( owner, std::memory_order_release );
-#else
 #endif
         }
 

@@ -92,17 +92,11 @@ namespace sw::editor
         EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( bIcon == false && pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
-        if ( bPressed )
-            applyDocumentFileAction( action );
-        return bPressed;
-    }
-
-    void EditorDocumentPanel::applyDocumentFileAction( EditorDocumentFileAction action )
-    {
-        if ( action == EditorDocumentFileAction::Save )
+        if ( bPressed && bSave )
             (void)saveDocumentAndClearDirty(); // 실패하면 dirty 가 남고 까닭은 상태 줄 · 로그에 있다
-        else
+        else if ( bPressed )
             reloadDocument();
+        return bPressed;
     }
 
     void EditorDocumentPanel::drawOpenDocumentPopup( const utf8* pMarkPrefix )
@@ -159,8 +153,6 @@ namespace sw::editor
 
     void EditorDocumentPanel::drawUnsavedDocumentPopup()
     {
-        if ( ImGui::IsPopupOpen( "##UnsavedDocumentSwitch" ) == false )
-            EditorInputGUI::openPopup( "##UnsavedDocumentSwitch" );
         const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##UnsavedDocumentSwitch", SW_LOCKEY( "EdText", "DocumentHasUnsavedChangesSwitchAnyway" ) );
         if ( choice == EditorUnsavedChoice::None )
             return;
