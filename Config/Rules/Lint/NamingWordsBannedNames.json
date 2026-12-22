@@ -7782,7 +7782,7 @@
     "kDirDerivedData": "kDirDerivedDataName — 상수는 폴더 이름이고 부모는 kDirBuild(소스 트리) · 데이터 폴더(배포본)다",
     "kDirLocalState": "kDirLocalStateName — 상수는 폴더 이름이고 부모는 kDirBuild(소스 트리) · 데이터 폴더(배포본)다",
     "BUILD_ROOT_NAME": "DIR_BUILD — 빌드 폴더 이름은 common.project_constants 한 곳이다",
-    "findInstalledSavedFolder":"findInstalledDataFolder — 설치본도 Saved · DerivedData · LocalState 세 뿌리를 따로 두므로 Saved 를 붙이지 않은 데이터 폴더를 돌려준다",
+    "findInstalledSavedFolder": "findInstalledDataFolder — 설치본도 Saved · DerivedData · LocalState 세 뿌리를 따로 두므로 Saved 를 붙이지 않은 데이터 폴더를 돌려준다",
     "kDirSavedEditor": "kDirLocalStateEditor — 에디터 상태는 Saved 가 아니라 LocalState 아래에 둔다",
     "SW_DIR_SAVED_EDITOR": "SW_DIR_LOCAL_STATE_EDITOR — 에디터 상태는 LocalState 아래에 둔다",
     "DIR_SAVED_EDITOR": "DIR_LOCAL_STATE_EDITOR — 에디터 상태는 LocalState 아래에 둔다",
@@ -8996,6 +8996,7 @@
     "_setScene": "_uniqueScene — 집합 접두어는 unique 다(NamingCpp 포인터와 컨테이너 표)",
     "setLeft": "uniqueLeft — 집합 접두어는 unique 다(NamingCpp 포인터와 컨테이너 표)",
     "setRight": "uniqueRight — 집합 접두어는 unique 다(NamingCpp 포인터와 컨테이너 표)",
+    "ReflectionMetadataBox": "ReflectMetadataBox — 헤더 이름은 ReflectMetadataBox.h 다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

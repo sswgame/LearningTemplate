@@ -3,7 +3,7 @@
  * @brief 양 끝에서 넣고 빼는 줄 sw::deque 입니다(std::deque 와 인터페이스 호환). 디버그 빌드에서는 RaceDetectContext 로 동시 접근을 잡아냅니다.
  * @details 구현은 여기 한 자리에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다. 기본은 2 의 거듭제곱 연속 링(이 클래스 + 같은 파일의 `DequeStorage`, 언리얼 5 `TDeque` · Rust `VecDeque` 자리)이고,
  *          켜면 `sw::deque` 가 std::deque 의 형식 별칭이다(vector.h 머리말과 같은 까닭). 레이스 검사 · 범위 밖 단언 · 번호 반복자는 자체 구현에만 있다.
- *          두 구현의 보장이 다른 곳(주소 안정)은 약한 쪽이 공통 계약이다. 넣은 뒤에는 참조가 무효다. 용량(`capacity` · `reserve`)은 std::deque 에 없어 자체 링의 테스트만 쓴다.
+ *          두 구현의 보장이 다른 곳(주소 안정)은 약한 쪽이 공통 계약이다. 넣은 뒤에는 참조가 무효다. 용량(`capacity` · `reserve`)은 std::deque 에 없어 자체 링의 테스트만 쓰고, 언리얼 `TDeque::Reserve` · `Max` 자리라 남긴다.
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"

@@ -290,9 +290,9 @@ namespace sw
                         return false;
                     }
                     vector<string>& listRoot = outListGameLayerRoot.emplace_back();
-                    for ( const string& root : settings._listAssetLayer )
+                    for ( const DataPath& root : settings._listAssetLayer )
                     {
-                        listRoot.push_back( PathText::normalizePath( root ).str() );
+                        listRoot.push_back( PathText::normalizePath( root.get() ).str() );
                     }
                 }
                 return true;

@@ -431,18 +431,18 @@ namespace sw
             const uint64 stateBits = stateWord.exchange( 0u, std::memory_order_acq_rel );
             // 렌더 상태까지 바뀐 칸은 어차피 다시 모으므로 트랜스폼 목록에서 뺀다.
             const uint64 transformBits = transformWord.exchange( 0u, std::memory_order_acq_rel ) & ~stateBits;
-            for ( uint64 bits = stateBits; bits != 0u; bits &= bits - 1u )
+            MathUtil::forEachSetBit( stateBits, [&]( uint32 bit )
             {
-                const uint32 slot = wordIndex * 64u + MathUtil::countTrailingZeros( bits );
+                const uint32 slot = wordIndex * 64u + bit;
                 if ( slot < count )
                     outListStateSlot.push_back( slot );
-            }
-            for ( uint64 bits = transformBits; bits != 0u; bits &= bits - 1u )
+            } );
+            MathUtil::forEachSetBit( transformBits, [&]( uint32 bit )
             {
-                const uint32 slot = wordIndex * 64u + MathUtil::countTrailingZeros( bits );
+                const uint32 slot = wordIndex * 64u + bit;
                 if ( slot < count )
                     outListTransformSlot.push_back( slot );
-            }
+            } );
         }
         ++_meshChangeGeneration;
         recordMeshChanges( outListStateSlot );

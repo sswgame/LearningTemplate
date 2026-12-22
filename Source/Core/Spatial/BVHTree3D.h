@@ -70,7 +70,8 @@ namespace sw
 
         size_t getHandleCount() const;
         size_t getNodeCount() const;
-        int32  getTreeHeight() const;
+        /** @brief 뿌리의 높이입니다(Box2D `b2DynamicTree_GetHeight`). 균형 회전이 도는지 밖에서 볼 수 있는 값이 이것뿐이다. */
+        int32 getTreeHeight() const;
 
     private:
         int32 allocateNode();

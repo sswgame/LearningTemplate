@@ -480,6 +480,9 @@ SW_TEST_CASE( MathTest, ForEachSetBitAndMipExtent )
     { listBit.push_back( bit ); } );
     SW_EXPECT_EQUAL( size_t{ 3 }, listBit.size() );
 
+    SW_EXPECT_EQUAL( 0u, sw::MathUtil::countSetBits( 0u ) );
+    SW_EXPECT_EQUAL( 64u, sw::MathUtil::countSetBits( ~uint64{ 0 } ) );
+
     SW_EXPECT_EQUAL( 256u, sw::MathUtil::getMipExtent( 1024u, 2u ) );
     SW_EXPECT_EQUAL( 2u, sw::MathUtil::getMipExtent( 5u, 1u ) ); // 내림
     SW_EXPECT_EQUAL( 1u, sw::MathUtil::getMipExtent( 5u, 3u ) );

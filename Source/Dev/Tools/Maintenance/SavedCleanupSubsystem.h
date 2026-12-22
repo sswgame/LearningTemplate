@@ -52,8 +52,6 @@ namespace sw
             uint32 _keepCount{ 0 };
             PROPERTY( Required )
             bool _bPerChild{ false }; ///< 그 아래 폴더마다 따로 센다
-            PROPERTY( Required )
-            vector<string> _listSkipChild; ///< 실행 산출물이 아니라 상태인 하위 폴더(`_bPerChild` 일 때)
         };
         /** @brief 규칙 파일 전체입니다. */
         REFLECT()

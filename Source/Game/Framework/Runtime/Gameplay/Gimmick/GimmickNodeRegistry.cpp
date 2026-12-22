@@ -83,16 +83,6 @@ namespace sw
                 return false;
             }
 
-            static uint32 countBits( uint32 value )
-            {
-                uint32 count = 0;
-                for ( ; value != 0; value &= value - 1 )
-                {
-                    ++count;
-                }
-                return count;
-            }
-
             // ------------------------------------------------------------------------------
             // 트리거: 바깥이 `_triggerValue`(수준)와 `_triggerImpulse`(충격)를 넣는다
             // ------------------------------------------------------------------------------
@@ -245,7 +235,7 @@ namespace sw
             static void stepOr( GimmickNodeContext& context ) { context.setOutput( 0, ( context._inputBits & context._connectedInputBits ) != 0 ); }
 
             /** @brief Xor 는 참인 입력이 홀수 개이면 참이다. */
-            static void stepXor( GimmickNodeContext& context ) { context.setOutput( 0, ( countBits( context._inputBits & context._connectedInputBits ) & 1u ) != 0 ); }
+            static void stepXor( GimmickNodeContext& context ) { context.setOutput( 0, ( MathUtil::countSetBits( context._inputBits & context._connectedInputBits ) & 1u ) != 0 ); }
 
             /** @brief Not 은 입력을 뒤집는다. */
             static void stepNot( GimmickNodeContext& context ) { context.setOutput( 0, context.isInput( 0 ) == false ); }

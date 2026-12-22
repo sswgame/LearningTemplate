@@ -253,7 +253,7 @@ namespace sw::internal
 {
     /** @brief 가로채기가 걸려 있으면 단언 하나를 세고 true 를 반환합니다. 부르는 쪽(`SW_ASSERT`, `SW_LOG_ASSERT`)은 멈추지 않습니다. */
     [[nodiscard]] SW_API bool tryCaptureAssert() noexcept;
-    /** @brief 가로채기를 겁니다. 겹쳐 걸 수 있으며, 건 횟수만큼 풀어야 멈춤이 돌아옵니다. */
+    /** @brief 가로채기를 겁니다. 겹쳐 걸 수 있으며, 건 횟수만큼 풀어야 멈춤이 돌아옵니다. 테스트 프레임워크(`ScopedAssertCapture`)가 부르는 DLL 경계의 이음새입니다. */
     SW_API void beginAssertCapture() noexcept;
     /** @brief 가로채기 하나를 해제합니다. */
     SW_API void endAssertCapture() noexcept;

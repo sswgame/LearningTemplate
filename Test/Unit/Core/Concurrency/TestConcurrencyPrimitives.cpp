@@ -162,8 +162,10 @@ SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
     const int32 two = 2;
     SW_EXPECT_TRUE( queue.push( two ) );
     SW_EXPECT_FALSE( queue.push( 3 ) );
-    SW_EXPECT_TRUE( queue.pushOrAssign( 20, []( int32 pending ) { return pending == 2; } ) );
-    SW_EXPECT_FALSE( queue.pushOrAssign( 5, []( int32 pending ) { return pending == 5; } ) );
+    SW_EXPECT_TRUE( queue.pushOrAssign( 20, []( int32 pending )
+    { return pending == 2; } ) );
+    SW_EXPECT_FALSE( queue.pushOrAssign( 5, []( int32 pending )
+    { return pending == 5; } ) );
     vector<int32> listTaken;
     SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );
@@ -213,24 +215,23 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
 {
     constexpr int32 kWaiterCount = 8;
     SpinLock        lock;
-    atomic<int32>   arrivedCount{ 0 };
     atomic<int32>   acquiredCount{ 0 };
     SW_REQUIRE_TRUE( SpinLockTestUtil::tryLock( lock ) );
     {
         vector<thread> listThread;
         for ( int32 index = 0; index < kWaiterCount; ++index )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &arrivedCount, &acquiredCount]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &acquiredCount]
             {
-                arrivedCount.fetch_add( 1, std::memory_order_relaxed );
                 ScopedLock<SpinLock> guard{ lock };
                 acquiredCount.fetch_add( 1, std::memory_order_relaxed );
             } );
         }
-        // 모든 대기자가 잠금에 닿은 뒤 스핀 예산(약 2 us)보다 훨씬 긴 시간을 두고 푼다. 아직 돌고 있는 대기자가 있어도 풀 때 스핀으로 얻을 뿐이라 옳은 구현은 지지 않는다.
-        SW_REQUIRE_TRUE( test::waitUntil( [&arrivedCount]()
-        { return arrivedCount.load( std::memory_order_relaxed ) == kWaiterCount; } ) );
-        ThreadUtil::sleep( Duration::fromMilliseconds( 50 ) );
+#if defined( SW_DO_CHECKS )
+        // 대기자 모두가 잠든 뒤에 푼다. 지면 `EXPECT` 라 잠금은 풀고 스레드를 거둔다. 검사를 끈 구성은 수가 없어 바로 푼다(깨움 순서만 덜 본다).
+        SW_EXPECT_TRUE( test::waitUntil( [&lock]()
+        { return lock.getSleepingWaiterCount() == static_cast<uint32>( kWaiterCount ); } ) );
+#endif
         SW_EXPECT_EQUAL( 0, acquiredCount.load( std::memory_order_relaxed ) );
         SW_EXPECT_TRUE( lock.isLocked() );
         SpinLockTestUtil::unlock( lock );
@@ -486,13 +487,13 @@ SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._tags = "slow", ._timeout
         const utf8* _pMessage;
     };
     constexpr Expectation kArrExpectation[] = {
-        { "mutex", "is locked again by the thread that holds it (held exclusive, requested exclusive)" },
-        { "exclusive-exclusive", "is locked again by the thread that holds it (held exclusive, requested exclusive)" },
-        { "exclusive-shared", "is locked again by the thread that holds it (held exclusive, requested shared)" },
-        { "shared-exclusive", "is locked again by the thread that holds it (held shared, requested exclusive)" },
-        { "shared-shared", "is locked again by the thread that holds it (held shared, requested shared)" },
-        { "spinlock", "SpinLock" },
-        { "unlock-not-held", "by a thread that does not hold it that way (held nothing)" },
+        {              "mutex", "is locked again by the thread that holds it (held exclusive, requested exclusive)"},
+        {"exclusive-exclusive", "is locked again by the thread that holds it (held exclusive, requested exclusive)"},
+        {   "exclusive-shared",    "is locked again by the thread that holds it (held exclusive, requested shared)"},
+        {   "shared-exclusive",    "is locked again by the thread that holds it (held shared, requested exclusive)"},
+        {      "shared-shared",       "is locked again by the thread that holds it (held shared, requested shared)"},
+        {           "spinlock",                                                                          "SpinLock"},
+        {    "unlock-not-held",                         "by a thread that does not hold it that way (held nothing)"},
     };
     for ( const Expectation& expectation : kArrExpectation )
     {

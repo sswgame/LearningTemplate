@@ -6,6 +6,7 @@
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Process/JobObjectLimit.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
@@ -570,12 +571,7 @@ namespace sw
         DWORD_PTR processMask = 0;
         DWORD_PTR systemMask  = 0;
         if ( GetProcessAffinityMask( GetCurrentProcess(), &processMask, &systemMask ) != FALSE )
-        {
-            for ( uint64 mask = static_cast<uint64>( processMask ); mask != 0; mask &= mask - 1 )
-            {
-                ++count;
-            }
-        }
+            count = MathUtil::countSetBits( static_cast<uint64>( processMask ) );
         // Job 의 친화도 한도는 프로세스 친화도 마스크에 이미 들어 있어 따로 읽지 않는다
         if ( count == 0 )
             count = std::thread::hardware_concurrency();

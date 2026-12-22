@@ -157,18 +157,7 @@ namespace sw
         uint32 result{ 0 };
         for ( const BlockType& block : _listBlock )
         {
-#if defined( SW_PLATFORM_WINDOWS ) && defined( SW_X64 )
-            result += static_cast<uint32>( __popcnt64( block ) ); // MSVC 확장 intrinsic(cl · clang-cl), x64 전용
-#elif defined( SW_COMPILER_CLANG ) || defined( SW_COMPILER_GCC )
-            result += static_cast<uint32>( __builtin_popcountll( block ) );
-#else
-            BlockType targetBlock = block;
-            while ( targetBlock )
-            {
-                ++result;
-                targetBlock &= targetBlock - 1;
-            }
-#endif
+            result += MathUtil::countSetBits( block );
         }
         return result;
     }

@@ -32,7 +32,12 @@ namespace sw
         }
         SW_LOG_INFO_ID( "PackEngineSettings.LoadedTitle", "Loaded <%#> of %# (title '%#')", PackEngineSettings::kElementName, packRoot.c_str(), _settings->_windowTitle.c_str() );
         // 덮어쓰기 층 · 경로 교체는 게임 데이터를 읽기 전에 선다(이 단계 뒤에 서는 창 · 사용자 설정 · UI · 게임이 읽는다). 틀리면 대신 쓸 것이 없으므로 기동을 멈춘다.
-        if ( engine::getSubsystem<AssetComposition>().setLayers( _settings->_listAssetLayer ) == false )
+        vector<string> listLayerRoot;
+        for ( const DataPath& root : _settings->_listAssetLayer )
+        {
+            listLayerRoot.push_back( root.get() );
+        }
+        if ( engine::getSubsystem<AssetComposition>().setLayers( listLayerRoot ) == false )
             return SubsystemInitResult::Failed;
         AssetRemap::clear();
         if ( _settings->_assetRemap.isSet() && AssetRemap::loadFromAsset( AssetID{ _settings->_assetRemap.get() } ) == false )

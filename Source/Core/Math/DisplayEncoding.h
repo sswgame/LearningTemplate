@@ -1,7 +1,7 @@
 /**
  * @file DisplayEncoding.h
  * @brief HDR 출력 인코딩의 CPU 거울입니다 — PQ(SMPTE ST 2084) 인코딩 · 디코딩과 Rec.709 → BT.2020 원색 변환. 셰이더 `display_encode.hlsli` 와 같은 식이다.
- * @details 셰이더가 같은 상수 · 같은 식을 쓰고 이 함수들이 단위 테스트(ST 2084 표 값)와 되읽은 백버퍼 검사(`decodePQ`)의 정본이다.
+ * @details 셰이더가 같은 상수 · 같은 식을 씁니다. 운영 코드는 상수 · 행렬만 셰이더와 대조하고(`FrameDisplayEncode.cpp`), 함수 셋은 ST 2084 표 값 단위 테스트가 식을 고정합니다.
  *          휘도 단위는 nits(cd/m²)다. PQ 는 0 ~ 10000 nits 를 0 ~ 1 신호로 옮긴다(범위 밖은 자른다). 언리얼 `LinearToST2084` · `ST2084ToLinear` 와 같은 자리다.
  */
 #pragma once

@@ -67,7 +67,5 @@ namespace sw
 
         float32 getWidth() const noexcept { return _max._x - _min._x; }
         float32 getHeight() const noexcept { return _max._y - _min._y; }
-        float32 getCenterX() const noexcept { return ( _min._x + _max._x ) * 0.5f; }
-        float32 getCenterY() const noexcept { return ( _min._y + _max._y ) * 0.5f; }
     };
 } // namespace sw

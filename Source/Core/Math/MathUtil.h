@@ -149,6 +149,21 @@ namespace sw
 #endif
         }
 
+        /** @brief @p value 에서 켜진 비트 수입니다(`std::popcount` 자리). */
+        [[nodiscard]] static SW_INLINE uint32 countSetBits( uint64 value ) noexcept
+        {
+#if defined( SW_COMPILER_CLANG ) || defined( SW_COMPILER_GCC )
+            return static_cast<uint32>( __builtin_popcountll( value ) );
+#else
+            uint32 count = 0;
+            for ( ; value != 0; value &= value - 1u )
+            {
+                ++count;
+            }
+            return count;
+#endif
+        }
+
         /**
          * @brief @p mask 에서 켜진 비트의 번호(0 ~ 63)마다 낮은 비트부터 @p function 을 부릅니다(언리얼 `TConstSetBitIterator` 를 한 워드에 쓴 꼴).
          * @details `countTrailingZeros` + `bits &= bits - 1` 반복과 `bound >>= 1` 로 한 비트씩 훑는 반복을 손으로 적지 않습니다. @p mask 는 값으로 받아

@@ -2317,7 +2317,7 @@ namespace sw
             }
             if ( FAILED( presentHr ) )
             {
-                [[maybe_unused]] const HRESULT removed = _device->GetDeviceRemovedReason();
+                const HRESULT removed = _device->GetDeviceRemovedReason();
                 // Present 가 장치 제거 · 리셋으로 실패하면(DXGI_ERROR_DEVICE_REMOVED / DEVICE_RESET) 전송 손실로 표시한다. 디버그 전용인 flushDebugMessages 에 맡기지 않는다.
                 const bool bPresentLostDevice = presentHr == DXGI_ERROR_DEVICE_REMOVED || presentHr == DXGI_ERROR_DEVICE_RESET || FAILED( removed );
                 // 장치 손실은 reportDeviceLost 한 입구(RHI.DeviceLost)로만 알린다. 손실을 Present 가 먼저 보든 앞 호출이 먼저 보든 같은 로그가 남는다.

@@ -59,7 +59,7 @@ namespace sw
     void UIPlatformBinding::onQuitGameCommand( [[maybe_unused]] const hashed_string& command, [[maybe_unused]] Widget& source )
     {
         SW_LOG_INFO_ID( "App.QuitRequested", "Quit requested from the pause menu" );
-        // 엔진 루프를 쥐지 않고 종료 요청 서비스로 낸다 — `Engine::requestQuit` 도 같은 서비스로 간다.
+        // 엔진 루프를 쥐지 않고 종료 요청 서비스로 낸다 — 엔진 루프는 `Engine::isQuitRequested` 로 이 요청을 본다.
         engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::Passed );
     }
 } // namespace sw

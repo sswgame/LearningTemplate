@@ -115,6 +115,7 @@ namespace sw
         /**
          * @brief `"150 cm"` · `"1.5m"` · `"90"` 같은 글을 @p storedUnit 의 값으로 읽습니다. 단위를 적지 않았으면 이미 저장 단위입니다.
          * @return 숫자가 아니거나, 모르는 단위이거나, 차원이 다르면 false
+         * @details 언리얼 수치 입력 칸이 단위 글을 저장 단위로 읽는 자리(`TNumericUnitTypeInterface`)다.
          */
         [[nodiscard]] static bool parseValueInUnit( const string_view text, const string_view storedUnit, float64& outValue );
     };

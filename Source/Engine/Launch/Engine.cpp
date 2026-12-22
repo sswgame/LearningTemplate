@@ -116,7 +116,6 @@ namespace sw
         , _frameHooks{}
         , _startupExtension{}
         , _headlessState{}
-        , _quitOutsideSubsystem{ nullopt }
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _sceneDeltaSeconds{}
         , _bGamePaused{ SW_FALSE }
@@ -360,10 +359,7 @@ namespace sw
         // 단계가 소유한 객체를 초기화 순서의 역순으로 소멸시킨다: UI → 텔레메트리 → 렌더러 쪽 → RHI →
         // 글꼴 → 씬 → 입력 · 오디오 → 태스크 → 셰이더 캐시 → 엔진 데이터 → 리소스 → 설정 → 리플렉션 → 압축. 기동이 어디서 멈췄든 모든 단계를 해제한다.
         _configReloadedSubscription.reset();
-        // 종료 코드는 서브시스템이 내려간 뒤에도 읽는다 — 요청을 엔진 칸으로 옮기고 빌린 포인터를 놓는다.
-        const bool bRequestPending = _pQuitRequest != nullptr && _pQuitRequest->isRequested();
-        if ( _quitOutsideSubsystem.has_value() == false && bRequestPending )
-            _quitOutsideSubsystem = _pQuitRequest->getExitCode();
+        // 종료 요청 서브시스템은 공용 범위와 함께 사라진다 — 빌린 포인터를 놓는다(종료 코드는 내리기 전에 읽는다).
         _pQuitRequest = nullptr;
         _startup.destroyAll();
         _pEngineRenderer = nullptr;
@@ -409,19 +405,6 @@ namespace sw
         _pRHI->setVSync( bVSync );
     }
 
-    void Engine::requestQuit( ProcessExitCode exitCode )
-    {
-        if ( _pQuitRequest != nullptr )
-        {
-            _pQuitRequest->request( exitCode );
-            return;
-        }
-        // 서브시스템이 서기 전(기동 실패 경로)이다.
-        if ( _quitOutsideSubsystem.has_value() )
-            return;
-        _quitOutsideSubsystem = exitCode;
-    }
-
     EngineFrameContext Engine::makeFrameContext() const
     {
         EngineFrameContext context;
@@ -440,9 +423,9 @@ namespace sw
             return;
         // 처음으로 코드를 낸 관찰자에서 멈춘다. 관찰자의 결과가 앞선 종료 요청(프로파일 세션)의 코드보다 이긴다.
         const EngineFrameExit observerExitCode = _frameHooks.notifyWindowClosed( makeFrameContext() );
-        if ( observerExitCode.has_value() == false )
+        if ( observerExitCode.has_value() == false || _pQuitRequest == nullptr )
             return;
-        _quitOutsideSubsystem = *observerExitCode;
+        _pQuitRequest->replaceRequest( *observerExitCode );
     }
 
     void Engine::beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime )
@@ -646,12 +629,12 @@ namespace sw
             _pMemoryBudget->onFrameEnd();
 
         // 관찰자의 프레임 뒤 단계(시나리오의 단언 · 환경 단계)는 씬 틱 · 렌더 제출 뒤, 입력 프레임을 닫기 전이다(그 프레임의 눌림 엣지가 아직 보인다).
-        // 모든 관찰자를 부른다(멈추지 않는다). 여럿이 코드를 내면 처음 것의 코드다(`requestQuit` 은 처음 요청만 받는다).
+        // 모든 관찰자를 부른다(멈추지 않는다). 여럿이 코드를 내면 처음 것의 코드다(`QuitRequestSubsystem::request` 는 처음 요청만 받는다).
         if ( _frameHooks.isBound() )
         {
             const EngineFrameExit observerExitCode = _frameHooks.notifyFrameEnd( makeFrameContext() );
             if ( observerExitCode.has_value() )
-                requestQuit( *observerExitCode );
+                _pQuitRequest->request( *observerExitCode );
         }
         if ( _pInputManager != nullptr )
             _pInputManager->endFrame();

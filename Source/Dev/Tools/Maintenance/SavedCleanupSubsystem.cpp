@@ -187,7 +187,7 @@ namespace sw
             }
             for ( const SavedCleanupSubsystemInternal::Entry& child : SavedCleanupSubsystemInternal::listNewestFirst( folder ) )
             {
-                if ( child._bFolder && VectorUtil::contains( rule._listSkipChild, PathText::getFileNamePart( child._path.str() ) ) == false )
+                if ( child._bFolder )
                     SavedCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
             }
         }
