@@ -97,57 +97,34 @@ namespace sw
         constexpr GLint kGlDefaultPixelStoreAlignment = 4;
 
         /**
-         * @class ScopedStagingUnpack
-         * @brief 스테이징 링에서 텍스처로 올리는 동안 언팩 상태(`GL_PIXEL_UNPACK_BUFFER` = 링, `GL_UNPACK_ALIGNMENT` = 1)를 걸고, 소멸자에서 GL 기본값(0, 4)으로 되돌립니다.
-         * @details 가드 밖의 언팩 상태는 늘 기본값이다. 주의: PBO 가 걸린 채 클라이언트 포인터로 올리는 호출(초기화의 1x1 흰 텍스처, ImGui 백엔드의 폰트 텍스처)이
-         *          나가면 GL 이 그 포인터를 PBO 오프셋으로 읽어 엉뚱한 바이트를 올린다. 손으로 되돌리면 중간의 이른 반환 하나가 상태를 샌다.
-         *          행 정렬 1 은 행이 빈틈없이 이어진 업로드 데이터(R32G32B32 의 12 바이트 행, R8 의 홀수 폭 행) 때문이다.
+         * @class ScopedStagingPixelStore
+         * @brief 링을 @p kBufferTarget 에 걸고 행 정렬(@p kAlignmentName)을 1 로 두는 동안의 가드이고, 소멸자에서 GL 기본값(0, 4)으로 되돌립니다. 언팩 · 팩 두 별칭으로 쓴다.
+         * @details 가드 밖의 상태는 늘 기본값이다. 주의: PBO 가 걸린 채 클라이언트 포인터로 올리거나 읽는 호출(초기화의 1x1 흰 텍스처, ImGui 백엔드의 폰트 텍스처, `glReadPixels`)이
+         *          나가면 GL 이 그 포인터를 PBO 오프셋으로 받아 엉뚱한 바이트를 올리거나 링의 엉뚱한 자리에 쓴다. 손으로 되돌리면 중간의 이른 반환 하나가 상태를 샌다.
+         *          행 정렬 1 은 행이 빈틈없이 이어진 데이터(R32G32B32 의 12 바이트 행, R8 의 홀수 폭 행, `RHITextureMipSpan::_rowBytes`) 때문이다.
          */
-        class ScopedStagingUnpack
+        template <GLenum kBufferTarget, GLenum kAlignmentName>
+        class ScopedStagingPixelStore
         {
         public:
-            explicit ScopedStagingUnpack( GLuint stagingBuffer )
+            explicit ScopedStagingPixelStore( GLuint ringBuffer )
             {
-                glBindBuffer( GL_PIXEL_UNPACK_BUFFER, stagingBuffer );
-                glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
+                glBindBuffer( kBufferTarget, ringBuffer );
+                glPixelStorei( kAlignmentName, 1 );
             }
-            ~ScopedStagingUnpack()
+            ~ScopedStagingPixelStore()
             {
-                glPixelStorei( GL_UNPACK_ALIGNMENT, kGlDefaultPixelStoreAlignment );
-                glBindBuffer( GL_PIXEL_UNPACK_BUFFER, 0 );
+                glPixelStorei( kAlignmentName, kGlDefaultPixelStoreAlignment );
+                glBindBuffer( kBufferTarget, 0 );
             }
-            ScopedStagingUnpack( const ScopedStagingUnpack& )            = delete;
-            ScopedStagingUnpack& operator=( const ScopedStagingUnpack& ) = delete;
-
-            /** @brief 링 안의 바이트 오프셋을 PBO 가 걸린 텍스처 명령의 데이터 인자로 바꿉니다(GL 은 그 자리에 포인터 대신 오프셋을 받는다). */
-            static const void* toPixelOffset( uint64 offsetBytes ) { return reinterpret_cast<const void*>( static_cast<uintptr_t>( offsetBytes ) ); }
+            ScopedStagingPixelStore( const ScopedStagingPixelStore& )            = delete;
+            ScopedStagingPixelStore& operator=( const ScopedStagingPixelStore& ) = delete;
         };
 
-        /**
-         * @class ScopedStagingPack
-         * @brief 되읽기 링으로 읽는 동안 팩 상태(`GL_PIXEL_PACK_BUFFER` = 되읽기 링, `GL_PACK_ALIGNMENT` = 1)를 걸고, 소멸자에서 GL 기본값(0, 4)으로 되돌립니다.
-         * @details 가드 밖의 팩 상태는 늘 기본값이다. PBO 가 걸린 채 클라이언트 포인터로 읽는 호출(`glReadPixels` 등)이 나가면 GL 이 그 포인터를 PBO 오프셋으로 받아
-         *          링의 엉뚱한 자리에 쓴다. 행 정렬 1 은 결과 버퍼의 행이 빈틈없이 이어지기 때문이다(`RHITextureMipSpan::_rowBytes`).
-         */
-        class ScopedStagingPack
-        {
-        public:
-            explicit ScopedStagingPack( GLuint readbackBuffer )
-            {
-                glBindBuffer( GL_PIXEL_PACK_BUFFER, readbackBuffer );
-                glPixelStorei( GL_PACK_ALIGNMENT, 1 );
-            }
-            ~ScopedStagingPack()
-            {
-                glPixelStorei( GL_PACK_ALIGNMENT, kGlDefaultPixelStoreAlignment );
-                glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
-            }
-            ScopedStagingPack( const ScopedStagingPack& )            = delete;
-            ScopedStagingPack& operator=( const ScopedStagingPack& ) = delete;
-
-            /** @brief 링 안의 바이트 오프셋을 PBO 가 걸린 읽기 명령의 데이터 인자로 바꿉니다(GL 은 그 자리에 포인터 대신 오프셋을 받는다). */
-            static void* toPixelOffset( uint64 offsetBytes ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) ); }
-        };
+        /** @brief 스테이징 링에서 텍스처로 올리는 동안의 언팩 상태(`GL_PIXEL_UNPACK_BUFFER` = 링)입니다. */
+        using ScopedStagingUnpack = ScopedStagingPixelStore<GL_PIXEL_UNPACK_BUFFER, GL_UNPACK_ALIGNMENT>;
+        /** @brief 되읽기 링으로 읽는 동안의 팩 상태(`GL_PIXEL_PACK_BUFFER` = 되읽기 링)입니다. */
+        using ScopedStagingPack = ScopedStagingPixelStore<GL_PIXEL_PACK_BUFFER, GL_PACK_ALIGNMENT>;
 
         /**
          * @brief @p stageDesc 의 SPIR-V 를 @p stage 셰이더로 올리고 진입점으로 특수화합니다(GL_ARB_gl_spirv). 부르는 쪽이 glShaderBinary 가 있는지 먼저 본다.
@@ -394,7 +371,7 @@ namespace sw
                 for ( uint32 mip = 0; mip < mipCount; ++mip )
                 {
                     const RHITextureMipSpan& span    = upload.getMip( mip );
-                    const void*              pPixels = ScopedStagingUnpack::toPixelOffset( staging.getOffsetBytes() + span._offsetBytes );
+                    const void*              pPixels = toGlBufferOffset( staging.getOffsetBytes() + span._offsetBytes );
                     if ( bCompressed )
                     {
                         glCompressedTexSubImage2D( GL_TEXTURE_2D, static_cast<GLint>( span._mip ), 0, 0, static_cast<GLsizei>( span._width ),
@@ -414,7 +391,7 @@ namespace sw
                 for ( uint32 mip = 0; mip < mipCount; ++mip )
                 {
                     const RHITextureMipSpan& span    = upload.getMip( mip );
-                    const void*              pPixels = ScopedStagingUnpack::toPixelOffset( staging.getOffsetBytes() + span._offsetBytes );
+                    const void*              pPixels = toGlBufferOffset( staging.getOffsetBytes() + span._offsetBytes );
                     if ( bCompressed )
                     {
                         glCompressedTextureSubImage3D( pRecord->_texture, static_cast<GLint>( span._mip ), 0, 0, static_cast<GLint>( arraySlice ),
@@ -465,7 +442,7 @@ namespace sw
         const GLenum           glType    = formatRow._pixelType;
         {
             const ScopedStagingUnpack unpack( _stagingRing.getBuffer( staging ) );
-            const void*               pPixels = ScopedStagingUnpack::toPixelOffset( staging.getOffsetBytes() );
+            const void*               pPixels = toGlBufferOffset( staging.getOffsetBytes() );
             if ( pRecord->_target == GL_TEXTURE_2D )
             {
                 glBindTexture( GL_TEXTURE_2D, pRecord->_texture );
@@ -546,7 +523,7 @@ namespace sw
         // 바이트는 펜스가 지난 뒤 takeTextureReadback 이 컨텍스트 밖에서 복사한다. 2D 도 DSA 3D 창(z = 0)으로 읽어 텍스처 바인딩을 건드리지 않는다.
         {
             const ScopedStagingPack pack( _readbackRing.getBuffer( readback ) );
-            void*                   pPixels     = ScopedStagingPack::toPixelOffset( readback.getOffsetBytes() );
+            void*                   pPixels     = toGlBufferOffset( readback.getOffsetBytes() );
             const GLsizei           bufferBytes = static_cast<GLsizei>( readback.getSizeBytes() );
             if ( RHIFormatInfo::isBlockCompressed( pRecord->_format ) )
             {

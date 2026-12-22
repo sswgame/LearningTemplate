@@ -55,13 +55,11 @@ namespace sw
         [[nodiscard]] RHISubmitResult allocate( uint64 sizeBytes, const RHITransferSerials& serials, const utf8* pBackend, const utf8* pCaller, FnRetire&& fnRetire, FnCreate&& fnCreate,
                                                 FnDestroy&& fnDestroy, RHIStagingSpan& outSpan )
         {
-            RHIStagingAllocateResult result = _allocator.allocate( sizeBytes, serials.getWatermark(), outSpan );
-            if ( result == RHIStagingAllocateResult::Full )
+            const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( _allocator, serials, sizeBytes, pBackend, pCaller, [&fnRetire]()
             {
                 fnRetire();
-                result = _allocator.allocate( sizeBytes, serials.getWatermark(), outSpan );
-            }
-            const RHISubmitResult submitResult = RHIStagingAllocator::completeAllocation( _allocator, serials, result, sizeBytes, pBackend, pCaller, outSpan );
+                return true;
+            }, outSpan );
             if ( submitResult != RHISubmitResult::Accepted || outSpan.isSolo() == false )
                 return submitResult;
             // 할당기가 단독 구간을 내줬다면 앞선 단독 구간은 이미 돌아왔다 — 남은 버퍼(아직 회수가 지우지 않은 것)를 GPU 가 더 쓰지 않는다.

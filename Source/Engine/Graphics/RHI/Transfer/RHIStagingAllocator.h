@@ -15,6 +15,8 @@
 #include "Engine/Graphics/RHI/Transfer/RHIStagingBudget.h"
 #include "Engine/GraphicsCore/RHIFormat.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class RHIStagingAllocator;
@@ -90,11 +92,11 @@ namespace sw
      *          링이 비지 않아 `Full` 을 받은 단독 요청은 예약을 남겨, 예약 시간(`soloReservation`) 동안 새 링 요청도 `Full` 로 돌려 링이 비게 한다
      *          (작은 업로드가 끊이지 않아 큰 한 장이 굶는 것을 막는다). 단독 요청이 다시 올 때마다 예약이 연장되고, 다시 오지 않으면(호출자가 포기) 예약이 끝나 링 요청을 다시 받는다.
      */
+    REFLECT( DevOnly )
     class SW_API RHIStagingAllocator
     {
     public:
-        /// @brief 단독 요청의 예약 시간 기본값입니다. 예산판(`RHIStagingBudget`)과 같은 규칙이라 값도 그쪽 하나를 쓴다.
-        static constexpr Duration kSoloReservation = RHIStagingBudget::kWholeReservation;
+        REFLECT_DEV_BODY();
 
         RHIStagingAllocator();
 
@@ -108,7 +110,7 @@ namespace sw
          * @param soloMaxBytes 링보다 큰 요청 한 장을 단독 구간으로 받을 상한입니다. 0 이면 단독 구간을 받지 않는다(백엔드가 일회성 버퍼를 만들 수 없을 때).
          * @param soloReservation `Full` 을 받은 단독 요청이 링 요청을 막는 시간입니다. 0 이면 예약하지 않는다.
          */
-        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation = kSoloReservation );
+        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation = RHIStagingReservation::kDefaultDuration );
         /** @brief 할당기를 비우고 용량을 0 으로 되돌립니다. 링 메모리를 놓기 전에 부릅니다. */
         void shutdown();
 
@@ -136,8 +138,6 @@ namespace sw
         [[nodiscard]] uint64 getCapacityBytes() const;
         /** @brief 단독 구간 한 장의 상한입니다. 0 이면 단독 구간을 받지 않습니다. */
         [[nodiscard]] uint64 getSoloMaxBytes() const;
-        /** @brief 아직 돌려받지 않은 구간 수입니다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). */
-        [[nodiscard]] uint32 getLiveCount() const;
         /** @brief 단독 구간을 아직 돌려받지 않았는지 묻습니다. 거짓이면 백엔드가 단독 구간의 버퍼를 지워도 됩니다(먼저 `freeCompleted` 로 끝난 구간을 돌려받는다). */
         [[nodiscard]] bool hasLiveSolo() const;
 
@@ -160,6 +160,21 @@ namespace sw
          */
         [[nodiscard]] static RHISubmitResult rejectSoloBufferFailure( RHIStagingAllocator& tracker, RHIStagingSpan& span, const utf8* pBackend, const utf8* pCaller );
 
+        /**
+         * @brief 구간을 잡고, 차 있으면 @p fnRetire() 로 끝난 전송을 걷어 한 번 더 본 뒤 `completeAllocation` 으로 마무리합니다. 링 템플릿(DX12 · Vulkan)과 GL 이 같이 쓰는 순서다.
+         * @param fnRetire `bool()` 입니다. 걷지 못했으면(GL 이 컨텍스트를 빌리지 못했다) false 를 돌려주고 그때는 다시 보지 않는다.
+         * @tparam TSerials `RHITransferSerials` 입니다. 이 헤더가 그 정의를 끌어오지 않으려고 형식 인자로 받는다.
+         */
+        template <typename TSerials, typename FnRetire>
+        [[nodiscard]] static RHISubmitResult allocateAndComplete( RHIStagingAllocator& tracker, const TSerials& serials, uint64 sizeBytes, const utf8* pBackend, const utf8* pCaller, FnRetire&& fnRetire,
+                                                                  RHIStagingSpan& outSpan )
+        {
+            RHIStagingAllocateResult result = tracker.allocate( sizeBytes, serials.getWatermark(), outSpan );
+            if ( result == RHIStagingAllocateResult::Full && fnRetire() )
+                result = tracker.allocate( sizeBytes, serials.getWatermark(), outSpan );
+            return completeAllocation( tracker, serials, result, sizeBytes, pBackend, pCaller, outSpan );
+        }
+
     private:
         /** @brief 바이트 크기를 할당기의 칸 수로 올림합니다. */
         [[nodiscard]] uint32 toSlotCount( uint64 sizeBytes ) const SW_REQUIRES_LOCK( _mutex );
@@ -171,16 +186,17 @@ namespace sw
         [[nodiscard]] bool isCurrentLocked( const RHIStagingSpan& span ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                           _mutex;
-        SpanAllocator _slots                    SW_GUARDED_BY( _mutex ); ///< 한 칸 = `_alignmentBytes`. 시리얼을 붙인 구간은 시리얼을 번호로 미뤄 돌려받는다
-        uint64 _capacityBytes                   SW_GUARDED_BY( _mutex );
-        uint64 _alignmentBytes                  SW_GUARDED_BY( _mutex );
-        uint64 _soloMaxBytes                    SW_GUARDED_BY( _mutex ); ///< 단독 구간 한 장의 상한. 0 이면 단독 구간을 받지 않는다
-        uint64 _soloSizeBytes                   SW_GUARDED_BY( _mutex ); ///< 살아 있는 단독 구간의 크기. 0 이면 없다
-        uint64 _soloSerial                      SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
-        Duration _soloReservation               SW_GUARDED_BY( _mutex ); ///< `Full` 을 받은 단독 요청이 링 요청을 막는 시간
-        MonotonicNanoseconds _soloReservedUntil SW_GUARDED_BY( _mutex ); ///< 이 시각(`MonotonicClock::now`) 전까지 링 요청은 `Full` 이다. 기준점(틱 0)이면 예약이 없다
-        uint32 _liveCount                       SW_GUARDED_BY( _mutex );
-        uint32 _generation                      SW_GUARDED_BY( _mutex ); ///< `initialize` · `shutdown` 마다 오른다 — 그 앞에 잡은 구간은 돌려받지 않는다
+        mutable mutex                      _mutex;
+        SpanAllocator _slots               SW_GUARDED_BY( _mutex ); ///< 한 칸 = `_alignmentBytes`. 시리얼을 붙인 구간은 시리얼을 번호로 미뤄 돌려받는다
+        uint64 _capacityBytes              SW_GUARDED_BY( _mutex );
+        uint64 _alignmentBytes             SW_GUARDED_BY( _mutex );
+        uint64 _soloMaxBytes               SW_GUARDED_BY( _mutex ); ///< 단독 구간 한 장의 상한. 0 이면 단독 구간을 받지 않는다
+        uint64 _soloSizeBytes              SW_GUARDED_BY( _mutex ); ///< 살아 있는 단독 구간의 크기. 0 이면 없다
+        uint64 _soloSerial                 SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
+        RHIStagingReservation _reservation SW_GUARDED_BY( _mutex ); ///< `Full` 을 받은 단독 요청이 링 요청을 막는 예약
+        /// 아직 돌려받지 않은 구간 수다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). 테스트가 읽는다.
+        PROPERTY( Transient )
+        uint32 _liveCount  SW_GUARDED_BY( _mutex );
+        uint32 _generation SW_GUARDED_BY( _mutex ); ///< `initialize` · `shutdown` 마다 오른다 — 그 앞에 잡은 구간은 돌려받지 않는다
     };
 } // namespace sw

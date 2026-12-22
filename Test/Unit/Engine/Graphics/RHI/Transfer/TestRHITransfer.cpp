@@ -550,20 +550,18 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackTableGivesEachResultOnce )
 {
     RHIPendingReadbackTable<vector<uint8>> table;
     table.add( 4, vector<uint8>( 3, 9 ) );
-    SW_EXPECT_EQUAL( 1u, table.getCount() );
 
     vector<uint8> bytes;
     SW_EXPECT_FALSE( table.take( 5, bytes ) ); // 읽기가 아닌 시리얼
     SW_EXPECT_TRUE( table.take( 4, bytes ) );
     SW_EXPECT_EQUAL( size_t( 3 ), bytes.size() );
     SW_EXPECT_FALSE( table.take( 4, bytes ) ); // 이미 가져갔다
-    SW_EXPECT_EQUAL( 0u, table.getCount() );
 }
 
 /**
  * @brief [RHITransferTest] 되읽기 드라이버: 폴링은 Pending 일 때만 걷기 훅을 부르고, 가져가기는 Ready 이고 표에 있을 때만 읽기 훅에 넘기며, 버리기는 이 장치 세대의 티켓만 놓는다
  * @details 다섯 백엔드의 `pollTransfer` · `takeTextureReadback` · `discardTextureReadback` 몸통이 이 셋이다. 변이: 걷기 훅이 false 인데 다시 판정하면 첫 단언이,
- *          Ready 검사를 빼면 Pending 가져가기가 표를 비워 개수 단언이, 세대 검사를 빼면 다른 세대 버리기가 훅을 불러 0 단언이 진다.
+ *          Ready 검사를 빼면 Pending 가져가기가 표를 비워 Ready 가져가기 단언이, 세대 검사를 빼면 다른 세대 버리기가 훅을 불러 0 단언이 진다.
  */
 SW_TEST_CASE( RHITransferTest, TextureTransferUtilPollsTakesAndDiscardsReadbacks )
 {
@@ -597,8 +595,7 @@ SW_TEST_CASE( RHITransferTest, TextureTransferUtilPollsTakesAndDiscardsReadbacks
         return true;
     };
     SW_EXPECT_FALSE( RHITextureTransferUtil::takeReadback( AsyncLoadState::Pending, table, ticket, "Fake", read ) );
-    SW_EXPECT_EQUAL( 1u, table.getCount() ); // 끝나기 전에는 꺼내지 않는다
-    SW_EXPECT_TRUE( RHITextureTransferUtil::takeReadback( AsyncLoadState::Ready, table, ticket, "Fake", read ) );
+    SW_EXPECT_TRUE( RHITextureTransferUtil::takeReadback( AsyncLoadState::Ready, table, ticket, "Fake", read ) ); // 끝나기 전의 호출은 꺼내지 않았다
     SW_EXPECT_EQUAL( 42u, readValue );
     SW_EXPECT_FALSE( RHITextureTransferUtil::takeReadback( AsyncLoadState::Ready, table, ticket, "Fake", read ) ); // 두 번 가져가지 않는다
 
@@ -611,7 +608,8 @@ SW_TEST_CASE( RHITransferTest, TextureTransferUtilPollsTakesAndDiscardsReadbacks
     RHITextureTransferUtil::discardReadback( serials, table, ticket, release );
     RHITextureTransferUtil::discardReadback( serials, table, ticket, release ); // 이미 버렸다
     SW_EXPECT_EQUAL( 1u, releaseCount );
-    SW_EXPECT_EQUAL( 0u, table.getCount() );
+    uint32 dropped{ 0 };
+    SW_EXPECT_FALSE( table.take( ticket._serial, dropped ) );
 }
 
 /**

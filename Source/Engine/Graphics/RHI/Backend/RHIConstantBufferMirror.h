@@ -88,8 +88,6 @@ namespace sw
         }
         /** @brief 모두 잊습니다(장치 종료). */
         void clear();
-        /** @brief 아직 채울 슬롯이 남은 (버퍼, 오프셋) 수를 반환합니다. */
-        uint32 getPendingBufferCount() const;
 
         /**
          * @brief 링 칸 @p slot 의 [@p offset, @p offset + @p size) 가 칸(@p slotBytes) 안이고 버퍼(@p bufferBytes) 안이면 버퍼 앞에서의 바이트 위치를 @p outWriteOffset 에 답합니다.
@@ -125,7 +123,7 @@ namespace sw
         {
             unordered_map<RHIBufferOffsetKey, PendingWrite> _mapPendingWrite SW_GUARDED_BY( _mutex );
             vector<RHIBufferOffsetKey> _listFilledScratch                    SW_GUARDED_BY( _mutex ); ///< 지울 자리를 모으는 임시 목록(프레임마다 다시 쓴다)
-            mutable mutex                                                    _mutex;
+            mutex                                                            _mutex;
         };
         static constexpr uint32 kShardCount = 16; ///< 2 의 거듭제곱 — 기록 워커 수보다 넉넉하다
 
