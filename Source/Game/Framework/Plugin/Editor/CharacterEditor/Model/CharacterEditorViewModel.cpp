@@ -272,7 +272,7 @@ namespace sw::editor
         }
         if ( string_view( inoutOpenedAsset ) == assetPath )
             return; // 이 id 는 이미 열었거나 열기에 실패했다 — 그리기마다 경로를 풀고 깨진 파일을 다시 읽지 않는다(실패는 `loadAppearanceData` 가 성공한 뒤에 다시 시도한다)
-        const auto diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         if ( diskPath.has_value() == false )
         {
             inoutOpenedAsset = assetPath;
