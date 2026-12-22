@@ -2,35 +2,12 @@
 
 #include "Engine/Config/EngineConfig.h"
 
-#include "Core/Base/CharUtil.h"
 #include "Core/Container/array.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Foundation/Network/Security/NetSecurity.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct EngineConfigInternal
-        {
-            static constexpr size_t kPatchKeyCoordinateHexLength = 64; ///< P-256 좌표 하나(32 바이트)의 16 진 길이(`PackPatchTrust::resolve` 가 같은 길이로 푼다)
-
-            [[nodiscard]] static bool isCoordinateHex( string_view text )
-            {
-                if ( text.size() != kPatchKeyCoordinateHexLength )
-                    return false;
-                for ( const utf8 letter : text )
-                {
-                    if ( CharUtil::isHexDigit( letter ) == false )
-                        return false;
-                }
-                return true;
-            }
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -85,16 +62,23 @@ namespace sw
         switch ( _patchSignaturePolicy )
         {
             case PatchSignaturePolicy::None:
+            {
                 context.addError( "EngineConfig.PatchSignaturePolicyMissing", "_patchSignaturePolicy is not set - write Unsigned or Signed" );
                 break;
+            }
             case PatchSignaturePolicy::Unsigned:
+            {
                 if ( bAnyKey )
                     context.addError( "EngineConfig.PatchKeyWithoutSigned", "_patchTrustPublicKeyXHex / _patchTrustPublicKeyYHex are set but _patchSignaturePolicy is Unsigned - set Signed or clear the keys" );
                 break;
+            }
             case PatchSignaturePolicy::Signed:
-                if ( EngineConfigInternal::isCoordinateHex( _patchTrustPublicKeyXHex ) == false || EngineConfigInternal::isCoordinateHex( _patchTrustPublicKeyYHex ) == false )
+            {
+                vector<uint8> coordinate;
+                if ( NetPublicKey::tryDecodeP256Coordinate( _patchTrustPublicKeyXHex, coordinate ) == false || NetPublicKey::tryDecodeP256Coordinate( _patchTrustPublicKeyYHex, coordinate ) == false )
                     context.addError( "EngineConfig.PatchKeyInvalid", "_patchSignaturePolicy is Signed - _patchTrustPublicKeyXHex and _patchTrustPublicKeyYHex must both be 64 hex digits" );
                 break;
+            }
         }
     }
 } // namespace sw

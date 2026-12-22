@@ -9,6 +9,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Encoding/HexUtil.h"
 
 #include "Foundation/Network/NetConnectionState.h"
 
@@ -77,6 +78,14 @@ namespace sw
     /** @brief 공개 키의 구성 요소입니다(JWK 의 n, e 또는 x, y). 모두 빅 엔디언 바이트입니다. */
     struct NetPublicKey
     {
+        static constexpr int32 kP256CoordinateSize = 32; ///< EC P-256 좌표 하나의 바이트 수
+
+        /** @brief 설정에 16 진 64 자리로 적은 P-256 좌표를 32 바이트로 풉니다. 길이나 글자가 틀리면 false 입니다. */
+        [[nodiscard]] static bool tryDecodeP256Coordinate( const string_view hex, vector<uint8>& outBytes )
+        {
+            return hex.size() == static_cast<size_t>( kP256CoordinateSize ) * 2 && HexUtil::decodeBytes( hex, outBytes );
+        }
+
         vector<uint8>         _modulus{};  ///< RSA n
         vector<uint8>         _exponent{}; ///< RSA e
         vector<uint8>         _x{};        ///< EC P-256 x(32바이트).
