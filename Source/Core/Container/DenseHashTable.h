@@ -42,8 +42,6 @@ namespace sw::internal
     class DenseHashIndex
     {
     public:
-        static constexpr bool kBitwiseRelocatable = true;
-
         void clear() noexcept
         {
             for ( uint32& bucket : _listBucket )

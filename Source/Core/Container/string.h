@@ -1073,7 +1073,7 @@ namespace sw
         }
 
     private:
-        internal::StringStorage<CharT, Traits, Allocator> _storage; ///< 글자 — 자체 구현 또는 std::basic_string(파일 머리말)
+        internal::StringStorage<CharT, Traits, Allocator> _storage; ///< 글자(`StringStorage` 세 칸 배치)
         SW_RACE_CTX_MEMBER
     };
 

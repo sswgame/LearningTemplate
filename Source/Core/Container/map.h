@@ -40,7 +40,7 @@ namespace sw
         // 생성자는 몸통의 것을 그대로 쓴다(기본 · 복사 · 이동은 암시적으로 몸통의 것을 부른다).
         using Base::Base;
 
-        map& operator=( std::initializer_list<typename Base::insert_type> ilist )
+        map& operator=( std::initializer_list<value_type> ilist )
         {
             Base::assign( ilist );
             return *this;

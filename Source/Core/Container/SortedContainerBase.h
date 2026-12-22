@@ -54,7 +54,6 @@ namespace sw::internal
 
     public:
         using value_type     = typename std::conditional_t<kIsSet, std::enable_if<true, Key>, std::enable_if<true, pair<Key, T>>>::type;
-        using insert_type    = value_type; ///< 넣을 때 받는 형식
         using Container      = vector<value_type, Allocator>;
         using iterator       = typename Container::iterator;
         using const_iterator = typename Container::const_iterator;
@@ -75,8 +74,6 @@ namespace sw::internal
         const_iterator end() const noexcept { return _data.end(); }
         size_t         size() const noexcept { return _data.size(); }
         size_t         max_size() const noexcept { return _data.max_size(); }
-        size_t         capacity() const noexcept { return _data.capacity(); }
-        void           reserve( size_t count ) { _data.reserve( count ); }
         void           clear() noexcept { _data.clear(); }
 
         template <typename K>
@@ -330,7 +327,6 @@ namespace sw::internal
         };
 
         using value_type             = typename Storage::value_type;
-        using insert_type            = typename Storage::insert_type; ///< 넣을 때 받는 형식(std 저장의 원소는 키가 const 인 std::pair 다)
         using size_type              = size_t;
         using difference_type        = std::ptrdiff_t;
         using key_compare            = Compare;
@@ -366,7 +362,7 @@ namespace sw::internal
             : _storage( comp, alloc ) { _storage.insertRange( first, last ); }
 
         /** @brief 초기화 리스트를 넣고 정렬합니다. 맵에서 같은 키가 두 줄이면 단언합니다(`assertUniqueInitKeys`). */
-        SortedContainerBase( std::initializer_list<insert_type> init, const Compare& comp = Compare(), const Allocator& alloc = Allocator() )
+        SortedContainerBase( std::initializer_list<value_type> init, const Compare& comp = Compare(), const Allocator& alloc = Allocator() )
             : _storage( comp, alloc )
         {
             _storage.insertRange( init.begin(), init.end() );
@@ -539,21 +535,21 @@ namespace sw::internal
             _storage.clear();
         }
 
-        pair<iterator, bool> insert( const insert_type& value )
+        pair<iterator, bool> insert( const value_type& value )
         {
             SW_SCOPED_RACE_WRITE();
             return wrapInserted( _storage.insert( value ) );
         }
 
-        pair<iterator, bool> insert( insert_type&& value )
+        pair<iterator, bool> insert( value_type&& value )
         {
             SW_SCOPED_RACE_WRITE();
             return wrapInserted( _storage.insert( std::move( value ) ) );
         }
 
-        iterator insert( [[maybe_unused]] const_iterator hint, const insert_type& value ) { return insert( value ).first; }
+        iterator insert( [[maybe_unused]] const_iterator hint, const value_type& value ) { return insert( value ).first; }
 
-        iterator insert( [[maybe_unused]] const_iterator hint, insert_type&& value ) { return insert( std::move( value ) ).first; }
+        iterator insert( [[maybe_unused]] const_iterator hint, value_type&& value ) { return insert( std::move( value ) ).first; }
 
         /** @brief [first, last) 를 넣습니다. 키가 이미 있거나 범위 안에서 겹치면 먼저 온 것(있던 원소, 그다음 입력 순서) 하나만 남습니다. */
         template <class InputIt, typename = std::enable_if_t<kIsInputIterator<InputIt>>>
@@ -563,12 +559,12 @@ namespace sw::internal
             _storage.insertRange( first, last );
         }
 
-        void insert( std::initializer_list<insert_type> ilist ) { insert( ilist.begin(), ilist.end() ); }
+        void insert( std::initializer_list<value_type> ilist ) { insert( ilist.begin(), ilist.end() ); }
 
         template <class... Args>
         pair<iterator, bool> emplace( Args&&... args )
         {
-            insert_type value( std::forward<Args>( args )... );
+            value_type value( std::forward<Args>( args )... );
             return insert( std::move( value ) );
         }
 
@@ -611,7 +607,7 @@ namespace sw::internal
 
     protected:
         /** @brief 내용을 @p ilist 로 바꿉니다 — 파생 형식의 `operator=( initializer_list )` 가 자기 형식을 돌려주며 부릅니다. */
-        void assign( std::initializer_list<insert_type> ilist )
+        void assign( std::initializer_list<value_type> ilist )
         {
             SW_SCOPED_RACE_WRITE();
             clear();
@@ -625,10 +621,8 @@ namespace sw::internal
          */
         void assertUniqueInitKeys( [[maybe_unused]] size_t rowCount ) const noexcept
         {
-#if !defined( SW_ENABLE_STL_CONTAINER )
             if constexpr ( std::is_void_v<T> == false )
                 SW_LOW_LEVEL_ASSERT( _storage.size() == rowCount, "map initializer list repeats a key - %zu rows became %zu entries", rowCount, _storage.size() );
-#endif
         }
 
         /** @brief 저장의 삽입 결과를 이터레이터로 감쌉니다. */

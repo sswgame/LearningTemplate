@@ -141,9 +141,12 @@ namespace sw
                 float64       sum  = z;
                 for ( int32 index = 0; index < kAsinTermCount; ++index )
                 {
-                    const float64 k = static_cast<float64>( index );
-                    term            = term * z2 * ( ( 2.0 * k + 1.0 ) * ( 2.0 * k + 1.0 ) ) / ( ( 2.0 * k + 2.0 ) * ( 2.0 * k + 3.0 ) );
-                    sum += term;
+                    const float64 k    = static_cast<float64>( index );
+                    term               = term * z2 * ( ( 2.0 * k + 1.0 ) * ( 2.0 * k + 1.0 ) ) / ( ( 2.0 * k + 2.0 ) * ( 2.0 * k + 3.0 ) );
+                    const float64 next = sum + term;
+                    if ( next == sum ) // 항은 부호가 같고 줄기만 해, 합을 못 바꾼 뒤의 항도 못 바꾼다
+                        break;
+                    sum = next;
                 }
                 return sum;
             }
