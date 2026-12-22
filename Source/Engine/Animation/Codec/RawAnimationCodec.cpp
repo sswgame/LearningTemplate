@@ -13,14 +13,11 @@ namespace sw
         {
             /** @brief 헤더 크기입니다(샘플 수, 샘플율, 트랙 수). */
             static constexpr size_t kHeaderSize = 12;
-            /** @brief 표본 하나의 트랙 하나가 차지하는 float 수입니다. */
-            static constexpr uint32 kFloatPerTransform = 10;
-
             /** @brief 표본 하나의 트랙 하나(리틀 엔디언 float 10 개)를 읽습니다. 범위는 부르는 쪽이 전체 길이로 먼저 확인했다. 유한하지 않은 값은 0 이다(`ByteReader::readFloat32`). */
             static BoneTransform readTransform( const uint8* pData )
             {
-                ByteReader reader( pData, kFloatPerTransform * sizeof( float32 ) );
-                float32    arrValue[kFloatPerTransform]{};
+                ByteReader reader( pData, AnimationRawClip::kFloatPerSample * sizeof( float32 ) );
+                float32    arrValue[AnimationRawClip::kFloatPerSample]{};
                 for ( float32& value : arrValue )
                 {
                     value = reader.readFloat32();
@@ -52,7 +49,7 @@ namespace sw
                 outHeader._sampleCount        = header.readUint32();
                 outHeader._sampleRate         = header.readFloat32();
                 outHeader._trackCount         = header.readUint32();
-                const size_t transformSize    = kFloatPerTransform * sizeof( float32 );
+                const size_t transformSize    = AnimationRawClip::kFloatPerSample * sizeof( float32 );
                 const size_t bodySize         = byteCount - kHeaderSize;
                 const bool   bBodyMatchesHead = bodySize % transformSize == 0 && bodySize / transformSize == static_cast<uint64>( outHeader._sampleCount ) * outHeader._trackCount;
                 return header.hasFailed() == false && outHeader._sampleCount > 0 && bBodyMatchesHead;
@@ -77,17 +74,17 @@ namespace sw
         if ( bInvalidRawClip )
             return false;
 
-        outBytes.reserve( RawAnimationCodecInternal::kHeaderSize + rawClip._listSample.size() * RawAnimationCodecInternal::kFloatPerTransform * sizeof( float32 ) );
+        outBytes.reserve( RawAnimationCodecInternal::kHeaderSize + rawClip._listSample.size() * AnimationRawClip::kFloatPerSample * sizeof( float32 ) );
         ByteWriter writer{ outBytes };
         writer.writeUint32( rawClip._sampleCount );
         writer.writeFloat32( rawClip._sampleRate );
         writer.writeUint32( trackCount );
         for ( const BoneTransform& transform : rawClip._listSample )
         {
-            const float32 arrValue[RawAnimationCodecInternal::kFloatPerTransform] = { transform._translation._x, transform._translation._y, transform._translation._z,
-                                                                                      transform._rotation._x, transform._rotation._y, transform._rotation._z,
-                                                                                      transform._rotation._w, transform._scale._x, transform._scale._y,
-                                                                                      transform._scale._z };
+            const float32 arrValue[AnimationRawClip::kFloatPerSample] = { transform._translation._x, transform._translation._y, transform._translation._z,
+                                                                          transform._rotation._x, transform._rotation._y, transform._rotation._z,
+                                                                          transform._rotation._w, transform._scale._x, transform._scale._y,
+                                                                          transform._scale._z };
             for ( const float32 value : arrValue )
             {
                 writer.writeFloat32( value );
@@ -112,7 +109,7 @@ namespace sw
         const uint32  sampleCount   = header._sampleCount;
         const float32 sampleRate    = header._sampleRate;
         const uint32  trackCount    = header._trackCount;
-        const size_t  transformSize = RawAnimationCodecInternal::kFloatPerTransform * sizeof( float32 );
+        const size_t  transformSize = AnimationRawClip::kFloatPerSample * sizeof( float32 );
 
         outPose.resize( trackCount ); // 본문 크기가 샘플 수 × 트랙 수와 맞는다(`readHeader`)
         if ( pTrackMask != nullptr )

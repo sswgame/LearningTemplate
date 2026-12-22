@@ -53,6 +53,9 @@ namespace sw
      */
     struct SW_API AnimationRawClip
     {
+        /** @brief 표본 하나의 트랙 하나가 담는 float 수입니다(이동 3 · 회전 4 · 스케일 3). 원본 크기 계산과 Raw 블롭이 함께 씁니다. */
+        static constexpr uint32 kFloatPerSample = 10;
+
         vector<hashed_string> _listTrackName;
         vector<int32>         _listTrackParent;
         vector<BoneTransform> _listSample;

@@ -99,7 +99,7 @@ namespace sw
         outStats = AnimationCodecStats{};
         if ( codec.compress( rawClip, settings, outBytes ) == false )
             return false;
-        outStats._rawByteCount        = rawClip._sampleCount * rawClip.getTrackCount() * 10u * static_cast<uint32>( sizeof( float32 ) );
+        outStats._rawByteCount        = rawClip._sampleCount * rawClip.getTrackCount() * AnimationRawClip::kFloatPerSample * static_cast<uint32>( sizeof( float32 ) );
         outStats._compressedByteCount = static_cast<uint32>( outBytes.size() );
         outStats._maxError            = measureMaxError( codec, rawClip, outBytes.data(), outBytes.size(), settings._shellDistance );
         return true;

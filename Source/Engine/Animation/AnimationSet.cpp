@@ -2,6 +2,7 @@
 
 #include "Engine/Animation/AnimationSet.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -24,8 +25,6 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -122,7 +121,7 @@ namespace sw
         const auto   itLoaded = chain._mapLoaded.find( key );
         if ( itLoaded != chain._mapLoaded.end() )
             return &itLoaded->second;
-        if ( std::find( chain._listLoading.begin(), chain._listLoading.end(), key ) != chain._listLoading.end() )
+        if ( VectorUtil::contains( chain._listLoading, key ) )
         {
             SW_LOG_ERROR_ID( "AnimationSet.ChainLoop", "Animation set 'set' chain comes back to '%#' - the set is not loaded", path );
             return nullptr;
@@ -178,7 +177,7 @@ namespace sw
         if ( XMLFields::hasOnlyFieldChildren<AnimationSetRootParams>( root, issues ) == false || bRootRead == false )
             return issues.report();
 
-        vector<string> listSeen;
+        set<string> uniqueSeen;
         for ( const XMLNode item : root.children( AnimationSetInternal::kClipName ) )
         {
             auto [params, bParamsRead] = XMLFields::readProperties<AnimationSetClipParams>( item, issues );
@@ -190,12 +189,11 @@ namespace sw
                 issues.addError( "AnimationSet.NameHasPath", "clip name '%#' holds a path - a name with '/' means a clip file to the animator", name.c_str() );
                 return issues.report();
             }
-            if ( std::find( listSeen.begin(), listSeen.end(), name ) != listSeen.end() )
+            if ( uniqueSeen.insert( name ).second == false )
             {
                 issues.addError( "AnimationSet.DuplicateClip", "the set lists clip '%#' twice", name.c_str() );
                 return issues.report();
             }
-            listSeen.push_back( name );
             if ( params._path.empty() == params._set.empty() )
             {
                 issues.addError( "AnimationSet.ClipNeedsOneSource", "clip '%#' must have exactly one of path and set (a line of the other kind over a base line needs _op=\"Replace\")", name.c_str() );
