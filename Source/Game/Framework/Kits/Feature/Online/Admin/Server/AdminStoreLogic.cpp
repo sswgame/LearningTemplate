@@ -690,7 +690,7 @@ namespace sw
             uint64    attemptVersion = 0;
             if ( readRole( attempt, command._adminID, attemptRole, attemptVersion ) != ServiceStoreResult::Ok )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
-            if ( attemptRole < required )
+            if ( AdminProtocol::isRoleAllowed( attemptRole, required ) == false )
                 return AdminStoreLogicInternal::rejectForRole( attempt, command, "role", outReply );
             // 등급의 상한(제재 길이 · 지급 양)도 이 시도의 등급으로 본다. 시도 밖의 등급으로 보면 그사이 강등된 Super 의 큰 지급이 Operator 로 들어간다.
             if ( AdminStoreLogicInternal::isWithinRoleLimit( command, attemptRole ) == false )
