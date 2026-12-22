@@ -11,7 +11,7 @@
  * 그룹마다 오브젝트 목록을 한 번의 포크-조인으로 나눕니다. 한 오브젝트의 항목은 한 워커가 순서대로 처리합니다(같은 오브젝트의
  * 컴포넌트 둘이 동시에 돌지 않는다는 규칙은 그대로입니다).
  *
- * 그룹 목록의 항목은 틱에 필요한 것을 직접 가집니다(`TickObjectEntry`: 오브젝트, 첫 항목, 나머지 항목의 위치). 언리얼의
+ * 그룹 목록의 항목은 틱에 필요한 것을 직접 가집니다(`TickObjectEntry`: 오브젝트, 그룹 항목의 위치와 수). 언리얼의
  * `FTickTaskManager` 가 그룹마다 틱 함수 포인터의 납작한 배열을 돌고, 유니티의 `BehaviourManager` 가 콜백마다 동작 컴포넌트의 납작한
  * 목록을 도는 것과 같은 구조입니다. 두 엔진 모두 매 틱 액터나 게임 오브젝트를 거치지 않고, 꺼진 것은 목록에서 뺍니다. 여기서도
  * 계층에서 꺼진 오브젝트는 목록에 없습니다(`GameObject::refreshActiveInHierarchy` 가 바뀔 때 표시합니다). 틱 중의 `setActive` 는
@@ -23,7 +23,7 @@
  * 스테이지를 뒤에 실행합니다. 그래서 선행 조건이 기본 경로의 항목(다른 오브젝트의 주 틱이나 서브틱)이어도 순서가 맞습니다. 스테이지는 이 레지스트리가 소유한
  * 스테이지 그래프(`TickStageGraph`)가 만들고 보관합니다. 선행 조건을 가진 오브젝트와 그것이 가리키는 오브젝트가 바뀔 때만 다시 만듭니다. 체인 밖 오브젝트의 스폰과
  * 파괴는 스테이지를 건드리지 않습니다. 언리얼이 선행 조건 없는 틱 함수를 그룹 안에서 바로 실행하고 선행 조건이 있는 것만 기다리게 하는 것과 같습니다.
- * 스테이지 안은 자리 키(`TickStageOrder` — 순서 키, 타입, 서브틱, 오브젝트)로 같은 타입 · 서브틱의 이웃을 붙여 두고 파도와 같은 일괄 목록(`TickStage::_listBatch`)으로
+ * 스테이지 안은 자리 키(`TickStageItem` — 순서 키, 타입, 서브틱, 오브젝트)로 같은 타입 · 서브틱의 이웃을 붙여 두고 파도와 같은 일괄 목록(`TickStage::_listBatch`)으로
  * 돕니다(1b). 간선은 종류(`TickPrerequisiteKind`)로 갈립니다 — 틱 중 트랜스폼 쓰기는 대기 칸에 쌓였다가 게임 스레드가 적용하므로(`_bApplyBefore`), 선행이 쓴 자리를
  * 읽는 간선(`ReadsWrites`)만 레벨 장벽을 넘고, 순서만인 간선(`OrderOnly`)은 같은 레벨 · 같은 스테이지 안의 태스크 간선(`TickStage::_listEdge` →
  * `TaskHandle::runAfter`)이 됩니다(언리얼은 쓰기가 즉시라 간선 하나로 됩니다).
@@ -124,14 +124,13 @@ namespace sw
 {
     /**
      * @struct TickObjectEntry
-     * @brief 그룹 목록의 항목 하나입니다. 오브젝트 하나의 그 그룹 항목을 담으며, 디스패치는 이 항목과 컴포넌트만 읽습니다.
-     * @details 첫 항목은 이 구조체 안에 복사해 둔다. 틱하는 오브젝트는 대개 그룹마다 항목이 하나라 항목 버퍼를 따라가지 않는다. 둘째부터는
-     *          오브젝트의 항목 버퍼(`_pItem`, 첫 항목 포함)에서 읽는다. 그 버퍼는 레지스트리만 다시 만들고, 다시 만들 때 이 항목도 함께 고친다.
+     * @brief 그룹 목록의 항목 하나입니다. 오브젝트 하나의 그 그룹 항목을 가리키며, 디스패치는 항목 버퍼와 컴포넌트만 읽습니다.
+     * @details 항목은 오브젝트의 항목 버퍼에서 읽는다(복사본을 두지 않는다 — 대부분의 오브젝트는 파도로 가고 칸은 Task · Main 모드뿐이다).
+     *          그 버퍼는 레지스트리만 다시 만들고, 다시 만들 때 이 칸도 함께 고친다.
      */
     struct TickObjectEntry
     {
         GameObject*     _pObject{ nullptr }; ///< 이 항목의 오브젝트다. 틱 중에는 "지금 이 스레드가 틱하는 오브젝트"로 기록된다
-        TickItem        _firstItem{};        ///< 이 그룹의 첫 항목(복사본)
         const TickItem* _pItem{ nullptr };   ///< 이 그룹 항목들의 시작(오브젝트의 항목 버퍼 안)
         uint32          _itemCount{ 0 };     ///< 이 그룹 항목 수(1 이상)
     };
@@ -150,6 +149,16 @@ namespace sw
         Duration                 _interval{};           ///< 목록 키의 셋째 칸 — 주기, 0 은 매 프레임
         vector<TickBatchElement> _listElement;          ///< 계층에서 켜진 Batch 모드 오브젝트의 그 항목
         ProfileScopeID           _scopeID{};            ///< 구간 `GT.Scene.tick.type.<타입>`(파도 목록을 만들 때 받는다). 스테이지 목록은 비어 있어 재지 않는다
+
+        /** @brief @p item 을 함수 @p pFunction 으로 돌 때의 키가 이 목록의 키와 같으면 true 입니다. 파도와 스테이지가 같은 키를 씁니다. */
+        bool isKeyOf( TickBatchFunction pFunction, const TickItem& item ) const { return _pFunction == pFunction && _subTickID == item._subTickID && _interval == item._interval; }
+        /** @brief 새 목록의 키를 @p item 과 그 함수로 정합니다. */
+        void setKey( TickBatchFunction pFunction, const TickItem& item )
+        {
+            _pFunction = pFunction;
+            _subTickID = item._subTickID;
+            _interval  = item._interval;
+        }
     };
 
     /**
@@ -164,26 +173,18 @@ namespace sw
     };
 
     /**
-     * @struct TickStageOrder
-     * @brief 스테이지 안 항목의 자리 키입니다 — (순서 키, 타입 키, 서브틱 id, 오브젝트 id) 순. 같은 타입 · 같은 서브틱의 이웃이 붙어 일괄 목록 하나로 묶인다.
-     * @details 전체 재구축(정렬)과 증분 끼움(`flushStageEdits`)이 이 키와 한 비교 함수만 쓰므로 두 길의 순서가 어긋날 수 없다. 타입 키는 타입 등록 번호
-     *          (`TypeInfo::_typeID`)라 포인터 주소와 달리 같은 빌드의 실행마다 순서가 같다. 한 스테이지 안은 병렬이라(같은 오브젝트의 항목은 한 스테이지에
+     * @struct TickStageItem
+     * @brief 스테이지의 항목 하나와 그 자리 키입니다. 자리 키는 (`_item._orderKey`, `_typeSortKey`, `_objectID`) 순입니다 — 같은 타입 · 같은 서브틱의 이웃이 붙어 일괄 목록 하나로 묶인다.
+     * @details 전체 재구축(정렬)과 증분 끼움(`flushStageEdits`)이 이 키와 한 비교 함수만 쓰므로 두 길의 순서가 어긋날 수 없다. 타입 등록 번호
+     *          (`TypeInfo::_typeID`)는 포인터 주소와 달리 같은 빌드의 실행마다 순서가 같다. 한 스테이지 안은 병렬이라(같은 오브젝트의 항목은 한 스테이지에
      *          하나) 자리를 바꿔도 결과가 같다 — 남의 오브젝트 쓰기 · 미룬 일은 (디스패치, 쓴 오브젝트, 순번) 키로 합쳐져 자리와 무관하다.
-     *          일괄 경로를 끈 기준 길은 타입 키 · 서브틱 id 를 0 으로 둬 옛 순서(순서 키, 오브젝트 id)로 짓는다 — 동등성 테스트가 두 순서를 맞댄다.
+     *          일괄 경로를 끈 기준 길은 `_typeSortKey` 를 0 으로 둬 옛 순서(순서 키, 오브젝트 id)로 짓는다 — 동등성 테스트가 두 순서를 맞댄다.
      */
-    struct TickStageOrder
-    {
-        uint64 _objectID{ 0 };
-        uint32 _typeKey{ 0 };
-        uint32 _subTickID{ 0 };
-        uint8  _orderKey{ 0 };
-    };
-
-    /** @struct TickStageItem @brief 스테이지의 항목 하나와 그 자리 키입니다(증분 갱신이 오브젝트 id 로 항목을 찾고 끼울 자리를 고른다). */
     struct TickStageItem
     {
-        TickItem       _item;
-        TickStageOrder _order;
+        TickItem _item{};
+        uint64   _objectID{ 0 };    ///< 증분 갱신이 이 id 로 항목을 빼고, 자리 키의 마지막 칸이다
+        uint64   _typeSortKey{ 0 }; ///< (타입 등록 번호 << 32) | 서브틱 id. 기준 길은 0
     };
 
     /** @struct TickStageEdge @brief 스테이지 안의 순서만 간선 하나입니다 — `_listItem` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
@@ -205,7 +206,7 @@ namespace sw
      */
     struct TickStage
     {
-        vector<TickStageItem> _listItem;                 ///< `TickStageOrder` 순의 항목이다
+        vector<TickStageItem> _listItem;                 ///< 자리 키(`TickStageItem`) 순의 항목이다
         vector<TickStageEdge> _listEdge;                 ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
         vector<TickBatchList> _listBatch;                ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_listItem` 에서 짓는다)
         vector<uint32>        _listRunOrder;             ///< 간선이 있으면 항목 번호의 위상 순서다(`refresh` 끝이 짓는다 — 디스패치 순번이 이 순서로 오른다). 없으면 비어 있다
@@ -267,7 +268,7 @@ namespace sw
         const vector<TickWave>& getWaves( uint32 group ) const { return _arrListWave[group]; }
         /**
          * @brief 일괄 경로(파도 · 모드)를 켜고 끕니다. 끄면 모든 오브젝트가 오브젝트 칸(한 오브젝트 = 한 스레드)으로 갑니다 — 동등성 테스트의 기준 길입니다.
-         * @details 바뀌면 다음 `refresh` 가 모두 다시 훑고 스테이지도 다시 짓는다(자리 키가 바뀐다 — `TickStageOrder`). 게임 코드는 부르지 않는다(측정 · 테스트).
+         * @details 바뀌면 다음 `refresh` 가 모두 다시 훑고 스테이지도 다시 짓는다(자리 키가 바뀐다 — `TickStageItem`). 게임 코드는 부르지 않는다(측정 · 테스트).
          */
         void setBatchPathEnabled( bool bEnabled );
         /** @brief 일괄 경로가 켜져 있으면 true 입니다(기본). */

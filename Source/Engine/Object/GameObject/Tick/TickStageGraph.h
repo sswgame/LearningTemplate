@@ -69,11 +69,10 @@ namespace sw
         /** @brief 레벨 0 스테이지에 끼울 대기 항목입니다. 어느 스테이지인지는 (그룹, 오브젝트 안의 순번)으로 적용할 때 정합니다. */
         struct StageInsertion
         {
-            TickItem       _item{};
-            TickStageOrder _stageOrder{};                 ///< 스테이지 안 자리 키(오브젝트 id 를 든다)
-            uint64         _order{ 0 };                   ///< `_stageEditOrder` 순번
-            uint32         _slot{ 0 };                    ///< 같은 오브젝트의 같은 그룹 안에서 몇 번째 항목인가(레벨 0 의 몇 번째 스테이지인가)
-            uint8          _bMarkApplyBefore{ SW_FALSE }; ///< 이 그룹의 오브젝트 항목이 끝났고 기다리는 항목이 있었다 — 그룹 레벨 0 의 첫 스테이지에 적용 먼저를 켠다
+            TickStageItem _stageItem{};                  ///< 끼울 항목과 자리 키
+            uint64        _order{ 0 };                   ///< `_stageEditOrder` 순번
+            uint32        _slot{ 0 };                    ///< 같은 오브젝트의 같은 그룹 안에서 몇 번째 항목인가(레벨 0 의 몇 번째 스테이지인가)
+            uint8         _bMarkApplyBefore{ SW_FALSE }; ///< 이 그룹의 오브젝트 항목이 끝났고 기다리는 항목이 있었다 — 그룹 레벨 0 의 첫 스테이지에 적용 먼저를 켠다
         };
 
         /**
@@ -113,8 +112,6 @@ namespace sw
          * @details 자리 키가 같은 타입 · 서브틱을 붙여 두므로 목록은 대개 (순서 키, 타입) 마다 하나다. 원소의 오브젝트는 이때의 주인이다(틱 중 구조 변경은 미뤄진다).
          */
         void refreshStageBatches( TickBatchRegistrySubsystem* pBatchRegistry, TickTypeDispatchCache& dispatchCache );
-        /** @brief 항목의 스테이지 자리 키입니다. @p bTypeOrder 가 꺼진 기준 길은 타입 키 · 서브틱 id 를 0 으로 둔다(옛 순서 — `TickStageOrder`). */
-        static TickStageOrder makeStageOrder( const TickItem& item, uint64 objectID, bool bTypeOrder );
 
     private:
         uint32                 _stageItemCount;           ///< 스테이지가 도는 항목 수

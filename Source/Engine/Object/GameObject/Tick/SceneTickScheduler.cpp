@@ -54,8 +54,7 @@ namespace sw
                 // 이 오브젝트의 항목은 이 스레드만 돈다. 그동안 그 씬 컴포넌트의 세터는 칸에 바로 쓴다(`SceneComponent::writeTickTransform`).
                 threadState._pTickingObject = entry._pObject;
                 threadState._pTickWriter    = entry._pObject;
-                runTickItemIfLive( time, entry._firstItem );
-                for ( uint32 index = 1; index < entry._itemCount; ++index )
+                for ( uint32 index = 0; index < entry._itemCount; ++index )
                 {
                     runTickItemIfLive( time, entry._pItem[index] );
                 }
