@@ -10,6 +10,7 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -117,7 +118,7 @@ namespace sw
             if ( pCamera == nullptr )
                 return false;
             const float3 forward = pCamera->getCameraForward();
-            outValue             = static_cast<float64>( MathUtil::toDegree( MathUtil::atan2( forward._x, forward._z ) ) );
+            outValue             = static_cast<float64>( MathUtil::toDegree( OrientationUtil::computeYaw( forward ) ) );
             return true;
         }
 

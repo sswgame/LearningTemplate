@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Character/Socket/SocketBindingComponent.h"
@@ -307,7 +308,7 @@ namespace sw
                     return result;
                 const float3  offset   = seat.getExitOffset();
                 const float32 distance = offset.getHorizontal().getLength();
-                const float32 baseYaw  = MathUtil::atan2( offset._x, offset._z );
+                const float32 baseYaw  = OrientationUtil::computeYaw( offset );
                 for ( int32 probeIndex = 1; probeIndex < kExitProbeCount; ++probeIndex )
                 {
                     const float32 yaw = baseYaw + MathUtil::kTwoPi * static_cast<float32>( probeIndex ) / static_cast<float32>( kExitProbeCount );

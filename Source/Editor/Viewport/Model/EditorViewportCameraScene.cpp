@@ -143,7 +143,7 @@ namespace sw::editor
             if ( length > 0.0f )
             {
                 _rotation._x = MathUtil::toDegree( MathUtil::asin( MathUtil::clamp( -forward._y / length, -1.0f, 1.0f ) ) );
-                _rotation._y = MathUtil::toDegree( MathUtil::atan2( forward._x, forward._z ) );
+                _rotation._y = MathUtil::toDegree( OrientationUtil::computeYaw( forward ) );
             }
             // 이어받은 시점에서도 궤도 중심은 시선 앞 궤도 거리다(옛 중심이 남으면 다음 Alt 궤도가 튄다).
             syncOrbitTargetToView();

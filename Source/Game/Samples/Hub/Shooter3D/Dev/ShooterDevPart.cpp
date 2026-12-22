@@ -11,6 +11,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
@@ -130,8 +131,7 @@ namespace sw
                     {
                         const float4x4 world = pUnit->getWorldMatrix();
                         body                 = world.getTranslation();
-                        const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-                        bodyYaw              = MathUtil::atan2( forward._x, forward._z );
+                        bodyYaw              = OrientationUtil::computeYawFromWorld( world );
                         for ( uint32 boneIndex = 0; boneIndex < 4; ++boneIndex )
                         {
                             float4x4 bone;
@@ -166,8 +166,7 @@ namespace sw
                 {
                     const float4x4 world = pCamera->getWorldMatrix();
                     camera               = world.getTranslation();
-                    const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-                    cameraYaw            = MathUtil::atan2( forward._x, forward._z );
+                    cameraYaw            = OrientationUtil::computeYawFromWorld( world );
                 }
                 // 1인칭 시점 총(플레이어 오브젝트의 카메라 자식). 1인칭이 아니어도 자리는 카메라를 따라간다.
                 const MeshComponent* pViewGun = pPlayerObject->findComponentByName<MeshComponent>( hashed_string( "ViewWeapon" ) );

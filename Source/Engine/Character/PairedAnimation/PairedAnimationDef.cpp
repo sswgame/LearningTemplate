@@ -156,7 +156,7 @@ namespace sw
         offset._y               = 0.0f;
         if ( offset.getLength() > _content._select._maxDistance )
             return false;
-        const Radians bearing = Radians::fromRadians( MathUtil::wrapAngle( MathUtil::atan2( offset._x, offset._z ) - anchorYaw ) );
+        const Radians bearing = Radians::fromRadians( MathUtil::wrapAngle( OrientationUtil::computeYaw( offset ) - anchorYaw ) );
         // 최소가 최대보다 크면 ±180° 를 지나는 구간(뒤쪽)이다.
         const PairedAnimationSelectDef& select = _content._select;
         if ( select._minBearing <= select._maxBearing )

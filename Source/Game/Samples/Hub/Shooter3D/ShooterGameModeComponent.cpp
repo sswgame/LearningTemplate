@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/FormatDesc.h"
@@ -405,7 +406,7 @@ namespace sw
             return;
         // 단위 상자를 선분 가운데에 두고 진행 방향(요 · 피치)으로 돌려 Z 로 늘린다.
         const float3  direction = span * ( 1.0f / length );
-        const float32 yaw       = MathUtil::atan2( direction._x, direction._z );
+        const float32 yaw       = OrientationUtil::computeYaw( direction );
         const float32 pitch     = -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) );
         pMesh->setLocalPosition( from + span * 0.5f );
         pMesh->setLocalRotation( float3{ pitch, yaw, 0.0f } );
@@ -772,7 +773,7 @@ namespace sw
             position                         = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * 1.2f, 0.0f, base._z };
         }
         // 처음에는 아레나 가운데를 본다.
-        const float32 yaw = MathUtil::atan2( -position._x, -position._z );
+        const float32 yaw = OrientationUtil::computeYaw( position * -1.0f );
         if ( pEnemy->launch( getOwner()->getHandle(), AbsolutePosition{ position }, yaw, request._health, request._speed ) == false )
         {
             // 체력 설정이 거절됐다(이유는 HealthStateMachine 가 남겼다) — 올려서 대신 세우지 않고 정리한다.

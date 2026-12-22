@@ -130,7 +130,7 @@ namespace sw
         if ( direction.getLengthSquared() <= MathUtil::kEpsilon )
             return float2{ 0.0f, 0.0f };
         direction = direction.normalize();
-        return float2{ MathUtil::atan2( direction._x, direction._z ), -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ) };
+        return float2{ OrientationUtil::computeYaw( direction ), -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ) };
     }
 
     void CameraModeState::applyInput( const CameraPresetDef& def, const CameraModeInput& input, float32 deltaTime, CameraModeState& inoutState )

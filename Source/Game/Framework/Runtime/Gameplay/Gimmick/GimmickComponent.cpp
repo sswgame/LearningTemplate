@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
@@ -66,7 +67,7 @@ namespace sw
                 const SplineSample sample = pSpline->getWorldPath().sampleAtDistance( distance );
                 pScene->setWorldPosition( sample._position );
                 if ( circuit.getParamNumber( faceForward ) != 0.0f )
-                    pScene->setLocalRotation( float3{ pose._rotation._x, MathUtil::atan2( sample._tangent._x, sample._tangent._z ), pose._rotation._z } );
+                    pScene->setLocalRotation( float3{ pose._rotation._x, OrientationUtil::computeYaw( sample._tangent ), pose._rotation._z } );
             }
 
             /** @brief 피해 틱 출력이 켜진 스텝마다(`recordPulse`) 대상 트리거 안의 오브젝트마다 피해를 줍니다. */

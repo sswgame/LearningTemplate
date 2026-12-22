@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -118,8 +119,7 @@ namespace sw
         pRoot->teleportTo( pPlace->getWorldPosition(), TeleportType::ResetPhysics );
         if ( _bMatchFacing )
         {
-            const float3  forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pPlace->getWorldMatrix() );
-            const float32 yaw     = MathUtil::atan2( forward._x, forward._z );
+            const float32 yaw = OrientationUtil::computeYawFromWorld( pPlace->getWorldMatrix() );
             if ( CharacterMovementComponent* const pMovement = pTarget->getComponent<CharacterMovementComponent>() )
                 pMovement->setFacingYaw( yaw );
             if ( PawnComponent* const pPawn = pTarget->getComponent<PawnComponent>() )

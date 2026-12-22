@@ -490,7 +490,7 @@ namespace sw
         _velocity                  = next._tangent * speed;
         const float32 horizontalSq = next._tangent._x * next._tangent._x + next._tangent._z * next._tangent._z;
         if ( horizontalSq > MathUtil::kEpsilon )
-            _yaw = MathUtil::atan2( next._tangent._x, next._tangent._z );
+            _yaw = OrientationUtil::computeYaw( next._tangent );
         _bAirborne = SW_FALSE;
     }
 

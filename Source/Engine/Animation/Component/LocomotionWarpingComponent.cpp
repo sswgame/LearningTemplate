@@ -139,7 +139,7 @@ namespace sw
         if ( _bOrientationWarping && speed >= LocomotionWarpingComponentInternal::kMinMovingSpeed )
         {
             const float32 facingYaw  = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
-            const float32 movingYaw  = MathUtil::atan2( _measuredVelocity._x, _measuredVelocity._z );
+            const float32 movingYaw  = OrientationUtil::computeYaw( _measuredVelocity );
             float32       difference = MathUtil::wrapAngle( movingYaw - facingYaw );
             // 뒤로 가는 이동은 뒷걸음 클립이 맡는다 — 하체를 반 바퀴 돌리지 않고 반대쪽으로 접는다.
             if ( difference > MathUtil::kHalfPi )

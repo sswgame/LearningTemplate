@@ -51,7 +51,7 @@ namespace sw
         if ( context.getDeltaTime().count() > 0.0f && stepDistance / context.getDeltaTime().count() > _faceMinSpeed )
         {
             const float3  rotation  = pBody->getLocalRotation();
-            const float32 targetYaw = MathUtil::atan2( step._x, step._z );
+            const float32 targetYaw = OrientationUtil::computeYaw( step );
             const float32 maxStep   = _turnRate.radians() * context.getDeltaTime().count();
             pBody->setLocalRotation( float3{ rotation._x, OrientationUtil::turnTowardAngle( rotation._y, targetYaw, maxStep ), rotation._z } );
         }

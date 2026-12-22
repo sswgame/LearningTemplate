@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Character/Socket/SocketSetComponent.h"
 #include "Engine/Content/AssetID.h"
@@ -241,9 +242,8 @@ namespace sw
             pDef != nullptr && pDef->_alignmentMarker.empty() == false && SocketSetComponent::findSocketWorldTransform( *pOwner, pDef->_alignmentMarker, world );
         if ( bMarker == false )
             world = pScene->getWorldMatrix();
-        outPosition          = world.getTranslation();
-        const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-        outYaw               = MathUtil::atan2( forward._x, forward._z );
+        outPosition = world.getTranslation();
+        outYaw      = OrientationUtil::computeYawFromWorld( world );
         return bMarker;
     }
 

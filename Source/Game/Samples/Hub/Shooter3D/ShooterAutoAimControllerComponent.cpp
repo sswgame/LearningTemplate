@@ -132,7 +132,7 @@ namespace sw
         if ( listView.empty() )
             return;
         const float3  toTarget  = aimPoint - eye;
-        const float32 targetYaw = MathUtil::atan2( toTarget._x, toTarget._z );
+        const float32 targetYaw = OrientationUtil::computeYaw( toTarget );
         blackboard.set( Internal::kAimPointKey, origin.toLocal( aimPoint ) );
         blackboard.set( Internal::kTargetVisibleKey, bVisible );
         blackboard.set( Internal::kTargetDistanceKey, bestDistance );

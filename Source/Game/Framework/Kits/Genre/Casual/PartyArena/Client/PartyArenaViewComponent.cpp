@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -146,7 +147,7 @@ namespace sw
             const TrampolinePlayer& person = *arena.findPlayer( player );
             if ( person._state == TrampolinePlayerState::Respawning )
                 continue;
-            const float32 yaw = MathUtil::atan2( person._facing._x, person._facing._z );
+            const float32 yaw = OrientationUtil::computeYaw( person._facing );
             (void)_playerViews.show( manager, _playerPrefab, director.getPlayerPosition( player ), float3{ body, body, body }, yaw, player == PartyGameModeComponent::kLocalPlayer ? _playerColor : _opponentColor );
         }
 

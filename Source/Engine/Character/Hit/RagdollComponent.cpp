@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -36,7 +37,7 @@ namespace sw
             {
                 if ( direction._x * direction._x + direction._z * direction._z <= 1.0e-8f )
                     return false;
-                outYaw = MathUtil::atan2( direction._x, direction._z );
+                outYaw = OrientationUtil::computeYaw( direction );
                 return true;
             }
         };

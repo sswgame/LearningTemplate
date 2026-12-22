@@ -168,7 +168,7 @@ namespace sw
         outTurn = 0.0f;
         if ( moveAmount > Internal::kMoveDeadzone )
         {
-            const float32 wantYaw = MathUtil::atan2( worldMove._x, worldMove._z );
+            const float32 wantYaw = OrientationUtil::computeYaw( worldMove );
             const float32 newYaw  = OrientationUtil::turnTowardAngle( inoutState._facingYaw, wantYaw, computeGaitTurnRate( gait ) * deltaTime );
             outTurn               = MathUtil::clamp( MathUtil::wrapAngle( wantYaw - inoutState._facingYaw ), -1.0f, 1.0f );
             inoutState._facingYaw = MathUtil::wrapAngle( newYaw );
