@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Network/NetSessionSubsystem.h"
+#include "Engine/Scene/SceneObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -60,6 +61,10 @@ namespace sw
         }
         _pNetSession = pNetSession;
         _localPlayer = localPlayer;
+        // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 확인된 프레임의 해시를 `rollback` 줄로 남긴다 — 두 쪽 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
+        StateHashHistorySubsystem* const pHistory = game::findSubsystem<StateHashHistorySubsystem>();
+        if ( pHistory != nullptr && pHistory->isRecording() )
+            _hashSubscription = pHistory->registerChannel( "rollback", &_session.getStateHashProvider() );
         SW_LOG_INFO_ID( "FightingRollback.Opened", "[Fighting] rollback match - you are player %# (%#)", localPlayer, localPlayer == 0 ? "host, left" : "client, right" );
         return true;
     }
@@ -67,6 +72,7 @@ namespace sw
     void FightingRollbackSession::close()
     {
         _handlerSubscription.reset(); // 세션 상태는 다음 `open` 의 `initialize` 가 비운다
+        _hashSubscription.reset();
         _pNetSession = nullptr;
         _pMatch      = nullptr;
         _localPlayer = 0;

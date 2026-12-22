@@ -345,18 +345,14 @@ namespace sw
         float32       getForwardSpeed() const;
         float32       getLateralSpeed() const;
         bool          isDrifting() const { return _driftDirection != 0; }
-        int32         getDriftDirection() const { return _driftDirection; }
-        float32       getDriftCharge() const { return _driftCharge; }
         int32         getDriftTier() const;
         float32       getBoostTime() const { return _boost.getRemaining(); }
         bool          isBoosting() const { return _boost.isActive(); }
         bool          isAirborne() const { return _bAirborne != SW_FALSE; }
         /** @brief 다음 니트로까지 찬 몫(0..1)입니다. 니트로가 가득이면 1 입니다. */
         float32                         getNitroGauge() const;
-        int32                           getNitroCount() const { return _nitroCount; }
         float32                         getRailDistance() const { return _railDistance; }
         const KinematicVehicleSettings& getSettings() const { return _settings; }
-        FixedStepTimer&                 getTimer() { return _timer; }
 
         /**
          * @brief 고정 스텝의 남은 시간, 위치, 속도, 요, 드리프트, 부스트, 니트로, 레일 거리, 공중 여부를 씁니다. 설정 · 지면 · 레일 포인터는 싣지 않고, 알림은 읽을 때 비웁니다.

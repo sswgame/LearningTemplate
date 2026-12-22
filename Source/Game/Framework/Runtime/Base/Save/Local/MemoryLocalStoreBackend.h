@@ -33,10 +33,6 @@ namespace sw
 
         /** @brief 다음 쓰기 하나를 도중에 꺼진 것처럼 만듭니다. 적지 않고 IOError 로 끝냅니다. */
         void failNextWrite();
-        /** @brief 봉투 바이트를 직접 고칩니다(변조 테스트). 없는 슬롯이면 false. */
-        [[nodiscard]] bool modifyEnvelopeByte( const string& slot, size_t offset, uint8 xorMask );
-        /** @brief 봉투 바이트를 그대로 봅니다(평문이 보이지 않는지 테스트). */
-        [[nodiscard]] bool findEnvelope( const string& slot, vector<uint8>& outEnvelopeBytes ) const;
 
     private:
         struct SlotEntry

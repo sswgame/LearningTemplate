@@ -58,10 +58,8 @@ namespace sw
 
         void produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent ) override;
 
-        uint32  getPlayerIndex() const { return _playerIndex; }
-        void    setPlayerIndex( uint32 playerIndex ) { _playerIndex = playerIndex; }
-        float32 getLookSensitivity() const { return _lookSensitivity; }
-        void    setLookSensitivity( float32 sensitivity ) { _lookSensitivity = sensitivity; }
+        uint32 getPlayerIndex() const { return _playerIndex; }
+        void   setPlayerIndex( uint32 playerIndex ) { _playerIndex = playerIndex; }
 
     protected:
         /** @brief 입력 레이어를 넣고, 뷰 타깃을 옮기고, 빙의 이벤트를 냅니다. */

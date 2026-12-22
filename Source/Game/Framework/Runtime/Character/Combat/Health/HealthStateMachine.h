@@ -217,7 +217,6 @@ namespace sw
         float32            getHealthRatio() const;
         float32            getShield() const { return _shield; }
         float32            getDownedHealth() const { return _downedHealth; }
-        int32              getDownCount() const { return _downCount; }
         bool               isReviving() const { return _bReviving == SW_TRUE; }
         int32              getReviverID() const { return _reviverID; }
         /** @brief 부활 진행 0..1 입니다. */

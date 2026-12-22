@@ -28,12 +28,9 @@ namespace sw
         /** @brief 앉았는지와 받은 모습 @p view, 내 차례인지를 보입니다. 앉지 않았으면 모두 접습니다. */
         void setTable( bool bSeated, const HubCardSeatView& view, bool bMyTurn );
 
-        const string&    getHand() const { return _hand; }
-        const string&    getTableCards() const { return _tableCards; }
-        const string&    getStatus() const { return _status; }
-        int32            getOpponentCount() const { return _opponentCount; }
-        WidgetVisibility getTableVisibility() const { return _tableVisibility; }
-        WidgetVisibility getTurnVisibility() const { return _turnVisibility; }
+        const string& getHand() const { return _hand; }
+        const string& getTableCards() const { return _tableCards; }
+        const string& getStatus() const { return _status; }
 
     private:
         PROPERTY( DisplayName = "Hand", Tooltip = "Cards in hand as a localized message (string table HubCard)" )

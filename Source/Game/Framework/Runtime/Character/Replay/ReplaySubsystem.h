@@ -87,10 +87,6 @@ namespace sw
         [[nodiscard]] expected<ReplayFile> finishRecording();
         FUNCTION( Watch = "Replay.Recording", Tooltip = "1 while a replay is being recorded (also during a killcam), else 0" )
         bool isRecording() const { return _pRecording != nullptr; }
-        /** @brief 기록을 시작한 틱입니다. 기록 중이 아니면 0 입니다. */
-        uint32 getRecordingStartTick() const;
-        /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
-        size_t getRecordedChunkCount() const;
         /** @brief 기록을 시작한 뒤 돈 조종 틱 수입니다. 기록 중이 아니면 0 입니다. */
         FUNCTION( Watch = "Replay.RecordedTicks", Tooltip = "Control ticks recorded since the replay recording started (0 when not recording)" )
         uint32 getRecordedTickCount() const;

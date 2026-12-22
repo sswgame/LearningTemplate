@@ -194,7 +194,6 @@ namespace sw
         [[nodiscard]] bool computeSpec( ExpandedAppearance& outSpec );
         /** @brief 몸과 부품을 보이거나 숨깁니다. 1인칭에서 몸을 숨길 때 씁니다. */
         void setPartsVisible( bool bVisible );
-        bool isPartsVisible() const { return _bPartsVisible; }
         /**
          * @brief 이 칸(부품 주인 — 슬롯 또는 꾸미기 매개변수)들의 부품을 숨깁니다. 몸과 다른 칸은 `setPartsVisible` 을 따릅니다. 빈 목록이면 숨기는 칸이 없습니다.
          * @details 1인칭에서 몸은 보이고 머리 칸 · 손 무기 칸만 숨길 때 쓴다. 다시 조립해도(장비 바꿈) 목록을 지킨다.
@@ -232,8 +231,6 @@ namespace sw
         /** @brief 마지막으로 조립한 프리셋 id 입니다(`getPresetID` 는 입히려는 값이라 조립 전에도 바뀐다). 조립 전이면 빈 글입니다. */
         FUNCTION( Watch = "Appearance.Preset", Tooltip = "Preset id the object's CharacterAppearanceComponent last assembled" )
         string getAssembledPresetID() const;
-        /** @brief 소켓 테이블입니다. */
-        const AppearanceSocketRig& getSocketRig() const { return _rig; }
         /**
          * @brief 몸 표면 상태입니다(젖음 · 흙 · 피 · 찢김). 게임플레이가 영역 값을 정하고 맞은 위치에 스탬프를 찍는다(`CharacterSurfaceState`) — 틱이 감쇠시키고 바뀐 프레임에 머티리얼로 올린다.
          *        `_surfaceChannelsPath` 가 비어 있으면 채널이 없는 빈 상태입니다(`hasSurfaceState` 가 false).

@@ -72,8 +72,6 @@ namespace sw
 
         /** @brief 범위 이름입니다(로그용). */
         const hashed_string& getName() const { return _name; }
-        /** @brief 입력 레이어를 거는 입력 맵입니다(없으면 nullptr). */
-        InputMap* findInputMap() const { return _pInputMap; }
 
         /**
          * @brief 등록된 기능(`GameFeatureSubsystem`)을 @p listFeature 의 순서로 켭니다.
@@ -187,8 +185,6 @@ namespace sw
         /** @brief 구독을 범위가 들고, 끌 때 되돌릴 일과 같은 차례(건 역순)로 풉니다. */
         void holdSubscription( Subscription subscription );
 
-        /** @brief 기능들이 읽은 카탈로그 종류입니다(`registerCatalog` 의 차례). */
-        const vector<hashed_string>& getLoadedCatalogs() const { return _listLoadedCatalog; }
         /** @brief `CatalogRule::Declared` 에서 적었지만 아무 기능도 읽지 않은 첫 종류입니다. 없거나 `PackData` 면 nullptr 입니다 — 데이터와 기능이 어긋났다. */
         const hashed_string* findUnloadedCatalog() const;
 

@@ -68,8 +68,6 @@ namespace sw
         const hashed_string&       getSourceName() const { return _sourceName; }
         const ZoneTracker&         getTracker() const { return _tracker; }
         const ZoneCompiledProfile& getCompiledProfile() const { return _compiled; }
-        /** @brief 지금 퍼진 크기(m, 반 크기 · 반지름에 더한다)입니다. */
-        float32 getGrowthDistance() const { return _growth; }
         /** @brief 덮어쓰기 목록입니다(인스펙터가 물려받은 값과 바꾼 값을 가른다). */
         const vector<ZoneModuleDef>& getModuleOverrides() const { return _listModuleOverride; }
         vector<ZoneModuleDef>&       getModuleOverrides() { return _listModuleOverride; }

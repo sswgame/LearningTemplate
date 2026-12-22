@@ -187,12 +187,6 @@ namespace sw
         _faultSkipCount = MathUtil::max( skipCount, 0 );
     }
 
-    bool MemoryServiceDatabase::isFaultArmed() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _armedFault != ServiceStoreFault::None;
-    }
-
     uint64 MemoryServiceDatabase::getCommitCount() const
     {
         ScopedLock<mutex> lock{ _mutex };

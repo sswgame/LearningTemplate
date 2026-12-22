@@ -20,7 +20,6 @@ namespace sw
     GimmickTriggerComponent::GimmickTriggerComponent()
         : _bCountTriggers{ SW_FALSE }
         , _pendingDamage{ 0.0f }
-        , _pendingUse{ 0.0f }
         , _seenCompletedCount{ 0 }
         , _signal{ 0.0f }
     {
@@ -133,11 +132,6 @@ namespace sw
             (void)_pendingDamage.fetch_add( amount );
     }
 
-    void GimmickTriggerComponent::notifyUsed()
-    {
-        (void)_pendingUse.fetch_add( 1.0f );
-    }
-
     float32 GimmickTriggerComponent::consumeDamage()
     {
         return _pendingDamage.exchange( 0.0f );
@@ -155,9 +149,8 @@ namespace sw
     {
         const InteractableComponent* pInteractable = findSiblingComponent<InteractableComponent>();
         GimmickTriggerImpulse        read;
-        read._pending        = _pendingUse.load( std::memory_order_relaxed );
         read._completedCount = pInteractable != nullptr ? pInteractable->getCompletedCount() : _seenCompletedCount.load( std::memory_order_relaxed );
-        read._amount         = read._pending + static_cast<float32>( read._completedCount - _seenCompletedCount.load( std::memory_order_relaxed ) );
+        read._amount         = static_cast<float32>( read._completedCount - _seenCompletedCount.load( std::memory_order_relaxed ) );
         return read;
     }
 
@@ -168,7 +161,6 @@ namespace sw
 
     void GimmickTriggerComponent::acknowledgeUses( const GimmickTriggerImpulse& read )
     {
-        (void)_pendingUse.fetch_add( -read._pending );
         _seenCompletedCount.store( read._completedCount, std::memory_order_relaxed );
     }
 } // namespace sw

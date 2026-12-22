@@ -45,10 +45,8 @@ namespace sw
     public:
         /** @brief 타일 크기가 0 이하 · 유한하지 않거나, 칸 수가 음수 · 셀 수가 int32 를 넘거나, 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
         [[nodiscard]] bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
-        void               setTile( int32 x, int32 y, PlatformTile tile );
-        /** @brief 칸 여럿을 한 번에 칠합니다. 바뀐 칸이 있으면 토큰을 한 번만 새로 받는다(칸마다 `setTile` 이면 칸 수만큼 할당). */
+        /** @brief 칸 여럿을 한 번에 칠합니다. 바뀐 칸이 있으면 토큰을 한 번만 새로 받는다(칸마다 새로 받으면 칸 수만큼 할당). */
         void setTiles( const vector<int2>& listCell, PlatformTile tile );
-        void fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile );
         /** @brief 글자로 칠합니다. 줄마다 한 행(첫 줄이 맨 위)이고, '#' 는 벽, '-' 는 한쪽 발판, 'H' 는 사다리, '^' 는 위험, '/' · '\' 는 오르막 · 내리막 경사, 나머지는 빈 타일입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view text, float32 tileSize, const float2& origin );
 

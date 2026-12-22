@@ -79,6 +79,7 @@ namespace sw
     private:
         RollbackSession        _session;
         Subscription           _handlerSubscription;
+        Subscription           _hashSubscription; ///< 해시 이력의 줄 `rollback`(이력이 켜진 판만)
         vector<HeldEvent>      _listHeldEvent;
         vector<FightingEvent>  _listPolled;       ///< 한 프레임에 난 알림(버퍼 재사용)
         vector<uint8>          _listStateScratch; ///< 저장 상태에서 프레임 번호를 뺀 판 바이트(버퍼 재사용)

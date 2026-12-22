@@ -44,7 +44,6 @@ namespace sw
 
         /** @brief 해당 종류의 호출을 @p skipCount 번 흘려보낸 뒤 한 번 @p fault 를 일으킵니다(테스트). None 이면 설정해 둔 것을 해제합니다. */
         void   armFault( ServiceStoreFault fault, int32 skipCount = 0 );
-        bool   isFaultArmed() const;
         uint64 getCommitCount() const;
         int32  countRecords( const hashed_string& table ) const;
         /** @brief 모든 테이블, 키, 바이트를 정해진 순서로 해시합니다(버전은 뺀다). 실패 주입 전후 "아무것도 바뀌지 않았다" 를 확인합니다. */

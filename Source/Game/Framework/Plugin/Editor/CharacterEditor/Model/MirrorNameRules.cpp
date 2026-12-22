@@ -114,12 +114,6 @@ namespace sw::editor
         }
         return false;
     }
-
-    bool MirrorNameRules::isCenterName( string_view name ) const
-    {
-        string unused;
-        return findMirrorName( name, unused ) == false;
-    }
 } // namespace sw::editor
 
 namespace sw::editor

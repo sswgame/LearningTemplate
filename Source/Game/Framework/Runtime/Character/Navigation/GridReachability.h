@@ -90,8 +90,6 @@ namespace sw
         void collectReachable( vector<int2>& outListCell ) const;
         /** @brief 시작 → @p cell 의 셀 목록(시작 포함)입니다. 갈 수 없으면 false 입니다. */
         [[nodiscard]] bool makePath( const int2& cell, vector<int2>& outListCell ) const;
-        /** @brief 설 수 있는 셀에서 사거리(맨해튼 @p minRange..@p maxRange) 안에 드는 셀입니다. SRPG 의 "빨간 칸" 이며, 서는 셀과 겹쳐도 넣습니다. */
-        void collectAttackCells( int32 minRange, int32 maxRange, vector<int2>& outListCell ) const;
         /** @brief 한 셀에서 사거리 안의 셀들입니다(격자 밖은 뺀다). */
         static void collectRangeCells( const int2& center, int32 minRange, int32 maxRange, const GridTopology& topology, vector<int2>& outListCell );
 
@@ -105,11 +103,10 @@ namespace sw
         }
 
     private:
-        vector<int32>             _listCost{};
-        vector<int32>             _listParent{};
-        vector<uint8>             _listStoppable{};
-        vector<OpenEntry>         _listOpen{};
-        mutable GridSearchScratch _cellMarks{}; ///< `collectAttackCells` 의 "한 셀 한 번" 표시
-        GridTopology              _topology{};  ///< 너비, 높이, 셀 번호
+        vector<int32>     _listCost{};
+        vector<int32>     _listParent{};
+        vector<uint8>     _listStoppable{};
+        vector<OpenEntry> _listOpen{};
+        GridTopology      _topology{}; ///< 너비, 높이, 셀 번호
     };
 } // namespace sw

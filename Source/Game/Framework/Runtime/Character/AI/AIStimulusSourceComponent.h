@@ -42,9 +42,7 @@ namespace sw
         ~AIStimulusSourceComponent() override = default;
 
         uint8 getTeam() const { return _team; }
-        /** @brief 팀을 정합니다. 등록 전(붙인 직후 · 로드)에만 부릅니다 — 등록된 뒤에는 층을 옮기지 않습니다. */
-        void setTeam( uint8 team ) { _team = team; }
-        bool isVisible() const { return _bVisible; }
+        bool  isVisible() const { return _bVisible; }
         /** @brief 소리를 냅니다. 반경 안의 다른 팀 감각이 듣습니다. 다시 부르면 반경을 바꾸고, `clearNoise` 까지 남습니다. */
         void reportNoise( float32 radius );
         /** @brief 소리를 거둡니다. */

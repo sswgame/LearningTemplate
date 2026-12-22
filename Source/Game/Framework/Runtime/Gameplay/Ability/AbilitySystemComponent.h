@@ -200,9 +200,6 @@ namespace sw
         /** @brief 쓸 클래스 레지스트리입니다. 정해 둔 것이 없으면 게임 서비스를 쓰고, 그것도 없으면 nullptr 입니다. */
         const AbilityClassRegistry* findClassRegistry() const;
 
-        /** @brief 플레이를 시작할 때 줄 어빌리티 세트의 id 입니다(카탈로그의 `<AbilitySet id="...">`). */
-        void                             setAbilitySetID( const CatalogKey<AbilitySetDef>& setID ) { _abilitySetID = setID; }
-        const CatalogKey<AbilitySetDef>& getAbilitySetID() const { return _abilitySetID; }
         /**
          * @brief 카탈로그의 어빌리티 세트 하나를 지금 줍니다. 어트리뷰트 세트와 기본값, 어빌리티(입력 번호 포함), 시작 이펙트, 태그가 들어 있습니다.
          * @return 세트를 찾아 줬으면 true. 카탈로그나 세트가 없으면 경고를 남기고 false 입니다. 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
@@ -432,7 +429,6 @@ namespace sw
         // --------------------------------------------------------------------------
         // 7) 표시 설정
         // --------------------------------------------------------------------------
-        void                 setShowDamageNumbers( bool bShow ) { _bShowDamageNumbers = bShow; }
         bool                 shouldShowDamageNumbers() const { return _bShowDamageNumbers; }
         void                 setHealthAttributes( const hashed_string& health, const hashed_string& maxHealth );
         const hashed_string& getHealthAttribute() const { return _healthAttribute; }

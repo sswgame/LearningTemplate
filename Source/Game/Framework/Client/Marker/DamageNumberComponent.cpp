@@ -131,12 +131,6 @@ namespace sw
             scheduleRefresh();
     }
 
-    const TextWidget* DamageNumberComponent::findTextWidget() const
-    {
-        const WidgetComponent* pWidget = findSiblingComponent<WidgetComponent>();
-        return pWidget != nullptr ? castTo<TextWidget>( pWidget->getContent() ) : nullptr;
-    }
-
     float32 DamageNumberComponent::computeAlpha() const
     {
         return LifeSpanUtil::computeFade( _currentLife, _lifeTime );

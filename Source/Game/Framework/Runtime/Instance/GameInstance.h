@@ -251,22 +251,6 @@ namespace sw
             return false;
         }
         /**
-         * @brief 카탈로그(종류 `TCatalog::kDataKind`)를 공유 캐시에서 받아 @p outCatalog 에 쥐고 게임 범위에 겁니다. 실패는 `loadRequiredData` 와 같습니다.
-         * @details 사본을 읽지 않고 같은 파일을 쥔 컴포넌트 · 에디터와 한 벌을 나눈다. 받은 때의 판(스냅숏)을 쥔다. 번호를 지어 두어 일부러 옛 판을 쥐는 종류(떼어 내는 카탈로그)만 쓴다.
-         *          다시 읽힌 판을 따라가야 하면 `loadRequiredCatalog`(`SharedAssetRef`)를 쓴다.
-         */
-        template <class TCatalog>
-        [[nodiscard]] bool loadRequiredCatalogSnapshot( shared_ptr<const TCatalog>& outCatalog )
-        {
-            if ( loadRequiredData( TCatalog::kDataKind, [&outCatalog]( const string& path )
-            {
-                outCatalog = SharedAssetCache<TCatalog>::acquire( path ).snapshot();
-                return outCatalog != nullptr;
-            } ) == false )
-                return false;
-            return registerScopedSubsystem( outCatalog.get() ); // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()` 로 찾는다
-        }
-        /**
          * @brief 멤버로 쥐는 카탈로그(@p outCatalog)를 받아 게임 범위에 겁니다. 다시 읽히면 `update` 가 범위의 칸도 새 판으로 바꿔 건다 — 찾는 쪽이 옛 판을 계속 보지 않게.
          * @details @p outCatalog 는 이 인스턴스의 멤버라 인스턴스와 수명이 같아야 한다(다시 걸기가 그 주소를 쥔다).
          */
