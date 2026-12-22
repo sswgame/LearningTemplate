@@ -27,12 +27,12 @@
 
 #include <android_native_app_glue.h>
 
-// NOLINTNEXTLINE(readability-identifier-naming): NDK 글루가 부르는 이름이다
 namespace
 {
     constexpr int32 kWaitForever = -1; ///< ALooper_pollOnce 의 시한 없음
 } // namespace
 
+// NOLINTNEXTLINE(readability-identifier-naming): NDK 글루가 부르는 이름이다
 extern "C" void android_main( android_app* pApp )
 {
     sw::AndroidWindow::setApplication( pApp );

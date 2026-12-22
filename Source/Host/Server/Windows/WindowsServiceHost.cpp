@@ -12,6 +12,8 @@
 #include "Host/Server/ServerArguments.h"
 #include "Host/Server/ServerEntry.h"
 
+#include "sw/config/ProcessExitCodes.gen.h"
+
 #include "Foundation/Process/ShutdownSignal.h"
 
 namespace sw
@@ -99,12 +101,6 @@ namespace sw
                 const ScopedLock lock{ s_statusMutex };
                 return s_exitCode;
             }
-
-            /** @brief 작업 폴더를 바이너리 폴더(실행 파일의 폴더, `ProcessRoots::_binary`)로 옮깁니다. SCM 은 System32 에서 띄운다. */
-            static void enterExecutableFolder()
-            {
-                (void)FileUtil::setCurrentPath( ProcessRoots::get()._binary ); // 실패는 setCurrentPath 가 로그로 남긴다
-            }
         };
     } // namespace
 
@@ -112,7 +108,8 @@ namespace sw
     {
         if ( CommandLine::isFlagGivenBeforeParse( argc, pArgv, ServerArguments::kService ) == false )
             return nullopt;
-        WindowsServiceHostInternal::enterExecutableFolder();
+        // SCM 은 System32 에서 띄운다 — 작업 폴더를 실행 파일 폴더로 옮긴다. 실패는 setCurrentPath 가 로그로 남긴다.
+        (void)FileUtil::setCurrentPath( ProcessRoots::get()._binary );
         WindowsServiceHostInternal::s_argc   = argc;
         WindowsServiceHostInternal::s_ppArgv = pArgv;
         SERVICE_TABLE_ENTRYW arrEntry[]      = {
@@ -120,7 +117,7 @@ namespace sw
             {                                                       nullptr,                                  nullptr}
         };
         if ( StartServiceCtrlDispatcherW( arrEntry ) == FALSE )
-            return 2; // SCM 이 띄운 것이 아니다(콘솔에서 --service) — ERROR_FAILED_SERVICE_CONTROLLER_CONNECT
+            return static_cast<int32>( ProcessExitCode::UsageError ); // SCM 이 띄운 것이 아니다(콘솔에서 --service)
         return WindowsServiceHostInternal::getExitCode();
     }
 } // namespace sw
