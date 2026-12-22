@@ -42,7 +42,7 @@ class GeneratorOutputDirTest(unittest.TestCase):
         guard_dir = root / GUARD_FOLDER_NAME
         existed = guard_dir.exists()
         with self.assertRaises(GeneratorError):
-            generate_target_guards(root / "generated" / "sw" / "config" / "TargetLayers.cmake")
+            generate_target_guards(root / "intermediate" / "config" / "TargetLayers.cmake")
         self.assertEqual(existed, guard_dir.exists())
         with self.assertRaises(GeneratorError):
             require_build_output_dir(root / "Source" / "generated")
@@ -189,6 +189,16 @@ class GuardStaleFileTest(unittest.TestCase):
             self.assertFalse((guard_dir / "EngineLayerGuards" / "layer1.stamp").exists())
             self.assertTrue((guard_dir / "EngineLayerGuards" / "layer2").is_dir())
             self.assertTrue((guard_dir / "config").is_dir())
+
+    def test_guard_folder_can_hold_only_compiled_files(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            guard_dir, stamp_dir = Path(folder) / "guards", Path(folder) / "stamps"
+            write_guard_set(guard_dir, {"Layers/layer1": (["B.h"], "#error\n"), "Layers/layer2": ([], "#error\n")}, stamp_dir=stamp_dir)
+            self.assertTrue((stamp_dir / "Layers" / "layer1.stamp").is_file())
+            write_guard_set(guard_dir, {"Layers/layer2": ([], "#error\n")}, stamp_dir=stamp_dir)
+            self.assertFalse((guard_dir / "Layers" / "layer1").exists())
+            self.assertFalse((stamp_dir / "Layers" / "layer1.stamp").exists())
+            self.assertEqual([], list(guard_dir.rglob("*.stamp")))
 
     def test_root_prune_keeps_groups(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

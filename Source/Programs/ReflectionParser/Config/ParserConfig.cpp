@@ -58,7 +58,8 @@ namespace sw
 
         constexpr OptionRow kArrOptionRow[] = {
             {          cli::kInput,       &ParserParams::_listInputFile,          "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
-            {         cli::kOutput,           &ParserParams::_outputDir,               "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
+            {         cli::kOutput,           &ParserParams::_outputDir,               "<dir>",                                         "directory for .gen.cpp / .gen.meta.cpp / .gen.inl / FlagOps.gen.h"},
+            {   cli::kIntermediate,     &ParserParams::_intermediateDir,               "<dir>",                                                      "directory for stamps and target lists (not compiled)"},
             {        cli::kInclude,     &ParserParams::_listIncludePath,               "<dir>",                                                                           "clang include path (repeatable)"},
             {         cli::kConfig,          &ParserParams::_configPath, "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
             {         cli::kModule,          &ParserParams::_moduleName,              "<name>",                                       "runtime module the types register under (the CMake target's module)"},
@@ -678,6 +679,7 @@ namespace sw
         }
         // 필수 인자가 빠지면 시작할 때 이유를 알린다.
         return ParserConfigInternal::isGiven( _outputDir.str(), cli::kOutput, cli::kInput ) &&
+               ParserConfigInternal::isGiven( _intermediateDir.str(), cli::kIntermediate, cli::kInput ) &&
                ParserConfigInternal::isGiven( _configPath.str(), cli::kConfig, cli::kInput ) &&
                ParserConfigInternal::isGiven( _moduleName, cli::kModule, cli::kInput ) && hasTargetArgs();
     }
@@ -693,7 +695,7 @@ namespace sw
     void ParserParams::printUsage()
     {
         StringBuilder<constant::buffer::kMax4096> out;
-        out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --module <name> --config <file> [...]\n" );
+        out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --intermediate <dir> --module <name> --config <file> [...]\n" );
         out.append( "   or: ReflectionParser --module <name> --emit-builtins-gen <file.cpp>\n" );
         out.append( "  @<file>  read more arguments from a response file, one per line\n" );
         for ( const OptionRow& row : kArrOptionRow )

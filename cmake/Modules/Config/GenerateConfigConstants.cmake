@@ -4,7 +4,7 @@
 #        상수를 CMake 변수로 읽고, 게임 프리셋 경로를 정하고, ConfigConstants.h 를 만든다. 최상위 CMakeLists 가 project() 전에 한 번 include 한다.
 # ==============================================================================
 # 상수만 필요하면 이 파일이 아니라 `LoadConfigConstants.cmake` 를 include 한다(그 파일 머리말 참고).
-# 생성 파일은 모두 `<빌드>/generated/sw/config/` 에 있다. C++ 쪽 이름은 그 폴더 기준 include(`sw/config/CookContract.gen.h` …)라 CMake 변수로 들지 않는다.
+# C++ 헤더는 `<빌드>/generated/sw/config/`, CMake 표와 입력 목록은 `<빌드>/intermediate/config/` 에 있다. C++ 쪽 이름은 그 폴더 기준 include(`sw/config/CookContract.gen.h` …)라 CMake 변수로 들지 않는다.
 include_guard(GLOBAL)
 
 # ------------------------------------------------------------------------------
@@ -17,13 +17,13 @@ include_guard(GLOBAL)
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 sw_run_scripts_command(run-generators
-	ARGS "${CMAKE_BINARY_DIR}/generated/sw/config"
+	ARGS "${CMAKE_BINARY_DIR}/generated/sw/config" "${CMAKE_BINARY_DIR}/intermediate/config"
 	REQUIRED
 )
 set(SW_CONFIGURE_FILES_GENERATED ON)
 # 생성기가 읽은 파일(생성기 .py · 층 표 · 매니페스트 · 프리셋)을 생성기 스스로 적는다 — 손 목록은 생성기 코드와 새 입력을 빠뜨렸다.
 # 목록이 없으면 생성기가 끝까지 돌지 않은 것이다 — 폴백 없이 멈춘다.
-set(generator_deps "${CMAKE_BINARY_DIR}/generated/sw/config/RunGenerators.deps")
+set(generator_deps "${CMAKE_BINARY_DIR}/intermediate/config/RunGenerators.deps")
 if(NOT EXISTS "${generator_deps}")
 	message(FATAL_ERROR "[RunGenerators] ${generator_deps} is missing - run-generators must write its input list")
 endif()
@@ -34,8 +34,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_configure_
 # 2) project_constants.py 의 상수를 CMake 변수로(SW_DIR_* · SW_FILE_* …) · 쿠킹 표의 CMake 쪽
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/LoadConfigConstants.cmake")
-include("${CMAKE_BINARY_DIR}/generated/sw/config/CookContract.cmake")
-include("${CMAKE_BINARY_DIR}/generated/sw/config/ProcessExitCodes.cmake")
+include("${CMAKE_BINARY_DIR}/intermediate/config/CookContract.cmake")
+include("${CMAKE_BINARY_DIR}/intermediate/config/ProcessExitCodes.cmake")
 
 # ------------------------------------------------------------------------------
 # 3) 게임(`SW_GAME_NAME`, project_constants.py 의 GAME_NAME)의 프리셋(Config/Game/<게임>.json, 팩 루트)과 전용 서버 운영 설정(Config/Server/<게임>.json, ServerConfig)

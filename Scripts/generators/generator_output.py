@@ -84,7 +84,7 @@ def to_constant_name(name: str) -> str:
 
 
 @contextlib.contextmanager
-def record_read_files(root: Path, output_dir: Path) -> Iterator[set[Path]]:
+def record_read_files(root: Path, *output_dirs: Path) -> Iterator[set[Path]]:
     """
     이 구간에서 `root` 아래 읽은 파일(데이터 · 생성기 모듈)을 모은다 — configure 생성기의 `.deps` 목록.
 
@@ -92,7 +92,7 @@ def record_read_files(root: Path, output_dir: Path) -> Iterator[set[Path]]:
     입력 목록은 새 입력을 빠뜨린다(층 표 · 매니페스트 · 생성기 .py). 읽기는 감사 훅의 `open` 사건으로 보고, 쓰는 출력 폴더는 뺀다.
     """
     root_prefix = os.path.normcase(str(root.resolve())) + os.sep
-    output_prefix = os.path.normcase(str(output_dir.resolve())) + os.sep
+    output_prefixes = tuple(os.path.normcase(str(folder.resolve())) + os.sep for folder in output_dirs)
     opened: set[str] = set()
     files: set[Path] = set()
     active = [True]
@@ -115,7 +115,7 @@ def record_read_files(root: Path, output_dir: Path) -> Iterator[set[Path]]:
     opened.update(module.__file__ for module in list(sys.modules.values()) if getattr(module, "__file__", None))
     for text in opened:   # 열린 파일 수만 개를 돌아 abspath 로 둔다(pathlib 은 4 배: 1.6 만 경로 23 → 93 ms)
         normalized = os.path.normcase(os.path.abspath(text))
-        if normalized.startswith(root_prefix) and not normalized.startswith(output_prefix) and os.path.isfile(text):
+        if normalized.startswith(root_prefix) and not normalized.startswith(output_prefixes) and os.path.isfile(text):
             files.add(Path(os.path.abspath(text)))
 
 
@@ -156,8 +156,8 @@ class CodeGenerator(abc.ABC):
     """
 
     @abc.abstractmethod
-    def generate(self, output_dir: Path) -> None:
-        """`output_dir`(`<빌드>/generated/sw/config`)에 쓴다. 입력이 틀리면 `GeneratorError`."""
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        """C++ 헤더는 `header_dir`(`<빌드>/generated/sw/config`), CMake 표는 `table_dir`(`<빌드>/intermediate/config`)에 쓴다. 입력이 틀리면 `GeneratorError`."""
 
 
 def find_generators() -> list[CodeGenerator]:

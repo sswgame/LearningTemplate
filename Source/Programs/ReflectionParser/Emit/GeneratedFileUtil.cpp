@@ -36,8 +36,8 @@ namespace sw
              *          (옛 세 열 줄이 최신으로 남지 않게).
              */
             static constexpr const utf8* kManifestAssetFieldKey = "pathfield";
-            /** @brief ENUM(Flags) 가 있는 입력의 스탬프에만 있는 줄입니다. */
-            static constexpr const utf8* kManifestBitFlagLine = "flags";
+            /** @brief 스탬프의 트레이트 줄 머리입니다 — `flagenum <기반 타입>\t<FQN>`. */
+            static constexpr const utf8* kManifestFlagEnumKey = "flagenum";
             /** @brief 이번 실행의 시작을 적는 표식 파일 이름입니다(`markRunStart`). */
             static constexpr const utf8* kRunMarkerName = "ReflectionParser.run";
 
@@ -111,9 +111,9 @@ namespace sw
                     {
                         outRecord._listAssetField.emplace_back( rest );
                     }
-                    else if ( line == kManifestBitFlagLine )
+                    else if ( takeKeyedRest( line, kManifestFlagEnumKey, rest ) )
                     {
-                        outRecord._bHasBitFlagEnum = true;
+                        outRecord._listFlagEnum.emplace_back( rest );
                     }
                     else
                     {
@@ -140,7 +140,7 @@ namespace sw
 
 namespace sw
 {
-    GeneratedPaths GeneratedPaths::make( const AbsolutePath& outputDir, const AbsolutePath& inputFile )
+    GeneratedPaths GeneratedPaths::make( const AbsolutePath& outputDir, const AbsolutePath& intermediateDir, const AbsolutePath& inputFile )
     {
         GeneratedPaths paths;
         if ( PathText::hasExtension( inputFile.str(), "cpp" ) )
@@ -149,13 +149,12 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> fileName;
             fileName.appendFormat( "%#%#", PathText::getFileNamePart( inputFile.str() ), sw::config::kExtReflectionGenInline );
             paths._cppPath      = outputDir.join( fileName.view() );
-            paths._manifestPath = paths._cppPath.appendSuffix( sw::config::kExtReflectionManifest );
+            paths._manifestPath = intermediateDir.join( fileName.view() ).appendSuffix( sw::config::kExtReflectionManifest );
             return paths;
         }
         paths._cppPath            = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenCpp );
-        paths._headerPath         = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenHeader );
         paths._editorMetadataPath = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenMetaCpp );
-        paths._manifestPath       = paths._cppPath.appendSuffix( sw::config::kExtReflectionManifest );
+        paths._manifestPath       = intermediateDir.join( PathText::getFileNamePart( paths._cppPath.str() ) ).appendSuffix( sw::config::kExtReflectionManifest );
         return paths;
     }
 
@@ -192,8 +191,10 @@ namespace sw
         StringBuilder<constant::buffer::kMax4096> manifestText;
         manifestText.appendFormat( "%#\n%# %#\n%# %#\n", _sourcePath.str(), GeneratedFileUtilInternal::kManifestInputTimeKey, _inputWriteTime, GeneratedFileUtilInternal::kManifestArgsKey,
                                    _argsHash );
-        if ( _bHasBitFlagEnum )
-            manifestText.appendFormat( "%#\n", GeneratedFileUtilInternal::kManifestBitFlagLine );
+        for ( const string& flagEnum : _listFlagEnum )
+        {
+            manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestFlagEnumKey, flagEnum );
+        }
         for ( const string& typeFqn : _listTypeFqn )
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestTypeKey, typeFqn );
@@ -236,9 +237,9 @@ namespace sw
         return GeneratedFileUtilInternal::parseManifest( manifestText, outManifest );
     }
 
-    uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& outputDir )
+    uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& intermediateDir )
     {
-        const AbsolutePath markerPath = outputDir.join( GeneratedFileUtilInternal::kRunMarkerName );
+        const AbsolutePath markerPath = intermediateDir.join( GeneratedFileUtilInternal::kRunMarkerName );
         if ( FileUtil::writeFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ).has_value() == false )
             return 0;
         return GeneratedFileUtil::getWriteTime( markerPath );
@@ -279,7 +280,7 @@ namespace sw
     {
         const uint64 manifestTime     = pManifest != nullptr ? GeneratedFileUtil::getWriteTime( paths._manifestPath ) : 0;
         const bool   bManifestMissing = manifestTime == 0 || FileUtil::exists( paths._cppPath ) == false ||
-                                      ( paths.isInline() == false && ( FileUtil::exists( paths._headerPath ) == false || FileUtil::exists( paths._editorMetadataPath ) == false ) );
+                                      ( paths.isInline() == false && FileUtil::exists( paths._editorMetadataPath ) == false );
         if ( bManifestMissing )
             return false;
 

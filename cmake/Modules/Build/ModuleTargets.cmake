@@ -206,10 +206,17 @@ function(sw_add_module_library TARGET_NAME)
 	else()
 		# 게임 모듈의 타입은 다른 모듈이 링크하지 않는다. 타입을 내보내는 매크로도 없다(`GameModuleExports.h` 는 C-ABI 진입점만 만든다).
 		set(list_reflection_option "")
+		set(reflection_group Engine) # gameframework · editor · devfeature
 		if(ARG_KIND STREQUAL "game")
 			set(list_reflection_option MODULE_LOCAL)
+			set(reflection_group Game)
+		elseif(ARG_KIND STREQUAL "kit")
+			set(reflection_group Kits)
+		elseif(ARG_KIND STREQUAL "editorextension")
+			set(reflection_group EditorPlugin)
 		endif()
 		sw_add_reflection_step(${TARGET_NAME} ${list_reflection_option}
+			GROUP ${reflection_group}
 			MODULE ${ARG_MODULE_NAME}
 			CONTENT_OWNER ${ARG_CONTENT_OWNER}
 			HEADERS ${ARG_REFLECTION_HEADERS}

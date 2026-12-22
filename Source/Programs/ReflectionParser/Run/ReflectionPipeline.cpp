@@ -537,7 +537,7 @@ namespace sw
         uint32 noReflect  = 0;
 
         // 이번 실행의 시작을 먼저 적는다 — 이 뒤에 바뀐 의존은 0 으로 적혀 다음 실행이 다시 본다(`GeneratedFileUtil::markRunStart`).
-        _runStartTime = GeneratedFileUtil::markRunStart( _pParams->_outputDir );
+        _runStartTime = GeneratedFileUtil::markRunStart( _pParams->_intermediateDir );
 
         // 기록은 입력 수만큼 먼저 잡는다. 파싱 대기 입력이 기록을 가리키므로 자라며 옮겨지면 안 된다.
         vector<InputRecord> listInput;
@@ -551,7 +551,7 @@ namespace sw
             if ( uniqueVisitedInput.insert( inputFile.str() ).second == false )
                 continue;
 
-            const GeneratedPaths newPaths = GeneratedPaths::make( _pParams->_outputDir, inputFile );
+            const GeneratedPaths newPaths = GeneratedPaths::make( _pParams->_outputDir, _pParams->_intermediateDir, inputFile );
             listInput.push_back( InputRecord{ &inputFile, newPaths, ReflectionPipelineInternal::readManifest( newPaths._manifestPath ) } );
             InputRecord&          record = listInput.back();
             const GeneratedPaths& paths  = record._paths;
@@ -847,8 +847,8 @@ namespace sw
         }
 
         const CodeGenerator generator( parsed, layoutSchema, inputFile.str(), *_pSession, _pParams->_moduleName );
-        string              headerText;
-        if ( generator.makeHeaderText( headerText ) == false )
+        vector<string>      listFlagEnum;
+        if ( generator.collectFlagEnums( listFlagEnum ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.CodeGenerationFailed", "Code generation failed: %#", inputFile.str() );
             return false;
@@ -915,22 +915,18 @@ namespace sw
         for ( const ParsedEnumInfo& enumInfo : parsed._listEnum )
         {
             manifest._listTypeFqn.push_back( enumInfo._fullyQualifiedName );
-            if ( enumInfo._bIsBitFlag == SW_FALSE )
+            if ( enumInfo._bIsBitFlag == SW_FALSE || paths.isInline() == false )
                 continue;
-            if ( paths.isInline() == false )
-            {
-                manifest._bHasBitFlagEnum = true;
-                continue;
-            }
-            // 트레이트(.gen.h)는 열거형을 쓰는 곳보다 먼저 보여야 하는데 .cpp 의 생성 코드는 그 끝에 온다. 클래스 안 ENUM(Flags) 와 같이 연산자만 빠지고
+            // 트레이트(FlagOps.gen.h)는 열거형을 쓰는 곳보다 먼저 보여야 하는데 .cpp 의 생성 코드는 그 끝에 온다. 클래스 안 ENUM(Flags) 와 같이 연산자만 빠지고
             // 레지스트리의 비트 플래그 표시는 남는다. `|` 를 쓰면 그 자리에서 컴파일이 멈추므로 조용히 틀어지지 않는다.
             SW_PARSER_LOG_INFO_AT( "ReflectionPipeline.EnumFlagsInSource", enumInfo._site, "ENUM(Flags) %# is in a .cpp, so bit operators are not generated - specialize sw::IsBitFlagEnum right after the enum to get them: %#",
                                    enumInfo._fullyQualifiedName, inputFile.str() );
         }
+        if ( paths.isInline() == false )
+            manifest._listFlagEnum = std::move( listFlagEnum );
         const string sourceText = paths.isInline() ? generator.makeInlineText() : generator.makeSourceText();
         const bool   bWritten   = GeneratedFileUtil::writeIfChanged( paths._cppPath, sourceText ) &&
-                              ( paths.isInline() || ( GeneratedFileUtil::writeIfChanged( paths._headerPath, headerText ) &&
-                                                      GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) ) &&
+                              ( paths.isInline() || GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) &&
                               manifest.write( paths._manifestPath );
         if ( bWritten == false )
         {
@@ -955,10 +951,7 @@ namespace sw
             const GeneratedPaths& paths = record._paths;
             listTarget.push_back( paths._cppPath.str() );
             if ( paths.isInline() == false )
-            {
-                listTarget.push_back( paths._headerPath.str() );
                 listTarget.push_back( paths._editorMetadataPath.str() );
-            }
             if ( record._manifest.has_value() == false )
                 continue; // 스탬프가 없으면(이번 실행에 실패한 입력) 더할 의존이 없다 - 실패는 이미 오류로 셌다
             for ( const ManifestDependency& dependency : record._manifest->_listDependency )
@@ -967,8 +960,8 @@ namespace sw
             }
         }
         listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
-        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectedTypesList ).str() );
-        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
+        listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileReflectedTypesList ).str() );
+        listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
         VectorUtil::sortUnique( listDependency );
 
         // 목표는 이 단계의 모든 산출물(CMake 의 OUTPUT 과 같은 목록), 의존은 스탬프들의 합. 경로는 절대 · 슬래시.
@@ -1000,7 +993,7 @@ namespace sw
         vector<string> listLine;
         if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listLayoutSchema, layoutschema::kSchemaListFile, listLine ) == false )
             return false;
-        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( layoutschema::kSchemaListFile ), listLine );
     }
 
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
@@ -1017,7 +1010,7 @@ namespace sw
         VectorUtil::sortUnique( listLine );
         if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pParams->_moduleName ) == false )
             return false;
-        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( sw::config::kFileReflectedTypesList ), listLine );
     }
 
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& listInput ) const
@@ -1026,7 +1019,7 @@ namespace sw
         if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listAssetField, sw::config::kFileAssetReferenceFieldList, listLine ) == false )
             return false;
         VectorUtil::sortUnique( listLine );
-        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
 
     void ReflectionPipeline::addPhaseTime( const utf8* pPhaseName, const Duration elapsed ) const
@@ -1056,7 +1049,7 @@ namespace sw
     /**
      * @details 이 파일은 타깃의 모든 TU 에 `/FI` 로 강제 include 됩니다. 트레이트는 열거형이 보이는 곳이면 어디서나 함께
      *          보여야 하기 때문입니다. 그래서 원본 헤더는 절대 들이지 않습니다 — 들이면 그 헤더가 끌어오는 것이 모든 TU 에 들어가
-     *          다른 헤더들의 include 누락을 통째로 가립니다. `.gen.h` 자신이 열거형을 전방 선언하므로 그것 하나만 모으면 됩니다.
+     *          다른 헤더들의 include 누락을 통째로 가립니다. 그래서 열거형을 전방 선언해 특수화합니다(`CodeGenerator::emitFlagTrait`).
      */
     bool ReflectionPipeline::writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const
     {
@@ -1067,19 +1060,22 @@ namespace sw
         emit.blank();
         emit.line( emitdirective::kIfndefParser );
 
-        // 입력마다 Flags 여부는 스탬프가 안다 - 생성 글에서 표식 글자를 찾지 않는다. 스탬프가 없는 입력은 이번 실행에 실패한 것이다(이미 오류로 셌다).
-        bool bAnyFlags = false;
+        // 트레이트 줄은 스탬프가 안다 - 생성 글에서 표식 글자를 찾지 않는다. 스탬프가 없는 입력은 이번 실행에 실패한 것이다(이미 오류로 셌다).
+        vector<string> listFlagEnum;
         for ( const InputRecord& record : listInput )
         {
-            if ( record._manifest.has_value() == false || record._manifest->_bHasBitFlagEnum == false )
-                continue;
-
-            bAnyFlags = true;
-            emit.linef( "#include \"%#\"", PathText::getFileNamePart( record._paths._headerPath.str() ) );
+            if ( record._manifest.has_value() )
+                listFlagEnum.insert( listFlagEnum.end(), record._manifest->_listFlagEnum.begin(), record._manifest->_listFlagEnum.end() );
         }
 
-        if ( bAnyFlags == false )
+        if ( listFlagEnum.empty() )
             emit.line( emitdirective::kNoEnumFlags );
+        else
+            emit.line( "#include \"Core/Base/EnumUtil.h\"" );
+        for ( const string& flagEnum : listFlagEnum )
+        {
+            CodeGenerator::emitFlagTrait( emit, flagEnum );
+        }
         emit.line( emitdirective::kEndif );
 
         return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ), buffer.view() );

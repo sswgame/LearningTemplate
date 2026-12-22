@@ -103,7 +103,7 @@ namespace sw
          *          옛 의존으로 판단한다 — 그래서 모두 최신인 실행도 스탬프에서 모아 쓴다.
          */
         [[nodiscard]] bool writeDepfile( const vector<InputRecord>& listInput ) const;
-        /** @brief ENUM(Flags) 트레이트를 담은 .gen.h 들을 모으는 우산(FlagOps.gen.h)을 씁니다. */
+        /** @brief 입력들의 ENUM(Flags) 트레이트를 담은 우산(FlagOps.gen.h)을 씁니다. */
         [[nodiscard]] bool writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const;
         /**
          * @brief 대상의 타입 · 열거형을 `<FQN>\t<모듈>` 줄로 `ReflectedTypes.list` 에 씁니다(정렬, 내용이 같으면 쓰지 않음).
@@ -130,7 +130,7 @@ namespace sw
         const ParserParams*  _pParams;
         const ParserSession* _pSession;
         IncrementalCheck     _incrementalCheck;
-        uint64               _runStartTime;    ///< 이번 실행의 시작(출력 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
+        uint64               _runStartTime;    ///< 이번 실행의 시작(중간 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
         vector<string>       _listIncludePath; ///< 출력 디렉터리가 맨 앞이다(생성 헤더를 include 하는 원본이 있다)
         mutable mutex        _phaseMutex;      ///< 워커가 함께 더하는 `_phaseTimings` 를 지킨다
         mutable PhaseTimings _phaseTimings;    ///< 단계마다 걸린 시간의 합입니다

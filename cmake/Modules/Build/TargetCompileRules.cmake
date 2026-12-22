@@ -478,7 +478,7 @@ endfunction()
 #   가드 하나는 단위 폴더 목록이다(`SW_TARGET_LAYER_GUARD_UNITS_<가드>`). 단위는 모든 타깃이 나눠 쓰고 `#error` 만 담아 순서가 막는 헤더를 바꾸지 않는다.
 # sw_apply_module_layer_guard: 모듈 종류의 공통 가드와 모듈별 가드(`module/<이름>` — 매니페스트 전이 폐쇄 밖 모듈의 헤더)를 건다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_BINARY_DIR}/generated/sw/config/TargetLayers.cmake")
+include("${CMAKE_BINARY_DIR}/intermediate/config/TargetLayers.cmake")
 set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetLayers.toml")
 
 function(sw_apply_target_layer_guard TARGET_NAME)

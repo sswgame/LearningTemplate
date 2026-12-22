@@ -79,8 +79,8 @@ def generate_cmake_constants(output_file: Path) -> None:
 
 
 class CMakeConstantsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
-        generate_cmake_constants(output_dir / "ConfigVars.cmake")
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        generate_cmake_constants(table_dir / "ConfigVars.cmake")
 
 
 class CMakeConstantsCommand(Command):

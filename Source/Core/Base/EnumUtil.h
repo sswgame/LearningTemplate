@@ -3,8 +3,7 @@
  * @brief 비트플래그 enum 을 검사하고 조합하는 도우미와, `ENUM( Flags )` 로 opt-in 한 열거형에만 열리는 비트 연산자입니다.
  *        전부 constexpr 이고 리플렉션(TypeRegistry)을 조회하지 않습니다.
  *
- * @note ReflectionParser 가 만드는 `*.gen.h` 가 이 파일을 include 하고 열거형마다 `IsBitFlagEnum` 특수화 한 줄을 둡니다. 그 `*.gen.h` 를
- *       모은 `FlagOps.gen.h` 는 타깃의 모든 TU 에 강제 include(`/FI`) 되므로, 여기서 include 한 이름은 모든 TU 에 이미 있는 이름이 되어
+ * @note ReflectionParser 가 만드는 `FlagOps.gen.h` 가 이 파일을 include 하고 열거형마다 `IsBitFlagEnum` 특수화 한 줄을 둡니다. 그 파일은 타깃의 모든 TU 에 강제 include(`/FI`) 되므로, 여기서 include 한 이름은 모든 TU 에 이미 있는 이름이 되어
  *       다른 헤더의 include 누락을 가립니다. 그래서 `<type_traits>` 와 `SW_API` 를 주는 `Macros.h` 밖에는 include 하지 않습니다.
  */
 #pragma once

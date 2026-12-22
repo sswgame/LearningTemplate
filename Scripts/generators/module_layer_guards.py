@@ -284,9 +284,9 @@ def collect_all_module_layer_guards() -> dict[str, tuple[list[str], str]]:
 
 
 class ModuleLayerGuardsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
         for table in LIST_LAYER_TABLE:
-            generate_module_layer_guards(table._module, output_dir / f"{table._module}Layers.cmake")
-        generate_core_layer_guards(output_dir / "CoreLayers.cmake")
+            generate_module_layer_guards(table._module, table_dir / f"{table._module}Layers.cmake")
+        generate_core_layer_guards(table_dir / "CoreLayers.cmake")
         # 가드 파일은 CMake 대신 여기서 쓴다(타깃 가드와 같은 함수).
-        write_guard_set(output_dir.parent, collect_all_module_layer_guards())
+        write_guard_set(header_dir.parent, collect_all_module_layer_guards(), stamp_dir=table_dir / "guardstamps")

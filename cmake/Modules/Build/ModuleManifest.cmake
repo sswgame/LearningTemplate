@@ -4,7 +4,7 @@
 # ==============================================================================
 #
 # 해석(켜짐 · 꺼진 까닭 · 의존 확인 · 적재 순서 · 쓰지 않는 키트)은 생성기 한 벌(`Scripts/generators/resolve_modules.py`)이 하고, 여기는 그 결과
-# `<빌드>/generated/sw/config/ModuleResolution.cmake`(전역 속성 `SW_MODULE_<이름>_*`)를 include 한다. 언리얼 UBT 가 `.Build.cs` · `.uplugin` 을
+# `<빌드>/intermediate/config/ModuleResolution.cmake`(전역 속성 `SW_MODULE_<이름>_*`)를 include 한다. 언리얼 UBT 가 `.Build.cs` · `.uplugin` 을
 # 한 번 해석해 빌드에 넘기는 자리다. 켜짐을 묻는 쪽은 `ModuleActivation.cmake`, `Bin` 의 낡은 산출물 지우기는 `ModuleOutputs.cmake` 다.
 #
 # 런타임(`Engine/Module/ModuleCatalog.cpp`)도 같은 규칙으로 다시 해석한다. 결과(켜진 모듈 · 적재 순서)를 `Bin/Modules/ResolvedModules.txt` 로 남겨
@@ -47,7 +47,7 @@ endfunction()
 # 결과: 전역 속성 `SW_MODULE_NAMES`, `SW_MODULE_<이름>_ACTIVE`(ON/OFF) · `_REASON` · `_KIND` · `_DIR` · `_FILE` · `_TARGETS` · `_DEPENDENCIES`,
 # `SW_MODULE_LOAD_ORDER`, `SW_MODULE_CATALOG`, `SW_MODULE_ORDER_<종류>`. 틀리면 생성기가 멈추고 구성이 선다.
 function(sw_resolve_module_manifests)
-	set(table "${CMAKE_BINARY_DIR}/generated/sw/config/ModuleResolution.cmake")
+	set(table "${CMAKE_BINARY_DIR}/intermediate/config/ModuleResolution.cmake")
 	set(list_argument --output "${table}" --platform ${SW_PLATFORM_NAME} --configuration ${SW_CONFIGURATION_NAME} --target-type ${SW_TARGET_TYPE} --game-name ${SW_GAME_NAME})
 
 	# 정적 모듈 구성(배포 · 웹 · Android 개발)은 RHI 백엔드 하나(SW_SHIPPING_RHI_BACKEND)를 Engine 에 링크한다. 그 백엔드만 켜진다.
@@ -66,7 +66,7 @@ function(sw_resolve_module_manifests)
 	sw_run_scripts_command(resolve-modules ARGS ${list_argument} REQUIRED)
 	include("${table}")
 	# 생성기가 읽은 파일(매니페스트 · 생성기 .py)이 바뀌면 configure 를 다시 돈다.
-	file(STRINGS "${CMAKE_BINARY_DIR}/generated/sw/config/ModuleResolution.deps" list_configure_input)
+	file(STRINGS "${CMAKE_BINARY_DIR}/intermediate/config/ModuleResolution.deps" list_configure_input)
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_configure_input}) # 뿌리 CMakeLists 가 부른다
 
 	get_property(order GLOBAL PROPERTY SW_MODULE_LOAD_ORDER)

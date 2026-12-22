@@ -47,7 +47,7 @@ endif()
 #    `find_core_layer`)다 — 가장 긴 키가 이기고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다.
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
 # ------------------------------------------------------------------------------
-include("${CMAKE_BINARY_DIR}/generated/sw/config/CoreLayers.cmake")
+include("${CMAKE_BINARY_DIR}/intermediate/config/CoreLayers.cmake")
 if(NOT DEFINED SW_CORE_FOLDER_LAYER_Log)
 	message(FATAL_ERROR "[Core] CoreLayers.cmake 에 Log 의 층이 없다 — 로그 정의를 걸 부분을 가를 수 없다(Config/Rules/Layers/CoreLayers.toml 의 [layer])")
 endif()

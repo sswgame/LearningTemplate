@@ -7,7 +7,7 @@ configure 생성기(`CodeGenerator` 하위 클래스, `Scripts/generators/*.py`)
 
 ToolchainVars.cmake(toolchain_variables)는 여기 없다 — Environment 가 toolchain_config.json 을 쓴 뒤에 돌아야 한다.
 
-  python -m Scripts run-generators <출력 폴더>
+  python -m Scripts run-generators <헤더 폴더> <CMake 표 폴더>
 """
 
 from __future__ import annotations
@@ -27,13 +27,15 @@ class RunGeneratorsCommand(Command):
     help = "configure 생성기를 모두 돌고 읽은 입력 목록을 쓴다(GenerateConfigConstants.cmake 가 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("output_dir", type=Path, help="쓸 폴더(<빌드>/generated/sw/config)")
+        parser.add_argument("header_dir", type=Path, help="C++ 헤더를 쓸 폴더(<빌드>/generated/sw/config)")
+        parser.add_argument("table_dir", type=Path, help="CMake 표 · 입력 목록을 쓸 폴더(<빌드>/intermediate/config)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        require_build_output_dir(args.output_dir)
-        with record_read_files(context.root, args.output_dir) as read_files:
+        require_build_output_dir(args.header_dir)
+        require_build_output_dir(args.table_dir)
+        with record_read_files(context.root, args.header_dir, args.table_dir) as read_files:
             for generator in find_generators():
-                generator.generate(args.output_dir)
-        write_input_list(args.output_dir / INPUT_LIST_FILE_NAME, read_files, tag="RunGenerators")
+                generator.generate(args.header_dir, args.table_dir)
+        write_input_list(args.table_dir / INPUT_LIST_FILE_NAME, read_files, tag="RunGenerators")
         return ExitCode.PASSED
 

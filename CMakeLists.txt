@@ -127,8 +127,6 @@ sw_add_asset_reference_field_list()
 sw_configure_app_dependencies(App)
 sw_configure_app_dependencies(Server)
 
-# 이 구성이 일부러 짓지 않는 소스(배포의 에디터 · 핫 리로드 · 고르지 않은 RHI 백엔드 …)를 빌드 트리에 적는다 — 구성 끝에 목록 파일로 쓴다.
-sw_write_excluded_source_list()
 # 모든 타깃을 훑어 이 구성이 짓지 않을 소스(플랫폼 폴더 · 개발 전용 · 반대쪽 대상 전용 · 위 목록)를 든 타깃이 있으면 구성을 세운다.
 sw_require_built_sources()
 # 배포 구성이면 실행 파일의 링크 폐쇄에 Dev · Editor 종류 타깃(DevFolders.json)이 있는지 본다 — 있으면 구성을 세운다.
