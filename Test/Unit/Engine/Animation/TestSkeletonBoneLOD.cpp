@@ -98,6 +98,20 @@ SW_TEST_CASE( SkeletonBoneLODTest, MeshMasksDropBonesTheLevelDoesNotWeight )
     SW_EXPECT_TRUE( mask[Util::kHand] == SW_TRUE );
     SW_EXPECT_TRUE( mask[Util::kFinger] == SW_FALSE );
     SW_EXPECT_TRUE( mask[Util::kKneeIK] == SW_FALSE );
+
+    // 단계를 다시 걸면 관절 목록도 새 단계 것이다. 가중치 0 인 관절(kneeIK)은 들지 않는다.
+    MeshLODLevel level{};
+    level._listVertex.resize( 3u );
+    level._listIndex                    = { 0, 1, 2 };
+    level._error                        = 0.01f;
+    level._listSkinVertex               = { Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ) };
+    level._listSkinVertex[0]._arrJoint[1] = static_cast<uint16>( Util::kKneeIK );
+    SW_REQUIRE_TRUE( mesh->setLODs( { level } ) );
+    SkeletonBoneLOD::computeMeshMasks( skeleton, *mesh, requiredMask, listMask );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listMask.size() ) );
+    SW_EXPECT_TRUE( listMask[0][Util::kFinger] == SW_TRUE );
+    SW_EXPECT_TRUE( listMask[0][Util::kHead] == SW_FALSE );
+    SW_EXPECT_TRUE( listMask[0][Util::kKneeIK] == SW_FALSE );
 }
 
 /**

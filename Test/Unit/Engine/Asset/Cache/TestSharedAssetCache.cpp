@@ -267,6 +267,16 @@ SW_TEST_CASE( SharedAssetCacheTest, ReloadWatchReportsEachReloadOnce )
     SW_EXPECT_TRUE( watch.takeChanged() );
     SW_EXPECT_FALSE( watch.takeChanged() );
     SW_EXPECT_FALSE( watch.isStale() );
+
+    // 다른 종류의 다시 읽기는 판만 올린다 — 이 종류의 감시는 낡지 않는다.
+    const string otherID = test::ScopedScratchDomain::makeID( "unwatched.txt" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "unwatched.txt" ), "other" ).has_value() );
+    const Util::ScopedOtherModuleCache                     otherScope;
+    const shared_ptr<const SharedAssetCacheOtherTestAsset> otherHeld = Util::OtherCache::acquire( otherID ).snapshot();
+    SW_REQUIRE_TRUE( otherHeld != nullptr );
+    SW_REQUIRE_TRUE( Util::OtherCache::reloadShared( otherID ) );
+    SW_EXPECT_FALSE( watch.isStale() );
+    SW_EXPECT_FALSE( watch.takeChanged() );
 }
 
 /** @brief [SharedAssetRefTest] 산 에셋을 같이 쥔 참조는 건 쪽이 놓은 뒤에도 살려 두고 다시 읽기를 따라간다 — 캐시에서 오지 않은 값은 빌린다 */

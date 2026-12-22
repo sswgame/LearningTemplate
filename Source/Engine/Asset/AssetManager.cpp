@@ -143,6 +143,7 @@ namespace sw
         , _listBuiltInAssetCache{}
         , _registeredAssetCache{ "AssetManager.AssetCache", SW_DELEGATE_METHOD( RegistrationList<AssetCacheBase>::ReleaseFunction, &AssetManager::releaseAssetCache, this ) }
         , _listReloadEntry{}
+        , _reloadEpoch{ 0 }
         , _configReloadedSubscription{}
         , _diskDomainUnmountedSubscription{}
         , _listBaseIndexLayer{}
@@ -346,6 +347,8 @@ namespace sw
         Subscription subscription = _registeredAssetCache.addSubscribed( pCache, "Asset cache kind", findKindName( pCache ) );
         if ( subscription.isActive() && pReload != nullptr )
             _listReloadEntry.push_back( ReloadEntry{ pCache, pReload } );
+        if ( subscription.isActive() )
+            advanceReloadEpoch(); // 새 캐시의 횟수는 0 부터다 — 앞 캐시의 횟수를 본 감시가 다시 대조한다
         return subscription;
     }
 

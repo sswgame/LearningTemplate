@@ -41,4 +41,17 @@ namespace sw
         }
         return pAssetManager->registerAssetCache( &cache, pReload );
     }
+
+    uint32 SharedAssetCacheLookup::getReloadEpoch()
+    {
+        const AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
+        return pAssetManager != nullptr ? pAssetManager->getReloadEpoch() : 0u;
+    }
+
+    void SharedAssetCacheLookup::advanceReloadEpoch()
+    {
+        AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
+        if ( pAssetManager != nullptr )
+            pAssetManager->advanceReloadEpoch();
+    }
 } // namespace sw
