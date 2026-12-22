@@ -66,7 +66,7 @@ namespace
 SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines )
 {
     CollisionResponseEditModel model;
-    SW_REQUIRE_TRUE( model.loadText( TestCollisionResponseEditModelInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText(TestCollisionResponseEditModelInternal::getText() ) );
     SW_EXPECT_TRUE( model.getResponse( 0, 1 ) == CollisionResponse::Ignore ); // Wall · Look — 채널 기본
     SW_EXPECT_TRUE( model.isDefaultResponse( 0, 1 ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 1 ) == CollisionResponse::Block ); // Glass · Look — 적힌 줄
@@ -91,7 +91,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines 
 SW_TEST_CASE( CollisionResponseEditModelTest, ResetReturnsCellToChannelDefault )
 {
     CollisionResponseEditModel model;
-    SW_REQUIRE_TRUE( model.loadText( TestCollisionResponseEditModelInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText(TestCollisionResponseEditModelInternal::getText() ) );
     SW_REQUIRE_TRUE( model.resetResponse( 1, 1 ) ); // Glass · Look — 적힌 막음 → 채널 기본 무시
     SW_EXPECT_TRUE( model.isDefaultResponse( 1, 1 ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 1 ) == CollisionResponse::Ignore );
@@ -101,7 +101,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResetReturnsCellToChannelDefault )
 
     // 기본값과 같은 값을 적어 둔 줄도 되돌리면 빠진다
     const string text = StringUtil::replace( TestCollisionResponseEditModelInternal::getText(), "_response=\"Block\" />", "_response=\"Ignore\" />" );
-    SW_REQUIRE_TRUE( model.loadText( text ) );
+    SW_REQUIRE_TRUE( model.applyText(text ) );
     SW_EXPECT_FALSE( model.isDefaultResponse( 1, 1 ) );
     SW_REQUIRE_TRUE( model.resetResponse( 1, 1 ) );
     SW_EXPECT_TRUE( model.isDefaultResponse( 1, 1 ) );
@@ -111,7 +111,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResetReturnsCellToChannelDefault )
 SW_TEST_CASE( CollisionResponseEditModelTest, UndoTextRestoresTheTable )
 {
     CollisionResponseEditModel model;
-    SW_REQUIRE_TRUE( model.loadText( TestCollisionResponseEditModelInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText(TestCollisionResponseEditModelInternal::getText() ) );
     const string before = model.captureText();
     SW_REQUIRE_TRUE( model.setResponse( 1, 0, CollisionResponse::Ignore ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 0 ) == CollisionResponse::Ignore );
@@ -124,7 +124,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UndoTextRestoresTheTable )
 SW_TEST_CASE( CollisionResponseEditModelTest, UnreadableUndoTextKeepsTheTable )
 {
     CollisionResponseEditModel model;
-    SW_REQUIRE_TRUE( model.loadText( TestCollisionResponseEditModelInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText(TestCollisionResponseEditModelInternal::getText() ) );
     const string before = model.captureText();
     SW_EXPECT_LOG( "Xml.ParseError" );
     SW_EXPECT_LOG( "AssetCondition.NotXML" ); // `_when` 이 있는 깨진 XML 은 조건 단계가 먼저 읽다 진다

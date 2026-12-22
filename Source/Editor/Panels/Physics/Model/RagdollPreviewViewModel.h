@@ -114,15 +114,13 @@ namespace sw::editor
         void syncBody( Scene* pScene, string_view assetPath );
         /** @brief @p pScene 에 놓은 몸의 래그돌입니다. 몸이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] RagdollComponent* findRagdoll( Scene* pScene ) const;
-        /** @brief 래그돌로 넘기고 고른 바디(없으면 첫 바디)를 충격 값만큼 밉니다(Impulse 단추). */
-        void applyImpulse( RagdollComponent& ragdoll ) const;
         /** @brief @p pScene 의 몸 래그돌 상태를 모읍니다(@p outState 를 비우고 채운다). 몸이 없으면 `_bHasRagdoll` 이 거짓입니다. */
         void gatherRagdoll( Scene* pScene, RagdollPreviewState& outState ) const;
 
         // 아래 명령은 미리보기 씬의 몸만 움직인다(문서가 아니라 되돌리기에 남지 않는다). 몸이 없으면 아무것도 하지 않는다.
         /** @brief 모든 바디를 동적으로 바꿉니다(몸이 넘어진다). */
         void startRagdoll( Scene* pScene ) const;
-        /** @brief 래그돌로 넘기고 고른 바디를 밉니다(`applyImpulse`). */
+        /** @brief 래그돌로 넘기고 고른 바디(없으면 첫 바디)를 충격 값만큼 밉니다(Impulse 단추). */
         void applyImpulse( Scene* pScene ) const;
         /** @brief 래그돌 시작 뼈 아래만 동적으로 바꿉니다. */
         void startPartialRagdoll( Scene* pScene ) const;

@@ -92,11 +92,6 @@ namespace sw::editor
         return document;
     }
 
-    bool CollisionResponseEditModel::loadText( string_view text )
-    {
-        return acceptText( string( text ) );
-    }
-
     bool CollisionResponseEditModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath )
     {
         const AssetWriteResult written = writer.writeText( diskPath, _text );

@@ -158,7 +158,6 @@ namespace sw::editor
                     {
                         const EditorIDScope idScope( static_cast<int32>( profileIndex * static_cast<uint32>( kMaxTableColumn ) + channelIndex ) );
                         const bool          bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
-                        bClicked                     = false;
                         {
                             EditorStyleScope textColor;
                             if ( bDefault )

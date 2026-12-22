@@ -112,7 +112,6 @@ namespace sw::editor
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 바디 편집 칸(고른 바디의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 에셋이면 까닭을 보인다. */
         void drawBodyEditor();
-        void onBodyPropertyEdited( const PropertyInfo& property );
         /** @brief 고른 바디의 셰이프 크기 손잡이를 뷰포트 이미지 위에 그리고 끌기를 명령으로 냅니다. 손잡이가 마우스를 가져가면 다음 그리기의 궤도 카메라가 물러난다. */
         void drawShapeHandles( const float4x4& viewProjection, const float2& imagePosition, const float2& imageSize );
         void drawBodyTable();
@@ -165,11 +164,6 @@ namespace sw::editor
         return _model.saveDocument( writer );
     }
 
-    void RagdollPreviewPanel::onBodyPropertyEdited( const PropertyInfo& property )
-    {
-        _model.commitBodyProperty( property );
-    }
-
     void RagdollPreviewPanel::drawBodyEditor()
     {
         EditorItemEditorDesc desc{};
@@ -186,7 +180,7 @@ namespace sw::editor
         desc._bCanRemove        = _model.getBodyRows().size() >= 2;
         desc._target._pInstance = _model.editSelectedBody();
         desc._target._pType     = RagdollPreviewViewModel::getBodyType();
-        desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &RagdollPreviewPanel::onBodyPropertyEdited, this );
+        desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &RagdollPreviewViewModel::commitBodyProperty, &_model );
         desc._hiddenProperty    = _model.findHiddenProperty();
         switch ( _grid.drawItemEditor( desc ) )
         {

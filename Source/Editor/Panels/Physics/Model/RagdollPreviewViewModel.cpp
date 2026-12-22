@@ -267,12 +267,6 @@ namespace sw::editor
         return pBody != nullptr ? pBody->getComponent<RagdollComponent>() : nullptr;
     }
 
-    void RagdollPreviewViewModel::applyImpulse( RagdollComponent& ragdoll ) const
-    {
-        const uint32 impulseBody = _selectedBody.isSet() ? static_cast<uint32>( _selectedBody.get() ) : 0u;
-        ragdoll.startRagdoll( RagdollPreviewViewModelInternal::kImpulseDirection * _impulse, impulseBody );
-    }
-
     void RagdollPreviewViewModel::syncBody( Scene* pScene, string_view assetPath )
     {
         if ( pScene == nullptr || _body.getActivePath().empty() )
@@ -344,8 +338,10 @@ namespace sw::editor
     void RagdollPreviewViewModel::applyImpulse( Scene* pScene ) const
     {
         RagdollComponent* const pRagdoll = findRagdoll( pScene );
-        if ( pRagdoll != nullptr )
-            applyImpulse( *pRagdoll );
+        if ( pRagdoll == nullptr )
+            return;
+        const uint32 impulseBody = _selectedBody.isSet() ? static_cast<uint32>( _selectedBody.get() ) : 0u;
+        pRagdoll->startRagdoll( RagdollPreviewViewModelInternal::kImpulseDirection * _impulse, impulseBody );
     }
 
     void RagdollPreviewViewModel::startPartialRagdoll( Scene* pScene ) const
