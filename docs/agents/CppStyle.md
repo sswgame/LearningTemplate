@@ -11,7 +11,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 쓰는 곳이 하나면 새 형식 · 래퍼 · 기반 가상을 만들지 않는다(형식 방어 장치는 예외). 호출자가 하나인 래퍼는 기존 함수의 꼴을 바꾼다.
 - 정책 값은 Config JSON 에 두고 없으면 오류로 멈춘다(폴백 없음). 개발 전용은 `Config/Dev/`, 웹 제한은 웹 전용 깃발, 외부 라이브러리 수정은 vcpkg overlay.
 - 사용자가 세운 구조를 뒤집기 전에 `git log -S` 로 이유를 찾는다. 뒤집을지는 CLAUDE.md 원칙 3 대로 상용 엔진과 견줘 정하고 이유를 남긴다.
-- 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수. `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존).
+- 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수. `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존). 서식 함수는 `fixed_string` 멤버가 아니라 자유 함수 `formatstring` · `formatTruncated` · `formatInto` 다(사용자 결정 2026-12-05 · 12-22: 서식 멤버를 만들어 감싸지 않는다).
 - 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`(그 클래스가 `.cpp` 에 선언돼 있으면 클래스의 private 정적 멤버, "Internal 규칙"). 오래 살고 인스턴스가 적은 클래스는 pimpl(헤더를 `.cpp` 하나만 include 하면 숨길 것이 없어 두지 않는다). `Impl` 은 데이터와 공개 함수 여럿이 쓰는 도움 함수만 갖고, 공개 함수 몸통은 바깥 클래스에 한 번 적는다(같은 이름의 `Impl` 함수로 넘기기만 하는 두 벌을 두지 않는다). 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자, Foundation 층 `.cpp` 는 안 된다 — 생성 inl 이 `Engine/Object/HasSerializeState.h` 를 include 해 `foundation` 타깃 가드에 걸린다).
 - 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
 - 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화하고 안쪽은 원문 문자열을 견주지 않는다. 열거 값은 경계에서 `tryParseEnum`. 대소문자: XML · JSON 태그 · 속성 · 키와 `hashed_string` 은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.

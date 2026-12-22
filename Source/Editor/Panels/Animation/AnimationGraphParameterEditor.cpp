@@ -49,7 +49,7 @@ namespace sw::editor
         for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
         {
             fixed_string<constant::buffer::kMax32> label;
-            label.assignFormatTruncated( "Add %#", getEnumName( kind ) );
+            formatTruncated( label, "Add %#", getEnumName( kind ) );
             const EditorButtonDesc addDesc{ EditorButtonShape::SmallText, label.c_str() };
             const bool             bAdd = kind != AnimationParameterKind::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bAdd )
@@ -143,7 +143,7 @@ namespace sw::editor
                 const auto                             foundCount = _useCount.find( entry._name );
                 const uint32                           useCount   = foundCount != _useCount.end() ? foundCount->second : 0u;
                 fixed_string<constant::buffer::kMax32> useText;
-                useText.assignFormat( "%#", useCount );
+                formatstring( useText, "%#", useCount );
                 ImGui::AlignTextToFramePadding();
                 EditorChrome::alignNextRight( ImGui::CalcTextSize( useText.c_str() ).x );
                 if ( useCount == 0 )
@@ -154,7 +154,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 fixed_string<constant::buffer::kMax128> disabledReason;
                 if ( useCount > 0 ) // 쓰는 칸이 있을 때만 이유 글을 짓는다
-                    disabledReason.assignFormat( "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
+                    formatstring( disabledReason, "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
                 EditorButtonDesc removeDesc{ EditorButtonShape::SmallText, "x" };
                 removeDesc._pTooltip        = "Remove this parameter";
                 removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;
@@ -178,9 +178,9 @@ namespace sw::editor
         const bool                              bDeclared = pCurrent != nullptr && AnimationGraphParameterEditorInternal::isAcceptedKind( pCurrent->_kind, kind, otherKind );
         fixed_string<constant::buffer::kMax128> preview;
         if ( inoutName.empty() )
-            preview.assignFormat( "(none)" );
+            formatstring( preview, "(none)" );
         else
-            preview.assignFormatTruncated( bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
+            formatTruncated( preview, bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
 
         bool bChanged = false;
         EditorWidth::fill().applyToNextItem();
@@ -213,7 +213,7 @@ namespace sw::editor
         if ( bAnyListed == false )
         {
             fixed_string<constant::buffer::kMax128> hint;
-            hint.assignFormatTruncated( "No %# parameter. Add one in the Parameters tab.", getEnumName( kind ) );
+            formatTruncated( hint, "No %# parameter. Add one in the Parameters tab.", getEnumName( kind ) );
             EditorWidgets::drawEmptyHint( hint.c_str() );
         }
         return bChanged;

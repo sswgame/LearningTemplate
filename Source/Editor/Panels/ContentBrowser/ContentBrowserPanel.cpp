@@ -359,7 +359,7 @@ namespace sw::editor
         for ( const ContentBrowserSavedSearch& search : _collections.getSavedSearches() )
         {
             fixed_string<constant::buffer::kMax256> label;
-            label.assignFormatTruncated( "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
+            formatTruncated( label, "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
             if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 pApplySearch = &search;
             EditorWidgets::drawTooltip( search._searchText.c_str() );
@@ -992,7 +992,7 @@ namespace sw::editor
         {
             const utf8*                             pFolderIcon = EditorThemeUtil::getFolderIcon( bDefaultOpen );
             fixed_string<constant::buffer::kMax256> labelWithIcon;
-            labelWithIcon.assignFormatTruncated( "%#  %#", pFolderIcon, label );
+            formatTruncated( labelWithIcon, "%#  %#", pFolderIcon, label );
             EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, labelWithIcon.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::SpanAvailWidth };
             if ( bDefaultOpen )
                 desc._flags |= EditorTreeNodeFlags::DefaultOpen;
@@ -1330,7 +1330,7 @@ namespace sw::editor
                     const Color                             assetColor = EditorThemeUtil::getAssetColorForPath( entry._name, entry._bIsFolder );
                     const bool                              bHasBadge  = ContentBrowserViewModel::getSourceControlBadge( entry ) != ContentBrowserViewModel::SourceControlBadge::None;
                     fixed_string<constant::buffer::kMax256> nameWithIcon;
-                    nameWithIcon.assignFormatTruncated( "%#  %#%#%#", pAssetIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
+                    formatTruncated( nameWithIcon, "%#  %#%#%#", pAssetIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
                     // 원본은 펼침 화살표를 앞에 두고(행보다 먼저 그려 누름을 먼저 받는다), 하위 에셋은 들여 쓴다(스타일의 들여쓰기 폭)
                     drawSubAssetToggle( entry ); // 이름 칸은 늘어나므로 화살표 폭을 빼지 않는다
                     const auto drawNameRow = [&]()

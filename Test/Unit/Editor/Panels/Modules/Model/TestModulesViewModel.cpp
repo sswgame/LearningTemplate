@@ -37,7 +37,7 @@ namespace
         {
             SW_EXPECT_TRUE( FileUtil::ensureFolderExists( _folder ).has_value() );
             fixed_string<constant::buffer::kMax128> excludeHere;
-            excludeHere.assignFormatTruncated( R"(, "_listExcludedPlatform": [ "%#" ])", build::kPlatformName );
+            formatTruncated( excludeHere, R"(, "_listExcludedPlatform": [ "%#" ])", build::kPlatformName );
             writeManifest( config::kTargetGameModule, "Game", "" );
             writeManifest( "Game_Base", "Kit", "" );
             writeManifest( "Game_Child", "Kit", R"(, "_listDependency": [ { "_name": "Game_Base" } ])" );
@@ -58,7 +58,7 @@ namespace
         void writeManifest( const utf8* pName, const utf8* pKind, const utf8* pExtra ) const
         {
             fixed_string<constant::buffer::kMax256> fileName;
-            fileName.assignFormatTruncated( "%#%#", pName, ModuleCatalog::kManifestExtension );
+            formatTruncated( fileName, "%#%#", pName, ModuleCatalog::kManifestExtension );
             const AbsolutePath path = _folder.join( fileName );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, makeManifestText( pName, pKind, pExtra ) ).has_value() );
         }

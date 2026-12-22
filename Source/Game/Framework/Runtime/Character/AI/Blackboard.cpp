@@ -36,32 +36,32 @@ namespace sw
         {
             case BlackboardValueKind::Float:
             {
-                text.assignFormatTruncated( "%#", _float );
+                formatTruncated( text, "%#", _float );
                 break;
             }
             case BlackboardValueKind::Int:
             {
-                text.assignFormatTruncated( "%#", _int );
+                formatTruncated( text, "%#", _int );
                 break;
             }
             case BlackboardValueKind::Bool:
             {
-                text.assignFormatTruncated( "%#", _int != 0 ? "true" : "false" );
+                formatTruncated( text, "%#", _int != 0 ? "true" : "false" );
                 break;
             }
             case BlackboardValueKind::Vector:
             {
-                text.assignFormatTruncated( "(%#, %#, %#)", _vector._x, _vector._y, _vector._z );
+                formatTruncated( text, "(%#, %#, %#)", _vector._x, _vector._y, _vector._z );
                 break;
             }
             case BlackboardValueKind::Object:
             {
-                text.assignFormatTruncated( "#%#", _object );
+                formatTruncated( text, "#%#", _object );
                 break;
             }
             case BlackboardValueKind::None:
             {
-                text.assignFormatTruncated( "-" );
+                formatTruncated( text, "-" );
                 break;
             }
         }

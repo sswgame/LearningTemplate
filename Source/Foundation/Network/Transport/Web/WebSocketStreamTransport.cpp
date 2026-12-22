@@ -69,8 +69,8 @@ namespace sw
             const NativeSocketAddress native  = NativeSocketAddress::toNative( remote );
             utf8                      arrHost[NI_MAXHOST];
             const bool                bNamed = getnameinfo( native.get(), static_cast<socklen_t>( native._length ), arrHost, sizeof( arrHost ), nullptr, 0, NI_NAMEREQD ) == 0;
-            const FormatResult        result = bNamed ? outURL.tryAssignFormat( "%#://%#:%#/", pScheme, arrHost, remote._port )
-                                                      : outURL.tryAssignFormat( "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
+            const FormatResult        result = bNamed ? formatInto( outURL, "%#://%#:%#/", pScheme, arrHost, remote._port )
+                                                      : formatInto( outURL, "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
             return result.isTruncated() == false;
         }
 

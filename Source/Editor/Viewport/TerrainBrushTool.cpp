@@ -63,7 +63,7 @@ namespace sw::editor
                         for ( const uint32 resolution : listResolution )
                         {
                             fixed_string<constant::buffer::kMax32> label;
-                            label.assignFormatTruncated( "%#%#", resolution, resolution == current ? " (current)" : "" );
+                            formatTruncated( label, "%#%#", resolution, resolution == current ? " (current)" : "" );
                             if ( EditorWidgets::drawSelectable( { label.c_str(), resolution == state._resizeResolution } ) )
                                 TerrainBrushViewModel::get().setResizeResolution( resolution );
                         }

@@ -66,7 +66,7 @@ SW_TEST_CASE( NetStatsReportTest, RejectsOtherLinesAndBrokenProperties )
     for ( const utf8* pBrokenTail : kArrBrokenTail )
     {
         fixed_string<constant::buffer::kMax128> brokenLine;
-        brokenLine.assignFormatTruncated( "%#%#", NetStatsReport::kLinePrefix, pBrokenTail );
+        formatTruncated( brokenLine, "%#%#", NetStatsReport::kLinePrefix, pBrokenTail );
         SW_EXPECT_FALSE( NetStatsReport::tryParseLine( brokenLine.view(), untouched ) );
     }
     SW_EXPECT_EQUAL( untouched._resentMessageCount, uint64{ 7 } );

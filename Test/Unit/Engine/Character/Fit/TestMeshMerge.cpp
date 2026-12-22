@@ -49,7 +49,7 @@ namespace
                 listIndex.insert( listIndex.end(), { first, first + 1u, first + 2u, first, first + 2u, first + 3u } );
                 MeshSection                            section;
                 fixed_string<constant::buffer::kMax16> sectionName;
-                sectionName.assignFormat( "s%#", static_cast<utf8>( '0' + quad ) );
+                formatstring( sectionName, "s%#", static_cast<utf8>( '0' + quad ) );
                 section._name       = hashed_string( sectionName.view() );
                 section._firstIndex = firstIndex;
                 section._indexCount = 6u;

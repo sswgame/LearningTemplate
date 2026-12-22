@@ -107,7 +107,7 @@ namespace sw::editor
         if ( minute < 0 )
             minute += constant::time::kMinutesPerDay;
         ClockText text;
-        text.assignFormat( "%02d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
+        formatstring( text, "%02d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
         return text;
     }
 

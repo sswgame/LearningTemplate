@@ -315,13 +315,13 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> arrDistText;
                 if ( b2D )
                 {
-                    arrDistText.assignFormat( "%# m (dX: %#, dY: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
-                                              Fmt( deltaPlane, Format().precision( 2 ) ) );
+                    formatstring( arrDistText, "%# m (dX: %#, dY: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
+                                  Fmt( deltaPlane, Format().precision( 2 ) ) );
                 }
                 else
                 {
-                    arrDistText.assignFormat( "%# m (dX: %#, dZ: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
-                                              Fmt( deltaPlane, Format().precision( 2 ) ) );
+                    formatstring( arrDistText, "%# m (dX: %#, dZ: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
+                                  Fmt( deltaPlane, Format().precision( 2 ) ) );
                 }
 
                 const ImVec2 mid( ( sStart.x + sEnd.x ) * 0.5f, ( sStart.y + sEnd.y ) * 0.5f - 16.0f );

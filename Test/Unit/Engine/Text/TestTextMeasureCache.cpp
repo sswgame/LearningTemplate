@@ -225,7 +225,7 @@ SW_TEST_CASE( TextMeasureCacheTest, MeasureDoesNotRecomputeEarlierTextWhenTheCac
     for ( uint32 index = 0; index < kTextCount; ++index )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> text;
-        text.assignFormat( "w%#", index );
+        formatstring( text, "w%#", index );
         (void)layout.measure( text, style, 0.0f );
     }
     const sw::CacheStatsSnapshot filled = TextMeasureCacheTestInternal::readSnapshot( "TextMeasure" );

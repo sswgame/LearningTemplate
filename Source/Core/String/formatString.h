@@ -420,7 +420,7 @@ namespace sw
 
         /**
          * @brief 인자 @p T 가 쓰는 글의 길이 상한을 형식만으로 아는가입니다. 수 · 열거 · bool · 글자 하나 · 글이 아닌 포인터 · UTF-8 글자 배열(글자 상수)과 그것을 감싼 `Fmt` 입니다.
-         * @details 글 포인터 · `string_view` · `string` · `fixed_string` · 이름(`toString()`)은 실행 때 길이가 정해지므로 아니다. `fixed_string::assignFormat` 이 이것으로 인자를 거른다.
+         * @details 글 포인터 · `string_view` · `string` · `fixed_string` · 이름(`toString()`)은 실행 때 길이가 정해지므로 아니다. `formatstring( fixed_string&, … )` 가 이것으로 인자를 거른다.
          */
         template <typename T>
         static constexpr bool isKnownLengthArgument() noexcept
@@ -1168,7 +1168,7 @@ namespace sw
     /**
      * @brief 서식 글을 @p pBuffer 에 쓰고, 넘치면 글자 경계에서 잘라 끝에 잘림 표지(`FormatString::kEllipsis`)를 붙입니다. 쓴 길이를 돌려줍니다.
      * @details 표시 · 로그 · 보고 글(진단 출력 · 오류 문장 · UI 글)을 맨 버퍼에 쓸 때 씁니다. 잘린 글이 틀린 값이 되는 곳(경로 · 키 · 식별자 · 와이어 글)은
-     *          `formatInto` 결과를 보고 실패로 다룹니다. `fixed_string` 의 `*Truncated` 와 같은 정책입니다.
+     *          `formatInto` 결과를 보고 실패로 다룹니다. `fixed_string` 을 받는 오버로드는 `fixed_string.h` 에 있습니다.
      */
     template <typename... Args>
     uint32 formatTruncated( utf8* pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept

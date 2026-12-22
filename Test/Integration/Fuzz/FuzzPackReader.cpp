@@ -18,7 +18,7 @@ namespace
         static const sw::AbsolutePath path = []
         {
             sw::fixed_string<sw::constant::buffer::kMax64> name;
-            name.assignFormat( "Fuzz/PackReader.%#.pack", sw::Process::getCurrentProcessID() );
+            formatstring( name, "Fuzz/PackReader.%#.pack", sw::Process::getCurrentProcessID() );
             return sw::ProcessRoots::get()._saved.join( name.view() );
         }();
         return path;

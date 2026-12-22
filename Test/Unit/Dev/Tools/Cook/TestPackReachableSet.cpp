@@ -972,7 +972,7 @@ SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
     for ( const BuildTarget buildTarget : { BuildTarget::Game, BuildTarget::Client, BuildTarget::Server } )
     {
         fixed_string<constant::buffer::kMax64> label;
-        label.assignFormatTruncated( "build target %#", BuildTargetInfo::getName( buildTarget ) );
+        formatTruncated( label, "build target %#", BuildTargetInfo::getName( buildTarget ) );
         SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeFile( AssetRedirect::kFileName, PackItemSource::Source, config, "dx12", buildTarget ), label );
     }
 }

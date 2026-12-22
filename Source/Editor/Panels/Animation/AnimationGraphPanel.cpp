@@ -784,7 +784,7 @@ namespace sw::editor
                 bEdited = drawNameField( "##sectionNext", section._next ) || bEdited;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParam" ), SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParamTip" ) );
                 fixed_string<constant::buffer::kMax64> branchParamMark;
-                branchParamMark.assignFormat( "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
+                formatstring( branchParamMark, "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
                 bEdited = AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, section._branchParameter, AnimationParameterKind::Bool,
                                                                      AnimationParameterKind::Bool, true ) ||
                           bEdited;
@@ -844,8 +844,8 @@ namespace sw::editor
                 const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
                                                { return node._id == link._toNode; } );
                 fixed_string<constant::buffer::kMax128> label;
-                label.assignFormatTruncated( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
-                                             link._condition != AnimationConditionKind::None ? "  [if]" : "" );
+                formatTruncated( label, "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
+                                 link._condition != AnimationConditionKind::None ? "  [if]" : "" );
                 const EditorIDScope idScope( static_cast<int32>( link._id ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
                 {

@@ -244,7 +244,7 @@ namespace sw::editor
             {
                 const EditorIDScope                    idScope( frameIndex );
                 fixed_string<constant::buffer::kMax32> label;
-                label.assignFormat( "Frame %#", frameIndex );
+                formatstring( label, "Frame %#", frameIndex );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedFrame() == frameIndex } ) )
                     _model.selectFrame( frameIndex );
                 EditorAutomationMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다(앞쪽 줄만 쓴다)
@@ -327,7 +327,7 @@ namespace sw::editor
         {
             const EditorIDScope                    idScope( 1000 + keyIndex );
             fixed_string<constant::buffer::kMax32> label;
-            label.assignFormat( "Key %#", keyIndex );
+            formatstring( label, "Key %#", keyIndex );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedKey() == keyIndex } ) )
                 _model.selectKey( keyIndex );
         }

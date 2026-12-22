@@ -95,28 +95,28 @@ namespace sw::editor
         {
             case SceneObjectResolveResult::Unset:
             {
-                preview.assignFormat( "(none)" );
+                formatstring( preview, "(none)" );
                 break;
             }
             case SceneObjectResolveResult::SceneNotLoaded:
             {
-                preview.assignFormatTruncated( "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                formatTruncated( preview, "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::ObjectMissing:
             {
-                preview.assignFormatTruncated( "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                formatTruncated( preview, "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::ObjectNotLoaded:
             {
-                preview.assignFormatTruncated( "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                formatTruncated( preview, "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = editor::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
-                preview.assignFormatTruncated( "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
+                formatTruncated( preview, "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }
         }

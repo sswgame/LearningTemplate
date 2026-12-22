@@ -268,7 +268,7 @@ namespace sw
                 unique_ptr<Widget> failInstantiateFormat( const UIDocumentAsset& document, const UIDocumentNode& node, string_view format, Args&&... args ) const
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( format, std::forward<Args>( args )... );
+                    formatTruncated( message, format, std::forward<Args>( args )... );
                     return failInstantiate( document, node, message );
                 }
 
@@ -308,7 +308,7 @@ namespace sw
                     vector<SchemaOrphanValue>               listOrphan;
                     const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( listOrphan ) )._result;
                     fixed_string<constant::buffer::kMax256> what;
-                    what.assignFormatTruncated( "'%#'", node._typeName.c_str() );
+                    formatTruncated( what, "'%#'", node._typeName.c_str() );
                     const string problem = describeSoftReadProblem( what, result, listOrphan );
                     if ( problem.empty() == false )
                     {

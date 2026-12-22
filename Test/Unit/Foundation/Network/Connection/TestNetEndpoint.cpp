@@ -243,7 +243,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
                 ( flow._direction == NetFlowDirection::Receive ? listReceivedID : listSent ).push_back( flow._id );
         }
         fixed_string<constant::buffer::kMax32> label;
-        label.assignFormat( "kind %#", static_cast<uint32>( flowCase._kind ) );
+        formatstring( label, "kind %#", static_cast<uint32>( flowCase._kind ) );
         SW_EXPECT_TRUE_MSG( listSent.size() == static_cast<size_t>( flowCase._count ), label.c_str() );
         VectorUtil::sort( listSent );
         VectorUtil::sort( listReceivedID );

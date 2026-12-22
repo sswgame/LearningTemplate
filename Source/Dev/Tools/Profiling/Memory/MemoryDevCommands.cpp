@@ -83,7 +83,7 @@ namespace sw
                     return DevCommandFailure::make( policy.error() );
                 const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
-                if ( fileName.tryAssignFormat( "%#.csv", sheetName ).isTruncated() )
+                if ( formatInto( fileName, "%#.csv", sheetName ).isTruncated() )
                     return DevCommandFailure::invalidArguments(); // 잘린 이름은 다른 시트 파일을 읽는다
                 const AbsolutePath path = folder.join( fileName.view() );
                 vector<uint8>      listByte;

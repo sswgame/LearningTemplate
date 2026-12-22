@@ -91,7 +91,7 @@ namespace sw::editor
             }
             case PropertyGridHandleState::Missing:
             {
-                preview.assignFormat( "(missing) object %# / component %#", value.objectID(), value.componentID() );
+                formatstring( preview, "(missing) object %# / component %#", value.objectID(), value.componentID() );
                 return string( preview.c_str() );
             }
             case PropertyGridHandleState::Valid:
@@ -102,7 +102,7 @@ namespace sw::editor
         }
         const Component* pComp = manager.resolveComponent( value );
         const string     label = pComp != nullptr ? makeLabel( *pComp ) : string();
-        preview.assignFormatTruncated( "%#%#", state == PropertyGridHandleState::WrongType ? "(wrong type) " : "", label );
+        formatTruncated( preview, "%#%#", state == PropertyGridHandleState::WrongType ? "(wrong type) " : "", label );
         return string( preview.c_str() );
     }
 } // namespace sw::editor

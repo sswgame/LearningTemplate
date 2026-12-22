@@ -346,13 +346,13 @@ namespace sw::editor
                         {
                             // readInteger 는 uint64 를 비트 그대로 int64 에 옮긴다. 2^63 위의 값을 음수로 보이지 않게 부호 없이 쓴다.
                             if ( index == ReflectBuiltinIndex::kuint64 )
-                                textBuffer.assignFormat( "%#", static_cast<uint64>( integer ) );
+                                formatstring( textBuffer, "%#", static_cast<uint64>( integer ) );
                             else
-                                textBuffer.assignFormat( "%#", integer );
+                                formatstring( textBuffer, "%#", integer );
                         }
                         else if ( ReflectBuiltinInfo::readNumber( index, pValue, number ) )
                         {
-                            textBuffer.assignFormat( "%#", number * static_cast<float64>( scale ) );
+                            formatstring( textBuffer, "%#", number * static_cast<float64>( scale ) );
                         }
                         break;
                     }
@@ -360,26 +360,26 @@ namespace sw::editor
                     {
                         // 칸 단위로 센 수다(배율은 `fillBuiltinRow` 가 칸 단위로 정했다)
                         const float64 shown = static_cast<float64>( static_cast<const Duration*>( pValue )->toNanoseconds() ) * static_cast<float64>( scale );
-                        textBuffer.assignFormat( "%#", shown );
+                        formatstring( textBuffer, "%#", shown );
                         break;
                     }
                     case PropertyGridValueWidget::Vector2:
                     {
                         const float2& value = *static_cast<const float2*>( pValue );
-                        textBuffer.assignFormat( "(%#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ) );
+                        formatstring( textBuffer, "(%#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ) );
                         break;
                     }
                     case PropertyGridValueWidget::Vector3:
                     {
                         const float3 shown = *static_cast<const float3*>( pValue ) * scale;
-                        textBuffer.assignFormat( "(%#, %#, %#)", Fmt( shown._x, Format( 2 ) ), Fmt( shown._y, Format( 2 ) ), Fmt( shown._z, Format( 2 ) ) );
+                        formatstring( textBuffer, "(%#, %#, %#)", Fmt( shown._x, Format( 2 ) ), Fmt( shown._y, Format( 2 ) ), Fmt( shown._z, Format( 2 ) ) );
                         break;
                     }
                     case PropertyGridValueWidget::Vector4:
                     {
                         const float4& value = *static_cast<const float4*>( pValue );
-                        textBuffer.assignFormat( "(%#, %#, %#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ), Fmt( value._z, Format( 2 ) ),
-                                                 Fmt( value._w, Format( 2 ) ) );
+                        formatstring( textBuffer, "(%#, %#, %#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ), Fmt( value._z, Format( 2 ) ),
+                                      Fmt( value._w, Format( 2 ) ) );
                         break;
                     }
                     default:
@@ -729,7 +729,7 @@ namespace sw::editor
             if ( pContainer == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                text.assignFormatTruncated( "컨테이너를 읽을 수 없습니다 (%#)", prop._typeName.c_str() );
+                formatTruncated( text, "컨테이너를 읽을 수 없습니다 (%#)", prop._typeName.c_str() );
                 row._valueText = text.c_str();
                 return;
             }
@@ -745,7 +745,7 @@ namespace sw::editor
                 }
                 row._kind         = PropertyRowKind::Map;
                 row._elementCount = static_cast<uint32>( pMap->getSize( pContainer ) );
-                header.assignFormatTruncated( "[%# -> %#] (%# entries)", prop._container._keyTypeName.c_str(), prop._container._elementTypeName.c_str(), row._elementCount );
+                formatTruncated( header, "[%# -> %#] (%# entries)", prop._container._keyTypeName.c_str(), prop._container._elementTypeName.c_str(), row._elementCount );
                 // 열거자마다 한 칸인 맵(`EnumArray`)은 항목을 더하거나 지울 수 없다 — 값만 고친다.
                 row._bCanAddRemove = ( bReadOnly == false && pMap->isFixedSize() == false ) ? SW_TRUE : SW_FALSE;
             }
@@ -760,9 +760,9 @@ namespace sw::editor
                 // optional 은 원소 하나가 곧 값이다. 머리에 "값 있음" 체크를 두고 값 행을 펼쳐 둔다(언리얼 디테일 패널의 TOptional 체크와 같은 꼴).
                 row._bOptional = pSeq->isOptional() ? SW_TRUE : SW_FALSE;
                 if ( row._bOptional != SW_FALSE )
-                    header.assignFormatTruncated( row._elementCount != 0 ? "[%#]" : "[%#] (unset)", prop._container._elementTypeName.c_str() );
+                    formatTruncated( header, row._elementCount != 0 ? "[%#]" : "[%#] (unset)", prop._container._elementTypeName.c_str() );
                 else
-                    header.assignFormatTruncated( "[%#] (%# elements)", prop._container._elementTypeName.c_str(), row._elementCount );
+                    formatTruncated( header, "[%#] (%# elements)", prop._container._elementTypeName.c_str(), row._elementCount );
             }
             row._valueText = header.c_str();
         }
@@ -778,7 +778,7 @@ namespace sw::editor
                 return;
             row._kind = PropertyRowKind::Struct;
             fixed_string<constant::buffer::kMax128> header;
-            header.assignFormatTruncated( "[%#]", prop._typeName.c_str() );
+            formatTruncated( header, "[%#]", prop._typeName.c_str() );
             row._valueText = header.c_str();
         }
 
@@ -893,7 +893,7 @@ namespace sw::editor
                             bElementDisabled, nullptr );
             PropertyValueRow&                      element = outState._listRow[childRowID];
             fixed_string<constant::buffer::kMax32> label;
-            label.assignFormat( "[%#]", elementIndex );
+            formatstring( label, "[%#]", elementIndex );
             element._label                        = pSeq->isOptional() ? "value" : label.c_str(); // optional 의 원소는 번호가 없는 칸의 값이다
             element._parentRowID                  = rowID;
             element._ordinal                      = static_cast<uint32>( elementIndex );
@@ -1608,9 +1608,9 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax512> text;
             if ( pTargetType == nullptr )
-                text.assignFormatTruncated( "(unknown component type '%#')", targetTypeName.c_str() );
+                formatTruncated( text, "(unknown component type '%#')", targetTypeName.c_str() );
             else
-                text.assignFormat( "(no scene: cannot pick a component)" );
+                formatstring( text, "(no scene: cannot pick a component)" );
             return unexpected<string>( text.c_str() );
         }
         outState = PropertyGridComponentChoice::computeHandleState( *pManager, *pTargetType, handle );

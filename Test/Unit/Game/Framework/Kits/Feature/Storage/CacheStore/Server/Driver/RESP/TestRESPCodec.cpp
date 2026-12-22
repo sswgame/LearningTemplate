@@ -140,13 +140,13 @@ SW_TEST_CASE( RESPCodecTest, LimitsAreEnforced )
 {
     RESPValue                              value;
     fixed_string<constant::buffer::kMax32> header;
-    header.assignFormat( "$%#\r\n", RESPParser::kValueLimits._maxByteCount + 1 );
+    formatstring( header, "$%#\r\n", RESPParser::kValueLimits._maxByteCount + 1 );
     SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::Failed );
-    header.assignFormat( "$%#\r\n", RESPParser::kValueLimits._maxByteCount );
+    formatstring( header, "$%#\r\n", RESPParser::kValueLimits._maxByteCount );
     SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::NeedMore );
-    header.assignFormat( "*%#\r\n", RESPParser::kValueLimits._maxCount + 1 );
+    formatstring( header, "*%#\r\n", RESPParser::kValueLimits._maxCount + 1 );
     SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::Failed );
-    header.assignFormat( "*%#\r\n", RESPParser::kValueLimits._maxCount );
+    formatstring( header, "*%#\r\n", RESPParser::kValueLimits._maxCount );
     SW_EXPECT_TRUE( Util::parseOne( header.view(), value ) == StreamParseResult::NeedMore );
 
     StringBuilder<constant::buffer::kMax256> nested;

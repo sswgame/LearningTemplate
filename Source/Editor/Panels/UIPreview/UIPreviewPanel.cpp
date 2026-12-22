@@ -947,9 +947,9 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax32> width;
             fixed_string<constant::buffer::kMax32> height;
             fixed_string<constant::buffer::kMax32> scale;
-            width.assignFormat( "%#", Fmt( static_cast<float64>( viewport._size._x ), Format().precision( 0 ) ) );
-            height.assignFormat( "%#", Fmt( static_cast<float64>( viewport._size._y ), Format().precision( 0 ) ) );
-            scale.assignFormat( "%#", Fmt( static_cast<float64>( viewport._uiScale ), Format().precision( 2 ) ) );
+            formatstring( width, "%#", Fmt( static_cast<float64>( viewport._size._x ), Format().precision( 0 ) ) );
+            formatstring( height, "%#", Fmt( static_cast<float64>( viewport._size._y ), Format().precision( 0 ) ) );
+            formatstring( scale, "%#", Fmt( static_cast<float64>( viewport._uiScale ), Format().precision( 2 ) ) );
             const string hint = SW_LOCKEYFORMAT( "EditorUIPreview", "SelectWidgetHint",
                                                  TextArgumentList().addText( "width", width.c_str() ).addText( "height", height.c_str() ).addText( "scale", scale.c_str() ) );
             ImGui::TextDisabled( "%s", hint.c_str() );

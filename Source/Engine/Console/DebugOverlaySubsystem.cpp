@@ -68,7 +68,7 @@ namespace sw
         for ( const auto& [key, value] : _mapFloat )
         {
             fixed_string<constant::buffer::kMax32> text;
-            text.assignFormat( "%.2f", value );
+            formatstring( text, "%.2f", value );
             outListRow.push_back( DebugOverlayRow{ string( key.c_str() ), string( text.c_str() ) } );
         }
         for ( const auto& [key, value] : _mapString )

@@ -109,7 +109,7 @@ namespace sw::editor
                 if ( pNotifications == nullptr )
                     return;
                 fixed_string<constant::buffer::kMax1024> message;
-                message.assignFormatTruncated( "%# - %#", path.str(), pReason );
+                formatTruncated( message, "%# - %#", path.str(), pReason );
                 pNotifications->push( { "Delete failed", string_view{ message }, NotificationKind::Error } );
             }
 

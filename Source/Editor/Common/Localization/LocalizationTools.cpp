@@ -674,7 +674,7 @@ namespace sw
             if ( document.parse( fileText, origin ) == false )
             {
                 fixed_string<constant::buffer::kMax512> issueText;
-                issueText.assignFormatTruncated( "XML cannot be parsed: %#", document.getLastError() );
+                formatTruncated( issueText, "XML cannot be parsed: %#", document.getLastError() );
                 gatherer.addIssue( origin, issueText, LogLevel::Error );
                 return;
             }

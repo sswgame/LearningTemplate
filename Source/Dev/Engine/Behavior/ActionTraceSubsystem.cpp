@@ -129,7 +129,7 @@ namespace sw
                     else if ( it->_bJustStarted == SW_TRUE )
                         value.append( " (started)" );
                     fixed_string<constant::buffer::kMax32> label;
-                    label.assignFormat( "#%#", it->_sequence );
+                    formatstring( label, "#%#", it->_sequence );
                     writer.addLine( label, value.view() );
                 }
             }

@@ -40,7 +40,7 @@ namespace sw::test
             if ( _bMounted == false )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                text.assignFormatTruncated( "could not mount the scratch domain at %#", _folder.str() );
+                formatTruncated( text, "could not mount the scratch domain at %#", _folder.str() );
                 reportFailure( __FILE__, __LINE__, text );
             }
         }
@@ -63,7 +63,7 @@ namespace sw::test
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                text.assignFormatTruncated( "could not create %#", folder.str() );
+                formatTruncated( text, "could not create %#", folder.str() );
                 reportFailure( __FILE__, __LINE__, text );
             }
             return folder;
@@ -84,7 +84,7 @@ namespace sw::test
             if ( id.empty() )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                text.assignFormatTruncated( "not under a mounted domain: %#", diskPath.str() );
+                formatTruncated( text, "not under a mounted domain: %#", diskPath.str() );
                 reportFailure( __FILE__, __LINE__, text );
             }
             return id;

@@ -140,7 +140,7 @@ namespace sw
             static string makeFloatText( float32 value )
             {
                 fixed_string<constant::buffer::kMax32> text;
-                text.assignFormat( "%.2f", value );
+                formatstring( text, "%.2f", value );
                 return string( text.c_str() );
             }
 
@@ -610,7 +610,7 @@ namespace sw
                     const bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration );
                     checkBox->setChecked( bShown );
                     fixed_string<constant::buffer::kMax256> label;
-                    label.assignFormatTruncated( "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
+                    formatTruncated( label, "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
                     (void)checkBox->addChild( DebugHUDSubsystemInternal::makeText( label.view(), DebugHUDSubsystemInternal::kLineFontSize + 2.0f, DebugHUDSubsystemInternal::kValueColor ) );
                     _listSectionName.push_back( string( pRegistration->_pName ) );
                     _listCheckBox.push_back( checkBox->getID() );

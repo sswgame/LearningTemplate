@@ -142,7 +142,7 @@ namespace sw
         for ( size_t index = 0; index < _listEnemyPlacement.size(); ++index )
         {
             fixed_string<constant::buffer::kMax32> spawnID;
-            spawnID.assignFormat( "enemy%#", index );
+            formatstring( spawnID, "enemy%#", index );
             optional<MetroidvaniaDuelist> duelist = MetroidvaniaDuelist::make( *_pCatalog );
             if ( duelist.has_value() == false )
                 return false;

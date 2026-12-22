@@ -226,7 +226,7 @@ namespace sw::editor
                 const bool          bReady   = bStable && bInputFlushed && hit != EditorMarkHit::Pending && hit != EditorMarkHit::Missing;
                 const auto          describe = [&]( fixed_string<constant::buffer::kMax256>& waitingFor )
                 {
-                    waitingFor.assignFormatTruncated( "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
+                    formatTruncated( waitingFor, "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
                     return waitingFor.view();
                 };
                 return holdInputTargetDescribed( runner, step, input, bReady, describe, params._mark );

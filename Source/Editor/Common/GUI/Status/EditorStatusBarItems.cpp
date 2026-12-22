@@ -38,9 +38,9 @@ namespace sw::editor
                 const bool                              bLight = kind == EditorProbeBakeKind::Light;
                 fixed_string<constant::buffer::kMax128> label;
                 if ( bLight )
-                    label.assignFormat( "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
+                    formatstring( label, "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
                 else
-                    label.assignFormat( "Baking reflection probes %#/%#", status._done, status._total );
+                    formatstring( label, "Baking reflection probes %#/%#", status._done, status._total );
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
                 const utf8* pStableID = bLight ? "Cancel##lightProbeBake" : "Cancel##reflectionProbeBake";
@@ -60,7 +60,7 @@ namespace sw::editor
                 if ( EditorStatusViewModel::gatherAssetImport( status ) == false )
                     return;
                 fixed_string<constant::buffer::kMax128> label;
-                label.assignFormat( "Importing assets: %# running, %# queued", status._runningCount, status._queuedCount );
+                formatstring( label, "Importing assets: %# running, %# queued", status._runningCount, status._queuedCount );
                 ImGui::TextUnformatted( label.c_str() );
             }
 

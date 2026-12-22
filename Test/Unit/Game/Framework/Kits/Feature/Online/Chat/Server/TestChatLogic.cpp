@@ -390,7 +390,7 @@ SW_TEST_CASE( ChatLogicTest, JoinAndLeaveRules )
     for ( int32 index = 1; index < kChannelLimit; ++index )
     {
         fixed_string<constant::buffer::kMax32> channelID;
-        channelID.assignFormat( "custom.room%#", index );
+        formatstring( channelID, "custom.room%#", index );
         SW_REQUIRE_TRUE( rig.join( kAlice, channelID.view() ) == ChatResult::Ok );
     }
     SW_EXPECT_TRUE( rig.join( kAlice, "custom.over" ) == ChatResult::TooManyChannels );
@@ -764,7 +764,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryPagesNewestFirst )
     for ( int32 index = 0; index < 5; ++index )
     {
         fixed_string<constant::buffer::kMax32> text;
-        text.assignFormat( "m%#", index );
+        formatstring( text, "m%#", index );
         SW_REQUIRE_TRUE( rig.send( kAlice, text.view(), kWorld, kNow + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
     }
     SW_EXPECT_EQUAL( 5, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
@@ -823,7 +823,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     for ( int32 index = 0; index < 3; ++index )
     {
         fixed_string<constant::buffer::kMax32> text;
-        text.assignFormat( "q%#", index );
+        formatstring( text, "q%#", index );
         SW_EXPECT_TRUE( rig.send( kAlice, text.view(), kWorld, later + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
     }
     SW_EXPECT_EQUAL( 2, ChatTestUtil::getQueuedHistoryCount( rig._service ) );

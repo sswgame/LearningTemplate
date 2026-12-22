@@ -65,7 +65,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, CapacityEvictsOldest )
     for ( uint32 index = 0; index <= HotReloadTrackerSubsystem::kMaxPathCount; ++index )
     {
         fixed_string<constant::buffer::kMax32> path;
-        path.assignFormat( "game/%#", index );
+        formatstring( path, "game/%#", index );
         tracker.record( HotReloadKind::Asset, path.view(), ReloadResult::Reloaded );
     }
     const vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();

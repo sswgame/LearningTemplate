@@ -92,9 +92,9 @@ namespace sw
         JSONWriter                              writer{ pOutText, capacity, 2 };
         const string_view                       lastStep = string_view{ payload._lastStep };
         fixed_string<Internal::kReasonCapacity> reason;
-        reason.assignFormat( "hang watchdog: the scenario was not ended by the runner within its wall-clock limit of %# ms plus grace (elapsed %# ms) - the game thread stopped running frames; "
-                             "last known position: %#",
-                             payload._wallLimitMilliseconds, elapsedMilliseconds, payload._lastStep );
+        formatstring( reason, "hang watchdog: the scenario was not ended by the runner within its wall-clock limit of %# ms plus grace (elapsed %# ms) - the game thread stopped running frames; "
+                              "last known position: %#",
+                      payload._wallLimitMilliseconds, elapsedMilliseconds, payload._lastStep );
         // 실행기 보고(`AutomationReportParams::write`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
         TestReportWriter report{ writer, TestReportKind::Scenario };
         AutomationReportRun{ string_view{ payload._backend }, string_view{ payload._game }, string_view{ payload._startedAt }, string_view{ payload._reproduce },

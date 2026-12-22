@@ -205,7 +205,7 @@ namespace sw
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
             fixed_string<constant::buffer::kMax128> name;
-            name.assignFormatTruncated( "%# rows", MemorySheetSchema::find( kind )._pName );
+            formatTruncated( name, "%# rows", MemorySheetSchema::find( kind )._pName );
             Internal::appendNamedRow( table, name.view(), to_string( snapshot.getSheet( kind )._listRow.size() ) );
         }
         return table;

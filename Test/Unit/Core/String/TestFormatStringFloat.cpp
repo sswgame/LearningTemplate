@@ -18,7 +18,7 @@ namespace
     fixed_string<constant::buffer::kMax64> formatOne( const utf8* pFormat, T value )
     {
         fixed_string<constant::buffer::kMax64> text;
-        text.assignFormat( pFormat, value );
+        formatstring( text, pFormat, value );
         return text;
     }
 } // namespace

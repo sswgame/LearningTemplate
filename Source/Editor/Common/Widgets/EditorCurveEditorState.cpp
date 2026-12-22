@@ -82,7 +82,7 @@ namespace sw::editor
                 {
                     const float32 x = view.toScreen( time, 0.0f )._x;
                     drawList.AddLine( ImVec2{ x, top }, ImVec2{ x, bottom }, lineColor );
-                    label.assignFormat( getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
+                    formatstring( label, getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
                     drawList.AddText( ImVec2{ x + 2.0f, bottom - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
                 const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, gridMin );
@@ -91,7 +91,7 @@ namespace sw::editor
                 {
                     const float32 y = view.toScreen( 0.0f, value )._y;
                     drawList.AddLine( ImVec2{ left, y }, ImVec2{ right, y }, lineColor );
-                    label.assignFormat( getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * 0.01f ? 0.0f : value );
+                    formatstring( label, getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * 0.01f ? 0.0f : value );
                     drawList.AddText( ImVec2{ left + 2.0f, y - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
             }

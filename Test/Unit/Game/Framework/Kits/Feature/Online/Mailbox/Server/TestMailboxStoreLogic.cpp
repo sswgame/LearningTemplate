@@ -342,13 +342,13 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllReachesPastTheFirstPage )
     for ( int32 index = 0; index < 3; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
-        key.assignFormat( "old.reward.%#", index );
+        formatstring( key, "old.reward.%#", index );
         (void)sendReward( database, key.view(), "gold", 10, UnixMilliseconds{}, kNow - Duration::fromMilliseconds( 100000 ) + Duration::fromMilliseconds( index ) );
     }
     for ( int32 index = 0; index < 60; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
-        key.assignFormat( "notice.%#", index );
+        formatstring( key, "notice.%#", index );
         (void)sendReward( database, key.view(), "gold", 0, UnixMilliseconds{}, kNow + Duration::fromMilliseconds( index ) ); // 첨부 없는 최근 알림
     }
     MailboxClaimReply reply;

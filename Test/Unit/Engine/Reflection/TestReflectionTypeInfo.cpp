@@ -1953,9 +1953,9 @@ namespace
         {
             sw::TypeInfo                                    info;
             sw::fixed_string<sw::constant::buffer::kMax128> name;
-            name.assignFormatTruncated( "TwinType%#", _suffix );
+            formatTruncated( name, "TwinType%#", _suffix );
             info._name = sw::hashed_string( name.c_str() );
-            name.assignFormatTruncated( "%#::TwinType%#", pNamespace, _suffix );
+            formatTruncated( name, "%#::TwinType%#", pNamespace, _suffix );
             info._fullyQualifiedName = sw::hashed_string( name.c_str() );
             info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
             return info;
@@ -1965,9 +1965,9 @@ namespace
         {
             sw::EnumInfo                                    info;
             sw::fixed_string<sw::constant::buffer::kMax128> name;
-            name.assignFormatTruncated( "TwinEnum%#", _suffix );
+            formatTruncated( name, "TwinEnum%#", _suffix );
             info._name = sw::hashed_string( name.c_str() );
-            name.assignFormatTruncated( "%#::TwinEnum%#", pNamespace, _suffix );
+            formatTruncated( name, "%#::TwinEnum%#", pNamespace, _suffix );
             info._fullyQualifiedName = sw::hashed_string( name.c_str() );
             info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
             info._size               = 1;
@@ -1996,7 +1996,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringTheSameTypeIsSilent )
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    twinName.assignFormatTruncated( "TwinType%#", factory._suffix );
+    formatTruncated( twinName, "TwinType%#", factory._suffix );
     SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) );
 }
 
@@ -2019,12 +2019,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
     registry.registerEnum( factory.makeEnum( "swtest::right" ) );
 
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    twinName.assignFormatTruncated( "TwinType%#", factory._suffix );
+    formatTruncated( twinName, "TwinType%#", factory._suffix );
     const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pByShortName );
-    twinName.assignFormatTruncated( "swtest::left::TwinType%#", factory._suffix );
+    formatTruncated( twinName, "swtest::left::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
-    twinName.assignFormatTruncated( "swtest::right::TwinType%#", factory._suffix );
+    formatTruncated( twinName, "swtest::right::TwinType%#", factory._suffix );
     SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) ); // 거절된 쪽도 FQN 으로는 찾힌다
 }
 
@@ -2044,16 +2044,16 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, NamespaceMoveAfterTheOldModuleUnloadsT
     registry.registerEnum( factory.makeEnum( "swtest::right" ) );
 
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    twinName.assignFormatTruncated( "TwinType%#", factory._suffix );
+    formatTruncated( twinName, "TwinType%#", factory._suffix );
     const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pByShortName );
-    twinName.assignFormatTruncated( "swtest::right::TwinType%#", factory._suffix );
+    formatTruncated( twinName, "swtest::right::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
 
-    twinName.assignFormatTruncated( "TwinEnum%#", factory._suffix );
+    formatTruncated( twinName, "TwinEnum%#", factory._suffix );
     const sw::EnumInfo* pEnumByShortName = registry.findEnum( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pEnumByShortName );
-    twinName.assignFormatTruncated( "swtest::right::TwinEnum%#", factory._suffix );
+    formatTruncated( twinName, "swtest::right::TwinEnum%#", factory._suffix );
     SW_EXPECT_TRUE( pEnumByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
 }
 

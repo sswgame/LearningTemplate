@@ -67,9 +67,9 @@ namespace
                 {
                     const int32                            offset = sceneObjectIndex == 0 ? 2 : ( sceneObjectIndex == 1 ? 8 : 3 + static_cast<int32>( sceneObjectIndex % 5 ) );
                     fixed_string<constant::buffer::kMax32> position;
-                    position.assignFormat( "%#,0,5", static_cast<int64>( x * 10 + offset ) );
+                    formatstring( position, "%#,0,5", static_cast<int64>( x * 10 + offset ) );
                     fixed_string<constant::buffer::kMax32> name;
-                    name.assignFormat( "Crate%#", static_cast<int64>( fileID ) );
+                    formatstring( name, "Crate%#", static_cast<int64>( fileID ) );
                     cell._listSceneObjectNode.push_back( test::SceneTestNode::make( fileID, name, position ) );
                     fileID += 1;
                 }

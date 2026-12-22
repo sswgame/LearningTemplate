@@ -313,7 +313,7 @@ namespace sw
                 // 진행 중에는 모은 Warning · Error 수(허용 판정 전 — 중립), 끝나면 로그 게이트가 처리하지 않은 줄 수(있으면 경고색).
                 const bool                             bUnhandledLog = bRunning == false && status._warningErrorCount > 0;
                 fixed_string<constant::buffer::kMax32> warningErrorText;
-                warningErrorText.assignFormat( "%#", status._warningErrorCount );
+                formatstring( warningErrorText, "%#", status._warningErrorCount );
                 writer.addLine( bRunning ? "warn/error" : "unhandled log", warningErrorText.view(), bUnhandledLog ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
                 writer.addLineFormat( "frame", "%#", status._frame );
                 if ( status._previousStageName.empty() == false )
@@ -380,18 +380,18 @@ namespace sw
                 {
                     const string_view                      name = stats._agentType.empty() ? string_view( "default" ) : string_view( stats._agentType.c_str() );
                     fixed_string<constant::buffer::kMax64> label;
-                    label.assignFormatTruncated( "%# tiles", name );
+                    formatTruncated( label, "%# tiles", name );
                     writer.addLineFormat( label, "%# / %# loaded, %# loading", stats._loadedTileCount, stats._streamTileCount, stats._loadingTileCount );
                     if ( stats._failedTileCount > 0 )
                     {
                         fixed_string<constant::buffer::kMax32> failedCount;
-                        label.assignFormatTruncated( "%# failed tiles", name );
-                        failedCount.assignFormat( "%#", static_cast<uint64>( stats._failedTileCount ) );
+                        formatTruncated( label, "%# failed tiles", name );
+                        formatstring( failedCount, "%#", static_cast<uint64>( stats._failedTileCount ) );
                         writer.addLine( label, failedCount, DebugHUDLineStyle::Warning );
                     }
-                    label.assignFormatTruncated( "%# clusters", name );
+                    formatTruncated( label, "%# clusters", name );
                     writer.addLineFormat( label, "%# nodes, %# edges", stats._clusterCount, stats._clusterEdgeCount );
-                    label.assignFormatTruncated( "%# routes", name );
+                    formatTruncated( label, "%# routes", name );
                     writer.addLineFormat( label, "%# coarse, %# virtual, %# replans", stats._coarseRouteAgentCount, stats._virtualAgentCount, stats._replanCount );
                 }
                 writer.addLineFormat( "path requests waiting", "%#", navigation.getPendingPathRequestCount() );

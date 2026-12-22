@@ -77,9 +77,9 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> format;
                 if ( pUnit != nullptr && pUnit[0] != '\0' )
-                    format.assignFormatTruncated( "%# %#", pBaseFormat, pUnit );
+                    formatTruncated( format, "%# %#", pBaseFormat, pUnit );
                 else
-                    format.assignFormatTruncated( "%#", pBaseFormat );
+                    formatTruncated( format, "%#", pBaseFormat );
                 return format;
             }
 
@@ -983,7 +983,7 @@ namespace sw::editor
             const string&                          current = shown._listText[item];
             string                                 itemPicked;
             fixed_string<constant::buffer::kMax64> markKey;
-            markKey.assignFormat( "meshmodifiers.referenceList.%#", static_cast<uint32>( item ) );
+            formatstring( markKey, "meshmodifiers.referenceList.%#", static_cast<uint32>( item ) );
             if ( MeshModifiersPanelInternal::drawReferencePicker( session, def, "##Item", current, itemPicked, markKey.c_str() ) && string_view( itemPicked ) != string_view( current ) )
             {
                 pickedItem = item;

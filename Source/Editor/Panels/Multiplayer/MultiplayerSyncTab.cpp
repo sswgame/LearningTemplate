@@ -195,7 +195,7 @@ namespace sw::editor
         if ( _viewState._bObjectComparison != SW_FALSE )
         {
             fixed_string<constant::buffer::kMax64> text;
-            text.assignFormat( "tick %#", _viewState._objectTick );
+            formatstring( text, "tick %#", _viewState._objectTick );
             ImGui::TextUnformatted( text.c_str() );
             if ( _viewState._listDifferingObject.empty() )
                 ImGui::TextUnformatted( "every named object matches" );

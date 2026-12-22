@@ -30,7 +30,7 @@ namespace
             for ( const utf8* pName : listName )
             {
                 fixed_string<constant::buffer::kMax64> fileName;
-                fileName.assignFormatTruncated( "%#.input.xml", pName );
+                formatTruncated( fileName, "%#.input.xml", pName );
                 listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "game/testbed/input/bundletest", fileName ) } );
             }
             return listAsset;
@@ -306,7 +306,7 @@ SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonFiles )
     for ( const utf8* pName : { "move", "traversal", "look", "camera", "camerapan", "cameraorbit", "menu", "time", "fastforward", "interact" } )
     {
         fixed_string<constant::buffer::kMax64> fileName;
-        fileName.assignFormatTruncated( "%#.input.xml", pName );
+        formatTruncated( fileName, "%#.input.xml", pName );
         listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "common/input", fileName ) } );
     }
     InputMap map;

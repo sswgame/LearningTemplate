@@ -409,8 +409,8 @@ namespace sw::editor
             const InputMapConflictView&             view = _listActionConflictView[index];
             const EditorIDScope                     idScope( static_cast<int32>( index ) );
             fixed_string<constant::buffer::kMax256> conflictText;
-            conflictText.assignFormatTruncated( "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
-                                                view._otherAction.c_str(), view._layer.c_str() );
+            formatTruncated( conflictText, "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
+                             view._otherAction.c_str(), view._layer.c_str() );
             EditorThemeUtil::textError( conflictText.c_str() );
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RebindThis" ), SW_LOCKEY( "EditorInputMap", "RebindThisTip" ) ) ) )
                 _document.beginKeyCapture( view._bindIndex );
@@ -858,8 +858,8 @@ namespace sw::editor
         if ( replay._bHasCurrentFrame )
         {
             fixed_string<constant::buffer::kMax128> frameBuffer;
-            frameBuffer.assignFormat( "Frame #%# | DeltaTime: %#s | Events: %#", currentFrame,
-                                      Fmt( static_cast<float64>( replay._currentDeltaTime ), Format().precision( 4 ) ), replay._currentEventCount );
+            formatstring( frameBuffer, "Frame #%# | DeltaTime: %#s | Events: %#", currentFrame,
+                          Fmt( static_cast<float64>( replay._currentDeltaTime ), Format().precision( 4 ) ), replay._currentEventCount );
             EditorThemeUtil::textInfo( frameBuffer.c_str() );
         }
     }

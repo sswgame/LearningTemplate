@@ -888,7 +888,7 @@ namespace sw
                 canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( BuildTargetInfo::getName( params._buildTarget ) );
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
                 fixed_string<constant::buffer::kMax32> formatLine;
-                formatLine.assignFormat( "\nformat=%#", kPackFormat._version );
+                formatstring( formatLine, "\nformat=%#", kPackFormat._version );
                 canonical.append( formatLine.c_str() );
                 return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
             }

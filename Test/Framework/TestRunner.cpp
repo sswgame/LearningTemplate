@@ -1219,7 +1219,7 @@ namespace sw::test
             DeterministicRandom32 roundRandom{ DeterministicRandom32::deriveSeed( baseSeed, roundIndex ) };
             roundRandom.shuffle( listRound );
             fixed_string<constant::buffer::kMax16> roundFolder;
-            roundFolder.assignFormat( "%#", roundIndex );
+            formatstring( roundFolder, "%#", roundIndex );
             for ( const TestCaseRegistration* pCase : listRound )
             {
                 TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();

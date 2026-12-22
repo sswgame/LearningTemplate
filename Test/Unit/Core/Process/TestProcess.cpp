@@ -458,7 +458,7 @@ SW_TEST_CASE( ProcessTest, MissingPathExecutableFailsToLaunch )
     SW_EXPECT_LOG( "Process.LaunchFailed" );
     SW_EXPECT_LOG( "Process.LaunchDetachedFailed" );
     sw::fixed_string<sw::constant::buffer::kMax1024> missingPath;
-    missingPath.assignFormatTruncated( "%#/sw_no_such_dir_7f3a/sw_no_such_program", sw::ProcessRoots::get()._project.str() );
+    formatTruncated( missingPath, "%#/sw_no_such_dir_7f3a/sw_no_such_program", sw::ProcessRoots::get()._project.str() );
     const sw::optional<sw::AbsolutePath> missing = sw::AbsolutePath::tryMake( missingPath.view() );
     SW_REQUIRE_TRUE( missing.has_value() );
     sw::Process process;

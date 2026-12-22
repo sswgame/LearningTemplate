@@ -206,7 +206,7 @@ namespace sw::editor
         if ( result._failedCount > 0 )
         {
             fixed_string<constant::buffer::kMax64> text;
-            text.assignFormat( "%# setting(s) rejected - see the log", result._failedCount );
+            formatstring( text, "%# setting(s) rejected - see the log", result._failedCount );
             _status = text.c_str();
         }
     }
@@ -253,7 +253,7 @@ namespace sw::editor
             return;
         }
         fixed_string<constant::buffer::kMax256> text;
-        text.assignFormatTruncated( "'%#' was not changed: %#", id.c_str(), pReason );
+        formatTruncated( text, "'%#' was not changed: %#", id.c_str(), pReason );
         _status = text.c_str();
     }
 } // namespace sw::editor

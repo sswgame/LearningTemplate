@@ -122,7 +122,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
 
     vector<uint8>                           recordBytes;
     fixed_string<constant::buffer::kMax128> recordFileName;
-    recordFileName.assignFormatTruncated( "%#%#", Util::kNewBuild, PackBuildRecord::kExtension );
+    formatTruncated( recordFileName, "%#%#", Util::kNewBuild, PackBuildRecord::kExtension );
     SW_REQUIRE_TRUE( FileUtil::readFile( outFolder.join( recordFileName ), recordBytes ).has_value() );
     PackBuildRecord record;
     SW_REQUIRE_TRUE( record.readFromBytes( recordBytes.data(), recordBytes.size(), "record" ) );
