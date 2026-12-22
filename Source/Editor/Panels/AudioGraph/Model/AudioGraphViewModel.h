@@ -7,7 +7,7 @@
  *          들어오는 핀은 링크를 여럿 받는다(입력의 합). 정적 함수는 ImGui 에 의존하지 않아 EditorTest 가 테스트한다.
  *          패널(`AudioGraphPanel`)은 캔버스(imgui-node-editor) · 속성 그리드를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 계층 · 인스펙터 `Model/` 과 같은 선이다
  *          (언리얼 MetaSounds 의 문서 그래프와 Slate 그래프 패널이 나뉜 것과 같다). 연결 규칙은 이 클래스의 정적 함수(4절)이고, 캔버스 id 는 머티리얼 그래프와 같은 발급 표(`EditorGraphNodeIDTable`)가 든다.
- *          연 문서의 경로 · dirty · 되돌리기는 패널의 문서 기반(`EditorDocumentPanel`)이 든다 — 모델은 고친 일을 `takeEdit` 으로 넘길 뿐이다.
+ *          연 문서의 경로 · dirty · 되돌리기는 패널의 문서 기반(`EditorDocumentPanel`)이 든다 — 모델은 고친 일을 `publishEdit` 으로 알릴 뿐이다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -33,15 +33,6 @@ namespace sw::editor
     class AssetWriter;
 
     class DocumentEditRecorder;
-    /**
-     * @struct AudioGraphEdit
-     * @brief 모델이 사본을 고친 일 하나입니다. 그리기 끝에 모델이 그 이름으로 알린다(`publishEdit` — 끌기 한 번은 상호작용 구간이 한 단계로 묶는다).
-     */
-    struct AudioGraphEdit
-    {
-        const utf8* _pLabel{ nullptr }; ///< 되돌리기 이름. nullptr 이면 고친 것이 없다
-    };
-
     /**
      * @class AudioGraphViewModel
      * @brief 소리 그래프 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -104,7 +95,7 @@ namespace sw::editor
         /** @brief 종류 @p type 의 노드를 캔버스 자리 @p canvasPosition 에 넣고 고릅니다. 다음 캔버스 프레임이 그 자리에 놓는다. */
         bool addNode( AudioGraphNodeKind type, const float2& canvasPosition );
         /**
-         * @brief 캔버스 노드 id @p listNodeID 의 노드를 비켜 복제합니다(Ctrl+D · 붙여 넣기 — 정적 `duplicateNodes`). 한 편집으로 남기고 마지막 사본을 고릅니다.
+         * @brief 노드 @p listName 을 @p offset 만큼 비켜 복제합니다(Ctrl+D · 붙여 넣기 — 정적 `duplicateNodes`). 한 편집으로 남기고 마지막 사본을 고릅니다.
          * @return 만든 노드 수입니다.
          */
         uint32 duplicateNodes( const vector<hashed_string>& listName, const float2& offset );
@@ -178,8 +169,8 @@ namespace sw::editor
         /** @brief 고친 일을 쌓습니다. 한 그리기 안의 여러 편집은 마지막 이름 하나로 넘긴다(되돌리기 한 단계). */
         void recordEdit( const utf8* pLabel )
         {
-            _pendingEdit = AudioGraphEdit{ pLabel };
-            _bOrderStale = SW_TRUE;
+            _pPendingEditLabel = pLabel;
+            _bOrderStale       = SW_TRUE;
         }
         /** @brief 노드 번호로 든 고름 · 놓을 노드를 풉니다(그래프를 통째로 바꾸거나 노드를 지웠을 때). */
         void clearNodeRefs();
@@ -213,7 +204,7 @@ namespace sw::editor
         EditorGraphNodeIDTable _nodeIDs;           ///< 노드 번호 → 캔버스 id(`rebuildNodeIDs` 가 맞춘다)
         vector<uint32>         _listOrder;         ///< 처리 순서 버퍼
         AudioPlayingID         _previewID;         ///< 미리 듣기의 재생 id 다(0 = 없음).
-        AudioGraphEdit         _pendingEdit;       ///< 패널이 아직 가져가지 않은 편집
+        const utf8*            _pPendingEditLabel; ///< 아직 알리지 않은 편집의 되돌리기 이름(nullptr = 없음)
         ListSelection          _selectedNode;      ///< 고른 노드 번호(-1 = 없음)
         int32                  _pendingPlacedNode; ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)
         int32                  _placingNode;       ///< 이번 캔버스 프레임에 위치를 정하는 노드 번호(-1 = 없음). `beginCanvasFrame` 만 바꾼다

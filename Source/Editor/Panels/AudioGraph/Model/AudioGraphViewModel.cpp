@@ -26,7 +26,7 @@ namespace sw::editor
         , _nodeIDs{}
         , _listOrder{}
         , _previewID{ 0 }
-        , _pendingEdit{}
+        , _pPendingEditLabel{ nullptr }
         , _selectedNode{}
         , _pendingPlacedNode{ constant::invalid_index::kInt32 }
         , _placingNode{ constant::invalid_index::kInt32 }
@@ -77,7 +77,7 @@ namespace sw::editor
         _editGraph   = std::move( staged );
         _bOrderStale = SW_TRUE;
         clearNodeRefs();
-        _pendingEdit = AudioGraphEdit{};
+        _pPendingEditLabel = nullptr;
         _nodeIDs.reset();
         rebuildNodeIDs();
     }
@@ -106,10 +106,10 @@ namespace sw::editor
 
     void AudioGraphViewModel::publishEdit()
     {
-        if ( _pendingEdit._pLabel == nullptr )
+        if ( _pPendingEditLabel == nullptr )
             return;
-        const utf8* const pLabel = _pendingEdit._pLabel;
-        _pendingEdit             = AudioGraphEdit{};
+        const utf8* const pLabel = _pPendingEditLabel;
+        _pPendingEditLabel       = nullptr;
         getEditRecorder().notifyEdited( pLabel );
     }
 
