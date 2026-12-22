@@ -233,9 +233,8 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ _mutex };
-            // 새 엔트리는 `Loading` 으로 생긴다 — 있던 엔트리가 준비됐거나 디코드 중이면 다시 띄우지 않는다(실패한 것만 다시 시도한다).
-            const Entry* pEntry = _mapPathToEntry.touch( path );
-            if ( pEntry != nullptr && pEntry->_status != AsyncLoadState::Failed )
+            // 있던 엔트리는 다시 띄우지 않는다. 실패도 마찬가지 — 재생할 때마다 같은 파일을 다시 읽었다. 파일이 바뀌면 `reloadClip`(핫 리로드)이 다시 읽는다.
+            if ( _mapPathToEntry.touch( path ) != nullptr )
                 return;
             getOrCreateLocked( path )._status = AsyncLoadState::Pending;
         }

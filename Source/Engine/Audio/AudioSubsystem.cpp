@@ -829,6 +829,11 @@ namespace sw
         const AudioEmitterID emitterID{ kOneShotEmitterBase + _oneShotEmitterIDs.allocate() };
         pEngine->setEmitter( emitterID, position, float3{} );
         outPlayingID = pEngine->postEvent( eventName, emitterID );
+        if ( outPlayingID.isValid() == false )
+        {
+            pEngine->removeEmitter( emitterID ); // 낼 소리가 없으면 쥘 자리도 없다(호출자가 놓지 않아도 남지 않게)
+            return SoundEmitterID{};
+        }
         return SoundEmitterID{ emitterID.getValue() };
     }
 

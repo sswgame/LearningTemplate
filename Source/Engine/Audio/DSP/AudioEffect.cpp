@@ -683,11 +683,16 @@ namespace sw
                     {
                         const AudioComplex* pInput   = wet._ringHistory[_partitionCount - 1 - part].data();
                         const AudioComplex* pImpulse = impulse.data() + static_cast<size_t>( part ) * kFFTSize;
-                        for ( uint32 bin = 0; bin < kFFTSize; ++bin )
+                        // 입력과 응답이 실수라 스펙트럼은 켤레 대칭이다 — 절반(0..N/2)만 곱하고 나머지는 아래에서 베낀다
+                        for ( uint32 bin = 0; bin <= kPartitionFrames; ++bin )
                         {
                             _listAccumulate[bin]._real += pInput[bin]._real * pImpulse[bin]._real - pInput[bin]._imaginary * pImpulse[bin]._imaginary;
                             _listAccumulate[bin]._imaginary += pInput[bin]._real * pImpulse[bin]._imaginary + pInput[bin]._imaginary * pImpulse[bin]._real;
                         }
+                    }
+                    for ( uint32 bin = 1; bin < kPartitionFrames; ++bin )
+                    {
+                        _listAccumulate[kFFTSize - bin] = AudioComplex{ _listAccumulate[bin]._real, -_listAccumulate[bin]._imaginary };
                     }
                     _fft.inverse( _listAccumulate.data() );
                     for ( uint32 index = 0; index < kPartitionFrames; ++index )
@@ -736,9 +741,9 @@ namespace sw
                 {   "makeupDb",   0.0f, -24.0f,   24.0f, false},
             };
             static constexpr AudioEffectParameterInfo kArrLimiterParameter[] = {
-                {  "ceilingDb", -1.0f, -24.0f,    0.0f, false},
-                {  "releaseMs", 60.0f,   1.0f, 2000.0f, false},
-                {"lookaheadMs",  2.0f,   0.0f,   10.0f, false},
+                { "ceilingDb", -1.0f, -24.0f, 0.0f, false },
+                { "releaseMs", 60.0f, 1.0f, 2000.0f, false },
+                { "lookaheadMs", 2.0f, 0.0f, 10.0f, false, true },
             };
             static constexpr AudioEffectParameterInfo kArrReverbParameter[] = {
                 {  "roomSize",  0.7f, 0.0f,   1.0f, false},

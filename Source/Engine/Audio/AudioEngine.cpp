@@ -225,11 +225,10 @@ namespace sw
             if ( instance._bInUse && instance._pDesc != nullptr )
                 instance._busIndex = _pMixer->findBusIndex( AudioEngineInternal::resolveBusName( instance._pDesc->_bus ) ); // 새 그래프에 없으면 비어 일시정지에 묶이지 않는다(옛 판정과 같다)
         }
-        if ( _voicePool.getCount() < _pMixer->getDesc()._maxVoiceCount )
-        {
-            _voicePool.growTo( _pMixer->getDesc()._maxVoiceCount, _pMixer->getDesc()._maxStealFadeVoiceCount );
+        // 슬롯 수(여분 포함)와 상한을 견주지 않는다 — 여분만큼의 증가가 빠졌다. `growTo` 는 늘 것이 없으면 아무것도 하지 않는다.
+        _voicePool.growTo( _pMixer->getDesc()._maxVoiceCount, _pMixer->getDesc()._maxStealFadeVoiceCount );
+        if ( _listInstance.size() < _pMixer->getDesc()._maxVoiceCount )
             _listInstance.resize( _pMixer->getDesc()._maxVoiceCount );
-        }
         rebuildAttenuationTable();
         return pPrevious;
     }
@@ -1710,22 +1709,23 @@ namespace sw
         {
             case AudioContainerKind::Random:
             {
-                // 가중치로 하나를 고른다. 클립이 둘 이상이면 바로 앞에 낸 것은 뺀다.
-                const bool bSkipLast = event._bAvoidRepeat && clipCount > 1 && inoutState._lastRandomIndex.has_value();
-                float32    total     = 0.0f;
-                for ( uint32 clipIndex = 0; clipIndex < clipCount; ++clipIndex )
+                // 가중치로 하나를 고른다. 바로 앞에 낸 것은 뺀다 — 뺄 때 가중치 있는 다른 클립이 남을 때만. 가중치 0 은 뽑지 않는다.
+                float32 total = 0.0f;
+                for ( const AudioClipEntry& clip : event._listClip )
                 {
-                    if ( bSkipLast && inoutState._lastRandomIndex == clipIndex )
-                        continue;
-                    total += MathUtil::max( 0.0f, event._listClip[clipIndex]._weight );
+                    total += clip._weight;
                 }
-                float32 pick = _random.nextFloat() * total;
+                const optional<uint32> last      = inoutState._lastRandomIndex;
+                const bool             bSkipLast = event._bAvoidRepeat && last.has_value() && *last < clipCount && event._listClip[*last]._weight < total;
+                float32                pick      = _random.nextFloat() * ( bSkipLast ? total - event._listClip[*last]._weight : total );
                 for ( uint32 clipIndex = 0; clipIndex < clipCount; ++clipIndex )
                 {
-                    if ( bSkipLast && inoutState._lastRandomIndex == clipIndex )
+                    const float32 weight   = event._listClip[clipIndex]._weight;
+                    const bool    bSkipped = bSkipLast && clipIndex == *last;
+                    if ( weight <= 0.0f || bSkipped )
                         continue;
                     outFirstClip = clipIndex;
-                    pick -= MathUtil::max( 0.0f, event._listClip[clipIndex]._weight );
+                    pick -= weight;
                     if ( pick < 0.0f )
                         break;
                 }

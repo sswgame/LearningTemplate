@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Audio/AudioMixerDef.h"
@@ -259,12 +260,19 @@ namespace sw
             if ( event._listClip.empty() )
                 context.addError( "AudioEventLibrary.EventNoClips", "event '%#' has no clips", pName );
             bool bHasSubtitle = false;
+            bool bHasWeight   = false;
             for ( const AudioClipEntry& clip : event._listClip )
             {
                 if ( clip._path.empty() )
                     context.addError( "AudioEventLibrary.EventClipNoPath", "event '%#' has a clip with no path", pName );
+                if ( ( MathUtil::isFinite( clip._weight ) && clip._weight >= 0.0f ) == false )
+                    context.addError( "AudioEventLibrary.EventClipWeight", "event '%#' has a clip with a negative or non-finite weight", pName );
+                bHasWeight   = bHasWeight || clip._weight > 0.0f;
                 bHasSubtitle = bHasSubtitle || clip._subtitleKey.empty() == false;
             }
+            const bool bNoCandidate = bHasWeight == false && event._listClip.empty() == false;
+            if ( event._container == AudioContainerKind::Random && bNoCandidate )
+                context.addError( "AudioEventLibrary.EventNoWeight", "random event '%#' has no clip with a weight above zero", pName );
             if ( event._subtitleSpeakerKey.empty() == false && bHasSubtitle == false )
                 context.addError( "AudioEventLibrary.EventNamesSubtitleSpeaker", "event '%#' names a subtitle speaker but no clip has a subtitle key", pName );
             if ( event._loopMode == LoopMode::PingPong )

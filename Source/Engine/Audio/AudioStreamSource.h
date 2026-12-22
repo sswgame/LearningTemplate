@@ -29,8 +29,9 @@ namespace sw
     struct AudioStreamInfo
     {
         uint32 _sampleRate{ 0 };
-        uint32 _frameCount{ 0 };   ///< 채널당 전체 프레임 수
-        uint16 _channelCount{ 0 }; ///< 파일의 채널 수(1 ~ 8)다. 재생은 3 채널 이상이면 다운믹스한 2 채널이다.
+        uint32 _frameCount{ 0 };        ///< 채널당 전체 프레임 수
+        uint16 _channelCount{ 0 };      ///< 파일의 채널 수(1 ~ 8)다. 재생은 3 채널 이상이면 다운믹스한 2 채널이다.
+        size_t _decoderArenaBytes{ 0 }; ///< Vorbis 디코더를 연 메모리 크기. 다음에 열 때 여기서 시작해 작은 크기부터 다시 시도하지 않는다
     };
 } // namespace sw
 

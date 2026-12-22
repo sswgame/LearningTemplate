@@ -141,11 +141,16 @@ namespace sw
         const bool bInWindow = _windowStart <= frame && frame - _windowStart < _windowFrames;
         if ( bInWindow == false )
         {
-            const bool bAppend = _windowFrames > 0 && frame == _windowStart + _windowFrames;
-            if ( bAppend )
+            // 창 바로 뒤(한 덩어리 안)의 앞 프레임은 건너뛰어도 seek 하지 않고 앞으로 푼다(Vorbis seek 는 페이지를 다시 찾아 비싸다)
+            const uint32 windowEnd = _windowStart + _windowFrames;
+            const bool   bForward  = _windowFrames > 0 && windowEnd <= frame && frame - windowEnd < _chunkFrames;
+            if ( bForward )
             {
-                if ( refill( kRetainFrames ) == false )
-                    return false;
+                while ( _windowStart + _windowFrames <= frame )
+                {
+                    if ( refill( kRetainFrames ) == false )
+                        return false;
+                }
             }
             else
             {
@@ -235,7 +240,7 @@ namespace sw
             return nullptr;
         if ( _format == Format::Vorbis )
         {
-            AudioStreamInfo info;
+            AudioStreamInfo info = _info; // 탐색이 성공한 디코더 메모리 크기를 넘긴다
             return AudioVorbisDecoder::openStream( _pBytes->data(), _pBytes->size(), info, _pBytes );
         }
         return sw::make_unique<WAVStreamDecoder>( _pBytes, _dataOffset, _info._frameCount, _info._channelCount, _format == Format::WAVFloat32 );
