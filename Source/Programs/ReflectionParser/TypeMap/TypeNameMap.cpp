@@ -6,8 +6,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
-
 namespace sw
 {
     void TypeNameMap::registerTraits( const string& canonical, const BuiltinTypeTraits& traits )
@@ -187,5 +185,72 @@ namespace sw
             return nullptr;
         const string_view templateName = TypeSpelling::scopeLeaf( spelling.substr( 0, open ) );
         return templateName.empty() ? nullptr : findByMatch( templateName );
+    }
+} // namespace sw
+
+namespace sw
+{
+    vector<string> TypeSpelling::splitCommaRespectingAngles( string_view inner )
+    {
+        return StringUtil::splitToStrings( inner, ",", { ._bTrim = true, ._bDropEmpty = true, ._bracketPairs = "<>()" } );
+    }
+
+    string TypeSpelling::joinScope( const string_view outer, const string_view leaf )
+    {
+        const string_view delimiter = constant::reflection::kScopeDelimiter;
+        string            joined;
+        joined.reserve( outer.size() + delimiter.size() + leaf.size() );
+        joined.append( outer.data(), outer.size() );
+        joined.append( delimiter.data(), delimiter.size() );
+        joined.append( leaf.data(), leaf.size() );
+        return joined;
+    }
+
+    string TypeSpelling::joinTemplate( const string_view stem, const vector<string>& listArgument )
+    {
+        const string arguments = StringUtil::join( listArgument, ", " );
+        string       joined;
+        joined.reserve( stem.size() + arguments.size() + 2 );
+        joined.append( stem.data(), stem.size() );
+        joined.push_back( '<' );
+        joined.append( arguments.data(), arguments.size() );
+        joined.push_back( '>' );
+        return joined;
+    }
+
+    string_view TypeSpelling::splitLastScope( const string_view name, string_view& outOuter )
+    {
+        const string_view delimiter = constant::reflection::kScopeDelimiter;
+        const size_t      separator = name.rfind( delimiter );
+        if ( separator == string_view::npos )
+        {
+            outOuter = {};
+            return name;
+        }
+        outOuter = name.substr( 0, separator );
+        return name.substr( separator + delimiter.size() );
+    }
+
+    vector<string_view> TypeSpelling::splitScopes( string_view name )
+    {
+        vector<string_view> listPart;
+        const string_view   delimiter = constant::reflection::kScopeDelimiter;
+        for ( size_t separator = name.find( delimiter ); separator != string_view::npos; separator = name.find( delimiter ) )
+        {
+            listPart.push_back( name.substr( 0, separator ) );
+            name.remove_prefix( separator + delimiter.size() );
+        }
+        listPart.push_back( name );
+        return listPart;
+    }
+
+    bool TypeSpelling::isScopedIdentifier( const string_view name )
+    {
+        for ( const string_view part : splitScopes( name ) )
+        {
+            if ( StringUtil::isIdentifier( part ) == false )
+                return false;
+        }
+        return true;
     }
 } // namespace sw

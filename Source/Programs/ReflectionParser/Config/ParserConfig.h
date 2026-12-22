@@ -98,7 +98,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief ReflectionParser 의 명령줄 인자입니다. 플래그 하나는 ParserParams.cpp 의 표 한 줄입니다.
+     * @brief ReflectionParser 의 명령줄 인자입니다. 플래그 하나는 ParserConfig.cpp 의 표 한 줄입니다.
      * @details 표 한 줄이 `CommandLine` 등록 · 읽기와 사용법을 함께 만듭니다. 사용법 문구를 따로 손으로 적으면 플래그가 빠집니다.
      *          해석(응답 파일 · `--key <값>` · 되풀이 값)은 Core `CommandLine` 하나가 한다.
      */

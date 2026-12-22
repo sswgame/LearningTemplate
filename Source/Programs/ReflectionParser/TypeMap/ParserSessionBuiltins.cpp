@@ -11,7 +11,6 @@
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 // Layout 칸의 멤버 목록 — `f32(_x,_y)` 는 토큰 붙이기로 `SW_BUILTIN_LAYOUT_MEMBERS_f32(_x,_y)` 가 되어 `"_x,_y"` 를 낸다(모양은 `SW_BUILTIN_LAYOUT_KIND_*`).
 #define SW_BUILTIN_LAYOUT_MEMBERS_none       ""

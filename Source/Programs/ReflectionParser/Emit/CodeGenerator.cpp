@@ -15,7 +15,6 @@
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -299,27 +298,27 @@ namespace sw
                     b.appendFormat( "decltype( Self::%# )", prop._memberName );
                 return b.toString();
             }
-        };
 
-        /**
-         * @brief 열거형 하나를 불투명(opaque) 선언으로 앞세웁니다.
-         * @details `namespace sw::editor { enum class EditorPanelFlags : unsigned char; }` 형태입니다.
-         *          네임스페이스가 없으면(전역 열거형) 선언만 씁니다. 기반 타입은 원본 철자를 쓰므로
-         *          원본이 `uint8` 이어도 `unsigned char` 로 나오고, 같은 타입이라 재선언이 어긋나지
-         *          않습니다.
-         */
-        void emitEnumForwardDeclaration( CodeEmit& emit, const ParsedEnumInfo& enumInfo )
-        {
-            string_view       namespacePath;
-            const string_view enumName = TypeSpelling::splitLastScope( enumInfo._fullyQualifiedName, namespacePath );
-
-            if ( namespacePath.empty() )
+            /**
+             * @brief 열거형 하나를 불투명(opaque) 선언으로 앞세웁니다.
+             * @details `namespace sw::editor { enum class EditorPanelFlags : unsigned char; }` 형태입니다.
+             *          네임스페이스가 없으면(전역 열거형) 선언만 씁니다. 기반 타입은 원본 철자를 쓰므로
+             *          원본이 `uint8` 이어도 `unsigned char` 로 나오고, 같은 타입이라 재선언이 어긋나지
+             *          않습니다.
+             */
+            static void emitEnumForwardDeclaration( CodeEmit& emit, const ParsedEnumInfo& enumInfo )
             {
-                emit.linef( "enum class %# : %#;", enumName, enumInfo._underlyingType );
-                return;
+                string_view       namespacePath;
+                const string_view enumName = TypeSpelling::splitLastScope( enumInfo._fullyQualifiedName, namespacePath );
+
+                if ( namespacePath.empty() )
+                {
+                    emit.linef( "enum class %# : %#;", enumName, enumInfo._underlyingType );
+                    return;
+                }
+                emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, enumInfo._underlyingType );
             }
-            emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, enumInfo._underlyingType );
-        }
+        };
     } // namespace
 } // namespace sw
 
@@ -979,7 +978,7 @@ namespace sw
                     return false;
                 }
 
-                emitEnumForwardDeclaration( emit, enumInfo );
+                CodeGeneratorInternal::emitEnumForwardDeclaration( emit, enumInfo );
                 emit.linef( "template <> struct sw::IsBitFlagEnum<%#> : std::true_type {};", enumInfo._fullyQualifiedName );
                 emit.blank();
             }

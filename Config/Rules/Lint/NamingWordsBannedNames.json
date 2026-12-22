@@ -4116,7 +4116,7 @@
     "fixedCodec": "layoutSchema — LayoutSchema",
     "bFixedPlanned": "bLayoutPlanned — LayoutSchema",
     "FormatDef": "FormatDesc — 코드 상수로 등록하는 서술이라 Desc(D3D12 _DESC) — Def 는 데이터 파일 저작 정의만",
-    "ParserUtil": "TypeSpelling — 형식 철자 다루기 — 하는 일의 이름(TypeMap/TypeSpelling.h)",
+    "ParserUtil": "TypeSpelling — 형식 철자 다루기 — 하는 일의 이름(TypeMap/TypeNameMap.h)",
     "SerializerTranscodeUtil": "SerializerTranscode — 형식 사이 옮겨 쓰기 — 주인 없는 Util 이 아니라 그 일의 이름(Serializer/SerializerTranscode.h)",
     "PackCommand": "PackageCommand — 명령 pack → package: 하는 일은 배포 패키지 만들기다. Pack 은 .pack 에셋 묶음 파일의 낱말이다",
     "PackModsTest": "PackageModsTest — package 명령의 테스트",

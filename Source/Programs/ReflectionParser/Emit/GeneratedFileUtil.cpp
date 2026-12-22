@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
+#include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -326,5 +326,161 @@ namespace sw
             _mapDependencyWriteTime.emplace( path.str(), writeTime );
         }
         return writeTime;
+    }
+} // namespace sw
+
+namespace sw
+{
+    CodeEmit::CodeEmit( CodeEmitBuffer& outBuffer ) noexcept
+        : _out{ outBuffer }
+        , _indent{ 0 }
+    {
+    }
+
+    CodeEmit& CodeEmit::push( int32 levels )
+    {
+        _indent = static_cast<uint8>( _indent + static_cast<uint8>( levels ) );
+        return *this;
+    }
+
+    CodeEmit& CodeEmit::pop( int32 levels )
+    {
+        _indent = static_cast<uint8>( ( _indent > levels ) ? ( _indent - levels ) : 0 );
+        return *this;
+    }
+
+    CodeEmit& CodeEmit::blank()
+    {
+        _out.append( '\n' );
+        return *this;
+    }
+
+    CodeEmit& CodeEmit::line( const string_view text )
+    {
+        writeIndent();
+        _out.append( text );
+        _out.append( '\n' );
+        return *this;
+    }
+
+    string CodeEmit::quoted( const string_view value )
+    {
+        StringBuilder<constant::buffer::kMax1024> b;
+        b.appendFormat( "\"%#\"", escapeCppString( value ) );
+        return b.toString();
+    }
+
+    string CodeEmit::escapeCppString( const string_view value )
+    {
+        StringBuilder<constant::buffer::kMax1024> escaped;
+        for ( utf8 c : value )
+        {
+            switch ( c )
+            {
+                case '\\':
+                {
+                    escaped.append( "\\\\" );
+                    break;
+                }
+                case '"':
+                {
+                    escaped.append( "\\\"" );
+                    break;
+                }
+                case '\n':
+                {
+                    escaped.append( "\\n" );
+                    break;
+                }
+                case '\r':
+                {
+                    escaped.append( "\\r" );
+                    break;
+                }
+                case '\t':
+                {
+                    escaped.append( "\\t" );
+                    break;
+                }
+                default:
+                {
+                    escaped.append( c );
+                    break;
+                }
+            }
+        }
+        return escaped.toString();
+    }
+
+    string CodeEmit::floatLiteral( const float32 value )
+    {
+        StringBuilder<constant::buffer::kMax64> literal;
+        literal.append( floatText( static_cast<float64>( value ) ) );
+        if ( literal.view().find_first_of( ".eE" ) == string_view::npos )
+            literal.append( ".0" );
+        literal.append( 'f' );
+        return literal.toString();
+    }
+
+    string CodeEmit::floatText( const float64 value )
+    {
+        utf8 arrBuffer[constant::buffer::kMax64]{};
+        if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", value ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
+            SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
+        return string( arrBuffer );
+    }
+
+    void CodeEmit::textTable( const string_view tableName, const vector<string>& listText )
+    {
+        StringBuilder<constant::buffer::kMax256> texts;
+        for ( const string& text : listText )
+        {
+            texts.append( texts.size() > 0 ? ", " : "" );
+            texts.append( quoted( text ) );
+        }
+        linef( "static constexpr const ::utf8* %#[] = { %# };", tableName, texts.view() );
+    }
+
+    string CodeEmit::flagExpr( const vector<string>& listFlag, const utf8* pFlagStruct )
+    {
+        if ( listFlag.empty() )
+            return string( "0u" );
+        StringBuilder<constant::buffer::kMax256> b;
+        for ( const string& flag : listFlag )
+        {
+            b.appendFormat( "%#%#::k%#", b.size() > 0 ? " | " : "", pFlagStruct, flag );
+        }
+        return b.toString();
+    }
+
+    string CodeEmit::enumeratorExpr( const string_view qualifiedEnumName, const string_view enumeratorName )
+    {
+        StringBuilder<constant::buffer::kMax128> b;
+        b.appendFormat( "%#::%#", qualifiedEnumName, enumeratorName );
+        return b.toString();
+    }
+
+    string CodeEmit::cellList( std::initializer_list<pair<string, string_view>> listCell )
+    {
+        size_t count = listCell.size();
+        while ( count > 0 && string_view( ( listCell.begin() + ( count - 1 ) )->first ) == ( listCell.begin() + ( count - 1 ) )->second )
+        {
+            --count;
+        }
+        StringBuilder<constant::buffer::kMax512> b;
+        for ( size_t index = 0; index < count; ++index )
+        {
+            b.append( index > 0 ? ", " : "" );
+            b.append( ( listCell.begin() + index )->first );
+        }
+        return b.toString();
+    }
+
+    void CodeEmit::writeIndent()
+    {
+        for ( uint8 indentIndex = 0; indentIndex < _indent; ++indentIndex )
+        {
+            _out.append( '\t' );
+        }
     }
 } // namespace sw
