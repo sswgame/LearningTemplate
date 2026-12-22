@@ -23,17 +23,6 @@
 - Content 파일 · 폴더 이름의 낱말을 `_` 로 나눈다(`framecomputerenderfeature` → `frame_compute.renderfeature…`). 붙여 쓴 이름을 `move-asset` 으로 바꾸고 린트 `assets` 로 막는다.
 - 결정성 표 `Config/Build/DeterministicSources.json` 을 없앤다: `-ffp-contract=off` 를 프로젝트 전체에 걸고 표 · 적용 함수 · 유니티 제외 · 관련 주석을 지운다. Release 프레임 시간을 전후로 재고 차이가 잡음보다 크면 되돌린다.
 
-## 00b. 폴더 · 이름 분류(사용자 지시 2026-12-23, 00a 갈래를 합친 바로 뒤)
-
-- `Source/Engine` 최상위 49 폴더를 성격별 분류 아래로 옮긴다(`move-source`, 층 번호는 그대로 하위 키로 적는다). `Test/Unit/Engine` · `Dev/Engine` 거울, `EngineLayers.toml` · `EditorLayers.toml` · `TargetFolders.json` · `[folderGuard]` 를 함께 바꾸고 Release 와 Server 를 빌드한다.
-  - `Base/`(그대로) · `System/`(CoreSubsystems→`System/Subsystem`, Config, Console, Module, Launch) · `Data/`(Serialization, Reflection, Content, Asset, Compression, Curve)
-  - `Platform/`(Window, Input, InputCore→`Platform/Input/Core`) · `Rendering/`(Graphics, GraphicsCore→`Rendering/Graphics/Core`, Renderer, Visual, VFX)
-  - `Animation/`(그대로, AnimationCore→`Animation/Core`, AnimationNotify→`Animation/Notify`) · `Audio/` · `UI/` · `Text/`(Text, Localization→`Text/Localization`)
-  - `World/`(Object, Scene, TileMap, Environment, SurfaceReaction→`World/Environment/SurfaceReaction`, Destruction, Navigation, Replay, Physics, Cloth→`World/Physics/Cloth`, Character)
-  - `Gameplay/`(Behavior, Dialogue, Sequencer, UserSettings) · `Diagnostics/`(Profiling, Observability, Telemetry, Automation) · `Net/`(Network, Server)
-- `Presentation/` 을 없애고 주인 폴더의 `Interface/` 로 나눈다: 오디오 창구 · 에셋 종류 → `Audio/Interface`, `IEngineRenderer` · `Instance*` · `DeviceChangeSequence` → `Rendering/Renderer/Interface`, UI 창구 · 뷰모델 · 레이어 · 보임 → `UI/Interface`. 서버는 `Audio` · `Renderer` · `UI` 를 접두어로 빼므로 `_serverExcludedEngineFolders` 가 `Interface/` 를 남기게 먼저 고친다.
-- 폴더 분류 린트: `Engine` 최상위에 분류 밖 폴더, 다른 폴더 이름에 `Core` · `Notify` 를 붙인 평행 폴더가 생기면 `folder-layout` 이 진다.
-- 폴더(2026-12-23 조사): `Core/GUID` → `Core/Hash`, `Core/Predefined/*.xxx` → 주인 폴더, `Dev/Tools/ModuleReload` → `Dev/Tools/Module`, `Editor/Panels/{AudioEvents,AudioGraph,AudioMixer}` → `Panels/Audio`, `MaterialGraph` → `Material`, `TileSet` → `TileMap`, `GameFramework/Runtime/Base/Presentation` → 쓰는 기능 폴더, 파일 1 개짜리 폴더(`Base/Grid` · `Base/Event` · `Gimmick/Traversal` · `Gameplay/Tutorial` · `Client/Ability`) → 이웃 폴더, 온라인 키트의 `Provider`/`HTTP`/`Store`/`Driver` 단계를 편다. `ITelemetryUploader.h` → `IUploader.h`, `LedgerTypes` → `LedgerTransferRequest`.
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
 - `615899a010` 기준(Release · D3D12, load 시나리오):
