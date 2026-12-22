@@ -510,7 +510,8 @@ namespace sw
 
     AudioPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
     {
-        if ( pMusic == nullptr )
+        // 코드로 만든 설명자도 파일과 같은 검사를 거친다 — 믹서 · 이벤트 라이브러리 입구와 같고, 오디오 스레드는 곡선에 키가 있다고 믿고 읽는다.
+        if ( pMusic == nullptr || ValidationContext::validateAndReport( *pMusic, "music" ) == false )
             return AudioPlayingID{};
         for ( const AudioMusicSegmentDef& segment : pMusic->_listSegment )
         {
@@ -835,16 +836,9 @@ namespace sw
     void AudioEngine::applySetEmitterParameter( const Command& command )
     {
         vector<EmitterParameter>& listParameter = _mapEmitter[command._emitterID]._listParameter;
-        bool                      bFound        = false;
-        for ( EmitterParameter& parameter : listParameter )
-        {
-            if ( parameter._name == command._name )
-            {
-                parameter._value = command._value;
-                bFound           = true;
-            }
-        }
-        if ( bFound == false )
+        if ( EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( listParameter, command._name ) )
+            pParameter->_value = command._value;
+        else
             listParameter.push_back( EmitterParameter{ command._name, command._value } );
     }
 
@@ -1242,7 +1236,7 @@ namespace sw
             {
                 for ( const AudioParameterMapping& mapping : pEvent->_listParameterMap )
                 {
-                    const float32 output = mapping._curve.evaluate( getParameterValue( slot._emitterID, mapping._parameter ) ).value_or( 0.0f );
+                    const float32 output = *mapping._curve.evaluate( getParameterValue( slot._emitterID, mapping._parameter ) ); // AudioEventLibrary 검사가 빈 곡선을 거절했다
                     switch ( mapping._target )
                     {
                         case AudioParameterTarget::Volume:
@@ -1839,11 +1833,8 @@ namespace sw
             const auto emitterIt = _mapEmitter.find( emitterID );
             if ( emitterIt != _mapEmitter.end() )
             {
-                for ( const EmitterParameter& parameter : emitterIt->second._listParameter )
-                {
-                    if ( parameter._name == name )
-                        return parameter._value;
-                }
+                if ( const EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( emitterIt->second._listParameter, name ) )
+                    return pParameter->_value;
             }
         }
         return getParameterValue( name );

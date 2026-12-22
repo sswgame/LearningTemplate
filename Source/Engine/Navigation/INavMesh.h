@@ -42,8 +42,6 @@ namespace sw
         vector<uint8> _bytes;
         int32         _tileX{ 0 };
         int32         _tileZ{ 0 };
-
-        bool isAt( int32 tileX, int32 tileZ ) const { return _tileX == tileX && _tileZ == tileZ; }
     };
 
     /** @brief 타일 격자의 형태입니다. 타일 (x, z) 는 XZ [원점 + (x, z) × 타일 크기, 원점 + (x + 1, z + 1) × 타일 크기) 를 덮습니다. */
@@ -55,6 +53,10 @@ namespace sw
         int32   _tileCountZ{ 0 };
 
         int32 getTileCount() const { return _tileCountX * _tileCountZ; }
+        /** @brief 타일 (x, z) 가 격자 안이면 true 입니다. */
+        bool containsTile( int32 tileX, int32 tileZ ) const { return 0 <= tileX && tileX < _tileCountX && 0 <= tileZ && tileZ < _tileCountZ; }
+        /** @brief 격자 안 타일의 (Z, X) 순 번호입니다. 타일 자리마다 값을 두는 배열의 첨자입니다. */
+        size_t getTileIndex( int32 tileX, int32 tileZ ) const { return static_cast<size_t>( tileZ ) * static_cast<size_t>( _tileCountX ) + static_cast<size_t>( tileX ); }
         /** @brief 타일 하나의 XZ 상자를 반환합니다(Y 는 @p minY 와 @p maxY 입니다). */
         AABB computeTileBounds( int32 tileX, int32 tileZ, float32 minY, float32 maxY ) const
         {

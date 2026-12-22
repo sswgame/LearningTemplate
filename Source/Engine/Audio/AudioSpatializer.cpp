@@ -41,7 +41,7 @@ namespace sw
             }
             case AudioAttenuationCurve::Custom:
             {
-                return AudioMath::dbToLinear( _customCurve.evaluate( distance ).value_or( 0.0f ) );
+                return AudioMath::dbToLinear( *_customCurve.evaluate( distance ) ); // AudioMixerDef 검사가 빈 Custom 곡선을 거절했다
             }
         }
         return 1.0f;

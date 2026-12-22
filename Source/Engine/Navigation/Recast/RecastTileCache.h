@@ -59,7 +59,7 @@ namespace sw
          * @return 묶음이 깨졌거나 캐시 · 내비메시가 거절하면 오류를 남기고 false 입니다. 이때 그 자리는 옛 묶음으로 다시 지어 둔다(새 묶음의 앞 층이 반쯤 남지 않는다).
          */
         [[nodiscard]] bool installPack( const NavTileData& pack, dtNavMesh& navMesh );
-        /** @brief 끼운 층 묶음을 모두 베껴 냅니다(쿠킹). */
+        /** @brief 끼운 층 묶음을 (Z, X) 순으로 모두 베껴 냅니다(쿠킹). */
         void collectPacks( vector<NavTileData>& outListPack ) const;
 
         /** @brief 장애물을 넣습니다(다음 `update` 가 닿은 타일을 다시 짓는다). 캐시가 가득하면 오류를 남기고 0 입니다. */
@@ -80,6 +80,7 @@ namespace sw
         struct Parts;
         unique_ptr<Parts>   _pParts;     ///< 할당기 · 압축기 · 메시 처리기(라이브러리 타입 — .cpp 에만 있다)
         dtTileCache*        _pTileCache; ///< 층과 장애물
-        vector<NavTileData> _listPack;   ///< 끼운 층 묶음(쿠킹 · 메시 처리기의 링크 찾기)
+        vector<NavTileData> _listPack;   ///< 타일 자리(`NavTileGrid::getTileIndex`)마다 끼운 층 묶음. 바이트가 비면 없다(쿠킹 · 메시 처리기의 링크 찾기)
+        NavTileGrid         _grid;       ///< `_listPack` 의 첨자 격자
     };
 } // namespace sw

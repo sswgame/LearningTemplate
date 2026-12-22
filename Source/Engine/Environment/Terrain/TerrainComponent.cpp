@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -22,6 +23,8 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
+#include "Engine/Navigation/NavMeshGeometry.h"
+#include "Engine/Navigation/Scene/NavGeometryContributorRegistry.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -32,6 +35,8 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {
@@ -175,6 +180,22 @@ namespace sw
                     Mesh::weldTriangleList( listTriangleVertex, outBuild._listVertex, outBuild._listIndex );
                 }
             };
+
+            /**
+             * @brief 지형 높이장을 내비메시 베이크 기하로 냅니다. 구멍 셀은 걷지 않는다(언리얼 `ALandscape` 의 내비 기하 · 유니티 NavMeshSurface 의 Terrain 모으기).
+             * @details 지형은 메시 컴포넌트 · 강체가 아니라 인스턴스 배치로 그려 기하 모으기가 스스로는 모른다.
+             */
+            static void contributeNavGeometry( const Component& component, uint8 area, NavMeshGeometry& outGeometry )
+            {
+                const TerrainHeightfield& heightfield = static_cast<const TerrainComponent&>( component ).getHeightfield();
+                if ( heightfield.isValid() == false )
+                    return;
+                const vector<uint8>& listHoleCell = heightfield.getHoleCells();
+                const bool           bAdded       = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
+                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
+                if ( bAdded == false )
+                    NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "terrain heightfield" );
+            }
         };
     } // namespace
 } // namespace sw
@@ -1133,4 +1154,6 @@ namespace sw
         }
         return signature;
     }
+
+    SW_NAV_GEOMETRY_CONTRIBUTOR( TerrainComponent, &TerrainComponentInternal::contributeNavGeometry )
 } // namespace sw

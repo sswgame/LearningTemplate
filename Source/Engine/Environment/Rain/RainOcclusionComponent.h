@@ -29,10 +29,7 @@ namespace sw
         RainOcclusionComponent();
         ~RainOcclusionComponent() override = default;
 
-        /** @brief 지금 값입니다(해상도는 0 — 품질이 채운다). */
-        RainOcclusionSettings makeSettings() const;
-
-        /** @brief @p manager 의 켜진 비 가림(씬에 하나)입니다. 없거나 둘 이상이면(오류) 기본값을 쓰고 false 입니다. 읽기만 합니다. */
+        /** @brief @p manager 의 켜진 비 가림(씬에 하나)입니다(해상도는 0 — 품질이 채운다). 없거나 둘 이상이면(오류) 기본값을 쓰고 false 입니다. 읽기만 합니다. */
         [[nodiscard]] static bool findRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings );
 
     private:

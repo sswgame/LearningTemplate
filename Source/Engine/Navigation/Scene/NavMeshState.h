@@ -1,6 +1,6 @@
 /**
  * @file NavMeshState.h
- * @brief 씬 내비게이션이 에이전트 종류마다 갖는 상태(`NavMeshState`), 타일 하나를 워커에서 다시 베이크하는 일(`NavTileBakeJob`), 조각들이 함께 쓰는 판정(`NavMeshState`)입니다.
+ * @brief 씬 내비게이션이 에이전트 종류마다 갖는 상태와 조각들이 함께 쓰는 판정(`NavMeshState`), 타일 하나를 워커에서 다시 베이크하는 일(`NavTileBakeJob`)입니다.
  * @details `SceneNavigationSubsystem` 과 그 조각(`NavTileRebaker` · `NavAgentCrowdSync` · `NavDebugView`)이 함께 읽는 내부 헤더입니다.
  *          공개 헤더 `SceneNavigationSubsystem.h` 는 앞 선언만 쓰므로 이 헤더를 퍼뜨리지 않습니다.
  */

@@ -519,10 +519,9 @@ namespace sw
     {
         using Internal = RecastNavMeshInternal;
         outTile._bytes.clear();
-        outTile._tileX         = tileX;
-        outTile._tileZ         = tileZ;
-        const bool bInsideGrid = 0 <= tileX && tileX < _grid._tileCountX && 0 <= tileZ && tileZ < _grid._tileCountZ;
-        if ( _pNavMesh == nullptr || bInsideGrid == false )
+        outTile._tileX = tileX;
+        outTile._tileZ = tileZ;
+        if ( _pNavMesh == nullptr || _grid.containsTile( tileX, tileZ ) == false )
             return false;
         // 장애물 캐시는 장애물을 층에 베이크하지 않는다(층이 정적 몫이라 장애물이 움직이면 낡는다) — 장애물은 `addCacheObstacle` 로 넣는다.
         const bool bCacheWithObstacleVolumes = _pTileCache != nullptr && pExtraVolume != nullptr && pExtraVolume->empty() == false;
@@ -556,10 +555,7 @@ namespace sw
 
     bool RecastNavMesh::replaceTile( const NavTileData& tile )
     {
-        if ( _pNavMesh == nullptr )
-            return false;
-        const bool bInsideGrid = 0 <= tile._tileX && tile._tileX < _grid._tileCountX && 0 <= tile._tileZ && tile._tileZ < _grid._tileCountZ;
-        if ( bInsideGrid == false )
+        if ( _pNavMesh == nullptr || _grid.containsTile( tile._tileX, tile._tileZ ) == false )
             return false;
         if ( _pTileCache != nullptr )
         {

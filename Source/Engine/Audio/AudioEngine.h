@@ -187,7 +187,7 @@ namespace sw
 
         /**
          * @brief 적응형 음악을 시작합니다. 시작 구간부터 재생하고, 재생 중인 음악은 @p fadeSeconds 동안 줄입니다. 레이어 클립의 디코드를 요청해 둡니다.
-         * @return 음악의 재생 id 입니다. 구간이 바뀌어도 같습니다. 설명자가 nullptr 이면 0 을 반환합니다.
+         * @return 음악의 재생 id 입니다. 구간이 바뀌어도 같습니다. 설명자가 nullptr 이거나 검사(`AudioMusicDef::validate`)를 통과하지 못하면 0 을 반환합니다.
          */
         AudioPlayingID startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds );
         /** @brief 구간을 바꿉니다. 전환 규칙의 맞춤 지점(박, 마디, 구간 끝)에서 샘플 단위로 바꾸고 스팅어를 냅니다. 같은 구간이면 아무것도 하지 않습니다. */
@@ -417,7 +417,7 @@ namespace sw
         void applyCommands();
         /** @brief 명령 하나를 적용합니다. */
         void applyCommand( Command& command );
-        /** @brief 클립 재생 명령으로 보이스를 잡고 클립 불러오기를 시작합니다. 보이스가 없으면 경고하고 버립니다. */
+        /** @brief 클립 재생 명령으로 보이스를 잡고 클립 불러오기를 시작합니다. 보이스가 없으면 버립니다(버린 수는 발행 상태의 통계에 센다). */
         void applyPlayClip( const Command& command );
         /** @brief 게임 일시정지가 버스 @p busIndex 의 소리를 세웠는가입니다(오디오 스레드). */
         bool isBusHeldByGamePause( uint32 busIndex ) const;

@@ -217,7 +217,7 @@ namespace sw
 
     void AudioEventLibrary::validate( ValidationContext& context ) const
     {
-        (void)AudioMixerDef::validateAttenuations( _listAttenuation, context );
+        AudioMixerDef::validateAttenuations( _listAttenuation, context );
         for ( size_t parameterIndex = 0; parameterIndex < _listParameter.size(); ++parameterIndex )
         {
             const AudioParameterDef& parameter = _listParameter[parameterIndex];
