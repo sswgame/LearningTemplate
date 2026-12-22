@@ -15,8 +15,6 @@
 namespace sw
 {
     struct CharacterCommand2D;
-
-    class ValidationContext;
 } // namespace sw
 
 namespace sw

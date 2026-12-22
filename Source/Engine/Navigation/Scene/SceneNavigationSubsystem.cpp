@@ -114,6 +114,40 @@ namespace sw
                 return MeshVertex::make( position, float3{ 0.0f, 1.0f, 0.0f }, float2{}, color );
             }
 
+            /** @brief @p bWanted 면 @p handle 의 보기 오브젝트를 (없으면 세워) 원점에 맞추고 그 메시 컴포넌트를, 아니면 지우고 nullptr 를 냅니다. */
+            static MeshComponent* syncViewMesh( GameObjectManager& manager, GameObjectHandle& handle, const hashed_string& name, bool bWanted )
+            {
+                GameObject* pView = manager.resolveGameObject( handle );
+                if ( bWanted == false )
+                {
+                    if ( pView != nullptr )
+                        manager.destroyGameObject( pView );
+                    handle = GameObjectHandle{};
+                    return nullptr;
+                }
+                if ( pView == nullptr )
+                {
+                    pView = manager.createGameObject( name );
+                    pView->setTransient( true ); // 세운 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
+                    // 수정자를 메시보다 먼저 단다 — 뒤에 달면 상자 있는 메시의 타일을 다시 베이크하고, 베이크가 이 보기를 다시 만들어 고리가 된다.
+                    pView->addComponent<NavMeshModifierComponent>()->setIgnoreFromBuild( true );
+                    (void)pView->addComponent<MeshComponent>();
+                    handle = pView->getHandle();
+                }
+                MeshComponent* pMeshComponent = pView->getComponent<MeshComponent>();
+                // 정점은 내비메시의 절대 자리이고 오브젝트가 (절대 0 의 로컬 자리)에 선다 — 원점을 옮기면 루트와 함께 옮겨진다.
+                if ( pMeshComponent != nullptr )
+                    pMeshComponent->setLocalPosition( manager.getWorldOrigin().toLocal( float3{} ) );
+                return pMeshComponent;
+            }
+
+            static void setViewMesh( MeshComponent& component, vector<MeshVertex>&& listVertex )
+            {
+                shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+                mesh->setVertices( std::move( listVertex ) );
+                component.setMesh( std::move( mesh ) );
+            }
+
             /** @brief 두 점을 잇는 폭 0.12 m 띠(위를 보는 사각형 둘 — 양면)를 더합니다. */
             static void appendRibbon( const float3& from, const float3& to, const float4& color, vector<MeshVertex>& outListVertex )
             {
@@ -409,8 +443,7 @@ namespace sw
         // 표면이 없어 실패로 둔 종류는 나중에 온 표면(스트리밍 셀 · 스폰한 프리팹)이 맡으면 다시 마련한다(언리얼도 경계 볼륨이 들어오면 다시 짓는다).
         if ( _listFailedAgentType.empty() == false )
         {
-            const NavAgentTypeDef* pDefault    = getSettings().findAgentType( hashed_string{} );
-            const hashed_string    defaultName = pDefault != nullptr ? pDefault->_name : hashed_string{};
+            const hashed_string defaultName = getSettings().getDefaultAgentTypeName();
             (void)VectorUtil::removeIf( _listFailedAgentType, [pSurface, &defaultName]( const hashed_string& failed )
             { return pSurface->supportsAgentType( failed, defaultName ); } );
         }
@@ -574,9 +607,7 @@ namespace sw
 
     const NavMeshSurfaceComponent* SceneNavigationSubsystem::findSurface( const hashed_string& agentType )
     {
-        const NavMeshSettings& settings    = getSettings();
-        const NavAgentTypeDef* pDefault    = settings.findAgentType( hashed_string{} );
-        const hashed_string    defaultName = pDefault != nullptr ? pDefault->_name : hashed_string{};
+        const hashed_string defaultName = getSettings().getDefaultAgentTypeName();
         for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
         {
             if ( pSurface->isActiveInHierarchy() && pSurface->supportsAgentType( agentType, defaultName ) )
@@ -1376,8 +1407,8 @@ namespace sw
     {
         if ( _bCrowdUpdateLaunched == SW_FALSE )
             return;
+        waitCrowdUpdates(); // 워커를 기다린 시간(`GT.Navigation.waitCrowd`)은 아래 쓰기 구간에 넣지 않는다
         SW_PROFILE_SCOPE( "GT.Navigation.writeAgents" );
-        waitCrowdUpdates();
         _bCrowdUpdateLaunched = SW_FALSE;
         _listAgentTransformWrite.clear();
         _listWrittenAgent.clear();
@@ -1500,60 +1531,60 @@ namespace sw
     void NavDebugView::updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                         const vector<NavMeshAgentComponent*>& listAgent )
     {
-        using Internal      = SceneNavigationSubsystemInternal;
-        GameObject* pView   = manager.resolveGameObject( _viewObject );
-        const bool  bWanted = bShown && listRuntime.empty() == false;
-        if ( bWanted == false )
+        using Internal             = SceneNavigationSubsystemInternal;
+        const WorldOrigin& origin  = manager.getWorldOrigin();
+        const bool         bWanted = bShown && listRuntime.empty() == false;
+
+        // 걷는 면은 내비메시 판이 바뀐 때만 다시 짓는다(프레임마다 지으면 타일 전체를 모아 다시 올린다. 언리얼도 바뀐 때만 짓는다).
+        vector<BuiltRevision> listRevision;
+        if ( bWanted )
         {
-            if ( pView != nullptr )
-                manager.destroyGameObject( pView );
-            _viewObject = GameObjectHandle{};
-            return;
-        }
-        if ( pView == nullptr )
-        {
-            pView = manager.createGameObject( hashed_string( "NavMeshDebugView" ) );
-            pView->setTransient( true ); // 세운 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
-            // 수정자를 메시보다 먼저 단다 — 뒤에 달면 상자 있는 메시의 타일을 다시 베이크하고, 베이크가 이 보기를 다시 만들어 고리가 된다.
-            pView->addComponent<NavMeshModifierComponent>()->setIgnoreFromBuild( true );
-            (void)pView->addComponent<MeshComponent>();
-            _viewObject = pView->getHandle();
-        }
-        MeshComponent* pMeshComponent = pView->getComponent<MeshComponent>();
-        if ( pMeshComponent == nullptr )
-            return;
-        // 정점은 내비메시의 절대 자리이고 오브젝트가 (절대 0 의 로컬 자리)에 선다 — 원점을 옮기면 루트와 함께 옮겨진다.
-        const WorldOrigin& origin = manager.getWorldOrigin();
-        pMeshComponent->setLocalPosition( origin.toLocal( float3{} ) );
-        vector<MeshVertex> listVertex;
-        vector<float3>     listCorner;
-        vector<uint8>      listArea;
-        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
-        {
-            pRuntime->_pNavMesh->collectDebugTriangles( listCorner, listArea );
-            for ( size_t triangleIndex = 0; triangleIndex < listArea.size(); ++triangleIndex )
+            for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
             {
-                const float4 color = Internal::makeAreaColor( listArea[triangleIndex], triangleIndex );
-                for ( uint32 corner = 0; corner < 3; ++corner )
-                {
-                    listVertex.push_back( Internal::makeVertex( listCorner[triangleIndex * 3 + corner] + float3{ 0.0f, Internal::kViewLift, 0.0f }, color ) );
-                }
+                listRevision.push_back( BuiltRevision{ pRuntime->_pNavMesh.get(), pRuntime->_pNavMesh->getRevision() } );
             }
         }
-        // 에이전트 경로 띠 — 자리 → 다음 모퉁이 → 목적지.
-        const float4 pathColor{ 1.0f, 0.55f, 0.05f, 1.0f };
-        for ( const NavMeshAgentComponent* pAgent : listAgent )
+        const bool     bSurfaceStale = manager.resolveGameObject( _surfaceObject ) == nullptr || listRevision != _listSurfaceRevision;
+        MeshComponent* pSurface      = Internal::syncViewMesh( manager, _surfaceObject, hashed_string( "NavMeshDebugView" ), bWanted );
+        _listSurfaceRevision         = std::move( listRevision );
+        if ( pSurface != nullptr && bSurfaceStale )
         {
-            const bool bNotFollowingPath = pAgent->_crowdAgentID == NavCrowdAgentID{} || pAgent->_bHasDestination == SW_FALSE ||
-                                           pAgent->_moveStatus != NavMoveStatus::Moving;
-            if ( bNotFollowingPath )
-                continue;
-            const float3 corner = origin.toAbsolute( pAgent->_nextCorner );
-            Internal::appendRibbon( origin.toAbsolute( pAgent->_agentPosition ), corner, pathColor, listVertex );
-            Internal::appendRibbon( corner, origin.toAbsolute( pAgent->_destination ), pathColor, listVertex );
+            vector<MeshVertex> listVertex;
+            vector<float3>     listCorner;
+            vector<uint8>      listArea;
+            for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
+            {
+                pRuntime->_pNavMesh->collectDebugTriangles( listCorner, listArea );
+                for ( size_t triangleIndex = 0; triangleIndex < listArea.size(); ++triangleIndex )
+                {
+                    const float4 color = Internal::makeAreaColor( listArea[triangleIndex], triangleIndex );
+                    for ( uint32 corner = 0; corner < 3; ++corner )
+                    {
+                        listVertex.push_back( Internal::makeVertex( listCorner[triangleIndex * 3 + corner] + float3{ 0.0f, Internal::kViewLift, 0.0f }, color ) );
+                    }
+                }
+            }
+            Internal::setViewMesh( *pSurface, std::move( listVertex ) );
         }
-        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setVertices( std::move( listVertex ) );
-        pMeshComponent->setMesh( std::move( mesh ) );
+
+        // 에이전트 경로 띠 — 자리 → 다음 모퉁이 → 목적지. 움직이므로 프레임마다 짓는다.
+        vector<MeshVertex> listPathVertex;
+        const float4       pathColor{ 1.0f, 0.55f, 0.05f, 1.0f };
+        if ( bWanted )
+        {
+            for ( const NavMeshAgentComponent* pAgent : listAgent )
+            {
+                const bool bNotFollowingPath = pAgent->_crowdAgentID == NavCrowdAgentID{} || pAgent->_bHasDestination == SW_FALSE ||
+                                               pAgent->_moveStatus != NavMoveStatus::Moving;
+                if ( bNotFollowingPath )
+                    continue;
+                const float3 corner = origin.toAbsolute( pAgent->_nextCorner );
+                Internal::appendRibbon( origin.toAbsolute( pAgent->_agentPosition ), corner, pathColor, listPathVertex );
+                Internal::appendRibbon( corner, origin.toAbsolute( pAgent->_destination ), pathColor, listPathVertex );
+            }
+        }
+        MeshComponent* pPath = Internal::syncViewMesh( manager, _pathObject, hashed_string( "NavMeshDebugPathView" ), listPathVertex.empty() == false );
+        if ( pPath != nullptr )
+            Internal::setViewMesh( *pPath, std::move( listPathVertex ) );
     }
 } // namespace sw

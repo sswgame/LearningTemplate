@@ -52,8 +52,8 @@ namespace sw
                 return isFiniteValue( wheel._position ) && bSize && bSuspension && bControl;
             }
 
-            /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침. 틀리면 오류를 남기고 false 입니다. */
-            static bool validateSkinning( const PhysicsSoftBodyDesc& desc )
+            /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침(@p listPinned 는 정점마다의 고정 표시). 틀리면 오류를 남기고 false 입니다. */
+            static bool validateSkinning( const PhysicsSoftBodyDesc& desc, span<const uint8> listPinned )
             {
                 if ( desc._listSkinnedVertex.empty() )
                     return true;
@@ -61,13 +61,6 @@ namespace sw
                 {
                     SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertices", "Soft body has %# skinned vertices but no inverse bind matrices", desc._listSkinnedVertex.size() );
                     return false;
-                }
-                // 스킨 정점마다 고정 정점 목록을 훑지 않는다(스킨 정점 수 × 고정 정점 수) — 정점마다 고정 표시 하나. 고정 정점의 범위는 `validate` 가 먼저 본다.
-                vector<uint8> listPinned( desc._listVertex.size(), SW_FALSE );
-                for ( const uint32 vertexIndex : desc._listPinnedVertex )
-                {
-                    if ( vertexIndex < listPinned.size() )
-                        listPinned[vertexIndex] = SW_TRUE;
                 }
                 for ( const PhysicsSoftBodySkinnedVertex& skinned : desc._listSkinnedVertex )
                 {
@@ -164,7 +157,7 @@ namespace sw
             }
             listPinned[vertexIndex] = SW_TRUE;
         }
-        if ( PhysicsDescInternal::validateSkinning( *this ) == false )
+        if ( PhysicsDescInternal::validateSkinning( *this, span<const uint8>{ listPinned.data(), listPinned.size() } ) == false )
             return false;
         for ( size_t index = 0; index < _listTriangleIndex.size(); index += 3 )
         {

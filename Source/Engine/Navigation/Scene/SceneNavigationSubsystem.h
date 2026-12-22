@@ -84,8 +84,8 @@ namespace sw
         static void drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                const vector<NavMeshObstacleComponent*>& listObstacle, const vector<NavMeshAgentComponent*>& listAgent );
         /**
-         * @brief @p bShown 이고 내비메시가 있으면 걷는 면(영역 색 · 폴리곤마다 명암)과 에이전트 경로 띠를 메시 하나로 지어
-         *        씬의 오브젝트(베이크에서 빠진다)에 걸고, 아니면 그 오브젝트를 지웁니다.
+         * @brief @p bShown 이고 내비메시가 있으면 걷는 면(영역 색 · 폴리곤마다 명암 — 내비메시 판이 바뀐 때만 다시 짓는다)과 에이전트 경로 띠를
+         *        메시 하나씩으로 지어 씬의 오브젝트(베이크에서 빠진다)에 걸고, 아니면 그 오브젝트를 지웁니다.
          */
         void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime,
                               const vector<NavMeshAgentComponent*>& listAgent );
@@ -96,7 +96,20 @@ namespace sw
                                       const vector<NavMeshAgentComponent*>& listAgent );
 
     private:
-        GameObjectHandle _viewObject; ///< `updateSolidView` 가 세운 오브젝트
+        /** @brief 걷는 면 메시를 지은 내비메시와 그 판(`INavMesh::getRevision`)입니다. */
+        struct BuiltRevision
+        {
+            const INavMesh* _pNavMesh;
+            uint32          _revision;
+
+            bool operator!=( const BuiltRevision& other ) const { return _pNavMesh != other._pNavMesh || _revision != other._revision; }
+            bool operator==( const BuiltRevision& other ) const { return ( *this != other ) == false; }
+        };
+
+    private:
+        vector<BuiltRevision> _listSurfaceRevision; ///< 걷는 면을 지은 때의 판
+        GameObjectHandle      _surfaceObject;       ///< 걷는 면 오브젝트
+        GameObjectHandle      _pathObject;          ///< 경로 띠 오브젝트
     };
 
     /**
@@ -325,7 +338,7 @@ namespace sw
         /** @brief @p flags(`NavDebugDrawFlag`)의 것을 선으로 냅니다. */
         void drawDebug( IPhysicsDebugRenderer& renderer, uint32 flags ) const;
         /**
-         * @brief @p bShown 이면 걷는 면(영역 색 · 폴리곤마다 명암)과 에이전트 경로 띠를 메시 하나로 지어 씬의 오브젝트(`NavMeshDebugView` — 베이크에서 빠진다)에 걸고,
+         * @brief @p bShown 이면 걷는 면(영역 색 · 폴리곤마다 명암)과 에이전트 경로 띠를 메시로 지어 씬의 오브젝트(`NavMeshDebugView` · `NavMeshDebugPathView` — 베이크에서 빠진다)에 걸고,
          *        아니면 그 오브젝트를 지웁니다. 게임 스레드, 씬 틱 밖에서 부릅니다(디버그 HUD 범주 `navsurface`).
          */
         void updateDebugView( bool bShown );

@@ -18,11 +18,6 @@
 
 namespace sw
 {
-    class ValidationContext;
-} // namespace sw
-
-namespace sw
-{
     /**
      * @struct BoxCollider2DShape
      * @brief 2D 박스 콜라이더의 월드 상자 하나입니다 — 중심, 회전을 든 두 단위 축, 축마다 월드 반 크기. 판정(점 · 상자 · 겹침 · 쓸기)과 Box2D 바디가 같은 값을 쓴다.

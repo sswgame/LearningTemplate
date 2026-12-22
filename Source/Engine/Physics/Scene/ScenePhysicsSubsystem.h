@@ -212,6 +212,24 @@ namespace sw
         IPhysicsScene3D* findScene3D() const { return _pScene3D.get(); }
         /** @brief 2D 씬이 이미 있으면 그것을, 없으면 nullptr 입니다. */
         IPhysicsScene2D* findScene2D() const { return _pScene2D.get(); }
+        /** @brief 차원 @p TDimension 의 씬입니다(`getScene3D` · `getScene2D`). 두 차원이 함께 쓰는 템플릿 코드가 부릅니다. */
+        template <typename TDimension>
+        typename TDimension::Scene* getScene()
+        {
+            if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
+                return getScene3D();
+            else
+                return getScene2D();
+        }
+        /** @brief 차원 @p TDimension 의 씬이 이미 있으면 그것을, 없으면 nullptr 입니다. */
+        template <typename TDimension>
+        typename TDimension::Scene* findScene() const
+        {
+            if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
+                return findScene3D();
+            else
+                return findScene2D();
+        }
         /**
          * @brief 등록된 컴포넌트의 3D 정적 바디(`PhysicsComponent::appendStaticBodies3D`)만 담은 새 3D 씬을 만듭니다. 플레이 씬(`getScene3D`)과 따로이고 편집 중에도 됩니다.
          * @details 오프라인 베이크(라이트 프로브)의 가림 씬이다 — 바디는 시작 뒤에만 생기므로 편집 중에는 플레이 씬이 없고, 있더라도 움직이는 바디가 섞인다.

@@ -21,7 +21,6 @@
 namespace sw
 {
     class RigidBodyComponent;
-    class ValidationContext;
 
     /**
      * @class RigidBodySocketPhysics

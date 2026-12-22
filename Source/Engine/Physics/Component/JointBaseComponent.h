@@ -59,12 +59,6 @@ namespace sw
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체 @p TBody 입니다. 없거나 월드에 이으면 nullptr 입니다. */
         template <typename TBody>
         const TBody* findConnectedBody() const;
-        /** @brief 이미 있는 차원 씬입니다(만들지 않는다). */
-        template <typename TDimension>
-        static typename TDimension::Scene* findScene( const ScenePhysicsSubsystem& physics );
-        /** @brief 차원 씬입니다. 처음 부르면 만듭니다. */
-        template <typename TDimension>
-        static typename TDimension::Scene* getScene( ScenePhysicsSubsystem& physics );
 
     private:
         PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Cone (swing-twist, 3D only), Distance or Slider" )

@@ -149,6 +149,12 @@ namespace sw
 
         /** @brief 이름의 에이전트 종류입니다. 이름이 비면 기본 종류입니다. 없으면 nullptr 입니다. */
         const NavAgentTypeDef* findAgentType( const hashed_string& name ) const;
+        /** @brief 이름 없는 에이전트 · 표면이 쓰는 기본 종류의 이름입니다. 표가 비었으면 빈 이름입니다. */
+        hashed_string getDefaultAgentTypeName() const
+        {
+            const NavAgentTypeDef* pDefault = findAgentType( hashed_string{} );
+            return pDefault != nullptr ? pDefault->_name : hashed_string{};
+        }
         /** @brief 이름의 영역 번호입니다. */
         [[nodiscard]] optional<uint8> findAreaIndex( const hashed_string& name ) const;
         /** @brief 테이블의 영역 비용으로 채운 기본 필터를 반환합니다. */

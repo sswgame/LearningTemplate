@@ -189,10 +189,9 @@ namespace sw
                 {
                 }
 
-                bool ShouldCollideLocked( const JPH::Body& body ) const override
-                {
-                    return body.IsSensor() == false && ( body.IsKinematic() == false || _scene.isCharacterInnerBody( PhysicsBodyHandle::fromPacked( body.GetUserData() ) ) == false );
-                }
+                // 속 바디는 번호만 보고 잠그기 전에 버린다(Jolt `NarrowPhaseQuery` 는 이것이 false 면 바디를 잠그지 않는다) — 무리에서는 질의마다 이웃 속 바디가 다 걸린다.
+                bool ShouldCollide( const JPH::BodyID& bodyID ) const override { return _scene.isCharacterInnerBody( bodyID ) == false; }
+                bool ShouldCollideLocked( const JPH::Body& body ) const override { return body.IsSensor() == false; }
 
             private:
                 const JoltPhysicsScene& _scene;
@@ -592,12 +591,8 @@ namespace sw
         { IPhysicsDebugRenderer::drawBody( renderer, *this, PhysicsBodyHandle::fromSlot( slot ) ); } );
         _characters.forEachHandle( [&]( SlotHandle, const CharacterRecord& record )
         {
-            PhysicsShapeDesc3D capsule;
-            capsule._type       = PhysicsShapeType3D::Capsule;
-            capsule._radius     = record._desc._radius;
-            capsule._halfHeight = record._desc._halfHeight;
-            const float3 center = record._state._position + float3{ 0.0f, record._desc._halfHeight + record._desc._radius, 0.0f };
-            IPhysicsDebugRenderer::drawShape3D( renderer, capsule, center, quaternion{}, float4{ 0.9f, 0.4f, 1.0f, 1.0f } );
+            IPhysicsDebugRenderer::drawShape3D( renderer, makeCharacterShapeDesc( record._desc._radius, record._desc._halfHeight ), record._state._position, quaternion{},
+                                                float4{ 0.9f, 0.4f, 1.0f, 1.0f } );
         } );
         _softBodies.drawDebug( renderer );
     }
@@ -1350,9 +1345,12 @@ namespace sw
         if ( pEntry == nullptr )
             return;
         JPH::CharacterVirtual& mirror = *pEntry->_pMirror;
+        mirror.SetLinearVelocity( character.GetLinearVelocity() );
+        // 서 있는 캐릭터는 격자 상자가 그대로다 — 다시 셈하지 않는다(셰이프는 `commitShape` 가 따로 맞춘다).
+        if ( mirror.GetPosition() == character.GetPosition() && mirror.GetRotation() == character.GetRotation() )
+            return;
         mirror.SetPosition( character.GetPosition() );
         mirror.SetRotation( character.GetRotation() );
-        mirror.SetLinearVelocity( character.GetLinearVelocity() );
         refreshGrid( *pEntry );
     }
 
@@ -1890,7 +1888,7 @@ namespace sw
         io.remainingBytes( _systemBytes );
     }
 
-    bool JoltPhysicsScene::saveValidSimulationState( vector<uint8>& outBytes ) const
+    bool JoltPhysicsScene::saveSimulationState( vector<uint8>& outBytes ) const
     {
         using Internal = JoltPhysicsSceneInternal;
         outBytes.clear();
@@ -1981,7 +1979,7 @@ namespace sw
         return true;
     }
 
-    bool JoltPhysicsScene::restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
+    bool JoltPhysicsScene::restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
     {
         SavedSimulationState state;
         Archive              archive( bytes.data(), bytes.size() );
@@ -2816,11 +2814,16 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return;
         // 순간이동(`setCharacterPosition`)이 `_groundBody` 를 비우므로, 옮긴 직후 한 스텝은 옛 바닥의 속도를 싣지 않는다.
-        if ( record._state._groundBody.isValid() && virtualCharacter.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround )
+        // 정적 바닥의 속도는 늘 0 이라 읽지 않는다 — 읽으면 캐릭터마다 바디 잠금 둘이다.
+        const BodyRecord* const pGround       = findBody( record._state._groundBody );
+        const bool              bStaticGround = pGround != nullptr && pGround->_type == PhysicsBodyType::Static;
+        const bool              bCanCarry     = bStaticGround == false && record._state._groundBody.isValid();
+        if ( bCanCarry && virtualCharacter.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround )
         {
             virtualCharacter.UpdateGroundVelocity();
             record._carriedVelocity = JoltUtil::toEngine( virtualCharacter.GetGroundVelocity() );
-            record._groundYawRate   = _system.GetBodyInterface().GetAngularVelocity( virtualCharacter.GetGroundBodyID() ).GetY();
+            // 청크가 도는 동안의 쓰기는 속 바디 옮기기뿐이고 속 바디는 바닥이 되지 않는다(`CharacterBodyFilter`) — 잠그지 않고 읽는다.
+            record._groundYawRate = _system.GetBodyInterfaceNoLock().GetAngularVelocity( virtualCharacter.GetGroundBodyID() ).GetY();
         }
         record._movedVelocity = velocity + record._carriedVelocity;
         virtualCharacter.SetLinearVelocity( JoltUtil::toJolt( record._movedVelocity ) );
@@ -2842,7 +2845,8 @@ namespace sw
         {
             // 닿은 동적 바디를 민다 — Jolt 5.6.0 `CharacterVirtual::HandleContact` 의 셈 그대로(속도 차를 감쇠, 겹침을 덜고, 힘 상한으로 자르고, 아래로는 밀지 않는다).
             // 원본과 다른 곳 하나: 해석 중 닿는 순간의 속도 대신 이동 뒤 접촉 · 이번 이동에 준 속도로 셈한다 — 청크 사이 바디 쓰기를 끝으로 미뤄 차례를 고정하려는 것이다.
-            JPH::BodyInterface& bodyInterface = _system.GetBodyInterface();
+            // 게임 스레드, 청크가 모두 끝난 뒤(스텝 밖)라 바디를 고치는 쪽이 여기뿐이다 — 잠그지 않는 창구를 쓴다(`readBodyStates` 와 같은 계약).
+            JPH::BodyInterface& bodyInterface = _system.GetBodyInterfaceNoLock();
             const JPH::Vec3     up            = virtualCharacter.GetUp();
             const JPH::Vec3     movedVelocity = JoltUtil::toJolt( record._movedVelocity );
             const float32       maxImpulse    = virtualCharacter.GetMaxStrength() * deltaTime;
@@ -2858,7 +2862,7 @@ namespace sw
                     continue; // 떨어지는 중이다
                 JPH::Vec3 worldImpulse = JPH::Vec3::sZero();
                 {
-                    const JPH::BodyLockRead lock{ _system.GetBodyLockInterface(), contact.mBodyB };
+                    const JPH::BodyLockRead lock{ _system.GetBodyLockInterfaceNoLock(), contact.mBodyB };
                     // Jolt 는 접촉 때 본 운동 종류를 믿는다 — 여기는 이동 뒤라 그 사이 바뀌었을 수 있어 다시 본다(`GetInverseMass` 는 동적만 된다).
                     if ( lock.SucceededAndIsInBroadPhase() == false || lock.GetBody().IsDynamic() == false )
                         continue;
@@ -2922,17 +2926,24 @@ namespace sw
         const uint32 count = static_cast<uint32>( _listCharacterMoveJob.size() );
         if ( count == 0 )
             return;
+        SW_PROFILE_COUNT( "Physics.Character.moved", count );
         _characterMoveDeltaTime  = deltaTime;
         _characterMoveChunkCount = MathUtil::min( _settings._characterChunkCount, count );
         while ( _listCharacterChunkAllocator.size() < _characterMoveChunkCount )
         {
             _listCharacterChunkAllocator.push_back( make_unique<JoltTempAllocator>( _settings._characterChunkTempBytes ) );
         }
-        engine::parallelFor( _characterMoveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
-                             SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltPhysicsScene::runCharacterChunks, this ) );
-        for ( const CharacterMoveJob& job : _listCharacterMoveJob )
         {
-            commitCharacterMove( *job._pRecord, deltaTime, true );
+            SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.sweep" ); // 병렬 몫(Jolt 이동 · 속 바디 옮기기)과 합류 대기
+            engine::parallelFor( _characterMoveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
+                                 SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltPhysicsScene::runCharacterChunks, this ) );
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.commit" ); // 직렬 몫(충격량 · 상태 · 사본 옮기기)
+            for ( const CharacterMoveJob& job : _listCharacterMoveJob )
+            {
+                commitCharacterMove( *job._pRecord, deltaTime, true );
+            }
         }
         _listCharacterMoveJob.clear();
     }
@@ -3018,9 +3029,9 @@ namespace sw
         commitCharacterMove( *pRecord, 0.0f, false );
     }
 
-    bool JoltPhysicsScene::isCharacterInnerBody( PhysicsBodyHandle body ) const
+    bool JoltPhysicsScene::isCharacterInnerBody( const JPH::BodyID& bodyID ) const
     {
-        const BodyRecord* pRecord = findBody( body );
+        const BodyRecord* pRecord = findBody( findHandle( bodyID ) );
         return pRecord != nullptr && pRecord->_bCharacterInner;
     }
 

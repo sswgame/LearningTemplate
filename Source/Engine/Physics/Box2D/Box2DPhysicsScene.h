@@ -173,11 +173,6 @@ namespace sw
         [[nodiscard]] bool attachShape( BodyRecord& record, const PhysicsShapeDesc2D& shape, const hashed_string& defaultMaterial, PhysicsBodyHandle handle );
         /** @brief 체인 셰이프(점 4 개 이상)를 바디에 붙이고 선분들을 기록에 더합니다. */
         [[nodiscard]] bool attachChain( BodyRecord& record, const PhysicsShapeDesc2D& shape, const PhysicsMaterialDef& material, PhysicsBodyHandle handle );
-        /**
-         * @brief 재질 이름의 설정 테이블 번호를 반환합니다(셰이프의 `userMaterialId` 이며, 질의가 이름으로 되돌립니다).
-         * @details 재질은 `resolveMaterial` 이 설정 표에서 골랐다. 번호가 없으면 표와 어긋난 결함이라 오류(`PhysicsScene.MaterialNotInTable`)를 남기고 비어 있다(첫 재질로 바꾸지 않는다).
-         */
-        [[nodiscard]] optional<int32> findMaterialIndex( const hashed_string& name ) const;
         /** @brief 레이 · 셰이프 캐스트 · 겹침 질의의 필터입니다. 막는 셰이프 비트는 무버 전용이라 카테고리에서 빼 셰이프 마스크가 레이어 행렬만으로 거르게 합니다. */
         static b2QueryFilter makeQueryFilter( const PhysicsQueryFilter& filter );
         /**
@@ -207,7 +202,7 @@ namespace sw
         void flushEvents();
         /** @brief 두 바디 사이 접촉이 이번 스텝에 받은 법선 충격량입니다(마지막 서브 스텝 × 서브 스텝 수). */
         float32 computePairImpulse( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
-        /** @brief 속 바디의 셰이프입니다 — 발(바디 원점) 위에 선 캡슐. */
+        /** @brief 캐릭터의 셰이프입니다 — 발(바디 원점) 위에 선 캡슐. 속 바디와 디버그 선이 함께 씁니다. */
         static PhysicsShapeDesc2D makeInnerShape( const PhysicsCharacterDesc2D& desc );
         /** @brief 무버 캡슐(월드)입니다. */
         b2Capsule makeMoverCapsule( const CharacterRecord& record, const float2& position ) const;

@@ -24,24 +24,6 @@ namespace sw
             template <typename TDimension>
             static constexpr bool kPlanar = std::is_same_v<TDimension, PhysicsDimension2D>;
 
-            template <typename TDimension>
-            static typename TDimension::Scene* getScene( ScenePhysicsSubsystem& physics )
-            {
-                if constexpr ( kPlanar<TDimension> )
-                    return physics.getScene2D();
-                else
-                    return physics.getScene3D();
-            }
-
-            template <typename TDimension>
-            static typename TDimension::Scene* findScene( const ScenePhysicsSubsystem& physics )
-            {
-                if constexpr ( kPlanar<TDimension> )
-                    return physics.findScene2D();
-                else
-                    return physics.findScene3D();
-            }
-
             /** @brief 바깥이 바꾼 몫 중 바디 자리의 것입니다. 2D 는 평면 몫만 본다(깊이(Z)만 바꾸는 정렬은 바디를 옮기지 않는다). */
             template <typename TDimension>
             static bool hasPositionChange( const PhysicsTransformChange& change )
@@ -146,7 +128,7 @@ namespace sw
     typename RigidBodyMotion<TDimension>::Scene* RigidBodyMotion<TDimension>::findScene() const
     {
         const ScenePhysicsSubsystem* pPhysics = _owner.getScenePhysics();
-        return pPhysics != nullptr ? RigidBodyBaseComponentInternal::findScene<TDimension>( *pPhysics ) : nullptr;
+        return pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
     }
 
     template <typename TDimension>
@@ -308,7 +290,7 @@ namespace sw
             releaseBody( physics );
             return nullptr;
         }
-        Scene* pScene = RigidBodyBaseComponentInternal::getScene<TDimension>( physics );
+        Scene* pScene = physics.getScene<TDimension>();
         if ( pScene == nullptr )
             return nullptr;
         if ( _owner.consumeRebuild() )
@@ -411,7 +393,7 @@ namespace sw
     typename RigidBodyMotion<TDimension>::Scene* RigidBodyMotion<TDimension>::stepKinematic( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem&  physics = context.getPhysics();
-        Scene*                  pScene  = RigidBodyBaseComponentInternal::findScene<TDimension>( physics );
+        Scene*                  pScene  = physics.findScene<TDimension>();
         const uint32            index   = getPoseIndex();
         const PhysicsBodyHandle body    = _pPosePage->_arrBody[index];
         if ( pScene == nullptr || body.isValid() == false )
@@ -532,7 +514,7 @@ namespace sw
         if ( body.isValid() == false )
             return;
         physics.unregisterBodyOwner( *this );
-        Scene* pScene = RigidBodyBaseComponentInternal::findScene<TDimension>( physics );
+        Scene* pScene = physics.findScene<TDimension>();
         if ( pScene != nullptr )
             pScene->destroyBody( body );
         body = PhysicsBodyHandle{};

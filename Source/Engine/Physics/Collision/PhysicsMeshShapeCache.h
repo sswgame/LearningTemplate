@@ -103,8 +103,6 @@ namespace sw
         shared_ptr<const PhysicsMeshShapeData> acquire( string_view path, const hashed_string& section ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 표와 실패 기억을 비웁니다. 다음 요청은 파일을 새로 읽습니다(이미 만든 바디는 옛 기하 그대로). */
         void clear() SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 표에 든 경로 수입니다. */
-        size_t getCachedCount() SW_EXCLUDES_LOCK( _mutex );
 
     private:
         /**

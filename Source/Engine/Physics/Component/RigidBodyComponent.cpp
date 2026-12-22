@@ -240,11 +240,8 @@ namespace sw
 
     float3 RigidBodyComponent::computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, float32 fixedDeltaTime ) const
     {
-        const IPhysicsScene3D* pWorld = physics.findScene3D();
-        if ( pWorld == nullptr )
-            return float3{};
         const PhysicsFieldSample& field         = _frameField;
-        const float3              gravity       = pWorld->getGravity();
+        const float3              gravity       = scene.getGravity();
         const float32             gravityLength = gravity.getLength();
         const float3              up            = gravityLength > 0.0f ? gravity * ( -1.0f / gravityLength ) : float3{ 0.0f, 1.0f, 0.0f };
         // 백엔드가 이미 중력 × `_gravityFactor` 를 준다 — 필드 배율의 차이만 더한다. 부력은 잠긴 비율 × 유체 밀도 ÷ 바디 밀도만큼 위로 민다.

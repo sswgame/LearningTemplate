@@ -428,14 +428,7 @@ namespace sw
         _bodies.forEachHandle( [&]( SlotHandle slot, const BodyRecord& )
         { IPhysicsDebugRenderer::drawBody( renderer, *this, PhysicsBodyHandle::fromSlot( slot ) ); } );
         _characters.forEachHandle( [&]( SlotHandle, const CharacterRecord& record )
-        {
-            PhysicsShapeDesc2D capsule;
-            capsule._type       = PhysicsShapeType2D::Capsule;
-            capsule._radius     = record._desc._radius;
-            capsule._halfHeight = record._desc._halfHeight;
-            const float2 center = record._state._position + float2{ 0.0f, record._desc._halfHeight + record._desc._radius };
-            IPhysicsDebugRenderer::drawShape2D( renderer, capsule, center, 0.0f, float4{ 0.9f, 0.4f, 1.0f, 1.0f } );
-        } );
+        { IPhysicsDebugRenderer::drawShape2D( renderer, makeInnerShape( record._desc ), record._state._position, 0.0f, float4{ 0.9f, 0.4f, 1.0f, 1.0f } ); } );
     }
 
     // --- 셰이프와 필터 ----------------------------------------------------------------------------------------------------
@@ -480,14 +473,6 @@ namespace sw
         }
     }
 
-    optional<int32> Box2DPhysicsScene::findMaterialIndex( const hashed_string& name ) const
-    {
-        const optional<int32> materialIndex = VectorUtil::findIndexBy<&PhysicsMaterialDef::_name, int32>( _settings._listMaterial, name );
-        if ( materialIndex.has_value() == false )
-            SW_LOG_ERROR_ID( "PhysicsScene.MaterialNotInTable", "Physics material '%#' is not in the 2D physics settings table", name.c_str() );
-        return materialIndex;
-    }
-
     b2QueryFilter Box2DPhysicsScene::makeQueryFilter( const PhysicsQueryFilter& filter )
     {
         b2QueryFilter queryFilter = b2DefaultQueryFilter();
@@ -506,14 +491,12 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.ChainShapeNeedsLeast", "A chain shape needs at least 4 points (Box2D)" );
             return false;
         }
-        const vector<b2Vec2>  listPoint     = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform{ center, rotation } );
-        const optional<int32> materialIndex = findMaterialIndex( material._name );
-        if ( materialIndex.has_value() == false )
-            return false;
-        b2SurfaceMaterial surface   = b2DefaultSurfaceMaterial();
-        surface.friction            = material._friction;
-        surface.restitution         = material._restitution;
-        surface.userMaterialId      = *materialIndex;
+        const vector<b2Vec2> listPoint = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform{ center, rotation } );
+        b2SurfaceMaterial    surface   = b2DefaultSurfaceMaterial();
+        surface.friction               = material._friction;
+        surface.restitution            = material._restitution;
+        // `userMaterialId` 는 설정 표 번호다(질의가 이름으로 되돌린다). `material` 은 `resolveMaterial` 이 그 표에서 고른 칸이다.
+        surface.userMaterialId      = static_cast<int32>( &material - _settings._listMaterial.data() );
         b2ChainDef chainDef         = b2DefaultChainDef();
         chainDef.points             = listPoint.data();
         chainDef.count              = static_cast<int32>( listPoint.size() );
@@ -549,14 +532,11 @@ namespace sw
         if ( shape._type == PhysicsShapeType2D::Chain )
             return attachChain( record, shape, material, handle );
 
-        const optional<int32> materialIndex = findMaterialIndex( material._name );
-        if ( materialIndex.has_value() == false )
-            return false;
         b2ShapeDef shapeDef              = b2DefaultShapeDef();
         shapeDef.userData                = pUserData;
         shapeDef.material.friction       = material._friction;
         shapeDef.material.restitution    = material._restitution;
-        shapeDef.material.userMaterialId = *materialIndex;
+        shapeDef.material.userMaterialId = static_cast<int32>( pMaterial - _settings._listMaterial.data() );
         shapeDef.density                 = material._density;
         shapeDef.filter                  = makeFilter( record._layer, record.isSensor() );
         shapeDef.isSensor                = record.isSensor();

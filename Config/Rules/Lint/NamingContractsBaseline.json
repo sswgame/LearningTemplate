@@ -230,7 +230,6 @@
     "Source/Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h": {"try-out": 1},
     "Source/Engine/Object/Prefab/PrefabOverrides.h": {"try-out": 1},
     "Source/Engine/Physics/Box2D/Box2DPhysicsScene.cpp": {"try-out": 1},
-    "Source/Engine/Physics/Collision/PhysicsMeshShapeCache.h": {"mutable-query": 1},
     "Source/Engine/Physics/Component/WheeledVehicleComponent.h": {"try-out": 1},
     "Source/Engine/Physics/IPhysicsScene.h": {"try-out": 4},
     "Source/Engine/Physics/Jolt/JoltPhysicsBackend.cpp": {"try-out": 1},

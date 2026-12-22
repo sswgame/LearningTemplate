@@ -257,8 +257,8 @@ namespace sw
             SlotHandle                      _gridHandle{};          ///< 격자 핸들 — 올린 차례의 번호라 핸들 순서가 곧 접촉 수집 차례다
             uint8                           _layer{ 0 };            ///< 캐릭터의 엔진 레이어(`PhysicsCharacterDesc::_layer`)
         };
-        /** @brief 질의 하나가 힙 없이 담는 상대 수입니다. 넘치면 힙을 쓴다. */
-        static constexpr size_t kInlineCandidateCount = 32;
+        /** @brief 질의 하나가 힙 없이 담는 상대 수입니다(여러 셀에 걸친 상대는 셀마다 한 번씩 든다 — 몰린 무리는 수십을 넘는다). 넘치면 힙을 쓴다. */
+        static constexpr size_t kInlineCandidateCount = 128;
         /** @brief 격자 셀의 크기(m)입니다. 사람 크기 캡슐(지름 0.6 ~ 1 m)이 셀 하나 ~ 넷에 든다. */
         static constexpr float32 kCellSize = 2.0f;
         /** @brief 격자 질의에 더하는 여유(m)입니다. 좁은 판정은 질의 기준점(baseOffset)에서 셈해 월드 좌표와 반올림이 다르다. */
@@ -363,8 +363,8 @@ namespace sw
         PhysicsCharacterState3D replayCharacterMove( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float3& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
-        /** @brief @p body 가 캐릭터의 속 바디인지입니다(캐릭터 이동이 속 바디에 막히지 않게 거른다). */
-        bool isCharacterInnerBody( PhysicsBodyHandle body ) const;
+        /** @brief @p bodyID 가 캐릭터의 속 바디인지입니다(캐릭터 이동이 속 바디에 막히지 않게 거른다). 청크가 함께 읽는다. */
+        bool isCharacterInnerBody( const JPH::BodyID& bodyID ) const;
 
         void destroyVehicle( PhysicsVehicleHandle vehicle ) override;
         bool isVehicleValid( PhysicsVehicleHandle vehicle ) const override;
@@ -380,6 +380,9 @@ namespace sw
         void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) override;
 
         [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) override;
+
+        [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const override;
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) override;
 
         bool   raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const override;
         bool   shapeCast( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const float3& direction, float32 maxDistance,
@@ -404,9 +407,6 @@ namespace sw
         PhysicsVehicleHandle   createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
 
         PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
-        bool                  saveValidSimulationState( vector<uint8>& outBytes ) const override;
-        bool                  restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) override;
-
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
         struct BodyRecord : PhysicsBodyRecord<PhysicsDimension3D>

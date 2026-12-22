@@ -272,10 +272,9 @@ namespace sw
          */
         virtual CharacterState moveCharacter( PhysicsCharacterHandle character, const Vector& velocity, float32 deltaTime ) = 0;
         /**
-         * @brief 캐릭터 여럿을 한 번에 @p deltaTime 만큼 움직입니다. 칸마다 `moveCharacter` 와 같은 결과이고 차례도 목록 차례입니다(앞 캐릭터가 옮긴 뒤 다음이 본다).
-         *        결과는 `getCharacterState` 로 읽습니다. 없는 캐릭터의 칸은 건너뜁니다.
+         * @brief 캐릭터 여럿을 한 번에 @p deltaTime 만큼 움직입니다. 밀기 · 상태 확정은 목록 차례입니다. 결과는 `getCharacterState` 로 읽습니다. 없는 캐릭터의 칸은 건너뜁니다.
          * @details 씬이 스텝마다 캐릭터 이동을 모아 한 번 부른다(`ScenePhysicsSubsystem::queueCharacterMove`, 감사 S-8). 유니티 DOTS 캐릭터 컨트롤러 잡 · 언리얼 Mover 의
-         *          일괄 갱신 자리다. 구현이 레인으로 나눠 돌 수 있게 한 호출에 모은다(지금 구현은 차례로 돈다).
+         *          일괄 갱신 자리다. Jolt 는 청크로 나눠 병렬로 옮기므로 캐릭터끼리는 부르기 전 자리를 본다(`moveCharacter` 를 차례로 부른 것과 다르다). Box2D 는 차례로 돈다.
          */
         virtual void moveCharacters( span<const CharacterMove> listMove, float32 deltaTime ) = 0;
         /**
@@ -397,7 +396,7 @@ namespace sw
          *          관절 · 바퀴 차의 구속 상태는 두 바디의 짝으로, 캐릭터는 바디와 같은 (사용자 값, 차례)로 짝지어 싣는다. 소프트 바디는 싣지 않는다.
          *          뜰 수 없으면(구현 고유 실패) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const { return saveValidSimulationState( outBytes ); }
+        [[nodiscard]] virtual bool saveSimulationState( vector<uint8>& outBytes ) const = 0;
         /**
          * @brief `saveSimulationState` 가 뜬 상태로 되돌립니다. 같은 바디(사용자 값 · 차례)가 이미 다시 서 있어야 합니다. 스텝 밖에서 부릅니다.
          * @param mapUserData 뜰 때의 사용자 값 → 지금 사용자 값. 다른 실행에서 되돌리면 오브젝트 id 가 새로 매겨진다. 씬 스냅숏 복원이 내는 표를 그대로 넘긴다
@@ -407,10 +406,7 @@ namespace sw
          *          관절과 함께 새 번호로 옮긴다. 뜬 바디 · 관절 · 캐릭터가 빠졌거나, 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
          *          false 면 씬의 자세 · 속도 · 접촉 쌍 · 캐릭터는 부르기 전 그대로다(다시 지은 바디의 Jolt 번호만 바뀌어 있을 수 있다).
          */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
-        {
-            return restoreValidSimulationState( bytes, mapUserData );
-        }
+        [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
 
         // --- 바퀴 차(언리얼 Chaos Vehicle, 유니티 `WheelCollider`) -------------------------------------------------------------
 
@@ -478,9 +474,6 @@ namespace sw
         virtual PhysicsVehicleHandle createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
         /** @brief 백엔드 고유 실패(바디 수 상한 등)만 오류를 남기고 무효 핸들입니다. */
         virtual PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) = 0;
-        /** @brief 구현 고유 실패만 오류를 남기고 false 입니다. */
-        virtual bool saveValidSimulationState( vector<uint8>& outBytes ) const                                                = 0;
-        virtual bool restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
     };
 } // namespace sw
 

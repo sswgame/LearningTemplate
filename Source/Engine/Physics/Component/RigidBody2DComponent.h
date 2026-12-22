@@ -18,11 +18,6 @@
 
 namespace sw
 {
-    class ValidationContext;
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class RigidBody2DComponent
      * @brief 2D 강체입니다(유니티 Rigidbody2D + Collider2D). 셰이프는 이 컴포넌트의 속성입니다 — 둘 이상이면 컴파운드. 3D 판(`RigidBodyComponent`)과 몸통이 같고
