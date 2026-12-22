@@ -774,14 +774,8 @@ namespace sw
 
             static void appendOrigin( vector<string>& inoutListOrigin, string_view origin )
             {
-                if ( origin.empty() )
-                    return;
-                for ( const string& existing : inoutListOrigin )
-                {
-                    if ( existing == origin )
-                        return;
-                }
-                inoutListOrigin.push_back( string( origin ) );
+                if ( origin.empty() == false )
+                    VectorUtil::addUnique( inoutListOrigin, origin );
             }
 
             static bool hasKey( const vector<const SourceStringTable*>& listTable, string_view key )

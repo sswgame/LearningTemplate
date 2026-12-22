@@ -209,12 +209,7 @@ namespace sw
         /** @brief 타일을 재베이크 줄에 넣습니다. 이미 줄에 있으면 넣지 않습니다. */
         void addDirtyTile( const int2& tile )
         {
-            for ( const int2& existing : _listDirtyTile )
-            {
-                if ( existing._x == tile._x && existing._y == tile._y )
-                    return;
-            }
-            _listDirtyTile.push_back( tile );
+            VectorUtil::addUnique( _listDirtyTile, tile );
         }
         /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p scratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
         void addDirtyTilesOverlapping( const AABB& area, vector<int2>& scratchTile )

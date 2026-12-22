@@ -93,8 +93,7 @@ namespace sw::editor
                 bHasUngrouped = true;
                 continue;
             }
-            if ( VectorUtil::contains( outListGroup, string_view( def._pGroup ) ) == false )
-                outListGroup.push_back( string_view( def._pGroup ) ); // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다
+            VectorUtil::addUnique( outListGroup, string_view( def._pGroup ) ); // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다
         }
         if ( bHasUngrouped )
             outListGroup.insert( outListGroup.begin(), string_view() );

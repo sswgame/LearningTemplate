@@ -1648,8 +1648,8 @@ namespace sw::editor
         outListName.clear();
         if ( PropertyNameSource::collectNames( source, outListName ) == false )
             return false;
-        if ( current.empty() == false && VectorUtil::contains( outListName, current ) == false )
-            outListName.push_back( current );
+        if ( current.empty() == false )
+            VectorUtil::addUnique( outListName, current );
         return true;
     }
 
