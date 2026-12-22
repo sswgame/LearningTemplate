@@ -36,8 +36,7 @@ namespace sw
         {
             static constexpr uint32 kTextPixelSize = 14;
 
-            static constexpr const utf8* kAppID          = "sw-engine-splash";
-            static constexpr int         kDispatchFailed = -1; ///< `wl_display_dispatch_pending` 의 실패(연결이 끊겼다)
+            static constexpr const utf8* kAppID = "sw-engine-splash";
         };
     } // namespace
 
@@ -96,7 +95,7 @@ namespace sw
             bool bPrepared = true;
             while ( wl_display_prepare_read( state._pDisplay ) != 0 )
             {
-                if ( wl_display_dispatch_pending( state._pDisplay ) == Internal::kDispatchFailed )
+                if ( wl_display_dispatch_pending( state._pDisplay ) == WaylandShell::kDispatchFailed )
                 {
                     bPrepared = false; // 연결이 끊겼다 — 읽을 준비 없이 끝낸다
                     break;
@@ -111,7 +110,7 @@ namespace sw
                 (void)wl_display_read_events( state._pDisplay ); // 실패는 아래 dispatch 가 -1 로 알린다
             else
                 wl_display_cancel_read( state._pDisplay );
-            const bool bLost = wl_display_dispatch_pending( state._pDisplay ) == Internal::kDispatchFailed || ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::ConnectionLost ) ) != 0;
+            const bool bLost = wl_display_dispatch_pending( state._pDisplay ) == WaylandShell::kDispatchFailed || ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::ConnectionLost ) ) != 0;
             if ( bLost || ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::Quit ) ) != 0 )
                 break;
             if ( ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::Redraw ) ) != 0 )

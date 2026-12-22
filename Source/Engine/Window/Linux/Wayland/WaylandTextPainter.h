@@ -34,11 +34,6 @@ namespace sw
         /** @brief 글자 크기(em 의 픽셀 수)를 정하고 글꼴을 엽니다. 라틴 글꼴을 못 열면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initialize( uint32 pixelSize );
 
-        /** @brief 기준선 위 높이(픽셀)입니다. */
-        int32 getAscent() const { return _ascent; }
-        /** @brief 줄 높이(픽셀)입니다. */
-        int32 getLineHeight() const { return _lineHeight; }
-
         /**
          * @brief @p text 를 기준선 왼쪽 끝 (@p originX, @p baselineY) 에서 @p rgb(0x00RRGGBB)로 그립니다. 버퍼 밖은 자른다.
          * @return 그린 만큼의 가로 전진(픽셀)입니다.
@@ -69,8 +64,6 @@ namespace sw
         FontFaceID                   _fallbackFace; ///< 한글 후보(`SystemFontCandidates::kKorean`)
         FontFaceID                   _kanaFace;     ///< 가나 · 한자 후보(`kJapanese`) — 한글 글꼴에 없는 글자를 채운다(에디터의 한글 다음 일본어 병합과 같다)
         uint32                       _pixelSize;
-        int32                        _ascent;
-        int32                        _lineHeight;
         unordered_map<uint32, Glyph> _mapGlyph;
         SystemFontLocator            _systemFontLocator; ///< 후보 글꼴 파일 찾기(리눅스 하위 폴더 색인을 이 그리기가 든다)
     };

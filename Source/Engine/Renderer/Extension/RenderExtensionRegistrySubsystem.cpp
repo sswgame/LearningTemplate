@@ -3,30 +3,12 @@
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 
 namespace sw
 {
-    bool ExtensionDrawCollector::add( const ExtensionDrawElement& element )
-    {
-        if ( element._mesh.empty() )
-        {
-            SW_LOG_ERROR_ID( "ExtensionRenderPass.ExtensionDrawElementNo", "Extension draw element has no mesh id - the element is rejected" );
-            return false;
-        }
-        if ( element._instanceCount == 0 || element._instanceCount > ExtensionDrawElement::kMaxInstanceCount )
-        {
-            SW_LOG_ERROR_ID( "ExtensionRenderPass.ExtensionDrawElementInstance", "Extension draw element '%#' has instance count %# (valid 1..%#) - the element is rejected", element._mesh.c_str(), element._instanceCount,
-                             ExtensionDrawElement::kMaxInstanceCount );
-            return false;
-        }
-        _listElement.push_back( element );
-        return true;
-    }
-
     Subscription RenderExtensionRegistrySubsystem::subscribeExtension( IRenderExtension* pExtension )
     {
         if ( pExtension == nullptr )

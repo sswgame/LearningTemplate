@@ -118,8 +118,6 @@ namespace sw
         uint32 getPageSize() const { return _layout._pageSize; }
         /** @brief 지금 페이지 수입니다. */
         uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
-        /** @brief 페이지 바이트입니다(`getPageSize`² × 텍셀당 바이트, 행 우선). */
-        const uint8* getPageBytes( uint32 page ) const { return _listPage[page]._bytes.data(); }
         /** @brief 페이지를 비울 때마다 오릅니다. 칠해 둔 글자 사각형이 이 값과 다르면 다시 칠합니다. */
         uint32 getGeneration() const { return _generation; }
 

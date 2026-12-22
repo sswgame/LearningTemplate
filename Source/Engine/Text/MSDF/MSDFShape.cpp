@@ -64,7 +64,7 @@ namespace sw
 
                 Vec getLastPoint() const
                 {
-                    return _arrPoint[getPointCount( _kind ) - 1];
+                    return _arrPoint[MSDFEdge::getPointCount( _kind ) - 1];
                 }
 
                 Vec evaluate( float64 t ) const
@@ -125,7 +125,7 @@ namespace sw
                 /** @brief 간선의 시작(@p bAtEnd 가 false)이나 끝의 진행 방향입니다. 제어점이 겹쳐 0 이면 다음 제어점으로 넘어간다. */
                 Vec findEndDirection( bool bAtEnd ) const
                 {
-                    const uint32 last = getPointCount( _kind ) - 1;
+                    const uint32 last = MSDFEdge::getPointCount( _kind ) - 1;
                     for ( uint32 step = 1; step <= last; ++step )
                     {
                         const Vec direction = bAtEnd ? sub( _arrPoint[last], _arrPoint[last - step] ) : sub( _arrPoint[step], _arrPoint[0] );
@@ -244,26 +244,12 @@ namespace sw
                 }
             };
 
-            static uint32 getPointCount( MSDFEdgeKind kind )
-            {
-                switch ( kind )
-                {
-                    case MSDFEdgeKind::Linear:
-                        return 2;
-                    case MSDFEdgeKind::Quadratic:
-                        return 3;
-                    case MSDFEdgeKind::Cubic:
-                        return 4;
-                }
-                return 2;
-            }
-
             static Curve makeCurve( const MSDFEdge& edge )
             {
                 Curve curve{};
                 curve._kind             = edge._kind;
                 curve._channels         = edge._channels;
-                const uint32 pointCount = getPointCount( edge._kind );
+                const uint32 pointCount = MSDFEdge::getPointCount( edge._kind );
                 curve._boundsMin        = makeVector( edge._arrPoint[0] );
                 curve._boundsMax        = curve._boundsMin;
                 for ( uint32 index = 0; index < pointCount; ++index )
@@ -315,7 +301,7 @@ namespace sw
                 part._kind     = edge._kind;
                 part._channels = edge._channels;
                 Vec arrPoint[4]{};
-                for ( uint32 index = 0; index < getPointCount( edge._kind ); ++index )
+                for ( uint32 index = 0; index < MSDFEdge::getPointCount( edge._kind ); ++index )
                 {
                     arrPoint[index] = makeVector( edge._arrPoint[index] );
                 }

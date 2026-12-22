@@ -157,15 +157,6 @@ namespace sw
         { return hashed_string( entry._name.c_str() ) == name || ( bMatchKeyword && hashed_string( entry._keyword.c_str() ) == name ); } );
     }
 
-    bool MaterialPassFilter::shouldDraw( const vector<string>* pListMaterialDefine ) const
-    {
-        const auto hasDefine = [pListMaterialDefine]( const string& define )
-        { return pListMaterialDefine != nullptr && VectorUtil::contains( *pListMaterialDefine, define ); };
-        if ( _excludedDefine.empty() == false && hasDefine( _excludedDefine ) )
-            return false;
-        return _requiredDefine.empty() || hasDefine( _requiredDefine );
-    }
-
     Material* Material::resolveDrawMaterial( Material* pOwn, const MaterialInstance* pInstance, Material* pSceneDefault )
     {
         Material* pMaterial = pOwn;

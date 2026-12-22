@@ -44,7 +44,6 @@
     "Source/Engine/Object/GameObject/Serialization/ObjectValidation.h": {"k-shipping": 1},
     "Source/Engine/Profiling/ProfileScopeID.h": {"if-shipping": 1},
     "Source/Engine/Renderer/Frame/Execute/FrameRecorder.cpp": {"dev-only-function": 1},
-    "Source/Engine/Renderer/Frame/Execute/FrameRecorderDraw.cpp": {"if-shipping": 1},
     "Source/Engine/Renderer/Frame/FrameRenderer.cpp": {"if-shipping": 3},
     "Source/Engine/Renderer/Frame/Packet/RenderFrameSettings.cpp": {"k-shipping": 1},
     "Source/Engine/Sequencer/SequenceDiagnosticRegistry.cpp": {"k-shipping": 1},

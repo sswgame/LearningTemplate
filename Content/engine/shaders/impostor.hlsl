@@ -245,7 +245,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 
     const float4 albedo = MaterialTexture::sampleIndex( user._frames.x, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.x, atlas1 ) * weight.y +
                           MaterialTexture::sampleIndex( user._frames.x, atlas2 ) * weight.z;
-    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshImpostorInternal::downsample). 깊이(a)는 지금 쓰지 않는다(픽셀 깊이 오프셋을 들일 때 쓴다).
+    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshInternal::downsample). 깊이(a)는 지금 쓰지 않는다(픽셀 깊이 오프셋을 들일 때 쓴다).
     const float3 localNormal0 = MaterialTexture::sampleIndex( user._frames.y, atlas0 ).rgb * 2.0f - 1.0f;
     const float3 localNormal1 = MaterialTexture::sampleIndex( user._frames.y, atlas1 ).rgb * 2.0f - 1.0f;
     const float3 localNormal2 = MaterialTexture::sampleIndex( user._frames.y, atlas2 ).rgb * 2.0f - 1.0f;

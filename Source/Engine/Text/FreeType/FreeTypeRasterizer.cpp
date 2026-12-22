@@ -88,8 +88,7 @@ namespace sw
             VectorUtil::reverse( inoutContour._listEdge );
             for ( MSDFEdge& edge : inoutContour._listEdge )
             {
-                const size_t pointCount = edge._kind == MSDFEdgeKind::Linear ? 2 : ( edge._kind == MSDFEdgeKind::Quadratic ? 3 : 4 );
-                std::reverse( edge._arrPoint, edge._arrPoint + pointCount );
+                std::reverse( edge._arrPoint, edge._arrPoint + MSDFEdge::getPointCount( edge._kind ) );
             }
         }
     } // namespace
@@ -341,16 +340,22 @@ namespace sw
 
         /**
          * @brief 면 @p face 의 글리프 @p glyphIndex 를 @p params 의 픽셀 크기로 힌팅 없이 읽은 슬롯입니다. @p outBitmap 은 전진만 든 빈 글리프로 둡니다(공백은 그대로 끝).
-         * @return 면이 없거나 읽지 못하면 nullptr 입니다(읽기 실패는 @p pMode 방식 이름과 함께 오류로 남긴다).
+         * @return 면이 없거나 읽지 못하면 오류를 남기고 nullptr 입니다(`IFontRasterizer` 의 약속. `GlyphCache` 는 실패를 기억해 다시 부르지 않는다).
          */
         FT_GlyphSlot loadScaledGlyph( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, const utf8* pMode, SDFGlyphBitmap& outBitmap )
         {
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.UnknownFace", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다 - 열지 않은 면이다", glyphIndex, pMode );
                 return nullptr;
+            }
             const FT_Face pFace = pEntry->_pFace;
             if ( FT_Set_Pixel_Sizes( pFace, 0, params._pixelSize ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedSetPixelSize", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다 - 픽셀 크기 %# 를 정할 수 없다", glyphIndex, pMode, params._pixelSize );
                 return nullptr;
+            }
             if ( FT_Load_Glyph( pFace, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP ) != 0 )
             {
                 SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedLoadGlyph", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다", glyphIndex, pMode );
