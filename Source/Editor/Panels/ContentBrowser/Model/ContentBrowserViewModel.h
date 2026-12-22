@@ -194,6 +194,8 @@ namespace sw::editor
         static void postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath );
         /** @brief 창의 지금 선택(절대 경로)입니다 — 대상 없이 부른 명령(단축키)이 쓴다. 창이 한 번도 그려지지 않았으면 비어 있다. */
         [[nodiscard]] static AbsolutePath findPublishedSelection();
+        /** @brief `findPublishedSelection` 이 폴더가 아닌 파일이면 true 입니다. 선택이 바뀐 프레임에 한 번 보고 적어 둔 값이라 명령 조건이 매번 디스크를 묻지 않는다. */
+        [[nodiscard]] static bool isPublishedSelectionFile();
 
         // ------------------------------------------------------------------------------
         // 1) 프레임 — 창이 내용을 그리기 전에 한 번 부른다

@@ -623,11 +623,16 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", findNoSearchResultText( filter ).c_str() );
     }
 
+    bool EditorWidgets::isCurrentOrPreviousFrame( optional<int32> frame )
+    {
+        const int32 now = ImGui::GetFrameCount();
+        return frame.has_value() && *frame <= now && now - *frame <= 1;
+    }
+
     bool EditorWidgets::wasFilteredNoResultHintDrawnRecently()
     {
         const uint32 frame = getFilteredNoResultHintFrame();
-        const uint32 now   = static_cast<uint32>( ImGui::GetFrameCount() );
-        return frame != 0 && frame <= now && now - frame <= 1;
+        return frame != 0 && isCurrentOrPreviousFrame( static_cast<int32>( frame ) );
     }
 
     void EditorWidgets::drawCountLabel( uint32 visible, uint32 total, const utf8* pUnit )

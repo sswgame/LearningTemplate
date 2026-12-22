@@ -452,6 +452,9 @@ namespace sw::editor
          */
         static EditInteraction getEditInteraction();
 
+        /** @brief 적어 둔 ImGui 프레임 @p frame 이 이번 프레임이거나 지난 프레임인지 확인합니다("아직 그리고 있나" 판정). 적은 적이 없으면 false 입니다. */
+        [[nodiscard]] static bool isCurrentOrPreviousFrame( optional<int32> frame );
+
         /**
          * @brief 레이블, RGB 축 버튼(리셋 기능 포함), 3개의 DragFloat 컨트롤을 가로로 배치합니다.
          * @param labelWidth 이름표 열 폭입니다. 글을 담으니 `EditorWidth::columns` 로 넘긴다.

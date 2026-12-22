@@ -1,4 +1,4 @@
-// 씬 뷰 오버레이 바의 Model 쪽(ImGui 없음) — 바가 보일 편집 상태 값을 모으고, 바가 적은 보기 모드 요청을 렌더러에 쓴다. 그리기는 `EditorViewportOverlayBars.cpp`(View)다.
+// 씬 뷰 오버레이 바의 Model 쪽(ImGui 없음) — 바가 보일 편집 상태 값을 모으고, 바가 적은 보기 모드 요청을 렌더러에 쓴다. 그리기는 `EditorViewportOverlays.cpp`(View)다.
 #include "pch.h"
 
 #include "Core/Container/EnumArray.h"

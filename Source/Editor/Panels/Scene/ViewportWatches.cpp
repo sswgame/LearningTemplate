@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
@@ -23,8 +24,6 @@
 #include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
 
 #include "Engine/Graphics/View/RenderViewMode.h"
-
-#include <imgui.h>
 
 namespace sw::editor
 {
@@ -44,7 +43,7 @@ namespace sw::editor
             if ( pClient == nullptr )
                 return nullptr;
             const EditorGridStats& stats = pClient->getGridStats();
-            return stats._frame.has_value() && ImGui::GetFrameCount() - *stats._frame <= 1 ? &stats : nullptr;
+            return EditorWidgets::isCurrentOrPreviousFrame( stats._frame ) ? &stats : nullptr;
         }
 
         /** @brief 씬 뷰 클라이언트의 인자 없는 const 게터 @p TGetter 값입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
@@ -82,7 +81,7 @@ namespace sw::editor
             const EditorPlacementStats* pStats = findPlacementStats();
             if ( pStats == nullptr )
                 return false;
-            outValue = pStats->_ghostFrame.has_value() && ImGui::GetFrameCount() - *pStats->_ghostFrame <= 1 ? 1.0 : 0.0;
+            outValue = EditorWidgets::isCurrentOrPreviousFrame( pStats->_ghostFrame ) ? 1.0 : 0.0;
             return true;
         }
 

@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Input/EditorFileDrop.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
@@ -318,7 +319,7 @@ namespace sw::editor
                 const HitSample& sample    = state._hitSample;
                 const float2     target    = computeHoverPoint( mark, anchor );
                 const ImVec2     mouse     = ImGui::GetIO().MousePos;
-                const bool       bFresh    = sample._bValid != SW_FALSE && sample._frame + 1 >= static_cast<uint32>( ImGui::GetFrameCount() );
+                const bool       bFresh    = sample._bValid != SW_FALSE && EditorWidgets::isCurrentOrPreviousFrame( static_cast<int32>( sample._frame ) );
                 const bool       bOnTarget = isSamePixel( float2{ mouse.x, mouse.y }, target ) && isSamePixel( sample._mousePosition, target );
                 if ( bFresh == false || bOnTarget == false )
                     return EditorMarkHit::Pending;
@@ -597,7 +598,7 @@ namespace sw::editor
         if ( pState == nullptr )
             return false;
         // 표본이 지난 프레임 것이어야 한다 — 오래된 표본(기록을 다시 켰다)은 지금 초점을 말하지 않는다.
-        const bool bFresh = pState->_keyboardTargetFrame + 1 >= static_cast<uint32>( ImGui::GetFrameCount() );
+        const bool bFresh = EditorWidgets::isCurrentOrPreviousFrame( static_cast<int32>( pState->_keyboardTargetFrame ) );
         return bFresh && pState->_keyboardTargetFrame > pState->_keyboardTargetStableStart;
     }
 
@@ -647,7 +648,7 @@ namespace sw::editor
             // 앞 프레임이 끝난 뒤의 초점이다(이번 프레임의 입력을 넣기 전). 바로 앞 프레임과 같으면 자리 잡은 첫 프레임을 이어받는다.
             const EditorAutomationInputInternal::KeyboardTarget target     = EditorAutomationInputInternal::sampleKeyboardTarget();
             const uint32                                        frame      = static_cast<uint32>( ImGui::GetFrameCount() );
-            const bool                                          bContinued = state._keyboardTargetFrame + 1 >= frame && state._keyboardTarget == target;
+            const bool                                          bContinued = EditorWidgets::isCurrentOrPreviousFrame( static_cast<int32>( state._keyboardTargetFrame ) ) && state._keyboardTarget == target;
             if ( bContinued == false )
                 state._keyboardTargetStableStart = frame;
             state._keyboardTarget      = target;

@@ -669,7 +669,7 @@ namespace sw::editor
             {
                 // 콘텐츠 브라우저 끌어놓기 · 지우기 · 찾아보기는 에디터 공용 슬롯이 맡는다. 바뀌는 순간이 한 번이라 바로 기록한다
                 string text = modifier.getText( paramIndex );
-                if ( EditorWidgets::drawAssetSlot( def._pName, text, def._pAssetFilterHint ) )
+                if ( EditorWidgets::drawAssetSlot( def._pName, text, def._assetFilter.c_str() ) )
                 {
                     session.applyEdit( [&]
                     {

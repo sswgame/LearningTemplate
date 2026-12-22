@@ -113,7 +113,7 @@ namespace sw::editor
     void EditorViewportCamera::goToBookmark( uint32 slot )
     {
         const CameraBookmark* pBookmark = editor::getSubsystem<EditorWorkspaceSubsystem>().getCameraBookmark( slot );
-        if ( pBookmark != nullptr && pBookmark->_bValid )
+        if ( pBookmark != nullptr )
             applyBookmark( *pBookmark );
     }
 

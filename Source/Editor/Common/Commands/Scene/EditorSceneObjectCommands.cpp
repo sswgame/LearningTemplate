@@ -291,16 +291,14 @@ namespace sw::editor
             return nullptr;
         // 컴포넌트 id 만 든다(포인터를 프레임 넘어 들지 않는다) — 메뉴를 고르는 순간 주인을 찾는다.
         // 메뉴는 대개 인스펙터가 보이는 오브젝트(메인 선택)의 컴포넌트다. 거기서 먼저 찾는다 — 켜짐 검사가 메뉴가 열린 동안 프레임마다 명령 수만큼 불러 씬 전체 훑기가 곱해진다.
-        vector<GameObject*> listSelected;
-        editor::getMainSceneSelection().getSelectedObjects( listSelected );
-        for ( GameObject* pObject : listSelected )
+        Component* pSelectedComponent = nullptr;
+        pOutOwner                     = editor::getMainSceneSelection().findSelectedObject( [&]( const GameObject& object )
         {
-            Component* const pSelectedComponent = pObject != nullptr ? pObject->findComponentByID( target._hoveredID ) : nullptr;
-            if ( pSelectedComponent == nullptr )
-                continue;
-            pOutOwner = pObject;
+            pSelectedComponent = object.findComponentByID( target._hoveredID );
+            return pSelectedComponent != nullptr;
+        } );
+        if ( pOutOwner != nullptr )
             return pSelectedComponent;
-        }
         // 메인 씬 다음에 인스펙터가 겨눈 씬(미리보기 창)을 본다 — 미리보기 카드도 같은 컴포넌트 메뉴다.
         const Scene*             pFocusedScene = editor::getFocusedScene();
         GameObjectManager* const arrManager[]  = { editor::getActiveObjectManager(), Scene::findObjectManager( pFocusedScene ) };

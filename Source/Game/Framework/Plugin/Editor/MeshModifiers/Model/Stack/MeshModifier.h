@@ -218,7 +218,7 @@ namespace sw::editor
         const MeshModifierListColumn* _pColumn{ nullptr };                   ///< NumberList 의 열 선언(정적 배열). 없으면 일반 숫자 표입니다
         uint32                        _columnCount{ 0 };                     ///< `_pColumn` 원소 수
         const utf8*                   _pRequiredComponentHint{ nullptr };    ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
-        const utf8*                   _pAssetFilterHint{ nullptr };          ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 없으면 모두 받습니다
+        string                        _assetFilter{};                        ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 비면 모두 받습니다
         ModifierRangeKind             _rangeKind{ ModifierRangeKind::None }; ///< 뷰포트 범위 시각화(`withRange`)
 
         /** @brief NumberList 항목 하나의 원소 수입니다. 0 으로 선언했어도 1 로 봅니다(나눗셈 · 자르기가 0 으로 나누지 않는다). 읽는 곳은 `_stride` 대신 이 함수를 쓴다. */
@@ -244,7 +244,7 @@ namespace sw::editor
         /** @brief Reference 고르기의 컴포넌트 걸러 보기를 넣은 사본을 냅니다. */
         MeshModifierParamDef withRequiredComponent( const utf8* pComponentTypeName ) const;
         /** @brief AssetPath 슬롯의 확장자 걸러 받기를 넣은 사본을 냅니다. */
-        MeshModifierParamDef withAssetFilter( const utf8* pExtension ) const;
+        MeshModifierParamDef withAssetFilter( string_view extensionList ) const;
     };
 } // namespace sw::editor
 

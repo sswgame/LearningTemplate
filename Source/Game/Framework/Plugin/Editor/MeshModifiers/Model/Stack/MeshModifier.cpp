@@ -238,10 +238,10 @@ namespace sw::editor
         return def;
     }
 
-    MeshModifierParamDef MeshModifierParamDef::withAssetFilter( const utf8* pExtension ) const
+    MeshModifierParamDef MeshModifierParamDef::withAssetFilter( string_view extensionList ) const
     {
         MeshModifierParamDef def = *this;
-        def._pAssetFilterHint    = pExtension;
+        def._assetFilter         = string{ extensionList };
         return def;
     }
 } // namespace sw::editor
