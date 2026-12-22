@@ -152,6 +152,14 @@
 - 헤더에 남은 `…Internal` 5 곳을 cpp 안으로 넣거나 없앤다.
 - `__FILE__` · `__LINE__` 를 `SourceLocation` 으로 바꾸고, `.xxx` 11 개를 리플렉션으로 바꿀 수 있는지 확인해 바꾼다.
 
+- 네트워크: 시한 있는 참가자 공용 배리어, 보내는 쪽 신뢰 전송 시한, 채널 간 순서의 일반 장치를 만든다(지시 2026-11-24).
+- `auto x = <식>` 가운데 형식이 안 보이는 약 277 곳을 규칙(`CppStyle.md` 의 auto)에 맞춘다.
+- `fixed_string::assignFormat`(314 곳 / 137 파일)을 없애고 `fixed_string` 과 `formatstring` 을 함께 쓴다(지시 2026-12-05 "래핑하지 마라". `7708cd1ec5` 가 반대로 했다).
+- `main` 에서 할 수 있는 작은 후속 수정은 워크트리 없이 직접 한다(지시 2026-12-03)를 `Integration.md` 에 적는다.
+- codegraph 를 1.6.7 로 올리고 인덱스 반영 시간을 다시 잰다(지금 1.6.4).
+- `TickStageGraph.cpp` 의 `KeyHash` 를 `computeHash` 로 옮긴다.
+- `cmake --build --preset Ninja-Debug -- -k 0` 으로 Debug 경고 0 을 확인한다.
+
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
