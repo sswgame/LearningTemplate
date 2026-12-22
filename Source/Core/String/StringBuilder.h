@@ -137,58 +137,28 @@ namespace sw
         /**
          * @brief 32비트 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const int32 value )
-        {
-            ensureCapacity( constant::buffer::kMax16 );
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
-            return *this;
-        }
+        SW_INLINE StringBuilder& append( const int32 value ) { return appendFormattedNumber( constant::buffer::kMax16, value ); }
 
         /**
          * @brief 32비트 부호 없는 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const uint32 value )
-        {
-            ensureCapacity( constant::buffer::kMax16 );
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
-            return *this;
-        }
+        SW_INLINE StringBuilder& append( const uint32 value ) { return appendFormattedNumber( constant::buffer::kMax16, value ); }
 
         /**
          * @brief 64비트 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const int64 value )
-        {
-            ensureCapacity( constant::buffer::kMax32 );
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
-            return *this;
-        }
+        SW_INLINE StringBuilder& append( const int64 value ) { return appendFormattedNumber( constant::buffer::kMax32, value ); }
 
         /**
          * @brief 64비트 부호 없는 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const uint64 value )
-        {
-            ensureCapacity( constant::buffer::kMax32 );
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
-            return *this;
-        }
+        SW_INLINE StringBuilder& append( const uint64 value ) { return appendFormattedNumber( constant::buffer::kMax32, value ); }
 
         /** @brief 32비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
-        SW_INLINE StringBuilder& append( const float32 value )
-        {
-            ensureCapacity( constant::buffer::kMax32 );
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
-            return *this;
-        }
+        SW_INLINE StringBuilder& append( const float32 value ) { return appendFormattedNumber( constant::buffer::kMax32, value ); }
 
         /** @brief 64비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
-        SW_INLINE StringBuilder& append( const float64 value )
-        {
-            ensureCapacity( constant::buffer::kMax64 );
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
-            return *this;
-        }
+        SW_INLINE StringBuilder& append( const float64 value ) { return appendFormattedNumber( constant::buffer::kMax64, value ); }
 
         /** @brief 포맷 문자열과 가변 인자를 포맷해 이어 붙입니다. */
         template <typename... Args>
@@ -274,6 +244,15 @@ namespace sw
         }
 
     private:
+        /** @brief 수 `append` 오버로드의 몸통입니다. @p maxSize 는 그 형식의 글이 다 드는 칸 수입니다. */
+        template <typename TValue>
+        SW_INLINE StringBuilder& appendFormattedNumber( size_t maxSize, TValue value )
+        {
+            ensureCapacity( maxSize );
+            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
+            return *this;
+        }
+
         /**
          * @brief 용량을 @p requiredCapacity 이상으로 두 배씩 늘립니다(`ensureCapacity` 의 느린 길 — 인라인하지 않는다).
          * @details 길이가 `uint32` 라 4 GiB 를 넘거나 할당이 실패하면 멈춘다. 멈춤 보고는 stderr 에 먼저 쓰므로, 로거가 이 클래스를 다시 써서
