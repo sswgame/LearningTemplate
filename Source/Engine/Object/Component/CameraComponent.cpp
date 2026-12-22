@@ -208,13 +208,13 @@ namespace sw
     float4x4 CameraComponent::getProjectionMatrix( float32 aspectRatio ) const
     {
         const float32 aspect = aspectRatio > MathUtil::kLooseEpsilon ? aspectRatio : ( 16.0f / 9.0f );
-        const float32 nearZ  = _nearZ > MathUtil::kLooseEpsilon ? _nearZ : 0.1f;
-        const float32 farZ   = _farZ > nearZ + MathUtil::kLooseEpsilon ? _farZ : ( nearZ + 100.0f );
+        const float32 nearZ  = _nearZ > MathUtil::kLooseEpsilon ? _nearZ : kDefaultNearZ;
+        const float32 farZ   = _farZ > nearZ + MathUtil::kLooseEpsilon ? _farZ : ( nearZ + kDefaultFarZ );
 
         float4x4 projection{};
         if ( _bOrthographic )
         {
-            const float32 height = _orthoHeight > MathUtil::kLooseEpsilon ? _orthoHeight : 10.0f;
+            const float32 height = _orthoHeight > MathUtil::kLooseEpsilon ? _orthoHeight : kDefaultOrthoHeight;
             const float32 width  = height * aspect;
             projection           = float4x4::makeOrthographic( width, height, nearZ, farZ );
         }

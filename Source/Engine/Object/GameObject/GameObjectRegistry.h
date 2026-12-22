@@ -35,8 +35,7 @@ namespace sw
     template <typename T>
     class span; // 선언에만 쓴다(`stageGameObjects`) — 정의는 .cpp 가 포함한다
     class Component;
-    class GameObject;       // 포인터로만 든다(풀 · 표도 포인터 칸) — 몸체가 필요한 일은 .cpp 에 둔다
-    class GameObjectHandle; // 선언에만 쓴다(`resolveGameObject`)
+    class GameObject; // 포인터로만 든다(풀 · 표도 포인터 칸) — 몸체가 필요한 일은 .cpp 에 둔다
     class GameObjectManager;
     class ObjectIDAllocatorSubsystem;
     class SceneTickScheduler;
