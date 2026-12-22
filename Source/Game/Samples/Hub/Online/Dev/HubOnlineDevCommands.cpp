@@ -177,7 +177,7 @@ namespace sw
     SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json", &HubOnlineDevCommandsInternal::runLogin );
     SW_DEV_COMMAND( HubOnlineListMail, "hub.online.listmail", "hub.online.listmail", "Ask the mailbox kit for the first mail page",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestMailList, HubOnlineDevCommandsInternal::kListMailReply>));
-    SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail and hand the balances to the economy client",
+    SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail (the economy client follows the server's balance push)",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestClaimAll, HubOnlineDevCommandsInternal::kClaimAllReply>));
     SW_DEV_COMMAND( HubOnlineSubmitKills, "hub.online.submitkills", "hub.online.submitkills <kills>", "Submit kills to the arena_kills leaderboard as a client (the board refuses it - the match server submits)", &HubOnlineDevCommandsInternal::runSubmitKills );
     SW_DEV_COMMAND( HubOnlineJoinHub, "hub.online.joinhub", "hub.online.joinhub <hubHost:port>", "Ask for the hub server ticket (GameSettings onlineHubServerID) and join the hub with it", &HubOnlineDevCommandsInternal::runJoinHub );

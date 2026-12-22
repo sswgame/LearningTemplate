@@ -45,6 +45,8 @@ namespace sw
         , _listCollision{}
         , _listContactScratch{}
         , _surfaceKinds{}
+        , _collisionSubscription{}
+        , _staySubscription{}
     {
     }
 

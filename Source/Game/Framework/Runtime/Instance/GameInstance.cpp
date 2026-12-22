@@ -92,6 +92,9 @@ namespace sw
         , _stateSnapshot{}
         , _saveLock{}
         , _pStateHost{ make_unique<StateHostPort>( *this ) }
+        , _netClientSaveBlock{}
+        , _clientSessionOpening{}
+        , _preSessionSave{}
         , _gameScope{}
         , _pItemCatalog{}
         , _pAppearanceDatabase{}

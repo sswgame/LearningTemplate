@@ -79,6 +79,7 @@ namespace sw
 {
     HubPawnReplicationComponent::HubPawnReplicationComponent()
         : _session{ kSnapshotTypes }
+        , _localBodySuspension{}
         , _predictedPawn{}
         , _listServerPawn{}
         , _remotePawnTable{}
