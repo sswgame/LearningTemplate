@@ -211,7 +211,7 @@ namespace sw::editor
         static bool addSkinLayer( AppearanceEditModel& model, const AppearanceDatabase& database, const hashed_string& layer );
 
         // --- 미리보기(몸만 바꾼다 — 기록하지 않는다) ---
-        /** @brief 몸 동작 미리보기 단추의 종류입니다(`BodyPreviewCommand`). */
+        /** @brief 몸 동작 미리보기 단추의 종류입니다(`PreviewCommand`). */
         enum class PreviewAction : uint8
         {
             Hit,         ///< 지글에 위로 맞음 충격(`kPreviewHitSpeed`)
@@ -220,7 +220,7 @@ namespace sw::editor
             ActionTag,   ///< 동작 태그를 켜고 끈다(지글 동작 배율 시험) — `_name` 이 태그, `_bOn` 이 켬
             Step,        ///< 걸음 충격 한 번(`kPreviewStepSpeed`, 동작 태그 시험이 켜진 동안 걸음 간격마다)
         };
-        /** @brief 몸 동작 미리보기 명령 하나입니다 — 값만 든다(View 가 몸 포인터 없이 보낸다). 받는 쪽이 몸 핸들을 풀어 `apply` 한다. */
+        /** @brief 몸 동작 미리보기 명령 하나입니다 — 값만 든다(View 가 몸 포인터 없이 보낸다). 받는 쪽이 몸 핸들을 풀어 `applyPreview` 한다. */
         struct PreviewCommand
         {
             PreviewAction _action{ PreviewAction::Hit };

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialService.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
@@ -36,6 +37,7 @@ namespace sw
     {
         detachHost();
         _calls.clear();
+        _listJoinedAccount.clear();
         _pSocialLogic = nullptr;
         _pGuildLogic  = nullptr;
         _pPresence    = nullptr;
@@ -305,6 +307,7 @@ namespace sw
 
     void SocialService::onAccountLeft( OnlineServiceHost& host, AccountID accountID )
     {
+        VectorUtil::removeValue( _listJoinedAccount, accountID ); // 다음 틱 전에 나간 계정을 다시 붙이지 않는다
         if ( _pSocialLogic == nullptr )
             return;
         _pSocialLogic->removeAccount( accountID );

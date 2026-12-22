@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
@@ -420,14 +421,8 @@ namespace sw
         _deletedAccountQueue.takeAll( listDeletedAccount );
         if ( listDeletedAccount.empty() == false ) // 보내는 중인 배달도 뺀다. 늦게 온 결과는 배달 id 를 찾지 못해 버려진다
         {
-            for ( auto deliveryIt = _mapDelivery.begin(); deliveryIt != _mapDelivery.end(); )
-            {
-                const Delivery& delivery = deliveryIt->second;
-                if ( delivery._bTopic == SW_FALSE && VectorUtil::contains( listDeletedAccount, delivery._accountID ) )
-                    deliveryIt = _mapDelivery.erase( deliveryIt );
-                else
-                    ++deliveryIt;
-            }
+            ContainerUtil::removeIf( _mapDelivery, [&listDeletedAccount]( const auto& entry )
+            { return entry.second._bTopic == SW_FALSE && VectorUtil::contains( listDeletedAccount, entry.second._accountID ); } );
         }
         for ( IPushNotificationProvider* pProvider : _listProvider )
         {

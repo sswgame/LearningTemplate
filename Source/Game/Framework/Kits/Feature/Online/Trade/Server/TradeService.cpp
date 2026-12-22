@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeService.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
@@ -157,16 +158,13 @@ namespace sw
             return;
         // 이름 찾기를 기다리던 신청도 함께 거둔다 — 찾기가 뒤에 끝나면 떠난 계정이 신청한 거래가 열려 아무도 닫지 않는다(초대 시한까지 양쪽이 "거래 중" 이다).
         _presenceFinds.cancelOwnedBy( accountID ); // 답을 기다리는 찾기 — 취소 완료가 호출을 실패로 끝낸다
-        for ( auto foundIt = _listFound.begin(); foundIt != _listFound.end(); )
+        VectorUtil::removeIf( _listFound, [this, accountID]( const FoundLookup& found )
         {
-            if ( foundIt->_lookup._accountID != accountID )
-            {
-                ++foundIt;
-                continue;
-            }
-            (void)_calls.fail( foundIt->_lookup._callID, OnlineError::kUnavailable ); // 답했지만 아직 잇지 않은 신청도 거둔다
-            foundIt = _listFound.erase( foundIt );
-        }
+            if ( found._lookup._accountID != accountID )
+                return false;
+            (void)_calls.fail( found._lookup._callID, OnlineError::kUnavailable ); // 답했지만 아직 잇지 않은 신청도 거둔다
+            return true;
+        } );
         _pTradeLogic->closeForAccount( accountID, TradeCloseReason::PartyLeft, _now );
     }
 

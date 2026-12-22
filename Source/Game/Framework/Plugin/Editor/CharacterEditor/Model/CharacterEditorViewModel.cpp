@@ -270,12 +270,13 @@ namespace sw::editor
             }
             return;
         }
-        if ( model.isOpen() && string_view( inoutOpenedAsset ) == assetPath )
-            return; // 이 id 로 연 파일이 열려 있다(고친 것이든 아니든 다시 읽지 않는다) — 그리기마다 디스크 경로를 풀지 않는다
+        if ( string_view( inoutOpenedAsset ) == assetPath )
+            return; // 이 id 는 이미 열었거나 열기에 실패했다 — 그리기마다 경로를 풀고 깨진 파일을 다시 읽지 않는다(실패는 `loadAppearanceData` 가 성공한 뒤에 다시 시도한다)
         const auto diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         if ( diskPath.has_value() == false )
         {
-            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdBodyDataNoDiskPath", TextArgumentList().addText( "path", assetPath ) );
+            inoutOpenedAsset = assetPath;
+            _status          = SW_LOCKEYFORMAT( "EdPlugin", "CharEdBodyDataNoDiskPath", TextArgumentList().addText( "path", assetPath ) );
             return;
         }
         const bool bSameFileOpen = model.isOpen() && model.getDiskPath() == *diskPath;
@@ -287,7 +288,8 @@ namespace sw::editor
         }
         if ( model.openFile( *diskPath ) == false )
         {
-            _status = model.getError();
+            inoutOpenedAsset = assetPath;
+            _status          = model.getError();
             return;
         }
         inoutOpenedAsset = assetPath;
@@ -304,29 +306,36 @@ namespace sw::editor
 
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
     {
-        bool       bSaved          = true;
-        const bool bProfileChanged = _bodyProfiles.isUnsaved() || _visuals.isUnsaved();
+        string saveError;
+        bool   bSaved  = true;
+        bool   bReload = false;
         for ( BodyDataEditModel* pModel : _arrBodyDataModel )
         {
             if ( pModel->isUnsaved() == false )
                 continue;
             if ( pModel->save( writer ) == false )
             {
-                _status = pModel->getError();
-                bSaved  = false;
+                saveError = pModel->getError();
+                bSaved    = false;
                 continue;
             }
+            bReload = bReload || pModel != &_bodyShapes;
             SW_LOG_INFO_ID( "CharacterEditorViewModel.BodyDataSaved", "Body data file saved to %#", pModel->getDiskPath().c_str() );
         }
         // 몸 프로필 · 구간은 이 창의 외형 데이터가 읽은 것이다 — 다시 읽어야 미리보기 몸이 새 값을 입는다(채널 매핑은 공유 캐시의 파일 감시가 다시 읽는다).
-        if ( bSaved && bProfileChanged )
+        // 다른 파일 저장이 실패해도 쓴 파일이 있으면 읽는다(다시 저장할 때 그 파일은 고친 것이 아니라 읽을 계기가 없다).
+        if ( bReload )
             loadAppearanceData();
+        if ( bSaved == false )
+            _status = saveError; // 다시 읽기가 상태 줄을 비우므로 그 뒤에 남긴다
         return bSaved;
     }
 
     bool CharacterEditorViewModel::saveFiles( AssetWriter& writer )
     {
-        bool bSaved = true;
+        _status.clear();
+        // 몸 데이터를 먼저 쓴다 — 그 뒤의 다시 읽기가 상태 줄을 비우므로 소켓 실패 사유는 나중에 남긴다
+        bool bSaved = isBodyDataUnsaved() == false || saveBodyData( writer );
         if ( _sockets.isUnsaved() )
         {
             const string_view socketPath( _paths._socketPath.c_str() );
@@ -342,10 +351,6 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.SocketFileSaved", "Socket file saved to %#", writePath->c_str() );
             }
         }
-        if ( isBodyDataUnsaved() && saveBodyData( writer ) == false )
-            bSaved = false; // 까닭은 saveBodyData 가 상태 줄에 남겼다
-        if ( bSaved )
-            _status.clear();
         return bSaved;
     }
 
@@ -458,6 +463,13 @@ namespace sw::editor
         _status.clear();
         _bPreviewValid   = SW_FALSE;
         _bDatabaseLoaded = SW_TRUE;
+        // 열기에 실패한 몸 데이터 파일은 다음 그리기에서 다시 시도한다
+        if ( _bodyShapes.isOpen() == false )
+            _bodyShapesOpenedAsset.clear();
+        if ( _bodyProfiles.isOpen() == false )
+            _bodyProfilesOpenedAsset.clear();
+        if ( _visuals.isOpen() == false )
+            _visualsOpenedAsset.clear();
     }
 
     CharacterEditorStoreSubsystem* CharacterEditorViewModel::findLocalStore()

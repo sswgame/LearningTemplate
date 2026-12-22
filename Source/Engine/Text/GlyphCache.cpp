@@ -2,6 +2,7 @@
 
 #include "Engine/Text/GlyphCache.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
@@ -13,25 +14,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct GlyphCacheInternal
-        {
-            /** @brief @p predicate( 키, 글리프 ) 가 true 인 글리프를 표에서 지웁니다. */
-            template <typename TPredicate>
-            static void removeGlyphsIf( unordered_map<uint64, CachedGlyph>& inoutMapGlyph, TPredicate predicate )
-            {
-                for ( auto it = inoutMapGlyph.begin(); it != inoutMapGlyph.end(); )
-                {
-                    if ( predicate( it->first, it->second ) )
-                        it = inoutMapGlyph.erase( it );
-                    else
-                        ++it;
-                }
-            }
-        };
-    } // namespace
-
     GlyphCache::GlyphCache( IFontRasterizer& rasterizer, GlyphFieldKind kind, const GlyphAtlasLayout& atlasLayout )
         : _rasterizer{ rasterizer }
         , _atlas{ kind, atlasLayout }
@@ -144,8 +126,8 @@ namespace sw
 
     void GlyphCache::removeFace( FontFaceID face )
     {
-        GlyphCacheInternal::removeGlyphsIf( _mapGlyph, [face]( uint64 key, const CachedGlyph& )
-        { return FontFaceID{ key >> 32 } == face; } );
+        ContainerUtil::removeIf( _mapGlyph, [face]( const auto& entry )
+        { return FontFaceID{ entry.first >> 32 } == face; } );
     }
 
     bool GlyphCache::allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect )
@@ -196,8 +178,8 @@ namespace sw
         _retainBytes.clear();
         const auto isOnCompactPage = [this]( const CachedGlyph& glyph )
         { return glyph._rect._width > 0 && _listCompactPage[glyph._rect._page] == SW_TRUE; };
-        GlyphCacheInternal::removeGlyphsIf( _mapGlyph, [this, frameIndex, &isOnCompactPage]( uint64, const CachedGlyph& glyph )
-        { return isOnCompactPage( glyph ) && isStale( glyph, frameIndex ); } );
+        ContainerUtil::removeIf( _mapGlyph, [this, frameIndex, &isOnCompactPage]( const auto& entry )
+        { return isOnCompactPage( entry.second ) && isStale( entry.second, frameIndex ); } );
         for ( const auto& [key, glyph] : _mapGlyph )
         {
             if ( isOnCompactPage( glyph ) )
@@ -247,8 +229,8 @@ namespace sw
 
     void GlyphCache::removePage( uint32 page )
     {
-        GlyphCacheInternal::removeGlyphsIf( _mapGlyph, [page]( uint64, const CachedGlyph& glyph )
-        { return glyph._rect._width > 0 && glyph._rect._page == page; } );
+        ContainerUtil::removeIf( _mapGlyph, [page]( const auto& entry )
+        { return entry.second._rect._width > 0 && entry.second._rect._page == page; } );
         _atlas.clearPage( page );
     }
 } // namespace sw

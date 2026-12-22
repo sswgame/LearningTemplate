@@ -115,7 +115,7 @@ namespace sw::editor
         {
             reply            = pRecorded->_reply;
             reply._bReplayed = SW_TRUE;
-            AdminCommandProviderInternal::deliver( onReply, method, usedKey, 0, reply );
+            AdminCommandProviderInternal::deliver( onReply, method, usedKey, OnlineError::kOk, reply );
             return;
         }
 

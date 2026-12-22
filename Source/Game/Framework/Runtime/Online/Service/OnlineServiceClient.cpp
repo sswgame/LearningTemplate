@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Math/MathUtil.h"
@@ -112,13 +113,9 @@ namespace sw
                     call._bCancelled = SW_TRUE;
             }
         }
-        for ( auto pendingIt = _mapPendingCall.begin(); pendingIt != _mapPendingCall.end(); )
-        {
-            if ( OnlineMethodRange::getRangeBase( pendingIt->second._method ) == methodRange )
-                pendingIt = _mapPendingCall.erase( pendingIt ); // 요청 클라이언트의 항목은 남는다 — 응답이 오면 onNetResponse 가 찾지 못해 버린다
-            else
-                ++pendingIt;
-        }
+        // 요청 클라이언트의 항목은 남는다 — 응답이 오면 onNetResponse 가 찾지 못해 버린다
+        ContainerUtil::removeIf( _mapPendingCall, [methodRange]( const auto& entry )
+        { return OnlineMethodRange::getRangeBase( entry.second._method ) == methodRange; } );
     }
 
     expected<void> OnlineServiceClient::initialize( IStreamTransport* pTransport, const OnlineServiceClientDesc& settings )

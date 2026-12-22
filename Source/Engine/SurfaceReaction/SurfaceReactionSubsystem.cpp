@@ -2,6 +2,7 @@
 
 #include "Engine/SurfaceReaction/SurfaceReactionSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/LogOnce.h"
@@ -85,13 +86,8 @@ namespace sw
     {
         // 사건 차례에 맡기지 않는다. 튀는 공처럼 억제 시간 안에 떨어진 짝은 End 를 지나도 남고, 다시 닿지 않으면 그대로 쌓인다.
         const float64 interval = _config._repeatInterval.toSeconds();
-        for ( auto it = _mapLastImpact.begin(); it != _mapLastImpact.end(); )
-        {
-            if ( now - it->second >= interval )
-                it = _mapLastImpact.erase( it );
-            else
-                ++it;
-        }
+        ContainerUtil::removeIf( _mapLastImpact, [now, interval]( const auto& entry )
+        { return now - entry.second >= interval; } );
     }
 
     void RigidBodyReactionResolver::releaseAll( vector<SurfaceReactionRequest>& outListRequest )

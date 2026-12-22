@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @struct BehaviorTreeNames
-     * @brief 노드 종류 · 블랙보드 비교 · 중단 규칙의 이름 읽기입니다(종류 분류는 `BehaviorTree::getShape`). 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
+     * @brief 노드 종류 · 중단 규칙의 이름 읽기입니다(종류 분류는 `BehaviorTree::getShape`). 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
      */
     struct SW_GAME_API BehaviorTreeNames
     {
@@ -76,7 +76,7 @@ namespace sw
      *     </BehaviorTree>
      * @endcode
      * @details 노드 원소와 속성(원소 이름은 `BehaviorNodeKind` 의 열거자 이름이고 대소문자를 가리지 않는다. 형제 순서가 곧 우선순위다).
-     *          종류마다 받는 속성 · 필수 · 범위는 스키마 구조체(`BehaviorTreeNodeData.h`)가 정본이고 `BehaviorTreeXML` 이 읽는다 — 아래는 그 요약이다(`compare` · `abort` 값은 열거자 이름 그대로):
+     *          종류마다 받는 속성 · 필수 · 범위는 스키마 구조체(`BehaviorTreeNodeData.h`)가 정본이고 `BehaviorTreeXML` 이 읽는다 — 아래는 그 요약이다(`abort` 값은 열거자 이름 그대로):
      *          - `Selector` (`name`, `reactive`) · `Sequence` (`name`) · `Inverter` · `ForceSuccess` — 자식은 컴포짓이 하나 이상, 데코레이터가 정확히 하나다.
      *          - `Repeat` (`count` 필수, 0 이면 실패할 때까지) · `Cooldown` · `TimeLimit` (`seconds` 필수).
      *          - `BlackboardCondition` (`test` 필수, 공통 조건식, `abort` 기본 `None` | `Self` | `LowerPriority` | `Both`): 데코레이터다.

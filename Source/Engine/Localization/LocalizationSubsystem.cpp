@@ -2,6 +2,7 @@
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/StdHeaders.h"
@@ -806,15 +807,11 @@ namespace sw
             }
         }
         // 잠금을 놓은 사이 사슬이 다시 바뀌었을 수 있다 — 지금 사슬 밖의 표는 내린다(메모리는 사슬만큼).
+        const vector<string>& listCulture = _listLookupCulture; // 람다 안에서는 잠금 분석이 쥔 잠금을 모른다
         for ( MountedProject& project : _listProject )
         {
-            for ( auto it = project._mapCookedTable.begin(); it != project._mapCookedTable.end(); )
-            {
-                if ( VectorUtil::contains( _listLookupCulture, it->first ) )
-                    ++it;
-                else
-                    it = project._mapCookedTable.erase( it );
-            }
+            ContainerUtil::removeIf( project._mapCookedTable, [&listCulture]( const auto& entry )
+            { return VectorUtil::contains( listCulture, entry.first ) == false; } );
         }
         rebuildTablesLocked();
     }

@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Concurrency/atomic.h"
@@ -132,15 +133,12 @@ namespace sw
             {
                 ScopedLock<shared_mutex> lock{ _materialPSOMutex };
                 markChanged();
-                for ( auto it = _mapMaterialPSO.begin(); it != _mapMaterialPSO.end(); )
+                ContainerUtil::removeIf( _mapMaterialPSO, [handle]( const auto& entry )
                 {
                     // 패스 PSO 를 그대로 가리키는(소유하지 않은) 변형은 옛 핸들과 함께 사라진다 — 남기면 놓은 핸들을 그린다.
-                    const bool bBorrowedHandle = it->second._state == MaterialPSOState::Ready && it->second._owned.isValid() == false;
-                    if ( bBorrowedHandle && it->second._pso == handle )
-                        it = _mapMaterialPSO.erase( it );
-                    else
-                        ++it;
-                }
+                    const bool bBorrowedHandle = entry.second._state == MaterialPSOState::Ready && entry.second._owned.isValid() == false;
+                    return bBorrowedHandle && entry.second._pso == handle;
+                } );
             }
             removeLayouts( vector_reference<const RHIPipelineStateHandle>{ &handle, 1 } );
         }

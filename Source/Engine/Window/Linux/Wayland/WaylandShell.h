@@ -58,6 +58,11 @@ namespace sw
         /** @brief 첫 configure 를 기다립니다(그 전에는 그림을 붙이면 안 된다 — xdg-shell 규약). 받기 전에 연결이 끊기거나 시한(5 초)이 지나면 false 입니다. */
         [[nodiscard]] bool waitForFirstConfigure();
         /**
+         * @brief 쌓인 이벤트를 처리하고 읽을 준비를 합니다. true 면 부른 쪽이 `wl_display_read_events` 나 `wl_display_cancel_read` 하나를 꼭 부른다.
+         * @return 연결이 끊겼으면 false 입니다. 끊긴 연결은 큐를 비우지 못해 `wl_display_prepare_read` 가 계속 실패하므로 처리 결과를 봐야 반복이 끝난다.
+         */
+        [[nodiscard]] bool prepareRead();
+        /**
          * @brief 쌓인 연결 이벤트를 막지 않고 처리합니다: 쌓인 것 처리 → 읽을 준비 → 보낼 것 보냄 → 읽을 것이 있으면 읽음(없으면 취소) → 다시 처리.
          * @return 연결이 끊겼으면 false 입니다.
          */

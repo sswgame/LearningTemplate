@@ -40,6 +40,8 @@ namespace sw::editor
                     if ( part._owner.empty() && part._bodyShapes.empty() == false )
                         pBody = &part;
                 }
+                if ( pBody != nullptr )
+                    outState._bodyShapes = pBody->_bodyShapes;
                 const shared_ptr<const BodyShapeSet> shapes = pBody != nullptr ? SharedAssetCache<BodyShapeSet>::acquire( pBody->_bodyShapes.view() ).snapshot() : nullptr;
                 for ( const ResolvedBoneProportion& proportion : resolved._listBoneProportion )
                 {
@@ -89,9 +91,10 @@ namespace sw::editor
 
             static CharacterBodyDynamicsComponent* findDynamics( GameObject* pBody ) { return pBody != nullptr ? pBody->getComponent<CharacterBodyDynamicsComponent>() : nullptr; }
 
-            /** @brief 구간을 고르는 드라이브(include · exclude 를 적었거나 염색)를 모읍니다 — 강조 콤보의 항목이다. */
-            static void gatherDrives( const AppearanceDatabase& database, BodyCustomizationViewState& outState )
+            /** @brief 구간을 고르는 드라이브(include · exclude 를 적었거나 염색)를 모읍니다 — 강조 콤보의 항목이다. @p highlightDrive 번째 줄의 정의를 돌려줍니다(없으면 nullptr). */
+            static const CustomizationDriveDef* gatherDrives( const AppearanceDatabase& database, uint32 highlightDrive, BodyCustomizationViewState& outState )
             {
+                const CustomizationDriveDef* pHighlight = nullptr;
                 for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
                 {
                     for ( const CustomizationParamDef& param : schema._listParameter )
@@ -107,24 +110,13 @@ namespace sw::editor
                             StringBuilder<constant::buffer::kMax128> label;
                             label.appendFormat( "%# / %#", param._name.c_str(), def._target.c_str() );
                             row._label = label.toString();
+                            if ( outState._listDrive.size() == highlightDrive )
+                                pHighlight = &def;
                             outState._listDrive.push_back( std::move( row ) );
                         }
                     }
                 }
-            }
-
-            /** @brief 강조 드라이브의 정의입니다. 없으면 nullptr 입니다. */
-            static const CustomizationDriveDef* findDrive( const AppearanceDatabase& database, const BodyCustomizationViewState::DriveRow& row )
-            {
-                for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
-                {
-                    for ( const CustomizationParamDef& param : schema._listParameter )
-                    {
-                        if ( param._name == row._parameter && row._drive < param._listDrive.size() )
-                            return &param._listDrive[row._drive];
-                    }
-                }
-                return nullptr;
+                return pHighlight;
             }
 
             /** @brief 드라이브가 고르는 구간 줄에 강조를 켭니다. 주인이 빈 드라이브는 몸(주인 없는) 부품의 구간, 아니면 그 주인의 구간이다. */
@@ -206,15 +198,9 @@ namespace sw::editor
         outState._bodyProfile              = resolved._bodyProfile;
         BodyCustomizationViewModelInternal::gatherChannels( resolved, outState );
         BodyCustomizationViewModelInternal::gatherSections( database, resolved, outState );
-        BodyCustomizationViewModelInternal::gatherDrives( database, outState );
-        const CustomizationDriveDef* pHighlight = highlightDrive < outState._listDrive.size() ? BodyCustomizationViewModelInternal::findDrive( database, outState._listDrive[highlightDrive] ) : nullptr;
+        const CustomizationDriveDef* pHighlight = BodyCustomizationViewModelInternal::gatherDrives( database, highlightDrive, outState );
         if ( pHighlight != nullptr )
             BodyCustomizationViewModelInternal::markHighlighted( database, *pHighlight, outState );
-        for ( const ResolvedPart& part : resolved._listPart )
-        {
-            if ( part._owner.empty() && part._bodyShapes.empty() == false )
-                outState._bodyShapes = part._bodyShapes;
-        }
         const CharacterBodyProfileDef* pProfile = database.getBodyProfiles().findProfile( resolved._bodyProfile );
         if ( pProfile != nullptr )
         {
@@ -230,16 +216,13 @@ namespace sw::editor
             for ( const BodyFluidDef& fluid : pProfile->_listFluid )
             {
                 outState._listFluid.push_back( BodyCustomizationViewState::FluidRow{ fluid._name, fluid._listPathPoint, fluid._ratePerSecond, fluid._speed, fluid._radius } );
+                VectorUtil::addUnique( outState._listFluidTrigger, fluid._trigger );
             }
             for ( const BodyActionScaleDef& action : pProfile->_listActionScale )
             {
                 const bool bActive = pBody->getTags().hasTag( action._tag, TagMatch::Exact );
                 outState._listAction.push_back( BodyCustomizationViewState::ActionRow{ hashed_string( action._tag.getString() ), action._scale, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             }
-        }
-        for ( size_t index = 0; pProfile != nullptr && index < pProfile->_listFluid.size(); ++index )
-        {
-            VectorUtil::addUnique( outState._listFluidTrigger, pProfile->_listFluid[index]._trigger );
         }
         const CharacterBodyDynamicsComponent* pDynamics = pBody->getComponent<CharacterBodyDynamicsComponent>();
         if ( pDynamics == nullptr )
