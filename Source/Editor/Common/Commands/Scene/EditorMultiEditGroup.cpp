@@ -4,7 +4,6 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -54,19 +53,5 @@ namespace sw::editor
             if ( common._listComponent.size() == listObject.size() )
                 outListCommon.push_back( std::move( common ) );
         }
-    }
-
-    bool EditorMultiEditGroup::hasMixedValues( const PropertyInfo& prop, const vector<ObjectAddress>& listInstance )
-    {
-        const SerializeContext& context     = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const bool              bComparable = listInstance.size() >= 2 && PropertySerializer::canCarryProperty( prop, context );
-        if ( bComparable == false )
-            return false;
-        for ( size_t index = 1; index < listInstance.size(); ++index )
-        {
-            if ( PropertySerializer::isPropertyValueEqual( prop, listInstance[0], listInstance[index], context ) == false )
-                return true;
-        }
-        return false;
     }
 } // namespace sw::editor

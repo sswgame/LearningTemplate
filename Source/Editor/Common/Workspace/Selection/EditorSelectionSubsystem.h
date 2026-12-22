@@ -77,6 +77,8 @@ namespace sw::editor
         void getSelectedObjects( vector<GameObject*>& outListObject ) const;
         /** @brief 아직 살아 있는 선택 오브젝트가 하나라도 있으면 true 입니다. 명령 켜짐 검사가 프레임마다 부르므로 목록을 만들지 않는다(`getSelectedObjectCount` 는 사라진 핸들도 센다). */
         bool hasLiveSelectedObject() const;
+        /** @brief 살아 있는 선택 가운데 부모가 있는 것이 있으면 true 입니다. 명령 켜짐 검사가 프레임마다 부르므로 선택 차례와 구조 세대가 같으면 지난 답입니다(부모 바꿈은 구조 세대를 올린다). */
+        bool hasParentedSelectedObject() const;
         /** @brief 아직 살아 있는 선택 오브젝트의 id 를 선택한 순서로 @p outListID 에 채웁니다(먼저 비웁니다). 프레임을 넘어 드는 쪽(창 상태 · 메뉴)은 포인터 대신 이것을 듭니다. */
         void   getSelectedObjectIDs( vector<uint64>& outListID ) const;
         size_t getSelectedObjectCount() const { return _selectedObject.size(); }
@@ -142,9 +144,12 @@ namespace sw::editor
         UniqueList<GameObjectHandle> _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
         UniqueList<string>           _selectedAsset;  ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
         Delegate<void()>             _onSelectionChanged;
-        uint64                       _revision{ 0 };            ///< `notifyChanged` 마다 오른다(`getRevision`)
-        Scene*                       _pPreviewScene{ nullptr }; ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
-        CommandStack*                _pPreviewStack{ nullptr }; ///< 묶인 창의 Undo 스택(빌림)
-        Subscription                 _previewRegistration;      ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+        uint64                       _revision{ 0 };                    ///< `notifyChanged` 마다 오른다(`getRevision`)
+        Scene*                       _pPreviewScene{ nullptr };         ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
+        CommandStack*                _pPreviewStack{ nullptr };         ///< 묶인 창의 Undo 스택(빌림)
+        Subscription                 _previewRegistration;              ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+        mutable uint64               _parentedRevision{ 0 };            ///< `hasParentedSelectedObject` 답을 낸 선택 차례
+        mutable uint64               _parentedStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대. 0 이면 답이 없다(세대는 0 이 아니다)
+        mutable uint8                _bHasParented{ SW_FALSE };
     };
 } // namespace sw::editor

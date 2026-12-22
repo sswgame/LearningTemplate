@@ -158,7 +158,6 @@ namespace sw::editor
 
     void HierarchyViewModel::gather( string_view filterText, const HierarchyRowWindow& window, HierarchyViewState& outState )
     {
-        outState._listSelectedObjectID.clear();
         outState._renameStartText.clear();
         outState._selectedComponentID = 0;
         outState._visibleRootCount    = 0;
@@ -170,6 +169,8 @@ namespace sw::editor
         if ( pManager == nullptr )
         {
             outState._listEntry.clear();
+            outState._listSelectedObjectID.clear();
+            outState._selectionStructureGeneration = 0;
             return;
         }
         outState._bHasScene = SW_TRUE;
@@ -194,7 +195,14 @@ namespace sw::editor
         if ( _renamingObjectID != 0 && _rowModel.findRowOfObject( _renamingObjectID ).has_value() == false )
             endRename();
 
-        editor::getMainSceneSelection().getSelectedObjectIDs( outState._listSelectedObjectID );
+        // 선택이 크면(8000 개) 매 프레임 복사하지 않는다 — 선택과 구조가 그대로면 지난 목록이다
+        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        if ( outState._selectionRevision != selection.getRevision() || outState._selectionStructureGeneration != pManager->getStructureGeneration() )
+        {
+            selection.getSelectedObjectIDs( outState._listSelectedObjectID );
+            outState._selectionRevision            = selection.getRevision();
+            outState._selectionStructureGeneration = pManager->getStructureGeneration();
+        }
         outState._selectedComponentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
         outState._visibleRootCount    = _rowModel.getVisibleRootCount();
         outState._bFilterActive       = _rowModel.isFilterActive();

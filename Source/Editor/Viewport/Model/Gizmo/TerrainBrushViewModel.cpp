@@ -42,11 +42,12 @@ namespace sw::editor
     /** @brief 이 번역 단위의 도움 형식 · 함수와 감시 값 · 개발 명령 진입점입니다. `TerrainBrushViewModel::State` 가 형식을 칸으로 쥐어 익명 이름 공간에 두지 않고, 진입점은 `friend` 로 상태를 본다. */
     struct TerrainBrushViewModelInternal
     {
-        static constexpr float32 kMarchStep     = 0.5f; ///< 레이 전진 간격(m)
-        static constexpr float32 kMarchDistance = 2000.0f;
-        static constexpr uint32  kRefineSteps   = 10;
-        static constexpr float32 kLift          = 0.05f; ///< 선이 지형에 묻히지 않게 띄우는 높이
-        static constexpr uint32  kMaxResolution = 4097;  ///< 해상도 고르기의 상한(4096 셀 + 1). 높이 배열이 1,600 만 샘플(64 MB)이다
+        static constexpr float32 kMarchStep       = 0.5f; ///< 레이 전진 간격(m)
+        static constexpr float32 kMarchDistance   = 2000.0f;
+        static constexpr float32 kUnboundedHeight = 1.0e7f;
+        static constexpr uint32  kRefineSteps     = 10;
+        static constexpr float32 kLift            = 0.05f; ///< 선이 지형에 묻히지 않게 띄우는 높이
+        static constexpr uint32  kMaxResolution   = 4097;  ///< 해상도 고르기의 상한(4096 셀 + 1). 높이 배열이 1,600 만 샘플(64 MB)이다
 
         /**
          * @brief 드래그 하나의 되돌리기 자료입니다. 닿은 사각형 안의 편집 전 · 후 값만 담습니다(행 우선, 사각형 너비).
@@ -107,15 +108,45 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 레이를 전진시켜 처음 지형 아래로 들어가는 점을 찾고 이분법으로 다듬습니다. */
-        static bool traceTerrain( const GameObjectManager& manager, const Ray& ray, float3& outHit )
+        /** @brief 씬 지형들이 덮는 XZ 범위를 담은 상자입니다(높이는 가두지 않는다 — 덮개가 높이 범위를 넘을 수 있다). 지형이 없으면 false 입니다. */
+        [[nodiscard]] static bool tryComputeTerrainFootprint( const GameObjectManager& manager, float3& outMin, float3& outMax )
         {
-            float32 previousT     = 0.0f;
-            float32 previousAbove = 0.0f;
-            bool    bPrevious     = findSignedHeight( manager, ray, 0.0f, previousAbove );
-            for ( int32 tIndex = 0; kMarchStep + static_cast<float32>( tIndex ) * kMarchStep <= kMarchDistance; ++tIndex )
+            bool bFound = false;
+            for ( const TerrainComponent* pTerrain : manager.getComponentRegistry().getAll<TerrainComponent>() )
             {
-                const float32 t     = kMarchStep + static_cast<float32>( tIndex ) * kMarchStep;
+                const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
+                if ( heightfield.isValid() == false )
+                    continue;
+                const float3& origin = heightfield.getOrigin();
+                const float2& size   = heightfield.getSize();
+                outMin._x            = bFound ? MathUtil::min( outMin._x, origin._x ) : origin._x;
+                outMin._z            = bFound ? MathUtil::min( outMin._z, origin._z ) : origin._z;
+                outMax._x            = bFound ? MathUtil::max( outMax._x, origin._x + size._x ) : origin._x + size._x;
+                outMax._z            = bFound ? MathUtil::max( outMax._z, origin._z + size._y ) : origin._z + size._y;
+                bFound               = true;
+            }
+            outMin._y = -kUnboundedHeight;
+            outMax._y = kUnboundedHeight;
+            return bFound;
+        }
+
+        /** @brief 레이가 상자(@p boxMin ~ @p boxMax)를 지나는 구간만 전진시켜 처음 지형 아래로 들어가는 점을 찾고 이분법으로 다듬습니다. */
+        static bool traceTerrain( const GameObjectManager& manager, const Ray& ray, const float3& boxMin, const float3& boxMax, float3& outHit )
+        {
+            float32 enterT  = 0.0f;
+            float32 fromEnd = 0.0f;
+            // 나가는 거리는 끝에서 거꾸로 쏜 광선이 들어오는 거리로 구한다.
+            const Ray backward{ ray.getPoint( kMarchDistance ), ray._direction * -1.0f };
+            if ( Ray::intersectAABB( ray, boxMin, boxMax, kMarchDistance, enterT ) == false || Ray::intersectAABB( backward, boxMin, boxMax, kMarchDistance, fromEnd ) == false )
+                return false;
+            const float32 endT          = MathUtil::min( kMarchDistance - fromEnd + kMarchStep, kMarchDistance );
+            const int32   firstIndex    = static_cast<int32>( enterT / kMarchStep );
+            float32       previousT     = static_cast<float32>( firstIndex ) * kMarchStep;
+            float32       previousAbove = 0.0f;
+            bool          bPrevious     = findSignedHeight( manager, ray, previousT, previousAbove );
+            for ( int32 tIndex = firstIndex + 1; static_cast<float32>( tIndex ) * kMarchStep <= endT; ++tIndex )
+            {
+                const float32 t     = static_cast<float32>( tIndex ) * kMarchStep;
                 float32       above = 0.0f;
                 if ( findSignedHeight( manager, ray, t, above ) == false )
                 {
@@ -275,11 +306,20 @@ namespace sw::editor
         uint32                                _resizeResolution; ///< 설정 창이 고른 새 해상도(0 이면 지금 해상도를 보인다)
         optional<int32>                       _activeFrame;      ///< 도구가 마지막으로 돈 UI 프레임(감시 값 `Editor.TerrainBrushToolActive`)
         uint32                                _strokeCount;
+        Ray                                   _lastRay;       ///< 마지막으로 행진한 광선
+        float3                                _lastBoxMin;    ///< 그때의 지형 범위(지형을 옮기면 바뀐다)
+        float3                                _lastBoxMax;    ///< 그때의 지형 범위
+        float3                                _lastHit;       ///< 그 광선이 닿은 점
+        uint64                                _lastSignature; ///< 그때의 `TerrainComponent::computeSceneEditSignature`(0 이면 행진한 적 없다)
         uint8                                 _bStroking : 1;
         uint8                                 _bUnsaved  : 1;
         uint8                                 _bHit      : 1;
+        uint8                                 _bLastHit  : 1;
 
         State();
+
+        /** @brief 광선이 처음 닿는 지형 점을 구합니다. 광선과 지형이 그대로면 지난 결과를 다시 씁니다. */
+        [[nodiscard]] bool traceCached( const GameObjectManager& manager, const Ray& ray, float3& outHit );
 
         /** @brief 되돌리기 자료의 한쪽(@p bAfter)을 지형에 다시 씁니다. 지형이 사라졌으면 아무것도 하지 않습니다. */
         static void applyRecord( const TerrainBrushViewModelInternal::EditRecord& record, bool bAfter )
@@ -529,10 +569,38 @@ namespace sw::editor
         , _resizeResolution{ 0 }
         , _activeFrame{}
         , _strokeCount{ 0 }
+        , _lastRay{}
+        , _lastBoxMin{}
+        , _lastBoxMax{}
+        , _lastHit{}
+        , _lastSignature{ 0 }
         , _bStroking{ 0 }
         , _bUnsaved{ 0 }
         , _bHit{ 0 }
+        , _bLastHit{ 0 }
     {
+    }
+
+    bool TerrainBrushViewModel::State::traceCached( const GameObjectManager& manager, const Ray& ray, float3& outHit )
+    {
+        float3 boxMin{};
+        float3 boxMax{};
+        if ( TerrainBrushViewModelInternal::tryComputeTerrainFootprint( manager, boxMin, boxMax ) == false )
+            return false;
+        const uint64 signature  = TerrainComponent::computeSceneEditSignature( manager );
+        const bool   bSameRay   = _lastRay._origin == ray._origin && _lastRay._direction == ray._direction;
+        const bool   bSameBox   = _lastBoxMin == boxMin && _lastBoxMax == boxMax;
+        const bool   bSameScene = bSameBox && _lastSignature == signature;
+        if ( bSameRay == false || bSameScene == false )
+        {
+            _lastRay       = ray;
+            _lastBoxMin    = boxMin;
+            _lastBoxMax    = boxMax;
+            _lastSignature = signature;
+            _bLastHit      = TerrainBrushViewModelInternal::traceTerrain( manager, ray, boxMin, boxMax, _lastHit ) ? SW_TRUE : SW_FALSE;
+        }
+        outHit = _lastHit;
+        return _bLastHit;
     }
 
     /** @brief 붓질 기록을 되돌리기 단계 인자로 씁니다(`UndoStep` — 리로드를 넘는 데이터). */
@@ -698,7 +766,7 @@ namespace sw::editor
         outState._listInnerCircle.clear();
         const GameObjectManager* pManager = editor::getActiveObjectManager();
         float3                   hit{};
-        state._bHit = ( pManager != nullptr && pRay != nullptr && TerrainBrushViewModelInternal::traceTerrain( *pManager, *pRay, hit ) ) ? SW_TRUE : SW_FALSE;
+        state._bHit = ( pManager != nullptr && pRay != nullptr && state.traceCached( *pManager, *pRay, hit ) ) ? SW_TRUE : SW_FALSE;
         if ( state._bHit )
         {
             const TerrainComponent* pHovered = TerrainComponent::findTerrainAt( *pManager, hit._x, hit._z );

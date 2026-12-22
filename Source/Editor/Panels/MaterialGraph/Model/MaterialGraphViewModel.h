@@ -161,6 +161,8 @@ namespace sw::editor
 
         void recordEdit( const utf8* pLabel, bool bChangesShader );
         void rebuildPins();
+        /** @brief 노드 하나의 핀 표만 다시 만듭니다. 핀은 그 노드의 정의로 정해지고 노드 id 는 이름을 따르므로 값 · 에셋 편집은 이것으로 족하다. */
+        void rebuildNodePins( size_t nodeIndex );
         /** @brief 받는 노드의 `_listLink` 를 캔버스 링크 표로 옮깁니다. */
         void rebuildCanvasLinks();
         /** @brief 캔버스 고름 · 놓는 중인 노드를 풉니다(새 문서 · 되돌리기 · 지우기 뒤). */

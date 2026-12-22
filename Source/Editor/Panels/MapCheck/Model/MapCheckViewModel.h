@@ -55,10 +55,10 @@ namespace sw::editor
         bool isShowingErrors() const { return _bShowErrors == SW_TRUE; }
         bool isShowingWarnings() const { return _bShowWarnings == SW_TRUE; }
 
-        /** @brief 지난 `gather` 의 줄 가운데 고칠 수 있는 것을 모두 고칩니다(되돌리기 한 단계 "Map Check: Fix All"). 고친 수입니다. */
-        uint32 applyAllFixes();
-        /** @brief 결과 @p issue 하나를 고칩니다(되돌리기 한 단계, 이름은 고침의 설명). 고친 수입니다. */
-        static uint32 applyFix( const ValidationIssue& issue );
+        /** @brief 지난 `gather` 의 줄 가운데 고칠 수 있는 것을 모두 고치라고 게임 스레드에 요청합니다(되돌리기 한 단계 "Map Check: Fix All"). */
+        void requestAllFixes();
+        /** @brief 결과 @p issue 하나를 고치라고 게임 스레드에 요청합니다(되돌리기 한 단계, 이름은 고침의 설명). */
+        static void requestFix( const ValidationIssue& issue );
         /** @brief 활성 씬의 오브젝트 @p objectID 를 메인 씬 선택으로 고릅니다. 보기만 바꾼다. 활성 씬에 없으면 false 입니다. */
         static bool selectObject( uint64 objectID );
         /** @brief 오브젝트 @p objectID 를 씬 뷰가 담게 카메라를 옮깁니다(줄 더블클릭). 씬 뷰나 오브젝트 · 씬 컴포넌트가 없으면 아무것도 하지 않는다. */

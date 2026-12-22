@@ -241,8 +241,6 @@ namespace sw::editor
 
         /** @brief 게임 팩 루트의 수입니다. 활성 게임이 있으면 그 게임이 싣는 팩 가운데 공용 팩 밖의 수입니다. */
         uint32 getGameRootCount() const { return _gameRootCount; }
-        /** @brief 활성 게임이 싣는 팩 루트(`EditorPaths::collectGamePackRoots`, 게임 팩이 먼저)입니다. 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
-        const vector<string>& getGamePackRoots() const { return _listGamePackRoot; }
         /** @brief 즐겨찾기(`ContentBrowserFavorite::getFavorites`)마다 푼 디스크 폴더입니다(같은 차례, 못 찾으면 빈 경로). 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
         const vector<AbsolutePath>& getFavoriteFolders() const { return _listFavoriteFolder; }
         /** @brief 그 표시 이름(`game/hub`, `engine`)을 가진 루트가 있으면 true 입니다. */

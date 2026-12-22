@@ -85,8 +85,6 @@ namespace sw
         static AbsolutePath findLatestFolder( const AbsolutePath& root );
         /** @brief 시선 벡터를 pitch 와 yaw(도, roll 0)로 바꿉니다. */
         static float3 computeRotationDegrees( const float3& forward );
-        /** @brief pitch 와 yaw(도)를 시선 벡터로 바꿉니다. */
-        static float3 computeForward( const float3& rotationDegrees );
         /**
          * @brief @p folder 아래 파일 전부(하위 폴더 포함)를 상대 경로 순으로 정렬해 "상대 경로 + 바이트" 를 칸마다 길이와 함께 `Hasher` 로 접습니다(16 자리 글은 `HexUtil::encodeUint64`).
          * @details 순서를 정렬로 고정해 파일 시스템의 열거 순서가 해시를 바꾸지 않는다. 한 파일이라도 못 읽으면 false(부분 해시를 같은 설정으로 믿지 않는다).

@@ -11,6 +11,7 @@
 #include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 #include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -238,14 +239,22 @@ namespace sw::editor
         _bRowsDirty    = SW_TRUE;
     }
 
-    uint32 MapCheckViewModel::applyAllFixes()
+    void MapCheckViewModel::requestAllFixes()
     {
-        return MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), _listIssue, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
+        const vector<ValidationIssue> listIssue = _listIssue;
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listIssue]( EditorTransaction& /*transaction*/ )
+        {
+            (void)MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), listIssue, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
+        } );
     }
 
-    uint32 MapCheckViewModel::applyFix( const ValidationIssue& issue )
+    void MapCheckViewModel::requestFix( const ValidationIssue& issue )
     {
-        return MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), { issue }, issue._fix._description.empty() ? "Map Check: Fix" : issue._fix._description.c_str() );
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issue]( EditorTransaction& /*transaction*/ )
+        {
+            const utf8* pUndoLabel = issue._fix._description.empty() ? "Map Check: Fix" : issue._fix._description.c_str();
+            (void)MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), { issue }, pUndoLabel );
+        } );
     }
 
     bool MapCheckViewModel::selectObject( const uint64 objectID )

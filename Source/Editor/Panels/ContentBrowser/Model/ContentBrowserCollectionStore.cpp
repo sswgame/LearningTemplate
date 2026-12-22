@@ -111,27 +111,30 @@ namespace sw::editor
     {
         if ( search._name.empty() )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kSearchKind, search._name, search._bShared );
+        ContentBrowserSavedSearch clean = search;
+        clean._name                     = ContentBrowserCollectionStoreInternal::sanitize( search._name );
+        markChanged( ContentBrowserCollectionStoreInternal::kSearchKind, clean._name, clean._bShared );
         for ( ContentBrowserSavedSearch& existing : _listSavedSearch )
         {
-            if ( existing._name == search._name && existing._bShared == search._bShared )
+            if ( existing._name == clean._name && existing._bShared == clean._bShared )
             {
-                existing = search;
+                existing = std::move( clean );
                 return true;
             }
         }
-        _listSavedSearch.push_back( search );
+        _listSavedSearch.push_back( std::move( clean ) );
         return true;
     }
 
     bool ContentBrowserCollectionStore::removeSearch( string_view name, bool bShared )
     {
+        const string cleanName  = ContentBrowserCollectionStoreInternal::sanitize( name );
         const size_t sizeBefore = _listSavedSearch.size();
-        VectorUtil::removeIf( _listSavedSearch, [name, bShared]( const ContentBrowserSavedSearch& search )
-        { return search._name == name && search._bShared == bShared; } );
+        VectorUtil::removeIf( _listSavedSearch, [&cleanName, bShared]( const ContentBrowserSavedSearch& search )
+        { return search._name == cleanName && search._bShared == bShared; } );
         if ( _listSavedSearch.size() == sizeBefore )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kSearchKind, name, bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kSearchKind, cleanName, bShared );
         return true;
     }
 
@@ -139,7 +142,7 @@ namespace sw::editor
     {
         if ( name.empty() || findCollection( name, bShared ) != nullptr )
             return false;
-        string cleanName = ContentBrowserCollectionStoreInternal::sanitize( name );
+        const string cleanName = ContentBrowserCollectionStoreInternal::sanitize( name );
         markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, cleanName, bShared );
         _listCollection.push_back( ContentBrowserCollection{ cleanName, bShared } );
         return true;
@@ -147,12 +150,13 @@ namespace sw::editor
 
     bool ContentBrowserCollectionStore::removeCollection( string_view name, bool bShared )
     {
+        const string cleanName  = ContentBrowserCollectionStoreInternal::sanitize( name );
         const size_t sizeBefore = _listCollection.size();
-        VectorUtil::removeIf( _listCollection, [name, bShared]( const ContentBrowserCollection& collection )
-        { return collection.getName() == name && collection.isShared() == bShared; } );
+        VectorUtil::removeIf( _listCollection, [&cleanName, bShared]( const ContentBrowserCollection& collection )
+        { return collection.getName() == cleanName && collection.isShared() == bShared; } );
         if ( _listCollection.size() == sizeBefore )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, name, bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, cleanName, bShared );
         return true;
     }
 
@@ -161,7 +165,7 @@ namespace sw::editor
         ContentBrowserCollection* const pCollection = findCollectionMutable( name, bShared );
         if ( pCollection == nullptr || pCollection->add( assetID ) == false )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, name, bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, pCollection->getName(), bShared );
         return true;
     }
 
@@ -170,15 +174,16 @@ namespace sw::editor
         ContentBrowserCollection* const pCollection = findCollectionMutable( name, bShared );
         if ( pCollection == nullptr || pCollection->remove( assetID ) == false )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, name, bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, pCollection->getName(), bShared );
         return true;
     }
 
     const ContentBrowserCollection* ContentBrowserCollectionStore::findCollection( string_view name, bool bShared ) const
     {
+        const string cleanName = ContentBrowserCollectionStoreInternal::sanitize( name ); // 저장한 이름은 정리한 것이다
         for ( const ContentBrowserCollection& collection : _listCollection )
         {
-            if ( collection.getName() == name && collection.isShared() == bShared )
+            if ( collection.getName() == cleanName && collection.isShared() == bShared )
                 return &collection;
         }
         return nullptr;

@@ -83,7 +83,6 @@ namespace sw::editor
 
         void openPopup( string_view id );
         void closePopup( string_view id );
-        void togglePopup( string_view id );
         bool isPopupOpen( string_view id ) const;
 
         void drawOpenPopups();

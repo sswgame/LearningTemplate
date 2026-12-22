@@ -8,6 +8,9 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
@@ -52,12 +55,14 @@ namespace sw::editor
 
     bool InspectorMultiSelection::hasMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent )
     {
-        vector<ObjectAddress> listInstance;
-        listInstance.reserve( listComponent.size() );
-        for ( const Component* pComponent : listComponent )
+        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+        if ( listComponent.size() < 2 || PropertySerializer::canCarryProperty( prop, context ) == false )
+            return false;
+        for ( size_t index = 1; index < listComponent.size(); ++index )
         {
-            listInstance.push_back( ObjectAddress{ pComponent } );
+            if ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ listComponent[0] }, ObjectAddress{ listComponent[index] }, context ) == false )
+                return true;
         }
-        return EditorMultiEditGroup::hasMixedValues( prop, listInstance );
+        return false;
     }
 } // namespace sw::editor

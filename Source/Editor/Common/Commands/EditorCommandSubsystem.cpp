@@ -9,8 +9,10 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
@@ -28,6 +30,9 @@
 
 namespace sw::editor
 {
+    // `-gv_editorCommandTimes=N` — 켜짐 조건 함수마다 N 번의 판정 시간을 모아 한 번 찍는다. 조건마다 프로파일러 칸을 쓰지 않는다(패널의 `gv_editorPanelTimes` 와 같다).
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_editorCommandTimes, 0, "N 번 동안 명령 켜짐 조건마다 판정 시간을 모아 한 번 로그로 찍는다 (0=끄기)" );
+
     namespace
     {
         struct EditorCommandSubsystemInternal
@@ -183,11 +188,35 @@ namespace sw::editor
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" );                     // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
         const bool bSceneEditsAllowed = EditorPlaySessionSubsystem::allowsSceneEdits(); // 판정 함수는 세션을 바꾸지 않는다 — 묶음 안에서 답이 같다
         _listEnabledSnapshot.resize( _listCommand.size() );
+        const bool bTimed = gv_editorCommandTimes > 0 && _timedPublishCount < static_cast<uint32>( gv_editorCommandTimes );
+        if ( bTimed )
+            _listEnabledNanos.resize( _listCommand.size() );
         for ( size_t index = 0; index < _listCommand.size(); ++index )
         {
+            const Stopwatch stopwatch;
             _listEnabledSnapshot[index] = isEnabledWithSceneEdits( _listCommand[index], EditorCommandTarget::none(), bSceneEditsAllowed ) ? uint8{ 1 } : uint8{ 0 };
+            if ( bTimed )
+                _listEnabledNanos[index] += static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
         }
         _snapshotRevision = _commandRevision;
+        if ( bTimed && ++_timedPublishCount == static_cast<uint32>( gv_editorCommandTimes ) )
+            reportEnabledTimes();
+    }
+
+    void EditorCommandSubsystem::reportEnabledTimes() const
+    {
+        vector<uint32> listIndex;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEnabledNanos.size() ); ++index )
+        {
+            if ( _listCommand[index]._enabledPredicate.isBound() )
+                listIndex.push_back( index );
+        }
+        VectorUtil::sort( listIndex, [this]( uint32 lhsIndex, uint32 rhsIndex )
+        { return _listEnabledNanos[lhsIndex] > _listEnabledNanos[rhsIndex]; } );
+        for ( const uint32 index : listIndex )
+        {
+            SW_LOG_INFO_ID( "EditorCommandSubsystem.EditorCommandTime", "EditorCommandTime|%#|avg %# ns", _listCommand[index]._id.c_str(), _listEnabledNanos[index] / _timedPublishCount );
+        }
     }
 
     bool EditorCommandSubsystem::isEnabledInSnapshot( uint32 commandIndex ) const

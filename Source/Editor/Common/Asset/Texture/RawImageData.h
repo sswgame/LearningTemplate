@@ -32,7 +32,6 @@ namespace sw::editor
         }
 
         bool         isValid() const { return _bytes.empty() == false && _width > 0 && _height > 0 && 0 < _sourceChannelCount && _sourceChannelCount <= kChannelCount; }
-        bool         hasSourceAlpha() const { return _sourceChannelCount == 2 || _sourceChannelCount == 4; }
         const uint8* getPixels() const { return _bytes.data(); }
 
         /**

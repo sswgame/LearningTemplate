@@ -2,6 +2,7 @@
 
 #include "Editor/Common/GUI/Panel/EditorPanelDump.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
@@ -60,9 +61,7 @@ namespace sw
 
                 for ( const utf8* pCursor = pLastSegment; *pCursor != '\0'; ++pCursor )
                 {
-                    const bool bHexDigit = ( *pCursor >= '0' && *pCursor <= '9' ) || ( *pCursor >= 'A' && *pCursor <= 'F' ) ||
-                                           ( *pCursor >= 'a' && *pCursor <= 'f' );
-                    if ( bHexDigit == false )
+                    if ( CharUtil::isHexDigit( *pCursor ) == false )
                         return false;
                 }
                 return true;

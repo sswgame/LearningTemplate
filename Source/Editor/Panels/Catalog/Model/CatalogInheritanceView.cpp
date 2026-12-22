@@ -120,7 +120,7 @@ namespace sw::editor
                 };
                 vector<Row> listRow;
                 const utf8* pName = section._name.c_str();
-                for ( XMLNode child = flat.isValid() ? flat.findChild( pName ) : XMLNode{}; child.isValid(); child = child.findNextSibling( pName ) )
+                for ( const XMLNode child : flat.children( pName ) )
                 {
                     CatalogChildStep step{ section._name, field._keyAttribute, string( child.getAttributeText( pKey ) ), 0 };
                     Row              row{ step, findWritten( parsed, ownerIndex, step ), child, parent.isValid() ? CatalogInheritanceView::findByPath( parent, CatalogChildPath{ step } ) : XMLNode{} };
@@ -230,13 +230,13 @@ namespace sw::editor
                     }
                 }
                 const utf8* pName = section._name.c_str();
-                for ( XMLNode child = flat.isValid() ? flat.findChild( pName ) : XMLNode{}; child.isValid(); child = child.findNextSibling( pName ) )
+                for ( const XMLNode child : flat.children( pName ) )
                 {
                     addNodeColumns( child, section._listColumn );
                 }
                 keepFirstOfEach( section._listColumn );
                 int32 index = 0;
-                for ( XMLNode child = flat.isValid() ? flat.findChild( pName ) : XMLNode{}; child.isValid(); child = child.findNextSibling( pName ) )
+                for ( const XMLNode child : flat.children( pName ) )
                 {
                     const CatalogChildStep step{ section._name, string(), string(), index };
                     CatalogChildNode       node;
@@ -301,7 +301,6 @@ namespace sw::editor
         _bListed = SW_FALSE;
         _error.clear();
         _rootBase.clear();
-        _listParentFile.clear();
         _flatDoc.clear();
         _flatTable._listKind.clear(); // 색인의 글은 `_flatDoc` 가 쥐었다
         if ( parsed.isParsed() == false )

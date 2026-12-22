@@ -39,7 +39,7 @@ namespace sw::editor
     /**
      * @class RagdollPreviewPanel
      * @brief 연 물리 에셋을 미리보기 씬의 몸(프리팹 루트의 `SkeletalMeshComponent`)에 래그돌(`RagdollComponent`)로 걸고, 바디 · 관절을 보이며 물리 시험을 돌립니다.
-     * @details 보기 전용 문서다 — 물리 에셋은 이 창이 저장하지 않는다. 물리 에셋은 스켈레톤을 모르므로 입힐 몸(프리팹)을 사람이 고른다. 몸의 루트에 스켈레탈 메시가 있어야 하고
+     * @details 바디 · 관절을 고쳐 저장한다(`saveDocument`). 물리 에셋은 스켈레톤을 모르므로 입힐 몸(프리팹)을 사람이 고른다. 몸의 루트에 스켈레탈 메시가 있어야 하고
      *          에셋의 뼈 이름이 그 스켈레톤에 있어야 바디가 선다(없으면 래그돌 빌더가 오류를 남기고 아무것도 만들지 않는다). 몸에 `RagdollComponent` 가 없으면 창이 붙이고,
      *          있어도 물리 에셋 경로는 열린 문서로 바꾼다. 미리보기 정책은 틱 + 물리 + 플레이다(`getPreviewPolicy`) — 컴포넌트의 `onBeginPlay` 가 돌아야 바디가 선다.
      */

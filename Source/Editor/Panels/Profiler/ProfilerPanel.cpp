@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Log/LogOnce.h"
@@ -484,8 +485,7 @@ namespace sw::editor
                 const ImVec2                        mouse      = ImGui::GetMousePos();
                 ImDrawList*                         pDrawList  = ImGui::GetWindowDrawList();
                 // 배치는 스레드 순서로 채운다
-                auto it = std::lower_bound( listRect.begin(), listRect.end(), thread, []( const ProfilerTimelineRect& rect, uint32 value )
-                { return rect._threadIndex < value; } );
+                auto it = VectorUtil::lowerBoundBy<&ProfilerTimelineRect::_threadIndex>( listRect, thread );
                 for ( ; it != listRect.end() && it->_threadIndex == thread; ++it )
                 {
                     const ProfilerTimelineRect&  rect  = *it;

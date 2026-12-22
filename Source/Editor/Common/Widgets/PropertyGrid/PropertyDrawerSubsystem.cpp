@@ -744,14 +744,19 @@ namespace sw::editor
                 EditorAutomationMarks::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
                 if ( inoutListChoice.empty() )
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NoneInScene", TextArgumentList().addText( "type", targetTypeName.c_str() ) ).c_str() );
-                for ( const PropertyGridComponentChoice& choice : inoutListChoice )
+                EditorVirtualList virtualList( static_cast<int32>( inoutListChoice.size() ) );
+                while ( virtualList.step() )
                 {
-                    if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._handle == current } ) )
+                    for ( int32 index = virtualList.getBegin(); index < virtualList.getEnd(); ++index )
                     {
-                        picked  = choice._handle;
-                        bPicked = true;
+                        const PropertyGridComponentChoice& choice = inoutListChoice[static_cast<size_t>( index )];
+                        if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._handle == current } ) )
+                        {
+                            picked  = choice._handle;
+                            bPicked = true;
+                        }
+                        EditorAutomationMarks::recordFormat( "inspector.handle.choice.%#", choice._label );
                     }
-                    EditorAutomationMarks::recordFormat( "inspector.handle.choice.%#", choice._label );
                 }
                 if ( bPicked == false || picked == current ) // 값만 고른다 — 콤보는 돌아갈 때 닫힌다
                     return false;
@@ -819,14 +824,19 @@ namespace sw::editor
                     return false;
                 if ( ImGui::IsWindowAppearing() )
                     (void)PropertyGridViewModel::collectNameChoices( source, value, _listName );
-                bool bPicked = false;
-                for ( size_t index = 0; index < _listName.size(); ++index )
+                bool              bPicked = false;
+                EditorVirtualList virtualList( static_cast<int32>( _listName.size() ) );
+                while ( virtualList.step() )
                 {
-                    const EditorIDScope idScope( static_cast<int32>( index ) ); // 이름이 겹쳐도 항목마다 id 가 갈린다
-                    if ( EditorWidgets::drawSelectable( { _listName[index].c_str(), _listName[index] == value } ) && _listName[index] != value )
+                    for ( int32 index = virtualList.getBegin(); index < virtualList.getEnd(); ++index )
                     {
-                        value   = _listName[index];
-                        bPicked = true;
+                        const hashed_string& name = _listName[static_cast<size_t>( index )];
+                        const EditorIDScope  idScope( index ); // 이름이 겹쳐도 항목마다 id 가 갈린다
+                        if ( EditorWidgets::drawSelectable( { name.c_str(), name == value } ) && name != value )
+                        {
+                            value   = name;
+                            bPicked = true;
+                        }
                     }
                 }
                 return bPicked;
@@ -905,11 +915,16 @@ namespace sw::editor
                             model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
                         if ( _bListed == false )
                             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorInspector", "NoCatalogRow", TextArgumentList().addText( "table", DataCatalogReferenceRules::kTableAssetID ) ).c_str() );
-                        for ( const string& id : _listID )
+                        EditorVirtualList virtualList( static_cast<int32>( _listID.size() ) );
+                        while ( virtualList.step() )
                         {
-                            if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
-                                model.setPropertyText( row._rowID, id, undoLabel.c_str() );
-                            EditorAutomationMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
+                            for ( int32 index = virtualList.getBegin(); index < virtualList.getEnd(); ++index )
+                            {
+                                const string& id = _listID[static_cast<size_t>( index )];
+                                if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
+                                    model.setPropertyText( row._rowID, id, undoLabel.c_str() );
+                                EditorAutomationMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
+                            }
                         }
                     }
                 }

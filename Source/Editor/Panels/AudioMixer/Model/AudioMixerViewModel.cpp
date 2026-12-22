@@ -54,7 +54,10 @@ namespace sw::editor
     {
         engine.getBusStatuses( _listBusStatus );
         if ( _listBusStatus.empty() )
+        {
+            AudioMixerViewModelInternal::editWatchValues() = AudioMixerWatchValues{}; // 지난 버스 값이 감시에 남지 않는다
             return false;
+        }
         if ( _listHeldPeak.size() != _listBusStatus.size() )
             _listHeldPeak.assign( _listBusStatus.size(), 0.0f );
 

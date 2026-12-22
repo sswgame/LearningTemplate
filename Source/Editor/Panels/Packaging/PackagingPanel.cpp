@@ -182,7 +182,7 @@ namespace sw::editor
 
     void PackagingPanel::drawProgressBar()
     {
-        // 진행 — 단계 줄은 끝난 뒤 한꺼번에 오므로 도는 동안은 움직이는 막대다.
+        // 진행 — 단계 줄(`[package] step k/n`)이 도는 동안 오면 진행도가 따라가고, 그 전에는 움직이는 막대다.
         const PackagingProgress&                progress = _model.getProgress();
         fixed_string<constant::buffer::kMax256> overlay;
         float32                                 fraction = progress.computeFraction();

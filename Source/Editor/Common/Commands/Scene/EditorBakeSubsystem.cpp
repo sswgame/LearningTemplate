@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -35,7 +36,7 @@ namespace sw::editor
         string name = StringUtil::toLower( ownerName );
         for ( utf8& character : name )
         {
-            const bool bAllowed = ( 'a' <= character && character <= 'z' ) || ( '0' <= character && character <= '9' );
+            const bool bAllowed = CharUtil::isLower( character ) || CharUtil::isDigit( character );
             if ( bAllowed == false )
                 character = '_';
         }

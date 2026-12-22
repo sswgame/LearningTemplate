@@ -29,7 +29,16 @@ namespace sw::editor
         CatalogInheritanceView();
 
         /** @brief 부모 파일을 읽는 곳입니다. 없으면 보기가 꺼져 있습니다. 소유하지 않습니다. */
-        void setSource( DataInheritanceSource* pSource ) { _pSource = pSource; }
+        void setSource( DataInheritanceSource* pSource )
+        {
+            _pSource = pSource;
+            clearParentFiles();
+        }
+        /**
+         * @brief 펼쳐 둔 부모 파일을 버립니다(다음 `rebuild` 가 다시 읽는다). 글자마다 다시 읽지 않도록 문서를 다시 열거나 저장할 때만 부른다.
+         * @details shortcut: 그 사이 밖에서 고친 부모 파일은 옛 값이 보인다. 문제가 되면 에셋 변경 알림으로 버린다.
+         */
+        void clearParentFiles() { _listParentFile.clear(); }
         /** @brief 원문이 바뀔 때마다 다시 펼칩니다. 규칙 표(`DataCatalogInheritance::kTableAssetID`)에 없는 루트이거나 부모를 읽는 곳이 없으면 꺼집니다(열쇠 선언은 읽는 곳 없이도 읽는다). */
         void rebuild( string_view text, const CatalogXMLText& parsed );
 

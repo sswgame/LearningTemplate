@@ -1,6 +1,8 @@
 // CollisionResponseEditModelTest — 충돌 응답 격자 편집: 칸을 고치면 원문(주석 · 자산 줄 보존)에 기본과 다른 줄만 남고, 다시 읽은 표가 그 응답을 내며, 원문 단계로 되돌아간다.
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -96,6 +98,13 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResetReturnsCellToChannelDefault )
     SW_EXPECT_FALSE( model.resetResponse( 1, 1 ) );
     SW_EXPECT_FALSE( model.resetResponse( 0, 0 ) );
     SW_EXPECT_FALSE( model.resetResponse( 9, 9 ) );
+
+    // 기본값과 같은 값을 적어 둔 줄도 되돌리면 빠진다
+    const string text = StringUtil::replace( TestCollisionResponseEditModelInternal::getText(), "_response=\"Block\" />", "_response=\"Ignore\" />" );
+    SW_REQUIRE_TRUE( model.loadText( text ) );
+    SW_EXPECT_FALSE( model.isDefaultResponse( 1, 1 ) );
+    SW_REQUIRE_TRUE( model.resetResponse( 1, 1 ) );
+    SW_EXPECT_TRUE( model.isDefaultResponse( 1, 1 ) );
 }
 
 /** @brief [CollisionResponseEditModelTest] 되돌리기 원문 단계: 고치기 전 원문을 적용하면 표가 처음 응답으로 돌아간다 */

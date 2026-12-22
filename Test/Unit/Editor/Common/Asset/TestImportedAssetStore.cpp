@@ -5,6 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetImportPathFilter.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
@@ -238,8 +239,10 @@ SW_TEST_CASE( ImportedAssetStoreTest, MaterialRemapPointsTheSlotAtTheHandMateria
 
     const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
     const string      parent     = "engine/materials/pbrmaterial.material";
-    SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "body", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "body", sourcePath, sideFolder ) );
-    SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "trim", sourcePath, sideFolder ) );
+    AssetMeta sourceMeta;
+    SW_REQUIRE_TRUE( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "body", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "body", sourceMeta, sourcePath, sideFolder ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "trim", sourceMeta, sourcePath, sideFolder ) );
     SW_EXPECT_EQUAL( remap._material, ModelImportMaterial::findSharedMaterial( sideFolder, "body" ) );
     SW_EXPECT_TRUE( ImportedAssetStore::isStoreID( ModelImportMaterial::findSharedMaterial( sideFolder, "trim" ) ) );
 

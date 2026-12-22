@@ -16,6 +16,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
+#include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
@@ -776,16 +777,7 @@ namespace sw::editor
     string EditorAutosaveCommands::makeSlotName( string_view sourceID )
     {
         // 칸은 자리가 아니라 정체다 — 옮긴 뒤의 사본 · 저장이 같은 칸을 잇고, 옛 자리에 새로 생긴 에셋이 남의 사본을 이어받지 않는다.
-        const string identity = AssetIndex::makeIndexedReferenceText( sourceID );
-        string       slot;
-        slot.reserve( identity.size() );
-        for ( const utf8 ch : identity )
-        {
-            const utf8 lower    = CharUtil::toLower( ch );
-            const bool bAllowed = ( 'a' <= lower && lower <= 'z' ) || ( '0' <= lower && lower <= '9' ) || lower == '_' || lower == '-' || lower == '.';
-            slot.push_back( bAllowed ? lower : '_' );
-        }
-        return slot;
+        return ModelImportUtil::makeFileStem( AssetIndex::makeIndexedReferenceText( sourceID ) );
     }
 
     string EditorAutosaveCommands::findMetaValue( string_view metaText, string_view key )

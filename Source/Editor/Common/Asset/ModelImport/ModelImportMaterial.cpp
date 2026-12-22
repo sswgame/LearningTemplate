@@ -302,6 +302,9 @@ namespace sw::editor
     {
         if ( result._listSection.empty() )
             return true;
+        AssetMeta sourceMeta; // 머티리얼 리맵을 슬롯마다 다시 읽지 않는다
+        if ( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) == false )
+            return false; // 읽기가 이유를 남겼다 — 리맵을 버리고 만든 머티리얼로 대신하지 않는다
         if ( result._listPBRMaterial.empty() == false )
         {
             string templateText;
@@ -313,7 +316,7 @@ namespace sw::editor
             {
                 if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                     continue;
-                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourcePath, sideFolder ) == false )
+                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourceMeta, sourcePath, sideFolder ) == false )
                     return false;
             }
             SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._listSection.size(), uniqueWrittenStem.size() );
@@ -352,7 +355,7 @@ namespace sw::editor
             if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                 continue;
             const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, toonTemplateText );
-            if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourcePath, sideFolder ) == false )
+            if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sourcePath, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
                 return false;
@@ -469,9 +472,11 @@ namespace sw::editor
         const ModelImportPBRMaterial& pbr = result._pbrMaterial;
         if ( pbr._bPresent == SW_FALSE )
             return true;
-        string templateText;
-        string templatePath;
-        return readPBRTemplate( sourcePath, templateText, templatePath ) && writePBRMaterialFile( assetPaths, pbr, pbr._name, templateText, templatePath, sourcePath, sideFolder );
+        string    templateText;
+        string    templatePath;
+        AssetMeta sourceMeta;
+        return AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) && readPBRTemplate( sourcePath, templateText, templatePath ) &&
+               writePBRMaterialFile( assetPaths, pbr, pbr._name, templateText, templatePath, sourceMeta, sourcePath, sideFolder );
     }
 
     bool ModelImportMaterial::readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath )
@@ -487,7 +492,7 @@ namespace sw::editor
     }
 
     bool ModelImportMaterial::writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
-                                                    const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+                                                    const AssetMeta& sourceMeta, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
         if ( rawTextureFolder.empty() )
@@ -546,7 +551,7 @@ namespace sw::editor
             return false;
         }
         const AbsolutePath materialPath = makeSlotPath( sideFolder, fileStem );
-        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourcePath, sideFolder ) == false )
+        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourceMeta, sourcePath, sideFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
             return false;
@@ -614,13 +619,11 @@ namespace sw::editor
         return document.saveToString();
     }
 
-    bool ModelImportMaterial::writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta,
+                                                   const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
-        AssetMeta sourceMeta;
-        if ( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) == false )
-            return false; // 읽기가 이유를 남겼다 — 리맵을 버리고 만든 머티리얼로 대신하지 않는다
         const auto itRemap = std::find_if( sourceMeta._listMaterialRemap.begin(), sourceMeta._listMaterialRemap.end(), [fileStem]( const AssetMaterialRemap& remap )
         { return string_view{ remap._slot } == fileStem; } );
         if ( itRemap != sourceMeta._listMaterialRemap.end() )

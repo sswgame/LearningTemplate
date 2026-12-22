@@ -59,7 +59,6 @@ namespace sw::editor
         bool    _arrDown[kButtonCount]{};
         bool    _arrPressed[kButtonCount]{};            ///< 이번 프레임에 눌렸다
         bool    _arrReleased[kButtonCount]{};           ///< 이번 프레임에 뗐다
-        bool    _arrDoubleClicked[kButtonCount]{};      ///< 이번 프레임의 누름이 더블클릭이다
         bool    _arrDragging[kButtonCount]{};           ///< 누른 채 끌기 문턱을 넘었다
         bool    _arrClickedWithoutDrag[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
         float2  _arrDragDelta[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
@@ -67,7 +66,6 @@ namespace sw::editor
         bool isDown( EditorMouseButton button ) const { return _arrDown[static_cast<size_t>( button )]; }
         bool wasPressed( EditorMouseButton button ) const { return _arrPressed[static_cast<size_t>( button )]; }
         bool wasReleased( EditorMouseButton button ) const { return _arrReleased[static_cast<size_t>( button )]; }
-        bool wasDoubleClicked( EditorMouseButton button ) const { return _arrDoubleClicked[static_cast<size_t>( button )]; }
         bool isDragging( EditorMouseButton button ) const { return _arrDragging[static_cast<size_t>( button )]; }
         bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _arrClickedWithoutDrag[static_cast<size_t>( button )]; }
         bool hasModifier( uint8 modifierBit ) const { return ( _modifierMask & modifierBit ) != 0; }

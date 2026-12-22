@@ -326,6 +326,19 @@ SW_TEST_CASE( InputMapViewModelTest, BindingTextShowsTheModifiers )
     SW_EXPECT_TRUE( document.describeBinding( hashed_string( "Save" ), 7 ).empty() );
 }
 
+// 목록이 쓰는 표기 캐시는 바인딩이 바뀌면 다시 만든다.
+SW_TEST_CASE( InputMapViewModelTest, CachedGlyphFollowsTheBindingRevision )
+{
+    InputMapViewModelTestRecorder documentRecorder;
+    InputMapViewModel             document{ documentRecorder._recorder };
+    const hashed_string           action( "Jump" );
+    Util::addKeyBinding( document, "Jump", Key::A );
+    SW_EXPECT_TRUE( document.getOrCreateActionGlyph( action, InputGlyphStyle::KeyboardMouse ).find( "A" ) != string::npos );
+    document.beginKeyCapture( 0 );
+    SW_REQUIRE_TRUE( document.finishKeyCapture( Key::B ) );
+    SW_EXPECT_TRUE( document.getOrCreateActionGlyph( action, InputGlyphStyle::KeyboardMouse ).find( "B" ) != string::npos );
+}
+
 // 필터는 이름과 키 표기를 본다.
 SW_TEST_CASE( InputMapViewModelTest, FilterLooksAtNameAndKey )
 {

@@ -12,6 +12,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -163,7 +164,8 @@ namespace sw
                 if ( pCamera == nullptr )
                     return DevCommandFailure::make( "bugreport.goto: no camera to move in the active scene" );
                 pCamera->setWorldPosition( report._cameraPosition );
-                pCamera->lookAt( report._cameraPosition + BugReport::computeForward( report._cameraRotationDegrees ) );
+                const float3& rotation = report._cameraRotationDegrees; // pitch 는 아래를 볼 때 양수다
+                pCamera->lookAt( report._cameraPosition + OrientationUtil::computeLookDirection( MathUtil::toRadian( rotation._y ), -MathUtil::toRadian( rotation._x ) ) );
                 SW_LOG_INFO_ID( "BugReport.GotoMoved", "bugreport.goto moved the view camera to %# from %#", formatFloat3( report._cameraPosition ), folder.str() );
                 return DevCommandReply::okFormat( "bugreport.goto -> %# (camera %#)", folder.str(), formatFloat3( report._cameraPosition ) );
             }
@@ -316,13 +318,6 @@ namespace sw
         const float32 pitch     = MathUtil::asin( MathUtil::clamp( -direction._y, -1.0f, 1.0f ) );
         const float32 yaw       = MathUtil::atan2( direction._x, direction._z );
         return float3{ MathUtil::toDegree( pitch ), MathUtil::toDegree( yaw ), 0.0f };
-    }
-
-    float3 BugReport::computeForward( const float3& rotationDegrees )
-    {
-        const float32 pitch = MathUtil::toRadian( rotationDegrees._x );
-        const float32 yaw   = MathUtil::toRadian( rotationDegrees._y );
-        return float3{ MathUtil::sin( yaw ) * MathUtil::cos( pitch ), -MathUtil::sin( pitch ), MathUtil::cos( yaw ) * MathUtil::cos( pitch ) };
     }
 
     bool BugReport::computeFolderHash( const AbsolutePath& directory, uint64& outHash )

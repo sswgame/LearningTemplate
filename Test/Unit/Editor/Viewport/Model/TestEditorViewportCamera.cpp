@@ -103,4 +103,13 @@ SW_TEST_CASE( EditorViewportCameraTest, OrthographicFocusFitsTheScreenHeight )
     SW_EXPECT_NEAR( 150.0f, ( camera.getPosition() - before ).getLength(), 1e-2f );
 }
 
+/** @brief [EditorViewportCameraTest] 시선의 축 부호 — yaw 90 도는 +X, pitch 양수는 아래다 */
+SW_TEST_CASE( EditorViewportCameraTest, ForwardAxesFollowPitchAndYaw )
+{
+    using Camera = sw::editor::EditorViewportCamera;
+    expectNear( sw::float3{ 0.0f, 0.0f, 1.0f }, Camera::computeForward( sw::float3{ 0.0f, 0.0f, 0.0f } ) );
+    expectNear( sw::float3{ 1.0f, 0.0f, 0.0f }, Camera::computeForward( sw::float3{ 0.0f, 90.0f, 0.0f } ) );
+    expectNear( sw::float3{ 0.0f, -1.0f, 0.0f }, Camera::computeForward( sw::float3{ 90.0f, 0.0f, 0.0f } ) );
+}
+
 SW_TEST_FILE_END()

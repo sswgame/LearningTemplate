@@ -107,6 +107,9 @@ namespace sw::editor
 
             static bool hasParentedTarget( const EditorCommandTarget& target )
             {
+                // 지금 선택이면 목록을 만들지 않고 캐시한 답을 쓴다 — 켜짐 검사는 프레임마다 돈다
+                if ( target._listSelectedID.empty() )
+                    return editor::getActiveObjectManager() != nullptr && editor::getMainSceneSelection().hasParentedSelectedObject();
                 vector<GameObject*> listObject;
                 EditorSceneObjectCommands::collectTargetObjects( target, listObject );
                 for ( const GameObject* pObject : listObject )

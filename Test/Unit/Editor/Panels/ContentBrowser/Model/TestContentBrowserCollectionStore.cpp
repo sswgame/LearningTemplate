@@ -68,6 +68,12 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OverwriteRemoveAndSanitize )
     SW_EXPECT_TRUE( collections.removeSearch( "Rocks", false ) );
     SW_EXPECT_FALSE( collections.removeSearch( "Rocks", false ) );
     SW_EXPECT_FALSE( collections.saveSearch( ContentBrowserSavedSearch{ "", "", "x", false } ) );
+
+    // 이름의 탭도 같은 규칙으로 다듬어, 만든 이름 그대로 다시 부른다
+    SW_EXPECT_TRUE( collections.createCollection( "Tab\tKit", false ) );
+    SW_EXPECT_FALSE( collections.createCollection( "Tab Kit", false ) );
+    SW_EXPECT_TRUE( collections.addToCollection( "Tab\tKit", false, "a.mesh" ) );
+    SW_EXPECT_TRUE( collections.removeCollection( "Tab\tKit", false ) );
 }
 
 /**

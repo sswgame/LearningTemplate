@@ -21,6 +21,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 
 namespace sw
 {
@@ -251,6 +252,7 @@ namespace sw::editor
         string                                                           _selectedGameDataRawText;
         string                                                           _savedGameDataRawText;
         unique_ptr<CommandStack>                                         _pGameDataDraftStack; ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)
+        DataInheritanceAssetSource                                       _inheritanceSource;   ///< 표 행 `_base` 의 부모 파일을 읽는 곳
         CatalogDocument                                                  _gameDataDocument;
         EditorBackgroundJob<string, LocalizationSheet>                   _localizationJob; ///< 프로젝트 읽기(워커, `EditorDataTableCommands::loadLocalizationJob`)
         EditorBackgroundJob<vector<DiskPath>, vector<GameDataFileEntry>> _gameDataJob;     ///< XML 목록 읽기(워커, `EditorDataTableCommands::collectGameDataJob`)
