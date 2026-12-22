@@ -51,7 +51,7 @@
  *          잠금은 `_mutex` 하나뿐이고, 잠금을 쥔 채 부르는 바깥 코드는 `INetConnectAuthenticator` 와 `INetSecurityProvider` 뿐이다(둘 다 `NetEndpoint` 를 부르지 않는다).
  *          전송의 `receive` · `send` 와 비동기 연결 결과(`TaskPromise::setValue`)는 잠금 밖에서 부른다.
  *
- *          암호화(`NetEndpointDesc::_security`, 기본값은 꺼짐, `NetEndpointSecurity.h`): 응답과 수락에 일회용 X25519 공개 키를 싣는다.
+ *          암호화(`NetEndpointDesc::_security`, 기본값은 꺼짐, `NetSecurityDesc.h`): 응답과 수락에 일회용 X25519 공개 키를 싣는다.
  *          서버는 상태 없는 챌린지를 통과한 응답에만 키를 계산한다. 키는 HKDF(공유 비밀, 솔트는 세션 비밀)로 만든다.
  *          데이터 패킷과 끊기 패킷은 `[종류][연결 값][64비트 번호][AEAD + 태그]` 형식이고, AAD는 프로토콜 ID와 이 헤더를 이은 값이다.
  *          받는 쪽은 1024개 크기의 재전송 방지 윈도우로 걸러 내고, 복호가 성공한 뒤에 번호를 표시한다. 먼저 표시하면 위조 패킷이 진짜 번호를 소모시킨다.

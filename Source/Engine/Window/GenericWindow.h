@@ -312,14 +312,14 @@ namespace sw
         /** @brief 커서를 숨기거나 보입니다. 창이 스스로 하지 않으면 false 입니다. */
         [[nodiscard]] virtual bool setCursorVisible( bool bVisible ) = 0;
         /**
-         * @brief 이 창이 OS 파일 끌어 놓기를 어디까지 받는지입니다(능력 표 — `WindowFileDrop.h`). 사건은 `registerFileDropHandler` 의 처리기로 온다.
+         * @brief 이 창이 OS 파일 끌어 놓기를 어디까지 받는지입니다(능력 표 — `WindowFileDropEvent.h`). 사건은 `registerFileDropHandler` 의 처리기로 온다.
          * @details 순수 가상이다 — 기본값(받지 않음)이 있으면 새 플랫폼 창이 끌어 놓기 길을 빠뜨려도 조용히 컴파일된다(`applyTextInputWanted` 와 같은 까닭). 받지 않는 창은 `None` 을 돌려주며 까닭을 적는다.
          */
         [[nodiscard]] virtual WindowFileDropSupport getFileDropSupport() const = 0;
         /** @brief OS 파일 끌어 놓기 처리기를 겁니다(칸 하나 — `DelegateSlot`). 창 스레드(메인 스레드)에서 걸고 부른다. 받지 않는 창(`getFileDropSupport` 가 `None`)에서는 불리지 않는다. */
         [[nodiscard]] Subscription registerFileDropHandler( WindowFileDropDelegate handler ) { return _onFileDrop.bind( std::move( handler ) ); }
 
-        // ---- 입력기(IME). 모양은 `WindowTextInput.h` 머리말. 글은 `NativeWindowEvent::kMessageTextInput` 으로 외부 처리기에 온다 ----
+        // ---- 입력기(IME). 모양은 `WindowTextInputEvent.h` 머리말. 글은 `NativeWindowEvent::kMessageTextInput` 으로 외부 처리기에 온다 ----
         /**
          * @brief @p client 가 글 입력을 원하는지 알립니다. 어느 쪽이든 원하면 입력기가 켜집니다. 가상이 아니다 - 원하는 쪽을 세는 일을 플랫폼이 빠뜨릴 수 없게 하고, 실제 켜고 끄기만 `applyTextInputWanted` 로 내려간다.
          * @details 꺼진 동안 입력기는 키를 가져가지 않는다(게임의 WASD 가 한글 조합에 먹히지 않는다). 키가 낸 글자는 입력기가 꺼져도 확정 글로 온다. 창 스레드(메인 스레드)에서만 부릅니다.

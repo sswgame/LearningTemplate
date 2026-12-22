@@ -749,7 +749,7 @@ namespace sw
 
     const hashed_string& ReflectBuiltinInfo::getBuiltinTypeName( const ReflectBuiltinIndex builtinIndex )
     {
-        const auto& listName = ReflectValueInternal::getNameTable();
+        const array<hashed_string, ReflectValueInternal::kBuiltinTypeCount>& listName = ReflectValueInternal::getNameTable();
         SW_ASSERT( builtinIndex < ReflectBuiltinIndex::kCount );
         return listName[static_cast<size_t>( builtinIndex )];
     }
@@ -806,7 +806,7 @@ namespace sw
     {
         if ( typeName.empty() )
             return ReflectBuiltinIndex::kNone;
-        const auto& listName = ReflectValueInternal::getNameTable();
+        const array<hashed_string, ReflectValueInternal::kBuiltinTypeCount>& listName = ReflectValueInternal::getNameTable();
         if ( const optional<ReflectBuiltinIndex> index = VectorUtil::findIndex<ReflectBuiltinIndex>( listName, typeName ) )
             return *index;
         // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.

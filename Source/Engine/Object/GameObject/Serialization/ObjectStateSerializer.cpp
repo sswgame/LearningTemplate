@@ -895,10 +895,10 @@ namespace sw
         if ( pData == nullptr || size == 0 )
             return 0;
 
-        ByteReader reader( pData, size );
-        uint32     componentCount{ 0 };
-        const auto loadedObjectID = reader.readPod<decltype( outIdentity._objectID )>();
-        componentCount            = reader.readPod<uint32>();
+        ByteReader   reader( pData, size );
+        uint32       componentCount{ 0 };
+        const uint64 loadedObjectID = reader.readPod<decltype( outIdentity._objectID )>();
+        componentCount              = reader.readPod<uint32>();
         if ( reader.hasFailed() )
             return 0;
         outIdentity._objectID = loadedObjectID;

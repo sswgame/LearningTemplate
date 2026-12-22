@@ -96,7 +96,7 @@ namespace sw
         }
         for ( size_t index = 0; index < paths.size(); ++index )
         {
-            const auto path = paths.at( index ).read<string>();
+            const optional<string> path = paths.at( index ).read<string>();
             if ( path.has_value() == false )
             {
                 outListPath.clear();
