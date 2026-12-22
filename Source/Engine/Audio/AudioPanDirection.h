@@ -14,9 +14,12 @@
 
 #include "Engine/Audio/AudioChannelLayout.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 방향을 어느 스피커 집합에 낼지입니다. */
+    ENUM()
     enum class AudioPanMode : uint8
     {
         FrontStereo, ///< 앞 두 채널(FL FR)에 스테레오 등전력 법칙으로 낸다(2D 소리, 화면 평면 리스너).

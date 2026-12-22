@@ -36,6 +36,7 @@ namespace sw
      * @details 화면 크기를 알리는 길(`TextureStreamingSubsystem` — 메시 머티리얼)이 있는 텍스처만 `Streamable` 이다. 그 밖(UI · 스프라이트 · 폰트 · 렌더 타깃 소비자 · 굽기 · 도구)은 화면 크기를 몰라
      *          늘 "안 보임" 으로 잡히므로 `NeverStream` 으로 밉 전부를 올리고 내리지 않는다. 같은 텍스처를 둘이 요청하면 `NeverStream` 이 이긴다(누군가 밉 전부가 필요하다).
      */
+    ENUM()
     enum class TextureStreamingGroup : uint8
     {
         Streamable,  ///< 메시 머티리얼 — 비동기 로드는 아래쪽 밉부터, 예산을 넘으면 정책이 내린다

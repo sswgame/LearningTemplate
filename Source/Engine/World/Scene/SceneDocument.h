@@ -69,6 +69,7 @@ namespace sw
     struct FormatDesc;
 
     /** @brief 씬 인스턴스의 멤버를 쿠킹이 묶는지입니다(`SceneObjectNode::_instancePacking`). */
+    ENUM()
     enum class SceneInstancePacking : uint8
     {
         Separate,     ///< 멤버를 씬 오브젝트 그대로 싣는다

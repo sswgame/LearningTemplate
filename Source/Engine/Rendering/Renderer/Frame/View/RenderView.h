@@ -14,6 +14,8 @@
 #include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /// @brief 뷰 하나가 쓰는 컬링 슬롯 수입니다 — 자기 시점 하나, 자기 그림자 패스 하나(뷰마다 그림자 볼륨이 다르다). 뷰 번호 n 은 슬롯 2n · 2n + 1 이다(주 시점이 뷰 0 번).
@@ -28,6 +30,7 @@ namespace sw
     inline constexpr uint32 kExtraRenderViewCapacity = 32;
 
     /** @brief 추가 뷰의 렌더링 결과가 가는 곳입니다. */
+    ENUM()
     enum class RenderViewOutputKind : uint8
     {
         ScreenRect     = 0, ///< 주 출력(백버퍼, 게임 뷰)의 사각형이며 주 시점 위에 겹친다(분할 화면, PiP).

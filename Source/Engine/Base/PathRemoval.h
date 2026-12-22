@@ -11,9 +11,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::engine
 {
     /** @brief 경로 하나를 지우는 방식입니다(`FileUtil` 의 짝). */
+    ENUM()
     enum class PathRemoval : uint8
     {
         File,      ///< `FileUtil::removeFile`. 못 지우면 FileUtil 이 경고를 남긴다. 없는 파일은 지운 것으로 친다

@@ -16,6 +16,8 @@
 
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class ComponentHandle;
@@ -35,6 +37,7 @@ namespace sw
      * @details 같은 값이라도 공간이 다르면 다른 오브젝트다. 씬 파일의 id 는 그 파일 안에서만 의미가 있고, 이 실행의 런타임 id 와 우연히
      *          같을 수 있다. 그 둘을 섞으면 엉뚱한 오브젝트에 붙는다.
      */
+    ENUM()
     enum class ObjectIDSpace : uint8
     {
         /// 이 프로세스의 런타임 id 입니다. 되돌리기, 플레이 종료 복원, 같은 실행의 핫 리로드, 복제, 영속 이월에 씁니다. 배치에 없으면 매니저에서 찾습니다.

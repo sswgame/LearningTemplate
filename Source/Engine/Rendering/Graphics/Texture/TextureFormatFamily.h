@@ -12,6 +12,8 @@
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -22,6 +24,7 @@ namespace sw
 namespace sw
 {
     /** @brief 텍스처의 용도입니다. 임포트 규칙의 형식에서 나오고(`TextureImportFormatTable::getUsage`) 묶음마다 쓸 형식을 정합니다. */
+    ENUM()
     enum class TextureFormatUsage : uint8
     {
         Color,  ///< 색 · 일반 데이터

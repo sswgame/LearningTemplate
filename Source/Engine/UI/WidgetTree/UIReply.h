@@ -13,9 +13,12 @@
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 이벤트가 경로를 지나는 단계입니다. 터널링(루트에서 대상, 미리보기)이 먼저이고, 버블링(대상에서 루트)이 다음입니다. */
+    ENUM()
     enum class UIRoutePhase : uint8
     {
         Tunnel,
@@ -23,6 +26,7 @@ namespace sw
     };
 
     /** @brief 포인터 이벤트의 종류입니다. Enter 와 Leave 는 경로를 타지 않는 알림(`Widget::onHoverChanged`)이라 여기에 없습니다. */
+    ENUM()
     enum class UIPointerEventKind : uint8
     {
         Down,

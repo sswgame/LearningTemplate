@@ -20,6 +20,8 @@
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphAtlas.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IFontRasterizer;
@@ -39,6 +41,7 @@ namespace sw
 namespace sw
 {
     /** @brief `GlyphCache::getOrCreateGlyph` 의 결과 상태입니다. 실패와 미룸을 가르는 것이 이유입니다 — 미룬 글리프는 다음 프레임에 다시 부르면 만들어지지만 실패는 그렇지 않습니다. */
+    ENUM()
     enum class GlyphLookupStatus : uint8
     {
         Ready,    ///< 글리프가 표에 있다(`_pGlyph` 가 있다)

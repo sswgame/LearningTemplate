@@ -10,6 +10,8 @@
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief `MeshVertexFormat::Packed` 의 속성 스트림 원소입니다(슬롯 2). */
@@ -42,6 +44,7 @@ namespace sw
 namespace sw
 {
     /** @brief 정점 속성 하나의 메모리 형식입니다. 백엔드가 자기 포맷 enum 으로 옮긴다(DXGI · VkFormat · GL 크기 · 형 · 정규화). */
+    ENUM()
     enum class RHIVertexAttributeFormat : uint8
     {
         Float2,

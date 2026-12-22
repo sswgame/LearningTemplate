@@ -12,6 +12,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Component;
@@ -22,6 +24,7 @@ namespace sw
      * @brief 물리 프레임 안의 훅 그룹입니다. 값의 차례가 부르는 차례입니다(`ScenePhysicsSubsystem::step`).
      * @details `FrameBegin` · `FrameEnd` 는 물리 프레임마다 한 번, `PreStep` · `PostStep` 은 고정 스텝마다(한 프레임 0..N 번) 돈다.
      */
+    ENUM()
     enum class FixedStepGroup : uint8
     {
         FrameBegin, ///< 물리 프레임 시작 — 백엔드 객체를 만들거나 트랜스폼의 바깥 변화를 옮긴다(`onPhysicsFrameBegin`)

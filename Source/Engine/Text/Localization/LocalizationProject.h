@@ -153,6 +153,7 @@ namespace sw
 namespace sw
 {
     /** @brief 번역 한 줄이 지금 원문에 대해 어떤 상태인지입니다. */
+    ENUM()
     enum class TranslationState : uint8
     {
         Missing = 0, ///< 번역이 없습니다.

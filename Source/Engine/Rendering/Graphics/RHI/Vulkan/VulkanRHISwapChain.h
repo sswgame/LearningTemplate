@@ -13,6 +13,8 @@
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanOwned.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -22,6 +24,7 @@ namespace sw
      *          않으려는 것이 하나고(`VulkanRHIHandle.h` 참고), 40여 개 결과 코드 중 프레임 루프가
      *          정말 구분하는 것은 아래 값들뿐이라는 것이 다른 하나입니다.
      */
+    ENUM()
     enum class VulkanSwapChainStatus : uint8
     {
         Success,     ///< 그대로 쓸 수 있다
@@ -37,6 +40,7 @@ namespace sw
      * @enum VulkanWsiKind
      * @brief 인스턴스 확장으로 고른, 서피스를 만드는 길입니다. `NativeSurfaceKind` 와 달리 같은 X11 창에서도 xlib 와 xcb 를 가릅니다.
      */
+    ENUM()
     enum class VulkanWsiKind : uint8
     {
         None,    ///< 아직 고르지 않았다(인스턴스 전)

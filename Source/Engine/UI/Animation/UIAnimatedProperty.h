@@ -13,6 +13,7 @@
 #include "Engine/UI/Binding/UIBindingValue.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -21,6 +22,7 @@ namespace sw
     class Widget;
 
     /** @brief 움직이는 값의 종류입니다. 실수 필드는 보간하고, 그 밖은 단계적으로 바꿉니다(텍스트 표기로 씁니다). */
+    ENUM()
     enum class UIAnimatedValueKind : uint8
     {
         None,     ///< 해석하지 못했습니다.

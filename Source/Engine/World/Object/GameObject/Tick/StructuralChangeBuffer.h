@@ -27,6 +27,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <variant>
 
@@ -152,6 +153,7 @@ namespace sw
     class StructuralChangeBuffer;
 
     /** @brief 동결 구간의 종류입니다(파일 머리말). */
+    ENUM()
     enum class StructuralFreezeKind : uint8
     {
         Callback,     ///< 날 포인터 목록을 든 채 사용자 콜백을 부르는 자리 — 컴포넌트 해체만 미룬다

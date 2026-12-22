@@ -107,6 +107,7 @@ namespace sw
     }
 
     /** @brief 그 형식을 내는 컴파일러입니다. */
+    ENUM()
     enum class ShaderCompilerTool : uint8
     {
         Fxc, ///< d3dcompiler(SM5 프로파일, Windows 전용)
@@ -313,6 +314,7 @@ namespace sw
     class ShaderCompileSession;
 
     /** @brief 묶음 컴파일이 컴파일 기록을 두는 단위입니다. */
+    ENUM()
     enum class ShaderRecordScope : uint8
     {
         Request, ///< 요청마다 파일 하나 — 뒤이은 실행 중 컴파일이 요청 하나로 찾는다(데우기 · 핫 리로드)

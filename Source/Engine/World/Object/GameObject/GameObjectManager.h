@@ -25,6 +25,7 @@
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -65,6 +66,7 @@ namespace sw
     enum class SceneLightPhase : uint8; ///< 정의는 `Service/ISceneSubsystem.h`(바탕 형식이 같아야 한다)
 
     /** @brief `GameObjectManager::makeTypedHandle` 의 결과입니다. */
+    ENUM()
     enum class TypedHandleResult : uint8
     {
         Success,       ///< 무효 핸들이거나 대상의 타입이 맞습니다

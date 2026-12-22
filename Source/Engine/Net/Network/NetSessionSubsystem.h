@@ -137,6 +137,7 @@ namespace sw
      * @brief 기동 상태가 세션에 대해 정한 것입니다(`NetSessionSubsystem::makeLaunchParams`).
      * @details 틀린 인자 · 설정은 "세션 없음" 과 다른 값이다 — 고른 역할을 열지 못한 게임을 혼자 하는 게임으로 띄우지 않는다.
      */
+    ENUM()
     enum class NetSessionLaunch : uint8
     {
         None = 0, ///< 실행 인자도 서버 문맥도 없다 — 혼자 하는 게임

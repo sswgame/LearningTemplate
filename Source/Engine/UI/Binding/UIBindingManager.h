@@ -23,6 +23,7 @@
 namespace sw
 {
     /** @brief 바인딩 값의 출처입니다. */
+    ENUM()
     enum class UIBindingSource : uint8
     {
         ViewModel, ///< `{bind:필드}` 입니다. 화면 뷰모델의 필드이며, 바뀐 필드 알림으로만 갱신합니다(UE5 MVVM).

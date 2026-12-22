@@ -13,6 +13,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 간선 하나가 속한 채널 비트입니다(셋 모두면 흰색 = 일반 SDF). 모서리에서 만나는 두 간선은 겹치지 않는 채널을 하나씩 더 가져야 한다. */
@@ -28,6 +30,7 @@ namespace sw
     } // namespace MSDFChannel
 
     /** @brief 간선 종류입니다. */
+    ENUM()
     enum class MSDFEdgeKind : uint8
     {
         Linear,    ///< 점 둘

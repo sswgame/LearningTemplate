@@ -35,6 +35,7 @@ namespace sw
      * @brief 셰이더 코드가 CB 멤버를 실제로 읽는지입니다(DXC · FXC 리플렉션의 `D3D_SVF_USED`).
      * @details SPIR-V · GLSL 리플렉션과 쿠킹한 매니페스트는 알려 주지 않아 `Unknown` 이다 — 그때 검사(패스 입력 계약 ⊆ 셰이더가 읽는 역할)는 하지 않는다.
      */
+    ENUM()
     enum class ShaderVariableUsage : uint8
     {
         Unknown = 0,

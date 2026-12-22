@@ -12,6 +12,8 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class StateIO;
@@ -23,6 +25,7 @@ namespace sw
     using SequencePlaybackSegment = PlaybackSegment<int32>;
 
     /** @brief 갱신의 종류입니다. 카메라 신호가 "앞에 덮던 컷" 을 어디서 볼지를 정한다. */
+    ENUM()
     enum class SequencePlaybackStepKind : uint8
     {
         Continue = 0, ///< 이어서 진행했다 — 앞 컷은 `_previousFrame` 의 컷이다

@@ -6,9 +6,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 증분 파서 한 단계의 결과입니다. */
+    ENUM()
     enum class StreamParseResult : uint8
     {
         NeedMore = 0, ///< 아직 끝나지 않았다. 더 받아야 한다

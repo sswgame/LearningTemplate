@@ -72,6 +72,7 @@ namespace sw
 namespace sw
 {
     /** @brief 경로 찾기 결과입니다. */
+    ENUM()
     enum class NavPathStatus : uint8
     {
         Failed = 0, ///< 시작이나 끝이 내비메시 위에 없다

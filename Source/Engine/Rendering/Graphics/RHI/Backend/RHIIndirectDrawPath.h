@@ -2,9 +2,12 @@
 
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @enum RHIIndirectDrawPath @brief 간접 드로우 하나를 내는 길입니다(`RHIIndirectDrawPathInfo::select`). 개수 버퍼나 멀티 드로우를 가진 백엔드(DX12 · Vulkan · GL)가 쓴다. */
+    ENUM()
     enum class RHIIndirectDrawPath : uint8
     {
         CountBuffer, ///< GPU 가 적은 개수로 한 번(`vkCmdDraw*IndirectCount` · `glMultiDraw*IndirectCount` · 개수 버퍼를 준 `ExecuteIndirect`)

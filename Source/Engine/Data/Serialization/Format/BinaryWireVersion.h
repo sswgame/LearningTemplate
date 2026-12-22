@@ -5,6 +5,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -14,6 +16,7 @@ namespace sw
      *          세이브, 플레이 스냅샷, 쿠킹 씬, 복사한 컴포넌트가 모두 같은 경로를 쓴다. 읽기는 현재 버전 하나만 받는다. 버전을 올리면 저장소의 데이터를
      *          다시 쓰고 옛 버전을 읽는 분기는 두지 않는다.
      */
+    ENUM()
     enum class BinaryWireVersion : uint8
     {
         EnumByName = 0, ///< enum 을 열거자 이름 해시로 싣는다(비트플래그는 켜진 이름들). 이름이 없는 값이나 비트만 값으로 싣는다.

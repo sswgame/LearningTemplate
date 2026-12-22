@@ -11,9 +11,12 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 표준 머티리얼 칸입니다. 값은 이름 표(`MaterialStandardPropertyInfo`)의 차례다. */
+    ENUM()
     enum class MaterialStandardProperty : uint8
     {
         Color = 0,         ///< 기본색(`pbr_lit` 계열 — `_color`)

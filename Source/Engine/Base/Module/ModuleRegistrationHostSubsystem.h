@@ -24,6 +24,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionFwd.h"
 
 namespace sw
@@ -36,6 +37,7 @@ namespace sw
      * @brief 모듈 하나가 오르내리며 지나는 단계입니다. 알림은 모듈을 올리고 내리는 길(`engine::registerModuleTypes` · `engine::unregisterModuleTypes`)이 보낸다.
      * @details 언리얼 `FModuleManager::OnModulesChanged` 가 모듈 이름과 바뀐 까닭을 함께 넘기는 자리다. 단계마다 구독 목록이 따로라 받는 쪽은 제 단계만 듣는다.
      */
+    ENUM()
     enum class ModulePhase : uint8
     {
         TypesRegistered, ///< 타입 · 모듈 서브시스템 · 등록 줄이 모두 올랐다. 모듈 타입을 훑어 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 이 모듈 몫을 더한다

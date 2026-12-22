@@ -17,6 +17,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/ContentSource.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <type_traits>
 #include <utility>
 
@@ -32,6 +34,7 @@ namespace sw
     class AsyncReadHandle;
 
     /** @brief 에셋 폴더 나열(`AssetIO::collectAssets`)의 결과입니다. 폴더가 없는 것과 나열에 실패한 것을 가릅니다. */
+    ENUM()
     enum class AssetFolderListing : uint8
     {
         Listed,        ///< 폴더가 있었다(낱개 폴더 또는 팩 항목). 거른 결과가 비어 있을 수 있다

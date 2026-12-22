@@ -124,6 +124,7 @@ namespace sw
      * @enum RHIBufferState
      * @brief transitionBuffer 배리어에 쓰는 논리 버퍼 상태입니다.
      */
+    ENUM()
     enum class RHIBufferState : uint32
     {
         Common           = 0,
@@ -141,6 +142,7 @@ namespace sw
      * @enum RHITextureState
      * @brief `IRHICommandList::transitionTextures` 가 텍스처를 옮길 논리 상태입니다. 뜻은 같은 이름의 단일 함수(`prepareTextureFor*`)와 같다.
      */
+    ENUM()
     enum class RHITextureState : uint8
     {
         ShaderResource  = 0, ///< 샘플링(`prepareTextureForShaderRead`) — 깊이면 깊이 읽기 전용
@@ -153,6 +155,7 @@ namespace sw
      * @enum RHIPrimitiveTopology
      * @brief 프리미티브 토폴로지입니다.
      */
+    ENUM()
     enum class RHIPrimitiveTopology
     {
         TriangleList, ///< 삼각형 리스트
@@ -196,6 +199,7 @@ namespace sw
      *          읽기도 면 단위로 한다(`RHITextureUploadDesc::_arraySlice`, `submitTextureReadback` 의 slice). 셰이더에 바인딩하는
      *          bindless 등록은 아직 Texture2D 만 받는다. 배열이나 큐브 뷰를 읽는 셰이더 테이블이 생기면 넓힌다(점광 그림자).
      */
+    ENUM()
     enum class RHITextureDimension : uint8
     {
         Texture2D = 0,  ///< 면 하나
@@ -207,6 +211,7 @@ namespace sw
      * @enum RHISubmitResult
      * @brief 전송 제출 함수의 결과입니다.
      */
+    ENUM()
     enum class RHISubmitResult : uint8
     {
         /// 검사에 걸렸거나 이 요청은 어떤 상황에서도 받을 수 없다(포맷, 범위, 데이터 크기, 잘못된 핸들, 스테이징 링과 단독 버퍼 총량 상한보다 큰 요청, 장치 손실). 이유는 로그에 있다. 다시 시도하지 않는다.

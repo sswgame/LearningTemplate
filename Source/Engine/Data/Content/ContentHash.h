@@ -25,6 +25,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -149,6 +151,7 @@ namespace sw
 namespace sw
 {
     /** @enum LocalContentHashCacheUse @brief 헤드리스 작업이 로컬 영속 해시 캐시를 쓰는 방법입니다. */
+    ENUM()
     enum class LocalContentHashCacheUse : uint8
     {
         LoadOnly,    ///< 싣기만 한다 — 검사(`--check-*`)는 아무 파일도 쓰지 않는다

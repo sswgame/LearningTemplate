@@ -6,9 +6,12 @@
 #pragma once
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 소리 파일의 코덱입니다. 접미사 칸(`AssetSuffix::_format`)이 정하고, 디코더 고르기가 이것을 본다(확장자 글을 다시 비교하지 않는다). */
+    ENUM()
     enum class AudioFileFormat : uint8
     {
         Vorbis = 0, ///< `AudioVorbisDecoder`(스트리밍 가능)

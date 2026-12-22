@@ -29,6 +29,7 @@
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -36,6 +37,7 @@ namespace sw
     class GameObjectManager;
 
     /** @brief 해석기가 내는 일의 종류입니다. */
+    ENUM()
     enum class SurfaceReactionAction : uint8
     {
         Play = 0,   ///< 한 번 낸다(충돌) — 소리 · 효과 · 데칼

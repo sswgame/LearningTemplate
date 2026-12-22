@@ -10,6 +10,8 @@
 #include "Engine/Base/Module/ModuleABIMacros.h"
 #include "Engine/Base/Module/ModuleHandles.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     // 핸들은 ABI/ModuleHandles.h 가 모아 들고 있다. EditorHandle 포함.
@@ -25,6 +27,7 @@ namespace sw
      * @details 하나도 없으면 에디터는 조용하다 — 호스트의 앱 루프가 창 메시지가 올 때까지 잔다(`FramePacingState::EditorIdle`).
      *          까닭을 빠뜨리면 그 화면이 다음 창 메시지(또는 깨움 상한)까지 멈추므로, 시간으로 움직이는 것은 모두 여기에 든다.
      */
+    ENUM( Flags )
     enum class EditorRedrawReason : uint32
     {
         None          = 0,
@@ -115,6 +118,7 @@ namespace sw
     using PFN_ExportEditorAPI = bool ( * )( EditorAPI* pOutAPI );
 
     /** @brief 헤드리스 임포트가 다루는 원본 종류입니다. C ABI 로는 uint32 로 건넵니다. */
+    ENUM()
     enum class EditorImportKind : uint32
     {
         Texture        = 0, ///< `Content_Raw/<도메인>/textures/` 의 이미지 → DDS(`App --import-textures` · `--check-textures`)
@@ -127,6 +131,7 @@ namespace sw
     inline constexpr MemoryTag kEditorModuleMemoryTag = MemoryTag::Editor;
 
     /** @brief 헤드리스 로컬라이제이션 작업입니다. C ABI 로는 uint32 로 건넵니다. */
+    ENUM()
     enum class EditorLocalizationTask : uint32
     {
         GatherText = 0, ///< 코드 · 데이터에서 글을 모아 원문 · 번역 표를 고친다(`App --gather-text`)

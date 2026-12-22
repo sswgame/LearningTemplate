@@ -9,9 +9,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 위젯의 접근성 역할입니다. `None` 은 읽을 것이 없는 구조(여백 패널, 장식 그림)라 접근성 트리에서 빠진다. */
+    ENUM()
     enum class AccessibleRole : uint8
     {
         None,        ///< 접근성 트리에 넣지 않습니다(자손은 가장 가까운 조상 아래로 올라온다).
@@ -56,6 +59,7 @@ namespace sw
     };
 
     /** @brief 알림(`UIAccessibilitySubsystem::announce`)이 끼어드는 정도입니다. */
+    ENUM()
     enum class UIAnnouncePriority : uint8
     {
         Polite,   ///< 읽고 있던 것이 끝난 뒤에 읽습니다(저장했습니다, 힌트).

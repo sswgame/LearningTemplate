@@ -15,9 +15,12 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/CoreFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 메모리에 놓인 수의 꼴입니다. 정수 필드 · 열거형 기반 타입 · 범위 필드가 씁니다. */
+    ENUM()
     enum class LayoutScalarType : uint8
     {
         Int8,
@@ -267,6 +270,7 @@ namespace sw
 namespace sw
 {
     /** @brief 서술자 한 칸이 무엇을 어떻게 인코딩하는지입니다. 생성기의 `LayoutValueKind` 에서 옵니다(같은 인코딩 표). */
+    ENUM()
     enum class LayoutFieldKind : uint8
     {
         Bool,         ///< `bool` 한 비트입니다

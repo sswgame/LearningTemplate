@@ -29,6 +29,7 @@ namespace sw
     };
 
     /** @brief 입력 장치 종류입니다. */
+    ENUM()
     enum class InputDeviceKind : uint8
     {
         Keyboard = 0,

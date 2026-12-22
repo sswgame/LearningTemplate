@@ -24,9 +24,12 @@
 
 #include "Engine/Data/Content/AssetIndex.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief `AssetRefCountTable::releaseReference` 의 결과입니다. */
+    ENUM()
     enum class AssetReferenceRelease : uint8
     {
         NotFound,     ///< 표에 없다

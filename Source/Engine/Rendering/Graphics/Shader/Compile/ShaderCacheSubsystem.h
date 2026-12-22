@@ -82,6 +82,7 @@ namespace sw
     };
 
     /** @brief 이전 성공 판이 없는 컴파일 실패에 사람이 고른 일입니다(`ShaderCacheSubsystem::registerCompileRetryDialog`). */
+    ENUM()
     enum class ShaderCompileRetryAction : uint8
     {
         Retry, ///< 소스를 다시 읽어 같은 요청을 다시 컴파일한다

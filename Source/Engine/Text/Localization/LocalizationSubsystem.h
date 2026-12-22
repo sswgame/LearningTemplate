@@ -39,6 +39,7 @@ namespace sw
     class TextArgumentList;
 
     /** @brief 프로젝트를 누가 로드했는지 나타냅니다. 게임을 다시 로드해도 엔진 문자열은 남습니다. */
+    ENUM()
     enum class LocalizationScope : uint8
     {
         Engine = 0,

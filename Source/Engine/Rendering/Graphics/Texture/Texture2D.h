@@ -18,6 +18,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct DDSImageData;
@@ -40,6 +42,7 @@ namespace sw
      * @enum TextureResidency
      * @brief DDS 를 GPU 에 업로드할 때 밉 사슬을 어디까지 올리는지입니다(텍스처 밉 스트리밍, 계획 PreloadAndLOD P6).
      */
+    ENUM()
     enum class TextureResidency : uint8
     {
         Full = 0,      ///< 품질 설정(`-gv_textureMipDrop`)이 남긴 밉 사슬 전부
@@ -50,6 +53,7 @@ namespace sw
 namespace sw
 {
     /** @brief `Texture2D` 의 업로드 1단계(`beginUploadFromImage` · `beginUploadTail` · `beginRenderTarget` · `beginUploadFromCPUBytes` · `beginUploadMips`)의 결과입니다. */
+    ENUM()
     enum class Texture2DUploadStep : uint8
     {
         Submitted = 0,   ///< 텍스처를 만들고 업로드를 냈다. `finishUpload` 가 끝남을 확인하고 bindless 에 등록한다

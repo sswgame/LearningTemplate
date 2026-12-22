@@ -24,9 +24,12 @@
 
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 축의 값이 정해지는 때입니다. */
+    ENUM()
     enum class AssetTagTiming : uint8
     {
         Cook, ///< 쿠킹 때 정한다 — 쿠커가 펼치고, 런타임도 같은 값을 든다
@@ -34,6 +37,7 @@ namespace sw
     };
 
     /** @brief 축 하나가 값을 몇 개 드는가입니다. */
+    ENUM()
     enum class AssetTagArity : uint8
     {
         Single, ///< 값 하나(`quality.low` 와 `quality.high` 는 함께 켜지지 않는다)
@@ -41,6 +45,7 @@ namespace sw
     };
 
     /** @brief 축의 값이 플레이어마다 달라도 되는가입니다(접속 합성 대조가 본다). */
+    ENUM()
     enum class AssetTagScope : uint8
     {
         Shared,    ///< 모두 같아야 한다 — 다르면 판정이 어긋난다

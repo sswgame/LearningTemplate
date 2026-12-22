@@ -7,9 +7,12 @@
 #pragma once
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 컴파일러를 부르는 단계입니다. 앞 둘이 보통 컴파일이고, 디버그 코드젠만 소스를 바로 컴파일한다(디버그 정보가 원본 소스를 가리켜야 한다). */
+    ENUM()
     enum class ShaderBackendStep : uint8
     {
         Preprocess,          ///< 소스를 전처리만 한다 — include · define 을 다 펼친 글 하나가 나온다
@@ -18,6 +21,7 @@ namespace sw
     };
 
     /** @brief 컴파일러 호출 한 번의 결과입니다. */
+    ENUM()
     enum class ShaderBackendRunResult : uint8
     {
         Succeeded, ///< 글(전처리) 또는 바이트코드를 얻었다

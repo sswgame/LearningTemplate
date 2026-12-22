@@ -25,6 +25,7 @@ namespace sw
     };
 
     /** @brief 읽은 하위 레벨을 언제 짓기 시작하는지입니다. */
+    ENUM()
     enum class SubLevelBuildStart : uint8
     {
         WhenRead,  ///< 다 읽은 갱신

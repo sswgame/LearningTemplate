@@ -7,9 +7,12 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 미리보기 씬을 누가 틱하는지입니다(`ScenePreviewPolicy::_tick`). */
+    ENUM()
     enum class ScenePreviewTick : uint8
     {
         /**

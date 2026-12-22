@@ -66,6 +66,7 @@ namespace sw
 namespace sw
 {
     /** @brief `RHIStagingAllocator::allocate` 의 결과입니다. `RHITransferSerials::classifyStagingAllocation` 한 곳이 `RHISubmitResult` 로 옮깁니다(계약 2, 장치를 잃었으면 모두 `Rejected`). */
+    ENUM()
     enum class RHIStagingAllocateResult : uint8
     {
         Allocated, ///< 구간을 잡았다(`RHIStagingSpan::isSolo` 면 링 밖의 단독 구간)

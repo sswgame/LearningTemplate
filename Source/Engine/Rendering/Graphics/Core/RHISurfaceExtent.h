@@ -10,9 +10,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 화면 크기 · 좌표가 어느 방향의 것인지입니다. 크기 · 사각형 · 뷰포트 형식의 태그로만 쓴다. */
+    ENUM()
     enum class RHISurfaceSpace : uint8
     {
         Logical,
@@ -58,6 +61,7 @@ namespace sw
      * @brief 표면의 창 시스템입니다. 같은 리눅스에서도 X11 과 Wayland 는 핸들의 뜻이 다르다(WSI 확장 · GL 문맥을 고르는 기준).
      * @details 스왑체인 서술(`RHISwapChainDesc`)이 들고 창 표면(`IRenderSurface::getSurfaceKind`)이 낸다. 그래서 스왑체인 서술도 창 헤더 없이 선다.
      */
+    ENUM()
     enum class NativeSurfaceKind : uint8
     {
         Win32 = 0,     ///< 핸들 HWND, 디스플레이 없음

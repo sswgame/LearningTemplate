@@ -9,6 +9,7 @@
 namespace sw
 {
     /** @brief 칸 하나를 글 형식(XML · JSON · 칸 글)으로 옮기는 갈래입니다. 판정 차례는 `PropertySerializer::classifyProperty` 한 곳이 정한다. */
+    ENUM()
     enum class PropertyFieldKind : uint8
     {
         BitField,        ///< 그 비트 하나(불리언)

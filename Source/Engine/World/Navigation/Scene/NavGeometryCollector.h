@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct NavMeshSettings;
@@ -21,6 +23,7 @@ namespace sw
     class NavMeshSurfaceComponent;
 
     /** @brief 기하 모으기가 아직 읽는 중인 메시를 어떻게 하는가입니다(`NavGeometryCollector::collectGeometry`). */
+    ENUM()
     enum class NavMeshArrival : uint8
     {
         Wait = 0, ///< 그 자리에서 읽는다 — 결과를 곧바로 쓰는 쿠킹 · 도구(`SceneNavigationSubsystem::ensureNavMesh` · `flushTileBakes`)

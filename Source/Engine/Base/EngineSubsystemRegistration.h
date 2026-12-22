@@ -32,6 +32,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <type_traits>
 
 namespace sw
@@ -72,6 +74,7 @@ namespace sw
 namespace sw::engine
 {
     /** @brief 서브시스템을 만드는 범위(단계)입니다. 단계 사이의 순서는 호스트가 정한다(서브시스템 범위가 먼저 선다). 앞 단계일수록 값이 작다. */
+    ENUM()
     enum class EngineSubsystemStage : uint8
     {
         Shared,
@@ -79,6 +82,7 @@ namespace sw::engine
     };
 
     /** @brief 서브시스템 칸 바인딩의 결과 갈래입니다(`EngineRegistrationList::linkSubsystemSlots`). */
+    ENUM()
     enum class EngineSubsystemLinkKind : uint8
     {
         Linked,          ///< 모든 필수 칸을 찾았다

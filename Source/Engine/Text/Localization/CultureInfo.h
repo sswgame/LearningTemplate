@@ -63,6 +63,7 @@ namespace sw
 namespace sw
 {
     /** @brief CLDR 복수형 범주입니다. 이름은 ICU MessageFormat 의 키워드(`zero`, `one`, `two`, `few`, `many`, `other`)와 같습니다. */
+    ENUM()
     enum class PluralCategory : uint8
     {
         Zero = 0,

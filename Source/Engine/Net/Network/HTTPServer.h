@@ -23,6 +23,7 @@
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/StreamPeer.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -35,6 +36,7 @@ namespace sw
     using HTTPRequestFunction = Delegate<void( const HTTPServerRequest& request, HTTPServerResponse& outResponse )>;
 
     /** @brief 처리기를 부르는 자리입니다. */
+    ENUM()
     enum class HTTPServerDispatch : uint8
     {
         OnUpdate = 0, ///< 받은 요청을 모아 `update` 를 부른 스레드에서 부른다(루프백 리다이렉트 · 가짜 제공자 — 게임 스레드 상태를 바꾼다)

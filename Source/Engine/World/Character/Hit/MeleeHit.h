@@ -21,12 +21,14 @@
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     class GameObject;
 
     /** @brief 근접 판정의 권위입니다. 맞음을 전달할지 정합니다. */
+    ENUM()
     enum class MeleeHitAuthority : uint8
     {
         Authority = 0, ///< 혼자 하는 게임이나 서버다. 맞음을 전달한다

@@ -14,9 +14,12 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 판 올림이 다루는 데이터의 자리입니다. 종류 이름은 자리마다 따로 센다. */
+    ENUM()
     enum class FormatUpgradeDomain : uint8
     {
         AssetXML, ///< XML 에셋 — 종류 이름은 `AssetTypeDef::_name`, 판은 루트의 `formatVersion`

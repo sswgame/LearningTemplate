@@ -43,6 +43,7 @@ namespace sw
     };
 
     /** @brief 설정 값을 사용자 파일(JSON)에 적는 모양입니다. */
+    ENUM()
     enum class UserSettingStorageKind : uint8
     {
         Bool,   ///< JSON 불입니다.
@@ -60,6 +61,7 @@ namespace sw
     };
 
     /** @brief 값을 받는 대상의 종류입니다. */
+    ENUM()
     enum class UserSettingTargetKind : uint8
     {
         None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsSubsystem::getValue` 와 변경 통보로 읽습니다(난이도 등).
@@ -359,6 +361,7 @@ namespace sw
      * @brief 설정 값 하나를 넣거나 정규화한 결과입니다.
      * @details 정규화(`UserSettingsSchema::normalizeValue`)는 값만 보므로 `Accepted` · `Clamped` · `Rejected` 만 낸다. 나머지는 보류 값을 넣는 쪽(`UserSettingsSubsystem`)이 설정 상태를 보고 낸다.
      */
+    ENUM()
     enum class UserSettingSetResult : uint8
     {
         Accepted,  ///< 그대로 받았습니다.

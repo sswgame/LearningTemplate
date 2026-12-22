@@ -21,9 +21,12 @@
 
 #include "shading_model_ids.hlsli"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief G버퍼 채널 하나의 인코딩입니다. 디버그 표시가 이것으로 값을 풉니다. */
+    ENUM()
     enum class GBufferChannelKind : uint8
     {
         Unused,       ///< 쓰지 않는다(0)

@@ -96,6 +96,7 @@ namespace sw
      * @brief 톤맵하는 패스(Tonemap 또는 후처리 체인 Present)가 출력 대신 보일 화면 버퍼입니다. 값은 셰이더 번호 그대로다(PassCB `g_DisplayOutput.w`, binding_slots.hlsli `SW_SCREEN_BUFFER_*` — FrameRecorder.cpp 가 static_assert 로 맞춘다).
      * @details 표면 define 으로 못 보이는 값(가림 · 속도 · 톤맵 앞 색 · 노출)을 한 자리에서 고른다. 언리얼도 Buffer Visualization 을 톤매퍼 자리 한 패스에서 합성한다.
      */
+    ENUM()
     enum class RenderViewScreenBuffer : uint8
     {
         None = 0,
@@ -109,6 +110,7 @@ namespace sw
      * @enum RenderViewModePass
      * @brief 보기 모드가 파이프라인에 요구하는 패스입니다. 그 패스가 없는 파이프라인에서는 모드를 고를 수 없다(`RenderPipelineAsset::supportsViewMode`). 언리얼이 지원하지 않는 버퍼 보기를 메뉴에서 끄는 것과 같다.
      */
+    ENUM()
     enum class RenderViewModePass : uint8
     {
         Any,          ///< 장면 지오메트리 패스만으로 보인다(표면 define · PSO 조정).

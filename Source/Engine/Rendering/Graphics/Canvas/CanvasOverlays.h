@@ -15,6 +15,8 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct CanvasDrawList;
@@ -24,6 +26,7 @@ namespace sw
     class FontSubsystem;
 
     /** @brief 겹치기가 칠할 층입니다. */
+    ENUM()
     enum class CanvasOverlayLayer : uint8
     {
         MainOutput, ///< 주 출력(UI 위) — 사진 캡처 · `<ExpectImage>` 골든에 든다. 그림 자체가 확인 대상일 때만 쓴다(캔버스 테스트 그림).

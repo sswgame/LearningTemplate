@@ -11,9 +11,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 창이 파일 끌어 놓기를 어디까지 받는지입니다(능력 표 — `GenericWindow::getFileDropSupport`). */
+    ENUM()
     enum class WindowFileDropSupport : uint8
     {
         None = 0, ///< 받지 않는다(웹 · Android · 머리 없는 실행 — 창 시스템에 그런 입력이 없거나 아직 잇지 않았다)
@@ -22,6 +25,7 @@ namespace sw
     };
 
     /** @brief 끌어 놓기 사건의 단계입니다. */
+    ENUM()
     enum class WindowFileDropPhase : uint8
     {
         Enter = 0, ///< 파일을 끈 포인터가 창에 들어왔다(경로는 아직 없다 — 놓기 전에는 데이터를 받지 않는다)

@@ -161,6 +161,7 @@ namespace sw
      *          투명은 그 순서가 곧 블렌딩 순서다. 그래서 투명은 컬링 뒤에 GPU 에서 CPU 정렬 순서로 되돌린다
      *          (instance_sort.hlsl. 인스턴스 번호가 곧 CPU 가 정한 그리는 순서다). 한 워크그룹에 담기지 않는 큰 배치는 같은 정렬을 여러 디스패치로 한다.
      */
+    ENUM()
     enum class GPUBatchSortMode : uint32
     {
         None      = 0, ///< 불투명. 압축만 하고 순서는 상관없다.
@@ -175,6 +176,7 @@ namespace sw
     inline constexpr uint32 kMinCompactSegment = 4;
 
     /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.hlsli)다. */
+    ENUM()
     enum class GPUSortStageKind : uint32
     {
         Block    = SW_SORT_STAGE_BLOCK,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬

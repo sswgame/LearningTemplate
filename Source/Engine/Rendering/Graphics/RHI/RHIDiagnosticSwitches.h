@@ -10,11 +10,14 @@
 
 #include "Engine/System/Config/EngineConfig.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CommandLine;
 
     /** @brief `RHIDiagnosticSwitch` 의 구성별 값(`DebugBuildOnly` · `NonShippingOnly`)이 보는 지금 구성입니다. */
+    ENUM()
     enum class RHIDiagnosticBuild : uint8
     {
         Debug,

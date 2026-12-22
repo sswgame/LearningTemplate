@@ -25,11 +25,14 @@
 
 #include "Engine/Base/FormatDesc.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class DiskPath;
 
     /** @brief 덩이 하나가 든 트랙의 종류입니다. 파일에 번호로 적히므로 순서를 바꾸면 판을 올린다. */
+    ENUM()
     enum class ReplayTrack : uint8
     {
         Intent,       ///< 폰마다의 틱 의도(기록의 정본)

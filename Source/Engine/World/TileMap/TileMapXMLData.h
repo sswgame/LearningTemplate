@@ -124,6 +124,7 @@ namespace sw
      *          레이어를 추가하면 값 하나와 `kArrTileFlagLayerInfo` 의 항목 하나를 추가한다. XML 읽기와 쓰기, 에디터의 레이어 목록과 색,
      *          페인트가 그 테이블을 순회하고, 런타임 `TileMap` 은 레이어 값으로 셀을 조회한다(`isFlagSet`).
      */
+    ENUM()
     enum class TileFlagLayer : uint8
     {
         Walkable = 0, /**< 걸을 수 있는 셀입니다. 기본값은 켜짐입니다. */

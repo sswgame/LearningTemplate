@@ -14,12 +14,15 @@
 
 #include "Engine/Animation/Skeletal/Pose.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
      * @enum AnimationCodecID
      * @brief 클립 파일에 적히는 코덱 번호입니다. 값은 파일 형식의 일부라 바꾸지 않습니다.
      */
+    ENUM()
     enum class AnimationCodecID : uint8
     {
         Raw = 0, ///< 압축하지 않은 균일 샘플이다(기준과 디버그용).

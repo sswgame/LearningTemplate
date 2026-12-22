@@ -69,6 +69,7 @@ namespace sw
      * @details 언리얼은 같은 태그 직렬화 안에서 `FPropertyTag` 를 못 맞추면 건너뛰는 한 길이고, 유니티 `JsonUtility.FromJsonOverwrite` 도 모르는 칸을 버리는 한 길이다.
      *          여기는 저작 파일 · 혼합 빌드 메시지(엄격)와 영속 레코드 · 설정 층(소프트)이 함께 있어 둘을 인자로 가른다.
      */
+    ENUM()
     enum class ReadStrictness : uint8
     {
         Strict, ///< 모르는 · 읽지 못한 칸은 실패다. 컨텍스트의 건너뛰기 깃발(`setSkipUnknownProperties` · `setSkipUnreadableProperties`)이 넘기라는 것만 넘긴다
@@ -220,6 +221,7 @@ namespace sw
      *          알리지 않고, 범위 밖 값을 "JSON 이 아니다" 로 알린다(C-60). 부르는 쪽의 한 모양: `NotParsed` 만 바로 돌아간다(모은 것이 없다).
      *          `Rejected` 는 orphan 을 모두 알린 뒤 실패로 돌려준다.
      */
+    ENUM()
     enum class [[nodiscard]] SerializeReadResult : uint8
     {
         Read,            ///< 읽었습니다. 소프트 읽기의 orphan 이 있으면 그 판단은 부르는 쪽이 합니다
@@ -268,6 +270,7 @@ namespace sw
      *            (`SerializeContext::setAllowUnknownProperties`, 그때 바이너리도 `Ignore`). 버전이 다르면 그래도 거절한다.
      *          고정하는 테스트: `SchemaMigrateTest.OrphanPolicyDropsWithAWarningOrRejects`.
      */
+    ENUM()
     enum class SchemaOrphanPolicy : uint8
     {
         Ignore, ///< orphan 은 버리고(경고하고) 성공으로 봅니다. XML 과 JSON 이 쓰며, 사람이 고치는 저작 파일입니다.
@@ -361,6 +364,7 @@ namespace sw
      * @enum SchemaVersionSource
      * @brief 버전 번호를 어디서 얻는지 나타냅니다. 포맷마다 다릅니다.
      */
+    ENUM()
     enum class SchemaVersionSource : uint8
     {
         Stream, ///< 본문 앞에서 따로 읽어 옵니다(Binary). 공통 절차에 들어올 때 이미 채워져 있습니다.

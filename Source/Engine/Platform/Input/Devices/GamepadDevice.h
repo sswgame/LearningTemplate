@@ -19,6 +19,7 @@ namespace sw
 {
     struct HapticEffectDef;
 
+    ENUM()
     enum class GamepadBatteryType : uint8
     {
         Disconnected = 0,

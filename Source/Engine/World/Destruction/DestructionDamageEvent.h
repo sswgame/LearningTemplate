@@ -13,12 +13,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct DestructionProfile;
     struct FractureGraph;
 
     /** @brief 피해의 종류입니다. 변형이 퍼지는 방식은 같고, 런타임이 떨어진 조각에 주는 충격이 다릅니다. */
+    ENUM()
     enum class DestructionDamageKind : uint8
     {
         Point = 0, ///< 맞은 지점이다(총알, 근접). 반경이 0 이면 가장 가까운 잎 하나(또는 `_leafHint`)가 맞는다.

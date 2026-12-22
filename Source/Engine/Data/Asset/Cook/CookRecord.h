@@ -81,6 +81,7 @@ namespace sw
     };
 
     /** @enum DerivedDataEntryState @brief 항목 파일 하나를 검증한 결과입니다(로그는 부르는 쪽이 정한다 — 찾기는 경고, 쓰기 전 확인은 조용히). */
+    ENUM()
     enum class DerivedDataEntryState : uint8
     {
         Missing,        ///< 파일이 없다

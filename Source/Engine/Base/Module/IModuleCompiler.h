@@ -11,11 +11,14 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
      * @brief 컴파일러 빌드 상태입니다.
      */
+    ENUM()
     enum class BuildState : uint8
     {
         Idle = 0,

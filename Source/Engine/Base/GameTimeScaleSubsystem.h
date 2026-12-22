@@ -11,9 +11,12 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 게임 시간을 멈추는 까닭입니다(`GameTimeScaleSubsystem::addPauseRequest`). */
+    ENUM()
     enum class GamePauseReason : uint8
     {
         Player = 0, ///< 플레이어가 멈췄다(정지 메뉴 · 포토 모드). 시간을 다른 기계와 함께 쓰는 동안은 듣지 않는다

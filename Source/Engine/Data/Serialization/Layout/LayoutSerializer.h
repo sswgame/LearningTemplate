@@ -54,6 +54,7 @@ namespace sw
 namespace sw
 {
     /** @brief 스키마가 의존하는 다른 타입의 스키마를 확인한 결과입니다. */
+    ENUM()
     enum class LayoutSchemaDependencyState : uint8
     {
         Unknown, ///< 아직 확인하지 않았습니다

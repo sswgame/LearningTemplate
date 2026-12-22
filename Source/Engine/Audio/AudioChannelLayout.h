@@ -11,9 +11,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 출력 스피커 구성입니다. */
+    ENUM()
     enum class AudioChannelLayout : uint8
     {
         Stereo,
@@ -28,6 +31,7 @@ namespace sw
      * @details `Auto` 는 장치의 채널 마스크를 따르는 선언된 모드다(장치가 없으면 스테레오). 명시값은 장치가 그만큼의 채널을 갖지 않으면 오류로 멈추며, 몰래 낮추지 않는다.
      *          헤드폰은 장치가 알려 주지 않으므로 `Auto` 가 고르지 않는다. 사용자가 `Headphones` 를 골라야 바이노럴(`AudioChannelLayout::Binaural`)이 된다.
      */
+    ENUM()
     enum class AudioSpeakerMode : uint8
     {
         Auto,

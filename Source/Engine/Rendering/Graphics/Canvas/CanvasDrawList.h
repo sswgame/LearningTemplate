@@ -22,11 +22,14 @@
 #include "binding/binding_slots.hlsli"
 #include "canvas_quad.hlsli"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Texture2D;
 
     /** @brief 사각형 종류입니다(셰이더 `kind`). 값은 `canvas.hlsl` 의 `kCanvasQuad*` 와 같은 정의(binding_slots.hlsli)다. */
+    ENUM()
     enum class CanvasQuadKind : uint32
     {
         Rect   = SW_CANVAS_QUAD_RECT,  ///< 단색, 둥근 모서리, 테두리(SDF)
@@ -166,6 +169,7 @@ namespace sw
 namespace sw
 {
     /** @brief 마커 기록의 `_flags` 비트입니다. 값은 `canvas_marker.hlsl` 과 같은 정의(binding_slots.hlsli)다. */
+    ENUM( Flags )
     enum class CanvasMarkerFlag : uint32
     {
         None  = 0,

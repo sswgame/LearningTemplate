@@ -23,8 +23,11 @@
 #include "Engine/Net/Network/SecureURL.h"
 #include "Engine/Net/Network/StreamParseResult.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
+    ENUM()
     enum class HTTPMethod : uint8
     {
         Get = 0,
@@ -110,6 +113,7 @@ namespace sw
 namespace sw
 {
     /** @brief 응답의 갈래입니다(`HTTPClientResponse::getKind`). 공급자는 이 위에 자기 뜻만 얹는다 — 상태 코드의 범위를 다시 가르지 않는다. */
+    ENUM()
     enum class HTTPResponseKind : uint8
     {
         TransportFailed = 0, ///< 응답을 받지 못했다(연결 · TLS · 시한 · 상한)
@@ -207,6 +211,7 @@ namespace sw
 namespace sw
 {
     /** @brief 요청이 받아들이는 HTTP 프로토콜입니다(`HTTPClientRequest::_protocolMode`). 제공자를 소유하는 묶음(`OwnedHTTPClient`)도 같은 값으로 TLS 를 등록한다. */
+    ENUM()
     enum class HTTPProtocolMode : uint8
     {
         Negotiated = 0, ///< TLS 의 ALPN 이 고른 것을 쓴다. 서버가 `h2` 를 고르면 HTTP/2, 고르지 않으면 HTTP/1.1 이다

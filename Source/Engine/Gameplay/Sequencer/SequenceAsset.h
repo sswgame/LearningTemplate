@@ -163,6 +163,7 @@ namespace sw
 namespace sw
 {
     /** @brief 항목의 칸이 종류의 규칙과 어긋난 모양입니다(`SequenceTrackItem::findFieldIssue`). 어느 칸인지는 함께 돌려준다. */
+    ENUM()
     enum class SequenceItemFieldIssue : uint8
     {
         None = 0,        /**< 어긋나지 않았습니다. */

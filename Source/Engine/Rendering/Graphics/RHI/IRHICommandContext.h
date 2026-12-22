@@ -8,6 +8,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIThreadGroupSize.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -25,6 +27,7 @@ namespace sw
     struct RHISurfaceRotation;
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
+    ENUM()
     enum class RHIRenderPassBeginResult : uint8
     {
         Begun,        ///< 시작했다 — 드로우를 받는다
@@ -33,6 +36,7 @@ namespace sw
     };
 
     /** @brief 열린 패스를 먼저 닫는 패스 밖의 일의 종류입니다. 이어 그리려고 열어 둔 네이티브 패스를 끊어야 하는지 백엔드가 이 종류로 답한다(`IRHICommandContext::canRecordInsideSuspendedRenderPass`). */
+    ENUM()
     enum class RHIOutOfPassCommand : uint8
     {
         Transition,    ///< 텍스처 · 버퍼 상태 전이, UAV · 전체 배리어, 겹쳐 놓기 시작

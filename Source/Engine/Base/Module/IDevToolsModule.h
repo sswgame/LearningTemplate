@@ -20,6 +20,8 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/Module/IServerDebugControl.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CommandLine;
@@ -38,6 +40,7 @@ namespace sw
     using BeforeReloadBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
 
     /** @brief 호스트 서비스가 선 뒤 한 번 하고 끝나는 작업(`IDevToolsModule::runAfterHostSubsystems`)의 결과입니다. */
+    ENUM()
     enum class HostTaskResult : uint8
     {
         NotRequested, ///< 인자가 없어 실행하지 않았다(기동을 이어 간다).

@@ -22,9 +22,12 @@
 #include "Engine/Platform/Window/SplashStartupHandshake.h"
 #include "Engine/Platform/Window/SplashWindow.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief `LinuxSplashChannel::waitForEvents` 가 깬 까닭(비트)입니다. */
+    ENUM( Flags )
     enum class LinuxSplashWakeReason : uint8
     {
         None               = 0,

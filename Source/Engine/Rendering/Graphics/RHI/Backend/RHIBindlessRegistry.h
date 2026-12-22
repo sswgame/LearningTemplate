@@ -16,6 +16,8 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #if !defined( SW_SHIPPING )
     #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #endif
@@ -140,6 +142,7 @@ namespace sw
     };
 
     /** @brief 비운 번호를 언제 다시 내는가입니다(`RHIBindlessRegistry::release`). */
+    ENUM()
     enum class RHIBindlessReuse : uint8
     {
         Immediately, ///< 바로 빈 목록으로 — 기록 때 번호를 자원으로 푸는 백엔드(DX11 · GL · WebGPU 에뮬). 기록이 끝난 번호를 GPU 가 읽지 않는다
@@ -152,6 +155,7 @@ namespace sw
      *          번호를 받은 쪽(텍스처 캐시 항목)의 것이고 가리키는 자원은 빌린 것이다 — 로드 중 텍스처 · 누락 체커 · 진짜 텍스처로 옮겨 다니므로, 지금 가리키는
      *          자원을 부순다고 번호를 놓으면 그 번호를 쥔 머티리얼이 다른 자원이 받은 칸을 읽는다(감사 R-6). 이 번호는 받은 쪽이 `release` 로만 놓는다.
      */
+    ENUM()
     enum class RHIBindlessLink : uint8
     {
         Owned,   ///< 자원의 번호 — 주인 목록에 올라 자원을 부술 때 함께 놓인다

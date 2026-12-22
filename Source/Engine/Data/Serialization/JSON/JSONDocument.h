@@ -16,6 +16,8 @@
 
 #include "Engine/Base/EngineFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AbsolutePath;
@@ -28,6 +30,7 @@ namespace sw
      * @enum JSONType
      * @brief JSON 값의 종류입니다.
      */
+    ENUM()
     enum class JSONType : uint8
     {
         Null = 0,

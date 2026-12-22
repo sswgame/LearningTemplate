@@ -42,6 +42,7 @@ namespace sw
     };
 
     /** @brief 노드가 다음으로 넘어가려면 필요한 조건입니다. 런타임 러너와 에디터 미리보기가 같은 값을 봅니다. */
+    ENUM()
     enum class DialogueNodeFlow : uint8
     {
         PassThrough, /**< 입력 없이 곧바로 다음 노드로 갑니다. */
@@ -52,6 +53,7 @@ namespace sw
     };
 
     /** @brief 노드의 출력 핀 형태입니다. `DialogueCursor::step` 이 다음 노드를 찾는 규칙도 이 값으로 정해집니다. */
+    ENUM()
     enum class DialogueNodeOutput : uint8
     {
         None,   /**< 출력 핀이 없습니다. 다음 노드는 없습니다. */
@@ -61,6 +63,7 @@ namespace sw
     };
 
     /** @brief 노드가 편집하는 본문 필드입니다. */
+    ENUM()
     enum class DialogueNodeBody : uint8
     {
         None,      /**< 본문이 없습니다. */

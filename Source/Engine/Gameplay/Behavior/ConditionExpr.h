@@ -113,6 +113,7 @@ namespace sw
 namespace sw
 {
     /** @brief 후위 배열의 명령입니다. */
+    ENUM()
     enum class ConditionOpCode : uint8
     {
         PushNumber = 0,

@@ -10,9 +10,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 플랫폼 입력의 종류입니다. */
+    ENUM()
     enum class PlatformInputKind : uint8
     {
         KeyDown = 0, ///< `_keyCode` 가 눌렸다(웹 · Android 의 키 번호 — 입력 플랫폼 파일이 옮긴다)

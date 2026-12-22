@@ -30,6 +30,7 @@ namespace sw
     class RigAsset;
 
     /** @brief 소켓 이름을 푼 결과입니다. */
+    ENUM()
     enum class RigSocketLookup : uint8
     {
         Missing = 0, ///< 소켓이 없다.

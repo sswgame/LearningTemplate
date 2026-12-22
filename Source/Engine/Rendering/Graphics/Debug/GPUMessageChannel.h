@@ -28,6 +28,8 @@
 
 #include "gpu/gpu_message_ids.hlsli"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHICommandList;
@@ -36,6 +38,7 @@ namespace sw
     class RHIUploadPhase;
 
     /** @brief 인자 칸 하나의 비트를 어떻게 읽는지입니다. `None` 은 쓰지 않는 칸이다(서식의 `%#` 수와 쓰는 칸 수가 같아야 등록된다). */
+    ENUM()
     enum class GPUMessageArgument : uint8
     {
         None,

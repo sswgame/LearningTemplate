@@ -32,6 +32,8 @@
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class FrameRecorder;
@@ -39,6 +41,7 @@ namespace sw
     struct FramePassContext;
 
     /** @brief 패스가 끼는 자리입니다. 파이프라인 XML 패스 목록에서 정해진 첫 자리 앞에 들어갑니다. */
+    ENUM()
     enum class ExtensionHookStage : uint8
     {
         PreRenderView,  ///< 첫 패스(그림자) 앞 — 장면을 그리기 전에 텍스처를 준비하는 패스

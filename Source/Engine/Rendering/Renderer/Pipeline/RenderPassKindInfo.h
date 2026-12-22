@@ -274,6 +274,7 @@ namespace sw
      * @brief 패스 종류의 PSO 기본 블렌드입니다 — 끔 · 곧은 알파 · 미리 곱한 알파 중 하나다. 파이프라인 패스는 XML 의 `_blendPreset` 이 우선한다.
      * @details 예전에는 깃발 둘(`kBlend` · `kPremultipliedAlpha`)이라 "미리 곱한 알파인데 블렌드 꺼짐" 을 적을 수 있었고, 그렇게 적은 HDR UI 합성이 장면을 덮어썼다.
      */
+    ENUM()
     enum class RenderPassBlend : uint8
     {
         None,          ///< 블렌드 없음(덮어쓴다)
@@ -285,6 +286,7 @@ namespace sw
      * @enum RenderPassExecution
      * @brief 패스 종류가 GPU 에서 도는 방식입니다. "컴퓨트인가" 는 이 칸 하나가 답한다(언리얼 RDG `ERDGPassFlags::Raster · Compute`, 유니티 `AddRasterRenderPass` · `AddComputePass` 와 같은 자리).
      */
+    ENUM()
     enum class RenderPassExecution : uint8
     {
         Graphics,          ///< 그래픽스 PSO 로 그린다
@@ -297,6 +299,7 @@ namespace sw
      * @enum RenderPassScope
      * @brief 패스 종류를 파이프라인 XML 의 어디에 적을 수 있는지입니다. 표가 줄마다 적는다 — 열거자 순서로 짐작하지 않는다.
      */
+    ENUM()
     enum class RenderPassScope : uint8
     {
         Unset,          ///< 표가 적지 않았다 — 표 검사(`isTableConsistent`)가 거절한다
@@ -312,6 +315,7 @@ namespace sw
      * @details 그 종류의 배치가 씬에 있어도 유지 프레임(`RenderSettings::_passVisibilityHoldFrames`) 동안 한 번도 보이지 않았으면 뷰 패스 고르기가 패스를 뺀다.
      *          Spartan 엔진이 바다 픽셀 되읽기로 바다 · 반사 패스를 끄는 자리이고, 빼는 판정은 언리얼 RDG 처럼 패스 고르기 한 곳에서 한다.
      */
+    ENUM()
     enum class RenderPassVisibility : uint8
     {
         None = 0,   ///< 보이는지와 상관없다
@@ -326,6 +330,7 @@ namespace sw
      * @details 뒤 값은 앞 값을 모두 포함한다(차례로 견준다 — `FrameViewResources::applyViewPassSelection`). 값은 대기 LUT 넷이 읽는 `SkyLUTInputs` · 뷰-투영이다.
      *          언리얼은 대기 LUT 를 프레임마다 굽는다. 여기서는 모바일 타일 GPU 의 패스 수 · 대역폭 때문에 값이 그대로인 프레임을 건너뛴다.
      */
+    ENUM()
     enum class RenderPassCacheInputs : uint8
     {
         None = 0,            ///< 늘 다시 굽는다
@@ -660,6 +665,8 @@ namespace sw
 } // namespace sw
 
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindTable.inl"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {

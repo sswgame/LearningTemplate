@@ -9,6 +9,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -34,6 +36,7 @@ namespace sw
      * @enum ProfilerGraphicsAPI
      * @brief GPU 구간을 낸 그래픽스 API 입니다. 뷰어가 큐 이름 옆에 보여 줍니다.
      */
+    ENUM()
     enum class ProfilerGraphicsAPI : uint8
     {
         Direct3D11,

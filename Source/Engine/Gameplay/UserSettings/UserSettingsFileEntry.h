@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct UserSettingsWriteEntry;
@@ -19,6 +21,7 @@ namespace sw
     class UserSettingsSchema;
 
     /** @brief 사용자 파일 읽기 결과입니다. 셋 다 부르는 쪽이 다르게 다뤄야 해서 bool 이 아니다. */
+    ENUM()
     enum class UserSettingsFileReadResult : uint8
     {
         Read,           ///< 읽고 이 빌드의 판까지 올렸습니다.

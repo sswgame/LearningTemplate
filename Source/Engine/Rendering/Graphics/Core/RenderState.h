@@ -301,6 +301,7 @@ namespace sw
      * @details 띠는 머티리얼이 덮은 렌더 상태에서 나온다(`RenderStateOverride::classifyOpaqueDrawBand`) — 차례(`renderQueue`)를 적지 않아도 바닥 뒤에 그려진다.
      *          같은 띠 안의 순서만 차례 → 퍼뮤테이션 해시가 정한다. 띠가 없으면 순서에 기대는 머티리얼이 해시 순서로 먼저 그려져 지운 색 · 빈 스텐실 위에 그렸다.
      */
+    ENUM()
     enum class OpaqueDrawBand : uint8
     {
         Ordinary,     ///< 모든 색 채널을 덮어쓰고 보통 깊이 비교(Less · LessEqual)로 그린다 — 순서와 상관없다

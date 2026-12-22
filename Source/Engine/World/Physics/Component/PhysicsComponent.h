@@ -38,6 +38,7 @@ namespace sw
     class ScenePhysicsSubsystem;
 
     /** @brief 물리 컴포넌트가 도는 단계입니다. 관절은 바디가 있어야 만들 수 있어 그 뒤입니다. */
+    ENUM()
     enum class PhysicsComponentPhase : uint8
     {
         Body = 0,

@@ -29,6 +29,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/DescRegistrar.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -157,6 +158,7 @@ namespace sw
         }
 
         /** @brief 등록이 씬을 거드는가 — 씬 관리자가 선 뒤(모듈 로드 · 리로드)만 그렇다. */
+        ENUM()
         enum class SceneSync : uint8
         {
             None,      ///< 엔진 기동의 호스트 라이브러리 등록 — 리플렉션이 씬 관리자보다 먼저 서므로(씬이 리플렉션에 기댄다) 아직 선 씬도 로드도 없다
@@ -311,3 +313,5 @@ namespace sw
         }
     } // namespace engine
 } // namespace sw
+
+#include "ModuleRegistrarHeads.cpp.gen.inl"

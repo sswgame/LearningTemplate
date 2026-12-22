@@ -23,6 +23,8 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct RigSolveSpace;
@@ -35,6 +37,7 @@ namespace sw
     enum class Requirement : uint8;
 
     /** @brief 대상이 무엇을 따르는가입니다. */
+    ENUM()
     enum class RigTargetKind : uint8
     {
         Bone = 0, ///< 본이다. 자기 유닛이면 현재 작업 포즈를, 다른 유닛이면 그 유닛의 이번 프레임 포즈를 쓴다.

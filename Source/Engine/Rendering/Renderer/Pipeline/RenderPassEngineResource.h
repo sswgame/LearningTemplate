@@ -7,6 +7,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <limits>
 
 namespace sw
@@ -15,6 +17,7 @@ namespace sw
      * @enum RenderPassEngineResource
      * @brief 패스 종류가 쓰는 엔진 자원 하나입니다. 접근의 차례는 열거 차례다.
      */
+    ENUM()
     enum class RenderPassEngineResource : uint8
     {
         UpscaleIntermediate,           ///< FSR 1 중간 RT — EASU 가 그리고 같은 패스의 RCAS 가 읽는다(Present)

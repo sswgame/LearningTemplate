@@ -16,6 +16,7 @@
 #include "Engine/Data/Content/Pack/PackReader.h"
 
 #include "Foundation/Network/Security/NetSecurityConstant.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -25,6 +26,7 @@ namespace sw
 namespace sw
 {
     /** @brief 팩 목록 서명을 확인한 결과입니다. 부르는 쪽이 목록 종류에 맞는 로그를 남긴다. */
+    ENUM()
     enum class PackSignatureCheck : uint8
     {
         Verified = 0, ///< 신뢰 키로 확인했다
@@ -81,6 +83,7 @@ namespace sw
      * @brief 설치 빌드가 패치를 받는 방식입니다. 빌드 기록(`base.packbuild`)에 바이트 하나로 늘 적히고, 모르는 값이면 읽기가 거절한다.
      * @details 기록이 팩 안이 아니라 팩 폴더 옆 파일인 것이 이 결정의 핵심이다 — 팩을 마운트하기 전에 읽어야 하기 때문이다. 바이트 값이 파일 계약이라 열거자 값을 바꾸지 않는다.
      */
+    ENUM()
     enum class PackPatching : uint8
     {
         Chain = 0, ///< 목록 파일의 사슬로 패치를 얹는다(스팀 밖 채널 · 콘텐츠 핫픽스)

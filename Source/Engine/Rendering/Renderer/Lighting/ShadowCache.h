@@ -14,11 +14,14 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
 
     /** @brief 점광 · 스폿 타일 하나를 이번 프레임에 어떻게 그리는가입니다. */
+    ENUM()
     enum class ShadowCacheTileAction : uint8
     {
         DrawAll, ///< 캐시하지 않는다 — 모든 메시를 그린다(캐시를 끈 프레임, 이번 프레임에 움직인 빛 · 칸이 바뀐 타일). 지금까지의 그림과 같은 길이다

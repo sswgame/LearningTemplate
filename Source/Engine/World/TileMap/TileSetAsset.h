@@ -52,6 +52,7 @@ namespace sw
      * @enum TileNeighborRule
      * @brief 규칙 타일의 이웃 한 셀에 거는 조건입니다(유니티 RuleTile 의 This, NotThis, 상관없음). 패턴 글자는 'o', 'x', '.' 입니다.
      */
+    ENUM()
     enum class TileNeighborRule : uint8
     {
         Any = 0, ///< '.' 이며 보지 않습니다.

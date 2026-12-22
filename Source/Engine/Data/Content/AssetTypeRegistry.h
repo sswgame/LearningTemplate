@@ -25,12 +25,15 @@
 
 #include "Engine/Base/EngineFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 에셋 저작 XML 의 스키마 판(루트 속성 `formatVersion`)입니다. 없으면 세대 0 입니다. */
     using AssetFormatVersion = uint32;
 
     /** @brief 접미사 하나가 쿠킹에서 맡는 역할입니다. */
+    ENUM()
     enum class AssetSuffixRole : uint8
     {
         Plain,       ///< 쿠킹하지 않는 에셋 파일(그대로 팩에 든다)

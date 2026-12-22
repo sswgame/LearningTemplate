@@ -9,6 +9,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -17,6 +19,7 @@ namespace sw
      * @details 언리얼 `UTextureRenderTarget2D::bForceLinearGamma` · `TargetGamma`, 유니티 `RenderTexture` 의 sRGB 읽기/쓰기 자리다. 이 엔진은 sRGB 형식을 렌더 타깃으로
      *          만들지 않으므로(RHIFormatInfo `_bSRGB`) 형식으로 나르지 못하고 텍스처에 따로 둔다. 감마 공간 UI(Canvas · ImGui)는 `Texture2D::isSampledLinear` 로 다시 부호화할지 정한다.
      */
+    ENUM()
     enum class RenderTargetColorSpace : uint8
     {
         Undeclared = 0, ///< 아직 아무도 알리지 않았다(머티리얼이 카메라보다 먼저 빌렸다). 이 상태로 UI 에 그리면 오류다

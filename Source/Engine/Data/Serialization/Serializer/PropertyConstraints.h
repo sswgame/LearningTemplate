@@ -12,6 +12,7 @@
 namespace sw
 {
     /** @brief 필수 판정의 범위입니다 — 원소가 부모를 가리키면(`PROPERTY( InheritParent )` 칸이 적힘) `RequiredAtRoot` 칸은 물려받은 값이다. */
+    ENUM()
     enum class RequiredScope : uint8
     {
         Root,      ///< 부모가 없다 — `Required` 와 `RequiredAtRoot` 칸이 모두 필수다.

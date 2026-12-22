@@ -19,6 +19,8 @@
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Launch/HeadlessSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct EngineConfig;
@@ -54,6 +56,7 @@ namespace sw
     class IEngineUI;
 
     /** @brief 이번 프레임에 활성 씬의 GameObject 를 틱하는지입니다(`Engine::update`). 맨 bool 인자는 부르는 자리에서 뜻이 안 보인다. */
+    ENUM()
     enum class SceneTick : uint8
     {
         Run,   ///< 활성 씬을 틱한다

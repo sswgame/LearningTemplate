@@ -17,9 +17,12 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 모듈 서브시스템이 설 범위입니다. 모듈 이름의 자식 범위가 이 범위에 매달린다. */
+    ENUM()
     enum class ModuleSubsystemScope : uint8
     {
         Process, ///< 프로세스 범위 — 범위 사슬의 뿌리(호스트가 넘긴 호스트 범위, 호스트 범위가 없는 실행은 코어 범위). 엔진 기동 단계 · 게임 인스턴스를 다시 세워도 남는다

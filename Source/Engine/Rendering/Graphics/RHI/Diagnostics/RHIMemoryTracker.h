@@ -113,6 +113,7 @@ namespace sw
 namespace sw
 {
     /** @brief 드라이버 사용량이 누구의 것인지 나타냅니다. */
+    ENUM()
     enum class RHIMemoryScope : uint8
     {
         Process, ///< 이 프로세스의 사용량(DXGI `QueryVideoMemoryInfo`, `VK_EXT_memory_budget`)

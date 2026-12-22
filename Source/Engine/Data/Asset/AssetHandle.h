@@ -23,6 +23,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
 
@@ -30,6 +32,7 @@ namespace sw
      * @brief 완료 단계 한 걸음의 결과입니다(`AssetLoadOperation::beginCompletion` · `pollCompletion`).
      * @details GPU 업로드처럼 제출과 끝남 확인이 갈리는 종류만 `Submitted` · `Busy` 를 쓴다. 한 번에 끝나는 종류는 `Done` 이나 오류만 돌려준다.
      */
+    ENUM()
     enum class AssetCompletionStep : uint8
     {
         Done = 0,  ///< 끝났다. 로드 작업이 `Ready` 가 된다(실패는 단계가 아니라 결과의 오류다 — `expected<AssetCompletionStep>`)
