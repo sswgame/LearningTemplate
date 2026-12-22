@@ -30,6 +30,8 @@
 - `<빌드>/generated/` 최상위의 `.list` · `.stamp` 와 타깃 폴더 안의 `.stamp` · `.list` · `.rsp` 를 빌드 중간 폴더로 옮겨, `generated/` 에는 컴파일되는 `.h` · `.inl` · `.cpp` 만 남긴다. 타깃 폴더 120 여 개는 종류별(Engine · Game · Kits · EditorPlugin)로 묶는다.
 - `build/verify.*`(로그 · 잠금 · 기록 20 여 개)를 `build/Verify/` 로 옮기고, `Scripts/verify/` 80 여 파일을 하는 일별 하위 폴더(preflight · scenario · golden · platform)로 나눈다. 훅 · pre-push · 스킬이 가리키는 경로를 함께 바꾼다.
 - 남은 `build/Saved_OldRoot` 를 만든 쪽을 확인하고 지운다.
+- `<도메인>.packchunks`(+ `.sig`)를 도메인 기본 팩 안의 항목으로 넣어 파일을 없앤다. 팩 서명이 그 항목까지 덮는지와 받기 전에 목록을 읽을 수 있는지(데스크톱 · Android · 웹)를 먼저 확인한다. `.packbuild` · `.packpatch` 도 같은 기준으로 본다.
+- 내용이 빈 `.gen.h`(1,387 개 중 1,257 개)를 만들지 않는다. 헤더가 `.gen.h` 를 include 하는 경우에만 출력으로 선언한다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
