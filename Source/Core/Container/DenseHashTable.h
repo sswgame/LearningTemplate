@@ -32,7 +32,7 @@
 
 namespace sw
 {
-    struct ContainerUtil; // 자체 표의 `shrink_to_fit` 을 여는 곳(std 해시 컨테이너에 없는 연산)
+    struct ContainerUtil; // std 해시 컨테이너에 없는 연산(`shrink_to_fit` · 이종 키 조회 `findTransparent`)을 여는 곳 — 멤버로 공개하지 않는다
 } // namespace sw
 
 namespace sw::internal
@@ -42,8 +42,6 @@ namespace sw::internal
     class DenseHashIndex
     {
     public:
-        static constexpr bool kBitwiseRelocatable = true;
-
         void clear() noexcept
         {
             for ( uint32& bucket : _listBucket )
@@ -198,11 +196,6 @@ namespace sw::internal
         vector<uint32> _listBucket; ///< 버킷마다 체인 첫 노드의 인덱스
     };
 } // namespace sw::internal
-
-namespace sw
-{
-    struct ContainerUtil; // 이종 키 조회(`findTransparent`)를 여는 곳(C++17 std 해시 컨테이너에 없는 연산은 멤버로 공개하지 않는다)
-} // namespace sw
 
 namespace sw::internal
 {

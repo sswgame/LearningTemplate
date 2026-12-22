@@ -1150,18 +1150,13 @@ namespace sw
             openGapInternal( offset, 1 );
             sw_placement_new( ( _pData + ( offset ) ) ) T( std::move( movedValue ) );
         }
-        else if ( offset < _size )
-        {
-            sw_placement_new( ( _pData + ( _size ) ) ) T( std::move( _pData[_size - 1] ) );
-            for ( size_t itemIndex = _size - 1; itemIndex > offset; --itemIndex )
-            {
-                _pData[itemIndex] = std::move( _pData[itemIndex - 1] );
-            }
-            _pData[offset] = std::move( movedValue );
-        }
         else
         {
-            sw_placement_new( ( _pData + ( offset ) ) ) T( std::move( movedValue ) );
+            shiftTailInternal( offset, 1 ); // 끝 자리면 밀 것이 없다
+            if ( offset < _size )
+                _pData[offset] = std::move( movedValue );
+            else
+                sw_placement_new( ( _pData + ( offset ) ) ) T( std::move( movedValue ) );
         }
         ++_size;
         return makeIterator( _pData + offset );

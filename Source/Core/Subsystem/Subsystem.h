@@ -177,8 +177,6 @@ namespace sw
 
 namespace sw
 {
-    class Subsystem;
-
     /**
      * @brief 도구 상태 칸(`ToolState<T>`, `Core/Subsystem/ToolState.h`)의 형식 없는 바탕입니다. 주인 서브시스템 목록에 걸려 `Subsystem::resetToolState` 가 시작 값으로 되돌린다.
      * @details 칸은 주인의 멤버라 주인보다 먼저 사라진다. 목록은 살아 있는 주인의 `resetToolState` 만 걷는다.

@@ -174,22 +174,16 @@ namespace sw
         if ( text.empty() )
             return result;
 
-        HashedStringPoolStorage&                 storage    = HashedStringPool::getPoolStorage();
-        const hash_type                          hash       = computeHash( text );
-        const uint32                             shardIndex = ( hash ^ ( hash >> 16 ) ) % kNumShards;
-        HashedStringPoolStorage::Shard&          shard      = storage._arrShard[shardIndex];
+        HashedStringPoolStorage&                 storage = HashedStringPool::getPoolStorage();
+        const hash_type                          hash    = computeHash( text );
+        HashedStringPoolStorage::Shard&          shard   = storage.getShard( hash );
         const HashedStringPoolStorage::StringKey lookupKey{ hash, text.data(), static_cast<size_type>( text.size() ) };
 
         ScopedSharedLock<shared_mutex> readLock{ shard._mutex };
         // 그 철자가 있으면 그것을, 없고 이름만 있으면 이름의 첫 철자를 반환한다(철자를 새로 넣지 않고 찾기만 한다).
         const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );
         if ( exactIter != shard._mapExactKeyToIndex.end() )
-        {
-            const HashedStringPoolStorage::Entry* pEntry = storage.findEntry( exactIter->second );
-            result._comparisonIndex                      = ( pEntry != nullptr ) ? pEntry->_comparisonIndex : exactIter->second;
-            result._displayIndex                         = exactIter->second;
-            return result;
-        }
+            return hashed_string{ makeFoundIndex( storage, exactIter->second ) };
         const auto iter = shard._mapKeyToIndex.find( lookupKey );
         if ( iter != shard._mapKeyToIndex.end() )
         {
@@ -223,21 +217,15 @@ namespace sw
         if ( str == nullptr || length == 0 )
             return {};
 
-        const uint32                             shardIndex = ( hash ^ ( hash >> 16 ) ) % kNumShards;
-        HashedStringPoolStorage::Shard&          shard      = storage._arrShard[shardIndex];
+        HashedStringPoolStorage::Shard&          shard = storage.getShard( hash );
         const HashedStringPoolStorage::StringKey lookupKey{ hash, str, length };
-        const auto                               makeFound = [&storage]( const uint32 displayIndex )
-        {
-            const HashedStringPoolStorage::Entry* pEntry = storage.findEntry( displayIndex );
-            return InternedIndex{ ( pEntry != nullptr ) ? pEntry->_comparisonIndex : displayIndex, displayIndex };
-        };
 
         // 1단계: 샤드 공유 락으로 빠르게 조회한다(이미 등록된 철자는 대부분 여기서 끝난다).
         {
             ScopedSharedLock<shared_mutex> readLock{ shard._mutex };
             const auto                     iter = shard._mapExactKeyToIndex.find( lookupKey );
             if ( iter != shard._mapExactKeyToIndex.end() )
-                return makeFound( iter->second );
+                return makeFoundIndex( storage, iter->second );
         }
 
         // 2단계: 새 철자를 등록한다. 샤드 배타 락과 전역 할당 락을 잡는다.
@@ -247,7 +235,7 @@ namespace sw
         // 다시 확인한다(double-check).
         const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );
         if ( exactIter != shard._mapExactKeyToIndex.end() )
-            return makeFound( exactIter->second );
+            return makeFoundIndex( storage, exactIter->second );
 
         // 같은 이름(대소문자 무시)이 이미 있으면 이 철자는 그 이름의 표시 엔트리다.
         const auto   nameIter       = shard._mapKeyToIndex.find( lookupKey );
@@ -283,6 +271,12 @@ namespace sw
             shard._mapKeyToIndex.emplace( internedKey, newIndex );
 
         return InternedIndex{ nameIndex, newIndex };
+    }
+
+    hashed_string::InternedIndex hashed_string::makeFoundIndex( const HashedStringPoolStorage& storage, const uint32 displayIndex ) noexcept
+    {
+        const HashedStringPoolStorage::Entry* pEntry = storage.findEntry( displayIndex );
+        return InternedIndex{ ( pEntry != nullptr ) ? pEntry->_comparisonIndex : displayIndex, displayIndex };
     }
 
     bool hashed_string::matchesWrittenName( std::basic_string_view<utf8> written, std::basic_string_view<utf8> canonical )

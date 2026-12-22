@@ -924,11 +924,7 @@ namespace sw
                 if constexpr ( std::is_same_v<std::decay_t<std::remove_pointer_t<DecayT>>, utf8> ||
                                std::is_same_v<std::decay_t<std::remove_pointer_t<DecayT>>, utf16> )
                 {
-                    const string utf8String    = toUTF8String( value );
-                    const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-                    std::memcpy( pOutput, utf8String.data(), writtenLength );
-                    pOutput[writtenLength] = '\0';
-                    return writtenLength;
+                    return copyAsUTF8( pOutput, value );
                 }
                 else
                 {
@@ -951,12 +947,19 @@ namespace sw
             }
             else
             {
-                const string utf8String    = toUTF8String( value );
-                const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-                std::memcpy( pOutput, utf8String.data(), writtenLength );
-                pOutput[writtenLength] = '\0';
-                return writtenLength;
+                return copyAsUTF8( pOutput, value );
             }
+        }
+
+        /** @brief 글 값을 UTF-8 로 바꿔 임시 버퍼 @p pOutput(`kTempBufferSize`)에 담고, 넘치면 앞부분만 남깁니다. */
+        template <typename StringType>
+        static uint32 copyAsUTF8( utf8* pOutput, const StringType& value ) noexcept
+        {
+            const string utf8String    = toUTF8String( value );
+            const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
+            std::memcpy( pOutput, utf8String.data(), writtenLength );
+            pOutput[writtenLength] = '\0';
+            return writtenLength;
         }
 
         /** @brief UTF-8 문자열로 바꿉니다. */

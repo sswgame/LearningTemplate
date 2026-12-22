@@ -651,25 +651,17 @@ namespace sw
 
         // 표는 잠금 안에서 사본으로 훑고, 값 읽기 · 변경 알림(콜백)은 잠금 밖에서 한다. 콜백이 이 관리자를 다시 부르면 같은 잠금에 멈추기 때문이다.
         // 놓은 뒤 쓰는 포인터는 등록 해제가 방송 중에 오지 않아야 유효하다(`ScopedGlobalVariableBroadcast` 가 단언한다).
-        const ScopedGlobalVariableBroadcast       broadcast{ _broadcastCount };
-        vector<pair<string, GlobalVariableInfo*>> listVariable;
-        {
-            ScopedSharedLock<shared_mutex> lock{ _mutex };
-            listVariable.reserve( _mapVariable.size() );
-            for ( auto& [name, info] : _mapVariable )
-            {
-                if ( info->_pData != nullptr )
-                    listVariable.emplace_back( name, info.get() );
-            }
-        }
+        const ScopedGlobalVariableBroadcast broadcast{ _broadcastCount };
+        vector<GlobalVariableInfo*>         listInfo;
+        collectVariables( listInfo );
         vector<pair<string, string>> listPendingText;
-        for ( const auto& [name, pInfo] : listVariable )
+        for ( GlobalVariableInfo* const pInfo : listInfo )
         {
             string pendingText;
             if ( GlobalVariableTypeTable::getRow( pInfo->_type )._readCommandLineArgument( *pCommandLineManager, *pInfo, pendingText ) )
                 pInfo->notifyValueChanged();
             else if ( pendingText.empty() == false )
-                listPendingText.emplace_back( name, std::move( pendingText ) );
+                listPendingText.emplace_back( pInfo->_name, std::move( pendingText ) );
         }
         if ( listPendingText.empty() )
             return;
@@ -766,10 +758,9 @@ namespace sw
         // 방송(updateFromCommandLine · resetAllToDefault)은 잠금을 놓고 정보 포인터로 값을 쓰고 콜백을 부른다. 그 사이에 지우면 해제된 칸을 쓴다.
         SW_LOG_ASSERT( _broadcastCount.load() == 0, "unregisterVariablesByModule( %# ) called while variables are being broadcast (from a value-changed callback or another thread)", moduleName );
         UniqueLock<shared_mutex> lock{ _mutex };
-        string                   stringModule{ moduleName };
         for ( auto it = _mapVariable.begin(); it != _mapVariable.end(); )
         {
-            if ( it->second->_moduleName == stringModule )
+            if ( string_view{ it->second->_moduleName } == moduleName )
                 it = _mapVariable.erase( it );
             else
                 ++it;
@@ -895,10 +886,6 @@ namespace sw
             outListVariable.push_back( pInfo.get() );
         }
     }
-
-    /**
-     * @brief 등록된 변수 수를 반환합니다(스레드 안전).
-     */
 
     // ============================================================================
     // GlobalVariableRegistrar 구현부

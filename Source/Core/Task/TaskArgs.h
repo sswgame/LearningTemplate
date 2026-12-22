@@ -295,9 +295,7 @@ namespace sw
     template <typename... Ts>
     TaskArgs MakeTaskArgs( Ts... values )
     {
-        TaskArgs args;
-        ( args.add( std::move( values ) ), ... );
-        return args;
+        return TaskArgs( std::move( values )... );
     }
 
     /** @brief 위치 기반 TaskArgs 를 받는 태스크 델리게이트입니다. */

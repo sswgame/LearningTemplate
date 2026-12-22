@@ -5,8 +5,7 @@
  *
  * @note ReflectionParser 가 만드는 `*.gen.h` 가 이 파일을 include 하고 열거형마다 `IsBitFlagEnum` 특수화 한 줄을 둡니다. 그 `*.gen.h` 를
  *       모은 `FlagOps.gen.h` 는 타깃의 모든 TU 에 강제 include(`/FI`) 되므로, 여기서 include 한 이름은 모든 TU 에 이미 있는 이름이 되어
- *       다른 헤더의 include 누락을 가립니다. 그래서 `<type_traits>` 밖에는 아무것도 include 하지 않습니다(`Macros.h` · `TypeAliases.h`
- *       도 안 됩니다. 그래서 `SW_INLINE` · `uint64` 대신 constexpr 템플릿과 `unsigned long long` 을 씁니다).
+ *       다른 헤더의 include 누락을 가립니다. 그래서 `<type_traits>` 와 `SW_API` 를 주는 `Macros.h` 밖에는 include 하지 않습니다.
  */
 #pragma once
 

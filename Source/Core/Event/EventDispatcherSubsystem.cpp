@@ -153,7 +153,7 @@ namespace sw
         assertBusThread();
         // `add` 를 잠금 안에서 한다 — 잠금이 맵 조회까지만 걸리면 같은 이벤트를 두 스레드가 동시에 구독할 때 멀티캐스트의 벡터가 경쟁한다.
         ScopedLock<SpinLock> lock{ _busSpinLock };
-        return getOrCreateChannelLocked( channel, type )->add( std::move( delegate ) );
+        return getOrCreateChannelLocked( channel, type )->add( delegate );
     }
 
     void EventDispatcherSubsystem::publishErased( hashed_string channel, EventTypeID type, const EventBase& eventRef )

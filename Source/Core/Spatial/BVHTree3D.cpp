@@ -21,7 +21,7 @@ namespace sw
             static constexpr int32 kTraversalStackCapacity = static_cast<int32>( constant::buffer::kMax256 );
 
             /**
-             * @brief 경계가 `overlaps` 를 만족하는 잎의 핸들을 모읍니다. 네 질의(상자 · 광선 · 구 · 절두체)의 공통 순회입니다.
+             * @brief 경계가 `overlaps` 를 만족하는 잎의 핸들을 모읍니다. 세 질의(상자 · 광선 · 구)의 공통 순회입니다.
              * @details 스택이 차면 자식을 버리게 되므로 단언이 알립니다(균형 트리에서는 닿지 않는 자리지만, 닿으면 질의 결과가 빠집니다).
              */
             template <typename OverlapFn>

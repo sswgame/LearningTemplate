@@ -6,8 +6,6 @@
 
 #if defined( SW_DO_CHECKS )
     #include <cstdio>
-    #include <functional>
-    #include <thread>
 #endif
 
 namespace sw

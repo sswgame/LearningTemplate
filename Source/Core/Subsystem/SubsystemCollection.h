@@ -3,7 +3,7 @@
  * @brief 서브시스템(`Subsystem`)을 소유하고 의존 순서로 세우고 내리는 범위(scope)와 그 읽기 전용 조회 창구입니다. 타입으로 찾고, 이 범위에 없으면 상위 범위를 봅니다.
  * @details 언리얼 `FSubsystemCollection`(엔진 · 에디터 · 게임 인스턴스가 하나씩 들고 `GetSubsystem<T>()` 로 찾는 묶음)과 같은 자리입니다. 컬렉션 하나는
  *          - 소유하는 서브시스템(`addSubsystem`)을 선언된 의존으로 위상 정렬한 순서로 초기화 · 역순 종료 · 역순 소멸하고,
- *          - 소유하지 않는 객체(`bind`, 게임 카탈로그 · 테스트의 스택 객체. 건 쪽이 컬렉션보다 오래 살아야 한다)를 걸어
+ *          - 소유하지 않는 객체(`registerBorrowed`, 게임 카탈로그 · 테스트의 스택 객체. 건 쪽이 컬렉션보다 오래 살아야 한다)를 걸어
  *          둘 다 타입 해시로 찾게 합니다. 조회(`findSubsystemFrom`)는 그 범위에서 찾고 없으면 상위 범위로 올라갑니다.
  *          순서는 서브시스템이 선언한 의존 하나로 정하고, 추가한 순서는 뜻이 없습니다(준비된 것이 여럿이면 이름이 앞인 것이 먼저라 결정적입니다).
  *          정렬은 같은 이름 · 모르는 의존 · 순환 · 호스트 어긋남(어느 호스트에서 도는 것이 그 호스트에서 돌지 않는 것에 의존)을 오류로 거절합니다.
@@ -15,7 +15,7 @@
  *          매단 자식 범위(`mountChildScope`): 컬렉션이 이름 붙은 자식 컬렉션을 소유하고, 자식이 공개한(`publish`) 칸은 이 컬렉션의 조회에도 보인다.
  *          모듈 라이브러리 하나가 자기 서브시스템을 프로세스 · 엔진 범위에 더했다가 내려갈 때 통째로 걷는 자리다(`ModuleSubsystemRegistrar`).
  *          언리얼이 모듈을 올릴 때 그 모듈의 `UEngineSubsystem` 을 컬렉션에 더하고 내릴 때 빼는 것과 같다. 자식의 부모는 이 컬렉션이라 자식 서브시스템은 위로 찾는다.
- * @note 같은 범위에 같은 타입을 두 번 걸 수 없다(`bind` · `expose` 가 false). 조회는 선형 검색이라 핫 패스에서는 한 번 얻은 포인터를 들거나 엔진 칸(`SubsystemSlot`)을 쓴다.
+ * @note 같은 범위에 같은 타입을 두 번 걸 수 없다(`registerBorrowed` · `exposeMember` 가 false). 조회는 선형 검색이라 핫 패스에서는 한 번 얻은 포인터를 들거나 엔진 칸(`SubsystemSlot`)을 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -214,8 +214,8 @@ namespace sw
         /**
          * @brief 이 컬렉션이 소유한 서브시스템 @p owner 의 멤버 @p member 를 타입 @p TInterface 로 찾게 합니다. 멤버 어댑터 · 서브시스템이 든 값 묶음(설정 · 타입 표)의 자리다.
          * @details 칸의 주인은 @p owner 다. 초기화 중 조회(범위 · 서브시스템 칸)가 의존 검사를 지나고(`recordInitializeLookup`), 칸은 그 서브시스템과 함께 지워진다(`destroyAll`).
-         *          `bind` 로 걸면 주인이 비어(빌린 칸) 선언을 빠뜨린 조회가 검사를 빠져나간다. 서브시스템의 멤버는 이것으로 건다. @p member 는 @p owner 와 수명이 같아야 한다.
-         *          @p TInterface 가 const 면 `bind` 와 같이 `const T` 로 찾는 쪽만 찾는다. @p owner 가 이 컬렉션이 소유한 서브시스템이 아니면 부른 쪽의 잘못이라 멈춘다.
+         *          `registerBorrowed` 로 걸면 주인이 비어(빌린 칸) 선언을 빠뜨린 조회가 검사를 빠져나간다. 서브시스템의 멤버는 이것으로 건다. @p member 는 @p owner 와 수명이 같아야 한다.
+         *          @p TInterface 가 const 면 `registerBorrowed` 와 같이 `const T` 로 찾는 쪽만 찾는다. @p owner 가 이 컬렉션이 소유한 서브시스템이 아니면 부른 쪽의 잘못이라 멈춘다.
          *          호스트 모듈(에디터)에 보이는지는 @p TInterface 가 선언한다(`kModuleVisibility`, `kModuleVisibilityOf`).
          * @return 같은 타입이 const 든 아니든 이미 걸려 있으면 false 입니다.
          */

@@ -231,16 +231,24 @@ namespace sw
                 if ( count == 0 )
                     return split;
                 const uint32 participantCount = workerCount + 1;
-                uint32       chunkCount       = MathUtil::min( count, participantCount * kChunksPerThread );
-                split._chunkSize              = ( count + chunkCount - 1 ) / chunkCount;
-                if ( split._chunkSize == 0 )
-                    split._chunkSize = 1;
-                chunkCount        = ( count + split._chunkSize - 1 ) / split._chunkSize;
-                split._chunkCount = chunkCount;
+                const uint32 targetCount      = MathUtil::min( count, participantCount * kChunksPerThread );
+                split._chunkSize              = MathUtil::divideAndRoundUp( count, targetCount );
+                split._chunkCount             = MathUtil::divideAndRoundUp( count, split._chunkSize );
                 // 티켓 하나는 스레드 하나 분이다. 청크가 티켓보다 적으면 남는 티켓은 가져가자마자 끝난다(헛된 깨우기).
-                const uint32 requestedTicketCount = bCallerRuns ? ( chunkCount > 0 ? chunkCount - 1 : 0 ) : chunkCount;
+                const uint32 requestedTicketCount = bCallerRuns ? split._chunkCount - 1 : split._chunkCount;
                 split._ticketCount                = MathUtil::min( requestedTicketCount, workerCount );
                 return split;
+            }
+
+            /** @brief [start, end) 를 이렇게 나눈 값과 만드는 스레드의 할당 태그를 그룹에 적습니다. 본문 · 우선순위 · 참조 수는 부르는 쪽이 적습니다. */
+            void applyTo( ParallelGroup& group, uint32 start, uint32 end ) const
+            {
+                group._rangeEnd   = end;
+                group._chunkSize  = _chunkSize;
+                group._chunkCount = _chunkCount;
+                if constexpr ( kMemoryTagScopesEnabled )
+                    group._memoryTag = Memory::getCurrentMemoryTag();
+                group._nextChunkStart.store( start, std::memory_order_relaxed );
             }
         };
     } // namespace
@@ -443,16 +451,11 @@ namespace sw
             uint32 freeMask = _pHelperSlotPool->_freeMask.load( std::memory_order_acquire );
             while ( freeMask != 0 )
             {
-                const uint32 lowestBit = freeMask & ( ~freeMask + 1u );
-                if ( _pHelperSlotPool->_freeMask.compare_exchange_weak( freeMask, freeMask & ~lowestBit, std::memory_order_acq_rel ) )
+                const uint32 slot = MathUtil::countTrailingZeros( freeMask );
+                if ( _pHelperSlotPool->_freeMask.compare_exchange_weak( freeMask, freeMask & ~( 1u << slot ), std::memory_order_acq_rel ) )
                 {
-                    uint32 slot = 0;
-                    while ( ( lowestBit >> slot ) != 1u )
-                    {
-                        ++slot;
-                    }
                     t_threadState._helperScratchSlot = static_cast<int32>( slot );
-                    return getWorkerCount() + static_cast<uint32>( t_threadState._helperScratchSlot );
+                    return getWorkerCount() + slot;
                 }
             }
 
@@ -557,17 +560,17 @@ namespace sw
         return TaskHandle{ pNode };
     }
 
-    TaskHandle TaskSubsystem::emplaceTask( const TaskArgsDelegate& delegate, const TaskArgs& args, TaskThreadAffinity affinity )
+    TaskHandle TaskSubsystem::emplaceTask( const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity )
     {
-        return emplaceTask( "GeneralArgsTask", delegate, args, affinity );
+        return emplaceTask( "GeneralArgsTask", delegate, std::move( args ), affinity );
     }
 
-    TaskHandle TaskSubsystem::emplaceTask( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskThreadAffinity affinity )
+    TaskHandle TaskSubsystem::emplaceTask( string_view name, const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity )
     {
         TaskNode* pNode = createTaskNode( name, affinity );
         if ( pNode == nullptr )
             return TaskHandle{};
-        pNode->_callable = TaskArgsPayload{ delegate, args };
+        pNode->_callable = TaskArgsPayload{ delegate, std::move( args ) };
         return TaskHandle{ pNode };
     }
 
@@ -579,8 +582,7 @@ namespace sw
             if ( task.isValid() )
             {
                 // 후속은 방금 만든 노드라 사이클이 될 수 없다. 걸리지 않는 경우는 후속이 비었을 때(매니저가 멈추는 중 — 위에서 이미 알렸다)뿐이다.
-                TaskHandle mutTask = task;
-                const bool bLinked = mutTask.runBefore( nextTask );
+                const bool bLinked = task.runBefore( nextTask );
                 SW_LOG_ASSERT( bLinked || nextTask.isValid() == false, "whenAll: a fresh continuation cannot form a dependency cycle." );
             }
         }
@@ -589,26 +591,13 @@ namespace sw
 
     TaskHandle TaskSubsystem::whenAny( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity )
     {
-        // 유효한 핸들이 하나도 없으면 빈 목록과 같다. 주의: "선행 트리거 분" 1 을 더해 두고 트리거를 하나도 만들지 않으면 후속이 영영 돌지
-        // 않고 활성 수가 남아 `waitAll` · 종료가 멈춘다.
-        bool bHasValidTask{ false };
-        for ( const TaskHandle& task : listTask )
-        {
-            if ( task.isValid() )
-            {
-                bHasValidTask = true;
-                break;
-            }
-        }
-        if ( bHasValidTask == false )
-            return emplaceTask( "WhenAnyContinuation", continuation, affinity );
-
         TaskHandle nextTask = emplaceTask( "WhenAnyContinuation", continuation, affinity );
         if ( nextTask.isValid() == false )
             return nextTask; // 초기화 전이거나 멈추는 중이다(`createTaskNode` 가 알렸다) — 노드가 없으니 아래 의존 수를 적을 곳도 없다
         shared_ptr<atomic<bool>> firedFlag = sw::make_shared<atomic<bool>>( false );
 
-        // 의존 수는 사용자의 submit() 분 1(만들 때 값)에, 트리거 분 1 을 첫 트리거를 만든 때에만 더한다. 트리거를 하나도 못 만들면(멈추는 중) 더할 몫이 없어 제출만 기다린다.
+        // 의존 수는 사용자의 submit() 분 1(만들 때 값)에, 트리거 분 1 을 첫 트리거를 만든 때에만 더한다. 트리거를 하나도 못 만들면(유효한 입력이 없거나 멈추는 중)
+        // 더할 몫이 없어 제출만 기다린다 — 1 을 미리 더하면 후속이 영영 돌지 않고 `waitAll` · 종료가 멈춘다.
         bool bTriggerCreated = false;
         for ( const TaskHandle& task : listTask )
         {
@@ -631,9 +620,8 @@ namespace sw
                     nextTask.getNode()->retain();
                     triggerTask.getNode()->_pAnyOfSuccessor = nextTask.getNode();
                 }
-                TaskHandle mutTask = task;
                 // 트리거는 방금 만든 노드라 사이클이 될 수 없다. 걸리지 않는 경우는 트리거가 비었을 때(매니저가 멈추는 중)뿐이다.
-                const bool bLinked = mutTask.runBefore( triggerTask );
+                const bool bLinked = task.runBefore( triggerTask );
                 SW_LOG_ASSERT( bLinked || triggerTask.isValid() == false, "whenAny: a fresh trigger cannot form a dependency cycle." );
                 triggerTask.submit();
             }
@@ -721,12 +709,7 @@ namespace sw
         pGroup->_indexBody    = pIndexBody != nullptr ? *pIndexBody : ParallelTaskDelegate{};
         // 블록 본문은 자기 사본을 가리킨다. 묶이지 않은 본문이면 null 로 두어, 청크 실행이 묶였는지를 청크마다 묻지 않게 한다.
         pGroup->_pBlockBody = pGroup->_blockBody.isBound() ? &pGroup->_blockBody : nullptr;
-        pGroup->_rangeEnd   = end;
-        pGroup->_chunkSize  = split._chunkSize;
-        pGroup->_chunkCount = split._chunkCount;
-        if constexpr ( kMemoryTagScopesEnabled )
-            pGroup->_memoryTag = Memory::getCurrentMemoryTag();
-        pGroup->_nextChunkStart.store( start, std::memory_order_relaxed );
+        split.applyTo( *pGroup, start, end );
 
         // 티켓은 부모가 실행될 때 큐에 넣는다(`launchParallelGroup`). 그래야 부모에 건 `runAfter` · 취소 · 실행 스레드 지정을 본문도 따른다.
         // 부모는 그룹이 끝나야 완료된다(그룹 = 부모의 자식 분 하나).
@@ -834,14 +817,9 @@ namespace sw
 
         // 그룹은 풀에 있다 — 합류 뒤에도 큐에 남은 티켓이 참조를 쥔다(나오면 남은 청크가 없는 것을 보고 놓는다).
         ParallelGroup* pGroup = _nodePool->allocateGroup();
-        pGroup->_pBlockBody   = &body;
-        pGroup->_rangeEnd     = end;
-        pGroup->_chunkSize    = split._chunkSize;
-        pGroup->_chunkCount   = split._chunkCount;
-        pGroup->_priority     = priority;
-        if constexpr ( kMemoryTagScopesEnabled )
-            pGroup->_memoryTag = Memory::getCurrentMemoryTag();
-        pGroup->_nextChunkStart.store( start, std::memory_order_relaxed );
+        split.applyTo( *pGroup, start, end );
+        pGroup->_pBlockBody = &body;
+        pGroup->_priority   = priority;
         pGroup->_refCount.store( ticketCount + 1, std::memory_order_relaxed );
         pGroup->_join.addPending( split._chunkCount );
 
@@ -1076,11 +1054,6 @@ namespace sw
             zone._pHook->_pEndZone( zone );
     }
 #endif
-
-    TaskStageHandle TaskSubsystem::createStage()
-    {
-        return createStage( string_view{} );
-    }
 
     TaskStageHandle TaskSubsystem::createStage( string_view debugName )
     {

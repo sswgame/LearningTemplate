@@ -54,6 +54,16 @@ namespace sw
             {
                 return ( static_cast<uint8>( selfHost ) & static_cast<uint8>( ~static_cast<uint8>( dependencyHost ) ) ) == 0;
             }
+
+            /** @brief 기동 · 재기동 실패 글을 씁니다. @p inoutError 에 서브시스템이 남긴 이유가 있으면 뒤에 붙입니다. */
+            static void setFailureMessage( string& inoutError, string_view subsystemName, const utf8* pAction )
+            {
+                StringBuilder<constant::buffer::kMax512> errorBuilder;
+                errorBuilder.appendFormat( "Subsystem '%#' failed to %#", subsystemName, pAction );
+                if ( inoutError.empty() == false )
+                    errorBuilder.appendFormat( ": %#", inoutError );
+                inoutError = errorBuilder.toString();
+            }
         };
     } // namespace
 } // namespace sw
@@ -265,11 +275,7 @@ namespace sw
                 _listInitTiming.push_back( { _listOwned[index]._pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() } );
             if ( result == SubsystemInitResult::Failed )
             {
-                StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "Subsystem '%#' failed to initialize", _listOwned[index]._pSubsystem->getSubsystemName() );
-                if ( _error.empty() == false )
-                    errorBuilder.appendFormat( ": %#", _error );
-                _error = errorBuilder.toString();
+                SubsystemCollectionInternal::setFailureMessage( _error, _listOwned[index]._pSubsystem->getSubsystemName(), "initialize" );
                 return false;
             }
             _listInitialized.push_back( index );
@@ -388,11 +394,7 @@ namespace sw
         {
             if ( initializeAt( index ) == SubsystemInitResult::Failed )
             {
-                StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "Subsystem '%#' failed to restart", _listOwned[index]._pSubsystem->getSubsystemName() );
-                if ( _error.empty() == false )
-                    errorBuilder.appendFormat( ": %#", _error );
-                _error     = errorBuilder.toString();
+                SubsystemCollectionInternal::setFailureMessage( _error, _listOwned[index]._pSubsystem->getSubsystemName(), "restart" );
                 bRestarted = false;
                 break;
             }

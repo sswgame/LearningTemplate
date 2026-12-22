@@ -124,11 +124,9 @@ namespace sw
         }
 
         // 시작 오름차순 위치 — 첫 번째로 offset 보다 뒤에서 시작하는 빈 구간 앞이다.
-        size_t insertIndex = 0;
-        while ( insertIndex < _listFreeSpan.size() && _listFreeSpan[insertIndex]._offset < offset )
-        {
-            ++insertIndex;
-        }
+        const auto   insertPosition = std::lower_bound( _listFreeSpan.begin(), _listFreeSpan.end(), offset, []( const Span& span, uint32 value )
+          { return span._offset < value; } );
+        const size_t insertIndex    = static_cast<size_t>( insertPosition - _listFreeSpan.begin() );
 
         // 앞 · 뒤 빈 구간과 겹치면 이미 빈 구간을 다시 돌려받는 것이다(이중 반납). 받으면 다음 두 할당이 같은 구간을 서로 다른 대상에 준다.
         const bool bOverlapsPrevious = insertIndex > 0 && _listFreeSpan[insertIndex - 1]._offset + _listFreeSpan[insertIndex - 1]._count > offset;

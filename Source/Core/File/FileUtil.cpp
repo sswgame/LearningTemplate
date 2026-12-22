@@ -507,18 +507,16 @@ namespace sw
                 bool               _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
             };
 
-            /** @brief 폴더 안 이름들을 모으는 상태입니다. */
-            struct CollectContext
+            /** @brief 폴더 바로 아래 항목 하나입니다(`walkSorted` 는 이름 순으로 줄 세우고, `removeTree` 는 지울 것을 모은다). */
+            struct FolderChild
             {
-                vector<string> _listName;
-                vector<uint8>  _listFolder; ///< `_listName` 과 같은 순서, 링크가 아닌 폴더면 1
+                string                         _name;
+                PlatformFileSystem::FileStatus _status{};
             };
 
             static bool collectChild( void* pContext, string_view name, const PlatformFileSystem::FileStatus& status )
             {
-                CollectContext& context = *static_cast<CollectContext*>( pContext );
-                context._listName.push_back( string{ name } );
-                context._listFolder.push_back( status._kind == PlatformFileSystem::FileKind::Folder && status._bLink == false ? 1 : 0 );
+                static_cast<vector<FolderChild>*>( pContext )->push_back( FolderChild{ string{ name }, status } );
                 return true;
             }
 
@@ -528,35 +526,22 @@ namespace sw
              */
             static size_t removeTree( const HeldFolder& folder )
             {
-                CollectContext collected;
-                (void)PlatformFileSystem::forEachHeldChild( folder, collectChild, &collected ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
+                vector<FolderChild> listChild;
+                (void)PlatformFileSystem::forEachHeldChild( folder, collectChild, &listChild ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
                 size_t removedCount = 0;
-                for ( size_t index = 0; index < collected._listName.size(); ++index )
+                for ( const FolderChild& entry : listChild )
                 {
-                    const string& name = collected._listName[index];
-                    HeldFolder    child;
-                    if ( collected._listFolder[index] != 0 && PlatformFileSystem::openHeldChildFolder( folder, name, child ) )
+                    const bool bRealFolder = entry._status._kind == PlatformFileSystem::FileKind::Folder && entry._status._bLink == false;
+                    HeldFolder child;
+                    if ( bRealFolder && PlatformFileSystem::openHeldChildFolder( folder, entry._name, child ) )
                     {
                         removedCount += removeTree( child );
                         PlatformFileSystem::closeHeldFolder( child );
                     }
-                    if ( PlatformFileSystem::removeChild( folder, name ) )
+                    if ( PlatformFileSystem::removeChild( folder, entry._name ) )
                         ++removedCount;
                 }
                 return removedCount;
-            }
-
-            /** @brief 폴더 바로 아래 항목 하나입니다(`walkSorted` 가 이름 순으로 줄 세운다). */
-            struct WalkChild
-            {
-                string                         _name;
-                PlatformFileSystem::FileStatus _status{};
-            };
-
-            static bool collectWalkChild( void* pContext, string_view name, const PlatformFileSystem::FileStatus& status )
-            {
-                static_cast<vector<WalkChild>*>( pContext )->push_back( WalkChild{ string{ name }, status } );
-                return true;
             }
 
             /**
@@ -566,12 +551,12 @@ namespace sw
              */
             static bool walkSorted( WalkContext& walk )
             {
-                vector<WalkChild> listChild;
+                vector<FolderChild> listChild;
                 // 도중에 멈춘 폴더도 모은 데까지 걷는다(부분 목록과 false — 전과 같은 계약이다)
-                const bool bOpened = PlatformFileSystem::forEachChild( walk._folder, collectWalkChild, &listChild );
-                VectorUtil::sort( listChild, []( const WalkChild& lhs, const WalkChild& rhs )
+                const bool bOpened = PlatformFileSystem::forEachChild( walk._folder, collectChild, &listChild );
+                VectorUtil::sort( listChild, []( const FolderChild& lhs, const FolderChild& rhs )
                 { return lhs._name < rhs._name; } );
-                for ( const WalkChild& child : listChild )
+                for ( const FolderChild& child : listChild )
                 {
                     if ( walkChild( &walk, child._name, child._status ) == false )
                         break;
