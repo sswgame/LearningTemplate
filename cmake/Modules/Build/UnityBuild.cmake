@@ -11,7 +11,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
 #
 # 묶음은 최상위 폴더(`Source/Engine` · `Test/Unit` …)를 넘지 않는다(사용자 2026-12-15). CMake 의 BATCH 모드는 소스 차례대로 자르므로
 # 엔진 소스와 테스트가 한 묶음에 섞인다. 그래서 GROUP 모드로 묶음 이름을 직접 매긴다(`sw_assign_unity_groups_internal`).
-# 매기는 때는 루트 CMakeLists 가 끝날 때다. 이 호출 뒤에 더한 소스와 빼기 표시(결정성 표 · 어댑터의 SKIP_UNITY_BUILD_INCLUSION)까지 본다.
+# 매기는 때는 루트 CMakeLists 가 끝날 때다. 이 호출 뒤에 더한 소스와 빼기 표시(어댑터의 SKIP_UNITY_BUILD_INCLUSION)까지 본다.
 # GROUP 모드에서 이름이 없는 소스는 따로 컴파일되므로, 늦게 붙은 소스가 조용히 묶음에서 빠지지 않게 한다.
 # ------------------------------------------------------------------------------
 function(sw_set_unity_build TARGET_NAME)

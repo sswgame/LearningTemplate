@@ -81,11 +81,14 @@ target_compile_options(sw_compiler_clang INTERFACE
 	-fno-pch-timestamp
 )
 
+# 부동소수점 축약(a * b + c 를 FMA 한 번으로 합치기)은 모든 TU 에서 끈다. Release 의 Haswell 수준(X64.cmake) · arm64 는 합치고 Debug 는 합치지 않아,
+# 입력만 주고받는 롤백 · 파괴 · 락스텝의 비트가 구성 · 플랫폼마다 갈린다. 파일 표로 고르면 새 시뮬레이션 파일 · 헤더 인라인이 조용히 빠진다(유니티 Burst 도 결정성 모드를 모듈 통째로 건다).
 if(MSVC)
 	# clang-cl — MSVC 호환 드라이버
 	target_compile_options(sw_compiler_clang INTERFACE
 		/utf-8 # 소스 및 실행 문자셋 UTF-8
 		/bigobj # 대규모 템플릿/리플렉션 오브젝트용 64K+ 섹션 허용
+		-clang:-ffp-contract=off
 		/GR- # RTTI 비활성화로 바이너리 크기 및 vtable 오버헤드 축소
 		/Gw # 전체 프로그램 데이터/가상함수 최적화 지원
 		/Zc:inline # 미사용 인라인 함수 제거로 컴파일 및 링크 가속
@@ -125,6 +128,7 @@ else()
 	target_compile_options(sw_compiler_clang INTERFACE
 		-finput-charset=UTF-8
 		-fexec-charset=UTF-8
+		-ffp-contract=off
 		$<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> # C 소스에는 걸 수 없는 플래그다
 
 		$<$<CONFIG:Debug>:-g>

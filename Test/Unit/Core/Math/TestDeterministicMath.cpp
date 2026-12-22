@@ -173,7 +173,7 @@ SW_TEST_CASE( DeterministicMathTest, TanStaysAccurate )
 }
 
 /**
- * @brief [DeterministicMathTest] 쿼터니언 곱은 기록한 비트를 낸다 — Math 폴더가 결정성 표시(축약 끔)에서 빠지면 Release 의 FMA 합치기가 끝 비트를 바꾼다(감사 C-14)
+ * @brief [DeterministicMathTest] 쿼터니언 곱은 기록한 비트를 낸다 — 빌드의 축약 끄기(Clang.cmake)가 빠지면 Release 의 FMA 합치기가 끝 비트를 바꾼다(감사 C-14)
  * @details 기록값은 같은 식을 numpy float32 로 연산마다 반올림해 계산했다. 입력은 첫 곱을 FMA 로 합치면 네 성분 모두 비트가 달라지는 값이다.
  */
 SW_TEST_CASE( DeterministicMathTest, QuaternionProductMatchesRecordedBits )
@@ -200,10 +200,9 @@ SW_TEST_CASE( DeterministicMathTest, ValueNoiseMatchesRecordedBits )
 }
 
 /**
- * @brief [DeterministicMathTest] 헤더 인라인 벡터 연산은 부르는 TU 가 축약을 켜도(Release `-ffp-contract=on` · AVX2) FMA 로 합쳐지지 않는다
+ * @brief [DeterministicMathTest] 헤더 인라인 벡터 연산은 FMA 로 합쳐지지 않는다(빌드 전체의 `-ffp-contract=off`)
  * @details a = 1 + 2^-12 이면 a * a 를 float 로 반올림한 값은 1 + 2^-11 이고(끝 2^-24 는 짝수 쪽으로 버려진다), 여기에 -(1 + 2^-11) 을 더하면 0 이다.
- *          FMA 로 합치면 반올림 없는 곱을 더해 2^-24 가 남는다. 이 테스트 TU 는 결정성 표시가 없는 보통 TU 라, `VectorMath.h` 의 pragma 구간이 새거나
- *          빠지면 FMA 가 있는 구성에서 0 이 아니게 된다.
+ *          FMA 로 합치면 반올림 없는 곱을 더해 2^-24 가 남는다. Clang.cmake 의 옵션이 빠지면 FMA 가 있는 구성(AVX2 · arm64)에서 0 이 아니게 된다.
  */
 SW_TEST_CASE( DeterministicMathTest, InlineVectorOpsAreNotContracted )
 {
