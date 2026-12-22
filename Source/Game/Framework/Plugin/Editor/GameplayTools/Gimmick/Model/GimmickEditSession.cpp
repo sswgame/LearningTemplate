@@ -64,7 +64,7 @@ namespace sw::editor
                 const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
                 if ( pSelection == nullptr )
                     return nullptr;
-                const GameObject* pObject = pSelection->findSelectedObject( []( const GameObject& object )
+                const GameObject* pObject = pSelection->findSelectedCandidate( []( const GameObject& object )
                 { return object.getComponent<GimmickComponent>() != nullptr; } );
                 return pObject != nullptr ? pObject->getComponent<GimmickComponent>() : nullptr;
             }

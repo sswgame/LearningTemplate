@@ -134,6 +134,33 @@ namespace sw::editor
         return _bHasParented == SW_TRUE;
     }
 
+    const vector<GameObjectHandle>& EditorSelectionSubsystem::updateCandidates( StructureFilter hasParts ) const
+    {
+        size_t slot = 0;
+        while ( slot < _listCandidates.size() && _listCandidates[slot]._hasParts != hasParts )
+        {
+            ++slot;
+        }
+        if ( slot == _listCandidates.size() )
+            _listCandidates.push_back( Candidates{ hasParts } );
+        Candidates&              candidates          = _listCandidates[slot];
+        const GameObjectManager* pManager            = Scene::findObjectManager( getScene() );
+        const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool               bSameAsLast         = structureGeneration == candidates._structureGeneration && _revision == candidates._revision;
+        if ( structureGeneration != 0 && bSameAsLast )
+            return candidates._listHandle;
+        candidates._revision            = _revision;
+        candidates._structureGeneration = structureGeneration;
+        candidates._listHandle.clear();
+        for ( const GameObjectHandle handle : _selectedObject )
+        {
+            const GameObject* pObject = findObject( handle );
+            if ( pObject != nullptr && hasParts( *pObject ) )
+                candidates._listHandle.push_back( handle );
+        }
+        return candidates._listHandle;
+    }
+
     void EditorSelectionSubsystem::getSelectedObjectIDs( vector<uint64>& outListID ) const
     {
         outListID.clear();

@@ -14,6 +14,7 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -27,6 +28,15 @@ namespace
 {
     struct EditorSelectionBatchTestInternal
     {
+        inline static uint32 s_filterCount{ 0 }; ///< `hasSceneComponent` 가 불린 수
+
+        /** @brief `findSelectedCandidate` 의 거르기입니다. 불린 수를 셉니다. */
+        static bool hasSceneComponent( const sw::GameObject& object )
+        {
+            ++s_filterCount;
+            return object.getComponent<sw::SceneComponent>() != nullptr;
+        }
+
         /** @brief @p scene 에 오브젝트 @p count 개를 만들어 만든 순서로 돌려줍니다. */
         static sw::vector<sw::GameObject*> spawn( sw::Scene& scene, size_t count )
         {
@@ -172,6 +182,41 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, TopLevelFollowsReparent )
     selection.selectObject( pChild, sw::SelectionMode::Replace );
     selection.getTopLevelObjects( listTop );
     SW_EXPECT_TRUE( ( listTop == sw::vector<sw::GameObject*>{ pChild } ) );
+}
+
+/**
+ * @brief [EditorSelectionSubsystemTest] 컴포넌트로 찾는 대상은 "없음" 도 다시 쓴다 — 바뀐 것이 없으면 선택을 다시 거르지 않고, 컴포넌트를 붙이거나 선택이 바뀌면 다시 거른다
+ */
+SW_TEST_CASE( EditorSelectionSubsystemTest, CandidateAnswerIsReusedUntilStructureOrSelectionChanges )
+{
+    using Internal = EditorSelectionBatchTestInternal;
+
+    sw::Scene        scene( "SelectionCandidateProbe" );
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    sw::editor::EditorSelectionSubsystem selection;
+    selection.linkPreviewScope( scene, stack );
+
+    const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 4 );
+    for ( const sw::GameObject* pObject : listObject )
+    {
+        SW_REQUIRE_NOT_NULL( pObject );
+    }
+    selection.selectObjects( listObject, sw::SelectionMode::Replace );
+
+    Internal::s_filterCount = 0;
+    SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == nullptr );
+    SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == nullptr );
+    SW_EXPECT_EQUAL( Internal::s_filterCount, 4u );
+
+    SW_REQUIRE_NOT_NULL( listObject[2]->addComponent<sw::SceneComponent>() );
+    SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == listObject[2] );
+    SW_EXPECT_EQUAL( Internal::s_filterCount, 8u );
+
+    selection.selectObject( listObject[0], sw::SelectionMode::Replace );
+    SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == nullptr );
+    SW_EXPECT_EQUAL( Internal::s_filterCount, 9u );
 }
 
 /**

@@ -8781,7 +8781,7 @@
     "readPointer": "getPointerState — 이 프레임 포인터 상태 조회는 get(언리얼 GetMousePosition · Godot Input.get_*, read* 는 바이트 스트림 · Archive 만)",
     "readWheel": "handleWheel — 입력을 보고 결과 요청을 채우는 일은 handle(옆의 handleRulerPointer 와 같은 꼴)",
     "readPanDrag": "handlePanDrag — 입력을 보고 결과 요청을 채우는 일은 handle(옆의 handleRulerPointer 와 같은 꼴)",
-    "readActiveState": "computeActiveState — 선택 목록에서 켜짐 · 섞임 상태를 셈하는 일은 compute(NamingCpp 동사 표)",
+    "readActiveState": "updateActiveState — 선택 목록의 켜짐 · 섞임 상태를 나눠 훑어 갱신하는 일은 update(NamingCpp 동사 표)",
     "readConfiguredLimit": "makeConfiguredLimit — 설정 값으로 상한 값을 짓는 일은 make(NamingCpp 동사 표 — 간단한 값 만들기)",
     "readClipboard": "tryGetClipboard — 에디터 상태의 클립보드 글 조회(bool + 출력)는 tryGet(read* 는 바이트 스트림 · Archive 만)",
     "readWrittenAttribute": "getWrittenAttribute — 파싱된 원소의 속성 값을 늘 내는 조회는 get(read* 는 바이트 스트림 · Archive 만)",

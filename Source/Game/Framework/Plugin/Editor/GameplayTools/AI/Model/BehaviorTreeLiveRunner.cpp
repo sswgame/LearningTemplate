@@ -22,7 +22,9 @@ namespace sw::editor
             return nullptr;
         const BehaviorTreeRunner* pFound = nullptr;
         // 실행기를 가진 첫 오브젝트에서 멈춘다. 결과는 pFound 에 담는다.
-        (void)pSelection->findSelectedObject( [&]( const GameObject& object )
+        (void)pSelection->findSelectedCandidate( []( const GameObject& object )
+        { return object.getComponent<AIControllerComponent>() != nullptr || object.findInterface<IBehaviorTreeDebugSource>() != nullptr; },
+                                                 [&]( const GameObject& object )
         {
             const AIControllerComponent* pController = object.getComponent<AIControllerComponent>();
             pFound                                   = pController != nullptr ? pController->getBehaviorTreeRunner() : nullptr;
