@@ -182,7 +182,7 @@ namespace sw
         /** @brief 칸만 비워 두는 생성자입니다. 적재기는 공개 생성자가 넣는다. */
         GameHostLoop();
 
-        /** @brief 게임 API 테이블을 적재기에서 받아 바인딩하고 서비스 범위 · 타입을 올립니다. */
+        /** @brief 게임 API 테이블을 적재기에서 받아 바인딩하고 게임 타입을 올립니다(서비스 범위는 `createGameInstance` 가 묶는다). */
         [[nodiscard]] bool linkGameAPI( DynamicLibraryView library );
         /** @brief 호스트가 모듈에 넘기는 서비스 테이블을 채웁니다. @p bGameModule 이면 게임에 허용된 것(GameVisible)만 채웁니다. */
         void fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const;
