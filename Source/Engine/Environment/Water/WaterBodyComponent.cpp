@@ -485,6 +485,19 @@ namespace sw
         return pManager == nullptr || EnumUtil::hasFlag( MaskVolumeComponent::findChannelsAt( *pManager, worldPosition ), MaskChannel::Underwater ) == false;
     }
 
+    const WaterBodyComponent* WaterBodyComponent::findUnderwaterAt( const GameObjectManager& manager, const float3& worldPosition, float32& outDepth )
+    {
+        float32                         surfaceHeight{ 0.0f };
+        float3                          flowVelocity{};
+        const WaterBodyComponent* const pWater = findSurfaceAt( manager, worldPosition._x, worldPosition._z, surfaceHeight, flowVelocity );
+        if ( pWater == nullptr )
+            return nullptr;
+        outDepth = surfaceHeight - worldPosition._y;
+        if ( outDepth <= 0.0f || EnumUtil::hasFlag( MaskVolumeComponent::findChannelsAt( manager, worldPosition ), MaskChannel::Underwater ) )
+            return nullptr;
+        return pWater;
+    }
+
     bool WaterBodyComponent::findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings )
     {
         const WaterBodyComponent* pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(

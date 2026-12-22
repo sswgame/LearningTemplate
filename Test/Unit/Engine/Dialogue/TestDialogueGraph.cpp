@@ -464,4 +464,25 @@ SW_TEST_CASE( DialogueGraphTest, RejectsInfiniteLoop )
     SW_EXPECT_TRUE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeKind::Dialogue ).toXML() ) );
 }
 
+/** @brief [DialogueGraphTest] 고리 없는 긴 Action 사슬은 읽힌다 — 고리 검사의 탐색 스택이 여러 번 다시 잡히는 길이다 */
+SW_TEST_CASE( DialogueGraphTest, AcceptsALongImmediateChain )
+{
+    DialogueGraphAsset source;
+    constexpr int32    kNodeCount = 200;
+    for ( int32 nodeID = 1; nodeID <= kNodeCount; ++nodeID )
+    {
+        DialogueAssetNode node{};
+        node._id   = nodeID;
+        node._type = nodeID == 1 ? DialogueAssetNodeKind::Start : DialogueAssetNodeKind::Action;
+        source._listNode.push_back( node );
+        if ( nodeID > 1 )
+        {
+            source._listLink.push_back( DialogueAssetLink{ static_cast<uint32>( nodeID - 1 ), DialogueGraphAsset::encodePin( nodeID - 1, DialogueGraphAsset::kPinOffsetOut ),
+                                                           DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetIn ) } );
+        }
+    }
+    DialogueGraphAsset asset;
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( source.toXML() ) );
+}
+
 SW_TEST_FILE_END()

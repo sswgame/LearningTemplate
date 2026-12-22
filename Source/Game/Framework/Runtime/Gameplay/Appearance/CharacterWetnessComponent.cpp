@@ -82,10 +82,9 @@ namespace sw
         const float3           feet  = pScene->getWorldPosition();
 
         // 물: 발 자리의 깊이를 키로 나눈 비율이 잠긴 정도다.
-        const WaterBodyComponent* pWater = WaterBodyComponent::findWaterAt( manager, feet._x, feet._z );
-        float32                   depth  = 0.0f;
-        _waterDepth                      = pWater != nullptr && pWater->isUnderwater( feet, depth ) ? depth : 0.0f;
-        _submersion                      = MathUtil::saturate( _waterDepth / _bodyHeight );
+        float32 depth = 0.0f;
+        _waterDepth   = WaterBodyComponent::findUnderwaterAt( manager, feet, depth ) != nullptr ? depth : 0.0f;
+        _submersion   = MathUtil::saturate( _waterDepth / _bodyHeight );
 
         // 비: 날씨 값 × 하늘이 열렸는지. 날씨가 없는 씬은 비가 없다(판 상태가 날씨를 열지 않았다).
         const float32 precipitation = MathUtil::max( 0.0f, GameStateComponent::readWeather( manager, _precipitationValue ) );

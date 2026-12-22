@@ -75,7 +75,8 @@ namespace sw
                     {
                         Frame& top     = listStack.back();
                         bool   bPushed = false;
-                        while ( top._nextEdge < listNext[top._nodeIndex].size() && bPushed == false )
+                        // 넣으면 `top` 이 무효가 되므로 `bPushed` 를 먼저 본다.
+                        while ( bPushed == false && top._nextEdge < listNext[top._nodeIndex].size() )
                         {
                             const size_t toIndex = listNext[top._nodeIndex][top._nextEdge++];
                             if ( listMark[toIndex] == DepthFirstMark::OnPath )

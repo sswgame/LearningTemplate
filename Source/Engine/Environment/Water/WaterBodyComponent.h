@@ -81,7 +81,7 @@ namespace sw
      *          (`WaterWaveMath` 가 셰이더와 같은 글 `gerstner.hlsli` 를 컴파일한다). 파도 시간은 이 컴포넌트가 틱마다 쌓아 머티리얼에 싣고,
      *          질의도 그 시간을 쓴다.
      *          수면 메시는 쿠킹이 굽는다(`_bakedSurface` 의 구간 `_bakedSection`, 씬마다 파일 하나). 구운 수면이 없으면 미리보기 창구(`IWaterSurfacePreview`, 개발 전용)가 짓고,
-     *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 노멀 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
+     *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
      *          수면 아래 깊이는 메시를 만들 때 지형(`TerrainComponent`)을 읽어 정점 색 알파에 베이크한다. 반투명 패스에는 장면 깊이 입력이 없어
      *          화면 공간에서 두께를 측정할 수 없기 때문이다. 지형이 없으면 깊은 물이다. 강은 정점 색 rg 에 흐름 방향을 싣는다(물결이 흐른다).
      *          강 경로는 점 목록이다. 같은 오브젝트에 스플라인 어댑터(GameFramework `SplineRiverPathComponent`)가 있으면 어댑터가 점을 만들어 넘기고(`setRiverPathFromSource`)
@@ -162,6 +162,8 @@ namespace sw
          * @details 기준면 찾기(강은 모든 구간을 훑는다)를 물마다 한 번만 한다 — 부력이 폰툰마다 고정 걸음마다 부른다.
          */
         static const WaterBodyComponent* findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity );
+        /** @brief `findWaterAt` 이 고를 물이 @p worldPosition 을 물속에 두면(`isUnderwater` 와 같은 판정) 그 물과 깊이이고, 아니면 nullptr 입니다. 기준면 찾기를 한 번만 합니다. */
+        static const WaterBodyComponent* findUnderwaterAt( const GameObjectManager& manager, const float3& worldPosition, float32& outDepth );
 
         void setShape( WaterBodyShape shape ) { _shape = shape; }
         void setSize( const float2& size ) { _size = size; }

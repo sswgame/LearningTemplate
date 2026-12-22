@@ -107,10 +107,9 @@ namespace sw
         {
             SurfaceQueryInternal::applyTerrainLayer( manager, hit, sample );
             // 물은 바닥 위에 있다 — 바닥 점이 수면 아래면 발은 물속이다(깊이로 침수 정도를 낸다).
-            const WaterBodyComponent* pWater      = WaterBodyComponent::findWaterAt( manager, hit._point._x, hit._point._z );
-            float32                   depth       = 0.0f;
-            const bool                bUnderwater = pWater != nullptr && pWater->isUnderwater( hit._point, depth );
-            if ( bUnderwater && depth > 0.0f )
+            float32                   depth  = 0.0f;
+            const WaterBodyComponent* pWater = WaterBodyComponent::findUnderwaterAt( manager, hit._point, depth );
+            if ( pWater != nullptr )
             {
                 sample._material   = pWater->getSurfaceKind().empty() ? table._waterKind : pWater->getSurfaceKind(); // 용암 호수는 같은 물 질의에 제 종류를 낸다
                 sample._waterDepth = depth;
