@@ -469,6 +469,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     SW_EXPECT_EQUAL( expected._indexCount, actual._indexCount );
     SW_EXPECT_EQUAL( expected._listSectionRange[1]._firstIndex, actual._listSectionRange[1]._firstIndex );
     SW_EXPECT_TRUE( mesh->getLODIndices() == rigid->getLODIndices() );
+    SW_EXPECT_TRUE( actual._listJoint == vector<uint16>{ 0 } ); // 사본 단계의 스킨은 본 0 하나다
 }
 
 /**

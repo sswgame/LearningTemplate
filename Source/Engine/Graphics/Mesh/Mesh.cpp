@@ -766,6 +766,10 @@ namespace sw
             rigid->_listLODIndex   = source._listLODIndex;
             rigid->_lodVertexCount = source._lodVertexCount;
             rigid->_listLODSkinVertex.resize( source._listLODVertex.size() );
+            for ( MeshLOD& lod : rigid->_listLOD )
+            {
+                lod._listJoint.assign( 1u, uint16{ 0 } ); // 기본 영향은 본 0 하나다(원본 단계의 관절 목록은 원본 스킨의 것)
+            }
         }
         return rigid;
     }
