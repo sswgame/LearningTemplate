@@ -128,7 +128,7 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( "mapCheck.fixAll" );
         if ( bFixAll )
-            (void)_viewModel.applyAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
+            _viewModel.requestAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
         ImGui::SameLine();
         EditorWidgets::drawSearchField( "##mapcheck_search", _searchBuffer, SW_LOCKEY( "EditorMapCheck", "SearchHint" ), EditorWidth::fill(), false );
         _viewModel.setSearch( _searchBuffer.c_str() ); // 다음 gather 가 줄을 다시 만든다
@@ -219,6 +219,6 @@ namespace sw::editor
             }
         }
         if ( fixRowIndex < _viewState._listRow.size() )
-            (void)MapCheckViewModel::applyFix( _viewState._listRow[fixRowIndex]._issue );
+            MapCheckViewModel::requestFix( _viewState._listRow[fixRowIndex]._issue );
     }
 } // namespace sw::editor

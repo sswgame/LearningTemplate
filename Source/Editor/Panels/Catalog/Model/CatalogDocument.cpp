@@ -166,6 +166,7 @@ namespace sw::editor
     {
         _text = string( text );
         _state.reset( _text );
+        _inheritance.clearParentFiles();
         rebuildFromText();
         return _parsed.isParsed();
     }
@@ -173,6 +174,7 @@ namespace sw::editor
     void CatalogDocument::markSaved()
     {
         _state.markSaved( _text );
+        _inheritance.clearParentFiles(); // 저장한 것이 다른 파일의 부모일 수 있다
     }
 
     void CatalogDocument::revert()
@@ -193,6 +195,7 @@ namespace sw::editor
         (void)_state.getEditRecorder().edit( "Reload", [this, text]()
         {
             _text = string( text );
+            _inheritance.clearParentFiles();
             rebuildFromText();
             return true;
         } );

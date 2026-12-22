@@ -88,41 +88,71 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // mapCheck.fixTargetsItsComponent: 같은 타입 컴포넌트가 둘인 오브젝트에서 둘째가 낸 결과의 고침은 둘째에 써진다(타입 이름으로 첫째를 고르던 결함)
             // ------------------------------------------------------------------------------
-            static test::TestStep runMapCheckFixTargetsItsComponent( test::TestStepContext& context )
+            struct MapCheckFixTestState
             {
-                constexpr float32  kFixedRadius = 7.0f;
-                GameObjectManager* pManager     = editor::getActiveObjectManager();
-                if ( context.expect( pManager != nullptr, "no active scene" ) == false )
-                    return test::TestStep::Done;
-                GameObject* pObject = pManager->createGameObject( hashed_string( "MapCheckFixSelfTestObject" ) );
-                if ( context.expect( pObject != nullptr, "could not create the self test object" ) == false )
-                    return test::TestStep::Done;
-                PointLightComponent* pFirst  = pObject->addComponent<PointLightComponent>();
-                PointLightComponent* pSecond = pObject->addComponent<PointLightComponent>();
-                const bool           bBoth   = pFirst != nullptr && pSecond != nullptr && pFirst->findCachedTypeInfo() != nullptr;
-                if ( context.expect( bBoth, "could not add two point lights" ) )
+                static test::TestStep runMapCheckFixTargetsItsComponent( test::TestStepContext& context )
                 {
-                    const float32   firstRadius = pFirst->getRadius();
-                    ValidationIssue issue{};
-                    issue._message                = "self test fix";
-                    issue._typeName               = pFirst->findCachedTypeInfo()->_fullyQualifiedName;
-                    issue._sourceID               = pObject->getObjectID();
-                    issue._componentID            = pSecond->getComponentID();
-                    issue._fix._propertyName      = hashed_string( "_radius" );
-                    issue._fix._valueText         = "7";
-                    issue._fix._description       = "Set Radius to 7 m";
-                    MapCheckViewModel model;
-                    (void)context.expect( model.applyFix( issue ) == 1, "the fix was not applied" );
-                    (void)context.expect( pSecond->getRadius() == kFixedRadius, "the second light did not get the fix" );
-                    (void)context.expect( pFirst->getRadius() == firstRadius, "the fix went to the first light of the same type" );
-                    CommandStack* pStack = editor::findSubsystem<CommandStack>();
-                    if ( pStack != nullptr )
-                        (void)pStack->undo(); // 고침 단계를 남기지 않는다 — 뒤 테스트가 되돌리기 수를 본다
+                    constexpr float32     kFixedRadius = 7.0f;
+                    GameObjectManager*    pManager     = editor::getActiveObjectManager();
+                    MapCheckFixTestState& probe        = context.getTestState<MapCheckFixTestState>();
+                    if ( context.expect( pManager != nullptr, "no active scene" ) == false )
+                        return test::TestStep::Done;
+
+                    if ( context.getStepIndex() == 0 )
+                    {
+                        GameObject* pObject = pManager->createGameObject( hashed_string( "MapCheckFixSelfTestObject" ) );
+                        if ( context.expect( pObject != nullptr, "could not create the self test object" ) == false )
+                            return test::TestStep::Done;
+                        probe._objectID              = pObject->getObjectID();
+                        PointLightComponent* pFirst  = pObject->addComponent<PointLightComponent>();
+                        PointLightComponent* pSecond = pObject->addComponent<PointLightComponent>();
+                        const bool           bBoth   = pFirst != nullptr && pSecond != nullptr && pFirst->findCachedTypeInfo() != nullptr;
+                        if ( context.expect( bBoth, "could not add two point lights" ) == false )
+                        {
+                            pManager->destroyGameObject( pObject );
+                            return test::TestStep::Done;
+                        }
+                        probe._firstID     = pFirst->getComponentID();
+                        probe._secondID    = pSecond->getComponentID();
+                        probe._firstRadius = pFirst->getRadius();
+                        ValidationIssue issue{};
+                        issue._message           = "self test fix";
+                        issue._typeName          = pFirst->findCachedTypeInfo()->_fullyQualifiedName;
+                        issue._sourceID          = probe._objectID;
+                        issue._componentID       = probe._secondID;
+                        issue._fix._propertyName = hashed_string( "_radius" );
+                        issue._fix._valueText    = "7";
+                        issue._fix._description  = "Set Radius to 7 m";
+                        MapCheckViewModel::requestFix( issue );
+                        return test::TestStep::WaitStable; // 게임 단계가 요청을 실행한다
+                    }
+
+                    GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
+                    if ( context.expect( pObject != nullptr, "the self test object is gone" ) == false )
+                        return test::TestStep::Done;
+                    const PointLightComponent* pFirst  = static_cast<const PointLightComponent*>( pObject->findComponentByID( probe._firstID ) );
+                    const PointLightComponent* pSecond = static_cast<const PointLightComponent*>( pObject->findComponentByID( probe._secondID ) );
+                    if ( context.expect( pFirst != nullptr && pSecond != nullptr, "a point light is gone" ) )
+                    {
+                        (void)context.expect( pSecond->getRadius() == kFixedRadius, "the second light did not get the fix" );
+                        (void)context.expect( pFirst->getRadius() == probe._firstRadius, "the fix went to the first light of the same type" );
+                        CommandStack* pStack = editor::findSubsystem<CommandStack>();
+                        if ( pStack != nullptr )
+                            (void)pStack->undo(); // 고침 단계를 남기지 않는다 — 뒤 테스트가 되돌리기 수를 본다
+                    }
+                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( probe._objectID );
+                    pObject = pManager->findGameObjectByID( probe._objectID );
+                    if ( pObject != nullptr )
+                        pManager->destroyGameObject( pObject );
+                    return test::TestStep::Done;
                 }
-                pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( pObject->getObjectID() );
-                pManager->destroyGameObject( pObject );
-                return test::TestStep::Done;
-            }
+
+            private:
+                uint64  _objectID{ 0 };
+                uint64  _firstID{ 0 };
+                uint64  _secondID{ 0 };
+                float32 _firstRadius{ 0.0f };
+            };
         };
     } // namespace
 
@@ -134,7 +164,7 @@ namespace sw::editor
     SW_TEST_FILE_BEGIN( MapCheckSelfTests )
 
     SW_EDITOR_SELF_TEST( mapCheck, selectsIssueObject, &MapCheckSelfTestsInternal::MapCheckTestState::runMapCheckSelectsIssueObject )
-    SW_EDITOR_SELF_TEST( mapCheck, fixTargetsItsComponent, &MapCheckSelfTestsInternal::runMapCheckFixTargetsItsComponent )
+    SW_EDITOR_SELF_TEST( mapCheck, fixTargetsItsComponent, &MapCheckSelfTestsInternal::MapCheckFixTestState::runMapCheckFixTargetsItsComponent )
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

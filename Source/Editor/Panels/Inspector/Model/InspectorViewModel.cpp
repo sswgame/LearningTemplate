@@ -3,6 +3,7 @@
 #include "Editor/Panels/Inspector/Model/InspectorViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/TagID.h"
@@ -44,17 +45,32 @@ namespace sw::editor
     /** @brief 다중 선택의 공통 컴포넌트입니다. 명령 헤더의 형식이라 ViewModel 헤더에 두지 않는다. */
     struct InspectorViewModel::MultiEdit
     {
+        // shortcut: 되돌리기 · 콘솔 · 플레이처럼 인스펙터 밖에서 바뀐 값의 혼합 표시는 이 gather 수만큼 늦다. 값 변경 세대가 생기면 그것으로 버린다.
+        static constexpr uint32 kMixedRefreshInterval = 30;
+
+        /** @brief 프로퍼티 하나의 혼합 값 판정입니다. */
+        struct MixedValue
+        {
+            uint32 _computedSerial; ///< 비교한 gather 차례(`_gatherSerial`)
+            uint8  _bMixed;
+        };
+
+        vector<unordered_map<const PropertyInfo*, MixedValue>> _listMixedCache; ///< 공통 컴포넌트마다(`_listCommon` 과 같은 차례). 비교는 선택 수에 비례해 매 프레임 하지 않는다
+
         vector<GameObject*>          _listObject;          ///< 살아 있는 선택(주 선택이 앞)
         vector<EditorMultiEditGroup> _listCommon;          ///< 공통 컴포넌트
         optional<uint64>             _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelectionSubsystem::getRevision`). 없으면 아직 모으지 않았다
         uint64                       _structureGeneration; ///< 마지막으로 모은 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`)
+        uint32                       _gatherSerial;        ///< `refresh` 마다 오른다(혼합 값 캐시의 나이)
         uint8                        _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
 
         MultiEdit()
-            : _listObject{}
+            : _listMixedCache{}
+            , _listObject{}
             , _listCommon{}
             , _selectionRevision{}
             , _structureGeneration{ 0 }
+            , _gatherSerial{ 0 }
             , _bShown{ SW_FALSE }
         {
         }
@@ -65,6 +81,7 @@ namespace sw::editor
          */
         void refresh( const EditorSelectionSubsystem& selection )
         {
+            ++_gatherSerial;
             const GameObjectManager* pManager            = Scene::findObjectManager( selection.getScene() );
             const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
             if ( _selectionRevision == selection.getRevision() && _structureGeneration == structureGeneration )
@@ -75,6 +92,22 @@ namespace sw::editor
             _listCommon.clear();
             if ( _listObject.size() > 1 )
                 EditorMultiEditGroup::collectCommonComponents( _listObject, _listCommon );
+            _listMixedCache.clear();
+            _listMixedCache.resize( _listCommon.size() );
+        }
+
+        /** @brief 공통 컴포넌트 @p index 의 @p prop 이 혼합이면 true 입니다. 지난 판정이 `kMixedRefreshInterval` gather 안이면 그 값입니다. */
+        bool updateMixed( size_t index, const PropertyInfo& prop )
+        {
+            unordered_map<const PropertyInfo*, MixedValue>& cache = _listMixedCache[index];
+            const auto                                      found = cache.find( &prop );
+            if ( found != cache.end() && _gatherSerial - found->second._computedSerial < kMixedRefreshInterval )
+                return found->second._bMixed == SW_TRUE;
+            const bool bMixed = InspectorMultiSelection::hasMixedValues( prop, _listCommon[index]._listComponent );
+            // 처음 판정한 행은 나이를 흩어 둔다 — 같은 프레임에 다 같이 다시 비교하지 않게.
+            const uint32 age = found == cache.end() ? static_cast<uint32>( cache.size() % kMixedRefreshInterval ) : 0u;
+            cache[&prop]     = MixedValue{ _gatherSerial - age, static_cast<uint8>( bMixed ? SW_TRUE : SW_FALSE ) };
+            return bMixed;
         }
     };
 
@@ -456,8 +489,24 @@ namespace sw::editor
 
     void InspectorViewModel::setMultiActive( bool bActive )
     {
-        if ( _pMultiEdit->_bShown == SW_TRUE )
-            InspectorMultiSelection::applyActive( _pMultiEdit->_listObject, bActive );
+        if ( _pMultiEdit->_bShown == SW_FALSE )
+            return;
+        vector<uint64> listObjectID;
+        for ( const GameObject* pObject : _pMultiEdit->_listObject )
+        {
+            listObjectID.push_back( pObject->getObjectID() );
+        }
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listObjectID, bActive]( EditorTransaction& /*transaction*/ )
+        {
+            vector<GameObject*> listObject;
+            for ( const uint64 objectID : listObjectID )
+            {
+                GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
+                if ( pObject != nullptr )
+                    listObject.push_back( pObject );
+            }
+            InspectorMultiSelection::applyActive( listObject, bActive ); // 안쪽 거래는 바깥 거래에 합쳐지고 이름을 단다
+        } );
     }
 
     void InspectorViewModel::applyToPrefab( uint64 objectID )
@@ -518,22 +567,26 @@ namespace sw::editor
 
     void InspectorViewModel::setDataLayer( uint64 objectID, string_view layerName, bool bOn )
     {
-        Scene* pScene = editor::getActiveScene();
-        if ( pScene == nullptr )
-            return;
-        vector<string>        listLayer;
-        const vector<string>* pSceneObjectLayer = pScene->findSceneObjectDataLayers( objectID );
-        if ( pSceneObjectLayer != nullptr )
+        const string name{ layerName };
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, name, bOn]( EditorTransaction& /*transaction*/ )
         {
-            for ( const string& sceneObjectLayer : *pSceneObjectLayer )
+            Scene* pScene = editor::getActiveScene();
+            if ( pScene == nullptr )
+                return;
+            vector<string>        listLayer;
+            const vector<string>* pSceneObjectLayer = pScene->findSceneObjectDataLayers( objectID );
+            if ( pSceneObjectLayer != nullptr )
             {
-                if ( sceneObjectLayer != layerName )
-                    listLayer.push_back( sceneObjectLayer );
+                for ( const string& sceneObjectLayer : *pSceneObjectLayer )
+                {
+                    if ( sceneObjectLayer != name )
+                        listLayer.push_back( sceneObjectLayer );
+                }
             }
-        }
-        if ( bOn )
-            listLayer.push_back( string( layerName ) );
-        (void)pScene->setSceneObjectDataLayers( objectID, listLayer ); // 앵커 멤버는 gather 가 줄을 비워 여기 오지 않는다
+            if ( bOn )
+                listLayer.push_back( name );
+            (void)pScene->setSceneObjectDataLayers( objectID, listLayer ); // 앵커 멤버는 gather 가 줄을 비워 여기 오지 않는다
+        } );
     }
 
     void InspectorViewModel::collectMultiEditTargets( vector<Component*>& outListComponent )
@@ -542,13 +595,13 @@ namespace sw::editor
         {
             const vector<Component*>& listComponent = _pMultiEdit->_listCommon[_currentMultiComponent]._listComponent;
             outListComponent.insert( outListComponent.end(), listComponent.begin(), listComponent.end() );
+            _pMultiEdit->_listMixedCache[_currentMultiComponent].clear(); // 편집이 닿는 때만 불린다 — 다음 판정은 새 값을 비교한다
         }
     }
 
     bool InspectorViewModel::isMultiEditMixed( const PropertyInfo& prop )
     {
-        return _pMultiEdit->_bShown == SW_TRUE && _currentMultiComponent < _pMultiEdit->_listCommon.size() &&
-               InspectorMultiSelection::hasMixedValues( prop, _pMultiEdit->_listCommon[_currentMultiComponent]._listComponent );
+        return _pMultiEdit->_bShown == SW_TRUE && _currentMultiComponent < _pMultiEdit->_listCommon.size() && _pMultiEdit->updateMixed( _currentMultiComponent, prop );
     }
 
     void InspectorViewModel::gatherPresets( const EditorCommandTarget& target, vector<InspectorPresetRow>& outListPreset )
@@ -584,10 +637,13 @@ namespace sw::editor
 
     void InspectorViewModel::loadComponentPreset( const EditorCommandTarget& target, const DiskPath& presetFile )
     {
-        Component*        pComp = InspectorViewModelInternal::findTargetComponent( target );
-        EditorTransaction transaction; // 하위 메뉴(`inspector.component.presets`)가 고른 끝 — 씬을 바꾸는 여기서 거래를 연다
-        if ( pComp == nullptr || EditorTransformCommands::loadComponentPreset( transaction, pComp, presetFile ) == false )
-            SW_LOG_ERROR_ID( "InspectorPanel.CouldNotApplyComponent", "Could not apply component preset '%#'", presetFile.str() );
+        // 하위 메뉴(`inspector.component.presets`)가 고른 끝
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [target, presetFile]( EditorTransaction& transaction )
+        {
+            Component* pComp = InspectorViewModelInternal::findTargetComponent( target );
+            if ( pComp == nullptr || EditorTransformCommands::loadComponentPreset( transaction, pComp, presetFile ) == false )
+                SW_LOG_ERROR_ID( "InspectorPanel.CouldNotApplyComponent", "Could not apply component preset '%#'", presetFile.str() );
+        } );
     }
 
     bool InspectorViewModel::hasTargetComponent( const EditorCommandTarget& target )

@@ -45,6 +45,7 @@ namespace sw::editor
         , _selectedGameDataRawText{}
         , _savedGameDataRawText{}
         , _pGameDataDraftStack{ make_unique<CommandStack>( UndoBufferLimit::makeDraft() ) }
+        , _inheritanceSource{}
         , _gameDataDocument{ *_pGameDataDraftStack }
         , _localizationJob{}
         , _gameDataJob{}
@@ -58,7 +59,8 @@ namespace sw::editor
         , _bGameDataDirty{ SW_FALSE }
     {
         SW_ASSERT( _readInteraction.isBound() );
-        _selectedProjectIndex.select( 0 ); // 프로젝트 목록이 오기 전에도 첫 항목이다
+        _gameDataDocument.setInheritanceSource( &_inheritanceSource ); // 없으면 `_base` 행의 상속값이 안 보인다
+        _selectedProjectIndex.select( 0 );                             // 프로젝트 목록이 오기 전에도 첫 항목이다
     }
 
     DataTableViewModel::~DataTableViewModel() = default;

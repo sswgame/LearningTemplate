@@ -95,7 +95,7 @@ namespace sw
 
         map<string, Entry> mapPair;
         size_t             index{ 0 };
-        for ( XMLNode entry = entries.findChild(); entry.isValid(); entry = entry.findNextSibling(), ++index )
+        for ( const XMLNode entry : entries.children() )
         {
             const bool bEntryShape     = entry.isNamed( "entry" ) && XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context )._bValid;
             const bool bMalformedEntry = bEntryShape == false || XMLFields::hasOnlyFieldChildren<TranslationMemoryEntryShape>( entry, context ) == false;
@@ -108,6 +108,7 @@ namespace sw
             }
             const string_view source  = entry.getAttributeText( "source" );
             mapPair[string{ source }] = Entry{ string{ entry.getAttributeText( "text" ) }, normalizeSource( source ) };
+            ++index;
         }
         _culture         = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
         _mapSourceToText = std::move( mapPair );

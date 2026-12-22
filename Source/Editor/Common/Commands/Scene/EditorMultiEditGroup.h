@@ -7,11 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Foundation/Reflection/TextAddress.h"
-
 namespace sw
 {
-    struct PropertyInfo;
     struct TypeInfo;
 
     class Component;
@@ -29,7 +26,5 @@ namespace sw::editor
         // 언리얼 · 유니티의 다중 선택 편집 판단입니다. 공통 컴포넌트만 그리고, 다른 값은 혼합으로 보이고, 고친 프로퍼티 하나만 나머지에 입힙니다.
         /** @brief 모든 오브젝트가 가진 컴포넌트 타입을 주 선택의 컴포넌트 순서대로 모읍니다(먼저 비운다). 오브젝트가 하나면 그 오브젝트의 컴포넌트 전부입니다. */
         static void collectCommonComponents( const vector<GameObject*>& listObject, vector<EditorMultiEditGroup>& outListCommon );
-        /** @brief 프로퍼티 @p prop 의 값이 @p listInstance 사이에서 다르면 true 입니다(프로퍼티 글로 비교). */
-        static bool hasMixedValues( const PropertyInfo& prop, const vector<ObjectAddress>& listInstance );
     };
 } // namespace sw::editor
