@@ -391,7 +391,7 @@ namespace sw
         float3 _velocity{}; ///< 월드 속도(_y 는 위아래)
         PROPERTY( RuntimeState )
         float32 _yaw{ 0.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _driftCharge{ 0.0f }; ///< 이번 드리프트의 시간
         PROPERTY( RuntimeState )
         Countdown _boost{};

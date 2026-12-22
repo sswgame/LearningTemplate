@@ -34,13 +34,10 @@ namespace sw
             [[nodiscard]] static bool fromHex( string_view text, vector<uint8>& outBytes )
             {
                 // 서명한 글은 소문자 하나로 정한다 — 대문자를 받으면 같은 바이트가 두 글로 서명된다.
-                for ( const utf8 letter : text )
+                if ( CharUtil::isLowerHexText( text ) == false )
                 {
-                    if ( CharUtil::isLowerHexDigit( letter ) == false )
-                    {
-                        outBytes.clear();
-                        return false;
-                    }
+                    outBytes.clear();
+                    return false;
                 }
                 return HexUtil::decodeBytes( text, outBytes );
             }
@@ -418,28 +415,12 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        struct PackPatchTrustInternal
-        {
-            static constexpr size_t kCoordinateHexLength = 64; ///< P-256 좌표 하나(32 바이트)의 16 진 길이
-
-            /** @brief 64 자리 16 진 글을 32 바이트로 풉니다. 길이나 글자가 틀리면 false 입니다. */
-            [[nodiscard]] static bool decodeCoordinate( string_view hex, vector<uint8>& outBytes )
-            {
-                if ( hex.size() != kCoordinateHexLength )
-                    return false;
-                return HexUtil::decodeBytes( hex, outBytes );
-            }
-        };
-    } // namespace
-
     optional<PackPatchTrust> PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex )
     {
         NetPublicKey publicKey;
         publicKey._algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
-        if ( PackPatchTrustInternal::decodeCoordinate( publicKeyXHex, publicKey._x ) == false ||
-             PackPatchTrustInternal::decodeCoordinate( publicKeyYHex, publicKey._y ) == false )
+        if ( NetPublicKey::tryDecodeP256Coordinate( publicKeyXHex, publicKey._x ) == false ||
+             NetPublicKey::tryDecodeP256Coordinate( publicKeyYHex, publicKey._y ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatchTrust.EngineConfigPatchTrustPublicKeyXHexPatchTrustPublicKeyYHex", "Engine config _patchTrustPublicKeyXHex / _patchTrustPublicKeyYHex must both be 64 hex digits (an ES256 P-256 public key) - the pack patch signature requirement is not usable" );
             return nullopt;

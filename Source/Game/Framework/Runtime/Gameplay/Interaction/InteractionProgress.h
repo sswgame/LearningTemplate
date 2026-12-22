@@ -156,7 +156,7 @@ namespace sw
         uint32 _skillCheckParticipant{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _progress{ 0.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState )
         Countdown _skillCheckCountdown{}; ///< 다음 체크까지 남은 시간. 참가자가 있는 동안에만 줄어든다

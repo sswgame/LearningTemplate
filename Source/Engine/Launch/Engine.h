@@ -17,7 +17,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Launch/HeadlessSubsystem.h"
-#include "Engine/Presentation/ViewCameraProvider.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 
 namespace sw
 {
@@ -40,7 +40,6 @@ namespace sw
     class FrameProfilerSubsystem;
     class GlobalVariableManager;
     class IEngineAudio;
-    class IEngineRenderer;
     class InputSubsystem;
     class InputMap;
     class IRHIDevice;

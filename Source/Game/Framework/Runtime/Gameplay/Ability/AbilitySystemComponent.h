@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/RingBuffer.h"
+#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -17,6 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Character/Hit/IHitReceiver.h"
@@ -27,7 +29,6 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/AbilityActivationResult.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
@@ -39,6 +40,23 @@
 
 namespace sw
 {
+    /**
+     * @brief 어빌리티 발동이 실패한 이유입니다. `AbilitySystemComponent::tryActivateAbility` 가 반환합니다.
+     * @details 언리얼은 실패 이유를 태그로 반환한다. 여기서는 UI 와 테스트가 바로 읽을 수 있도록 열거형으로 둔다(이름은 `getEnumName` 으로 얻는다).
+     */
+    ENUM()
+    enum class AbilityActivationResult : uint8
+    {
+        Activated = 0,      ///< 발동했다
+        InvalidSpec,        ///< 그런 스펙이 없다
+        AlreadyActive,      ///< 이미 실행 중이다(다시 발동하기 허용이 꺼져 있다)
+        OnCooldown,         ///< 쿨다운 태그가 걸려 있다
+        CannotAffordCost,   ///< 비용을 치를 수 없다
+        MissingRequiredTag, ///< 주인에게 필요한 태그가 없다
+        BlockedByTag,       ///< 주인의 태그나 다른 어빌리티가 막았다
+        RejectedByAbility   ///< 어빌리티의 `canActivateAbility` 가 거절했다
+    };
+
     /**
      * @class AbilityPendingList
      * @brief `unique_ptr<T>` 목록입니다. @p T 는 지우기 표시 칸 `_bPendingRemove`(SW_TRUE 면 지운다)를 가진다.

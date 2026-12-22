@@ -33,6 +33,8 @@ namespace sw
     class SW_GAME_API FirstPersonLook
     {
     public:
+        static constexpr float32 kDefaultMaxPitchDegrees = 85.0f;
+
         FirstPersonLook();
 
         /** @brief 마우스 이동(픽셀)을 감도(라디안/픽셀)로 돌립니다. 화면 아래(+y)로 끌면 아래를 본다. */
@@ -139,7 +141,7 @@ namespace sw
         PROPERTY( Category = "Look", DisplayName = "Pitch", Tooltip = "Starting pitch, up is positive" )
         Radians _pitch{};
         PROPERTY( Category = "Look", DisplayName = "Max Pitch", Tooltip = "Pitch limit up and down (keep it equal to the pawn's Max Pitch)", Min = 0.0, Max = 90.0 )
-        Radians _maxPitch{ Radians::fromDegrees( 85.0f ) };
+        Radians _maxPitch{ Radians::fromDegrees( FirstPersonLook::kDefaultMaxPitchDegrees ) };
         PROPERTY( Category = "Lens", DisplayName = "Field Of View", Tooltip = "Vertical field of view", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _fieldOfViewY{ Radians::fromDegrees( 75.0f ) };
         PROPERTY( Category = "Lens", DisplayName = "Near Plane", Min = 0.001, Units = m )

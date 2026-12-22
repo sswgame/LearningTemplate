@@ -17,7 +17,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Gameplay/Ability/AbilityActivationResult.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
@@ -143,7 +142,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "ABIL", 1 }; ///< 1: 태그 칸을 TagID(표 철자)로 싣는다. 옛 판은 읽지 않는다
 
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState )
         vector<SavedAttributeValue> _listBaseValue{}; ///< 붙인 세트 순서

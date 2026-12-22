@@ -48,7 +48,6 @@
     "Source/Engine/Graphics/Shader/Binding/ShaderBindingSlots.h": {"main-type": 1},
     "Source/Engine/Input/Map/InputMapParams.h": {"main-type": 1},
     "Source/Engine/Module/ModuleSharedAssetCache.h": {"main-type": 1},
-    "Source/Engine/Presentation/ViewCameraProvider.h": {"main-type": 1},
     "Source/Engine/Renderer/Frame/PostProcess/TemporalMath.h": {"main-type": 1},
     "Source/Foundation/Network/Security/NetSecurity.h": {"main-type": 1},
     "Source/Foundation/Reflection/ReflectionIntellisense.h": {"main-type": 1},

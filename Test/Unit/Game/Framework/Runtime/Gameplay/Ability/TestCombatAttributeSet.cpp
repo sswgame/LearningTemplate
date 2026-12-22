@@ -12,9 +12,9 @@
 
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -355,6 +355,22 @@ SW_TEST_CASE( CombatAttributeSetTest, DirectHealthModifierToZeroRaisesDeath )
         SW_EXPECT_TRUE( rig.isDead() );
         SW_EXPECT_EQUAL( size_t( 1 ), rig._listEventTag.size() );
     }
+}
+
+/**
+ * @brief [CombatAttributeSetTest] 지속 감소가 걸린 체력은 메타 피해로 current 가 0 이 되면 base 가 남아도 쓰러진다
+ * @details 결함: 피해 적용이 base 만 보아, current 0 인 채 살아남고 그 뒤로는 전이가 없어 죽지 않았다.
+ */
+SW_TEST_CASE( CombatAttributeSetTest, DamageThatEmptiesDebuffedHealthKills )
+{
+    CombatFixture rig;
+    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
+    (void)rig.apply( EffectDurationPolicy::Infinite, CombatAttributes::health(), -30.0f );
+    SW_REQUIRE_TRUE( rig.current( CombatAttributes::health() ) == 20.0f );
+
+    rig.applyInstant( CombatAttributes::incomingDamage(), 25.0f );
+    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( rig.isDead() );
 }
 
 /**

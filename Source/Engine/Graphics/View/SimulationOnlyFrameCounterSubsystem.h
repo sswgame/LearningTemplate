@@ -15,10 +15,15 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Presentation/FrameDrawMode.h"
-
 namespace sw
 {
+    /** @brief 이번 프레임을 그리는가입니다. 정하는 쪽은 `SimulationOnlyFrameCounterSubsystem::beginFrame` 하나이고, 렌더러 창구(`IEngineRenderer::submitFrame`)와 렌더 패킷이 함께 씁니다. */
+    enum class FrameDrawMode : uint8
+    {
+        Draw,           ///< 그린다(Present 포함)
+        SimulationOnly, ///< 패킷은 짓고 렌더 스레드가 상태(업로드)만 받는다 — 기록 · Present · 사진을 하지 않는다
+    };
+
     /**
      * @class SimulationOnlyFrameCounterSubsystem
      * @brief 그리지 않고 진행할 프레임 수 · 따라잡기 상태 · 누적 통계입니다. 게임 스레드가 요청하고 프레임마다 고르며, 렌더 스레드가 따라잡기를 알린다.

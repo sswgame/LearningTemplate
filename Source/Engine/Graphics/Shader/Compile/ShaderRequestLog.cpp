@@ -3,11 +3,11 @@
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/set.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -147,7 +147,7 @@ namespace sw
             uint64            dependencyKey = 0;
             const size_t      mark          = line.rfind( Internal::kDependencyMark );
             const string_view keyHex        = mark == string_view::npos ? string_view{} : line.substr( mark + Internal::kDependencyMark.size() );
-            if ( keyHex.size() != CharUtil::kMaxHexDigitCount || CharUtil::tryParseHexFixed( keyHex, dependencyKey ) == false )
+            if ( Hash::tryParseText( keyHex, dependencyKey ) == false )
             {
                 parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line ends with \\t#<dependency key hex16>", line } );
                 return false;

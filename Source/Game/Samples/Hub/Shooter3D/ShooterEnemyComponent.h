@@ -205,7 +205,7 @@ namespace sw
         HealthStateMachine _healthMachine{}; ///< 체력(플레이어와 같은 Base 체력 — 실드 · 회복 · 기절은 쓰지 않는다)
         PROPERTY( RuntimeState )
         float32 _speed{ 3.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _phaseTime{ 0.0f };
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{}; ///< 휘두르기 간격(늦음을 잇는다)

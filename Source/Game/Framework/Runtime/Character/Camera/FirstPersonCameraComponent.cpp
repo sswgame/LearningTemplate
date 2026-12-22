@@ -189,7 +189,7 @@ namespace sw
     FirstPersonLook::FirstPersonLook()
         : _yaw{ 0.0f }
         , _pitch{ 0.0f }
-        , _maxPitch{ 85.0f * MathUtil::kPi / 180.0f }
+        , _maxPitch{ Radians::fromDegrees( kDefaultMaxPitchDegrees ).radians() }
     {
     }
 
@@ -211,7 +211,8 @@ namespace sw
 
     bool FirstPersonLook::setMaxPitch( float32 maxPitch )
     {
-        if ( maxPitch < 0.0f || maxPitch > MathUtil::kPi * 0.5f )
+        const bool bInRange = 0.0f <= maxPitch && maxPitch <= MathUtil::kPi * 0.5f; // NaN 도 거절한다
+        if ( bInRange == false )
         {
             SW_LOG_ERROR_ID( "FirstPersonLook.FirstPersonLookRefusedMaxPitch", "FirstPersonLook: refused max pitch %# - it must be within [0, pi/2]", maxPitch );
             return false;

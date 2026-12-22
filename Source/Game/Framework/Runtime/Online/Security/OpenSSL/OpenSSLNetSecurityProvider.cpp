@@ -141,7 +141,7 @@ namespace sw
             }
 
             // 서명 확인 · 서명 · 키 쌍 — EVP_PKEY 를 JWK 구성 요소에서 만들고 ES256 의 r ‖ s 와 DER 를 오간다.
-            static constexpr int32 kEcCoordinateSize = 32;
+            static constexpr int32 kEcCoordinateSize = NetPublicKey::kP256CoordinateSize;
             static constexpr int32 kMinRsaBits       = 2048;
 
             /** @brief 공개 키 구성 요소에서 EVP_PKEY 를 만듭니다. 실패하면 nullptr. */

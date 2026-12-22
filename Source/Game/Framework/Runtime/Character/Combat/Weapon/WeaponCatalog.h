@@ -289,7 +289,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _reload{};
         // 각 형식(`Radians`)은 State 역할이 없어 라디안 float32 로 든다(트랜스폼 회전과 같은 `Units = rad`). 읽고 쓰는 곳은 `getCurrentSpread` 와 이 클래스 안이다.
-        PROPERTY( RuntimeState, Units = rad )
+        PROPERTY( RuntimeState, Min = 0, Units = rad )
         float32 _currentSpread{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _magazineAmmo{ 0 };

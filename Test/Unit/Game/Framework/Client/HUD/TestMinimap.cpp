@@ -14,7 +14,7 @@
 #include "Game/Framework/Client/HUD/MinimapMarkerComponent.h"
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Control/PossessionChangedEvent.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

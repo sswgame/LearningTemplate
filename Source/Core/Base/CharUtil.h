@@ -90,6 +90,16 @@ namespace sw
         {
             return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) );
         }
+        /** @brief @p text 의 글자가 모두 소문자 16진이면 true 입니다(빈 글도 true — 길이는 부르는 쪽이 본다). */
+        [[nodiscard]] static constexpr bool isLowerHexText( string_view text ) noexcept
+        {
+            for ( const utf8 character : text )
+            {
+                if ( isLowerHexDigit( character ) == false )
+                    return false;
+            }
+            return true;
+        }
         /** @brief 공백 · 탭 · 줄 바꿈(`\r` · `\n`)인지입니다. JSON · XML 이 공백으로 보는 네 글자다(`\f` · `\v` 는 넣지 않는다). */
         template <typename CharT>
         [[nodiscard]] static constexpr bool isSpace( const CharT ch ) noexcept

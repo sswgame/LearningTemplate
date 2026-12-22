@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -125,8 +126,8 @@ namespace sw
         /** @brief @p time 의 예산 배율입니다. 곡선 점 사이는 선형으로 잇고, 끝 밖은 끝 값을 쓰며, 곡선이 없으면 1 입니다. */
         float32 computeScale( float32 time ) const
         {
-            const auto scale = _curve.evaluate( time );
-            return scale.has_value() ? *scale : 1.0f;
+            const optional<float32> scale = _curve.evaluate( time );
+            return scale.has_value() ? MathUtil::max( 0.0f, *scale ) : 1.0f; // 3차 보간은 0 이상인 키 사이에서도 음수로 넘친다
         }
 
         const SpawnEntryDef*          findEntry( const hashed_string& id ) const { return _catalog.find( id ); }
@@ -288,11 +289,11 @@ namespace sw
         DeterministicRandom32 _random;
         PROPERTY( RuntimeState )
         Countdown _intervalTimer{}; ///< 간격 방식에서 다음 것까지
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _budget{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _budgetScale{ 1.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
         int32 _pendingIndex{ constant::invalid_index::kInt32 }; ///< -1 이면 골라 둔 것이 없다

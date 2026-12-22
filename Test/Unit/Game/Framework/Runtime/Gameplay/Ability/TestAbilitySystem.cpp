@@ -78,6 +78,21 @@ namespace
         void onInputReleased() override { ++_releasedCount; }
     };
 
+    /** @brief 발동하자마자 지연 0 작업을 겁니다. */
+    class ZeroDelayAbility final : public Ability
+    {
+    public:
+        AbilityTask* _pReturned{ nullptr };
+        uint32       _finishedCount{ 0 };
+
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override
+        {
+            (void)pTriggerEvent;
+            _pReturned = waitDelay( Duration::zero(), SW_DELEGATE_METHOD( Delegate<void()>, &ZeroDelayAbility::handleDelayFinished, this ) );
+        }
+        void handleDelayFinished() { ++_finishedCount; }
+    };
+
     /** @brief 어트리뷰트 세트를 붙인 오브젝트 하나입니다. */
     struct AbilityFixture
     {
@@ -980,6 +995,20 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     SW_EXPECT_FALSE( rig._pAbilities->canEverTick() );
     rig._pAbilities->setManualTime( false );
     SW_EXPECT_TRUE( rig._pAbilities->canEverTick() );
+}
+
+/** @brief [AbilityTest] 시작하면서 끝난 작업은 지워지므로 포인터를 돌려주지 않는다 */
+SW_TEST_CASE( AbilityTest, TaskFinishedWhileStartingReturnsNull )
+{
+    const AbilityFixture         rig;
+    unique_ptr<ZeroDelayAbility> pAbility = make_unique<ZeroDelayAbility>();
+    ZeroDelayAbility&            ability  = *pAbility;
+    const AbilitySpecHandle      handle   = rig._pAbilities->giveAbility( std::move( pAbility ) );
+    SW_REQUIRE_TRUE( rig._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
+
+    SW_EXPECT_EQUAL( 1u, ability._finishedCount );
+    SW_EXPECT_TRUE( ability._pReturned == nullptr );
+    SW_EXPECT_EQUAL( 0u, ability.getActiveTaskCount() );
 }
 
 SW_TEST_FILE_END()

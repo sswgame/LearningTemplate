@@ -73,12 +73,7 @@ namespace sw
                 const size_t expected = stem.size() + 1 + kHashDigitCount + kShaderSuffix.size();
                 if ( fileName.size() != expected || StringUtil::startsWith( fileName, stem ) == false || fileName[stem.size()] != '_' || StringUtil::endsWith( fileName, kShaderSuffix ) == false )
                     return false;
-                for ( const utf8 c : fileName.substr( stem.size() + 1, kHashDigitCount ) )
-                {
-                    if ( CharUtil::isLowerHexDigit( c ) == false )
-                        return false;
-                }
-                return true;
+                return CharUtil::isLowerHexText( fileName.substr( stem.size() + 1, kHashDigitCount ) );
             }
 
             /** @brief 서술 파일 @p metaPath 를 읽어 @p outMeta 에 채우고 GUID 를 돌려줍니다. 읽거나 해석하지 못하면 nullopt 입니다(해석이 까닭을 남긴다). */

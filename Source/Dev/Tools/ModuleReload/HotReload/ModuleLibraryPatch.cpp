@@ -361,16 +361,7 @@ namespace sw
             if ( view.size() - markerPosition < marker.size() + kEngineABIDigestDigits )
                 return false;
             const string_view digits = view.substr( markerPosition + marker.size(), kEngineABIDigestDigits );
-            bool              bAllHex{ true };
-            for ( const utf8 digit : digits )
-            {
-                if ( CharUtil::isLowerHexDigit( digit ) == false )
-                {
-                    bAllHex = false;
-                    break;
-                }
-            }
-            if ( bAllHex == false )
+            if ( CharUtil::isLowerHexText( digits ) == false )
                 continue;
             outDigest = string{ view.substr( markerPosition, marker.size() + kEngineABIDigestDigits ) };
             return true;

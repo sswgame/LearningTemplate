@@ -8,6 +8,7 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
@@ -27,12 +28,6 @@ namespace sw
     {
         struct CookRecordInternal
         {
-            /** @brief 16 자리 hex 를 읽습니다. 형식이 아니면 false 입니다. */
-            [[nodiscard]] static bool parseHex( string_view text, uint64& outValue )
-            {
-                return text.size() == CharUtil::kMaxHexDigitCount && CharUtil::tryParseHexFixed( text, outValue );
-            }
-
             /** @brief 찾지 못한 입력의 해시 칸입니다. 해시 칸과 폭이 같아 줄 모양이 하나다(`0000000000000000` 은 해시 0 이라 이 자리에 쓰지 않는다). */
             static constexpr string_view kMissingHashText{ "----------------" };
             static_assert( kMissingHashText.size() == CharUtil::kMaxHexDigitCount, "the missing mark keeps the hash column width" );
@@ -46,7 +41,7 @@ namespace sw
                     return true;
                 }
                 uint64 hash = 0;
-                if ( parseHex( text, hash ) == false )
+                if ( Hash::tryParseText( text, hash ) == false )
                     return false;
                 outHash = hash;
                 return true;
@@ -86,8 +81,8 @@ namespace sw
                 const string_view header          = DerivedDataCache::kEntryHeader;
                 uint64            descriptionSize = 0;
                 const bool        bHeaderValid    = text.size() >= kEntryHeaderSize && text.substr( 0, header.size() ) == header && text[kEntryHeaderSize - 1] == '\n' &&
-                                          parseHex( text.substr( header.size() + 1, CharUtil::kMaxHexDigitCount ), descriptionSize ) &&
-                                          parseHex( text.substr( kEntryHeaderSize - 1 - CharUtil::kMaxHexDigitCount, CharUtil::kMaxHexDigitCount ), outPayloadHash );
+                                          Hash::tryParseText( text.substr( header.size() + 1, CharUtil::kMaxHexDigitCount ), descriptionSize ) &&
+                                          Hash::tryParseText( text.substr( kEntryHeaderSize - 1 - CharUtil::kMaxHexDigitCount, CharUtil::kMaxHexDigitCount ), outPayloadHash );
                 if ( bHeaderValid == false )
                     return DerivedDataEntryState::InvalidFormat;
                 if ( descriptionSize != keyDescription.size() )
@@ -307,11 +302,11 @@ namespace sw
             const bool                    bHashedInput = kind.has_value() && *kind != CookInputKind::Listing && bHashed;
             if ( field == "key" )
             {
-                bParsed = bHasKey = CookRecordInternal::parseHex( rest, outRecord._key );
+                bParsed = bHasKey = Hash::tryParseText( rest, outRecord._key );
             }
             else if ( field == "output" )
             {
-                bParsed = bHasOutput = CookRecordInternal::parseHex( rest, outRecord._outputHash );
+                bParsed = bHasOutput = Hash::tryParseText( rest, outRecord._outputHash );
             }
             else if ( bHashedInput )
             {
