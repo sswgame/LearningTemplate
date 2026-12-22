@@ -145,7 +145,7 @@ class ToolPolicyTest(unittest.TestCase):
 
     def test_push_needs_preflight_and_other_commands_pass(self):
         self.assertIsNotNone(self.pre("Bash", {"command": "git push origin abc:main"}))
-        self.assertIsNotNone(self.pre("Bash", {"command": "bash Scripts/verify/preflight.sh --dry-run"}))
+        self.assertIsNotNone(self.pre("Bash", {"command": "bash Scripts/verify/preflight/preflight.sh --dry-run"}))
         self.assertIsNone(self.pre("Bash", {"command": "git status"}))
         self.post("Skill", {"skill": "ponytail"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))
@@ -219,11 +219,11 @@ class ToolPolicyTest(unittest.TestCase):
             os.utime(hook_policy.RULES_PATH, ns=(status.st_atime_ns, status.st_mtime_ns))
 
     def test_tool_rules_anchor_on_the_command_position(self):
-        for command in ("py -3 -m Scripts linux-verify all", "cd x && py -3 Scripts/verify/linux_verify.py chain a", "python3 Scripts/verify/linux_verify.py build"):
+        for command in ("py -3 -m Scripts linux-verify all", "cd x && py -3 Scripts/verify/platform/linux_verify.py chain a", "python3 Scripts/verify/platform/linux_verify.py build"):
             self.assertIn("linux-verify-before-linux", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"])
-        for command in ("git -C D:/P push origin abc:main", "cd x && bash Scripts/verify/preflight.sh --no-linux"):
+        for command in ("git -C D:/P push origin abc:main", "cd x && bash Scripts/verify/preflight/preflight.sh --no-linux"):
             self.assertIn("preflight-before-push", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"])
-        for command in ("git show HEAD:Scripts/verify/preflight.sh", "git log --oneline -- Scripts/verify/linux_verify.py"):
+        for command in ("git show HEAD:Scripts/verify/preflight/preflight.sh", "git log --oneline -- Scripts/verify/platform/linux_verify.py"):
             self.assertIsNone(self.pre("Bash", {"command": command}))
 
     def test_skill_rules_cover_every_entry_command(self):
@@ -242,7 +242,7 @@ class ToolPolicyTest(unittest.TestCase):
         for message in ("w-a 를 합치고 py -3 -m Scripts lint --all 을 통과시킨다. 검증은 검증 담당이 한다", "preflight 는 돌리지 않는다. 빌드 · cmake · ctest 를 돌리지 않는다",
                         "w-integ-ready 갱신"):
             self.assertIsNone(self.pre("SendMessage", {"message": message}), message)
-        for message in ("bash Scripts/verify/preflight.sh --no-linux 로 검증", "py -3 -m Scripts preflight --from cpu", "체인 editor 를 다시 돌려 주세요",
+        for message in ("bash Scripts/verify/preflight/preflight.sh --no-linux 로 검증", "py -3 -m Scripts preflight --from cpu", "체인 editor 를 다시 돌려 주세요",
                         "cd build/Ninja-Release && ctest -R Net 을 재실행"):
             self.assertIn("preflight-before-verify-instruction", self.find_refusal("SendMessage", {"message": message}), message)
         self.post("Skill", {"skill": "agent-dispatch"})
@@ -293,14 +293,14 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "preflight"})
         self.post("Skill", {"skill": "ponytail"})
         self.read_docs("NamingCpp")
-        for command in ("git push origin abc:main", "git worktree add -b w-x D:/LT-wt/x main", "bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1"):
+        for command in ("git push origin abc:main", "git worktree add -b w-x D:/LT-wt/x main", "bash Scripts/verify/preflight/preflight.sh --no-linux > p.log 2>&1"):
             self.assertIn("doc-integration-before-integrating", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
         self.assertIn("doc-integration-before-agent", self.pre("SendMessage", {"message": "w-notes 를 병합해 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
         self.post("Skill", {"skill": "agent-dispatch"})
         for kind in ("find", "web", "survey"):
             self.assertNotIn("doc-integration-before-agent", self.find_refusal("Agent", {"prompt": f"작업 종류: {kind}\nX 를 찾는다"}), kind)
         self.assertIn("doc-integration-before-agent", self.find_refusal("Agent", {"prompt": "작업 종류: implement\n범위 A. 완료 조건 B"}))
-        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Scripts/verify/preflight_run.py"}))
+        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Scripts/verify/preflight/preflight_run.py"}))
         self.read_docs("Integration")
         self.assertIsNone(self.pre("SendMessage", {"message": "w-notes 를 병합해 주세요"}))
         self.assertIsNone(self.pre("Bash", {"command": "git worktree add -b w-x D:/LT-wt/x main"}))
@@ -309,26 +309,26 @@ class ToolPolicyTest(unittest.TestCase):
         """파이프로 띄운 preflight 는 작업을 멈춰도 본체 · App.exe 가 남는다 — 스킬을 불렀어도 거절하고, 리다이렉트는 둔다."""
         self.post("Skill", {"skill": "preflight"})
         self.read_docs("Integration")
-        for command in ("bash Scripts/verify/preflight.sh --no-linux | tail -40", "bash Scripts/verify/preflight.sh --no-linux 2>&1 | tee build/p.log",
-                        "cd D:/P && bash Scripts/verify/preflight.sh --dry-run |& tail", "bash Scripts/verify/preflight.sh --dry-run 2>&1|grep OK"):
+        for command in ("bash Scripts/verify/preflight/preflight.sh --no-linux | tail -40", "bash Scripts/verify/preflight/preflight.sh --no-linux 2>&1 | tee build/p.log",
+                        "cd D:/P && bash Scripts/verify/preflight/preflight.sh --dry-run |& tail", "bash Scripts/verify/preflight/preflight.sh --dry-run 2>&1|grep OK"):
             self.assertIn("no-piped-preflight", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
-        for command in ("bash Scripts/verify/preflight.sh --no-linux > build/p.log 2>&1", "bash Scripts/verify/preflight.sh --dry-run &> build/p.log",
-                        "bash Scripts/verify/preflight.sh --dry-run || echo failed", "git show HEAD:Scripts/verify/preflight.sh | head -3",
-                        "bash Scripts/verify/preflight.sh --dry-run > a.log 2>&1; tail -3 a.log | grep OK"):
+        for command in ("bash Scripts/verify/preflight/preflight.sh --no-linux > build/p.log 2>&1", "bash Scripts/verify/preflight/preflight.sh --dry-run &> build/p.log",
+                        "bash Scripts/verify/preflight/preflight.sh --dry-run || echo failed", "git show HEAD:Scripts/verify/preflight/preflight.sh | head -3",
+                        "bash Scripts/verify/preflight/preflight.sh --dry-run > a.log 2>&1; tail -3 a.log | grep OK"):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
 
     def test_shell_background_preflight_is_refused(self):
         """셸 `&` 로 띄운 preflight 는 셸이 먼저 끝나 완료 알림이 오지 않고 본체가 고아로 남는다. 거절하고, `&&` · `2>&1` · `>&` · `&>` 는 둔다."""
         self.post("Skill", {"skill": "preflight"})
         self.read_docs("Integration")
-        for command in ("bash Scripts/verify/preflight.sh --no-linux > build/p.log 2>&1 &", "bash Scripts/verify/preflight.sh --no-linux &",
-                        "(cd D:/P && bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1) &", "bash Scripts/verify/preflight.sh >&p.log & echo started",
-                        "cd D:/P && bash Scripts/verify/preflight.sh --dry-run >& p.log &",
+        for command in ("bash Scripts/verify/preflight/preflight.sh --no-linux > build/p.log 2>&1 &", "bash Scripts/verify/preflight/preflight.sh --no-linux &",
+                        "(cd D:/P && bash Scripts/verify/preflight/preflight.sh --no-linux > p.log 2>&1) &", "bash Scripts/verify/preflight/preflight.sh >&p.log & echo started",
+                        "cd D:/P && bash Scripts/verify/preflight/preflight.sh --dry-run >& p.log &",
                         "py -3 -m Scripts preflight --no-linux | tail -3"):
             self.assertIn("no-piped-preflight", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
-        for command in ("bash Scripts/verify/preflight.sh --dry-run && echo ok", "cd D:/P && bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1",
-                        "bash Scripts/verify/preflight.sh --dry-run >& p.log", "bash Scripts/verify/preflight.sh --dry-run >&2",
-                        "bash Scripts/verify/preflight.sh --dry-run &> p.log && tail -3 p.log"):
+        for command in ("bash Scripts/verify/preflight/preflight.sh --dry-run && echo ok", "cd D:/P && bash Scripts/verify/preflight/preflight.sh --no-linux > p.log 2>&1",
+                        "bash Scripts/verify/preflight/preflight.sh --dry-run >& p.log", "bash Scripts/verify/preflight/preflight.sh --dry-run >&2",
+                        "bash Scripts/verify/preflight/preflight.sh --dry-run &> p.log && tail -3 p.log"):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
 
     def test_shell_code_exploration_is_refused(self):
@@ -506,7 +506,7 @@ class ToolPolicyTest(unittest.TestCase):
                               ("cd build/Ninja-Release && time ctest -L import", "preflight-before-push"),
                               ("py -3 -m Scripts 'scenario-bis'ect editor", "scenario-debug-before-manual-scenario"), ("c\"\"at a.h", "no-shell-code-exploration")):
             self.assertIn(rule, self.find_refusal("Bash", {"command": command}), command)
-        for command in ("git log --grep 'git stash'", "git commit-tree abc", "echo x | cat > /dev/null", "git show HEAD:Scripts/verify/preflight.sh | head -3",
+        for command in ("git log --grep 'git stash'", "git commit-tree abc", "echo x | cat > /dev/null", "git show HEAD:Scripts/verify/preflight/preflight.sh | head -3",
                         "py -3 tool.py --note \"then git stash\" 2>&1 | tail -3", "NOTE='git stash 는 쓰지 않는다'; py -3 tool.py --note \"$NOTE\""):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
         # 변수의 값(자료)은 명령 줄에 풀어 적지 않는다: 값에 든 낱말이 한 줄에서 낱말을 찾는 규칙(one-build-in-main-tree)에 걸리면 안 된다.

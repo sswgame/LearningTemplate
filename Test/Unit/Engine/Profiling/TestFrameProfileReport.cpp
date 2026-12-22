@@ -43,7 +43,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "\"_allocationsPerFrameX10\"" ) != string::npos );
-    // 부하 예산 비교기(Scripts/verify/load_budget.py)가 이 칸 이름으로 읽는다.
+    // 부하 예산 비교기(Scripts/verify/preflight/load_budget.py)가 이 칸 이름으로 읽는다.
     SW_EXPECT_TRUE( text.find( "\"_p95FrameMicro\"" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "\"_listMemoryTag\"" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "\"_peakBytes\"" ) != string::npos );
