@@ -171,6 +171,46 @@ SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
 }
 
 /**
+ * @brief [CompressionCodecTest] 문맥을 다시 써도 앞 호출(큰 버퍼 · 실패 · 다른 레벨)의 상태가 다음 호출에 남지 않는다
+ * @details 변이: zlib 해제에서 `avail_out` 을 비우지 않으면 여유 큰 해제 바로 뒤의 작은 용량 해제가 남은 용량으로 성공한다.
+ */
+SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
+{
+    const sw::vector<uint8> listLarge = makeSampleBuffer( size_t{ 64 } * 1024 );
+    const sw::vector<uint8> listSmall = makeSampleBuffer( size_t{ 1024 } );
+
+    sw::ZstdCompressionCodec zstd;
+    sw::ZlibCompressionCodec zlib;
+    for ( sw::ICompressionCodec* pCodec : { static_cast<sw::ICompressionCodec*>( &zstd ), static_cast<sw::ICompressionCodec*>( &zlib ) } )
+    {
+        sw::vector<uint8> listPacked( pCodec->compressBound( listSmall.size() ) );
+        size_t            packedSize{ 0 };
+        SW_REQUIRE_TRUE( pCodec->compress( listSmall.data(), listSmall.size(), listPacked.data(), listPacked.size(), packedSize, 1 ) );
+
+        // 대상에 여유를 크게 둔 해제 바로 다음에 모자란 용량을 알려 주면 실패해야 한다
+        sw::vector<uint8> listRoomy( listLarge.size() );
+        sw::vector<uint8> listExact( listSmall.size() );
+        size_t            restoredSize{ 0 };
+        SW_REQUIRE_TRUE( pCodec->decompress( listPacked.data(), packedSize, listRoomy.data(), listRoomy.size(), restoredSize ) );
+        SW_EXPECT_LOG( pCodec == &zstd ? "ZstdCodec.ZstdDecompressionFailedSrc" : "Compression.ZlibInflateFailed" );
+        SW_EXPECT_FALSE( pCodec->decompress( listPacked.data(), packedSize, listExact.data(), listExact.size() / 2, restoredSize ) );
+
+        // 성공한 문맥을 돌려받아 딱 맞는 버퍼로 푼다
+        SW_REQUIRE_TRUE( pCodec->decompress( listPacked.data(), packedSize, listRoomy.data(), listRoomy.size(), restoredSize ) );
+        SW_REQUIRE_TRUE( pCodec->decompress( listPacked.data(), packedSize, listExact.data(), listExact.size(), restoredSize ) );
+        SW_EXPECT_TRUE_MSG( restoredSize == listSmall.size() && listExact == listSmall, pCodec->getCodecName() );
+
+        // 잘린 입력으로 실패한 뒤에도, 레벨을 바꾼 뒤에도, 같은 레벨로 다시 불러도 왕복한다
+        SW_EXPECT_FALSE( pCodec->decompress( listPacked.data(), packedSize / 2, listExact.data(), listExact.size(), restoredSize ) );
+        for ( int32 pass = 0; pass < 2; ++pass )
+        {
+            const CodecRoundTrip result = roundTrip( *pCodec, listLarge );
+            SW_EXPECT_TRUE_MSG( result._bRoundTripOk, pCodec->getCodecName() );
+        }
+    }
+}
+
+/**
  * @brief [CompressionCodecTest] `CompressionCodecInfo::registerAll` 이 올린 코덱을 스트림이 전부 집어 쓴다
  * @details 등록 목록은 이 한 자리다. 하나가 빠지면(클래스도 열거값도 있는데 아무도 등록하지 않으면) 스트림이 그 코덱을 요청할 때 실패한다.
  */

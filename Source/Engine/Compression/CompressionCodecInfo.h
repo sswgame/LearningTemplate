@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 
 #include "Foundation/Compression/ICompressionCodec.h"
 
@@ -69,10 +70,16 @@ namespace sw
      * @details 압축률과 속도의 균형이 필요한 자리에 씁니다. 배포 팩 · 세이브처럼 한 번 쿠킹하고 여러 번
      *          읽는 데이터에 맞습니다. 같은 압축률이면 zlib 보다 해제가 빠릅니다.
      * @note `compressionLevel` 이 0 이면 zstd 기본 레벨(3)을 씁니다. 음수는 고속 레벨입니다.
+     *       압축 · 해제 문맥은 코덱이 호출 사이에 다시 씁니다(동시에 부르는 스레드마다 하나).
      */
     class SW_API ZstdCompressionCodec final : public ICompressionCodec
     {
     public:
+        ZstdCompressionCodec();
+        ~ZstdCompressionCodec() override;
+        ZstdCompressionCodec( const ZstdCompressionCodec& )            = delete;
+        ZstdCompressionCodec& operator=( const ZstdCompressionCodec& ) = delete;
+
         virtual CompressionCodecKind getCodecType() const override;
         virtual const utf8*          getCodecName() const override;
         virtual size_t               compressBound( size_t uncompressedSize ) const override;
@@ -90,6 +97,10 @@ namespace sw
                                  void*       pDestination,
                                  size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) override;
+
+    private:
+        struct State;
+        unique_ptr<State> _pState;
     };
 } // namespace sw
 
@@ -104,6 +115,11 @@ namespace sw
     class SW_API ZlibCompressionCodec final : public ICompressionCodec
     {
     public:
+        ZlibCompressionCodec();
+        ~ZlibCompressionCodec() override;
+        ZlibCompressionCodec( const ZlibCompressionCodec& )            = delete;
+        ZlibCompressionCodec& operator=( const ZlibCompressionCodec& ) = delete;
+
         virtual CompressionCodecKind getCodecType() const override;
         virtual const utf8*          getCodecName() const override;
         virtual size_t               compressBound( size_t uncompressedSize ) const override;
@@ -121,5 +137,9 @@ namespace sw
                                  void*       pDestination,
                                  size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) override;
+
+    private:
+        struct State;
+        unique_ptr<State> _pState;
     };
 } // namespace sw

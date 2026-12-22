@@ -16,6 +16,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Base/EngineFwd.h"
@@ -168,7 +169,11 @@ namespace sw
             shared_ptr<const AudioClipData> _pClip{};
             uint64                          _byteCount{ 0 };                    ///< `_pClip->getByteCount()` 를 넣을 때 적어 둔다
             AsyncLoadState                  _status{ AsyncLoadState::Pending }; ///< 엔트리는 요청(`requestClip`)이나 결과(`storeResult`)가 만든다
+            MonotonicNanoseconds            _retryAt{};                         ///< 실패한 클립을 다시 읽어도 되는 시각
         };
+
+        /** @brief 실패한 클립을 다시 읽기까지의 간격입니다. 재생마다 같은 파일을 읽지 않으면서, 한때의 실패(읽기 오류 · 늦게 붙은 팩)가 끝까지 남지 않게 한다. */
+        static constexpr Duration kFailedRetryDelay = Duration::fromSeconds( 5 );
 
         /** @brief 경로의 엔트리를 찾거나 만들고 가장 최근에 쓴 것으로 옮깁니다. */
         Entry& getOrCreateLocked( const hashed_string& path ) SW_REQUIRES_LOCK( _mutex );
