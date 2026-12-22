@@ -172,7 +172,7 @@
     "Source/Editor/Panels/Inspector/InspectorPanel.cpp": {"float": 1},
     "Source/Editor/Panels/Inspector/SceneComponentInspector.cpp": {"float": 5},
     "Source/Editor/Panels/MapCheck/MapCheckPanel.cpp": {"float": 4, "integer": 1},
-    "Source/Editor/Panels/Material/MaterialPanel.cpp": {"float": 3},
+    "Source/Editor/Panels/Material/MaterialPanel.cpp": {"float": 2},
     "Source/Editor/Panels/Material/Model/MaterialPreviewInputs.cpp": {"float": 13},
     "Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp": {"float": 1},
     "Source/Editor/Panels/Modules/ModulesPanel.cpp": {"float": 3},

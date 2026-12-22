@@ -42,9 +42,6 @@ namespace sw::editor
     class MaterialPanel : public EditorPreviewPanel
     {
     private:
-        /** @brief 텍스처 칸에 놓을 수 있는 에셋입니다 — 쿠킹본과 원본 이미지(쿠킹본으로 풀어 적는다, `TextureImporter::resolveTextureAsset`). */
-        static constexpr const utf8* kTextureAssetExtensions = ".dds,.png";
-
         /** @brief 값이 기본값과 다르면 true 입니다. 기본값이 없는 칸(텍스처 슬롯)은 되돌릴 곳이 없어 늘 false 다. */
         static bool isModified( const MaterialProperty& prop ) { return prop._defaultValue.empty() == false && prop._value != prop._defaultValue; }
 
@@ -169,7 +166,7 @@ namespace sw::editor
                 {
                     // 텍스처는 값 글이 아니라 에셋 칸 하나다 — 파일의 칸(`MaterialPropertyParams::_assetPath`)이 쿠킹본만 받아 원본 이미지를 놓으면 그 쿠킹본을 적는다.
                     string path = prop._assetPath;
-                    if ( EditorWidgets::drawAssetSlot( pLabel, path, kTextureAssetExtensions ) == false )
+                    if ( EditorWidgets::drawAssetSlot( pLabel, path, MaterialViewModel::kTextureSlotExtensionList ) == false )
                         return false;
                     AssetRef<Texture2D> texture;
                     if ( texture.assign( TextureImporter::resolveTextureAsset( path ) ) == false )
@@ -476,7 +473,7 @@ namespace sw::editor
     void MaterialPanel::populatePreviewScene( Scene& scene )
     {
         _model.populateScene( scene );
-        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, 0.75f );
+        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, MaterialViewModel::kPreviewSphereRadius );
     }
 
     void MaterialPanel::syncPreviewSubjectMaterial()
