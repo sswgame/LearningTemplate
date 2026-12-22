@@ -153,11 +153,11 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     const AbsolutePath enginePack = folder.join( "engine" ).join( "engine.pack" );
     const string       chunkName  = "game_test.scene_one.0.pack";
     const AbsolutePath chunkPath  = folder.join( PackFolderLayout::kChunkFolder ).join( chunkName );
-    PackWriterDesc     desc   = PackTestUtil::makeDesc( "game/test" );
+    PackWriterDesc     desc   = PackTestUtil::makeDesc( "game" );
     desc._pDigestProvider = &provider;
     PackStreamWriter writer;
     SW_REQUIRE_TRUE( writer.open( chunkPath, desc ).has_value() );
-    SW_REQUIRE_TRUE( writer.append( "data/b.xml", PackEntryStorage::Blocks, vector<uint8>( 3000, uint8{ 'b' } ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.append( "data/test/b.xml", PackEntryStorage::Blocks, vector<uint8>( 3000, uint8{ 'b' } ) ).has_value() );
     const expected<PackWriteResult> written = writer.close();
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
 

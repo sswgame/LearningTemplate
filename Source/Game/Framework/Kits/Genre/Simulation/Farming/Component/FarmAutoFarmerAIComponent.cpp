@@ -238,7 +238,7 @@ namespace sw
         blackboard.set( Internal::kShopSpotKey, pManager->getWorldOrigin().toLocal( gameMode.getShopPosition() + float3{ 1.8f, 0.0f, 0.0f } ) ); // 가게 앞면(1.4 m)과 몸 반지름 밖
     }
 
-    // 자동 농부 트리 데이터(`data/ai/autofarmer.bt.xml`)가 `task` 속성으로 가리키는 이름이다.
+    // 자동 농부 트리 데이터(`ai/harvest_valley/auto_farmer.bt.xml`)가 `task` 속성으로 가리키는 이름이다.
     SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponent::taskWalkUpTo );
     SW_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyNeed::Vector ) );
 } // namespace sw

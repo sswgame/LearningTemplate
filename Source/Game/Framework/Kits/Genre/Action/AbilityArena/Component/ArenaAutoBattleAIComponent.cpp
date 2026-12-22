@@ -20,7 +20,7 @@ namespace sw
 {
     /**
      * @class ArenaAutoBattleAIComponent
-     * @brief 감각(체력 비율 · 대상 · 둘러싼 적 수 · 대시 중)만 냅니다. 판단(회복 · 근접 · 화염구 · 대시)은 행동 트리 데이터(`data/ai/autobattle.bt.xml`)이고, 플레이어와 같은 폰 버튼만 누릅니다.
+     * @brief 감각(체력 비율 · 대상 · 둘러싼 적 수 · 대시 중)만 냅니다. 판단(회복 · 근접 · 화염구 · 대시)은 행동 트리 데이터(`ai/ability_arena/auto_battle.bt.xml`)이고, 플레이어와 같은 폰 버튼만 누릅니다.
      * @details 몸 안의 자동 플레이 분기가 아니라 조종자 바꾸기입니다(언리얼에서 자동 플레이 AIController 가 플레이어 폰을 Possess 하는 것과 같다) — 움직임 ·
      *          어빌리티는 키보드로 할 때와 같은 `ArenaUnitComponent` 를 지납니다. 플레이어 유닛은 움직이는 쪽을 바라봅니다(대시는 물러나는 쪽으로).
      *          블랙보드: `SelfPosition` · `TargetPosition`(위치), `TargetDistance`(m), `HealthRatio`(체력 어트리뷰트가 있을 때만), `NearbyEnemyCount`(`_crowdRadius` 안), `Dashing`.

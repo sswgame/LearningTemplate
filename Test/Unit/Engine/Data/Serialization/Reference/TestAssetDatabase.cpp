@@ -234,9 +234,9 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
 
     SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" );
     vector<AssetIdentityFile> listBroken;
-    AssetDatabaseTestUtil::addAsset( listBroken, "game/x/redirects.xml", AssetGUID::create(), "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>" );
+    AssetDatabaseTestUtil::addAsset( listBroken, "game/redirects.xml", AssetGUID::create(), "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>" );
     (void)AssetDatabase::build( listBroken, rules, listIssue );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidRedirect, "game/x/redirects.xml" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidRedirect, "game/redirects.xml" ) );
 }
 
 /**

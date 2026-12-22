@@ -117,7 +117,7 @@
     <Part name="Body" prefab="guid:c6c38a5ca3efac580433f428be03803c" sockets="guid:a07578ecd0f60f8e1c1ad26e3d1e390d"/>
   </ItemVisual>
 
-  <!-- 활 쇼케이스(maps/bowshowcase.scene.xml) — 활과 메긴 화살이 앞으로 뻗은 왼손 소켓(BowGrip)에 붙고, 둘 다 페어드 애니메이션 역할(Bow · Arrow)을 프리팹 데이터로 든다. -->
+  <!-- 활 쇼케이스(maps/shooter_3d/bow_showcase.scene.xml) — 활과 메긴 화살이 앞으로 뻗은 왼손 소켓(BowGrip)에 붙고, 둘 다 페어드 애니메이션 역할(Bow · Arrow)을 프리팹 데이터로 든다. -->
   <ItemVisual id="bow_long" tags="Weapon.Bow">
     <Part name="Bow" kind="SocketPrefab" prefab="guid:76f9aad5290360d3ee649bb9055d42f3" socket="BowGrip"/>
     <Part name="Arrow" kind="SocketPrefab" prefab="guid:8258ab7c5f236ecfa69ddb071b23f7a1" socket="BowGrip"/>
