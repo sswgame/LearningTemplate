@@ -12,7 +12,7 @@
 #include "Core/Container/SpanAllocator.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Graphics/RHI/Transfer/RHIStagingReservation.h"
+#include "Engine/Graphics/RHI/Transfer/RHIStagingBudget.h"
 #include "Engine/GraphicsCore/RHIFormat.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -98,9 +98,6 @@ namespace sw
     public:
         REFLECT_DEV_BODY();
 
-        /// @brief 단독 요청의 예약 시간 기본값입니다. 예산판(`RHIStagingBudget`)과 같은 예약 형식(`RHIStagingReservation`)이라 값도 그쪽 하나를 쓴다.
-        static constexpr Duration kSoloReservation = RHIStagingReservation::kDefaultDuration;
-
         RHIStagingAllocator();
 
         RHIStagingAllocator( const RHIStagingAllocator& )            = delete;
@@ -113,7 +110,7 @@ namespace sw
          * @param soloMaxBytes 링보다 큰 요청 한 장을 단독 구간으로 받을 상한입니다. 0 이면 단독 구간을 받지 않는다(백엔드가 일회성 버퍼를 만들 수 없을 때).
          * @param soloReservation `Full` 을 받은 단독 요청이 링 요청을 막는 시간입니다. 0 이면 예약하지 않는다.
          */
-        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation = kSoloReservation );
+        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation = RHIStagingReservation::kDefaultDuration );
         /** @brief 할당기를 비우고 용량을 0 으로 되돌립니다. 링 메모리를 놓기 전에 부릅니다. */
         void shutdown();
 

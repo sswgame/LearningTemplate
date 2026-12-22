@@ -132,8 +132,12 @@ namespace sw
             return RHIStagingAllocateResult::Allocated;
         }
 
-        if ( _reservation.isBlocking( MonotonicClock::now() ) )
-            return RHIStagingAllocateResult::Full; // 단독 요청이 다시 오지 않으면(포기) 예약이 끝나 링 요청을 다시 받는다
+        if ( _reservation.isArmed() ) // 예약이 없으면 시계를 읽지 않는다(업로드마다 지나는 길이다)
+        {
+            if ( _reservation.isBlocking( MonotonicClock::now() ) )
+                return RHIStagingAllocateResult::Full;
+            _reservation.clear(); // 단독 요청이 다시 오지 않았다(포기) — 링 요청을 다시 받는다
+        }
         const uint32 slot = _slots.allocate( toSlotCount( sizeBytes ) );
         if ( slot == SpanAllocator::kInvalidOffset )
             return RHIStagingAllocateResult::Full;

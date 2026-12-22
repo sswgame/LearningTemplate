@@ -665,7 +665,7 @@ namespace sw
             if ( shadow.update( attributeIndex, desired ) == false )
                 continue;
             const GLsizei     stride  = static_cast<GLsizei>( desired._stride );
-            const void* const pOffset = toGlBufferOffset( desired._offset );
+            const void* const pOffset = OpenGLRHIDevice::toGlBufferOffset( desired._offset );
             glBindBuffer( GL_ARRAY_BUFFER, glBuffer );
             glEnableVertexAttribArray( attribute._location );
             const GLVertexFormatRow& vertexFormat = kArrGlVertexFormat[attribute._format];
@@ -804,7 +804,7 @@ namespace sw
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer ); // 걸어 둔 채 둔다 — 간접 호출은 늘 먼저 걸고, 지워진 버퍼는 GL 이 바인딩을 0 으로 돌린다
 
         const GLsizei stride  = static_cast<GLsizei>( bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand ) );
-        const void*   pOffset = toGlBufferOffset( argumentBufferOffset );
+        const void*   pOffset = OpenGLRHIDevice::toGlBufferOffset( argumentBufferOffset );
         if ( path == RHIIndirectDrawPath::CountBuffer )
         {
             glBindBuffer( GL_PARAMETER_BUFFER, countName );
@@ -825,7 +825,7 @@ namespace sw
         {
             for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
             {
-                const void* pCmdOffset = toGlBufferOffset( argumentBufferOffset + commandIndex * stride );
+                const void* pCmdOffset = OpenGLRHIDevice::toGlBufferOffset( argumentBufferOffset + commandIndex * stride );
                 if ( bIndexed )
                     glDrawElementsIndirect( mode, indexType, pCmdOffset );
                 else
@@ -861,7 +861,7 @@ namespace sw
         if ( bindIndexedMeshForDraw( mode, indexType ) == false )
             return;
         const uint32 indexBytes = ( indexType == GL_UNSIGNED_SHORT ) ? 2u : 4u;
-        const void*  pOffset    = toGlBufferOffset( _bindings._geometry._index._offset + startIndex * indexBytes );
+        const void*  pOffset    = OpenGLRHIDevice::toGlBufferOffset( _bindings._geometry._index._offset + startIndex * indexBytes );
         glDrawElementsInstancedBaseVertex( mode, static_cast<GLsizei>( indexCount ), indexType, pOffset, static_cast<GLsizei>( instanceCount ), static_cast<GLint>( baseVertex ) );
     }
 

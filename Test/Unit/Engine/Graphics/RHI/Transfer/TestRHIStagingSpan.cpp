@@ -92,4 +92,23 @@ SW_TEST_CASE( RHIStagingSpanTest, SpanFromAnEarlierGenerationIsDropped )
     SW_EXPECT_EQUAL( 0u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
 }
 
+/**
+ * @brief [RHIStagingReservationTest] 예약은 남긴 시각부터 예약 시간 동안만 막고, 끝난 뒤에도 지우기 전까지는 남아 있다
+ * @details 변이: `arm` 이 예약 시간을 더하지 않으면 둘째 단언이 지고, `clear` 가 값을 비우지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RHIStagingReservationTest, BlocksForItsDurationAndStaysArmedUntilCleared )
+{
+    const Duration             duration = Duration::fromMilliseconds( 10 );
+    const MonotonicNanoseconds start{};
+    RHIStagingReservation      reservation;
+    reservation.initialize( duration );
+    SW_EXPECT_FALSE( reservation.isArmed() );
+    reservation.arm( start );
+    SW_EXPECT_TRUE( reservation.isBlocking( start ) );
+    SW_EXPECT_FALSE( reservation.isBlocking( start + duration ) );
+    SW_EXPECT_TRUE( reservation.isArmed() );
+    reservation.clear();
+    SW_EXPECT_FALSE( reservation.isArmed() );
+}
+
 SW_TEST_FILE_END()

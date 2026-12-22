@@ -84,12 +84,6 @@ namespace sw
         static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
         static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
     };
-
-    /** @brief 걸린 버퍼(PBO · 간접 인자 · 정점 · 인덱스) 안의 바이트 오프셋을 GL 이 포인터 자리에 받는 인자로 바꿉니다. */
-    inline void* toGlBufferOffset( uint64 offsetBytes )
-    {
-        return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) );
-    }
 } // namespace sw
 
 namespace sw
@@ -150,7 +144,9 @@ namespace sw
          */
         [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
         /** @brief 주 창의 백버퍼로 그릴 FBO 입니다. 강제 회전 중인 주 창만 0 이 아니고(`_rotatedBackBufferFbo`), 그 밖에는 창의 기본 프레임버퍼(0)입니다. */
-        uint32                       getBackBufferFramebuffer( const OpenGLRHISwapChain& swapChain ) const { return &swapChain == &_swapChain ? _rotatedBackBufferFbo : 0u; }
+        uint32 getBackBufferFramebuffer( const OpenGLRHISwapChain& swapChain ) const { return &swapChain == &_swapChain ? _rotatedBackBufferFbo : 0u; }
+        /** @brief 걸린 버퍼(PBO · 간접 인자 · 정점 · 인덱스) 안의 바이트 오프셋을 GL 이 포인터 자리에 받는 인자로 바꿉니다. */
+        [[nodiscard]] static void*   toGlBufferOffset( uint64 offsetBytes ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) ); }
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
