@@ -28,21 +28,26 @@ namespace sw
      */
     struct NavAgentSimulationState
     {
-        float3        _destination{};
-        float3        _agentPosition{};
-        float3        _nextCorner{};
-        float3        _linkStart{};
-        float3        _linkEnd{};
-        float3        _velocity{};
-        float3        _desiredVelocity{};
-        float32       _linkProgress{ 0.0f };
-        uint32        _linkID{ 0 };
-        vector<uint8> _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
-        uint32        _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
-        NavMoveStatus _moveStatus{};
-        bool          _bHasDestination{ false };
-        bool          _bOnNavMesh{ false };
-        bool          _bOnOffMeshLink{ false };
+        float3         _destination{};
+        float3         _agentPosition{};
+        float3         _nextCorner{};
+        float3         _linkStart{};
+        float3         _linkEnd{};
+        float3         _velocity{};
+        float3         _desiredVelocity{};
+        float32        _linkProgress{ 0.0f };
+        uint32         _linkID{ 0 };
+        vector<uint8>  _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
+        uint32         _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
+        vector<float3> _listRoutePoint; ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
+        float3         _routeTarget{};
+        NavMoveStatus  _moveStatus{};
+        bool           _bHasDestination{ false };
+        bool           _bOnNavMesh{ false };
+        bool           _bOnOffMeshLink{ false };
+        bool           _bRouteIntermediate{ false };
+        bool           _bVirtualMove{ false };
+        bool           _bVirtualOverLoaded{ false };
 
         void serializeState( StateIO& io );
     };

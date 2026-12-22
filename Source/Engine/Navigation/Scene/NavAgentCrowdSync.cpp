@@ -95,6 +95,7 @@ namespace sw
                 if ( crowd.readAgentState( agent._crowdAgentID, bytes ) )
                 {
                     agent._bDestinationDirty = requestedSinceRestore;
+                    agent._routeRevision     = runtime._pNavMesh->getRevision(); // 기록의 먼 경로를 잇는다 — 판 번호 차이로 다시 계획하지 않는다
                     // 기록에서 이 갱신은 이미 든 에이전트의 갈래를 탔다 — `Transform` 은 스스로 쓴 자리라 바깥 이동이 없고, 다른 방식은 바깥이 옮긴 자리를 받았다.
                     if ( agent._driveMode != NavAgentDriveMode::Transform )
                         crowd.syncAgentPosition( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
@@ -314,25 +315,39 @@ namespace sw
         io.value( _crowdBytes );
         io.value( _crowdSlot );
         io.check( _crowdSlot <= static_cast<uint32>( std::numeric_limits<int32>::max() ) ); // 슬롯은 `NavCrowdAgentID`(int32)로 돌아간다
+        io.flag( _bRouteIntermediate );
+        io.flag( _bVirtualMove );
+        io.flag( _bVirtualOverLoaded );
+        io.value( _routeTarget );
+        io.list( _listRoutePoint, sizeof( float3 ), [&io]( float3& point )
+        { io.value( point ); } );
     }
 
     void NavAgentCrowdSync::captureAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, NavAgentSimulationState& outState )
     {
-        const WorldOrigin& origin = agent.getWorldOrigin();
-        outState                  = NavAgentSimulationState{};
-        outState._bHasDestination = agent._bHasDestination == SW_TRUE;
-        outState._moveStatus      = agent._moveStatus;
-        outState._bOnNavMesh      = agent._bOnNavMesh == SW_TRUE;
-        outState._bOnOffMeshLink  = agent._bOnOffMeshLink == SW_TRUE;
-        outState._destination     = origin.toAbsolute( agent._destination );
-        outState._agentPosition   = origin.toAbsolute( agent._agentPosition );
-        outState._nextCorner      = origin.toAbsolute( agent._nextCorner );
-        outState._linkStart       = origin.toAbsolute( agent._linkTraversal._start );
-        outState._linkEnd         = origin.toAbsolute( agent._linkTraversal._end );
-        outState._velocity        = agent._velocity;
-        outState._desiredVelocity = agent._desiredVelocity;
-        outState._linkProgress    = agent._linkTraversal._progress;
-        outState._linkID          = agent._linkTraversal._linkID;
+        const WorldOrigin& origin    = agent.getWorldOrigin();
+        outState                     = NavAgentSimulationState{};
+        outState._bHasDestination    = agent._bHasDestination == SW_TRUE;
+        outState._moveStatus         = agent._moveStatus;
+        outState._bOnNavMesh         = agent._bOnNavMesh == SW_TRUE;
+        outState._bOnOffMeshLink     = agent._bOnOffMeshLink == SW_TRUE;
+        outState._destination        = origin.toAbsolute( agent._destination );
+        outState._agentPosition      = origin.toAbsolute( agent._agentPosition );
+        outState._nextCorner         = origin.toAbsolute( agent._nextCorner );
+        outState._linkStart          = origin.toAbsolute( agent._linkTraversal._start );
+        outState._linkEnd            = origin.toAbsolute( agent._linkTraversal._end );
+        outState._velocity           = agent._velocity;
+        outState._desiredVelocity    = agent._desiredVelocity;
+        outState._linkProgress       = agent._linkTraversal._progress;
+        outState._linkID             = agent._linkTraversal._linkID;
+        outState._bRouteIntermediate = agent._bRouteIntermediate == SW_TRUE;
+        outState._bVirtualMove       = agent._bVirtualMove == SW_TRUE;
+        outState._bVirtualOverLoaded = agent._bVirtualOverLoaded == SW_TRUE;
+        outState._routeTarget        = origin.toAbsolute( agent._routeTarget );
+        for ( const float3& point : agent._listRoutePoint )
+        {
+            outState._listRoutePoint.push_back( origin.toAbsolute( point ) );
+        }
         if ( pCrowd != nullptr && agent._crowdAgentID != NavCrowdAgentID{} )
             (void)pCrowd->writeAgentState( agent._crowdAgentID, outState._crowdBytes ); // 군중에 없는 번호면 빈 바이트(쓰기가 실패하면 군중이 오류를 남긴다) — 되돌린 에이전트는 목적지에서 경로를 찾는다
         // 되돌린 쪽은 같은 슬롯에 넣는다(`INavCrowd::addAgent`). Detour 는 슬롯 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가르고, 빈 슬롯은 뒤에 든 에이전트가 채운다.
@@ -358,6 +373,15 @@ namespace sw
         agent._desiredVelocity            = state._desiredVelocity;
         const NavMeshLinkComponent* pLink = state._bOnOffMeshLink && agent._pSceneNavigation != nullptr ? agent._pSceneNavigation->findLink( state._linkID ) : nullptr;
         agent._linkType                   = pLink != nullptr ? pLink->getLinkType() : hashed_string{};
+        agent._bRouteIntermediate         = state._bRouteIntermediate ? SW_TRUE : SW_FALSE;
+        agent._bVirtualMove               = state._bVirtualMove ? SW_TRUE : SW_FALSE;
+        agent._bVirtualOverLoaded         = state._bVirtualOverLoaded ? SW_TRUE : SW_FALSE;
+        agent._routeTarget                = origin.toLocal( state._routeTarget );
+        agent._listRoutePoint.clear();
+        for ( const float3& point : state._listRoutePoint )
+        {
+            agent._listRoutePoint.push_back( origin.toLocal( point ) );
+        }
         // 다시 세운 주인(감독의 적)이 건 순간이동 · 목적지 요청은 키의 상태가 덮는다. 군중 바이트가 없으면 군중에 넣을 때 목적지에서 경로를 찾는다.
         agent._bWarpPending = SW_FALSE;
         // 군중 바이트가 있으면 목표 요청도 그 안에 있다. 여기 뒤에 새로 건 요청만 남는다(`syncAgentIntoCrowd`).

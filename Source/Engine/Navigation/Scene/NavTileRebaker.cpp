@@ -307,6 +307,7 @@ namespace sw
                     ++keptCount;
                     continue;
                 }
+                (void)pRuntime->_uniqueDirtyTile.erase( NavMeshState::makeTileKey( tile ) );
                 unique_ptr<NavTileBakeJob> pJob = make_unique<NavTileBakeJob>();
                 pJob->_pNavMesh                 = pRuntime->_pNavMesh.get();
                 pJob->_pGeometry                = pRuntime->_pGeometry;

@@ -142,7 +142,7 @@ namespace sw
         , _pollStage{}
         , _bStarted{ SW_FALSE }
         , _reserved{ 0 }
-        , _bReceived{ SW_FALSE }
+        , _bReceived{ false }
     {
     }
 
@@ -313,7 +313,7 @@ namespace sw
         if ( bReceived )
         {
             _latestText = std::move( *reply );
-            _bReceived  = SW_TRUE;
+            _bReceived  = true;
         }
         _nextPollTime = MonotonicClock::now() + Duration::fromNanoseconds( delayNanoseconds );
     }
@@ -345,7 +345,7 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ _mutex };
-            if ( _bReceived == SW_FALSE )
+            if ( _bReceived == false )
                 return;
             if ( _latestText != _parsedText )
             {
@@ -412,7 +412,7 @@ namespace sw
     bool ServerPoseOverlaySubsystem::describe( string& outText ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _bReceived == SW_FALSE )
+        if ( _bReceived == false )
             return false;
         float32 maxDistance = 0.0f;
         float32 maxAngle    = 0.0f;

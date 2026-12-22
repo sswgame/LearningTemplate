@@ -43,7 +43,7 @@ namespace sw
     namespace
     {
         /** @brief 리플레이 키의 내비게이션 상태 바이트입니다. 에이전트 칸(`NavAgentSimulationState`)을 바꾸면 판을 올린다 — 옛 키는 읽지 않고 거절한다. */
-        constexpr FormatDesc kSimulationStateFormat{ "SWNS" };
+        constexpr FormatDesc kSimulationStateFormat{ "SWNS", 1 };
 
         /** @brief 리플레이 키의 내비게이션 몫입니다. 에이전트는 주인 id 차례입니다. */
         struct NavSimulationState
@@ -138,6 +138,7 @@ namespace sw
             pAgent->_crowdIndex     = kNotRegistered;
             pAgent->_bOnNavMesh     = SW_FALSE;
             pAgent->_bOnOffMeshLink = SW_FALSE;
+            NavStreamRoute::clearAgentRoute( *pAgent );
         }
         for ( NavMeshObstacleComponent* pObstacle : _listObstacle )
         {
