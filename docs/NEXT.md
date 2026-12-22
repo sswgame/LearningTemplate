@@ -8,7 +8,6 @@
 - 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
 - 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
 - Foundation 위 층의 열거형 `ENUM()` 규칙에서 빠진 Engine 열거 386 개를 처리한다(같은 이름 헤더가 리플렉션 입력으로 겹치는지 함께 본다).
-- `LoadBudgets.json` 만 바뀐 묶음은 build · changed · cpu 를 건너뛰게 단계별로 가른다. `Scripts.LoadBudget`(gpu-release) 과 load 는 다시 돈다. `_nonInputPaths` 에는 올리지 않는다(push 게이트가 같은 목록을 본다).
 - 코드와 어긋난 주석을 고친다(전부 다시 쓰지 않는다). 먼저 주석이 백틱으로 가리키는 이름 · 경로 가운데 저장소에 없는 것을 스크립트로 세어 고치고, 그 검사를 린트에 올려 다시 어긋나면 지게 한다. 동작 설명이 어긋난 것은 `Source` 리팩토링에서 그 파일을 고칠 때 함께 본다.
 - `auto` 가 `CppStyle.md` 규칙을 벗어난 곳만 고친다(규칙대로 쓴 곳은 바꾸지 않는다).
 - clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
