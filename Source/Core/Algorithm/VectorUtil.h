@@ -304,6 +304,23 @@ namespace sw
             return index.has_value() ? addressOfKeyOwner<Member>( list[*index] ) : nullptr;
         }
 
+        /** @brief 키 `Member` 로 오름차순인 목록에서 `value` 보다 작지 않은 첫 자리입니다(넣을 자리 · 범위의 시작). */
+        template <auto Member, typename TVector, typename TValue>
+        [[nodiscard]] static auto lowerBoundBy( TVector& list, const TValue& value )
+        {
+            return std::lower_bound( list.begin(), list.end(), value, []( const auto& element, const TValue& key )
+            { return std::invoke( Member, element ) < key; } );
+        }
+
+        /** @brief 정렬한 목록의 `findBy` 입니다(이분 탐색). 없으면 nullptr 입니다. */
+        template <auto Member, typename TVector, typename TValue>
+        [[nodiscard]] static auto findSortedBy( TVector& list, const TValue& value ) -> decltype( addressOfKeyOwner<Member>( list[0] ) )
+        {
+            const auto it   = lowerBoundBy<Member>( list, value );
+            const bool bHit = it != list.end() && std::invoke( Member, *it ) == value;
+            return bHit ? addressOfKeyOwner<Member>( *it ) : nullptr;
+        }
+
         /**
          * @brief 키 `Member` 가 `value` 와 같은 첫 원소를 목록에서 꺼내 돌려줍니다. 남은 순서는 지킵니다. 없으면 빈 값입니다(Godot `Array::pop_at` 을 키로 찾는 꼴).
          * @details "찾기 → 원소를 옮겨 받기 → `erase`" 손 루프를 대신합니다. 꺼낸 원소는 이동으로 받으므로 이동만 되는 원소(`unique_ptr` 을 쥔 항목)도 됩니다.
