@@ -157,8 +157,6 @@ namespace sw
          *        매개변수는 이름으로 덮으며 경우는 이름으로 합칩니다. 없는 이름을 바꾸거나 빼면 오류를 남기고 false 입니다(합치기는 더한다).
          */
         [[nodiscard]] bool applyOverrides( const vector<ZoneModuleDef>& listOverride, string_view sourceName );
-        /** @brief 이름의 모듈입니다. 없으면 nullptr 입니다. */
-        const ZoneModuleDef* findModule( const hashed_string& name ) const;
     };
 
     /** @brief 공유 캐시는 `ZoneProfile.cpp` 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<ZoneProfile>::acquire` 로 한 벌을 받습니다. */

@@ -232,9 +232,4 @@ namespace sw
         }
         return bOk;
     }
-
-    const ZoneModuleDef* ZoneProfile::findModule( const hashed_string& name ) const
-    {
-        return VectorUtil::findBy<&ZoneModuleDef::_name>( _listModule, name );
-    }
 } // namespace sw

@@ -3,7 +3,9 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Hash/Hash.h"
+#include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,6 +19,8 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
+
+#include <algorithm>
 
 namespace sw::editor
 {
@@ -33,6 +37,17 @@ namespace sw::editor
 
             static constexpr float32 kColumnWidth = 260.0f; ///< 층 사이 가로 간격(96 DPI 기준 캔버스 좌표)
             static constexpr float32 kRowHeight   = 150.0f;
+
+            /** @brief `_graphID` 오름차순 목록(노드 · 배선)에서 @p graphID 의 자리입니다. */
+            template <typename TElement>
+            static optional<uint32> findByGraphID( const vector<TElement>& list, const uint32 graphID )
+            {
+                const auto iter = std::lower_bound( list.begin(), list.end(), graphID, []( const TElement& element, uint32 value )
+                { return element._graphID < value; } );
+                if ( iter == list.end() || iter->_graphID != graphID )
+                    return nullopt;
+                return static_cast<uint32>( iter - list.begin() );
+            }
 
             /** @brief 매개변수 이름 목록에서 @p name 의 자리입니다(대소문자 무시). */
             static optional<size_t> findParamIndex( const vector<string>& listName, string_view name )
@@ -71,8 +86,9 @@ namespace sw::editor
                                           const vector<GraphCommentBox>& listComment )
     {
         clear();
-        _listComment = listComment;
-        bool bPlaced = false;
+        _listComment                                 = listComment;
+        bool                                 bPlaced = false;
+        unordered_map<hashed_string, uint32> mapIndexByID; // 겹친 id 는 첫 노드다(`findNodeIndexByID` 와 같다)
         for ( size_t index = 0; index < listNode.size(); ++index )
         {
             GimmickGraphNode node;
@@ -83,26 +99,27 @@ namespace sw::editor
             node._position = listNode[index]._editorPosition;
             node._graphID  = _nextNodeGraphID++;
             bPlaced        = bPlaced || node._position._x != 0.0f || node._position._y != 0.0f;
+            mapIndexByID.emplace( node._id, static_cast<uint32>( index ) );
             _listNode.push_back( std::move( node ) );
         }
         for ( const GimmickWireDesc& desc : listWire )
         {
-            hashed_string          fromNode;
-            hashed_string          fromPort;
-            hashed_string          toNode;
-            hashed_string          toPort;
-            const bool             bParsed   = GimmickDef::splitPortReference( desc._from, fromNode, fromPort ) && GimmickDef::splitPortReference( desc._to, toNode, toPort );
-            const optional<uint32> fromIndex = bParsed ? findNodeIndexByID( fromNode ) : nullopt;
-            const optional<uint32> toIndex   = bParsed ? findNodeIndexByID( toNode ) : nullopt;
-            if ( fromIndex.has_value() == false || toIndex.has_value() == false )
+            hashed_string fromNode;
+            hashed_string fromPort;
+            hashed_string toNode;
+            hashed_string toPort;
+            const bool    bParsed  = GimmickDef::splitPortReference( desc._from, fromNode, fromPort ) && GimmickDef::splitPortReference( desc._to, toNode, toPort );
+            const auto    fromIter = bParsed ? mapIndexByID.find( fromNode ) : mapIndexByID.end();
+            const auto    toIter   = bParsed ? mapIndexByID.find( toNode ) : mapIndexByID.end();
+            if ( fromIter == mapIndexByID.end() || toIter == mapIndexByID.end() )
             {
                 _listOrphanWire.push_back( desc ); // 끝을 못 찾은 배선은 버리지 않고 고아로 들고 있다가 그대로 내보낸다
                 continue;
             }
             GimmickGraphWire wire;
-            wire._fromNode = _listNode[*fromIndex]._graphID;
+            wire._fromNode = _listNode[fromIter->second]._graphID;
             wire._fromPort = fromPort.c_str();
-            wire._toNode   = _listNode[*toIndex]._graphID;
+            wire._toNode   = _listNode[toIter->second]._graphID;
             wire._toPort   = toPort.c_str();
             wire._bInvert  = desc._bInvert;
             wire._graphID  = _nextWireGraphID++;
@@ -185,7 +202,7 @@ namespace sw::editor
 
     optional<uint32> GimmickGraphEditModel::findNodeIndex( uint32 graphID ) const
     {
-        return VectorUtil::findIndexBy<&GimmickGraphNode::_graphID, uint32>( _listNode, graphID );
+        return GimmickGraphEditModelInternal::findByGraphID( _listNode, graphID );
     }
 
     optional<uint32> GimmickGraphEditModel::findNodeIndexByID( const hashed_string& id ) const
@@ -195,7 +212,7 @@ namespace sw::editor
 
     optional<uint32> GimmickGraphEditModel::findWireIndex( uint32 wireGraphID ) const
     {
-        return VectorUtil::findIndexBy<&GimmickGraphWire::_graphID, uint32>( _listWire, wireGraphID );
+        return GimmickGraphEditModelInternal::findByGraphID( _listWire, wireGraphID );
     }
 
     const GimmickNodeKind* GimmickGraphEditModel::findKind( const GimmickGraphNode& node ) const
@@ -205,11 +222,21 @@ namespace sw::editor
 
     const GimmickNodeKind* GimmickGraphEditModel::findKindByGraphID( uint32 graphID ) const
     {
-        const GimmickGraphNode* pNode = VectorUtil::findBy<&GimmickGraphNode::_graphID>( _listNode, graphID );
-        return pNode != nullptr ? findKind( *pNode ) : nullptr;
+        const optional<uint32> index = findNodeIndex( graphID );
+        return index.has_value() ? findKind( _listNode[*index] ) : nullptr;
     }
 
-    string GimmickGraphEditModel::makeUniqueID( const hashed_string& kind ) const
+    unordered_set<hashed_string> GimmickGraphEditModel::collectNodeIDs() const
+    {
+        unordered_set<hashed_string> uniqueID;
+        for ( const GimmickGraphNode& node : _listNode )
+        {
+            uniqueID.insert( node._id );
+        }
+        return uniqueID;
+    }
+
+    hashed_string GimmickGraphEditModel::makeUniqueID( const hashed_string& kind, const unordered_set<hashed_string>& uniqueUsed ) const
     {
         string base = kind.c_str();
         if ( base.empty() == false )
@@ -218,8 +245,9 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax128> candidate;
             candidate.appendFormat( "%#_%#", base, serial );
-            if ( findNodeIndexByID( hashed_string( candidate.view() ) ).has_value() == false )
-                return candidate.toString();
+            const hashed_string id( candidate.view() );
+            if ( uniqueUsed.find( id ) == uniqueUsed.end() )
+                return id;
         }
     }
 
@@ -228,7 +256,7 @@ namespace sw::editor
         if ( _pRegistry->findKind( kind ) == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown gimmick node kind", kind.c_str() } );
         GimmickGraphNode node;
-        node._id      = hashed_string( makeUniqueID( kind ) );
+        node._id      = makeUniqueID( kind, collectNodeIDs() );
         node._kind    = kind;
         node._graphID = _nextNodeGraphID++;
         _listNode.push_back( std::move( node ) );
@@ -237,40 +265,39 @@ namespace sw::editor
 
     vector<uint32> GimmickGraphEditModel::duplicateNodes( const vector<uint32>& listGraphID, const float2& offset )
     {
-        vector<uint32> listNew;
-        vector<uint32> listSource;
+        vector<uint32>                listNew;
+        unordered_map<uint32, uint32> mapCopy; // 원본 번호 → 첫 사본 번호
+        unordered_set<hashed_string>  uniqueID = collectNodeIDs();
         for ( const uint32 graphID : listGraphID )
         {
             const optional<uint32> index = findNodeIndex( graphID );
             if ( index.has_value() == false )
-                continue;                                      // 고른 뒤 지운 노드
-            const GimmickGraphNode source = _listNode[*index]; // addNode 가 목록을 늘리기 전에 값으로 둔다
-            const expected<uint32> newID  = addNode( source._kind );
-            if ( newID.has_value() == false )
-                continue;
-            GimmickGraphNode& copy = _listNode.back();
-            copy._params           = source._params;
-            copy._target           = source._target;
-            copy._position         = source._position + offset;
-            copy._bPlaced          = false;
-            listSource.push_back( graphID );
-            listNew.push_back( *newID );
+                continue; // 고른 뒤 지운 노드
+            GimmickGraphNode copy = _listNode[*index];
+            if ( findKind( copy ) == nullptr )
+                continue; // 모르는 종류는 `addNode` 처럼 만들지 않는다
+            copy._id = makeUniqueID( copy._kind, uniqueID );
+            uniqueID.insert( copy._id );
+            copy._graphID  = _nextNodeGraphID++;
+            copy._position = copy._position + offset;
+            copy._bPlaced  = false;
+            mapCopy.emplace( graphID, copy._graphID );
+            listNew.push_back( copy._graphID );
+            _listNode.push_back( std::move( copy ) );
         }
-        const auto mapID = [&listSource, &listNew]( uint32 graphID )
+        // 사본 끝은 새 번호라 있던 배선과 겹치지 않는다 — `addWire` 의 배선마다 전체 대조 없이 옮긴다.
+        const size_t wireCount = _listWire.size();
+        for ( size_t wireIndex = 0; wireIndex < wireCount; ++wireIndex )
         {
-            const optional<size_t> index = VectorUtil::findIndex( listSource, graphID );
-            return index.has_value() ? listNew[*index] : kNoGraphID;
-        };
-        const vector<GimmickGraphWire> listWire = _listWire; // addWire 가 목록을 늘린다
-        for ( const GimmickGraphWire& wire : listWire )
-        {
-            const uint32 fromNode = mapID( wire._fromNode );
-            const uint32 toNode   = mapID( wire._toNode );
-            if ( fromNode == kNoGraphID || toNode == kNoGraphID )
+            const auto fromIter = mapCopy.find( _listWire[wireIndex]._fromNode );
+            const auto toIter   = mapCopy.find( _listWire[wireIndex]._toNode );
+            if ( fromIter == mapCopy.end() || toIter == mapCopy.end() )
                 continue;
-            const expected<uint32> wireID = addWire( fromNode, wire._fromPort, toNode, wire._toPort ); // 원본에 있던 배선이라 실패는 없다 — 있으면 그 배선만 빠진다
-            if ( wireID.has_value() && wire._bInvert )
-                (void)setWireInvert( *wireID, true ); // 방금 만든 배선이라 늘 있다
+            GimmickGraphWire copy = _listWire[wireIndex];
+            copy._fromNode        = fromIter->second;
+            copy._toNode          = toIter->second;
+            copy._graphID         = _nextWireGraphID++;
+            _listWire.push_back( std::move( copy ) );
         }
         return listNew;
     }
@@ -509,14 +536,18 @@ namespace sw::editor
         exportDef( def, context );
         ValidationContext circuitIssues;
         (void)Gimmick::validate( def, *_pRegistry, circuitIssues );
+        NameHashIndex<uint32> graphIDIndex;
+        // 뒤에서부터 넣어 겹친 id 는 첫 노드가 남는다. 해시 충돌은 `Gimmick::validate` 가 이미 문제로 적었다.
+        for ( size_t index = _listNode.size(); index > 0; --index )
+        {
+            const GimmickGraphNode& node = _listNode[index - 1];
+            (void)graphIDIndex.assign( node._id.view(), node._id.getHash(), node._graphID );
+        }
         for ( const ValidationIssue& issue : circuitIssues.getIssues() )
         {
             // 회로 검증은 노드 id 의 해시를 출처로 적는다(0 은 회로 전체) — 그래프 번호로 바꾼다.
-            const GimmickGraphNode* pNode       = issue._sourceID != 0 ? VectorUtil::findIf( _listNode, [&issue]( const GimmickGraphNode& node )
-                  { return node._id.getHash() == issue._sourceID; } )
-                                                                       : nullptr;
-            const uint32            nodeGraphID = pNode != nullptr ? pNode->_graphID : kNoGraphID;
-            GimmickGraphEditModelInternal::addIssue( context, nodeGraphID, issue._message );
+            const uint32* pGraphID = issue._sourceID != 0 ? graphIDIndex.find( static_cast<uint32>( issue._sourceID ) ) : nullptr;
+            GimmickGraphEditModelInternal::addIssue( context, pGraphID != nullptr ? *pGraphID : kNoGraphID, issue._message );
         }
         for ( const GimmickWireDesc& orphan : _listOrphanWire )
         {

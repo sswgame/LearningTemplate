@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -150,17 +151,21 @@ namespace sw::editor
 
     private:
         /** @brief 정의로 옮깁니다. 매개변수 글이 깨진 노드는 @p context 에 그 노드 번호로 적는다. */
-        void   exportDef( GimmickDef& outDef, ValidationContext& context ) const;
-        string makeUniqueID( const hashed_string& kind ) const;
-        string makePortReference( const GimmickGraphNode& node, string_view port ) const;
+        void exportDef( GimmickDef& outDef, ValidationContext& context ) const;
+        /** @brief 지금 노드들의 이름입니다. */
+        unordered_set<hashed_string> collectNodeIDs() const;
+        /** @brief @p uniqueUsed 에 없는 `<종류>_<n>` 이름입니다. */
+        hashed_string makeUniqueID( const hashed_string& kind, const unordered_set<hashed_string>& uniqueUsed ) const;
+        string        makePortReference( const GimmickGraphNode& node, string_view port ) const;
 
     private:
         const GimmickNodeRegistry* _pRegistry;
-        vector<GimmickGraphNode>   _listNode;
-        vector<GimmickGraphWire>   _listWire;
-        vector<GimmickWireDesc>    _listOrphanWire;
-        vector<GraphCommentBox>    _listComment;
-        uint32                     _nextNodeGraphID;
-        uint32                     _nextWireGraphID;
+        // 두 목록은 늘 `_graphID` 오름차순이다(번호는 늘기만 하고, 끝에 더하고, 지울 때 순서를 지킨다) — 번호 찾기가 이분 탐색한다.
+        vector<GimmickGraphNode> _listNode;
+        vector<GimmickGraphWire> _listWire;
+        vector<GimmickWireDesc>  _listOrphanWire;
+        vector<GraphCommentBox>  _listComment;
+        uint32                   _nextNodeGraphID;
+        uint32                   _nextWireGraphID;
     };
 } // namespace sw::editor
