@@ -196,7 +196,7 @@ namespace sw
             if ( bucketIt == _mapBucket.end() )
                 return;
 
-            auto& listEntry = bucketIt->second;
+            vector<CellEntry>& listEntry = bucketIt->second;
             SpatialHashGrid2DInternal::removeEntry( listEntry, handle );
             if ( listEntry.empty() )
                 _mapBucket.erase( bucketIt );

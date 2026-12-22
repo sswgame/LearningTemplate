@@ -72,7 +72,7 @@ namespace sw
             if ( list.size() > N )
                 SW_LOW_LEVEL_FATAL( "sw::array of %zu elements got %zu initializers", static_cast<size_t>( N ), list.size() );
             size_t index{ 0 };
-            for ( const auto& item : list )
+            for ( const T& item : list )
             {
                 if ( index < N )
                     _elems[index++] = item;

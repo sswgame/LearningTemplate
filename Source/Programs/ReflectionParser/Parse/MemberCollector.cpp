@@ -658,8 +658,8 @@ namespace sw
         }
 
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTTypeBase", CursorReader::makeSourceSite( cursor ),
-                                "REFLECT type '%#' has %# base '%#'. A REFLECT type takes at most one non-virtual base: castTo "
-                                "reinterpret_casts along the reflected parent chain, so any other base gets the wrong address. "
+                                "REFLECT type '%#' has %# base '%#'. A REFLECT type takes at most one non-virtual base: reflected "
+                                "members are reached from the object address along the parent chain without pointer adjustment, so any other base gets the wrong address. "
                                 "Compose the extra behaviour as a component or member instead.",
                                 _pType->_fullyQualifiedName, bVirtualBase ? "a virtual" : "a second", baseFQN );
         _bHasError = SW_TRUE;

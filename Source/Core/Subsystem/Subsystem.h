@@ -86,7 +86,7 @@ namespace sw
     template <typename T>
     inline constexpr SubsystemModuleVisibility kModuleVisibilityOf<T, std::void_t<decltype( T::kModuleVisibility )>> = T::kModuleVisibility;
 
-    /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState.h`). */
+    /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState`). */
     enum class SubsystemSimulationStateKind : uint8
     {
         Carried,      ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)

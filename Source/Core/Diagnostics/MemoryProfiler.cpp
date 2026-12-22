@@ -431,7 +431,7 @@ namespace sw
 
                 const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
                 ScopedLock<mutex>                                  lock{ _stackMapMutex };
-                auto&                                              info = _mapCallStackStats[outHash];
+                CallStackAllocationStats&                          info = _mapCallStackStats[outHash];
                 if ( info._stack._frameCount == 0 )
                     info._stack = stack;
                 info._currentBytes += size;

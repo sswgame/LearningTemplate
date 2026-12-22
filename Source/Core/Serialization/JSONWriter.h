@@ -3,7 +3,7 @@
  * @brief JSON 을 앞에서부터 차례로 쓰는 쓰기기입니다. 트리를 만들지 않고 문자열 버퍼나 고정 버퍼에 바로 씁니다.
  * @details 문자열 값과 키는 늘 이스케이프되고, 쉼표 · 콜론 · 괄호는 쓰기기가 놓는다 — 부르는 쪽은 JSON 글을 이어 붙이지 않는다.
  *          트리를 고쳐 가며 만들 때는 `JSONDocument`, 크기가 큰 출력(트레이스)이나 할당이 없어야 하는 출력(행 감시 보고)은 이것을 쓴다.
- *          Core 에 둔다. 단위 테스트 실행기(`TestRunner`)도 테스트 보고(`TestReport`)를 이것으로 쓴다.
+ *          Core 에 둔다. 단위 테스트 실행기(`TestRunner`)도 테스트 보고(`TestReportWriter`)를 이것으로 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -17,7 +17,7 @@ namespace sw
     /**
      * @class JSONText
      * @brief `JSONWriter::finish` 가 돌려주는 다 쓴 JSON 글입니다. 쓰기기만 만들 수 있다.
-     * @details JSON 을 받아 서명하거나 보내는 API(`JSONWebToken::makeSigned`)가 `string_view` 대신 이것을 받으면 이어 붙인 글이 들어올 자리가 없다.
+     * @details JSON 을 받아 서명하거나 보내는 API(`JWTUtil::makeSigned`)가 `string_view` 대신 이것을 받으면 이어 붙인 글이 들어올 자리가 없다.
      */
     class JSONText
     {
