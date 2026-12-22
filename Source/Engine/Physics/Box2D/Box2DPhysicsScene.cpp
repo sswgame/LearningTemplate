@@ -428,14 +428,7 @@ namespace sw
         _bodies.forEachHandle( [&]( SlotHandle slot, const BodyRecord& )
         { IPhysicsDebugRenderer::drawBody( renderer, *this, PhysicsBodyHandle::fromSlot( slot ) ); } );
         _characters.forEachHandle( [&]( SlotHandle, const CharacterRecord& record )
-        {
-            PhysicsShapeDesc2D capsule;
-            capsule._type       = PhysicsShapeType2D::Capsule;
-            capsule._radius     = record._desc._radius;
-            capsule._halfHeight = record._desc._halfHeight;
-            const float2 center = record._state._position + float2{ 0.0f, record._desc._halfHeight + record._desc._radius };
-            IPhysicsDebugRenderer::drawShape2D( renderer, capsule, center, 0.0f, float4{ 0.9f, 0.4f, 1.0f, 1.0f } );
-        } );
+        { IPhysicsDebugRenderer::drawShape2D( renderer, makeInnerShape( record._desc ), record._state._position, 0.0f, float4{ 0.9f, 0.4f, 1.0f, 1.0f } ); } );
     }
 
     // --- 셰이프와 필터 ----------------------------------------------------------------------------------------------------
