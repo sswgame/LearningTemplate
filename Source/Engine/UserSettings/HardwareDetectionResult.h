@@ -26,7 +26,6 @@ namespace sw
         /// 이 플랫폼의 기본 RHI 백엔드가 주는 능력(정적 표 — 장치를 띄우기 전이라 `RHIAvailability::getStaticCapabilities`)입니다. 규칙이 bindless · 멀티 드로우 · GPU 컬링을 요구할 수 있다.
         RHICapabilities _rhiCapabilities{};
 
-        // 지금 기계의 사양을 읽습니다. */
         /** @brief 코어 수와 메모리를 읽습니다. 읽지 못한 필드는 0 입니다. 수 마이크로초가 걸립니다. */
         static HardwareDetectionResult probe();
     };
