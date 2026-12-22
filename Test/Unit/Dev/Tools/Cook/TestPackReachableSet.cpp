@@ -892,7 +892,7 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addBinary( files, "game/x/unit/models/unit.mesh" );
     Util::addBinary( files, "game/x/unit/models/wip/draft.mesh" );
-    Util::addText( files, source, "game/x/unit/models/unit/materials/body.material", R"(<MaterialDef name="body" _base="game/x/unit/materials/imported/aaaa.material"/>)" );
+    Util::addText( files, source, "game/x/unit/materials/unit/body.material", R"(<MaterialDef name="body" _base="game/x/unit/materials/imported/aaaa.material"/>)" );
     Util::addText( files, source, "game/x/unit/materials/imported/aaaa.material",
                    R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/imported/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
     Util::addBinary( files, "game/x/unit/textures/imported/rule/1111.dds" );
@@ -904,6 +904,7 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     PackAlwaysCookRule& models = gameX._listAlwaysCook.emplace_back();
     models._name               = "UnitModels_JoinedFromName";
     models._listPattern.push_back( "game/x/unit/models/**" );
+    models._listPattern.push_back( "game/x/unit/materials/unit/**" ); // 슬롯 머티리얼은 형식 폴더의 같은 상대 경로다
     models._listExcludePattern.push_back( "game/x/unit/models/wip/**" ); // 담기 패턴 안에서 뺀다
     SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, gameX ) );
 

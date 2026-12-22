@@ -187,10 +187,11 @@ def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -
             if not old_extension or not new_extension:
                 continue
             old_body, new_body = old_body[:-len(old_extension)], new_body[:-len(new_extension)]
-        rule = (old_body, new_body, True)   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
-        if rule not in list_rule:
-            list_rule.append(rule)
-    return list_rule
+        list_rule.append((old_body, new_body, True))   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
+        old_format, new_format = imported.make_format_folder(old_body), imported.make_format_folder(new_body)
+        if not is_folder and old_format and new_format:   # 폴더째 옮길 때는 산출물 표의 파일마다 규칙을 둔다(`plan_pair` — 형식 폴더에는 손 에셋도 있다)
+            list_rule.append((old_format, new_format, True))
+    return list(dict.fromkeys(list_rule))
 
 
 def rewrite_references(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int]:
@@ -293,6 +294,21 @@ def add_rules(plan: MovePlan, list_rule: list[tuple[str, str, bool]]) -> None:
     plan.list_rule = [(old, rules.find(new, new) or new, is_prefix) for old, new, is_prefix in plan.list_rule] + list_rule
 
 
+def list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_path: str, new_path: str) -> list[tuple[str, str]]:
+    """원본 폴더째 옮길 때 원본의 `.meta` @p old_path 가 형식 폴더에 둔 산출물의 (옛 id, 새 id). 원본 줄기 곁의 산출물은 짝 콘텐츠 폴더와 함께 가므로 뺀다."""
+    old_source, new_source = (find_asset_id(path.removesuffix(META_EXTENSION)) or "" for path in (old_path, new_path))
+    old_content = find_import_source_content_id(old_source)
+    if not old_path.endswith(META_EXTENSION) or not old_content or not find_import_source_content_id(new_source):
+        return []
+    meta = parse_meta((root / plan.tree.map_origin[old_path]).read_text(encoding="utf-8"))
+    list_result = []
+    for name, _ in meta[3] if meta else ():
+        old_output, new_output = make_output_id(old_source, name, config.list_imported), make_output_id(new_source, name, config.list_imported)
+        if old_output and new_output and not old_output.startswith(old_content.rsplit(".", 1)[0]) and make_source_disk_path(old_output) in plan.tree.map_origin:
+            list_result.append((old_output, new_output))
+    return list_result
+
+
 def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_id: str, resume: bool) -> None:
     """한 쌍을 가상 배치에 옮긴다. 옮길 수 없으면 까닭을 담은 ValueError."""
     tree = plan.tree
@@ -324,6 +340,9 @@ def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_
     if not resume:
         if is_folder:
             for path in tree.list_under(old_path):
+                for old_output, new_output in list_format_outputs(root, config, plan, path, new_path + path[len(old_path):]):
+                    tree.move(make_source_disk_path(old_output), make_source_disk_path(new_output))
+                    add_rules(plan, [(old_output, new_output, False)])
                 tree.move(path, new_path + path[len(old_path):])
         else:
             meta_path = old_path + META_EXTENSION

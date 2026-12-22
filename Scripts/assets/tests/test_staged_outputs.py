@@ -41,7 +41,7 @@ class StagedOutputTest(unittest.TestCase):
 
     def test_outputs_resolve_through_the_unstaged_source_meta(self) -> None:
         self.assertEqual(self.find_staged_problems({"Content/game/x/models/rock/rock.mesh": "mesh",                       # 표에 있는 산출물
-                                     "Content/game/x/models/rock/materials/a.material": "<Material/>"}), [])   # 표에 아직 없는 머리 없는 글 산출물
+                                     "Content/game/x/materials/rock/a.material": "<Material/>"}), [])   # 표에 아직 없는 머리 없는 글 산출물
 
     def test_outputs_without_sources_are_still_caught(self) -> None:
         self.assertEqual(len(self.find_staged_problems({"Content/game/x/models/lost/lost.mesh": "mesh"})), 1)

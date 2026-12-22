@@ -649,7 +649,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#.material", fileStem );
-        return sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        return ModelImporter::makeImportedMaterialFolder( sideFolder ).join( fileNameBuilder.view() );
     }
 
     string ModelImportMaterial::findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem )

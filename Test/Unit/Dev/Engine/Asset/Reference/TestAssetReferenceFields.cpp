@@ -162,8 +162,8 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
     SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/rogue.mesh" ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
     // 산출물과 손 머티리얼은 id 로 갈리지 않는다 — 부르는 쪽이 이름 판정과 디스크 정체성(`isImportOutput`)을 함께 묻는다
-    SW_EXPECT_TRUE( params.isReferrer( "common/models/kaykit/knight/materials/a.material" ) );
-    SW_EXPECT_TRUE( params.isGeneratedReferrerName( "common/models/kaykit/knight/materials/a.material" ) );
+    SW_EXPECT_TRUE( params.isReferrer( "common/materials/kaykit/knight/a.material" ) );
+    SW_EXPECT_TRUE( params.isGeneratedReferrerName( "common/materials/kaykit/knight/a.material" ) );
     SW_EXPECT_FALSE( params.isGeneratedReferrerName( "game/x/maps/a.scene.xml" ) );
     SW_EXPECT_TRUE( params.isReferrer( "game/x/maps/a.scene.xml" ) );
     SW_EXPECT_FALSE( params.isReferrer( "game/x/redirects.xml" ) ); // 리다이렉트 표는 옛 id 를 적는다 — 참조가 아니다
@@ -248,6 +248,8 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     const string                            mesh     = join( "/models/stone" ); // 산출물은 원본과 같은 콘텐츠 경로다
     SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
+    const string material = join( "/materials/stone" ); // 머티리얼은 형식 폴더의 같은 상대 경로다
+    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
 }
 
 /**

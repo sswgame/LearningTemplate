@@ -895,11 +895,17 @@ namespace sw
                 newBody.remove_suffix( newExtension );
             }
             // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다. 두 줄이 같은 원본을 내면(`.vrm`) 같은 규칙이라 한 번만 둔다.
-            AssetReferenceRewriteRule rule{ AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ), true };
-            const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
-                           { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
-            if ( bNewRule )
-                listRule.push_back( std::move( rule ) );
+            const auto addRule = [&listRule]( string oldPrefix, string newPrefix )
+            {
+                AssetReferenceRewriteRule rule{ std::move( oldPrefix ), std::move( newPrefix ), true };
+                const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
+                               { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
+                if ( bNewRule )
+                    listRule.push_back( std::move( rule ) );
+            };
+            addRule( AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ) );
+            if ( bFolder == false ) // 폴더째면 형식 폴더의 손 에셋까지 접두에 걸린다 — 에디터는 파일마다 부른다(`collectFolderMoves`)
+                addRule( imported.makeFormatFolderID( oldBody ), imported.makeFormatFolderID( newBody ) );
         }
         return listRule;
     }

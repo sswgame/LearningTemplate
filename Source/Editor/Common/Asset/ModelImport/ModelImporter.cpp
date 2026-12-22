@@ -931,8 +931,12 @@ namespace sw::editor
                     return false; // 훑기가 이유를 남겼다
                 for ( const AbsolutePath& source : listSource )
                 {
-                    if ( ModelImportUtil::isSourceModel( source.str() ) )
-                        outUniqueFootprint.insert( EditorFileTransaction::makeFootprint( ModelImporter::makeImportedModelPath( *contentRoot, source ).str() ) );
+                    if ( ModelImportUtil::isSourceModel( source.str() ) == false )
+                        continue;
+                    const AbsolutePath nestedMesh = ModelImporter::makeImportedModelPath( *contentRoot, source );
+                    outUniqueFootprint.insert( EditorFileTransaction::makeFootprint( nestedMesh.str() ) );
+                    const AbsolutePath nestedMaterialFolder = ModelImporter::makeImportedMaterialFolder( ModelImporter::makeImportedSideFolder( nestedMesh ) );
+                    outUniqueFootprint.insert( PathText::normalizePath( nestedMaterialFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
                 }
                 return true;
             }
@@ -1216,8 +1220,19 @@ namespace sw::editor
         }
         // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
         unordered_set<string> uniqueNested;
-        bSetAside = bSetAside && ModelImporterInternal::collectNestedFootprints( outputPath, uniqueNested ) &&
-                    transaction.recordFill( makeImportedSideFolder( outputPath ), vector<string>( uniqueNested.begin(), uniqueNested.end() ) );
+        bSetAside                     = bSetAside && ModelImporterInternal::collectNestedFootprints( outputPath, uniqueNested );
+        const AbsolutePath sideFolder = makeImportedSideFolder( outputPath );
+        vector<string>     listKeep( uniqueNested.begin(), uniqueNested.end() );
+        bSetAside = bSetAside && transaction.recordFill( sideFolder, listKeep );
+        // 슬롯 머티리얼 폴더는 형식 폴더라 손 에셋이 섞일 수 있다 — 옮겨 두고도 남은 파일은 모두 지킨다.
+        const AbsolutePath   materialFolder = makeImportedMaterialFolder( sideFolder );
+        vector<AbsolutePath> listKept;
+        bSetAside = bSetAside && ( FileUtil::isFolder( materialFolder ) == false || EditorContentScan::collectFiles( materialFolder, "", listKept, ScanDepth::Recursive ) );
+        for ( const AbsolutePath& kept : listKept )
+        {
+            listKeep.push_back( EditorFileTransaction::makeFootprint( kept.str() ) );
+        }
+        bSetAside           = bSetAside && transaction.recordFill( materialFolder, std::move( listKeep ) );
         const bool bWritten = bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas );
         // 되돌리지 못한 것은 finish 가 알리고 저널이 남아 다음 기동이 다시 한다.
         return transaction.finish( bWritten ) == EditorFileTransaction::Finish::Committed;
@@ -1359,20 +1374,34 @@ namespace sw::editor
         return importedMeshPath.removeExtension();
     }
 
+    AbsolutePath ModelImporter::makeImportedMaterialFolder( const AbsolutePath& sideFolder )
+    {
+        const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sideFolder );
+        const string                 sideID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, sideFolder.str() ) : string{};
+        const string                 folderID    = sideID.empty() ? string{} : AssetIdentityRules::getProjectRules().makeFormatFolderID( sideID );
+        return folderID.empty() ? sideFolder.join( ModelImportUtil::kMaterialFolder ) : AssetPaths::joinContentPath( *contentRoot, folderID );
+    }
+
     bool ModelImporter::collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
     {
         outListPath.clear();
         const AbsolutePath sideFolder = makeImportedSideFolder( importedMeshPath );
-        if ( FileUtil::isFolder( sideFolder ) == false )
-            return true;
-        unordered_set<string> uniqueNested;
-        if ( FileUtil::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ) == false || ModelImporterInternal::collectNestedFootprints( importedMeshPath, uniqueNested ) == false )
-            return false; // 훑기가 이유를 남겼다
-        if ( uniqueNested.empty() == false )
+        if ( FileUtil::isFolder( sideFolder ) )
         {
-            VectorUtil::removeIf( outListPath, [&uniqueNested]( const AbsolutePath& path )
-            { return ModelImporterInternal::isInFootprint( path.str(), uniqueNested ); } );
+            unordered_set<string> uniqueNested;
+            if ( FileUtil::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ) == false || ModelImporterInternal::collectNestedFootprints( importedMeshPath, uniqueNested ) == false )
+                return false; // 훑기가 이유를 남겼다
+            if ( uniqueNested.empty() == false )
+            {
+                VectorUtil::removeIf( outListPath, [&uniqueNested]( const AbsolutePath& path )
+                { return ModelImporterInternal::isInFootprint( path.str(), uniqueNested ); } );
+            }
         }
+        // 슬롯 머티리얼은 폴더 직속뿐이다 — 하위 폴더는 옆 폴더 아래 다른 원본의 슬롯이다. 뿌리 밖 모델은 옆 폴더 안이라 위에서 모았다.
+        const AbsolutePath materialFolder = makeImportedMaterialFolder( sideFolder );
+        const bool         bSeparate      = PathText::isPathUnderRoot( sideFolder.str(), materialFolder.str(), RootInclusion::IncludeRoot ) == false && FileUtil::isFolder( materialFolder );
+        if ( bSeparate && EditorContentScan::collectFiles( materialFolder, ".material", outListPath, ScanDepth::TopOnly ) == false )
+            return false;
         VectorUtil::sort( outListPath );
         return true;
     }

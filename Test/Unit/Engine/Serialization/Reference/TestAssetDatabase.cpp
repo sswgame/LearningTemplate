@@ -28,7 +28,7 @@ namespace
             AssetIdentityRules rules;
             rules._listSkipPattern    = { "*.md", "*/imported/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
             rules._listImportedFolder = {
-                AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
+                AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true, false, ".material", "materials"},
                 AssetImportedFolder{"textures",         { ".png" },                                { ".dds" }, false},
                 AssetImportedFolder{   "voice", { ".wav", ".ogg" },                        { ".visemes.xml" }, false, true},
             };
@@ -173,7 +173,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
             { makeID( "raw/", ".glb" ), {} },
             { makeID( "raw/", ".glb.meta" ), AssetMeta::makeText( makeID( "raw/", ".glb" ), source, {}, listOutput ) },
             { makeID( "", ".mesh" ), {} },
-            { makeID( "", "/materials/mi_eyes.material" ), "<MaterialDef/>" },
+            { AssetPaths::makeAssetID( "common/materials", string( pStem ) + "/mi_eyes.material" ), "<MaterialDef/>" },
             { "common/materials/imported/00ff.material", "<MaterialDef/>" },
         };
         AssetDatabaseTestUtil::addAsset( listFile, makeID( "", "/mirrors.xml" ), mirror );
@@ -185,7 +185,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
     SW_EXPECT_TRUE( listIssue.empty() );
     SW_EXPECT_EQUAL( size_t{ 4 }, database.getCount() ); // 원본 · 산출물 둘 · 손으로 적은 표
     SW_EXPECT_EQUAL( string( "common/models/kaykit/knight.mesh" ), database.findPath( mesh ).value_or( string{} ) );
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/materials/mi_eyes.material" ), database.findPath( eyes ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/materials/kaykit/knight/mi_eyes.material" ), database.findPath( eyes ).value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "common/models/people/hero.mesh" ), moved.findPath( mesh ).value_or( string{} ) );
     SW_EXPECT_FALSE( database.findPath( AssetGUID::fromName( source, ".mesh" ) ).has_value() ); // 이름에서 짐작하지 않는다
     SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
@@ -707,12 +707,19 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     SW_EXPECT_EQUAL( string( "engine/textures/a.dds" ), rules.makeOutputID( "raw/engine/textures/a.png", ".dds" ).value_or( string{} ) );
     // 깊은 경로 · 대소문자: 가까운 조상부터, 산출물 이름은 원본 줄기 뒤의 나머지다
     listSource.clear();
-    rules.collectImportedSources( "Game/X/Models/People/Hero/materials/eyes.material", listSource );
+    rules.collectImportedSources( "Game/X/Materials/People/Hero/eyes.material", listSource );
     SW_REQUIRE_TRUE( listSource.empty() == false );
     SW_EXPECT_EQUAL( string( "raw/game/x/models/people/hero/materials/eyes.glb" ), listSource[0]._sourceID );
     SW_EXPECT_TRUE( std::any_of( listSource.begin(), listSource.end(), []( const AssetImportedSource& source )
     { return source._sourceID == "raw/game/x/models/people/hero.glb" && source._outputName == "/materials/eyes.material"; } ) );
-    SW_EXPECT_EQUAL( string( "game/x/models/people/hero/materials/eyes.material" ), rules.makeOutputID( "RAW/Game/X/Models/People/Hero.glb", "/materials/eyes.material" ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "game/x/materials/people/hero/eyes.material" ), rules.makeOutputID( "RAW/Game/X/Models/People/Hero.glb", "/materials/eyes.material" ).value_or( string{} ) );
+    // 모델 폴더 안의 `materials/` 는 산출물 자리가 아니다(형식 폴더 안에 형식 폴더를 두지 않는다)
+    listSource.clear();
+    rules.collectImportedSources( "game/x/models/people/hero/materials/eyes.material", listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
+    SW_EXPECT_EQUAL( string( "game/x/materials/people/hero" ), rules.makeFormatFolderID( "game/x/models/people/hero" ) );
+    SW_EXPECT_EQUAL( string( "game/x/materials" ), rules.makeFormatFolderID( "game/x/models" ) );
+    SW_EXPECT_TRUE( rules.makeFormatFolderID( "game/x/textures/people" ).empty() );
     // 원본 도메인 안은 산출물 자리가 아니다
     listSource.clear();
     rules.collectImportedSources( "raw/engine/textures/a.png", listSource );
@@ -902,7 +909,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsMatchTheirSource )
     const vector<string>     listSourceID{ "raw/x/models/crate.glb", "RAW/x/textures/brick.png", "common/voice/hello.wav" };
     const vector<string>     listOutputID{
         "x/models/crate.mesh",
-        "x/models/crate/materials/wood.material",
+        "x/materials/crate/wood.material",
         "x/textures/brick.dds",
         "common/voice/hello.visemes.xml",
         "x/models/barrel.mesh",  // 원본이 목록에 없다

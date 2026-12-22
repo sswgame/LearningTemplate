@@ -985,7 +985,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본이 사라진 결과를 지웁니다 — 임포터가 자기 결과라고 답한 파일(`collectImportedFiles`)만 지우고, 비게 된 옆 폴더를 거둡니다. 못 지우면 문제로 남깁니다.
+             * @brief 원본이 사라진 결과를 지웁니다 — 임포터가 자기 결과라고 답한 파일(`collectImportedFiles`)만 지우고, 비게 된 결과 폴더를 거둡니다. 못 지우면 문제로 남깁니다.
              * @details 이름이 같다고 옆 폴더를 통째로 지우지 않는다 — 텍스처처럼 옆 폴더를 만들지 않는 종류의 같은 이름 폴더(`textures/rock/`)에는 커밋한 파일이 있을 수 있다.
              *          공유 저장소 파일은 다른 원본도 쓰므로 두고(`ImportedAssetStore::removeUnreferenced` 가 거둔다), 옆 폴더 아래에 남은 원본의 결과 자리가 있으면
              *          (@p uniqueLiveAncestor — 남은 자리의 조상 `collectFootprintAncestors`) 옆 폴더 안은 두고 나머지만 지운다.
@@ -1022,14 +1022,26 @@ namespace sw::editor
                     inoutSummary._listProblem.push_back( problemBuilder.toString() );
                 }
 
-                vector<AbsolutePath> listRemaining;
-                const bool           bSideFolder = FileUtil::isFolder( sideFolder );
-                const bool           bSideEmpty  = bSideFolder && EditorContentScan::collectFiles( sideFolder, "", listRemaining, ScanDepth::Recursive ) && listRemaining.empty();
-                if ( bSideEmpty && FileUtil::removeFolder( sideFolder ).has_value() == false )
+                // 결과 파일의 폴더는 옆 폴더 밖에도 있다(모델의 슬롯 머티리얼 폴더). 결과 자리의 폴더 자신은 다른 원본과 함께 쓰므로 두고 본다.
+                vector<AbsolutePath> listEmptied{ sideFolder };
+                for ( const AbsolutePath& result : listStaleResult )
                 {
-                    StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "%#: 원본이 사라진 결과의 옆 폴더를 지우지 못했습니다", sideFolder.str() );
-                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
+                    const AbsolutePath parent = result.getParent();
+                    const bool         bKnown = PathText::isPathUnderRoot( sideFolder.str(), parent.str(), RootInclusion::IncludeRoot ) || parent == importedPath.getParent();
+                    if ( bKnown == false )
+                        (void)VectorUtil::addUnique( listEmptied, parent );
+                }
+                for ( const AbsolutePath& folder : listEmptied )
+                {
+                    vector<AbsolutePath> listRemaining;
+                    const bool           bFolder = FileUtil::isFolder( folder );
+                    const bool           bEmpty  = bFolder && EditorContentScan::collectFiles( folder, "", listRemaining, ScanDepth::Recursive ) && listRemaining.empty();
+                    if ( bEmpty && FileUtil::removeFolder( folder ).has_value() == false )
+                    {
+                        StringBuilder<constant::buffer::kMax512> problemBuilder;
+                        problemBuilder.appendFormat( "%#: 원본이 사라진 결과의 폴더를 지우지 못했습니다", folder.str() );
+                        inoutSummary._listProblem.push_back( problemBuilder.toString() );
+                    }
                 }
                 SW_LOG_INFO_ID( "AssetImportDigest.RemovedOrphanedResult", "Removed '%#' - its source is gone", importedPath.str() );
             }

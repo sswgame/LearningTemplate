@@ -255,8 +255,10 @@ namespace sw::editor
         static AbsolutePath makeImportedModelPath( const AbsolutePath& contentRoot, const AbsolutePath& rawModelPath );
         /** @brief 임포트된 메시 경로의 옆 폴더를 만듭니다(`<x>/models/<y>.mesh` → `<x>/models/<y>`). 스킨드 모델의 나머지 출력이 이 폴더에 들어갑니다. */
         static AbsolutePath makeImportedSideFolder( const AbsolutePath& importedMeshPath );
+        /** @brief 옆 폴더 @p sideFolder(`<x>/models/<y>`)의 슬롯 머티리얼 폴더(`<x>/materials/<y>`, `AssetIdentityRules::makeFormatFolderID`)입니다. 콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안 `materials/` 다. */
+        static AbsolutePath makeImportedMaterialFolder( const AbsolutePath& sideFolder );
         /**
-         * @brief 옆 폴더의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
+         * @brief 옆 폴더와 슬롯 머티리얼 폴더의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
          * @details 옆 폴더를 통째로 자기 것으로 보면 `<y>.glb` 만 다시 임포트할 때 `z` 의 결과를 지우고, `z` 를 임포트할 때마다 `<y>` 가 어긋난 것으로 보였다.
          * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
          */

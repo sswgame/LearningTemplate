@@ -187,7 +187,7 @@
             "_listIssue": [
                 {
                     "_kind": "duplicate",
-                    "_assetID": "game/x/models/rig/materials/skin.material",
+                    "_assetID": "game/x/materials/rig/skin.material",
                     "_otherAssetID": "game/x/prefabs/e.prefab.xml"
                 },
                 {

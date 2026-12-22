@@ -20,7 +20,7 @@ namespace
         {
             AssetIdentityRules rules;
             rules._listImportedFolder = {
-                AssetImportedFolder{  "models", { ".glb" }, { ".mesh", ".material" },  true},
+                AssetImportedFolder{  "models", { ".glb" }, { ".mesh", ".material" },  true, false, ".material", "materials"},
                 AssetImportedFolder{"textures", { ".png" },               { ".dds" }, false},
             };
             return rules;
@@ -58,7 +58,7 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
         Util::makeEntry( "raw/x/models/crate.glb" ),
         Util::makeEntry( "raw/x/models/notes.txt" ),
         Util::makeEntry( "x/models/crate.mesh" ),
-        Util::makeEntry( "x/models/crate/materials/wood.material" ),
+        Util::makeEntry( "x/materials/crate/wood.material" ),
         Util::makeEntry( "x/models/barrel.mesh" ), // 원본(barrel.glb)이 이 목록에 없다
     };
     EditorFolderListing::attachImportedOutputs( Util::makeRules(), listEntry );
@@ -70,7 +70,7 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
     SW_EXPECT_EQUAL( 2u, pSource->_subAssetCount );
     SW_EXPECT_TRUE( pSource->_ownerSourceID.empty() );
     const EditorFolderListingEntry* pMesh     = Util::find( listEntry, "x/models/crate.mesh" );
-    const EditorFolderListingEntry* pMaterial = Util::find( listEntry, "x/models/crate/materials/wood.material" );
+    const EditorFolderListingEntry* pMaterial = Util::find( listEntry, "x/materials/crate/wood.material" );
     SW_REQUIRE_TRUE( pMesh != nullptr && pMaterial != nullptr );
     SW_EXPECT_EQUAL( string{ "raw/x/models/crate.glb" }, pMesh->_ownerSourceID );
     SW_EXPECT_EQUAL( string{ "raw/x/models/crate.glb" }, pMaterial->_ownerSourceID );

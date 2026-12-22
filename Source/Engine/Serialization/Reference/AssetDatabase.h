@@ -43,7 +43,7 @@ namespace sw
     /**
      * @brief 임포트 원본 종류 하나입니다 — 원본 폴더 이름 · 원본 확장자 · 그 원본에서 나오는 산출물 접미사.
      * @details 산출물은 원본에서 만들어 원본의 콘텐츠 상대 경로를 그대로 따른 `Content/` 자리에 두고 커밋한다
-     *          (`raw/common/models/x.glb` → `common/models/x.mesh` · `common/models/x/…`). 이 폴더 이름은 보지 않는다.
+     *          (`raw/common/models/x.glb` → `common/models/x.mesh` · `common/models/x/…`). 한 접미사(모델의 `.material`)는 그 형식 폴더의 같은 상대 경로에 둔다(`common/materials/x/…`, `_formatFolder`).
      *          원본이 곧 런타임 에셋인 줄(음성)만 원본을 콘텐츠 트리에 두고 팩에 담는다(`_bPackedSource`). 언리얼은 원본 아트를 Content 밖에 두고, 유니티는 원본(.wav)이 곧 에셋이라 빌드에 든다.
      */
     REFLECT()
@@ -61,6 +61,24 @@ namespace sw
         bool _bGeneratedReferrers{ false }; ///< 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다. 임포터의 몫이다 NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         PROPERTY()
         bool _bPackedSource{ false }; ///< 원본이 원본 도메인(`raw/`)이 아니라 콘텐츠 트리의 `_folder` 에 있고 원본 확장자 파일을 팩에 담는다 NOLINT(sw-bool-flag): 위 칸과 같다(집합체)
+
+        PROPERTY()
+        string _formatFolderSuffix; ///< 이 접미사의 산출물은 원본 줄기 곁이 아니라 형식 폴더 `_formatFolder` 에 둔다(`.material`). 빈 글이면 모두 줄기 곁이다
+        PROPERTY()
+        string _formatFolder; ///< 그 형식 폴더 이름이자 산출물 이름의 첫 마디(`materials` — `/materials/x.material`)
+
+        /**
+         * @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a/b`)의 형식 폴더 쪽 자리(`common/materials/a/b`)입니다. 나누지 않는 줄이거나 `_folder` 아래가 아니면 빈 글입니다.
+         * @details 형식 폴더 안에 다른 형식 폴더를 두지 않는 규칙(FolderLayout 5)의 계산은 이 형식의 세 함수뿐이다(파이썬 `asset_guid.ImportedFolder`).
+         */
+        [[nodiscard]] string makeFormatFolderID( string_view sideFolderID ) const;
+        /** @brief 줄기 꼴 산출물 id(`common/models/a/materials/x.material`)를 놓는 자리(`common/materials/a/x.material`)로 바꿉니다. 형식 폴더로 나누지 않는 산출물은 그대로다. */
+        [[nodiscard]] string placeOutput( string_view sideID ) const;
+        /**
+         * @brief `placeOutput` 의 짝입니다 — 놓인 자리 @p outputID(파일이나 폴더)의 줄기 꼴을 돌려줍니다. 형식 폴더와 무관한 자리는 그대로다.
+         * @details 형식 폴더에 있어야 할 산출물이 줄기 곁(`models/a/materials/x.material`)에 있으면 산출물이 아니다(빈 글).
+         */
+        [[nodiscard]] string findSideOutput( string_view outputID ) const;
 
         /**
          * @brief 팩 포함 원본 폴더(`_bPackedSource`, `_folder` 구간 아래)의 파일 @p path 를 팩에서 빼면 true 입니다. 원본 확장자 파일과 그 산출물만 담고 나머지(장부 · 서술)는 뺀다.
@@ -89,7 +107,7 @@ namespace sw
     struct AssetImportedSource
     {
         string _sourceID;   ///< 원본 에셋 id(`raw/common/models/a/b.glb`, 팩 포함 줄은 `common/voice/a.wav`)
-        string _outputName; ///< 원본 안의 산출물 이름 — 산출물 id 에서 원본 줄기를 뺀 나머지(`.mesh` · `/materials/mi_eyes.material`)
+        string _outputName; ///< 원본 안의 산출물 이름 — 줄기 꼴 산출물 id 에서 원본 줄기를 뺀 나머지(`.mesh` · `/materials/mi_eyes.material`)
     };
 
     /**
@@ -188,6 +206,8 @@ namespace sw
          *          맞출 수 없는 id 면 빈 글입니다. 디스크 자리는 `AssetPaths::joinContentPath` 다.
          */
         [[nodiscard]] static string makeImportDigestID( string_view sourceFolderID, string_view digestFileName );
+        /** @brief 원본 줄기 폴더 @p sideFolderID 의 형식 폴더 쪽 자리입니다(`AssetImportedFolder::makeFormatFolderID` 를 내는 첫 줄). 없으면 빈 글입니다. */
+        [[nodiscard]] string makeFormatFolderID( string_view sideFolderID ) const;
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot(`<프로젝트>/Content`)의 원본 뿌리(`<프로젝트>/Content_Raw` — 이웃 폴더)입니다.
          * @details 프로세스의 뿌리와 같은 규칙이다(`AssetPaths::joinContentPath`). 테스트 · 도구처럼 뿌리를 받아 일하는 쪽(`AssetDatabase::scan` · `readIdentity`)이 쓴다.
@@ -199,13 +219,13 @@ namespace sw
         /**
          * @brief 산출물 자리 @p outputID 의 원본 후보를 가까운 것부터 @p outListSource 끝에 더합니다(있는지는 보지 않는다). 원본 도메인(`raw/`) 아래 id 면 더하지 않는다.
          * @details 원본은 산출물 자리와 같은 콘텐츠 경로의 어느 조상이다 — `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서로 본다
-         *          (옆 폴더 `a/clips` 도 `a.glb` 의 것). 그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 산출물이 아니다. 폴더는 접미사를 보지 않는다.
+         *          (옆 폴더 `a/clips` 도 `a.glb` 의 것). 형식 폴더의 산출물은 줄기 꼴로 되돌려 푼다(`x/materials/a/b/c.material` 은 `a/b.glb` 의 것, `AssetImportedFolder::findSideOutput`). 그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 산출물이 아니다. 폴더는 접미사를 보지 않는다.
          *          끊어진 참조 검사(`AssetReferenceFields`)와 산출물 정체성이 이 규칙 하나를 쓴다(파이썬 `asset_guid.py` 의 `iterate_imported_sources`).
          */
         void collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const;
         /**
          * @brief 원본 @p sourceID 와 그 `.meta` 산출물 표의 이름 @p outputName 이 가리키는 산출물 자리입니다 — `collectImportedSources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사)이면 없음입니다.
-         * @details `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 자리가 바뀌어도 GUID(`AssetGUID::fromName( 원본, 이름 )`)는 같다.
+         * @details `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/materials/a/b/x.material`. 자리가 바뀌어도 GUID(`AssetGUID::fromName( 원본, 이름 )`)는 같다.
          *          산출물이 디스크에 없어도 된다(파이썬 `asset_guid.py` 의 `make_output_id`).
          */
         [[nodiscard]] optional<string> makeOutputID( string_view sourceID, string_view outputName ) const;
@@ -219,7 +239,7 @@ namespace sw
         void matchImportedOutputs( const vector<string>& listSourceID, const vector<string>& listOutputID, vector<size_t>& outListSourceIndex ) const;
         /**
          * @brief 원본 @p sourceID 의 산출물 id 를 디스크(@p contentRoot)에서 모아 @p outListOutputID 끝에 더합니다.
-         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래 파일 가운데 자기 정체성이 없는 것(`hasOwnIdentity`)만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
+         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래, 형식 폴더(`makeFormatFolderID`) 직속 파일 가운데 자기 정체성이 없는 것(`hasOwnIdentity`)만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
          */
         void collectImportedOutputs( const AbsolutePath& contentRoot, string_view sourceID, vector<string>& outListOutputID ) const;
         /** @brief 산출물 @p outputID 의 원본 가운데 디스크(@p contentRoot 기준)에 있는 첫 원본 id 입니다(`collectImportedSources` 순서). 산출물이 아니거나 원본이 없으면 빈 글입니다. */

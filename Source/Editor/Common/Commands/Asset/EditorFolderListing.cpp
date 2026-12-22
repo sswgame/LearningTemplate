@@ -72,12 +72,19 @@ namespace sw::editor
                 const string mirrorID = AssetIdentityRules::findImportSourceContentID( folderID );
                 if ( mirrorID.empty() )
                     return false; // 원본 뿌리 자신(`raw`)은 짝 폴더가 `Content/` 전체다
-                const AbsolutePath mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
+                const AssetIdentityRules& rules     = AssetIdentityRules::getProjectRules();
+                const AbsolutePath        mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
                 if ( FileUtil::isFolder( mirrorAbs ) == false )
                     return false;
+                // 형식 폴더로 나눈 산출물(모델 머티리얼)의 짝 폴더다. 직속만 볼 때는 원본 줄기 폴더(`materials/a/`)만 산출물이다.
+                const string       formatID  = rules.makeFormatFolderID( mirrorID );
+                const AbsolutePath formatAbs = formatID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), formatID );
+                const bool         bFormat   = formatAbs.empty() == false && FileUtil::isFolder( formatAbs );
 
                 vector<EditorContentFile> listOutput;
                 (void)EditorContentScan::collectListedFiles( mirrorAbs, fileDepth, listOutput, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
+                if ( bFormat && fileDepth == ScanDepth::Recursive )
+                    (void)EditorContentScan::collectListedFiles( formatAbs, fileDepth, listOutput, stopToken );
                 if ( fileDepth == ScanDepth::TopOnly )
                 {
                     vector<string> listOwnID;
@@ -90,11 +97,13 @@ namespace sw::editor
                     vector<string>       listOutputFolderID;
                     vector<size_t>       listOwnerIndex;
                     (void)EditorContentScan::collectFolders( mirrorAbs, listOutputFolder, ScanDepth::TopOnly );
+                    if ( bFormat )
+                        (void)EditorContentScan::collectFolders( formatAbs, listOutputFolder, ScanDepth::TopOnly );
                     for ( const AbsolutePath& outputFolder : listOutputFolder )
                     {
                         listOutputFolderID.push_back( assetPaths.toAssetID( outputFolder ) );
                     }
-                    AssetIdentityRules::getProjectRules().matchImportedOutputs( listOwnID, listOutputFolderID, listOwnerIndex );
+                    rules.matchImportedOutputs( listOwnID, listOutputFolderID, listOwnerIndex );
                     for ( size_t index = 0; index < listOutputFolder.size(); ++index )
                     {
                         if ( listOwnerIndex[index] != AssetIdentityRules::kNoImportedSource )

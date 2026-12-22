@@ -161,6 +161,20 @@ class MoveAssetOutputTest(unittest.TestCase):
             self.assertTrue((root / "Content/game/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
             self.assertIn("stone.glb", (root / "Content_Raw/game/x/models/stone.glb.meta").read_text(encoding="utf-8"))
 
+    def test_a_moved_source_folder_takes_its_format_folder_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            meta = make_meta_text("raw/game/models/kit/rock.glb", "0123456789abcdef0123456789abcdef", outputs=((".mesh", "11111111111111111111111111111111"), ("/materials/moss.material", "22222222222222222222222222222222")))
+            write_files(root, {"Content_Raw/game/models/kit/rock.glb": "", "Content_Raw/game/models/kit/rock.glb.meta": meta, "Content/game/models/kit/rock.mesh": "",
+                               "Content/game/materials/kit/rock/moss.material": "", "Content/game/materials/kit/hand.material": ""})
+            config = load_config(get_project_root())
+            plan = make_plan(root, config, list_companion_pairs(root, [("game/models/kit", "game/models/set")], False), False)
+            apply_file_moves(root, plan.list_moved())
+            self.assertTrue((root / "Content/game/models/set/rock.mesh").is_file())
+            self.assertTrue((root / "Content/game/materials/set/rock/moss.material").is_file())
+            self.assertTrue((root / "Content/game/materials/kit/hand.material").is_file())   # 형식 폴더의 손 에셋은 그대로
+            self.assertIn(("game/materials/kit/rock/moss.material", "game/materials/set/rock/moss.material", False), plan.list_rule)
+
 
 def write_files(root: Path, map_text: dict[str, str]) -> None:
     for path, text in map_text.items():
