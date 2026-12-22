@@ -272,10 +272,9 @@ namespace sw
          */
         virtual CharacterState moveCharacter( PhysicsCharacterHandle character, const Vector& velocity, float32 deltaTime ) = 0;
         /**
-         * @brief 캐릭터 여럿을 한 번에 @p deltaTime 만큼 움직입니다. 칸마다 `moveCharacter` 와 같은 결과이고 차례도 목록 차례입니다(앞 캐릭터가 옮긴 뒤 다음이 본다).
-         *        결과는 `getCharacterState` 로 읽습니다. 없는 캐릭터의 칸은 건너뜁니다.
+         * @brief 캐릭터 여럿을 한 번에 @p deltaTime 만큼 움직입니다. 밀기 · 상태 확정은 목록 차례입니다. 결과는 `getCharacterState` 로 읽습니다. 없는 캐릭터의 칸은 건너뜁니다.
          * @details 씬이 스텝마다 캐릭터 이동을 모아 한 번 부른다(`ScenePhysicsSubsystem::queueCharacterMove`, 감사 S-8). 유니티 DOTS 캐릭터 컨트롤러 잡 · 언리얼 Mover 의
-         *          일괄 갱신 자리다. 구현이 레인으로 나눠 돌 수 있게 한 호출에 모은다(지금 구현은 차례로 돈다).
+         *          일괄 갱신 자리다. Jolt 는 청크로 나눠 병렬로 옮기므로 캐릭터끼리는 부르기 전 자리를 본다(`moveCharacter` 를 차례로 부른 것과 다르다). Box2D 는 차례로 돈다.
          */
         virtual void moveCharacters( span<const CharacterMove> listMove, float32 deltaTime ) = 0;
         /**

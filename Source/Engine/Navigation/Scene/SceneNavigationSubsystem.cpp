@@ -409,8 +409,7 @@ namespace sw
         // 표면이 없어 실패로 둔 종류는 나중에 온 표면(스트리밍 셀 · 스폰한 프리팹)이 맡으면 다시 마련한다(언리얼도 경계 볼륨이 들어오면 다시 짓는다).
         if ( _listFailedAgentType.empty() == false )
         {
-            const NavAgentTypeDef* pDefault    = getSettings().findAgentType( hashed_string{} );
-            const hashed_string    defaultName = pDefault != nullptr ? pDefault->_name : hashed_string{};
+            const hashed_string defaultName = getSettings().getDefaultAgentTypeName();
             (void)VectorUtil::removeIf( _listFailedAgentType, [pSurface, &defaultName]( const hashed_string& failed )
             { return pSurface->supportsAgentType( failed, defaultName ); } );
         }
@@ -574,9 +573,7 @@ namespace sw
 
     const NavMeshSurfaceComponent* SceneNavigationSubsystem::findSurface( const hashed_string& agentType )
     {
-        const NavMeshSettings& settings    = getSettings();
-        const NavAgentTypeDef* pDefault    = settings.findAgentType( hashed_string{} );
-        const hashed_string    defaultName = pDefault != nullptr ? pDefault->_name : hashed_string{};
+        const hashed_string defaultName = getSettings().getDefaultAgentTypeName();
         for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
         {
             if ( pSurface->isActiveInHierarchy() && pSurface->supportsAgentType( agentType, defaultName ) )
@@ -1376,8 +1373,8 @@ namespace sw
     {
         if ( _bCrowdUpdateLaunched == SW_FALSE )
             return;
+        waitCrowdUpdates(); // 워커를 기다린 시간(`GT.Navigation.waitCrowd`)은 아래 쓰기 구간에 넣지 않는다
         SW_PROFILE_SCOPE( "GT.Navigation.writeAgents" );
-        waitCrowdUpdates();
         _bCrowdUpdateLaunched = SW_FALSE;
         _listAgentTransformWrite.clear();
         _listWrittenAgent.clear();
