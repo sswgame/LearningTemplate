@@ -88,9 +88,8 @@ struct MaterialVaryings
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS ) && !defined( SW_PASS_MESH_OUTLINE )
     #define SW_MATERIAL_USES_TANGENT
 #endif
-#include "normal_map.hlsli"
-
 #include "material/material_shader.hlsli"
+#include "normal_map.hlsli"
 
 /** @brief MToon 의 linearstep — [a, b] 를 [0, 1] 로 옮기고 자른다. a == b 면 계단 하나다. */
 float linearStep( float lower, float upper, float value )

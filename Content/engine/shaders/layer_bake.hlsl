@@ -11,10 +11,9 @@
 #elif MATERIAL_TEXTURE_COUNT != 4
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 #include "skin_layer_composite.hlsli"
-
-#include "binding/binding.hlsli"
 
 static const float kLayerBakeSmearRange = SW_LAYER_BAKE_SMEAR_RANGE; // C++ TextureLayerBakeConstants::kSmearOffsetRange
 static const float kLayerBakeMinScale   = SW_LAYER_BAKE_MIN_SCALE;

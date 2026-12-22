@@ -47,9 +47,8 @@ SW_MATERIAL_END
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
-#include "normal_map.hlsli"
-
 #include "material/material_shader.hlsli"
+#include "normal_map.hlsli"
 // 젖음 · 흙의 값은 환경 · 지형 셰이더와 한 벌이다(SurfaceFunction::applyWetness · kDirtColor · kDirtRoughness) — 같은 비에 젖은 몸과 땅이 같은 정도로 어두워진다.
 #include "material/material_functions.hlsli"
 

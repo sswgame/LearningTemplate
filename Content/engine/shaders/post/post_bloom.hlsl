@@ -1,9 +1,8 @@
 #if defined( SW_PASS_COMPUTE )
     #define SW_RW_SLOT0_GL_FORMAT "rgba16f" // 출력(BloomBright) — GL 은 묶은 포맷과 선언이 같아야 한다
 #endif
-#include "fullscreen.hlsli"
-
 #include "binding/binding.hlsli"
+#include "fullscreen.hlsli"
 #include "post/post_bloom.hlsli"
 #if defined( SW_POST_FXAA )
     #include "post/post_fxaa.hlsli"

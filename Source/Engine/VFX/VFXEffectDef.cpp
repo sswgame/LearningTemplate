@@ -14,8 +14,9 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 
-#include "Foundation/Reflection/ReflectionValidation.h"
 #include "vfx/vfx_module_math.hlsli"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

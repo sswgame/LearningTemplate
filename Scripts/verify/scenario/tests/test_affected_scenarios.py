@@ -52,10 +52,6 @@ class ScenarioReachTest(unittest.TestCase):
         reference = collect_references("game/g/shaders/water.hlsl", '#include "post/tone.hlsli"\n#include "missing.hlsli"\n', CONTENT, {}, IMPORTED)
         self.assertEqual(reference, {"engine/shaders/post/tone.hlsli"})
 
-    def test_include_resolves_from_the_shader_root_of_a_domain(self) -> None:
-        reference = collect_references("game/g/shaders/water.hlsl", '#include "post/tone.hlsli"\n#include "missing.hlsli"\n', CONTENT, {}, IMPORTED)
-        self.assertEqual(reference, {"engine/shaders/post/tone.hlsli"})
-
     def test_changed_include_model_and_guid_target_reach_the_scenario(self) -> None:
         for changed in ("engine/shaders/light.hlsli", SOURCE, SOURCE + ".meta", "game/g/textures/wall.png"):
             list_reach = find_asset_reach([changed], REFERENCES)

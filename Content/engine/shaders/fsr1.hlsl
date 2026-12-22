@@ -19,10 +19,9 @@
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 #define SW_OWN_ROOT_CONSTANTS 1
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 #include "root_constant_blocks.hlsli"
-
-#include "binding/binding.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     FSRRootConstants g_Root;

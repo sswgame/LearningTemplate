@@ -14,10 +14,9 @@
 #elif MATERIAL_TEXTURE_COUNT != SW_CANVAS_TEXTURE_COUNT
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
+#include "binding/binding.hlsli"
 #include "canvas_quad.hlsli"
 #include "color_vision.hlsli"
-
-#include "binding/binding.hlsli"
 
 static const uint kCanvasQuadRect              = SW_CANVAS_QUAD_RECT;
 static const uint kCanvasQuadImage             = SW_CANVAS_QUAD_IMAGE;

@@ -11,9 +11,8 @@
 #ifndef SW_ENGINE_GERSTNER_HLSLI
 #define SW_ENGINE_GERSTNER_HLSLI
 
-#include "shader_shared.hlsli"
-
 #include "binding/binding_slots.hlsli"
+#include "shader_shared.hlsli"
 // 2π 는 shader_shared.hlsli 의 kPi 를 두 언어가 함께 쓴다. C++ 는 다리(HLSL 내장 함수 sin · cos · sqrt · max 의 C++ 판, sin · cos 는 결정적 MathUtil 판)가 shading_math.hlsli 를 읽는다.
 #if defined( __cplusplus )
     #include "Engine/Graphics/Lighting/ShadingMath.h"

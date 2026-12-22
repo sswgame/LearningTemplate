@@ -1,6 +1,5 @@
-#include "fullscreen.hlsli"
-
 #include "binding/binding.hlsli"
+#include "fullscreen.hlsli"
 #include "post/post_outline.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )

@@ -1,7 +1,6 @@
+#include "binding/binding.hlsli"
 #include "display_encode.hlsli"
 #include "fullscreen.hlsli"
-
-#include "binding/binding.hlsli"
 #include "post/post_grade.hlsli"
 #if defined( SW_POST_FXAA )
     #include "post/post_fxaa.hlsli"

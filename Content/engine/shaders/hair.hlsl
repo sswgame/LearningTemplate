@@ -51,7 +51,6 @@ SW_MATERIAL_END
     #define SW_MATERIAL_USES_TANGENT
 #endif
 #include "hair_shading.hlsli"
-
 #include "material/material_shader.hlsli"
 
 /** @brief 가닥 좌표 s(뿌리 0 → 끝 1)입니다. */

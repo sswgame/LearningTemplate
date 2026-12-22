@@ -25,7 +25,6 @@
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "batch_data.hlsli"
-
 #include "binding/binding_slots.hlsli"
 
 namespace sw

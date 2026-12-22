@@ -13,9 +13,8 @@
 #if defined( SW_PASS_COMPUTE )
     #define SW_RW_SLOT0_GL_FORMAT "rgba16f" // 출력(DepthOfFieldColor) — GL 은 묶은 포맷과 선언이 같아야 한다
 #endif
-#include "fullscreen.hlsli"
-
 #include "binding/binding.hlsli"
+#include "fullscreen.hlsli"
 
 static const uint  kTapCount      = 16u;
 static const uint  kInnerTapCount = 6u;

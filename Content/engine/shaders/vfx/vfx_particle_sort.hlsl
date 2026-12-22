@@ -1,5 +1,4 @@
 #include "common.hlsli"
-
 #include "vfx/vfx_args.hlsli"
 #include "vfx/vfx_simulate.hlsli"
 

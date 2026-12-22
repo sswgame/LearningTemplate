@@ -5,10 +5,9 @@
 // 깊이 사본은 RW 텍스처로 읽는다 — 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 샘플 텍스처를 못 읽는다(vfx_simulate.hlsl 의 깊이 충돌과 같다).
 // C++: HZBOcclusion::record — 프레임 처음(지난 장면 깊이), 깊이 프리패스 뒤(2 단계 가림), 화면 공간 반사 앞(이번 장면 깊이). 밉마다 UAV 배리어를 사이에 둔다.
 #define SW_RW_SLOT0_GL_FORMAT "r32f" // 슬롯 0 은 R32F 깊이 사본이다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
+#include "binding/binding.hlsli"
 #include "hzb.hlsli"
 #include "root_constant_blocks.hlsli"
-
-#include "binding/binding.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     HZBBuildRootConstants g_Root;

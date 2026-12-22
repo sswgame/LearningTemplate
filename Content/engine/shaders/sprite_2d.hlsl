@@ -30,9 +30,8 @@ struct MaterialVaryings
     float2 _frameUv : TEXCOORD8; // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
     float4 _tinted : TEXCOORD9;  // 정점 색 × 인스턴스 색
 };
-#include "sprite_common.hlsli"
-
 #include "material/material_shader.hlsli"
+#include "sprite_common.hlsli"
 
 MaterialVaryings computeMaterialVaryings( VertexContext context )
 {

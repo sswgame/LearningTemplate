@@ -52,7 +52,6 @@ static const float kReflectionHitThickness  = 0.5f;  // m — 걸음 길이가 �
 static const float kReflectionEdgeFade      = 0.1f;  // 화면 가장자리에서 반사가 옅어지는 폭(uv)
 #include "gerstner.hlsli"
 #include "mask_volume.hlsli"
-
 #include "scene/scene_refraction.hlsli"
 
 // water.material 의 프로퍼티와 같은 이름 · 타입이다.

@@ -1,6 +1,5 @@
 #include "batch_data.hlsli"
 #include "common.hlsli"
-
 #include "gpu/gpu_message.hlsli"
 
 /**

@@ -4,9 +4,8 @@
 // 빠른 물체의 흐림이 윤곽 밖 배경 위로 번지고, 서 있는 배경이 물체 위로 번지지 않는다. 카메라에 붙어 함께 움직이는 물체(1인칭 총)는 속도가 0 에 가까워 흐려지지 않는다.
 // 그리지 않은 픽셀(하늘, 깊이 1)은 속도 출력이 없어 깊이로 복원한 월드 위치를 지난 뷰-투영(g_PrevViewProj)으로 다시 투영한다(카메라 움직임 — 돌면 하늘이 흐려진다).
 // 끈 경우(사용자 설정 · 후처리를 끈 뷰 · 품질 미달 · 컷 · 카메라와 물체가 모두 서 있음)는 이 패스를 기록하지 않고 출력 이름이 원본을 가리킨다(RenderPassTraitFlag::kBypassesToSource).
-#include "fullscreen.hlsli"
-
 #include "binding/binding.hlsli"
+#include "fullscreen.hlsli"
 
 static const uint  kMotionBlurSampleCount = 8u;
 static const float kMaxBlurUV             = SW_MOTION_BLUR_MAX_UV; // 한 프레임 흐림 길이의 상한(화면 폭 비율) — motion_blur_tile_max.hlsl 과 같은 값

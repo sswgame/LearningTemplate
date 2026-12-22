@@ -17,7 +17,6 @@
 
 #include "hash.hlsli"
 #include "shader_shared.hlsli"
-
 #include "vfx/vfx_simulate.hlsli"
 
 #if defined( __cplusplus )

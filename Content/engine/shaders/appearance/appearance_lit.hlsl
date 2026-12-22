@@ -143,9 +143,8 @@ struct MaterialVaryings
     float3 _axisZ : TEXCOORD13;
 #endif
 };
-#include "normal_map.hlsli"
-
 #include "material/material_shader.hlsli"
+#include "normal_map.hlsli"
 #if defined( MATERIAL_REFRACTION )
     #include "scene/scene_refraction.hlsli"
 #endif

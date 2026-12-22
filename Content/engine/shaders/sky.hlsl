@@ -21,11 +21,10 @@
 // 볼륨 구름(g_SkyCloudColor.w = 2): 저해상도 패스(volumetric_clouds.hlsl)가 먼저 걸어 둔 결과(역할 SkyClouds)를 하늘 위에 얹는다. 패스가 돌지 않은 뷰는 구름이 없다.
 // 평면 구름(g_SkyCloudColor.w = 1): 눈 위 고정 고도의 평면(g_SkyCloudShape.y km)에 값 노이즈 fbm 을 놓고 바람으로 흘린다(시간 = g_SwMaterialTime). 레이마치 없음. 평면 위 점 = 눈 xz 를 원점으로 한 시선의 평면 교점이라
 //     구름은 카메라를 따라온다(하늘 상자와 같다). 해 쪽으로 한 걸음 옮긴 밀도로 그늘을 어림하고, 지평선 근처는 평면이 너무 멀어 지운다. 구름은 프로브 베이크에 보이지 않는다.
+#include "binding/binding.hlsli"
 #include "hash.hlsli"
 #include "sky_atmosphere.hlsli"
 #include "sky_atmosphere_math.hlsli"
-
-#include "binding/binding.hlsli"
 
 struct PSInput
 {

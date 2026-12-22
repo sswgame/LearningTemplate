@@ -1,6 +1,5 @@
 #include "canvas_quad.hlsli"
 #include "common.hlsli"
-
 #include "gpu/gpu_message.hlsli"
 #include "instance/instance_data.hlsli"
 

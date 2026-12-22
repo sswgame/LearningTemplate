@@ -78,10 +78,9 @@
 #define SW_ENGINE_BINDING_HLSLI
 
 #include "common.hlsli"
+#include "instance/instance_data.hlsli"
 #include "light_grid_common.hlsli"
 #include "octahedral.hlsli"
-
-#include "instance/instance_data.hlsli"
 
 // ------------------------------------------------------------------------------
 // 0-1) 이 헤더가 내놓는 함수의 묶음 — 선언만 둔다. 정의는 각 절에 있다(리소스 선언과 백엔드 분기 사이에 두어야 해서 밖에 정의한다).

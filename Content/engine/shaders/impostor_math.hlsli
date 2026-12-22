@@ -8,9 +8,8 @@
 #ifndef SW_ENGINE_IMPOSTORMATH_HLSLI
 #define SW_ENGINE_IMPOSTORMATH_HLSLI
 
-#include "shader_shared.hlsli"
-
 #include "binding/binding_slots.hlsli"
+#include "shader_shared.hlsli"
 
 #if defined( __cplusplus )
     #include "Engine/Graphics/Lighting/ShadingMath.h"

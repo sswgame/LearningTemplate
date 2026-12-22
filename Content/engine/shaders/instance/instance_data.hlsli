@@ -16,9 +16,8 @@
 #ifndef SW_ENGINE_INSTANCEDATA_HLSLI
 #define SW_ENGINE_INSTANCEDATA_HLSLI
 
-#include "shader_shared.hlsli"
-
 #include "binding/binding_slots.hlsli"
+#include "shader_shared.hlsli"
 
 #if defined( __cplusplus )
     #include "Core/Base/Constants.h"

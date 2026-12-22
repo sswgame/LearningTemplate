@@ -16,20 +16,20 @@
 #include "Core/Container/EnumArray.h"
 
 #include "batch_data.hlsli"
+#include "binding/binding_slots.hlsli"
 #include "canvas_quad.hlsli"
 #include "decal_data.hlsli"
+#include "instance/instance_data.hlsli"
 #include "lens_flare_sprite.hlsli"
 #include "light_data.hlsli"
 #include "local_fog_volume_data.hlsli"
 #include "root_constant_blocks.hlsli"
+#include "scene/scene_compute_params.hlsli"
+#include "vfx/vfx_simulate.hlsli"
 
 #include "sw/config/CookContract.gen.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-#include "binding/binding_slots.hlsli"
-#include "instance/instance_data.hlsli"
-#include "scene/scene_compute_params.hlsli"
-#include "vfx/vfx_simulate.hlsli"
 
 namespace sw
 {

@@ -1,3 +1,4 @@
+// shader-syntax-check: not-standalone — 진입점이 material_shader.hlsli 와 머티리얼 칸을 먼저 둔 뒤 include 한다
 /**
  * sprite_common.hlsli — 2D 스프라이트 셰이더 둘(sprite_2d.hlsl · sprite_2d_lit.hlsl)이 함께 쓰는 픽셀 스냅 훅 · 아틀라스 프레임 UV · 텍스처 읽기.
  *

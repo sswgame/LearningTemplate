@@ -1,9 +1,8 @@
 #define SW_RW_SLOT0_GL_FORMAT  "r32f" // 슬롯 0 은 R32F 깊이 히스토리다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
 #define SW_VFX_ARGS_READ_WRITE        // 간접 인자를 읽고 쓴다(vfx_args.hlsli)
+#include "binding/binding.hlsli"
 #include "curve_math.hlsli"
 #include "light_data.hlsli"
-
-#include "binding/binding.hlsli"
 #include "vfx/vfx_args.hlsli"
 #include "vfx/vfx_module_math.hlsli"
 #include "vfx/vfx_simulate.hlsli"

@@ -9,9 +9,8 @@
     uint  g_TrailColorHistoryIndex; \
     float g_TrailBlend;             \
     float g_GreenScale;
-#include "fullscreen.hlsli"
-
 #include "binding/binding.hlsli"
+#include "fullscreen.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
