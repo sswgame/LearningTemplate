@@ -1,3 +1,3 @@
 <MaterialDef formatVersion="0"
              name="mi_guns_batch2"
-             _base="common/shared_imports/materials/4f9bf84f857c5a80.material" />
+             _base="common/materials/imported/4f9bf84f857c5a80.material" />

@@ -1,3 +1,3 @@
 <MaterialDef formatVersion="0"
              name="mi_trim_furniture"
-             _base="common/shared_imports/materials/0ce2d03bd41cb3e9.material" />
+             _base="common/materials/imported/0ce2d03bd41cb3e9.material" />

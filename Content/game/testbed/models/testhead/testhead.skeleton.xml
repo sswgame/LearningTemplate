@@ -1,4 +1,4 @@
-<SkeletonVariant _base="game/testbed/shared_imports/skeletons/root_4bones_034f7e80535b67dd.skeleton.xml"
+<SkeletonVariant _base="game/testbed/rigs/imported/root_4bones_034f7e80535b67dd.skeleton.xml"
                  _pelvisBone=""
                  _bPartial="false">
 	<_listAddedBone />

@@ -6,7 +6,7 @@
     "*.stamp",
     "*.astc.dds",
     "*.etc2.dds",
-    "*/shared_imports/*"
+    "*/imported/*"
   ],
   "_listPackDomain": [
     "game",
