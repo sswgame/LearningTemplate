@@ -110,8 +110,8 @@ namespace sw
         , _bFillModeNonSolid{ SW_FALSE }
         , _bDepthClamp{ SW_FALSE }
         , _bIndependentBlend{ SW_FALSE }
-        , _bGeometryShader{ 0 }
-        , _bTessellationShader{ 0 }
+        , _bGeometryShader{ SW_FALSE }
+        , _bTessellationShader{ SW_FALSE }
         , _bSwapChainDirty{ SW_FALSE }
         , _bDepthHasStencil{ SW_FALSE }
         , _bSwapChainColorSpace{ SW_FALSE }

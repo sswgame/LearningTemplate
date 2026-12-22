@@ -219,7 +219,7 @@ namespace sw
             depth.stencilLoadOp     = depth.depthLoadOp; // 스텐실이 있는 형식은 두 칸을 다 적어야 한다(없는 형식에 적으면 검증 오류라 아래에서 지운다)
             depth.stencilStoreOp    = depth.depthStoreOp;
             depth.stencilClearValue = beginInfo._clearStencil;
-            const bool bHasStencil  = pDepth->_wgpuFormat == WGPUTextureFormat_Depth24PlusStencil8 || pDepth->_wgpuFormat == WGPUTextureFormat_Depth32FloatStencil8;
+            const bool bHasStencil  = WebGPURHIUtil::hasStencilAspect( pDepth->_wgpuFormat );
             if ( bHasStencil == false )
             {
                 depth.stencilLoadOp  = WGPULoadOp_Undefined;
