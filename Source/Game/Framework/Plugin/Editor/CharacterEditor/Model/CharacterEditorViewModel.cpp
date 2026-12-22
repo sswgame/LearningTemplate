@@ -60,6 +60,7 @@ namespace sw::editor
         , _bodyShapes{ stack, readInteraction }
         , _bodyProfiles{ stack, readInteraction }
         , _visuals{ stack, readInteraction }
+        , _arrBodyDataModel{ &_bodyShapes, &_bodyProfiles, &_visuals }
         , _bodyShapesOpenedAsset{}
         , _bodyProfilesOpenedAsset{}
         , _visualsOpenedAsset{}
@@ -107,16 +108,32 @@ namespace sw::editor
 
     uint32 CharacterEditorViewModel::getBodyDataSerializeMicros() const
     {
-        return MathUtil::max( _bodyShapes.getLastSerializeMicros(), MathUtil::max( _bodyProfiles.getLastSerializeMicros(), _visuals.getLastSerializeMicros() ) );
+        uint32 micros = 0;
+        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
+        {
+            micros = MathUtil::max( micros, pModel->getLastSerializeMicros() );
+        }
+        return micros;
+    }
+
+    bool CharacterEditorViewModel::isBodyDataUnsaved() const
+    {
+        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
+        {
+            if ( pModel->isUnsaved() )
+                return true;
+        }
+        return false;
     }
 
     void CharacterEditorViewModel::flushEdits()
     {
         _sockets.flushEdit();
         _appearance.flushEdit();
-        _bodyShapes.flushEdit();
-        _bodyProfiles.flushEdit();
-        _visuals.flushEdit();
+        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
+        {
+            pModel->flushEdit();
+        }
     }
 
     void CharacterEditorViewModel::ensurePackData()
@@ -289,7 +306,7 @@ namespace sw::editor
     {
         bool       bSaved          = true;
         const bool bProfileChanged = _bodyProfiles.isUnsaved() || _visuals.isUnsaved();
-        for ( BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
+        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
         {
             if ( pModel->isUnsaved() == false )
                 continue;
@@ -336,7 +353,7 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() )
             outListAssetID.push_back( string( _paths._socketPath.c_str() ) );
-        for ( const BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
+        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
         {
             if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )
                 outListAssetID.push_back( pModel->getDiskPath().str() );
@@ -347,7 +364,7 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
-        for ( BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
+        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
         {
             if ( pModel->revertToSaved() == false )
                 SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorBodyDataEdits", "Character Editor: the body data edits could not be discarded - %#", pModel->getError().c_str() );

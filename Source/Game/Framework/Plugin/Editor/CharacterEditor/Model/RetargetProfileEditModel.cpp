@@ -97,7 +97,7 @@ namespace sw::editor
         return name.empty() == false && VectorUtil::containsBy<&RetargetChain::_name>( listChain, name ) == false;
     }
 
-    bool RetargetProfileEditModel::makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText, RetargetChain& outChain )
+    optional<RetargetChain> RetargetProfileEditModel::makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText )
     {
         RetargetChain chain{};
         chain._name           = hashed_string( name );
@@ -105,9 +105,8 @@ namespace sw::editor
         chain._listTargetBone = parseNames( targetText );
         const bool bHasBones  = chain._listSourceBone.empty() == false && chain._listTargetBone.empty() == false;
         if ( canAddChain( listChain, chain._name ) == false || bHasBones == false )
-            return false;
-        outChain = std::move( chain );
-        return true;
+            return nullopt;
+        return chain;
     }
 
     bool RetargetProfileEditModel::renameChain( vector<RetargetChain>& inoutListChain, size_t chainIndex, const hashed_string& name )

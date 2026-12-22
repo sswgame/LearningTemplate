@@ -54,8 +54,8 @@ namespace sw::editor
         static string joinNames( const vector<hashed_string>& listName );
         /** @brief 새 사슬 이름으로 쓸 수 있으면 true 입니다. 비었거나 겹친 이름은 다시 읽을 때 오류입니다. */
         static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name );
-        /** @brief 이름과 두 본 목록 글로 새 사슬을 만듭니다. 이름을 쓸 수 없거나 한쪽 본 목록이 비면 false 입니다(빈 본 목록은 다시 읽을 때 오류입니다). */
-        [[nodiscard]] static bool makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText, RetargetChain& outChain );
+        /** @brief 이름과 두 본 목록 글로 새 사슬을 만듭니다. 이름을 쓸 수 없거나 한쪽 본 목록이 비면 비어 있습니다(빈 본 목록은 다시 읽을 때 오류입니다). */
+        static optional<RetargetChain> makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText );
         /** @brief 사슬 이름을 바꿉니다. 범위 밖이거나 쓸 수 없는 이름이면 false 이고 그대로입니다. */
         [[nodiscard]] static bool renameChain( vector<RetargetChain>& inoutListChain, size_t chainIndex, const hashed_string& name );
         /** @brief 목표 자세에 더할 수 있는 본이면 true 입니다. 이름이 비었거나 같은 본을 두 번 적으면 다시 읽을 때 오류입니다. */

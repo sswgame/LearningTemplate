@@ -91,12 +91,12 @@ SW_TEST_CASE( RetargetProfileEditTest, APoseBoneIsListedOnce )
 SW_TEST_CASE( RetargetProfileEditTest, AChainIsMadeOnlyWithBonesOnBothSides )
 {
     vector<RetargetChain> listChain;
-    RetargetChain         chain{};
-    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "", "thigh", chain ) );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh", " , ", chain ) );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "", "thigh", "thigh", chain ) );
-    SW_REQUIRE_TRUE( RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh, shin", "thigh", chain ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain._listSourceBone.size() ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "", "thigh" ).has_value() );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh", " , " ).has_value() );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "", "thigh", "thigh" ).has_value() );
+    const optional<RetargetChain> chain = RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh, shin", "thigh" );
+    SW_REQUIRE_TRUE( chain.has_value() );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain->_listSourceBone.size() ) );
 
     RetargetProfile profile = Util::makeProfile();
     profile.setSkeletonPaths( "a.skeleton.xml", "b.skeleton.xml" );

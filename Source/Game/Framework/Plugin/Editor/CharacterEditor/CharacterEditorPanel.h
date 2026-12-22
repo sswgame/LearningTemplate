@@ -127,7 +127,7 @@ namespace sw::editor
          */
         void syncDocumentDirty() override;
 
-        /** @brief "Don't Save" — 두 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라(프리셋 저장은 따로 누른다) 건드리지 않습니다. */
+        /** @brief "Don't Save" — 소켓과 몸 데이터 셋을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라(프리셋 저장은 따로 누른다) 건드리지 않습니다. */
         void revertDocument() override;
 
         /** @brief 소켓 파일(`*.sockets.xml`)만 문서로 받습니다. */

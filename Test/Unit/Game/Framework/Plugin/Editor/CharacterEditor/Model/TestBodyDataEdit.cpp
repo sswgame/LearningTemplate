@@ -2,6 +2,7 @@
 // 몸 표면 집기가 지금 포즈 · 부품 표면까지 보고 맞은 구간 · UV 를 고른다, 배치 층이 집은 UV 로 옮겨진다(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -313,6 +314,7 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
     BodySurfacePick::build( listVertex, {}, {}, listSkin, listPalette, float4x4::Identity, masked, listVertexMask );
     SW_REQUIRE_TRUE( masked._listPosition.size() == 4u );
     SW_EXPECT_NEAR( 3.0f, masked._listPosition[1]._x, 1e-4f );
+    SW_EXPECT_TRUE( MathUtil::abs( masked._listPosition[0]._x - 2.0f ) > 1e-4f ); // 마스크 0 인 정점은 스키닝한 자리(x 2)로 옮기지 않는다
 
     // 부품 표면 — 같은 사각형을 몸 앞(z = 1)에 단단하게 둔다.
     listSurface.emplace_back();
@@ -401,6 +403,38 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
     SW_EXPECT_TRUE( model.isUnsaved() );
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_FALSE( model.isUnsaved() );
+}
+
+/** @brief [CharacterEditorViewModelTest] 창의 "Don't Save"(`revert`)는 몸 데이터 셋의 편집을 모두 버린다 */
+SW_TEST_CASE( CharacterEditorViewModelTest, RevertDiscardsBodyDataEdits )
+{
+    AssetWriter              writer;
+    CommandStack             stack{ kTestLimit };
+    CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
+    BodyDataEditModel&       shapes   = model.getBodyShapesModel();
+    BodyDataEditModel&       profiles = model.getBodyProfilesModel();
+    BodyDataEditModel&       visuals  = model.getVisualsModel();
+    SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
+    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    SW_REQUIRE_TRUE( visuals.openText( R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body"><Section name="mi_cloth"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
+    const string openedShapes   = shapes.syncText();
+    const string openedProfiles = profiles.syncText();
+    const string openedVisuals  = visuals.syncText();
+
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
+    BodyCustomizationViewState::SectionRow row;
+    row._visual  = hashed_string( "suit" );
+    row._part    = hashed_string( "Body" );
+    row._section = hashed_string( "mi_cloth" );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSectionAlias( visuals, row, "cloth_main" ) );
+    SW_REQUIRE_TRUE( shapes.isUnsaved() && profiles.isUnsaved() && visuals.isUnsaved() );
+
+    model.revert();
+    SW_EXPECT_FALSE( model.isUnsaved() );
+    SW_EXPECT_EQUAL( openedShapes, shapes.syncText() );
+    SW_EXPECT_EQUAL( openedProfiles, profiles.syncText() );
+    SW_EXPECT_EQUAL( openedVisuals, visuals.syncText() );
 }
 
 SW_TEST_FILE_END()

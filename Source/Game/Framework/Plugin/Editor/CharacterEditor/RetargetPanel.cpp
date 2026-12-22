@@ -568,14 +568,13 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
         (void)EditorWidgets::drawTextField( "##NewChainTarget", _newChainTarget, EditorWidth::fill() );
         EditorWidgets::drawTooltip( kBoneListHint );
-        RetargetChain newChain{};
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
-        const bool bNewChainValid = RetargetProfileEditModel::makeChain( bEditing ? listEdit : listShown, _newChainName.c_str(), _newChainSource, _newChainTarget, newChain );
+        optional<RetargetChain> newChain = RetargetProfileEditModel::makeChain( bEditing ? listEdit : listShown, _newChainName.c_str(), _newChainSource, _newChainTarget );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bNewChainValid == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( newChain.has_value() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
             {
-                editList().push_back( std::move( newChain ) );
+                editList().push_back( std::move( *newChain ) );
                 _newChainSource.clear();
                 _newChainTarget.clear();
                 bChanged = true;
