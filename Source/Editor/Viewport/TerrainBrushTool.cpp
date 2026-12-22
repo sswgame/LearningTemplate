@@ -196,8 +196,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetToolActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const optional<int32> activeFrame = TerrainBrushViewModel::get().getLastActiveFrame();
-                outValue                          = activeFrame.has_value() && *activeFrame + 1 >= ImGui::GetFrameCount() ? 1.0 : 0.0;
+                outValue = EditorWidgets::isCurrentOrPreviousFrame( TerrainBrushViewModel::get().getLastActiveFrame() ) ? 1.0 : 0.0;
                 return true;
             }
         };

@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
@@ -24,8 +25,6 @@
 
 #include "Engine/Graphics/View/RenderViewMode.h"
 
-#include <imgui.h>
-
 namespace sw::editor
 {
     namespace
@@ -37,12 +36,6 @@ namespace sw::editor
             return pPanel != nullptr ? &pPanel->getViewportClient() : nullptr;
         }
 
-        /** @brief 마지막으로 그린 ImGui 프레임 @p frame 이 이번 프레임이거나 지난 프레임인지 확인합니다. 그린 적이 없으면 false 입니다. */
-        [[nodiscard]] bool wasDrawnRecently( const optional<int32>& frame )
-        {
-            return frame.has_value() && ImGui::GetFrameCount() - *frame <= 1;
-        }
-
         /** @brief 뷰포트 격자가 이번 프레임이나 지난 프레임에 그려졌는지 확인합니다. 그려지지 않았으면 격자 감시 값은 값을 내지 않습니다. 격자를 끈 뷰나 다른 탭이 해당합니다. */
         [[nodiscard]] const EditorGridStats* findRecentGridStats()
         {
@@ -50,7 +43,7 @@ namespace sw::editor
             if ( pClient == nullptr )
                 return nullptr;
             const EditorGridStats& stats = pClient->getGridStats();
-            return wasDrawnRecently( stats._frame ) ? &stats : nullptr;
+            return EditorWidgets::isCurrentOrPreviousFrame( stats._frame ) ? &stats : nullptr;
         }
 
         /** @brief 씬 뷰 클라이언트의 인자 없는 const 게터 @p TGetter 값입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
@@ -88,7 +81,7 @@ namespace sw::editor
             const EditorPlacementStats* pStats = findPlacementStats();
             if ( pStats == nullptr )
                 return false;
-            outValue = wasDrawnRecently( pStats->_ghostFrame ) ? 1.0 : 0.0;
+            outValue = EditorWidgets::isCurrentOrPreviousFrame( pStats->_ghostFrame ) ? 1.0 : 0.0;
             return true;
         }
 

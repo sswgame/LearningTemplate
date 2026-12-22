@@ -6,6 +6,7 @@
 
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
@@ -86,7 +87,7 @@ namespace sw::editor
 
     bool EditorViewportGizmo::isMouseOverDrawnGizmo() const
     {
-        const bool bDrawnLastFrame = _lastDrawFrame + 1 >= ImGui::GetFrameCount();
+        const bool bDrawnLastFrame = EditorWidgets::isCurrentOrPreviousFrame( _lastDrawFrame );
         return isDragging() || ( bDrawnLastFrame && ( ImGuizmo::IsOver() || ImGuizmo::IsUsing() ) );
     }
 
