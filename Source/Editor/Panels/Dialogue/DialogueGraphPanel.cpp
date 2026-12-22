@@ -123,7 +123,6 @@ namespace sw::editor
         ToolAssetLoadResult readGraph( string_view path, DialogueGraphAsset& outStaged ) const override;
         /** @brief 새 문서의 미리보기와 고른 노드를 비웁니다. */
         void onGraphApplied( string_view path ) noexcept override;
-        /** @brief 대화 그래프를 JSON 파일로 저장합니다. */
 
         /** @brief 지정한 타입의 노드를 특성 테이블의 기본값으로 추가하고 그 id 를 반환합니다. */
         uint32 addNode( DialogueAssetNodeKind type );
