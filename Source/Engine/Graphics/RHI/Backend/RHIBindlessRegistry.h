@@ -424,14 +424,6 @@ namespace sw
         TEntry get( RHIDescriptorIndex index ) const { return isLive( index ) ? _listSlot[index]._entry : TEntry{}; }
         /** @brief 칸 값이 바뀐 횟수입니다(넣기 · 다시 묶기 · 비우기마다 오른다). 같으면 그 사이 어느 번호도 다른 자원을 가리키게 되지 않았다 — 기록 쪽 메모가 이것으로 다시 풀지 정한다. */
         uint64 getChangeSerial() const { return _changeSerial; }
-        /** @brief 칸 수(산 칸 · 빈 칸 · 해제 대기 모두)입니다. 번호는 이보다 작다. */
-        uint32 getSlotCount() const { return static_cast<uint32>( _listSlot.size() ); }
-        /** @brief 버퍼 @p buffer 의 산 칸 수입니다. */
-        uint32 getBufferIndexCount( RHIBufferHandle buffer ) const { return countOwned( _mapBufferIndex, buffer ); }
-        /** @brief 산 칸 @p index 가 누구의 번호인가입니다(산 칸이 아니면 `Owned`). */
-        RHIBindlessLink getLink( RHIDescriptorIndex index ) const { return index < _listSlot.size() ? _listSlot[index]._link : RHIBindlessLink::Owned; }
-        /** @brief 텍스처 @p texture 의 산 칸 수입니다(빌린 칸은 세지 않는다). */
-        uint32 getTextureIndexCount( RHITextureHandle texture ) const { return countOwned( _mapTextureIndex, texture ); }
         /** @brief 주인 종류별 산 칸 수와 최고 수입니다. 장치가 `_bindlessMutex` 아래에서 읽어 프레임마다 카운터로 낸다(`IRHIDevice::reportResourceCounts`). */
         const RHIBindlessRegistryOccupancy& getOccupancy() const { return _occupancy; }
 
@@ -503,12 +495,6 @@ namespace sw
                 if ( release( index, reuse ) )
                     fnReleased( index );
             }
-        }
-        template <typename Handle>
-        static uint32 countOwned( const OwnerIndexMap<Handle>& map, Handle key )
-        {
-            const auto it = map.find( key );
-            return it == map.end() ? 0 : static_cast<uint32>( it->second.size() );
         }
 
     private:

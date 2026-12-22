@@ -216,12 +216,8 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     const RHIDescriptorIndex                textureA = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 0 }, RHITextureHandle{ 7 } } ); // 버퍼 7 과 값이 같은 텍스처 7
     const RHIDescriptorIndex                bufferB  = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 7 }, RHITextureHandle{ 0 } } );
     const RHIDescriptorIndex                bufferC  = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 7 }, RHITextureHandle{ 0 } } );
-    SW_EXPECT_EQUAL( 3u, registry.getBufferIndexCount( RHIBufferHandle{ 7 } ) );
-    SW_EXPECT_EQUAL( 1u, registry.getTextureIndexCount( RHITextureHandle{ 7 } ) );
-
     // 낱개 해제(unregister)는 주인 목록에서도 빠진다 — 뒤의 파괴가 같은 번호를 두 번 놓지 않는다.
     SW_EXPECT_TRUE( registry.release( bufferB, RHIBindlessReuse::AfterFence ) );
-    SW_EXPECT_EQUAL( 2u, registry.getBufferIndexCount( RHIBufferHandle{ 7 } ) );
 
     vector<RHIDescriptorIndex> listReleased;
     registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&listReleased]( RHIDescriptorIndex index )
@@ -231,7 +227,6 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     SW_EXPECT_FALSE( registry.isLive( bufferA ) );
     SW_EXPECT_FALSE( registry.isLive( bufferC ) );
     SW_EXPECT_TRUE( registry.isLive( textureA ) );
-    SW_EXPECT_EQUAL( 0u, registry.getBufferIndexCount( RHIBufferHandle{ 7 } ) );
 
     // 두 번째 파괴 · 모르는 주인 · 빈 핸들은 아무것도 놓지 않는다.
     uint32     extraCount{ 0 };
@@ -255,7 +250,8 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     SW_EXPECT_FALSE( registry.isLive( textureA ) );
 
     registry.clear();
-    SW_EXPECT_EQUAL( 0u, registry.getBufferIndexCount( RHIBufferHandle{ 8 } ) );
+    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 8 }, countExtra );
+    SW_EXPECT_EQUAL( 1u, extraCount ); // 비운 표의 주인 목록에는 남은 번호가 없다
 }
 
 /**
@@ -298,8 +294,6 @@ SW_TEST_CASE( RHIBindlessRegistryTest, RebindKeepsIndexAndMovesOwner )
     SW_EXPECT_TRUE( registry.rebind( index, RHITextureHandle{ 6 }, &previous ) );
     SW_EXPECT_EQUAL( RHITextureHandle{ 5 }, previous );
     SW_EXPECT_EQUAL( RHITextureHandle{ 6 }, registry.get( index ) );
-    SW_EXPECT_EQUAL( 0u, registry.getTextureIndexCount( RHITextureHandle{ 5 } ) );
-    SW_EXPECT_EQUAL( 1u, registry.getTextureIndexCount( RHITextureHandle{ 6 } ) );
 
     SW_EXPECT_FALSE( registry.rebind( index, RHITextureHandle{ 0 } ) );                            // 빈 값
     SW_EXPECT_FALSE( registry.rebind( RHIDescriptorIndex{ index + 1u }, RHITextureHandle{ 7 } ) ); // 산 칸이 아니다
@@ -335,8 +329,6 @@ SW_TEST_CASE( RHIBindlessRegistryTest, BorrowedIndexSurvivesTargetDestroy )
     RHIBindlessRegistry<RHITextureHandle, RHIBindlessTextureOwnerOf> registry;
     const RHIDescriptorIndex                                         index = registry.reserveIndex();
     SW_REQUIRE_TRUE( registry.assign( index, RHITextureHandle{ 5 }, RHIBindlessLink::Borrowed ) );
-    SW_EXPECT_TRUE( registry.getLink( index ) == RHIBindlessLink::Borrowed );
-    SW_EXPECT_EQUAL( 0u, registry.getTextureIndexCount( RHITextureHandle{ 5 } ) );
     uint32 releasedCount{ 0 };
     registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
@@ -344,10 +336,11 @@ SW_TEST_CASE( RHIBindlessRegistryTest, BorrowedIndexSurvivesTargetDestroy )
     SW_EXPECT_TRUE( registry.isLive( index ) );
 
     SW_REQUIRE_TRUE( registry.rebind( index, RHITextureHandle{ 6 } ) ); // 진짜 텍스처로 옮겨도 빌린 칸이다
-    SW_EXPECT_TRUE( registry.getLink( index ) == RHIBindlessLink::Borrowed );
-    SW_EXPECT_EQUAL( 0u, registry.getTextureIndexCount( RHITextureHandle{ 6 } ) );
+    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
+    { ++releasedCount; } );
+    SW_EXPECT_EQUAL( 0u, releasedCount );
+    SW_EXPECT_TRUE( registry.isLive( index ) );
     SW_EXPECT_TRUE( registry.release( index, RHIBindlessReuse::AfterFence ) );
-    SW_EXPECT_TRUE( registry.getLink( index ) == RHIBindlessLink::Owned ); // 비운 칸은 기본으로 돌아간다
 }
 
 /**
@@ -384,7 +377,6 @@ SW_TEST_CASE( RHIDescriptorRingMirrorTest, RewriteReachesEverySlotOnce )
         mirror.flushSlot( slot, [&listWritten]( RHIDescriptorIndex index )
         { listWritten.push_back( index ); } );
         SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listWritten.size() );
-        SW_EXPECT_EQUAL( 0u, mirror.getPendingCount( slot ) );
         // 다시 들어와도 쓸 것이 없다.
         uint32 secondCount{ 0 };
         mirror.flushSlot( slot, [&secondCount]( RHIDescriptorIndex )
@@ -668,7 +660,6 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, FillsStaleSlotsOnceAndForgets )
     const uint8             arrFirst[kSlotBytes] = { 1, 2, 3, 4, 5, 6, 7, 8 };
     shadow.write( RHIBufferHandle{ 7 }, 0, 0, arrFirst, kSlotBytes, writeSlot );
     SW_EXPECT_EQUAL( 1u, writeCount );
-    SW_EXPECT_EQUAL( 1u, shadow.getPendingBufferCount() );
 
     // 같은 칸으로 돌아와도(아직 다른 칸이 남았다) 다시 쓰지 않는다.
     shadow.fillSlot( 0, writeSlot );
@@ -683,7 +674,6 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, FillsStaleSlotsOnceAndForgets )
     {
         SW_EXPECT_TRUE( Memory::compare( arrSlot[slot], arrFirst, kSlotBytes ) == 0 );
     }
-    SW_EXPECT_EQUAL( 0u, shadow.getPendingBufferCount() );
 
     // 다 채운 뒤에는 링이 더 돌아도 아무것도 쓰지 않는다.
     shadow.fillSlot( 1, writeSlot );
@@ -698,7 +688,6 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, FillsStaleSlotsOnceAndForgets )
 
     // 부순 버퍼는 채우지 않는다.
     shadow.remove( RHIBufferHandle{ 7 } );
-    SW_EXPECT_EQUAL( 0u, shadow.getPendingBufferCount() );
     const uint32 writeCountBeforeRemove = writeCount;
     for ( uint32 slot = 0; slot < kSlotCount; ++slot )
     {
@@ -723,7 +712,6 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, EveryShardFillsAndRemoveRunsTheReleas
     {
         mirror.write( RHIBufferHandle{ index }, 0, 0, &value, sizeof( value ), writeSlot );
     }
-    SW_EXPECT_EQUAL( kBufferCount, mirror.getPendingBufferCount() );
     writeCount = 0;
     mirror.fillSlot( 1, writeSlot );
     SW_EXPECT_EQUAL( kBufferCount, writeCount );
@@ -731,9 +719,15 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, EveryShardFillsAndRemoveRunsTheReleas
     mirror.remove( RHIBufferHandle{ 17 }, [&releaseCount]()
     { ++releaseCount; } );
     SW_EXPECT_EQUAL( 1u, releaseCount );
-    SW_EXPECT_EQUAL( kBufferCount - 1u, mirror.getPendingBufferCount() );
+    writeCount = 0;
+    mirror.fillSlot( 2 % constant::render::kMaxFrameCountInFlight, writeSlot );
+    SW_EXPECT_EQUAL( kBufferCount - 1u, writeCount );
+
+    mirror.write( RHIBufferHandle{ 1 }, 0, 0, &value, sizeof( value ), writeSlot );
     mirror.clear();
-    SW_EXPECT_EQUAL( 0u, mirror.getPendingBufferCount() );
+    writeCount = 0;
+    mirror.fillSlot( 1, writeSlot );
+    SW_EXPECT_EQUAL( 0u, writeCount );
 }
 
 /**
@@ -744,22 +738,27 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, KeepsPageSlicesApart )
     constexpr uint32 kSlotCount = constant::render::kMaxFrameCountInFlight;
     constexpr uint32 kPageBytes = 512;
     uint8            arrSlot[kSlotCount][kPageBytes]{};
-    auto             writeSlot = [&arrSlot]( RHIBufferHandle, uint32 slot, uint32 offset, const void* pData, uint32 size )
-    { Memory::copy( arrSlot[slot] + offset, pData, size ); };
+    uint32           writeCount{ 0 };
+    auto             writeSlot = [&arrSlot, &writeCount]( RHIBufferHandle, uint32 slot, uint32 offset, const void* pData, uint32 size )
+    {
+        Memory::copy( arrSlot[slot] + offset, pData, size );
+        ++writeCount;
+    };
 
     RHIConstantBufferMirror shadow;
     const uint8             arrFirst[4]  = { 1, 2, 3, 4 };
     const uint8             arrSecond[4] = { 5, 6, 7, 8 };
     shadow.write( RHIBufferHandle{ 9 }, 0, 0, arrFirst, 4, writeSlot );
     shadow.write( RHIBufferHandle{ 9 }, 256, 0, arrSecond, 4, writeSlot );
-    SW_EXPECT_EQUAL( 2u, shadow.getPendingBufferCount() );
 
     shadow.fillSlot( 1 % kSlotCount, writeSlot );
     SW_EXPECT_TRUE( Memory::compare( arrSlot[1 % kSlotCount], arrFirst, 4 ) == 0 );
     SW_EXPECT_TRUE( Memory::compare( arrSlot[1 % kSlotCount] + 256, arrSecond, 4 ) == 0 );
 
     shadow.remove( RHIBufferHandle{ 9 } );
-    SW_EXPECT_EQUAL( 0u, shadow.getPendingBufferCount() );
+    writeCount = 0;
+    shadow.fillSlot( 2 % kSlotCount, writeSlot );
+    SW_EXPECT_EQUAL( 0u, writeCount );
 }
 
 /**

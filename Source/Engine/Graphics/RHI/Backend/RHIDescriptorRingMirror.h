@@ -56,9 +56,6 @@ namespace sw
             }
         }
 
-        /** @brief 슬롯 @p slot 에 남은 예약 수입니다. */
-        uint32 getPendingCount( uint32 slot ) const { return static_cast<uint32>( _arrPending[slot % constant::render::kMaxFrameCountInFlight].size() ); }
-
     private:
         array<vector<RHIDescriptorIndex>, constant::render::kMaxFrameCountInFlight> _arrPending;
     };

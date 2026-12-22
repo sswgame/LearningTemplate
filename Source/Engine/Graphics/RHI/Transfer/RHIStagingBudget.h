@@ -14,6 +14,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Graphics/RHI/Transfer/RHIStagingReservation.h"
+
 namespace sw
 {
     /**
@@ -24,10 +26,6 @@ namespace sw
     class SW_API RHIStagingBudget
     {
     public:
-        /// @brief 예산을 통째로 잡아야 하는 요청이 못 받은 뒤 새 작은 요청을 막는 시간의 기본값입니다(할당기의 `kSoloReservation` 도 이 값이다).
-        ///        측정값이 아니라 추정이다: 프레임마다 다시 내는 호출자(10 fps 이상)가 끊김 없이 예약을 이어 가고, 포기한 요청이 작은 요청을 막는 시간은 짧게 둔다.
-        static constexpr Duration kWholeReservation = Duration::fromMilliseconds( 250 );
-
         RHIStagingBudget();
 
         RHIStagingBudget( const RHIStagingBudget& )            = delete;
@@ -38,7 +36,7 @@ namespace sw
          * @param budgetBytes 복사 중인 스테이징 바이트 합의 상한입니다. 0 보다 커야 합니다.
          * @param wholeReservation 예산 전부를 잡아야 하는 요청이 못 받았을 때 새 작은 요청을 막는 시간입니다. 0 이면 예약하지 않습니다.
          */
-        void initialize( uint64 budgetBytes, Duration wholeReservation = kWholeReservation );
+        void initialize( uint64 budgetBytes, Duration wholeReservation = RHIStagingReservation::kDefaultDuration );
 
         /**
          * @brief @p requestBytes 를 예산에서 잡습니다. 예산보다 큰 요청은 예산 전부를 잡습니다.
@@ -57,9 +55,8 @@ namespace sw
         [[nodiscard]] uint64 getBudgetBytes() const { return _budgetBytes; }
 
     private:
-        atomic<uint64> _inFlightBytes;            ///< 복사 중인 스테이징 바이트의 합. `_budgetBytes` 를 넘지 않는다
-        atomic<int64>  _reservedUntilNanoseconds; ///< 이 시각(`MonotonicNanoseconds::count`) 전까지 예산을 통째로 잡지 않는 요청은 못 받는다. 0 이면 예약이 없다. 원자 비교 교환이라 정수로 든다
-        uint64         _budgetBytes;              ///< `initialize` 가 정한다. 그 뒤로 읽기만 한다
-        Duration       _wholeReservation;         ///< `initialize` 가 정한다. 그 뒤로 읽기만 한다
+        atomic<uint64>        _inFlightBytes; ///< 복사 중인 스테이징 바이트의 합. `_budgetBytes` 를 넘지 않는다
+        uint64                _budgetBytes;   ///< `initialize` 가 정한다. 그 뒤로 읽기만 한다
+        RHIStagingReservation _reservation;   ///< 예산을 통째로 잡아야 하는 요청이 못 받았을 때 작은 요청을 막는 예약(할당기와 같은 형식이다)
     };
 } // namespace sw

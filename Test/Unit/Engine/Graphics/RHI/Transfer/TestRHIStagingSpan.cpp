@@ -7,12 +7,22 @@
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <utility>
 
 SW_TEST_FILE_BEGIN( TestRHIStagingSpan )
 
 using namespace sw;
+
+namespace
+{
+    struct RHIStagingAllocatorTestAccess
+    {
+        /** @brief 아직 돌려받지 않은 구간 수입니다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). */
+        static uint32 getLiveCount( RHIStagingAllocator& allocator ) { return test::reflectedField<uint32>( allocator, "_liveCount" ); }
+    };
+} // namespace
 
 /**
  * @brief [RHIStagingSpanTest] 돌려주지 않은 구간은 소멸자가 돌려주고, 옮긴 구간은 한 번만 돌아간다
@@ -26,9 +36,9 @@ SW_TEST_CASE( RHIStagingSpanTest, DroppedSpanIsFreedAndMovedSpanFreesOnce )
         RHIStagingSpan span;
         SW_REQUIRE_TRUE( allocator.allocate( 512, 0, span ) == RHIStagingAllocateResult::Allocated );
         SW_EXPECT_TRUE( span.isValid() );
-        SW_EXPECT_EQUAL( 1u, allocator.getLiveCount() );
+        SW_EXPECT_EQUAL( 1u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
     }
-    SW_EXPECT_EQUAL( 0u, allocator.getLiveCount() );
+    SW_EXPECT_EQUAL( 0u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
 
     RHIStagingSpan first;
     SW_REQUIRE_TRUE( allocator.allocate( 512, 0, first ) == RHIStagingAllocateResult::Allocated );
@@ -37,7 +47,7 @@ SW_TEST_CASE( RHIStagingSpanTest, DroppedSpanIsFreedAndMovedSpanFreesOnce )
     SW_EXPECT_TRUE( moved.isValid() );
     allocator.free( std::move( moved ) );
     SW_EXPECT_FALSE( moved.isValid() ); // NOLINT(bugprone-use-after-move): 돌려준 뒤 비었는지가 테스트 대상이다
-    SW_EXPECT_EQUAL( 0u, allocator.getLiveCount() );
+    SW_EXPECT_EQUAL( 0u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
 }
 
 /**
@@ -54,11 +64,11 @@ SW_TEST_CASE( RHIStagingSpanTest, SubmittedSpanReturnsAfterTheWatermark )
         allocator.markSubmitted( std::move( span ), 7 );
         SW_EXPECT_FALSE( span.isValid() ); // NOLINT(bugprone-use-after-move): 넘긴 뒤 비었는지가 테스트 대상이다
     }
-    SW_EXPECT_EQUAL( 1u, allocator.getLiveCount() );
+    SW_EXPECT_EQUAL( 1u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
     allocator.freeCompleted( 6 );
-    SW_EXPECT_EQUAL( 1u, allocator.getLiveCount() );
+    SW_EXPECT_EQUAL( 1u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
     allocator.freeCompleted( 7 );
-    SW_EXPECT_EQUAL( 0u, allocator.getLiveCount() );
+    SW_EXPECT_EQUAL( 0u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
 }
 
 /**
@@ -77,9 +87,9 @@ SW_TEST_CASE( RHIStagingSpanTest, SpanFromAnEarlierGenerationIsDropped )
     SW_REQUIRE_TRUE( allocator.allocate( 256, 0, fresh ) == RHIStagingAllocateResult::Allocated );
     SW_EXPECT_EQUAL( stale.getOffsetBytes(), fresh.getOffsetBytes() );
     stale = RHIStagingSpan{};
-    SW_EXPECT_EQUAL( 1u, allocator.getLiveCount() );
+    SW_EXPECT_EQUAL( 1u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
     allocator.free( std::move( fresh ) );
-    SW_EXPECT_EQUAL( 0u, allocator.getLiveCount() );
+    SW_EXPECT_EQUAL( 0u, RHIStagingAllocatorTestAccess::getLiveCount( allocator ) );
 }
 
 SW_TEST_FILE_END()

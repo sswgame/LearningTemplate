@@ -259,6 +259,9 @@ namespace sw
         /**
          * @brief 영속 매핑한 전송 링 하나(업로드 또는 되읽기)와 그 단독 버퍼입니다. 두 방향이 같은 몸통을 쓴다(DX12 · Vulkan 의 `createStagingRing` 자리).
          * @details 업로드 구간은 전송 시리얼이 워터마크를 지나면, 되읽기 구간은 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아온다.
+         *          구간 할당 · 결과 옮기기는 `RHIStagingAllocator::allocateAndComplete` 한 곳을 DX12 · Vulkan 의 `RHIStagingRing` 과 같이 쓴다. `RHIStagingRing` 을 쓰지 않는 까닭은 단독 버퍼의 잠금뿐이다:
+         *          그쪽은 단독 버퍼를 `_soloMutex` 로 지키는데 GL 은 만들 때 컨텍스트를 빌리고 회수는 컨텍스트를 쥔 채 지우므로, 같은 잠금 순서로 묶으면 서로 기다린다.
+         *          GL 은 컨텍스트가 그 잠금을 대신한다(`deleteIdleSoloBuffer` · `attachSoloBuffer` 는 컨텍스트를 쥔 스레드만 부른다). 그래서 컨텍스트를 못 빌리면 `Busy`(링은 단독 버퍼를 못 만들면 `Rejected`)다.
          */
         struct OpenGLTransferRing
         {

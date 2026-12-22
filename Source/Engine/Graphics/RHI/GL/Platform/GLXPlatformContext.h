@@ -33,8 +33,10 @@ namespace sw
         void setSwapInterval( bool bVSync ) override;
 
         [[nodiscard]] void* createWindowSurface( const RHISwapChainDesc& desc ) override;
-        [[nodiscard]] bool  makeCurrentOnWindowSurface( void* pSurface ) override;
         void                presentWindowSurface( void* pSurface ) override;
+
+    protected:
+        [[nodiscard]] bool makeCurrentOnCreatedSurface( void* pSurface ) override;
 
     private:
         void*  _pDisplay;       ///< Display*

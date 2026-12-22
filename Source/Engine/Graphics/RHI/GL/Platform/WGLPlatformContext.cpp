@@ -244,10 +244,8 @@ namespace sw
         sw_delete( pWindow );
     }
 
-    bool WGLPlatformContext::makeCurrentOnWindowSurface( void* pSurface )
+    bool WGLPlatformContext::makeCurrentOnCreatedSurface( void* pSurface )
     {
-        if ( pSurface == nullptr )
-            return makeCurrent();
         const WGLWindowSurface* pWindow = static_cast<const WGLWindowSurface*>( pSurface );
         return _pRenderContext != nullptr && wglMakeCurrent( pWindow->_hDC, static_cast<HGLRC>( _pRenderContext ) ) != FALSE;
     }

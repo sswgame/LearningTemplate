@@ -15,13 +15,9 @@ namespace sw
     }
 
     RHIReleaseQueue::RHIReleaseQueue( RHIMemoryTracker& tracker )
-        : _listGPUEntry{}
-        , _listCompletionEntry{}
-        , _listReadyScratch{}
-        , _listCompletionScratch{}
-        , _spinLock{}
-        , _pTracker{ &tracker }
+        : RHIReleaseQueue{}
     {
+        _pTracker = &tracker;
     }
 
     RHIReleaseQueue::~RHIReleaseQueue()
