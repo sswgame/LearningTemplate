@@ -81,6 +81,8 @@ namespace sw
         bool isSkinned() const { return _listSkin.empty() == false && _listSkin.size() == _listPosition.size(); }
         /** @brief 배열 길이가 서로 맞고 인덱스가 정점 안을 가리키면 true 를 반환합니다. */
         bool isValid() const;
+        /** @brief 인덱스가 정점 안을 가리키고 모프 위치 델타가 정점 수와 같으면 true 입니다(정점 번호로 바로 읽어도 된다). 선택 배열의 길이는 보지 않습니다 — 맞지 않으면 없는 것으로 친다. */
+        bool hasValidVertexIndices() const;
         /** @brief 이름의 정점 그룹 번호입니다. 없으면 비어 있습니다(`kNoGroup` 은 정점마다 적는 표의 칸 값이다). */
         optional<uint16> findGroup( const hashed_string& name ) const;
         /** @brief 이름의 모프 대상입니다. 없으면 nullptr 입니다. */
