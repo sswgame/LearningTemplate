@@ -96,22 +96,14 @@ namespace sw
     {
         const CommandLineOption& option = registrar._option;
         SW_LOG_ASSERT( option._minValue <= option._maxValue, "A range needs Min <= Max: %#", option._pSpelling );
-        if ( ContainerUtil::find( _mapArgument, string_view{ option._pSpelling } ) != _mapArgument.end() )
-        {
-            SW_LOG_ASSERT( false, "%# is already in use", option._pSpelling );
+        if ( addArgument( { string_view{ option._pSpelling } }, registrar._valueSample ) == false )
             return;
-        }
 
-        ArgumentRecord argument{};
-        argument._valueSample    = registrar._valueSample;
+        ArgumentRecord& argument = _listArgument.back();
         argument._pSpelling      = option._pSpelling;
         argument._minValue       = option._minValue;
         argument._maxValue       = option._maxValue;
         argument._bUnattendedRun = option._runKind == CommandLineRunKind::Unattended ? SW_TRUE : SW_FALSE;
-
-        const uint32 newArgumentIndex = static_cast<uint32>( _listArgument.size() );
-        _listArgument.push_back( std::move( argument ) );
-        _mapArgument.emplace( string{ option._pSpelling }, newArgumentIndex );
     }
 
     CommandLineOptionRegistrar::CommandLineOptionRegistrar( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
@@ -183,21 +175,28 @@ namespace sw
     }
 
     // ============================================================================
-    // parse (UTF-8)
-    // 표준 C++ · Linux 의 UTF-8 argv 배열을 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다(`parseArguments`).
+    // parse
+    // 표준 C++ · Linux 의 UTF-8 argv 와 Windows(WinMain · wmain)의 UTF-16 argv 를 UTF-8 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다.
     // ============================================================================
     void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder )
+    {
+        parseArgv( argc, pPpArgv, baseFolder );
+    }
+
+    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder )
+    {
+        parseArgv( argc, pPpArgv, baseFolder );
+    }
+
+    template <typename TChar>
+    void CommandLine::parseArgv( const int32 argc, TChar* pPpArgv[], const AbsolutePath& baseFolder )
     {
         if ( argc < 2 || pPpArgv == nullptr )
             return;
 
         const size_t firstIndex = _listOriginalArgument.size();
         CommandLineInternal::appendOriginalArguments( _listOriginalArgument, argc, pPpArgv );
-        parseArguments( firstIndex, baseFolder );
-    }
 
-    void CommandLine::parseArguments( const size_t firstIndex, const AbsolutePath& baseFolder )
-    {
         // 응답 파일을 먼저 펼친다. 값이 다음 인자인 꼴(`--input <파일>`)은 펼친 뒤의 차례로 짝을 맞춘다(응답 파일 끝의 키가 다음 인자를 값으로 가져간다).
         vector<string> listArgument;
         for ( size_t index = firstIndex; index < _listOriginalArgument.size(); ++index )
@@ -302,20 +301,6 @@ namespace sw
             name.remove_prefix( 1 );
         }
         return name;
-    }
-
-    // ============================================================================
-    // parse (UTF-16, Windows)
-    // Windows(WinMain · wmain)의 UTF-16 argv 를 UTF-8 로 바꾼 뒤 파싱한다.
-    // ============================================================================
-    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder )
-    {
-        if ( argc < 2 || pPpArgv == nullptr )
-            return;
-
-        const size_t firstIndex = _listOriginalArgument.size();
-        CommandLineInternal::appendOriginalArguments( _listOriginalArgument, argc, pPpArgv );
-        parseArguments( firstIndex, baseFolder );
     }
 
     // ============================================================================

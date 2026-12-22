@@ -200,11 +200,8 @@ namespace sw
         /** @brief 인자 하나의 현재 값 · 저장 타입 견본 · 파싱 여부입니다. */
         struct ArgumentRecord
         {
-            /** @brief 목록 타입(`vector<string>` · `vector<CommandLineDiskPath>`)은 같은 인자를 되풀이해 적은 값을 적은 순서대로 모은다. 나머지는 마지막 값이 남는다. */
-            using Value = CommandLineValue;
-
-            Value                  _value;
-            Value                  _valueSample; ///< 저장 타입을 정하는 견본(표의 `valueSample`). 값은 읽지 않는다
+            CommandLineValue       _value;       ///< 목록 타입은 되풀이해 적은 값을 적은 순서대로 모으고, 나머지는 마지막 값이 남는다
+            CommandLineValue       _valueSample; ///< 저장 타입을 정하는 견본(표의 `valueSample`). 값은 읽지 않는다
             const utf8*            _pSpelling;   ///< 층이 등록한 인자(`CommandLineOption`)의 철자. 핵심 표 · `addArgument` 로 더한 인자는 nullptr
             int32                  _minValue;    ///< int32 인자가 받는 가장 작은 값(`kArrCommandLineArgumentRange` · `CommandLineOption`)
             int32                  _maxValue;    ///< int32 인자가 받는 가장 큰 값
@@ -434,9 +431,10 @@ namespace sw
          * @param listAlias 이 인자를 부르는 이름들. 하나라도 이미 쓰이고 있으면 아무것도 넣지 않습니다.
          * @param valueSample 저장 타입을 정하는 견본 값(값 자체는 쓰이지 않는다 — 주지 않은 인자는 `getArgument` 가 false). 목록 타입이면 되풀이한 값을 모은다.
          * @param valueForm 값을 다음 인자로도 받는지입니다. bool 인자는 다음 인자를 값으로 가져가지 않는다.
+         * @return 넣었으면 true 이고 그 항목은 `_listArgument` 의 끝이다
          */
         template <typename T>
-        void addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, CommandLineValueForm valueForm = CommandLineValueForm::Joined );
+        bool addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, CommandLineValueForm valueForm = CommandLineValueForm::Joined );
         /** @brief `initialize` 가 줄마다 부릅니다 — 다음 등록이 열거값 @p expected 자리인지 단언합니다(단언을 줄마다 펼치지 않으려고 함수로 둔다). */
         void assertRegistrationOrder( CommandLineArgument expected, const utf8* pName ) const;
 
@@ -479,8 +477,9 @@ namespace sw
     private:
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
         static constexpr const utf8* kGlobalVariablePrefix = "gv_";
-        /** @brief `_listOriginalArgument` 의 @p firstIndex 부터를 응답 파일을 펼쳐 차례로 파싱합니다(두 `parse` 가 같이 쓴다). */
-        void parseArguments( size_t firstIndex, const AbsolutePath& baseFolder );
+        /** @brief 두 `parse` 의 몸통입니다. argv 를 원본 인자(UTF-8)에 더하고 응답 파일을 펼쳐 차례로 파싱한다. */
+        template <typename TChar>
+        void parseArgv( int32 argc, TChar* pPpArgv[], const AbsolutePath& baseFolder );
         /** @brief 응답 파일 @p filePath 의 줄들을 @p outListArgument 에 더합니다. 못 읽으면 `_listParseError` 에 이유를 더합니다. */
         void appendResponseFileArguments( string_view filePath, const AbsolutePath& baseFolder, vector<string>& outListArgument );
         /**
@@ -538,11 +537,9 @@ namespace sw
                            std::is_same_v<T, vector<string>> || std::is_same_v<T, vector<AbsolutePath>>,
                        "커맨드라인 값은 bool·정수·부동소수·string·string_view·AbsolutePath(디스크 경로 인자)·vector<string>·vector<AbsolutePath>(목록 인자) 로만 꺼낼 수 있습니다" );
 
-        const ArgumentRecord::Value* pTargetValue{ nullptr };
-        if ( argument._bParsed != SW_FALSE )
-            pTargetValue = &argument._value;
-        else
+        if ( argument._bParsed == SW_FALSE )
             return false;
+        const CommandLineValue* pTargetValue = &argument._value;
 
         // 디스크 경로 인자만 형식으로 꺼낸다 — 글 인자는 절대 경로라고 말할 수 없다.
         if constexpr ( std::is_same_v<T, AbsolutePath> )
@@ -640,7 +637,7 @@ namespace sw
     }
 
     template <typename T>
-    void CommandLine::addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, const CommandLineValueForm valueForm )
+    bool CommandLine::addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, const CommandLineValueForm valueForm )
     {
         // 먼저 모두 검사한다. 겹치는 이름을 만난 즉시 돌아가면 그 앞에서 이미 넣은 별칭들이 끝내 만들어지지
         // 않는 인덱스를 가리킨 채 남고, 그 별칭으로 조회하면 _listArgument 범위 밖을 읽는다.
@@ -649,7 +646,7 @@ namespace sw
             if ( ContainerUtil::find( _mapArgument, alias ) != _mapArgument.end() )
             {
                 SW_LOG_ASSERT( false, "%# is already in use", alias );
-                return;
+                return false;
             }
         }
 
@@ -663,5 +660,6 @@ namespace sw
         {
             _mapArgument.emplace( string{ alias }, newArgumentIndex );
         }
+        return true;
     }
 } // namespace sw
