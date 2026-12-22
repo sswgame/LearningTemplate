@@ -461,7 +461,7 @@ namespace sw
         _state._deform._listScratchSkinLOD.clear();
         _state._deform._listScratchVertexAnimationMesh.clear();
         _state._deform._uniqueScratchSeenMesh.clear();
-        const auto& listBatch = _state._gpuScene.getAllBatches();
+        const vector<GPUMeshBatch>& listBatch = _state._gpuScene.getAllBatches();
         for ( const GPUMeshBatch& batch : listBatch )
         {
             Mesh* pMesh = batch._mesh.get();
