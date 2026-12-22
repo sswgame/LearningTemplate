@@ -1439,7 +1439,7 @@ namespace sw
         virtual void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) { executeCommandListInternal( pCmdList ); }
         /** @brief `submitAsyncCompute` 의 백엔드 몸통입니다. */
         virtual RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList );
-        /** @brief bindless 등록표의 공간별 점유를 @p out 에 더합니다. 백엔드가 자기 `_bindlessMutex` 아래에서 읽는다. 등록표가 없는 백엔드는 비워 둔다. */
+        /** @brief bindless 등록표의 공간별 점유를 @p out 에 더합니다. 백엔드가 자기 `_bindless._mutex` 아래에서 읽는다. 등록표가 없는 백엔드는 비워 둔다. */
         virtual void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& /*out*/ ) const {}
 
         /**
