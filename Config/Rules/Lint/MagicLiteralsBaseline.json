@@ -526,7 +526,6 @@
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DynamicRippleModifier.cpp": {"float": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PageFlipModifier.cpp": {"float": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PaintModifier.cpp": {"float": 1},
-    "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PathModifierUtil.h": {"float": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PokeModifier.cpp": {"float": 2},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/RadialSkewModifier.cpp": {"float": 2},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/SinusCurveModifier.cpp": {"float": 1},

@@ -14,9 +14,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw
 {
+    class Mesh;
     struct MeshMorphTarget;
     struct MeshSection;
     struct MeshSkinVertex;
@@ -36,6 +38,7 @@ namespace sw::editor
         vector_reference<const uint32>      _listIndex{};
         vector_reference<const MeshSection> _listSection{};
         uint8                               _bSkin{ SW_FALSE }; ///< 피부(몸) 표면이다 — 문신 · 피부 층의 UV 가 이 표면의 것이다
+        shared_ptr<const Mesh>              _pKeptMesh{};       ///< CPU 정점을 얻으려고 따로 받은 메시입니다. 위 목록이 보는 동안 쥔다
 
         /**
          * @brief 메시 정점 @p listVertex 를 지금 포즈로 월드에 옮겨 표면을 짓습니다.
@@ -44,9 +47,11 @@ namespace sw::editor
          * @param listSkin 정점마다 본 영향입니다. 비었거나 @p listPalette 가 비면 스키닝하지 않는다(단단한 부품).
          * @param listPalette 유닛의 스킨 팔레트입니다(`SkeletalMeshComponent::getSkinPalette` — 역 바인드 × 모델 공간).
          * @param world 오브젝트의 월드 행렬입니다(스킨 결과는 유닛 모델 공간이다).
+         * @param listVertexMask 비면 모든 정점을, 아니면 0 이 아닌 정점만 월드로 옮깁니다(나머지 `_listPosition` 은 쓰지 않는다).
          */
         static void build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight,
-                           vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface );
+                           vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface,
+                           vector_reference<const uint8> listVertexMask = {} );
     };
 
     /** @brief 표면 집기의 결과입니다. */

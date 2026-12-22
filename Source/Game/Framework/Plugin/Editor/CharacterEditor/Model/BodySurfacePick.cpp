@@ -11,7 +11,8 @@
 namespace sw::editor
 {
     void BodySurfacePick::build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight,
-                                 vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface )
+                                 vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface,
+                                 vector_reference<const uint8> listVertexMask )
     {
         const bool bSkinned    = listSkin.size() == listVertex.size() && listPalette.empty() == false;
         outSurface._listVertex = listVertex;
@@ -37,6 +38,8 @@ namespace sw::editor
         }
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
+            if ( listVertexMask.empty() == false && listVertexMask[index] == 0 )
+                continue;
             MeshVertex   vertex = listVertex[index];
             const float3 rest   = outSurface._listPosition[index];
             vertex.setPosition( rest );

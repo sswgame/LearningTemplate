@@ -6,7 +6,7 @@
  *          - 문서: 소켓 파일(`*.sockets.xml`, 종류 `EditorAssetTypeIDs::kData`)이 이 창의 문서다(`EditorDocumentPanel` 계약). 콘텐츠 브라우저에서 소켓 파일을 고르면 이 창이 그 파일로 바뀌고,
  *            고른 것이 없으면 팩 데이터의 소켓 파일을 연다. 저장은 소켓과 레퍼런스 포즈 둘 다(미저장 확인 · 닫기 확인이 같은 계약).
  *          - 파일 가름: 그리기 · 입력은 `CharacterEditorPanel.cpp`(MVVM View — 씬 헤더를 보지 않는다), 문서 · 미리보기 씬 동기화(몸 · 기즈모 대리 · 제약 리그) · 썸네일 · 감시 값은
- *            `Model/CharacterEditorPanelScene.cpp`, 미리보기 탭 값 모으기(소켓 축 · 관통 점 · 몸 집기 윤곽 · 애니메이션 줄)와 그 명령은 `Model/CharacterEditorPanelPreview.cpp`(둘 다 ImGui 없음).
+ *            `Model/CharacterEditorPanelScene.cpp`(ImGui 없음)이고, 미리보기 탭 값 모으기(소켓 축 · 관통 점 · 몸 집기 윤곽 · 애니메이션 줄)와 그 명령도 거기 있다.
  *          - 미리보기 몸: 미리보기 씬(`EditorPreviewPanel`)에 몸 오브젝트 하나(`SkeletalMeshComponent` + `CharacterAppearanceComponent`)를 세우고, 외형 선택이 바뀔 때마다
  *            `CharacterAppearanceComponent::previewSelection` 으로 이 창의 외형 데이터(모델의 `AppearanceDatabase`)를 입힌다. 게임 서비스(메인 씬의 것)는 보지 않는다.
  *            선택에 기준 프리셋이 없으면 팩 데이터의 `previewPreset` 위에 입힌다. 외형 데이터를 읽기 전에는 몸이 없다.
@@ -281,7 +281,7 @@ namespace sw::editor
         uint8                          _bRigPreview;              ///< 제약 리그를 미리보기 몸에 켠다(`syncRigPreview`)
         Published                      _published;                ///< 감시 값이 읽는 게시 값
         PreviewViewState               _previewState;             ///< 미리보기 탭의 이번 프레임 값(`gatherPreview` — 벡터 저장소를 다시 쓴다)
-        BodyCustomizationViewState     _bodyState;                ///< 몸 탭의 상태(그리기마다 `gather` — 벡터 저장소를 다시 쓴다)
+        BodyCustomizationViewState     _bodyState;                ///< 몸 탭의 상태(그리기마다 `gather` 가 새로 채운다)
         uint32                         _bodyHighlightDrive;       ///< 강조할 드라이브의 `_listDrive` 번호(무효면 강조 없음)
         optional<uint32>               _bodySelectedSection;      ///< 고른 구간 줄(뷰포트에서 집었거나 표에서 눌렀다). 고르지 않았으면 비어 있다.
         uint32                         _bodyPickLayer;            ///< 배치 집기 중인 층 번호(무효면 구간 고르기)

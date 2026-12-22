@@ -91,7 +91,6 @@ namespace sw::editor
 
 namespace sw
 {
-    struct FitResult;
     struct LocalStoreCompletion;
 
     class SocketSet;

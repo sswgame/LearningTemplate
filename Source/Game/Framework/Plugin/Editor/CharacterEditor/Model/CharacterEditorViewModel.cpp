@@ -42,6 +42,11 @@ namespace sw::editor
         {
             static constexpr const utf8* kDefaultPresetName = "MyLook";
             static constexpr const utf8* kDefaultExportID   = "MyCharacter";
+
+            static hashed_string findPartName( const FitResult& result, uint32 partIndex )
+            {
+                return partIndex < result._listPart.size() ? result._listPart[partIndex]._name : hashed_string{};
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -342,6 +347,11 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
+        for ( BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
+        {
+            if ( pModel->revertToSaved() == false )
+                SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorBodyDataEdits", "Character Editor: the body data edits could not be discarded - %#", pModel->getError().c_str() );
+        }
         _selectedSocket = hashed_string{};
         _status.clear();
     }
@@ -733,20 +743,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        hashed_string findPartName( const FitResult& result, uint32 partIndex )
-        {
-            return partIndex < result._listPart.size() ? result._listPart[partIndex]._name : hashed_string{};
-        }
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     FitCheckSummary FitCheckSummary::fromResult( const FitResult& result )
     {
-
         FitCheckSummary summary;
         for ( const FitPartResult& part : result._listPart )
         {
@@ -769,8 +767,8 @@ namespace sw::editor
         for ( const FitPenetration& penetration : result._report._listPenetration )
         {
             FitPenetrationSummary row;
-            row._partA       = findPartName( result, penetration._partA );
-            row._partB       = findPartName( result, penetration._partB );
+            row._partA       = CharacterEditorViewModelInternal::findPartName( result, penetration._partA );
+            row._partB       = CharacterEditorViewModelInternal::findPartName( result, penetration._partB );
             row._vertexCount = penetration._vertexCount;
             row._maxDepth    = penetration._maxDepth;
             row._listPoint   = penetration._listPoint;

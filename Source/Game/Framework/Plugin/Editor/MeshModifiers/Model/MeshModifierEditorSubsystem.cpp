@@ -912,28 +912,14 @@ namespace sw::editor
         return true;
     }
 
-    bool MeshModifierEditorSubsystem::tryGetCurveLength( string_view reference, float32& outLength ) const
+    optional<MeshModifierCurve> MeshModifierEditorSubsystem::findCurve( string_view reference ) const
     {
         const GameObject*      pObject = MeshModifierEditorSubsystemInternal::findObjectByName( reference );
         const SplineComponent* pSpline = pObject != nullptr ? pObject->getComponent<SplineComponent>() : nullptr;
         if ( pSpline == nullptr || pSpline->getLocalPath().isValid() == false )
-            return false;
-        outLength = pSpline->getLocalPath().getLength(); // 오브젝트 스케일은 반영하지 않는다(편집 미리보기 근사)
-        return true;
-    }
-
-    bool MeshModifierEditorSubsystem::trySampleCurve( string_view reference, float32 fraction, float3& outPosition, float3& outTangent ) const
-    {
-        const GameObject*      pObject = MeshModifierEditorSubsystemInternal::findObjectByName( reference );
-        const SplineComponent* pSpline = pObject != nullptr ? pObject->getComponent<SplineComponent>() : nullptr;
-        if ( pSpline == nullptr || pSpline->getLocalPath().isValid() == false )
-            return false;
-        // 에디터에서는 월드 경로가 얼려 있지 않을 수 있어 로컬 경로를 오브젝트 월드 변환으로 옮긴다
-        const SplineSample sample = pSpline->getLocalPath().sampleAtFraction( MathUtil::saturate( fraction ) );
-        const float4x4     world  = MeshModifierEditorSubsystemInternal::getWorldMatrix( *pObject );
-        outPosition               = float3::transform( sample._position, world );
-        outTangent                = ( float3::transformVector( sample._tangent, world ) ).normalizeOr( sample._tangent, MathUtil::kEpsilon );
-        return true;
+            return {};
+        // 길이에는 오브젝트 스케일을 반영하지 않는다(편집 미리보기 근사)
+        return MeshModifierCurve{ &pSpline->getLocalPath(), MeshModifierEditorSubsystemInternal::getWorldMatrix( *pObject ) };
     }
 
     bool MeshModifierEditorSubsystem::tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const

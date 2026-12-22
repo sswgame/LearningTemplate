@@ -197,6 +197,57 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    bool MeshModifierParamDef::hasAcceptedRangeKind() const
+    {
+        switch ( _rangeKind )
+        {
+            case ModifierRangeKind::Radius:
+            case ModifierRangeKind::LowerLimit:
+            case ModifierRangeKind::UpperLimit:
+                return _kind == MeshModifierParamKind::Float;
+            case ModifierRangeKind::Center:
+                return _kind == MeshModifierParamKind::Vector3;
+            case ModifierRangeKind::Direction:
+                return _kind == MeshModifierParamKind::Float || _kind == MeshModifierParamKind::Vector3;
+            case ModifierRangeKind::None:
+                return true;
+        }
+        return false;
+    }
+
+    MeshModifierParamDef MeshModifierParamDef::withRange( ModifierRangeKind rangeKind ) const
+    {
+        MeshModifierParamDef def = *this;
+        def._rangeKind           = rangeKind;
+        return def;
+    }
+
+    MeshModifierParamDef MeshModifierParamDef::withLayout( const utf8* pGroup, const utf8* pTooltip, const utf8* pUnit ) const
+    {
+        MeshModifierParamDef def = *this;
+        def._pGroup              = pGroup;
+        def._pTooltip            = pTooltip;
+        def._pUnit               = pUnit;
+        return def;
+    }
+
+    MeshModifierParamDef MeshModifierParamDef::withRequiredComponent( const utf8* pComponentTypeName ) const
+    {
+        MeshModifierParamDef def    = *this;
+        def._pRequiredComponentHint = pComponentTypeName;
+        return def;
+    }
+
+    MeshModifierParamDef MeshModifierParamDef::withAssetFilter( const utf8* pExtension ) const
+    {
+        MeshModifierParamDef def = *this;
+        def._pAssetFilterHint    = pExtension;
+        return def;
+    }
+} // namespace sw::editor
+
+namespace sw::editor
+{
     optional<MeshModifierEvaluation> MeshModifierContext::makeChildEvaluation() const
     {
         const uint32 childDepth = _pEvaluation != nullptr ? _pEvaluation->_groupDepth + 1 : 1;

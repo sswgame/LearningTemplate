@@ -112,6 +112,16 @@ namespace sw::editor
         return true;
     }
 
+    bool BodyDataEditModel::revertToSaved()
+    {
+        if ( isUnsaved() == false )
+            return true;
+        // `openText` 가 `_state` · `_diskPath` 를 다시 쓰므로 사본을 넘긴다.
+        const string   saved    = _state.getSaved();
+        const DiskPath diskPath = _diskPath;
+        return openText( saved, diskPath );
+    }
+
     void BodyDataEditModel::close()
     {
         _doc.clear();

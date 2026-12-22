@@ -34,6 +34,7 @@
 namespace sw
 {
     class JSONValue;
+    class SplinePath;
     class TaskSubsystem;
 } // namespace sw
 
@@ -225,41 +226,11 @@ namespace sw::editor
         /** @brief 목록 종류(`CurveList` · `ReferenceList`)가 받는 항목 수 상한입니다. `_range._max` 가 1 이상이면 그 값, 아니면 안전한 기본값입니다. */
         size_t getListLimit() const { return _range._max >= 1.0f ? static_cast<size_t>( _range._max ) : kDefaultListLimit; }
         /** @brief 범위 시각화 종류가 값 종류와 맞으면 true 입니다(Radius · 한계는 Float, Center 는 Vector3, Direction 은 Float 또는 Vector3). `addParam` 이 본다. */
-        bool hasAcceptedRangeKind() const
-        {
-            switch ( _rangeKind )
-            {
-                case ModifierRangeKind::Radius:
-                case ModifierRangeKind::LowerLimit:
-                case ModifierRangeKind::UpperLimit:
-                    return _kind == MeshModifierParamKind::Float;
-                case ModifierRangeKind::Center:
-                    return _kind == MeshModifierParamKind::Vector3;
-                case ModifierRangeKind::Direction:
-                    return _kind == MeshModifierParamKind::Float || _kind == MeshModifierParamKind::Vector3;
-                case ModifierRangeKind::None:
-                    return true;
-            }
-            return false;
-        }
-
+        bool hasAcceptedRangeKind() const;
         /** @brief 뷰포트 범위 시각화 종류를 넣은 사본을 냅니다. */
-        MeshModifierParamDef withRange( ModifierRangeKind rangeKind ) const
-        {
-            MeshModifierParamDef def = *this;
-            def._rangeKind           = rangeKind;
-            return def;
-        }
-
+        MeshModifierParamDef withRange( ModifierRangeKind rangeKind ) const;
         /** @brief 구역 · 툴팁 · 단위를 넣은 사본을 냅니다. */
-        MeshModifierParamDef withLayout( const utf8* pGroup, const utf8* pTooltip, const utf8* pUnit = nullptr ) const
-        {
-            MeshModifierParamDef def = *this;
-            def._pGroup              = pGroup;
-            def._pTooltip            = pTooltip;
-            def._pUnit               = pUnit;
-            return def;
-        }
+        MeshModifierParamDef withLayout( const utf8* pGroup, const utf8* pTooltip, const utf8* pUnit = nullptr ) const;
         /** @brief NumberList 열 선언을 넣은 사본을 냅니다. 항목 원소 수(`_stride`)는 열 너비의 합으로 바뀐다. */
         template <size_t TCount>
         MeshModifierParamDef withColumns( const MeshModifierListColumn ( &arrColumn )[TCount] ) const
@@ -271,19 +242,9 @@ namespace sw::editor
             return def;
         }
         /** @brief Reference 고르기의 컴포넌트 걸러 보기를 넣은 사본을 냅니다. */
-        MeshModifierParamDef withRequiredComponent( const utf8* pComponentTypeName ) const
-        {
-            MeshModifierParamDef def    = *this;
-            def._pRequiredComponentHint = pComponentTypeName;
-            return def;
-        }
+        MeshModifierParamDef withRequiredComponent( const utf8* pComponentTypeName ) const;
         /** @brief AssetPath 슬롯의 확장자 걸러 받기를 넣은 사본을 냅니다. */
-        MeshModifierParamDef withAssetFilter( const utf8* pExtension ) const
-        {
-            MeshModifierParamDef def = *this;
-            def._pAssetFilterHint    = pExtension;
-            return def;
-        }
+        MeshModifierParamDef withAssetFilter( const utf8* pExtension ) const;
     };
 } // namespace sw::editor
 
@@ -303,10 +264,20 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    /** @brief 이름으로 찾은 곡선과 그 오브젝트의 월드 변환입니다. 곡선은 적용 한 번(게임 스레드가 씬을 안 바꾸는 동안)만 빌려 쓴다. */
+    struct MeshModifierCurve
+    {
+        const SplinePath* _pPath{ nullptr }; ///< 곡선 오브젝트 로컬 좌표의 경로
+        float4x4          _world{};
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
     /**
      * @class IMeshModifierInputs
      * @brief 모디파이어가 다른 자원(스플라인 · 다른 메시 · 오브젝트 변환 · 텍스처)을 읽는 창구입니다. 에디터 세션이 씬과 에셋으로 구현하고, 테스트는 가짜를 넘깁니다.
-     * @details 모든 함수는 못 찾으면 false 이고, 그때 모디파이어는 그 효과를 건너뛴다(항등). 좌표는 모두 월드 공간이다.
+     * @details 모든 함수는 못 찾으면 false(또는 빈 값)이고, 그때 모디파이어는 그 효과를 건너뛴다(항등). 좌표는 곡선(`MeshModifierCurve`)을 빼면 월드 공간이다.
      */
     class IMeshModifierInputs
     {
@@ -315,10 +286,8 @@ namespace sw::editor
 
         /** @brief 참조(오브젝트 이름)의 월드 변환 행렬입니다(워프 기준 · 피벗 · 콜라이더). */
         [[nodiscard]] virtual bool tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const = 0;
-        /** @brief 참조가 가리키는 곡선(스플라인)의 호 길이입니다. */
-        [[nodiscard]] virtual bool tryGetCurveLength( string_view reference, float32& outLength ) const = 0;
-        /** @brief 곡선을 호 길이 비율 [0,1] 에서 표본합니다(위치 · 단위 접선). */
-        [[nodiscard]] virtual bool trySampleCurve( string_view reference, float32 fraction, float3& outPosition, float3& outTangent ) const = 0;
+        /** @brief 참조가 가리키는 곡선(스플라인)입니다. 이름 조회가 들어 정점마다 부르지 않고 적용 한 번에 얻는다. */
+        [[nodiscard]] virtual optional<MeshModifierCurve> findCurve( string_view reference ) const = 0;
         /** @brief 참조가 가리키는 메시 오브젝트의 월드 삼각형 목록입니다(Conform 대상). */
         [[nodiscard]] virtual bool tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const = 0;
         /**

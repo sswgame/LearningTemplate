@@ -96,6 +96,21 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
  * @brief [BodyDataEditTest] 끄는 동안 글을 읽지 않아도(글을 굳히지 않은 편집) 놓은 뒤 되돌리기 · 다시 하기가 편집 전 · 후 글을 돌려준다
  * @details 글은 단계를 올리거나 읽을 때 굳힌다(`BodyDataEditModel::syncText`). 위 케이스는 끄는 중에 `syncText` 를 불러 굳힌 길만 본다.
  */
+/** @brief [BodyDataEditTest] "Don't Save" 는 몸 데이터의 편집을 버리고 연 글로 돌아간다(미저장이 남지 않는다) */
+SW_TEST_CASE( BodyDataEditTest, RevertToSavedDiscardsEdits )
+{
+    CommandStack      profilesStack{ kTestLimit };
+    BodyDataEditModel profiles{ profilesStack };
+    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    const string opened = profiles.syncText();
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
+    SW_REQUIRE_TRUE( profiles.isUnsaved() );
+
+    SW_REQUIRE_TRUE( profiles.revertToSaved() );
+    SW_EXPECT_FALSE( profiles.isUnsaved() );
+    SW_EXPECT_EQUAL( opened, profiles.syncText() );
+}
+
 SW_TEST_CASE( BodyDataEditTest, HeldEditsWithoutTextReadUndoAndRedo )
 {
     CommandStack      profilesStack{ kTestLimit };
@@ -291,6 +306,13 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
     SW_REQUIRE_TRUE( BodySurfaceHit::pick( listSurface, float3{ 2.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_EXPECT_NEAR( 2.25f, hit._position._x, 1e-4f );
     SW_EXPECT_NEAR( 0.25f, hit._uv._x, 1e-4f );
+
+    // 정점 마스크 — 윤곽선은 긋는 정점만 옮긴다. 마스크 0 인 정점 자리는 쓰지 않는다.
+    const vector<uint8> listVertexMask{ 0, 1, 0, 0 };
+    BodySurfacePick     masked{};
+    BodySurfacePick::build( listVertex, {}, {}, listSkin, listPalette, float4x4::Identity, masked, listVertexMask );
+    SW_REQUIRE_TRUE( masked._listPosition.size() == 4u );
+    SW_EXPECT_NEAR( 3.0f, masked._listPosition[1]._x, 1e-4f );
 
     // 부품 표면 — 같은 사각형을 몸 앞(z = 1)에 단단하게 둔다.
     listSurface.emplace_back();

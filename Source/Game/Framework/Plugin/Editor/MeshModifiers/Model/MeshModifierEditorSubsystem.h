@@ -212,10 +212,9 @@ namespace sw::editor
         void   setMirrorAxis( uint32 axisIndex ) { _mirrorAxis = axisIndex <= 2u ? axisIndex : 0u; }
 
         // 바깥 입력 — 모디파이어 평가에는 `getModifierInputs` 가 이 함수들로 넘긴다
-        [[nodiscard]] bool tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const;
-        [[nodiscard]] bool tryGetCurveLength( string_view reference, float32& outLength ) const;
-        [[nodiscard]] bool trySampleCurve( string_view reference, float32 fraction, float3& outPosition, float3& outTangent ) const;
-        [[nodiscard]] bool tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const;
+        [[nodiscard]] bool                        tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const;
+        [[nodiscard]] optional<MeshModifierCurve> findCurve( string_view reference ) const;
+        [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const;
         /** @brief 모디파이어 평가(`MeshModifierEvaluation::_pInputs`)에 넘기는 바깥 입력 창구입니다. 이 세션과 수명이 같습니다. */
         const IMeshModifierInputs& getModifierInputs() const { return _modifierInputs; }
 
@@ -229,13 +228,9 @@ namespace sw::editor
             {
             }
 
-            [[nodiscard]] bool tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const override { return _session.tryGetWorldMatrix( reference, outMatrix ); }
-            [[nodiscard]] bool tryGetCurveLength( string_view reference, float32& outLength ) const override { return _session.tryGetCurveLength( reference, outLength ); }
-            [[nodiscard]] bool trySampleCurve( string_view reference, float32 fraction, float3& outPosition, float3& outTangent ) const override
-            {
-                return _session.trySampleCurve( reference, fraction, outPosition, outTangent );
-            }
-            [[nodiscard]] bool tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const override
+            [[nodiscard]] bool                        tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const override { return _session.tryGetWorldMatrix( reference, outMatrix ); }
+            [[nodiscard]] optional<MeshModifierCurve> findCurve( string_view reference ) const override { return _session.findCurve( reference ); }
+            [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const override
             {
                 return _session.tryGetMeshTriangles( reference, outListPosition );
             }
