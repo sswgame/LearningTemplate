@@ -54,7 +54,11 @@ namespace sw
         uint32            _serial{ 0 };            ///< 요청 번호(`requestReadback` 이 돌려준 값)
         uint8             _bSucceeded{ SW_FALSE }; ///< 읽기에 성공했으면 1
 
-        // 픽셀 풀기 — 에디터 렌더 타깃 창의 픽셀 값과 `gpu.inspect` 가 같은 함수를 쓴다.
+        // 픽셀 풀기 — 에디터 렌더 타깃 창의 픽셀 값, `gpu.inspect`, 이미지 저장(`RenderTargetImageFile`)이 같은 함수를 쓴다.
+        /** @brief 텍셀 하나(그 포맷의 바이트, 정렬 무관)를 float4 로 푸는 함수입니다. 없는 채널은 0, 없는 알파는 1 입니다. */
+        using TexelDecoder = float4 ( * )( const uint8* pTexel );
+        /** @brief @p format 의 텍셀 풀기 함수입니다. 풀 수 없는 포맷(D24 · 블록 압축 · Unknown)이면 nullptr 입니다. 픽셀 루프 밖에서 한 번 고릅니다. */
+        [[nodiscard]] static TexelDecoder findTexelDecoder( RHIFormat format );
         /** @brief CPU 로 읽은 값을 풀 수 있는 포맷이면 true 입니다. 블록 압축과 Unknown 은 해당하지 않습니다. 깊이는 항상 true 입니다. */
         [[nodiscard]] static bool isDecodableFormat( RHIFormat format, bool bDepth );
         /** @brief 포맷이 가진 채널 수를 반환합니다. 깊이는 1 입니다. 픽셀 값 행에 몇 개를 적을지 정합니다. */

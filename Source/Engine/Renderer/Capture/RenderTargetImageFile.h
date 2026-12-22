@@ -33,7 +33,8 @@ namespace sw
 
         /**
          * @brief 읽어 온 픽셀을 빈틈없는 RGBA8(위 행부터, 알파 255)로 풉니다. PPM 과 PNG 가 같이 씁니다.
-         *        단일 채널(깊이 읽기 레이아웃 `kRHIDepthReadbackFormat` = R32_FLOAT 는 [0,1] 을 0..255 로, R8 은 그대로)은 회색이고, 그 밖의 3 채널 미만 포맷이면 false 입니다.
+         *        텍셀 풀기는 `RenderTargetReadback::findTexelDecoder` 이고, 풀 수 없는 포맷(D24 · 블록 압축 · Unknown)이면 false 입니다.
+         *        단일 채널(깊이 읽기 레이아웃 `kRHIDepthReadbackFormat` = R32_FLOAT, R8)은 회색, 없는 채널은 0 입니다.
          *        @p bytes 가 @p layout 의 행 간격 · 크기보다 짧아도 false 입니다(아무것도 쓰지 않는다).
          * @details half 첨부를 바이트로 읽으면 안 됩니다. HDR 첨부(R16G16B16A16_FLOAT)를 8비트로 가정하고 앞 세 바이트를 집으면
          *          가수 하위 바이트가 색이 되어 무의미한 이미지가 나옵니다(bytesPerPixel 은 8 이라 크기 검사도 통과합니다). 디퍼드 파이프라인은

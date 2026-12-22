@@ -55,4 +55,28 @@ SW_TEST_CASE( RenderTargetImageFileTest, ShortBytesAreRejected )
     SW_EXPECT_FALSE( RenderTargetImageFile::unpackRGBA8( fullBytes, layout, RHIFormat::R8G8B8A8_UNORM, rgba ) );
 }
 
+/**
+ * @brief [RenderTargetImageFileTest] 실수 첨부는 값으로 풀어 [0,1] 로 자르고, 단일 채널은 회색이다. 변이: 앞 세 바이트를 그대로 집으면 실수의 가수 바이트가 색이 된다.
+ */
+SW_TEST_CASE( RenderTargetImageFileTest, FloatTexelsUnpackByValue )
+{
+    RHITextureMipSpan layout{};
+    layout._width    = 1;
+    layout._height   = 1;
+    layout._rowBytes = 8;
+    const float32 arrValue[2]{ 1.0f, -2.0f };
+    vector<uint8> bytes( sizeof( arrValue ) );
+    Memory::copy( bytes.data(), arrValue, sizeof( arrValue ) );
+
+    vector<uint8> rgba;
+    SW_EXPECT_TRUE( RenderTargetImageFile::unpackRGBA8( bytes, layout, RHIFormat::R32G32_FLOAT, rgba ) );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( rgba[0] ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rgba[1] ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rgba[2] ) );
+
+    SW_EXPECT_TRUE( RenderTargetImageFile::unpackRGBA8( bytes, layout, RHIFormat::R32_FLOAT, rgba ) );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( rgba[1] ) );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( rgba[2] ) );
+}
+
 SW_TEST_FILE_END()
