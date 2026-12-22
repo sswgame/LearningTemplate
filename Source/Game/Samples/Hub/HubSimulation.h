@@ -264,6 +264,8 @@ namespace sw
         }
 
     private:
+        /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `HubNetIDs::kHubAvatarIDs` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
+        uint32     allocateAvatarID();
         HubAvatar* findAvatarMutable( uint32 avatarID );
         HubParty*  findParty( uint32 partyID );
         /** @brief 경험을 더하고 단계표를 넘은 만큼 레벨을 올립니다. */

@@ -2,7 +2,7 @@
  * @file ShooterDevPart.cpp
  * @brief 사격장 의 개발 전용 부분입니다 — 자동 플레이 근접 강제(`-gv_shooterAutoMelee`) · 적 없는 판(`-gv_shooterNoEnemies`)과 움직임 기록(`-gv_shooterMotionTrace`)을 든다.
  * @details 개발 전용 소스다(Dev/ — 배포 구성이 짓지 않는다). 바탕 `GameInstance` 가 공장(`IGameDevPartFactory`)으로 하나 만들어 게임 갱신마다 부른다.
- *          게임 모드 · 자동 조준 조종자는 이 파일을 모른다 — 조종자의 근접 칸(`ShooterAutoAimControllerComponent::setMelee`)과 게임 모드의 읽기 창구만 쓴다.
+ *          게임 모드 · 자동 조준 조종자는 이 파일을 모른다 — 여기서 서비스로 내건 `ShooterAutoPlayParams` 와 게임 모드의 읽기 창구만 쓴다.
  */
 #include "pch.h"
 

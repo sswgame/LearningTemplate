@@ -157,7 +157,13 @@ namespace sw
                 return DevCommandReply::okFormat( "cheat.shooter.down downed %# of %# player(s)", downCount, listPlayer.size() );
             }
 
-            /** @brief `cheat.shooter.face` — 가장 가까운 남의 몸 가운데를 바라봅니다(접속한 클라이언트). 두 사람이 서로 쏘는 시나리오의 손입니다. */
+            /** @brief 눈에서 겨눌 곳까지의 방향 @p toTarget 을 시점의 요 · 피치(위가 +)로 돌립니다. */
+            static void aimCameraAlong( FirstPersonCameraComponent& camera, const float3& toTarget )
+            {
+                camera.setAngles( OrientationUtil::computeYaw( toTarget ), MathUtil::atan2( toTarget._y, float3{ toTarget._x, 0.0f, toTarget._z }.getLength() ) );
+            }
+
+            /** @brief `cheat.shooter.face` —가장 가까운 남의 몸 가운데를 바라봅니다(접속한 클라이언트). 두 사람이 서로 쏘는 시나리오의 손입니다. */
             static DevCommandResult runFace( const vector<string>& /*listArgument*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
@@ -173,7 +179,7 @@ namespace sw
                         continue;
                     const float3 eye    = pOwner->getManager()->getWorldOrigin().toAbsolute( pPlayer->getEyePosition() );
                     const float3 toBody = target->_value + float3{ 0.0f, kFaceHeight, 0.0f } - eye;
-                    pCamera->setAngles( MathUtil::atan2( toBody._x, toBody._z ), MathUtil::atan2( toBody._y, float3{ toBody._x, 0.0f, toBody._z }.getLength() ) );
+                    aimCameraAlong( *pCamera, toBody );
                     return DevCommandReply::ok( "cheat.shooter.face turned to the nearest player" );
                 }
                 return DevCommandFailure::make( "cheat.shooter.face: no other player in sight" );
@@ -231,8 +237,7 @@ namespace sw
                     }
                     if ( target.has_value() == false )
                         return DevCommandFailure::makeFormat( "cheat.shooter.aim: nothing named '%#' to aim at", listArgument.front() );
-                    const float3 toTarget = *target - eye;
-                    pCamera->setAngles( MathUtil::atan2( toTarget._x, toTarget._z ), MathUtil::atan2( toTarget._y, float3{ toTarget._x, 0.0f, toTarget._z }.getLength() ) );
+                    aimCameraAlong( *pCamera, *target - eye );
                 }
                 return DevCommandReply::okFormat( "cheat.shooter.aim turned %# player(s) to '%#'", collected->size(), listArgument.front() );
             }

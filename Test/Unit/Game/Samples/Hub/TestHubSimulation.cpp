@@ -369,4 +369,19 @@ SW_TEST_CASE( HubSimulationTest, InvalidRulesAreRefused )
     SW_EXPECT_FALSE( world.initialize( empty ) );
 }
 
+/** @brief [HubSimulationTest] 결함: 아바타 번호가 늘기만 해 접속을 거듭하면 놓인 것의 복제 id 와 겹쳤다 — 범위 안에서 돌고 접속 중인 번호는 건너뛴다. */
+SW_TEST_CASE( HubSimulationTest, AvatarIDsWrapInsideTheirRange )
+{
+    HubSimulation world;
+    SW_REQUIRE_TRUE( world.initialize( makeHubTestRules() ) );
+    const uint32 firstID = world.addAvatar( 1, HubProfile{} );
+    for ( uint32 join = 1; join < HubNetIDs::kHubAvatarIDs.getCount(); ++join )
+    {
+        world.removeAvatar( world.addAvatar( 2, HubProfile{} ) );
+    }
+    const uint32 wrappedID = world.addAvatar( 3, HubProfile{} );
+    SW_EXPECT_TRUE( HubNetIDs::kHubAvatarIDs.contains( wrappedID ) );
+    SW_EXPECT_EQUAL( firstID + 1, wrappedID );
+}
+
 SW_TEST_FILE_END()

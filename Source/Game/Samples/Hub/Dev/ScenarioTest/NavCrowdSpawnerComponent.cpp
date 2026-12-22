@@ -4,10 +4,12 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Game/Samples/Hub/Dev/ScenarioTest/CrowdGridLayout.h"
@@ -66,6 +68,7 @@ namespace sw
         const SceneComponent* pScene = getOwner()->getPrimarySceneComponent();
         const float3          center = pScene != nullptr ? pScene->getWorldPosition() : float3{};
         const CrowdGridLayout grid( _agentCount, _wander._homeHalfExtent );
+        const float3          homeCenter = manager.getWorldOrigin().toAbsolute( center ); // 떠돌이는 집 가운데를 절대 자리로 든다
         for ( uint32 index = 0; index < _agentCount; ++index )
         {
             GameObject* pObject = manager.createGameObject( hashed_string( "NavWanderer" ) );
@@ -83,7 +86,7 @@ namespace sw
             pAgent->setDriveMode( NavAgentDriveMode::Transform );
             NavWanderSettings agentWander = _wander;
             agentWander._seed             = DeterministicRandom32::deriveSeed( _wander._seed, index );
-            pWander->setWander( center, agentWander );
+            pWander->setWander( homeCenter, agentWander );
         }
     }
 } // namespace sw

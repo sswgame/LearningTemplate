@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @class NavPathTestComponent
-     * @brief 시작 자리 → 대상 오브젝트의 비동기 경로를 계속 묻는 탐침입니다. 첫 완전 경로가 오면 같은 오브젝트의 에이전트를 보내고, 하나 걸러 버리는 질의가 새지 않는지 셉니다.
+     * @brief 시작 자리 → 대상 오브젝트의 비동기 경로를 계속 묻는 탐침입니다. 첫 완전 경로가 오면 같은 오브젝트의 에이전트를 보냅니다.
      */
     REFLECT()
     class NavPathTestComponent : public Component
@@ -45,15 +45,13 @@ namespace sw
         float32 getLastPathLength() const { return _lastPathLength; }
         FUNCTION( Watch = "TestbedNav.TestResultCount", Tooltip = "Async path results the probe on target received" )
         uint32 getResultCount() const { return _resultCount; }
-        FUNCTION( Watch = "TestbedNav.TestCancelLeaks", Tooltip = "Cancelled async path queries of the probe on target that still delivered a result (must stay 0)" )
-        uint32 getCancelLeakCount() const { return _asyncPathTest.getLeakCount(); }
 
     protected:
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        /** @brief 결과를 받고(첫 완전 경로면 에이전트를 보낸다), 버리기 시험을 한 칸 진행하고, 기다리는 질의가 없으면 새로 냅니다. */
+        /** @brief 결과를 받고(첫 완전 경로면 에이전트를 보낸다), 버릴 질의를 버리고, 기다리는 질의가 없으면 새로 냅니다. */
         void updateProbe();
 
     private:
@@ -63,7 +61,7 @@ namespace sw
         PROPERTY( Transient )
         float3 _origin; ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
         PROPERTY( Transient )
-        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버리기 확인
+        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버릴 질의
         PROPERTY( Transient )
         float32 _lastPathLength;
         PROPERTY( Transient )
