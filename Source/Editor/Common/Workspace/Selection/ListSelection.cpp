@@ -209,8 +209,7 @@ namespace sw::editor
         {
             _listIndex.push_back( index );
         }
-        std::sort( _listIndex.begin(), _listIndex.end() );
-        _listIndex.erase( std::unique( _listIndex.begin(), _listIndex.end() ), _listIndex.end() );
+        VectorUtil::sortUnique( _listIndex );
         _bRange = SW_FALSE;
     }
 

@@ -601,7 +601,7 @@ namespace sw::editor
             if ( pPanel == nullptr )
                 continue;
             EditorDocumentPanelBase* const pDocument = pPanel->asDocumentPanel();
-            const bool                     bAsked    = listRetry.empty() || std::find( listRetry.begin(), listRetry.end(), pPanel ) != listRetry.end();
+            const bool                     bAsked    = listRetry.empty() || VectorUtil::contains( listRetry, pPanel );
             if ( pDocument == nullptr || bAsked == false )
                 continue;
             const size_t                 firstIndex = batch._listEntry.size();

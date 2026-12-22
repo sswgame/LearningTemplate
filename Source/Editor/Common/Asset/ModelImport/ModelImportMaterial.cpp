@@ -624,10 +624,10 @@ namespace sw::editor
     {
         const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
-        const auto itRemap = std::find_if( sourceMeta._listMaterialRemap.begin(), sourceMeta._listMaterialRemap.end(), [fileStem]( const AssetMaterialRemap& remap )
+        const AssetMaterialRemap* pRemap = VectorUtil::findIf( sourceMeta._listMaterialRemap, [fileStem]( const AssetMaterialRemap& remap )
         { return string_view{ remap._slot } == fileStem; } );
-        if ( itRemap != sourceMeta._listMaterialRemap.end() )
-            return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, itRemap->_material ) );
+        if ( pRemap != nullptr )
+            return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, pRemap->_material ) );
 
         SharedMaterialText shared;
         if ( makeSharedMaterialText( fullText, templateText, templatePath, shared ) == false )

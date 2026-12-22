@@ -657,7 +657,7 @@ namespace sw::editor
         if ( index.planDependents( assetID, &AssetHotReloadSubsystem::shouldInlineReferences, listDependent ) == false )
             return; // 순환 — 계획이 오류를 남겼다
         // 로드된 참조자가 없으면 연쇄할 것이 없다 — 이 파일은 열지 않고 색인은 워커 읽기가 맞춘다(묶음 수천 개에도 에디터 스레드에서 파일을 읽지 않는다).
-        const bool bAnyHeld = std::any_of( listDependent.begin(), listDependent.end(), []( const string& dependentID )
+        const bool bAnyHeld = ContainerUtil::containsIf( listDependent, []( const string& dependentID )
         { return isHeldInCaches( EditorAssetTypeRegistry::findReloadRoute( dependentID ), AssetID{ dependentID } ); } );
         if ( bAnyHeld == false )
             return;

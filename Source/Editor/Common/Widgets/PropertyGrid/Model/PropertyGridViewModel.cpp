@@ -1595,8 +1595,7 @@ namespace sw::editor
                 outListID.emplace_back( id );
             }
         }
-        VectorUtil::sort( outListID );
-        outListID.erase( std::unique( outListID.begin(), outListID.end() ), outListID.end() );
+        VectorUtil::sortUnique( outListID );
         return true;
     }
 
