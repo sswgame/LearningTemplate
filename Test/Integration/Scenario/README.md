@@ -91,7 +91,7 @@
 
 | 항목 | 무엇 |
 |---|---|
-| `Scenario.<게임>` | `Content_Dev/automation/<묶음>/*.scenario.xml` 모두 과 `dev/automation/engine/` · `dev/automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
+| `Scenario.<게임>` | `Content_Dev/automation/<묶음>/*.scenario.xml` 모두와 `dev/automation/engine/` · `dev/automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
 | `Scenario.<게임>.<묶음>` | `Config/Rules/TestSelection/ScenarioChains.json` 의 `_sequentialChains` — 게임 체인에서 떼어 백엔드를 차례로 돈다 |
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Scenario.engine.negative.capturewindowminimized` | 일부러 지는 판정을 보는 음성 시나리오(Windows) |
