@@ -333,6 +333,9 @@ namespace sw
             RHIPrimitiveTopology _topology = RHIPrimitiveTopology::TriangleList;
             RenderState          _renderState;  ///< 블렌드 · 깊이 · 래스터 · 스텐실(`setPipelineState` 가 GL 상태로 건다)
             RHIVertexLayout      _vertexLayout; ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
+
+            /** @brief 드로우 · 디스패치의 `requirePipeline` 이 함께 쓰는 판정입니다(그래픽스 · 컴퓨트가 같은 칸에 프로그램을 든다). */
+            static bool hasProgram( const OpenGLPipelineStateRecord& record ) { return record._program != 0; }
         };
 
     protected:

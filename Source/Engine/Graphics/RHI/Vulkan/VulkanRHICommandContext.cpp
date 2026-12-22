@@ -432,9 +432,9 @@ namespace sw
             return;
 
         // 상태는 그대로라 가시성만 맞춘다. 앞 쓰기는 컴퓨트나 픽셀 셰이더다(`kUnorderedAccess`).
-        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnorderedAccess, VulkanRHIBarrier::kUnorderedAccess );
-        const VkBufferMemoryBarrier            barrier   = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kUAVToUAV );
-        vkCmdPipelineBarrier( cmd, kUAVToUAV._sourceStages, kUAVToUAV._destinationStages, 0, 0, nullptr, 1, &barrier, 0, nullptr );
+        const VulkanRHIBarrier::Transition& uavToUAV = VulkanRHIBarrier::kUnorderedAccessBarrier;
+        const VkBufferMemoryBarrier         barrier  = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, uavToUAV );
+        vkCmdPipelineBarrier( cmd, uavToUAV._sourceStages, uavToUAV._destinationStages, 0, 0, nullptr, 1, &barrier, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
@@ -458,9 +458,9 @@ namespace sw
         if ( bNoImage || pResolved->_bDepthStencil != SW_FALSE )
             return;
         // RW 텍스처는 GENERAL 그대로다(`transitionTexturesNative` 의 UAV) — 레이아웃 전이가 아니라 앞 쓰기의 가시성만 맞춘다(버퍼 판과 같은 접근 · 단계).
-        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnorderedAccess, VulkanRHIBarrier::kUnorderedAccess );
-        const VkImageMemoryBarrier             barrier   = VulkanRHIBarrier::makeImageBarrier( pResolved->_image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT, kUAVToUAV );
-        vkCmdPipelineBarrier( cmd, kUAVToUAV._sourceStages, kUAVToUAV._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+        const VulkanRHIBarrier::Transition& uavToUAV = VulkanRHIBarrier::kUnorderedAccessBarrier;
+        const VkImageMemoryBarrier          barrier  = VulkanRHIBarrier::makeImageBarrier( pResolved->_image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT, uavToUAV );
+        vkCmdPipelineBarrier( cmd, uavToUAV._sourceStages, uavToUAV._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
@@ -741,8 +741,7 @@ namespace sw
         if ( _pDevice->_objects._pipelineLayout.get() == VK_NULL_HANDLE )
             return false;
         const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
-                                                                                     []( const VulkanRHIDevice::VulkanPipelineStateRecord& record )
-        { return record._pipeline.isValid(); } );
+                                                                                     VulkanRHIDevice::VulkanPipelineStateRecord::hasPipeline );
         if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
         {
             vkCmdBindPipeline( cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pRecord->_pipeline.get() );
@@ -768,8 +767,7 @@ namespace sw
     bool VulkanRHICommandContext::prepareDispatch()
     {
         const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
-                                                                                     []( const VulkanRHIDevice::VulkanPipelineStateRecord& record )
-        { return record._pipeline.isValid(); } );
+                                                                                     VulkanRHIDevice::VulkanPipelineStateRecord::hasPipeline );
         if ( _pState->_boundNativeComputePSO != _bindings._computePSO )
         {
             vkCmdBindPipeline( commandBuffer(), VK_PIPELINE_BIND_POINT_COMPUTE, pRecord->_pipeline.get() );

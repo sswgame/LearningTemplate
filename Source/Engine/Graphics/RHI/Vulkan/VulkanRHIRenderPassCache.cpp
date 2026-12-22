@@ -34,15 +34,11 @@ namespace sw
 
     bool VulkanRHIRenderPassCache::CompositeKey::operator==( const CompositeKey& other ) const
     {
-        const bool bCompositeKeyMismatch = _colorCount != other._colorCount || _depth != other._depth || _depthLoadOp != other._depthLoadOp || _depthStoreOp != other._depthStoreOp || _depthSlice != other._depthSlice ||
-                                           _depthMip != other._depthMip;
-        if ( bCompositeKeyMismatch )
+        if ( getHeadKey() != other.getHeadKey() )
             return false;
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            const bool bSameAttachment = _arrColor[colorIndex] == other._arrColor[colorIndex] && _arrColorLoadOp[colorIndex] == other._arrColorLoadOp[colorIndex] && _arrColorStoreOp[colorIndex] == other._arrColorStoreOp[colorIndex] &&
-                                         _arrColorSlice[colorIndex] == other._arrColorSlice[colorIndex] && _arrColorMip[colorIndex] == other._arrColorMip[colorIndex];
-            if ( bSameAttachment == false )
+            if ( getColorKey( colorIndex ) != other.getColorKey( colorIndex ) )
                 return false;
         }
         return true;
@@ -50,17 +46,19 @@ namespace sw
 
     size_t VulkanRHIRenderPassCache::CompositeKey::computeHash() const
     {
-        uint64 hash = Hash::compute<HashAlgorithm::Local>( _depth.getPacked(), _colorCount, _depthLoadOp, _depthStoreOp, _depthSlice, _depthMip );
+        uint64 hash = std::apply( []( const auto&... field )
+        { return Hash::compute<HashAlgorithm::Local>( field... ); }, getHeadKey() );
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColor[colorIndex].getPacked(), _arrColorLoadOp[colorIndex], _arrColorStoreOp[colorIndex], _arrColorSlice[colorIndex], _arrColorMip[colorIndex] );
+            hash = std::apply( [hash]( const auto&... field )
+            { return Hash::compute<HashAlgorithm::Local>( hash, field... ); }, getColorKey( colorIndex ) );
         }
         return static_cast<size_t>( hash );
     }
 
     bool VulkanRHIRenderPassCache::PipelineKey::operator==( const PipelineKey& other ) const
     {
-        if ( _colorCount != other._colorCount || _depthFormat != other._depthFormat )
+        if ( getHeadKey() != other.getHeadKey() )
             return false;
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
@@ -72,7 +70,8 @@ namespace sw
 
     size_t VulkanRHIRenderPassCache::PipelineKey::computeHash() const
     {
-        uint64 hash = Hash::compute<HashAlgorithm::Local>( _depthFormat, _colorCount );
+        uint64 hash = std::apply( []( const auto&... field )
+        { return Hash::compute<HashAlgorithm::Local>( field... ); }, getHeadKey() );
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColorFormat[colorIndex] );

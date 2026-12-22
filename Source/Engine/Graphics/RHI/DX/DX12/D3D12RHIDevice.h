@@ -430,13 +430,16 @@ namespace sw
             RHIVertexLayout                             _vertexLayout;                                    ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
             D3D_PRIMITIVE_TOPOLOGY                      _topology{ D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST }; ///< 드로우가 거는 위상입니다
             uint8                                       _stencilRef{ 0 };                                 ///< PSO 를 걸 때 함께 거는 스텐실 참조 값입니다(`OMSetStencilRef`)
+
+            /** @brief 드로우 · 디스패치의 `requirePipeline` 이 함께 쓰는 판정입니다(그래픽스 · 컴퓨트가 같은 칸에 PSO 를 든다). */
+            static bool hasPipeline( const D3D12PipelineStateRecord& record ) { return record._pso != nullptr; }
         };
 
         // 셰이더 가시 힙 하나는 [레지스트리 구간 | 온라인 블록 구간]으로 나뉜다. 레지스트리는 bindless 인덱스가 곧 힙 슬롯이다(텍스처 배열이 힙 시작을
         // 가리킨다). 온라인 구간은 슬롯 테이블을 확정하는 블록들이다(컨텍스트가 빌리고 펜스 뒤 반납한다). 언리얼의 bindless 힙과 서브할당
         // 온라인 힙을 나누는 방식과 같다. 오프라인(CPU 전용) 힙은 레지스트리와 같은 인덱스 공간에 null 뷰 둘을 더한 것이다.
         static constexpr uint32 kMaxShaderVisibleDescriptors = shaderslot::bindless::kDx12DescriptorHeapSize; ///< 셰이더가 첨자를 이 크기로 마스크한다
-        static constexpr uint32 kBindlessDescriptorCapacity  = 32768;
+        static constexpr uint32 kBindlessDescriptorCapacity  = constant::render::kBindlessIndexCapacity;
         static constexpr uint32 kOnlineBlockDescriptorCount  = 512;
         static constexpr uint32 kOnlineBlockCount            = ( kMaxShaderVisibleDescriptors - kBindlessDescriptorCapacity ) / kOnlineBlockDescriptorCount;
         /// @brief bindless 구간의 링 사본 수입니다(프레임 링 슬롯마다 한 벌 — 감사 R-6). 0 번은 힙 시작, 나머지는 온라인 블록 뒤에 잇는다(`getBindlessRingBase`).
@@ -1113,7 +1116,7 @@ namespace sw
         RHIBindlessIndexAllocator                   _bindlessIndexAllocator;
         RHIBindlessRegistry<BindlessResourceRecord> _srvRegistry; ///< SRV/CBV 표(`_bindlessIndexAllocator` 를 나눈다)
         RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry; ///< UAV 표(`_bindlessIndexAllocator` 를 나눈다)
-        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다.
+        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다(종료는 읽는 쪽이 없어 표를 새로 만든다).
         FixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
 
         UINT _rtvDescriptorSize;

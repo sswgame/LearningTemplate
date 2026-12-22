@@ -1303,10 +1303,7 @@ namespace sw
             _bindlessRingMirror.clear();
         }
         _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
-        for ( uint32 index = 0; index < kBindlessDescriptorCapacity; ++index )
-        {
-            retireBindlessReadSlot( RHIDescriptorIndex{ index } );
-        }
+        _arrBindlessReadSlot = makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>(); // 읽는 쪽은 앞 단계(`detachCommandRecordingInternal`)에서 떼었다
         _gpuBuffers.clear();
         _gpuTextures.clear();
         _frameStreamState = D3D12RecordingState{};

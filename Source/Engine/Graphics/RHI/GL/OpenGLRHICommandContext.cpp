@@ -681,8 +681,7 @@ namespace sw
     const RHIVertexLayout& OpenGLRHICommandContext::bindDrawPipeline( uint32& outMode )
     {
         const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
-                                                                                  []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
-        { return record._program != 0; } );
+                                                                                  OpenGLRHIDevice::OpenGLPipelineStateRecord::hasProgram );
         outMode                                                = kArrGlPrimitive[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
@@ -699,8 +698,7 @@ namespace sw
     uint32 OpenGLRHICommandContext::resolveComputeProgram() const
     {
         const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
-                                                                                  []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
-        { return record._program != 0; } );
+                                                                                  OpenGLRHIDevice::OpenGLPipelineStateRecord::hasProgram );
         return pPSO->_program;
     }
 

@@ -35,12 +35,6 @@ namespace sw
                 return format != WGPUTextureFormat_R32Float && format != WGPUTextureFormat_RG32Float && format != WGPUTextureFormat_RGBA32Float;
             }
 
-            static bool isDepthFormat( WGPUTextureFormat format )
-            {
-                return format == WGPUTextureFormat_Depth24PlusStencil8 || format == WGPUTextureFormat_Depth32FloatStencil8 || format == WGPUTextureFormat_Depth32Float ||
-                       format == WGPUTextureFormat_Depth24Plus || format == WGPUTextureFormat_Depth16Unorm;
-            }
-
             /**
              * @brief 큐 쓰기는 크기가 4 의 배수여야 한다 — 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리만 스택의 0 채운 4 B 로 쓴다(원본 뒤를 읽지 않고 사본도 만들지 않는다).
              * @details 꼬리는 @p capacity(오프셋부터 버퍼 끝까지의 바이트) 안에 들어야 한다(`RHIAlignedWrite` 의 단언). 구간 오프셋은 정렬 배수다.
@@ -660,7 +654,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WebGPU.TextureFormatUnsupported", "WebGPU: cannot create a %#x%# texture of RHIFormat %# on this device", desc._width, desc._height, static_cast<uint32>( desc._format ) );
             return nullptr;
         }
-        const bool       bDepth    = Internal::isDepthFormat( format );
+        const bool       bDepth    = WebGPURHIUtil::isDepthFormat( format );
         const uint32     layers    = desc._arraySize;
         const uint32     mipLevels = desc._mipLevels;
         WGPUTextureUsage usage     = WGPUTextureUsage_CopyDst | WGPUTextureUsage_CopySrc;

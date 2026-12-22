@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -171,10 +170,7 @@ namespace sw
 
     size_t FractureLeafShapeTableSubsystem::Key::computeHash() const
     {
-        uint64 hash = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pScene ), reinterpret_cast<uintptr_t>( _pAsset ) );
-        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( _material.getHash() ) );
-        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( BitUtil::floatToBits( _scale ) ) );
-        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( BitUtil::floatToBits( _shrink ) ) );
-        return static_cast<size_t>( hash );
+        // 실수는 값으로 넘긴다 — `==` 가 같다고 보는 -0.0 과 0.0 은 해시도 같아야 해 비트를 섞지 않는다.
+        return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( _pScene, _pAsset, _material, _scale, _shrink ) );
     }
 } // namespace sw

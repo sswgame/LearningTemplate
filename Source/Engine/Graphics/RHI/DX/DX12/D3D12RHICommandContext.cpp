@@ -377,8 +377,7 @@ namespace sw
     bool D3D12RHICommandContext::prepareDraw( bool bIndexed )
     {
         const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
-                                                                                   []( const D3D12RHIDevice::D3D12PipelineStateRecord& record )
-        { return record._pso != nullptr; } );
+                                                                                   D3D12RHIDevice::D3D12PipelineStateRecord::hasPipeline );
         // 루트 시그니처는 리스트가 열릴 때 이미 걸렸다(bindBindlessRootState). 루트 인자는 PSO 를 바꿔도 남는다.
         if ( _pState->_boundNativePSO != _bindings._graphicsPSO )
         {
@@ -397,8 +396,7 @@ namespace sw
     bool D3D12RHICommandContext::prepareDispatch()
     {
         const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
-                                                                                   []( const D3D12RHIDevice::D3D12PipelineStateRecord& record )
-        { return record._pso != nullptr; } );
+                                                                                   D3D12RHIDevice::D3D12PipelineStateRecord::hasPipeline );
         // 리스트의 PSO 는 하나다 — 컴퓨트를 걸면 다음 드로우가 그래픽스 PSO 를 다시 건다.
         if ( _pState->_boundNativePSO != _bindings._computePSO )
         {
