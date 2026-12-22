@@ -21,6 +21,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Time/IClock.h"
 
 namespace sw
 {
@@ -90,8 +91,8 @@ namespace sw
         const string& getRoot() const { return _root; }
         /** @brief 사람의 데이터 폴더(OS 규칙 · 활성 게임) 경로입니다. 모르면 빈 글. */
         const AbsolutePath& getPlatformFolder() const { return _platformFolder; }
-        /** @brief 기동 때 찍은 사람의 데이터 폴더입니다. */
-        const UserDataFolderStat& getPlatformStartStat() const { return _platformStartStat; }
+        /** @brief 사람의 데이터 폴더가 기동 뒤로 바뀌었는지입니다. 폴더 전체를 훑으므로 1 초 안에 다시 물으면 지난 판정을 줍니다(대기 단계는 프레임마다 묻는다). */
+        [[nodiscard]] bool pollPlatformFolderChanged();
 
     private:
         /** @brief 거절을 알리고 로드 오류(11)로 끝낼 종료 코드를 건 뒤 실패를 돌려줍니다. */
@@ -101,5 +102,7 @@ namespace sw
         string             _root{};
         AbsolutePath       _platformFolder{};
         UserDataFolderStat _platformStartStat{};
+        optional<Deadline> _nextPlatformStat{}; ///< 다음에 다시 훑을 시각(아직 안 훑었으면 없다)
+        bool               _bPlatformFolderChanged{ false };
     };
 } // namespace sw

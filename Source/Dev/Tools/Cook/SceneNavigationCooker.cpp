@@ -30,6 +30,8 @@ namespace sw
         if ( document._sceneSettings._bEditorOnly )
             return true; // 짓지 않는다 — 빈 결과라 `cookAll` 이 건너뛴다
         Scene scene{ "NavMeshCook", services };
+        // 처음 켜진 데이터 레이어만 짓는다(`instantiateAllDataLayers` 가 아니다) — 런타임이 기동 때 모으는 기하와 입력 해시가 같아야 쿠킹본을 받는다. 처음 꺼진 레이어에만 있는
+        // 표면 종류는 항목이 없어, 쿠킹 실행에서 그 레이어를 켜면 `installCooked` 가 거절한다. 레이어별 내비(언리얼 World Partition 데이터 레이어 내비)는 지원하지 않는다.
         if ( scene.instantiate( document ) == false || scene.getObjectManager() == nullptr )
         {
             SW_LOG_ERROR_ID( "SceneNavigationCooker.NavmeshCookCouldNot2", "Navmesh cook could not build scene '%#'", sceneAssetPath );

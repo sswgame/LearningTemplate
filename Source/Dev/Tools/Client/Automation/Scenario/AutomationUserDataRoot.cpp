@@ -73,10 +73,10 @@ namespace sw
             /** @brief 감시 값 `UserData.PlatformFolderChanged` — 사람의 데이터 폴더(활성 게임)가 이 실행의 기동 뒤로 바뀌었으면 1 입니다. 그 폴더를 모르면 값이 없다. */
             [[nodiscard]] static bool readPlatformFolderChanged( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AutomationUserDataSubsystem* const pIsolation = engine::findSubsystem<AutomationUserDataSubsystem>();
+                AutomationUserDataSubsystem* const pIsolation = engine::findSubsystem<AutomationUserDataSubsystem>();
                 if ( pIsolation == nullptr || pIsolation->getPlatformFolder().empty() )
                     return false;
-                outValue = UserDataFolderStat::take( pIsolation->getPlatformFolder() ) != pIsolation->getPlatformStartStat() ? 1.0 : 0.0;
+                outValue = pIsolation->pollPlatformFolderChanged() ? 1.0 : 0.0;
                 return true;
             }
         };
@@ -252,6 +252,16 @@ namespace sw
         }
         SW_LOG_INFO_ID( "AutomationUserData.Root", "[Automation] user data root: %#", _root.empty() ? "(the OS user folder - allowed on purpose)" : _root.c_str() );
         return SubsystemInitResult::Succeeded;
+    }
+
+    bool AutomationUserDataSubsystem::pollPlatformFolderChanged()
+    {
+        if ( _nextPlatformStat.has_value() == false || _nextPlatformStat->isExpired() )
+        {
+            _bPlatformFolderChanged = UserDataFolderStat::take( _platformFolder ) != _platformStartStat;
+            _nextPlatformStat       = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 1 ) );
+        }
+        return _bPlatformFolderChanged;
     }
 
     SubsystemInitResult AutomationUserDataSubsystem::reject( const Error& error )

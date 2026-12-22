@@ -530,6 +530,21 @@ namespace sw
         }
     }
 
+    Subsystem* SubsystemCollection::findInitializedByName( string_view name ) const
+    {
+        for ( const uint32 index : _listInitialized )
+        {
+            if ( name == _listOwned[index]._pSubsystem->getSubsystemName() )
+                return _listOwned[index]._pSubsystem;
+        }
+        for ( const MountedScope& mounted : _listMounted )
+        {
+            if ( Subsystem* const pSubsystem = mounted._scope->findInitializedByName( name ) )
+                return pSubsystem;
+        }
+        return nullptr;
+    }
+
     const SubsystemCollection::Entry* SubsystemCollection::findOwnEntry( uint64 typeHash ) const
     {
         return VectorUtil::findBy<&Entry::_typeHash>( _listEntry, typeHash );
