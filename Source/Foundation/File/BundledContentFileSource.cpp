@@ -53,7 +53,8 @@ namespace sw
         if ( bundledName == _bundledFolder )
             return true; // 걸린 폴더 자체 — 묶음에 팩이 없어도 폴더는 있다(빈 목록)
         // shortcut: 하위 폴더만 든 폴더 · 빈 폴더는 없는 폴더로 본다. NDK 의 AAssetDir 은 파일 이름만 돌려주고 없는 폴더도 빈 목록으로 열어
-        //           둘을 가를 길이 없다(Java AssetManager.list 만 폴더를 준다). 묶음 팩 폴더는 평평하다. 하위 폴더를 걸 때 JNI 목록이나 팩 쿠킹 때 쓴 폴더 목록으로 올린다.
+        //           둘을 가를 길이 없다(Java AssetManager.list 만 폴더를 준다). 묶음 팩 폴더의 하위 폴더는 이름이 정해진 한 겹(`PackFolderLayout`)이고 파일이 있는 것만 쓴다.
+        //           이름을 모르는 하위 폴더를 나열해야 할 때 JNI 목록이나 팩 쿠킹 때 쓴 폴더 목록으로 올린다.
         vector<string> listFileName;
         return _reader.collectFileNames( bundledName, listFileName ) && listFileName.empty() == false;
     }

@@ -11,6 +11,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -64,6 +65,18 @@ namespace sw
                 listByteEntry.emplace_back( entry.first, vector<uint8>( entry.second.begin(), entry.second.end() ) );
             }
             return writePack( packPath, makeDesc( mountDomain ), std::move( listByteEntry ) );
+        }
+
+        /** @brief 청크 목록 바이트(@p signatureHex 가 있으면 그 서명도)를 항목으로 담은 도메인 기본 팩을 씁니다. `data/a.txt` 하나를 함께 담는다. */
+        static bool writeManifestPack( const AbsolutePath& packPath, string_view mountDomain, const vector<uint8>& manifestBytes, string_view signatureHex = {} )
+        {
+            vector<std::pair<string, vector<uint8>>> listEntry{
+                {                             "data/a.txt", vector<uint8>{ 'a' } },
+                { string{ PackChunkManifest::kEntryName },          manifestBytes }
+            };
+            if ( signatureHex.empty() == false )
+                listEntry.emplace_back( string{ PackChunkManifest::kSignatureEntryName }, vector<uint8>( signatureHex.begin(), signatureHex.end() ) );
+            return writePack( packPath, makeDesc( mountDomain ), std::move( listEntry ) );
         }
     };
 } // namespace sw

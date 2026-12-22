@@ -1,6 +1,6 @@
 /**
  * @file WebPackChunkSource.cpp
- * @brief 웹의 청크 받기입니다. 페이지 옆 `Packs/<팩>` 을 fetch 해 가상 파일 시스템의 팩 폴더에 쓴다(`IPackChunkSource::createPlatformSource` 의 웹 구현, Emscripten fetch — 링크 `-sFETCH=1`).
+ * @brief 웹의 청크 받기입니다. 페이지 옆 `Packs/chunks/<팩>` 을 fetch 해 가상 파일 시스템의 팩 폴더 `chunks/` 에 쓴다(`IPackChunkSource::createPlatformSource` 의 웹 구현, Emscripten fetch — 링크 `-sFETCH=1`).
  */
 #include "pch.h"
 
@@ -33,13 +33,13 @@ namespace sw
         class WebPackChunkSource final : public IPackChunkSource
         {
         public:
-            /** @brief 페이지 기준 팩 자리입니다 — 웹 패키지(`Scripts/packaging/web_package_builder.py`)가 미룬 청크를 이 폴더에 둔다. */
+            /** @brief 페이지 기준 팩 자리입니다 — 웹 패키지(`Scripts/packaging/web_package_builder.py`)가 미룬 청크를 이 폴더의 `chunks/` 에 둔다. */
             static constexpr const utf8* kRemoteFolder = "Packs/";
 
             void fetch( const PackChunkPackFile& pack, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) override
             {
                 StringBuilder<constant::buffer::kMax256> url;
-                url.appendFormat( "%#%#", kRemoteFolder, pack._fileName );
+                url.appendFormat( "%#%#/%#", kRemoteFolder, PackFolderLayout::kChunkFolder, pack._fileName );
                 // 소유는 콜백(finish)이 userData 로 돌려받는다 — 받기가 끝날 때까지 맨 포인터로 넘긴다.
                 WebPackChunkRequest* const pRequest = make_unique<WebPackChunkRequest>.createWith( [&]( void* pMemory )
                 { return sw_placement_new( pMemory ) WebPackChunkRequest{ url.toString(), pack, localPath, std::move( onDone ) }; } )

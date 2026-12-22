@@ -5,6 +5,7 @@
 
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 
+#include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
 
@@ -26,12 +27,10 @@ namespace
 {
     struct PackPatchBuilderTestUtil
     {
-        /** @brief @p folder 에 도메인 팩 하나를 씁니다. */
+        /** @brief 팩 폴더 @p folder 의 도메인 폴더에 도메인 팩 하나를 씁니다. */
         static bool writePack( const AbsolutePath& folder, string_view fileName, string_view domain, const vector<std::pair<string, string>>& listEntry )
         {
-            if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
-                return false;
-            return PackTestUtil::writeTextPack( folder.join( fileName ), domain, listEntry );
+            return PackTestUtil::writeTextPack( folder.join( PackFolderLayout::findDomainFolder( domain ) ).join( fileName ), domain, listEntry );
         }
 
         /** @brief 서명 없는 입력입니다. 서명자는 옮길 수 없어 prvalue 로 돌려준다(C++17 복사 생략). */
@@ -147,7 +146,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     SW_EXPECT_TRUE( manifest._signatureHex.empty() ); // 서명 제공자가 없으면 서명하지 않는다
 
     PackManager packs;
-    SW_REQUIRE_TRUE( packs.mountPack( oldFolder.join( "game.pack" ), 1 ) );
+    SW_REQUIRE_TRUE( packs.mountPack( oldFolder.join( "game" ).join( "game.pack" ), 1 ) );
     SW_REQUIRE_TRUE( packs.mountPatchPack( output.join( manifest._packFileName ), 100, manifest._listRemovedPath ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );

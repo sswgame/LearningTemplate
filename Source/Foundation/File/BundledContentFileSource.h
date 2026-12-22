@@ -1,7 +1,7 @@
 /**
  * @file BundledContentFileSource.h
  * @brief 앱 묶음(Android APK 의 `assets/`) 안 폴더 하나를 파일 시스템 경로 아래에 걸어 읽는 콘텐츠 소스입니다.
- * @details 묶음 안 파일은 경로로 열리지 않는다. 엔진은 팩 폴더를 늘 `ProcessRoots::_packs` 경로로 묻는다 — 이 소스가 그 경로 아래를 묶음 안 이름(`Packs/<파일>`)으로 옮겨
+ * @details 묶음 안 파일은 경로로 열리지 않는다. 엔진은 팩 폴더를 늘 `ProcessRoots::_packs` 경로로 묻는다 — 이 소스가 그 경로 아래를 묶음 안 이름(`Packs/<하위 폴더>/<파일>`)으로 옮겨
  *          묶음 읽기(`IBundledFileReader` — Android 는 `AndroidAssetFileReader`, 테스트는 가짜)에 넘긴다. 걸린 폴더 밖 경로는 없는 파일이다(디스크로 가지 않는다).
  *          언리얼 `FAndroidPlatformFile`(APK 안 OBB · 에셋을 경로로 보이게 한다) · Godot `FileAccessAndroid`(`res://` → AAssetManager)와 같은 자리다(기억).
  */

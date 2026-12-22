@@ -66,10 +66,10 @@ namespace sw
         bool           _bIncludeAutomation{ false };      ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
         /**
          * @brief 청크 목록에 적을 팩 SHA-256 · 색인 요약을 세고, 미루는 청크 팩의 블록 해시 표를 쓰는 제공자입니다.
-         * @details 미루는 청크가 있는데 비어 있으면 목록을 쓰지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). 기동 필수 팩은 표를 쓰지 않는다.
+         * @details 미루는 청크가 있는데 비어 있으면 목록을 만들지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). 기동 필수 팩은 표를 쓰지 않는다.
          */
         INetSecurityProvider* _pDigestProvider{ nullptr };
-        /** @brief 선택. 있으면 청크 목록마다 분리 서명(`PackChunkManifest::kSignatureSuffix`)을 쓴다. 패치 목록과 같은 서명자다(`-patch-sign-key`). 부르는 쪽이 쿠킹이 끝날 때까지 든다. */
+        /** @brief 선택. 있으면 청크 목록마다 분리 서명 항목(`PackChunkManifest::kSignatureEntryName`)을 함께 담는다. 패치 목록과 같은 서명자다(`-patch-sign-key`). 부르는 쪽이 쿠킹이 끝날 때까지 든다. */
         const PackPatchSigner* _pSigner{ nullptr };
         /**
          * @brief 셰이더 쿠킹 요청이 만드는 바이너리 → 그 원본 셰이더와 출처 묶음입니다(`PackShaderBinaryMap`) — 위 층(렌더러의 요청 수집, `ShaderCookRequest::_listOrigin`)이 채운다.
@@ -114,15 +114,15 @@ namespace sw
     struct PackCooker
     {
         /**
-         * @brief 도메인(`engine` · `common` · `game/hub`)의 팩 파일 이름입니다. 도메인은 이름이 아니라 팩 안(마운트 도메인)에 적는다.
+         * @brief 도메인(`engine` · `common` · `game/hub`)의 팩 파일 이름입니다. 도메인은 이름이 아니라 팩 안(마운트 도메인)에 적는다. 놓는 하위 폴더는 `PackFolderLayout` 이다.
          * @details 기본 청크의 0 번은 `<도메인>.pack`(`engine.pack` · `game_hub.pack` — 배포 스크립트 · 도구가 아는 이름 그대로), 그 뒤 번호는 `<도메인>.<번호>.pack`,
          *          이름 붙은 청크는 `<도메인>.<청크>.<번호>.pack` 이다(언리얼 IoStore 의 청크 컨테이너 이름 자리).
          */
         static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );
         /**
-         * @brief 장부(@p inoutSetLedger, 쿠커가 쓴 팩)의 팩 가운데 이 쿠킹이 굽지 않는 도메인(@p listCookedDomain 밖)의 팩을 그 도메인의 청크 목록과 함께 지우고 장부에서 뺍니다.
+         * @brief 장부(@p inoutSetLedger, 쿠커가 쓴 팩)의 팩 가운데 이 쿠킹이 굽지 않는 도메인(@p listCookedDomain 밖)의 팩을 모든 하위 폴더에서 지우고 장부에서 뺍니다.
          * @details 형제 팩 정리는 이번에 굽는 도메인만 본다. 지우거나 옮긴 게임 팩, 이 구성이 빼는 자동화 전용 팩(`automationOnly`)은 아무도 다시 보지 않아 옛 판이 남고,
-         *          런타임이 폴더의 팩 · 청크 목록을 모두 읽다 거절한다. 굽는 도메인은 콘텐츠의 모든 도메인에서 이 구성이 빼는 것만 뺀 목록이다(`collectDomains`).
+         *          런타임이 도메인 폴더의 팩 · 청크 목록을 모두 읽다 거절한다. 굽는 도메인은 콘텐츠의 모든 도메인에서 이 구성이 빼는 것만 뺀 목록이다(`collectDomains`).
          *          장부에 없는 파일은 건드리지 않는다.
          * @return 지우지 못한 파일이 있으면 false 입니다.
          */
@@ -142,12 +142,13 @@ namespace sw
         static uint64 estimateEntryPackBytes( string_view relativePath, uint64 sizeBytes );
         /** @brief 항목과 상관없는 팩 하나의 고정 크기 어림입니다 — 헤더와 FAT 앞의 섹터 정렬 빈자리. 한도에서 먼저 뺀다. */
         static uint64 estimateFixedPackBytes();
+        /** @brief 합친 목록 @p manifest 에서 도메인 @p domain 의 몫(이름이 `<도메인 줄기>.` 로 시작하는 청크와 그 도메인의 씬)만 고른 목록입니다. */
+        static PackChunkManifest makeDomainChunkManifest( const PackChunkManifest& manifest, string_view domain );
         /**
-         * @brief 미룬 청크의 합친 목록 @p manifest 를 도메인마다 나눠 굽은 도메인 @p listDomain 의 파일(`PackChunkManifest::makeFileName`)만 씁니다 — 다른 도메인의 파일은 건드리지 않는다.
-         * @details 청크는 이름의 도메인 줄기(`<줄기>.<청크>`), 씬은 id 의 도메인으로 가른다. 미룬 청크가 없는 도메인도 빈 목록을 쓴다(지난 쿠킹의 목록이 지운 팩을 가리키지 않게).
-         *          @p pSigner 가 있으면 쓸 바이트에 서명해 `<목록>.sig` 를 함께 쓰고, 없으면 지난 쿠킹의 서명 파일을 지운다(새 목록에 옛 서명이 붙어 거절되지 않게).
+         * @brief 도메인 기본 팩에 담을 청크 목록 바이트와, @p pSigner 가 있으면 그 바이트의 서명(16 진)을 만듭니다. 서명자가 없으면 @p outSignatureHex 는 빕니다.
+         * @return 서명하지 못하면 이유를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest, const PackPatchSigner* pSigner );
+        [[nodiscard]] static bool tryMakeChunkManifestBytes( const PackChunkManifest& manifest, const PackPatchSigner* pSigner, vector<uint8>& outBytes, string& outSignatureHex );
         /**
          * @brief 팩 하나의 쿠킹 기록 id(`packs/<타깃>/<스테이징 해시>/<팩 이름>`)입니다.
          * @details 기록 자리(`<프로젝트>/build/DerivedData/CookRecord`)는 프리셋이 함께 쓰는데 팩의 입력인 스테이징(`--cooked-dir`)은 프리셋마다 다르다 — 스테이징마다 기록을 따로 둔다.

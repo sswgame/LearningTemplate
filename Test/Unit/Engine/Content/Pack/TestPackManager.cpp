@@ -142,12 +142,17 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
 
     MemoryContentFileSource memorySource;
     const AbsolutePath      fetchedFolder = test::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
-    memorySource.addFile( fetchedFolder.join( "engine.pack" ), std::move( packBytes ) );
+    memorySource.addFile( fetchedFolder.join( "engine" ).join( "engine.pack" ), std::move( packBytes ) );
     const IContentFileSource::CurrentSubscription binding = IContentFileSource::setCurrent( &memorySource );
     PackManager                                   packs;
     PackFolderScan                                folder;
-    SW_EXPECT_TRUE( PackFolderScan::readFolder( fetchedFolder, nullptr, folder ) && packs.mountPackFolder( folder ) );
+    SW_EXPECT_TRUE( PackFolderScan::readFolder( fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
+    // 신뢰 키처럼 설치본이 넣은 것만 받는 값은 팩 폴더 바로 아래 · 도메인 폴더 · `chunks/` 의 팩만 설치 팩으로 본다.
+    SW_EXPECT_TRUE( packs.isInstalledPackPath( fetchedFolder.join( "engine" ).join( "engine.pack" ) ) );
+    SW_EXPECT_TRUE( packs.isInstalledPackPath( fetchedFolder.join( "chunks" ).join( "game_x.a.0.pack" ) ) );
+    SW_EXPECT_FALSE( packs.isInstalledPackPath( fetchedFolder.join( "mods" ).join( "mod.pack" ) ) );
+    SW_EXPECT_FALSE( packs.isInstalledPackPath( diskRoot.join( "engine" ).join( "engine.pack" ) ) );
 }
 
 /**
@@ -159,13 +164,13 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
     using Internal          = TestPackManagerInternal;
     const AbsolutePath root = test::makeScratchPath( "Packs" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
-    SW_REQUIRE_TRUE( Internal::writePack( root.join( "engine.pack" ), "engine", {
-                                                                                    { "data/a.txt", "a" }
+    SW_REQUIRE_TRUE( Internal::writePack( root.join( "engine" ).join( "engine.pack" ), "engine", {
+                                                                                                     { "data/a.txt", "a" }
     } ) );
 
     PackManager    packs;
     PackFolderScan folder;
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( root, nullptr, folder ) );
+    SW_REQUIRE_TRUE( PackFolderScan::readFolder( root, folder ) );
     folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );
@@ -312,11 +317,10 @@ SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
 }
 
 /**
- * @brief [PackListBytesTest] 청크 목록 공통 사례 파일(`PackChunkManifestCases.json`)마다 파이썬 `read_chunk_manifest_pack_names`(`Scripts/packaging/tests/test_pack_files.py`)와
- *        같은 팩 이름을 내고, 깨진 바이트(다른 표 · 새 판 · 잘림 · 남은 바이트)는 둘 다 거절한다
- * @details 두 쪽 읽기가 갈리면 두 테스트 가운데 하나가 진다. 맞는 사례는 쓰는 쪽(`makeBytes`)이 같은 바이트를 다시 낸다.
+ * @brief [PackListBytesTest] 청크 목록 사례 파일(`PackChunkManifestCases.json`)마다 적힌 팩 이름을 내고, 깨진 바이트(다른 표 · 새 판 · 잘림 · 남은 바이트)는 거절한다
+ * @details 맞는 사례는 쓰는 쪽(`makeBytes`)이 같은 바이트를 다시 낸다.
  */
-SW_TEST_CASE( PackListBytesTest, ChunkManifestCasesMatchThePythonTool )
+SW_TEST_CASE( PackListBytesTest, ChunkManifestCasesReadAsWritten )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Content/Pack/PackChunkManifestCases.json" ) ) );

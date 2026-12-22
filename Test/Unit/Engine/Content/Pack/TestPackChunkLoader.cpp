@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Content/Pack/PackChunkLoader.h"
@@ -44,14 +43,14 @@ SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
 {
     PackFolderScan scan;
     scan._packsFolder             = test::makeScratchPath( "ChunkLoaderPacks" ); // 기동 팩 하나만 있다. 청크 팩은 모두 받아야 한다
-    const AbsolutePath enginePack = scan._packsFolder.join( "engine.pack" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( scan._packsFolder ).has_value() );
-    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( enginePack, "engine", {
-                                                                            { "data/a.txt", "a" }
-    } ) );
-    scan._listFile.push_back( enginePack );
-    SW_REQUIRE_TRUE( scan._chunkManifest.addChunk( PackChunkFiles{ "game_a.scene_one", { { "game_a.scene_one.0.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( scan._chunkManifest.addScene( PackSceneEntry{ "game/a/maps/one.scene.xml", { "game_a.scene_one" } }, "test" ) );
+    const AbsolutePath enginePack = scan._packsFolder.join( "engine" ).join( "engine.pack" );
+    PackChunkManifest  manifest;
+    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "game_a.scene_one", { { "game_a.scene_one.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( manifest.addScene( PackSceneEntry{ "game/a/maps/one.scene.xml", { "game_a.scene_one" } }, "test" ) );
+    vector<uint8> manifestBytes;
+    manifest.makeBytes( manifestBytes );
+    SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( enginePack, "engine", manifestBytes ) );
+    scan._listDomainFile.push_back( enginePack );
     PackManager packs;
     SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() ); // 청크 목록 · 팩 폴더는 마운트가 성공해야 받는다
 

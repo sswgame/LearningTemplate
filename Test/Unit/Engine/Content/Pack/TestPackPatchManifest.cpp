@@ -150,14 +150,10 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     test::FakeNetSecurityProvider provider;
     provider._bHashOk             = SW_TRUE;
     const AbsolutePath folder     = test::makeScratchPath( "SignedChunkPacks" );
-    const AbsolutePath enginePack = folder.join( "engine.pack" );
+    const AbsolutePath enginePack = folder.join( "engine" ).join( "engine.pack" );
     const string       chunkName  = "game_test.scene_one.0.pack";
-    const AbsolutePath chunkPath  = folder.join( chunkName );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
-    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( enginePack, "engine", {
-                                                                            { "data/a.txt", "a" }
-    } ) );
-    PackWriterDesc desc   = PackTestUtil::makeDesc( "game/test" );
+    const AbsolutePath chunkPath  = folder.join( PackFolderLayout::kChunkFolder ).join( chunkName );
+    PackWriterDesc     desc   = PackTestUtil::makeDesc( "game/test" );
     desc._pDigestProvider = &provider;
     PackStreamWriter writer;
     SW_REQUIRE_TRUE( writer.open( chunkPath, desc ).has_value() );
@@ -171,15 +167,27 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     SW_REQUIRE_TRUE( PackReader::tryComputeIndexDigest( provider, fileBytes.data(), fileBytes.size(), pack._indexSHA256 ) );
     SW_EXPECT_TRUE( pack._indexSHA256 == *written->_indexDigest );
 
+    PackChunkManifest chunkManifest;
+    SW_REQUIRE_TRUE( chunkManifest.addChunk( PackChunkFiles{ "game_test.scene_one", { pack } }, "test" ) );
+    vector<uint8> manifestBytes;
+    chunkManifest.makeBytes( manifestBytes );
+    SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( enginePack, "engine", manifestBytes ) );
     PackFolderScan scan;
     scan._packsFolder = folder;
-    scan._listFile.push_back( enginePack );
-    scan._listFile.push_back( chunkPath );
-    SW_REQUIRE_TRUE( scan._chunkManifest.addChunk( PackChunkFiles{ "game_test.scene_one", { pack } }, "test" ) );
+    scan._listDomainFile.push_back( enginePack );
+    // 서명 채널은 서명 없는 청크 목록을 담은 폴더를 마운트하지 않는다.
     {
         PackManager packs;
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
+        SW_EXPECT_LOG( "PackManager.ChunkManifestUnsigned" );
+        SW_EXPECT_FALSE( packs.mountPackFolder( scan ).has_value() );
+        SW_EXPECT_EQUAL( size_t{ 0 }, packs.getMountedPackCount() );
+    }
+    // 가짜 제공자는 목록 서명을 확인하지 못한다. 목록은 신뢰를 걸기 전에 읽고 청크 마운트만 서명 채널로 본다(목록 서명은 `PackPatchCommandLineTest.CheckPatch` 가 실제 키로 본다).
+    {
+        PackManager packs;
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
+        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_FALSE( packs.hasFile( "game/test/data/b.xml" ) ); // 미룬 청크는 기동 때 붙지 않는다
         SW_EXPECT_TRUE( packs.mountChunkPack( chunkName ) );
         SW_EXPECT_TRUE( packs.hasFile( "game/test/data/b.xml" ) );
@@ -192,8 +200,8 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     SW_REQUIRE_TRUE( Util::writeFlippedByte( chunkPath, header._stringPoolOffset + 1 ) );
     {
         PackManager packs;
-        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
+        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_LOG( "PackReader.IndexDigestMismatch" );
         SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
         SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );

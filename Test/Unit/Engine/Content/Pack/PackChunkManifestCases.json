@@ -1,5 +1,5 @@
 {
-  "_comment": "청크 목록 바이트(C++ PackChunkManifest::readFromBytes · 파이썬 pack_files.read_chunk_manifest_pack_names)의 공통 사례. 두 쪽 테스트가 이 파일을 함께 읽는다. _listHex 조각을 이은 16 진이 파일 바이트이고, _bError 사례는 두 쪽 모두 거절해야 한다.",
+  "_comment": "청크 목록 바이트(C++ PackChunkManifest::readFromBytes)의 사례. _listHex 조각을 이은 16 진이 팩 항목 바이트이고, _bError 사례는 거절해야 한다.",
   "_listCase": [
     {
       "_name": "one chunk with one pack and one scene",

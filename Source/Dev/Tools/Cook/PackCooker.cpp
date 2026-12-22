@@ -1199,7 +1199,7 @@ namespace sw
              * @details 블록 해시 표를 쓰는 몫(미루는 청크 — @p pBlockDigestProvider 가 있다)은 표식을 더 섞는다. 표 없이 구운 지난 기록 · DDC 의 팩을 되살리면
              *          서명 채널이 그 청크를 열지 못한다. 기동 필수 몫의 해시는 그대로라 다시 굽지 않는다.
              */
-            static uint64 computePartHash( uint64 selectionHash, const PackPart& part, const INetSecurityProvider* pBlockDigestProvider )
+            static uint64 computePartHash( uint64 selectionHash, const PackPart& part, const INetSecurityProvider* pBlockDigestProvider, uint64 manifestHash )
             {
                 constexpr uint64 kBlockHashTableSalt = 0x53574B4248415348ull; // "SWKBHASH" — 값은 뜻이 없고 표가 있는 몫을 가르기만 한다
                 Hasher           hasher;
@@ -1210,6 +1210,8 @@ namespace sw
                 }
                 if ( pBlockDigestProvider != nullptr )
                     hasher.add( kBlockHashTableSalt );
+                if ( manifestHash != 0 ) // 청크 목록을 담는 첫 팩(`tryMakeManifestItems`)
+                    hasher.add( manifestHash );
                 return hasher.finish();
             }
 
@@ -1241,20 +1243,83 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @brief 미루는 청크의 목록을 굽은 도메인마다 팩 폴더에 씁니다(`PackCooker::writeChunkManifests`). 쓰기 전에 씬마다 닿는 에셋이 기동 필수거나 그 씬의 청크에 놓였는지 본다 —
-             *        빠지면 그 씬을 열 때 에셋을 찾지 못하므로 쿠킹 오류다(`PackSceneChunkPlan::findUncovered`).
-             * @param mapPlacedChunk 담긴 에셋 id → 놓인 청크(기동 필수는 빈 글, 미룬 청크는 `<도메인 줄기>.<청크>`)
-             */
-            [[nodiscard]] static bool writeChunkManifest( const PackCookParams& params, const vector<string>& listDomain, const PackSelection& selection,
-                                                          const unordered_map<string, string>& mapPlacedChunk, unordered_map<string, vector<string>>& mapChunkPack )
+            /** @brief 도메인 하나의 쿠킹 계획 — 담을 목록, 팩 몫, 몫마다의 청크 키(기동 필수는 빈 글, 미루는 몫은 `<도메인 줄기>.<청크>`)입니다. */
+            struct PackDomainPlan
             {
-                const AbsolutePath& packOutputDir = params._packOutputDir;
-                if ( mapChunkPack.empty() == false && params._pDigestProvider == nullptr )
+                string           _domain;
+                DomainListing    _listing;
+                vector<PackPart> _listPart;
+                vector<string>   _listPartChunkKey;
+            };
+
+            /**
+             * @brief 도메인 `ioPlan._domain` 의 목록을 고르고 팩 몫으로 나눕니다. 담는 에셋이 놓인 청크를 @p ioPlacedChunk(에셋 id → 청크 키)에 더합니다.
+             * @details 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 여기서 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 에셋 읽기가 아니라
+             *          쿠킹 세션의 작업 밖 읽기 막기(`CookJob::recordReadInput` · `recordDiskReadInput` — `AssetIO` 읽기만 본다)에 걸리지 않는다. 몫의 경로 해시가 몫 작업의
+             *          설정 해시에 들어가 파일이 생기거나 사라지거나 다른 몫의 크기가 바뀌어 경계가 옮겨지면 다시 굽는다.
+             */
+            [[nodiscard]] static bool planDomain( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const unordered_set<string>& uniqueStartupChunk,
+                                                  PackDomainPlan& ioPlan, unordered_map<string, string>& ioPlacedChunk )
+            {
+                const string&  domain  = ioPlan._domain;
+                DomainListing& listing = ioPlan._listing;
+                if ( collectDomainItems( config, params, domain, selection, listing ) == false )
+                    return false;
+                logListingNotes( params, domain, listing );
+                vector<PackSplitEntry> listSplitEntry;
+                listSplitEntry.reserve( listing._listItem.size() );
+                bool bSized = true;
+                for ( const PackItem& item : listing._listItem )
                 {
-                    SW_LOG_ERROR_ID( "PackCooker.ChunkDigestProviderMissing", "Pack cook: deferred chunks need a SHA-256 provider for the chunk manifest but no INetSecurityProvider is published (GameFramework is not loaded)" );
+                    FileStat itemStat{};
+                    bSized = bSized && FileUtil::getFileStat( item._absPath, itemStat );
+                    listSplitEntry.push_back( PackSplitEntry{ item._relativePath, itemStat._sizeBytes } );
+                }
+                if ( bSized == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.PackSplitCannotSize", "Pack cook: a file of %# could not be sized to split the pack", domain );
                     return false;
                 }
+                unordered_map<string, string> mapAssignedChunk;
+                for ( const PackItem& item : listing._listItem )
+                {
+                    string chunk = findAssignedChunk( selection, domain, item );
+                    if ( chunk.empty() == false )
+                        mapAssignedChunk.emplace( item._relativePath, std::move( chunk ) );
+                }
+                expected<vector<PackPart>> split = PackCooker::splitIntoParts( listSplitEntry, config._split, mapAssignedChunk );
+                if ( split.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.PackSplitInvalid", "Pack cook: %# could not be split - %#", domain, split.error() );
+                    return false;
+                }
+                ioPlan._listPart = std::move( *split );
+
+                // 미룬 청크는 도메인마다 따로 적는다(`<도메인 줄기>.<청크>`) — 목록이 도메인 기본 팩에 담겨 한 게임만 구워도 다른 도메인의 목록이 남는다. 기동 필수 청크는 빈 글이다.
+                for ( const PackPart& part : ioPlan._listPart )
+                {
+                    if ( ContainerUtil::contains( uniqueStartupChunk, part._chunk ) )
+                        ioPlan._listPartChunkKey.emplace_back();
+                    else
+                        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( ioPlan._listPartChunkKey, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
+                }
+                for ( const PackItem& item : listing._listItem )
+                {
+                    for ( size_t partIndex = 0; partIndex < ioPlan._listPart.size(); ++partIndex )
+                    {
+                        if ( ioPlan._listPart[partIndex].contains( item._pathHash ) )
+                            ioPlacedChunk.emplace( AssetPaths::makeAssetID( domain, item._relativePath ), ioPlan._listPartChunkKey[partIndex] );
+                    }
+                }
+                return true;
+            }
+
+            /**
+             * @brief 씬마다 마운트할 청크를 담은 목록(청크 칸은 비움)을 만듭니다. 씬마다 닿는 에셋이 기동 필수거나 그 씬의 청크에 놓였는지 보고, 빠지면 쿠킹 오류다
+             *        (그 씬을 열 때 에셋을 찾지 못한다 — `PackSceneChunkPlan::findUncovered`).
+             */
+            [[nodiscard]] static bool tryMakeSceneManifest( const PackSelection& selection, const unordered_map<string, string>& mapPlacedChunk, PackChunkManifest& outManifest )
+            {
                 vector<PackSceneEntry>       listScene = PackSceneChunkPlan::makeSceneChunks( selection._listSceneReach, mapPlacedChunk );
                 const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( selection._listSceneReach, mapPlacedChunk, listScene );
                 for ( const PackChunkIssue& gap : listIssue )
@@ -1264,21 +1329,42 @@ namespace sw
                 }
                 if ( listIssue.empty() == false )
                     return false;
-                PackChunkManifest manifest;
                 for ( PackSceneEntry& entry : listScene )
                 {
-                    if ( manifest.addScene( std::move( entry ), "cook" ) == false )
+                    if ( outManifest.addScene( std::move( entry ), "cook" ) == false )
                         return false;
                 }
-                for ( auto& [chunk, listPackName] : mapChunkPack )
+                return true;
+            }
+
+            /**
+             * @brief 도메인 @p domain 의 청크 목록 항목(`PackChunkManifest::kEntryName`)과 서명 항목을 @p outListItem 에 만듭니다. 미루는 청크도 씬도 없으면 아무것도 만들지 않습니다.
+             * @details 도메인의 미루는 청크 팩이 이미 `chunks/` 에 있어야 한다(크기 · 요약을 디스크의 파일로 센다). @p outHash 는 항목 바이트의 해시이고 첫 팩 작업의 설정 해시에
+             *          섞어, 청크 팩이나 서명이 바뀌면 기본 팩을 다시 굽는다(ES256 서명은 매번 달라 서명 쿠킹은 늘 다시 굽는다).
+             */
+            [[nodiscard]] static bool tryMakeManifestItems( const PackCookParams& params, const string& domain, const PackChunkManifest& sceneManifest,
+                                                            const unordered_map<string, vector<string>>& mapChunkPack, vector<PackItem>& outListItem, uint64& outHash )
+            {
+                StringBuilder<constant::buffer::kMax256> chunkPrefix;
+                chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
+                PackChunkManifest manifest = sceneManifest;
+                for ( const auto& [chunk, listName] : mapChunkPack )
                 {
+                    if ( StringUtil::startsWith( chunk, chunkPrefix.view() ) == false )
+                        continue;
+                    if ( params._pDigestProvider == nullptr )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.ChunkDigestProviderMissing", "Pack cook: deferred chunks need a SHA-256 provider for the chunk manifest but no INetSecurityProvider is published (GameFramework is not loaded)" );
+                        return false;
+                    }
+                    vector<string> listPackName = listName;
                     VectorUtil::sort( listPackName );
                     PackChunkFiles files{ chunk, {} };
                     for ( const string& packName : listPackName )
                     {
                         // 받는 쪽(웹)이 받은 바이트를 견줄 크기 · SHA-256 이다. 캐시로 건너뛴 팩도 디스크의 파일로 센다.
                         PackChunkPackFile    pack{ packName };
-                        const AbsolutePath   packPath = packOutputDir.join( packName );
+                        const AbsolutePath   packPath = params._packOutputDir.join( PackFolderLayout::kChunkFolder ).join( packName );
                         vector<uint8>        fileBytes;
                         const expected<void> read = FileUtil::readFile( packPath, fileBytes );
                         if ( read.has_value() == false )
@@ -1305,7 +1391,22 @@ namespace sw
                     if ( manifest.addChunk( std::move( files ), "cook" ) == false )
                         return false;
                 }
-                return PackCooker::writeChunkManifests( packOutputDir, listDomain, manifest, params._pSigner );
+
+                const PackChunkManifest domainManifest = PackCooker::makeDomainChunkManifest( manifest, domain );
+                if ( domainManifest.getChunks().empty() && domainManifest.getScenes().empty() )
+                    return true;
+                vector<uint8> bytes;
+                string        signatureHex;
+                if ( PackCooker::tryMakeChunkManifestBytes( domainManifest, params._pSigner, bytes, signatureHex ) == false )
+                    return false;
+                const string text{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+                outListItem.push_back( makeGeneratedItem( PackChunkManifest::kEntryName, text ) );
+                if ( signatureHex.empty() == false )
+                    outListItem.push_back( makeGeneratedItem( PackChunkManifest::kSignatureEntryName, signatureHex ) );
+                Hasher hasher;
+                hasher.add( text, TextCase::Exact ).add( signatureHex, TextCase::Exact );
+                outHash = hasher.finish();
+                return true;
             }
 
             /** @brief 장부를 이름 순으로 씁니다. */
@@ -1322,70 +1423,43 @@ namespace sw
             }
 
             /**
-             * @brief 팩 폴더 바로 아래에 옛 쿠킹이 남긴 파일을 지웁니다: XML 청크 목록 · 빌드 기록(`packchunks.<도메인>.xml` · `base.packbuild.xml`, 바이너리 `SWPC` · `SWPB` 로 옮기기 전 형식)과
-             *        팩 폴더에 있던 장부(`CookedPacks.txt`). 지금 쿠커는 둘 다 쓰지 않고 런타임도 읽지 않는데, 새 쿠킹이 덮지 않아 옛 빌드 폴더에 남는다.
-             * @details 팩 폴더 바로 아래의 `.xml` 은 쿠커 · 런타임의 입력이 아니다(팩은 `.pack`, 청크 목록은 `.packchunks`).
-             *          shortcut: 옛 형식 잔재 정리라 옛 빌드 폴더가 모두 다시 구워지면 지운다. 지우지 못하면 이유를 남기고 false 다.
-             */
-            [[nodiscard]] static bool removeLegacyPackFolderFiles( const AbsolutePath& packOutputDir )
-            {
-                if ( FileUtil::isFolder( packOutputDir ) == false )
-                    return true;
-                vector<AbsolutePath> listLegacy;
-                if ( FileUtil::collectFiles( packOutputDir, ".xml", listLegacy, ScanDepth::TopOnly ) == false )
-                    return false;
-                listLegacy.push_back( packOutputDir.join( kCookedPackLedgerName ) );
-                bool bAllGone = true;
-                for ( const AbsolutePath& path : listLegacy )
-                {
-                    const bool bExisted = FileUtil::exists( path );
-                    if ( FileUtil::tryRemoveFile( path ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackCooker.LegacyPackFolderFileKept", "Pack cook: could not remove the leftover %# of an older cook", path.str() );
-                        bAllGone = false;
-                    }
-                    else if ( bExisted )
-                    {
-                        SW_LOG_INFO_ID( "PackCooker.LegacyPackFolderFileRemoved", "Pack cook: removed %# - an older cook left it in the pack folder", path.str() );
-                    }
-                }
-                return bAllGone;
-            }
-
-            /**
-             * @brief 팩 폴더에서 도메인의 형제 팩(`<도메인>.*.pack`) 가운데 이번 쿠킹이 쓰지 않은 것을 정리합니다. 기본 이름(`<도메인>.pack`)은 늘 쓰므로 건드리지 않는다.
+             * @brief 도메인 폴더와 `chunks/` 에서 도메인의 형제 팩(`<도메인>.*.pack`) 가운데 이번 쿠킹이 쓰지 않은 것을 정리합니다. 기본 이름(`<도메인>.pack`)은 늘 쓰므로 건드리지 않는다.
              * @details 지우는 것은 쿠커 장부(@p inoutSetLedger — 지난 쿠킹들이 쓴 팩)에 있는 것뿐이고, 장부에서도 뺀다. 장부에 없는 형제는 사람이 둔 파일일 수 있어 경고만 남긴다
              *          (그대로 두면 마운트가 같은 도메인의 겹침으로 거절할 수 있다).
              * @return 목록을 못 읽거나 지우지 못하면 이유를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool removeStaleSiblingPacks( const AbsolutePath& packOutputDir, const string& domain, const vector<string>& listWrittenName, unordered_set<string>& inoutSetLedger )
+            [[nodiscard]] static bool removeStaleSiblingPacks( const AbsolutePath& packOutputDir, const string& domain, const vector<string>& listWrittenPath, unordered_set<string>& inoutSetLedger )
             {
-                if ( FileUtil::isFolder( packOutputDir ) == false )
-                    return true;
-                vector<AbsolutePath> listPackFile;
-                if ( FileUtil::collectFiles( packOutputDir, ".pack", listPackFile, ScanDepth::TopOnly ) == false )
-                    return false;
                 const string                             baseName = PackCooker::makePackFileName( domain );
                 StringBuilder<constant::buffer::kMax256> prefixBuilder;
                 prefixBuilder.appendFormat( "%#.", string_view( baseName ).substr( 0, baseName.size() - string_view( ".pack" ).size() ) );
                 const string         prefix = prefixBuilder.toString();
                 vector<AbsolutePath> listStale;
                 vector<string>       listStaleName;
-                for ( const AbsolutePath& packPath : listPackFile )
+                for ( const string_view folderName : { PackFolderLayout::findDomainFolder( domain ), string_view( PackFolderLayout::kChunkFolder ) } )
                 {
-                    const string_view fileName = PathText::getFileNamePart( packPath.str() );
-                    const string      name     = string( fileName );
-                    const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
-                    if ( bSibling == false || VectorUtil::contains( listWrittenName, name ) )
+                    const AbsolutePath folder = packOutputDir.join( folderName );
+                    if ( FileUtil::isFolder( folder ) == false )
                         continue;
-                    if ( ContainerUtil::contains( inoutSetLedger, name ) == false )
+                    vector<AbsolutePath> listPackFile;
+                    if ( FileUtil::collectFiles( folder, ".pack", listPackFile, ScanDepth::TopOnly ) == false )
+                        return false;
+                    for ( const AbsolutePath& packPath : listPackFile )
                     {
-                        SW_LOG_WARNING_ID( "PackCooker.PackCookUnknownSibling", "Pack cook: %# looks like a split pack of %# but the cooker did not write it (not in %#) - it is left; remove it if it is stale",
-                                           packPath.str(), domain, kCookedPackLedgerName );
-                        continue;
+                        const string_view fileName = PathText::getFileNamePart( packPath.str() );
+                        const string      name     = string( fileName );
+                        const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
+                        if ( bSibling == false || VectorUtil::contains( listWrittenPath, PathText::joinPath( folderName, fileName ) ) )
+                            continue;
+                        if ( ContainerUtil::contains( inoutSetLedger, name ) == false )
+                        {
+                            SW_LOG_WARNING_ID( "PackCooker.PackCookUnknownSibling", "Pack cook: %# looks like a split pack of %# but the cooker did not write it (not in %#) - it is left; remove it if it is stale",
+                                               packPath.str(), domain, kCookedPackLedgerName );
+                            continue;
+                        }
+                        listStale.push_back( packPath );
+                        listStaleName.push_back( name );
                     }
-                    listStale.push_back( packPath );
-                    listStaleName.push_back( name );
                 }
                 // 갈라진 팩은 크고 여럿일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
@@ -1395,7 +1469,12 @@ namespace sw
                 {
                     if ( listRemoved[index] == SW_TRUE )
                     {
-                        inoutSetLedger.erase( listStaleName[index] );
+                        // 같은 이름을 다른 하위 폴더에 이번에 썼으면(청크가 기동 팩이 됐거나 반대) 장부에 남긴다.
+                        const string& staleName  = listStaleName[index];
+                        const bool    bRewritten = std::any_of( listWrittenPath.begin(), listWrittenPath.end(), [&staleName]( const string& path )
+                           { return PathText::getFileNamePart( path ) == staleName; } );
+                        if ( bRewritten == false )
+                            inoutSetLedger.erase( staleName );
                         SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", listStale[index].str(), domain );
                     }
                     else
@@ -1435,11 +1514,11 @@ namespace sw
             /**
              * @brief 도메인의 팩 몫 하나(@p part)를 @p outputPath 에 씁니다. 작업 범위 안에서 부른다. 단계별 시간은 @p ioTiming 에 더한다.
              * @details 목록(@p listing)은 나누기가 한 번 고른 것을 받아 이 몫의 경로 해시만 담는다 — 목록이 바뀌면 몫의 경로 해시가 설정 해시에 들어 있어 다시 굽는다.
-             *          첫 팩(기본 청크 0 번)은 도메인 전체의 정체성 색인을 함께 담는다.
+             *          첫 팩(기본 청크 0 번)은 도메인 전체의 정체성 색인과 청크 목록(@p listManifestItem — `tryMakeManifestItems`)을 함께 담는다.
              *          @p pBlockDigestProvider 가 있으면(미루는 청크) 블록 해시 표를 쓴다. 청크 목록이 색인 요약을 들어 서명 채널이 이 팩을 신뢰로 연다(`PackManager::mountChunkPack`).
              */
             static CookStreamedStep cookDomainPack( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const string& domain, const AbsolutePath& outputPath, const DomainListing& listing,
-                                                    const PackPart& part, INetSecurityProvider* pBlockDigestProvider, PackCookTiming& ioTiming )
+                                                    const PackPart& part, const vector<PackItem>& listManifestItem, INetSecurityProvider* pBlockDigestProvider, PackCookTiming& ioTiming )
             {
                 constexpr CookStreamedStep kFailed{ CookOutputResult::Failed, 0 };
 
@@ -1506,6 +1585,7 @@ namespace sw
                 }
 
                 PackWriteResult writeResult;
+                listItem.insert( listItem.end(), listManifestItem.begin(), listManifestItem.end() ); // 첫 팩에만 넘어온다
                 if ( writePackItems( writerDesc, outputPath, params, selection, references, listItem, ioTiming, writeResult ) == false )
                     return kFailed;
                 // 나누기의 어림은 압축 전 · 펼치기 전 크기다 — 데이터 상속을 펼친 글이 커져 한도를 넘었으면 오류로 멈춘다(한도는 FAT32 같은 바깥 상한이라 넘긴 팩은 못 싣는다).
@@ -1542,29 +1622,23 @@ namespace sw
                 listOrphan.push_back( name );
         }
         VectorUtil::sort( listOrphan );
-        vector<AbsolutePath> listOrphanPack;
+        // 장부는 파일 이름만 적으므로 팩이 놓일 수 있는 하위 폴더를 모두 본다. 없는 파일은 지운 것으로 센다.
         for ( const string& name : listOrphan )
         {
-            listOrphanPack.push_back( packOutputDir.join( name ) );
-        }
-        vector<uint8> listPackRemoved; // 없는 팩은 지운 것으로 센다
-        (void)engine::removePaths( listOrphanPack, engine::PathRemoval::File, listPackRemoved );
-        for ( size_t index = 0; index < listOrphan.size(); ++index )
-        {
-            const string&       name     = listOrphan[index];
-            const AbsolutePath& packPath = listOrphanPack[index];
-            if ( listPackRemoved[index] == SW_FALSE )
+            vector<AbsolutePath> listOrphanPack{ packOutputDir.join( PackFolderLayout::kChunkFolder ).join( name ) };
+            for ( const utf8* pDomainFolder : PackFolderLayout::kArrDomainFolder )
+            {
+                listOrphanPack.push_back( packOutputDir.join( pDomainFolder ).join( name ) );
+            }
+            vector<uint8> listPackRemoved;
+            (void)engine::removePaths( listOrphanPack, engine::PathRemoval::File, listPackRemoved );
+            if ( VectorUtil::contains( listPackRemoved, static_cast<uint8>( SW_FALSE ) ) )
             {
                 bAllGone = false;
                 continue;
             }
             inoutSetLedger.erase( name );
-            const AbsolutePath manifestPath = packOutputDir.join( PackChunkManifest::makeFileName( string_view( name ).substr( 0, name.find( '.' ) ) ) );
-            if ( FileUtil::exists( manifestPath ) && FileUtil::removeFile( manifestPath ).has_value() == false )
-                bAllGone = false;
-            if ( FileUtil::tryRemoveFile( manifestPath.appendSuffix( PackChunkManifest::kSignatureSuffix ) ) == false )
-                bAllGone = false;
-            SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - this cook no longer bakes its domain", packPath.str() );
+            SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - this cook no longer bakes its domain", name );
         }
         return bAllGone;
     }
@@ -1743,51 +1817,35 @@ namespace sw
         return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
     }
 
-    bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest, const PackPatchSigner* pSigner )
+    PackChunkManifest PackCooker::makeDomainChunkManifest( const PackChunkManifest& manifest, string_view domain )
     {
-        if ( FileUtil::ensureFolderExists( packOutputDir ).has_value() == false )
-            return false;
-        for ( const string& domain : listDomain )
+        StringBuilder<constant::buffer::kMax256> chunkPrefix;
+        chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
+        PackChunkManifest domainManifest;
+        // 원본이 이미 겹침 없는 목록이라 고른 부분도 겹치지 않는다.
+        for ( const PackChunkFiles& files : manifest.getChunks() )
         {
-            StringBuilder<constant::buffer::kMax256> chunkPrefix;
-            chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
-            PackChunkManifest domainManifest;
-            // 원본이 이미 겹침 없는 목록이라 고른 부분도 겹치지 않는다.
-            for ( const PackChunkFiles& files : manifest.getChunks() )
-            {
-                if ( StringUtil::startsWith( files._name, chunkPrefix.view() ) )
-                    (void)domainManifest.addChunk( files, "cook" );
-            }
-            for ( const PackSceneEntry& entry : manifest.getScenes() )
-            {
-                if ( AssetPaths::isUnderDomain( entry._sceneID, domain ) )
-                    (void)domainManifest.addScene( entry, "cook" );
-            }
-            // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
-            const AbsolutePath path          = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
-            const AbsolutePath signaturePath = path.appendSuffix( PackChunkManifest::kSignatureSuffix );
-            vector<uint8>      bytes;
-            domainManifest.makeBytes( bytes );
-            // 서명은 쓰기 전에 끝낸다. 서명이 지면 목록도 쓰지 않아 서명 없는 새 목록이 옛 서명 옆에 남지 않는다. 서명은 파일 바이트 그대로에 건다(읽는 쪽이 같은 바이트를 확인한다).
-            const string_view payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
-            string            signatureHex;
-            if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPem().reveal(), payload, signatureHex ) == false )
-            {
-                SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: the chunk manifest %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", path.str() );
-                return false;
-            }
-            if ( FileUtil::writeFile( path, bytes ).has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
-                return false;
-            }
-            // 서명하지 않는 쿠킹은 지난 서명을 지운다. 남기면 새 목록과 맞지 않는 서명이 붙어 서명 채널이 이유를 잘못 짚는다.
-            const bool bSignatureWritten = pSigner != nullptr ? FileUtil::writeFile( signaturePath, signatureHex ).has_value() : FileUtil::tryRemoveFile( signaturePath );
-            if ( bSignatureWritten == false )
-            {
-                SW_LOG_ERROR_ID( "PackCooker.ChunkSignatureUnwritable", "Pack cook: the chunk manifest signature %# could not be written or removed", signaturePath.str() );
-                return false;
-            }
+            if ( StringUtil::startsWith( files._name, chunkPrefix.view() ) )
+                (void)domainManifest.addChunk( files, "cook" );
+        }
+        for ( const PackSceneEntry& entry : manifest.getScenes() )
+        {
+            if ( AssetPaths::isUnderDomain( entry._sceneID, domain ) )
+                (void)domainManifest.addScene( entry, "cook" );
+        }
+        return domainManifest;
+    }
+
+    bool PackCooker::tryMakeChunkManifestBytes( const PackChunkManifest& manifest, const PackPatchSigner* pSigner, vector<uint8>& outBytes, string& outSignatureHex )
+    {
+        manifest.makeBytes( outBytes );
+        outSignatureHex.clear();
+        // 서명은 담는 바이트 그대로에 건다(읽는 쪽이 같은 바이트를 확인한다).
+        const string_view payload{ reinterpret_cast<const utf8*>( outBytes.data() ), outBytes.size() };
+        if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPem().reveal(), payload, outSignatureHex ) == false )
+        {
+            SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: a chunk manifest could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM" );
+            return false;
         }
         return true;
     }
@@ -1859,95 +1917,53 @@ namespace sw
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._cookedDir.str() );
             return false;
         }
-        // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인마다의 목록(`<도메인 줄기>.packchunks`)에 적어 씬을 열 때 마운트한다.
+        // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인 기본 팩의 목록 항목에 적어 씬을 열 때 마운트한다.
         unordered_set<string> uniqueStartupChunk{ string{} };
         for ( const PackChunkRule& rule : config._split._listChunkRule )
         {
             uniqueStartupChunk.insert( rule._name );
         }
-        unordered_map<string, string>         mapPlacedChunk; // 담긴 에셋 id → 놓인 청크(기동 필수는 빈 글, 미룬 청크는 `<도메인 줄기>.<청크>`)
-        unordered_map<string, vector<string>> mapChunkPack;   // 미루는 청크(`<도메인 줄기>.<청크>`) → 팩 파일 이름
+        // 모든 도메인의 목록 · 몫을 먼저 정한다. 청크 목록은 기본 팩 안에 담으므로 씬이 닿는 청크를 첫 팩을 굽기 전에 알아야 한다.
+        unordered_map<string, string>              mapPlacedChunk; // 담긴 에셋 id → 놓인 청크(기동 필수는 빈 글, 미룬 청크는 `<도메인 줄기>.<청크>`)
+        vector<PackCookerInternal::PackDomainPlan> listDomainPlan;
+        listDomainPlan.reserve( listDomain.size() );
         for ( const string& domain : listDomain )
         {
-            // 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 여기서 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 에셋 읽기가 아니라
-            // 쿠킹 세션의 작업 밖 읽기 막기(`CookJob::recordReadInput` · `recordDiskReadInput` — `AssetIO` 읽기만 본다)에 걸리지 않는다. 몫의 경로 해시가 몫 작업의
-            // 설정 해시에 들어가 파일이 생기거나 사라지거나 다른 몫의 크기가 바뀌어 경계가 옮겨지면 다시 굽는다.
-            PackCookerInternal::DomainListing listing;
-            if ( PackCookerInternal::collectDomainItems( config, params, domain, selection, listing ) == false )
-            {
-                ++failedCount;
-                continue;
-            }
-            PackCookerInternal::logListingNotes( params, domain, listing );
-            vector<PackSplitEntry> listSplitEntry;
-            listSplitEntry.reserve( listing._listItem.size() );
-            bool bSized = true;
-            for ( const PackCookerInternal::PackItem& item : listing._listItem )
-            {
-                FileStat itemStat{};
-                bSized = bSized && FileUtil::getFileStat( item._absPath, itemStat );
-                listSplitEntry.push_back( PackSplitEntry{ item._relativePath, itemStat._sizeBytes } );
-            }
-            if ( bSized == false )
-            {
-                SW_LOG_ERROR_ID( "PackCooker.PackSplitCannotSize", "Pack cook: a file of %# could not be sized to split the pack", domain );
-                ++failedCount;
-                continue;
-            }
-            unordered_map<string, string> mapAssignedChunk;
-            for ( const PackCookerInternal::PackItem& item : listing._listItem )
-            {
-                string chunk = PackCookerInternal::findAssignedChunk( selection, domain, item );
-                if ( chunk.empty() == false )
-                    mapAssignedChunk.emplace( item._relativePath, std::move( chunk ) );
-            }
-            const expected<vector<PackPart>> split = splitIntoParts( listSplitEntry, config._split, mapAssignedChunk );
-            if ( split.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "PackCooker.PackSplitInvalid", "Pack cook: %# could not be split - %#", domain, split.error() );
-                ++failedCount;
-                continue;
-            }
+            PackCookerInternal::PackDomainPlan& domainPlan = listDomainPlan.emplace_back();
+            domainPlan._domain                             = domain;
+            if ( PackCookerInternal::planDomain( config, params, selection, uniqueStartupChunk, domainPlan, mapPlacedChunk ) == false )
+                return false;
+        }
+        PackChunkManifest sceneManifest;
+        if ( PackCookerInternal::tryMakeSceneManifest( selection, mapPlacedChunk, sceneManifest ) == false )
+            return false;
 
-            // 미룬 청크는 도메인마다 따로 적는다(`<도메인 줄기>.<청크>`) — 목록 파일이 도메인 단위라 한 게임만 구워도 다른 도메인의 목록이 남는다. 기동 필수 청크는 빈 글이다.
-            vector<string> listPartChunkKey;
-            for ( const PackPart& part : *split )
-            {
-                if ( ContainerUtil::contains( uniqueStartupChunk, part._chunk ) )
-                    listPartChunkKey.emplace_back();
-                else
-                    StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listPartChunkKey, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
-            }
-            for ( const PackCookerInternal::PackItem& item : listing._listItem )
-            {
-                for ( size_t partIndex = 0; partIndex < split->size(); ++partIndex )
-                {
-                    if ( ( *split )[partIndex].contains( item._pathHash ) )
-                        mapPlacedChunk.emplace( AssetPaths::makeAssetID( domain, item._relativePath ), listPartChunkKey[partIndex] );
-                }
-            }
+        unordered_map<string, vector<string>> mapChunkPack; // 미루는 청크(`<도메인 줄기>.<청크>`) → 팩 파일 이름
+        for ( const PackCookerInternal::PackDomainPlan& domainPlan : listDomainPlan )
+        {
+            const string& domain = domainPlan._domain;
             // 고른 파일 목록의 해시는 도메인마다 한 번 센다(전체 정렬이라 몫마다 세면 몫 수만큼 든다).
             const uint64   selectionHash = PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection );
-            vector<string> listWrittenName;
-            for ( size_t partIndex = 0; partIndex < split->size(); ++partIndex )
+            vector<string> listWrittenPath; // 팩 폴더 기준 `<하위 폴더>/<팩>`
+            bool           bDomainFailed = false;
+            const auto     cookPart      = [&]( size_t partIndex, const vector<PackCookerInternal::PackItem>& listManifestItem, uint64 manifestHash )
             {
-                const PackPart&       part                 = ( *split )[partIndex];
-                const string&         chunkKey             = listPartChunkKey[partIndex];
+                const PackPart&       part                 = domainPlan._listPart[partIndex];
                 const string          packName             = makePackFileName( domain, part._chunk, part._number );
-                const bool            bDeferred            = chunkKey.empty() == false;
+                const bool            bDeferred            = domainPlan._listPartChunkKey[partIndex].empty() == false;
                 INetSecurityProvider* pBlockDigestProvider = bDeferred ? params._pDigestProvider : nullptr; // 미루는 청크만 블록 해시 표를 쓴다(기동 필수 팩은 서명 채널도 신뢰 없이 연다)
-                if ( bDeferred )
-                    mapChunkPack[chunkKey].push_back( packName );
-                const AbsolutePath outputPath = params._packOutputDir.join( packName );
-                listWrittenName.push_back( packName );
+                const string_view     folderName           = bDeferred ? string_view( PackFolderLayout::kChunkFolder ) : PackFolderLayout::findDomainFolder( domain );
+                const AbsolutePath    outputPath           = params._packOutputDir.join( folderName ).join( packName );
+                listWrittenPath.push_back( PathText::joinPath( folderName, packName ) );
                 // 기록은 타깃 · 백엔드마다 따로 둔다 — 같은 팩 이름을 다른 설정으로 번갈아 베이크해도 서로의 기록을 덮지 않는다.
                 const string outputID   = makeRecordID( desc._target, params._cookedDir.str(), packName );
                 CookJobDesc  partDesc   = desc;
-                partDesc._settingsHash  = PackCookerInternal::computePartHash( selectionHash, part, pBlockDigestProvider );
+                partDesc._settingsHash  = PackCookerInternal::computePartHash( selectionHash, part, pBlockDigestProvider, manifestHash );
                 const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
-                { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, listing, part, pBlockDigestProvider, timing ); } );
+                { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, domainPlan._listing, part, listManifestItem, pBlockDigestProvider, timing ); } );
                 if ( result == CookResult::Failed )
                 {
+                    bDomainFailed = true;
                     ++failedCount;
                 }
                 else if ( result != CookResult::Skipped )
@@ -1955,22 +1971,45 @@ namespace sw
                     ++outPackCount;
                     uniqueLedger.insert( packName );
                 }
+            };
+
+            // 미루는 청크를 먼저 굽는다. 기본 팩에 담는 목록이 그 팩 파일의 크기 · 요약을 든다.
+            for ( size_t partIndex = 0; partIndex < domainPlan._listPart.size(); ++partIndex )
+            {
+                const string& chunkKey = domainPlan._listPartChunkKey[partIndex];
+                if ( chunkKey.empty() )
+                    continue;
+                const PackPart& part = domainPlan._listPart[partIndex];
+                mapChunkPack[chunkKey].push_back( makePackFileName( domain, part._chunk, part._number ) );
+                cookPart( partIndex, {}, 0 );
+            }
+            vector<PackCookerInternal::PackItem> listManifestItem;
+            uint64                               manifestHash = 0;
+            if ( bDomainFailed )
+                continue;
+            if ( PackCookerInternal::tryMakeManifestItems( params, domain, sceneManifest, mapChunkPack, listManifestItem, manifestHash ) == false )
+            {
+                ++failedCount;
+                continue;
+            }
+            for ( size_t partIndex = 0; partIndex < domainPlan._listPart.size(); ++partIndex )
+            {
+                if ( domainPlan._listPartChunkKey[partIndex].empty() == false )
+                    continue;
+                const bool bFirstPack = domainPlan._listPart[partIndex].isFirstPack();
+                cookPart( partIndex, bFirstPack ? listManifestItem : vector<PackCookerInternal::PackItem>{}, bFirstPack ? manifestHash : 0 );
             }
             // 지난 쿠킹이 더 잘게 나눴으면 이번에 쓰지 않은 형제 팩이 남는다 — 남으면 마운트가 같은 도메인의 겹침으로 거절하거나 지운 항목을 되살린다.
-            if ( PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenName, uniqueLedger ) == false )
+            if ( bDomainFailed == false && PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenPath, uniqueLedger ) == false )
                 ++failedCount;
         }
         if ( removeOrphanDomainPacks( listDomain, params._packOutputDir, uniqueLedger ) == false )
-            ++failedCount;
-        if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
             ++failedCount;
         if ( PackCookerInternal::writeCookedPackLedger( params._cookedDir, uniqueLedger ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._cookedDir.str() );
             ++failedCount;
         }
-        if ( PackCookerInternal::removeLegacyPackFolderFiles( params._packOutputDir ) == false )
-            ++failedCount;
         PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsed().toNanoseconds(),
                                         cookCache.getOutputHashNanos() - outputHashStart, timing );
         return failedCount == 0;
