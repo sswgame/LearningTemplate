@@ -10,6 +10,17 @@
 - 남은 고침은 폴더마다 갈래 하나가 성능 후보 · 단일화 후보 · 감사에서만 읽은 파일 · `code-simplifier` 기준을 한 번에 처리한다(같은 파일을 두 번 열지 않는다).
 - 1 ms 넘는 비용은 측정표(항목 · ms · 전후)를 만들어 큰 순서로 20 개를 먼저, 이어서 전부 고친다(사용자 지시 2026-12-19).
 - clang-tidy 진단 362 건(`615899a010` 기준)을 고친다.
+- 1 ms 측정표(Release · D3D12, `615899a010`, load 시나리오. 고친 뒤 값을 옆에 적는다). 먼저 측정 결함을 고친다: p95 가 99.95 ms 에서 잘림(`FrameProfileSessionSubsystem.h:49`), 패널 · 애니메이션 · `submitGraph` 안 스코프 없음, hierarchy8000 의 Load 창이 준비 구간을 덮음.
+  - `GT.Editor.step.panels` 146 ms(8000 선택. 혼합 값 판정 · 하이어라키)
+  - `GT.GPUScene.build` 17.5 ms(인스턴스 20 만. `patchBatchMembership` 13.1 · `publishInstances` 4.3 을 바뀐 배치만)
+  - `GT.Animation.evaluate` 14.6 ms(외형 교체 50 명)
+  - `GT.Editor.commandEnabledState` 8.1 ms(명령 켜짐 결과를 선택 리비전으로 캐시)
+  - `CharacterAppearanceComponent` 틱 6.7 ms CPU 합(400 명, 리로드 폴링 제거)
+  - `GT.Navigation.writeAgents` 3.0 ms · `GT.Physics.moveCharacters` 2.35 ms(개수 비례, 감시)
+  - `RT.Packet.submitGraph` 1.3 ~ 2.2 ms · `RT.PrepareHook` 1.9 ms(스코프부터)
+  - `RT.Deform.preparePool` 1.1 ms(스킨 팔레트가 없으면 `collectSkinInstances` 를 건너뜀)
+  - `GT.TextureStreaming.recordScreenSize` 1.1 ms(여러 프레임에 나눔)
+  - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 는 따로 잰다.
 - 리플렉션 옵션은 매크로를 늘리지 않고 지정자로 쓴다(사용자 지시 2026-12-22).
 - friend TestAccess 는 Core 6 파일만 남긴다(사용자 결정 2026-12-20).
 - 소스 트리의 `DerivedData` · `LocalState` 는 최상위가 아니라 `build/` 아래(구성 공용)에 둔다. 옛 `DerivedData` 는 지우고 `LocalState` 는 옮긴다(사용자 지시 2026-12-22).
