@@ -21,6 +21,7 @@ SW_TEST_CASE( HubOnlineFlowTest, ReconnectsTheHubOnlyWhenTheServerComesBack )
     SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Timeout, nullopt ) );
     SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::ReceiveOverflow, nullopt ) ); // 앱이 멈춘 동안 신뢰 메시지가 넘쳤다
     SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::ReliableOverflow, nullopt ) );
+    SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::ReliableTimeout, nullopt ) );
     SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Remote, makeNotification( GameShutdownReason::ServerRestart ) ) );
     SW_EXPECT_FALSE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Remote, nullopt ) );
     SW_EXPECT_FALSE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Timeout, makeNotification( GameShutdownReason::Maintenance ) ) );

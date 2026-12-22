@@ -1317,6 +1317,56 @@ SW_TEST_CASE( NetEndpointTest, NonPositiveUnreliableAgeIsRefused )
     SW_EXPECT_TRUE( endpoint.initialize( nullptr, desc ) );
 }
 
+/** @brief [NetEndpointTest] 보내는 쪽 신뢰 시한이 0 이하인 설정은 거절한다 — 붙자마자 모든 신뢰 메시지가 시한을 넘긴다 */
+SW_TEST_CASE( NetEndpointTest, NonPositiveReliableTimeoutIsRefused )
+{
+    NetEndpoint     endpoint;
+    NetEndpointDesc desc;
+    desc._reliableTimeout = Duration::zero();
+    SW_EXPECT_LOG( "NetEndpoint.ReliableTimeoutInvalid" );
+    SW_EXPECT_FALSE( endpoint.initialize( nullptr, desc ) );
+}
+
+/** @brief [NetEndpointTest] 패킷은 계속 오는데 신뢰 메시지를 확인하지 않는 연결(한 방향 손실)은 보내는 쪽 시한에 끊는다. 받는 시한은 이 연결을 끊지 못한다. */
+SW_TEST_CASE( NetEndpointTest, UnacknowledgedReliableMessageClosesTheConnection )
+{
+    NetEndpointDesc clientSettings;
+    clientSettings._reliableTimeout = Duration::fromSeconds( 1 );
+    LoopbackNetwork       network;
+    NetEmulationTransport clientLink( network.createEndpoint( 5000 ) );
+    NetEndpoint           server;
+    NetEndpoint           client;
+    SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4000 ), NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( client.initialize( &clientLink, clientSettings ) );
+    SW_REQUIRE_TRUE( server.listen() );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+    MonotonicNanoseconds time          = kStart;
+    const auto           runForSeconds = [&]( float64 seconds )
+    {
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) / 60.0 < seconds; ++frameIndex )
+        {
+            time += kFrame;
+            server.update( time );
+            client.update( time );
+        }
+    };
+    runForSeconds( 0.3 );
+    SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
+    vector<NetEndpointEvent> listEvent;
+    client.pollEvents( listEvent );
+    listEvent.clear();
+
+    NetEmulationConditions conditions;
+    conditions._lossRate = 1.0f; // 클라이언트 → 서버만 잃는다
+    clientLink.setDefaultConditions( conditions );
+    const vector<uint8> message = NetTestUtil::makeMessage( 1 );
+    SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, message ) );
+    runForSeconds( 2.0 );
+    client.pollEvents( listEvent );
+    SW_REQUIRE_TRUE( listEvent.empty() == false );
+    SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::ReliableTimeout );
+}
+
 /** @brief [NetEndpointTest] 고정 챌린지 시드는 개발 정책이 허락할 때만 받는다 — 배포 구성에서 시드를 받으면 설정 한 칸으로 챌린지 값을 맞힌다 */
 SW_TEST_CASE( NetEndpointTest, FixedChallengeSeedNeedsTheDevelopmentPolicy )
 {
