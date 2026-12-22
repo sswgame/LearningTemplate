@@ -527,6 +527,8 @@ namespace sw
         [[nodiscard]] bool hasRestoredDerivedState( DerivedKey key ) const;
         /** @brief 소유자 GameObject 의 이름입니다. 소유자가 없으면 빈 이름입니다 — 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
         hashed_string getOwnerName() const;
+        /** @brief 소유자 GameObject 의 id 입니다. 소유자가 없으면 0 입니다 — 물리 바디의 userData 로 "어느 오브젝트의 몸" 인지 적습니다. */
+        uint64 getOwnerObjectID() const;
         /**
          * @brief 자기 활성 비트와 소유 오브젝트의 계층 활성(`GameObject::isActiveInHierarchy`)이 모두 켜졌으면 true 입니다(유니티 `Behaviour.isActiveAndEnabled`).
          * @details 오브젝트와 컴포넌트가 같은 두 이름(`isActiveSelf` · `isActiveInHierarchy`)으로 자기 비트와 계층 활성을 가른다.

@@ -89,7 +89,7 @@ namespace sw
                                                      const IPhysicsScene3D& scene, uint32 layerMask, float32 distance, vector<PhysicsCastHit3D>& inoutListHit )
             {
                 PhysicsQueryFilter filter{};
-                filter._ignoreUserData = component.getOwner() != nullptr ? component.getOwner()->getObjectID() : 0; // 제 몸(바디 · 히트 박스)은 바닥이 아니다
+                filter._ignoreUserData = component.getOwnerObjectID(); // 제 몸(바디 · 히트 박스)은 바닥이 아니다
                 filter._layerMask      = layerMask;
                 for ( PhysicsShapeDesc3D& shape : inoutListShape )
                 {
