@@ -5231,7 +5231,7 @@
     "VulkanRHIResourceFactory": "VulkanRHIDevice — 자원 몸은 VulkanRHIDeviceResources.cpp",
     "WebGPURHIResourceFactory": "WebGPURHIDevice — 자원 몸은 WebGPURHIDeviceResources.cpp",
     "FakeRHIBufferFactory": "test::FakeRHIDevice — 가짜 장치가 자원 몸도 흉내 낸다",
-    "RHIResourceFactoryInternal": "IRHIDeviceResourcesInternal",
+    "RHIResourceFactoryInternal": "IRHIDeviceInternal",
     "AutomationWatchSource": "AutomationReadSource — 감시 값과 단계 등록이 함께 쓰는 '무엇을 따라 읽는가' 열거라 감시 값 이름을 떼었다",
     "usesRenderWithoutWatch": "AutomationRunnerInternal::isRenderStep — 렌더를 읽는 단계는 이름 표 대신 등록의 필수 인자(`SW_AUTOMATION_STEP` 의 `Render`)로 고른다",
     "StateHashBuilder": "Hasher — Core/Hash/Hash.h 의 빌더 하나로 합쳤다(상태 해시 · 다이제스트가 같은 FNV-1a 64 빌더를 쓴다)",

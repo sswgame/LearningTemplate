@@ -1,9 +1,8 @@
 /**
  * @file FrameRecorder.cpp
- * @brief 렌더 그래프 패스 실행기의 그래프 짓기와 제출입니다 — 수명, 커맨드 리스트 준비 · 제출, 뷰별 그래프(주 시점 · 추가 뷰), 뷰 엔진 상수, 첨부 조회,
- *        콜백 묶기 · 트랜지언트 앨리어싱 계획, 그래프 콜백, 그래프 뒤 NaN 감시.
- * @details 한 클래스를 세 TU 로 나눈다 — 패스 종류마다의 기록은 `FrameRecorderPasses.cpp`, 렌더 패스 열기와 씬 드로우는 `FrameRecorderDraw.cpp`
- *          (언리얼 `DeferredShadingRenderer.cpp` 와 패스별 `*Rendering.cpp` 나눔과 같다). 프레임 패스의 실행은 `FramePassRecorder`, HZB 짓기 · 가림 판정은 `HZBOcclusion` 이 맡는다.
+ * @brief 렌더 그래프 패스 실행기입니다 — 그래프 짓기와 제출(수명, 커맨드 리스트, 뷰별 그래프, 뷰 엔진 상수, 트랜지언트 앨리어싱, 그래프 콜백, NaN 감시),
+ *        패스 안의 드로우 기록(렌더 패스 열기, 그림자 타일 · 캐시 층, 바인딩 커밋, GPU 배치 · 입자, 쿠키 아틀라스 · 층 굽기, 풀스크린), 패스 종류마다의 기록과 모듈 확장 패스.
+ * @details 프레임 패스의 실행은 `FramePassRecorder`, HZB 짓기 · 가림 판정은 `HZBOcclusion` 이 맡는다.
  */
 #include "pch.h"
 
@@ -14,11 +13,14 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/formatString.h"
 
@@ -27,11 +29,13 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
+#include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
+#include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
@@ -40,6 +44,11 @@
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/RHI/RHIViewport.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -49,11 +58,13 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
 #include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
+#include "Engine/Renderer/Frame/Execute/PassExecutorTable.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
@@ -66,12 +77,15 @@
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
+#include "Engine/Renderer/Lighting/LightCookieAtlas.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
@@ -118,6 +132,107 @@ namespace sw
             }
             inoutListAccess.push_back( RenderGraphResourceAccess{ name, access, RenderGraphViewableKind::Texture } );
         }
+
+        /// 데칼 상자 한 그리기의 정점 수 — 면 여섯 × 삼각형 둘 × 정점 셋(decal.hlsl 의 kDecalBoxCorner 표와 같은 수).
+        constexpr uint32 kDecalBoxVertexCount = 36;
+
+        struct FrameRecorderInternal
+        {
+            /**
+             * @brief 선언한 컬러 출력에서 역할로 고르고, 그 역할을 받은 출력이 없으면 선언 순서(@p orderIndex)로 고릅니다.
+             * @param pTaken 이미 다른 역할로 고른 출력(건너뛴다)입니다.
+             */
+            static const hashed_string* pickColorOutput( const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor, EngineTextureRole role,
+                                                         size_t orderIndex, const hashed_string* pTaken )
+            {
+                const RenderGraphPassDesc::ResolvedAttachment* pByRole = VectorUtil::findBy<&RenderGraphPassDesc::ResolvedAttachment::_role>( declaredColor, role );
+                if ( pByRole != nullptr )
+                    return &pByRole->_attachment;
+                if ( orderIndex >= declaredColor.size() || &declaredColor[orderIndex]._attachment == pTaken )
+                    return nullptr;
+                return &declaredColor[orderIndex]._attachment;
+            }
+
+            /** @brief 선언한 입력 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
+            static const RenderGraphPassDesc::ResolvedAttachment* findInputByRole( const RenderGraphPassDesc& passDesc, EngineTextureRole role )
+            {
+                return VectorUtil::findBy<&RenderGraphPassDesc::ResolvedAttachment::_role>( passDesc._listResolvedInput, role );
+            }
+
+            /** @brief 아틀라스의 정사각 칸 하나를 덮는 뷰포트다(그림자 타일 · 쿠키 칸). */
+            static RHIViewport makeCellViewport( uint32 x, uint32 y, uint32 size )
+            {
+                const float32 cellSize = static_cast<float32>( size );
+                return RHIViewport{ static_cast<float32>( x ), static_cast<float32>( y ), cellSize, cellSize };
+            }
+
+            /** @brief 구조 버퍼가 뷰까지 있으면 이름 칸에 걸고 원소 수 상수를 싣는다. 걸었으면 true 다(부르는 쪽이 딸린 상수를 더 싣는다). */
+            static bool registerCountedBuffer( FramePassContext& context, EngineStructuredBuffer slot, const RHIStructuredBuffer& buffer, EngineConstant countConstant,
+                                               uint32 count )
+            {
+                if ( buffer._buffer == nullptr || buffer._srv == kInvalidDescriptorIndex )
+                    return false;
+                context._resourceRegistry.registerBuffer( slot, buffer._buffer, buffer._srv );
+                context._passValues.setUint( engineConstantNames().get( countConstant ), count );
+                return true;
+            }
+        };
+
+        /**
+         * @brief 패스 상수를 쓰고 소멸에서 되돌립니다. 이름은 엔진 패스 상수 칸(PassCB)의 이름이라 같은 컨텍스트의 뒤 드로우가 같은 칸을 읽습니다 — 쓰기 전의 값을 떠 두었다가
+         *        되돌립니다(없던 칸은 지웁니다). 되돌리지 않으면 그리기 호출 하나가 빌린 칸의 값이 같은 콜백의 뒤 그리기를 바꾼다.
+         */
+        class ExtensionConstantScope
+        {
+        public:
+            ExtensionConstantScope( FramePassContext& context, LinearAllocator& frameArena, vector_reference<const ExtensionConstant> listConstant )
+                : _context{ context }
+                , _listSaved{ FrameAllocator<Saved>{ frameArena } }
+            {
+                apply( listConstant.data(), static_cast<uint32>( listConstant.size() ) );
+            }
+            ~ExtensionConstantScope()
+            {
+                for ( const Saved& saved : _listSaved )
+                {
+                    if ( saved._bExisted )
+                        _context._passValues.setFloat4( saved._name, saved._value );
+                    else
+                        _context._passValues.remove( saved._name );
+                }
+            }
+            ExtensionConstantScope( const ExtensionConstantScope& )            = delete;
+            ExtensionConstantScope& operator=( const ExtensionConstantScope& ) = delete;
+
+        private:
+            void apply( const ExtensionConstant* pConstant, uint32 count )
+            {
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    Saved saved;
+                    saved._name = pConstant[index].getName();
+                    uint32       valueSize{ 0 };
+                    const uint8* pBytes = _context._passValues.find( saved._name, valueSize );
+                    if ( pBytes != nullptr && valueSize == sizeof( float4 ) )
+                    {
+                        saved._bExisted = true;
+                        Memory::copy( &saved._value, pBytes, sizeof( float4 ) );
+                    }
+                    _listSaved.push_back( saved );
+                    _context._passValues.setFloat4( saved._name, pConstant[index].getValue() );
+                }
+            }
+
+        private:
+            struct Saved
+            {
+                hashed_string _name{};
+                float4        _value{};
+                bool          _bExisted{ false };
+            };
+            FramePassContext&                    _context;
+            vector<Saved, FrameAllocator<Saved>> _listSaved; ///< 프레임 아레나(그리기 호출마다 만들고 버린다, 힙을 건드리지 않는다)
+        };
     } // namespace
 
     FrameRecorder::~FrameRecorder() = default;
@@ -1458,5 +1573,2548 @@ namespace sw
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
             registerPassTexture( context, resolveInputRole( role ), input._attachment );
         }
+    }
+
+    bool FrameRecorder::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad,
+                                        RHIRenderPassLoadOp depthLoad )
+    {
+        const hashed_string       arrName[] = { colorName };
+        const RHIRenderPassLoadOp arrLoad[] = { colorLoad };
+        return beginColorPassMrt( context, arrName, arrLoad, 1, depthName, depthLoad );
+    }
+
+    bool FrameRecorder::beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount,
+                                           const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
+    {
+        const bool bInvalidPassTargets = _pDevice == nullptr || context._pCmd == nullptr || pColorNames == nullptr || colorCount == 0;
+        if ( bInvalidPassTargets )
+            return false;
+        // 앞 칸만 걸고 열면 뒤 출력이 빠진 그림이 된다. 패스를 통째로 건너뛴다(`RHIRenderPassBeginInfo::colors` 와 같은 규칙).
+        if ( colorCount > kMaxColorAttachments )
+        {
+            SW_LOG_ERROR_ID( "FrameRecorder.ColorTargetOverflow", "The pass writing '%#' has %# color outputs, at most %# - skipping the pass", pColorNames[0].c_str(), colorCount, kMaxColorAttachments );
+            return false;
+        }
+
+        const TransientAttachmentPool::Attachment& depth = findTransientAttachment( depthName ); // 빈 이름은 풀에 없는 이름이라 빈 첨부다
+        RHIRenderPassColorTarget                   arrColor[kMaxColorAttachments]{};
+        uint32                                     width       = activePool().getWidth();
+        uint32                                     height      = activePool().getHeight();
+        bool                                       bViewSized  = false;
+        RenderResolutionSpace                      targetSpace = RenderResolutionSpace::Render;
+        for ( uint32 colorTargetIndex = 0; colorTargetIndex < colorCount; ++colorTargetIndex )
+        {
+            const TransientAttachmentPool::Attachment& target = findTransientAttachment( pColorNames[colorTargetIndex] );
+            arrColor[colorTargetIndex]._texture               = target._texture;
+            // 렌더 패스(뷰포트, 시저)는 타깃의 크기를 따른다. 나눗수가 있는 첨부는 프레임보다 작다. 한 패스의 타깃은 크기가 같다(검증).
+            if ( colorTargetIndex == 0 && target._texture != nullptr )
+            {
+                width  = target._width;
+                height = target._height;
+            }
+            // 핸들 0 은 무효다(RHI 가 패스를 열지 않는다). 어느 첨부가 없는지 여기서 이름으로 알리고 패스를 건너뛴다(패스 경로라 한 번만).
+            // 잃은 장치에서 못 만든 첨부는 손실의 결과라 알리지 않는다. 한 번 표시도 쓰지 않아 다시 만든 장치의 결함은 그대로 알린다.
+            if ( target._texture == nullptr )
+            {
+                if ( _pDevice->isDeviceLost() == false )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
+                                                                              "Check _listOutput and _listAttachment of the pipeline.",
+                                          pColorNames[colorTargetIndex].c_str() );
+                }
+                return false;
+            }
+            if ( colorTargetIndex == 0 )
+            {
+                bViewSized  = target._bViewSized != 0;
+                targetSpace = target._space;
+            }
+            arrColor[colorTargetIndex]._loadOp  = pColorLoad != nullptr ? pColorLoad[colorTargetIndex] : RHIRenderPassLoadOp::Clear;
+            arrColor[colorTargetIndex]._storeOp = resolveStoreOp( context, pColorNames[colorTargetIndex], target._ops._storeOp );
+            // 클리어 색은 타깃 첨부의 선언이다(풀에 있는 첨부라 그 선언 그대로).
+            arrColor[colorTargetIndex]._clearColor = target._ops._clearColor;
+        }
+        context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, colorCount )
+                                     .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
+                                     .setExtent( RHIPhysicalExtent{ width, height } ) );
+        applyViewRectViewport( context, width, height, bViewSized, targetSpace );
+        applyPassResolutionSpace( context, targetSpace );
+        return true;
+    }
+
+    void FrameRecorder::applyViewRectViewport( FramePassContext& context, uint32 targetWidth, uint32 targetHeight, bool bViewSized, RenderResolutionSpace space ) const
+    {
+        // 렌더 패스는 타깃 전체를 뷰포트 · 가위로 연다. 뷰 크기 첨부는 사각형 안만 그린다(자동 렌더 배율 — 풀은 그대로). 사각형이 풀 전체면 바꾸지 않는다.
+        // 사각형은 타깃의 해상도 공간 것이다(시간 업스케일 뒤 패스는 출력 공간 사각형).
+        const uint32 width  = _pActiveView->scaleToRect( targetWidth, bViewSized, space, true );
+        const uint32 height = _pActiveView->scaleToRect( targetHeight, bViewSized, space, false );
+        if ( width == targetWidth && height == targetHeight )
+            return;
+        context._pCmd->setViewport( RHIViewport{ static_cast<float32>( width ), static_cast<float32>( height ) } );
+        context._pCmd->setScissorRect( RHIScissorRect{ 0, 0, width, height } );
+    }
+
+    void FrameRecorder::applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const
+    {
+        // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewEngineConstants) — 이 패스의 해상도 공간 비트만 바꾼다. 셰이더의 픽셀 거리(PassTexture::getPassRectSize)가 이 비트로 공간을 고른다.
+        uint32       flags     = 0u;
+        uint32       valueSize = 0u;
+        const uint8* pFlags    = context._passValues.find( engineConstantNames().get( EngineConstant::Flags ), valueSize );
+        if ( pFlags != nullptr && valueSize >= sizeof( flags ) )
+            Memory::copy( &flags, pFlags, sizeof( flags ) );
+        flags = space == RenderResolutionSpace::Output ? ( flags | shaderslot::kPassFlagOutputSpace ) : ( flags & ~shaderslot::kPassFlagOutputSpace );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::Flags ), flags );
+    }
+
+    void FrameRecorder::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
+    {
+        if ( context._pCmd == nullptr )
+            return;
+        const TransientAttachmentPool::Attachment& depth  = findTransientAttachment( depthName );
+        const uint32                               width  = depth._texture != nullptr ? depth._width : activePool().getWidth();
+        const uint32                               height = depth._texture != nullptr ? depth._height : activePool().getHeight();
+        context.beginRenderPass(
+            RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
+                .setExtent( RHIPhysicalExtent{ width, height } ) );
+        applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
+        applyPassResolutionSpace( context, depth._space );
+    }
+
+    uint32 FrameRecorder::computeShadowTileCountPerView() const
+    {
+        return _state._frameShadow._layout.getCascadeCount() + static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
+    }
+
+    bool FrameRecorder::prepareShadowCacheLayer( FramePassContext& context, const hashed_string& atlasName, bool bTransparentBatch )
+    {
+        ShadowCache& cache = _state._shadowCache;
+        if ( cache.usesCacheLayer() == false || context._pCmd == nullptr )
+            return false;
+        // 복원 PSO 가 없으면(셋업이 알렸다) 캐시한 타일의 정적 메시가 빠진다 — 이 프레임은 캐시 없이 다 그린다.
+        if ( _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore ) == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ShadowCacheNoRestorePSO", "Shadow cache restore PSO is missing - cached point/spot shadows are drawn without the cache" );
+            return false;
+        }
+        // 층은 기록 전에 만들었다(`prepareShadowCacheLayerResource`) — 여기서는 만들지 않는다. 아틀라스와 크기가 다르면(그 뒤에 바뀌었다) 이 프레임은 캐시 없이 다 그린다.
+        const TransientAttachmentPool::Attachment& atlas         = findTransientAttachment( atlasName );
+        const TransientAttachmentPool::Attachment& layer         = cache.getLayer();
+        const bool                                 bNoTexture    = atlas._texture == nullptr || layer._texture == nullptr;
+        const bool                                 bShapeDiffers = layer._width != atlas._width || layer._format != atlas._format;
+        if ( bNoTexture || bShapeDiffers )
+            return false;
+        if ( cache.needsRebuild() )
+        {
+            // 캐시 층을 지우고 캐시하는 타일마다 정적 배치만 그린다(그림자 컬링 칸 — 모든 그림자 볼륨을 덮는다). 타일은 모든 뷰가 같아 프레임에 한 번이다.
+            context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( layer._texture, RHIRenderPassLoadOp::Clear, RHIRenderPassStoreOp::Store, layer._ops._clearDepth, layer._ops._clearStencil )
+                                         .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
+            const RHIPipelineStateHandle                         pso      = _psoManager.getPassPSO( *context._pPassDesc );
+            const uint32                                         viewCull = context._cullViewIndex;
+            const uint32                                         pending  = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+            const vector<ShadowTileDraw>&                        listTile = _state._frameShadow._listLocalTile;
+            vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listCachedTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
+            listCachedTile.reserve( listTile.size() );
+            for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
+            {
+                if ( cache.getAction( tileIndex ) != ShadowCacheTileAction::DrawAll )
+                    listCachedTile.push_back( ShadowTileRef{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex } );
+            }
+            context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
+            drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listCachedTile ) );
+            context._shadowCasterFilter = ShadowCasterFilter::All;
+            context._cullViewIndex      = viewCull;
+            context._drawRoot._matrix   = _pActiveView->_shadow._lightViewProj;
+            context.endRenderPass();
+            cache.markRebuilt();
+            // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
+            if ( _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
+                cache.markIncomplete();
+            // 층은 이 패스가 깊이 쓰기로 선언했고 다시 그리는 프레임에만 등록했다(`registerViewResources`) — 복원이 읽도록 셰이더 읽기로 옮긴다.
+            // 다시 그리지 않는 프레임은 지난번 다시 그린 뒤의 셰이더 읽기 그대로다(전이 없음).
+            context._pGraphPass->transition( ViewGraphResource::shadowCacheLayer(), RenderGraphAccess::ShaderRead );
+        }
+        return true;
+    }
+
+    void FrameRecorder::beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile )
+    {
+        context._pCmd->setViewport( FrameRecorderInternal::makeCellViewport( tile._cell._x, tile._cell._y, tile._cell._size ) );
+        // 타일 행렬은 루트 상수로 싣는다(bindForDraw) — 명령에 값이 들어가 타일끼리 덮지 않고, PassCB 칸을 타일마다 새로 잡지 않는다.
+        context._drawRoot._matrix = tile._viewProj;
+    }
+
+    bool FrameRecorder::canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const
+    {
+        // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
+        const GPUScene& scene      = _state._gpuScene;
+        const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.isIndirectCountGPUFilled() &&
+                                _state._listShadowTileView.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
+        if ( bScenePath == false )
+            return false;
+        // 표를 선언하지 않은 셰이더(단계 저장 버퍼 한도 8 인 형식 — CookContract stage_storage_buffer_limit)는 타일을 고르지 못한다. 백엔드 이름 대신 리플렉션으로 본다. 배치 변형은 모두 같은 binding.hlsli 를 읽어 패스 셰이더와 같다.
+        const ShaderBindingLayout* pLayout = _psoManager.getCache().findLayout( pso );
+        if ( pLayout == nullptr || pLayout->find( EngineStructuredBuffer::ShadowTiles ) == nullptr )
+            return false;
+        const uint32 viewCount = static_cast<uint32>( _state._listShadowTileView.size() );
+        for ( const ShadowTileRef& tile : listTile )
+        {
+            if ( tile._tileView >= viewCount || scene.isCullSlotReady( tile._cullSlot ) == false )
+                return false;
+        }
+        return true;
+    }
+
+    void FrameRecorder::drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile )
+    {
+        if ( listTile.empty() )
+            return;
+        if ( canMergeShadowTiles( pso, listTile ) )
+        {
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::ShadowTiles, _state._shadowTileViews );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwShadowTileCount ), static_cast<uint32>( _state._listShadowTileView.size() ) );
+            // 가시 목록은 모든 슬롯이 나눠 쓰는 하나다 — 첫 타일의 슬롯으로 건다(`registerInstanceBuffer`). 타일마다의 인자 구간은 묶음이 고른다(`drawBatchGroup`).
+            context._cullViewIndex = listTile[0]._cullSlot;
+            drawGPUBatches( context, pso, bTransparentBatch, nullptr, listTile );
+            return;
+        }
+        for ( const ShadowTileRef& tile : listTile )
+        {
+            beginShadowTile( context, *tile._pTile );
+            context._cullViewIndex = tile._cullSlot;
+            drawSceneMeshes( context, pso, bTransparentBatch );
+        }
+    }
+
+    void FrameRecorder::drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch )
+    {
+        // 그림자는 모든 타일을 덮는 상자로 거른 목록을 쓴다(언리얼의 뷰별 인스턴스 컬링에 해당한다). 끝나면 지금 뷰의 슬롯으로 돌아간다.
+        const ViewShadowData&        shadow   = _pActiveView->_shadow;
+        const RHIPipelineStateHandle pso      = _psoManager.getPassPSO( *context._pPassDesc );
+        const uint32                 viewCull = context._cullViewIndex;
+        context._cullViewIndex                = _pActiveView->_shadowCullSlot;
+
+        // 캐스케이드 하나가 아틀라스 전체면 아틀라스가 생기기 전과 같다 — 뷰포트도 행렬도 바꾸지 않는다(점광 · 스폿은 다른 텍스처다).
+        const bool bWholeAtlas = shadow._cascadeCount <= 1 && shadow._arrCascadeTile[0]._cell._size == _state._frameShadow._layout.getAtlasResolution();
+        if ( bWholeAtlas )
+        {
+            drawSceneMeshes( context, pso, bTransparentBatch );
+        }
+        else
+        {
+            ShadowTileRef arrCascade[shaderslot::kShadowCascadeMax]{};
+            const uint32  cascadeCount = MathUtil::min( shadow._cascadeCount, static_cast<uint32>( shaderslot::kShadowCascadeMax ) );
+            for ( uint32 cascadeIndex = 0; cascadeIndex < cascadeCount; ++cascadeIndex )
+            {
+                // 주 시점의 캐스케이드 타일은 자기 컬링 슬롯의 목록을 그린다(그 캐스케이드 절두체로만 거른 것). 추가 뷰의 캐스케이드는 합친 칸이다.
+                const bool bCascadeSlot  = isRenderingExtraView() == false && cascadeIndex < _state._cascadeCullCount;
+                arrCascade[cascadeIndex] = ShadowTileRef{ &shadow._arrCascadeTile[cascadeIndex], bCascadeSlot ? _state._cascadeCullSlotBase + cascadeIndex : _pActiveView->_shadowCullSlot,
+                                                          _pActiveView->_cascadeTileView + cascadeIndex };
+            }
+            drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( arrCascade, cascadeCount ) );
+            // 이 패스 컨텍스트는 패스마다 시드의 사본이지만, 기준 행렬로 되돌려 두면 뒤에 무엇이 붙어도 셰이딩과 같은 행렬을 본다.
+            context._drawRoot._matrix = shadow._lightViewProj;
+        }
+        context._cullViewIndex = viewCull;
+    }
+
+    void FrameRecorder::drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer )
+    {
+        const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
+        const uint32                  viewCull = context._cullViewIndex;
+        const vector<ShadowTileDraw>& listTile = _state._frameShadow._listLocalTile;
+        // 캐시한 타일은 캐시 층의 깊이를 픽셀 깊이로 옮긴 뒤(ShadowCacheRestore — 층을 LocalShadowMap 역할 이름으로 건다) 움직이는 배치만 그린다.
+        if ( bCacheLayer )
+        {
+            const TransientAttachmentPool::Attachment& layer = _state._shadowCache.getLayer();
+            context._resourceRegistry.registerTexture( EngineTextureRole::LocalShadowMap, layer._texture, layer._srv );
+        }
+        // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
+        const RHIPipelineStateHandle                         restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
+        vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listMovableTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
+        vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listAllTile{ FrameAllocator<ShadowTileRef>{ _frameArena } };
+        listMovableTile.reserve( listTile.size() );
+        listAllTile.reserve( listTile.size() );
+        for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
+        {
+            // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 타일의 슬롯이다(슬롯이 없으면 합친 칸).
+            const ShadowTileRef tile{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex };
+            if ( bCacheLayer == false || _state._shadowCache.getAction( tileIndex ) == ShadowCacheTileAction::DrawAll )
+            {
+                listAllTile.push_back( tile );
+                continue;
+            }
+            beginShadowTile( context, listTile[tileIndex] );
+            drawFullscreen( context, restorePSO );
+            listMovableTile.push_back( tile );
+        }
+        context._shadowCasterFilter = ShadowCasterFilter::MovableOnly;
+        drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listMovableTile ) );
+        context._shadowCasterFilter = ShadowCasterFilter::All;
+        drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listAllTile ) );
+        context._drawRoot._matrix = _pActiveView->_shadow._lightViewProj;
+        context._cullViewIndex    = viewCull;
+    }
+
+    uint32 FrameRecorder::findLocalShadowCullSlot( uint32 localTileIndex ) const
+    {
+        if ( localTileIndex < _state._localShadowCullCount )
+            return _state._localShadowCullSlotBase + localTileIndex;
+        return _pActiveView->_shadowCullSlot;
+    }
+
+    void FrameRecorder::registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName )
+    {
+        // 상태는 옮기지 않는다 — 선언한 입력은 레벨 콜백이 셰이더 읽기로 옮겼다(꺼진 효과가 가리키는 원본은 그 효과 패스의 입력 선언이 옮겼다). 패스 기록 면에는 텍스처 전이가 없다.
+        const TransientAttachmentPool::Attachment& attachment = findTransientAttachment( attachmentName );
+        // 이 뷰에 없는 첨부(빠진 패스의 출력: 꺼진 SSAO · 데칼 없는 DBuffer · 타일 없는 점광 그림자 아틀라스)는 걸지 않는다. 셰이더는 그 역할의 기본값을 쓴다.
+        if ( attachment._texture == nullptr )
+            return;
+        context._resourceRegistry.registerTexture( role, attachment._texture, attachment._srv );
+        // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
+        const optional<float4> texel = computeRoleTexel( role, attachment._width, attachment._height );
+        if ( texel.has_value() )
+            context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SourceTexel ), *texel );
+    }
+
+    optional<float4> FrameRecorder::computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height )
+    {
+        const bool bNoPixels = width == 0 || height == 0;
+        if ( bNoPixels || role != EngineTextureRole::SourceColor )
+            return nullopt;
+        const float32 widthF  = static_cast<float32>( width );
+        const float32 heightF = static_cast<float32>( height );
+        return float4{ 1.0f / widthF, 1.0f / heightF, widthF, heightF };
+    }
+
+    void FrameRecorder::bindEngineTextures( FramePassContext& context )
+    {
+        if ( _pDevice == nullptr || context._pCmd == nullptr )
+            return;
+
+        // 주의: 여기서 updateEngineConstants 를 부르지 않는다. 이 함수는 드로우 루프 안에서 불리므로 그러면
+        // 드로우마다 라이트와 뷰 행렬을 다시 만들고(정규화, 외적, 4x4 곱 두 번) 카메라를 다시 찾고
+        // hashed_string 을 여덟 개씩 intern 한다. 그 값들은 모두 프레임 상수라 execute/executePacket
+        // 이 프레임 시드(_state._frameContext)에 한 번만 채우면 되고, 패스 컨텍스트는 그 시드를 복사해 간다.
+        // 드로우마다 바뀌는 값은 상수 버퍼에 없다(루트 상수 · 인스턴스 버퍼).
+
+        // DX11 과 GL 은 패스가 이름으로 건 엔진 텍스처를 역할마다 제 칸에 바인딩한다(bindless 에뮬레이션 — shaderslot::emulated 표).
+        // DX12 와 VK 는 셰이더가 힙이나 배열을 직접 인덱싱한다. 리플렉션 바인더가 g_<Name>Index 를 채운다.
+        if ( _pDevice->supportsNativeBindlessSampling() )
+            return;
+
+        // 역할 하나가 칸 하나라 고를 것이 없다 — 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(예전에는 네 칸을 나눠 써 선언 밖에서 거는 쿠키 · 노출이 부딪혔다).
+        // 이 함수는 드로우 루프 안에서 불린다. 레지스트리는 역할 열거자 배열이라 칸마다 이름 조회가 없다.
+        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+        {
+            const RHIBindlessTexture& registered = context._resourceRegistry.getTexture( role );
+            if ( registered._srv != kInvalidDescriptorIndex )
+                (void)context._pCmd->bindTextureParameter( role, registered._srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
+        }
+    }
+
+    RHITextureHandle FrameRecorder::getScreenTarget() const
+    {
+        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다. HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
+        return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture;
+    }
+
+    RHISurfaceRotation FrameRecorder::PresentTarget::getRotation() const
+    {
+        return RHISurfaceRotation{
+            _transform, RHILogicalExtent{ _width, _height }
+        };
+    }
+
+    FrameRecorder::PresentTarget FrameRecorder::resolveScreenTarget( const PresentTarget& target ) const
+    {
+        PresentTarget screen       = target;
+        screen._texture            = getScreenTarget();
+        screen._transform          = _pDevice->findTargetTransform( screen._texture );
+        screen._format             = _pDevice->getUITargetFormat(); // 화면 대상(스왑체인 · HDR 의 UI RT)은 모두 UI 대상 포맷이다
+        screen._bCapture           = SW_FALSE;
+        screen._bCaptureToBack     = SW_FALSE;
+        screen._bCaptureFromOutput = SW_FALSE;
+        return screen;
+    }
+
+    bool FrameRecorder::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
+    {
+        return target._bCaptureToBack == SW_TRUE && _pDevice->findTargetTransform( getScreenTarget() ) != RHISurfaceTransform::Identity;
+    }
+
+    FrameRecorder::PresentTarget FrameRecorder::resolvePresentTarget( const bool bSceneLayer ) const
+    {
+        // 렌더 텍스처와 호스트 타깃 뷰는 자기 출력 전체, 주 시점과 화면 사각형 뷰는 주 출력(백버퍼, 게임 뷰 RT)이다. 스크린샷 실행이면 백버퍼 대신 캡처
+        // 텍스처에 그린다. 백버퍼는 핸들이 없어 읽을 수 없고, 후처리와 UI 가 끝난 최종 화면을 볼 방법이 그것뿐이다. 캡처는 주 출력만 받는다.
+        const FrameViewTarget& activeView = *_pActiveView;
+        RHITextureHandle       ownOutput{ 0 };
+        const bool             bExtraViewOwnOutput = isRenderingExtraView() && activeView._outputKind == RenderViewOutputKind::RenderTexture && activeView._pOutputTexture != nullptr;
+        if ( bExtraViewOwnOutput )
+            ownOutput = activeView._pOutputTexture->getHandle();
+        else if ( isRenderingExtraView() && activeView._outputKind == RenderViewOutputKind::ViewportTarget )
+            ownOutput = activeView._viewportTarget;
+        const bool bOwnOutput     = ownOutput != nullptr;
+        const bool bCaptureActive = _pCapture != nullptr && _pCapture->isPresentActive(); // 개발 도구가 없는 구성은 캡처가 없다
+        const bool bCapture       = bOwnOutput == false && ( _state._outputRenderTarget == nullptr ) && bCaptureActive;
+        // 캡처를 백버퍼로 옮기는 것은 출력이 곧 백버퍼일 때만이다. 크기를 덮어쓴 출력(초상화 베이크)은 화면에 나가지 않는다(크기가 다르면 복사도 안 된다).
+        const bool bCaptureToBack = bCapture && RHILogicalExtent{ _state._outputWidth, _state._outputHeight } == _pDevice->getBackBufferExtent();
+        // 출력이 RT(에디터 게임 뷰)면 그 RT 에 그대로 그리고 끝에 캡처로 복사한다. 화면 사각형 뷰도 같은 RT 에 겹쳐 그리므로 뷰마다 복사하면
+        // 마지막 복사가 화면과 같다.
+        const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != nullptr && bCaptureActive;
+
+        PresentTarget target{};
+        // 주 출력이 화면이면 화면 대상(`kRHIBackBufferTexture`, 스왑체인)이다. 미리 돌린 화면이면 그리는 쪽이 대상 회전(`_transform`)으로 돌려 쓴다.
+        // HDR 출력이면 장면(Present)은 장면 출력 RT, 나머지(Canvas)는 UI RT 다 — 끝에 FrameDisplayEncode 가 합성 · 인코딩해 스왑체인으로 옮긴다.
+        const RHITextureHandle sceneTarget = bSceneLayer ? _displayEncode.getSceneTarget() : RHITextureHandle{ 0 };
+        const RHITextureHandle mainOutput  = _state._outputRenderTarget != nullptr ? _state._outputRenderTarget : sceneTarget != nullptr ? sceneTarget
+                                                                                                                                         : getScreenTarget();
+        target._texture                    = bOwnOutput ? ownOutput : bCapture ? _pCapture->getPresentTexture()
+                                                                               : mainOutput;
+        target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
+        target._height                     = bOwnOutput ? activeView._outputHeight : _state._outputHeight;
+        target._transform                  = _pDevice->findTargetTransform( target._texture );
+        // 백버퍼는 디바이스가 채택한 포맷(Vulkan 은 서피스 협상 결과)이고, 텍스처는 그 텍스처가 기록한 포맷이다.
+        target._format             = ( target._texture == kRHIBackBufferTexture ) ? _pDevice->getBackBufferFormat() : _pDevice->getTextureFormat( target._texture );
+        target._bOwnOutput         = bOwnOutput ? SW_TRUE : SW_FALSE;
+        target._bCapture           = bCapture ? SW_TRUE : SW_FALSE;
+        target._bCaptureToBack     = bCaptureToBack ? SW_TRUE : SW_FALSE;
+        target._bCaptureFromOutput = bCaptureFromOutput ? SW_TRUE : SW_FALSE;
+        return target;
+    }
+
+    bool FrameRecorder::isLastSwapchainWriter( const RenderGraphPassDesc& passDesc ) const
+    {
+        return _pLastSwapchainWriter == nullptr || &passDesc == _pLastSwapchainWriter;
+    }
+
+    void FrameRecorder::registerRainOcclusion( FramePassContext& context ) const
+    {
+        const FrameRainOcclusion& rain = _state._rainOcclusion;
+        if ( rain.isDrawn() )
+            context._resourceRegistry.registerTexture( EngineTextureRole::RainOcclusion, rain.getDepth()._texture, rain.getDepth()._srv );
+    }
+
+    void FrameRecorder::drawRainOcclusion()
+    {
+        FrameRainOcclusion& rain = _state._rainOcclusion;
+        // 그림자 패스 밖의 그리기다 — 방향광 그림자 패스(깊이 역할 ShadowMap)의 PSO 와 그 서술(머티리얼 거르기)로 그린다.
+        const RenderGraphPassDesc*   pShadowPass = nullptr;
+        const RHIPipelineStateHandle pso         = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
+        const bool                   bNoRainDraw = rain.isActive() == false || pso == nullptr;
+        if ( bNoRainDraw || _pCmd == nullptr )
+            return;
+        SW_PROFILE_SCOPE( "RT.RainOcclusion" );
+        // 그림자 타일과 같은 그리기다 — 그림자 PSO · 머티리얼 변형이 루트 상수 행렬(g_SwDrawMatrix)로 투영한다. 컬링만 맵의 슬롯이다.
+        FramePassContext& context = _scratchPassContext;
+        context                   = _state._frameContext;
+        context._pCmd             = _pCmd;
+        context._passType         = RenderPassKind::Shadow;
+        context._pPassDesc        = pShadowPass;
+        context._cullViewIndex    = rain.getCullSlot();
+        context._resourceRegistry.reset();
+        registerLightBuffer( context );
+        registerSurfaceDeformLayer( context );
+        context._drawRoot._matrix = rain.getViewProjection();
+
+        const RHITextureSlot& depth = rain.getDepth();
+        _pCmd->prepareTextureForRenderTarget( depth._texture );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( RHIPhysicalExtent{ depth._desc._width, depth._desc._height } ) );
+        drawSceneMeshes( context, pso, false );
+        _pCmd->endRenderPass();
+        _pCmd->prepareTextureForShaderRead( depth._texture );
+        rain.markDrawn();
+    }
+
+    void FrameRecorder::registerSurfaceDeformLayer( FramePassContext& context ) const
+    {
+        if ( _state._surfaceDeform._texture.isReady() == false )
+            return;
+        const Texture2D* pDeform = _state._surfaceDeform._texture.getOperation()->getTexture();
+        context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
+    }
+
+    void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
+    {
+        // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭). 칸 순 버퍼라 인스턴스 번호는 칸이다.
+        const GPUScene& scene = _state._gpuScene;
+        if ( FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::Instances, scene.getInstanceBuffer(), EngineConstant::SwInstanceCount,
+                                                           scene.getInstanceSlotCount() ) == false )
+            return;
+
+        // 배치 표. 패스당 한 번 건다. 배치마다 다른 값(인스턴스 시작 · 모프 풀 시작 · 정점 풀 시작)이 모두 여기 있어
+        // 드로우는 배치 번호만 실어 나른다. 그래서 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 있다.
+        FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::Batches, scene.getBatchInfoBuffer(), EngineConstant::SwBatchCount,
+                                                      scene.getIndirectCommandCount() );
+
+        // 모프 결과 풀. 패스당 한 번 건다. 배치는 시작 오프셋을 배치 표에 싣는다(드로우 사이에
+        // 바인딩이 바뀌지 않는다는 이 엔진의 규약). 안 걸리면 셰이더가 g_SwMorphVerticesIndex 로 알아채고
+        // 입력 스트림을 그대로 쓴다.
+        const GPUMeshMorphPool& morphPool = _state._deform._meshMorphPool;
+        FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::MorphVertices, morphPool.getMorphBuffer(), EngineConstant::SwMorphVertexCount,
+                                                      morphPool.getResultVertexCapacity() );
+        // 스킨 칸 표는 패스당 한 번 건다. 스키닝을 디스패치할 수 없으면 걸지 않고, 칸이 있는 인스턴스는 그리지 않는다(레스트 포즈로 대신 그리지 않는다, 풀이 오류를 남겼다).
+        // 진단(SkipDispatch)이면 스킨 결과가 없어 걸지 않는다 — 칸 있는 인스턴스는 그 진단에서 그려지지 않는다.
+        const bool bSkinDispatched = _state._deform._bDeformDispatchSkipped == SW_FALSE && morphPool.isSkinDispatchable();
+        if ( bSkinDispatched && FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::SkinResultOffsets, morphPool.getSkinResultOffsetBuffer(),
+                                                                              EngineConstant::SwSkinResultOffsetCount, morphPool.getSkinResultOffsetCount() ) )
+        {
+            // 스킨 결과는 두 벌이다. 이번 벌의 이동과 지난 프레임 결과가 든 벌의 이동(없으면 무효, 셰이더가 이번 위치를 지난 위치로 쓴다).
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinResultShift ), morphPool.getSkinCurrentShift() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwSkinPreviousShift ), morphPool.getSkinPreviousShift() );
+        }
+
+        // 지난 월드 행렬 — 패스당 한 번. 화면 속도를 쓰는 패스의 정점 셰이더만 읽는다. 안 걸리면 셰이더가 이번 행렬을 쓴다(속도는 카메라 움직임뿐).
+        FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::PreviousInstanceWorlds, scene.getPreviousInstanceWorldBuffer(),
+                                                      EngineConstant::SwPreviousInstanceWorldCount, scene.getPreviousInstanceWorldCount() );
+
+        // 정점 애니메이션(VAT) 표 — 패스당 한 번. 시계는 게임 스레드의 군중 시계(스냅샷)라 인스턴스 시각 오프셋과 더하면 CPU 의 클립 시각이다.
+        const GPUVertexAnimationPool& vertexAnimationPool = _state._deform._vertexAnimationPool;
+        if ( FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::VertexAnimation, vertexAnimationPool.getBuffer(), EngineConstant::SwVertexAnimationCount,
+                                                           vertexAnimationPool.getWordCount() ) )
+            context._passValues.setFloat( engineConstantNames().get( EngineConstant::SwVertexAnimationTime ), scene.getVertexAnimationTime() );
+        // 머티리얼 애니메이션 시계(툰 UV 애니메이션) — VAT 와 같은 장면 애니메이션 시계지만 VAT 표와 무관하게 늘 건다.
+        context._passValues.setFloat( engineConstantNames().get( EngineConstant::SwMaterialTime ), _state._gpuScene.getVertexAnimationTime() );
+
+        // 컬링이 실제로 목록을 만들었을 때만 건다. 안 걸리면 셰이더가 g_SwVisibleInstanceIDsIndex 로 알아채고
+        // 배치 시작 + 서수를 쓴다(컬링 없음 경로). 반대로 목록만 걸고 컬링을 안 돌리면 **비어 있는
+        // 목록**을 읽어 모두 0 번 인스턴스를 그린다. 그래서 둘은 반드시 같이 켜지고 같이 꺼진다.
+        // 목록은 모든 슬롯이 나눠 쓰는 하나다. 슬롯의 구간은 간접 인자의 시작 인스턴스가 건너뛴다(`GPUScene::fillSlotArgs`), 칸 수는 모든 슬롯의 합이다.
+        const RHIStructuredBuffer& cullVisible               = _state._gpuScene.getCullVisibleInstances();
+        const bool                 bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && _state._gpuScene.isCullSlotReady( context._cullViewIndex ) &&
+                                               cullVisible._srv != kInvalidDescriptorIndex;
+        if ( bVisibleInstanceListReady )
+        {
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VisibleInstanceIDs, cullVisible._buffer, cullVisible._srv );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCullLayout().getVisibleCount() );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVisiblePerSlot ), _state._gpuScene.getCullLayout()._visiblePerSlot );
+            return;
+        }
+        // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록(패스 · 레이어로 거르는 슬롯이 있으면 슬롯별 목록)을 같은 자리에 건다.
+        // 컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다. 시작 인스턴스는 그 목록 안의 배치 구간이다(`GPUScene::computeStartInstance` · `collectCPUFilteredSlotLists`).
+        const RHIStructuredBuffer& cpuFilteredList = _state._gpuScene.getCPUFilteredInstanceList();
+        if ( cpuFilteredList._buffer != nullptr && cpuFilteredList._srv != kInvalidDescriptorIndex )
+        {
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::VisibleInstanceIDs, cpuFilteredList._buffer, cpuFilteredList._srv );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::SwVisibleSlotCount ), _state._gpuScene.getCPUFilteredInstanceListCount() );
+        }
+    }
+
+    void FrameRecorder::registerPostProcessTextures( FramePassContext& context )
+    {
+        // 뷰의 후처리 텍스처는 셋업이 이번 프레임에 읽힌 것만 골라 두었다(`applyViewEngineConstants`). 걸린 것이 없으면 셰이더는 그 효과를 끈 상수를 받았다.
+        const FrameViewTarget& view = *_pActiveView;
+        if ( view._pColorGradingLUT != nullptr )
+            context._resourceRegistry.registerTexture( EngineTextureRole::ColorGradingLUT, view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
+        if ( view._pColorGradingLUTBlend != nullptr )
+            context._resourceRegistry.registerTexture( EngineTextureRole::ColorGradingLUTBlend, view._pColorGradingLUTBlend->getHandle(), view._pColorGradingLUTBlend->getSRV() );
+        if ( view._pBloomDirtMask != nullptr )
+            context._resourceRegistry.registerTexture( EngineTextureRole::BloomDirtMask, view._pBloomDirtMask->getHandle(), view._pBloomDirtMask->getSRV() );
+    }
+
+    void FrameRecorder::registerLightBuffer( FramePassContext& context )
+    {
+        // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_LightCookieAtlasIndex 로 걸렸는지 본다).
+        const Texture2D* pCookieAtlas = _state._cookieAtlas.hasCookies() ? _state._cookieAtlas.findAtlas() : nullptr;
+        if ( pCookieAtlas != nullptr )
+            context._resourceRegistry.registerTexture( EngineTextureRole::LightCookieAtlas, pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
+        // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
+        // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
+        // 마스크 볼륨(라이트 버퍼 꼬리, mask_volume.hlsli) — 버퍼를 걸지 않으면 0 이라 읽지 않는다.
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMaskVolumeCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getMaskVolumeCount() : 0u );
+        // 지금 그리는 뷰의 라이트 그리드(t12). 없으면(생산자 None, 투영이 깨진 뷰) 셰이더는 목록 전체를 돈다.
+        // 그리드 첫 단어와 버퍼는 같이 켜지고 같이 꺼진다 — 첫 단어만 있고 버퍼가 없으면 셰이더가 빈 슬롯을 읽는다(LightGrid::hasGrid 가 둘 다 본다).
+        const RHIStructuredBuffer* pGridBuffer = _state._lightBuffer.isBindable() ? _state._lightBuffer.findGridBuffer() : nullptr;
+        const bool                 bGridReady  = pGridBuffer != nullptr && pGridBuffer->_buffer != nullptr && pGridBuffer->_srv != kInvalidDescriptorIndex;
+        const uint32               gridBase    = bGridReady ? _state._lightBuffer.getGridBase( _pActiveView->_lightGridIndex ) : constant::invalid_index::kUint32;
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightGridBase ), gridBase );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightGridWordCount ), bGridReady ? pGridBuffer->_capacityElements : 0u );
+        // 라이트 프로브 SH9 · 반사 프로브 · 스카이 라이트(t13) — 올린 원소가 있는 프레임에만 있다. 셰이더는 g_SwLightProbesIndex 로 걸렸는지 본다.
+        // 라이트 버퍼와 따로 건다: 스카이 라이트는 라이트가 하나도 없는 장면에도 있다.
+        const RHIStructuredBuffer* pProbeBuffer = _state._lightBuffer.findProbeBuffer();
+        if ( pProbeBuffer != nullptr )
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LightProbes, *pProbeBuffer );
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightProbeElementCount ), pProbeBuffer != nullptr ? pProbeBuffer->_capacityElements : 0u );
+        if ( _state._lightBuffer.isBindable() == false )
+            return;
+        const RHIStructuredBuffer& buffer = _state._lightBuffer.getBuffer();
+        context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Lights, buffer );
+        if ( bGridReady )
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LightGrid, *pGridBuffer );
+    }
+
+    bool FrameRecorder::registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso )
+    {
+        // 배치의 셰이더 타입에 해당하는 머티리얼 데이터 버퍼. 이름 "SwMaterials" ↔ binding.hlsli 의 g_SwMaterials(t5).
+        // 바인더가 리플렉션 슬롯에 걸고, 셰이더는 인스턴스의 materialIndex 로 원소를 읽는다(드로우별 CB 바인딩 없음).
+        if ( binding.hasMaterialBuffer() )
+        {
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Materials, binding._materialBuffer, binding._materialSRV );
+            context._drawRoot._materialCount = binding._materialCount;
+            return true;
+        }
+        // 그룹 버퍼가 없는 배치는 머티리얼 버퍼를 읽지 않는 셰이더로만 그린다(`GPUMeshBatchBinding::canDrawWithMaterialSlot`).
+        const ShaderBindingLayout* pLayout = ( context._lastLayoutPSO == pso ) ? context._pLastLayout : _psoManager.getCache().findLayout( pso );
+        const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( EngineStructuredBuffer::Materials ) : nullptr;
+        if ( binding.canDrawWithMaterialSlot( pSlot != nullptr ) )
+            return true;
+        // 드로우 경로라 프레임마다 찍지 않는다.
+        SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoMaterialBuffer",
+                              "머티리얼 버퍼가 없는 배치를 그리지 않는다(PSO %#, 원소 stride %# - 0 이면 리플렉션이 g_SwMaterials 원소 레이아웃을 주지 않았다). 원인은 앞선 머티리얼 · 업로드 오류다.",
+                              pso.getPacked(), pSlot != nullptr ? pSlot->_elementStride : 0u );
+        return false;
+    }
+
+    RHIBufferSRVIndex FrameRecorder::resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
+                                                                  SharedConstantBufferTable& table, FramePassContext::SharedCbMemo& memo )
+    {
+        const ShaderEngineCbPlan& plan = layout.getEngineCbPlan( buffer );
+        if ( plan.isEmpty() )
+            return kInvalidDescriptorIndex;
+        // 링의 구간 쓰기는 다섯 백엔드 모두 기록할 때 장치에 닿는다(DX11 도 즉시 컨텍스트) — 다른 리스트가 올린 칸을 함께 건다.
+        const uint64 tableKey   = plan._layoutHash;
+        const bool   bSameTable = memo._generation == table.getGeneration() && memo._tableKey == tableKey;
+        if ( bSameTable && memo._index != kInvalidDescriptorIndex )
+            return memo._index;
+        const RHIBufferSRVIndex index = ShaderParameterBinder::resolveSharedConstantBuffer( *context._pCmd, buffer, plan, tableKey, context._resourceRegistry, context._passValues,
+                                                                                            table, _state._engineCbRing, context._passName );
+        memo._generation              = table.getGeneration();
+        memo._tableKey                = tableKey;
+        memo._index                   = index;
+        return index;
+    }
+
+    void FrameRecorder::rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const
+    {
+        context._pLastLayout = pLayout;
+        // 자기 루트 블록을 쓰는 셰이더(입자 · 캔버스 류)는 블록이 더 짧다 — 그 끝을 넘겨 쓰지 않는다(개발 구성의 RHI.RootConstantsMismatch). 모르면 0 이다.
+        const uint32 requiredDwords         = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
+        context._lastLayoutRootDwords       = requiredDwords == 0 ? DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, DrawRootConstants::kDwordCount );
+        context._bLastLayoutReadsRootSource = requiredDwords >= DrawRootConstants::kSourceDwordEnd ? SW_TRUE : SW_FALSE;
+        context._lastLayoutPSO              = pso;
+    }
+
+    bool FrameRecorder::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
+                                     const RHITextureSRVIndex* pMaterialTextureSRV, uint32 surfaceQuarterTurns )
+    {
+        if ( _pDevice == nullptr || context._pCmd == nullptr )
+            return false;
+        SW_PROFILE_COUNT( "RT.Draw.bindForDraw", 1 ); // 그리기 묶음마다 한 번 — RT.Draw.indirectCalls 와 견주면 묶음 밖 그리기(데칼 · 후처리 · 입자) 몫이 보인다
+
+        // 같은 PSO 로 연속 드로우하는 것이 흔한 패턴이라, 패스 로컬 1칸 캐시로
+        // RenderPSOCache::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
+        if ( context._lastLayoutPSO != pso )
+            rememberLayout( context, pso, _psoManager.getCache().findLayout( pso ) );
+        const ShaderBindingLayout* pLayout = context._pLastLayout;
+        if ( pLayout == nullptr || pLayout->isEmpty() )
+            return true; // 걸 것이 없다(바인딩 없는 셰이더) — 그대로 그린다
+
+        // 그리기마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리 덮어쓸 수 없고 PassCB 는 패스당 하나면 된다.
+        // 그림자 타일 원소 · 첫 슬롯은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`). 화면 회전 수는 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
+        // 원본(SourceColor) 번호도 루트로 싣는다(binding.hlsli g_SwDrawSource). 쿠키 칸 · 이어 그린 후처리처럼 원본만 바뀌는 그리기가 PassCB 칸을 새로 잡지 않는다.
+        const RHIBindlessTexture& source = context._resourceRegistry.getTexture( EngineTextureRole::SourceColor );
+        DrawRootConstants         root   = context._drawRoot;
+        root._shadowTileEntry            = constant::invalid_index::kUint32;
+        root._shadowTileFirstSlot        = 0u;
+        root._surfaceQuarterTurns        = surfaceQuarterTurns;
+        root._source                     = static_cast<uint32>( source._srv );
+        context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
+
+        // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
+        // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 바뀌는 값은 모두 루트로 옮겼다. 여기서 새 슬롯을 받는 것은 한 패스 안에서 PassCB 배치가 다른
+        // PSO 로 바꿔 그릴 때다(씬 배치 사이의 입자 · 지연 타일 종류 · 겹침 그리기). 그 칸을 패스마다 하나로 줄이려면 동적 오프셋이 필요하다.
+        // 버전이 바뀌어도 바이트가 같으면 같은 슬롯이다. 바이트는 셰이더가 읽는 칸만 센다 — 루트에서 원본을 읽는 PSO 는 PassCB 의 원본 칸을 뺀다.
+        // PSO 가 바뀌어 PassCB 배치가 달라지면 같은 값에서 다른 바이트가 나와 해시가 다르다(RHI.ConstantBufferRewrittenInFrame).
+        const ShaderEngineCbPlan& passPlan        = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
+        const uint64              cbLayoutHash    = passPlan._layoutHash;
+        const uint32              valuesVersion   = context._passValues.getVersion();
+        const uint32              registryVersion = context._resourceRegistry.getVersion();
+        const bool                bVersionsSame   = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
+        const uint64              cbBytesHash     = bVersionsSame ? context._lastCbBytesHash
+                                                                  : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
+                                                                                                  context._bLastLayoutReadsRootSource != SW_FALSE ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{} );
+        const bool bBytesSame = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
+        // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
+        // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(FramePassContext::_lastBindPSO), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
+        // 올려야 하면 늘 새 슬롯을 받는다 — 슬롯은 받은 문맥이 한 번만 쓴다. 문맥은 값으로 복사되므로(프레임 시드 · 패스 진입) "아직 그리지 않은 슬롯" 을 문맥으로 가를 수 없고,
+        // 구간 쓰기가 그 자리에 가는 DX11(`RHICapabilities::_bConstantPageWritesInPlace`)에서는 같은 슬롯을 다시 쓰면 앞서 기록한 그리기가 뒤 값을 본다.
+        const bool bCbUpToDate = context._passCbIndex != kInvalidDescriptorIndex && context._lastCbIndex == context._passCbIndex && bBytesSame;
+        if ( bCbUpToDate == false && passPlan.isEmpty() == false )
+            acquirePassCb( context );
+        const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso;
+
+        // 에뮬 백엔드의 엔진 텍스처 칸도 PSO 를 걸면 빈다 — 이 드로우가 다시 걸어야 하는 것과 같은 조건이다(예전에는 PSO 앞에서 걸어, 슬롯을 비우는 백엔드면 사라질 자리였다).
+        if ( bBindUpToDate == false )
+            bindEngineTextures( context );
+
+        // 뷰 · 프레임 상수 버퍼는 그 뷰 · 프레임의 첫 패스가 한 번 올린 슬롯을 함께 건다. 이 패스가 이미 찾았으면(세대 · 배치가 같다) 표를 다시 묻지 않는다.
+        EngineConstantBufferSlots engineBuffers{};
+        engineBuffers._passSlice                            = context._passCb;
+        engineBuffers._arrIndex[EngineConstantBuffer::Pass] = context._passCbIndex;
+        engineBuffers._arrIndex[EngineConstantBuffer::View] =
+            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._engineCbRing.getViewTable(), context._viewCbMemo );
+        engineBuffers._arrIndex[EngineConstantBuffer::Frame] =
+            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._engineCbRing.getFrameTable(), context._frameCbMemo );
+        // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(배치가 칸보다 크다) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(바인더가 이유를 남겼다).
+        for ( const EngineConstantBuffer buffer : { EngineConstantBuffer::View, EngineConstantBuffer::Frame } )
+        {
+            const bool bMissing = pLayout->getEngineCbPlan( buffer ).isEmpty() == false && engineBuffers._arrIndex[buffer] == kInvalidDescriptorIndex;
+            if ( bMissing )
+                return false;
+        }
+
+        const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
+        const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
+        ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, context._passValues, engineBuffers, materialCb,
+                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, bCbUpToDate, bBindUpToDate, pIndexCheck );
+
+        context._lastBindPSO           = pso;
+        context._lastCbIndex           = context._passCbIndex;
+        context._lastCbValuesVersion   = valuesVersion;
+        context._lastCbRegistryVersion = registryVersion;
+        context._lastCbLayoutHash      = cbLayoutHash;
+        context._lastCbBytesHash       = cbBytesHash;
+
+        // 셰이더 메시지 변형 패스(표의 kGPUMessageTarget — Present 의 fullscreen_blit)는 드로우마다 링을 u4 에 건다. 링이 없으면(-gv_gpuMessages 꺼짐) 아무것도 하지 않는다.
+        if ( RenderPassKindInfo::find( context._passType ).isGPUMessageTarget() )
+            _state._gpuMessages.bindGraphics( *context._pCmd );
+        return true;
+    }
+
+    void FrameRecorder::drawSceneMeshes( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass )
+    {
+        if ( _pDevice == nullptr || context._pCmd == nullptr )
+            return;
+
+        if ( _state._gpuScene.isUploaded() )
+        {
+            drawGPUBatches( context, pso, bTransparentPass, nullptr, {} );
+            return;
+        }
+
+        // 그릴 메시가 하나도 없다.
+        //
+        // 주의: 씬을 다시 순회하는 폴백이나 배치마다 drawInstanced 를 부르는 두 번째 드로우 루프를 두지 않는다.
+        // 네 백엔드가 모두 인다이렉트 드로우를 지원하고, 경로가 둘이면 새 기능(컬링 · 정렬 · 인스턴스 애니메이션)이
+        // 한쪽에만 들어가 다른 쪽이 조용히 다른 그림을 낸다.
+    }
+
+    void FrameRecorder::drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso )
+    {
+        if ( _pDevice == nullptr || context._pCmd == nullptr )
+            return;
+        const vector<GPUTransparentParticleSlot>& listParticleSlot = findActiveParticleSlots();
+        if ( _state._gpuScene.isUploaded() )
+        {
+            drawGPUBatches( context, pso, true, &listParticleSlot, {} );
+            return;
+        }
+        // 메시가 없으면 입자만 이 뷰의 순서로 그린다.
+        drawSceneMeshes( context, pso, true );
+        (void)drawParticleSlots( context, vector_reference<const GPUTransparentParticleSlot>( listParticleSlot ) );
+    }
+
+    const vector<GPUTransparentParticleSlot>& FrameRecorder::findActiveParticleSlots() const
+    {
+        if ( isRenderingExtraView() && _pActiveView->_bHasParticleOrder == SW_TRUE )
+            return _pActiveView->_listParticleSlot;
+        return _state._gpuScene.getParticleSlots();
+    }
+
+    const GPUMeshBatchPSO& FrameRecorder::BatchDrawState::getBatchPSO( uint32 batchIndex ) const
+    {
+        return _pBatchPSO[_listVariant[batchIndex]];
+    }
+
+    uint32 FrameRecorder::countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const
+    {
+        const uint32 batchCount = static_cast<uint32>( state._batches.size() );
+        const uint32 batchIndex = ( state._pOrder != nullptr ) ? ( *state._pOrder )[orderIndex] : orderIndex;
+        uint32       groupCount = 1;
+        if ( state._bMerge == false )
+            return groupCount;
+        while ( orderIndex + groupCount < batchCount )
+        {
+            const uint32 nextBatchIndex = ( state._pOrder != nullptr ) ? ( *state._pOrder )[orderIndex + groupCount] : orderIndex + groupCount;
+            // 다음 입자의 자리가 묶음 안에 들면 멀티 드로우 묶음을 그 자리에서 끊는다.
+            const bool bParticleInside = bDrawsParticles && state._particleSlotCursor < state._listParticleSlot.size() &&
+                                         state._listParticleSlot[state._particleSlotCursor]._drawPosition <= orderIndex + groupCount;
+            const bool bGroupEnds = nextBatchIndex != batchIndex + groupCount || bParticleInside;
+            // 다음 배치를 읽는 판정은 묶음이 이어질 때만 한다 — 차례 그대로 이어 부른다.
+            const bool bNextExcluded = bGroupEnds || shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
+                                       shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false;
+            if ( bNextExcluded || isSameDrawGroup( state, batchIndex, nextBatchIndex ) == false )
+                break;
+            ++groupCount;
+        }
+        return groupCount;
+    }
+
+    void FrameRecorder::drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles )
+    {
+        const uint32 batchCount = static_cast<uint32>( inoutState._batches.size() );
+        uint32       orderIndex{ 0 };
+        while ( orderIndex < batchCount )
+        {
+            if ( bDrawsParticles && drawParticleRun( context, inoutState._listParticleSlot, inoutState._particleSlotCursor, orderIndex ) )
+            {
+                inoutState._boundPSO          = nullptr;
+                inoutState._boundVertexBuffer = nullptr;
+            }
+            const uint32               batchIndex       = ( inoutState._pOrder != nullptr ) ? ( *inoutState._pOrder )[orderIndex] : orderIndex;
+            const GPUMeshBatch&        head             = inoutState._batches[batchIndex];
+            const GPUMeshBatchBinding& headBinding      = inoutState._bindings[batchIndex];
+            const bool                 bHeadNotDrawable = headBinding.hasGeometry() == false || head.hasDrawSlots() == false || shouldDrawBatchInPass( *inoutState._pMaterialFilter, head, headBinding ) == false ||
+                                          shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
+            if ( bHeadNotDrawable )
+            {
+                ++orderIndex;
+                continue;
+            }
+            const uint32 groupCount = countDrawGroup( inoutState, orderIndex, bDrawsParticles );
+            // 이 패스의 뷰가 만든 인자를 쓴다. 그림자 패스가 메인 카메라 인자를 쓰면 화면 밖에서
+            // 화면 안으로 그림자를 드리우는 물체가 사라진다.
+            if ( drawBatchGroup( context, inoutState, batchIndex, groupCount ) )
+                ++inoutState._drawCallCount;
+            orderIndex += groupCount;
+        }
+    }
+
+    void FrameRecorder::drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlot,
+                                        vector_reference<const ShadowTileRef> listShadowTile )
+    {
+        SW_PROFILE_SCOPE( "RT.Draw.gpuBatches" );
+
+        // 패스 PSO 가 없으면(셋업이 만들지 못하고 알렸다) 앞서 묶인 파이프라인으로 대신 그리지 않는다.
+        const bool bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || _state._gpuScene.isUploaded() == false || pso == nullptr;
+        if ( bCannotDraw )
+            return;
+        // GPU 가 개수를 맡은 업로드인데 이번 프레임 컬링이 돌지 않았으면 인자는 지난 프레임의 가시 구간 것이고 거는 목록은 차례 목록이라 서로 맞지 않는다. 그리지 않는다.
+        // 컬링하지 못할 조건은 업로드 앞에서 CPU 개수 길로 보내므로(`FramePassRecorder::canGenerateCommandsOnGPU` · `GPUScene::hasAllCullViewBuffers`) 여기 닿는 것은 파이프라인 선언 오류뿐이다.
+        if ( _state._gpuScene.isIndirectCountGPUFilled() && _framePassRecorder.isGPUCullingActive() == false )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
+                                  "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
+            return;
+        }
+
+        context.setPipeline( pso );
+
+        // 모든 백엔드의 VS 가 인스턴스 구조 버퍼(g_SwInstances, t4)를 읽는다. 드로우마다 g_World 를 쓰는 폴백 경로는 없다.
+        if ( _state._gpuScene.getInstanceBuffer()._srv != kInvalidDescriptorIndex )
+            registerInstanceBuffer( context );
+
+        BatchDrawState state{};
+        state._listShadowTile = listShadowTile;
+        state._boundPSO       = pso;
+        state._casterFilter   = context._shadowCasterFilter;
+        state._batches        = bTransparentPass ? _state._gpuScene.getTransparentBatches() : _state._gpuScene.getOpaqueBatches();
+        state._bindings       = bTransparentPass ? _state._gpuScene.getTransparentBatchBindings() : _state._gpuScene.getOpaqueBatchBindings();
+        SW_ASSERT( state._bindings.size() == state._batches.size() );
+        // 시간만 보면 무엇이 비싼지 알 수 없다. 배치가 몇 개로 묶였는지가 해석의 전제다.
+        SW_PROFILE_COUNT( ProfileKey::kDrawGPUBatchCount.c_str(), state._batches.size() );
+
+        // 간접 인자 슬롯은 업로드 순서대로 불투명 다음 투명으로 놓인다.
+        state._batchOffset = bTransparentPass ? static_cast<uint32>( _state._gpuScene.getOpaqueBatches().size() ) : 0u;
+
+        // 같은 PSO · 정점 버퍼 · 머티리얼(버퍼 · CB · 에뮬 텍스처 칸 · 원소 수)의 연속 배치는 drawIndexedIndirect 한 번(멀티 드로우)이다. 배치마다
+        // 다른 값은 배치 표(g_SwBatches)와 인스턴스 슬롯 스트림(슬롯 1)이 준다. 간접 인자의 startInstance 가 배치 시작이라 입력
+        // 어셈블러가 인스턴스마다 자기 전역 자리를 넘기고, 정점은 그 인스턴스의 meshBatchIndex 로 표를 읽는다. 드로우 ID 도 루트
+        // 상수 주입도 없다(DX12 커맨드 시그니처에 루트 상수를 넣으면 ExecuteIndirect 가 두 배 느려진다. 실측이다). 멀티 드로우가 없는
+        // 백엔드(DX11)는 하나씩 부른다. 드로우 루프의 비용은 호출 수라, 배치가 많은 씬에서는 RT 프레임의 큰 몫이 된다.
+        state._bMerge = isDrawMergeEnabled() && _pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE;
+        // 패스가 머티리얼로 배치를 거르면(메시 외곽선 — 외곽선을 켠 머티리얼만) 그 밖의 배치는 그리지도 묶지도 않는다. 거르기는 패스 서술의 것이다(서술이 없는 그리기는 표의 기본값).
+        state._passType        = context._passType;
+        state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &RenderPassKindInfo::find( context._passType ).getDefaultMaterialFilter();
+        // 강조 패스는 자기 방식의 인스턴스가 있는 배치만 그린다(언리얼 CustomDepth 처럼 그 플래그의 프리미티브만). 나머지 배치의 간접 인자는 내지 않는다.
+        state._highlightStyleFilter = RenderPassKindInfo::find( context._passType ).getHighlightStyleMask();
+
+        state._argsBuffer = _state._gpuScene.getCullArgs()._buffer;
+        state._argsBase   = _state._gpuScene.getCullLayout().getArgsBase( context._cullViewIndex );
+        // 추가 뷰의 투명 패스는 그 뷰의 순서로 배치를 돈다(GPUViewTransparentOrder). 묶기는 그 순서에서 이웃이고 번호도 이어진 것만 — 간접 인자는 번호 순으로 놓여 있다.
+        const bool bExtraView     = isRenderingExtraView();
+        const bool bUsesViewOrder = bTransparentPass && bExtraView && _pActiveView->_listTransparentBatchOrder.size() == state._batches.size();
+        if ( bUsesViewOrder )
+            state._pOrder = &_pActiveView->_listTransparentBatchOrder;
+        // 인스턴스 슬롯 스트림(슬롯 1). 씬 드로우는 모두 이 스트림에서 자기 자리를 읽는다 — PSO 를 걸 때마다 메시 스트림과 함께 다시 건다(drawBatchGroup).
+        // 컬링 없는 백엔드의 추가 뷰는 꼬리를 그 뷰 순서로 다시 놓은 자기 스트림을 쓴다(GPU 정렬 백엔드는 늘 공용 스트림).
+        state._slotStream = ( bExtraView && _pActiveView->_bUsesViewSlotStream == SW_TRUE ) ? _pActiveView->_instanceSlotStream._buffer : _state._gpuScene.getInstanceSlotStream();
+        // 투명 큐의 입자는 배치 순서의 자기 자리(`GPUTransparentParticleSlot::_drawPosition`) 앞에 끼운다. 입자 그리기가 PSO 를 바꾸므로
+        // 메시로 돌아올 때 PSO 와 정점 스트림을 다시 건다(drawBatchRound 가 걸린 PSO 를 잊고, `drawParticleRun` 이 에뮬 텍스처 슬롯을 다시 건다).
+        if ( pParticleSlot != nullptr )
+            state._listParticleSlot = vector_reference<const GPUTransparentParticleSlot>( *pParticleSlot );
+
+        // 겹침 모드(ShadedWireframe)는 배치를 두 번 그린다 — Lit PSO 로 한 번, 그 모드의 PSO(선 · 깊이 바이어스)로 한 번. 입자는 첫 번째에만 끼운다.
+        // 보기 모드는 지금 그리는 뷰의 설정이다(씬 뷰만 ShadedWireframe 이고 게임 뷰는 Lit 일 수 있다).
+        const RenderViewMode viewMode       = _pActiveView->_settings._viewMode;
+        const bool           bOverlayDraw   = RenderViewModeInfo::find( viewMode )._bOverlay && RenderPassKindInfo::find( state._passType ).shouldApplyViewMode();
+        const RenderViewMode arrDrawMode[]  = { bOverlayDraw ? RenderViewMode::Lit : viewMode, viewMode };
+        const uint32         drawRoundCount = bOverlayDraw ? 2u : 1u;
+        for ( uint32 drawRound = 0; drawRound < drawRoundCount; ++drawRound )
+        {
+            if ( _psoManager.findBatchPSORow( pso, bTransparentPass, arrDrawMode[drawRound], state._pBatchPSO, state._listVariant ) == false )
+            {
+                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
+                                      getEnumName( arrDrawMode[drawRound] ) );
+                continue;
+            }
+            SW_ASSERT( state._listVariant.size() == state._batches.size() );
+            drawBatchRound( context, state, drawRound == 0 );
+        }
+        // 모든 배치보다 가까운 입자(자리 = 배치 수)를 마저 그린다.
+        (void)drawParticleRun( context, state._listParticleSlot, state._particleSlotCursor, MathUtil::kMaxUInt32 );
+        SW_PROFILE_COUNT( ProfileKey::kDrawIndirectCalls.c_str(), state._drawCallCount );
+    }
+
+    bool FrameRecorder::isSameDrawGroup( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const
+    {
+        const GPUMeshBatch&        other                  = state._batches[otherIndex];
+        const GPUMeshBatchBinding& otherBinding           = state._bindings[otherIndex];
+        const GPUMeshBatchBinding& headBinding            = state._bindings[headIndex];
+        const bool                 bOtherBatchNotDrawable = otherBinding.hasGeometry() == false || other.hasDrawSlots() == false || shouldDrawBatchInPass( *state._pMaterialFilter, other, otherBinding ) == false;
+        if ( bOtherBatchNotDrawable )
+            return false;
+        // 정점 · 인덱스 버퍼는 짝이다(풀의 둘, 아니면 메시의 둘) — 정점 버퍼가 같으면 인덱스 버퍼도 같다.
+        const GPUMeshBatchPSO& headPSO  = state.getBatchPSO( headIndex );
+        const GPUMeshBatchPSO& otherPSO = state.getBatchPSO( otherIndex );
+        // 상태도 같아야 한다 — 직전 변형으로 그리는 묶음이 다 된 묶음에 섞이면 기다리는 수에서 빠진다.
+        const bool bSamePSO = otherPSO._pso == headPSO._pso && otherPSO._state == headPSO._state && otherPSO._bBaseFallback == headPSO._bBaseFallback;
+        if ( otherBinding._vertexBuffer != headBinding._vertexBuffer || bSamePSO == false )
+            return false;
+        // 머티리얼을 읽지 않는 셰이더(깊이 · 그림자의 불투명 변형)는 머티리얼이 병합 키가 아니다.
+        if ( headPSO._pLayout != nullptr && headPSO._pLayout->usesMaterialData() == false )
+            return true;
+        // 머티리얼 CB 는 그 슬롯을 실제로 거는 셰이더에서만 병합 키다(`GPUMeshBatchBinding::canShareMaterialBinding`).
+        const bool bMaterialCbIsKey = otherBinding._materialCb != headBinding._materialCb && headPSO._pLayout != nullptr && headPSO._pLayout->usesMaterialCb();
+        return GPUMeshBatchBinding::canShareMaterialBinding( headBinding, otherBinding, bMaterialCbIsKey );
+    }
+
+    bool FrameRecorder::drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, uint32 groupCount )
+    {
+        // 이 머티리얼의 퍼뮤테이션으로 그린다. 주의: 패스 PSO 하나로 모두 그리면 머티리얼이 선언한
+        // 정적 스위치(유리의 MATERIAL_BLEND_TRANSLUCENT 같은)가 쿠킹되기만 하고 한 번도 걸리지 않는다.
+        // 표는 기록 전에 다 풀렸다(`FramePSOManager::buildBatchPSOTable`). 여기서는 읽기만 한다.
+        const GPUMeshBatch&          head          = inoutState._batches[headIndex];
+        const GPUMeshBatchBinding&   headBinding   = inoutState._bindings[headIndex];
+        const uint32                 argumentIndex = inoutState._batchOffset + headIndex;
+        const GPUMeshBatchPSO&       headPSO       = inoutState.getBatchPSO( headIndex );
+        const RHIPipelineStateHandle batchPSO      = headPSO._pso;
+        // 변형을 만드는 중이면 이번 프레임은 빠지거나(PSO 0) 직전 변형으로 그려진다.
+        if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building && batchPSO == nullptr )
+        {
+            SW_PROFILE_COUNT( "RT.PSO.pendingBatches", 1 );
+            _pendingPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
+        }
+        else if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building )
+        {
+            _fallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
+            if ( headPSO._bBaseFallback != SW_FALSE )
+                _baseFallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
+        }
+        // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다. 실패는 만들 때 오류를 남겼다.
+        if ( batchPSO == nullptr )
+            return false;
+        if ( context._lastLayoutPSO != batchPSO )
+            rememberLayout( context, batchPSO, headPSO._pLayout ); // 바인더 · 머티리얼 버퍼 검사가 저장소(뮤텍스)를 묻지 않는다
+        if ( batchPSO != inoutState._boundPSO )
+        {
+            context.setPipeline( batchPSO ); // 정점 슬롯을 비운다 — 스트림은 아래에서 다시 건다
+            inoutState._boundPSO          = batchPSO;
+            inoutState._boundVertexBuffer = nullptr;
+            if ( inoutState._slotStream != nullptr )
+                context._pCmd->setVertexBuffer( constant::render::kInstanceSlotStreamSlot, inoutState._slotStream, constant::render::kInstanceSlotStreamStride, 0 );
+        }
+        // 정점 · 인덱스 풀 하나라 PSO 가 그대로면 다시 걸지 않는다. 풀 밖 메시(예산 초과)만 자기 버퍼를 건다. 둘은 짝이라 정점 버퍼로만 바뀜을 본다.
+        if ( headBinding._vertexBuffer != inoutState._boundVertexBuffer )
+        {
+            RHIMeshVertexStreams::bind( *context._pCmd, headBinding._vertexBuffer, headBinding._attributeOffset, head._mesh->getVertexFormat() );
+            context._pCmd->setIndexBuffer( headBinding._indexBuffer, headBinding._indexStride, 0 );
+            inoutState._boundVertexBuffer = headBinding._vertexBuffer;
+        }
+
+        // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다(머티리얼 버퍼가 같은 배치만 묶인다 — `canShareMaterialBinding`).
+        if ( registerMaterialBuffer( context, headBinding, batchPSO ) == false )
+            return false;
+        // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
+        const RHITextureSRVIndex* pEmulatedTextureSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
+        if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )
+            return false;
+        // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다.
+        // 배포에서는 기록을 켜는 `beginFrame` 호출(`FrameRenderer::processRenderPacket`)이 빠져 `isRecording` 이 늘 거짓이다.
+        RenderDebugRegistrySubsystem* const pDebug     = _state._pRenderDebug;
+        const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();
+        if ( bRecording && isRenderingExtraView() == false )
+        {
+            uint64 triangleCount = 0;
+            for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
+            {
+                const GPUMeshBatch& batch = inoutState._batches[headIndex + groupIndex];
+                triangleCount += static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity;
+            }
+            if ( pDebug->recordDraw( context._passName, batchPSO.getPacked(), headPSO._pLayout, head._indexCount, groupCount, triangleCount ) == false )
+                return false;
+        }
+        if ( inoutState._listShadowTile.empty() )
+        {
+            drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argumentIndex, groupCount );
+            return true;
+        }
+        // 묶어 그리는 그림자 타일 — 바인딩은 위에서 한 번이고, 타일마다 칸 뷰포트 · 타일 원소(루트 상수 1 · 2 칸, binding.hlsli g_SwShadowTileEntry) · 그 타일 슬롯의 인자만 바꾼다.
+        const GPUCullLayout& layout = _state._gpuScene.getCullLayout();
+        for ( const ShadowTileRef& tile : inoutState._listShadowTile )
+        {
+            const ShadowAtlasCell& cell = tile._pTile->_cell;
+            context._pCmd->setViewport( FrameRecorderInternal::makeCellViewport( cell._x, cell._y, cell._size ) );
+            const uint32 arrTileRootConstant[] = { tile._tileView, tile._cullSlot };
+            context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrTileRootConstant ) / sizeof( arrTileRootConstant[0] ) ), arrTileRootConstant, kShadowTileRootConstantOffset );
+            drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argumentIndex, groupCount );
+        }
+        inoutState._drawCallCount += static_cast<uint32>( inoutState._listShadowTile.size() ) - 1u; // 부르는 쪽이 묶음마다 하나를 센다
+        return true;
+    }
+
+    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const
+    {
+        constexpr uint32 kStride = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
+        const GPUScene&  scene   = _state._gpuScene;
+        // 묶음이 압축 구간으로 빈틈없이 나뉘면 구간마다 살아남은 인자만 개수 버퍼로 그린다 — 아니면(구간 밖 배치가 섞였거나 패스가 더 잘게 끊었다) 원래 인자를 그대로 그린다.
+        if ( scene.hasCompactSegments() == false || GPUScene::isCompactSegmentSpan( scene.getCompactSegmentCounts(), firstArgument, groupCount ) == false )
+        {
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + firstArgument ) * kStride, groupCount, nullptr, 0 );
+            return;
+        }
+        for ( uint32 head = firstArgument; head < firstArgument + groupCount; head += scene.getCompactSegmentCounts()[head] )
+        {
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + scene.getCompactArgsElement( head ) ) * kStride, scene.getCompactSegmentCounts()[head], argsBuffer,
+                                                ( argsBase + scene.getCompactCountElement( head ) ) * kStride );
+        }
+    }
+
+    bool FrameRecorder::drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot, uint32& inOutCursor, uint32 position )
+    {
+        uint32 slotEnd = inOutCursor;
+        while ( slotEnd < listSlot.size() && listSlot[slotEnd]._drawPosition <= position )
+        {
+            ++slotEnd;
+        }
+        if ( slotEnd == inOutCursor )
+            return false;
+        const vector_reference<const GPUTransparentParticleSlot> listRun = listSlot.subspan( inOutCursor, slotEnd - inOutCursor );
+        inOutCursor                                                      = slotEnd;
+        return drawParticleSlots( context, listRun );
+    }
+
+    bool FrameRecorder::drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot )
+    {
+        const vector<GPUParticleBatch>& listBatch   = _state._gpuScene.getParticleBatches();
+        const RHIPipelineStateHandle    pso         = _state._particleRenderer.findPSO( _psoManager );
+        const bool                      bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || listBatch.empty() || listSlot.empty() || pso == nullptr;
+        if ( bCannotDraw )
+            return false;
+        // 정점은 셰이더가 SV_VertexID 로 만든다 — PSO 의 입력 레이아웃이 비어 정점 버퍼를 걸지 않는다.
+        context.setPipeline( pso );
+        // 엔진 상수 버퍼(ViewCB 의 g_ViewProj · g_InvViewProj)를 건다. 입자 버퍼 · 텍스처 · 루트 상수는 그 뒤에 입자 렌더러가 건다.
+        if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) == false )
+            return false;
+        (void)_state._particleRenderer.drawBatches( *context._pCmd, listBatch, listSlot, _state._gpuScene.getCullSlotVisibility( context._cullViewIndex ) );
+        return true;
+    }
+
+    void FrameRecorder::drawLightCookieAtlas()
+    {
+        const vector<LightCookieAtlas::CellDraw>& listDraw       = _state._cookieAtlas.getPendingDraws();
+        const Texture2D*                          pAtlas         = _state._cookieAtlas.findAtlas();
+        const bool                                bNothingToDraw = listDraw.empty() || pAtlas == nullptr || _pDevice == nullptr || _pCmd == nullptr;
+        if ( bNothingToDraw )
+        {
+            _state._cookieAtlas.clearPendingDraws();
+            return;
+        }
+
+        // 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)는 PSO 관리자가 저장소에 둔다 — 디바이스를 바꾸면 저장소가 비고 다시 만든다.
+        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( LightCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
+        if ( pso == nullptr )
+        {
+            _state._cookieAtlas.clearPendingDraws();
+            return;
+        }
+
+        // 상태 전이는 렌더 패스 밖에서 — 쿠키는 읽기, 아틀라스는 그리기.
+        for ( const LightCookieAtlas::CellDraw& draw : listDraw )
+        {
+            _pCmd->prepareTextureForShaderRead( draw._pTexture->getHandle() );
+        }
+        _pCmd->prepareTextureForRenderTarget( pAtlas->getHandle() );
+
+        // 다른 칸은 지난 프레임에 그린 그대로다
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize } ) );
+
+        // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본 번호는 루트 상수라(g_SwDrawSource) PassCB 칸은 이 패스에 하나다.
+        FramePassContext& context = _scratchPassContext;
+        context                   = _state._frameContext;
+        context._pCmd             = _pCmd;
+        for ( const LightCookieAtlas::CellDraw& draw : listDraw )
+        {
+            uint32 cellX{ 0 };
+            uint32 cellY{ 0 };
+            uint32 cellSize{ 0 };
+            LightCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
+            _pCmd->setViewport( FrameRecorderInternal::makeCellViewport( cellX, cellY, cellSize ) );
+            context._resourceRegistry.reset();
+            context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, draw._pTexture->getHandle(), draw._pTexture->getSRV() );
+            drawFullscreen( context, pso );
+        }
+        _pCmd->endRenderPass();
+        _pCmd->prepareTextureForShaderRead( pAtlas->getHandle() );
+        _state._cookieAtlas.clearPendingDraws();
+    }
+
+    void FrameRecorder::drawTextureLayerBakes()
+    {
+        const bool bNoRecorder = _pDevice == nullptr || _pCmd == nullptr;
+        if ( bNoRecorder || engine::isEveryEngineSubsystemBound() == false )
+            return;
+        TextureCache&                   textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        vector<TextureLayerBakeRequest> listRequest;
+        textures.takeLayerBakes( listRequest );
+        if ( listRequest.empty() )
+            return;
+        SW_PROFILE_SCOPE( "RT.LayerBake" );
+        // 텍스처 칸을 루트 상수로 채운다 — 네이티브 bindless 는 전역 번호, 에뮬 백엔드는 머티리얼 칸에 걸고 그 서수(캔버스와 같은 길).
+        const auto bindTexture = [this]( const Texture2D* pTexture, uint32 slot, uint32& outRoot )
+        {
+            outRoot = pTexture != nullptr ? Texture2D::bindMaterialTexture( *_pCmd, pTexture->getSRV(), slot, pTexture ) : constant::invalid_index::kUint32;
+        };
+        const auto findReady = [&textures]( const string& path ) -> const Texture2D*
+        {
+            const Texture2D* pTexture = path.empty() ? nullptr : textures.find( path );
+            return pTexture != nullptr && pTexture->isRHIValid() ? pTexture : nullptr;
+        };
+
+        for ( TextureLayerBakeRequest& request : listRequest )
+        {
+            if ( textures.find( request._albedoTarget ) == nullptr )
+                continue; // 고른 뒤에 요청한 쪽이 결과를 놓았다 — 그릴 곳이 없다
+            // [0] 작업 타깃 · [1] 결과 타깃, 각 (알베도, 표면).
+            const Texture2D* arrTarget[2][2] = {
+                {findReady( request._albedoScratch ), findReady( request._surfaceScratch )},
+                { findReady( request._albedoTarget ),  findReady( request._surfaceTarget )}
+            };
+            const Texture2D* pBase        = findReady( request._base );
+            bool             bInputsReady = pBase != nullptr && arrTarget[1][0] != nullptr && arrTarget[1][1] != nullptr;
+            bInputsReady                  = bInputsReady && ( request.getDrawCount() < 2u || ( arrTarget[0][0] != nullptr && arrTarget[0][1] != nullptr ) );
+            for ( const TextureLayerBakeLayer& layer : request._listLayer )
+            {
+                bInputsReady = bInputsReady && findReady( layer._mask ) != nullptr && ( layer._smear.empty() || findReady( layer._smear ) != nullptr );
+            }
+            if ( bInputsReady == false )
+            {
+                textures.deferLayerBake( std::move( request ) ); // 읽는 중이거나 디바이스 교체로 다시 만드는 중 — 다음 프레임에 다시
+                continue;
+            }
+            const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), arrTarget[1][0]->getFormat() ), "UV layer bake" );
+            if ( pso == nullptr )
+                continue; // 못 만든 까닭은 PSO 관리자가 남겼다
+
+            const uint32     width          = arrTarget[1][0]->getWidth();
+            const uint32     height         = arrTarget[1][0]->getHeight();
+            const Texture2D* pSourceAlbedo  = pBase;
+            const Texture2D* pSourceSurface = nullptr;
+            for ( uint32 drawIndex = 0; drawIndex < request.getDrawCount(); ++drawIndex )
+            {
+                const uint32                 targetSet = request.writesResult( drawIndex ) ? 1u : 0u;
+                const TextureLayerBakeLayer* pLayer    = request._listLayer.empty() ? nullptr : &request._listLayer[drawIndex];
+                const Texture2D*             pMask     = pLayer != nullptr ? findReady( pLayer->_mask ) : nullptr;
+                const Texture2D*             pSmear    = pLayer != nullptr ? findReady( pLayer->_smear ) : nullptr;
+                // 상태 전이는 렌더 패스 밖에서 — 읽는 것은 읽기, 이번 타깃은 그리기.
+                const Texture2D* const arrRead[TextureLayerBakeConstants::kTextureCount] = { pSourceAlbedo, pSourceSurface, pMask, pSmear };
+                for ( const Texture2D* pRead : arrRead )
+                {
+                    if ( pRead != nullptr )
+                        _pCmd->prepareTextureForShaderRead( pRead->getHandle() );
+                }
+                _pCmd->prepareTextureForRenderTarget( arrTarget[targetSet][0]->getHandle() );
+                _pCmd->prepareTextureForRenderTarget( arrTarget[targetSet][1]->getHandle() );
+
+                // 전체 화면이 모든 픽셀을 덮는다. 뷰포트 · 가위는 패스가 연 크기 그대로다.
+                const RHIRenderPassColorTarget arrColor[2] = {
+                    RHIRenderPassColorTarget{arrTarget[targetSet][0]->getHandle(), RHIRenderPassLoadOp::DontCare},
+                    RHIRenderPassColorTarget{arrTarget[targetSet][1]->getHandle(), RHIRenderPassLoadOp::DontCare},
+                };
+                _pCmd->beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ).setExtent( RHIPhysicalExtent{ width, height } ) );
+                _pCmd->setPipelineState( pso );
+                // setPipelineState 가 슬롯 상태를 비운다 — 텍스처는 PSO 뒤에 건다.
+                TextureLayerBakeConstants constants{};
+                if ( pLayer != nullptr )
+                    constants.packLayer( *pLayer );
+                for ( uint32 slot = 0; slot < TextureLayerBakeConstants::kTextureCount; ++slot )
+                {
+                    bindTexture( arrRead[slot], slot, constants.atTexture( slot ) );
+                }
+                static_assert( sizeof( constants._arrDword ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/layer_bake.hlsl", shaderslot::cbname::kRootConstants ),
+                               "layer_bake.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+                _pCmd->setGraphicsRootConstants( TextureLayerBakeConstants::kRootDwordCount, constants._arrDword, 0 );
+                _pCmd->draw( 3, 0 );
+                _pCmd->endRenderPass();
+                pSourceAlbedo  = arrTarget[targetSet][0];
+                pSourceSurface = arrTarget[targetSet][1];
+            }
+            // 결과는 머티리얼이 읽는다 — 읽기 상태로 둔다.
+            _pCmd->prepareTextureForShaderRead( arrTarget[1][0]->getHandle() );
+            _pCmd->prepareTextureForShaderRead( arrTarget[1][1]->getHandle() );
+            textures.recordLayerBaked( request._albedoTarget );
+        }
+    }
+
+    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTextureSRV, RHIBufferSRVIndex passBuffer )
+    {
+        // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
+        if ( context._pCmd == nullptr || pso == nullptr )
+            return;
+        context.setPipeline( pso );
+        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTextureSRV, quarterTurns ) == false )
+            return;
+        // 패스 버퍼는 PSO · 공통 바인딩 뒤에 건다. setPipelineState 가 슬롯 상태를 비운다.
+        if ( passBuffer != kInvalidDescriptorIndex )
+            context._pCmd->bindStructuredBuffer( passBuffer, shaderslot::kPassBuffer );
+        context._pCmd->draw( 3, 0 );
+    }
+
+    // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassKindInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
+    // 실행 함수는 종류 → 함수 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 뷰 패스 종류를 더하고 칸을 빠뜨리면 `findPassExecutor` 의 static_assert 가 멈춘다.
+    void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
+    {
+        SW_PROFILE_SCOPE( "RT.Pass.execute" );
+        // 타입은 로드 시점에 한 번 해석해 둔 값을 쓴다. 여기서 문자열을 다시 비교하면 디스패치와 PSO 생성이 서로 다른 표기를 받아 줄 여지가 생긴다.
+        const RenderPassKind passType        = passDesc._type;
+        const string_view    passName        = passDesc._name.view();
+        const hashed_string& depthAttachment = passDesc._depthAttachment;
+
+        if ( context._pCmd == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ExecutePassNoActiveIRHICommandList", "executePass: no active IRHICommandList" );
+            return;
+        }
+        // 이번 뷰에서 꺼진 패스는 실행 계획에 없다(`selectGraphPlan`).
+
+        // 이벤트 표지(캡처의 구간 이름) + GPU 브레드크럼 시작 · 끝 표지 — 디바이스 소실 때 끝난 패스와 돌던 패스를 이름으로 싣는다. 어느 길로 돌아가도 짝이 맞는다.
+        const GPUPassScope passScope{ *context._pCmd, passName };
+        context._passType  = passType;
+        context._pPassDesc = &passDesc;
+        {
+            SW_PROFILE_SCOPE( "RT.Pass.registerResources" ); // 레지스트리를 비우고 프레임 공통 자원을 다시 등록하는 몫(패스마다)
+            preparePassBindings( context );
+            // 후처리 텍스처(LUT · 먼지 마스크)도 패스를 가리지 않는다 — 톤맵이 Tonemap 패스에도 후처리 체인(Present)에도 있고, 파이프라인 XML 이 자리를 정한다.
+            registerPostProcessTextures( context );
+            // 시간 누적 기록(첫 출력의 `_history`)을 읽는 칸 · 표본도 패스 종류를 보지 않는다. XML 에 시간 누적 패스를 더하면 코드 없이 받는다.
+            bindOutputHistory( context, passDesc );
+        }
+
+        // 이 패스가 바인딩할 뎁스다. 파이프라인 XML 의 `_depthAttachment` 가 기준이고, 비어 있으면
+        // 뎁스 없이 연다. "이 패스는 일부러 뎁스를 쓰지 않는다" 를 선언으로 표현할 수 있어야 한다.
+        // 선언한 이름이 이번 프레임에 실제로 없으면(트랜지언트가 할당되지 않았으면) 뎁스 없이 진행한다.
+        const hashed_string passDepth = ( depthAttachment.empty() == false && findTransient( depthAttachment ) != nullptr )
+                                          ? depthAttachment
+                                          : hashed_string{};
+
+        // 컬러 타깃은 파이프라인이 선언한 컬러 출력이다(로드 때 해석한 `_listResolvedColorOutput`, 선언 순서). 컬러를 그리는 패스(kDrawsDeclaredColor)는
+        // 로드가 선언을 요구하므로 비어 있지 않다. 이름(SceneColor · GBufferAlbedo · TAAColor 등)으로 짐작하지 않는다 — 다른 이름을 쓰는
+        // 파이프라인에서 없는 첨부(핸들 0 — 무효)를 열었다. 뎁스 로드 연산은 바인딩한 뎁스의 클리어 기록으로 정한다.
+        const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor = passDesc._listResolvedColorOutput;
+
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
+        // 로드가 막았어야 할 상태다(검증 3-1). 여기서는 그리지 않고 끝낸다 — 백버퍼에 그리는 것보다 낫다.
+        const bool bMissingDeclaredColor = info.usesDeclaredColor() && declaredColor.empty();
+        SW_ASSERT( bMissingDeclaredColor == false );
+        if ( bMissingDeclaredColor )
+            return;
+        const PassExecuteInput input{ context, passType, passDesc, declaredColor, passDepth, info.usesTransparentBatch() };
+        const PassExecutor     executor = findPassExecutor( passType );
+        if ( executor != nullptr )
+            ( this->*executor )( input );
+        else
+            SW_LOG_WARNING_ID( "FrameRecorder.UnknownPassType", "Unknown pass type '%#' in '%#'", passType, passName );
+        copyOutputHistories( context, passDesc );
+    }
+
+    bool FrameRecorder::usesSceneEffects() const
+    {
+        return RenderViewModeInfo::find( _pActiveView->_settings._viewMode ).usesSceneEffects();
+    }
+
+    void FrameRecorder::preparePassBindings( FramePassContext& context )
+    {
+        context._resourceRegistry.reset();
+        // 라이트는 패스 종류를 가리지 않는다. 포워드 지오메트리도, 디퍼드 풀스크린 조명도, 모듈 패스도 읽는다.
+        // 그래서 인스턴스 버퍼(지오메트리 패스 전용)와 달리 여기서 모든 패스에 바인딩한다.
+        registerLightBuffer( context );
+        registerSurfaceDeformLayer( context );
+        registerRainOcclusion( context );
+    }
+
+    FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( RenderPassKind type )
+    {
+        // 일반 풀스크린 종류는 패스 종류 표의 깃발(`kGenericFullscreen`)이 고르고, 전용 실행이 있는 종류만 줄을 둔다.
+        using Table = PassExecutorTable<PassExecutor>;
+        // clang-format off
+        static constexpr Table::Row kArrRow[] = {
+            { RenderPassKind::Shadow,                &FrameRecorder::executeShadowPass },
+            { RenderPassKind::DepthPrepass,          &FrameRecorder::executeDepthPrepass },
+            { RenderPassKind::LateOcclusion,         &FrameRecorder::executeLateOcclusionPass },
+            { RenderPassKind::ForwardOpaque,         &FrameRecorder::executeForwardOpaquePass },
+            { RenderPassKind::ForwardOnlyOpaque,     &FrameRecorder::executeForwardOpaquePass },
+            { RenderPassKind::GBuffer,               &FrameRecorder::executeGBufferPass },
+            { RenderPassKind::Transparent,           &FrameRecorder::executeTransparentPass },
+            { RenderPassKind::Compute,               &FrameRecorder::executeComputePass },
+            { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
+            { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
+            { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
+            { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::HighlightOccludedMask, &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::HighlightOccluded,     &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::Sky,                   &FrameRecorder::executeSkyPass },
+            { RenderPassKind::Fog,                   &FrameRecorder::executeFogPass },
+            { RenderPassKind::ScreenSpaceReflection, &FrameRecorder::executeScreenSpaceReflectionPass },
+            { RenderPassKind::LensFlare,             &FrameRecorder::executeLensFlarePass },
+            { RenderPassKind::PostProcessMaterial,   &FrameRecorder::executePostProcessMaterialPass },
+            { RenderPassKind::Decal,                 &FrameRecorder::executeDecalPass },
+            { RenderPassKind::TAA,                   &FrameRecorder::executeOverOutputPass },
+            { RenderPassKind::Distortion,            &FrameRecorder::executeDistortionPass },
+            { RenderPassKind::DistortionApply,       &FrameRecorder::executeOverOutputPass },
+            { RenderPassKind::Present,               &FrameRecorder::executePresentPass },
+            { RenderPassKind::Canvas,                &FrameRecorder::executeCanvasPass },
+        };
+        // clang-format on
+        static constexpr Table kTable =
+            Table::make( kArrRow, &RenderPassKindInfo::isViewPass, &RenderPassKindInfo::isGenericFullscreen, &FrameRecorder::executeGenericFullscreenPass );
+        static_assert( kTable._bValid, "뷰 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FrameRecorder::findPassExecutor)" );
+        return kTable.find( type );
+    }
+
+    void FrameRecorder::executeShadowPass( const PassExecuteInput& input )
+    {
+        // 클리어 값은 실제로 바인딩하는 뎁스 첨부의 선언에서 읽는다(이름 ShadowMap 으로 찾지 않는다).
+        // 깊이 첨부의 역할이 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
+        // 그림자 캐시 층은 점광 · 스폿 아틀라스 패스 앞에 다시 그리고(다른 깊이 대상이다) 셰이더 읽기로 돌린다 — 렌더 패스 안에서는 상태를 바꿀 수 없다.
+        FramePassContext&    context      = input._context;
+        const hashed_string& passDepth    = input._passDepth;
+        const bool           bShadows     = _pActiveView->_settings._bShadows == SW_TRUE;
+        const bool           bLocalShadow = input._passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
+        const bool           bCacheLayer  = bShadows && bLocalShadow && prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
+        beginDepthOnlyPass( context, passDepth, getColorLoadFor( passDepth ) );
+        // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.
+        if ( bShadows && bLocalShadow )
+            drawLocalShadowTiles( context, input._bTransparentBatch, bCacheLayer );
+        else if ( bShadows )
+            drawCascadeShadowTiles( context, input._bTransparentBatch );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeDepthPrepass( const PassExecuteInput& input )
+    {
+        beginDepthOnlyPass( input._context, input._passDepth, getColorLoadFor( input._passDepth ) );
+        drawSceneMeshes( input._context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+        input._context.endRenderPass();
+        _bHasExecutedDepthPrepass.store( 1 );
+    }
+
+    void FrameRecorder::executeLateOcclusionPass( const PassExecuteInput& input )
+    {
+        // 깊이 프리패스가 그린 깊이로 HZB 를 다시 짓고 앞 단계에서 가려졌던 것만 다시 컬링해 이 뒤 불투명 패스가 함께 그린다.
+        // 자원은 모두 이 패스의 선언이다. 돌지 않는 뷰 · 프레임은 등록이 없어 아무것도 기록하지 않는다(`FramePassRecorder::registerViewGraphResources`).
+        _framePassRecorder.recordLateOcclusion( *input._context._pGraphPass, *_pActiveView );
+    }
+
+    void FrameRecorder::copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc )
+    {
+        // 기록 첨부(`_history`)를 쓴 패스는 끝에 출력을 기록으로 복사한다 — 패스 종류를 보지 않는다(다음 프레임의 이 패스 · 읽는 패스가 지난 내용으로 읽는다).
+        // 기록 텍스처는 셋업이 만들었고(`FrameViewResources::updateOutputHistory`), 이 패스가 복사 대상으로 선언했다(`appendEngineResourceAccesses`). 꺼져 원본을 가리키는 출력은 복사하지 않는다.
+        const FrameViewTarget& view = *_pActiveView;
+        for ( const RenderGraphPassDesc::ResolvedAttachment& output : passDesc._listResolvedColorOutput )
+        {
+            if ( output._historyResource.empty() || activePool().isForwarded( output._attachment ) )
+                continue;
+            const FrameViewHistory*                 pHistory = view.findAttachmentHistory( output._attachment );
+            const RenderGraphTextureCopyDestination historyResource{ output._historyResource };
+            const RHITextureHandle                  texture    = findTransient( output._attachment );
+            const bool                              bNoTexture = pHistory == nullptr || texture == nullptr;
+            if ( bNoTexture || context._pGraphPass->isRegistered( historyResource ) == false )
+                continue;
+            context._pCmd->blitTexture( texture, pHistory->getCurrent()._texture );
+            context._pGraphPass->transition( historyResource, RenderGraphAccess::ShaderRead ); // 복사는 기록을 렌더 타깃 상태로 남긴다 — 다음 프레임이 그대로 샘플하지 않게
+        }
+    }
+
+    void FrameRecorder::bindOutputHistory( FramePassContext& context, const RenderGraphPassDesc& passDesc )
+    {
+        // 꺼져 원본을 가리키는 출력은 그리지 않으므로 기록도 걸지 않는다(`copyOutputHistories` 와 같은 규칙).
+        if ( passDesc._listResolvedColorOutput.empty() )
+            return;
+        const RenderGraphPassDesc::ResolvedAttachment& output = passDesc._listResolvedColorOutput[0];
+        if ( output._historyResource.empty() || activePool().isForwarded( output._attachment ) )
+            return;
+        const FrameViewTarget&  view     = *_pActiveView;
+        const FrameViewHistory* pHistory = view.findAttachmentHistory( output._attachment );
+        if ( pHistory == nullptr )
+            return;
+        // 표본 번호는 렌더러 하나의 지터 위상이다(`FrameRenderState::_temporalJitter`). 늦게 생긴 뷰도 주 시점과 같은 표본을 쓰고, 사진 앞 정착이 기다리는 바퀴 처음과 맞는다.
+        const TransientAttachmentPool::Attachment& target  = findTransientAttachment( output._attachment );
+        const float3                               sample  = TemporalJitterSequence::computeHistorySample( _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() ) );
+        const float32                              divisor = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
+
+        const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
+        if ( historyRole == EngineTextureRole::Invalid )
+            return;
+        const FrameViewHistory& history = *pHistory;
+        if ( history.isReadable() == false )
+        {
+            // 기록을 버리는 프레임(처음 · 컷 · 쉬던 패스를 다시 켠 첫 프레임)과 텍스처가 없는 기록은 이번 원본을 기록 칸에 건다. 섞어도 이번 그림만 남는다.
+            // 원본을 기록 텍스처에 복사하지 않는 것은 형식이 다를 수 있어서다(원본 R8G8B8A8, 기록 R16G16B16A16. D3D 의 복사는 같은 형식만 받는다). 패스 끝 복사가 기록을 새로 채운다.
+            const RenderGraphPassDesc::ResolvedAttachment* pSource = FrameRecorderInternal::findInputByRole( passDesc, EngineTextureRole::SourceColor );
+            if ( pSource != nullptr )
+                registerPassTexture( context, resolveInputRole( historyRole ), pSource->_attachment );
+            return;
+        }
+        // 기록은 이 패스가 복사 대상으로 선언한 뷰 자원이다. 읽기 앞에 셰이더 읽기로 옮긴다(지난 프레임이 그 상태로 남겼고 새로 만든 텍스처만 실제로 옮겨진다).
+        const RenderGraphTextureCopyDestination historyResource{ output._historyResource };
+        if ( context._pGraphPass->isRegistered( historyResource ) == false )
+            return;
+        context._pGraphPass->transition( historyResource, RenderGraphAccess::ShaderRead );
+        context._resourceRegistry.registerTexture( resolveInputRole( historyRole ), history.getPrevious()._texture, history.getPrevious()._srv );
+    }
+
+    const FrameViewHistory* FrameRecorder::findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const
+    {
+        // 시간 누적 패스(TAA · 볼륨 구름)가 읽는 자기 기록 — 첫 컬러 출력의 기록이다(로드 검증이 그 출력에 `_history` 를 요구한다).
+        return passDesc._listResolvedColorOutput.empty() ? nullptr : view.findAttachmentHistory( passDesc._listResolvedColorOutput[0]._attachment );
+    }
+
+    const FrameViewHistory* FrameRecorder::findReadablePassHistory( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
+    {
+        const FrameViewHistory* pHistory = findPassHistory( *_pActiveView, passDesc );
+        if ( pHistory == nullptr || pHistory->isReadable() == false )
+            return nullptr;
+        const RenderGraphTextureCopyDestination historyResource{ passDesc._listResolvedColorOutput[0]._historyResource };
+        return context._pGraphPass->isRegistered( historyResource ) ? pHistory : nullptr;
+    }
+
+    bool FrameRecorder::declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight )
+    {
+        // 기록 칸마다 쓰는 패스는 하나라 병렬 기록에서도 같은 칸을 둘이 쓰지 않는다. 정착 표본은 기록이 끝난 뒤 읽는다(`FrameRenderer::getConvergenceSample`).
+        if ( passDesc._listResolvedColorOutput.empty() == false )
+        {
+            for ( FrameAttachmentHistory& attachmentHistory : _pActiveView->_listAttachmentHistory )
+            {
+                if ( attachmentHistory._attachment != passDesc._listResolvedColorOutput[0]._attachment )
+                    continue;
+                // 고정 비율로 섞는 패스인데 첨부가 다른 방식을 고르면 정착이 이 기록을 엉뚱한 조건으로 기다린다
+                if ( attachmentHistory._blend != RenderHistoryBlend::FixedWeight )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "FrameRecorder.HistoryBlendNotFixedWeight", "Pass '%#' blends its history by a fixed weight - declare _history=\"FixedWeight\" on attachment '%#'", passDesc._name,
+                                          attachmentHistory._attachment.c_str() );
+                }
+                attachmentHistory._historyWeight = historyWeight;
+            }
+        }
+        return findReadablePassHistory( context, passDesc ) != nullptr;
+    }
+
+    RHIRenderPassLoadOp FrameRecorder::getColorLoadFor( const hashed_string& name )
+    {
+        // 이름은 이미 intern 된 것만 받는다. string_view 를 받으면 패스마다 여기서 다시 intern 하게
+        // 된다(FNV + 32-way 샤드 뮤텍스). 타깃 이름은 모두 코드 리터럴이라 attachmentNames() 캐시로 충분하다.
+        // 프레임의 첫 사용만 선언의 로드 동작을 따르고(풀에 없는 이름인 백버퍼는 Clear), 그 뒤의 패스는 앞 패스가 쓴 것을 읽는다.
+        return markAttachmentCleared( name ) ? findTransientAttachment( name )._ops._loadOp : RHIRenderPassLoadOp::Load;
+    }
+
+    void FrameRecorder::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV )
+    {
+        if ( beginColorPass( context, targetName, hashed_string{}, getColorLoadFor( targetName ), RHIRenderPassLoadOp::Load ) == false )
+            return;
+        drawFullscreen( context, pso, 0, pNamedTextureSRV );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeFullscreenOverOutput( const PassExecuteInput& input, RHIPipelineStateHandle pso, RHIBufferSRVIndex passBuffer )
+    {
+        if ( pso == nullptr )
+            return;
+        FramePassContext&    context = input._context;
+        const hashed_string& target  = input._declaredColor[0]._attachment;
+        registerDeclaredInputs( context, input._passDesc );
+        if ( beginColorPass( context, target, hashed_string{}, getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
+            return;
+        drawFullscreen( context, pso, 0, nullptr, passBuffer );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeGenericFullscreenPass( const PassExecuteInput& input )
+    {
+        // 일반 풀스크린 패스(테이블의 kGenericFullscreen: Lighting, SSAO, Bloom, BloomDownsample, Outline, Tonemap)다. 선언이 곧 바인딩이다.
+        // 입력은 역할 이름으로 모두 바인딩하고, 타깃은 선언한 첫 컬러 출력이다. 계약(RenderPassInputSignature)이
+        // 로드 시점에 같은 목록을 검사했다. 새 포스트 패스는 테이블의 한 줄로 여기를 탄다.
+        FramePassContext&          context  = input._context;
+        const RenderGraphPassDesc& passDesc = input._passDesc;
+        const hashed_string*       pTarget  = &input._declaredColor[0]._attachment;
+        // 이 뷰에서 빠진 패스는 셋업이 출력 이름을 원본에 잇거나 비웠다(`applyViewPassSelection` — 꺼진 효과, 읽는 패스가 모두 빠진 패스). 아무것도 기록하지 않는다.
+        // 후처리를 끈 뷰 · 품질로 꺼지는 효과(`shouldSkipWithoutPostProcess`)도 모두 이 길이다 — 원본을 복사하거나 셰이더가 원본을 고르던 길은 지웠다.
+        if ( activePool().isForwarded( *pTarget ) )
+            return;
+        if ( input._passType == RenderPassKind::VolumetricClouds )
+        {
+            executeVolumetricCloudsPass( input );
+            return;
+        }
+        if ( input._passType == RenderPassKind::VolumetricFog || input._passType == RenderPassKind::VolumetricFogIntegrate )
+        {
+            executeVolumetricFogPass( input );
+            return;
+        }
+        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 아래 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
+        if ( passDesc.usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() ) )
+        {
+            executeComputeImplementation( input );
+            return;
+        }
+        registerDeclaredInputs( context, passDesc );
+        _autoExposure.recordAutoExposure( context, *_pActiveView, passDesc );
+        // 디퍼드 조명은 타일 분류를 쓸 수 있으면 종류마다 타일 사각형만 그린다 — 아니면 아래 풀스크린 한 장(모든 엽)이다(능력이 정한 길, 같은 그림).
+        if ( input._passType == RenderPassKind::Lighting && executeTiledLighting( input, *pTarget ) )
+            return;
+
+        // PSO 가 0이면 `drawFullscreen` 이 파이프라인 설정을 건너뛴다. 대체할 PSO 는 테이블이 정한 것만 쓴다(Tonemap 은 Present).
+        const RHIPipelineStateHandle pso = _psoManager.getPassPSO( input._passDesc );
+
+        // 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
+        executeFullscreenInto( context, pso, *pTarget );
+    }
+
+    bool FrameRecorder::isTiledLightingReady( const FrameViewTarget& view ) const
+    {
+        bool bReady = view._deferredTileCapacity > 0 && _psoManager.getEnginePSO( RenderPassKind::DeferredTileClassify ) != nullptr;
+        for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
+        {
+            bReady = bReady && _state._deferredTilePSOs.find( _psoManager, tileClass ) != nullptr;
+        }
+        return bReady;
+    }
+
+    bool FrameRecorder::executeTiledLighting( const PassExecuteInput& input, const hashed_string& target )
+    {
+        constexpr uint32 kModeClear    = SW_DEFERRED_TILE_MODE_CLEAR;
+        constexpr uint32 kModeClassify = SW_DEFERRED_TILE_MODE_CLASSIFY;
+
+        using Internal                                              = FrameRecorderInternal;
+        FramePassContext&                              context      = input._context;
+        const RenderGraphPassContext&                  graphPass    = *context._pGraphPass;
+        const FrameViewTarget&                         view         = *_pActiveView;
+        const RenderGraphPassDesc::ResolvedAttachment* pAlbedoInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::GBufferAlbedo );
+        // 분류를 돌릴 수 있는 뷰만 등록했다(`registerViewResources` · `isTiledLightingReady`) — 판정을 다시 하지 않는다. 둘은 레벨 콜백이 UAV 로 옮겼다(이 패스의 선언).
+        const bool bTileBuffersRegistered = graphPass.isRegistered( ViewGraphResource::deferredTileArgs() ) && graphPass.isRegistered( ViewGraphResource::deferredTileList() );
+        if ( bTileBuffersRegistered == false || pAlbedoInput == nullptr )
+            return false;
+        const TransientAttachmentPool::Attachment& albedo = activePool().find( pAlbedoInput->_attachment );
+        shadermath::DeferredTileRootConstants      constants{};
+        constants._width     = view.scaleToRect( albedo, true );
+        constants._height    = view.scaleToRect( albedo, false );
+        constants._capacity  = view._deferredTileCapacity;
+        const uint32 columns = MathUtil::divideAndRoundUp( constants._width, kDeferredTileSize );
+        const uint32 rows    = MathUtil::divideAndRoundUp( constants._height, kDeferredTileSize );
+        // 목록은 풀 크기로 만들었다 — 사각형은 풀 안이라 넘지 않는다. 넘는다면(풀을 다시 만들기 전 한 프레임) 그 프레임은 풀스크린으로 그린다.
+        const bool bTileCountUnusable = columns * rows > view._deferredTileCapacity || columns == 0 || rows == 0;
+        if ( albedo._srv == kInvalidDescriptorIndex || bTileCountUnusable )
+            return false;
+
+        // 1) 분류 — 간접 인자를 지우고(그룹 하나) 타일마다 그룹 하나. 렌더 패스 밖이다. G버퍼 알베도는 그래프가 이 패스의 입력으로 셰이더 읽기 상태로 옮겨 두었다.
+        IRHIPassCommandList&                                cmd = *context._pCmd;
+        ComputeShaderParameters<DeferredTileClassifyShader> parameters;
+        parameters.set( DeferredTileClassifyShader::TileArgs, graphPass.getBufferUAV( ViewGraphResource::deferredTileArgs() ) );
+        parameters.set( DeferredTileClassifyShader::TileList, graphPass.getBufferUAV( ViewGraphResource::deferredTileList() ) );
+        if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::DeferredTileClassify ) ) == false )
+            return false;
+        constants._albedoIndex = cmd.bindComputeTextureParameter( EngineTextureRole::GBufferAlbedo, albedo._srv );
+        constants._mode        = kModeClear;
+        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
+        cmd.dispatchCompute( 1, 1, 1 );
+        graphPass.uavBarrier( ViewGraphResource::deferredTileArgs() );
+        constants._mode = kModeClassify;
+        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
+        cmd.dispatchCompute( columns, rows, 1 );
+        graphPass.transition( ViewGraphResource::deferredTileArgs(), RenderGraphAccess::IndirectArgs );
+        graphPass.transition( ViewGraphResource::deferredTileList(), RenderGraphAccess::ShaderRead );
+
+        // 2) 종류마다 간접 그리기 — 인스턴스 하나가 타일 하나(정점 여섯). 타일 목록은 패스 전용 구조버퍼 칸(t11)에 PSO · 공통 바인딩 뒤에 건다(렌즈 플레어와 같다).
+        if ( beginColorPass( context, target, hashed_string{}, getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
+            return true;
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::DeferredTileCapacity ), view._deferredTileCapacity );
+        const RHIBufferSRVIndex tileListSRV = graphPass.getBufferSRV( ViewGraphResource::deferredTileList() );
+        const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
+        for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
+        {
+            const RHIPipelineStateHandle tilePSO = _state._deferredTilePSOs.find( _psoManager, tileClass );
+            context.setPipeline( tilePSO );
+            if ( bindForDraw( context, tilePSO, kInvalidDescriptorIndex ) == false )
+                continue;
+            cmd.bindStructuredBuffer( tileListSRV, shaderslot::kPassBuffer );
+            cmd.drawIndirect( tileArgs, tileClass * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), 1, nullptr, 0 );
+        }
+        context.endRenderPass(); // 렌더 패스 병합 표시(`_bSuspendRenderPass`)를 다른 패스와 같이 따른다
+        return true;
+    }
+
+    void FrameRecorder::executeComputeImplementation( const PassExecuteInput& input )
+    {
+        // 셰이더의 SwRootConstants(post_bloom.hlsl · depth_of_field.hlsl 의 SW_PASS_COMPUTE 절)와 같은 배치이고 `shaderslot::kRootConstantDwords` 안이다.
+        struct RootConstants
+        {
+            uint32  _outputIndex{ 0 };                       ///< 출력 RW 번호
+            uint32  _sourceIndex{ kInvalidDescriptorIndex }; ///< SourceColor 의 bindless 번호
+            uint32  _depthIndex{ kInvalidDescriptorIndex };  ///< SceneDepth 의 bindless 번호(읽지 않는 패스는 kInvalidIndex)
+            uint32  _width{ 0 };                             ///< 출력 크기
+            uint32  _height{ 0 };
+            float32 _arrSourceTexel[2]{ 0.0f, 0.0f };                    ///< 원본 텍셀 크기(1 / 원본 크기)
+            float32 _arrParam[3]{ 0.0f, 0.0f, 0.0f };                    ///< 블룸 g_BloomParams.xyz · 피사계 심도 g_CameraLens.xyz
+            float32 _arrInvViewProjColumn3[4]{ 0.0f, 0.0f, 0.0f, 0.0f }; ///< g_InvViewProj 의 4 열(뷰 깊이 복원 — 동차 w 만 쓴다)
+        };
+        static_assert( sizeof( RootConstants ) / sizeof( uint32 ) <= shaderslot::kRootConstantDwords, "compute implementation root constants exceed the root block" );
+
+        FramePassContext&                          context  = input._context;
+        const RenderGraphPassDesc&                 passDesc = input._passDesc;
+        const hashed_string&                       target   = input._declaredColor[0]._attachment;
+        ComputePipeline                            pipeline;
+        const TransientAttachmentPool::Attachment* pOutput = nullptr;
+        if ( tryFindComputeOutput( input, pipeline, pOutput ) == false )
+            return;
+        const TransientAttachmentPool::Attachment& output = *pOutput;
+        // 입력은 레벨 콜백이 셰이더 읽기로, 출력은 이 패스의 UAV 선언으로 RW 텍스처 상태로 옮겼다(`registerPassCallbacks`). 칸은 PSO 뒤에 건다.
+        IRHIPassCommandList& cmd = *context._pCmd;
+        cmd.setComputePipelineState( pipeline._pso );
+        // 크기는 뷰 사각형이 덮는 텍셀이다(자동 렌더 배율 — 풀은 그대로). 원본 텍셀도 사각형 기준이라 셰이더의 픽셀 → UV · 클램프가 사각형 안에 머문다.
+        RootConstants constants{};
+        constants._outputIndex = cmd.bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav );
+        constants._width       = _pActiveView->scaleToRect( output, true );
+        constants._height      = _pActiveView->scaleToRect( output, false );
+        // 입력은 역할로 고른다(로드가 계약을 검사했다). 원본 · 깊이는 SRV 로 읽는다 — 깊이 형식은 RW 로 묶을 수 없다.
+        for ( const RenderGraphPassDesc::ResolvedAttachment& resolved : passDesc._listResolvedInput )
+        {
+            const TransientAttachmentPool::Attachment& source = activePool().find( resolved._attachment );
+            const EngineTextureRole                    role   = resolved._role;
+            if ( source._srv == kInvalidDescriptorIndex )
+                continue;
+            if ( role == EngineTextureRole::SourceColor )
+            {
+                constants._sourceIndex       = cmd.bindComputeTextureParameter( EngineTextureRole::SourceColor, source._srv );
+                constants._arrSourceTexel[0] = 1.0f / static_cast<float32>( MathUtil::max( _pActiveView->scaleToRect( source, true ), 1u ) );
+                constants._arrSourceTexel[1] = 1.0f / static_cast<float32>( MathUtil::max( _pActiveView->scaleToRect( source, false ), 1u ) );
+            }
+            else if ( role == EngineTextureRole::SceneDepth )
+            {
+                constants._depthIndex = cmd.bindComputeTextureParameter( EngineTextureRole::SceneDepth, source._srv );
+            }
+        }
+        // 엔진 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다.
+        uint32       valueSize     = 0;
+        const bool   bDepthOfField = passDesc._type == RenderPassKind::DepthOfField;
+        const uint8* pParam        = context._passValues.find( bDepthOfField ? engineConstantNames().get( EngineConstant::CameraLens ) : engineConstantNames().get( EngineConstant::BloomParams ), valueSize );
+        if ( pParam != nullptr && valueSize >= sizeof( constants._arrParam ) )
+            Memory::copy( constants._arrParam, pParam, sizeof( constants._arrParam ) );
+        const uint8* pInvViewProj = context._passValues.find( engineConstantNames().get( EngineConstant::InvViewProj ), valueSize );
+        if ( pInvViewProj != nullptr && valueSize == sizeof( float4x4 ) )
+        {
+            // 셰이더는 mul( 행벡터, M ) 이다 — 동차 w 는 M 의 4 열(_14, _24, _34, _44)과의 내적이다(C++ float4x4 는 행 우선 _ij 그대로 올라간다).
+            float4x4 invViewProj{};
+            Memory::copy( &invViewProj, pInvViewProj, sizeof( float4x4 ) );
+            constants._arrInvViewProjColumn3[0] = invViewProj._14;
+            constants._arrInvViewProjColumn3[1] = invViewProj._24;
+            constants._arrInvViewProjColumn3[2] = invViewProj._34;
+            constants._arrInvViewProjColumn3[3] = invViewProj._44;
+        }
+        if ( constants._sourceIndex == kInvalidDescriptorIndex )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputeImplementationNoSource", "Pass '%#' compute implementation has no SourceColor view - it does not run", passDesc._name );
+            return;
+        }
+        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
+        cmd.dispatchThreads( constants._width, constants._height, 1 );
+        (void)markAttachmentCleared( target );
+    }
+
+    void FrameRecorder::executeComputePass( const PassExecuteInput& input )
+    {
+        // compute_pass.hlsli 의 SwRootConstants 와 같은 배치다.
+        struct RootConstants
+        {
+            uint32 _outputIndex{ 0 };
+            uint32 _arrInputIndex[2]{ kInvalidDescriptorIndex, kInvalidDescriptorIndex };
+            uint32 _width{ 0 };
+            uint32 _height{ 0 };
+        };
+        FramePassContext&                          context  = input._context;
+        const RenderGraphPassDesc&                 passDesc = input._passDesc;
+        const hashed_string&                       target   = input._declaredColor[0]._attachment;
+        ComputePipeline                            pipeline;
+        const TransientAttachmentPool::Attachment* pOutput = nullptr;
+        if ( tryFindComputeOutput( input, pipeline, pOutput ) == false )
+            return;
+        const TransientAttachmentPool::Attachment& output = *pOutput;
+        if ( passDesc._inputBinding == RenderPassInputBinding::Name )
+        {
+            executeNamedComputePass( input, pipeline, output );
+            return;
+        }
+        // 출력 · 입력은 컴퓨트 패스 셰이더의 RW 칸이다(Bindless::storeRwTexture2D · loadRwTexture2D).
+        // 출력은 UAV, 입력은 UAV 읽기로 이 패스가 선언했다 — 레벨 콜백이 RW 텍스처 상태로 옮기고, 앞 컴퓨트의 쓰기 뒤면 텍스처 UAV 배리어로 기다린다(`registerPassCallbacks`).
+        RootConstants constants{};
+        constants._width  = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
+        constants._height = _pActiveView->scaleToRect( output, false );
+        static_assert( SW_COUNT_OF( ComputePassShader::kArrInputSlot ) == SW_COUNT_OF( constants._arrInputIndex ), "compute pass inputs and RW slots differ" );
+        const TransientAttachmentPool::Attachment* arrSource[SW_COUNT_OF( constants._arrInputIndex )]{};
+        for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
+        {
+            arrSource[inputIndex] = &activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
+            if ( arrSource[inputIndex]->_uav == kInvalidDescriptorIndex )
+            {
+                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassInputNotReady", "Compute pass '%#' input %# has no RW view - it does not run", passDesc._name, inputIndex );
+                return;
+            }
+        }
+        context._pCmd->setComputePipelineState( pipeline._pso );
+        constants._outputIndex = context._pCmd->bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav );
+        for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
+        {
+            constants._arrInputIndex[inputIndex] = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], arrSource[inputIndex]->_uav );
+        }
+        context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
+        context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
+        // 뒤 패스가 샘플하면 레벨 콜백이 셰이더 읽기로 옮긴다. 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다.
+        (void)markAttachmentCleared( target );
+    }
+
+    bool FrameRecorder::tryFindComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput )
+    {
+        outPipeline = _psoManager.findPipelineComputePSO( input._passDesc._name );
+        outOutput   = &activePool().find( input._declaredColor[0]._attachment );
+        if ( outPipeline.isValid() && outOutput->_uav != kInvalidDescriptorIndex )
+            return true;
+        SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassNotReady", "Compute pass '%#' has no PSO or no RW output - it does not run", input._passDesc._name );
+        return false;
+    }
+
+    RHITextureSRVIndex FrameRecorder::transitionOutputHistoryForRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
+    {
+        // 출력의 지난 프레임 기록 — 이 패스가 복사 대상으로 쥔다(끝의 `copyOutputHistories`).
+        const FrameViewHistory* pHistory = findReadablePassHistory( context, passDesc );
+        if ( pHistory == nullptr )
+            return RHITextureSRVIndex{};
+        context._pGraphPass->transition( RenderGraphTextureCopyDestination{ passDesc._listResolvedColorOutput[0]._historyResource }, RenderGraphAccess::ShaderRead );
+        return pHistory->getPrevious()._srv;
+    }
+
+    void FrameRecorder::executeNamedComputePass( const PassExecuteInput& input, const ComputePipeline& pipeline, const TransientAttachmentPool::Attachment& output )
+    {
+        // 루트 상수를 선언 차례로 채운다(`RenderPassInputBinding::Name` — 셰이더의 SwRootConstants 가 같은 차례다): 크기 둘 · 출력 RW · 출력 기록 · 입력 · 값.
+        // 기록 · 입력은 그 차례로 머티리얼 칸 띠를 빌린다(`executeFullscreenPass` 와 같은 규약 — 에뮬은 t16+k 에 걸고 서수 k, 네이티브는 SRV 번호). 셰이더는 PassTexture::loadNamed 로 읽는다.
+        // 띠에 드는 칸 수는 로드 검증이 본다(`PassNamedTexturesFull`).
+        FramePassContext&          context  = input._context;
+        const RenderGraphPassDesc& passDesc = input._passDesc;
+        uint32                     arrWord[shaderslot::kRootConstantDwords]{};
+        uint32                     wordCount = 0;
+        const auto                 push      = [&arrWord, &wordCount]( uint32 word )
+        {
+            if ( wordCount < shaderslot::kRootConstantDwords ) // 로드 검증이 칸 수를 봤다(`countNamedRootConstants`)
+                arrWord[wordCount++] = word;
+        };
+        IRHIPassCommandList& cmd = *context._pCmd;
+        cmd.setComputePipelineState( pipeline._pso );                    // 칸은 PSO 뒤에 건다
+        const uint32 width  = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
+        const uint32 height = _pActiveView->scaleToRect( output, false );
+        push( width );
+        push( height );
+        push( cmd.bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav ) );
+        uint32     ordinal   = 0;
+        const auto pushNamed = [&push, &ordinal, &cmd]( bool bBound, RHITextureSRVIndex srv )
+        {
+            // 걸지 않는 칸(빠진 입력 · 버린 기록)은 무효 번호다 — 셰이더가 기본값을 쓴다. 칸 차례는 그래도 하나 넘긴다.
+            push( bBound ? static_cast<uint32>( cmd.bindComputeTextureParameter( RHITextureParameter::materialSlot( ordinal ), srv ) ) : constant::invalid_index::kUint32 );
+            ++ordinal;
+        };
+        const RenderGraphPassDesc::ResolvedAttachment& target = input._declaredColor[0];
+        if ( target._historyResource.empty() == false )
+        {
+            const RHITextureSRVIndex historySRV = transitionOutputHistoryForRead( context, passDesc );
+            pushNamed( historySRV != kInvalidDescriptorIndex, historySRV );
+        }
+        for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
+        {
+            const TransientAttachmentPool::Attachment& source = activePool().find( sourceInput._attachment );
+            pushNamed( source._texture != nullptr, source._srv );
+        }
+        for ( const RenderPassValue& value : passDesc._listValue )
+        {
+            uint32 bits = 0;
+            Memory::copy( &bits, &value._resolvedValue, sizeof( bits ) );
+            push( bits );
+        }
+        cmd.setComputeRootConstants( wordCount, arrWord, 0 );
+        cmd.dispatchThreads( width, height, 1 );
+        (void)markAttachmentCleared( target._attachment ); // 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다
+    }
+
+    void FrameRecorder::executeFullscreenPass( const PassExecuteInput& input )
+    {
+        // 셰이더가 PassCB 끝에 적은 칸(`SW_PASS_CB_USER_PARAMS`)을 이름으로 채운다: 입력 `g_<입력>Index` · 출력 기록 `g_<출력>HistoryIndex` 는 텍스처 번호, 값 `g_<이름>` 은 패스 상수다.
+        // 열쇠는 모두 로드가 intern 했다(`ResolvedAttachment::_indexConstant` · `RenderPassValue::_resolvedConstant`).
+        // 텍스처는 입력 차례 다음 기록으로 머티리얼 칸 띠를 빌린다(칸 k). 에뮬 백엔드는 t16+k 에 걸고 셰이더는 서수 k 를, 네이티브는 SRV 번호를 받는다 — 같은 규약을 머티리얼 칸이 이미 쓴다.
+        // 엔진 칸(역할 32 개)은 다 찼고 t64 부터는 칸 비트 마스크(`RHIShaderSlots::kShaderResourceCount`)를 넘어, 머티리얼을 읽지 않는 이 패스가 머티리얼 띠를 쓴다.
+        static_assert( RenderGraphPassDesc::kMaxNamedPassCBParams <= shaderslot::kMaterialTextureCount, "named fullscreen textures must fit the material texture band" );
+        FramePassContext&                              context  = input._context;
+        const RenderGraphPassDesc&                     passDesc = input._passDesc;
+        const RenderGraphPassDesc::ResolvedAttachment& target   = input._declaredColor[0];
+        const RHIPipelineStateHandle                   pso      = _psoManager.getPassPSO( passDesc );
+        if ( pso == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FullscreenPassNotReady", "Fullscreen pass '%#' has no PSO (its shader did not build - see the FramePSOManager error) - it does not run", passDesc._name );
+            return;
+        }
+        RHITextureSRVIndex arrNamedSRV[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
+        const bool         bNativeBindless = _pDevice->supportsNativeBindlessSampling();
+        uint32             ordinal         = 0;
+        // 걸지 않는 칸(이 뷰에서 빠진 패스의 출력 · 버린 기록)은 셰이더가 kInvalidIndex 를 본다.
+        const auto bindNamed = [&arrNamedSRV, &ordinal, &context, bNativeBindless]( const hashed_string& indexConstant, RHITextureSRVIndex srv )
+        {
+            const bool bBound    = srv != kInvalidDescriptorIndex;
+            arrNamedSRV[ordinal] = srv;
+            context._passValues.setUint( indexConstant, bBound ? RHITextureParameter::materialSlot( ordinal ).getShaderIndex( bNativeBindless, srv ) : constant::invalid_index::kUint32 );
+            ++ordinal;
+        };
+        for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
+        {
+            const TransientAttachmentPool::Attachment& source = findTransientAttachment( sourceInput._attachment );
+            bindNamed( sourceInput._indexConstant, source._texture != nullptr ? source._srv : RHITextureSRVIndex{} );
+        }
+        if ( target._historyResource.empty() == false )
+            bindNamed( target._indexConstant, transitionOutputHistoryForRead( context, passDesc ) );
+        for ( const RenderPassValue& value : passDesc._listValue )
+        {
+            context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
+        }
+        executeFullscreenInto( context, pso, target._attachment, arrNamedSRV );
+    }
+
+    void FrameRecorder::registerInputRoles( FramePassContext& context, const RenderGraphPassDesc& passDesc, std::initializer_list<EngineTextureRole> listRole )
+    {
+        for ( const EngineTextureRole role : listRole )
+        {
+            const RenderGraphPassDesc::ResolvedAttachment* pInput = FrameRecorderInternal::findInputByRole( passDesc, role );
+            if ( pInput != nullptr )
+                registerPassTexture( context, resolveInputRole( role ), pInput->_attachment );
+        }
+    }
+
+    void FrameRecorder::executeForwardOpaquePass( const PassExecuteInput& input )
+    {
+        // ForwardOnlyOpaque 는 디퍼드의 G버퍼가 뺀 배치(MATERIAL_FORWARD_ONLY — 툰)만 조명 패스가 쓴 색과 장면 깊이 위에 그린다(거르기는 shouldDrawBatchInPass).
+        // 첨부는 앞 패스가 이미 썼으므로 getColorLoadFor 가 Load 를 고른다.
+        // 그림자 맵은 선언한 입력 중 ShadowMap · LocalShadowMap 역할이다(첨부의 `_role` 또는 원본 이름). 선언하지 않은 파이프라인(2D)은 그림자를 바인딩하지 않는다.
+        // 접촉 그림자 마스크 · DBuffer 셋 · 구름 그림자 맵은 그 패스가 이 뷰에서 돌았을 때만 걸린다(출력이 없으면 셰이더는 1 · "덮지 않음").
+        // 나머지 선언 입력(원본 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
+        FramePassContext&    context   = input._context;
+        const hashed_string& passDepth = input._passDepth;
+        registerInputRoles( context, input._passDesc,
+                            { EngineTextureRole::ShadowMap, EngineTextureRole::LocalShadowMap, EngineTextureRole::ContactShadow, EngineTextureRole::DBufferA, EngineTextureRole::DBufferB,
+                              EngineTextureRole::DBufferC, EngineTextureRole::CloudShadow } );
+        // 선언한 컬러 출력을 모두 연다 — 화면 속도를 선언했으면 [색, 속도] 두 타깃이다(검증 3-3, 셰이더 SV_TARGET0 · 1).
+        const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor = input._declaredColor;
+        const uint32                                           colorCount    = static_cast<uint32>( declaredColor.size() ) < kMaxColorAttachments ? static_cast<uint32>( declaredColor.size() ) : kMaxColorAttachments;
+        hashed_string                                          arrNames[kMaxColorAttachments]{};
+        RHIRenderPassLoadOp                                    arrLoads[kMaxColorAttachments]{};
+        for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
+        {
+            arrNames[colorIndex] = declaredColor[colorIndex]._attachment;
+            arrLoads[colorIndex] = getColorLoadFor( arrNames[colorIndex] );
+        }
+        if ( beginColorPassMrt( context, arrNames, arrLoads, colorCount, passDepth, getColorLoadFor( passDepth ) ) == false )
+            return;
+        const RHIPipelineStateHandle psoNoDepthWrite = input._passType == RenderPassKind::ForwardOpaque && _bHasExecutedDepthPrepass.load() != 0
+                                                         ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
+                                                         : nullptr;
+        const RHIPipelineStateHandle psoForward      = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
+        drawSceneMeshes( context, psoForward, input._bTransparentBatch );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeGBufferPass( const PassExecuteInput& input )
+    {
+        // 알베도 · 노멀 · 머티리얼 · 속도 · 사용자 칸 · 장면 색은 역할로 고른다(첨부의 `_role` 또는 원본 이름). 역할이 없으면 선언 순서(GBufferLayout 의 MRT 순서)다.
+        // 한 MRT 패스로 여섯 다 쓴다(네 백엔드 모두 MRT 8 장을 보장한다). 컬러 출력 수가 표의 값이 아닌 G버퍼는 검증(3-2)이 거부한다. 장면 색에는 자체 발광을 미리 적는다.
+        using Internal                       = FrameRecorderInternal;
+        FramePassContext&    context         = input._context;
+        const hashed_string& passDepth       = input._passDepth;
+        const hashed_string* pAlbedoTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferAlbedo, 0, nullptr );
+        const hashed_string* pNormalTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferNormal, 1, pAlbedoTarget );
+        const hashed_string* pMaterialTarget = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferMaterial, 2, pNormalTarget );
+        // 화면 속도는 명세의 넷째 슬롯이다(GBufferLayout::kVelocitySlot — 셰이더 SV_TARGET3). 사용자 칸 · 장면 색(자체 발광)이 뒤를 잇는다(SV_TARGET4 · 5).
+        const hashed_string* pVelocityTarget = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
+        const hashed_string* pCustomTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
+        const hashed_string* pSceneTarget    = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
+        const bool           bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && findTransient( *pNormalTarget ) != nullptr &&
+                                 pMaterialTarget != nullptr && findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && findTransient( *pVelocityTarget ) != nullptr &&
+                                 pCustomTarget != nullptr && findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && findTransient( *pSceneTarget ) != nullptr;
+        const RHIPipelineStateHandle psoGBuffer = _psoManager.getPassPSO( input._passDesc );
+        if ( bHasTargets == false || psoGBuffer == nullptr )
+            return;
+        const hashed_string&      albedoTarget = *pAlbedoTarget;
+        const hashed_string       arrNames[]   = { albedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };
+        const RHIRenderPassLoadOp arrLoads[]   = { getColorLoadFor( albedoTarget ), getColorLoadFor( *pNormalTarget ), getColorLoadFor( *pMaterialTarget ),
+                                                   getColorLoadFor( *pVelocityTarget ), getColorLoadFor( *pCustomTarget ), getColorLoadFor( *pSceneTarget ) };
+        static_assert( sizeof( arrNames ) / sizeof( arrNames[0] ) == GBufferLayout::kAttachmentCount, "G버퍼 패스의 MRT 는 GBufferLayout 의 첨부 수다" );
+        // 선언 입력은 DBuffer 셋뿐이다(계약) — 이 뷰에 데칼이 없으면 출력이 없어 걸지 않고, 셰이더는 "덮지 않음" 을 읽는다.
+        // 패스를 열기 전에 건다 — 입력을 셰이더 읽기로 옮기는 전이는 패스 밖의 일이라 열린 패스를 닫는다(데칼이 켜지면 G버퍼 드로우가 모두 빠져 하늘만 남았다).
+        registerDeclaredInputs( context, input._passDesc );
+        if ( beginColorPassMrt( context, arrNames, arrLoads, GBufferLayout::kAttachmentCount, passDepth, getColorLoadFor( passDepth ) ) == false )
+            return;
+        drawSceneMeshes( context, psoGBuffer, input._bTransparentBatch );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeTransparentPass( const PassExecuteInput& input )
+    {
+        // 타깃은 선언한 컬러 출력이다. 원본 색 입력(SourceColor 역할)을 다른 첨부로 선언했으면 그 위에 섞도록 먼저 복사한다
+        // — 옛 코드는 타깃 이름이 TransparentColor 일 때 LitColor · SceneColor 이름으로 원본을 짐작했다.
+        FramePassContext&    context     = input._context;
+        const hashed_string& colorTarget = input._declaredColor[0]._attachment;
+        for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : input._passDesc._listResolvedInput )
+        {
+            const bool bSeparateSource = sourceInput._role == EngineTextureRole::SourceColor && sourceInput._attachment != colorTarget;
+            if ( bSeparateSource == false )
+                continue;
+            (void)copyAttachment( context, sourceInput._attachment, colorTarget );
+            break;
+        }
+
+        // 장면 색 사본(SceneColorCopy 패스가 반투명 앞에 떠 둔 것)을 선언했으면 역할로 건다 — 물의 굴절이 읽는다. 선언하지 않은 파이프라인은 걸지 않고 셰이더는 kInvalidIndex 로 안다.
+        // 장면 깊이 사본(SceneDepthCopy 패스 출력)도 같다 — 물의 화면 공간 두께가 읽는다. 반투명은 장면 깊이를 깊이 붙임으로 쥐고 있어 그 깊이를 샘플할 수 없다.
+        registerInputRoles( context, input._passDesc, { EngineTextureRole::SceneColorCopy, EngineTextureRole::SceneDepthCopy } );
+
+        if ( beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+            return;
+        // 메시 투명 배치와 입자(방출기 하나 = 후보 하나)를 그 뷰의 한 순서로 섞어 그린다(GPUSceneBuilder::populateParticleBatches · computeViewTransparentOrders).
+        SW_ASSERT( input._bTransparentBatch );
+        drawTransparentQueue( context, _psoManager.getPassPSO( input._passDesc ) );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeSceneColorCopyPass( const PassExecuteInput& input )
+    {
+        // 원본 색(SourceColor 역할 입력)을 선언한 컬러 출력으로 그대로 복사한다 — 셰이더도 PSO 도 없다. 반투명 패스는 장면 색에 섞으며 쓰므로 그 색을 읽을 수 없다(물의 굴절).
+        // 둘은 같은 크기 · 형식이어야 한다(파이프라인이 같은 형식으로 선언한다). 계약(`RenderPassKindInfo`)이 SourceColor 를 필수로 검사했다.
+        // 읽는 패스가 이번 뷰에 모두 비활성이면 뷰 패스 고르기가 출력을 빼고 이 패스를 비활성으로 적는다(`kCullWhenUnconsumed`) — 실행 입구가 거르지만 출력이 없는 경우도 지킨다(풀 해상도 HDR 복사 한 번이 매 프레임 0.27 ms 였다).
+        const hashed_string& copyTarget = input._declaredColor[0]._attachment;
+        if ( activePool().isForwarded( copyTarget ) )
+            return;
+        using Internal                                              = FrameRecorderInternal;
+        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::SourceColor );
+        SW_ASSERT( pSourceInput != nullptr );
+        if ( pSourceInput != nullptr )
+            (void)copyAttachment( input._context, pSourceInput->_attachment, copyTarget );
+    }
+
+    bool FrameRecorder::copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination )
+    {
+        const RHITextureHandle sourceTexture      = findTransient( source );
+        const RHITextureHandle destinationTexture = findTransient( destination );
+        if ( sourceTexture == nullptr || destinationTexture == nullptr )
+            return false;
+        context._pCmd->blitTexture( sourceTexture, destinationTexture );
+        (void)markAttachmentCleared( destination ); // 복사가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다
+        return true;
+    }
+
+    void FrameRecorder::executeMeshOutlinePass( const PassExecuteInput& input )
+    {
+        // 인버티드 헐(inverted hull) 외곽선이다. 불투명 패스가 그린 색과 깊이 위에, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다(shouldDrawBatchInPass).
+        // 장면 효과를 빼는 보기 모드에서는 그리지 않는다(`RenderViewModeInfo::usesSceneEffects`). 타깃은 선언한 컬러 출력이다(불투명 패스와 같은 규칙).
+        if ( usesSceneEffects() == false )
+            return;
+        FramePassContext&    context     = input._context;
+        const hashed_string& passDepth   = input._passDepth;
+        const hashed_string& colorTarget = input._declaredColor[0]._attachment;
+        if ( beginColorPass( context, colorTarget, passDepth, getColorLoadFor( colorTarget ), getColorLoadFor( passDepth ) ) == false )
+            return;
+        drawSceneMeshes( context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeHighlightPass( const PassExecuteInput& input )
+    {
+        // 인스턴스 강조 외곽선이다(highlight_outline.hlsl). 이 패스의 강조 방식이 있는 불투명 배치만 그리고(`shouldDrawHighlightBatch`), 그 안에서 그 방식의 인스턴스만 정점이 남는다.
+        // 배치 키가 아니라 배치의 요약 비트로 거르므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다.
+        if ( usesSceneEffects() == false )
+            return;
+        // 이 패스의 방식인 배치가 하나도 없으면 렌더 패스도 열지 않는다.
+        if ( ( _state._gpuScene.getHighlightStyleMask() & RenderPassKindInfo::find( input._passType ).getHighlightStyleMask() ) == 0u )
+            return;
+        FramePassContext&            context     = input._context;
+        const hashed_string&         passDepth   = input._passDepth;
+        const hashed_string&         colorTarget = input._declaredColor[0]._attachment;
+        const RHIPipelineStateHandle pso         = _psoManager.getPassPSO( input._passDesc );
+        // 렌더 패스의 깊이 붙임은 PSO 의 깊이 형식을 따른다 — 깊이 테스트를 끈 감각 패스의 PSO 는 깊이가 없고, 둘이 다르면 Vulkan 은 그리지 않는다.
+        const bool          bUsesDepth = _psoManager.getCache().findDepthStencilFormat( pso ) != RHIFormat::Unknown;
+        const hashed_string depthName  = bUsesDepth ? passDepth : hashed_string{};
+        if ( beginColorPass( context, colorTarget, depthName, getColorLoadFor( colorTarget ), getColorLoadFor( passDepth ) ) == false )
+            return;
+        drawSceneMeshes( context, pso, false );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeSkyPass( const PassExecuteInput& input )
+    {
+        // 하늘이다. 깊이 1 의 풀스크린 삼각형을 깊이 테스트(LessEqual, 쓰기 없음)로 그려 아무것도 그리지 않은 곳만 칠한다(sky.hlsl).
+        // 씬에 하늘이 없거나 장면 효과를 빼는 보기 모드면 그리지 않는다. 배경은 컬러 첨부의 클리어 색이다.
+        // 뎁스나 선언한 컬러 출력이 없으면 그리지 않는다(장면을 통째로 덮거나 백버퍼에 그린다 — 그런 파이프라인은 검증이 거부한다).
+        // 앞의 불투명 패스가 색과 깊이를 이미 썼으므로 둘 다 불러온다(지우지 않는다).
+        const RHIPipelineStateHandle skyPSO      = _psoManager.getPassPSO( input._passDesc );
+        const bool                   bShowsSky   = usesSceneEffects();
+        const bool                   bHasTargets = input._passDepth.empty() == false;
+        const bool                   bDrawsSky   = _state._bHasFrameSky == SW_TRUE && bHasTargets && skyPSO != nullptr && bShowsSky;
+        if ( bDrawsSky == false )
+            return;
+        FramePassContext&    context     = input._context;
+        const hashed_string& colorTarget = input._declaredColor[0]._attachment;
+        // HDRI 하늘은 텍스처를 원본(SourceColor) 역할로 건다 — 쿠키 블릿과 같은 길이라 네 백엔드에 칸을 더하지 않는다. 다 읽기 전이면 걸지 않고 셰이더가 검게 칠한다.
+        const Texture2D* pHdri = _state._skyHdriLoad.isReady() ? _state._skyHdriLoad.getOperation()->getTexture() : nullptr;
+        if ( pHdri != nullptr && pHdri->isRHIValid() )
+            context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, pHdri->getHandle(), pHdri->getSRV() );
+        // 볼륨 구름은 그 패스가 이 뷰에서 돌았을 때만 건다(없으면 셰이더는 구름을 얹지 않는다). 나머지 선언 입력(장면 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
+        // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
+        registerInputRoles( context, input._passDesc, { EngineTextureRole::SkyClouds, EngineTextureRole::SkyTransmittance, EngineTextureRole::SkyView } );
+        if ( beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+            return;
+        drawFullscreen( context, skyPSO );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeVolumetricCloudsPass( const PassExecuteInput& input )
+    {
+        FramePassContext&    context = input._context;
+        const hashed_string& target  = input._declaredColor[0]._attachment;
+        registerDeclaredInputs( context, input._passDesc );
+        // 기록 칸 · 표본은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 지난 프레임에 구름이 없음)은 기록 비율을 0 으로 둬 새로 채우기만 한다.
+        float4     volume    = _state._frameSky._cloudVolume;
+        const bool bReadable = declarePassHistoryWeight( context, input._passDesc, volume._z );
+        volume._z            = bReadable ? volume._z : 0.0f;
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudVolume ), volume );
+        executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target );
+        // 기록 복사는 패스 끝의 공통 단계다(`copyOutputHistories`).
+    }
+
+    void FrameRecorder::executeVolumetricFogPass( const PassExecuteInput& input )
+    {
+        // froxel 주입 · 누적이다. 첨부가 격자 크기인지는 파이프라인 로드가 거절했다(`RenderPipelineAsset` validateFogVolumeExtents).
+        FramePassContext&    context = input._context;
+        const hashed_string& target  = input._declaredColor[0]._attachment;
+        registerDeclaredInputs( context, input._passDesc );
+        if ( input._passType == RenderPassKind::VolumetricFog )
+        {
+            // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
+            const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
+            context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
+            // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
+            if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
+                context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
+        }
+        executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target );
+    }
+
+    bool FrameRecorder::isPassDisabledInView( uint32 passIndex ) const
+    {
+        // 파이프라인 패스 목록 밖(모듈 확장 패스)은 고르기가 보지 않는다 — 고르기 결과 밖이면 돈다.
+        const vector<uint8>& listPassDisabled = _pActiveView->_listPassDisabled;
+        return passIndex < listPassDisabled.size() && listPassDisabled[passIndex] == SW_TRUE;
+    }
+
+    bool FrameRecorder::isPassEnabledInView( const RenderGraphPassDesc* pPass ) const
+    {
+        if ( pPass == nullptr )
+            return false;
+        const uint32 passIndex = static_cast<uint32>( pPass - _pipelineResource.getDesc()._listPass.data() );
+        return isPassDisabledInView( passIndex ) == false;
+    }
+
+    void FrameRecorder::executeDistortionPass( const PassExecuteInput& input )
+    {
+        // 화면 왜곡 누적 — 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치가 화면 UV 오프셋을 선언한 출력에 더한다(가산 블렌드, 깊이는 테스트만).
+        // 왜곡 배치가 없으면 기록하지 않는다 — 출력은 지워지지도 않지만 읽는 적용 패스도 같은 판정으로 돌지 않는다(쓰지 않을 때 비용이 없다).
+        const RHIPipelineStateHandle pso = _psoManager.getPassPSO( input._passDesc );
+        if ( pso == nullptr )
+            return;
+        FramePassContext&    context = input._context;
+        const hashed_string& target  = input._declaredColor[0]._attachment;
+        if ( beginColorPass( context, target, input._passDepth, getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
+            return;
+        drawSceneMeshes( context, pso, input._bTransparentBatch );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeFogPass( const PassExecuteInput& input )
+    {
+        // 안개다. 장면 깊이로 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(fog.hlsl).
+        // 씬에 안개가 없거나 장면 효과를 빼는 보기 모드면 그리지 않는다. 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
+        // 출력이 곧 입력의 위(블렌드)라 출력 위 그리기 길(`executeFullscreenOverOutput`)을 탄다.
+        // 공중 원근(대기 LUT)만 있는 뷰도 그린다 — 안개 상수가 0 이면 안개 몫은 0 이고 공중 원근만 덮는다(fog.hlsl).
+        const RHIPipelineStateHandle                   pso          = _psoManager.getPassPSO( input._passDesc );
+        const bool                                     bShowsScene  = usesSceneEffects();
+        const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SkyAerialPerspective );
+        const bool                                     bAerial      = pAerialInput != nullptr && findTransient( pAerialInput->_attachment ) != nullptr;
+        const bool                                     bDraws       = ( _fog.hasFrameFog() || bAerial ) && pso != nullptr && bShowsScene;
+        if ( bDraws == false )
+            return;
+
+        FramePassContext& context = input._context;
+        // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
+        // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
+        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::FogVolume );
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::VolumetricFogIntegrate>() ) && findTransient( pVolumeInput->_attachment ) != nullptr;
+        float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
+        volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeParams ), volumeParams );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogDebugParams ), FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
+        executeFullscreenOverOutput( input, pso );
+    }
+
+    void FrameRecorder::executeScreenSpaceReflectionPass( const PassExecuteInput& input )
+    {
+        // 화면 공간 반사다. 맞은 자리의 장면 색 사본을 선언한 컬러 출력(장면 색) 위에 프리멀티플라이 블렌드한다(screen_space_reflection.hlsl).
+        // 세기 0 · 후처리를 끈 뷰(CCTV) · 표면 값 보기(usesPostProcess 가 거른다)에서는 그리지 않는다. 출력이 입력의 위(블렌드)라 안개와 같은 출력 위 그리기 길이다.
+        const RHIPipelineStateHandle pso = _psoManager.getPassPSO( input._passDesc );
+        if ( pso == nullptr )
+            return;
+
+        FramePassContext& context = input._context;
+        // hi-z trace 가 읽는 HZB 를 이번 장면 깊이(불투명을 다 그린 것)로 짓는다 — 렌더 패스를 열기 전이다. 못 지으면 그리지 않는다(선형 탐색으로 대신하지 않는다).
+        FrameViewTarget& view = *_pActiveView;
+        if ( _framePassRecorder.recordSceneDepthHZB( *context._pGraphPass, view ) == false )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SSRWithoutHZB", "Screen space reflection is on but this view has no HZB (depth history, HZBBuild PSO or buffer missing) - reflections are not drawn" );
+            return;
+        }
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
+                                                                                                                 static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
+        executeFullscreenOverOutput( input, pso, view._hzb._srv );
+    }
+
+    void FrameRecorder::executePostProcessMaterialPass( const PassExecuteInput& input )
+    {
+        // 후처리 머티리얼이다(언리얼 Post Process Material). 셋업(`FramePostProcessMaterials::prepareView`)이 뷰마다 PSO · 원소 버퍼를 정해 두었다 — 여기서는 그리기만 한다.
+        const PostProcessBlendableLocation location  = input._passDesc._blendableLocation;
+        const bool                         bReplaces = location == PostProcessBlendableLocation::ReplacingTonemap;
+        const hashed_string&               target    = input._declaredColor[0]._attachment;
+        // 톤맵 앞 · 뒤 자리에 그릴 것이 없는 뷰는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection`) — 기록하지 않는다.
+        if ( bReplaces == false && activePool().isForwarded( target ) )
+            return;
+        const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw        = _pActiveView->_listPostProcessMaterialPass;
+        const bool                                              bHasDraw        = ContainerUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
+                                                            { return draw._location == location && draw._pso != nullptr; } );
+        const bool                                              bNoMaterialDraw = bHasDraw == false || _pActiveView->_settings.usesPostProcess() == false;
+        if ( bReplaces && bNoMaterialDraw )
+            return; // 톤맵 출력이 이미 맞다
+        FramePassContext&                              context      = input._context;
+        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SourceColor );
+        SW_ASSERT( pSourceInput != nullptr ); // 입력 계약의 필수 역할이다(로드가 검사했다)
+        if ( pSourceInput == nullptr )
+            return;
+        if ( bReplaces == false )
+        {
+            // 출력을 원본으로 채운다 — 머티리얼은 그 위에 무게만큼 섞는다(무게 0.5 면 반만 바뀐다). 둘은 형식 · 크기가 같다(검증 3-6).
+            if ( copyAttachment( context, pSourceInput->_attachment, target ) == false )
+                return;
+        }
+        registerDeclaredInputs( context, input._passDesc );
+        if ( beginColorPass( context, target, hashed_string{}, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+            return;
+        const RHITextureHandle targetTexture = findTransient( target );
+        for ( const FrameViewTarget::PostProcessMaterialPass& draw : listDraw )
+        {
+            const bool bNotDrawable = draw._pso == nullptr || draw._buffer == nullptr || draw._srv == kInvalidDescriptorIndex;
+            if ( draw._location != location || bNotDrawable )
+                continue;
+            // 둘째부터는 앞 결과를 읽는다 — 출력을 뷰의 사본으로 옮기고 원본 역할을 그 사본으로 바꾼다(그리는 동안 같은 텍스처를 읽을 수 없다).
+            // 원본 번호는 루트 상수(g_SwDrawSource)라 다시 등록해도 PassCB 칸은 그대로다.
+            const bool bChained = draw._pChainSource != nullptr && draw._pChainSource->isValid() && targetTexture != nullptr;
+            if ( bChained )
+            {
+                context.endRenderPass();
+                context._pCmd->blitTexture( targetTexture, draw._pChainSource->_texture );
+                // 사본은 이 패스가 복사 대상으로 선언했다(`ViewGraphResource`, 이어 그리는 머티리얼이 있는 뷰만 등록). 다음 머티리얼이 읽도록 셰이더 읽기로 옮긴다.
+                context._pGraphPass->transition( location == PostProcessBlendableLocation::BeforeTonemap ? ViewGraphResource::postProcessChainBeforeTonemap()
+                                                                                                         : ViewGraphResource::postProcessChainAfterTonemap(),
+                                                 RenderGraphAccess::ShaderRead );
+                context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, draw._pChainSource->_texture, draw._pChainSource->_srv );
+                if ( beginColorPass( context, target, hashed_string{}, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+                    return;
+            }
+            // 무게는 그리기마다의 루트 상수다(post_process_material_main.hlsli 의 g_SwDrawWeight). 머티리얼은 원소 하나짜리 버퍼의 0 번이다.
+            context._drawRoot._weight = draw._weight;
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Materials, draw._buffer, draw._srv );
+            context._drawRoot._materialCount = 1u;
+            context.setPipeline( draw._pso );
+            if ( bindForDraw( context, draw._pso, kInvalidDescriptorIndex, draw._pTextureSRV ) )
+                context._pCmd->draw( 3, 0 );
+        }
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeDecalPass( const PassExecuteInput& input )
+    {
+        // DBuffer 데칼이다(언리얼 DBuffer). 깊이 프리패스 뒤 · 베이스 패스 앞에 DBufferA · B · C 를 지우고(클리어 (0, 0, 0, 1) = 덮지 않음) 데칼마다 상자 뒷면을 그려 프리멀티플라이로 쌓는다.
+        // 데칼이 없는 뷰 · 표면 값 보기는 뷰 패스 고르기가 이 패스를 빼고 출력도 없다(베이스 패스가 걸지 않는다). 여기 온 뒤에는 PSO 가 없어도 지우기는 한다 —
+        // 출력이 있는데 지우지 않으면 베이스 패스가 지난 프레임 값을 섞는다.
+        const RHIPipelineStateHandle                    pso       = _psoManager.getPassPSO( input._passDesc );
+        const vector<FrameRenderState::FrameDecalDraw>& listDecal = _state._listFrameDecalDraw;
+        FramePassContext&                               context   = input._context;
+        registerDeclaredInputs( context, input._passDesc );
+        // 선언한 컬러 출력 셋이 MRT 다(검증 3-9: DBuffer 역할 셋 — 이 차례). 깊이 붙임은 없다(장면 깊이를 입력으로 읽는다).
+        hashed_string       arrColor[3];
+        RHIRenderPassLoadOp arrLoad[3];
+        const uint32        colorCount = static_cast<uint32>( MathUtil::min( input._declaredColor.size(), static_cast<size_t>( 3 ) ) );
+        for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
+        {
+            arrColor[colorIndex] = input._declaredColor[colorIndex]._attachment;
+            arrLoad[colorIndex]  = getColorLoadFor( arrColor[colorIndex] );
+        }
+        if ( beginColorPassMrt( context, arrColor, arrLoad, colorCount, hashed_string{}, RHIRenderPassLoadOp::Load ) == false )
+            return;
+        // 데칼 원소는 셋업이 구조 버퍼 하나에 올렸다(`FrameRenderer::prepareFrameDecals`) — 묶음마다 인스턴스 그리기 하나다. 인스턴스는 차례대로 래스터되므로
+        // 프리멀티플라이 쌓기의 순서가 데칼마다 그리던 때와 같다. 에뮬 백엔드는 텍스처를 머티리얼 칸에 걸어야 해서 텍스처가 같은 이웃끼리만 묶는다(네이티브 bindless 는 모두 하나).
+        const uint32 decalCount     = static_cast<uint32>( listDecal.size() );
+        const bool   bDecalBuffer   = _state._decalBuffer._buffer != nullptr && _state._decalBuffer._srv != kInvalidDescriptorIndex;
+        const bool   bCanDrawDecals = pso != nullptr && bDecalBuffer;
+        if ( bCanDrawDecals && decalCount > 0 )
+        {
+            const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Decals, _state._decalBuffer );
+            context._passValues.setUint( engineConstantNames().get( EngineConstant::DecalCount ), decalCount );
+            const uint32 viewLayerMask = _pActiveView->_settings._renderLayerMask;
+            uint32       first         = 0;
+            while ( first < decalCount )
+            {
+                if ( listDecal[first].isInLayers( viewLayerMask ) == false )
+                {
+                    ++first; // 이 뷰의 카메라가 보지 않는 레이어의 데칼
+                    continue;
+                }
+                const uint32 end         = FrameRenderState::FrameDecalDraw::findDrawRunEnd( listDecal, first, viewLayerMask, bNativeBindless );
+                context._drawRoot._first = first; // decal.hlsl g_SwDrawFirst
+                context.setPipeline( pso );
+                // 상자 하나 = 삼각형 12 개(정점 버퍼 없이 SV_VertexID — decal.hlsl VSMain), 인스턴스 하나 = 데칼 하나. 앞면은 XML 의 컬(Front)이 버린다(거울 상자는 VSMain 이 감김을 되돌린다).
+                if ( bindForDraw( context, pso, kInvalidDescriptorIndex, listDecal[first]._arrTextureSRV ) )
+                {
+                    context._pCmd->drawInstanced( kDecalBoxVertexCount, end - first, 0, 0 );
+                    SW_PROFILE_COUNT( "RT.Draw.decalDraws", 1 ); // 데칼 인스턴스 그리기 묶음 수(네이티브 bindless 는 패스에 하나)
+                }
+                first = end;
+            }
+        }
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeLensFlarePass( const PassExecuteInput& input )
+    {
+        // 스프라이트는 주 시점의 투영으로 펼쳤다. 추가 뷰와 장면 효과를 빼는 보기 모드에서는 그리지 않는다. 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
+        const RHIPipelineStateHandle pso     = _psoManager.getPassPSO( input._passDesc );
+        const LensFlareSpriteBuffer& sprites = _state._lensFlare;
+        const bool                   bDraws  = pso != nullptr && sprites.getSpriteCount() > 0 && isRenderingExtraView() == false &&
+                            usesSceneEffects();
+        if ( bDraws == false )
+            return;
+
+        FramePassContext&    context = input._context;
+        const hashed_string& target  = input._declaredColor[0]._attachment;
+        registerDeclaredInputs( context, input._passDesc );
+        if ( beginColorPass( context, target, hashed_string{}, getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
+            return;
+        // drawFullscreen 과 같은 순서다. 스프라이트 버퍼는 PSO 와 공통 바인딩(bindForDraw) 뒤에 건다 — setPipelineState 가 슬롯 상태를 비운다(안개 패스와 같다).
+        // 구간마다 그리기 하나 — Image 구간은 텍스처를 머티리얼 칸 0 으로 빌려 건다(데칼과 같다). 아직 읽는 중인 텍스처의 구간은 이번 프레임에 뺀다(흰 사각형으로 대신하지 않는다).
+        for ( const LensFlareDrawRange& range : sprites.getDrawRanges() )
+        {
+            RHITextureSRVIndex arrTextureSRV[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
+            uint32             textureIndex = kInvalidDescriptorIndex;
+            if ( range._pTexturePath != nullptr )
+            {
+                const Texture2D* pTexture = _state._pathTextures.findReady( *range._pTexturePath ); // 청하기는 기록 전 셋업(`FrameRenderer`)이 했다
+                if ( pTexture == nullptr )
+                    continue;
+                arrTextureSRV[0] = pTexture->getSRV();
+                textureIndex     = Texture2D::getMaterialTextureIndex( *_pDevice, pTexture->getSRV(), 0, pTexture );
+            }
+            context._drawRoot._texture = textureIndex; // lens_flare.hlsl g_SwDrawTexture · g_SwDrawFirst
+            context._drawRoot._first   = range._firstSprite;
+            context.setPipeline( pso );
+            if ( bindForDraw( context, pso, kInvalidDescriptorIndex, arrTextureSRV ) )
+            {
+                context._pCmd->bindStructuredBuffer( sprites.getBuffer()._srv, shaderslot::kPassBuffer );
+                // 스프라이트 하나 = 모서리 여섯(정점 버퍼 없이 SV_VertexID 로 만든다 — lens_flare.hlsl). 구간의 시작은 루트 상수 g_SwDrawFirst 로 넘긴다(데칼과 같은 까닭).
+                context._pCmd->draw( range._spriteCount * 6u, 0 );
+            }
+        }
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeOverOutputPass( const PassExecuteInput& input )
+    {
+        // 이 뷰에서 빠진 패스는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection` — 후처리를 끈 뷰의 TAA, 왜곡 없는 뷰의 적용). 기록하지 않고 TAA 기록도 건드리지 않는다.
+        // 다시 켠 첫 프레임은 기록을 버린다(`FrameViewHistoryIdleRule::Discard`). 일반 풀스크린 패스(`executeGenericFullscreenPass`)와 같은 규칙이다.
+        if ( activePool().isForwarded( input._declaredColor[0]._attachment ) )
+            return;
+        // TAA 기록(버리는 프레임은 이번 원본)은 공통 단계가 기록 칸에 걸었고(`bindOutputHistory`) 패스 끝에 복사한다(`copyOutputHistories`).
+        // PSO 가 없으면(셋업이 알렸다) 원본을 복사해 넘기지 않고 그리지도 않는다.
+        executeFullscreenOverOutput( input, _psoManager.getPassPSO( input._passDesc ) );
+    }
+
+    void FrameRecorder::executePresentPass( const PassExecuteInput& input )
+    {
+        FramePassContext&          context       = input._context;
+        const RenderGraphPassDesc& passDesc      = input._passDesc;
+        const hashed_string        sourceName    = resolvePresentSource();
+        const RHITextureHandle     sourceTexture = sourceName.empty() ? nullptr : findTransient( sourceName );
+        // 출력은 뷰가 정한다(resolvePresentTarget. Canvas 와 같은 판단). 스크린샷 실행이면 백버퍼 대신 캡처 텍스처에 그리고,
+        // Swapchain 을 쓰는 마지막 패스(보통 Canvas) 끝에서 백버퍼로 복사한다. 여기서 복사하면 뒤의 UI 가 캡처에 없다.
+        const FrameViewTarget& activeView   = *_pActiveView;
+        const PresentTarget    target       = resolvePresentTarget( true );
+        const bool             bOwnOutput   = target._bOwnOutput == SW_TRUE;
+        const uint32           outputWidth  = target._width;
+        const uint32           outputHeight = target._height;
+        // 정수 업스케일(픽셀 퍼펙트)은 주 출력에만 있다 — 원본(사각형 픽셀 / 배율)을 배율만큼 키워 사각형 가운데에 놓으므로 사각형 전체가 아니다.
+        const uint32 upscaleZoom = bOwnOutput ? 0u : static_cast<uint32>( activeView._settings._upscaleZoom );
+        const bool   bFullRect   = ( bOwnOutput || activeView._settings.isFullRect() ) && upscaleZoom == 0;
+        // 주 시점이 사각형 하나만 쓰면 바깥은 지운다(업스케일의 남는 띠는 검게). 화면 사각형 뷰는 주 시점 위에 겹치므로 남긴다.
+        const RHIRenderPassLoadOp outputLoad  = ( isRenderingExtraView() && bOwnOutput == false ) ? RHIRenderPassLoadOp::Load
+                                              : bFullRect                                         ? RHIRenderPassLoadOp::DontCare
+                                                                                                  : RHIRenderPassLoadOp::Clear;
+        const float4&             outputClear = upscaleZoom > 0 ? FrameRendererUtil::kBlackClear : _state._clearColor;
+        if ( sourceTexture != nullptr )
+        {
+            registerPassTexture( context, EngineTextureRole::SourceColor, sourceName );
+            // 선언한 입력을 모두 바인딩한다. Present 가 후처리 체인을 겸하면 깊이(외곽선)와 AO 가 필요하고,
+            // 그냥 블릿이면 선언이 컬러 하나뿐이라 위 등록을 덮어쓸 뿐이다.
+            registerDeclaredInputs( context, passDesc );
+            // 개발 보기 `gpu.show <첨부>` — 주 시점이 화면에 낼 원본을 그 첨부로 바꾼다(언리얼 Buffer Visualization). 선언한 입력 등록 뒤라 그것을 덮는다.
+            registerVisualizedAttachment( context );
+            // 후처리 체인이 톤맵까지 하면 자동 노출을 이 그리기 앞에서 측정한다(Tonemap 패스와 같은 자리).
+            _autoExposure.recordAutoExposure( context, *_pActiveView, passDesc );
+            // FSR 1 로 키우는 뷰는 렌더 패스를 열기 전에 EASU 를 중간 RT 에 그리고, 아래에서 블릿 대신 RCAS 로 그린다(prepareUpscale 이 셋업에서 정했다).
+            const bool bUpscale = _upscale.recordUpscaleEasu( context, *_pActiveView, sourceName );
+            // 사각형이면 뷰포트로 그 안에만 그린다. 전체 화면 삼각형이 사각형을 채우고 원본 전체를 그 안에 늘인다.
+            // 정수 업스케일이면 원본 크기 × 배율을 사각형 가운데에 놓는다 — 셰이더가 점 샘플(SW_PASS_FLAG_POINT_UPSCALE)이라 원본 픽셀이 배율 × 배율 칸이다.
+            RHILogicalViewport viewport{ static_cast<float32>( outputWidth ), static_cast<float32>( outputHeight ) };
+            if ( bFullRect == false )
+            {
+                const float4& rect = activeView._settings._screenRect;
+                viewport._x        = rect._x * static_cast<float32>( outputWidth );
+                viewport._y        = rect._y * static_cast<float32>( outputHeight );
+                viewport._width    = rect._z * static_cast<float32>( outputWidth );
+                viewport._height   = rect._w * static_cast<float32>( outputHeight );
+                if ( upscaleZoom > 0 )
+                {
+                    // Present 원본은 출력 공간이다(시간 업스케일이 없으면 렌더 공간과 같은 크기).
+                    const TransientAttachmentPool& pool = activePool();
+                    viewport._x                         = static_cast<float32>( FrameRendererUtil::computeUpscaleOffset(
+                        static_cast<uint32>( viewport._x ), static_cast<uint32>( viewport._width ), pool.getOutputWidth(), upscaleZoom ) );
+                    viewport._y                         = static_cast<float32>( FrameRendererUtil::computeUpscaleOffset(
+                        static_cast<uint32>( viewport._y ), static_cast<uint32>( viewport._height ), pool.getOutputHeight(), upscaleZoom ) );
+                    viewport._width                     = static_cast<float32>( pool.getOutputWidth() * upscaleZoom );
+                    viewport._height                    = static_cast<float32>( pool.getOutputHeight() * upscaleZoom );
+                }
+            }
+            // 대상 하나에 그린다. 미리 돌린 백버퍼면 렌더 영역은 실제 이미지 크기, 뷰포트는 돌린 자리이고 정점 단계가 클립 위치를 돌린다(fullscreen.hlsli).
+            const auto drawTo = [&]( const PresentTarget& to )
+            {
+                const RHISurfaceRotation rotation = to.getRotation();
+                context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, outputLoad, outputClear ).setExtent( rotation.getPhysicalExtent() ) );
+                if ( bFullRect == false )
+                    context._pCmd->setViewport( rotation.mapLogicalViewport( viewport ) );
+                // PSO 는 대상의 실제 포맷으로 고른다. 렌더 타깃 포맷은 PSO 의 일부라 대상마다 PSO 가 다르다. 셋업에 없으면 findOutputPSO 가 멈춘다(복사로 대신하지 않는다).
+                if ( bUpscale )
+                    _upscale.drawUpscaleRcas( context, *_pActiveView, to._format, rotation.getQuarterTurns() );
+                else
+                    drawFullscreen( context, _psoManager.findOutputPSO( RenderPassKind::Present, to._format ), rotation.getQuarterTurns() );
+                context.endRenderPass();
+            };
+            drawTo( target );
+            // 미리 돌린 화면은 같은 그리기를 화면에 한 번 더 한다(`shouldDrawCaptureOnScreen`). 돌리지 않은 화면은 `copyCaptureAndDrawDevOverlay` 이 복사한다.
+            if ( shouldDrawCaptureOnScreen( target ) )
+                drawTo( resolveScreenTarget( target ) );
+        }
+        else
+        {
+            // 원본이 없으면 PSO 없이(백엔드 기본 파이프라인으로) 대신 그리지 않는다. 출력 대상의 상태는 옮기지 않는다 — 뒤의 복사 · 겹치기 · 렌더 스레드 UI 패스가 스스로 맞춘다
+            // (렌더 패스 · 블릿이 대상 상태를 옮긴다). 패스 기록 면에는 텍스처 전이가 없다. 잃은 장치에서 못 만든 원본은 손실의 결과라 알리지 않는다(한 번 표시도 쓰지 않는다).
+            if ( _pDevice->isDeviceLost() == false )
+                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.PresentSourceColorNo", "Present source color has no transient (its allocation failed) - the output is not drawn" );
+        }
+        copyCaptureAndDrawDevOverlay( context, passDesc, target ); // Canvas 패스가 없는 파이프라인은 Present 가 마지막 쓰기다
+    }
+
+    void FrameRecorder::executeCanvasPass( const PassExecuteInput& input )
+    {
+        // 화면 2D 를 주 출력(Present 가 그린 것)에 기존 내용을 유지한 채(Load) 그린다. 주 출력에 마지막으로 그리는 뷰만 그린다
+        // (`_pMainOutputCanvasView` — 화면 사각형 뷰가 있으면 그 마지막 것, 없으면 주 시점). 그래야 PiP · 분할 화면이 UI 를 덮지 않는다.
+        // 렌더 텍스처 · 호스트 타깃 뷰에는 그리지 않는다. 그릴 것이 없으면 렌더 패스를 열지 않는다. 대상 전체가 뷰포트다(화면 사각형 설정과 무관).
+        FramePassContext&   context = input._context;
+        const PresentTarget target  = resolvePresentTarget( false );
+        const bool          bDraw   = _pActiveView == _pMainOutputCanvasView && _state._canvasFrame.getMainOutput().isEmpty() == false && target._width > 0 && target._height > 0;
+        if ( bDraw )
+        {
+            const CanvasDrawList& list     = _state._canvasFrame.getMainOutput();
+            const uint32          quadBase = _state._canvasRenderer.getMainQuadBase();
+            drawCanvasTo( context, target, list, quadBase, _state._canvasFrame._colorVisionMode );
+            // 미리 돌린 화면은 캡처를 복사로 옮길 수 없어 화면에 한 번 더 그린다(Present 가 화면에도 그렸다).
+            if ( shouldDrawCaptureOnScreen( target ) )
+                drawCanvasTo( context, resolveScreenTarget( target ), list, quadBase, _state._canvasFrame._colorVisionMode );
+        }
+        copyCaptureAndDrawDevOverlay( context, input._passDesc, target );
+    }
+
+    void FrameRecorder::drawCanvasTo( FramePassContext& context, const PresentTarget& to, const CanvasDrawList& list, uint32 quadBase, uint32 colorVisionMode )
+    {
+        // 미리 돌린 백버퍼면 렌더 영역은 실제 이미지 크기이고 캔버스가 클립 위치 · 가위를 돌린다(canvas.hlsl · `CanvasRenderer::drawList`). 대상 전체가 뷰포트다.
+        const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( RenderPassKind::Canvas, to._format ); // 셋업에 없으면 멈춘다(다른 포맷의 PSO 로 대신하지 않는다)
+        const RHISurfaceRotation     rotation = to.getRotation();
+        context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, RHIRenderPassLoadOp::Load ).setExtent( rotation.getPhysicalExtent() ) );
+        (void)_state._canvasRenderer.drawList( *context._pCmd, list, quadBase, pso, rotation, colorVisionMode );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
+    {
+        // 스왑체인의 마지막 쓰기 패스만 캡처를 화면에 낸다 — 미리 돌린 화면은 그리기가 이미 화면에 했고(`shouldDrawCaptureOnScreen`), 아니면 캡처를 화면으로 복사한다.
+        const bool bLastWriter = isLastSwapchainWriter( passDesc );
+        const bool bCopyToBack = target._bCaptureToBack == SW_TRUE && bLastWriter;
+        if ( bCopyToBack && shouldDrawCaptureOnScreen( target ) == false )
+            context._pCmd->blitTexture( target._texture, getScreenTarget() );
+        if ( target._bCaptureFromOutput == SW_TRUE && bLastWriter )
+            _pCapture->copyPresentFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );
+        drawDevOverlay( context, passDesc, target ); // 사진 캡처가 끝난 뒤 화면에만 그린다
+    }
+
+    void FrameRecorder::drawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
+    {
+        // 순서가 계약이다: 사진 캡처(캡처 텍스처에 그리기 · 출력에서 복사)가 끝난 뒤, 화면에 나가는 대상에만 그린다 — 사진 · 골든에 개발 겹치기가 들지 않는다.
+        const CanvasDrawList& list = _state._canvasFrame.getDevOverlay();
+        // 화면 대상은 장치에 묻는다(`findTargetTransform` · `getUITargetFormat`). 겹칠 것이 없는 프레임(배포 · 대부분)은 묻지 않도록 값싼 조건을 먼저 본다.
+        const bool bCanOverlay = list.isEmpty() == false && isLastSwapchainWriter( passDesc ) && _pActiveView == _pMainOutputCanvasView && target._bOwnOutput == SW_FALSE &&
+                                 target._width > 0 && target._height > 0;
+        if ( bCanOverlay == false )
+            return;
+        const bool             bOnScreen    = target._bCapture == SW_FALSE || target._bCaptureToBack == SW_TRUE; // 크기를 덮어쓴 캡처는 화면에 나가지 않는다
+        const PresentTarget    screenTarget = resolveScreenTarget( target );                                     // `kRHIBackBufferTexture` = 스왑체인(미리 돌린 화면도 같다), HDR 출력이면 UI RT
+        const RHITextureHandle screen       = screenTarget._texture;
+        const RHITextureHandle sceneTarget  = _displayEncode.getSceneTarget();
+        // 호스트 타깃(에디터 게임 뷰)에는 그리지 않는다. HDR 출력의 Present 는 장면 출력 RT 에 그렸어도 화면에 나가는 대상이다(겹치기는 UI RT 에 그린다).
+        const bool bBackBuffer = target._bCaptureToBack == SW_TRUE || target._texture == screen || ( sceneTarget != nullptr && target._texture == sceneTarget );
+        if ( bOnScreen == false || bBackBuffer == false )
+            return;
+        // 화면 — 캡처를 낸 뒤이거나 처음부터 화면에 그린 프레임이다. 화면 대상(스왑체인 · HDR UI RT)은 모두 UI 대상 포맷이라 셋업이 그 포맷의 캔버스 PSO 를 만든다.
+        drawCanvasTo( context, screenTarget, list, _state._canvasRenderer.getDevOverlayQuadBase(), 0u );
+    }
+
+    void FrameRecorder::executeExtensionPass( FramePassContext& context, const ExtensionFramePass& pass )
+    {
+        if ( context._pCmd == nullptr )
+            return;
+        const GPUPassScope passScope{ *context._pCmd, pass._graphName.view() };
+        context._passType  = RenderPassKind::Invalid;
+        context._pPassDesc = nullptr;
+        preparePassBindings( context );
+        ExtensionViewContext view{};
+        view._bMainView = isRenderingExtraView() == false;
+        view._width     = activePool().getWidth();
+        view._height    = activePool().getHeight();
+        ExtensionPassContext moduleContext( *this, &context, &pass, view );
+        ( *pass._pExecute )( moduleContext );
+    }
+
+    bool FrameRecorder::canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    {
+        if ( pass._pso == nullptr || context._pCmd == nullptr )
+        {
+            FrameExtensionHost::logFailureOnce( "nodraw", pass._graphName.view(), "pass has no program - nothing is drawn" );
+            return false;
+        }
+        if ( listConstant.size() > kExtensionMaxConstantCount )
+        {
+            FrameExtensionHost::logFailureOnce( "constants", pass._graphName.view(), "pass has too many constants - nothing is drawn" );
+            return false;
+        }
+        return true;
+    }
+
+    bool FrameRecorder::beginExtensionPass( FramePassContext& context, const ExtensionFramePass& pass )
+    {
+        for ( const ExtensionPassRead& read : pass._pParams->_listRead )
+        {
+            registerPassTexture( context, resolveInputRole( read._role ), read._attachment );
+        }
+        const RHIRenderPassLoadOp depthLoad = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : getColorLoadFor( pass._depthTarget );
+        return beginColorPass( context, pass._colorTarget, pass._depthTarget, getColorLoadFor( pass._colorTarget ), depthLoad );
+    }
+
+    bool FrameRecorder::drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    {
+        if ( canDrawExtensionPass( context, pass, listConstant ) == false )
+            return false;
+        const ExtensionConstantScope constantScope( context, _frameArena, listConstant );
+        if ( beginExtensionPass( context, pass ) == false )
+            return false;
+        drawFullscreen( context, pass._pso );
+        context.endRenderPass();
+        return true;
+    }
+
+    bool FrameRecorder::drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    {
+        if ( canDrawExtensionPass( context, pass, listConstant ) == false )
+            return false;
+        if ( _extensionHost.getDrawElements().empty() )
+            return true; // 그릴 것이 없으면 렌더 패스를 열지 않는다(열면 타깃의 첫 접근이 클리어로 소비된다)
+        const ExtensionConstantScope constantScope( context, _frameArena, listConstant );
+        if ( beginExtensionPass( context, pass ) == false )
+            return false;
+        bool bAllDrawn{ true };
+        for ( const ExtensionDrawElement& element : _extensionHost.getDrawElements() )
+        {
+            // 메시 표는 셋업(`FrameExtensionHost::collectFrame`)이 채웠다 — 기록 중에는 읽기만 한다. 없으면 셋업이 이유를 남겼다.
+            const Mesh* pMesh = _extensionHost.findMesh( element._mesh );
+            if ( pMesh == nullptr || pMesh->getRenderData().isRHIValid() == false )
+            {
+                bAllDrawn = false;
+                continue;
+            }
+            const Mesh&  mesh       = *pMesh;
+            const uint32 indexCount = mesh.getIndexCount(); // LOD 0 전체
+            if ( indexCount == 0 )
+                continue;
+            // 월드 행렬과 요소 상수는 루트 상수다(extension_draw_demo.hlsl g_SwDrawMatrix · g_SwDrawConstants). PassCB 바이트가 그대로라 요소마다 PassCB 칸을 잡지 않는다.
+            static_assert( sizeof( DrawRootConstants::_arrConstant ) == sizeof( ExtensionDrawElement::_arrConstant ), "요소 상수 칸 수가 루트 블록(g_SwDrawConstants)과 다르다" );
+            context._drawRoot._matrix = element._world;
+            for ( uint32 constantIndex = 0; constantIndex < ExtensionDrawElement::kConstantCount; ++constantIndex )
+            {
+                context._drawRoot._arrConstant[constantIndex] = element._arrConstant[constantIndex];
+            }
+            context.setPipeline( pass._pso ); // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
+            RHIMeshVertexStreams::bind( *context._pCmd, mesh.getRenderData().getVertexBuffer(), mesh.getAttributeStreamOffset(), mesh.getVertexFormat() );
+            context._pCmd->setIndexBuffer( mesh.getRenderData().getIndexBuffer(), mesh.getRenderData().getIndexStride(), 0 );
+            if ( bindForDraw( context, pass._pso, kInvalidDescriptorIndex ) )
+            {
+                context._pCmd->drawIndexedInstanced( indexCount, element._instanceCount, 0, 0, 0 );
+                SW_PROFILE_COUNT( "RT.Draw.extensionDraws", 1 ); // CPU 직접 그리기(요소마다 PSO · 스트림 · 루트 행렬)
+            }
+        }
+        context.endRenderPass();
+        return bAllDrawn;
     }
 } // namespace sw

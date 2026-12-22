@@ -174,4 +174,13 @@ namespace sw
     {
         return model == MaterialSurfaceModel::Toon || model == MaterialSurfaceModel::Hair || model == MaterialSurfaceModel::CustomLit;
     }
+
+    bool MaterialPassFilter::shouldDraw( const vector<string>* pListMaterialDefine ) const
+    {
+        const auto hasDefine = [pListMaterialDefine]( const string& define )
+        { return pListMaterialDefine != nullptr && VectorUtil::contains( *pListMaterialDefine, define ); };
+        if ( _excludedDefine.empty() == false && hasDefine( _excludedDefine ) )
+            return false;
+        return _requiredDefine.empty() || hasDefine( _requiredDefine );
+    }
 } // namespace sw
