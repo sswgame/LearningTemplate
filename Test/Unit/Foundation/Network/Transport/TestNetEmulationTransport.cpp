@@ -387,9 +387,38 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
 }
 
 /**
- * @brief [NetEmulationBenchTest] 받는 쪽 조건으로 늦춘 데이터그램 N 개를 비우는 비용입니다(받기마다 줄 전체를 훑고 가운데를 지운다 — 감사 072-16 의 O(n²) 후보). 값을 로그(`NetEmulationBenchTest.IncomingReceiveCost`)로 남긴다.
- * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=NetEmulationBenchTest.*` 5 번, 중앙값. N 이 두 배가 될 때 비용이 네 배에 가까우면 줄을 시각 순 힙으로 바꿀 근거다.
- *          개발 흉내(에디터 회선 조절 · 시험)만 쓰는 길이라 측정 전에는 고치지 않는다.
+ * @brief [NetEmulationTest] 받는 줄은 도착 순서가 아니라 전할 때 순서로 넘긴다(뒤에 왔어도 지연이 짧으면 먼저 나온다)
+ */
+SW_TEST_CASE( NetEmulationTest, IncomingDeliversByDueTimeNotArrival )
+{
+    NetEmulationTestLink   link;
+    NetEmulationTransport  receiver{ link._pReceiver, 31u };
+    NetEmulationConditions incoming;
+    NetAddress             from{};
+    SecretBuffer           buffer;
+    receiver.update( kStart );
+    const int32 arrLatencyMilliseconds[] = { 100, 10, 50 };
+    for ( int32 number = 0; number < 3; ++number )
+    {
+        incoming._latency = Duration::fromMilliseconds( arrLatencyMilliseconds[number] );
+        receiver.setIncomingConditions( incoming );
+        SW_REQUIRE_TRUE( link.sendNumbered( number ) );
+        link._sender.update( kStart );
+        link._network.deliverInFlight();
+        SW_EXPECT_FALSE( receiver.receive( from, buffer ) ); // 줄에 세운다
+    }
+    receiver.update( kStart + Duration::fromMilliseconds( 100 ) );
+    for ( const int32 expected : { 1, 2, 0 } )
+    {
+        SW_REQUIRE_TRUE( receiver.receive( from, buffer ) );
+        SW_EXPECT_EQUAL( expected, static_cast<int32>( buffer.data()[0] ) );
+    }
+    SW_EXPECT_FALSE( receiver.receive( from, buffer ) );
+}
+
+/**
+ * @brief [NetEmulationBenchTest] 받는 쪽 조건으로 늦춘 데이터그램 N 개를 비우는 비용입니다. 값을 로그(`NetEmulationBenchTest.IncomingReceiveCost`)로 남긴다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=NetEmulationBenchTest.*` 5 번, 중앙값. 받는 줄은 전할 때 최소 힙이라 N 이 두 배면 비용은 두 배 남짓이어야 한다.
  */
 SW_TEST_CASE( NetEmulationBenchTest, IncomingReceiveCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
