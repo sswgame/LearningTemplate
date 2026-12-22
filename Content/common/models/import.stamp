@@ -1,281 +1,281 @@
 SWMODELIMPORT 0
 < raw/common/models
-840d40a1285a19a7 e2aa5946816e3239 kaykit/knight/knight.glb
-@ raw/common/models/kaykit/knight.clips.json
-cb098a1a69192301 d2358b181e98c69a kaykit/knight/knight_cape_chain.glb
-@ raw/common/models/kaykit/knight_cape_chain.clips.json
-1b67f892e313b30c 6911830e96c0d30c kaykit/knight/knight_merge_helmet.glb
-@ raw/common/models/kaykit/knight_merge_helmet.clips.json
-5c9d56d35c6c80c5 d6f7bac6e325bea4 kaykit/knight/knight_merge_shield_round.glb
-@ raw/common/models/kaykit/knight_merge_shield_round.clips.json
-9a7a485ebdf9deff 99ecd1985ac821d3 kaykit/knight/knight_merge_sword.glb
-@ raw/common/models/kaykit/knight_merge_sword.clips.json
-af70579364ce2c86 7de15660477b87b5 kaykit/rogue.glb
+a1b8b2d0cbd79a5a 54f3539e049b7846 kaykit/knight/knight.glb
+@ raw/common/models/kaykit/knight/knight.clips.json
+555b142307416318 d2358b181e98c69a kaykit/knight/knight_cape_chain.glb
+@ raw/common/models/kaykit/knight/knight_cape_chain.clips.json
+07e9da92ac97b5c5 9467527fc40bff24 kaykit/knight/knight_merge_helmet.glb
+@ raw/common/models/kaykit/knight/knight_merge_helmet.clips.json
+7fe0affd2391f90c e7e380f2d1469855 kaykit/knight/knight_merge_shield_round.glb
+@ raw/common/models/kaykit/knight/knight_merge_shield_round.clips.json
+a6f1d9331b115c32 8a1ba5ac747f8000 kaykit/knight/knight_merge_sword.glb
+@ raw/common/models/kaykit/knight/knight_merge_sword.clips.json
+af8780350ef54503 497de1b9f3ec32ad kaykit/rogue.glb
 @ raw/common/models/kaykit/rogue.clips.json
-e537ea51a39a8210 c2c86eb032f92ff6 kaykit/skeleton/skeleton_axe.glb
-@ raw/common/models/kaykit/skeleton_axe.clips.json
-d6747669a3a9aa86 d662de8d5bc49493 kaykit/skeleton/skeleton_blade.glb
-@ raw/common/models/kaykit/skeleton_blade.clips.json
-38f6551923f67419 746719e7cbc106f8 kaykit/skeleton/skeleton_minion.glb
+75eb31ae4377e899 40d6baac71f37959 kaykit/skeleton/skeleton_axe.glb
+@ raw/common/models/kaykit/skeleton/skeleton_axe.clips.json
+df9a036598681303 fe5bbf1099ece458 kaykit/skeleton/skeleton_blade.glb
+@ raw/common/models/kaykit/skeleton/skeleton_blade.clips.json
+672065779797e20a 518a6056e7bb469d kaykit/skeleton/skeleton_minion.glb
 @ raw/common/models/kaykit/skeleton/skeleton_minion.clips.json
-37e9d8e96c07fc25 6986b33c64666241 kaykit/skeleton/skeleton_rogue.glb
-@ raw/common/models/kaykit/skeleton_rogue.clips.json
-f1b77cc6e112d373 2e66c1a41c1c77d2 kaykit/skeleton/skeleton_shield_small_a.glb
-@ raw/common/models/kaykit/skeleton_shield_small_a.clips.json
-275cd61eca68d355 24f09693f95621a3 kaykit/skeleton/skeleton_warrior.glb
+ad68a33c83a3d9ac fb3cebcd871a08d8 kaykit/skeleton/skeleton_rogue.glb
+@ raw/common/models/kaykit/skeleton/skeleton_rogue.clips.json
+7ab1d53852c1e216 764601abcf7d6748 kaykit/skeleton/skeleton_shield_small_a.glb
+@ raw/common/models/kaykit/skeleton/skeleton_shield_small_a.clips.json
+275256d5ce520fde 5c132c4e8cba7efa kaykit/skeleton/skeleton_warrior.glb
 @ raw/common/models/kaykit/skeleton/skeleton_warrior.clips.json
-1bfa92fe20dfa937 16bbbca66d13a061 kaykit/ubc_cape_chain.glb
+e7b25dd2cba095aa 16bbbca66d13a061 kaykit/ubc_cape_chain.glb
 @ raw/common/models/kaykit/ubc_cape_chain.clips.json
-f8f01fd932ac09a9 43913b015a6939a3 kenney/space_kit/craft/craft_cargo_a.glb
-@ raw/common/models/kenney/space_kit/craft_cargo_a.clips.json
-640f6afee7c09e9e dc0cb5237d8eb778 kenney/space_kit/craft/craft_miner.glb
-@ raw/common/models/kenney/space_kit/craft_miner.clips.json
-2441273006525b12 8d36f6fb6074ffed kenney/space_kit/craft/craft_racer.glb
-@ raw/common/models/kenney/space_kit/craft_racer.clips.json
-a9c4d367db99d0fd fc7ebcb94c1f64cb kenney/space_kit/craft/craft_speeder_a.glb
-@ raw/common/models/kenney/space_kit/craft_speeder_a.clips.json
-2dd6bf764faa6546 ccccf3849b68b119 kenney/space_kit/craft/craft_speeder_b.glb
-@ raw/common/models/kenney/space_kit/craft_speeder_b.clips.json
-dd462f6677537d9f 8f592bb16d9a43d2 kenney/space_kit/crater.glb
+d1d985f9c3effb40 fdeb095fb9860d88 kenney/space_kit/craft/craft_cargo_a.glb
+@ raw/common/models/kenney/space_kit/craft/craft_cargo_a.clips.json
+e98842189502a29b dc0cb5237d8eb778 kenney/space_kit/craft/craft_miner.glb
+@ raw/common/models/kenney/space_kit/craft/craft_miner.clips.json
+ed464980b25b01af 8d36f6fb6074ffed kenney/space_kit/craft/craft_racer.glb
+@ raw/common/models/kenney/space_kit/craft/craft_racer.clips.json
+acf31b9d056ab7e4 fc7ebcb94c1f64cb kenney/space_kit/craft/craft_speeder_a.glb
+@ raw/common/models/kenney/space_kit/craft/craft_speeder_a.clips.json
+5dd44d3eb53ea143 ccccf3849b68b119 kenney/space_kit/craft/craft_speeder_b.glb
+@ raw/common/models/kenney/space_kit/craft/craft_speeder_b.clips.json
+136da83feb511512 8f592bb16d9a43d2 kenney/space_kit/crater.glb
 @ raw/common/models/kenney/space_kit/crater.clips.json
-e4855fa853b75aa9 650a5f46bd04f5aa kenney/space_kit/hangar_large_a.glb
+be43c4dd762d2440 650a5f46bd04f5aa kenney/space_kit/hangar_large_a.glb
 @ raw/common/models/kenney/space_kit/hangar_large_a.clips.json
-93e34e5b6b5ba152 cca261b62901d1db kenney/space_kit/hangar_round_a.glb
+ab289b6d2c30c56f cca261b62901d1db kenney/space_kit/hangar_round_a.glb
 @ raw/common/models/kenney/space_kit/hangar_round_a.clips.json
-8a15afade9e68cc9 1336fc133e259694 kenney/space_kit/hangar_small_a.glb
+199ad9ccd6280420 1336fc133e259694 kenney/space_kit/hangar_small_a.glb
 @ raw/common/models/kenney/space_kit/hangar_small_a.clips.json
-e2de6d4d59474612 38d3e723aa68535d kenney/space_kit/machine_generator.glb
+ab7895cecbfab4af 18bc7801d22d7d82 kenney/space_kit/machine_generator.glb
 @ raw/common/models/kenney/space_kit/machine_generator.clips.json
-5818a8be52a0d874 ebe4152cac8a1087 kenney/space_kit/machine_wireless.glb
+e976a3c63ff2af6d ebe4152cac8a1087 kenney/space_kit/machine_wireless.glb
 @ raw/common/models/kenney/space_kit/machine_wireless.clips.json
-a0c2b94d837c4c26 cbc1aaa2c0ca46bc kenney/space_kit/platform_large.glb
+a95e42a366756de3 cbc1aaa2c0ca46bc kenney/space_kit/platform_large.glb
 @ raw/common/models/kenney/space_kit/platform_large.clips.json
-3577c4daa96e4421 cd64a12eaa1a6847 kenney/space_kit/rock_crystals.glb
+d3d989c515bfe7f8 16083b8448f9c10e kenney/space_kit/rock_crystals.glb
 @ raw/common/models/kenney/space_kit/rock_crystals.clips.json
-f4f2c2672e2fc001 49e47d9be2e2f0e7 kenney/space_kit/structure.glb
+f981e1078213f818 49e47d9be2e2f0e7 kenney/space_kit/structure.glb
 @ raw/common/models/kenney/space_kit/structure.clips.json
-9aa344ddb9e0ba9e f41ea1acdebe2b35 kenney/space_kit/turret_double.glb
+644c43d8bc345e9b f41ea1acdebe2b35 kenney/space_kit/turret_double.glb
 @ raw/common/models/kenney/space_kit/turret_double.clips.json
-5c0b35b665c49a1e b730c0c622343441 kenney/space_kit/turret_single.glb
+e09982fbd866c11b 1fe009ce78708324 kenney/space_kit/turret_single.glb
 @ raw/common/models/kenney/space_kit/turret_single.clips.json
-b2920d0da1ba2d21 0d0e66946f30839b kenney_nature_kit/crops_dirt_row.glb
+500773fd2ac1e8f8 0d0e66946f30839b kenney_nature_kit/crops_dirt_row.glb
 @ raw/common/models/kenney_nature_kit/crops_dirt_row.clips.json
-c6d97ccf7293d3ef f01469d26ad73623 kenney_nature_kit/crops_dirt_single.glb
+ceb00eea2d960ce2 f01469d26ad73623 kenney_nature_kit/crops_dirt_single.glb
 @ raw/common/models/kenney_nature_kit/crops_dirt_single.clips.json
-5fae6a364d03e066 b4c6cf5d1697b63c polyhaven/barrel_03.gltf
+939cb3ade3d79be9 b4c6cf5d1697b63c polyhaven/barrel_03.gltf
 @ raw/common/models/polyhaven/barrel_03.bin
 @ raw/common/models/polyhaven/barrel_03.clips.json
-b9d75fe0a4667232 42983c364f36a4c9 polyhaven/concrete_road_barrier.gltf
+14765a5c3242e845 1e066b7fd63a7dc3 polyhaven/concrete_road_barrier.gltf
 @ raw/common/models/polyhaven/concrete_road_barrier.bin
 @ raw/common/models/polyhaven/concrete_road_barrier.clips.json
-f2789db41da5a103 d5dd8a42314c6b0c polyhaven/industrial_pastic_container.gltf
+78046239f65088d0 a49c6a7ef2f8e6ee polyhaven/industrial_pastic_container.gltf
 @ raw/common/models/polyhaven/industrial_pastic_container.bin
 @ raw/common/models/polyhaven/industrial_pastic_container.clips.json
-da3e484ebe21c4f5 63c3a103dfb9ace9 polyhaven/metal_jerrycan.gltf
+91b022071184e0ea a5afd23f05777ad9 polyhaven/metal_jerrycan.gltf
 @ raw/common/models/polyhaven/metal_jerrycan.bin
 @ raw/common/models/polyhaven/metal_jerrycan.clips.json
-196ed4d2d5462abc 3bc3c190ec0aa19b polyhaven/old_military_crate.gltf
+e91f68ae3b1897e7 48737f3444226796 polyhaven/old_military_crate.gltf
 @ raw/common/models/polyhaven/old_military_crate.bin
 @ raw/common/models/polyhaven/old_military_crate.clips.json
-4b244ddd00ff7204 c90f0fc7bfcfce85 polyhaven/power_box_01.gltf
+8b990662721a329f ffedcca315bb1d1f polyhaven/power_box_01.gltf
 @ raw/common/models/polyhaven/power_box_01.bin
 @ raw/common/models/polyhaven/power_box_01.clips.json
-b36781cc264f4b2f a2730ecd92e35a2c polyhaven/propane_tank.gltf
+ed2451155ba45848 1af7aac7498ec1b1 polyhaven/propane_tank.gltf
 @ raw/common/models/polyhaven/propane_tank.bin
 @ raw/common/models/polyhaven/propane_tank.clips.json
-4e02bf61182a0a83 1642d3194f84896e polyhaven/wooden_crate_01.gltf
+db92f53afe79e898 377d6f99fbd7e3ae polyhaven/wooden_crate_01.gltf
 @ raw/common/models/polyhaven/wooden_crate_01.bin
 @ raw/common/models/polyhaven/wooden_crate_01.clips.json
-c65c006ebb9336d7 e025a6a5a3079ecf props/arrow.glb
+a23184bc55765c0a e025a6a5a3079ecf props/arrow.glb
 @ raw/common/models/props/arrow.clips.json
-2e13e710457dd723 29e96abef9be16ff props/bow.glb
+b3abe3b4bc0c4306 29e96abef9be16ff props/bow.glb
 @ raw/common/models/props/bow.clips.json
-2ce3c5a303812d7d 73f6a2f09a88f9de quaternius/animations/ual1_standard.glb
+b8d6a14cf5406b64 8de6cd4ad9c6a80e quaternius/animations/ual1_standard.glb
 @ raw/common/models/quaternius/animations/ual1_standard.clips.json
-ca49901f24eb32a7 704a0225a359795f quaternius/animations/ual2_standard.glb
+6989bbd6af874b5a 70ce2106b5038b0c quaternius/animations/ual2_standard.glb
 @ raw/common/models/quaternius/animations/ual2_standard.clips.json
-0a916715d16330fc 9f193ca3299a94bc quaternius/characters/superhero_female_full_body.gltf
+87a675ad2f9cad07 3f042a9106c44608 quaternius/characters/superhero_female_full_body.gltf
 @ raw/common/models/quaternius/characters/superhero_female_full_body.bin
 @ raw/common/models/quaternius/characters/superhero_female_full_body.clips.json
-04ebce2f4f3f417b c75188f4f6451b07 quaternius/characters/superhero_male_full_body.gltf
+15096e9ec95c4710 e3e2849627804c0c quaternius/characters/superhero_male_full_body.gltf
 @ raw/common/models/quaternius/characters/superhero_male_full_body.bin
 @ raw/common/models/quaternius/characters/superhero_male_full_body.clips.json
-e68726f9319ed11c 47c2df25f9b642ee quaternius/hair/eyebrows_female.gltf
+47a5033d931b2131 b2f8caced2b050a9 quaternius/hair/eyebrows_female.gltf
 @ raw/common/models/quaternius/hair/eyebrows_female.bin
 @ raw/common/models/quaternius/hair/eyebrows_female.clips.json
-0454dd63ec9e858f d562c4eb93c87a1b quaternius/hair/eyebrows_regular.gltf
+525fd6a84b44acf0 58ca8d304b23a55e quaternius/hair/eyebrows_regular.gltf
 @ raw/common/models/quaternius/hair/eyebrows_regular.bin
 @ raw/common/models/quaternius/hair/eyebrows_regular.clips.json
-af7e4d5297d2e644 0f618d28b030f399 quaternius/hair/hair_beard.gltf
+f0bdacf9f79124e5 947040d7bb625bc2 quaternius/hair/hair_beard.gltf
 @ raw/common/models/quaternius/hair/hair_beard.bin
 @ raw/common/models/quaternius/hair/hair_beard.clips.json
-2efd179375caafbb 146ae74f538d8206 quaternius/hair/hair_buns.gltf
+205e2682bb600b58 374a66ae00dfd0f2 quaternius/hair/hair_buns.gltf
 @ raw/common/models/quaternius/hair/hair_buns.bin
 @ raw/common/models/quaternius/hair/hair_buns.clips.json
-13225f2121af35f8 8d2cbe5c3bc96322 quaternius/hair/hair_buzzed.gltf
+01a3cf21edb6c4ed a69fff156260f832 quaternius/hair/hair_buzzed.gltf
 @ raw/common/models/quaternius/hair/hair_buzzed.bin
 @ raw/common/models/quaternius/hair/hair_buzzed.clips.json
-5d4484a53c8d421d 1a1be53bf6183934 quaternius/hair/hair_buzzed_female.gltf
+9954911cfc4c1e04 7efdcb58d739f024 quaternius/hair/hair_buzzed_female.gltf
 @ raw/common/models/quaternius/hair/hair_buzzed_female.bin
 @ raw/common/models/quaternius/hair/hair_buzzed_female.clips.json
-2fae04acbd0ed885 accfd4877f487b8f quaternius/hair/hair_long.gltf
+e67d6a555dae81a2 8d9d2e2e1343ba21 quaternius/hair/hair_long.gltf
 @ raw/common/models/quaternius/hair/hair_long.bin
 @ raw/common/models/quaternius/hair/hair_long.clips.json
-33f8655486d4ff81 d222cb33d5ba2ae7 quaternius/hair/hair_long_chain.glb
+699a382ae4e24298 d0d86ca15a5f1140 quaternius/hair/hair_long_chain.glb
 @ raw/common/models/quaternius/hair/hair_long_chain.clips.json
-cc05f8e187cee997 3514da8258d9a4a6 quaternius/hair/hair_simple_parted.gltf
+ce56e5c6556a3d16 213ab47c08403556 quaternius/hair/hair_simple_parted.gltf
 @ raw/common/models/quaternius/hair/hair_simple_parted.bin
 @ raw/common/models/quaternius/hair/hair_simple_parted.clips.json
-d4014f934ff4cf67 c7c7c64ca7c71a5c quaternius/nature/bush_common.gltf
+274ff14b4c0c54cc 7f04ac1f5191def4 quaternius/nature/bush_common.gltf
 @ raw/common/models/quaternius/nature/bush_common.bin
 @ raw/common/models/quaternius/nature/bush_common.clips.json
-b4e2ffbd64707e45 509e6a6b5fe46975 quaternius/nature/bush_common_flowers.gltf
+5c584bf2f3b522ac 7d7ff7f0098db6bc quaternius/nature/bush_common_flowers.gltf
 @ raw/common/models/quaternius/nature/bush_common_flowers.bin
 @ raw/common/models/quaternius/nature/bush_common_flowers.clips.json
-a4f7becf5c9b4005 46deb160aaf774a9 quaternius/nature/common_tree/common_tree_1.gltf
+60c47118af7a57d9 bd952082136aa346 quaternius/nature/common_tree/common_tree_1.gltf
 @ raw/common/models/quaternius/nature/common_tree/common_tree_1.bin
-@ raw/common/models/quaternius/nature/common_tree_1.clips.json
-f7201538fea5cb7c d7fa514a7a0eedb1 quaternius/nature/common_tree/common_tree_2.gltf
+@ raw/common/models/quaternius/nature/common_tree/common_tree_1.clips.json
+624f84dabac44764 b98c9879082bb8cd quaternius/nature/common_tree/common_tree_2.gltf
 @ raw/common/models/quaternius/nature/common_tree/common_tree_2.bin
-@ raw/common/models/quaternius/nature/common_tree_2.clips.json
-a896ce55f861962e 47d0d36bd8c8f7e2 quaternius/nature/common_tree/common_tree_3.gltf
+@ raw/common/models/quaternius/nature/common_tree/common_tree_2.clips.json
+8902c464f809242e d9c19f92bd2fbf26 quaternius/nature/common_tree/common_tree_3.gltf
 @ raw/common/models/quaternius/nature/common_tree/common_tree_3.bin
-@ raw/common/models/quaternius/nature/common_tree_3.clips.json
-feec34936c2fb631 2c5364075f84e47d quaternius/nature/common_tree/common_tree_4.gltf
+@ raw/common/models/quaternius/nature/common_tree/common_tree_3.clips.json
+5ba12d7b511f2307 6f1022eaa1f0c0e0 quaternius/nature/common_tree/common_tree_4.gltf
 @ raw/common/models/quaternius/nature/common_tree/common_tree_4.bin
-@ raw/common/models/quaternius/nature/common_tree_4.clips.json
-8358a709be5ff0aa 2332b4785cbfd2e8 quaternius/nature/common_tree/common_tree_5.gltf
+@ raw/common/models/quaternius/nature/common_tree/common_tree_4.clips.json
+9a7e0fac776904b7 2d02b4ea7c965914 quaternius/nature/common_tree/common_tree_5.gltf
 @ raw/common/models/quaternius/nature/common_tree/common_tree_5.bin
-@ raw/common/models/quaternius/nature/common_tree_5.clips.json
-a9e387185950ba13 2871147e47288680 quaternius/nature/fern_1.gltf
+@ raw/common/models/quaternius/nature/common_tree/common_tree_5.clips.json
+4424fdf87e733d8e 2871147e47288680 quaternius/nature/fern_1.gltf
 @ raw/common/models/quaternius/nature/fern_1.bin
 @ raw/common/models/quaternius/nature/fern_1.clips.json
-fa566cc0d058da3f 8691eaefe21e5d3f quaternius/nature/flower_3_group.gltf
+f33ee470b3c92df6 8691eaefe21e5d3f quaternius/nature/flower_3_group.gltf
 @ raw/common/models/quaternius/nature/flower_3_group.bin
 @ raw/common/models/quaternius/nature/flower_3_group.clips.json
-0ba268f1edb85325 eadf2d355880ca33 quaternius/nature/flower_4_group.gltf
+610bccf73b7a1484 8c5b40b9852d731e quaternius/nature/flower_4_group.gltf
 @ raw/common/models/quaternius/nature/flower_4_group.bin
 @ raw/common/models/quaternius/nature/flower_4_group.clips.json
-e99c43211130dd8b aa9b4d4550171d19 quaternius/nature/grass_common_tall.gltf
+ef62e76172e26852 aa9b4d4550171d19 quaternius/nature/grass_common_tall.gltf
 @ raw/common/models/quaternius/nature/grass_common_tall.bin
 @ raw/common/models/quaternius/nature/grass_common_tall.clips.json
-2a91c4b3a7916f04 6dc9baff2e7407c3 quaternius/nature/pine_1.gltf
+3416c28fd389a7e3 74cf817b1a54f09f quaternius/nature/pine_1.gltf
 @ raw/common/models/quaternius/nature/pine_1.bin
 @ raw/common/models/quaternius/nature/pine_1.clips.json
-a1d16b1d3e9807a0 eb6a979ca4c545ec quaternius/nature/pine_3.gltf
+ea6a9c658280071c aff6bdc7e8ba2499 quaternius/nature/pine_3.gltf
 @ raw/common/models/quaternius/nature/pine_3.bin
 @ raw/common/models/quaternius/nature/pine_3.clips.json
-7b961a6e48b2f40f 6ca9bf701b36b2dd quaternius/nature/plant_1.gltf
+43b38bbfbd2606a6 6ca9bf701b36b2dd quaternius/nature/plant_1.gltf
 @ raw/common/models/quaternius/nature/plant_1.bin
 @ raw/common/models/quaternius/nature/plant_1.clips.json
-72ed58a05ce306b0 0bdf984716dc36e3 quaternius/nature/rock_medium_1.gltf
+acf2186d10b0fef1 0bdf984716dc36e3 quaternius/nature/rock_medium_1.gltf
 @ raw/common/models/quaternius/nature/rock_medium_1.bin
 @ raw/common/models/quaternius/nature/rock_medium_1.clips.json
-f96223ec1aa086d2 cd4e5ebc3325359c quaternius/nature/rock_medium_2.gltf
+9335aed9e8dfb3b3 cd4e5ebc3325359c quaternius/nature/rock_medium_2.gltf
 @ raw/common/models/quaternius/nature/rock_medium_2.bin
 @ raw/common/models/quaternius/nature/rock_medium_2.clips.json
-c804a1e3fc7137cf 0b981f70aa496213 quaternius/nature/rock_medium_3.gltf
+188c908d70fd5e1a 0b981f70aa496213 quaternius/nature/rock_medium_3.gltf
 @ raw/common/models/quaternius/nature/rock_medium_3.bin
 @ raw/common/models/quaternius/nature/rock_medium_3.clips.json
-83b59ab58f282bab 279ce8d00fb200e3 quaternius/outfits/female/female_peasant_arms.gltf
+dfc957b8349f4212 18bf1c7383affbaa quaternius/outfits/female/female_peasant_arms.gltf
 @ raw/common/models/quaternius/outfits/female/female_peasant_arms.bin
-@ raw/common/models/quaternius/outfits/female_peasant_arms.clips.json
-adbdac5eb1296db4 3aecafbd4cd2f13b quaternius/outfits/female/female_peasant_body.gltf
+@ raw/common/models/quaternius/outfits/female/female_peasant_arms.clips.json
+ac64af7c09b2e26d c26b1f801dbac361 quaternius/outfits/female/female_peasant_body.gltf
 @ raw/common/models/quaternius/outfits/female/female_peasant_body.bin
-@ raw/common/models/quaternius/outfits/female_peasant_body.clips.json
-f97e547fb8dc9d9a 605257ec36663cc0 quaternius/outfits/female/female_peasant_feet.gltf
+@ raw/common/models/quaternius/outfits/female/female_peasant_body.clips.json
+594078558c4bb473 9ccbdc26b8417802 quaternius/outfits/female/female_peasant_feet.gltf
 @ raw/common/models/quaternius/outfits/female/female_peasant_feet.bin
-@ raw/common/models/quaternius/outfits/female_peasant_feet.clips.json
-5598c8a2bedafa2e 430234d1b1413a92 quaternius/outfits/female/female_peasant_legs.gltf
+@ raw/common/models/quaternius/outfits/female/female_peasant_feet.clips.json
+f8ea692a59313fbb ee660f8626d90824 quaternius/outfits/female/female_peasant_legs.gltf
 @ raw/common/models/quaternius/outfits/female/female_peasant_legs.bin
-@ raw/common/models/quaternius/outfits/female_peasant_legs.clips.json
-bfd858f064887ba1 c3f6bc655cebff18 quaternius/outfits/female/female_ranger_acc_pauldrons.gltf
+@ raw/common/models/quaternius/outfits/female/female_peasant_legs.clips.json
+6b5432c4558467b0 53b85c556b249ccc quaternius/outfits/female/female_ranger_acc_pauldrons.gltf
 @ raw/common/models/quaternius/outfits/female/female_ranger_acc_pauldrons.bin
-@ raw/common/models/quaternius/outfits/female_ranger_acc_pauldrons.clips.json
-b9c71eacafd790a4 37895b0a6e0e6cd0 quaternius/outfits/female/female_ranger_arms.gltf
+@ raw/common/models/quaternius/outfits/female/female_ranger_acc_pauldrons.clips.json
+5b92797a1ac597a9 c7c78b370493fda7 quaternius/outfits/female/female_ranger_arms.gltf
 @ raw/common/models/quaternius/outfits/female/female_ranger_arms.bin
-@ raw/common/models/quaternius/outfits/female_ranger_arms.clips.json
-724b4ceffb42c221 de7d7715d7a69cd1 quaternius/outfits/female/female_ranger_body.gltf
+@ raw/common/models/quaternius/outfits/female/female_ranger_arms.clips.json
+4228304036a5f5d7 7103e680ffddb63d quaternius/outfits/female/female_ranger_body.gltf
 @ raw/common/models/quaternius/outfits/female/female_ranger_body.bin
-@ raw/common/models/quaternius/outfits/female_ranger_body.clips.json
-5d3acb43d424e184 0dc5293cc3162d33 quaternius/outfits/female/female_ranger_feet.gltf
+@ raw/common/models/quaternius/outfits/female/female_ranger_body.clips.json
+e8b4dbb1cf983975 489787c05ea308ab quaternius/outfits/female/female_ranger_feet.gltf
 @ raw/common/models/quaternius/outfits/female/female_ranger_feet.bin
-@ raw/common/models/quaternius/outfits/female_ranger_feet.clips.json
-95bf342db18ebc76 d2b25415758e167d quaternius/outfits/female/female_ranger_head_hood.gltf
+@ raw/common/models/quaternius/outfits/female/female_ranger_feet.clips.json
+45a3b805b43dc7a3 5225fe5632b5dba5 quaternius/outfits/female/female_ranger_head_hood.gltf
 @ raw/common/models/quaternius/outfits/female/female_ranger_head_hood.bin
-@ raw/common/models/quaternius/outfits/female_ranger_head_hood.clips.json
-7e3f35846c0c7fe5 97d421c634c5c3af quaternius/outfits/female/female_ranger_legs.gltf
+@ raw/common/models/quaternius/outfits/female/female_ranger_head_hood.clips.json
+3d514373ca885b38 6f6cb564f78c77c7 quaternius/outfits/female/female_ranger_legs.gltf
 @ raw/common/models/quaternius/outfits/female/female_ranger_legs.bin
-@ raw/common/models/quaternius/outfits/female_ranger_legs.clips.json
-f4bd58fbd0cb2231 382c34a3f6d2b22e quaternius/outfits/male/male_peasant_arms.gltf
+@ raw/common/models/quaternius/outfits/female/female_ranger_legs.clips.json
+3725f6b94a0b3f76 8c0b47b558432650 quaternius/outfits/male/male_peasant_arms.gltf
 @ raw/common/models/quaternius/outfits/male/male_peasant_arms.bin
-@ raw/common/models/quaternius/outfits/male_peasant_arms.clips.json
-3f40d738269a977c 46d713c75601011c quaternius/outfits/male/male_peasant_body.gltf
+@ raw/common/models/quaternius/outfits/male/male_peasant_arms.clips.json
+d590d5e171282849 13b28ef4f361fd71 quaternius/outfits/male/male_peasant_body.gltf
 @ raw/common/models/quaternius/outfits/male/male_peasant_body.bin
-@ raw/common/models/quaternius/outfits/male_peasant_body.clips.json
-42ce51464ae4ba54 43ec125f4708b75c quaternius/outfits/male/male_peasant_feet.gltf
+@ raw/common/models/quaternius/outfits/male/male_peasant_body.clips.json
+eab7a68aef7c4ab1 8f269bb25430136e quaternius/outfits/male/male_peasant_feet.gltf
 @ raw/common/models/quaternius/outfits/male/male_peasant_feet.bin
-@ raw/common/models/quaternius/outfits/male_peasant_feet.clips.json
-83547ce3b1fe020a aa215cf32dd6c1b1 quaternius/outfits/male/male_peasant_legs.gltf
+@ raw/common/models/quaternius/outfits/male/male_peasant_feet.clips.json
+91fcdea1b2f88723 d569b98a8892115f quaternius/outfits/male/male_peasant_legs.gltf
 @ raw/common/models/quaternius/outfits/male/male_peasant_legs.bin
-@ raw/common/models/quaternius/outfits/male_peasant_legs.clips.json
-78376bddb69a6311 706ce5e6ae60090d quaternius/outfits/male/male_ranger_acc_pauldron.gltf
+@ raw/common/models/quaternius/outfits/male/male_peasant_legs.clips.json
+9cc022901f4609bc 8b18c56697358f24 quaternius/outfits/male/male_ranger_acc_pauldron.gltf
 @ raw/common/models/quaternius/outfits/male/male_ranger_acc_pauldron.bin
-@ raw/common/models/quaternius/outfits/male_ranger_acc_pauldron.clips.json
-5652d72c5278b019 8035ded09bcdc96e quaternius/outfits/male/male_ranger_arms.gltf
+@ raw/common/models/quaternius/outfits/male/male_ranger_acc_pauldron.clips.json
+c1819520fe86e0b6 1fcca11be8e1839b quaternius/outfits/male/male_ranger_arms.gltf
 @ raw/common/models/quaternius/outfits/male/male_ranger_arms.bin
-@ raw/common/models/quaternius/outfits/male_ranger_arms.clips.json
-13a898fe9c6867dd 99922c3e922a4f0e quaternius/outfits/male/male_ranger_body.gltf
+@ raw/common/models/quaternius/outfits/male/male_ranger_arms.clips.json
+204f76097f419e3c 7b1aba1f4cccaaa6 quaternius/outfits/male/male_ranger_body.gltf
 @ raw/common/models/quaternius/outfits/male/male_ranger_body.bin
-@ raw/common/models/quaternius/outfits/male_ranger_body.clips.json
-805ae3dbd64cfff5 47c684c4b9a2ad3a quaternius/outfits/male/male_ranger_feet_boots.gltf
+@ raw/common/models/quaternius/outfits/male/male_ranger_body.clips.json
+dc2bc4d5bdd77c34 1611edc24305fe46 quaternius/outfits/male/male_ranger_feet_boots.gltf
 @ raw/common/models/quaternius/outfits/male/male_ranger_feet_boots.bin
-@ raw/common/models/quaternius/outfits/male_ranger_feet_boots.clips.json
-950b2fdab7c015c4 a6ccf28031def816 quaternius/outfits/male/male_ranger_head_hood.gltf
+@ raw/common/models/quaternius/outfits/male/male_ranger_feet_boots.clips.json
+b52e63834a5d02ad 6af3879be0ffb07e quaternius/outfits/male/male_ranger_head_hood.gltf
 @ raw/common/models/quaternius/outfits/male/male_ranger_head_hood.bin
-@ raw/common/models/quaternius/outfits/male_ranger_head_hood.clips.json
-03c799ce55c156d6 ca880861b830dbf3 quaternius/outfits/male/male_ranger_legs.gltf
+@ raw/common/models/quaternius/outfits/male/male_ranger_head_hood.clips.json
+f9acd828318731d7 a47e221f0bb26cf3 quaternius/outfits/male/male_ranger_legs.gltf
 @ raw/common/models/quaternius/outfits/male/male_ranger_legs.bin
-@ raw/common/models/quaternius/outfits/male_ranger_legs.clips.json
-93e0f713aca6df4b bf9592dbd76952a4 quaternius/props/banner_1.gltf
+@ raw/common/models/quaternius/outfits/male/male_ranger_legs.clips.json
+73e0014b7ea731f6 4ed8bff768dc0f48 quaternius/props/banner_1.gltf
 @ raw/common/models/quaternius/props/banner_1.bin
 @ raw/common/models/quaternius/props/banner_1.clips.json
-a050688f65575136 d595d1e1d7a57cae quaternius/props/barrel.gltf
+61c8c91023dd60b7 8bed22ca61a8b165 quaternius/props/barrel.gltf
 @ raw/common/models/quaternius/props/barrel.bin
 @ raw/common/models/quaternius/props/barrel.clips.json
-cc5f0a9ca382cc21 5f07c517b04fc9af quaternius/props/bench.gltf
+10bdca6aadd7c9cc a25b8082dd09734e quaternius/props/bench.gltf
 @ raw/common/models/quaternius/props/bench.bin
 @ raw/common/models/quaternius/props/bench.clips.json
-3437ddbc034a33fa 3d4cef7cfe33c8d9 quaternius/props/chest_wood.gltf
+74eef3775a5164c3 576a945e8b90283f quaternius/props/chest_wood.gltf
 @ raw/common/models/quaternius/props/chest_wood.bin
 @ raw/common/models/quaternius/props/chest_wood.clips.json
-0803a90e326317ad 5fd99cb09977c755 quaternius/props/coin.gltf
+a88b90e5a58d09a0 d2a3ceb553031522 quaternius/props/coin.gltf
 @ raw/common/models/quaternius/props/coin.bin
 @ raw/common/models/quaternius/props/coin.clips.json
-991cfba9f4645212 8bdc2f90c5899e1d quaternius/props/potion_1.gltf
+c3c573cac84ff37f f5818d1482996cd3 quaternius/props/potion_1.gltf
 @ raw/common/models/quaternius/props/potion_1.bin
 @ raw/common/models/quaternius/props/potion_1.clips.json
-b63345f0bca10e2c 7ac1d87af8a68d6c quaternius/scifi/enemy_quad_shell.gltf
+c2d6d5225f2a485d 9e53c60bfcd5d544 quaternius/scifi/enemy_quad_shell.gltf
 @ raw/common/models/quaternius/scifi/enemy_quad_shell.bin
 @ raw/common/models/quaternius/scifi/enemy_quad_shell.clips.json
-7146494a90291964 e3b8e0c75347c64b quaternius/scifi/enemy_trilobite.gltf
+d69f18045fce5a47 f97b8854a18ee93c quaternius/scifi/enemy_trilobite.gltf
 @ raw/common/models/quaternius/scifi/enemy_trilobite.bin
 @ raw/common/models/quaternius/scifi/enemy_trilobite.clips.json
-93595ab86bb05aad 54d0710e0ab0b4f9 quaternius/scifi/gun_pistol.gltf
+93647c839edff01c 4e65bdf6c13601ac quaternius/scifi/gun_pistol.gltf
 @ raw/common/models/quaternius/scifi/gun_pistol.bin
 @ raw/common/models/quaternius/scifi/gun_pistol.clips.json
-1a955299d29c5b8a 0670d8d76c007c0b quaternius/scifi/gun_rifle.gltf
+aa2f18f7c2c45c2f 5fef0304b00448e6 quaternius/scifi/gun_rifle.gltf
 @ raw/common/models/quaternius/scifi/gun_rifle.bin
 @ raw/common/models/quaternius/scifi/gun_rifle.clips.json
-a2a68164165cc2a5 4cbb0b85b08a7de6 quaternius/scifi/gun_sniper.gltf
+64fcebc42ecf4744 72d7cbf8108f543e quaternius/scifi/gun_sniper.gltf
 @ raw/common/models/quaternius/scifi/gun_sniper.bin
 @ raw/common/models/quaternius/scifi/gun_sniper.clips.json
-565d86b03fa86637 ad04851c30508bce quaternius/village/prop_wagon.gltf
+a8fc2f1b05a9ff18 9ca00c2b8e5e8e5f quaternius/village/prop_wagon.gltf
 @ raw/common/models/quaternius/village/prop_wagon.bin
 @ raw/common/models/quaternius/village/prop_wagon.clips.json
-51613501d1ee2425 3aa845f9246d52d0 quaternius/village/prop_wooden_fence_extension1.gltf
+8e33f632f9989cda 9ec43f333690303c quaternius/village/prop_wooden_fence_extension1.gltf
 @ raw/common/models/quaternius/village/prop_wooden_fence_extension1.bin
 @ raw/common/models/quaternius/village/prop_wooden_fence_extension1.clips.json
-3e92095c5a3f4173 0cf3bdeaf2182317 quaternius/village/prop_wooden_fence_single.gltf
+2609e77bff46fbbc 10706fc10cf7d4cf quaternius/village/prop_wooden_fence_single.gltf
 @ raw/common/models/quaternius/village/prop_wooden_fence_single.bin
 @ raw/common/models/quaternius/village/prop_wooden_fence_single.clips.json

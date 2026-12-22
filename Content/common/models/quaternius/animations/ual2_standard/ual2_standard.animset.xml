@@ -2,7 +2,7 @@
 	<clip name="a_tpose" path="common/animation/imported/a_tpose_9d9fa85e827efe2f.animclip" />
 	<clip name="chest_open" path="common/animation/imported/chest_open_55a415a69c0fb485.animclip" />
 	<clip name="climbup_1m" path="common/animation/imported/climbup_1m_927f795bee946d03.animclip" />
-	<clip name="consume" path="common/animation/imported/consume_e0307780a475bbb2.animclip" />
+	<clip name="consume" path="common/animation/imported/consume_7606c99cd7782078.animclip" />
 	<clip name="farm_harvest" path="common/animation/imported/farm_harvest_75373603eacf0a13.animclip" />
 	<clip name="farm_plantseed" path="common/animation/imported/farm_plantseed_141146a8cc2a1b85.animclip" />
 	<clip name="farm_watering" path="common/animation/imported/farm_watering_f535a72a137bdb44.animclip" />
@@ -12,7 +12,7 @@
 	<clip name="idle_no_loop" path="common/animation/imported/idle_no_loop_23a2b8f9bdcf94bc.animclip" />
 	<clip name="idle_rail_call" path="common/animation/imported/idle_rail_call_bb3a73116fdd9e95.animclip" />
 	<clip name="idle_rail_loop" path="common/animation/imported/idle_rail_loop_f6b8d259c0ba3d72.animclip" />
-	<clip name="idle_shield_break" path="common/animation/imported/idle_shield_break_03719b1251819214.animclip" />
+	<clip name="idle_shield_break" path="common/animation/imported/idle_shield_break_99bba282bb985f92.animclip" />
 	<clip name="idle_shield_loop" path="common/animation/imported/idle_shield_loop_8672c2f78d022e0c.animclip" />
 	<clip name="idle_talkingphone_loop"
 	      path="common/animation/imported/idle_talkingphone_loop_6d14baa606457a6c.animclip" />
@@ -33,7 +33,7 @@
 	<clip name="sword_heavy_combo" path="common/animation/imported/sword_heavy_combo_f813d94160350af1.animclip" />
 	<clip name="sword_regular_a" path="common/animation/imported/sword_regular_a_65852c84bafad06f.animclip" />
 	<clip name="sword_regular_a_rec" path="common/animation/imported/sword_regular_a_rec_1303fa5e9a2f59a1.animclip" />
-	<clip name="sword_regular_b" path="common/animation/imported/sword_regular_b_be43986d6b7874e1.animclip" />
+	<clip name="sword_regular_b" path="common/animation/imported/sword_regular_b_6dba5c10bf9a1dde.animclip" />
 	<clip name="sword_regular_b_rec" path="common/animation/imported/sword_regular_b_rec_7375447f3f3a7989.animclip" />
 	<clip name="sword_regular_c" path="common/animation/imported/sword_regular_c_da162205c09d5f17.animclip" />
 	<clip name="sword_regular_combo" path="common/animation/imported/sword_regular_combo_fe58f1c590f9f4ca.animclip" />

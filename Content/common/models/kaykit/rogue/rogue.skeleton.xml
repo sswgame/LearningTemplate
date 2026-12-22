@@ -7,7 +7,7 @@
 	<_listAttachment>
 		<SkeletonAttachment _name="Knife_Offhand" _meshPath="guid:f1f981e8b0f8dd6ce4e8844233fa5a12" _parentBone="handslot.l">
 			<_localTransform _translation="0,-1.5651718e-05,-4.0221924e-09"
-			                 _rotation="-2.7617433e-14,1.9698372e-07,-1.4007344e-07,1"
+			                 _rotation="-2.7617435e-14,1.9698372e-07,-1.4007344e-07,1"
 			                 _scale="1,1,1" />
 		</SkeletonAttachment>
 		<SkeletonAttachment _name="1H_Crossbow" _meshPath="guid:6571b20780cbe989a1d9b1913e58cdda" _parentBone="handslot.r">
