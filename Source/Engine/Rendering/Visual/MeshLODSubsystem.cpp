@@ -87,8 +87,10 @@ namespace sw
         , _copyGeneration{ 0 }
         , _copyReloadEpoch{ 0 }
         , _skinnedSlotCount{ 0 }
+        , _viewCutSerial{ 0 }
         , _forcedLOD{ kPickByScreenError }
         , _bGPUSelectionActive{ SW_FALSE }
+        , _bViewCutRequested{ SW_FALSE }
         , _job{ "MeshLODSubsystem", &MeshLODSubsystem::runPickJob }
     {
     }
@@ -106,6 +108,13 @@ namespace sw
     void MeshLODSubsystem::clearPendingView()
     {
         _views._pendingView.reset();
+    }
+
+    void MeshLODSubsystem::selectForViewCut()
+    {
+        _bViewCutRequested = SW_TRUE;
+        ++_viewCutSerial;
+        update( GameSeconds{} ); // 모든 칸이 새 칸처럼 게임 스레드에서 바로 고르고 적용된다
     }
 
     uint32 MeshLODSubsystem::selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD )
@@ -213,7 +222,9 @@ namespace sw
         _job.launch( [this, bGPUPicks]( PickInput& inoutInput, PickOutput& inoutOutput )
         {
             // GPU 가 고르던 것을 CPU 가 넘겨받거나(빌더가 이번 빌드부터 컴포넌트 단계를 그린다) 고정 단계가 바뀌면 컴포넌트 단계가 묵었다. 모든 칸을 이 프레임에 고른다.
-            const bool bPickAll   = ( inoutInput._bGPUPicks == SW_TRUE && bGPUPicks == SW_FALSE ) || inoutInput._forcedLOD != _forcedLOD;
+            const bool bPickAll   = ( inoutInput._bGPUPicks == SW_TRUE && bGPUPicks == SW_FALSE ) || inoutInput._forcedLOD != _forcedLOD || _bViewCutRequested == SW_TRUE;
+            inoutInput._bViewCut  = _bViewCutRequested;
+            _bViewCutRequested    = SW_FALSE;
             inoutInput._bGPUPicks = bGPUPicks;
             inoutInput._forcedLOD = _forcedLOD;
             inoutInput._views     = _views;
@@ -429,7 +440,7 @@ namespace sw
             const bool          bNothingToFit = pick._lodIndex == kKeepLOD || copy._levels._listError.empty();
             if ( bNothingToFit || MeshLODSubsystemInternal::usesSkinBudget( copy ) == false )
                 continue;
-            listCandidate.push_back( SkinBudgetCandidate{ &copy._levels, pick._allowedError, copy._lodIndex, pick._lodIndex, slot } );
+            listCandidate.push_back( SkinBudgetCandidate{ &copy._levels, pick._allowedError, input.getHistoryLOD( copy ), pick._lodIndex, slot } );
             listPickSlot.push_back( slot );
         }
         if ( listCandidate.empty() )
@@ -521,6 +532,6 @@ namespace sw
         const optional<float32> allowedError = computeAllowedError( input._views, copy._center, copy._radius, copy._worldScale );
         if ( allowedError.has_value() == false )
             return LODPick{};
-        return LODPick{ selectNextLOD( copy._levels, *allowedError, copy._lodIndex ), *allowedError };
+        return LODPick{ selectNextLOD( copy._levels, *allowedError, input.getHistoryLOD( copy ) ), *allowedError };
     }
 } // namespace sw

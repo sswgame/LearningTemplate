@@ -408,6 +408,7 @@ namespace sw
         , _bPartsStripped{ SW_FALSE }
         , _bSelectionSet{ SW_FALSE }
         , _bBodyPoseCaptured{ SW_FALSE }
+        , _bSeenInFirstPerson{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _surface{}
         , _surfaceBinding{}
@@ -765,6 +766,32 @@ namespace sw
             return;
         _listHiddenSlot = listSlot;
         requestApplyVisibility();
+    }
+
+    void CharacterAppearanceComponent::onFirstPersonViewChanged( bool bFirstPerson )
+    {
+        const uint8 firstPersonFlag = bFirstPerson ? SW_TRUE : SW_FALSE;
+        if ( _bSeenInFirstPerson == firstPersonFlag )
+            return;
+        _bSeenInFirstPerson = firstPersonFlag;
+        requestApplyVisibility();
+    }
+
+    uint32 CharacterAppearanceComponent::countPartsHiddenFromMainView() const
+    {
+        GameObjectManager* pManager = findMutableManager();
+        uint32             count    = 0;
+        for ( const SpawnedPart& spawned : _listSpawnedPart )
+        {
+            bool bHidden = false;
+            if ( pManager != nullptr )
+            {
+                forEachPartMesh( *pManager, spawned, [&bHidden]( const MeshComponent& mesh, const hashed_string& /*source*/ )
+                { bHidden = bHidden || mesh.isHiddenFromMainView(); } );
+            }
+            count += bHidden ? 1u : 0u;
+        }
+        return count;
     }
 
     void CharacterAppearanceComponent::requestApplyVisibility()
@@ -1616,18 +1643,27 @@ namespace sw
 
     void CharacterAppearanceComponent::applyVisibility( GameObjectManager& manager )
     {
-        using Internal          = CharacterAppearanceComponentInternal;
-        GameObject& ownerObject = getOwner();
-        Internal::forEachMesh( ownerObject, [this]( MeshComponent& mesh )
-        { mesh.setVisible( _bPartsVisible ); } );
+        using Internal           = CharacterAppearanceComponentInternal;
+        GameObject& ownerObject  = getOwner();
+        const bool  bFirstPerson = _bSeenInFirstPerson == SW_TRUE;
+        Internal::forEachMesh( ownerObject, [this, bFirstPerson]( MeshComponent& mesh )
+        {
+            mesh.setVisible( _bPartsVisible );
+            mesh.setFirstPersonView( bFirstPerson ); // 조립이 새로 붙인 구간 컴포넌트도 지금 시점을 따른다
+        } );
         for ( SpawnedPart& spawned : _listSpawnedPart )
         {
             // 숨기는 칸의 부품은 몸이 보여도 숨긴다(1인칭의 머리 · 손 무기).
-            const hashed_string& owner    = _state.getResolved()._listPart[spawned._partIndex]._owner;
-            const bool           bVisible = _bPartsVisible && ( owner.empty() || VectorUtil::contains( _listHiddenSlot, owner ) == false );
-            const bool           bDrawn   = bVisible && isAwaitingFit( spawned ) == false;
-            forEachPartMesh( manager, spawned, [bDrawn]( MeshComponent& mesh, const hashed_string& /*source*/ )
-            { mesh.setVisible( bDrawn ); } );
+            const hashed_string& owner        = _state.getResolved()._listPart[spawned._partIndex]._owner;
+            const bool           bVisible     = _bPartsVisible && ( owner.empty() || VectorUtil::contains( _listHiddenSlot, owner ) == false );
+            const bool           bDrawn       = bVisible && isAwaitingFit( spawned ) == false;
+            const bool           bOwnerHidden = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listFirstPersonHiddenSlot, owner );
+            forEachPartMesh( manager, spawned, [bDrawn, bFirstPerson, bOwnerHidden]( MeshComponent& mesh, const hashed_string& /*source*/ )
+            {
+                mesh.setVisible( bDrawn );
+                mesh.setFirstPersonView( bFirstPerson );
+                mesh.setHiddenFromMainView( bOwnerHidden );
+            } );
             // 숨긴 동안 그 리그는 그리지 않는 유닛이라 쉬었을 수 있다 — 다시 보이는 순간 옛 입자 자리에서 튀지 않게 지금 포즈에서 다시 시작한다.
             if ( bVisible && spawned._bShown == SW_FALSE )
                 restartPartDynamics( manager, spawned );
