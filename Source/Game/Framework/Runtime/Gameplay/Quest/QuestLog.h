@@ -47,7 +47,9 @@ namespace sw
         AlreadyActive,
         AlreadyDone, ///< 반복할 수 없는데 이미 끝냈다
         RequirementMissing,
-        LevelTooLow
+        LevelTooLow,
+        RetryPending,  ///< 실패했고 재도전 대기 시간이 남았다
+        RetryForbidden ///< 실패했고 재도전할 수 없는 퀘스트다
     };
 
     /** @brief 진행 중이거나 끝난 퀘스트 하나입니다. 리플렉션 구조체 — 일지의 상태 칸(`vector`)이 원소로 싣는다. */
@@ -66,6 +68,12 @@ namespace sw
         float32 _stageTime{ 0.0f };
         PROPERTY( Min = 0 )
         int32 _completedCount{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _failedCount{ 0 }; ///< 규칙대로 실패한 횟수. 데이터가 바뀌어 읽기에서 실패로 둔 것은 세지 않는다(재도전 정책이 걸리지 않는다)
+        PROPERTY( Min = 0 )
+        float32 _retryWait{ 0.0f }; ///< 재도전까지 남은 초
+        PROPERTY()
+        hashed_string _checkpointStageID{}; ///< 마지막으로 들어선 `checkpoint` 단계
         PROPERTY()
         QuestStatus _status{ QuestStatus::NotStarted };
         PROPERTY( Min = 0, Max = 1 )
@@ -136,8 +144,12 @@ namespace sw
         /** @brief 실패시킵니다. 호위 대상이 죽었을 때 등에 씁니다. */
         [[nodiscard]] bool fail( const hashed_string& questID );
         [[nodiscard]] bool abandon( const hashed_string& questID );
-        /** @brief 시간 제한을 셉니다. */
+        /** @brief 시간 제한과 재도전 대기를 셉니다. `advanceTime` 뒤 제한을 넘긴 것이 있으면 `failExpired` 를 부르는 것과 같다. */
         void update( float32 deltaTime );
+        /** @brief 시간만 셉니다(일지 자기 상태만 바꾼다). 단계 시간 제한을 넘긴 진행이 있으면 true 입니다 — `failExpired` 가 실패시킨다. */
+        [[nodiscard]] bool advanceTime( float32 deltaTime );
+        /** @brief 제한 시간을 넘긴 진행을 실패시킵니다. `<Failure>` 동작이 남의 오브젝트를 쓰므로 틱에서는 틱 뒤에 부른다. */
+        void failExpired();
 
         QuestStatus          getStatus( const hashed_string& questID ) const;
         const QuestProgress* findProgress( const hashed_string& questID ) const;
@@ -172,6 +184,10 @@ namespace sw
         const QuestStage* findStageOf( const QuestProgress& progress ) const;
         /** @brief 퀘스트 @p questID 를 단계 @p stageID 로 넘깁니다. 진행은 id 로 찾는다(보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 진행 참조가 무효가 된다). */
         void enterStage( hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
+        /** @brief 진행 중인 @p questID 를 규칙대로 실패시키고 `<Failure>` 동작을 부릅니다(`fail` · 시간 초과 · 실패 단계 · 끊긴 데이터의 한 길). 동작이 진행 목록을 키울 수 있어 id 로 받는다. */
+        void markFailed( hashed_string questID );
+        /** @brief 단계 보상 · 실패의 동작을 부릅니다. */
+        void invokeActions( const QuestReward& reward, const hashed_string& questID, const hashed_string& stageID );
         /** @brief 읽은 진행을 지금 데이터의 단계에 맞춥니다. 목표 표를 그 개수만큼 인덱스로 읽는 코드가 믿는 조건입니다. */
         static void reconcileWithDefinition( QuestProgress& inoutProgress, const QuestDef& quest );
         /** @brief 지금 단계의 필수 목표를 다 했으면 갈래 고르기를 기다리거나 다음 단계로 넘깁니다. @p depth 는 이어 넘어간 단계 수입니다(`kMaxChainedStages`). */

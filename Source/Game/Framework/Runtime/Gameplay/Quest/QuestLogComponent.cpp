@@ -10,13 +10,16 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -49,13 +52,38 @@ namespace sw
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 일지를 다시 비우지 않는다
         _catalog.bindLive( catalog );
         _questLog.emplace( catalog );
-        return _restore.open( *this );
+        const GameStateInitResult result = _restore.open( *this );
+        bindActionContext( *_questLog, findManager(), getOwner().getComponent<ReputationComponent>() ); // 첫 틱 전에 디렉터가 퀘스트를 시작해도 보상 동작이 세계를 본다
+        return result;
     }
 
     void QuestLogComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         _catalog.deferRelinkWhenStale<&QuestLogComponent::relinkCatalog>( context, *this );
+        if ( _restore.isOpen() == false )
+            return;
+        bindActionContext( *_questLog, findManager(), getOwner().getComponent<ReputationComponent>() );
+        // 실패 동작은 남의 오브젝트(플래그 · 평판)를 쓰므로 제한을 넘긴 것이 있을 때만 틱 뒤로 미룬다
+        if ( _questLog->advanceTime( context.getDeltaTime().count() ) )
+        {
+            context.deferPostTickOnComponent( *this, []( QuestLogComponent& self )
+            { self.requireQuestLog().failExpired(); } );
+        }
+    }
+
+    void QuestLogComponent::bindActionContext( QuestLog& log, const GameObjectManager* pManager, ReputationComponent* pReputation )
+    {
+        GameplayContext           world;
+        GameStateComponent* const pState = GameStateComponent::findOpen( pManager );
+        if ( pState != nullptr )
+        {
+            world.set<GameFlagsSlot>( &pState->getFlags() );
+            world.set<GameFlagsWriteSlot>( &pState->getFlags() );
+        }
+        if ( pReputation != nullptr && pReputation->isOpen() )
+            world.set<ReputationSlot>( &pReputation->requireReputation() );
+        log.setActionContext( world );
     }
 
     void QuestLogComponent::relinkCatalog()

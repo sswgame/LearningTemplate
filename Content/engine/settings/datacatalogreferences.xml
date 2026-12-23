@@ -28,6 +28,8 @@
 	<Catalog root="QuestCatalog">
 		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
 		<Reference owner="Quest/Stage/Branch" attribute="next" target="Stage" inEntry="true"/>
+		<Reference owner="Quest" attribute="requires" target="Quest"/>
+		<Reference owner="Quest" attribute="requiresFailed" target="Quest"/>
 	</Catalog>
 	<Catalog root="SkillTreeCatalog">
 		<Reference owner="Tree/Skill" attribute="requires" target="Skill" inEntry="true" named="true"/>
