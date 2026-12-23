@@ -7990,7 +7990,8 @@
         "Source/Editor/Panels/Animation",
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
         "Source/Game/Framework/Plugin/Editor/MeshModifiers",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp"
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp",
+        "Source/Game/Framework/Runtime/Gameplay/Vehicle"
       ],
       "hint": "게임 차선 · 리듬 레인 · 프로파일러 · 시퀀서 타임라인의 줄, GPU SIMD lane(셰이더 · float4 칸 채우기) · 외부 상수만 — 틱 실행 자리는 메인 스레드 · 병렬(runMain · runOnAnyThread, TickMode), 워커 몫은 chunk"
     },
@@ -8002,7 +8003,8 @@
         "Source/Editor/Panels/Animation",
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
         "Source/Game/Framework/Plugin/Editor/MeshModifiers",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp"
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp",
+        "Source/Game/Framework/Runtime/Gameplay/Vehicle"
       ],
       "hint": "게임 차선 · 리듬 레인 · 프로파일러 · 시퀀서 타임라인의 줄, GPU SIMD lane(셰이더 · float4 칸 채우기) · 외부 상수만 — 틱 실행 자리는 메인 스레드 · 병렬(runMain · runOnAnyThread, TickMode), 워커 몫은 chunk"
     },

@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartAIDriver.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/OrientationUtil.h"
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 
@@ -28,11 +27,8 @@ namespace sw
         const float32 cornerRatio = _settings._cornerAngle > 0.0f ? MathUtil::clamp( corner / _settings._cornerAngle, -1.0f, 1.0f ) : 0.0f;
         const float32 lineOffset  = cornerRatio * _settings._racingLine * track.getWidth() * 0.5f;
 
-        const float3  aim    = track.sample( trackDistance + lookAhead ).makePoint( lineOffset );
-        const float3& here   = motor.getPosition();
-        const float32 aimYaw = OrientationUtil::computeYaw( aim - here );
-        const float32 error  = MathUtil::wrapAngle( aimYaw - motor.getYaw() );
-        input._steer         = MathUtil::clamp( error * _settings._steerGain, -1.0f, 1.0f );
+        const float3 aim = track.sample( trackDistance + lookAhead ).makePoint( lineOffset );
+        input._steer     = KinematicVehicleMotor::computeSteerToward( motor.getPosition(), motor.getYaw(), aim, _settings._steerGain );
 
         // 2) 페달: 아주 급한 곡선에서만 늦춘다.
         const float32 absCorner = MathUtil::abs( corner );

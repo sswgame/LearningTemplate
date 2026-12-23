@@ -96,6 +96,7 @@ namespace sw
         , _boostIndex{}
         , _jumpIndex{}
         , _lastInput{}
+        , _autoInput{}
         , _driveModifier{}
         , _bUsePhysicsGround{ SW_TRUE }
         , _bReady{ SW_FALSE }
@@ -261,7 +262,7 @@ namespace sw
                 _motor.setPosition( pRoot->getWorldPosition() );
         }
         const ControlIntent         intent = pPawn != nullptr ? pPawn->getIntent() : ControlIntent{};
-        const KinematicVehicleInput input  = toVehicleInput( intent, _motor.getYaw(), _driftIndex, _boostIndex, _jumpIndex );
+        const KinematicVehicleInput input  = _autoInput.has_value() ? *_autoInput : toVehicleInput( intent, _motor.getYaw(), _driftIndex, _boostIndex, _jumpIndex );
         _ground._probeTop                  = _motor.getPosition()._y + Internal::kProbeAbove;
         _lastInput                         = input;
         KinematicVehicleInput driven       = input;

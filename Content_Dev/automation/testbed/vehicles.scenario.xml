@@ -2,9 +2,10 @@
 <!--
   차 둘 — 물리 차(RigidBody + WheeledVehicle + WheeledVehicleDrive)와 키네마틱 차(바디 없는 차)(KinematicVehicle)를 의도로 몬다. 같은 의도(가고 싶은 월드 방향)가 두 차 모두에서 가속 · 조향 · 감속이 되는지 값으로 본다.
   물리 차는 떨어져 네 바퀴가 닿은 뒤에 몬다. 값: 앞 속도(Vehicle.ForwardSpeed), 닿은 바퀴(Vehicle.GroundedWheels), 자리(Object.X · Object.Z).
+  통행 차(TrafficVehicle)는 차로 · 신호 · 앞차 · 멀 때의 단순 진행을 값(Traffic.*)으로 본다.
   실행: ctest -R Scenario.game.testbed.vehicles
 -->
-<Scenario name="game.testbed.vehicles" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.vehicles" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/maps/vehicles.scene.xml"/>
 	<!-- 물리 차: 서스펜션에 내려앉는다 -->
 	<WaitUntil watch="Vehicle.GroundedWheels" target="Car" equals="4" timeoutFrames="180"/>
@@ -56,5 +57,14 @@
 	<Intent pawn="Car" move="0,1" frames="120"/>
 	<AdvanceSimulation frames="100"/>
 	<Expect watch="Vehicle.ForwardSpeed" target="Car" near="0" tolerance="1"/>
+	<!-- 통행: 가까운 차는 운동학 차로 순환로를 돌고, 먼 차는 거리만 진행한다. 늘 빨간 정지선 앞에 두 대가 줄 선다(앞차 z=9, 뒷차 z=3) -->
+	<Expect watch="Traffic.Far" target="TrafficLoop" equals="0"/>
+	<Expect watch="Traffic.Far" target="TrafficFar" equals="1"/>
+	<WaitUntil watch="Traffic.LaneCount" target="TrafficFar" atLeast="2" timeoutFrames="600"/>
+	<WaitUntil watch="Traffic.LaneCount" target="TrafficLoop" atLeast="2" timeoutFrames="2400"/>
+	<Expect watch="Traffic.Light" target="LaneStop" equals="2"/>
+	<WaitUntil watch="Traffic.Speed" target="TrafficFollow" atMost="0.3" timeoutFrames="600"/>
+	<Expect watch="Object.Z" target="TrafficLead" near="9" tolerance="1.5"/>
+	<Expect watch="Object.Z" target="TrafficFollow" near="3" tolerance="1.5"/>
 	<Pass/>
 </Scenario>

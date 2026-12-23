@@ -333,5 +333,164 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 통행: 차로 = 스플라인 + 다음 차로. 순환로(신호 하나) · 늘 빨간 정지선(줄서기) · 카메라에서 먼 차로(거리만 진행) -->
+		<entity id="20" name="LaneStraight">
+			<GameObject _schemaVersion="0" _name="LaneStraight" _bActive="true">
+				<_listComponent>
+					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
+						<_listControlPoint>
+							<item>-60,0,-10</item>
+							<item>-60,0,20</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
+						<_listNext>
+							<item>21</item>
+						</_listNext>
+						<_signal _greenTime="4" _yellowTime="1" _redTime="4" _offset="5" />
+					</TrafficLaneComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="21" name="LaneReturn">
+			<GameObject _schemaVersion="0" _name="LaneReturn" _bActive="true">
+				<_listComponent>
+					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="CatmullRom" _bClosed="false">
+						<_listControlPoint>
+							<item>-60,0,20</item>
+							<item>-58,0,26</item>
+							<item>-52,0,29</item>
+							<item>-46,0,26</item>
+							<item>-44,0,20</item>
+							<item>-44,0,-10</item>
+							<item>-46,0,-16</item>
+							<item>-52,0,-19</item>
+							<item>-58,0,-16</item>
+							<item>-60,0,-10</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
+						<_listNext>
+							<item>20</item>
+						</_listNext>
+					</TrafficLaneComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="22" name="LaneStop">
+			<GameObject _schemaVersion="0" _name="LaneStop" _bActive="true">
+				<_listComponent>
+					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
+						<_listControlPoint>
+							<item>-72,0,-10</item>
+							<item>-72,0,10</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
+						<_listNext>
+							<item>20</item>
+						</_listNext>
+						<_signal _greenTime="1" _yellowTime="0" _redTime="100000" _offset="2" />
+					</TrafficLaneComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="23" name="LaneFar">
+			<GameObject _schemaVersion="0" _name="LaneFar" _bActive="true">
+				<_listComponent>
+					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
+						<_listControlPoint>
+							<item>150,0,-10</item>
+							<item>150,0,10</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
+						<_listNext>
+							<item>23</item>
+						</_listNext>
+					</TrafficLaneComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="24" name="TrafficLoop">
+			<GameObject _schemaVersion="0" _name="TrafficLoop" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="72623859790382856" _localPosition="-60,0,-10" />
+					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
+					                           _bUsePhysicsGround="true" />
+					<TrafficVehicleComponent _localID="6148914691236517205" _lane="20" _distance="0" _desiredSpeed="6" _nearDistance="300" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="25" name="TrafficLead">
+			<GameObject _schemaVersion="0" _name="TrafficLead" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="72623859790382856" _localPosition="-72,0,-2" />
+					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
+					                           _bUsePhysicsGround="true" />
+					<TrafficVehicleComponent _localID="6148914691236517205" _lane="22" _distance="8" _desiredSpeed="6" _nearDistance="300" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="26" name="TrafficFollow">
+			<GameObject _schemaVersion="0" _name="TrafficFollow" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="72623859790382856" _localPosition="-72,0,-10" />
+					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
+					                           _bUsePhysicsGround="true" />
+					<TrafficVehicleComponent _localID="6148914691236517205" _lane="22" _distance="0" _desiredSpeed="6" _nearDistance="300" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="27" name="TrafficFar">
+			<GameObject _schemaVersion="0" _name="TrafficFar" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="72623859790382856" _localPosition="150,0,-10" />
+					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
+					                           _bUsePhysicsGround="true" />
+					<TrafficVehicleComponent _localID="6148914691236517205" _lane="23" _distance="0" _desiredSpeed="6" _nearDistance="60" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

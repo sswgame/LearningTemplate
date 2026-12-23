@@ -8,6 +8,8 @@
 
 using namespace sw;
 
+SW_TEST_FILE_BEGIN( TestVehicleDamageSummary )
+
 SW_TEST_CASE( VehiclePartTest, DamageThresholdsGiveStages )
 {
     SW_EXPECT_TRUE( computeVehiclePartStage( 0.0f, 30.0f, 80.0f ) == VehiclePartStage::Intact );
@@ -32,3 +34,5 @@ SW_TEST_CASE( VehiclePartTest, DamageLowersDrivingButNotBraking )
     modifier.apply( brake, steer, 5.0f );
     SW_EXPECT_NEAR( brake, -1.0f, 1.0e-5f );
 }
+
+SW_TEST_FILE_END()
