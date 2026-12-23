@@ -22,6 +22,8 @@ namespace sw
         {
             /** @brief 이 스레드가 지금 태스크로 잡을 실행 중이면 그 실행 칸 번호, 아니면 -1 입니다(잡 안에서 스텝을 기다릴 때 자기 칸을 건너뛴다). */
             static thread_local int32 t_executingSlot;
+            /** @brief `CreateJobs` 가 한 번에 큐에 넣는 잡 수입니다(스택 배열 크기). */
+            static constexpr JPH::uint32 kQueueBatchCount = 64;
         };
         thread_local int32 JoltJobManagerInternal::t_executingSlot{ constant::invalid_index::kInt32 };
     } // namespace
@@ -69,6 +71,34 @@ namespace sw
 
     JPH::JobHandle JoltJobManager::CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount )
     {
+        // 핸들이 참조 하나를 가진다. 의존이 없으면 바로 큐에 넣는다.
+        JobHandle handle{ allocateJob( pJobName, color, jobFunction, dependencyCount ) };
+        if ( dependencyCount == 0 )
+            QueueJob( handle.GetPtr() );
+        return handle;
+    }
+
+    void JoltJobManager::CreateJobs( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JobHandle* pOutHandle, JPH::uint32 jobCount,
+                                     JPH::uint32 dependencyCount )
+    {
+        Job*        arrJob[JoltJobManagerInternal::kQueueBatchCount];
+        JPH::uint32 batchCount = 0;
+        for ( JPH::uint32 jobIndex = 0; jobIndex < jobCount; ++jobIndex )
+        {
+            arrJob[batchCount]   = allocateJob( pJobName, color, jobFunction, dependencyCount );
+            pOutHandle[jobIndex] = JobHandle{ arrJob[batchCount] };
+            ++batchCount;
+            if ( batchCount == JoltJobManagerInternal::kQueueBatchCount || jobIndex + 1 == jobCount )
+            {
+                if ( dependencyCount == 0 )
+                    QueueJobs( arrJob, batchCount );
+                batchCount = 0;
+            }
+        }
+    }
+
+    JPH::JobSystem::Job* JoltJobManager::allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount )
+    {
         // 잡 슬롯이 다 찼으면 다른 스레드가 잡을 끝내 슬롯을 돌려줄 때까지 양보하며 다시 확인한다(Jolt JobSystemThreadPool 과 같은 처리).
         JPH::uint32 index = JPH::FixedSizeFreeList<Job>::cInvalidObjectIndex;
         for ( ;; )
@@ -78,13 +108,7 @@ namespace sw
                 break;
             ThreadUtil::yield();
         }
-        Job* pJob = &_jobs.Get( index );
-
-        // 핸들이 참조 하나를 가진다. 의존이 없으면 바로 큐에 넣는다.
-        JobHandle handle{ pJob };
-        if ( dependencyCount == 0 )
-            QueueJob( pJob );
-        return handle;
+        return &_jobs.Get( index );
     }
 
     void JoltJobManager::QueueJob( Job* pJob )

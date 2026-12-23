@@ -211,13 +211,13 @@ namespace sw::editor
                 pColors[ImGuiCol_HeaderActive]  = EditorThemeInternal::stepTone( headerBg, 0.45f );
 
                 // 탭 & 도킹
-                pColors[ImGuiCol_Tab]                = EditorThemeInternal::adjustBrightness( winBg, 0.95f, 1.0f );
-                pColors[ImGuiCol_TabHovered]         = EditorThemeInternal::stepTone( panBg, 0.3f );
-                pColors[ImGuiCol_TabActive]          = EditorThemeInternal::toImVec4( panBg, 1.0f );
-                pColors[ImGuiCol_TabUnfocused]       = EditorThemeInternal::adjustBrightness( winBg, 0.80f, 1.0f );
-                pColors[ImGuiCol_TabUnfocusedActive] = EditorThemeInternal::adjustBrightness( panBg, 0.90f, 1.0f );
-                pColors[ImGuiCol_DockingPreview]     = EditorThemeInternal::toImVec4( accent, 0.45f );
-                pColors[ImGuiCol_DockingEmptyBg]     = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) );
+                pColors[ImGuiCol_Tab]               = EditorThemeInternal::adjustBrightness( winBg, 0.95f, 1.0f );
+                pColors[ImGuiCol_TabHovered]        = EditorThemeInternal::stepTone( panBg, 0.3f );
+                pColors[ImGuiCol_TabSelected]       = EditorThemeInternal::toImVec4( panBg, 1.0f );
+                pColors[ImGuiCol_TabDimmed]         = EditorThemeInternal::adjustBrightness( winBg, 0.80f, 1.0f );
+                pColors[ImGuiCol_TabDimmedSelected] = EditorThemeInternal::adjustBrightness( panBg, 0.90f, 1.0f );
+                pColors[ImGuiCol_DockingPreview]    = EditorThemeInternal::toImVec4( accent, 0.45f );
+                pColors[ImGuiCol_DockingEmptyBg]    = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) );
 
                 // 구분선 & 기타
                 pColors[ImGuiCol_Separator]         = EditorThemeInternal::toImVec4( border, 0.85f );

@@ -44,6 +44,8 @@ namespace sw
 
         int32     GetMaxConcurrency() const override;
         JobHandle CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount ) override;
+        /** @brief 같은 잡 @p jobCount 개를 만듭니다. 의존이 없으면 모아 큐에 넣어 깨우기를 묶습니다. */
+        void CreateJobs( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JobHandle* pOutHandle, JPH::uint32 jobCount, JPH::uint32 dependencyCount ) override;
         /** @brief 장벽을 기다리고, 그때 잡을 실행 중이던 태스크가 모두 끝나기를 기다립니다(파일 머리말 주의). */
         void WaitForJobs( Barrier* pBarrier ) override;
 
@@ -62,6 +64,8 @@ namespace sw
         void FreeJob( Job* pJob ) override;
 
     private:
+        /** @brief 잡 슬롯 하나를 잡아 만듭니다. 큐에는 넣지 않습니다. */
+        Job* allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount );
         /** @brief 잡의 참조를 잡아 큐에 넣습니다. 큐가 가득 차면 멈춥니다. */
         void enqueueJob( Job* pJob );
         /** @brief 엔진 태스크 하나의 본문입니다. 큐에서 잡 하나를 꺼내 실행하고 참조를 해제합니다. */

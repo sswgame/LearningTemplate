@@ -1560,7 +1560,7 @@ namespace sw
         if ( bSolidPair && bOverlapPair == false )
         {
             JPH::CollisionEstimationResult estimate;
-            JPH::EstimateCollisionResponse( bodyA, bodyB, manifold, estimate, ioSettings.mCombinedFriction, ioSettings.mCombinedRestitution );
+            JPH::EstimateCollisionResponse( bodyA, bodyB, manifold, estimate, ioSettings );
             float32 impulse = 0.0f;
             for ( const float32 contactImpulse : estimate.mContactImpulse )
             {

@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file ThirdParty/harfbuzz/vcpkg-port/harfbuzz/portfile.cmake
-# @brief vcpkg 내장 harfbuzz 포트(14.5.1, meson)와 같은 소스를 CMake 로 짓는다.
+# @brief vcpkg 내장 harfbuzz 포트(meson)가 짓는 소스의 상류 최신 판(15.2.0)을 CMake 로 짓는다.
 #        이유: meson 1.9 는 clang-cl 링커를 이름 `lld-link` 로 실행하는데, vcpkg 가 포트 빌드의 PATH 를 걸러 LLVM bin 이 빠져 구성이 서지 못한다
 #        (2026-10-22 확인 — `FileNotFoundError` 로 lld-link 를 못 찾음). triplet 에서 PATH 를 고치면 triplet 해시가 바뀌어 모든 포트가 다시 빌드된다.
 #        HarfBuzz 의 CMake 빌드는 커뮤니티 유지 지원이지만 셰이퍼 코어(hb-shape)만 필요한 이 저장소에는 충분하다: 이 포트는 기능을 두지 않고
@@ -12,7 +12,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO harfbuzz/harfbuzz
     REF "${VERSION}"
-    SHA512 18cd352c3879c8b44f150c9a3171f3790c3c641e161ae1f5591c8156cf8c551aa45c7873cb6ddc9138e2fdc6c331d6812c21e6a210eb1385dd2813a738317593
+    SHA512 2d2aad3d45988b0ca7e774a6497cf8d00eced70ea37341f7511eecee26ad9766361ef42e82c1c0a5f302548ef979de99a74dfa8fe6a08ece6b90312f6a992d22
     HEAD_REF master
 )
 
