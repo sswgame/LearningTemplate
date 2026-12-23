@@ -6,7 +6,10 @@
  *          포인터를 들지 않는다. 지점은 함수 지역 static 이라 모듈을 다시 올리면 다시 등록되고, 같은 이름은 같은 슬롯이다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
+#include "Core/Container/vector.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -45,6 +48,39 @@ namespace sw::editor
             ProfileScopeID emptyID{};
             emptyID._slot = FrameProfilerSubsystem::kInvalidSlot;
             return emptyID;
+        }
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
+     * @struct EditorRegistrationScopes
+     * @brief 등록 목록 하나의 줄별 계측 구간(`<머리><id>`)입니다. 목록 세대가 바뀔 때만 다시 받는다(`getEditorState` 에 두면 모듈을 다시 올릴 때 새로 받는다).
+     * @details 구간을 줄의 몸통이 아니라 도는 쪽이 열어, 새 등록이 구간 없이 들어오지 못한다(`SceneFrameSystemList` 가 시스템 이름으로 구간을 여는 것과 같은 자리).
+     *          목록마다 한 스레드가 돈다.
+     */
+    template <typename TRegistration>
+    struct EditorRegistrationScopes
+    {
+        uint32                 _generation{ constant::invalid_index::kUint32 };
+        vector<ProfileScopeID> _listScopeID;
+
+        /** @brief 순서대로 @p index 번째 줄의 구간입니다. 목록이 바뀌었으면 그 자리에서 다시 받는다. */
+        const ProfileScopeID& getOrCreate( const utf8* pPrefix, uint32 index )
+        {
+            using Registry          = NamedEntryRegistry<TRegistration>;
+            const uint32 generation = Registry::getList().getGeneration();
+            if ( generation != _generation )
+            {
+                _generation = generation;
+                _listScopeID.clear();
+                for ( uint32 scopeIndex = 0; scopeIndex < Registry::getCount(); ++scopeIndex )
+                {
+                    _listScopeID.push_back( EditorProfileScope::registerNamedScope( pPrefix, Registry::getAt( scopeIndex )._pID, __func__ ) );
+                }
+            }
+            return _listScopeID[index];
         }
     };
 } // namespace sw::editor

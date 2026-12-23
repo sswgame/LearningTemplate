@@ -240,49 +240,20 @@ namespace sw::editor
             }
 
             /**
-             * @brief 단계 등록 목록 하나의 계측 구간(`GT.Editor.step.<id>`)입니다. 목록 세대가 바뀔 때만 다시 받는다(에디터 범위 상태 — 모듈을 다시 올리면 새로 받는다).
-             * @details 구간을 단계 몸통이 아니라 도는 쪽이 열어, 새 단계가 구간 없이 들어오지 못한다(`SceneFrameSystemList` 가 시스템 이름으로 구간을 여는 것과 같은 자리).
-             *          목록마다 한 스레드가 돈다(UI 단계는 UI 프레임, 게임 단계는 게임 스레드).
-             */
-            template <typename TRegistration>
-            struct StepScopes
-            {
-                uint32                 _generation{ constant::invalid_index::kUint32 };
-                vector<ProfileScopeID> _listScopeID;
-
-                /** @brief 순서대로 @p index 번째 단계의 구간입니다. 단계가 목록을 바꿨으면 그 자리에서 다시 받는다. */
-                const ProfileScopeID& getOrCreate( uint32 index )
-                {
-                    using Registry          = NamedEntryRegistry<TRegistration>;
-                    const uint32 generation = Registry::getList().getGeneration();
-                    if ( generation != _generation )
-                    {
-                        _generation = generation;
-                        _listScopeID.clear();
-                        for ( uint32 scopeIndex = 0; scopeIndex < Registry::getCount(); ++scopeIndex )
-                        {
-                            _listScopeID.push_back( EditorProfileScope::registerNamedScope( "GT.Editor.step.", Registry::getAt( scopeIndex )._pID, __func__ ) );
-                        }
-                    }
-                    return _listScopeID[index];
-                }
-            };
-
-            /**
-             * @brief 등록된 단계를 `_order` 순서로 모두 부르고 단계마다 구간을 엽니다.
+             * @brief 등록된 단계를 `_order` 순서로 모두 부르고 단계마다 구간(`GT.Editor.step.<id>`)을 엽니다. UI 단계는 UI 프레임, 게임 단계는 게임 스레드가 돈다.
              * @details 개수와 항목을 매번 다시 읽는다. 단계가 모듈을 로드하거나 언로드해 목록이 바뀌어도 지난 배열을 읽지 않는다.
              */
             template <typename TRegistration, typename... TArgs>
             static void runSteps( const TArgs&... args )
             {
-                using Registry                    = NamedEntryRegistry<TRegistration>;
-                StepScopes<TRegistration>& scopes = getEditorState<StepScopes<TRegistration>>();
+                using Registry                                  = NamedEntryRegistry<TRegistration>;
+                EditorRegistrationScopes<TRegistration>& scopes = getEditorState<EditorRegistrationScopes<TRegistration>>();
                 for ( uint32 index = 0; index < Registry::getCount(); ++index )
                 {
                     const TRegistration& registration = Registry::getAt( index );
                     if ( registration._pfnRun == nullptr )
                         continue;
-                    const ScopedFrameProfile scope{ scopes.getOrCreate( index ) };
+                    const ScopedFrameProfile scope{ scopes.getOrCreate( "GT.Editor.step.", index ) };
                     registration._pfnRun( args... );
                 }
             }
