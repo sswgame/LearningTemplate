@@ -13,6 +13,9 @@ namespace sw
         {
             /** @brief 모두 0 — `_44` 가 0 이라 "기록 없음" 이다(isNoHistory). */
             static float4x4 makeNoHistory() { return float4x4{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }; }
+
+            /** @brief 인스턴스의 기록 열쇠입니다(0 = 기록하지 않음). GPU 가 월드 행렬을 고쳐 쓰는 회전 인스턴스(instance_animation)는 CPU 의 행렬이 그린 행렬이 아니라 0 이다. */
+            static uint64 makeKey( const GPUInstance& instance ) { return instance._spinSeed == 0 ? instance.getMotionKey() : 0; }
         };
     } // namespace
 
@@ -33,11 +36,12 @@ namespace sw
         }
         VectorUtil::sortUnique( _listChangedScratch );
 
-        // 1) 바뀐 칸 · 사라진 꼬리가 들고 있던 열쇠. 같은 프레임에 다른 칸이 받은 열쇠만 이어받고 나머지는 버린다 — 그리지 않은 물체가 오래된 행렬로 긴 속도를 내지 않는다.
+        // 1) 열쇠가 바뀐 칸 · 사라진 꼬리가 들고 있던 열쇠. 같은 프레임에 다른 칸이 받은 열쇠만 이어받고 나머지는 버린다 — 그리지 않은 물체가 오래된 행렬로 긴 속도를 내지 않는다.
+        // 열쇠가 그대로인 칸(움직이기만 한 물체)은 해시를 거치지 않는다. 0 이 아닌 열쇠는 인스턴스 하나의 것이라(컴포넌트마다 하나) 다른 칸이 받지 않는다.
         _mapReleasedWorld.clear();
         for ( const uint32 slot : _listChangedScratch )
         {
-            if ( slot < oldCount )
+            if ( slot < oldCount && _listKey[slot] != Internal::makeKey( listInstance[slot] ) )
                 recordReleasedKey( slot );
         }
         for ( uint32 slot = slotCount; slot < oldCount; ++slot )
@@ -65,18 +69,29 @@ namespace sw
         for ( const uint32 slot : _listChangedScratch )
         {
             const GPUInstance& instance = listInstance[slot];
-            // GPU 가 월드 행렬을 고쳐 쓰는 회전 인스턴스(instance_animation)는 CPU 의 행렬이 그린 행렬이 아니다 — 기록 없이 이번 행렬로 읽게 한다.
-            const uint64 key = instance._spinSeed == 0 ? instance.getMotionKey() : 0;
-            _listKey[slot]   = key;
-            _listWorld[slot] = instance._world;
-            const auto found = key != 0 ? _mapReleasedWorld.find( key ) : _mapReleasedWorld.end();
-            if ( found == _mapReleasedWorld.end() )
+            const uint64       key      = Internal::makeKey( instance );
+            const float4x4*    pHistory = nullptr;
+            if ( key != 0 && _listKey[slot] == key )
+            {
+                pHistory = &_listWorld[slot]; // 아래에서 덮기 전에 읽는다
+            }
+            else if ( key != 0 )
+            {
+                const auto found = _mapReleasedWorld.find( key );
+                if ( found != _mapReleasedWorld.end() )
+                    pHistory = &found->second;
+            }
+            if ( pHistory == nullptr )
             {
                 writePrevious( slot, Internal::makeNoHistory() ); // 처음 본 열쇠(생성 · 순간이동 · 다시 보임) — 속도는 카메라 움직임뿐
-                continue;
             }
-            writePrevious( slot, found->second );
-            bAnyMotion = bAnyMotion || Memory::compare( &found->second, &instance._world, sizeof( float4x4 ) ) != 0;
+            else
+            {
+                writePrevious( slot, *pHistory );
+                bAnyMotion = bAnyMotion || Memory::compare( pHistory, &instance._world, sizeof( float4x4 ) ) != 0;
+            }
+            _listKey[slot]   = key;
+            _listWorld[slot] = instance._world;
         }
         _listLastChangedSlot.swap( _listChangedScratch );
         return bAnyMotion;

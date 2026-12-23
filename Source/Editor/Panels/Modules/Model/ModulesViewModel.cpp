@@ -16,6 +16,7 @@
 #include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/System/Config/GameSelection.h"
@@ -106,6 +107,10 @@ namespace sw::editor
         , _catalog{}
         , _resolution{}
         , _listRow{}
+        , _arrShownRow{}
+        , _shownFilterText{}
+        , _shownStateFilter{ ModuleStateFilter::All }
+        , _shownRebuildCount{ 0 }
         , _loadError{}
         , _selectedModule{}
         , _pendingModule{}
@@ -116,6 +121,7 @@ namespace sw::editor
         , _bPendingEnabled{ SW_FALSE }
         , _bChangedSinceStart{ SW_FALSE }
         , _bLoaded{ SW_FALSE }
+        , _bShownStale{ SW_TRUE }
     {
     }
 
@@ -138,10 +144,11 @@ namespace sw::editor
 
     void ModulesViewModel::applySnapshot( ModuleCatalogSnapshot&& snapshot )
     {
-        _catalog    = std::move( snapshot._catalog );
-        _resolution = std::move( snapshot._resolution );
-        _loadError  = std::move( snapshot._loadError );
-        _bLoaded    = SW_TRUE;
+        _catalog     = std::move( snapshot._catalog );
+        _resolution  = std::move( snapshot._resolution );
+        _loadError   = std::move( snapshot._loadError );
+        _bLoaded     = SW_TRUE;
+        _bShownStale = SW_TRUE; // 거른 줄은 `_listRow` 를 가리킨다
         _listRow.clear();
         _listRow.reserve( _catalog.getManifests().size() );
         for ( const ModuleManifest& manifest : _catalog.getManifests() )
@@ -177,6 +184,31 @@ namespace sw::editor
                 break;
         }
         return true;
+    }
+
+    const vector<const ModuleRow*>& ModulesViewModel::syncShownRows( uint32 kindIndex, string_view filterText )
+    {
+        const bool bStale = _bShownStale == SW_TRUE || _shownStateFilter != _stateFilter || string_view{ _shownFilterText } != filterText;
+        if ( bStale )
+        {
+            _bShownStale      = SW_FALSE;
+            _shownStateFilter = _stateFilter;
+            _shownFilterText  = string{ filterText };
+            ++_shownRebuildCount;
+            const EditorListFilter filter{ _shownFilterText.c_str() };
+            for ( uint32 index = 0; index < SW_COUNT_OF( kArrKindOrder ); ++index )
+            {
+                _arrShownRow[index].clear();
+                for ( const ModuleRow& row : _listRow )
+                {
+                    const ModuleManifest& manifest = *row._pManifest;
+                    const bool            bListed  = manifest._kind == kArrKindOrder[index] && filter.matchesAny( { manifest._name, manifest._description } ) && matchesStateFilter( row._bActive );
+                    if ( bListed )
+                        _arrShownRow[index].push_back( &row );
+                }
+            }
+        }
+        return _arrShownRow[kindIndex];
     }
 
     bool ModulesViewModel::makeSelectedDetail( EditorModuleDetail& outDetail )

@@ -35,7 +35,6 @@ namespace sw::editor
         , _model{}
         , _openPreview{}
         , _filter{}
-        , _listShown{}
     {
     }
 
@@ -82,8 +81,9 @@ namespace sw::editor
         {
             const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
             uint32                 shownCount{ 0 };
-            for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
+            for ( uint32 kindIndex = 0; kindIndex < SW_COUNT_OF( ModulesViewModel::kArrKindOrder ); ++kindIndex )
             {
+                const ModuleKind kind = ModulesViewModel::kArrKindOrder[kindIndex];
                 if ( _model.isKindVisible( kind ) == false )
                     continue;
                 const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
@@ -97,22 +97,15 @@ namespace sw::editor
                                                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
                 if ( table.isOpen() == false )
                     continue;
-                // 거르기는 문자열 비교만이라 프레임마다 한다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModuleRow`)에서 읽는다.
-                _listShown.clear();
-                for ( const ModuleRow& row : _model.getRows() )
-                {
-                    const ModuleManifest& manifest = *row._pManifest;
-                    const bool            bListed  = manifest._kind == kind && filter.matchesAny( { manifest._name, manifest._description } ) && _model.matchesStateFilter( row._bActive );
-                    if ( bListed )
-                        _listShown.push_back( &row );
-                }
-                shownCount += static_cast<uint32>( _listShown.size() );
-                EditorVirtualList virtualList( static_cast<int32>( _listShown.size() ) ); // 줄 수가 모듈 수만큼 늘어도 보이는 줄만 그린다
+                // 거른 줄은 ViewModel 이 검색 글 · 필터 · 카탈로그가 바뀐 때에만 다시 짓는다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModuleRow`)에서 읽는다.
+                const vector<const ModuleRow*>& listShown = _model.syncShownRows( kindIndex, _filter.c_str() );
+                shownCount += static_cast<uint32>( listShown.size() );
+                EditorVirtualList virtualList( static_cast<int32>( listShown.size() ) ); // 줄 수가 모듈 수만큼 늘어도 보이는 줄만 그린다
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const ModuleRow&      row      = *_listShown[static_cast<size_t>( rowIndex )];
+                        const ModuleRow&      row      = *listShown[static_cast<size_t>( rowIndex )];
                         const ModuleManifest& manifest = *row._pManifest;
                         const EditorIDScope   idScope( manifest._name.c_str() );
                         ImGui::TableNextRow();

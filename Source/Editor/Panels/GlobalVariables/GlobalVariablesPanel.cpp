@@ -320,43 +320,26 @@ namespace sw::editor
         // 4) 메인 변수 테이블. 모듈별 그룹이거나 평면이다
         if ( _bGroupByModule == SW_TRUE )
         {
-            // 삼항식이 string 임시를 만들지 않게 view 로 고른다(줄마다 · 프레임마다 도는 비교다)
-            const auto getModuleName = []( const GlobalVariableInfo& info )
-            { return info._moduleName.empty() ? string_view{ "Global / Core" } : string_view{ info._moduleName }; };
-
-            for ( size_t varIndex = 0; varIndex < listFiltered.size(); )
+            for ( const GlobalVariableModuleRange& range : _model.getModuleRanges() ) // 구간은 목록을 지은 때 함께 지었다
             {
-                const string currentModule{ getModuleName( *listFiltered[varIndex] ) };
-
-                const EditorTreeNodeScope moduleHeader      = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, currentModule.c_str(), EditorTreeNodeFlags::DefaultOpen } );
-                const bool                bModuleHeaderOpen = moduleHeader.isOpen();
-
-                size_t rangeEnd = varIndex;
-                while ( rangeEnd < listFiltered.size() && getModuleName( *listFiltered[rangeEnd] ) == string_view{ currentModule } )
+                const EditorTreeNodeScope moduleHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, range._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+                if ( moduleHeader.isOpen() == false )
+                    continue;
+                StringBuilder<constant::buffer::kMax256> tableID;
+                tableID.appendFormat( "GvTable_%#", range._name );
+                if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
                 {
-                    ++rangeEnd;
-                }
-
-                if ( bModuleHeaderOpen )
-                {
-                    StringBuilder<constant::buffer::kMax256> tableID;
-                    tableID.appendFormat( "GvTable_%#", currentModule );
-                    if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
+                    EditorVirtualList virtualList( static_cast<int32>( range._end - range._begin ) ); // 모듈 하나의 변수 줄 — 보이는 줄만 그린다
+                    while ( virtualList.step() )
                     {
-                        EditorVirtualList virtualList( static_cast<int32>( rangeEnd - varIndex ) ); // 모듈 하나의 변수 줄 — 보이는 줄만 그린다
-                        while ( virtualList.step() )
+                        for ( int32 rowOffset = virtualList.getBegin(); rowOffset < virtualList.getEnd(); ++rowOffset )
                         {
-                            for ( int32 rowOffset = virtualList.getBegin(); rowOffset < virtualList.getEnd(); ++rowOffset )
-                            {
-                                GlobalVariableInfo& info = *listFiltered[varIndex + static_cast<size_t>( rowOffset )];
-                                const EditorIDScope idScope( info._name.c_str() );
-                                drawVariableRow( info, true );
-                            }
+                            GlobalVariableInfo& info = *listFiltered[range._begin + static_cast<uint32>( rowOffset )];
+                            const EditorIDScope idScope( info._name.c_str() );
+                            drawVariableRow( info, true );
                         }
                     }
                 }
-
-                varIndex = rangeEnd;
             }
         }
         else

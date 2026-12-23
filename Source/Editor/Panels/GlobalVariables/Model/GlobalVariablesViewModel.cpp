@@ -49,6 +49,7 @@ namespace sw::editor
         , _pendingPinToggle{}
         , _presetFiles{}
         , _listFilteredVariable{}
+        , _listModuleRange{}
         , _listFilterText{}
         , _listGeneration{ 0 }
         , _totalVariableCount{ 0 }
@@ -96,6 +97,17 @@ namespace sw::editor
         // 전역 변수 이름은 GlobalVariableManager 의 키이므로 유일하고, 순서가 매번 같다.
         // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order)
         VectorUtil::sort( listAll, GlobalVariablesViewModelInternal::compareVariableInfo );
+
+        _listModuleRange.clear();
+        for ( uint32 index = 0; index < static_cast<uint32>( listAll.size() ); ++index )
+        {
+            const GlobalVariableInfo& info       = *listAll[index];
+            const string_view         moduleName = info._moduleName.empty() ? string_view{ "Global / Core" } : string_view{ info._moduleName };
+            const bool                bNewRange  = _listModuleRange.empty() || string_view{ _listModuleRange.back()._name } != moduleName;
+            if ( bNewRange )
+                _listModuleRange.push_back( GlobalVariableModuleRange{ string{ moduleName }, index, index } );
+            _listModuleRange.back()._end = index + 1;
+        }
         return _listFilteredVariable;
     }
 

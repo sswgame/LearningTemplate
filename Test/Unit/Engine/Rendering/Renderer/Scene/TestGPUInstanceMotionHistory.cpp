@@ -144,6 +144,27 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, HistoryFollowsKeysNotSlots )
 }
 
 /**
+ * @brief [GPUInstanceMotionHistoryTest] 열쇠가 그대로인 칸과 칸을 바꾼 열쇠가 한 프레임에 섞여도 저마다 제 지난 행렬을 받는다
+ * @details 변이: 열쇠가 같은 칸이 덮은 뒤의 행렬을 읽거나, 옮긴 열쇠를 해시에서 찾지 않으면 진다.
+ */
+SW_TEST_CASE( GPUInstanceMotionHistoryTest, KeptAndMovedKeysInOneFrame )
+{
+    using Util = MotionHistoryTestUtil;
+    GPUInstanceMotionHistory history;
+    GPUSceneSlotBuffer       slots;
+    const vector<float4x4>&  listPrevious = history.getPreviousWorlds();
+    vector<GPUInstance>      listInstance{ Util::makeInstance( 1u << 16, 1.0f ), Util::makeInstance( 2u << 16, 2.0f ), Util::makeInstance( 3u << 16, 3.0f ) };
+    (void)Util::update( history, slots, listInstance );
+
+    listInstance = { Util::makeInstance( 2u << 16, 20.0f ), Util::makeInstance( 1u << 16, 10.0f ), Util::makeInstance( 3u << 16, 30.0f ) };
+    SW_EXPECT_TRUE( Util::update( history, slots, listInstance ) );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listPrevious.size() ) );
+    SW_EXPECT_NEAR( 2.0f, listPrevious[0]._41, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, listPrevious[1]._41, 1.0e-6f );
+    SW_EXPECT_NEAR( 3.0f, listPrevious[2]._41, 1.0e-6f );
+}
+
+/**
  * @brief [GPUInstanceMotionHistoryTest] 같은 칸을 다른 물체가 받으면 지난 월드 행렬을 이어받지 않는다 — 칸 순 버퍼에서 칸 번호로 읽어도 새 물체는 기록이 없다
  * @details 인스턴스 버퍼가 칸 순이라 지난 행렬 버퍼도 칸 순이다(binding.hlsli `InstanceData::loadPreviousWorld` 가 칸 번호로 읽는다). 지운 물체의 칸을 같은 프레임에 다른 물체가 받아도
  *          기록은 열쇠로 찾으므로 새 열쇠는 기록 없음이다 — 지운 물체의 위치에서 긴 속도가 생기지 않는다. 옆 칸의 기록은 그대로다.

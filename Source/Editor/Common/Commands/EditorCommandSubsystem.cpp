@@ -191,9 +191,11 @@ namespace sw::editor
         const bool bTimed = gv_editorCommandTimes > 0 && _timedPublishCount < static_cast<uint32>( gv_editorCommandTimes );
         if ( bTimed )
             _listEnabledNanos.resize( _listCommand.size() );
+        Stopwatch stopwatch; // 명령마다의 시계 읽기는 `-gv_editorCommandTimes` 를 켠 동안만
         for ( size_t index = 0; index < _listCommand.size(); ++index )
         {
-            const Stopwatch stopwatch;
+            if ( bTimed )
+                stopwatch.restart();
             _listEnabledSnapshot[index] = isEnabledWithSceneEdits( _listCommand[index], EditorCommandTarget::none(), bSceneEditsAllowed ) ? uint8{ 1 } : uint8{ 0 };
             if ( bTimed )
                 _listEnabledNanos[index] += static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );

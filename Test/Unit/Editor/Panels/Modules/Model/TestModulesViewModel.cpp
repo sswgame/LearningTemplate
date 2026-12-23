@@ -94,6 +94,26 @@ SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchKindAndState )
     SW_EXPECT_TRUE( _model.matchesStateFilter( bOffActive ) );
 }
 
+SW_TEST_CASE_F( ModulesViewModelTest, ShownRowsRebuildOnlyWhenFiltersOrRowsChange )
+{
+    uint32 kitIndex = 0;
+    while ( ModulesViewModel::kArrKindOrder[kitIndex] != ModuleKind::Kit )
+    {
+        ++kitIndex;
+    }
+    SW_EXPECT_EQUAL( size_t{ 3 }, _model.syncShownRows( kitIndex, "" ).size() );
+    (void)_model.syncShownRows( kitIndex, "" );
+    SW_EXPECT_EQUAL( 1u, _model.getShownRebuildCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, _model.syncShownRows( kitIndex, "Child" ).size() );
+    _model.setStateFilter( ModuleStateFilter::Off );
+    SW_EXPECT_TRUE( _model.syncShownRows( kitIndex, "Child" ).empty() );
+    const AbsolutePath path = test::makeScratchPath( "ModuleTableReloaded.txt" );
+    SW_EXPECT_TRUE( FileUtil::writeFile( path, makeTableText( false, false ) ).has_value() );
+    _model.reloadFrom( path );
+    SW_EXPECT_EQUAL( size_t{ 1 }, _model.syncShownRows( kitIndex, "Child" ).size() );
+    SW_EXPECT_EQUAL( 4u, _model.getShownRebuildCount() );
+}
+
 SW_TEST_CASE_F( ModulesViewModelTest, SelectedDetailListsDependentsAndDropsGoneModule )
 {
     EditorModuleDetail detail;

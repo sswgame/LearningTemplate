@@ -109,8 +109,8 @@ namespace sw
         {
             (void)UIPaintContext::paint( screen->getTree(), paintContext, painter, canvas );
         }
-        // shortcut: 내용 번호를 "모른다"(0)로 올려 화면이 떠 있는 동안 사각형 버퍼 전체(게임 UI 사각형 포함)를 프레임마다 다시 올린다(`CanvasQuadBuffer::upload` 가 개발 겹치기 번호 0 이면
-        // 서명을 알 수 없다). 개발 도구가 떠 있을 때만 드는 비용이다. 측정에서 거슬리면 `CanvasOverlayTarget` 에 내용 번호 칸을 더해 `UICanvasOutput` 처럼 지난 목록과 견준다.
+        // shortcut: 내용 번호를 "모른다"(0)로 올려 화면이 떠 있는 동안 개발 겹치기 구간을 프레임마다 다시 올린다(`CanvasQuadBuffer::upload` 는 번호 0 인 구간을 늘 올린다).
+        // 개발 도구가 떠 있을 때만 드는 비용이다. 측정에서 거슬리면 `CanvasOverlayTarget` 에 내용 번호 칸을 더해 `UICanvasOutput` 처럼 지난 목록과 견준다.
         target.markContentChanged();
     }
 

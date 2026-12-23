@@ -137,7 +137,8 @@ namespace sw
                             planned._autoIndexBuffer = static_cast<EngineStructuredBuffer>( indexField._ordinal );
                         else
                             planned._autoIndexTexture = static_cast<EngineTextureRole>( indexField._ordinal );
-                        autoIndexKey = ( static_cast<uint64>( bBuffer ? 2 : 1 ) << 32 ) | indexField._ordinal;
+                        outPlan._bReadsMaterialIndex = outPlan._bReadsMaterialIndex || planned._autoIndexBuffer == EngineStructuredBuffer::Materials;
+                        autoIndexKey                 = ( static_cast<uint64>( bBuffer ? 2 : 1 ) << 32 ) | indexField._ordinal;
                     }
 
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._valueKey.getHash() ) );

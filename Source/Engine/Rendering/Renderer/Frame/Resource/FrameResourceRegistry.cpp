@@ -11,6 +11,7 @@ namespace sw
         _arrTexture.fill( RHIBindlessTexture{} );
         _arrBuffer.fill( RegisteredBuffer{} );
         ++_version;
+        ++_nonMaterialVersion;
     }
 
     void FrameResourceRegistry::registerTexture( EngineTextureRole role, RHITextureHandle handle, RHITextureSRVIndex srv )
@@ -22,6 +23,7 @@ namespace sw
             return;
         entry = RHIBindlessTexture{ handle, srv };
         ++_version;
+        ++_nonMaterialVersion;
     }
 
     void FrameResourceRegistry::registerBuffer( EngineStructuredBuffer buffer, RHIBufferHandle handle, RHIBufferSRVIndex index )
@@ -31,6 +33,8 @@ namespace sw
             return;
         entry = RegisteredBuffer{ handle, index };
         ++_version;
+        if ( buffer != EngineStructuredBuffer::Materials )
+            ++_nonMaterialVersion;
     }
 
     void FrameResourceRegistry::registerBuffer( EngineStructuredBuffer buffer, const RHIStructuredBuffer& structuredBuffer )
