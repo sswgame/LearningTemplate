@@ -10,7 +10,7 @@
 - 구성(`Configuring done`)은 4.7~4.9 s 다(시작 21.8 s, 목표 5 s 이내 — 사용자 지시 2026-12-23). 더 없앨 수 있는 것(어림 실제 시간): 모듈 해석 · 도구 체인 `setup` 파이썬 실행을 `run-generators` 에 합친다(실행마다 시작 · import 0.1 s. 해석 인자 가운데 RHI 모듈 이름은 `run-generators` 가 내는 CookContract 에서 와서 파이썬이 직접 읽게 해야 한다) · 유니티 묶음 직접 배정 함수 1.0 s 는 층 타깃의 `Source` + `Test/Unit` 혼합을 풀어야(단위 테스트 별도 타깃) 없어진다. `Generating done` 4 s 는 따로 본다.
 - 금지 이름 표(`_bannedNames` 9190 줄)를 줄인다(사용자 질문 2026-12-23). 개명 이력 줄은 옛 바탕 갈래를 합칠 때(`rename-symbol --reapply`)만 쓰므로, 병합 안 된 갈래가 없어지는 묶음 끝에 비운다(기록은 git). 다시 만들면 안 되는 모양은 낱말 · 구 규칙으로 올리고, 규칙으로 못 쓰는 것만 손으로 남긴다. `CLAUDE.md` · `NamingCpp.md` · `preflight` 의 해당 문장을 함께 고친다.
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
-- 성능 갈래를 모두 합친 직후 `Component::findSiblingComponent` 를 `Component::getComponent` 로 바꾼다(`py -3 -m Scripts rename-symbol`, 호출 250 곳. 같은 일에 이름 둘, 사용자 지적 2026-12-23).
+- 성능 갈래를 모두 합친 직후 `Component::findSiblingComponent` 를 지우고 호출 250 곳을 `getOwner()->getComponent<T>()` 로 바꾼 뒤 옛 이름을 `_bannedNames` 에 올린다(사용자 결정 2026-12-23). 지금은 주인이 없으면 nullptr 이므로, 오브젝트에 붙기 전에 불릴 수 있는 호출처는 주인 확인을 남긴다.
 - 캐릭터 8000 의 개수 상한을 푼다(래그돌 바디 약 4096 명 · 내비 1024 · 자기 칸 스킨 약 2000 명). 이어서 "이번 프레임에 할 일이 있는 유닛 목록"으로 서브시스템의 전원 순회를 없앤다(중요도 + 차례 온 유닛만, 래그돌 히트 존은 가까운 유닛만, 보이고 바뀐 유닛만 스키닝 · 팔레트).
 - 컴포넌트 순회를 메모리 순서에 맞춘다: bench `TickDispatchOrderBench` 로 흩어진 순서와 정렬 순서를 먼저 재고, 일괄 목록을 풀 칸 번호 순으로 둔다. 순회 중 GameObject 를 거치는 판정 값은 목록 · 종류별 배열로 내린다.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
