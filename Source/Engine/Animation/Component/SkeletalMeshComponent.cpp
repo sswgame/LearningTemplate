@@ -942,13 +942,15 @@ namespace sw
 
         // 갱신 주기: 시간 단계는 매 프레임 돌고(알림 · 루트 모션이 늦지 않게), 포즈는 주기마다 만든다. 화면 밖이면 포즈를 건너뛴다.
         // 주기는 PROPERTY(하한)와 LOD 판정 중 큰 쪽이고, 위상을 더해 같은 주기의 유닛이 한 프레임에 몰리지 않게 한다.
-        _effectiveDivisor           = MathUtil::max( _updateRateDivisor, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
-        const bool bOnRate          = AnimationLODState::isOnUpdateFrame( _pAnimationSystem != nullptr ? _pAnimationSystem->getUpdateFrame() : frameIndex, _updatePhase, _effectiveDivisor );
-        const bool bOnScreen        = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
-        const bool bPoseDirty       = _bPoseDirty == SW_TRUE;
+        _effectiveDivisor     = MathUtil::max( _updateRateDivisor, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
+        const bool bOnRate    = AnimationLODState::isOnUpdateFrame( _pAnimationSystem != nullptr ? _pAnimationSystem->getUpdateFrame() : frameIndex, _updatePhase, _effectiveDivisor );
+        const bool bOnScreen  = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
+        const bool bPoseDirty = _bPoseDirty == SW_TRUE;
+        // 화면에 다시 들어온 프레임은 차례를 기다리지 않는다 — 기다리면 나가기 전 포즈로 보이다가 튄다.
+        const bool bEnteredView     = bOnScreen && _frameContext._bOnScreen == SW_FALSE;
         _frameContext._deltaSeconds = deltaSeconds;
         _frameContext._frameIndex   = frameIndex;
-        _frameContext._bPoseNeeded  = ( bPoseDirty || ( bOnRate && bOnScreen ) ) ? SW_TRUE : SW_FALSE;
+        _frameContext._bPoseNeeded  = ( bPoseDirty || bEnteredView || ( bOnRate && bOnScreen ) ) ? SW_TRUE : SW_FALSE;
         _frameContext._bOnScreen    = bOnScreen ? SW_TRUE : SW_FALSE;
         // 건너뛰는 프레임 — 보이고 보간이 켜졌으면 직전 두 포즈 사이를 채운다(평가는 하지 않는다).
         const bool bInterpolationOn = _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1 && bOnScreen;
