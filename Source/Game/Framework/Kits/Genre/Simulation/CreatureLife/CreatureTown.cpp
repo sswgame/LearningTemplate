@@ -254,7 +254,8 @@ namespace sw
             return CreatureRequestResult::AlreadyActive;
         if ( startResult != QuestStartResult::Ok )
             return CreatureRequestResult::Unavailable;
-        _listOpenRequest.push_back( questID );
+        if ( VectorUtil::contains( _listOpenRequest, questID ) == false ) // 실패하고 아직 거두기 전에 다시 받은 부탁은 이미 있다
+            _listOpenRequest.push_back( questID );
         notifyHabitatObjectives(); // 이미 있는 서식지도 센다
         collectCompletedRequests();
         return CreatureRequestResult::Ok;

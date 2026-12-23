@@ -727,6 +727,8 @@ namespace sw
         if ( isAlive() == false )
             return; // 흥정은 명령이 진행한다
         _playerPosition = _walkSettings.walk( findManager(), _playerPosition, _commandMove, deltaTime );
+        if ( _questLog.has_value() )
+            _questLog->update( deltaTime ); // 계약 퀘스트의 시간 제한(이 일지는 컴포넌트 밖이라 여기서 센다)
         if ( _phase == MonsterHuntPhase::Hunt )
             updateHunt( frameTime );
     }

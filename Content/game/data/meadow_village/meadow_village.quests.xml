@@ -10,4 +10,24 @@
     <Stage id="bring" next="done"><Objective kind="Deliver" item="herb_wild" count="1"/></Stage>
     <Stage id="done" complete="true"/>
   </Quest>
+  <!-- 30 초 안에 촌장에게 말해야 한다. 놓치면 다시 받지 못하고 플래그 · 호감도가 남는다 -->
+  <Quest id="meadow_picnic" retry="Never">
+    <Stage id="invite" next="done" time="30"><Objective kind="Talk" target="elder"/></Stage>
+    <Stage id="done" complete="true"/>
+    <Failure>
+      <Action call="flag.set(meadow.picnicMissed)"/>
+      <Action call="reputation.add(creature.sprout, -5)"/>
+    </Failure>
+  </Quest>
+  <!-- 소풍을 놓치면 열리는 분기. 약초를 건넨 뒤의 단계(checkpoint)는 시간을 넘겨도 거기서부터 다시 한다 -->
+  <Quest id="meadow_apology" requiresFailed="meadow_picnic" retry="Checkpoint">
+    <Stage id="bring" next="wait"><Objective kind="Deliver" item="herb_wild" count="1"/></Stage>
+    <Stage id="wait" next="done" time="2" checkpoint="true"><Objective kind="Talk" target="elder"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
+  <!-- 2 초를 넘기면 3 초 뒤에 다시 받는다 -->
+  <Quest id="meadow_weeding" retry="Delayed" retryDelay="3">
+    <Stage id="weed" next="done" time="2"><Objective kind="Talk" target="elder"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
 </QuestCatalog>
