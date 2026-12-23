@@ -108,6 +108,7 @@ namespace sw
         , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ SW_FALSE }
+        , _bSurfaceMoving{ SW_FALSE }
     {
         _poseSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage );
     }
@@ -209,6 +210,13 @@ namespace sw
     {
         _pPosePage->editCommand( getPoseIndex(), []( PhysicsBodyCommand<TDimension>& command )
         { command._bWake = true; } );
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::addSurfaceVelocity( const Vector& velocity )
+    {
+        _pPosePage->editCommand( getPoseIndex(), [&velocity]( PhysicsBodyCommand<TDimension>& command )
+        { command._surfaceVelocity += velocity; } );
     }
 
     template <typename TDimension>
@@ -379,6 +387,10 @@ namespace sw
             pending._bSetAngularVelocity = false;
             pending._bWake               = false;
         } );
+        const bool bSurfaceMoving = command._surfaceVelocity.getLengthSquared() > 0.0f;
+        if ( bSurfaceMoving || _bSurfaceMoving )
+            scene.setBodySurfaceVelocity( body, command._surfaceVelocity ); // 흐르는 동안은 프레임마다 준다 — 셰이프를 다시 짓거나 돌려도 따라간다
+        _bSurfaceMoving = bSurfaceMoving ? SW_TRUE : SW_FALSE;
         if ( command._bSetLinearVelocity )
             scene.setLinearVelocity( body, command._linearVelocity );
         if ( command._bSetAngularVelocity )
@@ -442,11 +454,12 @@ namespace sw
         ScenePhysicsSubsystem&       physics = context.getPhysics();
         PhysicsBodyPage<TDimension>& page    = *_pPosePage;
         const uint32                 index   = getPoseIndex();
-        // 힘 · 토크는 한 프레임짜리다.
+        // 힘 · 토크 · 면 속도는 한 프레임짜리다.
         page.editCommand( index, []( PhysicsBodyCommand<TDimension>& command )
         {
-            command._force  = Vector{};
-            command._torque = Angular{};
+            command._force           = Vector{};
+            command._torque          = Angular{};
+            command._surfaceVelocity = Vector{};
         } );
         if ( page._arrBody[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )
             return;
@@ -549,6 +562,7 @@ namespace sw
         _appliedBodyType = _owner._bodyType;
         resetKinematic( position, rotation );
         _bRestPoseWritten = false;
+        _bSurfaceMoving   = false; // 새 바디에는 면 속도가 없다
         _owner.markShapeScale( _worldScale );
         physics.registerBodyOwner( *this );
     }
