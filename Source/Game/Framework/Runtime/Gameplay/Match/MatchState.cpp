@@ -345,14 +345,6 @@ namespace sw
             context.addError( "match winning team is outside the team list" );
     }
 
-    namespace
-    {
-        struct MatchStateInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<MatchState*>( pValuePointer )->discardEvents(); }
-        };
-    } // namespace
-
     // 점수판을 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::MatchState, MatchState, &MatchStateInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::MatchState, MatchState, &sw::MatchState::discardEvents );
 } // namespace sw

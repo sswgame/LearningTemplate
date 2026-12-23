@@ -13,16 +13,8 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct WalletInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<Wallet*>( pValuePointer )->finishStateRead(); }
-        };
-    } // namespace
-
     // 지갑을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 같은 뒤처리를 받게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::Wallet, Wallet, &WalletInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::Wallet, Wallet, &sw::Wallet::finishStateRead );
 } // namespace sw
 
 namespace sw

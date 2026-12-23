@@ -233,14 +233,6 @@ namespace sw
             context.addError( "interaction has a pending skill check for someone who is not interacting" );
     }
 
-    namespace
-    {
-        struct InteractionProgressInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<InteractionProgress*>( pValuePointer )->discardEvents(); }
-        };
-    } // namespace
-
     // 상호작용을 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::InteractionProgress, InteractionProgress, &InteractionProgressInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::InteractionProgress, InteractionProgress, &sw::InteractionProgress::discardEvents );
 } // namespace sw

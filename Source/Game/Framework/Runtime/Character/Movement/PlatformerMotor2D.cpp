@@ -30,8 +30,6 @@ namespace sw
                 const float32 clampedX = MathUtil::clamp( localX, 0.0f, 1.0f );
                 return tile == PlatformTile::SlopeUp ? clampedX : 1.0f - clampedX;
             }
-
-            static void finishRead( void* pValuePointer ) { static_cast<PlatformerMotor2D*>( pValuePointer )->clearEvents(); }
         };
     } // namespace
 } // namespace sw
@@ -578,5 +576,5 @@ namespace sw
             context.addError( "platformer facing must be -1 or 1" );
     }
 
-    SW_SERIALIZE_POST_READ( sw::PlatformerMotor2D, PlatformerMotor2D, &PlatformerMotor2DInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::PlatformerMotor2D, PlatformerMotor2D, &sw::PlatformerMotor2D::clearEvents );
 } // namespace sw

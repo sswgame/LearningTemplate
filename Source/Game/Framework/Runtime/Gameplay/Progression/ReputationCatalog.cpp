@@ -220,16 +220,8 @@ namespace sw
             context.addError( "평판에 같은 세력이 둘 있다" );
     }
 
-    namespace
-    {
-        struct ReputationStateInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<ReputationState*>( pValuePointer )->discardEvents(); }
-        };
-    } // namespace
-
     // 평판을 칸으로 든 형식(`ReputationComponent`, 키트)의 상태 읽기도 같은 뒤처리를 받게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::ReputationState, ReputationState, &ReputationStateInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::ReputationState, ReputationState, &sw::ReputationState::discardEvents );
 } // namespace sw
 
 namespace sw
