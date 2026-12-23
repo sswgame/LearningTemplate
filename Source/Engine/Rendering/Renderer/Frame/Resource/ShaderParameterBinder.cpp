@@ -388,37 +388,26 @@ namespace sw
     void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&                 cmd,
                                               const ShaderBindingLayout&           layout,
                                               const FrameResourceRegistry&         registry,
-                                              const EngineConstantValues&          values,
                                               const EngineConstantBufferSlots&     engineBuffers,
                                               RHIBufferSRVIndex                    materialCb,
                                               bool                                 bNativeBindless,
                                               const RHITextureSRVIndex*            pMaterialTextureSRV,
-                                              bool                                 bEngineCbUpToDate,
+                                              const EngineConstantRing::SlotBytes* pPassBytes,
                                               bool                                 bResourcesUpToDate,
-                                              const BindlessIndexCheckSite*        pIndexCheck,
-                                              const EngineConstantRing::SlotBytes* pPassBytes )
+                                              const BindlessIndexCheckSite*        pIndexCheck )
     {
         using Internal = ShaderParameterBinderInternal;
         if ( layout.isEmpty() )
             return;
         const bool bCheckIndex = Internal::isIndexCheckOn( pIndexCheck );
 
-        // 1) 값 · 레지스트리가 그대로면 PassCB 내용도 그대로다. 다시 만들지도, 올리지도 않는다.
-        //    배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는 늘 여기로 온다. ViewCB · FrameCB 는 이미 올라갔다.
-        const ShaderEngineCbPlan& passPlan        = layout.getEngineCbPlan( EngineConstantBuffer::Pass );
-        const bool                bUploadEngineCb = passPlan.isEmpty() == false && engineBuffers._passSlice._buffer != nullptr && bEngineCbUpToDate == false;
+        // 1) PassCB 는 부르는 쪽이 바이트를 줄 때만 올린다. 배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는
+        //    늘 바이트 없이 온다. ViewCB · FrameCB 는 이미 올라갔다.
+        const bool bUploadEngineCb = pPassBytes != nullptr && pPassBytes->_size > 0 && engineBuffers._passSlice._buffer != nullptr;
         if ( bUploadEngineCb )
         {
-            // 해시가 만든 바이트가 있으면 그대로 올린다(뺀 칸은 셰이더가 읽지 않는다).
-            EngineConstantRing::SlotBytes        filled;
-            const EngineConstantRing::SlotBytes* pBytes = pPassBytes;
-            if ( pBytes == nullptr || pBytes->_size == 0 )
-                pBytes = Internal::fillEngineConstantBuffer( passPlan, registry, values, pIndexCheck, bCheckIndex, filled ) ? &filled : nullptr;
-            if ( pBytes != nullptr )
-            {
-                Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, pBytes->_size );
-                cmd.updateConstantBufferSlice( engineBuffers._passSlice, pBytes->_arrByte, pBytes->_size );
-            }
+            Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
+            cmd.updateConstantBufferSlice( engineBuffers._passSlice, pPassBytes->_arrByte, pPassBytes->_size );
         }
         Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );
         Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTextureSRV, pIndexCheck, bCheckIndex );

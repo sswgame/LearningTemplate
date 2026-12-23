@@ -113,6 +113,8 @@ namespace sw
         uint64            _lastCbLayoutHash{ 0 }; ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
         /// 마지막으로 올린 PassCB 바이트의 해시(`ShaderParameterBinder::hashPassConstantBuffer`). 버전이 바뀌어도 이 값이 같으면 칸을 새로 잡지 않는다
         uint64 _lastCbBytesHash{ 0 };
+        /// 마지막으로 올린 PassCB 에서 원본 번호 칸을 뺐는지. 칸을 뺀 링 슬롯은 원본을 루트에서 읽는 PSO 만 다시 쓴다
+        uint8 _bLastCbSkippedSource{ SW_FALSE };
         /**
          * @brief 마지막으로 리소스를 실제로 바인딩한 PSO 입니다.
          * @details 슬롯 상태는 PSO 단위다. `setPipelineState` 는 이전 PSO 가 바인딩한 t/u 슬롯이 다음 PSO 로
@@ -176,6 +178,7 @@ namespace sw
             _lastCbRegistryVersion      = 0;
             _lastCbLayoutHash           = 0;
             _lastCbBytesHash            = 0;
+            _bLastCbSkippedSource       = SW_FALSE;
             _viewCbMemo                 = SharedCbMemo{};
             _frameCbMemo                = SharedCbMemo{};
             _lastBindPSO                = nullptr;
