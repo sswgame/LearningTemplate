@@ -25,5 +25,18 @@
 	<Expect watch="Object.Y" target="Kart" near="0" tolerance="0.05"/>
 	<Intent pawn="Kart" move="0.7,0.7" frames="120"/>
 	<WaitUntil watch="Object.X" target="Kart" atLeast="9" timeoutFrames="120"/>
+	<!-- 여섯 바퀴 트럭과 트레일러: 다 닿고, 몰면 1 단에서 출발해 트레일러가 따라온다 -->
+	<WaitUntil watch="Vehicle.GroundedWheels" target="Truck" equals="6" timeoutFrames="120"/>
+	<Expect watch="Vehicle.GroundedWheels" target="Trailer" equals="2"/>
+	<Intent pawn="Truck" move="0,1" frames="300"/>
+	<WaitUntil watch="Vehicle.Gear" target="Truck" atLeast="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Z" target="Truck" atLeast="8" timeoutFrames="300"/>
+	<Expect watch="Object.Z" target="Trailer" atLeast="1"/>
+	<!-- 이륜차: 두 바퀴로 서서 달린다(넘어지면 바퀴 접지가 끊긴다) -->
+	<Expect watch="Vehicle.GroundedWheels" target="Bike" equals="2"/>
+	<Intent pawn="Bike" move="0,1" frames="180"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Bike" atLeast="4" timeoutFrames="180"/>
+	<Expect watch="Vehicle.GroundedWheels" target="Bike" equals="2"/>
+	<Expect watch="Object.Y" target="Bike" atLeast="0.5"/>
 	<Pass/>
 </Scenario>

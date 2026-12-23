@@ -47,11 +47,32 @@ namespace sw
             pWheel->mMaxHandBrakeTorque          = wheel._maxHandBrakeTorque;
             settings.mWheels.push_back( pWheel );
         }
-        JPH::WheeledVehicleControllerSettings* pController =
-            JoltUtil::createObject<JoltBeltVehicleSettings<JPH::WheeledVehicleControllerSettings, JPH::WheeledVehicleController>>( _mapSurfaceVelocity );
-        pController->mEngine.mMaxTorque = desc._engineMaxTorque;
-        pController->mEngine.mMinRPM    = desc._engineMinRpm;
-        pController->mEngine.mMaxRPM    = desc._engineMaxRpm;
+        JPH::WheeledVehicleControllerSettings* pController = nullptr;
+        if ( desc._maxLeanAngle > 0.0f )
+        {
+            auto* pMotorcycle          = JoltUtil::createObject<JoltBeltVehicleSettings<JPH::MotorcycleControllerSettings, JPH::MotorcycleController>>( _mapSurfaceVelocity );
+            pMotorcycle->mMaxLeanAngle = desc._maxLeanAngle;
+            pController                = pMotorcycle;
+        }
+        else
+        {
+            pController = JoltUtil::createObject<JoltBeltVehicleSettings<JPH::WheeledVehicleControllerSettings, JPH::WheeledVehicleController>>( _mapSurfaceVelocity );
+        }
+        pController->mEngine.mMaxTorque                = desc._engineMaxTorque;
+        pController->mEngine.mMinRPM                   = desc._engineMinRpm;
+        pController->mEngine.mMaxRPM                   = desc._engineMaxRpm;
+        JPH::VehicleTransmissionSettings& transmission = pController->mTransmission;
+        transmission.mSwitchTime                       = desc._gearSwitchTime;
+        transmission.mGearRatios.clear();
+        for ( const float32 ratio : desc._listGearRatio )
+        {
+            transmission.mGearRatios.push_back( ratio );
+        }
+        transmission.mReverseGearRatios.clear();
+        for ( const float32 ratio : desc._listReverseGearRatio )
+        {
+            transmission.mReverseGearRatios.push_back( ratio );
+        }
         pController->mDifferentials.resize( desc._listDrivenAxle.size() / 2 );
         for ( size_t axleIndex = 0; axleIndex < pController->mDifferentials.size(); ++axleIndex )
         {
@@ -61,7 +82,16 @@ namespace sw
         // 구동 토크는 차축마다 고르게.
         for ( JPH::VehicleDifferentialSettings& differential : pController->mDifferentials )
         {
+            differential.mDifferentialRatio = desc._finalDriveRatio;
             differential.mEngineTorqueRatio = 1.0f / static_cast<float32>( pController->mDifferentials.size() );
+        }
+        if ( pController->mDifferentials.empty() )
+        {
+            // 구동 차축이 없는 차(트레일러). Jolt 제어기는 디퍼렌셜 하나를 전제하므로 두고, 수동 변속을 중립에 묶어 엔진을 바퀴에서 뗀다.
+            pController->mDifferentials.resize( 1 );
+            pController->mDifferentials[0].mLeftWheel  = 0;
+            pController->mDifferentials[0].mRightWheel = kPhysicsNoWheel;
+            transmission.mMode                         = JPH::ETransmissionMode::Manual;
         }
         settings.mController = pController;
 
