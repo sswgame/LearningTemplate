@@ -128,21 +128,15 @@
   <ItemVisual id="body_ubc_male">
     <Part name="Body" kind="Skinned" mesh="guid:ec3163ce674598cf46d324476b23d553" skeleton="guid:ac7f26d4121404fb8213cef8aa0a6ed8"
           sockets="guid:89d2b1466b6b74523be3316c9f791976" fitTables="guid:5c0a422d5a727ce7aaed19a746802f10" fit="guid:f53d87c773c4998a3769bfe89af9b96c" bodyShapes="guid:f549d6ea71184b4db8d07a439514d4a8">
-      <Section name="mi_superhero_male" material="guid:e4e3ae351cca447042468e7f6ce80446"/>
+      <Section name="mi_superhero_male" material="guid:a85d7649e43085562eef19f734b61092"/>
       <Section name="mi_eyes" material="guid:ce2a0ffa572ee49a5e76d3e7069b6ff6"/>
     </Part>
   </ItemVisual>
   <ItemVisual id="body_ubc_female">
     <Part name="Body" kind="Skinned" mesh="guid:c06746431c4c955088274303d347eb01" skeleton="guid:e0076f23e62ad574c908eecd007c8e72"
           sockets="guid:89d2b1466b6b74523be3316c9f791976" fitTables="guid:5c0a422d5a727ce7aaed19a746802f10" fit="guid:273ff62e5ff767bd1d8e3fd1bdc64bfa" bodyShapes="guid:f549d6ea71184b4db8d07a439514d4a8">
-      <Section name="mi_superhero_female" material="guid:90b0ddf55b8dc21c0db135947d5c40dd"/>
+      <Section name="mi_superhero_female" material="guid:46deafb5d7510788f488c175310edaee"/>
       <Section name="mi_eyes" material="guid:ebf75801bbc740b0b7be96afd829c2d8"/>
-    </Part>
-  </ItemVisual>
-  <!-- 표면 쇼케이스(시나리오 dev/automation/testbed/character_surface)의 여성 몸 — 피부 구간만 표면 채널을 그리는 외형 머티리얼(라이브러리 피부)이다. -->
-  <ItemVisual id="body_ubc_female_surface" _base="body_ubc_female">
-    <Part name="Body">
-      <Section name="mi_superhero_female" material="guid:b544a37bde21f2024776ebee9fa6759b"/>
     </Part>
   </ItemVisual>
   <ItemVisual id="hair_simpleparted">
@@ -180,7 +174,7 @@
   </ItemVisual>  <ItemVisual id="outfit_peasant_male" tags="Outfit.Peasant">
     <Part name="Arms" kind="Skinned" mesh="guid:3c583f57407c477c49fe377ca04a7454" fit="guid:2872da9ec56132e9f8634f9943fb4f4d">
       <Section name="mi_peasant" material="guid:e11f5981adbe050594d06aa67a58cf54"/>
-      <Section name="mi_regular_male" material="guid:35a35db46913f29732b2759f6819e7b8"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747"/>
     </Part>
     <Part name="Body" kind="Skinned" mesh="guid:fe1d53f46218cf772de342f1552bd23d" fit="guid:730a2049f02ecddd32ed4b0852f5e111" material="guid:6ca05c83e5458b538fbe4849a0a15ec3"/>
     <Part name="Legs" kind="Skinned" mesh="guid:b112d2ff7edf1b2b2641d23bcb5e57e7" fit="guid:448438516209afe9e03ac30cc02e98cd" material="guid:512146f8741affe88ba3bc0f52ee2723"/>
@@ -195,7 +189,7 @@
   <ItemVisual id="outfit_ranger_male" tags="Outfit.Ranger">
     <Part name="Arms" kind="Skinned" mesh="guid:fbb2f2de46e0b49af9574769a00725de" fit="guid:0293d9bd58dd01c28b216f99e832979a">
       <Section name="mi_ranger" material="guid:4e5890b1da272c28a24d0ed4feabd167"/>
-      <Section name="mi_regular_male" material="guid:2fe0f5b46afd610229541ae732742bae"/>
+      <Section name="mi_regular_male" material="guid:351449027397627d2d4f61daed823747"/>
     </Part>
     <Part name="Body" kind="Skinned" mesh="guid:c9688c3dd8d7ade8705d1ebb2a6508fe" fit="guid:a429bf0ac4bbf4f4c922f4e12249e530" material="guid:626a46ad23b7ee492dd56868879a8bda"/>
     <Part name="Legs" kind="Skinned" mesh="guid:0a485783ecb570a4ff78c94fb4138f10" fit="guid:8dd035ab94eaa24a869e06e7cb02a76d" material="guid:70e5d06250448d955ecf55784d076c0f"/>
@@ -205,7 +199,7 @@
   <ItemVisual id="outfit_ranger_female" tags="Outfit.Ranger">
     <Part name="Arms" kind="Skinned" mesh="guid:3f46ae3a8fdbb15fe2e2bedcaa9c2ade" fit="guid:f5d9e980742fe19e399dbbe87d7a46f5">
       <Section name="mi_ranger" material="guid:f602fda0b80ad520cd938db5debf9de7"/>
-      <Section name="mi_regular_female" material="guid:160d915c8e92f97669f3a5020ffa1baa"/>
+      <Section name="mi_regular_female" material="guid:102257686e902ec35b352f408395cb93"/>
     </Part>
     <Part name="Body" kind="Skinned" mesh="guid:419cb73cc46cf9e06e6d4e0cc8624314" fit="guid:83e6746f3eef6c65c8e8584604ba7ac3" material="guid:32612638c30b4e32b913612104b88417"/>
     <Part name="Legs" kind="Skinned" mesh="guid:c9546a67f1a517dc29200920696fd571" fit="guid:792c8d9caec19b5873c7362c68501b44" material="guid:77bf1fe1596d89db91dfabbaef5cc187"/>

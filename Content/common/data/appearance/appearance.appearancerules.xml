@@ -40,11 +40,11 @@
     <When characterTag="Showcase.SectionGilded"/>
     <SwapMaterial target="Outfit" part="Arms" section="mi_ranger" material="guid:a9050f74edcf521276954af2d494db12"/>
   </Rule>
-  <!-- 표면 쇼케이스 — 마을 옷의 위는 무명, 다리는 망사 스타킹(표면 채널을 그리는 외형 머티리얼). 찢긴 자리는 피부가 보인다(시나리오 dev/automation/testbed/character_surface). -->
+  <!-- 표면 쇼케이스 — 마을 옷의 몸통 · 다리는 무명, 소매는 망사(표면 채널을 그리는 외형 머티리얼). 찢김은 소매의 실을 끊는다(시나리오 dev/automation/testbed/character_surface). -->
   <Rule id="SurfaceShowcaseTorso" priority="0">
     <When characterTag="Showcase.Surface"/>
     <SwapMaterial target="Outfit" part="Body" material="guid:ad2b8dd5126840f936cf6eb1ecdf3e9e"/>
-    <SwapMaterial target="Outfit" part="Arms" material="guid:ad2b8dd5126840f936cf6eb1ecdf3e9e"/>
-    <SwapMaterial target="Outfit" part="Legs" material="guid:cf8795ccf59ef64de469afdb89939c64"/>
+    <SwapMaterial target="Outfit" part="Arms" material="guid:cf8795ccf59ef64de469afdb89939c64"/>
+    <SwapMaterial target="Outfit" part="Legs" material="guid:ad2b8dd5126840f936cf6eb1ecdf3e9e"/>
   </Rule>
 </AppearanceRuleCatalog>

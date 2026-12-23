@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="CharacterSurface">
 	<!-- 캐릭터 표면 무대(automation/testbed/character_surface.scenario.xml) — Showcase(외형 프리셋 SurfaceShowcase: 외형 머티리얼 · 주근깨 · 홍조)가 탄착 · 찢김 · 눈물 · 홍조 · 비 · 눈을 받고,
-	     ShortHair(머리 길이만 가장 짧은 같은 사람)는 잘린 머리카락의 그림자를 본다. 왼쪽(-6,0)은 지붕이라 비 · 눈을 맞지 않는다. -->
+	     ShortHair(머리 길이만 가장 짧은 같은 사람)는 잘린 머리카락의 그림자를 본다. 둘은 카메라(-Z)를 보고 서며 그림 비교를 위해 자세를 멈춘다. 왼쪽(-6,0)은 지붕이라 비 · 눈을 맞지 않는다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -60,8 +60,8 @@
 		<entity id="6" name="Showcase">
 			<GameObject _schemaVersion="0" _name="Showcase" _bActive="true">
 				<_listComponent>
-					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
-					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="idle_loop" _bPlayOnBegin="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,3.14159265,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="idle_loop" _bPlayOnBegin="false" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SurfaceShowcase" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<CharacterWetnessComponent _localID="11376761862312545975" _wetChannel="Wet" _precipitationValue="wetness" _rainWetPerSecond="0.2" _shelterDistance="20" _immersionWetPerSecond="0.5" _bodyHeight="1.8" />
 					<CharacterBodyDynamicsComponent _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" _bClothingDamage="true" />
@@ -71,8 +71,8 @@
 		<entity id="7" name="ShortHair">
 			<GameObject _schemaVersion="0" _name="ShortHair" _bActive="true">
 				<_listComponent>
-					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="1.1,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" />
-					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="idle_loop" _bPlayOnBegin="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="1.1,0,0" _localRotation="0,3.14159265,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="idle_loop" _bPlayOnBegin="false" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SurfaceShowcaseShortHair" _seed="0" _bMergeParts="true" />
 				</_listComponent>
 			</GameObject>

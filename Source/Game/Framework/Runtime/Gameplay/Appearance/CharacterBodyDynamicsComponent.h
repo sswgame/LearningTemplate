@@ -171,12 +171,15 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 프로필을 적용하기 전에 받은 상태
         PROPERTY( Transient )
-        vector<float32>    _listSmearResistance;
+        vector<float32> _listSmearResistance;
+        PROPERTY( Transient )
         vector<PendingHit> _listPendingHit;
-        optional<float3>   _lastPosition;       ///< 지난 갱신의 자리(운동 홍조의 속력)
-        float32            _runFlush;           ///< 0..1, 빠르게 움직이면 오르고 쉬면 내린다
-        Subscription       _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
-        Subscription       _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
+        PROPERTY( Transient )
+        optional<float3> _lastPosition; ///< 지난 갱신의 자리(운동 홍조의 속력)
+        PROPERTY( Transient )
+        float32      _runFlush;           ///< 0..1, 빠르게 움직이면 오르고 쉬면 내린다
+        Subscription _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
+        Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
         PROPERTY( Transient )
         Countdown _luminanceHold; ///< 켜져 있는 동안은 눈 밝기를 다시 재지 않는다(`updatePupil`)
         PROPERTY( Transient )

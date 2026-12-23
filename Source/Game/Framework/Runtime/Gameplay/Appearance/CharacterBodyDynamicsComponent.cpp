@@ -336,6 +336,7 @@ namespace sw
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.NoAppearance", "'%#' has a CharacterBodyDynamicsComponent without a CharacterAppearanceComponent - the body profile does nothing",
                                   getOwnerName().c_str() );
+            _listPendingHit.clear(); // 찍을 표면이 없는 맞음은 쌓지 않는다
             return;
         }
         const AppearanceDatabase*      pDatabase = pAppearance->findDatabase();
