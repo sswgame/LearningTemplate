@@ -19,6 +19,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineMinimal.h"
+#include "Engine/Base/FrameJob.h"
 #include "Engine/Rendering/Renderer/Scene/GPUBatchMembershipPatch.h"
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceRing.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMaterialRegistry.h"
@@ -50,10 +51,14 @@ namespace sw
          * @brief 애니메이션 유닛의 스킨 팔레트를 스냅샷으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
          * @details 팔레트는 포즈가 바뀔 때마다 바뀌므로 수집 건너뛰기(아무것도 바뀌지 않음) 판단보다 앞에서 따로 돈다. 배열은 아무도 쥐지 않은 것을 재사용해
          *          공유한다(`SharedVectorPool`). RT 가 지난 프레임 배열을 읽는 동안 덮어쓰지 않기 위해서다. 유닛도 지난 팔레트도 없으면 아무것도 하지 않는다.
+         *          행 채우기는 워커에 넘기고 돌아온다 — 행 · 가중치를 읽거나 원본을 고치기 전에 `finishPublish` 를 부른다(`populateFromScene` 이 끝에서 부른다).
          */
         void collect( const AnimationSubsystem& animation, GPUSceneSnapshot& inoutSnapshot );
 
-        /** @brief 팔레트 하나의 원본입니다. 가리키는 배열은 `publish` 가 끝날 때까지 바뀌지 않아야 합니다. */
+        /** @brief 넘긴 행 채우기를 기다리고, NaN 행을 알리고, 빌린 원본을 놓습니다. 넘긴 것이 없으면 아무것도 하지 않습니다. */
+        void finishPublish();
+
+        /** @brief 팔레트 하나의 원본입니다. 가리키는 배열은 `finishPublish` 까지 바뀌지 않아야 합니다. */
         struct PaletteSource
         {
             shared_ptr<Mesh>        _mesh{};
@@ -69,18 +74,28 @@ namespace sw
     private:
         /**
          * @brief @p inoutListSource 를 차례대로 스냅샷의 팔레트 항목 · 행 · 모프 가중치로 싣습니다.
-         * @details 자리(첫 행 · 첫 가중치)는 크기 누적합으로 먼저 정하고, 행 채우기만 병렬로 돈다. 항목 차례와 바이트는 직렬로 이어 붙인 것과 같다.
+         * @details 자리(첫 행 · 첫 가중치)는 크기 누적합으로 먼저 정하고, 행 채우기만 워커에 넘긴다. 항목 차례와 바이트는 직렬로 이어 붙인 것과 같다.
+         *          @p inoutListSource 는 가져가고 빈 목록을 돌려준다. 앞 채우기가 남았으면 먼저 `finishPublish` 한다.
+         *          @p inoutSnapshot 의 팔레트 항목 · 행 · 가중치는 `finishPublish` 까지 살아 있어야 한다.
          */
         FUNCTION( DevOnly )
         void publish( vector<PaletteSource>& inoutListSource, GPUSceneSnapshot& inoutSnapshot );
+        /** @brief `publish` 가 넘긴 계산입니다(워커). 원본 [@p begin, @p end) 의 행 · 가중치를 제 자리에 씁니다. */
+        void fillPublishedRange( uint32 begin, uint32 end );
 
     private:
-        /** @brief 이번 프레임 원본 목록입니다(용량을 다시 씁니다). */
+        /** @brief 이번 프레임에 모으는 원본 목록입니다(용량을 다시 씁니다). */
         vector<PaletteSource> _listSource;
+        /** @brief 워커가 채우는 중인 원본 목록입니다. `finishPublish` 가 비웁니다. */
+        vector<PaletteSource> _listFillSource;
         /** @brief 팔레트 행 배열입니다. 패킷이 다 놓은 배열을 다시 씁니다. */
         SharedVectorPool<float4> _paletteRowPool;
         /** @brief 모프 가중치 배열입니다. */
         SharedVectorPool<float32> _morphWeightPool;
+        const GPUSkinPalette*     _pJobEntry{ nullptr };             ///< 채우는 중인 항목(스냅샷의 목록)
+        float4*                   _pJobRow{ nullptr };               ///< 채우는 중인 행 배열
+        float32*                  _pJobWeight{ nullptr };            ///< 채우는 중인 가중치 배열
+        FrameJob                  _job{ "GPUSkinPaletteCollector" }; ///< 위 멤버를 읽고 쓴다 — 마지막에 선언해 먼저 소멸(대기)한다
     };
 } // namespace sw
 
@@ -142,8 +157,8 @@ namespace sw
         GPUSceneBuilder() noexcept = default;
         ~GPUSceneBuilder()         = default;
 
-        GPUSceneBuilder( GPUSceneBuilder&& other ) noexcept            = default;
-        GPUSceneBuilder& operator=( GPUSceneBuilder&& other ) noexcept = default;
+        GPUSceneBuilder( GPUSceneBuilder&& )            = delete; ///< 워커가 멤버를 빌려 계산한다(`_skinPaletteCollector`) — 옮기지 않는다
+        GPUSceneBuilder& operator=( GPUSceneBuilder&& ) = delete;
 
         GPUSceneBuilder( const GPUSceneBuilder& )            = delete;
         GPUSceneBuilder& operator=( const GPUSceneBuilder& ) = delete;
@@ -158,6 +173,7 @@ namespace sw
          *       원소당 일이 필드 몇 개 복사라서 디스패치와 대기 비용이 일 자체보다 훨씬 크다
          *       (400개 358µs → 1µs, 20,000개 219µs → 99µs). 다시 나누자고 제안하기 전에 이 측정값을 확인한다.
          *       수집과 전체 제자리 갱신은 임계값을 넘으면 병렬로 돈다(`kParallelCollectPrimitiveCount`, `refreshInstancesInPlace`).
+         *       스킨 팔레트 행 채우기는 워커가 이 함수의 나머지 일과 겹쳐 돌고, 돌아오기 전에 합류한다.
          */
         void populateFromScene( Scene* pScene, const float3& cameraPosition );
         /**

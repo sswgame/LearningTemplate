@@ -389,6 +389,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSerial )
 {
+    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() ); // 거짓이면 `FrameJob` 이 그 자리에서 돌려 합류를 빼도 통과한다
     SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
 
     constexpr uint32         kSourceCount = 6000u;
@@ -442,9 +443,19 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
         }
     }
 
-    GPUSkinPaletteCollector collector;
-    GPUSceneSnapshot        snapshot;
+    GPUSkinPaletteCollector                        collector;
+    GPUSceneSnapshot                               firstSnapshot;
+    GPUSceneSnapshot                               snapshot;
+    vector<GPUSkinPaletteCollector::PaletteSource> listFirstSource = listSource;
+    // 앞 채우기를 마치기 전에 다시 넘긴다. 변이: `publish` 가 앞 채우기를 기다리지 않으면 워커가 읽는 원본 목록이 바뀐다.
+    test::ReflectedMethod<void( vector<GPUSkinPaletteCollector::PaletteSource>&, GPUSceneSnapshot& )>::call( collector, GPUSceneBuilderTestAccess::kPublishPalettes, listFirstSource, firstSnapshot );
     test::ReflectedMethod<void( vector<GPUSkinPaletteCollector::PaletteSource>&, GPUSceneSnapshot& )>::call( collector, GPUSceneBuilderTestAccess::kPublishPalettes, listSource, snapshot );
+    collector.finishPublish(); // 변이: 기다리지 않고 돌아오면 아래 행이 덜 채워져 있다
+    collector.finishPublish(); // 두 번째는 아무 일도 하지 않는다
+
+    SW_REQUIRE_TRUE( firstSnapshot._pListSkinPaletteRow != nullptr );
+    SW_REQUIRE_EQUAL( listExpectedRow.size(), firstSnapshot._pListSkinPaletteRow->size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpectedRow.data(), firstSnapshot._pListSkinPaletteRow->data(), listExpectedRow.size() * sizeof( float4 ) ) );
 
     SW_REQUIRE_TRUE( snapshot._pListSkinPaletteRow != nullptr );
     SW_REQUIRE_TRUE( snapshot._pListMorphWeight != nullptr );
