@@ -53,7 +53,10 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( MaskVolumeComponent );
 
-        MaskVolumeComponent()           = default;
+        explicit MaskVolumeComponent( GameObject& owner )
+            : SceneComponent{ owner }
+        {
+        }
         ~MaskVolumeComponent() override = default;
 
         void               setVolume( const VolumeShape& volume ) { _volume = volume; }

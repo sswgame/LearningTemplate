@@ -37,7 +37,7 @@ namespace sw
         /** @brief 숫자 글 위젯의 스타일 클래스입니다. 엔진 기본 테마의 `TextWidget.damage` 입니다. */
         static constexpr const utf8* kStyleClass = "damage";
 
-        DamageNumberComponent();
+        explicit DamageNumberComponent( GameObject& owner );
         ~DamageNumberComponent() override = default;
 
         /**

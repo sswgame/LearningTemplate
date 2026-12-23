@@ -56,7 +56,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        RestaurantGameModeComponent();
+        explicit RestaurantGameModeComponent( GameObject& owner );
         ~RestaurantGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

@@ -51,7 +51,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        VoxelWorldViewComponent();
+        explicit VoxelWorldViewComponent( GameObject& owner );
         ~VoxelWorldViewComponent() override;
 
     protected:
@@ -85,8 +85,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 7;
     };
 
-    VoxelWorldViewComponent::VoxelWorldViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&VoxelWorldViewComponent::updateViews>() )
+    VoxelWorldViewComponent::VoxelWorldViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&VoxelWorldViewComponent::updateViews>() )
         , _chunkViews{}
         , _listResidentChunk{}
         , _atlasGate{}
@@ -178,7 +178,7 @@ namespace sw
             return GameObjectHandle{};
         }
         pMesh->setZeroOriginPosition( float3{ static_cast<float32>( chunkX * kVoxelChunkSize ), 0.0f, static_cast<float32>( chunkZ * kVoxelChunkSize ) } );
-        pChunk->assignChunk( director.getOwner()->getHandle(), chunkX, chunkZ );
+        pChunk->assignChunk( director.getOwner().getHandle(), chunkX, chunkZ );
         return pObject->getHandle();
     }
 

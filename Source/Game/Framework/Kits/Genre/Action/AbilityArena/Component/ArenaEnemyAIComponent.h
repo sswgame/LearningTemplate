@@ -33,7 +33,7 @@ namespace sw
         static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
         static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
 
-        ArenaEnemyAIComponent();
+        explicit ArenaEnemyAIComponent( GameObject& owner );
         ~ArenaEnemyAIComponent() override = default;
 
         /**

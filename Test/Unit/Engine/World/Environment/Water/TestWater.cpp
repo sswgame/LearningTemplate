@@ -321,9 +321,9 @@ SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
     SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 40.0f, 0.0f, 40.0f }, fog ) );
 
     // 꺼진 물은 질의에 들지 않는다(꺼진 액터처럼 판정에서 빠진다).
-    listWater[4]->getOwner()->setActive( false );
+    listWater[4]->getOwner().setActive( false );
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 20.0f, 20.0f ) == nullptr );
-    listWater[4]->getOwner()->setActive( true );
+    listWater[4]->getOwner().setActive( true );
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 20.0f, 20.0f ) == listWater[4] );
 }
 

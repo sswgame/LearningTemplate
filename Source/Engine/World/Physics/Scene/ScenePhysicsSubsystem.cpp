@@ -629,31 +629,31 @@ namespace sw
 
     Subscription ScenePhysicsSubsystem::registerContactStayListener( Component& component, const ContactStayListener& listener )
     {
-        const GameObject* pOwner = component.getOwner();
-        if ( pOwner == nullptr || pOwner->getObjectID() == 0 )
+        const GameObject& owner = component.getOwner();
+        if ( owner.getObjectID() == 0 )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.StayListenerWithoutObject", "A contact stay listener has no owner object - it would never receive Stay" );
             return Subscription{};
         }
         if ( listener._pOnCollisionStay == nullptr && listener._pOnOverlapStay == nullptr )
         {
-            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.StayListenerWithoutFunction", "'%#': a contact stay listener has neither a collision nor an overlap function", pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.StayListenerWithoutFunction", "'%#': a contact stay listener has neither a collision nor an overlap function", owner.getName().c_str() );
             return Subscription{};
         }
-        vector<ContactStayListenerEntry>& listListener = _mapStayListener[pOwner->getObjectID()];
+        vector<ContactStayListenerEntry>& listListener = _mapStayListener[owner.getObjectID()];
         for ( const ContactStayListenerEntry& entry : listListener )
         {
             if ( entry._pComponent == &component )
             {
-                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.StayListenerTwice", "'%#': the same component added a contact stay listener twice", pOwner->getName().c_str() );
+                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.StayListenerTwice", "'%#': the same component added a contact stay listener twice", owner.getName().c_str() );
                 return Subscription{};
             }
         }
         const uint64 listenerID = ++_lastStayListenerID;
         listListener.push_back( ContactStayListenerEntry{ &component, listener, listenerID } );
-        _mapStayListenerObject[listenerID] = pOwner->getObjectID();
+        _mapStayListenerObject[listenerID] = owner.getObjectID();
         if ( listListener.size() == 1 )
-            applyContactStayListener( pOwner->getObjectID(), true );
+            applyContactStayListener( owner.getObjectID(), true );
         return _stayListenerSubscriptions->issue( listenerID );
     }
 

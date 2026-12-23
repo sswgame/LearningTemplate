@@ -31,8 +31,9 @@
 
 namespace sw
 {
-    DestructionNetSessionComponent::DestructionNetSessionComponent()
-        : _session{}
+    DestructionNetSessionComponent::DestructionNetSessionComponent( GameObject& owner )
+        : NetSessionComponent{ owner }
+        , _session{}
         , _hashSubscription{}
     {
     }

@@ -81,7 +81,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        JRPGGameModeComponent();
+        explicit JRPGGameModeComponent( GameObject& owner );
         ~JRPGGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

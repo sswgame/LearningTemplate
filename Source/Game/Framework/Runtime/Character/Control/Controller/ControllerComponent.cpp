@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    ControllerComponent::ControllerComponent()
-        : _pawn{}
+    ControllerComponent::ControllerComponent( GameObject& owner )
+        : Component{ owner }
+        , _pawn{}
         , _inputPeer{ 0 }
         , _bSwitchingPawn{ SW_FALSE }
         , _bSpawnedForPawn{ SW_FALSE }
@@ -59,7 +60,7 @@ namespace sw
     void ControllerComponent::possess( PawnComponent& pawn )
     {
         GameObjectManager* pManager       = findMutableManager();
-        const bool         bCannotPossess = pManager == nullptr || pawn.getOwner() == nullptr || _pawn == pawn.getHandle();
+        const bool         bCannotPossess = pManager == nullptr || _pawn == pawn.getHandle();
         if ( bCannotPossess )
             return;
         _bSwitchingPawn = SW_TRUE;

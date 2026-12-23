@@ -74,7 +74,7 @@ namespace sw
         static constexpr int32 kPlayerTeam = 0;
         static constexpr int32 kEnemyTeam  = 1;
 
-        MechArenaGameModeComponent();
+        explicit MechArenaGameModeComponent( GameObject& owner );
         ~MechArenaGameModeComponent() override;
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;

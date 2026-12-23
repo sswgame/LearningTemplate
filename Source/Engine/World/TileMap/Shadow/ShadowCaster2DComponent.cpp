@@ -16,10 +16,8 @@ namespace sw
 {
     void ShadowCaster2DComponent::appendGPUShadowSegments( vector<GPULight>& inoutListLight ) const
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        const auto appendRecord = [&inoutListLight]( const float4& segment, const float2& outward )
+        const GameObject& owner        = getOwner();
+        const auto        appendRecord = [&inoutListLight]( const float4& segment, const float2& outward )
         {
             GPULight record{};
             record._positionRadius = segment;
@@ -29,7 +27,7 @@ namespace sw
         };
         if ( _bUseTileMap )
         {
-            const TileMapComponent* pTiles = pOwner->getComponent<TileMapComponent>();
+            const TileMapComponent* pTiles = owner.getComponent<TileMapComponent>();
             if ( pTiles != nullptr )
             {
                 vector<float4> listSegment;

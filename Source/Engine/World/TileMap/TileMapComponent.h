@@ -61,7 +61,7 @@ namespace sw
         /// @brief 한 레이어의 칸 수 상한입니다(1024 × 1024). 칠한 칸만 항목을 들지만 칸마다 브러시 번호 · 애니메이션 표시는 듭니다.
         static constexpr size_t kMaxCellCount = size_t{ 1024 } * 1024;
 
-        TileMapComponent();
+        explicit TileMapComponent( GameObject& owner );
         /** @brief 청크 배치를 놓습니다. */
         ~TileMapComponent() override;
 

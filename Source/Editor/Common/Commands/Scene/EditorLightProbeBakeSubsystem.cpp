@@ -106,7 +106,7 @@ namespace sw::editor
             reportFailure( "a light probe volume was removed while it was baked" );
             return;
         }
-        const string assetPath = resolveOutputPath( scene, pVolume->getOwner(), LightProbeGrid::kExtension );
+        const string assetPath = resolveOutputPath( scene, &pVolume->getOwner(), LightProbeGrid::kExtension );
         if ( assetPath.empty() || writeBaked( assetPath, grid ) == false )
             return;
         const uint32 probeCount = static_cast<uint32>( grid._listProbe.size() );

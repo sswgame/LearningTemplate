@@ -26,9 +26,13 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-
         Component* _pRemoveTarget{ nullptr }; ///< 처음 받은 유지에서 지울 같은 오브젝트의 다른 듣는 쪽
         uint32*    _pStayCount{ nullptr };    ///< 받은 유지 수(테스트 지역 값 — 지운 뒤에도 읽는다)
+
+        explicit StayListenerTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
     protected:
         void onRegister( GameObjectManager& manager ) override
@@ -54,8 +58,8 @@ namespace sw
                 return;
             Component* const pTarget = listener._pRemoveTarget;
             listener._pRemoveTarget  = nullptr;
-            SW_EXPECT_TRUE( pTarget->getOwner()->removeComponent( pTarget ) );
-            SW_EXPECT_TRUE( listener.getOwner()->removeComponent( &listener ) );
+            SW_EXPECT_TRUE( pTarget->getOwner().removeComponent( pTarget ) );
+            SW_EXPECT_TRUE( listener.getOwner().removeComponent( &listener ) );
         }
 
     private:
@@ -118,7 +122,7 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     SW_REQUIRE_NOT_NULL( pQuiet );
     ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     Subscription           stay    = physics.registerContactStayListener( *pHeard, ContactStayListener{ &Internal::countCollisionStay, nullptr } ); // 씬을 만들기 전에 올려도 씬이 받는다
-    SW_EXPECT_EQUAL( 1u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner()->getObjectID() ) );
+    SW_EXPECT_EQUAL( 1u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner().getObjectID() ) );
     manager.beginPlay();
 
     uint32 heardStay = 0;
@@ -135,7 +139,7 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     SW_EXPECT_EQUAL( heardStay, Internal::s_collisionStayCount ); // 듣는 쪽은 쌍마다 한 번 받는다(바닥은 듣지 않는다)
 
     stay.reset();
-    SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner()->getObjectID() ) );
+    SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner().getObjectID() ) );
     const uint32 receivedBefore = Internal::s_collisionStayCount;
     uint32       staleStay      = 0;
     for ( uint32 frame = 0; frame < 5; ++frame )
@@ -203,9 +207,9 @@ SW_TEST_CASE( ContactStayListenerTest, RemovingListenerDuringStayIsDeferred )
     RigidBodyComponent* pCrate = Internal::addBox( manager, "Crate", float3{ 0.0f, 0.99f, 0.0f }, PhysicsBodyType::Dynamic );
     SW_REQUIRE_NOT_NULL( pFloor );
     SW_REQUIRE_NOT_NULL( pCrate );
-    GameObject* const                pCrateObject = pCrate->getOwner();
-    StayListenerTestComponent* const pFirst       = pCrateObject->addComponent<StayListenerTestComponent>();
-    StayListenerTestComponent* const pSecond      = pCrateObject->addComponent<StayListenerTestComponent>();
+    GameObject& owner = pCrate->getOwner();
+    StayListenerTestComponent* const pFirst       = owner.addComponent<StayListenerTestComponent>();
+    StayListenerTestComponent* const pSecond      = owner.addComponent<StayListenerTestComponent>();
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
     uint32 firstStay                      = 0;
@@ -214,7 +218,7 @@ SW_TEST_CASE( ContactStayListenerTest, RemovingListenerDuringStayIsDeferred )
     pSecond->_pStayCount                  = &secondStay;
     pFirst->_pRemoveTarget                = pSecond; // 먼저 올린 쪽이 사본에서 앞이다
     const ScenePhysicsSubsystem& physics  = manager.getSubsystem<ScenePhysicsSubsystem>();
-    const uint64                 objectID = pCrateObject->getObjectID();
+    const uint64                 objectID = owner.getObjectID();
     SW_EXPECT_EQUAL( 2u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, objectID ) );
     manager.beginPlay();
 
@@ -225,7 +229,7 @@ SW_TEST_CASE( ContactStayListenerTest, RemovingListenerDuringStayIsDeferred )
     SW_EXPECT_EQUAL( 1u, firstStay );                                                                // 처음 받고 자기를 지웠다
     SW_EXPECT_EQUAL( 0u, secondStay );                                                               // 같은 사본의 뒤 항목은 삭제 대기라 받지 않았다
     SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, objectID ) ); // 파괴 단계의 해제가 구독을 놓았다
-    SW_EXPECT_EQUAL( size_t{ 1 }, pCrateObject->getComponentCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, owner.getComponentCount() );
 }
 
 SW_TEST_FILE_END()

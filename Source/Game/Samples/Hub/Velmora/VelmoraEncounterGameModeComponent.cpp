@@ -48,8 +48,9 @@ namespace sw
         };
     } // namespace
 
-    VelmoraEncounterGameModeComponent::VelmoraEncounterGameModeComponent()
-        : _room{}
+    VelmoraEncounterGameModeComponent::VelmoraEncounterGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _room{}
         , _bAttackQueued{ SW_FALSE }
         , _bDashQueued{ SW_FALSE }
         , _bTargetHeld{ SW_FALSE }
@@ -87,7 +88,7 @@ namespace sw
     bool VelmoraEncounterGameModeComponent::startGame()
     {
         // 판(지역 · 몸)은 앞에 붙은 디렉터가 연다 — 열리지 않았으면 여기서 대신 열지 않고 멈춘다.
-        AdventureGameModeComponent* const pDirector = findSiblingComponent<AdventureGameModeComponent>();
+        AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
         if ( pDirector == nullptr || pDirector->isStarted() == false )
         {
             SW_LOG_ERROR_ID( "Velmora.DirectorNotOpen", "Velmora: the region fights cannot open - no started Adventure Game Mode in front of them on this object" );
@@ -183,7 +184,7 @@ namespace sw
         // 이 판이 새로 열린 때만 닫아, 디렉터만 되돌아온 판에서 게이트가 닫힌 채 남지 않게 한다.
         if ( getDeferredStateRestore().isFreshGame() == false )
             return;
-        if ( AdventureGameModeComponent* const pDirector = findSiblingComponent<AdventureGameModeComponent>() )
+        if ( AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>() )
             pDirector->cancelEncounter();
     }
 
@@ -266,7 +267,7 @@ namespace sw
         _bAttackQueued        = SW_FALSE;
         _bDashQueued          = SW_FALSE;
 
-        AdventureGameModeComponent* const   pDirector = findSiblingComponent<AdventureGameModeComponent>();
+        AdventureGameModeComponent* const   pDirector = getOwner().getComponent<AdventureGameModeComponent>();
         const AdventureRegionCatalog* const pRegions  = pDirector != nullptr ? pDirector->findRegions() : nullptr;
         if ( pDirector == nullptr || pRegions == nullptr )
             return;
@@ -335,7 +336,7 @@ namespace sw
         const AdventureRegionDef* pRegion = nullptr;
         if ( io.isReading() && _region.empty() == false )
         {
-            const AdventureGameModeComponent* const pDirector = findSiblingComponent<AdventureGameModeComponent>();
+            const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
             const AdventureRegionCatalog* const     pRegions  = pDirector != nullptr ? pDirector->findRegions() : nullptr;
             if ( io.check( pRegions != nullptr ) == false )
                 return; // 판이 열리지 않은 디렉터에는 읽지 않는다

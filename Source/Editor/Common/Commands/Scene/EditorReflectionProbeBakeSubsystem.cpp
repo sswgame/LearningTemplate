@@ -167,7 +167,7 @@ namespace sw::editor
             return;
         }
         // 쓸 경로는 찍기 전에 정한다(워커는 경로 사본을 받는다). 쓸 자리가 없으면 찍지 않는다.
-        const string assetPath = resolveOutputPath( scene, pProbe->getOwner(), ReflectionProbeAsset::kExtension );
+        const string assetPath = resolveOutputPath( scene, &pProbe->getOwner(), ReflectionProbeAsset::kExtension );
         if ( assetPath.empty() )
             return;
         // 프로브 하나씩 찍는다 — 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`ReflectionProbeCapture::captureProbes`).

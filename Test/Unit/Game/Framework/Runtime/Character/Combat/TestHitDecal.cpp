@@ -28,7 +28,7 @@ namespace
         static GameObject* addBox( GameObjectManager& manager, const utf8* pName, const float3& position, const float3& halfExtents, PhysicsBodyType type )
         {
             const RigidBodyComponent* pBody = test::PhysicsTestBodies::addBox( manager, pName, position, halfExtents, type );
-            return pBody != nullptr ? pBody->getOwner() : nullptr;
+            return pBody != nullptr ? &pBody->getOwner() : nullptr;
         }
 
         static HitInfo makeHit( const float3& direction )

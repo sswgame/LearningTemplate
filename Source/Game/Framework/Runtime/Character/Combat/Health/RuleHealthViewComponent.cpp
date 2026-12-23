@@ -6,8 +6,9 @@
 
 namespace sw
 {
-    RuleHealthViewComponent::RuleHealthViewComponent()
-        : _bHasSnapshot{ SW_FALSE }
+    RuleHealthViewComponent::RuleHealthViewComponent( GameObject& owner )
+        : Component{ owner }
+        , _bHasSnapshot{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -33,6 +34,6 @@ namespace sw
         _health       = health;
         _maxHealth    = maxHealth;
         _bHasSnapshot = SW_TRUE;
-        IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), bFirst );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), bFirst );
     }
 } // namespace sw

@@ -44,7 +44,7 @@ namespace
         {
             _pProbe->_onFirstTick = std::move( func );
             _manager.update( GameSeconds{ kFrameSeconds } );
-            SW_REQUIRE_TRUE( _pProbe->_bRanFrozen ); // 정말 틱 중(구조가 얼었을 때) 불렀다
+            SW_REQUIRE_TRUE( _pProbe->_bRanFrozen == SW_TRUE ); // 정말 틱 중(구조가 얼었을 때) 불렀다
         }
     };
 } // namespace
@@ -71,8 +71,8 @@ SW_TEST_CASE( DeferredSettersTest, ObjectNameBackAndForthKeepsLastRequest )
     DeferredSetterRig rig;
     rig.runInTick( Delegate<void( Component& )>( []( Component& self )
     {
-        self.getOwner()->setName( hashed_string( "B" ) );
-        self.getOwner()->setName( hashed_string( "A" ) );
+        self.getOwner().setName( hashed_string( "B" ) );
+        self.getOwner().setName( hashed_string( "A" ) );
     } ) );
     SW_EXPECT_TRUE( rig._pChild->getName().isEqual( hashed_string( "A" ), TextCase::Exact ) );
     SW_EXPECT_TRUE( rig._manager.findGameObjectByName( hashed_string( "A" ) ) == rig._pChild );
@@ -89,8 +89,8 @@ SW_TEST_CASE( DeferredSettersTest, ObjectDetachThenAttachKeepsParent )
     bool* const       pAccepted = &bAccepted; // 틱 워커에서 단언하지 않고 적어 두었다가 틱 뒤에 본다
     rig.runInTick( Delegate<void( Component& )>( [pParent, pAccepted]( Component& self )
     {
-        self.getOwner()->detachFromParent();
-        *pAccepted = self.getOwner()->attachToParent( pParent );
+        self.getOwner().detachFromParent();
+        *pAccepted = self.getOwner().attachToParent( pParent );
     } ) );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_TRUE( rig._pChild->getParent() == rig._pParent );

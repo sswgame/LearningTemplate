@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( OverworldGameModeComponent );
 
-        OverworldGameModeComponent();
+        explicit OverworldGameModeComponent( GameObject& owner );
         ~OverworldGameModeComponent() override;
 
         /** @brief 맵의 모서리와 주인공 자리를 옮깁니다. */

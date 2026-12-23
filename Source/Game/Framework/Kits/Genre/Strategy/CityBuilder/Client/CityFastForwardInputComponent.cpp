@@ -29,7 +29,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        CityFastForwardInputComponent();
+        explicit CityFastForwardInputComponent( GameObject& owner );
         ~CityFastForwardInputComponent() override;
 
     private:
@@ -42,8 +42,8 @@ namespace sw
         hashed_string _fastForwardAction{};
     };
 
-    CityFastForwardInputComponent::CityFastForwardInputComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&CityFastForwardInputComponent::updateInput, &CityFastForwardInputComponent::submitInput>() )
+    CityFastForwardInputComponent::CityFastForwardInputComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&CityFastForwardInputComponent::updateInput, &CityFastForwardInputComponent::submitInput>() )
     {
     }
 

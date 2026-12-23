@@ -409,8 +409,8 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
     pState->_steps = 2;
     // 내려간다는 알림은 뜨기 앞이다 — 여기서 고친 상태가 실린다(한쪽만 내려가는 관계를 푸는 자리).
     StateHashTestComponent* const          pUnloaded    = pState;
-    const uint64                           snowID       = pState->getOwner()->getObjectID();
-    const Subscription                     subscription = pState->getOwner()->getOrCreateEvents()._unloading.add( [pUnloaded, snowID]( const GameObjectUnloadInfo& info )
+    const uint64                           snowID       = pState->getOwner().getObjectID();
+    const Subscription                     subscription = pState->getOwner().getOrCreateEvents()._unloading.add( [pUnloaded, snowID]( const GameObjectUnloadInfo& info )
     { pUnloaded->_steps = info.contains( snowID ) ? 3 : 0; } );
     vector<SceneDocument::SceneObjectNode> listSaved;
     SW_REQUIRE_TRUE( scene.captureCellNodes( vector<uint64>{ snowID }, listSaved ) );

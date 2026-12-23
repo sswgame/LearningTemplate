@@ -97,7 +97,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MonsterHuntGameModeComponent();
+        explicit MonsterHuntGameModeComponent( GameObject& owner );
         ~MonsterHuntGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

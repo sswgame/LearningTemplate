@@ -62,7 +62,10 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterBlockerComponent );
 
-        ShooterBlockerComponent()           = default;
+        explicit ShooterBlockerComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
         ~ShooterBlockerComponent() override = default;
 
         /** @brief 같은 상자의 정적 강체를 만듭니다(이미 있으면 모양과 자리만 맞춥니다). */

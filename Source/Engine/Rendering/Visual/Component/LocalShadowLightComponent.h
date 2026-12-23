@@ -38,7 +38,7 @@ namespace sw
 
     protected:
         /** @brief `LightComponent` 의 생성자 인자를 넘깁니다. 그림자는 끈 채 시작한다(언리얼 · 유니티의 점광 · 스폿 기본값과 같다). */
-        LocalShadowLightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity );
+        LocalShadowLightComponent( GameObject& owner, uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity );
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Texture multiplied into the light color (point: octahedral map centered on local +Z; spot: covers the outer cone, +U along local +X)" )

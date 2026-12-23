@@ -135,8 +135,9 @@ namespace sw
 
 namespace sw
 {
-    InteractorComponent::InteractorComponent()
-        : _bUseLineOfSight{ SW_TRUE }
+    InteractorComponent::InteractorComponent( GameObject& owner )
+        : Component{ owner }
+        , _bUseLineOfSight{ SW_TRUE }
         , _session{}
         , _interactIndex{}
         , _resumeState{}
@@ -165,7 +166,7 @@ namespace sw
     void InteractorComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
@@ -174,11 +175,11 @@ namespace sw
         }
         // 시작 전에 받은 상태는 대상 정의가 읽힌 뒤(대상의 `onPostLoad`)인 지금 적용한다.
         (void)_restore.open( *this );
-        if ( pOwner == nullptr || _interactButton.empty() )
+        if ( _interactButton.empty() )
             return;
         _interactIndex = PawnComponent::findOwnerButton( *this, _interactButton ); // 폰에 없는 버튼 이름은 거기서 알린다
-        if ( findSiblingComponent<PawnComponent>() == nullptr )
-            SW_LOG_ERROR_ID( "Interactor.ButtonNotOnPawn", "Interactor '%#' reads the intent button '%#' but has no pawn - it never interacts", pOwner->getName().c_str(), _interactButton.c_str() );
+        if ( getOwner().getComponent<PawnComponent>() == nullptr )
+            SW_LOG_ERROR_ID( "Interactor.ButtonNotOnPawn", "Interactor '%#' reads the intent button '%#' but has no pawn - it never interacts", owner.getName().c_str(), _interactButton.c_str() );
     }
 
     void InteractorComponent::onEndPlay()
@@ -271,16 +272,16 @@ namespace sw
 
     void InteractorComponent::considerCandidate( const InteractableComponent& interactable, const GameObject& owner, const InteractionView& viewer )
     {
-        const GameObject*     pObject = interactable.getOwner();
-        const SceneComponent* pScene  = interactable.findOwnerScene();
-        const bool            bUsable = pScene != nullptr && pObject != &owner && interactable.isPendingDestroy() == false && interactable.isActiveInHierarchy() &&
-                             pObject->isActiveInHierarchy() && interactable.getDefinition() != nullptr;
+        const GameObject&     ownerObject = interactable.getOwner();
+        const SceneComponent* pScene      = interactable.findOwnerScene();
+        const bool            bUsable     = pScene != nullptr && &ownerObject != &owner && interactable.isPendingDestroy() == false && interactable.isActiveInHierarchy() &&
+                             ownerObject.isActiveInHierarchy() && interactable.getDefinition() != nullptr;
         if ( bUsable == false || interactable.isAvailableFor( owner ) == false )
             return;
         const InteractionDef* pDef = interactable.getDefinition();
         InteractionCandidate  candidate;
         candidate._position             = pScene->getWorldPosition();
-        candidate._objectID             = pObject->getObjectID();
+        candidate._objectID             = ownerObject.getObjectID();
         candidate._maxDistance          = pDef->_maxDistance;
         candidate._maxAngle             = pDef->_maxAngle.radians();
         candidate._priority             = interactable.getPriority();
@@ -348,10 +349,10 @@ namespace sw
         if ( _bPairedStartPending == SW_FALSE )
             return;
         _bPairedStartPending                       = SW_FALSE;
-        GameObject*                pOwner          = getOwner();
+        GameObject&                owner           = getOwner();
         InteractableComponent*     pTarget         = manager.resolveComponent( target );
-        SkeletalAnimatorComponent* pAnimator       = findSiblingComponent<SkeletalAnimatorComponent>();
-        SkeletalAnimatorComponent* pTargetAnimator = pTarget != nullptr ? pTarget->findSiblingComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator       = getOwner().getComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pTargetAnimator = pTarget != nullptr ? pTarget->getOwner().getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator == nullptr || pTargetAnimator == nullptr )
         {
             SW_LOG_ERROR_ID( "Interaction.InteractionPairedAnimationNeeds", "'%#': interaction paired animation needs a SkeletalAnimatorComponent on the interactor and the interactable", getOwnerName().c_str() );
@@ -366,7 +367,7 @@ namespace sw
             if ( def == nullptr )
             {
                 // 읽기 오류는 로더가 줄마다 남겼다. 남은 세트로 고르지 않는다.
-                SW_LOG_ERROR_ID( "Interaction.InteractionPairedAnimationCould", "'%#': interaction paired animation '%#' could not be loaded", pOwner->getName().c_str(), path.c_str() );
+                SW_LOG_ERROR_ID( "Interaction.InteractionPairedAnimationCould", "'%#': interaction paired animation '%#' could not be loaded", owner.getName().c_str(), path.c_str() );
                 _session.cancel();
                 return;
             }
@@ -382,7 +383,7 @@ namespace sw
         // 거절(자리에 맞는 세트 없음, 너무 멂, 다른 세션 중)은 진행 중인 상호작용을 취소한다 — 애니메이션 없이 진행하지 않는다. 데이터 결함은 세션이 오류로 남겼다.
         if ( result != PairedAnimationStartResult::Started )
         {
-            SW_LOG_WARNING_ID( "Interaction.InteractionPairedAnimationRefused", "'%#': interaction paired animation was refused (result %#)", pOwner->getName().c_str(), static_cast<uint32>( result ) );
+            SW_LOG_WARNING_ID( "Interaction.InteractionPairedAnimationRefused", "'%#': interaction paired animation was refused (result %#)", owner.getName().c_str(), static_cast<uint32>( result ) );
             _session.cancel();
             return;
         }
@@ -419,9 +420,9 @@ namespace sw
         if ( bKeep )
         {
             InteractionCandidate candidate;
-            const GameObject*    pTargetObject = pTarget->getOwner();
-            candidate._position                = pTargetObject->getPrimarySceneComponent() != nullptr ? pTargetObject->getPrimarySceneComponent()->getWorldPosition() : float3{};
-            candidate._maxDistance             = pTarget->getDefinition()->_maxDistance * _keepDistanceScale;
+            const GameObject&    owner = pTarget->getOwner();
+            candidate._position        = owner.getPrimarySceneComponent() != nullptr ? owner.getPrimarySceneComponent()->getWorldPosition() : float3{};
+            candidate._maxDistance     = pTarget->getDefinition()->_maxDistance * _keepDistanceScale;
             float32 distance{ 0.0f };
             bKeep = InteractionView::isInReach( viewer, candidate, distance );
         }

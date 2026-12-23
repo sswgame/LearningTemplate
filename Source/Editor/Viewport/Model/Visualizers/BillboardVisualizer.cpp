@@ -46,18 +46,18 @@ namespace sw::editor
             {
                 if ( pComponent == nullptr || pComponent == args._pActiveCamera )
                     return;
-                GameObject* pObject           = pComponent->getOwner();
-                const bool  bObjectNotVisible = pObject == nullptr || pObject->isPendingDestroy() || pObject->isActiveInHierarchy() == false;
+                GameObject& owner             = pComponent->getOwner();
+                const bool  bObjectNotVisible = owner.isPendingDestroy() || owner.isActiveInHierarchy() == false;
                 if ( bObjectNotVisible )
                     return;
-                const uint64 objectID = pObject->getObjectID();
+                const uint64 objectID = owner.getObjectID();
                 if ( inoutSetBadgeObject.find( objectID ) != inoutSetBadgeObject.end() )
                     return;
                 const EditorComponentIconRow row = EditorComponentIconRow::findRow( pComponent->getTypeInfo() );
                 float3                       position{};
                 float2                       screen{};
                 const bool                   bBillboardNotProjectable =
-                    row._bBillboard == false || findWorldPosition( *pObject, *pComponent, position ) == false ||
+                    row._bBillboard == false || findWorldPosition( owner, *pComponent, position ) == false ||
                     EditorViewportProjection::projectPoint( *args._pViewProj, position, args._canvasPosition, args._canvasSize, screen ) == false;
                 if ( bBillboardNotProjectable || EditorViewportProjection::isInsideCanvas( screen, args._canvasPosition, args._canvasSize ) == false )
                     return;
@@ -66,7 +66,7 @@ namespace sw::editor
                 badge._componentID = pComponent->getComponentID();
                 badge._row         = row;
                 badge._position    = position;
-                badge._name        = pObject->getName().c_str();
+                badge._name        = owner.getName().c_str();
                 outDrawList._listBillboard.push_back( badge );
                 inoutSetBadgeObject.insert( objectID );
             }

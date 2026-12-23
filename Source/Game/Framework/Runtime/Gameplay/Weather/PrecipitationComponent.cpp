@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        PrecipitationComponent();
+        explicit PrecipitationComponent( GameObject& owner );
         ~PrecipitationComponent() override = default;
 
         void onTick( TickContext& context ) override;
@@ -49,15 +49,16 @@ namespace sw
         float32 _writtenIntensity; ///< 지난번에 건 세기 — 바뀔 때만 건다
     };
 
-    PrecipitationComponent::PrecipitationComponent()
-        : _writtenIntensity{ 0.0f }
+    PrecipitationComponent::PrecipitationComponent( GameObject& owner )
+        : Component{ owner }
+        , _writtenIntensity{ 0.0f }
     {
     }
 
     void PrecipitationComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        VFXComponent* pEffect = findSiblingComponent<VFXComponent>();
+        VFXComponent* pEffect = getOwner().getComponent<VFXComponent>();
         if ( pEffect == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "Precipitation.NoEffect", "'%#' has a PrecipitationComponent without a VFXComponent - nothing falls", getOwnerName().c_str() );

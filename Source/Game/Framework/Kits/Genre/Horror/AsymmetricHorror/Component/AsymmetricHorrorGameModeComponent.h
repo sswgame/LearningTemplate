@@ -42,7 +42,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        AsymmetricHorrorGameModeComponent();
+        explicit AsymmetricHorrorGameModeComponent( GameObject& owner );
         ~AsymmetricHorrorGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;

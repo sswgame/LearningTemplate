@@ -181,7 +181,7 @@ SW_TEST_CASE( GrabberTest, HoldIndexFollowsGrabDropAndTheHolderLeaving )
     SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
     SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pSecond );
 
-    manager.destroyGameObject( pSecond->getOwner() );
+    manager.destroyGameObject( &pSecond->getOwner() );
     manager.update( GameSeconds{ Util::kFrame } );
     manager.update( GameSeconds{ Util::kFrame } );
     SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
@@ -344,7 +344,7 @@ SW_TEST_CASE( GrabberTest, PawnButtonPicksUpAndPutsDown )
     GrabberComponent*     pGrabber = Util::spawnButtonGrabber( manager );
     SW_REQUIRE_NOT_NULL( pGrabber );
     Util::spawnAt( manager, "Crate", float3{ 1.0f, 0.0f, 0.0f } )->addTag( "Test.Grabbable"_tag );
-    PawnComponent* pPawn = pGrabber->findSiblingComponent<PawnComponent>();
+    PawnComponent* pPawn = pGrabber->getOwner().getComponent<PawnComponent>();
     SW_REQUIRE_NOT_NULL( pPawn );
     RemoteControllerComponent* pRemote = RemoteControllerComponent::spawnForConnection( manager, hashed_string( "Remote" ), 0, *pPawn );
     SW_REQUIRE_NOT_NULL( pRemote );

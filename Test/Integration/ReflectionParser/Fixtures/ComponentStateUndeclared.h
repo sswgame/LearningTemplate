@@ -14,6 +14,10 @@ namespace sw::fixture
     {
     public:
         REFLECT_BODY();
+        explicit UndeclaredStateComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
     private:
         float32 _stamina{ 1.0f };

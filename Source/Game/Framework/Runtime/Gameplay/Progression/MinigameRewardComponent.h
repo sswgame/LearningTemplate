@@ -88,7 +88,7 @@ namespace sw
         /** @brief 결과 값의 수를 이펙트 스펙에 넣는 SetByCaller 이름입니다. */
         static constexpr const utf8* kAmountName = "Data.Amount";
 
-        MinigameRewardComponent();
+        explicit MinigameRewardComponent( GameObject& owner );
         ~MinigameRewardComponent() override;
 
         /** @brief 미니게임 흐름(`MinigameSubsystem::onFinished`)을 구독합니다. 흐름이 없는 호스트(테스트 · 도구)에서는 구독하지 않는다. */

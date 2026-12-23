@@ -32,8 +32,8 @@ namespace sw
 
 namespace sw
 {
-    CityBuildInputComponent::CityBuildInputComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )
+    CityBuildInputComponent::CityBuildInputComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )
         , _cursorTile{}
         , _cursorSize{ 1 }
         , _bCursorValid{ SW_FALSE }
@@ -98,7 +98,7 @@ namespace sw
         inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
         if ( inputMap.wasActionTriggered( _autoPlanAction ) )
         {
-            ICityAutoPlan* pAutoPlan = director.getOwner()->findInterface<ICityAutoPlan>();
+            ICityAutoPlan* pAutoPlan = director.getOwner().findInterface<ICityAutoPlan>();
             if ( pAutoPlan != nullptr ) // 자동 계획이 없는 디렉터는 포트를 내보내지 않는다
                 (void)pAutoPlan->submitAutoPlanToggle();
         }

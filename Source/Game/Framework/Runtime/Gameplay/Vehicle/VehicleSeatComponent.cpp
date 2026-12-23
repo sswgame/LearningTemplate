@@ -77,8 +77,9 @@ namespace sw
         return float2{ forward, side };
     }
 
-    VehicleSeatComponent::VehicleSeatComponent()
-        : _occupantController{}
+    VehicleSeatComponent::VehicleSeatComponent( GameObject& owner )
+        : Component{ owner }
+        , _occupantController{}
         , _previousVehicleController{}
         , _unloadSubscription{}
         , _riderUnloadSubscription{}
@@ -107,7 +108,7 @@ namespace sw
     {
         Component::onRegister( manager );
         (void)VehicleSeatSystem::getOrCreate( manager );
-        _indexSource = getOwner()->getHandle();
+        _indexSource = getOwner().getHandle();
         (void)OccupantIndex::acquire( manager );
         _unloadSubscription = GameObjectEvents::listen<&VehicleSeatComponent::handleUnloading>( *this, &GameObjectEvents::_unloading );
     }
@@ -242,19 +243,19 @@ namespace sw
     void VehicleSeatComponent::applyRideFeedback()
     {
         using Internal                    = VehicleSeatComponentInternal;
-        GameObject*              pVehicle = getOwner();
+        GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         if ( _rideFeel._speedSoundParameter.empty() == false )
-            GameSound::setObjectParameter( *pVehicle, _rideFeel._speedSoundParameter, _pendingFeedbackSpeed );
+            GameSound::setObjectParameter( owner, _rideFeel._speedSoundParameter, _pendingFeedbackSpeed );
         if ( _rideFeel._slipSoundParameter.empty() == false )
-            GameSound::setObjectParameter( *pVehicle, _rideFeel._slipSoundParameter, _pendingFeedbackSlip );
+            GameSound::setObjectParameter( owner, _rideFeel._slipSoundParameter, _pendingFeedbackSlip );
         if ( _pendingFieldOfViewKick == 0.0f && _pendingBumpShake <= 0.0f )
             return;
 
         // 탑승자나 탈것을 따라가는 카메라 디렉터에 건다(디렉터 목록 — 씬을 훑지 않는다).
-        const GameObjectHandle vehicle = pVehicle->getHandle();
+        const GameObjectHandle vehicle = owner.getHandle();
         for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
         {
             const GameObjectHandle& target = pDirector->getTarget();
@@ -351,12 +352,12 @@ namespace sw
     MountResult VehicleSeatComponent::mount( PawnComponent& riderPawn, VehicleSeatComponent& seat )
     {
         using Internal                   = VehicleSeatMountInternal;
-        GameObject*        pRider        = riderPawn.getOwner();
-        GameObject*        pVehicle      = seat.getOwner();
+        GameObject&        owner         = riderPawn.getOwner();
+        GameObject&        ownerObject   = seat.getOwner();
         GameObjectManager* pManager      = riderPawn.findMutableManager();
         SceneComponent*    pRiderRoot    = riderPawn.findOwnerScene();
         SceneComponent*    pVehicleRoot  = seat.findOwnerScene();
-        const bool         bHasAllPieces = pManager != nullptr && pRiderRoot != nullptr && pVehicleRoot != nullptr && pVehicle != pRider;
+        const bool         bHasAllPieces = pManager != nullptr && pRiderRoot != nullptr && pVehicleRoot != nullptr && &ownerObject != &owner;
         if ( bHasAllPieces == false )
             return MountResult::NoSocket;
         if ( seat.isFree() == false || findSeatOf( riderPawn ) != nullptr )
@@ -367,7 +368,7 @@ namespace sw
             return MountResult::TooFar;
 
         // 운전석은 빙의를 넘긴다. 넘길 조종자와 받을 폰이 있어야 한다.
-        PawnComponent*       pVehiclePawn = seat.isDriverSeat() ? pVehicle->getComponent<PawnComponent>() : nullptr;
+        PawnComponent*       pVehiclePawn = seat.isDriverSeat() ? ownerObject.getComponent<PawnComponent>() : nullptr;
         ControllerComponent* pController  = pManager->resolveComponent( riderPawn.getController() );
         if ( seat.isDriverSeat() && pVehiclePawn == nullptr )
             return MountResult::NoVehiclePawn;
@@ -378,27 +379,27 @@ namespace sw
         float4x4 socketInVehicle = float4x4::makeTranslation( seat.getSeatOffset() );
         if ( seat.getSocketName().empty() == false )
         {
-            const CharacterAppearanceComponent* pAppearance = pVehicle->getComponent<CharacterAppearanceComponent>();
+            const CharacterAppearanceComponent* pAppearance = ownerObject.getComponent<CharacterAppearanceComponent>();
             if ( pAppearance == nullptr || pAppearance->findBindSocketTransform( seat.getSocketName(), socketInVehicle ) == false )
                 return MountResult::NoSocket;
         }
-        SocketBindingComponent* pBinding = pRider->getComponent<SocketBindingComponent>();
+        SocketBindingComponent* pBinding = owner.getComponent<SocketBindingComponent>();
         if ( pBinding == nullptr )
-            pBinding = pRider->addComponent<SocketBindingComponent>();
-        Subscription suspension = Internal::suspendRider( *pRider );
-        if ( pBinding == nullptr || pBinding->attachToSocket( pVehicle, seat.getSocketName(), socketInVehicle ) == false )
+            pBinding = owner.addComponent<SocketBindingComponent>();
+        Subscription suspension = Internal::suspendRider( owner );
+        if ( pBinding == nullptr || pBinding->attachToSocket( &ownerObject, seat.getSocketName(), socketInVehicle ) == false )
             return MountResult::NoSocket;
         seat._riderSuspension             = std::move( suspension );
         VehicleSeatComponent* const pSeat = &seat;
-        seat._riderUnloadSubscription     = pRider->getOrCreateEvents()._unloading.add( [pSeat]( const GameObjectUnloadInfo& info )
+        seat._riderUnloadSubscription     = owner.getOrCreateEvents()._unloading.add( [pSeat]( const GameObjectUnloadInfo& info )
         { pSeat->handleUnloading( info ); } );
-        Internal::setRiderPose( *pRider, seat.getRiderPoseParameter(), true );
+        Internal::setRiderPose( owner, seat.getRiderPoseParameter(), true );
         // 탑승자가 쓰러지면 강제로 하차시킨다. 규칙이므로 타는 순간 붙인다.
-        if ( pRider->getComponent<DismountOnDeathComponent>() == nullptr )
-            (void)pRider->addComponent<DismountOnDeathComponent>();
+        if ( owner.getComponent<DismountOnDeathComponent>() == nullptr )
+            (void)owner.addComponent<DismountOnDeathComponent>();
 
-        pRider->setKeptWhenParentDestroyed( true ); // 소켓으로 붙어도 탈것의 일부가 아니다 — 탈것이 사라지면 내린다
-        seat.setOccupant( pManager, pRider->getHandle() );
+        owner.setKeptWhenParentDestroyed( true ); // 소켓으로 붙어도 탈것의 일부가 아니다 — 탈것이 사라지면 내린다
+        seat.setOccupant( pManager, owner.getHandle() );
         seat._seatInVehicle   = socketInVehicle; // 탑승 가속감의 기울임이 이 위에 얹힌다
         seat._rideSampleCount = 0;
         if ( seat.isDriverSeat() )
@@ -420,46 +421,46 @@ namespace sw
     bool VehicleSeatComponent::releaseRider( PawnComponent& riderPawn, bool bForced )
     {
         using Internal                        = VehicleSeatMountInternal;
-        GameObject*        pRider             = riderPawn.getOwner();
+        GameObject&        owner              = riderPawn.getOwner();
         GameObjectManager* pManager           = riderPawn.findMutableManager();
-        const bool         bMissingMountParts = pRider == nullptr || pManager == nullptr;
+        const bool         bMissingMountParts = pManager == nullptr;
         if ( bMissingMountParts )
             return false;
-        GameObject*     pVehicle     = getOwner();
+        GameObject&     ownerObject  = getOwner();
         SceneComponent* pVehicleRoot = findOwnerScene();
-        SceneComponent* pRiderRoot   = pRider->getPrimarySceneComponent();
+        SceneComponent* pRiderRoot   = owner.getPrimarySceneComponent();
 
         // 소켓에서 분리한다. 지금 월드 위치를 유지한다. 강제(쓰러짐)이고 물리 바디(래그돌)가 있으면 물리로 떨어지고 걷기를 켜지 않는다.
         // 강제가 아니면 하차 위치로 옮긴다.
-        SocketBindingComponent* pBinding           = pRider->getComponent<SocketBindingComponent>();
+        SocketBindingComponent* pBinding           = owner.getComponent<SocketBindingComponent>();
         const bool              bReleasedToPhysics = bForced && pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics );
         if ( pBinding != nullptr && bReleasedToPhysics == false )
             (void)pBinding->release( SocketReleaseMode::Animated );
         const bool bPlaceRiderAtExit = bForced == false && pVehicleRoot != nullptr && pRiderRoot != nullptr;
         if ( bPlaceRiderAtExit )
         {
-            const float3 exitSpot = Internal::findExitSpot( *pRider, *this, *pVehicleRoot );
+            const float3 exitSpot = Internal::findExitSpot( owner, *this, *pVehicleRoot );
             pRiderRoot->teleportTo( exitSpot );
             float3 rotation = pRiderRoot->getLocalRotation();
             rotation._x     = 0.0f;
             rotation._z     = 0.0f;
             pRiderRoot->setLocalRotation( rotation );
         }
-        Internal::setRiderPose( *pRider, getRiderPoseParameter(), false );
+        Internal::setRiderPose( owner, getRiderPoseParameter(), false );
         // 물리로 떨어진 몸은 걷지 않는다 — 부활(체력 다시 채움)까지 탑승자 쪽이 멈춤을 쥔다. 좌석이 쥐고 있으면 다음 탑승자가 앉을 때 풀린다.
-        DismountOnDeathComponent* const pDown = bReleasedToPhysics ? pRider->getComponent<DismountOnDeathComponent>() : nullptr;
+        DismountOnDeathComponent* const pDown = bReleasedToPhysics ? owner.getComponent<DismountOnDeathComponent>() : nullptr;
         if ( pDown != nullptr )
             pDown->holdFall( std::move( _riderSuspension ) );
 
         // 운전석이면 탔을 때의 조종자가 탑승자를 다시 쥔다. 탈것 폰은 놓여서 의도가 0 이 되므로 멈춰 선다. 탈 때 탈것을 쥐고 있던 조종자(말 AI)는 탈것을 다시 쥔다.
         ControllerComponent* pController                = _occupantController.isValid() ? pManager->resolveComponent( _occupantController ) : nullptr;
         ControllerComponent* pPreviousVehicleController = _previousVehicleController.isValid() ? pManager->resolveComponent( _previousVehicleController ) : nullptr;
-        pRider->setKeptWhenParentDestroyed( false );
+        owner.setKeptWhenParentDestroyed( false );
         riderPawn.setRidingController( TComponentHandle<ControllerComponent>{} );
         clearOccupancy( pManager );
         if ( pController != nullptr )
             pController->possess( riderPawn );
-        PawnComponent* pVehiclePawn            = pVehicle != nullptr ? pVehicle->getComponent<PawnComponent>() : nullptr;
+        PawnComponent* pVehiclePawn            = ownerObject.getComponent<PawnComponent>();
         const bool     bReturnControlToVehicle = pPreviousVehicleController != nullptr && pVehiclePawn != nullptr && pVehiclePawn->isPossessed() == false;
         if ( bReturnControlToVehicle )
             pPreviousVehicleController->possess( *pVehiclePawn );
@@ -479,10 +480,10 @@ namespace sw
         const MountResult result = mount( *pRiderPawn, *this );
         if ( result == MountResult::Mounted )
             return;
-        SW_LOG_ERROR_ID( "VehicleSeat.RiderNotRestored", "'%#' could not be seated on '%#' again (result %#) - it stands next to the vehicle", pRider->getName().c_str(), getOwner()->getName().c_str(),
+        SW_LOG_ERROR_ID( "VehicleSeat.RiderNotRestored", "'%#' could not be seated on '%#' again (result %#) - it stands next to the vehicle", pRider->getName().c_str(), getOwner().getName().c_str(),
                          static_cast<int32>( result ) );
         SceneComponent* pRiderRoot   = pRider->getPrimarySceneComponent();
-        SceneComponent* pVehicleRoot = getOwner()->getPrimarySceneComponent();
+        SceneComponent* pVehicleRoot = getOwner().getPrimarySceneComponent();
         if ( pRiderRoot != nullptr && pVehicleRoot != nullptr )
         {
             if ( pRiderRoot->getParent() == pVehicleRoot )
@@ -498,7 +499,7 @@ namespace sw
         GameObject* const        pRider     = pManager != nullptr && _occupant.isValid() ? pManager->resolveGameObject( _occupant ) : nullptr;
         PawnComponent* const     pRiderPawn = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
         // 한쪽만 내려가면 지금 내린다 — 떠 둔 상태에 내린 것이 실려 다시 오른 좌석이 되잡지 않는다.
-        if ( pRiderPawn == nullptr || info.isPairSplit( pRider->getObjectID(), getOwner()->getObjectID() ) == false )
+        if ( pRiderPawn == nullptr || info.isPairSplit( pRider->getObjectID(), getOwner().getObjectID() ) == false )
             return;
         if ( _bRestorePending == SW_FALSE )
         {
@@ -545,7 +546,7 @@ namespace sw
         ControllerComponent* pPreviousController = pSeat->_previousVehicleController.isValid() ? manager.resolveComponent( pSeat->_previousVehicleController ) : nullptr;
         pSeat->clearOccupancy( &manager );
         // 사라진 탑승자의 조종자가 탈것을 쥔 채 남지 않는다. 내릴 때처럼 탈 때 쥐고 있던 조종자가 되찾는다.
-        PawnComponent* pVehiclePawn   = pSeat->findSiblingComponent<PawnComponent>();
+        PawnComponent* pVehiclePawn   = pSeat->getOwner().getComponent<PawnComponent>();
         const bool     bHasController = pController != nullptr && pVehiclePawn != nullptr;
         if ( bHasController && pController->findPawn() == pVehiclePawn )
             pController->unpossess();
@@ -557,7 +558,7 @@ namespace sw
     VehicleSeatComponent* VehicleSeatComponent::findSeatOf( const PawnComponent& riderPawn )
     {
         const GameObjectManager* pManager = riderPawn.findManager();
-        return pManager != nullptr ? findSeatOf( *pManager, riderPawn.getOwner()->getHandle() ) : nullptr;
+        return pManager != nullptr ? findSeatOf( *pManager, riderPawn.getOwner().getHandle() ) : nullptr;
     }
 
     VehicleSeatComponent* VehicleSeatComponent::findSeatOf( const GameObjectManager& manager, const GameObjectHandle& rider )
@@ -601,7 +602,7 @@ namespace sw
 
     VehicleSeatComponent* VehicleSeatComponent::findNearestFreeSeat( const PawnComponent& riderPawn )
     {
-        const GameObject*        pRider     = riderPawn.getOwner();
+        const GameObject&        owner      = riderPawn.getOwner();
         const GameObjectManager* pManager   = riderPawn.findManager();
         const SceneComponent*    pRiderRoot = riderPawn.findOwnerScene();
         if ( pManager == nullptr || pRiderRoot == nullptr )
@@ -612,8 +613,8 @@ namespace sw
         bool                  bBestIsDriver = false;
         for ( VehicleSeatComponent* pSeat : pManager->getComponentRegistry().getAll<VehicleSeatComponent>() )
         {
-            const GameObject*     pVehicle         = pSeat != nullptr ? pSeat->getOwner() : nullptr;
-            const SceneComponent* pVehicleRoot     = pVehicle != nullptr && pVehicle != pRider ? pVehicle->getPrimarySceneComponent() : nullptr;
+            const GameObject*     pVehicle         = pSeat != nullptr ? &pSeat->getOwner() : nullptr;
+            const SceneComponent* pVehicleRoot     = pVehicle != nullptr && pVehicle != &owner ? pVehicle->getPrimarySceneComponent() : nullptr;
             const bool            bSeatUnavailable = pVehicleRoot == nullptr || pSeat->isFree() == false || pSeat->isActiveInHierarchy() == false;
             if ( bSeatUnavailable )
                 continue;

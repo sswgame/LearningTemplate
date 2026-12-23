@@ -113,7 +113,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ActionPlatformerGameModeComponent ); ///< 개발 명령 `actionplatformer.kill` 이 씬의 디렉터를 찾는다(`findUnique`)
 
-        ActionPlatformerGameModeComponent();
+        explicit ActionPlatformerGameModeComponent( GameObject& owner );
         ~ActionPlatformerGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

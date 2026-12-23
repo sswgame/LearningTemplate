@@ -27,8 +27,9 @@ namespace sw
         };
     } // namespace
 
-    SmartObjectDemoComponent::SmartObjectDemoComponent()
-        : _pCatalog{}
+    SmartObjectDemoComponent::SmartObjectDemoComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pCatalog{}
         , _pLocator{}
         , _schedule{}
         , _listClaim{}

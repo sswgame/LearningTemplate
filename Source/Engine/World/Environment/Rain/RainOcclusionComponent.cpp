@@ -8,7 +8,10 @@
 
 namespace sw
 {
-    RainOcclusionComponent::RainOcclusionComponent() = default;
+    RainOcclusionComponent::RainOcclusionComponent( GameObject& owner )
+        : Component{ owner }
+    {
+    }
 
     bool RainOcclusionComponent::findRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings )
     {

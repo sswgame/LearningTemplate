@@ -52,7 +52,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        AsymmetricHorrorAvatarComponent();
+        explicit AsymmetricHorrorAvatarComponent( GameObject& owner );
         ~AsymmetricHorrorAvatarComponent() override;
 
     protected:
@@ -109,8 +109,8 @@ namespace sw
         unique_ptr<AsymmetricHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    AsymmetricHorrorAvatarComponent::AsymmetricHorrorAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&AsymmetricHorrorAvatarComponent::updateAvatar, &AsymmetricHorrorAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
+    AsymmetricHorrorAvatarComponent::AsymmetricHorrorAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&AsymmetricHorrorAvatarComponent::updateAvatar, &AsymmetricHorrorAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
         , _markers{}
         , _hudViewModel{}
     {
@@ -125,9 +125,6 @@ namespace sw
 
     void AsymmetricHorrorAvatarComponent::updateAvatar( GameObjectManager& manager, AsymmetricHorrorGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         dispatchInput( manager, director );
         drawFrame( std::tie( _markers ), manager, &AsymmetricHorrorAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );

@@ -44,7 +44,7 @@ namespace sw
          * @return 풀었으면 핸들, 아니면 까닭(없는 id · 없는 이름 · 겹치는 이름 — 겹치면 detail 에 id 들)입니다.
          */
         static expected<GameObjectHandle> resolveTargetArgument( const GameObjectManager& manager, string_view argument );
-        /** @brief 섹션 첫 줄 `target` 입니다. @p pComponent 주인의 이름이고(주인이 없으면 `?`), 컴포넌트가 없으면 @p pNoneText 입니다. */
+        /** @brief 섹션 첫 줄 `target` 입니다. @p pComponent 주인의 이름이고, 컴포넌트가 없으면 @p pNoneText 입니다. */
         static void addTargetLine( DebugHUDSectionWriter& writer, const Component* pComponent, const utf8* pNoneText );
 
         /** @brief 활성 씬(`engine::findActiveObjectManager`)에서 `findTargetOrLowestIDComponent` 합니다. 씬이 없으면 nullptr 입니다. */

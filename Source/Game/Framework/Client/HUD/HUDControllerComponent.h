@@ -43,7 +43,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        HUDControllerComponent();
+        explicit HUDControllerComponent( GameObject& owner );
         ~HUDControllerComponent() override;
 
         /** @brief 엔진의 UI 시스템에 HUD 화면을 엽니다. */

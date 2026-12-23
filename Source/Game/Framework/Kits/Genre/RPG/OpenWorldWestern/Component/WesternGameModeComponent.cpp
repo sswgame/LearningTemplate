@@ -29,8 +29,9 @@
 
 namespace sw
 {
-    WesternGameModeComponent::WesternGameModeComponent()
-        : _outlaw{}
+    WesternGameModeComponent::WesternGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _outlaw{}
         , _pWesternCatalog{}
         , _pItemCatalog{}
         , _listLawEvent{}
@@ -102,10 +103,10 @@ namespace sw
             return false;
         for ( const WesternHorseComponent* pHorse : pHorseManager->getComponentRegistry().getAll<WesternHorseComponent>() )
         {
-            const PawnComponent* pHorsePawn = pHorse->findSiblingComponent<PawnComponent>();
+            const PawnComponent* pHorsePawn = pHorse->getOwner().getComponent<PawnComponent>();
             if ( pHorsePawn == nullptr || pHorsePawn->findButton( _careButton ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "WesternGameMode.HorsePawnNoCare", "[Western] 말 '%#' 의 폰에 돌봄 버튼 '%#' 이 없다 - 판을 열 수 없다", pHorse->getOwner()->getName().c_str(), _careButton.c_str() );
+                SW_LOG_ERROR_ID( "WesternGameMode.HorsePawnNoCare", "[Western] 말 '%#' 의 폰에 돌봄 버튼 '%#' 이 없다 - 판을 열 수 없다", pHorse->getOwner().getName().c_str(), _careButton.c_str() );
                 return false;
             }
         }
@@ -224,12 +225,12 @@ namespace sw
     {
         const PawnComponent*  pRiderPawn = findPlayerPawn();
         VehicleSeatComponent* pSeat      = pRiderPawn != nullptr ? VehicleSeatComponent::findSeatOf( *pRiderPawn ) : nullptr;
-        return pSeat != nullptr && pSeat->isDriverSeat() ? pSeat->findSiblingComponent<WesternHorseComponent>() : nullptr;
+        return pSeat != nullptr && pSeat->isDriverSeat() ? pSeat->getOwner().getComponent<WesternHorseComponent>() : nullptr;
     }
 
     const PawnComponent* WesternGameModeComponent::findControlledPawn( const WesternHorseComponent* pMount ) const
     {
-        const PawnComponent* pHorsePawn = pMount != nullptr ? pMount->findSiblingComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pHorsePawn = pMount != nullptr ? pMount->getOwner().getComponent<PawnComponent>() : nullptr;
         return pHorsePawn != nullptr ? pHorsePawn : findPlayerPawn();
     }
 
@@ -291,7 +292,7 @@ namespace sw
         }
         const MountResult result = VehicleSeatComponent::mount( *pPawn, *pSeat );
         if ( result != MountResult::Mounted )
-            SW_LOG_WARNING_ID( "WesternGameMode.AutoPlayRiderCould", "[Western] auto play: the rider could not mount '%#' (result %#)", pSeat->getOwner()->getName().c_str(), static_cast<int32>( result ) );
+            SW_LOG_WARNING_ID( "WesternGameMode.AutoPlayRiderCould", "[Western] auto play: the rider could not mount '%#' (result %#)", pSeat->getOwner().getName().c_str(), static_cast<int32>( result ) );
     }
 
     void WesternGameModeComponent::useDeed()
@@ -305,13 +306,13 @@ namespace sw
         {
             const WesternDeedComponent* pMarked = WesternDeedComponent::markNearest( *pManager, pRoot->getWorldPosition(), outlaw.getMutableSurvival() );
             if ( pMarked != nullptr )
-                SW_LOG_INFO_ID( "WesternGameMode.DeadEyeMarked", "[Western] dead eye marked '%#' (%# of %#)", pMarked->getOwner()->getName().c_str(), static_cast<int32>( outlaw.getSurvival().getMarks().size() ), outlaw.getSurvival().getMarkLimit() );
+                SW_LOG_INFO_ID( "WesternGameMode.DeadEyeMarked", "[Western] dead eye marked '%#' (%# of %#)", pMarked->getOwner().getName().c_str(), static_cast<int32>( outlaw.getSurvival().getMarks().size() ), outlaw.getSurvival().getMarkLimit() );
             return;
         }
         const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw );
-        if ( pUsed == nullptr || pUsed->getOwner() == nullptr )
+        if ( pUsed == nullptr )
             return;
-        SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner()->getName().c_str() );
+        SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner().getName().c_str() );
         frightenHorses( *pUsed );
         raiseDeadEyeLevel(); // 사냥 수가 찼으면 다음 데드아이 단계가 열린다
     }
@@ -336,7 +337,7 @@ namespace sw
         WesternDeedComponent::fireMarked( *pManager, listMark, outlaw, listUsed );
         for ( const WesternDeedComponent* pUsed : listUsed )
         {
-            SW_LOG_INFO_ID( "WesternGameMode.DeadEyeFired", "[Western] dead eye fired at '%#'", pUsed->getOwner()->getName().c_str() );
+            SW_LOG_INFO_ID( "WesternGameMode.DeadEyeFired", "[Western] dead eye fired at '%#'", pUsed->getOwner().getName().c_str() );
             frightenHorses( *pUsed );
         }
         raiseDeadEyeLevel(); // 쏜 사냥감이 사냥 수를 채웠으면 다음 단계가 열린다
@@ -352,16 +353,16 @@ namespace sw
         switch ( pHorse->care( _horseFood.key() ) )
         {
             case WesternHorseCare::None:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseCareNothing", "[Western] 말 '%#' 에게 지금 해 줄 것이 없다", pHorse->getOwner()->getName().c_str() );
+                SW_LOG_INFO_ID( "WesternGameMode.HorseCareNothing", "[Western] 말 '%#' 에게 지금 해 줄 것이 없다", pHorse->getOwner().getName().c_str() );
                 break;
             case WesternHorseCare::Calm:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseCalmed", "[Western] 말 '%#' 을 달랬다", pHorse->getOwner()->getName().c_str() );
+                SW_LOG_INFO_ID( "WesternGameMode.HorseCalmed", "[Western] 말 '%#' 을 달랬다", pHorse->getOwner().getName().c_str() );
                 break;
             case WesternHorseCare::Brush:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseBrushed", "[Western] 말 '%#' 을 솔질했다", pHorse->getOwner()->getName().c_str() );
+                SW_LOG_INFO_ID( "WesternGameMode.HorseBrushed", "[Western] 말 '%#' 을 솔질했다", pHorse->getOwner().getName().c_str() );
                 break;
             case WesternHorseCare::Feed:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseFed", "[Western] 말 '%#' 에게 먹이를 주었다", pHorse->getOwner()->getName().c_str() );
+                SW_LOG_INFO_ID( "WesternGameMode.HorseFed", "[Western] 말 '%#' 에게 먹이를 주었다", pHorse->getOwner().getName().c_str() );
                 break;
         }
     }
@@ -379,7 +380,7 @@ namespace sw
             const SceneComponent* pHorseScene = pHorse->findOwnerScene();
             if ( pHorseScene == nullptr )
                 continue;
-            picker.add( *pHorse, pHorseScene->getWorldPosition(), pHorse->getOwner()->getObjectID(), _careRange );
+            picker.add( *pHorse, pHorseScene->getWorldPosition(), pHorse->getOwner().getObjectID(), _careRange );
         }
         return picker.pick( pRoot->getWorldPosition() );
     }
@@ -429,7 +430,7 @@ namespace sw
         WesternOutlaw&        outlaw        = requireOutlaw();
         if ( bPlayerPlaced == false || outlaw.getWantedLevel() <= 0 )
             return;
-        if ( TargetFilter::isSelectable( *pRoot->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
+        if ( TargetFilter::isSelectable( pRoot->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
             _listWitness.clear();
         else
             WesternWitnessComponent::collect( *pManager, _listWitness ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)

@@ -28,7 +28,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ConveyorComponent();
+        explicit ConveyorComponent( GameObject& owner );
         ~ConveyorComponent() override = default;
 
         void onTick( TickContext& context ) override;
@@ -41,15 +41,16 @@ namespace sw
         float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 옮기기가 쓰는 시간
     };
 
-    ConveyorComponent::ConveyorComponent()
-        : _pendingSeconds{ 0.0f }
+    ConveyorComponent::ConveyorComponent( GameObject& owner )
+        : Component{ owner }
+        , _pendingSeconds{ 0.0f }
     {
     }
 
     void ConveyorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
+        const GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
         if ( pTrigger == nullptr )
             return;
         // 겹친 것이 없으면 틱 뒤 큐에 일을 올리지 않는다(겹침 목록은 게임 스레드의 겹침 사건만 바꾸고 틱은 읽어도 된다 — `kTickReadSafe`). 들어온 프레임은 다음 틱부터 옮긴다.
@@ -64,7 +65,7 @@ namespace sw
         {
             const float3 offset                         = conveyor._velocity * conveyor._pendingSeconds;
             conveyor._pendingSeconds                    = 0.0f;
-            const GimmickTriggerComponent* pBeltTrigger = conveyor.findSiblingComponent<GimmickTriggerComponent>();
+            const GimmickTriggerComponent* pBeltTrigger = conveyor.getOwner().getComponent<GimmickTriggerComponent>();
             if ( pBeltTrigger == nullptr )
                 return;
             for ( const GameObjectHandle& handle : pBeltTrigger->getOccupants() )

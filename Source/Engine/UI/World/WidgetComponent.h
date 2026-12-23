@@ -127,7 +127,7 @@ namespace sw
         /** @brief 풀 반환: 마커는 스스로 바꾸는 실행 상태가 없습니다 — 내용을 채우는 쪽(HP 바)이 자기 되돌리기에서 되돌립니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; }
 
-        WidgetComponent();
+        explicit WidgetComponent( GameObject& owner );
         ~WidgetComponent() override;
 
         /** @brief UI 시스템에 등록합니다(화면 마커면 마커 화면에 위젯을 붙입니다). */

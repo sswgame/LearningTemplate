@@ -102,7 +102,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ScavengerGameModeComponent();
+        explicit ScavengerGameModeComponent( GameObject& owner );
         ~ScavengerGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;

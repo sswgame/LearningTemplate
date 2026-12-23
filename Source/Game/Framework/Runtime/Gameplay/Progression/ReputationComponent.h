@@ -44,7 +44,7 @@ namespace sw
         /** @brief 평판을 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
-        ReputationComponent();
+        explicit ReputationComponent( GameObject& owner );
         ~ReputationComponent() override;
 
         /**

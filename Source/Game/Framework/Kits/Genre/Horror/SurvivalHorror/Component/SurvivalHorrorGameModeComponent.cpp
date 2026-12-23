@@ -25,8 +25,9 @@ namespace sw
         };
     } // namespace
 
-    SurvivalHorrorGameModeComponent::SurvivalHorrorGameModeComponent()
-        : _pCatalog{}
+    SurvivalHorrorGameModeComponent::SurvivalHorrorGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pGraphAsset{}
         , _pItemCatalog{}
         , _graph{}

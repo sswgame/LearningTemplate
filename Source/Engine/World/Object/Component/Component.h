@@ -82,7 +82,7 @@ namespace sw
         uint32 _subTickID{ 0 };
         /**
          * @brief 그 컴포넌트를 가진 오브젝트입니다. 비교와 해시에는 쓰지 않습니다.
-         * @details 레지스트리가 선행 조건이 가리키는 항목을 씬 전체에서 찾지 않고 이 오브젝트에서만 찾는 데 쓴다. 0 이면(소유자 없이 만든 핸들)
+         * @details 레지스트리가 선행 조건이 가리키는 항목을 씬 전체에서 찾지 않고 이 오브젝트에서만 찾는 데 쓴다. 0 이면(빈 핸들 · 매니저에 등록되지 않은 오브젝트)
          *          선행 조건으로 받지 않는다.
          */
         uint64 _objectID{ 0 };
@@ -352,8 +352,11 @@ namespace sw
         /** @brief 주 틱(`onTick`)의 틱 id 입니다. 서브틱 id 는 1 부터다(`registerSubTick` 이 0 을 거절한다). 선행 조건 · 핸들이 주 틱과 서브틱을 이 id 하나로 가른다. */
         static constexpr uint32 kMainTickID = 0;
 
-        /** @brief 기본 컴포넌트를 만듭니다. */
-        Component();
+        /**
+         * @brief 주인 @p owner 의 컴포넌트를 만듭니다. 컴포넌트는 주인 없이 존재하지 않고 주인은 바뀌지 않습니다(`GameObject::addComponent` 가 자신을 넘긴다).
+         * @details 파생 생성자는 첫 인자로 받아 기반에 넘깁니다. 생성자 안에서는 아직 매니저 장부에 붙기 전이라 컴포넌트 id 가 0 입니다.
+         */
+        explicit Component( GameObject& owner );
 
         /** @brief 복사를 금지합니다. */
         Component( const Component& ) = delete;
@@ -438,7 +441,7 @@ namespace sw
          *          (언리얼의 `ActualStartTickGroup`). 체인을 따라 옮긴다. 선행 조건이 있는 틱만 별도 스테이지로 가고, 이 컴포넌트의 다른 틱과 체인 밖 오브젝트는 기본 경로 그대로 돈다.
          *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
          *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
-         *          등록하지 않은 서브틱과 소유자 없이 만든 핸들(`_objectID` 0)은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
+         *          등록하지 않은 서브틱과 `_objectID` 가 0 인 핸들은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
         [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind ) { return addPrerequisite( tickID, prerequisiteHandle, kind ); }
         /** @brief 틱 @p tickID 의 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
@@ -498,23 +501,17 @@ namespace sw
          *          인라인이다 — 살아 있음은 `TypeInfo` 의 머리(`TypeCastHeader`)라 `TypeInfo.h` 없이 읽는다.
          */
         const TypeInfo* findCachedTypeInfo() const { return _pTypeInfo != nullptr && TypeCastHeader::of( _pTypeInfo ).isAlive() ? _pTypeInfo : getTypeInfo(); }
-        /** @brief 소유자 GameObject 를 반환합니다. */
-        GameObject* getOwner() const { return _pOwner; }
+        /** @brief 소유자 GameObject 입니다. 컴포넌트보다 오래 삽니다. */
+        GameObject& getOwner() const { return _owner; }
         /**
-         * @brief 소유자가 든 매니저(읽기 · 틱 뒤 명령 버퍼)입니다. 소유자가 없거나 씬 밖이면 nullptr 입니다(`GameObject::getManager`).
-         * @details 언리얼 `UActorComponent::GetWorld` 자리다. 컴포넌트마다 소유자 널 검사 + `getManager()` 삼항을 다시 쓰지 않는다.
+         * @brief 소유자가 든 매니저(읽기 · 틱 뒤 명령 버퍼)입니다. 씬 밖이면 nullptr 입니다(`GameObject::getManager`).
+         * @details 언리얼 `UActorComponent::GetWorld` 자리다. 컴포넌트마다 `getOwner().getManager()` 를 다시 쓰지 않는다.
          */
         const GameObjectManager* findManager() const;
-        /** @brief 소유자가 든 매니저(쓰기)입니다. 소유자가 없거나 씬 밖이면 nullptr 입니다. 틱 디스패치 안에서 부르면 Debug 에서 멈춘다(`GameObject::getMutableManager`). */
+        /** @brief 소유자가 든 매니저(쓰기)입니다. 씬 밖이면 nullptr 입니다. 틱 디스패치 안에서 부르면 Debug 에서 멈춘다(`GameObject::getMutableManager`). */
         GameObjectManager* findMutableManager() const;
-        /** @brief 소유자의 주 씬 컴포넌트(트랜스폼)입니다. 소유자가 없거나 씬 컴포넌트가 없으면 nullptr 입니다(언리얼 `UActorComponent::GetOwner()->GetRootComponent()` 자리). */
+        /** @brief 소유자의 주 씬 컴포넌트(트랜스폼)입니다. 씬 컴포넌트가 없으면 nullptr 입니다(언리얼 `UActorComponent::GetOwner()->GetRootComponent()` 자리). */
         SceneComponent* findOwnerScene() const;
-        /**
-         * @brief 같은 오브젝트에 붙은 @p T 컴포넌트입니다. 소유자가 없거나 그런 컴포넌트가 없으면 nullptr 입니다(유니티 `Component.GetComponent`).
-         * @details 정의는 GameObject.h 에 있다(이 헤더는 GameObject 를 앞 선언만 한다). 부르는 TU 는 GameObject.h 를 include 한다.
-         */
-        template <typename T>
-        T* findSiblingComponent() const;
         /**
          * @brief @p derived 를 이 컴포넌트가 @p key 로 세운 파생으로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 파생을 적는 길은 이것 하나다(주인은 늘 이 컴포넌트).
          * @details 스냅숏은 파생을 싣지 않고 (주인, 열쇠)를 실행과 무관한 정체로 적어, 복원이 주인이 상태로 다시 세운 몸과 짝짓는다(`DerivedObjectRegistry`).
@@ -525,9 +522,9 @@ namespace sw
         GameObject* spawnDerived( string_view prefabPath, DerivedKey key, const utf8* pInstanceName = nullptr ) const;
         /** @brief 상태 복원이 읽고 아직 입히지 않은 이 컴포넌트의 열쇠 @p key 몸 상태가 있으면 true 입니다. 다시 세우는 쪽이 저장 때 그 몸이 있었는지 묻는다. */
         [[nodiscard]] bool hasRestoredDerivedState( DerivedKey key ) const;
-        /** @brief 소유자 GameObject 의 이름입니다. 소유자가 없으면 빈 이름입니다 — 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
+        /** @brief 소유자 GameObject 의 이름입니다. 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
         hashed_string getOwnerName() const;
-        /** @brief 소유자 GameObject 의 id 입니다. 소유자가 없으면 0 입니다 — 물리 바디의 userData 로 "어느 오브젝트의 몸" 인지 적습니다. */
+        /** @brief 소유자 GameObject 의 id 입니다. 물리 바디의 userData 로 "어느 오브젝트의 몸" 인지 적습니다. */
         uint64 getOwnerObjectID() const;
         /**
          * @brief 자기 활성 비트와 소유 오브젝트의 계층 활성(`GameObject::isActiveInHierarchy`)이 모두 켜졌으면 true 입니다(유니티 `Behaviour.isActiveAndEnabled`).
@@ -665,8 +662,6 @@ namespace sw
         void markPostLoadPending() { _bPostLoadPending = SW_TRUE; }
         /** @brief 로드 뒤 표시를 지우고 `onPostLoad` 를 부릅니다(게임 스레드). 매니저와 상태 묶음(`ObjectStateBatch`)이 부른다. */
         void dispatchPostLoad();
-        /** @brief 소유자 GameObject 를 설정합니다. 붙이기 · 떼기(`GameObject` · `GameObjectRegistry`)만 바꾼다. */
-        void setOwner( GameObject* pOwner ) { _pOwner = pOwner; }
         /**
          * @brief 이 컴포넌트가 (형식 사슬로) 내보내는 리플렉션 인터페이스 @p pInterface 의 포트 주소입니다(`PROPERTY( Interface = I )`). 내보내지 않으면 nullptr 입니다.
          * @details 형식의 합친 인터페이스 표(`TypeInfo::getInterfacesWithBase`)에서 오프셋 하나를 찾는다 — 사슬 걷기가 없다. 형식이 있는 찾기는
@@ -714,7 +709,7 @@ namespace sw
         bool addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind );
         /** @brief 틱 @p subTickID(0 이면 주 틱)의 선행 조건 하나를 뺍니다. 틱 중이면 틱 직후로 미룬다. */
         bool removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle );
-        /** @brief 이 컴포넌트의 틱 하나(@p subTickID, 0 이면 주 틱)를 가리키는 핸들을 만듭니다. 소유 오브젝트 id 를 함께 담습니다(없으면 0). */
+        /** @brief 이 컴포넌트의 틱 하나(@p subTickID, 0 이면 주 틱)를 가리키는 핸들을 만듭니다. 소유 오브젝트 id 를 함께 담습니다. */
         SubTickHandle makeTickHandle( uint32 subTickID ) const;
         /** @brief 서브틱의 실행 여부를 바로 바꿉니다. 1~63 은 원자 마스크, 64 번부터는 목록 원소의 원자값을 바꿉니다. 틱 중에도 부를 수 있습니다. */
         void setSubTickRunnable( uint32 subTickID, bool bRunnable );
@@ -723,14 +718,14 @@ namespace sw
          * @details 핸들로 다시 찾으므로 그 사이에 파괴돼도 안전하다. 틱 설정(그룹, 틱 여부, 서브틱)이 `GameObject` 의 setName, addTag 와 같은 규칙을 따른다.
          */
         bool deferIfStructureFrozen( Delegate<void( Component& )> func );
-        /** @brief 소유자의 틱 항목을 다시 만들게 표시합니다(틱 그룹 · 서브틱 · 선행 조건이 바뀐 뒤). 소유자가 없으면 아무것도 하지 않습니다. */
+        /** @brief 소유자의 틱 항목을 다시 만들게 표시합니다(틱 그룹 · 서브틱 · 선행 조건이 바뀐 뒤). */
         void markOwnerTickOrderDirty() const;
         /** @brief 소유자가 든 매니저입니다(없으면 nullptr). 틱 중의 구조 변경 큐 · 스폰 장부가 부르므로 `getMutableManager` 의 틱 단언을 지나지 않습니다. */
         GameObjectManager* findOwnerManagerUnchecked() const;
         // 붙는 순간의 장부(트랜스폼 계층 · 매니저 연결)는 씬 컴포넌트만 쓴다 — 가상 함수가 아니라 `_bIsSceneComponent` 를 보고 `SceneComponent::linkToManager` 를 바로 부른다.
 
     protected:
-        GameObject* _pOwner; ///< 소유자 GameObject
+        GameObject& _owner; ///< 소유자 GameObject
         PROPERTY( Transient )
         uint64 _componentID; ///< 컴포넌트 고유 일련번호
         /** @brief 이름입니다(기본은 타입 이름). 저장되며 컴포넌트 키(`ComponentStableKey`)가 이 이름으로 만들어집니다. 타입이 아닙니다. 타입은 `getTypeName` 을 씁니다. */

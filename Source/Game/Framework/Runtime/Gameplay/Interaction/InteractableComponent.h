@@ -61,7 +61,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( InteractableComponent );
 
-        InteractableComponent();
+        explicit InteractableComponent( GameObject& owner );
         ~InteractableComponent() override = default;
 
         /** @brief 격자를 맞추기 시작하는 하는 쪽 수입니다. 하나는 목록을 한 번 도는 것이 격자를 맞추는 것과 비용이 같다. */

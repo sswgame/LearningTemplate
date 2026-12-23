@@ -33,8 +33,9 @@ namespace sw
 
 namespace sw
 {
-    StressTestCombatComponent::StressTestCombatComponent()
-        : _enemy{}
+    StressTestCombatComponent::StressTestCombatComponent( GameObject& owner )
+        : Component{ owner }
+        , _enemy{}
         , _sword{}
         , _elapsed{ 0.0f }
         , _frame{ 0 }
@@ -151,7 +152,7 @@ namespace sw
         HitInfo      hit;
         if ( bFatal == false )
         {
-            if ( CharacterRayHit::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, getOwner(), 20.0f, 40.0f, false, hit ) )
+            if ( CharacterRayHit::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, &getOwner(), 20.0f, 40.0f, false, hit ) )
             {
                 SW_LOG_INFO_ID( "StressTestCombat.THitZoneX", "[StressTestCombat] t=%# hit '%#' zone '%#' x%# (body %#)", _elapsed, pBone, hit._zone.c_str(), hit._damageMultiplier,
                                 hit._bodyIndex.has_value() ? to_string( *hit._bodyIndex ).c_str() : "none" );
@@ -161,7 +162,7 @@ namespace sw
         CharacterRayHit rayHit;
         if ( CharacterRayHit::raycast3D( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, 0, rayHit ) == false || rayHit._pObject == nullptr )
             return;
-        hit._pInstigator = getOwner();
+        hit._pInstigator = &getOwner();
         hit._body        = rayHit._body;
         hit._point       = rayHit._point;
         hit._normal      = rayHit._normal;

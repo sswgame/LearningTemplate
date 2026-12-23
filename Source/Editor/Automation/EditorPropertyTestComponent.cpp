@@ -22,7 +22,7 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY();
-        EditorPropertyTestComponent();
+        explicit EditorPropertyTestComponent( GameObject& owner );
         ~EditorPropertyTestComponent() override = default;
 
         EditorPropertyTestComponent( const EditorPropertyTestComponent& )            = delete;
@@ -45,7 +45,8 @@ namespace sw::editor
         FloatCurve _curve{};
     };
 
-    EditorPropertyTestComponent::EditorPropertyTestComponent()
+    EditorPropertyTestComponent::EditorPropertyTestComponent( GameObject& owner )
+        : Component{ owner }
     {
         _curve.addKey( 0.0f, 0.0f );
         _curve.addKey( 1.0f, 1.0f );

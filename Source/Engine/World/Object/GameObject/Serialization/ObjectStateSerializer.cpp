@@ -123,7 +123,7 @@ namespace sw
                         continue;
                     for ( SceneComponent* pChild : pScene->getChildren() )
                     {
-                        const bool bForeignChild = pChild == nullptr || pChild->getOwner() == nullptr || pChild->getOwner() == pGameObject;
+                        const bool bForeignChild = pChild == nullptr || &pChild->getOwner() == pGameObject;
                         if ( bForeignChild )
                             continue;
                         outListLink.push_back( ChildLink{ TComponentHandle<SceneComponent>{ pChild }, ComponentStableKey::makeKey( pScene ), pChild->getLocalPosition(),
@@ -466,13 +466,13 @@ namespace sw
                     else
                     {
                         const Component* pTarget = pManager->resolveComponent( handle );
-                        if ( pTarget == nullptr || pTarget->getOwner() == nullptr )
+                        if ( pTarget == nullptr )
                             return reference;
                         reference._key = ComponentStableKey::makeKey( pTarget );
                         if ( reference._key.empty() )
                             return reference;
                         reference._keyHash = hashComponentKey( reference._key );
-                        pTargetObject      = pTarget->getOwner();
+                        pTargetObject      = &pTarget->getOwner();
                     }
 
                     if ( pTargetObject != _pOuter )

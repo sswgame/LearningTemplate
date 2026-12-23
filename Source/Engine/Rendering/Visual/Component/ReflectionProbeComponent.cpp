@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    ReflectionProbeComponent::ReflectionProbeComponent()
-        : _volume{ VolumeBox::make( float3{ 5.0f, 2.0f, 5.0f } ) }
+    ReflectionProbeComponent::ReflectionProbeComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _volume{ VolumeBox::make( float3{ 5.0f, 2.0f, 5.0f } ) }
         , _probeData{}
     {
     }

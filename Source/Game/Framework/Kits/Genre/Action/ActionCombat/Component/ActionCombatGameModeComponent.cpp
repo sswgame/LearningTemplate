@@ -20,8 +20,9 @@ namespace sw
         };
     } // namespace
 
-    ActionCombatGameModeComponent::ActionCombatGameModeComponent()
-        : _room{}
+    ActionCombatGameModeComponent::ActionCombatGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _room{}
         , _commandMove{ 0.0f, 0.0f }
         , _bAttackQueued{ SW_FALSE }
         , _bDashQueued{ SW_FALSE }

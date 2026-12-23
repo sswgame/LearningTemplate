@@ -49,7 +49,7 @@ namespace sw::editor
             return nullptr;
         // 에셋 id 는 대소문자를 가리지 않는다.
         const auto isPlayerOfDocument = [documentPath]( const SequencePlayerComponent* pPlayer )
-        { return pPlayer != nullptr && pPlayer->getOwner() != nullptr && StringUtil::equals( pPlayer->getSequencePath(), documentPath, TextCase::IgnoreCase ); };
+        { return pPlayer != nullptr && StringUtil::equals( pPlayer->getSequencePath(), documentPath, TextCase::IgnoreCase ); };
         GameObject* const              pContextOwner = pManager->resolveGameObject( _contextPlayer );
         SequencePlayerComponent* const pContext      = pContextOwner != nullptr ? pContextOwner->getComponent<SequencePlayerComponent>() : nullptr;
         if ( isPlayerOfDocument( pContext ) )
@@ -58,7 +58,7 @@ namespace sw::editor
         SequencePlayerComponent* pFirst = nullptr;
         pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&]( SequencePlayerComponent* pPlayer )
         {
-            const bool bFirst = isPlayerOfDocument( pPlayer ) && ( pFirst == nullptr || pPlayer->getOwner()->getObjectID() < pFirst->getOwner()->getObjectID() );
+            const bool bFirst = isPlayerOfDocument( pPlayer ) && ( pFirst == nullptr || pPlayer->getOwner().getObjectID() < pFirst->getOwner().getObjectID() );
             if ( bFirst )
                 pFirst = pPlayer;
         } );
@@ -80,7 +80,7 @@ namespace sw::editor
         outState._contextName.clear();
         outState._selectionName.clear();
         const SequencePlayerComponent* pContext      = findBindingContext( documentPath );
-        const GameObject*              pContextOwner = pContext != nullptr ? pContext->getOwner() : nullptr;
+        const GameObject*              pContextOwner = pContext != nullptr ? &pContext->getOwner() : nullptr;
         const GameObject*              pSelected     = SequencerViewModelInternal::findSelectedObject();
         outState._bHasContext                        = pContext != nullptr ? SW_TRUE : SW_FALSE;
         outState._bHasSelection                      = pSelected != nullptr ? SW_TRUE : SW_FALSE;
@@ -105,8 +105,8 @@ namespace sw::editor
     {
         _contextPlayer                          = GameObjectHandle{};
         const SequencePlayerComponent* pContext = findBindingContext( documentPath );
-        if ( pContext != nullptr && pContext->getOwner() != nullptr )
-            _contextPlayer = pContext->getOwner()->getHandle();
+        if ( pContext != nullptr )
+            _contextPlayer = pContext->getOwner().getHandle();
     }
 
     bool SequencerViewModel::bindSelection( string_view documentPath, const uint32 bindingID ) const
@@ -116,7 +116,7 @@ namespace sw::editor
         EditorTransaction        transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         SequencePlayerComponent* pContext = findBindingContext( documentPath );
         GameObject*              pTarget  = SequencerViewModelInternal::findSelectedObject();
-        GameObject*              pOwner   = pContext != nullptr ? pContext->getOwner() : nullptr;
+        GameObject*              pOwner   = pContext != nullptr ? &pContext->getOwner() : nullptr;
         if ( pOwner == nullptr || pTarget == nullptr )
             return false;
         // 묶음은 씬의 데이터(플레이어의 바인딩 표)다 — 오브젝트 수정으로 되돌리기에 남긴다.

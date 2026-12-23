@@ -40,8 +40,9 @@ namespace sw
 
 namespace sw
 {
-    InterpToMovementComponent::InterpToMovementComponent()
-        : _boundTickSource{}
+    InterpToMovementComponent::InterpToMovementComponent( GameObject& owner )
+        : Component{ owner }
+        , _boundTickSource{}
         , _bWarnedNoTick{ SW_FALSE }
         , _bStarted{ SW_FALSE }
     {
@@ -50,11 +51,11 @@ namespace sw
     void InterpToMovementComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*     pOwner = getOwner();
+        const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr && _bStarted == false )
         {
-            _startPosition = pOwner->getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() );
+            _startPosition = owner.getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() );
             _startRotation = pScene->getLocalRotation();
             _bStarted      = true;
         }
@@ -117,10 +118,10 @@ namespace sw
 
     bool InterpToMovementComponent::computePose( float64 seconds, float3& outPosition, quaternion& outRotation ) const
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || _bStarted == false )
+        const GameObject& owner = getOwner();
+        if ( _bStarted == false )
             return false;
-        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segment, _loopMode, seconds );
+        outPosition = owner.getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segment, _loopMode, seconds );
         outRotation = quaternion::makeFromYawPitchRoll( _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._x, _startRotation._z );
         return true;
     }

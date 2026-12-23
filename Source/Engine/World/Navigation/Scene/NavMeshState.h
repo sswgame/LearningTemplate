@@ -230,9 +230,8 @@ namespace sw
         /** @brief 플레이를 시작했고 켜져 있으며 지워지는 중이 아니고 주인이 계층에서 켜진 컴포넌트면 true 입니다(갱신이 다루는 대상). */
         static bool isLive( const Component& component )
         {
-            const GameObject* pOwner = component.getOwner();
-            return component.hasBegunPlay() && component.isActiveInHierarchy() && component.isPendingDestroy() == false && pOwner != nullptr &&
-                   pOwner->isActiveInHierarchy();
+            const GameObject& owner = component.getOwner();
+            return component.hasBegunPlay() && component.isActiveInHierarchy() && component.isPendingDestroy() == false && owner.isActiveInHierarchy();
         }
     };
 } // namespace sw

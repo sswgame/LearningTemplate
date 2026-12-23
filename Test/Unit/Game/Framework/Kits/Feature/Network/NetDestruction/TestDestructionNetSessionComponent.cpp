@@ -51,12 +51,16 @@ namespace sw
     struct DestructionTickReaderTestComponent : public Component
     {
         REFLECT_BODY();
-
         static constexpr uint32 kReadSubTickID = 1;
 
         const DestructionNetSessionComponent* _pSession       = nullptr; ///< 테스트가 넣는다(같은 매니저의 오브젝트)
         uint32                                _seenServerTick = 0;       ///< 이번 프레임 서브틱이 본 세션의 서버 틱 번호
         uint8                                 _bBound         = SW_FALSE;
+
+        explicit DestructionTickReaderTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onBeginPlay() override
         {

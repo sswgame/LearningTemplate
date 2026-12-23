@@ -50,7 +50,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CharacterCrowdSpawnerComponent );
 
-        CharacterCrowdSpawnerComponent();
+        explicit CharacterCrowdSpawnerComponent( GameObject& owner );
         ~CharacterCrowdSpawnerComponent() override = default;
 
         void onBeginPlay() override;
@@ -74,15 +74,16 @@ namespace sw
         uint32 _spawnedCount;
     };
 
-    CharacterCrowdSpawnerComponent::CharacterCrowdSpawnerComponent()
-        : _spawnedCount{ 0 }
+    CharacterCrowdSpawnerComponent::CharacterCrowdSpawnerComponent( GameObject& owner )
+        : Component{ owner }
+        , _spawnedCount{ 0 }
     {
     }
 
     void CharacterCrowdSpawnerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObjectManager* pManager = getOwner()->getManager();
+        const GameObjectManager* pManager = getOwner().getManager();
         if ( pManager == nullptr || _characterCount == 0 )
             return;
         pManager->executeOrDeferPostTickOnComponent( *this, []( CharacterCrowdSpawnerComponent& self, GameObjectManager& manager )
@@ -91,7 +92,7 @@ namespace sw
 
     void CharacterCrowdSpawnerComponent::spawnCharacters( GameObjectManager& manager )
     {
-        const SceneComponent* pScene = getOwner()->getPrimarySceneComponent();
+        const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
         const float3          center = pScene != nullptr ? pScene->getWorldPosition() : float3{};
         const CrowdGridLayout grid( _characterCount, _halfExtent );
         for ( uint32 index = 0; index < _characterCount; ++index )

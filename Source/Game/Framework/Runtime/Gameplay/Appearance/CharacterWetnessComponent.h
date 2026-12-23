@@ -37,7 +37,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CharacterWetnessComponent );
 
-        CharacterWetnessComponent();
+        explicit CharacterWetnessComponent( GameObject& owner );
         ~CharacterWetnessComponent() override = default;
 
         /** @brief 게임 초를 쌓기만 합니다 — 적용은 시스템이 틱 뒤에 한다. */

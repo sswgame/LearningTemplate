@@ -156,7 +156,8 @@ namespace
 /** @brief [DialogueRunnerTest] 줄 → 선택지 → 고른 갈래 → 끝. 상태 · 지금 글 · 알림이 차례로 나온다 */
 SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
 {
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     DialogueProbe           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
@@ -188,7 +189,8 @@ SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
 /** @brief [DialogueRunnerTest] 없는 선택지 번호는 거절하고 선택을 계속 기다린다. 이어지지 않은 선택지는 대화를 끝낸다 */
 SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
 {
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     DialogueProbe           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
@@ -218,7 +220,8 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
     builder.connectBranch( kBranch, true, kLeft );
     builder.connectBranch( kBranch, false, kRight );
 
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_EQUAL( string( "no" ), runner.getCurrentText() );
@@ -245,7 +248,8 @@ SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
     builder.connectBranch( kBranch, true, kLeft );
     builder.connectBranch( kBranch, false, kRight );
 
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     runner.setGraph( builder._asset );
     SW_EXPECT_FALSE( runner.startDialogue() );
 }
@@ -272,7 +276,8 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     builder.connect( 13, 14 );
     builder.connect( 14, kEnd );
 
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     DialogueProbe           probe;
     probe.attach( runner );
     GameFlags flags;
@@ -294,7 +299,8 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
         (void)bad.add( kStart, DialogueAssetNodeKind::Start );
         bad.add( 10, DialogueAssetNodeKind::Action )._actionCommand = pBad;
         bad.connect( kStart, 10 );
-        DialogueRunnerComponent rejected;
+        GameObject rejectedOwner;
+        DialogueRunnerComponent rejected{ rejectedOwner };
         rejected.setGraph( bad._asset );
         SW_EXPECT_FALSE( rejected.startDialogue() );
     }
@@ -310,7 +316,8 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayStopDuringAction )
     builder.connect( kStart, kAction );
     builder.connect( kAction, kLine );
 
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     DialogueProbe           probe;
     probe.attach( runner );
     probe._stopOnEventCount = 1;
@@ -323,7 +330,8 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayStopDuringAction )
 /** @brief [DialogueRunnerTest] 줄 핸들러가 바로 다음으로 넘겨도 받은 글은 그대로다 */
 SW_TEST_CASE( DialogueRunnerTest, HandlerMayAdvanceDuringLine )
 {
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     DialogueProbe           probe;
     probe.attach( runner );
     probe._bAdvanceOnLine = SW_TRUE;
@@ -341,10 +349,12 @@ SW_TEST_CASE( DialogueRunnerTest, BrokenGraphsFinish )
     SW_EXPECT_LOG( "DialogueRunnerComponent.NodeNotFoundGraph" );
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerCyclicNodeTransition" );
 
-    DialogueRunnerComponent empty;
+    GameObject emptyOwner;
+    DialogueRunnerComponent empty{ emptyOwner };
     SW_EXPECT_FALSE( empty.startDialogue() );
 
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     DialogueProbe           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
@@ -366,7 +376,8 @@ SW_TEST_CASE( DialogueRunnerTest, BrokenGraphsFinish )
 /** @brief [DialogueRunnerTest] 멈추면 지금 글이 비고 끝 알림은 대화 중일 때만 한 번 나간다 */
 SW_TEST_CASE( DialogueRunnerTest, StopClearsAndNotifiesOnce )
 {
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     DialogueProbe           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
@@ -415,7 +426,8 @@ SW_TEST_CASE( DialogueRunnerTest, SpeakerSlotBindsTheSceneObject )
 /** @brief [DialogueRunnerTest] 자막을 올리는 러너는 다음 줄에서 앞 줄을 내리고, 멈추면(건너뛰기) 지금 줄도 내린다 — 읽기 시간만큼 남지 않는다 */
 SW_TEST_CASE( DialogueRunnerTest, SubtitleLineFollowsTheDialogue )
 {
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     RecordingSubtitleSink   sink;
     runner._bPostSubtitles = true;
     runner.setSubtitleSink( &sink );
@@ -442,7 +454,8 @@ SW_TEST_CASE( DialogueRunnerTest, CurrentLineStaysAKey )
     ask._text              = "Talk.Where";
     ask._listChoice        = { "Talk.Left" };
     builder.connect( kStart, kChoice );
-    DialogueRunnerComponent runner;
+    GameObject runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
 

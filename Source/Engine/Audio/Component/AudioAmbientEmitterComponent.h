@@ -27,7 +27,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 기본 값(상자 반 크기 5 m, 가림 끔)으로 만듭니다. */
-        AudioAmbientEmitterComponent();
+        explicit AudioAmbientEmitterComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~AudioAmbientEmitterComponent() override = default;
 

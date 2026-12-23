@@ -29,7 +29,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 기본 점광 값으로 만듭니다. */
-        PointLightComponent();
+        explicit PointLightComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~PointLightComponent() override = default;
 

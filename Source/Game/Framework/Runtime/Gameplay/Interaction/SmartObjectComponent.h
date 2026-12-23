@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SmartObjectComponent );
 
-        SmartObjectComponent();
+        explicit SmartObjectComponent( GameObject& owner );
         ~SmartObjectComponent() override = default;
 
         void onPostLoad() override;

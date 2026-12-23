@@ -5,6 +5,7 @@
 
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
@@ -72,7 +73,8 @@ SW_TEST_CASE( PropertyNameSourceTest, UnknownProfileHasNoClearFix )
     const PropertyInfo* pLayer = pType->findProperty( hashed_string( "_layer" ) );
     SW_REQUIRE_NOT_NULL( pLayer );
 
-    RigidBodyComponent body;
+    GameObject bodyOwner;
+    RigidBodyComponent body{ bodyOwner };
     *static_cast<hashed_string*>( pLayer->getRawPointer( &body ) ) = hashed_string( "NoSuchProfile" ); // 칸이 비공개라 프로퍼티로 쓴다
     ValidationContext     context;
     PropertyNameListCache cache;
@@ -89,7 +91,8 @@ SW_TEST_CASE( PropertyNameSourceTest, NameTableIsCollectedOncePerValidation )
 {
     const PropertyInfo* pLayer = RigidBodyComponent::StaticType()->findProperty( hashed_string( "_layer" ) );
     SW_REQUIRE_NOT_NULL( pLayer );
-    RigidBodyComponent body;
+    GameObject bodyOwner;
+    RigidBodyComponent body{ bodyOwner };
     *static_cast<hashed_string*>( pLayer->getRawPointer( &body ) ) = hashed_string( "Default" );
 
     ValidationContext     context;

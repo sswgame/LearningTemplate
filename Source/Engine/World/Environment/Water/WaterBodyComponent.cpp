@@ -77,8 +77,9 @@ namespace sw
         return WaterBodyComponentInternal::getPreviewSlot().bind( pPreview, "Water surface preview" );
     }
 
-    WaterBodyComponent::WaterBodyComponent()
-        : _material{}
+    WaterBodyComponent::WaterBodyComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _material{}
         , _batch{}
         , _pPrimitiveRegistry{ nullptr }
         , _surfaceOrigin{}

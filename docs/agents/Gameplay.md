@@ -25,7 +25,7 @@
 
 ## SceneIterationKey
 
-`forEachGameObject` · `forEachComponent` · `forEachComponentOfType` · `getAllGameObjects` 는 컴포넌트 코드가 만들 수 없는 `SceneIterationKey` 를 받는다. 씬 순회를 가진 틀(자동화 감시 값, `SW_DEV_SCENE_COMMAND`, 디버그 HUD 구간, 저장)이 열쇠를 넘기고, 엔진 소유자는 이유를 달아 friend 가 되며, 테스트는 `SceneIterationTestAccess` 를 쓴다. 씬을 도는 공개 도우미는 열쇠를 인자로 받는다. 자기 오브젝트 순회(`getOwner()->forEachComponentOfType`)는 열쇠가 필요 없다.
+`forEachGameObject` · `forEachComponent` · `forEachComponentOfType` · `getAllGameObjects` 는 컴포넌트 코드가 만들 수 없는 `SceneIterationKey` 를 받는다. 씬 순회를 가진 틀(자동화 감시 값, `SW_DEV_SCENE_COMMAND`, 디버그 HUD 구간, 저장)이 열쇠를 넘기고, 엔진 소유자는 이유를 달아 friend 가 되며, 테스트는 `SceneIterationTestAccess` 를 쓴다. 씬을 도는 공개 도우미는 열쇠를 인자로 받는다. 자기 오브젝트 순회(`getOwner().forEachComponentOfType`)는 열쇠가 필요 없다.
 
 ## 트리거 · 물리
 

@@ -24,7 +24,10 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        MeshSectionComponent()           = default;
+        explicit MeshSectionComponent( GameObject& owner )
+            : MeshComponent{ owner }
+        {
+        }
         ~MeshSectionComponent() override = default;
 
         /** @brief 머티리얼을 잡고 주 컴포넌트의 메시를 빌립니다(자기 `_meshID` 는 해석하지 않는다). */

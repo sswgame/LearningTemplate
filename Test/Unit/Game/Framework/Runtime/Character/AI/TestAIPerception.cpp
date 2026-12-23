@@ -87,7 +87,7 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
     vector<Component*> listKey;
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
-    SW_EXPECT_EQUAL( pNear->getOwner()->getObjectID(), listStimulus[0].getID() );
+    SW_EXPECT_EQUAL( pNear->getOwner().getObjectID(), listStimulus[0].getID() );
     SW_EXPECT_NEAR( 3.0f, listStimulus[0].getPosition()._x, 1e-5f );
 
     AIStimulusSourceComponent::gatherStimuli( manager, 0, float3{}, 10.0f, 1.0f, listStimulus, listKey );
@@ -95,12 +95,12 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
 
     AIPerception perception;
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    const AIPerceivedTarget* pTarget = perception.findTarget( pNear->getOwner()->getObjectID() );
+    const AIPerceivedTarget* pTarget = perception.findTarget( pNear->getOwner().getObjectID() );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_TRUE( pTarget->_bSeen != SW_FALSE );
 
-    const uint64 nearID = pNear->getOwner()->getObjectID();
-    SW_REQUIRE_TRUE( pNear->getOwner()->removeComponent( pNear ) );
+    const uint64 nearID = pNear->getOwner().getObjectID();
+    SW_REQUIRE_TRUE( pNear->getOwner().removeComponent( pNear ) );
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
@@ -114,17 +114,17 @@ SW_TEST_CASE( AIPerceptionTest, HiddenObjectIsHeardButNotSeen )
 {
     GameObjectManager          manager;
     AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 0.0f } );
-    GameObject* const          pObject = pSource->getOwner();
+    GameObject& owner = pSource->getOwner();
     vector<AIStimulus>         listStimulus;
     vector<Component*>         listKey;
-    pObject->addTag( TargetFilter::getHiddenTag() );
+    owner.addTag( TargetFilter::getHiddenTag() );
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
     pSource->reportNoise( 5.0f );
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
     pSource->clearNoise();
-    pObject->removeTag( TargetFilter::getHiddenTag() );
+    owner.removeTag( TargetFilter::getHiddenTag() );
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
 }
@@ -134,17 +134,17 @@ SW_TEST_CASE( AIPerceptionTest, DeadOrInactiveObjectIsNotSeen )
 {
     GameObjectManager          manager;
     AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 0.0f } );
-    GameObject* const          pObject = pSource->getOwner();
+    GameObject& owner = pSource->getOwner();
     vector<AIStimulus>         listStimulus;
     vector<Component*>         listKey;
-    pObject->addTag( TargetFilter::getDeadTag() );
+    owner.addTag( TargetFilter::getDeadTag() );
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
-    pObject->removeTag( TargetFilter::getDeadTag() );
-    pObject->setActive( false );
+    owner.removeTag( TargetFilter::getDeadTag() );
+    owner.setActive( false );
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
-    pObject->setActive( true );
+    owner.setActive( true );
     AIStimulusSourceComponent::gatherStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
 }
@@ -156,7 +156,7 @@ SW_TEST_CASE( AIPerceptionTest, RememberedPositionFollowsTheWorldOrigin )
 {
     GameObjectManager          manager;
     AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 4.0f } );
-    const uint64               id      = pSource->getOwner()->getObjectID();
+    const uint64               id      = pSource->getOwner().getObjectID();
     manager.setWorldOrigin( double3{ 500.0, 0.0, 0.0 } ); // 감각이 생기기 전의 이동은 기억과 상관없다
 
     AIPerception perception;
@@ -164,7 +164,7 @@ SW_TEST_CASE( AIPerceptionTest, RememberedPositionFollowsTheWorldOrigin )
     SW_REQUIRE_NOT_NULL( perception.findTarget( id ) );
     SW_EXPECT_NEAR( 3.0f, perception.findTarget( id )->_lastKnownPosition._x, 1e-4f );
 
-    SW_REQUIRE_TRUE( pSource->getOwner()->removeComponent( pSource ) ); // 대상이 사라졌다 — 기억만 남는다
+    SW_REQUIRE_TRUE( pSource->getOwner().removeComponent( pSource ) ); // 대상이 사라졌다 — 기억만 남는다
     manager.setWorldOrigin( double3{ 1500.0, 0.0, 500.0 } );
     perception.sense( manager, 1, float3{ -1000.0f, 0.0f, -500.0f }, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
     const AIPerceivedTarget* pTarget = perception.findTarget( id );

@@ -34,7 +34,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        IntentTrackControllerComponent();
+        explicit IntentTrackControllerComponent( GameObject& owner );
         ~IntentTrackControllerComponent() override = default;
 
         /** @brief 쥘 폰이 있으면(`Possess At Start`) `Track File` 의 트랙을 싣습니다. */

@@ -86,8 +86,8 @@ namespace sw
 
 namespace sw
 {
-    TerrainColliderComponent::TerrainColliderComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Body }
+    TerrainColliderComponent::TerrainColliderComponent( GameObject& owner )
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listBody{}
         , _listBuiltGeneration{}
         , _listTriangleCount{}
@@ -140,7 +140,7 @@ namespace sw
             releasePhysics( physics );
         (void)consumeTeleport(); // 지형은 오너의 순간이동이 아니라 다시 읽기(세대)로 옮겨 간다
 
-        const TerrainComponent* pTerrain = findSiblingComponent<TerrainComponent>();
+        const TerrainComponent* pTerrain = getOwner().getComponent<TerrainComponent>();
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
         {
             releasePhysics( physics );
@@ -215,7 +215,7 @@ namespace sw
         PhysicsBodyDesc3D desc;
         desc._position = origin;
         desc._rotation = quaternion{};
-        desc._userData = getOwner()->getObjectID();
+        desc._userData = getOwner().getObjectID();
         desc._material = _material;
         desc._type     = PhysicsBodyType::Static;
         desc._layer    = layer;
@@ -225,7 +225,7 @@ namespace sw
 
     void TerrainColliderComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
     {
-        const TerrainComponent* pTerrain = findSiblingComponent<TerrainComponent>();
+        const TerrainComponent* pTerrain = getOwner().getComponent<TerrainComponent>();
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
             return;
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();

@@ -51,8 +51,8 @@ namespace sw
         };
     } // namespace
 
-    RTSBattlefieldViewComponent::RTSBattlefieldViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&RTSBattlefieldViewComponent::updateViews>() )
+    RTSBattlefieldViewComponent::RTSBattlefieldViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&RTSBattlefieldViewComponent::updateViews>() )
         , _pUnitModelCatalog{}
         , _shownUnitModels{}
         , _unitModels{}
@@ -230,7 +230,7 @@ namespace sw
         }
         RTSUnitViewComponent* const pView = pObject->getComponent<RTSUnitViewComponent>();
         if ( pView != nullptr )
-            pView->assignUnit( getOwner()->getHandle(), unitID, pModel->_width );
+            pView->assignUnit( getOwner().getHandle(), unitID, pModel->_width );
         return pObject->getHandle();
     }
 

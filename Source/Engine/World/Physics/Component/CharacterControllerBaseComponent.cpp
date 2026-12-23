@@ -6,8 +6,8 @@
 
 namespace sw
 {
-    CharacterControllerBaseComponent::CharacterControllerBaseComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Character }
+    CharacterControllerBaseComponent::CharacterControllerBaseComponent( GameObject& owner )
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Character }
         , _maxSlopeAngle{ Radians::fromRadians( MathUtil::kHalfPi * 0.5f ) }
         , _character{}
     {

@@ -56,8 +56,9 @@ namespace sw
 
 namespace sw
 {
-    NavMeshAgentComponent::NavMeshAgentComponent()
-        : _mover{ *this }
+    NavMeshAgentComponent::NavMeshAgentComponent( GameObject& owner )
+        : Component{ owner }
+        , _mover{ *this }
         , _pSceneNavigation{ nullptr }
         , _destination{}
         , _pendingWarp{}
@@ -112,7 +113,7 @@ namespace sw
 
     const WorldOrigin& NavMeshAgentComponent::getWorldOrigin() const
     {
-        return getOwner()->getManager()->getWorldOrigin();
+        return getOwner().getManager()->getWorldOrigin();
     }
 
     void NavMeshAgentComponent::shiftOrigin( const float3& delta )

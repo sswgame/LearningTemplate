@@ -31,7 +31,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 디렉터(PrePhysics)가 이 프레임의 시간을 흘린 뒤에 읽는다.
 
-        DaylightComponent();
+        explicit DaylightComponent( GameObject& owner );
         ~DaylightComponent() override = default;
 
         void onTick( TickContext& context ) override;
@@ -59,8 +59,9 @@ namespace sw
         Radians _eveningYaw;
     };
 
-    DaylightComponent::DaylightComponent()
-        : _horizonPitch{ Radians::fromRadians( 0.25f ) }
+    DaylightComponent::DaylightComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _horizonPitch{ Radians::fromRadians( 0.25f ) }
         , _noonPitch{ Radians::fromRadians( 1.35f ) }
         , _morningYaw{ Radians::fromRadians( -1.2f ) }
         , _eveningYaw{ Radians::fromRadians( 1.2f ) }
@@ -70,7 +71,7 @@ namespace sw
     void DaylightComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        DirectionalLightComponent* pSun = findSiblingComponent<DirectionalLightComponent>();
+        DirectionalLightComponent* pSun = getOwner().getComponent<DirectionalLightComponent>();
         if ( pSun == nullptr )
             return;
         const IHourOfDaySource* pSource = context.readOtherInterface<IHourOfDaySource>( getGameMode() );

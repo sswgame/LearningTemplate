@@ -29,7 +29,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        StressTestMoverComponent();
+        explicit StressTestMoverComponent( GameObject& owner );
         ~StressTestMoverComponent() override = default;
 
         /** @brief 움직일 대상과 격자 자리(기준 위치)·위상을 정합니다. 쓰지 않는 무버는 틱만 돈다. */

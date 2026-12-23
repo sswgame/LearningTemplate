@@ -57,9 +57,9 @@ namespace
         {
             (void)addBox( "Floor", float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, false );
             (void)addBox( "Platform", float3{ 0.0f, 0.5f * kPlatformTop, kPlatformFace + 4.0f }, float3{ 4.0f, 0.5f * kPlatformTop, 4.0f }, false );
-            GameObject* pLadder = addBox( "Ladder", float3{ 0.0f, 1.6f, 0.0f }, float3{ 0.5f, 1.6f, 0.25f }, true )->getOwner();
-            (void)pLadder->addComponent<GimmickTriggerComponent>();
-            (void)pLadder->addComponent<ClimbZoneComponent>();
+            GameObject& owner = addBox( "Ladder", float3{ 0.0f, 1.6f, 0.0f }, float3{ 0.5f, 1.6f, 0.25f }, true )->getOwner();
+            (void)owner.addComponent<GimmickTriggerComponent>();
+            (void)owner.addComponent<ClimbZoneComponent>();
             GameObject* pWalker = _manager.createGameObject( hashed_string( "Climber" ) );
             _pController        = pWalker->addComponent<CharacterControllerComponent>();
             _pController->setLocalPosition( float3{ 0.0f, 0.05f, -1.0f } );

@@ -40,7 +40,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ConquestGameModeComponent();
+        explicit ConquestGameModeComponent( GameObject& owner );
         ~ConquestGameModeComponent() override;
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;

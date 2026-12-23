@@ -49,10 +49,14 @@ namespace sw
     struct CountSourceTestComponent : public Component
     {
         REFLECT_BODY();
-
         uint32                                    _count{ 0 };
         PROPERTY( Interface = ICountSourceTest )
         CountSourcePort<CountSourceTestComponent> _countSourcePort{ *this };
+
+        explicit CountSourceTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         /** @brief 수를 냅니다(포트가 넘긴다). */
         uint32 getCount() const { return _count; }
@@ -63,6 +67,10 @@ namespace sw
     struct DerivedCountSourceTestComponent : public CountSourceTestComponent
     {
         REFLECT_BODY();
+        explicit DerivedCountSourceTestComponent( GameObject& owner )
+            : CountSourceTestComponent{ owner }
+        {
+        }
     };
 
     /** @brief 인터페이스가 없는 컴포넌트입니다 — 찾기가 건너뛴다. */
@@ -70,6 +78,10 @@ namespace sw
     struct PlainInterfaceTestComponent : public Component
     {
         REFLECT_BODY();
+        explicit PlainInterfaceTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
     };
 } // namespace sw
 

@@ -21,9 +21,13 @@ namespace sw
     struct ValidatedTestComponent : public Component
     {
         REFLECT_BODY();
-
         PROPERTY()
         float32 _speed = 1.0f;
+
+        explicit ValidatedTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         /** @brief 속도는 0 보다 크다. */
         static void validateSpeed( const void* pInstance, ValidationContext& context )

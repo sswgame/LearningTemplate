@@ -24,8 +24,9 @@ namespace sw
         };
     } // namespace
 
-    PartyGameModeComponent::PartyGameModeComponent()
-        : _pCatalog{}
+    PartyGameModeComponent::PartyGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pItems{}
         , _pItemCatalog{}
         , _series{}

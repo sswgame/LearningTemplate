@@ -511,7 +511,8 @@ SW_TEST_CASE( PropertyShapeTest, CharacterCapsuleUsesThePhysicsScaleRule )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
     SW_EXPECT_TRUE( listDecl[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
 
-    const sw::CharacterControllerComponent component;
+    sw::GameObject componentOwner;
+    const sw::CharacterControllerComponent component{ componentOwner };
     sw::editor::PropertyShapeFrame         frame{};
     frame._scale                   = sw::float3{ 2.0f, 3.0f, 4.0f };
     const PropertyShapeValue value = listDecl[0].makeValue( &component, frame );
@@ -674,7 +675,8 @@ SW_TEST_CASE( PropertyShapeTest, DeclarationCacheIsDroppedWhenTheTypeTableChange
 SW_TEST_CASE( PropertyShapeTest, StructFieldHandlesWriteIntoTheField )
 {
     using Internal = PropertyShapeTestInternal;
-    sw::AudioReverbZoneComponent zone;
+    sw::GameObject zoneOwner;
+    sw::AudioReverbZoneComponent zone{ zoneOwner };
     zone.setVolume( sw::VolumeShape::makeBox( sw::float3{ 1.0f, 1.0f, 1.0f } ), 0.0f, 1.0f, 0.0f );
     const sw::TypeInfo* pType = sw::findStaticType<sw::AudioReverbZoneComponent>();
     SW_REQUIRE_NOT_NULL( pType );
@@ -754,7 +756,8 @@ SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
     decl._pProperty = pProp;
     decl._kind      = PropertyShapeKind::Sphere;
 
-    sw::NavMeshObstacleComponent component;
+    sw::GameObject componentOwner;
+    sw::NavMeshObstacleComponent component{ componentOwner };
     component.setHalfExtents( sw::float3{ 2.0f, 3.0f, 4.0f } );
     const PropertyShapeValue value = decl.makeValue( &component, sw::editor::PropertyShapeFrame{} );
     SW_EXPECT_NEAR( 2.0f, value._number, Internal::kTolerance );
@@ -830,7 +833,8 @@ SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
     SW_REQUIRE_NOT_NULL( decl._pSelectorProperty );
     SW_REQUIRE_NOT_NULL( decl._pCenterProperty );
 
-    sw::NavMeshObstacleComponent component;
+    sw::GameObject componentOwner;
+    sw::NavMeshObstacleComponent component{ componentOwner };
     component.setHalfExtents( sw::float3{ 1.0f, 2.0f, 3.0f } );
     component.setCenter( sw::float3{ 0.0f, 1.0f, 0.0f } );
     // 요 90°(+X → -Z) 에 앞으로 기운(롤) 틀 — 축은 회전 행렬의 행이다. 배율 2.

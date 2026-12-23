@@ -30,7 +30,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( KillcamComponent );
 
-        KillcamComponent();
+        explicit KillcamComponent( GameObject& owner );
         ~KillcamComponent() override = default;
 
         void onEndPlay() override;

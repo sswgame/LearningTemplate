@@ -41,7 +41,10 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( LocalFogVolumeComponent );
 
-        LocalFogVolumeComponent()           = default;
+        explicit LocalFogVolumeComponent( GameObject& owner )
+            : SceneComponent{ owner }
+        {
+        }
         ~LocalFogVolumeComponent() override = default;
 
         /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). */

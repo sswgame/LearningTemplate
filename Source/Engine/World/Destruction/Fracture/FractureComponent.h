@@ -52,7 +52,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        FractureComponent();
+        explicit FractureComponent( GameObject& owner );
         ~FractureComponent() override = default;
 
         /** @brief 파쇄 에셋 경로를 바꿉니다. 다음 물리 프레임에 읽으며, 쪼갠 뒤에는 현재 조각을 유지합니다. */

@@ -44,7 +44,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NileGameModeComponent();
+        explicit NileGameModeComponent( GameObject& owner );
         ~NileGameModeComponent() override;
 
         const Wallet* findCityWallet() const override { return &_wallet; }
@@ -118,8 +118,9 @@ namespace sw
 
 namespace sw
 {
-    NileGameModeComponent::NileGameModeComponent()
-        : _clock{}
+    NileGameModeComponent::NileGameModeComponent( GameObject& owner )
+        : CityBuilderGameModeComponent{ owner }
+        , _clock{}
         , _planner{}
         , _listClockEvent{}
         , _bAutoPlanToggle{ SW_FALSE }

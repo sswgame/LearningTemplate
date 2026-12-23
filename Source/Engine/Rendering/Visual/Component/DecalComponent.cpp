@@ -61,8 +61,9 @@ namespace sw
         return pDecal;
     }
 
-    DecalComponent::DecalComponent()
-        : _ageSeconds{ 0.0f }
+    DecalComponent::DecalComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _ageSeconds{ 0.0f }
         , _washedRatio{ 0.0f }
     {
     }
@@ -118,16 +119,14 @@ namespace sw
 
     void DecalComponent::removeWhenGone()
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        if ( pOwner->getPrimarySceneComponent() == this )
+        GameObject& owner = getOwner();
+        if ( owner.getPrimarySceneComponent() == this )
         {
-            pOwner->destroy(); // 데칼 액터 — 오브젝트째(언리얼 DecalActor LifeSpan)
+            owner.destroy(); // 데칼 액터 — 오브젝트째(언리얼 DecalActor LifeSpan)
         }
         else
         {
-            GameObjectManager* const pManager = pOwner->getMutableManager();
+            GameObjectManager* const pManager = owner.getMutableManager();
             if ( pManager != nullptr )
                 pManager->destroyComponent( this );
         }

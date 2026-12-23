@@ -46,8 +46,9 @@ namespace sw
 
 namespace sw
 {
-    NavMeshObstacleComponent::NavMeshObstacleComponent()
-        : _volume{}
+    NavMeshObstacleComponent::NavMeshObstacleComponent( GameObject& owner )
+        : Component{ owner }
+        , _volume{}
         , _pSeenScene{ nullptr }
         , _carvedBounds{}
         , _carvedPosition{}
@@ -137,7 +138,7 @@ namespace sw
 
     bool NavMeshObstacleComponent::refreshVolume()
     {
-        const GameObject*     pOwner = getOwner();
+        const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
         {
@@ -154,7 +155,7 @@ namespace sw
         if ( makeVolume( _volume ) == false )
             return false;
         // 든 부피는 내비메시와 같은 절대 자리다 — 원점을 옮겨도(루트가 옮겨져 변경 번호가 바뀐다) 같은 값이라 다시 뚫지 않는다.
-        const WorldOrigin& origin = pOwner->getManager()->getWorldOrigin();
+        const WorldOrigin& origin = owner.getManager()->getWorldOrigin();
         for ( float3& point : _volume._listPoint )
         {
             point = origin.toAbsolute( point );
@@ -166,13 +167,13 @@ namespace sw
 
     bool NavMeshObstacleComponent::makeCacheObstacle( NavCacheObstacleDesc& outDesc ) const
     {
-        const GameObject*     pOwner = getOwner();
+        const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         // 뚫는 부피(`makeVolume`)와 같은 자세 규칙이다 — 상자는 오브젝트의 요만 따른다(장애물 캐시의 상자는 Y 축으로만 돈다).
         const float4x4 world = pScene->getWorldMatrix();
-        outDesc._center      = pOwner->getManager()->getWorldOrigin().toAbsolute( float3::transform( _center, world ) ); // 캐시는 내비메시처럼 절대 자리다
+        outDesc._center      = owner.getManager()->getWorldOrigin().toAbsolute( float3::transform( _center, world ) ); // 캐시는 내비메시처럼 절대 자리다
         outDesc._bCylinder   = _shape == NavObstacleShape::Cylinder;
         outDesc._halfExtents = NavMeshObstacleComponentInternal::computeScaledHalfExtents( _shape, _halfExtents, NavMeshObstacleComponentInternal::readWorldScale( *pScene ) );
         outDesc._yaw         = outDesc._bCylinder ? 0.0f : computeBoxYaw( world );

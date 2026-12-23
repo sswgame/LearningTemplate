@@ -33,8 +33,9 @@ namespace sw
 
 namespace sw
 {
-    NavMeshLinkComponent::NavMeshLinkComponent()
-        : _reportedBounds{ AABB::empty() }
+    NavMeshLinkComponent::NavMeshLinkComponent( GameObject& owner )
+        : Component{ owner }
+        , _reportedBounds{ AABB::empty() }
         , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _bEnabledDirty{ SW_FALSE }
         , _bBidirectional{ SW_TRUE }

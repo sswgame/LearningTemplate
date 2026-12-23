@@ -43,7 +43,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NavMeshSurfaceComponent()           = default;
+        explicit NavMeshSurfaceComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
         ~NavMeshSurfaceComponent() override = default;
 
         /** @brief 이 표면이 맡는 에이전트 종류입니다. 비면 기본 종류 하나입니다. */

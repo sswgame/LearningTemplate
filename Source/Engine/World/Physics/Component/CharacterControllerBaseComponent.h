@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        CharacterControllerBaseComponent();
+        explicit CharacterControllerBaseComponent( GameObject& owner );
         ~CharacterControllerBaseComponent() override = default;
 
         /** @brief 지난 스텝이 고른 이동 방식입니다. */

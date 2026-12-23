@@ -61,8 +61,9 @@ namespace sw
 
 namespace sw
 {
-    HitDecalComponent::HitDecalComponent()
-        : _random{}
+    HitDecalComponent::HitDecalComponent( GameObject& owner )
+        : Component{ owner }
+        , _random{}
         , _listCastScratch{}
         , _spawnedCount{ 0 }
         , _hitSubscription{}
@@ -94,10 +95,10 @@ namespace sw
         const bool bIgnored = build::kWithClientCode == false || hit._damage * hit._damageMultiplier < _minDamage;
         if ( bIgnored )
             return;
-        GameObject* const        pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
         CharacterRayHit          surface;
-        if ( pManager == nullptr || findSurface( *pManager, hit, _reach, pOwner->getObjectID(), _listCastScratch, surface ) == false )
+        if ( pManager == nullptr || findSurface( *pManager, hit, _reach, owner.getObjectID(), _listCastScratch, surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)
         const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
         const float32 size  = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );

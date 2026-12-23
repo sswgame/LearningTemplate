@@ -17,8 +17,9 @@
 
 namespace sw
 {
-    HubSimulationComponent::HubSimulationComponent()
-        : _pServer{}
+    HubSimulationComponent::HubSimulationComponent( GameObject& owner )
+        : Component{ owner }
+        , _pServer{}
         , _client{}
         , _linkSessionSerial{ 0 }
         , _bRulesValid{ SW_FALSE }

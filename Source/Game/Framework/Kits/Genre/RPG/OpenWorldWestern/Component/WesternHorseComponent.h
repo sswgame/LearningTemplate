@@ -47,7 +47,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "WWHS" };
 
-        WesternHorseComponent();
+        explicit WesternHorseComponent( GameObject& owner );
         ~WesternHorseComponent() override;
 
         void onEndPlay() override;

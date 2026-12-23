@@ -34,20 +34,17 @@ namespace sw::editor
         const string_view baseName   = ComponentStableKey::getBaseName( &component );
         int32             occurrence = 0;
         bool              bFound     = false;
-        const GameObject* pOwner     = component.getOwner();
-        if ( pOwner != nullptr )
+        const GameObject& owner      = component.getOwner();
+        owner.forEachComponent( [&]( const Component* pOther )
         {
-            pOwner->forEachComponent( [&]( const Component* pOther )
-            {
-                const bool bSameBase = pOther != nullptr && ComponentStableKey::getBaseName( pOther ) == baseName;
-                if ( bFound || bSameBase == false )
-                    return;
-                if ( pOther == &component )
-                    bFound = true;
-                else
-                    ++occurrence;
-            } );
-        }
+            const bool bSameBase = pOther != nullptr && ComponentStableKey::getBaseName( pOther ) == baseName;
+            if ( bFound || bSameBase == false )
+                return;
+            if ( pOther == &component )
+                bFound = true;
+            else
+                ++occurrence;
+        } );
         label.append( baseName.data(), baseName.size() );
         label += '#';
         label += to_string( occurrence );

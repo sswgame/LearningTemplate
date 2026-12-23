@@ -102,7 +102,7 @@ namespace
             (void)_catalog.addAbilitySet( heroSet );
         }
 
-        GameObject& hero() const { return *_pHero->getOwner(); }
+        GameObject& hero() const { return _pHero->getOwner(); }
 
         static ZoneModuleDef makeModule( const utf8* pName, const utf8* pKind, std::initializer_list<std::pair<const utf8*, const utf8*>> listParam, const utf8* pCondition = "" )
         {
@@ -657,8 +657,8 @@ SW_TEST_CASE( ZoneTest, ZoneSystemRunsRegisteredZoneComponents )
 SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
 {
     ZoneFixture              fixture;
-    GameObject*              pHero   = fixture._pHero->getOwner();
-    TagPostProcessComponent* pScreen = pHero->addComponent<TagPostProcessComponent>();
+    GameObject& owner = fixture._pHero->getOwner();
+    TagPostProcessComponent* pScreen = owner.addComponent<TagPostProcessComponent>();
     SW_REQUIRE_TRUE( pScreen != nullptr );
     pScreen->setTag( "State.Poisoned"_tag ); // 태그는 데이터가 적는 칸이다(기본값 없음)
     ZoneSystem* pSystem = ZoneSystem::find( fixture._manager );

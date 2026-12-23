@@ -26,8 +26,9 @@ namespace sw
         };
     } // namespace
 
-    MonsterHuntGameModeComponent::MonsterHuntGameModeComponent()
-        : _pCatalog{}
+    MonsterHuntGameModeComponent::MonsterHuntGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pChart{}
         , _pRecipes{}
         , _pItemCatalog{}

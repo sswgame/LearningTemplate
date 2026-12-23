@@ -31,7 +31,7 @@ namespace sw
             static void applyTerrainLayer( const GameObjectManager& manager, const CharacterRayHit& hit, SurfaceSample& inoutSample )
             {
                 const TerrainComponent* pTerrain    = TerrainComponent::findTerrainAt( manager, hit._point._x, hit._point._z );
-                const bool              bHitTerrain = pTerrain != nullptr && hit._pObject != nullptr && pTerrain->getOwner() == hit._pObject;
+                const bool              bHitTerrain = pTerrain != nullptr && hit._pObject != nullptr && &pTerrain->getOwner() == hit._pObject;
                 if ( bHitTerrain == false )
                     return;
                 const SurfaceLayerWeights weights   = pTerrain->computeLayerWeightsAt( hit._point._x, hit._point._z );

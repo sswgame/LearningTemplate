@@ -31,8 +31,9 @@ namespace sw
         };
     } // namespace
 
-    RestaurantGameModeComponent::RestaurantGameModeComponent()
-        : _pCatalog{}
+    RestaurantGameModeComponent::RestaurantGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pRecipes{}
         , _pShops{}
         , _pItemCatalog{}

@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        TeleportTriggerComponent();
+        explicit TeleportTriggerComponent( GameObject& owner );
         ~TeleportTriggerComponent() override = default;
 
         /** @brief 도착 오브젝트를 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */

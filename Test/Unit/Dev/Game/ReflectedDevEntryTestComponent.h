@@ -20,6 +20,10 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        explicit ReflectedDevEntryTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         // 벽시계 칸(`Clock = Wall`)을 읽는지 보려고 단다 — 글 길이가 바깥 일을 따르는 것은 아니다.
         FUNCTION( Watch = "Test.ReflectedLabelLength", Clock = Wall, Tooltip = "Label length of the reflected dev entry test component" )

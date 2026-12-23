@@ -14,8 +14,9 @@
 
 namespace sw
 {
-    MountInteractionComponent::MountInteractionComponent()
-        : _interactIndex{}
+    MountInteractionComponent::MountInteractionComponent( GameObject& owner )
+        : Component{ owner }
+        , _interactIndex{}
     {
     }
 
@@ -28,7 +29,7 @@ namespace sw
     void MountInteractionComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const PawnComponent* pPawn         = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn         = getOwner().getComponent<PawnComponent>();
         const bool           bNoMountInput = pPawn == nullptr || pPawn->wasButtonTriggered( _interactIndex ) == false;
         if ( bNoMountInput )
             return;
@@ -39,9 +40,9 @@ namespace sw
 
     void MountInteractionComponent::toggleMount()
     {
-        GameObject*    pOwner = getOwner();
-        PawnComponent* pPawn  = findSiblingComponent<PawnComponent>();
-        if ( pPawn == nullptr || pOwner->getManager()->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
+        GameObject&    owner = getOwner();
+        PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr || owner.getManager()->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
             return; // 접속한 클라이언트의 버튼은 의도로 서버의 폰에 닿는다 — 타고 내리는 것은 서버가 정한다
         const VehicleSeatComponent* pCurrentSeat = VehicleSeatComponent::findSeatOf( *pPawn );
         if ( pCurrentSeat != nullptr )

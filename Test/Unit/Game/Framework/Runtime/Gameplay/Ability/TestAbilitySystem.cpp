@@ -601,8 +601,7 @@ SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
 SW_TEST_CASE( AbilityEffectTest, MovementConstraintComposesByEffectLifetime )
 {
     Rig rig;
-    SW_REQUIRE_TRUE( rig._pAbilities->getOwner() != nullptr );
-    const GameObject& owner = *rig._pAbilities->getOwner();
+    const GameObject& owner = rig._pAbilities->getOwner();
     SW_EXPECT_FALSE( MovementConstraint::read( owner )._bMoveBlocked == SW_TRUE );
     SW_EXPECT_EQUAL( 1.0f, MovementConstraint::read( owner )._speedScale ); // 배율 속성이 없는 개체
 

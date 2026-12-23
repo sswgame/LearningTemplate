@@ -21,8 +21,9 @@
 
 namespace sw
 {
-    SpriteComponent::SpriteComponent()
-        : _appliedTexture{}
+    SpriteComponent::SpriteComponent( GameObject& owner )
+        : MeshComponent{ owner }
+        , _appliedTexture{}
         , _appliedNormalMap{}
         , _bSliceMeshApplied{ SW_FALSE }
         , _clip{}
@@ -299,8 +300,8 @@ namespace sw
 
     void SpriteComponent::refreshSortKey()
     {
-        const GameObject*   pOwner    = getOwner();
-        const hashed_string ownerName = ( pOwner != nullptr ) ? pOwner->getName() : hashed_string( "SpriteComponent" );
+        const GameObject&   owner     = getOwner();
+        const hashed_string ownerName = owner.getName();
         setSortKey( SpriteRenderUtil::resolveSortKey( _sortingLayer, _orderInLayer, ownerName.c_str() ) );
     }
 

@@ -74,7 +74,7 @@ namespace sw::editor
             static bool resolveTarget( const RigTargetGizmoViewModel& edit, Target& outTarget )
             {
                 PoseModifierComponent* pModifier = edit._targetIndex.has_value() ? RigTargetGizmoViewModel::findModifier( edit._objectID ) : nullptr;
-                GameObject*            pObject   = pModifier != nullptr ? pModifier->getOwner() : nullptr;
+                GameObject*            pObject   = pModifier != nullptr ? &pModifier->getOwner() : nullptr;
                 SkeletalMeshComponent* pUnit     = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 const bool             bReady    = pUnit != nullptr && pModifier->getRigInstance().isInitialized() && *edit._targetIndex < pModifier->getRigInstance().getTargetCount();
                 if ( bReady == false || computeTargetParentWorld( *pModifier, *pUnit, *edit._targetIndex, outTarget._parentWorld ) == false )
@@ -110,7 +110,7 @@ namespace sw::editor
         outState._view       = pActiveCamera->getViewMatrix();
         outState._projection = pActiveCamera->getProjectionMatrix( canvasAspect );
         outState._world      = offset.toMatrix() * target._parentWorld;
-        outState._object     = target._pModifier->getOwner()->getHandle();
+        outState._object     = target._pModifier->getOwner().getHandle();
         outState._bRotate    = editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
         outState._bAvailable = true;
     }

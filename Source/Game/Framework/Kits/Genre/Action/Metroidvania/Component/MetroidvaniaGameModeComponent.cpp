@@ -35,8 +35,9 @@ namespace sw
         };
     } // namespace
 
-    MetroidvaniaGameModeComponent::MetroidvaniaGameModeComponent()
-        : _pCatalog{}
+    MetroidvaniaGameModeComponent::MetroidvaniaGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pItemCatalog{}
         , _pAreas{}
         , _pLootCatalog{}

@@ -154,8 +154,8 @@ namespace sw::editor
         span._listBefore.reserve( listComponent.size() );
         for ( const Component* pEdited : listComponent )
         {
-            if ( pEdited != nullptr && pEdited->getOwner() != nullptr )
-                PropertyGridEditRecorderInternal::appendTarget( span, *pEdited->getOwner(), pEdited, prop );
+            if ( pEdited != nullptr )
+                PropertyGridEditRecorderInternal::appendTarget( span, pEdited->getOwner(), pEdited, prop );
         }
         return span;
     }
@@ -163,15 +163,15 @@ namespace sw::editor
     PropertyEditSpan PropertyEditSpan::captureComponent( const Component& component, string_view label )
     {
         PropertyEditSpan span;
-        span._label              = string{ label };
-        const GameObject* pOwner = component.getOwner();
-        const TypeInfo*   pType  = component.getTypeInfo();
-        if ( pOwner == nullptr || pType == nullptr )
+        span._label             = string{ label };
+        const GameObject& owner = component.getOwner();
+        const TypeInfo*   pType = component.getTypeInfo();
+        if ( pType == nullptr )
             return span;
-        span._sceneKey = PropertyEditTarget::findSceneKey( *pOwner );
+        span._sceneKey = PropertyEditTarget::findSceneKey( owner );
         for ( const PropertyInfo& prop : pType->getPropertiesWithBase() )
         {
-            PropertyGridEditRecorderInternal::appendTarget( span, *pOwner, &component, prop );
+            PropertyGridEditRecorderInternal::appendTarget( span, owner, &component, prop );
         }
         return span;
     }

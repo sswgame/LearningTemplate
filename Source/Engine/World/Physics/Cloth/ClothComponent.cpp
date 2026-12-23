@@ -14,8 +14,8 @@
 
 namespace sw
 {
-    ClothComponent::ClothComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Body }
+    ClothComponent::ClothComponent( GameObject& owner )
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listVertex{}
         , _listRenderPosition{}
         , _listRenderNormal{}
@@ -47,7 +47,7 @@ namespace sw
     {
         // 이 오브젝트부터 부모로 올라가며 처음 만난 스켈레탈 메시(헤어 카드 · 망토 오브젝트를 캐릭터의 자식으로 두면 그 캐릭터의 메시다).
         const SkeletalMeshComponent* pSkeletal = nullptr;
-        for ( const GameObject* pObject = getOwner(); pObject != nullptr && pSkeletal == nullptr; pObject = pObject->getParent() )
+        for ( const GameObject* pObject = &getOwner(); pObject != nullptr && pSkeletal == nullptr; pObject = pObject->getParent() )
         {
             pSkeletal = pObject->getComponent<SkeletalMeshComponent>();
         }
@@ -210,7 +210,7 @@ namespace sw
         desc._gravityFactor     = _gravityFactor;
         desc._vertexRadius      = _vertexRadius;
         desc._iterationCount    = _iterationCount;
-        desc._userData          = getOwner()->getObjectID();
+        desc._userData          = getOwner().getObjectID();
         if ( _columnCount < 2 || _rowCount < 2 )
         {
             // 빈 서술자는 `createSoftBody` 가 오류로 거절한다(천을 만들지 않는다).
@@ -446,15 +446,15 @@ namespace sw
 
     void ClothComponent::updateRenderMesh()
     {
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = findSiblingComponent<MeshComponent>();
+        GameObject&    owner = getOwner();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr || _listVertex.empty() )
             return;
         // 스켈레탈 메시는 캐릭터 몸이다 — 천 메시로 덮어쓰지 않는다(천 오브젝트를 캐릭터의 자식으로 두고 거기에 메시 컴포넌트를 둔다).
-        if ( pOwner->getComponent<SkeletalMeshComponent>() == pMesh )
+        if ( owner.getComponent<SkeletalMeshComponent>() == pMesh )
         {
             if ( _bSkeletalMeshErrorReported == SW_FALSE )
-                SW_LOG_ERROR_ID( "ClothComponent.ClothWouldReplaceSkeletal", "Cloth would replace the skeletal mesh of '%#' - put the cloth on a child object with its own mesh component", pOwner->getName().c_str() );
+                SW_LOG_ERROR_ID( "ClothComponent.ClothWouldReplaceSkeletal", "Cloth would replace the skeletal mesh of '%#' - put the cloth on a child object with its own mesh component", owner.getName().c_str() );
             _bSkeletalMeshErrorReported = SW_TRUE;
             return;
         }

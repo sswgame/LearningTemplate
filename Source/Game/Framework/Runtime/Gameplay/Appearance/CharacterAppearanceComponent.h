@@ -103,7 +103,7 @@ namespace sw
         /** @brief 자기 리그를 가진 스킨드 부품(`ItemVisual` 부품의 `rig`)에 몸을 이어 주는 리그 유닛 이름입니다 — 리그 데이터가 `"unit": "Body"` 로 몸 뼈를 가리킨다. */
         static constexpr const utf8* kBodyRigUnit = "Body";
 
-        CharacterAppearanceComponent();
+        explicit CharacterAppearanceComponent( GameObject& owner );
         ~CharacterAppearanceComponent() override;
 
         void onBeginPlay() override;

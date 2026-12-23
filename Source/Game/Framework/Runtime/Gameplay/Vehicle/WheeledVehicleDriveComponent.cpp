@@ -17,8 +17,9 @@
 
 namespace sw
 {
-    WheeledVehicleDriveComponent::WheeledVehicleDriveComponent()
-        : _handBrakeIndex{}
+    WheeledVehicleDriveComponent::WheeledVehicleDriveComponent( GameObject& owner )
+        : Component{ owner }
+        , _handBrakeIndex{}
     {
     }
 
@@ -46,8 +47,8 @@ namespace sw
     void WheeledVehicleDriveComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const PawnComponent*     pPawn            = findSiblingComponent<PawnComponent>();
-        WheeledVehicleComponent* pVehicle         = findSiblingComponent<WheeledVehicleComponent>();
+        const PawnComponent*     pPawn            = getOwner().getComponent<PawnComponent>();
+        WheeledVehicleComponent* pVehicle         = getOwner().getComponent<WheeledVehicleComponent>();
         const SceneComponent*    pRoot            = findOwnerScene();
         const bool               bMissingCarParts = pPawn == nullptr || pVehicle == nullptr || pRoot == nullptr;
         if ( bMissingCarParts )

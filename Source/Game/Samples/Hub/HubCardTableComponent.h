@@ -146,7 +146,7 @@ namespace sw
 
         static constexpr int32 kMaxActionsPerRoom = 512; ///< 한 판의 행동 상한(판정이 행동을 다시 돌리는 비용의 상한이기도 하다)
 
-        HubCardTableComponent();
+        explicit HubCardTableComponent( GameObject& owner );
         ~HubCardTableComponent() override;
 
         /** @brief @p manager 의 월드에서 접속한(클라이언트) 카드 탁자를 찾습니다. 없거나 여럿이면 nullptr 입니다. */

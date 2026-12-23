@@ -65,10 +65,10 @@ SW_TEST_CASE( CharacterCommandStoreTest, ReusedSlotStartsEmpty )
     GameObjectManager             manager;
     CharacterControllerComponent* pOld = TestCharacterCommandStoreInternal::addCharacter( manager, "Old", float3{} );
     pOld->setMoveVelocity( float3{ 3.0f, 0.0f, 4.0f } );
-    GameObject* pOwner = pOld->getOwner();
-    SW_REQUIRE_TRUE( pOwner->removeComponent( pOld ) );
+    GameObject& owner = pOld->getOwner();
+    SW_REQUIRE_TRUE( owner.removeComponent( pOld ) );
 
-    CharacterControllerComponent* pNew = pOwner->addComponent<CharacterControllerComponent>();
+    CharacterControllerComponent* pNew = owner.addComponent<CharacterControllerComponent>();
     SW_REQUIRE_NOT_NULL( pNew );
     const float3 requested = pNew->getRequestedMoveVelocity();
     SW_EXPECT_EQUAL( 0.0f, requested._x );

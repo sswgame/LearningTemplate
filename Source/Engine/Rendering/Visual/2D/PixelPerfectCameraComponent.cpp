@@ -89,7 +89,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 카메라를 따라가게 하는 컴포넌트(앞 그룹) 뒤, 시차 레이어(PostUpdate) 앞.
-        PixelPerfectCameraComponent();
+        explicit PixelPerfectCameraComponent( GameObject& owner );
         ~PixelPerfectCameraComponent() override = default;
 
         void onBeginPlay() override;
@@ -153,8 +153,9 @@ namespace sw
         SpriteInstanceBatch _barBatch; ///< 레터박스 띠 넷(좌 · 우 · 아래 · 위). 저장하지 않습니다
     };
 
-    PixelPerfectCameraComponent::PixelPerfectCameraComponent()
-        : _bCropX{ SW_FALSE }
+    PixelPerfectCameraComponent::PixelPerfectCameraComponent( GameObject& owner )
+        : Component{ owner }
+        , _bCropX{ SW_FALSE }
         , _bCropY{ SW_FALSE }
         , _bPixelSnapping{ SW_TRUE }
         , _bUpscaleRenderTexture{ SW_FALSE }
@@ -185,7 +186,7 @@ namespace sw
     void PixelPerfectCameraComponent::onEndPlay()
     {
         publishSnapUnit( 0.0f );
-        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
         if ( pCamera != nullptr )
         {
             pCamera->setViewOffset( float3{ 0.0f, 0.0f, 0.0f } );
@@ -262,7 +263,7 @@ namespace sw
     PixelPerfectLayout PixelPerfectCameraComponent::applyToCamera( uint32 viewportWidth, uint32 viewportHeight )
     {
         _layout                  = computeLayout( _referenceResolution, _pixelsPerUnit, viewportWidth, viewportHeight, _bCropX, _bCropY );
-        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
         if ( pCamera == nullptr )
             return _layout;
 
@@ -318,8 +319,8 @@ namespace sw
         if ( bShowX == false && bShowY == false )
             return;
 
-        const GameObject*      pOwner     = getOwner();
-        const CameraComponent* pCamera    = pOwner->getComponent<CameraComponent>();
+        const GameObject&      owner      = getOwner();
+        const CameraComponent* pCamera    = owner.getComponent<CameraComponent>();
         const float32          unit       = _layout._screenPixelUnit;
         const float32          halfWidth  = 0.5f * static_cast<float32>( viewportWidth ) * unit;
         const float32          halfHeight = 0.5f * static_cast<float32>( viewportHeight ) * unit;

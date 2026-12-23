@@ -51,7 +51,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        FarmAutoFarmerAIComponent();
+        explicit FarmAutoFarmerAIComponent( GameObject& owner );
         ~FarmAutoFarmerAIComponent() override = default;
 
         /** @brief 따를 디렉터입니다(디렉터가 세운 뒤 · 빙의시키기 전에 부른다). */

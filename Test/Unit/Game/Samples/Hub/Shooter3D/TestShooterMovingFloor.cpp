@@ -5,6 +5,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
@@ -38,7 +39,8 @@ namespace
     /** @brief 몸 이동 하나로 걸음을 돌립니다(씬 없음 — 걸음 계산은 순수하다). */
     struct FloorWalker
     {
-        ShooterBodyMovementComponent _movement{};
+        GameObject _movementOwner;
+        ShooterBodyMovementComponent _movement{ _movementOwner };
         ShooterMoveState             _state{};
         vector<ShooterArenaBox>      _listBox{};
 

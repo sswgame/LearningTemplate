@@ -46,8 +46,9 @@ namespace sw
 
 namespace sw
 {
-    SocketBindingComponent::SocketBindingComponent()
-        : _socketInHolder{}
+    SocketBindingComponent::SocketBindingComponent( GameObject& owner )
+        : Component{ owner }
+        , _socketInHolder{}
         , _returnFrom{}
         , _socketName{}
         , _holder{}
@@ -108,7 +109,7 @@ namespace sw
     void SocketBindingComponent::linkOwnerRigidBody()
     {
         // 같은 오브젝트의 강체가 물리 바디다. 코드가 따로 정했으면 그것을 둔다.
-        RigidBodyComponent* pBody = findSiblingComponent<RigidBodyComponent>();
+        RigidBodyComponent* pBody = getOwner().getComponent<RigidBodyComponent>();
         if ( pBody != nullptr && resolvePhysicsBody() == nullptr )
             setPhysicsBody( pBody, &pBody->getSocketPhysicsBody() );
     }
@@ -167,7 +168,7 @@ namespace sw
         SceneComponent* pHolderScene = pHolder->getPrimarySceneComponent();
         if ( pScene->attachToComponent( pHolderScene, AttachRule::KeepRelative ) == false ) // 이미 그 부모면 true — 틱 중 떼기 뒤의 다시 붙이기를 버리지 않게 세터가 본다
         {
-            SW_LOG_WARNING_ID( "SocketBinding.CannotAttachSocket", "'%#' cannot attach to socket '%#' of '%#'", getOwner()->getName().c_str(), _socketName.c_str(), pHolder->getName().c_str() );
+            SW_LOG_WARNING_ID( "SocketBinding.CannotAttachSocket", "'%#' cannot attach to socket '%#' of '%#'", getOwner().getName().c_str(), _socketName.c_str(), pHolder->getName().c_str() );
             return false;
         }
         SocketBindingComponentInternal::setLocalTransform( *pScene, _socketInHolder );

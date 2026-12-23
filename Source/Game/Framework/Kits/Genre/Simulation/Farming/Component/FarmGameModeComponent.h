@@ -89,7 +89,7 @@ namespace sw
         static constexpr int32 kBagSlotCount = 24; ///< 플레이어 가방 슬롯 수(공유 상태).
         static constexpr int32 kButtonCount  = static_cast<int32>( FarmButton::Count );
 
-        FarmGameModeComponent();
+        explicit FarmGameModeComponent( GameObject& owner );
         ~FarmGameModeComponent() override;
 
         // ---- 뷰가 읽는 것(PostUpdate. 디렉터가 쓰지 않는 그룹) ----

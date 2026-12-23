@@ -36,7 +36,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        QuestObjectiveMarkerComponent();
+        explicit QuestObjectiveMarkerComponent( GameObject& owner );
         ~QuestObjectiveMarkerComponent() override;
 
         /** @brief 퀘스트 id · 종류 · 대상 하나가 있는지 보고(아니면 오류) 마커를 시작합니다. */
@@ -72,8 +72,8 @@ namespace sw
         uint8 _bQuestLogMissingReported; ///< 일지를 찾지 못한 오류를 남겼다(프레임마다 남기지 않는다)
     };
 
-    QuestObjectiveMarkerComponent::QuestObjectiveMarkerComponent()
-        : ObjectiveMarkerComponent{}
+    QuestObjectiveMarkerComponent::QuestObjectiveMarkerComponent( GameObject& owner )
+        : ObjectiveMarkerComponent{ owner }
         , _bQuestLogMissingReported{ SW_FALSE }
     {
     }

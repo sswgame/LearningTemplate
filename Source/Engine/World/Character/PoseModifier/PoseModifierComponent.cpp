@@ -173,8 +173,9 @@ namespace sw
         return RigSocketLookup::OwnUnit;
     }
 
-    PoseModifierComponent::PoseModifierComponent()
-        : _curveSource{ *this }
+    PoseModifierComponent::PoseModifierComponent( GameObject& owner )
+        : Component{ owner }
+        , _curveSource{ *this }
         , _socketResolver{ *this }
         , _instance{}
         , _asset{}
@@ -368,8 +369,8 @@ namespace sw
         _listExternal.clear();
         _boneRequirement.reset();
         _boundContentID.reset();
-        GameObject*                              pOwner        = getOwner();
-        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
+        GameObject&                              owner         = getOwner();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseModifierComponent::isAnimationActive, &PoseModifierComponent::getPoseAccess, &PoseModifierComponent::runAnimationPhase>()
                 .withPrepare<&PoseModifierComponent::prepareFrame>()
@@ -388,16 +389,16 @@ namespace sw
         if ( needsSockets() && bNoSocketSource )
             return;
 
-        const string label = _rigPath.empty() ? string{ pOwner->getName().c_str() } : _rigPath.path();
+        const string label = _rigPath.empty() ? string{ owner.getName().c_str() } : _rigPath.path();
         if ( _instance.initialize( _asset.snapshot(), _phaseTaskLink.findSkeletalMesh()->getSkeleton(), &_socketResolver, label ) == false )
         {
-            SW_LOG_ERROR_ID( "PoseModifier.RigCouldNotBound", "Rig '%#' could not be bound to '%#'", label.c_str(), pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "PoseModifier.RigCouldNotBound", "Rig '%#' could not be bound to '%#'", label.c_str(), owner.getName().c_str() );
             return;
         }
         _boundContentID = _asset->getContentID();
         _groundQuery.reset();
-        if ( pOwner->getManager() != nullptr )
-            _groundQuery = make_unique<PoseModifierComponentInternal::SceneGroundQuery>( *pOwner->getMutableManager(), _instance.getSolveSpace()._bPlanar == SW_TRUE, pOwner->getObjectID() );
+        if ( owner.getManager() != nullptr )
+            _groundQuery = make_unique<PoseModifierComponentInternal::SceneGroundQuery>( *owner.getMutableManager(), _instance.getSolveSpace()._bPlanar == SW_TRUE, owner.getObjectID() );
         loadSharedColliders();
         resolveExternalTargets();
         // 리그가 읽고 쓰는 본(대상 · 노드 사슬 · 바깥 대상의 공간 본)은 본 LOD 가 빼지 않는다 — 빠지면 IK 대상이 레퍼런스 포즈로 굳는다.
@@ -432,7 +433,7 @@ namespace sw
 
     SkeletalMeshComponent* PoseModifierComponent::findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const
     {
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return nullptr;
@@ -445,7 +446,7 @@ namespace sw
         }
         // 이름으로 찾는다. 자식(장비 부품)부터 찾고, 없으면 매니저 전체에서 찾는다.
         vector<GameObject*> listChild;
-        pOwner->getChildren( listChild );
+        owner.getChildren( listChild );
         GameObject* pFound = VectorUtil::findBy<&GameObject::getName>( listChild, skeletalMeshName );
         if ( pFound == nullptr )
             pFound = pManager->findGameObjectByName( skeletalMeshName );
@@ -701,7 +702,7 @@ namespace sw
         if ( _instance.isInitialized() == false )
             return;
 
-        _pFrameAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        _pFrameAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         _worldFromModel = skeletalMesh.getWorldMatrix();
         // 바깥 대상이 없는 리그(대부분)는 아래 반복이 역행렬을 읽지 않으므로 풀지 않는다.
         const float4x4           modelFromWorld = _listExternal.empty() ? float4x4::Identity : _worldFromModel.inverse();
@@ -752,7 +753,7 @@ namespace sw
         }
 
         // 재생 속도 매칭이 남긴 보폭을 리그에 넣는다(지난 프레임 마무리가 잰 값). 이 조절을 모르는 노드는 그대로라 `StrideWarping` 노드만 받는다.
-        const LocomotionWarpingComponent* pWarping = findSiblingComponent<LocomotionWarpingComponent>();
+        const LocomotionWarpingComponent* pWarping = getOwner().getComponent<LocomotionWarpingComponent>();
         if ( pWarping != nullptr )
         {
             static const hashed_string kStrideScale( "stride_scale" );

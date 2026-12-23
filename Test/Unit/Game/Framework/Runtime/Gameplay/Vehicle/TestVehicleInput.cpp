@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
 #include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
@@ -82,7 +83,8 @@ SW_TEST_CASE( VehicleInputTest, KinematicCarProjectsOnYawAndCarriesButtons )
 /** @brief [VehicleInputTest] 바퀴 넷의 순서와 앞바퀴 조향, 뒷바퀴 핸드브레이크, 굴림 차축 */
 SW_TEST_CASE( VehicleInputTest, WheeledDescHasFourWheelsInOrder )
 {
-    const WheeledVehicleComponent   vehicle;
+    GameObject vehicleOwner;
+    const WheeledVehicleComponent   vehicle{ vehicleOwner };
     const PhysicsWheeledVehicleDesc desc = vehicle.makeVehicleDesc();
     SW_REQUIRE_EQUAL( size_t{ 4 }, desc._listWheel.size() );
     SW_EXPECT_TRUE( desc._listWheel[0]._position._x < 0.0f );

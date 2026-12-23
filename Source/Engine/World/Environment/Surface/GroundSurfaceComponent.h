@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( GroundSurfaceComponent );
 
-        GroundSurfaceComponent();
+        explicit GroundSurfaceComponent( GameObject& owner );
         ~GroundSurfaceComponent() override = default;
 
         /** @brief 마지막으로 읽은 표면 종류 이름입니다(디딘 것이 없으면 비어 있다). */

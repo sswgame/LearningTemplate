@@ -75,8 +75,9 @@ namespace sw
         return _pForceMelee != nullptr && static_cast<int32>( *_pForceMelee ) != 0;
     }
 
-    ShooterAutoAimControllerComponent::ShooterAutoAimControllerComponent()
-        : _bMelee{ SW_FALSE }
+    ShooterAutoAimControllerComponent::ShooterAutoAimControllerComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
+        , _bMelee{ SW_FALSE }
     {
         // 사람처럼 돈다 — 표적이 바뀔 때 한 프레임에 수십 도 돌면 3인칭 몸 · 카메라가 튄다.
         setTurnRate( 3.0f );
@@ -92,7 +93,7 @@ namespace sw
         using Internal                             = ShooterAutoAimControllerComponentInternal;
         Blackboard&                     blackboard = getBlackboard();
         const GameObjectManager*        pManager   = pawn.findManager();
-        const ShooterPlayerComponent*   pPlayer    = pawn.findSiblingComponent<ShooterPlayerComponent>();
+        const ShooterPlayerComponent*   pPlayer    = pawn.getOwner().getComponent<ShooterPlayerComponent>();
         const ShooterGameModeComponent* pGameMode =
             pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
         if ( pGameMode == nullptr || pPlayer->isAlive() == false )

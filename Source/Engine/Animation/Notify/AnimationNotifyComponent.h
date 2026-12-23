@@ -83,7 +83,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        AnimationNotifyComponent();
+        explicit AnimationNotifyComponent( GameObject& owner );
         ~AnimationNotifyComponent() override;
 
         void onBeginPlay() override;

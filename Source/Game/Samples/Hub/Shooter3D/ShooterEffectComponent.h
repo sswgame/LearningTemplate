@@ -24,7 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ShooterEffectComponent();
+        explicit ShooterEffectComponent( GameObject& owner );
         ~ShooterEffectComponent() override = default;
 
         void onTick( TickContext& context ) override;

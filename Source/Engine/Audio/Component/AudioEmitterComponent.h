@@ -38,7 +38,7 @@ namespace sw
         uint32 _seenTransformVersion;
 
         /** @brief 기본 값으로 만듭니다. */
-        AudioEmitterComponent();
+        explicit AudioEmitterComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~AudioEmitterComponent() override = default;
 

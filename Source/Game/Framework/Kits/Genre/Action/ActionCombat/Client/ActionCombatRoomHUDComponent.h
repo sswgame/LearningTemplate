@@ -46,7 +46,7 @@ namespace sw
 
         using Notification = ActionCombatRoomNotification;
 
-        ActionCombatRoomHUDComponent();
+        explicit ActionCombatRoomHUDComponent( GameObject& owner );
         ~ActionCombatRoomHUDComponent() override;
 
         void onBeginPlay() override;

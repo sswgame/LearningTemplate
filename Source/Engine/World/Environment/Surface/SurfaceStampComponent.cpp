@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    SurfaceStampComponent::SurfaceStampComponent()
-        : _held{}
+    SurfaceStampComponent::SurfaceStampComponent( GameObject& owner )
+        : Component{ owner }
+        , _held{}
         , _lastPoint{}
         , _teleport{}
         , _bHasLastPoint{ SW_FALSE }
@@ -48,21 +49,21 @@ namespace sw
     void SurfaceStampComponent::onOwnerActiveInHierarchyChanged()
     {
         Component::onOwnerActiveInHierarchyChanged();
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager != nullptr && pOwner->isActiveInHierarchy() == false )
+        if ( pManager != nullptr && owner.isActiveInHierarchy() == false )
             removePersistentStamp( *pManager );
     }
 
     void SurfaceStampComponent::applyStamp( GameObjectManager& manager )
     {
-        GameObject*           pOwner = getOwner();
+        GameObject&           owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
-        if ( pScene == nullptr || pOwner->isActiveInHierarchy() == false )
+        if ( pScene == nullptr || owner.isActiveInHierarchy() == false )
             return;
         if ( _bStampChecked == SW_FALSE )
         {
-            _bValidStamp   = _stamp.validate( "SurfaceStampComponent", pOwner->getName().view() ) ? SW_TRUE : SW_FALSE;
+            _bValidStamp   = _stamp.validate( "SurfaceStampComponent", owner.getName().view() ) ? SW_TRUE : SW_FALSE;
             _bStampChecked = SW_TRUE;
         }
         if ( _bValidStamp == SW_FALSE )

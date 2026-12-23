@@ -55,7 +55,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        VoxelGameModeComponent();
+        explicit VoxelGameModeComponent( GameObject& owner );
         ~VoxelGameModeComponent() override;
 
         /**

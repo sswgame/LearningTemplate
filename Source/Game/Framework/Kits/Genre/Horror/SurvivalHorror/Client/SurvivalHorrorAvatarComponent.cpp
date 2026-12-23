@@ -56,7 +56,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        SurvivalHorrorAvatarComponent();
+        explicit SurvivalHorrorAvatarComponent( GameObject& owner );
         ~SurvivalHorrorAvatarComponent() override;
 
     protected:
@@ -103,8 +103,8 @@ namespace sw
         unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    SurvivalHorrorAvatarComponent::SurvivalHorrorAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&SurvivalHorrorAvatarComponent::updateAvatar, &SurvivalHorrorAvatarComponent::submitInput>() )
+    SurvivalHorrorAvatarComponent::SurvivalHorrorAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&SurvivalHorrorAvatarComponent::updateAvatar, &SurvivalHorrorAvatarComponent::submitInput>() )
         , _markers{}
         , _hudViewModel{}
     {
@@ -119,9 +119,6 @@ namespace sw
 
     void SurvivalHorrorAvatarComponent::updateAvatar( GameObjectManager& manager, SurvivalHorrorGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         dispatchInput( manager, director );
         drawFrame( std::tie( _markers ), manager, &SurvivalHorrorAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );

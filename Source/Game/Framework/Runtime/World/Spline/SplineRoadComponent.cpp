@@ -39,8 +39,9 @@ namespace sw
         return VectorUtil::findBy<&SplineRoadSection::_id>( _listSection, id );
     }
 
-    SplineRoadComponent::SplineRoadComponent()
-        : _previewState{}
+    SplineRoadComponent::SplineRoadComponent( GameObject& owner )
+        : Component{ owner }
+        , _previewState{}
         , _bFlattenTerrain{ SW_FALSE }
         , _bReportedBakeMissing{ SW_FALSE }
     {
@@ -64,13 +65,13 @@ namespace sw
     void SplineRoadComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject* const pOwner = getOwner();
-        if ( _bakedMesh.empty() || pOwner == nullptr )
+        const GameObject& owner = getOwner();
+        if ( _bakedMesh.empty() )
             return;
         // 같은 파일을 나눠 쓰고, 컴포넌트마다 이 길의 자기 구간(슬롯이 없으면 길 전체)을 자기 머티리얼로 그린다.
         const hashed_string& bakedSection = _bakedSection;
         const string&        bakedMesh    = _bakedMesh.path();
-        pOwner->forEachComponentOfType<MeshComponent>( [&bakedSection, &bakedMesh]( MeshComponent* pMesh )
+        owner.forEachComponentOfType<MeshComponent>( [&bakedSection, &bakedMesh]( MeshComponent* pMesh )
         {
             StringBuilder<constant::buffer::kMax128> section;
             if ( pMesh->getSectionName().empty() )

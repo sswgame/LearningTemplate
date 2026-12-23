@@ -35,7 +35,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        RTSGameModeComponent();
+        explicit RTSGameModeComponent( GameObject& owner );
         ~RTSGameModeComponent() override;
 
         // ---- 읽기(클라이언트 모듈) ----

@@ -37,8 +37,9 @@ namespace sw
         };
     } // namespace
 
-    ActionPlatformerGameModeComponent::ActionPlatformerGameModeComponent()
-        : _pCatalog{}
+    ActionPlatformerGameModeComponent::ActionPlatformerGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pMoves{}
         , _pWeapons{}
         , _pProjectiles{}

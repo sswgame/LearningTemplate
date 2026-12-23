@@ -37,7 +37,7 @@ namespace sw
         /** @brief 지갑을 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
-        WalletComponent();
+        explicit WalletComponent( GameObject& owner );
         ~WalletComponent() override;
 
         /** @brief 지갑을 씁니다. 읽기는 멤버에 바로 읽으므로 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */

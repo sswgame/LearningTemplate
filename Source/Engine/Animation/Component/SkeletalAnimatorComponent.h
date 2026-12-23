@@ -227,7 +227,7 @@ namespace sw
         /** @brief 재생 상태 칸을 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 애니메이터는 시작에서 그 값을 열고 시작 상태를 틀지 않는다. 주인이 다시 세우는 파생 몸(사격장 적)도 몸 바이트로 같은 코덱을 탄다. */
         static constexpr bool kStateBytesRoot = true;
 
-        SkeletalAnimatorComponent();
+        explicit SkeletalAnimatorComponent( GameObject& owner );
         ~SkeletalAnimatorComponent() override;
 
         void onBeginPlay() override;

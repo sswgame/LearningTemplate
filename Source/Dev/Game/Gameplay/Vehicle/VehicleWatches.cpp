@@ -29,7 +29,7 @@ namespace sw
             if ( pPawn == nullptr )
                 return false;
             const VehicleSeatComponent* pSeat = VehicleSeatComponent::findSeatOf( *pPawn );
-            outValue.setText( pSeat != nullptr ? string_view{ pSeat->getOwner()->getName().c_str() } : string_view{ "none" } );
+            outValue.setText( pSeat != nullptr ? string_view{ pSeat->getOwner().getName().c_str() } : string_view{ "none" } );
             return true;
         }
 

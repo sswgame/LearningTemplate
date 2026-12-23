@@ -163,7 +163,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 감쇠 기본값 @p defaultDamping 을 받습니다(3D 는 Jolt 의 0.05, 2D 는 Box2D 의 0. 유니티 Rigidbody · Rigidbody2D 도 백엔드 기본을 따른다). */
-        explicit RigidBodyBaseComponent( float32 defaultDamping );
+        explicit RigidBodyBaseComponent( GameObject& owner, float32 defaultDamping );
         ~RigidBodyBaseComponent() override = default;
 
         /** @brief 인스펙터가 `_bNotifyContactStay` 를 바꾸면 유지 듣기를 다시 겁니다. */

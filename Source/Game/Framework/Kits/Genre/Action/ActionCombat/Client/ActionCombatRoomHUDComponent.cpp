@@ -22,8 +22,9 @@
 
 namespace sw
 {
-    ActionCombatRoomHUDComponent::ActionCombatRoomHUDComponent()
-        : _viewModel{}
+    ActionCombatRoomHUDComponent::ActionCombatRoomHUDComponent( GameObject& owner )
+        : Component{ owner }
+        , _viewModel{}
         , _gateSubscription{}
         , _clearedSubscription{}
         , _defeatedSubscription{}
@@ -73,8 +74,8 @@ namespace sw
         _bHUDStale                                 = SW_TRUE;
         IHUDViewModelBinder* const pBinder         = game::findSubsystem<IHUDViewModelBinder>();
         const bool                 bViewModelBound = pBinder != nullptr && _viewModel != nullptr;
-        if ( bViewModelBound && getOwner() != nullptr )
-            (void)pBinder->bindHUDViewModel( *getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
+        if ( bViewModelBound )
+            (void)pBinder->bindHUDViewModel( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         _viewModel.reset();
         Component::onEndPlay();
     }
@@ -122,14 +123,14 @@ namespace sw
         _notification = notification;
         _bHUDStale    = SW_TRUE;
         _notificationLeft.start( _notificationDuration );
-        GameObject* const        pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr || shakeAmplitude <= 0.0f )
             return;
-        const SceneComponent* const pRoot = pOwner->getPrimarySceneComponent();
+        const SceneComponent* const pRoot = owner.getPrimarySceneComponent();
         CameraShakeRequest          shake; // 거리 감쇠는 없다 — 룸의 일은 어디서 보든 같다
         shake._origin         = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
-        shake._sourceObjectID = pOwner->getObjectID();
+        shake._sourceObjectID = owner.getObjectID();
         shake._amplitude      = shakeAmplitude;
         shake._duration       = _shakeDuration;
         pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
@@ -156,7 +157,7 @@ namespace sw
             _viewModel = make_unique<ActionCombatRoomHUDViewModel>();
         // HUD 가 없는 씬이면 값만 들고 보일 곳이 없다 — 걸지 못한 동안은 다음 프레임에 다시 건다.
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        const bool                 bBound  = pBinder != nullptr && getOwner() != nullptr && pBinder->bindHUDViewModel( *getOwner(), _viewModel.get() );
+        const bool                 bBound  = pBinder != nullptr && pBinder->bindHUDViewModel( getOwner(), _viewModel.get() );
         _bHUDStale                         = bBound ? SW_FALSE : SW_TRUE;
         _viewModel->setGateLockedShown( _bGateLocked != SW_FALSE );
         _viewModel->setClearedShown( _notification == Notification::Cleared );

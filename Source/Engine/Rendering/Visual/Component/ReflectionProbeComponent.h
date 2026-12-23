@@ -34,7 +34,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( ReflectionProbeComponent );
 
         /** @brief 기본 프로브 값으로 만듭니다. */
-        ReflectionProbeComponent();
+        explicit ReflectionProbeComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~ReflectionProbeComponent() override = default;
 

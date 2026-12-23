@@ -101,7 +101,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagIsTheOnceRecord )
     SW_REQUIRE_NOT_NULL( pSecondObject );
     SequenceTriggerComponent* pSecond = pSecondObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pSecond );
-    pSecond->setSequence( rig._pPlayer->getOwner()->getHandle() );
+    pSecond->setSequence( rig._pPlayer->getOwner().getHandle() );
     pSecond->setProgressFlag( test::declareTestFlag( "town.arrivalSeen" ) );
     SW_EXPECT_TRUE( pSecond->hasFired() );
     SW_EXPECT_FALSE( pSecond->activate( rig._pRider ) );

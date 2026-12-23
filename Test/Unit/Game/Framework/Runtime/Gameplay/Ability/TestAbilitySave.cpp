@@ -260,7 +260,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesEventTriggeredAbilityWithIt
     AbilityEventData        event;
     event._eventTag  = "Event.Rush"_tag;
     event._magnitude = 0.4f;
-    event._target    = rig._pSource->getOwner()->getHandle();
+    event._target    = rig._pSource->getOwner().getHandle();
     SW_REQUIRE_TRUE( rig._pSource->tryActivateAbility( sourceHandle, &event ) == AbilityActivationResult::Activated );
     rig._pSource->advanceTime( GameSeconds{ 0.1f } );
 
@@ -342,7 +342,7 @@ SW_TEST_CASE( AbilitySystemTest, ApplyEffectActionHoldsOneInfiniteEffectPerSourc
     {
         const ActionSource source{ hashed_string( pSourceName ), GameObjectHandle{} };
         ActionContext      context;
-        context._world.set<ActionTargetSlot>( rig._pTarget->getOwner() );
+        context._world.set<ActionTargetSlot>( &rig._pTarget->getOwner() );
         context._world.set<ActionSourceSlot>( &source );
         (void)call.invoke( context );
     };

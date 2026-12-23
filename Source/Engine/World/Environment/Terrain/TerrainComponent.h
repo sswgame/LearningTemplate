@@ -127,7 +127,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        TerrainComponent();
+        explicit TerrainComponent( GameObject& owner );
         ~TerrainComponent() override;
 
         void onPostLoad() override;

@@ -30,8 +30,9 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShadowCaster2DComponent );
-        ShadowCaster2DComponent()
-            : _bUseTileMap{ SW_TRUE }
+        explicit ShadowCaster2DComponent( GameObject& owner )
+            : SceneComponent{ owner }
+            , _bUseTileMap{ SW_TRUE }
         {
         }
         ~ShadowCaster2DComponent() override = default;

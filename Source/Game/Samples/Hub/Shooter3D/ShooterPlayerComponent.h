@@ -102,7 +102,7 @@ namespace sw
          */
         [[nodiscard]] static float32 chooseEyeHeight( float32 settingHeight, float32 bodyEyeHeight, float32 bodyLegLift, bool bNetDriven );
 
-        ShooterPlayerComponent();
+        explicit ShooterPlayerComponent( GameObject& owner );
         ~ShooterPlayerComponent() override;
 
         void onBeginPlay() override;

@@ -120,7 +120,7 @@ SW_TEST_CASE( SceneSpatialGridTest, EntriesOfOneSourceMoveTogether )
     SW_EXPECT_TRUE( contains( listKey, pSource ) );
 
     // 소스가 항목보다 먼저 사라진다 — 칸의 주인만 견주므로 놓은 컴포넌트를 읽지 않는다.
-    manager.destroyGameObject( pSource->getOwner() );
+    manager.destroyGameObject( &pSource->getOwner() );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     grid.remove( second );
     (void)runGridFrame( grid );
@@ -203,10 +203,10 @@ SW_TEST_CASE( SceneSpatialGridTest, InactiveOwnerIsLeftOutOfQueries )
     vector<Component*> listKey;
     grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
     SW_EXPECT_TRUE( contains( listKey, pPooled ) );
-    pPooled->getOwner()->setActive( false );
+    pPooled->getOwner().setActive( false );
     grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
     SW_EXPECT_FALSE( contains( listKey, pPooled ) );
-    pPooled->getOwner()->setActive( true );
+    pPooled->getOwner().setActive( true );
     grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
     SW_EXPECT_TRUE( contains( listKey, pPooled ) );
 }

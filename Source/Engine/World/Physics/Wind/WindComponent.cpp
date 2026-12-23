@@ -10,8 +10,9 @@
 
 namespace sw
 {
-    WindComponent::WindComponent()
-        : _strengthScale{ 1.0f }
+    WindComponent::WindComponent( GameObject& owner )
+        : Component{ owner }
+        , _strengthScale{ 1.0f }
         , _speedScale{ 1.0f }
     {
     }

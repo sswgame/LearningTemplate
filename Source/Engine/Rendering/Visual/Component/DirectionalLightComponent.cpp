@@ -325,8 +325,8 @@ namespace sw
         return endDepth - ( endDepth - nearDepth ) * MathUtil::min( fadeFraction, 1.0f );
     }
 
-    DirectionalLightComponent::DirectionalLightComponent()
-        : ShadowCastingLightComponent( shaderslot::kLightTypeDirectional, DirectionalLightComponentInternal::kDefaultColor, DirectionalLightComponentInternal::kDefaultIntensity, true,
+    DirectionalLightComponent::DirectionalLightComponent( GameObject& owner )
+        : ShadowCastingLightComponent( owner, shaderslot::kLightTypeDirectional, DirectionalLightComponentInternal::kDefaultColor, DirectionalLightComponentInternal::kDefaultIntensity, true,
                                        DirectionalLightComponentInternal::makeDefaultShadowSettings() )
     {
     }

@@ -29,7 +29,7 @@ namespace sw::editor
             prototype._colorRole = EditorVisualizerColorRole::ColliderWire;
             for ( const BoxCollider2DComponent* pBox : *args._pListCollider )
             {
-                const GameObject* pOwner       = ( pBox != nullptr ) ? pBox->getOwner() : nullptr;
+                const GameObject* pOwner       = ( pBox != nullptr ) ? &pBox->getOwner() : nullptr;
                 const bool        bInactiveBox = pOwner == nullptr || pOwner->isActiveSelf() == false || pBox->isActiveInHierarchy() == false;
                 if ( bInactiveBox )
                     continue;

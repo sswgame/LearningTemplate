@@ -40,7 +40,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PairedAnimationComponent );
 
-        PairedAnimationComponent();
+        explicit PairedAnimationComponent( GameObject& owner );
         ~PairedAnimationComponent() override;
 
         void onBeginPlay() override;

@@ -119,7 +119,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SRPGGameModeComponent();
+        explicit SRPGGameModeComponent( GameObject& owner );
         ~SRPGGameModeComponent() override;
 
         // ---- 명령(아군 페이즈에만 받는다, 게임 스레드) ----

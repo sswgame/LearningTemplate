@@ -27,8 +27,9 @@ namespace sw
         };
     } // namespace
 
-    AIStimulusSourceComponent::AIStimulusSourceComponent()
-        : _bVisible{ SW_TRUE }
+    AIStimulusSourceComponent::AIStimulusSourceComponent( GameObject& owner )
+        : Component{ owner }
+        , _bVisible{ SW_TRUE }
         , _noiseRadius{ 0.0f }
         , _arrEntry{}
     {
@@ -50,7 +51,7 @@ namespace sw
             return;
         if ( _team >= kTeamCount )
         {
-            SW_LOG_ERROR_ID( "AIStimulusSourceComponent.TeamOutOfRange", "AI stimulus source '%#' has team %# but the index has only %# teams - it is not registered", getOwner()->getName().c_str(),
+            SW_LOG_ERROR_ID( "AIStimulusSourceComponent.TeamOutOfRange", "AI stimulus source '%#' has team %# but the index has only %# teams - it is not registered", getOwner().getName().c_str(),
                              static_cast<int32>( _team ), static_cast<int32>( kTeamCount ) );
             return;
         }
@@ -115,20 +116,20 @@ namespace sw
                 for ( Component* pKey : inoutListKey )
                 {
                     // 이 층들의 열쇠는 원천 자신이다(`onRegister`). 해제가 항목을 빼므로 살아 있다.
-                    const AIStimulusSourceComponent& source  = *static_cast<const AIStimulusSourceComponent*>( pKey );
-                    const GameObject*                pObject = source.getOwner();
-                    const SceneComponent*            pScene  = source.findOwnerScene();
+                    const AIStimulusSourceComponent& source = *static_cast<const AIStimulusSourceComponent*>( pKey );
+                    const GameObject&                owner  = source.getOwner();
+                    const SceneComponent*            pScene = source.findOwnerScene();
                     if ( pScene == nullptr )
                         continue;
                     const float3 position = pScene->getWorldPosition();
                     if ( kindIndex == static_cast<size_t>( AIStimulusKind::Sight ) )
                     {
-                        if ( TargetFilter::isSelectable( *pObject ) )
-                            outListStimulus.push_back( AIStimulus::makeSight( position, pObject->getHandle().value() ) );
+                        if ( TargetFilter::isSelectable( owner ) )
+                            outListStimulus.push_back( AIStimulus::makeSight( position, owner.getHandle().value() ) );
                     }
                     else if ( source._noiseRadius > 0.0f )
                     {
-                        outListStimulus.push_back( AIStimulus::makeHearing( position, pObject->getHandle().value(), source._noiseRadius ) ); // 조용한 원천은 소리 자극이 아니다
+                        outListStimulus.push_back( AIStimulus::makeHearing( position, owner.getHandle().value(), source._noiseRadius ) ); // 조용한 원천은 소리 자극이 아니다
                     }
                 }
             }

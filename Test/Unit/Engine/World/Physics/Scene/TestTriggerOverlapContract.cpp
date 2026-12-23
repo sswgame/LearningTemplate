@@ -33,7 +33,6 @@ namespace sw
     struct OverlapRecorderTestComponent : public Component
     {
         REFLECT_BODY();
-
         uint32        _beginCount{ 0 };
         uint32        _endCount{ 0 };
         uint32        _spawnedInsideBeginCount{ 0 };  ///< 그 가운데 상대가 안에서 생긴 진입 수(`OverlapInfo::_bOtherSpawnedInside`)
@@ -43,6 +42,11 @@ namespace sw
         Subscription  _overlapBeginSubscription;
         Subscription  _overlapEndSubscription;
         Subscription  _collisionBeginSubscription;
+
+        explicit OverlapRecorderTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void handleOverlapBegin( const OverlapInfo& overlap )
         {
@@ -182,7 +186,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnInsideAndDestroyInside3D )
     Internal::run( manager, 3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 1u, pRecorder->_endCount );
-    SW_EXPECT_EQUAL( 0u, physics.getOverlapTracker().getOverlapCount( pRecorder->getOwner()->getObjectID() ) );
+    SW_EXPECT_EQUAL( 0u, physics.getOverlapTracker().getOverlapCount( pRecorder->getOwner().getObjectID() ) );
 }
 
 /**
@@ -306,7 +310,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, TwoBodiesCountOnce3D )
     manager.beginPlay();
     Internal::run( manager, 3 );
     const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
-    SW_EXPECT_EQUAL( 2u, physics.getOverlapTracker().getBodyPairCount( pCart->getObjectID(), pRecorder->getOwner()->getObjectID() ) );
+    SW_EXPECT_EQUAL( 2u, physics.getOverlapTracker().getBodyPairCount( pCart->getObjectID(), pRecorder->getOwner().getObjectID() ) );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
 
     pBack->setActive( false ); // 몸 하나가 빠진다 — 오브젝트는 아직 안이다
@@ -353,7 +357,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, DestroyInsideCallback3D )
     Internal::run( manager, 5 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 2u, pRecorder->_endCount );
-    SW_EXPECT_EQUAL( 0u, manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().getOverlapCount( pRecorder->getOwner()->getObjectID() ) );
+    SW_EXPECT_EQUAL( 0u, manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().getOverlapCount( pRecorder->getOwner().getObjectID() ) );
 }
 
 /** @brief [TriggerOverlapContractTest] 2D(Box2D 센서): 안에서 생성 → 진입 한 번, 몸 둘 → 한 번, 끄면 이탈, 파괴 → 이탈 한 번 */

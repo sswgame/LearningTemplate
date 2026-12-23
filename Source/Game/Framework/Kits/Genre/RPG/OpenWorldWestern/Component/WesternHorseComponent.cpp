@@ -63,8 +63,9 @@ namespace sw
 
 namespace sw
 {
-    WesternHorseComponent::WesternHorseComponent()
-        : _horse{}
+    WesternHorseComponent::WesternHorseComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _horse{}
         , _restore{}
         , _bFailed{ SW_FALSE }
         , _reserved{ 0 }
@@ -127,7 +128,7 @@ namespace sw
 
     void WesternHorseComponent::ride( WesternHorse& horse, float32 deltaTime )
     {
-        MountMovementComponent* pMovement = findSiblingComponent<MountMovementComponent>();
+        MountMovementComponent* pMovement = getOwner().getComponent<MountMovementComponent>();
         if ( pMovement == nullptr )
             return;
         horse.setRidden( pollRidden() );
@@ -172,13 +173,13 @@ namespace sw
 
     void WesternHorseComponent::throwRiders()
     {
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return; // 탑승은 서버가 정해 복제하는 상태라 접속한 클라이언트의 월드는 바꾸지 않는다
         // 이 말 오브젝트의 좌석만 훑는다(씬 전체 좌석을 보지 않는다). 내린 탑승자를 먼저 모은 뒤에 내린다.
         vector<GameObjectHandle> listRider;
-        pOwner->forEachComponentOfType<VehicleSeatComponent>(
+        owner.forEachComponentOfType<VehicleSeatComponent>(
             [&listRider]( VehicleSeatComponent* pSeat )
         {
             if ( pSeat->isFree() == false )
@@ -202,7 +203,7 @@ namespace sw
         if ( pSeat == nullptr || pSeat->isDriverSeat() == false )
         {
             // 말 오브젝트의 컴포넌트 훑기는 처음 한 번(좌석이 사라지면 다시)이다 — 매 틱 훑지 않는다.
-            pSeat = VehicleSeatComponent::findDriverSeat( getOwner() );
+            pSeat = VehicleSeatComponent::findDriverSeat( &getOwner() );
             if ( pSeat != nullptr )
                 _driverSeat = TComponentHandle<VehicleSeatComponent>{ pSeat };
         }

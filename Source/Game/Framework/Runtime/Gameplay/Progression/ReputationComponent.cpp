@@ -23,8 +23,9 @@ namespace sw
         const StatefulComponentRegistrar<ReputationComponent> s_reputationStateRegistration{ "ReputationComponent" };
     } // namespace
 
-    ReputationComponent::ReputationComponent()
-        : _catalog{}
+    ReputationComponent::ReputationComponent( GameObject& owner )
+        : Component{ owner }
+        , _catalog{}
         , _restore{}
         , _bOpenAtBeginPlay{ SW_FALSE }
         , _reserved{ 0 }

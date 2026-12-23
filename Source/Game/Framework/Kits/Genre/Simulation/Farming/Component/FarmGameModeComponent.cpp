@@ -76,8 +76,9 @@ namespace sw
 
 namespace sw
 {
-    FarmGameModeComponent::FarmGameModeComponent()
-        : _pCropCatalog{}
+    FarmGameModeComponent::FarmGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pCropCatalog{}
         , _itemCatalog{}
         , _field{}
         , _shipment{}
@@ -285,7 +286,7 @@ namespace sw
             GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, DerivedKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
             FarmAutoFarmerAIComponent* const pFarmer = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
             if ( pFarmer != nullptr )
-                pFarmer->assignGameMode( getOwner()->getHandle() );
+                pFarmer->assignGameMode( getOwner().getHandle() );
             return pObject;
         } );
     }

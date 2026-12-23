@@ -39,7 +39,7 @@ namespace sw
         /** @brief 세운 미리 읽기 볼륨 오브젝트 이름의 앞부분입니다(`MinigamePreload_<미니게임>`). */
         static constexpr const utf8* kPreloadNamePrefix = "MinigamePreload_";
 
-        MinigamePortalSpawnerComponent();
+        explicit MinigamePortalSpawnerComponent( GameObject& owner );
         ~MinigamePortalSpawnerComponent() override = default;
 
         /** @brief 입구를 정의 목록 차례로 세웁니다(`Component::spawnDerived` — 복원의 시작이 같은 차례로 다시 세워 트리거 바디가 짝지어진다). 프리팹이 비었거나 스폰하지 못하면 오류를 남긴다. */

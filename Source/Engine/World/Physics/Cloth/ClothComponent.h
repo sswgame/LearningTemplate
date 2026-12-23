@@ -63,7 +63,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ClothComponent();
+        explicit ClothComponent( GameObject& owner );
         ~ClothComponent() override = default;
 
         /** @brief 마지막 물리 프레임의 정점 월드 위치입니다(격자 순서 — 행 우선, 윗줄부터). 천이 없으면 비어 있습니다. */

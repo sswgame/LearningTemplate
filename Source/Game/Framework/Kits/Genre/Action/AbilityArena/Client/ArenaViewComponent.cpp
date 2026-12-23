@@ -44,7 +44,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        ArenaViewComponent();
+        explicit ArenaViewComponent( GameObject& owner );
         ~ArenaViewComponent() override;
 
         /** @brief 투사체 풀을 정하고 틱 그룹을 뷰의 `PostUpdate` 로 둡니다. */
@@ -82,8 +82,8 @@ namespace sw
         uint32 _nextProjectileID; ///< 이 id 부터는 처음 보는 탄이다
     };
 
-    ArenaViewComponent::ArenaViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&ArenaViewComponent::updateViews>() )
+    ArenaViewComponent::ArenaViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&ArenaViewComponent::updateViews>() )
         , _tintCache{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _nextProjectileID{ 0 }
@@ -159,7 +159,7 @@ namespace sw
             if ( _tintCache.apply( *pMesh, _projectileTint ) == false )
                 SW_LOG_ERROR_ONCE_ID( "ArenaView.ProjectileWithoutMaterial", "[Arena]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _projectilePrefab.c_str() );
         }
-        pView->assignProjectile( director.getOwner()->getHandle(), projectile._id, projectile._position );
+        pView->assignProjectile( director.getOwner().getHandle(), projectile._id, projectile._position );
     }
 } // namespace sw
 

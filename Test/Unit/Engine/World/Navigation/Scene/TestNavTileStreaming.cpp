@@ -539,7 +539,7 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( recordedNavigation.writeSimulationState( bytes ) );
     const vector<float3> listKeyRoute = pRecorded->getCoarseRoutePoints();
-    const float3         keyPosition  = pRecorded->getOwner()->getPrimarySceneComponent()->getWorldPosition();
+    const float3         keyPosition  = pRecorded->getOwner().getPrimarySceneComponent()->getWorldPosition();
 
     NavStripWorld restored;
     SW_REQUIRE_TRUE( restored.prepare() );
@@ -549,7 +549,7 @@ SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
     restored.getObjects().beginPlay();
     SW_REQUIRE_TRUE( restored.getStreaming().setExternalSources( span<const StreamingSource>( arrObserver, 2 ) ) );
     unordered_map<uint64, uint64> mapObjectID;
-    mapObjectID.emplace( pRecorded->getOwner()->getObjectID(), pRestored->getOwner()->getObjectID() );
+    mapObjectID.emplace( pRecorded->getOwner().getObjectID(), pRestored->getOwner().getObjectID() );
     SW_REQUIRE_TRUE( restoredNavigation.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_TRUE( pRestored->isInVirtualMove() );
     SW_REQUIRE_EQUAL( listKeyRoute.size(), pRestored->getCoarseRoutePoints().size() );

@@ -183,7 +183,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MetroidvaniaGameModeComponent();
+        explicit MetroidvaniaGameModeComponent( GameObject& owner );
         ~MetroidvaniaGameModeComponent() override;
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;

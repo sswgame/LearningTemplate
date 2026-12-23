@@ -45,7 +45,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        CinematicCameraComponent();
+        explicit CinematicCameraComponent( GameObject& owner );
         ~CinematicCameraComponent() override = default;
 
         /** @brief 같은 오브젝트의 시퀀스 플레이어에 신호 델리게이트를 등록합니다. */

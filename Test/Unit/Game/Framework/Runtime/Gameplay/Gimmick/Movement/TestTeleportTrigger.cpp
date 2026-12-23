@@ -41,8 +41,8 @@ SW_TEST_CASE( TeleportTriggerTest, PairedPortalsMoveOnceAndDoNotBounce )
     GameObjectManager         manager;
     TeleportTriggerComponent* pA = Internal::addPortal( manager, "PortalA", float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
     TeleportTriggerComponent* pB = Internal::addPortal( manager, "PortalB", float3{ 10.0f, 2.0f, 0.0f }, MathUtil::kHalfPi );
-    pA->setDestination( pB->getOwner()->getHandle() );
-    pB->setDestination( pA->getOwner()->getHandle() );
+    pA->setDestination( pB->getOwner().getHandle() );
+    pB->setDestination( pA->getOwner().getHandle() );
     GameObject*     pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SceneComponent* pRoot  = pRider->addComponent<SceneComponent>();
     pRoot->setLocalPosition( float3{ 0.2f, 0.0f, 0.0f } );
@@ -58,7 +58,7 @@ SW_TEST_CASE( TeleportTriggerTest, PairedPortalsMoveOnceAndDoNotBounce )
     SW_EXPECT_FALSE( pB->activate( pRider ) ); // 아직 안이다 — 몸의 다른 바디가 낸 진입 · 불러온 뒤의 진입도 되돌려 보내지 않는다
     OverlapInfo left;
     left._pOther = pRider;
-    GameObjectEvents::broadcastOverlap( *pB->getOwner(), false, left );
+    GameObjectEvents::broadcastOverlap( pB->getOwner(), false, left );
     SW_EXPECT_TRUE( pB->activate( pRider ) ); // 나갔다 다시 들어왔다
     SW_EXPECT_NEAR( 0.0f, pRoot->getWorldPosition()._x, 1.0e-4f );
 }
@@ -70,8 +70,8 @@ SW_TEST_CASE( TeleportTriggerTest, DisabledPairDoesNotSwallowTheNextEntry )
     GameObjectManager         manager;
     TeleportTriggerComponent* pA = Internal::addPortal( manager, "PortalA", float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
     TeleportTriggerComponent* pB = Internal::addPortal( manager, "PortalB", float3{ 10.0f, 2.0f, 0.0f }, 0.0f );
-    pA->setDestination( pB->getOwner()->getHandle() );
-    pB->setDestination( pA->getOwner()->getHandle() );
+    pA->setDestination( pB->getOwner().getHandle() );
+    pB->setDestination( pA->getOwner().getHandle() );
     GameObject* pRider = manager.createGameObject( hashed_string( "Rider" ) );
     (void)pRider->addComponent<SceneComponent>();
     pB->setActive( false );
@@ -87,8 +87,8 @@ SW_TEST_CASE( TeleportTriggerTest, ArrivalOutsideThePairIsForgotten )
     GameObjectManager         manager;
     TeleportTriggerComponent* pA = Internal::addPortal( manager, "PortalA", float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
     TeleportTriggerComponent* pB = Internal::addPortal( manager, "PortalB", float3{ 10.0f, 2.0f, 0.0f }, 0.0f );
-    pA->setDestination( pB->getOwner()->getHandle() );
-    pB->setDestination( pA->getOwner()->getHandle() );
+    pA->setDestination( pB->getOwner().getHandle() );
+    pB->setDestination( pA->getOwner().getHandle() );
     GameObject*     pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SceneComponent* pRoot  = pRider->addComponent<SceneComponent>();
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *pB, "_activator", pRider->getHandle() ) );

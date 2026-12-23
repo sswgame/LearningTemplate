@@ -69,8 +69,9 @@ namespace sw
 
 namespace sw
 {
-    PawnComponent::PawnComponent()
-        : _intent{}
+    PawnComponent::PawnComponent( GameObject& owner )
+        : Component{ owner }
+        , _intent{}
         , _controller{}
         , _ridingController{}
         , _yawOffsetUnits{ 0 }
@@ -99,9 +100,9 @@ namespace sw
         Component::onBeginPlay();
         // 되살린 폰에 세운 조종자의 상태가 실려 왔으면 조종자를 지금 세운다(언리얼 `APawn::PostInitializeComponents` 의 `SpawnDefaultController` 자리).
         // 다음 조종 프레임까지 미루면 그 앞의 시작 단계가 짝 없는 상태를 버리고, 조종자의 첫 판단이 입히기보다 먼저 돈다.
-        GameObject* const        pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
-        const bool               bWants   = pManager != nullptr && _autoPossess == PawnAutoPossess::AI && _bAutoPossessDone == SW_FALSE && pOwner->isActiveInHierarchy();
+        const bool               bWants   = pManager != nullptr && _autoPossess == PawnAutoPossess::AI && _bAutoPossessDone == SW_FALSE && owner.isActiveInHierarchy();
         if ( bWants && hasRestoredDerivedState( kSpawnedControllerKey ) )
             ControlSystem::autoPossessPawn( *pManager, *this );
     }
@@ -123,8 +124,8 @@ namespace sw
             return;
         pController->unpossess();
         // 자동 빙의가 이 폰을 위해 세운 조종자는 폰과 함께 간다(지연 삭제 — 지금 지우는 중인 목록을 건드리지 않는다). 다시 켜지면 새로 세운다.
-        if ( pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
-            manager.destroyGameObject( pController->getOwner() );
+        if ( pController->isSpawnedForPawn() )
+            manager.destroyGameObject( &pController->getOwner() );
     }
 
     SpawnStateReset PawnComponent::resetToSpawnState()
@@ -151,12 +152,12 @@ namespace sw
 
     optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
     {
-        const PawnComponent* const pPawn = name.empty() == false ? component.findSiblingComponent<PawnComponent>() : nullptr;
+        const PawnComponent* const pPawn = name.empty() == false ? component.getOwner().getComponent<PawnComponent>() : nullptr;
         if ( pPawn == nullptr )
             return nullopt;
         const optional<int32> button = pPawn->findButton( name );
         if ( button.has_value() == false ) // 적은 이름이 스키마에 없으면 그 기능이 말없이 꺼진다 — 오타를 알린다
-            SW_LOG_ERROR_ID( "Pawn.ButtonUnknown", "'%#': 버튼 '%#' 이 폰의 입력 스키마에 없다 - 그 버튼을 쓰는 기능이 돌지 않는다", component.getOwner()->getName().c_str(), name.c_str() );
+            SW_LOG_ERROR_ID( "Pawn.ButtonUnknown", "'%#': 버튼 '%#' 이 폰의 입력 스키마에 없다 - 그 버튼을 쓰는 기능이 돌지 않는다", component.getOwner().getName().c_str(), name.c_str() );
         return button;
     }
 
@@ -322,13 +323,13 @@ namespace sw
         const ControllerComponent* pController = pPawn != nullptr ? manager.resolveComponent( pPawn->getController() ) : nullptr;
         if ( pController == nullptr && pPawn != nullptr )
             pController = manager.resolveComponent( pPawn->_ridingController );
-        return pController != nullptr ? pController->getOwner() : nullptr;
+        return pController != nullptr ? &pController->getOwner() : nullptr;
     }
 
     string PawnComponent::describeController() const
     {
         const ControllerComponent* const pController = PawnComponentInternal::findController( *this );
-        const GameObject* const          pOwner      = pController != nullptr ? pController->getOwner() : nullptr;
+        const GameObject* const          pOwner      = pController != nullptr ? &pController->getOwner() : nullptr;
         return pOwner != nullptr ? string( pOwner->getName().c_str() ) : string( "none" );
     }
 } // namespace sw

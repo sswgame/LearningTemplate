@@ -55,7 +55,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        BuoyancyComponent();
+        explicit BuoyancyComponent( GameObject& owner );
         ~BuoyancyComponent() override = default;
 
         const vector<BuoyancyPontoon>& getPontoons() const { return _listPontoon; }

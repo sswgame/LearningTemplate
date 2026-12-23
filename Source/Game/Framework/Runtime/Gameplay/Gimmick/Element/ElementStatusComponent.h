@@ -38,7 +38,7 @@ namespace sw
         /** @brief 원소 격자를 코덱 상태 바이트로만 싣습니다(`io.reflected`, 격자는 제 값 코덱 `ElementGrid::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
 
-        ElementStatusComponent();
+        explicit ElementStatusComponent( GameObject& owner );
         ~ElementStatusComponent() override = default;
 
         void onPostLoad() override;

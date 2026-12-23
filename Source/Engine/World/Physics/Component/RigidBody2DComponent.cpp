@@ -25,8 +25,8 @@ namespace sw
 
 namespace sw
 {
-    RigidBody2DComponent::RigidBody2DComponent()
-        : RigidBodyBaseComponent{ RigidBody2DComponentInternal::kDefaultDamping }
+    RigidBody2DComponent::RigidBody2DComponent( GameObject& owner )
+        : RigidBodyBaseComponent{ owner, RigidBody2DComponentInternal::kDefaultDamping }
         , _motion{ *this }
     {
     }

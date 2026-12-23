@@ -25,7 +25,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ArenaDeathSquashComponent();
+        explicit ArenaDeathSquashComponent( GameObject& owner );
         ~ArenaDeathSquashComponent() override = default;
 
         void onTick( TickContext& context ) override;

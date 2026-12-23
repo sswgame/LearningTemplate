@@ -34,7 +34,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        OcclusionSilhouetteComponent();
+        explicit OcclusionSilhouetteComponent( GameObject& owner );
         ~OcclusionSilhouetteComponent() override = default;
 
         void onBeginPlay() override;

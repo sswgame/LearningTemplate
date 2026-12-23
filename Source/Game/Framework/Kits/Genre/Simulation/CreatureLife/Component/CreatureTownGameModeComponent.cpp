@@ -16,8 +16,9 @@
 
 namespace sw
 {
-    CreatureTownGameModeComponent::CreatureTownGameModeComponent()
-        : _pItemCatalog{}
+    CreatureTownGameModeComponent::CreatureTownGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pItemCatalog{}
         , _pCatalog{}
         , _pQuestCatalog{}
         , _pFriendshipCatalog{}

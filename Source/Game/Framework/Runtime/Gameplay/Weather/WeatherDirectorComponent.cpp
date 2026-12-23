@@ -34,7 +34,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        WeatherDirectorComponent();
+        explicit WeatherDirectorComponent( GameObject& owner );
         ~WeatherDirectorComponent() override;
 
         /** @brief 카탈로그를 받아 판 상태를 엽니다. 카탈로그를 읽지 못하거나 판 상태가 없으면 오류를 남기고 열지 않습니다. 날씨가 열리면 비가 데칼을 씻는다(`DecalRainWashSystem`). */
@@ -53,8 +53,9 @@ namespace sw
         SharedAssetRef<WeatherCatalog> _pCatalog; ///< 판 상태가 빌려 쓴다 — 이 컴포넌트가 쥐고 있어야 한다
     };
 
-    WeatherDirectorComponent::WeatherDirectorComponent()
-        : _pCatalog{}
+    WeatherDirectorComponent::WeatherDirectorComponent( GameObject& owner )
+        : Component{ owner }
+        , _pCatalog{}
     {
         setCanEverTick( false );
     }

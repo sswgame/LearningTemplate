@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestFractureComponent )
@@ -20,7 +21,8 @@ SW_TEST_FILE_BEGIN( TestFractureComponent )
  */
 SW_TEST_CASE( FractureComponentTest, UnknownBodyHasNoGroup )
 {
-    const sw::FractureComponent component;
+    sw::GameObject componentOwner;
+    const sw::FractureComponent component{ componentOwner };
     SW_EXPECT_FALSE( component.findGroupOfBody( sw::PhysicsBodyHandle{} ).has_value() );
     SW_EXPECT_FALSE( component.findGroupOfBody( sw::PhysicsBodyHandle::fromPacked( ( uint64( 1 ) << 32 ) | 7u ) ).has_value() );
 }
@@ -51,10 +53,12 @@ SW_TEST_CASE( FractureComponentTest, EventGroupPoseIsEmptyWithoutFallenGroup )
  */
 SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
 {
-    const sw::FractureComponent intact;
+    sw::GameObject intactOwner;
+    const sw::FractureComponent intact{ intactOwner };
     sw::vector<uint8>           bytes       = sw::StateIOTestUtil::computeStateBytes( intact );
     const sw::vector<uint8>     intactBytes = bytes;
-    sw::FractureComponent   restored;
+    sw::GameObject restoredOwner;
+    sw::FractureComponent   restored{ restoredOwner };
     sw::ComponentStateCodec::restoreComponent( restored, std::move( bytes ) );
     SW_EXPECT_FALSE( restored.hasPendingDamage() );
     SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == intactBytes );

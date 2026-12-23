@@ -49,8 +49,9 @@ namespace sw
         };
     } // namespace
 
-    KartGameModeComponent::KartGameModeComponent()
-        : _bSceneSpline{ SW_FALSE }
+    KartGameModeComponent::KartGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _bSceneSpline{ SW_FALSE }
         , _bGhostRacing{ SW_FALSE }
         , _pTrackCatalog{}
         , _pItemCatalog{}
@@ -72,18 +73,18 @@ namespace sw
 
     bool KartGameModeComponent::isRoadDrawnByScene() const
     {
-        return _bSceneSpline && findSiblingComponent<SplineRoadComponent>() != nullptr;
+        return _bSceneSpline && getOwner().getComponent<SplineRoadComponent>() != nullptr;
     }
 
     bool KartGameModeComponent::initializeTrack( const KartTrackDef& def )
     {
-        const SplineRoadComponent* const pRoad       = _bSceneSpline ? findSiblingComponent<SplineRoadComponent>() : nullptr;
+        const SplineRoadComponent* const pRoad       = _bSceneSpline ? getOwner().getComponent<SplineRoadComponent>() : nullptr;
         KartTrackDef                     resolvedDef = def;
         if ( resolvedDef.applyRoad( pRoad != nullptr ? &pRoad->getShape() : nullptr ) == false )
             return false; // 까닭은 정의가 남겼다
         if ( _bSceneSpline == false )
             return _track.initialize( resolvedDef );
-        const SplineComponent* const pSpline = findSiblingComponent<SplineComponent>();
+        const SplineComponent* const pSpline = getOwner().getComponent<SplineComponent>();
         if ( pSpline == nullptr )
         {
             SW_LOG_ERROR_ID( "KartRacing.SplineMissing", "Kart race game mode: Scene Spline is on but this object has no SplineComponent" );

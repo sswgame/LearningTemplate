@@ -52,7 +52,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        RestaurantCounterComponent();
+        explicit RestaurantCounterComponent( GameObject& owner );
         ~RestaurantCounterComponent() override;
 
         void onBeginPlay() override;
@@ -124,8 +124,8 @@ namespace sw
         AxisStepEdge _rowEdge; ///< 놓아야 다음 줄을 고른다
     };
 
-    RestaurantCounterComponent::RestaurantCounterComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&RestaurantCounterComponent::updateCounter, &RestaurantCounterComponent::submitInput>() )
+    RestaurantCounterComponent::RestaurantCounterComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&RestaurantCounterComponent::updateCounter, &RestaurantCounterComponent::submitInput>() )
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -189,9 +189,8 @@ namespace sw
 
     void RestaurantCounterComponent::updateHUD( const RestaurantGameModeComponent& director )
     {
-        GameObject* const              pOwner   = getOwner();
         const RestaurantCatalog* const pCatalog = director.findCatalog();
-        if ( pOwner == nullptr || pCatalog == nullptr )
+        if ( pCatalog == nullptr )
             return;
         (void)ensureHUDViewModel( _hudViewModel );
         const RestaurantSimulation& simulation = director.getSimulation();

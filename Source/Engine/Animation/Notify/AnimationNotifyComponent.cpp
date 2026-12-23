@@ -39,8 +39,9 @@ namespace sw
         return _owner.processExternalNotify( fired );
     }
 
-    AnimationNotifyComponent::AnimationNotifyComponent()
-        : _binding{ *this }
+    AnimationNotifyComponent::AnimationNotifyComponent( GameObject& owner )
+        : Component{ owner }
+        , _binding{ *this }
         , _table{}
         , _listActiveState{}
         , _listAction{}
@@ -123,7 +124,7 @@ namespace sw
     void AnimationNotifyComponent::registerFootBones()
     {
         _boneRequirement.reset();
-        SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
         vector<hashed_string> listBone;
@@ -136,7 +137,7 @@ namespace sw
 
     void AnimationNotifyComponent::validateBonesForHitDetection() const
     {
-        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
+        const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
         for ( const AnimationNotifyEntry& entry : _table->getEntries() )
@@ -165,14 +166,14 @@ namespace sw
 
     void AnimationNotifyComponent::linkToAnimator()
     {
-        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
         {
             pAnimator->setNotifyListener( &_binding );
             _animator = pAnimator->getHandle();
             return;
         }
-        SpriteAnimatorComponent* pSprite = findSiblingComponent<SpriteAnimatorComponent>();
+        SpriteAnimatorComponent* pSprite = getOwner().getComponent<SpriteAnimatorComponent>();
         if ( pSprite != nullptr )
         {
             pSprite->setNotifyListener( &_binding );
@@ -233,10 +234,10 @@ namespace sw
     void AnimationNotifyComponent::callHandler( const AnimationNotifyEntry& entry, const AnimationFiredNotify& fired, AnimationNotifyStateData* pState, AnimationNotifyPhase phase, bool bTick,
                                                 float32 deltaSeconds )
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || entry._pHandler == nullptr )
+        GameObject& owner = getOwner();
+        if ( entry._pHandler == nullptr )
             return;
-        AnimationNotifyContext context{ *this, *pOwner, entry, fired, pState, deltaSeconds };
+        AnimationNotifyContext context{ *this, owner, entry, fired, pState, deltaSeconds };
         if ( bTick )
         {
             entry._pHandler->onNotifyTick( context );
@@ -420,17 +421,15 @@ namespace sw
 
     bool AnimationNotifyComponent::is2D() const
     {
-        return getOwner() != nullptr && findSiblingComponent<SkeletalMeshComponent>() == nullptr;
+        return getOwner().getComponent<SkeletalMeshComponent>() == nullptr;
     }
 
     bool AnimationNotifyComponent::findSocketWorldTransform( const hashed_string& socketName, float4x4& outWorldTransform ) const
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return false;
-        if ( SocketSetComponent::findSocketWorldTransform( *pOwner, socketName, outWorldTransform ) )
+        const GameObject& owner = getOwner();
+        if ( SocketSetComponent::findSocketWorldTransform( owner, socketName, outWorldTransform ) )
             return true;
-        const SceneComponent* pRoot = pOwner->getPrimarySceneComponent();
+        const SceneComponent* pRoot = owner.getPrimarySceneComponent();
         outWorldTransform           = pRoot != nullptr ? pRoot->getWorldMatrix() : float4x4::Identity;
         return false;
     }
@@ -453,7 +452,7 @@ namespace sw
 
     bool AnimationNotifyComponent::castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterRayHit& outHit ) const
     {
-        GameObject*              pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
@@ -461,7 +460,7 @@ namespace sw
         const float32 distance = delta.getLength();
         if ( distance <= MathUtil::kEpsilon )
             return false;
-        const uint64 ignoreID = pOwner->getObjectID();
+        const uint64 ignoreID = owner.getObjectID();
         if ( is2D() )
             return CharacterRayHit::circleCast2D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );
         return CharacterRayHit::sphereCast3D( *pManager, from, delta, distance, radius, layerMask, ignoreID, outHit );

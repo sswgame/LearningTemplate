@@ -28,7 +28,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        TagGateComponent();
+        explicit TagGateComponent( GameObject& owner );
         ~TagGateComponent() override = default;
 
         void onBeginPlay() override;

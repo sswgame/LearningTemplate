@@ -48,7 +48,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        WesternRiderViewComponent();
+        explicit WesternRiderViewComponent( GameObject& owner );
         ~WesternRiderViewComponent() override;
 
         /** @brief @p director 의 무법자 글입니다. 아무 일도 없으면(시작 명예 · 수배 없음 · 가죽 없음 · 코어 멀쩡) 비어 있어 HUD 에 아무것도 그리지 않습니다. */
@@ -120,8 +120,8 @@ namespace sw
         uint8 _bRideCached : 1;
     };
 
-    WesternRiderViewComponent::WesternRiderViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&WesternRiderViewComponent::updateView>() )
+    WesternRiderViewComponent::WesternRiderViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&WesternRiderViewComponent::updateView>() )
         , _hudViewModel{}
         , _outlawKey{}
         , _outlawText{}
@@ -157,7 +157,7 @@ namespace sw
 
     optional<string> WesternRiderViewComponent::findOutlawStatus() const
     {
-        const WesternGameModeComponent* const pDirector = findSiblingComponent<WesternGameModeComponent>();
+        const WesternGameModeComponent* const pDirector = getOwner().getComponent<WesternGameModeComponent>();
         if ( pDirector == nullptr )
             return nullopt;
         return LocalizedText::resolveNow( formatOutlawStatus( *pDirector ) );
@@ -219,13 +219,10 @@ namespace sw
 
     void WesternRiderViewComponent::updateHUD( const WesternGameModeComponent& director, const PawnComponent& playerPawn )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         WesternHUDViewModel* const pViewModel = &ensureHUDViewModel( _hudViewModel );
         pViewModel->setOutlawStatus( refreshOutlawStatus( director ) );
         const VehicleSeatComponent* pSeat        = VehicleSeatComponent::findSeatOf( playerPawn );
-        const GameObject*           pHorseObject = pSeat != nullptr ? pSeat->getOwner() : nullptr;
+        const GameObject*           pHorseObject = pSeat != nullptr ? &pSeat->getOwner() : nullptr;
         if ( pHorseObject == nullptr )
         {
             pViewModel->setRideStatus( SW_LOCKEYREF( "Western", "OnFoot" ) );

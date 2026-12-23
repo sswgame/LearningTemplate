@@ -86,7 +86,7 @@ namespace sw
         /** @brief 회로 상태 · 쉬는 자세 · 체크포인트(상태 칸)를 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 기믹은 시작에서 그 값을 열고 작동기를 다시 적용하지 않는다. */
         static constexpr bool kStateBytesRoot = true;
 
-        GimmickComponent();
+        explicit GimmickComponent( GameObject& owner );
         ~GimmickComponent() override = default;
 
         void onPostLoad() override;

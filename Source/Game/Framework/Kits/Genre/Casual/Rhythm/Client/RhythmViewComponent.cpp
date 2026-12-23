@@ -51,7 +51,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        RhythmViewComponent();
+        explicit RhythmViewComponent( GameObject& owner );
         ~RhythmViewComponent() override;
 
         /** @brief 레인 액션이 비었으면 오류를 남깁니다(폴백 없음). 틱 그룹은 뷰와 같은 `PostUpdate` 입니다. */
@@ -130,8 +130,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved     : 7;
     };
 
-    RhythmViewComponent::RhythmViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
+    RhythmViewComponent::RhythmViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
         , _laneViews{}
         , _noteViews{}
         , _hudViewModel{ nullptr }
@@ -312,9 +312,6 @@ namespace sw
 
     void RhythmViewComponent::updateHUD( const RhythmGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         (void)ensureHUDViewModel( _hudViewModel );
         const RhythmPlaySession& session = director.getSession();
         _hudViewModel->setScore( director.getScore() );

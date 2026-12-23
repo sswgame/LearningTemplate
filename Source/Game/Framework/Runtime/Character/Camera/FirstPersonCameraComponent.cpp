@@ -37,8 +37,9 @@ namespace sw
         return eyePosition + right * offset._x + up * offset._y + forward * offset._z;
     }
 
-    FirstPersonCameraComponent::FirstPersonCameraComponent()
-        : _look{}
+    FirstPersonCameraComponent::FirstPersonCameraComponent( GameObject& owner )
+        : Component{ owner }
+        , _look{}
         , _restore{}
         , _pendingDeltaTime{ 0.0f }
     {
@@ -61,7 +62,7 @@ namespace sw
         // 눈은 카메라가 놓인 자리에서 시작한다. 몸을 움직이는 컴포넌트가 첫 틱에 넣는다. 되살린 카메라는 읽은 눈 자리 · 흔들림 위상에서 잇는다.
         if ( bFresh )
         {
-            const CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+            const CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
             if ( pCamera != nullptr )
                 _eyePosition = pCamera->getLocalPosition();
             _modeState.reset(); // 눈 자리가 정해지기 전의 평가가 흔들림 위상에 거리를 넣지 않게
@@ -95,7 +96,7 @@ namespace sw
 
     void FirstPersonCameraComponent::onWorldOriginShifted( const float3& delta )
     {
-        const CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        const CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
         if ( pCamera == nullptr || pCamera->getParent() != nullptr )
             return; // 눈 자리는 카메라의 부모 공간이다 — 부모가 함께 옮았다
         _eyePosition += delta;
@@ -139,7 +140,7 @@ namespace sw
 
     void FirstPersonCameraComponent::applyToCamera()
     {
-        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
         if ( pCamera != nullptr )
         {
             // 1인칭은 카메라 모드(`CameraPresetMode::FirstPerson`)다 — 눈 자리와 시점을 대상으로 넣어 디렉터 · 데이터 프리셋과 같은 계산으로 푼다.
@@ -172,15 +173,15 @@ namespace sw
 
     PawnComponent* FirstPersonCameraComponent::findPawn() const
     {
-        return findSiblingComponent<PawnComponent>();
+        return getOwner().getComponent<PawnComponent>();
     }
 
     MeshComponent* FirstPersonCameraComponent::findViewModel() const
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || _viewModelName.empty() )
+        const GameObject& owner = getOwner();
+        if ( _viewModelName.empty() )
             return nullptr;
-        return pOwner->findComponentByName<MeshComponent>( _viewModelName );
+        return owner.findComponentByName<MeshComponent>( _viewModelName );
     }
 } // namespace sw
 

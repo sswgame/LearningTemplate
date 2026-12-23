@@ -76,7 +76,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MotionWarpingComponent();
+        explicit MotionWarpingComponent( GameObject& owner );
         ~MotionWarpingComponent() override;
 
         void onBeginPlay() override;

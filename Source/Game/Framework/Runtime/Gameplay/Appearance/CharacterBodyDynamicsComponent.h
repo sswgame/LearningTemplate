@@ -43,7 +43,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CharacterBodyDynamicsComponent );
 
-        CharacterBodyDynamicsComponent();
+        explicit CharacterBodyDynamicsComponent( GameObject& owner );
         ~CharacterBodyDynamicsComponent() override = default;
 
         void onTick( TickContext& context ) override;

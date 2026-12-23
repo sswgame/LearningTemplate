@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 물리가 이번 프레임 위치로 옮긴 뒤에 쓴다.
-        MeleeHitboxComponent();
+        explicit MeleeHitboxComponent( GameObject& owner );
         ~MeleeHitboxComponent() override = default;
 
         void onBeginPlay() override;
@@ -55,8 +55,8 @@ namespace sw
         void beginAttack( int32 damage, Duration duration );
 
     private:
-        /** @brief 공격자 계층의 맨 위 오브젝트입니다. 소유자가 없으면 nullptr 입니다. */
-        GameObject* findAttackerRoot() const;
+        /** @brief 공격자 계층의 맨 위 오브젝트입니다. */
+        GameObject& findAttackerRoot() const;
         /** @brief 지금 칼날의 표본점(월드)입니다. */
         void collectBlade( vector<float3>& outListPoint ) const;
         /** @brief 틱 밖이면 바로, 틱 안이면 틱 직후에 칼날을 씁니다. */
@@ -106,8 +106,9 @@ namespace sw
 
 namespace sw
 {
-    MeleeHitboxComponent::MeleeHitboxComponent()
-        : _listPreviousPoint{}
+    MeleeHitboxComponent::MeleeHitboxComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _listPreviousPoint{}
         , _listBladeScratch{}
         , _sweepScratch{}
         , _teleport{}
@@ -169,19 +170,19 @@ namespace sw
         }
     }
 
-    GameObject* MeleeHitboxComponent::findAttackerRoot() const
+    GameObject& MeleeHitboxComponent::findAttackerRoot() const
     {
-        GameObject* pRoot = getOwner();
-        while ( pRoot != nullptr && pRoot->getParent() != nullptr )
+        GameObject* pRoot = &getOwner();
+        while ( pRoot->getParent() != nullptr )
         {
             pRoot = pRoot->getParent();
         }
-        return pRoot;
+        return *pRoot;
     }
 
     void MeleeHitboxComponent::collectBlade( vector<float3>& outListPoint ) const
     {
-        const float4x4 world = getOwner() != nullptr ? getWorldMatrix() : float4x4::Identity;
+        const float4x4 world = getWorldMatrix();
         MeleeHit::makeBlade( float3::transform( _bladeStart, world ), float3::transform( _bladeEnd, world ), kMeleeHitboxBladeSampleCount, outListPoint );
     }
 
@@ -198,9 +199,7 @@ namespace sw
 
     void MeleeHitboxComponent::sweepBlade()
     {
-        GameObject* pAttacker = findAttackerRoot();
-        if ( pAttacker == nullptr )
-            return;
+        GameObject& attacker = findAttackerRoot();
         if ( _teleport.consume( *this ).has_value() )
             _listPreviousPoint.clear();
         vector<float3>& listCurrent = _listBladeScratch;
@@ -210,7 +209,7 @@ namespace sw
         params._radius = _bladeRadius;
         params._damage = static_cast<float32>( _damage );
         params._bIs2D  = true;
-        (void)MeleeHit::sweep( *pAttacker, _listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(), _listHitTarget, _sweepScratch );
+        (void)MeleeHit::sweep( attacker, _listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(), _listHitTarget, _sweepScratch );
         _listPreviousPoint.swap( listCurrent ); // 지난 버퍼는 다음 스윕이 다시 쓴다
     }
 } // namespace sw

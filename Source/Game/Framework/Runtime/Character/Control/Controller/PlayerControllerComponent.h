@@ -67,7 +67,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PlayerControllerComponent );
 
-        PlayerControllerComponent();
+        explicit PlayerControllerComponent( GameObject& owner );
         ~PlayerControllerComponent() override = default;
 
         void produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent ) override;

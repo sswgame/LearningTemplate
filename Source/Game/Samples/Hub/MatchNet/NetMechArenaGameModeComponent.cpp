@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NetMechArenaGameModeComponent();
+        explicit NetMechArenaGameModeComponent( GameObject& owner );
         ~NetMechArenaGameModeComponent() override;
 
         /** @brief 처리기를 닫고 판을 끝냅니다. */
@@ -51,8 +51,9 @@ namespace sw
 
 namespace sw
 {
-    NetMechArenaGameModeComponent::NetMechArenaGameModeComponent()
-        : _session{}
+    NetMechArenaGameModeComponent::NetMechArenaGameModeComponent( GameObject& owner )
+        : MechArenaGameModeComponent{ owner }
+        , _session{}
     {
     }
 

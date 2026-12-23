@@ -38,7 +38,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        KlondikeViewComponent();
+        explicit KlondikeViewComponent( GameObject& owner );
         ~KlondikeViewComponent() override;
 
         void onBeginPlay() override;
@@ -79,8 +79,8 @@ namespace sw
         uint8 _bBoardShown : 1; ///< 뷰모델에 판을 한 번이라도 넣었는가(뷰모델이 새로 생기면 꺼진다)
     };
 
-    KlondikeViewComponent::KlondikeViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&KlondikeViewComponent::updateView, &KlondikeViewComponent::submitInput>() )
+    KlondikeViewComponent::KlondikeViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&KlondikeViewComponent::updateView, &KlondikeViewComponent::submitInput>() )
         , _hudViewModel{ nullptr }
         , _pickEdge{}
         , _bBoardShown{ SW_FALSE }
@@ -105,9 +105,6 @@ namespace sw
     void KlondikeViewComponent::updateView( GameObjectManager& manager, KlondikeGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         (void)ensureHUDViewModel( _hudViewModel );
         const KlondikeGame& game   = director.getGame();
         const MatchResult   result = director.getMatchResult();

@@ -85,8 +85,9 @@ namespace sw
         return surface;
     }
 
-    KinematicVehicleComponent::KinematicVehicleComponent()
-        : _motor{}
+    KinematicVehicleComponent::KinematicVehicleComponent( GameObject& owner )
+        : Component{ owner }
+        , _motor{}
         , _restore{}
         , _ground{}
         , _teleport{}
@@ -105,23 +106,23 @@ namespace sw
     {
         Component::onBeginPlay();
         _bReady                     = false;
-        GameObject* pOwner          = getOwner();
+        GameObject& owner           = getOwner();
         _driftIndex                 = PawnComponent::findOwnerButton( *this, _driftButton );
         _boostIndex                 = PawnComponent::findOwnerButton( *this, _boostButton );
         _jumpIndex                  = PawnComponent::findOwnerButton( *this, _jumpButton );
         const SceneComponent* pRoot = findOwnerScene();
-        if ( pOwner == nullptr || pRoot == nullptr )
+        if ( pRoot == nullptr )
             return;
 
         const shared_ptr<const KinematicVehicleSettings> pTuning = _tuning.acquire().snapshot();
         if ( pTuning == nullptr )
         {
-            SW_LOG_ERROR_ID( "KinematicVehicle.TuningMissing", "'%#': vehicle tuning '%#' did not load; the vehicle does not move", pOwner->getName().c_str(), _tuning.c_str() );
+            SW_LOG_ERROR_ID( "KinematicVehicle.TuningMissing", "'%#': vehicle tuning '%#' did not load; the vehicle does not move", owner.getName().c_str(), _tuning.c_str() );
             return;
         }
         const float3 start      = pRoot->getWorldPosition();
-        _ground._pManager       = _bUsePhysicsGround ? pOwner->getMutableManager() : nullptr;
-        _ground._ownerID        = pOwner->getObjectID();
+        _ground._pManager       = _bUsePhysicsGround ? owner.getMutableManager() : nullptr;
+        _ground._ownerID        = owner.getObjectID();
         _ground._fallbackHeight = start._y;
         _ground._probeTop       = start._y + KinematicVehicleComponentInternal::kProbeAbove;
         if ( _bUsePhysicsGround )
@@ -142,14 +143,14 @@ namespace sw
 
     void KinematicVehicleComponent::serializeState( StateIO& io )
     {
-        const GameObject*        pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( _restore.writeBeforeOpen( io ) || pManager == nullptr )
             return; // 시작하지 않은 모터는 실을 것이 없다
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다. 사본에 받아 끝까지 맞을 때만 옮긴다.
         const WorldOrigin&    origin = pManager->getWorldOrigin();
         KinematicVehicleMotor motor  = _motor;
-        const SceneComponent* pRoot  = pOwner->getPrimarySceneComponent();
+        const SceneComponent* pRoot  = owner.getPrimarySceneComponent();
         if ( io.isWriting() && pRoot != nullptr )
         {
             // 다음 틱 전에 뜨면 순간이동이 아직 모터에 없다 — `onTick` 과 같이 사본에 옮긴다
@@ -236,7 +237,7 @@ namespace sw
         using Internal = KinematicVehicleComponentInternal;
         Component::onTick( context );
         _listFrameEvent.clear();
-        const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn    = getOwner().getComponent<PawnComponent>();
         SceneComponent*      pRoot    = findOwnerScene();
         const bool           bStopped = pRoot == nullptr || _bReady == false;
         if ( bStopped || rebindRail() == false )

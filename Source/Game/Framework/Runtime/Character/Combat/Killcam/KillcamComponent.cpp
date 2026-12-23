@@ -19,8 +19,9 @@
 
 namespace sw
 {
-    KillcamComponent::KillcamComponent()
-        : _listShot{}
+    KillcamComponent::KillcamComponent( GameObject& owner )
+        : Component{ owner }
+        , _listShot{}
         , _playing{}
         , _pose{}
         , _elapsed{ 0.0f }
@@ -80,7 +81,7 @@ namespace sw
 
     bool KillcamComponent::play( const KillcamShot& shot )
     {
-        CameraComponent*   pCamera  = findSiblingComponent<CameraComponent>();
+        CameraComponent*   pCamera  = getOwner().getComponent<CameraComponent>();
         GameObjectManager* pManager = findMutableManager();
         if ( pCamera == nullptr || pManager == nullptr )
         {
@@ -124,7 +125,7 @@ namespace sw
 
     void KillcamComponent::applyPose()
     {
-        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
         if ( pCamera == nullptr )
             return;
         const float3 forward = ( _pose._lookAt - _pose._position ).normalizeOr( _playing.getDirection(), MathUtil::kEpsilon );

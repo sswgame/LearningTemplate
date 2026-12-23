@@ -383,7 +383,7 @@ namespace sw::editor
             EditorTransaction                                       transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
             const TerrainHeightfield&                               heightfield = terrain.getHeightfield();
             shared_ptr<TerrainBrushViewModelInternal::ResizeRecord> record      = make_shared<TerrainBrushViewModelInternal::ResizeRecord>();
-            record->_object                                                     = terrain.getOwner()->getHandle();
+            record->_object                                                     = terrain.getOwner().getHandle();
             record->_resolutionBefore                                           = heightfield.getResolution();
             record->_listHeightBefore                                           = terrain.getBaseHeights();
             record->_listHoleBefore                                             = heightfield.getHoleCells();
@@ -406,7 +406,7 @@ namespace sw::editor
             const TerrainHeightfield&              heightfield = terrain.getHeightfield();
             TerrainBrushViewModelInternal::Stroke& stroke      = _stroke;
             stroke                                             = TerrainBrushViewModelInternal::Stroke{};
-            stroke._object                                     = terrain.getOwner()->getHandle();
+            stroke._object                                     = terrain.getOwner().getHandle();
             stroke._target                                     = target;
             stroke._flattenHeight                              = hit._y;
             switch ( target )
@@ -771,8 +771,8 @@ namespace sw::editor
         if ( state._bHit )
         {
             const TerrainComponent* pHovered = TerrainComponent::findTerrainAt( *pManager, hit._x, hit._z );
-            if ( pHovered != nullptr && pHovered->getOwner() != nullptr )
-                state._lastHovered = pHovered->getOwner()->getHandle();
+            if ( pHovered != nullptr )
+                state._lastHovered = pHovered->getOwner().getHandle();
             TerrainBrushViewModelInternal::makeCircle( *pManager, hit, state._params._radius, outState._listCircle );
             const float32 inner = state._params.getInnerRadius();
             if ( inner > 0.0f )

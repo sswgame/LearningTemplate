@@ -28,7 +28,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        LaunchVelocityComponent();
+        explicit LaunchVelocityComponent( GameObject& owner );
         ~LaunchVelocityComponent() override = default;
 
         void onBeginPlay() override;
@@ -55,8 +55,9 @@ namespace sw
         uint8 _bPending; ///< 플레이가 시작돼 다음 틱에 날린다
     };
 
-    LaunchVelocityComponent::LaunchVelocityComponent()
-        : _bLaunched{ SW_FALSE }
+    LaunchVelocityComponent::LaunchVelocityComponent( GameObject& owner )
+        : Component{ owner }
+        , _bLaunched{ SW_FALSE }
         , _bPending{ SW_FALSE }
     {
     }
@@ -76,7 +77,7 @@ namespace sw
             return;
         }
         _bPending                    = SW_FALSE;
-        RigidBodyComponent*   pBody  = findSiblingComponent<RigidBodyComponent>();
+        RigidBodyComponent*   pBody  = getOwner().getComponent<RigidBodyComponent>();
         const SceneComponent* pRoot  = findOwnerScene();
         const bool            bReady = pBody != nullptr && pRoot != nullptr && pBody->getBodyType() == PhysicsBodyType::Dynamic;
         if ( bReady == false )
@@ -103,7 +104,7 @@ namespace sw
         constexpr float32 kMinAlignSpeed = 0.5f;
         if ( _bLaunched == false || _alignGain <= 0.0f )
             return;
-        RigidBodyComponent*   pBody         = findSiblingComponent<RigidBodyComponent>();
+        RigidBodyComponent*   pBody         = getOwner().getComponent<RigidBodyComponent>();
         const SceneComponent* pRoot         = findOwnerScene();
         const bool            bHasAwakeBody = pBody != nullptr && pRoot != nullptr && pBody->isSleeping() == false;
         if ( bHasAwakeBody == false )

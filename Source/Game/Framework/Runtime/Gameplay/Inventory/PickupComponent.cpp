@@ -26,8 +26,8 @@ namespace sw
 
 namespace sw
 {
-    PickupComponent::PickupComponent()
-        : TriggerComponent( GameplayAuthority::Local ) // 상자(`ItemBoxComponent`)와 같이 닿은 월드마다 줍는다
+    PickupComponent::PickupComponent( GameObject& owner )
+        : TriggerComponent( owner, GameplayAuthority::Local ) // 상자(`ItemBoxComponent`)와 같이 닿은 월드마다 줍는다
         , _bPickUpOnTouch{ SW_FALSE }
     {
     }
@@ -94,7 +94,7 @@ namespace sw
         _item                       = InventorySlot{};
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            pManager->destroyGameObject( getOwner() );
+            pManager->destroyGameObject( &getOwner() );
     }
 
     GameObject* PickupComponent::spawn( GameObjectManager& manager, string_view prefabPath, const InventorySlot& item, const float3& position )

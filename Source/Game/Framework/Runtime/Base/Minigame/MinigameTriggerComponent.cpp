@@ -13,8 +13,8 @@
 
 namespace sw
 {
-    MinigameTriggerComponent::MinigameTriggerComponent()
-        : TriggerComponent( GameplayAuthority::Local ) // 매치형은 닿은 클라이언트가 줄을 서고, 나머지는 서버(와 혼자 하는 게임)만 판정한다 — `canEnterHere` 가 가른다
+    MinigameTriggerComponent::MinigameTriggerComponent( GameObject& owner )
+        : TriggerComponent( owner, GameplayAuthority::Local ) // 매치형은 닿은 클라이언트가 줄을 서고, 나머지는 서버(와 혼자 하는 게임)만 판정한다 — `canEnterHere` 가 가른다
     {
     }
 
@@ -42,10 +42,9 @@ namespace sw
         if ( canEnterHere( *pFlow, activator ) == false )
             return false;
         // 하위 레벨 미니게임은 이 볼륨의 변환에 얹는다(언리얼 레벨 인스턴스 액터 자리) — 씬 전환 미니게임은 자리를 보지 않는다.
-        const GameObject* const     pOwner    = getOwner();
+        const GameObject&           owner     = getOwner();
         optional<SubLevelPlacement> placement = nullopt;
-        if ( pOwner != nullptr )
-            placement = MinigameSubsystem::makeAnchorPlacement( *pOwner );
+        placement                             = MinigameSubsystem::makeAnchorPlacement( owner );
         if ( placement.has_value() )
             placement->_position = placement->_position + _subLevelOffset;
         pFlow->requestEnter( _minigame.view(), placement ); // 틱 뒤 작업이다 — 스냅숏 · 씬 요청은 다음 게임 프레임 앞에서 한다

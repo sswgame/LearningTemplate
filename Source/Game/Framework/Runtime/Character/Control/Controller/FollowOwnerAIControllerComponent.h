@@ -28,7 +28,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( FollowOwnerAIControllerComponent );
 
-        FollowOwnerAIControllerComponent();
+        explicit FollowOwnerAIControllerComponent( GameObject& owner );
         ~FollowOwnerAIControllerComponent() override = default;
 
         /** @brief 주인을 따르는 조종자들을 주인 쪽 역색인(`OccupantRelation::Follow`)에서 찾아 모두 부릅니다(`recall`). 부른 수를 돌려줍니다. */

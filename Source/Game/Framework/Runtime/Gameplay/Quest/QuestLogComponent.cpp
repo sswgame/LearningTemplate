@@ -29,8 +29,9 @@ namespace sw
         const StatefulComponentRegistrar<QuestLogComponent> s_questLogStateRegistration{ "QuestLogComponent" };
     } // namespace
 
-    QuestLogComponent::QuestLogComponent()
-        : _catalog{}
+    QuestLogComponent::QuestLogComponent( GameObject& owner )
+        : Component{ owner }
+        , _catalog{}
         , _restore{}
         , _ownerDiedSubscription{}
         , _interactionCompletedSubscription{}
@@ -101,17 +102,17 @@ namespace sw
 
     bool QuestLogComponent::isOwnedPawn( const GameObjectHandle pawn ) const
     {
-        const GameObject* const        pOwner   = getOwner();
+        const GameObject&              owner    = getOwner();
         const GameObjectManager* const pManager = findManager();
         const GameObject* const        pPawn    = pManager != nullptr ? pManager->resolveGameObject( pawn ) : nullptr;
-        return pPawn != nullptr && PawnComponent::findControllerObject( *pManager, *pPawn ) == pOwner;
+        return pPawn != nullptr && PawnComponent::findControllerObject( *pManager, *pPawn ) == &owner;
     }
 
     void QuestLogComponent::handleOwnerDied( const AbilityOwnerDiedEvent& event )
     {
         if ( _restore.isOpen() == false || isOwnedPawn( event._instigator ) == false )
             return;
-        const GameObjectManager* const pManager = getOwner()->getManager();
+        const GameObjectManager* const pManager = getOwner().getManager();
         const GameObject* const        pTarget  = pManager->resolveGameObject( event._target );
         if ( pTarget == nullptr )
             return;

@@ -19,7 +19,10 @@ namespace sw
         const StatefulComponentRegistrar<PlayerStateComponent> s_playerStateComponentStateRegistration{ "PlayerStateComponent" };
     } // namespace
 
-    PlayerStateComponent::PlayerStateComponent() = default;
+    PlayerStateComponent::PlayerStateComponent( GameObject& owner )
+        : Component{ owner }
+    {
+    }
 
     void PlayerStateComponent::serializeState( StateIO& io )
     {

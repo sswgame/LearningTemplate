@@ -17,8 +17,9 @@ namespace sw
         const StatefulComponentRegistrar<WalletComponent> s_walletStateRegistration{ "WalletComponent" };
     } // namespace
 
-    WalletComponent::WalletComponent()
-        : _restore{}
+    WalletComponent::WalletComponent( GameObject& owner )
+        : Component{ owner }
+        , _restore{}
     {
         (void)_restore.open( *this ); // 카탈로그가 없어 늘 열려 있다 — 들고 있던 바이트가 없으니 새 판이다
     }

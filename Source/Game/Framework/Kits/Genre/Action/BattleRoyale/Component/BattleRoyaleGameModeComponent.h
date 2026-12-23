@@ -76,7 +76,7 @@ namespace sw
         static constexpr int32 kPlayer      = 0;
         static constexpr int32 kPlayerSquad = 0;
 
-        BattleRoyaleGameModeComponent();
+        explicit BattleRoyaleGameModeComponent( GameObject& owner );
         ~BattleRoyaleGameModeComponent() override;
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;

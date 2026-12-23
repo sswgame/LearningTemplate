@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        DismountOnDeathComponent();
+        explicit DismountOnDeathComponent( GameObject& owner );
         ~DismountOnDeathComponent() override = default;
 
         void onHealthChanged( const HealthChangedEvent& event );

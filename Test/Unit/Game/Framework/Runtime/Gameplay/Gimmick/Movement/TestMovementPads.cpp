@@ -25,11 +25,15 @@ namespace sw
     struct BoostableTestComponent : public Component
     {
         REFLECT_BODY();
-
         Duration _lastDuration{};
         uint8    _bAccept{ SW_TRUE };
         PROPERTY( Interface = IBoostable )
         BoostReceiverPort<BoostableTestComponent> _boostReceiverPort{ *this };
+
+        explicit BoostableTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         /** @brief 시간을 남기고 `_bAccept` 로 받을지 정합니다(포트가 넘긴다). */
         [[nodiscard]] bool receiveBoost( Duration duration )

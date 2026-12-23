@@ -47,8 +47,9 @@ namespace sw
 
 namespace sw
 {
-    SequencePlayerComponent::SequencePlayerComponent()
-        : _bAutoPlay{ SW_TRUE }
+    SequencePlayerComponent::SequencePlayerComponent( GameObject& owner )
+        : Component{ owner }
+        , _bAutoPlay{ SW_TRUE }
         , _bHideHUD{ SW_FALSE }
         , _bSkippable{ SW_FALSE }
         , _bAllowFastForward{ SW_FALSE }
@@ -255,11 +256,11 @@ namespace sw
         _player.setLoopMode( _loopMode );
         if ( _bTimelineOnly == SW_FALSE )
             acquireCutsceneParams();
-        GameObject* pOwner         = getOwner();
-        const bool  bOwnedCutscene = _bTimelineOnly == SW_FALSE && pOwner != nullptr;
+        GameObject& owner          = getOwner();
+        const bool  bOwnedCutscene = _bTimelineOnly == SW_FALSE;
         if ( bOwnedCutscene && _player.getAsset()._whenFinished == SequenceFinishPolicy::RestoreState )
         {
-            SequenceTimelineUtil::captureRestoreState( pOwner->getMutableManager(), _player.getAsset(), makeBindingView(), _state._listRestore );
+            SequenceTimelineUtil::captureRestoreState( owner.getMutableManager(), _player.getAsset(), makeBindingView(), _state._listRestore );
             _state._bRestoreCaptured = SW_TRUE;
         }
         if ( startFrame.has_value() )
@@ -640,10 +641,8 @@ namespace sw
     {
         if ( _bTimelineOnly == SW_TRUE )
             return;
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        GameObjectManager* pManager = pOwner->getMutableManager();
+        GameObject&        owner    = getOwner();
+        GameObjectManager* pManager = owner.getMutableManager();
         if ( pManager == nullptr )
             return;
 

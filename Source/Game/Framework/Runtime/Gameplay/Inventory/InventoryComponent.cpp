@@ -22,8 +22,9 @@ namespace sw
         const StatefulComponentRegistrar<InventoryComponent> s_inventoryStateRegistration{ "InventoryComponent" };
     } // namespace
 
-    InventoryComponent::InventoryComponent()
-        : _catalog{}
+    InventoryComponent::InventoryComponent( GameObject& owner )
+        : Component{ owner }
+        , _catalog{}
         , _restore{}
         , _slotCount{ 0 }
     {

@@ -25,7 +25,8 @@ namespace sw
 
 namespace sw
 {
-    FollowOwnerAIControllerComponent::FollowOwnerAIControllerComponent()
+    FollowOwnerAIControllerComponent::FollowOwnerAIControllerComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
     {
         using Internal = FollowOwnerAIControllerComponentInternal;
         requireBehaviorTree();
@@ -35,7 +36,7 @@ namespace sw
     void FollowOwnerAIControllerComponent::onRegister( GameObjectManager& manager )
     {
         AIControllerComponent::onRegister( manager );
-        _indexSource = getOwner()->getHandle();
+        _indexSource = getOwner().getHandle();
         (void)OccupantIndex::acquire( manager );
     }
 

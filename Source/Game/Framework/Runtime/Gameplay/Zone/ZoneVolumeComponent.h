@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ZoneVolumeComponent );
 
-        ZoneVolumeComponent();
+        explicit ZoneVolumeComponent( GameObject& owner );
         ~ZoneVolumeComponent() override = default;
 
         void onBeginPlay() override;

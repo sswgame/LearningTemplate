@@ -34,7 +34,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        VoxelChunkComponent();
+        explicit VoxelChunkComponent( GameObject& owner );
         ~VoxelChunkComponent() override;
 
         void onTick( TickContext& context ) override;

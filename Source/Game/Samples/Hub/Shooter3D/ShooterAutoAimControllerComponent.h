@@ -55,7 +55,7 @@ namespace sw
 
         static constexpr float32 kDefaultChestHeight = 0.55f; ///< `_chestHeight` 의 기본값. 치트 `cheat.shooter.aim enemy` 도 이 높이를 겨눈다
 
-        ShooterAutoAimControllerComponent();
+        explicit ShooterAutoAimControllerComponent( GameObject& owner );
         ~ShooterAutoAimControllerComponent() override = default;
 
     protected:

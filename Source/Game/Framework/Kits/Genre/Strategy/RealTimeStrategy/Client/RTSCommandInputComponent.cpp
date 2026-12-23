@@ -47,8 +47,8 @@ namespace sw
 
 namespace sw
 {
-    RTSCommandInputComponent::RTSCommandInputComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&RTSCommandInputComponent::updateInput, &RTSCommandInputComponent::submitInput>() )
+    RTSCommandInputComponent::RTSCommandInputComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&RTSCommandInputComponent::updateInput, &RTSCommandInputComponent::submitInput>() )
         , _dragStart{}
         , _dragPoint{}
         , _appliedMatchID{ 0 }
@@ -64,7 +64,7 @@ namespace sw
 
     const SkirmishGameModeComponent* RTSCommandInputComponent::findGameMode() const
     {
-        return findSiblingComponent<SkirmishGameModeComponent>();
+        return getOwner().getComponent<SkirmishGameModeComponent>();
     }
 
     optional<int32> RTSCommandInputComponent::countSelectedMoving() const

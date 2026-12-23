@@ -23,13 +23,14 @@ namespace sw
 
 namespace sw
 {
-    MatchGameModeComponent::MatchGameModeComponent()
-        : MatchGameModeComponent( MatchGameModeComponentInternal::kDefaultResultHoldSeconds )
+    MatchGameModeComponent::MatchGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent( owner, MatchGameModeComponentInternal::kDefaultResultHoldSeconds )
     {
     }
 
-    MatchGameModeComponent::MatchGameModeComponent( Duration resultHoldSeconds )
-        : _resultHold{ resultHoldSeconds }
+    MatchGameModeComponent::MatchGameModeComponent( GameObject& owner, Duration resultHoldSeconds )
+        : GameModeComponent{ owner }
+        , _resultHold{ resultHoldSeconds }
     {
     }
 

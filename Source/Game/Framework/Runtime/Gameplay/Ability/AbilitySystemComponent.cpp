@@ -56,8 +56,9 @@ namespace sw
             _owner.compactPendingRemovals();
     }
 
-    AbilitySystemComponent::AbilitySystemComponent()
-        : _listAttributeSet{}
+    AbilitySystemComponent::AbilitySystemComponent( GameObject& owner )
+        : Component{ owner }
+        , _listAttributeSet{}
         , _activeEffects{}
         , _abilitySpecs{}
         , _ownedTagCounts{}
@@ -122,7 +123,7 @@ namespace sw
         if ( _abilitySetID.empty() == false )
             (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다
         (void)_restore.open( *this );                    // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
-        IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
     }
 
     void AbilitySystemComponent::onEndPlay()
@@ -436,22 +437,22 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool AbilitySystemComponent::canMutateNow() const
     {
-        const GameObject*        pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || pManager->isStructuralMutationFrozen() == false )
             return true;
-        return StructuralChangeBuffer::getTickingObject() == pOwner;
+        return StructuralChangeBuffer::getTickingObject() == &owner;
     }
 
     void AbilitySystemComponent::spawnDamageNumber( float32 amount )
     {
-        GameObject*              pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
 
         // 위치는 지금 읽는다. 자기 오브젝트이므로 이 워커가 읽어도 된다. 숫자는 창구(`IDamageNumberSink`)가 낸다 — 틱 중이면 틱 직후에 만들고, 전용 서버는 창구가 없다.
-        const SceneComponent* pRoot         = pOwner->getPrimarySceneComponent();
+        const SceneComponent* pRoot         = owner.getPrimarySceneComponent();
         const float3          position      = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + _damageNumberOffset;
         const int32           roundedDamage = MathUtil::roundToIntClamped<int32>( amount );
         if ( roundedDamage <= 0 )
@@ -864,7 +865,7 @@ namespace sw
     {
         _healthAttribute    = health;
         _maxHealthAttribute = maxHealth;
-        IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
     }
 
     HealthReading AbilitySystemComponent::getHealthReading() const
@@ -1039,7 +1040,7 @@ namespace sw
         {
             computeAttribute( name );
         }
-        IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
         return pRaw;
     }
 
@@ -1219,12 +1220,12 @@ namespace sw
 
         const bool bHealth = name == _healthAttribute;
         if ( bHealth || name == _maxHealthAttribute )
-            IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), false );
+            IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
         // 쓰러졌다 — 래그돌 · 절단에 치명 사건을 낸다(`CharacterRayHit::deliverFatalHit`). 맞힌 자리는 즉시 이펙트의 컨텍스트가 실은 것이고, 없으면(주기 피해 · 코드가 깎음) 바디 없는 신호다.
         // 이 길은 틱 안(주기 이펙트 · 자기 틱의 어빌리티)에서도 온다. 받는 쪽(절단)이 씬을 바꾸고 때린 쪽은 쓰기 가능한 포인터라, 사건은 const 매니저의
         // 명령 버퍼로 건다(틱 밖이면 바로, 틱 중이면 틱 뒤). 언리얼 Mass 의 `Defer()` 자리다.
         const bool               bDied    = bHealth && oldValue > 0.0f && newValue <= 0.0f;
-        const GameObject* const  pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( bDied && pManager != nullptr )
         {
@@ -1232,7 +1233,7 @@ namespace sw
             // 맞음 정보 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
             const shared_ptr<const HitInfo> pHit       = sw::make_shared<const HitInfo>( bHasHit ? _pExecutingContext->_hit : HitInfo{} );
             const GameObjectHandle          instigator = bHasHit ? _pExecutingContext->_instigator : GameObjectHandle{};
-            const GameObjectHandle          target     = pOwner->getHandle();
+            const GameObjectHandle          target     = owner.getHandle();
             pManager->executeOrDeferPostTickOnScene( [pHit, instigator, target]( GameObjectManager& sceneManager )
             {
                 const GameObject* const pTarget = sceneManager.resolveGameObject( target );
@@ -1243,9 +1244,9 @@ namespace sw
                 CharacterRayHit::deliverFatalHit( *pTarget, fatalHit );
             } );
         }
-        else if ( bDied && pOwner != nullptr )
+        else if ( bDied )
         {
-            CharacterRayHit::deliverFatalHit( *pOwner, HitInfo{} ); // 씬 없는 오브젝트 — 미룰 큐가 없다
+            CharacterRayHit::deliverFatalHit( owner, HitInfo{} ); // 씬 없는 오브젝트 — 미룰 큐가 없다
         }
         const bool bDamageTaken = bHealth && newValue < oldValue && _bShowDamageNumbers && _bRestoringState == SW_FALSE; // 불러온 체력은 맞은 것이 아니다
         if ( bDamageTaken )
@@ -1278,12 +1279,9 @@ namespace sw
     AbilityEffectContext AbilitySystemComponent::makeEffectContext() const
     {
         AbilityEffectContext context;
-        const GameObject*    pOwner = getOwner();
-        if ( pOwner != nullptr )
-        {
-            context._instigator   = pOwner->getHandle();
-            context._effectCauser = pOwner->getHandle();
-        }
+        const GameObject&    owner = getOwner();
+        context._instigator        = owner.getHandle();
+        context._effectCauser      = owner.getHandle();
         return context;
     }
 
@@ -1923,12 +1921,12 @@ namespace sw
         if ( cueTags.getTagCount() == 0 )
             return;
 
-        const GameObject* pOwner = getOwner();
+        const GameObject& owner = getOwner();
         for ( const TagID& cueTag : cueTags.getTags() )
         {
             AbilityPresentationEvent cueEvent;
             cueEvent._cueTag     = cueTag;
-            cueEvent._target     = pOwner != nullptr ? pOwner->getHandle() : GameObjectHandle{};
+            cueEvent._target     = owner.getHandle();
             cueEvent._instigator = spec._context._instigator;
             cueEvent._magnitude  = magnitude;
             cueEvent._phase      = phase;
@@ -1949,12 +1947,12 @@ namespace sw
         const bool                    bShows   = pCueDef != nullptr && ( phase != AbilityPresentationPhase::Removed || pCueDef->_bOnRemoved == SW_TRUE );
         if ( bShows == false )
             return;
-        const GameObject*        pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         // 자리는 지금 읽는다(자기 오브젝트라 이 워커가 읽어도 된다). 스폰 · 소리는 창구가 게임 스레드의 틱 뒤에 한다.
-        const SceneComponent* pRoot    = pOwner->getPrimarySceneComponent();
+        const SceneComponent* pRoot    = owner.getPrimarySceneComponent();
         const float3          position = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + pCueDef->_offset;
         pCueSink->presentCue( *pManager, *pCueDef, position );
     }
@@ -2242,7 +2240,7 @@ namespace sw
         _bRestoringState = SW_FALSE;
 
         refreshOngoingTagRequirements();
-        IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
         return true;
     }
 } // namespace sw

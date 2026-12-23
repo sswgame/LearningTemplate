@@ -4,6 +4,7 @@
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -342,7 +343,8 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
  */
 SW_TEST_CASE( InventoryCommandTest, StateHeldBeforePlaySurvivesAnotherCapture )
 {
-    sw::CharacterEquipmentComponent character;
+    sw::GameObject characterOwner;
+    sw::CharacterEquipmentComponent character{ characterOwner };
     const sw::vector<uint8>         saved{ 1, 2, 3, 4, 5 }; // 걸지 않은 바이트라 뜻은 상관없다
     sw::ComponentStateCodec::restoreComponent( character, sw::vector<uint8>( saved ) );
     sw::vector<uint8> captured;
@@ -358,7 +360,8 @@ SW_TEST_CASE( InventoryCommandTest, ScreenReferenceEmptiesWhenTheEquipmentCompon
 {
     sw::WeakRef<sw::CharacterEquipmentComponent> reference;
     {
-        sw::CharacterEquipmentComponent character;
+        sw::GameObject characterOwner;
+        sw::CharacterEquipmentComponent character{ characterOwner };
         reference = sw::WeakRef<sw::CharacterEquipmentComponent>{ character };
         SW_EXPECT_TRUE( reference.get() == &character );
     }

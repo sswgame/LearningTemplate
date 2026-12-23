@@ -77,8 +77,9 @@ namespace sw
 
 namespace sw
 {
-    HubPawnReplicationComponent::HubPawnReplicationComponent()
-        : _session{ kSnapshotTypes }
+    HubPawnReplicationComponent::HubPawnReplicationComponent( GameObject& owner )
+        : Component{ owner }
+        , _session{ kSnapshotTypes }
         , _localBodySuspension{}
         , _predictedPawn{}
         , _listServerPawn{}
@@ -129,7 +130,7 @@ namespace sw
         const float32 seconds               = _pendingFrameSeconds;
         _pendingFrameSeconds                = 0.0f;
         const NetLinkValue*           pLink = SceneNetLinkSubsystem::findBoundFor( *this );
-        const HubSimulationComponent* pHub  = findSiblingComponent<HubSimulationComponent>();
+        const HubSimulationComponent* pHub  = getOwner().getComponent<HubSimulationComponent>();
         if ( pLink == nullptr || pHub == nullptr )
         {
             stopRole( manager );
@@ -179,7 +180,7 @@ namespace sw
             return;
         _tick = link._pRouter->getWorldClock().getWholeTick( _stride );
         // 서버 씬의 플레이어 오브젝트는 아무도 조종하지 않는다 — 나는 자리에 선 캡슐이 접속한 폰을 막지 않게 물리 몸만 멈춘다(튜닝의 원본으로는 남는다).
-        const GameObjectManager*      pManager    = getOwner()->getManager();
+        const GameObjectManager*      pManager    = getOwner().getManager();
         const GameObject*             pLocal      = pManager != nullptr ? pManager->resolveGameObject( _localPawn ) : nullptr;
         CharacterControllerComponent* pController = pLocal != nullptr ? pLocal->getComponent<CharacterControllerComponent>() : nullptr;
         if ( pController != nullptr )
@@ -289,8 +290,8 @@ namespace sw
         if ( pRemote != nullptr )
         {
             pawn._object           = pObject->getHandle();
-            pawn._remoteController = pRemote->getOwner()->getHandle();
-            pRemote->getOwner()->setAlwaysLoaded( true );
+            pawn._remoteController = pRemote->getOwner().getHandle();
+            pRemote->getOwner().setAlwaysLoaded( true );
             // 저장된 자리 · 시작 자리에 다른 몸이 서 있으면 곁의 빈 자리에 세운다(언리얼 `FindTeleportSpot`). 빈 자리가 없거나 규칙이 받지 않으면 그 자리 그대로다(서로 밀려난다).
             const optional<float3> spot = pObject->getComponent<CharacterControllerComponent>()->findFreeSpot( origin.toLocal( session._position ), _spawnSearchRadius );
             if ( spot.has_value() && hub.findServer()->moveAvatar( session._avatarID, AbsolutePosition{ origin.toAbsolute( *spot ) }, StepSeconds{}, false ) == HubActionResult::Ok )
@@ -554,7 +555,7 @@ namespace sw
         SceneComponent* const pRoot = pawnObject.getPrimarySceneComponent();
         if ( pRoot != nullptr )
             pRoot->teleportTo( pMount->getState()._position );
-        VehicleSeatComponent* const pSeat = VehicleSeatComponent::findDriverSeat( pMount->getOwner() );
+        VehicleSeatComponent* const pSeat = VehicleSeatComponent::findDriverSeat( &pMount->getOwner() );
         if ( pSeat == nullptr )
             return;
         const MountResult result = VehicleSeatComponent::mount( *pPawn, *pSeat );
@@ -864,7 +865,7 @@ namespace sw
             return 0;
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
-            if ( manager.resolveGameObject( _listMount[mountIndex] ) == pSeat->getOwner() )
+            if ( manager.resolveGameObject( _listMount[mountIndex] ) == &pSeat->getOwner() )
                 return static_cast<uint8>( mountIndex + 1u );
         }
         return 0;

@@ -32,7 +32,7 @@ namespace sw
         static constexpr float32 kMinSourceSize = 0.01f;
 
         /** @brief 기본 면광원 값으로 만듭니다. */
-        RectLightComponent();
+        explicit RectLightComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~RectLightComponent() override = default;
 

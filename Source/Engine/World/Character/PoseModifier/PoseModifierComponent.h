@@ -87,7 +87,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        PoseModifierComponent();
+        explicit PoseModifierComponent( GameObject& owner );
         ~PoseModifierComponent() override;
 
         void onBeginPlay() override;

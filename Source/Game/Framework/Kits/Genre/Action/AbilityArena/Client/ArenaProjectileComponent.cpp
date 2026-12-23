@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    ArenaProjectileComponent::ArenaProjectileComponent()
-        : _projectileID{ 0 }
+    ArenaProjectileComponent::ArenaProjectileComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _projectileID{ 0 }
         , _indexHint{ 0 }
         , _bFinished{ SW_FALSE }
         , _reserved{ 0 }
@@ -58,14 +59,14 @@ namespace sw
 
     void ArenaProjectileComponent::placeMesh( const float3& position ) const
     {
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr )
             pMesh->setZeroOriginPosition( position + float3{ 0.0f, _visualLift, 0.0f } ); // 탄은 절대 자리다
     }
 
     void ArenaProjectileComponent::setMeshVisible( bool bVisible ) const
     {
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr )
             pMesh->setVisible( bVisible );
     }

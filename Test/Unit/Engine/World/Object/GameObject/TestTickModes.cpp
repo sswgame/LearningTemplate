@@ -401,7 +401,7 @@ namespace
             _bDeferredDuringRun = manager.isComponentDestroyDeferred();
             if ( _pTarget == nullptr )
                 return;
-            _bRemoved            = _pTarget->getOwner()->removeComponent( _pTarget );
+            _bRemoved            = _pTarget->getOwner().removeComponent( _pTarget );
             _bPendingAfterRemove = _pTarget->isPendingDestroy();
             _pTarget             = nullptr;
         }
@@ -568,7 +568,7 @@ namespace
                 pLink->_pPrevious                 = index > 0 ? _listLink[index - 1] : nullptr;
                 _listLink.push_back( pLink );
             }
-            _pSecond             = _listLink[2]->getOwner()->addComponent<TickModeChainTestComponent>();
+            _pSecond             = _listLink[2]->getOwner().addComponent<TickModeChainTestComponent>();
             _pSecond->_gain      = 7.0f;
             _pSecond->_pPrevious = _listLink[3];
             _manager.beginPlay();
@@ -813,7 +813,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
     SW_REQUIRE_TRUE( pStage != nullptr );
     SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::PostPhysics ), static_cast<uint32>( pStage->_group ) );
 
-    rig._manager.destroyGameObject( rig._pLeader->getOwner() );
+    rig._manager.destroyGameObject( &rig._pLeader->getOwner() );
     rig._pLeader = nullptr;
     rig._manager.processDeferredDestruction();
     rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
@@ -844,7 +844,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     } );
     manager.beginPlay();
     manager.update( GameSeconds{ kMainChainDeltaTime } );
-    SW_EXPECT_TRUE( pProbe->_bRanFrozen );
+    SW_EXPECT_TRUE( pProbe->_bRanFrozen == SW_TRUE );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bListDuringTick ); // 틱 중에는 목록이 얼어 있다
     const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pProbe, 0 );

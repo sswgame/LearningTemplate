@@ -139,7 +139,8 @@ namespace sw
         }
     }
 
-    PropScatterComponent::PropScatterComponent()
+    PropScatterComponent::PropScatterComponent( GameObject& owner )
+        : Component{ owner }
     {
     }
 
@@ -169,13 +170,13 @@ namespace sw
         PropScatterParams params;
         params._listModel                 = _listModel;
         params._settings                  = _settings;
-        GameObject* const        pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager != nullptr )
         {
             // 씬 컴포넌트가 있으면 영역은 그 프레임 기준이라 원점이 옮겨질 때 프레임과 함께 간다. 없으면 데이터의 영역은 절대 자리라 지금 월드 원점 기준으로 놓는다
             // (놓은 소품은 루트라 원점이 옮겨지면 함께 옮는다). 프레임 영역에서도 원점을 빼면 한 번 더 밀린다.
-            const SceneComponent* const pFrame = pOwner->getPrimarySceneComponent();
+            const SceneComponent* const pFrame = owner.getPrimarySceneComponent();
             if ( pFrame == nullptr )
             {
                 const WorldOrigin& origin   = pManager->getWorldOrigin();
@@ -200,7 +201,7 @@ namespace sw
     void PropScatterComponent::spawnProps()
     {
         despawnProps();
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
@@ -213,7 +214,7 @@ namespace sw
         vector<PropScatterPlacement> listPlacement;
         const PropScatterParams      params = makeParams();
         // 이 오브젝트에 씬 컴포넌트가 있으면 영역은 그 기준이다 — 하위 레벨로 얹은 씬의 장식이 얹은 자리에 선다. 없으면 월드 좌표다.
-        SceneComponent* const pFrame = pOwner->getPrimarySceneComponent();
+        SceneComponent* const pFrame = owner.getPrimarySceneComponent();
         PropScatterPlacement::computePlacements( params, listPlacement );
         _listSpawned.reserve( listPlacement.size() );
         const hashed_string propName( _propName.c_str() );

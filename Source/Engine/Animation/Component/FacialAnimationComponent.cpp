@@ -129,7 +129,7 @@ namespace sw
             _bLookAtModelReady = SW_TRUE;
         }
         // 같은 오브젝트의 애니메이터(표정 커브)를 다시 찾는다 — 컴포넌트가 붙고 떨어질 수 있다.
-        SkeletalAnimatorComponent* pAnimator = skeletalMesh.findSiblingComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = skeletalMesh.getOwner().getComponent<SkeletalAnimatorComponent>();
         _animator                            = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
         pushWrinkles( skeletalMesh );
     }
@@ -139,8 +139,9 @@ namespace sw
         _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
-    FacialAnimationComponent::FacialAnimationComponent()
-        : _pRig{}
+    FacialAnimationComponent::FacialAnimationComponent( GameObject& owner )
+        : Component{ owner }
+        , _pRig{}
         , _pLipSync{}
         , _pVoiceDecode{}
         , _speechTrack{}
@@ -256,8 +257,8 @@ namespace sw
 
     void FacialAnimationComponent::linkToUnit()
     {
-        SkeletalMeshComponent*     pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
-        SkeletalAnimatorComponent* pAnimator     = findSiblingComponent<SkeletalAnimatorComponent>();
+        SkeletalMeshComponent*     pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
+        SkeletalAnimatorComponent* pAnimator     = getOwner().getComponent<SkeletalAnimatorComponent>();
         // 표정 커브를 낼 애니메이터 — 첫 평가부터 읽게 지금 찾는다(뒤에 붙으면 게임 스레드 마무리가 찾는다).
         _animator = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
         static constexpr AnimationPhaseTaskTable kPhaseTask =
@@ -266,7 +267,7 @@ namespace sw
                 .withFinish<&FacialAnimationComponent::finishAnimationFrame>()
                 .withMeshDetached<&FacialAnimationComponent::onAnimationMeshDetached>();
         const bool bLostMesh = _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this ) && pSkeletalMesh == nullptr;
-        if ( bLostMesh && getOwner() != nullptr )
+        if ( bLostMesh )
             SW_LOG_WARNING_ID( "FacialAnimation.FacialAnimationNoSkeletalMeshComponent", "'%#': facial animation has no SkeletalMeshComponent on its object", getOwnerName().c_str() );
     }
 

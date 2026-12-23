@@ -30,13 +30,13 @@ namespace sw
             static void writeSequence( DebugHUDSectionWriter& writer )
             {
                 const SequencePlayerComponent* const pPlayer = GameplayDebugTarget::findInActiveScene<SequencePlayerComponent>( writer.getSceneIterationKey() );
-                if ( pPlayer == nullptr || pPlayer->getOwner() == nullptr )
+                if ( pPlayer == nullptr )
                 {
                     writer.addLine( "sequence", "none (no sequence player in the active scene)" );
                     return;
                 }
                 const SequenceAsset& asset = pPlayer->getAsset();
-                writer.addLine( "target", pPlayer->getOwner()->getName().view() );
+                writer.addLine( "target", pPlayer->getOwner().getName().view() );
                 writer.addLine( "state", pPlayer->isPlaying() ? "playing" : "stopped" );
                 fixed_string<constant::buffer::kMax64> frameText;
                 formatstring( frameText, "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );

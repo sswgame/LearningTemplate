@@ -30,7 +30,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ArenaProjectileComponent();
+        explicit ArenaProjectileComponent( GameObject& owner );
         ~ArenaProjectileComponent() override = default;
 
         void onTick( TickContext& context ) override;

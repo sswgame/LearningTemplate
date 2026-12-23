@@ -41,11 +41,11 @@ namespace sw
         // 버킷 순회는 차례를 약속하지 않는다 — 실행마다 같은 것을 고르게 오브젝트 번호로 정한다.
         manager.forEachComponentOfType( key, &type, [&pLowest]( const Component* pComponent )
         {
-            const GameObject* const pOwner = pComponent->getOwner();
-            if ( pComponent->isPendingDestroy() || pOwner == nullptr )
+            const GameObject& owner = pComponent->getOwner();
+            if ( pComponent->isPendingDestroy() )
                 return;
-            if ( pLowest == nullptr || pOwner->getObjectID() < pLowest->getObjectID() )
-                pLowest = pOwner;
+            if ( pLowest == nullptr || owner.getObjectID() < pLowest->getObjectID() )
+                pLowest = &owner;
         } );
         return pLowest;
     }

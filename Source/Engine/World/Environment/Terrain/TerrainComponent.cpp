@@ -202,8 +202,9 @@ namespace sw
 
 namespace sw
 {
-    TerrainComponent::TerrainComponent()
-        : _heightfield{}
+    TerrainComponent::TerrainComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _heightfield{}
         , _listBaseHeight{}
         , _heightOverlay{}
         , _layout{}

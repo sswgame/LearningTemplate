@@ -131,7 +131,7 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disab
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        GameObject*   pHead    = scene._listLink.front()->getOwner();
+        GameObject*   pHead    = &scene._listLink.front()->getOwner();
         const int64   nanos    = scene.measureRefresh( [&registry, pHead]( uint32 )
         { registry.markObjectDirty( pHead ); } );
         SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, ReadsWrites chain of %# (%# stages): %# ns per refresh", chainLength,
@@ -153,7 +153,7 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disab
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
-        GameObject*   pLeader  = scene._listLink.front()->getOwner();
+        GameObject*   pLeader  = &scene._listLink.front()->getOwner();
         const int64   nanos    = scene.measureRefresh( [&registry, pLeader]( uint32 )
         { registry.markObjectDirty( pLeader ); } );
         SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, %# followers on %# leaders: %# ns per refresh", followerCount, Internal::kLeaderCount, nanos );
@@ -192,7 +192,7 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._tags = "bench", ._disabledR
                 for ( uint32 edit = 0; edit < editCount; ++edit )
                 {
                     const uint32 follower = ( round * editCount + edit ) % followerCount;
-                    registry.markObjectDirty( scene._listLink[Internal::kLeaderCount + follower]->getOwner() );
+                    registry.markObjectDirty( &scene._listLink[Internal::kLeaderCount + follower]->getOwner() );
                 }
             } );
             SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "leaf edits, %# of %# followers: %# ns per refresh", editCount, followerCount, nanos );

@@ -39,7 +39,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "FTCT" };
 
-        CityGameModeComponent();
+        explicit CityGameModeComponent( GameObject& owner );
         ~CityGameModeComponent() override;
 
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----

@@ -17,8 +17,8 @@
 
 namespace sw
 {
-    TeleportTriggerComponent::TeleportTriggerComponent()
-        : TriggerComponent( GameplayAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
+    TeleportTriggerComponent::TeleportTriggerComponent( GameObject& owner )
+        : TriggerComponent( owner, GameplayAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
         , _bMatchFacing{ SW_TRUE }
         , _listPendingArrival{}
     {
@@ -28,9 +28,9 @@ namespace sw
     void TeleportTriggerComponent::onBeginPlay()
     {
         TriggerComponent::onBeginPlay();
-        const GameObject* const pOwner = getOwner();
-        if ( pOwner != nullptr && _destination.isValid() == false )
-            SW_LOG_ERROR_ID( "TeleportTrigger.NoDestination", "Teleport trigger '%#' has no destination - nothing is moved", pOwner->getName().c_str() );
+        const GameObject& owner = getOwner();
+        if ( _destination.isValid() == false )
+            SW_LOG_ERROR_ID( "TeleportTrigger.NoDestination", "Teleport trigger '%#' has no destination - nothing is moved", owner.getName().c_str() );
         _listPendingArrival.clear();
         for ( const GameObjectHandle& arrived : _listArrival )
         {

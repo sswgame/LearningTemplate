@@ -45,7 +45,7 @@ namespace sw
 
         static constexpr int32 kLevelCount = 4;
 
-        VoxelHighlightComponent();
+        explicit VoxelHighlightComponent( GameObject& owner );
         ~VoxelHighlightComponent() override;
 
         void onBeginPlay() override;
@@ -85,8 +85,9 @@ namespace sw
         [[maybe_unused]] uint8 _reserved  : 7;
     };
 
-    VoxelHighlightComponent::VoxelHighlightComponent()
-        : _arrLevelLook{}
+    VoxelHighlightComponent::VoxelHighlightComponent( GameObject& owner )
+        : Component{ owner }
+        , _arrLevelLook{}
         , _outlineViews{}
         , _targetCenter{}
         , _level{ -1 }
@@ -100,7 +101,7 @@ namespace sw
     void VoxelHighlightComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         // 단계마다 하나씩 만듭니다. 블록을 부수는 동안 단계가 올라가며 색이 진해집니다. 플레이 시작은 틱 밖이라서 여기서 만듭니다.
@@ -127,7 +128,7 @@ namespace sw
     void VoxelHighlightComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent*              pMesh   = findSiblingComponent<MeshComponent>();
+        MeshComponent*              pMesh   = getOwner().getComponent<MeshComponent>();
         const GameObject*           pObject = context.getManager().resolveGameObject( _player );
         const VoxelPlayerComponent* pPlayer = pObject != nullptr ? pObject->getComponent<VoxelPlayerComponent>() : nullptr;
         if ( pMesh == nullptr )

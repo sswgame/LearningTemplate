@@ -39,7 +39,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NavMeshObstacleComponent();
+        explicit NavMeshObstacleComponent( GameObject& owner );
         ~NavMeshObstacleComponent() override = default;
 
         void onPropertyChanged( hashed_string propertyName ) override;

@@ -54,7 +54,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        AIControllerComponent();
+        explicit AIControllerComponent( GameObject& owner );
         ~AIControllerComponent() override = default;
         /**
          * @brief 풀 반환: 쥔 폰을 놓고 행동 트리 실행을 처음으로(도는 작업 중단), 블랙보드 · 목적지 · 초점 · 누른 버튼 · 판단 상태를 비웁니다.

@@ -55,7 +55,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        VoxelPlayerComponent();
+        explicit VoxelPlayerComponent( GameObject& owner );
         ~VoxelPlayerComponent() override;
 
         void onBeginPlay() override;

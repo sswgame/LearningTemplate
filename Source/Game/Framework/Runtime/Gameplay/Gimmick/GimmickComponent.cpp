@@ -68,7 +68,7 @@ namespace sw
             static const SplineComponent* findMoverSpline( const GameObject& target, const Component& self )
             {
                 const SplineComponent* pSpline = target.getComponent<SplineComponent>();
-                return pSpline != nullptr ? pSpline : self.findSiblingComponent<SplineComponent>();
+                return pSpline != nullptr ? pSpline : self.getOwner().getComponent<SplineComponent>();
             }
 
             /** @brief 무버는 대상(없으면 회로 주인)의 스플라인에서 @p distance 위치로 옮깁니다. `faceForward` 면 진행 방향으로 돌립니다. */
@@ -174,8 +174,9 @@ namespace sw
 
 namespace sw
 {
-    GimmickComponent::GimmickComponent()
-        : _circuit{}
+    GimmickComponent::GimmickComponent( GameObject& owner )
+        : Component{ owner }
+        , _circuit{}
         , _restore{}
         , _listBinding{}
         , _listBoundParam{}
@@ -299,12 +300,9 @@ namespace sw
     void GimmickComponent::makeDef( GimmickDef& outDef, ValidationContext& context ) const
     {
         outDef.clear();
-        const GameObject*                        pOwner = getOwner();
+        const GameObject&                        owner = getOwner();
         StringBuilder<constant::buffer::kMax256> sourceName;
-        if ( pOwner != nullptr )
-            sourceName.appendFormat( "%#.Gimmick", pOwner->getName().c_str() );
-        else
-            sourceName.append( "Gimmick" );
+        sourceName.appendFormat( "%#.Gimmick", owner.getName().c_str() );
         outDef.setSourceName( sourceName.view() );
         outDef.setStepTime( _stepTime );
         vector<string_view> listBadPair;
@@ -429,7 +427,7 @@ namespace sw
         const size_t index = static_cast<size_t>( node );
         if ( index < _listNodeTarget.size() && _listNodeTarget[index].isValid() )
             return manager.resolveGameObject( _listNodeTarget[index] );
-        return getOwner();
+        return &getOwner();
     }
 
     GameObject* GimmickComponent::resolveTarget( GameObjectManager& manager, int32 node ) const
@@ -735,7 +733,7 @@ namespace sw
             }
             case Binding::Enable:
             {
-                Internal::applyEnable( _circuit, node, getBoundOutput( node ), manager, *pTarget, getOwner() );
+                Internal::applyEnable( _circuit, node, getBoundOutput( node ), manager, *pTarget, &getOwner() );
                 break;
             }
             case Binding::Spawner:

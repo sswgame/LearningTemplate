@@ -24,8 +24,9 @@ SW_GLOBAL_VARIABLE( float32, gv_viewDistanceScale, 1.0f, "시야 거리 배율 �
 
 namespace sw
 {
-    CameraComponent::CameraComponent()
-        : _viewOffset{ 0.0f, 0.0f, 0.0f }
+    CameraComponent::CameraComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _viewOffset{ 0.0f, 0.0f, 0.0f }
         , _drawnAspect{ 0.0f }
         , _occlusionHole{ 0.0f, 0.0f, 0.0f, 0.0f }
         , _bOrthographic{ SW_FALSE }

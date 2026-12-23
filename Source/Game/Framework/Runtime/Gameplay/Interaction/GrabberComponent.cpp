@@ -68,8 +68,9 @@ namespace sw
         }
     }
 
-    GrabberComponent::GrabberComponent()
-        : _fallback{}
+    GrabberComponent::GrabberComponent( GameObject& owner )
+        : Component{ owner }
+        , _fallback{}
         , _grabIndex{}
         , _listTagged{}
         , _unloadSubscription{}
@@ -84,8 +85,8 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         setHeld( _held ); // 복원 · 핫 리로드가 든 쥠은 쥐는 사건 없이 오므로 색인에 심는다
         if ( GameObject* const pHeld = pManager != nullptr ? pManager->resolveGameObject( _held ) : nullptr )
-            watchHeld( *pHeld );                                                                // 쥔 채 되살아났다
-        if ( _grabButton.empty() == false && findSiblingComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 `findOwnerButton` 이 알린다
+            watchHeld( *pHeld );                                                                   // 쥔 채 되살아났다
+        if ( _grabButton.empty() == false && getOwner().getComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 `findOwnerButton` 이 알린다
         {
             SW_LOG_ERROR_ID( "GrabberComponent.GrabButtonNotOnPawn", "Grabber on '%#' listens to button '%#' but its object has no pawn - the button does nothing", getOwnerName().c_str(),
                              _grabButton.c_str() );
@@ -115,7 +116,7 @@ namespace sw
         }
         if ( _grabIndex.has_value() == false )
             return;
-        const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn    = getOwner().getComponent<PawnComponent>();
         const bool           bNoPress = pPawn == nullptr || pPawn->wasButtonTriggered( _grabIndex ) == false;
         if ( bNoPress )
             return;
@@ -125,7 +126,7 @@ namespace sw
 
     GameObject* GrabberComponent::findNearestGrabbable()
     {
-        GameObject*              pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         const SceneComponent*    pSelf    = findOwnerScene();
         if ( pManager == nullptr || pSelf == nullptr )
@@ -136,7 +137,7 @@ namespace sw
         float32     bestDistance = _reach;
         for ( GameObject* pObject : _listTagged )
         {
-            const SceneComponent* pOther = pObject != pOwner && pObject->isActiveInHierarchy() ? pObject->getPrimarySceneComponent() : nullptr;
+            const SceneComponent* pOther = pObject != &owner && pObject->isActiveInHierarchy() ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pOther == nullptr || findHolderOf( *pObject ) != nullptr )
                 continue;
             const float32 distance = float3::getDistance( pSelf->getWorldPosition(), pOther->getWorldPosition() );
@@ -184,15 +185,15 @@ namespace sw
 
     bool GrabberComponent::grab( GameObject& target )
     {
-        GameObject* pOwner      = getOwner();
-        const bool  bCannotGrab = pOwner == nullptr || &target == pOwner || isHolding() || findHolderOf( target ) != nullptr; // 남의 손에서 빼앗으면 두 쪽이 같은 것을 쥔 줄 안다
+        GameObject& owner       = getOwner();
+        const bool  bCannotGrab = &target == &owner || isHolding() || findHolderOf( target ) != nullptr; // 남의 손에서 빼앗으면 두 쪽이 같은 것을 쥔 줄 안다
         if ( bCannotGrab )
             return false;
         // 붙이기가 키네마틱으로 바꾸기 전에 적는다. 놓으면 이 종류로 돌아간다 — 저작된 키네마틱을 놓는다고 동적으로 바꾸지 않는다.
         const RigidBodyComponent*   pBody3D  = target.getComponent<RigidBodyComponent>();
         const RigidBody2DComponent* pBody2D  = target.getComponent<RigidBody2DComponent>();
         const PhysicsBodyType       bodyType = pBody3D != nullptr ? pBody3D->getBodyType() : ( pBody2D != nullptr ? pBody2D->getBodyType() : PhysicsBodyType::Dynamic );
-        if ( getBackend().attach( *pOwner, target, _holdOffset ) == false )
+        if ( getBackend().attach( owner, target, _holdOffset ) == false )
             return false;
         _heldBodyType = bodyType;
         setHeld( target.getHandle() );
@@ -211,14 +212,14 @@ namespace sw
     {
         const GameObject* const pHeld = findHeld();
         // 한쪽만 내려가면 지금 놓는다 — 떠 둔 상태가 "쥐고 있다" 로 남으면 다시 오를 때 그 사이 다른 곳에 있는 것을 쥔 줄 안다.
-        if ( pHeld != nullptr && info.isPairSplit( pHeld->getObjectID(), getOwner()->getObjectID() ) )
+        if ( pHeld != nullptr && info.isPairSplit( pHeld->getObjectID(), getOwner().getObjectID() ) )
             (void)dropHeld();
     }
 
     void GrabberComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _indexSource = getOwner()->getHandle();
+        _indexSource = getOwner().getHandle();
         (void)OccupantIndex::acquire( manager );
         _unloadSubscription = GameObjectEvents::listen<&GrabberComponent::handleUnloading>( *this, &GameObjectEvents::_unloading );
     }
@@ -273,14 +274,14 @@ namespace sw
 
     bool GrabberComponent::throwHeld( const float3& velocity )
     {
-        GameObject* const pOwner = getOwner();
-        GameObject* const pHeld  = isHolding() ? pOwner->getMutableManager()->resolveGameObject( _held ) : nullptr;
+        GameObject&       owner = getOwner();
+        GameObject* const pHeld = isHolding() ? owner.getMutableManager()->resolveGameObject( _held ) : nullptr;
         setHeld( GameObjectHandle{} );
         _heldUnloadSubscription.reset();
         if ( pHeld == nullptr )
             return false;
         pHeld->setKeptWhenParentDestroyed( false );
-        getBackend().release( *pOwner, *pHeld, velocity, _heldBodyType );
+        getBackend().release( owner, *pHeld, velocity, _heldBodyType );
         return true;
     }
 } // namespace sw

@@ -17,9 +17,9 @@
 
 namespace sw
 {
-    BoatComponent::BoatComponent()
+    BoatComponent::BoatComponent( GameObject& owner )
         // 부력(`Joint`)이 이번 걸음에 센 잠긴 폰툰 수를 읽으므로 그 뒤 단계에 선다 — 같은 단계면 컴포넌트를 붙인 순서에 따라 지난 걸음 값을 읽는다.
-        : PhysicsComponent{ PhysicsComponentPhase::Character }
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Character }
         , _input{}
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }
@@ -109,7 +109,7 @@ namespace sw
         if ( isSimulated() == false )
             return;
         IPhysicsScene3D*          pScene   = physics.findScene3D();
-        const RigidBodyComponent* pRigid   = findSiblingComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pRigid   = getOwner().getComponent<RigidBodyComponent>();
         const GameObjectManager*  pManager = findManager();
         PhysicsBodyHandle         body{};
         float3                    bodyPosition{};
@@ -130,7 +130,7 @@ namespace sw
         recordTilt( _state._roll, _state._pitch, context.getFixedDeltaTime() );
 
         // 잠긴 비율은 같은 오브젝트의 폰툰이 정한다(뜨기의 정본). 물 밖이면 키 · 노 · 저항이 없다.
-        const BuoyancyComponent* pFloat       = findSiblingComponent<BuoyancyComponent>();
+        const BuoyancyComponent* pFloat       = getOwner().getComponent<BuoyancyComponent>();
         const size_t             pontoonCount = pFloat != nullptr ? pFloat->getPontoons().size() : 0;
         if ( pontoonCount == 0 )
         {

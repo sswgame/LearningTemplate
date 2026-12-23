@@ -34,7 +34,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        CrumblePlatformComponent();
+        explicit CrumblePlatformComponent( GameObject& owner );
         ~CrumblePlatformComponent() override = default;
 
         void onTick( TickContext& context ) override;
@@ -56,16 +56,16 @@ namespace sw
         CrumbleState _state{ CrumbleState::Solid };
     };
 
-    CrumblePlatformComponent::CrumblePlatformComponent()
-        : _crumbleDelay{ Duration::fromMilliseconds( 500 ) }
+    CrumblePlatformComponent::CrumblePlatformComponent( GameObject& owner )
+        : Component{ owner }
+        , _crumbleDelay{ Duration::fromMilliseconds( 500 ) }
         , _respawnDelay{ Duration::fromSeconds( 3 ) }
     {
     }
 
     void CrumblePlatformComponent::onStateApplied( bool /*bRestored*/ )
     {
-        if ( GameObject* const pOwner = getOwner() )
-            GimmickUtil::setBodyActive( *pOwner, _state != CrumbleState::Fallen, this );
+        GimmickUtil::setBodyActive( getOwner(), _state != CrumbleState::Fallen, this );
     }
 
     void CrumblePlatformComponent::onTick( TickContext& context )
@@ -76,15 +76,13 @@ namespace sw
 
     void CrumblePlatformComponent::stepOnce()
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        GameObject& owner = getOwner();
         ++_stepsInState;
         switch ( _state )
         {
             case CrumbleState::Solid:
             {
-                const GimmickTriggerComponent* pTrigger = pOwner->getComponent<GimmickTriggerComponent>();
+                const GimmickTriggerComponent* pTrigger = owner.getComponent<GimmickTriggerComponent>();
                 if ( pTrigger != nullptr && pTrigger->getOccupantCount() > 0 )
                 {
                     _state        = CrumbleState::Shaking;
@@ -99,7 +97,7 @@ namespace sw
                 {
                     _state        = CrumbleState::Fallen;
                     _stepsInState = 0;
-                    GimmickUtil::setBodyActive( *pOwner, false, this );
+                    GimmickUtil::setBodyActive( owner, false, this );
                 }
                 break;
             }
@@ -109,7 +107,7 @@ namespace sw
                 {
                     _state        = CrumbleState::Solid;
                     _stepsInState = 0;
-                    GimmickUtil::setBodyActive( *pOwner, true, this );
+                    GimmickUtil::setBodyActive( owner, true, this );
                 }
                 break;
             }

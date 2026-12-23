@@ -34,18 +34,18 @@ namespace sw
             /** @brief 방금 한 판단(상태 이름 · 행동 트리의 머문 잎)을 비주얼 로거에 적습니다. 로거가 꺼져 있으면 하는 일이 없다. */
             static void logDecision( const AIControllerComponent& controller, const PawnComponent& pawn )
             {
-                IVisualLogger* const        pLogger    = game::findSubsystem<IVisualLogger>();
-                const GameObject* const     pPawnOwner = pawn.getOwner();
-                const SceneComponent* const pScene     = pawn.findOwnerScene();
-                const bool                  bLogging   = pLogger != nullptr && pLogger->isEnabled();
+                IVisualLogger* const        pLogger  = game::findSubsystem<IVisualLogger>();
+                const GameObject&           owner    = pawn.getOwner();
+                const SceneComponent* const pScene   = pawn.findOwnerScene();
+                const bool                  bLogging = pLogger != nullptr && pLogger->isEnabled();
                 if ( bLogging == false || pScene == nullptr )
                     return;
                 const BehaviorTreeRunner* const          pRunner = controller.getBehaviorTreeRunner();
                 const utf8* const                        pLeaf   = pRunner != nullptr ? pRunner->getActiveLeafName() : nullptr;
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "%# / %#", controller.getStateName().c_str(), pLeaf != nullptr ? pLeaf : "-" );
-                pLogger->logText( pPawnOwner->getObjectID(), hashed_string( AIControllerComponent::kDebugCategoryName ),
-                                  AbsolutePosition{ pPawnOwner->getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) }, text.view(), float4( 1.0f, 1.0f, 1.0f, 1.0f ) );
+                pLogger->logText( owner.getObjectID(), hashed_string( AIControllerComponent::kDebugCategoryName ),
+                                  AbsolutePosition{ owner.getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) }, text.view(), float4( 1.0f, 1.0f, 1.0f, 1.0f ) );
             }
         };
 
@@ -55,8 +55,9 @@ namespace sw
 
 namespace sw
 {
-    AIControllerComponent::AIControllerComponent()
-        : _pBehaviorTree{}
+    AIControllerComponent::AIControllerComponent( GameObject& owner )
+        : ControllerComponent{ owner }
+        , _pBehaviorTree{}
         , _runner{}
         , _thinkSchedule{}
         , _blackboard{}
@@ -221,7 +222,7 @@ namespace sw
 
     float3 AIControllerComponent::computeMoveDirection( const PawnComponent& pawn, const float3& pawnPosition )
     {
-        NavMeshAgentComponent* pAgent = pawn.findSiblingComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent = pawn.getOwner().getComponent<NavMeshAgentComponent>();
         if ( pAgent != nullptr )
             return updateAgentMoveDirection( *pAgent );
         if ( _bHasDestination == SW_FALSE )

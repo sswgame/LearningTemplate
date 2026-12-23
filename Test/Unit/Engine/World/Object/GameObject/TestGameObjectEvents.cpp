@@ -22,13 +22,17 @@ namespace sw
     struct EventListenerTestComponent : public Component
     {
         REFLECT_BODY();
-
         vector<uint32>* _pLog{ nullptr };          ///< 맞음을 받을 때마다 `_id` 를 넣는다(여러 컴포넌트가 함께 쓴다)
         Subscription*   _pReleaseOnHit{ nullptr }; ///< 맞음을 받으면 풀 구독(자기 것 · 남의 것)
         uint32          _id{ 0 };
         uint32          _collisionBeginCount{ 0 };
         Subscription    _hitSubscription;
         Subscription    _collisionBeginSubscription;
+
+        explicit EventListenerTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void handleHit( const HitInfo& hit ) const
         {

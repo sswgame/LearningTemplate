@@ -23,8 +23,9 @@ namespace sw
         };
     } // namespace
 
-    MonsterCollectorGameModeComponent::MonsterCollectorGameModeComponent()
-        : _pCatalog{}
+    MonsterCollectorGameModeComponent::MonsterCollectorGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pChart{}
         , _run{}
         , _listBattleEvent{}

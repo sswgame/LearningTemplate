@@ -33,20 +33,19 @@ namespace sw
         };
     } // namespace
 
-    ExplosiveBarrelComponent::ExplosiveBarrelComponent()
-        : _bExploded{ SW_FALSE }
+    ExplosiveBarrelComponent::ExplosiveBarrelComponent( GameObject& owner )
+        : Component{ owner }
+        , _bExploded{ SW_FALSE }
         , _blastCenter{}
     {
     }
 
     void ExplosiveBarrelComponent::onStateApplied( bool /*bRestored*/ )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        const FractureBaseComponent* pFracture = pOwner->getComponent<FractureBaseComponent>();
+        GameObject&                  owner     = getOwner();
+        const FractureBaseComponent* pFracture = owner.getComponent<FractureBaseComponent>();
         if ( pFracture == nullptr || pFracture->hasFractureData() == false ) // 파쇄 몸은 조각 상태가 따로 있다
-            GimmickUtil::setBodyActive( *pOwner, _bExploded == SW_FALSE, this );
+            GimmickUtil::setBodyActive( owner, _bExploded == SW_FALSE, this );
     }
 
     void ExplosiveBarrelComponent::onTick( TickContext& context )
@@ -57,9 +56,9 @@ namespace sw
 
     void ExplosiveBarrelComponent::stepOnce()
     {
-        GameObject*              pOwner   = getOwner();
-        GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
-        if ( pOwner == nullptr || _bExploded )
+        GameObject&              owner    = getOwner();
+        GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
+        if ( _bExploded )
             return;
         if ( _fuseTime > Duration::zero() )
         {
@@ -67,7 +66,7 @@ namespace sw
                 _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTime, 1 );
             if ( --_fuseStepsLeft <= 0 )
             {
-                explode( *pOwner );
+                explode( owner );
                 return;
             }
         }
@@ -75,7 +74,7 @@ namespace sw
             return;
         _damageTaken += pTrigger->consumeDamage();
         if ( _damageTaken >= _health )
-            explode( *pOwner );
+            explode( owner );
     }
 
     void ExplosiveBarrelComponent::explode( GameObject& owner )
@@ -110,9 +109,9 @@ namespace sw
             FractureBaseComponent* _pFracture; ///< 경계가 반경에 닿은 파괴 컴포넌트(없으면 nullptr)
             float32                _distance;
         };
-        GameObject* const   pSource = getOwner();
-        const uint64        selfID  = pSource != nullptr ? pSource->getObjectID() : 0;
-        const float32       radius  = _radius;
+        GameObject&         owner  = getOwner();
+        const uint64        selfID = owner.getObjectID();
+        const float32       radius = _radius;
         vector<BlastTarget> listTarget;
         const auto          consider = [selfID, radius, &center, &listTarget]( GameObject* pObject, FractureBaseComponent* pFracture )
         {
@@ -129,24 +128,24 @@ namespace sw
         const ComponentRegistry& registry = manager.getComponentRegistry();
         for ( FractureBaseComponent* pFracture : registry.getAll<FractureBaseComponent>() )
         {
-            consider( pFracture->getOwner(), pFracture );
+            consider( &pFracture->getOwner(), pFracture );
         }
         for ( GimmickTriggerComponent* pTrigger : registry.getAll<GimmickTriggerComponent>() )
         {
-            consider( pTrigger->getOwner(), pTrigger->findSiblingComponent<FractureBaseComponent>() );
+            consider( &pTrigger->getOwner(), pTrigger->getOwner().getComponent<FractureBaseComponent>() );
         }
         const ComponentRegistry::InterfaceView<IHealthSource> healthView = registry.getAllInterfaces<IHealthSource>();
         for ( size_t index = 0; index < healthView.size(); ++index )
         {
             const Component* const pHealth = healthView.getComponent( index );
-            consider( pHealth->getOwner(), pHealth->findSiblingComponent<FractureBaseComponent>() );
+            consider( &pHealth->getOwner(), pHealth->getOwner().getComponent<FractureBaseComponent>() );
         }
         for ( const BlastTarget& target : listTarget )
         {
             if ( target._pFracture != nullptr )
                 target._pFracture->applyRadialDamageAtWorld( center, radius, _fractureStrain, _blastImpulse );
             if ( target._distance <= radius )
-                GimmickUtil::applyDamage( *target._pObject, pSource, ExplosiveBarrelComponentInternal::getBlastKind(), _damage * ( 1.0f - target._distance / radius ) );
+                GimmickUtil::applyDamage( *target._pObject, &owner, ExplosiveBarrelComponentInternal::getBlastKind(), _damage * ( 1.0f - target._distance / radius ) );
         }
     }
 } // namespace sw

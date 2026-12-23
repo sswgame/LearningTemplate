@@ -149,7 +149,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( FractureBaseComponent );
 
-        FractureBaseComponent();
+        explicit FractureBaseComponent( GameObject& owner );
         ~FractureBaseComponent() override;
 
         void onBeginPlay() override;

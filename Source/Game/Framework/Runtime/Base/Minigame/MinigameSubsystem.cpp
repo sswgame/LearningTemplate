@@ -752,10 +752,10 @@ namespace sw
         const ComponentRegistry::InterfaceView<IMinigameResultSource> listSource = manager.getComponentRegistry().getAllInterfaces<IMinigameResultSource>();
         for ( size_t index = 0; index < listSource.size(); ++index )
         {
-            const Component* const  pComponent = listSource.getComponent( index );
-            const GameObject* const pOwner     = pComponent->getOwner();
-            const bool              bInMinigame =
-                pOwner != nullptr && ( pSubLevel == nullptr || manager.getSubsystem<SceneSubLevelSubsystem>().isObjectInSubLevel( pSubLevel->_subLevelName.view(), pOwner->getObjectID() ) );
+            const Component* const pComponent = listSource.getComponent( index );
+            const GameObject&      owner      = pComponent->getOwner();
+            const bool             bInMinigame =
+                ( pSubLevel == nullptr || manager.getSubsystem<SceneSubLevelSubsystem>().isObjectInSubLevel( pSubLevel->_subLevelName.view(), owner.getObjectID() ) );
             // 열린 판의 디렉터만 낸다 — 시작하지 못한 디렉터의 값은 한 판 상태가 아니다.
             const GameModeComponent* const pGameMode = castTo<GameModeComponent>( pComponent );
             const bool                     bStarted  = pGameMode != nullptr && pGameMode->isStarted();

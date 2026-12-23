@@ -27,8 +27,9 @@
 
 namespace sw
 {
-    CameraManagerComponent::CameraManagerComponent()
-        : _previousTarget{}
+    CameraManagerComponent::CameraManagerComponent( GameObject& owner )
+        : Component{ owner }
+        , _previousTarget{}
         , _pendingView{}
         , _pendingViewMulticast{}
         , _pendingViewID{ 0 }
@@ -141,7 +142,7 @@ namespace sw
 
     GameObjectHandle CameraManagerComponent::cycleViewTarget( CameraRole role )
     {
-        const GameObject*        pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return _viewTarget;
@@ -150,8 +151,8 @@ namespace sw
         vector<GameObjectHandle> listCandidate;
         for ( const CameraComponent* pCamera : listCamera )
         {
-            if ( pCamera->getOwner() != pOwner )
-                listCandidate.push_back( pCamera->getOwner()->getHandle() );
+            if ( &pCamera->getOwner() != &owner )
+                listCandidate.push_back( pCamera->getOwner().getHandle() );
         }
         if ( listCandidate.empty() )
             return _viewTarget;
@@ -174,7 +175,7 @@ namespace sw
     {
         for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
         {
-            CameraManagerComponent* pCameraManager = pCamera != nullptr ? pCamera->findSiblingComponent<CameraManagerComponent>() : nullptr;
+            CameraManagerComponent* pCameraManager = pCamera != nullptr ? pCamera->getOwner().getComponent<CameraManagerComponent>() : nullptr;
             if ( pCameraManager != nullptr && pCameraManager->getLocalPlayerIndex() == playerIndex )
                 return pCameraManager;
         }
@@ -212,10 +213,10 @@ namespace sw
 
     CameraComponent* CameraManagerComponent::findTargetCamera( const GameObjectHandle& target ) const
     {
-        const GameObject*        pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         const GameObject*        pObject  = pManager != nullptr ? pManager->resolveGameObject( target ) : nullptr;
-        if ( pObject == nullptr || pObject == pOwner )
+        if ( pObject == nullptr || pObject == &owner )
             return nullptr;
         return pObject->getComponent<CameraComponent>();
     }
@@ -223,7 +224,7 @@ namespace sw
     void CameraManagerComponent::resolveCamera()
     {
         const float32    deltaTime = _pendingDeltaTime;
-        CameraComponent* pCamera   = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera   = getOwner().getComponent<CameraComponent>();
         _pendingDeltaTime          = 0.0f;
         _bResolvePending           = false;
         if ( pCamera == nullptr )
@@ -256,7 +257,7 @@ namespace sw
     void CameraManagerComponent::updatePendingLODView()
     {
         // 대기 뷰(컷 프리롤)의 카메라를 애니메이션 LOD 에 넣는다 — 그 시점에서 보일 캐릭터가 컷 첫 프레임부터 제 LOD · 새 포즈다.
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
@@ -264,7 +265,7 @@ namespace sw
         MeshLODSubsystem&      meshLOD        = pManager->getSubsystem<MeshLODSubsystem>();
         const CameraComponent* pPendingCamera = hasPendingView() ? findTargetCamera( _pendingView._camera ) : nullptr;
         // 대기 뷰는 컷 뒤 이 매니저의 카메라가 그린다 — 그 카메라가 실제로 그린 뷰의 비로 투영한다(분할 화면 칸 · 세로 화면). 아직 그린 적이 없으면 비를 모르므로 미리 보지 않는다.
-        const CameraComponent* pOwnCamera  = pOwner->getComponent<CameraComponent>();
+        const CameraComponent* pOwnCamera  = owner.getComponent<CameraComponent>();
         const float32          drawnAspect = pOwnCamera != nullptr ? pOwnCamera->getDrawnAspect() : 0.0f;
         if ( pPendingCamera == nullptr || drawnAspect <= 0.0f )
         {

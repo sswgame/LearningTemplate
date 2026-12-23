@@ -56,7 +56,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        ScavengerAvatarComponent();
+        explicit ScavengerAvatarComponent( GameObject& owner );
         ~ScavengerAvatarComponent() override;
 
     protected:
@@ -115,8 +115,8 @@ namespace sw
         AxisStepEdge _terminalEdge; ///< 눌린 동안 한 칸만 옮긴다
     };
 
-    ScavengerAvatarComponent::ScavengerAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&ScavengerAvatarComponent::updateAvatar, &ScavengerAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
+    ScavengerAvatarComponent::ScavengerAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&ScavengerAvatarComponent::updateAvatar, &ScavengerAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
         , _markers{}
         , _hudViewModel{}
         , _terminalIndex{ 0 }
@@ -133,9 +133,6 @@ namespace sw
 
     void ScavengerAvatarComponent::updateAvatar( GameObjectManager& manager, ScavengerGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         dispatchInput( manager, director );
         drawFrame( std::tie( _markers ), manager, &ScavengerAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );

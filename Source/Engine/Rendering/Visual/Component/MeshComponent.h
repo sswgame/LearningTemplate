@@ -46,7 +46,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 메시와 머티리얼 없이 만듭니다. */
-        MeshComponent();
+        explicit MeshComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다(메시와 머티리얼 인스턴스의 shared_ptr 을 해제합니다). */
         ~MeshComponent() override = default;
 

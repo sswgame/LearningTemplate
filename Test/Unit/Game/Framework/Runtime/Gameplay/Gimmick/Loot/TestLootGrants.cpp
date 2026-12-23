@@ -31,12 +31,16 @@ namespace sw
     struct ItemCollectorTestComponent : public Component
     {
         REFLECT_BODY();
-
         int32         _room{ 0 };
         int32         _received{ 0 };
         hashed_string _lastItem{};
         PROPERTY( Interface = IItemCollector )
         ItemReceiverPort<ItemCollectorTestComponent> _itemReceiverPort{ *this };
+
+        explicit ItemCollectorTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         /** @brief 자리가 남으면 받습니다(포트가 넘긴다). */
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count )

@@ -165,7 +165,7 @@ namespace sw
         [[nodiscard]] bool tryGetFrameCameraObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->getFrameCamera() : nullptr;
-            const GameObject*      pOwner  = pCamera != nullptr ? pCamera->getOwner() : nullptr;
+            const GameObject*      pOwner  = pCamera != nullptr ? &pCamera->getOwner() : nullptr;
             if ( pOwner == nullptr )
             {
                 outValue.setText( "no game camera this frame" );

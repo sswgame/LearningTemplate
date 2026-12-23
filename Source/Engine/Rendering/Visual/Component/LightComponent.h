@@ -164,7 +164,7 @@ namespace sw
          * @param defaultColor     기본 색(파생의 `XxxInternal` 상수)
          * @param defaultIntensity 기본 세기
          */
-        LightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity );
+        LightComponent( GameObject& owner, uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity );
 
         /**
          * @brief 로컬 기본 방향을 월드 회전(부모 포함)으로 돌린 빛 방향(정규화)입니다.

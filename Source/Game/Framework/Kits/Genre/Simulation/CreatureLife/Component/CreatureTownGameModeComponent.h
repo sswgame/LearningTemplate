@@ -65,7 +65,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "MVTN" };
 
-        CreatureTownGameModeComponent();
+        explicit CreatureTownGameModeComponent( GameObject& owner );
         ~CreatureTownGameModeComponent() override;
 
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----

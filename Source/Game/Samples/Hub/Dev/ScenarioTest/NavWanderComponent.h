@@ -98,7 +98,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( NavWanderComponent );
 
-        NavWanderComponent();
+        explicit NavWanderComponent( GameObject& owner );
         ~NavWanderComponent() override = default;
 
         void onBeginPlay() override;

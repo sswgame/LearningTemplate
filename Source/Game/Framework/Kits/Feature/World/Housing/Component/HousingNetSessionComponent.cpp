@@ -16,8 +16,9 @@
 
 namespace sw
 {
-    HousingNetSessionComponent::HousingNetSessionComponent()
-        : _server{}
+    HousingNetSessionComponent::HousingNetSessionComponent( GameObject& owner )
+        : NetSessionComponent{ owner }
+        , _server{}
         , _client{}
         , _callerLocator{}
         , _listPlot{}

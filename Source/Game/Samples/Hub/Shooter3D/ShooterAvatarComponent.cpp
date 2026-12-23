@@ -66,8 +66,9 @@ namespace sw
 
 namespace sw
 {
-    ShooterAvatarComponent::ShooterAvatarComponent()
-        : _hitPause{ Duration::fromMilliseconds( 450 ) }
+    ShooterAvatarComponent::ShooterAvatarComponent( GameObject& owner )
+        : Component{ owner }
+        , _hitPause{ Duration::fromMilliseconds( 450 ) }
         , _locomotion{ Duration::fromSeconds( 0.25 ) }
         , _mapClipFootSpeed{}
         , _aimWeight{ 0.0f }
@@ -96,7 +97,7 @@ namespace sw
     void ShooterAvatarComponent::setPlayer( GameObject* pPlayer )
     {
         _player                     = pPlayer != nullptr ? pPlayer->getHandle() : GameObjectHandle{};
-        PoseModifierComponent* pRig = findSiblingComponent<PoseModifierComponent>();
+        PoseModifierComponent* pRig = getOwner().getComponent<PoseModifierComponent>();
         if ( pRig != nullptr && _lookSourceObject.empty() == false )
             pRig->linkObject( _lookSourceObject, pPlayer );
     }
@@ -107,19 +108,17 @@ namespace sw
         if ( _bReplicated == SW_TRUE )
             return;
         _bReplicated = SW_TRUE;
-        setPlayer( getOwner() ); // 남의 카메라는 이 화면에 없다 — 몸 자신의 앞이 보는 곳이다
+        setPlayer( &getOwner() ); // 남의 카메라는 이 화면에 없다 — 몸 자신의 앞이 보는 곳이다
         setFirstPerson( false );
     }
 
     void ShooterAvatarComponent::setFirstPerson( bool bFirstPerson )
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        PoseModifierComponent* pRig = pOwner->getComponent<PoseModifierComponent>();
+        GameObject&            owner = getOwner();
+        PoseModifierComponent* pRig  = owner.getComponent<PoseModifierComponent>();
         if ( pRig == nullptr || _firstPersonHeadSlot.empty() )
         {
-            SW_LOG_ERROR_ID( "ShooterAvatar.BodyNeedsPoseModifierComponentFirstPersonHeadSlot", "[Shooter] body '%#' needs a PoseModifierComponent and _firstPersonHeadSlot to hide the head in first person", pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "ShooterAvatar.BodyNeedsPoseModifierComponentFirstPersonHeadSlot", "[Shooter] body '%#' needs a PoseModifierComponent and _firstPersonHeadSlot to hide the head in first person", owner.getName().c_str() );
         }
         else
         {
@@ -143,7 +142,7 @@ namespace sw
             pRig->setSlotWeight( _firstPersonHandsSlot, bFirstPerson ? 1.0f : 0.0f );
             pRig->setSlotWeight( _thirdPersonHandsSlot, bFirstPerson ? 0.0f : 1.0f );
         }
-        CharacterAppearanceComponent* pAppearance = pOwner->getComponent<CharacterAppearanceComponent>();
+        CharacterAppearanceComponent* pAppearance = owner.getComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )
         {
             pAppearance->setPartsVisible( true );
@@ -157,7 +156,7 @@ namespace sw
         if ( bLocomotion == false )
             return 0.0f;
         const AnimationClip*         pClip = animator.findClip( animator.getCurrentStateName() );
-        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
+        const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pClip == nullptr || pUnit == nullptr )
             return 0.0f;
         auto found = _mapClipFootSpeed.find( pClip );
@@ -176,7 +175,7 @@ namespace sw
 
     void ShooterAvatarComponent::applyStrideWarping( float32 strideScale, const float2& localVelocity )
     {
-        PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
+        PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
         // 리그는 메시(외형)가 묶인 뒤에 준비된다 — 그 전 프레임은 넣을 곳이 없다.
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return;
@@ -198,7 +197,7 @@ namespace sw
     {
         const GameObjectManager*            pManager    = findManager();
         const SceneComponent*               pScene      = findOwnerScene();
-        const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
+        const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( ShooterAvatarComponentInternal::Names::get()._mainHandSlot ) ) : nullptr;
         const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
         const bool                          bGunPlaced  = pScene != nullptr && pGunScene != nullptr;
@@ -221,7 +220,7 @@ namespace sw
         Component::onTick( context );
         const GameObject*             pObject             = context.getManager().resolveGameObject( _player );
         const ShooterPlayerComponent* pPlayer             = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
-        SkeletalAnimatorComponent*    pAnimator           = findSiblingComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent*    pAnimator           = getOwner().getComponent<SkeletalAnimatorComponent>();
         SceneComponent*               pScene              = findOwnerScene();
         const bool                    bMissingAvatarParts = ( pPlayer == nullptr && _bReplicated == SW_FALSE ) || pScene == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingAvatarParts )
@@ -291,7 +290,7 @@ namespace sw
         // 두 손 무기는 리그가 몸을 돌리고 오른손을 견착 자리에 IK 로 둔다(왼손은 총의 SupportHand). 상체 층(권총 클립)은 손가락 쥠과 몸의 반동만 맡는다 —
         // 한 손 권총 자세로 소총을 들면 머리 옆으로 간다. 언리얼 ALS · 유니티 Animation Rigging 의 두 손 무기 IK 와 같은 자리다.
         const bool             bTwoHanded = pose._bTwoHanded == SW_TRUE;
-        PoseModifierComponent* pRig       = findSiblingComponent<PoseModifierComponent>();
+        PoseModifierComponent* pRig       = getOwner().getComponent<PoseModifierComponent>();
         if ( pRig != nullptr )
             pRig->setSlotWeight( _twoHandHoldSlot, bTwoHanded ? _aimWeight : 0.0f );
     }

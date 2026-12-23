@@ -87,7 +87,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( VFXComponent );
 
-        VFXComponent();
+        explicit VFXComponent( GameObject& owner );
         ~VFXComponent() override;
 
         /** @brief 월드 공간 입자의 기준 틀을 옮깁니다 — 원점 이동을 방출기의 움직임으로 읽어 입자를 밀지 않게. */

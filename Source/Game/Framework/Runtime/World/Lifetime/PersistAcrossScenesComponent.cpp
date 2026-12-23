@@ -16,7 +16,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
-        PersistAcrossScenesComponent();
+        explicit PersistAcrossScenesComponent( GameObject& owner );
         ~PersistAcrossScenesComponent() override = default;
 
         void onBeginPlay() override;
@@ -26,8 +26,9 @@ namespace sw
         uint8 _bPersistent : 1;
     };
 
-    PersistAcrossScenesComponent::PersistAcrossScenesComponent()
-        : _bPersistent{ SW_TRUE }
+    PersistAcrossScenesComponent::PersistAcrossScenesComponent( GameObject& owner )
+        : Component{ owner }
+        , _bPersistent{ SW_TRUE }
     {
     }
 
@@ -35,13 +36,11 @@ namespace sw
     {
         Component::onBeginPlay();
 
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        GameObject& owner = getOwner();
         // 씬 매니저가 루트를 씬 전환 너머로 옮겨 심는다(유니티 `Object.PersistAcrossScenes` — 태그를 붙이지 않는다).
         SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( _bPersistent && pSceneManager != nullptr )
-            pSceneManager->markPersistent( pOwner );
+            pSceneManager->markPersistent( &owner );
     }
 } // namespace sw
 

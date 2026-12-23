@@ -146,8 +146,8 @@ namespace sw
 
 namespace sw
 {
-    BoxCollider2DComponent::BoxCollider2DComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Body }
+    BoxCollider2DComponent::BoxCollider2DComponent( GameObject& owner )
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _body{}
         , _bodyCenter{}
         , _bodyHalfExtent{}
@@ -276,7 +276,7 @@ namespace sw
         desc._listShape.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
         desc._position      = shape._center;
         desc._rotation      = shape.getAngle();
-        desc._userData      = getOwner()->getObjectID();
+        desc._userData      = getOwner().getObjectID();
         desc._gravityFactor = 0.0f;
         desc._type          = PhysicsBodyType::Kinematic;
         desc._layer         = *layer;
@@ -393,7 +393,7 @@ namespace sw
         SweptOverlap2D overlap;
         overlap._selfBody      = _body;
         overlap._otherBody     = otherBody;
-        overlap._selfUserData  = getOwner()->getObjectID();
+        overlap._selfUserData  = getOwner().getObjectID();
         overlap._otherUserData = otherUserData;
         overlap._hitFraction   = hitFraction;
         overlap._bSelfTrigger  = _bBodyTrigger;
@@ -466,7 +466,7 @@ namespace sw
             const bool bStillInside = bEntered && toShape.overlaps( pOther->makeBodyShape( pOther->_bodyCenter ) );
             if ( bEntered == false || bStillInside )
                 continue;
-            listSwept.push_back( makeSweptOverlap( pOther->_body, pOther->getOwner()->getObjectID(), hitFraction, pOther->_bBodyTrigger ) );
+            listSwept.push_back( makeSweptOverlap( pOther->_body, pOther->getOwner().getObjectID(), hitFraction, pOther->_bBodyTrigger ) );
         }
 
         // 먼저 닿은 것이 먼저 받는다(총알이 뒤의 적부터 맞지 않는다). 같은 시점끼리는 모은 순서 그대로다.

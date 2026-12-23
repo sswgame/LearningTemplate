@@ -31,7 +31,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        GameFeatureReceiverComponent();
+        explicit GameFeatureReceiverComponent( GameObject& owner );
         ~GameFeatureReceiverComponent() override = default;
 
         void onBeginPlay() override;

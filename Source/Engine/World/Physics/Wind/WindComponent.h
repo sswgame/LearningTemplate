@@ -61,7 +61,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WindComponent );
 
-        WindComponent();
+        explicit WindComponent( GameObject& owner );
         ~WindComponent() override = default;
 
         /** @brief 지금 값입니다. */

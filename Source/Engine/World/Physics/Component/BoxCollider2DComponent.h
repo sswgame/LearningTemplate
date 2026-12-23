@@ -81,7 +81,7 @@ namespace sw
         /** @brief 씬 물리의 콜라이더 목록에 없다는 표시입니다. */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
 
-        BoxCollider2DComponent();
+        explicit BoxCollider2DComponent( GameObject& owner );
         ~BoxCollider2DComponent() override = default;
 
         /** @brief 지금 자리를 연속 판정의 첫 출발점으로 둡니다(바디는 첫 물리 프레임에 생긴다 — 그 사이의 이동도 쓸린다). */

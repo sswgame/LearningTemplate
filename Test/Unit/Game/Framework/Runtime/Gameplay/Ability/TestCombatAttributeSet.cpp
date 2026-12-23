@@ -31,8 +31,12 @@ namespace sw
     struct TickProbeTestComponent : public Component
     {
         REFLECT_BODY();
-
         Delegate<void()> _onTick{};
+
+        explicit TickProbeTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onTick( TickContext& context ) override
         {
@@ -230,8 +234,8 @@ SW_TEST_CASE( CombatAttributeSetTest, IncomingDamageMovesToHealthAndClears )
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::incomingDamage() ) );
     SW_EXPECT_EQUAL( 30.0f, rig._lastHitMagnitude );
-    SW_EXPECT_TRUE( rig._lastHitInstigator == rig._pAbilities->getOwner()->getHandle() ); // 스펙을 만든 쪽
-    SW_EXPECT_TRUE( rig._lastHitTarget == rig._pAbilities->getOwner()->getHandle() );
+    SW_EXPECT_TRUE( rig._lastHitInstigator == rig._pAbilities->getOwner().getHandle() ); // 스펙을 만든 쪽
+    SW_EXPECT_TRUE( rig._lastHitTarget == rig._pAbilities->getOwner().getHandle() );
 
     rig.applyInstant( CombatAttributes::incomingDamage(), 5.0f );
     SW_EXPECT_EQUAL( 65.0f, rig.current( CombatAttributes::health() ) );
@@ -386,14 +390,14 @@ SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
     hit._kind             = hashed_string( "Hazard" );
     hit._damage           = 10.0f;
     hit._damageMultiplier = 2.0f;
-    CharacterRayHit::deliverHit( *rig._pAbilities->getOwner(), hit );
+    CharacterRayHit::deliverHit( rig._pAbilities->getOwner(), hit );
     SW_EXPECT_EQUAL( 80.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
     SW_EXPECT_EQUAL( 20.0f, rig._lastHitMagnitude );
     SW_EXPECT_TRUE( rig._lastHitInstigator == pAttacker->getHandle() );
 
     SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::armor(), 100.0f ) ); // 피해 공식은 어빌리티 피해와 같다 — 방어 100 이면 절반
-    CharacterRayHit::deliverHit( *rig._pAbilities->getOwner(), hit );
+    CharacterRayHit::deliverHit( rig._pAbilities->getOwner(), hit );
     SW_EXPECT_EQUAL( 70.0f, rig.current( CombatAttributes::health() ) );
 }
 
@@ -405,13 +409,13 @@ SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
 SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
 {
     CombatFixture      rig;
-    GameObject*        pOwner     = rig._pAbilities->getOwner();
+    GameObject& owner = rig._pAbilities->getOwner();
     uint32             hitCount   = 0;
     uint32             fatalCount = 0;
     float3             fatalDirection{};
-    const Subscription hitSubscription   = pOwner->getOrCreateEvents()._hitReceived.add( [&hitCount]( const HitInfo& )
+    const Subscription hitSubscription   = owner.getOrCreateEvents()._hitReceived.add( [&hitCount]( const HitInfo& )
     { ++hitCount; } );
-    const Subscription fatalSubscription = pOwner->getOrCreateEvents()._fatalHitReceived.add( [&fatalCount, &fatalDirection]( const HitInfo& received )
+    const Subscription fatalSubscription = owner.getOrCreateEvents()._fatalHitReceived.add( [&fatalCount, &fatalDirection]( const HitInfo& received )
     {
         ++fatalCount;
         fatalDirection = received._direction;
@@ -419,7 +423,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     HitInfo            hit;
     hit._damage    = 500.0f;
     hit._direction = float3{ 1.0f, 0.0f, 0.0f };
-    CharacterRayHit::deliverHit( *pOwner, hit );
+    CharacterRayHit::deliverHit( owner, hit );
     SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_TRUE( rig.isDead() );
     SW_EXPECT_EQUAL( 1u, hitCount );
@@ -428,7 +432,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listEventTag.size() );
     SW_EXPECT_TRUE( rig._listEventTag[1] == CombatAttributeSet::getDeathEventTag() );
 
-    CharacterRayHit::deliverHit( *pOwner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
+    CharacterRayHit::deliverHit( owner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
     SW_EXPECT_EQUAL( 2u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_EQUAL( size_t( 2 ), rig._listEventTag.size() );
@@ -447,16 +451,16 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
     game::ScopedGameScope scopedScope( scope );
 
     CombatFixture           rig;
-    GameObject*             pOwner    = rig._pAbilities->getOwner();
+    GameObject& owner = rig._pAbilities->getOwner();
     GameObject*             pAttacker = rig._manager.createGameObject( hashed_string( "Attacker" ) );
-    TickProbeTestComponent* pProbe    = pOwner->addComponent<TickProbeTestComponent>();
+    TickProbeTestComponent* pProbe    = owner.addComponent<TickProbeTestComponent>();
     SW_REQUIRE_NOT_NULL( pProbe );
     rig._manager.beginPlay();
 
     uint32             fatalCount = 0;
     const GameObject*  pFatalInstigator{ nullptr };
     uint32             damageEventCount   = 0;
-    const Subscription fatalSubscription  = pOwner->getOrCreateEvents()._fatalHitReceived.add( [&fatalCount, &pFatalInstigator]( const HitInfo& received )
+    const Subscription fatalSubscription  = owner.getOrCreateEvents()._fatalHitReceived.add( [&fatalCount, &pFatalInstigator]( const HitInfo& received )
     {
         ++fatalCount;
         pFatalInstigator = received._pInstigator;
@@ -471,7 +475,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         HitInfo hit;
         hit._pInstigator = pAttacker;
         hit._damage      = 500.0f;
-        CharacterRayHit::deliverHit( *pOwner, hit );
+        CharacterRayHit::deliverHit( owner, hit );
         fatalCountInTick  = fatalCount;
         damageCountInTick = damageEventCount;
     };

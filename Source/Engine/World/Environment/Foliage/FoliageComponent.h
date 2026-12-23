@@ -148,7 +148,7 @@ namespace sw
         /** @brief 벤 자리를 코덱 상태 바이트로 싣습니다(`io.reflected`). 스트리밍 셀 · 핫 리로드가 이 코덱으로 되돌린다. */
         static constexpr bool kStateBytesRoot = true;
 
-        FoliageComponent();
+        explicit FoliageComponent( GameObject& owner );
         ~FoliageComponent() override;
 
         void onPostLoad() override;

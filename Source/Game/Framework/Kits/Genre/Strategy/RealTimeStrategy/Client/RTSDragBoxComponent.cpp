@@ -28,20 +28,21 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 명령 입력은 틱 뒤에 끌기를 정한다 — 여기서 읽는 것은 지난 프레임의 끌기다.
 
-        RTSDragBoxComponent();
+        explicit RTSDragBoxComponent( GameObject& owner );
         ~RTSDragBoxComponent() override = default;
 
         void onTick( TickContext& context ) override;
     };
 
-    RTSDragBoxComponent::RTSDragBoxComponent()
+    RTSDragBoxComponent::RTSDragBoxComponent( GameObject& owner )
+        : GameComponent{ owner }
     {
     }
 
     void RTSDragBoxComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const GameObject* const               pDirectorObject = context.getManager().resolveGameObject( getGameMode() );

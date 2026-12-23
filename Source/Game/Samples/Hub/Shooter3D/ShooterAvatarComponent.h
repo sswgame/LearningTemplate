@@ -70,7 +70,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 플레이어(DuringPhysics)가 움직인 뒤에 읽는다.
 
-        ShooterAvatarComponent();
+        explicit ShooterAvatarComponent( GameObject& owner );
         ~ShooterAvatarComponent() override = default;
 
         void onBeginPlay() override;

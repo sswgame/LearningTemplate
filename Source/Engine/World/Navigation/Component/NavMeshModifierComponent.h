@@ -30,8 +30,9 @@ namespace sw
         /** @brief 풀 반환: 영역 표시는 데이터뿐이라 되돌릴 실행 상태가 없습니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; }
 
-        NavMeshModifierComponent()
-            : _bIgnoreFromBuild{ SW_FALSE }
+        explicit NavMeshModifierComponent( GameObject& owner )
+            : Component{ owner }
+            , _bIgnoreFromBuild{ SW_FALSE }
         {
         }
         ~NavMeshModifierComponent() override = default;

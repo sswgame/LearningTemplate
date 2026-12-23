@@ -22,13 +22,13 @@ namespace sw
         NameHashIndex<uint64> ownerIndex; // 같은 키의 다른 이름이면 되돌릴 때 엉뚱한 회로에 적용된다 — 공용 충돌 검사 색인으로 거절한다
         for ( GimmickComponent* pCircuit : manager.getComponentRegistry().getAll<GimmickComponent>() )
         {
-            const GameObject* pOwner       = pCircuit->getOwner();
-            const bool        bSkipCircuit = pOwner == nullptr || pCircuit->isPendingDestroy() || pCircuit->getCircuit().isBuilt() == false;
+            const GameObject& owner        = pCircuit->getOwner();
+            const bool        bSkipCircuit = pCircuit->isPendingDestroy() || pCircuit->getCircuit().isBuilt() == false;
             if ( bSkipCircuit )
                 continue;
             GimmickStateEntry entry;
-            entry._ownerKey               = makeOwnerKey( pOwner->getName() );
-            const expected<void> assigned = ownerIndex.assign( pOwner->getName().view(), entry._ownerKey );
+            entry._ownerKey               = makeOwnerKey( owner.getName() );
+            const expected<void> assigned = ownerIndex.assign( owner.getName().view(), entry._ownerKey );
             if ( assigned.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Gimmick.OwnerKeyClash", "Logic circuit circuit owners '%#' share a state key - the later circuit is not collected; rename one", assigned.error().detail() );
@@ -53,9 +53,9 @@ namespace sw
         vector<Live> listLive;
         for ( GimmickComponent* pCircuit : manager.getComponentRegistry().getAll<GimmickComponent>() )
         {
-            const GameObject* pOwner = pCircuit->getOwner();
-            if ( pOwner != nullptr && pCircuit->isPendingDestroy() == false )
-                listLive.push_back( Live{ makeOwnerKey( pOwner->getName() ), pCircuit } );
+            const GameObject& owner = pCircuit->getOwner();
+            if ( pCircuit->isPendingDestroy() == false )
+                listLive.push_back( Live{ makeOwnerKey( owner.getName() ), pCircuit } );
         }
         VectorUtil::sort<SortStability::Stable>( listLive, Ascending<&Live::_ownerKey>{} );
 

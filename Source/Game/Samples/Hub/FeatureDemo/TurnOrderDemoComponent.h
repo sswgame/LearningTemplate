@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        TurnOrderDemoComponent();
+        explicit TurnOrderDemoComponent( GameObject& owner );
         ~TurnOrderDemoComponent() override;
 
         /** @brief 다음 차례로 넘깁니다. */

@@ -40,7 +40,7 @@ namespace sw
         /** @brief 사본 수의 절대 상한입니다(데이터가 이보다 크면 읽기 범위 오류). 투명 그리기 호출을 묶는다. */
         static constexpr uint32 kMaxGhostLimit = 16;
 
-        PoseAfterimageComponent();
+        explicit PoseAfterimageComponent( GameObject& owner );
         ~PoseAfterimageComponent() override = default;
 
         void onBeginPlay() override;

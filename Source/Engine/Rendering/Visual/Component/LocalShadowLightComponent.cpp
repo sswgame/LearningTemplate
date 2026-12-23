@@ -4,8 +4,8 @@
 
 namespace sw
 {
-    LocalShadowLightComponent::LocalShadowLightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity )
-        : ShadowCastingLightComponent( lightType, defaultColor, defaultIntensity, false, LightShadowSettings{} )
+    LocalShadowLightComponent::LocalShadowLightComponent( GameObject& owner, uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity )
+        : ShadowCastingLightComponent( owner, lightType, defaultColor, defaultIntensity, false, LightShadowSettings{} )
     {
     }
 

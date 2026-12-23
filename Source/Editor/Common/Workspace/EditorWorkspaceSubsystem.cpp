@@ -163,7 +163,7 @@ namespace sw::editor
             _selectedComponentID = 0;
 
         // 씬 파일의 부착 대상과 같은 키(`ComponentStableKey`)다. 소유자가 다른 컴포넌트는 되찾을 수 없으니 비운다.
-        const bool bComponentBelongsToObject = pSelected != nullptr && pComp != nullptr && pComp->getOwner() == pSelected;
+        const bool bComponentBelongsToObject = pSelected != nullptr && pComp != nullptr && &pComp->getOwner() == pSelected;
         if ( bComponentBelongsToObject )
             _selectedComponentKey = ComponentStableKey::makeKey( pComp );
         else

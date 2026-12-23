@@ -25,8 +25,8 @@ namespace sw
         };
     } // namespace
 
-    PointLightComponent::PointLightComponent()
-        : LocalShadowLightComponent( shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
+    PointLightComponent::PointLightComponent( GameObject& owner )
+        : LocalShadowLightComponent( owner, shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
     {
     }
 

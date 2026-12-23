@@ -22,8 +22,9 @@
 
 namespace sw
 {
-    InteractableComponent::InteractableComponent()
-        : _bEnabled{ SW_TRUE }
+    InteractableComponent::InteractableComponent( GameObject& owner )
+        : Component{ owner }
+        , _bEnabled{ SW_TRUE }
         , _pDef{}
         , _catalogReload{}
         , _appliedHighlight{}
@@ -162,11 +163,9 @@ namespace sw
         // 강조가 없었고 지금도 없으면 할 일이 없다. 강조하는 동안은 매번 옮긴다 — 외형 조립이 뒤늦게 붙인 메시도 받고, 같은 값은 메시가 거른다(`MeshComponent::setHighlight`).
         if ( applied == InstanceHighlight{} && _appliedHighlight == InstanceHighlight{} )
             return;
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        GameObject& owner = getOwner();
         _appliedHighlight = applied;
-        pOwner->forEachComponentOfType<MeshComponent>( [style, &color]( MeshComponent* pMesh )
+        owner.forEachComponentOfType<MeshComponent>( [style, &color]( MeshComponent* pMesh )
         { pMesh->setHighlight( style, color ); } );
     }
 
@@ -226,7 +225,7 @@ namespace sw
 
     bool InteractableComponent::computeAlignmentPoint( float3& outPosition, float32& outYaw ) const
     {
-        const GameObject*     pOwner = getOwner();
+        const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
         {
@@ -238,7 +237,7 @@ namespace sw
         const InteractionDef* pDef  = getDefinition();
         float4x4              world = pScene->getWorldMatrix();
         const bool            bMarker =
-            pDef != nullptr && pDef->_alignmentMarker.empty() == false && SocketSetComponent::findSocketWorldTransform( *pOwner, pDef->_alignmentMarker, world );
+            pDef != nullptr && pDef->_alignmentMarker.empty() == false && SocketSetComponent::findSocketWorldTransform( owner, pDef->_alignmentMarker, world );
         if ( bMarker == false )
             world = pScene->getWorldMatrix();
         outPosition = world.getTranslation();
@@ -256,18 +255,18 @@ namespace sw
 
     InteractableComponent* InteractableComponent::findOnOwner( const Component& component )
     {
-        return component.findSiblingComponent<InteractableComponent>();
+        return component.getOwner().getComponent<InteractableComponent>();
     }
 
     void InteractableComponent::completeInteraction( const GameObject& interactor )
     {
-        const InteractionDef* pDef   = getDefinition();
-        GameObject*           pOwner = getOwner();
-        if ( pDef == nullptr || pOwner == nullptr )
+        const InteractionDef* pDef  = getDefinition();
+        GameObject&           owner = getOwner();
+        if ( pDef == nullptr )
             return;
         // 완료는 틱 뒤로 미뤄진다 — 그 사이 다른 하는 쪽이 먼저 끝냈으면(쿨다운이 섰다) · 대상이 꺼졌으면 다시 내지 않는다.
         // 쿨다운 0 인 대상은 같은 프레임의 두 완료가 둘 다 이 검사를 지나 보상이 둘이 된다 — 한 프레임에 한 번만 끝낸다(언리얼 SmartObject 의 Claim 과 같은 몫).
-        const GameObjectManager* pManager    = pOwner->getManager();
+        const GameObjectManager* pManager    = owner.getManager();
         const uint64             updateCount = pManager != nullptr ? pManager->getUpdateCount() : 0;
         if ( findBlockReason( interactor ) != InteractionBlockReason::None || _completedUpdateCount == optional<uint64>{ updateCount } )
             return;
@@ -277,7 +276,7 @@ namespace sw
         _completedCount.fetch_add( 1, std::memory_order_relaxed );
         InteractionCompletedEvent event;
         event._request._interactor        = interactor.getHandle();
-        event._request._interactable      = pOwner->getHandle();
+        event._request._interactable      = owner.getHandle();
         event._request._interaction       = pDef->_id;
         IInteractionAuthority* pAuthority = game::findSubsystem<IInteractionAuthority>();
         if ( pAuthority != nullptr )

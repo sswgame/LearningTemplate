@@ -30,7 +30,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        GuardDemoComponent();
+        explicit GuardDemoComponent( GameObject& owner );
         ~GuardDemoComponent() override;
 
         /** @brief 보이는 대상 가운데 가장 좋은 것을 쥡니다. 없으면 풀리고 false 입니다. */

@@ -24,8 +24,9 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( MinimapMarkerComponent );
 
-        MinimapMarkerComponent()
-            : _bClampToEdge{ SW_FALSE }
+        explicit MinimapMarkerComponent( GameObject& owner )
+            : Component{ owner }
+            , _bClampToEdge{ SW_FALSE }
         {
         }
         ~MinimapMarkerComponent() override = default;

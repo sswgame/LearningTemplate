@@ -90,7 +90,7 @@ namespace
         /// 되돌릴 때마다 (받은 주인의 바이트, 되돌린 바이트) 둘을 차례로 붙인다.
         static inline sw::vector<uint8> s_listRestoredPair{};
 
-        static uint8 makeOwnerByte( const sw::Component& component ) { return static_cast<uint8>( component.getOwner()->getName().c_str()[0] ); }
+        static uint8 makeOwnerByte( const sw::Component& component ) { return static_cast<uint8>( component.getOwner().getName().c_str()[0] ); }
         static bool  write( sw::Component& component, sw::vector<uint8>& outBytes )
         {
             outBytes.assign( 1, makeOwnerByte( component ) );
@@ -125,9 +125,13 @@ namespace sw
     struct NoCodecSnapshotTestComponent : public Component
     {
         REFLECT_BODY();
-
         PROPERTY()
         SnapshotNoCodecValue _value;
+
+        explicit NoCodecSnapshotTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
     };
 } // namespace sw
 

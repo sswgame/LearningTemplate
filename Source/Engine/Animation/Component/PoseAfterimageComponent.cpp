@@ -15,8 +15,9 @@
 
 namespace sw
 {
-    PoseAfterimageComponent::PoseAfterimageComponent()
-        : _bCaptureOnBeginPlay{ SW_FALSE }
+    PoseAfterimageComponent::PoseAfterimageComponent( GameObject& owner )
+        : Component{ owner }
+        , _bCaptureOnBeginPlay{ SW_FALSE }
         , _bCapturing{ SW_FALSE }
         , _reserved{ 0 }
         , _listGhost{}
@@ -31,14 +32,14 @@ namespace sw
         if ( _opacityOverLife._listKey.empty() )
             SW_LOG_ERROR_ID( "PoseAfterimage.NoOpacityCurve", "Pose afterimage on '%#' has no opacity keys - afterimages stay invisible", getOwnerName().c_str() );
         // 사본 풀은 시작할 때 꺼 둔 채 만든다 — 틱 안에서 오브젝트를 만들지 않는다.
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         const uint32       count    = MathUtil::min( MathUtil::max( _maxGhosts, 1u ), kMaxGhostLimit );
         _listGhost.assign( count, Ghost{} );
         for ( uint32 ghostIndex = 0; ghostIndex < count && pManager != nullptr; ++ghostIndex )
         {
             StringBuilder<constant::buffer::kMax128> ghostName;
-            ghostName.appendFormat( "%#_Afterimage%#", pOwner->getName().c_str(), ghostIndex );
+            ghostName.appendFormat( "%#_Afterimage%#", owner.getName().c_str(), ghostIndex );
             GameObject* pGhost = pManager->createGameObject( hashed_string( ghostName.view() ) );
             if ( pGhost == nullptr )
                 continue;
@@ -149,7 +150,7 @@ namespace sw
 
     SkeletalMeshComponent* PoseAfterimageComponent::findSourceMesh() const
     {
-        return findSiblingComponent<SkeletalMeshComponent>();
+        return getOwner().getComponent<SkeletalMeshComponent>();
     }
 
     void PoseAfterimageComponent::capture()
@@ -184,7 +185,7 @@ namespace sw
         pGhostMesh->setWorldTransform( pSource->getWorldMatrix() );
         const float3 tint = _color.toLinearRGB(); // 사용자 값 0 은 셰이더가 선형 색으로 그대로 쓴다
         pGhostMesh->setCustomData( 0, float4{ tint._x, tint._y, tint._z, computeOpacity( _opacityOverLife, 0.0f, _color._a ) } );
-        pGhostMesh->getOwner()->setActive( true );
+        pGhostMesh->getOwner().setActive( true );
         pPick->_age      = 0.0f;
         pPick->_bVisible = true;
         ++_captureCount;

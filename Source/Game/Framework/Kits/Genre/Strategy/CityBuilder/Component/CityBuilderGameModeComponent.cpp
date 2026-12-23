@@ -9,8 +9,9 @@
 
 namespace sw
 {
-    CityBuilderGameModeComponent::CityBuilderGameModeComponent()
-        : _pCatalog{}
+    CityBuilderGameModeComponent::CityBuilderGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pCatalog{}
         , _city{}
         , _cityEventLease{}
         , _listStepEvent{}

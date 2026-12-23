@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NetAsymmetricHorrorGameModeComponent();
+        explicit NetAsymmetricHorrorGameModeComponent( GameObject& owner );
         ~NetAsymmetricHorrorGameModeComponent() override;
 
         /** @brief 처리기를 닫고 판을 끝냅니다. */
@@ -51,8 +51,9 @@ namespace sw
 
 namespace sw
 {
-    NetAsymmetricHorrorGameModeComponent::NetAsymmetricHorrorGameModeComponent()
-        : _session{}
+    NetAsymmetricHorrorGameModeComponent::NetAsymmetricHorrorGameModeComponent( GameObject& owner )
+        : AsymmetricHorrorGameModeComponent{ owner }
+        , _session{}
     {
     }
 

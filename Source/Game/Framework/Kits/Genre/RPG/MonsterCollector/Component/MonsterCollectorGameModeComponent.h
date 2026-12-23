@@ -78,7 +78,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MonsterCollectorGameModeComponent();
+        explicit MonsterCollectorGameModeComponent( GameObject& owner );
         ~MonsterCollectorGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

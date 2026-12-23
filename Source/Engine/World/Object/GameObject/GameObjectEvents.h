@@ -86,10 +86,9 @@ namespace sw
         [[nodiscard]] static Subscription listen( TComponent& listener, MulticastDelegate<void( const TInfo& )> GameObjectEvents::* pEvent )
         {
             static_assert( std::is_base_of_v<Component, TComponent>, "the listener must be a component" );
-            GameObject* const pOwner = listener.getOwner();
-            SW_ASSERT( pOwner != nullptr );
+            GameObject&       owner     = listener.getOwner();
             TComponent* const pListener = &listener;
-            return ( pOwner->getOrCreateEvents().*pEvent ).add( [pListener]( const TInfo& info )
+            return ( owner.getOrCreateEvents().*pEvent ).add( [pListener]( const TInfo& info )
             {
                 const bool bCannotReceive = pListener->isPendingDestroy() || pListener->isActiveSelf() == false;
                 if ( bCannotReceive )

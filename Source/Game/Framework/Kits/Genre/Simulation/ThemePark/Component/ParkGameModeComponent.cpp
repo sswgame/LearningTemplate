@@ -37,8 +37,9 @@ namespace sw
 
 namespace sw
 {
-    ParkGameModeComponent::ParkGameModeComponent()
-        : _walkGrid{}
+    ParkGameModeComponent::ParkGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _walkGrid{}
         , _simulation{}
         , _startingCash{ 0 }
         , _pLayoutCatalog{}
@@ -156,7 +157,7 @@ namespace sw
 
     bool ParkGameModeComponent::placeLayout( const ParkLayout& layout )
     {
-        const GameObject* const     pOwner  = getOwner();
+        const GameObject&           owner   = getOwner();
         const SceneComponent* const pOrigin = findOwnerScene();
         if ( pOrigin == nullptr )
         {
@@ -164,7 +165,7 @@ namespace sw
             return false;
         }
         // 놀이공원 시뮬레이션(손님 · 트랙)은 절대 자리에서 돈다 — 월드 원점이 옮겨져도 시뮬레이션 자리는 그대로이고 모습만 로컬로 옮긴다.
-        const WorldOrigin& worldOrigin = pOwner->getManager()->getWorldOrigin();
+        const WorldOrigin& worldOrigin = owner.getManager()->getWorldOrigin();
         const float4x4     world       = worldOrigin.toAbsolute( pOrigin->getWorldMatrix() );
         _parkYaw                       = OrientationUtil::computeYawFromWorld( world );
         _settings._gatePosition        = float3::transform( layout.getGatePosition(), world );

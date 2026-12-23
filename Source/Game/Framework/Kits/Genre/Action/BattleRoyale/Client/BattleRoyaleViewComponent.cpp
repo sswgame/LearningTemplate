@@ -51,7 +51,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        BattleRoyaleViewComponent();
+        explicit BattleRoyaleViewComponent( GameObject& owner );
         ~BattleRoyaleViewComponent() override;
 
         void onBeginPlay() override;
@@ -100,8 +100,8 @@ namespace sw
         uint32 _shownItemRevision; ///< 세운 무더기 목록의 번호(0 이면 세운 것이 없다 — 디렉터의 번호는 1 부터다)
     };
 
-    BattleRoyaleViewComponent::BattleRoyaleViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&BattleRoyaleViewComponent::updateView, &BattleRoyaleViewComponent::submitInput>() )
+    BattleRoyaleViewComponent::BattleRoyaleViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&BattleRoyaleViewComponent::updateView, &BattleRoyaleViewComponent::submitInput>() )
         , _hudViewModel{}
         , _itemPool{ string{}, 0, SpawnLifetime::Derived }
         , _shownItemRevision{ 0 }

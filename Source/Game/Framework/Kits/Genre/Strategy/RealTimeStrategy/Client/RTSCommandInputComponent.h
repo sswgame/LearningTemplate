@@ -117,7 +117,7 @@ namespace sw
         /** @brief 고른 유닛 · 부대를 코덱 상태 바이트로만 싣습니다(`io.reflected`) — 스냅숏 · 핫 리로드가 이 코덱으로 되돌린다. */
         static constexpr bool kStateBytesRoot = true;
 
-        RTSCommandInputComponent();
+        explicit RTSCommandInputComponent( GameObject& owner );
         ~RTSCommandInputComponent() override;
 
         /** @brief 고른 유닛 · 부대를 씁니다(`ComponentStateCodec::captureObject`). 읽기가 끝까지 맞지 않으면 읽기 전 바이트로 되돌립니다. */

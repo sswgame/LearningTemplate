@@ -30,7 +30,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SequenceAppearanceComponent();
+        explicit SequenceAppearanceComponent( GameObject& owner );
         ~SequenceAppearanceComponent() override = default;
 
         /** @brief 같은 오브젝트의 시퀀스 플레이어에 이벤트 델리게이트를 등록합니다. */
@@ -45,15 +45,16 @@ namespace sw
         Subscription _eventSubscription; ///< 시퀀스 플레이어의 이벤트 구독. 플레이어가 먼저 사라지면 무효가 된다
     };
 
-    SequenceAppearanceComponent::SequenceAppearanceComponent()
-        : _eventSubscription{}
+    SequenceAppearanceComponent::SequenceAppearanceComponent( GameObject& owner )
+        : Component{ owner }
+        , _eventSubscription{}
     {
     }
 
     void SequenceAppearanceComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        SequencePlayerComponent* pPlayer = findSiblingComponent<SequencePlayerComponent>();
+        SequencePlayerComponent* pPlayer = getOwner().getComponent<SequencePlayerComponent>();
         if ( pPlayer == nullptr )
         {
             SW_LOG_WARNING_ID( "SequenceAppearance.SequenceAppearanceNoSequencePlayerComponent", "Sequence appearance on '%#' has no SequencePlayerComponent next to it - it hears nothing", getOwnerName().c_str() );

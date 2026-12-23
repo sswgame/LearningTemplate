@@ -22,8 +22,8 @@ namespace sw
         };
     } // namespace
 
-    RectLightComponent::RectLightComponent()
-        : LightComponent( shaderslot::kLightTypeRect, RectLightComponentInternal::kDefaultColor, RectLightComponentInternal::kDefaultIntensity )
+    RectLightComponent::RectLightComponent( GameObject& owner )
+        : LightComponent( owner, shaderslot::kLightTypeRect, RectLightComponentInternal::kDefaultColor, RectLightComponentInternal::kDefaultIntensity )
         , _bTwoSided{ SW_FALSE }
         , _reservedRectLight{ 0 }
     {

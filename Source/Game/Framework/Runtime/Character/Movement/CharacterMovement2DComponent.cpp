@@ -17,8 +17,9 @@
 
 namespace sw
 {
-    CharacterMovement2DComponent::CharacterMovement2DComponent()
-        : _bClimbing{ SW_FALSE }
+    CharacterMovement2DComponent::CharacterMovement2DComponent( GameObject& owner )
+        : Component{ owner }
+        , _bClimbing{ SW_FALSE }
         , _teleport{}
         , _jumpIndex{}
     {
@@ -40,9 +41,9 @@ namespace sw
     void CharacterMovement2DComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*                     pOwner      = getOwner();
-        const PawnComponent*            pPawn       = findSiblingComponent<PawnComponent>();
-        CharacterController2DComponent* pController = findSiblingComponent<CharacterController2DComponent>();
+        GameObject&                     owner       = getOwner();
+        const PawnComponent*            pPawn       = getOwner().getComponent<PawnComponent>();
+        CharacterController2DComponent* pController = getOwner().getComponent<CharacterController2DComponent>();
         if ( pPawn == nullptr || pController == nullptr )
             return;
         // 운동을 지우는 순간이동(리스폰 · 문)은 여기서 잇는 걷는 속도 · 매달림도 지운다 — 남기면 다음 틱에 옛 속도를 컨트롤러에 다시 넣어 미끄러져 나간다(3D 이동기와 같다).
@@ -54,7 +55,7 @@ namespace sw
         }
         const ControlIntent& intent = pPawn->getIntent();
         // 이펙트의 이동 제약 — 3D 이동기와 같은 계약(`MovementConstraint`).
-        const MovementConstraint constraint = MovementConstraint::read( *pOwner );
+        const MovementConstraint constraint = MovementConstraint::read( owner );
         if ( updateClimb( context, intent, constraint, *pController ) )
             return;
         const float32 moveInput = constraint._bMoveBlocked == SW_TRUE ? 0.0f : intent._move._x;

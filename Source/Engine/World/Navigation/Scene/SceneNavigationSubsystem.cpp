@@ -261,14 +261,14 @@ namespace sw
         // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 주인 id 차례로 적는다.
         vector<NavMeshAgentComponent*> listAgent = _listAgent;
         VectorUtil::sort( listAgent, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
-        { return pLhs->getOwner()->getObjectID() < pRhs->getOwner()->getObjectID(); } );
+        { return pLhs->getOwner().getObjectID() < pRhs->getOwner().getObjectID(); } );
         NavSimulationState state;
         state._listAgent.reserve( listAgent.size() );
         for ( const NavMeshAgentComponent* pAgent : listAgent )
         {
             const INavCrowd*           pCrowd = pAgent->_crowdIndex < _listRuntime.size() ? _listRuntime[pAgent->_crowdIndex]->_pCrowd.get() : nullptr;
             NavSimulationState::Agent& entry  = state._listAgent.emplace_back();
-            entry._objectID                   = pAgent->getOwner()->getObjectID();
+            entry._objectID                   = pAgent->getOwner().getObjectID();
             NavAgentCrowdSync::captureAgentState( *pAgent, pCrowd, entry._state );
         }
         Archive arch;
@@ -301,7 +301,7 @@ namespace sw
         unordered_map<uint64, NavMeshAgentComponent*> mapAgent;
         for ( NavMeshAgentComponent* pAgent : _listAgent )
         {
-            mapAgent.emplace( pAgent->getOwner()->getObjectID(), pAgent );
+            mapAgent.emplace( pAgent->getOwner().getObjectID(), pAgent );
         }
         // 끝까지 읽고 에이전트를 모두 짝지은 뒤에만 입힌다 — 가운데 에이전트에서 깨지면 앞 에이전트만 바뀐 채 남는다.
         Archive arch( bytes.data(), bytes.size() );

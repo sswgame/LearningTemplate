@@ -251,7 +251,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdContinuesBitExact )
     float3 arrKeyRotation[2]{};
     for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
     {
-        const SceneComponent* pScene = recorded._listAgent[agentIndex]->getOwner()->getPrimarySceneComponent();
+        const SceneComponent* pScene = recorded._listAgent[agentIndex]->getOwner().getPrimarySceneComponent();
         arrKeyPosition[agentIndex]   = pScene->getWorldPosition();
         arrKeyRotation[agentIndex]   = pScene->getLocalRotation();
     }
@@ -269,7 +269,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdContinuesBitExact )
     {
         NavMeshAgentComponent* pAgent = restored.spawnAgent( arrName[agentIndex], arrKeyPosition[agentIndex], arrKeyRotation[agentIndex] );
         SW_REQUIRE_NOT_NULL( pAgent );
-        mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+        mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner().getObjectID(), pAgent->getOwner().getObjectID() );
     }
     restored.getObjects().beginPlay();
     SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
@@ -326,7 +326,7 @@ namespace
                 NavMeshAgentComponent* pAgent = _restored.spawnAgent( arrName[agentIndex], float3{ -6.0f, 0.5f, 0.0f }, float3{} );
                 if ( pAgent == nullptr )
                     return false;
-                _mapObjectID.emplace( _recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+                _mapObjectID.emplace( _recorded._listAgent[agentIndex]->getOwner().getObjectID(), pAgent->getOwner().getObjectID() );
             }
             _restored.getObjects().beginPlay();
             return true;
@@ -405,7 +405,7 @@ namespace
     {
         static void apply( NavMeshAgentComponent& agent, NavKeyPending pending )
         {
-            SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+            SceneComponent* pScene = agent.getOwner().getPrimarySceneComponent();
             const float3    moved  = pScene->getWorldPosition() + float3{ 0.0f, 0.0f, 0.3f };
             const float3    aside{ -6.0f, 0.5f, 4.0f };
             switch ( pending )
@@ -461,7 +461,7 @@ SW_TEST_CASE( NavSimulationStateTest, RequestsPendingAtTheKeyAreApplied )
 
         vector<uint8> bytes;
         SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
-        const SceneComponent* pRecordedScene = pRecorded->getOwner()->getPrimarySceneComponent();
+        const SceneComponent* pRecordedScene = pRecorded->getOwner().getPrimarySceneComponent();
         const float3          keyPosition    = pRecordedScene->getWorldPosition();
         const float3          keyRotation    = pRecordedScene->getLocalRotation();
         vector<AgentSample>   listRecorded;
@@ -476,7 +476,7 @@ SW_TEST_CASE( NavSimulationStateTest, RequestsPendingAtTheKeyAreApplied )
         NavMeshAgentComponent* pRestored = restored.spawnAgent( "Walker0", keyPosition, keyRotation );
         SW_REQUIRE_NOT_NULL( pRestored );
         unordered_map<uint64, uint64> mapObjectID;
-        mapObjectID.emplace( pRecorded->getOwner()->getObjectID(), pRestored->getOwner()->getObjectID() );
+        mapObjectID.emplace( pRecorded->getOwner().getObjectID(), pRestored->getOwner().getObjectID() );
         restored.getObjects().beginPlay();
         if ( pending == NavKeyPending::RestoredWarp )
             NavKeyPendingTestUtil::apply( *pRestored, pending );
@@ -540,7 +540,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearche
     float3 arrKeyRotation[2]{};
     for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
     {
-        const SceneComponent* pScene = recorded._listAgent[agentIndex]->getOwner()->getPrimarySceneComponent();
+        const SceneComponent* pScene = recorded._listAgent[agentIndex]->getOwner().getPrimarySceneComponent();
         arrKeyPosition[agentIndex]   = pScene->getWorldPosition();
         arrKeyRotation[agentIndex]   = pScene->getLocalRotation();
     }
@@ -558,7 +558,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearche
     {
         NavMeshAgentComponent* pAgent = restored.spawnAgent( arrName[agentIndex], arrKeyPosition[agentIndex], arrKeyRotation[agentIndex] );
         SW_REQUIRE_NOT_NULL( pAgent );
-        mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+        mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner().getObjectID(), pAgent->getOwner().getObjectID() );
     }
     restored.getObjects().beginPlay();
     SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
@@ -620,7 +620,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlots )
     SW_REQUIRE_NOT_NULL( pRecordedD );
     recorded.getObjects().beginPlay();
     recorded.step();
-    pRecordedA->getOwner()->setActive( false );
+    pRecordedA->getOwner().setActive( false );
     recorded.step();
     SW_REQUIRE_FALSE( isSlotAt( recorded, 0, positionA ) ); // A 가 빠져 슬롯 0 이 비었다. 아니면 이 테스트는 결함 자리를 지나지 않는다
     SW_REQUIRE_TRUE( isSlotAt( recorded, 1, positionB ) );
@@ -638,8 +638,8 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlots )
     SW_REQUIRE_NOT_NULL( pRestoredB );
     SW_REQUIRE_NOT_NULL( pRestoredD );
     unordered_map<uint64, uint64> mapObjectID;
-    mapObjectID.emplace( pRecordedB->getOwner()->getObjectID(), pRestoredB->getOwner()->getObjectID() );
-    mapObjectID.emplace( pRecordedD->getOwner()->getObjectID(), pRestoredD->getOwner()->getObjectID() );
+    mapObjectID.emplace( pRecordedB->getOwner().getObjectID(), pRestoredB->getOwner().getObjectID() );
+    mapObjectID.emplace( pRecordedD->getOwner().getObjectID(), pRestoredD->getOwner().getObjectID() );
     restored.getObjects().beginPlay();
     SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     restored.step();

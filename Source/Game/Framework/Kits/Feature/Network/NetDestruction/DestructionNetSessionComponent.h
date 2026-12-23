@@ -146,7 +146,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 서버는 이번 틱의 물리가 만든 사건을 같은 틱에 보낸다 — 마지막 그룹에서 돈다.
 
-        DestructionNetSessionComponent();
+        explicit DestructionNetSessionComponent( GameObject& owner );
         ~DestructionNetSessionComponent() override = default;
 
         void onEndPlay() override;

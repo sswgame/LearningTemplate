@@ -38,7 +38,7 @@ namespace sw
                 if ( ragdoll.has_value() == false )
                     return DevCommandFailure::make( ragdoll.error() );
                 RagdollComponent* const pRagdoll = *ragdoll;
-                GameObject* const       pObject  = pRagdoll->getOwner();
+                GameObject&             owner    = pRagdoll->getOwner();
                 const PhysicsAsset*     pAsset   = pRagdoll->getPhysicsAsset();
                 if ( pAsset == nullptr )
                     return DevCommandFailure::makeFormat( "'%#' has no ragdoll physics asset", objectName );
@@ -55,12 +55,12 @@ namespace sw
                     if ( bFatal )
                     {
                         // 맞음 사건이 없으니 충격은 래그돌에 직접 준다(치명 사건은 충격을 주지 않는다).
-                        CharacterRayHit::deliverFatalHit( *pObject, hit );
+                        CharacterRayHit::deliverFatalHit( owner, hit );
                         pRagdoll->applyHitReaction( *hit._bodyIndex, hit._direction * hit._impulse, hit._point );
                     }
                     else
                     {
-                        CharacterRayHit::deliverHit( *pObject, hit );
+                        CharacterRayHit::deliverHit( owner, hit );
                     }
                     return DevCommandReply::okFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
                 }

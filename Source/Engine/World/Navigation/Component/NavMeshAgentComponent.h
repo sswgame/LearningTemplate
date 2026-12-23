@@ -82,7 +82,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NavMeshAgentComponent();
+        explicit NavMeshAgentComponent( GameObject& owner );
         ~NavMeshAgentComponent() override = default;
 
         void onBeginPlay() override;

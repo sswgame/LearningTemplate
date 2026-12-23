@@ -35,8 +35,9 @@ namespace sw
         const StatefulComponentRegistrar<CharacterEquipmentComponent> s_characterEquipmentComponentStateRegistration{ "CharacterEquipmentComponent" };
     } // namespace
 
-    CharacterEquipmentComponent::CharacterEquipmentComponent()
-        : _character{}
+    CharacterEquipmentComponent::CharacterEquipmentComponent( GameObject& owner )
+        : Component{ owner }
+        , _character{}
         , _specTags{}
         , _tagSubscription{}
         , _equipment{}
@@ -95,11 +96,11 @@ namespace sw
         _bag->continueRevisionAfter( previousBagRevision );
         _bStarted = SW_TRUE;
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
-        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
+        CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         ExpandedAppearance            spec;
         if ( pAppearance != nullptr && pAppearance->computeSpec( spec ) )
             setCharacterSpec( spec );
-        rebuildCharacter( getOwner()->getTags() );
+        rebuildCharacter( getOwner().getTags() );
         (void)_restore.open( *this ); // 카탈로그가 선 뒤라야 칸을 id 로 찾는다
         updateAppearance();
     }
@@ -119,7 +120,7 @@ namespace sw
         _specTags             = spec._tags;
         if ( _bStarted == SW_FALSE )
             return;
-        rebuildCharacter( getOwner()->getTags() );
+        rebuildCharacter( getOwner().getTags() );
         _equipment->settleCharacterChange( *_bag );
     }
 
@@ -150,12 +151,12 @@ namespace sw
 
     optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
     {
-        GameObject* const pOwner = getOwner();
-        BitWriter         bytes;
-        if ( pOwner == nullptr || command.write( bytes ) == false )
+        GameObject& owner = getOwner();
+        BitWriter   bytes;
+        if ( command.write( bytes ) == false )
             return nullopt;
         optional<InventoryCommandResult> result = nullopt;
-        (void)ControlSystem::acceptCommand( *pOwner, bytes, [this, &command, &result]( const AcceptedGameCommand& /*accepted*/ )
+        (void)ControlSystem::acceptCommand( owner, bytes, [this, &command, &result]( const AcceptedGameCommand& /*accepted*/ )
         { result = runCommand( command ); } );
         return result;
     }
@@ -180,8 +181,8 @@ namespace sw
             updateAppearance();
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
         constexpr float32           kDropForward = 1.0f; // 캐릭터 기준(m) 발 앞 한 걸음
-        GameObjectManager* const    pManager     = getOwner()->getMutableManager();
-        const SceneComponent* const pScene       = getOwner()->getPrimarySceneComponent();
+        GameObjectManager* const    pManager     = getOwner().getMutableManager();
+        const SceneComponent* const pScene       = getOwner().getPrimarySceneComponent();
         float3                      place        = pScene != nullptr ? pScene->getWorldPosition() : float3{};
         place._z += kDropForward;
         for ( const InventorySlot& dropped : listDropped )
@@ -218,7 +219,7 @@ namespace sw
 
     InventoryCommandResult CharacterEquipmentComponent::pickUpWorldItem( const hashed_string& pickupName )
     {
-        GameObjectManager* const pManager = getOwner()->getMutableManager();
+        GameObjectManager* const pManager = getOwner().getMutableManager();
         GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( pickupName ) : nullptr;
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
@@ -278,7 +279,7 @@ namespace sw
 
     void CharacterEquipmentComponent::updateAppearance()
     {
-        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
+        CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )
             pAppearance->setEquipment( _bStarted == SW_TRUE ? &*_equipment : nullptr );
     }

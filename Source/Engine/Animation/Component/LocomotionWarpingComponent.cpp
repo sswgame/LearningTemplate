@@ -51,8 +51,9 @@ namespace sw
         _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
-    LocomotionWarpingComponent::LocomotionWarpingComponent()
-        : _phaseTaskLink{}
+    LocomotionWarpingComponent::LocomotionWarpingComponent( GameObject& owner )
+        : Component{ owner }
+        , _phaseTaskLink{}
         , _previousPosition{}
         , _teleport{}
         , _measuredVelocity{}
@@ -86,7 +87,7 @@ namespace sw
 
     void LocomotionWarpingComponent::linkToUnit()
     {
-        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&LocomotionWarpingComponent::isAnimationActive, &LocomotionWarpingComponent::getPoseAccess, &LocomotionWarpingComponent::runAnimationPhase>()
                 .withFinish<&LocomotionWarpingComponent::finishAnimationFrame>()
@@ -102,15 +103,15 @@ namespace sw
 
     void LocomotionWarpingComponent::updateFromMovement( SkeletalMeshComponent& skeletalMesh )
     {
-        GameObject*     pOwner = skeletalMesh.getOwner();
-        SceneComponent* pRoot  = skeletalMesh.findOwnerScene();
+        GameObject&     owner = skeletalMesh.getOwner();
+        SceneComponent* pRoot = skeletalMesh.findOwnerScene();
         if ( pRoot == nullptr )
             return;
         // 속도 — 캐릭터 컨트롤러가 있으면 그 마지막 스텝의 속도, 없으면 트랜스폼 변화 ÷ 프레임 시간.
         if ( _teleport.consume( *pRoot ).has_value() )
             _bHasPrevious = false; // 순간이동은 걸음이 아니다
         const float3                        position    = pRoot->getWorldPosition();
-        const CharacterControllerComponent* pController = pOwner->getComponent<CharacterControllerComponent>();
+        const CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>();
         if ( pController != nullptr && pController->hasBegunPlay() )
             _measuredVelocity = pController->getVelocity();
         else if ( _bHasPrevious && _lastDeltaSeconds > 0.0f )
@@ -120,7 +121,7 @@ namespace sw
         _bHasPrevious        = true;
         const float32 speed  = _measuredVelocity.getLength();
 
-        SkeletalAnimatorComponent* pAnimator = pOwner->getComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = owner.getComponent<SkeletalAnimatorComponent>();
         _strideScale                         = 1.0f;
         // 재생 속도를 쥔 쪽(페어드 애니메이션 세션)이 있으면 속도를 쓰지 않는다.
         const bool bWritesPlayRate = _bStrideWarping && _bPlayRateHeld == false && pAnimator != nullptr;

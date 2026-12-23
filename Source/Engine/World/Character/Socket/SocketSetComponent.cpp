@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    SocketSetComponent::SocketSetComponent()
-        : _socketSet{}
+    SocketSetComponent::SocketSetComponent( GameObject& owner )
+        : Component{ owner }
+        , _socketSet{}
         , _boneRequirement{}
     {
         setCanEverTick( false );
@@ -48,7 +49,7 @@ namespace sw
         validateAgainstUnit();
         // 소켓이 따르는 본은 본 LOD 가 빼지 않는다 — 빠지면 총구 · 칼 끝 · 상호작용 마커가 레퍼런스 포즈로 굳는다.
         _boneRequirement.reset();
-        SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _socketSet == nullptr )
             return;
         vector<hashed_string> listBone;
@@ -67,7 +68,7 @@ namespace sw
 
     void SocketSetComponent::validateAgainstUnit() const
     {
-        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
+        const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( _socketSet == nullptr || pUnit == nullptr )
             return;
         CharacterBoneArray bones;

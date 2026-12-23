@@ -35,7 +35,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        ActionPlatformerAvatarComponent();
+        explicit ActionPlatformerAvatarComponent( GameObject& owner );
         ~ActionPlatformerAvatarComponent() override;
 
     protected:
@@ -111,8 +111,8 @@ namespace sw
         vector<float3> _listTileRun; ///< 가로로 이어진 벽 타일 한 줄마다 (가운데 x, 가운데 y, 폭)
     };
 
-    ActionPlatformerAvatarComponent::ActionPlatformerAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&ActionPlatformerAvatarComponent::updateAvatar, &ActionPlatformerAvatarComponent::submitInput>() )
+    ActionPlatformerAvatarComponent::ActionPlatformerAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&ActionPlatformerAvatarComponent::updateAvatar, &ActionPlatformerAvatarComponent::submitInput>() )
         , _cubeViews{}
         , _secretViews{}
         , _tileRevision{}

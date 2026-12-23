@@ -48,7 +48,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 몸이 이번 프레임에 간 자리
 
-        MinimapComponent();
+        explicit MinimapComponent( GameObject& owner );
         ~MinimapComponent() override = default;
 
         void onBeginPlay() override;
@@ -66,7 +66,7 @@ namespace sw
         /** @brief 빙의가 바뀌었습니다 — 따라가던 폰에서 옮겨 탄 폰을 따라갑니다(다른 플레이어의 빙의는 보지 않는다). */
         void onPossessionChanged( const PossessionChangedEvent& event );
         /** @brief 가운데로 삼는 오브젝트입니다 — 조종하는 폰, 없거나 사라졌으면 이 오브젝트. */
-        const GameObject* findFollowTarget() const;
+        const GameObject& findFollowTarget() const;
         /** @brief 위로 둘 방향(라디안, 0 = +Z)입니다. */
         [[nodiscard]] float32 computeYaw() const;
         /** @brief @p pRoot(따라가는 대상의 씬 컴포넌트) 자리 · @p yaw 에서 @p pTarget 이 놓일 자리입니다. 둘 중 하나가 없으면 범위 밖입니다. */

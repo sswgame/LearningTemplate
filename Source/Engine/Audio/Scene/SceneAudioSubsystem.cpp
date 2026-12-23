@@ -43,7 +43,7 @@ namespace sw
             {
                 // 소유 오브젝트의 삭제 대기는 다시 보지 않는다. 그 오브젝트의 컴포넌트는 항상 삭제 대기다(`GameObject::isPendingDestroy`).
                 const bool bUnusableComponent = pComponent == nullptr || pComponent->isPendingDestroy() || pComponent->isActiveInHierarchy() == false;
-                return bUnusableComponent == false && pComponent->getOwner() != nullptr;
+                return bUnusableComponent == false;
             }
 
             /** @brief 지난 자리와 지금 자리로 속도를 측정합니다(한계로 묶음). 첫 프레임은 0 입니다. */
@@ -414,7 +414,7 @@ namespace sw
         BlendVolumeComponent::blendAt( _manager.getComponentRegistry().getAll<AudioReverbZoneComponent>(), _primaryListenerPosition,
                                        [&listCurrent]( const AudioReverbZoneComponent& zone, float32 weight )
         {
-            if ( zone.getSnapshot().empty() || zone.getOwner() == nullptr )
+            if ( zone.getSnapshot().empty() )
                 return; // 스냅샷이 없는 존은 아무 칸도 덮지 않는다(후처리 볼륨의 켠 칸 없음과 같다)
             bool bFound = false;
             for ( ZoneValue& value : listCurrent )

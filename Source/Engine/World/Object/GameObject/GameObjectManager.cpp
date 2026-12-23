@@ -512,8 +512,8 @@ namespace sw
     {
         const Component* pComponent = _pState->_registry.resolveComponent( handle );
 #if defined( SW_DO_CHECKS )
-        if ( pComponent != nullptr && pComponent->getOwner() != nullptr )
-            pComponent->getOwner()->assertParallelTickRead(); // 병렬 틱의 남 찾기는 멈춘다 — 남 읽기는 `TickContext::readOther`
+        if ( pComponent != nullptr )
+            pComponent->getOwner().assertParallelTickRead(); // 병렬 틱의 남 찾기는 멈춘다 — 남 읽기는 `TickContext::readOther`
 #endif
         return pComponent;
     }

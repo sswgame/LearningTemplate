@@ -12,8 +12,9 @@
 
 namespace sw
 {
-    RemoveStacksOnJumpComponent::RemoveStacksOnJumpComponent()
-        : _bWasGrounded{ SW_FALSE }
+    RemoveStacksOnJumpComponent::RemoveStacksOnJumpComponent( GameObject& owner )
+        : Component{ owner }
+        , _bWasGrounded{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -32,8 +33,8 @@ namespace sw
 
     void RemoveStacksOnJumpComponent::updateRemoveStacksOnJump()
     {
-        const CharacterControllerComponent* const pController = findSiblingComponent<CharacterControllerComponent>();
-        AbilitySystemComponent* const             pAbility    = findSiblingComponent<AbilitySystemComponent>();
+        const CharacterControllerComponent* const pController = getOwner().getComponent<CharacterControllerComponent>();
+        AbilitySystemComponent* const             pAbility    = getOwner().getComponent<AbilitySystemComponent>();
         if ( pController == nullptr || pAbility == nullptr )
             return;
         const bool bGrounded = pController->isGrounded();

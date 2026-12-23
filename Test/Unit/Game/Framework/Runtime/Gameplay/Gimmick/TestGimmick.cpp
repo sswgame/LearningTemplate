@@ -934,11 +934,11 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
     const uint64 checkpointHash = record._pGimmick->getCircuit().computeStateHash();
     record.pulse();
     SW_REQUIRE_TRUE( record._pGimmick->getCircuit().computeStateHash() != checkpointHash );
-    GameObject* const      pRecordOwner = record._pGimmick->getOwner();
-    const expected<string> state        = ObjectStateSerializer::save( pRecordOwner, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    GameObject& owner = record._pGimmick->getOwner();
+    const expected<string> state        = ObjectStateSerializer::save( &owner, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
     SW_REQUIRE_TRUE( state.has_value() );
     vector<uint8> componentState;
-    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pRecordOwner, componentState ) );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( owner, componentState ) );
     SW_REQUIRE_TRUE( componentState.empty() == false );
 
     GimmickCheckpointRig restored( false );

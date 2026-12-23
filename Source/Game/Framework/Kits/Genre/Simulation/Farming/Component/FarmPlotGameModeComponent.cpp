@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    FarmPlotGameModeComponent::FarmPlotGameModeComponent()
-        : _pCropCatalog{}
+    FarmPlotGameModeComponent::FarmPlotGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pCropCatalog{}
         , _field{}
         , _speed{}
         , _fieldRevision{ 0 }

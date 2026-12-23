@@ -82,7 +82,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        JRPGAvatarComponent();
+        explicit JRPGAvatarComponent( GameObject& owner );
         ~JRPGAvatarComponent() override;
 
         void onBeginPlay() override;
@@ -156,8 +156,8 @@ namespace sw
         AxisStepEdge _targetEdge; ///< 놓아야 다음 적을 고른다
     };
 
-    JRPGAvatarComponent::JRPGAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&JRPGAvatarComponent::updateAvatar, &JRPGAvatarComponent::submitInput>() )
+    JRPGAvatarComponent::JRPGAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&JRPGAvatarComponent::updateAvatar, &JRPGAvatarComponent::submitInput>() )
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -288,9 +288,8 @@ namespace sw
 
     void JRPGAvatarComponent::updateHUD( const JRPGGameModeComponent& director )
     {
-        GameObject* const        pOwner   = getOwner();
         const JRPGCatalog* const pCatalog = director.findCatalog();
-        if ( pOwner == nullptr || pCatalog == nullptr )
+        if ( pCatalog == nullptr )
             return;
         (void)ensureHUDViewModel( _hudViewModel );
         const JRPGParty& party = director.getParty();

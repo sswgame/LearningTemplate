@@ -48,7 +48,7 @@ namespace sw::editor
             {
                 for ( const SceneComponent* pChild : pSceneComponent->getChildren() )
                 {
-                    if ( pChild != nullptr && pChild->getOwner() == pObject )
+                    if ( pChild != nullptr && &pChild->getOwner() == pObject )
                         return true;
                 }
                 return false;
@@ -262,7 +262,7 @@ namespace sw::editor
             if ( pComp->isSceneComponent() )
             {
                 const SceneComponent* pParent = static_cast<SceneComponent*>( pComp )->getParent();
-                if ( pParent == nullptr || pParent->getOwner() != pObject ) // 같은 오브젝트의 부모 아래 것은 그 부모 행이 편다
+                if ( pParent == nullptr || &pParent->getOwner() != pObject ) // 같은 오브젝트의 부모 아래 것은 그 부모 행이 편다
                     appendSceneComponentRows( pObject, pComp, rowIndex, static_cast<uint16>( depth + 1 ) );
                 continue;
             }
@@ -297,7 +297,7 @@ namespace sw::editor
             return;
         for ( SceneComponent* pChild : pScene->getChildren() )
         {
-            if ( pChild != nullptr && pChild->getOwner() == pObject )
+            if ( pChild != nullptr && &pChild->getOwner() == pObject )
                 appendSceneComponentRows( pObject, pChild, rowIndex, static_cast<uint16>( depth + 1 ) );
         }
     }

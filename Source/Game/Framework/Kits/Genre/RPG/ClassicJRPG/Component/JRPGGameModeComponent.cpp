@@ -24,8 +24,9 @@ namespace sw
         };
     } // namespace
 
-    JRPGGameModeComponent::JRPGGameModeComponent()
-        : _pCatalog{}
+    JRPGGameModeComponent::JRPGGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pItemCatalog{}
         , _bag{}
         , _judge{}

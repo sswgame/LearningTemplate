@@ -64,7 +64,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        ItemBoxComponent();
+        explicit ItemBoxComponent( GameObject& owner );
         ~ItemBoxComponent() override = default;
 
         /** @brief `Use` 면 같은 오브젝트의 상호작용 완료를 듣습니다. 상호작용이 없으면 오류입니다. */

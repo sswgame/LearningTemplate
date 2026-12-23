@@ -67,7 +67,7 @@ namespace sw
             float4x4         _unitWorld{};     ///< 자른 순간의 유닛 월드 행렬
         };
 
-        SkeletalDismembermentComponent();
+        explicit SkeletalDismembermentComponent( GameObject& owner );
         ~SkeletalDismembermentComponent() override = default;
 
         /** @brief `ComponentStateCodec` 계약입니다. 조각의 셰이프 · 포즈를 쓰고, 읽으면 조각을 그 자리에서 같은 차례로 다시 세웁니다(메시는 몸 메시가 선 뒤). */

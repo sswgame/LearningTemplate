@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        Fracture2DComponent();
+        explicit Fracture2DComponent( GameObject& owner );
         ~Fracture2DComponent() override = default;
 
         void onBeginPlay() override;
@@ -63,8 +63,8 @@ namespace sw
         shared_ptr<const FractureAsset> _asset2D;
     };
 
-    Fracture2DComponent::Fracture2DComponent()
-        : FractureBaseComponent()
+    Fracture2DComponent::Fracture2DComponent( GameObject& owner )
+        : FractureBaseComponent( owner )
         , _asset2D{}
     {
     }
@@ -110,11 +110,11 @@ namespace sw
     {
         FractureBaseComponent::onBeginPlay();
         ensureFracture();
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || _asset2D == nullptr )
+        GameObject& owner = getOwner();
+        if ( _asset2D == nullptr )
             return;
         // 그릴 메시가 없으면 쉬는 조각을 베이크한 평평한 메시를 온전한 모습으로 추가한다.
-        if ( pOwner->getComponent<MeshComponent>() != nullptr )
+        if ( owner.getComponent<MeshComponent>() != nullptr )
             return;
         vector<BoneTransform> listRest( _asset2D->getPieceCount() );
         for ( uint32 piece = 0; piece < _asset2D->getPieceCount(); ++piece )
@@ -122,7 +122,7 @@ namespace sw
             listRest[piece] = FractureRenderUnits::makeBoneTransform( _asset2D->_graph._listNode[piece]._centroid, quaternion::Identity, float3{}, 1.0f );
         }
         shared_ptr<Mesh> intact = FractureRenderUnits::createBakedMesh( *_asset2D, FractureSurfaceSlot::Outer, listRest );
-        MeshComponent*   pMesh  = pOwner->addComponent<MeshComponent>();
+        MeshComponent*   pMesh  = owner.addComponent<MeshComponent>();
         if ( pMesh != nullptr && intact != nullptr )
             pMesh->setMesh( std::move( intact ) );
     }

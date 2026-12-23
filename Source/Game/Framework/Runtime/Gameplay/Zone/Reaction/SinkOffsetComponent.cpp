@@ -46,7 +46,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 지역 처리(틱 뒤 `ApplyPrePhysics`)가 이번 프레임에 올린 속성을 읽는다 — 물리 뒤 그룹이라 늘 그 뒤다.
 
-        SinkOffsetComponent();
+        explicit SinkOffsetComponent( GameObject& owner );
         ~SinkOffsetComponent() override = default;
 
         void onTick( TickContext& context ) override;
@@ -99,8 +99,9 @@ namespace sw
         };
     } // namespace
 
-    SinkOffsetComponent::SinkOffsetComponent()
-        : _listVisual{}
+    SinkOffsetComponent::SinkOffsetComponent( GameObject& owner )
+        : Component{ owner }
+        , _listVisual{}
     {
     }
 
@@ -119,23 +120,23 @@ namespace sw
 
     void SinkOffsetComponent::applySinkDepth()
     {
-        GameObject* const                   pOwner   = getOwner();
-        const AbilitySystemComponent* const pAbility = findSiblingComponent<AbilitySystemComponent>();
+        GameObject&                         owner    = getOwner();
+        const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         const optional<float32>             value    = pAbility != nullptr ? pAbility->getAttributeValue( _attribute ) : nullopt;
         const float32                       depth    = value.has_value() ? MathUtil::max( 0.0f, *value ) * _scale : 0.0f; // 속성이 없는 개체는 가라앉지 않는다
-        if ( depth <= 0.0f || pOwner == nullptr )
+        if ( depth <= 0.0f )
         {
             restoreVisuals();
             return;
         }
         // 처음 내릴 때(또는 외형이 다시 조립돼 메시 수가 바뀌면) 다른 메시에 매달리지 않은 메시를 모두 고르고 원래 자리를 적는다.
         uint32 rootMeshCount = 0;
-        pOwner->forEachComponentOfType<MeshComponent>( [&rootMeshCount]( MeshComponent* pMesh )
+        owner.forEachComponentOfType<MeshComponent>( [&rootMeshCount]( MeshComponent* pMesh )
         { rootMeshCount += hasMeshAncestor( *pMesh ) ? 0u : 1u; } );
         if ( rootMeshCount != _listVisual.size() )
         {
             restoreVisuals();
-            pOwner->forEachComponentOfType<MeshComponent>( [this]( MeshComponent* pMesh )
+            owner.forEachComponentOfType<MeshComponent>( [this]( MeshComponent* pMesh )
             {
                 if ( hasMeshAncestor( *pMesh ) == false )
                     _listVisual.push_back( SunkVisual{ TComponentHandle<MeshComponent>{ pMesh }, pMesh->getZeroOriginPosition() } );
@@ -145,28 +146,28 @@ namespace sw
             return; // 같은 깊이로 이미 내렸다(위에서 다시 골랐으면 `restoreVisuals` 가 0 으로 되돌려 여기 오지 않는다) — 틱마다 변환 쓰기 · 컨트롤러 조회를 하지 않는다
         for ( const SunkVisual& visual : _listVisual )
         {
-            if ( MeshComponent* pMesh = SinkOffsetInternal::findOwnMesh( *pOwner, visual._mesh ) )
+            if ( MeshComponent* pMesh = SinkOffsetInternal::findOwnMesh( owner, visual._mesh ) )
                 pMesh->setZeroOriginPosition( visual._restPosition - float3{ 0.0f, depth, 0.0f } );
         }
         // 판정 캡슐도 깊이를 따른다 — 단계로 내려 가라앉는 동안 프레임마다 캡슐을 다시 짓지 않는다.
-        if ( CharacterControllerComponent* pController = pOwner->getComponent<CharacterControllerComponent>() )
+        if ( CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>() )
             pController->setHeightReduction( MathUtil::floor( depth / _capsuleStep ) * _capsuleStep );
         _appliedDepth = depth;
     }
 
     void SinkOffsetComponent::restoreVisuals()
     {
-        GameObject* const pOwner = getOwner();
+        GameObject& owner = getOwner();
         for ( const SunkVisual& visual : _listVisual )
         {
-            MeshComponent* const pMesh = pOwner != nullptr ? SinkOffsetInternal::findOwnMesh( *pOwner, visual._mesh ) : nullptr;
+            MeshComponent* const pMesh = SinkOffsetInternal::findOwnMesh( owner, visual._mesh );
             if ( pMesh != nullptr )
                 pMesh->setZeroOriginPosition( visual._restPosition );
         }
         _listVisual.clear();
-        if ( _appliedDepth > 0.0f && pOwner != nullptr )
+        if ( _appliedDepth > 0.0f )
         {
-            if ( CharacterControllerComponent* pController = pOwner->getComponent<CharacterControllerComponent>() )
+            if ( CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>() )
                 pController->setHeightReduction( 0.0f );
         }
         _appliedDepth = 0.0f;

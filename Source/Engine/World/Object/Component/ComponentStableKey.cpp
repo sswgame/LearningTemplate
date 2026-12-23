@@ -108,12 +108,12 @@ namespace sw
 
     uint64 ComponentStableKey::getLocalID( const Component* pComp )
     {
-        if ( pComp == nullptr || pComp->getOwner() == nullptr )
+        if ( pComp == nullptr )
             return 0;
         if ( pComp->getStoredLocalID() != 0 )
             return pComp->getStoredLocalID();
         size_t                             index    = 0;
-        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( *pComp->getOwner(), pComp, index );
+        const vector<ComponentLocalIDSlot> listSlot = ComponentStableKeyInternal::collectSlots( pComp->getOwner(), pComp, index );
         return index < listSlot.size() ? listSlot[index]._resolved : 0;
     }
 
@@ -140,10 +140,10 @@ namespace sw
 
     void ComponentStableKey::assignFreshLocalID( Component* pComp )
     {
-        if ( pComp == nullptr || pComp->getOwner() == nullptr )
+        if ( pComp == nullptr )
             return;
         // 형제를 굳히지 않는다 — 로드 중(모르는 타입 보관 `MissingComponent`)에도 불리고, 끝에 붙은 컴포넌트는 앞 형제의 순번을 바꾸지 않는다.
-        const GameObject&     owner = *pComp->getOwner();
+        const GameObject&     owner = pComp->getOwner();
         unordered_set<uint64> uniqueTaken;
         for ( const Component* pOther : owner.getComponents() )
         {

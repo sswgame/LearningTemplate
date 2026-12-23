@@ -26,20 +26,24 @@ namespace sw
     struct ServerTickSourceTestComponent : public Component
     {
         REFLECT_BODY();
-
         uint32 _lastServerTick = 0; ///< 이번 프레임에 알린 서버 틱
         int64  _offset         = 100;
+
+        explicit ServerTickSourceTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onBeginPlay() override
         {
             Component::onBeginPlay();
-            ControlSystem::getOrCreate( *getOwner()->getMutableManager() ).setServerTickSource( getTickHandle() );
+            ControlSystem::getOrCreate( *getOwner().getMutableManager() ).setServerTickSource( getTickHandle() );
         }
 
         void onTick( TickContext& context ) override
         {
             Component::onTick( context );
-            ControlSystem* pControl = ControlSystem::find( *getOwner()->getManager() ); // 틱 본문은 읽기 매니저 — 서버 틱 발행은 ControlSystem 의 몫이다
+            ControlSystem* pControl = ControlSystem::find( *getOwner().getManager() ); // 틱 본문은 읽기 매니저 — 서버 틱 발행은 ControlSystem 의 몫이다
             if ( pControl == nullptr )
                 return;
             ++_offset;

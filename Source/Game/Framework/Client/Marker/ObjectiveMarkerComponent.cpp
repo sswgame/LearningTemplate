@@ -32,8 +32,8 @@ namespace sw
         };
     } // namespace
 
-    ObjectiveMarkerComponent::ObjectiveMarkerComponent()
-        : WidgetComponent{}
+    ObjectiveMarkerComponent::ObjectiveMarkerComponent( GameObject& owner )
+        : WidgetComponent{ owner }
         , _arrowWidget{ kInvalidWidgetID }
         , _distanceWidget{ kInvalidWidgetID }
         , _shownMeters{ ObjectiveMarkerComponentInternal::kNoMeters }

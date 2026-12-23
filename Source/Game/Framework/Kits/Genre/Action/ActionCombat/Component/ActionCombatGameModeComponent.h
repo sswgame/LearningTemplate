@@ -50,7 +50,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ActionCombatGameModeComponent();
+        explicit ActionCombatGameModeComponent( GameObject& owner );
         ~ActionCombatGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

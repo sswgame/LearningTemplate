@@ -38,7 +38,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( LightProbeVolumeComponent );
 
         /** @brief 기본 볼륨 값으로 만듭니다. */
-        LightProbeVolumeComponent();
+        explicit LightProbeVolumeComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~LightProbeVolumeComponent() override = default;
 

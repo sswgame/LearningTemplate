@@ -35,7 +35,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        PushBlockComponent();
+        explicit PushBlockComponent( GameObject& owner );
         ~PushBlockComponent() override = default;
 
         /** @brief 같은 오브젝트의 상호작용 완료를 듣습니다. */
@@ -69,15 +69,16 @@ namespace sw
         int32 _moveSteps{ 0 };
     };
 
-    PushBlockComponent::PushBlockComponent()
-        : _moveTime{ Duration::fromMilliseconds( 300 ) }
+    PushBlockComponent::PushBlockComponent( GameObject& owner )
+        : Component{ owner }
+        , _moveTime{ Duration::fromMilliseconds( 300 ) }
         , _bPlanar2D{ SW_FALSE }
     {
     }
 
     bool PushBlockComponent::push( const float3& direction )
     {
-        GameObject*              pOwner      = getOwner();
+        GameObject&              owner       = getOwner();
         const GameObjectManager* pManager    = findManager(); // 광선 읽기만 한다
         SceneComponent*          pScene      = findOwnerScene();
         const bool               bCannotMove = pManager == nullptr || pScene == nullptr || isMoving();
@@ -97,7 +98,7 @@ namespace sw
             return false;
         const float3 from = pScene->getWorldPosition();
         WorldRayHit  hit;
-        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( from, from + cellStep, pOwner->getObjectID(), hit ) )
+        if ( ScenePhysicsRaycastQuery{ *pManager }.raycast( from, from + cellStep, owner.getObjectID(), hit ) )
             return false;
         _from      = pManager->getWorldOrigin().toAbsolute( from ); // 저장하는 자리라 절대다 — 되돌릴 때의 원점이 다를 수 있다
         _to        = pManager->getWorldOrigin().toAbsolute( from + cellStep );
@@ -135,7 +136,7 @@ namespace sw
             return;
         --_stepsLeft;
         const float32 alpha = 1.0f - static_cast<float32>( _stepsLeft ) / static_cast<float32>( MathUtil::max( 1, _moveSteps ) );
-        pScene->setWorldPosition( getOwner()->getManager()->getWorldOrigin().toLocal( float3::lerp( _from, _to, alpha ) ) );
+        pScene->setWorldPosition( getOwner().getManager()->getWorldOrigin().toLocal( float3::lerp( _from, _to, alpha ) ) );
     }
 } // namespace sw
 

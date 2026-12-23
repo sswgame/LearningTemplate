@@ -31,7 +31,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        BoatHelmComponent();
+        explicit BoatHelmComponent( GameObject& owner );
         ~BoatHelmComponent() override = default;
 
         void onTick( TickContext& context ) override;

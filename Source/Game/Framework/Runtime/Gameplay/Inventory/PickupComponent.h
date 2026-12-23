@@ -41,7 +41,7 @@ namespace sw
         /** @brief 든 조각을 코덱 상태 바이트로만 싣습니다(`io.reflected`, 조각은 값 코덱 `InventorySlot::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
 
-        PickupComponent();
+        explicit PickupComponent( GameObject& owner );
         ~PickupComponent() override;
 
         /** @brief 씬 데이터의 아이템(`_itemID` · `_count`)을 조각으로 세우고(`spawn` 이 넣은 조각이 있으면 그대로 둔다) 같은 오브젝트의 상호작용 완료를 듣습니다. */

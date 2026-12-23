@@ -86,7 +86,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        {name}GameModeComponent();
+        explicit {name}GameModeComponent( GameObject& owner );
         ~{name}GameModeComponent() override;
 
         bool isAcceptingInput() const override {{ return isStarted() && isMatchEnded() == false; }}
@@ -130,8 +130,9 @@ namespace sw
         }};
     }} // namespace
 
-    {name}GameModeComponent::{name}GameModeComponent()
-        : _maxHealth{{ 100.0f }}
+    {name}GameModeComponent::{name}GameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{{ owner }}
+        , _maxHealth{{ 100.0f }}
         , _playerTeam{{ 0 }}
         , _playerHealth{{ 0.0f }}
     {{
@@ -304,7 +305,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        {name}Component();
+        explicit {name}Component( GameObject& owner );
         ~{name}Component() override = default;
 
         const CatalogKey<{name}Def>& getEntry() const {{ return _entry; }}
@@ -330,8 +331,9 @@ namespace sw
 
 namespace sw
 {{
-    {name}Component::{name}Component()
-        : _entry{{}}
+    {name}Component::{name}Component( GameObject& owner )
+        : Component{{ owner }}
+        , _entry{{}}
     {{
     }}
 
@@ -455,8 +457,7 @@ namespace sw::editor
                     const CatalogKey<{name}Def>& key = pComponent->getEntry();
                     if ( key.empty() || hasEntry( listCatalog, key ) )
                         continue; // 빈 필수 칸은 오브젝트 검증이 알린다
-                    const GameObject*                        pOwner = pComponent->getOwner();
-                    const hashed_string                      label  = pOwner != nullptr ? pOwner->getName() : hashed_string{{}};
+                    const hashed_string                      label = pComponent->getOwner().getName();
                     StringBuilder<constant::buffer::kMax256> message;
                     message.appendFormat( "'%#' is not an entry of the active pack's {name} catalog", key.c_str() );
                     outReport.add( LogLevel::Error, label.view(), message.view() );

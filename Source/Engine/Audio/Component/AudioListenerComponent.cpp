@@ -8,8 +8,9 @@
 
 namespace sw
 {
-    AudioListenerComponent::AudioListenerComponent()
-        : _lastState{}
+    AudioListenerComponent::AudioListenerComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _lastState{}
         , _seenTransformVersion{ 0 }
         , _bHasLastState{ SW_FALSE }
         , _sceneAudioSubscription{}

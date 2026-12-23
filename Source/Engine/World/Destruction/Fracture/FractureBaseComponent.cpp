@@ -365,8 +365,8 @@ namespace sw
 
 namespace sw
 {
-    FractureBaseComponent::FractureBaseComponent()
-        : PhysicsComponent( PhysicsComponentPhase::Body )
+    FractureBaseComponent::FractureBaseComponent( GameObject& owner )
+        : PhysicsComponent( owner, PhysicsComponentPhase::Body )
         , _bAuthority{ SW_TRUE }
         , _asset{}
         , _physics{}
@@ -498,7 +498,7 @@ namespace sw
         if ( bIgnoreCollision )
             return;
         // 갓 갈라진 조각끼리는 맞닿은 채 생성된다. 그 밀어냄은 피해가 아니다(같은 오브젝트 조각끼리, 생성 후 kSpawnGraceTime 안).
-        if ( collision._pOther == getOwner() )
+        if ( collision._pOther == &getOwner() )
         {
             const optional<uint32>    selfGroup    = findGroupOfBody( collision._selfBody );
             const optional<uint32>    otherGroup   = findGroupOfBody( collision._otherBody );
@@ -886,14 +886,14 @@ namespace sw
 
     bool FractureBaseComponent::activate( ScenePhysicsSubsystem& /*physics*/ )
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || _physics == nullptr )
+        GameObject& owner = getOwner();
+        if ( _physics == nullptr )
             return false;
         if ( readObjectPose( _objectPosition, _objectRotation, _objectScale ) == false )
             return false; // 배율 0 — 조각 자리를 정할 수 없다(`readWorldPose` 가 알렸다)
 
         // 오브젝트의 온전한 메시와 강체를 넘겨받는다. 메시는 숨기고, 바디는 새 조각 바디와 겹치지 않게 지금 끄며, 컴포넌트도 끈다.
-        MeshComponent* pMesh = pOwner->getComponent<MeshComponent>();
+        MeshComponent* pMesh = owner.getComponent<MeshComponent>();
         if ( pMesh != nullptr && _intactMesh.isValid() == false )
         {
             _intactMesh = TComponentHandle<MeshComponent>{ pMesh };
@@ -901,7 +901,7 @@ namespace sw
         }
         if ( uses2DPhysics() )
         {
-            RigidBody2DComponent* pBody = pOwner->getComponent<RigidBody2DComponent>();
+            RigidBody2DComponent* pBody = owner.getComponent<RigidBody2DComponent>();
             if ( pBody != nullptr )
             {
                 const float2 linear    = pBody->getLinearVelocity();
@@ -915,7 +915,7 @@ namespace sw
         }
         else
         {
-            RigidBodyComponent* pBody = pOwner->getComponent<RigidBodyComponent>();
+            RigidBodyComponent* pBody = owner.getComponent<RigidBodyComponent>();
             if ( pBody != nullptr )
             {
                 _intactLinearVelocity  = pBody->getLinearVelocity();
@@ -929,7 +929,7 @@ namespace sw
 
         // 배율이 상태를 시작할 때와 같으면 미리 지은 잎 셰이프를 그대로 쓴다. 남은 잎은 바디를 만들며 짓는다.
         prepareLeafShapes( _objectScale );
-        _renderUnits.create( *pOwner, *_asset, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
+        _renderUnits.create( owner, *_asset, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
         _bFractured = SW_TRUE;
         _bPoseDirty = SW_TRUE;
         return true;
@@ -1316,18 +1316,16 @@ namespace sw
             _listPiecePose[leaf]               = FractureRenderUnits::makeBoneTransform( _asset->_graph._listNode[leaf]._centroid, rotation, offset, scale );
             maxOffset                          = MathUtil::max( maxOffset, offset.getLength() );
         }
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        _renderUnits.writePoses( *pOwner, *_asset, _listPiecePose, maxOffset );
+        GameObject& owner = getOwner();
+        _renderUnits.writePoses( owner, *_asset, _listPiecePose, maxOffset );
     }
 
     void FractureBaseComponent::setBaked( bool bBaked )
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || _asset == nullptr )
+        GameObject& owner = getOwner();
+        if ( _asset == nullptr )
             return;
-        _renderUnits.setBaked( *pOwner, *_asset, _listPiecePose, bBaked );
+        _renderUnits.setBaked( owner, *_asset, _listPiecePose, bBaked );
     }
 
     // --- 질의 -------------------------------------------------------------------------------------------------------------------

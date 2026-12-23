@@ -320,8 +320,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     generation = registry.getMeshChangeGeneration();
 
     // 벽을 지운다 — 벽이 덮던 칸이 꺼지고 남은 큐브는 그대로다.
-    SW_REQUIRE_NOT_NULL( pWall->getOwner() );
-    pObjects->destroyGameObject( pWall->getOwner() );
+    pObjects->destroyGameObject( &pWall->getOwner() );
     pObjects->processDeferredDestruction();
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );

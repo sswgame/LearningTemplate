@@ -43,7 +43,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        PoseRetargetComponent();
+        explicit PoseRetargetComponent( GameObject& owner );
         ~PoseRetargetComponent() override;
 
         void onBeginPlay() override;

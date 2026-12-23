@@ -40,7 +40,7 @@ namespace sw
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
                     return;
-                (void)tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, *pComp->getOwner(), TickBatchCall{ time, item._subTickID, item._interval } );
+                (void)tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(), TickBatchCall{ time, item._subTickID, item._interval } );
             }
 
             /**

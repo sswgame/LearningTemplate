@@ -29,8 +29,8 @@ namespace sw
         };
     } // namespace
 
-    SpotLightComponent::SpotLightComponent()
-        : LocalShadowLightComponent( shaderslot::kLightTypeSpot, SpotLightComponentInternal::kDefaultColor, SpotLightComponentInternal::kDefaultIntensity )
+    SpotLightComponent::SpotLightComponent( GameObject& owner )
+        : LocalShadowLightComponent( owner, shaderslot::kLightTypeSpot, SpotLightComponentInternal::kDefaultColor, SpotLightComponentInternal::kDefaultIntensity )
         , _innerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultInnerCone ) }
         , _outerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultOuterCone ) }
     {

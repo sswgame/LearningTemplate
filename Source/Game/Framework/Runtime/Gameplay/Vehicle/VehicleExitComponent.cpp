@@ -31,7 +31,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        VehicleExitComponent();
+        explicit VehicleExitComponent( GameObject& owner );
         ~VehicleExitComponent() override = default;
 
         /** @brief 버튼 이름의 인덱스를 찾고 PrePhysics 에서 틱합니다. */
@@ -50,8 +50,9 @@ namespace sw
         optional<int32> _exitIndex;
     };
 
-    VehicleExitComponent::VehicleExitComponent()
-        : _exitIndex{}
+    VehicleExitComponent::VehicleExitComponent( GameObject& owner )
+        : Component{ owner }
+        , _exitIndex{}
     {
     }
 
@@ -64,7 +65,7 @@ namespace sw
     void VehicleExitComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const PawnComponent* pPawn        = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn        = getOwner().getComponent<PawnComponent>();
         const bool           bNoExitInput = pPawn == nullptr || pPawn->wasButtonTriggered( _exitIndex ) == false;
         if ( bNoExitInput )
             return;
@@ -74,11 +75,11 @@ namespace sw
 
     void VehicleExitComponent::exitDriver()
     {
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
             return; // 접속한 클라이언트에서는 서버의 탈것이 내린다
-        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( pOwner );
+        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( &owner );
         if ( pSeat == nullptr || pSeat->isFree() )
             return;
         GameObject*    pRider     = pManager->resolveGameObject( pSeat->getOccupant() );

@@ -47,7 +47,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( HubSimulationComponent );
 
-        HubSimulationComponent();
+        explicit HubSimulationComponent( GameObject& owner );
         ~HubSimulationComponent() override = default;
 
         void onBeginPlay() override;

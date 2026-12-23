@@ -10,8 +10,9 @@
 
 namespace sw
 {
-    AudioEmitterComponent::AudioEmitterComponent()
-        : _lastAudioPosition{}
+    AudioEmitterComponent::AudioEmitterComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _lastAudioPosition{}
         , _seenTransformVersion{ 0 }
         , _bPlayOnBeginPlay{ SW_TRUE }
         , _bStopOnEndPlay{ SW_TRUE }

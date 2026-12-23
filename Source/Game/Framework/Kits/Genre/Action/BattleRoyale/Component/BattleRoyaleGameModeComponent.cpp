@@ -43,8 +43,9 @@ namespace sw
         };
     } // namespace
 
-    BattleRoyaleGameModeComponent::BattleRoyaleGameModeComponent()
-        : _pCatalog{}
+    BattleRoyaleGameModeComponent::BattleRoyaleGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pWeaponCatalog{}
         , _pProjectileCatalog{}
         , _pItemCatalog{}
