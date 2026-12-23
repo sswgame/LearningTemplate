@@ -62,11 +62,11 @@ namespace sw::editor
                 BoneTransform      combined{};
                 if ( instance.tryGetOwnTargetBinding( targetIndex, bone, combined ) == false )
                     return false;
-                const span<const float4x4> listModel = unit.getModelSpaceTransforms();
-                const bool                 bOnBone   = bone.has_value() && *bone < listModel.size();
-                const float4x4             boneWorld = bOnBone ? listModel[*bone] * unit.getWorldMatrix() : unit.getWorldMatrix();
-                const RigTargetDef&        def       = instance.getTargetDef( targetIndex );
-                outParentWorld                       = def._offset.toMatrix().inverse() * combined.toMatrix() * boneWorld;
+                const vector<float4x4>& listModel = unit.getModelSpaceTransforms();
+                const bool              bOnBone   = bone.has_value() && *bone < listModel.size();
+                const float4x4          boneWorld = bOnBone ? listModel[*bone] * unit.getWorldMatrix() : unit.getWorldMatrix();
+                const RigTargetDef&     def       = instance.getTargetDef( targetIndex );
+                outParentWorld                    = def._offset.toMatrix().inverse() * combined.toMatrix() * boneWorld;
                 return true;
             }
 

@@ -573,10 +573,9 @@ namespace sw
 
         // 3) 떨어진 조각: 현재 포즈로 스키닝해 정적 메시로 만들고, 그 정점의 볼록 껍질로 강체를 만든다. 포즈는 되돌린 뒤 메시를 다시 만들려고 함께 둔다.
         SeveredPiece piece;
-        piece._region                              = region;
-        const span<const float4x4> listUnitPalette = pUnit->getSkinPalette();
-        piece._listPalette.assign( listUnitPalette.begin(), listUnitPalette.end() );
-        piece._unitWorld = pUnit->getWorldMatrix();
+        piece._region      = region;
+        piece._listPalette = pUnit->getSkinPalette();
+        piece._unitWorld   = pUnit->getWorldMatrix();
         PhysicsShapeDesc3D hull;
         piece._center              = Internal::poseAndCenterPiece( listPieceVertex, listPieceSkin, piece._listPalette, piece._unitWorld, hull );
         piece._listHullPoint       = std::move( hull._listPoint );

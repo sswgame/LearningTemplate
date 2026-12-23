@@ -322,7 +322,7 @@ namespace sw
         return makeSkeletonView( unit, unit.getModelSpaceTransforms() );
     }
 
-    PhysicsSkeletonView RagdollComponent::makeSkeletonView( const SkeletalMeshComponent& unit, span<const float4x4> listModel ) const
+    PhysicsSkeletonView RagdollComponent::makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const
     {
         const vector<int32>& listParent = unit.getSkeleton().getParentIndices();
         PhysicsSkeletonView  view;
@@ -852,8 +852,8 @@ namespace sw
         const bool             bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _phaseTaskLink.findSkeletalMesh() == nullptr;
         if ( bNoRagdollBodies )
             return;
-        const size_t               bodyCount = _ragdoll._listBody.size();
-        const span<const float4x4> listModel = _phaseTaskLink.findSkeletalMesh()->getModelSpaceTransforms();
+        const size_t            bodyCount = _ragdoll._listBody.size();
+        const vector<float4x4>& listModel = _phaseTaskLink.findSkeletalMesh()->getModelSpaceTransforms();
         if ( stepIndex == 0 )
         {
             // 이번 프레임의 포즈가 키네마틱 바디의 목표다. 현재 바디 위치에서 프레임의 스텝 수로 나눠 간다(밀린 동적 바디가 그 속도를 받는다).

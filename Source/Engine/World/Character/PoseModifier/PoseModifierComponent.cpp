@@ -705,9 +705,9 @@ namespace sw
         _pFrameAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         _worldFromModel = skeletalMesh.getWorldMatrix();
         // 바깥 대상이 없는 리그(대부분)는 아래 반복이 역행렬을 읽지 않으므로 풀지 않는다.
-        const float4x4             modelFromWorld = _listExternal.empty() ? float4x4::Identity : _worldFromModel.inverse();
-        const GameObjectManager*   pManager       = findManager();
-        const span<const float4x4> listOwnModel   = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
+        const float4x4           modelFromWorld = _listExternal.empty() ? float4x4::Identity : _worldFromModel.inverse();
+        const GameObjectManager* pManager       = findManager();
+        const vector<float4x4>&  listOwnModel   = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )
         {
             ExternalTarget& external = _listExternal[targetIndex];
@@ -781,9 +781,9 @@ namespace sw
 
     float4x4 PoseModifierComponent::ExternalTarget::computeUnitTargetInModel( const SkeletalMeshComponent& unit ) const
     {
-        const span<const float4x4> listModel = unit.getModelSpaceTransforms();
-        const bool                 bHasBone  = _skeletalMeshBone.has_value() && *_skeletalMeshBone < listModel.size();
-        const float4x4             boneModel = bHasBone ? listModel[*_skeletalMeshBone] : float4x4::Identity;
+        const vector<float4x4>& listModel = unit.getModelSpaceTransforms();
+        const bool              bHasBone  = _skeletalMeshBone.has_value() && *_skeletalMeshBone < listModel.size();
+        const float4x4          boneModel = bHasBone ? listModel[*_skeletalMeshBone] : float4x4::Identity;
         return _socketLocal.toMatrix() * boneModel * _skeletalMeshToModel;
     }
 

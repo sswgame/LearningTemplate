@@ -159,7 +159,7 @@ namespace sw
     public:
         /** @brief @p nextClip 이 있으면 섞기 묶음입니다(@p clip 에서 @p nextClip 으로). */
         AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
-                              shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh, const shared_ptr<AnimationBoneArena>& pBoneArena );
+                              shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh );
         AnimationCrowdBucket( const AnimationCrowdBucket& )            = delete;
         AnimationCrowdBucket& operator=( const AnimationCrowdBucket& ) = delete;
 
@@ -172,13 +172,13 @@ namespace sw
         /** @brief 멤버가 그리는 메시(스킨 원본의 사본)입니다. */
         const shared_ptr<Mesh>& getMesh() const { return _mesh; }
         /** @brief 이 묶음의 스킨 칸입니다 — 멤버가 몇이든 결과 구간 하나 · 팔레트 하나다. */
-        uint32               getSkinSlot() const { return _skinSlot.get(); }
-        AnimationSkinSlotKey getSkinSlotKey() const { return _skinSlot.getKey(); }
-        const Pose&          getLocalPose() const { return _localPose; }
-        span<const float4x4> getModelSpaceTransforms() const { return _listModelSpace.view(); }
-        span<const float4x4> getSkinPalette() const { return _listSkinPalette.view(); }
-        const Skeleton&      getSkeleton() const { return *_skeleton; }
-        const AnimationClip& getClip() const { return *_clip; }
+        uint32                  getSkinSlot() const { return _skinSlot.get(); }
+        AnimationSkinSlotKey    getSkinSlotKey() const { return _skinSlot.getKey(); }
+        const Pose&             getLocalPose() const { return _localPose; }
+        const vector<float4x4>& getModelSpaceTransforms() const { return _listModelSpace; }
+        const vector<float4x4>& getSkinPalette() const { return _listSkinPalette; }
+        const Skeleton&         getSkeleton() const { return *_skeleton; }
+        const AnimationClip&    getClip() const { return *_clip; }
         /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
         float32 computeTime( float64 clock ) const;
         /** @brief 섞기 묶음이면 true 입니다. */
@@ -209,8 +209,8 @@ namespace sw
         Pose                            _localPose;
         Pose                            _nextPose;
         Pose                            _scratchTrackPose;
-        AnimationMatrixArray            _listModelSpace;
-        AnimationMatrixArray            _listSkinPalette;
+        vector<float4x4>                _listModelSpace;
+        vector<float4x4>                _listSkinPalette;
         float64                         _idleStartTime;
         float64                         _variationSpan;   ///< 변형 한 구간의 시간 폭이다(클립 길이 / 구간 수)
         float64                         _blendStartClock; ///< 섞기 묶음이 생긴 군중 시계
@@ -239,8 +239,6 @@ namespace sw
         /** @brief 설정을 정합니다. */
         void                          setSettings( const AnimationCrowdSettings& settings ) { _settings = settings; }
         const AnimationCrowdSettings& getSettings() const { return _settings; }
-        /** @brief 새 묶음의 포즈 · 행렬을 둘 아레나입니다. 정하지 않으면 힙입니다. */
-        void setBoneArena( const shared_ptr<AnimationBoneArena>& pBoneArena ) { _pBoneArena = pBoneArena; }
 
         /** @brief 프레임을 엽니다. 시계를 진행시키고 묶음의 이번 프레임 멤버 수를 비웁니다. */
         void beginFrame( float32 deltaSeconds );
@@ -340,7 +338,6 @@ namespace sw
 
     private:
         AnimationCrowdSettings                                        _settings;
-        shared_ptr<AnimationBoneArena>                                _pBoneArena;
         vector<unique_ptr<AnimationCrowdBucket>>                      _listBucket;
         unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _mapBucket;
         vector<AnimationCrowdBucket*>                                 _listScratchEvaluate;

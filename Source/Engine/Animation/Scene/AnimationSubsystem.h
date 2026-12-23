@@ -713,8 +713,6 @@ namespace sw
         /** @brief 군중(묶음, VAT 캐시, 시계)을 반환합니다. */
         AnimationCrowd&       getCrowd() { return _crowd; }
         const AnimationCrowd& getCrowd() const { return _crowd; }
-        /** @brief 유닛의 포즈 · 모델 공간 · 팔레트를 둘 아레나입니다(`SkeletalMeshComponent` 가 붙을 때 겁니다). */
-        const shared_ptr<AnimationBoneArena>& getBoneArena() const { return _pBoneArena; }
         /** @brief 군중 테이블을 정합니다(테스트, 게임). 정하지 않으면 처음 쓸 때 `EngineDefaultAssets::_animationCrowdSettings` 를 읽습니다. */
         void setCrowdSettings( const AnimationCrowdSettings& settings );
         /** @brief 지난 프레임에 일한 유닛 가운데 군중 방식이 @p mode 인 유닛 수입니다(프로파일 카운터 `GT.Animation.crowd*Units` 와 같은 값, 자동화 감시 값 `Animation.Crowd*Units`). */
@@ -847,7 +845,6 @@ namespace sw
         vector<uint32>                              _listScratchComponentCursor; ///< 성분 구간을 채우는 칸 번호다(재사용)
         GroupSyncScratch                            _groupSyncScratch;           ///< `synchronizeGroups` 의 배열과 맵(재사용)
         AnimationLODSettings                        _lodSettings;
-        shared_ptr<AnimationBoneArena>              _pBoneArena; ///< 이 씬의 유닛 · 군중 묶음의 포즈와 행렬이 놓이는 아레나
         AnimationCrowd                              _crowd;
         vector<unique_ptr<IAnimationFrameHook>>     _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
         GameObjectManager*                          _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)

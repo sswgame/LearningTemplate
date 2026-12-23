@@ -87,7 +87,7 @@ namespace sw
     }
 
     AnimationCrowdBucket::AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
-                                                shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh, const shared_ptr<AnimationBoneArena>& pBoneArena )
+                                                shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh )
         : _key{ key }
         , _skeleton{ std::move( skeleton ) }
         , _clip{ std::move( clip ) }
@@ -109,11 +109,6 @@ namespace sw
         , _visibleMemberCount{ 0 }
         , _referenceCount{ 0 }
     {
-        _localPose.setArena( pBoneArena );
-        _nextPose.setArena( pBoneArena );
-        _scratchTrackPose.setArena( pBoneArena );
-        _listModelSpace.setArena( pBoneArena );
-        _listSkinPalette.setArena( pBoneArena );
         // 오류는 함수가 남겼고 있는 본은 재생한다.
         (void)_clip->makeTrackToBoneMap( *_skeleton, _listTrackToBone );
         if ( _nextClip != nullptr )
@@ -164,7 +159,6 @@ namespace sw
 
     AnimationCrowd::AnimationCrowd()
         : _settings{}
-        , _pBoneArena{}
         , _listBucket{}
         , _mapBucket{}
         , _listScratchEvaluate{}
@@ -291,7 +285,7 @@ namespace sw
         if ( outbCreated == false )
             return found->second;
         // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinSlot).
-        unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh, _pBoneArena );
+        unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh );
         bucket->_variationSpan                  = static_cast<float64>( clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
         bucket->_idleStartTime                  = _clock;
         AnimationCrowdBucket* pBucket           = bucket.get();

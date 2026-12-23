@@ -11,7 +11,7 @@
 namespace sw::editor
 {
     void BodySurfacePick::build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight,
-                                 vector_reference<const MeshSkinVertex> listSkin, span<const float4x4> listPalette, const float4x4& world, BodySurfacePick& outSurface,
+                                 vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface,
                                  vector_reference<const uint8> listVertexMask )
     {
         const bool bSkinned    = listSkin.size() == listVertex.size() && listPalette.empty() == false;
@@ -51,20 +51,19 @@ namespace sw::editor
         }
     }
 
-    void BodySurfacePick::refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, span<const float4x4> listPalette, const float4x4& world,
+    void BodySurfacePick::refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, const vector<float4x4>& listPalette, const float4x4& world,
                                    const vector<uint8>& listVertexMask )
     {
-        const bool bSamePalette = std::equal( _listBuiltPalette.begin(), _listBuiltPalette.end(), listPalette.begin(), listPalette.end() );
-        const bool bSameInput   = _builtContentID.isValid() && _builtContentID == mesh.getContentID() && _builtWorld == world && bSamePalette && _listBuiltMorphWeight == listMorphWeight &&
+        const bool bSameInput = _builtContentID.isValid() && _builtContentID == mesh.getContentID() && _builtWorld == world && _listBuiltPalette == listPalette && _listBuiltMorphWeight == listMorphWeight &&
                                 _listBuiltVertexMask == listVertexMask;
         if ( bSameInput )
             return;
         build( mesh.getCPUView().getVertices(), mesh.getMorphTargets(), listMorphWeight, mesh.getSkinVertices(), listPalette, world, *this, listVertexMask );
-        _listIndex      = mesh.getIndices();
-        _listSection    = mesh.getSections();
-        _builtContentID = mesh.getContentID();
-        _builtWorld     = world;
-        _listBuiltPalette.assign( listPalette.begin(), listPalette.end() );
+        _listIndex            = mesh.getIndices();
+        _listSection          = mesh.getSections();
+        _builtContentID       = mesh.getContentID();
+        _builtWorld           = world;
+        _listBuiltPalette     = listPalette;
         _listBuiltMorphWeight = listMorphWeight;
         _listBuiltVertexMask  = listVertexMask;
     }

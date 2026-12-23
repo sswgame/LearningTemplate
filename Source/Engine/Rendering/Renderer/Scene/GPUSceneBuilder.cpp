@@ -69,7 +69,7 @@ namespace sw
                 float4* pTarget = pRow + entry._firstRow;
                 if ( entry._bDualQuaternion == SW_TRUE )
                 {
-                    for ( const float4x4& matrix : source._palette )
+                    for ( const float4x4& matrix : *source._pPalette )
                     {
                         float3               scale{};
                         const DualQuaternion bone = DualQuaternion::fromMatrix( matrix, scale );
@@ -80,7 +80,7 @@ namespace sw
                 }
                 else
                 {
-                    for ( const float4x4& matrix : source._palette )
+                    for ( const float4x4& matrix : *source._pPalette )
                     {
                         *pTarget++ = matrix.getColumn( 0 );
                         *pTarget++ = matrix.getColumn( 1 );
@@ -110,7 +110,7 @@ namespace sw
             entry._skinSlot        = source._skinSlot;
             entry._lodIndex        = source._lodIndex;
             entry._firstRow        = rowCount;
-            entry._boneCount       = static_cast<uint32>( source._palette.size() );
+            entry._boneCount       = static_cast<uint32>( source._pPalette->size() );
             if ( source._pMorphWeight != nullptr && source._pMorphWeight->empty() == false )
             {
                 entry._firstMorphWeight = weightCount;
@@ -189,7 +189,7 @@ namespace sw
             const uint32 skinSlot = pSkeletalMesh->getSkinSlot();
             if ( skinSlot == AnimationSkinSlot::kNone || skinSlot != pSkeletalMesh->getOwnSkinSlot() )
                 continue;
-            _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), pSkeletalMesh->getSkinPalette(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
+            _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), &pSkeletalMesh->getSkinPalette(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
                                                   pSkeletalMesh->getOwnSkinSlotKey(), pSkeletalMesh->getLODIndex(), pSkeletalMesh->getSkinningMethod() } );
         }
         // 군중 묶음은 묶음 하나가 메시 하나, 결과 구간 하나, 팔레트 하나다(멤버가 몇이든). 가리키는 유닛이 있는 묶음만 그려진다.
@@ -198,7 +198,7 @@ namespace sw
             if ( bucket->getReferenceCount() > 0 && bucket->getMesh() != nullptr )
             {
                 // 멤버마다 단계가 다르다 — 모든 단계. 방식은 열쇠라 멤버가 같다
-                _listSource.push_back( PaletteSource{ bucket->getMesh(), bucket->getSkinPalette(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::invalid_index::kUint32,
+                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getSkinPalette(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::invalid_index::kUint32,
                                                       bucket->getSkinningMethod() } );
             }
         }

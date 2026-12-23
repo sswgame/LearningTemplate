@@ -118,9 +118,9 @@ namespace sw
         }
         const Pose& getLocalPose() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose; }
         /** @brief 모델 공간 본 행렬입니다(단계가 끝날 때마다 다시 구합니다). 묶음과 나누는 중이면 묶음의 것입니다. */
-        span<const float4x4> getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _listModelSpace.view(); }
+        const vector<float4x4>& getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _listModelSpace; }
         /** @brief 스킨 팔레트(메시의 역 바인드 × 모델 공간)입니다. 렌더러가 스냅샷으로 옮깁니다. 묶음과 나누는 중이면 묶음의 것입니다. */
-        span<const float4x4> getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _listSkinPalette.view(); }
+        const vector<float4x4>& getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _listSkinPalette; }
         /** @brief 스키닝 방식(PROPERTY)입니다. 군중 묶음도 같은 방식의 유닛끼리만 나눈다(묶음 열쇠의 일부 — `AnimationCrowdBucketKey`). */
         SkinningMethod getSkinningMethod() const { return _skinningMethod; }
         /** @brief 스키닝 방식을 바꿉니다. 다음 스냅샷부터 적용된다. */
@@ -395,9 +395,9 @@ namespace sw
         PROPERTY( Transient )
         Pose _localPose;
         PROPERTY( Transient )
-        AnimationMatrixArray _listModelSpace;
+        vector<float4x4> _listModelSpace;
         PROPERTY( Transient )
-        AnimationMatrixArray _listSkinPalette;
+        vector<float4x4> _listSkinPalette;
         PROPERTY( Transient )
         vector<TComponentHandle<SkeletalMeshComponent>> _listDependency;
         PROPERTY( Transient )

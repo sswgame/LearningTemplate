@@ -584,32 +584,7 @@ namespace sw
         }
     }
 
-    void GPUPaletteCopyRun::append( float4* pDestination, const float4* pSource, size_t rowCount )
-    {
-        if ( rowCount == 0 )
-            return;
-        const bool bContinues = _rowCount > 0 && pDestination == _pDestination + _rowCount && pSource == _pSource + _rowCount;
-        if ( bContinues )
-        {
-            _rowCount += rowCount;
-            return;
-        }
-        flush();
-        _pDestination = pDestination;
-        _pSource      = pSource;
-        _rowCount     = rowCount;
-    }
-
-    void GPUPaletteCopyRun::flush()
-    {
-        if ( _rowCount == 0 )
-            return;
-        Memory::copy( _pDestination, _pSource, _rowCount * sizeof( float4 ) );
-        _rowCount = 0;
-    }
-
-    void GPUSkinInstanceRow::writePalette( float4* pPalette, uint32 boneCount, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight,
-                                           GPUPaletteCopyRun& run ) const
+    void GPUSkinInstanceRow::writePalette( float4* pPalette, uint32 boneCount, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight ) const
     {
         static_assert( shaderslot::kSkinFrameHeaderFloats == 1u, "프레임 값 머리는 스키닝 방식 하나다" );
         float4* const pBone           = pPalette + static_cast<size_t>( _paletteBase ) * shaderslot::kSkinFloat4PerBone;
@@ -620,7 +595,7 @@ namespace sw
         {
             const size_t listedBoneCount = ( pListRow->size() - pEntry->_firstRow ) / shaderslot::kSkinFloat4PerBone;
             copiedBoneCount              = static_cast<uint32>( MathUtil::min( static_cast<size_t>( MathUtil::min( boneCount, pEntry->_boneCount ) ), listedBoneCount ) );
-            run.append( pBone, pListRow->data() + pEntry->_firstRow, static_cast<size_t>( copiedBoneCount ) * shaderslot::kSkinFloat4PerBone );
+            Memory::copy( pBone, pListRow->data() + pEntry->_firstRow, static_cast<size_t>( copiedBoneCount ) * shaderslot::kSkinFloat4PerBone * sizeof( float4 ) );
         }
         // 팔레트에 없는 본은 단위 변환 — 그 인스턴스의 본 행 방식으로 적는다.
         for ( uint32 boneIndex = copiedBoneCount; boneIndex < boneCount; ++boneIndex )
@@ -894,17 +869,11 @@ namespace sw
             const uint32* const      pSkinSlot     = _listSkinSlot.data();
             const uint32* const      pPaletteIndex = _listScratchPaletteIndex.data();
             // 읽기: 인스턴스 메시 · 칸 · 팔레트. 쓰기: 팔레트 버퍼의 그 인스턴스 본 행 · 프레임 값(인스턴스끼리 겹치지 않는다).
-            // 팔레트 목록과 인스턴스가 같은 차례면 본 행은 긴 구간 하나가 된다 — 워커가 받은 구간 안의 이어지는 인스턴스는 한 번에 옮긴다.
-            const GPUSkinInstanceRow* const pRow = _listSkinRow.data();
-            engine::parallelFor( static_cast<uint32>( _listSkinRow.size() ), ParallelSchedule::byCost(), [&, pPalette, pRow, pSkinMesh, pSkinSlot, pPaletteIndex]( uint32 start, uint32 end )
+            engine::parallelFor( span<GPUSkinInstanceRow>( _listSkinRow ), ParallelSchedule::byCost(), [&, pPalette, pSkinMesh, pSkinSlot, pPaletteIndex]( uint32 skinIndex, GPUSkinInstanceRow& row )
             {
-                GPUPaletteCopyRun run;
-                for ( uint32 skinIndex = start; skinIndex < end; ++skinIndex )
-                {
-                    const uint32          found  = pPaletteIndex[pSkinSlot[skinIndex]];
-                    const GPUSkinPalette* pFound = ( found != kInvalidPoolBase ) ? &listPalette[found] : nullptr;
-                    pRow[skinIndex].writePalette( pPalette, pSkinMesh[skinIndex]->getSkinBoneCount(), pFound, pListRow, pListMorphWeight, run );
-                }
+                const uint32          found  = pPaletteIndex[pSkinSlot[skinIndex]];
+                const GPUSkinPalette* pFound = ( found != kInvalidPoolBase ) ? &listPalette[found] : nullptr;
+                row.writePalette( pPalette, pSkinMesh[skinIndex]->getSkinBoneCount(), pFound, pListRow, pListMorphWeight );
             } );
             const size_t   paletteElementCount = static_cast<size_t>( _skinBoneCount ) * shaderslot::kSkinFloat4PerBone;
             float32* const pFrameValue         = reinterpret_cast<float32*>( pPalette + paletteElementCount );

@@ -49,71 +49,20 @@ namespace sw
         return result;
     }
 
-    void Pose::setArena( const shared_ptr<AnimationBoneArena>& pArena )
-    {
-        if ( _block.getArena() != pArena )
-            reallocate( pArena, _boneCount );
-    }
-
     void Pose::resize( uint32 boneCount )
     {
-        if ( boneCount > _boneCapacity )
-            reallocate( _block.getArena(), boneCount );
-        for ( uint32 index = _boneCount; index < boneCount; ++index )
-        {
-            _pTranslation[index] = float3{};
-            _pRotation[index]    = quaternion::Identity;
-            _pScale[index]       = float3{ 1.0f, 1.0f, 1.0f };
-        }
-        _boneCount = boneCount;
-    }
-
-    void Pose::copyFrom( const Pose& other )
-    {
-        if ( other._boneCount > _boneCapacity )
-            reallocate( _block.getArena(), other._boneCount );
-        _boneCount = other._boneCount;
-        Memory::copy( _pTranslation, other._pTranslation, _boneCount * sizeof( float3 ) );
-        Memory::copy( _pRotation, other._pRotation, _boneCount * sizeof( quaternion ) );
-        Memory::copy( _pScale, other._pScale, _boneCount * sizeof( float3 ) );
-    }
-
-    void Pose::swap( Pose& other ) noexcept
-    {
-        _block.swap( other._block );
-        std::swap( _pTranslation, other._pTranslation );
-        std::swap( _pRotation, other._pRotation );
-        std::swap( _pScale, other._pScale );
-        std::swap( _boneCount, other._boneCount );
-        std::swap( _boneCapacity, other._boneCapacity );
-    }
-
-    void Pose::reallocate( const shared_ptr<AnimationBoneArena>& pArena, uint32 capacity )
-    {
-        static_assert( alignof( quaternion ) <= AnimationBoneArena::kAlignment, "블록 정렬이 quaternion 정렬보다 작습니다" );
-        const size_t       rotationOffset = MathUtil::align( capacity * sizeof( float3 ), AnimationBoneArena::kAlignment );
-        const size_t       scaleOffset    = rotationOffset + capacity * sizeof( quaternion );
-        AnimationBoneBlock block{ pArena, capacity > 0 ? scaleOffset + capacity * sizeof( float3 ) : 0 };
-        float3*            pTranslation = reinterpret_cast<float3*>( block.data() );
-        quaternion*        pRotation    = capacity > 0 ? reinterpret_cast<quaternion*>( block.data() + rotationOffset ) : nullptr;
-        float3*            pScale       = capacity > 0 ? reinterpret_cast<float3*>( block.data() + scaleOffset ) : nullptr;
-        Memory::copy( pTranslation, _pTranslation, _boneCount * sizeof( float3 ) );
-        Memory::copy( pRotation, _pRotation, _boneCount * sizeof( quaternion ) );
-        Memory::copy( pScale, _pScale, _boneCount * sizeof( float3 ) );
-        _block.swap( block );
-        _pTranslation = pTranslation;
-        _pRotation    = pRotation;
-        _pScale       = pScale;
-        _boneCapacity = capacity;
+        _listTranslation.resize( boneCount, float3{} );
+        _listRotation.resize( boneCount, quaternion::Identity );
+        _listScale.resize( boneCount, float3{ 1.0f, 1.0f, 1.0f } );
     }
 
     void Pose::setToIdentity()
     {
-        for ( uint32 index = 0; index < _boneCount; ++index )
+        for ( size_t index = 0; index < _listTranslation.size(); ++index )
         {
-            _pTranslation[index] = float3{};
-            _pRotation[index]    = quaternion::Identity;
-            _pScale[index]       = float3{ 1.0f, 1.0f, 1.0f };
+            _listTranslation[index] = float3{};
+            _listRotation[index]    = quaternion::Identity;
+            _listScale[index]       = float3{ 1.0f, 1.0f, 1.0f };
         }
     }
 
@@ -132,9 +81,9 @@ namespace sw
         BoneTransform transform{};
         if ( boneIndex >= getBoneCount() )
             return transform;
-        transform._translation = _pTranslation[boneIndex];
-        transform._rotation    = _pRotation[boneIndex];
-        transform._scale       = _pScale[boneIndex];
+        transform._translation = _listTranslation[boneIndex];
+        transform._rotation    = _listRotation[boneIndex];
+        transform._scale       = _listScale[boneIndex];
         return transform;
     }
 
@@ -142,9 +91,9 @@ namespace sw
     {
         if ( boneIndex >= getBoneCount() )
             return;
-        _pTranslation[boneIndex] = transform._translation;
-        _pRotation[boneIndex]    = transform._rotation;
-        _pScale[boneIndex]       = transform._scale;
+        _listTranslation[boneIndex] = transform._translation;
+        _listRotation[boneIndex]    = transform._rotation;
+        _listScale[boneIndex]       = transform._scale;
     }
 
     void Pose::blend( const Pose& from, const Pose& to, float32 weight, Pose& outPose )
@@ -158,10 +107,10 @@ namespace sw
         outPose.resize( boneCount );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const float32 boneWeight         = ( pBoneWeight != nullptr ) ? weight * pBoneWeight[boneIndex] : weight;
-            outPose._pTranslation[boneIndex] = float3::lerp( base._pTranslation[boneIndex], layer._pTranslation[boneIndex], boneWeight );
-            outPose._pRotation[boneIndex]    = quaternion::lerp( base._pRotation[boneIndex], layer._pRotation[boneIndex], boneWeight );
-            outPose._pScale[boneIndex]       = float3::lerp( base._pScale[boneIndex], layer._pScale[boneIndex], boneWeight );
+            const float32 boneWeight            = ( pBoneWeight != nullptr ) ? weight * pBoneWeight[boneIndex] : weight;
+            outPose._listTranslation[boneIndex] = float3::lerp( base._listTranslation[boneIndex], layer._listTranslation[boneIndex], boneWeight );
+            outPose._listRotation[boneIndex]    = quaternion::lerp( base._listRotation[boneIndex], layer._listRotation[boneIndex], boneWeight );
+            outPose._listScale[boneIndex]       = float3::lerp( base._listScale[boneIndex], layer._listScale[boneIndex], boneWeight );
         }
     }
 
@@ -192,22 +141,22 @@ namespace sw
             float3           translation{};
             float3           scale{};
             quaternion       rotation{ 0.0f, 0.0f, 0.0f, 0.0f };
-            const quaternion hemisphere = reference._pRotation[boneIndex];
+            const quaternion hemisphere = reference._listRotation[boneIndex];
             for ( uint32 poseIndex = static_cast<uint32>( firstPose ); poseIndex < poseCount; ++poseIndex )
             {
                 const float32 weight = pWeight[poseIndex] * inverseTotal;
                 if ( weight <= 0.0f )
                     continue;
                 const Pose& pose = *ppPose[poseIndex];
-                translation += pose._pTranslation[boneIndex] * weight;
-                scale += pose._pScale[boneIndex] * weight;
+                translation += pose._listTranslation[boneIndex] * weight;
+                scale += pose._listScale[boneIndex] * weight;
                 // 같은 회전의 두 부호(q 와 -q)가 섞여 상쇄되지 않게 첫 포즈 쪽 반구로 맞춘다.
-                const quaternion& sampleRotation = pose._pRotation[boneIndex];
+                const quaternion& sampleRotation = pose._listRotation[boneIndex];
                 rotation += ( hemisphere.dot( sampleRotation ) < 0.0f ) ? sampleRotation * -weight : sampleRotation * weight;
             }
-            outPose._pTranslation[boneIndex] = translation;
-            outPose._pRotation[boneIndex]    = rotation.normalize();
-            outPose._pScale[boneIndex]       = scale;
+            outPose._listTranslation[boneIndex] = translation;
+            outPose._listRotation[boneIndex]    = rotation.normalize();
+            outPose._listScale[boneIndex]       = scale;
         }
     }
 
@@ -217,9 +166,9 @@ namespace sw
         outAdditive.resize( boneCount );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            outAdditive._pTranslation[boneIndex] = pose._pTranslation[boneIndex] - referencePose._pTranslation[boneIndex];
-            outAdditive._pRotation[boneIndex]    = ( referencePose._pRotation[boneIndex].inverse() * pose._pRotation[boneIndex] ).normalize();
-            outAdditive._pScale[boneIndex]       = PoseInternal::computeScaleRatio( pose._pScale[boneIndex], referencePose._pScale[boneIndex] );
+            outAdditive._listTranslation[boneIndex] = pose._listTranslation[boneIndex] - referencePose._listTranslation[boneIndex];
+            outAdditive._listRotation[boneIndex]    = ( referencePose._listRotation[boneIndex].inverse() * pose._listRotation[boneIndex] ).normalize();
+            outAdditive._listScale[boneIndex]       = PoseInternal::computeScaleRatio( pose._listScale[boneIndex], referencePose._listScale[boneIndex] );
         }
     }
 
@@ -231,10 +180,36 @@ namespace sw
             const float32 boneWeight = ( pBoneWeight != nullptr ) ? weight * pBoneWeight[boneIndex] : weight;
             if ( boneWeight <= 0.0f )
                 continue;
-            _pTranslation[boneIndex] = _pTranslation[boneIndex] + additive._pTranslation[boneIndex] * boneWeight;
-            _pRotation[boneIndex]    = ( _pRotation[boneIndex] * PoseInternal::scaleRotation( additive._pRotation[boneIndex], boneWeight ) ).normalize();
-            const float3 scaleRatio  = float3::lerp( float3{ 1.0f, 1.0f, 1.0f }, additive._pScale[boneIndex], boneWeight );
-            _pScale[boneIndex]       = float3::multiply( _pScale[boneIndex], scaleRatio );
+            _listTranslation[boneIndex] = _listTranslation[boneIndex] + additive._listTranslation[boneIndex] * boneWeight;
+            _listRotation[boneIndex]    = ( _listRotation[boneIndex] * PoseInternal::scaleRotation( additive._listRotation[boneIndex], boneWeight ) ).normalize();
+            const float3 scaleRatio     = float3::lerp( float3{ 1.0f, 1.0f, 1.0f }, additive._listScale[boneIndex], boneWeight );
+            _listScale[boneIndex]       = float3::multiply( _listScale[boneIndex], scaleRatio );
+        }
+    }
+
+    void Pose::computeModelSpace( const vector<int32>& listParent, vector<float4x4>& outListModel ) const
+    {
+        const uint32 boneCount = MathUtil::min( getBoneCount(), static_cast<uint32>( listParent.size() ) );
+        outListModel.resize( boneCount );
+        for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+        {
+            const float4x4 local       = float4x4::makeTrs( _listTranslation[boneIndex], _listRotation[boneIndex], _listScale[boneIndex] );
+            const int32    parentIndex = listParent[boneIndex];
+            // 행벡터 규약: 자식의 로컬이 먼저, 부모의 모델 공간이 나중이다.
+            if ( 0 <= parentIndex && static_cast<uint32>( parentIndex ) < boneIndex )
+                outListModel[boneIndex] = local * outListModel[static_cast<uint32>( parentIndex )];
+            else
+                outListModel[boneIndex] = local;
+        }
+    }
+
+    void Pose::computeSkinPalette( const vector<float4x4>& listInverseBind, const vector<float4x4>& listModel, vector<float4x4>& outListPalette )
+    {
+        const uint32 boneCount = MathUtil::min( static_cast<uint32>( listInverseBind.size() ), static_cast<uint32>( listModel.size() ) );
+        outListPalette.resize( boneCount );
+        for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+        {
+            outListPalette[boneIndex] = listInverseBind[boneIndex] * listModel[boneIndex];
         }
     }
 } // namespace sw

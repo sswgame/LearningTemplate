@@ -53,7 +53,7 @@ namespace sw::editor
          * @brief @p mesh 를 지금 포즈로 월드에 옮긴 표면으로 갱신합니다(`build` + 인덱스 · 구간 칸, @p listVertexMask 는 `build` 의 것). 지난 갱신과 입력이 같으면 아무것도 하지 않습니다.
          * @details 스키닝은 정점 수에 비례하는 CPU 일이라, 자세가 멈춘 프레임(윤곽을 켠 채 가만히 있는 대부분의 프레임)에서 건너뛴다. 팔레트 · 가중치 · 마스크는 값으로 견준다(세대 번호가 없다 — 값 비교가 정점 수만큼의 스키닝보다 싸다).
          */
-        void refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, span<const float4x4> listPalette, const float4x4& world,
+        void refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, const vector<float4x4>& listPalette, const float4x4& world,
                       const vector<uint8>& listVertexMask = {} );
 
         /**
@@ -66,7 +66,7 @@ namespace sw::editor
          * @param listVertexMask 비면 모든 정점을, 아니면 0 이 아닌 정점만 월드로 옮깁니다(나머지 `_listPosition` 은 쓰지 않는다).
          */
         static void build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight,
-                           vector_reference<const MeshSkinVertex> listSkin, span<const float4x4> listPalette, const float4x4& world, BodySurfacePick& outSurface,
+                           vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface,
                            vector_reference<const uint8> listVertexMask = {} );
     };
 

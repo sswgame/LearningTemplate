@@ -169,8 +169,8 @@ namespace sw::editor
         SkeletalMeshComponent*     pUnit    = pRagdoll != nullptr ? pRagdoll->getOwner().getComponent<SkeletalMeshComponent>() : nullptr;
         if ( pBody == nullptr || pUnit == nullptr )
             return false;
-        const optional<uint32>     boneIndex = pUnit->getSkeleton().findBoneIndex( pBody->_bone );
-        const span<const float4x4> listModel = pUnit->getModelSpaceTransforms();
+        const optional<uint32>  boneIndex = pUnit->getSkeleton().findBoneIndex( pBody->_bone );
+        const vector<float4x4>& listModel = pUnit->getModelSpaceTransforms();
         if ( boneIndex.has_value() == false || *boneIndex >= listModel.size() )
             return false;
         // 래그돌이 바디를 놓는 식과 같다 — 본의 월드 행렬에서 위치 · 회전만 쓰고 배율은 버린다.
@@ -369,10 +369,10 @@ namespace sw::editor
 
         if ( _bDrawSkeleton == SW_TRUE && pUnit != nullptr )
         {
-            const span<const float4x4> listModel  = pUnit->getModelSpaceTransforms();
-            const vector<int32>&       listParent = pUnit->getSkeleton().getParentIndices();
-            const float4x4             world      = pUnit->getWorldMatrix();
-            const size_t               boneCount  = listModel.size() < listParent.size() ? listModel.size() : listParent.size();
+            const vector<float4x4>& listModel  = pUnit->getModelSpaceTransforms();
+            const vector<int32>&    listParent = pUnit->getSkeleton().getParentIndices();
+            const float4x4          world      = pUnit->getWorldMatrix();
+            const size_t            boneCount  = listModel.size() < listParent.size() ? listModel.size() : listParent.size();
             for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
                 const int32 parentIndex = listParent[boneIndex];

@@ -1337,7 +1337,7 @@ namespace sw
         return listRebind;
     }
 
-    void MeshSkinBinding::skinVertex( span<const float4x4> listMatrix, const MeshSkinVertex& skin, MeshVertex& inoutVertex )
+    void MeshSkinBinding::skinVertex( const vector<float4x4>& listMatrix, const MeshSkinVertex& skin, MeshVertex& inoutVertex )
     {
         const float3 position = inoutVertex.getPosition();
         const float3 normal   = inoutVertex.getNormal();

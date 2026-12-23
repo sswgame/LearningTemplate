@@ -91,7 +91,7 @@ namespace sw
             }
 
             /** @brief 스킨 팔레트(본 행렬)에 NaN · 무한대가 든 첫 본을 한 번 알립니다. 포즈가 유한한데 걸리면 메시의 역 바인드 행렬이 깨진 것이다. */
-            static void reportNonFinitePalette( const SkeletalMeshComponent& component, const AnimationMatrixArray& listPalette )
+            static void reportNonFinitePalette( const SkeletalMeshComponent& component, const vector<float4x4>& listPalette )
             {
                 const size_t firstBone = NanDiagnostic::findFirstNonFinite( listPalette.data(), listPalette.size() );
                 if ( firstBone >= listPalette.size() )
@@ -235,13 +235,6 @@ namespace sw
     {
         MeshComponent::onRegister( manager );
         _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
-        // 생성자에서 힙에 잡은 배열을 씬 아레나로 옮긴다. 블록이 아레나를 붙잡으므로 해제할 때 되돌릴 것은 없다.
-        const shared_ptr<AnimationBoneArena>& pBoneArena = _pAnimationSystem->getBoneArena();
-        _localPose.setArena( pBoneArena );
-        _interpolationFrom.setArena( pBoneArena );
-        _interpolationTarget.setArena( pBoneArena );
-        _listModelSpace.setArena( pBoneArena );
-        _listSkinPalette.setArena( pBoneArena );
         _pAnimationSystem->registerMesh( this );
         _lodRegistration = _pAnimationSystem->registerLODClient( &_lodClient );
         _updatePhase     = _pAnimationSystem->takeUpdatePhase();
@@ -601,8 +594,8 @@ namespace sw
 
     bool SkeletalMeshComponent::findBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const
     {
-        const optional<uint32>     boneIndex      = _skeleton->findBoneIndex( boneName );
-        const span<const float4x4> listModelSpace = getModelSpaceTransforms();
+        const optional<uint32>  boneIndex      = _skeleton->findBoneIndex( boneName );
+        const vector<float4x4>& listModelSpace = getModelSpaceTransforms();
         if ( boneIndex.has_value() == false || *boneIndex >= listModelSpace.size() )
             return false;
         outTransform = listModelSpace[*boneIndex];
