@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -47,6 +48,30 @@ namespace sw
 
         /** @brief 강화 난수의 씨앗에 섞는 값입니다. 작은 씨앗(1)을 그대로 쓰면 xorshift 의 첫 굴림이 0 에 가까워 첫 강화가 늘 성공한다. */
         constexpr uint32 kEnhanceSeedSalt = 0x454E4843u;
+
+        /** @brief 장비가 건 이펙트의 건 길 앞말입니다. 세이브가 건 길째 싣고, 불러온 장비는 이 이름으로 다시 찾아 든다(핸들을 따로 들지 않는다). */
+        constexpr const utf8* kEquipmentSourcePrefix = "equip:";
+        constexpr const utf8* kStatSource            = "equip:stats";
+        /** @brief 능력치 모디파이어를 담는 카탈로그 이펙트입니다. 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다. */
+        constexpr const utf8* kStatEffectID = "GE_EquipmentStats";
+
+        /** @brief 건 길 · 이펙트가 같고 아직 @p listClaimed 가 가져가지 않은 걸린 이펙트입니다. 없으면 nullptr 입니다. */
+        const ActiveGameplayEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
+                                                         const vector<ActiveEffectHandle>& listClaimed )
+        {
+            for ( const unique_ptr<ActiveGameplayEffect>& pEffect : ability.getActiveEffects() )
+            {
+                const bool bSame = pEffect->_bPendingRemove == SW_FALSE && pEffect->_spec._context._sourceName == source && pEffect->_spec._pDef->_id == effectID;
+                if ( bSame && VectorUtil::contains( listClaimed, pEffect->_handle ) == false )
+                    return pEffect.get();
+            }
+            return nullptr;
+        }
+
+        bool isFromEquipment( const ActiveGameplayEffect& effect )
+        {
+            return StringUtil::startsWith( effect._spec._context._sourceName.view(), kEquipmentSourcePrefix );
+        }
     } // namespace
 
     CharacterEquipmentComponent::CharacterEquipmentComponent( GameObject& owner )
@@ -149,13 +174,13 @@ namespace sw
         _bag.emplace( catalog, _bagSlotCount, _bagMaxWeight ); // 범위는 `PROPERTY( Min )` 가 거른다
         _bag->continueRevisionAfter( previousBagRevision );
         _enhanceRandom.setSeed( DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _enhanceSeed ).getValue(), kEnhanceSeedSalt ) ); // 받은 상태가 있으면 아래 `_restore.open` 이 덮는다
-        _bStarted = SW_TRUE;
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
         CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         ExpandedAppearance            spec;
         if ( pAppearance != nullptr && pAppearance->computeSpec( spec ) )
             setCharacterSpec( spec );
         rebuildCharacter( getOwner().getTags() );
+        _bStarted = SW_TRUE;          // 위 `setCharacterSpec` 은 시작 전이라 효과를 맞추지 않는다 — 빈 차림에 맞추면 불러온 장비 효과가 거둬진다
         (void)_restore.open( *this ); // 카탈로그가 선 뒤라야 칸을 id 로 찾는다
         handleEquipmentChanged();
     }
@@ -186,7 +211,7 @@ namespace sw
             return;
         rebuildCharacter( getOwner().getTags() );
         _equipment->settleCharacterChange( *_bag );
-        syncEquipmentEffects(); // 몸 종류가 바뀌면 장비 개정 없이도 세트 효과가 달라진다(외형은 부르는 쪽이 지금 조립한다)
+        setCanEverTick( true ); // 몸 종류가 바뀌면 장비 개정 없이도 세트 효과가 달라진다. 상태를 되돌리는 중에도 올 수 있어 다음 틱에 맞춘다
     }
 
     void CharacterEquipmentComponent::handleTagsChanged( const TagContainer& tags )
@@ -220,33 +245,39 @@ namespace sw
         if ( _bStarted == SW_TRUE && _effectRemovedSubscription.isActive() == false )
             _effectRemovedSubscription = pAbility->registerEffectRemoved( SW_DELEGATE_METHOD( AbilitySystemComponent::EffectDelegate, &CharacterEquipmentComponent::handleEffectRemoved, this ) );
         _bSyncingEffects = SW_TRUE;
-        syncStatEffect( *pAbility );
-        syncWornEffects( *pAbility );
+        vector<ActiveEffectHandle> listKept;
+        syncStatEffect( *pAbility, listKept );
+        syncWornEffects( *pAbility, listKept );
+        // 새 것을 모두 건 뒤에 남는 것을 거둔다 — 먼저 거두면 최대치가 잠깐 내려가 체력이 잘린 채 남는다.
+        vector<ActiveEffectHandle> listStale;
+        for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
+        {
+            const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
+            if ( bEquipment && VectorUtil::contains( listKept, pEffect->_handle ) == false )
+                listStale.push_back( pEffect->_handle );
+        }
+        for ( const ActiveEffectHandle handle : listStale )
+        {
+            (void)pAbility->removeActiveEffect( handle, AbilitySystemComponent::kAllStacks ); // 앞의 해제가 먼저 거뒀으면 없다
+        }
         _bSyncingEffects = SW_FALSE;
     }
 
-    void CharacterEquipmentComponent::syncWornEffects( AbilitySystemComponent& ability )
+    void CharacterEquipmentComponent::syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept )
     {
         vector<EquipmentWornEffect> listDesired;
         if ( _bStarted == SW_TRUE )
             _equipment->collectWornEffects( listDesired );
         const AbilityCatalog* const pCatalog = ability.findCatalog();
-        vector<AppliedEffect>       listNext;
-        listNext.reserve( listDesired.size() );
         for ( const EquipmentWornEffect& desired : listDesired )
         {
-            // 걸려 있는 같은 것은 그대로 둔다 — 다시 걸면 부여한 어빌리티가 끊긴다.
-            AppliedEffect* pKept = nullptr;
-            for ( AppliedEffect& applied : _listAppliedEffect )
+            StringBuilder<constant::buffer::kMax128> text;
+            text.appendFormat( "%#%#", kEquipmentSourcePrefix, desired._source.c_str() );
+            const hashed_string source( text.c_str() );
+            // 걸려 있는 같은 것(불러온 세이브의 것 포함)은 그대로 둔다 — 다시 걸면 두 겹이 되고 부여한 어빌리티가 끊긴다.
+            if ( const ActiveGameplayEffect* const pKept = findUnclaimedEffect( ability, desired._effectID, source, inoutListKept ) )
             {
-                const bool bSameWorn = applied._worn == desired && ability.isActiveEffect( applied._handle );
-                if ( pKept == nullptr && bSameWorn )
-                    pKept = &applied;
-            }
-            if ( pKept != nullptr )
-            {
-                listNext.push_back( *pKept );
-                pKept->_handle = ActiveEffectHandle{}; // 아래에서 거두지 않는다
+                inoutListKept.push_back( pKept->_handle );
                 continue;
             }
             const shared_ptr<const AbilityEffectDef> pDef     = pCatalog != nullptr ? pCatalog->findEffect( desired._effectID ) : nullptr;
@@ -257,24 +288,15 @@ namespace sw
                                  desired._effectID.c_str(), desired._source.c_str() );
                 continue;
             }
-            StringBuilder<constant::buffer::kMax128> source;
-            source.appendFormat( "equip:%#", desired._source.c_str() );
             AbilityEffectSpec spec          = ability.makeOutgoingSpec( pDef );
-            spec._context._bTransientOwner  = SW_TRUE; // 세이브에 싣지 않는다 — 불러온 장비에서 다시 건다
-            spec._context._sourceName       = hashed_string( source.c_str() );
+            spec._context._sourceName       = source;
             const ActiveEffectHandle handle = ability.applyGameplayEffectSpecToSelf( spec );
             if ( handle.isValid() )
-                listNext.push_back( AppliedEffect{ desired, handle } );
+                inoutListKept.push_back( handle );
         }
-        for ( const AppliedEffect& stale : _listAppliedEffect )
-        {
-            if ( stale._handle.isValid() )
-                (void)ability.removeActiveEffect( stale._handle, AbilitySystemComponent::kAllStacks ); // 밖에서 먼저 거뒀으면 없다
-        }
-        _listAppliedEffect = std::move( listNext );
     }
 
-    void CharacterEquipmentComponent::syncStatEffect( AbilitySystemComponent& ability )
+    void CharacterEquipmentComponent::syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept )
     {
         vector<AbilityEffectModifier> listModifier;
         if ( _bStarted == SW_TRUE )
@@ -292,45 +314,60 @@ namespace sw
                 listModifier.push_back( modifier );
             }
         }
-        const bool bActive = ability.isActiveEffect( _statEffectHandle );
-        bool       bSame   = bActive && _pStatEffect->_listModifier.size() == listModifier.size();
-        for ( size_t index = 0; bSame && index < listModifier.size(); ++index )
-        {
-            const AbilityEffectModifier& applied = _pStatEffect->_listModifier[index];
-            bSame                                = applied._attribute == listModifier[index]._attribute && MathUtil::abs( applied._scalableMagnitude._baseValue - listModifier[index]._scalableMagnitude._baseValue ) <= MathUtil::kEpsilon;
-        }
-        if ( bSame )
+        if ( listModifier.empty() )
             return;
-        const ActiveEffectHandle previous = _statEffectHandle;
-        _statEffectHandle                 = ActiveEffectHandle{};
-        _pStatEffect                      = nullptr;
-        if ( listModifier.empty() == false )
+        const hashed_string source( kStatSource );
+        const hashed_string effectID( kStatEffectID );
+        if ( const ActiveGameplayEffect* const pApplied = findUnclaimedEffect( ability, effectID, source, inoutListKept ) )
         {
-            const shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
-            pDef->_id                               = hashed_string( "Equipment.Stats" );
-            pDef->_durationPolicy                   = EffectDurationPolicy::Infinite;
-            pDef->_listModifier                     = std::move( listModifier );
-            _pStatEffect                            = pDef;
-            AbilityEffectSpec spec                  = ability.makeOutgoingSpec( _pStatEffect );
-            spec._context._bTransientOwner          = SW_TRUE;
-            spec._context._sourceName               = hashed_string( "equip:stats" );
-            _statEffectHandle                       = ability.applyGameplayEffectSpecToSelf( spec );
+            bool bSame = pApplied->_listEvaluatedModifier.size() == listModifier.size();
+            for ( size_t index = 0; bSame && index < listModifier.size(); ++index )
+            {
+                const EvaluatedModifier& applied = pApplied->_listEvaluatedModifier[index];
+                bSame                            = applied._attribute == listModifier[index]._attribute && MathUtil::abs( applied._magnitude - listModifier[index]._scalableMagnitude._baseValue ) <= MathUtil::kEpsilon;
+            }
+            if ( bSame )
+            {
+                inoutListKept.push_back( pApplied->_handle );
+                return;
+            }
         }
-        // 새 것을 먼저 건다 — 먼저 거두면 최대치가 잠깐 내려가 체력이 잘린 채 남는다.
-        if ( bActive )
-            (void)ability.removeActiveEffect( previous, AbilitySystemComponent::kAllStacks );
+        const AbilityCatalog* const              pCatalog = ability.findCatalog();
+        const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( effectID ) : nullptr;
+        const bool                               bUsable  = pBase != nullptr && pBase->_durationPolicy == EffectDurationPolicy::Infinite && pBase->_stackingPolicy == EffectStackingPolicy::None;
+        if ( bUsable == false )
+        {
+            SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), kStatEffectID );
+            return;
+        }
+        const shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>( *pBase );
+        pDef->_listModifier                     = std::move( listModifier );
+        AbilityEffectSpec spec                  = ability.makeOutgoingSpec( pDef );
+        spec._context._sourceName               = source;
+        const ActiveEffectHandle handle         = ability.applyGameplayEffectSpecToSelf( spec );
+        if ( handle.isValid() )
+            inoutListKept.push_back( handle );
+    }
+
+    int32 CharacterEquipmentComponent::countAppliedEffects() const
+    {
+        const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
+        if ( pAbility == nullptr )
+            return 0;
+        const hashed_string statSource( kStatSource );
+        int32               count = 0;
+        for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
+        {
+            const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
+            if ( bEquipment && pEffect->_spec._context._sourceName != statSource )
+                ++count;
+        }
+        return count;
     }
 
     void CharacterEquipmentComponent::handleEffectRemoved( const ActiveGameplayEffect& effect )
     {
-        if ( _bSyncingEffects == SW_TRUE )
-            return;
-        bool bFromEquipment = effect._handle == _statEffectHandle;
-        for ( const AppliedEffect& applied : _listAppliedEffect )
-        {
-            bFromEquipment = bFromEquipment || applied._handle == effect._handle;
-        }
-        if ( bFromEquipment )
+        if ( _bSyncingEffects == SW_FALSE && isFromEquipment( effect ) )
             setCanEverTick( true );
     }
 

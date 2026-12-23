@@ -33,7 +33,6 @@ namespace sw
 {
     class AbilitySystemComponent;
     class AppearanceDatabase;
-    struct AbilityEffectDef;
     struct ActiveGameplayEffect;
     struct ExpandedAppearance;
     class PrefabAsset;
@@ -136,7 +135,7 @@ namespace sw
         string describeLastEnhance() const;
         /** @brief 지금 이 장비가 어빌리티 시스템에 걸어 둔 착용 효과 수입니다(능력치 효과는 빼고 센다). */
         FUNCTION( Watch = "Equipment.EffectCount", Tooltip = "Worn effects this equipment keeps applied on the ability system (stat modifiers not counted)" )
-        int32 countAppliedEffects() const { return static_cast<int32>( _listAppliedEffect.size() ); }
+        int32 countAppliedEffects() const;
         /**
          * @brief 명령 입구를 지난 바깥 거래(제작 대기열 · 가게 사기)에 가방을 빌려 줍니다. 시작 전이면 nullptr 입니다.
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
@@ -165,21 +164,14 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
-        /** @brief 장비에서 와 걸려 있는 착용 효과 하나입니다. */
-        struct AppliedEffect
-        {
-            EquipmentWornEffect _worn{};
-            ActiveEffectHandle  _handle{};
-        };
-
         /** @brief 장비가 바뀌었습니다 — 외형을 다시 빌려 주고 효과를 맞춥니다. */
         void handleEquipmentChanged();
         /** @brief 어빌리티 시스템에 걸린 효과를 지금 장비(시작 전 · 끝난 뒤면 없음)에 맞춥니다. 같은 것은 그대로 두고, 새 것을 먼저 건 뒤 남는 것을 거둡니다. */
         void syncEquipmentEffects();
-        /** @brief 착용 효과를 맞춥니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
-        void syncWornEffects( AbilitySystemComponent& ability );
-        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나로 맞춥니다. 값이 같으면 그대로 둡니다. */
-        void syncStatEffect( AbilitySystemComponent& ability );
+        /** @brief 착용 효과를 맞추고 남길 핸들을 @p inoutListKept 에 더합니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
+        void syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
+        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`GE_EquipmentStats`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
+        void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
         /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
         void handleEffectRemoved( const ActiveGameplayEffect& effect );
         /** @brief `Enhance` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
@@ -222,14 +214,8 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bStarted;
         PROPERTY( Transient )
-        uint8 _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
-        PROPERTY( Transient )
-        vector<AppliedEffect> _listAppliedEffect{};
-        PROPERTY( Transient )
-        shared_ptr<const AbilityEffectDef> _pStatEffect{}; ///< 걸려 있는 능력치 모디파이어의 정의(코드에서 만든다)
-        PROPERTY( Transient )
-        ActiveEffectHandle _statEffectHandle{};
-        Subscription       _effectRemovedSubscription;
+        uint8        _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
+        Subscription _effectRemovedSubscription;
         PROPERTY( CustomState )
         DeterministicRandom32 _enhanceRandom{}; ///< 강화 성공 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
         PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )

@@ -111,8 +111,6 @@ namespace sw
     {
         hashed_string _effectID{};
         hashed_string _source{}; ///< 어디서 왔는지 — 슬롯("Head"), 끼운 칸("MainHand/0"), 세트("set:Knight/2")
-
-        bool operator==( const EquipmentWornEffect& other ) const { return _effectID == other._effectID && _source == other._source; }
     };
 } // namespace sw
 
