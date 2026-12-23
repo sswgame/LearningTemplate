@@ -35,7 +35,10 @@ namespace sw
         static int32 recallFollowers( GameObjectManager& manager, const GameObjectHandle& owner );
         /** @brief 주인 곁으로 부릅니다(블랙보드 `Called`). 트리가 거리와 상관없이 주인 곁으로 오게 하고, 닿으면 지웁니다. */
         void recall();
-        /** @brief 저장된 주인을 색인에 심습니다. 주인 칸은 씬 데이터에서만 정해진다(런타임에 바꾸는 길이 없다). */
+        /** @brief 주인을 바꾸고 역색인을 옮깁니다(영입 · 주인 부활). 게임 스레드, 틱 밖에서만 부른다. */
+        void                    setOwnerObject( const GameObjectHandle& owner );
+        const GameObjectHandle& getOwnerObject() const { return _ownerObject; }
+        /** @brief 저장된 주인을 색인에 심습니다. 런타임에는 `setOwnerObject` 로 바꾼다. */
         void onBeginPlay() override;
 
     protected:

@@ -1,0 +1,124 @@
+// CoopActionComponentTest — 자리를 함께 채워야 끝나는 동작, 돕는 쪽의 자리 맡기(nogpu, 에셋 없음).
+#include "pch.h"
+
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopActionComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+SW_TEST_FILE_BEGIN( TestCoopActionComponent )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 자리 둘(원점 · x 3)인 성소와 그 위에 선 폰 둘입니다. */
+    struct CoopRig
+    {
+        static constexpr const utf8* kRoleField   = "_listRole";
+        static constexpr const utf8* kButtonField = "_button";
+
+        GameObjectManager        _manager;
+        CoopActionComponent*     _pAction{ nullptr };
+        GimmickTriggerComponent* _pTrigger{ nullptr };
+        PawnComponent*           _pLead{ nullptr };
+        PawnComponent*           _pHelper{ nullptr };
+
+        CoopRig()
+        {
+            GameObject* pShrine = _manager.createGameObject( hashed_string( "Shrine" ) );
+            pShrine->addComponent<SceneComponent>();
+            _pAction  = pShrine->addComponent<CoopActionComponent>();
+            _pTrigger = pShrine->addComponent<GimmickTriggerComponent>();
+            test::ReflectedFieldRead::write( *_pAction, kRoleField, vector<float3>{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 3.0f, 0.0f, 0.0f } } );
+            test::ReflectedFieldRead::write( *_pAction, kButtonField, hashed_string( "Assist" ) );
+            _pLead   = spawnPawn( "Lead", 0.0f );
+            _pHelper = spawnPawn( "Helper", 3.0f );
+            _manager.beginPlay();
+        }
+
+        PawnComponent* spawnPawn( const utf8* pName, float32 x )
+        {
+            GameObject*     pObject = _manager.createGameObject( hashed_string( pName ) );
+            SceneComponent* pRoot   = pObject->addComponent<SceneComponent>();
+            pRoot->setLocalPosition( float3{ x, 0.0f, 0.0f } );
+            PawnComponent* pPawn = pObject->addComponent<PawnComponent>();
+            pPawn->setButtonNames( { hashed_string( "Assist" ) } );
+            return pPawn;
+        }
+
+        /** @brief @p pawn 이 버튼을 @p frameCount 프레임 누르고 있게 합니다. */
+        void hold( PawnComponent& pawn, int32 frameCount )
+        {
+            ControlIntent intent;
+            intent.setButton( 0, true );
+            IntentTrackControllerComponent* pController = _manager.createGameObject( hashed_string( "Controller" ) )->addComponent<IntentTrackControllerComponent>();
+            pController->play( pawn, vector<ControlIntent>( static_cast<size_t>( frameCount ), intent ), false );
+        }
+
+        void update( int32 frameCount )
+        {
+            for ( int32 frame = 0; frame < frameCount; ++frame )
+            {
+                _manager.update( GameSeconds{ 1.0f / 60.0f } );
+            }
+        }
+    };
+} // namespace
+
+/** @brief [CoopActionComponentTest] 한 자리만 채우면 끝나지 않고, 시작한 쪽이 있을 때만 돕는 폰이 빈 자리를 맡는다 */
+SW_TEST_CASE( CoopActionComponentTest, HelperClaimsTheEmptyRoleOnlyAfterAStart )
+{
+    CoopRig                rig;
+    const GameObjectHandle helper = rig._pHelper->getOwner().getHandle();
+    rig.update( 2 );
+    SW_EXPECT_FALSE( rig._pAction->claimRole( helper ).has_value() );
+
+    rig.hold( *rig._pLead, 120 );
+    rig.update( 90 );
+    SW_EXPECT_EQUAL( 1, rig._pAction->getFilledRoleCount() );
+    SW_EXPECT_FALSE( rig._pAction->isCompleted() );
+    const optional<float3> spot = rig._pAction->claimRole( helper );
+    SW_REQUIRE_TRUE( spot.has_value() );
+    SW_EXPECT_NEAR( 3.0f, spot->_x, 1e-4f );
+}
+
+/** @brief [CoopActionComponentTest] 돕던 폰이 꺼지거나 자리를 내놓으면 다른 폰이 맡는다 */
+SW_TEST_CASE( CoopActionComponentTest, RoleReturnsWhenTheHelperLeaves )
+{
+    CoopRig                rig;
+    GameObject*            pFirst  = rig._manager.createGameObject( hashed_string( "First" ) );
+    const GameObjectHandle first   = pFirst->getHandle();
+    const GameObjectHandle second  = rig._manager.createGameObject( hashed_string( "Second" ) )->getHandle();
+    rig.hold( *rig._pLead, 120 );
+    rig.update( 5 );
+    SW_REQUIRE_TRUE( rig._pAction->claimRole( first ).has_value() );
+    SW_EXPECT_FALSE( rig._pAction->claimRole( second ).has_value() );
+
+    pFirst->setActive( false );
+    rig.update( 1 );
+    SW_EXPECT_TRUE( rig._pAction->claimRole( second ).has_value() );
+
+    rig._pAction->releaseRole( second );
+    SW_EXPECT_TRUE( rig._pAction->claimRole( rig._pHelper->getOwner().getHandle() ).has_value() );
+}
+
+/** @brief [CoopActionComponentTest] 두 자리를 함께 채우고 있으면 끝나고 신호가 들어간다 */
+SW_TEST_CASE( CoopActionComponentTest, CompletesWhenEveryRoleIsHeld )
+{
+    CoopRig rig;
+    rig.hold( *rig._pLead, 120 );
+    rig.hold( *rig._pHelper, 120 );
+    rig.update( 90 );
+    SW_EXPECT_TRUE( rig._pAction->isCompleted() );
+    SW_EXPECT_EQUAL( 1.0f, rig._pTrigger->getSignal() );
+}
+
+SW_TEST_FILE_END()

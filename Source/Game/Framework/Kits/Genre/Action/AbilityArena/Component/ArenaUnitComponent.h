@@ -24,6 +24,8 @@ namespace sw
     class AbilitySystemComponent;
     class ArenaGameModeComponent;
     class GameObjectHandle;
+    class GameObjectManager;
+    class PartyComponent;
     class PawnComponent;
 
     /** @brief 폰 버튼 하나가 누르는 어빌리티 입력 번호입니다(유닛 프리팹의 데이터 — 번호는 *.abilities.xml 의 세트가 어빌리티에 준 `input` 이다). */
@@ -84,6 +86,8 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
     private:
+        /** @brief 플레이어의 편성(디렉터의 플레이어 상태 오브젝트)입니다. 없으면 nullptr 입니다. 틱 뒤에 부른다. */
+        PartyComponent* findParty( GameObjectManager& manager ) const;
         /** @brief 폰 버튼의 발동 · 뗌을 어빌리티 입력 번호의 눌림 · 뗌으로 넘깁니다. */
         void pressAbilityButtons( const PawnComponent& pawn, AbilitySystemComponent& abilitySystem );
         /** @brief 다른 적과 겹친 만큼의 절반을 자기 쪽으로 밀어냅니다(상대도 같은 일을 한다 — 물리 없이, 유닛 수가 적다). 몸 반지름은 탄이 맞는 반지름과 같은 디렉터 값이다. */
