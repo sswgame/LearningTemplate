@@ -24,7 +24,7 @@ namespace
 {
     constexpr int32       kRulesTownSize   = 4;
     constexpr const utf8* kRulesCatalogXML = R"(<CreatureLifeCatalog>
-  <Rules houseObject="house" talkPoints="5" giftPoints="10" likedGiftPoints="30" foodPoints="20" requestPoints="50" randomSeed="7100" blockingObjects="house,tree,rock"/>
+  <Rules houseObject="house" randomSeed="7100" blockingObjects="house,tree,rock"/>
   <Habitat id="grove" name="Grove" capacity="1">
     <Key symbol="T" object="tree"/>
     <Row cells="T"/>
@@ -39,6 +39,18 @@ namespace
   <Item id="berry"/>
 </ItemCatalog>)";
 
+    constexpr const utf8* kRulesFriendshipXML = R"(<ReputationCatalog>
+  <Faction id="creature.sprout"><Activity id="talk" points="5" perDay="1"/><Activity id="gift" points="10" perDay="1"/><Activity id="request" points="50"/></Faction>
+</ReputationCatalog>)";
+
+    /** @brief 마을이 빌리는 평판의 카탈로그입니다(종마다 `talk` · `gift` · `request` 활동이 있어야 마을이 열린다). */
+    struct CreatureTownRulesFriendship
+    {
+        sw::ReputationCatalog _catalog{};
+
+        CreatureTownRulesFriendship() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kRulesFriendshipXML, "CreatureTownRulesTest" ) ); }
+    };
+
     const sw::hashed_string kSprout{ "sprout" };
     const sw::hashed_string kPlant{ "plant" };
     const sw::hashed_string kGiftItem{ "flower" };
@@ -52,12 +64,13 @@ namespace
     /** @brief 마을에 빌려 줄 카탈로그와 공유 상태입니다. */
     struct CreatureTownRulesBase
     {
-        sw::CreatureLifeCatalog _catalog{};
-        sw::ReputationState     _reputation{ sw::ReputationCatalog::getEmpty() };
-        sw::QuestLog            _questLog{ sw::QuestCatalog::getEmpty() };
-        sw::WorldClock          _clock{};
-        sw::ItemCatalog         _items{};
-        sw::Inventory           _yieldBag{ _items, 0 }; ///< 능력이 내는 물건을 받는다(새싹의 능력은 내는 것이 없다)
+        sw::CreatureLifeCatalog     _catalog{};
+        CreatureTownRulesFriendship _friendship{};
+        sw::ReputationState         _reputation{ _friendship._catalog };
+        sw::QuestLog                _questLog{ sw::QuestCatalog::getEmpty() };
+        sw::WorldClock              _clock{};
+        sw::ItemCatalog             _items{};
+        sw::Inventory               _yieldBag{ _items, 0 }; ///< 능력이 내는 물건을 받는다(새싹의 능력은 내는 것이 없다)
 
         CreatureTownRulesBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kRulesCatalogXML, "CreatureTownRulesTest" ) ); }
     };
@@ -130,7 +143,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
 SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
 {
     constexpr const utf8* kYieldCatalogXML = R"(<CreatureLifeCatalog>
-  <Rules houseObject="house" talkPoints="5" giftPoints="10" likedGiftPoints="30" foodPoints="20" requestPoints="50" randomSeed="7100" blockingObjects="house,tree,rock"/>
+  <Rules houseObject="house" randomSeed="7100" blockingObjects="house,tree,rock"/>
   <Habitat id="grove" name="Grove" capacity="1"><Key symbol="T" object="tree"/><Row cells="T"/></Habitat>
   <Species id="sprout" name="Sprout" habitats="grove" chance="1" abilities="plant" requests="berries,more_berries"/>
   <Ability id="plant" uses="2"><Rule from="empty" to="tree" yield="berry"/></Ability>
@@ -138,9 +151,10 @@ SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
 </CreatureLifeCatalog>)";
     sw::CreatureLifeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kYieldCatalogXML, "CreatureTownRulesTest" ) );
-    sw::ReputationState reputation{ sw::ReputationCatalog::getEmpty() };
-    sw::QuestLog        questLog{ sw::QuestCatalog::getEmpty() };
-    sw::WorldClock      clock;
+    const CreatureTownRulesFriendship friendship;
+    sw::ReputationState               reputation{ friendship._catalog };
+    sw::QuestLog                      questLog{ sw::QuestCatalog::getEmpty() };
+    sw::WorldClock                    clock;
     sw::CreatureTown    town = requireTown( catalog, reputation, questLog, clock );
     SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
     SW_REQUIRE_EQUAL( 1, town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
@@ -174,10 +188,10 @@ SW_TEST_CASE_F( CreatureTownRulesTest, GiftTakesOneItemOncePerDay )
 
     SW_REQUIRE_TRUE( _town.giveGift( kSprout, kGiftItem, inventory ) == sw::CreatureInteractResult::Ok );
     SW_EXPECT_EQUAL( 1, inventory.getItemCount( kGiftItem ) );
-    SW_EXPECT_TRUE( _town.giveGift( kSprout, kGiftItem, inventory ) == sw::CreatureInteractResult::AlreadyToday );
+    SW_EXPECT_TRUE( _town.giveGift( kSprout, kGiftItem, inventory ) == sw::CreatureInteractResult::LimitReached );
     SW_EXPECT_EQUAL( 1, inventory.getItemCount( kGiftItem ) ); // 거절된 선물은 빼지 않는다
 
-    // 빌린 평판의 카탈로그에 이 종의 세력이 없으면 호감도 단계도 없다(값을 지어내지 않는다)
+    // 세력에 단계를 적지 않으면 호감도 단계도 없다(값을 지어내지 않는다)
     SW_EXPECT_TRUE( _town.getFriendshipTier( kSprout ).empty() );
     SW_EXPECT_EQUAL( 10, _town.getFriendship( kSprout ) ); // 선물 하나
 }
@@ -245,11 +259,12 @@ namespace
     /** @brief 마을과 빌려 준 평판을 한 판으로 묶습니다. 평판은 마을 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */
     struct CreatureTownRun
     {
-        sw::ReputationState _reputation{ sw::ReputationCatalog::getEmpty() };
-        sw::QuestLog        _questLog{ sw::QuestCatalog::getEmpty() };
-        sw::WorldClock      _clock{};
-        sw::ItemCatalog     _items{};
-        sw::Inventory       _yieldBag{ _items, 0 };
+        CreatureTownRulesFriendship    _friendship{};
+        sw::ReputationState            _reputation{ _friendship._catalog };
+        sw::QuestLog                   _questLog{ sw::QuestCatalog::getEmpty() };
+        sw::WorldClock                 _clock{};
+        sw::ItemCatalog                _items{};
+        sw::Inventory                  _yieldBag{ _items, 0 };
         sw::optional<sw::CreatureTown> _town{}; ///< `setup` 가 연다
 
         SW_DECLARE_STATE_IO_IN_PLACE()

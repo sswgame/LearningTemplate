@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -27,18 +28,6 @@ namespace sw
     class Archive;
     class ValidationContext;
     class XMLNode;
-
-    /** @brief 단계 하나입니다. 값이 `_minValue` 이상이면 이 단계입니다. */
-    REFLECT()
-    struct SW_GAME_API ReputationTier
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY( Name = "min" )
-        int32 _minValue{ 0 }; ///< 적지 않으면 세력의 하한(읽기가 채운 뒤 읽는다) — 세력 범위 안인지는 읽기가 본다
-    };
 } // namespace sw
 
 namespace sw
@@ -58,9 +47,9 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 세력이나 NPC 하나입니다. */
+    /** @brief 세력이나 NPC 하나입니다. 범위 · 단계 · 활동 · 취향 · 감소는 `BondRules` 의 것입니다. */
     REFLECT()
-    struct SW_GAME_API FactionDef
+    struct SW_GAME_API FactionDef : public BondRules
     {
         REFLECT_BODY();
 
@@ -68,16 +57,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         string                 _name{};     ///< 적지 않으면 id
-        vector<ReputationTier> _listTier{}; ///< 낮은 값부터 나열한다(`<Tier>`)
         vector<ReputationLink> _listLink{}; ///< `<Link>`
-        PROPERTY( Name = "min" )
-        int32 _minValue{ -1000 };
-        PROPERTY( Name = "max", Min = "_minValue" )
-        int32 _maxValue{ 1000 };
-        PROPERTY( Name = "start", Min = "_minValue", Max = "_maxValue" )
-        int32 _startValue{ 0 };
-        PROPERTY( Name = "decay", Min = 0 )
-        int32 _dailyDecay{ 0 }; ///< 하루마다 시작값 쪽으로 돌아가는 양. 호감도가 식는다
     };
 } // namespace sw
 
@@ -85,8 +65,9 @@ namespace sw
 {
     /**
      * @class ReputationCatalog
-     * @brief `<ReputationCatalog><Faction id="town" min="-1000" max="1000" start="0" decay="0"><Tier name="Hated" min="-1000"/>
-     *        <Tier name="Neutral" min="-100"/><Link faction="bandits" ratio="-0.5"/></Faction></ReputationCatalog>` 를 읽습니다.
+     * @brief `<ReputationCatalog><Faction id="town" min="-1000" max="1000" start="0" decay="0" dailyCap="0" idleOnly="false">
+     *        <Tier name="Hated" min="-1000"/><Tier name="Neutral" min="-100"/><Activity id="gift" points="10" perDay="1" perWeek="2"/>
+     *        <Taste item="herb_wild" points="30"/><Link faction="bandits" ratio="-0.5"/></Faction></ReputationCatalog>` 를 읽습니다.
      */
     class SW_GAME_API ReputationCatalog : public GameCatalog<FactionDef, XMLCatalog<ReputationCatalog>>
     {
@@ -137,7 +118,7 @@ namespace sw
         PROPERTY()
         hashed_string _factionID{};
         PROPERTY()
-        int32 _value{ 0 };
+        BondValue _bond{};
     };
 
     /**
@@ -150,14 +131,21 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "REPU" };
+        static constexpr FormatDesc kStateFormat{ "REPU", 1 };
 
         /** @brief 카탈로그를 빌려 모두 시작값으로 엽니다. 카탈로그는 이 상태보다 오래 살아야 한다. 단계가 없는 판은 `ReputationCatalog::getEmpty()` 를 준다. */
         explicit ReputationState( const ReputationCatalog& catalog );
         /** @brief 값을 바꾸고 연결된 세력에도 번지게 합니다. 번짐은 한 단계만 일어나므로 서로 연결되어 있어도 반복되지 않습니다. 실제로 바뀐 값을 반환합니다. */
         int32 changeValue( const hashed_string& factionID, int32 delta );
         void  setValue( const hashed_string& factionID, int32 value );
-        /** @brief 하루가 지났을 때 부릅니다. 식는 세력을 시작값 쪽으로 되돌립니다. */
+        /** @brief 세력의 활동(`<Activity>`)을 @p day 에 할 수 있는지 봅니다. 세력이나 활동이 없으면 `UnknownActivity` 입니다. */
+        BondResult canPerform( const hashed_string& factionID, const hashed_string& activityID, int32 day ) const;
+        /**
+         * @brief 활동 한 번을 하고 점수를 `changeValue` 로 더합니다(연결 세력에도 번진다).
+         * @param giftItemID 선물이면 그 아이템(취향 점수), 아니면 빈 이름
+         */
+        BondResult perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const hashed_string& giftItemID = {} );
+        /** @brief 하루가 지났을 때 부릅니다. 식는 세력을 시작값 쪽으로 되돌립니다. `idleOnly` 세력은 그날 활동이 없었을 때만 식습니다. */
         void advanceDay();
 
         int32         getValue( const hashed_string& factionID ) const;
