@@ -66,8 +66,8 @@ namespace sw
         void advance( GameObjectManager& manager );
         /** @brief 여는 영역의 참가자를 고르고(새 세계면 옮긴다) `Open` 으로 바꿉니다. */
         void enter( GameObjectManager& manager, DomainState& domain );
-        /** @brief 죽은 참가자를 빼고, 경계를 넘은 참가자를 되돌리거나 내보냅니다. 시전자가 나갔으면 true 입니다. */
-        [[nodiscard]] bool keepInside( GameObjectManager& manager, const DomainState& domain );
+        /** @brief 죽은 참가자를 빼고, 경계를 넘은 참가자를 되돌리거나 내보냅니다. */
+        void keepInside( GameObjectManager& manager, const DomainState& domain );
         /** @brief 새 세계를 읽었으면 들이고, 읽지 못했으면 영역을 지웁니다. */
         void pollOpening( GameObjectManager& manager, DomainState& domain );
         void close( GameObjectManager& manager, uint32 serial );

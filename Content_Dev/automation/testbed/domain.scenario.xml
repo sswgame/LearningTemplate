@@ -5,6 +5,7 @@
   ② 나갈 수 없는 경계: W 를 눌러도 반경 6 안에 머문다(그 사이 1 초짜리 pulse 가 시간으로 끝난다).
   ③ 중첩: Rival 이 안에서 field 를 열면 깊이 2, 그 안의 선포는 깊이 상한으로 거절된다.
   ④ 종료: 부모를 닫으면 자식부터 접고 참가자가 들기 전 자리로 돌아가며 하위 레벨이 내려간다.
+  ⑤ 이탈: 나갈 수 있는 영역(bubble)은 시전자가 경계를 넘으면 돌려보내고 닫힌다.
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/automation/testbed/domain.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.domain" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -47,6 +48,17 @@
 	<WaitUntil watch="Object.Z" target="Player" near="0" tolerance="0.5" timeoutFrames="10"/>
 	<Expect watch="Object.Z" target="Rival" near="0" tolerance="0.3"/>
 	<Expect watch="Object.X" target="Rival" near="2" tolerance="0.3"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
+
+	<!-- ⑤ 나갈 수 있는 경계: 시전자가 넘으면 들기 전 자리로 돌아가고 영역이 닫힌다 -->
+	<DevCommand line="domain.declare DomainDirector Player bubble"/>
+	<WaitUntil watch="Domain.OpenCount" target="DomainDirector" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Object.Z" target="Player" near="500" tolerance="1" timeoutFrames="10"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Domain.OpenCount" target="DomainDirector" equals="0" timeoutFrames="300"/>
+	<Release slot="Key.W"/>
+	<Expect watch="Object.Z" target="Player" near="0" tolerance="1.5"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

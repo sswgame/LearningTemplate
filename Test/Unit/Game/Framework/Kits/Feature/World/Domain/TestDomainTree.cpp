@@ -106,6 +106,26 @@ SW_TEST_CASE( DomainTreeTest, ObjectsBelongToOneWorldAndChildrenCloseFirst )
     SW_EXPECT_EQUAL( 0u, tree.findHolder( hero ) );
 }
 
+SW_TEST_CASE( DomainTreeTest, CasterLeavingItsDomainIsDetected )
+{
+    DomainTree             tree;
+    const GameObjectHandle hero  = DomainTreeFixture::makeHandle( 1 );
+    const GameObjectHandle other = DomainTreeFixture::makeHandle( 2 );
+    const uint32           outer= DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "outer", DomainMode::InPlace ), hero );
+    const uint32           inner = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "inner", DomainMode::InPlace ), hero );
+    SW_REQUIRE_TRUE( tree.isCasterInside( outer ) && tree.isCasterInside( inner ) );
+
+    tree.removeMember( outer, hero ); // 부모 경계를 넘어 나갔다
+    SW_EXPECT_FALSE( tree.isCasterInside( outer ) );
+    SW_EXPECT_FALSE( tree.isCasterInside( inner ) );
+
+    const uint32 weak   = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "weak", DomainMode::InPlace, 0 ), other );
+    const uint32 strong = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "strong", DomainMode::InPlace, 1 ), hero );
+    SW_REQUIRE_TRUE( tree.canClaim( strong, other ) );
+    tree.claim( strong, other, float3{ 0.0f, 0.0f, 0.0f } );
+    SW_EXPECT_FALSE( tree.isCasterInside( weak ) ); // 시전자가 더 높은 우선순위에 끌려갔다
+}
+
 SW_TEST_CASE( DomainTreeTest, CatalogRejectsNewWorldWithoutScene )
 {
     DomainCatalog catalog;

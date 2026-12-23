@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -51,7 +52,7 @@ namespace sw
         PROPERTY()
         TagID _participantTag{}; ///< 반경 안에서 이 태그를 가진 것이 참가자다(시전자는 늘 참가자)
         PROPERTY()
-        string _scene{}; ///< 새 세계의 씬 에셋 id(`NewWorld` 만)
+        DataPath _scene; ///< 새 세계의 씬 에셋 id(`NewWorld` 만)
         PROPERTY()
         bool _bExitAllowed{ false }; ///< 경계를 넘어 스스로 나갈 수 있다
     };

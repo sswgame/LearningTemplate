@@ -28,7 +28,7 @@ namespace sw
                 context.addError( "DomainCatalog.EntryInvalid", "domain '%#' needs a radius above 0", def._id.c_str() );
                 bAllValid = false;
             }
-            if ( def._mode == DomainMode::NewWorld && def._scene.empty() )
+            if ( def._mode == DomainMode::NewWorld && def._scene.isSet() == false )
             {
                 context.addError( "DomainCatalog.EntryInvalid", "domain '%#' opens a new world but names no scene", def._id.c_str() );
                 bAllValid = false;

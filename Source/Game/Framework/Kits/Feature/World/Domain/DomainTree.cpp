@@ -156,6 +156,12 @@ namespace sw
         return found;
     }
 
+    bool DomainTree::isCasterInside( uint32 serial ) const
+    {
+        const DomainState* const pDomain = find( serial );
+        return pDomain != nullptr && VectorUtil::containsBy<&DomainMember::_object>( pDomain->_listMember, pDomain->_caster );
+    }
+
     int32 DomainTree::computeDepth( uint32 serial ) const
     {
         int32 depth = 0;

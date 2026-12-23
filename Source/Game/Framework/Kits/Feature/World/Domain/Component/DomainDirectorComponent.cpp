@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Domain/Component/DomainDirectorComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -51,7 +52,7 @@ namespace sw
 
     bool DomainDirectorComponent::declareDomain( const GameObject& caster, const hashed_string& defID )
     {
-        GameObjectManager* const pManager = getOwner().getManager();
+        GameObjectManager* const pManager = findMutableManager();
         const DomainDef* const   pDef     = _pCatalog != nullptr ? _pCatalog->findEntry( defID ) : nullptr;
         if ( pManager == nullptr || pDef == nullptr )
         {
@@ -68,7 +69,7 @@ namespace sw
         if ( domain._mode == DomainMode::InPlace )
         {
             enter( *pManager, domain );
-            return true;
+            return _tree.find( *opened ) != nullptr;
         }
 
         Scene* const                           pScene = game::findActiveScene();
@@ -78,7 +79,7 @@ namespace sw
         placement._position = _worldOrigin + float3{ static_cast<float32>( domain._slot ) * _worldSpacing, 0.0f, 0.0f };
         domain._center      = placement._position;
         const bool bAdded   = pScene != nullptr && pScene->getObjectManager() == pManager &&
-                            pManager->getSubsystem<SceneSubLevelSubsystem>().addSubLevel( *pScene, name.c_str(), pDef->_scene, placement );
+                            pManager->getSubsystem<SceneSubLevelSubsystem>().addSubLevel( *pScene, name.c_str(), pDef->_scene.get(), placement );
         if ( bAdded == false )
             _tree.erase( *opened ); // 까닭은 하위 레벨 서비스가 남겼다
         return bAdded;
@@ -86,21 +87,21 @@ namespace sw
 
     void DomainDirectorComponent::closeDomain( uint32 serial )
     {
-        GameObjectManager* const pManager = getOwner().getManager();
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             close( *pManager, serial );
     }
 
     bool DomainDirectorComponent::declareByName( const hashed_string& casterName, const hashed_string& domainID )
     {
-        GameObjectManager* const pManager = getOwner().getManager();
+        GameObjectManager* const pManager = findMutableManager();
         const GameObject* const  pCaster  = pManager != nullptr ? pManager->findGameObjectByName( casterName ) : nullptr;
         return pCaster != nullptr && declareDomain( *pCaster, domainID );
     }
 
     bool DomainDirectorComponent::closeByName( const hashed_string& casterName )
     {
-        GameObjectManager* const pManager = getOwner().getManager();
+        GameObjectManager* const pManager = findMutableManager();
         const GameObject* const  pCaster  = pManager != nullptr ? pManager->findGameObjectByName( casterName ) : nullptr;
         const uint32             serial   = pCaster != nullptr ? _tree.findByCaster( pCaster->getHandle() ) : 0;
         if ( serial == 0 )
@@ -153,7 +154,11 @@ namespace sw
                 continue;
             }
             const bool bTimeUp = pDomain->_bTimed && pDomain->_remaining.update( GameSeconds{ _pendingDelta } );
-            if ( bTimeUp || keepInside( manager, *pDomain ) )
+            if ( bTimeUp == false )
+                keepInside( manager, *pDomain );
+            // 시전자가 경계를 넘어 나갔거나, 부모에서 나갔거나, 더 높은 우선순위에 끌려갔으면 닫는다
+            const bool bCasterInside = _tree.isCasterInside( serial );
+            if ( bTimeUp || bCasterInside == false )
                 close( manager, serial );
         }
     }
@@ -180,7 +185,10 @@ namespace sw
         const DomainDef* const pDef    = _pCatalog != nullptr ? _pCatalog->findEntry( domain._defID ) : nullptr;
         GameObject* const      pCaster = manager.resolveGameObject( domain._caster );
         const SceneComponent*  pOrigin = pCaster != nullptr ? pCaster->getPrimarySceneComponent() : nullptr;
-        if ( pDef == nullptr || pOrigin == nullptr )
+        // 새 세계를 여는 동안 시전자가 선포한 영역을 벗어났으면 아무도 옮기지 않고 거둔다
+        const bool bCasterMoved = _tree.findHolder( domain._caster ) != domain._parentSerial;
+        const bool bMissing     = pDef == nullptr || pOrigin == nullptr;
+        if ( bMissing || bCasterMoved )
         {
             close( manager, domain._serial );
             return;
@@ -208,19 +216,22 @@ namespace sw
             if ( bCandidate == false || _tree.canClaim( domain._serial, pObject->getHandle() ) == false )
                 continue;
             _tree.claim( domain._serial, pObject->getHandle(), position );
-            if ( domain._mode == DomainMode::NewWorld )
-                moveTo( manager, *pObject, domain._center + ( position - castPosition ) );
+            if ( domain._mode != DomainMode::NewWorld )
+                continue;
+            // shortcut: 시전자보다 낮은 참가자는 시전자 높이에 놓는다(새 세계 바닥 밑 방지). 높이차가 있는 장소를 세계로 쓰면 지면 투사로 바꾼다
+            float3 offset = position - castPosition;
+            offset._y     = MathUtil::max( offset._y, 0.0f );
+            moveTo( manager, *pObject, domain._center + offset );
         }
         domain._phase = DomainPhase::Open;
     }
 
-    bool DomainDirectorComponent::keepInside( GameObjectManager& manager, const DomainState& domain )
+    void DomainDirectorComponent::keepInside( GameObjectManager& manager, const DomainState& domain )
     {
         const uint32               serial        = domain._serial;
         const uint32               world         = _tree.findWorldOfDomain( serial );
         const float32              radiusSquared = domain._radius * domain._radius;
         const vector<DomainMember> listMember    = domain._listMember; // 빼기가 목록을 바꾼다
-        bool                       bCasterLeft   = false;
         for ( const DomainMember& member : listMember )
         {
             GameObject* const pObject = manager.resolveGameObject( member._object );
@@ -239,7 +250,6 @@ namespace sw
             {
                 if ( domain._mode == DomainMode::NewWorld )
                     moveTo( manager, *pObject, member._returnPosition );
-                bCasterLeft = bCasterLeft || member._object == domain._caster;
                 _tree.removeMember( serial, member._object );
                 continue;
             }
@@ -248,7 +258,6 @@ namespace sw
             inside._y            = position._y;
             moveTo( manager, *pObject, inside );
         }
-        return bCasterLeft;
     }
 
     void DomainDirectorComponent::close( GameObjectManager& manager, uint32 serial )

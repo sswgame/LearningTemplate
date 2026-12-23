@@ -113,6 +113,8 @@ namespace sw
         uint32 findWorldOfDomain( uint32 serial ) const;
         /** @brief @p caster 가 연 가장 깊은 영역입니다(없으면 0). */
         uint32 findByCaster( GameObjectHandle caster ) const;
+        /** @brief 영역 @p serial 의 시전자가 그 영역의 참가자면 true 입니다. 열린 영역이 이것을 잃으면 닫습니다. */
+        bool isCasterInside( uint32 serial ) const;
         /** @brief 바탕에서부터의 깊이입니다(바탕 0, 첫 영역 1). */
         int32 computeDepth( uint32 serial ) const;
 
