@@ -18,6 +18,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -32,6 +33,7 @@ namespace sw
 
     class Component;
     class GameObject;
+    struct ObjectIDRemap;
 
     namespace ComponentStateCodecTraits
     {
@@ -83,7 +85,7 @@ namespace sw
         const utf8* _pTypeName;
         const TypeInfo* ( *_pGetType )();                                   ///< 정적 초기화 순서를 피하려고 쓸 때 묻는다
         bool ( *_pWrite )( Component& component, vector<uint8>& outBytes ); ///< 쓰지 못하면(길이 한도) 빈 바이트와 false 다. 실을 상태가 없는 빈 바이트와 true 와 다르다
-        void ( *_pRestore )( Component& component, vector<uint8>&& bytes );
+        void ( *_pRestore )( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap );
 
         // ---- 정적 등록(`ComponentStateCodecRegistrar`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
         // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`subscribe`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
@@ -111,15 +113,16 @@ namespace sw
          * @details 바로 읽는 컴포넌트마다 같은 읽기 · 경고를 두지 않으려고 코덱이 맡는다. 테스트도 이 입구로 되돌린다.
          */
         template <typename TComponent>
-        static void restoreComponent( TComponent& component, vector<uint8>&& bytes )
+        static void restoreComponent( TComponent& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap = {} )
         {
             if constexpr ( ComponentStateCodecTraits::IsDeferred<TComponent>::value )
             {
-                component.getDeferredStateRestore().receive( component, std::move( bytes ) );
+                component.getDeferredStateRestore().receive( component, std::move( bytes ), pRemap );
             }
             else
             {
-                Archive    archive( bytes.data(), bytes.size() );
+                Archive archive( bytes.data(), bytes.size() );
+                archive.setObjectIDRemap( pRemap.get() );
                 const bool bRestored = component.readState( archive );
                 finishRestore( component, bRestored );
             }
@@ -145,8 +148,9 @@ namespace sw
          * @brief 떠 둔 상태를 다시 지은 @p object 의 컴포넌트에 돌려줍니다(등록을 마친 뒤 — 시작 전이면 늦은 적용을 선언한 컴포넌트가 들고 있다가 열 때 적용한다).
          * @details 컴포넌트가 없거나(데이터가 바뀌었다) 코덱이 내려갔으면 그 상태를 경고하고 버린다. 바이트가 깨졌으면 오류를 남기고 남은 상태를 버린다.
          *          파생 몸의 상태는 주인 컴포넌트의 상태보다 먼저 매니저에 둔다(`GameObjectManager::restoreDerivedStates`). 주인이 상태를 받으며 바로 다시 세워도 짝지어진다.
+         *          @p pRemap 은 바이트에 raw 로 실린 오브젝트 id(`StateIO::objectID`)를 지금 id 로 옮기는 표입니다. 늦게 적용하는 컴포넌트는 바이트와 함께 쥔다.
          */
-        static void restoreObject( GameObject& object, const vector<uint8>& bytes );
+        static void restoreObject( GameObject& object, const vector<uint8>& bytes, const shared_ptr<const ObjectIDRemap>& pRemap = {} );
         /**
          * @brief 떠 둔 상태 @p bytes 가운데 지금 상태 @p current(`captureObject`)와 바이트가 다르거나 지금 쪽에 없는 컴포넌트 기록만 @p object 에 다시 입힙니다. 파생 몸 기록은 다시 두지 않습니다.
          * @details 되살린 파생 몸이 시작(onBeginPlay)하며 스폰 초기화로 바꾼 칸을 읽은 상태로 돌려놓는 데 쓴다(`GameObjectManager::dispatchPendingBeginPlay`).
@@ -178,9 +182,9 @@ namespace sw
             return StateIO::writeBytes( typed, outBytes ); // 상태 값 0 바이트(성공)와 한도를 넘은 실패를 반환값이 가른다
         }
         template <typename TComponent>
-        static void readState( Component& component, vector<uint8>&& bytes )
+        static void readState( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap )
         {
-            restoreComponent( static_cast<TComponent&>( component ), std::move( bytes ) );
+            restoreComponent( static_cast<TComponent&>( component ), std::move( bytes ), pRemap );
         }
     };
 

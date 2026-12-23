@@ -30,7 +30,7 @@ namespace
             outBytes.clear();
             return true;
         }
-        static void                restore( Component& /*component*/, vector<uint8>&& /*bytes*/ ) {}
+        static void                restore( Component& /*component*/, vector<uint8>&& /*bytes*/, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) {}
         static ComponentStateCodec makeCodec() { return ComponentStateCodec{ kProbeName, &SceneComponent::StaticType, &write, &restore }; }
 
         /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
@@ -46,7 +46,7 @@ namespace
             outBytes.assign( 1, static_cast<uint8>( static_cast<HandleTargetTestComponent&>( component )._value ) );
             return true;
         }
-        static void restoreValue( Component& component, vector<uint8>&& bytes )
+        static void restoreValue( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ )
         {
             if ( bytes.empty() == false )
                 static_cast<HandleTargetTestComponent&>( component )._value = bytes[0];
@@ -58,7 +58,7 @@ namespace
             outBytes.assign( 1, static_cast<uint8>( static_cast<SpawnInitTestComponent&>( component )._value ) );
             return true;
         }
-        static void restoreSpawnValue( Component& component, vector<uint8>&& bytes )
+        static void restoreSpawnValue( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ )
         {
             if ( bytes.empty() == false )
                 static_cast<SpawnInitTestComponent&>( component )._value = bytes[0];

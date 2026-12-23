@@ -42,6 +42,7 @@ namespace sw
     public:
         DeferredStateRestore()
             : _heldBytes{}
+            , _pHeldRemap{}
             , _bOpen{ SW_FALSE }
             , _bFreshGame{ SW_FALSE }
             , _reserved{ 0 }
@@ -77,15 +78,17 @@ namespace sw
         void reset()
         {
             _heldBytes.clear();
+            _pHeldRemap.reset();
             _bOpen      = SW_FALSE;
             _bFreshGame = SW_FALSE;
         }
 
         /** @brief 복원 바이트를 받습니다. 열리기 전이면 들고 있다가 `open` 에서, 열린 뒤면 바로 적용합니다. `ComponentStateCodec` 이 부릅니다. */
         template <typename TComponent>
-        void receive( TComponent& component, vector<uint8>&& bytes )
+        void receive( TComponent& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap = {} )
         {
-            _heldBytes = std::move( bytes );
+            _heldBytes  = std::move( bytes );
+            _pHeldRemap = pRemap;
             if ( _bOpen == SW_TRUE && apply( component ) )
                 _bFreshGame = SW_FALSE;
         }
@@ -129,6 +132,7 @@ namespace sw
         {
             if ( io.isReading() || _bOpen == SW_TRUE )
                 return false;
+            // shortcut: 열기 전에 다시 뜨면 옮기기 전의 id 가 그대로 실린다. 복원 루프의 BeginPlay 가 열므로 창은 한 프레임 안이다. 열기를 더 늦추는 컴포넌트가 생기면 뜰 때 옮긴다.
             if ( _heldBytes.empty() == false )
                 io.getArchive().writeBytes( _heldBytes.data(), _heldBytes.size() );
             return true;
@@ -139,9 +143,11 @@ namespace sw
         template <typename TComponent>
         [[nodiscard]] bool apply( TComponent& component )
         {
-            const vector<uint8> bytes = std::move( _heldBytes );
+            const vector<uint8>                   bytes  = std::move( _heldBytes );
+            const shared_ptr<const ObjectIDRemap> pRemap = std::move( _pHeldRemap );
             _heldBytes.clear();
-            Archive    archive( bytes.data(), bytes.size() );
+            Archive archive( bytes.data(), bytes.size() );
+            archive.setObjectIDRemap( pRemap.get() );
             const bool bRestored = component.readState( archive );
             ComponentStateCodec::finishRestore( component, bRestored ); // 바로 읽기와 같은 마침(경고 · onStateApplied)
             return bRestored;
@@ -150,10 +156,11 @@ namespace sw
         SW_API static void reportRebind( const Component& component, bool bRebound );
 
     private:
-        vector<uint8>          _heldBytes; ///< 열리기 전에 받은 복원 바이트
-        uint8                  _bOpen      : 1;
-        uint8                  _bFreshGame : 1;
-        [[maybe_unused]] uint8 _reserved   : 6;
+        vector<uint8>                   _heldBytes;  ///< 열리기 전에 받은 복원 바이트
+        shared_ptr<const ObjectIDRemap> _pHeldRemap; ///< 그 바이트의 오브젝트 id 를 옮길 표(없으면 옮기지 않는다)
+        uint8                           _bOpen      : 1;
+        uint8                           _bFreshGame : 1;
+        [[maybe_unused]] uint8          _reserved   : 6;
     };
 } // namespace sw
 

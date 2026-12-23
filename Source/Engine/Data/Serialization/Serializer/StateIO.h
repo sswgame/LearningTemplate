@@ -162,6 +162,13 @@ namespace sw
             else
                 *_pArchive << static_cast<const T&>( inoutValue );
         }
+        /**
+         * @brief 게임 오브젝트 id 입니다. 바이트는 `value` 와 같고, 읽을 때 아카이브의 표(`Archive::setObjectIDRemap`)로 지금 id 로 옮깁니다.
+         * @details 다른 실행의 세이브는 id 를 새로 매긴다. 오브젝트 id 를 `value` 로 실으면 남의 오브젝트를 가리킨다.
+         */
+        void objectID( uint64& inoutObjectID );
+        /** @brief 이미 읽은 id 를 옮깁니다. id 인지가 뒤 칸에 달린 자리(`CaptureSeat::_key`)가 다 읽은 뒤에 부릅니다. 쓰기에서는 아무것도 하지 않습니다. */
+        void remapObjectID( uint64& inoutObjectID ) const;
         /** @brief 이름입니다. 길이가 붙은 글자로 놓입니다. */
         void value( hashed_string& inoutName );
         /** @brief 태그입니다(`declaredName`). */

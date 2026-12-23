@@ -69,7 +69,7 @@ namespace
             outBytes.clear();
             return false;
         }
-        static void restoreNothing( Component& /*component*/, vector<uint8>&& /*bytes*/ ) {}
+        static void restoreNothing( Component& /*component*/, vector<uint8>&& /*bytes*/, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) {}
 
         static string instanceAttribute( const utf8* pFile )
         {

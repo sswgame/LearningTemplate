@@ -13,6 +13,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
@@ -96,7 +97,7 @@ namespace
             outBytes.assign( 1, makeOwnerByte( component ) );
             return true;
         }
-        static void  restore( sw::Component& component, sw::vector<uint8>&& bytes )
+        static void  restore( sw::Component& component, sw::vector<uint8>&& bytes, const sw::shared_ptr<const sw::ObjectIDRemap>& /*pRemap*/ )
         {
             s_listRestoredPair.push_back( makeOwnerByte( component ) );
             s_listRestoredPair.push_back( bytes.size() == 1 ? bytes[0] : uint8{ 0 } );
@@ -106,6 +107,35 @@ namespace
         {
             outBytes.clear();
             return false;
+        }
+    };
+
+    /** @brief 오브젝트 id 둘(주인, 씬에 없는 번호)을 상태 바이트에 싣는 `SceneComponent` 코덱의 함수들입니다. */
+    struct ObjectIDState
+    {
+        static constexpr uint64 kUnknownID = 0x7fff0000u;
+
+        static inline uint64 s_restoredOwnerID{ 0 };
+        static inline uint64 s_restoredUnknownID{ 0 };
+
+        static bool write( sw::Component& component, sw::vector<uint8>& outBytes )
+        {
+            sw::Archive archive;
+            sw::StateIO io( archive );
+            uint64      ownerID   = component.getOwner().getObjectID();
+            uint64      unknownID = kUnknownID;
+            io.objectID( ownerID );
+            io.objectID( unknownID );
+            archive.writeData( outBytes );
+            return archive.isOk();
+        }
+        static void restore( sw::Component& /*component*/, sw::vector<uint8>&& bytes, const sw::shared_ptr<const sw::ObjectIDRemap>& pRemap )
+        {
+            sw::Archive archive( bytes.data(), bytes.size() );
+            archive.setObjectIDRemap( pRemap.get() );
+            sw::StateIO io( archive );
+            io.objectID( s_restoredOwnerID );
+            io.objectID( s_restoredUnknownID );
         }
     };
 } // namespace
@@ -309,6 +339,42 @@ SW_TEST_CASE( GameStateSnapshotTest, ReadReportsObjectIDMap )
     const uint64 liveID = mapObjectID[savedID];
     SW_EXPECT_TRUE( liveID != savedID ); // 번호 공간은 되돌아가지 않는다(`ObjectIDAllocatorSubsystem`) — 새 id 다
     SW_EXPECT_NOT_NULL( pManager->findGameObjectByID( liveID ) );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 컴포넌트 상태 바이트에 실린 오브젝트 id 는 지금 id 로 옮겨 읽는다. 다른 실행의 세이브는 짝이 없는 id 를 0 으로 버린다
+ * @details 변이: 표를 넘기지 않으면 다른 실행에서 찍을 때 id 가 그대로 읽혀 블랙보드 · 박힌 탄 · 붙잡은 바디가 남의 오브젝트를 가리킨다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, ComponentStateObjectIDsFollowTheNewIDs )
+{
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    const ComponentStateCodec   codec{ "SceneComponent", &SceneComponent::StaticType, &ObjectIDState::write, &ObjectIDState::restore };
+    const Subscription          registration = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    GameStateSnapshot        snapshot;
+    GameObjectManager* const pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    GameObject* const pMarker = pManager->findGameObjectByName( hashed_string( "Marker" ) );
+    SW_REQUIRE_NOT_NULL( pMarker );
+    SW_REQUIRE_NOT_NULL( pMarker->addComponent<SceneComponent>() );
+    pManager->mergePendingAdds();
+    const uint64        savedID = pMarker->getObjectID();
+    const vector<uint8> bytes   = captureEmptyEnvelope( snapshot );
+
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
+    SW_EXPECT_EQUAL( savedID, ObjectIDState::s_restoredOwnerID );
+    SW_EXPECT_EQUAL( ObjectIDState::kUnknownID, ObjectIDState::s_restoredUnknownID );
+
+    vector<uint8> otherRun = bytes;
+    otherRun[8]            = static_cast<uint8>( otherRun[8] ^ 0xFFu ); // 머리의 프로세스 토큰 첫 바이트(`ReadReportsObjectIDMap`)
+    unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherRun.data(), static_cast<uint32>( otherRun.size() ), &mapObjectID ) );
+    SW_EXPECT_TRUE( mapObjectID[savedID] != savedID );
+    SW_EXPECT_EQUAL( mapObjectID[savedID], ObjectIDState::s_restoredOwnerID );
+    SW_EXPECT_EQUAL( uint64{ 0 }, ObjectIDState::s_restoredUnknownID );
 }
 
 /** @brief [GameStateSnapshotTest] 잘린 버퍼는 어디서 잘렸든 거절한다 */

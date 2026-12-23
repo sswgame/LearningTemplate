@@ -353,7 +353,7 @@ namespace sw
         component.onStateApplied( bRestored );
     }
 
-    void ComponentStateCodec::restoreObject( GameObject& object, const vector<uint8>& bytes )
+    void ComponentStateCodec::restoreObject( GameObject& object, const vector<uint8>& bytes, const shared_ptr<const ObjectIDRemap>& pRemap )
     {
         using CapturedEntry = ComponentStateCodecInternal::CapturedEntry;
         vector<CapturedEntry> listEntry;
@@ -388,7 +388,7 @@ namespace sw
                                    object.getName().c_str() );
                 continue;
             }
-            pFound->_pRestore( *pTarget, std::move( entry._stateBytes ) );
+            pFound->_pRestore( *pTarget, std::move( entry._stateBytes ), pRemap );
         }
     }
 } // namespace sw

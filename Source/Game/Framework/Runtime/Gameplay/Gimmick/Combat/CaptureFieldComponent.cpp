@@ -60,7 +60,7 @@ namespace sw
 
             static void serializeRecord( StateIO& io, CaptureBodyRecord& record )
             {
-                io.value( record._objectID );
+                io.objectID( record._objectID );
                 io.enumValue( record._bodyType, PhysicsBodyType::Dynamic );
             }
         };
@@ -181,6 +181,8 @@ namespace sw
         {
             if ( io.check( seat._sourceIndex < kSourceCount ) == false )
                 return;
+            if ( seat._sourceIndex != kProjectileSource )
+                io.remapObjectID( seat._key ); // 탄의 열쇠는 탄 번호고 그 밖은 오브젝트 id 다
             seat._position = origin.toLocal( seat._position );
         }
         held.applyWorldOffset( origin.toLocal( float3{} ) );
