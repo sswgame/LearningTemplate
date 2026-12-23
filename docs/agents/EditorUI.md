@@ -1,6 +1,6 @@
 # EditorUI
 
-패널은 MVVM(View 는 ImGui 와 ViewState 만, 모델 접근은 ViewModel 하나)으로 짓는다. 색 · 간격은 토큰 키로만, 결함은 공용 위젯 · 토큰에서 고치고, 화면은 `uiaudit` · `uicapture` 캡처를 아래 체크리스트로 직접 본다. 입력 · 맥락 메뉴는 입력 맵과 `EditorInputGUI` 하나가 정한다.
+패널은 MVVM(View 는 ImGui 와 ViewState 만, 모델 접근은 ViewModel 하나)으로 짓는다. 색 · 간격은 토큰 키로만, 결함은 공용 위젯 · 토큰에서 고치고, 화면은 `ui_audit` · `ui_capture` 캡처를 아래 체크리스트로 직접 본다. 입력 · 맥락 메뉴는 입력 맵과 `EditorInputGUI` 하나가 정한다.
 
 UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이 기준을 넘으면 다시 연다). 뷰모델 칸 모델은 리플렉션 칸 하나다. 소스 관리는 Git 만 붙인다.
 
@@ -9,11 +9,11 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 | 층 | 자리 | 하는 일 | 하지 않는 일 |
 | --- | --- | --- | --- |
 | Model | `Common/Workspace` · `Common/Commands` · `Engine/*` | 씬 · 에셋 · 에디터 명령 · 작업 공간 | — |
-| ViewModel | `Panels/<Panel>/Model/<Name>ViewModel.{h,cpp}` | 모델을 읽고 쓰는 패널 코드는 이것뿐이다. `gather( <Name>ViewState& )` 가 값만 담은 상태를 채우고, 의도는 명령 메서드로 들어온다 | **헤더**에 `imgui.h`(생성 `#error`) · 모델 헤더를 include 한다(전방 선언) |
+| ViewModel | `Panels/<Panel>/Model/<Name>ViewModel.{h,cpp}` | 모델을 읽고 쓰는 패널 코드는 이것뿐이다. `gather( <Name>ViewState& )` 가 값만 담은 상태를 채우고, 의도는 명령 메서드로 들어온다 | **헤더**에 `imgui.h`(CMake 의 `#error`) · 모델 헤더를 include 한다(전방 선언) |
 | ViewState | ViewModel 옆 | 값만: 문자열 · 수 · 열거 · id · 행 구조체 벡터 | 씬을 가리키는 포인터 · 참조를 쥔다 |
 | View | `Panels/<Panel>/<Name>Panel.{h,cpp}` | ImGui 호출, ViewState 읽기, ViewModel 명령 부르기 | 모델 · 씬 · 서비스 헤더를 include 한다 |
 
-**빌드가 강제한다**: View 파일(`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewGuard]`, 확장 모듈은 `Model` 밖 .cpp 이고 빠질 것은 `[extensionViewExempt]`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `Dev/` · `Game/` 에 `#error` 방어가 걸려 컴파일된다. `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 뷰 층의 `Model` 밖 파일은 모두 View 이고, 빠질 파일만 `[panelViewExempt]` 에 까닭과 함께 적는다.
+**린트 `layers` 가 강제한다**: View 파일(`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewGuard]`, 확장 모듈은 `Model` 밖 .cpp 이고 빠질 것은 `[extensionViewExempt]`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `Dev/` · `Game/` 에 닿으면 진다(헤더를 거친 include 도). `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 뷰 층의 `Model` 밖 파일은 모두 View 이고, 빠질 파일만 `[panelViewExempt]` 에 까닭과 함께 적는다.
 
 - **프레임마다 `gather` 한 번, `drawContent` 맨 위에서 `EditorPanel::gatherViewState( viewModel, args… )` 로.** 벡터가 저장 공간을 다시 쓰도록 상태는 패널 멤버에 둔다. 상태가 모델에서만 오는 ViewModel 은 `uint64 getGatherGeneration() const` 를 내놓아 안 바뀐 프레임은 gather 를 건너뛴다. 프레임마다 뷰 입력(스크롤 · 클립 영역)을 받는 것은 내놓지 않는다.
 - **명령은 의도로 이름 짓는 메서드**(`setLayerInitiallyActive( name, bOn )`)이고 포인터 없이 id · 값을 받는다. View 에서 바꾸는 길은 이것뿐이다. 게임 스레드가 가진 엔진 상태(렌더 타깃 크기 · 플레이 세션)를 바꾸는 명령은 엔진을 직접 부르지 않고 `EditorUICommandQueueSubsystem` 에 `EditorUICommand` 를 올린다.
@@ -48,11 +48,11 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 - **표**: 줄무늬 없음, 문장형 회색 머리글, 숫자는 오른쪽 정렬.
 - **빛 번짐 · 그라디언트 · 그림자는** 놓인 패널에 쓰지 않는다. 그림자는 떠 있는 것에만.
 - **빈 영역은 틀을 둔다.** 왜 비었고 다음에 무엇을 할지 한 문장으로 적는다.
-- 대비: 글자 ≥ 4.5:1(`Base.TextMuted` 포함), 아이콘 · 초점 ≥ 3:1, highcontrast 글자 ≥ 7:1.
+- 대비: 글자 ≥ 4.5:1(`Base.TextMuted` 포함), 아이콘 · 초점 ≥ 3:1, high_contrast 글자 ≥ 7:1.
 
 ## 캡처
 
-- 화면 확인은 `editor/uiaudit.scenario.xml`(패널 하나씩) · `editor/uicapture.scenario.xml`(기본 배치를 dark · light · highcontrast × 모든 백엔드) 캡처 PNG 로 한다. `<CaptureEditorUI maxClippedWindows="N"/>` 이 마젠타(문턱 0) · 잘린 창을 센다. 그림이 렌더러에서 나오는 캡처(미리보기 · 썸네일 · 씬 뷰)만 `everyBackend="true"` 를 적어 모든 백엔드에서 돈다.
+- 화면 확인은 `editor/ui_audit.scenario.xml`(패널 하나씩) · `editor/ui_capture.scenario.xml`(기본 배치를 dark · light · high_contrast × 모든 백엔드) 캡처 PNG 로 한다. `<CaptureEditorUI maxClippedWindows="N"/>` 이 마젠타(문턱 0) · 잘린 창을 센다. 그림이 렌더러에서 나오는 캡처(미리보기 · 썸네일 · 씬 뷰)만 `everyBackend="true"` 를 적어 모든 백엔드에서 돈다.
 
 ## 검토 체크리스트
 
@@ -64,7 +64,7 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 | 겹침 | 두 위젯이 1px 이상 겹침, 슬라이더 · 라벨 위에 값이 그려짐 |
 | 정렬 | 한 열의 라벨과 칸이 1px 넘게 어긋남, 세로 가운데에서 벗어남, 한 패널의 라벨 열 너비가 다름 |
 | 간격 | `Spacing.*` 토큰이 아닌 간격, 한 패널에서 같은 관계에 두 간격 |
-| 대비 | 본문 · 흐린 글자 4.5:1 미만, 아이콘 · 초점 3:1 미만, highcontrast 글자 7:1 미만 |
+| 대비 | 본문 · 흐린 글자 4.5:1 미만, 아이콘 · 초점 3:1 미만, high_contrast 글자 7:1 미만 |
 | 강조 과다 | 틀 · 머리글 · 켜진 토글에 강조색 채움, 데이터 · 상태 밖에서 색상 계열이 둘 이상 |
 | 빈 상태 | 이유와 다음 단계 없는 빈 목록 · 패널 |
 | 오류 상태 | 색만으로 알림, 원인 · 해결 없음, `Signal.Error` 색이 아님 |
@@ -102,4 +102,4 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 | R12 | 끌 수 있는 목록 행은 누를 때가 아니라 끌기 문턱 아래로 뗄 때 선택한다(`wasItemClickedWithoutDrag`) |
 | R13 | 속성 붙여넣기는 클립보드가 칸의 형식으로 읽힐 때만 켜진다(`canPasteText`). 칸 위의 Ctrl+C · Ctrl+V 는 행 메뉴의 복사 · 붙여넣기(`property.copyValue` · `property.pasteValue`)이고, 에셋 칸의 메뉴는 에셋으로 찾아가기 · 참조 찾기를 더한다 |
 
-형식이 막는다: `Common/Input/EditorImGuiInputGuard.h` 가 모든 에디터 타깃에서 ImGui 입력 · 팝업 · 끌어놓기 · 입력 위젯 · 버튼(`Button` · `SmallButton` · `ImageButton`) 함수를 `[[deprecated]]` 오류로 다시 선언한다. CMake 소스 속성(`SW_EDITOR_INPUT_ADAPTER` · `SW_EDITOR_NODE_GRAPH_ADAPTER` · `SW_EDITOR_WIDGET_ADAPTER`)이 표시한 어댑터 파일만 예외다 — 소스 안 `#define` 은 재정의 오류다. 끌기 페이로드는 POD 하나 `{kind, uint64 id}`(`EditorDragPayload`)이고 이름이 아니라 종류로 받는다. 명령은 대상(`EditorCommandTarget`)을 받아 다음 프레임 시작에 돈다(`queueCommand`).
+린트가 막는다: `code-patterns` 의 `imgui_calls` 가 에디터 코드의 ImGui 입력 · 팝업 · 끌어놓기 · 입력 위젯 · 버튼 · Push/Begin 직접 호출을 낸다. 묶음마다 감싼 파일만 예외다(`IMGUI_CALL_OWNERS`). 가드 헤더(`[[deprecated]]` 재선언 + 강제 include)는 두지 않는다(사용자 결정 2026-12-23): 서명이 어긋나면 금지가 조용히 풀리고 구성 · 빌드에 헤더가 붙는다. 끌기 페이로드는 POD 하나 `{kind, uint64 id}`(`EditorDragPayload`)이고 이름이 아니라 종류로 받는다. 명령은 대상(`EditorCommandTarget`)을 받아 다음 프레임 시작에 돈다(`queueCommand`).

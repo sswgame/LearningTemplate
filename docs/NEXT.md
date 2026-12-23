@@ -4,73 +4,27 @@
 
 ## 00. 진행 중인 물결
 
-- 합친 `w4-*` 갈래를 preflight 로 마저 검증해 push 한다.
-- 문서 대조에서 나온 남은 어긋남을 고친다: `Editor/Common/Workspace` 루트의 규칙 밖 파일과 Voxel 키트의 `Catalog`/`Rule` 하위 폴더(`move-source` 로 옮긴다), Foundation 의 빠진 `ENUM()`, 허용 밖 `os.path` 25 곳(9 파일)과 `os.environ.get` 기본값 2 곳.
-- load 단계 퇴행을 작업자 없이 다시 잰다(`022ddb301c` 병합 뒤: editor `startuptime` p95 6.55 ms/허용 3.75, `load/characters` 8.05/5.05, `load/townsfolk` 16.25/6.88). 남으면 원인을 고친다(예산은 올리지 않는다).
-- `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다.
-- 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
-- 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
-- 코드와 어긋난 주석을 고친다(전부 다시 쓰지 않는다). 먼저 주석이 백틱으로 가리키는 이름 · 경로 가운데 저장소에 없는 것을 스크립트로 세어 고치고, 그 검사를 린트에 올려 다시 어긋나면 지게 한다. 동작 설명이 어긋난 것은 `Source` 리팩토링에서 그 파일을 고칠 때 함께 본다.
-- `auto` 가 `CppStyle.md` 규칙을 벗어난 곳만 고친다(규칙대로 쓴 곳은 바꾸지 않는다).
-- 리플렉션 이름 조회의 범위를 이름에 맞춘다. `findProperty` 는 자기 형식 칸만(기반 · 개발 칸 제외), `findPropertyInHierarchy` 는 기반까지, `requireProperty` 는 개발 칸까지 찾아, "없으면 멈추는 `findProperty`" 로 읽으면 틀린다(사용자 지적 2026-12-22). 데이터 이름 조회(저장 칸, 기반 포함)와 코드 이름 조회(개발 칸 포함)를 각각 find / require 짝으로 두어 짝의 범위를 같게 하고, 자기 칸만 보는 것은 `findOwnProperty` 로 바꾼다. `findProperty` 호출 49 곳을 함께 옮긴다.
+- `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다. 동작 설명이 어긋난 주석은 그 파일을 고칠 때 함께 고친다.
 - clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
-- 감사 020-9 `AssetImportDigestUtil.cpp`: 전체 임포트 시간을 잰다.
+- 텍스처 임포트 결정성: 빈 DDC 로 전체 임포트하면 ORM · ARM 텍스처 7개(`barrel_03_arm_2k` · `metal_jerrycan_arm_2k` · `power_box_01_arm_2k` · `propane_tank_arm_2k` · `t_superhero_male_roughness` · `t_trim_props_orm` · `t_enemies_large_orm`)가 커밋본과 달라진다. 같은 원본을 두 번 임포트해 인코더가 비결정적인지 본다(전체 1428 s 중 텍스처 160개가 1417 s).
+- 구성(`Configuring done`)은 4.7~4.9 s 다(시작 21.8 s, 목표 5 s 이내 — 사용자 지시 2026-12-23). 더 없앨 수 있는 것(어림 실제 시간): 모듈 해석 · 도구 체인 `setup` 파이썬 실행을 `run-generators` 에 합친다(실행마다 시작 · import 0.1 s. 해석 인자 가운데 RHI 모듈 이름은 `run-generators` 가 내는 CookContract 에서 와서 파이썬이 직접 읽게 해야 한다) · 유니티 묶음 직접 배정 함수 1.0 s 는 층 타깃의 `Source` + `Test/Unit` 혼합을 풀어야(단위 테스트 별도 타깃) 없어진다. `Generating done` 4 s 는 따로 본다.
+- 금지 이름 표(`_bannedNames` 9190 줄)를 줄인다(사용자 질문 2026-12-23). 개명 이력 줄은 옛 바탕 갈래를 합칠 때(`rename-symbol --reapply`)만 쓰므로, 병합 안 된 갈래가 없어지는 묶음 끝에 비운다(기록은 git). 다시 만들면 안 되는 모양은 낱말 · 구 규칙으로 올리고, 규칙으로 못 쓰는 것만 손으로 남긴다. `CLAUDE.md` · `NamingCpp.md` · `preflight` 의 해당 문장을 함께 고친다.
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
+- 성능 갈래를 모두 합친 직후 `Component::findSiblingComponent` 를 지우고 호출 250 곳을 `getOwner()->getComponent<T>()` 로 바꾼 뒤 옛 이름을 `_bannedNames` 에 올린다(사용자 결정 2026-12-23). 같은 갈래에서 컴포넌트의 주인을 생성 시점에 정하고 `getOwner()` 가 `GameObject&` 를 돌려주게 한다(파괴 때 비우지 않는다. 컴포넌트는 주인 없이 존재하지 않는다). 필요 없어진 nullptr 확인을 지우고, GameObject 없이 컴포넌트를 만드는 테스트가 있으면 함께 고친다.
+- 캐릭터 8000 의 개수 상한을 푼다(래그돌 바디 약 4096 명 · 내비 1024 · 자기 칸 스킨 약 2000 명). 이어서 "이번 프레임에 할 일이 있는 유닛 목록"으로 서브시스템의 전원 순회를 없앤다(중요도 + 차례 온 유닛만, 래그돌 히트 존은 가까운 유닛만, 보이고 바뀐 유닛만 스키닝 · 팔레트).
+- 컴포넌트 순회를 메모리 순서에 맞춘다: bench `TickDispatchOrderBench` 로 흩어진 순서와 정렬 순서를 먼저 재고, 일괄 목록을 풀 칸 번호 순으로 둔다. 순회 중 GameObject 를 거치는 판정 값은 목록 · 종류별 배열로 내린다.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
-
-## 00a. 빌드 산출물 구조 정리(사용자 지시 2026-12-23)
-
-- 런타임 모듈 표 하나: 빌드(`resolve-modules`)가 한 번만 해석해 모듈마다 상대 경로 · 적재 순서 · 호스트 / 타깃 · 꺼진 이유를 담은 파일 하나를 쓴다. `Bin/Modules` 의 매니페스트 사본 · `ResolvedModules.txt` · `ActiveGame.txt` · C++ 해석(`ModuleCatalog`) · `BuildAndRuntimeAgree` 를 지운다. `SourceTree.txt` 의 소스 루트도 이 파일에 합친다. 모듈 창의 켜기 / 끄기 미리 보기가 C++ 해석에 기대는지 먼저 본다. 원본 `Source/**/*.module.json` 은 남긴다.
-- `Bin/Modules` · `Bin/Symbols` · `Lib` 를 같은 하위 폴더 규칙(Engine · RHI · Editor · Dev · Game 성격별)으로 나눈다. CMake 함수 하나가 정하고, DLL 검색 폴더(`WindowsHostBootstrap.cpp.in` · Linux RPATH) · 낡은 산출물 지우기 · 핫 리로드 · 쿠커 · 패키징 · 크래시 심볼을 함께 옮긴다.
-- `Bin/VulkanLayers` 를 `Bin/ThirdParty/VulkanLayers` 로 옮긴다(JSON 과 DLL 은 한 폴더).
-- `ImportLibraryStage/` 를 최상위에서 없애고 타깃별 중간 폴더에 둔다(재링크를 막는 기능은 남긴다).
-- `Bin/Packs` 를 하위 폴더(engine · common · game, 씬 청크)로 나눈다. 데스크톱 · Android(`assets/Packs`) · 웹의 팩 훑기 · 패키징 · 서명을 함께 옮긴다.
-- `<빌드>/guards/`(파일 13,283 개)를 없애고 직접 include 를 보는 린트로 바꾼다. 같은 위반(층 · 타깃 · 모듈 의존 · 개발 전용)을 모두 잡는지 음성 테스트로 확인하고, 바꾸기 전후의 configure · 전체 빌드 시간을 잰다.
-- `<빌드>/Saved/Culprit` 처럼 `Bin/Saved` 밖에 실행 산출물을 쓰는 도구를 `Bin/Saved` 로 옮긴다.
-- `<빌드>/generated/` 최상위의 `.list` · `.stamp` 와 타깃 폴더 안의 `.stamp` · `.list` · `.rsp` 를 빌드 중간 폴더로 옮겨, `generated/` 에는 컴파일되는 `.h` · `.inl` · `.cpp` 만 남긴다. 타깃 폴더 120 여 개는 종류별(Engine · Game · Kits · EditorPlugin)로 묶는다.
-- `build/verify.*`(로그 · 잠금 · 기록 20 여 개)를 `build/Verify/` 로 옮기고, `Scripts/verify/` 80 여 파일을 하는 일별 하위 폴더(preflight · scenario · golden · platform)로 나눈다. 훅 · pre-push · 스킬이 가리키는 경로를 함께 바꾼다.
-- 남은 `build/Saved_OldRoot` 를 만든 쪽을 확인하고 지운다.
-- `<도메인>.packchunks`(+ `.sig`)를 도메인 기본 팩 안의 항목으로 넣어 파일을 없앤다. 팩 서명이 그 항목까지 덮는지와 받기 전에 목록을 읽을 수 있는지(데스크톱 · Android · 웹)를 먼저 확인한다. `.packbuild` · `.packpatch` 도 같은 기준으로 본다.
-- 내용이 빈 `.gen.h`(1,387 개 중 1,257 개)를 만들지 않는다. 헤더가 `.gen.h` 를 include 하는 경우에만 출력으로 선언한다.
-- Content 를 `<레이어>/<형식>/<상대 경로>` 로 옮긴다(FolderLayout 5 "목표 구조"). `game/<게임>/` 층, `models/…/materials`(148 개, 같은 `colormap.material` 은 하나로), `shared_imports`(478 개)를 없앤다. 임포터 출력 자리 · 팩 굽기 단위(매니페스트) · 참조 린트를 함께 바꾼다.
-- `automation/`(709 개)을 `Content/` 밖 개발 전용 콘텐츠 뿌리로 옮긴다.
-- `data/` 의 접미사 없는 카탈로그에 형식 접미사를 붙여 형식 폴더로 옮긴다.
-- git 이 무시하는 Content 의 scratch 도메인 잔여물을 만든 쪽을 확인한다.
-- 에셋 GUID 자리를 곁 `<파일>.meta` 하나로 통일한다(사용자 결정 2026-12-23: 확장자마다 자리가 다르면 안 된다). `.xml` · `.material` 머리의 `<?asset guid?>`(파일 약 2,200 개)를 `.meta` 로 옮기고 `_listHeaderSuffix` · 머리 읽기 / 쓰기 · 파이썬 거울(`asset_guid.py`)을 지운다. 임포트 산출물은 지금처럼 원본 `.meta` 의 산출물 표가 든다.
-- Content 파일 · 폴더 이름의 낱말을 `_` 로 나눈다(`framecomputerenderfeature` → `frame_compute.renderfeature…`). 붙여 쓴 이름을 `move-asset` 으로 바꾸고 린트 `assets` 로 막는다.
-- `render/`(1 개) · `renderfeature/`(4 개) · `renderstate/`(1 개)를 `render/` 하나로 합치고 파일에 형식 접미사를 붙인다. `ContentFolders.json` 과 읽는 쪽을 함께 바꾼다.
-- 쿠커 · 도구의 규칙표(`datacatalogreferences` · `datacataloginheritance` · `packstorage`)를 `Content/engine/settings/` 에서 `Config/` 로 옮긴다. 쿠커 · 에디터 · `create_kit.py` 의 읽는 경로를 함께 바꾼다.
-- `vfx/`(30 개)의 접두어 묶음(`footstep_` · `precipitation_` · `vfxsort_` · `gpu` · `sparks`)을 하위 폴더로 나눈다. 다른 형식 폴더의 같은 모양도 본다.
-- `cmake/Templates/WindowsHostBootstrap.cpp.in` 의 `std::wstring` · `std::string` · `std::snprintf` · `std::fputs` 를 고정 버퍼와 Win32 API 로 바꾼다(DLL 검색 폴더 등록 전에 도는 진입점).
-- `Config/` 정리: 파일 이름 표기를 `PascalCase` 하나로 맞추고(`android_package.json` · `parser_config*.json` · `search_paths*.json` · `toolchain_config.json` · `editortooldefaults.json`), `Config/Build/` 와 `Config/Rules/Build/` 를 한 곳으로 모은다. `Config/` 에는 손으로 적는 파일만 둔다.
-- `AssetReferenceFields.generated.json` 은 커밋하지 않고 `build/` 에만 만든다(사용자 결정 2026-12-23). 린트 · `move-asset` 은 빌드 폴더의 표를 읽고 워크트리는 메인 폴더 빌드의 것을 읽는다. 표가 없으면 그 검사만 건너뛰었다고 알리고 preflight 는 빌드 뒤에 반드시 돌린다.
-- 결정성 표 `Config/Build/DeterministicSources.json` 을 없앤다: `-ffp-contract=off` 를 프로젝트 전체에 걸고 표 · 적용 함수 · 유니티 제외 · 관련 주석을 지운다. Release 프레임 시간을 전후로 재고 차이가 잡음보다 크면 되돌린다.
-
-## 00b. 폴더 · 이름 분류(사용자 지시 2026-12-23, 00a 갈래를 합친 바로 뒤)
-
-- `Source/Engine` 최상위 49 폴더를 성격별 분류 아래로 옮긴다(`move-source`, 층 번호는 그대로 하위 키로 적는다). `Test/Unit/Engine` · `Dev/Engine` 거울, `EngineLayers.toml` · `EditorLayers.toml` · `TargetFolders.json` · `[folderGuard]` 를 함께 바꾸고 Release 와 Server 를 빌드한다.
-  - `Base/`(그대로) · `System/`(CoreSubsystems→`System/Subsystem`, Config, Console, Module, Launch) · `Data/`(Serialization, Reflection, Content, Asset, Compression, Curve)
-  - `Platform/`(Window, Input, InputCore→`Platform/Input/Core`) · `Rendering/`(Graphics, GraphicsCore→`Rendering/Graphics/Core`, Renderer, Visual, VFX)
-  - `Animation/`(그대로, AnimationCore→`Animation/Core`, AnimationNotify→`Animation/Notify`) · `Audio/` · `UI/` · `Text/`(Text, Localization→`Text/Localization`)
-  - `World/`(Object, Scene, TileMap, Environment, SurfaceReaction→`World/Environment/SurfaceReaction`, Destruction, Navigation, Replay, Physics, Cloth→`World/Physics/Cloth`, Character)
-  - `Gameplay/`(Behavior, Dialogue, Sequencer, UserSettings) · `Diagnostics/`(Profiling, Observability, Telemetry, Automation) · `Net/`(Network, Server)
-- `Presentation/` 을 없애고 주인 폴더의 `Interface/` 로 나눈다: 오디오 창구 · 에셋 종류 → `Audio/Interface`, `IEngineRenderer` · `Instance*` · `DeviceChangeSequence` → `Rendering/Renderer/Interface`, UI 창구 · 뷰모델 · 레이어 · 보임 → `UI/Interface`. 서버는 `Audio` · `Renderer` · `UI` 를 접두어로 빼므로 `_serverExcludedEngineFolders` 가 `Interface/` 를 남기게 먼저 고친다.
-- 폴더 분류 린트: `Engine` 최상위에 분류 밖 폴더, 다른 폴더 이름에 `Core` · `Notify` 를 붙인 평행 폴더가 생기면 `folder-layout` 이 진다.
-- `Game` · `Editor` · `Dev` 의 폴더 분류와 현업에 없는 파일 · 형식 이름을 조사해 바꿀 이름 표를 만들고 `rename-symbol` · `move-source` 로 바꾼다(옛 이름은 금지 표).
-- `IGameRestarter` 와 `GameHostLoop::GameRestarter` 를 없애고 `restartGame` 을 `IHostLoop` 에 둔다(메서드 하나짜리 넘기기 인터페이스). 같은 꼴도 함께 센다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
-- `615899a010` 기준(Release · D3D12, load 시나리오):
-  - `GT.Editor.step.panels` 146 ms(8000 선택. 혼합 값 판정 · 하이어라키)
-  - `GT.GPUScene.build` 17.5 ms(인스턴스 20 만. `patchBatchMembership` 13.1 · `publishInstances` 4.3 을 바뀐 배치만)
-  - `GT.Animation.evaluate` 14.6 ms(외형 교체 50 명)
-  - `GT.Editor.commandEnabledState` 8.1 ms(캐시를 넣었다. 다시 잰다)
-  - `CharacterAppearanceComponent` 틱 6.7 ms CPU 합(400 명, 리로드 폴링 제거)
-  - `GT.Navigation.writeAgents` 3.0 ms · `GT.Physics.moveCharacters` 2.35 ms(개수 비례, 감시)
-  - `RT.Packet.submitGraph` 1.3 ~ 2.2 ms(안쪽 스코프로 다시 잰다) · `RT.PrepareHook` 1.9 ms(스코프부터)
-  - `RT.Deform.preparePool` 1.1 ms(고쳤다. 다시 잰다)
-  - `GT.TextureStreaming.recordScreenSize` 1.1 ms(고쳤다. 다시 잰다)
+- 1 ms 에 가깝거나 넘는 구간을 줄일 수 있는 만큼 줄인다(Release · D3D12, load 시나리오, 2026-12-23 재측정):
+  - `GT.Scene.serviceJob.SceneNavigationSubsystem` 3.2 ms · 그 안의 `GT.Navigation.waitCrowd` 2.8 ms(`nav_crowd`)
+  - `GT.Editor.publishDrawSnapshot` 2.5 ms · `GT.Editor.step.panels` 1.1 ms(`panels8000`)
+  - `GT.Physics.moveCharacters` 2.3 ms(`character_move`, 개수 비례, 감시)
+  - `GT.Animation.evaluate` 1.8 ms(`townsfolk`) · 1.4 ms(`appearance_churn` 50 명)
+  - `RT.Packet.submitGraph` 1.4 ~ 1.7 ms(안쪽 스코프로 나눠 본다)
+  - `RT.PrepareHook`: 지난 값 1.9 ms. 이번 load 보고에는 없어 어느 실행에서 도는지부터 본다(에디터 실행)
+  - `CharacterAppearanceComponent` 틱: 지난 값 6.7 ms CPU 합(400 명)을 같은 조건으로 다시 잰다
 - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - 캐시 · 메모리 레이아웃 최적화를 측정과 함께 본다.
 - 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.

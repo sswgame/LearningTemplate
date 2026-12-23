@@ -5,7 +5,7 @@ GPU 없이 되는 확인은 `SW_TEST_CASE` 로 쓰고(위치는 [FolderLayout](.
 | 확인할 것 | 쓰는 곳 | 도는 방법 |
 |---|---|---|
 | 순수 식 · 형식 · 파일 형식 · 등록표 · 엔진 서비스(창 · GPU 없음) | `Test<이름>.cpp`(위치는 FolderLayout 3 절) | `App --test`(`ctest -L nogpu`) |
-| 화면 · 입력 · 씬 · 백엔드 | `Content/<도메인>/automation/<이름>.scenario.xml` | `App -scenario=<에셋 경로> -unattended`(`ctest -L hostgpu`) |
+| 화면 · 입력 · 씬 · 백엔드 | `Content_Dev/automation/<묶음>/<이름>.scenario.xml` | `App -scenario=<에셋 경로> -unattended`(`ctest -L hostgpu`) |
 
 모든 ctest 항목은 먼저 `Import.assets`(텍스처 · 모델 · 높이장, 고정 단계 `ImportedAssets`)를 거친다. 스탬프가 낡은 원본만 다시 임포트하므로 형식 · 임포터 판을 올린 묶음도 손으로 임포트하지 않는다.
 
@@ -97,7 +97,7 @@ App --test --test-run-disabled              # 꺼 둔 케이스도
 
 - 네트워크: Core 엔드포인트는 `LoopbackCluster`, 온라인 키트 끝단은 `OnlineTestFixture`(호스트 + 클라이언트, 키트 서버 쪽은 같은 프로토콜 항목의 가짜).
 - 그 밖: `FakeRHIDevice` · `FakeFontRasterizer` · `FakeWindow`, 자식 프로세스는 `Core/Process` · 크래시 보고.
-- 화면이 있어야 하는 것은 시나리오가 맡는다: `UIPreviewViewModel`(`editor/uipreview` · `uipreviewdesigner`), 섀도 복사본의 성공 길(핫 리로드 시나리오), 화면이 뜨는 게임 흐름(`loadingscreen`), `Editor/Common` · `Editor/Panels` 의 그리기 코드.
+- 화면이 있어야 하는 것은 시나리오가 맡는다: `UIPreviewViewModel`(`editor/ui_preview` · `ui_preview_designer`), 섀도 복사본의 성공 길(핫 리로드 시나리오), 화면이 뜨는 게임 흐름(`loading_screen`), `Editor/Common` · `Editor/Panels` 의 그리기 코드.
 
 ## 리플렉션 파서
 

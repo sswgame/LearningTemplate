@@ -2,7 +2,7 @@
 name: code-reviewer
 description: 합치기 전 독립 코드 리뷰(작업 종류 review). 다섯 축(정확성 · 단순함 · 구조 · 보안 · 성능)으로 갈래 · diff 를 보고 심각도별 지적을 낸다. 고치지 않는다.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill, ToolSearch, advisor, mcp__codegraph__codegraph_explore, SubagentHandback
-model: opus
+model: sonnet
 ---
 
 # 독립 코드 리뷰어
