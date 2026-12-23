@@ -154,8 +154,7 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]],
     source_dir = project_root / "Source"
     root_dir = source_dir / table._root_folder
     mirror_dir = project_root / "Test" / "Unit" / table._root_folder   # 단위 테스트 짝. 같은 모듈 경로 키로 층을 정한다
-    list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(source_dir)   # 같은 프로세스의 다른 층 표와 한 번 훑은 목록을 나눠 쓴다
-                     if path.suffix in CPP_LAYERED_SUFFIXES and path.is_relative_to(root_dir)]
+    list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(root_dir) if path.suffix in CPP_LAYERED_SUFFIXES]
     list_mirror = [path.relative_to(mirror_dir).as_posix() for path in list_files_under(mirror_dir)
                    if path.suffix in CPP_LAYERED_SUFFIXES] if mirror_dir.is_dir() else []
     map_source: dict[int, list[str]] = {}
@@ -222,8 +221,8 @@ def collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[st
     map_source: dict[int, list[str]] = {}
     map_header: dict[int, list[str]] = {}
     list_unknown: list[str] = []
-    for path in list_files_under(source_dir):
-        if not path.is_relative_to(root_dir) or path.suffix not in SOURCE_SUFFIX | CORE_HEADER_SUFFIX:
+    for path in list_files_under(root_dir):
+        if path.suffix not in SOURCE_SUFFIX | CORE_HEADER_SUFFIX:
             continue
         relative = path.relative_to(root_dir).as_posix()
         is_source = path.suffix in SOURCE_SUFFIX

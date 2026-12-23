@@ -197,7 +197,7 @@ def _has_model_folder(editor_dir: Path, layer: str) -> bool:
         return False
     folder = editor_dir / layer
     # 파일 목록으로 본다(빈 `Model` 폴더는 git 이 담지 않아 층을 정하지 않는다) — 같은 프로세스의 생성기가 `Source/` 를 한 번만 훑는다
-    return any("Model" in path.relative_to(folder).parts[:-1] for path in list_files_under(editor_dir.parent) if path.is_relative_to(folder))
+    return any("Model" in path.relative_to(folder).parts[:-1] for path in list_files_under(folder))
 
 
 def list_editor_extension_dirs(root: Path) -> list[str]:
@@ -306,8 +306,8 @@ def _list_layer_headers(editor_dir: Path, layer: str) -> list[str]:
     """층 하나의 헤더(Source/Editor 기준). `<root>` · `Common` 은 바로 아래 파일만, 나머지 층은 하위 폴더까지(`sw_glob_editor_layer_internal` 와 같은 범위)."""
     folder = editor_dir if layer == EDITOR_ROOT_LAYER else editor_dir / layer
     is_flat = layer in (EDITOR_ROOT_LAYER, EDITOR_COMMON_FOLDER)
-    return sorted(path.relative_to(editor_dir).as_posix() for path in list_files_under(editor_dir.parent)
-                  if path.suffix in EDITOR_HEADER_SUFFIX and (path.parent == folder if is_flat else path.is_relative_to(folder)))
+    return sorted(path.relative_to(editor_dir).as_posix() for path in list_files_under(folder)
+                  if path.suffix in EDITOR_HEADER_SUFFIX and (not is_flat or path.parent == folder))
 
 
 def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tuple[list[str], str]]:
@@ -340,16 +340,15 @@ def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tupl
             return True
         return any(re.search(pattern, header) for pattern in rules.list_default_guard) and not any(header.startswith(folder) for folder in rules.list_allowed_folder)
 
-    list_top_folder = [source_dir / top for top in set_top]
-    list_panel_view = sorted(header for header in (path.relative_to(source_dir).as_posix() for path in list_files_under(source_dir)
-                                                   if path.suffix in EDITOR_HEADER_SUFFIX and any(path.is_relative_to(folder) for folder in list_top_folder))
+    list_panel_view = sorted(header for header in (path.relative_to(source_dir).as_posix() for top in set_top for path in list_files_under(source_dir / top)
+                                                   if path.suffix in EDITOR_HEADER_SUFFIX)
                              if header not in set_panel_allowed and is_panel_guarded(header))
     map_guard[EDITOR_PANEL_VIEW_GUARD_FOLDER] = (list_panel_view, "#error \"Editor panel view (MVVM View) cannot include the model/scene header '@HEADER@' (Config/Rules/Layers/EditorLayers.toml [panelViewGuard] patterns · defaultGuard). "
                                                                   "Gather the value into the ViewState in the ViewModel, and call ViewModel commands to change things.\"\n")
     return map_guard
 
 
-def generate_editor_layer_guards(output_path: Path) -> None:
+def generate_editor_layer_guards(output_path: Path) -> EditorLayerRules:
     root = get_project_root()
     rules = read_editor_layer_rules(root)
     data = rules.data
@@ -369,11 +368,11 @@ def generate_editor_layer_guards(output_path: Path) -> None:
     list_line.append(f'set(SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS "{";".join(rules.list_model_view_allowed)}")')   # 확장 모듈 Model 부분의 자기 모듈 View 가드(sw_add_editor_extension)
     list_line.append("")
     write_generated_file(output_path, "\n".join(list_line), tag=TAG, summary=f"{len(list_actual)} folders · {len(list_layer_number)} layers")
+    return rules
 
 
 class EditorLayerGuardsGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_editor_layer_guards(table_dir / "EditorLayers.cmake")
+        rules = generate_editor_layer_guards(table_dir / "EditorLayers.cmake")
         # 가드 파일은 CMake 대신 여기서 쓴다(모듈 층 가드와 같은 함수).
-        root = get_project_root()
-        write_guard_set(header_dir.parent, collect_editor_guards(root, read_editor_layer_rules(root)), stamp_dir=table_dir / "guardstamps")
+        write_guard_set(header_dir.parent, collect_editor_guards(get_project_root(), rules), stamp_dir=table_dir / "guardstamps")
