@@ -56,7 +56,8 @@ SW_MATERIAL_BEGIN
     float4 _glowColor;       ///< 눈 반사판(눈빛) 색, HDR
     float  _roughness;
     float  _metallic;
-    float  _specular; ///< 유전체 반사율 F0 = 0.08 × 값(언리얼 Specular, 0.5 → 0.04)
+    float  _occlusionStrength; ///< ORM R 의 무게. 0 이면 R 을 읽지 않는다(차폐를 굽지 않은 팩의 맵)
+    float  _specular;          ///< 유전체 반사율 F0 = 0.08 × 값(언리얼 Specular, 0.5 → 0.04)
     float  _normalScale;
     float  _coatWeight;
     float  _coatRoughness;
@@ -106,7 +107,10 @@ SW_MATERIAL_BEGIN
     uint  _maskMap;
     uint  _wetMask;
     uint  _residueMask;
-    uint  _skinLayerSurfaceMap; ///< 피부 층 굽기의 표면 덮어쓰기(SkinLayerBakeBinding — R 거칠기 값 · G 그 무게 · B 금속 값 · A 그 무게, 프리멀티플라이). 원소가 16 의 배수가 되어 채움 칸이 없다
+    uint  _skinLayerSurfaceMap; ///< 피부 층 굽기의 표면 덮어쓰기(SkinLayerBakeBinding — R 거칠기 값 · G 그 무게 · B 금속 값 · A 그 무게, 프리멀티플라이).
+    SW_MATERIAL_PADDING( 0 );   // 원소(StructuredBuffer)는 16 의 배수
+    SW_MATERIAL_PADDING( 1 );
+    SW_MATERIAL_PADDING( 2 );
 }
 SW_MATERIAL_END
 
@@ -316,8 +320,12 @@ void AppearanceSurface::applySurfaceState( PixelContext context )
 {
     const MaterialData material = context._material;
 #if defined( MATERIAL_LOBE_SUBSURFACE ) && !defined( MATERIAL_EYE )
-    const float flush = saturate( material._surfaceFlush * MaterialTexture::sampleIndex( material._maskMap, context._uv ).a );
-    _albedo.rgb       = lerp( _albedo.rgb, _albedo.rgb * float3( 1.15f, 0.7f, 0.65f ), flush );
+    // 마스크가 없으면 홍조 자리도 없다(없는 텍스처는 흰색이라 그대로 읽으면 온몸이 물든다)
+    SW_BRANCH if ( material._maskMap != kInvalidIndex )
+    {
+        const float flush = saturate( material._surfaceFlush * MaterialTexture::sampleIndex( material._maskMap, context._uv ).a );
+        _albedo.rgb       = lerp( _albedo.rgb, _albedo.rgb * float3( 1.15f, 0.7f, 0.65f ), flush );
+    }
 #endif
     // 그물이 아닌 천은 뚫지 않는다(불투명 옷 아래에 그릴 몸이 없다) — 올이 풀려 어둡고 거칠다
 #if defined( MATERIAL_LOBE_SHEEN ) && !defined( MATERIAL_LOBE_SUBSURFACE ) && !defined( MATERIAL_PATTERN_NET )
@@ -350,7 +358,7 @@ static AppearanceSurface AppearanceSurface::make( PixelContext context )
 
     AppearanceSurface surface;
     surface._albedo = context._color * material._color * AppearanceSurface::sampleBaseTexture( context );
-    surface._albedo.rgb *= orm.r;
+    surface._albedo.rgb *= lerp( 1.0f, orm.r, saturate( material._occlusionStrength ) );
     surface._normal    = context.computeMappedNormal( context._material._normalMap, context._material._normalScale, context._uv );
     surface._roughness = saturate( orm.g * material._roughness );
     surface._metallic  = saturate( orm.b * material._metallic );

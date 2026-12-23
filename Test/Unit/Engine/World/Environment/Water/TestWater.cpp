@@ -4,6 +4,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/World/Environment/EnvironmentMaterial.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Environment/Water/WaterWaveMath.h"
@@ -276,6 +278,35 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     pWater->setWaveAmplitudeScale( -1.0f );
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 3.0f, -2.0f, height ) );
     SW_EXPECT_NEAR( 0.0f, height, 1.0e-6f );
+}
+
+/**
+ * @brief [WaterTest] 흐름 세터는 틱을 기다리지 않고 셰이더 값(`_waveParams`)을 쓴다(일시 정지 · 에디터)
+ * @details 변이: `setFlow` 가 값을 싣지 않으면 세터 전후의 `_waveParams` 가 같다.
+ */
+SW_TEST_CASE( WaterTest, SetFlowReachesShaderValuesImmediately )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lake" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    WaterBodyComponent* pWater = pObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pWater->rebuildSurface();
+    const shared_ptr<MaterialInstance>& instance = test::ReflectedFieldRead::readReference<EnvironmentMaterial>( *pWater, "_material" ).getInstance();
+    SW_REQUIRE_TRUE( instance != nullptr );
+
+    const hashed_string name( "_waveParams" );
+    string              before;
+    string              afterSetFlow;
+    string              afterFullWrite;
+    SW_REQUIRE_TRUE( instance->getParameter( name, before ) );
+    pWater->setFlow( 2.0f, 0.5f * MathUtil::kPi );
+    SW_REQUIRE_TRUE( instance->getParameter( name, afterSetFlow ) );
+    pWater->setWaveTime( pWater->getWaveTime() ); // 모든 값을 다시 싣는 길
+    SW_REQUIRE_TRUE( instance->getParameter( name, afterFullWrite ) );
+    SW_EXPECT_TRUE( before != afterSetFlow );
+    SW_EXPECT_TRUE( afterFullWrite == afterSetFlow );
 }
 
 namespace

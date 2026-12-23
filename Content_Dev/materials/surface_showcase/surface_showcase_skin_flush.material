@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- surface_showcase_skin 에 홍조 채널만 1 로 켠 것 — 마스크가 없으므로 색이 같아야 한다. -->
+<MaterialDef formatVersion="0" name="SurfaceShowcaseSkinFlush" _base="guid:05c14bb3dad0f968b4caf8540baa7dbb">
+	<_properties>
+		<item name="_surfaceFlush" defaultValue="1" />
+	</_properties>
+</MaterialDef>
