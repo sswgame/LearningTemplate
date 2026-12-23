@@ -4,6 +4,12 @@
 
 ## 00. 진행 중인 물결
 
+- UI 페인트 잡 분할: ui_widgets 의 `Job.UI.Paint` 2.15 ms(프레임 3.92, 게임 스레드 한계)를 캔버스 · 서브트리 단위로 나눠 병렬로 그린다.
+- 패스 기록 비용: material_params 는 GPU 0.41 ms 인데 `RT.Packet.submitGraph` 0.90 ms 다. 일이 작은 패스까지 병렬로 나눈 비용을 재고 줄인다.
+- LightGrid: DX12 0.49~0.85 ms 대 Vulkan 0.02 ms 의 원인(타임스탬프에 잡힌 큐 대기인지 실제 비용인지)을 가리고 고친다.
+- GPU 한계 장면: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
+- 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels8000 `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
+
 - 프레임을 넘겨 도는 워커 일은 값 사본만 받게 `FrameJob` 을 바꾼다(입력 · 출력을 일이 소유하고 본문은 `this` 를 잡지 못하는 함수 포인터, 객체 참조는 세대 있는 핸들 · 에셋은 `shared_ptr` 나 값). 메시 LOD · 텍스처 스트리밍부터. 같은 프레임에 합류하는 일은 사본 비용 때문에 지금 꼴을 둔다.
 
 - 게임 · 렌더 스레드가 겹친 4 백엔드 값으로 `load-budget fill` 을 다시 돌리고, DX11 · Vulkan 의 남은 `RT.BeginFrame` 대기(instance_churn 2 ms)를 GPU 시간과 견줘 원인을 가린다.
