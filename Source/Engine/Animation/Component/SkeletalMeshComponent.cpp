@@ -916,7 +916,7 @@ namespace sw
             _pAnimationSystem->markOrderDirty();
     }
 
-    bool SkeletalMeshComponent::beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex )
+    bool SkeletalMeshComponent::beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex, uint64 updateFrame )
     {
         // 계층에서 꺼진 오브젝트는 평가하지 않는다(언리얼도 꺼진 액터의 애님을 틱하지 않는다) — 풀에 쉬는 적이 일하는 유닛 · 군중 수에 남지 않게.
         const GameObject& owner = getOwner();
@@ -944,7 +944,7 @@ namespace sw
         // 주기는 PROPERTY(하한)와 LOD 판정 중 큰 쪽이고, 위상을 더해 같은 주기의 유닛이 한 프레임에 몰리지 않게 한다.
         const uint32 previousDivisor = _effectiveDivisor;
         _effectiveDivisor            = MathUtil::max( _updateRateDivisor, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
-        const bool bOnRate           = AnimationLODState::isOnUpdateFrame( _pAnimationSystem != nullptr ? _pAnimationSystem->getUpdateFrame() : frameIndex, _updatePhase, _effectiveDivisor );
+        const bool bOnRate           = AnimationLODState::isOnUpdateFrame( updateFrame, _updatePhase, _effectiveDivisor );
         const bool bOnScreen         = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
         const bool bPoseDirty        = _bPoseDirty == SW_TRUE;
         // 화면에 다시 들어왔거나 주기가 짧아진(컷 · 빠른 접근) 프레임은 차례를 기다리지 않는다 — 기다리면 옛 포즈로 보이다가 튄다.
