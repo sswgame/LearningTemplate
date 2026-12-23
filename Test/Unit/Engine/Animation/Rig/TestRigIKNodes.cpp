@@ -1016,7 +1016,7 @@ SW_TEST_CASE( RigIKChainTest, PositionAndRotationConstraintsWriteOnlyTheirPart )
     moved.setBone( kGoal, place, turn );
     moved.run();
     SW_EXPECT_NEAR( ( moved.position( kHand ) - place ).getLength(), 0.0f, 1.0e-4f );
-    SW_EXPECT_NEAR( similarity( moved.rotation( kHand ), quaternion::Identity ), 1.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( RigIKTest::similarity( moved.rotation( kHand ), quaternion::Identity ), 1.0f, 1.0e-4f );
 
     RigIKTest turned;
     SW_REQUIRE_TRUE( turned.load( R"(<item type="Rotation" name="Turn" bone="hand" target="Goal" />)" ) );
@@ -1024,7 +1024,7 @@ SW_TEST_CASE( RigIKChainTest, PositionAndRotationConstraintsWriteOnlyTheirPart )
     turned.setBone( kGoal, place, turn );
     turned.run();
     SW_EXPECT_NEAR( ( turned.position( kHand ) - animated ).getLength(), 0.0f, 1.0e-4f );
-    SW_EXPECT_NEAR( similarity( turned.rotation( kHand ), turn ), 1.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( RigIKTest::similarity( turned.rotation( kHand ), turn ), 1.0f, 1.0e-4f );
 }
 
 SW_TEST_CASE_F( RigIKTest, MaintainedOffsetMovesWithTheTarget )
