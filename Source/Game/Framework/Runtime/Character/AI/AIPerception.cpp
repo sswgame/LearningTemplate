@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -25,6 +26,8 @@ namespace sw
         , _listCandidate{}
         , _listQueryKey{}
         , _worldOrigin{}
+        , _bBlinded{ SW_FALSE }
+        , _bDeafened{ SW_FALSE }
     {
     }
 
@@ -40,6 +43,8 @@ namespace sw
         _worldOrigin        = origin;
         const float32 range = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
         AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
+        VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition]( const AIStimulus& stimulus )
+        { return stimulus.getKind() == AIStimulusKind::Sight && SmokeCloudComponent::computeTransmittance( manager, eyePosition, stimulus.getPosition() ) < _settings._minSightTransmittance; } );
         sense( eyePosition, forward, _listCandidate, pGrid, deltaTime );
     }
 
@@ -74,11 +79,13 @@ namespace sw
         }
         for ( const AIStimulus& stimulus : listCandidate )
         {
-            AIPerceivedTarget* pTarget      = VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, stimulus.getID() );
-            const bool         bSight       = stimulus.getKind() == AIStimulusKind::Sight;
-            const bool         bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
-            const bool         bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), pGrid, bAlreadySeen );
-            const bool         bHeard       = bSight == false && float3::getDistance( eyePosition, stimulus.getPosition() ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
+            AIPerceivedTarget* pTarget = VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, stimulus.getID() );
+            const bool         bSight  = stimulus.getKind() == AIStimulusKind::Sight;
+            if ( ( bSight ? _bBlinded : _bDeafened ) == SW_TRUE )
+                continue;
+            const bool bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
+            const bool bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), pGrid, bAlreadySeen );
+            const bool bHeard       = bSight == false && float3::getDistance( eyePosition, stimulus.getPosition() ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
             if ( bSeen == false && bHeard == false )
                 continue;
             if ( pTarget == nullptr )

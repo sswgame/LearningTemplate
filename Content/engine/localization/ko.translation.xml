@@ -150,6 +150,7 @@
 		<entry key="settings.accessibility.colorVision.deuteranopia" text="녹색약" sourceHash="eaffd5d797c0d636" />
 		<entry key="settings.accessibility.colorVision.protanopia" text="적색약" sourceHash="ebd58127ad3cb56a" />
 		<entry key="settings.accessibility.colorVision.tritanopia" text="청색약" sourceHash="0cb4b4d963fc5f44" />
+		<entry key="settings.accessibility.flashIntensity" text="섬광 세기" sourceHash="5ed7d212336f1648" />
 		<entry key="settings.accessibility.reduceMotion" text="움직임 줄이기" sourceHash="4c7266515b845807" />
 		<entry key="settings.accessibility.subtitleBackground" text="자막 배경" sourceHash="2b9911a132958e47" />
 		<entry key="settings.accessibility.subtitleSize" text="자막 크기" sourceHash="6b7868a86e8badfa" />

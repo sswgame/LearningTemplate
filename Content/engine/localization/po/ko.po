@@ -618,6 +618,13 @@ msgstr "청색약"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.flashIntensity"
+msgid "Flash Intensity"
+msgstr "섬광 세기"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.accessibility.reduceMotion"
 msgid "Reduce Motion"
 msgstr "움직임 줄이기"

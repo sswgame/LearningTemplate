@@ -27,6 +27,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -847,6 +848,7 @@ namespace sw
                 if ( pKillcam != nullptr && record.getHits().empty() == false )
                     pKillcam->recordShot( record );
                 const float3 end = shot._ray.getPoint( distance );
+                SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( shot._ray._origin, end ) ); // 탄도가 지난 자리의 연막이 잠시 걷힌다
                 // 탄도선은 총구에서 맞은 위치까지 이은 선이다. 색 · 두께는 탄의 궤적이다. 1인칭이면 시점 총의 총구라 총 앞에서 시작해 화면에 보인다.
                 if ( shot._bHasMuzzle )
                 {

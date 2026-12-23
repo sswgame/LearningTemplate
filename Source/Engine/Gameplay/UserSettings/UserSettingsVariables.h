@@ -20,6 +20,7 @@ SW_EXTERN_GLOBAL_VARIABLE( float32, gv_renderScale ); ///< 3D 렌더 해상도 �
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_cameraFieldOfView );     ///< 1 인칭과 3 인칭 카메라 시야각(도)입니다. 카메라가 읽습니다.
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_cameraShakeScale );      ///< 카메라 흔들림 배율(0 이면 끔). 카메라 흔들림이 곱한다.
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_cameraHeadBob );            ///< 걷기 머리 흔들림입니다.
+SW_EXTERN_GLOBAL_VARIABLE( float32, gv_flashIntensityScale );   ///< 섬광 화면 세기 배율 0~1 입니다(광과민 설정). AI 와 소리에는 닿지 않습니다.
 SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_cameraPreset ); ///< 플레이어가 순환 키로 고른 카메라 프리셋 id 입니다(순환 액션이 있는 카메라 디렉터가 시작할 때 읽고 순환할 때 쓴다). 비면 장면의 시작 프리셋입니다.
 
 // 접근성, UI, 자막
@@ -35,8 +36,8 @@ SW_EXTERN_GLOBAL_VARIABLE_RANGE( float32, gv_subtitleBackgroundOpacity ); ///< �
 namespace sw
 {
     /**
-     * @brief 카메라 사용자 설정 변수(`gv_cameraFieldOfView` · `gv_cameraShakeScale` · `gv_cameraHeadBob`)의 지금 값입니다.
-     * @details 게임 모듈은 위 `extern` 을 링크할 수 없어 Engine 이 변수를 읽어 준다. 변수 칸 읽기 셋뿐이라 이름 찾기 · 잠금이 없고, 엔진을 다시 세워도 변수는 정적이라 낡은 포인터가 없다.
+     * @brief 카메라 사용자 설정 변수(`gv_cameraFieldOfView` · `gv_cameraShakeScale` · `gv_cameraHeadBob` · `gv_flashIntensityScale`)의 지금 값입니다.
+     * @details 게임 모듈은 위 `extern` 을 링크할 수 없어 Engine 이 변수를 읽어 준다. 변수 칸 읽기 넷뿐이라 이름 찾기 · 잠금이 없고, 엔진을 다시 세워도 변수는 정적이라 낡은 포인터가 없다.
      */
     struct SW_API CameraUserSettingVariables
     {
@@ -45,8 +46,9 @@ namespace sw
         float32 _fieldOfViewDegrees{ kDefaultFieldOfViewDegrees };
         float32 _shakeScale{ 1.0f };
         bool    _bHeadBob{ true };
+        float32 _flashIntensityScale{ 1.0f };
 
-        /** @brief 세 변수의 지금 값입니다. */
+        /** @brief 네 변수의 지금 값입니다. */
         [[nodiscard]] static CameraUserSettingVariables read();
     };
 } // namespace sw

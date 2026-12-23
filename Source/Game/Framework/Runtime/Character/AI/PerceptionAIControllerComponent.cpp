@@ -13,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
+#include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
@@ -102,6 +103,7 @@ namespace sw
         const float3  eye{ feet._x, feet._y + _eyeHeight, feet._z };
         const float32 yaw = pawn.getIntent()._controlYaw;
         const float3  forward{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+        FlashReactionComponent::applyTo( _perception, pawn.getOwner() );
         _perception.sense( *pManager, _team, eye, forward, nullptr, context._deltaTime.count() );
 
         blackboard.set( kSelfPositionKey, feet );

@@ -230,6 +230,8 @@
 	</Setting>
 	<Setting id="accessibility.textSize" category="accessibility" type="Float" default="1" min="0.75" max="2" step="0.05" target="gv:gv_uiTextScale" text="settings.accessibility.textSize"/>
 	<Setting id="accessibility.reduceMotion" category="accessibility" type="Bool" default="false" target="gv:gv_uiReduceMotion" text="settings.accessibility.reduceMotion"/>
+	<!-- 광과민 — 섬광탄의 화면 백화 세기. 0 이면 화면은 바뀌지 않고 소리 · AI 는 그대로다. -->
+	<Setting id="accessibility.flashIntensity" category="accessibility" type="Float" default="1" min="0" max="1" step="0.1" target="gv:gv_flashIntensityScale" text="settings.accessibility.flashIntensity"/>
 	<Setting id="accessibility.subtitles" category="accessibility" type="Bool" default="true" target="gv:gv_subtitles" text="settings.accessibility.subtitles"/>
 	<Setting id="accessibility.subtitleSize" category="accessibility" type="Enum" default="medium" target="gv:gv_subtitleSize" enabledWhen="accessibility.subtitles=true" text="settings.accessibility.subtitleSize">
 		<Option value="small"/>

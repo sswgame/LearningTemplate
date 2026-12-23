@@ -10,6 +10,10 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CraftingDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/GuardDemoComponent.h"
@@ -143,6 +147,20 @@ namespace sw
                 ( *source )->reportNoise( radius );
                 return DevCommandReply::okFormat( "%# makes noise of radius %#", listArgument[0], radius );
             }
+
+            /** @brief `smoke.hole <object> <radius>` — 연막 구름 가운데에 폭발 구멍을 냅니다. */
+            static DevCommandResult runSmokeHole( const vector<string>& listArgument )
+            {
+                float32 radius = 0.0f;
+                if ( StringUtil::parseFloat( listArgument[1], radius ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<SmokeCloudComponent*> smoke = AutomationTarget::findComponentInActiveScene<SmokeCloudComponent>( listArgument[0] );
+                if ( smoke.has_value() == false )
+                    return DevCommandFailure::make( smoke.error() );
+                GameObjectManager* pManager = ( *smoke )->getOwner().getMutableManager();
+                SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
+                return DevCommandReply::okFormat( "opened a hole of radius %# in %#", radius, listArgument[0] );
+            }
         };
 
         struct CraftingDemoDevCommandsInternal
@@ -223,6 +241,7 @@ namespace sw
     SW_DEV_COMMAND( GuardCycle, "guard.cycle", "guard.cycle <guard object> <left|right>", "Move the guard's lock to the next target on that side", &GuardDemoDevCommandsInternal::runCycle );
     SW_DEV_COMMAND( GuardRelease, "guard.release", "guard.release <guard object>", "Release the guard's lock", &GuardDemoDevCommandsInternal::runRelease );
     SW_DEV_COMMAND( NoiseReport, "noise.report", "noise.report <object> <radius>", "Set the noise radius of a stimulus source (0 clears it)", &GuardDemoDevCommandsInternal::runNoise );
+    SW_DEV_COMMAND( SmokeHoleBlast, "smoke.hole", "smoke.hole <smoke object> <radius>", "Blow a blast hole into the middle of a smoke cloud", &GuardDemoDevCommandsInternal::runSmokeHole );
     SW_DEV_COMMAND( CraftEnqueue, "craft.enqueue", "craft.enqueue <demo object> <recipe> [count]", "Queue a recipe at a crafting demo", &CraftingDemoDevCommandsInternal::runEnqueue );
     SW_DEV_COMMAND( CraftCancel, "craft.cancel", "craft.cancel <demo object> <job index>", "Cancel a queued job of a crafting demo and return its inputs", &CraftingDemoDevCommandsInternal::runCancel );
     SW_DEV_COMMAND( CraftLearn, "craft.learn", "craft.learn <demo object> <recipe>", "Learn a recipe at a crafting demo", &CraftingDemoDevCommandsInternal::runLearn );

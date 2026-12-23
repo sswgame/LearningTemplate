@@ -10,6 +10,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -18,6 +19,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickTurn.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -158,6 +160,10 @@ namespace sw
         ++_shotCount;
         if ( _projectileSpeed <= 0.0f )
         {
+            const SceneComponent* pVictimScene = victim.getPrimarySceneComponent();
+            GameObjectManager*    pManager     = owner.getMutableManager();
+            if ( pManager != nullptr && pVictimScene != nullptr )
+                SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeTracer( origin, pVictimScene->getWorldPosition() ) );
             ++_hitCount;
             GimmickUtil::applyDamage( victim, &owner, TurretComponentInternal::getDamageKind(), _damage );
             return;
@@ -238,6 +244,9 @@ namespace sw
         {
             const SceneComponent* pOther = pObject->getPrimarySceneComponent();
             if ( pOther == nullptr || TargetFilter::isSelectable( *pObject ) == false )
+                continue;
+            // 연막에 가린 대상은 겨누지 못한다(총알 · 폭발이 낸 구멍으로는 보인다).
+            if ( SmokeCloudComponent::computeTransmittance( *pManager, origin, pOther->getWorldPosition() ) < SmokeCloudComponent::kBlockingTransmittance )
                 continue;
             InteractionCandidate candidate;
             candidate._position    = pOther->getWorldPosition();
