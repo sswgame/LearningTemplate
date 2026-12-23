@@ -731,13 +731,13 @@ namespace sw
         const bool bGazeUnavailable = _bLookAt == SW_FALSE || _bLookAtModelReady == SW_FALSE || _listEyeBone.empty();
         if ( bGazeUnavailable )
             return;
-        const FacialGazeDef&    gaze       = getFacialRig().getGaze();
-        const vector<float4x4>& listModel  = skeletalMesh.getModelSpaceTransforms();
-        const vector<int32>&    listParent = skeletalMesh.getSkeleton().getParentIndices();
-        Pose&                   pose       = skeletalMesh.getLocalPose();
-        quaternion*             pRotation  = pose.getRotationData();
-        const float32           maxAngle   = gaze._maxAngle.radians();
-        const quaternion        saccade    = quaternion::makeFromYawPitchRoll( _saccadeOffset._x, _saccadeOffset._y, 0.0f );
+        const FacialGazeDef&       gaze       = getFacialRig().getGaze();
+        const span<const float4x4> listModel  = skeletalMesh.getModelSpaceTransforms();
+        const vector<int32>&       listParent = skeletalMesh.getSkeleton().getParentIndices();
+        Pose&                      pose       = skeletalMesh.getLocalPose();
+        quaternion*                pRotation  = pose.getRotationData();
+        const float32              maxAngle   = gaze._maxAngle.radians();
+        const quaternion           saccade    = quaternion::makeFromYawPitchRoll( _saccadeOffset._x, _saccadeOffset._y, 0.0f );
         for ( const uint32 boneIndex : _listEyeBone )
         {
             const bool bInvalidEyeBone = boneIndex >= listModel.size() || boneIndex >= pose.getBoneCount();

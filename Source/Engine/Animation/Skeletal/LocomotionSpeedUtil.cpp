@@ -64,11 +64,11 @@ namespace sw
         return ( plantedSeconds > 0.0f ) ? plantedDistance / plantedSeconds : 0.0f;
     }
 
-    float32 LocomotionSpeedUtil::computeLegLengthRatio( const Skeleton& skeleton, const vector<float4x4>& listModel, const hashed_string& leftFoot, const hashed_string& rightFoot )
+    float32 LocomotionSpeedUtil::computeLegLengthRatio( const Skeleton& skeleton, span<const float4x4> listModel, const hashed_string& leftFoot, const hashed_string& rightFoot )
     {
         const vector<int32>&    listParent    = skeleton.getParentIndices();
         const vector<float4x4>& listReference = skeleton.getReferenceModel(); // 매 프레임 부르는 길이라 레퍼런스 포즈를 다시 만들지 않는다
-        const auto              legLength     = []( const vector<float4x4>& listTransform, uint32 foot, uint32 knee, uint32 hip )
+        const auto              legLength     = []( span<const float4x4> listTransform, uint32 foot, uint32 knee, uint32 hip )
         {
             const float3 footPosition = listTransform[foot].getTranslation();
             const float3 kneePosition = listTransform[knee].getTranslation();
