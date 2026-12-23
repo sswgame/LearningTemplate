@@ -219,7 +219,10 @@ namespace sw
             unloadScene( _listLoadedScene.back().get() );
         }
         if ( _services._pAssetManager != nullptr )
+        {
             _services._pAssetManager->clearStreamingCompletionRecord();
+            (void)_services._pAssetManager->collectUnusedAssets( 0 );
+        }
     }
 
     Scene* SceneSubsystem::applyScene( unique_ptr<Scene> scene, SceneRole role )
@@ -266,7 +269,12 @@ namespace sw
             unloadScene( pPrevious );
         }
         if ( _services._pAssetManager != nullptr )
+        {
             _services._pAssetManager->clearStreamingCompletionRecord();
+            // 나간 씬만 쓰던 에셋은 유예 없이 거둔다(들어온 씬이 이미 잡은 것은 남는다).
+            if ( pPrevious != nullptr )
+                (void)_services._pAssetManager->collectUnusedAssets( 0 );
+        }
         return pScene;
     }
 

@@ -7,9 +7,11 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
 #include "Engine/Data/Asset/Image/TextureMipLayout.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -22,6 +24,8 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Asset/Image/DDSTestFormat.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 
 SW_TEST_FILE_BEGIN( TestTexture2DStableSRV )
@@ -453,6 +457,53 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     SW_REQUIRE_TRUE( load.isReady() );
     SW_EXPECT_EQUAL( reserved, pTexture->getSRV() );
+    load.reset();
+    cache.releaseStandInTextures();
+    cache.linkDevice( nullptr );
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] 놓인 채 유예 중인 텍스처의 위쪽 밉 요청은 읽지 않고 버리며, 다시 잡으면 다시 올린다
+ * @details 변이: `updateStreaming` 이 참조 수를 보지 않으면 첫 단언(읽기 0)이 지고, 버리면서 `_bDemoted` 를 세우지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
+{
+    const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+    if ( AssetIO::hasAsset( AssetID{ defaults._loadingTexture.get() } ) == false || AssetIO::hasAsset( AssetID{ defaults._missingTexture.get() } ) == false )
+        SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
+
+    const test::ScopedScratchDomain domain;
+    const test::DDSTestFormat       bc1{ 71, 4, 8 };
+    uint64                          payloadBytes = 0;
+    const vector<uint8>             dds          = bc1.makeDDS( 1024, 1024, 11, payloadBytes );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "streamed.dds" ), dds ).has_value() );
+    const AssetID assetID = test::ScopedScratchDomain::makeID( "streamed.dds" );
+
+    FakeBindlessFactory device;
+    TextureCache        cache;
+    cache.linkDevice( &device );
+
+    TextureHandle load = cache.request( assetID.str(), ExecutionPlacement::Worker, TextureStreamingGroup::Streamable );
+    SW_REQUIRE_NOT_NULL( load.wait().get() );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) ); // 대기 목록이 쥔 로드 작업을 놓는다
+    SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._listWaiting.size() );
+    load.reset();
+
+    const TextureStreamingSettings settings{};
+    const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
+    (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
+    SW_EXPECT_EQUAL( 0u, cache.captureStreamingQueue()._readingCount );
+    SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._listWaiting.size() );
+
+    load = cache.request( assetID.str(), ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
+    SW_EXPECT_EQUAL( 1u, cache.captureStreamingQueue()._readingCount );
+
+    // 읽기 · 업로드를 마저 끝낸 뒤 놓는다
+    while ( cache.captureStreamingQueue()._readingCount + cache.captureStreamingQueue()._uploadingCount > 0 )
+    {
+        (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
+    }
     load.reset();
     cache.releaseStandInTextures();
     cache.linkDevice( nullptr );

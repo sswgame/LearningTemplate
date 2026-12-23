@@ -63,8 +63,8 @@ namespace sw
     /**
      * @class MeshCache
      * @brief 메시 에셋을 경로로 공유하고, 에셋 캐시 레지스트리(`AssetManager`)에 등록되어 핫 리로드, 종료, 진단이 다른 캐시와 같은 경로를 탑니다.
-     * @details 캐시는 에셋 매니저가 내장 캐시로 만들어 소유하고(정적 창구는 `engine::getSubsystem<AssetManager>().getAssetCache<MeshCache>()` 의 상태를 쓴다) 약한 참조입니다. `PrimitiveMeshBuilder::acquirePrimitive`, `SharedAssetCache<SpriteClipAsset>` 와 같은 구조이므로
-     *          마지막 사용자가 놓으면 메시도 사라지고, 디바이스가 종료될 때 이 캐시가 보관하는 GPU 자원이 남지 않습니다. 같은 경로는 같은 `Mesh` 이므로
+     * @details 캐시는 에셋 매니저가 내장 캐시로 만들어 소유하고(정적 창구는 `engine::getSubsystem<AssetManager>().getAssetCache<MeshCache>()` 의 상태를 쓴다) 마지막 사용자가 놓은 메시를 유예 프레임 동안 더 쥡니다(`AssetRetention::Lingering`).
+     *          그 뒤 `collectUnused` 가 놓고, 디바이스를 떼거나 바꿀 때는 바로 놓아 GPU 자원이 남지 않습니다. 같은 경로는 같은 `Mesh` 이므로
      *          배치 키(메시 포인터)가 갈라지지 않습니다. 씬 로드 워커에서 불러도 됩니다(내부에서 잠급니다).
      *
      *          메시를 다시 읽거나 비우면 엔진 범위의 `IMeshDerivedCache` 를 불러, 메시에서 기하를 만든 위 층 캐시(물리 셰이프)도 비우게 합니다.
@@ -87,7 +87,7 @@ namespace sw
         /**
          * @brief 경로의 메시 로드를 요청합니다. 이미 보관 중이면 `Ready` 핸들, 같은 경로를 읽는 중이면 그 로드의 핸들, 아니면 워커에서 새로 읽는 핸들입니다.
          * @details 읽지 못한 경로는 경로마다 한 번만 경고합니다(같은 메시를 쓰는 컴포넌트 수백 개가 같은 줄을 찍지 않게). 실패는 기억하지
-         *          않으므로 파일이 생기면 다음 요청이 읽습니다. 캐시는 약한 참조이므로 준비된 메시는 핸들(또는 그 메시를 받은 쪽)이 쥐는 동안만 남습니다.
+         *          않으므로 파일이 생기면 다음 요청이 읽습니다. 준비된 메시는 핸들(또는 그 메시를 받은 쪽)이 쥐는 동안과 그 뒤 유예 프레임 동안 남습니다.
          * @param cpuAccess CPU 정점을 읽을 것이면 `Keep`, 그리기만 하면 `ReleaseAfterUpload` 입니다. 요청이 갈리면 `Keep` 이고, 이미 놓은 메시의 `Keep` 요청은 파일을 다시 읽는 로드다
          */
         static MeshHandle request( string_view path, MeshCPUAccess cpuAccess );
@@ -127,8 +127,11 @@ namespace sw
         bool isCached( string_view relativePath ) const override;
         /** @brief 사용 중이면 제자리에서 다시 읽습니다(`reloadShared`). 물리 셰이프 캐시는 사용 중인 메시가 없어도 비웁니다(다음 셰이프가 새 정점을 읽습니다). */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID ) const;
-        /** @brief 지금 사용 중인 메시 수입니다. */
+        /** @brief 지금 보관 중인 메시 수입니다(놓인 채 유예 중인 것 포함). */
         size_t getCachedCount() const override;
+        /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 메시를 놓습니다. 게임 스레드가 부릅니다. */
+        size_t collectUnused( uint32 graceFrames ) override;
+        void   dropRetention() override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
         /** @brief 캐시와 경고 기록, 물리 셰이프 캐시를 비웁니다. 사용 중인 메시는 그대로이고, 다음 요청은 파일을 새로 읽습니다. */

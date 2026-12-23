@@ -135,7 +135,7 @@ namespace sw
             uint32                          _wantedFirstMip{ 0 };                                  ///< 마지막으로 알린 화면 크기가 요구한 가장 큰 밉(R6-6)
             uint32                          _framesSinceChange{ 0 };                               ///< 밉을 마지막으로 바꾼 뒤 지난 `updateStreaming` 수(R6-6 — 경계 흔들림 막기)
             TextureStreamingGroup           _streamingGroup{ TextureStreamingGroup::NeverStream }; ///< 요청한 쪽이 정한다(`request` 가 새 항목에 적는다) — 하나라도 `NeverStream` 이면 그것이다
-            bool                            _bDemoted{ false };                                    ///< 예산 때문에 내렸다 — 다시 보이면 정책이 다시 올린다(처음 올리기는 로드가 줄에 넣는다)
+            bool                            _bDemoted{ false };                                    ///< 예산 때문에 내렸거나 놓인 동안 올리기를 버렸다 — 다시 보이면 정책이 다시 올린다(처음 올리기는 로드가 줄에 넣는다)
             /// `request` 가 잠금 밖에서 bindless 번호를 예약하는 중이다(장치 호출은 잠금 밖). 같은 키의 다른 요청은 `_cvLoaded` 로 기다려 번호가 붙은 텍스처를 받고,
             /// 로드 작업의 완료(`markCompleting`)도 기다려 예약한 번호를 놓치지 않는다
             bool _bReservingSRV{ false };
@@ -148,8 +148,13 @@ namespace sw
             using Entry   = Impl::Entry;
             using Payload = unique_ptr<Texture2D>;
 
-            static bool    isBusy( const Entry& entry ) { return entry._bLoading || entry._bUpgrading; }
-            static bool    isPinned( const Entry& entry ) { return entry._bPinned; }
+            static bool isBusy( const Entry& entry ) { return entry._bLoading || entry._bUpgrading; }
+            static bool isPinned( const Entry& entry ) { return entry._bPinned; }
+            /** @brief 다 올라온 파일 텍스처만 남긴다. 렌더 타깃은 새로 알린 크기로 다시 만들어야 하고, CPU 텍스처는 놓는 즉시 같은 키를 다시 만들 수 있어야 한다. */
+            static bool canRetain( const Entry& entry )
+            {
+                return entry._bPublished && entry._texture != nullptr && entry._texture->isRenderTarget() == false && entry._texture->hasCPUBytes() == false;
+            }
             static Payload takePayload( Entry& entry ) { return std::move( entry._texture ); }
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
@@ -308,7 +313,7 @@ namespace sw
             _listStreamingUpgrade.push_back( TextureMipRequest{ key, firstMip, mipCount, Priority::Lowest } );
         }
 
-        /** @brief 참조를 하나 놓습니다. 0 이 되면 GPU 자원까지 해제합니다(`TextureCache::release` · 로드 작업 소멸). */
+        /** @brief 참조를 하나 놓습니다. 0 이 되어 표가 지우면 GPU 자원까지 해제하고, 유예 대상은 `collectUnused` 가 해제합니다(`TextureCache::release` · 로드 작업 소멸). */
         void releaseReference( const string& key, IRHIDevice* pDevice )
         {
             // GPU 자원은 잠금을 놓은 뒤 내린다(장치 호출 — 잠금은 잎 잠금, 결정 5-3). 표에서 지우는 항목은 텍스처를 꺼내고, 표에 남는 고정(CPU) 항목은
@@ -468,6 +473,10 @@ namespace sw
 
     void TextureCache::linkDevice( IRHIDevice* pDevice )
     {
+        // 놓인 채 남은 텍스처는 옛 장치가 살아 있을 때 내린다.
+        IRHIDevice* const pPrevious = _impl->_pBoundDevice.load( std::memory_order_acquire );
+        if ( pPrevious != nullptr && pPrevious != pDevice )
+            (void)collectUnused( 0 );
         // 접미사를 먼저 정한다 — 장치를 본 워커 읽기가 이 장치의 형식을 읽게 한다.
         string formatSuffix = pDevice != nullptr ? TextureFormatFamily::selectVariantSuffix( *pDevice ) : string{};
         {
@@ -921,22 +930,18 @@ namespace sw
             Impl::StreamingRead&    read     = listRead[index];
             Texture2D*              pTexture = nullptr;
             const TextureMipLayout* pLayout  = nullptr;
-            bool                    bDropped = false;
             {
                 ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
                 const auto                     it = _impl->_entryTable.find( read._request._key );
                 if ( it == _impl->_entryTable.end() || it->second._texture == nullptr ) // 캐시를 비웠다(종료)
                     continue;
-                // 올리는 중 표시가 항목을 지킨다. 그사이 마지막 참조가 놓였으면 올리지 않고 버린다 — 아래 마무리가 항목을 지운다.
-                bDropped = it->second.getRefCount() == 0 && it->second._bPinned == false;
+                // 올리는 중 표시가 항목을 지킨다. 그사이 마지막 참조가 놓였어도 올린다 — 유예 중에 다시 잡으면 낮은 밉에 남지 않게.
                 pTexture = it->second._texture.get();
                 pLayout  = &it->second._mipLayout;
             }
-            const bool bReadFailed = read._pResult->getState() == AsyncLoadState::Failed;
-            if ( bReadFailed || bDropped )
+            if ( read._pResult->getState() == AsyncLoadState::Failed )
             {
-                if ( bReadFailed )
-                    SW_LOG_ERROR_ID( "TextureCache.MipRangeReadFailed", "TextureCache: the top mips of '%#' could not be read - it keeps its lower mips", read._request._key.c_str() );
+                SW_LOG_ERROR_ID( "TextureCache.MipRangeReadFailed", "TextureCache: the top mips of '%#' could not be read - it keeps its lower mips", read._request._key.c_str() );
                 releaseRead( read );
                 completeUpgrade( read._request._key, false, RHIBindlessTexture{} );
                 continue;
@@ -1018,7 +1023,7 @@ namespace sw
             {
                 UniqueLock<shared_mutex> lock{ _impl->_mutex };
                 const auto               it = _impl->_entryTable.find( request._key );
-                // 놓였으면 버린다. 다시 읽는 중(`reload` · 디바이스 교체)이면 그쪽이 밉 전부를 올린다.
+                // 지워졌으면 버린다. 다시 읽는 중(`reload` · 디바이스 교체)이면 그쪽이 밉 전부를 올린다.
                 const bool bReplaceable = it != _impl->_entryTable.end() && it->second._bLoading == false && it->second._bUpgrading == false && it->second._bPublished &&
                                           it->second._texture != nullptr && it->second._texture->isRHIValid() && request._mipCount > 0 &&
                                           request._firstMip + request._mipCount == it->second._mipLayout._listMip.size() &&
@@ -1031,6 +1036,13 @@ namespace sw
                     continue;
                 // 내리기는 작아지므로 예산을 보지 않는다 — 옛 크기의 예약과 함께 예산을 넘어 내리기가 막히지 않게(바꾸는 동안 두 크기를 함께 센다).
                 const bool bShrink = request._firstMip > residentFirstMip;
+                // 놓인 채 유예 중이면 올리기를 버린다. 다시 잡으면 `collectStreamingDecisions` 가 내린 텍스처로 보고 다시 올린다.
+                const bool bReleased = it->second.getRefCount() == 0 && it->second._bPinned == false;
+                if ( bReleased && bShrink == false )
+                {
+                    it->second._bDemoted = true;
+                    continue;
+                }
                 it->second._mipLayout.getRange( request._firstMip, request._mipCount, rangeOffset, rangeSize );
                 {
                     ScopedLock<mutex> streamingLock{ _impl->_streamingMutex };
@@ -1107,10 +1119,13 @@ namespace sw
                                        entry._texture->isRHIValid() && entry._texture->getMipCount() <= entry._mipLayout._listMip.size();
                 if ( bResident == false )
                     continue;
+                // 놓인 채 유예 중인 텍스처는 올리기를 받지 않는다(그릴 곳이 없는 밉에 읽기 · 풀 예산을 쓰지 않는다). 내리기는 받는다.
+                const bool bUsed = entry.getRefCount() > 0 || entry._bPinned;
                 if ( entry._streamingGroup == TextureStreamingGroup::NeverStream )
                 {
                     // 내리기 대상이 아니다. 내린 뒤 밉 전부가 필요한 요청이 왔으면 품질 한도까지 되올린다.
-                    if ( entry._bDemoted && entry._bUpgrading == false )
+                    const bool bCanRestore = bUsed && entry._bUpgrading == false;
+                    if ( entry._bDemoted && bCanRestore )
                     {
                         const uint32 qualityFirstMip = Texture2D::computeUpgradeFirstMip( entry._mipLayout, qualityMipDrop );
                         listRestore.push_back( TextureMipRequest{ key, qualityFirstMip, static_cast<uint32>( entry._mipLayout._listMip.size() ) - qualityFirstMip, Priority::Lowest } );
@@ -1151,7 +1166,8 @@ namespace sw
                     continue; // 바꾸는 중 — 바이트는 세고 이번 결정에서는 뺀다
                 listCandidate.push_back( candidate );
                 listKey.push_back( &key );
-                listDemoted.push_back( entry._bDemoted ? SW_TRUE : SW_FALSE );
+                const bool bWantsUpgrade = entry._bDemoted && bUsed;
+                listDemoted.push_back( bWantsUpgrade ? SW_TRUE : SW_FALSE );
             }
         }
         TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, residentBytes, budget._poolBytes, budget._settings, listDecision );
@@ -1660,6 +1676,29 @@ namespace sw
         _impl->releaseReference( AssetIndex::toCacheKey( relativePath ), _impl->_pBoundDevice.load( std::memory_order_acquire ) );
     }
 
+    size_t TextureCache::collectUnused( uint32 graceFrames )
+    {
+        vector<unique_ptr<Texture2D>> listErased;
+        {
+            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            _impl->_entryTable.collectUnused( graceFrames, listErased );
+        }
+        // 장치 호출은 잠금 밖에서 한다(`releaseReference` 와 같다). 핸들 반환은 `releaseHandle` 이 이미 만든 패킷 뒤로 미룬다.
+        IRHIDevice* const pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
+        for ( const unique_ptr<Texture2D>& pTexture : listErased )
+        {
+            if ( pTexture != nullptr )
+                pTexture->releaseRHI( pDevice );
+        }
+        return listErased.size();
+    }
+
+    void TextureCache::dropRetention()
+    {
+        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        _impl->_entryTable.dropRetention();
+    }
+
     // isCachedIn · countCachedIn 이 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.
     bool TextureCache::isCached( string_view relativePath ) const SW_NO_THREAD_SAFETY_ANALYSIS
     {
@@ -1703,7 +1742,7 @@ namespace sw
      *          `Engine::shutdown` 이 `_rhi->shutdown()` 을 먼저 부르고, 그것이
      *          `RHIRenderResource` 레지스트리 전체에 `releaseRHI` 를 밀어 둔 뒤에야
      *          `AssetManager::shutdown` → `clearAssetCaches()` 가 여기에 닿습니다.
-     *          참조가 0 이 되어 내리는 평소 경로는 `release()` 이고, 그쪽은 제대로 돌려줍니다.
+     *          참조가 0 인 텍스처를 내리는 평소 경로는 `release()` · `collectUnused()` 이고, 그쪽은 제대로 돌려줍니다.
      */
     void TextureCache::clear()
     {

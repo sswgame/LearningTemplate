@@ -341,7 +341,8 @@ namespace sw::editor
                 constexpr const utf8* kFirstPath  = "engine/materials/bench_textured.material";
                 constexpr const utf8* kSecondPath = "engine/materials/sprite_2d.material";
 
-                const MaterialCache& cache = editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+                MaterialCache& cache = editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+                (void)cache.collectUnused( 0 ); // 놓인 채 유예 중인 항목은 쥔 쪽이 없는 것이다
                 if ( context.expect( cache.isCached( kFirstPath ) == false, "the first probe material is already held by something else" ) == false )
                     return test::TestStep::Done;
 
@@ -349,6 +350,7 @@ namespace sw::editor
                 EditorViewportPreview::applyMaterial( nullptr, kFirstPath );
                 (void)context.expect( cache.isCached( kFirstPath ), "the preview did not acquire the material" );
                 EditorViewportPreview::applyMaterial( nullptr, kSecondPath );
+                (void)cache.collectUnused( 0 );
                 (void)context.expect( cache.isCached( kFirstPath ) == false, "switching the preview left a reference on the previous material" );
                 (void)context.expect( cache.isCached( kSecondPath ), "the preview did not acquire the second material" );
                 return test::TestStep::Done;

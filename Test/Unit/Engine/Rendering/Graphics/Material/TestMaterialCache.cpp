@@ -50,8 +50,9 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
 SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
 {
     SW_EXPECT_LOG( "MaterialCache.MaterialMissing" );
-    MaterialCache& cache       = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-    const size_t   countBefore = cache.getCachedCount();
+    MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    (void)cache.collectUnused( 0 ); // 앞 테스트가 놓은 항목이 수에 섞이지 않게
+    const size_t countBefore = cache.getCachedCount();
     const string   missingPath = "engine/test/vs10/missing.material.xml";
     {
         const MaterialCache::Lease empty = cache.acquireForDraw( {} );
@@ -61,7 +62,49 @@ SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
         SW_EXPECT_FALSE( cache.isCached( missingPath ) );
         SW_EXPECT_TRUE( lease.getPath() != missingPath ); // 빠진 머티리얼 체커이거나(기본 에셋이 있으면) 빈 값이다
     }
+    (void)cache.collectUnused( 0 ); // 누락 체커가 올라와 있으면 놓인 채 남는다
     SW_EXPECT_EQUAL( countBefore, cache.getCachedCount() );
+}
+
+/**
+ * @brief [MaterialCacheTest] 올라온 머티리얼은 놓고 곧 다시 받으면 같은 객체이고(다시 초기화하지 않는다), 유예 프레임이 지나면 지워지는지 검증
+ */
+SW_TEST_CASE( MaterialCacheTest, ReleasedMaterialIsReusedWithinGrace )
+{
+    MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    const string   path  = "engine/test/grace/reuse.material.xml";
+
+    Material* const pFirst = cache.acquire( path );
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    pFirst->setInitState( AsyncLoadState::Ready ); // 디바이스 없이 올라온 것으로 둔다
+    cache.release( path );
+    (void)cache.collectUnused( 2 );
+
+    Material* const pAgain = cache.acquire( path );
+    SW_EXPECT_TRUE( pAgain == pFirst );
+    SW_EXPECT_TRUE( pAgain->getInitState() == AsyncLoadState::Ready );
+    cache.release( path );
+
+    (void)cache.collectUnused( 2 );
+    SW_EXPECT_TRUE( cache.isCached( path ) );
+    (void)cache.collectUnused( 2 );
+    SW_EXPECT_FALSE( cache.isCached( path ) );
+}
+
+/**
+ * @brief [MaterialCacheTest] 무효화 때 쥐고 있던 머티리얼은 놓으면 유예 없이 지워지는지 검증(다음 요청이 옛 값을 받지 않는다)
+ */
+SW_TEST_CASE( MaterialCacheTest, DroppedRetentionErasesHeldMaterialOnRelease )
+{
+    MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    const string   path  = "engine/test/grace/stale.material.xml";
+
+    Material* const pMaterial = cache.acquire( path );
+    SW_REQUIRE_TRUE( pMaterial != nullptr );
+    pMaterial->setInitState( AsyncLoadState::Ready );
+    cache.dropRetention();
+    cache.release( path );
+    SW_EXPECT_FALSE( cache.isCached( path ) );
 }
 
 SW_TEST_FILE_END()

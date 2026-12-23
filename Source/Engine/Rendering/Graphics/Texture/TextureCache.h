@@ -243,7 +243,7 @@ namespace sw
          *          그 사이 놓인 텍스처 · 다른 디바이스의 텍스처는 건너뛴다(다시 업로드할 때 밉 전부가 올라간다).
          *          풀 예산(`TextureStreamingBudget::_poolBytes`)을 넘는 승급은 내지 않는다 — 그 텍스처부터 줄에 남아 아래쪽 밉 그대로다(예약은 `TextureStreamingPool`).
          *          줄은 밉 요청(`TextureMipRequest`)만 든다(MR-2): 꺼낼 때 그 밉 구간을 IO 스레드가 범위로 읽고(`AssetIO::readBinaryAssetAsync`), 다 읽은 것을 다음 호출이
-         *          제출한다. 읽는 중 · 제출 대기 바이트의 합은 `TextureStreamingBudget::_maxBytesInFlight` 아래다. 읽는 사이 마지막 참조가 놓인 텍스처는 올리지 않고 버린다.
+         *          제출한다. 읽는 중 · 제출 대기 바이트의 합은 `TextureStreamingBudget::_maxBytesInFlight` 아래다. 읽는 사이 마지막 참조가 놓여도 올린다(유예 중에 다시 잡는다).
          *          내리기(R6-6): 알린 화면 크기를 필요한 밉으로 바꿔 항목에 적고, 풀 예산을 넘으면 `TextureStreamingPolicy` 가 고른 텍스처를 작은 밉 사슬로 다시 만들어 같은 SRV 번호에
          *          다시 묶는다(읽기 · 제출은 올리기와 같은 줄). 내린 텍스처가 다시 보이고 예산이 남으면 필요한 밉까지 다시 올린다.
          *          결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)이면 앞 프레임에 낸 위쪽 밉 읽기와 제출한 업로드의 끝남을 이 자리에서 기다리고 업로드 바이트 예산을 풀어, 밉이 오는 때가
@@ -366,8 +366,11 @@ namespace sw
          * @details 같은 결과를 여러 캐릭터가 기다려도 모두 본다(지우지 않는다). 최근 `kBakeHistoryCount` 개만 기억한다 — 맡긴 쪽은 프레임마다 묻는다.
          */
         bool wasLayerBakedAfter( string_view albedoTarget, uint32 serial ) const;
-        /** @brief 참조를 하나 놓습니다. 0 이 되면 GPU 자원까지 해제합니다(붙은 디바이스에서). */
+        /** @brief 참조를 하나 놓습니다. 0 이 되면 파일 텍스처는 `collectUnused` 가 유예 뒤에, 렌더 · CPU · 덜 올라온 텍스처는 그 자리에서 GPU 자원까지 해제합니다(붙은 디바이스에서). */
         void release( string_view relativePath );
+        /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 텍스처를 GPU 자원까지 해제합니다. 게임 스레드가 부릅니다. */
+        size_t collectUnused( uint32 graceFrames ) override;
+        void   dropRetention() override;
         /** @brief 그 경로를 지금 캐시가 보관하고 있는지 반환합니다(`MaterialCache::isCached` 와 같은 뜻). */
         bool isCached( string_view relativePath ) const override;
         /** @brief 지금 보관 중인 항목 수입니다. */

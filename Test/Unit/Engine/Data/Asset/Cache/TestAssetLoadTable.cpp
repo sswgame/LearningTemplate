@@ -249,7 +249,93 @@ namespace
 
         static sw::string makeKey( sw::string_view path ) { return sw::string{ path }; }
     };
+
+    struct LingeringFakePolicy;
+
+    /** @brief 결과를 넣지 않는 로드입니다 — 진행 중 표에 키가 남아 테스트가 `finishLoad` 시점을 정한다. */
+    class PendingLoadOperation final : public sw::AssetLoadOperation
+    {
+    public:
+        explicit PendingLoadOperation( sw::string_view path )
+            : AssetLoadOperation{ "PendingLoad", path, sw::MemoryTag::Asset }
+            , _pAsset{}
+        {
+        }
+
+    protected:
+        [[nodiscard]] sw::expected<void> runLoad() override { return {}; }
+
+    private:
+        friend class sw::AssetLoadTable<LingeringFakePolicy>;
+
+        sw::shared_ptr<FakeAsset> _pAsset;
+    };
+
+    /** @brief 유예 참조 표의 정책입니다(메시 캐시 자리). */
+    struct LingeringFakePolicy
+    {
+        using ValueType                                = FakeAsset;
+        using LoadOperation                            = PendingLoadOperation;
+        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Lingering;
+
+        static sw::string                           makeKey( sw::string_view path ) { return sw::string{ path }; }
+        static sw::shared_ptr<PendingLoadOperation> createOperation( sw::string_view path ) { return sw::make_shared<PendingLoadOperation>( path ); }
+        static void                                 joinLoading( PendingLoadOperation& /*operation*/ ) {}
+        static bool                                 acceptLive( FakeAsset& /*live*/ ) { return true; }
+    };
 } // namespace
+
+/**
+ * @brief [AssetLoadTableTest] 유예 참조 표는 놓인 값을 `collectIdle` 의 N 번째 부름까지 남기고, 그 사이 다시 잡으면 셈을 처음부터 한다
+ * @details 변이: 표가 쥐지 않으면 놓은 뒤 찾기가 비고, 다시 잡은 때 셈을 지우지 않으면 N 번보다 일찍 놓인다.
+ */
+SW_TEST_CASE( AssetLoadTableTest, LingeringTableReleasesIdleValuesAfterGrace )
+{
+    sw::AssetLoadTable<LingeringFakePolicy> table;
+    sw::shared_ptr<FakeAsset>               held = table.finishLoad( "game/x/m.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
+    const FakeAsset* const                  pFirst = held.get();
+    held.reset();
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+
+    held = table.findLive( "game/x/m.mesh" ); // 유예 안에 다시 잡으면 같은 객체다
+    SW_EXPECT_TRUE( held.get() == pFirst );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    held.reset();
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), table.collectIdle( 3 ) );
+    SW_EXPECT_TRUE( table.findLive( "game/x/m.mesh" ) == nullptr );
+
+    (void)table.finishLoad( "game/x/n.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
+    SW_EXPECT_EQUAL( size_t( 1 ), table.collectIdle( 0 ) ); // 0 은 바로 놓는다
+    SW_EXPECT_EQUAL( size_t( 0 ), table.countLive() );
+}
+
+/**
+ * @brief [AssetLoadTableTest] 무효화(`dropRetention`) 때 읽는 중이던 로드의 결과와 쥔 쪽이 있던 값은 놓으면 바로 사라진다
+ * @details 변이: 읽는 중인 키를 적지 않으면 옛 파일의 결과가 유예에 남고, 살아 있는 값을 `finishLoad` 가 다시 쥐면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( AssetLoadTableTest, LingeringTableDoesNotHoldDroppedValues )
+{
+    sw::AssetLoadTable<LingeringFakePolicy> table;
+    const sw::CacheStatsHandle              stats{};
+
+    // 읽는 중인 로드: 요청 → 무효화 → 결과 넣기
+    const auto pOperation = table.request( "game/x/o.mesh", sw::ExecutionPlacement::CallingThread, stats );
+    table.dropRetention();
+    sw::shared_ptr<FakeAsset> loaded = table.finishLoad( "game/x/o.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
+    loaded.reset();
+    SW_EXPECT_TRUE( table.findLive( "game/x/o.mesh" ) == nullptr );
+
+    // 쥔 쪽이 있는 값: 무효화 뒤에도 찾히고, 다시 넣어도 쥐지 않는다
+    sw::shared_ptr<FakeAsset> held = table.finishLoad( "game/x/p.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
+    table.dropRetention();
+    SW_EXPECT_TRUE( table.findLive( "game/x/p.mesh" ).get() == held.get() );
+    (void)table.finishLoad( "game/x/p.mesh", held, 0, table.getGeneration() );
+    held.reset();
+    SW_EXPECT_TRUE( table.findLive( "game/x/p.mesh" ) == nullptr );
+}
 
 /**
  * @brief [AssetLoadTableTest] 강한 참조 표는 쥔 쪽이 없어도 값을 남기고 `erase` · `clear` 로만 놓는다. 읽는 사이 표를 비우면 그 결과는 표에 들지 않고 요청한 쪽만 받는다

@@ -101,7 +101,7 @@ namespace sw
          */
         [[nodiscard]] bool mountStartupPacks();
 
-        /** @brief 스트리밍 큐의 완료 기록을 비웁니다(씬을 내린 뒤). 캐시는 참조가 0 이 되는 자리에서 스스로 지우므로(`MaterialCache::release`) 따로 훑는 정리는 없습니다. */
+        /** @brief 스트리밍 큐의 완료 기록을 비웁니다(씬을 내린 뒤). 놓인 에셋은 `collectUnusedAssets` 가 거둡니다. */
         void clearStreamingCompletionRecord();
         /**
          * @brief 로드 축 태그 · 덮어쓰기 층이 바뀌어 결과가 달라진 에셋(`AssetComposition::takePendingReload`)을 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
@@ -113,6 +113,12 @@ namespace sw
          * @details 엔진 루프가 프레임마다 틱 밖(게임 스레드)에서 부른다. 다시 읽은 뒤 두 번째 경계에서 놓여, 날 포인터를 빌린 쪽이 그 사이의 틱에서 다시 짓는다.
          */
         size_t collectRetiredAssetVersions();
+        /**
+         * @brief 마지막 사용자가 놓은 지 @p graceFrames 부름이 지난 항목을 캐시마다 지웁니다(`AssetCacheBase::collectUnused`). 0 이면 놓인 것을 지금 모두 비웁니다. 지운 수를 돌려줍니다.
+         * @details 게임 스레드, 틱 밖. 엔진 루프가 프레임마다 `AssetCacheBase::kUnusedGraceFrames` 로 부르고(언리얼 GC · 유니티 `UnloadUnusedAssets` 자리), 씬 전환 ·
+         *          게임 인스턴스 끝 · 다시 읽기(`reloadChangedPaths` · 핫 리로드) · 도메인 마운트 해제는 0 으로 부른다. 0 은 지운 항목이 놓은 것(머티리얼의 텍스처)까지 지웁니다.
+         */
+        size_t collectUnusedAssets( uint32 graceFrames ) const;
         /**
          * @brief 내용이 바뀐 에셋 @p listAssetID(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 쥔 캐시가 제자리 다시 읽기를 못 하면(`AssetCacheBase::reloadComposed` 가 false 인 GPU 수명 캐시) 그 id 를 @p outListStale 뒤에 덧붙인다.
@@ -232,6 +238,8 @@ namespace sw
             const AssetCacheBase*    _pCache;
             AssetCacheReloadFunction _pReload;
         };
+        /** @brief 캐시마다 `AssetCacheBase::dropRetention` 을 부릅니다(쥔 항목이 낡았을 수 있는 다시 읽기 · 도메인 떼기). */
+        void dropAssetRetention() const;
         /** @brief 내장 캐시(`_listBuiltInAssetCache`)인지 확인합니다. 종료 경고와 모듈 코드 순회에서 제외합니다. */
         bool isBuiltInAssetCache( const AssetCacheBase* pCache ) const;
         /** @brief 캐시를 목록에 올립니다(이름은 지금 복사). 올렸으면 true 입니다. 내장 캐시는 구독 없이 이것으로 올린다 — 매니저와 수명이 같다. 모듈 캐시는 `registerAssetCache` 가 구독으로 올린다. */

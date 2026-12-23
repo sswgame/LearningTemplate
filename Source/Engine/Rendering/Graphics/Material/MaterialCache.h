@@ -47,11 +47,11 @@ namespace sw
      *       서는 것을 스스로 통보받습니다. 여기에 일괄 해제나 일괄 재생성 함수를 다시 만들지 마십시오.
      *
      * @note `TextureCache` 와 구조가 같고, 다른 점 둘은 의도한 것입니다. 둘 다 경로를 키로 참조를
-     *       세고 0 에서 지웁니다. 갈라지는 지점을 여기 적어 둡니다. 적어 두지 않으면 다음 사람이 "한쪽만
+     *       세고, 0 이 된 올라온 항목은 `collectUnused` 가 유예 프레임 뒤에 지웁니다. 갈라지는 지점을 여기 적어 둡니다. 적어 두지 않으면 다음 사람이 "한쪽만
      *       고쳐졌나" 로 읽고 맞춰 버립니다.
      *       1. 소유가 `shared_ptr` 입니다. 렌더 패킷이 소유를 빌려 갑니다(`Material.h` 머리 주석).
-     *          그래서 `release` 는 GPU 자원을 해제하지 않습니다. 마지막 `shared_ptr` 이 놓일 때 해제됩니다.
-     *          `TextureCache` 는 `unique_ptr` 이라 참조가 0 이면 그 자리에서 해제합니다.
+     *          그래서 캐시가 지워도 GPU 자원은 마지막 `shared_ptr` 이 놓일 때 해제됩니다.
+     *          `TextureCache` 는 `unique_ptr` 이라 지우는 자리에서 해제합니다.
      *       2. `acquire` 가 먼저 세고 실패하면 되돌립니다. `TextureCache` 는 성공한 뒤에 셉니다.
      *       게임 스레드 API(`acquire` · `reload`)는 디바이스를 받지 않는다 — 리로드는 엔진이 붙인 디바이스(`linkDevice`)를 쓰고, 백엔드를 바꾸면
      *       `SceneRHISubsystem` 이 떼고 다시 붙인다(언리얼 `UMaterial` 게임 스레드 API 에 RHI 인자가 없다). 초기화는 `initializePending` 한 길이다.
@@ -170,14 +170,16 @@ namespace sw
          *          스튜디오 · 베이커처럼 프레임 없이 한 번에 올리는 호출처는 기본값(무제한)을 씁니다.
          */
         void initializePending( IRHIDevice* pDevice, FrameCountLimit limit = {} );
-        /** @brief 지금 보관 중인 항목 수입니다. */
+        /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 머티리얼을 지웁니다. 게임 스레드가 부릅니다. */
+        size_t collectUnused( uint32 graceFrames ) override;
+        void   dropRetention() override;
+        /** @brief 지금 보관 중인 항목 수입니다(놓인 채 유예 중인 것 포함). */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
         /**
          * @brief 그 경로를 지금 캐시가 보관하고 있는지 반환합니다.
-         * @details 참조가 0 이 되면 항목이 지워지므로, 이것이 곧 "아직 참조가 남아 있는가" 입니다.
-         *          참조 계수 규율을 밖에서 확인할 수 있는 유일한 방법이라 테스트가 이것을 봅니다.
+         * @details 놓인 채 유예 중인 항목도 참입니다(핫 리로드가 제자리에서 다시 읽는다). 참조 계수 규율을 밖에서 확인하는 테스트는 `collectUnused( 0 )` 뒤에 본다.
          */
         bool isCached( string_view relativePath ) const override;
         /** @brief 캐시를 비웁니다. GPU 자원은 돌려주지 않습니다(디바이스가 죽은 뒤에만 부릅니다). */
