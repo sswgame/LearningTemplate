@@ -34,7 +34,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
 
 namespace sw
 {
@@ -432,7 +431,7 @@ namespace sw
         const float32       target       = MathUtil::saturate( pupil.computeTargetSize( _eyeLuminance ) + emotion * pupil._emotionScale );
         _pupilSize                       = pupil.advance( _pupilSize, target, seconds );
         SkeletalMeshComponent* pBody     = getOwner().getComponent<SkeletalMeshComponent>();
-        MaterialInstance*      pInstance = pBody != nullptr ? CharacterSurfaceBinding::getOrCreateMaterialInstance( *pBody ) : nullptr;
+        MaterialInstance*      pInstance = pBody != nullptr ? pBody->getOrCreateMaterialInstance() : nullptr;
         if ( pInstance != nullptr )
             pInstance->setScalarParameter( pupil._parameter, _pupilSize ); // 눈 셰이딩 기능(머티리얼 작업)이 같은 이름을 읽는다
     }

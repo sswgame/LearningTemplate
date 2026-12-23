@@ -285,6 +285,7 @@ namespace sw
                         break;
                     }
                     case PhysicsJointType::Cone:
+                    case PhysicsJointType::Pulley:
                     {
                         break; // createJoint 첫머리의 supportsJoint 가 이미 걸렀다
                     }
@@ -1290,6 +1291,7 @@ namespace sw
             }
             case PhysicsJointType::Fixed:
             case PhysicsJointType::Cone:
+            case PhysicsJointType::Pulley:
             {
                 return;
             }
@@ -1318,6 +1320,7 @@ namespace sw
                 return b2DistanceJoint_GetCurrentLength( pRecord->_jointID );
             case PhysicsJointType::Fixed:
             case PhysicsJointType::Cone:
+            case PhysicsJointType::Pulley:
                 return 0.0f;
         }
         return 0.0f;

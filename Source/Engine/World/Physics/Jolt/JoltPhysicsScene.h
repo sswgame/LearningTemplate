@@ -356,6 +356,7 @@ namespace sw
         bool    isJointValid( PhysicsJointHandle joint ) const override;
         void    setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
         float32 getJointPosition( PhysicsJointHandle joint ) const override;
+        void    setPulleyLength( PhysicsJointHandle joint, float32 maxLength ) override;
         void    driveJointToRotation( PhysicsJointHandle joint, const quaternion& targetRotationA, const quaternion& targetRotationB, float32 maxTorque ) override;
 
         void                    destroyCharacter( PhysicsCharacterHandle character ) override;

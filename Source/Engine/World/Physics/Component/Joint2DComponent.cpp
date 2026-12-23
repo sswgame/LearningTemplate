@@ -57,7 +57,7 @@ namespace sw
 
     void Joint2DComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
-        updateJoint<PhysicsDimension2D, RigidBody2DComponent>( context.getPhysics(), [this]( const float3& position, const quaternion& rotation, const RigidBody2DComponent* pBodyB )
+        updateJoint<PhysicsDimension2D, RigidBody2DComponent>( context.getPhysics(), [this]( const float3& position, const quaternion& rotation, const RigidBody2DComponent* /*pBodyA*/, const RigidBody2DComponent* pBodyB )
         {
             PhysicsJointDesc2D desc;
             desc._anchor  = float2{ position._x, position._y };

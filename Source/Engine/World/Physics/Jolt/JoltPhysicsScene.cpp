@@ -38,6 +38,7 @@
 #include <Jolt/Physics/Constraints/DistanceConstraint.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
+#include <Jolt/Physics/Constraints/PulleyConstraint.h>
 #include <Jolt/Physics/Constraints/SliderConstraint.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Physics/StateRecorderImpl.h>
@@ -318,6 +319,25 @@ namespace sw
                         {
                             settings.mLimitsMin = desc._minLimit;
                             settings.mLimitsMax = desc._maxLimit;
+                        }
+                        pConstraint = bodyInterface.CreateConstraint( &settings, bodyIDA, bodyIDB );
+                        break;
+                    }
+                    case PhysicsJointType::Pulley:
+                    {
+                        JPH::PulleyConstraintSettings settings;
+                        settings.SetEmbedded();
+                        settings.mBodyPoint1  = anchor;
+                        settings.mBodyPoint2  = JoltUtil::toJolt( desc._anchorB );
+                        settings.mFixedPoint1 = JoltUtil::toJolt( desc._fixedPointA );
+                        settings.mFixedPoint2 = JoltUtil::toJolt( desc._fixedPointB );
+                        // 로프는 당기기만 한다(느슨해지면 힘이 없다). 기본 최대 길이 -1 은 지을 때 길이다.
+                        settings.mMinLength = 0.0f;
+                        settings.mMaxLength = -1.0f;
+                        if ( desc._bLimitsEnabled )
+                        {
+                            settings.mMinLength = desc._minLimit;
+                            settings.mMaxLength = desc._maxLimit;
                         }
                         pConstraint = bodyInterface.CreateConstraint( &settings, bodyIDA, bodyIDB );
                         break;
@@ -2709,6 +2729,10 @@ namespace sw
                     pointB = positionB + float3::transform( pRecord->_anchorB, rotationB );
                 return float3::getDistance( pointA, pointB );
             }
+            case PhysicsJointType::Pulley:
+            {
+                return static_cast<const JPH::PulleyConstraint*>( pRecord->_pConstraint.GetPtr() )->GetCurrentLength();
+            }
             case PhysicsJointType::Fixed:
             case PhysicsJointType::Cone:
             {
@@ -2716,6 +2740,21 @@ namespace sw
             }
         }
         return 0.0f;
+    }
+
+    void JoltPhysicsScene::setPulleyLength( PhysicsJointHandle joint, float32 maxLength )
+    {
+        JointRecord* pRecord = _joints.find( joint.getSlot() );
+        const bool   bPulley = pRecord != nullptr && pRecord->_pConstraint != nullptr && pRecord->_type == PhysicsJointType::Pulley;
+        if ( bPulley == false )
+            return;
+        JPH::PulleyConstraint& pulley = *static_cast<JPH::PulleyConstraint*>( pRecord->_pConstraint.GetPtr() );
+        const float32          length = MathUtil::max( maxLength, 0.0f );
+        if ( MathUtil::isFinite( length ) == false || pulley.GetMaxLength() == length )
+            return;
+        pulley.SetLength( MathUtil::min( pulley.GetMinLength(), length ), length );
+        wakeBody( pRecord->_bodyA );
+        wakeBody( pRecord->_bodyB );
     }
 
     // --- 캐릭터 -----------------------------------------------------------------------------------------------------------

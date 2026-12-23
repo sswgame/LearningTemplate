@@ -261,7 +261,7 @@ namespace sw
     {
         if ( TDimension::supportsJoint( _type ) == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone joint - use Hinge)", static_cast<uint32>( _type ) );
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone or Pulley joint)", static_cast<uint32>( _type ) );
             return false;
         }
         using Internal         = PhysicsDescInternal;
@@ -294,6 +294,12 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointSliderInvalid", "createJoint: slider axis length %# with limits [%#, %#] - the axis needs a direction and limits lower <= 0 <= upper with lower < upper",
                              _axis.getLength(), _minLimit, _maxLimit );
+            return false;
+        }
+        if ( isPulleyUsable() == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointPulleyInvalid", "createJoint: 도르래 로프 길이 %# · 한계 [%#, %#] 를 쓸 수 없다 — 바퀴 점은 유한하고 길이는 0 보다 크며 0 <= 아래 <= 위",
+                             ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength(), _minLimit, _maxLimit );
             return false;
         }
         if ( isDistanceUsable() == false )

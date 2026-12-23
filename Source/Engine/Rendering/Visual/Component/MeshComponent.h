@@ -115,6 +115,11 @@ namespace sw
         void setMaterialInstance( shared_ptr<MaterialInstance> instance );
         /** @brief 머티리얼 인스턴스를 반환합니다. */
         const shared_ptr<MaterialInstance>& getMaterialInstance() const { return _materialInstance; }
+        /**
+         * @brief 이 메시 전용 머티리얼 인스턴스입니다. 없으면 메시 머티리얼에서 만들어 겁니다(언리얼 `CreateDynamicMaterialInstance`). 머티리얼이 아직 없으면 nullptr 입니다.
+         * @details 값을 얹는 쪽(외형 · 얼굴 주름 · 벨트 흐름)이 모두 이 하나를 나눠 쓴다. 게임 스레드에서 부릅니다.
+         */
+        MaterialInstance* getOrCreateMaterialInstance();
         /** @brief 원시 머티리얼 인스턴스 포인터를 반환합니다. */
         MaterialInstance* getRawMaterialInstance() const { return _materialInstance.get(); }
 

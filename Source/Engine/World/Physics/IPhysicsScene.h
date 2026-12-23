@@ -413,6 +413,12 @@ namespace sw
          */
         [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
 
+        /**
+         * @brief 도르래(`Pulley`) 관절의 로프 최대 길이를 바꿉니다(윈치가 감고 풀기). 다른 종류 · 죽은 핸들은 아무 일도 하지 않습니다.
+         * @details 길이는 구속 상태(`saveSimulationState`)에 들지 않아 감는 쪽이 자기 상태에서 매 걸음 다시 준다.
+         */
+        virtual void setPulleyLength( PhysicsJointHandle joint, float32 maxLength ) = 0;
+
         // --- 바퀴 차(언리얼 Chaos Vehicle, 유니티 `WheelCollider`) -------------------------------------------------------------
 
         /**
