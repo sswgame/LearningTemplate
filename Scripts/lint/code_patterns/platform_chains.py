@@ -15,7 +15,7 @@ Scripts/lint/code_patterns/platform_chains.py
 
 CMake(`*.cmake` · `CMakeLists.txt`, ThirdParty 제외)도 같은 규칙이다 — `if(WIN32) … else()` 의 `else()` 가 몸을 가지면 Android · Emscripten 이 Linux 가지를
 조용히 탄다. 플랫폼 검사(`WIN32` · `UNIX` · `CMAKE_SYSTEM_NAME STREQUAL` · `SW_PLATFORM_NAME STREQUAL` · 호스트 `CMAKE_HOST_*`)만으로 된 첫 조건의
-사슬은 `else()` + `message(FATAL_ERROR …)` 로 끝나고, 부정(`NOT WIN32`)만으로 된 조건은 `return()` · `FATAL_ERROR` 만 거는 가드일 때만 쓴다.
+사슬은 `else()` + `sw_log(FATAL_ERROR …)` 로 끝나고, 부정(`NOT WIN32`)만으로 된 조건은 `return()` · `FATAL_ERROR` 만 거는 가드일 때만 쓴다.
 POSIX 계열은 `UNIX` · `CMAKE_HOST_UNIX` 로 이름을 적는다. 다른 변수가 섞인 조건(`WIN32 AND NOT SW_SHIPPING_BUILD`)은 기능 검사라 보지 않는다.
 
 스크립트(`Scripts/**.py` · `.claude/hooks/*.py`)는 git 을 `common/git.py` 입구로만 띄운다(물려받은
@@ -90,8 +90,8 @@ CMAKE_DIRECTIVE = re.compile(r"^\s*(if|elseif|else|endif)\s*\((?:(.*)\)\s*(?:#.*
 CMAKE_PLATFORM_ATOM = re.compile(
     r'^(?:NOT\s+)?(?:WIN32|UNIX|APPLE|ANDROID|EMSCRIPTEN|CMAKE_HOST_WIN32|CMAKE_HOST_UNIX|CMAKE_HOST_APPLE'
     r'|(?:CMAKE_SYSTEM_NAME|CMAKE_HOST_SYSTEM_NAME|SW_PLATFORM_NAME)\s+STREQUAL\s+"\w*")$')
-CMAKE_GUARD_BODY = re.compile(r"^\s*(?:return\(\)|message\(\s*FATAL_ERROR\b.*|#.*|)\s*$")
-CMAKE_FATAL = re.compile(r"^\s*message\(\s*FATAL_ERROR\b")
+CMAKE_GUARD_BODY = re.compile(r"^\s*(?:return\(\)|sw_log\(\s*FATAL_ERROR\b.*|#.*|)\s*$")
+CMAKE_FATAL = re.compile(r"^\s*sw_log\(\s*FATAL_ERROR\b")
 PYTHON_HOST_QUERY = re.compile(r"\bsys\.platform\b|\bos\.name\b|\bplatform\.system\(\)")
 PYTHON_HOST_TABLE = "Scripts/common/host_platform.py"
 # git 을 자식 프로세스로 직접 띄우는 줄(리스트 인자 · 셸 글) — 입구 `common/git.py`(run_git · run_git_in_hook_repository · run_git_bytes)만 띄운다.
@@ -137,15 +137,15 @@ def find_cmake_problems_in_text(path: str, text: str) -> list[str]:
                 continue
             if first[1].strip().startswith("NOT") and len(chain) == 1:
                 if not all(CMAKE_GUARD_BODY.match(body) for body in lines[first[2]:line_number - 1]):
-                    list_problem.append(f"{path}:{first[2]}: 플랫폼 부정(`if(NOT WIN32)`)이 몸을 가진다(남은 플랫폼을 가정한다) — 플랫폼을 이름으로 적고 `else()` + `message(FATAL_ERROR …)` 로 끝낸다")
+                    list_problem.append(f"{path}:{first[2]}: 플랫폼 부정(`if(NOT WIN32)`)이 몸을 가진다(남은 플랫폼을 가정한다) — 플랫폼을 이름으로 적고 `else()` + `sw_log(FATAL_ERROR …)` 로 끝낸다")
                 continue
             if len(chain) < 2:
                 continue
             last = chain[-1]
             if last[0] != "else":
-                list_problem.append(f"{path}:{first[2]}: 플랫폼 사슬에 `else()` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `else()` + `message(FATAL_ERROR …)` 로 끝낸다")
+                list_problem.append(f"{path}:{first[2]}: 플랫폼 사슬에 `else()` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `else()` + `sw_log(FATAL_ERROR …)` 로 끝낸다")
             elif not any(CMAKE_FATAL.match(body) for body in lines[last[2]:line_number - 1]):
-                list_problem.append(f"{path}:{last[2]}: 플랫폼 사슬의 `else()` 가 몸을 가진다(남은 플랫폼을 가정한다) — `elseif(UNIX)` 처럼 이름으로 적고 `else()` + `message(FATAL_ERROR …)` 로 끝낸다")
+                list_problem.append(f"{path}:{last[2]}: 플랫폼 사슬의 `else()` 가 몸을 가진다(남은 플랫폼을 가정한다) — `elseif(UNIX)` 처럼 이름으로 적고 `else()` + `sw_log(FATAL_ERROR …)` 로 끝낸다")
     return list_problem
 
 
@@ -234,7 +234,7 @@ class PlatformChainsPart(RulePart):
         assert find_problems_in_text("Source/a.cpp", "#ifdef SW_PLATFORM_WINDOWS\nint a;\n#elif defined( SW_PLATFORM_POSIX )\nint b;\n" + error) == [], "#ifdef 허용 모양"
         assert find_problems_in_text("Source/a.cpp", "#ifndef SW_ENGINE_A_H\n#define SW_ENGINE_A_H\n#endif\n") == [], "플랫폼 밖 #ifndef(include 가드)"
         assert is_exempt("Source/Editor/a.cpp", table, folders) and is_exempt("Source/Engine/Linux/a.cpp", table, folders) and not is_exempt("Source/Engine/a.cpp", table, folders), "예외 폴더"
-        fatal = 'else()\n\tmessage(FATAL_ERROR "x")\nendif()\n'
+        fatal = 'else()\n\tsw_log(FATAL_ERROR "x")\nendif()\n'
         clean_cmake = (
             "if(WIN32)\n\tset(a 1)\nendif()\n"
             + "if(WIN32)\n\tset(a 1)\nelseif(UNIX)\n\tset(a 2)\n" + fatal

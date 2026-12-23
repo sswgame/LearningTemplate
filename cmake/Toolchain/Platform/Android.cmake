@@ -6,6 +6,8 @@
 #       (sw_add_executable). APK 는 빌드 뒤 `py -3 -m Scripts build-package --platform Android`(매니페스트 틀 cmake/Templates/AndroidManifest.xml — Gradle 없이 aapt2 · zipalign · apksigner).
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
 	return()
 endif()
@@ -26,7 +28,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 if(NOT TARGET sw_android_native_app_glue)
 	set(app_glue_dir "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 	if(NOT EXISTS "${app_glue_dir}/android_native_app_glue.c")
-		message(FATAL_ERROR "[Android] android_native_app_glue.c not found under ${app_glue_dir} - install the NDK with py -3 -m Scripts setup --platform android")
+		sw_log(FATAL_ERROR "Android: android_native_app_glue.c not found under ${app_glue_dir} - install the NDK with py -3 -m Scripts setup --platform android")
 	endif()
 	add_library(sw_android_native_app_glue STATIC "${app_glue_dir}/android_native_app_glue.c")
 	target_include_directories(sw_android_native_app_glue PUBLIC "${app_glue_dir}")

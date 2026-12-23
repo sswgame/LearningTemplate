@@ -6,6 +6,8 @@
 # ToolchainVars.cmake 의 `SW_TOOLCHAIN_*` 로 받는다. 언리얼 UBT 가 SDK 경로를 플랫폼 SDK 설정 한 곳에서 읽는 자리다.
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # ------------------------------------------------------------------------------
 # 1) sw_find_windows_archive_and_mt — llvm-lib(아카이버) / 매니페스트 도구 경로. 없으면 빈 문자열(부르는 쪽이 멈춘다)
 #   llvm-lib 은 지금 컴파일러 옆을 본다(`sw_pinned_archiver_path` — 비트코드를 읽으려면 같은 LLVM 이어야 한다). MSVC lib.exe 는 쓰지 않는다:
@@ -34,12 +36,12 @@ function(sw_bind_clang_cl_windows_tools)
 		sw_find_windows_archive_and_mt(ar_tool found_mt)
 
 		if(NOT ar_tool)
-			message(FATAL_ERROR "[WindowsToolPaths] llvm-lib.exe not found next to ${CMAKE_CXX_COMPILER} or in ${SW_TOOLCHAIN_LLVM_PATH}/bin — static libraries cannot be archived")
+			sw_log(FATAL_ERROR "WindowsToolPaths: llvm-lib.exe not found next to ${CMAKE_CXX_COMPILER} or in ${SW_TOOLCHAIN_LLVM_PATH}/bin — static libraries cannot be archived")
 		endif()
 
 		if(NOT CMAKE_MT OR CMAKE_MT MATCHES "NOTFOUND")
 			if(NOT found_mt)
-				message(FATAL_ERROR "[WindowsToolPaths] manifest tool missing — ToolchainConfig.json manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (py -3 -m Scripts setup)")
+				sw_log(FATAL_ERROR "WindowsToolPaths: manifest tool missing — ToolchainConfig.json manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (py -3 -m Scripts setup)")
 			endif()
 
 			set(CMAKE_MT "${found_mt}" CACHE FILEPATH "매니페스트 도구" FORCE)
@@ -66,6 +68,6 @@ function(sw_bind_clang_cl_windows_tools)
 		set(CMAKE_C_ARCHIVE_FINISH "" PARENT_SCOPE)
 		set(CMAKE_CXX_ARCHIVE_FINISH "" PARENT_SCOPE)
 
-		message(STATUS "[WindowsToolPaths] archive tool=${ar_tool}")
+		sw_log(STATUS "WindowsToolPaths: archive tool=${ar_tool}")
 	endif()
 endfunction()

@@ -7,11 +7,13 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # sw_add_test(<이름> LABEL <라벨 …> TIMEOUT <초> COMMAND <명령 …> [WORKING_DIRECTORY <폴더>] [PROPERTIES <속성> <값> …])
 function(sw_add_test TEST_NAME)
 	cmake_parse_arguments(PARSE_ARGV 1 ARG "" "TIMEOUT;WORKING_DIRECTORY" "LABEL;COMMAND;PROPERTIES")
 	if(NOT ARG_LABEL OR NOT ARG_TIMEOUT OR NOT ARG_COMMAND OR ARG_UNPARSED_ARGUMENTS)
-		message(FATAL_ERROR "sw_add_test(${TEST_NAME}): LABEL · TIMEOUT · COMMAND are required (unknown arguments: ${ARG_UNPARSED_ARGUMENTS})")
+		sw_log(FATAL_ERROR "sw_add_test(${TEST_NAME}): LABEL · TIMEOUT · COMMAND are required (unknown arguments: ${ARG_UNPARSED_ARGUMENTS})")
 	endif()
 	if(NOT DEFINED ARG_WORKING_DIRECTORY)
 		set(ARG_WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
@@ -25,7 +27,7 @@ endfunction()
 function(sw_add_app_test TEST_NAME)
 	cmake_parse_arguments(PARSE_ARGV 1 ARG "REPORT" "TIMEOUT" "LABEL;ARGS;PROPERTIES")
 	if(ARG_UNPARSED_ARGUMENTS)
-		message(FATAL_ERROR "sw_add_app_test(${TEST_NAME}): unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
+		sw_log(FATAL_ERROR "sw_add_app_test(${TEST_NAME}): unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
 	endif()
 	set(list_report_argument "")
 	if(ARG_REPORT)

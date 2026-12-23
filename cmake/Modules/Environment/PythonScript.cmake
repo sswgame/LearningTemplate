@@ -3,6 +3,8 @@
 # @brief 스크립트 명령 실행(sw_run_scripts_command — 입구 `Scripts/__main__.py` 하나) — 파이썬 인터프리터는 여기 한 곳에서 찾는다
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # 이 파일은 여러 곳에서 include 된다(상수 · vcpkg · 툴체인 · 에셋 타겟). 인터프리터는 한 번 찾으면 된다 — include 마다
 # FindPython 을 다시 돌리면 configure 한 번에 그것만 1 초 가까이 쓴다. 가드 대신 결과 변수를 본다: `Python3_Interpreter_FOUND` 는 일반
 # 변수라, 처음 찾은 스코프 밖(함수 안에서 처음 include 된 경우 등)에서는 다시 찾아야 한다.
@@ -26,11 +28,11 @@ function(sw_run_scripts_command COMMAND_NAME)
 
 	if(NOT Python3_Interpreter_FOUND)
 		if(ARG_REQUIRED)
-			message(FATAL_ERROR "[Python] Python3 interpreter required for ${COMMAND_NAME}")
+			sw_log(FATAL_ERROR "Python: Python3 interpreter required for ${COMMAND_NAME}")
 		endif()
 
 		if(NOT ARG_QUIET)
-			message(WARNING "[Python] Python3 not found; skipping ${COMMAND_NAME}")
+			sw_log(WARNING "Python: Python3 not found; skipping ${COMMAND_NAME}")
 		endif()
 
 		if(ARG_RESULT_VARIABLE)
@@ -72,11 +74,11 @@ function(sw_run_scripts_command COMMAND_NAME)
 
 	if(NOT res EQUAL 0)
 		if(ARG_REQUIRED)
-			message(FATAL_ERROR "[Python] ${COMMAND_NAME} failed (${res}):\n${out}\n${err}")
+			sw_log(FATAL_ERROR "Python: ${COMMAND_NAME} failed (${res}):\n${out}\n${err}")
 		elseif(ARG_WARN)
-			message(WARNING "[Python] ${COMMAND_NAME} exited with ${res}:\n${out}\n${err}")
+			sw_log(WARNING "Python: ${COMMAND_NAME} exited with ${res}:\n${out}\n${err}")
 		elseif(NOT ARG_QUIET)
-			message(STATUS "[Python] ${COMMAND_NAME} (${res}): ${err}")
+			sw_log(STATUS "Python: ${COMMAND_NAME} (${res}): ${err}")
 		endif()
 	endif()
 endfunction()

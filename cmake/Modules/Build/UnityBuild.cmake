@@ -4,6 +4,8 @@
 # @note 헬퍼는 항상 정의하여 타겟이 호출할 수 있게 하고, 옵션이 꺼지면 no-op
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
 
 # ------------------------------------------------------------------------------
@@ -27,7 +29,7 @@ function(sw_set_unity_build TARGET_NAME)
 	endif()
 
 	if(NOT SW_UNITY_BATCH_SIZE GREATER 1)
-		message(FATAL_ERROR "[UnityBuild] SW_UNITY_BATCH_SIZE='${SW_UNITY_BATCH_SIZE}' must be 2 or more (turn unity off with SW_ENABLE_UNITY_BUILD=OFF)")
+		sw_log(FATAL_ERROR "UnityBuild: SW_UNITY_BATCH_SIZE='${SW_UNITY_BATCH_SIZE}' must be 2 or more (turn unity off with SW_ENABLE_UNITY_BUILD=OFF)")
 	endif()
 
 	set_target_properties(${TARGET_NAME} PROPERTIES

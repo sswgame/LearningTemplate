@@ -6,6 +6,8 @@
 #          이 스크립트는 그런 헤더(구성 때 매크로가 없던 것)가 바뀌었을 때만 돈다 — 매크로가 생겼으면 다시 구성하라고 알리고 빌드를 세운다.
 # 인자: -DCANDIDATE_LIST=<줄마다 후보 경로> -DSTAMP=<스탬프 파일> -DTARGET_NAME=<타깃> -DSW_GENERATED_CMAKE_VARS=<ConfigVars.cmake — 매크로 판정 정규식>
 # ==============================================================================
+
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/Modules/Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Build/ReflectionMacroScan.cmake")
 
 file(STRINGS "${CANDIDATE_LIST}" list_candidate_header)
@@ -21,8 +23,8 @@ foreach(hdr IN LISTS list_candidate_header)
 endforeach()
 if(list_newly_reflected)
 	string(REPLACE ";" "\n  " newly_reflected_text "${list_newly_reflected}")
-	message(FATAL_ERROR
-		"[Reflection] ${TARGET_NAME}: these files gained REFLECT/ENUM after the last configure and have no generated code yet:\n  ${newly_reflected_text}\n"
+	sw_log(FATAL_ERROR
+		"${TARGET_NAME}: these files gained REFLECT/ENUM after the last configure and have no generated code yet:\n  ${newly_reflected_text}\n"
 		"  Re-run the configure preset (cmake --preset <name>) so the reflection step picks them up.")
 endif()
 file(TOUCH "${STAMP}")

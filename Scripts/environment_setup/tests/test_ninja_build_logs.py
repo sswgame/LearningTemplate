@@ -25,7 +25,7 @@ MODULE_FILE = ROOT / "cmake/Modules/Build/NinjaBuildLogs.cmake"
 
 def restore(binary_dir: Path) -> None:
     script = binary_dir / "Probe.cmake"
-    script.write_text(f'include("{MODULE_FILE.as_posix()}")\nsw_restore_ninja_build_logs("{binary_dir.as_posix()}")\n', encoding="utf-8")
+    script.write_text(f'include("{MODULE_FILE.as_posix()}")\nsw_restore_ninja_build_logs_internal("{binary_dir.as_posix()}")\n', encoding="utf-8")
     result = run_process([find_cmake(), "-P", script])
     if result.succeeded is False:
         raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")

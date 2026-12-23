@@ -16,4 +16,4 @@ endforeach()
 
 add_library(openssl INTERFACE)
 target_link_libraries(openssl INTERFACE OpenSSL::SSL OpenSSL::Crypto)
-message(STATUS "[ThirdParty] OpenSSL ${OPENSSL_VERSION} (${OPENSSL_CRYPTO_LIBRARY})")
+sw_log(STATUS "OpenSSL ${OPENSSL_VERSION} (${OPENSSL_CRYPTO_LIBRARY})")

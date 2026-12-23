@@ -21,7 +21,7 @@ sw_find_libclang(libclang_lib libclang_include_dir libclang_dll libclang_resourc
 sw_glob_source_tree(PARSER_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 sw_glob_source_tree(EMIT_SOURCES RECURSE "Emit/*.cpp" "Emit/*.h")
 if(NOT EMIT_SOURCES)
-	message(FATAL_ERROR "[ReflectionParser] Emit/ has no source for ReflectionParserEmit")
+	sw_log(FATAL_ERROR "ReflectionParser: Emit/ has no source for ReflectionParserEmit")
 endif()
 list(REMOVE_ITEM PARSER_SOURCES ${EMIT_SOURCES})
 

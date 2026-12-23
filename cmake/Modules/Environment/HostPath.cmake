@@ -4,6 +4,8 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # DIRECTORY 를 PATH 맨 앞에(이미 있으면 그대로). 구분자는 호스트 것(Windows `;` · 그 밖 `:`) — project() 전에도 부르므로 CMAKE_HOST_WIN32 를 본다.
 function(sw_prepend_env_path DIRECTORY)
 	if(CMAKE_HOST_WIN32)
@@ -11,7 +13,7 @@ function(sw_prepend_env_path DIRECTORY)
 	elseif(CMAKE_HOST_UNIX)
 		set(separator ":")
 	else()
-		message(FATAL_ERROR "[HostPath] unknown host '${CMAKE_HOST_SYSTEM_NAME}' - name its PATH separator here")
+		sw_log(FATAL_ERROR "HostPath: unknown host '${CMAKE_HOST_SYSTEM_NAME}' - name its PATH separator here")
 	endif()
 	string(FIND "${separator}$ENV{PATH}${separator}" "${separator}${DIRECTORY}${separator}" existing_index)
 	if(existing_index EQUAL -1)

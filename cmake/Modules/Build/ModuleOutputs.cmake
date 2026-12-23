@@ -5,6 +5,8 @@
 # 함수만 정의한다. 스크립트 모드(`cmake -P`) 테스트도 include 한다(Test/Integration/Build/RunStaleModuleOutputs.cmake).
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # `Bin` 최상위에는 실행 파일만 두고 DLL 을 두지 않는다(사용자 결정 2026-12-20). 폴더 이름은 C++ 의 `DynamicLibrary::kModuleFolder` · `kThirdPartyFolder` 와 같아야 한다.
 #   Modules    : 이 트리가 짓는 공유 라이브러리 전부. 성격별 하위 폴더(`SW_MODULE_GROUPS`, `sw_get_module_group`)에 둔다 — `Lib` · `Symbols` 도 같은 이름이다.
 #   ThirdParty : 서드파티 DLL 한 벌(vcpkg · DXC · Tracy)과 쿠킹 도구 tint.
@@ -48,7 +50,7 @@ function(sw_get_module_group MODULE_NAME OUT_VAR)
 	elseif(kind MATCHES "^(GameFramework|Kit|Game)$")
 		set(group Game)
 	else()
-		message(FATAL_ERROR "sw_get_module_group: module '${MODULE_NAME}' has no output group for manifest kind '${kind}' - add ${MODULE_NAME}.module.json with a known \"_kind\" (or list a manifest-less library in SW_PROGRAM_MODULE_NAMES or SW_ENGINE_LIBRARY_NAMES)")
+		sw_log(FATAL_ERROR "sw_get_module_group: module '${MODULE_NAME}' has no output group for manifest kind '${kind}' - add ${MODULE_NAME}.module.json with a known \"_kind\" (or list a manifest-less library in SW_PROGRAM_MODULE_NAMES or SW_ENGINE_LIBRARY_NAMES)")
 	endif()
 	set(${OUT_VAR} ${group} PARENT_SCOPE)
 endfunction()
@@ -138,19 +140,19 @@ function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
 	sw_find_stale_module_outputs("${ACTIVE_MODULES}" list_stale list_unknown)
 	if(list_unknown)
 		list(JOIN list_unknown "\n  " unknown_text)
-		message(WARNING "[Module] Bin/Modules has files that are not outputs of a module this tree builds (SW_MODULE_NAMES) - left in place, delete them by hand:\n  ${unknown_text}")
+		sw_log(WARNING "Bin/Modules has files that are not outputs of a module this tree builds (SW_MODULE_NAMES) - left in place, delete them by hand:\n  ${unknown_text}")
 	endif()
 	set(removed_count 0)
 	foreach(path IN LISTS list_stale)
 		# file(REMOVE) 는 잠긴 파일에서 구성 오류를 낸다. 따로 된 프로세스로 지우고 결과만 본다.
 		execute_process(COMMAND "${CMAKE_COMMAND}" -E rm -f "${path}" OUTPUT_QUIET ERROR_QUIET)
 		if(EXISTS "${path}")
-			message(WARNING "[Module] Could not remove a stale output (in use?): ${path}")
+			sw_log(WARNING "Could not remove a stale output (in use?): ${path}")
 		else()
 			math(EXPR removed_count "${removed_count} + 1")
 		endif()
 	endforeach()
 	if(removed_count GREATER 0)
-		message(STATUS "[Module] Removed ${removed_count} stale output(s) from Bin (old layout or modules this configuration turns off)")
+		sw_log(STATUS "Removed ${removed_count} stale output(s) from Bin (old layout or modules this configuration turns off)")
 	endif()
 endfunction()

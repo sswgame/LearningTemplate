@@ -3,6 +3,8 @@
 # @brief ReflectionParser로 .gen.cpp를 생성하는 CMake 코드젠 파이프라인
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 
@@ -11,8 +13,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 # ------------------------------------------------------------------------------
 function(sw_require_reflection_parser_internal TARGET_NAME)
 	if(NOT TARGET ReflectionParser)
-		message(FATAL_ERROR
-			"[Reflection] ReflectionParser target missing (${TARGET_NAME}).\n"
+		sw_log(FATAL_ERROR
+			"ReflectionParser target missing (${TARGET_NAME}).\n"
 			"  Install LLVM/libclang (build/Environment/ToolchainConfig.json llvm_path).")
 	endif()
 endfunction()
@@ -22,7 +24,7 @@ endfunction()
 # (언리얼 UHT 는 헤더만 읽어 이런 형식도 헤더에 남는다). 아래 제외 규칙은 헤더와 .cpp 에 똑같이 걸린다.
 # ARGN 은 함께 훑을 다른 소스 폴더다(`SCAN_DIRS`). 그 폴더의 .cpp 는 다른 타깃이 지어 산출물(.cpp.gen.inl)을 이을 수 없으므로 반사 매크로가 있으면 멈춘다.
 function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_REGEX)
-	message(VERBOSE "[Reflection] No HEADERS specified for target: ${TARGET_NAME}, auto-scanning for REFLECT macros...")
+	sw_log(VERBOSE "No HEADERS specified for target: ${TARGET_NAME}, auto-scanning for REFLECT macros...")
 	sw_get_reflection_input_globs(list_input_glob "${CMAKE_CURRENT_SOURCE_DIR}")
 	sw_glob_source_tree(list_candidate_header RECURSE ${list_input_glob})
 	foreach(scan_dir IN LISTS ARGN)
@@ -32,7 +34,7 @@ function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME E
 			if(scan_input MATCHES "\\.cpp$")
 				sw_has_reflection_macro(reflected "${scan_input}")
 				if(reflected)
-					message(FATAL_ERROR "[Reflection] ${scan_input} has a reflection macro, but ${TARGET_NAME} only scans ${scan_dir} (another target builds that .cpp). Move the type into a header.")
+					sw_log(FATAL_ERROR "${scan_input} has a reflection macro, but ${TARGET_NAME} only scans ${scan_dir} (another target builds that .cpp). Move the type into a header.")
 				endif()
 			endif()
 		endforeach()
@@ -74,7 +76,7 @@ endfunction()
 # `intermediate/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 부르는 쪽이 정한다 — 타깃 이름으로 추측하지 않는다.
 function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME GROUP)
 	if(NOT GROUP MATCHES "^(Engine|Game|Kits|EditorPlugin)$")
-		message(FATAL_ERROR "[Reflection] ${TARGET_NAME}: GROUP must be Engine, Game, Kits or EditorPlugin (got '${GROUP}')")
+		sw_log(FATAL_ERROR "${TARGET_NAME}: GROUP must be Engine, Game, Kits or EditorPlugin (got '${GROUP}')")
 	endif()
 	set(${OUT_GENERATED} "${CMAKE_BINARY_DIR}/generated/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
 	set(${OUT_INTERMEDIATE} "${CMAKE_BINARY_DIR}/intermediate/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
@@ -100,12 +102,12 @@ function(sw_query_compiler_system_includes_internal OUT_BEFORE OUT_AFTER)
 			COMMAND "${CMAKE_CXX_COMPILER}" ${list_query_arg} "${CMAKE_BINARY_DIR}/CMakeFiles/swIncludeProbe.cpp"
 			OUTPUT_QUIET ERROR_VARIABLE probe_output RESULT_VARIABLE probe_result)
 		if(NOT probe_result EQUAL 0)
-			message(FATAL_ERROR "[Reflection] '${CMAKE_CXX_COMPILER} -E -v' failed (${probe_result}) - the parser cannot learn the target's include order:\n${probe_output}")
+			sw_log(FATAL_ERROR "'${CMAKE_CXX_COMPILER} -E -v' failed (${probe_result}) - the parser cannot learn the target's include order:\n${probe_output}")
 		endif()
 		string(REPLACE "\\" "/" probe_output "${probe_output}")
 		string(REGEX MATCH "#include <\\.\\.\\.> search starts here:\n(.*)\nEnd of search list" _ "${probe_output}")
 		if(NOT CMAKE_MATCH_1)
-			message(FATAL_ERROR "[Reflection] no include search list in '${CMAKE_CXX_COMPILER} -E -v' output:\n${probe_output}")
+			sw_log(FATAL_ERROR "no include search list in '${CMAKE_CXX_COMPILER} -E -v' output:\n${probe_output}")
 		endif()
 		string(REPLACE "\n" ";" list_line "${CMAKE_MATCH_1}")
 		set(list_before "")
@@ -154,7 +156,7 @@ function(sw_collect_reflection_target_args OUT_VAR)
 			set(msvc_version "${CMAKE_CXX_COMPILER_VERSION}")
 		endif()
 		if(NOT msvc_version MATCHES "^([0-9]+)\\.([0-9]+)")
-			message(FATAL_ERROR "[Reflection] cannot read the MSVC version for -fms-compatibility-version (got '${msvc_version}')")
+			sw_log(FATAL_ERROR "cannot read the MSVC version for -fms-compatibility-version (got '${msvc_version}')")
 		endif()
 		list(APPEND list_arg "-fms-compatibility" "-fms-extensions" "-fms-compatibility-version=${CMAKE_MATCH_1}.${CMAKE_MATCH_2}")
 	endif()
@@ -164,7 +166,7 @@ function(sw_collect_reflection_target_args OUT_VAR)
 		elseif(EMSCRIPTEN)
 			list(APPEND list_arg "--target=wasm32-unknown-emscripten") # emcc 는 트리플을 CMake 에 알리지 않는다
 		else()
-			message(FATAL_ERROR "[Reflection] cross build without CMAKE_CXX_COMPILER_TARGET - the parser cannot read the target's headers")
+			sw_log(FATAL_ERROR "cross build without CMAKE_CXX_COMPILER_TARGET - the parser cannot read the target's headers")
 		endif()
 		if(CMAKE_SYSROOT)
 			list(APPEND list_arg "--sysroot=${CMAKE_SYSROOT}")
@@ -196,7 +198,7 @@ function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME)
 	list(APPEND parser_args "--module" "${ARG_MODULE}")
 	sw_collect_reflection_target_args(list_target_arg)
 	if(NOT list_target_arg)
-		message(FATAL_ERROR "[Reflection] no target macros found on sw_global_options / SW_FLAG_LIBRARIES (${TARGET_NAME})")
+		sw_log(FATAL_ERROR "no target macros found on sw_global_options / SW_FLAG_LIBRARIES (${TARGET_NAME})")
 	endif()
 	foreach(target_arg IN LISTS list_target_arg)
 		list(APPEND parser_args "--target-arg" "${target_arg}")
@@ -235,7 +237,7 @@ function(sw_claim_reflection_stem_internal STEM TARGET_NAME HEADER)
 	list(GET stem_owner_parts 0 stem_owner_target)
 	list(GET stem_owner_parts 1 stem_owner_header)
 	if(NOT stem_owner_header STREQUAL HEADER)
-		message(FATAL_ERROR "[Reflection] two reflection inputs share the name '${STEM}' (their generated files would overwrite or shadow each other):\n  ${stem_owner_target}: ${stem_owner_header}\n  ${TARGET_NAME}: ${HEADER}\n  Rename one of them.")
+		sw_log(FATAL_ERROR "two reflection inputs share the name '${STEM}' (their generated files would overwrite or shadow each other):\n  ${stem_owner_target}: ${stem_owner_header}\n  ${TARGET_NAME}: ${HEADER}\n  Rename one of them.")
 	endif()
 endfunction()
 
@@ -394,7 +396,7 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	sw_require_reflection_parser_internal(${TARGET_NAME})
 	if(NOT ARG_MODULE)
-		message(FATAL_ERROR "[Reflection] sw_add_reflection_step(${TARGET_NAME}): MODULE <런타임 모듈 이름> 이 없다 — 타입의 모듈은 부르는 쪽이 정한다")
+		sw_log(FATAL_ERROR "sw_add_reflection_step(${TARGET_NAME}): MODULE <런타임 모듈 이름> 이 없다 — 타입의 모듈은 부르는 쪽이 정한다")
 	endif()
 
 	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} "${ARG_GROUP}")
@@ -403,7 +405,7 @@ function(sw_add_reflection_step TARGET_NAME)
 		sw_scan_reflection_inputs_internal(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
 
 		if(NOT ARG_HEADERS)
-			message(VERBOSE "[Reflection] Auto-scan found no headers with REFLECT macros for target: ${TARGET_NAME}")
+			sw_log(VERBOSE "Auto-scan found no headers with REFLECT macros for target: ${TARGET_NAME}")
 			return()
 		endif()
 	else()
@@ -422,7 +424,7 @@ function(sw_add_reflection_step TARGET_NAME)
 		endforeach()
 		set(ARG_HEADERS ${list_explicit_input})
 		if(NOT ARG_HEADERS)
-			message(FATAL_ERROR "[Reflection] sw_add_reflection_step(${TARGET_NAME}): HEADERS has no header and no .cpp with REFLECT/ENUM")
+			sw_log(FATAL_ERROR "sw_add_reflection_step(${TARGET_NAME}): HEADERS has no header and no .cpp with REFLECT/ENUM")
 		endif()
 	endif()
 
@@ -522,7 +524,7 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	# 타깃마다 두 줄씩 configure 출력을 메우지 않는다 — `cmake --log-level=VERBOSE` 로 다시 본다.
 	list(LENGTH ARG_HEADERS header_count)
-	message(VERBOSE "[Reflection] ${TARGET_NAME}: ${header_count} headers -> ${out_dir}")
+	sw_log(VERBOSE "${TARGET_NAME}: ${header_count} headers -> ${out_dir}")
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -570,7 +572,7 @@ function(sw_add_reflect_builtins_step TARGET_NAME)
 	set_source_files_properties("${gen_file}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 	target_include_directories(${TARGET_NAME} PRIVATE "${out_dir}")
 	add_dependencies(${TARGET_NAME} ReflectionParser)
-	message(VERBOSE "[Reflection] Builtins TypeRegistrar gen -> ${gen_file}")
+	sw_log(VERBOSE "Builtins TypeRegistrar gen -> ${gen_file}")
 endfunction()
 
 # ------------------------------------------------------------------------------

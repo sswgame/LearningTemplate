@@ -17,7 +17,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_net_script
 execute_process(COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" network-test-items
 	OUTPUT_VARIABLE net_item_text ERROR_VARIABLE net_item_error RESULT_VARIABLE net_item_result OUTPUT_STRIP_TRAILING_WHITESPACE)
 if(NOT net_item_result EQUAL 0 OR net_item_text STREQUAL "")
-	message(FATAL_ERROR "[Net] network-test-items failed (${net_item_result}): ${net_item_error}")
+	sw_log(FATAL_ERROR "Net: network-test-items failed (${net_item_result}): ${net_item_error}")
 endif()
 
 get_filename_component(net_preset "${CMAKE_BINARY_DIR}" NAME)   # build/<프리셋> — 실행기가 build/<프리셋>/Bin 의 실행 파일을 쓴다

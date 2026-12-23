@@ -4,6 +4,8 @@
 # @note OutputLayout.cmake 의 sw_queue_runtime_copy 이후에 include 할 것
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # ------------------------------------------------------------------------------
 # 1) sw_get_vcpkg_paths — vcpkg 설치 트리의 include · bin/lib 폴더 후보
 # 트리플릿이 정해지기 전이면 둘 다 빈 목록이다.
@@ -58,7 +60,7 @@ function(sw_copy_vcpkg_file_internal TARGET_NAME FILE_NAME SUBDIR)
 	if(found_file)
 		sw_queue_runtime_copy(${TARGET_NAME} "${found_file}" "${SUBDIR}")
 	else()
-		message(FATAL_ERROR "sw_copy_vcpkg_file_internal: ${FILE_NAME} for ${TARGET_NAME} not found in vcpkg bin folders (${bin_dirs}) - check vcpkg.json for ${VCPKG_TARGET_TRIPLET}")
+		sw_log(FATAL_ERROR "sw_copy_vcpkg_file_internal: ${FILE_NAME} for ${TARGET_NAME} not found in vcpkg bin folders (${bin_dirs}) - check vcpkg.json for ${VCPKG_TARGET_TRIPLET}")
 	endif()
 endfunction()
 
@@ -97,7 +99,7 @@ function(sw_copy_tracy_runtime TARGET_NAME)
 	endif()
 
 	if(NOT tracy_dll)
-		message(FATAL_ERROR "sw_copy_tracy_runtime: Tracy::TracyClient has no IMPORTED_LOCATION for ${CMAKE_BUILD_TYPE}")
+		sw_log(FATAL_ERROR "sw_copy_tracy_runtime: Tracy::TracyClient has no IMPORTED_LOCATION for ${CMAKE_BUILD_TYPE}")
 	endif()
 	sw_queue_runtime_copy(${TARGET_NAME} "${tracy_dll}" "${SW_THIRD_PARTY_FOLDER_NAME}")
 endfunction()

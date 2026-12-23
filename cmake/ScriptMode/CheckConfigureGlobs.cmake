@@ -6,6 +6,8 @@
 # ==============================================================================
 cmake_minimum_required(VERSION 3.25)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/Modules/Config/Log.cmake")
+
 string(REPLACE "|" ";" list_root "${ROOTS}")
 file(STRINGS "${VERIFY_GLOBS}" list_line REGEX "^(# .* at .*\\(file\\)|file\\(GLOB)")
 # 글롭 항목 하나는 식 하나(`file(GLOB… "<식>")`)와 그 앞의 부른 자리 줄들이다. 같은 식을 여러 자리가 부르면 자리 줄이 여럿이라 모두 본다
@@ -43,8 +45,8 @@ endforeach()
 if(list_violation)
 	list(REMOVE_DUPLICATES list_violation)
 	string(REPLACE ";" "\n  " violation_text "${list_violation}")
-	message(FATAL_ERROR
-		"[SourceTree] these file(GLOB … CONFIGURE_DEPENDS) calls walk a source tree root on every build:\n  ${violation_text}\n"
+	sw_log(FATAL_ERROR
+		"SourceTree: these file(GLOB … CONFIGURE_DEPENDS) calls walk a source tree root on every build:\n  ${violation_text}\n"
 		"  Use sw_glob_source_tree (cmake/Modules/Build/SourceTree.cmake) — it filters the one walk of each root.")
 endif()
 file(TOUCH "${STAMP}")

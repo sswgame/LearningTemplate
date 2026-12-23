@@ -3,6 +3,9 @@
 # @brief 구성(대상 OS · 다른 옵션 · 쿠킹 표)에서 유도하는 옵션 — 캐시는 auto, 푼 값은 보통 변수(AutoOption.cmake). 대상 OS 를 알아야 해 project() 뒤다
 # @note 구성과 무관한 상수 기본값 옵션은 BuildOptions.cmake 에 둔다. SW_HOST_BUILD_DIR 은 쓰는 자리(HostTools.cmake)가 같은 함수로 푼다.
 # ==============================================================================
+
+include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/AutoOption.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/JsonValue.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/MemoryBackend.cmake")
@@ -29,7 +32,7 @@ elseif(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 	set(derived_option "WebGPU")
 else()
-	message(FATAL_ERROR "[DerivedOptions] no default RHI backend for target '${CMAKE_SYSTEM_NAME}' - name it here")
+	sw_log(FATAL_ERROR "DerivedOptions: no default RHI backend for target '${CMAKE_SYSTEM_NAME}' - name it here")
 endif()
 sw_resolve_auto_option(SW_SHIPPING_RHI_BACKEND "${derived_option}" "정적 모듈 구성이 Engine 에 정적 링크할 RHI 백엔드: auto | 쿠킹 표 이름")
 
@@ -48,4 +51,4 @@ sw_resolve_auto_option(SW_ENABLE_TRACY "${derived_option}" "Tracy 프로파일�
 sw_resolve_memory_backend("${CMAKE_SYSTEM_NAME}" "${SW_ENABLE_SANITIZER}")
 
 unset(derived_option)
-message(STATUS "[DerivedOptions] target=${SW_TARGET_TYPE} shipping_rhi=${SW_SHIPPING_RHI_BACKEND} tracy=${SW_ENABLE_TRACY} heap=${SW_MEMORY_BACKEND}")
+sw_log(STATUS "DerivedOptions: target=${SW_TARGET_TYPE} shipping_rhi=${SW_SHIPPING_RHI_BACKEND} tracy=${SW_ENABLE_TRACY} heap=${SW_MEMORY_BACKEND}")

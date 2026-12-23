@@ -3,6 +3,8 @@
 # @brief 에셋 쿠킹(CookAssets), 서드파티 라이선스 고지
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 
 # ------------------------------------------------------------------------------
@@ -75,13 +77,13 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	elseif(CMAKE_HOST_UNIX)
 		set(host_exe_suffix "")
 	else()
-		message(FATAL_ERROR "[Cook] unsupported host (Windows or Unix)")
+		sw_log(FATAL_ERROR "unsupported host (Windows or Unix)")
 	endif()
 	# 굽는 실행 파일은 호스트 빌드(SW_HOST_BUILD_DIR — HostTools.cmake)의 것이고, 굽기 앞에 그 빌드를 다시 짓는다 — 형식(EngineConfig 스키마 등)이 바뀐 소스로
 	# 낡은 쿠커가 돌면 설정 읽기부터 멈췄다. 게임 모듈 · 에디터 모듈(텍스처 변형 굽기)도 함께라 대상 하나가 아니라 빌드 전체를 짓는다.
 	# 같은 호스트 빌드 폴더를 다른 빌드가 동시에 짓지 않게 하는 것은 부르는 쪽(Scripts/verify/preflight/preflight_stages.py `ShippingBuildJob`)이다 — ninja 는 폴더 잠금이 없다.
 	if(NOT SW_HOST_BUILD_DIR)
-		message(FATAL_ERROR "[Cook] SW_HOST_BUILD_DIR is empty - include cmake/Modules/Build/HostTools.cmake before this file (CMakeLists.txt)")
+		sw_log(FATAL_ERROR "SW_HOST_BUILD_DIR is empty - include cmake/Modules/Build/HostTools.cmake before this file (CMakeLists.txt)")
 	endif()
 	set(host_cooker "${SW_HOST_BUILD_DIR}/Bin/${cook_host_name}${host_exe_suffix}")
 	unset(host_exe_suffix)
@@ -92,7 +94,7 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	list(APPEND cook_args "--cook-platform=${cook_platform}")
 	unset(cook_platform)
 	if(NOT SW_STATIC_MODULES)
-		message(FATAL_ERROR "[Cook] cross and shipping builds link modules statically (SW_STATIC_MODULES) - the cook command chain below needs the input digest wrapper")
+		sw_log(FATAL_ERROR "cross and shipping builds link modules statically (SW_STATIC_MODULES) - the cook command chain below needs the input digest wrapper")
 	endif()
 	set(import_steps "")
 	if(CMAKE_CROSSCOMPILING)

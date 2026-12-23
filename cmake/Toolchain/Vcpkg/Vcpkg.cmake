@@ -16,6 +16,9 @@
 # @note 런타임 헬퍼(sw_copy_vcpkg_*)는 cmake/Modules/Build/RuntimeDependencies.cmake
 # VcpkgRuntime은 OutputLayout.cmake의 sw_queue_runtime_copy에 의존하므로 internal에 유지
 # ==============================================================================
+
+include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/LoadConfigConstants.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/VcpkgTriplets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/VcpkgInstallPolicy.cmake")
@@ -90,7 +93,7 @@ function(sw_plan_vcpkg_manifest_install_internal src_dir OUT_REMOVE OUT_BUILD)
     set(vcpkg_exe "${SW_VCPKG_ROOT}/vcpkg${CMAKE_HOST_EXECUTABLE_SUFFIX}")
 
     if(NOT DEFINED SW_VCPKG_ROOT OR SW_VCPKG_ROOT STREQUAL "" OR NOT EXISTS "${vcpkg_exe}")
-        message(FATAL_ERROR "[vcpkg] Cannot plan the manifest install: vcpkg executable '${vcpkg_exe}' not found (SW_VCPKG_ROOT='${SW_VCPKG_ROOT}')")
+        sw_log(FATAL_ERROR "vcpkg: Cannot plan the manifest install: vcpkg executable '${vcpkg_exe}' not found (SW_VCPKG_ROOT='${SW_VCPKG_ROOT}')")
     endif()
 
     set(args
@@ -129,7 +132,7 @@ function(sw_plan_vcpkg_manifest_install_internal src_dir OUT_REMOVE OUT_BUILD)
     )
 
     if(NOT result EQUAL 0)
-        message(FATAL_ERROR "[vcpkg] Cannot plan the manifest install (vcpkg install --dry-run exited ${result}):\n${output}\n${error}")
+        sw_log(FATAL_ERROR "vcpkg: Cannot plan the manifest install (vcpkg install --dry-run exited ${result}):\n${output}\n${error}")
     endif()
 
     sw_parse_vcpkg_install_plan("${output}" remove build)
@@ -172,7 +175,7 @@ function(sw_write_vcpkg_manifest_stamp)
 
     set(stamp "${VCPKG_INSTALLED_DIR}/.sw_vcpkg_manifest_sha_${VCPKG_TARGET_TRIPLET}") # triplet 마다 — 한 폴더에 triplet 이 여럿이면 한쪽 스탬프가 다른 쪽 설치를 가렸다
     file(WRITE "${stamp}" "${manifest_hash}")
-    message(STATUS "[vcpkg] Manifest stamp updated (${VCPKG_TARGET_TRIPLET})")
+    sw_log(STATUS "vcpkg: Manifest stamp updated (${VCPKG_TARGET_TRIPLET})")
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -180,8 +183,8 @@ endfunction()
 #   DetectToolchain 이 그 값을 SW_VCPKG_ROOT 로 받아 둔다. 비었으면 여기서 멈춘다. 캐시의 옛 SW_VCPKG_ROOT 로 지나가지 않게 생성 값을 본다.
 # ------------------------------------------------------------------------------
 if(NOT SW_TOOLCHAIN_VCPKG_ROOT OR NOT EXISTS "${SW_TOOLCHAIN_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
-    message(FATAL_ERROR
-        "[vcpkg] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: vcpkg_root='${SW_TOOLCHAIN_VCPKG_ROOT}' has no scripts/buildsystems/vcpkg.cmake.\n"
+    sw_log(FATAL_ERROR
+        "vcpkg: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: vcpkg_root='${SW_TOOLCHAIN_VCPKG_ROOT}' has no scripts/buildsystems/vcpkg.cmake.\n"
         "  Run py -3 -m Scripts setup --install (or set VCPKG_ROOT / vcpkg_auto_bootstrap) and reconfigure."
     )
 endif()
@@ -223,7 +226,7 @@ if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "")
     elseif(SW_VCPKG_PROCESSOR MATCHES "^(x86|i[3-6]86)$")
         set(SW_VCPKG_ARCH "x86")
     else()
-        message(FATAL_ERROR "[vcpkg] unknown processor '${SW_VCPKG_PROCESSOR}' - set VCPKG_TARGET_TRIPLET in the preset")
+        sw_log(FATAL_ERROR "vcpkg: unknown processor '${SW_VCPKG_PROCESSOR}' - set VCPKG_TARGET_TRIPLET in the preset")
     endif()
 
     # 대상 OS 는 이름으로 고른다 — `else()` 에 Linux 를 두면 Android · Emscripten 툴체인도 조용히 linux 패키지를 받는다.
@@ -236,7 +239,7 @@ if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "")
     elseif(SW_VCPKG_TARGET_SYSTEM STREQUAL "Linux" OR (SW_VCPKG_TARGET_SYSTEM STREQUAL "" AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"))
         set(SW_VCPKG_TRIPLET "${SW_VCPKG_ARCH}-linux")
     else()
-        message(FATAL_ERROR "[vcpkg] no default triplet for target '${SW_VCPKG_TARGET_SYSTEM}' (host '${CMAKE_HOST_SYSTEM_NAME}') - set VCPKG_TARGET_TRIPLET in the preset (arm64-android, wasm32-emscripten-pthread)")
+        sw_log(FATAL_ERROR "vcpkg: no default triplet for target '${SW_VCPKG_TARGET_SYSTEM}' (host '${CMAKE_HOST_SYSTEM_NAME}') - set VCPKG_TARGET_TRIPLET in the preset (arm64-android, wasm32-emscripten-pthread)")
     endif()
 
     set(VCPKG_TARGET_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
@@ -268,7 +271,7 @@ if(DEFINED SW_VCPKG_LAST_TREE AND NOT SW_VCPKG_LAST_TREE STREQUAL vcpkg_tree_now
             math(EXPR cleared_count "${cleared_count} + 1")
         endif()
     endforeach()
-    message(STATUS "[vcpkg] package tree changed (${vcpkg_tree_old} -> ${vcpkg_tree_now}) - cleared ${cleared_count} cached paths into the old tree")
+    sw_log(STATUS "vcpkg: package tree changed (${vcpkg_tree_old} -> ${vcpkg_tree_now}) - cleared ${cleared_count} cached paths into the old tree")
 endif()
 set(SW_VCPKG_LAST_TREE "${vcpkg_tree_now}" CACHE INTERNAL "지난 구성의 vcpkg 패키지 트리 — 바뀌면 옛 트리를 가리키는 캐시를 지운다")
 
@@ -277,7 +280,7 @@ set(SW_VCPKG_LAST_TREE "${vcpkg_tree_now}" CACHE INTERNAL "지난 구성의 vcpk
 # 포트 전체를 소스에서 다시 짓는다(35 개 포트 · 20 분, 새 결과는 저장소 캐시에 안 쌓인다). 프리셋과 같은 값을 여기서도 정한다.
 if(NOT DEFINED ENV{VCPKG_BINARY_SOURCES} OR "$ENV{VCPKG_BINARY_SOURCES}" STREQUAL "")
     set(ENV{VCPKG_BINARY_SOURCES} "clear;files,${src_dir}/build/vcpkg_cache,readwrite")
-    message(STATUS "[vcpkg] VCPKG_BINARY_SOURCES not set in the environment — using ${src_dir}/build/vcpkg_cache")
+    sw_log(STATUS "vcpkg: VCPKG_BINARY_SOURCES not set in the environment — using ${src_dir}/build/vcpkg_cache")
 endif()
 
 # 오버레이 triplet 은 구성마다 빌드 폴더에 생성한다(VcpkgTriplets.cmake — 포트 ABI 가 풀린 도구 · 플래그만 보게). 재구성(ninja 의
@@ -291,7 +294,7 @@ unset(ENV{VCPKG_OVERLAY_TRIPLETS})
 # vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 vcpkg 것을 그대로 쓴다.
 foreach(desktop_triplet IN ITEMS "${VCPKG_TARGET_TRIPLET}" "${VCPKG_HOST_TRIPLET}")
     if(desktop_triplet MATCHES "-(windows|linux)" AND NOT EXISTS "${generated_triplet_dir}/${desktop_triplet}.cmake")
-        message(FATAL_ERROR "[vcpkg] triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake) before building on this host")
+        sw_log(FATAL_ERROR "vcpkg: triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake) before building on this host")
     endif()
 endforeach()
 
@@ -334,12 +337,12 @@ sw_get_vcpkg_install_read_only_reason("${src_dir}" "${VCPKG_INSTALLED_DIR}" "${S
 if(NOT read_only_reason STREQUAL "")
     # 읽기 전용 — 폴백 없이 멈출 것은 멈춘다. 매니페스트와 다른 포트는 find_package 에서 드러난다.
     if(SW_VCPKG_FORCE_INSTALL)
-        message(FATAL_ERROR "[vcpkg] SW_VCPKG_FORCE_INSTALL=ON but the installed tree is read-only: ${read_only_reason}")
+        sw_log(FATAL_ERROR "vcpkg: SW_VCPKG_FORCE_INSTALL=ON but the installed tree is read-only: ${read_only_reason}")
     endif()
 
     if(NOT tree_ready)
-        message(FATAL_ERROR
-            "[vcpkg] No installed packages at ${vcpkg_tree}, and this configure may not install there: ${read_only_reason}
+        sw_log(FATAL_ERROR
+            "vcpkg: No installed packages at ${vcpkg_tree}, and this configure may not install there: ${read_only_reason}
 "
             "Copy an installed tree into this source tree's build/vcpkg_installed, or configure without those options.")
     endif()
@@ -347,19 +350,19 @@ if(NOT read_only_reason STREQUAL "")
     set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
     set_property(GLOBAL PROPERTY SW_VCPKG_STAMP_HELD TRUE)
-    message(STATUS "[vcpkg] Read-only installed tree (${read_only_reason}) — no install, no stamp")
+    sw_log(STATUS "vcpkg: Read-only installed tree (${read_only_reason}) — no install, no stamp")
 elseif(SW_VCPKG_FORCE_INSTALL)
     set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL ON CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
-    message(STATUS "[vcpkg] SW_VCPKG_FORCE_INSTALL=ON — manifest install enabled")
+    sw_log(STATUS "vcpkg: SW_VCPKG_FORCE_INSTALL=ON — manifest install enabled")
 elseif(tree_ready AND stamp_match)
     set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
-    message(STATUS "[vcpkg] Installed tree matches manifest stamp — skipping install (VCPKG_MANIFEST_INSTALL=OFF)")
+    sw_log(STATUS "vcpkg: Installed tree matches manifest stamp — skipping install (VCPKG_MANIFEST_INSTALL=OFF)")
 elseif(tree_ready AND manifest_hash STREQUAL "")
     set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
-    message(STATUS "[vcpkg] Installed tree present (no manifest hash) — VCPKG_MANIFEST_INSTALL=OFF")
+    sw_log(STATUS "vcpkg: Installed tree present (no manifest hash) — VCPKG_MANIFEST_INSTALL=OFF")
 elseif(tree_ready)
     # 스탬프가 다르다(이 매니페스트가 바뀌었거나, 설치 폴더를 나눠 쓰는 다른 워크트리가 덮었다). 해시만으로 설치하지 않고 계획을 본다.
     set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
@@ -369,22 +372,22 @@ elseif(tree_ready)
         # 지우게 되면 멈춘다 — 다른 워크트리(최신 main)가 쓰는 포트일 수 있다. 빠진 포트는 find_package 에서 드러난다.
         set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
         set_property(GLOBAL PROPERTY SW_VCPKG_STAMP_HELD TRUE)
-        message(WARNING
-            "[vcpkg] Install skipped: this manifest would remove ports from the shared installed tree:\n"
+        sw_log(WARNING
+            "vcpkg: Install skipped: this manifest would remove ports from the shared installed tree:\n"
             "  ${plan_remove}\n"
             "Another worktree (or main) uses them. Merge the latest main (vcpkg.json) into this worktree, "
             "or configure with -DSW_VCPKG_FORCE_INSTALL=ON if removing them is intended.")
     elseif(plan_build)
         set(VCPKG_MANIFEST_INSTALL ON CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
-        message(STATUS "[vcpkg] Manifest needs ports that are not installed (${plan_build}) — install enabled")
+        sw_log(STATUS "vcpkg: Manifest needs ports that are not installed (${plan_build}) — install enabled")
     else()
         set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
-        message(STATUS "[vcpkg] Stamp differs but every port of this manifest is already installed — skipping install (VCPKG_MANIFEST_INSTALL=OFF)")
+        sw_log(STATUS "vcpkg: Stamp differs but every port of this manifest is already installed — skipping install (VCPKG_MANIFEST_INSTALL=OFF)")
     endif()
 else()
     set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL ON CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
-    message(STATUS "[vcpkg] Installed tree missing — install enabled")
+    sw_log(STATUS "vcpkg: Installed tree missing — install enabled")
 endif()
 
 # ------------------------------------------------------------------------------
@@ -405,16 +408,16 @@ set(toolchain_file "${CMAKE_TOOLCHAIN_FILE}")
 
 if(toolchain_file AND NOT EXISTS "${toolchain_file}")
     if(SW_VCPKG_AUTO_BOOTSTRAP)
-        message(FATAL_ERROR
-            "[vcpkg] CMAKE_TOOLCHAIN_FILE does not exist:\n"
+        sw_log(FATAL_ERROR
+            "vcpkg: CMAKE_TOOLCHAIN_FILE does not exist:\n"
             "  ${toolchain_file}\n"
             "Auto-bootstrap was enabled but Tools/vcpkg is still missing.\n"
             "  Check that Git is installed, then reconfigure, or run:\n"
             "    py -3 -m Scripts setup --install"
         )
     else()
-        message(FATAL_ERROR
-            "[vcpkg] CMAKE_TOOLCHAIN_FILE does not exist:\n"
+        sw_log(FATAL_ERROR
+            "vcpkg: CMAKE_TOOLCHAIN_FILE does not exist:\n"
             "  ${toolchain_file}\n"
             "Enable SW_VCPKG_AUTO_BOOTSTRAP / SearchPaths.vcpkg_auto_bootstrap, or run:\n"
             "    py -3 -m Scripts setup --install"
@@ -430,8 +433,8 @@ if(DEFINED SW_VCPKG_ROOT AND NOT SW_VCPKG_ROOT STREQUAL "")
     cmake_path(NORMAL_PATH resolved_vcpkg)
 
     if(NOT resolved_vcpkg STREQUAL canonical_vcpkg)
-        message(STATUS
-            "[vcpkg] Using ${resolved_vcpkg} "
+        sw_log(STATUS
+            "vcpkg: Using ${resolved_vcpkg} "
             "(project default would be ${canonical_vcpkg})"
         )
     endif()

@@ -3,6 +3,8 @@
 # @brief 산출물이 어디에 놓이나 — 출력 경로, 전역 옵션 타겟, IPO, 런타임 복사 큐. 모듈 산출물의 자리와 낡은 산출물 지우기는 ModuleOutputs.cmake
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # 이 파일은 함수만 정의하지 않는다. include 되는 순간 출력 경로와 sw_global_options 가 정해진다.
 # 그래서 타깃 규칙(ExcludedSources · TargetCompileRules · ModuleTargets …)보다 먼저 include 해야 한다.
 
@@ -18,7 +20,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 	set(SW_PLATFORM_NAME "Web")
 else()
-	message(FATAL_ERROR "[Platform] unknown CMAKE_SYSTEM_NAME '${CMAKE_SYSTEM_NAME}' (one of Windows, Linux, Android, Emscripten)")
+	sw_log(FATAL_ERROR "Platform: unknown CMAKE_SYSTEM_NAME '${CMAKE_SYSTEM_NAME}' (one of Windows, Linux, Android, Emscripten)")
 endif()
 if(SW_SHIPPING_BUILD)
 	set(SW_CONFIGURATION_NAME "Shipping")
@@ -29,7 +31,7 @@ endif()
 # 정적 모듈 구성(`SW_STATIC_MODULES`, cmake/Modules/Config/BuildOptions.cmake)의 앞선 조건 — 어긋나면 구성에서 멈춘다(빌드 중간이나 실행에서 나지 않게).
 #   - 웹 · Android 는 모듈을 동적으로 올리지 못한다(Emscripten 은 dlopen 이 없는 정적 wasm, Android 앱은 NativeActivity 가 여는 .so 하나).
 if(SW_PLATFORM_NAME MATCHES "^(Web|Android)$" AND NOT SW_STATIC_MODULES)
-	message(FATAL_ERROR "[BuildConfig] ${SW_PLATFORM_NAME} cannot load modules dynamically - configure with SW_STATIC_MODULES=ON (presets ${SW_PLATFORM_NAME}-Release or ${SW_PLATFORM_NAME}-Shipping)")
+	sw_log(FATAL_ERROR "BuildConfig: ${SW_PLATFORM_NAME} cannot load modules dynamically - configure with SW_STATIC_MODULES=ON (presets ${SW_PLATFORM_NAME}-Release or ${SW_PLATFORM_NAME}-Shipping)")
 endif()
 
 
@@ -87,7 +89,7 @@ target_compile_definitions(sw_global_options INTERFACE "SW_BUILD_CONFIG_NAME=\"$
 # 헤더를 서버 가드(`serverbuild`) 밖에 숨겨, 클라이언트 일은 폴더(`Client/` · `SW_EXCLUDED_ENGINE_FOLDERS`)와 모듈(`_listTarget`)로 가른다. 상수 갈래(`if constexpr`)는
 # 두 갈래가 모든 구성에서 컴파일되므로 가드를 비켜 가지 못한다. 옛 이름은 GCC · Clang 이 독으로 막는다(`TargetMacroCheck.h`).
 target_compile_definitions(sw_global_options INTERFACE "SW_TARGET_NAME=\"${SW_TARGET_TYPE}\"")
-message(STATUS "[BuildConfig] Target type: ${SW_TARGET_TYPE}")
+sw_log(STATUS "BuildConfig: Target type: ${SW_TARGET_TYPE}")
 
 # 리눅스도 Windows 처럼 표시한 것(`SW_API` 등)만 공개한다. 켜 두지 않아 공개 매크로가 아무 일도 하지 않고 모든 모듈이 전부를 공개했다 - 확장 모듈의 링커가 자기 ImGui 사본 대신
 # 에디터 모듈의 심볼을 잡아, 확장의 결속기가 에디터의 할당자를 덮어쓰고 확장이 내려간 뒤 없는 코드로 뛰었다. 정적 라이브러리(vcpkg)는 숨김으로 짓지 않아 링크에서 따로 가린다.
@@ -101,7 +103,7 @@ endif()
 if(SW_STATIC_MODULES)
 	target_compile_definitions(sw_global_options INTERFACE SW_STATIC_MODULES)
 	if(NOT SW_SHIPPING_BUILD)
-		message(STATUS "[BuildConfig] Dev with static modules: Engine/ModuleManager/GameFramework/kits/active game/DevTools STATIC, one RHI backend linked into Engine, no editor and no live reload (SW_STATIC_MODULES=ON)")
+		sw_log(STATUS "BuildConfig: Dev with static modules: Engine/ModuleManager/GameFramework/kits/active game/DevTools STATIC, one RHI backend linked into Engine, no editor and no live reload (SW_STATIC_MODULES=ON)")
 	endif()
 endif()
 
@@ -112,9 +114,9 @@ if(SW_SHIPPING_BUILD)
 	if(SW_TARGET_TYPE STREQUAL "Server")
 		target_compile_definitions(sw_global_options INTERFACE SW_LOG_COMPILED_VERBOSITY=SW_LOG_VERBOSITY_INFO)
 	endif()
-	message(STATUS "[BuildConfig] Shipping: Engine/SWGame STATIC, RHI backend linked into Engine, Editor off (SW_SHIPPING_BUILD=ON)")
+	sw_log(STATUS "BuildConfig: Shipping: Engine/SWGame STATIC, RHI backend linked into Engine, Editor off (SW_SHIPPING_BUILD=ON)")
 else()
-	message(STATUS "[BuildConfig] Dev: Engine SHARED, Editor/SWGame MODULE (type=${CMAKE_BUILD_TYPE})")
+	sw_log(STATUS "BuildConfig: Dev: Engine SHARED, Editor/SWGame MODULE (type=${CMAKE_BUILD_TYPE})")
 endif()
 
 # Vulkan 검증 레이어를 켜는 구성의 정의는 여기 하나뿐이다. 세 곳이 이 정의만 읽는다.
@@ -134,12 +136,12 @@ endif()
 # 이 매크로는 헤더(컨테이너 저장 · 할당자)에 영향을 주므로 모든 타겟에 동일하게 적용해야 한다.
 if(SW_ENABLE_STL_CONTAINER)
 	target_compile_definitions(sw_global_options INTERFACE SW_ENABLE_STL_CONTAINER)
-	message(STATUS "[BuildConfig] SW_ENABLE_STL_CONTAINER=ON -> Container storage and allocator are the std ones")
+	sw_log(STATUS "BuildConfig: SW_ENABLE_STL_CONTAINER=ON -> Container storage and allocator are the std ones")
 endif()
 # 검사 끄기도 헤더(해시 표의 이터레이터 세대 칸 · 레이스 칸)의 배치를 바꾸므로 모든 타겟에 같이 건다(Core/Base/Macros.h).
 if(SW_DISABLE_CHECKS)
 	target_compile_definitions(sw_global_options INTERFACE SW_NO_CHECKS)
-	message(STATUS "[BuildConfig] SW_DISABLE_CHECKS=ON -> SW_DO_CHECKS off outside Shipping (bench configuration)")
+	sw_log(STATUS "BuildConfig: SW_DISABLE_CHECKS=ON -> SW_DO_CHECKS off outside Shipping (bench configuration)")
 endif()
 
 
@@ -157,7 +159,7 @@ if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release") 
 
 	if(SW_IPO_SUPPORTED)
 		set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-		message(STATUS "[BuildConfig] IPO enabled globally (opt-out for Tools/Tests/Editor)")
+		sw_log(STATUS "BuildConfig: IPO enabled globally (opt-out for Tools/Tests/Editor)")
 
 		# ThinLTO 링크 캐시 — 링크마다 최적화·코드 생성을 처음부터 다시 돌지 않고, 입력 비트코드와 옵션이 같은 모듈의 결과를 재사용한다(lld 가 모듈별 해시로 찾는다).
 		# 실행 파일 · DLL 여덟 개가 같은 엔진 정적 라이브러리를 링크하므로 한 폴더를 같이 쓴다(lld 의 캐시 쓰기는 원자적이라 동시 링크가 안전하다).
@@ -197,11 +199,11 @@ if(SW_ENABLE_LTO AND SW_SHIPPING_BUILD AND CMAKE_BUILD_TYPE STREQUAL "Release") 
 				endif()
 			endif()
 
-			message(STATUS "[BuildConfig] ThinLTO link cache: ${SW_LTO_CACHE_DIR} (${SW_LTO_CACHE_POLICY}, backend jobs per link: ${SW_LTO_JOBS_OPTION})")
+			sw_log(STATUS "BuildConfig: ThinLTO link cache: ${SW_LTO_CACHE_DIR} (${SW_LTO_CACHE_POLICY}, backend jobs per link: ${SW_LTO_JOBS_OPTION})")
 		endif()
 	else()
 		# 배포 LTO 를 켰는데 툴체인이 못 하면 멈춘다 — 조용히 끄면 배포본이 LTO 없이 나가고 아무도 모른다(아카이버 짝이 어긋난 때, ToolchainBinaries.cmake 머리말).
-		message(FATAL_ERROR "[BuildConfig] SW_ENABLE_LTO=ON for this shipping build but the toolchain cannot do IPO: '${SW_IPO_ERROR}' (CMAKE_AR=${CMAKE_AR}) - "
+		sw_log(FATAL_ERROR "BuildConfig: SW_ENABLE_LTO=ON for this shipping build but the toolchain cannot do IPO: '${SW_IPO_ERROR}' (CMAKE_AR=${CMAKE_AR}) - "
 			"put llvm-ar/llvm-lib next to the compiler (py -3 -m Scripts setup --install) or configure with -DSW_ENABLE_LTO=OFF")
 	endif()
 endif()
@@ -213,12 +215,12 @@ endif()
 # 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어의 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
 function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
 	if(NOT TARGET ${TARGET_NAME})
-		message(FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
+		sw_log(FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
 	endif()
 
 	# 없는 파일은 구성 오류 — 조용히 넘기면 실행 때(검증 레이어 LAYER_NOT_PRESENT · DLL 없음)에야 드러난다. 선택 파일은 부르는 쪽이 거른다.
 	if(NOT SRC_FILE OR NOT EXISTS "${SRC_FILE}")
-		message(FATAL_ERROR "sw_queue_runtime_copy: '${SRC_FILE}' for ${TARGET_NAME} does not exist")
+		sw_log(FATAL_ERROR "sw_queue_runtime_copy: '${SRC_FILE}' for ${TARGET_NAME} does not exist")
 	endif()
 
 	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${SUBDIR}|${SRC_FILE}")
@@ -226,7 +228,7 @@ endfunction()
 
 function(sw_apply_runtime_copies TARGET_NAME)
 	if(NOT TARGET ${TARGET_NAME})
-		message(FATAL_ERROR "sw_apply_runtime_copies: target '${TARGET_NAME}' does not exist")
+		sw_log(FATAL_ERROR "sw_apply_runtime_copies: target '${TARGET_NAME}' does not exist")
 	endif()
 
 	get_property(already TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPIES_EMITTED)

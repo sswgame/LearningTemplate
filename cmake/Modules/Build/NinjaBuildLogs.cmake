@@ -9,6 +9,8 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # 빌드 폴더 BINARY_DIR 의 지다 만 재압축을 끝낸다.
 function(sw_restore_ninja_build_logs_internal BINARY_DIR)
 	foreach(name IN ITEMS .ninja_deps .ninja_log)
@@ -18,7 +20,7 @@ function(sw_restore_ninja_build_logs_internal BINARY_DIR)
 		endif()
 		if(NOT EXISTS "${log}")
 			file(RENAME "${log}.recompact" "${log}")
-			message(STATUS "[Ninja] ${name}: finished an interrupted recompaction")
+			sw_log(STATUS "Ninja: ${name}: finished an interrupted recompaction")
 			continue()
 		endif()
 		# 빌드 안의 재구성이면 이 빌드가 이미 새 .ninja_log 를 열어 몇 줄 적었다(잡혀 있어 갈아 끼울 수 없다) — 완성본이 더 크면 그 줄들을 뒤에 잇는다(글 기록이라 줄마다 독립이다).
@@ -27,7 +29,7 @@ function(sw_restore_ninja_build_logs_internal BINARY_DIR)
 		if(name STREQUAL ".ninja_log" AND recompact_size GREATER log_size)
 			file(READ "${log}.recompact" recompact_text)
 			file(APPEND "${log}" "${recompact_text}")
-			message(STATUS "[Ninja] ${name}: merged an interrupted recompaction")
+			sw_log(STATUS "Ninja: ${name}: merged an interrupted recompaction")
 		endif()
 		file(REMOVE "${log}.recompact") # 남기면 다음에 또 지다 만 것을 목록 바뀜으로 알아보지 못한다
 	endforeach()

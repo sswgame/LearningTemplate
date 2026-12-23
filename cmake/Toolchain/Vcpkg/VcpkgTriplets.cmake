@@ -12,6 +12,9 @@
 # 언리얼 UBT 가 툴체인 버전 · 플래그로 빌드 키를 만드는 것과 같은 자리다. 이 파일을 고쳐도 생성 결과가 같으면 포트를 다시 짓지 않는다.
 # ==============================================================================
 include_guard(GLOBAL)
+
+include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
@@ -29,17 +32,17 @@ endfunction()
 function(sw_resolve_vcpkg_windows_port_tools_internal OUT_PREFIX)
 	set(llvm_bin "${SW_TOOLCHAIN_LLVM_PATH}/bin")
 	if(NOT SW_TOOLCHAIN_LLVM_PATH OR NOT IS_DIRECTORY "${llvm_bin}")
-		message(FATAL_ERROR "[VcpkgTriplets] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: llvm_path='${SW_TOOLCHAIN_LLVM_PATH}' has no bin folder (py -3 -m Scripts setup --install)")
+		sw_log(FATAL_ERROR "VcpkgTriplets: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: llvm_path='${SW_TOOLCHAIN_LLVM_PATH}' has no bin folder (py -3 -m Scripts setup --install)")
 	endif()
 	foreach(tool IN ITEMS clang-cl lld-link llvm-lib llvm-rc)
 		if(NOT EXISTS "${llvm_bin}/${tool}.exe")
-			message(FATAL_ERROR "[VcpkgTriplets] ${llvm_bin}/${tool}.exe is missing — the pinned LLVM kit builds the ports (py -3 -m Scripts setup --install)")
+			sw_log(FATAL_ERROR "VcpkgTriplets: ${llvm_bin}/${tool}.exe is missing — the pinned LLVM kit builds the ports (py -3 -m Scripts setup --install)")
 		endif()
 	endforeach()
 
 	set(mt "${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}")
 	if(NOT mt OR NOT EXISTS "${mt}")
-		message(FATAL_ERROR "[VcpkgTriplets] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: manifest_tool_path='${mt}' is missing — port links need the manifest tool (py -3 -m Scripts setup)")
+		sw_log(FATAL_ERROR "VcpkgTriplets: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: manifest_tool_path='${mt}' is missing — port links need the manifest tool (py -3 -m Scripts setup)")
 	endif()
 
 	set(${OUT_PREFIX}_LLVM_BIN "${llvm_bin}" PARENT_SCOPE)

@@ -7,6 +7,8 @@
 # C++ 헤더는 `<빌드>/generated/sw/config/`, CMake 표와 입력 목록은 `<빌드>/intermediate/config/` 에 있다. C++ 쪽 이름은 그 폴더 기준 include(`sw/config/CookContract.gen.h` …)라 CMake 변수로 들지 않는다.
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
+
 # ------------------------------------------------------------------------------
 # 1) configure 생성기 넷을 한 프로세스로 — 생성기마다 파이썬을 띄우면 configure 의 3 할 가까이가 파이썬 시작 · import 였다.
 #    규칙 · 출력은 각 생성기 한 자리(run_generators.py 는 차례로 부를 뿐). ToolchainVars 는 Environment 뒤라 DetectToolchain 이 따로 부른다.
@@ -25,7 +27,7 @@ set(SW_CONFIGURE_FILES_GENERATED ON)
 # 목록이 없으면 생성기가 끝까지 돌지 않은 것이다 — 폴백 없이 멈춘다.
 set(generator_deps "${CMAKE_BINARY_DIR}/intermediate/config/RunGenerators.deps")
 if(NOT EXISTS "${generator_deps}")
-	message(FATAL_ERROR "[RunGenerators] ${generator_deps} is missing - run-generators must write its input list")
+	sw_log(FATAL_ERROR "RunGenerators: ${generator_deps} is missing - run-generators must write its input list")
 endif()
 file(STRINGS "${generator_deps}" list_configure_input)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_configure_input})
@@ -46,18 +48,18 @@ include("${CMAKE_BINARY_DIR}/intermediate/config/ProcessExitCodes.cmake")
 file(GLOB list_game_folder RELATIVE "${CMAKE_SOURCE_DIR}/Source/Game/Samples" "${CMAKE_SOURCE_DIR}/Source/Game/Samples/*")
 foreach(game_folder IN LISTS list_game_folder)
 	if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/Source/Game/Samples/${game_folder}" AND NOT game_folder STREQUAL SW_GAME_NAME)
-		message(FATAL_ERROR "[Games] Source/Game/Samples/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Hub place or minigame (Source/Game/Samples/${SW_GAME_NAME}/<Name>, its content under Content/game/<format>/<name>/)")
+		sw_log(FATAL_ERROR "Games: Source/Game/Samples/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Hub place or minigame (Source/Game/Samples/${SW_GAME_NAME}/<Name>, its content under Content/game/<format>/<name>/)")
 	endif()
 endforeach()
 file(GLOB list_game_preset RELATIVE "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}" "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/*.json")
 foreach(game_preset IN LISTS list_game_preset)
 	if(NOT game_preset STREQUAL "${SW_GAME_NAME}.json")
-		message(FATAL_ERROR "[Games] ${SW_DIR_RUNTIME_GAME_PRESET}/${game_preset} is a second game preset - the only game is ${SW_GAME_NAME}; move its values into ${SW_DIR_RUNTIME_GAME_PRESET}/${SW_GAME_NAME}.json or the minigame's rules")
+		sw_log(FATAL_ERROR "Games: ${SW_DIR_RUNTIME_GAME_PRESET}/${game_preset} is a second game preset - the only game is ${SW_GAME_NAME}; move its values into ${SW_DIR_RUNTIME_GAME_PRESET}/${SW_GAME_NAME}.json or the minigame's rules")
 	endif()
 endforeach()
 set(SW_FILE_RUNTIME_GAME_CONFIG "${SW_DIR_RUNTIME_GAME_PRESET}/${SW_GAME_NAME}.json")
 if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${SW_FILE_RUNTIME_GAME_CONFIG}")
-	message(FATAL_ERROR
+	sw_log(FATAL_ERROR
 		"SW_GAME_NAME='${SW_GAME_NAME}' has no game preset ${SW_FILE_RUNTIME_GAME_CONFIG}\n"
 		"  Add it next to the other presets in ${SW_DIR_RUNTIME_GAME_PRESET}/ (_packRoot)")
 endif()

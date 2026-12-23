@@ -3,6 +3,8 @@
 # @brief 실행 파일의 링크 · 배치 규칙 — 리플렉션 정적 라이브러리 통째 링크 · App/Server 의존 · 실행 파일 만들기(프로세스 매니페스트) · Shipping 심볼 분리
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # ------------------------------------------------------------------------------
 # 정적 라이브러리 통째 링크 — 리플렉션 등록기 보존
 # ------------------------------------------------------------------------------
@@ -79,7 +81,7 @@ function(sw_configure_app_dependencies TARGET_NAME)
 		#    오브젝트 파일을 버린다 — 그 타입 · 열거형은 등록되지 않고 씬의 컴포넌트는 MissingComponent 가 된다. 목록은 모듈 레지스트리이므로
 		#    모든 모듈이 등록된 뒤인 여기서 읽는다. 플랫폼별 링커 플래그는 `sw_link_whole_archive_internal` 가 고른다.
 		if(TARGET GameFramework AND NOT GameFramework IN_LIST list_dynamic_module)
-			message(FATAL_ERROR "[App] sw_configure_app_dependencies ran before GameFramework registered itself — its reflection registrars would not be linked into ${TARGET_NAME}.")
+			sw_log(FATAL_ERROR "App: sw_configure_app_dependencies ran before GameFramework registered itself — its reflection registrars would not be linked into ${TARGET_NAME}.")
 		endif()
 		set(list_reflection_static_lib Engine ${list_dynamic_module})
 		# 정적 개발 구성(웹 · Android — 배포가 아닌 SW_STATIC_MODULES)은 DevTools(자동화 실행기 — 모듈 서브시스템으로 스스로 선다 · 개발 명령 · 시나리오 단계)와
@@ -140,11 +142,11 @@ function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
 		set(${OUT_CODE_TARGET} ${TARGET_NAME} PARENT_SCOPE)
 		return()
 	elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
-		message(FATAL_ERROR "sw_add_host_executable(${TARGET_NAME}): no host executable layout for platform '${CMAKE_SYSTEM_NAME}' - name it here")
+		sw_log(FATAL_ERROR "sw_add_host_executable(${TARGET_NAME}): no host executable layout for platform '${CMAKE_SYSTEM_NAME}' - name it here")
 	endif()
 	set(code_target ${TARGET_NAME}Main)
 	if(NOT code_target IN_LIST SW_ENGINE_LIBRARY_NAMES)
-		message(FATAL_ERROR "sw_add_host_executable(${TARGET_NAME}): list ${code_target} in SW_ENGINE_LIBRARY_NAMES (cmake/Modules/Build/ModuleOutputs.cmake) - its output folder and stale-output cleanup come from that list")
+		sw_log(FATAL_ERROR "sw_add_host_executable(${TARGET_NAME}): list ${code_target} in SW_ENGINE_LIBRARY_NAMES (cmake/Modules/Build/ModuleOutputs.cmake) - its output folder and stale-output cleanup come from that list")
 	endif()
 	sw_add_bin_library(${code_target} SHARED ${ARG_UNPARSED_ARGUMENTS})
 	sw_set_module_bin_output(${code_target} ${code_target})
@@ -190,7 +192,7 @@ function(sw_split_shipping_debug_info TARGET_NAME)
 		return()
 	endif()
 	if(NOT CMAKE_OBJCOPY)
-		message(FATAL_ERROR "sw_split_shipping_debug_info(${TARGET_NAME}): CMAKE_OBJCOPY is not set - install llvm-objcopy or binutils")
+		sw_log(FATAL_ERROR "sw_split_shipping_debug_info(${TARGET_NAME}): CMAKE_OBJCOPY is not set - install llvm-objcopy or binutils")
 	endif()
 	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E make_directory "${symbols_dir}"

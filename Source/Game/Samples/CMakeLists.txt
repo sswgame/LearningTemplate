@@ -5,10 +5,10 @@
 # ==============================================================================
 
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SW_GAME_NAME}/CMakeLists.txt")
-	message(FATAL_ERROR "SW_GAME_NAME='${SW_GAME_NAME}' has no CMakeLists.txt under Source/Game/Samples/")
+	sw_log(FATAL_ERROR "SW_GAME_NAME='${SW_GAME_NAME}' has no CMakeLists.txt under Source/Game/Samples/")
 endif()
 
-message(STATUS "[Games] SW_GAME_NAME=${SW_GAME_NAME} -> target SWGame_${SW_GAME_NAME} (Bin/Modules/SWGame)")
+sw_log(STATUS "Games: SW_GAME_NAME=${SW_GAME_NAME} -> target SWGame_${SW_GAME_NAME} (Bin/Modules/SWGame)")
 add_subdirectory(${SW_GAME_NAME})
 
 # 등록은 여기서 하지 않는다 — 타겟을 **만드는** `sw_add_game_module` 이 한다

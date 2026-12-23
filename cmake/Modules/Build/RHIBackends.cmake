@@ -6,10 +6,12 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # 주의: `cmake -P` 스크립트(테스트)도 이 파일을 include 한다. 스크립트 모드는 cmake_minimum_required 가 없으면 정책이 전부 OLD 라
 # `IN_LIST`(CMP0057)가 "Unknown arguments" 가 된다 — 조용히 다르게 돌지 않게 여기서 세운다.
 if(NOT CMAKE_MINIMUM_REQUIRED_VERSION)
-	message(FATAL_ERROR "[RHI] include RHIBackends.cmake after cmake_minimum_required() — script mode (cmake -P) otherwise runs it under OLD policies")
+	sw_log(FATAL_ERROR "RHI: include RHIBackends.cmake after cmake_minimum_required() — script mode (cmake -P) otherwise runs it under OLD policies")
 endif()
 
 # 백엔드 NAME(RHIBackend 열거자 — DirectX12 …)의 장치 소스.
@@ -41,7 +43,7 @@ endfunction()
 function(sw_require_rhi_backend_name TEXT)
 	if(NOT TEXT IN_LIST SW_RHI_BACKEND_NAMES)
 		string(REPLACE ";" ", " list_name "${SW_RHI_BACKEND_NAMES}")
-		message(FATAL_ERROR "[RHI] unknown backend '${TEXT}' for SW_SHIPPING_RHI_BACKEND — valid names: ${list_name} "
+		sw_log(FATAL_ERROR "RHI: unknown backend '${TEXT}' for SW_SHIPPING_RHI_BACKEND — valid names: ${list_name} "
 			"(Config/Engine/CookContract.json rhi_backends) - use auto or one of them (-DSW_SHIPPING_RHI_BACKEND=<name>)")
 	endif()
 endfunction()
@@ -55,7 +57,7 @@ function(sw_resolve_shipping_rhi_backend TEXT OUT_VAR)
 	get_property(module_active GLOBAL PROPERTY SW_MODULE_${module_name}_ACTIVE)
 	if(NOT module_active)
 		get_property(module_reason GLOBAL PROPERTY SW_MODULE_${module_name}_REASON)
-		message(FATAL_ERROR "[RHI] SW_SHIPPING_RHI_BACKEND=${TEXT}: ${module_name} is ${module_reason} (${SW_PLATFORM_NAME} ${SW_CONFIGURATION_NAME} ${SW_TARGET_TYPE})")
+		sw_log(FATAL_ERROR "RHI: SW_SHIPPING_RHI_BACKEND=${TEXT}: ${module_name} is ${module_reason} (${SW_PLATFORM_NAME} ${SW_CONFIGURATION_NAME} ${SW_TARGET_TYPE})")
 	endif()
 	set(${OUT_VAR} ${backend_name} PARENT_SCOPE)
 endfunction()

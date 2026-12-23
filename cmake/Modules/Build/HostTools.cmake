@@ -7,6 +7,8 @@
 #          호스트 빌드가 구성되지 않았으면 구성이 멈춘다(폴백 없음).
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # 전용 서버 팩은 서버 구성의 쿠커(Server)가 굽는다 — 서버가 모르는 형식은 그 이미지가 안다(`ClientOnlyTypeNames.gen.h`). 그래서 서버 배포의 호스트는 서버 개발 빌드다.
 if(SW_TARGET_TYPE STREQUAL "Server")
 	set(default_host_preset "Ninja-Release-Server")
@@ -23,11 +25,11 @@ if(CMAKE_HOST_WIN32)
 elseif(CMAKE_HOST_UNIX)
 	set(host_exe_suffix "")
 else()
-	message(FATAL_ERROR "[HostTools] unsupported host (Windows or Unix)")
+	sw_log(FATAL_ERROR "HostTools: unsupported host (Windows or Unix)")
 endif()
 
 if(NOT EXISTS "${SW_HOST_BUILD_DIR}/CMakeCache.txt")
-	message(FATAL_ERROR "[HostTools] cross and shipping builds need a configured host development build at '${SW_HOST_BUILD_DIR}'.\n"
+	sw_log(FATAL_ERROR "HostTools: cross and shipping builds need a configured host development build at '${SW_HOST_BUILD_DIR}'.\n"
 		"  Configure it first: cmake --preset ${default_host_preset}   (or set SW_HOST_BUILD_DIR to another host build folder)")
 endif()
 unset(default_host_preset)
@@ -52,18 +54,18 @@ set_target_properties(ReflectionParser PROPERTIES IMPORTED_LOCATION "${host_refl
 file(STRINGS "${SW_HOST_BUILD_DIR}/CMakeCache.txt" host_installed_line REGEX "^VCPKG_INSTALLED_DIR:")
 string(REGEX REPLACE "^VCPKG_INSTALLED_DIR:[A-Z]+=" "" host_installed_dir "${host_installed_line}")
 if(NOT host_installed_dir OR NOT EXISTS "${host_installed_dir}/vcpkg/status")
-	message(FATAL_ERROR "[HostTools] host build '${SW_HOST_BUILD_DIR}' has no vcpkg install record (VCPKG_INSTALLED_DIR='${host_installed_dir}')")
+	sw_log(FATAL_ERROR "HostTools: host build '${SW_HOST_BUILD_DIR}' has no vcpkg install record (VCPKG_INSTALLED_DIR='${host_installed_dir}')")
 endif()
 set(SW_HOST_VCPKG_STATUS "${host_installed_dir}/vcpkg/status" CACHE INTERNAL "Host vcpkg install record (cook tool versions)")
 # 설치 기록은 트리플릿 여럿을 한 파일에 담는다 — 호스트 트리플릿의 줄만 쿠커 도구 판이다.
 file(STRINGS "${SW_HOST_BUILD_DIR}/CMakeCache.txt" host_triplet_line REGEX "^VCPKG_TARGET_TRIPLET:")
 string(REGEX REPLACE "^VCPKG_TARGET_TRIPLET:[A-Z]+=" "" host_triplet "${host_triplet_line}")
 if(NOT host_triplet)
-	message(FATAL_ERROR "[HostTools] host build '${SW_HOST_BUILD_DIR}' has no VCPKG_TARGET_TRIPLET in its cache")
+	sw_log(FATAL_ERROR "HostTools: host build '${SW_HOST_BUILD_DIR}' has no VCPKG_TARGET_TRIPLET in its cache")
 endif()
 set(SW_HOST_VCPKG_TRIPLET "${host_triplet}" CACHE INTERNAL "Host vcpkg triplet (cook tool versions)")
 
-message(STATUS "[HostTools] ReflectionParser: ${host_reflection_parser} (rebuilt by SwHostReflectionParser)")
+sw_log(STATUS "HostTools: ReflectionParser: ${host_reflection_parser} (rebuilt by SwHostReflectionParser)")
 unset(host_reflection_parser)
 unset(host_exe_suffix)
 unset(host_installed_line)

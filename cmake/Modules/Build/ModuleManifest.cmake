@@ -9,6 +9,8 @@
 #
 # 실행은 다시 해석하지 않고 같은 생성기가 쓴 모듈 표(`Bin/${SW_FILE_MODULE_TABLE}`)를 읽는다. 표에는 소스 트리 · 게임 이름도 있다.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 
@@ -23,7 +25,7 @@ function(sw_resolve_module_manifests)
 	if(SW_STATIC_MODULES)
 		set(static_rhi_module "${SW_RHI_BACKEND_${SW_SHIPPING_RHI_BACKEND}_MODULE}")
 		if(static_rhi_module STREQUAL "")
-			message(FATAL_ERROR "[Module] SW_SHIPPING_RHI_BACKEND='${SW_SHIPPING_RHI_BACKEND}' is not an RHI backend of Config/Engine/CookContract.json (${SW_RHI_BACKEND_NAMES})")
+			sw_log(FATAL_ERROR "SW_SHIPPING_RHI_BACKEND='${SW_SHIPPING_RHI_BACKEND}' is not an RHI backend of Config/Engine/CookContract.json (${SW_RHI_BACKEND_NAMES})")
 		endif()
 		list(APPEND list_argument --static-rhi-backend ${SW_SHIPPING_RHI_BACKEND} --static-rhi-module ${static_rhi_module})
 	endif()
@@ -45,7 +47,7 @@ function(sw_resolve_module_manifests)
 	get_property(names GLOBAL PROPERTY SW_MODULE_NAMES)
 	list(LENGTH names manifest_count)
 	list(LENGTH order active_count)
-	message(STATUS "[Module] ${active_count} of ${manifest_count} modules active (${SW_PLATFORM_NAME} ${SW_CONFIGURATION_NAME} ${SW_TARGET_TYPE})")
+	sw_log(STATUS "${active_count} of ${manifest_count} modules active (${SW_PLATFORM_NAME} ${SW_CONFIGURATION_NAME} ${SW_TARGET_TYPE})")
 endfunction()
 
 # 지금 보는 CMakeLists 의 폴더(`CMAKE_CURRENT_SOURCE_DIR`)에 매니페스트를 둔 모듈의 이름을 OUT_VAR 에. 모듈 이름의 원본은 매니페스트의 `_name` 하나다 —
@@ -66,7 +68,7 @@ function(sw_get_module_name_of_folder OUT_VAR)
 
 	list(LENGTH list_found found_count)
 	if(NOT found_count EQUAL 1)
-		message(FATAL_ERROR "[Module] ${CMAKE_CURRENT_SOURCE_DIR} must hold exactly one <module>.module.json next to its CMakeLists.txt (found ${found_count}: ${list_found})")
+		sw_log(FATAL_ERROR "${CMAKE_CURRENT_SOURCE_DIR} must hold exactly one <module>.module.json next to its CMakeLists.txt (found ${found_count}: ${list_found})")
 	endif()
 
 	set(${OUT_VAR} ${list_found} PARENT_SCOPE)

@@ -3,6 +3,8 @@
 # @brief 이 구성이 일부러 짓지 않는 소스 — 구성의 표(SW_EXCLUDED_SOURCE_PATTERNS)와 빼는 자리(sw_declare* · sw_remove_excluded_sources)가 전역 속성에 적는다
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # ------------------------------------------------------------------------------
 # 이 구성이 일부러 짓지 않는 소스 — 빼는 자리가 적는 목록(`SW_EXCLUDED_SOURCES`)
 #
@@ -37,14 +39,14 @@ sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Serve
 # 칸이 없거나 비었으면 멈춘다(빈 목록이면 서버가 렌더러를 조용히 짓는다). 줄이 가리키는 폴더가 있는지는 린트 `folder-layout` 이 본다.
 sw_require_json_value(engine_folder_count "${SW_TARGET_FOLDER_TABLE}" LENGTH _serverExcludedEngineFolders)
 if(engine_folder_count EQUAL 0)
-	message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 가 비었다")
+	sw_log(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 가 비었다")
 endif()
 set(SW_SERVER_EXCLUDED_ENGINE_FOLDERS "")
 math(EXPR engine_folder_last "${engine_folder_count} - 1")
 foreach(engine_folder_index RANGE ${engine_folder_last})
 	sw_require_json_value(engine_folder_prefix "${SW_TARGET_FOLDER_TABLE}" MEMBER _serverExcludedEngineFolders ${engine_folder_index})
 	if(NOT engine_folder_prefix MATCHES "^Source/Engine/([A-Za-z0-9_/]+)/$")
-		message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 의 '${engine_folder_prefix}' 는 `Source/Engine/` 아래 폴더(끝에 /)가 아니다")
+		sw_log(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 의 '${engine_folder_prefix}' 는 `Source/Engine/` 아래 폴더(끝에 /)가 아니다")
 	endif()
 	list(APPEND SW_SERVER_EXCLUDED_ENGINE_FOLDERS "${CMAKE_MATCH_1}")
 endforeach()
@@ -187,7 +189,7 @@ function(sw_require_built_sources)
 	endforeach()
 	if(list_violation)
 		list(JOIN list_violation "\n  " violation_text)
-		message(FATAL_ERROR "A target builds sources this configuration does not build "
+		sw_log(FATAL_ERROR "A target builds sources this configuration does not build "
 			"(${SW_TARGET_TYPE}, shipping=${SW_SHIPPING_BUILD}, ${CMAKE_SYSTEM_NAME}) — filter them with sw_filter_configuration_sources · sw_remove_excluded_sources:\n  ${violation_text}")
 	endif()
 endfunction()

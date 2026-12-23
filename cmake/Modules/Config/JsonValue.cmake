@@ -18,20 +18,22 @@
 # 그래서 configure 도중에 다시 쓰는 파일은 쓴 **뒤에** 처음 읽어야 한다(`ToolchainConfig.json` 은 DetectToolchain 이 먼저 쓴다).
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
+
 # 파일 내용(OUT_VAR). 없거나 JSON 이 아니면 구성을 세운다.
 function(sw_read_json_file_text_internal JSON_FILE OUT_VAR)
 	get_property(cached GLOBAL PROPERTY "SW_JSON_TEXT:${JSON_FILE}" SET)
 
 	if(NOT cached)
 		if(NOT EXISTS "${JSON_FILE}")
-			message(FATAL_ERROR "[Json] ${JSON_FILE}: file not found")
+			sw_log(FATAL_ERROR "Json: ${JSON_FILE}: file not found")
 		endif()
 
 		file(READ "${JSON_FILE}" text)
 		string(JSON type ERROR_VARIABLE error TYPE "${text}")
 
 		if(NOT error STREQUAL "NOTFOUND")
-			message(FATAL_ERROR "[Json] ${JSON_FILE}: not valid JSON — ${error}")
+			sw_log(FATAL_ERROR "Json: ${JSON_FILE}: not valid JSON — ${error}")
 		endif()
 
 		set_property(GLOBAL PROPERTY "SW_JSON_TEXT:${JSON_FILE}" "${text}")
@@ -69,7 +71,7 @@ function(sw_require_json_value OUT_VAR JSON_FILE)
 	sw_query_json_internal("${JSON_FILE}" ${ARGN})
 
 	if(NOT error STREQUAL "NOTFOUND")
-		message(FATAL_ERROR "[Json] ${JSON_FILE}: ${mode} '${key_path}' — ${error}")
+		sw_log(FATAL_ERROR "Json: ${JSON_FILE}: ${mode} '${key_path}' — ${error}")
 	endif()
 
 	set(${OUT_VAR} "${value}" PARENT_SCOPE)
@@ -84,6 +86,6 @@ function(sw_read_optional_json_value OUT_VAR JSON_FILE)
 	elseif(error MATCHES "not found$")
 		unset(${OUT_VAR} PARENT_SCOPE)
 	else()
-		message(FATAL_ERROR "[Json] ${JSON_FILE}: ${mode} '${key_path}' — ${error}")
+		sw_log(FATAL_ERROR "Json: ${JSON_FILE}: ${mode} '${key_path}' — ${error}")
 	endif()
 endfunction()

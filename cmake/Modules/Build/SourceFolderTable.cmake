@@ -5,6 +5,9 @@
 #          부르는 쪽이 한다(스크립트 모드에는 디렉터리 속성이 없다).
 # ==============================================================================
 include_guard(GLOBAL)
+
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 
 # ------------------------------------------------------------------------------
@@ -18,14 +21,14 @@ function(sw_read_source_folder_table TABLE KEY FOLDER_NAME ANCHOR OUT_VAR)
 	sw_require_json_value(entry_count "${TABLE}" LENGTH ${KEY})
 	# 빈 표는 멈춘다(빈 목록이면 빼거나 잡는 것이 조용히 없어진다). 표를 다 비웠으면 그 표를 읽는 줄도 함께 지운다.
 	if(entry_count EQUAL 0)
-		message(FATAL_ERROR "${TABLE}: ${KEY} 가 비었다 — 자리가 없으면 이 표를 읽는 sw_read_source_folder_table 줄도 지운다")
+		sw_log(FATAL_ERROR "${TABLE}: ${KEY} 가 비었다 — 자리가 없으면 이 표를 읽는 sw_read_source_folder_table 줄도 지운다")
 	endif()
 	set(list_pattern "")
 	math(EXPR entry_last "${entry_count} - 1")
 	foreach(entry_index RANGE ${entry_last})
 		sw_require_json_value(folder_prefix "${TABLE}" MEMBER ${KEY} ${entry_index})
 		if(NOT folder_prefix MATCHES "^Source/[A-Za-z0-9_/]+/$")
-			message(FATAL_ERROR "${TABLE}: ${KEY} 의 '${folder_prefix}' 는 `Source/` 폴더(끝에 /)가 아니다")
+			sw_log(FATAL_ERROR "${TABLE}: ${KEY} 의 '${folder_prefix}' 는 `Source/` 폴더(끝에 /)가 아니다")
 		endif()
 		if(FOLDER_NAME STREQUAL "" OR folder_prefix MATCHES "/${FOLDER_NAME}/$")
 			list(APPEND list_pattern "${ANCHOR}${folder_prefix}")

@@ -5,6 +5,8 @@
 # ==============================================================================
 
 cmake_minimum_required(VERSION 3.24)
+
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Modules/Config/Log.cmake")
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 # ------------------------------------------------------------------------------

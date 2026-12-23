@@ -4,6 +4,8 @@
 # 첫 실행은 기록의 요청을 캐시 미스로 컴파일하고(`ShaderCompiler.CompiledOnCacheMiss`), 둘째 실행은 같은 기록을 한 번도 컴파일하지 않아야 한다(모두 DDC 적중).
 # 소스가 없어진 요청을 건너뛰는 규칙은 단위 테스트(`ShaderRequestLogTest`)가 본다 — 여기서 경고 줄을 내지 않는다.
 # 입력: APP · DDC_DIR · REQUEST_DIR · LOG_DIR(모두 절대 경로).
+
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
 file(REMOVE_RECURSE "${DDC_DIR}" "${REQUEST_DIR}")
 # 머리 줄 + 요청 한 줄(형식 폴더 · 스테이지 태그 · 소스 · 진입점 · 의존 키 — 탭으로 가른다). 형식은 ShaderRequestLog.h 의 설명이다.
 # 의존 키는 진 컴파일을 낡음으로 가를 때만 쓴다. 이 요청은 컴파일이 이겨야 하므로 모르는 키(0)를 적는다.
@@ -14,17 +16,17 @@ foreach(pass first second)
 		COMMAND "${APP}" --cook-shaders "-shader-request-dir=${REQUEST_DIR}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${log_path}"
 		RESULT_VARIABLE exit_code)
 	if(NOT exit_code EQUAL 0)
-		message(FATAL_ERROR "the ${pass} shader warm-up exited ${exit_code} - see ${log_path}")
+		sw_log(FATAL_ERROR "the ${pass} shader warm-up exited ${exit_code} - see ${log_path}")
 	endif()
 	file(STRINGS "${log_path}" list_compiled_line REGEX "ShaderCompiler\\.CompiledOnCacheMiss")
 	file(STRINGS "${log_path}" list_warmed_line REGEX "ShaderRequestLog\\.Warmed")
 	if(NOT list_warmed_line)
-		message(FATAL_ERROR "the ${pass} shader warm-up did not report its summary (ShaderRequestLog.Warmed) - see ${log_path}")
+		sw_log(FATAL_ERROR "the ${pass} shader warm-up did not report its summary (ShaderRequestLog.Warmed) - see ${log_path}")
 	endif()
 	if(pass STREQUAL "first" AND NOT list_compiled_line)
-		message(FATAL_ERROR "the first shader warm-up compiled nothing although its shader cache was empty - see ${log_path}")
+		sw_log(FATAL_ERROR "the first shader warm-up compiled nothing although its shader cache was empty - see ${log_path}")
 	endif()
 	if(pass STREQUAL "second" AND list_compiled_line)
-		message(FATAL_ERROR "the second shader warm-up compiled again - the first did not fill the shader cache for the same request: ${list_compiled_line}")
+		sw_log(FATAL_ERROR "the second shader warm-up compiled again - the first did not fill the shader cache for the same request: ${list_compiled_line}")
 	endif()
 endforeach()

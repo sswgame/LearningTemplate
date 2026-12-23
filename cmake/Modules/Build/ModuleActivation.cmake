@@ -3,12 +3,14 @@
 # @brief 모듈 켜짐 조회 — 모듈을 만드는 함수가 꺼진 모듈을 건너뛰고, 테스트가 꺼진 키트를 쓰는 소스를 뺀다(답은 ModuleManifest.cmake 의 해석 결과)
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # 모듈 NAME 이 이 구성에서 켜져 있으면 OUT_VAR 를 ON 으로 둔다. 매니페스트가 없는 모듈은 구성을 세운다(모든 동적 모듈은 매니페스트를 갖는다).
 function(sw_is_module_active NAME OUT_VAR)
 	get_property(names GLOBAL PROPERTY SW_MODULE_NAMES)
 
 	if(NOT NAME IN_LIST names)
-		message(FATAL_ERROR "[Module] '${NAME}' has no manifest — add ${NAME}.module.json next to its CMakeLists.txt")
+		sw_log(FATAL_ERROR "'${NAME}' has no manifest — add ${NAME}.module.json next to its CMakeLists.txt")
 	endif()
 
 	get_property(active GLOBAL PROPERTY SW_MODULE_${NAME}_ACTIVE)
@@ -25,7 +27,7 @@ function(sw_skip_inactive_module NAME OUT_VAR)
 	endif()
 
 	get_property(reason GLOBAL PROPERTY SW_MODULE_${NAME}_REASON)
-	message(STATUS "[Module] ${NAME} is not built — ${reason}")
+	sw_log(STATUS "${NAME} is not built — ${reason}")
 	sw_declare_excluded_folder("${CMAKE_CURRENT_SOURCE_DIR}")
 	set(${OUT_VAR} ON PARENT_SCOPE)
 endfunction()

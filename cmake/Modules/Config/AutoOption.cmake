@@ -7,6 +7,8 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
+
 # 옵션 NAME 을 캐시에 선언하고 푼다: 캐시 값이 auto(빈 값도)면 DERIVED, 아니면 캐시 값을 부른 쪽의 보통 변수 NAME 에.
 #   나머지 인자는 받는 값 목록이다(없으면 부른 쪽이 검사한다).
 function(sw_resolve_auto_option NAME DERIVED DOC)
@@ -18,7 +20,7 @@ function(sw_resolve_auto_option NAME DERIVED DOC)
 		list(FIND ARGN "${resolved}" value_index)
 		if(value_index EQUAL -1)
 			list(JOIN ARGN ", " value_text)
-			message(FATAL_ERROR "${NAME}='${resolved}' - use auto, ${value_text}")
+			sw_log(FATAL_ERROR "${NAME}='${resolved}' - use auto, ${value_text}")
 		endif()
 	endif()
 	set_property(CACHE ${NAME} PROPERTY STRINGS auto ${ARGN})

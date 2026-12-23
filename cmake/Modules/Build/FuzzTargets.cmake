@@ -12,23 +12,25 @@
 # 말뭉치: 씨앗은 `Test/Integration/Fuzz/Seeds/<이름>/`(커밋, 작은 것 몇 개 — 없으면 구성 오류), 자라는 말뭉치는 `<빌드>/Bin/Saved/Fuzz/<이름>/`(커밋하지 않는다).
 # libFuzzer 는 첫 폴더에 새 입력을 쓰므로 자라는 말뭉치를 앞에 둔다 — 씨앗 폴더(소스 트리)를 더럽히지 않는다.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # sw_add_fuzz_target(<이름> SOURCES <소스…> LINK <타깃…> [MODULES <모듈 타깃…>])
 #   MODULES 는 링크하지 않고 엔진 기동의 `ModuleTypes` 단계에서 순서대로 올릴 동적 모듈이다(`SW_FUZZ_MODULES`, Test/Integration/Fuzz/FuzzEngineScope.cpp).
 #   실행 파일 `Fuzz_<이름>`(`-fsanitize=fuzzer` 링크)과 CTest `Fuzz.<이름>.Smoke` 를 만든다. SW_ENABLE_FUZZING 구성에서만 부른다.
 function(sw_add_fuzz_target FUZZ_NAME)
 	cmake_parse_arguments(PARSE_ARGV 1 fuzz "" "" "SOURCES;LINK;MODULES")
 	if(NOT SW_ENABLE_FUZZING)
-		message(FATAL_ERROR "[Fuzz] sw_add_fuzz_target(${FUZZ_NAME}) needs SW_ENABLE_FUZZING (preset Linux-Fuzz)")
+		sw_log(FATAL_ERROR "Fuzz: sw_add_fuzz_target(${FUZZ_NAME}) needs SW_ENABLE_FUZZING (preset Linux-Fuzz)")
 	endif()
 	if(NOT fuzz_SOURCES)
-		message(FATAL_ERROR "[Fuzz] sw_add_fuzz_target(${FUZZ_NAME}) needs SOURCES")
+		sw_log(FATAL_ERROR "Fuzz: sw_add_fuzz_target(${FUZZ_NAME}) needs SOURCES")
 	endif()
 	if(fuzz_UNPARSED_ARGUMENTS)
-		message(FATAL_ERROR "[Fuzz] sw_add_fuzz_target(${FUZZ_NAME}) got unknown arguments: ${fuzz_UNPARSED_ARGUMENTS}")
+		sw_log(FATAL_ERROR "Fuzz: sw_add_fuzz_target(${FUZZ_NAME}) got unknown arguments: ${fuzz_UNPARSED_ARGUMENTS}")
 	endif()
 	set(seed_dir "${CMAKE_SOURCE_DIR}/Test/Integration/Fuzz/Seeds/${FUZZ_NAME}")
 	if(NOT IS_DIRECTORY "${seed_dir}")
-		message(FATAL_ERROR "[Fuzz] sw_add_fuzz_target(${FUZZ_NAME}) needs seed inputs in ${seed_dir}")
+		sw_log(FATAL_ERROR "Fuzz: sw_add_fuzz_target(${FUZZ_NAME}) needs seed inputs in ${seed_dir}")
 	endif()
 
 	set(target_name Fuzz_${FUZZ_NAME})

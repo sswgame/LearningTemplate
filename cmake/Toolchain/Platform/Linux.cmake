@@ -5,6 +5,8 @@
 # X11/xcb는 플랫폼(윈도잉/WSI)에 유지
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	return()
 endif()
@@ -26,7 +28,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 
 	# RandR(모니터 목록)은 헤더만 빌드에 쓰고 라이브러리는 실행 때 올린다(`X11Monitors`) - X 없이 도는 기계에서도 게임이 동적 링커 단계에서 서지 않게 한다(GLFW · SDL 과 같다). 패키지: libxrandr-dev(apt 로 깐다).
 	if(NOT X11_Xrandr_INCLUDE_PATH)
-		message(FATAL_ERROR "X11/extensions/Xrandr.h not found (package libxrandr-dev) - the X11 window reads monitors through RandR")
+		sw_log(FATAL_ERROR "X11/extensions/Xrandr.h not found (package libxrandr-dev) - the X11 window reads monitors through RandR")
 	endif()
 	target_include_directories(sw_platform_linux INTERFACE ${X11_Xrandr_INCLUDE_PATH})
 
@@ -50,7 +52,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 		pkg_check_modules(SW_DBUS REQUIRED IMPORTED_TARGET GLOBAL dbus-1)
 		target_link_libraries(sw_platform_linux INTERFACE PkgConfig::SW_DBUS)
 		target_compile_definitions(sw_platform_linux INTERFACE SW_WITH_ATSPI)
-		message(STATUS "[Linux] AT-SPI accessibility bridge enabled (libdbus-1 ${SW_DBUS_VERSION})")
+		sw_log(STATUS "Linux: AT-SPI accessibility bridge enabled (libdbus-1 ${SW_DBUS_VERSION})")
 	endif()
 
 	# ------------------------------------------------------------------------------
@@ -63,9 +65,9 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 		if(SW_XTST_FOUND)
 			target_link_libraries(sw_platform_linux INTERFACE PkgConfig::SW_XTST)
 			target_compile_definitions(sw_platform_linux INTERFACE SW_WITH_XTEST)
-			message(STATUS "[Linux] XTest input injector enabled (libxtst ${SW_XTST_VERSION})")
+			sw_log(STATUS "Linux: XTest input injector enabled (libxtst ${SW_XTST_VERSION})")
 		else()
-			message(STATUS "[Linux] XTest injector not available (pkg-config or libxtst not found) - input.xtest reports it is off")
+			sw_log(STATUS "Linux: XTest injector not available (pkg-config or libxtst not found) - input.xtest reports it is off")
 		endif()
 	endif()
 
@@ -76,7 +78,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 		pkg_check_modules(SW_WAYLAND REQUIRED IMPORTED_TARGET wayland-client wayland-cursor wayland-egl egl xkbcommon)
 		pkg_get_variable(SW_WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
 		if(NOT SW_WAYLAND_PROTOCOLS_DIR)
-			message(FATAL_ERROR "SW_ENABLE_WAYLAND: wayland-protocols (pkgdatadir) not found")
+			sw_log(FATAL_ERROR "SW_ENABLE_WAYLAND: wayland-protocols (pkgdatadir) not found")
 		endif()
 		find_program(SW_WAYLAND_SCANNER wayland-scanner REQUIRED)
 
@@ -98,7 +100,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 		foreach(protocol_rel_xml IN LISTS wayland_protocol_xmls)
 			set(protocol_xml "${SW_WAYLAND_PROTOCOLS_DIR}/${protocol_rel_xml}")
 			if(NOT EXISTS "${protocol_xml}")
-				message(FATAL_ERROR "SW_ENABLE_WAYLAND: protocol XML not found: ${protocol_xml} (wayland-protocols 1.32 or newer is required)")
+				sw_log(FATAL_ERROR "SW_ENABLE_WAYLAND: protocol XML not found: ${protocol_xml} (wayland-protocols 1.32 or newer is required)")
 			endif()
 			get_filename_component(protocol_name "${protocol_xml}" NAME_WE)
 			set(protocol_header "${wayland_gen_dir}/${protocol_name}-client-protocol.h")
@@ -120,7 +122,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server")
 		target_link_libraries(sw_wayland_protocols PUBLIC PkgConfig::SW_WAYLAND)
 		target_link_libraries(sw_platform_linux INTERFACE sw_wayland_protocols)
 		target_compile_definitions(sw_platform_linux INTERFACE SW_WITH_WAYLAND)
-		message(STATUS "[Linux] Wayland window layer enabled (protocols from ${SW_WAYLAND_PROTOCOLS_DIR}: xdg-shell, fractional-scale, cursor-shape, tablet, pointer-constraints, relative-pointer, text-input)")
+		sw_log(STATUS "Linux: Wayland window layer enabled (protocols from ${SW_WAYLAND_PROTOCOLS_DIR}: xdg-shell, fractional-scale, cursor-shape, tablet, pointer-constraints, relative-pointer, text-input)")
 	endif()
 endif()
 
@@ -168,7 +170,7 @@ else()
 	# FindVulkan 은 헤더까지 찾아야 답한다 — 헤더는 vcpkg 가 주고 로더만 시스템에 있는 경우 라이브러리를 직접 찾는다.
 	find_library(SW_SYSTEM_VULKAN_LIBRARY NAMES vulkan REQUIRED)
 	target_link_libraries(sw_graphics_vulkan_libs INTERFACE ${SW_SYSTEM_VULKAN_LIBRARY})
-	message(STATUS "[Linux] Vulkan loader (system): ${SW_SYSTEM_VULKAN_LIBRARY}")
+	sw_log(STATUS "Linux: Vulkan loader (system): ${SW_SYSTEM_VULKAN_LIBRARY}")
 endif()
 
 if(NOT TARGET sw_graphics_libs)

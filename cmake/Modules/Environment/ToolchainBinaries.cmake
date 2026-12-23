@@ -12,6 +12,8 @@
 # "이 컴파일러는 IPO 를 지원하지 않는다" 로 보고한다. 그러면 `SW_ENABLE_LTO=ON` 인데 `-flto` 가 한 TU 에도
 # 안 걸리고 아무 오류도 나지 않는다.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # ------------------------------------------------------------------------------
 # 1) sw_pinned_archiver_path — LLVM 아카이버 경로 (없으면 빈 문자열)
 #
@@ -103,10 +105,10 @@ function(sw_bind_pinned_archiver)
 				endif()
 			endforeach()
 
-			message(STATUS "[ToolchainBinaries] CMAKE_AR=${posix_ar}")
+			sw_log(STATUS "ToolchainBinaries: CMAKE_AR=${posix_ar}")
 		else()
 			# 개발 구성은 시스템 ar 로도 묶인다. LTO 를 켠 배포 구성은 IPO 판정이 지고 OutputLayout.cmake 가 멈춘다(조용히 LTO 없이 짓지 않는다).
-			message(STATUS "[ToolchainBinaries] llvm-ar not found - system ar is used; a shipping build with SW_ENABLE_LTO stops at the IPO check")
+			sw_log(STATUS "ToolchainBinaries: llvm-ar not found - system ar is used; a shipping build with SW_ENABLE_LTO stops at the IPO check")
 		endif()
 	endif()
 endfunction()

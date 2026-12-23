@@ -29,7 +29,7 @@ else()
 	add_library(dxc::dxc ALIAS dxc)
 	sw_link_vcpkg_header_only_target(dxc)
 	if(APPLE)
-		message(STATUS "[dxc] directx-dxc is not available on macOS (headers-only / runtime optional)")
+		sw_log(STATUS "dxc: directx-dxc is not available on macOS (headers-only / runtime optional)")
 	endif()
 endif()
 
@@ -51,9 +51,9 @@ function(sw_ensure_dxil_linux_soname_symlink_internal LIB_DIR)
 	endif()
 	file(CREATE_LINK "libdxil.so" "${link}" SYMBOLIC RESULT link_result)
 	if(link_result)
-		message(WARNING "[dxc] Failed to create ${link} -> libdxil.so (${link_result})")
+		sw_log(WARNING "dxc: Failed to create ${link} -> libdxil.so (${link_result})")
 	else()
-		message(STATUS "[dxc] Created Linux DXIL SONAME link: ${link} -> libdxil.so")
+		sw_log(STATUS "dxc: Created Linux DXIL SONAME link: ${link} -> libdxil.so")
 	endif()
 endfunction()
 
@@ -145,7 +145,7 @@ function(sw_find_dxc_runtime_dlls_internal OUT_DXC OUT_DXIL)
 	# 그 탐색이 amd64 호스트에서 `Redist/D3D/arm64/` 를 먼저 집었다(폴백이 판 · 아키텍처를 고르지 못한다). vcpkg 가 이 플랫폼(vcpkg.json 의
 	# "windows | linux")에 까는데 없으면 구성을 세운다. 다른 플랫폼(웹 · Android · macOS)은 실행 파일 옆에 DXC 를 두지 않는다(쿠킹은 호스트 빌드가 한다).
 	if(CMAKE_SYSTEM_NAME MATCHES "^(Windows|Linux)$" AND (dxc STREQUAL "" OR dxil STREQUAL ""))
-		message(FATAL_ERROR "[dxc] ${dxc_names} / ${dxil_names} not found in the vcpkg install (${search_dirs}) - "
+		sw_log(FATAL_ERROR "dxc: ${dxc_names} / ${dxil_names} not found in the vcpkg install (${search_dirs}) - "
 			"install the vcpkg port directx-dxc (vcpkg.json, platform \"windows | linux\") by re-running the configure preset with vcpkg manifest install, "
 			"or check VCPKG_INSTALLED_DIR / VCPKG_TARGET_TRIPLET")
 	endif()

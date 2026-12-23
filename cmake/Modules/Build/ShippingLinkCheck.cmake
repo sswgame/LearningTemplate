@@ -7,6 +7,8 @@
 #          `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 # ------------------------------------------------------------------------------
 # sw_get_dev_kind_folder_regex_internal — 표 TABLE 에서 Dev · Editor 종류 폴더의 정규식(저장소 기준 경로 + `/` 에 맞는다)을 OUT_VAR 에 돌려준다.
 #   `_devModuleRoots` 는 그 폴더 통째로, `_devFolderAllowed` 는 그 아래 `Dev/`, `_editorFolderAllowed` 는 그 아래 `Editor/` 폴더다.
@@ -74,7 +76,7 @@ function(sw_require_shipping_link_closure)
 	endif()
 	get_property(list_root GLOBAL PROPERTY SW_EXECUTABLE_TARGETS)
 	if(NOT list_root)
-		message(FATAL_ERROR "sw_require_shipping_link_closure: no target was made with sw_add_executable, so the shipping link check would look at nothing")
+		sw_log(FATAL_ERROR "sw_require_shipping_link_closure: no target was made with sw_add_executable, so the shipping link check would look at nothing")
 	endif()
 	sw_get_all_targets(list_target)
 	foreach(target IN LISTS list_target)
@@ -93,7 +95,7 @@ function(sw_require_shipping_link_closure)
 	sw_find_dev_kind_links_internal(list_violation "${SW_DEV_FOLDER_TABLE}" ${list_root})
 	if(list_violation)
 		list(JOIN list_violation "\n  " violation_text)
-		message(FATAL_ERROR "A shipping executable links a development or editor target (Config/Rules/Build/DevFolders.json) — "
+		sw_log(FATAL_ERROR "A shipping executable links a development or editor target (Config/Rules/Build/DevFolders.json) — "
 			"keep that code in a Dev module the shipping configuration does not build:\n  ${violation_text}")
 	endif()
 endfunction()

@@ -5,6 +5,8 @@
 #       코드 쪽 검사는 Source/Core/Base/TargetMacroCheck.h — 여기 판정이 실제 컴파일러와 어긋나면 빌드가 선다.
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+
 # CMAKE_SYSTEM_PROCESSOR 는 툴체인 파일이 정하지 않으면 **빌드하는 기계**의 CPU 다. Windows 에서 MSVC arm64 교차 도구나
 # clang-cl --target=arm64-pc-windows-msvc 로 지어도 AMD64 로 남는다. 컴파일러가 실제로 겨냥하는 아키텍처는
 # CMAKE_CXX_COMPILER_ARCHITECTURE_ID 가 안다 — CMake 가 컴파일러로 식별 소스를 지어 그 내장 매크로에서 읽은 값이다.
@@ -21,7 +23,7 @@ endif()
 list(LENGTH architecture_id architecture_count)
 
 if(architecture_count GREATER 1)
-	message(FATAL_ERROR "[Architecture] One build tree targets one architecture, got '${architecture_id}'. "
+	sw_log(FATAL_ERROR "Architecture: One build tree targets one architecture, got '${architecture_id}'. "
 		"Configure one build directory per architecture.")
 endif()
 
@@ -34,11 +36,11 @@ elseif(architecture_id MATCHES "^(x64|x86_64|AMD64|amd64)$")
 elseif(architecture_id MATCHES "^(ARM64|arm64|aarch64|AArch64)$")
 	set(SW_TARGET_ARCHITECTURE "arm64")
 else()
-	message(FATAL_ERROR "[Architecture] Unsupported target architecture '${architecture_id}'. "
+	sw_log(FATAL_ERROR "Architecture: Unsupported target architecture '${architecture_id}'. "
 		"The engine builds x64, arm64 and wasm32 (web) only.")
 endif()
 
-message(STATUS "[Architecture] ${SW_TARGET_ARCHITECTURE} (compiler architecture id: '${architecture_id}')")
+sw_log(STATUS "Architecture: ${SW_TARGET_ARCHITECTURE} (compiler architecture id: '${architecture_id}')")
 
 unset(architecture_id)
 unset(architecture_count)

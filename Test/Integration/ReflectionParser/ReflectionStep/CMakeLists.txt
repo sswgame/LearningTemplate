@@ -4,6 +4,8 @@
 # C 를 함께 켠다. file(GENERATE) 는 켠 언어마다 평가하므로, 언어별 정의가 있는 타깃의 응답 파일이 C 와 CXX 에서 갈리는 꼴을 여기서 잡는다.
 # 입력: SW_SOURCE_ROOT · SW_GENERATED_CMAKE_VARS
 cmake_minimum_required(VERSION 3.24)
+
+include("${CMAKE_CURRENT_LIST_DIR}/../../../../cmake/Modules/Config/Log.cmake")
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 project(ReflectionStepCheck LANGUAGES C CXX)
 

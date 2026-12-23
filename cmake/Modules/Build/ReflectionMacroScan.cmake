@@ -5,9 +5,11 @@
 #          파이썬 도구(`common.cpp_text.is_reflection_input`)도 같은 값을 쓴다. `cmake -P` 로 돌 때는 부르는 쪽이 `-DSW_GENERATED_CMAKE_VARS=<ConfigVars.cmake>` 를 준다.
 # ==============================================================================
 
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+
 if(NOT DEFINED SW_REFLECTION_MACRO_LINE_PATTERN)
 	if(NOT SW_GENERATED_CMAKE_VARS OR NOT EXISTS "${SW_GENERATED_CMAKE_VARS}")
-		message(FATAL_ERROR "[Reflection] ReflectionMacroScan.cmake needs the project constants (SW_GENERATED_CMAKE_VARS = '${SW_GENERATED_CMAKE_VARS}')")
+		sw_log(FATAL_ERROR "ReflectionMacroScan.cmake needs the project constants (SW_GENERATED_CMAKE_VARS = '${SW_GENERATED_CMAKE_VARS}')")
 	endif()
 	include("${SW_GENERATED_CMAKE_VARS}")
 endif()

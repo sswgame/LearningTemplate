@@ -4,6 +4,9 @@
 # @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 include_guard(GLOBAL)
+
+include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/AutoOption.cmake")
 
 # SYSTEM_NAME: CMAKE_SYSTEM_NAME. SANITIZER: SW_ENABLE_SANITIZER. 고른 백엔드를 부른 쪽의 SW_MEMORY_BACKEND 에.
@@ -26,7 +29,7 @@ function(sw_resolve_memory_backend SYSTEM_NAME SANITIZER)
 
 	sw_resolve_auto_option(SW_MEMORY_BACKEND "${derived}" "힙 백엔드: auto(mimalloc, 새니타이저 · 웹은 crt) | mimalloc | crt" mimalloc crt)
 	if(crt_reason AND SW_MEMORY_BACKEND STREQUAL "mimalloc")
-		message(FATAL_ERROR "SW_MEMORY_BACKEND=mimalloc is not available: ${crt_reason} - use auto or crt")
+		sw_log(FATAL_ERROR "SW_MEMORY_BACKEND=mimalloc is not available: ${crt_reason} - use auto or crt")
 	endif()
 	set(SW_MEMORY_BACKEND "${SW_MEMORY_BACKEND}" PARENT_SCOPE)
 endfunction()
