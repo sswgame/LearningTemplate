@@ -320,6 +320,14 @@ namespace sw
         return releasedCount;
     }
 
+    void AssetManager::dropAssetRetention() const
+    {
+        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        {
+            pCache->dropRetention();
+        }
+    }
+
     size_t AssetManager::resetGameInstanceValues()
     {
         size_t restoredCount = 0;
@@ -335,8 +343,12 @@ namespace sw
     uint32 AssetManager::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const
     {
         // 놓인 채 남은 항목을 "쥔 것"으로 세지 않는다 — 아무도 안 쓰는 GPU 에셋이 `outListStale` 에 들거나 옛 내용을 다시 내주지 않게.
+        // 지금 쥔 항목은 놓일 때 유예에 들지 않게 표시한다.
         if ( listAssetID.empty() == false )
+        {
             (void)collectUnusedAssets( 0 );
+            dropAssetRetention();
+        }
         const vector<AssetCacheBase*> listCache     = getAllAssetCache();
         uint32                        reloadedCount = 0;
         for ( const string& assetID : listAssetID )
@@ -523,6 +535,7 @@ namespace sw
     {
         // 읽는 중인 로드는 기다리지 않는다. 강한 표는 칸을 떼며 세대를 올려 그 결과를 넣지 않는다(`AssetLoadTable::eraseIf`).
         (void)collectUnusedAssets( 0 ); // 놓인 채 남은 항목이 다시 붙인 폴더의 같은 id 에 옛 판을 주지 않게
+        dropAssetRetention();           // 아직 쥔 항목과 읽는 중인 로드도 놓일 때 남지 않게
         size_t evictedCount = 0;
         for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
         {

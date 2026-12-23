@@ -45,19 +45,15 @@ namespace sw
             uint64 computeCPUBytes() const { return sizeof( Material ) + _loadedBytes; }
         };
 
-        /** @brief 참조 수 표의 정책입니다. 초기화는 게임 스레드가 칸을 지우지 않는 소유(`shared_ptr` 빌림)로 하므로 늦은 해제 · 고정이 없다. 올라왔거나 올릴 줄에 든 것은 유예 뒤에 지운다. */
+        /** @brief 참조 수 표의 정책입니다. 초기화는 게임 스레드가 칸을 지우지 않는 소유(`shared_ptr` 빌림)로 하므로 늦은 해제 · 고정이 없다. 올라온 것만 유예 뒤에 지운다. */
         struct EntryPolicy
         {
             using Entry   = Impl::Entry;
             using Payload = shared_ptr<Material>;
 
-            static bool isBusy( const Entry& /*entry*/ ) { return false; }
-            static bool isPinned( const Entry& /*entry*/ ) { return false; }
-            static bool canRetain( const Entry& entry )
-            {
-                const AsyncLoadState state = entry._material->getInitState();
-                return state == AsyncLoadState::Ready || state == AsyncLoadState::Pending;
-            }
+            static bool    isBusy( const Entry& /*entry*/ ) { return false; }
+            static bool    isPinned( const Entry& /*entry*/ ) { return false; }
+            static bool    canRetain( const Entry& entry ) { return entry._material->getInitState() == AsyncLoadState::Ready; }
             static Payload takePayload( Entry& entry ) { return std::move( entry._material ); }
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
@@ -310,6 +306,12 @@ namespace sw
             _impl->_entryTable.collectUnused( graceFrames, listErased );
         }
         return listErased.size();
+    }
+
+    void MaterialCache::dropRetention()
+    {
+        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        _impl->_entryTable.dropRetention();
     }
 
     size_t MaterialCache::getCachedCount() const

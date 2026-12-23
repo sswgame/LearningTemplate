@@ -238,6 +238,8 @@ namespace sw
             const AssetCacheBase*    _pCache;
             AssetCacheReloadFunction _pReload;
         };
+        /** @brief 캐시마다 `AssetCacheBase::dropRetention` 을 부릅니다(쥔 항목이 낡았을 수 있는 다시 읽기 · 도메인 떼기). */
+        void dropAssetRetention() const;
         /** @brief 내장 캐시(`_listBuiltInAssetCache`)인지 확인합니다. 종료 경고와 모듈 코드 순회에서 제외합니다. */
         bool isBuiltInAssetCache( const AssetCacheBase* pCache ) const;
         /** @brief 캐시를 목록에 올립니다(이름은 지금 복사). 올렸으면 true 입니다. 내장 캐시는 구독 없이 이것으로 올린다 — 매니저와 수명이 같다. 모듈 캐시는 `registerAssetCache` 가 구독으로 올린다. */

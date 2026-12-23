@@ -131,6 +131,7 @@ namespace sw
         size_t getCachedCount() const override;
         /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 메시를 놓습니다. 게임 스레드가 부릅니다. */
         size_t collectUnused( uint32 graceFrames ) override;
+        void   dropRetention() override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
         /** @brief 캐시와 경고 기록, 물리 셰이프 캐시를 비웁니다. 사용 중인 메시는 그대로이고, 다음 요청은 파일을 새로 읽습니다. */

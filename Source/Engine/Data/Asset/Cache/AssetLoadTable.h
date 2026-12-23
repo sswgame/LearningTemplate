@@ -2,7 +2,7 @@
  * @file AssetLoadTable.h
  * @brief 비동기로 읽는 에셋 캐시의 표 하나입니다(경로 → 값 + 진행 중 로드). 공유 에셋 캐시(`SharedAssetCache`) · 메시 캐시(`MeshCache`) · 프리팹 캐시(`PrefabCache`)가 정책만 바꿔 씁니다.
  * @details 같은 경로는 같은 객체를 받는다. 수명은 정책의 `kRetention` 이 정한다(`AssetRetention` — 약한 참조는 마지막 사용자가 놓으면 사라지고, `Lingering` 은
- *          그 뒤 유예 프레임이 지나면(`collectIdle`), 강한 참조는 비우거나 떼어 낼 때까지 표가 쥔다. 언리얼 `FStreamableManager` 의 강한 핸들 · 유니티 Addressables 의 참조 수와 같은 갈래). 읽기(파일 IO)는 잠금 밖에서 하고, 같은 경로의
+ *          그 뒤 유예 프레임이 지나면(`collectIdle`) 놓고, 강한 참조는 비우거나 떼어 낼 때까지 표가 쥔다. 언리얼 `FStreamableManager` 의 강한 핸들 · 유니티 Addressables 의 참조 수와 같은 갈래). 읽기(파일 IO)는 잠금 밖에서 하고, 같은 경로의
  *          동시 요청은 진행 중 표가 같은 로드 작업으로 묶습니다. 로드는 결과를 값 표에 넣은 뒤 진행 중 표에서 빠지므로(`finishLoad`), 그 사이에 온 요청은
  *          둘 중 하나를 반드시 본다. 언리얼 `FStreamableManager` 의 진행 중 핸들 묶기와 같은 자리다.
  *
@@ -24,6 +24,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Memory/Memory.h"
@@ -60,6 +61,7 @@ namespace sw
             , _mapKeyToLoading{}
             , _mapKeyToLoadedBytes{}
             , _mapKeyToHeld{}
+            , _uniqueKeyNotToHold{}
             , _generation{ 0 }
             , _reloadCount{ 0 }
         {
@@ -147,11 +149,22 @@ namespace sw
             if ( generation != _generation.load( std::memory_order_relaxed ) )
                 return loaded;
             _mapKeyToLoading.erase( key );
+            bool bHold = kHeld;
+            if constexpr ( kRetention == AssetRetention::Lingering )
+            {
+                // 쥐지 않기로 한 로드(`dropRetention`)와, 살아 있는데 표가 쥐지 않던 값(떼어 낸 낡은 것)은 유예에 넣지 않는다.
+                const bool bDropped = _uniqueKeyNotToHold.erase( key ) > 0;
+                const bool bWeak    = _mapKeyToHeld.find( key ) == _mapKeyToHeld.end() && _table.findLive( key ) != nullptr;
+                bHold               = bDropped == false && bWeak == false;
+            }
             if ( loaded == nullptr )
                 return nullptr;
             shared_ptr<ValueType> interned = _table.insertOrGetLive( key, std::move( loaded ) );
             if constexpr ( kHeld )
-                _mapKeyToHeld[key] = HeldValue{ interned, 0 };
+            {
+                if ( bHold )
+                    _mapKeyToHeld[key] = HeldValue{ interned, 0 };
+            }
             if constexpr ( kMemoryTagScopesEnabled )
             {
                 if ( loadedBytes > 0 )
@@ -243,8 +256,15 @@ namespace sw
         void forEachLive( Func&& func ) const
         {
             pruneLoadedBytes();
-            _table.forEachLive( [&func]( const string& key, const ValueType& value, uint32 referenceCount )
-            { func( key, value, kHeld && referenceCount > 0 ? referenceCount - 1 : referenceCount ); } );
+            _table.forEachLive( [this, &func]( const string& key, const ValueType& value, uint32 referenceCount )
+            {
+                bool bHeld = false;
+                {
+                    ScopedLock<mutex> lock{ _loadingMutex };
+                    bHeld = _mapKeyToHeld.find( key ) != _mapKeyToHeld.end(); // 쥐지 않는 값(`dropRetention`)은 뺄 몫이 없다
+                }
+                func( key, value, bHeld && referenceCount > 0 ? referenceCount - 1 : referenceCount );
+            } );
         }
 
         /**
@@ -258,6 +278,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _loadingMutex };
                 _generation.fetch_add( 1, std::memory_order_acq_rel );
                 _mapKeyToLoading.clear();
+                _uniqueKeyNotToHold.clear();
                 _mapKeyToLoadedBytes.clear();
                 mapReleased   = std::move( _mapKeyToHeld );
                 _mapKeyToHeld = unordered_map<string, HeldValue>{};
@@ -335,6 +356,25 @@ namespace sw
             return listReleased.size();
         }
 
+        /**
+         * @brief 표의 몫을 모두 놓고, 읽는 중인 로드의 결과도 쥐지 않게 합니다(`Lingering` 표만). 값 표는 그대로라 쥔 쪽의 값은 계속 찾힙니다.
+         * @details 쥔 값이 낡았을 수 있을 때(`AssetCacheBase::dropRetention`) 부른다. 놓이면 바로 사라지고 다음 요청은 새로 읽는다.
+         */
+        void dropRetention()
+        {
+            static_assert( kRetention == AssetRetention::Lingering, "only a lingering table has idle values to give up" );
+            unordered_map<string, HeldValue> mapReleased; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
+            {
+                ScopedLock<mutex> lock{ _loadingMutex };
+                for ( const auto& [key, weakOperation] : _mapKeyToLoading )
+                {
+                    _uniqueKeyNotToHold.insert( key );
+                }
+                mapReleased   = std::move( _mapKeyToHeld );
+                _mapKeyToHeld = unordered_map<string, HeldValue>{};
+            }
+        }
+
         /** @brief 진행 중인 로드가 모두 끝날 때까지 기다립니다(아무도 집지 않은 로드는 이 자리에서 실행한다). 로드 작업이 캐시를 날 포인터로 쥐는 쪽(프리팹)이 소멸 전에 부른다. */
         void waitForLoads()
         {
@@ -389,6 +429,7 @@ namespace sw
         unordered_map<string, weak_ptr<LoadOperation>> _mapKeyToLoading SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중인 로드(같은 경로의 동시 요청은 같은 로드 작업, 이중 읽기 없음)
         mutable unordered_map<string, uint64> _mapKeyToLoadedBytes      SW_GUARDED_BY( _loadingMutex ); ///< 키마다 마지막으로 읽으며 남긴 바이트(`findLoadedBytes` — 배포본은 비어 있다)
         unordered_map<string, HeldValue> _mapKeyToHeld                  SW_GUARDED_BY( _loadingMutex ); ///< 표가 쥔 값(`Strong` · `Lingering` — 약한 표는 비어 있다)
+        unordered_set<string> _uniqueKeyNotToHold                       SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중에 `dropRetention` 을 받은 키(`Lingering` 만)
         atomic<uint32>                                                  _generation;                    ///< `clear` · `erase` 가 올린다. 읽는 사이 바뀌면 결과를 넣지 않는다(`finishLoad`)
         atomic<uint32>                                                  _reloadCount;
     };

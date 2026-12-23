@@ -172,6 +172,7 @@ namespace sw
         void initializePending( IRHIDevice* pDevice, FrameCountLimit limit = {} );
         /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 머티리얼을 지웁니다. 게임 스레드가 부릅니다. */
         size_t collectUnused( uint32 graceFrames ) override;
+        void   dropRetention() override;
         /** @brief 지금 보관 중인 항목 수입니다(놓인 채 유예 중인 것 포함). */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */

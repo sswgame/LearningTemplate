@@ -135,7 +135,7 @@ namespace sw
             uint32                          _wantedFirstMip{ 0 };                                  ///< 마지막으로 알린 화면 크기가 요구한 가장 큰 밉(R6-6)
             uint32                          _framesSinceChange{ 0 };                               ///< 밉을 마지막으로 바꾼 뒤 지난 `updateStreaming` 수(R6-6 — 경계 흔들림 막기)
             TextureStreamingGroup           _streamingGroup{ TextureStreamingGroup::NeverStream }; ///< 요청한 쪽이 정한다(`request` 가 새 항목에 적는다) — 하나라도 `NeverStream` 이면 그것이다
-            bool                            _bDemoted{ false };                                    ///< 예산 때문에 내렸다 — 다시 보이면 정책이 다시 올린다(처음 올리기는 로드가 줄에 넣는다)
+            bool                            _bDemoted{ false };                                    ///< 예산 때문에 내렸거나 놓인 동안 올리기를 버렸다 — 다시 보이면 정책이 다시 올린다(처음 올리기는 로드가 줄에 넣는다)
             /// `request` 가 잠금 밖에서 bindless 번호를 예약하는 중이다(장치 호출은 잠금 밖). 같은 키의 다른 요청은 `_cvLoaded` 로 기다려 번호가 붙은 텍스처를 받고,
             /// 로드 작업의 완료(`markCompleting`)도 기다려 예약한 번호를 놓치지 않는다
             bool _bReservingSRV{ false };
@@ -1023,7 +1023,7 @@ namespace sw
             {
                 UniqueLock<shared_mutex> lock{ _impl->_mutex };
                 const auto               it = _impl->_entryTable.find( request._key );
-                // 놓였으면 버린다. 다시 읽는 중(`reload` · 디바이스 교체)이면 그쪽이 밉 전부를 올린다.
+                // 지워졌으면 버린다. 다시 읽는 중(`reload` · 디바이스 교체)이면 그쪽이 밉 전부를 올린다.
                 const bool bReplaceable = it != _impl->_entryTable.end() && it->second._bLoading == false && it->second._bUpgrading == false && it->second._bPublished &&
                                           it->second._texture != nullptr && it->second._texture->isRHIValid() && request._mipCount > 0 &&
                                           request._firstMip + request._mipCount == it->second._mipLayout._listMip.size() &&
@@ -1036,6 +1036,13 @@ namespace sw
                     continue;
                 // 내리기는 작아지므로 예산을 보지 않는다 — 옛 크기의 예약과 함께 예산을 넘어 내리기가 막히지 않게(바꾸는 동안 두 크기를 함께 센다).
                 const bool bShrink = request._firstMip > residentFirstMip;
+                // 놓인 채 유예 중이면 올리기를 버린다. 다시 잡으면 `collectStreamingDecisions` 가 내린 텍스처로 보고 다시 올린다.
+                const bool bReleased = it->second.getRefCount() == 0 && it->second._bPinned == false;
+                if ( bReleased && bShrink == false )
+                {
+                    it->second._bDemoted = true;
+                    continue;
+                }
                 it->second._mipLayout.getRange( request._firstMip, request._mipCount, rangeOffset, rangeSize );
                 {
                     ScopedLock<mutex> streamingLock{ _impl->_streamingMutex };
@@ -1112,10 +1119,13 @@ namespace sw
                                        entry._texture->isRHIValid() && entry._texture->getMipCount() <= entry._mipLayout._listMip.size();
                 if ( bResident == false )
                     continue;
+                // 놓인 채 유예 중인 텍스처는 올리기를 받지 않는다(그릴 곳이 없는 밉에 읽기 · 풀 예산을 쓰지 않는다). 내리기는 받는다.
+                const bool bUsed = entry.getRefCount() > 0 || entry._bPinned;
                 if ( entry._streamingGroup == TextureStreamingGroup::NeverStream )
                 {
                     // 내리기 대상이 아니다. 내린 뒤 밉 전부가 필요한 요청이 왔으면 품질 한도까지 되올린다.
-                    if ( entry._bDemoted && entry._bUpgrading == false )
+                    const bool bCanRestore = bUsed && entry._bUpgrading == false;
+                    if ( entry._bDemoted && bCanRestore )
                     {
                         const uint32 qualityFirstMip = Texture2D::computeUpgradeFirstMip( entry._mipLayout, qualityMipDrop );
                         listRestore.push_back( TextureMipRequest{ key, qualityFirstMip, static_cast<uint32>( entry._mipLayout._listMip.size() ) - qualityFirstMip, Priority::Lowest } );
@@ -1156,7 +1166,8 @@ namespace sw
                     continue; // 바꾸는 중 — 바이트는 세고 이번 결정에서는 뺀다
                 listCandidate.push_back( candidate );
                 listKey.push_back( &key );
-                listDemoted.push_back( entry._bDemoted ? SW_TRUE : SW_FALSE );
+                const bool bWantsUpgrade = entry._bDemoted && bUsed;
+                listDemoted.push_back( bWantsUpgrade ? SW_TRUE : SW_FALSE );
             }
         }
         TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, residentBytes, budget._poolBytes, budget._settings, listDecision );
@@ -1643,6 +1654,12 @@ namespace sw
                 pTexture->releaseRHI( pDevice );
         }
         return listErased.size();
+    }
+
+    void TextureCache::dropRetention()
+    {
+        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        _impl->_entryTable.dropRetention();
     }
 
     // isCachedIn · countCachedIn 이 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.

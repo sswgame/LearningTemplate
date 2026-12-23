@@ -119,6 +119,7 @@ namespace sw
          * @brief 마지막 사용자가 놓은 GPU 수명 에셋(머티리얼 · 텍스처 · 메시)을 캐시가 더 쥐는 프레임 수입니다(`collectUnused`).
          * @details 차림 교체처럼 놓고 곧 다시 잡는 쪽이 다시 초기화하지 않게 한다(언리얼 GC · 유니티 `UnloadUnusedAssets` 도 즉시 지우지 않는다). 벽시계가 아니라 프레임 수라
          *          결정적 실행에서 같은 프레임에 지운다. `appearance_churn` 의 씨앗 한 바퀴(8 × 10 프레임)의 몇 배다.
+         *          텍스처는 머티리얼이 지워진 뒤에야 놓이므로 머티리얼이 쓰던 것은 이 두 배까지 남는다.
          */
         static constexpr uint32 kUnusedGraceFrames = 300;
 
@@ -203,6 +204,13 @@ namespace sw
          *          기본은 놓인 값을 남기지 않는 캐시다.
          */
         virtual size_t collectUnused( uint32 /*graceFrames*/ ) { return 0; }
+
+        /**
+         * @brief 지금 쥔 항목이 낡았을 수 있을 때(합성 문맥이 바뀜 · 도메인 떼기) 부릅니다. 쥔 쪽이 있는 항목은 그대로 두고, 놓이면 유예 없이 지워지게 합니다.
+         * @details 유예에 든 옛 항목을 다음 요청이 다시 받지 않게 한다. 어느 항목이 옛 내용에 기대는지(머티리얼 → 텍스처) 따지지 않고 전부 표시한다 — 드문 일이라 유예를 한 번 잃을 뿐이다.
+         *          기본은 놓인 값을 남기지 않는 캐시다.
+         */
+        virtual void dropRetention() {}
 
         /**
          * @brief 게임 인스턴스가 끝날 때(`AssetManager::resetGameInstanceState`) 쥔 값 가운데 런타임에 바꾼 것을 읽은 파일 값으로 되돌립니다. 되돌린 값 수를 돌려줍니다.

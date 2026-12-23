@@ -266,6 +266,11 @@ namespace sw
         return _pState->_table.collectIdle( graceFrames );
     }
 
+    void MeshCache::dropRetention()
+    {
+        _pState->_table.dropRetention();
+    }
+
     void MeshCache::linkDevice( IRHIDevice* pDevice )
     {
         // 놓인 채 남은 메시의 GPU 자원은 옛 장치가 살아 있을 때 내린다.

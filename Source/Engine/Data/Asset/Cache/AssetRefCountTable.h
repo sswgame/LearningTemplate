@@ -64,7 +64,9 @@ namespace sw
         private:
             friend class AssetRefCountTable;
             uint32 _refCount{ 0 };
-            uint32 _idleFrames{ 0 }; ///< 아무도 쥐지 않은 채 지난 `collectUnused` 수
+            // 캐시의 `Entry` 칸 이름과 겹치면 private 이 기반 칸을 가려 컴파일되지 않는다
+            uint32 _unusedCollectCount{ 0 };    ///< 아무도 쥐지 않은 채 지난 `collectUnused` 수
+            bool   _bRetentionDropped{ false }; ///< 무효화(`dropRetention`) 때 있던 칸 — 마지막 참조를 놓으면 남기지 않는다
         };
 
         using Map            = unordered_map<string, Slot>;
@@ -86,7 +88,16 @@ namespace sw
         void addReference( Slot& slot )
         {
             ++slot._refCount;
-            slot._idleFrames = 0;
+            slot._unusedCollectCount = 0;
+        }
+
+        /** @brief 지금 있는 칸을 모두 남기지 않는 칸으로 표시합니다. 쥔 값이 낡았을 때(합성 문맥 · 도메인이 바뀜) 부르면 마지막 참조를 놓는 즉시 지워 다음 요청이 새로 읽는다. */
+        void dropRetention()
+        {
+            for ( auto& [key, slot] : _map )
+            {
+                slot._bRetentionDropped = true;
+            }
         }
 
         /** @brief 참조를 하나 놓습니다. 마지막 참조이고 바쁘지도 고정하지도 유예 대상도 아니면 칸을 지우고 값을 @p outErased 로 꺼냅니다. */
@@ -105,7 +116,7 @@ namespace sw
                 return AssetReferenceRelease::Deferred;
             if ( TPolicy::isPinned( slot ) )
                 return AssetReferenceRelease::Pinned;
-            if ( TPolicy::canRetain( slot ) )
+            if ( canRetain( slot ) )
             {
                 _bMayHaveUnused = true;
                 return AssetReferenceRelease::Retained;
@@ -123,7 +134,7 @@ namespace sw
         {
             if ( isUnused( it->second ) == false )
                 return false;
-            if ( TPolicy::canRetain( it->second ) )
+            if ( canRetain( it->second ) )
             {
                 _bMayHaveUnused = true;
                 return false;
@@ -147,12 +158,12 @@ namespace sw
                 Slot& slot = it->second;
                 if ( isUnused( slot ) == false )
                 {
-                    // 올리는 중이라 아직 못 지우는 칸은 다음에 다시 본다.
-                    _bMayHaveUnused = _bMayHaveUnused || slot._refCount == 0;
+                    // 올리는 중이라 아직 못 지우는 칸은 다음에 다시 본다. 고정한 칸은 고정을 푼 쪽이 `eraseIfUnused` 를 부른다 — 여기서 세면 프레임마다 표를 훑는다.
+                    _bMayHaveUnused = _bMayHaveUnused || ( slot._refCount == 0 && TPolicy::isPinned( slot ) == false );
                     ++it;
                     continue;
                 }
-                if ( TPolicy::canRetain( slot ) && ++slot._idleFrames < graceFrames )
+                if ( canRetain( slot ) && ++slot._unusedCollectCount < graceFrames )
                 {
                     _bMayHaveUnused = true;
                     ++it;
@@ -169,6 +180,9 @@ namespace sw
             _map.clear();
             _bMayHaveUnused = false;
         }
+
+    private:
+        static bool canRetain( const Slot& slot ) { return slot._bRetentionDropped == false && TPolicy::canRetain( slot ); }
 
     private:
         Map  _map;
