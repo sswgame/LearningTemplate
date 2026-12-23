@@ -6,6 +6,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -330,7 +331,8 @@ namespace sw::editor
         // 도착한 결과를 받는다. 다른 타깃의 결과(고르기를 바꾼 사이 도착)는 버리고 다시 읽는다.
         if ( _pendingReadbackSerial != 0 && registry.getReadbackSerial() == _pendingReadbackSerial )
         {
-            _pendingReadbackSerial   = 0;
+            _pendingReadbackSerial = 0;
+            SW_EDITOR_PROFILE_SCOPE( "renderTargets.copyReadback" );
             const bool bSelectedRead = registry.copyReadback( _snapshot ) && _snapshot._texture == pSelected->_texture && _snapshot._mip == _mip;
             if ( bSelectedRead )
                 _bSnapshotImageDirty = SW_TRUE;
@@ -374,13 +376,17 @@ namespace sw::editor
         }
         // 분포는 색 그대로 보기(GPU 텍스처)에서도 센다 — 스냅샷은 고르면 늘 읽는다. 노출을 끄는 동안은 지난 분포를 둔다(화소를 두 번 훑는다).
         if ( _bExposureDragging == SW_FALSE )
+        {
+            SW_EDITOR_PROFILE_SCOPE( "renderTargets.histogram" );
             _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams ) ? SW_TRUE : SW_FALSE;
+        }
 
         // 창이 GPU 텍스처를 그대로 그리는 보기면 CPU 미리보기를 만들지 않는다(자동 새로 고침마다 화소를 모두 바꾸던 일).
         const bool bLiveView = _viewParams.needsSnapshotImage( pSelected->_bDepth != SW_FALSE ) == false && _mip == 0;
         if ( bLiveView )
             return;
 
+        SW_EDITOR_PROFILE_SCOPE( "renderTargets.previewImage" );
         RenderTargetPreviewImage image{};
         if ( RenderTargetViewParams::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
                                                        image ) == false )
