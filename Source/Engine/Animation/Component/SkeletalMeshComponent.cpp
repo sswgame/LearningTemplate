@@ -175,11 +175,10 @@ namespace sw
         , _lodClient{ *this }
         , _lodState{}
         , _boneLOD{}
-        , _listBoneLODMask{}
+        , _boneLODMaskSet{}
         , _boneLODRevision{}
         , _boneLODSkeletonID{}
         , _boneLODMeshContentID{}
-        , _listBoneLODMaskCount{}
         , _listBoneRequirement{}
         , _mirrorBoneMap{}
         , _boneRequirementSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::releaseBoneRequirement, this ) }
@@ -203,7 +202,6 @@ namespace sw
         , _bHasDependents{ SW_FALSE }
         , _bRuntimeSkeleton{ SW_FALSE }
         , _bBoneLODDirty{ SW_TRUE }
-        , _bBoneLODAuto{ SW_FALSE }
         , _bModelSpaceStale{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -412,9 +410,7 @@ namespace sw
         _boneLODSkeletonID    = _skeleton->getContentID();
         _boneLODMeshContentID = meshContentID;
         _bBoneLODDirty        = SW_FALSE;
-        _bBoneLODAuto         = SW_FALSE;
-        _listBoneLODMask.clear();
-        _listBoneLODMaskCount.clear();
+        _boneLODMaskSet       = nullptr;
         // 암묵 스켈레톤(외형을 입기 전 · 전용 서버)은 본이 하나라 뺄 것이 없다.
         if ( hasDataSkeleton() == false )
             return;
@@ -423,41 +419,31 @@ namespace sw
         {
             listUserBone.insert( listUserBone.end(), requirement._listBone.begin(), requirement._listBone.end() );
         }
-        // 핵심 본 선언이 스켈레톤에 없거나 손 파일이 핵심 본을 빼면 데이터 오류다 — 알리고 본 LOD 없이 간다(모든 본을 푼다).
-        vector<uint8> requiredMask;
-        if ( SkeletonBoneLOD::computeRequiredMask( *_skeleton, _boneLOD.get(), listUserBone, requiredMask, _skeletonPath ) == false )
-            return;
-        if ( _boneLOD != nullptr && _boneLOD->getLevelCount() > 0 )
-        {
-            if ( _boneLOD->computeMasks( *_skeleton, requiredMask, _listBoneLODMask, _skeletonPath ) == false )
-                _listBoneLODMask.clear();
-        }
-        else if ( _skinSourceMesh != nullptr && _skinSourceMesh->hasSkin() )
-        {
-            // 손 표가 없으면 그리는 메시의 LOD 에서 만든다 — 조립 캐릭터는 합친 메시라 부품 합집합이 기준이다.
-            SkeletonBoneLOD::computeMeshMasks( *_skeleton, *_skinSourceMesh, requiredMask, _listBoneLODMask );
-            _bBoneLODAuto = SW_TRUE;
-        }
-        for ( const vector<uint8>& mask : _listBoneLODMask )
-        {
-            _listBoneLODMaskCount.push_back( static_cast<uint32>( std::count( mask.begin(), mask.end(), static_cast<uint8>( SW_TRUE ) ) ) );
-        }
+        // 매니저에 붙기 전의 유닛은 시스템이 없어 혼자 짓는다.
+        _boneLODMaskSet = _pAnimationSystem != nullptr
+                            ? _pAnimationSystem->getBoneLODMaskCache().acquire( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), listUserBone, _skeletonPath )
+                            : SkeletonBoneLODMaskCache::build( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), listUserBone, _skeletonPath );
+    }
+
+    uint32 SkeletalMeshComponent::getBoneLODMaskCount() const
+    {
+        return _boneLODMaskSet != nullptr ? static_cast<uint32>( _boneLODMaskSet->_listMask.size() ) : 0u;
     }
 
     const uint8* SkeletalMeshComponent::findBoneLODMask() const
     {
         const uint32 level = _lodState._boneLODLevel;
         // 자동 마스크는 이 메시만 보고 지었다 — 이 포즈를 읽는 유닛(리더를 따르는 부품 · 리그 대상)이 있으면 그 유닛이 쓰는 본을 모른다.
-        const bool bOff = gv_animationBoneLOD == 0 || level == 0 || level > _listBoneLODMask.size() || ( _bBoneLODAuto == SW_TRUE && _bHasDependents == SW_TRUE );
+        const bool bOff = gv_animationBoneLOD == 0 || level == 0 || level > getBoneLODMaskCount() || ( _boneLODMaskSet->_bAuto == SW_TRUE && _bHasDependents == SW_TRUE );
         if ( bOff )
             return nullptr;
-        const vector<uint8>& mask = _listBoneLODMask[level - 1];
+        const vector<uint8>& mask = _boneLODMaskSet->_listMask[level - 1];
         return mask.size() == _skeleton->getBoneCount() ? mask.data() : nullptr;
     }
 
     uint32 SkeletalMeshComponent::getEvaluatedBoneCount() const
     {
-        return findBoneLODMask() != nullptr ? _listBoneLODMaskCount[_lodState._boneLODLevel - 1u] : _skeleton->getBoneCount();
+        return findBoneLODMask() != nullptr ? _boneLODMaskSet->_listBoneCount[_lodState._boneLODLevel - 1u] : _skeleton->getBoneCount();
     }
 
     Subscription SkeletalMeshComponent::requireBones( vector<hashed_string> listBone )
@@ -971,11 +957,25 @@ namespace sw
         if ( bInterpolationOn == false )
             _bInterpolationReady = SW_FALSE;
         _bInterpolateFrame = ( _frameContext._bPoseNeeded == SW_FALSE && bInterpolationOn && _bInterpolationReady == SW_TRUE ) ? SW_TRUE : SW_FALSE;
+        return true;
+    }
+
+    void SkeletalMeshComponent::prepareAnimationTasks()
+    {
         for ( const AnimationPhaseTask& task : _listTask )
         {
             task.prepareAnimationFrame( *this, _frameContext );
         }
-        return true;
+    }
+
+    bool SkeletalMeshComponent::hasSyncPlayer() const
+    {
+        return ContainerUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
+        {
+            hashed_string groupName{};
+            float32       weight = 0.0f;
+            return task.findSyncPlayer( groupName, weight ) != nullptr && groupName.empty() == false;
+        } );
     }
 
     void SkeletalMeshComponent::applySkippedFrameInterpolation( bool bEvaluatedThisFrame )

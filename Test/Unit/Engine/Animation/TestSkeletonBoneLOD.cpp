@@ -184,6 +184,35 @@ SW_TEST_CASE( SkeletonBoneLODTest, HandWrittenLevelsMustNotRemoveCoreBones )
 }
 
 /**
+ * @brief [SkeletonBoneLODTest] 입력(스켈레톤 · 메시 · 사용처 본)이 같으면 마스크 한 벌을 함께 쓰고, 하나라도 다르면 다른 벌인지 검증
+ */
+SW_TEST_CASE( SkeletonBoneLODTest, MaskSetIsSharedOnlyForTheSameInputs )
+{
+    using Util                             = SkeletonBoneLODTestUtil;
+    const Skeleton              skeleton   = Util::makeSkeleton();
+    const shared_ptr<Mesh>      mesh       = Util::makeMesh();
+    const shared_ptr<Mesh>      otherMesh  = Util::makeMesh();
+    const vector<hashed_string> listNoBone = {};
+    const vector<hashed_string> listFinger = { hashed_string( "finger" ) };
+
+    SkeletonBoneLODMaskCache                       cache;
+    const shared_ptr<const SkeletonBoneLODMaskSet> first  = cache.acquire( skeleton, nullptr, mesh.get(), listNoBone, "test" );
+    const shared_ptr<const SkeletonBoneLODMaskSet> second = cache.acquire( skeleton, nullptr, mesh.get(), listNoBone, "test" );
+    SW_REQUIRE_TRUE( first != nullptr );
+    SW_EXPECT_TRUE( first.get() == second.get() );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( first->_listMask.size() ) );
+    SW_EXPECT_TRUE( first->_listMask[0][Util::kFinger] == SW_FALSE );
+
+    const shared_ptr<const SkeletonBoneLODMaskSet> withFinger = cache.acquire( skeleton, nullptr, mesh.get(), listFinger, "test" );
+    SW_REQUIRE_TRUE( withFinger != nullptr );
+    SW_EXPECT_TRUE( withFinger.get() != first.get() );
+    SW_EXPECT_TRUE( withFinger->_listMask[0][Util::kFinger] == SW_TRUE );
+    SW_EXPECT_TRUE( cache.acquire( skeleton, nullptr, otherMesh.get(), listNoBone, "test" ).get() != first.get() );
+    const Skeleton otherSkeleton = Util::makeSkeleton();
+    SW_EXPECT_TRUE( cache.acquire( otherSkeleton, nullptr, mesh.get(), listNoBone, "test" ).get() != first.get() );
+}
+
+/**
  * @brief [SkeletonBoneLODTest] 변형의 본 LOD 파일이 `_base` 로 부모의 핵심 본을 물려받고, 더하기와 `_op="Remove"` 빼기만 적는지 검증
  */
 SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )

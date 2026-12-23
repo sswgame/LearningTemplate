@@ -32,6 +32,7 @@ namespace sw
     class SkeletalMeshComponent;
     class Skeleton;
     class SkeletonBoneLOD;
+    struct SkeletonBoneLODMaskSet;
 
     /**
      * @class SkeletalMeshLODClient
@@ -207,7 +208,7 @@ namespace sw
          */
         const uint8* findBoneLODMask() const;
         /** @brief 본 LOD 마스크 단계 수입니다(0 이면 본 LOD 없음). 단계 n 은 메시 LOD n 에 맞춰 고릅니다(`AnimationSubsystem::updateLOD`). */
-        uint32 getBoneLODMaskCount() const { return static_cast<uint32>( _listBoneLODMask.size() ); }
+        uint32 getBoneLODMaskCount() const;
         /** @brief 이번 단계에서 풀어 내는 본 수입니다(마스크가 없으면 전부). 감시 값 `Animation.EvaluatedBones` 가 더한다. */
         uint32 getEvaluatedBoneCount() const;
         /**
@@ -273,8 +274,16 @@ namespace sw
         bool hasAnimationDependents() const { return _bHasDependents == SW_TRUE; }
 
         // --- AnimationSubsystem 이 부르는 함수 ---
-        /** @brief 이번 프레임의 할 일과 LOD(포즈를 만드는지)를 정하고, 일하면 작업들의 `prepareAnimationFrame` 을 부릅니다(게임 스레드). 쉬면 false 입니다. */
+        /**
+         * @brief 이번 프레임의 할 일과 LOD(포즈를 만드는지)를 정합니다. 쉬면 false 입니다. 일하는 유닛은 이어서 `prepareAnimationTasks` 를 부릅니다.
+         * @details 유닛끼리 워커에서 함께 돈다(`AnimationSubsystem::collectActiveMeshes`). 자기 칸만 쓰고, 스켈레톤 · 메시 · 본 LOD 표는 읽기만 하며, 함께 쓰는 것은 잠그는 마스크 캐시뿐이다.
+         *          작업의 `isAnimationActive` 도 워커에서 부르므로 주인의 상태를 읽기만 해야 한다.
+         */
         [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex );
+        /** @brief 작업들의 `prepareAnimationFrame` 을 등록 순서로 부릅니다(게임 스레드 — 다른 오브젝트를 읽는 스냅샷 자리). */
+        void prepareAnimationTasks();
+        /** @brief 동기 그룹에 든 플레이어(`withSyncPlayer`)를 내는 작업이 있으면 true 입니다(시간 단계를 돌린 워커가 이어서 묻는다 — 주인은 읽기만). */
+        bool hasSyncPlayer() const;
         /** @brief 단계 하나를 처리합니다(워커). */
         void runAnimationPhase( AnimationPhase phase );
         /** @brief 네 포즈 단계 뒤에 작업들의 캡처 훅(`withCapture`)을 부릅니다(워커). */
@@ -413,12 +422,10 @@ namespace sw
         AnimationLODState               _lodState;
         SharedAssetRef<SkeletonBoneLOD> _boneLOD;
         PROPERTY( Transient )
-        vector<vector<uint8>> _listBoneLODMask;      ///< 본 LOD 단계 n + 1 의 본 마스크
-        IdentityToken         _boneLODRevision;      ///< 마스크를 만든 본 LOD 내용 토큰이다(비면 다시 만든다)
-        IdentityToken         _boneLODSkeletonID;    ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
-        IdentityToken         _boneLODMeshContentID; ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
-        PROPERTY( Transient )
-        vector<uint32> _listBoneLODMaskCount; ///< 마스크마다 남는 본 수(`getEvaluatedBoneCount`)
+        shared_ptr<const SkeletonBoneLODMaskSet> _boneLODMaskSet;       ///< 본 LOD 마스크 한 벌(입력이 같은 유닛이 함께 쓴다)
+        IdentityToken                            _boneLODRevision;      ///< 마스크를 만든 본 LOD 내용 토큰이다(비면 다시 만든다)
+        IdentityToken                            _boneLODSkeletonID;    ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
+        IdentityToken                            _boneLODMeshContentID; ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
         PROPERTY( Transient )
         vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
         PROPERTY( Transient )
@@ -466,9 +473,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bBoneLODDirty : 1; ///< 핵심 본이 바뀌어 마스크를 다시 짓는다
         PROPERTY( Transient )
-        uint8 _bBoneLODAuto : 1; ///< 마스크를 메시 LOD 에서 자동으로 만들었다(손 파일이 아니다)
-        PROPERTY( Transient )
         uint8                  _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
-        [[maybe_unused]] uint8 _reserved         : 5;
+        [[maybe_unused]] uint8 _reserved         : 6;
     };
 } // namespace sw

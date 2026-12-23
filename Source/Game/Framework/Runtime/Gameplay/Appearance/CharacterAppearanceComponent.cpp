@@ -39,6 +39,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
@@ -67,6 +68,54 @@ namespace sw
     };
 
     SW_MODULE_PROVIDER( Engine, CharacterAppearanceInFlightTable, CharacterAppearanceInFlightTable );
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class AppearanceReloadSystem
+     * @brief 에셋 핫 리로드 대조를 다시 읽기 판이 오른 프레임에만 합니다. 할 일 없는 외형 컴포넌트는 틱하지 않습니다.
+     * @details 첫 외형 컴포넌트의 `onRegister` 가 붙이고 마지막의 `onUnregister` 가 뗀다. 대조는 메시를 쥐고 캐시를 찾으므로 틱 뒤 큐(게임 스레드)에서 한다.
+     */
+    class AppearanceReloadSystem final : public ISceneMainFrameSystem
+    {
+    public:
+        static constexpr const utf8* kFrameSystemKey = "AppearanceReloadSystem";
+
+        AppearanceReloadSystem()
+            : _listHandleScratch{}
+            , _checkedEpoch{ 0 }
+        {
+        }
+
+        void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
+        {
+            if ( SharedAssetCacheLookup::getReloadEpoch() == _checkedEpoch )
+                return;
+            manager.deferFrameSystemPass<AppearanceReloadSystem>( []( AppearanceReloadSystem& system, GameObjectManager& owner )
+            { system.runFramePass( owner ); } );
+        }
+        /** @brief 틱 뒤 큐에 일을 넣기만 한다. */
+        SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
+
+    private:
+        void runFramePass( GameObjectManager& manager )
+        {
+            const uint32 epoch       = SharedAssetCacheLookup::getReloadEpoch();
+            bool         bAllChecked = true;
+            manager.forEachActiveRegistered<CharacterAppearanceComponent>( _listHandleScratch, [&bAllChecked, epoch]( CharacterAppearanceComponent& appearance )
+            { bAllChecked = appearance.updateReloadedAssets( epoch ) && bAllChecked; } );
+            // 꺼진 것은 다시 켜질 때까지 대조하지 않는다 — 남아 있는 동안 판을 닫지 않고 다음 프레임에 다시 본다.
+            manager.forEachInactiveRegistered<CharacterAppearanceComponent>( _listHandleScratch, [&bAllChecked, epoch]( CharacterAppearanceComponent& appearance )
+            { bAllChecked = appearance.isReloadChecked( epoch ) && bAllChecked; } );
+            if ( bAllChecked )
+                _checkedEpoch = epoch;
+        }
+
+    private:
+        vector<ComponentHandle> _listHandleScratch;
+        uint32                  _checkedEpoch; ///< 모든 컴포넌트가 대조를 마친 다시 읽기 판
+    };
 
     namespace
     {
@@ -375,6 +424,7 @@ namespace sw
         Component::onBeginPlay();
         (void)_restore.open( *this ); // 세이브가 실은 게임 선택 · 슬롯 덮어쓰기를 조립 전에 건다(조립은 아래 한 번)
         _bStarted = SW_TRUE;
+        setCanEverTick( true ); // 다시 시작(끝낸 뒤)해도 첫 틱이 할 일을 본다
         // 핫 리로드: 외형 데이터를 다시 읽으면(`AppearanceDatabase::reloadFromFolder`) 다시 조립한다 — 상태가 데이터 버전으로 다시 해석한다.
         AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
         if ( pDatabase != nullptr )
@@ -389,36 +439,61 @@ namespace sw
         Component::onTick( context );
         if ( _bPartsStripped == SW_TRUE )
             requestAssemble( context ); // 풀에서 다시 켜졌는데 꺼낸 쪽이 입히지 않았다 — 지금 프리셋으로 입힌다(갓 스폰한 것의 `onBeginPlay` 와 같다)
-        if ( _assembleCount == 0 )
-            return;
-        if ( hasSurfaceState() )
+        if ( _assembleCount > 0 )
         {
-            _surface.update( context.getDeltaTime().count() ); // 감쇠한다. 바뀐 프레임에만 머티리얼로 올라간다
-            // 부품은 다른 오브젝트의 메시라 머티리얼 올리기는 틱 뒤(같은 프레임)에 한다.
-            if ( _surfaceAppliedRevision != _surface.getRevision() )
+            if ( hasSurfaceState() )
             {
-                context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& self, GameObjectManager& manager )
-                { self.applySurface( manager, false ); } );
+                _surface.update( context.getDeltaTime().count() ); // 감쇠한다. 바뀐 프레임에만 머티리얼로 올라간다
+                // 부품은 다른 오브젝트의 메시라 머티리얼 올리기는 틱 뒤(같은 프레임)에 한다.
+                if ( _surfaceAppliedRevision != _surface.getRevision() )
+                {
+                    context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& self, GameObjectManager& manager )
+                    { self.applySurface( manager, false ); } );
+                }
             }
+            // 피부 층은 몸 메시를 건 뒤에 굽는다 — 걸기 전의 몸은 자리 머티리얼(알베도 없음)이라 굽기가 바탕이 없다고 멈췄다.
+            if ( _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE )
+                applySkinLayers();
         }
-        if ( _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE )
-            return; // 베이크한 메시를 기다리거나(`waitMeshAssembly`) 걸기가 틱 뒤로 예약됐다 — 걸기 전의 원본 내용 id 는 0 이라 낡음으로 보이면 조립을 끝없이 다시 한다
-        // 피부 층은 몸 메시를 건 뒤에 굽는다 — 걸기 전의 몸은 자리 머티리얼(알베도 없음)이라 굽기가 바탕이 없다고 멈췄다.
-        applySkinLayers();
+        if ( hasTickJobs() == false )
+            setCanEverTick( false ); // 틱 뒤에 적용된다. 그 뒤의 틱 뒤 조립은 다시 켠다(`assemble`)
+    }
+
+    bool CharacterAppearanceComponent::hasTickJobs() const
+    {
+        const bool bAwaitingMesh = _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE;
+        if ( _bPartsStripped == SW_TRUE || bAwaitingMesh )
+            return true;
+        if ( _assembleCount == 0 )
+            return false;
+        const bool bSkinBaked = _skinBake.getAppliedKey() != 0 || _skinBake.getPendingKey() != 0;
+        return hasSurfaceState() || bSkinBaked || _state.getResolved()._listSkinLayer.empty() == false;
+    }
+
+    bool CharacterAppearanceComponent::isReloadChecked( uint32 reloadEpoch ) const
+    {
+        // 시작 전 · 걷은 부품 · 조립한 적 없는 것은 다음 조립이 새 데이터를 읽는다.
+        const bool bNeverAssembled = _assembleCount == 0 && _bAssembleScheduled == SW_FALSE;
+        return _bStarted == SW_FALSE || _bPartsStripped == SW_TRUE || bNeverAssembled || _checkedReloadEpoch == reloadEpoch;
+    }
+
+    bool CharacterAppearanceComponent::updateReloadedAssets( uint32 reloadEpoch )
+    {
+        if ( isReloadChecked( reloadEpoch ) )
+            return true;
+        // 베이크한 메시를 기다리거나 걸기가 예약된 동안은 원본 내용 id 가 0 이라 낡음으로 보인다 — 대조하면 조립을 끝없이 다시 한다.
+        const bool bAwaitingMesh = _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE;
+        if ( _bAssembleScheduled == SW_TRUE || bAwaitingMesh )
+            return false;
         // 소켓 파일을 고치면 공유 캐시가 제자리에서 다시 읽는다 — 몸 소켓은 조립 때 덮어쓰기와 합쳐 사본으로 들었으므로 다시 조립해야 바뀐다.
         // 베이크한 메시도 원본 메시 · 피팅 표 · 피팅 데이터의 사본이라 같다.
-        const uint32 reloadEpoch = SharedAssetCacheLookup::getReloadEpoch();
-        if ( reloadEpoch == _checkedReloadEpoch )
-            return; // 다시 읽은 것이 없으면 대조하지 않는다(대조는 로드마다 메시 참조를 올렸다 내린다)
-        const bool bSocketsStale = _socketCache.isStale();
-        if ( bSocketsStale == false && isMeshAssemblyStale() == false )
+        if ( _socketCache.isStale() == false && isMeshAssemblyStale() == false )
         {
             _checkedReloadEpoch = reloadEpoch;
-            return;
+            return true;
         }
-        if ( bSocketsStale )
-            _socketCache.clear();
-        requestAssemble( context );
+        requestAssemble();
+        return false;
     }
 
     void CharacterAppearanceComponent::onAppearanceDataReloaded()
@@ -454,10 +529,17 @@ namespace sw
         Component::onEndPlay();
     }
 
+    void CharacterAppearanceComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        manager.getOrCreateFrameSystem<AppearanceReloadSystem>();
+    }
+
     void CharacterAppearanceComponent::onUnregister( GameObjectManager& manager )
     {
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
         _bMeshAssemblyPending = SW_FALSE;
+        manager.removeFrameSystemIfUnused<AppearanceReloadSystem, CharacterAppearanceComponent>();
         Component::onUnregister( manager );
     }
 
@@ -471,6 +553,7 @@ namespace sw
         const bool         bSurfaceReady = _bStarted == SW_TRUE && pManager != nullptr;
         if ( bSurfaceReady && propertyName == hashed_string( "_surfaceChannelsPath" ) )
         {
+            setCanEverTick( true ); // 새 채널은 틱이 감쇠시킨다
             rebuildSurfaceState( _surfaceRegionCount );
             applySurface( *pManager, true );
         }
@@ -727,6 +810,7 @@ namespace sw
         {
             removeParts( true ); // 풀 반환은 틱 밖이다 — 소켓에서 떼기를 바로 한다
             _bPartsStripped = _bStarted;
+            setCanEverTick( true ); // 다시 켜진 첫 틱이 입힌다(`_bPartsStripped`)
         }
         destroyReleasedParts();
         _surface.clear();
@@ -997,6 +1081,7 @@ namespace sw
 
     void CharacterAppearanceComponent::assemble()
     {
+        setCanEverTick( true ); // 표면 · 피부 층 · 걸기 대기를 틱이 본다. 할 일이 없으면 다음 틱이 다시 끈다
         _bPartsStripped                 = SW_FALSE;
         GameObject*            pOwner   = getOwner();
         GameObjectManager*     pManager = findMutableManager();
@@ -1039,6 +1124,9 @@ namespace sw
         (void)CharacterPoseUtil::copyUnitPose( *pBody, _bodyBones ); // 포즈가 아직 없으면 바인드 본 그대로 소켓을 계산한다
         _bBodyPoseCaptured = SW_FALSE;                               // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
         ValidationContext socketIssues;
+        // 캐시는 쥔 소켓을 다시 읽지 않는다. 비우는 자리가 조립 하나라야 대조를 거치지 않은 조립(풀에서 꺼냄)도 새 파일을 읽는다.
+        if ( _socketCache.isStale() )
+            _socketCache.clear();
         if ( _rig.rebuild( _state.getResolved(), _bodyBindBones, _socketCache, socketIssues ) == false )
             SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceSockets", "Appearance '%#' sockets: %#", _presetID.c_str(), socketIssues.joinMessages().c_str() );
         // 장비 소켓은 차림을 풀어야 안다(임포트 때 알 수 없다) — 소켓 표를 다시 지을 때마다 몸 소켓의 부모 본을 몸 유닛 본 LOD 의 핵심 본으로 다시 낸다.

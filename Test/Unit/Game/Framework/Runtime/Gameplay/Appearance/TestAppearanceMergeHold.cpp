@@ -78,4 +78,28 @@ SW_TEST_CASE( AppearanceMergeHoldTest, BodyStaysHiddenUntilMerged )
     registration.reset();
 }
 
+/** @brief [AppearanceTickTest] 할 일 없는 외형 컴포넌트(입힌 것 없음)는 첫 틱 뒤에 주 틱에서 빠진다 */
+SW_TEST_CASE( AppearanceTickTest, IdleComponentLeavesTick )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Idle" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    CharacterAppearanceComponent* pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
+    SW_REQUIRE_NOT_NULL( pAppearance );
+    SW_EXPECT_TRUE( pAppearance->canEverTick() );
+
+    manager.beginPlay();
+    manager.update( kAppearanceMergeHoldFrameSeconds );
+    SW_EXPECT_FALSE( pAppearance->canEverTick() );
+
+    // 조립이 다시 켠다(몸이 없어 입히지는 못한다). 다음 틱이 할 일이 없으면 다시 끈다.
+    {
+        SW_EXPECT_LOG( "CharacterAppearance.NoSkeletalMeshWear" );
+        pAppearance->setPreset( hashed_string( "missing" ) );
+    }
+    SW_EXPECT_TRUE( pAppearance->canEverTick() );
+    manager.update( kAppearanceMergeHoldFrameSeconds );
+    SW_EXPECT_FALSE( pAppearance->canEverTick() );
+}
+
 SW_TEST_FILE_END()

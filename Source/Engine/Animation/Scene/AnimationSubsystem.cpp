@@ -58,16 +58,85 @@ namespace sw
             static constexpr uint32         kPosePhaseCount = 4;
             static constexpr AnimationPhase kArrPosePhase[kPosePhaseCount]{ AnimationPhase::BasePose, AnimationPhase::Attachment, AnimationPhase::PostProcess, AnimationPhase::SkinPalette };
 
-            /** @brief 일하는 유닛 구간에 시간 단계를 돌리는 잡입니다. 시간 단계는 자기 유닛만 읽으므로 유닛 사이 순서가 없다. 워커는 포인터만 받습니다. */
-            struct TimeJob
+            /**
+             * @brief 등록된 유닛마다 `beginAnimationFrame` 을 돌리는 잡입니다. 유닛은 자기 칸만 쓰므로 순서가 없고, 일하는지(`_pActive`)를 자기 칸 번호에 적는다.
+             *        압축(결정적 순서)은 게임 스레드가 한다. 워커는 포인터만 받습니다.
+             */
+            struct BeginJob
             {
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
+                uint8*                        _pActive{ nullptr };
+                float32                       _deltaSeconds{ 0.0f };
+                uint64                        _frameIndex{ 0 };
 
                 void runRange( uint32 start, uint32 end ) const
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
+                        _pActive[index] = _ppSkeletalMesh[index]->beginAnimationFrame( _deltaSeconds, _frameIndex ) ? SW_TRUE : SW_FALSE;
+                    }
+                }
+            };
+
+            /** @brief 일하는 유닛 구간에 시간 단계를 돌리는 잡입니다. 시간 단계는 자기 유닛만 읽으므로 유닛 사이 순서가 없다. 워커는 포인터만 받습니다. */
+            struct TimeJob
+            {
+                SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
+                atomic<uint8>*                _pbAnySyncPlayer{ nullptr }; ///< 하나라도 있으면 1 — 없으면 `synchronizeGroups` 를 건너뛴다
+
+                void runRange( uint32 start, uint32 end ) const
+                {
+                    bool bAnySyncPlayer = false;
+                    for ( uint32 index = start; index < end; ++index )
+                    {
                         _ppSkeletalMesh[index]->runAnimationPhase( AnimationPhase::Time );
+                        bAnySyncPlayer = bAnySyncPlayer || _ppSkeletalMesh[index]->hasSyncPlayer();
+                    }
+                    if ( bAnySyncPlayer )
+                        _pbAnySyncPlayer->store( SW_TRUE, std::memory_order_relaxed );
+                }
+            };
+
+            /**
+             * @brief LOD 판정(보이는지 · 화면 크기 · 본 LOD 단계)을 클라이언트마다 하는 잡입니다. 클라이언트의 읽기 함수만 부르고 자기 번호의 `_pState` 만 쓴다.
+             *        예산(전체 합)과 적용(훅)은 게임 스레드가 이어서 한다. 워커는 포인터만 받습니다.
+             */
+            struct LODEvaluateJob
+            {
+                IAnimationLODClient* const* _ppClient{ nullptr };
+                const LODViewSet*           _pViews{ nullptr };
+                const AnimationLODSettings* _pSettings{ nullptr };
+                AnimationLODState*          _pState{ nullptr };
+
+                void runRange( uint32 start, uint32 end ) const
+                {
+                    for ( uint32 clientIndex = start; clientIndex < end; ++clientIndex )
+                    {
+                        const IAnimationLODClient* pClient = _ppClient[clientIndex];
+                        float3                     center{};
+                        float32                    radius     = 0.0f;
+                        float32                    screenSize = 1.0f;
+                        bool                       bVisible   = true;
+                        // 숨긴 유닛(1인칭에서 숨긴 몸)은 뷰에 들어도 화면 밖과 같다 — 그려지지 않는 포즈를 만들지 않는다.
+                        if ( pClient->isRendered() == false )
+                        {
+                            screenSize = 0.0f;
+                            bVisible   = false;
+                        }
+                        else if ( pClient->findAnimationLODBounds( center, radius ) )
+                        {
+                            screenSize = _pViews->computeScreenSize( center, radius );
+                            bVisible   = screenSize > 0.0f;
+                        }
+                        AnimationLODState& state = _pState[clientIndex];
+                        state                    = AnimationLODState::makeState( *_pSettings, screenSize, bVisible, pClient->findBoneLOD() );
+                        // 메시가 LOD 를 가지면 본 LOD 는 그 메시 단계를 따른다(화면 크기 임계값의 정본이 메시 단계 하나 — 본은 안 보이는 단계에서 먼저 빠지지 않는다).
+                        // 단계 n(1 부터)은 마스크 n - 1 이다 — 메시 LOD n 이 단계 n 이다(예전 `min( n, 단계 수 - 1 )` 은 마지막 본 단계에 닿지 못했다).
+                        const optional<uint32> meshLODIndex  = pClient->findMeshLODIndex();
+                        const uint32           boneMaskCount = pClient->getBoneLODMaskCount();
+                        const bool             bHasMaskLevel = boneMaskCount > 0 && meshLODIndex.has_value();
+                        if ( state._bVisible == SW_TRUE && bHasMaskLevel )
+                            state._boneLODLevel = static_cast<uint8>( MathUtil::min( *meshLODIndex, boneMaskCount ) );
                     }
                 }
             };
@@ -82,16 +151,25 @@ namespace sw
                 const AnimationComponentPartition* _pComponent{ nullptr };
                 const uint32*                      _pCounterSlot{ nullptr }; ///< `kArrPosePhase` 와 같은 순서의 프로파일 카운터 칸이다(`_bTiming` 일 때만 쓴다)
                 bool                               _bTiming{ false };
+                atomic<uint32>*                    _pPoseMeshCount{ nullptr }; ///< 포즈를 만든 유닛 수(청크마다 한 번 더한다)
+                atomic<uint32>*                    _pPoseBoneCount{ nullptr }; ///< 그 유닛들이 푼 본 수
 
                 void runRange( uint32 start, uint32 end ) const
                 {
-                    int64 arrPhaseTime[kPosePhaseCount]{};
+                    int64  arrPhaseTime[kPosePhaseCount]{};
+                    uint32 poseMeshCount = 0;
+                    uint32 poseBoneCount = 0;
                     for ( uint32 componentIndex = start; componentIndex < end; ++componentIndex )
                     {
                         const uint32 skeletalMeshEnd = _pComponent->getComponentEnd( componentIndex );
                         for ( uint32 skeletalMeshSlot = _pComponent->getComponentStart( componentIndex ); skeletalMeshSlot < skeletalMeshEnd; ++skeletalMeshSlot )
                         {
                             SkeletalMeshComponent* pSkeletalMesh = _pComponent->getSkeletalMeshes()[skeletalMeshSlot];
+                            if ( pSkeletalMesh->isPoseNeededThisFrame() )
+                            {
+                                ++poseMeshCount;
+                                poseBoneCount += pSkeletalMesh->getEvaluatedBoneCount();
+                            }
                             for ( uint32 phaseIndex = 0; phaseIndex < kPosePhaseCount; ++phaseIndex )
                             {
                                 if ( _bTiming )
@@ -108,6 +186,8 @@ namespace sw
                             pSkeletalMesh->captureAnimationResult();
                         }
                     }
+                    _pPoseMeshCount->fetch_add( poseMeshCount, std::memory_order_relaxed );
+                    _pPoseBoneCount->fetch_add( poseBoneCount, std::memory_order_relaxed );
                     if ( _bTiming )
                     {
                         for ( uint32 phaseIndex = 0; phaseIndex < kPosePhaseCount; ++phaseIndex )
@@ -245,6 +325,8 @@ namespace sw
         , _uniqueSingletonRemoval{}
         , _componentAll{}
         , _componentActive{}
+        , _listScratchActive{}
+        , _pBoneLODMaskCache{ make_unique<SkeletonBoneLODMaskCache>() }
         , _lodClientList{}
         , _lodViews{}
         , _listScratchLODState{}
@@ -279,9 +361,12 @@ namespace sw
         , _crowdSettingsState{ RequiredTableState::NotLoaded }
         , _bLODApplied{ SW_FALSE }
         , _bHasLODViewPosition{ SW_FALSE }
+        , _bCrowdInUse{ SW_FALSE }
     {
         AnimationFrameHookRegistry::createAll( _listFrameHook );
     }
+
+    AnimationSubsystem::~AnimationSubsystem() = default;
 
     void AnimationSubsystem::setLODViewPosition( const float3& position )
     {
@@ -316,15 +401,11 @@ namespace sw
         {
             count = 0;
         }
+        // 군중을 쓰는 유닛이 있는지는 `collectActiveMeshes` 의 압축 순회가 함께 본다.
+        if ( _bCrowdInUse == SW_FALSE && _crowd.getBuckets().empty() )
+            return;
         // 성분 순서(성분 안은 위 유닛이 먼저)로 돈다 — 리더를 따르는 부품은 리더가 먼저 묶음에 가입해 있어야 같은 묶음에 든다(`joinLeaderCrowdBucket`).
         const vector<SkeletalMeshComponent*>& listActive = _componentActive.getSkeletalMeshes();
-        bool                                  bAnyShared = false;
-        for ( const SkeletalMeshComponent* pSkeletalMesh : listActive )
-        {
-            bAnyShared = bAnyShared || pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own;
-        }
-        if ( bAnyShared == false && _crowd.getBuckets().empty() )
-            return;
         SW_PROFILE_SCOPE( "GT.Animation.crowd" );
         if ( _crowdSettingsState == RequiredTableState::NotLoaded )
         {
@@ -398,9 +479,6 @@ namespace sw
         if ( _lodClientList.getCount() == 0 )
             return;
         SW_PROFILE_SCOPE( "GT.Animation.lod" );
-        // 판정 단계는 훅 없이 읽기만 하므로 접힌 목록을 한 번 잡아 쓴다. 적용 훅(등록 · 해제를 부를 수 있음)은 아래에서 `forEach` 로 부른다.
-        const vector<IAnimationLODClient*>& listLODClient = _lodClientList.getItems();
-        const size_t                        clientCount   = listLODClient.size();
         // 뷰가 없거나(테스트 · 서버) 꺼져 있으면 판정하지 않는다 — 켜져 있다가 꺼진 첫 프레임에만 지난 판정을 되돌린다(가시성 훅을 직접 부르는 쪽을 덮지 않게).
         if ( gv_animationLod == 0 || _bLODViewsSet == SW_FALSE )
         {
@@ -426,37 +504,23 @@ namespace sw
             return;
         _bLODApplied = SW_TRUE;
 
+        // 판정은 워커가 월드 경계를 읽는다. 더티한 채로 두면 `getWorldMatrix` 가 부모 사슬의 캐시를 그 자리에서 쓰므로(병렬 틱 밖) 먼저 한 번에 푼다.
+        if ( _pManager->hasDirtySceneTransforms() )
+            _pManager->flushSceneTransforms();
+        // 판정 단계는 훅 없이 읽기만 하므로 접힌 목록을 한 번 잡아 쓴다. 적용 훅(등록 · 해제를 부를 수 있음)은 아래에서 `forEach` 로 부른다.
+        const vector<IAnimationLODClient*>& listLODClient = _lodClientList.getItems();
+        const size_t                        clientCount   = listLODClient.size();
         _listScratchLODState.resize( clientCount );
+        AnimationSystemInternal::LODEvaluateJob job{};
+        job._ppClient  = listLODClient.data();
+        job._pViews    = &_lodViews;
+        job._pSettings = &_lodSettings;
+        job._pState    = _listScratchLODState.data();
+        engine::parallelFor( static_cast<uint32>( clientCount ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::LODEvaluateJob::runRange, &job ) );
+        // 예산은 보이는 것만 센다 — 화면 밖은 포즈를 만들지 않거나(0), 판정 캐릭터(`AlwaysTickPoseAndRefreshBones`)라 예산에 밀리면 안 된다. 순번은 클라이언트 순서다.
         _listScratchBudgetItem.clear();
-        for ( size_t clientIndex = 0; clientIndex < clientCount; ++clientIndex )
+        for ( const AnimationLODState& state : _listScratchLODState )
         {
-            const IAnimationLODClient* pClient = listLODClient[clientIndex];
-            float3                     center{};
-            float32                    radius     = 0.0f;
-            float32                    screenSize = 1.0f;
-            bool                       bVisible   = true;
-            // 숨긴 유닛(1인칭에서 숨긴 몸)은 뷰에 들어도 화면 밖과 같다 — 그려지지 않는 포즈를 만들지 않는다.
-            if ( pClient->isRendered() == false )
-            {
-                screenSize = 0.0f;
-                bVisible   = false;
-            }
-            else if ( pClient->findAnimationLODBounds( center, radius ) )
-            {
-                screenSize = _lodViews.computeScreenSize( center, radius );
-                bVisible   = screenSize > 0.0f;
-            }
-            AnimationLODState&     state    = _listScratchLODState[clientIndex];
-            const SkeletonBoneLOD* pBoneLOD = pClient->findBoneLOD();
-            state                           = AnimationLODState::makeState( _lodSettings, screenSize, bVisible, pBoneLOD );
-            // 메시가 LOD 를 가지면 본 LOD 는 그 메시 단계를 따른다(화면 크기 임계값의 정본이 메시 단계 하나 — 본은 안 보이는 단계에서 먼저 빠지지 않는다).
-            // 단계 n(1 부터)은 마스크 n - 1 이다 — 메시 LOD n 이 단계 n 이다(예전 `min( n, 단계 수 - 1 )` 은 마지막 본 단계에 닿지 못했다).
-            const optional<uint32> meshLODIndex  = pClient->findMeshLODIndex();
-            const uint32           boneMaskCount = pClient->getBoneLODMaskCount();
-            const bool             bHasBoneLOD   = boneMaskCount > 0 && meshLODIndex.has_value();
-            if ( state._bVisible == SW_TRUE && bHasBoneLOD )
-                state._boneLODLevel = static_cast<uint8>( MathUtil::min( *meshLODIndex, boneMaskCount ) );
-            // 예산은 보이는 것만 센다 — 화면 밖은 포즈를 만들지 않거나(0), 판정 캐릭터(`AlwaysTickPoseAndRefreshBones`)라 예산에 밀리면 안 된다.
             if ( state._bVisible == SW_TRUE )
                 _listScratchBudgetItem.push_back( AnimationBudgetItem{ state._significance, state._updateRateDivisor } );
         }
@@ -689,16 +753,30 @@ namespace sw
     {
         // 성분 순서(성분 안은 위 유닛이 먼저)로 유닛마다 이번 프레임을 시작한다. 일하는 유닛만 일하는 성분 구간에 담고, 일하는 유닛이 없는 성분은 빠진다.
         _componentActive.clear();
+        _bCrowdInUse                = SW_FALSE;
         const uint32 componentCount = _componentAll.getComponentCount();
         SW_PROFILE_SCOPE( "GT.Animation.collect" );
+        const uint32 slotCount = _componentAll.getSkeletalMeshCount();
+        _listScratchActive.resize( slotCount );
+        AnimationSystemInternal::BeginJob job{};
+        job._ppSkeletalMesh = _componentAll._listSkeletalMesh.data();
+        job._pActive        = _listScratchActive.data();
+        job._deltaSeconds   = deltaSeconds;
+        job._frameIndex     = _frameIndex;
+        engine::parallelFor( slotCount, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::BeginJob::runRange, &job ) );
+        // 압축과 작업 준비(게임 스레드 전용 — 다른 오브젝트를 읽는다)는 성분 순서로 직렬이다. 뒤 순회가 할 일이 있는지도 여기서 함께 모은다.
         for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
         {
             const uint32 activeStart = static_cast<uint32>( _componentActive._listSkeletalMesh.size() );
             for ( uint32 slot = _componentAll.getComponentStart( componentIndex ); slot < _componentAll.getComponentEnd( componentIndex ); ++slot )
             {
+                if ( _listScratchActive[slot] == SW_FALSE )
+                    continue;
                 SkeletalMeshComponent* pSkeletalMesh = _componentAll._listSkeletalMesh[slot];
-                if ( pSkeletalMesh->beginAnimationFrame( deltaSeconds, _frameIndex ) )
-                    _componentActive._listSkeletalMesh.push_back( pSkeletalMesh );
+                pSkeletalMesh->prepareAnimationTasks();
+                if ( pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own )
+                    _bCrowdInUse = SW_TRUE;
+                _componentActive._listSkeletalMesh.push_back( pSkeletalMesh );
             }
             if ( _componentActive._listSkeletalMesh.size() > activeStart )
                 _componentActive._listStart.push_back( activeStart );
@@ -714,13 +792,8 @@ namespace sw
     void AnimationSubsystem::runPosePhases()
     {
         // 포즈 단계의 벽시계 시간을 측정한다 — 보기 전용이다. 예산 배분은 표의 단가를 쓴다(언리얼 예산 배분기는 측정값으로 나누지만 그러면 배분이 결정적이지 않다).
-        uint32 poseMeshCount = 0;
-        uint32 poseBoneCount = 0;
-        for ( const SkeletalMeshComponent* pSkeletalMesh : _componentActive.getSkeletalMeshes() )
-        {
-            poseMeshCount += pSkeletalMesh->isPoseNeededThisFrame() ? 1u : 0u;
-            poseBoneCount += pSkeletalMesh->isPoseNeededThisFrame() ? pSkeletalMesh->getEvaluatedBoneCount() : 0u;
-        }
+        atomic<uint32> countedMesh{ 0 };
+        atomic<uint32> countedBone{ 0 };
         {
             // 벽시계 구간은 포즈 단계 넷을 합친 하나다 — 단계는 유닛 안에서 이어서 돌아 전체 대기가 단계마다 없다. 단계별 몫은 워커가 단계마다 누적한 CPU 시간(나노초)의 프레임 합이며
             // 비용 곡선이 샘플 · 블렌드(BasePose) · 부착 · 리그 노드(PostProcess) · 팔레트(SkinPalette)를 따로 읽는다(스레드를 더한 값이라 벽시계보다 클 수 있다).
@@ -732,14 +805,18 @@ namespace sw
                 FrameProfilerSubsystem::registerEngineCounter( "GT.Animation.phaseSkinPaletteCPUNanos" ),
             };
             AnimationSystemInternal::PoseJob job{};
-            job._pComponent   = &_componentActive;
-            job._pCounterSlot = s_arrCounterSlot;
-            job._bTiming      = engine::getSubsystem<FrameProfilerSubsystem>().isEnabled();
+            job._pComponent     = &_componentActive;
+            job._pCounterSlot   = s_arrCounterSlot;
+            job._bTiming        = engine::getSubsystem<FrameProfilerSubsystem>().isEnabled();
+            job._pPoseMeshCount = &countedMesh;
+            job._pPoseBoneCount = &countedBone;
             // 성분 하나가 항목 하나다 — 항목마다 비용이 다르지만(성분 크기) 앞 항목을 직접 돌아 잰 값으로 나눌지 정한다. 독립 유닛만 있으면 크기 1 의 성분 N 개라 예전과 같은 모양이다.
             engine::parallelFor( _componentActive.getComponentCount(), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::PoseJob::runRange, &job ) );
         }
-        _poseEvaluatedMeshCount = poseMeshCount;
-        _poseEvaluatedBoneCount = poseBoneCount;
+        const uint32 poseMeshCount = countedMesh.load( std::memory_order_relaxed );
+        const uint32 poseBoneCount = countedBone.load( std::memory_order_relaxed );
+        _poseEvaluatedMeshCount    = poseMeshCount;
+        _poseEvaluatedBoneCount    = poseBoneCount;
         SW_PROFILE_COUNT( "GT.Animation.activeSkeletalMeshes", _activeMeshCount );
         SW_PROFILE_COUNT( "GT.Animation.poseSkeletalMeshes", poseMeshCount );
         SW_PROFILE_COUNT( "GT.Animation.poseBones", poseBoneCount );
@@ -815,13 +892,16 @@ namespace sw
 
         // 시간 단계는 자기 유닛만 읽으므로 성분과 상관없이 일하는 유닛 위로 한 번에 돌린다(유닛 하나가 수 us 라 고정 개수로는 나눌 값이 갈린다 — 캐릭터 20 개는 직렬이,
         // 100 개 이상은 병렬이 이긴다 — 측정한 비용으로 고른다).
+        atomic<uint8> bAnySyncPlayer{ SW_FALSE };
         {
             SW_PROFILE_SCOPE( "GT.Animation.phaseTime" );
             AnimationSystemInternal::TimeJob job{};
-            job._ppSkeletalMesh = listActive.data();
+            job._ppSkeletalMesh  = listActive.data();
+            job._pbAnySyncPlayer = &bAnySyncPlayer;
             engine::parallelFor( static_cast<uint32>( listActive.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::TimeJob::runRange, &job ) );
         }
-        synchronizeGroups();
+        if ( bAnySyncPlayer.load( std::memory_order_relaxed ) == SW_TRUE )
+            synchronizeGroups();
         updateCrowd();
         runPosePhases();
 

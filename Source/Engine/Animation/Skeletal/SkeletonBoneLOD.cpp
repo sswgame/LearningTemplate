@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -267,6 +268,72 @@ namespace sw
             SkeletonBoneLODInternal::keepAncestors( skeleton, mask );
             outListMask.push_back( std::move( mask ) );
         }
+    }
+
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::build( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                              const vector<hashed_string>& listUserBone, string_view sourceLabel )
+    {
+        shared_ptr<SkeletonBoneLODMaskSet> maskSet = make_shared<SkeletonBoneLODMaskSet>();
+        // 핵심 본 선언이 스켈레톤에 없거나 손 파일이 핵심 본을 빼면 데이터 오류다 — 알리고 본 LOD 없이 간다(모든 본을 푼다).
+        vector<uint8> requiredMask;
+        if ( SkeletonBoneLOD::computeRequiredMask( skeleton, pBoneLOD, listUserBone, requiredMask, sourceLabel ) == false )
+            return maskSet;
+        if ( pBoneLOD != nullptr && pBoneLOD->getLevelCount() > 0 )
+        {
+            if ( pBoneLOD->computeMasks( skeleton, requiredMask, maskSet->_listMask, sourceLabel ) == false )
+                maskSet->_listMask.clear();
+        }
+        else if ( pMesh != nullptr && pMesh->hasSkin() )
+        {
+            // 손 표가 없으면 그리는 메시의 LOD 에서 만든다 — 조립 캐릭터는 합친 메시라 부품 합집합이 기준이다.
+            SkeletonBoneLOD::computeMeshMasks( skeleton, *pMesh, requiredMask, maskSet->_listMask );
+            maskSet->_bAuto = SW_TRUE;
+        }
+        for ( const vector<uint8>& mask : maskSet->_listMask )
+        {
+            maskSet->_listBoneCount.push_back( static_cast<uint32>( std::count( mask.begin(), mask.end(), static_cast<uint8>( SW_TRUE ) ) ) );
+        }
+        return maskSet;
+    }
+
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::acquire( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                                const vector<hashed_string>& listUserBone, string_view sourceLabel )
+    {
+        const bool bReadsMesh = ( pBoneLOD == nullptr || pBoneLOD->getLevelCount() == 0 ) && pMesh != nullptr && pMesh->hasSkin();
+        Entry      key{};
+        key._skeletonID      = skeleton.getContentID();
+        key._boneLODRevision = pBoneLOD != nullptr ? pBoneLOD->getRevision() : IdentityToken{};
+        key._meshContentID   = bReadsMesh ? pMesh->getContentID() : IdentityToken{};
+        key._listUserBone    = listUserBone;
+        {
+            ScopedLock<mutex>                        lock{ _mutex };
+            shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key );
+            if ( found != nullptr )
+                return found;
+        }
+        // 잠금 밖에서 짓는다(오류 로그를 낸다). 같은 입력을 동시에 지은 워커가 있으면 먼저 넣은 벌을 쓴다.
+        shared_ptr<const SkeletonBoneLODMaskSet> built = build( skeleton, pBoneLOD, pMesh, listUserBone, sourceLabel );
+        ScopedLock<mutex>                        lock{ _mutex };
+        shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key );
+        if ( found != nullptr )
+            return found;
+        key._maskSet = built;
+        _listEntry.push_back( std::move( key ) );
+        return built;
+    }
+
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::acquireLocked( const Entry& key )
+    {
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        { return entry._maskSet.expired(); } );
+        for ( const Entry& entry : _listEntry )
+        {
+            const bool bSame = entry._skeletonID == key._skeletonID && entry._boneLODRevision == key._boneLODRevision && entry._meshContentID == key._meshContentID &&
+                               entry._listUserBone == key._listUserBone;
+            if ( bSame )
+                return entry._maskSet.lock();
+        }
+        return nullptr;
     }
 
     DataInheritanceSchema SkeletonBoneLOD::makeInheritanceSchema()

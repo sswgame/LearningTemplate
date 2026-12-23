@@ -38,6 +38,7 @@ namespace sw
     class GameObjectManager;
     class SkeletalMeshComponent;
     class SkeletonBoneLOD;
+    class SkeletonBoneLODMaskCache;
     class Subscription;
 
     /**
@@ -356,7 +357,8 @@ namespace sw
      * @class IAnimationLODClient
      * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::registerLODClient` 로 등록합니다.
      * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 컴포넌트가 이 인터페이스를 구현한 작은 객체를 하나 가진다(`SkeletalMeshLODClient`).
-     *          판정은 평가 앞에 게임 스레드에서 한 번 하고, 결과는 `applyAnimationLOD` 로 받는다.
+     *          판정은 평가 앞에 한 번 하고, 읽기 함수(`applyAnimationLOD` 를 뺀 것)는 워커가 클라이언트끼리 함께 부르므로 읽기만 해야 한다(트랜스폼은 판정 앞에 풀어 둔다).
+     *          결과는 게임 스레드에서 `applyAnimationLOD` 로 받는다.
      */
     class SW_API IAnimationLODClient
     {
@@ -645,7 +647,7 @@ namespace sw
 
         /** @brief @p manager 의 유닛을 평가하는 시스템을 만듭니다(서비스 레지스트리가 매니저마다 부른다). 의존 핸들은 이 매니저로 해석합니다. */
         explicit AnimationSubsystem( GameObjectManager& manager );
-        ~AnimationSubsystem() override = default;
+        ~AnimationSubsystem() override;
 
         AnimationSubsystem( const AnimationSubsystem& )            = delete;
         AnimationSubsystem& operator=( const AnimationSubsystem& ) = delete;
@@ -735,6 +737,8 @@ namespace sw
         uint64 getUpdateFrame() const { return _updateFrame; }
         /** @brief 갱신 주기의 위상을 등록한 순서로 하나 냅니다 — 같은 주기의 유닛이 프레임마다 고르게 나뉘고, 같은 씬이면 늘 같은 값이다(핸들 번호는 앞서 돈 씬에 달렸다). */
         uint32 takeUpdatePhase() { return _nextUpdatePhase++; }
+        /** @brief 이 씬의 유닛이 함께 쓰는 본 LOD 마스크 캐시입니다. */
+        SkeletonBoneLODMaskCache& getBoneLODMaskCache() { return *_pBoneLODMaskCache; }
         /** @brief 지난 프레임에 일한(쉬지 않은) 유닛 수를 반환합니다. */
         uint32 getActiveMeshCount() const { return _activeMeshCount; }
         // --- 프레임 관찰자(AnimationFrameHook.h — 개발 도구가 스스로 등록하고, 배포본에는 없다) ---
@@ -776,7 +780,8 @@ namespace sw
         void flushSingletonRemoval();
         /**
          * @brief 이번 프레임에 일하는 유닛만 성분 순서로 `_componentActive` 에 모읍니다(쉬는 유닛은 빠져 단계를 돌지 않는다). 성분 안은 위 유닛이 먼저이므로,
-         *        게임 스레드의 순회(`beginAnimationFrame` · 군중 · 동기 그룹 · `finishAnimationFrame` · 되감기 기록)도 이 순서를 따른다 — 아래 유닛이 위 유닛의 결과를 이어 받는다(군중 묶음 가입 등).
+         *        게임 스레드의 순회(`prepareAnimationTasks` · 군중 · 동기 그룹 · `finishAnimationFrame` · 되감기 기록)도 이 순서를 따른다 — 아래 유닛이 위 유닛의 결과를 이어 받는다(군중 묶음 가입 등).
+         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 작업 준비만 직렬이다.
          */
         void collectActiveMeshes( float32 deltaSeconds );
         /**
@@ -821,6 +826,8 @@ namespace sw
         unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval;     ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
         AnimationComponentPartition                 _componentAll;               ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
         AnimationComponentPartition                 _componentActive;            ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
+        vector<uint8>                               _listScratchActive;          ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
+        unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;          ///< 유닛이 함께 쓰는 본 LOD 마스크
         AnimationOrderedList<IAnimationLODClient>   _lodClientList;              ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
         LODViewSet                                  _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
         vector<AnimationLODState>                   _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
@@ -855,6 +862,7 @@ namespace sw
         RequiredTableState                          _crowdSettingsState;  ///< 못 읽었으면 군중을 묶지 않는다
         uint8                                       _bLODApplied;         ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
         uint8                                       _bHasLODViewPosition; ///< 거리 LOD 기준점을 정했다
+        uint8                                       _bCrowdInUse;         ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
 
     private:
         /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::addSubscribed` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
