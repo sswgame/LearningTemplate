@@ -161,6 +161,12 @@ namespace sw
          *          (`TextMeasureCache`) 상한(`kMeasureCacheCapacity`)을 넘으면 가장 오래 안 쓴 항목 하나만 버린다 — 전체를 비우지 않는다.
          */
         float2 measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pListSpan = nullptr );
+        /**
+         * @brief 이 스타일 · 구간의 배치가 쓸 면 연쇄를 지금 엽니다. 면 열기는 `FontSubsystem` 을 고치므로, 여러 배치기가 함께 `layout` 하기 전에 한 스레드가 부릅니다.
+         */
+        void openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan );
+        /** @brief 이 배치기가 글꼴을 읽는 서비스입니다. */
+        FontSubsystem& getFontSubsystem() const { return _fontService; }
 
     private:
         /** @brief 셰이핑, 줄 바꿈 기회, 글리프 폭, 크기, 색, 가짜 굵게와 기울임을 스크래치에 채웁니다. */

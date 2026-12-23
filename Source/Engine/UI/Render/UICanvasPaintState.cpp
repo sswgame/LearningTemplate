@@ -146,6 +146,7 @@ namespace sw
     void UICanvasPaintState::endPaint( uint32 deferredGlyphCount )
     {
         _deferredGlyphCount = deferredGlyphCount;
+        SW_PROFILE_SCOPE( "Job.UI.Paint.Compare" ); // 목록 전체의 바이트 비교 — 사각형 수에 비례한다
         _canvas.endPaint();
     }
 

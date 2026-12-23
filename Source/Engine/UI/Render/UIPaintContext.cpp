@@ -2,20 +2,54 @@
 
 #include "Engine/UI/Render/UIPaintContext.h"
 
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/Widgets/TextWidget.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 #include <cstdlib>
+
+namespace sw
+{
+    /** @struct UIPaintLayoutBatch @brief 병렬 글 배치의 요청 목록과 스레드 칸마다의 배치기입니다(`UIPaintScratch` 가 쥔다). */
+    struct UIPaintLayoutBatch
+    {
+        vector<UITextLayoutRequest>          _listRequest{};
+        vector<unique_ptr<TextLayoutEngine>> _listEngine{};              ///< 번호 = `engine::getParallelScratchSlot()`
+        FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
+
+        /** @brief 요청 하나를 지금 스레드의 배치기로 돕니다. 읽는 것은 위젯의 글과 열어 둔 글꼴이고, 쓰는 것은 제 배치기의 스크래치와 그 위젯의 배치 캐시뿐입니다. */
+        void runRequest( uint32 /*index*/, UITextLayoutRequest& request ) { request.run( *_listEngine[engine::getParallelScratchSlot()] ); }
+    };
+
+    UIPaintScratch::UIPaintScratch()
+        : _listPaintOrderByDepth{}
+        , _paintOrderDepth{ 0 }
+        , _listGlyphRetryWidget{}
+        , _pLayoutBatch{}
+    {
+    }
+
+    UIPaintScratch::~UIPaintScratch()                                      = default;
+    UIPaintScratch::UIPaintScratch( UIPaintScratch&& ) noexcept            = default;
+    UIPaintScratch& UIPaintScratch::operator=( UIPaintScratch&& ) noexcept = default;
+} // namespace sw
 
 namespace sw
 {
@@ -34,6 +68,44 @@ namespace sw
 
             /** @brief 보이는 자식 범위를 이분 탐색으로 찾는 자식 수 임계값입니다. 그보다 적으면 자식마다 자르기 검사하는 편이 더 쌉니다. */
             static constexpr uint32 kVisibleRangeSearchMinChildCount = 64;
+
+            /** @brief 바뀐 위젯이 이보다 적으면 배치를 미리 나누지 않는다(모으는 비용이 더 크다). */
+            static constexpr uint32 kParallelLayoutMinCount = 8;
+
+            /** @brief @p widget 을 순회가 칠하게 되면 true 입니다 — 자신과 조상이 모두 보이고 자르는 조상 밖에 통째로 있지 않다(`paintChild` 와 같은 판정). */
+            [[nodiscard]] static bool isReachedByPaint( Widget& widget, CanvasPainter& painter )
+            {
+                Widget* arrChain[Widget::kTreeLimits._maxDepth]{};
+                uint32  depth = 0;
+                for ( Widget* pNode = &widget; pNode != nullptr && depth < Widget::kTreeLimits._maxDepth; pNode = pNode->getParent() )
+                {
+                    arrChain[depth++] = pNode;
+                }
+                uint32 clipCount = 0;
+                bool   bReached  = true;
+                for ( uint32 index = depth; bReached && index > 0; --index )
+                {
+                    Widget&               node      = *arrChain[index - 1];
+                    const WidgetGeometry& geometry  = node.getGeometry();
+                    const CanvasTransform transform = UIPaintContext::makeWidgetTransform( geometry );
+                    bReached                        = node.isVisible() && ( index == depth || painter.isOutsideClip( transform, geometry._size ) == false );
+                    const PanelWidget* pPanel       = node.asPanel();
+                    const bool         bClips       = pPanel != nullptr && pPanel->shouldClipChildren();
+                    const bool         bHasBelow    = bReached && index > 1; // 아래에 이어 볼 자손이 있다
+                    if ( bHasBelow && bClips )
+                    {
+                        painter.pushTransform( transform );
+                        painter.pushClip( float2{}, geometry._size, 0.0f );
+                        painter.popTransform();
+                        ++clipCount;
+                    }
+                }
+                for ( uint32 index = 0; index < clipCount; ++index )
+                {
+                    painter.popClip();
+                }
+                return bReached;
+            }
 
             /**
              * @brief 자식 슬롯이 위에서 아래로 놓인 패널에서 자르기 안에 들 수 있는 자식 범위 [@p outBegin, @p outEnd) 를 찾습니다.
@@ -121,7 +193,8 @@ namespace sw
             return 0;
         }
         output.clear();
-        output._targetSize   = outCanvas._targetSize;
+        output._targetSize = outCanvas._targetSize;
+        layoutDirtyText( tree, context, painter );
         uint32  paintedCount = 0;
         Widget* pRoot        = tree.getRoot();
         if ( pRoot != nullptr )
@@ -142,6 +215,49 @@ namespace sw
         }
         listRetry.clear();
         return paintedCount;
+    }
+
+    void UIPaintContext::layoutDirtyText( const WidgetTree& tree, const UIPaintContext& context, CanvasPainter& painter )
+    {
+        if ( context._pTextLayout == nullptr || tree._listPaintDirty.size() < UIPaintPassInternal::kParallelLayoutMinCount )
+            return;
+        SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout" );
+        UIPaintScratch& scratch = *context._pScratch;
+        if ( scratch._pLayoutBatch == nullptr )
+            scratch._pLayoutBatch = make_unique<UIPaintLayoutBatch>();
+        UIPaintLayoutBatch& batch = *scratch._pLayoutBatch;
+        batch._listRequest.clear();
+        // 모으기는 직렬이다 — 글 해석과 면 열기는 공유 상태를 고친다.
+        for ( const WidgetID& widgetID : tree._listPaintDirty )
+        {
+            TextWidget* pText = castTo<TextWidget>( tree.findWidgetByID( widgetID ) );
+            if ( pText == nullptr || UIPaintPassInternal::isReachedByPaint( *pText, painter ) == false )
+                continue;
+            UITextLayoutRequest request{};
+            if ( pText->prepareTextLayout( context, request ) == false )
+                continue;
+            context._pTextLayout->openFaces( request._style, request._pListSpan );
+            batch._listRequest.push_back( std::move( request ) );
+        }
+        if ( batch._listRequest.empty() )
+            return;
+
+        FontSubsystem& fontSubsystem = context._pTextLayout->getFontSubsystem();
+        if ( batch._pFontSubsystem != &fontSubsystem )
+        {
+            batch._listEngine.clear();
+            batch._pFontSubsystem = &fontSubsystem;
+        }
+        const uint32 slotCount = engine::getParallelScratchSlotCount();
+        while ( batch._listEngine.size() < slotCount )
+        {
+            batch._listEngine.push_back( make_unique<TextLayoutEngine>( fontSubsystem ) );
+        }
+        // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
+        engine::parallelFor( span<UITextLayoutRequest>( batch._listRequest ), ParallelSchedule::byCost(),
+                             [&batch]( uint32 index, UITextLayoutRequest& request )
+        { batch.runRequest( index, request ); } );
+        batch._listRequest.clear(); // 위젯이 든 글을 가리키는 값은 이 호출 밖에 남기지 않는다
     }
 
     void UIPaintContext::paintFocusRing( const Widget& widget, CanvasPainter& painter )
