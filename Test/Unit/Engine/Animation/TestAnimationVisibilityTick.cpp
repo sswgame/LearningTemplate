@@ -415,6 +415,34 @@ SW_TEST_CASE( AnimationVisibilityTickTest, ReenteringViewBuildsPoseBeforeItsTurn
     SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() ); // 그 뒤에는 주기를 따른다
 }
 
+/** @brief [AnimationVisibilityTickTest] 화면 크기가 커져 갱신 주기가 짧아진 프레임(카메라 컷 · 빠른 접근)은 차례가 아니어도 포즈를 만든다 */
+SW_TEST_CASE( AnimationVisibilityTickTest, RaisedRateBuildsPoseBeforeItsTurn )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    const AnimationLODSettings settings = makeSettings();
+    GameObjectManager          manager;
+    GameObject*                pObject = manager.createGameObject( hashed_string( "Approaching" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    ScriptedSwingTask  task;
+    const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
+    const float32      deltaSeconds = 1.0f / 60.0f;
+
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.03f, true, nullptr ) ); // 8 프레임 주기
+    runFrame( *pMesh, deltaSeconds, 1 );
+    runFrame( *pMesh, deltaSeconds, 2 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() );
+
+    // 화면 크기 0.11 은 2 프레임 주기다. 3 번 프레임은 차례가 아니지만 주기가 짧아졌으니 만든다.
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.11f, true, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 3 );
+    SW_EXPECT_TRUE( pMesh->isPoseNeededThisFrame() );
+    runFrame( *pMesh, deltaSeconds, 5 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() ); // 그 뒤에는 주기를 따른다
+}
+
 /** @brief [AnimationVisibilityTickTest] `PostProcess` 에서 쓴 포즈는 모델 공간에 닿고, 쓰지 않은 프레임은 `BasePose` 의 것이 남으며, 단계 함수 없는 작업의 캡처는 그 결과를 읽는다 */
 SW_TEST_CASE( AnimationVisibilityTickTest, PostProcessWriteReachesModelSpaceAndCapture )
 {
