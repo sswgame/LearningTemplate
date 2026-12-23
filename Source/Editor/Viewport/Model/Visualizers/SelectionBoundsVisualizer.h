@@ -17,9 +17,10 @@ namespace sw::editor
     /**
      * @class SelectionBoundsSweep
      * @brief 선택에서 상자를 하나씩 그릴 대상과 나머지를 감싸는 상자를 모읍니다. 선택 · 구조(편집 중이면 트랜스폼도)가 그대로인 프레임의 비용은 선택 수와 무관합니다.
-     * @details 선택 · 구조가 바뀌거나 편집 중(플레이 아님)에 트랜스폼이 바뀌면 바로 전부 모은다. 그 밖에는 `kObjectsPerUpdate` 개씩(결정적 실행이면 전부, `FrameCountLimit`)
+     * @details 선택 · 구조 · 되돌리기 기록이 바뀌거나 편집 중(플레이 아님)에 트랜스폼이 바뀌면 바로 전부 모은다. 그 밖에는 `kObjectsPerUpdate` 개씩(결정적 실행이면 전부, `FrameCountLimit`)
      *          돌며 다시 봐 한 바퀴가 끝날 때 바꿔 싣는다(숨김 · 메시 도착은 알림이 없다). 플레이 중에는 트랜스폼이 매 프레임 바뀌므로 감싸는 상자만 몇 프레임 늦고,
-     *          하나씩 그리는 상자는 창이 매 프레임 오브젝트에서 읽는다. 늦어도 되는 값만 늦춘다(유니티도 인스펙터 갱신은 초당 10 회다, `EditorWindow.OnInspectorUpdate`).
+     *          하나씩 그리는 상자는 창이 매 프레임 오브젝트에서 읽는다. 급하지 않은 에디터 값은 프레임보다 느리게 갱신해도 된다(유니티 `EditorWindow.OnInspectorUpdate`).
+     *          늦는 것은 감싸는 상자뿐이고, 최악은 도는 바퀴와 다음 바퀴를 합친 `2 × 선택 수 / kObjectsPerUpdate` 프레임이다(8000 개면 약 63 프레임).
      */
     class SW_EDITOR_API SelectionBoundsSweep
     {

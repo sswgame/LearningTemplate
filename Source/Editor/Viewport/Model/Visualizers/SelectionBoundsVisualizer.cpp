@@ -14,6 +14,7 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -85,11 +86,13 @@ namespace sw::editor
     {
         const vector<GameObjectHandle>& listHandle = selection.getSelectedHandles();
         GameObjectManager*              pManager   = selection.findObjectManager();
-        // 씬이 없으면 0 이라 늘 처음부터다.
-        const uint64 membershipDigest    = pManager != nullptr ? Hasher{}.add( selection.getRevision() ).add( pManager->getStructureGeneration() ).finish() : 0;
-        const uint64 transformGeneration = pManager != nullptr ? pManager->getTransformHierarchy().getGeneration() : 0;
-        const bool   bEdited             = bScenePlaying == false && transformGeneration != _transformGeneration; // 편집(기즈모 · 인스펙터 · 되돌리기)은 그 프레임에
-        const bool   bChanged            = membershipDigest == 0 || membershipDigest != _membershipDigest || bEdited;
+        // 되돌리기 기록 세대는 트랜스폼이 그대로인 편집 · 되돌리기(메시 · 콜라이더 크기)도 그 프레임에 모으게 한다. 씬이 없으면 요약이 0 이라 늘 처음부터다.
+        const EditorUndoHistorySubsystem* const pHistory            = editor::findSubsystem<EditorUndoHistorySubsystem>();
+        const uint64                            historyGeneration   = pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
+        const uint64                            membershipDigest    = pManager != nullptr ? Hasher{}.add( selection.getRevision() ).add( pManager->getStructureGeneration() ).add( historyGeneration ).finish() : 0;
+        const uint64                            transformGeneration = pManager != nullptr ? pManager->getTransformHierarchy().getGeneration() : 0;
+        const bool                              bEdited             = bScenePlaying == false && transformGeneration != _transformGeneration; // 편집(기즈모 · 인스펙터 · 되돌리기)은 그 프레임에
+        const bool                              bChanged            = membershipDigest == 0 || membershipDigest != _membershipDigest || bEdited;
         if ( bChanged )
         {
             _membershipDigest    = membershipDigest;
