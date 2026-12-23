@@ -1683,14 +1683,21 @@ namespace sw
     RHISubmitResult IRHIDevice::fillBufferNative( const RHICheckedBufferFill& write )
     {
         // 꺼내 쓰고 돌려놓는다. 본문이 다시 올려도 채우던 배열은 옮겨지지 않는다.
+        // 렌더 스레드가 없는 실행에서는 어느 스레드든 이 길로 온다. 꺼내고 돌려놓는 것만 잠근다.
         vector<FillBlock> bytes;
-        bytes.swap( _listFillScratch );
+        {
+            ScopedLock<mutex> lock{ _fillScratchMutex };
+            bytes.swap( _listFillScratch );
+        }
         bytes.resize( ( write.getSize() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
         write.fill( bytes.data() );
         const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
         const RHISubmitResult     result =
             updateBufferRegionsNative( RHICheckedBufferRegions::check( write.getBuffer(), write.getSize(), bytes.data(), write.getSize(), &region, 1, "fillBuffer" ) );
-        _listFillScratch.swap( bytes );
+        {
+            ScopedLock<mutex> lock{ _fillScratchMutex };
+            _listFillScratch.swap( bytes );
+        }
         return result;
     }
 

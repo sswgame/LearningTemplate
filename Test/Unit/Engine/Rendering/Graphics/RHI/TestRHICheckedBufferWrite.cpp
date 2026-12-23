@@ -273,6 +273,39 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, UploadInsideFillKeepsBothContents )
     SW_REQUIRE_EQUAL( sizeof( arrDirect ), device.getContentBytes( direct ) );
 }
 
+/**
+ * @brief [RHICheckedBufferWriteTest] 렌더 스레드 밖의 채움은 부른 때의 바이트를 큐에 담고, 다음 `beginFrame` 이 올리며 예산을 그때 한 번 센다
+ * @details 변이: 큐 갈래가 본문을 부르지 않거나 바로 내면 `beginFrame` 앞의 단언이, 부를 때 예산을 세면 합이 8 이 아니다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, FillFromOtherThreadWaitsForBeginFrame )
+{
+    test::ContentRecordingRHIDevice device;
+    const RHICapabilities           capabilities{};
+    device.bindResourceFront( RHIBackend{}, capabilities );
+    device._bufferAccessBytes    = 64;
+    const RHIBufferHandle buffer = device.makeBuffer();
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+
+    uint32                      arrValue[2]{ 3, 4 };
+    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&arrValue]( void* pDestination )
+    { Memory::copy( pDestination, arrValue, sizeof( arrValue ) ); } );
+    RHISubmitResult             result = RHISubmitResult::Busy;
+    std::thread                 worker{ [&]()
+    { result = device.fillBuffer( buffer, sizeof( arrValue ), fill ); } };
+    worker.join();
+    arrValue[0] = 0; // 큐는 제 사본을 든다
+    SW_EXPECT_TRUE( result == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( size_t{ 0 }, device.getContentBytes( buffer ) );
+
+    device.beginFrame();
+    SW_REQUIRE_EQUAL( sizeof( arrValue ), device.getContentBytes( buffer ) );
+    SW_EXPECT_EQUAL( 3u, device.read<uint32>( buffer, 0 ) );
+    SW_EXPECT_EQUAL( 4u, device.read<uint32>( buffer, sizeof( uint32 ) ) );
+    SW_EXPECT_EQUAL( uint64{ 8 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
+    device.endFrame( false, false );
+    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+}
+
 /** @brief [RHICheckedBufferWriteTest] 버퍼를 넘거나 정렬이 어긋난 채움은 거절되고 본문을 부르지 않는다. 크기 0 은 할 일이 없다. 변이: 검사를 건너뛰면 본문이 불린다. */
 SW_TEST_CASE( RHICheckedBufferWriteTest, RejectedFillNeverCallsBody )
 {

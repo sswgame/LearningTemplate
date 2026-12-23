@@ -145,4 +145,26 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, RegionCountAboveCapWidensTheGap )
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 2064u );
 }
 
+/**
+ * @brief [RHIStructuredBufferRegionsTest] 모을 때 붙이기는 붙일 거리 이하만 늘리고, 전체 문턱 판정은 건너뛰는 몫이 1/`kFullUploadFraction` 이하일 때 참입니다
+ * @details 변이: 모을 때 붙이지 않으면 한 칸 걸러 바뀐 원소 500 개가 500 조각이다.
+ */
+SW_TEST_CASE( RHIStructuredBufferRegionsTest, CollectionMergesNearRunsAndThresholdIsByBytes )
+{
+    uint32 arrPrevious[1000]{};
+    uint32 arrCurrent[1000]{};
+    for ( uint32 index = 0; index < 1000u; index += 2u )
+    {
+        arrCurrent[index] = 1;
+    }
+    vector<RHIBufferCopyRegion> listRegion;
+    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 1000, arrCurrent, 1000, sizeof( uint32 ), listRegion );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 999u * 4u );
+
+    SW_EXPECT_TRUE( RHIStructuredBuffer::isFullUploadBytes( 75000u, 100000u ) );
+    SW_EXPECT_FALSE( RHIStructuredBuffer::isFullUploadBytes( 74999u, 100000u ) );
+    SW_EXPECT_FALSE( RHIStructuredBuffer::isFullUploadBytes( 0u, 100000u ) );
+}
+
 SW_TEST_FILE_END()

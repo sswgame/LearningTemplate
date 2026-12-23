@@ -362,8 +362,7 @@ namespace sw
         {
             // 프레임 스트림의 지금 자리에 기록한다 — 추적 상태는 기록 시점의 값이고 실행 순서도 기록 순서다. 업로드 리스트(제출 맨 앞)로 보내면 이 프레임이 이미 낸 전이와 어긋나고
             // 앞서 기록한 읽기가 새 내용을 본다(Vulkan 도 렌더 스레드의 갱신은 프레임 커맨드버퍼에 기록한다).
-            _frameStreamState._bRecordedAny = SW_TRUE;
-            slot._bFrameCopies              = SW_TRUE;
+            markFrameStreamCopy( slotIndex );
         }
         else
         {
@@ -412,11 +411,16 @@ namespace sw
         // 확정은 예약과 같은 펜스 구간이어야 한다. 구간이 넘어갔으면 스테이징이 되감겼을 수 있다.
         if ( reservedSerial != _frameFenceRing.getRecordingSerial() )
             return RHISubmitResult::Busy;
-        _frameStreamState._bRecordedAny                                            = SW_TRUE;
-        _arrStructuredUploadSlot[_frameFenceRing.getRecordingSlot()]._bFrameCopies = SW_TRUE;
+        markFrameStreamCopy( _frameFenceRing.getRecordingSlot() );
         const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
         recordStagedCopies( _pActiveFrameList, buffer, pDestinationResource, stagingHeap.Get(), stagingOffset, &region, 1 );
         return RHISubmitResult::Accepted;
+    }
+
+    void D3D12RHIDevice::markFrameStreamCopy( uint32 slotIndex )
+    {
+        _frameStreamState._bRecordedAny                   = SW_TRUE;
+        _arrStructuredUploadSlot[slotIndex]._bFrameCopies = SW_TRUE;
     }
 
     void D3D12RHIDevice::recordStagedCopies( ID3D12GraphicsCommandList* pList, RHIBufferHandle buffer, ID3D12Resource* pDestination, ID3D12Resource* pSource, uint64 sourceOffset,

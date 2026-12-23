@@ -1686,15 +1686,16 @@ namespace sw
             uint8 _arrByte[kFillBlockBytes];
         };
 
-        vector<FillBlock>                            _listFillScratch;         ///< `fillBufferNative` 기본 구현의 임시 배열(기록 스레드만). 용량을 남긴다
-        mutex                                        _queuedUploadMutex;       ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
-        vector<QueuedBufferUpload>                   _listQueuedUpload;        ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
-        vector<QueuedBufferUpload>                   _listFlushingUpload;      ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
-        mutex                                        _uploadedTextureMutex;    ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
-        unordered_set<RHITextureHandle>              _uniqueUploadedTexture;   ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
-        mutable shared_mutex                         _pipelineShaderInfoMutex; ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
-        unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;   ///< PSO 핸들(packed) → 셰이더 사실
-        PagedArray<atomic<uint64>>                   _listBufferKind;          ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`findBufferKind`)
-        RHIBackend                                   _shaderTargetFormat{};    ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
+        mutex                                        _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
+        vector<FillBlock> _listFillScratch           SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
+        mutex                                        _queuedUploadMutex;                 ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
+        vector<QueuedBufferUpload>                   _listQueuedUpload;                  ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
+        vector<QueuedBufferUpload>                   _listFlushingUpload;                ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
+        mutex                                        _uploadedTextureMutex;              ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
+        unordered_set<RHITextureHandle>              _uniqueUploadedTexture;             ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
+        mutable shared_mutex                         _pipelineShaderInfoMutex;           ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
+        unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;             ///< PSO 핸들(packed) → 셰이더 사실
+        PagedArray<atomic<uint64>>                   _listBufferKind;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`findBufferKind`)
+        RHIBackend                                   _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw
