@@ -71,7 +71,7 @@ namespace sw
     bool MinigameRewardComponent::applyEffect( const MinigameResult& result, const MinigameResultValue& value, const MinigameRewardEffect& reward )
     {
         static const hashed_string    s_amountName( kAmountName );
-        AbilitySystemComponent* const pAbility = findSiblingComponent<AbilitySystemComponent>();
+        AbilitySystemComponent* const pAbility = getOwner()->getComponent<AbilitySystemComponent>();
         const AbilityCatalog*         pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
         if ( pCatalog == nullptr )
         {

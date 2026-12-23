@@ -29,8 +29,8 @@ namespace sw
     void BoatHelmComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const PawnComponent*  pPawn      = findSiblingComponent<PawnComponent>();
-        BoatComponent*        pBoat      = findSiblingComponent<BoatComponent>();
+        const PawnComponent*  pPawn      = getOwner()->getComponent<PawnComponent>();
+        BoatComponent*        pBoat      = getOwner()->getComponent<BoatComponent>();
         const SceneComponent* pRoot      = findOwnerScene();
         const bool            bBoatReady = pPawn != nullptr && pBoat != nullptr && pRoot != nullptr;
         if ( bBoatReady == false )

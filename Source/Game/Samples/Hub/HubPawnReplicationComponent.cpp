@@ -129,7 +129,7 @@ namespace sw
         const float32 seconds               = _pendingFrameSeconds;
         _pendingFrameSeconds                = 0.0f;
         const NetLinkValue*           pLink = SceneNetLinkSubsystem::findBoundFor( *this );
-        const HubSimulationComponent* pHub  = findSiblingComponent<HubSimulationComponent>();
+        const HubSimulationComponent* pHub  = getOwner()->getComponent<HubSimulationComponent>();
         if ( pLink == nullptr || pHub == nullptr )
         {
             stopRole( manager );

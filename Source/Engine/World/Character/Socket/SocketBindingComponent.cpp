@@ -108,7 +108,7 @@ namespace sw
     void SocketBindingComponent::linkOwnerRigidBody()
     {
         // 같은 오브젝트의 강체가 물리 바디다. 코드가 따로 정했으면 그것을 둔다.
-        RigidBodyComponent* pBody = findSiblingComponent<RigidBodyComponent>();
+        RigidBodyComponent* pBody = getOwner()->getComponent<RigidBodyComponent>();
         if ( pBody != nullptr && resolvePhysicsBody() == nullptr )
             setPhysicsBody( pBody, &pBody->getSocketPhysicsBody() );
     }

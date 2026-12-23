@@ -43,7 +43,7 @@ namespace sw
     {
         if ( deltaTime <= 0.0f || _bNetDriven == SW_TRUE )
             return false;
-        const PawnComponent*   pPawn   = findSiblingComponent<PawnComponent>();
+        const PawnComponent*   pPawn   = getOwner()->getComponent<PawnComponent>();
         const ShooterMoveInput input   = pPawn != nullptr && isSuspended() == false ? makeInput( pPawn->getIntent() ) : ShooterMoveInput{};
         const float3           before  = _position;
         bool                   bLanded = false;
@@ -55,7 +55,7 @@ namespace sw
     ShooterMoveInput ShooterBodyMovementComponent::makeInput( const ControlIntent& intent ) const
     {
         ShooterMoveInput     input;
-        const PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn = getOwner()->getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return input;
         // 이동 축은 조종 요 기준이다 — 월드 XZ 로 돌리고 길이는 1 에서 자른다(아날로그 스틱 · AI 경로 속도는 그 비율로 느리다).

@@ -42,7 +42,7 @@ namespace sw
 
     bool HidingSpotComponent::enter( GameObject& who )
     {
-        SmartObjectComponent* pSmart = findSiblingComponent<SmartObjectComponent>();
+        SmartObjectComponent* pSmart = getOwner()->getComponent<SmartObjectComponent>();
         if ( pSmart == nullptr )
             return false;
         TagContainer hide;
@@ -57,7 +57,7 @@ namespace sw
 
     bool HidingSpotComponent::exit( GameObject& who )
     {
-        SmartObjectComponent*  pSmart = findSiblingComponent<SmartObjectComponent>();
+        SmartObjectComponent*  pSmart = getOwner()->getComponent<SmartObjectComponent>();
         const GameObjectHandle handle = who.getHandle();
         if ( VectorUtil::removeValue( _listOccupant, handle ) == 0 )
             return false;
@@ -113,7 +113,7 @@ namespace sw
 
     bool HidingSpotComponent::hasWalkedAway( const GameObject& who ) const
     {
-        const InteractableComponent* const pInteractable = findSiblingComponent<InteractableComponent>();
+        const InteractableComponent* const pInteractable = getOwner()->getComponent<InteractableComponent>();
         const InteractionDef* const        pDef          = pInteractable != nullptr ? pInteractable->getDefinition() : nullptr;
         const SceneComponent* const        pSpot         = findOwnerScene();
         const SceneComponent* const        pRoot         = who.getPrimarySceneComponent();

@@ -53,7 +53,7 @@ namespace sw
     void SequenceAppearanceComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        SequencePlayerComponent* pPlayer = findSiblingComponent<SequencePlayerComponent>();
+        SequencePlayerComponent* pPlayer = getOwner()->getComponent<SequencePlayerComponent>();
         if ( pPlayer == nullptr )
         {
             SW_LOG_WARNING_ID( "SequenceAppearance.SequenceAppearanceNoSequencePlayerComponent", "Sequence appearance on '%#' has no SequencePlayerComponent next to it - it hears nothing", getOwnerName().c_str() );

@@ -194,7 +194,7 @@ namespace sw
 
     optional<PawnControllerKind> ShooterPlayerComponent::findControllerKind() const
     {
-        return ControlSystem::findControllerKind( findSiblingComponent<PawnComponent>() );
+        return ControlSystem::findControllerKind( getOwner()->getComponent<PawnComponent>() );
     }
 
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
@@ -237,7 +237,7 @@ namespace sw
             setCanEverTick( false );
             return;
         }
-        FirstPersonCameraComponent*   pCamera   = findSiblingComponent<FirstPersonCameraComponent>();
+        FirstPersonCameraComponent*   pCamera   = getOwner()->getComponent<FirstPersonCameraComponent>();
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement == nullptr )
             SW_LOG_ERROR_ID( "ShooterPlayer.PlayerObjectNoShooterBodyMovementComponent", "[Shooter] the player object has no ShooterBodyMovementComponent - the player cannot move" );
@@ -294,7 +294,7 @@ namespace sw
         Component::onTick( context );
         _bRoundJustRestarted                                  = SW_FALSE;
         GameObject*                     pOwner                = getOwner();
-        FirstPersonCameraComponent*     pCamera               = findSiblingComponent<FirstPersonCameraComponent>();
+        FirstPersonCameraComponent*     pCamera               = getOwner()->getComponent<FirstPersonCameraComponent>();
         const ShooterGameModeComponent* pGameMode             = findGameMode<ShooterGameModeComponent>();
         const bool                      bMissingCameraContext = pCamera == nullptr || pGameMode == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingCameraContext )
@@ -398,8 +398,8 @@ namespace sw
     void ShooterPlayerComponent::stepNetCommand( GameObjectManager& manager, const ControlIntent& intent, StepSeconds commandStep, uint32 commandTick )
     {
         const float32                   step      = commandStep.count();
-        FirstPersonCameraComponent*     pCamera   = findSiblingComponent<FirstPersonCameraComponent>();
-        const PawnComponent*            pPawn     = findSiblingComponent<PawnComponent>();
+        FirstPersonCameraComponent*     pCamera   = getOwner()->getComponent<FirstPersonCameraComponent>();
+        const PawnComponent*            pPawn     = getOwner()->getComponent<PawnComponent>();
         const ShooterGameModeComponent* pGameMode = findGameMode<ShooterGameModeComponent>();
         advanceWeapons( commandStep );
         const bool bIdle = pCamera == nullptr || pPawn == nullptr || pGameMode == nullptr || isAlive() == false || isServerDown();
@@ -551,7 +551,7 @@ namespace sw
 
     ShooterBodyMovementComponent* ShooterPlayerComponent::findMovement() const
     {
-        return findSiblingComponent<ShooterBodyMovementComponent>();
+        return getOwner()->getComponent<ShooterBodyMovementComponent>();
     }
 
     hashed_string ShooterPlayerComponent::getWeaponItem( int32 weaponIndex ) const
@@ -1148,7 +1148,7 @@ namespace sw
         {
             weapon.addReserveAmmo( weapon.getDef()._maxReserveAmmo );
         }
-        FirstPersonCameraComponent* pCamera = findSiblingComponent<FirstPersonCameraComponent>();
+        FirstPersonCameraComponent* pCamera = getOwner()->getComponent<FirstPersonCameraComponent>();
         if ( pCamera != nullptr )
         {
             pCamera->setAngles( 0.0f, 0.0f );

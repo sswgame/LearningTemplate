@@ -110,7 +110,7 @@ namespace sw
         if ( _bNetDriven == SW_TRUE )
             return;
         GameObject*          pOwner = getOwner();
-        const PawnComponent* pPawn  = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn  = getOwner()->getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
         MountMoveState state;
@@ -183,7 +183,7 @@ namespace sw
 
     void MountMovementComponent::applyAnimatorParameters( float32 turn ) const
     {
-        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         if ( _gaitParameter.empty() == false )
@@ -200,7 +200,7 @@ namespace sw
     bool MountMovementComponent::setNetDriven( bool bNetDriven )
     {
         const SceneComponent* pRoot           = findOwnerScene();
-        const bool            bNetUnsupported = bNetDriven && ( pRoot == nullptr || _bUseRootMotion || findSiblingComponent<CharacterControllerComponent>() != nullptr );
+        const bool            bNetUnsupported = bNetDriven && ( pRoot == nullptr || _bUseRootMotion || getOwner()->getComponent<CharacterControllerComponent>() != nullptr );
         if ( bNetUnsupported )
         {
             SW_LOG_ERROR_ID( "MountMovement.NotPredictable", "Mount '%#' cannot be driven by the network tick - it needs a root and no character controller or root motion",

@@ -102,7 +102,7 @@ namespace sw
             return false;
         for ( const WesternHorseComponent* pHorse : pHorseManager->getComponentRegistry().getAll<WesternHorseComponent>() )
         {
-            const PawnComponent* pHorsePawn = pHorse->findSiblingComponent<PawnComponent>();
+            const PawnComponent* pHorsePawn = pHorse->getOwner()->getComponent<PawnComponent>();
             if ( pHorsePawn == nullptr || pHorsePawn->findButton( _careButton ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "WesternGameMode.HorsePawnNoCare", "[Western] 말 '%#' 의 폰에 돌봄 버튼 '%#' 이 없다 - 판을 열 수 없다", pHorse->getOwner()->getName().c_str(), _careButton.c_str() );
@@ -224,12 +224,12 @@ namespace sw
     {
         const PawnComponent*  pRiderPawn = findPlayerPawn();
         VehicleSeatComponent* pSeat      = pRiderPawn != nullptr ? VehicleSeatComponent::findSeatOf( *pRiderPawn ) : nullptr;
-        return pSeat != nullptr && pSeat->isDriverSeat() ? pSeat->findSiblingComponent<WesternHorseComponent>() : nullptr;
+        return pSeat != nullptr && pSeat->isDriverSeat() ? pSeat->getOwner()->getComponent<WesternHorseComponent>() : nullptr;
     }
 
     const PawnComponent* WesternGameModeComponent::findControlledPawn( const WesternHorseComponent* pMount ) const
     {
-        const PawnComponent* pHorsePawn = pMount != nullptr ? pMount->findSiblingComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pHorsePawn = pMount != nullptr ? pMount->getOwner()->getComponent<PawnComponent>() : nullptr;
         return pHorsePawn != nullptr ? pHorsePawn : findPlayerPawn();
     }
 

@@ -34,7 +34,7 @@ namespace sw
              */
             [[nodiscard]] static bool describeForSequenceDebugger( const SequencePlayerComponent& player, string& outText )
             {
-                const CinematicCameraComponent* pCinematic = player.findSiblingComponent<CinematicCameraComponent>();
+                const CinematicCameraComponent* pCinematic = player.getOwner()->getComponent<CinematicCameraComponent>();
                 const GameObjectManager*        pManager   = player.findManager();
                 if ( pCinematic == nullptr || pManager == nullptr )
                     return false;
@@ -65,7 +65,7 @@ namespace sw
     void CinematicCameraComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        SequencePlayerComponent* pPlayer = findSiblingComponent<SequencePlayerComponent>();
+        SequencePlayerComponent* pPlayer = getOwner()->getComponent<SequencePlayerComponent>();
         if ( pPlayer == nullptr )
         {
             SW_LOG_WARNING_ID( "CinematicCamera.CinematicCameraNoSequencePlayerComponent", "Cinematic camera on '%#' has no SequencePlayerComponent next to it - it hears nothing",

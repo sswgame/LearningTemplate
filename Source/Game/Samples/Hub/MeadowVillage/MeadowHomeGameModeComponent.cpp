@@ -104,7 +104,7 @@ namespace sw
 
     HousingPlotComponent* MeadowHomeGameModeComponent::findPlot() const
     {
-        return findSiblingComponent<HousingPlotComponent>();
+        return getOwner()->getComponent<HousingPlotComponent>();
     }
 
     bool MeadowHomeGameModeComponent::startGame()

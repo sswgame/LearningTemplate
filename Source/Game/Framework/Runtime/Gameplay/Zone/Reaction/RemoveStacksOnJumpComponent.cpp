@@ -32,8 +32,8 @@ namespace sw
 
     void RemoveStacksOnJumpComponent::updateRemoveStacksOnJump()
     {
-        const CharacterControllerComponent* const pController = findSiblingComponent<CharacterControllerComponent>();
-        AbilitySystemComponent* const             pAbility    = findSiblingComponent<AbilitySystemComponent>();
+        const CharacterControllerComponent* const pController = getOwner()->getComponent<CharacterControllerComponent>();
+        AbilitySystemComponent* const             pAbility    = getOwner()->getComponent<AbilitySystemComponent>();
         if ( pController == nullptr || pAbility == nullptr )
             return;
         const bool bGrounded = pController->isGrounded();

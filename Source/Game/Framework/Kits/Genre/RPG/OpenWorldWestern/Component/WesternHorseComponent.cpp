@@ -127,7 +127,7 @@ namespace sw
 
     void WesternHorseComponent::ride( WesternHorse& horse, float32 deltaTime )
     {
-        MountMovementComponent* pMovement = findSiblingComponent<MountMovementComponent>();
+        MountMovementComponent* pMovement = getOwner()->getComponent<MountMovementComponent>();
         if ( pMovement == nullptr )
             return;
         horse.setRidden( pollRidden() );

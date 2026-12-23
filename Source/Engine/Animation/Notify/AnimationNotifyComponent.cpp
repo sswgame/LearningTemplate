@@ -123,7 +123,7 @@ namespace sw
     void AnimationNotifyComponent::registerFootBones()
     {
         _boneRequirement.reset();
-        SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pUnit = getOwner()->getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
         vector<hashed_string> listBone;
@@ -136,7 +136,7 @@ namespace sw
 
     void AnimationNotifyComponent::validateBonesForHitDetection() const
     {
-        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
+        const SkeletalMeshComponent* pUnit = getOwner()->getComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
         for ( const AnimationNotifyEntry& entry : _table->getEntries() )
@@ -165,14 +165,14 @@ namespace sw
 
     void AnimationNotifyComponent::linkToAnimator()
     {
-        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
         {
             pAnimator->setNotifyListener( &_binding );
             _animator = pAnimator->getHandle();
             return;
         }
-        SpriteAnimatorComponent* pSprite = findSiblingComponent<SpriteAnimatorComponent>();
+        SpriteAnimatorComponent* pSprite = getOwner()->getComponent<SpriteAnimatorComponent>();
         if ( pSprite != nullptr )
         {
             pSprite->setNotifyListener( &_binding );
@@ -420,7 +420,7 @@ namespace sw
 
     bool AnimationNotifyComponent::is2D() const
     {
-        return getOwner() != nullptr && findSiblingComponent<SkeletalMeshComponent>() == nullptr;
+        return getOwner() != nullptr && getOwner()->getComponent<SkeletalMeshComponent>() == nullptr;
     }
 
     bool AnimationNotifyComponent::findSocketWorldTransform( const hashed_string& socketName, float4x4& outWorldTransform ) const

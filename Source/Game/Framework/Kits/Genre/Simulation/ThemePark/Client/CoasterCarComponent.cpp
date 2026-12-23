@@ -28,7 +28,7 @@ namespace sw
     void CoasterCarComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh              = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh              = getOwner()->getComponent<MeshComponent>();
         const bool     bMissingCarContext = pMesh == nullptr || _carIndex < 0;
         if ( bMissingCarContext )
             return;

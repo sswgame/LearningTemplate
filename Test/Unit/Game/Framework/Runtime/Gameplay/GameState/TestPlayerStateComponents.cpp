@@ -168,7 +168,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, NoBagMeansNoInventoryComponent )
     GameObject*       pController = manager.createGameObject( hashed_string( "Controller" ) );
     WalletComponent*  pWallet     = pController->addComponent<WalletComponent>();
     SW_REQUIRE_NOT_NULL( pWallet );
-    SW_EXPECT_NULL( pWallet->findSiblingComponent<InventoryComponent>() );
+    SW_EXPECT_NULL( pWallet->getOwner()->getComponent<InventoryComponent>() );
     SW_EXPECT_NULL( IItemCollector::findForTarget( *pController ) );
 
     InventoryComponent* pBag = pController->addComponent<InventoryComponent>();

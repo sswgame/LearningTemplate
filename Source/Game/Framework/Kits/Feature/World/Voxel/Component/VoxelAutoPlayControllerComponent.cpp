@@ -47,7 +47,7 @@ namespace sw
         using Internal                           = VoxelAutoPlayControllerComponentInternal;
         Blackboard&                   blackboard = getBlackboard();
         const GameObjectManager*      pManager   = pawn.findManager();
-        const VoxelPlayerComponent*   pPlayer    = pawn.findSiblingComponent<VoxelPlayerComponent>();
+        const VoxelPlayerComponent*   pPlayer    = pawn.getOwner()->getComponent<VoxelPlayerComponent>();
         const VoxelGameModeComponent* pGameMode =
             pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<VoxelGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
         const bool bPlaying = pGameMode != nullptr && pGameMode->isStarted() && context._deltaTime.count() > 0.0f;

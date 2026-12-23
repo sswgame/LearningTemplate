@@ -60,7 +60,7 @@ namespace sw
     {
         Blackboard&                   blackboard     = getBlackboard();
         const GameObject*             pOwner         = pawn.getOwner();
-        const AbilitySystemComponent* pAbilitySystem = pawn.findSiblingComponent<AbilitySystemComponent>();
+        const AbilitySystemComponent* pAbilitySystem = pawn.getOwner()->getComponent<AbilitySystemComponent>();
         const ArenaGameModeComponent* pGameMode      = ArenaGameModeComponent::findForUnit( pawn );
         const bool                    bMissingBattleContext =
             pAbilitySystem == nullptr || pGameMode == nullptr || ArenaEnemyAIComponent::writeTargetSense( blackboard, *pGameMode, pOwner->getHandle() ) == false;

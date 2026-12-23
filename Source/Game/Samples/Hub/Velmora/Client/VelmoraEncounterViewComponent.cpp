@@ -105,7 +105,7 @@ namespace sw
         if ( encounter.isFighting() )
         {
             _roomLook.showSpheres( encounter.getRoom(), _sphereViews, manager, _spherePrefab );
-            const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? findSiblingComponent<AdventureGameModeComponent>() : nullptr;
+            const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? getOwner()->getComponent<AdventureGameModeComponent>() : nullptr;
             if ( pDirector != nullptr )
             {
                 (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( pDirector->getPlayerPosition(), _invulnerableHeight ), float3{ _invulnerableRadius * 2.0f }, 0.0f,

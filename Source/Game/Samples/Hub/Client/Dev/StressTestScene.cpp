@@ -1275,7 +1275,7 @@ namespace sw
         for ( size_t index = 0; index < _listBenchExtra.size(); ++index )
         {
             Component*                    pComponent  = pObjects->resolveComponent( _listBenchExtra[index] );
-            CharacterAppearanceComponent* pAppearance = pComponent != nullptr ? pComponent->findSiblingComponent<CharacterAppearanceComponent>() : nullptr;
+            CharacterAppearanceComponent* pAppearance = pComponent != nullptr ? pComponent->getOwner()->getComponent<CharacterAppearanceComponent>() : nullptr;
             if ( pAppearance == nullptr )
                 continue; // 라이트 · 바닥 · 외형 없는 프리팹
             const uint32 seed = static_cast<uint32>( ( index + round ) % kAppearanceChurnSeeds );

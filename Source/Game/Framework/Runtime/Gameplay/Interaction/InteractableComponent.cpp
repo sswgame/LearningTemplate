@@ -256,7 +256,7 @@ namespace sw
 
     InteractableComponent* InteractableComponent::findOnOwner( const Component& component )
     {
-        return component.findSiblingComponent<InteractableComponent>();
+        return component.getOwner()->getComponent<InteractableComponent>();
     }
 
     void InteractableComponent::completeInteraction( const GameObject& interactor )

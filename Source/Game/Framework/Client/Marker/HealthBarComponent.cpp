@@ -73,7 +73,7 @@ namespace sw
         _bSpawnVisible     = _bVisible;
 
         // 막대 위젯을 화면 마커에 넣는다(마커가 아직 UI 시스템에 묶이지 않았으면 묶일 때 붙는다). 끝날 때는 마커가 위젯을 지운다 — 다시 시작하면 다시 짓는다.
-        WidgetComponent* pWidget            = findSiblingComponent<WidgetComponent>();
+        WidgetComponent* pWidget            = getOwner()->getComponent<WidgetComponent>();
         const bool       bWarnMissingWidget = pWidget == nullptr && pOwner != nullptr && _bWarnedNoWidgetComponent == false;
         if ( pWidget != nullptr && pWidget->getContent() == nullptr )
         {
@@ -193,7 +193,7 @@ namespace sw
 
     ProgressBarWidget* HealthBarComponent::findBar( uint32 index ) const
     {
-        const WidgetComponent* pWidget = findSiblingComponent<WidgetComponent>();
+        const WidgetComponent* pWidget = getOwner()->getComponent<WidgetComponent>();
         const PanelWidget*     pPanel  = pWidget != nullptr ? castTo<PanelWidget>( pWidget->getContent() ) : nullptr;
         if ( pPanel == nullptr || index >= pPanel->getChildCount() )
             return nullptr;
@@ -211,7 +211,7 @@ namespace sw
 
     void HealthBarComponent::refreshWidgets()
     {
-        WidgetComponent* pWidget = findSiblingComponent<WidgetComponent>();
+        WidgetComponent* pWidget = getOwner()->getComponent<WidgetComponent>();
         if ( pWidget == nullptr )
             return;
         pWidget->setHidden( ( _bVisible && isActiveInHierarchy() ) == false );

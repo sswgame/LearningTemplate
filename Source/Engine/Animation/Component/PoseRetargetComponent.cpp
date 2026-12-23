@@ -125,7 +125,7 @@ namespace sw
 
     void PoseRetargetComponent::linkToUnit()
     {
-        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner()->getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseRetargetComponent::isAnimationActive, &PoseRetargetComponent::getPoseAccess, &PoseRetargetComponent::runAnimationPhase>()
                 .withFinish<&PoseRetargetComponent::finishAnimationFrame>()

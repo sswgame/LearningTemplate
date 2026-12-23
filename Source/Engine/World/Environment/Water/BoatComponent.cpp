@@ -109,7 +109,7 @@ namespace sw
         if ( isSimulated() == false )
             return;
         IPhysicsScene3D*          pScene   = physics.findScene3D();
-        const RigidBodyComponent* pRigid   = findSiblingComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pRigid   = getOwner()->getComponent<RigidBodyComponent>();
         const GameObjectManager*  pManager = findManager();
         PhysicsBodyHandle         body{};
         float3                    bodyPosition{};
@@ -130,7 +130,7 @@ namespace sw
         recordTilt( _state._roll, _state._pitch, context.getFixedDeltaTime() );
 
         // 잠긴 비율은 같은 오브젝트의 폰툰이 정한다(뜨기의 정본). 물 밖이면 키 · 노 · 저항이 없다.
-        const BuoyancyComponent* pFloat       = findSiblingComponent<BuoyancyComponent>();
+        const BuoyancyComponent* pFloat       = getOwner()->getComponent<BuoyancyComponent>();
         const size_t             pontoonCount = pFloat != nullptr ? pFloat->getPontoons().size() : 0;
         if ( pontoonCount == 0 )
         {

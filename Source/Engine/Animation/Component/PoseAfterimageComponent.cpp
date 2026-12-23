@@ -149,7 +149,7 @@ namespace sw
 
     SkeletalMeshComponent* PoseAfterimageComponent::findSourceMesh() const
     {
-        return findSiblingComponent<SkeletalMeshComponent>();
+        return getOwner()->getComponent<SkeletalMeshComponent>();
     }
 
     void PoseAfterimageComponent::capture()

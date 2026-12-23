@@ -151,7 +151,7 @@ namespace sw
 
     optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
     {
-        const PawnComponent* const pPawn = name.empty() == false ? component.findSiblingComponent<PawnComponent>() : nullptr;
+        const PawnComponent* const pPawn = name.empty() == false ? component.getOwner()->getComponent<PawnComponent>() : nullptr;
         if ( pPawn == nullptr )
             return nullopt;
         const optional<int32> button = pPawn->findButton( name );

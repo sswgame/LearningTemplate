@@ -59,7 +59,7 @@ namespace sw
     void FlickerLightComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const LightComponent* pLight = findSiblingComponent<LightComponent>();
+        const LightComponent* pLight = getOwner()->getComponent<LightComponent>();
         if ( pLight != nullptr )
             _baseIntensity = pLight->getIntensity();
     }
@@ -82,12 +82,12 @@ namespace sw
         const float32 scale = computeScaleAtStep( _step );
         if ( scale == _appliedScale ) // 글자가 같은 동안은 형제 조회도 하지 않는다
             return;
-        if ( findSiblingComponent<LightComponent>() == nullptr )
+        if ( getOwner()->getComponent<LightComponent>() == nullptr )
             return;
         _appliedScale = scale;
         context.deferPostTickOnComponent( *this, []( FlickerLightComponent& flicker )
         {
-            LightComponent* pResolved = flicker.findSiblingComponent<LightComponent>();
+            LightComponent* pResolved = flicker.getOwner()->getComponent<LightComponent>();
             if ( pResolved != nullptr )
                 pResolved->setIntensity( flicker._baseIntensity * flicker._appliedScale );
         } );

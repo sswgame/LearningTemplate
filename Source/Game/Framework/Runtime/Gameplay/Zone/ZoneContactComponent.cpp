@@ -130,7 +130,7 @@ namespace sw
 
     float32 ZoneContactComponent::computeBodyHeight() const
     {
-        const CharacterControllerComponent* const pController = findSiblingComponent<CharacterControllerComponent>();
+        const CharacterControllerComponent* const pController = getOwner()->getComponent<CharacterControllerComponent>();
         return pController != nullptr ? pController->getScaledCapsuleHeight() : _bodyHeight;
     }
 

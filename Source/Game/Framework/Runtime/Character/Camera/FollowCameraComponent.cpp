@@ -77,7 +77,7 @@ namespace sw
 
     void FollowCameraComponent::applyToCamera( const float3& focus )
     {
-        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner()->getComponent<CameraComponent>();
         const float32    length  = _offset.getLength();
         if ( pCamera == nullptr || length <= MathUtil::kEpsilon )
             return;

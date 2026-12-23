@@ -140,7 +140,7 @@ namespace sw
             releasePhysics( physics );
         (void)consumeTeleport(); // 지형은 오너의 순간이동이 아니라 다시 읽기(세대)로 옮겨 간다
 
-        const TerrainComponent* pTerrain = findSiblingComponent<TerrainComponent>();
+        const TerrainComponent* pTerrain = getOwner()->getComponent<TerrainComponent>();
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
         {
             releasePhysics( physics );
@@ -225,7 +225,7 @@ namespace sw
 
     void TerrainColliderComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
     {
-        const TerrainComponent* pTerrain = findSiblingComponent<TerrainComponent>();
+        const TerrainComponent* pTerrain = getOwner()->getComponent<TerrainComponent>();
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
             return;
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();

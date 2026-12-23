@@ -177,7 +177,7 @@ namespace sw
         if ( pOwner == nullptr || _interactButton.empty() )
             return;
         _interactIndex = PawnComponent::findOwnerButton( *this, _interactButton ); // 폰에 없는 버튼 이름은 거기서 알린다
-        if ( findSiblingComponent<PawnComponent>() == nullptr )
+        if ( getOwner()->getComponent<PawnComponent>() == nullptr )
             SW_LOG_ERROR_ID( "Interactor.ButtonNotOnPawn", "Interactor '%#' reads the intent button '%#' but has no pawn - it never interacts", pOwner->getName().c_str(), _interactButton.c_str() );
     }
 
@@ -350,8 +350,8 @@ namespace sw
         _bPairedStartPending                       = SW_FALSE;
         GameObject*                pOwner          = getOwner();
         InteractableComponent*     pTarget         = manager.resolveComponent( target );
-        SkeletalAnimatorComponent* pAnimator       = findSiblingComponent<SkeletalAnimatorComponent>();
-        SkeletalAnimatorComponent* pTargetAnimator = pTarget != nullptr ? pTarget->findSiblingComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator       = getOwner()->getComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pTargetAnimator = pTarget != nullptr ? pTarget->getOwner()->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator == nullptr || pTargetAnimator == nullptr )
         {
             SW_LOG_ERROR_ID( "Interaction.InteractionPairedAnimationNeeds", "'%#': interaction paired animation needs a SkeletalAnimatorComponent on the interactor and the interactable", getOwnerName().c_str() );

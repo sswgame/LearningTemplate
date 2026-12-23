@@ -185,7 +185,7 @@ namespace sw
     void PixelPerfectCameraComponent::onEndPlay()
     {
         publishSnapUnit( 0.0f );
-        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner()->getComponent<CameraComponent>();
         if ( pCamera != nullptr )
         {
             pCamera->setViewOffset( float3{ 0.0f, 0.0f, 0.0f } );
@@ -262,7 +262,7 @@ namespace sw
     PixelPerfectLayout PixelPerfectCameraComponent::applyToCamera( uint32 viewportWidth, uint32 viewportHeight )
     {
         _layout                  = computeLayout( _referenceResolution, _pixelsPerUnit, viewportWidth, viewportHeight, _bCropX, _bCropY );
-        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner()->getComponent<CameraComponent>();
         if ( pCamera == nullptr )
             return _layout;
 

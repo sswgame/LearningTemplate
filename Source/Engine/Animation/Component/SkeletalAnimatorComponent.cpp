@@ -720,7 +720,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::linkToUnit()
     {
-        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner()->getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&SkeletalAnimatorComponent::isAnimationActive, &SkeletalAnimatorComponent::getPoseAccess, &SkeletalAnimatorComponent::runAnimationPhase>()
                 .withAssetsReady<&SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
@@ -1333,7 +1333,7 @@ namespace sw
         if ( bMoves )
         {
             CharacterControllerComponent* pController =
-                _bRootMotionThroughController == SW_TRUE ? skeletalMesh.findSiblingComponent<CharacterControllerComponent>() : nullptr;
+                _bRootMotionThroughController == SW_TRUE ? skeletalMesh.getOwner()->getComponent<CharacterControllerComponent>() : nullptr;
             if ( pController != nullptr && pController->hasBegunPlay() )
                 pController->addRootMotionDisplacement( frame._worldTranslation );
             else

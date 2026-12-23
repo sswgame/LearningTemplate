@@ -64,7 +64,7 @@ namespace sw
     void VehicleExitComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const PawnComponent* pPawn        = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn        = getOwner()->getComponent<PawnComponent>();
         const bool           bNoExitInput = pPawn == nullptr || pPawn->wasButtonTriggered( _exitIndex ) == false;
         if ( bNoExitInput )
             return;

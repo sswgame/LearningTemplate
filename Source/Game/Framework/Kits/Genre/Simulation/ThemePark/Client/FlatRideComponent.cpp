@@ -32,7 +32,7 @@ namespace sw
         Component::onTick( context );
         if ( _spin == 0.0f )
             return;
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();

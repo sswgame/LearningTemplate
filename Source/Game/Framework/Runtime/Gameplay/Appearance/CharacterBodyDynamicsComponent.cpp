@@ -166,7 +166,7 @@ namespace sw
             if ( manual._trigger == trigger && manual._remaining.isActive() )
                 strength = MathUtil::max( strength, manual._strength );
         }
-        const SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        const SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
             strength = MathUtil::max( strength, pAnimator->getCurveValue( trigger ) );
         // 세기는 0..1 이다(데이터의 비율은 "방아쇠 1 에서 초당 줄기 수"). 자르지 않으면 개발 명령 `triggerFluid` 의 큰 값 · 무한이 줄기 쌓기를
@@ -243,7 +243,7 @@ namespace sw
         const float32 seconds                     = _pendingSeconds;
         _pendingSeconds                           = 0.0f;
         GameObject*                   pOwner      = getOwner();
-        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
+        CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
         if ( pAppearance == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.NoAppearance", "'%#' has a CharacterBodyDynamicsComponent without a CharacterAppearanceComponent - the body profile does nothing",
@@ -334,7 +334,7 @@ namespace sw
         const float32       emotion      = pupil._emotionCurve.empty() ? 0.0f : computeTriggerStrength( pupil._emotionCurve );
         const float32       target       = MathUtil::saturate( pupil.computeTargetSize( _eyeLuminance ) + emotion * pupil._emotionScale );
         _pupilSize                       = pupil.advance( _pupilSize, target, seconds );
-        SkeletalMeshComponent* pBody     = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pBody     = getOwner()->getComponent<SkeletalMeshComponent>();
         MaterialInstance*      pInstance = pBody != nullptr ? CharacterSurfaceBinding::getOrCreateMaterialInstance( *pBody ) : nullptr;
         if ( pInstance != nullptr )
             pInstance->setScalarParameter( pupil._parameter, _pupilSize ); // 눈 셰이딩 기능(머티리얼 작업)이 같은 이름을 읽는다
@@ -491,7 +491,7 @@ namespace sw
 
     float32 CharacterBodyDynamicsComponent::computeJiggleDisplacement() const
     {
-        const PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
+        const PoseModifierComponent* pModifier = getOwner()->getComponent<PoseModifierComponent>();
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return 0.0f;
         float32            largest  = 0.0f;
@@ -513,7 +513,7 @@ namespace sw
 
     float32 CharacterBodyDynamicsComponent::computeFluidWetness() const
     {
-        const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
+        const CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
         const AppearanceDatabase*           pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
         if ( pDatabase == nullptr || pAppearance->hasSurfaceState() == false )
             return 0.0f;

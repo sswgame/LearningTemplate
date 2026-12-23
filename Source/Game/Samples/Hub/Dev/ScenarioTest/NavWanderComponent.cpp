@@ -86,7 +86,7 @@ namespace sw
     void NavWanderComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        NavMeshAgentComponent* pAgent = findSiblingComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent = getOwner()->getComponent<NavMeshAgentComponent>();
         if ( pAgent == nullptr || _asyncPathTest.hasNavigation() == false )
             return;
         NavPath path;

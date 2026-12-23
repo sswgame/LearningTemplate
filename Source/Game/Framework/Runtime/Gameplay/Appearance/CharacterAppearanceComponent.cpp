@@ -511,7 +511,7 @@ namespace sw
         unregisterSocketTask();
         clearSurfaceState(); // 상태 값은 다음 시작에 다시 만든다
         {
-            SkeletalMeshComponent* pBody = findSiblingComponent<SkeletalMeshComponent>();
+            SkeletalMeshComponent* pBody = getOwner()->getComponent<SkeletalMeshComponent>();
             _skinBake.release( pBody != nullptr ? pBody->getMaterialInstance().get() : nullptr ); // 구운 결과 · 번짐 텍스처를 놓는다(다음 시작에 다시 굽는다)
         }
         // 끝날 때 붙은 부품은 이미 이 오브젝트의 자식으로 함께 지울 예정이다 — 풀에 넣을 수 없다(넣으려면 `destroyOwnerStowingParts` 로 지운다).
@@ -1087,7 +1087,7 @@ namespace sw
         _bPartsStripped                 = SW_FALSE;
         GameObject*            pOwner   = getOwner();
         GameObjectManager*     pManager = findMutableManager();
-        SkeletalMeshComponent* pBody    = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pBody    = getOwner()->getComponent<SkeletalMeshComponent>();
         // 미리보기 입히기는 창이 준 데이터만, 아니면 게임 서비스만 본다(`previewSelection`) — 한쪽이 없다고 다른 쪽으로 물러서지 않는다.
         const AppearanceDatabase* pDatabase = findDatabase();
         if ( pManager == nullptr || pBody == nullptr )
@@ -1539,7 +1539,7 @@ namespace sw
 
     void CharacterAppearanceComponent::linkRigUnits( GameObjectManager& manager )
     {
-        PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
+        PoseModifierComponent* pModifier = getOwner()->getComponent<PoseModifierComponent>();
         if ( pModifier == nullptr )
             return;
         vector<hashed_string>        listBound;
@@ -1568,7 +1568,7 @@ namespace sw
 
     void CharacterAppearanceComponent::unlinkRigUnits()
     {
-        PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
+        PoseModifierComponent* pModifier = getOwner()->getComponent<PoseModifierComponent>();
         if ( pModifier != nullptr )
         {
             for ( const hashed_string& slot : _listRigUnit )
@@ -1700,7 +1700,7 @@ namespace sw
             };
             if ( static_cast<int32>( partIndex ) == _bodyPart )
             {
-                SkeletalMeshComponent* pBody = findSiblingComponent<SkeletalMeshComponent>();
+                SkeletalMeshComponent* pBody = getOwner()->getComponent<SkeletalMeshComponent>();
                 if ( pBody != nullptr )
                     applyToMesh( *pBody, hashed_string{} );
                 continue;
@@ -1718,7 +1718,7 @@ namespace sw
     void CharacterAppearanceComponent::applySkinLayers()
     {
         GameObject*            pOwner = getOwner();
-        SkeletalMeshComponent* pBody  = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pBody  = getOwner()->getComponent<SkeletalMeshComponent>();
         if ( pBody == nullptr )
             return;
         const vector<ResolvedSkinLayer>& listLayer = _state.getResolved()._listSkinLayer;
@@ -2178,7 +2178,7 @@ namespace sw
     SkeletalMeshComponent* CharacterAppearanceComponent::findSkinnedUnit( GameObjectManager& manager, uint32 partIndex ) const
     {
         if ( static_cast<int32>( partIndex ) == _bodyPart )
-            return findSiblingComponent<SkeletalMeshComponent>();
+            return getOwner()->getComponent<SkeletalMeshComponent>();
         for ( const SpawnedPart& spawned : _listSpawnedPart )
         {
             if ( spawned._partIndex != partIndex || spawned._bSocketPart == SW_TRUE )

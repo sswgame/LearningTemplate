@@ -23,7 +23,7 @@ namespace sw
     {
         Component::onBeginPlay();
         const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn  = getOwner()->getComponent<PawnComponent>();
         if ( pPawn == nullptr || pOwner->getComponent<SkeletalAnimatorComponent>() == nullptr )
         {
             SW_LOG_ERROR_ID( "Emote.NoPawnOrAnimator", "Emotes of '%#' need a PawnComponent and a SkeletalAnimatorComponent on the same object", getOwnerName().c_str() );

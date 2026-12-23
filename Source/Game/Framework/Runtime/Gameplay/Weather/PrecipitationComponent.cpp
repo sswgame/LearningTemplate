@@ -57,7 +57,7 @@ namespace sw
     void PrecipitationComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        VFXComponent* pEffect = findSiblingComponent<VFXComponent>();
+        VFXComponent* pEffect = getOwner()->getComponent<VFXComponent>();
         if ( pEffect == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "Precipitation.NoEffect", "'%#' has a PrecipitationComponent without a VFXComponent - nothing falls", getOwnerName().c_str() );

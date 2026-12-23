@@ -168,7 +168,7 @@ namespace sw
         const hashed_string ownerName = pAnimator->getOwnerName();
         if ( roleDef._skeletonPath.empty() == false )
         {
-            const SkeletalMeshComponent* pMesh         = pAnimator->findSiblingComponent<SkeletalMeshComponent>();
+            const SkeletalMeshComponent* pMesh         = pAnimator->getOwner()->getComponent<SkeletalMeshComponent>();
             const bool                   bSameSkeleton = pMesh != nullptr && roleDef._skeletonPath == pMesh->getSkeletonPath();
             if ( bSameSkeleton == false )
             {
@@ -193,7 +193,7 @@ namespace sw
         }
         if ( roleDef._align == PairedAnimationAlign::Warp )
         {
-            if ( pAnimator->findSiblingComponent<MotionWarpingComponent>() == nullptr )
+            if ( pAnimator->getOwner()->getComponent<MotionWarpingComponent>() == nullptr )
             {
                 SW_LOG_ERROR_ID( "PairedAnimation.RoleAlignsWarpBut", "'%#': role '%#' aligns by warp but has no MotionWarpingComponent", ownerName.c_str(), roleDef._name.c_str() );
                 return PairedAnimationStartResult::WarpingUnavailable;
@@ -387,7 +387,7 @@ namespace sw
     void PairedAnimationSession::startRolePlayback( SkeletalAnimatorComponent& animator, uint32 roleIndex, Duration blendSeconds )
     {
         // 모든 역할이 같은 속도로 흘러야 앵커 시각에서 역할 시각을 정확히 안다. 끝나면 되돌린다. 속도를 매 프레임 쓰는 보폭 보정은 그동안 쥐어 둔다.
-        LocomotionWarpingComponent* pLocomotion = animator.findSiblingComponent<LocomotionWarpingComponent>();
+        LocomotionWarpingComponent* pLocomotion = animator.getOwner()->getComponent<LocomotionWarpingComponent>();
         if ( pLocomotion != nullptr )
             pLocomotion->setPlayRateHeld( true );
         RoleState& role        = _listRole[roleIndex];
@@ -418,7 +418,7 @@ namespace sw
             return;
         }
         // Warp — 창은 클립 시각 0 부터 `warpEnd` 까지다. 창 끝 프레임에 비율 1 이 되어 목표에 닿는다(`MotionWarpingComponent`).
-        MotionWarpingComponent* pWarping = &::sw::internal::requireNonNull( pAnimator->findSiblingComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
+        MotionWarpingComponent* pWarping = &::sw::internal::requireNonNull( pAnimator->getOwner()->getComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
         pWarping->setWarpTarget( getWarpTargetName(), target, targetYaw );
         MotionWarpWindow window{};
         window._target       = getWarpTargetName();
@@ -433,7 +433,7 @@ namespace sw
     void PairedAnimationSession::refreshWarpTarget( GameObjectManager& manager, uint32 roleIndex )
     {
         const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, _listRole[roleIndex] );
-        MotionWarpingComponent*          pWarping  = pAnimator != nullptr ? pAnimator->findSiblingComponent<MotionWarpingComponent>() : nullptr;
+        MotionWarpingComponent*          pWarping  = pAnimator != nullptr ? pAnimator->getOwner()->getComponent<MotionWarpingComponent>() : nullptr;
         float3                           target{};
         float32                          targetYaw = 0.0f;
         if ( pWarping != nullptr && tryComputeAlignTarget( manager, _def->getRoles()[roleIndex], target, targetYaw ) )
@@ -447,7 +447,7 @@ namespace sw
             return;
         role._bWarpOpen                            = false;
         const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, role );
-        MotionWarpingComponent*          pWarping  = pAnimator != nullptr ? pAnimator->findSiblingComponent<MotionWarpingComponent>() : nullptr;
+        MotionWarpingComponent*          pWarping  = pAnimator != nullptr ? pAnimator->getOwner()->getComponent<MotionWarpingComponent>() : nullptr;
         if ( pWarping == nullptr )
             return;
         const MotionWarpTarget* pTarget = pWarping->findWarpTarget( getWarpTargetName() );
@@ -477,7 +477,7 @@ namespace sw
         SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, role );
         if ( pAnimator == nullptr )
             return;
-        LocomotionWarpingComponent* pLocomotion = pAnimator->findSiblingComponent<LocomotionWarpingComponent>();
+        LocomotionWarpingComponent* pLocomotion = pAnimator->getOwner()->getComponent<LocomotionWarpingComponent>();
         if ( pLocomotion != nullptr )
             pLocomotion->setPlayRateHeld( false );
         pAnimator->setPlayRate( role._previousPlayRate );

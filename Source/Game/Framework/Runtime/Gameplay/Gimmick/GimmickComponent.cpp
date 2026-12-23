@@ -68,7 +68,7 @@ namespace sw
             static const SplineComponent* findMoverSpline( const GameObject& target, const Component& self )
             {
                 const SplineComponent* pSpline = target.getComponent<SplineComponent>();
-                return pSpline != nullptr ? pSpline : self.findSiblingComponent<SplineComponent>();
+                return pSpline != nullptr ? pSpline : self.getOwner()->getComponent<SplineComponent>();
             }
 
             /** @brief 무버는 대상(없으면 회로 주인)의 스플라인에서 @p distance 위치로 옮깁니다. `faceForward` 면 진행 방향으로 돌립니다. */

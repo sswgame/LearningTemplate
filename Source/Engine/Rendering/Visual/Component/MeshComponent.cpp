@@ -55,7 +55,7 @@ namespace sw
         PrimitiveComponent::onBeginPlay();
         resolveRenderAssets();
         // 플레이 뒤에 붙은 메시(외형 조립 · 장비)도 실루엣을 받는다. 실루엣이 아직 시작 전이면 그쪽 시작이 모든 메시에 건다.
-        const OcclusionSilhouetteComponent* const pSilhouette = findSiblingComponent<OcclusionSilhouetteComponent>();
+        const OcclusionSilhouetteComponent* const pSilhouette = getOwner()->getComponent<OcclusionSilhouetteComponent>();
         if ( pSilhouette != nullptr && pSilhouette->hasBegunPlay() )
             setSilhouette( pSilhouette->makeHighlight() );
     }

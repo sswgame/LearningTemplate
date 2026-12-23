@@ -29,7 +29,7 @@ namespace sw
     void ParkGuestComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();

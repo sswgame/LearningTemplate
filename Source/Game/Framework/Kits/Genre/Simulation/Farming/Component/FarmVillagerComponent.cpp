@@ -30,7 +30,7 @@ namespace sw
     void FarmVillagerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const FarmVillageGameModeComponent* pGameMode         = findGameMode<FarmVillageGameModeComponent>();

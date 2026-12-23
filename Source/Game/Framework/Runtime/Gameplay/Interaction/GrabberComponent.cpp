@@ -84,8 +84,8 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         setHeld( _held ); // 복원 · 핫 리로드가 든 쥠은 쥐는 사건 없이 오므로 색인에 심는다
         if ( GameObject* const pHeld = pManager != nullptr ? pManager->resolveGameObject( _held ) : nullptr )
-            watchHeld( *pHeld );                                                                // 쥔 채 되살아났다
-        if ( _grabButton.empty() == false && findSiblingComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 `findOwnerButton` 이 알린다
+            watchHeld( *pHeld );                                                                    // 쥔 채 되살아났다
+        if ( _grabButton.empty() == false && getOwner()->getComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 `findOwnerButton` 이 알린다
         {
             SW_LOG_ERROR_ID( "GrabberComponent.GrabButtonNotOnPawn", "Grabber on '%#' listens to button '%#' but its object has no pawn - the button does nothing", getOwnerName().c_str(),
                              _grabButton.c_str() );
@@ -115,7 +115,7 @@ namespace sw
         }
         if ( _grabIndex.has_value() == false )
             return;
-        const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
+        const PawnComponent* pPawn    = getOwner()->getComponent<PawnComponent>();
         const bool           bNoPress = pPawn == nullptr || pPawn->wasButtonTriggered( _grabIndex ) == false;
         if ( bNoPress )
             return;

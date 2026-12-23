@@ -41,8 +41,8 @@ namespace sw
     {
         Component::onTick( context );
         GameObject*                     pOwner      = getOwner();
-        const PawnComponent*            pPawn       = findSiblingComponent<PawnComponent>();
-        CharacterController2DComponent* pController = findSiblingComponent<CharacterController2DComponent>();
+        const PawnComponent*            pPawn       = getOwner()->getComponent<PawnComponent>();
+        CharacterController2DComponent* pController = getOwner()->getComponent<CharacterController2DComponent>();
         if ( pPawn == nullptr || pController == nullptr )
             return;
         // 운동을 지우는 순간이동(리스폰 · 문)은 여기서 잇는 걷는 속도 · 매달림도 지운다 — 남기면 다음 틱에 옛 속도를 컨트롤러에 다시 넣어 미끄러져 나간다(3D 이동기와 같다).

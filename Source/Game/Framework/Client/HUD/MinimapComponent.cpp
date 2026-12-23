@@ -163,7 +163,7 @@ namespace sw
 
     CanvasPanel* MinimapComponent::findPanel() const
     {
-        const HUDControllerComponent* pHUD = findSiblingComponent<HUDControllerComponent>();
+        const HUDControllerComponent* pHUD = getOwner()->getComponent<HUDControllerComponent>();
         return pHUD != nullptr ? pHUD->findWidget<CanvasPanel>( _panelName ) : nullptr;
     }
 

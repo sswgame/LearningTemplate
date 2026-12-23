@@ -139,7 +139,7 @@ namespace sw
 
     void ElementStatusComponent::publishSignal()
     {
-        GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
+        GimmickTriggerComponent* pTrigger = getOwner()->getComponent<GimmickTriggerComponent>();
         if ( pTrigger != nullptr )
             pTrigger->setSignal( hasStatus( _signalStatus ) ? 1.0f : 0.0f );
     }

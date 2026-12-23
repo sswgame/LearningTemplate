@@ -369,7 +369,7 @@ namespace sw
         _boneRequirement.reset();
         _boundContentID.reset();
         GameObject*                              pOwner        = getOwner();
-        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner()->getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseModifierComponent::isAnimationActive, &PoseModifierComponent::getPoseAccess, &PoseModifierComponent::runAnimationPhase>()
                 .withPrepare<&PoseModifierComponent::prepareFrame>()
@@ -701,7 +701,7 @@ namespace sw
         if ( _instance.isInitialized() == false )
             return;
 
-        _pFrameAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        _pFrameAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
         _worldFromModel = skeletalMesh.getWorldMatrix();
         // 바깥 대상이 없는 리그(대부분)는 아래 반복이 역행렬을 읽지 않으므로 풀지 않는다.
         const float4x4           modelFromWorld = _listExternal.empty() ? float4x4::Identity : _worldFromModel.inverse();
@@ -752,7 +752,7 @@ namespace sw
         }
 
         // 재생 속도 매칭이 남긴 보폭을 리그에 넣는다(지난 프레임 마무리가 잰 값). 이 조절을 모르는 노드는 그대로라 `StrideWarping` 노드만 받는다.
-        const LocomotionWarpingComponent* pWarping = findSiblingComponent<LocomotionWarpingComponent>();
+        const LocomotionWarpingComponent* pWarping = getOwner()->getComponent<LocomotionWarpingComponent>();
         if ( pWarping != nullptr )
         {
             static const hashed_string kStrideScale( "stride_scale" );

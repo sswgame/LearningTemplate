@@ -379,7 +379,7 @@ namespace sw
     const ArenaGameModeComponent* ArenaGameModeComponent::findForUnit( const Component& unitPart )
     {
         const GameObjectManager*  pManager = unitPart.findManager();
-        const ArenaUnitComponent* pUnit    = unitPart.findSiblingComponent<ArenaUnitComponent>();
+        const ArenaUnitComponent* pUnit    = unitPart.getOwner()->getComponent<ArenaUnitComponent>();
         if ( pManager == nullptr || pUnit == nullptr )
             return nullptr;
         return resolve<ArenaGameModeComponent>( *pManager, pUnit->getGameMode() );

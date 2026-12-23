@@ -189,7 +189,7 @@ namespace sw
 
     GameStateComponent* GameStateComponent::findOnOwner( const Component& component )
     {
-        return component.findSiblingComponent<GameStateComponent>();
+        return component.getOwner()->getComponent<GameStateComponent>();
     }
 
     GameStateComponent* GameStateComponent::findOpen( const GameObjectManager* pManager )

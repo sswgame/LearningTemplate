@@ -97,7 +97,7 @@ namespace sw
 
     void SplineRiverPathComponent::onUnregister( GameObjectManager& manager )
     {
-        WaterBodyComponent* pWater = findSiblingComponent<WaterBodyComponent>();
+        WaterBodyComponent* pWater = getOwner()->getComponent<WaterBodyComponent>();
         if ( pWater != nullptr )
             pWater->clearRiverPathSource();
         Component::onUnregister( manager );
@@ -111,8 +111,8 @@ namespace sw
 
     bool SplineRiverPathComponent::refreshRiverPath( bool bForce )
     {
-        WaterBodyComponent* pWater     = findSiblingComponent<WaterBodyComponent>();
-        SplineComponent*    pSpline    = findSiblingComponent<SplineComponent>();
+        WaterBodyComponent* pWater     = getOwner()->getComponent<WaterBodyComponent>();
+        SplineComponent*    pSpline    = getOwner()->getComponent<SplineComponent>();
         const bool          bHasSource = pWater != nullptr && pSpline != nullptr;
         if ( bHasSource == false )
         {

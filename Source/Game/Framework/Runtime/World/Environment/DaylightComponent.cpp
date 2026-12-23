@@ -70,7 +70,7 @@ namespace sw
     void DaylightComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        DirectionalLightComponent* pSun = findSiblingComponent<DirectionalLightComponent>();
+        DirectionalLightComponent* pSun = getOwner()->getComponent<DirectionalLightComponent>();
         if ( pSun == nullptr )
             return;
         const IHourOfDaySource* pSource = context.readOtherInterface<IHourOfDaySource>( getGameMode() );

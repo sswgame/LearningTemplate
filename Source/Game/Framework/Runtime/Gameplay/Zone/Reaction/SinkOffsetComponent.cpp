@@ -120,7 +120,7 @@ namespace sw
     void SinkOffsetComponent::applySinkDepth()
     {
         GameObject* const                   pOwner   = getOwner();
-        const AbilitySystemComponent* const pAbility = findSiblingComponent<AbilitySystemComponent>();
+        const AbilitySystemComponent* const pAbility = getOwner()->getComponent<AbilitySystemComponent>();
         const optional<float32>             value    = pAbility != nullptr ? pAbility->getAttributeValue( _attribute ) : nullopt;
         const float32                       depth    = value.has_value() ? MathUtil::max( 0.0f, *value ) * _scale : 0.0f; // 속성이 없는 개체는 가라앉지 않는다
         if ( depth <= 0.0f || pOwner == nullptr )

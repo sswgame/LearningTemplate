@@ -86,7 +86,7 @@ namespace sw
 
     void LocomotionWarpingComponent::linkToUnit()
     {
-        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner()->getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&LocomotionWarpingComponent::isAnimationActive, &LocomotionWarpingComponent::getPoseAccess, &LocomotionWarpingComponent::runAnimationPhase>()
                 .withFinish<&LocomotionWarpingComponent::finishAnimationFrame>()

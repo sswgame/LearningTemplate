@@ -25,7 +25,7 @@ namespace sw
     void WeatherWaveComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        WaterBodyComponent* pWater = findSiblingComponent<WaterBodyComponent>();
+        WaterBodyComponent* pWater = getOwner()->getComponent<WaterBodyComponent>();
         if ( pWater == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "WeatherWave.NoWater", "'%#' has a WeatherWaveComponent without a WaterBodyComponent - the weather changes no waves",

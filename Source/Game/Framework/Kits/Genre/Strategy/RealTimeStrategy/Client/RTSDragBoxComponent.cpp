@@ -41,7 +41,7 @@ namespace sw
     void RTSDragBoxComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const GameObject* const               pDirectorObject = context.getManager().resolveGameObject( getGameMode() );

@@ -64,7 +64,7 @@ namespace sw
 
     const SkirmishGameModeComponent* RTSCommandInputComponent::findGameMode() const
     {
-        return findSiblingComponent<SkirmishGameModeComponent>();
+        return getOwner()->getComponent<SkirmishGameModeComponent>();
     }
 
     optional<int32> RTSCommandInputComponent::countSelectedMoving() const

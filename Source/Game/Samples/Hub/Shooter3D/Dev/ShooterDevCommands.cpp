@@ -318,7 +318,7 @@ namespace sw
              */
             [[nodiscard]] static bool readHandReachError( const ShooterAvatarComponent& avatar, float64& outValue )
             {
-                const PoseModifierComponent* pRig = avatar.findSiblingComponent<PoseModifierComponent>();
+                const PoseModifierComponent* pRig = avatar.getOwner()->getComponent<PoseModifierComponent>();
                 if ( pRig == nullptr || pRig->isRigReady() == false )
                     return false;
                 const RigInstance& instance = pRig->getRigInstance();

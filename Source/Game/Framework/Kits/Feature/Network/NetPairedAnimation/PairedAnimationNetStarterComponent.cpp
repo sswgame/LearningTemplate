@@ -66,7 +66,7 @@ namespace sw
             _bStarts = SW_FALSE; // 클라이언트는 서버가 보낸 세션을 받기만 한다
             return;
         }
-        if ( findSiblingComponent<PairedAnimationComponent>() == nullptr )
+        if ( getOwner()->getComponent<PairedAnimationComponent>() == nullptr )
         {
             SW_LOG_ERROR_ID( "PairedAnimationNetStarterComponent.PairedAnimationNetStarter", "'%#': the paired animation net starter needs a PairedAnimationComponent on its object", getOwnerName().c_str() );
             _bStarts = SW_FALSE;
@@ -78,7 +78,7 @@ namespace sw
     void PairedAnimationNetStarterComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const PairedAnimationComponent* pPaired = _bStarts == SW_TRUE ? findSiblingComponent<PairedAnimationComponent>() : nullptr;
+        const PairedAnimationComponent* pPaired = _bStarts == SW_TRUE ? getOwner()->getComponent<PairedAnimationComponent>() : nullptr;
         if ( pPaired == nullptr )
             return;
         if ( pPaired->getSessionState() == PairedAnimationSessionState::Playing )
@@ -98,7 +98,7 @@ namespace sw
 
     void PairedAnimationNetStarterComponent::startSession()
     {
-        PairedAnimationComponent* pPaired = findSiblingComponent<PairedAnimationComponent>();
+        PairedAnimationComponent* pPaired = getOwner()->getComponent<PairedAnimationComponent>();
         if ( pPaired == nullptr )
             return;
         const PairedAnimationStartResult result = pPaired->startSession( {} );

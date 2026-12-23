@@ -594,7 +594,7 @@ namespace sw
         if ( isMatchServer() == false )
             return;
         // 매치 서버의 판은 아무도 남지 않았을 때 다음에 배정받은 사람이 처음부터 잇는다 — 앞사람의 처치 수 · 적을 물려받지 않는다. 남은 사람이 있으면 그 판은 이어지고 빈 몸만 되돌린다.
-        ShooterPlayerComponent* const pScenePlayer = findSiblingComponent<ShooterPlayerComponent>();
+        ShooterPlayerComponent* const pScenePlayer = getOwner()->getComponent<ShooterPlayerComponent>();
         if ( pScenePlayer != nullptr && hasConnectedPlayer() == false )
             pScenePlayer->restartRound();
         else if ( seatIndex == 0 && pPlayer != nullptr )
@@ -709,7 +709,7 @@ namespace sw
             _pawnNetObjectID                    = serverOwner._pawnNetObjectID;
             _floorTickOffset                    = serverOwner._floorTickOffset;
             const ShooterMoveState& serverState = serverOwner._move;
-            ShooterPlayerComponent* pPlayer     = findSiblingComponent<ShooterPlayerComponent>();
+            ShooterPlayerComponent* pPlayer     = getOwner()->getComponent<ShooterPlayerComponent>();
             if ( pPlayer != nullptr )
                 pPlayer->applyServerReport( serverOwner._confirmedHitCount, serverOwner._killCount, serverOwner._health, serverOwner._bOut == SW_TRUE );
             uint32 replayTick = pOwner->_inputTick; // 다시 돌리는 명령은 서버 틱 다음부터 하나씩 차례다
@@ -733,24 +733,24 @@ namespace sw
         if ( bRiding )
             _floor._localPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
-        ShooterPlayerComponent* const pPlayer = findSiblingComponent<ShooterPlayerComponent>();
+        ShooterPlayerComponent* const pPlayer = getOwner()->getComponent<ShooterPlayerComponent>();
         if ( pPlayer != nullptr && movement.isSuspended() == false )
             pPlayer->stepNetCommand( manager, intent, StepSeconds{ _net.getTickDeltaTime() }, _tick );
     }
 
     ShooterBodyMovementComponent* ShooterNetPawnComponent::findMovement() const
     {
-        return findSiblingComponent<ShooterBodyMovementComponent>();
+        return getOwner()->getComponent<ShooterBodyMovementComponent>();
     }
 
     const PawnComponent* ShooterNetPawnComponent::findPawn() const
     {
-        return findSiblingComponent<PawnComponent>();
+        return getOwner()->getComponent<PawnComponent>();
     }
 
     const ShooterPlayerComponent* ShooterNetPawnComponent::findPlayer() const
     {
-        return findSiblingComponent<ShooterPlayerComponent>();
+        return getOwner()->getComponent<ShooterPlayerComponent>();
     }
 
     RemoteControllerComponent* ShooterNetPawnComponent::findRemoteController( const GameObjectManager& manager, const ServerPawn& pawn )

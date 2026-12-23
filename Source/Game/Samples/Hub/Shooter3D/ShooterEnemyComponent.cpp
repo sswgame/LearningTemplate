@@ -81,12 +81,12 @@ namespace sw
         _speed    = speed;
         _attackCooldown.start( _attackInterval / 2 );
         enterPhase( ShooterEnemyPhase::Rising );
-        ShooterBodyMovementComponent* pMovement = findSiblingComponent<ShooterBodyMovementComponent>();
+        ShooterBodyMovementComponent* pMovement = getOwner()->getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
             pMovement->teleport( position );
         finishLaunch( gameMode );
         // 조종 회전도 지금 바라보는 쪽에서 시작한다(AI 조종자가 이어 받는다). 되살린 적은 상태 바이트의 조종 회전을 쓴다.
-        PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
+        PawnComponent* pPawn = getOwner()->getComponent<PawnComponent>();
         if ( pPawn != nullptr )
             pPawn->requestControlRotation( _yaw, 0.0f );
         return true;
@@ -119,7 +119,7 @@ namespace sw
         if ( io.isReading() && io.check( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
             return;
         io.reflected( *this );
-        ShooterBodyMovementComponent* pMovement = findSiblingComponent<ShooterBodyMovementComponent>();
+        ShooterBodyMovementComponent* pMovement = getOwner()->getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
             io.reflected( *pMovement );
         io.end(); // 판을 올려 읽었으면 올린 바이트의 남은 몫을 본다
@@ -136,14 +136,14 @@ namespace sw
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
-        ShooterBodyMovementComponent* pMovement = findSiblingComponent<ShooterBodyMovementComponent>();
+        ShooterBodyMovementComponent* pMovement = getOwner()->getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
         {
             pMovement->setWalkSpeed( _speed );
             if ( _phase != ShooterEnemyPhase::Chasing )
                 _bodySuspension = pMovement->suspend();
         }
-        NavMeshAgentComponent* pAgent = findSiblingComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent = getOwner()->getComponent<NavMeshAgentComponent>();
         if ( pAgent != nullptr )
         {
             pAgent->setMaxSpeed( _speed );
@@ -167,7 +167,7 @@ namespace sw
         if ( pOwner != nullptr )
             pOwner->setTransient( true ); // 서버의 적을 비춘 모습이다 — 받은 복제에서 다시 세운다
         syncSceneTransform();
-        PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
+        PawnComponent* pPawn = getOwner()->getComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
             _autoPossessBeforeReplica = pPawn->getAutoPossess();
@@ -180,7 +180,7 @@ namespace sw
         if ( _bReplica == SW_TRUE )
         {
             GameObject*    pOwner = getOwner();
-            PawnComponent* pPawn  = findSiblingComponent<PawnComponent>();
+            PawnComponent* pPawn  = getOwner()->getComponent<PawnComponent>();
             if ( pPawn != nullptr )
                 pPawn->setAutoPossess( _autoPossessBeforeReplica );
             if ( pOwner != nullptr )
@@ -410,7 +410,7 @@ namespace sw
 
     void ShooterEnemyComponent::updateAnimator( float32 horizontalSpeed )
     {
-        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         float32 moveCode = ShooterAnimationParameter::kMoveIdle;
@@ -446,7 +446,7 @@ namespace sw
     void ShooterEnemyComponent::requestDropSocketParts() const
     {
         const GameObjectManager*            pManager    = findManager(); // 틱(피해)에서 불린다 — 쓰기는 틱 뒤 작업이 받은 매니저로
-        const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
+        const CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
         if ( pManager == nullptr || pAppearance == nullptr )
             return;
         vector<GameObjectHandle> listPart;

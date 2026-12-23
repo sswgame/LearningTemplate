@@ -47,7 +47,7 @@ namespace sw
     void CityBuildCursorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const CityBuildInputComponent* pBuildInput = findGameMode<CityBuildInputComponent>();

@@ -47,7 +47,7 @@ namespace sw
         if ( _noiseRadius > 0.0f )
         {
             _noiseRadius                         = 0.0f;
-            AIStimulusSourceComponent* pStimulus = findSiblingComponent<AIStimulusSourceComponent>();
+            AIStimulusSourceComponent* pStimulus = getOwner()->getComponent<AIStimulusSourceComponent>();
             if ( pStimulus != nullptr )
                 pStimulus->clearNoise();
         }
@@ -59,7 +59,7 @@ namespace sw
         ++_steps;
         if ( _interval > Duration::zero() && _steps % TickTurn::countIntervals( kTickInterval, _interval, 1 ) == 0 )
             emit( _radius );
-        const GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
+        const GimmickTriggerComponent* pTrigger = getOwner()->getComponent<GimmickTriggerComponent>();
         const int32                    count    = pTrigger != nullptr ? pTrigger->getOccupantCount() : 0;
         if ( _bOnStep && count > _lastOccupantCount )
             emit( _radius );

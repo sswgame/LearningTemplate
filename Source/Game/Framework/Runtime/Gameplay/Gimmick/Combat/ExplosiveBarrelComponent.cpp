@@ -58,7 +58,7 @@ namespace sw
     void ExplosiveBarrelComponent::stepOnce()
     {
         GameObject*              pOwner   = getOwner();
-        GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
+        GimmickTriggerComponent* pTrigger = getOwner()->getComponent<GimmickTriggerComponent>();
         if ( pOwner == nullptr || _bExploded )
             return;
         if ( _fuseTime > Duration::zero() )
@@ -133,13 +133,13 @@ namespace sw
         }
         for ( GimmickTriggerComponent* pTrigger : registry.getAll<GimmickTriggerComponent>() )
         {
-            consider( pTrigger->getOwner(), pTrigger->findSiblingComponent<FractureBaseComponent>() );
+            consider( pTrigger->getOwner(), pTrigger->getOwner()->getComponent<FractureBaseComponent>() );
         }
         const ComponentRegistry::InterfaceView<IHealthSource> healthView = registry.getAllInterfaces<IHealthSource>();
         for ( size_t index = 0; index < healthView.size(); ++index )
         {
             const Component* const pHealth = healthView.getComponent( index );
-            consider( pHealth->getOwner(), pHealth->findSiblingComponent<FractureBaseComponent>() );
+            consider( pHealth->getOwner(), pHealth->getOwner()->getComponent<FractureBaseComponent>() );
         }
         for ( const BlastTarget& target : listTarget )
         {

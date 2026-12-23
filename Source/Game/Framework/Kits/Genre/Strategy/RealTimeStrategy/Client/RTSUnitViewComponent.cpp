@@ -34,7 +34,7 @@ namespace sw
     {
         if ( _bPlaced == SW_TRUE )
         {
-            MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+            MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
             if ( pMesh != nullptr )
                 pMesh->setVisible( false ); // 자리를 맞추며 보이게 한 것이다 — 맞추기 전에는 숨어 있다
         }
@@ -58,7 +58,7 @@ namespace sw
     float32 RTSUnitViewComponent::measureViewLag() const
     {
         const GameObjectManager* pManager       = findManager();
-        const MeshComponent*     pMesh          = findSiblingComponent<MeshComponent>();
+        const MeshComponent*     pMesh          = getOwner()->getComponent<MeshComponent>();
         const bool               bNotMeasurable = pManager == nullptr || pMesh == nullptr || _bPlaced == SW_FALSE;
         if ( bNotMeasurable )
             return -1.0f;
@@ -93,7 +93,7 @@ namespace sw
     void RTSUnitViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const GameObject* const                  pDirectorObject = context.getManager().resolveGameObject( getGameMode() );

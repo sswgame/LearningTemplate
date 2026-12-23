@@ -43,7 +43,7 @@ namespace sw
     void ShooterEffectComponent::hide()
     {
         _bShowing            = SW_FALSE;
-        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
         if ( pMesh != nullptr )
             pMesh->setVisible( false );
     }

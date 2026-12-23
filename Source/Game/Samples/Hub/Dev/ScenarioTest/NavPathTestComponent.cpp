@@ -141,7 +141,7 @@ namespace sw
 
     void NavPathTestComponent::updateProbe()
     {
-        NavMeshAgentComponent* pAgent    = findSiblingComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent    = getOwner()->getComponent<NavMeshAgentComponent>();
         const hashed_string    agentType = pAgent != nullptr ? pAgent->getAgentType() : hashed_string{};
         NavPath                path;
         const PathRequestState state = _asyncPathTest.takeResult( path );
