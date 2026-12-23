@@ -563,6 +563,59 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesPlacesForksAndJoins )
     SW_EXPECT_EQUAL( uint32( 2 ), static_cast<test::FakeRHICommandList*>( pAsync.get() )->_endCount );
 }
 
+/**
+ * @brief [RenderGraphTest] 쓰는 자원이 등록되지 않은 패스는 빠지고, 도는 패스가 없는 비동기 묶음은 포크 · 조인이 없다
+ */
+SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
+{
+    RenderGraph   graph;
+    atomic<int32> callCount{ 0 };
+    const hashed_string arrName[] = { hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ) };
+    for ( const hashed_string& name : arrName )
+    {
+        graph.declareResource( name, RenderGraphResourceKind::Persistent );
+    }
+    SW_REQUIRE_TRUE( graph.addPass( arrName[0], { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[1], { RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[2], { RenderGraphBufferUAV{ arrName[2] } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 2 ) );
+    graph.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    test::FakeRHIDevice device;
+    device._bAsyncCompute                 = SW_TRUE;
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    RenderGraphImportedResourceTable table;
+    RHIStructuredBuffer buffer{};
+    buffer._buffer           = RHIBufferHandle{ 1 };
+    buffer._elementSize      = 8;
+    buffer._capacityElements = 16;
+    table.registerBuffer( arrName[2], 0, buffer, RenderGraphAccess::ShaderRead );
+    graph.selectPlanForRegistered( table );
+    RenderGraphExecutionContext context;
+    pGraphics->beginCommandList();
+    SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get() ) );
+    SW_EXPECT_EQUAL( 1, callCount.load() );
+    SW_EXPECT_TRUE( device._listQueueEvent.empty() );
+
+    // 묶음의 첫 패스만 빠지면 포크 · 조인은 한 번씩이다.
+    table.registerBuffer( arrName[1], 0, buffer, RenderGraphAccess::ShaderRead );
+    graph.selectPlanForRegistered( table );
+    SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get() ) );
+    SW_EXPECT_EQUAL( 3, callCount.load() );
+    SW_EXPECT_EQUAL( uint32( 1 ), static_cast<test::FakeRHICommandList*>( pAsync.get() )->_beginCount );
+    SW_EXPECT_EQUAL( uint32( 1 ), static_cast<test::FakeRHICommandList*>( pAsync.get() )->_endCount );
+    int32 submitCount = 0;
+    int32 joinCount   = 0;
+    for ( const auto& queueEvent : device._listQueueEvent )
+    {
+        submitCount += queueEvent._kind == 'F' ? 1 : 0;
+        joinCount += queueEvent._kind == 'J' ? 1 : 0;
+    }
+    SW_EXPECT_EQUAL( 1, submitCount );
+    SW_EXPECT_EQUAL( 1, joinCount );
+}
+
 namespace
 {
     /** @brief 레벨 콜백이 받은 배리어를 모두 모으게 합니다. */

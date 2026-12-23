@@ -120,6 +120,16 @@ namespace sw
         /// @brief 슬롯 하나의 바이트 수입니다. 엔진 PassCB 레이아웃(리플렉션 — 하늘 대기 · 안개 행으로 768 을, 2026-11-09 머지들로 1520 을 넘었다)이 이 안에 들어야 합니다.
         ///        넘는 레이아웃은 `ShaderParameterBinder` 가 올리지 않고 오류로 알린다(작은 슬롯 뒤를 쓰지 않는다 — 시나리오 로그가 잡는다).
         static constexpr uint32 kSlotBytes = 2048;
+        /// @brief 슬롯 바이트를 CPU 에서 조립할 때의 정렬(float4)입니다.
+        static constexpr uint32 kSlotByteAlignment = 16;
+        /**
+         * @brief 슬롯 하나에 올릴 바이트를 조립하는 스택 배열입니다 — 드로우마다 힙을 잡지 않고, 병렬 패스 기록의 스레드마다 따로다. 채우지 않았으면 `_size` 가 0 입니다.
+         */
+        struct SlotBytes
+        {
+            alignas( kSlotByteAlignment ) uint8 _arrByte[kSlotBytes]{};
+            uint32 _size{};
+        };
         /// @brief 덩어리 하나의 바이트 수입니다. 머티리얼 페이지와 같은 크기라 다섯 백엔드가 이미 받는 버퍼 크기다(DX11 상수 버퍼 · WebGPU 균일 버퍼 묶음 한도 64 KiB).
         static constexpr uint32 kChunkBytes = ConstantBufferSlotAllocator::kPageBytes;
         /// @brief 덩어리 하나에 드는 슬롯 수입니다.

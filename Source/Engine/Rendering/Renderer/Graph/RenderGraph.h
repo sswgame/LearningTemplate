@@ -562,6 +562,12 @@ namespace sw
          */
         void addPlan( const vector<uint8>& listPassState, const unordered_map<hashed_string, hashed_string>& mapForward );
         /**
+         * @brief 쓰기 자원이 모두 @p table 에 등록되지 않은 패스를 뺀 계획을 고릅니다(없으면 만든다). 패스의 payload 는 패스마다 달라야 합니다.
+         * @details 주인은 이번 프레임에 일이 있는 자원만 등록한다 — 등록 조건이 곧 실행 조건이라 그런 패스는 기록할 것이 없다(언리얼 RDG 의 패스 컬링 자리).
+         *          Transient 자원을 쓰거나 쓰기가 없는 패스는 빼지 않는다.
+         */
+        void selectPlanForRegistered( const RenderGraphImportedResourceTable& table );
+        /**
          * @brief 고른 실행 계획(`selectPlan`)의 패스를 실행 차례로 @p visit( 노드, 이 계획의 접근 ) 에 넘깁니다. 컴파일 전이면 아무것도 넘기지 않습니다.
          * @details 계획의 접근은 꺼진 효과의 읽기가 원본 이름으로 바뀐 것이다. 실행과 같은 입력으로 세려면(그래프 그림의 전이 수) 노드의 선언 접근 대신 이것을 본다.
          */
@@ -696,6 +702,8 @@ namespace sw
         unordered_map<hashed_string, size_t> _mapNameToIndex;
         /// @brief 큐 실행(`executeOnQueues`)이 노드 번호로 고른 계획의 패스를 찾는 표입니다(계획에 없으면 nullptr). 실행마다 다시 채운다.
         vector<const PlanPass*> _listScratchPlanPassByNode;
+        /// @brief `selectPlanForRegistered` 가 프레임마다 다시 채우는 패스 상태입니다.
+        vector<uint8> _listScratchRegisteredState;
 
         /// @brief 레벨(직렬이면 패스)을 기록하기 직전에 부르는 콜백입니다. setLevelPrologue 를 참고하세요.
         RenderGraphLevelPrologueFn _levelPrologue;

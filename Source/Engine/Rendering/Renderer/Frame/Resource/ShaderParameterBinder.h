@@ -17,6 +17,7 @@
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantRing.h"
 
 namespace sw
 {
@@ -73,9 +74,12 @@ namespace sw
         /**
          * @brief PassCB 를 @p plan 대로 만들 때 나올 바이트의 해시입니다(배치 해시를 섞는다). 값 · 레지스트리 버전이 바뀐 그리기가 칸을 새로 잡을지 가른다(`FrameRecorder::bindForDraw`).
          * @param skipAutoIndexTexture 있으면 이 역할의 자동 번호 칸은 셈에서 뺍니다. 셰이더가 그 번호를 루트 상수로 읽어 PassCB 칸은 읽지 않을 때 넘긴다.
+         * @param pIndexCheck 있으면 채우는 bindless 번호를 검사합니다(`bindGraphics` 와 같다).
+         * @param outBytes 해시한 바이트입니다. 이어 올릴 때 `bindGraphics` 에 넘기면 다시 채우지 않는다. 만들지 못하면 `_size` 가 0 입니다.
          */
         [[nodiscard]] static uint64 hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                            optional<EngineTextureRole> skipAutoIndexTexture );
+                                                            optional<EngineTextureRole> skipAutoIndexTexture, const BindlessIndexCheckSite* pIndexCheck,
+                                                            EngineConstantRing::SlotBytes& outBytes );
         /**
          * @brief 그래픽스 드로우 바인딩을 합니다.
          * @param bNativeBindless true 면 텍스처 인덱스는 이미 CB 에 기록되어 따로 바인딩할 필요가 없습니다(DX12/VK).
@@ -84,21 +88,20 @@ namespace sw
          * @param pMaterialTextureSRV 머티리얼 텍스처 SRV 배열(shaderslot::kMaterialTextureCount 개, 서수 순).
          *        bNativeBindless 가 false 일 때만 쓰이며 t16..t31 에 바인딩됩니다. 없으면 nullptr.
          * @param engineBuffers PassCB(이 드로우가 올린다) · ViewCB · FrameCB(이미 올라갔다) 슬롯입니다. 셰이더가 읽는 버퍼만 건다.
-         * @param bEngineCbUpToDate PassCB 버퍼의 바이트가 이미 이 레이아웃 · 값과 같으면 true — 올리지 않는다.
-         * @param bResourcesUpToDate 위에 더해 PSO 도 같아 슬롯 상태가 그대로면 true — 리소스를 다시 걸지 않는다.
-         * @param pIndexCheck 있으면 넘기는 bindless 인덱스(PassCB 의 `g_<Name>Index`, 머티리얼 텍스처, 구조 버퍼와 텍스처 슬롯)가 살아 있는
+         * @param pPassBytes 이 드로우가 PassCB 에 올릴 바이트(`hashPassConstantBuffer` 가 만든 것)입니다. 버퍼의 바이트가 이미 맞으면 nullptr — 올리지 않는다.
+         * @param bResourcesUpToDate PassCB 바이트 · 레지스트리 · PSO 가 그대로라 슬롯 상태가 같으면 true — 리소스를 다시 걸지 않는다.
+         * @param pIndexCheck 있으면 넘기는 bindless 인덱스(머티리얼 텍스처, 구조 버퍼와 텍스처 슬롯)가 살아 있는
          *        슬롯인지 검사합니다(`BindlessIndexValidator`, Debug 와 Dev 전용). Shipping 에서는 무시됩니다.
          */
-        static void bindGraphics( IRHIPassCommandList&             cmd,
-                                  const ShaderBindingLayout&       layout,
-                                  const FrameResourceRegistry&     registry,
-                                  const EngineConstantValues&      values,
-                                  const EngineConstantBufferSlots& engineBuffers,
-                                  RHIBufferSRVIndex                materialCb,
-                                  bool                             bNativeBindless,
-                                  const RHITextureSRVIndex*        pMaterialTextureSRV = nullptr,
-                                  bool                             bEngineCbUpToDate   = false,
-                                  bool                             bResourcesUpToDate  = false,
-                                  const BindlessIndexCheckSite*    pIndexCheck         = nullptr );
+        static void bindGraphics( IRHIPassCommandList&                 cmd,
+                                  const ShaderBindingLayout&           layout,
+                                  const FrameResourceRegistry&         registry,
+                                  const EngineConstantBufferSlots&     engineBuffers,
+                                  RHIBufferSRVIndex                    materialCb,
+                                  bool                                 bNativeBindless,
+                                  const RHITextureSRVIndex*            pMaterialTextureSRV = nullptr,
+                                  const EngineConstantRing::SlotBytes* pPassBytes          = nullptr,
+                                  bool                                 bResourcesUpToDate  = false,
+                                  const BindlessIndexCheckSite*        pIndexCheck         = nullptr );
     };
 } // namespace sw

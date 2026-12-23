@@ -158,13 +158,6 @@ namespace sw
                 (void)pIndexCheck->validate( index, name, elementIndex ); // 죽은 번호는 검사가 로그로 남긴다
             }
 
-            /** @brief 엔진 상수 버퍼 바이트를 담는 스택 배열입니다. 슬롯 크기(`EngineConstantRing::kSlotBytes`)를 넘지 않는다 — 드로우마다 힙을 잡지 않고, 병렬 패스 기록의 스레드마다 따로다. */
-            struct EngineCbBytes
-            {
-                alignas( 16 ) uint8 _arrByte[EngineConstantRing::kSlotBytes]{};
-                uint32 _size{ 0 };
-            };
-
             /**
              * @brief 1) 엔진 상수 버퍼 하나의 바이트를 @p plan 대로 @p outBytes 에 만듭니다. 배치가 슬롯보다 크면 알리고 false 입니다.
              * @details 크기 · 멤버 키 · 자동 인덱스 키는 모두 레이아웃 빌드 때 미리 계산해 뒀다(ShaderBindingLayout::computeBindPlan). 명시 값이 없고
@@ -172,7 +165,7 @@ namespace sw
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
             static bool fillEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                  const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes,
+                                                  const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineConstantRing::SlotBytes& outBytes,
                                                   optional<EngineTextureRole> skipAutoIndexTexture = nullopt )
             {
                 SW_PROFILE_SCOPE( "RT.Bind.fillEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
@@ -335,7 +328,7 @@ namespace sw
         SW_ASSERT( buffer != EngineConstantBuffer::Pass );
         if ( plan.isEmpty() )
             return kInvalidDescriptorIndex;
-        Internal::EngineCbBytes bytes;
+        EngineConstantRing::SlotBytes bytes;
         if ( Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
             return kInvalidDescriptorIndex;
         const uint64 bytesHash = Hash::compute( bytes._arrByte, bytes._size );
@@ -380,46 +373,41 @@ namespace sw
     }
 
     uint64 ShaderParameterBinder::hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                          optional<EngineTextureRole> skipAutoIndexTexture )
+                                                          optional<EngineTextureRole> skipAutoIndexTexture, const BindlessIndexCheckSite* pIndexCheck,
+                                                          EngineConstantRing::SlotBytes& outBytes )
     {
-        using Internal = ShaderParameterBinderInternal;
-        Internal::EngineCbBytes bytes;
-        if ( plan.isEmpty() || Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes, skipAutoIndexTexture ) == false )
+        using Internal         = ShaderParameterBinderInternal;
+        const bool bCheckIndex = Internal::isIndexCheckOn( pIndexCheck );
+        if ( plan.isEmpty() || Internal::fillEngineConstantBuffer( plan, registry, values, pIndexCheck, bCheckIndex, outBytes, skipAutoIndexTexture ) == false )
             return plan._layoutHash; // 읽는 칸이 없거나 올리지 못하는 배치다 — 배치만 같으면 같은 칸이다
         // 뺀 칸이 있는 셈과 없는 셈이 같은 해시로 겹치지 않게 뺀 역할도 섞는다(뺀 자리는 0 이라 번호 0 과 구별되지 않는다).
         const uint64 skipKey = skipAutoIndexTexture.has_value() ? static_cast<uint64>( *skipAutoIndexTexture ) + 1u : 0u;
-        return Hash::compute<HashAlgorithm::Local>( Hash::compute<HashAlgorithm::Local>( plan._layoutHash, skipKey ), Hash::compute<HashAlgorithm::Local>( static_cast<const uint8*>( bytes._arrByte ), static_cast<size_t>( bytes._size ) ) );
+        return Hash::compute<HashAlgorithm::Local>( Hash::compute<HashAlgorithm::Local>( plan._layoutHash, skipKey ), Hash::compute<HashAlgorithm::Local>( static_cast<const uint8*>( outBytes._arrByte ), static_cast<size_t>( outBytes._size ) ) );
     }
 
-    void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&             cmd,
-                                              const ShaderBindingLayout&       layout,
-                                              const FrameResourceRegistry&     registry,
-                                              const EngineConstantValues&      values,
-                                              const EngineConstantBufferSlots& engineBuffers,
-                                              RHIBufferSRVIndex                materialCb,
-                                              bool                             bNativeBindless,
-                                              const RHITextureSRVIndex*        pMaterialTextureSRV,
-                                              bool                             bEngineCbUpToDate,
-                                              bool                             bResourcesUpToDate,
-                                              const BindlessIndexCheckSite*    pIndexCheck )
+    void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&                 cmd,
+                                              const ShaderBindingLayout&           layout,
+                                              const FrameResourceRegistry&         registry,
+                                              const EngineConstantBufferSlots&     engineBuffers,
+                                              RHIBufferSRVIndex                    materialCb,
+                                              bool                                 bNativeBindless,
+                                              const RHITextureSRVIndex*            pMaterialTextureSRV,
+                                              const EngineConstantRing::SlotBytes* pPassBytes,
+                                              bool                                 bResourcesUpToDate,
+                                              const BindlessIndexCheckSite*        pIndexCheck )
     {
         using Internal = ShaderParameterBinderInternal;
         if ( layout.isEmpty() )
             return;
         const bool bCheckIndex = Internal::isIndexCheckOn( pIndexCheck );
 
-        // 1) 값 · 레지스트리가 그대로면 PassCB 내용도 그대로다. 다시 만들지도, 올리지도 않는다.
-        //    배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는 늘 여기로 온다. ViewCB · FrameCB 는 이미 올라갔다.
-        const ShaderEngineCbPlan& passPlan        = layout.getEngineCbPlan( EngineConstantBuffer::Pass );
-        const bool                bUploadEngineCb = passPlan.isEmpty() == false && engineBuffers._passSlice._buffer != nullptr && bEngineCbUpToDate == false;
+        // 1) PassCB 는 부르는 쪽이 바이트를 줄 때만 올린다. 배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는
+        //    늘 바이트 없이 온다. ViewCB · FrameCB 는 이미 올라갔다.
+        const bool bUploadEngineCb = pPassBytes != nullptr && pPassBytes->_size > 0 && engineBuffers._passSlice._buffer != nullptr;
         if ( bUploadEngineCb )
         {
-            Internal::EngineCbBytes bytes;
-            if ( Internal::fillEngineConstantBuffer( passPlan, registry, values, pIndexCheck, bCheckIndex, bytes ) )
-            {
-                Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, bytes._size );
-                cmd.updateConstantBufferSlice( engineBuffers._passSlice, bytes._arrByte, bytes._size );
-            }
+            Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
+            cmd.updateConstantBufferSlice( engineBuffers._passSlice, pPassBytes->_arrByte, pPassBytes->_size );
         }
         Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );
         Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTextureSRV, pIndexCheck, bCheckIndex );

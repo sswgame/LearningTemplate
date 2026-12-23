@@ -1231,6 +1231,8 @@ namespace sw
         _state._graph.setPassBarrier( pfnPassBarrier );
         // 주인이 등록한 접근이 프레임 그래프의 시작이자 끝이다(언리얼 RegisterExternalBuffer) — 그래프가 끝에 되돌린다.
         frameGraph.importResources( _importedResourceTable );
+        // 이번 프레임에 일이 없는 패스(입자 · 스킨 · 프로브 …)는 계획에서 뺀다 — 표시 · 타임스탬프 · 전이와 빈 비동기 묶음의 큐 왕복이 없어진다.
+        frameGraph.selectPlanForRegistered( _importedResourceTable );
         bool bOk = true;
         if ( frameGraph.getNodeCount() > 0 && frameGraph.getAsyncBatchCount() > 0 )
         {
@@ -2238,20 +2240,33 @@ namespace sw
         // PSO 로 바꿔 그릴 때다(씬 배치 사이의 입자 · 지연 타일 종류 · 겹침 그리기). 그 칸을 패스마다 하나로 줄이려면 동적 오프셋이 필요하다.
         // 버전이 바뀌어도 바이트가 같으면 같은 슬롯이다. 바이트는 셰이더가 읽는 칸만 센다 — 루트에서 원본을 읽는 PSO 는 PassCB 의 원본 칸을 뺀다.
         // PSO 가 바뀌어 PassCB 배치가 달라지면 같은 값에서 다른 바이트가 나와 해시가 다르다(RHI.ConstantBufferRewrittenInFrame).
-        const ShaderEngineCbPlan& passPlan        = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
-        const uint64              cbLayoutHash    = passPlan._layoutHash;
-        const uint32              valuesVersion   = context._passValues.getVersion();
-        const uint32              registryVersion = context._resourceRegistry.getVersion();
-        const bool                bVersionsSame   = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
-        const uint64              cbBytesHash     = bVersionsSame ? context._lastCbBytesHash
-                                                                  : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
-                                                                                                  context._bLastLayoutReadsRootSource != SW_FALSE ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{} );
+        const ShaderEngineCbPlan&     passPlan         = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
+        const uint64                  cbLayoutHash     = passPlan._layoutHash;
+        const uint32                  valuesVersion    = context._passValues.getVersion();
+        const uint32                  registryVersion  = context._resourceRegistry.getVersion();
+        const bool                    bReadsRootSource = context._bLastLayoutReadsRootSource != SW_FALSE;
+        const bool                    bSourceUsable    = bReadsRootSource || context._bLastCbSkippedSource == SW_FALSE; // 원본 칸을 뺀 슬롯을 그 칸을 읽는 PSO 가 쓰면 0 을 읽는다
+        const bool                    bInputsSame      = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
+        const bool                    bVersionsSame    = bInputsSame && bSourceUsable;
+        const bool                    bSlotSame        = context._passCbIndex != kInvalidDescriptorIndex && context._lastCbIndex == context._passCbIndex;
+        const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
+        const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
+        // 올릴 수 있는 드로우만 바이트(2 KB, 0 채움)를 만든다. 올리는 바이트 · 해시 · 뺀 칸 기록은 같은 채움에서 나온다.
+        const bool                              bNeedsBytes = passPlan.isEmpty() == false && ( bVersionsSame == false || bSlotSame == false );
+        optional<EngineConstantRing::SlotBytes> passBytes;
+        uint64                                  cbBytesHash = bVersionsSame ? context._lastCbBytesHash : cbLayoutHash;
+        if ( bNeedsBytes )
+        {
+            passBytes.emplace();
+            const optional<EngineTextureRole> skipRole = bReadsRootSource ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{};
+            cbBytesHash                                = ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues, skipRole, pIndexCheck, *passBytes );
+        }
         const bool bBytesSame = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
         // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
         // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(FramePassContext::_lastBindPSO), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
         // 올려야 하면 늘 새 슬롯을 받는다 — 슬롯은 받은 문맥이 한 번만 쓴다. 문맥은 값으로 복사되므로(프레임 시드 · 패스 진입) "아직 그리지 않은 슬롯" 을 문맥으로 가를 수 없고,
         // 구간 쓰기가 그 자리에 가는 DX11(`RHICapabilities::_bConstantPageWritesInPlace`)에서는 같은 슬롯을 다시 쓰면 앞서 기록한 그리기가 뒤 값을 본다.
-        const bool bCbUpToDate = context._passCbIndex != kInvalidDescriptorIndex && context._lastCbIndex == context._passCbIndex && bBytesSame;
+        const bool bCbUpToDate = bSlotSame && bBytesSame;
         if ( bCbUpToDate == false && passPlan.isEmpty() == false )
             acquirePassCb( context );
         const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso;
@@ -2276,10 +2291,9 @@ namespace sw
                 return false;
         }
 
-        const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
-        const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
-        ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, context._passValues, engineBuffers, materialCb,
-                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, bCbUpToDate, bBindUpToDate, pIndexCheck );
+        const EngineConstantRing::SlotBytes* pUploadBytes = bCbUpToDate || passBytes.has_value() == false ? nullptr : &*passBytes;
+        ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, engineBuffers, materialCb,
+                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, pUploadBytes, bBindUpToDate, pIndexCheck );
 
         context._lastBindPSO           = pso;
         context._lastCbIndex           = context._passCbIndex;
@@ -2287,6 +2301,8 @@ namespace sw
         context._lastCbRegistryVersion = registryVersion;
         context._lastCbLayoutHash      = cbLayoutHash;
         context._lastCbBytesHash       = cbBytesHash;
+        if ( pUploadBytes != nullptr )
+            context._bLastCbSkippedSource = bReadsRootSource ? SW_TRUE : SW_FALSE; // 재사용한 그리기는 슬롯의 내용을 바꾸지 않는다
 
         // 셰이더 메시지 변형 패스(표의 kGPUMessageTarget — Present 의 fullscreen_blit)는 드로우마다 링을 u4 에 건다. 링이 없으면(-gv_gpuMessages 꺼짐) 아무것도 하지 않는다.
         if ( RenderPassKindInfo::find( context._passType ).isGPUMessageTarget() )
