@@ -61,7 +61,9 @@ namespace sw
             return;
 
         const optional<PlanarReflectionView> view = computeView( pMirror->getWorldMatrix(), pViewer->getCameraPosition() );
-        if ( view.has_value() == false )
+        // 거울에 아주 가깝거나 멀면 시야각이 카메라 범위를 벗어난다 — 자리만 옮기면 그림이 틀어지므로 지난 자세를 둔다.
+        const bool bInFieldOfViewRange = view.has_value() && CameraFieldOfView::isInRange( view->_fovY );
+        if ( bInFieldOfViewRange == false )
             return;
 
         const CameraRenderOutput& output        = pCamera->getRenderOutput();

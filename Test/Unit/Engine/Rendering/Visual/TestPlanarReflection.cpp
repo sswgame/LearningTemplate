@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Engine/Rendering/Visual/PlanarReflectionComponent.h"
@@ -64,8 +63,8 @@ SW_TEST_CASE( PlanarReflectionTest, CaptureCameraFramesExactlyTheMirror )
         const sw::float4 local{ ( cornerIndex & 1 ) != 0 ? 0.5f : -0.5f, ( cornerIndex & 2 ) != 0 ? 0.5f : -0.5f, 0.0f, 1.0f };
         const sw::float4 clip = sw::float4::transform( sw::float4::transform( local, mirrorWorld ), viewProjection );
         SW_REQUIRE_TRUE( clip._w > 0.0f );
-        SW_EXPECT_NEAR( 1.0f, sw::MathUtil::abs( clip._x / clip._w ), 1e-3f );
-        SW_EXPECT_NEAR( 1.0f, sw::MathUtil::abs( clip._y / clip._w ), 1e-3f );
+        SW_EXPECT_NEAR( -2.0f * local._x, clip._x / clip._w, 1e-3f ); // 거울 너머에서 보므로 좌우가 뒤집힌다
+        SW_EXPECT_NEAR( 2.0f * local._y, clip._y / clip._w, 1e-3f );
     }
 }
 
