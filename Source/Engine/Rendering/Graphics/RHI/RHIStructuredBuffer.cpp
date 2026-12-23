@@ -143,16 +143,31 @@ namespace sw
         const uint32 mergeGapBytes = mergeGapElements * stride;
         auto         addRun        = [&]( uint32 firstElement, uint32 endElement )
         { RHIBufferCopyRegion::append( outListRegion, RHIBufferCopyRegion{ firstElement * stride, firstElement * stride, ( endElement - firstElement ) * stride }, mergeGapBytes ); };
+        // 4 바이트 원소(차례 → 칸 목록)는 수십만 개라, 원소마다 모듈 경계의 Memory::compare 를 부르지 않고 제자리에서 비교한다.
+        const bool bWordElement = stride == sizeof( uint32 );
+        const auto isSame       = [=]( uint32 index )
+        {
+            const size_t offset = static_cast<size_t>( index ) * stride;
+            if ( bWordElement )
+            {
+                uint32 previousWord = 0;
+                uint32 currentWord  = 0;
+                Memory::copy( &previousWord, pPreviousByte + offset, sizeof( uint32 ) );
+                Memory::copy( &currentWord, pCurrentByte + offset, sizeof( uint32 ) );
+                return previousWord == currentWord;
+            }
+            return Memory::compare( pPreviousByte + offset, pCurrentByte + offset, stride ) == 0;
+        };
         uint32 element = 0;
         while ( element < comparedCount )
         {
-            if ( Memory::compare( pPreviousByte + static_cast<size_t>( element ) * stride, pCurrentByte + static_cast<size_t>( element ) * stride, stride ) == 0 )
+            if ( isSame( element ) )
             {
                 ++element;
                 continue;
             }
             const uint32 runBegin = element;
-            while ( element < comparedCount && Memory::compare( pPreviousByte + static_cast<size_t>( element ) * stride, pCurrentByte + static_cast<size_t>( element ) * stride, stride ) != 0 )
+            while ( element < comparedCount && isSame( element ) == false )
             {
                 ++element;
             }
