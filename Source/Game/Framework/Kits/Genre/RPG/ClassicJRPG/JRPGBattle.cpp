@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -554,15 +555,24 @@ namespace sw
         JRPGMember& member = _pParty->getMember( memberIndex );
         if ( member.isAlive() == false )
             return;
-        int32 reduced = damage;
-        if ( _listDefending[static_cast<size_t>( memberIndex )] != SW_FALSE )
-            reduced = JRPGBattleInternal::applyReduction( reduced, _settings._defendReduction );
-        if ( isTimed( JRPGTimingKind::Block, memberIndex ) )
-        {
+        // 방어 명령은 서서 가드, 타이밍 방어는 저스트 가드다(공용 방어 판정). 타이밍 입력은 방어 명령이 없어도 받고, 둘이 겹치면 비율이 곱해진다.
+        DefenseRules rules;
+        rules._guardChip            = 1.0f - _settings._defendReduction;
+        rules._justGuardChip        = 1.0f - _settings._timedBlockReduction;
+        rules._bJustGuardNeedsGuard = false;
+        rules._justGuard            = *_pJudge;
+        DefenseState guard;
+        guard.setStance( _listDefending[static_cast<size_t>( memberIndex )] != SW_FALSE ? DefenseStance::Standing : DefenseStance::None );
+        float32 offset = 0.0f;
+        if ( _pTimingInput != nullptr && _pTimingInput->findPressOffset( JRPGTimingKind::Block, memberIndex, offset ) )
+            guard.pressGuard( rules, -offset );
+        DefenseAttack attack;
+        attack._damage              = static_cast<float32>( damage );
+        const DefenseResult defense = guard.resolve( rules, attack, nullptr );
+        if ( defense._kind == DefenseKind::JustBlocked )
             pushEvent( JRPGBattleEvent::Kind::TimedBlock, kJRPGEnemyTeam, enemyIndex, memberIndex );
-            reduced = JRPGBattleInternal::applyReduction( reduced, _settings._timedBlockReduction );
-        }
-        const int32 dealt = DepletingValue::take( member._hp, reduced )._taken;
+        const int32 reduced = JRPGBattleInternal::applyReduction( damage, 1.0f - defense._damageScale );
+        const int32 dealt   = DepletingValue::take( member._hp, reduced )._taken;
         pushEvent( JRPGBattleEvent::Kind::Damage, kJRPGEnemyTeam, enemyIndex, memberIndex, dealt );
         if ( member.isAlive() == false )
         {

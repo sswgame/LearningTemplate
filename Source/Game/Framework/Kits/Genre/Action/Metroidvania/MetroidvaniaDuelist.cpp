@@ -8,20 +8,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
-#include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct MetroidvaniaDuelistInternal
-        {
-            static constexpr float32 kGuardPoiseRatio = 0.5f; ///< 막으면 강인도 피해가 절반이 된다
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -48,13 +36,7 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )
             return;
-        if ( _sinceParryPress.has_value() )
-        {
-            *_sinceParryPress += deltaTime;
-            if ( *_sinceParryPress > _pCatalog->getRules()._parryJudge.getEarliestWidth() )
-                _sinceParryPress.reset(); // 이보다 늦게 닿는 공격은 이 누름으로 받아낼 수 없다
-        }
-        _riposteSpan.update( frameTime );
+        _defense.update( _pCatalog->getRules()._defense, frameTime );
         _healthMachine.update( frameTime );
         _stamina.update( frameTime );
     }
@@ -74,56 +56,32 @@ namespace sw
         return _healthMachine.isAlive() && _stamina.canSpend( _pCatalog->getRules()._dodgeStaminaCost );
     }
 
-    void MetroidvaniaDuelist::pressParry()
+    void MetroidvaniaDuelist::pressGuard()
     {
-        _sinceParryPress = 0.0f;
+        _defense.pressGuard( _pCatalog->getRules()._defense );
     }
 
-    MetroidvaniaDefenseResult MetroidvaniaDuelist::receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID )
+    MetroidvaniaHitResult MetroidvaniaDuelist::receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID, float32 facingDot )
     {
-        MetroidvaniaDefenseResult result;
+        MetroidvaniaHitResult result;
         // 죽었거나 무적(시간 · 면역)이면 맞은 것이 아니다 — 가드 스태미나를 쓰거나 패리 창을 열거나 맞음 연출을 낼 결과를 주지 않는다.
         const bool bNothingHappens = _healthMachine.isAlive() == false || _healthMachine.shouldIgnoreDamage();
         if ( bNothingHappens )
         {
-            result._result = MetroidvaniaDefenseKind::Ignored;
+            result._defense._kind = DefenseKind::Ignored;
             return result;
         }
-        const MetroidvaniaRules& rules = _pCatalog->getRules();
-        // 음수 피해는 막기 비용이 음수라 가드가 깨지고, NaN 피해는 막기 비용으로 스태미나를 NaN 으로 만든다. 없는 피해로 친다.
-        damage      = damage > 0.0f ? damage : 0.0f;
-        poiseDamage = poiseDamage > 0.0f ? poiseDamage : 0.0f;
+        // 음수 · NaN 피해는 없는 피해로 친다.
+        DefenseAttack attack;
+        attack._damage    = damage > 0.0f ? damage : 0.0f;
+        attack._facingDot = facingDot;
+        poiseDamage       = poiseDamage > 0.0f ? poiseDamage : 0.0f;
 
-        // 패리다. 누른 때가 공격이 닿는 지금의 창 안이면 피해 없이 반격 창을 연다. 누름은 한 번만 쓴다. 누른 때는 지금보다 앞이라 차이가 음수다.
-        const TimingResult parry = _sinceParryPress.has_value() ? rules._parryJudge.judge( 0.0f, -*_sinceParryPress ) : TimingResult{};
-        if ( parry.isHit() )
-        {
-            _sinceParryPress.reset();
-            _riposteSpan.start( rules._riposteTime );
-            result._result     = MetroidvaniaDefenseKind::Parried;
-            result._parryGrade = parry._pWindow->_grade;
+        result._defense = _defense.resolve( _pCatalog->getRules()._defense, attack, &_stamina );
+        if ( result._defense._kind == DefenseKind::Parried )
             return result;
-        }
-
-        float32 healthDamage = damage * _damageTakenScale;
-        float32 poise        = poiseDamage;
-        result._result       = MetroidvaniaDefenseKind::Hit;
-        if ( _bGuarding == SW_TRUE )
-        {
-            if ( _stamina.trySpend( damage * rules._guardStaminaPerDamage ) )
-            {
-                result._result = MetroidvaniaDefenseKind::Blocked;
-                healthDamage   = healthDamage * rules._guardChipRatio;
-                poise          = poise * MetroidvaniaDuelistInternal::kGuardPoiseRatio;
-            }
-            else
-            {
-                // 가드 붕괴다. 남은 스태미나를 모두 잃고 그대로 맞는다.
-                result._result = MetroidvaniaDefenseKind::GuardBroken;
-                (void)_stamina.reduce( _stamina.getValue() );
-            }
-        }
-        const HealthDamageResult damageResult = _healthMachine.applyDamage( healthDamage, poise, attackerID );
+        const HealthDamageResult damageResult = _healthMachine.applyDamage( attack._damage * _damageTakenScale * result._defense._damageScale,
+                                                                            poiseDamage * result._defense._poiseScale, attackerID );
         result._healthDamage                  = damageResult._healthDamage;
         result._bStaggered                    = damageResult._bPoiseBroken;
         return result;
@@ -131,20 +89,17 @@ namespace sw
 
     float32 MetroidvaniaDuelist::applyRiposteMultiplier( float32 baseDamage, const MetroidvaniaDuelist& target )
     {
-        const float32 multiplier = _pCatalog->getRules()._riposteMultiplier;
-        if ( _riposteSpan.isActive() )
-        {
-            _riposteSpan.clear();
-            return baseDamage * multiplier;
-        }
+        const DefenseRules& rules = _pCatalog->getRules()._defense;
+        if ( _defense.isRiposteReady() )
+            return baseDamage * _defense.takeRiposte( rules );
         if ( target.getHealthMachine().isPoiseBroken() )
-            return baseDamage * multiplier;
+            return baseDamage * rules._riposteMultiplier;
         return baseDamage;
     }
 
     void MetroidvaniaDuelist::serializeState( StateIO& io )
     {
-        io.reflected( *this );                // 체력 · 지구력 · 받는 피해 배율 · 막기 · 반격 창 · 패리를 누른 뒤 시간(Min 이 NaN 도 거절한다)
+        io.reflected( *this );                // 체력 · 지구력 · 받는 피해 배율 · 방어 상태(Min 이 NaN 도 거절한다)
         io.check( 0.0f < _damageTakenScale ); // 0 을 뺀 바닥이라 Min(포함)으로는 못 적는다
     }
 

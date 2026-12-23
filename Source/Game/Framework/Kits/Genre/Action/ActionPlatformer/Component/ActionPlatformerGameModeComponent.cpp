@@ -426,7 +426,7 @@ namespace sw
         if ( _command._bAttackPressed == SW_TRUE )
             combat.pressAttack();
         if ( _command._bParryPressed == SW_TRUE )
-            combat.pressParry();
+            combat.pressGuard();
         _command._bAttackPressed = SW_FALSE;
         _command._bParryPressed  = SW_FALSE;
         if ( _weaponID.empty() == false )

@@ -95,7 +95,7 @@ namespace sw
         _eventBuffer.clear();
         _comboIndex         = constant::invalid_index::kInt32;
         _attackBufferFrames = 0;
-        _parryFrames        = 0;
+        _defense            = DefenseState{};
         _hitstopFrames      = 0;
         return _pCombo != nullptr;
     }
@@ -114,15 +114,21 @@ namespace sw
         return true;
     }
 
-    void ActionPlatformerCombatSimulation::pressAttack()
+    int32 ActionPlatformerCombatSimulation::toFrames( Duration duration )
     {
-        _attackBufferFrames = MathUtil::max( 1, _pCatalog->getParryRules()._attackBufferFrames );
+        return MathUtil::roundToIntClamped<int32>( duration.toSecondsFloat32() / kFrameTime );
     }
 
-    void ActionPlatformerCombatSimulation::pressParry()
+    void ActionPlatformerCombatSimulation::pressAttack()
     {
-        _parryFrames = _pCatalog->getParryRules()._windowFrames;
-        pushEvent( ActionPlatformerCombatEventKind::ParryStarted, hashed_string{}, _parryFrames );
+        _attackBufferFrames = MathUtil::max( 1, _pCombo != nullptr ? _pCombo->_attackBufferFrames : 1 );
+    }
+
+    void ActionPlatformerCombatSimulation::pressGuard()
+    {
+        const DefenseRules& rules = _pCatalog->getDefenseRules();
+        _defense.pressGuard( rules );
+        pushEvent( ActionPlatformerCombatEventKind::ParryStarted, hashed_string{}, toFrames( rules._reflectTime ) );
     }
 
     WeaponFireResult ActionPlatformerCombatSimulation::fireGun( const float2& origin, const float2& aim, bool bTriggerJustPressed )
@@ -206,24 +212,20 @@ namespace sw
             _gun.update( StepSeconds{ kFrameTime } ); // 한 화면 걸음
 
         // 패리다. 창 안이면 가까운 적 탄을 왔던 쪽으로 되받아친다(내 편 탄이 되고 더 세진다).
-        if ( _parryFrames > 0 )
+        const DefenseRules& rules      = _pCatalog->getDefenseRules();
+        const float3        player     = float3::fromPlanar( playerPosition );
+        bool                bReflected = false;
+        for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
         {
-            const ActionParryRules& rules      = _pCatalog->getParryRules();
-            const float3            player     = float3::fromPlanar( playerPosition );
-            bool                    bReflected = false;
-            for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
-            {
-                const bool bEnemy = projectile._team == kEnemyTeam;
-                if ( bEnemy == false || float3::getDistanceSquared( projectile._position, player ) > rules._radius * rules._radius )
-                    continue;
-                projectile.deflect( kPlayerTeam, rules._reflectSpeedScale, rules._reflectDamageScale );
-                bReflected = true;
-                pushEvent( ActionPlatformerCombatEventKind::ProjectileReflected, hashed_string{}, static_cast<int32>( projectile._id ) );
-            }
-            --_parryFrames;
-            if ( bReflected )
-                startHitstop( rules._hitstopFrames );
+            if ( projectile._team != kEnemyTeam || _defense.tryReflect( rules, projectile, player, kPlayerTeam ) == false )
+                continue;
+            bReflected = true;
+            pushEvent( ActionPlatformerCombatEventKind::ProjectileReflected, hashed_string{}, static_cast<int32>( projectile._id ) );
         }
+        _defense.update( rules, StepSeconds{ kFrameTime } );
+        const DefenseCueDef* const pParryCue = rules.findCue( DefenseKind::Parried );
+        if ( bReflected && pParryCue != nullptr )
+            startHitstop( toFrames( pParryCue->_hitstop ) );
 
         // 투사체는 움직이다가, 시간 · 사거리가 다 되거나 벽에 닿으면 없앤다(공통 발사체 시뮬레이션).
         const ActionRigProjectileQuery query( map );

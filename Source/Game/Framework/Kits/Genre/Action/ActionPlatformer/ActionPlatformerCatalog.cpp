@@ -27,7 +27,7 @@ namespace sw
         , _patternCatalog{}
         , _grading{}
         , _bodySettings{}
-        , _parryRules{}
+        , _defense{}
         , _motorSettings{}
         , _motorCount{ 0 }
     {
@@ -43,7 +43,7 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadPattern>( "Pattern" ),
             Element::of<&ActionPlatformerCatalog::loadGrading>( "Grading" ),
             Element::of<&ActionPlatformerCatalog::_bodySettings>( "Body" ),
-            Element::of<&ActionPlatformerCatalog::_parryRules>( "Parry" ),
+            Element::of<&ActionPlatformerCatalog::loadDefense>( "Defense" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -60,6 +60,15 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         }
         return result;
+    }
+
+    bool ActionPlatformerCatalog::loadDefense( const XMLNode& node, ValidationContext& context )
+    {
+        DefenseRules defense;
+        if ( defense.load( node, context ) == false )
+            return false;
+        _defense = std::move( defense ); // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
+        return true;
     }
 
     bool ActionPlatformerCatalog::loadMotor( const XMLNode& node, ValidationContext& context )
