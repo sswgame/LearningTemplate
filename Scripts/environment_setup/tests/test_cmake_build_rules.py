@@ -34,6 +34,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.cmake_build import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
+from generators import source_line_matches  # noqa: E402
 from generators.project_constants_cmake import generate_cmake_constants  # noqa: E402
 from generators.cook_contract_header import generate_cook_contract  # noqa: E402
 from generators.generator_output import format_cmake_set  # noqa: E402
@@ -335,55 +336,38 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
         self.assertEqual(values["first"], tricky)
 
 
-class FileScanCacheTest(unittest.TestCase):
-    """`sw_find_file_line_cached_internal`(cmake/Modules/Build/FileScanCache.cmake) — 시각 · 크기가 같으면 지난 판정, 바뀌었거나 패턴이 바뀌면 다시 읽는다."""
+class SourceLineScanTest(unittest.TestCase):
+    """줄 판정 — 표(`generators/source_line_matches.py`)와 직접 읽기(`sw_file_has_line`)가 같은 답을 낸다."""
 
-    def scan(self, header: Path, cache: Path, pattern: str = "^REFLECT", exclude: str = "") -> str:
-        return run_cmake_script("\n".join([
-            "cmake_minimum_required(VERSION 3.24)",
-            f'include("{(PROJECT_ROOT / "cmake/Modules/Build/FileScanCache.cmake").as_posix()}")',
-            f'sw_load_file_scan_cache_internal("{cache.as_posix()}")',
-            f'sw_find_file_line_cached_internal(found "{header.as_posix()}" [==[{pattern}]==] [==[{exclude}]==])',
-            f'sw_save_file_scan_cache_internal("{cache.as_posix()}")',
-            'message(NOTICE "found=[${found}]")',
-        ]) + "\n")["found"]
+    FILES = {
+        "Source/A.h": "// 한글 뒤 REFLECT(\n  ENUM( Flags )\nenum class E {};\n",
+        "Source/B.cpp": "\t#include <X11/Xlib.h>\nREFLECT()\n",
+        "Test/C.h": "int reflect; // ENUM(\n",
+    }
 
-    def test_caller_arguments_do_not_leak_into_the_exclude_pattern(self) -> None:
+    def test_table_and_direct_read_agree_and_change_is_seen(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            header = Path(folder) / "A.h"
-            header.write_text("REFLECT()\n", encoding="utf-8")
-            found = run_cmake_script("\n".join([
-                "cmake_minimum_required(VERSION 3.24)",
-                f'include("{(PROJECT_ROOT / "cmake/Modules/Build/FileScanCache.cmake").as_posix()}")',
-                "function(outer A B C D)",
-                f'    sw_file_has_line(found "{header.as_posix()}" "^REFLECT" "")',
-                '    message(NOTICE "found=[${found}]")',
-                "endfunction()",
-                'outer(a b c "REFLECT")',
-            ]) + "\n")["found"]
-        self.assertEqual(found, "ON")
+            root = Path(folder)
+            for name, text in self.FILES.items():
+                (root / name).parent.mkdir(exist_ok=True)
+                (root / name).write_text(text, encoding="utf-8")
+            cache, matches = source_line_matches.scan(root, {})
+            for rule, pattern in source_line_matches.RULES.items():
+                for name in self.FILES:
+                    found = run_cmake_script("\n".join([
+                        "cmake_minimum_required(VERSION 3.24)",
+                        f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
+                        f"set(SW_{rule} [==[{pattern}]==])",
+                        f'sw_file_has_line(found "{(root / name).as_posix()}" {rule})',
+                        'message(NOTICE "found=[${found}]")',
+                    ]) + "\n")["found"]
+                    self.assertEqual(found == "ON", name in matches[rule], f"{rule} {name}")
+            self.assertEqual(matches["REFLECTION_MACRO_LINE_PATTERN"], ["Source/A.h", "Source/B.cpp"])
 
-    def test_rules_on_one_file_keep_separate_results(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            header, cache = Path(folder) / "A.h", Path(folder) / "Scan.cmake"
-            header.write_text("void save() = 0;\n", encoding="utf-8")
-            os.utime(header, ns=(1_000_000_000, 1_000_000_000))
-            self.assertEqual(self.scan(header, cache, "void save"), "ON")
-            self.assertEqual(self.scan(header, cache, "void save", "= 0;"), "OFF")   # 순수 가상 선언만 있으면 OFF
-            self.assertEqual(self.scan(header, cache, "void save"), "ON")
-
-    def test_cached_result_until_the_file_or_the_pattern_changes(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            header, cache = Path(folder) / "A.h", Path(folder) / "Scan.cmake"
-            header.write_text("REFLECT()\n", encoding="utf-8")
-            os.utime(header, ns=(1_000_000_000, 1_000_000_000))
-            self.assertEqual(self.scan(header, cache), "ON")
-            header.write_text("PLAIN  ()\n", encoding="utf-8")   # 크기가 같고 시각을 되돌리면 읽지 않는다
-            os.utime(header, ns=(1_000_000_000, 1_000_000_000))
-            self.assertEqual(self.scan(header, cache), "ON")
-            os.utime(header, ns=(2_000_000_000, 2_000_000_000))
-            self.assertEqual(self.scan(header, cache), "OFF")
-            self.assertEqual(self.scan(header, cache, "^PLAIN"), "ON")
+            (root / "Test/C.h").write_text("REFLECT()\n", encoding="utf-8")
+            (root / "Source/B.cpp").unlink()
+            _, matches = source_line_matches.scan(root, cache)
+            self.assertEqual(matches["REFLECTION_MACRO_LINE_PATTERN"], ["Source/A.h", "Test/C.h"])
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 
 # ------------------------------------------------------------------------------
 # 내보내기 매크로 — DLL 마다 `<X>_API` 를 CMake 가 정의한다(언리얼 UBT 가 모듈마다 `<MODULE>_API` 를 DLLEXPORT · DLLIMPORT 로 주는 자리).

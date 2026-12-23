@@ -6,7 +6,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
-include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 
 # ------------------------------------------------------------------------------
 # 1) sw_set_unity_build — 타겟 UNITY_BUILD ON/OFF (크기는 SW_UNITY_BATCH_SIZE 한 값, OFF 는 묶을 수 없는 타깃)
@@ -121,7 +121,7 @@ function(sw_skip_unity_for_x11_sources_internal TARGET_NAME)
 			continue()
 		endif()
 
-		sw_file_has_line(includes_x11 "${source_path}" "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Base/X11Headers\\.h)" "")
+		sw_file_has_line(includes_x11 "${source_path}" X11_INCLUDE_LINE_PATTERN)
 
 		if(includes_x11)
 			set_source_files_properties("${source_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)

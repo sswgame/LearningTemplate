@@ -83,6 +83,24 @@ def to_constant_name(name: str) -> str:
     return "k" + name[0].upper() + name[1:]
 
 
+#: `skip_read_record` 안에 있는 깊이 — 0 이 아니면 읽기를 `.deps` 에 올리지 않는다.
+_unrecorded_depth = [0]
+
+
+@contextlib.contextmanager
+def skip_read_record() -> Iterator[None]:
+    """
+    이 구간의 읽기를 `record_read_files` 목록에서 뺀다 — 바뀌어도 configure 를 다시 돌릴 까닭이 없는 입력(소스 전체를 훑는 줄 판정)이다.
+
+    올리면 아무 소스나 고칠 때마다 configure 가 다시 돈다. 그런 판정의 빌드 때 확인은 따로 있다(CheckReflectionCandidates.cmake).
+    """
+    _unrecorded_depth[0] += 1
+    try:
+        yield
+    finally:
+        _unrecorded_depth[0] -= 1
+
+
 @contextlib.contextmanager
 def record_read_files(root: Path, *output_dirs: Path) -> Iterator[set[Path]]:
     """
@@ -99,7 +117,7 @@ def record_read_files(root: Path, *output_dirs: Path) -> Iterator[set[Path]]:
 
     # 훅은 열 때마다 불린다(출력 가드 6 만여 장을 읽어 견준다) — 여기서는 글자만 모으고 경로 풀이 · 파일 확인은 끝에 한 번씩.
     def _hook(event: str, args: tuple[Any, ...]) -> None:
-        if event != "open" or not active[0] or not isinstance(args[0], (str, Path)):
+        if event != "open" or not active[0] or _unrecorded_depth[0] or not isinstance(args[0], (str, Path)):
             return
         mode = args[1] if len(args) > 1 and isinstance(args[1], str) else "r"
         if "w" in mode or "a" in mode or "x" in mode or "+" in mode:
