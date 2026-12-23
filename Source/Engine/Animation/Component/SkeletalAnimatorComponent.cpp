@@ -50,12 +50,21 @@ namespace sw
         return &_graphPlayer.getPlayer();
     }
 
+    void SkeletalAnimatorComponent::captureAnimationResult( const SkeletalMeshComponent& /*skeletalMesh*/ )
+    {
+        // 워커의 포즈 단계 뒤다 — 시간 단계 · 동기 그룹 · 블렌드 스페이스가 옮긴 시각이 모두 끝난 값을 비춘다(이 컴포넌트만의 칸이다).
+        capturePlayback();
+    }
+
     void SkeletalAnimatorComponent::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
     {
+        // 게임 스레드에서 다시 비추는 것은 바깥 코드를 부른 유닛뿐이다. 받는 쪽이 부르다가 구독을 풀 수 있어 부르기 전에 본다.
+        const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
         // 알림이 먼저다 — 받는 쪽(모션 워핑 창)이 이번 프레임의 루트 모션을 바꿀 수 있다.
         dispatchNotifies();
         applyRootMotion( skeletalMesh );
-        capturePlayback(); // 알림을 받은 쪽이 재생을 바꿨을 수 있다 — 프레임 끝의 키 · 해시가 그 값을 읽는다
+        if ( bCallsOut )
+            capturePlayback(); // 받는 쪽이 재생을 바꿨을 수 있다 — 프레임 끝의 키 · 해시가 그 값을 읽는다
     }
 
     void SkeletalAnimatorComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
@@ -727,6 +736,7 @@ namespace sw
                 .withAssetsReady<&SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
                 .withPrepare<&SkeletalAnimatorComponent::prepareAnimationFrame>()
                 .withSyncPlayer<&SkeletalAnimatorComponent::findSyncPlayer>()
+                .withCapture<&SkeletalAnimatorComponent::captureAnimationResult>()
                 .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame>()
                 .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
                 .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
@@ -1447,9 +1457,6 @@ namespace sw
             if ( arrPlayable[slotIndex] != nullptr )
                 accumulatePlayableCurves( *arrPlayable[slotIndex], arrTime[slotIndex], arrWeight[slotIndex] );
         }
-
-        // 되살릴 값을 상태 칸에 비춘다(게임 스레드가 아니어도 이 컴포넌트만의 칸이다). 키 · 상태 해시는 프레임 사이에 읽는다.
-        capturePlayback();
     }
 
     void SkeletalAnimatorComponent::updateLODFades( float32 deltaSeconds )
@@ -1500,13 +1507,16 @@ namespace sw
         const uint8* pTrackMask = nullptr;
         if ( pBoneMask != nullptr )
         {
-            _listScratchTrackMask.resize( listTrackToBone.size() );
-            for ( size_t trackIndex = 0; trackIndex < listTrackToBone.size(); ++trackIndex )
+            const size_t trackCount = listTrackToBone.size();
+            _listScratchTrackMask.resize( trackCount );
+            const optional<uint32>* const pTrackBone = listTrackToBone.data();
+            uint8* const                  pMask      = _listScratchTrackMask.data();
+            for ( size_t trackIndex = 0; trackIndex < trackCount; ++trackIndex )
             {
-                const optional<uint32>& boneIndex = listTrackToBone[trackIndex];
-                _listScratchTrackMask[trackIndex] = ( boneIndex.has_value() && pBoneMask[*boneIndex] != 0 ) ? SW_TRUE : SW_FALSE;
+                const optional<uint32>& boneIndex = pTrackBone[trackIndex];
+                pMask[trackIndex]                 = ( boneIndex.has_value() && pBoneMask[*boneIndex] != 0 ) ? SW_TRUE : SW_FALSE;
             }
-            pTrackMask = _listScratchTrackMask.data();
+            pTrackMask = pMask;
         }
         (void)clip.samplePose( skeleton, time, listTrackToBone, inoutPose, _scratchTrackPose, _bExtractRootMotion == SW_TRUE, pTrackMask );
     }
