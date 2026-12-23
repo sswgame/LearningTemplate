@@ -116,7 +116,7 @@ namespace sw
 {
     /**
      * @class GPUPaletteCopyRun
-     * @brief 원본과 받는 자리가 모두 이어지는 본 행 복사를 모아 한 번에 옮깁니다(팔레트를 아레나 차례로 실으면 인스턴스 여럿이 한 구간이 된다).
+     * @brief 원본과 받는 자리가 모두 이어지는 본 행 복사를 모아 한 번에 옮깁니다(스냅샷 팔레트 목록과 스킨 인스턴스의 차례가 같으면 인스턴스 여럿이 한 구간이 된다).
      * @details 모은 것은 `flush` 나 소멸자가 옮긴다. 병렬 본문마다 하나씩 둔다.
      */
     class SW_API GPUPaletteCopyRun
@@ -131,14 +131,11 @@ namespace sw
         void append( float4* pDestination, const float4* pSource, size_t rowCount );
         /** @brief 모은 구간을 옮기고 비웁니다. */
         void flush();
-        /** @brief 지금까지 옮긴 구간 수입니다(테스트 · 벤치). */
-        uint32 getCopyCount() const { return _copyCount; }
 
     private:
         float4*       _pDestination{ nullptr };
         const float4* _pSource{ nullptr };
         size_t        _rowCount{ 0 };
-        uint32        _copyCount{ 0 };
     };
 
     /**
@@ -167,10 +164,10 @@ namespace sw
          * @details 팔레트 항목이 없거나 본이 모자라면 그 본은 단위 변환(바인드 포즈), 없는 모프 가중치는 0 이다. 인스턴스끼리 쓰는 자리가 겹치지 않아 병렬로 부를 수 있다.
          * @param boneCount 이 인스턴스 메시의 본 수입니다.
          * @param pEntry    이번 프레임 팔레트 항목입니다(아직 평가되지 않은 칸은 nullptr).
-         * @param pRun      주면 본 행 복사를 곧바로 하지 않고 모읍니다(부르는 쪽이 `flush`).
+         * @param run       본 행 복사를 모읍니다. `run` 이 `flush` 되기 전에는 그 행이 `pPalette` 에 없다.
          */
         void writePalette( float4* pPalette, uint32 boneCount, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight,
-                           GPUPaletteCopyRun* pRun = nullptr ) const;
+                           GPUPaletteCopyRun& run ) const;
     };
 } // namespace sw
 

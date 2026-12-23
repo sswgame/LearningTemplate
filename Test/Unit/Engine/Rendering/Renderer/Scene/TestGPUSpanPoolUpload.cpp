@@ -727,8 +727,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
     entry._boneCount        = 1u; // 메시의 본 둘 가운데 하나만 있다
     entry._firstMorphWeight = 1u;
     entry._morphWeightCount = 2u; // 목록이 한 개뿐이다
-    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, &listMorphWeight );
-    rowB.writePalette( listPalette.data(), 1u, nullptr, &listBoneRow, &listMorphWeight );
+    GPUPaletteCopyRun run;
+    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, &listMorphWeight, run );
+    rowB.writePalette( listPalette.data(), 1u, nullptr, &listBoneRow, &listMorphWeight, run );
+    run.flush();
 
     SW_EXPECT_EQUAL( 2.0f, listPalette[0]._x );
     SW_EXPECT_EQUAL( 3.0f, listPalette[2]._w );
@@ -750,7 +752,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
     // 듀얼 쿼터니언인데 행 목록이 모자라면 그 방식의 단위 변환이다.
     entry._bDualQuaternion = SW_TRUE;
     entry._firstRow        = 100u;
-    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, nullptr );
+    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, nullptr, run );
+    run.flush();
     SW_EXPECT_EQUAL( 1.0f, listPalette[0]._w );
     SW_EXPECT_EQUAL( 0.0f, listPalette[1]._x );
     SW_EXPECT_EQUAL( 1.0f, listPalette[2]._x );
@@ -760,9 +763,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
 }
 
 /**
- * @brief [GPUSpanPoolUploadTest] 본 행 복사를 모아 옮겨도 인스턴스마다 곧바로 옮긴 것과 같고, 이어지는 원본 · 받는 자리는 한 번에 옮긴다
+ * @brief [GPUSpanPoolUploadTest] 이어지는 원본 · 받는 자리의 본 행은 모았다가 한 번에 옮기고, 끊기면 앞 구간부터 옮긴다
  */
-SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteCopyRunMatchesDirectWrite )
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteCopyRunMergesContiguousRows )
 {
     vector<float4> listBoneRow( 18u );
     for ( uint32 rowIndex = 0; rowIndex < 18u; ++rowIndex )
@@ -773,10 +776,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteCopyRunMatchesDirectWrite )
     const uint32   listBoneCount[3]{ 2u, 2u, 1u };
     const uint32   listPaletteBase[3]{ 0u, 2u, 4u };
     const uint32   listFirstRow[3]{ 0u, 6u, 15u };
-    vector<float4> listDirect( 16u, float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-    vector<float4> listMerged( 16u, float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+    vector<float4>    listPalette( 16u, float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
     GPUPaletteCopyRun run;
-    for ( uint32 index = 0; index < 3u; ++index )
+    const auto        writeInstance = [&]( uint32 index )
     {
         GPUSkinInstanceRow row{};
         row._paletteBase    = listPaletteBase[index];
@@ -784,18 +786,22 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteCopyRunMatchesDirectWrite )
         GPUSkinPalette entry{};
         entry._firstRow  = listFirstRow[index];
         entry._boneCount = listBoneCount[index];
-        row.writePalette( listDirect.data(), listBoneCount[index], &entry, &listBoneRow, nullptr );
-        row.writePalette( listMerged.data(), listBoneCount[index], &entry, &listBoneRow, nullptr, &run );
-    }
+        row.writePalette( listPalette.data(), listBoneCount[index], &entry, &listBoneRow, nullptr, run );
+    };
+
+    writeInstance( 0u );
+    writeInstance( 1u );
+    SW_EXPECT_EQUAL( 0.0f, listPalette[0]._y ); // 둘째가 앞 구간에 붙어 아직 옮기지 않았다(원본의 _y 는 1)
+    writeInstance( 2u );
+    SW_EXPECT_EQUAL( 1.0f, listPalette[0]._y ); // 끊겨서 앞 구간을 옮겼다
+    SW_EXPECT_EQUAL( 0.0f, listPalette[12]._y );
     run.flush();
 
-    SW_EXPECT_EQUAL( 2u, run.getCopyCount() );
-    for ( size_t elementIndex = 0; elementIndex < listDirect.size(); ++elementIndex )
+    for ( uint32 rowIndex = 0; rowIndex < 12u; ++rowIndex )
     {
-        SW_EXPECT_EQUAL( listDirect[elementIndex]._x, listMerged[elementIndex]._x );
-        SW_EXPECT_EQUAL( listDirect[elementIndex]._w, listMerged[elementIndex]._w );
+        SW_EXPECT_EQUAL( static_cast<float32>( rowIndex ), listPalette[rowIndex]._x );
     }
-    SW_EXPECT_EQUAL( 15.0f, listMerged[12]._x ); // 셋째 인스턴스의 본 행
+    SW_EXPECT_EQUAL( 15.0f, listPalette[12]._x ); // 셋째 인스턴스의 본 행
 }
 
 SW_TEST_FILE_END()

@@ -606,11 +606,10 @@ namespace sw
             return;
         Memory::copy( _pDestination, _pSource, _rowCount * sizeof( float4 ) );
         _rowCount = 0;
-        ++_copyCount;
     }
 
     void GPUSkinInstanceRow::writePalette( float4* pPalette, uint32 boneCount, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight,
-                                           GPUPaletteCopyRun* pRun ) const
+                                           GPUPaletteCopyRun& run ) const
     {
         static_assert( shaderslot::kSkinFrameHeaderFloats == 1u, "프레임 값 머리는 스키닝 방식 하나다" );
         float4* const pBone           = pPalette + static_cast<size_t>( _paletteBase ) * shaderslot::kSkinFloat4PerBone;
@@ -621,12 +620,7 @@ namespace sw
         {
             const size_t listedBoneCount = ( pListRow->size() - pEntry->_firstRow ) / shaderslot::kSkinFloat4PerBone;
             copiedBoneCount              = static_cast<uint32>( MathUtil::min( static_cast<size_t>( MathUtil::min( boneCount, pEntry->_boneCount ) ), listedBoneCount ) );
-            const float4* const pSource  = pListRow->data() + pEntry->_firstRow;
-            const size_t        rowCount = static_cast<size_t>( copiedBoneCount ) * shaderslot::kSkinFloat4PerBone;
-            if ( pRun != nullptr )
-                pRun->append( pBone, pSource, rowCount );
-            else
-                Memory::copy( pBone, pSource, rowCount * sizeof( float4 ) );
+            run.append( pBone, pListRow->data() + pEntry->_firstRow, static_cast<size_t>( copiedBoneCount ) * shaderslot::kSkinFloat4PerBone );
         }
         // 팔레트에 없는 본은 단위 변환 — 그 인스턴스의 본 행 방식으로 적는다.
         for ( uint32 boneIndex = copiedBoneCount; boneIndex < boneCount; ++boneIndex )
@@ -909,7 +903,7 @@ namespace sw
                 {
                     const uint32          found  = pPaletteIndex[pSkinSlot[skinIndex]];
                     const GPUSkinPalette* pFound = ( found != kInvalidPoolBase ) ? &listPalette[found] : nullptr;
-                    pRow[skinIndex].writePalette( pPalette, pSkinMesh[skinIndex]->getSkinBoneCount(), pFound, pListRow, pListMorphWeight, &run );
+                    pRow[skinIndex].writePalette( pPalette, pSkinMesh[skinIndex]->getSkinBoneCount(), pFound, pListRow, pListMorphWeight, run );
                 }
             } );
             const size_t   paletteElementCount = static_cast<size_t>( _skinBoneCount ) * shaderslot::kSkinFloat4PerBone;
