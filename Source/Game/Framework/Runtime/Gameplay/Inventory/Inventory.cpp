@@ -481,7 +481,25 @@ namespace sw
         return true;
     }
 
-    void Inventory::serializeSlot( StateIO& io, InventorySlot& slot ) // 슬롯마다 이름(4) + 개수, 내구도, 피해(12) + 꾸미기 판(4) + 꾸미기 수, 부품 수(8)
+    bool Inventory::setSlotInstance( int32 slot, const InventorySlot& item )
+    {
+        if ( findFilledSlot( slot ) == nullptr )
+            return false;
+        _listSlot[static_cast<size_t>( slot )].copyInstanceState( item );
+        ++_revision;
+        return true;
+    }
+
+    bool Inventory::restoreSlot( int32 slot, const InventorySlot& item )
+    {
+        if ( VectorUtil::isValidIndex( _listSlot, slot ) == false || _listSlot[static_cast<size_t>( slot )].isEmpty() == false )
+            return false;
+        _listSlot[static_cast<size_t>( slot )] = item;
+        ++_revision;
+        return true;
+    }
+
+    void Inventory::serializeSlot( StateIO& io, InventorySlot& slot )
     {
         if ( io.isReading() )
             slot = InventorySlot{};
@@ -504,12 +522,15 @@ namespace sw
                 values.setValue( value );
         }
         io.list( slot._listDetachedPart );
+        io.value( slot._enhanceLevel );
+        io.list( slot._listSocketed );
         if ( io.isReading() )
         {
             if ( values.isEmpty() == false )
                 values.setSchemaVersion( schemaVersion );
             (void)io.check( slot.setCustomization( values ) );
         }
+        (void)io.check( 0 <= slot._enhanceLevel && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
         (void)io.check( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
     }
 
