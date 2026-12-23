@@ -64,7 +64,7 @@ namespace sw
          *          걸음 함수가 프레임 시간을 받으면 걸음이 없는 프레임 · 여러 걸음 프레임이 어긋난다(결함 511b3359 · 41653ecd).
          */
         template <typename TFromTag, typename TToTag = TClockTag, typename = std::enable_if_t<std::is_same_v<TToTag, GameClockTag> && std::is_same_v<TFromTag, StepClockTag>>>
-        constexpr TimeSeconds( TimeSeconds<TFromTag> step ) noexcept // NOLINT(google-explicit-constructor, hicpp-explicit-conversions) 한 방향 넓힘이 이 형식의 뜻이다
+        constexpr TimeSeconds( TimeSeconds<TFromTag> step ) noexcept // NOLINT(misc-explicit-constructor) 한 방향 넓힘이 이 형식의 뜻이다
             : _seconds{ step.count() }
         {
         }

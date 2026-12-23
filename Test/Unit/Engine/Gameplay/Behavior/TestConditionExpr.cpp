@@ -366,7 +366,7 @@ namespace
         {
         }
         template <typename U>
-        BufferAllocator( const BufferAllocator<U>& other ) // NOLINT(google-explicit-constructor): 할당기 되묶기 규칙이다
+        BufferAllocator( const BufferAllocator<U>& other ) // NOLINT(misc-explicit-constructor): 할당기 되묶기 규칙이다
             : _pBuffer{ other._pBuffer }
             , _size{ other._size }
         {

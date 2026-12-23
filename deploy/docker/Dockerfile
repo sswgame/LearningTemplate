@@ -5,11 +5,11 @@
 #
 # 운영 설정(포트 · 접속 문자열)은 이미지에 굽지 않는다 — `/etc/swserver/server.json` 으로 마운트한다(`deploy/kubernetes/server.yaml` 의 ConfigMap).
 # 비밀(DB · 캐시 비밀번호, TLS 개인키 암호)은 환경 변수로, TLS 인증서 · 키 파일은 비밀 저장소 볼륨으로 준다(`deploy/README.md`). 이미지에는 비밀이 없다.
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 # 서버는 TLS(OpenSSL)와 libstdc++ 를 동적으로 쓴다. 필요한 최소만 둔다.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libssl3 \
+    && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libssl3t64 \
     && rm -rf /var/lib/apt/lists/*
 
 # 서버는 루트가 아닌 사용자로 돈다. 사용자 데이터 뿌리(/srv/userdata)만 쓸 수 있으면 된다 — 쿠버네티스는 이 폴더에 emptyDir 를 얹는다.

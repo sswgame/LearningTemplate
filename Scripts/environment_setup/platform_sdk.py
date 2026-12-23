@@ -79,10 +79,11 @@ class PlatformSdk:
         `bin/java` 만 있는 반쪽 JDK 가 남고, `bin/java` 로 판정하면 다음 실행이 그것을 설치로 본다. 설치 판정은 다 푼 JDK 에만 있는 `lib/modules` 다.
         """
         root = resolve_tools_subdir("jdk_tools_subdir", self._search)
-        if (home := find_jdk_home(root)) is not None:
+        folder_name = f"jdk-{self.require('jdk_version')}"   # Temurin 압축의 맨 위 폴더 이름
+        if (home := find_jdk_home(root)) is not None and home.name == folder_name:
             return home
         if root.exists() and any(root.iterdir()):   # 사람이 둔 것일 수 있다 — 지우지 않고 멈춘다
-            raise RuntimeError(f"[PlatformSdk] {root} 가 있지만 다 푼 JDK(<판>/lib/modules)가 없습니다. 폴더를 치운 뒤 다시 설치하세요")
+            raise RuntimeError(f"[PlatformSdk] {root} 가 있지만 다 푼 {folder_name}(lib/modules)가 없습니다. 폴더를 치운 뒤 다시 설치하세요")
         url = self.require("jdk_download_urls")
         archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}",
                                          self.require("jdk_sha256"), label="JDK")

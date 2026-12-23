@@ -48,7 +48,7 @@ namespace sw
         /** @brief 에셋 입구(`AssetIO`)에 넘길 id 입니다. */
         [[nodiscard]] AssetID id() const { return AssetID{ _path }; }
         /** @brief 경로를 받는 함수(`string_view`)에 그대로 넘깁니다. 이 값은 이미 경로라 짐작하는 변환이 아니다. */
-        operator string_view() const noexcept { return _path; } // NOLINT(google-explicit-constructor)
+        operator string_view() const noexcept { return _path; } // NOLINT(misc-explicit-constructor)
         /** @brief 대상 종류입니다. */
         [[nodiscard]] const AssetTypeDef& getTargetType() const { return *_pTargetType; }
         /** @brief 대상의 정체성입니다. 빈 참조 · 내장 이름 · 색인에 없는 경로면 없음입니다. */

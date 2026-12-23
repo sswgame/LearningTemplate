@@ -33,18 +33,15 @@ Checks: >
   google-build-explicit-make-pair,
   google-build-namespaces,
   google-default-arguments,
-  google-explicit-constructor,
   google-global-names-in-headers,
   google-readability-casting,
   google-runtime-int,
   google-runtime-operator,
-  hicpp-exception-baseclass,
-  hicpp-ignored-remove-result,
-  hicpp-multiway-paths-covered,
-  hicpp-no-assembler,
+  -cppcoreguidelines-explicit-constructor,
   -performance-enum-size,
   -performance-no-int-to-ptr,
   -bugprone-easily-swappable-parameters,
+  -bugprone-signed-bitwise,
   -bugprone-invalid-enum-default-initialization,
   -bugprone-derived-method-shadowing-base-method,
   -bugprone-std-namespace-modification,
@@ -116,13 +113,15 @@ CheckOptions:
   cppcoreguidelines-use-enum-class.IgnoreUnscopedEnumsInClasses: true
 
 # 2026-11-12 검사 확대. cppcoreguidelines · modernize · readability · misc · concurrency · portability 는 군째로 켜고,
-# cert · google · hicpp 는 **별칭이 아닌 것만** 이름으로 켠다(나머지는 위 군의 별칭이라 같은 진단을 두 번 돈다 — 예:
-# hicpp-use-override = modernize-use-override, cert-oop54-cpp = bugprone-unhandled-self-assignment).
+# cert · google 은 **별칭이 아닌 것만** 이름으로 켠다(나머지는 위 군의 별칭이라 같은 진단을 두 번 돈다 — 예:
+# cert-oop54-cpp = bugprone-unhandled-self-assignment). clang-tidy 23 은 hicpp 군을 없애고 bugprone · readability · portability 로 옮겼고,
+# google-explicit-constructor 는 misc-explicit-constructor 의 별칭이 됐다(cppcoreguidelines 쪽 별칭은 끈다).
 # clang-analyzer 의 alpha.* 는 켜지 않는다 — clang-tidy 20 은 숨은 플래그(--allow-enabling-analyzer-alpha-checkers)
 # 없이는 켜지도 않고, LLVM 문서가 실험 단계(오탐 · 크래시 가능)로 둔 것이다. optin.* 은 clang-analyzer-* 로 이미 켜져 있다.
-# 뺀 cert · google · hicpp 중 별칭이 아닌 것:
+# 뺀 cert · google 중 별칭이 아닌 것:
 # google-build-using-namespace(.cpp 의 using namespace 는 허용, 69), google-readability-todo(TODO 형식, 문체),
-# google-upgrade-googletest-case · google-objc-*(쓰지 않는 라이브러리), hicpp-signed-bitwise(플래그 상수의 부호 있는 비트 연산, 264 — 취향).
+# google-upgrade-googletest-case · google-objc-*(쓰지 않는 라이브러리).
+# bugprone-signed-bitwise(옛 hicpp-signed-bitwise, 플래그 상수의 부호 있는 비트 연산, 264 — 취향)는 bugprone-* 에 들어와 따로 끈다.
 #
 # 아래 건수는 표본 실측이다(2828 TU 중 354 TU, 헤더 진단은 중복을 뺐다). 전체는 대략 몇 배다.
 # 끈 까닭은 셋 중 하나다: (규약) 저장소 규칙과 정면으로 부딪힌다, (린트) 같은 일을 저장소 린트가 허용 목록과 함께 이미 본다,

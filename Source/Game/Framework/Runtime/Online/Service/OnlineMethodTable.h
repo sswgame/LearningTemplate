@@ -322,7 +322,7 @@ namespace sw
             , _errorCode{ OnlineError::kOk }
         {
         }
-        constexpr OnlineServiceResult( TResult result ) // NOLINT(google-explicit-constructor): 저장 함수가 업무 결과를 그대로 돌려주는 자리다
+        constexpr OnlineServiceResult( TResult result ) // NOLINT(misc-explicit-constructor): 저장 함수가 업무 결과를 그대로 돌려주는 자리다
             : _result{ result }
             , _errorCode{ OnlineError::kOk }
         {
