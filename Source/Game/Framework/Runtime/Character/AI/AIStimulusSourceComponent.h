@@ -42,8 +42,8 @@ namespace sw
         ~AIStimulusSourceComponent() override = default;
 
         uint8 getTeam() const { return _team; }
-        /** @brief 팀을 정합니다. 등록 전(붙인 직후 · 로드)에만 부릅니다 — 등록된 뒤에는 층을 옮기지 않습니다. */
-        void setTeam( uint8 team ) { _team = team; }
+        /** @brief 팀을 정합니다. 등록된 뒤에 바꾸면 색인의 층도 옮깁니다(길들이기 — 틱 안이면 틱 뒤에 옮긴다). */
+        void setTeam( uint8 team );
         bool isVisible() const { return _bVisible; }
         /** @brief 소리를 냅니다. 반경 안의 다른 팀 감각이 듣습니다. 다시 부르면 반경을 바꾸고, `clearNoise` 까지 남습니다. */
         void reportNoise( float32 radius );
@@ -63,6 +63,11 @@ namespace sw
     protected:
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;
+
+    private:
+        /** @brief 지금 팀의 시야 · 청각 층에 오릅니다. 씬 컴포넌트가 없거나 팀이 범위 밖이면 오르지 않습니다. */
+        void addToIndex( GameObjectManager& manager );
+        void removeFromIndex( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "AI", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Team index; AI senses only look at teams other than their own" )

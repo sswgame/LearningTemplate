@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  길든 생물(TamedFollowerAIControllerComponent)의 판단. 보이는 적이 있으면 1.4 m 까지 다가가 때리고, 없으면 주인을 따른다(3 m 넘게 멀어지면 오고 2.5 m 안에서 멈춘다).
+-->
+<BehaviorTree>
+	<Selector id="root" name="Tamed">
+		<Sequence id="strike" name="Strike">
+			<Condition test="hasBlackboard(TargetPosition) &amp;&amp; blackboard(TargetDistance) &lt;= 1.4"/>
+			<Action name="Stop" task="ai.stop"/>
+			<Action name="Focus" task="ai.focus" key="TargetPosition"/>
+			<Action name="Attack" task="ai.press" button="Attack"/>
+		</Sequence>
+		<Sequence id="chase" name="Chase">
+			<Condition test="hasBlackboard(TargetPosition)"/>
+			<Action name="Chase" task="ai.moveTo" key="TargetPosition"/>
+		</Sequence>
+		<Sequence id="noOwner" name="NoOwner">
+			<Condition test="!hasBlackboard(FollowPosition)"/>
+			<Action name="Wait" task="ai.stop"/>
+		</Sequence>
+		<Sequence id="arrived" name="Arrived">
+			<Condition test="blackboard(OwnerDistance) &lt;= 2.5"/>
+			<Action task="blackboard.clear" key="Called"/>
+			<Action name="Rest" task="ai.stop"/>
+		</Sequence>
+		<Sequence id="follow" name="Follow">
+			<Condition test="blackboard(Called) || blackboard(OwnerDistance) > 3 || aiHasDestination"/>
+			<Action name="Follow" task="ai.moveTo" key="FollowPosition"/>
+		</Sequence>
+	</Selector>
+</BehaviorTree>

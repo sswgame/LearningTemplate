@@ -102,6 +102,7 @@
         ".spawns.xml": "data",
         ".views.xml": "data",
         ".interactions.xml": "data",
+        ".taming.xml": "data",
         ".currencies.xml": "data",
         ".leaderboards.xml": "data",
         ".matchmodes.xml": "data",
