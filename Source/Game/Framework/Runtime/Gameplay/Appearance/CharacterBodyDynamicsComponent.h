@@ -16,6 +16,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
@@ -59,9 +60,9 @@ namespace sw
         FUNCTION( Category = "Dynamics", Exec )
         void triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength );
         /**
-         * @brief 이 오브젝트의 발에서 @p height 위를 @p yawDegrees 방향(0 = +Z)으로 지나는 맞음 하나를 실제 배달 길(`CharacterRayHit::deliverHit`)로 보냅니다. 시나리오 · 편집 확인용입니다.
+         * @brief 이 오브젝트의 발에서 @p height 위, 진행 방향의 오른쪽으로 @p side 를 @p yawDegrees 방향(0 = +Z)으로 지나는 맞음 하나를 실제 배달 길(`CharacterRayHit::deliverHit`)로 보냅니다. 시나리오 · 편집 확인용입니다.
          */
-        [[nodiscard]] FUNCTION( DevCommand = "surface.hit", Tooltip = "Deliver a test hit at a height, travelling along a yaw, so it paints wound, blood and clothing tear" ) bool deliverTestHit( float32 height, float32 yawDegrees );
+        [[nodiscard]] FUNCTION( DevCommand = "surface.hit", Tooltip = "Deliver a test hit at a height, travelling along a yaw, so it paints wound, blood and clothing tear" ) bool deliverTestHit( float32 height, float32 yawDegrees, float32 side );
         /** @brief 씻기 — 화장 번짐을 지운다(체액 자국은 표면 채널의 마르기가 지운다). */
         void clearSmears();
         /** @brief 쌓인 게임 초만큼 몸 동작을 진행합니다(`CharacterBodyDynamicsSystem` 이 틱 뒤 게임 스레드에서 부른다). */
@@ -122,7 +123,7 @@ namespace sw
         void handleHit( const HitInfo& hit );
         /** @brief 쌓인 맞음을 지금 포즈의 표면에 찍습니다 — 살에 상처 · 피, 옷에 피와 (켰으면) 찢김. */
         void paintHits( CharacterAppearanceComponent& appearance );
-        /** @brief 홍조(`Flush` 채널)를 감정 커브 · 운동(빠른 이동) · 추위(쌓인 눈) 가운데 가장 큰 것으로 서서히 옮깁니다. */
+        /** @brief 홍조(`Flush` 채널)를 감정 커브 · 게임 태그 · 운동(빠른 이동) · 추위(쌓인 눈) 가운데 가장 큰 것으로 서서히 옮깁니다. */
         void updateFlush( CharacterAppearanceComponent& appearance, float32 seconds );
         /** @brief 알림 이벤트 `_wipeEvent`(손으로 닦기, `GameObjectEvents::_animationNotify`)가 화장 층을 아래로 끕니다. */
         void handleAnimationNotify( const AnimationNotifyInfo& notify );
@@ -159,6 +160,8 @@ namespace sw
         float32 _hitPaintRadius{ 0.035f };
         PROPERTY( DefaultName, Category = "Flush", DisplayName = "Flush Trigger", Tooltip = "Animator curve or manual trigger that raises the emotional flush" )
         hashed_string _flushTrigger{ "Flush" };
+        PROPERTY( Category = "Flush", DisplayName = "Flush Tag", Tooltip = "Game tag that raises the flush while the object has it (empty: none)" )
+        TagID _flushTag{};
         PROPERTY( Category = "Flush", DisplayName = "Run Flush Speed", Min = 0.0, Tooltip = "Moving faster than this (m/s) builds up an exercise flush" )
         float32 _runFlushSpeed{ 3.5f };
 

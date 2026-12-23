@@ -136,7 +136,7 @@ namespace sw
             _listPendingHit.push_back( PendingHit{ hit._point, direction.normalize() } );
     }
 
-    bool CharacterBodyDynamicsComponent::deliverTestHit( float32 height, float32 yawDegrees )
+    bool CharacterBodyDynamicsComponent::deliverTestHit( float32 height, float32 yawDegrees, float32 side )
     {
         GameObject&           owner  = getOwner();
         const SceneComponent* pScene = owner.getPrimarySceneComponent();
@@ -146,7 +146,7 @@ namespace sw
         HitInfo       hit;
         hit._direction = float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
         hit._normal    = -hit._direction;
-        hit._point     = pScene->getWorldPosition() + float3{ 0.0f, height, 0.0f };
+        hit._point     = pScene->getWorldPosition() + float3{ hit._direction._z * side, height, -hit._direction._x * side };
         hit._damage    = CharacterBodyDynamicsInternal::kTestHitDamage;
         CharacterRayHit::deliverHit( owner, hit );
         return true;
@@ -172,7 +172,9 @@ namespace sw
                 paint( *skin, s_blood );
             }
             const auto cloth = appearance.traceSurface( origin, hit._direction, reach, true );
-            if ( cloth.has_value() )
+            // 살보다 뒤의 옷(반대편 · 뒷머리)은 맞은 면이 아니다
+            const bool bFrontSide = cloth.has_value() && ( skin.has_value() == false || cloth->_distance <= skin->_distance );
+            if ( bFrontSide )
             {
                 paint( *cloth, s_blood );
                 const SurfaceMask* pTear   = surface.findMask( cloth->_part, s_tear );
@@ -201,6 +203,9 @@ namespace sw
 
         CharacterSurfaceState& surface = appearance.getSurfaceState();
         float32                target  = MathUtil::max( computeTriggerStrength( _flushTrigger ), _runFlush );
+        const bool             bTagged = _flushTag.isValid() && getOwner().getTags().hasTag( _flushTag );
+        if ( bTagged )
+            target = 1.0f;
         if ( surface.computeMaxValue( s_snow ) > 0.0f )
             target = MathUtil::max( target, Internal::kColdFlush );
         const float32 step = seconds * Internal::kFlushPerSecond;
@@ -371,11 +376,11 @@ namespace sw
         // 탄착 · 홍조는 몸 프로필이 없어도 걸린다
         paintHits( *pAppearance );
         updateFlush( *pAppearance, seconds );
-        if ( pProfile == nullptr || seconds <= 0.0f )
-            return;
-        if ( pProfile->_bHasPupil == SW_TRUE )
+        if ( pProfile != nullptr && pProfile->_bHasPupil == SW_TRUE )
             updatePupil( manager, *pAppearance, *pProfile, seconds );
-        updateFluids( *pAppearance, *pProfile, seconds );
+        if ( pProfile != nullptr )
+            updateFluids( *pAppearance, *pProfile, seconds );
+        // 수동 방아쇠는 프로필이 없어도 끝난다(홍조가 읽는다)
         for ( ManualTrigger& manual : _listManualTrigger )
         {
             (void)manual._remaining.update( GameSeconds{ seconds } ); // 켜짐은 읽는 쪽이 isActive 로 본다

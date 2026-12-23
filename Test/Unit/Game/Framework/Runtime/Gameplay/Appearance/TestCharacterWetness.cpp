@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterWetnessSystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterWetness )
@@ -102,6 +103,36 @@ SW_TEST_CASE( CharacterWetnessTest, FlushRisesGraduallyWithTriggerAndCold )
     SW_REQUIRE_TRUE( surface.addAllRegionsValue( hashed_string( "Flush" ), -1.0f ) );
     SW_REQUIRE_TRUE( surface.addAllRegionsValue( hashed_string( "Snow" ), 0.5f ) );
     pDynamics->triggerFluid( hashed_string( "Flush" ), 10.0f, 0.0f );
+    test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );
+    pDynamics->update( manager );
+    SW_EXPECT_TRUE( surface.computeMaxValue( hashed_string( "Flush" ) ) > 0.0f );
+}
+
+/** @brief [CharacterWetnessTest] 몸 프로필이 없어도 수동 방아쇠는 끝나고, 게임 태그는 달려 있는 동안 홍조를 올린다 */
+SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Tagged" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<SceneComponent>() );
+    CharacterBodyDynamicsComponent* pDynamics   = pObject->addComponent<CharacterBodyDynamicsComponent>();
+    CharacterAppearanceComponent*   pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
+    SW_REQUIRE_NOT_NULL( pDynamics );
+    SW_REQUIRE_NOT_NULL( pAppearance );
+    startSurface( manager, *pAppearance );
+    CharacterSurfaceState& surface = pAppearance->getSurfaceState();
+
+    pDynamics->triggerFluid( hashed_string( "Flush" ), 0.5f, 1.0f );
+    for ( int32 frame = 0; frame < 3; ++frame )
+    {
+        test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );
+        pDynamics->update( manager );
+    }
+    SW_EXPECT_TRUE( surface.computeMaxValue( hashed_string( "Flush" ) ) <= 0.0f ); // 방아쇠가 끝나 다시 내려왔다
+
+    const TagID tag = test::declareTestTag( "Surface.Flushing" );
+    test::ReflectedFieldRead::write( *pDynamics, "_flushTag", tag );
+    pObject->addTag( tag );
     test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );
     pDynamics->update( manager );
     SW_EXPECT_TRUE( surface.computeMaxValue( hashed_string( "Flush" ) ) > 0.0f );

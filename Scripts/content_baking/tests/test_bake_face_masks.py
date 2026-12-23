@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from content_baking.bake_face_masks import SIZE, bake_blush, bake_freckles, make_r8_dds  # noqa: E402
+from content_baking.bake_face_masks import SIZE, bake_blush, bake_flush_mask, bake_freckles, make_dds  # noqa: E402
 
 
 def _value(texels: bytes, u: float, v: float) -> int:
@@ -21,7 +21,10 @@ def _value(texels: bytes, u: float, v: float) -> int:
 
 class BakeFaceMasksTest(unittest.TestCase):
     def test_dds_has_148_byte_header(self) -> None:
-        self.assertEqual(len(make_r8_dds(4, bytes(16))), 148 + 16)
+        self.assertEqual(len(make_dds(4, bytes(16))), 148 + 16)
+
+    def test_flush_mask_keeps_weight_in_alpha(self) -> None:
+        self.assertEqual(bake_flush_mask(bytes((0, 200))), bytes((255, 255, 255, 0, 255, 255, 255, 200)))
 
     def test_blush_covers_cheeks(self) -> None:
         texels = bake_blush()
