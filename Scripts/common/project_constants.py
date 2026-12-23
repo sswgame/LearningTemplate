@@ -160,6 +160,7 @@ KEY_WINDOWS_SDK_VERSION = "windows_sdk_version"
 KEY_MANIFEST_TOOL_PATH = "manifest_tool_path"
 KEY_VCPKG_ROOT = "vcpkg_root"
 KEY_NINJA_PATH = "ninja_path"
+KEY_NINJA_VERSION = "ninja_version"
 
 # Search Roots & Downloads (SearchPaths.json)
 KEY_NINJA_TOOLS_SUBDIR = "ninja_tools_subdir"

@@ -101,12 +101,18 @@ class PlatformSdk:
         java_home = self.install_jdk()
         root = resolve_tools_subdir("android_sdk_tools_subdir", self._search)
         latest = root / "cmdline-tools" / "latest"
+        # 폴더 이름(`latest`)에 판이 없어, 푼 압축본의 SHA-256 을 안에 적고 고정 값과 견준다.
+        archive_sha256 = self.require("android_cmdline_tools_sha256")
+        stamp = latest / ".sw_archive_sha256"
+        if latest.is_dir() and (not stamp.is_file() or stamp.read_text(encoding="utf-8") != archive_sha256):
+            raise RuntimeError(f"[PlatformSdk] {latest} 는 고정한 cmdline-tools 판이 아닙니다. 폴더를 치운 뒤 다시 설치하세요")
         if not latest.is_dir():
             archive = ensure_cached_download(self.require("android_cmdline_tools_urls"), tools_cache_dir() / f"android-cmdline-tools-{self._host_key}.zip",
-                                             self.require("android_cmdline_tools_sha256"), label="Android")
+                                             archive_sha256, label="Android")
             staging = root / "cmdline-tools" / "_staging"
             shutil.rmtree(staging, ignore_errors=True)
             extract_archive_safe(archive, staging)
+            (staging / "cmdline-tools" / stamp.name).write_text(archive_sha256, encoding="utf-8")
             (staging / "cmdline-tools").rename(latest)
             shutil.rmtree(staging, ignore_errors=True)
         # sdkmanager 는 Android CLI(`android sdk`)로 넘기는 껍데기가 됐고, Windows 배치 인자 분리가 `ndk;<판>` 의 `;` 를 끊어 "not found" 를 내고도 0 으로 끝났다.
