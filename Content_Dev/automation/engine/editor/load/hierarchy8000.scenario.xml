@@ -16,6 +16,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
+	<!-- 복제는 사본을 원점에 겹쳐 놓는다. 씬 뷰 카메라를 반대쪽(yaw 180)으로 돌려 큐브의 겹쳐 그리기가 계층 · 선택 비용에 섞이지 않게 한다 -->
+	<DevCommand line="camera.set 0 5 -100 0 180"/>
+	<EditorWaitStable/>
 	<!-- ① 루트 8000 -->
 	<DevCommand line="editor scene.object.create"/>
 	<DevCommand line="component.add MeshComponent"/>
