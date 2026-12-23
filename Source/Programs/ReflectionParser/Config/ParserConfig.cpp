@@ -124,6 +124,7 @@ namespace sw
         constexpr SwitchRow kArrSwitchRow[] = {
             {       cli::kDump,        &ParserParams::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
             {cli::kModuleLocal, &ParserParams::_bModuleLocal, "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
+            {    cli::kFlagOps,     &ParserParams::_bFlagOps,             "write FlagOps.gen.h (the target may declare ENUM(Flags); without this switch such an enum is an error)"},
             {       cli::kHelp,        &ParserParams::_bHelp,                                                                                          "print this usage and exit"},
             {             "-h",        &ParserParams::_bHelp,                                                                                                     "same as --help"},
         };

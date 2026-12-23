@@ -364,6 +364,21 @@ function(sw_write_reflection_target_args TARGET_NAME OUTPUT_FILE)
 		TARGET ${TARGET_NAME})
 endfunction()
 
+# 헤더(ARGN 의 .cpp 가 아닌 것) 하나라도 `ENUM( … Flags` 줄이 있으면 OUT_VAR 가 ON 이다. .cpp 의 열거는 우산에 오르지 않는다.
+function(sw_has_flag_enum_internal OUT_VAR)
+	foreach(input IN LISTS ARGN)
+		if(input MATCHES "\\.cpp$")
+			continue()
+		endif()
+		sw_file_has_line(found "${input}" "ENUM[ \t]*\\([^)]*Flags" "")
+		if(found)
+			set(${OUT_VAR} ON PARENT_SCOPE)
+			return()
+		endif()
+	endforeach()
+	set(${OUT_VAR} OFF PARENT_SCOPE)
+endfunction()
+
 # ------------------------------------------------------------------------------
 # 1) sw_add_reflection_step — REFLECT · ENUM 헤더 → .gen.cpp / .gen.meta.cpp, REFLECT · ENUM .cpp → .cpp.gen.inl(그 .cpp 끝에서 include)
 # GROUP(필수): 산출 폴더 묶음 Engine | Game | Kits | EditorPlugin (`sw_get_reflection_dirs`).
@@ -413,11 +428,20 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	sw_make_reflection_parser_args(parser_args ${TARGET_NAME})
 
+	# ENUM(Flags) 트레이트 우산(`FlagOps.gen.h`)은 그런 열거가 있을 수 있는 타깃에만 둔다. 훑기는 일부러 느슨하다(과하게 잡히면 빈 우산 하나가 남을 뿐이다).
+	# 판정은 파서가 한다 — `--flag-ops` 없이 플래그 열거를 만나면 파서가 오류로 멈추므로 두 판정이 조용히 어긋나지 않는다. 그때는 다시 구성한다.
+	sw_has_flag_enum_internal(has_flag_enum ${ARG_HEADERS})
+
 	file(MAKE_DIRECTORY "${out_dir}" "${intermediate_dir}")
 	sw_plan_reflection_outputs(generated_files generated_cpp_files generated_meta_files ${TARGET_NAME} "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
 
 	set(flag_ops_header "${out_dir}/${SW_FILE_REFLECTION_FLAG_OPS}")
-	list(APPEND generated_files "${flag_ops_header}")
+	if(has_flag_enum)
+		list(APPEND generated_files "${flag_ops_header}")
+		list(APPEND parser_args "--flag-ops")
+	else()
+		file(REMOVE "${flag_ops_header}")
+	endif()
 	# 대상의 타입 목록(`<FQN>\t<모듈>`) — 콘텐츠 모듈 검사가 읽는다. 파서가 실행마다 스탬프에서 다시 모아 쓴다.
 	set(reflected_types_list "${intermediate_dir}/${SW_FILE_REFLECTED_TYPES_LIST}")
 	list(APPEND generated_files "${reflected_types_list}")
@@ -427,7 +451,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	list(APPEND generated_files "${asset_fields_list}")
 	set_property(GLOBAL APPEND PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS "${ARG_CONTENT_OWNER}|${TARGET_NAME}|${asset_fields_list}")
 
-	if(NOT EXISTS "${flag_ops_header}")
+	if(has_flag_enum AND NOT EXISTS "${flag_ops_header}")
 		file(WRITE "${flag_ops_header}" "// AUTO-GENERATED placeholder\n#pragma once\n#if !defined(__REFLECT_PARSER__)\n// no ENUM(Flags) in this target\n#endif\n")
 	endif()
 
@@ -481,16 +505,12 @@ function(sw_add_reflection_step TARGET_NAME)
 	endif()
 	target_include_directories(${TARGET_NAME} PUBLIC "${out_dir}")
 
-	# ENUM(Flags) 트레이트 우산은 **조건 없이** 강제 include 한다.
-	#
-	# 주의: 여기서 `ENUM( Flags` 를 정규식으로 훑어 조건부로 붙이지 말 것. 판정은 파서(키 표 `PredefinedAnnotationField.xxx`)가
-	# 내린다 — 같은 판정을 두 곳이 따로 내리면 철자 · 공백 하나가 다를 때 우산은 만들어지는데 `/FI` 는 안 붙어
-	# "invalid operands to binary expression" 으로 깨진다.
-	# 플래그가 없는 타깃의 우산은 사실상 빈 파일이라 붙여도 비용이 없다.
-	if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-		target_compile_options(${TARGET_NAME} PUBLIC "/FI${flag_ops_header}")
-	else()
-		target_compile_options(${TARGET_NAME} PUBLIC "SHELL:-include ${flag_ops_header}")
+	if(has_flag_enum)
+		if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+			target_compile_options(${TARGET_NAME} PUBLIC "/FI${flag_ops_header}")
+		else()
+			target_compile_options(${TARGET_NAME} PUBLIC "SHELL:-include ${flag_ops_header}")
+		endif()
 	endif()
 
 	sw_add_reflection_candidate_check(${TARGET_NAME} "${intermediate_dir}" ${list_non_reflect_header})

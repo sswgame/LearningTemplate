@@ -12,6 +12,7 @@
 #   // EXPECT-ASSET-FIELD: <이름> <대상> <쓰임>  AssetReferenceFields.list 에 `<이름>\t<대상>\t<쓰임>` 줄이 있다(쓰임은 read · write).
 #   // TARGET-DEFINE: <이름>=<값>  파서에 `-D<이름>=<값>` 을 대상 인자로 넘긴다(그 타깃의 컴파일 정의).
 #   // TARGET-OPTION: <옵션>     파서에 `--target-option <옵션>` 을 넘긴다(그 타깃의 컴파일 옵션).
+#   // OMIT-FLAG-OPS             `--flag-ops` 를 넘기지 않는다(CMake 가 플래그 열거를 못 본 타깃).
 # 사례가 .cpp 면 산출물은 `<이름>.cpp.gen.inl` 하나라 EXPECT-GEN · EXPECT-NOT-GEN · EXPECT-META 가 모두 그 파일을 본다.
 # 입력: TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · TYPES_LIST_NAME · ASSET_FIELDS_LIST_NAME · GEN_CPP_SUFFIX · GEN_META_CPP_SUFFIX · GEN_INLINE_SUFFIX
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
@@ -90,6 +91,12 @@ foreach(line IN LISTS list_option_line)
 	list(APPEND list_target_arg --target-option "${CMAKE_MATCH_1}")
 endforeach()
 
+set(flag_ops_option --flag-ops)
+file(STRINGS "${FIXTURE}" list_omit_line REGEX "^// OMIT-FLAG-OPS")
+if(list_omit_line)
+	set(flag_ops_option "")
+endif()
+
 # 빌드의 인자(`sw_make_reflection_parser_args`)와 같은 모양이다. 파서 로그 파일이 소스 트리에 남지 않게 작업 폴더를 옮긴다.
 # `pch.h` 진입 폴더도 빌드의 타깃처럼 넘긴다. .cpp 사례는 묶음 헤더와 함께 번역 단위가 둘이라 파서가 `pch.h` 를 PCH 로 굽는다.
 execute_process(
@@ -100,6 +107,7 @@ execute_process(
 		--intermediate "${intermediate_dir}"
 		--module "${module}"
 		--module-local
+		${flag_ops_option}
 		--config "${CONFIG}"
 		--include "${GENERATED_DIR}"
 		--include "${GENERATED_DIR}/sw/pchentry/engine"

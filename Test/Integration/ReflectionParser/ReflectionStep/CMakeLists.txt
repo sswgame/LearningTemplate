@@ -30,3 +30,11 @@ sw_add_reflection_step(fixture_module
 	MODULE FixtureModule
 	HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/Fixture.h" "${CMAKE_CURRENT_SOURCE_DIR}/Source.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp"
 )
+
+# ENUM(Flags) 헤더가 있는 타깃만 FlagOps 우산을 받는다.
+add_library(fixture_flags STATIC "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp")
+sw_add_reflection_step(fixture_flags
+	GROUP Engine
+	MODULE FixtureFlags
+	HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/FlagFixture.h"
+)

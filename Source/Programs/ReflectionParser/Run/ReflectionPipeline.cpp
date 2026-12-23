@@ -968,7 +968,8 @@ namespace sw
                 listDependency.push_back( dependency._path.str() );
             }
         }
-        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
+        if ( _pParams->_bFlagOps )
+            listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
         listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileReflectedTypesList ).str() );
         listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
         VectorUtil::sortUnique( listDependency );
@@ -1063,13 +1064,6 @@ namespace sw
      */
     bool ReflectionPipeline::writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const
     {
-        CodeEmitBuffer buffer;
-        CodeEmit       emit( buffer );
-        emit.line( sw::config::kTextReflectionBanner );
-        emit.line( emitdirective::kPragmaOnce );
-        emit.blank();
-        emit.line( emitdirective::kIfndefParser );
-
         // 트레이트 줄은 스탬프가 안다 - 생성 글에서 표식 글자를 찾지 않는다. 스탬프가 없는 입력은 이번 실행에 실패한 것이다(이미 오류로 셌다).
         vector<string> listFlagEnum;
         for ( const InputRecord& record : listInput )
@@ -1078,6 +1072,21 @@ namespace sw
                 listFlagEnum.insert( listFlagEnum.end(), record._manifest->_listFlagEnum.begin(), record._manifest->_listFlagEnum.end() );
         }
 
+        if ( _pParams->_bFlagOps == false )
+        {
+            if ( listFlagEnum.empty() )
+                return true;
+            SW_LOG_ERROR_ID( "ReflectionPipeline.FlagOpsNotRequested", "Target '%#' declares ENUM(Flags) (%#) but CMake did not ask for FlagOps.gen.h - re-run cmake configure.",
+                             _pParams->_moduleName, listFlagEnum.front() );
+            return false;
+        }
+
+        CodeEmitBuffer buffer;
+        CodeEmit       emit( buffer );
+        emit.line( sw::config::kTextReflectionBanner );
+        emit.line( emitdirective::kPragmaOnce );
+        emit.blank();
+        emit.line( emitdirective::kIfndefParser );
         if ( listFlagEnum.empty() )
             emit.line( emitdirective::kNoEnumFlags );
         else
