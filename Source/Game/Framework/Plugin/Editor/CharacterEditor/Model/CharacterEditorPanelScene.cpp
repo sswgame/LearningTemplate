@@ -27,6 +27,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
@@ -38,7 +39,6 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"

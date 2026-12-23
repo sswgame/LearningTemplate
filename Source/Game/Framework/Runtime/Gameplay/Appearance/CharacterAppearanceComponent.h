@@ -242,6 +242,18 @@ namespace sw
          */
         CharacterSurfaceState&       getSurfaceState() { return _surface; }
         const CharacterSurfaceState& getSurfaceState() const { return _surface; }
+        /** @brief 표면 위의 한 자리입니다(`traceSurface`). */
+        struct SurfaceSpot
+        {
+            float2  _uv{};
+            float32 _distance{ 0.0f };
+            uint32  _part{ 0 };
+        };
+        /**
+         * @brief 광선(@p origin, 단위 @p direction)이 지금 포즈의 표면과 @p maxDistance 안에서 처음 맞는 부품 · UV 를 찾습니다. 탄착 · 근접 타격을 마스크에 찍는 쪽이 씁니다.
+         * @param bClothing 참이면 몸이 아닌 부품(옷 · 신발)만, 거짓이면 몸 부품만 봅니다 — 옷을 뚫은 탄은 두 번 찾아 옷과 살에 따로 찍는다.
+         */
+        [[nodiscard]] optional<SurfaceSpot> traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing );
         /** @brief 표면 상태가 채널을 가지고 있으면 true 입니다. */
         bool hasSurfaceState() const { return _surface.getChannels().empty() == false; }
         /** @brief 몸 표면 채널 @p channel 의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없다. */
@@ -515,6 +527,9 @@ namespace sw
          */
         template <typename Func>
         void forEachPartMesh( GameObjectManager& manager, const SpawnedPart& spawned, Func&& func ) const;
+        /** @brief 표면 상태를 그리는 메시마다 `func( MeshComponent&, uint32 부품 번호 )` 를 부릅니다 — 몸(구간 컴포넌트 포함)과 스킨드 · 합친 부품. 소켓 부품은 뺍니다. */
+        template <typename Func>
+        void forEachSurfaceMesh( GameObjectManager& manager, Func&& func );
         /**
          * @brief 표면 상태를 채널 파일(`_surfaceChannelsPath`)과 영역 수로 맞춥니다. 파일이 비면 상태를 끄고, 같은 파일 · 같은 영역 수면 값을 지키며, 바뀌면 처음부터 다시 만듭니다.
          *        읽지 못하면 오류를 남기고 상태를 끕니다(말없이 다른 채널을 쓰지 않는다).

@@ -102,6 +102,16 @@
     <Value name="Outfit" option="Ranger"/>
   </CharacterAppearance>
   <CharacterAppearance id="SectionShowcaseGilded" parent="SectionShowcase" tags="Showcase.SectionGilded"/>
+  <!-- 표면 쇼케이스(maps/character_surface · 시나리오 testbed/character_surface) — 성인 여성 마을 사람에 외형 머티리얼 · 주근깨 · 홍조를 건다. ShortHair 는 머리 길이만 가장 짧다. -->
+  <CharacterAppearance id="SurfaceShowcase" parent="TownsfolkFemale" body="body_ubc_female_surface" bodyProfile="HumanoidBase" tags="Showcase.Surface">
+    <Value name="Hair" option="Long"/>
+    <Value name="Outfit" option="Peasant"/>
+    <SkinLayer layer="freckles"/>
+    <SkinLayer layer="blush"/>
+  </CharacterAppearance>
+  <CharacterAppearance id="SurfaceShowcaseShortHair" parent="SurfaceShowcase">
+    <Value name="HairLength" value="-1"/>
+  </CharacterAppearance>
   <!-- 게임 중 꾸미기 쇼케이스(maps/customizationshowcase · 시나리오 showcase/customize*) — 시나리오가 개발 명령(appearance.*)으로 머리 모양 · 옷 · 칸 · 염색 · 체형을 바꾼다. -->
   <CharacterAppearance id="CustomizeTownsfolk" parent="TownsfolkMale">
     <Value name="Hair" option="SimpleParted"/>

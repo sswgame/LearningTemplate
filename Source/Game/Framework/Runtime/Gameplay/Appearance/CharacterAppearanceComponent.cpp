@@ -8,6 +8,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
@@ -21,6 +22,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/World/Character/CharacterDataCache.h"
+#include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Engine/World/Character/Fit/CharacterLODSettings.h"
 #include "Engine/World/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
@@ -886,6 +888,74 @@ namespace sw
         }
     }
 
+    template <typename Func>
+    void CharacterAppearanceComponent::forEachSurfaceMesh( GameObjectManager& manager, Func&& func )
+    {
+        for ( uint32 partIndex = 0; partIndex < _surface.getPartCount() && partIndex < _state.getResolved()._listPart.size(); ++partIndex )
+        {
+            if ( static_cast<int32>( partIndex ) == _bodyPart )
+            {
+                SkeletalMeshComponent* pBody = getOwner().getComponent<SkeletalMeshComponent>();
+                if ( pBody != nullptr )
+                    func( *pBody, partIndex );
+                for ( const TComponentHandle<MeshSectionComponent>& handle : _listBodySection )
+                {
+                    MeshSectionComponent* pSection = manager.resolveComponent( handle );
+                    if ( pSection != nullptr )
+                        func( *pSection, partIndex );
+                }
+                continue;
+            }
+            for ( const SpawnedPart& spawned : _listSpawnedPart )
+            {
+                if ( spawned._partIndex == partIndex && spawned._bSocketPart == SW_FALSE )
+                {
+                    forEachPartMesh( manager, spawned, [&func, partIndex]( MeshComponent& mesh, const hashed_string& /*source*/ )
+                    { func( mesh, partIndex ); } );
+                }
+            }
+        }
+    }
+
+    optional<CharacterAppearanceComponent::SurfaceSpot> CharacterAppearanceComponent::traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing )
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr || hasSurfaceState() == false )
+            return {};
+        optional<SurfaceSpot>   found;
+        vector<BodySurfacePick> listSurface( 1 ); // 같은 메시의 구간은 스키닝 결과를 다시 쓴다(`refresh`)
+        forEachSurfaceMesh( *pManager, [&]( MeshComponent& mesh, uint32 partIndex )
+        {
+            const bool            bClothingPart = static_cast<int32>( partIndex ) != _bodyPart;
+            const Mesh*           pMesh         = mesh.getRawMesh();
+            const GameObject&     object        = mesh.getOwner();
+            const SceneComponent* pScene        = object.getPrimarySceneComponent();
+            // 스킨 메시는 CPU 정점을 쥔다. 놓은 단단한 메시는 맞았다고 디스크를 다시 읽지 않는다
+            const bool bSkip = bClothingPart != bClothing || pMesh == nullptr || pScene == nullptr || pMesh->getCPUAccess() != MeshCPUAccess::Keep;
+            if ( bSkip )
+                return;
+            const SkeletalMeshComponent* pUnit = object.getComponent<SkeletalMeshComponent>();
+            const vector<float4x4>       listNoPalette{};
+            const vector<float32>        listNoWeight{};
+            BodySurfacePick&             surface = listSurface.front();
+            surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix() );
+            surface._listIndex              = pMesh->getIndices();
+            const hashed_string sectionName = mesh.getSectionName();
+            for ( const MeshSection& section : pMesh->getSections() )
+            {
+                if ( section._name == sectionName )
+                    surface._listIndex = vector_reference<const uint32>{ pMesh->getIndices().data() + section._firstIndex, section._indexCount };
+            }
+            BodySurfaceHit hit{};
+            if ( BodySurfaceHit::pick( listSurface, origin, direction, hit ) == false || hit._distance > maxDistance )
+                return;
+            const bool bFarther = found.has_value() && hit._distance >= found->_distance;
+            if ( bFarther == false )
+                found = SurfaceSpot{ hit._uv, hit._distance, partIndex };
+        } );
+        return found;
+    }
+
     bool CharacterAppearanceComponent::isMergedPart( const ResolvedPart& part, int32 partIndex ) const
     {
         const bool bBodyPartKnown = _bodyPart >= 0 && static_cast<size_t>( _bodyPart ) < _state.getResolved()._listPart.size();
@@ -1658,7 +1728,8 @@ namespace sw
             return;
         }
         _surfaceBinding.releaseTextures();
-        _surface.initialize( *pChannels, regionCount, partCount );
+        // 피팅 표가 없는 몸도 영역 하나(몸 전체)를 둔다 — 영역이 0 이면 젖음 · 눈 · 홍조를 쓸 칸이 없다
+        _surface.initialize( *pChannels, MathUtil::max( regionCount, 1u ), partCount );
         _loadedSurfaceChannels  = _surfaceChannelsPath.path();
         _surfaceRegionCount     = regionCount;
         _surfaceAppliedRevision = constant::invalid_index::kUint64;
@@ -1681,32 +1752,17 @@ namespace sw
         const GameObject& owner     = getOwner();
         const uint64      ownerKey  = owner.getHandle().objectID();
         bool              bComplete = true; // 머티리얼이 아직 없는 메시가 있으면 번호를 남기지 않아 다음 틱에 다시 시도한다
-        for ( uint32 partIndex = 0; partIndex < _surface.getPartCount() && partIndex < _state.getResolved()._listPart.size(); ++partIndex )
+        forEachSurfaceMesh( manager, [this, ownerKey, &bComplete]( MeshComponent& mesh, uint32 partIndex )
         {
-            const auto applyToMesh = [this, ownerKey, partIndex, &bComplete]( MeshComponent& mesh, const hashed_string& /*source*/ )
+            MaterialInstance* pInstance = CharacterSurfaceBinding::getOrCreateMaterialInstance( mesh );
+            if ( pInstance == nullptr )
             {
-                MaterialInstance* pInstance = CharacterSurfaceBinding::getOrCreateMaterialInstance( mesh );
-                if ( pInstance == nullptr )
-                {
-                    bComplete = false;
-                    return;
-                }
-                _surfaceBinding.applyValues( _surface, *pInstance );
-                _surfaceBinding.applyMasks( ownerKey, _surface, partIndex, *pInstance );
-            };
-            if ( static_cast<int32>( partIndex ) == _bodyPart )
-            {
-                SkeletalMeshComponent* pBody = getOwner().getComponent<SkeletalMeshComponent>();
-                if ( pBody != nullptr )
-                    applyToMesh( *pBody, hashed_string{} );
-                continue;
+                bComplete = false;
+                return;
             }
-            for ( const SpawnedPart& spawned : _listSpawnedPart )
-            {
-                if ( spawned._partIndex == partIndex && spawned._bSocketPart == SW_FALSE )
-                    forEachPartMesh( manager, spawned, applyToMesh );
-            }
-        }
+            _surfaceBinding.applyValues( _surface, *pInstance );
+            _surfaceBinding.applyMasks( ownerKey, _surface, partIndex, *pInstance );
+        } );
         if ( bComplete )
             _surfaceAppliedRevision = _surface.getRevision();
     }

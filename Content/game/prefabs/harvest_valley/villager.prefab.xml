@@ -33,7 +33,9 @@
 			                              _bActive="true"
 			                              _presetID="TownsfolkMale"
 			                              _seed="0"
-			                              _bMergeParts="true" />
+			                              _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+			<CharacterWetnessComponent _localID="11376761862312545975" _wetChannel="Wet" _precipitationValue="wetness" _rainWetPerSecond="0.2" _shelterDistance="20" _immersionWetPerSecond="0.5" _bodyHeight="1.8" />
+			<CharacterBodyDynamicsComponent _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
 			<MoveAnimationComponent _localID="16603661262427416962" _componentName="MoveAnimationComponent"
 			                        _bActive="true"
 			                        _speedParameter="Speed" />

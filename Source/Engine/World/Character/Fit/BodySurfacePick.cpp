@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
+#include "Engine/World/Character/Fit/BodySurfacePick.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
@@ -8,7 +8,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
-namespace sw::editor
+namespace sw
 {
     void BodySurfacePick::build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight,
                                  vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface,
@@ -121,4 +121,4 @@ namespace sw::editor
         }
         return bHit;
     }
-} // namespace sw::editor
+} // namespace sw

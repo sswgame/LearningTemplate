@@ -139,6 +139,12 @@
       <Section name="mi_eyes" material="guid:ebf75801bbc740b0b7be96afd829c2d8"/>
     </Part>
   </ItemVisual>
+  <!-- 표면 쇼케이스(시나리오 dev/automation/testbed/character_surface)의 여성 몸 — 피부 구간만 표면 채널을 그리는 외형 머티리얼(라이브러리 피부)이다. -->
+  <ItemVisual id="body_ubc_female_surface" _base="body_ubc_female">
+    <Part name="Body">
+      <Section name="mi_superhero_female" material="guid:b544a37bde21f2024776ebee9fa6759b"/>
+    </Part>
+  </ItemVisual>
   <ItemVisual id="hair_simpleparted">
     <Part name="Hair" kind="Skinned" mesh="guid:7fc7ca91fbf1d36db485e8494222de6d" material="guid:0ce7ebadacf3e963f227506afd1fa9cd">
       <ChannelMaterial channel="Hair.Length" name="_length" channelMin="-1" channelMax="0" valueMin="0.35" valueMax="1"/>

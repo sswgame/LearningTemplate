@@ -41,7 +41,9 @@
 			<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent"
 			                              _bActive="true"
 			                              _presetID="ShooterPlayer"
-			                              _seed="0" />
+			                              _seed="0" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+			<CharacterWetnessComponent _localID="11376761862312545975" _wetChannel="Wet" _precipitationValue="wetness" _rainWetPerSecond="0.2" _shelterDistance="20" _immersionWetPerSecond="0.5" _bodyHeight="1.8" />
+			<CharacterBodyDynamicsComponent _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
 			<ShooterAvatarComponent _localID="4707964792541610014" _componentName="ShooterAvatarComponent"
 			                        _bActive="true"
 			                        _player="0"

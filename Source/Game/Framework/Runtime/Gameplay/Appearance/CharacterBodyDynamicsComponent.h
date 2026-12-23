@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
@@ -57,6 +58,10 @@ namespace sw
         /** @brief 체액 방아쇠를 @p seconds 동안 @p strength 로 켭니다(편집 창 미리보기의 울기 · 침 단추, 시나리오). 애니메이터 커브와 큰 쪽을 쓰고 0..1 로 자른다(`computeTriggerStrength`). */
         FUNCTION( Category = "Dynamics", Exec )
         void triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength );
+        /**
+         * @brief 이 오브젝트의 발에서 @p height 위를 @p yawDegrees 방향(0 = +Z)으로 지나는 맞음 하나를 실제 배달 길(`CharacterRayHit::deliverHit`)로 보냅니다. 시나리오 · 편집 확인용입니다.
+         */
+        [[nodiscard]] FUNCTION( DevCommand = "surface.hit", Tooltip = "Deliver a test hit at a height, travelling along a yaw, so it paints wound, blood and clothing tear" ) bool deliverTestHit( float32 height, float32 yawDegrees );
         /** @brief 씻기 — 화장 번짐을 지운다(체액 자국은 표면 채널의 마르기가 지운다). */
         void clearSmears();
         /** @brief 쌓인 게임 초만큼 몸 동작을 진행합니다(`CharacterBodyDynamicsSystem` 이 틱 뒤 게임 스레드에서 부른다). */
@@ -106,8 +111,19 @@ namespace sw
             float32       _strength{ 0.0f };
         };
 
-        /** @brief 맞음(`GameObjectEvents::_hitReceived`)이 지글에 충격을 줍니다 — 때린 방향 × 충격량 × `_hitImpulseScale`. */
+        /** @brief 표면에 아직 찍지 않은 맞음 하나입니다. */
+        struct PendingHit
+        {
+            float3 _point{};
+            float3 _direction{}; ///< 단위
+        };
+
+        /** @brief 맞음(`GameObjectEvents::_hitReceived`)이 지글에 충격을 주고(때린 방향 × 충격량 × `_hitImpulseScale`), 피해가 있으면 표면에 찍을 줄에 넣습니다. */
         void handleHit( const HitInfo& hit );
+        /** @brief 쌓인 맞음을 지금 포즈의 표면에 찍습니다 — 살에 상처 · 피, 옷에 피와 (켰으면) 찢김. */
+        void paintHits( CharacterAppearanceComponent& appearance );
+        /** @brief 홍조(`Flush` 채널)를 감정 커브 · 운동(빠른 이동) · 추위(쌓인 눈) 가운데 가장 큰 것으로 서서히 옮깁니다. */
+        void updateFlush( CharacterAppearanceComponent& appearance, float32 seconds );
         /** @brief 알림 이벤트 `_wipeEvent`(손으로 닦기, `GameObjectEvents::_animationNotify`)가 화장 층을 아래로 끕니다. */
         void handleAnimationNotify( const AnimationNotifyInfo& notify );
         /** @brief 해석이 바뀌었으면 프로필(지글 물성 · 주름 · 번짐 칸 수)을 다시 겁니다. */
@@ -139,6 +155,12 @@ namespace sw
         hashed_string _wipeEvent{};
         PROPERTY( Category = "Smear", DisplayName = "Tear Smear Strength", Min = 0.0, Tooltip = "Pigment transport per wet stamp of a fluid stream" )
         float32 _fluidSmearStrength{ 0.6f };
+        PROPERTY( Category = "Damage", DisplayName = "Hit Paint Radius", Min = 0.0, Tooltip = "UV radius of the wound, blood and tear stamp of one hit" )
+        float32 _hitPaintRadius{ 0.035f };
+        PROPERTY( DefaultName, Category = "Flush", DisplayName = "Flush Trigger", Tooltip = "Animator curve or manual trigger that raises the emotional flush" )
+        hashed_string _flushTrigger{ "Flush" };
+        PROPERTY( Category = "Flush", DisplayName = "Run Flush Speed", Min = 0.0, Tooltip = "Moving faster than this (m/s) builds up an exercise flush" )
+        float32 _runFlushSpeed{ 3.5f };
 
         PROPERTY( Transient )
         vector<FluidStream> _listFluid;
@@ -149,9 +171,12 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 프로필을 적용하기 전에 받은 상태
         PROPERTY( Transient )
-        vector<float32> _listSmearResistance;
-        Subscription    _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
-        Subscription    _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
+        vector<float32>    _listSmearResistance;
+        vector<PendingHit> _listPendingHit;
+        optional<float3>   _lastPosition;       ///< 지난 갱신의 자리(운동 홍조의 속력)
+        float32            _runFlush;           ///< 0..1, 빠르게 움직이면 오르고 쉬면 내린다
+        Subscription       _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
+        Subscription       _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
         PROPERTY( Transient )
         Countdown _luminanceHold; ///< 켜져 있는 동안은 눈 밝기를 다시 재지 않는다(`updatePupil`)
         PROPERTY( Transient )
@@ -172,7 +197,9 @@ namespace sw
         float32 _motionScale;
         PROPERTY( Transient )
         float32 _pendingWipe;
+        PROPERTY( Category = "Damage", DisplayName = "Clothing Damage", Tooltip = "Hits also tear the clothing. Enable only on adult characters" )
+        uint8 _bClothingDamage : 1;
         PROPERTY( Transient )
-        uint8 _bJiggleApplied;
+        uint8 _bJiggleApplied : 1;
     };
 } // namespace sw

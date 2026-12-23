@@ -2,7 +2,7 @@
 	<!-- 몸 동작 무대(automation/testbed/body_dynamics.scenario.xml) — 해골 Dancer 는 외형 프리셋 BodyDemoWarrior(몸 프로필 BodyDemoWarrior — 굽 높이 0.08 m · 몸통 지글 ·
 	     동공 · 눈물, 피부 층 마스카라 · 장미 문신)다. 열린 하늘(0,0)과 넓은 지붕 아래(-8,0, Hut)를 오가며 눈에 닿는 빛이 바뀌고, 날씨(skyLight)가 직사광을 줄인다.
 	     몸 동작(CharacterBodyDynamicsComponent)이 발 들림을 리그 몸 입력으로, 지글 물성을 Jiggle 노드(dev/rigs/skeleton_body_demo.rig.xml)로, 눈물을 표면 채널
-	     (dev/characters/body_fluid.surfacechannels.xml)로 넣는다. 눈 소켓은 소켓 표의 Eyes(머리 본 head 아래)다 — 본 이름이 아니라 소켓 이름을 적는다. -->
+	     (engine/characters/default.surfacechannels.xml)로 넣는다. 눈 소켓은 소켓 표의 Eyes(머리 본 head 아래)다 — 본 이름이 아니라 소켓 이름을 적는다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -65,7 +65,7 @@
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
-					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="BodyDemoWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:75e40b1ce0da1fb0b63069543c62a109" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="BodyDemoWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<PoseModifierComponent _localID="8397761042515027675" _rigPath="guid:877579be2adce78498d337df54283d52" _bRigEnabled="true" />
 					<CharacterBodyDynamicsComponent _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
 				</_listComponent>

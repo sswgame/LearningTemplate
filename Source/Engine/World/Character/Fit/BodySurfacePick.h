@@ -1,13 +1,14 @@
 /**
  * @file BodySurfacePick.h
- * @brief 미리보기 캐릭터(몸과 부품 오브젝트)의 표면을 광선으로 집습니다 — 맞은 메시 구간(별칭 대응 · 강조)과 그 자리의 UV(문신 · 데칼 배치). 캐릭터 편집 창의 몸 탭이 쓴다.
+ * @brief 캐릭터(몸과 부품 오브젝트)의 표면을 광선으로 집습니다 — 맞은 메시 구간과 그 자리의 UV. 캐릭터 편집 창의 몸 탭(구간 고르기 · 문신 배치)과 피격 칠하기(탄 · 근접 → 상처 · 피 · 찢김)가 쓴다.
  * @details 표면 하나(`BodySurfacePick`)는 오브젝트 하나의 메시를 지금 포즈로 월드에 옮긴 정점이다 — 먼저 모프 타깃 가중치(얼굴 표정 · 커브)만큼 레스트에 차이를 더하고
  *          (스키닝 컴퓨트와 같은 차례), 스킨 정점이면 그 유닛의 스킨 팔레트(GPU 스키닝과 같은 행렬)로 CPU 스키닝하고(`MeshSkinBinding::skinVertex`), 아니면 월드로만 옮긴다. 삼각형마다 광선과 맞추고(`Ray::intersectTriangle`, 양면)
  *          모든 표면 중 가장 가까운 맞음이 답이다. 언리얼의 스켈레탈 메시 라인 트레이스(스키닝된 정점 · 피직스 에셋) · 섹션 클릭 선택 · 데칼 배치와 같은 자리다.
- *          ImGui 와 씬을 모릅니다 — 표면은 창이 오브젝트에서 모아 짓는다.
+ *          ImGui 와 씬을 모릅니다 — 표면은 부르는 쪽이 오브젝트에서 모아 짓는다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/IdentityToken.h"
@@ -26,14 +27,14 @@ namespace sw
     struct MeshVertex;
 } // namespace sw
 
-namespace sw::editor
+namespace sw
 {
     /**
      * @brief 집을 표면 하나입니다 — 오브젝트 하나의 메시를 지금 포즈로 월드에 옮긴 정점과, 메시의 인덱스 · UV · 구간을 보는 칸입니다.
      * @details 보는 칸은 메시가 가진 목록이다. `refresh` 로 지은 표면은 메시 내용 토큰 · 월드 · 팔레트 · 모프 가중치 · 정점 마스크가 그대로면 다시 스키닝하지 않고 두고 쓴다.
      *          CPU 정점을 놓은 메시에서 `Keep` 으로 다시 읽은 메시는 `_pKeptMesh` 가 쥐어, 보는 칸이 표면보다 먼저 사라지지 않는다.
      */
-    struct BodySurfacePick
+    struct SW_API BodySurfacePick
     {
         vector<float3>                      _listPosition{}; ///< 정점마다 지금 포즈의 월드 자리(`_listVertex` 와 같은 순서)
         vector_reference<const MeshVertex>  _listVertex{};   ///< 메시 정점(UV 를 읽는다)
@@ -71,7 +72,7 @@ namespace sw::editor
     };
 
     /** @brief 표면 집기의 결과입니다. */
-    struct BodySurfaceHit
+    struct SW_API BodySurfaceHit
     {
         float3           _position{};       ///< 맞은 월드 자리
         float2           _uv{};             ///< 맞은 자리의 UV(무게중심 보간)
@@ -85,4 +86,4 @@ namespace sw::editor
         /** @brief 삼각형 @p triangle(인덱스 칸 triangle × 3)이 든 구간 번호입니다. 없으면 비어 있습니다. */
         static optional<uint32> findSection( vector_reference<const MeshSection> listSection, uint32 triangle );
     };
-} // namespace sw::editor
+} // namespace sw
