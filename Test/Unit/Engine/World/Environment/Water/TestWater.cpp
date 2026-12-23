@@ -224,6 +224,10 @@ SW_TEST_CASE( WaterTest, FlowFollowsRiverPathAndLakeDirection )
     SW_REQUIRE_TRUE( pRiver->computeFlowVelocity( 21.0f, 12.0f, flow ) );
     SW_EXPECT_NEAR( 0.0f, flow._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.5f, flow._z, 1.0e-5f );
+    // 꺾인 점 바깥은 두 구간이 같은 거리다 — 평균 방향이라야 상류 방향(+x)만 남아 물체가 강 밖으로 밀리지 않는다.
+    SW_REQUIRE_TRUE( pRiver->computeFlowVelocity( 20.5f, -0.5f, flow ) );
+    SW_EXPECT_NEAR( 1.5f * 0.7071068f, flow._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.5f * 0.7071068f, flow._z, 1.0e-4f );
     SW_EXPECT_FALSE( pRiver->computeFlowVelocity( 10.0f, 10.0f, flow ) );
 
     SW_REQUIRE_TRUE( pLake->computeFlowVelocity( 102.0f, 3.0f, flow ) );

@@ -32,7 +32,7 @@
 			<GameObject _schemaVersion="0" _name="River" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
-					                    _shape="River" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _cellSize="0.5" _riverWidth="5"
+					                    _shape="River" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _cellSize="0.5" _riverWidth="5" _flowSpeed="0.8"
 					                    _shallowColor="0.349,0.701,0.701,0.35" _deepColor="0.1,0.313,0.437,0.92" _skyColor="0.55,0.7,0.85,1"
 					                    _deepDepth="4" _foamWidth="0.35" _rippleStrength="1">
 						<_listRiverPoint>

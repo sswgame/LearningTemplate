@@ -137,4 +137,50 @@ SW_TEST_CASE( BuoyancyTest, HugeDragStaysStable )
     SW_EXPECT_NEAR( 1.0f, pBody->getWorldPosition()._y, 0.1f );
 }
 
+/**
+ * @brief [BuoyancyTest] 흐르는 L 자 강에 띄운 상자는 굽이를 따라 +x 에서 +z 로 돌고 물 안에 남으며, 정적 벽이 막으면 벽 앞에서 멈춘다
+ * @details 변이: 꺾인 점에서 앞 구간 방향을 그대로 쓰면 상자가 x = 20 너머로 계속 밀려 강을 벗어난다.
+ */
+SW_TEST_CASE( BuoyancyTest, DriftFollowsTheRiverBendAndStopsAtAWall )
+{
+    using Internal = TestBuoyancyInternal;
+    GameObjectManager manager;
+    GameObject*       pRiverObject = manager.createGameObject( hashed_string( "River" ) );
+    SW_REQUIRE_NOT_NULL( pRiverObject );
+    WaterBodyComponent* pRiver = pRiverObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pRiver );
+    pRiver->setShape( WaterBodyShape::River );
+    pRiver->setRiverPath( { float3{ 0.0f, 1.0f, 0.0f }, float3{ 20.0f, 1.0f, 0.0f }, float3{ 20.0f, 1.0f, 20.0f } }, 6.0f );
+    pRiver->setFlow( 2.0f, 0.0f );
+    pRiver->setWaves( {} );
+    pRiver->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pRiver->rebuildSurface();
+
+    // 둘째 구간의 z = 14 를 가로막는 벽 — 상자(반폭 0.4)는 z = 13.6 앞에서 멈춘다.
+    GameObject* pWallObject = manager.createGameObject( hashed_string( "Wall" ) );
+    SW_REQUIRE_NOT_NULL( pWallObject );
+    RigidBodyComponent* pWall = pWallObject->addComponent<RigidBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWall );
+    PhysicsShapeDesc3D wallShape;
+    wallShape._halfExtents = float3{ 5.0f, 2.0f, 0.5f };
+    pWall->setShape( wallShape );
+    pWall->setBodyType( PhysicsBodyType::Static );
+    pWall->setLocalPosition( float3{ 20.0f, 1.0f, 14.5f } );
+
+    const float32       halfMass = 0.5f * 1000.0f * 4.0f / 3.0f * MathUtil::kPi * Internal::kRadius * Internal::kRadius * Internal::kRadius;
+    RigidBodyComponent* pBody    = Internal::spawnFloater( manager, "Drifter", float3{ 14.0f, 1.0f, 0.0f }, halfMass );
+    SW_REQUIRE_NOT_NULL( pBody );
+
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 900; ++frame )
+    {
+        manager.update( GameSeconds{ Internal::kFrame } );
+    }
+    const float3 position = pBody->getWorldPosition();
+    SW_EXPECT_NEAR( 20.0f, position._x, 2.0f );
+    SW_EXPECT_TRUE( position._z > 12.0f );
+    SW_EXPECT_TRUE( position._z < 13.7f );
+    SW_EXPECT_TRUE( pBody->getOwner().getComponent<BuoyancyComponent>()->isInWater() );
+}
+
 SW_TEST_FILE_END()

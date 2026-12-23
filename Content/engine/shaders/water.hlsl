@@ -8,7 +8,7 @@
  * 머티리얼은 **정점 셰이더만** 읽는다 — GL(ARB_gl_spirv)은 구조버퍼를 정점 · 픽셀 두 단계에서 읽으면 링크를 거절한다. 픽셀이 필요한 값은
  * 사용자 보간 칸으로 넘긴다. 굴절은 반투명 앞에 떠 둔 장면 색 사본(`g_SceneColorCopyIndex` — 파이프라인의 SceneColorCopy 패스)을 파도 노멀로 비껴 읽고,
  * 화면 공간 두께는 장면 깊이 사본(`g_SceneDepthCopyIndex` — SceneDepthCopy 패스)에서 구한다. 사본이 걸리지 않은 파이프라인(2D 등)은 굴절 없이 알파 블렌드이고,
- * 깊이 사본만 없으면 두께는 컴포넌트가 지형에서 재어 정점 색 알파에 구워 둔 깊이(m)를 쓴다. 정점 색 rg 는 강의 흐름 방향이다(호수는 0).
+ * 깊이 사본만 없으면 두께는 컴포넌트가 지형에서 재어 정점 색 알파에 구워 둔 깊이(m)를 쓴다. 정점 색 rg 는 강의 흐름 방향이다(호수는 0, 속력 · 호수 속도는 _waveParams).
  */
 #include "lighting.hlsli"
 
@@ -36,9 +36,9 @@ static const float kCrestFoamFull  = 0.25f;
 static const float kFoamNoiseScale    = 1.6f;
 static const float kFoamNoiseSpeed    = 0.35f;
 static const float kFoamNoiseSoftness = 0.35f;
-// 강의 무늬 흐름 — 정점 색의 흐름 방향(단위 벡터)에 곱하는 속도(m/s)와 흐름 맵 주기(s). 흐름은 굽이마다 달라 `위치 - 흐름 × 시간` 은 무늬가 끝없이 찢어진다.
-// 두 표본의 간격(속도 × 주기 / 2)이 가장 짧은 물결의 반파장(약 0.54 m)에 닿으면 서로 지운다. 위상 노이즈(1/m)는 약해지는 순간이 화면 전체에 동시에 오지 않게 한다.
-static const float kFlowSpeed           = 0.8f;
+// 무늬 흐름 — 속도는 물 컴포넌트의 흐름(_waveParams, 부력과 같은 값)이고 아래는 흐름 맵 주기(s)다. 흐름은 굽이마다 달라 `위치 - 흐름 × 시간` 은 무늬가 끝없이 찢어진다.
+// 두 표본의 간격(속도 × 주기 / 2)이 가장 짧은 물결의 반파장(약 0.54 m)에 닿으면 서로 지워, 기준 속도(m/s)보다 빠른 물은 주기를 줄인다. 위상 노이즈(1/m)는 약해지는 순간이 화면 전체에 동시에 오지 않게 한다.
+static const float kFlowReferenceSpeed  = 0.8f;
 static const float kFlowCycleSeconds    = 1.0f;
 static const float kFlowPhaseNoiseScale = 0.1f;
 // 머티리얼 품질 Low · Medium(모바일 판)은 화면 공간 반사를 건너뛰고 반사 프로브 · 하늘만 읽는다. 거품 노이즈 옥타브도 줄인다.
@@ -70,7 +70,7 @@ SW_MATERIAL_BEGIN
     float4 _shallowColor;
     float4 _deepColor;
     float4 _skyColor;
-    float4 _waveParams; // x = 파도 분산의 중력(m/s²) — 컴포넌트가 설정된 물리 중력을 싣는다
+    float4 _waveParams; // x = 파도 분산의 중력(m/s²) — 컴포넌트가 설정된 물리 중력을 싣는다, y = 강의 흐름 속력(m/s), zw = 호수의 흐름 속도(x · z, m/s)
 }
 SW_MATERIAL_END
 
@@ -89,7 +89,7 @@ struct MaterialVaryings
     float3 _toView : TEXCOORD9;     // 표면에서 카메라 쪽(정규화 전)
     float4 _shading : TEXCOORD10;   // x = 거품, y = 파도 시간, z = 잔물결 세기, w = 깊이(m)
     float3 _skyColor : TEXCOORD11;
-    float2 _flow : TEXCOORD12;
+    float3 _flow : TEXCOORD12;       // xy = 한 주기에 흐르는 거리(m), z = 파도 시간 / 흐름 주기
     float3 _waveNormal : TEXCOORD13; // 거스트너 파도의 노멀(정규화 전 — 메시 노멀이 아니다)
 };
 #include "material/material_functions.hlsli"
@@ -134,7 +134,10 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     const float crestFoam = ( foamWidth > 0.0f ) ? saturate( ( kCrestFoamStart - Gerstner::computeFolding( tangentX, tangentZ ) ) / ( kCrestFoamStart - kCrestFoamFull ) ) : 0.0f;
     varyings._shading     = float4( max( shoreFoam, crestFoam ), time, material._waterParams.w, depth );
     varyings._skyColor    = material._skyColor.rgb;
-    varyings._flow        = context._input._color.rg;
+    // 주기는 물 하나에 균일한 속력으로 정한다 — 픽셀마다의 흐름 크기로 정하면 시간 / 주기가 자리마다 벌어져 무늬가 찢어진다.
+    const float flowSpeed = max( material._waveParams.y, length( material._waveParams.zw ) );
+    const float flowCycle = kFlowCycleSeconds * kFlowReferenceSpeed / max( flowSpeed, kFlowReferenceSpeed );
+    varyings._flow        = float3( ( context._input._color.rg * material._waveParams.y + material._waveParams.zw ) * flowCycle, time / flowCycle );
 
     // 카메라 쪽 방향: 이 정점의 화면 자리를 가까운 면과 먼 면으로 되돌려 그 차를 쓴다 — 원근 · 직교 모두 맞다. 화면 자리는 뼈대가 만든 최종 클립 위치다.
     const float2 ndc       = context._clipPosition.xy / max( context._clipPosition.w, 1e-5f );
@@ -145,15 +148,15 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
 }
 
 /** @brief 월드 (x, z) 의 흐름 두 위상. 흐름이 0 인 호수는 두 표본이 같은 자리라 위상이 그림에 닿지 않는다. */
-MaterialFlowPhase computeWaterFlowPhases( float2 position, float time )
+MaterialFlowPhase computeWaterFlowPhases( float2 position, float cycles )
 {
-    return SurfaceFunction::computeFlowPhases( time / kFlowCycleSeconds + SurfaceFunction::computeValueNoise( float3( position * kFlowPhaseNoiseScale, 0.0f ) ) );
+    return SurfaceFunction::computeFlowPhases( cycles + SurfaceFunction::computeValueNoise( float3( position * kFlowPhaseNoiseScale, 0.0f ) ) );
 }
 
 /** @brief 위상 @p phase 의 무늬 좌표 — 주기 가운데가 제자리라 흘려 미는 거리는 속도 × 주기 / 2 를 넘지 않는다. */
-float2 computeFlowedPosition( float2 position, float2 flow, float phase )
+float2 computeFlowedPosition( float2 position, float2 travel, float phase )
 {
-    return position - flow * ( kFlowSpeed * kFlowCycleSeconds * ( phase - 0.5f ) );
+    return position - travel * ( phase - 0.5f );
 }
 
 /** @brief 사인 셋의 기울기. */
@@ -165,11 +168,11 @@ float2 computeRippleSlope( float2 drift, float time )
 }
 
 /** @brief 작은 물결 노멀 — 흐름 방향으로 흘러가는 기울기 둘을 섞는다. */
-float3 computeRippleNormal( float2 position, float time, float2 flow )
+float3 computeRippleNormal( float2 position, float time, float3 flow )
 {
-    const MaterialFlowPhase phase  = computeWaterFlowPhases( position, time );
-    const float2            slopeA = computeRippleSlope( computeFlowedPosition( position, flow, phase._phaseA ), time );
-    const float2            slopeB = computeRippleSlope( computeFlowedPosition( position, flow, phase._phaseB ), time );
+    const MaterialFlowPhase phase  = computeWaterFlowPhases( position, flow.z );
+    const float2            slopeA = computeRippleSlope( computeFlowedPosition( position, flow.xy, phase._phaseA ), time );
+    const float2            slopeB = computeRippleSlope( computeFlowedPosition( position, flow.xy, phase._phaseB ), time );
     const float2            slope  = lerp( slopeA, slopeB, phase._blend );
     return normalize( float3( -slope.x, 1.0f, -slope.y ) );
 }
@@ -357,9 +360,9 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
         // 노이즈가 아니라 끊은 결과를 섞는다 — 노이즈를 먼저 섞으면 분산이 줄어 거품 양이 주기마다 오르내린다.
         const float2            position = context._worldPosition.xz;
         const float             time     = context._user._shading.y;
-        const MaterialFlowPhase phase    = computeWaterFlowPhases( position, time );
-        const float             foamA    = computeBrokenFoam( computeFlowedPosition( position, context._user._flow, phase._phaseA ), time, foamAmount );
-        const float             foamB    = computeBrokenFoam( computeFlowedPosition( position, context._user._flow, phase._phaseB ), time, foamAmount );
+        const MaterialFlowPhase phase    = computeWaterFlowPhases( position, context._user._flow.z );
+        const float             foamA    = computeBrokenFoam( computeFlowedPosition( position, context._user._flow.xy, phase._phaseA ), time, foamAmount );
+        const float             foamB    = computeBrokenFoam( computeFlowedPosition( position, context._user._flow.xy, phase._phaseB ), time, foamAmount );
         foam                             = lerp( foamA, foamB, phase._blend );
     }
     color = lerp( color, float3( 0.92f, 0.95f, 0.97f ), foam );

@@ -300,7 +300,11 @@ namespace sw
         _material.setVector( names._deepColor, _deepColor.toLinear() );
         _material.setVector( names._skyColor, _skyColor.toLinear() );
         // 파도 분산의 중력이다. CPU 수면 질의(WaterWaveMath)와 같은, 설정된 물리 중력 하나를 쓴다.
-        _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), 0.0f, 0.0f, 0.0f } );
+        // 그리는 흐름은 질의(부력)와 같은 값이다. 강은 방향이 정점 색에 있어 속력(y)만, 호수는 속도(zw)를 싣는다.
+        const bool    bRiver       = _shape == WaterBodyShape::River;
+        const float3  lakeVelocity = bRiver ? float3{} : computeLakeFlowVelocity();
+        const float32 riverSpeed   = bRiver ? _flowSpeed : 0.0f;
+        _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), riverSpeed, lakeVelocity._x, lakeVelocity._z } );
     }
 
     void WaterBodyComponent::queueRebuild( const GameObjectManager& manager )
@@ -395,6 +399,8 @@ namespace sw
         const float32 localZ       = worldZ - _surfaceOrigin._z;
         const float32 halfWidth    = 0.5f * _riverWidth;
         float32       bestDistance = MathUtil::kMaxFloat;
+        float32       bestRatio    = 0.0f;
+        size_t        bestSegment  = 0;
         for ( size_t segment = 0; segment + 1 < _listRiverPoint.size(); ++segment )
         {
             const float3  start = _listRiverPoint[segment];
@@ -410,11 +416,38 @@ namespace sw
             if ( distance < bestDistance )
             {
                 bestDistance  = distance;
+                bestRatio     = ratio;
+                bestSegment   = segment;
                 outBaseHeight = _surfaceOrigin._y + start._y + ( end._y - start._y ) * ratio;
-                outDirection  = lengthSquare > MathUtil::kEpsilon ? axis * ( 1.0f / MathUtil::sqrt( lengthSquare ) ) : float2{};
             }
         }
-        return bestDistance <= halfWidth;
+        if ( bestDistance > halfWidth )
+            return false;
+
+        const auto segmentDirection = [this]( size_t segment )
+        {
+            const float3  delta = _listRiverPoint[segment + 1] - _listRiverPoint[segment];
+            const float2  axis{ delta._x, delta._z };
+            const float32 length = axis.getLength();
+            return length > MathUtil::kEpsilon ? axis * ( 1.0f / length ) : float2{};
+        };
+        outDirection = segmentDirection( bestSegment );
+        // 최근접점이 꺾인 점이면 두 구간의 평균 방향이다. 굽이 바깥쪽은 두 구간의 거리가 같아, 앞 구간만 쓰면 상류 방향이 남아 뜬 물체가 강 밖으로 밀려난다.
+        const bool bAtEndJoint   = bestRatio >= 1.0f && bestSegment + 2 < _listRiverPoint.size();
+        const bool bAtStartJoint = bestRatio <= 0.0f && bestSegment > 0;
+        if ( bAtEndJoint || bAtStartJoint )
+        {
+            const float2  sum    = outDirection + segmentDirection( bAtEndJoint ? bestSegment + 1 : bestSegment - 1 );
+            const float32 length = sum.getLength();
+            if ( length > MathUtil::kEpsilon ) // 되꺾이는 경로는 평균이 없어 한쪽 방향을 둔다
+                outDirection = sum * ( 1.0f / length );
+        }
+        return true;
+    }
+
+    float3 WaterBodyComponent::computeLakeFlowVelocity() const
+    {
+        return float3{ MathUtil::cos( _flowDirection.radians() ), 0.0f, MathUtil::sin( _flowDirection.radians() ) } * _flowSpeed;
     }
 
     bool WaterBodyComponent::findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const
@@ -483,7 +516,7 @@ namespace sw
         }
         if ( findBaseHeight( worldX, worldZ, outBaseHeight ) == false )
             return false;
-        outFlowVelocity = float3{ MathUtil::cos( _flowDirection.radians() ), 0.0f, MathUtil::sin( _flowDirection.radians() ) } * _flowSpeed;
+        outFlowVelocity = computeLakeFlowVelocity();
         return true;
     }
 

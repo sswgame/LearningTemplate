@@ -110,7 +110,10 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
             {
                 SW_EXPECT_NEAR( previewVertex._arrPosition[axis], bakedVertex._arrPosition[axis], 1.0e-5f );
             }
-            SW_EXPECT_NEAR( previewVertex._arrColor[3], bakedVertex._arrColor[3], 1.0e-4f ); // 깊이
+            for ( uint32 channel = 0; channel < 4; ++channel )
+            {
+                SW_EXPECT_NEAR( previewVertex._arrColor[channel], bakedVertex._arrColor[channel], 1.0e-4f ); // rg 흐름 방향, a 깊이
+            }
         }
     }
     const GameObject* const pOther = objects.findGameObjectByName( hashed_string( "Other" ) );
@@ -134,6 +137,37 @@ SW_TEST_CASE( WaterSurfaceCookTest, LongRiverSampleCountIsBounded )
     const size_t acrossCells  = static_cast<size_t>( kRiverWidth / water.getCellSize() );
     const size_t maxQuadCount = ( static_cast<size_t>( WaterSurfaceBuilder::kMaxRiverSampleCount ) + 1 ) * acrossCells;
     SW_EXPECT_TRUE( surface._listIndex.size() <= maxQuadCount * 6 );
+}
+
+/**
+ * @brief [WaterSurfaceCookTest] 강 정점 색의 흐름 방향(화면)은 그 자리의 흐름 질의 방향(부력)과 같다
+ * @details 꺾인 점 둘레의 칸은 정점이 이웃 샘플의 차로 방향을 내 다를 수 있어 구간 안쪽만 견준다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, RiverVertexFlowMatchesFlowQuery )
+{
+    GameObject         waterOwner;
+    WaterBodyComponent water{ waterOwner };
+    water.setShape( WaterBodyShape::River );
+    water.setRiverPath( { float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 10.0f } }, 2.0f );
+    water.setFlow( 1.0f, 0.0f );
+    MeshAssetData surface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( water, float3{}, nullptr, surface ) );
+    uint32 compared = 0;
+    for ( const MeshVertex& vertex : surface._listVertex )
+    {
+        const float32 x = vertex._arrPosition[0];
+        const float32 z = vertex._arrPosition[2];
+        float3        flow{};
+        const bool    bFirstLeg  = 2.0f < x && x < 8.0f && z < 2.0f;
+        const bool    bSecondLeg = 2.0f < z && z < 8.0f && x > 8.0f;
+        const bool bInsideLeg = bFirstLeg || bSecondLeg;
+        if ( bInsideLeg == false || water.computeFlowVelocity( x, z, flow ) == false )
+            continue;
+        SW_EXPECT_NEAR( flow._x, vertex._arrColor[0], 1.0e-4f );
+        SW_EXPECT_NEAR( flow._z, vertex._arrColor[1], 1.0e-4f );
+        ++compared;
+    }
+    SW_EXPECT_TRUE( compared > 0u );
 }
 
 SW_TEST_FILE_END()
