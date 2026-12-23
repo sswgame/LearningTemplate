@@ -77,6 +77,19 @@ namespace sw
         static void resetTable( unordered_map<string, TextureStreamingDemand>& mapDemand );
         /** @brief 열쇠 @p cacheKey 의 요구에 @p demand 를 합칩니다. 처음 보는 열쇠만 글을 만듭니다. */
         static void mergeInto( unordered_map<string, TextureStreamingDemand>& mapDemand, string_view cacheKey, const TextureStreamingDemand& demand );
+
+        static constexpr uint32 kRoundFrames           = 4;    ///< 요구 한 바퀴(모든 프리미티브의 화면 크기 재기)를 나누는 프레임 수
+        static constexpr uint32 kMaxPrimitivesPerFrame = 2048; ///< 한 프레임에 재는 프리미티브 수의 상한. 넘는 씬은 바퀴가 `kRoundFrames` 보다 길다
+        /**
+         * @brief 요구 한 바퀴에서 이번 프레임에 잴 프리미티브 수입니다(`TextureStreamingSubsystem`). 올림 나누기라 `kRoundFrames` 프레임에 끝나고, `kMaxPrimitivesPerFrame` 을 넘지 않습니다.
+         * @details 첫 바퀴(@p bFirstRound — 알린 요구가 아직 없다)는 상한까지 재 요구를 늦추지 않는다. 시간이 아니라 개수로 나눠 결정적 실행에서도 같다.
+         */
+        static uint32 computeSliceCount( uint32 primitiveCount, bool bFirstRound )
+        {
+            const uint32 quarter = primitiveCount / kRoundFrames + ( primitiveCount % kRoundFrames != 0 ? 1u : 0u );
+            const uint32 wanted  = bFirstRound ? primitiveCount : quarter;
+            return wanted < kMaxPrimitivesPerFrame ? wanted : kMaxPrimitivesPerFrame;
+        }
     };
 
     /** @brief 텍스처 밉 스트리밍 줄의 한때 사본입니다(개발 명령 `world.streamqueue` · 감시 값 `Texture.StreamingQueueCount`). */

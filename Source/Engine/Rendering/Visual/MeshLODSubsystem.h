@@ -145,7 +145,6 @@ namespace sw
     private:
         GameObjectManager&          _manager;
         LODViewSet                  _views;
-        vector<MeshComponent*>      _listPrimitive;         ///< 이번 프레임 LOD 목록의 사본(재사용). 레지스트리의 집합은 번호로 집을 수 없어 워커가 칸 번호로 나눠 읽게 옮겨 둔다
         vector<LODPick>             _listPickedLOD;         ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
         vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
         vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPickedLOD` 의 칸 번호(재사용)

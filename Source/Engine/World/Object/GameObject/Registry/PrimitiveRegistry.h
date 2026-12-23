@@ -27,7 +27,6 @@
 #include "Core/Container/SpanAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
@@ -245,8 +244,8 @@ namespace sw
         void addLODPrimitive( MeshComponent* pMesh );
         /** @brief LOD 목록에서 뺍니다. 걸려 있지 않으면 아무 일도 없습니다. */
         void removeLODPrimitive( MeshComponent* pMesh );
-        /** @brief LOD 단계가 여럿인 메시를 그리는 프리미티브들입니다(게임 스레드). */
-        const unordered_set<MeshComponent*>& getLODPrimitives() const { return _uniqueLODPrimitive; }
+        /** @brief LOD 단계가 여럿인 메시를 그리는 프리미티브들입니다(게임 스레드). 번호로 나눠 읽을 수 있고, 빼면 끝 원소가 그 자리로 옵니다. */
+        const vector<MeshComponent*>& getLODPrimitives() const { return _listLODPrimitive; }
 
     private:
         /** @brief 에셋을 기다리는 컴포넌트 하나입니다. */
@@ -256,6 +255,8 @@ namespace sw
             AssetWaitFunction _pFunction{ nullptr };
         };
 
+        /** @brief `_mutex` 를 이미 쥔 채로 LOD 목록에서 뺍니다. */
+        void removeLODPrimitiveLocked( const MeshComponent* pMesh ) SW_REQUIRES_LOCK( _mutex );
         /** @brief `_mutex` 를 이미 쥔 채로 기다리는 컴포넌트를 뺍니다. */
         void removeAssetWaiterLocked( const Component* pComponent ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 대기자 자리를 끝 자리로 메우고 옮겨 온 대기자의 번호를 고칩니다. 부르는 쪽이 이 자리의 번호 칸을 먼저 지운다. */
@@ -312,7 +313,9 @@ namespace sw
         /// @brief 컴포넌트 → `_listAssetWaiter` 자리. 씬을 올리는 동안 걸기 · 풀기가 대기자 수만큼 훑지 않는다.
         unordered_map<const Component*, uint32> _mapAssetWaiterToIndex SW_GUARDED_BY( _mutex );
         uint8 _bWalkingAssetWaiters                                    SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다
-        unordered_set<MeshComponent*>                                  _uniqueLODPrimitive;                 ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 밀집 배열 집합이라 걸기 · 떼기가 O(1) 이고 씬 로드가 O(N^2) 가 되지 않습니다. 게임 스레드만 씁니다
+        vector<MeshComponent*>                                         _listLODPrimitive;                   ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 게임 스레드만 씁니다
+        /// @brief 컴포넌트 → `_listLODPrimitive` 자리. 걸기 · 떼기가 O(1) 이라 씬 로드가 O(N^2) 가 되지 않는다.
+        unordered_map<const MeshComponent*, uint32> _mapLODPrimitiveToIndex SW_GUARDED_BY( _mutex );
         /**
          * @brief 슬롯마다 "바뀌었다" 비트입니다. 워드 하나가 슬롯 64 개입니다. 원자값이라 워커 여럿이 동시에 표시해도 됩니다.
          * @details `consumeDirty` 는 워드마다 exchange 한 번(8000 슬롯이면 125 번)이고 켜진 비트만 골라 순회한다. 슬롯마다 원자 바이트로 두면

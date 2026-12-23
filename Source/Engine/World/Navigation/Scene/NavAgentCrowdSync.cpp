@@ -184,18 +184,30 @@ namespace sw
         return bMovedOutside ? NavOutsideMove::Push : NavOutsideMove::None;
     }
 
-    bool NavAgentCrowdSync::writeAgentResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
+    bool NavAgentCrowdSync::canWriteOnWorker( const NavMeshAgentComponent& agent )
+    {
+        // 가상 이동은 군중을 옮기고, 컨트롤러와 부모 있는 트랜스폼은 세터로 다른 상태를 쓴다.
+        if ( agent._bVirtualMove == SW_TRUE || agent._driveMode == NavAgentDriveMode::CharacterController )
+            return false;
+        const SceneComponent* pScene = agent.findOwnerScene();
+        return pScene == nullptr || pScene->getParent() == nullptr;
+    }
+
+    NavAgentWriteResult NavAgentCrowdSync::writeAgentResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime )
     {
         using Internal = NavAgentCrowdSyncInternal;
+        NavAgentWriteResult result{};
         if ( agent._bVirtualMove == SW_TRUE )
         {
             // 내려간 타일 위 — 군중이 아니라 대략 점을 따라 시간을 진행한다(`NavStreamRoute` 머리말).
-            NavStreamRoute::writeVirtualResult( agent, runtime, deltaTime, inoutListWrite );
-            return true;
+            NavStreamRoute::writeVirtualResult( agent, runtime, deltaTime, result._write );
+            result._bWritten = true;
+            return result;
         }
         NavCrowdAgentState state;
         if ( runtime._pCrowd->findAgentState( agent._crowdAgentID, state ) == false )
-            return false;
+            return result;
+        result._bWritten          = true;
         const WorldOrigin& origin = agent.getWorldOrigin();
         state._position           = origin.toLocal( state._position ); // 이 아래로는 모두 로컬이다
         state._target             = origin.toLocal( state._target );
@@ -207,13 +219,8 @@ namespace sw
         agent._desiredVelocity    = state._desiredVelocity;
         agent._nextCorner         = state._nextCorner;
         agent._bOnNavMesh         = state._bOnNavMesh ? SW_TRUE : SW_FALSE;
-        // 링크에 오른 첫 갱신에만 종류 이름을 찾는다(링크 컴포넌트 수만큼 훑는다).
-        const bool bEnteredLink = state._bOnOffMeshLink && ( agent._bOnOffMeshLink == SW_FALSE || agent._linkTraversal._linkID != state._link._linkID );
-        if ( bEnteredLink )
-        {
-            const NavMeshLinkComponent* pLink = agent._pSceneNavigation != nullptr ? agent._pSceneNavigation->findLink( state._link._linkID ) : nullptr;
-            agent._linkType                   = pLink != nullptr ? pLink->getLinkType() : hashed_string{};
-        }
+        // 링크에 오른 첫 갱신에만 종류 이름을 찾는다. 찾기는 링크의 월드 캐시를 채울 수 있어 `finishAgentResult` 가 한다.
+        result._bEnteredLink  = state._bOnOffMeshLink && ( agent._bOnOffMeshLink == SW_FALSE || agent._linkTraversal._linkID != state._link._linkID );
         agent._bOnOffMeshLink = state._bOnOffMeshLink ? SW_TRUE : SW_FALSE;
         agent._linkTraversal  = state._link;
         if ( agent._bHasDestination == SW_TRUE && agent._moveStatus != NavMoveStatus::Arrived )
@@ -249,7 +256,7 @@ namespace sw
             }
             if ( agent._moveStatus == NavMoveStatus::Arrived )
             {
-                runtime._pCrowd->resetMoveTarget( agent._crowdAgentID );
+                result._bArrived = true;
                 NavStreamRoute::clearAgentRoute( agent );
             }
         }
@@ -257,8 +264,8 @@ namespace sw
         CharacterControllerComponent* pController = Internal::findDrivenController( agent );
         SceneComponent*               pScene      = agent.findOwnerScene();
         // 부모 없는 트랜스폼은 월드가 곧 로컬이다 — 자리 · 회전을 한 건으로 모아 부른 쪽이 한 번에 적용한다(에이전트마다 세터 · 월드 합성을 부르지 않는다).
-        const bool          bBatched = pScene != nullptr && pScene->getParent() == nullptr;
-        SceneTransformWrite write{};
+        const bool           bBatched = pScene != nullptr && pScene->getParent() == nullptr;
+        SceneTransformWrite& write    = result._write;
         // 링크(사다리 · 틈)는 물리로 걸을 수 없다 — 건너는 동안은 군중이 정한 위치로 컨트롤러를 옮긴다.
         if ( pController != nullptr && state._bOnOffMeshLink == false )
             pController->setMoveVelocity( float3{ state._velocity._x, 0.0f, state._velocity._z } );
@@ -279,11 +286,19 @@ namespace sw
                 pScene->setLocalRotation( rotation );
         }
         if ( write.getValueMask() != 0 )
-        {
             write._handle = pScene->getHandle();
-            inoutListWrite.push_back( write );
+        return result;
+    }
+
+    void NavAgentCrowdSync::finishAgentResult( NavMeshAgentComponent& agent, NavMeshState& runtime, const NavAgentWriteResult& result )
+    {
+        if ( result._bEnteredLink )
+        {
+            const NavMeshLinkComponent* pLink = agent._pSceneNavigation != nullptr ? agent._pSceneNavigation->findLink( agent._linkTraversal._linkID ) : nullptr;
+            agent._linkType                   = pLink != nullptr ? pLink->getLinkType() : hashed_string{};
         }
-        return true;
+        if ( result._bArrived )
+            runtime._pCrowd->resetMoveTarget( agent._crowdAgentID );
     }
 
     void NavAgentCrowdSync::writeAgentPosition( NavMeshAgentComponent& agent, const float3& position, SceneTransformWrite& inoutWrite )
@@ -378,7 +393,7 @@ namespace sw
             outState._crowdSlot = static_cast<uint32>( agent._crowdAgentID.getValue() );
     }
 
-    void NavAgentCrowdSync::applyAgentState( NavMeshAgentComponent& agent, NavAgentSimulationState&& state )
+    bool NavAgentCrowdSync::applyAgentState( NavMeshAgentComponent& agent, NavAgentSimulationState&& state )
     {
         const WorldOrigin& origin         = agent.getWorldOrigin();
         agent._bHasDestination            = state._bHasDestination ? SW_TRUE : SW_FALSE;
@@ -414,6 +429,7 @@ namespace sw
         agent._bDestinationDirty = state._crowdBytes.empty() ? agent._bHasDestination : keyDirty;
         agent._pendingCrowdSlot  = state._crowdBytes.empty() ? NavCrowdAgentID{} : NavCrowdAgentID{ static_cast<int32>( state._crowdSlot ) };
         agent._pendingCrowdState = std::move( state._crowdBytes );
+        return agent._pendingCrowdSlot != NavCrowdAgentID{};
     }
 
     void NavAgentCrowdSync::recordWrittenTransform( NavMeshAgentComponent& agent )

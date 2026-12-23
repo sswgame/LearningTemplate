@@ -44,6 +44,7 @@
 #include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/NavPath.h"
 #include "Engine/World/Navigation/PathRequestQueue.h"
+#include "Engine/World/Navigation/Scene/NavAgentCrowdSync.h"
 #include "Engine/World/Navigation/Scene/NavGeometryCollector.h"
 #include "Engine/World/Navigation/Scene/NavPathSolver.h"
 #include "Engine/World/Navigation/Scene/NavTileRebaker.h"
@@ -444,6 +445,7 @@ namespace sw
         TaskStageHandle                      _crowdStage;              ///< ⑤ 에서 넘긴 군중 진행 일 전부(`completeFrameJob` · `waitCrowdUpdates` 가 기다린다)
         vector<SceneTransformWrite>          _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)
         vector<NavMeshAgentComponent*>       _listWrittenAgent;        ///< ⑥ 에서 결과를 쓴 에이전트(쓰기를 펼친 뒤 쓴 번호를 적는다)
+        vector<NavAgentWriteResult>          _listAgentWriteResult;    ///< ⑥ 의 `_listAgent` 와 같은 순서의 결과. 워커는 자기 칸에만 쓴다
         GameObjectManager*                   _pManager;
         uint32                               _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavMeshArrival::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
         float32                              _crowdDeltaTime;   ///< ⑤ 에서 넘긴 진행의 시간 — ⑥ 의 몸 돌리기가 같은 값을 쓴다
@@ -451,6 +453,7 @@ namespace sw
         uint8                                _bIgnoreCooked        : 1; ///< 다시 베이크하는 동안 쿠킹본을 읽지 않는다(`rebakeAllNavMeshes`)
         uint8                                _bCrowdUpdateLaunched : 1; ///< ⑤ 가 진행을 넘겼고 아직 ⑥ 이 쓰지 않았다 — 그동안 군중을 만지면 단언한다
         uint8                                _bCrowdTasksInFlight  : 1; ///< ⑤ 가 워커 태스크를 냈다(워커가 없어 이 자리에서 진행했으면 기다릴 것이 없다)
+        uint8                                _bHasRestoreSlot      : 1; ///< 키 복원 슬롯(`_pendingCrowdSlot`)을 기다리는 에이전트가 있을 수 있다
         /// 다음 갱신이 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`finishTileJobs`). 두 줄의 진행(워커 베이크 · Detour 의 다시 지을 타일)은 키에 실을 수 없어,
         /// 키를 뜨는 쪽과 입히는 쪽이 다 지은 같은 내비메시에서 잇는다. 마련이 밀린 동안은 남는다. 키를 뜨는 const 길도 세우므로 mutable 이다.
         mutable uint8 _bFinishTileJobs : 1;

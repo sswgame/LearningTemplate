@@ -109,7 +109,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         // 에셋을 기다리던 것도 뺀다 — 사라진 컴포넌트의 함수를 부르지 않는다.
         removeAssetWaiterLocked( pComp );
-        (void)_uniqueLODPrimitive.erase( mesh._pMesh ); // LOD 메시가 아니었으면 목록에 없다
+        removeLODPrimitiveLocked( mesh._pMesh ); // LOD 메시가 아니었으면 목록에 없다
         const uint32 slot = pComp->getPrimitiveIndex();
         // 슬롯이 정말 이 레지스트리의 것인지 확인한다. 인덱스는 컴포넌트가 들고 있어서, 다른 레지스트리가
         // 실수로 불리면 남의 목록을 그럴듯한 인덱스로 훼손할 수 있다.
@@ -179,13 +179,26 @@ namespace sw
     {
         SW_ASSERT( pMesh != nullptr );
         ScopedLock<mutex> lock{ _mutex };
-        (void)_uniqueLODPrimitive.insert( pMesh ); // 이미 걸려 있으면 무시한다
+        if ( _mapLODPrimitiveToIndex.try_emplace( pMesh, static_cast<uint32>( _listLODPrimitive.size() ) ).second )
+            _listLODPrimitive.push_back( pMesh ); // 이미 걸려 있으면 무시한다
     }
 
     void PrimitiveRegistry::removeLODPrimitive( MeshComponent* pMesh )
     {
         ScopedLock<mutex> lock{ _mutex };
-        (void)_uniqueLODPrimitive.erase( pMesh ); // 걸려 있지 않았으면 할 일이 없다
+        removeLODPrimitiveLocked( pMesh );
+    }
+
+    void PrimitiveRegistry::removeLODPrimitiveLocked( const MeshComponent* pMesh )
+    {
+        const auto found = _mapLODPrimitiveToIndex.find( pMesh );
+        if ( found == _mapLODPrimitiveToIndex.end() )
+            return; // 걸려 있지 않았으면 할 일이 없다
+        const uint32 index = found->second;
+        _mapLODPrimitiveToIndex.erase( found );
+        VectorUtil::removeAtSwap( _listLODPrimitive, index );
+        if ( index < _listLODPrimitive.size() )
+            _mapLODPrimitiveToIndex.insert_or_assign( _listLODPrimitive[index], index );
     }
 
     void PrimitiveRegistry::updateAssetWaiters( GameSeconds deltaTime )
@@ -202,14 +215,15 @@ namespace sw
         {
             const AssetWaiter waiter      = _listAssetWaiter[waiterIndex];
             const bool        bStillWaits = waiter._pComponent != nullptr && waiter._pFunction( *waiter._pComponent, deltaTime );
-            ScopedLock<mutex> lock{ _mutex };
             // 함수가 이 자리를 비웠으면(자기를 뺐다) 남기지 않는다. 다시 걸었으면(같은 컴포넌트, 다른 함수) 그 자리는 그대로 산다.
+            // 남기는 자리(대부분)는 목록을 바꾸지 않아 잠그지 않는다 — 대기자 목록은 게임 스레드만 쓴다. 함수가 같은 잠금을 잡으므로 순회 전체를 잠글 수는 없다.
             const bool bKeep = bStillWaits && _listAssetWaiter[waiterIndex]._pComponent != nullptr;
             if ( bKeep )
             {
                 ++waiterIndex;
                 continue;
             }
+            ScopedLock<mutex> lock{ _mutex };
             // 이 자리의 대기자가 아직 걸려 있으면(더 기다리지 않는다) 번호도 지운다. 비운 자리는 빼기가 이미 지웠다.
             if ( _listAssetWaiter[waiterIndex]._pComponent != nullptr )
                 (void)_mapAssetWaiterToIndex.erase( _listAssetWaiter[waiterIndex]._pComponent );
