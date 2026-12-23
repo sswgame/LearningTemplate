@@ -232,10 +232,9 @@ namespace sw
 
     void InteractorComponent::makeView( InteractionView& outViewer ) const
     {
-        const GameObject*     pOwner = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         outViewer._space             = _space;
-        outViewer._objectID          = pOwner != nullptr ? pOwner->getObjectID() : 0;
+        outViewer._objectID          = getOwnerObjectID();
         if ( pScene == nullptr )
             return;
         outViewer._position = pScene->getWorldPosition() + _eyeOffset;

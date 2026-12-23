@@ -79,8 +79,7 @@ namespace sw
         {
             if ( decal.getRainWashPerSecond() <= 0.0f )
                 return; // 비가 씻지 않는 데칼(칠한 선 · 그을음)
-            const GameObject* const pOwner = decal.getOwner();
-            if ( WeatherShelter::isSheltered( manager, decal.getWorldPosition(), WeatherShelter::kShelterDistance, pOwner != nullptr ? pOwner->getObjectID() : 0u ) == false )
+            if ( WeatherShelter::isSheltered( manager, decal.getWorldPosition(), WeatherShelter::kShelterDistance, decal.getOwnerObjectID() ) == false )
                 decal.applyRainWash( precipitation, seconds );
         } );
     }

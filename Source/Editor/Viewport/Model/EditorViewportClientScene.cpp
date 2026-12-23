@@ -40,7 +40,7 @@ namespace sw::editor
         outFrame._view            = pCamera->getViewMatrix();
         outFrame._projection      = pCamera->getProjectionMatrix( aspect );
         outFrame._viewProj        = pCamera->getViewProjectionMatrix( aspect );
-        outFrame._cameraObjectID  = pCamera->getOwner() != nullptr ? pCamera->getOwner()->getObjectID() : 0;
+        outFrame._cameraObjectID  = pCamera->getOwnerObjectID();
         outFrame._cameraDimension = SceneViewQuery::computeDimension( pCamera->isOrthographic(), outFrame._view );
         return true;
     }
