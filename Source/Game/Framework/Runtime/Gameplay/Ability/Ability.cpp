@@ -168,7 +168,9 @@ namespace sw
     {
         if ( _pAbilitySystem == nullptr )
             return AbilityEffectSpec{};
-        return _pAbilitySystem->makeOutgoingSpecByID( effectID, _level );
+        AbilityEffectSpec spec       = _pAbilitySystem->makeOutgoingSpecByID( effectID, _level );
+        spec._context._sourceAbility = _def._id;
+        return spec;
     }
 
     // 다시 세우는 발동은 이펙트를 걸지 않는다. 그때 건 이펙트(주인 · 대상 것 모두)는 복원한 상태에 이미 들어 있다.

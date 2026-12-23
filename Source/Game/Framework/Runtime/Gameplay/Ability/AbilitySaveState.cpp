@@ -87,6 +87,10 @@ namespace sw
         {
             bNamed = bNamed && active._abilityID.empty() == false;
         }
+        for ( const SavedGrantedAbility& ability : _listAbility )
+        {
+            bNamed = bNamed && ability._abilityID.empty() == false;
+        }
         if ( bNamed == false )
             context.addError( "ability save state holds an attribute, effect, tag or ability without a name" );
     }

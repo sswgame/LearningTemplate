@@ -1,0 +1,286 @@
+// AbilityLevelTest · CharacterGrowthTest — 걸려 있는 이펙트의 레벨 다시 계산, 배운 어빌리티의 저장 · 되돌리기, 성장 컴포넌트의 레벨 · 스탯 점수 · 스킬 랭크 · 숙련.
+#include "pch.h"
+
+#include "Core/Base/Duration.h"
+#include "Core/Memory/Memory.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+
+SW_TEST_FILE_BEGIN( TestCharacterGrowth )
+
+using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kAbilityXML = R"(<AbilityCatalog>
+        <AbilityEffect id="GE_Grow" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="0" table="0,20,50"/></AbilityEffect>
+        <AbilityEffect id="GE_Strength" durationPolicy="Infinite"><Modifier attribute="AttackPower" op="Add" magnitude="0" perLevel="2"/></AbilityEffect>
+        <AbilityEffect id="GE_Tough" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="10" perLevel="10"/></AbilityEffect>
+        <AbilityEffect id="GE_Stack" durationPolicy="Infinite" stacking="AggregateByTarget" stackLimit="1"><Modifier attribute="AttackPower" op="Add" magnitude="1" perLevel="1"/></AbilityEffect>
+        <Ability id="GA_Tough" class="ApplyEffects" activateOnGranted="true"><Param name="selfEffect" text="GE_Tough"/></Ability>
+        <Ability id="GA_Wait" class="WaitTest"/>
+    </AbilityCatalog>)";
+
+    constexpr const utf8* kSkillXML = R"(<SkillTreeCatalog>
+        <Tree id="hero">
+            <Skill id="toughness" ability="GA_Tough" maxRank="3"/>
+            <Skill id="patience" ability="GA_Wait" maxRank="2"/>
+        </Tree>
+    </SkillTreeCatalog>)";
+
+    /** @brief 0.5 초 기다리고 끝나는 어빌리티입니다(실행 중 저장 · 사용 숙련도). */
+    class WaitTestAbility final : public Ability
+    {
+    public:
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override
+        {
+            (void)pTriggerEvent;
+            (void)waitDelay( Duration::fromSeconds( 0.5f ), SW_DELEGATE_METHOD( Delegate<void()>, &WaitTestAbility::handleDelayFinished, this ) );
+        }
+
+        static unique_ptr<Ability> create() { return unique_ptr<Ability>( make_unique<WaitTestAbility>() ); }
+
+    private:
+        void handleDelayFinished() { endAbility(); }
+    };
+
+    /** @brief 같은 카탈로그를 쓰는 캐릭터를 만드는 무대입니다. */
+    struct GrowthFixture
+    {
+        GameObjectManager    _manager;
+        AbilityCatalog       _catalog;
+        SkillTreeCatalog     _skills;
+        AbilityClassRegistry _registry;
+        Subscription         _waitClass;
+
+        GrowthFixture()
+            : _waitClass( _registry.registerAbilityClass( hashed_string( "WaitTest" ), &WaitTestAbility::create ) )
+        {
+            (void)_catalog.loadFromDetachedText( kAbilityXML, "growth test abilities" );
+            (void)_skills.loadFromDetachedText( kSkillXML, "growth test skills" );
+        }
+
+        AbilitySystemComponent* makeHero( const utf8* pName )
+        {
+            AbilitySystemComponent* const pAbility = _manager.createGameObject( hashed_string( pName ) )->addComponent<AbilitySystemComponent>();
+            pAbility->setCatalog( &_catalog );
+            pAbility->setClassRegistry( &_registry );
+            (void)pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            return pAbility;
+        }
+
+        CharacterGrowthComponent* addGrowth( AbilitySystemComponent& ability ) const
+        {
+            CharacterGrowthComponent* const pGrowth = ability.getOwner().addComponent<CharacterGrowthComponent>();
+            pGrowth->setSkillTreeCatalog( &_skills );
+            pGrowth->setRules( ExperienceCurveParams{ 100.0f, 0.0f, 0.0f, 10 }, 3, 2, hashed_string( "GE_Grow" ),
+                               { GrowthStatDef{ hashed_string( "strength" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ) } } );
+            pGrowth->setSkillTreeID( hashed_string( "hero" ) );
+            pGrowth->setProficiencyRules( { hashed_string( "GA_Wait" ) }, ExperienceCurveParams{ 10.0f, 0.0f, 0.0f, 5 }, 10 );
+            pGrowth->onBeginPlay();
+            return pGrowth;
+        }
+
+        template <typename TComponent>
+        static Archive write( const TComponent& component )
+        {
+            Archive written;
+            StateIO::writeObject( component, written );
+            return written;
+        }
+
+        template <typename TComponent>
+        static bool read( const Archive& written, TComponent& target )
+        {
+            Archive reading( written.getData(), written.getSize() );
+            return StateIO::readInPlace( target, reading );
+        }
+
+        static bool isSameBytes( const Archive& left, const Archive& right )
+        {
+            return left.getSize() == right.getSize() && Memory::compare( left.getData(), right.getData(), left.getSize() ) == 0;
+        }
+
+        static float32 current( const AbilitySystemComponent& ability, const hashed_string& name ) { return ability.getAttributeValue( name ).value_or( -9999.0f ); }
+        static float32 maxHealth( const AbilitySystemComponent& ability ) { return current( ability, CombatAttributes::maxHealth() ); }
+        static float32 attack( const AbilitySystemComponent& ability ) { return current( ability, CombatAttributes::attackPower() ); }
+    };
+    using Rig = GrowthFixture;
+} // namespace
+
+SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
+{
+    Rig                           rig;
+    AbilitySystemComponent* const pHero  = rig.makeHero( "Hero" );
+    const ActiveEffectHandle      handle = pHero->applyGameplayEffectToSelf( hashed_string( "GE_Grow" ), 2 );
+    SW_REQUIRE_TRUE( handle.isValid() );
+    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_REQUIRE_TRUE( pHero->setAttributeBaseValue( CombatAttributes::health(), 120.0f ) );
+
+    SW_REQUIRE_TRUE( pHero->setActiveEffectLevel( handle, 3 ) );
+    SW_EXPECT_NEAR( 150.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_NEAR( 120.0f, Rig::current( *pHero, CombatAttributes::health() ), 1.0e-4f ); // 뗐다 다시 걸면 100 으로 잘린다
+    SW_REQUIRE_TRUE( pHero->setActiveEffectLevel( handle, 9 ) );                           // 표보다 높으면 마지막 값
+    SW_EXPECT_NEAR( 150.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
+}
+
+SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
+{
+    Rig                           rig;
+    AbilitySystemComponent* const pHero = rig.makeHero( "Hero" );
+    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 2 );
+    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 1 );
+    SW_EXPECT_NEAR( 12.0f, Rig::attack( *pHero ), 1.0e-4f );
+    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 4 );
+    SW_EXPECT_NEAR( 14.0f, Rig::attack( *pHero ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
+}
+
+SW_TEST_CASE( AbilityLevelTest, LearnedAbilityAndItsLevelSurviveSaveAndRewind )
+{
+    Rig                           rig;
+    AbilitySystemComponent* const pSource = rig.makeHero( "Source" );
+    AbilitySystemComponent* const pTarget = rig.makeHero( "Target" );
+    const Archive                 before  = Rig::write( *pSource );
+
+    SW_REQUIRE_TRUE( pSource->learnAbility( hashed_string( "GA_Tough" ) ).isValid() );
+    SW_EXPECT_NEAR( 110.0f, Rig::maxHealth( *pSource ), 1.0e-4f );
+    SW_REQUIRE_TRUE( pSource->setAbilityLevel( pSource->findAbilitySpecHandle( hashed_string( "GA_Tough" ) ), 2 ) );
+    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pSource ), 1.0e-4f );
+
+    SW_REQUIRE_TRUE( Rig::read( Rig::write( *pSource ), *pTarget ) );
+    SW_EXPECT_EQUAL( 2, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pTarget ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 1u, pTarget->getActiveEffectCount() ); // 다시 준 패시브가 이펙트를 한 번 더 걸지 않는다
+
+    // 배우기 전으로 되감으면 어빌리티와 패시브 이펙트가 함께 없어진다.
+    SW_REQUIRE_TRUE( Rig::read( before, *pTarget ) );
+    SW_EXPECT_EQUAL( 0, pTarget->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_NEAR( 100.0f, Rig::maxHealth( *pTarget ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 0u, pTarget->getActiveEffectCount() );
+
+    SW_REQUIRE_TRUE( pSource->removeLearnedAbility( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_NEAR( 100.0f, Rig::maxHealth( *pSource ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 0u, pSource->getActiveEffectCount() );
+}
+
+SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
+{
+    Rig                           rig;
+    AbilitySystemComponent* const pSource = rig.makeHero( "Source" );
+    AbilitySystemComponent* const pTarget = rig.makeHero( "Target" );
+    const AbilitySpecHandle       handle  = pSource->learnAbility( hashed_string( "GA_Wait" ) );
+    SW_REQUIRE_TRUE( pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
+    pSource->advanceTime( GameSeconds{ 0.2f } );
+
+    SW_REQUIRE_TRUE( Rig::read( Rig::write( *pSource ), *pTarget ) );
+    const AbilitySpecHandle targetHandle = pTarget->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
+    SW_EXPECT_TRUE( pTarget->isAbilityActive( targetHandle ) );
+    pTarget->advanceTime( GameSeconds{ 0.4f } );
+    SW_EXPECT_FALSE( pTarget->isAbilityActive( targetHandle ) );
+}
+
+SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
+{
+    Rig                             rig;
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "strength" ), 1 ) ); // 점수가 아직 없다
+
+    SW_EXPECT_EQUAL( 2, pGrowth->addExperience( 200 ) );
+    SW_EXPECT_EQUAL( 3, pGrowth->getLevel() );
+    SW_EXPECT_EQUAL( 6, pGrowth->getStatPoints() );
+    SW_EXPECT_EQUAL( 4, pGrowth->getSkillPoints() );
+    SW_EXPECT_NEAR( 150.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+
+    SW_EXPECT_TRUE( pGrowth->allocateStat( hashed_string( "strength" ), 2 ) );
+    SW_EXPECT_TRUE( pGrowth->allocateStat( hashed_string( "strength" ), 1 ) );
+    SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "strength" ), 4 ) );
+    SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "luck" ), 1 ) );
+    SW_EXPECT_EQUAL( 3, pGrowth->getStatPoints() );
+    SW_EXPECT_NEAR( 16.0f, Rig::attack( *pHero ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 2u, pHero->getActiveEffectCount() ); // 성장 · 힘 — 레벨이 바뀌어도 더 쌓이지 않는다
+}
+
+SW_TEST_CASE( CharacterGrowthTest, SkillRankGrantsAbilityLevelAndRefundRemovesIt )
+{
+    Rig                             rig;
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    (void)pGrowth->addExperience( 100 );
+
+    SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
+    SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
+    SW_EXPECT_EQUAL( 0, pGrowth->getSkillPoints() );
+    SW_EXPECT_EQUAL( 2, pGrowth->findSkillRank( hashed_string( "toughness" ) ) );
+    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_NEAR( 140.0f, Rig::maxHealth( *pHero ), 1.0e-4f ); // 100 + 성장 20 + 패시브 20
+
+    SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
+    SW_EXPECT_NEAR( 130.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_REQUIRE_TRUE( pGrowth->rankDownSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
+    SW_EXPECT_EQUAL( 0, pHero->findAbilityLevel( hashed_string( "GA_Tough" ) ) );
+    SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 2, pGrowth->getSkillPoints() );
+}
+
+SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
+{
+    Rig                             rig;
+    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    (void)pGrowth->addExperience( 100 );
+    SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "patience" ) ) == SkillResult::Ok );
+
+    const AbilitySpecHandle handle = pHero->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
+    SW_REQUIRE_TRUE( pHero->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
+    pHero->advanceTime( GameSeconds{ 0.6f } );
+    SW_EXPECT_EQUAL( 2, pGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
+    SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Wait" ) ) ); // 랭크 1 + 숙련 2 - 1
+
+    SW_EXPECT_TRUE( pGrowth->addAbilityExperience( hashed_string( "GA_Wait" ), 10 ) );
+    SW_EXPECT_EQUAL( 3, pHero->findAbilityLevel( hashed_string( "GA_Wait" ) ) );
+    SW_EXPECT_FALSE( pGrowth->addAbilityExperience( hashed_string( "GA_Tough" ), 10 ) ); // 숙련 대상이 아니다
+}
+
+SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
+{
+    Rig                             rig;
+    AbilitySystemComponent* const   pSource       = rig.makeHero( "Source" );
+    CharacterGrowthComponent* const pSourceGrowth = rig.addGrowth( *pSource );
+    (void)pSourceGrowth->addExperience( 250 );
+    SW_REQUIRE_TRUE( pSourceGrowth->allocateStat( hashed_string( "strength" ), 2 ) );
+    SW_REQUIRE_TRUE( pSourceGrowth->rankUpSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
+    SW_REQUIRE_TRUE( pSourceGrowth->addAbilityExperience( hashed_string( "GA_Wait" ), 10 ) );
+
+    AbilitySystemComponent* const   pTarget       = rig.makeHero( "Target" );
+    CharacterGrowthComponent* const pTargetGrowth = rig.addGrowth( *pTarget );
+    const Archive                   ability       = Rig::write( *pSource );
+    const Archive                   growth        = Rig::write( *pSourceGrowth );
+    SW_REQUIRE_TRUE( Rig::read( ability, *pTarget ) );
+    SW_REQUIRE_TRUE( Rig::read( growth, *pTargetGrowth ) );
+
+    SW_EXPECT_EQUAL( Rig::maxHealth( *pSource ), Rig::maxHealth( *pTarget ) );
+    SW_EXPECT_EQUAL( Rig::attack( *pSource ), Rig::attack( *pTarget ) );
+    SW_EXPECT_EQUAL( 1, pTargetGrowth->findSkillRank( hashed_string( "toughness" ) ) );
+    SW_EXPECT_EQUAL( 2, pTargetGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
+    SW_EXPECT_TRUE( Rig::isSameBytes( ability, Rig::write( *pTarget ) ) );
+    SW_EXPECT_TRUE( Rig::isSameBytes( growth, Rig::write( *pTargetGrowth ) ) );
+}
+
+SW_TEST_FILE_END()
