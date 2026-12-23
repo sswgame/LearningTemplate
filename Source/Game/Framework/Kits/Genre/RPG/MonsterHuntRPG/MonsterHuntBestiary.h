@@ -24,6 +24,7 @@ namespace sw
     /** @brief 도감에 생긴 일입니다. */
     struct MonsterHuntBestiaryEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             KnowledgeRaised = 0, ///< _value 는 새 단계

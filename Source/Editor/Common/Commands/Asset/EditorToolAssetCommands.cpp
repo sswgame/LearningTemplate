@@ -44,6 +44,7 @@
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -74,6 +75,7 @@ namespace sw::editor
             static constexpr const utf8* kProbeFileSuffix = ".savecheck"; ///< 저장 전 읽어 보는 사본의 꼬리(종류 표에 없어 핫 리로드가 보지 않는다)
 
             /** @brief 도구 문서 경로가 어느 자리를 쓰는지입니다 - 읽기는 있는 파일, 쓰기는 쓸 자리(없는 전역 id 도)다. 둘은 있는 파일에서 같은 자리다(R7). */
+            ENUM()
             enum class DocumentUse : uint8
             {
                 Read,
@@ -411,3 +413,5 @@ namespace sw::editor
         return prefabPath.empty() == false && EditorInspectorCommands::revertToPrefab( pInstance, prefabPath );
     }
 } // namespace sw::editor
+
+#include "EditorToolAssetCommands.cpp.gen.inl"

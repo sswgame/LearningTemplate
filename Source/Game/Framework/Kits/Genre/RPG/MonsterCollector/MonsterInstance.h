@@ -149,6 +149,7 @@ namespace sw
     /** @brief 성장에서 일어난 일입니다. */
     struct MonsterGrowthEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             LevelUp = 0,

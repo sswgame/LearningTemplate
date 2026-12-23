@@ -18,6 +18,8 @@
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITrackedState.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <utility>
 #include <vulkan/vulkan.h>
 
@@ -63,6 +65,7 @@ namespace sw
         } );
 
         /** @enum ImageUse @brief 추적 레이아웃 하나가 뜻하는 이미지 쓰임입니다. 레이아웃 하나에 쓰임 하나다. */
+        ENUM()
         enum class ImageUse : uint8
         {
             Undefined,       ///< 처음 · 내용을 버린 상태(뒤 쪽으로는 올 수 없다 — newLayout 은 UNDEFINED 가 될 수 없다)

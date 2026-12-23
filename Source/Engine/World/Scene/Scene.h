@@ -13,6 +13,7 @@
 #include "Engine/World/Scene/SceneSubLevelCapture.h"
 
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -156,6 +157,7 @@ namespace sw
         /** @brief 여러 프레임에 나눠 짓는 스트리밍 셀 하나의 진행입니다(`beginCellBuild`). 정의는 Scene.cpp — 배치 · 커서 · 셀이 따로 든 등록 줄입니다. 버리면 배치를 연결하지 않고 놓습니다(지은 오브젝트는 부르는 쪽이 `unloadCell` 로 내린다). */
         struct CellBuild;
         /** @brief `continueCellBuild` 의 결과입니다. */
+        ENUM()
         enum class CellBuildResult : uint8
         {
             InProgress, ///< 예산에 닿아 남았다 — 지은 오브젝트는 드러나지 않은 채다(다음 프레임에 잇는다)

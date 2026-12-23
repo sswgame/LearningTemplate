@@ -18,6 +18,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Foundation/Network/Connection/NetFlowLog.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -197,6 +198,7 @@ namespace sw
         static void finishExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path, string_view processName );
 
         /** @brief 개발 명령 `profile.trace` 의 첫 낱말이 가리키는 하위 명령입니다. */
+        ENUM()
         enum class CommandWord : uint8
         {
             Unknown,

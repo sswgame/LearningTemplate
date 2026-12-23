@@ -1260,6 +1260,7 @@ namespace sw
         };
 
         /** @brief 버퍼 갱신 하나가 갈 길입니다(`routeBufferUpload`). */
+        ENUM()
         enum class BufferUploadRoute : uint8
         {
             Record, ///< 부른 스레드가 지금 기록한다(렌더 스레드의 패스 밖, 또는 렌더 스레드가 없는 실행)

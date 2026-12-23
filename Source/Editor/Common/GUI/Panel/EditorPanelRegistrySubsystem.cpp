@@ -34,6 +34,8 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 // 문서 패널 자동 저장의 주기입니다 — 열린 문서 패널의 사본(`EditorDocumentPanelBase::takeAutosaveCopies`)을 주기마다 모아 워커로 씁니다(감사 E-1). ImGui 를 그리지 않는다.
 namespace sw::editor
 {
@@ -510,6 +512,7 @@ namespace sw::editor
         struct EditorPanelTimeWatchInternal
         {
             /** @brief 감시 값이 읽는 칸입니다 — `-gv_editorWatchPanel` 패널의 마지막 그리기 · 모으기 시간과 건너뛴 모으기 수. */
+            ENUM()
             enum class PanelTimeField : uint8
             {
                 DrawMicroseconds,
@@ -638,3 +641,5 @@ namespace sw::editor
         state._writeJob.start<&EditorDocumentAutosaveBatch::writeAll>( "EditorDocumentAutosaveWrite", std::move( batch ) );
     }
 } // namespace sw::editor
+
+#include "EditorPanelRegistrySubsystem.cpp.gen.inl"

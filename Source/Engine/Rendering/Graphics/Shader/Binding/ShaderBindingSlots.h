@@ -1206,6 +1206,7 @@ namespace sw
          */
         struct BindlessIndexField
         {
+            ENUM()
             enum class Source : uint8
             {
                 EngineTexture,          ///< `_ordinal` 이 EngineTextureRole 이다

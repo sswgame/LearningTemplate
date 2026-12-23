@@ -117,6 +117,7 @@ namespace sw
     struct ServiceWrite
     {
         REFLECT_BODY( DevOnly );
+        ENUM()
         enum class Kind : uint8
         {
             Put = 0,

@@ -103,6 +103,7 @@ namespace sw
     /** @brief 파티에서 일어난 일입니다. */
     struct JRPGPartyEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             LevelUp = 0,       ///< `_value` 는 새 레벨

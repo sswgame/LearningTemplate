@@ -395,6 +395,7 @@ namespace sw
         class LeaderboardBackfillSource final : public IServiceTTLBackfillSource
         {
         public:
+            ENUM()
             enum class Kind : uint8
             {
                 Score = 0,   ///< `<보드>/<기간 16 진 16>/<계정 16 진>`

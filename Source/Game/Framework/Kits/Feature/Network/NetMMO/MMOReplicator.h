@@ -366,6 +366,7 @@ namespace sw
      */
     struct MMOClientEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Entered = 0,

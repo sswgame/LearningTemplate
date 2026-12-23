@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     class AssetWriter;
@@ -30,6 +32,7 @@ namespace sw::editor
     {
     public:
         /** @brief 단계 하나입니다(저널 한 줄). */
+        ENUM()
         enum class StepKind : uint8
         {
             Move,      ///< `_path` 를 `_target` 으로 옮겼다(`_target` 은 없던 자리)
@@ -46,6 +49,7 @@ namespace sw::editor
             vector<string> _listKeep; ///< Fill 이 건드리지 않는 자취(확장자를 뗀 소문자 경로 — 그 이름의 파일과 그 이름의 폴더 아래)
         };
         /** @brief 트랜잭션을 끝낸 결과입니다(`finish`). */
+        ENUM()
         enum class Finish : uint8
         {
             Committed,  ///< 모든 단계가 디스크에 남았다
@@ -53,6 +57,7 @@ namespace sw::editor
             Incomplete, ///< 되돌리지 못한 파일이 남았다. 경로는 `EditorFileTransaction.RollbackIncomplete` 가 남겼고 저널이 남아 다음 기동이 다시 되돌린다
         };
         /** @brief 결과 경로를 덮는 자취를 어디서 찾았는지입니다(`findFootprintHit`). */
+        ENUM()
         enum class FootprintHit : uint8
         {
             None,   ///< 어느 자취의 것도 아니다

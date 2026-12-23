@@ -160,6 +160,7 @@ namespace sw
     /** @brief 엔드포인트에서 일어난 사건입니다. */
     struct NetEndpointEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Connected = 0,
@@ -245,6 +246,7 @@ namespace sw
      */
     struct SW_API NetSendTarget
     {
+        ENUM()
         enum class Kind : uint8
         {
             Connection = 0, ///< `_connectionID` 하나
@@ -267,6 +269,7 @@ namespace sw
      */
     struct SW_API NetSendMode
     {
+        ENUM()
         enum class Kind : uint8
         {
             CloseOnFull = 0, ///< 신뢰 창이 차 넣지 못하면 그 연결을 `NetDisconnectReason::ReliableOverflow` 로 닫는다
@@ -391,6 +394,7 @@ namespace sw
         static constexpr int32 kMaxPacketsPerSend    = 8;   ///< 한 번의 전송에서 연결마다 보내는 패킷 상한. 대역폭 토큰이 남고 보낼 것이 있으면 여러 개를 보낸다.
 
         /** @brief 패킷 본문의 첫 3비트로, 핸드셰이크 단계와 데이터와 끊김을 구분합니다. */
+        ENUM()
         enum class PacketKind : uint8
         {
             ConnectRequest = 0,
@@ -405,6 +409,7 @@ namespace sw
         };
 
         /** @brief 연결 값이 실린 패킷(평문 데이터 · 봉인 패킷)을 받을지 정한 판정입니다(`classifyPayloadToken`). */
+        ENUM()
         enum class [[nodiscard]] PayloadTokenResult : uint8
         {
             Accept,         ///< 슬롯의 연결에 넘긴다.

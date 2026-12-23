@@ -22,6 +22,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Network/Security/NetSecurityConstant.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -147,6 +148,7 @@ namespace sw
         static constexpr int32 kMaxProofAadSize   = 16 + NetSecurityConstant::kX25519KeySize + NetSecurityConstant::kMaxTokenSize; ///< 두 솔트, 공개 키, 토큰.
 
         /** @brief `open` 의 결과입니다. 실패 종류마다 `NetEndpoint` 가 다른 카운터를 올립니다. */
+        ENUM()
         enum class [[nodiscard]] OpenResult : uint8
         {
             Opened = 0,          ///< 열었다. 평문은 `getOpened`.

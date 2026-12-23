@@ -15,6 +15,8 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <algorithm>
 
 namespace sw
@@ -352,6 +354,7 @@ namespace sw
             }
 
             /** @brief 묘비를 읽을지입니다. 지운 계정의 잔액 소각만 건너뛴다. */
+            ENUM()
             enum class TombstoneRule : uint8
             {
                 Refuse = 0, ///< 묘비가 선 계정의 다리는 `AccountDeleted`
@@ -901,3 +904,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "Ledger.cpp.gen.inl"

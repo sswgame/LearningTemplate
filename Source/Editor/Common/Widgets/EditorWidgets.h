@@ -846,6 +846,7 @@ namespace sw::editor
         static EditorUnsavedChoice drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage );
 
         /** @brief 모달 아래 확인 · 취소 줄에서 고른 것입니다. */
+        ENUM()
         enum class ConfirmChoice : uint8
         {
             None,

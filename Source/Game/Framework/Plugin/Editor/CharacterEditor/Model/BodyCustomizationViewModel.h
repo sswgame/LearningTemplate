@@ -23,6 +23,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AppearanceDatabase;
@@ -212,6 +214,7 @@ namespace sw::editor
 
         // --- 미리보기(몸만 바꾼다 — 기록하지 않는다) ---
         /** @brief 몸 동작 미리보기 단추의 종류입니다(`PreviewCommand`). */
+        ENUM()
         enum class PreviewAction : uint8
         {
             Hit,         ///< 지글에 위로 맞음 충격(`kPreviewHitSpeed`)

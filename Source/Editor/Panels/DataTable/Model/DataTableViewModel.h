@@ -23,6 +23,8 @@
 #include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CommandStack;
@@ -128,6 +130,7 @@ namespace sw::editor
         /** @brief 도구 종류입니다. 헤드리스 진입점(`EditorAPI::runLocalizationTask`)과 같은 네 작업이라 그 열거형을 쓴다. */
         using LocalizationTool = EditorLocalizationTask;
         /** @brief 도구가 끝났을 때 표를 어떻게 할지입니다(`decideToolFinish`). */
+        ENUM()
         enum class LocalizationToolFinish : uint8
         {
             Keep,     ///< 도구가 표 파일을 고치지 않았다

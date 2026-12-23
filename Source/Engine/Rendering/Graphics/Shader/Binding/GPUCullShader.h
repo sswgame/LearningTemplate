@@ -9,6 +9,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace computeshader
@@ -28,6 +30,7 @@ namespace sw
     /** @brief gpu_cull.hlsl — 컬링과 같은 파일의 간접 인자 되돌리기 · 모으기 커널(`GPUCull` · `IndirectArgsReset` · `IndirectArgsCompact`)이 같은 표를 쓴다. */
     struct GPUCullShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             CullParams,
@@ -59,6 +62,7 @@ namespace sw
     /** @brief instance_sort.hlsl — 그룹 정렬(`InstanceSort`)과 여러 단계 정렬(`InstanceSortMultiPass`)이 같은 표를 쓴다. */
     struct InstanceSortShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             SortParams,
@@ -84,6 +88,7 @@ namespace sw
     /** @brief instance_animation.hlsl */
     struct InstanceAnimationShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             AnimationParams,
@@ -99,6 +104,7 @@ namespace sw
     /** @brief mesh_morph.hlsl */
     struct MeshMorphShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             MorphParams,
@@ -120,6 +126,7 @@ namespace sw
     /** @brief mesh_skin.hlsl */
     struct MeshSkinShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             SkinParams,
@@ -143,6 +150,7 @@ namespace sw
     /** @brief light_grid.hlsl */
     struct LightGridShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             Lights,
@@ -160,6 +168,7 @@ namespace sw
     /** @brief hzb_build.hlsl — 깊이 히스토리는 RW 칸 0 이다(`bindComputeRWTexture` 가 건다. 표 밖). */
     struct HZBBuildShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             HZB,
@@ -176,6 +185,7 @@ namespace sw
     /** @brief vfx_simulate.hlsl — 장면 깊이는 RW 칸 0 이다(`bindComputeRWTexture` 가 건다. 표 밖). */
     struct VFXSimulationShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             Params,
@@ -198,6 +208,7 @@ namespace sw
     /** @brief vfx_particle_sort.hlsl */
     struct VFXParticleSortShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             Params,
@@ -217,6 +228,7 @@ namespace sw
     /** @brief vfx_mesh_instance.hlsl */
     struct VFXMeshInstanceShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             Params,
@@ -236,6 +248,7 @@ namespace sw
     /** @brief scene_voxelize.hlsl */
     struct SceneVoxelizeShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             Jobs,
@@ -255,6 +268,7 @@ namespace sw
     /** @brief probe_update.hlsl */
     struct ProbeUpdateShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             Lights,
@@ -276,6 +290,7 @@ namespace sw
     /** @brief canvas_marker.hlsl */
     struct CanvasMarkerShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             MarkerRows,
@@ -295,6 +310,7 @@ namespace sw
     /** @brief deferred_tile_classify.hlsl */
     struct DeferredTileClassifyShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             TileArgs,
@@ -310,6 +326,7 @@ namespace sw
     /** @brief gpu_nan_check.hlsl */
     struct GPUNanCheckShader
     {
+        ENUM()
         enum Parameter : uint8
         {
             Counts,

@@ -30,6 +30,8 @@
 #include "Engine/System/Config/PackConfig.h"
 #include "Engine/World/Object/Component/DeclarationTableSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -375,6 +377,7 @@ namespace sw
                 }
 
                 /** @brief 매니페스트가 꼭 있어야 하는 팩인지입니다. 게임 팩 · 의존 팩 · 엔진 팩은 있어야 하고, 그 밖의 도메인은 없으면 선언한 데이터가 없다. */
+                ENUM()
                 enum class ManifestNeed : uint8
                 {
                     Required,
@@ -934,3 +937,5 @@ namespace sw
         return itSource == _mapSourceStem.end() || itSource->second;
     }
 } // namespace sw
+
+#include "PackReachableSet.cpp.gen.inl"

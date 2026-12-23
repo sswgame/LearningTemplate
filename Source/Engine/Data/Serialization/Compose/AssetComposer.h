@@ -27,6 +27,8 @@
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 차이 글을 다시 읽어 펼친 글을 돌려줍니다. 읽지 못하면 빈 글입니다(`AssetComposer::saveDelta`). */
@@ -46,6 +48,7 @@ namespace sw
     struct SW_API AssetComposeContext
     {
         /** @brief 부모 단계가 규칙을 어디서 찾는가입니다. */
+        ENUM()
         enum class ParentRule : uint8
         {
             CatalogTable, ///< 카탈로그 표에 있는 루트만 펼친다. 나머지 `_base` 는 읽는 쪽 몫이다(`XMLDocument::parseData`)

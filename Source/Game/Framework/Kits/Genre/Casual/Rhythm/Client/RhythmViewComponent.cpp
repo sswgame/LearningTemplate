@@ -63,6 +63,7 @@ namespace sw
 
     private:
         /** @brief 음악의 단계입니다. */
+        ENUM()
         enum class MusicPhase : uint8
         {
             Idle = 0, ///< 아직 틀지 않았다

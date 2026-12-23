@@ -352,6 +352,12 @@ namespace sw
                     method._bReturnsExpectedVoid = clang_getCanonicalType( valueType ).kind == CXType_Void ? SW_TRUE : SW_FALSE;
                     return;
                 }
+                // 열거는 적힌 글을 자르지 않는다 — 클래스 안 열거의 등록 이름은 선언에서만 나온다.
+                if ( clang_getCanonicalType( valueType ).kind == CXType_Enum )
+                {
+                    method._optionalValueTypeName = session._typeNameMap.normalize( CursorReader::getTypeSpelling( valueType ) );
+                    return;
+                }
                 const string_view written    = method._returnTypeName;
                 const size_t      openAngle  = written.find( '<' );
                 const size_t      closeAngle = written.rfind( '>' );
@@ -377,7 +383,7 @@ namespace sw
                     const CXCursor      argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argumentIndex ) );
                     ParsedParameterInfo parameter;
                     parameter._name         = CursorReader::getCursorSpelling( argumentCursor );
-                    parameter._typeName     = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) );
+                    parameter._typeName     = session._typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getCursorType( argumentCursor ) ) );
                     parameter._defaultValue = CursorReader::readDefaultArgument( argumentCursor );
                     parameter._bTextView    = CursorReader::isTextViewType( clang_getCursorType( argumentCursor ) );
                     const CXType valueType  = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
@@ -709,7 +715,7 @@ namespace sw
         for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
             ParsedParameterInfo parameter;
-            parameter._typeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getArgType( functionType, static_cast<uint32>( argumentIndex ) ) ) ) );
+            parameter._typeName = session._typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getArgType( functionType, static_cast<uint32>( argumentIndex ) ) ) );
             if ( static_cast<size_t>( argumentIndex ) < listName.size() )
                 parameter._name = listName[static_cast<size_t>( argumentIndex )];
             event._listParameter.push_back( std::move( parameter ) );
@@ -812,7 +818,7 @@ namespace sw
         }
         // 위에서 const 가 아님을 확인했으므로 철자에 한정자가 붙지 않는다. `clang_getUnqualifiedType` 은 libclang 16 부터라 리눅스 CI 의
         // libclang 에는 없다 — 쓰지 말 것.
-        prop._typeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( valueType ) ) );
+        prop._typeName = session._typeNameMap.normalize( CursorReader::getTypeSpelling( valueType ) );
 
         if ( AnnotationLookup::applyAnnotation( spelling, prop, owner, CursorReader::makeSourceSite( cursor ) ) == false || PropertyResolver::resolvePropertyConstants( cursor, prop, owner ) == false )
         {
@@ -915,7 +921,7 @@ namespace sw
         const ParserSession& session = *_pSession;
         ParsedFunctionInfo   method;
         method._name           = CursorReader::getCursorSpelling( cursor );
-        method._returnTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorResultType( cursor ) ) ) );
+        method._returnTypeName = session._typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getCursorResultType( cursor ) ) );
         method._bReturnsVoid   = clang_getCanonicalType( clang_getCursorResultType( cursor ) ).kind == CXType_Void ? SW_TRUE : SW_FALSE;
         method._bStatic        = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bConst         = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
@@ -990,7 +996,7 @@ namespace sw
         {
             const CXCursor argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argumentIndex ) );
             signature._listParameterTypeName.push_back(
-                _pSession->_typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) ) );
+                _pSession->_typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) );
         }
         _listMethodSignature.push_back( std::move( signature ) );
     }

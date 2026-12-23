@@ -626,6 +626,51 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
 }
 
 /**
+ * @brief [ReflectionEnumInfoTest] 서로 다른 두 형식의 클래스 안 `Kind` 는 `바깥::Kind` 로 올라 겹치지 않고, 칸의 형식 글 · 직렬화가 각자의 열거를 찾는다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
+{
+    SW_EXPECT_EQUAL( sw::string_view( "Green" ), sw::string_view( sw::getEnumName( sw::NestedKindLight::Kind::Green ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Open" ), sw::string_view( sw::getEnumName( sw::NestedKindDoor::Kind::Open ) ) );
+    SW_EXPECT_TRUE( sw::tryParseEnum<sw::NestedKindLight::Kind>( "Red" ) == sw::NestedKindLight::Kind::Red );
+    SW_EXPECT_FALSE( sw::tryParseEnum<sw::NestedKindLight::Kind>( "Open" ).has_value() );
+    SW_EXPECT_NULL( findEnum( "Kind" ) ); // 잎 이름은 올리지 않는다
+
+    const sw::TypeInfo* pLightType = sw::NestedKindLight::StaticType();
+    const sw::TypeInfo* pDoorType = sw::NestedKindDoor::StaticType();
+    for ( const auto& [pType, pEnumName] : { std::pair{ pLightType, "NestedKindLight::Kind" }, std::pair{ pDoorType, "NestedKindDoor::Kind" } } )
+    {
+        const sw::PropertyInfo* pProperty = pType->findProperty( "_kind" );
+        SW_REQUIRE_NOT_NULL( pProperty );
+        SW_EXPECT_EQUAL( sw::string( pEnumName ), sw::string( pProperty->_typeName.c_str() ) );
+        SW_EXPECT_TRUE( findEnum( pProperty->_typeName.c_str() ) == findEnum( pEnumName ) );
+        SW_EXPECT_NOT_NULL( findEnum( pEnumName ) );
+    }
+
+    sw::NestedKindLight light;
+    light._kind     = sw::NestedKindLight::Kind::Green;
+    light._listKind = { sw::NestedKindLight::Kind::Red, sw::NestedKindLight::Kind::Off };
+    light._mapKindCount.insert_or_assign( sw::NestedKindLight::Kind::Red, 3 );
+    const sw::string lightText = sw::JSONSerializer::serialize( &light, *pLightType );
+    SW_EXPECT_TRUE_MSG( lightText.find( "Green" ) != sw::string::npos, lightText.c_str() );
+    sw::NestedKindLight loadedLight;
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &loadedLight, *pLightType, lightText ).isRead() );
+    SW_EXPECT_TRUE( loadedLight._kind == light._kind );
+    SW_EXPECT_TRUE( loadedLight._listKind == light._listKind );
+    SW_EXPECT_EQUAL( 3, loadedLight._mapKindCount[sw::NestedKindLight::Kind::Red] );
+
+    sw::NestedKindDoor door;
+    door._kind                = sw::NestedKindDoor::Kind::Open;
+    door._listKind            = { sw::NestedKindDoor::Kind::Open, sw::NestedKindDoor::Kind::Shut };
+    const sw::string doorText = sw::XMLSerializer::serialize( &door, *pDoorType );
+    SW_EXPECT_TRUE_MSG( doorText.find( "Open" ) != sw::string::npos, doorText.c_str() );
+    sw::NestedKindDoor loadedDoor;
+    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &loadedDoor, *pDoorType, doorText ).isRead() );
+    SW_EXPECT_TRUE( loadedDoor._kind == door._kind );
+    SW_EXPECT_TRUE( loadedDoor._listKind == door._listKind );
+}
+
+/**
  * @brief [ReflectionEnumBitFlagTest] 플래그 글은 단일 비트 이름만 쓴다 — 조합 열거자는 풀어 적고, 단일 비트 이름이 없는 비트만 조합 이름으로 적는다
  */
 SW_TEST_CASE( ReflectionEnumBitFlagTest, FlagTextUsesSingleBitNames )

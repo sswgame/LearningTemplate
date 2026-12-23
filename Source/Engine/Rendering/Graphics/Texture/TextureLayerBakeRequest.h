@@ -15,6 +15,8 @@
 
 #include "binding/binding_slots.hlsli"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     enum class RHIFormat : uint32; // Rendering/Graphics/Core/RHIFormat.h — 서술 함수 선언만 쓰므로 열거 헤더를 끌어오지 않는다(TextureCache.h 가 이 헤더를 포함한다)
@@ -69,6 +71,7 @@ namespace sw
     struct SW_API TextureLayerBakeConstants
     {
         /** @brief 루트 상수 칸입니다. 열거자 순서가 셰이더의 칸 순서이고, 앞의 넷은 텍스처 칸이다. */
+        ENUM()
         enum class RootDword : uint8
         {
             SourceAlbedo,

@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <limits>
 #include <tuple>
 #include <type_traits>
@@ -50,6 +52,7 @@ namespace sw
     /** @brief `ServiceKey` 의 모양 글(`kLayout`)을 읽고 칸을 붙이거나 꺼내는 도우미입니다. 직접 부르지 않는다. */
     struct ServiceKeyLayout
     {
+        ENUM()
         enum class Kind : uint8
         {
             Hex,    ///< 64 비트 부호 없는 정수. "%x" 칸(16진 16자)만 받는다

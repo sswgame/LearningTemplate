@@ -14,6 +14,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -23,6 +25,7 @@ namespace sw::editor
     {
         struct EditorAutomationInputInternal
         {
+            ENUM()
             enum class EventKind : uint8
             {
                 MousePosition,
@@ -742,3 +745,5 @@ namespace sw::editor
         listEvent.erase( listEvent.begin(), listEvent.begin() + static_cast<ptrdiff_t>( consumedCount ) );
     }
 } // namespace sw::editor
+
+#include "EditorAutomationInput.cpp.gen.inl"

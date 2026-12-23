@@ -496,7 +496,8 @@ namespace sw
     void AstVisitor::onEnumDeclaration( const CXCursor cursor, const string& spelling, ParsedHeader& outHeader )
     {
         ParsedEnumInfo enumInfo;
-        enumInfo._name               = CursorReader::getCursorSpelling( cursor );
+        // 등록부의 짧은 이름 자리. 클래스 안 열거는 바깥 형식까지(`Outer::Kind`) — 잎(`Kind`)은 형식마다 겹친다. 형식 글(`CursorReader::getTypeSpelling`)과 같은 이름이다.
+        enumInfo._name               = CursorReader::makeNestedTypeName( cursor );
         enumInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
         enumInfo._site               = CursorReader::makeSourceSite( cursor );
 

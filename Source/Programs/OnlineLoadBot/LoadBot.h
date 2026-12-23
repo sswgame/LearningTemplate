@@ -37,6 +37,7 @@
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -52,6 +53,7 @@ namespace sw
     class LoadBotGameSession
     {
     public:
+        ENUM()
         enum class State : uint8
         {
             Idle = 0,

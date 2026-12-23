@@ -34,6 +34,8 @@
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     namespace
@@ -1066,6 +1068,7 @@ namespace sw::editor
             }
 
             /** @brief 원본 뿌리 훑기의 결과입니다. 원본 트리가 없는 체크아웃에서는 장부 줄의 원본을 지운 것이 아니라 받지 않은 것이라 따로 가른다. */
+            ENUM()
             enum class RawTreeScan : uint8
             {
                 Scanned,
@@ -1627,3 +1630,5 @@ namespace sw::editor
         return FileUtil::writeFile( metaPath, text ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 } // namespace sw::editor
+
+#include "AssetImportDigestUtil.cpp.gen.inl"

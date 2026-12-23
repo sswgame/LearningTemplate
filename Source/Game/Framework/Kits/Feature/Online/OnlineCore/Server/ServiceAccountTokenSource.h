@@ -16,6 +16,8 @@
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Net/Network/HTTPMessageParser.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class HTTPClient;
@@ -47,6 +49,7 @@ namespace sw
     {
     public:
         /** @brief `handleResponse` 의 결과입니다. */
+        ENUM()
         enum class ResponseResult : uint8
         {
             None = 0,  ///< 이 객체의 토큰 요청에 대한 응답이 아니다

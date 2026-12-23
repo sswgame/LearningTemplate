@@ -17,6 +17,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
@@ -40,6 +41,7 @@ namespace sw
             }
 
             /** @brief 정착 차례에서 단계 하나의 자리입니다. */
+            ENUM()
             enum class StableStep : uint8
             {
                 None,    ///< 정착 차례에 들지 않는다(사이에 있으면 견줄 차례가 없다)
@@ -298,3 +300,5 @@ namespace sw
         return dependency < AutomationStepDependency::Count ? kArrLabel[dependency] : "unknown";
     }
 } // namespace sw
+
+#include "AutomationStepValidation.cpp.gen.inl"

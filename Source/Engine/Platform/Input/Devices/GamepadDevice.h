@@ -103,6 +103,7 @@ namespace sw
         static constexpr uint16 kRightTriggerControl = 101;
 
         /** @brief 백엔드 · 원시 이벤트가 넣는 축 번호입니다(`setAxis`). 녹화 파일의 `RawInputEvent` 축 칸이 이 번호라 순서를 바꾸지 않는다. */
+        ENUM()
         enum class Axis : uint16
         {
             LeftX = 0,

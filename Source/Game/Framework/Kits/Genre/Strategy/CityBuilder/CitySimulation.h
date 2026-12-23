@@ -129,6 +129,7 @@ namespace sw
     /** @brief 게임에 알리는 이벤트(로그와 알림)입니다. */
     struct CityEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             MonthEnded = 0,

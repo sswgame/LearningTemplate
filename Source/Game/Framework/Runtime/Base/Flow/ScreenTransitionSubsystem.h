@@ -11,6 +11,8 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     // ------------------------------------------------------------------------------
@@ -72,6 +74,7 @@ namespace sw
         void shutdownSubsystem() override { reset(); }
 
         /** @brief 전환 단계입니다(None → FadeOut → Loading → FadeIn → None). */
+        ENUM()
         enum class Phase : uint8
         {
             None = 0,

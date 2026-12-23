@@ -46,6 +46,7 @@ namespace sw
     /** @brief 말에 생긴 일입니다. */
     struct WesternHorseEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             BondLevelUp = 0, ///< _value 는 새 단계

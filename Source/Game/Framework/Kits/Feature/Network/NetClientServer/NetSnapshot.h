@@ -183,6 +183,7 @@ namespace sw
         static void writeDelta( BitWriter& writer, const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSentSnapshot& outWritten,
                                 vector<uint8>& outListCurrent );
         /** @brief `readDelta` 의 결과입니다. */
+        ENUM()
         enum class ReadResult : uint8
         {
             Ok,

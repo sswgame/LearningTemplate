@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -20,6 +21,7 @@ namespace sw
         struct RhythmPlaySessionInternal
         {
             /** @brief 다음에 처리할 지난 일의 종류입니다. */
+            ENUM()
             enum class DueKind : uint8
             {
                 None = 0,
@@ -424,3 +426,5 @@ namespace sw
         _eventBuffer.push( cleared );
     }
 } // namespace sw
+
+#include "RhythmPlaySession.cpp.gen.inl"

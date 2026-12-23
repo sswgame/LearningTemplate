@@ -200,6 +200,7 @@ namespace sw
     struct ShaderEnginePolicy
     {
         /** @brief 사본의 값 하나입니다. 매크로 이름과 읽는 설정 칸은 ShaderCompiler.cpp 의 정책 표 한 줄이다(`capture` · `appendEngineDefines` 가 같은 표를 돈다). */
+        ENUM()
         enum class Value : uint8
         {
             TaaHistoryWeight,

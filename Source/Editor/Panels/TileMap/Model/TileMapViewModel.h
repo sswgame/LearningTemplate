@@ -107,6 +107,7 @@ namespace sw::editor
         [[nodiscard]] static bool hasDocumentFile( string_view path );
 
         /** @brief 현재 브러시가 쓰는 레이어 종류입니다. 플래그 레이어는 `getFlagLayer` 가 고릅니다. */
+        ENUM()
         enum class PaintLayer : uint8
         {
             Visual = 0,

@@ -11,6 +11,8 @@
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 enum ImGuiKey : int;
 
 namespace sw::editor
@@ -28,6 +30,7 @@ namespace sw::editor
         /** @brief 엔진 키가 지금 ImGui 에서 눌려 있으면 true 입니다. 짝이 없는 키(`Key::Unknown`)는 false 입니다. */
         [[nodiscard]] static bool isKeyDown( Key key );
         /** @brief `findPressedKey` 가 볼 키입니다. */
+        ENUM()
         enum class KeyFilter : uint8
         {
             Any,

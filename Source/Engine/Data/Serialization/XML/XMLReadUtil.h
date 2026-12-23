@@ -193,6 +193,7 @@ namespace sw
         [[nodiscard]] static bool parseFloat4( string_view text, float4& outValue );
 
         /** @brief `forEachNamedNumber` 에서 토큰에 콜론(`:값`)이 없을 때의 처리입니다. */
+        ENUM()
         enum class MissingValue : uint8
         {
             UseDefault, //!< 기본값으로 읽고 유효로 친다("stance" = "stance:1").

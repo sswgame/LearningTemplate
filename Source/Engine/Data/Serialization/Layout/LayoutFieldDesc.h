@@ -82,6 +82,7 @@ namespace sw
     /** @brief 범위 한쪽 끝입니다. 없음, 숫자(생성기가 C++ 식으로 낸 값), 앞선 필드 이름 셋 중 하나입니다. */
     struct LayoutBound
     {
+        ENUM()
         enum class Kind : uint8
         {
             None,

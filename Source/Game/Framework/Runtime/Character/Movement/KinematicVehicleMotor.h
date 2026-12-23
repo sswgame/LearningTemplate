@@ -262,6 +262,7 @@ namespace sw
     /** @brief 차에 일어난 일(이벤트)입니다. */
     struct KinematicVehicleEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             DriftStarted = 0, ///< _value: 방향(-1 또는 1)

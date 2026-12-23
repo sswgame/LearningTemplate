@@ -272,6 +272,7 @@ namespace sw
     private:
         CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
 
+        ENUM()
         enum class PlaceResult : uint8
         {
             Refused,

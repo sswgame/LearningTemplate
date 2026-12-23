@@ -19,6 +19,8 @@
 
 #include "mesh/mesh_modifier_math.hlsli" // 점 변형 식 · 호 길이 감기(GPU mesh_modifier.hlsli 와 한 벌)
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -31,6 +33,7 @@ namespace sw::editor
     {
     public:
         /** @brief 경로 표본을 모디파이어 공간으로 옮기는 방식입니다. */
+        ENUM()
         enum class PathSpace : uint8
         {
             PathLocal, ///< 경로 오브젝트 자신의 공간 좌표를 모디파이어 공간 좌표로 본다(메시는 제자리에서 경로 모양으로 휜다)
@@ -403,3 +406,5 @@ namespace sw::editor
     SW_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform, SW_MODIFIER_WORLDPATHDEFORM );
     SW_MESH_MODIFIER( RopeDeformModifier, "ropedeform", "Rope Deform", "Path", SW_MODIFIER_ROPEDEFORM );
 } // namespace sw::editor
+
+#include "PathDeformModifier.cpp.gen.inl"

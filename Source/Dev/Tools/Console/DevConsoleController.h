@@ -15,6 +15,8 @@
 
 #include "Dev/Tools/Console/DevConsole.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class InputSubsystem;
@@ -48,6 +50,7 @@ namespace sw
         /** @brief 입력 줄의 최대 길이(바이트)입니다. */
         static constexpr uint32 kMaxInputLength = 512;
         /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션의 자리입니다(`_arrActionName` 과 cpp 의 이름 표가 같은 자리). */
+        ENUM()
         enum class ActionIndex : uint8
         {
             Toggle = 0,

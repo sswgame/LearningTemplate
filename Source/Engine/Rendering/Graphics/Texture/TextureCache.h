@@ -401,6 +401,7 @@ namespace sw
         using AssetType = Texture2D;
 
         /** @brief 항목이 무엇으로 올라가는지입니다. */
+        ENUM()
         enum class Source : uint8
         {
             File = 0,     ///< DDS 파일

@@ -11,6 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     // ------------------------------------------------------------------------------
@@ -20,6 +22,7 @@ namespace sw
     struct FileDialogParams
     {
         /** @brief 열기인지 저장인지 나타냅니다. */
+        ENUM()
         enum class Kind : uint8
         {
             Open,

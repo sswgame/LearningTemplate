@@ -19,6 +19,8 @@
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -41,6 +43,7 @@ namespace sw
          * @details "아직 없음" · "만드는 중" · "됐음" · "실패" 를 핸들 0 이나 항목 없음으로 흉내 내지 않고 데이터로 둔다. 드로우 경로는 `Ready` 의 핸들만 쓰고,
          *          `Building` 은 그 배치를 직전 변형이나 기본 변형(`GPUShaderPermutation::_basePermutation`)으로 대신 그리고 둘 다 없으면 이번 프레임에 그리지 않으며(`RT.PSO.pendingBatches`), `Failed` 는 만들 때 오류를 한 번 남기고 그리지 않는다.
          */
+        ENUM()
         enum class MaterialPSOState : uint8
         {
             Absent = 0, ///< 항목이 없다(키를 처음 본다). 저장하지 않는 값이다 — 조회가 항목 없음을 이렇게 돌려준다

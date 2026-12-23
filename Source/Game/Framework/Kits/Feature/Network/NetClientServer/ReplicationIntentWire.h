@@ -14,12 +14,15 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 의도 입력 바이트를 쓰고 읽습니다. */
     struct ReplicationIntentWire
     {
         /** @brief 읽기의 결과입니다. 서버가 깨진 갈래마다 다른 경고를 남긴다. */
+        ENUM()
         enum class ReadResult : uint8
         {
             Ok,

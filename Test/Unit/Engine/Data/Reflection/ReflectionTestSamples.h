@@ -579,6 +579,57 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 같은 잎 이름(`Kind`)의 클래스 안 열거를 가진 두 형식 가운데 하나입니다(`ReflectionEnumInfoTest`). 열거자 이름 · 값을 서로 다르게 둔다. */
+    REFLECT()
+    struct NestedKindLight
+    {
+        REFLECT_BODY();
+
+        ENUM()
+        enum class Kind : uint8
+        {
+            Off,
+            Red,
+            Green,
+        };
+
+        PROPERTY()
+        Kind _kind = Kind::Off;
+
+        PROPERTY()
+        vector<Kind> _listKind;
+
+        PROPERTY()
+        map<Kind, int32> _mapKindCount;
+
+        /** @brief 생성 코드의 인자 형식 이름도 컴파일되는지 봅니다. */
+        FUNCTION()
+        void setKind( Kind kind ) { _kind = kind; }
+    };
+
+    /** @brief `NestedKindLight` 의 짝입니다. */
+    REFLECT()
+    struct NestedKindDoor
+    {
+        REFLECT_BODY();
+
+        ENUM()
+        enum class Kind : uint8
+        {
+            Shut = 4,
+            Open = 9,
+        };
+
+        PROPERTY()
+        Kind _kind = Kind::Shut;
+
+        PROPERTY()
+        vector<Kind> _listKind;
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 메타(`Meta = "…"`)가 붙은 열거형입니다(`ReflectionMetadataTest`). */
     ENUM( Meta = "Doc=EnumForTesting, Version=2" )
     enum class TestMetaEnum : uint32

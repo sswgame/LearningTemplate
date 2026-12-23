@@ -150,6 +150,7 @@ namespace sw
     struct SplineRoadPreviewState
     {
         /** @brief 짓지 못한 까닭입니다. 까닭마다 한 번 알린다 — 깃발 하나를 함께 쓰면 앞 까닭을 알린 뒤 다른 까닭이 묻혔다. */
+        ENUM()
         enum class Problem : uint8
         {
             None,

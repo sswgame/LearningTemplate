@@ -21,6 +21,8 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct ResolvedShot;
@@ -141,6 +143,7 @@ namespace sw
     /** @brief 걸음 하나에서 탄에 생긴 일입니다. `_projectile` 은 그 순간의 탄(맞은 뒤의 위치 · 남은 관통 수)입니다. */
     struct ProjectileEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Hit = 0, ///< 맞았다(`_hit`). `_projectile._bAlive` 가 거짓이면 여기서 끝났다
