@@ -38,6 +38,7 @@ namespace sw
         , _waterDepth{ 0.0f }
         , _bShelterKnown{ SW_FALSE }
         , _bSheltered{ SW_FALSE }
+        , _bHasLastFeet{ SW_FALSE }
     {
     }
 
@@ -89,8 +90,10 @@ namespace sw
 
         // 비: 날씨 값 × 하늘이 열렸는지. 날씨가 없는 씬은 비가 없다(판 상태가 날씨를 열지 않았다).
         const float32 precipitation = MathUtil::max( 0.0f, GameStateComponent::readWeather( manager, _precipitationValue ) );
+        const float32 snowfall      = MathUtil::max( 0.0f, GameStateComponent::readWeather( manager, _snowValue ) );
+        const bool    bFalling      = precipitation > 0.0f || snowfall > 0.0f;
         bool          bSheltered    = false;
-        if ( precipitation > 0.0f && _shelterDistance > 0.0f )
+        if ( bFalling && _shelterDistance > 0.0f )
         {
             // 광선은 프레임마다 쏘지 않는다: 발이 조금 움직이거나 잠깐이면 직전 판정을 쓴다(움직이는 지붕도 이 간격 안에 따라온다).
             _shelterAge += Duration::fromSeconds( seconds );
@@ -110,7 +113,22 @@ namespace sw
         }
         _rainExposure = bSheltered ? 0.0f : precipitation;
 
-        const float32 wetGain = ( _rainExposure * _rainWetPerSecond + _submersion * _immersionWetPerSecond ) * seconds;
+        // 눈: 쌓임 - 체온 녹음(녹은 만큼 젖는다) - 빠른 이동의 털림.
+        const float32 speed = _bHasLastFeet == SW_TRUE ? ( feet - _lastFeet ).getLength() / seconds : 0.0f;
+        _lastFeet           = feet;
+        _bHasLastFeet       = SW_TRUE;
+        const float32 snow  = state.computeMaxValue( _snowChannel );
+        const float32 melt  = MathUtil::min( snow, _snowMeltPerSecond * seconds );
+        const float32 shake = speed > _snowShakeSpeed ? _snowShakePerSecond * seconds : 0.0f;
+        const float32 fall  = bSheltered ? 0.0f : snowfall * _snowPerSecond * seconds;
+        const bool    bSnow = fall > 0.0f || snow > 0.0f;
+        if ( bSnow && state.addAllRegionsValue( _snowChannel, fall - melt - shake ) == false )
+        {
+            SW_LOG_ERROR_ONCE_ID( "CharacterWetness.SnowChannelUnknown", "'%#': snow channel '%#' is not in the appearance surface channels - snow does not settle",
+                                  owner.getName().c_str(), _snowChannel.c_str() );
+        }
+
+        const float32 wetGain = ( _rainExposure * _rainWetPerSecond + _submersion * _immersionWetPerSecond ) * seconds + melt;
         if ( wetGain > 0.0f )
         {
             if ( state.addAllRegionsValue( _wetChannel, wetGain ) == false )

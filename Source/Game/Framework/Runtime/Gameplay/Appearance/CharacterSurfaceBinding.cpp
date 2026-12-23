@@ -25,10 +25,10 @@ namespace sw
         return hashed_string( name.view() );
     }
 
-    hashed_string SurfaceParameterNames::makeMask( const hashed_string& channel )
+    hashed_string SurfaceParameterNames::makeMaskPack( uint32 pack )
     {
         StringBuilder<constant::buffer::kMax128> name;
-        name.appendFormat( "_surface%#Mask", channel.c_str() );
+        name.appendFormat( "_surfaceMask%#", pack );
         return hashed_string( name.view() );
     }
 
@@ -39,10 +39,10 @@ namespace sw
         return hashed_string( text.c_str() );
     }
 
-    string SurfaceParameterNames::makeMaskTextureStem( uint64 ownerKey, uint32 part, const hashed_string& channel )
+    string SurfaceParameterNames::makeMaskTextureStem( uint64 ownerKey, uint32 part, uint32 pack )
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "surface/%#/%#/%#_", ownerKey, part, channel.c_str() );
+        resultBuilder.appendFormat( "surface/%#/%#/mask%#_", ownerKey, part, pack );
         return resultBuilder.toString();
     }
 } // namespace sw
@@ -106,15 +106,9 @@ namespace sw
         const uint32                     chunkCount   = ( channelCount + SurfaceParameterNames::kChannelsPerVector - 1 ) / SurfaceParameterNames::kChannelsPerVector;
         populateParameterNames( listChannel, state.getRegionCount(), chunkCount );
         vector<float32>& listValue = _listValueScratch;
-        vector<float32>& listMax   = _listMaxScratch;
-        listMax.assign( channelCount, 0.0f );
         for ( uint32 region = 0; region < state.getRegionCount(); ++region )
         {
             state.getRegionParameters( region, listValue );
-            for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
-            {
-                listMax[channelIndex] = MathUtil::max( listMax[channelIndex], listValue[channelIndex] );
-            }
             // 영역 벡터는 채널 순서로 네 개씩 묶는다.
             for ( uint32 chunk = 0; chunk < chunkCount; ++chunk )
             {
@@ -129,26 +123,32 @@ namespace sw
         }
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
-            instance.setScalarParameter( _listChannelName[channelIndex], listMax[channelIndex] );
+            // 도장만 있는 값(영역 없이 칠한 탄착 · 체액)도 셰이더의 문이 열리게 마스크 최댓값까지 센다
+            instance.setScalarParameter( _listChannelName[channelIndex], state.computeMaxValue( listChannel[channelIndex]._name ) );
         }
     }
 
-    void CharacterSurfaceBinding::makeMaskPixels( const SurfaceMask& mask, float32 maxValue, const int2& rectMin, const int2& rectMax, vector<uint8>& outListPixel )
+    void CharacterSurfaceBinding::makeMaskPixels( const MaskSlot ( &arrSlot )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
+                                                  vector<uint8>& outListPixel )
     {
-        const vector<float32>& listTexel  = mask.getTexels();
-        const size_t           width      = static_cast<size_t>( rectMax._x - rectMin._x );
-        const size_t           height     = static_cast<size_t>( rectMax._y - rectMin._y );
-        const float32          inverseMax = maxValue > 0.0f ? 1.0f / maxValue : 0.0f;
-        outListPixel.assign( width * height * 4, 0 );
-        for ( size_t row = 0; row < height; ++row )
+        constexpr uint32 kSlotCount = SurfaceChannelDef::kMaskSlotsPerTexture;
+        const size_t     width      = static_cast<size_t>( rectMax._x - rectMin._x );
+        const size_t     height     = static_cast<size_t>( rectMax._y - rectMin._y );
+        outListPixel.assign( width * height * kSlotCount, 0 );
+        for ( uint32 slot = 0; slot < kSlotCount; ++slot )
         {
-            const size_t texelStart = ( static_cast<size_t>( rectMin._y ) + row ) * mask.getResolution() + static_cast<size_t>( rectMin._x );
-            for ( size_t column = 0; column < width; ++column )
+            if ( arrSlot[slot]._pMask == nullptr || arrSlot[slot]._maxValue <= 0.0f )
+                continue;
+            const vector<float32>& listTexel  = arrSlot[slot]._pMask->getTexels();
+            const float32          inverseMax = 1.0f / arrSlot[slot]._maxValue;
+            for ( size_t row = 0; row < height; ++row )
             {
-                const size_t pixel      = ( row * width + column ) * 4;
-                outListPixel[pixel + 3] = unorm8::kMaxRaw;
-                if ( listTexel.empty() == false )
-                    outListPixel[pixel] = unorm8::fromFloat( listTexel[texelStart + column] * inverseMax ).getRaw();
+                const size_t texelStart = ( static_cast<size_t>( rectMin._y ) + row ) * resolution + static_cast<size_t>( rectMin._x );
+                for ( size_t column = 0; column < width; ++column )
+                {
+                    const float32 painted                                      = listTexel.empty() ? 0.0f : listTexel[texelStart + column];
+                    outListPixel[( row * width + column ) * kSlotCount + slot] = unorm8::fromFloat( MathUtil::max( painted, arrSlot[slot]._floor ) * inverseMax ).getRaw();
+                }
             }
         }
     }
@@ -159,45 +159,85 @@ namespace sw
         if ( pCache == nullptr )
             return;
         vector<uint8> listPixel;
-        for ( const SurfaceChannelDef& channel : state.getChannels() )
+        for ( uint32 pack = 0; pack < SurfaceChannelDef::kMaskTextureCount; ++pack )
         {
-            const SurfaceMask* pMask = state.findMask( part, channel._name );
-            if ( pMask == nullptr )
+            MaskSlot arrSlot[SurfaceChannelDef::kMaskSlotsPerTexture];
+            uint32   resolution = 0;
+            uint64   revision   = 0;
+            int2     paintedMin{};
+            int2     paintedMax{};
+            bool     bUsed = false;
+            for ( const SurfaceChannelDef& channel : state.getChannels() )
+            {
+                const SurfaceMask* pMask = state.findMask( part, channel._name );
+                if ( pMask == nullptr || channel._maskSlot / SurfaceChannelDef::kMaskSlotsPerTexture != pack )
+                    continue;
+                MaskSlot& slot = arrSlot[channel._maskSlot % SurfaceChannelDef::kMaskSlotsPerTexture];
+                slot           = MaskSlot{ pMask, channel._maxValue, state.computeFloorValue( channel._name ) };
+                resolution     = pMask->getResolution();
+                revision += pMask->getRevision();
+                // 다른 부품에만 칠했어도 만든다 — 스칼라는 몸 하나라, 안 건 텍스처(흰색)는 부품 전체를 덮는다
+                bUsed = bUsed || state.computeMaxValue( channel._name ) > 0.0f;
+                if ( pMask->getPaintedMax()._x == 0 )
+                    continue;
+                const bool bFirst = paintedMax._x == 0;
+                paintedMin        = bFirst ? pMask->getPaintedMin()
+                                           : int2{ MathUtil::min( paintedMin._x, pMask->getPaintedMin()._x ), MathUtil::min( paintedMin._y, pMask->getPaintedMin()._y ) };
+                paintedMax        = int2{ MathUtil::max( paintedMax._x, pMask->getPaintedMax()._x ), MathUtil::max( paintedMax._y, pMask->getPaintedMax()._y ) };
+            }
+            if ( resolution == 0 )
                 continue;
-            const uint32 resolution = pMask->getResolution();
-            MaskTexture* pEntry     = nullptr;
+            MaskTexture* pEntry = nullptr;
             for ( MaskTexture& known : _listMaskTexture )
             {
-                if ( known._part == part && known._channel == channel._name )
+                if ( known._part == part && known._pack == pack )
                     pEntry = &known;
             }
+            const int32 size = static_cast<int32>( resolution );
             if ( pEntry == nullptr )
             {
+                if ( bUsed == false )
+                    continue;
                 MaskTexture created;
-                created._path      = pCache->makeUniqueCPUTexturePath( SurfaceParameterNames::makeMaskTextureStem( ownerKey, part, channel._name ) );
-                created._channel   = channel._name;
-                created._parameter = SurfaceParameterNames::makeMask( channel._name );
+                created._path      = pCache->makeUniqueCPUTexturePath( SurfaceParameterNames::makeMaskTextureStem( ownerKey, part, pack ) );
+                created._parameter = SurfaceParameterNames::makeMaskPack( pack );
                 created._part      = part;
-                const int32 size   = static_cast<int32>( resolution );
-                makeMaskPixels( *pMask, channel._maxValue, int2{}, int2{ size, size }, listPixel );
+                created._pack      = pack;
+                created._revision  = revision;
+                for ( uint32 slot = 0; slot < SurfaceChannelDef::kMaskSlotsPerTexture; ++slot )
+                {
+                    created._arrFloor[slot] = arrSlot[slot]._floor;
+                }
+                makeMaskPixels( arrSlot, resolution, int2{}, int2{ size, size }, listPixel );
                 if ( pCache->createCPUTexture( created._path, resolution, resolution, listPixel ) == false )
                 {
                     SW_LOG_ERROR_ID( "CharacterSurfaceBinding.SurfaceMaskTextureCould", "Surface mask texture '%#' could not be created (the path is taken or the size is wrong)", created._path.c_str() );
                     continue;
                 }
-                created._revision = pMask->getRevision();
                 _listMaskTexture.push_back( std::move( created ) );
                 pEntry = &_listMaskTexture.back();
             }
-            else if ( pEntry->_revision != pMask->getRevision() )
+            else
             {
-                // 마스크는 `releaseTextures` 뒤에만 다시 초기화되므로, 텍스처를 만든 뒤 바뀐 셀은 모두 칠한 사각형 안이다
-                const int2& rectMin = pMask->getPaintedMin();
-                const int2& rectMax = pMask->getPaintedMax();
-                makeMaskPixels( *pMask, channel._maxValue, rectMin, rectMax, listPixel );
-                pCache->requestRegionUpdate( pEntry->_path, static_cast<uint32>( rectMin._x ), static_cast<uint32>( rectMin._y ), static_cast<uint32>( rectMax._x - rectMin._x ),
-                                             static_cast<uint32>( rectMax._y - rectMin._y ), listPixel );
-                pEntry->_revision = pMask->getRevision();
+                bool bFloorChanged = false;
+                for ( uint32 slot = 0; slot < SurfaceChannelDef::kMaskSlotsPerTexture; ++slot )
+                {
+                    bFloorChanged           = bFloorChanged || pEntry->_arrFloor[slot] != arrSlot[slot]._floor;
+                    pEntry->_arrFloor[slot] = arrSlot[slot]._floor;
+                }
+                if ( bFloorChanged || pEntry->_revision != revision )
+                {
+                    // 마스크는 `releaseTextures` 뒤에만 다시 초기화되므로, 바닥이 그대로면 바뀐 셀은 모두 칠한 사각형 안이다
+                    const int2 rectMin = bFloorChanged ? int2{} : paintedMin;
+                    const int2 rectMax = bFloorChanged ? int2{ size, size } : paintedMax;
+                    if ( rectMax._x > rectMin._x && rectMax._y > rectMin._y )
+                    {
+                        makeMaskPixels( arrSlot, resolution, rectMin, rectMax, listPixel );
+                        pCache->requestRegionUpdate( pEntry->_path, static_cast<uint32>( rectMin._x ), static_cast<uint32>( rectMin._y ), static_cast<uint32>( rectMax._x - rectMin._x ),
+                                                     static_cast<uint32>( rectMax._y - rectMin._y ), listPixel );
+                    }
+                    pEntry->_revision = revision;
+                }
             }
             instance.setTextureParameter( pEntry->_parameter, pEntry->_path );
         }
