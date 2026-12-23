@@ -31,6 +31,8 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/Component/SceneMoveDispatch.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/DerivedObjectRegistry.h"
@@ -821,6 +823,46 @@ namespace sw
         {
             entry._pService->onWorldOriginShifted( delta );
         }
+        vector<Component*> listComponent;
+        collectLiveComponents( listComponent );
+        for ( Component* pComponent : listComponent )
+        {
+            pComponent->onWorldOriginShifted( delta );
+        }
+    }
+
+    void GameObjectManager::traverseLink( GameObject& traveler, const SceneLinkTransform& link )
+    {
+        SceneComponent* const pRoot = traveler.getPrimarySceneComponent();
+        if ( pRoot == nullptr )
+            return;
+        const float3 position = pRoot->getWorldPosition();
+        float3       matrixPosition{};
+        float3       scale{};
+        quaternion   rotation{};
+        if ( pRoot->decomposeWorldMatrix( matrixPosition, rotation, scale ) )
+        {
+            quaternion            localRotation = link.mapRotation( rotation );
+            const SceneComponent* pParent       = pRoot->getParent();
+            float3                parentPosition{};
+            float3                parentScale{};
+            quaternion            parentRotation{};
+            if ( pParent != nullptr && pParent->decomposeWorldMatrix( parentPosition, parentRotation, parentScale ) )
+                localRotation = quaternion::concatenate( localRotation, parentRotation.conjugate() );
+            pRoot->setLocalRotation( localRotation.getEulerAngles() );
+        }
+        pRoot->teleportTo( link.mapPoint( position ), TeleportType::TeleportPhysics );
+
+        vector<Component*> listComponent;
+        collectLiveComponents( listComponent );
+        for ( Component* pComponent : listComponent )
+        {
+            pComponent->onLinkTraversed( traveler, link );
+        }
+    }
+
+    void GameObjectManager::collectLiveComponents( vector<Component*>& outListComponent ) const
+    {
         vector<GameObject*> listObject;
         _pState->_registry.getAllGameObjects( listObject );
         for ( const GameObject* pObject : listObject )
@@ -830,7 +872,7 @@ namespace sw
             for ( Component* pComponent : pObject->getComponents() )
             {
                 if ( pComponent != nullptr && pComponent->isPendingDestroy() == false )
-                    pComponent->onWorldOriginShifted( delta );
+                    outListComponent.push_back( pComponent );
             }
         }
     }

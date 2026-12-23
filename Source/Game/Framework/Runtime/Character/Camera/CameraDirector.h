@@ -25,6 +25,8 @@ namespace sw
 {
     enum class TeleportType : uint8;
 
+    struct SceneLinkTransform;
+
     class Archive;
     class ICameraCollisionProbe;
 
@@ -133,6 +135,12 @@ namespace sw
          * @details 고정 시점(`CameraPresetMode::Fixed`)은 카메라가 움직이지 않으므로 컷이 아니다(유니티 시네머신 `OnTargetObjectWarped`, 언리얼 스프링 암의 순간이동 자리).
          */
         void onTargetTeleported( TeleportType type );
+        /**
+         * @brief 대상이 링크를 넘었습니다 — 대상에 대한 화면 구도를 그대로 둔 채 카메라도 함께 넘깁니다(감쇠가 떠난 자리에서 끌려오지 않는다).
+         * @details 대상의 요를 따르는 모드(1인칭 · 3인칭 · 따라가기)와 궤도는 지금 포즈를 옮기고, 궤도는 마우스 요에 링크가 돌린 각을 더한다.
+         *          각이 고정된 모드(직교 · 2D · 레일)는 새 자리에서 컷으로 시작하고, 고정 카메라는 움직이지 않는다.
+         */
+        void onTargetTraversedLink( const SceneLinkTransform& link );
         /** @brief 포즈를 내던 중 컷으로 바꿨으면 true 입니다. 읽으면 지우므로, 카메라에 컷 표시를 넣는 쪽이 한 번만 읽습니다. */
         bool consumeCut();
 

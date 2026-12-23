@@ -9,6 +9,7 @@
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
@@ -204,6 +205,16 @@ namespace sw
         float3 rotation = pScene->getLocalRotation();
         rotation._y     = _facingYaw;
         pScene->setLocalRotation( rotation );
+    }
+
+    void CharacterMovementComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
+    {
+        if ( &traveler != &getOwner() )
+            return;
+        const float3 velocity = link.mapDirection( _velocity );
+        _velocity             = float3{ velocity._x, 0.0f, velocity._z };
+        _bClimbing            = false;
+        setFacingYaw( link.mapYaw( _facingYaw ) );
     }
 
     float32 CharacterMovementComponent::turnToward( float32 facingYaw, float32 targetYaw, float32 deltaTime ) const

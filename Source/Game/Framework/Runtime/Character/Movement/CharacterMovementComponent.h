@@ -97,6 +97,8 @@ namespace sw
         float32 getFacingYaw() const { return _facingYaw; }
         /** @brief 몸의 요를 바로 둡니다(텔레포트 도착). 다음 틱부터 그 요에서 돕니다. 게임 스레드(틱 밖)에서 부릅니다. */
         void setFacingYaw( float32 facingYaw );
+        /** @brief 자기 오브젝트가 링크를 넘었으면 걷는 속도와 몸 요를 돌리고 매달림을 놓습니다(속도는 지우지 않는다 — 운동량을 잇는다). */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
         float32        getWalkSpeed() const { return _walkSpeed; }
         void           setWalkSpeed( float32 speed ) { _walkSpeed = speed; }

@@ -780,6 +780,17 @@ namespace sw
             MeshComponent::setFirstPersonViewOnObject( *pNext, true );
     }
 
+    void CameraDirectorComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
+    {
+        if ( findTarget() != &traveler || _listGroupTarget.empty() == false )
+            return;
+        _director.onTargetTraversedLink( link );
+        const SceneComponent* const pRoot = traveler.getPrimarySceneComponent();
+        if ( pRoot != nullptr )
+            (void)_targetTeleport.consume( *pRoot );
+        _teleportTarget = _target;
+    }
+
     void CameraDirectorComponent::consumeTargetTeleport( const GameObject* pTarget )
     {
         const SceneComponent* const pRoot = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;

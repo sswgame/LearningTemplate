@@ -214,7 +214,7 @@ namespace sw
         const bool               bChecksSpawn = _bIgnoreSpawnInside && pManager != nullptr;
         if ( bChecksSpawn && _spawnInterval.isOverlapSpawnEntry( *pManager, overlap ) )
             return;
-        (void)activate( overlap._pOther );
+        onBodyEntered( *overlap._pOther );
     }
 
     void TriggerComponent::onOwnerActiveInHierarchyChanged()

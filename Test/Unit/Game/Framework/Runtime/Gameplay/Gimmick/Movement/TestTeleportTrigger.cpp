@@ -5,6 +5,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -30,6 +31,29 @@ namespace
             pScene->setLocalPosition( position );
             pScene->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
             return pObject->addComponent<TeleportTriggerComponent>();
+        }
+
+        static SceneLinkComponent* addLinkPortal( GameObjectManager& manager, const utf8* pName, const float3& position, float32 yaw )
+        {
+            GameObject*         pObject = manager.createGameObject( hashed_string( pName ) );
+            SceneLinkComponent* pLink   = pObject->addComponent<SceneLinkComponent>();
+            pLink->setLocalPosition( position );
+            pLink->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
+            (void)pObject->addComponent<TeleportTriggerComponent>();
+            return pLink;
+        }
+
+        static void enter( const SceneLinkComponent& portal, GameObject& rider )
+        {
+            OverlapInfo entered;
+            entered._pOther = &rider;
+            GameObjectEvents::broadcastOverlap( portal.getOwner(), true, entered );
+        }
+
+        static void moveAndStep( GameObjectManager& manager, SceneComponent& root, const float3& position )
+        {
+            root.setLocalPosition( position );
+            manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
     };
 } // namespace
@@ -115,6 +139,38 @@ SW_TEST_CASE( TeleportTriggerTest, MissingDestinationDoesNotFire )
     (void)pRider->addComponent<SceneComponent>();
     SW_EXPECT_FALSE( pPortal->activate( pRider ) );
     SW_EXPECT_FALSE( pPortal->hasFired() );
+}
+
+/** @brief [TeleportTriggerTest] 링크 포털: 들어온 것만으로는 옮기지 않고, 사각형 안으로 면을 넘으면 옮긴다. 짝은 도착한 것을 되돌려 보내지 않고 다시 넘으면 돌려보낸다 */
+SW_TEST_CASE( TeleportTriggerTest, LinkPortalMovesOnCrossingThePlane )
+{
+    using Internal = TestTeleportTriggerInternal;
+    GameObjectManager   manager;
+    SceneLinkComponent* pA = Internal::addLinkPortal( manager, "GateA", float3{ 0.0f, 0.0f, 5.0f }, MathUtil::kPi );
+    SceneLinkComponent* pB = Internal::addLinkPortal( manager, "GateB", float3{ 20.0f, 0.0f, 0.0f }, MathUtil::kHalfPi );
+    pA->setDestination( pB->getOwner().getHandle() );
+    pB->setDestination( pA->getOwner().getHandle() );
+    GameObject*     pRider = manager.createGameObject( hashed_string( "Rider" ) );
+    SceneComponent* pRoot  = pRider->addComponent<SceneComponent>();
+    pRoot->setLocalPosition( float3{ 3.0f, 0.0f, 4.0f } );
+    manager.beginPlay();
+
+    Internal::enter( *pA, *pRider );
+    Internal::moveAndStep( manager, *pRoot, float3{ 3.0f, 0.0f, 5.5f } ); // 사각형 옆으로 지났다
+    SW_EXPECT_NEAR( 5.5f, pRoot->getWorldPosition()._z, 1.0e-4f );
+    Internal::moveAndStep( manager, *pRoot, float3{ 3.0f, 0.0f, 4.0f } );
+    Internal::moveAndStep( manager, *pRoot, float3{ 0.0f, 0.0f, 4.0f } );
+    SW_EXPECT_NEAR( 4.0f, pRoot->getWorldPosition()._z, 1.0e-4f );
+    Internal::moveAndStep( manager, *pRoot, float3{ 0.3f, 0.0f, 5.5f } );
+    SW_EXPECT_NEAR( 20.5f, pRoot->getWorldPosition()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( -0.3f, pRoot->getWorldPosition()._z, 1.0e-3f );
+
+    Internal::enter( *pB, *pRider ); // 도착해서 생긴 진입
+    Internal::moveAndStep( manager, *pRoot, float3{ 20.8f, 0.0f, -0.3f } );
+    SW_EXPECT_NEAR( 20.8f, pRoot->getWorldPosition()._x, 1.0e-3f );
+    Internal::moveAndStep( manager, *pRoot, float3{ 19.5f, 0.0f, -0.3f } );
+    SW_EXPECT_NEAR( 0.3f, pRoot->getWorldPosition()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 4.5f, pRoot->getWorldPosition()._z, 1.0e-3f );
 }
 
 SW_TEST_FILE_END()

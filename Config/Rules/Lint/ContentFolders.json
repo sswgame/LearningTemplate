@@ -134,6 +134,7 @@
         ".fighters.xml": "data",
         ".flags.xml": "data",
         ".friendship.xml": "data",
+        ".domain.xml": "data",
         ".gamesettings.xml": "data",
         ".ghosts.xml": "data",
         ".horror.xml": "data",
