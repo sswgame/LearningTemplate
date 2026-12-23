@@ -211,6 +211,9 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureInteractResult::UnknownCreature;
+        // 부탁의 `Talk` 목표는 하루 호감도와 따로 센다 — 오늘 이미 말을 걸었어도 세인다
+        if ( _pQuestLog->notify( hashed_string{ "Talk" }, speciesID, 1 ) > 0 )
+            collectCompletedRequests();
         TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._lastTalkDay == getDay() )
             return CreatureInteractResult::AlreadyToday;

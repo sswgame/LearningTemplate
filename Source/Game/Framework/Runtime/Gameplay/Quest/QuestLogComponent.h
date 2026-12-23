@@ -24,6 +24,7 @@ namespace sw
 {
     class GameObjectManager;
     class QuestCatalog;
+    class ReputationComponent;
     class ReputationState;
     struct AbilityOwnerDiedEvent;
     struct GimmickCueEvent;
@@ -93,6 +94,9 @@ namespace sw
             return *_questLog;
         }
 
+        /** @brief 보상 · 실패 동작이 쓸 세계(씬의 플래그, @p pReputation)를 @p log 에 잇습니다. 컴포넌트 밖에서 일지를 든 키트도 이것으로 잇는다. */
+        static void bindActionContext( QuestLog& log, const GameObjectManager* pManager, ReputationComponent* pReputation );
+
         /** @brief 쓰러짐을 받습니다. 이 일지 주인이 조종하는 폰이 마지막으로 친 것이면 쓰러진 대상의 태그마다 `Defeat` 를 셉니다. */
         void handleOwnerDied( const AbilityOwnerDiedEvent& event );
         /** @brief 상호작용 완료를 받습니다. 이 일지 주인이 조종하는 폰이 한 것이면 상호작용 이름으로 `Interact` 를 셉니다. */
@@ -109,8 +113,6 @@ namespace sw
     private:
         /** @brief 일지를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkCatalog();
-        /** @brief 보상 · 실패 동작이 쓸 세계 칸(플래그, 평판)을 지금 씬의 것으로 채웁니다. */
-        void bindActionContext();
         /** @brief 열린 카탈로그(없이 열었으면 빈 카탈로그)로 새 일지를 만듭니다. 상태를 읽을 때 쓴다. */
         [[nodiscard]] optional<QuestLog> makeQuestLog() const;
         /** @brief @p pawn 가 이 일지 주인(조종자 오브젝트)이 조종하는 폰이면 true 입니다 — 다른 플레이어 · AI 가 한 일은 세지 않는다. */

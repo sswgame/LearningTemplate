@@ -53,7 +53,7 @@ namespace sw
         _catalog.bindLive( catalog );
         _questLog.emplace( catalog );
         const GameStateInitResult result = _restore.open( *this );
-        bindActionContext(); // 첫 틱 전에 디렉터가 퀘스트를 시작해도 보상 동작이 세계를 본다
+        bindActionContext( *_questLog, findManager(), getOwner().getComponent<ReputationComponent>() ); // 첫 틱 전에 디렉터가 퀘스트를 시작해도 보상 동작이 세계를 본다
         return result;
     }
 
@@ -63,7 +63,7 @@ namespace sw
         _catalog.deferRelinkWhenStale<&QuestLogComponent::relinkCatalog>( context, *this );
         if ( _restore.isOpen() == false )
             return;
-        bindActionContext();
+        bindActionContext( *_questLog, findManager(), getOwner().getComponent<ReputationComponent>() );
         // 실패 동작은 남의 오브젝트(플래그 · 평판)를 쓰므로 제한을 넘긴 것이 있을 때만 틱 뒤로 미룬다
         if ( _questLog->advanceTime( context.getDeltaTime().count() ) )
         {
@@ -72,19 +72,18 @@ namespace sw
         }
     }
 
-    void QuestLogComponent::bindActionContext()
+    void QuestLogComponent::bindActionContext( QuestLog& log, const GameObjectManager* pManager, ReputationComponent* pReputation )
     {
         GameplayContext           world;
-        GameStateComponent* const pState = GameStateComponent::findOpen( findManager() );
+        GameStateComponent* const pState = GameStateComponent::findOpen( pManager );
         if ( pState != nullptr )
         {
             world.set<GameFlagsSlot>( &pState->getFlags() );
             world.set<GameFlagsWriteSlot>( &pState->getFlags() );
         }
-        ReputationComponent* const pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             world.set<ReputationSlot>( &pReputation->requireReputation() );
-        _questLog->setActionContext( world );
+        log.setActionContext( world );
     }
 
     void QuestLogComponent::relinkCatalog()
