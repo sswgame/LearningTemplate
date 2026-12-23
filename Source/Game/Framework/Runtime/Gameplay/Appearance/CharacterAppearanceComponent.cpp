@@ -455,11 +455,11 @@ namespace sw
             if ( _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE )
                 applySkinLayers();
         }
-        if ( hasTickJobs() == false )
+        if ( isTickNeeded() == false )
             setCanEverTick( false ); // 틱 뒤에 적용된다. 그 뒤의 틱 뒤 조립은 다시 켠다(`assemble`)
     }
 
-    bool CharacterAppearanceComponent::hasTickJobs() const
+    bool CharacterAppearanceComponent::isTickNeeded() const
     {
         const bool bAwaitingMesh = _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE;
         if ( _bPartsStripped == SW_TRUE || bAwaitingMesh )
@@ -1082,6 +1082,8 @@ namespace sw
     void CharacterAppearanceComponent::assemble()
     {
         setCanEverTick( true ); // 표면 · 피부 층 · 걸기 대기를 틱이 본다. 할 일이 없으면 다음 틱이 다시 끈다
+        // 일찍 돌아가도(몸 · 데이터 없음) 이 판은 한 번 시도했다 — 적지 않으면 낡은 소켓 때문에 리로드 대조가 매 프레임 다시 조립한다.
+        _checkedReloadEpoch             = SharedAssetCacheLookup::getReloadEpoch();
         _bPartsStripped                 = SW_FALSE;
         GameObject*            pOwner   = getOwner();
         GameObjectManager*     pManager = findMutableManager();

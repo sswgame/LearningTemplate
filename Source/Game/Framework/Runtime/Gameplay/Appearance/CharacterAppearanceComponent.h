@@ -110,7 +110,7 @@ namespace sw
         void onEndPlay() override;
         void onPropertyChanged( hashed_string propertyName ) override;
         /**
-         * @brief 표면 상태를 감쇠시키고 피부 층을 굽습니다. 그런 일이 없으면(`hasTickJobs`) 주 틱에서 빠지고, 조립 · 시작 · 풀 반환 · 표면 채널 바꾸기가 다시 켭니다.
+         * @brief 표면 상태를 감쇠시키고 피부 층을 굽습니다. 그런 일이 없으면(`isTickNeeded`) 주 틱에서 빠지고, 조립 · 시작 · 풀 반환 · 표면 채널 바꾸기가 다시 켭니다.
          * @details 에셋 핫 리로드 대조는 틱이 아니라 `AppearanceReloadSystem` 이 다시 읽기 판이 오른 뒤에만 한다(`updateReloadedAssets`).
          */
         void onTick( TickContext& context ) override;
@@ -482,7 +482,7 @@ namespace sw
         /** @brief 베이크한 메시의 재료(원본 메시 · 피팅 표 · 피팅 데이터)가 다시 읽혔으면 true 입니다. */
         bool isMeshAssemblyStale() const;
         /** @brief 틱이 할 일(풀에서 꺼낸 뒤 입히기 · 걸기 대기 · 표면 감쇠 · 피부 층 굽기)이 있으면 true 입니다. */
-        bool hasTickJobs() const;
+        bool isTickNeeded() const;
         /** @brief 다시 읽기 판 @p reloadEpoch 에서 더 대조할 것이 없으면 true 입니다. */
         bool isReloadChecked( uint32 reloadEpoch ) const;
         /**

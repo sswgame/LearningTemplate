@@ -144,7 +144,7 @@ namespace sw
          *        다른 오브젝트의 월드 변환이나 물리 질의처럼 워커에서 읽을 수 없는 것을 여기서 스냅샷으로 저장해 둡니다.
          */
         using PrepareFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
-        /** @brief 동기 그룹에 속하면 그룹 이름과 가중치, 맞출 플레이어를 반환합니다(`AnimationPlayer* ( hashed_string&, float32& )`). 아니면 nullptr 입니다(시간 단계 뒤, 게임 스레드). */
+        /** @brief 동기 그룹에 속하면 그룹 이름과 가중치, 맞출 플레이어를 반환합니다(`AnimationPlayer* ( hashed_string&, float32& )`). 아니면 nullptr 입니다(게임 스레드 · 성분 작업의 워커가 자기 유닛에 부른다). */
         using SyncPlayerFunction = AnimationPlayer* (*)( void* pOwner, hashed_string& outGroupName, float32& outWeight );
         /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(`void ( SkeletalMeshComponent& )`, 루트 모션 적용 등). 유닛 해제 알림도 같은 서명입니다(`withMeshDetached`). */
         using MeshFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh );
@@ -317,9 +317,11 @@ namespace sw
             if ( _pTable->_pCapture != nullptr )
                 _pTable->_pCapture( _pOwner, skeletalMesh );
         }
+        /** @brief 동기 그룹에 맞출 플레이어입니다. 훅이 없거나 플레이어가 없거나 그룹 이름이 비면 nullptr 입니다. */
         AnimationPlayer* findSyncPlayer( hashed_string& outGroupName, float32& outWeight ) const
         {
-            return _pTable->_pSyncPlayer != nullptr ? _pTable->_pSyncPlayer( _pOwner, outGroupName, outWeight ) : nullptr;
+            AnimationPlayer* pPlayer = _pTable->_pSyncPlayer != nullptr ? _pTable->_pSyncPlayer( _pOwner, outGroupName, outWeight ) : nullptr;
+            return outGroupName.empty() ? nullptr : pPlayer;
         }
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) const
         {
@@ -779,9 +781,9 @@ namespace sw
         /** @brief 해제된 외톨이 유닛(`unregisterMesh`)을 성분 목록(유닛 하나짜리 성분)에서 한 번에 뺍니다. 성분을 다시 지을 예정이면 모아 둔 것만 버립니다. */
         void flushSingletonRemoval();
         /**
-         * @brief 이번 프레임에 일하는 유닛만 성분 순서로 `_componentActive` 에 모읍니다(쉬는 유닛은 빠져 단계를 돌지 않는다). 성분 안은 위 유닛이 먼저이므로,
-         *        게임 스레드의 순회(`prepareAnimationTasks` · 군중 · 동기 그룹 · `finishAnimationFrame` · 되감기 기록)도 이 순서를 따른다 — 아래 유닛이 위 유닛의 결과를 이어 받는다(군중 묶음 가입 등).
-         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 작업 준비만 직렬이다.
+         * @brief 이번 프레임에 일하는 유닛만 성분 순서로 `_componentActive` 에 모읍니다(쉬는 유닛은 빠져 단계를 돌지 않는다).
+         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 작업 준비만 직렬이다. 성분 안은 위 유닛이 먼저이므로, 게임 스레드의 순회(`prepareAnimationTasks` · 군중 ·
+         *          동기 그룹 · `finishAnimationFrame` · 되감기 기록)도 이 순서를 따른다 — 아래 유닛이 위 유닛의 결과를 이어 받는다(군중 묶음 가입 등).
          */
         void collectActiveMeshes( float32 deltaSeconds );
         /**

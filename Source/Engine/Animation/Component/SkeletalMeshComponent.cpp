@@ -405,7 +405,7 @@ namespace sw
         const bool          bFresh        = _bBoneLODDirty == SW_FALSE && _boneLODRevision == revision && _boneLODSkeletonID == _skeleton->getContentID() && _boneLODMeshContentID == meshContentID;
         if ( bFresh )
             return;
-        SW_PROFILE_SCOPE( "GT.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표가 바뀐 때만 온다(외형 교체)
+        SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표가 바뀐 때만 온다(외형 교체)
         _boneLODRevision      = revision;
         _boneLODSkeletonID    = _skeleton->getContentID();
         _boneLODMeshContentID = meshContentID;
@@ -974,7 +974,7 @@ namespace sw
         {
             hashed_string groupName{};
             float32       weight = 0.0f;
-            return task.findSyncPlayer( groupName, weight ) != nullptr && groupName.empty() == false;
+            return task.findSyncPlayer( groupName, weight ) != nullptr;
         } );
     }
 
@@ -1171,7 +1171,7 @@ namespace sw
             hashed_string    groupName{};
             float32          weight  = 0.0f;
             AnimationPlayer* pPlayer = task.findSyncPlayer( groupName, weight );
-            if ( pPlayer == nullptr || groupName.empty() )
+            if ( pPlayer == nullptr )
                 continue;
             inoutListPlayer.push_back( pPlayer );
             inoutListWeight.push_back( weight );
