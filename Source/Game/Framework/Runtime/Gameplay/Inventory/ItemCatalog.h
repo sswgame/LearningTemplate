@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -27,6 +28,7 @@
 namespace sw
 {
     class XMLNode;
+    struct AbilityEffectDef;
 
     /**
      * @struct ItemFragmentRegistration
@@ -127,7 +129,7 @@ namespace sw
         PROPERTY( Name = "slot" )
         hashed_string _equipSlot{}; ///< 낄 수 있는 슬롯 종류("Head", "Ring"). 비어 있으면 장비가 아니다
         PROPERTY()
-        hashed_string _useEffect{}; ///< 쓰면 적용할 효과 id(어빌리티 카탈로그의 이펙트). 게임이 연결한다
+        CatalogKey<AbilityEffectDef> _useEffect{}; ///< 쓰면 쓴 캐릭터에 거는 어빌리티 카탈로그의 이펙트(`CharacterEquipmentComponent`)
         PROPERTY( Name = "visual" )
         hashed_string _visualID{}; ///< 아이템 외형 id(`ItemVisualCatalog`). 게임플레이 정의와 따로 둔 외형이며, 비어 있으면 보이지 않는다
         PROPERTY()

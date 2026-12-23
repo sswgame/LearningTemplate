@@ -19,6 +19,9 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -174,9 +177,30 @@ namespace sw
         }
         if ( command._kind == InventoryCommandKind::PickUp )
             return pickUpWorldItem( command._pickupName );
+        // 쓰임 이펙트는 아이템을 꺼내기 전에 찾는다 — 걸 수 없으면 소비하지 않는다.
+        AbilitySystemComponent*            pAbility = nullptr;
+        shared_ptr<const AbilityEffectDef> pUseEffect;
+        if ( command._kind == InventoryCommandKind::Use )
+        {
+            const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
+            if ( checked != InventoryCommandResult::Ok )
+                return checked;
+            const ItemDef* pDef            = _equipment->getCatalog().find( _bag->getSlot( command._fromSlot )._itemID );
+            pAbility                       = getOwner().getComponent<AbilitySystemComponent>();
+            const AbilityCatalog* pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
+            pUseEffect                     = pCatalog != nullptr ? pCatalog->findEffect( pDef->_useEffect.key() ) : nullptr;
+            if ( pUseEffect == nullptr )
+            {
+                SW_LOG_ERROR_ID( "CharacterEquipment.UseEffectUnavailable", "'%#' cannot use '%#': no AbilitySystemComponent with effect '%#' - the item is kept",
+                                 getOwnerName().c_str(), pDef->_id.c_str(), pDef->_useEffect.c_str() );
+                return InventoryCommandResult::Refused;
+            }
+        }
         vector<InventorySlot>        listDropped;
         const uint32                 equipmentRevision = _equipment->getRevision();
         const InventoryCommandResult result            = command.apply( *_bag, *_equipment, listDropped );
+        if ( pUseEffect != nullptr && result == InventoryCommandResult::Ok )
+            (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
         if ( _equipment->getRevision() != equipmentRevision )
             updateAppearance();
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
