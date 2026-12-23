@@ -90,16 +90,17 @@ namespace sw
         settings._displayOutput._paperWhiteNits   = gv_displayPaperWhite;
         settings._displayOutput._maxLuminanceNits = gv_displayMaxLuminance;
         settings._upscalerSharpness               = gv_upscalerSharpness;
-        settings._shadowMapResolution             = static_cast<uint32>( static_cast<int32>( gv_shadowMapResolution ) );
-        settings._postQuality                     = gv_postQuality;
-        settings._upscaler                        = gv_upscaler;
-        settings._shadowFilter                    = gv_shadowFilter;
-        settings._bOcclusionCulling               = gv_occlusionCulling ? SW_TRUE : SW_FALSE;
-        settings._bShadowCache                    = gv_shadowCache ? SW_TRUE : SW_FALSE;
-        settings._bShadowCascadeCulling           = gv_shadowCascadeCulling ? SW_TRUE : SW_FALSE;
-        settings._bMotionBlur                     = gv_motionBlur ? SW_TRUE : SW_FALSE;
-        settings._antiAliasing                    = gv_antiAliasing;
-        settings._bCloudShadows                   = gv_cloudShadows ? SW_TRUE : SW_FALSE;
+        // 짝수로 올린다 — PCF 의 쌍선형 묶음 탭(`filterAtlas`)은 캐스케이드 타일(한 변의 절반) 텍셀 격자가 아틀라스 격자와 맞아야 한다.
+        settings._shadowMapResolution   = ( static_cast<uint32>( static_cast<int32>( gv_shadowMapResolution ) ) + 1u ) & ~1u;
+        settings._postQuality           = gv_postQuality;
+        settings._upscaler              = gv_upscaler;
+        settings._shadowFilter          = gv_shadowFilter;
+        settings._bOcclusionCulling     = gv_occlusionCulling ? SW_TRUE : SW_FALSE;
+        settings._bShadowCache          = gv_shadowCache ? SW_TRUE : SW_FALSE;
+        settings._bShadowCascadeCulling = gv_shadowCascadeCulling ? SW_TRUE : SW_FALSE;
+        settings._bMotionBlur           = gv_motionBlur ? SW_TRUE : SW_FALSE;
+        settings._antiAliasing          = gv_antiAliasing;
+        settings._bCloudShadows         = gv_cloudShadows ? SW_TRUE : SW_FALSE;
         // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
         if ( engine::isEveryEngineSubsystemBound() )
