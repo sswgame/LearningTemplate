@@ -127,6 +127,8 @@ namespace sw
 
         /** @brief 저장 글(`축.값`)입니다. */
         [[nodiscard]] string toText() const { return _tag; }
+        /** @brief @p other 와 저장 글이 같은지입니다. */
+        [[nodiscard]] bool hasSameText( const AssetTagName& other ) const { return _tag == other._tag; }
         /** @brief 저장 글을 `AssetTags::resolveTag` 로 풀어 넣습니다. 빈 글은 칸을 비운다 — 필수 칸이면 그 구조체의 읽기가 오류로 알린다. 틀리면 까닭을 오류 로그(`AssetTags.InvalidTag`)로 남기고 false 이며 값은 그대로다. */
         [[nodiscard]] bool assign( string_view text );
 

@@ -2,8 +2,10 @@
 
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Panels/RenderTarget/Model/RenderTargetViewModel.h"
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
+#include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -104,7 +106,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
     RenderTargetViewParams viewParams;
     viewParams._channel = RenderTargetChannel::Red;
     RenderTargetHistogram histogram;
-    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams ) );
+    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 0.0f, histogram._low );
     SW_EXPECT_EQUAL( 3.0f, histogram._high );
     SW_EXPECT_EQUAL( 3u, histogram._countedCount );
@@ -115,15 +117,40 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
 
     viewParams._bFixedRange = SW_TRUE;
     viewParams.setValueRange( 0.5f, 2.0f );
-    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams ) );
+    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 2u, histogram._outsideCount ); // 0 과 3
     SW_EXPECT_EQUAL( 1u, histogram._arrBucket[0] );
     SW_EXPECT_EQUAL( 1u, histogram._arrBucket[RenderTargetHistogram::kBucketCount - 1] );
     SW_EXPECT_EQUAL( 3u, histogram._countedCount );
 
     vector<uint8> shortByte( 4 );
-    SW_EXPECT_FALSE( histogram.build( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams ) );
+    SW_EXPECT_FALSE( histogram.build( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 0u, histogram._countedCount );
+}
+
+/**
+ * @brief [RenderTargetViewSettingsTest] 한 번 고른 픽셀 읽개는 `readPixel` 과 같은 값을 읽고, 좌표 · 바이트 · 형식이 벗어나면 읽지 않는다
+ */
+SW_TEST_CASE( RenderTargetViewSettingsTest, TexelReaderReadsLikeReadPixel )
+{
+    const float32     arrPixel[8]{ 0.25f, 0.5f, 0.75f, 1.0f, 2.0f, 3.0f, 4.0f, 1.0f };
+    vector<uint8>     byte;
+    RHITextureMipSpan layout{};
+    makeRow( arrPixel, 2, byte, layout );
+
+    const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false );
+    float4                                  read{};
+    float4                                  expected{};
+    SW_REQUIRE_TRUE( reader.read( 1, 0, read ) );
+    SW_REQUIRE_TRUE( RenderTargetReadback::readPixel( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, 1, 0, expected ) );
+    SW_EXPECT_EQUAL( expected._x, read._x );
+    SW_EXPECT_EQUAL( expected._z, read._z );
+    SW_EXPECT_FALSE( reader.read( 2, 0, read ) );
+    SW_EXPECT_FALSE( reader.read( 0, 1, read ) );
+
+    const vector<uint8> shortByte( 16 ); // 첫 픽셀만 든다
+    SW_EXPECT_FALSE( RenderTargetReadback::makeTexelReader( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false ).read( 1, 0, read ) );
+    SW_EXPECT_FALSE( RenderTargetReadback::makeTexelReader( byte, layout, RHIFormat::BC7_UNORM, false ).read( 0, 0, read ) );
 }
 
 /**
@@ -145,7 +172,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, LargeValuesKeepAPositiveRange )
     viewParams          = RenderTargetViewParams{};
     viewParams._channel = RenderTargetChannel::Red;
     RenderTargetHistogram histogram;
-    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams ) );
+    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_TRUE( histogram._high > histogram._low );
     SW_EXPECT_EQUAL( 2u, histogram._countedCount );
     SW_EXPECT_EQUAL( 0u, histogram._skippedCount );
@@ -159,6 +186,37 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndDepthAlwaysUsesSnap
     SW_EXPECT_TRUE( viewParams.needsSnapshotImage( true ) );   // 깊이는 늘 스냅숏
     viewParams.setExposure( 100.0f );
     SW_EXPECT_EQUAL( RenderTargetViewParams::kMaxExposure, viewParams._exposure );
+}
+
+SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramIsShownOnlyForWhatItCounted )
+{
+    RenderTargetHistogramResult result;
+    result._texture = RHITextureHandle{ 7 };
+    result._mip     = 1;
+
+    RenderTargetViewParams viewParams;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) ); // 아직 센 것이 없다
+    result._bBuilt = true;
+    SW_EXPECT_TRUE( result.isCountOf( result._texture, 1, viewParams ) );
+    SW_EXPECT_FALSE( result.isCountOf( RHITextureHandle{ 8 }, 1, viewParams ) );
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 0, viewParams ) );
+
+    // 세는 값을 바꾸는 설정 — 옛 분포를 보이면 고정 범위가 옛 채널의 범위로 채워진다.
+    viewParams._channel = RenderTargetChannel::Green;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) );
+    viewParams                  = RenderTargetViewParams{};
+    viewParams._bLinearizeDepth = SW_FALSE;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) );
+    viewParams              = RenderTargetViewParams{};
+    viewParams._bFixedRange = SW_TRUE;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) );
+
+    // 끌어서 고치는 설정 — 다시 셀 때까지 지난 분포를 둔다.
+    viewParams = RenderTargetViewParams{};
+    viewParams.setExposure( 2.0f );
+    viewParams.setValueRange( -1.0f, 5.0f );
+    viewParams.setDepthPlanes( 1.0f, 50.0f );
+    SW_EXPECT_TRUE( result.isCountOf( result._texture, 1, viewParams ) );
 }
 
 SW_TEST_FILE_END()

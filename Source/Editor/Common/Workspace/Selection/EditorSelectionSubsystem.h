@@ -22,6 +22,7 @@ namespace sw
 {
     class CommandStack;
     class GameObject;
+    class GameObjectManager;
     class Scene;
 } // namespace sw
 
@@ -98,9 +99,10 @@ namespace sw::editor
         template <typename Predicate>
         GameObject* findSelectedObject( Predicate&& isMatch ) const
         {
+            GameObjectManager* pManager = findObjectManager();
             for ( const GameObjectHandle handle : _selectedObject )
             {
-                GameObject* pObject = findObject( handle );
+                GameObject* pObject = resolveIn( pManager, handle );
                 if ( pObject != nullptr && isMatch( *pObject ) )
                     return pObject;
             }
@@ -116,9 +118,10 @@ namespace sw::editor
         template <typename Predicate>
         GameObject* findSelectedCandidate( StructureFilter hasParts, Predicate&& isMatch ) const
         {
+            GameObjectManager* pManager = findObjectManager();
             for ( const GameObjectHandle handle : updateCandidates( hasParts ) )
             {
-                GameObject* pObject = findObject( handle );
+                GameObject* pObject = resolveIn( pManager, handle );
                 if ( pObject != nullptr && isMatch( *pObject ) )
                     return pObject;
             }
@@ -176,7 +179,11 @@ namespace sw::editor
         CommandStack* findPreviewCommandStack() const { return _pPreviewStack; }
         /** @brief 이 선택의 오브젝트가 있는 씬입니다. 묶인 미리보기 씬이고, 아니면 편집 중인 씬입니다. 없으면 nullptr 입니다. */
         Scene* getScene() const;
-        /** @brief 이 선택의 범위에서 핸들이 가리키는 오브젝트를 찾습니다. 사라졌으면 nullptr 입니다. */
+        /** @brief 이 선택의 오브젝트가 사는 씬의 매니저입니다. 핸들을 여럿 푸는 곳은 이것을 한 번 받아 `resolveIn` 을 부른다. 씬이 없으면 nullptr 입니다. */
+        GameObjectManager* findObjectManager() const;
+        /** @brief @p pManager(`findObjectManager`)에서 핸들을 풉니다. 매니저가 없거나 사라졌으면 nullptr 입니다. */
+        static GameObject* resolveIn( GameObjectManager* pManager, GameObjectHandle handle );
+        /** @brief 이 선택의 범위에서 핸들 하나가 가리키는 오브젝트를 찾습니다. 사라졌으면 nullptr 입니다. */
         GameObject* findObject( GameObjectHandle handle ) const;
 
     private:

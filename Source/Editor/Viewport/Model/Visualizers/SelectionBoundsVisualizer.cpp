@@ -9,7 +9,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -38,18 +37,18 @@ namespace sw::editor
 
             static void gather( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
             {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.selectionBoundsGather" );
                 DrawState& drawState                      = getDrawState();
                 drawState._drawnBoxCount                  = 0;
                 const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
                 drawState._sweep.update( selection );
                 // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
                 EditorVisualizerLine selected{};
-                selected._thickness = 2.0f;
-                selected._colorRole = EditorVisualizerColorRole::SelectionOutline;
+                selected._thickness                  = 2.0f;
+                selected._colorRole                  = EditorVisualizerColorRole::SelectionOutline;
+                GameObjectManager* pSelectionManager = selection.findObjectManager(); // 선택의 씬(미리보기 창이면 그 씬)
                 for ( const GameObjectHandle handle : drawState._sweep.getDrawnHandles() )
                 {
-                    const GameObject* pObject = selection.findObject( handle );
+                    const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pSelectionManager, handle );
                     AABB              box{};
                     const bool        bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->getWorldBox( box ) == false;
                     if ( bNoObjectBox )
@@ -88,11 +87,12 @@ namespace sw::editor
             _sceneDigest = sceneDigest;
             restart();
         }
-        const size_t count = listHandle.size();
-        const size_t end   = bChanged ? count : MathUtil::min<size_t>( count, _cursor + kObjectsPerUpdate );
+        const size_t       count    = listHandle.size();
+        const size_t       end      = bChanged ? count : MathUtil::min<size_t>( count, _cursor + kObjectsPerUpdate );
+        GameObjectManager* pManager = selection.findObjectManager();
         for ( ; _cursor < end; ++_cursor )
         {
-            const GameObject* pObject = selection.findObject( listHandle[_cursor] );
+            const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, listHandle[_cursor] );
             AABB              box{};
             const bool        bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->getWorldBox( box ) == false;
             if ( bNoObjectBox )

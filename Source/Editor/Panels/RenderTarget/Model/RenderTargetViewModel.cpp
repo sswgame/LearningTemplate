@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -37,13 +38,14 @@ namespace sw::editor
         , _lastGeneration{ 0 }
         , _previewImage{ EditorViewImageUse::DebugTarget }
         , _viewParams{}
-        , _snapshot{}
+        , _pSnapshot{ sw::make_shared<RenderTargetReadback>() }
         , _snapshotPath{}
         , _snapshotHandle{}
         , _snapshotSerial{ 0 }
         , _pSnapshotTextureID{ nullptr }
         , _snapshotDepthRange{ 0.0f, 1.0f }
-        , _histogram{}
+        , _histogramResult{}
+        , _histogramJob{}
         , _probedPixel{}
         , _probedTexel{}
         , _mip{ 0 }
@@ -53,7 +55,7 @@ namespace sw::editor
         , _bSnapshotImageDirty{ SW_FALSE }
         , _bAutoRefresh{ SW_FALSE }
         , _bProbedPixel{ SW_FALSE }
-        , _bHasHistogram{ SW_FALSE }
+        , _bHistogramDirty{ SW_FALSE }
         , _bExposureDragging{ SW_FALSE }
     {
     }
@@ -66,10 +68,11 @@ namespace sw::editor
         if ( pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
         // 고른 타깃이 바뀌면 읽어 둔 픽셀 값은 다른 이미지의 것이다.
-        if ( _snapshot._texture != nullptr && hasSnapshot() == false )
+        if ( _pSnapshot->_texture != nullptr && hasSnapshot() == false )
             _bProbedPixel = SW_FALSE;
         syncPreviewTexture();
         syncSnapshot();
+        syncHistogram();
         applySnapshotTextureIfReady();
 
         if ( outState._listSerial != _listSerial )
@@ -82,8 +85,9 @@ namespace sw::editor
         outState._pLiveTextureID                         = _previewImage.getTextureID();
         outState._pSnapshotTextureID                     = _pSnapshotTextureID;
         outState._snapshotDepthRange                     = _snapshotDepthRange;
-        outState._histogram                              = _histogram;
-        outState._bHasHistogram                          = _bHasHistogram != SW_FALSE && hasSnapshot() ? SW_TRUE : SW_FALSE;
+        outState._histogram                              = _histogramResult._histogram;
+        const bool bHistogramCurrent                     = _histogramResult.isCountOf( _pSnapshot->_texture, _pSnapshot->_mip, _viewParams );
+        outState._bHasHistogram                          = bHistogramCurrent && hasSnapshot() ? SW_TRUE : SW_FALSE;
         outState._probedPixel                            = _probedPixel;
         outState._probedTexel                            = _probedTexel;
         outState._mip                                    = _mip;
@@ -193,11 +197,11 @@ namespace sw::editor
         if ( pSelected == nullptr || hasSnapshot() == false )
             return false;
         int2 texel{};
-        if ( RenderTargetViewParams::mapPreviewToTexel( localPosition, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
+        if ( RenderTargetViewParams::mapPreviewToTexel( localPosition, drawSize, _pSnapshot->_layout._width, _pSnapshot->_layout._height, texel ) == false )
             return false;
         float4     value{};
         const bool bDepth = pSelected->_bDepth != SW_FALSE;
-        if ( RenderTargetReadback::readPixel( _snapshot._byte, _snapshot._layout, pSelected->_format, bDepth, static_cast<uint32>( texel._x ),
+        if ( RenderTargetReadback::readPixel( _pSnapshot->_byte, _pSnapshot->_layout, pSelected->_format, bDepth, static_cast<uint32>( texel._x ),
                                               static_cast<uint32>( texel._y ), value ) == false )
             return false;
         _probedPixel  = value;
@@ -279,7 +283,7 @@ namespace sw::editor
     bool RenderTargetViewModel::hasSnapshot() const
     {
         const RenderTargetInfo* pSelected = findSelected();
-        return pSelected != nullptr && _snapshot._bSucceeded != SW_FALSE && _snapshot._texture == pSelected->_texture && _snapshot._mip == _mip;
+        return pSelected != nullptr && _pSnapshot->_bSucceeded != SW_FALSE && _pSnapshot->_texture == pSelected->_texture && _pSnapshot->_mip == _mip;
     }
 
     void RenderTargetViewModel::releaseSnapshotTexture()
@@ -333,13 +337,17 @@ namespace sw::editor
         {
             _pendingReadbackSerial = 0;
             SW_EDITOR_PROFILE_SCOPE( "renderTargets.copyReadback" );
-            const bool bSelectedRead = registry.copyReadback( _snapshot ) && _snapshot._texture == pSelected->_texture && _snapshot._mip == _mip;
+            shared_ptr<RenderTargetReadback> pArrived = sw::make_shared<RenderTargetReadback>();
+            const bool                       bCopied  = registry.copyReadback( *pArrived );
+            if ( bCopied )
+                _pSnapshot = std::move( pArrived );
+            const bool bSelectedRead = bCopied && _pSnapshot->_texture == pSelected->_texture && _pSnapshot->_mip == _mip;
             if ( bSelectedRead )
                 _bSnapshotImageDirty = SW_TRUE;
         }
 
         // 다시 읽을 때: 고른 타깃의 스냅샷이 없을 때, 다시 읽기 요청, 자동 간격.
-        bool bWantReadback = ( _snapshot._texture != pSelected->_texture ) || ( _snapshot._mip != _mip ) || ( _bRefreshRequested != SW_FALSE );
+        bool bWantReadback = ( _pSnapshot->_texture != pSelected->_texture ) || ( _pSnapshot->_mip != _mip ) || ( _bRefreshRequested != SW_FALSE );
         if ( _bAutoRefresh != SW_FALSE )
         {
             if ( _autoRefreshCountdown == 0 )
@@ -365,21 +373,56 @@ namespace sw::editor
         }
     }
 
+    void RenderTargetViewModel::syncHistogram()
+    {
+        RenderTargetHistogramResult result{};
+        EditorJobPoll               poll = _histogramJob.take( result );
+        if ( poll == EditorJobPoll::Ready )
+            _histogramResult = result;
+        // 도는 잡이 있으면 새로 내지 않는다 — 새 요청은 앞 결과를 버리므로, 세는 것보다 자주 갱신하면 분포가 영영 안 나온다.
+        const RenderTargetInfo* pSelected  = findSelected();
+        const bool              bCanStart  = poll != EditorJobPoll::Running && _bHistogramDirty != SW_FALSE;
+        const bool              bHasTarget = pSelected != nullptr && hasSnapshot();
+        if ( bCanStart && bHasTarget )
+        {
+            _bHistogramDirty = SW_FALSE;
+            RenderTargetHistogramInput input{};
+            input._pSnapshot  = _pSnapshot;
+            input._viewParams = _viewParams;
+            input._pTasks     = editor::findSubsystem<TaskSubsystem>();
+            input._format     = pSelected->_format;
+            input._bDepth     = pSelected->_bDepth != SW_FALSE;
+            _histogramJob.start<&RenderTargetViewModel::countHistogram>( "renderTargets.histogram", std::move( input ) );
+            poll = EditorJobPoll::Running;
+        }
+        EditorRenderViewSubsystem* const pRenderView = findRenderView();
+        if ( poll == EditorJobPoll::Running && pRenderView != nullptr )
+            pRenderView->requestAnimationFrame(); // 끝난 분포를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
+    }
+
+    optional<RenderTargetHistogramResult> RenderTargetViewModel::countHistogram( const RenderTargetHistogramInput& input, const StopToken& /*stopToken*/ )
+    {
+        const RenderTargetReadback& snapshot = *input._pSnapshot;
+        RenderTargetHistogramResult result{};
+        result._viewParams = input._viewParams;
+        result._texture    = snapshot._texture;
+        result._mip        = snapshot._mip;
+        result._bBuilt     = result._histogram.build( snapshot._byte, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
+        return result;
+    }
+
     void RenderTargetViewModel::rebuildSnapshotTexture()
     {
         const RenderTargetInfo* pSelected = findSelected();
         releaseSnapshotTexture();
         if ( pSelected == nullptr || hasSnapshot() == false )
         {
-            _bHasHistogram = SW_FALSE;
+            _histogramResult._bBuilt = false;
             return;
         }
         // 분포는 색 그대로 보기(GPU 텍스처)에서도 센다 — 스냅샷은 고르면 늘 읽는다. 노출을 끄는 동안은 지난 분포를 둔다(화소를 두 번 훑는다).
         if ( _bExposureDragging == SW_FALSE )
-        {
-            SW_EDITOR_PROFILE_SCOPE( "renderTargets.histogram" );
-            _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams ) ? SW_TRUE : SW_FALSE;
-        }
+            _bHistogramDirty = SW_TRUE;
 
         // 창이 GPU 텍스처를 그대로 그리는 보기면 CPU 미리보기를 만들지 않는다(자동 새로 고침마다 화소를 모두 바꾸던 일).
         const bool bLiveView = _viewParams.needsSnapshotImage( pSelected->_bDepth != SW_FALSE ) == false && _mip == 0;
@@ -388,7 +431,7 @@ namespace sw::editor
 
         SW_EDITOR_PROFILE_SCOPE( "renderTargets.previewImage" );
         RenderTargetPreviewImage image{};
-        if ( RenderTargetViewParams::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
+        if ( RenderTargetViewParams::makePreviewImage( _pSnapshot->_byte, _pSnapshot->_layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
                                                        image ) == false )
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };

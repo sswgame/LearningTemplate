@@ -21,81 +21,138 @@
 
 namespace sw
 {
-    namespace
+    PropertyValueComparer::PropertyValueComparer( const PropertyInfo& prop, const SerializeContext& context )
+        : _prop{ prop }
+        , _context{ context }
+        , _pSequence{ nullptr }
+        , _value{}
+        , _bValuePlanned{ SW_FALSE }
     {
-        struct PropertySerializerInternal
+        if ( prop._bIsBitField == SW_TRUE )
+            return;
+        if ( prop._bIsContainer != SW_TRUE || prop.hasContainerWrapper() == false )
         {
-            /**
-             * @brief 값 둘(같은 형식 @p typeName)이 같은지입니다(`isPropertyValueEqual` 의 값 하나).
-             * @details 언리얼 `FProperty::Identical` 처럼 형식이 정한 길로 값을 바로 견준다 — 성분 배치가 정해진 내장 타입(`ReflectBuiltinLayout`, 상태 직렬화 · 상태 해시와 같은 표)은
-             *          메모리, 글 · 이름은 철자, 열거형은 값, 반사 구조체는 칸마다다. 처리기만 아는 잎(핸들 · 자산 참조 · 압축 타입 …)만 바이트로 옮겨 견준다.
-             */
-            static bool isValueEqual( const ValueAddress a, const ValueAddress b, const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
-            {
-                const ValueSerializer::ValueCodecs codecs = ValueSerializer::findValueCodecs( typeName, pBinding, context );
-                switch ( codecs._builtinIndex )
-                {
-                    case ReflectBuiltinIndex::kbool:
-                        return *static_cast<const bool*>( a.get() ) == *static_cast<const bool*>( b.get() );
-                    case ReflectBuiltinIndex::kstring:
-                        return *static_cast<const string*>( a.get() ) == *static_cast<const string*>( b.get() );
-                    case ReflectBuiltinIndex::khashed_string: // `==` 는 대소문자를 무시한다 — 저장하는 글은 철자다
-                        return static_cast<const hashed_string*>( a.get() )->isEqual( *static_cast<const hashed_string*>( b.get() ), TextCase::Exact );
-                    default:
-                        break;
-                }
-                const bool bPlainMemory = ReflectBuiltinTraitTable::get( codecs._builtinIndex )._layout != ReflectBuiltinLayout::None && codecs._pType != nullptr;
-                if ( bPlainMemory )
-                    return Memory::compare( a.get(), b.get(), codecs._pType->_size ) == 0;
-                if ( codecs.findBinaryWriter( context ) == nullptr ) // 처리기가 먼저다(`serializeValueBinary` 와 같은 순서)
-                {
-                    if ( const EnumInfo* pEnumInfo = codecs.findEnum( context ) )
-                        return pEnumInfo->readValueFromMemory( a.get() ) == pEnumInfo->readValueFromMemory( b.get() );
-                    if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
-                    {
-                        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
-                        return propertyVisitor.visitProperties( *pStructInfo, a.get(), [&]( const ReflectVisitConstField& field )
-                        {
-                            const bool bSame = PropertySerializer::shouldSerializeProperty( *pStructInfo, field._property, context ) == false ||
-                                               PropertySerializer::isPropertyValueEqual( field._property, ObjectAddress{ a.get() }, ObjectAddress{ b.get() }, context );
-                            return bSame ? ReflectVisitFlow::Continue : ReflectVisitFlow::Stop;
-                        } );
-                    }
-                }
-                vector<uint8> bytesA;
-                vector<uint8> bytesB;
-                // 바이트로 옮기지 못한 값은 같은지 알 수 없다. 같다고 하면 바뀐 값을 놓치므로 다르다고 본다.
-                return ValueSerializer::serializeValueBinary( a, typeName, bytesA, context, pBinding ) && ValueSerializer::serializeValueBinary( b, typeName, bytesB, context, pBinding ) &&
-                       bytesA == bytesB;
-            }
+            _value = makePlan( prop._typeName, prop.findValueBinding() );
+            return;
+        }
+        const NestedContainerInfo& shape         = prop._container;
+        const bool                 bValueElement = shape._elementNested == nullptr && ValueSerializer::isOwnedPointerElementType( shape._elementTypeName ) == false;
+        _pSequence                               = bValueElement ? shape._wrapper->asSequence() : nullptr;
+    }
 
-            /** @brief 컨테이너 둘이 같은지입니다. 값 원소의 시퀀스는 원소마다, 맵 · 중첩 컨테이너 · 소유 포인터 원소는 바이트로 옮겨 견준다. */
-            static bool isContainerEqual( const ValueAddress a, const ValueAddress b, const NestedContainerInfo& shape, const SerializeContext& context )
+    bool PropertyValueComparer::isEqual( ObjectAddress instanceA, ObjectAddress instanceB ) const
+    {
+        const void* const pInstanceA = instanceA.get();
+        const void* const pInstanceB = instanceB.get();
+        if ( pInstanceA == nullptr || pInstanceB == nullptr )
+            return pInstanceA == pInstanceB;
+        if ( _prop._bIsBitField == SW_TRUE )
+            return _prop.getValue<bool>( pInstanceA ) == _prop.getValue<bool>( pInstanceB );
+
+        const void* pA = _prop.getRawPointer( pInstanceA );
+        const void* pB = _prop.getRawPointer( pInstanceB );
+        if ( pA == nullptr || pB == nullptr )
+            return pA == pB;
+        if ( _prop._bIsContainer == SW_TRUE && _prop.hasContainerWrapper() )
+            return isContainerEqual( ValueAddress{ pA }, ValueAddress{ pB } );
+        return isValueEqual( ValueAddress{ pA }, ValueAddress{ pB }, _value );
+    }
+
+    PropertyValueComparer::ValuePlan PropertyValueComparer::makePlan( const hashed_string& typeName, const ReflectValueBinding* pBinding ) const
+    {
+        ValuePlan plan{};
+        plan._codecs        = ValueSerializer::findValueCodecs( typeName, pBinding, _context );
+        plan._pBinding      = pBinding;
+        plan._pBinaryWriter = plan._codecs.findBinaryWriter( _context );
+        if ( plan._pBinaryWriter != nullptr ) // 처리기가 먼저다(`serializeValueBinary` 와 같은 순서)
+            return plan;
+        plan._pEnum = plan._codecs.findEnum( _context );
+        if ( plan._pEnum != nullptr )
+            return plan;
+        plan._pStruct = plan._codecs.findStructType( _context );
+        if ( plan._pStruct == nullptr && plan._codecs.findTextWriter( _context ) != nullptr )
+            plan._pTextEqual = _context.findTextEqual( plan._codecs.getHandlerName() );
+        return plan;
+    }
+
+    /**
+     * @details 언리얼 `FProperty::Identical` 처럼 형식이 정한 길로 값을 바로 견준다 — 성분 배치가 정해진 내장 타입(`ReflectBuiltinLayout`, 상태 직렬화 · 상태 해시와 같은 표)은
+     *          메모리, 글 · 이름은 철자, 열거형은 값, 반사 구조체는 칸마다, 같음 비교를 등록한 글 처리기 형식(자산 참조 · 카탈로그 키 …)은 그 비교다.
+     *          나머지 처리기만 아는 잎(핸들 · 압축 타입 …)은 바이트로 옮겨 견준다.
+     */
+    bool PropertyValueComparer::isValueEqual( const ValueAddress a, const ValueAddress b, const ValuePlan& plan ) const
+    {
+        switch ( plan._codecs._builtinIndex )
+        {
+            case ReflectBuiltinIndex::kbool:
+                return *static_cast<const bool*>( a.get() ) == *static_cast<const bool*>( b.get() );
+            case ReflectBuiltinIndex::kstring:
+                return *static_cast<const string*>( a.get() ) == *static_cast<const string*>( b.get() );
+            case ReflectBuiltinIndex::khashed_string: // `==` 는 대소문자를 무시한다 — 저장하는 글은 철자다
+                return static_cast<const hashed_string*>( a.get() )->isEqual( *static_cast<const hashed_string*>( b.get() ), TextCase::Exact );
+            default:
+                break;
+        }
+        const bool bPlainMemory = ReflectBuiltinTraitTable::get( plan._codecs._builtinIndex )._layout != ReflectBuiltinLayout::None && plan._codecs._pType != nullptr;
+        if ( bPlainMemory )
+            return Memory::compare( a.get(), b.get(), plan._codecs._pType->_size ) == 0;
+        if ( plan._pEnum != nullptr )
+            return plan._pEnum->readValueFromMemory( a.get() ) == plan._pEnum->readValueFromMemory( b.get() );
+        if ( plan._pStruct != nullptr )
+        {
+            const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
+            return propertyVisitor.visitProperties( *plan._pStruct, a.get(), [&]( const ReflectVisitConstField& field )
             {
-                const bool                       bValueElement = shape._elementNested == nullptr && ValueSerializer::isOwnedPointerElementType( shape._elementTypeName ) == false;
-                const ISequenceContainerWrapper* pSequence     = shape._wrapper != nullptr && bValueElement ? shape._wrapper->asSequence() : nullptr;
-                if ( pSequence == nullptr )
-                {
-                    vector<uint8> bytesA;
-                    vector<uint8> bytesB;
-                    return ValueSerializer::serializeNestedContainerBinary( a, shape, bytesA, context ) && ValueSerializer::serializeNestedContainerBinary( b, shape, bytesB, context ) &&
-                           bytesA == bytesB;
-                }
-                const size_t elementCount = pSequence->getSize( a.get() );
-                if ( pSequence->getSize( b.get() ) != elementCount )
-                    return false;
-                const ReflectValueBinding* pBinding = shape.findBinding( shape._elementTypeName );
-                for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-                {
-                    const ValueAddress elementA{ pSequence->getElementConst( a.get(), elementIndex ) };
-                    const ValueAddress elementB{ pSequence->getElementConst( b.get(), elementIndex ) };
-                    if ( isValueEqual( elementA, elementB, shape._elementTypeName, pBinding, context ) == false )
-                        return false;
-                }
-                return true;
-            }
-        };
-    } // namespace
+                const bool bSame = PropertySerializer::shouldSerializeProperty( *plan._pStruct, field._property, _context ) == false ||
+                                   PropertySerializer::isPropertyValueEqual( field._property, ObjectAddress{ a.get() }, ObjectAddress{ b.get() }, _context );
+                return bSame ? ReflectVisitFlow::Continue : ReflectVisitFlow::Stop;
+            } );
+        }
+        if ( plan._pTextEqual != nullptr )
+            return ( *plan._pTextEqual )( a.get(), b.get() );
+        vector<uint8> bytesA;
+        vector<uint8> bytesB;
+        if ( plan._pBinaryWriter != nullptr ) // 고른 처리기를 바로 부른다(`serializeValueBinary` 가 이 처리기로 쓰는 바이트와 같다)
+        {
+            ( *plan._pBinaryWriter )( a.get(), bytesA );
+            ( *plan._pBinaryWriter )( b.get(), bytesB );
+            return bytesA == bytesB;
+        }
+        const hashed_string& typeName = plan._codecs._typeName;
+        // 바이트로 옮기지 못한 값은 같은지 알 수 없다. 같다고 하면 바뀐 값을 놓치므로 다르다고 본다.
+        return ValueSerializer::serializeValueBinary( a, typeName, bytesA, _context, plan._pBinding ) &&
+               ValueSerializer::serializeValueBinary( b, typeName, bytesB, _context, plan._pBinding ) && bytesA == bytesB;
+    }
+
+    /** @details 값 원소의 시퀀스는 원소마다, 맵 · 중첩 컨테이너 · 소유 포인터 원소는 바이트로 옮겨 견준다. */
+    bool PropertyValueComparer::isContainerEqual( const ValueAddress a, const ValueAddress b ) const
+    {
+        if ( _pSequence == nullptr )
+        {
+            vector<uint8> bytesA;
+            vector<uint8> bytesB;
+            return ValueSerializer::serializeNestedContainerBinary( a, _prop._container, bytesA, _context ) &&
+                   ValueSerializer::serializeNestedContainerBinary( b, _prop._container, bytesB, _context ) && bytesA == bytesB;
+        }
+        const size_t elementCount = _pSequence->getSize( a.get() );
+        if ( _pSequence->getSize( b.get() ) != elementCount )
+            return false;
+        // 원소의 처리기는 원소가 처음 있을 때 고른다 — 빈 컨테이너는 크기만 견주면 끝난다(읽기 경로가 칸마다 이 비교를 만든다).
+        if ( elementCount > 0 && _bValuePlanned == SW_FALSE )
+        {
+            const NestedContainerInfo& shape = _prop._container;
+            _value                           = makePlan( shape._elementTypeName, shape.findBinding( shape._elementTypeName ) );
+            _bValuePlanned                   = SW_TRUE;
+        }
+        for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
+        {
+            const ValueAddress elementA{ _pSequence->getElementConst( a.get(), elementIndex ) };
+            const ValueAddress elementB{ _pSequence->getElementConst( b.get(), elementIndex ) };
+            if ( isValueEqual( elementA, elementB, _value ) == false )
+                return false;
+        }
+        return true;
+    }
 } // namespace sw
 
 namespace sw
@@ -178,20 +235,7 @@ namespace sw
 
     bool PropertySerializer::isPropertyValueEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context )
     {
-        const void* const pInstanceA = instanceA.get();
-        const void* const pInstanceB = instanceB.get();
-        if ( pInstanceA == nullptr || pInstanceB == nullptr )
-            return pInstanceA == pInstanceB;
-        if ( prop._bIsBitField == SW_TRUE )
-            return prop.getValue<bool>( pInstanceA ) == prop.getValue<bool>( pInstanceB );
-
-        const void* pA = prop.getRawPointer( pInstanceA );
-        const void* pB = prop.getRawPointer( pInstanceB );
-        if ( pA == nullptr || pB == nullptr )
-            return pA == pB;
-        if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
-            return PropertySerializerInternal::isContainerEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._container, context );
-        return PropertySerializerInternal::isValueEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._typeName, prop.findValueBinding(), context );
+        return PropertyValueComparer( prop, context ).isEqual( instanceA, instanceB );
     }
 
     bool PropertySerializer::restorePropertyValue( const PropertyInfo& prop, ObjectAddress defaults, MutableObjectAddress instance, const SerializeContext& context )

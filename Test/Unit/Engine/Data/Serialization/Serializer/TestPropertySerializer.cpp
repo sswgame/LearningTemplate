@@ -1000,6 +1000,11 @@ SW_TEST_CASE( DataPathTest, ReferenceIsStoredAsAGUID )
     DataPath fromPath;
     SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &fromPath }, typeName, "engine/shaders/moved/toon.hlsl", getContext() ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000da7a" ), ValueSerializer::formatValueText( ValueAddress{ &fromPath }, typeName, getContext() ) );
+    // 값 비교(`hasSameText`)의 답은 저장 글이 같은지와 같다.
+    DataPath other;
+    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &other }, typeName, "engine/shaders/unindexed.hlsl", getContext() ) );
+    SW_EXPECT_TRUE( path.hasSameText( fromPath ) );
+    SW_EXPECT_FALSE( path.hasSameText( other ) );
     SW_EXPECT_LOG( "DataPath.ReferenceNotResolved" );
     SW_EXPECT_FALSE( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, typeName, "guid:0000000000000000000000000000dead", getContext() ) );
     SW_EXPECT_TRUE( path == "engine/shaders/moved/toon.hlsl" );

@@ -14,6 +14,7 @@
 namespace sw
 {
     struct RHITextureMipSpan;
+    class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
@@ -126,8 +127,10 @@ namespace sw::editor
 
         /**
          * @brief 읽은 픽셀(@p byte · @p layout · @p format)의 분포를 셉니다. 보기 설정 @p viewParams 의 채널 · 노출 · 깊이 선형화 · 고정 범위를 미리보기와 같은 식으로 쓴다.
+         *        행은 @p pTasks 로 나눠 돈다(nullptr 이면 부른 스레드가 차례로). 에디터 범위를 찾지 않아 워커에서 부를 수 있다.
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 이고 값은 비운다.
          */
-        [[nodiscard]] bool build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams );
+        [[nodiscard]] bool build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
+                                  TaskSubsystem* pTasks );
     };
 } // namespace sw::editor

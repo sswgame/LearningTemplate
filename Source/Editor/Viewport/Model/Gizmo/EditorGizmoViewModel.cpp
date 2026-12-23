@@ -78,10 +78,11 @@ namespace sw::editor
                 case EditorDragCommandKind::Capture:
                 {
                     endDrag(); // 앞 드래그의 스냅샷을 새 대상에 커밋하지 않는다
-                    _pTarget = &selection;
+                    _pTarget                    = &selection;
+                    GameObjectManager* pManager = selection.findObjectManager();
                     for ( const EditorGizmoTarget& target : command._listTarget )
                     {
-                        GameObject* pObject = selection.findObject( target._object );
+                        GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, target._object );
                         if ( pObject == nullptr )
                             continue;
                         _listObject.push_back( target._object );
@@ -125,9 +126,10 @@ namespace sw::editor
             EditorSceneCommands::applyWorldTransform( pObject, world );
             return;
         }
+        GameObjectManager* pManager = _pTarget->findObjectManager();
         for ( const EditorGizmoTarget& target : command._listTarget )
         {
-            GameObject*     pObject = _pTarget->findObject( target._object );
+            GameObject*     pObject = EditorSelectionSubsystem::resolveIn( pManager, target._object );
             SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pScene != nullptr )
                 pScene->setWorldTransform( target._world );
@@ -153,11 +155,12 @@ namespace sw::editor
         if ( bTargetMoved && EditorPlaySessionSubsystem::routeSceneEdit( "Gizmo Transform" ) == EditorSceneEditRoute::Record )
         {
             // 대상이 여럿이어도 거래는 하나다. 다중 선택 이동을 Ctrl+Z 한 번에 되돌린다(언리얼 `FScopedTransaction` 하나 안에서 대상마다 `Modify`).
-            EditorTransaction transaction( "Gizmo Transform" );
-            const uint32      count = static_cast<uint32>( _listObject.size() );
+            EditorTransaction  transaction( "Gizmo Transform" );
+            const uint32       count    = static_cast<uint32>( _listObject.size() );
+            GameObjectManager* pManager = _pTarget->findObjectManager();
             for ( uint32 objectIndex = 0; objectIndex < count; ++objectIndex )
             {
-                GameObject* pObject = _pTarget->findObject( _listObject[objectIndex] );
+                GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, _listObject[objectIndex] );
                 if ( pObject == nullptr )
                     continue; // 끄는 중에 지워졌다
                 const expected<ObjectSnapshot>& before = _pUndo->_listBefore[objectIndex];

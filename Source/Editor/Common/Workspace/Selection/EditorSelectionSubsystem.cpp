@@ -94,9 +94,10 @@ namespace sw::editor
     {
         outListObject.clear();
         outListObject.reserve( _selectedObject.size() );
+        GameObjectManager* pManager = findObjectManager();
         for ( const GameObjectHandle handle : _selectedObject )
         {
-            GameObject* pObject = findObject( handle );
+            GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr )
                 outListObject.push_back( pObject );
         }
@@ -104,9 +105,10 @@ namespace sw::editor
 
     bool EditorSelectionSubsystem::hasLiveSelectedObject() const
     {
+        GameObjectManager* pManager = findObjectManager();
         for ( const GameObjectHandle handle : _selectedObject )
         {
-            if ( findObject( handle ) != nullptr )
+            if ( resolveIn( pManager, handle ) != nullptr )
                 return true;
         }
         return false;
@@ -114,9 +116,9 @@ namespace sw::editor
 
     bool EditorSelectionSubsystem::hasParentedSelectedObject() const
     {
-        const GameObjectManager* pManager            = Scene::findObjectManager( getScene() );
-        const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-        const bool               bSameAsLast         = structureGeneration == _parentedStructureGeneration && _revision == _parentedRevision;
+        GameObjectManager* pManager            = findObjectManager();
+        const uint64       structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool         bSameAsLast         = structureGeneration == _parentedStructureGeneration && _revision == _parentedRevision;
         if ( structureGeneration != 0 && bSameAsLast )
             return _bHasParented == SW_TRUE;
         _parentedRevision            = _revision;
@@ -124,7 +126,7 @@ namespace sw::editor
         _bHasParented                = SW_FALSE;
         for ( const GameObjectHandle handle : _selectedObject )
         {
-            const GameObject* pObject = findObject( handle );
+            const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr && pObject->getParent() != nullptr )
             {
                 _bHasParented = SW_TRUE;
@@ -143,10 +145,10 @@ namespace sw::editor
         }
         if ( slot == _listCandidates.size() )
             _listCandidates.push_back( Candidates{ hasParts } );
-        Candidates&              candidates          = _listCandidates[slot];
-        const GameObjectManager* pManager            = Scene::findObjectManager( getScene() );
-        const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-        const bool               bSameAsLast         = structureGeneration == candidates._structureGeneration && _revision == candidates._revision;
+        Candidates&        candidates          = _listCandidates[slot];
+        GameObjectManager* pManager            = findObjectManager();
+        const uint64       structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool         bSameAsLast         = structureGeneration == candidates._structureGeneration && _revision == candidates._revision;
         if ( structureGeneration != 0 && bSameAsLast )
             return candidates._listHandle;
         candidates._revision            = _revision;
@@ -154,7 +156,7 @@ namespace sw::editor
         candidates._listHandle.clear();
         for ( const GameObjectHandle handle : _selectedObject )
         {
-            const GameObject* pObject = findObject( handle );
+            const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr && hasParts( *pObject ) )
                 candidates._listHandle.push_back( handle );
         }
@@ -165,9 +167,10 @@ namespace sw::editor
     {
         outListID.clear();
         outListID.reserve( _selectedObject.size() );
+        GameObjectManager* pManager = findObjectManager();
         for ( const GameObjectHandle handle : _selectedObject )
         {
-            const GameObject* pObject = findObject( handle );
+            const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr )
                 outListID.push_back( pObject->getObjectID() );
         }
@@ -175,16 +178,16 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::getTopLevelObjects( vector<GameObject*>& outListObject ) const
     {
-        const GameObjectManager* pManager            = Scene::findObjectManager( getScene() );
-        const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-        const bool               bSameAsLast         = structureGeneration == _topLevelStructureGeneration && _revision == _topLevelRevision;
+        GameObjectManager* pManager            = findObjectManager();
+        const uint64       structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool         bSameAsLast         = structureGeneration == _topLevelStructureGeneration && _revision == _topLevelRevision;
         if ( structureGeneration != 0 && bSameAsLast )
         {
             outListObject.clear();
             outListObject.reserve( _listTopLevel.size() );
             for ( const GameObjectHandle handle : _listTopLevel )
             {
-                GameObject* pObject = findObject( handle );
+                GameObject* pObject = resolveIn( pManager, handle );
                 if ( pObject != nullptr )
                     outListObject.push_back( pObject );
             }
@@ -320,8 +323,9 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::pruneInvalid()
     {
-        const size_t removeCount = _selectedObject.removeIf( [this]( GameObjectHandle handle )
-        { return findObject( handle ) == nullptr; } );
+        GameObjectManager* pManager    = findObjectManager();
+        const size_t       removeCount = _selectedObject.removeIf( [pManager]( GameObjectHandle handle )
+        { return resolveIn( pManager, handle ) == nullptr; } );
         if ( removeCount > 0 )
             notifyChanged();
     }
@@ -353,11 +357,18 @@ namespace sw::editor
         return _pPreviewScene != nullptr ? _pPreviewScene : editor::getActiveScene();
     }
 
+    GameObjectManager* EditorSelectionSubsystem::findObjectManager() const
+    {
+        return Scene::findObjectManager( getScene() );
+    }
+
     GameObject* EditorSelectionSubsystem::findObject( GameObjectHandle handle ) const
     {
-        if ( _pPreviewScene == nullptr )
-            return editor::findGameObject( handle );
-        GameObjectManager* pManager = _pPreviewScene->getObjectManager();
+        return resolveIn( findObjectManager(), handle );
+    }
+
+    GameObject* EditorSelectionSubsystem::resolveIn( GameObjectManager* pManager, GameObjectHandle handle )
+    {
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
     }
 

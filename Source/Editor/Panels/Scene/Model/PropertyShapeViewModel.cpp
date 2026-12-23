@@ -27,6 +27,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 
@@ -897,7 +898,7 @@ namespace sw::editor
         const size_t                    count      = MathUtil::min<size_t>( listHandle.size(), EditorVisualizerDrawList::kMaxDrawnSelectionCount );
         for ( size_t handleIndex = 0; handleIndex < count; ++handleIndex )
         {
-            const GameObject* pObject = editor::findGameObject( listHandle[handleIndex] );
+            const GameObject* pObject = args._pObjectManager->resolveGameObject( listHandle[handleIndex] );
             const bool        bActive = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->isActiveInHierarchy();
             if ( bActive == false )
                 continue;

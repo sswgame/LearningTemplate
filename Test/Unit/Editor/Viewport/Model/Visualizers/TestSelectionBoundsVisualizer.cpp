@@ -72,4 +72,41 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
     SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
 
+/**
+ * @brief [SelectionBoundsSweepTest] 미리보기에 묶인 선택은 핸들을 그 씬의 매니저에서 풀고, 사라진 대상은 여러 핸들 조회에서 빠진다
+ */
+SW_TEST_CASE( SelectionBoundsSweepTest, ResolvesHandlesInTheSelectionScene )
+{
+    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    sw::Scene* pScene = pSceneManager->createPreviewScene( "SelectionManagerPreview" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    sw::GameObjectManager& manager = *pScene->getObjectManager();
+    sw::GameObject*        pKept   = manager.createGameObject( sw::hashed_string( "Kept" ) );
+    sw::GameObject*        pGone   = manager.createGameObject( sw::hashed_string( "Gone" ) );
+    SW_REQUIRE_NOT_NULL( pKept );
+    SW_REQUIRE_NOT_NULL( pGone );
+
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    {
+        sw::editor::EditorSelectionSubsystem selection;
+        selection.linkPreviewScope( *pScene, stack );
+        selection.selectObjects( sw::vector<sw::GameObject*>{ pKept, pGone } );
+        SW_EXPECT_TRUE( selection.findObjectManager() == &manager );
+
+        manager.destroyGameObject( pGone );
+        manager.processDeferredDestruction();
+        sw::vector<sw::GameObject*> listLive;
+        selection.getSelectedObjects( listLive );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, listLive.size() );
+        SW_EXPECT_TRUE( listLive[0] == pKept );
+        SW_EXPECT_TRUE( selection.hasLiveSelectedObject() );
+        selection.pruneInvalid();
+        SW_EXPECT_EQUAL( size_t{ 1 }, selection.getSelectedObjectCount() );
+    }
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+}
+
 SW_TEST_FILE_END()

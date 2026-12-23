@@ -5,6 +5,7 @@
 #include "Core/Math/AABB.h"
 
 #include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
@@ -80,12 +81,22 @@ namespace sw::editor
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.visualizerGather" );
         clear();
-        const uint32 count = NamedEntryRegistry<EditorVisualizerRegistration>::getCount();
+        using Registry = NamedEntryRegistry<EditorVisualizerRegistration>;
+        // 편집기를 켜지 않은 실행(헤드리스 테스트)에는 상태 저장소가 없다 — 그때는 줄별 구간 없이 모은다.
+        EditorRegistrationScopes<EditorVisualizerRegistration>* pScopes = findEditorState<EditorRegistrationScopes<EditorVisualizerRegistration>>();
+        const uint32                                            count   = Registry::getCount();
         for ( uint32 index = 0; index < count; ++index )
         {
-            const EditorVisualizerRegistration& registration = NamedEntryRegistry<EditorVisualizerRegistration>::getAt( index );
-            if ( registration._pGather != nullptr && toggles.isOn( registration ) )
+            const EditorVisualizerRegistration& registration = Registry::getAt( index );
+            if ( registration._pGather == nullptr || toggles.isOn( registration ) == false )
+                continue;
+            if ( pScopes == nullptr )
+            {
                 registration._pGather( args, *this );
+                continue;
+            }
+            const ScopedFrameProfile scope{ pScopes->getOrCreate( "GT.Editor.sceneView.gather.", index ) };
+            registration._pGather( args, *this );
         }
     }
 } // namespace sw::editor
