@@ -55,6 +55,7 @@
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="130"/>
 
 	<!-- ④ 저장 → 새 판 → 불러오기 -->
+	<Expect watch="Ability.Attribute" target="Player" key="Health" equals="110"/> <!-- 장비 없는 최대치 100 보다 높은 체력으로 저장한다 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save testbed/equipment_effects"/>
 	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
@@ -70,6 +71,7 @@
 	<Expect watch="Equipment.EffectCount" target="Player" equals="3"/>
 	<Expect watch="Equipment.Worn" target="Player" key="Head" is="helm_warden"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="130"/>
+	<Expect watch="Ability.Attribute" target="Player" key="Health" equals="110"/> <!-- 장비 효과보다 먼저 잘리면 100 이다 -->
 	<Expect watch="Ability.Attribute" target="Player" key="Armor" equals="4"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MoveSpeedScale" equals="1.2"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Mana" equals="70"/>

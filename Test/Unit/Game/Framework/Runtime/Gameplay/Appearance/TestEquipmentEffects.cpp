@@ -35,8 +35,11 @@ namespace
         void activateAbility( const AbilityEventData* pTriggerEvent ) override
         {
             (void)pTriggerEvent;
-            (void)waitDelay( Duration::fromSeconds( 10.0f ), SW_DELEGATE_METHOD( Delegate<void()>, &HoldAbility::endAbility, this ) );
+            (void)waitDelay( Duration::fromSeconds( 10.0f ), SW_DELEGATE_METHOD( Delegate<void()>, &HoldAbility::handleDelayFinished, this ) );
         }
+
+    private:
+        void handleDelayFinished() { endAbility(); }
     };
 
     /** @brief 아이템 · 어빌리티 카탈로그와 게임 서비스를 세우고 장비 · 어빌리티 시스템을 가진 캐릭터를 만듭니다. */
@@ -131,6 +134,9 @@ SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
     AbilitySystemComponent*            pAbility   = nullptr;
     CharacterEquipmentComponent* const pEquipment = fixture.makeHero( manager, "Hero", pAbility );
     SW_REQUIRE_TRUE( pEquipment != nullptr && pAbility != nullptr );
+    AbilitySystemComponent*            pOtherAbility   = nullptr;
+    CharacterEquipmentComponent* const pOtherEquipment = fixture.makeHero( manager, "Other", pOtherAbility );
+    SW_REQUIRE_TRUE( pOtherEquipment != nullptr && pOtherAbility != nullptr );
     if ( manager.hasBegunPlay() == false )
         manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -161,6 +167,16 @@ SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 3u, pAbility->getActiveEffectCount() ); // 다시 걸되 겹치지 않는다
     SW_EXPECT_NEAR( 115.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
+
+    // 끼운 것은 장비 개체를 따라간다 — 벗어서 주운 길(`receiveStack`)로 넘겨 끼면 받은 쪽에 걸린다
+    SW_EXPECT_TRUE( pEquipment->unequipToBag( hashed_string( "Head" ) ) );
+    const int32 helmSlot = pEquipment->requireBag().findFirstSlot( hashed_string( "helm" ) ).value_or( InventoryCommand::kNoSlot );
+    SW_REQUIRE_TRUE( helmSlot != InventoryCommand::kNoSlot );
+    SW_REQUIRE_TRUE( pOtherEquipment->receiveStack( pEquipment->requireBag().getSlot( helmSlot ) ) == ItemGrantResult::Granted );
+    const int32 otherHelmSlot = pOtherEquipment->requireBag().findFirstSlot( hashed_string( "helm" ) ).value_or( InventoryCommand::kNoSlot );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pOtherEquipment, InventoryCommandKind::Equip, otherHelmSlot, "Head" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_NEAR( 115.0f, EquipmentEffectsTestUtil::readAttribute( *pOtherAbility, "MaxHealth" ), 0.001f );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pEquipment, InventoryCommandKind::Equip, helmSlot, "Head" ) == InventoryCommandResult::Ok );
 
     SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pEquipment, InventoryCommandKind::Unsocket, InventoryCommand::kNoSlot, "Head" ) == InventoryCommandResult::Ok );
     SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
