@@ -13,7 +13,6 @@ namespace sw
     CanvasQuadBuffer::CanvasQuadBuffer()
         : _listAnchorScratch{}
         , _listUploadedAnchor{}
-        , _listQuadScratch{}
         , _listTargetQuadBase{}
         , _quadBuffer{}
         , _uploadedRevision{ 0 }
@@ -64,19 +63,6 @@ namespace sw
             uploadAnchors( phase, frame._listAnchor, false );
             return;
         }
-        const vector<CanvasQuad>& listMainQuad = frame.getMainOutput()._listQuad;
-        const CanvasQuad*         pQuads       = listMainQuad.data();
-        if ( frame._listTarget.empty() == false || bHasDevOverlay )
-        {
-            _listQuadScratch.clear();
-            _listQuadScratch.insert( _listQuadScratch.end(), listMainQuad.begin(), listMainQuad.end() );
-            _listQuadScratch.insert( _listQuadScratch.end(), frame.getDevOverlay()._listQuad.begin(), frame.getDevOverlay()._listQuad.end() );
-            for ( const CanvasTargetDrawList& target : frame._listTarget )
-            {
-                _listQuadScratch.insert( _listQuadScratch.end(), target._pList->_listQuad.begin(), target._pList->_listQuad.end() );
-            }
-            pQuads = _listQuadScratch.data();
-        }
         // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
         if ( _quadBuffer.ensureCapacity( &device, sizeof( CanvasQuad ), quadCount, quadUsage, true, bNeedsUAV, nullptr ) == false )
         {
@@ -84,8 +70,20 @@ namespace sw
             _uploadedRevision = 0;
             return;
         }
-        const uint32 anchorBytes = anchorCount * static_cast<uint32>( sizeof( CanvasQuad ) );
-        const bool   bUploaded   = _quadBuffer.upload( phase, pQuads, ( quadCount - anchorCount ) * static_cast<uint32>( sizeof( CanvasQuad ) ), anchorBytes ) == RHISubmitResult::Accepted;
+        // 이어 붙인 사본 없이 목록마다 제 자리에 올린다. 하나가 실패해도 나머지는 내고, 서명은 모두 받았을 때만 남긴다(빈 목록은 `upload` 가 건너뛴다).
+        bool       bUploaded  = true;
+        const auto uploadList = [this, &phase, &bUploaded]( const vector<CanvasQuad>& listQuad, uint32 quadBase )
+        {
+            constexpr uint32      kQuadBytes = static_cast<uint32>( sizeof( CanvasQuad ) );
+            const RHISubmitResult result     = _quadBuffer.upload( phase, listQuad.data(), static_cast<uint32>( listQuad.size() ) * kQuadBytes, quadBase * kQuadBytes );
+            bUploaded                        = bUploaded && result == RHISubmitResult::Accepted;
+        };
+        uploadList( frame.getMainOutput()._listQuad, _mainQuadBase );
+        uploadList( frame.getDevOverlay()._listQuad, _devOverlayQuadBase );
+        for ( size_t targetIndex = 0; targetIndex < frame._listTarget.size(); ++targetIndex )
+        {
+            uploadList( frame._listTarget[targetIndex]._pList->_listQuad, _listTargetQuadBase[targetIndex] );
+        }
         uploadAnchors( phase, frame._listAnchor, true );
         _uploadedRevision  = bKnown && bUploaded ? signature : 0; // 못 올렸으면 다음 프레임이 다시 낸다
         _uploadedQuadCount = quadCount;

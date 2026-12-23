@@ -1,7 +1,7 @@
 /**
  * @file CanvasQuadBuffer.h
  * @brief 캔버스 사각형 구조 버퍼입니다(렌더 스레드). 앞에 화면 앵커, 그 뒤에 주 출력, 그 뒤에 렌더 텍스처 대상들의 사각형을 한 버퍼에 잇습니다.
- * @details `CanvasRenderer` 가 값으로 소유합니다. 같은 프레임에 같은 버퍼를 두 번 갱신하지 않으려고 모든 목록을 한 번에 올립니다(언리얼 Slate 의 `FSlateElementBatcher` 정점 버퍼 자리).
+ * @details `CanvasRenderer` 가 값으로 소유합니다. 목록마다 겹치지 않는 제 자리에 올리므로 한 프레임에 여러 번 갱신해도 서로 덮지 않습니다(언리얼 Slate 의 `FSlateElementBatcher` 정점 버퍼 자리).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -56,7 +56,6 @@ namespace sw
     private:
         vector<CanvasQuad>   _listAnchorScratch;  ///< 앵커를 사각형 원소 형태(rect = x, y, 배율, -)로 옮긴 사본
         vector<CanvasAnchor> _listUploadedAnchor; ///< 버퍼 앞에 지금 있는 앵커(같으면 다시 업로드하지 않는다)
-        vector<CanvasQuad>   _listQuadScratch;    ///< 대상이 있을 때 주 출력과 대상 사각형을 이어 붙인 사본
         vector<uint32>       _listTargetQuadBase; ///< 대상마다 버퍼 안 시작 위치
         RHIStructuredBuffer  _quadBuffer;
         uint64               _uploadedRevision; ///< 사각형 버퍼에 지금 있는 내용의 서명(주 출력과 대상 내용 번호, 0이면 없음)
