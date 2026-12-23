@@ -452,7 +452,7 @@ namespace sw
          */
         void prepareExtraViews( const RHIUploadPhase& phase, const vector<RenderViewRequest>& listRequest, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
-         * @brief 주 시점의 캐스케이드별 컬링 슬롯 수를 정하고 상수 버퍼를 맞춥니다(`RenderFrameSettings::_bShadowCascadeCulling` 이고 캐스케이드가 둘 이상일 때만 켭니다).
+         * @brief 주 시점의 캐스케이드별 컬링 슬롯 수를 정하고 상수 버퍼를 맞춥니다(캐스케이드가 둘 이상이고, `RenderFrameSettings::_bShadowCascadeCulling` 이거나 점광 · 스폿 타일이 슬롯 상한을 넘을 때 켭니다).
          * @return 슬롯 수(0 이면 쓰지 않음)
          */
         uint32 prepareCascadeCullInputs();

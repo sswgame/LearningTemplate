@@ -57,10 +57,25 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, ScreenRadiusThresholdPerCullSlot
     SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, true, true ) );
     SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, false, false ) );
 
-    // 셰이더는 반지름 < 값 × 깊이면 뺀다 — 화면 반지름(반지름 × 배율 ÷ 깊이) < 문턱과 같다. 0 · 배율 없음은 끔이다.
+    // 셰이더는 반지름 < 값 × 거리면 뺀다 — 화면 반지름(반지름 × 배율 ÷ 거리) < 문턱과 같다. 0 · 배율 없음은 끔이다.
     SW_EXPECT_EQUAL( 0.005f, FramePassRecorder::computeSizeCullFactor( 0.01f, 2.0f ) );
     SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::computeSizeCullFactor( 0.0f, 2.0f ) );
     SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::computeSizeCullFactor( 0.01f, 0.0f ) );
+}
+
+/**
+ * @brief [FramePassRecorderGPUCommandsTest] 방향광 그림자 슬롯은 주 시점의 합친 칸과 캐스케이드 구간뿐이다
+ * @details 변이: 구간 끝을 포함하면 뒤에 붙는 점광 타일 첫 슬롯이 문턱을 받는다.
+ */
+SW_TEST_CASE( FramePassRecorderGPUCommandsTest, MainDirectionalShadowSlotRange )
+{
+    // 합친 칸 1, 캐스케이드 4..6
+    SW_EXPECT_TRUE( FramePassRecorder::isMainDirectionalShadowSlot( 1, 1, 4, 3 ) );
+    SW_EXPECT_TRUE( FramePassRecorder::isMainDirectionalShadowSlot( 4, 1, 4, 3 ) );
+    SW_EXPECT_TRUE( FramePassRecorder::isMainDirectionalShadowSlot( 6, 1, 4, 3 ) );
+    SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 7, 1, 4, 3 ) );
+    SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 3, 1, 4, 3 ) );
+    SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 4, 1, 4, 0 ) );
 }
 
 SW_TEST_FILE_END()

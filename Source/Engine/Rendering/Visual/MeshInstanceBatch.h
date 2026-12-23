@@ -65,7 +65,7 @@ namespace sw
 
         /** @brief 항목의 월드 행렬을 적고 더티로 표시합니다. 프레임마다 움직이는 자리라 비교하지 않습니다. */
         void setWorld( uint32 index, const float4x4& world );
-        /** @brief 항목의 바운드 반지름을 적고 더티로 표시합니다. */
+        /** @brief 항목의 바운드 반지름(`_world` 를 곱하기 전 값)을 적고 더티로 표시합니다. */
         void setLocalBoundsRadius( uint32 index, float32 radius );
         /**
          * @brief 메시를 바꾸고 항목 모두를 더티로 표시합니다. 같은 메시면 아무것도 하지 않습니다.

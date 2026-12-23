@@ -251,7 +251,8 @@ float computeLODAllowedError( uint viewIndex, float3 center, float radius, float
 
 /**
  * @brief 경계 구(@p center · @p radius, 월드)가 화면 크기 문턱보다 작으면 true 입니다(C++ FramePassRecorder::computeSizeCullFactor). 눈이 구 안이면 false 다.
- * @details 화면 반지름은 NDC 세로 반지름(반지름 × 투영 y 배율 ÷ 깊이)이다 — 언리얼 r.Shadow.RadiusThreshold 의 경계 구 화면 반지름 자리. 직교 투영은 깊이가 1 이라 거리에 기대지 않는다.
+ * @details 화면 반지름은 NDC 세로 반지름(반지름 × 투영 y 배율 ÷ 거리)이다 — 언리얼 r.Shadow.RadiusThreshold 의 경계 구 화면 반지름 자리.
+ *          원근은 눈까지의 거리로 잰다. 클립 w 는 카메라를 돌리기만 해도 바뀌어 화면 밖 캐스터의 그림자가 켜졌다 꺼진다. 직교 투영은 클립 w(1)라 거리에 기대지 않는다.
  */
 bool isTooSmallOnScreen( uint viewIndex, float3 center, float radius )
 {
@@ -260,7 +261,9 @@ bool isTooSmallOnScreen( uint viewIndex, float3 center, float radius )
         return false;
     const float3 toEye           = center - g_Cull._views[viewIndex]._lodView.xyz;
     const float  distanceSquared = dot( toEye, toEye );
-    return distanceSquared > radius * radius && radius < factor * computeViewDepth( viewIndex, center, distanceSquared );
+    const float4 depthRow        = g_Cull._views[viewIndex]._lodDepthRow;
+    const float  depth           = dot( depthRow.xyz, depthRow.xyz ) > 0.0f ? sqrt( distanceSquared ) : depthRow.w; // 직교 투영은 xyz 가 0 이다
+    return distanceSquared > radius * radius && radius < factor * depth;
 }
 
 /**

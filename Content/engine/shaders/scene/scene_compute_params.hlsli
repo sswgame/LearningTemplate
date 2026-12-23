@@ -39,7 +39,7 @@ struct GPUCullView
     uint4  _cullStats;     // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만), y 센 값을 적는 간접 인자 원소(GPUScene::getCullStatsArgumentIndex)
     uint4  _segment;       // 슬롯 구간의 시작(GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
     uint4  _visibility;    // x 이 행의 패스 비트(GPUInstance::Flag), y 이 행이 거르는 비트(GPUCullSlotVisibility::getViewBits — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널). 둘 중 하나라도 인스턴스에 없으면 세지 않는다
-    float4 _sizeCull;      // x 화면 크기 문턱 ÷ 투영 y 배율: 경계 구 반지름 < x × 깊이(_lodDepthRow 의 클립 w)면 그리지 않는다(0 이면 끔). yzw 남음
+    float4 _sizeCull;      // x 화면 크기 문턱 ÷ 투영 y 배율: 경계 구 반지름 < x × 거리(원근은 눈까지, 직교는 _lodDepthRow.w)면 그리지 않는다(0 이면 끔). yzw 남음
 };
 
 /** 컬링 디스패치 상수(gpu_cull.hlsl `CullParams`, b0). 앞 칸은 슬롯이 모두 같은 값(장면 크기)이고 뒤는 슬롯마다의 뷰 표다. */

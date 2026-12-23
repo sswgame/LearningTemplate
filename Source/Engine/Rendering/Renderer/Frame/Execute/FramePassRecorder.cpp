@@ -390,6 +390,11 @@ namespace sw
         return bMainDirectionalShadowSlot && bDrawsLocalTile == false ? settings._shadowRadiusThreshold : 0.0f;
     }
 
+    bool FramePassRecorder::isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount )
+    {
+        return cullViewIndex == mainShadowSlot || ( cascadeSlotBase <= cullViewIndex && cullViewIndex < cascadeSlotBase + cascadeCount );
+    }
+
     float32 FramePassRecorder::computeSizeCullFactor( float32 threshold, float32 projectionScaleY )
     {
         return projectionScaleY > 0.0f ? threshold / projectionScaleY : 0.0f;
@@ -1225,9 +1230,9 @@ namespace sw
         outParams._lodControl[2] = _state._gpuScene.hasLODState( cullViewIndex ) ? _lodFadeStep : 0u;
         // 화면 크기 문턱. 합친 그림자 칸은 점광 · 스폿 타일이 제 슬롯을 다 갖지 못하면 그 타일(모든 뷰가 함께 쓴다)도 그린다.
         const bool    bMainShadowSlot = cullViewIndex == _state.getMainView()._shadowCullSlot;
-        const bool    bCascadeSlot    = _state._cascadeCullSlotBase <= cullViewIndex && cullViewIndex < _state._cascadeCullSlotBase + _state._cascadeCullCount;
         const bool    bDrawsLocalTile = bMainShadowSlot && _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
-        const float32 threshold       = selectScreenRadiusThreshold( _state._settings, pView != nullptr, bMainShadowSlot || bCascadeSlot, bDrawsLocalTile );
+        const bool    bMainSunSlot    = isMainDirectionalShadowSlot( cullViewIndex, _state.getMainView()._shadowCullSlot, _state._cascadeCullSlotBase, _state._cascadeCullCount );
+        const float32 threshold       = selectScreenRadiusThreshold( _state._settings, pView != nullptr, bMainSunSlot, bDrawsLocalTile );
         outParams._sizeCull           = float4{ computeSizeCullFactor( threshold, scaleY ), 0.0f, 0.0f, 0.0f };
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )

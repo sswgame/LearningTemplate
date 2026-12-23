@@ -131,7 +131,9 @@ namespace sw
          * @param bDrawsLocalTile 이 슬롯이 점광 · 스폿 타일도 그리면 true 입니다(제 슬롯을 못 받은 타일) — 타일과 같은 0 입니다.
          */
         [[nodiscard]] static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile );
-        /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 깊이면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
+        /** @brief @p cullViewIndex 가 주 시점 방향광 그림자 슬롯(합친 칸 @p mainShadowSlot 또는 캐스케이드 구간)이면 true 입니다. */
+        [[nodiscard]] static bool isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount );
+        /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 거리면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
         [[nodiscard]] static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
         /** @brief @p mode(`-gv_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
         [[nodiscard]] static bool isMeshMorphDiagValid( MeshMorphDiagMode mode );
