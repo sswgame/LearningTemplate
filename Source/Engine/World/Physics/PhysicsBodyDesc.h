@@ -353,6 +353,9 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 구동 차축 짝에서 바퀴가 없는 쪽입니다(외바퀴 차축). */
+    inline constexpr int32 kPhysicsNoWheel = -1;
+
     /** @brief 바퀴 하나입니다(차체 바디 기준이며 차체의 앞은 +Z, 위는 +Y). 3D 만 지원합니다. */
     struct PhysicsWheelDesc
     {
@@ -373,7 +376,8 @@ namespace sw
 {
     /**
      * @brief 바퀴 차 하나입니다. 이미 만든 동적 차체 바디에 바퀴, 엔진, 변속, 디퍼렌셜을 붙입니다(언리얼 Chaos Vehicle).
-     * @details 디퍼렌셜은 바퀴 둘씩(구동 바퀴 목록의 짝, 0 과 1 이 한 차축) 묶는다. 2D 물리에는 없다(무효 핸들).
+     * @details 디퍼렌셜은 바퀴 둘씩(구동 바퀴 목록의 짝, 0 과 1 이 한 차축) 묶는다. 외바퀴 차축(이륜차)은 짝의 한쪽이 `kPhysicsNoWheel` 이다. 구동 목록이 비면 엔진이 바퀴에
+     *          닿지 않는 차(트레일러)다. 2D 물리에는 없다(무효 핸들).
      */
     struct SW_API PhysicsWheeledVehicleDesc
     {
@@ -382,10 +386,15 @@ namespace sw
         float32                  _engineMaxTorque{ 500.0f }; ///< N·m
         float32                  _engineMinRpm{ 1000.0f };
         float32                  _engineMaxRpm{ 6000.0f };
-        float32                  _maxPitchRollAngle{ MathUtil::kPi }; ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
+        float32                  _maxPitchRollAngle{ MathUtil::kPi };               ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
+        float32                  _maxLeanAngle{ 0.0f };                             ///< 라디안. 0 보다 크면 이륜차다(기울임 · 균형, Jolt `MotorcycleController`)
+        vector<float32>          _listGearRatio{ 2.66f, 1.78f, 1.3f, 1.0f, 0.74f }; ///< 전진 1단부터의 기어비(양수)
+        vector<float32>          _listReverseGearRatio{ -2.9f };                    ///< 후진 기어비(음수)
+        float32                  _finalDriveRatio{ 3.42f };                         ///< 디퍼렌셜 감속비
+        float32                  _gearSwitchTime{ 0.5f };                           ///< 자동 변속에 드는 시간(초)
 
         /**
-         * @brief 바퀴가 1 ~ `kPhysicsMaxWheelPoseCount` 개이고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안이고, 엔진 · 바퀴 값이 유한하며 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다.
+         * @brief 바퀴가 1 ~ `kPhysicsMaxWheelPoseCount` 개이고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안이고, 엔진 · 변속 · 바퀴 값이 유한하며 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다.
          * @details 상태(`PhysicsVehicleState`)의 바퀴 자세 칸이 고정 배열이라 그보다 많은 바퀴는 자세가 조용히 빠진다. 만들 때 거절한다.
          */
         [[nodiscard]] bool validate() const;
@@ -394,8 +403,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 바퀴 자세를 담는 최대 바퀴 수입니다(`WheeledVehicleComponent` 는 넷). 상태를 매 프레임 복사하므로 힙 없는 고정 배열이다. */
-    inline constexpr uint32 kPhysicsMaxWheelPoseCount = 4;
+    /** @brief 바퀴 차 하나의 최대 바퀴 수입니다(여섯 차축 트럭까지). 바퀴 자세 상태를 매 프레임 복사하므로 힙 없는 고정 배열이다. */
+    inline constexpr uint32 kPhysicsMaxWheelPoseCount = 12;
 
     /** @brief 바퀴 차의 지금 상태입니다. */
     struct PhysicsVehicleState
@@ -406,6 +415,25 @@ namespace sw
         float32        _engineRpm{ 0.0f };
         int32          _gear{ 0 }; ///< 0 은 중립이고, 음수는 후진이다.
         uint32         _groundedWheelCount{ 0 };
+        float32        _throttleInput{ 0.0f }; ///< 백엔드가 쓰고 있는 운전 입력(−1..1, 램프 · 소리가 읽는다)
+        float32        _steerInput{ 0.0f };    ///< −1..1, 오른쪽이 +
+        float32        _brakeInput{ 0.0f };    ///< 0..1
+    };
+
+    /** @struct VehicleDriveModifier @brief 부위 손상이 주행 성능에 먹이는 값입니다. 바퀴 차 · 키네마틱 차가 운전 입력에 먹입니다. */
+    struct VehicleDriveModifier
+    {
+        float32 _throttleScale{ 1.0f };
+        float32 _steerScale{ 1.0f };
+        float32 _steerBias{ 0.0f }; ///< 손상 쪽으로 쏠리는 조향(오른쪽 +)
+
+        /** @brief 운전 입력에 먹입니다. 진행 방향 반대로 당기는 입력(브레이크)은 줄이지 않는다. */
+        void apply( float32& inoutThrottle, float32& inoutSteer, float32 forwardSpeed ) const
+        {
+            if ( inoutThrottle * forwardSpeed >= 0.0f )
+                inoutThrottle *= _throttleScale;
+            inoutSteer = MathUtil::clamp( inoutSteer * _steerScale + _steerBias, -1.0f, 1.0f );
+        }
     };
 } // namespace sw
 

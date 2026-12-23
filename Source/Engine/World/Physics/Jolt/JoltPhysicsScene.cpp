@@ -469,7 +469,7 @@ namespace sw
         , _characterMoveDeltaTime{ 0.0f }
         , _characterMoveChunkCount{ 0 }
         , _characterMoveSequence{ 0 }
-        , _vehicles{ _system }
+        , _vehicles{ _system, _mapSurfaceVelocity }
         , _softBodies{ _system, _tempAllocator }
         , _shapes{}
         , _listBodyIDEntry{}
