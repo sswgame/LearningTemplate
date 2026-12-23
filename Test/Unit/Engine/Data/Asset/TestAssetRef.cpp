@@ -209,6 +209,7 @@ SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
     AssetRefSample first;
     AssetRefSample second;
     SW_EXPECT_TRUE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
+    SW_EXPECT_TRUE( list.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) ); // 빈 시퀀스 — 원소 처리기는 뒤에서 원소가 생긴 뒤에 고른다
 
     // 색인을 걸기 전에 넣은 경로는 GUID 없이 남는다.
     first._reference  = "common/data/g.reftarget.xml";
