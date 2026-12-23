@@ -364,6 +364,23 @@ class SourceLineScanTest(unittest.TestCase):
                     self.assertEqual(found == "ON", name in matches[rule], f"{rule} {name}")
             self.assertEqual(matches["REFLECTION_MACRO_LINE_PATTERN"], ["Source/A.h", "Source/B.cpp"])
 
+            # 표를 올린 구성: 뿌리 아래는 표를 따르고, 이름에 `Source` 가 든 뿌리 밖 경로는 직접 읽는다.
+            outside = root / "ThirdParty/x/Source/D.h"
+            outside.parent.mkdir(parents=True)
+            outside.write_text("REFLECT()\n", encoding="utf-8")
+            table = source_line_matches.make_table_text({"REFLECTION_MACRO_LINE_PATTERN": []}).replace("${CMAKE_SOURCE_DIR}", root.as_posix())
+            (root / "Table.cmake").write_text(table, encoding="utf-8")
+            found = run_cmake_script("\n".join([
+                "cmake_minimum_required(VERSION 3.24)",
+                f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
+                f'include("{(root / "Table.cmake").as_posix()}")',
+                f"set(SW_REFLECTION_MACRO_LINE_PATTERN [==[{source_line_matches.RULES['REFLECTION_MACRO_LINE_PATTERN']}]==])",
+                f'sw_file_has_line(inside "{(root / "Source/A.h").as_posix()}" REFLECTION_MACRO_LINE_PATTERN)',
+                f'sw_file_has_line(outside "{outside.as_posix()}" REFLECTION_MACRO_LINE_PATTERN)',
+                'message(NOTICE "found=[${inside} ${outside}]")',
+            ]) + "\n")["found"]
+            self.assertEqual(found, "OFF ON")
+
             (root / "Test/C.h").write_text("REFLECT()\n", encoding="utf-8")
             (root / "Source/B.cpp").unlink()
             _, matches = source_line_matches.scan(root, cache)

@@ -38,6 +38,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_configure_
 include("${CMAKE_CURRENT_LIST_DIR}/LoadConfigConstants.cmake")
 include("${CMAKE_BINARY_DIR}/intermediate/config/CookContract.cmake")
 include("${CMAKE_BINARY_DIR}/intermediate/config/ProcessExitCodes.cmake")
+include("${CMAKE_BINARY_DIR}/intermediate/config/SourceLineMatches.cmake") # sw_file_has_line 이 보는 표
 
 # ------------------------------------------------------------------------------
 # 3) 게임(`SW_GAME_NAME`, project_constants.py 의 GAME_NAME)의 프리셋(Config/Game/<게임>.json, 팩 루트)과 전용 서버 운영 설정(Config/Server/<게임>.json, ServerConfig)

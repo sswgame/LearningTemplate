@@ -66,7 +66,8 @@ def scan(root: Path, cache: dict[str, list]) -> tuple[dict[str, list], dict[str,
 def make_table_text(matches: Mapping[str, list[str]]) -> str:
     """경로는 `${CMAKE_SOURCE_DIR}` 로 적는다 — 드라이브 글자의 대소문자가 CMake 가 쓰는 경로와 같아야 속성 이름이 맞는다."""
     lines = [make_generated_cmake_banner("source_line_matches", "Source/ · Test/ 의 줄 판정").rstrip("\n"),
-             f'set_property(GLOBAL PROPERTY SW_LINE_SCAN_PATH_REGEX [==[/({"|".join(ROOTS)})/.*\\.({"|".join(suffix[1:] for suffix in SUFFIXES)})$]==])']
+             f'set_property(GLOBAL PROPERTY SW_LINE_SCAN_SUFFIX_REGEX [==[\\.({"|".join(suffix[1:] for suffix in SUFFIXES)})$]==])',
+             f'set_property(GLOBAL PROPERTY SW_LINE_SCAN_ROOTS {" ".join(f"${{CMAKE_SOURCE_DIR}}/{folder}/" for folder in ROOTS)})']
     lines += [f'set_property(GLOBAL PROPERTY "SW_LINE_MATCH:{name}:${{CMAKE_SOURCE_DIR}}/{relative}" ON)' for name, list_path in matches.items() for relative in list_path]
     return "\n".join(lines) + "\n"
 
