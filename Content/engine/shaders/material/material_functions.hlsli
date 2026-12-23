@@ -75,6 +75,14 @@ struct MaterialPattern
     float  _edgeDistance; ///< 칸 가장자리까지의 거리(무늬 단위) — 홈의 둥근 어깨(높이)
 };
 
+/** @brief 흐름 맵의 두 위상(Valve 2010). 흘려 미는 거리가 위상에 비례해 시간이 쌓여도 한 주기를 넘지 않는다. */
+struct MaterialFlowPhase
+{
+    float _phaseA; ///< 첫 표본의 위상(0..1)
+    float _phaseB; ///< 둘째 표본의 위상 — A 에서 반 주기 어긋난다
+    float _blend;  ///< 둘째 표본의 섞는 비율(위상이 되감기는 표본은 0)
+};
+
 /** @brief 머티리얼 함수 묶음(전부 static). 선언은 여기, 정의는 아래(FXC 는 이름공간이 없다 — NamingCpp.md HLSL 절). */
 struct SurfaceFunction
 {
@@ -135,9 +143,10 @@ struct SurfaceFunction
     static float computeBrushedRoughness( float roughness, float2 uv, float anisotropy, float frequency );
 
     // 장치
-    static float  computeFresnel( float3 normal, float3 toView, float power );
-    static float  computeScanlines( float3 position, float density, float speed, float time );
-    static float4 sampleFlow( uint textureIndex, float2 uv, float2 flow, float time );
+    static float             computeFresnel( float3 normal, float3 toView, float power );
+    static float             computeScanlines( float3 position, float density, float speed, float time );
+    static float4            sampleFlow( uint textureIndex, float2 uv, float2 flow, float time );
+    static MaterialFlowPhase computeFlowPhases( float cycles );
 
     // 시차 · 디테일(변위가 없는 GL · 웹 · 모바일의 깊이감)
     static float2 computeParallaxOcclusionUV( uint heightMap, float2 uv, float2 uvDx, float2 uvDy, float3 tangentView, float heightRatio, float referencePlane,
@@ -701,12 +710,20 @@ static float SurfaceFunction::computeScanlines( float3 position, float density, 
  */
 static float4 SurfaceFunction::sampleFlow( uint textureIndex, float2 uv, float2 flow, float time )
 {
-    const float  phaseA  = frac( time );
-    const float  phaseB  = frac( time + 0.5f );
-    const float4 sampleA = MaterialTexture::sampleIndex( textureIndex, uv - flow * phaseA );
-    const float4 sampleB = MaterialTexture::sampleIndex( textureIndex, uv - flow * phaseB + 0.5f );
-    const float  blend   = abs( phaseA * 2.0f - 1.0f );
-    return lerp( sampleA, sampleB, blend );
+    const MaterialFlowPhase phase   = SurfaceFunction::computeFlowPhases( time );
+    const float4            sampleA = MaterialTexture::sampleIndex( textureIndex, uv - flow * phase._phaseA );
+    const float4            sampleB = MaterialTexture::sampleIndex( textureIndex, uv - flow * phase._phaseB + 0.5f );
+    return lerp( sampleA, sampleB, phase._blend );
+}
+
+/** @brief 주기 수 @p cycles(시간 ÷ 주기)의 흐름 두 위상. */
+static MaterialFlowPhase SurfaceFunction::computeFlowPhases( float cycles )
+{
+    MaterialFlowPhase phase;
+    phase._phaseA = frac( cycles );
+    phase._phaseB = frac( cycles + 0.5f );
+    phase._blend  = abs( phase._phaseA * 2.0f - 1.0f );
+    return phase;
 }
 
 // ------------------------------------------------------------------------------
