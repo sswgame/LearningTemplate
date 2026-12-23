@@ -111,8 +111,14 @@ namespace sw
         }
         if ( plan._pTextEqual != nullptr )
             return ( *plan._pTextEqual )( a.get(), b.get() );
-        vector<uint8>        bytesA;
-        vector<uint8>        bytesB;
+        vector<uint8> bytesA;
+        vector<uint8> bytesB;
+        if ( plan._pBinaryWriter != nullptr ) // 고른 처리기를 바로 부른다(`serializeValueBinary` 가 이 처리기로 쓰는 바이트와 같다)
+        {
+            ( *plan._pBinaryWriter )( a.get(), bytesA );
+            ( *plan._pBinaryWriter )( b.get(), bytesB );
+            return bytesA == bytesB;
+        }
         const hashed_string& typeName = plan._codecs._typeName;
         // 바이트로 옮기지 못한 값은 같은지 알 수 없다. 같다고 하면 바뀐 값을 놓치므로 다르다고 본다.
         return ValueSerializer::serializeValueBinary( a, typeName, bytesA, _context, plan._pBinding ) &&

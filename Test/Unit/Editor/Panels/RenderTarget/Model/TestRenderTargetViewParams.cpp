@@ -4,6 +4,7 @@
 
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
+#include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -124,6 +125,31 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
     vector<uint8> shortByte( 4 );
     SW_EXPECT_FALSE( histogram.build( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 0u, histogram._countedCount );
+}
+
+/**
+ * @brief [RenderTargetViewSettingsTest] 한 번 고른 픽셀 읽개는 `readPixel` 과 같은 값을 읽고, 좌표 · 바이트 · 형식이 벗어나면 읽지 않는다
+ */
+SW_TEST_CASE( RenderTargetViewSettingsTest, TexelReaderReadsLikeReadPixel )
+{
+    const float32     arrPixel[8]{ 0.25f, 0.5f, 0.75f, 1.0f, 2.0f, 3.0f, 4.0f, 1.0f };
+    vector<uint8>     byte;
+    RHITextureMipSpan layout{};
+    makeRow( arrPixel, 2, byte, layout );
+
+    const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false );
+    float4                                  read{};
+    float4                                  expected{};
+    SW_REQUIRE_TRUE( reader.read( 1, 0, read ) );
+    SW_REQUIRE_TRUE( RenderTargetReadback::readPixel( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, 1, 0, expected ) );
+    SW_EXPECT_EQUAL( expected._x, read._x );
+    SW_EXPECT_EQUAL( expected._z, read._z );
+    SW_EXPECT_FALSE( reader.read( 2, 0, read ) );
+    SW_EXPECT_FALSE( reader.read( 0, 1, read ) );
+
+    const vector<uint8> shortByte( 16 ); // 첫 픽셀만 든다
+    SW_EXPECT_FALSE( RenderTargetReadback::makeTexelReader( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false ).read( 1, 0, read ) );
+    SW_EXPECT_FALSE( RenderTargetReadback::makeTexelReader( byte, layout, RHIFormat::BC7_UNORM, false ).read( 0, 0, read ) );
 }
 
 /**

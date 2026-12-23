@@ -204,14 +204,13 @@ SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
     const PropertyValueComparer reference( XTestUtil::getReference(), context );
     const PropertyValueComparer list( *pList, context );
 
-    const AssetGUID              guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e1" );
-    const test::ScopedAssetIndex scope{ XTestUtil::makeOne( guid, "common/data/g.reftarget.xml" ) };
-    const hashed_string          typeName( AssetRefBase::kTypeName );
+    const hashed_string typeName( AssetRefBase::kTypeName );
 
     AssetRefSample first;
     AssetRefSample second;
     SW_EXPECT_TRUE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
 
+    // 색인을 걸기 전에 넣은 경로는 GUID 없이 남는다.
     first._reference  = "common/data/g.reftarget.xml";
     second._reference = "common/data/g.reftarget.xml";
     first._listReference.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
@@ -220,7 +219,11 @@ SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
     SW_EXPECT_TRUE( list.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
 
     // 같은 경로라도 GUID 참조와 경로 참조는 저장 글이 달라 다른 값이다.
+    const AssetGUID              guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e1" );
+    const test::ScopedAssetIndex scope{ XTestUtil::makeOne( guid, "common/data/g.reftarget.xml" ) };
     SW_REQUIRE_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &second._reference }, typeName, "guid:0000000000000000000000000000a5e1", context ) );
+    SW_EXPECT_TRUE( ValueSerializer::formatValueText( ValueAddress{ &first._reference }, typeName, context ) !=
+                    ValueSerializer::formatValueText( ValueAddress{ &second._reference }, typeName, context ) );
     SW_EXPECT_FALSE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
 
     second._listReference[0] = "common/data/c.reftarget.xml";
