@@ -56,6 +56,13 @@ namespace sw
             /** @brief 판 상태의 지금 날씨가 비인지입니다. 날씨가 없는 판이면 false 다(시작이 카탈로그를 요구하므로 없을 수 없다). */
             static bool isRaining( const GameStateComponent& state ) { return state.getWeather().computeValue( getWetnessValueName() ) >= kRainingWetness; }
 
+            /** @brief 농부의 기력은 욕구 수치 하나다(`NeedSet`). */
+            static const hashed_string& getStaminaName()
+            {
+                static const hashed_string name( "stamina" );
+                return name;
+            }
+
             /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
             static constexpr auto kArrButtonName = makeKeyedEnumTable<FarmButton, const utf8*>( {
                 {       FarmButton::Tool1,                "Farm.Tool1"},
@@ -88,7 +95,7 @@ namespace sw
         , _shippingBinPosition{}
         , _shopPosition{}
         , _autoPlay{}
-        , _stamina{ _maxStamina }
+        , _staminaCatalog{}
         , _lastLoggedHour{ -1 }
         , _hourOfDay{ _stateSettings._clock._startHour }
         , _lastUsedTool{ FarmTool::Hoe }
@@ -164,10 +171,22 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        ++_fieldRevision;                                                 // 밭 전체가 바뀌었다
-        applyCropCatalog();                                               // 작물 카탈로그가 다시 읽혀 왕복했으면 가방 · 씨앗 목록도 새 판이다
-        _stamina           = MathUtil::clamp( _stamina, 0, _maxStamina ); // 칸 사이 맞춤 — 최대는 설정이다
+        ++_fieldRevision;   // 밭 전체가 바뀌었다
+        applyCropCatalog(); // 작물 카탈로그가 다시 읽혀 왕복했으면 가방 · 씨앗 목록도 새 판이다
+        const hashed_string& stamina = FarmGameModeComponentInternal::getStaminaName();
+        _needs.setValue( _staminaCatalog, stamina, _needs.getValue( stamina ) ); // 칸 사이 맞춤 — 최대는 설정이다
+        if ( _needs.isMatching( _staminaCatalog ) == false )
+        {
+            SW_LOG_ERROR_ID( "FarmGameMode.StateStaminaMismatch", "[Farm] 저장된 기력 값이 표와 맞지 않는다" );
+            io.fail();
+            return;
+        }
         _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
+    }
+
+    int32 FarmGameModeComponent::getStamina() const
+    {
+        return static_cast<int32>( MathUtil::round( _needs.getValue( FarmGameModeComponentInternal::getStaminaName() ) ) );
     }
 
     void FarmGameModeComponent::onStateRestored( bool /*bRestored*/ )
@@ -266,8 +285,14 @@ namespace sw
         _hourOfDay      = pState->getClock().getHour();
         _playerPosition = _playerStart;
         _facing         = float3{ 0.0f, 0.0f, 1.0f };
-        _stamina        = _maxStamina;
-        _tool           = FarmTool::Hoe;
+        NeedDef stamina{};
+        stamina._id  = FarmGameModeComponentInternal::getStaminaName();
+        stamina._max = static_cast<float32>( _maxStamina );
+        _staminaCatalog.clear();
+        if ( _staminaCatalog.addNeed( stamina ) == false )
+            return false; // 까닭은 표가 남겼다
+        _needs.reset( _staminaCatalog );
+        _tool = FarmTool::Hoe;
         return true;
     }
 
@@ -388,7 +413,7 @@ namespace sw
         if ( findTargetTile( x, y ) == false )
             return;
         const int32 cost = getToolStaminaCost( _tool );
-        if ( _stamina < cost )
+        if ( getStamina() < cost )
         {
             SW_LOG_INFO_ID( "FarmGameMode.TooTiredPressZ", "[Farm] too tired - press Z to sleep" );
             return;
@@ -442,7 +467,7 @@ namespace sw
         }
         if ( result == FarmActionResult::Done )
         {
-            _stamina -= cost;
+            (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
             _lastUsedTool = _tool;
             ++_toolUseCount;
             ++_fieldRevision;
@@ -532,7 +557,7 @@ namespace sw
         _bRaining           = bRaining ? SW_TRUE : SW_FALSE;
         requireField().advanceDay( clock.getSeasonName(), bRaining );
         ++_fieldRevision;
-        _stamina        = bPassedOut ? _maxStamina / 2 : _maxStamina;
+        _needs.setValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( bPassedOut ? _maxStamina / 2 : _maxStamina ) );
         _playerPosition = _playerStart;
         _facing         = float3{ 0.0f, 0.0f, 1.0f };
         SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason() + 1,
@@ -574,7 +599,7 @@ namespace sw
         _lastLoggedHour      = hour;
         const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         SW_LOG_INFO_ID( "FarmGameMode.YGoldGStamina", "[Farm] %# %# Y%# %#:%# · gold %#G · stamina %#/%# · tool %# · seed %# x%# · crops %# (ready %#)", clock.getSeasonName().c_str(),
-                        clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _shipment.getCurrency() ), _stamina, _maxStamina,
+                        clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _shipment.getCurrency() ), getStamina(), _maxStamina,
                         getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->requireInventory().getItemCount( getSelectedSeed() ),
                         requireField().getCropCount(), requireField().getReadyCount() );
     }

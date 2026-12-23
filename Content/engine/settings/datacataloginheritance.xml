@@ -294,6 +294,18 @@
 			<Field name="Modifier" key="field"/>
 		</Entry>
 	</Catalog>
+	<Catalog root="NeedCatalog">
+		<Entry name="Need" key="id">
+			<Field name="Stage" key="id">
+				<Field name="Modifier" key="name"/>
+				<Field name="Drift" key="need"/>
+			</Field>
+			<Field name="Stress" key="input"/>
+		</Entry>
+		<Entry name="Action" key="id">
+			<Field name="Change" key="need"/>
+		</Entry>
+	</Catalog>
 	<Catalog root="UIStyleSheet">
 		<Entry name="Variable" key="_name"/>
 		<Entry name="TypeVariation" key="_name"/>
