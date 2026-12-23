@@ -2,7 +2,7 @@ vcpkg_download_distfile(ARCHIVE
     URLS "https://ftp.postgresql.org/pub/source/v${VERSION}/postgresql-${VERSION}.tar.bz2"
          "https://www.mirrorservice.org/sites/ftp.postgresql.org/source/v${VERSION}/postgresql-${VERSION}.tar.bz2"
     FILENAME "postgresql-${VERSION}.tar.bz2"
-    SHA512 01222962db225e240f95da5857f591c023a4ae58c3080444bc5565f48de3bb7c7f89273ffd02ba829349891c103e031ca96fb147be0f3c3f8d1fdf67f6ada750
+    SHA512 6327dfd7940a6ba3c9954358fbd1547ca3162b45b3040a5b0b6f4aa0e9e3212f3e7700f5aa31eeadee57e51ed57f2ebb68ae06b71331c0dd3d784130055fc94b
 )
 
 vcpkg_extract_source_archive(
@@ -14,7 +14,6 @@ vcpkg_extract_source_archive(
         libintl.diff
         zic.diff
         windows/macro-def.patch
-        windows/spin_delay.patch
         windows/getopt.patch
         windows/pthread-symbols.patch
         windows/postgresql-14.0-use-mingw-setjmp-on-ucrt.patch
