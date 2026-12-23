@@ -121,7 +121,9 @@ namespace sw
         const bool            bBlocked = _pCustody == nullptr || bNoBag;
         if ( bMissing || bBlocked )
             return false;
-        const bool bJailed = _pCustody->imprison( pPlayer->getHandle().value() ) && pCell->confine( *pPlayer );
+        const uint64 playerID  = pPlayer->getHandle().value();
+        const bool   bArrested = _pCustody->findStage( playerID ) == CustodyStage::Arrested;
+        const bool   bJailed   = bArrested && pCell->confine( *pPlayer ) && _pCustody->imprison( playerID ); // 감옥에 못 넣으면 압송 중으로 남는다
         if ( bJailed )
             CustodyState::transferBelongings( *pBag, *pLocker );
         _captiveCount = pCell->getCaptiveCount();
@@ -138,8 +140,12 @@ namespace sw
         if ( _pCustody == nullptr || bMissing )
             return false;
         const uint64 captiveID = pCaptive->getHandle().value();
-        const bool   bHeld     = _pCustody->capture( captiveID, _regionID ) && _pCustody->imprison( captiveID ) && pCell->confine( *pCaptive );
-        _captiveCount          = pCell->getCaptiveCount();
+        if ( _pCustody->capture( captiveID, _regionID ) == false ) // 잡는 즉시 형기 없는 수감이다
+            return false;
+        const bool bHeld = pCell->confine( *pCaptive );
+        if ( bHeld == false )
+            _pCustody->release( captiveID );
+        _captiveCount = pCell->getCaptiveCount();
         return bHeld;
     }
 
