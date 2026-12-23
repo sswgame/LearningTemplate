@@ -1442,7 +1442,7 @@ namespace sw
             }
         }
 
-        taskManager.waitStage( stage );
+        taskManager.joinStage( stage, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
         device.setParallelRecording( false );
 
         for ( ParallelPassEntry& entry : listPassEntry )

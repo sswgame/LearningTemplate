@@ -346,7 +346,7 @@ namespace sw
         {
             if ( _pLaunchedTaskManager == nullptr )
                 return;
-            _pLaunchedTaskManager->waitStage( _stage, "PathRequestQueue" );
+            _pLaunchedTaskManager->joinStage( _stage, "PathRequestQueue" );
             _pLaunchedTaskManager = nullptr;
         }
 

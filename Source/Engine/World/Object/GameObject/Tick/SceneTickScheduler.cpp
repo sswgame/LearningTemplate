@@ -314,7 +314,7 @@ namespace sw
 
         if ( bAsyncTask )
         {
-            engine::getSubsystem<TaskSubsystem>().waitStage( taskStage, "SceneTickScheduler" );
+            engine::getSubsystem<TaskSubsystem>().joinStage( taskStage, "SceneTickScheduler" );
         }
         else if ( taskCount > 0 )
         {
@@ -403,7 +403,7 @@ namespace sw
         {
             handle.submit();
         }
-        taskManager.waitStage( taskStage, "SceneTickScheduler" );
+        taskManager.joinStage( taskStage, "SceneTickScheduler" );
     }
 
     void SceneTickScheduler::applyStageTransforms()
