@@ -146,6 +146,11 @@ namespace sw
     {
     }
 
+    bool FramePassRecorder::isMeshInputPending( const RenderGraph& frameGraph )
+    {
+        return frameGraph.isPendingResource( VFXGPUSimulation::getInstanceBufferUAV()._name ) || frameGraph.isPendingResource( FrameResource::deformVertices() );
+    }
+
     void FramePassRecorder::ensureResources()
     {
         // 셰이더 메시지 링은 PSO 보다 먼저 만든다 — 메시지 변형 PSO 는 이 버퍼 없이는 돌릴 수 없으므로 만들지 못하면 멈춘다(폴백 없음).

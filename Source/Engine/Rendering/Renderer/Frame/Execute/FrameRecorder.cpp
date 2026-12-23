@@ -1263,10 +1263,7 @@ namespace sw
                   frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get(), RenderGraphFinalJoin::Deferred );
             // 여기 뒤의 그래프 밖 그리기 · 뷰의 메시 패스가 선언 없이 읽는 것을 컴퓨트가 쓰고 있으면 여기서 조인한다: 인스턴스 · 변형 정점(메시 드로우),
             // 입자 빛을 쓰는 프레임의 라이트 버퍼(그림자 · 비 가림 맵). 라이트 버퍼를 읽기만 하는 묶음(라이트 그리드)은 겹쳐 돈다.
-            static const hashed_string kInstanceBuffer{ "InstanceBuffer" };
-            static const hashed_string kDeformVertices{ "DeformVertices" };
-            const bool                 bMeshInputPending = frameGraph.isPendingResource( kInstanceBuffer ) || frameGraph.isPendingResource( kDeformVertices );
-            if ( bMeshInputPending || _state._particleRenderer.getGPUSimulation().writesParticleLights() )
+            if ( FramePassRecorder::isMeshInputPending( frameGraph ) || _state._particleRenderer.getGPUSimulation().writesParticleLights() )
                 frameGraph.joinPendingAsync( _pCmd );
         }
         else if ( frameGraph.getNodeCount() > 0 )

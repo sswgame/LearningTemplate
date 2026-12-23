@@ -6,7 +6,7 @@
 	  · 입자가 인스턴스 칸(메시 입자)과 라이트 버퍼 GPU 구간(입자 라이트)을 쓰므로 애니메이션 · 라이트 그리드보다 앞이다.
 	선언하지 않은 종류는 PSO 도 없고 돌지 않는다. 셰이더는 패스 종류의 표가 정한다(셰이더 칸은 비워 둔다 — 검증).
 	`_queue="AsyncCompute"` 는 비동기 컴퓨트 큐 후보다(입자 · 라이트 그리드 · 프로브). DX12 · 큐가 둘인 Vulkan 장치는 컴퓨트 큐에서 그래픽스와 겹쳐 돌고,
-	DX11 · GL · WebGPU 는 그래픽스 큐에서 같은 순서로 돈다(능력 `_bAsyncCompute`). 끄고 켠 비교는 `-gv_asyncCompute=0`. 이득이 없으면 이 속성 한 줄을 지운다.
+	DX11 · GL · WebGPU 는 그래픽스 큐에서 같은 순서로 돈다(능력 `_bAsyncCompute`). 끄고 켠 비교는 `-gv_asyncCompute=0`. 켜서 느려지면 속성을 지우지 않고 원인을 고친다.
 -->
 <RenderFeatureDesc _name="FrameComputePass">
 	<_listResource>

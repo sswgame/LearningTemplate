@@ -28,6 +28,7 @@
 
 namespace sw
 {
+    class RenderGraph;
     class RenderGraphImportedResourceTable;
     struct RenderGraphPassContext;
     class FramePSOManager;
@@ -109,6 +110,8 @@ namespace sw
         bool hasLatePhaseRun() const { return _bLatePhaseRan != 0; }
         /** @brief 이번 프레임에 컬링 컴퓨트가 실제로 돌았는지입니다 — 드로우가 가시 목록을 바인딩할지 정한다(돌지 않았는데 묶으면 갱신되지 않은 목록을 읽는다). */
         bool isGPUCullingActive() const { return _bGPUCullingActive != 0; }
+        /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)를 @p frameGraph 의 비동기 묶음이 아직 쓰고 있는지입니다 — 그러면 드로우 전에 조인한다. */
+        [[nodiscard]] static bool isMeshInputPending( const RenderGraph& frameGraph );
         /** @brief 주 시점 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다. 어느 스레드에서 불러도 됩니다. */
         shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _occlusion.getSnapshot(); }
 
