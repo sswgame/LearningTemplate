@@ -1,6 +1,7 @@
 // SceneSubsystemAccessTest — 씬 서브시스템 등록 줄의 갱신 접근 선언을 매니저가 다른 서비스의 넘긴 일(창)과 견주는지 본다.
 #include "pch.h"
 
+#include "Engine/Base/FrameJob.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -31,6 +32,10 @@ namespace
         explicit AccessProbeJobSubsystem( GameObjectManager& manager ) { (void)manager; }
         SW_SUBSYSTEM_NAME( "AccessProbeJobSubsystem" );
         void        onSceneCleared() override {}
+        FrameJob*   findFrameJob() override { return &_job; }
+
+    private:
+        FrameJob _job{ "AccessProbeJob" };
     };
 
     /** @brief 테스트 동안만 등록 줄을 올립니다. */
@@ -66,6 +71,23 @@ SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
         SW_EXPECT_LOG( "GameObjectManager.ServiceUpdateDuringFrameJob" );
         GameObjectManager manager; // 일이 쓰는 것을 창 안에서 읽는다
     }
+}
+
+/**
+ * @brief [SceneSubsystemAccessTest] 셀 배치를 등록하는 폴리지 따라가기는 구조를 쓴다고 선언하고, 구조를 읽는 프레임 일(`FlushEnd`)보다 앞 단계에서 돈다
+ * @details 변이: `FlushEnd` 에 읽기 전용으로 되돌리면 두 단언이 진다.
+ */
+SW_TEST_CASE( SceneSubsystemAccessTest, FoliageFollowerWritesStructureBeforeTheFrameJobs )
+{
+    const SceneSubsystemRegistration* pFound = nullptr;
+    for ( const SceneSubsystemRegistration* pRegistration : SceneSubsystemRegistry::getAll() )
+    {
+        if ( string_view{ pRegistration->_pName } == "FoliageTerrainFollowerSubsystem" )
+            pFound = pRegistration;
+    }
+    SW_REQUIRE_NOT_NULL( pFound );
+    SW_EXPECT_TRUE( pFound->_frameStep == SceneFrameStep::ApplyPostPhysics );
+    SW_EXPECT_TRUE( pFound->_updateAccess._writes.contains( SceneDataKind::Structure ) );
 }
 
 SW_TEST_FILE_END()

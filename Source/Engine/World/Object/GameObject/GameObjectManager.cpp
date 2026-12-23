@@ -20,6 +20,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/FrameJob.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/SceneIterationKey.h"
@@ -298,6 +299,18 @@ namespace sw
             listCreated.push_back( SceneSubsystemEntry{ pRegistration, &service, updateScopeID, completeScopeID } );
         }
         SubsystemCollection& collection = _pState->_sceneScope;
+        // 한 단계 안에서는 프레임 일을 넘기는 서비스가 먼저 돈다 — 일이 같은 단계의 뒤 서비스와 겹친다. 의존은 "일 없는 쪽 → 일 있는 쪽" 뿐이라 접근 선언이 무엇이든 순환이 생기지 않는다
+        // (일을 넘기는 서비스가 같은 단계의 일 없는 서비스에 기대면 순환 오류다). 뒤 서비스가 일의 데이터를 고치면 `validateSceneSubsystemJobs` 가 알린다.
+        for ( const SceneSubsystemEntry& job : listCreated )
+        {
+            if ( job._pRegistration->hasFrameJob() == false )
+                continue;
+            for ( const SceneSubsystemEntry& plain : listCreated )
+            {
+                if ( plain._pRegistration->hasFrameJob() == false && plain._pRegistration->_frameStep == job._pRegistration->_frameStep )
+                    collection.addDependency( *plain._pService, *job._pService );
+            }
+        }
         if ( collection.initializeAll( SubsystemHostMask::All ) == false )
             SW_LOG_ERROR_ID( "GameObjectManager.SceneSubsystemsFailedStart", "Scene subsystems failed to start: %#", collection.getError().c_str() );
         // 갱신도 초기화 순서다 — 같은 단계의 서비스가 서로 기대면 의존으로 적는다.
@@ -332,6 +345,8 @@ namespace sw
             if ( registration.hasFrameJob() == false )
                 continue;
             const utf8* pName = _pState->_listSceneSubsystem[serviceIndex]._pService->getSubsystemName();
+            if ( _pState->_listSceneSubsystem[serviceIndex]._pService->findFrameJob() == nullptr )
+                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobMissing", "Scene service '%#' is registered with a frame job but findFrameJob() returns none - the manager cannot wait for it", pName );
             if ( registration._completeStep <= registration._frameStep )
             {
                 SW_LOG_ERROR_ID( "GameObjectManager.FrameJobCompleteStep", "Scene service '%#' completes its frame job at step %# which is not after its update step %# - the job would be waited a frame late",
@@ -380,6 +395,7 @@ namespace sw
 
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName )
     {
+        waitSceneSubsystemJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
@@ -730,6 +746,7 @@ namespace sw
 
     void GameObjectManager::clear()
     {
+        waitSceneSubsystemJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
         // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
         _pState->_frameSystems.clear();
         // 저장소가 오브젝트를 지우기 전에 미룬 일 · 루트 목록을 버린다 — 지울 오브젝트를 가리킨다.
@@ -1072,8 +1089,29 @@ namespace sw
         }
     }
 
+    void GameObjectManager::waitSceneSubsystemJobs()
+    {
+        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
+        {
+            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
+                pJob->wait();
+        }
+    }
+
     void GameObjectManager::completeSceneSubsystemJobs( SceneFrameStep step )
     {
+        // 이 단계에서 마치는 일을 모두 기다린 뒤 결과를 쓴다 — 한 서비스의 쓰기(씬)가 아직 도는 다른 일의 읽기와 겹치지 않는다.
+        for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
+        {
+            if ( entry._pRegistration->_completeStep != step )
+                continue;
+            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
+            {
+                const ScopedFrameProfile serviceScope{ entry._completeScopeID }; // 서비스 구간은 기다림까지 센다
+                SW_PROFILE_SCOPE( "GT.Scene.serviceJob.wait" );
+                pJob->wait();
+            }
+        }
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
             if ( entry._pRegistration->_completeStep != step )

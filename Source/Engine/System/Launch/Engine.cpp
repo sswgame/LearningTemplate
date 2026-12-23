@@ -607,6 +607,9 @@ namespace sw
             // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
             _pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
         }
+        // 패킷 빌더가 캔버스 앞에서 이미 합류한다. 렌더러가 없거나 패킷을 내지 않은 프레임도 UI 그리기를 프레임 밖으로 넘기지 않는다.
+        if ( _pEngineUI != nullptr )
+            _pEngineUI->completeFrame();
     }
 
     void Engine::update( GameSeconds deltaTime, SceneTick sceneTick )

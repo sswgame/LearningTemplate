@@ -47,7 +47,7 @@ namespace sw
     SubsystemInitResult UIOffscreenScreensSubsystem::initializeSubsystem()
     {
         _pUI                = &engine::getSubsystem<UISubsystem>();
-        _updateSubscription = _pUI->onUpdateAfterPaint().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
+        _updateSubscription = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -225,7 +225,7 @@ namespace sw
 
 namespace sw
 {
-    // 화면 스택 밖 화면(에디터 UI 미리보기) — UI 갱신의 그리기 뒤 칸에 건다.
+    // 화면 스택 밖 화면(에디터 UI 미리보기) — UI 갱신의 레이아웃 뒤 칸에 건다.
     SW_ENGINE_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem );
     SW_ENGINE_SUBSYSTEM( UIOffscreenScreensSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

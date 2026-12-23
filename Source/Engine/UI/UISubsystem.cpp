@@ -148,7 +148,7 @@ namespace sw
         , _onUpdateBeforeScreens{}
         , _onUpdateAfterScreens{}
         , _onUpdateBeforeLayout{}
-        , _onUpdateAfterPaint{}
+        , _onUpdateAfterLayout{}
         , _onPointerProcessed{}
         , _actionGlyphs{}
         , _input{ make_unique<UIInputRouter>() }
@@ -214,6 +214,7 @@ namespace sw
 
     void UISubsystem::shutdown()
     {
+        completePaint(); // 그리기가 트리를 읽는 동안 화면을 지우지 않는다
         _listSwitchScreen.clear();
         _input->getFocusManager().clearFocus();
         while ( _screens->getScreens().empty() == false )
@@ -285,6 +286,7 @@ namespace sw
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
         if ( _input->getInputManager() == nullptr )
             return;
+        completePaint(); // 입력은 포커스와 화면 트리를 고친다
         _input->update( deltaSeconds );
         UIInputMode mode = _input->getInputMode();
         if ( _input->pollInputMode( mode ) )
@@ -305,6 +307,13 @@ namespace sw
 
     void UISubsystem::update( const RealSeconds unscaledDeltaTime, const UIViewport& viewport )
     {
+        beginUpdate( unscaledDeltaTime, viewport );
+        completePaint();
+    }
+
+    void UISubsystem::beginUpdate( const RealSeconds unscaledDeltaTime, const UIViewport& viewport )
+    {
+        completePaint(); // 앞 그리기가 읽는 트리를 고치지 않는다(프레임 안에서는 이미 합류했다)
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI }; // 그리기 캐시, 그리기 목록, 텍스트 배치, 글리프 아틀라스가 프레임 안에서 커진다
         _viewport = viewport;
@@ -353,9 +362,19 @@ namespace sw
             }
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
         }
-        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다.
-        _paintState.paintScreens( _screens->getScreens(), *_input, makePaintContext(), _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE );
-        _onUpdateAfterPaint.broadcast( unscaledDeltaTime ); // 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기)
+        // 레이아웃 뒤 칸: 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기). 게임 델리게이트를 부를 수 있고 글리프 캐시 · 스크래치를 함께 써서
+        // 그리기를 띄우기 전에 게임 스레드에서 돈다. 글리프 래스터화 예산은 이 칸이 화면 UI 보다 먼저 쓴다.
+        _onUpdateAfterLayout.broadcast( unscaledDeltaTime );
+        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다. 태스크로 띄워 씬 패킷 짓기와 겹친다. 기다리기는 결과를 읽는 `UICanvasPaintState` 가 한다.
+        // 레이아웃은 여기 남는다 — 가상 목록의 배치가 게임의 줄 만들기 · 묶기 델리게이트를 부른다(`ListViewWidget::arrangeChildren`).
+        // 그동안 게임 스레드의 합류 대기가 메인 스레드 태스크를 돌릴 수 있으나 `TaskThreadAffinity::MainThread` 로 내는 코드는 지금 없다(Core 밖 0 곳). 생기면 화면 트리를 쓰지 않아야 한다.
+        const UIPaintContext context = makePaintContext();
+        _paintState.launchPaint( _screens->getScreens(), *_input, context, _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE );
+    }
+
+    void UISubsystem::completePaint()
+    {
+        _paintState.waitPaint();
     }
 
     UIScreenHandle UISubsystem::openScreen( string_view documentPath )
@@ -368,6 +387,7 @@ namespace sw
         if ( screen == nullptr )
             return kInvalidUIScreenHandle;
         SW_ASSERT( screen->_pUISystem == nullptr );
+        completePaint(); // 그리기가 화면 목록을 돈다
         screen->_pUISystem = this;
         _documents->getThemes().rebuildStyleResolver( *screen );
         screen->_handle   = _screens->allocateHandle();
@@ -433,6 +453,7 @@ namespace sw
 
     UIScreen* UISubsystem::findScreen( UIScreenHandle handle ) const
     {
+        _paintState.waitPaint(); // 받은 쪽이 화면 트리를 고칠 수 있다(닫기도 이 길이다)
         return _screens->find( handle );
     }
 
@@ -444,6 +465,7 @@ namespace sw
 
     const vector<unique_ptr<UIScreen>>& UISubsystem::getScreens() const
     {
+        _paintState.waitPaint();
         return _screens->getScreens();
     }
 
@@ -501,6 +523,7 @@ namespace sw
 
     void UISubsystem::setInputMode( UIInputMode mode )
     {
+        completePaint(); // 그리기가 입력 방식과 포커스를 읽는다
         if ( _input->setInputMode( mode ) == false )
             return;
         UIScreen*  pActive                 = getActiveScreen();
@@ -570,6 +593,7 @@ namespace sw
     void UISubsystem::setUserSettings( UserSettingsSubsystem* pSettings )
     {
         _pUserSettings = pSettings;
+        completePaint();
         UISystemInternal::markRebindAll( _screens->getScreens() );
     }
 
@@ -619,6 +643,7 @@ namespace sw
     {
         if ( boundary != GameInstanceBoundary::Ended )
             return;
+        completePaint();
         // 겹치기 · 로딩 층은 든 쪽(알림 · 자막 · 로딩 화면 · 화면 전환)이 닫는다 — 타이틀 복귀는 지금 로딩 화면을 띄우는 중이다. 이미 닫히는 화면은 층과 무관하게 애니메이션을 끊는다.
         // 위젯 이벤트 안에서도 불리므로 지우지 않고 표시만 한다 — 다음 그리기 앞(`applyPendingCloses`)에 사라진다.
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
@@ -664,6 +689,7 @@ namespace sw
 
     void UISubsystem::destroyScreenAt( uint32 index )
     {
+        completePaint(); // 그리기가 읽는 트리를 지우지 않는다
         unique_ptr<UIScreen> screen = _screens->removeAt( index );
         _input->removeScreen( *screen ); // 포인터와 포커스가 트리를 놓는다(트리가 지워질 때 포커스 매니저에게 알릴 일이 없다)
         screen->_pUISystem = nullptr;
@@ -791,7 +817,7 @@ namespace sw
         // 음성이 낸 줄은 그 음성이 끝날 때까지 남는다 — 오디오가 내려갔으면 모두 끝난 것으로 본다(줄이 영원히 남지 않는다).
         subtitles.refreshVoiceState( bAudioReady ? &pAudio->getEngine() : nullptr );
         subtitles.setGamePaused( frame._bGamePaused );
-        update( frame._unscaledDeltaTime, viewport ); // 애니메이션 · 알림은 정지 메뉴 아래서도 흐른다. 자막은 게임 소리와 같이 선다
+        beginUpdate( frame._unscaledDeltaTime, viewport ); // 애니메이션 · 알림은 정지 메뉴 아래서도 흐른다. 자막은 게임 소리와 같이 선다
     }
 
     Subscription UISubsystem::addLayerHideRequest( UILayerMask layers )

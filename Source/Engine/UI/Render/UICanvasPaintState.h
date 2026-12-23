@@ -51,6 +51,7 @@ namespace sw
 namespace sw
 {
     class UIInputRouter;
+    class FrameJob;
     class UIScreen;
     class WidgetTree;
 
@@ -59,6 +60,8 @@ namespace sw
      * @brief 이번 프레임 그리기 목록(`_canvas`)과 칠하는 중인 목록, 내용 번호, 지난 그리기의 트리 순서 · 숨김 레이어, 레이어마다의 숨김 요청 수를 듭니다.
      * @details 화면 스택 칠하기(`paintScreens`)도 맡는다. "지난 목록을 그대로 쓸 수 있는가" 의 판정 순서(프레임 조건 → 트리마다 `isPaintedTree` →
      *          `UIPaintContext::canReuseOutput`)는 `paintScreens` 본문이 기준이다.
+     *          태스크로 띄운 그리기(`launchPaint`)는 이 클래스가 쥔다. 결과를 읽는 접근자와 태스크가 읽는 값을 고치는 함수는 스스로 기다린다 — 부르는 쪽이 순서를 기억하지 않는다.
+     *          태스크가 읽는 화면 트리 · 입력 라우터는 `UISubsystem` 의 것이라, 그것을 고치는 `UISubsystem` 함수도 먼저 기다린다(`completePaint`).
      */
     class SW_API UICanvasPaintState
     {
@@ -82,6 +85,10 @@ namespace sw
          * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
          */
         void paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
+        /** @brief `paintScreens` 를 태스크로 띄웁니다(작업 풀이 없으면 그 자리에서 칠한다). @p listScreen · @p input 은 기다리기 전까지 살아 있고 고치지 않는다. */
+        void launchPaint( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
+        /** @brief 띄운 그리기를 기다립니다. 띄운 것이 없으면 바로 돌아옵니다. 그리기 태스크 안에서는 부르지 않는다. */
+        void waitPaint() const;
         /**
          * @brief 트리 순회 앞의 재사용 조건입니다. 지난 목록이 트리 출력만으로 이루어졌고 @p bReusableFrame(포커스 테두리 · 화면 막기 없음)이며
          *        숨긴 레이어 · 화면 수 · 대상 크기가 지난 그리기와 같으면 true 입니다.
@@ -103,19 +110,45 @@ namespace sw
          */
         void endPaint( uint32 deferredGlyphCount );
         /** @brief 칠하기 문맥(`UIPaintContext::_pScratch`)으로 넘기는 순회 스크래치입니다. */
-        UIPaintScratch* getPaintScratch() const { return &_paintScratch; }
+        UIPaintScratch* getPaintScratch() const
+        {
+            waitPaint();
+            return &_paintScratch;
+        }
         /** @brief 기동 뒤 자란 스크래치를 놓습니다(종료 누수 보고가 이 상태의 소멸보다 먼저다). */
-        void releasePaintScratch() { _paintScratch = UIPaintScratch{}; }
+        void releasePaintScratch()
+        {
+            waitPaint();
+            _paintScratch = UIPaintScratch{};
+        }
 
-        const CanvasDrawList& getCanvas() const { return _canvas.getCanvas(); }
+        const CanvasDrawList& getCanvas() const
+        {
+            waitPaint();
+            return _canvas.getCanvas();
+        }
         /** @brief 이번 프레임의 그리기 목록을 불변 공유 값으로 줍니다(패킷이 베끼지 않고 싣는다). 내용이 그대로면 같은 포인터입니다. */
-        const shared_ptr<const CanvasDrawList>& getSharedCanvas() const { return _canvas.getSharedCanvas(); }
-        uint64                                  getCanvasRevision() const { return _canvas.getRevision(); }
-        uint32                                  getDeferredGlyphCount() const { return _deferredGlyphCount; }
+        const shared_ptr<const CanvasDrawList>& getSharedCanvas() const
+        {
+            waitPaint();
+            return _canvas.getSharedCanvas();
+        }
+        uint64 getCanvasRevision() const
+        {
+            waitPaint();
+            return _canvas.getRevision();
+        }
+        uint32 getDeferredGlyphCount() const
+        {
+            waitPaint();
+            return _deferredGlyphCount;
+        }
 
     private:
         /** @brief 레이어마다의 숨김 요청 수에서 `_hiddenLayers` 를 다시 만듭니다. */
         void rebuildHiddenLayers();
+        /** @brief 띄운 그리기의 본문입니다(`launchPaint` 가 담은 값으로 `paintScreens`). */
+        void runPaintJob();
 
     private:
         UICanvasOutput            _canvas;                           ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)
@@ -126,5 +159,12 @@ namespace sw
         UILayerMask               _hiddenLayers;                     ///< 숨김 요청이 하나라도 걸린 레이어입니다(`_arrLayerHideCount` 에서 만든 값).
         UILayerMask               _paintedHiddenLayers;              ///< 지난 그리기가 따른 `_hiddenLayers` 입니다(달라지면 목록을 다시 만든다).
         uint8                     _bLastCanvasReusable;              ///< 지난 그리기 목록이 트리 출력만으로 이루어졌다(포커스 테두리 · 숨김 없음).
+        uint8                     _bJobSuppressed;                   ///< 띄운 그리기가 화면을 비울지
+
+        const vector<unique_ptr<UIScreen>>* _pJobListScreen; ///< 띄운 그리기가 칠할 화면(빌린 것)
+        const UIInputRouter*                _pJobInput;      ///< 띄운 그리기가 읽는 포커스(빌린 것)
+        UIPaintContext                      _jobContext;     ///< 띄운 그리기가 읽는 문맥
+        float2                              _jobPhysicalSize;
+        unique_ptr<FrameJob>                _paintJob; ///< 띄운 그리기. 읽는 멤버보다 뒤에 둔다(먼저 소멸하며 기다린다)
     };
 } // namespace sw

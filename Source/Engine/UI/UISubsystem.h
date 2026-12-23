@@ -86,7 +86,7 @@ namespace sw
      *          소유한 부품: 화면 목록과 핸들 번호 `UIScreenStack`, 문서로 화면을 짓고 다시 읽기 · 테마 알림에 화면을 다시 맞추는 `UIScreenDocuments`(`getScreenDocuments`).
      *          따로 선 서브시스템(값 멤버가 아니다, `engine::getSubsystem<T>()`): 이 시스템이 의존하는 것: 클립보드 `UIClipboardSubsystem` · 전역 명령 표 `UIGlobalCommandRegistrySubsystem` ·
      *          바인딩 변환기 `UIBindingConverterRegistrySubsystem`, 문서 묶음이 받는 문서 · 스타일 시트 캐시 `UIDocumentCacheSubsystem` · 테마 `UIThemeSubsystem`.
-     *          이 시스템에 의존하고 UI 갱신 칸(`onPointerProcessed` · `onUpdateBeforeScreens` · `onUpdateAfterScreens` · `onUpdateBeforeLayout` · `onUpdateAfterPaint`)에 거는 것 —
+     *          이 시스템에 의존하고 UI 갱신 칸(`onPointerProcessed` · `onUpdateBeforeScreens` · `onUpdateAfterScreens` · `onUpdateBeforeLayout` · `onUpdateAfterLayout`)에 거는 것 —
      *          알림 `UINotificationSubsystem` · 자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem` · 접근성 `UIAccessibilitySubsystem` ·
      *          위젯 컴포넌트(화면 마커 · World 위젯) `UIWidgetComponentSubsystem` · 오프스크린 화면 `UIOffscreenScreensSubsystem`.
      */
@@ -129,9 +129,16 @@ namespace sw
         /**
          * @brief 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리합니다(게임 틱 뒤). @p viewport 는 이번 프레임에 UI 를 그릴 화면입니다.
          * @details 레이아웃은 화면 트리마다 `UILayoutPass::update( 트리, makeLayoutContext() )` 로 돌린다. 화면마다 뷰포트(UI 단위) 전체가 루트 사각형이다.
-         *          포인터 위치는 다음 `processInput` 이 이 뷰포트의 배율로 UI 단위로 바꾼다.
+         *          포인터 위치는 다음 `processInput` 이 이 뷰포트의 배율로 UI 단위로 바꾼다. `beginUpdate` 뒤 `completePaint` 와 같다.
          */
         void update( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
+        /**
+         * @brief 레이아웃까지 처리하고 그리기를 태스크로 띄웁니다(워커가 없으면 그 자리에서 칠한다). 게임 콜백(화면 틱 · 바인딩 · 마커 · `onUpdateAfterLayout`)은 띄우기 전에 부른 스레드에서 돕니다.
+         * @details 그리기가 도는 동안 화면 트리 · 글리프 캐시 · 그리기 목록은 그리기의 것이다. 그동안 도는 일은 씬 패킷 짓기다. 화면 · 그리기 결과를 내주거나 고치는 함수는 스스로 기다린다.
+         */
+        void beginUpdate( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
+        /** @brief 띄운 그리기를 기다립니다. 띄운 것이 없으면 아무 일도 하지 않습니다. 화면 UI 밖에서 글리프 캐시를 쓰기 전에(캔버스 겹치기 · 아틀라스 올리기) 부릅니다. */
+        void completePaint();
 
         // --- 화면 스택 ---------------------------------------------------------------
         /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스). */
@@ -246,10 +253,10 @@ namespace sw
          */
         UIUpdateDelegate& onUpdateBeforeLayout() { return _onUpdateBeforeLayout; }
         /**
-         * @brief 화면 스택을 다 그린 뒤에서 도는 UI 서비스의 칸입니다(오프스크린 화면 `UIOffscreenScreensSubsystem` — 이번 프레임의 레이아웃 · 그리기 컨텍스트로 자기 화면을 그린다).
-         * @details 화면 그리기를 막은 동안(`isOnScreenSuppressed`)에도 불린다 — 스택 밖 화면은 계속 그린다. 언리얼 Slate `OnPostTick` 자리다.
+         * @brief 레이아웃 뒤, 화면 스택 그리기를 띄우기 앞에서 도는 UI 서비스의 칸입니다(위젯 컴포넌트의 앵커 · World 위젯, 오프스크린 화면 `UIOffscreenScreensSubsystem` — 이번 프레임의 레이아웃 · 그리기 컨텍스트로 자기 화면을 그린다).
+         * @details 화면 그리기를 막은 동안(`isOnScreenSuppressed`)에도 불린다 — 스택 밖 화면은 계속 그린다. 여기서 화면을 올리면 이번 프레임에는 배치되지 않는다. 언리얼 Slate `OnPostTick` 자리다.
          */
-        UIUpdateDelegate& onUpdateAfterPaint() { return _onUpdateAfterPaint; }
+        UIUpdateDelegate& onUpdateAfterLayout() { return _onUpdateAfterLayout; }
         /**
          * @brief 입력 처리(`processInput`)에서 화면 위젯의 포인터를 보낸 뒤에 도는 칸입니다(위젯 컴포넌트 서비스 — 화면 위젯 아래가 아닌 마우스 이벤트를 월드 광선으로).
          * @details 이번 프레임의 포인터 이벤트는 `getInputRouter().getFramePointerEvents()` 다. 화면 그리기를 막은 동안(`isOnScreenSuppressed`)에는 포인터를 보내지 않으므로 이 칸도 불리지 않는다.
@@ -288,7 +295,11 @@ namespace sw
          * @details 플레이어 컨트롤러가 의도를 만들 때 `getInputRouter().isActionConsumed( map, action )` 만 확인하면 된다. 입력 방식을 바꾸는 일은 화면 포커스를 함께
          *          옮기므로 `setInputMode` 가 맡는다.
          */
-        UIInputRouter&       getInputRouter() { return *_input; }
+        UIInputRouter& getInputRouter()
+        {
+            _paintState.waitPaint(); // 그리기가 포커스를 읽는다
+            return *_input;
+        }
         const UIInputRouter& getInputRouter() const { return *_input; }
 
         // --- 입력 방식 ---------------------------------------------------------------------
@@ -449,6 +460,7 @@ namespace sw
                     _owner.processInput( unscaledDeltaTime );
             }
             void updateFrame( const EngineUIFrame& frame ) override { _owner.updateFrame( frame ); }
+            void completeFrame() override { _owner.completePaint(); }
             void setOnScreenSuppressed( bool bSuppressed ) override { _owner.setOnScreenSuppressed( bSuppressed ); }
 
         private:
@@ -473,7 +485,7 @@ namespace sw
         UIUpdateDelegate                                               _onUpdateBeforeScreens;       ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
         UIUpdateDelegate                                               _onUpdateAfterScreens;        ///< 화면 틱 뒤의 UI 서비스(알림)
         UIUpdateDelegate                                               _onUpdateBeforeLayout;        ///< 레이아웃 앞의 UI 서비스(화면 마커)
-        UIUpdateDelegate                                               _onUpdateAfterPaint;          ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
+        UIUpdateDelegate                                               _onUpdateAfterLayout;         ///< 레이아웃 뒤 · 그리기 앞의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
         UIUpdateDelegate                                               _onPointerProcessed;          ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
         UIActionGlyphSource                                            _actionGlyphs;                ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
         unique_ptr<UIInputRouter>                                      _input;                       ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다. 생성자가 만들고 소멸까지 바뀌지 않는다.
@@ -485,7 +497,7 @@ namespace sw
         UIViewport                                                     _viewport;
         AssetTagSet                                                    _screenTags;     ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
         float4                                                         _screenTagInput; ///< `_screenTags` 를 가른 뷰포트 값(물리 너비 · UI 크기 · 창 배율). 같으면 태그를 다시 만들지 않는다(`_bScreenTagInputKnown`)
-        UICanvasPaintState                                             _paintState;     ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
+        UICanvasPaintState                                             _paintState;     ///< 그리기 목록과 띄운 그리기, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
         UIScreenHandle                                                 _activeScreen;
         vector<UIScreenHandle>                                         _listTickScratch;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
         vector<SwitchScreen>                                           _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).

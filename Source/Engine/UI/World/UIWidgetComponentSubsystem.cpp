@@ -41,7 +41,7 @@ namespace sw
         , _worldPointer{}
         , _pointerSubscription{}
         , _beforeLayoutSubscription{}
-        , _afterPaintSubscription{}
+        , _afterLayoutSubscription{}
     {
     }
 
@@ -52,13 +52,13 @@ namespace sw
         _pUI                      = &engine::getSubsystem<UISubsystem>();
         _pointerSubscription      = _pUI->onPointerProcessed().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::processWorldPointer, this ) );
         _beforeLayoutSubscription = _pUI->onUpdateBeforeLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateScreenMarkers, this ) );
-        _afterPaintSubscription   = _pUI->onUpdateAfterPaint().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateAfterPaint, this ) );
+        _afterLayoutSubscription  = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateAfterLayout, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
     void UIWidgetComponentSubsystem::shutdownSubsystem()
     {
-        _afterPaintSubscription.reset();
+        _afterLayoutSubscription.reset();
         _beforeLayoutSubscription.reset();
         _pointerSubscription.reset();
         // 위젯 컴포넌트가 이 서비스보다 오래 남을 수 있으므로 등록과 마커를 잊게 한다(그 뒤 소멸자가 이 서비스를 부르지 않게).
@@ -244,7 +244,7 @@ namespace sw
         }
     }
 
-    void UIWidgetComponentSubsystem::updateAfterPaint( [[maybe_unused]] RealSeconds unscaledDeltaTime )
+    void UIWidgetComponentSubsystem::updateAfterLayout( [[maybe_unused]] RealSeconds unscaledDeltaTime )
     {
         // 앵커는 사각형과 따로 프레임마다 낸다(움직인 마커가 그리기 목록 번호를 올리지 않는다). 배율은 그리기와 같은 값이다(`UISubsystem::makePaintContext`).
         const float32 uiScale = _pUI->getViewport()._uiScale;
@@ -264,7 +264,7 @@ namespace sw
 
 namespace sw
 {
-    // 위젯 컴포넌트(화면 마커 · World 위젯) — 포인터 뒤 · 레이아웃 앞 · 그리기 뒤 칸에 건다.
+    // 위젯 컴포넌트(화면 마커 · World 위젯) — 포인터 뒤 · 레이아웃 앞 · 레이아웃 뒤 칸에 건다.
     SW_ENGINE_SUBSYSTEM_SLOT( UIWidgetComponentSubsystem );
     SW_ENGINE_SUBSYSTEM( UIWidgetComponentSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

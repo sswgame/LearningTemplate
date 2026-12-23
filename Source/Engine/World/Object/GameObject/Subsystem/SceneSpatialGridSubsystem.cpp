@@ -6,9 +6,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Task/TaskSubsystem.h"
+#include "Core/Task/TaskHandle.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -31,12 +30,10 @@ namespace sw
         , _listChange{}
         , _pJobLayer{ nullptr }
         , _jobLayerCount{ 0 }
-        , _jobStage{}
         , _nextSequence{ 0 }
         , _appliedChangeCount{}
         , _frontIndex{ 0 }
-        , _bJobLaunched{ SW_FALSE }
-        , _bJobOnWorkers{ SW_FALSE }
+        , _job{ "SceneSpatialGridSubsystem" }
     {
     }
 
@@ -361,20 +358,10 @@ namespace sw
             entry._arrSeenVersion[back] = seenVersion;
         }
         _arrPendingEntry[back].clear();
-        _bJobLaunched = SW_TRUE;
         // 넘긴 일은 이 배열만 본다 — 일이 도는 동안 층 벡터의 구조는 바뀌지 않고(새 층은 `getOrCreateLayer` 가 일을 기다린 뒤 더한다), 일은 층마다 뒤 버퍼 칸만 쓴다.
         _pJobLayer     = _listLayer.data();
         _jobLayerCount = static_cast<uint32>( _listLayer.size() );
-        if ( engine::isEveryEngineSubsystemBound() == false )
-        {
-            rebuildBackBuffer(); // 워커가 없으면(테스트 · 도구) 지금 맞춘다 — 앞뒤를 바꾸는 것은 그래도 `completeFrameJob` 이다
-            return;
-        }
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskHandle     task        = taskManager.emplaceTask( "SceneSpatialGridSubsystem", SW_DELEGATE_METHOD( TaskDelegate, &SceneSpatialGridSubsystem::rebuildBackBuffer, this ) );
-        taskManager.addToStage( _jobStage, task, "SceneSpatialGridSubsystem" );
-        task.submit();
-        _bJobOnWorkers = SW_TRUE;
+        _job.launch( SW_DELEGATE_METHOD( TaskDelegate, &SceneSpatialGridSubsystem::rebuildBackBuffer, this ) );
     }
 
     void SceneSpatialGridSubsystem::collectMovedEntries()
@@ -447,12 +434,8 @@ namespace sw
 
     void SceneSpatialGridSubsystem::waitBackBufferRebuild()
     {
-        if ( _bJobLaunched == SW_FALSE )
+        if ( _job.finish() == false )
             return;
-        if ( _bJobOnWorkers == SW_TRUE )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _jobStage, "SceneSpatialGridSubsystem" );
-        _bJobOnWorkers = SW_FALSE;
-        _bJobLaunched  = SW_FALSE;
         _appliedChangeCount.add( _listChange.size() );
         _listChange.clear();
         // 뒤 버퍼에서도 뺐다 — 칸을 다시 쓸 수 있다(세대를 올려 옛 핸들을 무효로).

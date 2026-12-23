@@ -32,8 +32,10 @@ namespace sw
 
         /** @brief 게임 틱보다 먼저 입력을 받습니다 — UI 가 먹은 행동은 이번 프레임 폰의 의도에 들지 않는다. 서지 않았으면 아무 일도 하지 않습니다. */
         virtual void processFrameInput( RealSeconds unscaledDeltaTime ) = 0;
-        /** @brief 씬 틱 뒤 UI 를 갱신합니다(음성 자막 신호 · 화면 틱 · 레이아웃). 서지 않았으면 아무 일도 하지 않습니다. */
+        /** @brief 씬 틱 뒤 UI 를 갱신합니다(음성 자막 신호 · 화면 틱 · 레이아웃). 그리기는 태스크로 띄우고 돌아옵니다(`completeFrame` 이 합류). 서지 않았으면 아무 일도 하지 않습니다. */
         virtual void updateFrame( const EngineUIFrame& frame ) = 0;
+        /** @brief `updateFrame` 이 띄운 그리기에 합류합니다. 캔버스를 읽기 전과 프레임 끝에 부릅니다. 띄운 것이 없으면 아무 일도 하지 않습니다. */
+        virtual void completeFrame() = 0;
         /** @brief 게임 update 가 돌지 않는 동안(에디터 멈춤 · Simulate) 화면 그리기와 포인터 입력을 막습니다. */
         virtual void setOnScreenSuppressed( bool bSuppressed ) = 0;
 

@@ -52,14 +52,21 @@ namespace sw
         };
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 고르기는 `FlushEnd` 에 워커에 넘겨 `DestroyPost` 본문 앞에서 적용한다 — 같은 구간의 텍스처 스트리밍 일과 겹친다. 그 구간의 서비스는 씬을 고치지 않는다.
+    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _views{}
+        , _jobViews{}
         , _listPickedLOD{}
+        , _listSkinCandidate{}
+        , _listSkinCandidatePick{}
         , _forcedLOD{ kPickByScreenError }
+        , _jobForcedLOD{ kPickByScreenError }
         , _bGPUSelectionActive{ SW_FALSE }
+        , _bJobGPUPicks{ SW_FALSE }
+        , _job{ "MeshLODSubsystem" }
     {
     }
 
@@ -100,14 +107,19 @@ namespace sw
 
     optional<float32> MeshLODSubsystem::computeAllowedError( const MeshComponent& component ) const
     {
-        if ( hasViews() == false )
+        return computeAllowedError( _views, component );
+    }
+
+    optional<float32> MeshLODSubsystem::computeAllowedError( const LODViewSet& views, const MeshComponent& component )
+    {
+        if ( views.hasViewToMeasure() == false )
             return nullopt;
         float3  center{};
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
         // 가장 엄한 뷰(허용이 가장 작은 뷰)가 단계를 정한다. 단계 오차는 메시 공간이라 월드 허용을 최대 축 스케일로 나눈다(GPU 컬링과 같다).
-        const float32 allowed = _views.computeAllowedError( center, radius, MeshLODSettings::getDefault().computeErrorNDC() );
+        const float32 allowed = views.computeAllowedError( center, radius, MeshLODSettings::getDefault().computeErrorNDC() );
         if ( allowed == MathUtil::kMaxFloat || worldScale <= 0.0f )
             return allowed;
         return allowed / worldScale;
@@ -115,11 +127,16 @@ namespace sw
 
     float32 MeshLODSubsystem::computeScreenSize( const MeshComponent& component ) const
     {
+        return computeScreenSize( _views, component );
+    }
+
+    float32 MeshLODSubsystem::computeScreenSize( const LODViewSet& views, const MeshComponent& component )
+    {
         float3  center{};
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        return _views.computeScreenSize( center, radius );
+        return views.computeScreenSize( center, radius );
     }
 
     string MeshLODSubsystem::explainLOD( const MeshComponent& component ) const
@@ -158,26 +175,47 @@ namespace sw
 
     void MeshLODSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        SW_PROFILE_SCOPE( "GT.MeshLOD.select" );
+        completeFrameJob(); // 앞 일을 적용하지 않고 다시 넘기지 않는다(프레임 단계에서는 이미 적용했다)
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
-        const bool  bGPUPicks = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false;
-        const int32 forcedLOD = _forcedLOD;
-        // 고르기(화면 크기 · 판정)는 컴포넌트마다 독립이라 워커로 나누고, 적용(`setLODIndex`)은 이 스레드가 목록 순서로 한다(언리얼 ParallelFor + 게임 스레드 반영).
-        // 스레드 안전: 본문은 뷰 · 고정 단계(이 객체, 병렬 동안 바뀌지 않는다) · 컴포넌트의 메시 · 월드 캐시를 읽고 자기 칸 `_listPickedLOD[index]` 에만 쓴다.
-        // 적용을 본문에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
-        // 월드 캐시는 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다) — 남은 더티가 있으면 먼저 펼친다(`GameObjectManager::runFrameStep` 의 FrameSystems 칸 와 같은 규칙).
-        if ( _manager.hasDirtySceneTransforms() )
-            _manager.flushSceneTransforms();
-        // 레지스트리의 목록을 그대로 읽는다. 고르기 · 적용(`setLODIndex`)은 이 목록을 바꾸지 않는다.
-        const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
-        const uint32                  count         = static_cast<uint32>( listPrimitive.size() );
+        // 고를 것이 없으면(LOD 메시 없음 · 고정 단계도 뷰도 없음) 넘기지 않는다 — 지난 단계가 남는다.
+        const size_t count          = _manager.getPrimitiveRegistry().getLODPrimitives().size();
+        const bool   bNothingToPick = _forcedLOD < 0 && hasViews() == false;
+        if ( count == 0 || bNothingToPick )
+            return;
+        _bJobGPUPicks = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false ? SW_TRUE : SW_FALSE;
+        _jobForcedLOD = _forcedLOD;
+        _jobViews     = _views;
+        // 월드 캐시는 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다). `FlushEnd` 가 펼친 뒤이고 앞서 도는 같은 단계 서비스는 일이 있는 것뿐이다.
+        SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
         _listPickedLOD.resize( count );
+        _job.launch( SW_DELEGATE_METHOD( TaskDelegate, &MeshLODSubsystem::runPickJob, this ) );
+    }
+
+    void MeshLODSubsystem::runPickJob()
+    {
+        SW_PROFILE_SCOPE( "Job.MeshLOD.select" );
+        // 고르기(화면 크기 · 판정)는 컴포넌트마다 독립이라 워커로 나눈다. 일이 도는 동안(`FlushEnd` ~ `DestroyPost` 앞) 씬을 고치는 서비스가 없다(등록의 접근 선언).
+        // 스레드 안전: 본문은 뷰 · 옮겨 둔 고정 단계 · 컴포넌트의 메시 · 월드 캐시를 읽고 자기 칸 `_listPickedLOD[index]` 에만 쓴다. 레지스트리의 목록은 고르기 · 적용이 바꾸지 않는다.
+        const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
+        const int32                   forcedLOD     = _jobForcedLOD;
+        const bool                    bGPUPicks     = _bJobGPUPicks == SW_TRUE;
         engine::parallelFor( span<LODPick>( _listPickedLOD ), ParallelSchedule::byCost(), [this, &listPrimitive, forcedLOD, bGPUPicks]( uint32 index, LODPick& outPicked )
         { outPicked = pickLOD( *listPrimitive[index], forcedLOD, bGPUPicks ); } );
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( forcedLOD < 0 )
             fitPickedSkinLODs();
-        for ( uint32 index = 0; index < count; ++index )
+    }
+
+    void MeshLODSubsystem::completeFrameJob()
+    {
+        if ( _job.finish() == false )
+            return;
+        SW_PROFILE_SCOPE( "GT.MeshLOD.apply" );
+        // 적용을 일에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
+        // 매니저가 이 단계의 일을 모두 기다린 뒤 부르므로 이 쓰기와 겹치는 일은 없다.
+        const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
+        SW_ASSERT( listPrimitive.size() == _listPickedLOD.size() );
+        for ( uint32 index = 0; index < static_cast<uint32>( _listPickedLOD.size() ); ++index )
         {
             if ( _listPickedLOD[index]._lodIndex != kKeepLOD )
                 listPrimitive[index]->setLODIndex( _listPickedLOD[index]._lodIndex );
@@ -187,7 +225,7 @@ namespace sw
     void MeshLODSubsystem::fitPickedSkinLODs()
     {
         // 스킨 칸 하나는 변형 풀에서 고른 단계의 정점만큼 결과 자리를 쓰고, 풀이 차면 그 캐릭터는 그려지지 않는다(`GPUMeshMorphPool::rebuildSkinInstanceRows`).
-        // 그리는 단계와 스키닝하는 단계가 같아야 하므로 렌더 스레드가 아니라 단계를 고르는 여기서 맞춘다.
+        // 그리는 단계와 스키닝하는 단계가 같아야 하므로 렌더 스레드가 아니라 단계를 고르는 일(`runPickJob`)에서 맞춘다.
         // shortcut: 예산은 이 씬의 LOD 목록에 든 스킨 칸만 센다. 모프 구간 · 단계 하나짜리 스킨 메시 · 다른 씬의 칸은 빼지 않아 그것들이 크면 풀이 여전히 넘칠 수 있다. 그런 장면이 생기면 렌더가 그 프레임에 쓴 후보 밖 정점 수를 받아 예산에서 뺀다.
         _listSkinCandidate.clear();
         _listSkinCandidatePick.clear();
@@ -293,7 +331,7 @@ namespace sw
         if ( forcedLOD >= 0 )
             return LODPick{ static_cast<uint32>( forcedLOD ), 0.0f };
         // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 값이 없어 지난 단계를 둔다 — 무한 허용으로 고르면 모두 가장 거친 단계로 간다.
-        const optional<float32> allowedError = computeAllowedError( component );
+        const optional<float32> allowedError = computeAllowedError( _jobViews, component );
         if ( allowedError.has_value() == false )
             return LODPick{};
         return LODPick{ selectNextLOD( *pMesh, *allowedError, component.getLODIndex() ), *allowedError };

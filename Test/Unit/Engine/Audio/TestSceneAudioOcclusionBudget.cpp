@@ -71,13 +71,16 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, BudgetFollowsTheLiveEngineConfig )
         }
         manager.mergePendingAdds();
         manager.beginPlay();
+        manager.flushSceneTransforms(); // `update` 를 직접 부르면 프레임의 펼치기가 없다
 
         sceneAudio.update( 0.016f, nullptr, nullptr );
+        sceneAudio.completeFrameJob();
         SW_EXPECT_EQUAL( 1u, query._callCount );
 
         config._audio._occlusionChecksPerFrame = 3; // 엔진 설정 주소는 수명 동안 같고 값만 바뀐다(`ConfigSubsystem::getHostEngineConfig`)
         query._callCount                       = 0;
         sceneAudio.update( 0.016f, nullptr, nullptr );
+        sceneAudio.completeFrameJob();
         SW_EXPECT_EQUAL( 3u, query._callCount );
 
         sceneAudio.setOcclusionQuery( nullptr );
@@ -117,10 +120,12 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
         }
         manager.mergePendingAdds();
         manager.beginPlay();
+        manager.flushSceneTransforms();
 
         for ( uint32 frame = 0; frame < kEmitterCount; ++frame )
         {
             sceneAudio.update( 0.016f, nullptr, nullptr );
+            sceneAudio.completeFrameJob();
         }
         SW_REQUIRE_EQUAL( kEmitterCount, static_cast<uint32>( query._listEmitterX.size() ) );
         for ( uint32 index = 0; index < kEmitterCount; ++index )

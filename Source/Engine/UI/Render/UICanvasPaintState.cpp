@@ -2,6 +2,7 @@
 
 #include "Engine/UI/Render/UICanvasPaintState.h"
 
+#include "Engine/Base/FrameJob.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -58,13 +59,43 @@ namespace sw
         , _hiddenLayers{ UILayerMask::None }
         , _paintedHiddenLayers{ UILayerMask::None }
         , _bLastCanvasReusable{ SW_FALSE }
+        , _bJobSuppressed{ SW_FALSE }
+        , _pJobListScreen{ nullptr }
+        , _pJobInput{ nullptr }
+        , _jobContext{}
+        , _jobPhysicalSize{}
+        , _paintJob{ make_unique<FrameJob>( "UIPaint" ) }
     {
     }
 
     UICanvasPaintState::~UICanvasPaintState() = default;
 
+    void UICanvasPaintState::waitPaint() const
+    {
+        _paintJob->wait();
+    }
+
+    void UICanvasPaintState::launchPaint( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
+                                          bool bSuppressed )
+    {
+        waitPaint(); // 앞 그리기가 아래 값을 읽는다
+        _pJobListScreen  = &listScreen;
+        _pJobInput       = &input;
+        _jobContext      = context;
+        _jobPhysicalSize = physicalSize;
+        _bJobSuppressed  = bSuppressed ? SW_TRUE : SW_FALSE;
+        _paintJob->launch( SW_DELEGATE_METHOD( Delegate<void()>, &UICanvasPaintState::runPaintJob, this ) );
+    }
+
+    void UICanvasPaintState::runPaintJob()
+    {
+        // 스레드 안전: 화면 트리 · 입력 라우터의 포커스 · 문맥을 읽고 트리의 그리기 캐시 · 그리기 목록 · 글리프 캐시를 쓴다. 기다리기 전까지 다른 코드는 이것들에 닿지 않는다.
+        paintScreens( *_pJobListScreen, *_pJobInput, _jobContext, _jobPhysicalSize, _bJobSuppressed == SW_TRUE );
+    }
+
     void UICanvasPaintState::addLayerHideRequest( UILayerMask layers )
     {
+        waitPaint(); // 그리기가 `_hiddenLayers` 를 읽고, 부르는 쪽이 이어서 화면의 숨김 깃발을 고친다
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
             if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) )
@@ -75,6 +106,7 @@ namespace sw
 
     void UICanvasPaintState::removeLayerHideRequest( UILayerMask layers )
     {
+        waitPaint();
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
             if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) == false )
@@ -120,7 +152,7 @@ namespace sw
     void UICanvasPaintState::paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
                                            bool bSuppressed )
     {
-        SW_PROFILE_SCOPE( "GT.UI.Paint" );
+        SW_PROFILE_SCOPE( "Job.UI.Paint" ); // 화면 스택의 그리기는 태스크에서 돈다(`launchPaint`). 여기서는 기다리는 접근자를 부르지 않는다(자기를 기다려 멈춘다)
         // 지난 프레임과 같은 화면이 같은 순서이고 트리마다 지난 출력을 그대로 낼 수 있으며 포커스 테두리가 없으면, 목록은 지난 것과 같다 —
         // 이어 붙이기와 같은 내용 비교(사각형 수 × 144 바이트씩)를 건너뛴다. 움직이는 화면 마커만 있는 프레임이 이 길이다(앵커만 바뀐다).
         // 판정 순서(프레임 조건 → 트리마다 같은 트리인지 → `canReuseOutput`)를 바꾸지 않는다 — 재사용을 잘못 고르면 화면이 깜박인다.
@@ -136,7 +168,7 @@ namespace sw
         {
             markLastCanvasReused();
             SW_PROFILE_COUNT( "UI.PaintWidgets", 0 );
-            SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), getCanvas()._listQuad.size() );
+            SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), _canvas.getCanvas()._listQuad.size() );
             return;
         }
         CanvasDrawList& target = beginPaint( bReusableFrame, physicalSize );

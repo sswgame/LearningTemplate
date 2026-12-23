@@ -13,7 +13,7 @@
  *          수 MB 이내다. 문맥(스타일 · 너비 · 면 연쇄 · 리치 구간)은 사본 대신 64 비트 해시로 확인한다 — 글이 같고 문맥 해시만 부딪혀야 틀리고(2^-64), 사본을 들면
  *          `TextLayoutStyle` 전체와 구간 목록을 복사해야 한다.
  *
- *          스레드: 게임 스레드에서만 씁니다(`TextLayoutEngine` 이 게임 스레드 전용).
+ *          스레드: `TextLayoutEngine` 과 같다(게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
