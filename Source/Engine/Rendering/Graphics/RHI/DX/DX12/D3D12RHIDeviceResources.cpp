@@ -619,7 +619,7 @@ namespace sw
             D3D12RHIDevice::D3D12StagingRing& ring    = _readbackRing;
             ID3D12Resource* const             pBuffer = ring.getSpanBuffer( record._span )._resource.Get();
             const D3D12_RANGE                 readRange{ static_cast<SIZE_T>( record._footprint.Offset ),
-                                         static_cast<SIZE_T>( record._footprint.Offset + static_cast<uint64>( record._footprint.Footprint.RowPitch ) * record._rowCount ) };
+                                                         static_cast<SIZE_T>( record._footprint.Offset + static_cast<uint64>( record._footprint.Footprint.RowPitch ) * record._rowCount ) };
             void*                             pMapped{ nullptr };
             const bool                        bMapSucceeded = pBuffer != nullptr && isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" );
             if ( bMapSucceeded == false || pMapped == nullptr )

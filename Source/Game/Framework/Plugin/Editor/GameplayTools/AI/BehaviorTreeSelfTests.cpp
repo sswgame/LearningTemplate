@@ -48,7 +48,7 @@ namespace sw::editor
                 const BehaviorConditionDecoratorParams* pDecorator  = pCondition != nullptr ? pCondition->_params.find<BehaviorConditionDecoratorParams>() : nullptr;
                 const BehaviorMoveToParams*             pMoveTo     = pMove != nullptr ? pMove->_params.find<BehaviorMoveToParams>() : nullptr;
                 const bool                              bProperties = pSelector != nullptr && pSelector->_bReactive && pRoot->_name == "Root" && pDecorator != nullptr && pDecorator->_test == "blackboard(Threat) > 2" &&
-                                         pDecorator->_abort == BehaviorAbortMode::LowerPriority && pMoveTo != nullptr && pMoveTo->_key == "Goal" && pMoveTo->_repathDistance == 0.5f;
+                                                                      pDecorator->_abort == BehaviorAbortMode::LowerPriority && pMoveTo != nullptr && pMoveTo->_key == "Goal" && pMoveTo->_repathDistance == 0.5f;
                 context.expect( bProperties, "the node fields were not read through the schema" );
                 BehaviorTreeEditModel rewritten;
                 context.expect( rewritten.parse( authored.write() ).has_value() && rewritten.write() == authored.write(), "a hand-written tree did not survive write and read" );

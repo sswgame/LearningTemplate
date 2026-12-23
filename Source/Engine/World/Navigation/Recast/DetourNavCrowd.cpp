@@ -590,10 +590,10 @@ namespace sw
             return;
         }
         // 양방향 링크는 거꾸로 건널 수 있다 — 오르기 직전 위치에 가까운 끝이 오른 끝이다.
-        const float3 first    = float3( &pLink->pos[0] );
-        const float3 second   = float3( &pLink->pos[3] );
-        const bool   bForward = float3::getHorizontalDistance( first, inoutTraversal._previousPosition ) <=
-                              float3::getHorizontalDistance( second, inoutTraversal._previousPosition );
+        const float3 first       = float3( &pLink->pos[0] );
+        const float3 second      = float3( &pLink->pos[3] );
+        const bool   bForward    = float3::getHorizontalDistance( first, inoutTraversal._previousPosition ) <=
+                                   float3::getHorizontalDistance( second, inoutTraversal._previousPosition );
         inoutTraversal._linkPoly = inoutTraversal._pendingPoly;
         inoutTraversal._linkID   = pLink->userId;
         inoutTraversal._start    = bForward ? first : second;
@@ -746,7 +746,7 @@ namespace sw
             return false;
         const dtNavMesh& navMesh       = *_pNavMesh;
         bool             bPolygonKnown = Internal::isKnownPoly( navMesh, state._targetRef ) && Internal::isKnownPoly( navMesh, state._boundaryPoly ) && Internal::isKnownPoly( navMesh, state._animPoly ) &&
-                             Internal::isKnownPoly( navMesh, static_cast<uint64>( state._link._pendingPoly ) ) && Internal::isKnownLinkPoly( navMesh, state._link._linkPoly );
+                                         Internal::isKnownPoly( navMesh, static_cast<uint64>( state._link._pendingPoly ) ) && Internal::isKnownLinkPoly( navMesh, state._link._linkPoly );
         for ( const AgentState::Corner& corner : state._listCorner )
         {
             bPolygonKnown = bPolygonKnown && Internal::isKnownPoly( navMesh, corner._poly );

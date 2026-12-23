@@ -22,7 +22,7 @@
 namespace sw
 {
     /** @brief 매니저 하나에 붙을 서브시스템을 만들어 씬 범위 @p scope 에 그 타입으로 넣습니다. */
-    using CreateSceneSubsystemFunction = ISceneSubsystem& (*)( GameObjectManager & manager, SubsystemCollection& scope );
+    using CreateSceneSubsystemFunction = ISceneSubsystem& ( * )( GameObjectManager& manager, SubsystemCollection& scope );
 
     /** @struct SceneSubsystemRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있고, 그 주소가 서브시스템을 찾는 키입니다. */
     struct SceneSubsystemRegistration

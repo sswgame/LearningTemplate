@@ -346,7 +346,7 @@ namespace sw::editor
             return false;
         AudioGraphNodeDef node;
         node._name           = EditorNaming::makeUniqueInterned( AudioGraphRegistry::getNodeType( type )._pName, "", [&inoutDef]( const hashed_string& name )
-                  { return inoutDef.findNodeIndex( name ).has_value(); } );
+        { return inoutDef.findNodeIndex( name ).has_value(); } );
         node._type           = type;
         node._editorPosition = canvasPosition;
         outNodeIndex         = static_cast<uint32>( inoutDef._listNode.size() );

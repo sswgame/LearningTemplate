@@ -339,7 +339,7 @@ namespace sw::editor
                         // 변형이 먼저다 — BC 본 굽기(`importTextureImage`)가 이미지에 스위즐을 얹는다.
                         const AbsolutePath variantFile = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( textureFile.str(), family._suffix ) );
                         const bool         bVariant    = saveFile( writer, variantFile, "texture variant", [&]( const AbsolutePath& writable )
-                                   { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
+                        { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
                         if ( bVariant == false )
                             return false;
                     }

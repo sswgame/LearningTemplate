@@ -391,10 +391,10 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
             output._positionSize             = float4( particle._positionAge.xyz, evaluateCurve( curveSizeRed.x, curveSizeRed.y, lifeRatio ) * userSizeScale );
             output._color                    = float4( evaluateCurve( curveSizeRed.z, curveSizeRed.w, lifeRatio ), evaluateCurve( curveGreenBlue.x, curveGreenBlue.y, lifeRatio ),
                                                        evaluateCurve( curveGreenBlue.z, curveGreenBlue.w, lifeRatio ), evaluateCurve( curveAlpha.x, curveAlpha.y, lifeRatio ) ) *
-                            userTint;
-            output._rotationLife          = float4( VFXModuleMath::computeRotationAngle( particle._rotation.x, particle._rotation.y, particle._positionAge.w ), lifeRatio, 0.0f, 0.0f );
-            output._velocity              = float4( particle._velocityLifetime.xyz, 0.0f );
-            g_VFXParticlesRW[outputIndex] = output;
+                                               userTint;
+            output._rotationLife             = float4( VFXModuleMath::computeRotationAngle( particle._rotation.x, particle._rotation.y, particle._positionAge.w ), lifeRatio, 0.0f, 0.0f );
+            output._velocity                 = float4( particle._velocityLifetime.xyz, 0.0f );
+            g_VFXParticlesRW[outputIndex]    = output;
             storeArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + outputIndex, particle._particleIndex.w ); // 메시 인스턴스 쓰기가 렌더 입력 순서로 칸을 읽는다
         }
         if ( outputIndex < lightCount )

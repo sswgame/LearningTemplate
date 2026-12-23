@@ -260,7 +260,7 @@ namespace sw
         {
             const string& keyName   = listKeyName[propIndex];
             const bool    bHandRead = listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) || ContainerUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
-               { return hashed_string::matchesWrittenName( keyName, handRead ); } );
+            { return hashed_string::matchesWrittenName( keyName, handRead ); } );
             if ( listWritten[propIndex] != 0 || bHandRead )
                 continue;
             if ( PropertySerializer::restorePropertyValue( listProperty[propIndex], ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, context ) == false )

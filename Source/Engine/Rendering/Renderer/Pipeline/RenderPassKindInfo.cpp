@@ -119,7 +119,7 @@ namespace sw
         {
             RenderPassShaderSelection computeShader = pPassDesc->selectComputeShader( engineDefaultAssets );
             stages._computeImplementation           = RenderPassShaderStage{ ShaderStage::Compute, std::move( computeShader._shaderPath ),
-                                                                   string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
+                                                                             string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
         }
         return stages;
     }

@@ -1045,7 +1045,7 @@ namespace sw
     {
         const bool bAnything = _listAgent.empty() == false || _listObstacle.empty() == false || _listSurface.empty() == false || _listRuntime.empty() == false ||
                                _listLink.empty() == false;
-        _waitingMeshCount = 0; // 이번 갱신에 미룬 마련만 센다(사라진 표면 · 에이전트의 옛 기다림이 남지 않게)
+        _waitingMeshCount    = 0; // 이번 갱신에 미룬 마련만 센다(사라진 표면 · 에이전트의 옛 기다림이 남지 않게)
         SW_PROFILE_SCOPE( "GT.Navigation.tick" );
         // ⓪ 지난 프레임에 넘긴 경로 질의를 수확한다 — 내비메시가 없어도 돈다(요청자는 `Failed` 결과를 받아야 기다림이 끝난다).
         const NavMeshWriteAccess access = completeNavMeshReads();
@@ -1170,7 +1170,7 @@ namespace sw
                 const shared_ptr<NavStreamTile::Read> pRead = make_shared<NavStreamTile::Read>();
                 tile._readHandle                            = AssetIO::readBinaryAssetAsync( AssetID{ runtime._streamPath }, ByteRange{ tile._range._offset, tile._range._size }, priority,
                                                                                              SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
-                                           {
+                {
                     if ( bSuccess )
                         pRead->getValueToFill().swap( bytes );
                     pRead->publish( bSuccess ? AsyncLoadState::Ready : AsyncLoadState::Failed );

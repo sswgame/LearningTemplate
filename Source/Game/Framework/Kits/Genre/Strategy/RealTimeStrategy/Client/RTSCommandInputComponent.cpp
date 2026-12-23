@@ -218,10 +218,10 @@ namespace sw
                                                              &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
                                                              &_playerPanAction, &_spectatorPanAction },
                                                            kOwner ) &&
-                 bValid;
-        bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
-        bValid = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
-        bValid = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
+                                   bValid;
+        bValid                   = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
         return bValid;
     }
 

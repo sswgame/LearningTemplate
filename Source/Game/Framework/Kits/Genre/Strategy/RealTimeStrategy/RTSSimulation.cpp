@@ -919,7 +919,7 @@ namespace sw
             return RTSCommandResult::InvalidUnit;
         const RTSUnitDef* pDef         = _pCatalog->find( unitID );
         const bool        bCannotTrain = pDef == nullptr || pDef->isMobile() == false || pBuilding->isBuilding() == false || pBuilding->isConstructed() == false ||
-                                  pDef->_producedBy != pBuilding->_pDef->_id;
+                                         pDef->_producedBy != pBuilding->_pDef->_id;
         if ( bCannotTrain )
             return RTSCommandResult::CannotDo;
         if ( static_cast<int32>( pBuilding->_listProduction.size() ) >= _settings._productionQueueMax )
@@ -1060,7 +1060,7 @@ namespace sw
                 {
                     const RTSUnit* pOther       = findUnit( otherID );
                     const bool     bFreeMineral = pOther != nullptr && pOther != pTarget && pOther->isResource() &&
-                                              pOther->_pDef->_resourceType == RTSResourceKind::Minerals && findUnit( pOther->_harvester ) == nullptr;
+                                                  pOther->_pDef->_resourceType == RTSResourceKind::Minerals && findUnit( pOther->_harvester ) == nullptr;
                     if ( bFreeMineral )
                     {
                         order._targetUnit = otherID;

@@ -102,8 +102,8 @@ namespace sw
         // 값이 곧 인덱스인 이름 목록 — 값은 컴파일러가 계산한 값이라 그대로 믿는다.
         if ( info._bIsBitFlag == SW_FALSE )
         {
-            const size_t denseCount = desc._listEntry.size() - ( invalidIndex < desc._listEntry.size() ? 1 : 0 ) -
-                                      ( countIndex < desc._listEntry.size() && countIndex != invalidIndex ? 1 : 0 );
+            const size_t          denseCount = desc._listEntry.size() - ( invalidIndex < desc._listEntry.size() ? 1 : 0 ) -
+                                               ( countIndex < desc._listEntry.size() && countIndex != invalidIndex ? 1 : 0 );
             vector<hashed_string> listDense( denseCount );
             vector<uint8>         listFilled( denseCount, SW_FALSE );
             bool                  bDense = true;

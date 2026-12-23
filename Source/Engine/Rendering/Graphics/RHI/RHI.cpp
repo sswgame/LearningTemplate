@@ -117,7 +117,7 @@ namespace sw
         uint64       rowBytes  = 0;
         uint64       sizeBytes = 0;
         const bool   bFits     = ByteReader::tryMultiplyCounts( { MathUtil::divideAndRoundUp( mipWidth, block._blockWidth ), block._blockBytes }, rowBytes ) &&
-                           ByteReader::tryMultiplyCounts( { rowBytes, MathUtil::divideAndRoundUp( mipHeight, block._blockHeight ) }, sizeBytes ) && sizeBytes <= std::numeric_limits<uint32>::max();
+                                 ByteReader::tryMultiplyCounts( { rowBytes, MathUtil::divideAndRoundUp( mipHeight, block._blockHeight ) }, sizeBytes ) && sizeBytes <= std::numeric_limits<uint32>::max();
         if ( bFits == false )
             return false;
         outSpan._pData       = nullptr;

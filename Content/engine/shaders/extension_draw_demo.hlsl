@@ -6,7 +6,7 @@
 struct PSInput
 {
     float4 _position : SV_POSITION;
-    float3 _normal : TEXCOORD0;
+    float3 _normal   : TEXCOORD0;
 };
 
 PSInput VSMain( VertexInput input, uint instanceId : SV_InstanceID )

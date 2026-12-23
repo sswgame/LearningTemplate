@@ -172,7 +172,7 @@ namespace sw
         }
         uint64     nextContentOffset = 0;
         const bool bEntriesRead      = reader.readList( _listEntry, entryCount, NavMeshAssetInternal::kMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
-             {
+        {
             string agentType;
             uint32 tileCount    = 0;
             agentType           = reader.readString();
@@ -189,7 +189,7 @@ namespace sw
             entry._listTileRange.clear();
             entry._listTileInputHash.clear();
             const bool bTiles = reader.readList( entry._listTile, tileCount, NavMeshAssetInternal::kMinTileBytes, [&]( NavTileData& tile ) -> bool
-                 {
+            {
                 NavTileRange range{};
                 uint64       inputHash = 0;
                 tile._tileX            = reader.readPod<decltype( tile._tileX )>();

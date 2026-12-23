@@ -200,7 +200,7 @@ namespace sw
         const float32 lutIntensity = lutSize > 0 ? MathUtil::saturate( values._colorGradingLUTIntensity ) * ( bBlend ? 1.0f : weight ) : 0.0f;
         const bool    bLUT         = lutIntensity > 0.0f;
         constants._lut             = float4{ bLUT ? static_cast<float32>( lutSize ) : 0.0f, lutIntensity, bLUT && bBlend ? 1.0f - weight : 0.0f,
-                                 bLUT && bBlend ? static_cast<float32>( blendLUTSize ) : 0.0f };
+                                             bLUT && bBlend ? static_cast<float32>( blendLUTSize ) : 0.0f };
         return constants;
     }
 } // namespace sw

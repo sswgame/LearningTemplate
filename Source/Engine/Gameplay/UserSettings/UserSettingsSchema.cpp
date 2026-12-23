@@ -28,7 +28,7 @@ namespace sw
         const bool             bPlatform     = _platform.empty() || StringUtil::equals( _platform, probe._platformName );
         const RHICapabilities& caps          = probe._rhiCapabilities;
         const bool             bCapabilities = ( _bRequireNativeBindless == false || caps._bNativeBindless != SW_FALSE ) && ( _bRequireMultiDrawIndirect == false || caps._bMultiDrawIndirect != SW_FALSE ) &&
-                                   ( _bRequireGPUCulling == false || caps._bGPUCulling != SW_FALSE );
+                                               ( _bRequireGPUCulling == false || caps._bGPUCulling != SW_FALSE );
         return bHardware && bPlatform && bCapabilities;
     }
 

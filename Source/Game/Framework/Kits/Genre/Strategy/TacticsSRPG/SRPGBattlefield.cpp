@@ -899,7 +899,7 @@ namespace sw
         int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
                     ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
                     defender._pDef->_mobility - defender._dodge;
-        hit = hit * aptitude / kPercent<int32>;
+        hit       = hit * aptitude / kPercent<int32>;
         const int32 crit =
             settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
 
@@ -932,7 +932,7 @@ namespace sw
         const SRPGUnit* pAttacker = findUnit( attackerIndex );
         const SRPGUnit* pDefender = findUnit( defenderIndex );
         const bool      bTargetOk = pAttacker != nullptr && pDefender != nullptr && pAttacker->_bAlive == SW_TRUE && pDefender->_bAlive == SW_TRUE &&
-                               isHostileTeam( pAttacker->_team, pDefender->_team );
+                                    isHostileTeam( pAttacker->_team, pDefender->_team );
         if ( bTargetOk == false )
             return outForecast._status = SRPGWeaponStatus::InvalidTarget;
         outForecast._status = computeWeaponStatus( *pAttacker, weaponIndex, bAfterMove );
@@ -974,7 +974,7 @@ namespace sw
         {
             const SRPGWeaponDef& weapon  = *pDefender->_listWeapon[static_cast<size_t>( weaponIndex )];
             const bool           bUsable = weapon._bCounter == SW_TRUE && weapon.isMap() == false &&
-                                 computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
+                                           computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
             if ( bUsable == false || SRPGBattlefield::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
                 continue;
             const int32 expected =

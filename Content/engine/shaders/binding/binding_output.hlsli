@@ -91,14 +91,14 @@ struct SurfaceOutput
 {
 #if defined( SW_PASS_GBUFFER )
     // MRT 순서는 C++ GBufferLayout::kArrAttachment 와 같다(판 3 — 여섯 장).
-    float4 _albedo : SV_TARGET0;     // rgb 알베도, a 셰이딩 모델 번호 · 조명 채널(SurfaceOutput::encodeShadingModel)
-    float2 _normal : SV_TARGET1;     // R16G16_SNORM — Octahedral::encode(월드 노멀)
-    float4 _material : SV_TARGET2;   // SurfaceOutput::encodeGbufferMaterial
-    float2 _velocity : SV_TARGET3;   // R16G16 실수 — 이번 UV - 지난 UV(SurfaceShading::_velocity)
+    float4 _albedo     : SV_TARGET0; // rgb 알베도, a 셰이딩 모델 번호 · 조명 채널(SurfaceOutput::encodeShadingModel)
+    float2 _normal     : SV_TARGET1; // R16G16_SNORM — Octahedral::encode(월드 노멀)
+    float4 _material   : SV_TARGET2; // SurfaceOutput::encodeGbufferMaterial
+    float2 _velocity   : SV_TARGET3; // R16G16 실수 — 이번 UV - 지난 UV(SurfaceShading::_velocity)
     float4 _customData : SV_TARGET4; // 번호마다의 사용자 칸
     float4 _sceneColor : SV_TARGET5; // 자체 발광 — 장면 색(LitColor)에 미리 적는다. 디퍼드 조명이 더한다
 #elif defined( SW_PASS_VELOCITY )
-    float4 _color : SV_TARGET0;
+    float4 _color    : SV_TARGET0;
     float2 _velocity : SV_TARGET1; // R16G16 실수 — 이번 UV - 지난 UV(SurfaceShading::_velocity)
 #elif defined( SW_PASS_DISTORTION )
     float4 _distortion : SV_TARGET0; // R16G16 실수 — rg 화면 UV 오프셋(SurfaceShading::_distortion), a 1(가산 블렌드의 SrcAlpha)

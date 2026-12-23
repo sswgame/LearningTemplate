@@ -334,8 +334,8 @@ namespace sw
         // 실행 파일은 늘 전체 경로로 넘긴다 — 명령줄만 주면 작업 폴더까지 뒤진다(`resolveApplicationName`). 못 찾았으면 띄우지 않은 것으로 간다.
         const wstring wsApplication = WindowsProcessInternal::resolveApplicationName( command );
         const BOOL    bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCommandLine.data(), nullptr, nullptr, TRUE, creationFlags,
-                                                                              listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
-                                                                              params._workingFolder.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
+                                                                                      listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
+                                                                                      params._workingFolder.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
 
         pipes.closeChildEnds();
 

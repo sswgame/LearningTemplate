@@ -227,7 +227,7 @@ namespace sw
         {
             const Snapshot* const pCurrent     = _pPublished.load( std::memory_order_relaxed );
             const bool            bSameContent = pCurrent != nullptr && pCurrent->_listProperty == pSnapshot->_listProperty && pCurrent->_interfaces == pSnapshot->_interfaces &&
-                                      pCurrent->_listRegisteredComponentType == pSnapshot->_listRegisteredComponentType;
+                                                 pCurrent->_listRegisteredComponentType == pSnapshot->_listRegisteredComponentType;
             if ( bSameContent )
                 return;
             _pPublished.store( pSnapshot.get(), std::memory_order_release );

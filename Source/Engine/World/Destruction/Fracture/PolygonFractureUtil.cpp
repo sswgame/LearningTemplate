@@ -121,7 +121,7 @@ namespace sw
                             const float32 offsetX = 0.5f + ( countX > 1 ? random.nextRange( -jitter, jitter ) : 0.0f );
                             const float32 offsetY = 0.5f + ( countY > 1 ? random.nextRange( -jitter, jitter ) : 0.0f );
                             const float2  point{ boundsMin._x + extent._x * ( static_cast<float32>( cellX ) + offsetX ) / static_cast<float32>( countX ),
-                                                boundsMin._y + extent._y * ( static_cast<float32>( cellY ) + offsetY ) / static_cast<float32>( countY ) };
+                                                 boundsMin._y + extent._y * ( static_cast<float32>( cellY ) + offsetY ) / static_cast<float32>( countY ) };
                             FractureSiteUtil::addIfInside( outListSite, point, isInsideBorder );
                         }
                     }
@@ -329,7 +329,7 @@ namespace sw
         vector<float2> listShape( listBorder.begin(), listBorder.end() );
         float2         centroid{};
         const bool     bNonFinitePoint = ContainerUtil::containsIf( listShape, []( const float2& point )
-            { return MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false; } );
+        { return MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false; } );
         const bool     bBadOutline     = listShape.size() < 3 || bNonFinitePoint;
         if ( bBadOutline || ( computeArea( listShape, centroid ) > 0.0f ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the outline needs at least three points and an area" } );

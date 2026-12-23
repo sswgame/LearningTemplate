@@ -543,7 +543,7 @@ namespace sw
                 AudioPCM      pcm;
                 AudioClipData clip;
                 const bool    bDecoded = AssetIO::readBinaryAsset( AssetID{ path.get() }, ByteRange::whole(), bytes ) && AudioPCM::decode( path.get(), bytes.data(), bytes.size(), pcm ) &&
-                                      AudioClipData::convertPCM( pcm, clip );
+                                         AudioClipData::convertPCM( pcm, clip );
                 if ( bDecoded == false || clip._frameCount == 0 )
                 {
                     SW_LOG_ERROR_ID( "AudioEffect.ConvolutionReverbCouldNotRead", "ConvolutionReverb could not read the impulse response '%#'", path.get() );

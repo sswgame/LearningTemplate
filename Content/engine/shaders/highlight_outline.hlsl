@@ -58,8 +58,8 @@ bool isExtruded( uint style )
 struct PSInput
 {
     float4                 _position : SV_POSITION;
-    nointerpolation float4 _color : COLOR; // a 는 불투명도
-    nointerpolation uint   _style : STYLE;
+    nointerpolation float4 _color    : COLOR; // a 는 불투명도
+    nointerpolation uint   _style    : STYLE;
     SW_APPEARANCE_VARYING
 };
 

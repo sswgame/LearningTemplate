@@ -183,7 +183,7 @@ namespace sw
         // 암호화한 팩은 받지 않는다. 풀 방법이 없으므로 플래그 · 방식을 보고 거절한다(평문으로 풀지 않는다).
         PackEncryptionKind headerEncryption = PackEncryptionKind::None;
         const bool         bPlain           = ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) == 0 &&
-                            PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) && headerEncryption == PackEncryptionKind::None;
+                                              PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) && headerEncryption == PackEncryptionKind::None;
         if ( bPlain == false )
         {
             const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
@@ -361,7 +361,7 @@ namespace sw
         ScopedLock<mutex> lock{ _fileMutex };
         const auto        range = std::equal_range( _listFolderEntry.begin(), _listFolderEntry.end(), FolderEntry{ folderHash, 0 },
                                                     []( const FolderEntry& left, const FolderEntry& right )
-               { return left._folderHash < right._folderHash; } );
+        { return left._folderHash < right._folderHash; } );
         for ( auto it = range.first; it != range.second; ++it )
         {
             // 해시가 같은 다른 폴더(충돌)는 글로 거른다.
@@ -821,7 +821,7 @@ namespace sw
         const uint64 blockHashSize  = bHasBlockHash ? static_cast<uint64>( _header._blockCount ) * sizeof( PackDigest ) : 0;
         const bool   bBlockHashFits = bHasBlockHash ? _header._blockHashOffset == blockTableEnd : _header._blockHashOffset == 0;
         const bool   bContiguous    = _header._blockTableOffset == _header._indexOffset + derivedIndexSize && bBlockHashFits &&
-                                 _header._stringPoolOffset == blockTableEnd + blockHashSize && _header._stringPoolOffset + _header._stringPoolSize == headerOffset;
+                                      _header._stringPoolOffset == blockTableEnd + blockHashSize && _header._stringPoolOffset + _header._stringPoolSize == headerOffset;
         if ( bContiguous == false )
         {
             SW_LOG_ERROR_ID( "PackReader.IndexNotContiguous", "Pack index sections do not follow each other up to the header: %#", _packFilePath.str() );

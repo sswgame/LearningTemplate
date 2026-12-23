@@ -123,7 +123,7 @@ namespace sw
                 ByteReader   reader( chunk._bytes.data(), chunk._bytes.size() );
                 const uint32 keyTick     = reader.readUint32();
                 const auto   found       = std::find_if( listKey.rbegin(), listKey.rend(), [&chunk]( const KeyEntry& key )
-                        { return key._tick == chunk._tick; } );
+                { return key._tick == chunk._tick; } );
                 const bool   bWholeChunk = reader.hasFailed() == false && reader.getRemainingByteCount() == 0;
                 const bool   bKeyFound   = keyTick == chunk._tick && found != listKey.rend();
                 if ( bWholeChunk == false || bKeyFound == false )
@@ -409,7 +409,7 @@ namespace sw
         // 같은 틱의 요약이 여럿이면(기록 중 되감기) 해시와 같이 처음 것을 본다.
         const vector<ReplayChunk>& listChunk = _pFile->getChunks();
         const auto                 recorded  = std::find_if( listChunk.begin(), listChunk.end(), [tick]( const ReplayChunk& chunk )
-                         { return chunk._track == ReplayTrack::ObjectHashes && chunk._tick == tick; } );
+        { return chunk._track == ReplayTrack::ObjectHashes && chunk._tick == tick; } );
         vector<string>             listName;
         if ( pListReplayed == nullptr || recorded == listChunk.end() )
             _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";

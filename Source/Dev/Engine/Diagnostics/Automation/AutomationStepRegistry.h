@@ -46,7 +46,7 @@ namespace sw
     /** @brief 이 단계가 렌더 정착(TAA 기록 · 노출 적응)을 기다리면 true 입니다. 속성을 읽지 못하면 false 다(시작 검사가 따로 거절한다). */
     using AutomationStepRenderStableFunction = bool ( * )( const AutomationStep& step );
     /** @brief 이 단계가 나올 것이라 선언한 로그 id 입니다(로그 게이트가 그 줄을 오류로 세지 않는다). 선언하지 않으면 nullptr 입니다. */
-    using AutomationStepLogFunction = const string* (*)( const AutomationStep& step );
+    using AutomationStepLogFunction = const string* ( * )( const AutomationStep& step );
 
     /** @brief 단계 속성 하나가 가리키는 다른 등록 표입니다. 시작 검사가 그 이름이 이 프로세스에 있는지 본다(`AutomationStepValidation::findUnresolvedDependency`). */
     enum class AutomationStepReference : uint8

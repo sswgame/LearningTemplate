@@ -68,11 +68,11 @@ namespace sw
         float32 foundVolume = 0.0f;
         for ( uint32 roomIndex = 0; roomIndex < _listRoom.size(); ++roomIndex )
         {
-            const Room&  room    = _listRoom[roomIndex];
-            const float3 offset  = point - room._center;
-            const bool   bInside = MathUtil::abs( offset._x ) <= room._halfExtents._x && MathUtil::abs( offset._y ) <= room._halfExtents._y &&
-                                 MathUtil::abs( offset._z ) <= room._halfExtents._z;
-            const bool bSmaller = found == kOutside || room._volume < foundVolume;
+            const Room&  room     = _listRoom[roomIndex];
+            const float3 offset   = point - room._center;
+            const bool   bInside  = MathUtil::abs( offset._x ) <= room._halfExtents._x && MathUtil::abs( offset._y ) <= room._halfExtents._y &&
+                                    MathUtil::abs( offset._z ) <= room._halfExtents._z;
+            const bool   bSmaller = found == kOutside || room._volume < foundVolume;
             if ( bInside && bSmaller )
             {
                 found       = roomIndex;

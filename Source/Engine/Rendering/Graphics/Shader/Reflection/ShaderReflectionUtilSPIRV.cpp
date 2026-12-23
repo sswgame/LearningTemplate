@@ -731,7 +731,7 @@ namespace sw
                     const bool bDerivedPointer = ( op == SPIRVOp::AccessChain || op == SPIRVOp::InBoundsAccessChain || op == SPIRVOp::PtrAccessChain || op == SPIRVOp::CopyObject ) && count >= 4;
                     const bool bPointerStore   = ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2;
                     const bool bAtomic         = op == SPIRVOp::AtomicLoad || ( SPIRVOp::AtomicExchange <= op && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
-                                         op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
+                                                 op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
                     if ( bDerivedPointer && isStorage( pInst[3] ) )
                         uniqueStoragePointer.insert( pInst[2] ); // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
                     else if ( op == SPIRVOp::ImageTexelPointer && count >= 3 )

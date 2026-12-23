@@ -1041,7 +1041,7 @@ namespace sw
                 pose._yaw  = MathUtil::wrapAngle( pose._yaw + floorYaw );
             }
             RemotePawn* const pRemote      = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
-                 {
+            {
                 added._object = pSelf->spawnBodyObject( manager, "RemotePlayerBody" );
                 if ( GameObject* const pBody = manager.resolveGameObject( added._object ) )
                     pBody->setTransient( true ); // 받은 복제에서 다시 세운다
@@ -1179,7 +1179,7 @@ namespace sw
                 const ShooterEnemyView* pView   = VectorUtil::findBy<&ShooterEnemyView::_netObjectID>( pGameMode->getEnemyViews(), past._netObjectID );
                 const GameObject*       pObject = pView != nullptr ? manager.resolveGameObject( pView->_object ) : nullptr;
                 const bool              bMissed = pObject == nullptr || past.mayIntersect( absoluteRay, maxDistance ) == false ||
-                                     raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, _listRewindCastScratch, hit ) == false;
+                                                  raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, _listRewindCastScratch, hit ) == false;
                 if ( bMissed )
                     continue;
             }

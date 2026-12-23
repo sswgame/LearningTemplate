@@ -129,8 +129,8 @@ namespace sw
                 {
                     value._number._w = 1.0f;
                     bRead            = ( valueSize == 3 || valueSize == 4 ) && StringUtil::parseFloat( listArgument[3], value._number._x ) &&
-                            StringUtil::parseFloat( listArgument[4], value._number._y ) && StringUtil::parseFloat( listArgument[5], value._number._z ) &&
-                            ( valueSize == 3 || StringUtil::parseFloat( listArgument[6], value._number._w ) );
+                                       StringUtil::parseFloat( listArgument[4], value._number._y ) && StringUtil::parseFloat( listArgument[5], value._number._z ) &&
+                                       ( valueSize == 3 || StringUtil::parseFloat( listArgument[6], value._number._w ) );
                 }
                 else
                 {

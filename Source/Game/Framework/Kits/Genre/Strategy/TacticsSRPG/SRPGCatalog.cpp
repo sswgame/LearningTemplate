@@ -135,7 +135,7 @@ namespace sw
     {
         auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context );
         bValid             = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
-                 bValid;
+                             bValid;
         return bValid && GameDataXML::addUnique( def, context, _terrainCatalog );
     }
 

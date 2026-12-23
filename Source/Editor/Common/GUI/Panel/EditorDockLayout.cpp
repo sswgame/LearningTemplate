@@ -284,8 +284,8 @@ namespace sw::editor
             // 첫 프레임이거나 이름 붙인 레이아웃을 읽은 뒤에는 저장된 도크스페이스 크기를 기준으로 한다. 다른 창 크기로 저장한 imgui.ini 도 비율로 맞는다.
             const bool bHasSavedSize = pRoot != nullptr && pRoot->Size.x >= EditorDockLayoutInternal::kMinScaledDockspaceSize &&
                                        pRoot->Size.y >= EditorDockLayoutInternal::kMinScaledDockspaceSize;
-            _lastDockspaceWidth  = bHasSavedSize ? pRoot->Size.x : workSize.x;
-            _lastDockspaceHeight = bHasSavedSize ? pRoot->Size.y : workSize.y;
+            _lastDockspaceWidth      = bHasSavedSize ? pRoot->Size.x : workSize.x;
+            _lastDockspaceHeight     = bHasSavedSize ? pRoot->Size.y : workSize.y;
         }
 
         const bool bResized           = workSize.x != _lastDockspaceWidth || workSize.y != _lastDockspaceHeight;
@@ -385,7 +385,7 @@ namespace sw::editor
         {
             const ImGuiDockNode* pNode     = static_cast<const ImGuiDockNode*>( dockContext.Nodes.Data[nodeIndex].val_p );
             const bool           bMainRoot = pNode != nullptr && pNode->ParentNode == nullptr && pNode->IsDockSpace() && pNode->HostWindow != nullptr &&
-                                   pNode->HostWindow->Viewport == pMain;
+                                             pNode->HostWindow->Viewport == pMain;
             if ( bMainRoot )
                 return pNode;
         }

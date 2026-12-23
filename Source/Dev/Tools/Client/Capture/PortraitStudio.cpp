@@ -191,7 +191,7 @@ namespace sw
         const float32    fieldOfViewY = MathUtil::clamp( request._fieldOfViewY, 0.1f, 2.5f );
         const float32    distance     = radius * MathUtil::max( 1.0f, request._padding ) / MathUtil::sin( fieldOfViewY * 0.5f );
         const float3     toCamera{ MathUtil::sin( request._yaw ) * MathUtil::cos( request._pitch ), MathUtil::sin( request._pitch ),
-                               MathUtil::cos( request._yaw ) * MathUtil::cos( request._pitch ) };
+                                   MathUtil::cos( request._yaw ) * MathUtil::cos( request._pitch ) };
         GameObject*      pCameraObject = pManager->createGameObject( hashed_string( "PortraitCamera" ) );
         CameraComponent* pCamera       = pCameraObject != nullptr ? pCameraObject->addComponent<CameraComponent>() : nullptr;
         if ( pCamera == nullptr )

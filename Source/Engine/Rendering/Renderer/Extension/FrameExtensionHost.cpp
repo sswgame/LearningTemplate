@@ -34,8 +34,8 @@ namespace sw
             {
                 const bool bSameProgram = lhs._program._shaderPath == rhs._program._shaderPath && lhs._program._bCullBack == rhs._program._bCullBack &&
                                           lhs._program._bDepthWrite == rhs._program._bDepthWrite && lhs._program._bBlend == rhs._program._bBlend;
-                const bool bSameReads = lhs._listRead.size() == rhs._listRead.size() &&
-                                        std::equal( lhs._listRead.begin(), lhs._listRead.end(), rhs._listRead.begin(), []( const ExtensionPassRead& a, const ExtensionPassRead& b )
+                const bool bSameReads   = lhs._listRead.size() == rhs._listRead.size() &&
+                                          std::equal( lhs._listRead.begin(), lhs._listRead.end(), rhs._listRead.begin(), []( const ExtensionPassRead& a, const ExtensionPassRead& b )
                 { return a._attachment == b._attachment && a._role == b._role; } );
                 return lhs._name == rhs._name && lhs._stage == rhs._stage && lhs._listWrite == rhs._listWrite && lhs._depthAttachment == rhs._depthAttachment && bSameReads &&
                        bSameProgram;
@@ -205,15 +205,15 @@ namespace sw
     void FrameExtensionHost::refreshPassChecks()
     {
         // 검사는 파이프라인의 첨부 포맷 · 확장 셰이더 목록과 이번 프레임의 임시 텍스처 이름 · 포맷을 읽는다 — 하나라도 바뀌면 지난 결과를 모두 버린다(핫 리로드 포함).
-        const RenderPipelineDesc& desc            = _pipeline.getDesc();
-        const bool                bSameAttachment = _listCheckedAttachment.size() == desc._listAttachment.size() &&
-                                     std::equal( _listCheckedAttachment.begin(), _listCheckedAttachment.end(), desc._listAttachment.begin(),
-                                                 []( const RenderPassAttachment& a, const RenderPassAttachment& b )
+        const RenderPipelineDesc&           desc            = _pipeline.getDesc();
+        const bool                          bSameAttachment = _listCheckedAttachment.size() == desc._listAttachment.size() &&
+                                                              std::equal( _listCheckedAttachment.begin(), _listCheckedAttachment.end(), desc._listAttachment.begin(),
+                                                                          []( const RenderPassAttachment& a, const RenderPassAttachment& b )
         { return a._name == b._name && a._format == b._format; } );
-        const bool                          bSameShader  = _listCheckedShader == desc._listExtensionShader;
-        const vector<ExtensionTextureDesc>& listTexture  = _pDeclaration->getTextures();
-        const bool                          bSameTexture = FrameExtensionHostInternal::isSameTextureNames( _listCheckedTexture, listTexture );
-        const bool                          bSameInputs  = bSameShader && bSameTexture;
+        const bool                          bSameShader     = _listCheckedShader == desc._listExtensionShader;
+        const vector<ExtensionTextureDesc>& listTexture     = _pDeclaration->getTextures();
+        const bool                          bSameTexture    = FrameExtensionHostInternal::isSameTextureNames( _listCheckedTexture, listTexture );
+        const bool                          bSameInputs     = bSameShader && bSameTexture;
         if ( bSameAttachment && bSameInputs )
             return;
         _listPassCheck.clear();

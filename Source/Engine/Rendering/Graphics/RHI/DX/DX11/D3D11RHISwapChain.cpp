@@ -37,9 +37,9 @@ namespace sw
         Microsoft::WRL::ComPtr<IDXGIFactory>   factory;
         Microsoft::WRL::ComPtr<IDXGISwapChain> created;
         const bool                             bCreated = isHrSuccess( pDevice->QueryInterface( IID_PPV_ARGS( dxgiDevice.GetAddressOf() ) ), "QueryInterface(IDXGIDevice)" ) &&
-                              isHrSuccess( dxgiDevice->GetAdapter( adapter.GetAddressOf() ), "IDXGIDevice::GetAdapter" ) &&
-                              isHrSuccess( adapter->GetParent( IID_PPV_ARGS( factory.GetAddressOf() ) ), "IDXGIAdapter::GetParent" ) &&
-                              isHrSuccess( factory->CreateSwapChain( pDevice, &desc, created.GetAddressOf() ), "IDXGIFactory::CreateSwapChain" );
+                                                          isHrSuccess( dxgiDevice->GetAdapter( adapter.GetAddressOf() ), "IDXGIDevice::GetAdapter" ) &&
+                                                          isHrSuccess( adapter->GetParent( IID_PPV_ARGS( factory.GetAddressOf() ) ), "IDXGIAdapter::GetParent" ) &&
+                                                          isHrSuccess( factory->CreateSwapChain( pDevice, &desc, created.GetAddressOf() ), "IDXGIFactory::CreateSwapChain" );
         if ( bCreated == false )
             return false;
         return attach( created.Get(), hWnd, extent, desc.Flags, source.getSDRFormat() );

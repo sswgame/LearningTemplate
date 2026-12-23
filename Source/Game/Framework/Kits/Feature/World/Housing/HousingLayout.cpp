@@ -247,9 +247,9 @@ namespace sw
         const float32 extentZ  = s * halfX + c * halfZ;
         const float2& center   = transform._position;
         outMin                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x - extentX ) / cellSize + MathUtil::kCoarseEpsilon ), _settings._sizeX ),
-                       Internal::toCellCoordinate( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
+                                       Internal::toCellCoordinate( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
         outMax                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x + extentX ) / cellSize - MathUtil::kCoarseEpsilon ), _settings._sizeX ),
-                       Internal::toCellCoordinate( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
+                                       Internal::toCellCoordinate( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ), _settings._sizeZ ) };
     }
 
     size_t HousingLayout::computeCellIndex( HousingPartLayer layer, int32 level, int32 x, int32 z ) const

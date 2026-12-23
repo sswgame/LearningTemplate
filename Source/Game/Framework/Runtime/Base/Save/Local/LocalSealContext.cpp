@@ -60,9 +60,9 @@ namespace sw
                 const bool bDerived             = context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
                                                                                                  reinterpret_cast<const uint8*>( kSealInfo ), sizeof( kSealInfo ) - 1, outSealKey,
                                                                                                  NetSecurityConstant::kAEADKeySize ) &&
-                                      context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
-                                                                                     reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
-                                                                                     static_cast<int32>( kKeyIDSize ) );
+                                                  context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
+                                                                                                 reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
+                                                                                                 static_cast<int32>( kKeyIDSize ) );
                 Memory::secureZero( arrDeviceKey, sizeof( arrDeviceKey ) );
                 if ( bDerived == false )
                 {

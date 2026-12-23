@@ -77,7 +77,7 @@ namespace sw::editor
             const float3                  current  = pRoot->getWorldPosition();
             const float32                 yaw      = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
             const bool                    bMoved   = ( current - slot._placedPosition ).getLength() > MathUtil::kLooseEpsilon ||
-                                MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > MathUtil::kLooseEpsilon;
+                                                     MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > MathUtil::kLooseEpsilon;
             if ( bAligned && bMoved )
             {
                 outEdit   = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw ); // 끄는 동안은 모델이 한 구간으로 쥔다

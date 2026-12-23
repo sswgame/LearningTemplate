@@ -80,11 +80,11 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    float4 _waterColor : TEXCOORD8; // rgb = 깊이로 섞은 물 색, a = 불투명도
-    float3 _toView : TEXCOORD9;     // 표면에서 카메라 쪽(정규화 전)
-    float4 _shading : TEXCOORD10;   // x = 거품, y = 파도 시간, z = 잔물결 세기, w = 깊이(m)
-    float3 _skyColor : TEXCOORD11;
-    float2 _flow : TEXCOORD12;
+    float4 _waterColor : TEXCOORD8;  // rgb = 깊이로 섞은 물 색, a = 불투명도
+    float3 _toView     : TEXCOORD9;  // 표면에서 카메라 쪽(정규화 전)
+    float4 _shading    : TEXCOORD10; // x = 거품, y = 파도 시간, z = 잔물결 세기, w = 깊이(m)
+    float3 _skyColor   : TEXCOORD11;
+    float2 _flow       : TEXCOORD12;
     float3 _waveNormal : TEXCOORD13; // 거스트너 파도의 노멀(정규화 전 — 메시 노멀이 아니다)
 };
 #include "material/material_functions.hlsli"

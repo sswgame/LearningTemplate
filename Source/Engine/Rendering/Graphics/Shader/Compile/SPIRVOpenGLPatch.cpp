@@ -73,7 +73,7 @@ namespace sw
         unordered_set<uint64>             uniqueNamed; // (구조체 번호 << 32) | 멤버
         size_t                            insertAt = 0;
         const bool                        bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
-                                 {
+        {
             if ( insertAt == 0 && SPIRVOpenGLPatchInternal::isPreambleOpcode( opcode ) == false )
                 insertAt = static_cast<size_t>( pInst - pWord );
             if ( opcode == SPIRVOp::TypeStruct && length >= 2 )

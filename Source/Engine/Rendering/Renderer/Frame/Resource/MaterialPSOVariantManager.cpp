@@ -208,7 +208,7 @@ namespace sw
             // 배치(알파 컷오프 · 정점 변형)만 머티리얼 셰이더의 깊이 퍼뮤테이션으로 그린다(usesMaterialShaderForDepth — 쿠커와 같은 판정).
             const bool bMaterialDepthShader = passInfo.usesMaterialShaderForDepth( &pPermutation->_listDefine );
             const bool bReplaceShaderPath   = ( passInfo.usesMaterialShader() || bMaterialDepthShader ) && pPermutation->_shaderPath.empty() == false &&
-                                            pPermutation->_shaderPath != desc._vertexShaderPath;
+                                              pPermutation->_shaderPath != desc._vertexShaderPath;
             if ( bReplaceShaderPath )
             {
                 desc._vertexShaderPath = pPermutation->_shaderPath;

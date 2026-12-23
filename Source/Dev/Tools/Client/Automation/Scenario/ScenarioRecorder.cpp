@@ -140,7 +140,7 @@ namespace sw
                     // 재생은 이 바인딩에 값을 낸다. 다른 스틱이면 이 액션으로 쓸 수 없다
                     const ActionBinding* const pBinding   = inputMap.findFirstBinding( action, &ActionBinding::isAxis, InputDeviceKind::Gamepad );
                     const bool                 bSameStick = pBinding != nullptr && pBinding->_kind == BindingKind::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
-                                            pBinding->_stickAxis == GamepadStickAxis::Both;
+                                                            pBinding->_stickAxis == GamepadStickAxis::Both;
                     if ( bSameStick )
                         return &action;
                 }

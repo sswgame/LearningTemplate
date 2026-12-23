@@ -80,8 +80,8 @@ namespace sw
 
     bool ServiceReportStore::isValidReport( const ServiceReport& report )
     {
-        const bool bCodesValid = isValidCode( report._category, ServiceReportConstant::kMaxCategorySize ) &&
-                                 isValidCode( report._reason, ServiceReportConstant::kMaxReasonSize );
+        const bool bCodesValid  = isValidCode( report._category, ServiceReportConstant::kMaxCategorySize ) &&
+                                  isValidCode( report._reason, ServiceReportConstant::kMaxReasonSize );
         const bool bHeaderValid = bCodesValid && report._reporterID != kInvalidAccountID && report._created.count() >= 0;
         if ( bHeaderValid == false )
             return false;

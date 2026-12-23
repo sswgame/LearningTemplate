@@ -154,7 +154,7 @@ namespace sw::editor
             const bool                 bForbidden = isSelectorKey( item._key );
             const auto                 itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
             const bool                 bRepeated  = std::any_of( listOverride.begin(), itEnd, [&item]( const AssetImportOverride& other )
-                             { return other._key == item._key; } );
+            { return other._key == item._key; } );
             const bool                 bRuleKey   = bNameValid && bForbidden == false && bRepeated == false;
             if ( bRuleKey == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "an import override names no setting (a rule key other than name and filter, written once)", string_view{ item._key } } );

@@ -99,8 +99,8 @@ namespace sw
             {    "nativeCancelComposition",                   "(J)V",     reinterpret_cast<void*>( &AndroidInputViewInternal::cancelComposition )},
         };
         // NativeActivity 는 .so 를 클래스 로더 밖에서 열어 이름(`Java_…`)으로 잇는 길이 없다 — 직접 잇는다.
-        const bool bRegistered = viewC != nullptr && jni.getEnv()->RegisterNatives( viewC, arrMethod, static_cast<jint>( sizeof( arrMethod ) / sizeof( arrMethod[0] ) ) ) == JNI_OK &&
-                                 jni.takeException() == false;
+        const bool      bRegistered  = viewC != nullptr && jni.getEnv()->RegisterNatives( viewC, arrMethod, static_cast<jint>( sizeof( arrMethod ) / sizeof( arrMethod[0] ) ) ) == JNI_OK &&
+                                       jni.takeException() == false;
         const jmethodID attachMethod = bRegistered ? jni.getStaticMethod( viewC, "attach", "(Landroid/app/Activity;J)Lcom/swengine/engine/SWInputView;" ) : nullptr;
         const jobject   view         = jni.callStaticObject( viewC, attachMethod, jni.getActivity(), static_cast<jlong>( reinterpret_cast<uintptr_t>( this ) ) );
         if ( view != nullptr )

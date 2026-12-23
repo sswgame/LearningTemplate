@@ -96,10 +96,10 @@ namespace sw
         pending._nonce                         = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
         const PkceLoginProviderDesc* pSettings = findSettings( provider );
         const bool                   bSecrets  = pSettings != nullptr && makeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
-                              makeRandomText( Internal::kStateBytes, pending._state );
-        uint8      arrChallenge[NetSecurityConstant::kSHA256Size];
-        const bool bChallenge = bSecrets && _pProvider->computeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.reveal().data() ),
-                                                                       static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
+                                                 makeRandomText( Internal::kStateBytes, pending._state );
+        uint8                        arrChallenge[NetSecurityConstant::kSHA256Size];
+        const bool                   bChallenge = bSecrets && _pProvider->computeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.reveal().data() ),
+                                                                                         static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
         if ( bChallenge == false )
         {
             finish( pending, false, false, pSettings == nullptr ? "unknown provider" : "could not make PKCE secrets", SecretBuffer{} );

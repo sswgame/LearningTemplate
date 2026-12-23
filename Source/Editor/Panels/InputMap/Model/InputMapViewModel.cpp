@@ -192,7 +192,7 @@ namespace sw::editor
         }
         const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::getSubsystem<AssetPaths>().toDiskPath( pathText );
         const AssetWriteResult   saved        = inputMapFile.has_value() ? writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
-                 { return _pInputMap->saveToAsset( writable ); } )
+        { return _pInputMap->saveToAsset( writable ); } )
                                                                          : AssetWriteResult::Failed;
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
@@ -229,7 +229,7 @@ namespace sw::editor
             const string&            assetPath = _pInputMap->getSourceAssetPath( sourceIndex );
             const optional<DiskPath> filePath  = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
             const bool               bSaved    = filePath.has_value() && writer.save( *filePath, [this, sourceIndex]( const AbsolutePath& writable )
-                             { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } ) == AssetWriteResult::Written;
+            { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } ) == AssetWriteResult::Written;
             if ( bSaved == false )
                 return false;
             SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", assetPath.c_str() );
@@ -863,7 +863,7 @@ namespace sw::editor
                         const ActionBinding* pBindingB = inputMap.getBinding( actionB, bindB );
                         InputSlot            slot{};
                         const bool           bNoBindingOverlap = pBindingB == nullptr || inputMap.findBindingLayer( actionB, bindB ) != layerA ||
-                                                       InputMapConflictsInternal::overlaps( *pBindingA, *pBindingB, &slot ) == false;
+                                                                 InputMapConflictsInternal::overlaps( *pBindingA, *pBindingB, &slot ) == false;
                         if ( bNoBindingOverlap )
                             continue;
                         InputMapConflict conflict;

@@ -92,10 +92,10 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "%#: region (%#,%# %#x%#) is outside the %#x%# mip %#", pCaller, desc._x, desc._y, desc._width, desc._height, mipWidth, mipHeight, desc._mip );
             return upload;
         }
-        uint64     rowBytes  = 0;
-        uint64     sizeBytes = 0;
-        const bool bFits     = ByteReader::tryMultiplyCounts( { desc._width, bytesPerPixel }, rowBytes ) && ByteReader::tryMultiplyCounts( { rowBytes, desc._height }, sizeBytes ) &&
-                           sizeBytes <= std::numeric_limits<uint32>::max();
+        uint64     rowBytes        = 0;
+        uint64     sizeBytes       = 0;
+        const bool bFits           = ByteReader::tryMultiplyCounts( { desc._width, bytesPerPixel }, rowBytes ) && ByteReader::tryMultiplyCounts( { rowBytes, desc._height }, sizeBytes ) &&
+                                     sizeBytes <= std::numeric_limits<uint32>::max();
         const bool bSourceTooSmall = desc._pData == nullptr || desc._sizeBytes < sizeBytes;
         if ( bFits == false || bSourceTooSmall )
         {

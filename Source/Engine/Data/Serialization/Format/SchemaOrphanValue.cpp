@@ -531,8 +531,8 @@ namespace sw
         const bool               bRead        = runVersionedDeserialize(
             0, instance, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Payload, orphanPolicy,
             SW_DELEGATE_LAMBDA( SoftDeserializeFn,
-                                                     [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
-                             {
+                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
+        {
             softResult  = softRead( target, targetType, listOrphan, outSoftVersion );
             readVersion = outSoftVersion;
             return softResult == SerializeReadResult::Read;

@@ -540,7 +540,7 @@ namespace sw
             translationRange          = MathUtil::max( translationRange, MathUtil::max( MathUtil::abs( translation._x ), MathUtil::max( MathUtil::abs( translation._y ), MathUtil::abs( translation._z ) ) ) );
             scaleRange                = MathUtil::max( scaleRange, MathUtil::max( MathUtil::abs( scale._x ), MathUtil::max( MathUtil::abs( scale._y ), MathUtil::abs( scale._z ) ) ) );
             bScaled                   = bScaled || MathUtil::abs( scale._x - 1.0f ) > MathUtil::kLooseEpsilon || MathUtil::abs( scale._y - 1.0f ) > MathUtil::kLooseEpsilon ||
-                      MathUtil::abs( scale._z - 1.0f ) > MathUtil::kLooseEpsilon;
+                                        MathUtil::abs( scale._z - 1.0f ) > MathUtil::kLooseEpsilon;
         }
         outFrame._boneCount        = boneCount;
         outFrame._translationRange = translationRange;
@@ -586,11 +586,11 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < frame._boneCount; ++boneIndex )
         {
             BoneTransform transform{};
-            transform._rotation = quaternion{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ) }
-                                      .normalize();
+            transform._rotation    = quaternion{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                                 AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                                 AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                                 AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ) }
+                                         .normalize();
             transform._translation = float3{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ),
                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ),
                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ) };

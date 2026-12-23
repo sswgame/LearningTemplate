@@ -239,8 +239,8 @@ namespace sw::editor
                     const vector<string_view>   listPart = StringUtil::split( line, string_view( &kFieldSeparator, 1 ) );
                     EditorFileTransaction::Step step;
                     const bool                  bRead = listPart.size() >= kPartCount && listPart[0].size() == 1 && fromCode( listPart[0][0], step._kind ) &&
-                                       ( listPart.size() == kPartCount || step._kind == EditorFileTransaction::StepKind::Fill ) && parsePathField( listPart[1], step._path ) &&
-                                       parsePathField( listPart[2], step._target ) && parsePathField( listPart[3], step._backup ) && step._path.empty() == false;
+                                                        ( listPart.size() == kPartCount || step._kind == EditorFileTransaction::StepKind::Fill ) && parsePathField( listPart[1], step._path ) &&
+                                                        parsePathField( listPart[2], step._target ) && parsePathField( listPart[3], step._backup ) && step._path.empty() == false;
                     if ( bRead == false )
                         return false;
                     for ( size_t partIndex = kPartCount; partIndex < listPart.size(); ++partIndex )
@@ -457,7 +457,7 @@ namespace sw::editor
         // 원본을 바꾸기 전에 백업 내용과 그 이름을 내린다 — 전원이 나간 뒤 백업 없이 바뀐 원본만 남지 않게.
         const AbsolutePath partial    = backup.appendSuffix( ".part" );
         const bool         bHasBackup = FileUtil::ensureFolderExists( _backupFolder ).has_value() && FileUtil::copyFile( path, partial ).has_value() && FileUtil::flushToStorage( partial ).has_value() &&
-                                FileUtil::renamePath( partial, backup ).has_value() && FileUtil::flushToStorage( _backupFolder ).has_value();
+                                        FileUtil::renamePath( partial, backup ).has_value() && FileUtil::flushToStorage( _backupFolder ).has_value();
         if ( bHasBackup )
             return true;
         (void)FileUtil::tryRemoveFile( partial );

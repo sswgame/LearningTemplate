@@ -802,8 +802,8 @@ namespace sw
             // 깊이 전용 PSO(그림자, 깊이 프리패스)의 드로우까지 버려진다(bindGraphicsPipelineForDraw 참고).
             const vector<uint8>& vsBytecode            = stages._vertex._bytecode;
             const bool           bShaderCreationFailed = isHrSuccess( _device->CreateVertexShader( vsBytecode.data(), vsBytecode.size(), nullptr, pso._vs.GetAddressOf() ), "CreateVertexShader" ) == false ||
-                                               ( stages._pixel.isPresent() &&
-                                                 isHrSuccess( _device->CreatePixelShader( stages._pixel._bytecode.data(), stages._pixel._bytecode.size(), nullptr, pso._ps.GetAddressOf() ), "CreatePixelShader" ) == false );
+                                                         ( stages._pixel.isPresent() &&
+                                                           isHrSuccess( _device->CreatePixelShader( stages._pixel._bytecode.data(), stages._pixel._bytecode.size(), nullptr, pso._ps.GetAddressOf() ), "CreatePixelShader" ) == false );
             if ( bShaderCreationFailed )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateShaderCreateFailed", "createPipelineState: shader object creation failed '%#'", desc._vertexShaderPath.c_str() );

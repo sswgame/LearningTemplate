@@ -566,7 +566,7 @@ namespace sw
             {
                 const b2Transform local{ center, rotation };
                 const b2Capsule   capsule{ b2TransformPoint( local, b2Vec2{ 0.0f, -shape._halfHeight } ), b2TransformPoint( local, b2Vec2{ 0.0f, shape._halfHeight } ),
-                                         shape._radius };
+                                           shape._radius };
                 shapeID = b2CreateCapsuleShape( record._bodyID, &shapeDef, &capsule );
                 break;
             }

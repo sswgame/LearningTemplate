@@ -577,7 +577,7 @@ namespace sw
             string        wrapperStem;
             const CXType  named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
             const bool    bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryFindReflectContainer( current, kind, wrapperStem ) ||
-                                       session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
+                                          session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
             if ( bResolvedType )
             {
                 resolved = current;

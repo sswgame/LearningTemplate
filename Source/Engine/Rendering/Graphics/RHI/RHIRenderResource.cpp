@@ -85,7 +85,7 @@ namespace sw
             ScopedLock<mutex>                              lock{ getRegistryInternal()._mutex };
             vector<RenderResourceRegistry::NotifiedEntry>& listNotified  = getRegistryInternal()._listNotified;
             const optional<size_t>                         notifiedIndex = VectorUtil::findIndexIf( listNotified, [&]( const RenderResourceRegistry::NotifiedEntry& entry )
-                                    { return entry._pResource == pResource && entry._thread == thisThread; } );
+            { return entry._pResource == pResource && entry._thread == thisThread; } );
             if ( notifiedIndex.has_value() )
                 VectorUtil::removeAtSwap( listNotified, *notifiedIndex );
         }

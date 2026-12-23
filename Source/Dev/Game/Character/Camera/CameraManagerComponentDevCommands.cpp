@@ -32,9 +32,9 @@ namespace sw
                 CameraShakeRequest request;
                 float32            seconds = 0.0f;
                 bool               bParsed = DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 0, request._origin ) &&
-                               DevCommandRegistrySubsystem::readFloatArgument( listArgument[3], 0.0f, MathUtil::kMaxFloat, request._amplitude ) &&
-                               DevCommandRegistrySubsystem::readFloatArgument( listArgument[4], 0.0f, MathUtil::kMaxFloat, seconds );
-                request._duration = Duration::fromSeconds( seconds );
+                                             DevCommandRegistrySubsystem::readFloatArgument( listArgument[3], 0.0f, MathUtil::kMaxFloat, request._amplitude ) &&
+                                             DevCommandRegistrySubsystem::readFloatArgument( listArgument[4], 0.0f, MathUtil::kMaxFloat, seconds );
+                request._duration          = Duration::fromSeconds( seconds );
                 if ( listArgument.size() == 6 )
                     bParsed = bParsed && DevCommandRegistrySubsystem::readFloatArgument( listArgument[5], 0.0f, MathUtil::kMaxFloat, request._falloffRadius );
                 if ( bParsed == false )

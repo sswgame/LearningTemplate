@@ -64,8 +64,8 @@ namespace sw
         Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
         DXGI_OUTPUT_DESC1                       outputDesc{};
         const bool                              bQueried = pSwapChain != nullptr && SUCCEEDED( pSwapChain->GetContainingOutput( output.GetAddressOf() ) ) &&
-                              SUCCEEDED( output.As( &output6 ) ) && SUCCEEDED( output6->GetDesc1( &outputDesc ) ) &&
-                              SUCCEEDED( pSwapChain->QueryInterface( IID_PPV_ARGS( swapChain3.GetAddressOf() ) ) );
+                                                           SUCCEEDED( output.As( &output6 ) ) && SUCCEEDED( output6->GetDesc1( &outputDesc ) ) &&
+                                                           SUCCEEDED( pSwapChain->QueryInterface( IID_PPV_ARGS( swapChain3.GetAddressOf() ) ) );
         if ( bQueried == false )
             return support;
         support._maxLuminanceNits = outputDesc.MaxLuminance;

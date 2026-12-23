@@ -237,8 +237,8 @@ namespace sw
                     const bool           bSystemOnly = posting._from.isSystem() && posting._to.isSystem();
                     const bool           bAmountOk   = posting._assetID.isValidAmount( posting._amount );
                     // 정책 없이 만든 요청(`makeWithoutPolicy`)은 계정에 넣지 못한다. 인스턴스 아이템은 상한이 1 로 정해져 있어 정책을 보지 않는다
-                    const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
-                                                posting._assetID.getKind() != LedgerAssetKind::ItemInstance;
+                    const bool bPolicyMissing  = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
+                                                 posting._assetID.getKind() != LedgerAssetKind::ItemInstance;
                     const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bPolicyMissing || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
                     if ( bInvalidPosting )
                     {
@@ -623,7 +623,7 @@ namespace sw
             return ServiceStoreResult::Ok;
         ServiceStoreResult       burnResult = ServiceStoreResult::Ok;
         const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, getDeletionQueueTable(), "", maxCount, [&]( const ServiceRecord& queued ) -> bool
-           {
+        {
             const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( queued._key );
             if ( holder.has_value() == false || holder->_kind != LedgerHolderKind::Account )
             {

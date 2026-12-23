@@ -183,8 +183,8 @@ namespace sw
         const bool bWithinSettings = _heartCount <= _settings._maxHeartCount && _heartPieceCount < _settings._piecesPerHeart;
         const bool bWithinMax      = _health.getHealth() <= static_cast<float32>( getMaxHealthQuarters() ) && _magic.getValue() <= _magic.getMax() && _stamina.getValue() <= _stamina.getMax();
         const bool bBonusValid     = 0.0f <= _magic.getMaxBonus() && 0.0f <= _stamina.getMaxBonus() && _stamina.getMaxBonus() <= _settings._staminaVesselMax + MathUtil::kLooseEpsilon &&
-                                 ( _bMagicUpgraded == SW_TRUE || _magic.getMaxBonus() <= 0.0f );
-        const bool bVitalsValid = bWithinSettings && bWithinMax && bBonusValid;
+                                     ( _bMagicUpgraded == SW_TRUE || _magic.getMaxBonus() <= 0.0f );
+        const bool bVitalsValid    = bWithinSettings && bWithinMax && bBonusValid;
         if ( bVitalsValid == false )
             context.addError( "adventure vitals are outside their settings" );
     }

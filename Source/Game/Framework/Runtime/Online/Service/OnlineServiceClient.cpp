@@ -134,7 +134,7 @@ namespace sw
         _ownedEndpoint                          = sw::make_unique<StreamMessageEndpoint>();
         _ownedRequestClient                     = sw::make_unique<NetRequestClient>();
         const bool bTransportStartFailed        = pTransport == nullptr || _ownedEndpoint->initialize( pTransport, endpointSettings ) == false ||
-                                           pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
+                                                  pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
         if ( bTransportStartFailed )
             return unexpected( Error{ ErrorKind::ExternalFailure, "online service client could not start its stream transport" } );
         _ownedRequestClient->initialize( _ownedEndpoint.get() );
@@ -496,7 +496,7 @@ namespace sw
     {
         const MonotonicMilliseconds now     = _now;
         vector<QueuedCall>          listDue = VectorUtil::extractIf( _listRetryCall, [now]( const QueuedCall& call )
-                 { return call._retryAtMs <= now; } );
+        { return call._retryAtMs <= now; } );
         const bool                  bMoved  = listDue.empty() == false;
         for ( QueuedCall& call : listDue )
         {

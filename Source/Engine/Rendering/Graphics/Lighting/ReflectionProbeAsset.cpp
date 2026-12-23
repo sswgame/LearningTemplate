@@ -295,7 +295,7 @@ namespace sw
         const uint64   texelCount = static_cast<uint64>( resolution ) * resolution * levelCount; // 범위 안이라 넘치지 않는다
         vector<float3> listTexel;
         const bool     bRead = reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
-            { texel = reader.readFloat3(); } );
+        { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
         // 검증을 지난 값만 옮긴다(`LightProbeGrid::readFromBytes` 와 같은 계약) — 읽는 쪽(`BakedProbeData::reload`)이 따로 검증하지 않는다.
@@ -498,7 +498,7 @@ namespace sw
         const uint64   texelCount   = static_cast<uint64>( resolution ) * resolution; // 범위 안이라 넘치지 않는다
         vector<float3> listTexel;
         const bool     bRead = bSizeInRange && reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
-            { texel = reader.readFloat3(); } );
+        { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map file length does not match its resolution, or it holds a non-finite value" } );
         return assignBase( resolution, std::move( listTexel ) );

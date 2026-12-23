@@ -105,8 +105,8 @@ namespace sw
     {
         string_view topic;
         const bool  bEnvelope = CacheBusChannel::tryParse( message._channel, topic ) && topic.empty() == false &&
-                               message._bytes.size() >= CacheServerBusInternal::kEnvelopeSize &&
-                               message._bytes.data()[0] == CacheServerBusInternal::kEnvelopeVersion;
+                                message._bytes.size() >= CacheServerBusInternal::kEnvelopeSize &&
+                                message._bytes.data()[0] == CacheServerBusInternal::kEnvelopeVersion;
         if ( bEnvelope == false )
         {
             ++_droppedCount;

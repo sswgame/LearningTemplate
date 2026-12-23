@@ -41,7 +41,7 @@ namespace sw
             {
                 float32    yawDegrees = 0.0f;
                 const bool bRead      = StringUtil::parseFloat( listArgument[first], outTransform._position._x ) && StringUtil::parseFloat( listArgument[first + 1], outTransform._position._y ) &&
-                                   StringUtil::parseInt( listArgument[first + 2], outTransform._level ) && StringUtil::parseFloat( listArgument[first + 3], yawDegrees );
+                                        StringUtil::parseInt( listArgument[first + 2], outTransform._level ) && StringUtil::parseFloat( listArgument[first + 3], yawDegrees );
                 if ( bRead == false )
                     return false;
                 outTransform._yaw = yawDegrees * MathUtil::kDegreeToRadian;
@@ -342,9 +342,9 @@ namespace sw
                     }
                     const float3 otherOrigin = pOther->getPlotOrigin();
                     const bool   bSeparateX  = origin._x + static_cast<float32>( settings._sizeX ) * cellSize <= otherOrigin._x + MathUtil::kCoarseEpsilon ||
-                                            otherOrigin._x + static_cast<float32>( otherSettings._sizeX ) * cellSize <= origin._x + MathUtil::kCoarseEpsilon;
-                    const bool bSeparateZ = origin._z + static_cast<float32>( settings._sizeZ ) * cellSize <= otherOrigin._z + MathUtil::kCoarseEpsilon ||
-                                            otherOrigin._z + static_cast<float32>( otherSettings._sizeZ ) * cellSize <= origin._z + MathUtil::kCoarseEpsilon;
+                                               otherOrigin._x + static_cast<float32>( otherSettings._sizeX ) * cellSize <= origin._x + MathUtil::kCoarseEpsilon;
+                    const bool   bSeparateZ  = origin._z + static_cast<float32>( settings._sizeZ ) * cellSize <= otherOrigin._z + MathUtil::kCoarseEpsilon ||
+                                               otherOrigin._z + static_cast<float32>( otherSettings._sizeZ ) * cellSize <= origin._z + MathUtil::kCoarseEpsilon;
                     if ( bSeparateX == false && bSeparateZ == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;

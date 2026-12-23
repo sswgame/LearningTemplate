@@ -353,7 +353,7 @@ namespace sw::editor
                 {
                     vector<float32> listHeight = pTerrain->getBaseHeights();
                     bWritten                   = TerrainBrushViewModelInternal::pasteRect( bAfter ? record._listHeightAfter : record._listHeightBefore, heightfield.getResolution(), record._rect, listHeight ) &&
-                               pTerrain->writeHeights( listHeight, record._rect );
+                                                 pTerrain->writeHeights( listHeight, record._rect );
                     break;
                 }
             }

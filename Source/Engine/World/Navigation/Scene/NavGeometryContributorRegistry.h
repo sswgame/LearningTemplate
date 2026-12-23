@@ -28,7 +28,7 @@ namespace sw
     /** @brief 컴포넌트 하나의 월드 기하를 @p outGeometry 에 영역 @p area 로 더합니다. @p component 는 등록한 종류(또는 파생)입니다. */
     using NavGeometryContributeFunction = void ( * )( const Component& component, uint8 area, NavMeshGeometry& outGeometry );
     /** @brief 등록한 컴포넌트 종류의 타입 정보입니다(정적 초기화 순서를 피하려고 쓸 때 묻는다). */
-    using NavGeometryTypeFunction = const TypeInfo* (*)();
+    using NavGeometryTypeFunction = const TypeInfo* ( * )();
 
     /** @struct NavGeometryContribution @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct NavGeometryContribution

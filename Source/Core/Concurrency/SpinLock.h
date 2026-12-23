@@ -70,7 +70,7 @@ namespace sw
         {
             uint32     expected = kStateFree;
             const bool bLocked  = ( _state.load( std::memory_order_relaxed ) == kStateFree ) &&
-                                 _state.compare_exchange_strong( expected, kStateLocked, std::memory_order_acquire, std::memory_order_relaxed );
+                                  _state.compare_exchange_strong( expected, kStateLocked, std::memory_order_acquire, std::memory_order_relaxed );
             if ( bLocked )
                 markOwned();
             return bLocked;

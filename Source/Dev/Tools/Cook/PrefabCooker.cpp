@@ -139,7 +139,7 @@ namespace sw
             CookJobDesc       sourceDesc = desc;
             sourceDesc._settingsHash     = featureCheck.mixSettingsHash( desc._settingsHash, source.getAssetID() );
             const CookResult result      = cookCache.cookFile( sourceDesc, outputID, outputPath, [&]()
-                 {
+            {
                 // 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
                 PrefabAsset asset;
                 const bool  bFlattened = sourceMount.copyFlattened( sourceDesc, normalized, asset );
@@ -165,7 +165,7 @@ namespace sw
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
                 const CookJobDesc  sideDesc   = CookJobDesc::make( pTransform->_cooker, reflectionDigest );
                 const CookResult   sideResult = cookCache.cookFile( sideDesc, sideID, sidePath, [&]()
-                  { return sourceMount.write( sideDesc, normalized, *pTransform, sidePath ); } );
+                { return sourceMount.write( sideDesc, normalized, *pTransform, sidePath ); } );
                 inoutPass.addSideOutput( sideResult );
             }
         } );

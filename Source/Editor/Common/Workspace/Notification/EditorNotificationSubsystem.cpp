@@ -72,7 +72,7 @@ namespace sw::editor
         {
             // 열쇠 없는 가장 오래된 알림을 먼저 버린다 — 열쇠 있는 알림은 주인이 닫을 때까지 진행을 보여야 한다.
             const NotificationItem* pOldest     = VectorUtil::findIf( _listNotification, []( const NotificationItem& item )
-                { return item._key.empty(); } );
+            { return item._key.empty(); } );
             const ptrdiff_t         oldestIndex = pOldest != nullptr ? pOldest - _listNotification.data() : 0;
             VectorUtil::removeAt( _listNotification, oldestIndex );
         }

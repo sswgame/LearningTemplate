@@ -72,13 +72,13 @@ namespace sw
 
     bool LiveEventRules::isValid( const LiveEventDef& definition )
     {
-        const bool bIDOk     = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._kind.size() <= static_cast<size_t>( LiveOpsLimit::kMaxKindSize );
-        const bool bTimeOk   = definition._end > definition._start;
-        const bool bRepeatOk = definition._recurrence == LiveEventRecurrence::Once ||
-                               ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeNamedSchedule( definition ) ) );
-        const bool bRolloutOk = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
-        const bool bCountOk   = static_cast<int32>( definition._listParameter.size() ) <= LiveOpsLimit::kMaxParameterCount &&
-                              static_cast<int32>( definition._listRegion.size() ) <= LiveOpsLimit::kMaxRegionCount;
+        const bool bIDOk         = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._kind.size() <= static_cast<size_t>( LiveOpsLimit::kMaxKindSize );
+        const bool bTimeOk       = definition._end > definition._start;
+        const bool bRepeatOk     = definition._recurrence == LiveEventRecurrence::Once ||
+                                   ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeNamedSchedule( definition ) ) );
+        const bool bRolloutOk    = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
+        const bool bCountOk      = static_cast<int32>( definition._listParameter.size() ) <= LiveOpsLimit::kMaxParameterCount &&
+                                   static_cast<int32>( definition._listRegion.size() ) <= LiveOpsLimit::kMaxRegionCount;
         const bool bInvalidEvent = bIDOk == false || bTimeOk == false || bRepeatOk == false || bRolloutOk == false || bCountOk == false ||
                                    definition._recurrence >= LiveEventRecurrence::Count;
         if ( bInvalidEvent )

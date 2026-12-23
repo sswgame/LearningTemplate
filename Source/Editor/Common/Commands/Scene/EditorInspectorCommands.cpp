@@ -85,7 +85,7 @@ namespace sw::editor
                     GameObjectManager* pManager        = pInstance->getMutableManager();
                     Component*         pParent         = ( pManager != nullptr && parentHandle.isValid() ) ? pManager->resolveComponent( parentHandle ) : nullptr;
                     const bool         bReattachNeeded = pParent != nullptr && pParent->isSceneComponent() && pNewRoot->getParent() != pParent &&
-                                                 pNewRoot->attachToComponent( static_cast<SceneComponent*>( pParent ) ) == false;
+                                                         pNewRoot->attachToComponent( static_cast<SceneComponent*>( pParent ) ) == false;
                     if ( bReattachNeeded )
                         SW_LOG_WARNING_ID( "EditorInspectorCommands.RevertCouldNotRe", "Revert of '%#' could not re-attach it to its parent - it stays at the root", name.c_str() );
                     if ( bHadRoot )

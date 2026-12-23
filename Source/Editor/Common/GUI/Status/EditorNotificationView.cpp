@@ -65,8 +65,8 @@ namespace sw::editor
             toastDesc._borderSize     = EditorPx{ 1.5f };
             toastDesc._bgAlpha        = bgColor._a;
             toastDesc._flags          = editor::EditorOverlayFlags::NoDecoration |
-                               editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |
-                               editor::EditorOverlayFlags::NoSavedSettings | editor::EditorOverlayFlags::NoFocusOnAppearing;
+                                        editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |
+                                        editor::EditorOverlayFlags::NoSavedSettings | editor::EditorOverlayFlags::NoFocusOnAppearing;
             // 단추가 있는 토스트만 마우스를 받는다. 나머지는 뒤의 패널로 입력을 통과시킨다.
             if ( item._revealPath.empty() && item._key.empty() )
                 toastDesc._flags = toastDesc._flags | editor::EditorOverlayFlags::NoInputs;

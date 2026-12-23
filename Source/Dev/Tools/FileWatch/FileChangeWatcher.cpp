@@ -523,7 +523,7 @@ namespace sw
         const shared_ptr<RootScan> pScan       = root._pScan;
         TaskSubsystem&             taskManager = engine::getSubsystem<TaskSubsystem>();
         TaskHandle                 handle      = taskManager.emplaceTask( "FileWatchScan", SW_DELEGATE_LAMBDA( TaskDelegate, [pScan]()
-                             { pScan->run(); } ) );
+        { pScan->run(); } ) );
         taskManager.addToStage( _scanStage, handle, "FileWatchScan" ); // 제출 전에 넣는다
         handle.submit();
     }

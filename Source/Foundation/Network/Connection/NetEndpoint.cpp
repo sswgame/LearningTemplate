@@ -593,8 +593,8 @@ namespace sw
             const bool  bRemoteLimited = isAuthFailureLimited( remote, packet._now );
             const int32 tokenSize      = static_cast<int32>( listToken.size() );
             const bool  bKnown         = bRemoteLimited == false && _settings._security._pAuthenticator->findSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
-                                NetPacketSealer::isProofTagValid( provider, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
-                                                                  tokenSize, arrProof );
+                                         NetPacketSealer::isProofTagValid( provider, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
+                                                                           tokenSize, arrProof );
             if ( bKnown == false )
             {
                 ++_authenticationFailureCount;
@@ -1091,7 +1091,7 @@ namespace sw
         const uint32 headerID        = header.readUint32();
         const uint32 checksum        = header.readUint32();
         const bool   bRejectedPacket = size <= NetEndpointInternal::kHeaderSize || ( headerID != _protocolID && headerID != NetProtocol::kHandshakeID ) ||
-                                     checksum != computePacketChecksum( headerID, pData + NetEndpointInternal::kHeaderSize, size - NetEndpointInternal::kHeaderSize );
+                                       checksum != computePacketChecksum( headerID, pData + NetEndpointInternal::kHeaderSize, size - NetEndpointInternal::kHeaderSize );
         if ( bRejectedPacket )
         {
             ++_rejectedPacketCount; // 다른 버전, 다른 게임, 깨진 패킷.
@@ -1392,7 +1392,7 @@ namespace sw
         {
             const size_t index  = static_cast<size_t>( sealed._slotIndex );
             const bool   bKeyed = index < _listReceiveCrypt.size() && _listReceiveCrypt[index]._connectionToken == sealed._connectionToken &&
-                                _listReceiveCrypt[index]._context._aead != nullptr;
+                                  _listReceiveCrypt[index]._context._aead != nullptr;
             if ( bKeyed == false )
                 continue;
             const size_t plainStart = _openedBytes.size();
@@ -1406,7 +1406,7 @@ namespace sw
     {
         const int32 slotIndex       = sealed._slotIndex;
         const bool  bSameConnection = _slotTable.isValid( slotIndex ) && _slotTable.get( slotIndex ).isEstablished() &&
-                                     _slotTable.get( slotIndex ).getConnectionToken() == sealed._connectionToken;
+                                      _slotTable.get( slotIndex ).getConnectionToken() == sealed._connectionToken;
         if ( bSameConnection == false || sealed._result.has_value() == false )
         {
             ++_rejectedPacketCount; // 연 사이에 닫혔거나 다른 연결이 그 슬롯을 받았다.

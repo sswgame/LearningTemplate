@@ -101,7 +101,7 @@ namespace sw::editor
         const string           text         = saveToString();
         const string           completeText = PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::WriteAll );
         const AssetWriteResult saved        = writer.save( path, [&text, &completeText]( const AbsolutePath& writable )
-               { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( text, completeText ) ); } );
+        { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( text, completeText ) ); } );
         // 거절은 문이 경고로 알렸다 — 상태 줄이 쓰기 실패와 다른 까닭을 보이게 글을 나눈다(파일을 바꾼 것은 바깥, 버전 관리 · 다른 편집기다)
         if ( saved == AssetWriteResult::Refused )
             return unexpected( Error{ ErrorKind::ExternalFailure, "Not saved - the file is read-only or changed on disk", path.str() } );

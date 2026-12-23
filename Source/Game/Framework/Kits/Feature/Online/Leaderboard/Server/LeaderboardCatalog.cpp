@@ -83,8 +83,8 @@ namespace sw
             auto [season, bSeasonRead] = XMLFields::readProperties<LeaderboardSeason>( seasonNode, context );
             read._bValid               = bSeasonRead && read._bValid;
             read._bValid               = GameDataXML::readChildrenInto( seasonNode, "Reward", season._listRewardTier, [&context]( const XMLNode& child )
-                          { return readDefWithAsset( child, "asset", true, &LeaderboardRewardTier::_assetID, context ); } ) &&
-                           read._bValid;
+            { return readDefWithAsset( child, "asset", true, &LeaderboardRewardTier::_assetID, context ); } ) &&
+                                         read._bValid;
             read._value._listSeason.push_back( std::move( season ) );
         }
         return read;

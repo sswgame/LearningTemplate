@@ -23,8 +23,8 @@ namespace sw::editor
             {
                 const size_t end = position + token.size();
 
-                const bool bLeftOK = position == 0 || isSeparator( token.front() ) || isSeparator( name[position - 1] ) ||
-                                     ( CharUtil::isUpper( token.front() ) && ( CharUtil::isLower( name[position - 1] ) || CharUtil::isDigit( name[position - 1] ) ) );
+                const bool bLeftOK  = position == 0 || isSeparator( token.front() ) || isSeparator( name[position - 1] ) ||
+                                      ( CharUtil::isUpper( token.front() ) && ( CharUtil::isLower( name[position - 1] ) || CharUtil::isDigit( name[position - 1] ) ) );
                 const bool bRightOK = end == name.size() || isSeparator( token.back() ) || isSeparator( name[end] ) || CharUtil::isUpper( name[end] ) || CharUtil::isDigit( name[end] );
                 return bLeftOK && bRightOK;
             }

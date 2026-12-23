@@ -251,9 +251,9 @@ namespace sw
     {
         using Internal = ControlIntentInternal;
         bool bRead     = Internal::readMove( reader, _move ) &&
-                     Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, _moveUp ) &&
-                     Internal::readValue( reader, kAngleStepsPerRadian, Internal::kYawMaxStep, _controlYaw ) &&
-                     Internal::readValue( reader, kAngleStepsPerRadian, Internal::kPitchMaxStep, _controlPitch );
+                         Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, _moveUp ) &&
+                         Internal::readValue( reader, kAngleStepsPerRadian, Internal::kYawMaxStep, _controlYaw ) &&
+                         Internal::readValue( reader, kAngleStepsPerRadian, Internal::kPitchMaxStep, _controlPitch );
         for ( float32& analog : _arrAnalog )
         {
             bRead = bRead && Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, analog );

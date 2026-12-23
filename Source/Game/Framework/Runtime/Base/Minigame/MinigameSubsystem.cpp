@@ -332,7 +332,7 @@ namespace sw
         const uint32                        load       = ++_lastLoad;
         const shared_ptr<const AwaitedLoad> pAwaited   = make_shared<const AwaitedLoad>( AwaitedLoad{ load, pHandler, onLoaded } );
         const bool                          bRequested = requestScene( scenePath, SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, pAwaited]( Scene* pScene )
-                                 {
+        {
             if ( pAwaited->_load == _awaitedLoad )
             {
                 _awaitedLoad = 0;

@@ -250,8 +250,8 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-        operator const hashed_string&() const { return _name; }
-        bool empty() const { return _name.empty(); }
+                             operator const hashed_string&() const { return _name; }
+        bool                 empty() const { return _name.empty(); }
 
     private:
         hashed_string _name{};
@@ -267,7 +267,7 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-        operator const hashed_string&() const { return _name; }
+                             operator const hashed_string&() const { return _name; }
 
         /**
          * @brief 받은 레코드의 id 를 읽습니다. 깨졌거나 0 이면 오류 로그를 남기고 false 이며 @p outID 는 그대로입니다.
@@ -293,7 +293,7 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-        operator const hashed_string&() const { return _name; }
+                             operator const hashed_string&() const { return _name; }
 
         /** @brief 받은 레코드의 바이트입니다. */
         static const SecretBytes& getBytes( const ServiceRecord& record ) { return record._bytes; }

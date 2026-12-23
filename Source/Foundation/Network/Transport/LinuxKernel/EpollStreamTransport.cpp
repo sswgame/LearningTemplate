@@ -903,7 +903,7 @@ namespace sw
         sockaddr_storage          bound{};
         socklen_t                 length             = sizeof( bound );
         const bool                bListenSetupFailed = bDualStackFailed || bind( fd, local.get(), static_cast<socklen_t>( local._length ) ) != 0 ||
-                                        ::listen( fd, state._settings->_listenBacklog ) != 0 || getsockname( fd, reinterpret_cast<sockaddr*>( &bound ), &length ) != 0;
+                                                       ::listen( fd, state._settings->_listenBacklog ) != 0 || getsockname( fd, reinterpret_cast<sockaddr*>( &bound ), &length ) != 0;
         if ( bListenSetupFailed )
         {
             SW_LOG_ERROR_ID( "EpollStreamTransport.CouldNotListenStream", "Could not listen on stream address %# (%#)", bindAddress.toString().c_str(), errno );

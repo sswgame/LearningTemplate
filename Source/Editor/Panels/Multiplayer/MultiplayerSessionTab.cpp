@@ -242,11 +242,11 @@ namespace sw::editor
         }
         constexpr int32        kFixed = ImGuiTableColumnFlags_WidthFixed;
         const EditorTableScope table  = EditorWidgets::beginHeaderTable( "##NetPlayProcesses", {
-                                                                                                  { "Process", kFixed },
-                                                                                                  { "PID", kFixed },
-                                                                                                  { "State", kFixed },
-                                                                                                  { "Net", kFixed },
-                                                                                                  { "Last line" }
+                                                                                                   { "Process", kFixed },
+                                                                                                   { "PID", kFixed },
+                                                                                                   { "State", kFixed },
+                                                                                                   { "Net", kFixed },
+                                                                                                   { "Last line" }
         },
                                                                          ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp );
         if ( table.isOpen() == false )

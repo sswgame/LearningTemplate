@@ -116,7 +116,7 @@ namespace sw
                 {
                     const float3 delta = point - volume._center;
                     const bool   bIn   = MathUtil::abs( delta._x ) <= volume._halfExtents._x && MathUtil::abs( delta._y ) <= volume._halfExtents._y &&
-                                     MathUtil::abs( delta._z ) <= volume._halfExtents._z;
+                                         MathUtil::abs( delta._z ) <= volume._halfExtents._z;
                     if ( bIn )
                         return true;
                 }
@@ -1195,9 +1195,9 @@ namespace sw
                 {
                     const bool bChanged = float3::getDistanceSquared( position, runtime._position ) > MathUtil::kLooseEpsilon * MathUtil::kLooseEpsilon ||
                                           MathUtil::abs( rotation.dot( runtime._rotation ) ) < 1.0f - 1.0e-7f;
-                    bMoved            = bMoved || bChanged;
-                    runtime._position = position;
-                    runtime._rotation = rotation;
+                    bMoved              = bMoved || bChanged;
+                    runtime._position   = position;
+                    runtime._rotation   = rotation;
                 }
                 runtime._sleepTime = _physics->isSleeping( runtime._body ) ? runtime._sleepTime + deltaTime : 0.0f;
                 // 잠들어 쉰 덩어리다. 작은 것은 바디를 제거하고(자세 고정, 정적 렌더링에 합쳐진다), 큰 것은 잠든 바디로 충돌을 유지한다.

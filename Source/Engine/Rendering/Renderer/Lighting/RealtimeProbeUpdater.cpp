@@ -50,7 +50,7 @@ namespace sw
             const uint64 volumeID = it->first;
             const uint32 count    = it->second._count;
             const bool   bStays   = ContainerUtil::containsIf( listRequest, [volumeID, count]( const RealtimeProbeRequest& request )
-                { return request._volumeID == volumeID && request._probeCount * kFloat4PerProbe == count; } );
+            { return request._volumeID == volumeID && request._probeCount * kFloat4PerProbe == count; } );
             if ( bStays )
             {
                 ++it;
@@ -416,12 +416,12 @@ namespace sw
         _listTargetScratch.clear();
         for ( size_t index = 0; index < listRequest.size(); ++index )
         {
-            PaintedVolume current{ listRequest[index]._volumeID, layout._listVoxelWordOffset[index], layout._listEmissionWordOffset[index], layout._listStaticWordOffset[index],
-                                   layout._listStaticEmissionOffset[index], listRequest[index]._pVoxelScene };
-            const bool    bSamePlace = index < _listPainted.size() && _listPainted[index]._volumeID == current._volumeID && _listPainted[index]._wordOffset == current._wordOffset &&
-                                    _listPainted[index]._emissionOffset == current._emissionOffset && _listPainted[index]._staticWordOffset == current._staticWordOffset &&
-                                    _listPainted[index]._staticEmissionOffset == current._staticEmissionOffset;
-            const SceneVoxelizeInput* const pPainted = bSamePlace ? _listPainted[index]._pScene.get() : nullptr;
+            PaintedVolume                   current{ listRequest[index]._volumeID, layout._listVoxelWordOffset[index], layout._listEmissionWordOffset[index], layout._listStaticWordOffset[index],
+                                                     layout._listStaticEmissionOffset[index], listRequest[index]._pVoxelScene };
+            const bool                      bSamePlace = index < _listPainted.size() && _listPainted[index]._volumeID == current._volumeID && _listPainted[index]._wordOffset == current._wordOffset &&
+                                                         _listPainted[index]._emissionOffset == current._emissionOffset && _listPainted[index]._staticWordOffset == current._staticWordOffset &&
+                                                         _listPainted[index]._staticEmissionOffset == current._staticEmissionOffset;
+            const SceneVoxelizeInput* const pPainted   = bSamePlace ? _listPainted[index]._pScene.get() : nullptr;
             if ( pPainted != current._pScene.get() )
                 _listTargetScratch.push_back( SceneVoxelPaintTarget{ current._pScene.get(), pPainted, current._wordOffset, current._emissionOffset, current._staticWordOffset, current._staticEmissionOffset } );
             _listPaintedNext.push_back( std::move( current ) );
@@ -464,8 +464,8 @@ namespace sw
         const uint32 positionCount = MathUtil::max( plan._vertexCount, 1u ) * Internal::kFloatsPerPosition;
         const uint32 indexCount    = MathUtil::max( plan._indexCount, 1u );
         const bool   bMeshReady    = bJobsReady &&
-                                _voxelPositionBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float32 ) ), positionCount, kRHIStructuredReadUsage, true, false, nullptr ) &&
-                                _voxelIndexBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), indexCount, kRHIStructuredReadUsage, true, false, nullptr );
+                                     _voxelPositionBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float32 ) ), positionCount, kRHIStructuredReadUsage, true, false, nullptr ) &&
+                                     _voxelIndexBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), indexCount, kRHIStructuredReadUsage, true, false, nullptr );
         if ( bMeshReady == false )
             return false;
         // 하나라도 못 올리면(`Busy`) false 다. 부르는 쪽이 칠한 기록을 지워 다음 프레임에 모두 새로 칠한다.

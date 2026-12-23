@@ -199,7 +199,7 @@ namespace sw
         {
             const NavCluster& cluster = _listCluster[clusterIndex];
             const bool        bOrder  = clusterIndex == 0 || Internal::isTileBefore( _listCluster[clusterIndex - 1], cluster ) ||
-                                ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
+                                        ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
             // 간선 묶음은 클러스터 순으로 빈틈없이 잇는다.
             const bool bEdges   = cluster._firstEdge == nextEdge && static_cast<uint64>( cluster._edgeCount ) <= edgeCount - nextEdge;
             const bool bInOrder = bOrder && bEdges;

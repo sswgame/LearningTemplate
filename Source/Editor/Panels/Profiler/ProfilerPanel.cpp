@@ -639,7 +639,7 @@ namespace sw::editor
         const bool            bCounter = kind == ProfilerScopeKind::Counter;
         const utf8* const     pUnit    = bCounter ? "" : " (us)";
         const ImGuiTableFlags flags    = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
-                                      ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
+                                         ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
         // 열 id 는 정렬 열(`ProfilerSortColumn`)이다 — 정렬 명세가 열 번호 대신 이 id 를 돌려준다.
         fixed_string<constant::buffer::kMax32> lastHeader;
         fixed_string<constant::buffer::kMax32> averageHeader;

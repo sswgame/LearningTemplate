@@ -562,7 +562,7 @@ namespace sw
             for ( uint32 column = 0; column < params._width; ++column )
             {
                 const Internal::Vec    point{ static_cast<float64>( params._origin._x ) + static_cast<float64>( column ) + 0.5,
-                                           static_cast<float64>( params._origin._y ) - static_cast<float64>( row ) - 0.5 };
+                                              static_cast<float64>( params._origin._y ) - static_cast<float64>( row ) - 0.5 };
                 Internal::EdgeHit      arrBest[3]{};
                 const Internal::Curve* arrBestCurve[3] = { nullptr, nullptr, nullptr };
                 Internal::EdgeHit      allBest{};

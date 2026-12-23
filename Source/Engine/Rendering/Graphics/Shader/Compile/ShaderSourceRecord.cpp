@@ -91,8 +91,8 @@ namespace sw
             if ( Internal::kFormat.check( reader ).has_value() == false )
                 return false;
             const bool   bLists     = reader.readCountedList( staged._listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
-                  { return reader.readCountedList( outList, CookInput::kMinBinaryBytes, [&reader]( CookInput& outInput )
-                    { return outInput.read( reader ); } ); } );
+            { return reader.readCountedList( outList, CookInput::kMinBinaryBytes, [&reader]( CookInput& outInput )
+              { return outInput.read( reader ); } ); } );
             const uint32 entryCount = bLists ? reader.readCount( Internal::kEntryBytes ) : 0;
             for ( uint32 index = 0; index < entryCount; ++index )
             {

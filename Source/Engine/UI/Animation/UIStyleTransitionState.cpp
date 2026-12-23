@@ -215,7 +215,7 @@ namespace sw
             return false;
         UIStyleTransitionState::Channel mirrored{};
         const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && ( UIStyleFieldTable::getFlags( field ) & UIStyleFieldTable::kInherited ) != 0 &&
-                             findParentChannel( widget, field, channel._arrTo, mirrored );
+                                                  findParentChannel( widget, field, channel._arrTo, mirrored );
         if ( bOwnTransition == false && bMirror == false )
             return false; // 적지 않은 필드는 바로 바꾼다
         if ( bMirror )

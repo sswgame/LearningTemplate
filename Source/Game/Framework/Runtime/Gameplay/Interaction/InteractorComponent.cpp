@@ -275,7 +275,7 @@ namespace sw
         const GameObject&     ownerObject = interactable.getOwner();
         const SceneComponent* pScene      = interactable.findOwnerScene();
         const bool            bUsable     = pScene != nullptr && &ownerObject != &owner && interactable.isPendingDestroy() == false && interactable.isActiveInHierarchy() &&
-                             ownerObject.isActiveInHierarchy() && interactable.getDefinition() != nullptr;
+                                            ownerObject.isActiveInHierarchy() && interactable.getDefinition() != nullptr;
         if ( bUsable == false || interactable.isAvailableFor( owner ) == false )
             return;
         const InteractionDef* pDef = interactable.getDefinition();

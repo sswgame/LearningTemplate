@@ -418,7 +418,7 @@ namespace sw::editor
             const FloatCurveKey& key     = edited._listKey[keyIndex];
             const int32          element = listReadKey[keyIndex]->_elementIndex;
             const bool           bSet    = draft.setAttribute( element, "_time", Internal::writeNumber( key._time ) ) && draft.setAttribute( element, "_value", Internal::writeNumber( key._value ) ) &&
-                              draft.setAttribute( element, "_interpolation", Internal::getInterpolationName( key._interpolation ) );
+                                           draft.setAttribute( element, "_interpolation", Internal::getInterpolationName( key._interpolation ) );
             if ( bSet == false )
                 return false;
         }

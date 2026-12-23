@@ -29,7 +29,7 @@ namespace sw
         PropertyReadResult<LedgerAssetAmount> readOfferLeg( const XMLNode& node, ValidationContext& context )
         {
             PropertyReadResult<LedgerAssetAmount> read    = XMLFields::readProperties<LedgerAssetAmount>( node, context, []( const utf8* pName )
-               { return XMLNode::isSameName( pName, kAssetAttribute ); } );
+            { return XMLNode::isSameName( pName, kAssetAttribute ); } );
             const utf8* const                     pText   = node.findAttribute( kAssetAttribute );
             const optional<LedgerAssetID>         assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
             if ( assetID.has_value() == false || assetID->isEmpty() )

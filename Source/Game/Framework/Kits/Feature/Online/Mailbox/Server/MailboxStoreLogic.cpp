@@ -171,7 +171,7 @@ namespace sw
             {
                 ServiceMailRecord mail;
                 const bool        bClaimable = ServiceMail::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
-                                        isExpired( mail._message, now ) == false;
+                                               isExpired( mail._message, now ) == false;
                 if ( bClaimable == false )
                     return;
                 MailboxClaimInput input;
@@ -530,7 +530,7 @@ namespace sw
         // 그래서 쪽을 넘기며 정리한 수만 세고, maxCount 개를 정리한 뒤에도 정리할 줄이 남았을 때만 `_bMore` 다.
         int32                    sweptCount = 0;
         const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, ServiceMail::getExpiryTable(), "", maxCount, [&]( const ServiceRecord& index ) -> bool
-           {
+        {
             UnixMilliseconds expires{};
             string_view      mailKey;
             if ( ServiceTTLRule::parseTTLIndexKey( index._key, expires, mailKey ) == false )

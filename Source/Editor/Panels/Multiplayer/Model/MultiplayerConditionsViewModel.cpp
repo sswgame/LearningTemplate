@@ -144,7 +144,7 @@ namespace sw::editor
                 int32      wantedCount = 0;
                 int32      seconds     = 0;
                 const bool bParsed     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, wantedCount ) &&
-                                     DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds );
+                                         DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
@@ -255,12 +255,12 @@ namespace sw::editor
 
     bool EditorNetEmulationParams::tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex )
     {
-        using Internal         = MultiplayerConditionsViewModelInternal;
-        int32      firstIndex  = 0;
-        int32      lastIndex   = constant::invalid_index::kInt32;
-        int32      number      = 0;
-        const bool bClientName = text.size() > Internal::kClientPrefix.size() && text.substr( 0, Internal::kClientPrefix.size() ) == Internal::kClientPrefix &&
-                                 StringUtil::parseInt( text.substr( Internal::kClientPrefix.size() ), number ) && number >= 1;
+        using Internal            = MultiplayerConditionsViewModelInternal;
+        int32      firstIndex     = 0;
+        int32      lastIndex      = constant::invalid_index::kInt32;
+        int32      number         = 0;
+        const bool bClientName    = text.size() > Internal::kClientPrefix.size() && text.substr( 0, Internal::kClientPrefix.size() ) == Internal::kClientPrefix &&
+                                    StringUtil::parseInt( text.substr( Internal::kClientPrefix.size() ), number ) && number >= 1;
         const bool bProcessNumber = bClientName == false && StringUtil::parseInt( text, number ) && number >= 0;
         if ( text == "all" )
         {

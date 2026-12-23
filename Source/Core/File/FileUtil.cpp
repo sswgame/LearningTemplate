@@ -758,7 +758,7 @@ namespace sw
             return filterCount == 0;
         };
         const bool bWalked  = forEachFolderEntry( folder, depth, [&outListFilePath, &isWanted, stopToken]( const FolderEntry& entry )
-         {
+        {
             if ( stopToken.isStopRequested() )
                 return false;
             if ( entry._bFolder || isWanted( entry._path ) == false )

@@ -476,7 +476,7 @@ namespace sw
         }
         AutosaveSlotRecord info{};
         const bool         bRead = completion._result == LocalStoreResult::Ok && slot < _settings._slotCount &&
-                           readSlotInfo( completion._bytes, info );
+                                   readSlotInfo( completion._bytes, info );
         if ( bRead == false )
         {
             SW_LOG_WARNING_ID( "Autosave.AutosaveSlotInfoCould2", "Autosave slot info %# could not be read (local store result %#) - that slot is treated as empty", completion._slot.c_str(),

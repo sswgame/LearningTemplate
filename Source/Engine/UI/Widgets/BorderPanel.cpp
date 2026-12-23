@@ -72,7 +72,7 @@ namespace sw
         const float32 childPadX    = childPadding._x + childPadding._z;
         const float32 childPadY    = childPadding._y + childPadding._w;
         const float2  childAvailable{ UILayoutPass::computeRemaining( availableSize._x, padX + childPadX ),
-                                     UILayoutPass::computeRemaining( availableSize._y, padY + childPadY ) };
+                                      UILayoutPass::computeRemaining( availableSize._y, padY + childPadY ) };
         const float2  desired = UILayoutPass::measure( child, context, childAvailable );
         return float2{ desired._x + childPadX + padX, desired._y + childPadY + padY };
     }

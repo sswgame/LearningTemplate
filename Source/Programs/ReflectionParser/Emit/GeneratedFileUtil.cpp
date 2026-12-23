@@ -280,7 +280,7 @@ namespace sw
     {
         const uint64 manifestTime     = pManifest != nullptr ? GeneratedFileUtil::getWriteTime( paths._manifestPath ) : 0;
         const bool   bManifestMissing = manifestTime == 0 || FileUtil::exists( paths._cppPath ) == false ||
-                                      ( paths.isInline() == false && FileUtil::exists( paths._editorMetadataPath ) == false );
+                                        ( paths.isInline() == false && FileUtil::exists( paths._editorMetadataPath ) == false );
         if ( bManifestMissing )
             return false;
 

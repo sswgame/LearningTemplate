@@ -344,7 +344,7 @@ namespace sw
         HubPawnState               state             = captureState( manager, *pObject );
         HubPawnInput               input;
         const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
-            {
+        {
             input._inputTick       = inputTick;
             state._floorTickOffset = pawn._floorTickOffset; // 이 명령의 바닥 틱 차이(꺼내기가 명령마다 고친다)
             const bool bOwnPawn    = input._pawnNetObjectID == makePawnNetObjectID( pawn._avatarID, state._mountNumber );
@@ -669,7 +669,7 @@ namespace sw
                 continue;
             }
             RemotePawn* const pRemote                 = &_remotePawnTable.acquire( netObjectID, [this, &manager, &position]( RemotePawn& added )
-                            {
+            {
                 GameObject* pSpawned = spawnPawnObject( manager, HubPawnReplicationComponentInternal::kRemotePawnName, position );
                 added._object        = pSpawned != nullptr ? pSpawned->getHandle() : GameObjectHandle{};
             } );

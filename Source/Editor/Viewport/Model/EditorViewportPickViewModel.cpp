@@ -92,7 +92,7 @@ namespace sw::editor
         // 어떤 컴포넌트 종류를 집을 수 있는지는 EditorViewportRayPick 의 테이블이 정한다.
         EditorPickResult pickResult{};
         const bool       bNothingPicked = EditorViewportRayPick::pick( pManager, *pRay, input._viewDimension, pickResult ) == false || pickResult._pObject == nullptr ||
-                                    workspace.isObjectLocked( pickResult._pObject->getObjectID() ) || pickResult._pObject->isRenderHidden();
+                                          workspace.isObjectLocked( pickResult._pObject->getObjectID() ) || pickResult._pObject->isRenderHidden();
         if ( bNothingPicked )
             return false;
         outHit._objectID    = pickResult._pObject->getObjectID();

@@ -135,7 +135,7 @@ namespace sw
         // 부품마다 `collectNestedPartsOf` 를 부르면 표를 부품 수만큼 훑고 정렬한다. 한 번 정렬해 소유자별로 나눠 둔다.
         unordered_map<uint64, vector<uint64>> mapOwnerToPart;
         const vector<uint64>                  listSpawned = PrefabInstanceRegistryInternal::collectInSpawnOrder( _mapNestedPart, []( const PrefabNestedPart& /*part*/ )
-                         { return true; } );
+        { return true; } );
         for ( const uint64 objectID : listSpawned )
         {
             mapOwnerToPart[_mapNestedPart.find( objectID )->second._ownerObjectID].push_back( objectID );

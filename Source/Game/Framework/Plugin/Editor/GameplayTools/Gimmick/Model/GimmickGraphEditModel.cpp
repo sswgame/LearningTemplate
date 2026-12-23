@@ -463,7 +463,7 @@ namespace sw::editor
                 listRowOfLevel.resize( level + 1, 0 );
             GimmickGraphNode& node = _listNode[index];
             node._position         = float2{ static_cast<float32>( level ) * GimmickGraphEditModelInternal::kColumnWidth,
-                                     static_cast<float32>( listRowOfLevel[level] ) * GimmickGraphEditModelInternal::kRowHeight };
+                                             static_cast<float32>( listRowOfLevel[level] ) * GimmickGraphEditModelInternal::kRowHeight };
             node._bPlaced          = false;
             ++listRowOfLevel[level];
         }

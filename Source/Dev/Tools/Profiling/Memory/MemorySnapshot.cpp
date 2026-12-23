@@ -211,11 +211,11 @@ namespace sw
             return false;
         string     cpuText;
         string     gpuBytesText;
-        const bool bHeader = MemorySnapshotInternal::readHeaderField( text, offset, "label", outSnapshot._label ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "source", outSnapshot._source ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "gpu", outSnapshot._gpuDescription ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "cpu", cpuText ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "gpubytes", gpuBytesText );
+        const bool bHeader        = MemorySnapshotInternal::readHeaderField( text, offset, "label", outSnapshot._label ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "source", outSnapshot._source ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "gpu", outSnapshot._gpuDescription ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "cpu", cpuText ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "gpubytes", gpuBytesText );
         const bool bLiveBytesRead = bHeader && StringUtil::parseUint64( cpuText, outSnapshot._cpuLiveBytes ) && StringUtil::parseUint64( gpuBytesText, outSnapshot._gpuLiveBytes );
         if ( bLiveBytesRead == false )
             return false;

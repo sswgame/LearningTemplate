@@ -139,9 +139,9 @@ namespace sw
         result._collectScore         = result._secretTotal > 0 ? static_cast<float32>( result._secretFound ) / static_cast<float32>( result._secretTotal ) : 1.0f;
         const float32 weight         = grading._timeWeight + grading._hitWeight + grading._collectWeight;
         result._score                = weight > 0.0f ? constant::ratio::kPercent<float32> *
-                                            ( result._timeScore * grading._timeWeight + result._hitScore * grading._hitWeight +
-                                              result._collectScore * grading._collectWeight ) /
-                                            weight
+                                                           ( result._timeScore * grading._timeWeight + result._hitScore * grading._hitWeight +
+                                                             result._collectScore * grading._collectWeight ) /
+                                                           weight
                                                      : 0.0f;
         const GradeThreshold* pGrade = GradeThreshold::find( grading._listGrade, result._score );
         if ( pGrade != nullptr )

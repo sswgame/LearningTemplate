@@ -185,7 +185,7 @@ namespace sw
                 element._colorIntensity = float4{ layout._origin._x, layout._origin._y, layout._origin._z, 0.0f };
                 element._directionType  = float4{ layout._spacing._x, layout._spacing._y, layout._spacing._z, static_cast<float32>( shaderslot::kLightTypeProbeVolume ) };
                 element._params         = float4{ static_cast<float32>( layout._countX ), static_cast<float32>( layout._countY ), static_cast<float32>( layout._countZ ),
-                                          static_cast<float32>( probeBase ) };
+                                                  static_cast<float32>( probeBase ) };
                 return element;
             }
 
@@ -732,12 +732,12 @@ namespace sw
     {
         // 바뀐 구간만 올린다(인스턴스 버퍼와 같다). 통째로 올리는 때: 버퍼가 새것이거나 구간 배치([CPU][GPU 구간][타일])가 바뀌었을 때 — 같은 칸이 다른 원소가 된다.
         // GPU 구간은 컴퓨트(파티클 라이트)가 프레임마다 덮어써서 지난 내용과 견줄 수 없다 — 죽은 라이트로 늘 다시 깐다(쓰지 못한 슬롯이 낡은 값으로 남지 않게).
-        constexpr uint32 kStride          = static_cast<uint32>( sizeof( GPULight ) );
-        const uint32     totalCount       = static_cast<uint32>( _listUploadScratch.size() );
-        const bool       bLayoutUnchanged = _buffer.isValid() && _uploadedLightBufferGeneration == _buffer._generation && _uploadedCPUCount == cpuCount && _uploadedGPULightCount == _gpuLightCount &&
-                                      _listUploadedLight.size() == totalCount;
-        [[maybe_unused]] uint32 uploadedBytes = 0;
-        RHISubmitResult         result        = RHISubmitResult::Accepted;
+        constexpr uint32        kStride          = static_cast<uint32>( sizeof( GPULight ) );
+        const uint32            totalCount       = static_cast<uint32>( _listUploadScratch.size() );
+        const bool              bLayoutUnchanged = _buffer.isValid() && _uploadedLightBufferGeneration == _buffer._generation && _uploadedCPUCount == cpuCount && _uploadedGPULightCount == _gpuLightCount &&
+                                                   _listUploadedLight.size() == totalCount;
+        [[maybe_unused]] uint32 uploadedBytes    = 0;
+        RHISubmitResult         result           = RHISubmitResult::Accepted;
         if ( bLayoutUnchanged == false )
         {
             result        = _buffer.upload( phase, _listUploadScratch.data(), totalCount * kStride );

@@ -651,7 +651,7 @@ namespace sw::editor
         static constexpr int32 kImGuiDefaultIntStepFast = 100; ///< `inputInt` 의 Ctrl 단계 — ImGui 기본
 
         using InputTextCallback = int ( * )( ImGuiInputTextCallbackData* pData );
-        using ComboItemGetter   = const utf8* (*)( void* pUserData, int32 index );
+        using ComboItemGetter   = const utf8* ( * )( void* pUserData, int32 index );
 
         /** @brief 단계 단추(-, +)가 붙는 숫자 칸입니다. @p pMark 는 시나리오가 누를 레이블로, 글 칸 부분에 찍는다 — 부르는 쪽이 뒤에 찍으면 마지막 항목(단추 묶음)에 찍혀 클릭이 `+` 를 누른다. */
         static bool inputInt( EditorWidgetID id, int32* pValue, int32 step = 1, int32 stepFast = kImGuiDefaultIntStepFast, int32 flags = 0, const utf8* pMark = nullptr );

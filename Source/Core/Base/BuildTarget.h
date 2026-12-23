@@ -20,7 +20,7 @@ namespace sw
 #define SW_BUILD_TARGET_ENUMERATOR( Target ) Target,
         SW_BUILD_TARGET_TABLE( SW_BUILD_TARGET_ENUMERATOR )
 #undef SW_BUILD_TARGET_ENUMERATOR
-            Count
+        Count
     };
 
     /** @brief 빌드 타깃의 정적 사실 표입니다. */

@@ -132,8 +132,8 @@ namespace sw
         const bool   bMarkers = _settings._bRequireAppleMarkers == SW_TRUE;
         NetPublicKey leafKey;
         const bool   bChainOk = _pSecurity->verifyCertificateChain( token.getCertificateChain(), _settings._trustedRootsPem, unixSeconds,
-                                                                  bMarkers ? string_view( AppleReceiptSettings::kLeafOid ) : string_view{},
-                                                                  bMarkers ? string_view( AppleReceiptSettings::kIntermediateOid ) : string_view{}, leafKey );
+                                                                    bMarkers ? string_view( AppleReceiptSettings::kLeafOid ) : string_view{},
+                                                                    bMarkers ? string_view( AppleReceiptSettings::kIntermediateOid ) : string_view{}, leafKey );
         if ( bChainOk == false )
             return nullopt;
         // 애플 서명 거래에는 iss · aud · exp 가 없다 — 신뢰는 위에서 확인한 애플 루트 사슬의 리프 키에서 온다.
@@ -269,7 +269,7 @@ namespace sw
             const PropertyReadResult<AppleNotification> notificationRead = JSONFields::readExternal<AppleNotification>( notification->getClaims(), "apple notification", listIgnoredKey );
             const AppleNotification&                    claims           = notificationRead._value;
             const bool                                  bOurRefund       = notificationRead._bValid && claims._notificationType == "REFUND" && claims._data._bundleID == _settings._bundleID && claims._data._environment == pOurEnvironment &&
-                                    claims._data._signedTransaction.empty() == false;
+                                                                           claims._data._signedTransaction.empty() == false;
             if ( bOurRefund == false )
                 continue;
             const optional<JWTVerified> transaction = verifyJws( claims._data._signedTransaction, now.toSeconds() );

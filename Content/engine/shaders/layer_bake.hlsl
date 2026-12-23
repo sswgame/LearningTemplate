@@ -45,7 +45,7 @@ static uint SurfaceRotation::getQuarterTurns()
 
 struct LayerBakeOutput
 {
-    float4 _albedo : SV_TARGET0;
+    float4 _albedo  : SV_TARGET0;
     float4 _surface : SV_TARGET1;
 };
 

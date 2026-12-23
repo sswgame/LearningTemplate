@@ -294,7 +294,7 @@ namespace sw
         History&       history     = _mapAccountToHistory[accountID];
         const Duration repeatSpan  = _settings._repeatSpan;
         const int32    repeatCount = ContainerUtil::countIf( history, [&]( const SentText& sent )
-           {
+        {
             const bool bRecent = now - sent._time < repeatSpan;
             return bRecent && sent._hash == hash;
         } );

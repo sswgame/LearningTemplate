@@ -24,7 +24,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 struct ControlPoint
 {
     float4 _clipPosition : TEXCOORD1;
-    float2 _uv : TEXCOORD0;
+    float2 _uv           : TEXCOORD0;
 };
 
 ControlPoint VSPatchMain( uint vertexID : SV_VertexID )

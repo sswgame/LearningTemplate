@@ -12,7 +12,7 @@
 struct PSInput
 {
     float4 _position : SV_POSITION;
-    float2 _uv : TEXCOORD0;
+    float2 _uv       : TEXCOORD0;
 };
 
 PSInput VSMain( uint vertexID : SV_VertexID )

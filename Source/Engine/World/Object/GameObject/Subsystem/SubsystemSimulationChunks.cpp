@@ -84,7 +84,7 @@ namespace sw
                 continue;
             const string_view name   = listSubsystem[entryIndex]->getSubsystemName();
             Chunk* const      pChunk = VectorUtil::findIf( listChunk, [name]( const Chunk& chunk )
-                 { return chunk._bClaimed == false && string_view( chunk._name ) == name; } );
+            { return chunk._bClaimed == false && string_view( chunk._name ) == name; } );
             if ( pChunk == nullptr )
             {
                 SW_LOG_ERROR_ID( "SubsystemSimulationChunks.Missing", "The replay key carries no simulation state for subsystem '%#' - nothing is restored", name );

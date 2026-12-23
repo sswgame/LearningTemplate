@@ -54,9 +54,9 @@ namespace sw
             /** @brief 점검 창 규칙입니다. 운영 쓰기와 저장소에서 읽은 레코드(A 는 상한을 보지 않는다)가 같은 규칙을 지납니다. */
             static bool isValidSpan( const MaintenanceSpan& window )
             {
-                const bool bScopeOk = window._scope == MaintenanceSpan::kScopeAll || ServerRecord::isValidName( window._scope );
-                const bool bSizesOk = static_cast<int32>( window._listAllowedAccount.size() ) <= ServerDirectoryLimit::kMaxAllowedAccountCount &&
-                                      static_cast<int32>( window._messageKey.size() ) <= ServerDirectoryLimit::kMaxMessageKeySize;
+                const bool bScopeOk  = window._scope == MaintenanceSpan::kScopeAll || ServerRecord::isValidName( window._scope );
+                const bool bSizesOk  = static_cast<int32>( window._listAllowedAccount.size() ) <= ServerDirectoryLimit::kMaxAllowedAccountCount &&
+                                       static_cast<int32>( window._messageKey.size() ) <= ServerDirectoryLimit::kMaxMessageKeySize;
                 const bool bWindowOk = window._end.count() == 0 || window._start < window._end;
                 return bScopeOk && bSizesOk && bWindowOk;
             }

@@ -326,7 +326,7 @@ namespace sw
                     break;
                 // 순위는 `isRankedBefore` 순서에서 앞서는 멤버 수다 — 집합을 복사해 정렬하지 않고 한 번 훑어 센다
                 const int64 rank  = ContainerUtil::countIf( pScoreSet->_mapMemberToScore, [&targetIt]( const MemoryCacheStoreInternal::ScoreItem& item )
-                 { return MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ); } );
+                { return MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ); } );
                 outReply._result  = ServiceStoreResult::Ok;
                 outReply._integer = rank;
                 outReply._score   = targetIt->second;

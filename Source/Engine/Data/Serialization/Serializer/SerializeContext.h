@@ -31,8 +31,8 @@ namespace sw
         /** @brief 텍스트 writer 가 두 값에서 같은 글을 내는지를 글을 만들지 않고 답합니다. */
         using TextEqualFn = Delegate<bool( const void* pValuePointerA, const void* pValuePointerB )>;
 
-        using OwnedPointerCreateFn = void* (*)( void* pOuter, hashed_string typeName );
-        using RuntimeTypeInfoFn    = const TypeInfo* (*)( const void* pInstance );
+        using OwnedPointerCreateFn = void* ( * )( void* pOuter, hashed_string typeName );
+        using RuntimeTypeInfoFn    = const TypeInfo* ( * )( const void* pInstance );
 
         /**
          * @brief 등록되지 않은 타입의 다형 원소 하나의 원문입니다(모듈이 안 뜬 컴포넌트 · 지운 타입).

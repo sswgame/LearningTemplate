@@ -289,10 +289,10 @@ namespace sw
                     PrefabPartOverride                  part{ to_string( static_cast<uint64>( index ) ), {} };
                     vector<PrefabPartOverride>          listDeepPart;
                     const bool                          bMade = pSource != nullptr && pSource->makeBaseState( sourceState ) &&
-                                       PrefabOverrides::makeInstanceState( sourceState, baseNode._overrideXML, node._name, baseNodeState ) &&
-                                       PrefabOverrides::makeInstanceState( sourceState, node._overrideXML, node._name, nodeState ) &&
-                                       ( overrides = PrefabOverrides::computeOverrides( nodeState, baseNodeState, part._overrideXML ) ).has_value() &&
-                                       PrefabOverrides::collectPartOverrides( node._overrideXML, listDeepPart );
+                                                                PrefabOverrides::makeInstanceState( sourceState, baseNode._overrideXML, node._name, baseNodeState ) &&
+                                                                PrefabOverrides::makeInstanceState( sourceState, node._overrideXML, node._name, nodeState ) &&
+                                                                ( overrides = PrefabOverrides::computeOverrides( nodeState, baseNodeState, part._overrideXML ) ).has_value() &&
+                                                                PrefabOverrides::collectPartOverrides( node._overrideXML, listDeepPart );
                     if ( bMade == false )
                     {
                         SW_LOG_ERROR_ID( "PrefabAsset.VariantNodeDeltaFailed", "Variant '%#': the difference of nested instance '%#' could not be made (%#)", prefabName, node._name,
@@ -549,7 +549,7 @@ namespace sw
         vector<PrefabInstanceNode> listNode;
         auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context );
         const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
-                                PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
+                                       PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
         (void)context.report();
         if ( bNodesRead == false )
             return false;

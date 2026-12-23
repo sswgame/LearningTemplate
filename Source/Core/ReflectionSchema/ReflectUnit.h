@@ -194,10 +194,10 @@ namespace sw
         size_t            split   = 0;
         while ( split < trimmed.size() )
         {
-            const utf8 character = trimmed[split];
-            const bool bDigit    = CharUtil::isDigit( character );
-            const bool bExponent = ( character == 'e' || character == 'E' ) && split + 1 < trimmed.size() &&
-                                   ( CharUtil::isDigit( trimmed[split + 1] ) || trimmed[split + 1] == '-' || trimmed[split + 1] == '+' );
+            const utf8 character    = trimmed[split];
+            const bool bDigit       = CharUtil::isDigit( character );
+            const bool bExponent    = ( character == 'e' || character == 'E' ) && split + 1 < trimmed.size() &&
+                                      ( CharUtil::isDigit( trimmed[split + 1] ) || trimmed[split + 1] == '-' || trimmed[split + 1] == '+' );
             const bool bNumberEnded = bDigit == false && bExponent == false && character != '.' && character != '+' && character != '-';
             if ( bNumberEnded )
                 break;

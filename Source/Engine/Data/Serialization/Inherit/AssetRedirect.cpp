@@ -36,7 +36,7 @@ namespace sw
                     const optional<AssetGUID> to     = AssetGUID::tryParse( node.getAttributeText( "to" ) );
                     const bool                bBad   = from.has_value() == false || to.has_value() == false || *from == *to;
                     const bool                bTwice = bBad == false && ContainerUtil::containsIf( _listRow, [&from]( const AssetIdentityRedirect& row )
-                                   { return row._from == *from; } );
+                    { return row._from == *from; } );
                     if ( bBad || bTwice )
                     {
                         StringBuilder<constant::buffer::kMax256> message;

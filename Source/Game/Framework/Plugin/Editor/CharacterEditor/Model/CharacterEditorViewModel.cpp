@@ -501,8 +501,8 @@ namespace sw::editor
         const bool bNone = completion._result == LocalStoreResult::NotFound;
         const bool bRead = completion._result == LocalStoreResult::Ok &&
                            _presetStore.loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
-        _bSaveAfterRead = SW_FALSE;
-        _bPresetsRead   = bNone || bRead ? SW_TRUE : SW_FALSE; // 읽지 못한 슬롯은 덮어쓰지 않는다
+        _bSaveAfterRead  = SW_FALSE;
+        _bPresetsRead    = bNone || bRead ? SW_TRUE : SW_FALSE; // 읽지 못한 슬롯은 덮어쓰지 않는다
         if ( bNone )
             _presetStore.clear();
         if ( _bPresetsRead == SW_FALSE )
@@ -657,7 +657,7 @@ namespace sw::editor
         const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
         AssetWriter              writer; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
         const bool               bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
-                      { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
+        { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
         if ( bWritten == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetWriteFailed", TextArgumentList().addText( "path", assetID ) );

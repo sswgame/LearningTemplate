@@ -234,7 +234,7 @@ namespace sw
             uint64                        recipientAccountID = 0;
             ServiceMailNotificationRecord stored;
             const bool                    bReadable = ServiceTTLRule::parseTTLIndexKey( record._key, created, mailKey ) && parseRecipient( mailKey, recipientAccountID ) &&
-                                   getNotificationTable().decode( record, stored );
+                                                      getNotificationTable().decode( record, stored );
             if ( bReadable == false )
             {
                 // 알림은 푸시 힌트일 뿐이고 우편은 우편함에 남는다. 남기면 앞자리를 막아 뒤 알림이 모두 멈추므로 지우기만 한다
@@ -302,7 +302,7 @@ namespace sw
             return false;
         const ServiceMailMessage& message  = stored._message;
         const bool                bStateOk = stored._state != ServiceMailState::Count && message._expiryAction != ServiceMailExpiryAction::Count &&
-                              message._instigatorKind != LedgerInstigatorKind::Count && message._fundingHolder.isValid();
+                                             message._instigatorKind != LedgerInstigatorKind::Count && message._fundingHolder.isValid();
         if ( bStateOk == false )
             return false; // 누구도 가질 수 없는 값 · 규칙 밖 보유자다
         outRecord._message           = std::move( stored._message );

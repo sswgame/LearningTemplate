@@ -172,7 +172,7 @@ namespace sw
             return false;
         vector<string> listLoaded;
         const bool     bRead = reader.readCountedList( listLoaded, Internal::kMinAchievementBytes, [&reader]( string& outID )
-            { outID = reader.readString(); } );
+        { outID = reader.readString(); } );
         if ( bRead == false || reader.isFullyRead() == false )
         {
             SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotParsed", "Local platform: slot '%#' is cut or malformed - it is left untouched and changes of this run are not saved", kAchievementsSlot );
@@ -199,7 +199,7 @@ namespace sw
             return false;
         vector<Internal::StatEntry> listLoaded;
         const bool                  bRead = reader.readCountedList( listLoaded, Internal::kMinStatBytes, [&reader]( Internal::StatEntry& outStat )
-                         {
+        {
             outStat._id    = reader.readString();
             outStat._value = reader.readInt64();
         } );

@@ -328,7 +328,7 @@ namespace sw
         _bodyOffsetPosition        = _offsetPosition;
         _bodyHalfExtents           = _halfExtents;
         shape._halfExtents         = float2{ MathUtil::max( shape._halfExtents._x, BoxCollider2DComponentInternal::kMinHalfExtent ),
-                                     MathUtil::max( shape._halfExtents._y, BoxCollider2DComponentInternal::kMinHalfExtent ) };
+                                             MathUtil::max( shape._halfExtents._y, BoxCollider2DComponentInternal::kMinHalfExtent ) };
         const float2& center       = shape._center;
         const float2& halfExtents  = shape._halfExtents;
         const float32 angle        = shape.getAngle();

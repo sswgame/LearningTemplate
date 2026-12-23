@@ -238,7 +238,7 @@ namespace sw::editor
         DataInheritanceAssetSource source;
         ReflectedInstance          fresh       = ReflectedInstance::create( type );
         const bool                 bReadFailed = fresh.isValid() && ( DataInheritance::flatten( text, sourceID, DataInheritanceSchema::makeFromType( type ), source, outFlat ) == false ||
-                                                      XMLSerializer::deserialize( fresh.get(), type, outFlat ).isRead() == false );
+                                                                      XMLSerializer::deserialize( fresh.get(), type, outFlat ).isRead() == false );
         if ( bReadFailed )
             fresh.reset();
         return fresh;

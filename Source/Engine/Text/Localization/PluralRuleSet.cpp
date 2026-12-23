@@ -202,7 +202,7 @@ namespace sw
                 int64      start         = 0;
                 int64      end           = 0;
                 const bool bRead         = readScaled( StringUtil::trim( item.substr( 0, tilde ) ), startFraction, start ) &&
-                                   readScaled( StringUtil::trim( item.substr( tilde + 1 ) ), endFraction, end );
+                                           readScaled( StringUtil::trim( item.substr( tilde + 1 ) ), endFraction, end );
                 const bool bSameDecimals = bRead && startFraction == endFraction;
                 const bool bRangeInvalid = bSameDecimals && ( end < start || end - start >= kMaxSampleRange );
                 if ( bSameDecimals == false || bRangeInvalid )
@@ -324,10 +324,10 @@ namespace sw
         whole += fraction.substr( 0, shift );
         fraction.erase( 0, shift );
         whole.append( static_cast<size_t>( exponent ) - shift, '0' );
-        const bool bDigits = whole.empty() == false && whole.size() <= PluralRulesInternal::kMaxSampleDigits && fraction.size() <= PluralRulesInternal::kMaxSampleDigits && whole.find_first_not_of( "0123456789" ) == string::npos &&
-                             fraction.find_first_not_of( "0123456789" ) == string::npos;
-        int64 integerDigits  = 0;
-        int64 fractionDigits = 0;
+        const bool bDigits        = whole.empty() == false && whole.size() <= PluralRulesInternal::kMaxSampleDigits && fraction.size() <= PluralRulesInternal::kMaxSampleDigits && whole.find_first_not_of( "0123456789" ) == string::npos &&
+                                    fraction.find_first_not_of( "0123456789" ) == string::npos;
+        int64      integerDigits  = 0;
+        int64      fractionDigits = 0;
         if ( bDigits == false || StringUtil::parseInt64( whole, integerDigits ) == false )
             return false;
         if ( fraction.empty() == false && StringUtil::parseInt64( fraction, fractionDigits ) == false )

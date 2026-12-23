@@ -46,8 +46,8 @@ namespace sw
         monitors.shutdown();
         const WindowMonitor* const pPrimary  = WindowMonitor::findPrimary( listMonitor );
         const WindowMonitorRect    area      = pPrimary != nullptr ? pPrimary->_area : WindowMonitorRect{
-                                                                                   int2{ 0, 0 },
-                                                                                   int2{ DisplayWidth( pDisplay, screen ), DisplayHeight( pDisplay, screen ) }
+                                                                                           int2{ 0, 0 },
+                                                                                           int2{ DisplayWidth( pDisplay, screen ), DisplayHeight( pDisplay, screen ) }
         };
         const int32                positionX = area._position._x + ( area._size._x - static_cast<int32>( width ) ) / 2;
         const int32                positionY = area._position._y + ( area._size._y - static_cast<int32>( height ) ) / 2;

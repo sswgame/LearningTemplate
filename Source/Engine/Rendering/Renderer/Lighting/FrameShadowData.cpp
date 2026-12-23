@@ -399,7 +399,7 @@ namespace sw
                 }
                 const float32  fieldOfView = 2.0f * MathUtil::atan2( tanHalf, 1.0f );
                 const float4x4 viewProj    = float4x4::makeLookAt( position, position + forward, up ) *
-                                          float4x4::makePerspectiveFieldOfView( fieldOfView, 1.0f, nearPlane, radius );
+                                             float4x4::makePerspectiveFieldOfView( fieldOfView, 1.0f, nearPlane, radius );
                 outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ), entry._lightingChannels } );
 
                 // 셰이딩은 아틀라스 자리를 접은 행렬로 투영한다 — 클립 공간 변환이라 원근 나눗셈 뒤에도 칸 안에 떨어진다.

@@ -77,14 +77,14 @@ namespace sw::editor
         const EditorCommandSubsystem& registry = ShortcutsViewModel::getCommandRegistry();
         const EditorListFilter        filter{ _filter.c_str() };
         // 단추 칸은 Set + Reset 두 단추 폭만 잡는다 — 고정 160px 이 이름 칸을 눌러 "Compile Game (SWGa" 처럼 잘렸다(ui_audit).
-        const float32 actionsWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Set" ) ) + ImGui::GetStyle().ItemSpacing.x +
-                                     EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Shortcuts",
-                                                                        { EditorTableColumn::stretch( "Command", 2.0f ),
-                                                                          EditorTableColumn::stretch( "Category", 1.0f ),
-                                                                          EditorTableColumn::stretch( "Shortcut", 1.5f ),
-                                                                          EditorTableColumn::fixed( "##Actions", EditorWidth::measured( actionsWidth ) ) },
-                                                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
+        const float32          actionsWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Set" ) ) + ImGui::GetStyle().ItemSpacing.x +
+                                              EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
+        const EditorTableScope table        = EditorWidgets::beginHeaderTable( "##Shortcuts",
+                                                                               { EditorTableColumn::stretch( "Command", 2.0f ),
+                                                                                 EditorTableColumn::stretch( "Category", 1.0f ),
+                                                                                 EditorTableColumn::stretch( "Shortcut", 1.5f ),
+                                                                                 EditorTableColumn::fixed( "##Actions", EditorWidth::measured( actionsWidth ) ) },
+                                                                               ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
         if ( table.isOpen() == false )
             return;
         // 명령은 수백 개다 — 걸러 낸 줄 가운데 보이는 것만 그리고 조합 글도 그 줄만 만든다(걸러내지 않을 때는 모든 줄이 든다).

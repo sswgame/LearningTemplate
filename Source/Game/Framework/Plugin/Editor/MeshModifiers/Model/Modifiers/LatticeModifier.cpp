@@ -183,7 +183,7 @@ namespace sw::editor
             const JSONValue boxMin    = box.get( "min" );
             const JSONValue boxMax    = box.get( "max" );
             const bool      bValidBox = boxMin.isArray() && boxMin.size() == 3 && boxMax.isArray() && boxMax.size() == 3 && boxMin.readFloat3( 0, _box._min ) &&
-                                   boxMax.readFloat3( 0, _box._max );
+                                        boxMax.readFloat3( 0, _box._max );
             if ( bValidBox == false )
             {
                 _box = AABB::empty();
@@ -201,7 +201,7 @@ namespace sw::editor
         const optional<int32> countZ     = resolution.at( 2 ).read<int32>();
         const bool            bCountRead = countX.has_value() && countY.has_value() && countZ.has_value();
         const bool            bValidSize = bCountRead && kMinResolution <= *countX && *countX <= kMaxResolution && kMinResolution <= *countY && *countY <= kMaxResolution &&
-                                kMinResolution <= *countZ && *countZ <= kMaxResolution;
+                                           kMinResolution <= *countZ && *countZ <= kMaxResolution;
         if ( bValidSize == false || points.size() != MathUtil::multiplySize( *countX, *countY, *countZ, 3 ) )
         {
             resetToIdentity();

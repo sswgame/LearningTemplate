@@ -409,8 +409,8 @@ namespace sw
         using Internal         = TrampolineArenaInternal;
         TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
         // 닿기 전 창 안에서 미리 누른 입력이 있으면 그것을, 없으면 닿은 뒤 처음 누른 입력을 쓴다(연타해도 늦어지지 않게 하려는 것이다).
-        const bool bTooEarly = body._jumpPressStep.has_value() && *body._jumpPressStep < body._landStep &&
-                               body._landStep.getElapsedSince( *body._jumpPressStep, step ).count() > _judge.getEarliestWidth();
+        const bool bTooEarly   = body._jumpPressStep.has_value() && *body._jumpPressStep < body._landStep &&
+                                 body._landStep.getElapsedSince( *body._jumpPressStep, step ).count() > _judge.getEarliestWidth();
         const bool bNoPressYet = body._jumpPressStep.has_value() == false || bTooEarly;
         if ( body._input._bJumpPressed == SW_TRUE && bNoPressYet )
             body._jumpPressStep = _stepCount;
@@ -629,10 +629,10 @@ namespace sw
 
     void TrampolineArena::ringOut( int32 player )
     {
-        TrampolinePlayer& body    = _listPlayer[static_cast<size_t>( player )];
-        const bool        bCredit = body._lastHitter >= 0 && body._lastHitStep.has_value() &&
-                             _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditSpan.toSecondsFloat32();
-        const optional<int32> credit = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
+        TrampolinePlayer&     body    = _listPlayer[static_cast<size_t>( player )];
+        const bool            bCredit = body._lastHitter >= 0 && body._lastHitStep.has_value() &&
+                                        _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditSpan.toSecondsFloat32();
+        const optional<int32> credit  = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
         _match.reportKill( player, credit );
         if ( credit.has_value() == false && _settings._selfOutPenalty > 0 )
             _match.addScore( player, -_settings._selfOutPenalty );

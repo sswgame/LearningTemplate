@@ -128,7 +128,7 @@ namespace sw
         LightProbeGrid staged{};
         const bool     bCountOk = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= LightProbeGridLayout::kMaxProbeCount;
         const bool     bRead    = bCountOk && reader.readList( staged._listProbe, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
-               {
+        {
             for ( float32& coefficient : probe._arrCoefficient )
             {
                 coefficient = reader.readFloat32();

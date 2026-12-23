@@ -98,9 +98,9 @@ namespace sw
         WidgetTree&   tree           = pScreen->getTree();
         SliderWidget* pScrub         = tree.findWidget<SliderWidget>( hashed_string( ReplayBarInternal::kScrub ) );
         const bool    bMissingWidget = pScrub == nullptr || tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kTimeText ) ) == nullptr ||
-                                    tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kPlayPauseLabel ) ) == nullptr ||
-                                    tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kSpeedLabel ) ) == nullptr ||
-                                    tree.findWidget<TextInputWidget>( hashed_string( ReplayBarInternal::kFilePath ) ) == nullptr;
+                                       tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kPlayPauseLabel ) ) == nullptr ||
+                                       tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kSpeedLabel ) ) == nullptr ||
+                                       tree.findWidget<TextInputWidget>( hashed_string( ReplayBarInternal::kFilePath ) ) == nullptr;
         if ( bMissingWidget )
         {
             SW_LOG_ERROR_ID( "ReplayBar.MissingWidget", "Replay bar: '%#' needs a SliderWidget '%#', TextWidgets '%#', '%#' and '%#' and a TextInputWidget '%#'", string( documentPath ).c_str(),

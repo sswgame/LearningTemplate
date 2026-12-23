@@ -112,9 +112,9 @@ namespace sw
                     const XMLAttribute compatibilityAttribute = nameAttribute.isValid() ? nameAttribute.getNext() : XMLAttribute{};
                     const string_view  compatibility          = compatibilityAttribute.isValid() ? string_view{ compatibilityAttribute.getValue() } : string_view{};
                     const bool         bValidEntry            = entry.isNamed( "Migration" ) && nameAttribute.isValid() && nameAttribute.isNamed( "_name" ) &&
-                                             string_view{ nameAttribute.getValue() }.empty() == false && compatibilityAttribute.isValid() &&
-                                             compatibilityAttribute.isNamed( "_compatibility" ) && ( compatibility == kBackward || compatibility == kBreaking ) &&
-                                             compatibilityAttribute.getNext().isValid() == false;
+                                                                string_view{ nameAttribute.getValue() }.empty() == false && compatibilityAttribute.isValid() &&
+                                                                compatibilityAttribute.isNamed( "_compatibility" ) && ( compatibility == kBackward || compatibility == kBreaking ) &&
+                                                                compatibilityAttribute.getNext().isValid() == false;
                     if ( bValidEntry == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold only <Migration _name=\"NNNN_name\" _compatibility=\"Backward|Breaking\" /> elements", listPath } );
                     ListEntry& listEntry = outListEntry.emplace_back();

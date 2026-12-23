@@ -49,8 +49,8 @@ namespace sw
         const int32 bottom = MathUtil::min( _area._position._y + _area._size._y, desktopWorkArea._position._y + desktopWorkArea._size._y );
         const bool  bEmpty = right <= left || bottom <= top;
         _workArea          = bEmpty ? _area : WindowMonitorRect{
-                                         int2{        left,          top},
-                                         int2{right - left, bottom - top}
+                                                  int2{        left,          top},
+                                                  int2{right - left, bottom - top}
         };
     }
 

@@ -30,9 +30,9 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
-    float2 _frameUv : TEXCOORD8;    // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
-    float4 _tinted : TEXCOORD9;     // 정점 색 × 인스턴스 색
-    float2 _tangent : TEXCOORD10;   // 스프라이트 +X 의 월드 방향(XY) — 노멀 맵 빨강
+    float2 _frameUv   : TEXCOORD8;  // 인스턴스의 UV 사각형(아틀라스 프레임)이 들어간 UV
+    float4 _tinted    : TEXCOORD9;  // 정점 색 × 인스턴스 색
+    float2 _tangent   : TEXCOORD10; // 스프라이트 +X 의 월드 방향(XY) — 노멀 맵 빨강
     float2 _bitangent : TEXCOORD11; // 스프라이트 +Y 의 월드 방향(XY) — 노멀 맵 초록
 };
 #include "material/material_shader.hlsli"

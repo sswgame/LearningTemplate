@@ -854,10 +854,10 @@ namespace sw
         sockaddr_storage          bound{};
         int32                     length    = sizeof( bound );
         const bool                bListened = bDualStackFailed == false && bind( listenSocket, local.get(), local._length ) == 0 &&
-                               ::listen( listenSocket, state._settings->_listenBacklog ) == 0 &&
-                               CreateIoCompletionPort( reinterpret_cast<HANDLE>( listenSocket ), state._completionPort.get(), IocpStreamTransportInternal::kSocketKey, 0 ) != nullptr &&
-                               getsockname( listenSocket, reinterpret_cast<sockaddr*>( &bound ), &length ) == 0;
-        state._pAcceptEx = bListened ? IocpStreamTransportInternal::findExtension<LPFN_ACCEPTEX>( listenSocket, WSAID_ACCEPTEX ) : nullptr;
+                                              ::listen( listenSocket, state._settings->_listenBacklog ) == 0 &&
+                                              CreateIoCompletionPort( reinterpret_cast<HANDLE>( listenSocket ), state._completionPort.get(), IocpStreamTransportInternal::kSocketKey, 0 ) != nullptr &&
+                                              getsockname( listenSocket, reinterpret_cast<sockaddr*>( &bound ), &length ) == 0;
+        state._pAcceptEx                    = bListened ? IocpStreamTransportInternal::findExtension<LPFN_ACCEPTEX>( listenSocket, WSAID_ACCEPTEX ) : nullptr;
         if ( state._pAcceptEx == nullptr )
         {
             SW_LOG_ERROR_ID( "IocpStreamTransport.CouldNotListenStream", "Could not listen on stream address %# (%#)", bindAddress.toString().c_str(), WSAGetLastError() );

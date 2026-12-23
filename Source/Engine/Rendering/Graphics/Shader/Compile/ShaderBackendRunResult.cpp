@@ -471,7 +471,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
                 string                      toolOutput;
                 const ProcessOutputDelegate onOutput         = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
-                        {
+                {
                     toolOutput += line;
                     toolOutput += '\n'; // 경고 목록은 줄마다 가른다
                 } );
@@ -807,7 +807,7 @@ namespace sw
             wstring       modulePath;
             vector<uint8> bytes;
             const bool    bRead = hModule != nullptr && PlatformFileUtil::tryGetModuleFilePath( hModule, modulePath ) &&
-                               FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( modulePath.c_str() ) ), bytes ).has_value() && bytes.empty() == false;
+                                  FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( modulePath.c_str() ) ), bytes ).has_value() && bytes.empty() == false;
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCompiler.FxcVersionUnreadable", "The loaded d3dcompiler library could not be read - DXBC compiles skip the shader cache" );

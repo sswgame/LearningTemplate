@@ -34,8 +34,8 @@ SW_ROOT_CONSTANTS_END
 struct PSInput
 {
     float4 _position : SV_POSITION;
-    float2 _uv : TEXCOORD0;
-    float4 _color : COLOR0;
+    float2 _uv       : TEXCOORD0;
+    float4 _color    : COLOR0;
 };
 
 // 명령 하나 = 드로우 하나 — SV_VertexID 가 명령 안의 인덱스 순번이다(시작 위치는 루트 상수, 드로우의 시작 정점은 0).

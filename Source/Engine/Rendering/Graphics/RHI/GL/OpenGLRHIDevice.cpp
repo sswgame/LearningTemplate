@@ -231,7 +231,7 @@ namespace sw
                 continue;
             const OpenGLTextureRecord* pRecord                 = resolveTexture( key._arrColor[colorIndex] );
             const bool                 bInvalidColorAttachment = pRecord == nullptr || pRecord->_bDepthStencil != SW_FALSE || key._arrColorSlice[colorIndex] >= pRecord->_arraySize ||
-                                                 key._arrColorMip[colorIndex] >= pRecord->_mipLevels;
+                                                                 key._arrColorMip[colorIndex] >= pRecord->_mipLevels;
             if ( bInvalidColorAttachment )
                 return 0;
             arrColorSlice[attachedColors]    = key._arrColorSlice[colorIndex];

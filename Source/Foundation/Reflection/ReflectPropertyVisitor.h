@@ -409,7 +409,7 @@ namespace sw
                 {
                     const TLeaf leaf = listLeaf[elementIndex];
                     bAllAppended     = sequence.appendElement( pContainer, elementIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [leaf]( void* pElement )
-                        {
+                    {
                         Memory::copy( pElement, &leaf, sizeof( TLeaf ) );
                         return true;
                     } ) ) && bAllAppended;

@@ -82,8 +82,8 @@ namespace sw
             EGLint     redSize{ 0 };
             EGLint     greenSize{ 0 };
             EGLint     blueSize{ 0 };
-            const bool bRead = eglGetConfigAttrib( display, candidate, EGL_RED_SIZE, &redSize ) != EGL_FALSE && eglGetConfigAttrib( display, candidate, EGL_GREEN_SIZE, &greenSize ) != EGL_FALSE &&
-                               eglGetConfigAttrib( display, candidate, EGL_BLUE_SIZE, &blueSize ) != EGL_FALSE;
+            const bool bRead         = eglGetConfigAttrib( display, candidate, EGL_RED_SIZE, &redSize ) != EGL_FALSE && eglGetConfigAttrib( display, candidate, EGL_GREEN_SIZE, &greenSize ) != EGL_FALSE &&
+                                       eglGetConfigAttrib( display, candidate, EGL_BLUE_SIZE, &blueSize ) != EGL_FALSE;
             const bool bByteChannels = redSize == 8 && greenSize == 8 && blueSize == 8;
             if ( bRead && bByteChannels )
             {

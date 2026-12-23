@@ -172,7 +172,7 @@ namespace sw
         const shared_ptr<const string> pLevelName = sw::make_shared<const string>( event._levelName );
         _loadFailureDialog                        = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
                                                                                                      SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pLevelName]( ConfirmDialogResult result )
-                               {
+        {
             SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
             const bool            bRetry  = result == ConfirmDialogResult::Accepted && pScenes != nullptr;
             if ( bRetry && pScenes->requestLoadFuture( *pLevelName, SceneLoadKind::Travel ).isValid() == false )
@@ -194,7 +194,7 @@ namespace sw
         const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
-                          {
+        {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
                 (void)pSlots->save( *pSlot ); // 또 지면 그 이벤트가 다시 알린다
@@ -212,7 +212,7 @@ namespace sw
         const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
-                          {
+        {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
                 (void)pSlots->load( *pSlot );

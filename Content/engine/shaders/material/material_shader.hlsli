@@ -236,9 +236,9 @@ struct MaterialInterpolants
 {
     float4 _position : SV_POSITION;
 #if !defined( SW_MATERIAL_DEPTH_ONLY )
-    float4 _color : COLOR;
-    float2 _uv : TEXCOORD0;
-    float3 _normal : TEXCOORD1;
+    float4 _color         : COLOR;
+    float2 _uv            : TEXCOORD0;
+    float3 _normal        : TEXCOORD1;
     float3 _worldPosition : TEXCOORD2;
     #if defined( SW_MATERIAL_USES_TANGENT )
     float4 _tangent : TEXCOORD3; // xyz 월드 탄젠트 · w 바이탄젠트 부호(정점 탄젠트 그대로)
@@ -248,7 +248,7 @@ struct MaterialInterpolants
     nointerpolation uint2 _instanceWords : TEXCOORD4;
     MaterialVaryings      _user; // 사용자 보간 칸(시맨틱은 사용자 구조체가 정한다)
     #if SW_WRITES_VELOCITY
-    float4 _velocityClip : TEXCOORD5;     // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
+    float4 _velocityClip     : TEXCOORD5; // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
     float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(VertexContext::computePreviousWorldPosition · g_PrevViewProj)
     #endif
 #endif

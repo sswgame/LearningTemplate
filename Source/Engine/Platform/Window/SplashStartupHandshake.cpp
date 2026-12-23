@@ -34,7 +34,7 @@ namespace sw
     {
         UniqueLock<mutex> lock{ _mutex };
         const bool        bReported = _condition.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
-               { return _state != kPending; } );
+        { return _state != kPending; } );
         if ( bReported == false )
             _state = kFailed; // 뒤늦은 `markReady` 는 false 를 받는다
         outReady = _state == kReady;

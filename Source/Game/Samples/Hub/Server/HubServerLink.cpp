@@ -422,7 +422,7 @@ namespace sw
             }
             unique_ptr<HubServerLink>   pServer = make_unique<HubServerLink>();
             const HubServiceStoreSource source  = SW_DELEGATE_LAMBDA( HubServiceStoreSource, []() -> ServiceStore*
-             {
+            {
                 const optional<HubServerKits> kits = HubServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 return kits.has_value() ? &kits->get<ServiceStore>() : nullptr;
             } );

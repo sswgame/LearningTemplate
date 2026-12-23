@@ -24,9 +24,9 @@ namespace sw
         if ( Ray::intersectAABB( local, _halfSize * -1.0f, _halfSize, maxDistance, distance ) == false )
             return false;
         // 닿은 면은 반 크기로 나눈 자리가 가장 큰 축이다(비스듬히 맞아도 그 면의 법선이다).
-        const float3 point = local.getPoint( distance );
-        const float3 ratio{ _halfSize._x > 0.0f ? point._x / _halfSize._x : 0.0f, _halfSize._y > 0.0f ? point._y / _halfSize._y : 0.0f,
-                            _halfSize._z > 0.0f ? point._z / _halfSize._z : 0.0f };
+        const float3  point = local.getPoint( distance );
+        const float3  ratio{ _halfSize._x > 0.0f ? point._x / _halfSize._x : 0.0f, _halfSize._y > 0.0f ? point._y / _halfSize._y : 0.0f,
+                             _halfSize._z > 0.0f ? point._z / _halfSize._z : 0.0f };
         const float32 sizeX = MathUtil::abs( ratio._x );
         const float32 sizeY = MathUtil::abs( ratio._y );
         const float32 sizeZ = MathUtil::abs( ratio._z );

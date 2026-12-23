@@ -253,7 +253,7 @@ namespace sw
         const uint32                         regionCount                = regions.getRegionCount();
         VulkanRHIDevice::VulkanBufferRecord* pRecord                    = resolveAllocatedBuffer( buffer );
         const bool                           bInvalidBufferRegionUpload = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || _device.isValid() == false ||
-                                                _graphicsQueue == VK_NULL_HANDLE;
+                                                                          _graphicsQueue == VK_NULL_HANDLE;
         if ( bInvalidBufferRegionUpload )
             return RHISubmitResult::Rejected;
 
@@ -380,7 +380,7 @@ namespace sw
         VkBuffer         bufferHandle     = owned._buffer;
         VulkanAllocation memoryAllocation = owned._memory;
         outReleased._release              = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [bufferHandle, memoryAllocation, pDevice = this]()
-                     { pDevice->_memoryAllocator.destroyBuffer( bufferHandle, memoryAllocation ); } );
+        { pDevice->_memoryAllocator.destroyBuffer( bufferHandle, memoryAllocation ); } );
         return true;
     }
 
@@ -928,7 +928,7 @@ namespace sw
         };
         const shared_ptr<ImageRelease> pRelease = make_shared<ImageRelease>( ImageRelease{ std::move( owned._views ), owned._image, owned._memory, owned._heapMemory } );
         outReleased._release                    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRelease, pDevice = this]()
-                           {
+        {
             VulkanHandleRelease::destroyMembers( pRelease->_views ); // 뷰를 이미지보다 먼저
             pDevice->_memoryAllocator.destroyImage( pRelease->_image, pRelease->_memory );
         } );

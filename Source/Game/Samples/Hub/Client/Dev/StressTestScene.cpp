@@ -1371,8 +1371,8 @@ namespace sw
             const float32 unitZ = static_cast<float32>( ( hash >> 20 ) & 0x3FFu ) / 1023.0f;
 
             const float3    position{ ( unitX * 2.0f - 1.0f ) * halfExtent,
-                                   _settings._lightMinHeight + unitY * _settings._lightHeightRange,
-                                   ( unitZ * 2.0f - 1.0f ) * halfExtent };
+                                      _settings._lightMinHeight + unitY * _settings._lightHeightRange,
+                                      ( unitZ * 2.0f - 1.0f ) * halfExtent };
             const SRGBColor color{ 0.3f + unitZ * 0.7f, 0.3f + unitX * 0.7f, 0.3f + unitY * 0.7f };
 
             GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestLight" ) );
@@ -1657,8 +1657,8 @@ namespace sw
                 const float32 phase = static_cast<float32>( index ) * _settings._wavePhaseStep.radians();
                 const float32 wave  = MathUtil::sin( _benchElapsed + phase );
                 const float3  position{ origin + static_cast<float32>( index % side ) * _settings._cubeSpacing,
-                                       wave * _settings._waveHeight,
-                                       origin + static_cast<float32>( index / side ) * _settings._cubeSpacing };
+                                        wave * _settings._waveHeight,
+                                        origin + static_cast<float32>( index / side ) * _settings._cubeSpacing };
                 const float32 scale = _settings._waveScaleMin + _settings._waveScaleRange * MathUtil::abs( wave );
                 _listInstanceBatch[index % variantCount]->setWorld(
                     index / variantCount, float4x4::makeTrs( position, float3{ 0.0f, 0.0f, 0.0f }, float3{ scale, scale, scale } ) );
