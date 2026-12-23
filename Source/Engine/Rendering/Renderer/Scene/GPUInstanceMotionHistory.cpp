@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -35,17 +36,28 @@ namespace sw
         };
     } // namespace
 
-    bool GPUInstanceMotionHistory::update( const vector<GPUInstance>& listInstance, const vector<uint32>& listChangedSlot )
+    void GPUInstanceMotionHistory::update( const vector<GPUInstance>& listInstance, const vector<uint32>& listChangedSlot )
     {
-        using Internal         = GPUInstanceMotionHistoryInternal;
+        wait(); // 앞 계산이 아래 작업 배열을 읽고 쓴다
         const uint32 slotCount = static_cast<uint32>( listInstance.size() );
-        const uint32 oldCount  = static_cast<uint32>( _listKey.size() );
+        // 바뀐 칸은 돌아가기 전에 옮겨 담는다 — 부른 쪽 목록이 계산이 끝날 때까지 살아 있지 않아도 된다.
         _listChangedScratch.clear();
         for ( const uint32 slot : listChangedSlot )
         {
             if ( slot < slotCount )
                 _listChangedScratch.push_back( slot );
         }
+        _pJobInstance = &listInstance;
+        _job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &GPUInstanceMotionHistory::runUpdate, this ) );
+    }
+
+    void GPUInstanceMotionHistory::runUpdate()
+    {
+        SW_PROFILE_SCOPE( "RT.GPUScene.motionHistory" );
+        using Internal                          = GPUInstanceMotionHistoryInternal;
+        const vector<GPUInstance>& listInstance = *_pJobInstance;
+        const uint32               slotCount    = static_cast<uint32>( listInstance.size() );
+        const uint32               oldCount     = static_cast<uint32>( _listKey.size() );
         for ( uint32 slot = oldCount; slot < slotCount; ++slot )
         {
             _listChangedScratch.push_back( slot );
@@ -135,7 +147,7 @@ namespace sw
             bAnyMotion = bAnyMotion || Memory::compare( &found->second, &instance._world, sizeof( float4x4 ) ) != 0;
         }
         _listLastChangedSlot.swap( _listChangedScratch );
-        return bAnyMotion;
+        _bObjectMotion = bAnyMotion ? SW_TRUE : SW_FALSE;
     }
 
     void GPUInstanceMotionHistory::markDirtyResults( const vector<uint32>& listSlot )
@@ -162,6 +174,8 @@ namespace sw
 
     void GPUInstanceMotionHistory::reset()
     {
+        wait();
+        _bObjectMotion = SW_FALSE;
         _listKey.clear();
         _listWorld.clear();
         _listPreviousWorld.clear();
