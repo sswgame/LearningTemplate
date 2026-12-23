@@ -4,7 +4,7 @@
 
 ## 00. 진행 중인 물결
 
-- 서드파티 · 도구를 최신 판으로 올린다(vcpkg 기준선 · overlay 포트 · 벤더링 · `SearchPaths.defaults.json` 도구 · Android SDK/NDK/Gradle, 사용자 지시 2026-12-24). 판 고정은 그대로 두고 해시를 함께 바꾸며, 성능 갈래의 전 · 후를 잰 뒤에 빌드해 섞이지 않게 한다.
+- 서드파티 · 도구를 최신 판으로 올린다(vcpkg 기준선 · overlay 포트 · 벤더링 · `SearchPaths.defaults.json` 도구 · Android SDK/NDK/Gradle, 사용자 지시 2026-12-24). vcpkg 최신 기준선보다 상류 안정 릴리스가 새로우면 overlay 포트로 상류 판까지 올린다(OpenSSL 처럼 기준선이 내려가는 것도 상류 최신으로). 기준선 밖 대상: OpenSSL 4.1.1 · glad 2.0.8 · Tracy 0.15.1(뷰어 포함) · Vulkan 1.4.370 · Dawn 20261222 · HarfBuzz 15.2.0 · mimalloc 3.7.3 · ACL 2.2.0 · RTM 2.4.0 · libpq 19.0 · imgui-node-editor 0.9.4. 판 고정은 그대로 두고 해시를 함께 바꾸며, 성능 갈래의 전 · 후를 잰 뒤에 빌드해 섞이지 않게 한다.
 
 - 프레임 나눠 처리: 이번 프레임에 끝낼 필요가 없는 일을 주기 · 예산으로 나눈다. 에디터 패널(hierarchy · inspector · visualizer · selection_bounds)부터, 그다음 메시 LOD 고르기 · 먼 로컬 라이트의 동적 그림자 갱신(그림이 바뀌므로 골든 확인)을 잰다. 결정적 실행은 지금처럼 매 프레임 모두 한다.
 
