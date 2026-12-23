@@ -29,6 +29,7 @@ namespace sw
     class Material;
     class Mesh;
     class PrimitiveRegistry;
+    struct MeshDynamicVertices;
 
     /** @brief 이번에 칠할 격자 하나입니다 — 장면, 복셀 버퍼 안의 자리, 그 자리에 이미 칠해진 지난 장면. */
     struct SceneVoxelPaintTarget
@@ -50,9 +51,10 @@ namespace sw
         /** @brief 칠하기가 읽는 메시 하나입니다(같은 메시는 한 번). */
         struct MeshSpan
         {
-            shared_ptr<Mesh> _mesh{};
-            uint32           _firstVertex{ 0 }; ///< 위치 버퍼 안의 첫 정점
-            uint32           _firstIndex{ 0 };  ///< 인덱스 버퍼 안의 첫 인덱스
+            shared_ptr<Mesh>                      _mesh{};
+            uint32                                _firstVertex{ 0 };   ///< 위치 버퍼 안의 첫 정점
+            uint32                                _firstIndex{ 0 };    ///< 인덱스 버퍼 안의 첫 인덱스
+            shared_ptr<const MeshDynamicVertices> _pDynamicVertices{}; ///< 동적 메시의 정점 벌(`SceneVoxelSource`). 정적 메시는 nullptr
         };
 
         vector<float4>   _listClearRow{};   ///< 지우기 디스패치의 입력 행(칸마다 스레드 하나)

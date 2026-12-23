@@ -1745,16 +1745,21 @@ namespace sw
                                   Memory::compare( view._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) ) == 0;
         if ( bSameContent == false )
         {
+            // 수가 같으면 버퍼를 그대로 두고 내용만 덮는다 — 카메라가 도는 동안 뷰마다 · 프레임마다 버퍼를 새로 만들지 않는다.
+            const bool bSameSize = view._instanceSlotStream.isValid() && view._listInstanceSlot.size() == instanceCount;
             view._listInstanceSlot.resize( instanceCount );
             for ( uint32 slot = 0; slot < pOrder->_tailBase; ++slot )
             {
                 view._listInstanceSlot[slot] = slot;
             }
             Memory::copy( view._listInstanceSlot.data() + pOrder->_tailBase, _listScratchTailSlot.data(), tailCount * sizeof( uint32 ) );
-            // 지난 프레임 기록이 이 버퍼를 읽었을 수 있다 — 반환은 디바이스가 미룬다(releaseHandle).
-            if ( view._instanceSlotStream.createVertex( *_pDevice, view._listInstanceSlot.data(), instanceCount * static_cast<uint32>( sizeof( uint32 ) ) ) == false )
+            // 덮어쓰기는 프레임 스트림의 순서가 앞 프레임의 읽기 뒤에 두고, 다시 만들 때의 옛 버퍼 반환은 디바이스가 미룬다(releaseHandle).
+            const uint32 sizeBytes = instanceCount * static_cast<uint32>( sizeof( uint32 ) );
+            const bool   bWritten  = bSameSize ? _pDevice->updateBufferRange( view._instanceSlotStream._buffer, view._listInstanceSlot.data(), sizeBytes, 0 ) == RHISubmitResult::Accepted
+                                               : view._instanceSlotStream.createVertex( *_pDevice, view._listInstanceSlot.data(), sizeBytes );
+            if ( bWritten == false )
             {
-                view._listInstanceSlot.clear();
+                view._listInstanceSlot.clear(); // 다음 프레임에 다시 만든다
                 return;
             }
         }

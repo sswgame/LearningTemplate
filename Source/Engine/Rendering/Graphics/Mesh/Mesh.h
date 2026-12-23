@@ -324,6 +324,19 @@ namespace sw
     class Mesh;
 
     /**
+     * @struct MeshDynamicVertices
+     * @brief 동적 메시의 한 번 갱신분입니다(정점과 경계). 만든 뒤 바꾸지 않습니다 — 게임 스레드가 새 벌을 만들어 바꿔 끼우고, 렌더 스냅샷이 그때의 벌을 붙들어 그립니다.
+     */
+    struct MeshDynamicVertices
+    {
+        vector<MeshVertex> _listVertex;
+        float3             _boundsCenter{};
+        float3             _boundsMin{};
+        float3             _boundsMax{};
+        float32            _boundingRadius{ 0.0f };
+    };
+
+    /**
      * @enum MeshCPUAccess
      * @brief 메시의 CPU 정점을 GPU 업로드 뒤에도 쥐는가입니다(언리얼 `bAllowCPUAccess` · 유니티 Read/Write 자리). 만들거나 요청하는 쪽이 정합니다(`Mesh::create` · `MeshCache::request` — 기본값이 없다). CPU 정점을 읽는 길은 `MeshCPUView` 하나이고 `Keep` 메시에서만 얻는다.
      * @details 같은 파일의 요청이 갈리면 `Keep` 이 이긴다. 이미 놓은 메시에 `Keep` 요청이 오면 파일을 다시 읽어 되돌린다(`Mesh::retainCPUVertices`). 한 번 `Keep` 이 된 메시는 끝까지 쥔다.
@@ -346,6 +359,11 @@ namespace sw
     public:
         /** @brief CPU 고유 정점(LOD 0)입니다. GPU 업로드 뒤에도 원본이 남아 있다(`MeshCPUAccess::Keep`). */
         const vector<MeshVertex>& getVertices() const;
+        /**
+         * @brief 지금 모양의 LOD 0 정점입니다(피킹 · 내비). 게임 스레드만 부른다 — 동적 메시(`Mesh::setDynamicVertices`)에서는 갈아 끼우는 벌을 읽는다.
+         *        동적이 아니면 `getVertices` 와 같다. `getVertices` 는 동적 메시에서도 처음 정점(GPU 모프의 레스트)이라 어느 스레드에서나 읽는다.
+         */
+        const vector<MeshVertex>& getCurrentVertices() const;
         /** @brief LOD 1 이상의 CPU 정점을 단계 순서로 이은 것입니다. GPU 업로드가 LOD 0 뒤에 붙인다. */
         const vector<MeshVertex>& getLODVertices() const;
         /** @brief CPU 정점을 읽을 수 있으면(메시가 `Keep`) true 입니다. */
@@ -505,15 +523,18 @@ namespace sw
         bool isGPUMorphEnabled() const { return _bGPUMorph != SW_FALSE; }
 
         /**
-         * @brief 프레임마다 새로 만드는 메시(천 같은 시뮬레이션 결과)라고 표시합니다(기본은 꺼짐). 내용 번호는 바뀌지 않습니다.
-         * @details 동적 메시도 씬 정점 풀(`GPUMeshVertexPool`)에 든다 — 풀은 바뀐 메시를 "나감 + 들어옴" 으로 보고 그 구간만 올리고, 구간 반납 지연이
-         *          앞 프레임이 읽는 자리를 지킨다. 표시가 하는 일은 게임 스레드가 이 메시를 업로드 큐(`GPUUploadQueue`)에 넣지 않게 하는 것이다 — 자기 정점 버퍼를
-         *          미리 만들면 프레임마다 만들고 버린다(풀을 끈 구성에서만 렌더 스레드가 그 프레임에 만든다). 정점은 제자리에서 바꾸지 않는다 — 렌더 스냅샷이 옛 메시를
-         *          쥐고 있으므로 프레임마다 `create` 로 새 메시를 만들어 컴포넌트에 건다(`ClothComponent`).
+         * @brief 동적 메시(천 같은 시뮬레이션 결과)의 삼각형 목록 정점을 넣습니다(언리얼 `UpdateMeshSection` · 유니티 `Mesh.SetVertices` 자리). 게임 스레드만 부릅니다.
+         * @details 첫 호출은 `setVertices` 로 기하를 만들고 메시를 동적으로 바꾼다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
+         *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
+         *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
+         *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
+         * @return 정점이 삼각형 목록이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
-        void setDynamic( bool bDynamic ) { _bDynamic = bDynamic ? SW_TRUE : SW_FALSE; }
-        /** @brief 동적 메시로 표시했는지 반환합니다. */
+        [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex );
+        /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
         bool isDynamic() const { return _bDynamic != SW_FALSE; }
+        /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 게임 스레드만 부릅니다. */
+        const shared_ptr<const MeshDynamicVertices>& getDynamicVertices() const { return _pDynamicVertices; }
 
         /**
          * @brief GPU 정점 형식(속성 스트림)을 정합니다. 기본은 `Packed`(노멀 · 탄젠트 snorm8). GPU 에 올리기 전에 정한다.
@@ -678,6 +699,8 @@ namespace sw
         void refreshBoundingRadius();
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
         void clearLODs();
+        /** @brief 동적 메시면 @p pWhat 을 걸 수 없다고 남기고 true 입니다. */
+        [[nodiscard]] bool rejectDynamicChange( const utf8* pWhat ) const;
         /** @brief 스킨 · 모프처럼 CPU 정점이 있어야 하는 값을 걸 때 `Keep` 으로 바꿉니다. 이미 놓았으면 오류를 남기고 false 입니다(그 값은 걸지 않는다). */
         [[nodiscard]] bool tryRetainCPUVerticesFor( const utf8* pWhy );
         /** @brief (업로드 직전) CPU 정점이 있게 합니다 — 놓았으면(장치 교체) 원본 파일을 다시 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
@@ -730,8 +753,10 @@ namespace sw
         IdentityToken _contentID{ IdentityToken::make() };
         /// @brief setGPUMorphEnabled 를 참고하세요. 이 메시가 모프 풀에 들어갈지 여부입니다.
         uint8 _bGPUMorph{ SW_FALSE };
-        /// @brief setDynamic 을 참고하세요. 업로드 큐에 넣지 않는(정점 풀이 올리는) 프레임마다의 메시입니다.
+        /// @brief setDynamicVertices 를 참고하세요. 첫 호출에서 한 번 켜지고 바뀌지 않습니다(렌더 스레드가 읽는다).
         uint8 _bDynamic{ SW_FALSE };
+        /// @brief 동적 메시의 지금 벌입니다. 게임 스레드만 읽고 바꿉니다.
+        shared_ptr<const MeshDynamicVertices> _pDynamicVertices;
         /// @brief setVertexFormat 을 참고하세요.
         MeshVertexFormat _vertexFormat{ MeshVertexFormat::Packed };
         /// @brief setGPUDeformProgram 을 참고하세요. 잠금(`_deformProgramMutex`) 안에서만 읽고 씁니다.

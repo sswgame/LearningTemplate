@@ -89,13 +89,14 @@ namespace sw
                 const bool bOutsideMesh = first > meshIndexCount || count > meshIndexCount - first;
                 if ( count < 3 || bOutsideMesh )
                     return source; // LOD 인덱스 흐름의 범위 — 복셀은 LOD 0 만 안다
-                source._mesh           = pMesh->getMesh();
-                source._contentID      = source._mesh->getContentID();
-                source._world          = pMesh->getWorldMatrix();
-                source._box            = worldBox;
-                source._firstIndex     = first;
-                source._indexCount     = count - count % 3u;
-                source._packedEmission = PackUtil::packRGB9E5( findEmission( *pMesh, pSceneDefault ) );
+                source._mesh             = pMesh->getMesh();
+                source._contentID        = source._mesh->getContentID();
+                source._pDynamicVertices = source._mesh->getDynamicVertices();
+                source._world            = pMesh->getWorldMatrix();
+                source._box              = worldBox;
+                source._firstIndex       = first;
+                source._indexCount       = count - count % 3u;
+                source._packedEmission   = PackUtil::packRGB9E5( findEmission( *pMesh, pSceneDefault ) );
                 return source;
             }
 
@@ -137,13 +138,14 @@ namespace sw
             }
 
             /** @brief 메시의 정점 · 인덱스 자리를 얻습니다(처음 본 메시면 끝에 붙인다). */
-            static SceneVoxelPaintPlan::MeshSpan acquireMeshSpan( const shared_ptr<Mesh>& mesh, unordered_map<const Mesh*, uint32>& inoutMapSpan, SceneVoxelPaintPlan& inoutPlan )
+            static SceneVoxelPaintPlan::MeshSpan acquireMeshSpan( const SceneVoxelSource& source, unordered_map<const Mesh*, uint32>& inoutMapSpan, SceneVoxelPaintPlan& inoutPlan )
             {
-                const auto it = inoutMapSpan.find( mesh.get() );
+                const shared_ptr<Mesh>& mesh = source._mesh;
+                const auto              it   = inoutMapSpan.find( mesh.get() );
                 if ( it != inoutMapSpan.end() )
                     return inoutPlan._listMesh[it->second];
                 inoutMapSpan[mesh.get()] = static_cast<uint32>( inoutPlan._listMesh.size() );
-                inoutPlan._listMesh.push_back( SceneVoxelPaintPlan::MeshSpan{ mesh, inoutPlan._vertexCount, inoutPlan._indexCount } );
+                inoutPlan._listMesh.push_back( SceneVoxelPaintPlan::MeshSpan{ mesh, inoutPlan._vertexCount, inoutPlan._indexCount, source._pDynamicVertices } );
                 inoutPlan._vertexCount += mesh->getVertexCount();
                 inoutPlan._indexCount += mesh->getIndexCount();
                 return inoutPlan._listMesh.back();
@@ -155,7 +157,7 @@ namespace sw
             {
                 if ( source.isPainted() == false || source._box.intersects( rangeBox ) == false )
                     return;
-                const SceneVoxelPaintPlan::MeshSpan span          = acquireMeshSpan( source._mesh, inoutMapSpan, inoutPlan );
+                const SceneVoxelPaintPlan::MeshSpan span          = acquireMeshSpan( source, inoutMapSpan, inoutPlan );
                 const uint32                        triangleCount = source._indexCount / 3u;
                 const uint32                        sliceCount    = SceneVoxelizer::computeSliceCount( target._pScene->_grid, range, source._box, triangleCount );
                 appendJobRows( target, range, inoutThreadCount, sliceCount, target._pScene->findEmissionRank( source._packedEmission ), span._firstIndex + source._firstIndex, span._firstVertex,

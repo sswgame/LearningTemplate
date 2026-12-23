@@ -2,11 +2,14 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Physics/Cloth/ClothComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestClothLOD )
 
@@ -96,6 +99,46 @@ SW_TEST_CASE( ClothLODTest, GradeComesFromTheSkeletalMesh )
     SW_EXPECT_EQUAL( uint8( 3 ), pCape->readLODGrade() );
     SW_EXPECT_FALSE( pCape->isSimulatedAtLOD( pCape->readLODGrade() ) );
     SW_EXPECT_EQUAL( uint8( 0 ), pCurtain->readLODGrade() ); // 다른 오브젝트의 등급은 읽지 않는다
+}
+
+/**
+ * @brief [ClothLODTest] 그리는 메시는 한 번 만들고 프레임마다 정점만 갈아 끼운다. 앞 프레임의 정점 벌은 그대로이고, 격자 크기가 바뀌면 새 메시다
+ * @details 변이: 프레임마다 메시를 만들면 둘째 갱신 뒤 주소 · 내용 토큰 단언이 지고, 벌을 제자리에서 고치면 앞 벌의 중심이 따라 움직여 진다.
+ */
+SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
+{
+    using Util = ClothLODTestUtil;
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Curtain" ) );
+    MeshComponent*    pMesh   = pObject->addComponent<MeshComponent>();
+    ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    SW_REQUIRE_NOT_NULL( pCloth );
+    vector<float3>& listVertex = test::reflectedField<vector<float3>>( *pCloth, "_listVertex" );
+    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    const Mesh* const pFirst = pMesh->getRawMesh();
+    SW_REQUIRE_NOT_NULL( pFirst );
+    const IdentityToken                         contentID = pFirst->getContentID();
+    const shared_ptr<const MeshDynamicVertices> pBefore   = pFirst->getDynamicVertices();
+    SW_REQUIRE_TRUE( pBefore != nullptr );
+    const float3 centerBefore = pBefore->_boundsCenter;
+
+    for ( float3& vertex : listVertex )
+    {
+        vertex._x += 1.0f;
+    }
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    SW_EXPECT_TRUE( pMesh->getRawMesh() == pFirst );
+    SW_EXPECT_TRUE( pFirst->getContentID() == contentID );
+    SW_EXPECT_TRUE( pFirst->getDynamicVertices() != pBefore );
+    SW_EXPECT_TRUE( Util::isNear( centerBefore, pBefore->_boundsCenter ) );
+    SW_EXPECT_TRUE( Util::isNear( centerBefore + float3{ 1.0f, 0.0f, 0.0f }, pFirst->getLocalBoundsCenter() ) );
+
+    test::reflectedField<uint32>( *pCloth, "_columnCount" ) = 5;
+    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    SW_EXPECT_TRUE( pMesh->getRawMesh() != pFirst );
 }
 
 SW_TEST_FILE_END()

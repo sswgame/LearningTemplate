@@ -113,6 +113,22 @@ namespace sw
         return true;
     }
 
+    MeshRenderData::DynamicUpload MeshRenderData::updateDynamicRHI( IRHIDevice* pDevice, const shared_ptr<const MeshDynamicVertices>& pVertices )
+    {
+        if ( initRHI( pDevice ) == false )
+            return DynamicUpload::NoBuffer;
+        if ( _pUploadedDynamic == pVertices )
+            return DynamicUpload::Kept;
+        const MeshVertexFormat format = _owner.getVertexFormat();
+        const uint32           count  = static_cast<uint32>( pVertices->_listVertex.size() );
+        vector<uint8>          listStreamByte( RHIMeshVertexStreams::computeBufferBytes( format, count ) );
+        RHIMeshVertexStreams::write( format, pVertices->_listVertex.data(), count, 0, count, listStreamByte.data() );
+        if ( pDevice->updateBufferRange( _vertex._buffer, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ), 0 ) != RHISubmitResult::Accepted )
+            return _pUploadedDynamic != nullptr ? DynamicUpload::Kept : DynamicUpload::NoBuffer; // 한 번도 못 올렸으면 버퍼는 첫 기하다 - 그리지 않는다
+        _pUploadedDynamic = pVertices;
+        return DynamicUpload::Uploaded;
+    }
+
     void MeshRenderData::releaseRHI( IRHIDevice* pDevice )
     {
         // 디바이스가 죽기 전에 오는 통보다. 정상적으로 반환한다. 다른 디바이스의 것이면 내 것이 아니다.
@@ -129,6 +145,7 @@ namespace sw
         // 디바이스가 이미 없다. 버퍼는 그와 함께 갔다. destroy 하면 해제 후 사용이다.
         _vertex.clear();
         _index.clear();
+        _pUploadedDynamic.reset();
     }
 
     void MeshRenderData::releaseBuffers()
@@ -139,6 +156,7 @@ namespace sw
         // 미룬다. 팩터리를 직접 부르면 기록이 읽는 백엔드 테이블(DX11 버퍼 SRV, 기록 상태에 바인딩된 정점 버퍼)을 기록과 동시에 바꾸게 된다.
         _vertex.release();
         _index.release();
+        _pUploadedDynamic.reset();
     }
 
     void RHIDeviceBuffer::release()

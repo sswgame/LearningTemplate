@@ -34,6 +34,7 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
@@ -48,6 +49,8 @@ namespace sw
     class IRHICommandList;
     class IRHIDevice;
     class Mesh;
+    struct GPUDynamicMesh;      // GPUSceneSnapshot.h
+    struct MeshDynamicVertices; // Engine/Rendering/Graphics/Mesh/Mesh.h
 
     /**
      * @class GPUMeshVertexPool
@@ -84,6 +87,14 @@ namespace sw
          * @return 어느 메시의 시작 오프셋이라도 바뀌었으면(들어옴, 나감, 다시 채움) true 입니다. 배치 테이블을 다시 올려야 합니다.
          */
         bool update( IRHIDevice* pDevice, const vector<Mesh*>& listMesh, uint32 maxVertexCount );
+
+        /**
+         * @brief 풀에 든 동적 메시의 이번 벌을 그 구간에 덮어 올립니다. `update` 바로 뒤에 부릅니다(동적 메시의 구간은 여기서만 채운다).
+         * @details 같은 버퍼에 이미 올린 벌이면 올리지 않는다. 앞 프레임이 읽는 구간을 덮는 순서는 인스턴스 버퍼와 같은 그래픽스 큐 순서가 지킨다
+         *          (`updateBufferRegions`). `Busy` 면 다음 프레임에 다시 올리고, 새 구간에 처음 올리는 것이 `Busy` 면 자리를 놓는다.
+         * @return 올렸거나 자리를 놓았으면 true 입니다 — 배치 표의 경계 · 자리를 다시 올려야 합니다.
+         */
+        bool uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh );
 
         /** @brief 메시의 풀 자리(정점 · 인덱스 시작)를 반환합니다. 풀에 없으면 둘 다 `kInvalidPoolBase` 입니다. */
         Placement getPlacementOf( const Mesh* pMesh ) const;
@@ -131,7 +142,9 @@ namespace sw
             using Key = IdentityToken;
             struct Payload
             {
-                const Mesh* _pMesh{ nullptr }; ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
+                const Mesh*                           _pMesh{ nullptr };    ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
+                shared_ptr<const MeshDynamicVertices> _pUploaded;           ///< 동적 메시: 지금 구간에 올라간 벌(새 구간이면 비운다)
+                RHIBufferHandle                       _uploadedBuffer{ 0 }; ///< `_pUploaded` 를 올린 풀 버퍼(다시 꾸리면 달라진다)
             };
             static constexpr uint32 kSpanCount      = 2u;
             static constexpr uint32 kAllocatorCount = 2u;

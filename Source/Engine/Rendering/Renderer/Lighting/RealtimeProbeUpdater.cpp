@@ -488,17 +488,17 @@ namespace sw
                 (void)renderData.initRHI( pDevice ); // 실패하면 아래에서 알린다
             const uint32 byteOffset = span._firstVertex * constant::render::kMeshPositionStride;
             const uint32 byteCount  = mesh.getVertexCount() * constant::render::kMeshPositionStride;
-            if ( renderData.isRHIValid() )
+            if ( span._pDynamicVertices == nullptr && renderData.isRHIValid() )
             {
                 // 렌더 프록시 정점 버퍼는 [위치 구간(LOD 0 이 앞)][속성 구간] 이다(`RHIMeshVertexStreams`).
                 _listPendingCopy.push_back( PendingPositionCopy{ span._mesh, byteOffset, byteCount } );
                 continue;
             }
-            // GPU 버퍼가 없는 동적 메시(프레임마다 새 메시, 예: 천)만 CPU 정점을 올린다. 그 밖은 GPU 버퍼를 만들지 못한 것이므로 위치를 0 으로 두어(넓이 없는 삼각형) 칠하지 않는다.
+            // 동적 메시(예: 천)는 장면이 붙든 정점 벌을 올린다. 그 밖은 GPU 버퍼를 만들지 못한 것이므로 위치를 0 으로 두어(넓이 없는 삼각형) 칠하지 않는다.
             _listPositionScratch.assign( static_cast<size_t>( mesh.getVertexCount() ) * Internal::kFloatsPerPosition, 0.0f );
-            if ( mesh.isDynamic() )
+            if ( span._pDynamicVertices != nullptr )
             {
-                const vector<MeshVertex>& listVertex = mesh.getCPUView().getVertices();
+                const vector<MeshVertex>& listVertex = span._pDynamicVertices->_listVertex;
                 for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
                 {
                     for ( uint32 component = 0; component < Internal::kFloatsPerPosition; ++component )

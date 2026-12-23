@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
@@ -21,6 +22,7 @@ namespace sw
     struct PhysicsSoftBodyDesc;
     struct PhysicsSoftBodySkinnedVertex;
 
+    class Mesh;
     class SkeletalMeshComponent;
 
     /** @brief 천 격자의 어느 정점을 오브젝트에 고정하는가입니다. */
@@ -44,10 +46,10 @@ namespace sw
      * @details 시작한 뒤 첫 물리 프레임에 소프트 바디를 만들고, 값이 바뀌거나 순간이동하면 다시 만듭니다. 정점 위치(`getVertices`)는 물리 프레임 끝의
      *          월드 위치이고 격자 순서(행 우선, 윗줄부터)입니다. 오브젝트 배율은 쓰지 않습니다(크기는 `_width` · `_height`). 2D 물리에는 없습니다.
      *
-     *          그리기: 같은 오브젝트에 `MeshComponent` 가 있으면 물리 프레임마다 정점으로 양면 삼각형 메시를 새로 만들어 건다(`makeRenderVertices` — 노멀은 격자
-     *          이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다. 메시는 동적(`Mesh::setDynamic`)이라 업로드 큐를 거치지 않고
-     *          씬 정점 풀이 그 구간만 올린다(정점 버퍼를 프레임마다 만들지 않는다). 메시 컴포넌트가 없으면 그리지 않는다(물리만 — 물리 디버그 그리기로 보인다).
-     * @note 프레임마다 정점 (열 − 1) × (행 − 1) × 12 개를 풀의 새 구간으로 올린다(기본 11 × 11 은 1200 개). 옛 구간은 앞 프레임이 끝난 뒤 돌아간다.
+     *          그리기: 같은 오브젝트에 `MeshComponent` 가 있으면 동적 메시 하나를 만들어 걸고 물리 프레임마다 그 정점만 갱신한다(`Mesh::setDynamicVertices`).
+     *          정점은 양면 삼각형 목록이다(`makeRenderVertices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
+     *          격자 크기가 바뀌거나 다른 쪽이 메시를 갈아 끼우면 새로 만든다. 메시 컴포넌트가 없으면 그리지 않는다(물리만 — 물리 디버그 그리기로 보인다).
+     * @note 프레임마다 정점 (열 − 1) × (행 − 1) × 12 개를 같은 구간에 덮어 올린다(기본 11 × 11 은 1200 개).
      *
      *          LOD: 조상 스켈레탈 메시의 애니메이션 LOD 등급(`AnimationLODState::_lodGrade` — 그래프 · 리그 노드의 `max_lod` 와 같은 한 축)으로 반복 수를 낮추고
      *          (`_listLODIterationCount`), `_maxLOD` 를 넘으면 천을 내린다. 내린 동안은 고정 자세에 걸린 쉬는 격자(`makeRestVertices`)를 그린다 — 언리얼 Chaos Cloth 가
@@ -145,7 +147,8 @@ namespace sw
         [[nodiscard]] bool findPinBoneWorlds( vector<float4x4>& outListBoneWorld ) const;
         /** @brief 스킨 구속에 이번 뼈 자세를 줍니다. @p bHardSkinAll 이면 스킨 위치에 바로 둡니다(만든 프레임). */
         void applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll );
-        /** @brief 같은 오브젝트의 `MeshComponent` 에 이번 정점으로 만든 동적 메시를 겁니다. 메시 컴포넌트나 정점이 없으면 아무것도 하지 않습니다. */
+        /** @brief 같은 오브젝트의 `MeshComponent` 에 건 동적 메시(`_renderMesh`)의 정점을 이번 값으로 바꿉니다(없으면 만들어 겁니다). 메시 컴포넌트나 정점이 없으면 아무것도 하지 않습니다. */
+        FUNCTION( DevOnly )
         void updateRenderMesh();
 
     private:
@@ -196,6 +199,8 @@ namespace sw
         vector<float3> _listRenderNormal; ///< `makeRenderVertices` 작업 버퍼(정점 노멀)
         PROPERTY( Transient )
         vector<float4x4> _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
+        PROPERTY( Transient )
+        shared_ptr<Mesh> _renderMesh; ///< 메시 컴포넌트에 건 동적 메시(`updateRenderMesh`)
         PROPERTY( Transient )
         PhysicsSoftBodyHandle _softBody;
         PROPERTY( Transient )

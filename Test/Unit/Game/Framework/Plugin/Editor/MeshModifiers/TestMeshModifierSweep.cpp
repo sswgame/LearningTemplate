@@ -4,10 +4,18 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
@@ -423,6 +431,43 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChang
     SW_EXPECT_EQUAL( 0, session.getStack().getModifierCount() );
     session.clearTarget();
     SW_EXPECT_FALSE( session.isStackUnsaved() );
+}
+
+/** @brief [MeshModifierEditorSubsystemTest] 색을 칠하는 스택의 GPU 미리보기는 갱신마다 새 메시를 만들지 않는다 — 같은 동적 메시의 정점 벌만 바뀌고 내용 번호(모프 레스트)는 그대로다 */
+SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
+{
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope  scopedEditor( scope );
+    GameObjectManager* const pObjects = Scene::findObjectManager( sceneManager.createEmptyActiveScene( "Edit" ) );
+    SW_REQUIRE_NOT_NULL( pObjects );
+    GameObject* const pObject = pObjects->createGameObject( hashed_string( "Painted" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* const pMeshComp = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMeshComp );
+    const shared_ptr<Mesh> original = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( original->setGeometry( makeTriangleData()._listVertex, vector<uint32>{ 0, 1, 2 } ) );
+    pMeshComp->setMesh( original );
+
+    MeshModifierEditorSubsystem session;
+    SW_REQUIRE_TRUE( session.setTargetData( pObject->getHandle(), "test/procedural_paint.mesh", makeTriangleData() ).has_value() );
+    session.applyEdit( [&session]()
+    { SW_EXPECT_TRUE( session.getStack().addModifier( "paint" ).has_value() ); } );
+    session.refreshPreview();
+    SW_REQUIRE_TRUE( session.isGPUPreviewActive() );
+    const shared_ptr<Mesh> preview = pMeshComp->getMesh();
+    SW_REQUIRE_TRUE( preview != original && preview->isDynamic() && preview->isGPUMorphEnabled() );
+    const IdentityToken                         contentID = preview->getContentID();
+    const shared_ptr<const MeshDynamicVertices> pFirst    = preview->getDynamicVertices();
+
+    session.applyEdit( []() {} ); // 같은 스택을 다시 건다(끌기의 다음 갱신)
+    session.refreshPreview();
+    SW_EXPECT_TRUE( pMeshComp->getMesh() == preview );
+    SW_EXPECT_TRUE( preview->getDynamicVertices() != pFirst );
+    SW_EXPECT_TRUE( preview->getContentID() == contentID );
+    session.clearTarget();
+    SW_EXPECT_TRUE( pMeshComp->getMesh() == original );
 }
 
 // 항목 연산은 원소 1 개 목록과 숫자 표(행 = 원소 stride 개)가 한 벌이다 — 행 단위로도 범위 · 상한 · 순서가 같다.

@@ -702,6 +702,12 @@ namespace sw
         return _pMesh != nullptr ? _pMesh->_listVertex : s_listEmpty;
     }
 
+    const vector<MeshVertex>& MeshCPUView::getCurrentVertices() const
+    {
+        const bool bDynamic = _pMesh != nullptr && _pMesh->_pDynamicVertices != nullptr;
+        return bDynamic ? _pMesh->_pDynamicVertices->_listVertex : getVertices();
+    }
+
     const vector<MeshVertex>& MeshCPUView::getLODVertices() const
     {
         static const vector<MeshVertex> s_listEmpty;
@@ -805,8 +811,47 @@ namespace sw
         return setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
     }
 
+    bool Mesh::setDynamicVertices( vector<MeshVertex>&& listVertex )
+    {
+        const bool bFirst         = _bDynamic == SW_FALSE;
+        const bool bTriangleList  = listVertex.empty() == false && listVertex.size() % 3 == 0;
+        const bool bCountMismatch = bFirst == false && listVertex.size() != _vertexCount;
+        // 놓을 수 있는 CPU 정점 · 스킨 메시는 동적이 될 수 없다 — 렌더 스레드가 `_listVertex` 를 읽고, 모프 풀의 스킨 표는 처음 정점에 맞춘 것이다.
+        const bool bStaticOnly        = getCPUAccess() != MeshCPUAccess::Keep || _listSkinVertex.empty() == false;
+        const bool bCannotTurnDynamic = bFirst && bStaticOnly;
+        const bool bRefused           = bTriangleList == false || bCountMismatch || bCannotTurnDynamic;
+        if ( bRefused )
+            return false;
+        shared_ptr<MeshDynamicVertices> pVertices = sw::make_shared<MeshDynamicVertices>();
+        if ( bFirst )
+        {
+            // `_listVertex` · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
+            setVertices( std::move( listVertex ) );
+            _bDynamic              = SW_TRUE;
+            pVertices->_listVertex = _listVertex;
+        }
+        else
+        {
+            computeTangents( listVertex );
+            pVertices->_listVertex = std::move( listVertex );
+            const AABB bounds      = computeLocalBounds( pVertices->_listVertex );
+            _localBoundsMin        = bounds._min;
+            _localBoundsMax        = bounds._max;
+            _localBoundsCenter     = bounds.getCenter();
+            _boundingRadius        = computeBoundingRadius( pVertices->_listVertex, _localBoundsCenter );
+        }
+        pVertices->_boundsMin      = _localBoundsMin;
+        pVertices->_boundsMax      = _localBoundsMax;
+        pVertices->_boundsCenter   = _localBoundsCenter;
+        pVertices->_boundingRadius = _boundingRadius;
+        _pDynamicVertices          = std::move( pVertices );
+        return true;
+    }
+
     bool Mesh::setGeometryWithTangents( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex )
     {
+        if ( rejectDynamicChange( "geometry" ) ) // 동적 메시의 기하는 `setDynamicVertices` 로만 바꾼다
+            return false;
         _renderData->releaseBuffers();
         // 낮은 단계는 옛 LOD 0 에서 만든 것이다 — 정점이 바뀌면 맞지 않으므로 뗀다(읽기는 정점 뒤에 `setLODs` 로 다시 건다).
         clearLODs();
@@ -906,8 +951,18 @@ namespace sw
         _listLODSkinVertex.clear();
     }
 
+    bool Mesh::rejectDynamicChange( const utf8* pWhat ) const
+    {
+        if ( _bDynamic == SW_FALSE )
+            return false;
+        SW_LOG_ERROR_ID( "Mesh.DynamicMeshRefusesChange", "Mesh '%#': %# cannot be set on a dynamic mesh (setDynamicVertices) - the mesh is unchanged", _sourceAsset.str(), pWhat );
+        return true;
+    }
+
     bool Mesh::setLODs( vector<MeshLODLevel> listLevel )
     {
+        if ( rejectDynamicChange( "LODs" ) )
+            return false;
         _renderData->releaseBuffers();
         clearLODs();
         _contentID = IdentityToken::make();
@@ -1342,6 +1397,8 @@ namespace sw
 
     bool Mesh::setSkin( vector<MeshSkinVertex> listSkinVertex, MeshSkinBinding skinBinding )
     {
+        if ( rejectDynamicChange( "a skin" ) )
+            return false;
         // 낮은 단계는 옛 스킨(뼈 번호 · 있고 없음)에 맞춘 것이다 — 스킨을 바꾸면 뗀다(읽기는 스킨 뒤에 `setLODs` 로 다시 건다).
         clearLODs();
         _contentID = IdentityToken::make();

@@ -20,6 +20,7 @@ namespace sw
         , _listRenderPosition{}
         , _listRenderNormal{}
         , _listPinBoneWorld{}
+        , _renderMesh{}
         , _softBody{}
         , _windTime{ 0.0f }
         , _bPinBoneErrorReported{ SW_FALSE }
@@ -464,11 +465,16 @@ namespace sw
             SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _listVertex.size() ), _columnCount, _rowCount );
             return;
         }
-        // 렌더 스냅샷이 옛 메시를 쥐고 있으므로 정점을 제자리에서 바꾸지 않고 새 메시를 건다.
-        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setDynamic( true );
-        mesh->setVertices( std::move( listVertex ) );
-        pMesh->setMesh( std::move( mesh ) );
+        // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
+        const bool bReuse = _renderMesh != nullptr && pMesh->getRawMesh() == _renderMesh.get() && _renderMesh->getVertexCount() == listVertex.size();
+        if ( bReuse == false )
+            _renderMesh = Mesh::create( MeshCPUAccess::Keep );
+        if ( _renderMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+            return; // 양면 삼각형 목록이라 빈 격자가 아니면 지지 않는다
+        if ( bReuse )
+            pMesh->markMeshGeometryDirty(); // 경계가 바뀌었다
+        else
+            pMesh->setMesh( _renderMesh );
     }
 
     void ClothComponent::releasePhysics( ScenePhysicsSubsystem& physics )

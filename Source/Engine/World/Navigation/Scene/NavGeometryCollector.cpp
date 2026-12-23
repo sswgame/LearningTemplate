@@ -290,7 +290,7 @@ namespace sw
                         if ( mesh == nullptr )
                             return; // 파일을 다시 읽지 못했다(캐시가 알렸다)
                     }
-                    const bool bAdded = outGeometry.addTriangles( mesh->getCPUView().getVertices(), mesh->getIndices().data(), mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
+                    const bool bAdded = outGeometry.addTriangles( mesh->getCPUView().getCurrentVertices(), mesh->getIndices().data(), mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
                     if ( bAdded == false )
                         NavMeshGeometry::reportLeftOut( pObject->getName().view(), "render mesh" );
                 } );

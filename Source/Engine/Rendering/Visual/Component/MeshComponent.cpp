@@ -405,6 +405,16 @@ namespace sw
             _pPrimitiveRegistry->markDirty( this );
     }
 
+    void MeshComponent::markMeshGeometryDirty()
+    {
+        markRenderStateDirty();
+        const GameObject* pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        pOwner->forEachComponentOfType<MeshSectionComponent>( []( MeshSectionComponent* pSection )
+        { pSection->markRenderStateDirty(); } );
+    }
+
     void MeshComponent::onPropertyChanged( hashed_string propertyName )
     {
         // 트랜스폼 PROPERTY 는 여기서 markTransformDirty 로 이어지고, 그 결과 월드 행렬이 다시

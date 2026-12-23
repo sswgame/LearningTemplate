@@ -630,18 +630,21 @@ namespace sw::editor
         if ( MeshModifierGPUProgram::make( _stack, evaluation, listInputBounds, &listInputWeight, static_cast<uint32>( _previewMesh._listPosition.size() ), pListUV, _listGPUProgram ) )
         {
             // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
-            // 그리는 중인 메시를 제자리에서 고치지 않고 새 메시로 갈아 끼운다(렌더 스냅샷이 옛 메시를 쥔다). 색을 안 칠하는 스택이 되면 원본 색의 새 메시로 한 번 되돌린다.
-            const bool bPaintsColor  = MeshModifierEditorSubsystemInternal::hasColorPainter( _stack );
-            const bool bColorChanges = bPaintsColor || _bGPUPreviewColored;
-            if ( _gpuPreviewMesh == nullptr || bColorChanges )
+            // 메시 하나를 동적 메시로 만들어 두고 색만 갱신한다(모프의 레스트는 처음 정점 그대로다). 색을 안 칠하는 스택이 되면 원본 색으로 한 번 되돌린다.
+            const bool bPaintsColor = MeshModifierEditorSubsystemInternal::hasColorPainter( _stack );
+            const bool bFresh       = _gpuPreviewMesh == nullptr;
+            const bool bWriteColors = bFresh || bPaintsColor || _bGPUPreviewColored;
+            if ( bWriteColors )
             {
-                shared_ptr<Mesh> fresh = Mesh::create( MeshCPUAccess::Keep );
-                // 원본을 삼각형 목록으로 풀어 두었다(`expandToTriangleList`) — 정점 수가 같으므로 인덱스가 그대로 맞는다.
-                (void)fresh->setGeometry( bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._listVertex, _previewMesh ) : _sourceData._listVertex, vector<uint32>( _sourceData._listIndex ) );
-                fresh->setGPUMorphEnabled( true );
-                // mountPreviewMesh 가 옛 GPU 메시를 "우리 것" 으로 알아보도록 잠시 CPU 칸에 둔다
-                _cpuPreviewMesh     = std::move( _gpuPreviewMesh );
-                _gpuPreviewMesh     = std::move( fresh );
+                shared_ptr<Mesh>   gpuMesh    = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuPreviewMesh;
+                vector<MeshVertex> listVertex = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._listVertex, _previewMesh ) : _sourceData._listVertex;
+                if ( gpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+                    return; // 빈 원본 - 그릴 것이 없다
+                if ( bFresh )
+                    gpuMesh->setGPUMorphEnabled( true );
+                else if ( pMeshComp->getMesh() == gpuMesh )
+                    pMeshComp->markMeshGeometryDirty();
+                _gpuPreviewMesh     = std::move( gpuMesh );
                 _bGPUPreviewColored = bPaintsColor;
             }
             _gpuPreviewMesh->setGPUDeformProgram( _listGPUProgram );
@@ -649,13 +652,19 @@ namespace sw::editor
             _cpuPreviewMesh = nullptr;
             return;
         }
-        // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 그리는 중인 메시를 고치지 않고 새 메시로 바꿔 끼운다
-        // (렌더 스냅샷이 옛 메시를 쥐고 있어 제자리 갱신은 안전하지 않다 - 그래서 비용은 새 메시 만들기 + 탄젠트 + 정점 풀 재업로드다: MeshModifierPreviewCost MM3 결정)
+        // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 동적 메시 하나를 두고 정점만 바꾼다(`Mesh::setDynamicVertices`)
+        // - 끌기 중 프레임마다 메시를 새로 만들지 않는다. 원본이 삼각형 목록이라(`expandToTriangleList`) 인덱스가 그대로 맞는다.
         SW_PROFILE_SCOPE( "Editor.MeshModifiers.CPUMesh" );
         SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( _previewMesh._listPosition.size() ) );
-        shared_ptr<Mesh> cpuMesh = Mesh::create( MeshCPUAccess::Keep );
-        (void)cpuMesh->setGeometry( MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, _previewMesh ), vector<uint32>( _sourceData._listIndex ) );
-        mountPreviewMesh( *pMeshComp, cpuMesh );
+        vector<MeshVertex> listVertex = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, _previewMesh );
+        const bool         bReuse     = _cpuPreviewMesh != nullptr && _cpuPreviewMesh->getVertexCount() == listVertex.size();
+        shared_ptr<Mesh>   cpuMesh    = bReuse ? _cpuPreviewMesh : Mesh::create( MeshCPUAccess::Keep );
+        if ( cpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+            return; // 빈 원본 - 그릴 것이 없다
+        if ( pMeshComp->getMesh() == cpuMesh )
+            pMeshComp->markMeshGeometryDirty();
+        else
+            mountPreviewMesh( *pMeshComp, cpuMesh );
         _cpuPreviewMesh = std::move( cpuMesh );
     }
 

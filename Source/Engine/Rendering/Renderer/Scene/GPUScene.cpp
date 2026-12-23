@@ -222,8 +222,8 @@ namespace sw
     {
         // 정점 풀: 배치 메시 모두를 한 정점 버퍼 · 한 인덱스 버퍼에 모은다. 집합이 같으면 아무것도 하지 않고, 바뀌면 들어오고 나간 메시의 구간만 고친다(CPU 사본에서 올린다).
         // 풀에 든 배치는 풀 버퍼와 시작으로 그리고(같은 버퍼 → 멀티 드로우로 묶인다), 못 든 배치만 자기 정점 · 인덱스 버퍼(시작 0)를 만들어 그린다.
-        // 동적 메시(프레임마다 새 메시, 예: 천)도 풀에 든다. 풀은 바뀐 메시를 "나감 + 들어옴" 으로 보고 그 구간만 올리고, 구간 반납 지연이 앞 프레임이 읽는
-        // 위치를 지킨다. 그래서 프레임마다의 정점 버퍼 생성 · 반납이 없다(게임 스레드도 동적 메시를 업로드 큐에 넣지 않는다).
+        // 동적 메시(예: 천)도 풀에 든다. 구간은 그대로 두고 스냅샷의 이번 벌만 덮어 올린다(`uploadDynamicVertices`) — 메시 · 버퍼 생성과 배치 재구성이 없다
+        // (게임 스레드도 동적 메시를 업로드 큐에 넣지 않는다).
         // 이 구간의 시간이 C-43 의 전/후 측정값이다.
         {
             SW_PROFILE_SCOPE( "RT.GPUScene.vertexPool" );
@@ -236,8 +236,8 @@ namespace sw
                     _listScratchPoolMesh.push_back( batch._mesh.get() );
                 }
             }
-            // 풀 메시도 렌더 프록시 정점 버퍼를 가진다 — 풀이 CPU 정점 대신 그 버퍼에서 GPU 복사로 채운다(R-15). 동적 메시(프레임마다 새 메시)는 프록시 없이
-            // CPU 정점을 스테이징으로 올린다(프레임마다 버퍼를 만들지 않는다). 업로드 큐가 넘기기 전에 만드는 메시는 여기서 만들지 않는다(만드는 쪽은 하나다).
+            // 풀 메시도 렌더 프록시 정점 버퍼를 가진다 — 풀이 CPU 정점 대신 그 버퍼에서 GPU 복사로 채운다(R-15). 동적 메시는 프록시 없이
+            // 스냅샷의 벌을 스테이징으로 올린다. 업로드 큐가 넘기기 전에 만드는 메시는 여기서 만들지 않는다(만드는 쪽은 하나다).
             const bool bCreatedBeforeHandoff = _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE;
             for ( Mesh* pMesh : _listScratchPoolMesh )
             {
@@ -249,6 +249,9 @@ namespace sw
             for ( GPUMeshVertexPool& pool : _arrVertexPool ) // 각 풀이 자기 형식의 메시만 담는다
             {
                 if ( pool.update( pDevice, _listScratchPoolMesh, meshPoolMaxVertices ) )
+                    _bBatchTablesDirty = SW_TRUE;
+                // 정점이 바뀌면 배치 표의 경계도 바뀐다.
+                if ( pool.uploadDynamicVertices( *pDevice, _snapshot._listDynamicMesh ) )
                     _bBatchTablesDirty = SW_TRUE;
             }
         }
@@ -279,8 +282,20 @@ namespace sw
             if ( batch._mesh == nullptr )
                 continue;
             // 만드는 쪽은 하나다 — 게임 스레드가 넘기기 전에 만든 스냅샷이면(동적 메시 밖) 여기서 다시 만들지 않는다. 없으면 그 쪽이 실패했다(그쪽이 이미 알렸다).
-            const bool bCreatedBeforeHandoff = _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE && batch._mesh->isDynamic() == false;
-            const bool bReady                = bCreatedBeforeHandoff ? batch._mesh->getRenderData().isRHIValid() : batch._mesh->getRenderData().initRHI( pDevice );
+            const GPUDynamicMesh* pDynamic              = _snapshot.findDynamicMesh( batch._mesh.get() );
+            const bool            bCreatedBeforeHandoff = _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE && pDynamic == nullptr;
+            bool                  bReady                = false;
+            if ( pDynamic != nullptr )
+            {
+                const MeshRenderData::DynamicUpload uploadResult = batch._mesh->getRenderData().updateDynamicRHI( pDevice, pDynamic->_pVertices );
+                bReady                                           = uploadResult != MeshRenderData::DynamicUpload::NoBuffer;
+                if ( uploadResult == MeshRenderData::DynamicUpload::Uploaded )
+                    _bBatchTablesDirty = SW_TRUE; // 풀 밖에는 벌이 바뀌었는지 알리는 다른 신호가 없다 — 배치 표의 경계를 다시 올린다
+            }
+            else
+            {
+                bReady = bCreatedBeforeHandoff ? batch._mesh->getRenderData().isRHIValid() : batch._mesh->getRenderData().initRHI( pDevice );
+            }
             if ( bReady )
                 GPUSceneInternal::bindMeshBuffers( gpu, *batch._mesh );
             else if ( bCreatedBeforeHandoff )
@@ -592,11 +607,29 @@ namespace sw
             _listScratchBatchInfo[argumentIndex]._vertexAnimationBase = infoBinding._vertexAnimationBase;
             const Mesh* pBatchMesh                                    = infoBatch._mesh.get();
             const bool  bHasBounds                                    = pBatchMesh != nullptr && pBatchMesh->getVertexCount() > 0;
-            _listScratchBatchInfo[argumentIndex]._localBoundsCenter   = bHasBounds ? pBatchMesh->getLocalBoundsCenter() : float3{};
-            _listScratchBatchInfo[argumentIndex]._localBoundsRadius   = bHasBounds ? pBatchMesh->getBoundingRadius() : 0.0f;
-            _listScratchBatchInfo[argumentIndex]._localBoundsExtent   = bHasBounds ? ( pBatchMesh->getLocalBoundsMax() - pBatchMesh->getLocalBoundsMin() ) * 0.5f : float3{};
-            _listScratchBatchInfo[argumentIndex]._uvDensity           = pBatchMesh != nullptr ? pBatchMesh->getUVDensity() : 0.0f;
-            _listScratchBatchInfo[argumentIndex]._meanEdgeLength      = pBatchMesh != nullptr ? pBatchMesh->getMeanEdgeLength() : 0.0f;
+            // 동적 메시의 경계는 이 프레임 벌의 것이다(Mesh 의 값은 게임 스레드가 다음 프레임으로 고치고 있어 읽지 않는다).
+            const GPUDynamicMesh* pDynamic = _snapshot.findDynamicMesh( pBatchMesh );
+            float3                center{};
+            float3                extent{};
+            float32               radius = 0.0f;
+            if ( pDynamic != nullptr )
+            {
+                const MeshDynamicVertices& vertices = *pDynamic->_pVertices;
+                center                              = vertices._boundsCenter;
+                extent                              = ( vertices._boundsMax - vertices._boundsMin ) * 0.5f;
+                radius                              = vertices._boundingRadius;
+            }
+            else if ( bHasBounds )
+            {
+                center = pBatchMesh->getLocalBoundsCenter();
+                extent = ( pBatchMesh->getLocalBoundsMax() - pBatchMesh->getLocalBoundsMin() ) * 0.5f;
+                radius = pBatchMesh->getBoundingRadius();
+            }
+            _listScratchBatchInfo[argumentIndex]._localBoundsCenter = center;
+            _listScratchBatchInfo[argumentIndex]._localBoundsRadius = radius;
+            _listScratchBatchInfo[argumentIndex]._localBoundsExtent = extent;
+            _listScratchBatchInfo[argumentIndex]._uvDensity         = pBatchMesh != nullptr ? pBatchMesh->getUVDensity() : 0.0f;
+            _listScratchBatchInfo[argumentIndex]._meanEdgeLength    = pBatchMesh != nullptr ? pBatchMesh->getMeanEdgeLength() : 0.0f;
             // 컬링 압축은 배치 안 차례를 그리는 차례대로 지킨다(gpu_cull.hlsl 차례 보존 압축). 깊이가 비트까지 같은 화소(기본 패스 LessEqual · 프리패스 뒤 Equal —
             // 맞닿은 같은 메시 인스턴스)는 나중에 그린 인스턴스가 이기므로 원자 연산 차례로 모으면 그림이 실행마다 흔들린다. 투명은 압축 뒤 GPU 가 뷰의 정렬 순번으로
             // 다시 정렬하고 차례를 칸으로 바꾼다(추가 뷰는 순번이 주 시점과 다르다). 한 워크그룹에 안 담기는 큰 배치는 여러 디스패치로 정렬한다.

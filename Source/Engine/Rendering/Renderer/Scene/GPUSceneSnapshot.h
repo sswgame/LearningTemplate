@@ -36,6 +36,7 @@ namespace sw
     class Material;
     class MaterialInstance;
     class Mesh;
+    struct MeshDynamicVertices; // Engine/Rendering/Graphics/Mesh/Mesh.h
 
     /// @brief 배치에 머티리얼 데이터 그룹이 없음을 나타냅니다(GPUMeshBatch::_materialGroup).
     inline constexpr uint32 kInvalidMaterialGroup = constant::invalid_index::kUint32;
@@ -459,6 +460,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 배치에 실린 동적 메시 하나와 이 프레임의 정점 벌입니다(`Mesh::setDynamicVertices`). 렌더 스레드는 지금 정점을 이 벌에서 읽습니다(메시의 `getVertices` 는 처음 정점이다). */
+    struct GPUDynamicMesh
+    {
+        const Mesh*                           _pMesh{ nullptr }; ///< 배치가 소유권을 든다(`GPUMeshBatch::_mesh`)
+        shared_ptr<const MeshDynamicVertices> _pVertices;
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @struct GPUSceneSnapshot
      * @brief 게임 스레드가 만들어 렌더 패킷에 실어 렌더 스레드로 옮기는 모든 데이터입니다.
@@ -597,6 +608,12 @@ namespace sw
         uint32 _gpuParticleOrderCount{ 0 };
         /** @brief GPU 로 시뮬레이션하는 메시 방출기들입니다. 입자 그리기와 같이 매번 다시 모은다(인스턴스 칸은 배치 구성을 따른다). */
         vector<GPUVFXMeshEmitter> _listVFXMeshEmitter;
+
+        /** @brief 배치에 실린 동적 메시의 이 프레임 정점입니다(`exportCPUSnapshot` 이 내보낼 때마다 채운다 — 전체 상태). */
+        vector<GPUDynamicMesh> _listDynamicMesh;
+
+        /** @brief @p pMesh 의 이 프레임 벌입니다. 동적 메시가 아니면 nullptr 입니다. */
+        const GPUDynamicMesh* findDynamicMesh( const Mesh* pMesh ) const { return VectorUtil::findBy<&GPUDynamicMesh::_pMesh>( _listDynamicMesh, pMesh ); }
 
         /** @brief 셰이더 타입별 머티리얼 원소 목록입니다(배치의 `_materialGroup` 이 가리킨다). 아직 없으면 빈 목록입니다. */
         const vector<GPUMaterialGroup>& getMaterialGroups() const

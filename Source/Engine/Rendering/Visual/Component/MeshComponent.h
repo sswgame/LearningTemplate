@@ -298,6 +298,8 @@ namespace sw
          *          전부 훑어 "뭐가 바뀌었나"를 되묻는 대신, 바꾼 쪽이 알린다.
          */
         void markRenderStateDirty();
+        /** @brief 건 메시의 정점을 제자리에서 바꾼 뒤 부릅니다(`Mesh::setDynamicVertices`). 그 메시를 따라 그리는 구간 컴포넌트도 바운드를 다시 읽습니다. */
+        void markMeshGeometryDirty();
         /** @brief 인스펙터나 직렬화가 PROPERTY 를 바꾸면 렌더 상태를 더티로 표시합니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
         /**

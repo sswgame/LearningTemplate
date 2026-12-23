@@ -15,6 +15,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 namespace sw
 {
@@ -36,6 +37,8 @@ namespace sw
 
     RHISubmitResult GPUMeshVertexPool::queueMeshFill( IRHIDevice& device, const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity )
     {
+        if ( mesh.isDynamic() )
+            return RHISubmitResult::Accepted; // 동적 메시의 구간은 스냅샷의 벌로 채운다(`uploadDynamicVertices`)
         const uint32          count                = mesh.getDrawVertexCount();
         const uint32          attributeStride      = constant::render::getMeshAttributeStride( _format );
         const uint64          destinationPosition  = static_cast<uint64>( firstVertex ) * constant::render::kMeshPositionStride;
@@ -49,7 +52,7 @@ namespace sw
             _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
             return RHISubmitResult::Accepted;
         }
-        // 프록시가 없는 동적 메시(프레임마다 새 메시, 예: 천). CPU 정점을 쥔 메시만 여기 온다(절차 메시는 CPU 정점을 놓지 않는다). GPU 전용 버퍼라 스테이징으로 올린다.
+        // 프록시를 만들지 못한 메시. CPU 정점을 쥔 메시만 여기 온다(절차 메시는 CPU 정점을 놓지 않는다). GPU 전용 버퍼라 스테이징으로 올린다.
         const MeshCPUView cpu = mesh.getCPUView();
         if ( cpu.isAvailable() == false || cpu.getVertices().empty() )
         {
@@ -184,6 +187,7 @@ namespace sw
             const uint32 indexBase  = entry._arrBase[kIndexSpan];
             const uint32 indexCount = entry._arrCount[kIndexSpan];
             _liveVertexCount += entry._arrCount[kVertexSpan];
+            entry._payload._pUploaded.reset(); // 새 구간에는 아직 아무것도 없다
             RHIBufferCopyRegion::append( _listScratchIndexRegion, RHIBufferCopyRegion{ static_cast<uint32>( _listScratchIndex.size() * sizeof( uint32 ) ), indexBase * static_cast<uint32>( sizeof( uint32 ) ),
                                                                                        indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
             appendDrawIndices( *entry._payload._pMesh );
@@ -214,7 +218,9 @@ namespace sw
         _mapScratchOldBase.clear();
         for ( const auto& [contentID, entry] : _spans.getEntries() )
         {
-            if ( oldVertexBuffer != nullptr && entry.isPlaced() )
+            // 동적 메시는 옮기지 않는다 — 복사는 프레임 업로드 단계에 기록되어 곧바로 올리는 이번 벌을 옛 내용으로 덮는다.
+            const bool bHasOldSpan = oldVertexBuffer != nullptr && entry.isPlaced();
+            if ( bHasOldSpan && entry._payload._pMesh->isDynamic() == false )
                 _mapScratchOldBase[entry._payload._pMesh] = entry._arrBase[kVertexSpan];
         }
 
@@ -294,6 +300,46 @@ namespace sw
         {
             abandonPlacement( _spans.get( contentID ) );
         }
+    }
+
+    bool GPUMeshVertexPool::uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh )
+    {
+        bool bChanged = false;
+        for ( const GPUDynamicMesh& dynamicMesh : listDynamicMesh )
+        {
+            const IdentityToken& contentID = dynamicMesh._pMesh->getContentID();
+            const Entry* const   pFound    = _spans.find( contentID );
+            if ( pFound == nullptr || pFound->isPlaced() == false )
+                continue; // 다른 형식의 풀이 담거나 자리를 받지 못했다
+            Entry&     entry     = _spans.get( contentID );
+            const bool bInBuffer = entry._payload._pUploaded != nullptr && entry._payload._uploadedBuffer == _vertexBuffer._buffer;
+            if ( bInBuffer && entry._payload._pUploaded == dynamicMesh._pVertices )
+                continue;
+            const uint32 count           = static_cast<uint32>( dynamicMesh._pVertices->_listVertex.size() );
+            const uint32 base            = entry._arrBase[kVertexSpan];
+            const uint32 attributeStride = constant::render::getMeshAttributeStride( _format );
+            SW_ASSERT( count == entry._arrCount[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
+            _listScratchByte.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
+            RHIMeshVertexStreams::write( _format, dynamicMesh._pVertices->_listVertex.data(), count, 0, count, _listScratchByte.data() );
+            const uint64              destinationPosition  = static_cast<uint64>( base ) * constant::render::kMeshPositionStride;
+            const uint64              destinationAttribute = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() ) + static_cast<uint64>( base ) * attributeStride;
+            const RHIBufferCopyRegion arrRegion[2]         = {
+                RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( destinationPosition ), count * constant::render::kMeshPositionStride},
+                RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( destinationAttribute ),                       count * attributeStride},
+            };
+            if ( device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), _listScratchByte.size(), arrRegion, 2 ) == RHISubmitResult::Accepted )
+            {
+                entry._payload._pUploaded      = dynamicMesh._pVertices;
+                entry._payload._uploadedBuffer = _vertexBuffer._buffer;
+                bChanged                       = true;
+            }
+            else if ( bInBuffer == false )
+            {
+                abandonPlacement( entry ); // 빈 구간을 그리지 않는다 — 다음 update 가 다시 준다
+                bChanged = true;
+            }
+        }
+        return bChanged;
     }
 
     void GPUMeshVertexPool::appendDrawIndices( const Mesh& mesh )

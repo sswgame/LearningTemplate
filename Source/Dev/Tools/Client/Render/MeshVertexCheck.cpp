@@ -115,8 +115,12 @@ namespace sw
         uint32                             skippedCount = 0;
         for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
         {
-            const Mesh* const pMesh       = listBatch[batchIndex]._mesh.get();
-            const bool        bComparable = pMesh != nullptr && pMesh->getCPUAccess() == MeshCPUAccess::Keep && pMesh->getRenderData().isRHIValid() && listBinding[batchIndex]._vertexBuffer != nullptr;
+            const Mesh* const pMesh = listBatch[batchIndex]._mesh.get();
+            // 동적 메시는 GPU 가 프레임마다의 벌을 담아 `getVertices`(처음 정점)와 견줄 수 없고, 지금 벌은 게임 스레드의 것이다.
+            const bool bStatic     = pMesh != nullptr && pMesh->isDynamic() == false;
+            const bool bReadable   = bStatic && pMesh->getCPUAccess() == MeshCPUAccess::Keep;
+            const bool bUploaded   = bReadable && pMesh->getRenderData().isRHIValid();
+            const bool bComparable = bUploaded && listBinding[batchIndex]._vertexBuffer != nullptr;
             if ( bComparable == false || uniqueSeen.insert( pMesh ).second == false )
                 continue;
             const MeshCPUView         cpu         = pMesh->getCPUView();
