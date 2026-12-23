@@ -362,6 +362,11 @@ namespace sw
          *          - `waitAll`은 다른 주인이 제출한 태스크까지 기다리므로 이 용도에 쓰지 않습니다.
          */
         void waitStage( const TaskStageHandle& stage, string_view owner );
+        /**
+         * @brief `waitStage( stage, owner )` 와 같되 기다리며 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류와 같다).
+         * @details 프레임 안에서 합류하는 쪽이 씁니다. @p stage 에는 Low 태스크를 넣지 않습니다 — 워커가 모두 여기서 기다리면 돌릴 스레드가 없습니다.
+         */
+        void joinStage( const TaskStageHandle& stage, string_view owner );
         /** @brief `waitStage( stage, owner )` 가 진단을 남기는 간격입니다. */
         static constexpr Duration kStageWaitReport = Duration::fromSeconds( 10 );
 
@@ -616,7 +621,7 @@ namespace sw
          * @brief 기다리는 동안의 한 걸음입니다. 메인이면 메인 작업을 돌리고, 세대가 바뀌었으면 준비된 일을 하나 돕고, 아니면 잠깐 스핀합니다.
          * @param bHelpLowQueue false 면 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류 대기 — 그 줄은 합류를 앞당기지 않는다).
          * @return 계속 돌아야 하면 true, 스핀 예산을 다 써서 이제 잠들 차례면 false(예산은 다시 채우고, 깬 뒤 첫 걸음에 큐를 보게 해 둡니다)
-         * @details `waitForJoin` 과 `waitAll` 이 함께 씁니다. 둘이 다른 것은 잠드는 방법뿐입니다. 큐에 넣는 쪽은 모두 세대를 올립니다(`submit` ·
+         * @details `waitForJoin` 과 `waitWithProgressReport` 가 함께 씁니다. 둘이 다른 것은 잠드는 방법뿐입니다. 큐에 넣는 쪽은 모두 세대를 올립니다(`submit` ·
          *          티켓 · 배치 끝의 `wakeSleepingWorkers`). 아직 닫히지 않은 `SubmitBatch` 의 일은 대기자도 깨우기 전까지 보지 않습니다 — 워커와 같습니다.
          */
         bool helpOrSpin( WaitSpinState& inoutState, bool bHelpLowQueue );
@@ -624,13 +629,15 @@ namespace sw
         void waitForJoin( JoinCounter& join, bool bHelpLowQueue );
         /** @brief 두 `waitAll` 의 몸통입니다. @p pDeadline 이 nullptr 면 끝없이 기다린다. */
         bool waitAllInternal( string_view owner, const Deadline* pDeadline );
+        /** @brief `waitStage( stage, owner )` · `joinStage` 의 몸통입니다. */
+        void waitStageReporting( const TaskStageHandle& stage, string_view owner, bool bHelpLowQueue );
         /**
-         * @brief @p pendingCount 가 0 이 될 때까지 돕다가 브로드캐스트에서 잠들며 기다립니다(`waitStage( stage, owner )` · 두 `waitAll` 의 몸통).
-         * @details `kStageWaitReport` 마다 @p owner · 남은 수 · @p describeUnfinished 가 준 이름을 정보로 남깁니다. @p pDeadline 이 nullptr 면 끝없이 기다리고,
-         *          지나면 false 를 돌려줍니다. @p pendingCount 는 잠들기 직전 확인에도 쓰이므로 완료 쪽의 브로드캐스트와 짝이 맞는 순서로 읽어야 합니다.
+         * @brief @p pendingCount 가 0 이 될 때까지 돕다가 브로드캐스트에서 잠들며 기다립니다(`waitStageReporting` · 두 `waitAll` 의 몸통).
+         * @details `kStageWaitReport` 마다 @p owner · 남은 수 · @p describeUnfinished 가 준 이름을 정보로 남깁니다. @p bHelpLowQueue 가 false 면 Low 줄은 돕지 않습니다.
+         *          @p pDeadline 이 nullptr 면 끝없이 기다리고, 지나면 false 를 돌려줍니다. @p pendingCount 는 잠들기 직전 확인에도 쓰이므로 완료 쪽의 브로드캐스트와 짝이 맞는 순서로 읽어야 합니다.
          */
         template <typename FnPendingCount, typename FnDescribe>
-        bool waitWithProgressReport( string_view owner, const Deadline* pDeadline, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished );
+        bool waitWithProgressReport( string_view owner, const Deadline* pDeadline, bool bHelpLowQueue, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished );
         /** @brief 이 스레드를 @p join 의 대기자로 등록하고 잠듭니다. 깨어나면 부르는 쪽이 조건을 다시 확인합니다. */
         void parkOnJoin( JoinCounter& join, bool bHelpLowQueue );
         /**

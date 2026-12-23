@@ -68,7 +68,7 @@ namespace sw
             return;
         // 기다리는 동안 메인 스레드 태스크가 돌아 다시 들어올 수 있다 — 스테이지 참조를 하나 들고 기다린다.
         const TaskStageHandle stage = _state->_stage;
-        engine::getSubsystem<TaskSubsystem>().waitStage( stage, _pName );
+        engine::getSubsystem<TaskSubsystem>().joinStage( stage, _pName );
         _bOnWorkers = SW_FALSE;
     }
 

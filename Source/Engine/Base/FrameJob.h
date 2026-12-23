@@ -27,7 +27,7 @@ namespace sw
         void launch( const Delegate<void()>& body );
         /** @brief 0 ~ @p count 를 블록으로 나눠 워커에 넘깁니다. 그 자리에서 돌리는 조건은 `launch` 와 같습니다. */
         void launchParallel( uint32 count, const Delegate<void( uint32, uint32 )>& body );
-        /** @brief 넘긴 일이 끝나길 기다립니다. 결과는 남습니다(`finish`). 몇 번을 불러도 됩니다. */
+        /** @brief 넘긴 일이 끝나길 기다립니다. 결과는 남습니다(`finish`). 몇 번을 불러도 됩니다. 프레임 안의 합류라 Low 태스크(백그라운드 I/O)는 돕지 않습니다. */
         void wait();
         /** @brief 기다린 뒤, 넘기고 아직 마치지 않은 일이 있었으면 true 입니다(넘긴 묶음마다 한 번). 결과를 쓰거나 버리는 쪽이 부릅니다. */
         [[nodiscard]] bool finish();
