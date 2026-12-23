@@ -6,10 +6,11 @@
 
 - `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다. 동작 설명이 어긋난 주석은 그 파일을 고칠 때 함께 고친다.
 - clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
-- 감사 020-9 `AssetImportDigestUtil.cpp`: 전체 임포트 시간을 잰다.
+- 텍스처 임포트 결정성: 빈 DDC 로 전체 임포트하면 ORM · ARM 텍스처 7개(`barrel_03_arm_2k` · `metal_jerrycan_arm_2k` · `power_box_01_arm_2k` · `propane_tank_arm_2k` · `t_superhero_male_roughness` · `t_trim_props_orm` · `t_enemies_large_orm`)가 커밋본과 달라진다. 같은 원본을 두 번 임포트해 인코더가 비결정적인지 본다(전체 1428 s 중 텍스처 160개가 1417 s).
+- CMake 에서 정의한 파일 안에서만 부르는 함수 54개에 `_internal` 을 붙이고 양방향 린트를 둔다(사용자 지시 2026-12-23).
+- 린트 · 검사의 실행 단계가 폴더로 보이게 옮긴다(사용자 지시 2026-12-23): Scripts 아래를 lint(커밋 훅 · 묶음 `--all`, 규칙마다 폴더) · commit_msg · build_checks(빌드 중 CMake 가 부르는 것) · verify(묶음 끝: preflight · tidy)로 가른다. 린트만 읽는 표(예외 · 기준선)는 `Config/Rules/Lint` 에서 그 규칙 폴더로 옮기고, 린트 밖에서도 읽는 표(`ContentFolders` · `NamingWords` · 층 표)만 `Config` 에 남긴다. `FolderLayout.md` 의 Config 줄을 함께 고친다.
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
-- 사용자 판단: 클래스 안 열거 93 개를 `ENUM()` 예외로 뒀다(등록부가 짧은 이름으로 찾아 `Kind` 류가 겹친다. `CppStyle.md` 의 예외를 Foundation 에서 모든 층으로 넓혔다). 붙이게 하려면 등록 이름을 바깥 클래스로 한정해야 한다.
 
 ## 00a. 빌드 산출물 구조 정리(사용자 지시 2026-12-23)
 
