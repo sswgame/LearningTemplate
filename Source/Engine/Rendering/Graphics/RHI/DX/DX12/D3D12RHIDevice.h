@@ -40,6 +40,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/RHIBackend.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 #include <shared_mutex>
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -928,6 +930,7 @@ namespace sw
         void deferFreeBindlessIndex( RHIDescriptorIndex index );
 
         /** @brief 버퍼 복사를 어디에 기록하는가입니다. */
+        ENUM()
         enum class UploadOrder : uint8
         {
             FrameStream, ///< 프레임 스트림의 지금 자리 — 앞서 낸 리스트 뒤, 뒤에 내는 리스트 앞에 실행된다

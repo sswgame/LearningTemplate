@@ -90,6 +90,7 @@ namespace sw
 
     private:
         /** @brief 소스의 바이트 형식입니다. */
+        ENUM()
         enum class Format : uint8
         {
             Vorbis = 0,

@@ -20,6 +20,7 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <cstddef>
 #include <initializer_list>
@@ -355,6 +356,7 @@ namespace sw::editor
 
     private:
         friend class EditorWidgets;
+        ENUM()
         enum class Kind : uint8
         {
             Menu = 0,    ///< `EndMenu`

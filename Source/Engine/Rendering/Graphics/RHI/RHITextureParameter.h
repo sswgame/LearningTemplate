@@ -10,6 +10,8 @@
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -45,6 +47,7 @@ namespace sw
         }
 
     private:
+        ENUM()
         enum class Kind : uint8
         {
             EngineRole,

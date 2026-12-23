@@ -24,6 +24,7 @@
 #include "Engine/Net/Network/SecureURL.h"
 
 #include "Foundation/File/IContentFileSource.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <condition_variable>
 
@@ -66,6 +67,7 @@ namespace sw
 
     private:
         /** @brief 서버가 답한 자원의 종류입니다. */
+        ENUM()
         enum class RemoteKind : uint8
         {
             Missing,

@@ -18,6 +18,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -263,6 +264,7 @@ namespace sw::editor
 
     private:
         /** @brief 표면 투영 방식입니다. */
+        ENUM()
         enum class ConformMode : int32
         {
             Closest = 0, ///< 가장 가까운 표면 점

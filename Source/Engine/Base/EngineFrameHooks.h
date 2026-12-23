@@ -15,6 +15,8 @@
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class InputSubsystem;
@@ -121,6 +123,7 @@ namespace sw
 
     private:
         /** @brief 훅 묶음의 칸 하나(프레임 시점)입니다. 묶음 하나가 멀티캐스트 항목 하나라 구독 하나로 떨어진다. */
+        ENUM()
         enum class FramePoint : uint8
         {
             FrameBegin,

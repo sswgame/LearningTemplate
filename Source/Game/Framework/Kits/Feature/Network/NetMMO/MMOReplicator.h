@@ -482,6 +482,7 @@ namespace sw
 
     private:
         /** @brief 클라이언트 복제 객체의 단계 — 한 id 는 둘 중 하나다(한 표에 들어 두 단계에 동시에 있을 수 없다). */
+        ENUM()
         enum class ClientNetObjectState : uint8
         {
             Held,   ///< 셀 · 셀 오브젝트를 기다린다. 사건을 내지 않았다

@@ -409,6 +409,7 @@ namespace sw
             int32            _partVersion{ 0 };
         };
 
+        ENUM()
         enum class OpKind : uint8
         {
             Snapshot = 0,

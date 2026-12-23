@@ -22,6 +22,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -104,6 +105,7 @@ namespace sw
 
     private:
         /** @brief 사건 종류입니다. */
+        ENUM()
         enum class Event : uint8
         {
             Enter = 0,

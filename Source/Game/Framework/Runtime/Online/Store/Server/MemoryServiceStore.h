@@ -15,6 +15,8 @@
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 주입할 실패입니다. */
@@ -68,6 +70,7 @@ namespace sw
         bool         consumeFault( ServiceStoreFault fault ) SW_REQUIRES_LOCK( _mutex );
         const Entry* findEntry( const hashed_string& table, string_view key ) const;
         /** @brief 목록 읽기가 레코드에 담는 것입니다. 범위 조건 재검증의 다이제스트는 키 · 버전만 쓰므로 바이트를 복사하지 않는다. */
+        ENUM()
         enum class ListContent : uint8
         {
             Full = 0,

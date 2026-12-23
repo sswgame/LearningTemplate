@@ -20,6 +20,8 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class HTTPClient;
@@ -67,6 +69,7 @@ namespace sw
             uint32     _waitedFetchGeneration{ 0 }; ///< 이 세대의 받기가 끝나면 다시 확인한다. 0이면 기다리지 않는다
         };
 
+        ENUM()
         enum class Decision : uint8
         {
             Done = 0,

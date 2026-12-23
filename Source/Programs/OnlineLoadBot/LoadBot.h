@@ -38,6 +38,7 @@
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -135,6 +136,7 @@ namespace sw
             uint8                      _bSingle{ SW_FALSE }; ///< `pick` 이 고른 단계 하나만 돈다
         };
 
+        ENUM()
         enum class AwaitKind : uint8
         {
             None = 0,

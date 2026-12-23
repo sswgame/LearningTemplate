@@ -14,6 +14,7 @@
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -433,6 +434,7 @@ namespace sw
         /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 그 파일 id 의 오브젝트가 지금 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
         void collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const;
         /** @brief `instantiateNodes` 가 짓는 조각의 종류입니다. */
+        ENUM()
         enum class NodeBuild : uint8
         {
             Document,  ///< 문서의 늘 올라 있는 씬 오브젝트 — 처음 짓는다

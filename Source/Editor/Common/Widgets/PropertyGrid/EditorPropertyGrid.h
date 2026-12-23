@@ -23,6 +23,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct FunctionInfo;
@@ -240,6 +242,7 @@ namespace sw::editor
 
     private:
         /** @brief 행을 다 그린 뒤 부르는 편집 하나입니다(한 프레임에 누름은 하나다). 구조를 바꾸는 편집이라 뒤의 자식 행이 옛 자리를 그리지 않게 미룬다. */
+        ENUM()
         enum class PendingRowEdit : uint8
         {
             None,

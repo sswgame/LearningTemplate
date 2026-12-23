@@ -21,6 +21,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IClock;
@@ -77,6 +79,7 @@ namespace sw
         void mountPacks( const vector<string>& listPackFileName );
 
     private:
+        ENUM()
         enum class FileState : uint8
         {
             Unknown,     ///< 아직 보지 않았다

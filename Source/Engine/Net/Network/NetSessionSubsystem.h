@@ -586,6 +586,7 @@ namespace sw
         /** @brief 클라이언트의 연결 시도를 시작합니다. 티켓에 묶인 세션이면 티켓을 내밀고, 아니면 자격 없이 붙습니다. */
         TaskFuture<NetConnectResult> startClientConnect();
         /** @brief 사건을 어느 때 읽었는가 — 클라이언트가 서버를 잃은 것이 이상인지가 이것으로 갈린다. */
+        ENUM()
         enum class EventPhase : uint8
         {
             Running, ///< 세션이 도는 중(update) — 서버를 잃으면 이상이라 경고다

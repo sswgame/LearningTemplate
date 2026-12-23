@@ -51,6 +51,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -373,6 +374,7 @@ namespace sw
         NavMeshState*          getOrCreateRuntime( const hashed_string& agentType, NavMeshArrival arrival );
         const NavAgentTypeDef* resolveAgentType( const hashed_string& agentType );
         /** @brief `installCooked` 의 결과입니다. */
+        ENUM()
         enum class CookedInstall : uint8
         {
             Installed, ///< 쿠킹본으로 채웠다

@@ -22,6 +22,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -133,6 +134,7 @@ namespace sw
         };
 
         /** @brief `deserializeSceneObjects` 가 읽는 씬 오브젝트 데이터의 형식입니다. */
+        ENUM()
         enum class SceneObjectFormat : uint8
         {
             WithIdentity,   ///< 오브젝트마다 id + 상태. 다른 실행에서 찍은 것이라 id 는 읽고 버립니다(새 id).
@@ -140,6 +142,7 @@ namespace sw
         };
 
         /** @brief `serializeSceneObjects` 의 결과입니다. 씬이 없는 것과 오브젝트를 못 쓴 것을 가른다(앞의 것은 지원하는 사용법, 뒤의 것은 세이브 실패). */
+        ENUM()
         enum class SceneObjectWrite : uint8
         {
             Written,     ///< 씬 섹션을 썼다

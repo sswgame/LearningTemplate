@@ -24,6 +24,7 @@
 #include "Engine/Net/Network/StreamParseResult.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -279,6 +280,7 @@ namespace sw
         SecretBuffer&             getBody() { return _bodyBytes; }
 
     private:
+        ENUM()
         enum class Phase : uint8
         {
             Head = 0,

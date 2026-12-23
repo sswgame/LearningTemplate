@@ -1065,6 +1065,27 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 반사하지 않는 클래스의 private 열거 샘플입니다 — 생성 코드가 friend 없이 받아 온다(`ReflectionEnumInfoTest`). 음수 값으로 부호를 본다. */
+    class HiddenKindOwner
+    {
+    public:
+        /** @brief 음수 열거자의 등록 이름입니다. */
+        static const utf8* getColdName();
+        /** @brief 양수 열거자가 이름에서 값으로 돌아오는지 봅니다. */
+        static bool isHotParsed();
+
+    private:
+        ENUM()
+        enum class Heat : int16
+        {
+            Cold = -3,
+            Hot  = 40,
+        };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 직렬화가 덜 다루던 컨테이너 모양 — set · 정수 · 열거형 키 맵 · 맵 안의 set · 시퀀스 안의 맵 · 세 겹. */
     REFLECT()
     struct ContainerShapeSubject

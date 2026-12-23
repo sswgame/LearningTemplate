@@ -18,6 +18,19 @@
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
+namespace sw
+{
+    const utf8* HiddenKindOwner::getColdName()
+    {
+        return getEnumName( Heat::Cold );
+    }
+
+    bool HiddenKindOwner::isHotParsed()
+    {
+        return tryParseEnum<Heat>( "Hot" ) == Heat::Hot;
+    }
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestReflectionEnum )
 
 // ReflectionEnumTest — EnumInfo 등록 · 조회 · 플래그 연산 · 비트플래그 문자열 · 이름 테이블 · 좁은 enum 의 부호.
@@ -623,6 +636,16 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
     SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listDenseName.size() );
     SW_EXPECT_TRUE( pInfo->valueToCString( static_cast<int64>( sw::TestTrailingCountEnum::Count ) ) == nullptr );
     SW_EXPECT_EQUAL( sw::kEnumCount<sw::TestTrailingCountEnum>, pInfo->_listEnumerator.size() ); // Core EnumArray 와 같은 개수
+}
+
+/**
+ * @brief [ReflectionEnumInfoTest] 반사하지 않는 클래스의 private 열거도 이름 ↔ 값이 왕복한다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, PrivateEnumInAnUnreflectedOwnerIsRegistered )
+{
+    SW_EXPECT_EQUAL( sw::string_view( "Cold" ), sw::string_view( sw::HiddenKindOwner::getColdName() ) );
+    SW_EXPECT_TRUE( sw::HiddenKindOwner::isHotParsed() );
+    SW_EXPECT_NOT_NULL( findEnum( "HiddenKindOwner::Heat" ) );
 }
 
 /**

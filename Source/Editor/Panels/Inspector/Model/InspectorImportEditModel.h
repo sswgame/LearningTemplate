@@ -15,6 +15,8 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AssetImportOverride;
@@ -74,6 +76,7 @@ namespace sw::editor
 
     private:
         /** @brief 원본 종류입니다(규칙 파일이 다르다). */
+        ENUM()
         enum class SourceKind : uint8
         {
             None,

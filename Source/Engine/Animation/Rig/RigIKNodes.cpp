@@ -19,6 +19,7 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -1538,6 +1539,7 @@ namespace sw
             }
 
             /** @brief 출력 핀 번호입니다(`readOutput` 이 받는 번호). */
+            ENUM()
             enum class OutputPin : uint32
             {
                 PelvisOffset,

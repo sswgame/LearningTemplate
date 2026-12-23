@@ -27,6 +27,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <atomic>
 
@@ -767,6 +768,7 @@ namespace sw
         /** @brief LOD 클라이언트 구독이 풀렸습니다. 목록에서 뺍니다(주소로만 찾는다). */
         void releaseLODClient( IAnimationLODClient* pClient );
         /** @brief 엔진 필수 표(LOD · 군중)의 상태입니다. 처음 쓸 때 한 번 읽고, 못 읽었으면 다시 읽지 않는다. */
+        ENUM()
         enum class RequiredTableState : uint8
         {
             NotLoaded = 0, ///< 정하지도 읽지도 않았다

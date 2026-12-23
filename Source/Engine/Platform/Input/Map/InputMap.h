@@ -36,6 +36,7 @@
 #include "Engine/Platform/Input/Map/InputTriggerRules.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <initializer_list>
 
@@ -565,6 +566,7 @@ namespace sw
 
     private:
         /** @brief 입력을 읽는 눈입니다. 게임이 보는 값과 장치 값은 개발 콘솔 · 포커스 · 캡처가 가린 키에서 달라진다. */
+        ENUM()
         enum class SlotRead : uint8
         {
             Game,  ///< 게임이 보는 값. 콘솔이 쥔 키는 "안 눌림" 이다(`isSlotHiddenByConsole`).

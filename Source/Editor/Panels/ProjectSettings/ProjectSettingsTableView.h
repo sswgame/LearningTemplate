@@ -9,6 +9,8 @@
 
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class ProjectSettingsJSONDocument;
@@ -30,6 +32,7 @@ namespace sw::editor
         void resetDraft();
 
     private:
+        ENUM()
         enum class PendingEdit : uint8
         {
             None,

@@ -31,6 +31,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/RHIBackend.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct RHIBufferSlice;
@@ -359,6 +361,7 @@ namespace sw
 
     private:
         /** @brief `tryMakeCurrentAndRecordOwner` 의 결과입니다. 기다리는 쪽이 무엇을 기다릴지 가른다. */
+        ENUM()
         enum class ContextAcquireResult : uint8
         {
             Acquired,        ///< 이 스레드에 걸었다

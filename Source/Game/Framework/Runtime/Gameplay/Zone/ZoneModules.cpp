@@ -29,6 +29,8 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 할 일 모듈(`Action`)이 동작을 부르는 사건입니다(칸 `on`). */
@@ -155,6 +157,7 @@ namespace sw
 
         private:
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
+            ENUM()
             enum Slot : uint32
             {
                 On = 0,
@@ -213,6 +216,7 @@ namespace sw
 
         private:
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
+            ENUM()
             enum Slot : uint32
             {
                 Direction = 0,
@@ -291,6 +295,7 @@ namespace sw
 
         private:
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
+            ENUM()
             enum Slot : uint32
             {
                 Key = 0,
@@ -354,6 +359,7 @@ namespace sw
 
         private:
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
+            ENUM()
             enum Slot : uint32
             {
                 Area = 0,
@@ -395,6 +401,7 @@ namespace sw
 
         private:
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
+            ENUM()
             enum Slot : uint32
             {
                 Channel = 0,
@@ -471,6 +478,7 @@ namespace sw
 
         private:
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
+            ENUM()
             enum Slot : uint32
             {
                 Shape = 0,

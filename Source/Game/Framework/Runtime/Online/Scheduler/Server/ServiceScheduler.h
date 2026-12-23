@@ -147,6 +147,7 @@ namespace sw
 
     private:
         /** @brief 차지 일의 결과입니다. */
+        ENUM()
         enum class ClaimResult : uint8
         {
             Claimed = 0, ///< 이 서버가 돈다

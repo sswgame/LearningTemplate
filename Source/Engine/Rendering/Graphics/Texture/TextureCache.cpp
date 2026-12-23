@@ -49,6 +49,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <condition_variable>
 
@@ -216,6 +217,7 @@ namespace sw
         vector<TextureStreamingDecision>              _listScratchDecision;
 
         /** @brief `submitRegionUpdate` 의 결과: 올림 · 다음 프레임에 다시(`Busy` 이면 이번 차례의 나머지도 미룬다) · 버림. */
+        ENUM()
         enum class RegionFlushResult : uint8
         {
             Uploaded,
@@ -2062,3 +2064,5 @@ namespace sw
         return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
     }
 } // namespace sw
+
+#include "TextureCache.cpp.gen.inl"

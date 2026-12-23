@@ -31,6 +31,8 @@
 
 #include "Engine/Data/Content/Pack/PackHeader.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ICompressionCodec;
@@ -131,6 +133,7 @@ namespace sw
 
     private:
         /** @brief 쓰기의 단계입니다. */
+        ENUM()
         enum class State : uint8
         {
             Closed, ///< 열지 않았거나 닫았다

@@ -28,6 +28,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -185,6 +186,7 @@ namespace sw
 
     protected:
         /** @brief 자격의 상태입니다. */
+        ENUM()
         enum class AuthState : uint8
         {
             Ready = 0, ///< 지금 보낼 수 있다
