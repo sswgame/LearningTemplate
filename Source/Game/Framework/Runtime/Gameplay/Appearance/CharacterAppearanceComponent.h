@@ -426,10 +426,11 @@ namespace sw
          *        소켓도 비율도 그대로다.
          */
         bool isPhaseTaskRequestingFrame() const { return false; }
-        /** @brief 소켓 작업은 몸의 모델 공간을 읽어 소켓 위치만 고친다 — 군중 묶음을 나누는 몸이면 묶음의 포즈를 읽는다. */
-        AnimationPoseAccess getSocketPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
-        /** @brief 소켓 작업은 단계에서 할 일이 없다(게임 스레드 마무리 `refreshSocketTransforms` 만 한다). */
-        void runSocketPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
+        /**
+         * @brief 소켓 작업의 캡처 훅입니다(워커). 몸의 모델 공간(묶음을 나누면 묶음의 것)을 `_bodyBonesCapture` 에 떠 두고, 마무리 `refreshSocketTransforms` 가 맞바꿉니다.
+         * @details `_bodyBones` 는 마무리까지 지난 포즈로 남는다 — 먼저 마무리하는 유닛의 알림 콜백이 `findSocketWorldTransform` 으로 읽는다.
+         */
+        void captureSocketPose( const SkeletalMeshComponent& body );
         /** @brief 합친 메시를 기다리는 동안(`isAwaitingMergedMesh`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
         bool isMergedMeshReady() { return isAwaitingMergedMesh() == false; }
         void onSocketTaskMeshDetached( SkeletalMeshComponent& unit );
@@ -550,6 +551,8 @@ namespace sw
         PROPERTY( Transient )
         CharacterBoneArray _bodyBones; ///< 지난 포즈(모델 공간). 소켓 질의가 읽는다
         PROPERTY( Transient )
+        CharacterBoneArray _bodyBonesCapture; ///< 이번 평가의 포즈(`captureSocketPose`). 마무리가 `_bodyBones` 와 맞바꾼다
+        PROPERTY( Transient )
         vector<SpawnedPart> _listSpawnedPart;
         PROPERTY( CustomState )
         vector<ReleasedPart> _listReleasedPart; ///< 물리로 떨어져 놓은 부품(놓은 차례). 해석에서 빠져도 바디가 살아 있다
@@ -608,8 +611,10 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bPartsStripped : 1; ///< 풀 반환이 부품을 걷었다 — 다음 조립까지 다시 켜진 틱이 입힌다
         PROPERTY( CustomState )
-        uint8                  _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
-        [[maybe_unused]] uint8 _reservedFlags : 5;
+        uint8 _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
+        PROPERTY( Transient )
+        uint8                  _bBodyPoseCaptured : 1; ///< `_bodyBonesCapture` 가 아직 마무리에 쓰이지 않았다
+        [[maybe_unused]] uint8 _reservedFlags     : 4;
         PROPERTY( Transient )
         vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( Transient )

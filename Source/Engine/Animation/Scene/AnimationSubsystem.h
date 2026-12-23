@@ -107,7 +107,8 @@ namespace sw
      * @class AnimationPhaseTaskTable
      * @brief 유닛 하나의 단계에 끼어드는 작업(애니메이터, PoseModifier, 소켓 부착)의 함수 표입니다. 작업 형식마다 `static constexpr` 표 한 벌을 두고, 주인 객체와 함께
      *        유닛에 등록합니다(`SkeletalMeshComponent::registerAnimationPhaseTask( 표, 주인 )`).
-     * @details 짓기는 `make<&T::isAnimationActive, &T::getPoseAccess, &T::runAnimationPhase>()` 에 고를 수 있는 훅(`withPrepare<&T::…>()` 등)을 잇는다. 멤버 포인터가
+     * @details 짓기는 `make<&T::isAnimationActive, &T::getPoseAccess, &T::runAnimationPhase>()`(단계에서 할 일이 없으면 `makeWithoutPhases<&T::isAnimationActive>()`)에
+     *          고를 수 있는 훅(`withPrepare<&T::…>()` 등)을 잇는다. 멤버 포인터가
      *          템플릿 인자라 칸마다 그 메서드를 직접 부르는 함수 하나가 생긴다. 서명이 틀리면 컴파일이 멈추고, 잇지 않은 훅(nullptr)은 부르지 않는다. 표는 그 메서드에 닿는
      *          자리(주인의 멤버 함수 안)에서 지어 private 훅도 쓸 수 있다. 리플렉션 컴포넌트는 기반 클래스가 하나라, 가상 인터페이스로는 컴포넌트마다 그것을 구현하는 작은 객체를
      *          따로 들어야 했다. 언리얼 `FTickFunction` · 유니티 PlayerLoop 의 단계 등록 자리이고, 물리 고정 스텝 `registerFixedStep<&T::메서드>` 와 같은 모양이다.
@@ -115,7 +116,7 @@ namespace sw
      *          단계 함수는 워커에서 불린다. 자기 유닛과, 의존으로 선언한 위 유닛만 읽는다. 시간 단계에서는 위 유닛조차 읽지 않는다(시간 단계는 유닛 사이 순서가 없다).
      *          위 유닛은 포즈 단계에서 이미 모든 단계를 마친 뒤라 최종 포즈(부착 · 후처리까지 적용된 로컬 포즈와 모델 공간)를 읽는다. 선언하지 않은 다른 유닛은 포즈 단계 어느 때에도
      *          읽지 않는다(그 유닛이 어느 단계에 있는지 정해져 있지 않다. 단계 사이에 모든 유닛을 기다리는 장벽이 없다). 게임 스레드에서 해야 하는 일(트랜스폼 쓰기)은
-     *          `finishAnimationFrame` 훅에 둔다(모든 단계가 끝난 뒤 게임 스레드에서 차례로 불린다).
+     *          `finishAnimationFrame` 훅에 둔다(모든 단계가 끝난 뒤 게임 스레드에서 차례로 불린다). 마무리가 유닛마다 결과를 복사한다면 그 복사는 `withCapture` 로 워커에 둔다.
      */
     class AnimationPhaseTaskTable
     {
@@ -156,6 +157,11 @@ namespace sw
         using SharedPoseClipFunction = shared_ptr<const AnimationClip> ( * )( const void* pOwner, const AnimationClip* pClip );
         /** @brief 진단 상태(그래프 상태, 알림, 커브, 루트 모션)를 채웁니다(`void ( AnimationDebugState& ) const`). 되감기 기록기와 패널이 읽습니다(게임 스레드, 평가 뒤). */
         using DebugStateFunction = void ( * )( const void* pOwner, AnimationDebugState& inoutState );
+        /**
+         * @brief 그 유닛의 네 포즈 단계가 끝난 직후 워커에서 불립니다(`void ( const SkeletalMeshComponent& )`). 마무리가 읽을 결과를 주인의 버퍼에 떠 두는 자리이며 주인 상태만 씁니다.
+         * @details 마무리는 직렬이라 유닛 수만큼의 복사가 게임 스레드 꼬리가 된다. 마무리는 캡처 없이 불려도(평가 밖) 동작해야 한다.
+         */
+        using CaptureFunction = void ( * )( void* pOwner, const SkeletalMeshComponent& skeletalMesh );
 
         IsActiveFunction       _pIsActive{ nullptr };
         PoseAccessFunction     _pPoseAccess{ nullptr };
@@ -168,7 +174,23 @@ namespace sw
         SharedPoseClipFunction _pSharedPoseClip{ nullptr };
         MeshFunction           _pMeshDetached{ nullptr };
         DebugStateFunction     _pDebugState{ nullptr };
+        CaptureFunction        _pCapture{ nullptr };
 
+        /**
+         * @brief 단계에서 할 일이 없는 작업(마무리 · 캡처만 하는 작업)의 표입니다. 접근은 `ReadsOnly` 이고 유닛이 단계마다 건너뜁니다.
+         * @details 빈 단계 함수를 두면 개발 빌드의 읽기 전용 검사가 단계마다 포즈를 두 번 해시한다.
+         */
+        template <auto TIsActive>
+        static constexpr AnimationPhaseTaskTable makeWithoutPhases()
+        {
+            using TClass = typename AnimationPhaseMethodClass<decltype( TIsActive )>::Type;
+            AnimationPhaseTaskTable table{};
+            table._pIsActive = []( const void* pOwner ) -> bool
+            { return ( static_cast<const TClass*>( pOwner )->*TIsActive )(); };
+            table._pPoseAccess = []( const void* ) -> AnimationPoseAccess
+            { return AnimationPoseAccess::ReadsOnly; };
+            return table;
+        }
         /** @brief 필수 칸 셋으로 표를 짓습니다. 고를 수 있는 훅은 `with…` 로 잇습니다. */
         template <auto TIsActive, auto TPoseAccess, auto TRunPhase>
         static constexpr AnimationPhaseTaskTable make()
@@ -219,6 +241,15 @@ namespace sw
             using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
             AnimationPhaseTaskTable table = *this;
             table._pFinish                = []( void* pOwner, SkeletalMeshComponent& skeletalMesh )
+            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
+            return table;
+        }
+        template <auto TMethod>
+        constexpr AnimationPhaseTaskTable withCapture() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pCapture               = []( void* pOwner, const SkeletalMeshComponent& skeletalMesh )
             { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
             return table;
         }
@@ -278,7 +309,13 @@ namespace sw
             if ( _pTable->_pPrepare != nullptr )
                 _pTable->_pPrepare( _pOwner, skeletalMesh, context );
         }
-        void             runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) const { _pTable->_pRunPhase( _pOwner, phase, skeletalMesh, context ); }
+        bool hasPhaseFunction() const { return _pTable->_pRunPhase != nullptr; }
+        void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) const { _pTable->_pRunPhase( _pOwner, phase, skeletalMesh, context ); }
+        void captureAnimationResult( const SkeletalMeshComponent& skeletalMesh ) const
+        {
+            if ( _pTable->_pCapture != nullptr )
+                _pTable->_pCapture( _pOwner, skeletalMesh );
+        }
         AnimationPlayer* findSyncPlayer( hashed_string& outGroupName, float32& outWeight ) const
         {
             return _pTable->_pSyncPlayer != nullptr ? _pTable->_pSyncPlayer( _pOwner, outGroupName, outWeight ) : nullptr;

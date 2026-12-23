@@ -108,8 +108,13 @@ namespace sw
 
         /**
          * @brief 로컬 포즈입니다. 기본 포즈 단계의 작업이 여기에 씁니다. 군중 묶음과 나누는 중이면 묶음의 포즈이며, 그때는 포즈 단계가 돌지 않아 아무도 쓰지 않습니다.
+         *        단계 작업은 쓰는 단계마다 다시 부르고 참조를 단계 넘어 들고 있지 않는다. 쓰기용 접근이 표시를 남겨 `PostProcess` 가 모델 공간을 다시 구한다.
          */
-        Pose&       getLocalPose() { return _pCrowdBucket != nullptr ? const_cast<Pose&>( _pCrowdBucket->getLocalPose() ) : _localPose; }
+        Pose& getLocalPose()
+        {
+            _bModelSpaceStale = SW_TRUE;
+            return _pCrowdBucket != nullptr ? const_cast<Pose&>( _pCrowdBucket->getLocalPose() ) : _localPose;
+        }
         const Pose& getLocalPose() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose; }
         /** @brief 모델 공간 본 행렬입니다(단계가 끝날 때마다 다시 구합니다). 묶음과 나누는 중이면 묶음의 것입니다. */
         const vector<float4x4>& getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _listModelSpace; }
@@ -272,6 +277,8 @@ namespace sw
         [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex );
         /** @brief 단계 하나를 처리합니다(워커). */
         void runAnimationPhase( AnimationPhase phase );
+        /** @brief 네 포즈 단계 뒤에 작업들의 캡처 훅(`withCapture`)을 부릅니다(워커). */
+        void captureAnimationResult() const;
         /** @brief 모든 단계 뒤에 게임 스레드에서 처리하는 작업입니다. */
         void finishAnimationFrame();
         /** @brief 동기 그룹 후보를 모읍니다(게임 스레드). */
@@ -459,7 +466,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bBoneLODDirty : 1; ///< 핵심 본이 바뀌어 마스크를 다시 짓는다
         PROPERTY( Transient )
-        uint8                  _bBoneLODAuto : 1; ///< 마스크를 메시 LOD 에서 자동으로 만들었다(손 파일이 아니다)
-        [[maybe_unused]] uint8 _reserved     : 6;
+        uint8 _bBoneLODAuto : 1; ///< 마스크를 메시 LOD 에서 자동으로 만들었다(손 파일이 아니다)
+        PROPERTY( Transient )
+        uint8                  _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
+        [[maybe_unused]] uint8 _reserved         : 5;
     };
 } // namespace sw
