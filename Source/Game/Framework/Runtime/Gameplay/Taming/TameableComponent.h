@@ -105,10 +105,13 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bSeeded : 1;
         PROPERTY( RuntimeState )
-        uint8 _bPendingHealth  : 1;
+        uint8 _bPendingHealth : 1;
+        PROPERTY( Transient )
         uint8 _bControlRefused : 1; ///< 조종자 프리팹이 조종자를 세우지 못했다. 프레임마다 다시 시도하지 않는다
 
-        GameObjectHandle                      _controller{};     ///< 세운 길든 조종자 오브젝트(파생 — 세이브에 없다)
+        PROPERTY( Transient )
+        GameObjectHandle _controller{}; ///< 세운 길든 조종자 오브젝트(파생 — 세이브에 없다)
+        PROPERTY( Transient )
         TComponentHandle<ControllerComponent> _appliedControl{}; ///< 마지막으로 빙의시킨 조종자. 폰의 조종자가 이것과 다르면 다시 맞춘다
     };
 } // namespace sw
