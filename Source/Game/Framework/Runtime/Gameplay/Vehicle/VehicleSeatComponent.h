@@ -218,6 +218,8 @@ namespace sw
         PROPERTY( Transient )
         float3 _lastSeatVelocity; ///< 지난 틱의 좌석 월드 속도
         PROPERTY( Transient )
+        float3 _lastWakePosition; ///< 연막에 마지막으로 구멍을 낸 자리
+        PROPERTY( Transient )
         float3 _rideAcceleration; ///< 매끄럽게 한 좌석 가속도(탈것 기준)
         PROPERTY( Transient )
         float2 _riderLean; ///< 지금 탑승자 기울임

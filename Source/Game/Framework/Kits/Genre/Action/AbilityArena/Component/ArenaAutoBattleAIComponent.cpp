@@ -83,7 +83,7 @@ namespace sw
         const ArenaUnitView* const pSelfView        = pGameMode->findUnitView( owner.getHandle() ); // 스냅샷끼리 견준다(절대 자리 — 블랙보드 자리는 로컬이다)
         for ( const ArenaUnitView& view : pGameMode->getUnitViews() )
         {
-            const bool bNearby = pSelfView != nullptr && view._kind != ArenaUnitKind::Player && view._bAlive == SW_TRUE && float3::getDistance( view._position._value, pSelfView->_position._value ) < _crowdRadius;
+            const bool bNearby = pSelfView != nullptr && isArenaEnemyKind( view._kind ) && view._bAlive == SW_TRUE && float3::getDistance( view._position._value, pSelfView->_position._value ) < _crowdRadius;
             if ( bNearby )
                 ++nearbyEnemyCount;
         }

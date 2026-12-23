@@ -60,357 +60,357 @@ msgctxt "Discard"
 msgid "Discard"
 msgstr "破棄"
 
-#: Source/Engine/Physics/Collision/CollisionLayers.h
+#: Source/Engine/World/Physics/Collision/CollisionLayers.h
 msgctxt "Enum.CollisionResponse.Block"
 msgid "Block"
 msgstr "ブロック"
 
-#: Source/Engine/Physics/Collision/CollisionLayers.h
+#: Source/Engine/World/Physics/Collision/CollisionLayers.h
 msgctxt "Enum.CollisionResponse.Ignore"
 msgid "Ignore"
 msgstr "無視"
 
-#: Source/Engine/Physics/Collision/CollisionLayers.h
+#: Source/Engine/World/Physics/Collision/CollisionLayers.h
 msgctxt "Enum.CollisionResponse.Overlap"
 msgid "Overlap"
 msgstr "オーバーラップ"
 
-#: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.Active"
 msgid "Volumetric fog is on: the light-scattering volume is drawn in the main view."
 msgstr "ボリュメトリックフォグがオンです。メインビューに光散乱ボリュームを描画します。"
 
-#: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.BufferFailed"
 msgid "Volumetric fog is on but its froxel targets do not match the froxel grid, so plain fog is drawn. See the log."
 msgstr "ボリュメトリックフォグはオンですが、フロクセルターゲットがフロクセルグリッドと一致しないため、通常のフォグを描画します。ログを確認してください。"
 
-#: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.Disabled"
 msgid "Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component."
 msgstr "フォグ設定でボリュメトリックフォグがオフのため、通常のフォグを描画します。Fog コンポーネントで Volumetric をオンにしてください。"
 
-#: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.MissingPipeline"
 msgid "Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log."
 msgstr "ボリュメトリックフォグはオンですが、レンダーパイプラインにフロクセルパスがないか、そのシェーダーがないため、通常のフォグを描画します。パイプラインとシェーダーのクックログを確認してください。"
 
-#: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.NoDevice"
 msgid "The renderer has no device this frame, so nothing is drawn."
 msgstr "このフレームはレンダラーにデバイスがないため、何も描画しません。"
 
-#: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.NoFog"
 msgid "No fog in this scene. Add a Fog component to see volumetric fog."
 msgstr "このシーンにはフォグがありません。ボリュメトリックフォグを見るには Fog コンポーネントを追加してください。"
 
-#: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.Underwater"
 msgid "The camera is under water. Underwater fog has no volume."
 msgstr "カメラが水中にあります。水中フォグにはボリュームがありません。"
 
-#: Source/Engine/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Empty"
 msgid "Empty"
 msgstr "空"
 
-#: Source/Engine/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Full"
 msgid "Full (100%)"
 msgstr "満タン(100%)"
 
-#: Source/Engine/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Low"
 msgid "Low"
 msgstr "低"
 
-#: Source/Engine/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Medium"
 msgid "Medium"
 msgstr "中"
 
-#: Source/Engine/Input/IInputDevice.h
+#: Source/Engine/Platform/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadPlayStation"
 msgid "PlayStation Gamepad"
 msgstr "PlayStation ゲームパッド"
 
-#: Source/Engine/Input/IInputDevice.h
+#: Source/Engine/Platform/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadSwitch"
 msgid "Nintendo Switch Gamepad"
 msgstr "Nintendo Switch ゲームパッド"
 
-#: Source/Engine/Input/IInputDevice.h
+#: Source/Engine/Platform/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadXbox"
 msgid "Xbox Gamepad"
 msgstr "Xbox ゲームパッド"
 
-#: Source/Engine/Input/IInputDevice.h
+#: Source/Engine/Platform/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.KeyboardMouse"
 msgid "Keyboard & Mouse"
 msgstr "キーボードとマウス"
 
-#: Source/Engine/Module/ModuleCatalog.h
+#: Source/Engine/System/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.DevFeature"
 msgid "Dev features"
 msgstr "開発機能"
 
-#: Source/Engine/Module/ModuleCatalog.h
+#: Source/Engine/System/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.Editor"
 msgid "Editor"
 msgstr "エディター"
 
-#: Source/Engine/Module/ModuleCatalog.h
+#: Source/Engine/System/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.EditorExtension"
 msgid "Editor extensions"
 msgstr "エディター拡張"
 
-#: Source/Engine/Module/ModuleCatalog.h
+#: Source/Engine/System/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.Game"
 msgid "Game"
 msgstr "ゲーム"
 
-#: Source/Engine/Module/ModuleCatalog.h
+#: Source/Engine/System/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.GameFramework"
 msgid "GameFramework"
 msgstr "GameFramework"
 
-#: Source/Engine/Module/ModuleCatalog.h
+#: Source/Engine/System/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.Kit"
 msgid "Kits"
 msgstr "キット"
 
-#: Source/Engine/Module/ModuleCatalog.h
+#: Source/Engine/System/Module/ModuleCatalog.h
 msgctxt "Enum.ModuleKind.RHI"
 msgid "RHI backends"
 msgstr "RHI バックエンド"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.AmbientOcclusion"
 msgid "Ambient Occlusion"
 msgstr "アンビエントオクルージョン"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.BaseColor"
 msgid "Base Color"
 msgstr "ベースカラー"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Depth"
 msgid "Depth"
 msgstr "深さ"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.ExposureFalseColor"
 msgid "Exposure False Color"
 msgstr "露出フォールスカラー"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.LODFadeCode"
 msgid "LOD Fade Code"
 msgstr "LOD フェードコード"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.LODLevel"
 msgid "LOD Level"
 msgstr "LOD レベル"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.LightComplexity"
 msgid "Light Complexity"
 msgstr "ライトの複雑さ"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.LightingOnly"
 msgid "Lighting Only"
 msgstr "ライティングのみ"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Lit"
 msgid "Lit"
 msgstr "ライティング"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.MarkerSlots"
 msgid "Marker Slots"
 msgstr "マーカースロット"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Metallic"
 msgid "Metallic"
 msgstr "メタリック"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Mipmaps"
 msgid "Mipmaps"
 msgstr "ミップマップ"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Normals"
 msgid "Normals"
 msgstr "法線"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Overdraw"
 msgid "Overdraw"
 msgstr "オーバードロー"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.PreTonemapHDRColor"
 msgid "Pre-Tonemap HDR Color"
 msgstr "トーンマッピング前 HDR カラー"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Roughness"
 msgid "Roughness"
 msgstr "ラフネス"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.ShadedWireframe"
 msgid "Shaded Wireframe"
 msgstr "シェーディング + ワイヤーフレーム"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.ShadingPath"
 msgid "Shading Path"
 msgstr "シェーディングパス"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.ShadowCascades"
 msgid "Shadow Cascades"
 msgstr "シャドウカスケード"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Unlit"
 msgid "Unlit"
 msgstr "ライティングなし"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Velocity"
 msgid "Velocity"
 msgstr "速度"
 
-#: Source/Engine/Graphics/View/RenderViewMode.h
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Wireframe"
 msgid "Wireframe"
 msgstr "ワイヤーフレーム"
 
-#: Source/Engine/Sequencer/SequenceTimelineUtil.h
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalKind.CinematicBegin"
 msgid "blend in"
 msgstr "ブレンドイン"
 
-#: Source/Engine/Sequencer/SequenceTimelineUtil.h
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalKind.CinematicEnd"
 msgid "blend out"
 msgstr "ブレンドアウト"
 
-#: Source/Engine/Sequencer/SequenceTimelineUtil.h
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalKind.CutBegin"
 msgid "cut"
 msgstr "カット"
 
-#: Source/Engine/Sequencer/SequenceTimelineUtil.h
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalKind.CutPrewarm"
 msgid "standby view"
 msgstr "待機ビュー"
 
-#: Source/Engine/Sequencer/SequenceTimelineUtil.h
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalKind.PlaybackEnd"
 msgid "playback end"
 msgstr "再生終了"
 
-#: Source/Engine/Sequencer/SequenceTimelineUtil.h
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalKind.Shake"
 msgid "shake"
 msgstr "シェイク"
 
-#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.CameraSignal"
 msgid "Camera"
 msgstr "カメラ"
 
-#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Event"
 msgid "Event"
 msgstr "イベント"
 
-#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Finished"
 msgid "Finished"
 msgstr "終了"
 
-#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Span"
 msgid "Span"
 msgstr "区間"
 
-#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Started"
 msgid "Started"
 msgstr "開始"
 
-#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.Stopped"
 msgid "Stopped"
 msgstr "停止"
 
-#: Source/Engine/Sequencer/SequenceDiagnosticRegistry.h
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
 msgctxt "Enum.SequenceHistoryKind.UnboundBinding"
 msgid "Unbound"
 msgstr "未バインド"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Clip"
 msgid "Clip"
 msgstr "クリップ"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Clip.Tooltip"
 msgid "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
 msgstr "区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Prefab"
 msgid "Prefab"
 msgstr "プレハブ"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Prefab.Tooltip"
 msgid "Prefab spawned for this span. Type its asset id or drop it from the content browser."
 msgstr "この区間にスポーンするプレハブです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Preset"
 msgid "Preset"
 msgstr "プリセット"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Preset.Tooltip"
 msgid "Id of the appearance preset the target object wears."
 msgstr "対象オブジェクトが着る外見プリセットの ID です。"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Sound"
 msgid "Sound"
 msgstr "サウンド"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Sound.Tooltip"
 msgid "Audio event posted when the start frame is crossed and stopped when the span ends."
 msgstr "開始フレームを過ぎたときに送り、区間が終わると止めるオーディオイベントです。"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Text"
 msgid "Text"
 msgstr "テキスト"
 
-#: Source/Engine/Sequencer/SequenceAsset.h
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Text.Tooltip"
 msgid "Localization key (Namespace.Key) of the subtitle line shown for the span."
 msgstr "区間の間に表示する字幕行のローカライズキー(Namespace.Key)です。"
 
-#: Source/Engine/Localization/LocalizedText.cpp
+#: Source/Engine/Text/Localization/LocalizedText.cpp
 msgctxt "Enum.Unknown"
 msgid "unknown"
 msgstr "不明"
@@ -614,6 +614,13 @@ msgstr "1 型色覚 (赤)"
 msgctxt "settings.accessibility.colorVision.tritanopia"
 msgid "Tritanopia"
 msgstr "3 型色覚 (青)"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.flashIntensity"
+msgid "Flash Intensity"
+msgstr "閃光の強さ"
 
 #. Context: Options menu label
 #. Max length: 32

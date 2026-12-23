@@ -15,6 +15,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 namespace sw
 {
@@ -273,6 +274,11 @@ namespace sw
         const bool        bHit    = bIs2D ? raycast2D( manager, origin, direction, maxDistance, layerMask, ignoreID, rayHit )
                                           : raycast3D( manager, origin, direction, maxDistance, layerMask, ignoreID, rayHit );
         GameObject* const pTarget = bHit ? rayHit.findMutableObject( manager ) : nullptr;
+        if ( bIs2D == false ) // 맞지 않은 광선도 연막을 걷고 지나간다
+        {
+            const float3 end = bHit ? rayHit._point : origin + direction.normalize() * maxDistance;
+            SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( origin, end ) );
+        }
         if ( pTarget == nullptr )
             return false;
         const HitInfo hit = makeHitInfo( rayHit, pInstigator, direction, damage, impulse );

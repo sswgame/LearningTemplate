@@ -58,7 +58,9 @@ namespace sw
     class GameObjectManager;
     class MonsterCatalog;
     struct MonsterDef;
+    class PartyComponent;
     class PawnComponent;
+    struct PartyMemberDef;
 
     /** @brief 스폰한 유닛 하나입니다. 쓰러짐을 세고 정리하기까지의 시간을 보관합니다. */
     struct ArenaUnit
@@ -68,6 +70,7 @@ namespace sw
         optional<Countdown> _death{};                                 ///< 쓰러졌으면 정리하기까지 남은 시간
         uint32              _unitID{ IDAllocator<uint32>::kInvalid }; ///< 스폰할 때 `_unitIDs` 에서 받는다(판 안에서 늘기만 한다)
         ArenaUnitKind       _kind{ ArenaUnitKind::Grunt };
+        hashed_string       _memberID{}; ///< 동료 · 펫이면 편성 일원 id(`PartyComponent`), 나머지는 비었다
     };
 } // namespace sw
 
@@ -137,6 +140,8 @@ namespace sw
             return true;
         }
         float32 getArenaHalfSize() const { return _arenaHalfSize; }
+        /** @brief 이번 스냅샷의 플레이어 몸입니다(없으면 빈 핸들). 동료 · 펫의 주인이다. */
+        GameObjectHandle getPlayerObject() const { return _playerObject; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpan; }
         /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
@@ -187,6 +192,8 @@ namespace sw
             uint32 _unitID{ IDAllocator<uint32>::kInvalid }; ///< 복원한 유닛의 번호(짝 열쇠). 없으면 스폰할 때 새로 받는다
             PROPERTY()
             ArenaUnitKind _kind{ ArenaUnitKind::Grunt }; ///< 표식 `Count` 는 손 본문이 거절한다
+            PROPERTY()
+            hashed_string _memberID{}; ///< 동료 · 펫의 편성 일원 id
         };
 
     private:
@@ -201,6 +208,7 @@ namespace sw
             float3                  _position{}; ///< 몸의 절대 자리
             uint32                  _unitID{ IDAllocator<uint32>::kInvalid };
             ArenaUnitKind           _kind{ ArenaUnitKind::Grunt };
+            hashed_string           _memberID{};
         };
 
         /** @brief 쏠 투사체 하나입니다. 틱이 끝난 뒤(`launchProjectile` 이 미룬 일) 시뮬레이션에 넣습니다. */
@@ -230,12 +238,18 @@ namespace sw
         [[nodiscard]] bool spawnUnit( GameObjectManager& manager, const SpawnRequest& request );
         /** @brief 읽은 유닛 @p restored 를 같은 번호로 다시 세우고 보기를 잇습니다(플러시, 기록 차례). 저장할 때 몸이 없었으면 세우지 않고, 세우지 못하면 오류를 남기고 건너뜁니다. */
         void spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored );
-        /** @brief 적 @p pawn(유닛 번호 @p unitID)을 조종할 AI 조종자를 종류별 프리팹으로 스폰해 조종하게 합니다. 반환값은 스폰한 조종자의 오브젝트입니다(없으면 빈 핸들). */
-        GameObjectHandle spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, uint32 unitID, PawnComponent& pawn );
-        /** @brief 종류의 몸 프리팹 경로입니다. */
-        const string& findUnitPrefabPath( ArenaUnitKind kind ) const;
-        /** @brief 적 종류(졸개 · 시전자)의 AI 조종자 프리팹 경로입니다. 플레이어는 이 길을 쓰지 않는다(자동 전투 AI 는 따로 든다). */
-        const string& findEnemyAIPrefabPath( ArenaUnitKind kind ) const;
+        /** @brief @p pawn(유닛 번호 @p unitID)을 조종할 AI 조종자를 종류 · 일원의 프리팹으로 스폰해 조종하게 합니다. 일원이면 편성에 잇습니다. 반환값은 조종자의 오브젝트입니다(없으면 빈 핸들). */
+        GameObjectHandle spawnUnitController( GameObjectManager& manager, ArenaUnitKind kind, const hashed_string& memberID, uint32 unitID, PawnComponent& pawn );
+        /** @brief 종류(동료 · 펫은 일원 @p memberID 의 정의)의 몸 프리팹 경로입니다. */
+        const string& findUnitPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const;
+        /** @brief AI 조종자 프리팹 경로입니다. 플레이어는 이 길을 쓰지 않는다(자동 전투 AI 는 따로 든다). */
+        const string&         findAIPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const;
+        const PartyComponent* findParty() const;
+        const PartyMemberDef* findMemberDef( const hashed_string& memberID ) const;
+        /** @brief 편성에 든 일원 @p memberID 가 지금 나와 있어야 하는지 여부입니다. */
+        bool isMemberOut( const hashed_string& memberID ) const;
+        /** @brief 편성에 들었는데 몸이 없는 일원의 스폰을 요청합니다(틱). 빠진 일원의 몸은 `updateUnits` 가 걷습니다. */
+        void requestPartyUnits();
         /** @brief 유닛 하나를 걷습니다 — 적은 몸 · AI 조종자를 풀에 돌려주고(`_enemyPool` · `_enemyAIPool`, 0 이면 지운다), 플레이어 몸은 지웁니다. 핸들을 비웁니다. */
         void retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit );
         /** @brief 현재 스냅샷의 플레이어 폰을 반환합니다. 없으면 nullptr 입니다. */

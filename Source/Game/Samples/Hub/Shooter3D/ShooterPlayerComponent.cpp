@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -27,6 +28,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -847,6 +849,7 @@ namespace sw
                 if ( pKillcam != nullptr && record.getHits().empty() == false )
                     pKillcam->recordShot( record );
                 const float3 end = shot._ray.getPoint( distance );
+                SmokeHoleSubsystem::addHole( manager, SmokeHole::makeTracer( shot._ray._origin, end ) ); // 탄도가 지난 자리의 연막이 잠시 걷힌다
                 // 탄도선은 총구에서 맞은 위치까지 이은 선이다. 색 · 두께는 탄의 궤적이다. 1인칭이면 시점 총의 총구라 총 앞에서 시작해 화면에 보인다.
                 if ( shot._bHasMuzzle )
                 {
@@ -858,7 +861,13 @@ namespace sw
                 // shortcut: 맞은 콜라이더의 물리 재질(SurfaceSample::resolveHit)이 아니라 몸 · 엄폐 둘로 묻는다 — 아레나 소품마다 재질을 적으면 그 재질로 바꾼다.
                 const SurfaceKindDef* const pSurface =
                     pProjectile != nullptr && pSurfaceTable != nullptr ? pSurfaceTable->findKind( hashed_string( bHitBody ? kSurfaceBody : kSurfaceCover ) ) : nullptr;
-                const SurfaceReactionDef* const pImpact = pSurface != nullptr ? pSurface->findReaction( SurfaceEvent::ProjectileHit, false, pProjectile->_tags ) : nullptr;
+                const SurfaceReactionDef* pImpact = nullptr;
+                if ( pSurface != nullptr )
+                {
+                    const uint32 seed = RandomMix::hashCoord( static_cast<int32>( volley ), static_cast<int32>( shotHead ), RandomMix::kGoldenRatio32 );
+                    pImpact           = pSurface->findReaction( SurfaceEvent::ProjectileHit, false, pProjectile->_tags,
+                                                                SurfaceContact::make( shot._ray._direction * pProjectile->_speed, hitNormal, seed ) );
+                }
                 if ( distance < shot._range && pImpact != nullptr )
                 {
                     EffectRequest effect;

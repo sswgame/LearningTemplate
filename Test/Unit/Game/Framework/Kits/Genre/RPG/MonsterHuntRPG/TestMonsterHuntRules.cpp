@@ -1144,10 +1144,10 @@ SW_TEST_CASE_F( SkillTreeStateTest, RankUpChecksEveryCondition )
     SW_EXPECT_NEAR( 10.0f, stats.getValue( "attack" ), kMonsterHuntTolerance );
     SW_EXPECT_FALSE( stats.hasValue( "stale" ) );
 
-    sw::vector<sw::hashed_string> listAbility;
+    sw::vector<sw::SkillRank> listAbility;
     _state.collectAbilities( listAbility );
     SW_REQUIRE_EQUAL( size_t( 1 ), listAbility.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "PowerStrike" ), listAbility[0] );
+    SW_EXPECT_EQUAL( sw::hashed_string( "PowerStrike" ), listAbility[0]._id );
 
     SW_EXPECT_EQUAL( 5, _state.refundAll() );
     SW_EXPECT_EQUAL( 10, _state.getPoints() );

@@ -213,7 +213,7 @@ namespace AnimationVisibilityTickTestInternal
     /** @brief 유닛 하나를 프레임 하나 돌립니다(`AnimationSubsystem::evaluate` 가 유닛마다 하는 순서 — 시작 · 다섯 단계 · 끝). */
     void runFrame( SkeletalMeshComponent& mesh, float32 deltaSeconds, uint64 frameIndex )
     {
-        if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex ) == false )
+        if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex, frameIndex ) == false )
             return;
         mesh.prepareAnimationTasks();
         for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
@@ -343,11 +343,11 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
     ScriptedSwingTask  task; // 늘 일하는 작업 — 꺼짐만이 프레임을 막는다
     const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
     const float32      deltaSeconds = 1.0f / 60.0f;
-    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 1 ) );
+    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 1, 1 ) );
     pObject->setActive( false );
-    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2 ) );
+    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2, 2 ) );
     pObject->setActive( true );
-    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3 ) );
+    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3, 3 ) );
 }
 
 /** @brief [AnimationVisibilityTickTest] 준비 훅은 `beginAnimationFrame`(워커)이 부르지 않고, 시스템이 시작 뒤 직렬로 유닛마다 한 번, 프레임마다 같은 차례로 부른다 */
@@ -371,7 +371,7 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOncePerUnitInStableOrder )
         arrRegistration[unitIndex]        = pMesh->registerAnimationPhaseTask( PrepareRecordTask::getPhaseTaskTable(), arrTask[unitIndex] );
         pFirst                            = pFirst != nullptr ? pFirst : pMesh;
     }
-    SW_EXPECT_TRUE( pFirst->beginAnimationFrame( 1.0f / 60.0f, 1 ) );
+    SW_EXPECT_TRUE( pFirst->beginAnimationFrame( 1.0f / 60.0f, 1, 1 ) );
     SW_EXPECT_TRUE( listPrepared.empty() );
 
     manager.beginPlay();

@@ -25,8 +25,8 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
-#include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -150,12 +150,16 @@ namespace sw
         int32 _currency{ 0 };
         PROPERTY()
         bool _bBoss{ false }; ///< 보스는 쉬어도 다시 나오지 않는다
+        PROPERTY()
+        bool _bGuard{ false }; ///< 준비 동작 중이 아니면 서서 막는다(플레이어와 같은 방어 판정)
+        PROPERTY( Min = 0.0 )
+        float32 _guardCostScale{ 1.0f }; ///< 가드 게이지 비용 배율(`DefenseState::setModifiers`)
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 장르 규칙 수치입니다. 스칼라 칸은 `<Rules>` 의 스키마이고, 통화는 루트, 체력 · 스태미나 · 패리 창은 각자의 원소에서 읽습니다. */
+    /** @brief 장르 규칙 수치입니다. 스칼라 칸은 `<Rules>` 의 스키마이고, 통화는 루트, 체력 · 스태미나 · 방어 규칙은 각자의 원소에서 읽습니다. */
     REFLECT()
     struct MetroidvaniaRules
     {
@@ -164,23 +168,15 @@ namespace sw
         hashed_string   _currency{ "geo" }; ///< 죽으면 떨어뜨리는 통화의 이름(표시용, 루트 `currency`)
         HealthRules     _health{};          ///< 체력과 강인도(`poise`)
         RegenGaugeRules _stamina{};
-        TimingJudge     _parryJudge{}; ///< 패리 창이다. 목표 시각은 공격이 닿는 순간이다(`<Parry>` 에 창을 하나 이상 적는다)
+        DefenseRules    _defense{}; ///< 방어 규칙(`<Defense>`). 패리 창(`<Parry>`)이 하나 이상 있어야 하고 가드 게이지는 스태미나다
         PROPERTY( Min = 0.0 )
         float32 _flaskHeal{ 40.0f }; ///< 물약 한 번에 차는 체력
         PROPERTY( Min = 0.0 )
         float32 _flaskHealPerUpgrade{ 10.0f }; ///< 물약을 강화할 때마다 더해지는 회복량
-        PROPERTY( Min = 1.0 )
-        float32 _riposteMultiplier{ 3.0f }; ///< 패리에 성공했거나 강인도가 무너진 상대에게 주는 피해 배율
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _riposteTime{ Duration::fromSeconds( 1 ) }; ///< 패리에 성공한 뒤 반격 배율이 유지되는 시간
         PROPERTY( Name = "attackStamina", Min = 0.0 )
         float32 _attackStaminaCost{ 15.0f }; ///< 공격 한 번의 스태미나 비용
         PROPERTY( Name = "dodgeStamina", Min = 0.0 )
         float32 _dodgeStaminaCost{ 20.0f }; ///< 구르기와 회피의 스태미나 비용
-        PROPERTY( Min = 0.0 )
-        float32 _guardStaminaPerDamage{ 1.0f }; ///< 막을 때 피해 1마다 쓰는 스태미나
-        PROPERTY( Name = "guardChip", Min = 0.0, Max = 1.0 )
-        float32 _guardChipRatio{ 0.1f }; ///< 막아도 들어오는 체력 피해 비율
         PROPERTY( Name = "corpseRadius", Min = 0.0 )
         float32 _corpseRecoverRadius{ 1.5f }; ///< 이 거리 안에서 시체를 되찾을 수 있다
         PROPERTY( Name = "overcharmDamageScale", Min = 1.0 )
@@ -214,10 +210,10 @@ namespace sw
     /**
      * @class MetroidvaniaCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<Metroidvania currency="geo"><Rules flaskCharges="2" .../><Health max="100" poise="30"/><Stamina max="100" regenRate="40"/>
-     *        <Parry><Window grade="Perfect" early="0.06" late="0.02"/></Parry><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
+     *        <Defense guardCost="1"><Parry><Window grade="Perfect" early="0.06" late="0.02"/></Parry></Defense><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
      *        <Map region="crossroads" price="30"/><Site id="bench1" area="dirtmouth" rest="true"/>
      *        <Pickup id="mask1" area="hall"/><Pickup id="strength" area="hall" charm="strength"/><Enemy id="husk" currency="5" loot="husk"/><Enemy id="hornet" boss="true" flag="boss.hornet" currency="300"/></Metroidvania>`
-     * @details 규칙(루트 · Rules · Health · Stamina · Parry · BaseMotor)에 오류가 있거나 패리 창 · 기본 몸 규칙(`<BaseMotor runSpeed="7" .../>`, 모든 칸 필수)이 없으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
+     * @details 규칙(루트 · Rules · Health · Stamina · Defense · BaseMotor)에 오류가 있거나 패리 창 · 기본 몸 규칙(`<BaseMotor runSpeed="7" .../>`, 모든 칸 필수)이 없으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
      */
     class SW_KIT_API MetroidvaniaCatalog : public XMLCatalog<MetroidvaniaCatalog>
     {

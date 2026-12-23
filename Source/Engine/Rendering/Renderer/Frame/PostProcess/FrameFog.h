@@ -78,7 +78,7 @@ namespace sw
         /** @brief 이번 프레임의 볼륨 상태(켜졌거나 왜 꺼졌는지)입니다. `prepareVolumetricFog` 가 정한다. */
         FogVolumeState getVolumeState() const { return _volumeState; }
         /**
-         * @brief froxel 주입 패스의 `g_FogVolumeTemporal` 입니다 — (기록 비율, 방향광 그림자 표본 수, 지역 안개 볼륨 수, 0).
+         * @brief froxel 주입 패스의 `g_FogVolumeTemporal` 입니다 — (기록 비율, 방향광 그림자 표본 수, 지역 안개 볼륨 수, 연막 구멍 수).
          * @param bHistoryReadable 지난 froxel 기록을 읽을 수 있다(처음 · 컷 · 쉬던 패스를 다시 켠 첫 프레임은 false — 기록 비율 0 으로 이번 표본만 남는다)
          */
         float4 makeTemporalParams( bool bHistoryReadable ) const;
@@ -86,6 +86,10 @@ namespace sw
         float32 getHistoryWeight() const { return _historyWeight; }
         /** @brief 이번 프레임 froxel 주입이 읽는 지역 안개 볼륨 수입니다(`FrameRenderer::uploadLocalFogVolumes` 가 올린 수 — `g_FogVolumeTemporal.z`). */
         void setLocalVolumeCount( uint32 count ) { _localVolumeCount = count; }
+        /** @brief 한 프레임에 올리는 연막 구멍의 상한입니다(froxel 마다 훑는 수). */
+        static constexpr uint32 kMaxSmokeHoleCount = 64;
+        /** @brief 볼륨 원소 뒤에 올린 연막 구멍 수입니다(`g_FogVolumeTemporal.w`). */
+        void setSmokeHoleCount( uint32 count ) { _smokeHoleCount = count; }
         /**
          * @brief 안개 패스의 진단 상수(`g_FogDebugParams` — x 보기 번호, y 단면 조각, z 비교 경계 uv.x)입니다. 진단 정책의 보기 · 단면 칸을 읽습니다.
          * @param bVolume 이 뷰가 볼륨을 읽는지(froxel 패스가 이 뷰에서 돌았는지). 아니면 진단 보기를 끈다 — 읽을 볼륨이 없다.
@@ -102,6 +106,7 @@ namespace sw
         float32        _historyWeight{ 0.0f };  ///< `VolumetricFogSettings::_historyWeight`
         uint32         _shadowSampleCount{ 0 }; ///< `VolumetricFogSettings::_shadowSampleCount` — 설정이 그림자를 끄면 0
         uint32         _localVolumeCount{ 0 };  ///< 이번 프레임 올린 지역 안개 볼륨 수(`setLocalVolumeCount`)
+        uint32         _smokeHoleCount{ 0 };    ///< 이번 프레임 올린 연막 구멍 수(`setSmokeHoleCount`)
         uint8          _bHasFrameFog{ SW_FALSE };
         FogVolumeState _volumeState{ FogVolumeState::NoFog };
     };

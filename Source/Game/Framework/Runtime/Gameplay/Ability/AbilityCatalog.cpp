@@ -27,6 +27,8 @@ namespace sw
     {
         struct AbilityCatalogInternal
         {
+            static constexpr uint32 kMaxLevelTableCount = 256; ///< 레벨 표(`table`)의 칸 수 상한
+
             /** @brief `<X tag="A.B"/>` 자식들을 컨테이너에 추가합니다. 태그 속성이 비어 있는 노드는 건너뜁니다. */
             static void readTagChildren( const XMLNode& parent, const utf8* pChildName, TagContainer& outTags, ValidationContext& context )
             {
@@ -97,6 +99,11 @@ namespace sw
                 outModifier._backingAttribute             = params._backing; // 아래에서 AttributeBased 일 때 필수로 확인한다
                 outModifier._setByCallerName              = params._name;    // 아래에서 SetByCaller 일 때 필수로 확인한다
                 outModifier._bFromSource                  = StringUtil::equals( params._from, "Target" ) ? SW_FALSE : SW_TRUE;
+                if ( params._table.empty() == false && XMLReadUtil::parseFloatList( params._table, kMaxLevelTableCount, outModifier._scalableMagnitude._listValue ) == false )
+                {
+                    context.addError( "AbilityCatalog.EffectModifierInvalidTable", "이펙트 '%#' 의 '%#' 모디파이어 table=\"%#\" 은 숫자 목록이 아니다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str(), params._table.c_str() );
+                    return false;
+                }
 
                 // 빠진 칸 · 모르는 값은 그 모디파이어만 빼고 이펙트를 남기지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다.
                 const bool bUnknownFrom = params._from.empty() == false && StringUtil::equals( params._from, "Target" ) == false && StringUtil::equals( params._from, "Source" ) == false;

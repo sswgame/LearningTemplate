@@ -91,6 +91,38 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
 }
 
 /**
+ * @brief [TerrainLODTest] 뷰 컷은 여유 없이 거리 그대로 고른다 — 여유가 붙들던 청크가 컷에서 바뀌고, 컷 결과는 다음 틱에도 그대로다
+ * @details 변이: 컷에서도 여유를 두면 멀어지는 어느 걸음에서도 바뀌는 청크가 없다.
+ */
+SW_TEST_CASE( TerrainLODTest, ViewCutIgnoresHysteresis )
+{
+    namespace Util = TerrainLODTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Util::kResolution, "cut.heightfield" );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    GameObject*                     pObject = manager.createGameObject( hashed_string( "Terrain" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    TerrainComponent* pTerrain = pObject->addComponent<TerrainComponent>();
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    pTerrain->setLODDistance( 20.0f );
+    pTerrain->setHeightfieldPath( heightfieldID );
+    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+
+    (void)pTerrain->updateLODs( float3{ 1.0f, 2.0f, 1.0f }, false );
+    float3 position{ 1.0f, 2.0f, 1.0f };
+    uint32 changedByCut = 0;
+    for ( uint32 step = 0; step < 400 && changedByCut == 0; ++step )
+    {
+        position._x -= 0.25f; // 지형 밖으로 조금씩 물러난다 — 문턱을 막 넘은 청크는 여유가 붙든다
+        (void)pTerrain->updateLODs( position );
+        changedByCut = pTerrain->updateLODs( position, false );
+    }
+    SW_EXPECT_TRUE( changedByCut > 0 );
+    SW_EXPECT_EQUAL( 0u, pTerrain->updateLODs( position ) );
+}
+
+/**
  * @brief [TerrainLODTest] 257 샘플 지형(청크 64)을 20 m/s 로 오가는 동안 `updateLODs` 의 총 시간과 새로 만든 청크 메시 수입니다(감사 RN-7 측정 — 판정은 통합이 한다).
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=TerrainLODTest.CrossingBench` 5 번, 로그(`TerrainLODTest.CrossingBench`) 값의 중앙값.
  *          60 Hz 로 한쪽 끝에서 다른 끝까지 갔다가 돌아온다 — 돌아오는 길은 들고 있던 메시를 꺼내 써야 한다. 마지막에 컷(맞은편 끝으로 순간 이동)을 두 번 한다.

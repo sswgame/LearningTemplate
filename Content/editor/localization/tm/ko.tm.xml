@@ -287,6 +287,7 @@
 		<entry source="Body prefab (skeletal mesh on its root)" text="몸 프리팹(뿌리에 스켈레탈 메시)" />
 		<entry source="Bone Markers" text="뼈 표시" />
 		<entry source="Bone Masks" text="뼈 마스크" />
+		<entry source="Bones" text="본" />
 		<entry source="Bones the layer affects. (all bones) applies it to the whole skeleton."
 		       text="레이어가 움직이는 본입니다. (all bones) 면 스켈레톤 전체입니다." />
 		<entry source="Bones: {boneCount}  ·  pose {poseByteCount} B"
@@ -2301,6 +2302,7 @@
 		       text="안개 오브젝트를 골라 인스펙터에서 값을 고칩니다. 바꾸는 대로 화면이 다시 그려집니다." />
 		<entry source="Select three or more nodes" text="노드를 셋 이상 고르세요" />
 		<entry source="Select two or more nodes" text="노드를 둘 이상 고르세요" />
+		<entry source="Selected" text="선택만" />
 		<entry source="Selected Object: {name}" text="선택한 오브젝트: {name}" />
 		<entry source="Selected object no longer exists." text="선택한 오브젝트가 더 이상 없습니다." />
 		<entry source="Selection" text="선택" />
@@ -2419,6 +2421,8 @@
 		       text="RigidBody · RigidBody2D 의 충돌 셰이프를 와이어프레임으로 표시합니다(정적 회색 · 키네마틱 파랑 · 동적 초록 · 트리거 노랑)" />
 		<entry source="Shows components without a mesh (lights, cameras, audio) as icons you can click to select"
 		       text="빛 · 카메라 · 오디오처럼 메시가 없는 컴포넌트를 아이콘으로 표시하고 눌러 고르게 합니다" />
+		<entry source="Shows the bones and sockets of skeletal units in their current pose"
+		       text="스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다" />
 		<entry source="Shows the bounding box of the selected objects in accent-colored lines"
 		       text="고른 오브젝트의 경계 상자를 강조색 선으로 표시합니다" />
 		<entry source="Shows the frustum of every camera except the active one"
@@ -2440,6 +2444,8 @@
 		<entry source="Size Rule" text="크기 규칙" />
 		<entry source="Size is out of range." text="크기가 범위를 벗어났습니다." />
 		<entry source="Skeleton" text="스켈레톤" />
+		<entry source="Skeleton and AI debug drawing covers only the selected objects; off draws every object"
+		       text="본 · AI 디버그 그림을 고른 오브젝트에만 그립니다. 끄면 모든 오브젝트를 그립니다" />
 		<entry source="Skeleton to check and paint this mask against. It is not saved in the graph."
 		       text="이 마스크를 맞춰 보고 칠할 스켈레톤입니다. 그래프에 저장하지 않습니다." />
 		<entry source="Skeleton view" text="스켈레톤 보기" />

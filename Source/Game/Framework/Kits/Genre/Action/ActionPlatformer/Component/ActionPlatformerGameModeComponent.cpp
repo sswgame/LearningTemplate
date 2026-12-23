@@ -24,7 +24,7 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAP" };
+            static constexpr FormatDesc kStateFormat{ "KDAP", 1 };
 
             static constexpr const utf8* kStartPointID = "start";
 
@@ -426,7 +426,7 @@ namespace sw
         if ( _command._bAttackPressed == SW_TRUE )
             combat.pressAttack();
         if ( _command._bParryPressed == SW_TRUE )
-            combat.pressParry();
+            combat.pressGuard();
         _command._bAttackPressed = SW_FALSE;
         _command._bParryPressed  = SW_FALSE;
         if ( _weaponID.empty() == false )

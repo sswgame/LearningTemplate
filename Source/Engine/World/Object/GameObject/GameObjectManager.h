@@ -600,12 +600,18 @@ namespace sw
             return getSceneScope().get<TService>();
         }
         /**
-         * @brief 이번 프레임의 게임 카메라를 정합니다(씬이 `update` 전에 부른다). 시야를 따라가는 서비스(오디오 리스너)가 씬을 몰라도 읽는다.
-         * @details 핸들로 든다. 씬을 거치지 않고 매니저를 돌리는 자리(리플레이 키 복원 뒤 재생 틱)에서 카메라가 다시 지어지면 날 포인터는 사라진 객체를 가리켰다.
+         * @brief 이번 프레임의 화면 뷰 목록을 모읍니다(씬이 `update` 전에 부른다). 스트리밍 원점 · 오디오 리스너처럼 시야를 따라가는 서비스가 씬을 몰라도 읽는다.
+         * @details 첫 칸은 주 화면 카메라 @p pPrimary 이고, 뒤는 화면 사각형에 그리는 켜진 카메라(분할 화면 · PiP)를 우선순위 순으로 둡니다. @p pPrimary 가 없으면 목록이 빕니다.
+         *          렌더 텍스처 캡처는 화면이 아니라 넣지 않습니다(언리얼 World Partition 의 자동 스트리밍 소스도 플레이어 화면이다). 핸들로 듭니다 — 씬을 거치지 않고
+         *          매니저를 돌리는 자리(리플레이 키 복원 뒤 재생 틱)에서 카메라가 다시 지어지면 날 포인터는 사라진 객체를 가리켰습니다.
          */
-        void setFrameCamera( const CameraComponent* pCamera );
-        /** @brief 이번 프레임의 게임 카메라입니다. 없거나 사라졌으면 nullptr 입니다. */
-        const CameraComponent* getFrameCamera() const;
+        void collectFrameViews( const CameraComponent* pPrimary );
+        /** @brief 이번 프레임의 화면 뷰 수입니다. */
+        uint32 getFrameViewCount() const { return static_cast<uint32>( _listFrameViewCamera.size() ); }
+        /** @brief @p index 번째 화면 뷰의 카메라입니다. 범위 밖이거나 사라졌으면 nullptr 입니다. */
+        const CameraComponent* getFrameView( uint32 index ) const;
+        /** @brief 이번 프레임의 주 화면 카메라(`getFrameView(0)`)입니다. 없거나 사라졌으면 nullptr 입니다. */
+        const CameraComponent* getFrameCamera() const { return getFrameView( 0 ); }
         /** @brief 모든 씬 서브시스템에 씬 원본 경로를 알립니다(`ISceneSubsystem::onSceneLoading`, 노드를 짓기 전에 씬이 부른다). */
         void notifySceneLoading( string_view sourcePath );
         /** @brief 이 매니저의 오브젝트 자리가 기준한 월드 원점입니다(절대 = 로컬 + 원점, 처음은 0). 바꾸는 것은 씬이다(`Scene::shiftWorldOrigin` · 복원). 틱 워커가 읽어도 된다 — 원점은 틱 밖에서만 바뀐다. */
@@ -812,8 +818,8 @@ namespace sw
          */
         struct State;
         unique_ptr<State> _pState;
-        /** @brief 이번 프레임의 게임 카메라입니다(`setFrameCamera`). 씬이 갱신 전에 채운다. */
-        ComponentHandle _frameCamera;
+        /** @brief 이번 프레임의 화면 뷰 카메라입니다(`collectFrameViews`). 씬이 갱신 전에 채운다. */
+        vector<ComponentHandle> _listFrameViewCamera;
         /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems`). */
         SceneEngineSubsystems _services;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */

@@ -314,6 +314,16 @@ namespace sw::editor
                          &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_physicsSegmentCount>, Render );
     SW_AUTOMATION_WATCH( editorNavMeshSegments, "Editor.NavMeshSegments", "Line segments the navmesh visualizer drew in the last frame",
                          &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_navMeshSegmentCount>, Render );
+    SW_AUTOMATION_WATCH( editorBoneSegments, "Editor.BoneSegments", "Bone segments the skeleton visualizer drew in the last frame",
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_boneSegmentCount>, Render );
+    SW_AUTOMATION_WATCH( editorSocketSegments, "Editor.SocketSegments", "Socket axis segments the skeleton visualizer drew in the last frame",
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_socketSegmentCount>, Render );
+    SW_AUTOMATION_WATCH( editorAISenseSegments, "Editor.AISenseSegments", "Sight, noise and memory segments the AI visualizer drew in the last frame",
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiSenseSegmentCount>, Render );
+    SW_AUTOMATION_WATCH( editorAIPathSegments, "Editor.AIPathSegments", "Path segments the AI visualizer drew in the last frame",
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiPathSegmentCount>, Render );
+    SW_AUTOMATION_WATCH( editorAIStateTexts, "Editor.AIStateTexts", "Decision state labels the AI visualizer drew in the last frame",
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiStateTextCount>, Render );
     SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X",
                          (&tryGetCameraAxis<&SceneViewModel::findCameraPosition, &float3::_x>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y",

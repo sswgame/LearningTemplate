@@ -83,6 +83,13 @@ namespace sw
         void setEmitterTransform( const float4x4& emitterToSimulation ) { _emitterToSimulation = emitterToSimulation; }
         /** @brief 사용자 값을 정합니다. 다음 `writeParticles` 부터 색 · 크기에 곱합니다(시뮬레이션 상태는 그대로다). */
         void setUserValues( const VFXEmitterUserValues& values ) { _userValues = values; }
+        /** @brief 다음 단계부터 먹일 바람 · 힘장(월드)과 시뮬레이션 → 월드 행렬입니다(`VFXForceDef` 의 배율이 0 인 방출기는 넘기지 않는다). */
+        void setForceEnvironment( VFXForceEnvironment environment, const float4x4& simulationToWorld )
+        {
+            _environment       = std::move( environment );
+            _simulationToWorld = simulationToWorld;
+            _worldToSimulation = simulationToWorld.inverse();
+        }
         /** @brief 입자를 모두 지우고 방출기 시간을 0 으로 되돌려 처음부터 다시 방출합니다(같은 씨앗이라 같은 입자가 나옵니다). */
         void restart();
 
@@ -129,6 +136,8 @@ namespace sw
         void integrateStep( float32 stepSeconds, const IVFXCollisionScene* pCollision );
         /** @brief 입자 하나가 이번 단계에 @p from 에서 움직인 선분의 충돌을 처리합니다. 사라져야 하면 false 입니다. */
         [[nodiscard]] bool resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const;
+        /** @brief 바람 · 힘장을 이 입자의 속도에 먹입니다(vfx_simulate.hlsl `applyForceEnvironment` 와 같은 차례 · 식). */
+        void applyForceEnvironment( Particle& particle, float32 stepSeconds ) const;
 
     private:
         VFXEmitterClock                      _clock;
@@ -139,6 +148,9 @@ namespace sw
         mutable vector<uint32> _listOrderScratch;
         VFXEmitterUserValues   _userValues;
         float4x4               _emitterToSimulation; ///< 새 입자를 시뮬레이션 공간으로 옮긴다(`setEmitterTransform`)
+        VFXForceEnvironment    _environment;         ///< `setForceEnvironment`
+        float4x4               _simulationToWorld;
+        float4x4               _worldToSimulation;
         uint8                  _bWarnedPoolFull : 1;
     };
 } // namespace sw

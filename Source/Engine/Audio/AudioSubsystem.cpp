@@ -861,6 +861,13 @@ namespace sw
             pEngine->setParameter( name, value );
     }
 
+    void AudioSoundPlayer::setSnapshotIntensity( const hashed_string& name, float32 intensity )
+    {
+        AudioEngine* pEngine = findEngine();
+        if ( pEngine != nullptr )
+            pEngine->setSnapshotIntensity( name, intensity );
+    }
+
     void AudioSoundPlayer::stop( SoundPlayingID playingID, Duration fadeSeconds )
     {
         AudioEngine* pEngine = findEngine();

@@ -27,10 +27,10 @@ namespace
     constexpr const utf8* kRigCatalogXML = R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
-  <Parry window="4" radius="2" reflectSpeed="2" reflectDamage="3" hitstop="5" buffer="3"/>
-  <Combo id="sword" moves="slash1,slash2"/>
-  <Combo id="long" moves="heavy"/>
-  <Combo id="ghost" moves="slash1,missing"/>
+  <Defense reflectRadius="2" reflectSpeed="2" reflectDamage="3" reflectTime="0.0666"><Cue kind="Parried" hitstop="0.0834"/></Defense>
+  <Combo id="sword" moves="slash1,slash2" buffer="3"/>
+  <Combo id="long" moves="heavy" buffer="3"/>
+  <Combo id="ghost" moves="slash1,missing" buffer="3"/>
 </ActionPlatformer>)";
 
     // slash1 전체 6 프레임(캔슬 창 2..6), slash2 전체 2 프레임, heavy 전체 9 프레임.
@@ -50,9 +50,9 @@ namespace
 
     struct ActionCombatSimulationTestUtil
     {
-        /** @brief 아래 넷은 `PROPERTY( RuntimeState )` 칸(`_hitstopFrames` · `_parryFrames` · `_comboIndex` · `_gun`)을 읽습니다. */
+        /** @brief `PROPERTY( RuntimeState )` 칸(`_hitstopFrames` · `_comboIndex` · `_gun`)을 읽습니다. */
         static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_hitstopFrames" ); }
-        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_parryFrames" ) > 0; }
+        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& sim ) { return sim.getDefense().isReflectActive(); }
         static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_comboIndex" ); }
         static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( sim, "_gun" ); }
 
@@ -212,7 +212,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_FALSE( rig.getTimeline().isPlaying() );
-    rig.pressParry();
+    rig.pressGuard();
     SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
 }
 
@@ -234,7 +234,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 50.0f, 0.0f }, sw::float2{ 60.0f, 0.0f } ) );
-    rig.pressParry();
+    rig.pressGuard();
     rig.registerMeleeContact( false );
     SW_EXPECT_TRUE( rig.isFrozen() );
     SW_EXPECT_EQUAL( 3, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
@@ -277,7 +277,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kPlayerTeam ) );
 
     rig.pressAttack();
-    rig.pressParry();
+    rig.pressGuard();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
 
     const sw::vector<sw::ProjectileState>& listShot = rig.getProjectiles();
@@ -326,7 +326,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryWindowCloses )
     const sw::MoveCatalog                noMove{};
     sw::ActionPlatformerCombatSimulation rig{ catalog, noMove };
     SW_EXPECT_FALSE( rig.initialize( sw::hashed_string{} ) );
-    rig.pressParry();
+    rig.pressGuard();
     for ( int32 frame = 0; frame < 4; ++frame )
     {
         SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
@@ -465,7 +465,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
     SW_REQUIRE_TRUE( original.equipGun( gun, pellet, 0, sw::WorldSeed::makeFixed( 1u ) ) );
     original.pressAttack();
     original.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
-    original.pressParry();
+    original.pressGuard();
     SW_REQUIRE_TRUE( original.fireGun( sw::float2{}, sw::float2{ 1.0f, 0.0f }, true ) == sw::WeaponFireResult::Fired );
 
     sw::Archive written;
@@ -596,7 +596,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, CombatDeterminism )
         if ( stepIndex % 5 == 0 )
             rig.pressAttack();
         if ( stepIndex % 11 == 4 )
-            rig.pressParry();
+            rig.pressGuard();
         if ( stepIndex % 9 == 2 )
             (void)rig.fireGun( kRigPlayer, sw::float2{ 1.0f, static_cast<float32>( stepIndex % 3 ) - 1.0f }, true );
         if ( stepIndex % 13 == 6 )

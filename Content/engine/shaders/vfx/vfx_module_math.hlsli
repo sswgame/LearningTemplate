@@ -53,8 +53,49 @@ struct VFXSpawnSample
     VFXModuleVector _direction;
 };
 
+/**
+ * @brief 힘장 원천 하나입니다(월드 공간). 지역 물리 필드 · 방사형 충격이 게시하고(`ForceFieldSubsystem`) 입자 · 천이 읽는다.
+ * @details 세기 · 흐름은 깊이(0 = 가장자리, 1 = 중심) 0 · 0.5 · 1 의 값(x · y · z)이고 그 사이는 직선이다 — 데이터의 식(`6 * zoneDepth01`)은 GPU 가 풀 수 없어 게시할 때 찍는다.
+ *        shortcut: 상자는 월드 축에 맞춘다(볼륨 회전을 보지 않는다). 회전한 상자 지역이 입자를 밀어야 하면 축 둘을 더한다.
+ */
+struct VFXForceField
+{
+    VFXModuleVector _center;
+    uint            _direction;   // SW_VFX_FIELD_DIRECTION_*
+    VFXModuleVector _halfExtents; // 구 · 원기둥의 반지름은 x, 원기둥의 반 높이는 y
+    uint            _shape;       // SW_VFX_FIELD_SHAPE_*
+    VFXModuleVector _axis;        // Uniform 의 방향(단위)
+    float           _drag;        // 흐름과의 속도 차를 줄이는 비율(1/s)
+    VFXModuleVector _strength;    // 가속(m/s2)
+    float           _gravityScale;
+    VFXModuleVector _flow; // 흐름 속도(m/s)
+    float           _padding;
+};
+
+/** @brief 군집 입자 하나가 이웃에게서 모은 합입니다(`addBoidNeighbor`). */
+struct VFXBoidSum
+{
+    VFXModuleVector _away;     // 분리 반지름 안 이웃에서 멀어지는 방향의 합(가까울수록 크다)
+    float           _count;    // 이웃 수
+    VFXModuleVector _velocity; // 이웃 속도의 합
+    VFXModuleVector _position; // 이웃 위치의 합
+};
+
 struct VFXModuleMath
 {
+    // --- 군집(VFXBoidsDef, GPU 전용) ---
+    static VFXBoidSum makeBoidSum();
+    /// 이웃 반지름 안(자기 자신 제외 — 거리 0 은 세지 않는다)이면 합에 더합니다.
+    static VFXBoidSum addBoidNeighbor( VFXBoidSum sum, VFXModuleVector position, VFXModuleVector otherPosition, VFXModuleVector otherVelocity, float neighborRadius, float separationRadius );
+    /// 분리 · 정렬 · 응집 가속(m/s2)입니다. 이웃이 없으면 0 입니다.
+    static VFXModuleVector computeBoidSteering( VFXBoidSum sum, VFXModuleVector position, VFXModuleVector velocity, float separationWeight, float alignmentWeight, float cohesionWeight );
+    /// 구 장애물(@p radius > 0)에서 밀어내는 가속입니다. 구 표면의 두 배 거리부터 직선으로 커집니다.
+    static VFXModuleVector computeAvoidance( VFXModuleVector position, VFXModuleVector center, float radius, float weight );
+    /// 격자 칸의 해시 번호(0 ~ @p cellCount - 1, 2 의 거듭제곱)입니다.
+    static uint hashBoidCell( int cellX, int cellY, int cellZ, uint cellCount );
+    /// 속력을 @p maxSpeed 로 자릅니다(0 이하면 그대로).
+    static VFXModuleVector clampSpeed( VFXModuleVector velocity, float maxSpeed );
+
     static VFXModuleVector makeVector( float x, float y, float z );
     /// `from + ( to - from ) * ratio`(MathUtil::lerpDelta 와 같은 식). 내장 lerp 는 컴파일러마다 식이 달라 CPU 와 비트가 갈릴 수 있어 식을 적는다.
     static float interpolate( float from, float to, float ratio );
@@ -84,7 +125,90 @@ struct VFXModuleMath
     // --- 충돌(VFXCollisionDef) ---
     /// 튀긴 속도. 법선 성분은 뒤집어 반발 계수만큼, 접선 성분은 마찰만큼 줄인다. @p normal 은 길이 1 이다.
     static VFXModuleVector computeBounceVelocity( VFXModuleVector velocity, VFXModuleVector normal, float restitution, float friction );
+
+    // --- 힘장 · 바람 ---
+    /// 힘장 안 깊이([0, 1])입니다. 밖이면 -1. `ZoneVolumeComponent::sampleInWorld` 와 같은 정의다.
+    static float computeFieldDepth( VFXForceField field, VFXModuleVector position );
+    /// 그 자리의 방향(길이 1 또는 0)입니다. 중심으로 · 회전은 수평, 방사형 바깥은 3 차원이다.
+    static VFXModuleVector computeFieldDirection( VFXForceField field, VFXModuleVector position );
+    static float           sampleDepthSamples( VFXModuleVector samples, float depth );
+    /// 단계 하나의 힘장을 월드 속도에 더합니다. @p scale 은 받는 쪽의 배율, @p gravity 는 받는 쪽의 중력 가속이다(힘장의 중력 배율 차이만 더한다).
+    static VFXModuleVector applyField( VFXForceField field, VFXModuleVector position, VFXModuleVector velocity, VFXModuleVector gravity, float scale, float stepSeconds );
+    /// 속도를 바람 속도로 끈다(@p response 는 1/s, 한 단계에 바람을 넘지 않는다).
+    static VFXModuleVector applyWind( VFXModuleVector velocity, VFXModuleVector windVelocity, float response, float stepSeconds );
 };
+
+SW_SHADER_SHARED_DEFINITION VFXBoidSum VFXModuleMath::makeBoidSum()
+{
+    VFXBoidSum sum;
+    sum._away     = makeVector( 0.0f, 0.0f, 0.0f );
+    sum._count    = 0.0f;
+    sum._velocity = makeVector( 0.0f, 0.0f, 0.0f );
+    sum._position = makeVector( 0.0f, 0.0f, 0.0f );
+    return sum;
+}
+
+SW_SHADER_SHARED_DEFINITION VFXBoidSum VFXModuleMath::addBoidNeighbor( VFXBoidSum sum, VFXModuleVector position, VFXModuleVector otherPosition, VFXModuleVector otherVelocity, float neighborRadius,
+                                                                       float separationRadius )
+{
+    const float x            = position._x - otherPosition._x;
+    const float y            = position._y - otherPosition._y;
+    const float z            = position._z - otherPosition._z;
+    const float distanceSq   = x * x + y * y + z * z;
+    const bool  bNotNeighbor = distanceSq <= 0.0f || distanceSq > neighborRadius * neighborRadius;
+    if ( bNotNeighbor )
+        return sum;
+    sum._count += 1.0f;
+    sum._velocity        = makeVector( sum._velocity._x + otherVelocity._x, sum._velocity._y + otherVelocity._y, sum._velocity._z + otherVelocity._z );
+    sum._position        = makeVector( sum._position._x + otherPosition._x, sum._position._y + otherPosition._y, sum._position._z + otherPosition._z );
+    const float distance = sqrt( distanceSq );
+    if ( distance < separationRadius )
+    {
+        const float scale = ( 1.0f - distance / separationRadius ) / distance;
+        sum._away         = makeVector( sum._away._x + x * scale, sum._away._y + y * scale, sum._away._z + z * scale );
+    }
+    return sum;
+}
+
+SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::computeBoidSteering( VFXBoidSum sum, VFXModuleVector position, VFXModuleVector velocity, float separationWeight, float alignmentWeight,
+                                                                                float cohesionWeight )
+{
+    if ( sum._count <= 0.0f )
+        return makeVector( 0.0f, 0.0f, 0.0f );
+    const float inverse = 1.0f / sum._count;
+    return makeVector(
+        sum._away._x * separationWeight + ( sum._velocity._x * inverse - velocity._x ) * alignmentWeight + ( sum._position._x * inverse - position._x ) * cohesionWeight,
+        sum._away._y * separationWeight + ( sum._velocity._y * inverse - velocity._y ) * alignmentWeight + ( sum._position._y * inverse - position._y ) * cohesionWeight,
+        sum._away._z * separationWeight + ( sum._velocity._z * inverse - velocity._z ) * alignmentWeight + ( sum._position._z * inverse - position._z ) * cohesionWeight );
+}
+
+SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::computeAvoidance( VFXModuleVector position, VFXModuleVector center, float radius, float weight )
+{
+    const float x        = position._x - center._x;
+    const float y        = position._y - center._y;
+    const float z        = position._z - center._z;
+    const float distance = sqrt( x * x + y * y + z * z );
+    const bool  bFar     = radius <= 0.0f || distance >= radius * 2.0f || distance <= 0.0f;
+    if ( bFar )
+        return makeVector( 0.0f, 0.0f, 0.0f );
+    const float scale = weight * ( 2.0f - distance / radius ) / distance;
+    return makeVector( x * scale, y * scale, z * scale );
+}
+
+SW_SHADER_SHARED_DEFINITION uint VFXModuleMath::hashBoidCell( int cellX, int cellY, int cellZ, uint cellCount )
+{
+    return HashMix::mix32( ( uint( cellX ) * kTileHashX ) ^ ( uint( cellY ) * kTileHashY ) ^ ( uint( cellZ ) * kTileHashZ ) ) & ( cellCount - 1u );
+}
+
+SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::clampSpeed( VFXModuleVector velocity, float maxSpeed )
+{
+    const float speedSq = velocity._x * velocity._x + velocity._y * velocity._y + velocity._z * velocity._z;
+    const bool  bWithin = maxSpeed <= 0.0f || speedSq <= maxSpeed * maxSpeed;
+    if ( bWithin )
+        return velocity;
+    const float scale = maxSpeed / sqrt( speedSq );
+    return makeVector( velocity._x * scale, velocity._y * scale, velocity._z * scale );
+}
 
 SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::makeVector( float x, float y, float z )
 {
@@ -219,6 +343,79 @@ SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::computeBounceVelocity
     const float keep        = 1.0f - friction;
     return makeVector( ( velocity._x - normalX ) * keep - normalX * restitution, ( velocity._y - normalY ) * keep - normalY * restitution,
                        ( velocity._z - normalZ ) * keep - normalZ * restitution );
+}
+
+SW_SHADER_SHARED_DEFINITION float VFXModuleMath::computeFieldDepth( VFXForceField field, VFXModuleVector position )
+{
+    const float x = position._x - field._center._x;
+    const float y = position._y - field._center._y;
+    const float z = position._z - field._center._z;
+    if ( field._shape == SW_VFX_FIELD_SHAPE_SPHERE )
+    {
+        const float radius = field._halfExtents._x;
+        const float length = sqrt( x * x + y * y + z * z );
+        return ( radius <= 0.0f || length > radius ) ? -1.0f : 1.0f - length / radius;
+    }
+    if ( field._shape == SW_VFX_FIELD_SHAPE_CYLINDER )
+    {
+        const float radius     = field._halfExtents._x;
+        const float horizontal = sqrt( x * x + z * z );
+        const bool  bOut       = radius <= 0.0f || horizontal > radius || max( y, -y ) > field._halfExtents._y;
+        return bOut ? -1.0f : 1.0f - horizontal / radius;
+    }
+    const float absoluteX = max( x, -x );
+    const float absoluteZ = max( z, -z );
+    const bool  bOutBox   = absoluteX > field._halfExtents._x || max( y, -y ) > field._halfExtents._y || absoluteZ > field._halfExtents._z;
+    if ( bOutBox )
+        return -1.0f;
+    const float depthX = 1.0f - absoluteX / field._halfExtents._x;
+    const float depthZ = 1.0f - absoluteZ / field._halfExtents._z;
+    return depthX < depthZ ? depthX : depthZ;
+}
+
+SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::computeFieldDirection( VFXForceField field, VFXModuleVector position )
+{
+    if ( field._direction == SW_VFX_FIELD_DIRECTION_UNIFORM )
+        return field._axis;
+    if ( field._direction == SW_VFX_FIELD_DIRECTION_RADIAL )
+        return normalizeOrZero( makeVector( position._x - field._center._x, position._y - field._center._y, position._z - field._center._z ) );
+    const VFXModuleVector inward = normalizeOrZero( makeVector( field._center._x - position._x, 0.0f, field._center._z - position._z ) );
+    if ( field._direction == SW_VFX_FIELD_DIRECTION_TO_CENTER )
+        return inward;
+    return makeVector( inward._z, 0.0f, -inward._x ); // 위 축 둘레의 접선(위에서 보면 시계 반대)
+}
+
+SW_SHADER_SHARED_DEFINITION float VFXModuleMath::sampleDepthSamples( VFXModuleVector samples, float depth )
+{
+    if ( depth < 0.5f )
+        return interpolate( samples._x, samples._y, depth * 2.0f );
+    return interpolate( samples._y, samples._z, depth * 2.0f - 1.0f );
+}
+
+SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::applyField( VFXForceField field, VFXModuleVector position, VFXModuleVector velocity, VFXModuleVector gravity, float scale,
+                                                                       float stepSeconds )
+{
+    const float depth = computeFieldDepth( field, position );
+    if ( depth < 0.0f || scale <= 0.0f )
+        return velocity;
+    const VFXModuleVector direction    = computeFieldDirection( field, position );
+    const float           acceleration = sampleDepthSamples( field._strength, depth ) * scale * stepSeconds;
+    const float           gravityShare = ( field._gravityScale - 1.0f ) * scale * stepSeconds;
+    const VFXModuleVector result       = makeVector( velocity._x + direction._x * acceleration + gravity._x * gravityShare, velocity._y + direction._y * acceleration + gravity._y * gravityShare,
+                                                     velocity._z + direction._z * acceleration + gravity._z * gravityShare );
+    if ( field._drag <= 0.0f )
+        return result;
+    const float flow = sampleDepthSamples( field._flow, depth );
+    return applyWind( result, makeVector( direction._x * flow, direction._y * flow, direction._z * flow ), field._drag * scale, stepSeconds );
+}
+
+SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::applyWind( VFXModuleVector velocity, VFXModuleVector windVelocity, float response, float stepSeconds )
+{
+    float share = response * stepSeconds;
+    if ( share <= 0.0f )
+        return velocity;
+    share = share < 1.0f ? share : 1.0f;
+    return makeVector( interpolate( velocity._x, windVelocity._x, share ), interpolate( velocity._y, windVelocity._y, share ), interpolate( velocity._z, windVelocity._z, share ) );
 }
 
 SW_SHADER_SHARED_END

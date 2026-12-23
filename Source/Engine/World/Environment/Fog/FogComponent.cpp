@@ -14,6 +14,7 @@ namespace sw
     FogComponent::FogComponent( GameObject& owner )
         : Component{ owner }
         , _densityScale{ 1.0f }
+        , _sightScale{ 1.0f }
     {
     }
 

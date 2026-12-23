@@ -143,7 +143,7 @@ namespace sw
         fighter._breakButtons      = 0;
         fighter._state             = FighterState::Neutral;
         fighter._posture           = FighterPosture::Standing;
-        fighter._guard             = GuardStance::Standing;
+        fighter._guard             = DefenseStance::Standing;
         fighter._bAirborne         = SW_FALSE;
         fighter._bRage             = SW_FALSE;
         fighter._bRageUsed         = SW_FALSE;
@@ -209,7 +209,7 @@ namespace sw
             fighter._moveIndex = constant::invalid_index::kInt32;
         }
         if ( state != FighterState::Neutral && state != FighterState::Blockstun )
-            fighter._guard = GuardStance::None;
+            fighter._guard = DefenseStance::None;
     }
 
     void FightingMatch::resetCombo( int32 player )
@@ -309,7 +309,7 @@ namespace sw
                 if ( fighter._stateFrames <= 0 )
                 {
                     enterState( player, FighterState::Neutral, 0 );
-                    fighter._guard = GuardStance::Standing;
+                    fighter._guard = DefenseStance::Standing;
                     resetCombo( player );
                 }
                 break;
@@ -406,9 +406,9 @@ namespace sw
             if ( fighter._breakButtons != 0 && pressed == fighter._breakButtons )
             {
                 enterState( player, FighterState::Blockstun, _settings._throwBreakRecovery );
-                fighter._guard = GuardStance::Standing;
+                fighter._guard = DefenseStance::Standing;
                 enterState( opponent, FighterState::Blockstun, _settings._throwBreakRecovery );
-                _arrFighter[opponent]._guard = GuardStance::Standing;
+                _arrFighter[opponent]._guard = DefenseStance::Standing;
                 fighter._x += _arrFighter[opponent]._dirX * _settings._throwBreakPushDistance;
                 fighter._z += _arrFighter[opponent]._dirZ * _settings._throwBreakPushDistance;
                 clampToStage( player );
@@ -544,7 +544,7 @@ namespace sw
         fighter._moveIndex    = moveIndex;
         fighter._state        = FighterState::Attacking;
         fighter._stateFrames  = 0;
-        fighter._guard        = GuardStance::None;
+        fighter._guard        = DefenseStance::None;
         fighter._bufferedMove = constant::invalid_index::kInt32;
         fighter._bufferedAge  = 0;
         fighter._stanceIndex  = constant::invalid_index::kInt32;
@@ -636,14 +636,14 @@ namespace sw
         {
             fighter._posture     = FighterPosture::Crouching;
             fighter._stanceIndex = constant::invalid_index::kInt32;
-            fighter._guard       = relative == 3 ? GuardStance::None : GuardStance::Crouching;
+            fighter._guard       = relative == 3 ? DefenseStance::None : DefenseStance::Crouching;
         }
         else
         {
             if ( fighter._stanceIndex < 0 )
                 fighter._posture = FighterPosture::Standing;
             const bool bForward = relative == 6 || relative == 9;
-            fighter._guard      = bForward || fighter._stanceIndex >= 0 ? GuardStance::None : GuardStance::Standing;
+            fighter._guard      = bForward || fighter._stanceIndex >= 0 ? DefenseStance::None : DefenseStance::Standing;
             if ( bForward )
             {
                 fighter._x += fighter._dirX * fighter._pDef->_walkSpeed;
@@ -875,16 +875,21 @@ namespace sw
         const MoveFrameData& frameData = move._frame;
         const bool           bInCombo =
             other._state == FighterState::Juggle || other._state == FighterState::WallSplat || other._state == FighterState::Down;
-        const bool        bCanGuard = other._state == FighterState::Neutral || other._state == FighterState::Blockstun;
-        const GuardStance stance    = bCanGuard ? other._guard : GuardStance::None;
-        const GuardResult serviceResult =
-            bInCombo ? GuardResult::Hit : MoveTimeline::computeGuardResult( frameData._height, stance, frameData._bUnblockable == SW_TRUE );
-        if ( serviceResult == GuardResult::Evaded )
+        const bool          bCanGuard = other._state == FighterState::Neutral || other._state == FighterState::Blockstun;
+        const DefenseStance stance    = bCanGuard ? other._guard : DefenseStance::None;
+        // 격투의 가드는 자세와 높이만 본다(창 · 게이지 없음 — 규칙 기본값). 칩 피해와 경직은 기술 프레임 데이터가 정한다.
+        DefenseState guard;
+        guard.setStance( stance );
+        DefenseAttack attack;
+        attack._height            = frameData._height;
+        attack._bUnblockable      = frameData._bUnblockable;
+        const DefenseKind defense = bInCombo ? DefenseKind::Hit : guard.resolve( DefenseRules{}, attack, nullptr )._kind;
+        if ( defense == DefenseKind::Evaded )
             return; // 높이가 맞지 않아 헛쳤다(앉은 상대에게 상단 기술이나 잡기). 지속 프레임 동안 다시 판정한다
 
         const float32 pushX = fighter._dirX * move._pushback;
         const float32 pushZ = fighter._dirZ * move._pushback;
-        if ( serviceResult == GuardResult::Blocked )
+        if ( defense == DefenseKind::Blocked )
         {
             const int32 chip = computeDamage( attacker, frameData._chipDamage, false );
             applyDamage( defender, chip );
@@ -970,7 +975,7 @@ namespace sw
         fighter._timeline.registerContact( false );
         fighter._state       = FighterState::Throwing;
         fighter._stateFrames = MathUtil::max( 1, frameData._recovery );
-        fighter._guard       = GuardStance::None;
+        fighter._guard       = DefenseStance::None;
         pushEvent( FightingEvent::Kind::ThrowGrab, attacker, 0, frameData._id );
     }
 

@@ -271,7 +271,7 @@ namespace sw
         , _pObjectIDAllocator{ services._pObjectIDAllocator != nullptr ? services._pObjectIDAllocator : _pOwnedObjectIDAllocator.get() }
         , _structuralChangeBuffer{}
         , _pState{ make_unique<State>( *this, _structuralChangeBuffer, *_pObjectIDAllocator, services ) }
-        , _frameCamera{}
+        , _listFrameViewCamera{}
         , _services{ services }
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
@@ -327,14 +327,34 @@ namespace sw
         validateSceneSubsystemJobs();
     }
 
-    void GameObjectManager::setFrameCamera( const CameraComponent* pCamera )
+    void GameObjectManager::collectFrameViews( const CameraComponent* pPrimary )
     {
-        _frameCamera = pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{};
+        _listFrameViewCamera.clear();
+        if ( pPrimary == nullptr )
+            return;
+        static constexpr size_t                              kInlineRectViewCount = 4; // 분할 화면 4 인까지 할당 없이
+        small_vector<CameraComponent*, kInlineRectViewCount> listRectView;
+        for ( CameraComponent* pCamera : getCameraRegistry().getAll() )
+        {
+            const bool bRectView = pCamera != pPrimary && CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() != CameraRole::Viewport &&
+                                   pCamera->getRenderOutput()._target == CameraOutputTarget::ScreenRect;
+            if ( bRectView )
+                listRectView.push_back( pCamera );
+        }
+        VectorUtil::sort( listRectView, []( const CameraComponent* pLeft, const CameraComponent* pRight )
+        { return pLeft->getPriority() != pRight->getPriority() ? pLeft->getPriority() > pRight->getPriority() : pLeft->getComponentID() < pRight->getComponentID(); } );
+        _listFrameViewCamera.push_back( pPrimary->getHandle() );
+        for ( const CameraComponent* pCamera : listRectView )
+        {
+            _listFrameViewCamera.push_back( pCamera->getHandle() );
+        }
     }
 
-    const CameraComponent* GameObjectManager::getFrameCamera() const
+    const CameraComponent* GameObjectManager::getFrameView( uint32 index ) const
     {
-        return static_cast<const CameraComponent*>( resolveComponent( _frameCamera ) ); // 칸에는 카메라만 넣는다
+        if ( index >= _listFrameViewCamera.size() )
+            return nullptr;
+        return static_cast<const CameraComponent*>( resolveComponent( _listFrameViewCamera[index] ) ); // 칸에는 카메라만 넣는다
     }
 
     void GameObjectManager::validateSceneSubsystemJobs() const

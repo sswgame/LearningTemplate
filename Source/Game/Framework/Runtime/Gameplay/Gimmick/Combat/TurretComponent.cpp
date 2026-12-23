@@ -4,12 +4,18 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
+#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -17,7 +23,9 @@
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Physics/PhysicsFieldSample.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -33,7 +41,7 @@ namespace sw
     {
         struct TurretComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "TURT" };
+            static constexpr FormatDesc kStateFormat{ "TURT", 1 };
 
             /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
             static const hashed_string& getDamageKind()
@@ -49,9 +57,19 @@ namespace sw
     TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID )
         : _listTarget{ listTarget }
         , _blockers{ blockers }
+        , _pManager{ nullptr }
+        , _pTable{ nullptr }
+        , _pShotTags{ nullptr }
         , _ownerID{ ownerID }
         , _hitRadius{ hitRadius }
     {
+    }
+
+    void TurretShotWorld::setSurfaceContext( const GameObjectManager& manager, const SurfaceKindTable& table, const TagContainer& shotTags )
+    {
+        _pManager  = &manager;
+        _pTable    = &table;
+        _pShotTags = &shotTags;
     }
 
     bool TurretShotWorld::findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const
@@ -60,6 +78,67 @@ namespace sw
     }
 
     bool TurretShotWorld::sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const
+    {
+        const bool   bSolid = sweepSolid( projectile, from, to, outHit );
+        const float3 end    = bSolid ? outHit._position : to;
+        return tryHitWater( from, end, outHit ) || bSolid; // 막는 것보다 앞에 수면이 있으면 수면이 먼저다
+    }
+
+    bool TurretShotWorld::tryHitWater( const float3& from, const float3& to, ProjectileHit& outHit ) const
+    {
+        if ( _pManager == nullptr || to._y >= from._y )
+            return false;
+        float32                         height{ 0.0f };
+        float3                          flowVelocity{};
+        const WaterBodyComponent* const pWater   = WaterBodyComponent::findSurfaceAt( *_pManager, to._x, to._z, height, flowVelocity );
+        const bool                      bCrosses = pWater != nullptr && from._y > height && to._y <= height;
+        if ( bCrosses == false )
+            return false;
+        outHit           = ProjectileHit{};
+        outHit._position = from + ( to - from ) * ( ( from._y - height ) / ( from._y - to._y ) );
+        outHit._normal   = float3{ 0.0f, 1.0f, 0.0f };
+        outHit._surface  = pWater->getSurfaceKind().empty() ? _pTable->_waterKind : pWater->getSurfaceKind();
+        outHit._kind     = ProjectileHitKind::Surface;
+        outHit._bWater   = true;
+        return true;
+    }
+
+    const SurfaceReactionDef* TurretShotWorld::findSurfaceReaction( const ProjectileState& /*projectile*/, const ProjectileHit& hit, const SurfaceContact& contact ) const
+    {
+        // 대상(캐릭터)의 몸은 표면 이름이 없으면 반응 없이 그대로 피해만 준다.
+        const bool bNoSurface = hit._kind != ProjectileHitKind::Surface && hit._surface.empty();
+        if ( _pTable == nullptr || bNoSurface )
+            return nullptr;
+        const SurfaceKindDef* const pKind = _pTable->findKind( SurfaceSample::resolveMaterialName( *_pManager, hit._surface ) );
+        return pKind != nullptr ? pKind->findReaction( SurfaceEvent::ProjectileHit, false, *_pShotTags, contact ) : nullptr;
+    }
+
+    bool TurretShotWorld::sampleField( const float3& position, PhysicsFieldSample& outSample ) const
+    {
+        if ( _pManager == nullptr )
+            return false;
+        float32                         depth{ 0.0f };
+        const WaterBodyComponent* const pWater = WaterBodyComponent::findUnderwaterAt( *_pManager, position, depth );
+        if ( pWater == nullptr )
+            return false;
+        outSample               = PhysicsFieldSample{};
+        outSample._fluidDensity = 1.0f;
+        outSample._immersion    = 1.0f;
+        (void)pWater->computeFlowVelocity( position._x, position._z, outSample._flowVelocity ); // 못 구하면 고인 물이다
+        return true;
+    }
+
+    bool TurretShotWorld::findAnchorTransform( uint64 objectID, float4x4& outWorld ) const
+    {
+        const GameObject* const     pObject = _pManager != nullptr ? _pManager->findGameObjectByID( objectID ) : nullptr;
+        const SceneComponent* const pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        if ( pScene == nullptr )
+            return false;
+        outWorld = pScene->getWorldMatrix();
+        return true;
+    }
+
+    bool TurretShotWorld::sweepSolid( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const
     {
         const float3  path   = to - from;
         const float32 length = path.getLength();
@@ -81,6 +160,7 @@ namespace sw
             outHit._position = from + ray._direction * hit;
             outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, _listTarget[targetIndex]._position, ray._direction );
             outHit._kind     = ProjectileHitKind::Target;
+            outHit._objectID = _listTarget[targetIndex]._objectID;
         }
         // 비행 중에도 막는 것을 본다 — 쏜 뒤 생긴 벽 · 닫힌 문에 탄이 맞는다. 대상(태그를 가진 것)의 몸은 막지 않는다(그 대상은 구로 맞힌다).
         WorldRayHit  blocker;
@@ -91,6 +171,8 @@ namespace sw
         outHit._position = blocker._point;
         outHit._normal   = blocker._normal;
         outHit._kind     = ProjectileHitKind::Surface;
+        outHit._objectID = blocker._objectID;
+        outHit._surface  = blocker._material;
         return true;
     }
 
@@ -108,7 +190,26 @@ namespace sw
         , _projectiles{}
         , _targetTeleport{}
         , _previousTargetPosition{}
+        , _bFireForward{ SW_FALSE }
     {
+    }
+
+    void TurretComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        if ( _projectileSpeed > 0.0f )
+            _surfaceTableRef = SurfaceKindTable::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
+        if ( _bFireForward == SW_TRUE && _projectileSpeed <= 0.0f )
+            SW_LOG_ERROR_ID( "Turret.FireForwardWithoutSpeed", "Turret '%#' sets _bFireForward without _projectileSpeed - it fires nothing", getOwner().getName().c_str() );
+    }
+
+    void TurretComponent::recoverStuck()
+    {
+        const SceneComponent* const pScene = findOwnerScene();
+        if ( pScene == nullptr )
+            return;
+        vector<ProjectileState> listRecovered;
+        _recoveredCount += static_cast<int32>( _projectiles.takeStuck( pScene->getWorldPosition(), _recoverRadius, listRecovered ) );
     }
 
     bool TurretComponent::computeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
@@ -140,17 +241,99 @@ namespace sw
                 _listShotTarget.push_back( TurretShotTarget{ pScene->getWorldPosition(), pObject->getObjectID() } );
         }
         const ScenePhysicsRaycastQuery sceneQuery{ *pManager };
-        const TurretShotWorld          world{ _listShotTarget, _hitRadius, sceneQuery, owner.getObjectID() };
+        TurretShotWorld                world{ _listShotTarget, _hitRadius, sceneQuery, owner.getObjectID() };
+        if ( _surfaceTableRef != nullptr )
+            world.setSurfaceContext( *pManager, *_surfaceTableRef, _shotTags );
         for ( const ProjectileEvent& event : _projectiles.step( constant::time::kDefaultFixedStepSeconds, world ) )
         {
-            if ( event._kind != ProjectileEvent::Kind::Hit || event._hit._kind != ProjectileHitKind::Target )
-                continue;
-            const GameObject* pVictim = pManager->findGameObjectByID( _listShotTarget[static_cast<size_t>( event._hit._other._value )]._objectID );
-            if ( pVictim == nullptr )
-                continue;
-            ++_hitCount;
-            GimmickUtil::applyDamage( *pVictim, &owner, TurretComponentInternal::getDamageKind(), event._projectile._damage );
+            handleProjectileEvent( owner, world, event );
         }
+    }
+
+    void TurretComponent::handleProjectileEvent( GameObject& owner, const TurretShotWorld& world, const ProjectileEvent& event )
+    {
+        const GameObjectManager* const pManager = owner.getManager();
+        if ( event._kind == ProjectileEvent::Kind::Expired || pManager == nullptr )
+            return;
+        switch ( event._result )
+        {
+            case SurfaceProjectileResult::Stick:
+            {
+                ++_stickCount;
+                break;
+            }
+            case SurfaceProjectileResult::Bounce:
+            {
+                ++_bounceCount;
+                break;
+            }
+            case SurfaceProjectileResult::Pierce:
+            {
+                ++_pierceCount;
+                break;
+            }
+            case SurfaceProjectileResult::Sink:
+            {
+                ++_sinkCount;
+                break;
+            }
+            case SurfaceProjectileResult::Destroy:
+            {
+                ++_destroyCount;
+                break;
+            }
+            case SurfaceProjectileResult::Explode:
+            {
+                ++_explodeCount;
+                break;
+            }
+            case SurfaceProjectileResult::Default:
+            {
+                break;
+            }
+        }
+        _hitCount += static_cast<int32>( world.applyEvent( *pManager, owner, event, TurretComponentInternal::getDamageKind() ) );
+    }
+
+    uint32 TurretShotWorld::applyEvent( const GameObjectManager& manager, GameObject& instigator, const ProjectileEvent& event, const hashed_string& damageKind ) const
+    {
+        if ( event._kind == ProjectileEvent::Kind::Expired )
+            return 0;
+        if ( event._pReaction != nullptr && _pTable != nullptr )
+        {
+            // 소리 · 효과 · 데칼은 틱 뒤에 낸다. 줄은 부르는 쪽이 쥔 표 안을 가리킨다.
+            const SurfaceReactionDef* const pReaction = event._pReaction;
+            const float3                    point     = event._hit._position;
+            const float3                    normal    = event._hit._normal;
+            const uint32                    poolSize  = _pTable->_stepEffectPoolSize;
+            manager.executeOrDeferPostTickOnScene( [pReaction, point, normal, poolSize]( GameObjectManager& sceneManager )
+            { sceneManager.getSubsystem<SurfaceReactionSubsystem>().play( *pReaction, point, normal, poolSize ); } );
+        }
+        if ( event._kind != ProjectileEvent::Kind::Hit )
+            return 0;
+        uint32            hitCount      = 0;
+        const GameObject* pDirectVictim = nullptr;
+        if ( event._hit._kind == ProjectileHitKind::Target )
+            pDirectVictim = manager.findGameObjectByID( _listTarget[static_cast<size_t>( event._hit._other._value )]._objectID );
+        if ( pDirectVictim != nullptr )
+        {
+            ++hitCount;
+            GimmickUtil::applyDamage( *pDirectVictim, &instigator, damageKind, event._projectile._damage );
+        }
+        const float32 blastRadius = event._projectile._blastRadius;
+        if ( event._projectile._bAlive == SW_TRUE || blastRadius <= 0.0f )
+            return hitCount;
+        for ( const TurretShotTarget& target : _listTarget )
+        {
+            if ( float3::getDistanceSquared( target._position, event._hit._position ) > blastRadius * blastRadius )
+                continue;
+            const GameObject* const pVictim = manager.findGameObjectByID( target._objectID );
+            if ( pVictim == nullptr || pVictim == pDirectVictim )
+                continue;
+            ++hitCount;
+            GimmickUtil::applyDamage( *pVictim, &instigator, damageKind, event._projectile._damage );
+        }
+        return hitCount;
     }
 
     void TurretComponent::fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction )
@@ -158,15 +341,26 @@ namespace sw
         ++_shotCount;
         if ( _projectileSpeed <= 0.0f )
         {
+            const SceneComponent*    pVictimScene = victim.getPrimarySceneComponent();
+            const GameObjectManager* pManager     = owner.getManager(); // 틱에서 부른다
+            if ( pManager != nullptr && pVictimScene != nullptr )
+                SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeTracer( origin, pVictimScene->getWorldPosition() ) );
             ++_hitCount;
             GimmickUtil::applyDamage( victim, &owner, TurretComponentInternal::getDamageKind(), _damage );
             return;
         }
+        launchShot( origin, direction );
+    }
+
+    void TurretComponent::launchShot( const float3& origin, const float3& direction )
+    {
         ResolvedShot shot;
         shot._damage       = _damage;
         shot._speed        = _projectileSpeed;
         shot._gravityScale = _projectileGravityScale;
         shot._range        = _range * 2.0f; // 앞을 겨눈 자리는 사거리 밖일 수 있다 — 탄은 대상이 달아난 곳까지 간다
+        shot._density      = _projectileDensity;
+        shot._blastRadius  = _projectileBlastRadius;
         (void)_projectiles.spawn( ProjectileState::launch( shot, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() ) );
     }
 
@@ -230,6 +424,17 @@ namespace sw
         viewer._position = origin;
         viewer._forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
         viewer._objectID = owner.getObjectID();
+        if ( _bFireForward == SW_TRUE )
+        {
+            pManager->getTagIndex().findObjectsWithTags( _targetTags, _listTagged );
+            stepProjectiles( owner );
+            if ( _cooldownSteps > 0 || _projectileSpeed <= 0.0f )
+                return;
+            _cooldownSteps = TickTurn::countIntervals( kTickInterval, _fireInterval, 1 );
+            ++_shotCount;
+            launchShot( origin, float3{ viewer._forward }.normalize() );
+            return;
+        }
         // 후보는 태그 색인에서만 모은다(씬을 훑지 않는다). 대상 태그가 비면 색인이 아무것도 돌려주지 않는다.
         vector<InteractionCandidate>& listCandidate = _listCandidate;
         listCandidate.clear();
@@ -238,6 +443,9 @@ namespace sw
         {
             const SceneComponent* pOther = pObject->getPrimarySceneComponent();
             if ( pOther == nullptr || TargetFilter::isSelectable( *pObject ) == false )
+                continue;
+            // 연막에 가린 대상은 겨누지 못한다(총알 · 폭발이 낸 구멍으로는 보인다).
+            if ( SmokeCloudComponent::computeTransmittance( *pManager, origin, pOther->getWorldPosition() ) < SmokeCloudComponent::kBlockingTransmittance )
                 continue;
             InteractionCandidate candidate;
             candidate._position    = pOther->getWorldPosition();

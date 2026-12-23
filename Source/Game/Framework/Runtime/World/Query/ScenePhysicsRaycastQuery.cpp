@@ -31,6 +31,7 @@ namespace sw
             outHit._point    = hit._point;
             outHit._normal   = hit._normal;
             outHit._objectID = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
+            outHit._material = hit._material;
         }
         // 2D 씬은 XY 평면 — 같은 선분의 평면 길이로 측정한다. 2D 콜라이더(`BoxCollider2DComponent`)도 이 씬의 바디다.
         const float32 planarLength = float2{ delta._x, delta._y }.getLength();
@@ -44,6 +45,7 @@ namespace sw
                 outHit._point    = from + delta * fraction;
                 outHit._normal   = hit._normal;
                 outHit._objectID = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
+                outHit._material = hit._material;
             }
         }
         return bHit;

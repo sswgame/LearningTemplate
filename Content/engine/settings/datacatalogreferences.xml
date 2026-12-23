@@ -31,6 +31,8 @@
 	<Catalog root="QuestCatalog">
 		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
 		<Reference owner="Quest/Stage/Branch" attribute="next" target="Stage" inEntry="true"/>
+		<Reference owner="Quest" attribute="requires" target="Quest"/>
+		<Reference owner="Quest" attribute="requiresFailed" target="Quest"/>
 	</Catalog>
 	<Catalog root="SkillTreeCatalog">
 		<Reference owner="Tree/Skill" attribute="requires" target="Skill" inEntry="true" named="true"/>
@@ -227,6 +229,10 @@
 	<CatalogKey tag="AbilityEffectDef" catalog="AbilityCatalog" entry="AbilityEffect"/>
 	<Field owner="RemoveStacksOnJumpComponent" field="_effect" tag="AbilityEffectDef"/>
 	<Field owner="MinigameRewardEffect" field="_effect" tag="AbilityEffectDef"/>
+	<Field owner="CharacterGrowthComponent" field="_levelEffect" tag="AbilityEffectDef"/>
+	<Field owner="GrowthStatDef" field="_effect" tag="AbilityEffectDef"/>
+	<Field owner="PartyMemberDef" field="_buffEffect" tag="AbilityEffectDef"/>
+	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
 	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
 	<CatalogKey tag="VoxelBlockDef" catalog="VoxelBlockCatalog" entry="Block"/>
@@ -359,6 +365,7 @@
 	<CatalogKey tag="SkillTreeDef" catalog="SkillTreeCatalog" entry="Tree"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_contract" tag="MonsterHuntContractDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_skillTree" tag="SkillTreeDef"/>
+	<Field owner="CharacterGrowthComponent" field="_skillTree" tag="SkillTreeDef"/>
 	<CatalogKey tag="RecipeDef" catalog="RecipeCatalog" entry="Recipe"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_brewRecipe" tag="RecipeDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_listBrewItem" tag="ItemDef"/>

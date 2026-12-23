@@ -580,7 +580,7 @@ msgctxt "EdButton.PauseServer"
 msgid "Pause server"
 msgstr "서버 일시 정지"
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdButton.PlayClip"
 msgid "Play Clip"
 msgstr "클립 재생"
@@ -590,7 +590,7 @@ msgctxt "EdButton.PlusCreate"
 msgid "+ Create"
 msgstr "+ 만들기"
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdButton.PostEvent"
 msgid "Post Event"
 msgstr "이벤트 보내기"
@@ -1640,7 +1640,7 @@ msgid "Accent Color"
 msgstr "강조색"
 
 #: Source/Editor/Panels/Animation/SpriteClipPanel.cpp
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EdField.Atlas"
 msgid "Atlas"
 msgstr "아틀라스"
@@ -2468,7 +2468,7 @@ msgctxt "EdFormat.ValidationFailedWarnings"
 msgid "Validation failed ({warningCount, plural, one {# warning} other {# warnings}})"
 msgstr "검증 실패(경고 {warningCount}개)"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EdFormat.Virtual"
 msgid "{voiceCount} ({virtualVoiceCount} virtual)"
 msgstr "{voiceCount}(가상 {virtualVoiceCount})"
@@ -2683,7 +2683,7 @@ msgctxt "EdLabel.Negate"
 msgid "Negate"
 msgstr "반전"
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdLabel.NoMixerGraphHasBeenPublishedYet"
 msgid "No mixer graph has been published yet"
 msgstr "아직 게시된 믹서 그래프가 없습니다"
@@ -2885,7 +2885,7 @@ msgctxt "EdLabel.SkipCook"
 msgid "Skip cook"
 msgstr "쿠킹 건너뛰기"
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdLabel.TheAudioServiceIsNotRunning"
 msgid "The audio service is not running"
 msgstr "오디오 서비스가 돌지 않습니다"
@@ -3212,7 +3212,7 @@ msgctxt "EdSection.ViewportHUD"
 msgid "Viewport HUD"
 msgstr "뷰포트 HUD"
 
-#: Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp
+#: Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp
 msgctxt "EdStatus.BrushNameRejected"
 msgid "Brush name ''{name}'' is empty or already used - the name stays ''{current}''"
 msgstr "브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다"
@@ -3325,7 +3325,7 @@ msgctxt "EdStatus.MeshReadFailed"
 msgid "The mesh could not be read - see the log"
 msgstr "메시를 읽지 못했습니다 — 로그를 보세요"
 
-#: Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp
+#: Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp
 msgctxt "EdStatus.NotSavedIssue"
 msgid "Not saved: {reason}"
 msgstr "저장하지 않았습니다: {reason}"
@@ -3417,7 +3417,7 @@ msgctxt "EdStatus.RagdollNotAdded"
 msgid "The ragdoll could not be added to the body - see the log"
 msgstr "몸에 래그돌을 더하지 못했습니다 — 로그를 보세요"
 
-#: Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp
+#: Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp
 msgctxt "EdStatus.RuleTileKeepsOneRule"
 msgid "A rule tile keeps at least one rule"
 msgstr "룰 타일에는 규칙이 하나 이상 있어야 합니다"
@@ -3718,7 +3718,7 @@ msgid "Clear All"
 msgstr "모두 지우기"
 
 #: Source/Editor/Panels/Animation/AnimationGraphPanel.cpp
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdText.Clip"
 msgid "Clip"
 msgstr "클립"
@@ -3852,7 +3852,7 @@ msgctxt "EdText.EditsRevertOnStopPlayKeepSimulationChanges"
 msgid "Edits revert on Stop (Play > Keep Simulation Changes keeps the selection)."
 msgstr "정지하면 고친 것이 되돌아갑니다(Play > Keep Simulation Changes 는 선택을 남깁니다)."
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdText.Event"
 msgid "Event"
 msgstr "이벤트"
@@ -4630,7 +4630,7 @@ msgctxt "EdTip.MoveThePreviewFocusInThisDirection"
 msgid "Move the preview focus in this direction (like the keyboard or pad). The first press focuses the first focusable widget."
 msgstr "미리보기 초점을 이 방향으로 옮깁니다(키보드 · 패드처럼). 처음 누르면 초점을 받는 첫 위젯에 갑니다."
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdTip.Mute"
 msgid "Mute"
 msgstr "음소거"
@@ -4715,7 +4715,7 @@ msgctxt "EdTip.SetsEveryValueToItsDefaultThe"
 msgid "Sets every value to its default. The file keeps only values that differ from the defaults"
 msgstr "모든 값을 기본으로 합니다. 파일에는 기본과 다른 값만 남습니다"
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdTip.SoloOnlyThisBusItsAncestorsAnd"
 msgid "Solo - only this bus, its ancestors and its descendants are heard"
 msgstr "단독 — 이 버스와 그 위 · 아래 버스만 들립니다"
@@ -4765,7 +4765,7 @@ msgctxt "EdTip.TurnEveryBodyDynamicTheBodyFalls"
 msgid "Turn every body dynamic - the body falls and settles by gravity"
 msgstr "모든 바디를 동적으로 — 몸이 중력으로 쓰러져 가라앉습니다"
 
-#: Source/Editor/Panels/AudioMixer/AudioMixerPanel.cpp
+#: Source/Editor/Panels/Audio/AudioMixerPanel.cpp
 msgctxt "EdTip.UserVolumeTheOptionsMenuValueCtrl"
 msgid "User volume (the options-menu value) - Ctrl+click types a number"
 msgstr "사용자 음량(옵션 메뉴 값) — Ctrl+누르면 숫자를 칩니다"
@@ -4907,7 +4907,7 @@ msgstr "다시 읽기"
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 #: Source/Editor/Panels/ProjectSettings/ProjectSettingsTableView.cpp
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EdVerb.Remove"
 msgid "Remove"
 msgstr "제거"
@@ -5036,6 +5036,16 @@ msgctxt "EdVisualizer.RigTargetGizmoTip"
 msgid "Gizmo on the rig target picked in the Rig Debug window; releasing a drag writes the target offset into the rig asset"
 msgstr "리그 디버그 창에서 고른 리그 대상의 기즈모입니다. 끌기를 놓으면 대상 오프셋을 리그 에셋에 씁니다"
 
+#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+msgctxt "EdVisualizer.SelectedOnlyLabel"
+msgid "Selected"
+msgstr "선택만"
+
+#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+msgctxt "EdVisualizer.SelectedOnlyTip"
+msgid "Skeleton and AI debug drawing covers only the selected objects; off draws every object"
+msgstr "본 · AI 디버그 그림을 고른 오브젝트에만 그립니다. 끄면 모든 오브젝트를 그립니다"
+
 #: Source/Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.cpp
 msgctxt "EdVisualizer.SelectionBoundsLabel"
 msgid "Sel"
@@ -5045,6 +5055,16 @@ msgstr "선택"
 msgctxt "EdVisualizer.SelectionBoundsTip"
 msgid "Shows the bounding box of the selected objects in accent-colored lines"
 msgstr "고른 오브젝트의 경계 상자를 강조색 선으로 표시합니다"
+
+#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+msgctxt "EdVisualizer.SkeletonLabel"
+msgid "Bones"
+msgstr "본"
+
+#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+msgctxt "EdVisualizer.SkeletonTip"
+msgid "Shows the bones and sockets of skeletal units in their current pose"
+msgstr "스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다"
 
 #: Source/Editor/Viewport/TerrainBrushTool.cpp
 msgctxt "EdVisualizer.TerrainBrushLabel"
@@ -5163,7 +5183,7 @@ msgid "Mask"
 msgstr "마스크"
 
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EdWidget.Name"
 msgid "Name"
 msgstr "이름"
@@ -5665,327 +5685,327 @@ msgctxt "EditorAnimationRewind.WindowTip"
 msgid "How many seconds of history to keep, 1 to 60. Older frames are dropped; longer windows use more memory."
 msgstr "보관할 기록 길이(초, 1~60)입니다. 오래된 프레임은 버려지고, 길게 잡을수록 메모리를 더 씁니다."
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.AllVoices"
 msgid "All voices"
 msgstr "전체 보이스"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.Clips"
 msgid "Clips"
 msgstr "클립"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.ColumnBus"
 msgid "Bus"
 msgstr "버스"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.ColumnElapsed"
 msgid "Elapsed"
 msgstr "지난 시간"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.ColumnEvent"
 msgid "Event"
 msgstr "이벤트"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.ColumnField"
 msgid "Field"
 msgstr "항목"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.ColumnRemaining"
 msgid "Remaining"
 msgstr "남은 시간"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.ColumnValue"
 msgid "Value"
 msgstr "값"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.ColumnVoices"
 msgid "Voices"
 msgstr "보이스"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.DeleteEvent"
 msgid "Delete Event"
 msgstr "이벤트 지우기"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.DeleteEventTip"
 msgid "Removes the event from the edited copy; saving writes the library file"
 msgstr "고치는 사본에서 이벤트를 지웁니다. 저장하면 라이브러리 파일에 씁니다"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.DuplicateEvent"
 msgid "Duplicate Event"
 msgstr "이벤트 복제"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.EditEvent"
 msgid "Edit"
 msgstr "편집"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.EditEventTip"
 msgid "Edits a copy of this event's library file; Save writes it only when it passes validation, and hot reload applies it"
 msgstr "이 이벤트의 라이브러리 파일 사본을 고칩니다. 저장은 검사를 통과할 때만 파일에 쓰고, 핫 리로드가 적용합니다"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.EditedEvent"
 msgid "Edited Event"
 msgstr "고치는 이벤트"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldBus"
 msgid "Bus"
 msgstr "버스"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldClipCount"
 msgid "Clips"
 msgstr "클립 수"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldContainer"
 msgid "Container"
 msgstr "컨테이너"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldCooldown"
 msgid "Cooldown"
 msgstr "쿨다운"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldFade"
 msgid "Fade"
 msgstr "페이드"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldLoop"
 msgid "Loop"
 msgstr "반복"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldMaxInstances"
 msgid "Max instances"
 msgstr "최대 인스턴스"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldParameterCount"
 msgid "Parameter curves"
 msgstr "파라미터 곡선 수"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldPitch"
 msgid "Pitch"
 msgstr "피치"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldPriority"
 msgid "Priority"
 msgstr "우선순위"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldRadius"
 msgid "Radius"
 msgstr "반경"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldSteal"
 msgid "Steal policy"
 msgstr "뺏기 규칙"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldVirtual"
 msgid "Virtual mode"
 msgstr "가상화 방식"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.FieldVolume"
 msgid "Volume"
 msgstr "볼륨"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.Instances"
 msgid "Instances"
 msgstr "인스턴스"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.LibrarySettings"
 msgid "Library Parameters and Attenuation"
 msgstr "라이브러리 파라미터와 감쇠"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.NoLibrary"
 msgid "No event library loaded"
 msgstr "로드된 이벤트 라이브러리가 없습니다"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.NoService"
 msgid "The audio service is not running"
 msgstr "오디오 서비스가 실행 중이 아닙니다"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.NothingPlaying"
 msgid "Nothing is playing"
 msgstr "재생 중인 것이 없습니다"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.OnlySelected"
 msgid "Only the selected event"
 msgstr "고른 이벤트만"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.OpenDataFile"
 msgid "Open Data File"
 msgstr "데이터 파일 열기"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.OpenDataFileTip"
 msgid "Event data is edited in its .audioevents.xml file; saving reloads it. Copies the path when no tool opens it"
 msgstr "이벤트 데이터는 .audioevents.xml 파일에서 고칩니다. 저장하면 다시 읽습니다. 여는 도구가 없으면 경로를 복사합니다"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.PeakRealVoices"
 msgid "Peak real voices"
 msgstr "최대 실제 보이스"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.PlayedDropped"
 msgid "Played / dropped"
 msgstr "재생 / 버림"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.PlayedDroppedTip"
 msgid "Events posted since start, and events dropped by cooldown, limit or slot shortage"
 msgstr "시작 뒤 재생한 이벤트와 쿨다운 · 상한 · 슬롯 부족으로 버린 이벤트"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.PostEvent"
 msgid "Post Event"
 msgstr "이벤트 재생"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.PublishCost"
 msgid "Publish cost (avg / peak)"
 msgstr "게시 비용 (평균 / 최대)"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.PublishCostTip"
 msgid "Time the audio thread spends per block copying instances and voices for this window"
 msgstr "오디오 스레드가 이 창을 위해 블록마다 인스턴스와 보이스를 복사하는 시간"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.RealVoices"
 msgid "Real voices"
 msgstr "실제 보이스"
 
-#: Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp
+#: Source/Editor/Panels/Audio/Model/AudioEventEditModel.cpp
 msgctxt "EditorAudioEvents.RemainingLoop"
 msgid "loop"
 msgstr "반복"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.SaveEditsTip"
 msgid "Writes the library file; an invalid library is not written and the error is logged"
 msgstr "라이브러리 파일에 씁니다. 검사에 실패한 라이브러리는 쓰지 않고 오류를 로그에 남깁니다"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.SelectEvent"
 msgid "Select an event on the left"
 msgstr "왼쪽에서 이벤트를 고르세요"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.StopEditing"
 msgid "Stop Editing"
 msgstr "편집 끝내기"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.StopEditingUnsaved"
 msgid "The library copy has unsaved changes. Stop editing anyway?"
 msgstr "라이브러리 사본에 저장하지 않은 변경이 있습니다. 편집을 그만둘까요?"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.TabPlaying"
 msgid "Playing"
 msgstr "재생 중"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.TabProperties"
 msgid "Properties"
 msgstr "속성"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.TabVoices"
 msgid "Voices"
 msgstr "보이스"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.Unsaved"
 msgid "Unsaved changes"
 msgstr "* 저장하지 않은 변경"
 
-#: Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Audio/AudioEventBrowserPanel.cpp
 msgctxt "EditorAudioEvents.VirtualVoices"
 msgid "Virtual voices"
 msgstr "가상 보이스"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.BrokenLinks"
 msgid "The graph has links to missing nodes or a cycle - it is not processed"
 msgstr "그래프에 없는 노드를 가리키는 연결이나 순환이 있어 처리하지 않습니다"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.CanvasFailed"
 msgid "The node canvas could not be drawn"
 msgstr "노드 캔버스를 그리지 못했습니다"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.NoGraph"
 msgid "Open an audio graph (.audiograph.json) to edit it"
 msgstr "편집할 오디오 그래프(.audiograph.json)를 여세요"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.Preview"
 msgid "Preview"
 msgstr "미리 듣기"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.PreviewTip"
 msgid "Play the graph through the editor audio device"
 msgstr "에디터 오디오 장치로 그래프를 재생합니다"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.ProcessingOrder"
 msgid "Processing order"
 msgstr "처리 순서"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.SaveTip"
 msgid "Write the graph to its file"
 msgstr "그래프를 파일에 씁니다"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.SelectNodeHint"
 msgid "Select a node to edit its settings"
 msgstr "설정을 편집할 노드를 고르세요"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.SetOutput"
 msgid "Set as output"
 msgstr "출력으로 지정"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.StopPreview"
 msgid "Stop preview"
 msgstr "미리 듣기 멈춤"
 
-#: Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp
+#: Source/Editor/Panels/Audio/AudioGraphPanel.cpp
 msgctxt "EditorAudioGraph.Unsaved"
 msgid "Unsaved changes"
 msgstr "* 저장하지 않은 변경"
@@ -7468,42 +7488,42 @@ msgctxt "EditorMaterial.ShaderTip"
 msgid "HLSL shader this material renders with. Drop a .hlsl file here or pick one from the Content Browser."
 msgstr "이 머티리얼이 렌더링에 쓰는 HLSL 셰이더입니다. .hlsl 파일을 여기에 놓거나 콘텐츠 브라우저에서 고릅니다."
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.AssetSlot"
 msgid "Asset"
 msgstr "에셋"
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.CanvasFailed"
 msgid "The node canvas could not be drawn"
 msgstr "노드 캔버스를 그리지 못했습니다"
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.CompiledStatus"
 msgid "Compiled - no problems"
 msgstr "컴파일됨 - 문제 없음"
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.NoGraph"
 msgid "Open a material graph (.matgraph.xml) to edit it"
 msgstr "편집할 머티리얼 그래프(.matgraph.xml)를 여세요"
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.ReloadTip"
 msgid "Reload the graph from its file, discarding unsaved edits"
 msgstr "파일에서 그래프를 다시 읽습니다. 저장하지 않은 편집은 버립니다"
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.SaveTip"
 msgid "Save the graph if it compiles; the generated shader and material follow"
 msgstr "컴파일되면 그래프를 저장합니다. 생성된 셰이더와 머티리얼이 뒤따릅니다"
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.SelectNodeHint"
 msgid "Select a node to edit its values"
 msgstr "값을 고칠 노드를 고르세요"
 
-#: Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp
+#: Source/Editor/Panels/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.SubgraphStatus"
 msgid "Subgraph - it compiles inside the graphs that use it"
 msgstr "하위 그래프 - 쓰는 그래프 안에서 컴파일됩니다"
@@ -9778,167 +9798,167 @@ msgctxt "EditorTileMap.WidthTip"
 msgid "Map width in cells. Takes effect when you press Apply Size."
 msgstr "맵 너비(칸)입니다. Apply Size 를 눌러야 적용됩니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.AddRule"
 msgid "Add rule"
 msgstr "규칙 더하기"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.AddRuleTile"
 msgid "Add rule tile"
 msgstr "규칙 타일 더하기"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.AddTile"
 msgid "Add tile"
 msgstr "타일 더하기"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.AtlasCellTip"
 msgid "Click a cell to use it. Shift-click adds it as an animation frame."
 msgstr "셀을 누르면 그 셀을 씁니다. Shift 를 누르고 누르면 애니메이션 프레임으로 더합니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.AtlasCells"
 msgid "Atlas"
 msgstr "아틀라스"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.BrushNameTip"
 msgid "Maps paint brushes by this name. It must be unique."
 msgstr "맵은 이 이름으로 브러시를 칠합니다. 겹치면 안 됩니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.Brushes"
 msgid "Brushes"
 msgstr "브러시"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.DefaultLook"
 msgid "Default look"
 msgstr "기본 모습"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.Fps"
 msgid "Frames per second"
 msgstr "초당 프레임"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.Frames"
 msgid "Frames"
 msgstr "프레임"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.FramesTip"
 msgid "Click an atlas cell to set the look. Shift-click adds a frame and makes it animated."
 msgstr "아틀라스 셀을 누르면 모습이 됩니다. Shift 를 누르고 누르면 프레임을 더해 애니메이션이 됩니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.Grid"
 msgid "Columns, rows"
 msgstr "열, 행"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.GridTip"
 msgid "How many cells the atlas is cut into. Cell numbers stay, so cells that fall outside are shown as problems."
 msgstr "아틀라스를 몇 칸으로 나눌지입니다. 셀 번호는 그대로라 밖으로 나간 셀은 문제로 보입니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.KindRule"
 msgid "rule tile"
 msgstr "규칙 타일"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.KindTile"
 msgid "tile"
 msgstr "타일"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.LoadingAtlasHint"
 msgid "Loading the atlas texture."
 msgstr "아틀라스 텍스처를 읽는 중입니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.Look"
 msgid "Look"
 msgstr "모습"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.NavCost"
 msgid "Move cost"
 msgstr "이동 비용"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.NavCostTip"
 msgid "Path finding cost from 1 to 255. 255 blocks the cell."
 msgstr "길 찾기 비용입니다(1 ~ 255). 255 는 막힘입니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.NoAtlasHint"
 msgid "Enter an atlas texture to pick cells from."
 msgstr "셀을 고를 아틀라스 텍스처를 적으세요."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.NoBrushesHint"
 msgid "No brushes yet. Add a tile, then pick its cell in the atlas."
 msgstr "브러시가 없습니다. 타일을 더한 뒤 아틀라스에서 셀을 고르세요."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.OutsideSame"
 msgid "Outside is same"
 msgstr "맵 밖은 같음"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.OutsideSameTip"
 msgid "Treat cells outside the map as this brush, so map edges draw no border."
 msgstr "맵 밖 칸을 이 브러시로 보아 맵 가장자리에 테두리를 그리지 않습니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.Pattern"
 msgid "Neighbors"
 msgstr "이웃"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.PatternTip"
 msgid "Click a neighbor to cycle it: . any, o the same brush, x not the same brush. The middle shows the cell this rule picks."
 msgstr "이웃을 누르면 바뀝니다: . 상관없음, o 같은 브러시, x 같은 브러시 아님. 가운데는 이 규칙이 고르는 셀입니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.RemoveLastFrame"
 msgid "Remove last frame"
 msgstr "마지막 프레임 빼기"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.RuleLabel"
 msgid "Rule {index}"
 msgstr "규칙 {index}"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.RuleOrderTip"
 msgid "The first rule that matches its neighbors wins."
 msgstr "이웃이 맞는 첫 규칙이 이깁니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.SaveTip"
 msgid "Write the tile set. A tile set with problems is not saved, so the game never reads a broken file."
 msgstr "타일셋을 씁니다. 문제가 있으면 저장하지 않아 게임이 깨진 파일을 읽지 않습니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.Solid"
 msgid "Solid"
 msgstr "단단함"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.SolidTip"
 msgid "Characters cannot walk through this tile."
 msgstr "캐릭터가 이 타일을 지나가지 못합니다."
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.TileSize"
 msgid "Tile size"
 msgstr "타일 크기"
 
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
+#: Source/Editor/Panels/TileMap/TileSetPanel.cpp
 msgctxt "EditorTileSet.TileSizeTip"
 msgid "World size of one cell."
 msgstr "셀 한 칸의 월드 크기입니다."

@@ -19,6 +19,8 @@
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/World/Environment/Sky/SkyLightCache.h"
 
+#include "Foundation/Object/ComponentHandle.h"
+
 namespace sw
 {
     struct RenderFramePacket;
@@ -100,8 +102,11 @@ namespace sw
         void populateShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights );
         /** @brief 이번 프레임에 그리는 추가 뷰마다 자기 카메라에 맞춘 방향광 그림자를 만듭니다(주 시점 볼륨을 쓰면 다른 곳을 보는 CCTV · 분할 화면은 그림자가 빠진다). */
         void populateViewShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights ) const;
-        /** @brief 애니메이션 LOD · 메시 LOD 가 다음 프레임에 볼 뷰(주 시점과 이번 프레임에 그리는 추가 뷰)를 씬의 애니메이션 시스템과 메시 LOD 고르기에 넘깁니다. */
-        void updateLODViews( const RenderFramePacket& packet, Scene& activeScene );
+        /**
+         * @brief 애니메이션 LOD · 메시 LOD 가 다음 프레임에 볼 뷰(주 시점과 이번 프레임에 그리는 추가 뷰)를 씬의 애니메이션 시스템과 메시 LOD 고르기에 넘깁니다.
+         * @param bViewCut 이번 프레임에 뷰가 컷했으면 true — 메시 · 지형 · 식생 LOD 를 지난 단계 없이 지금 골라 이 프레임의 스냅샷에 싣는다. 게임 스레드, 틱 밖에서 부른다.
+         */
+        void updateLODViews( const RenderFramePacket& packet, Scene& activeScene, bool bViewCut );
         /** @brief GPUScene 을 씬에서 채우고 추가 뷰의 투명 순서 · GPU 업로드 요청(@p pUploadQueue 가 있으면)을 만든 뒤 CPU 스냅샷을 패킷에 내보냅니다. */
         void populateGPUSceneSnapshot( RenderFramePacket& packet, Scene* pActiveScene, GPUUploadQueue* pUploadQueue );
         /**
@@ -127,6 +132,8 @@ namespace sw
         unique_ptr<GPUSceneBuilder> _gpuSceneBuilder;
         /** @brief 애니메이션 LOD · 메시 LOD 에 넘기는 이번 프레임의 뷰(주 시점 + 그리는 추가 뷰)입니다. 프레임마다 재사용합니다. */
         vector<LODView> _listLODView;
+        /** @brief 뷰 컷 때 지형 · 식생 컴포넌트를 도는 임시 목록입니다(재사용). */
+        vector<ComponentHandle> _listCutScratch;
         /** @brief 그림자를 켠 점광과 스폿의 라이트 원소 번호와 정체입니다(`collectSceneLights` → `FrameShadowData::populateFrame`). 프레임마다 재사용합니다. */
         vector<LocalShadowLight> _listShadowLight;
         /** @brief 점광 · 스폿 아틀라스 할당기입니다. 서 있는 빛의 칸을 지키도록 프레임을 넘어 유지합니다(`LocalShadowAtlas`). */

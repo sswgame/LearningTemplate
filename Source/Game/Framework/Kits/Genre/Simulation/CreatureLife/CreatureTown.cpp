@@ -211,6 +211,9 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureInteractResult::UnknownCreature;
+        // 부탁의 `Talk` 목표는 하루 호감도와 따로 센다 — 오늘 이미 말을 걸었어도 세인다
+        if ( _pQuestLog->notify( hashed_string{ "Talk" }, speciesID, 1 ) > 0 )
+            collectCompletedRequests();
         TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._lastTalkDay == getDay() )
             return CreatureInteractResult::AlreadyToday;
@@ -254,7 +257,8 @@ namespace sw
             return CreatureRequestResult::AlreadyActive;
         if ( startResult != QuestStartResult::Ok )
             return CreatureRequestResult::Unavailable;
-        _listOpenRequest.push_back( questID );
+        if ( VectorUtil::contains( _listOpenRequest, questID ) == false ) // 실패하고 아직 거두기 전에 다시 받은 부탁은 이미 있다
+            _listOpenRequest.push_back( questID );
         notifyHabitatObjectives(); // 이미 있는 서식지도 센다
         collectCompletedRequests();
         return CreatureRequestResult::Ok;

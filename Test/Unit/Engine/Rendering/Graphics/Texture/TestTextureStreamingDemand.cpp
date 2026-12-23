@@ -77,4 +77,21 @@ SW_TEST_CASE( TextureStreamingDemandTest, RoundPublishesRaisedDemandWhenMeasured
     SW_EXPECT_EQUAL( 0.0f, runFrame( true ) );
 }
 
+/** @brief [TextureStreamingDemandTest] 뷰 컷의 `restart` 는 도는 바퀴를 버리고 다음 몫에서 모든 칸을 잰다. 알리는 요구는 남는다 */
+SW_TEST_CASE( TextureStreamingDemandTest, RestartMeasuresEveryCellInTheNextSlice )
+{
+    TextureStreamingRound round;
+    (void)round.beginSlice( 8, false ); // 첫 바퀴
+    round.record( "wall", TextureStreamingDemand{ 0.5f, Priority::Normal } );
+    round.endSlice();
+    SW_EXPECT_EQUAL( 2u, round.beginSlice( 8, false )._count ); // 나눠 도는 중
+    round.endSlice();
+
+    round.restart();
+    const TextureStreamingRound::Slice slice = round.beginSlice( 8, false );
+    SW_EXPECT_EQUAL( 0u, slice._begin );
+    SW_EXPECT_EQUAL( 8u, slice._count );
+    SW_EXPECT_TRUE( round._mapPublished.find( "wall" ) != round._mapPublished.end() );
+}
+
 SW_TEST_FILE_END()

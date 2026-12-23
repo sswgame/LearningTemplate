@@ -25,7 +25,7 @@ namespace sw
     {
         struct WeatherSceneWriterInternal
         {
-            static constexpr uint32 kTargetCount = static_cast<uint32>( WeatherSceneTarget::WindSpeed ) + 1u; ///< 마지막 대상 다음
+            static constexpr uint32 kTargetCount = static_cast<uint32>( WeatherSceneTarget::WindBodyPush ) + 1u; ///< 마지막 대상 다음
             static_assert( kTargetCount <= 8, "the bound target mask is 8 bits" );
 
             static constexpr uint8 makeBit( uint32 target ) { return static_cast<uint8>( BitUtil::bit( target ) ); }
@@ -107,6 +107,22 @@ namespace sw
                 for ( WindComponent* pWind : registry.getAll<WindComponent>() )
                 {
                     pWind->setSpeedScale( scale );
+                }
+                break;
+            }
+            case WeatherSceneTarget::SightRange:
+            {
+                for ( FogComponent* pFog : registry.getAll<FogComponent>() )
+                {
+                    pFog->setSightScale( scale );
+                }
+                break;
+            }
+            case WeatherSceneTarget::WindBodyPush:
+            {
+                for ( WindComponent* pWind : registry.getAll<WindComponent>() )
+                {
+                    pWind->setBodyPushScale( scale );
                 }
                 break;
             }

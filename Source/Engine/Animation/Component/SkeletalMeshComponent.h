@@ -277,9 +277,10 @@ namespace sw
         /**
          * @brief 이번 프레임의 할 일과 LOD(포즈를 만드는지)를 정합니다. 쉬면 false 입니다. 일하는 유닛은 이어서 `prepareAnimationTasks` 를 부릅니다.
          * @details 유닛끼리 워커에서 함께 돈다(`AnimationSubsystem::collectActiveMeshes`). 자기 칸만 쓰고, 스켈레톤 · 메시 · 본 LOD 표는 읽기만 하며, 함께 쓰는 것은 잠그는 마스크 캐시뿐이다.
+         *          갱신 주기의 위상은 @p updateFrame(시간이 흐른 프레임만 센 번호)으로 센다 — 멈춘 프레임에는 차례가 돌지 않는다.
          *          작업의 `isAnimationActive` 도 워커에서 부르므로 주인의 상태를 읽기만 해야 한다.
          */
-        [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex );
+        [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex, uint64 updateFrame );
         /** @brief 작업들의 `prepareAnimationFrame` 을 등록 순서로 부릅니다(게임 스레드 — 다른 오브젝트를 읽는 스냅샷 자리). */
         void prepareAnimationTasks();
         /** @brief 동기 그룹에 든 플레이어(`withSyncPlayer`)를 내는 작업이 있으면 true 입니다(시간 단계를 돌린 워커가 이어서 묻는다 — 주인은 읽기만). */

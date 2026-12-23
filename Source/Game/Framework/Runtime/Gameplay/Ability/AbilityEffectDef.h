@@ -30,18 +30,21 @@ namespace sw
     class StateIO;
 
     /**
-     * @brief 레벨에 따라 커지는 수입니다. 레벨 1 의 값과 레벨마다 더할 값이고 `compute( level ) = base + perLevel × (level - 1)` 로 계산합니다.
-     * @details 언리얼 `FScalableFloat` 에서 커브 테이블을 뺀 꼴이다. 데이터에 두 수를 적는 직선 하나로 충분하고, 커브가 필요해지면 이 타입에 테이블을 추가한다.
+     * @brief 레벨에 따라 커지는 수입니다. 레벨별 표(`_listValue`)가 있으면 그 값이고, 없으면 `base + perLevel × (level - 1)` 입니다.
+     * @details 언리얼 `FScalableFloat` 자리다. 직선으로 적을 수 없는 성장은 표(커브 테이블 대신 레벨 1 부터의 값 목록)로 적는다.
      */
     struct ScalableFloat
     {
-        float32 _baseValue{ 0.0f }; ///< 레벨 1 의 값
-        float32 _perLevel{ 0.0f };  ///< 레벨이 하나 오를 때 더할 값
+        float32         _baseValue{ 0.0f }; ///< 레벨 1 의 값
+        float32         _perLevel{ 0.0f };  ///< 레벨이 하나 오를 때 더할 값
+        vector<float32> _listValue{};       ///< [n-1] 이 레벨 n 의 값. 표보다 높은 레벨은 마지막 값
 
         /** @brief @p level 에서의 값입니다. 1 보다 작은 레벨은 1 로 취급합니다. */
-        constexpr float32 compute( int32 level ) const
+        float32 compute( int32 level ) const
         {
             const int32 clampedLevel = level < 1 ? 1 : level;
+            if ( _listValue.empty() == false )
+                return _listValue[static_cast<size_t>( clampedLevel ) < _listValue.size() ? static_cast<size_t>( clampedLevel ) - 1 : _listValue.size() - 1];
             return _baseValue + _perLevel * static_cast<float32>( clampedLevel - 1 );
         }
     };
@@ -163,6 +166,8 @@ namespace sw
         uint8            _arrReserved[2]{};
         /** @brief 건 길의 이름입니다(디버거 표시 — 효과 영역 `volume:<오브젝트>` · 상호작용 `interaction:<id>` · 장치). 비면 어빌리티 · 코드가 건 것이다. 판정에 쓰지 않는다. */
         hashed_string _sourceName{};
+        /** @brief 주인이 자기에게 건 이펙트를 만든 어빌리티의 id 입니다(`Ability::makeOutgoingSpec`). 그 어빌리티의 레벨이 바뀌면 이펙트 레벨이 따라가고, 거두면 끝없는 이펙트를 뗍니다. */
+        hashed_string _sourceAbility{};
     };
 } // namespace sw
 

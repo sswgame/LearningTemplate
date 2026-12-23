@@ -74,6 +74,21 @@ namespace sw::editor
                     case EditorVisualizerStatSlot::DebugDraw:
                         ++( bText ? stats._debugDraw._textCount : stats._debugDraw._segmentCount );
                         break;
+                    case EditorVisualizerStatSlot::Bone:
+                        ++stats._shape._boneSegmentCount;
+                        break;
+                    case EditorVisualizerStatSlot::Socket:
+                        ++stats._shape._socketSegmentCount;
+                        break;
+                    case EditorVisualizerStatSlot::AISense:
+                        ++stats._shape._aiSenseSegmentCount;
+                        break;
+                    case EditorVisualizerStatSlot::AIPath:
+                        ++stats._shape._aiPathSegmentCount;
+                        break;
+                    case EditorVisualizerStatSlot::AIState:
+                        ++stats._shape._aiStateTextCount;
+                        break;
                     case EditorVisualizerStatSlot::None:
                         break;
                 }

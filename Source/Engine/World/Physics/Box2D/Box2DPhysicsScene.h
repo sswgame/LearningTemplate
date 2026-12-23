@@ -73,6 +73,7 @@ namespace sw
         void    setLinearVelocity( PhysicsBodyHandle body, const float2& velocity ) override;
         float32 getAngularVelocity( PhysicsBodyHandle body ) const override;
         void    setAngularVelocity( PhysicsBodyHandle body, const float32& velocity ) override;
+        void    setBodySurfaceVelocity( PhysicsBodyHandle body, const float2& velocity ) override;
         void    addForce( PhysicsBodyHandle body, const float2& force ) override;
         void    addImpulse( PhysicsBodyHandle body, const float2& impulse ) override;
         void    addImpulseAtPoint( PhysicsBodyHandle body, const float2& impulse, const float2& point ) override;

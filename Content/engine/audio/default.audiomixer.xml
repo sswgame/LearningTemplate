@@ -91,6 +91,18 @@
 				<AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="3000" />
 			</_listEffectParameter>
 		</AudioSnapshotDef>
+		<!-- 섬광탄의 먹먹함(FlashReactionComponent) — 세기는 귀가 먹은 정도. shortcut: 이명 톤 소리는 음원이 없어 걸러 먹먹하게만 한다, 에셋이 들어오면 이 스냅숏과 함께 반복 소리를 낸다. -->
+		<AudioSnapshotDef _name="Flashbang" _fadeIn="0.05" _fadeOut="1.5">
+			<_listBusVolume>
+				<AudioSnapshotBusDef _bus="sfx" _volumeDb="-14" />
+				<AudioSnapshotBusDef _bus="ambient" _volumeDb="-18" />
+				<AudioSnapshotBusDef _bus="voice" _volumeDb="-12" />
+				<AudioSnapshotBusDef _bus="music" _volumeDb="-8" />
+			</_listBusVolume>
+			<_listEffectParameter>
+				<AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="500" />
+			</_listEffectParameter>
+		</AudioSnapshotDef>
 		<AudioSnapshotDef _name="Cave" _fadeIn="0" _fadeOut="0">
 			<_listSend>
 				<AudioSnapshotSendDef _bus="sfx" _target="reverb" _levelDb="-4" />

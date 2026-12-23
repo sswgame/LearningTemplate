@@ -54,8 +54,14 @@ namespace sw
         float32 _maxValue{ 1.0f };
         PROPERTY( Max = 4096 )
         uint16 _maskResolution{ 0 };
+        PROPERTY( Max = 7, Tooltip = "Slot of this channel in the two packed RGBA mask textures (0..3 first, 4..7 second). Only read when the channel has a mask; the shader decides the slot meaning" )
+        uint8 _maskSlot{ 0 };
         PROPERTY()
         uint8 _bClip : 1; ///< 머티리얼이 알파로 잘라 구멍을 낸다(찢김)
+
+        /** @brief 마스크 텍스처 한 장(RGBA)에 담는 채널 수와 부품마다의 텍스처 수입니다. 셰이더(surface_channels.hlsli)의 칸 뜻과 짝이다. */
+        static constexpr uint32 kMaskSlotsPerTexture = 4;
+        static constexpr uint32 kMaskTextureCount    = 2;
 
         SurfaceChannelDef();
     };
@@ -126,6 +132,10 @@ namespace sw
         const int2& getPaintedMax() const { return _paintedMax; }
         /** @brief 셀 값이 바뀔 때마다 오르는 번호입니다(스탬프가 셀을 올렸거나 감쇠가 셀을 내렸을 때). 텍스처로 다시 올릴지 이 값으로 가른다. */
         uint32 getRevision() const { return _revision; }
+        /** @brief 셀 값의 상한(칠한 값의 최댓값에서 감쇠만큼 내려간 값)입니다. 0 이면 모든 셀이 0 입니다. */
+        float32 getPeakValue() const { return _peakValue; }
+        /** @brief 값이 @p threshold 이상인 셀의 비율(0..1)입니다. 찢긴 면적 상한이 이것으로 가른다. */
+        float32 computeCoverage( float32 threshold ) const;
         /**
          * @brief @p geometry 에서 다 찢긴 삼각형(세 정점 UV 와 무게중심 UV 의 마스크 값이 모두 @p threshold 이상)을 표시합니다(비우고 채움).
          * @return 표시한 수입니다. 형상에 UV 가 없으면 0 입니다.
@@ -179,8 +189,10 @@ namespace sw
          * @details 씻김이 0 인 채널(젖음 · 상처 · 찢김)은 건드리지 않는다 — 물에 들어갔다고 모든 표시를 지우지 않는다. 젖음을 올리는 일은 부르는 쪽(`CharacterWetnessComponent`)이다.
          */
         void applyWater( float32 deltaSeconds, float32 submersion );
-        /** @brief 채널의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라 `_surface<채널>` 과 같은 값). 모르는 채널이면 0 입니다. */
+        /** @brief 채널의 모든 영역 값과 모든 부품 마스크 가운데 가장 큰 값입니다(머티리얼 스칼라 `_surface<채널>` 과 같은 값). 모르는 채널이면 0 입니다. */
         float32 computeMaxValue( const hashed_string& channel ) const;
+        /** @brief 채널의 영역 값 가운데 가장 작은 값입니다 — 몸 전체에 걸린 몫이라 마스크 텍스처의 바닥값이 된다(영역 하나만 올린 값은 0 이다). */
+        float32 computeFloorValue( const hashed_string& channel ) const;
         /** @brief 영역 값이나 마스크 셀이 바뀔 때마다 오르는 번호입니다. 머티리얼에 다시 올릴지 이 값으로 가른다(바뀐 것이 없는 프레임은 올리지 않는다). */
         uint64 getRevision() const { return _revision; }
         /** @brief 채널 정의입니다(순서는 `getRegionParameters` 의 값 순서와 같다). */

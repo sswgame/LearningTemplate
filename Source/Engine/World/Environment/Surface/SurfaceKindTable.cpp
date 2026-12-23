@@ -4,7 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Radians.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
@@ -54,6 +57,17 @@ namespace sw
                                      reaction._name.c_str() );
                     bOk = false;
                 }
+                const SurfaceReactionDef plain{};
+                const bool               bHasProjectileField = reaction._result != plain._result || reaction._chance != plain._chance || reaction._minAngle != plain._minAngle ||
+                                                 reaction._maxAngle != plain._maxAngle || reaction._minSpeed != plain._minSpeed || reaction._maxSpeed != plain._maxSpeed ||
+                                                 reaction._speedScale != plain._speedScale || reaction._penetrationDepth != plain._penetrationDepth ||
+                                                 reaction._stickDuration != plain._stickDuration || reaction._maxStuck != plain._maxStuck || reaction._fluidDrag != plain._fluidDrag;
+                if ( reaction._event != SurfaceEvent::ProjectileHit && bHasProjectileField )
+                {
+                    SW_LOG_ERROR_ID( "Surface.ReactionProjectileOnlyField", "%#: 표면 '%#' 의 반응 '%#' 가 탄 맞음 줄만 읽는 칸(_result · _chance · 각도 · 속도 등)을 적었습니다", path,
+                                     kind._name.c_str(), reaction._name.c_str() );
+                    bOk = false;
+                }
             }
         }
         const bool bWetPrintEmpty = _wetPrintSize._x <= 0.0f || _wetPrintSize._y <= 0.0f;
@@ -76,21 +90,39 @@ namespace sw
         return found != _mapKindIndex.end() ? &_listKind[found->second] : nullptr;
     }
 
-    bool SurfaceReactionDef::matches( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const
+    SurfaceContact SurfaceContact::make( const float3& velocity, const float3& normal, uint32 seed )
+    {
+        SurfaceContact contact;
+        contact._speed           = velocity.getLength();
+        contact._seed            = seed;
+        const float32 lengthSize = contact._speed * normal.getLength();
+        if ( lengthSize > MathUtil::kEpsilon )
+            contact._angle = Radians::fromRadians( MathUtil::acos( MathUtil::abs( velocity.dot( normal ) ) / lengthSize ) ).degrees();
+        return contact;
+    }
+
+    bool SurfaceReactionDef::matches( SurfaceEvent event, bool bGroundWet, const TagContainer& tags, const SurfaceContact& contact, uint32 rowIndex ) const
     {
         const bool bNeedsWetGround = _bWet && bGroundWet == false;
         if ( _event != event || bNeedsWetGround )
+            return false;
+        const bool bOutsideAngle = contact._angle < _minAngle.degrees() || contact._angle > _maxAngle.degrees();
+        const bool bOutsideSpeed = contact._speed < _minSpeed || ( _maxSpeed > 0.0f && contact._speed > _maxSpeed );
+        if ( bOutsideAngle || bOutsideSpeed )
+            return false;
+        // 줄 번호를 섞어 뽑는다 — 앞 줄에서 떨어진 굴림을 뒷 줄이 그대로 쓰면 뒷 줄의 확률이 적은 값과 달라진다.
+        if ( DeterministicRandom32::toUnit24( DeterministicRandom32::deriveSeed( contact._seed, rowIndex ) ) >= _chance )
             return false;
         return ContainerUtil::containsIf( _listRequiredTag, [&tags]( const TagID& tag )
         { return tags.hasTag( tag ) == false; } ) == false;
     }
 
-    const SurfaceReactionDef* SurfaceKindDef::findReaction( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const
+    const SurfaceReactionDef* SurfaceKindDef::findReaction( SurfaceEvent event, bool bGroundWet, const TagContainer& tags, const SurfaceContact& contact ) const
     {
-        for ( const SurfaceReactionDef& reaction : _listReaction )
+        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listReaction.size() ); ++rowIndex )
         {
-            if ( reaction.matches( event, bGroundWet, tags ) )
-                return &reaction;
+            if ( _listReaction[rowIndex].matches( event, bGroundWet, tags, contact, rowIndex ) )
+                return &_listReaction[rowIndex];
         }
         return nullptr;
     }

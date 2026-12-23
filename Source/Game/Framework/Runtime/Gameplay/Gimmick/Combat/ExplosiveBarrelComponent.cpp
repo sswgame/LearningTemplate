@@ -13,6 +13,8 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
@@ -100,6 +102,9 @@ namespace sw
     void ExplosiveBarrelComponent::applyRadialDamage( GameObjectManager& manager ) const
     {
         const float3& center = _blastCenter;
+        // 폭풍은 힘장 하나다 — 이펙트 · 천 · 바디 · 캐릭터가 같은 충격을 읽는다(언리얼 `RadialForceComponent`). 속도 0 이면 게시하지 않는다.
+        manager.getSubsystem<ForceFieldSubsystem>().addRadialImpulse( center, _radius, _blastWindSpeed );
+        SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( center, _radius ) );
         // 반경 안의 것에 거리 감쇠 피해를 준다. 다른 드럼통은 자기 스텝에 터지며 연쇄가 이어진다. 파괴 오브젝트는 경계가 반경에 닿으면 위치 기반 폭발로 깬다.
         // 피해를 받는 쪽은 트리거(`GimmickTriggerComponent`, 피해를 쌓는다) · 체력 원천(`IHealthSource`, 맞음 길로 깎인다) · 파괴 컴포넌트뿐이라 그 등록 목록(`ComponentRegistry`)만 본다. 씬 전체를 돌지 않는다
         // (2D · 3D 몸 없는 트리거도 든다). 조각 깨기는 새 컴포넌트를 등록하므로 고르기를 먼저 끝내고 쓰기(조각 깨기 · 피해 이벤트)는 그 뒤에 한다.

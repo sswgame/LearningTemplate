@@ -35,6 +35,7 @@ namespace sw
         uint32           _outputHeight{ 0 };
         float32          _autoRenderScale{ 1.0f }; ///< 주 시점 · 화면 사각형 뷰에 곱할 자동 렌더 배율
         RenderViewMode   _sceneViewMode{};         ///< 씬 뷰 툴바의 보기 모드
+        bool             _bCameraCut{ false };     ///< 주 시점 카메라가 컷했거나 바뀌었다(원점 이동만은 아니다 — 시점과 대상의 거리가 그대로다)
     };
 
     /**
@@ -66,10 +67,11 @@ namespace sw
         /**
          * @brief 추가 뷰(캡처 카메라 · 화면 사각형) 중 이번 프레임에 그릴 것을 갱신 주기 · 보이는가 · 예산으로 고르고(쉬는 뷰도 실린다), 씬 뷰를 주 출력 여부에 맞춰 넣거나 뺍니다.
          * @details 주 시점 그림자가 정해진 뒤에 부릅니다(추가 뷰의 그림자는 그 뒤 `RenderPacketSceneCollector::populateViewShadows`).
+         * @return 이번 프레임에 그리는 추가 뷰(분할 화면 · CCTV) 가운데 카메라가 컷한 것이 있으면 true 입니다(원점 이동만으로 표시한 컷은 세지 않는다).
          * @param renderDeltaTime 실제 경과입니다. 갱신 주기는 실제 시간으로 센다 — 게임 시간이 서도(정지 · 사진 앞 렌더 정착) 버린 뷰를 다시 그린다.
          */
-        void collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView, RealSeconds renderDeltaTime,
-                                const FrameRenderer* pFrameRenderer );
+        [[nodiscard]] bool collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView, RealSeconds renderDeltaTime,
+                                              const FrameRenderer* pFrameRenderer );
         /**
          * @brief 추가 뷰 갱신 주기를 처음부터 셉니다 — 다음 수집에서 모든 뷰가 "한 번도 안 그림" 으로 먼저 그려진다.
          * @details 렌더러가 뷰 대상을 버리는 때(`EngineRenderer::discardViewTargets` — 사진 앞 렌더 정착) 부른다. 남기면 버린 뷰를 다시 그리는 프레임이 앞 단계에서 흐른 시간에 따라 갈린다.

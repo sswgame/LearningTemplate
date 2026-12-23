@@ -304,7 +304,10 @@ namespace sw
                 continue;
             for ( const hashed_string& request : pSpecies->_listRequest )
             {
-                if ( questLog.getStatus( request ) == QuestStatus::NotStarted && town.startRequest( creature._speciesID, request ) == CreatureRequestResult::Ok )
+                // 실패한 부탁은 재도전 정책(`QuestLog::evaluateStart`)이 받아 주면 다시 청한다
+                const QuestStatus status  = questLog.getStatus( request );
+                const bool        bOffers = status == QuestStatus::NotStarted || status == QuestStatus::Failed;
+                if ( bOffers && town.startRequest( creature._speciesID, request ) == CreatureRequestResult::Ok )
                     SW_LOG_INFO_ID( "CreatureTown.RequestStarted", "[CreatureTown] '%#' asks for '%#'", creature._speciesID.c_str(), request.c_str() );
             }
         }

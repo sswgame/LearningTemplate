@@ -1,5 +1,30 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="Customization.Apply" text="適用" sourceHash="b8f855b49234b81b" />
+		<entry key="Customization.Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
+		<entry key="Customization.Channel" text="{name}（{channel}）" sourceHash="500949dc60409416" />
+		<entry key="Customization.Option.Bare" text="フードなし" sourceHash="4134e923aaef0134" />
+		<entry key="Customization.Option.Bearded" text="ひげ" sourceHash="5c87309cd799a09c" />
+		<entry key="Customization.Option.Buns" text="お団子" sourceHash="2a5edca7e46bd6ab" />
+		<entry key="Customization.Option.Buzzed" text="丸刈り" sourceHash="4e8b4f9ff9eeb89d" />
+		<entry key="Customization.Option.Hooded" text="フード着用" sourceHash="ad46e5507e2f8e6c" />
+		<entry key="Customization.Option.Long" text="ロング" sourceHash="4efbcab48a433013" />
+		<entry key="Customization.Option.Peasant" text="村人の服" sourceHash="10c46ff6c3d1885f" />
+		<entry key="Customization.Option.Ranger" text="レンジャー装備" sourceHash="48f28765b9c4ebb3" />
+		<entry key="Customization.Option.SimpleParted" text="分け目" sourceHash="9fced944308ef45b" />
+		<entry key="Customization.Param.ArmLength" text="腕の長さ" sourceHash="306d9d9f5bc0c53f" />
+		<entry key="Customization.Param.Hair" text="髪型" sourceHash="e949dad5c58552ca" />
+		<entry key="Customization.Param.HairHighlight" text="ハイライトの色" sourceHash="18e43a0e607f8c18" />
+		<entry key="Customization.Param.HairHighlightAmount" text="ハイライトの強さ" sourceHash="076db5ec52b0efc9" />
+		<entry key="Customization.Param.HairLength" text="髪の長さ" sourceHash="58bd9509d6ebafb3" />
+		<entry key="Customization.Param.HairRoot" text="根元の色" sourceHash="621e2cf7f5a0d1ce" />
+		<entry key="Customization.Param.HairTip" text="毛先の色" sourceHash="5176c4cfdd6e8201" />
+		<entry key="Customization.Param.Hood" text="フード" sourceHash="6ac1e9d87fe5d953" />
+		<entry key="Customization.Param.LegLength" text="脚の長さ" sourceHash="cddd46cbe7ea4785" />
+		<entry key="Customization.Param.Outfit" text="衣装" sourceHash="543eb50c70878166" />
+		<entry key="Customization.Param.ShoulderWidth" text="肩幅" sourceHash="b07ce10ab469c549" />
+		<entry key="Customization.Swatch" text="色 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
+		<entry key="Customization.Title" text="ワードローブ" sourceHash="f4205e28703caee5" />
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="空きスロットです。" sourceHash="b56cc9d513099dfd" />
 		<entry key="Enum.InventoryCommandResult.InvalidCount"
 		       text="その数量は指定できません。"

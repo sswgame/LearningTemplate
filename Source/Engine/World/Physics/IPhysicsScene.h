@@ -199,6 +199,11 @@ namespace sw
         virtual void    setLinearVelocity( PhysicsBodyHandle body, const Vector& velocity )   = 0;
         virtual Angular getAngularVelocity( PhysicsBodyHandle body ) const                    = 0;
         virtual void    setAngularVelocity( PhysicsBodyHandle body, const Angular& velocity ) = 0;
+        /**
+         * @brief 바디 표면이 @p velocity(월드, m/s)로 흐르는 것처럼 접촉 마찰을 풉니다(컨베이어 — Jolt `ContactSettings::mRelativeLinearSurfaceVelocity`,
+         *        Box2D `b2SurfaceMaterial::tangentSpeed`, Godot `constant_linear_velocity`). 바디는 움직이지 않고, 0 이면 끕니다. 잠든 상대는 깨우지 않는다.
+         */
+        virtual void setBodySurfaceVelocity( PhysicsBodyHandle body, const Vector& velocity ) = 0;
         /** @brief 다음 스텝 동안 힘을 줍니다(무게 중심, 뉴턴). */
         virtual void addForce( PhysicsBodyHandle body, const Vector& force ) = 0;
         /** @brief 충격량을 바로 줍니다(무게 중심, 뉴턴초). */

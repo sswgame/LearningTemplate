@@ -1,0 +1,180 @@
+/**
+ * @file PartyComponent.h
+ * @brief 플레이어 한 명의 편성(동료 · 펫)입니다. 조종자(또는 플레이어 상태) 오브젝트에 다른 플레이어 상태 컴포넌트와 함께 둡니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    struct AbilityEffectDef;
+
+    /** @brief 편성 대상의 종류입니다. */
+    ENUM()
+    enum class PartyMemberKind : uint8
+    {
+        Companion = 0, ///< 함께 싸우는 동료
+        Pet,           ///< 따라다니며 줍고 주인에게 효과를 거는 펫(싸우지 않는다)
+        Count
+    };
+
+    /** @brief 일원에게 내린 명령입니다. 바꾸는 차례(`PartyComponent::cycleOrder`)는 값의 차례다. */
+    ENUM()
+    enum class PartyOrder : uint8
+    {
+        Follow = 0, ///< 곁을 따르며 가까운 적만 친다
+        Attack,     ///< 거리와 상관없이 적을 친다
+        Wait,       ///< 그 자리에서 기다린다
+        Count
+    };
+
+    /** @brief 영입 결과입니다. */
+    enum class PartyResult : uint8
+    {
+        Joined = 0,      ///< 편성에 들었다
+        Reserved,        ///< 영입했지만 편성 칸이 차 대기한다
+        Unknown,         ///< 정의에 없는 id
+        AlreadyMember,   ///< 이미 일원이다
+        ConditionFailed, ///< 영입 조건(`_recruitWhen`)이 거짓
+        Count
+    };
+
+    /** @brief 영입할 수 있는 동료 · 펫 하나의 씬 데이터입니다. */
+    REFLECT()
+    struct SW_GAME_API PartyMemberDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY()
+        PartyMemberKind _kind{ PartyMemberKind::Companion };
+        PROPERTY( Tooltip = "Condition to recruit (flag names, reputation(x), questDone(x)); empty is always" )
+        string _recruitWhen{};
+        PROPERTY( Tooltip = "While true the member leaves the party; empty is never" )
+        string _leaveWhen{};
+        PROPERTY( Tooltip = "Body spawned by the game mode" )
+        AssetRef<PrefabAsset> _bodyPrefab;
+        PROPERTY( Tooltip = "AI controller that possesses the body" )
+        AssetRef<PrefabAsset> _aiPrefab;
+        PROPERTY( Tooltip = "Effect the member keeps on its owner (give it a short duration: it is applied again while the member is out)" )
+        CatalogKey<AbilityEffectDef> _buffEffect{};
+    };
+
+    /** @brief 영입한 일원 하나의 상태입니다. 세이브에 실립니다. */
+    REFLECT()
+    struct SW_GAME_API PartyMember
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        PartyOrder _order{ PartyOrder::Follow };
+        PROPERTY()
+        bool _bActive{ true }; ///< 편성에 들었다(게임 모드가 몸을 세운다)
+    };
+
+    /**
+     * @class PartyComponent
+     * @brief 영입 · 이탈 · 편성 칸 · 명령의 정본입니다. 몸을 세우는 일은 게임 모드(디렉터)가 이 목록을 보고 한다.
+     * @details 일원 목록은 `PROPERTY( RuntimeState )` 칸이라 게임 상태 스냅샷(세이브 · 리플레이의 바이트)에 실린다. 몸 · 조종자는 파생 오브젝트라 디렉터가 세운다.
+     *          조건은 `ConditionExpr` 글이고, 평판(`reputation`) · 퀘스트(`questDone`)는 같은 오브젝트의 형제 컴포넌트를 읽는다.
+     */
+    REFLECT( Category = "Framework", DisplayName = "Party", Tooltip = "One player's companions and pets, on the controller or player state object" )
+    class SW_GAME_API PartyComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( PartyComponent );
+
+        /** @brief 일원 목록을 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
+        static constexpr bool kStateBytesRoot = true;
+
+        explicit PartyComponent( GameObject& owner );
+        ~PartyComponent() override = default;
+
+        /** @brief 조건 글을 컴파일합니다. 틀린 글은 오류 로그를 남기고 그 일원은 영입할 수 없습니다. */
+        void onBeginPlay() override;
+        /** @brief 이탈 조건이 참인 일원이 있으면 틱 뒤에 내보냅니다. */
+        void onTick( TickContext& context ) override;
+
+        /** @brief @p id 를 영입합니다. 편성 칸(`_maxActive`, 동료만 센다)이 차면 대기로 듭니다. 게임 스레드에서 부른다. */
+        PartyResult recruit( const hashed_string& id );
+        /** @brief @p id 를 내보냅니다. 일원이 아니면 false. */
+        [[nodiscard]] bool dismiss( const hashed_string& id );
+        /** @brief @p id 를 편성에 넣거나 뺍니다. 일원이 아니거나 칸이 차 넣지 못하면 false. */
+        [[nodiscard]] bool setMemberActive( const hashed_string& id, bool bActive );
+        /** @brief 개발 명령 `party.activate <object> <id>` — 대기 중인 일원을 편성에 넣습니다. */
+        FUNCTION( DevCommand = "party.activate", Tooltip = "Put a member into the active party" )
+        bool activateByName( const hashed_string& id ) { return setMemberActive( id, true ); }
+        /** @brief 개발 명령 `party.deactivate <object> <id>` — 일원을 편성에서 빼 대기시킵니다. */
+        FUNCTION( DevCommand = "party.deactivate", Tooltip = "Move a member out of the active party" )
+        bool deactivateByName( const hashed_string& id ) { return setMemberActive( id, false ); }
+        /** @brief 모두의 명령을 다음 것(따라와 → 공격 → 대기)으로 바꿉니다. 첫 일원의 명령이 기준이다. */
+        FUNCTION( DevCommand = "party.cycle", Tooltip = "Cycle the order of the members: follow, attack, wait" )
+        void cycleOrder();
+        /** @brief 정의 차례에서 첫 번째로 영입할 수 있는 일원을 영입합니다. 없으면 false. */
+        FUNCTION( DevCommand = "party.invite", Tooltip = "Recruit the first member definition whose condition holds" )
+        bool recruitNext();
+        /** @brief 개발 명령 `party.recruit <object> <id>` — 편성에 들거나 대기로 들면 true. */
+        FUNCTION( DevCommand = "party.recruit", Tooltip = "Recruit a member by id" )
+        bool recruitByName( const hashed_string& id );
+        FUNCTION( DevCommand = "party.dismiss", Tooltip = "Dismiss a member by id" )
+        bool dismissByName( const hashed_string& id ) { return dismiss( id ); }
+        /** @brief 이탈 조건이 참인 일원을 내보냅니다. 내보낸 수를 돌려줍니다. */
+        int32 evaluateLeave();
+
+        const PartyMemberDef*      findDefinition( const hashed_string& id ) const;
+        const PartyMember*         findMember( const hashed_string& id ) const;
+        const vector<PartyMember>& getMembers() const { return _listMember; }
+
+        FUNCTION( Watch = "Party.ActiveCount", Tooltip = "Members that are out (companions and pets)" )
+        int32 getActiveCount() const;
+        FUNCTION( Watch = "Party.MemberCount", Tooltip = "Recruited members including reserves" )
+        int32 getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
+        FUNCTION( Watch = "Party.Order", Tooltip = "PartyOrder of the member named by key; no value when not a member" )
+        optional<PartyOrder> findOrder( const hashed_string& id ) const;
+
+        /** @brief `ComponentStateCodec` 계약입니다 — 일원 목록을 씁니다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
+
+    private:
+        /** @brief 정의 하나의 컴파일한 조건입니다. */
+        struct CompiledRule
+        {
+            ConditionExpr _recruitCondition{};
+            ConditionExpr _leaveCondition{};
+            bool          _bValid{ false };
+        };
+
+        PartyMember* findMutableMember( const hashed_string& id );
+        /** @brief @p expr 를 이 플레이어의 문맥(플래그 · 평판 · 퀘스트)으로 평가합니다. */
+        bool  evaluateRule( const ConditionExpr& expr ) const;
+        bool  isLeaving( const PartyMember& member ) const;
+        int32 countActiveCompanion() const;
+
+    private:
+        PROPERTY( Category = "Party", DisplayName = "Members", Tooltip = "Companions and pets this player can recruit" )
+        vector<PartyMemberDef> _listDefinition{};
+        PROPERTY( Category = "Party", DisplayName = "Max Active Companions", Tooltip = "Companions that can be out at once (pets are not counted)", Min = 0 )
+        int32 _maxActive{ 2 };
+        PROPERTY( RuntimeState )
+        vector<PartyMember> _listMember{};
+        PROPERTY( Transient )
+        vector<CompiledRule> _listRule{}; ///< `_listDefinition` 과 같은 차례(`onBeginPlay`)
+    };
+} // namespace sw

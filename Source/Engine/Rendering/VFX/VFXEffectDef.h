@@ -280,6 +280,45 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 군집(분리 · 정렬 · 응집 · 장애물 회피)입니다(언리얼 Niagara Boids + Neighbor Grid 3D). GPU 방출기만 돌립니다.
+     * @details 이웃 반지름이 0 이면 꺼진 것입니다. 입자 위치에만 영향을 주고 강체를 밀지 않습니다. 자리 · 반지름은 시뮬레이션 공간입니다.
+     */
+    REFLECT()
+    struct SW_API VFXBoidsDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "How far a particle sees neighbors (0 = flocking off)" )
+        float32 _neighborRadius{ 0.0f };
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Neighbors closer than this push apart (not above the neighbor radius)" )
+        float32 _separationRadius{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Acceleration away from close neighbors" )
+        float32 _separationWeight{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "How fast the velocity follows the neighbors' average (1/s)" )
+        float32 _alignmentWeight{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Acceleration toward the neighbors' centre per metre" )
+        float32 _cohesionWeight{ 0.0f };
+        PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Speed limit (0 = none)" )
+        float32 _maxSpeed{ 0.0f };
+        PROPERTY( Tooltip = "Centre of a sphere the flock avoids (emitter space)" )
+        float3 _avoidCenter{};
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Radius of the sphere the flock avoids (0 = none)" )
+        float32 _avoidRadius{ 0.0f };
+        PROPERTY( Min = 0.0, Units = "m/s2", Tooltip = "Acceleration away from the avoided sphere" )
+        float32 _avoidWeight{ 0.0f };
+
+        bool isEnabled() const { return _neighborRadius > 0.0f; }
+        /** @brief 켜져 있으면 GPU 만, 꺼져 있으면 둘 다입니다. */
+        VFXSimulationTargetSet getSupportedTargets() const
+        {
+            return isEnabled() ? VFXSimulationTargetSet::makeOnly( ProcessorKind::GPU ) : VFXSimulationTargetSet::makeAll();
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @brief 중력 밖의 힘인 항력과 컬 노이즈 난류입니다(언리얼 Niagara Drag · Curl Noise Force, 유니티 Noise 모듈, Godot turbulence).
      * @details 단계 하나는 속도 += 중력 × dt, 속도 += 난류(자리) × dt, 속도 ×= 항력 배율, 자리 += 속도 × dt 순서다(vfx_simulate.hlsl `integrateParticle` 과 같다).
      *          난류 · 항력 식은 CPU · GPU 가 함께 컴파일하는 `VFXModuleMath`(vfx_module_math.hlsli) 하나다. 난류는 값 노이즈 세 채널의 컬이라 발산이 없어 입자가 한곳에 모이지 않는다.
@@ -296,7 +335,13 @@ namespace sw
         float32 _turbulenceStrength{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Turbulence noise cells per metre (required above 0 when the strength is set)" )
         float32 _turbulenceFrequency{ 1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Share of the difference to the scene wind (WindComponent) closed per second (0 = ignores wind)" )
+        float32 _windResponse{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Scale on scene force fields - zone physics fields and radial impulses (0 = ignores them)" )
+        float32 _fieldScale{ 0.0f };
 
+        /** @brief 씬의 바람 · 힘장을 읽으면 true 입니다(`ForceFieldSubsystem`). */
+        bool needsEnvironment() const { return _windResponse > 0.0f || _fieldScale > 0.0f; }
         /** @brief 시뮬레이션 공간 @p position 의 난류 가속(세기를 곱한 값)입니다. 세기가 0 이면 0 입니다. */
         [[nodiscard]] float3 computeTurbulence( const float3& position ) const;
         /** @brief 단계 @p stepSeconds 의 항력 배율입니다(0 ~ 1). */
@@ -421,6 +466,8 @@ namespace sw
         VFXForceDef _force{};
         PROPERTY( Tooltip = "Billboard angle at birth and angular velocity" )
         VFXRotationDef _rotation{};
+        PROPERTY( Tooltip = "Flocking with neighbor particles (GPU only, visual only)" )
+        VFXBoidsDef _boids{};
 
         PROPERTY( Tooltip = "Particle size over life ratio (required)" )
         FloatCurve _sizeOverLife{};

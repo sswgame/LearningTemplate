@@ -1547,16 +1547,22 @@ namespace sw
     void Scene::update( GameSeconds deltaTime )
     {
         updateOriginRebase();
-        // 스트리밍 원점은 지난 프레임 끝의 카메라 자리다 — 셀은 프레임 끝(`DestroyPost`)에 오르내린다. 바깥 원점(서버의 접속자)을 쓰면 넣지 않는다.
+        // 시야를 따라가는 서비스(오디오 리스너)는 씬을 모른다 — 이번 프레임의 화면 뷰 목록을 매니저에 둔다.
+        _objectManager->collectFrameViews( getActiveGameCamera() );
+        // 스트리밍 원점은 지난 프레임 끝의 뷰 자리들이다(분할 화면 · PiP 둘레도 올라 있다) — 셀은 프레임 끝(`DestroyPost`)에 오르내린다. 바깥 원점(서버의 접속자)을 쓰면 넣지 않는다.
         SceneStreamingSubsystem& streaming = _objectManager->getSubsystem<SceneStreamingSubsystem>();
         if ( streaming.isStreaming() && streaming.usesExternalSources() == false )
         {
-            const CameraComponent* pCamera = getActiveGameCamera();
-            if ( pCamera != nullptr )
-                (void)streaming.setCameraSource( pCamera->getWorldPosition() ); // 거절은 오류로 남았고 지난 원점을 쓴다
+            small_vector<float3, 4> listPosition;
+            for ( uint32 index = 0; index < _objectManager->getFrameViewCount(); ++index )
+            {
+                const CameraComponent* pCamera = _objectManager->getFrameView( index );
+                if ( pCamera != nullptr )
+                    listPosition.push_back( pCamera->getWorldPosition() );
+            }
+            if ( listPosition.empty() == false )
+                (void)streaming.setCameraSources( span<const float3>( listPosition.data(), listPosition.size() ) ); // 거절은 오류로 남았고 지난 원점을 쓴다
         }
-        // 시야를 따라가는 서비스(오디오 리스너)는 씬을 모른다 — 이번 프레임의 게임 카메라를 매니저에 둔다.
-        _objectManager->setFrameCamera( getActiveGameCamera() );
         _objectManager->update( deltaTime );
     }
 

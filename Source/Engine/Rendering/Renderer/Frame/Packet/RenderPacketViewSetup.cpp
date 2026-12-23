@@ -173,7 +173,8 @@ namespace sw
         if ( pCam != nullptr )
         {
             // 주 시점의 출력 설정(사각형 · 배율 · 끌 기능)과 컷 표시. 비율은 사각형의 것이다(분할 화면의 한 칸).
-            packet._mainView = RenderViewCollector::makeMainSettings( pCam, autoRenderScale );
+            packet._mainView     = RenderViewCollector::makeMainSettings( pCam, autoRenderScale );
+            mainView._bCameraCut = packet._mainView._bCut == SW_TRUE || _lastMainCameraID != pCam->getComponentID();
             if ( isMainViewCut( _lastMainCameraID, pCam->getComponentID(), _lastWorldOrigin, activeScene.getWorldOrigin() ) )
                 packet._mainView._bCut = SW_TRUE;
             _bOriginShifted          = _lastMainCameraID == pCam->getComponentID() && _lastWorldOrigin != activeScene.getWorldOrigin() ? SW_TRUE : SW_FALSE;
@@ -209,7 +210,7 @@ namespace sw
             _renderViewScheduler->clear();
     }
 
-    void RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView,
+    bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView,
                                                    RealSeconds renderDeltaTime, const FrameRenderer* pFrameRenderer )
     {
         // 추가 뷰(캡처 카메라 · 화면 사각형) — 갱신 주기 · 보이는가 · 예산으로 이번 프레임에 그릴 것을 고른다. 쉬는 뷰도 실린다.
@@ -232,6 +233,11 @@ namespace sw
             VectorUtil::removeIf( packet._listView, isScreenRectView );
         else if ( mainView._pSceneViewCamera != nullptr && mainView._pSceneViewCamera != mainView._pCamera )
             RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxExtraViewCount, packet._listView );
+        bool bExtraCameraCut = false;
+        for ( const RenderViewRequest& request : packet._listView )
+        {
+            bExtraCameraCut = bExtraCameraCut || ( request._bRender == SW_TRUE && request._settings._bCut == SW_TRUE );
+        }
         if ( _bOriginShifted != SW_FALSE )
         {
             for ( RenderViewRequest& request : packet._listView )
@@ -242,5 +248,6 @@ namespace sw
         }
         // 뷰가 다 정해졌다 — 블렌더블을 머티리얼로 푼다(뷰마다 볼륨을 섞은 값이 다르다).
         resolvePostProcessMaterials( packet );
+        return bExtraCameraCut;
     }
 } // namespace sw
