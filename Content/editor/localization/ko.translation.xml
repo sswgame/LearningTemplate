@@ -1656,10 +1656,18 @@
 		<entry key="EdVisualizer.RigTargetGizmoTip"
 		       text="리그 디버그 창에서 고른 리그 대상의 기즈모입니다. 끌기를 놓으면 대상 오프셋을 리그 에셋에 씁니다"
 		       sourceHash="b5627c83eed182af" />
+		<entry key="EdVisualizer.SelectedOnlyLabel" text="선택만" sourceHash="00a84204340a1db4" />
+		<entry key="EdVisualizer.SelectedOnlyTip"
+		       text="본 · AI 디버그 그림을 고른 오브젝트에만 그립니다. 끄면 모든 오브젝트를 그립니다"
+		       sourceHash="8986ed612827038b" />
 		<entry key="EdVisualizer.SelectionBoundsLabel" text="선택" sourceHash="98449f19fa9b0ceb" />
 		<entry key="EdVisualizer.SelectionBoundsTip"
 		       text="고른 오브젝트의 경계 상자를 강조색 선으로 표시합니다"
 		       sourceHash="50b341d0f448f633" />
+		<entry key="EdVisualizer.SkeletonLabel" text="본" sourceHash="0da6d11908db12b4" />
+		<entry key="EdVisualizer.SkeletonTip"
+		       text="스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다"
+		       sourceHash="b428e64bcf1e9526" />
 		<entry key="EdVisualizer.TerrainBrushLabel" text="지형" sourceHash="6a63c902245f5e0e" />
 		<entry key="EdVisualizer.TerrainBrushTip"
 		       text="지형 도구: 지형 위를 끌어 깎거나 레이어를 칠합니다(브러시 설정 창, Ctrl+Z 는 한 번의 끌기를 되돌린다)"

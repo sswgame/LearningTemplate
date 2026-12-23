@@ -158,6 +158,10 @@
 		<entry key="EdPluginFormat.ThisFileCouldNot"
 		       text="이 파일을 열 수 없습니다: {statusText}"
 		       sourceHash="253bbce2905b4f9e" />
+		<entry key="EdPluginVisualizer.AIDebugLabel" text="AI" sourceHash="09085b07b5a0de5f" />
+		<entry key="EdPluginVisualizer.AIDebugTip"
+		       text="플레이 중 AI 감각 · 경로 · 판단 상태를 표시합니다"
+		       sourceHash="ababd70f260afeca" />
 		<entry key="EdPluginVisualizer.SplinesLabel" text="스플라인" sourceHash="c80e88bdeab5993d" />
 		<entry key="EdPluginVisualizer.SplinesTip"
 		       text="씬의 스플라인마다 곡선 - 고른 스플라인은 조절점 손잡이를 끈다(Shapes)"

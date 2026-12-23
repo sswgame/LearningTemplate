@@ -5110,6 +5110,17 @@
 				<item>Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdVisualizer.SelectedOnlyLabel" source="Selected">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdVisualizer.SelectedOnlyTip"
+		       source="Skeleton and AI debug drawing covers only the selected objects; off draws every object">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdVisualizer.SelectionBoundsLabel" source="Sel">
 			<origins>
 				<item>Source/Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.cpp</item>
@@ -5119,6 +5130,16 @@
 		       source="Shows the bounding box of the selected objects in accent-colored lines">
 			<origins>
 				<item>Source/Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdVisualizer.SkeletonLabel" source="Bones">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdVisualizer.SkeletonTip" source="Shows the bones and sockets of skeletal units in their current pose">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.TerrainBrushLabel" source="Terrain">

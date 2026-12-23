@@ -40,6 +40,11 @@ namespace sw::editor
     {
         uint32 _physicsSegmentCount{ 0 };
         uint32 _navMeshSegmentCount{ 0 };
+        uint32 _boneSegmentCount{ 0 };
+        uint32 _socketSegmentCount{ 0 };
+        uint32 _aiSenseSegmentCount{ 0 };
+        uint32 _aiPathSegmentCount{ 0 };
+        uint32 _aiStateTextCount{ 0 };
     };
 } // namespace sw::editor
 
@@ -89,6 +94,10 @@ namespace sw::editor
         GameObjectManager* _pObjectManager{ nullptr };
         /** @brief 변환 기즈모를 끌고 있으면 true 입니다. 모양 손잡이는 이때 끌기를 시작하지 않는다. */
         bool _bGizmoDragging{ false };
+        /** @brief "선택만" 토글(`kSelectedOnlyID`)이 켜져 있습니다. 모으기 직전에 `gatherAll` 이 채우고 골격 · AI 디버그 그림이 읽습니다(`isDebugTarget`). */
+        bool _bSelectedOnly{ false };
+        /** @brief "선택만" 토글의 시각화 id 입니다. 그리는 것 없이 토글만 있는 등록 줄입니다. */
+        static constexpr const utf8* kSelectedOnlyID = "debug_selected_only";
         /** @brief 카메라가 보는 차원입니다. 직교 카메라가 월드 Z 축을 보면 `Flat2D` 입니다(`SceneViewQuery::computeDimension`). */
         ViewDimension _cameraDimension{ ViewDimension::Scene3D };
         /** @brief 이 뷰포트가 든 시각화 통계입니다. 그린 양을 적는 시각화가 쓰며, 인자를 만드는 뷰포트가 항상 채웁니다(없는 경우가 없으니 널 검사를 하지 않는다). */

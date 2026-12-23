@@ -5,6 +5,7 @@
 		<entry source="(input)" text="(입력)" />
 		<entry source="(none)" text="(없음)" />
 		<entry source="(output)" text="(출력)" />
+		<entry source="AI" text="AI" />
 		<entry source="Abilities" text="어빌리티" />
 		<entry source="Ability sets" text="어빌리티 세트" />
 		<entry source="Active" text="실행 중" />
@@ -107,6 +108,8 @@
 		<entry source="Select an object with an AbilitySystemComponent, or pick one above."
 		       text="AbilitySystemComponent 가 있는 오브젝트를 선택하거나 위에서 고르세요." />
 		<entry source="Select the parent node first" text="먼저 부모 노드를 고르세요" />
+		<entry source="Shows AI senses, paths and decision states while playing"
+		       text="플레이 중 AI 감각 · 경로 · 판단 상태를 표시합니다" />
 		<entry source="Source" text="출처" />
 		<entry source="Splines" text="스플라인" />
 		<entry source="Stacks" text="스택" />

@@ -49,6 +49,8 @@ namespace sw
         void reportNoise( float32 radius );
         /** @brief 소리를 거둡니다. */
         void clearNoise() { reportNoise( 0.0f ); }
+        /** @brief 지금 내는 소리의 반경(m)입니다. 0 이면 조용합니다. */
+        float32 getNoiseRadius() const { return _noiseRadius; }
 
         /** @brief 팀 @p team 의 @p kind 층입니다. 범위 밖 팀은 단언으로 멈춥니다. */
         static const SpatialGridLayerDesc& getLayer( uint8 team, AIStimulusKind kind );

@@ -5,9 +5,13 @@
 #include "Core/Math/AABB.h"
 
 #include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 namespace sw::editor
 {
@@ -83,8 +87,11 @@ namespace sw::editor
         clear();
         using Registry = NamedEntryRegistry<EditorVisualizerRegistration>;
         // 편집기를 켜지 않은 실행(헤드리스 테스트)에는 상태 저장소가 없다 — 그때는 줄별 구간 없이 모은다.
-        EditorRegistrationScopes<EditorVisualizerRegistration>* pScopes = findEditorState<EditorRegistrationScopes<EditorVisualizerRegistration>>();
-        const uint32                                            count   = Registry::getCount();
+        EditorRegistrationScopes<EditorVisualizerRegistration>* pScopes       = findEditorState<EditorRegistrationScopes<EditorVisualizerRegistration>>();
+        const uint32                                            count         = Registry::getCount();
+        EditorViewportVisualizerArgs                            gatherArgs    = args;
+        const EditorVisualizerRegistration*                     pSelectedOnly = Registry::find( EditorViewportVisualizerArgs::kSelectedOnlyID );
+        gatherArgs._bSelectedOnly                                             = pSelectedOnly != nullptr && toggles.isOn( *pSelectedOnly );
         for ( uint32 index = 0; index < count; ++index )
         {
             const EditorVisualizerRegistration& registration = Registry::getAt( index );
@@ -92,11 +99,21 @@ namespace sw::editor
                 continue;
             if ( pScopes == nullptr )
             {
-                registration._pGather( args, *this );
+                registration._pGather( gatherArgs, *this );
                 continue;
             }
             const ScopedFrameProfile scope{ pScopes->getOrCreate( "GT.Editor.sceneView.gather.", index ) };
-            registration._pGather( args, *this );
+            registration._pGather( gatherArgs, *this );
         }
+    }
+
+    bool EditorVisualizerDrawList::isDebugTarget( const EditorViewportVisualizerArgs& args, const GameObject& object, const GameObject* pLogicOwner )
+    {
+        if ( object.isActiveInHierarchy() == false || object.isRenderHidden() )
+            return false;
+        if ( args._bSelectedOnly == false )
+            return true;
+        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        return selection.hasObject( &object ) || selection.hasObject( pLogicOwner );
     }
 } // namespace sw::editor
