@@ -34,6 +34,11 @@ namespace sw
     class IZoneModuleProcessor;
     enum class GameplayAuthority : uint8; // 판정 자리(`GameplayAuthority.h`) — 처리기가 고른다
 
+    namespace shadermath
+    {
+        struct VFXForceField; // `vfx/vfx_module_math.hlsli` — CPU · GPU 가 함께 읽는 힘장
+    } // namespace shadermath
+
     /** @brief 처리기가 대상 · 모듈 하나마다 드는 작은 기억입니다(주기 · 조건 전환 · 지연). */
     struct ZoneModuleMemory
     {
@@ -125,6 +130,13 @@ namespace sw
         }
         /** @brief 대상이 나갔습니다(입력이 끝나도 남은 대상마다 불린다). */
         virtual void onExit( ZoneEventContext& /*context*/ ) const {}
+        /**
+         * @brief 볼륨이 거는 힘을 대상 없이 읽어 이펙트 · 천이 볼 힘장으로 @p outListField 에 더합니다. @p volume 은 자리 · 크기 · 모양만 채운 틀입니다.
+         * @details 대상 속성 · 태그를 읽는 식은 값이 없어 칸의 기본값이 됩니다(바디는 지역이 대상마다 직접 주므로 영향이 없다).
+         */
+        virtual void appendForceField( const ZoneCompiledModule& /*module*/, const shadermath::VFXForceField& /*volume*/, vector<shadermath::VFXForceField>& /*outListField*/ ) const
+        {
+        }
     };
 
     /** @brief 종류 이름 → 처리기 표입니다. */

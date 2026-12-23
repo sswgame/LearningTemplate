@@ -8,6 +8,7 @@ namespace sw
         : _clock{ std::move( pDef ), spawnScale }
         , _userValues{}
         , _emitterToSimulation{}
+        , _environment{}
         , _seed{ seed }
         , _pRunToken{ make_shared<VFXGPURunToken>() }
         , _stepCount{ 0 }
@@ -58,6 +59,7 @@ namespace sw
         request._spawnScale          = _clock.getSpawnScale();
         request._userValues          = _userValues;
         request._emitterToSimulation = _emitterToSimulation;
+        request._environment         = _environment;
         return request;
     }
 } // namespace sw

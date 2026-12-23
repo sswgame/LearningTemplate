@@ -14,7 +14,9 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
@@ -228,6 +230,9 @@ namespace sw
             command._pendingMoveScale       = 1.0f;
             command._pendingRootMotion      = float3{};
         } );
+        // 바람 · 방사형 충격(지역 필드는 `applyPhysicsField` 로 이미 받았다).
+        if ( const GameObjectManager* const pManager = findManager() )
+            field.combine( pManager->getSubsystem<ForceFieldSubsystem>().computeBodySample( getWorldPosition() ) );
         _frameField         = field;
         _frameClimbVelocity = climbVelocity;
         _bFrameClimb        = bClimb ? SW_TRUE : SW_FALSE;

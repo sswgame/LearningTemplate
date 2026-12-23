@@ -45,6 +45,9 @@ namespace sw
         , _listOrderScratch{}
         , _userValues{}
         , _emitterToSimulation{}
+        , _environment{}
+        , _simulationToWorld{}
+        , _worldToSimulation{}
         , _bWarnedPoolFull{ SW_FALSE }
     {
         SW_ASSERT( getDef()._maxParticles >= 1 );
@@ -145,6 +148,8 @@ namespace sw
             particle._velocity += def._gravity * stepSeconds;
             particle._velocity += def._force.computeTurbulence( particle._position ) * stepSeconds;
             particle._velocity = particle._velocity * def._force.computeDragFactor( stepSeconds );
+            if ( def._force.needsEnvironment() )
+                applyForceEnvironment( particle, stepSeconds );
             particle._position += particle._velocity * stepSeconds;
             particle._age += stepSeconds;
             const bool bSurvivesCollision = pActiveCollision == nullptr || resolveCollision( particle, from, *pActiveCollision );
@@ -159,6 +164,23 @@ namespace sw
             }
             ++particleIndex;
         }
+    }
+
+    void VFXCPUSimulation::applyForceEnvironment( Particle& particle, float32 stepSeconds ) const
+    {
+        const VFXForceDef& force = getDef()._force;
+        // GPU 와 같이, 받을 것이 없으면 행렬 왕복도 하지 않는다.
+        if ( force._windResponse <= 0.0f && _environment._listField.empty() )
+            return;
+        const float3 position = float3::transform( particle._position, _simulationToWorld );
+        const float3 gravity  = float3::transformVector( getDef()._gravity, _simulationToWorld );
+        float3       velocity = float3::transformVector( particle._velocity, _simulationToWorld );
+        velocity              = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
+        for ( const shadermath::VFXForceField& field : _environment._listField )
+        {
+            velocity = shadermath::VFXModuleMath::applyField( field, position, velocity, gravity, force._fieldScale, stepSeconds );
+        }
+        particle._velocity = float3::transformVector( velocity, _worldToSimulation );
     }
 
     bool VFXCPUSimulation::resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const

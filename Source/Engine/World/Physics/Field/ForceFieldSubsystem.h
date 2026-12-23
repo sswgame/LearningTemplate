@@ -1,0 +1,99 @@
+/**
+ * @file ForceFieldSubsystem.h
+ * @brief 씬 하나의 힘장 원천 목록입니다. 지역 물리 필드 · 방사형 충격 · 전역 바람을 이펙트 · 천 · 바디가 여기서 읽습니다(언리얼 `RadialForceComponent` · Niagara 힘 모듈이 읽는 필드 자리).
+ * @details 원천은 두 갈래다.
+ *          - 지역 필드(`publishFieldList`): 지역 볼륨이 프레임마다 게시한다. 바디 · 캐릭터는 지역이 직접 `applyPhysicsField` 로 주므로 여기서 다시 읽지 않는다(이펙트 · 천만 읽는다).
+ *          - 방사형 충격(`addRadialImpulse`): 짧은 시간(`kImpulseDuration`) 동안의 바깥(음수면 안쪽) 가속이다. 이펙트 · 천 · 바디 · 캐릭터가 모두 읽는다.
+ *          바람은 켜진 `WindComponent` 하나를 프레임마다 한 번 읽어 둔다. 바디를 미는 세기(`WindSettings::_bodyPush`)가 0 이면 바디에는 아무것도 주지 않는다.
+ *          게시 · 읽기는 병렬 틱에서 불러도 된다(잠금 하나).
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/SpinLock.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
+
+#include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
+#include "Engine/World/Physics/Wind/WindComponent.h"
+
+#include "vfx/vfx_module_math.hlsli"
+
+namespace sw
+{
+    class GameObjectManager;
+    struct PhysicsFieldSample;
+
+    /** @class ForceFieldSubsystem @brief 파일 머리말 참고. */
+    class SW_API ForceFieldSubsystem final : public ISceneSubsystem
+    {
+    public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 지역 필드는 프레임마다 다시 게시되고 충격은 0.1 초라 키에 싣지 않는다.
+        /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
+        static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
+        SW_SUBSYSTEM_NAME( "ForceFieldSubsystem" );
+
+        static constexpr Duration kImpulseDuration = Duration::fromMilliseconds( 100 ); ///< 방사형 충격이 힘을 주는 시간 — 속도 변화를 이 시간에 나눠 준다
+
+        explicit ForceFieldSubsystem( GameObjectManager& manager );
+        ~ForceFieldSubsystem() override = default;
+
+        ForceFieldSubsystem( const ForceFieldSubsystem& )            = delete;
+        ForceFieldSubsystem& operator=( const ForceFieldSubsystem& ) = delete;
+
+        /** @brief 바람을 다시 읽고 시간이 다한 충격을 지웁니다. */
+        void update( GameSeconds deltaTime ) override;
+        void onSceneCleared() override;
+        void onWorldOriginShifted( const float3& delta ) override;
+
+        /** @brief 게시자 @p ownerID 의 지역 필드를 @p listField 로 바꿉니다. 비우면 지웁니다. */
+        void publishFieldList( uint64 ownerID, const vector<shadermath::VFXForceField>& listField );
+        /** @brief 게시자 @p ownerID 의 지역 필드를 지웁니다. */
+        void removeFieldList( uint64 ownerID ) { publishFieldList( ownerID, {} ); }
+        /** @brief @p center 반지름 @p radius 안에 바깥쪽 속도 @p speed(m/s, 음수면 흡인)를 줍니다. 가장자리로 갈수록 직선으로 줄어듭니다. 반지름 · 속도가 0 이면 아무것도 하지 않습니다. */
+        void addRadialImpulse( const float3& center, float32 radius, float32 speed );
+
+        /** @brief @p position 에 가까운 원천(충격 먼저, 그다음 지역 필드)을 `SW_VFX_MAX_FORCE_FIELD` 개까지 담습니다. */
+        void collectFieldList( const float3& position, vector<shadermath::VFXForceField>& outListField ) const;
+        /**
+         * @brief @p position 의 공기 속도 @p airVelocity 에 힘장을 더한 값입니다(천 — 속도로만 힘을 받는 쪽).
+         * @details 지역 필드는 1 초 동안의 속도 변화를, 충격은 `addRadialImpulse` 의 속도를 그대로 더합니다.
+         */
+        float3 computeAirVelocity( const float3& position, const float3& airVelocity ) const;
+        /** @brief 지금 바람의 @p position 속도(m/s)입니다. 바람 컴포넌트가 없으면 0 입니다. */
+        float3 computeWindVelocity( const float3& position ) const;
+        /** @brief 바디 · 캐릭터가 @p position 에서 받을 바람 · 충격 표본입니다(지역 필드는 뺀다). 없으면 중립입니다. */
+        PhysicsFieldSample computeBodySample( const float3& position ) const;
+
+        /** @brief 지금 게시된 지역 필드 수입니다(감시 값 · 테스트). */
+        uint32 getFieldCount() const;
+        /** @brief 지금 살아 있는 충격 수입니다. */
+        uint32 getImpulseCount() const;
+
+    private:
+        /** @brief 게시자 하나의 지역 필드 하나입니다. */
+        struct PublishedField
+        {
+            uint64                    _ownerID;
+            shadermath::VFXForceField _field;
+        };
+        /** @brief 살아 있는 충격 하나입니다. */
+        struct Impulse
+        {
+            shadermath::VFXForceField _field;
+            float32                   _remaining; ///< 남은 게임 초
+        };
+
+        float3 computeWindVelocityLocked( const float3& position ) const;
+
+    private:
+        GameObjectManager*     _pManager;
+        mutable SpinLock       _lock; ///< 아래 칸 모두
+        vector<PublishedField> _listField;
+        vector<Impulse>        _listImpulse;
+        WindSettings           _wind;
+        float32                _windTime; ///< 돌풍 위상의 시간(게임 초)
+        uint8                  _bHasWind : 1;
+        uint8                  _reserved : 7;
+    };
+} // namespace sw

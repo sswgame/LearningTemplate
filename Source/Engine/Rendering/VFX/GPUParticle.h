@@ -5,11 +5,13 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "binding/binding_slots.hlsli"
+#include "vfx/vfx_module_math.hlsli"
 #include "vfx/vfx_simulate.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -97,6 +99,16 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct VFXForceEnvironment
+     * @brief 방출기가 이번 프레임에 읽은 씬의 바람 · 힘장(월드)입니다. `VFXForceDef` 의 배율이 0 인 방출기는 비어 있다. CPU · GPU 시뮬레이션이 `VFXModuleMath` 한 식으로 먹인다.
+     */
+    struct VFXForceEnvironment
+    {
+        vector<shadermath::VFXForceField> _listField{};    ///< `SW_VFX_MAX_FORCE_FIELD` 개까지
+        float3                            _windVelocity{}; ///< 방출기 자리의 바람 속도(m/s)
+    };
+
+    /**
      * @struct VFXGPURunToken
      * @brief GPU 방출기 재생 한 번의 정체성입니다(칸이 없다 — 주소가 정체성이다). 방출기가 재생마다 새로 만들고 요청에 실어 보낸다.
      * @details 렌더 스레드(`VFXGPUSimulation`)는 이 주소를 GPU 상태 열쇠로 쓰고 상태가 사는 동안 토큰을 들어, 주소가 다른 재생에 다시 쓰이지 않는다.
@@ -121,5 +133,6 @@ namespace sw
         float32                          _spawnScale{ 0.0f };    ///< 게임 스레드 시계의 생성 배율(`VFXEmitterClock::getSpawnScale`) — 렌더 스레드 시계가 같은 일정을 얻는다
         VFXEmitterUserValues             _userValues{};          ///< 이번 프레임의 사용자 값(렌더 출력에 곱한다)
         float4x4                         _emitterToSimulation{}; ///< 새 입자의 위치 · 속도를 시뮬레이션 공간으로 옮기는 행렬(`VFXCPUSimulation::setEmitterTransform` 과 같은 값 — 로컬 공간은 단위)
+        VFXForceEnvironment              _environment{};         ///< 이번 프레임의 바람 · 힘장(밀린 단계에도 같은 값)
     };
 } // namespace sw

@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
+#include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -25,6 +26,7 @@ namespace sw
         , _listCandidate{}
         , _listQueryKey{}
         , _worldOrigin{}
+        , _sightScale{ 1.0f }
     {
     }
 
@@ -37,8 +39,11 @@ namespace sw
         {
             target._lastKnownPosition = target._lastKnownPosition + moved;
         }
-        _worldOrigin        = origin;
-        const float32 range = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
+        _worldOrigin = origin;
+        // 모래폭풍 같은 날씨는 안개에 시야 배율을 싣는다(`WeatherSceneTarget::SightRange`). 안개가 없는 씬은 1 이다.
+        const FogComponent* pFog = manager.getComponentRegistry().findUniqueActive<FogComponent>();
+        _sightScale              = pFog != nullptr ? pFog->getSightScale() : 1.0f;
+        const float32 range      = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
         AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
         sense( eyePosition, forward, _listCandidate, pGrid, deltaTime );
     }
@@ -47,7 +52,7 @@ namespace sw
     {
         const float3  toTarget = float3{ target._x - eyePosition._x, 0.0f, target._z - eyePosition._z };
         const float32 distance = toTarget.getLength();
-        const float32 range    = bAlreadySeen ? MathUtil::max( _settings._sightRange, _settings._loseSightRange ) : _settings._sightRange;
+        const float32 range    = ( bAlreadySeen ? MathUtil::max( _settings._sightRange, _settings._loseSightRange ) : _settings._sightRange ) * _sightScale;
         if ( distance > range )
             return false;
         if ( distance > _settings._peripheralRange )

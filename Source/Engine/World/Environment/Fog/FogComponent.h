@@ -41,9 +41,12 @@ namespace sw
         void        setDensity( float32 density ) { _settings._density = density; }
         /** @brief 적은 밀도에 곱할 배율입니다(날씨 — 짙은 안개). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setDensityScale( float32 scale ) { _densityScale = scale > 0.0f ? scale : 0.0f; }
-        void setHeightFalloff( float32 heightFalloff ) { _settings._heightFalloff = heightFalloff; }
-        void setColor( const SRGBColor& color ) { _color = color; }
-        void setVolumetric( bool bVolumetric ) { _settings._bVolumetric = bVolumetric; }
+        /** @brief 이 안개 속에서 AI 시야 거리에 곱할 배율입니다(날씨 — 모래폭풍). 저장하지 않습니다. 0 ~ 1 로 자릅니다. */
+        void    setSightScale( float32 scale ) { _sightScale = scale < 0.0f ? 0.0f : ( scale > 1.0f ? 1.0f : scale ); }
+        float32 getSightScale() const { return _sightScale; }
+        void    setHeightFalloff( float32 heightFalloff ) { _settings._heightFalloff = heightFalloff; }
+        void    setColor( const SRGBColor& color ) { _color = color; }
+        void    setVolumetric( bool bVolumetric ) { _settings._bVolumetric = bVolumetric; }
 
         /**
          * @brief @p manager 의 안개를 @p outSettings 에 구합니다. @p viewPosition(주 시점의 눈)이 어떤 물의 물속이면 그 물의 안개가 컴포넌트의 값을 덮습니다.
@@ -62,5 +65,8 @@ namespace sw
 
         PROPERTY( Transient )
         float32 _densityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
+
+        PROPERTY( Transient )
+        float32 _sightScale; ///< 날씨가 정하는 AI 시야 배율
     };
 } // namespace sw

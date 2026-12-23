@@ -11,7 +11,9 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
@@ -203,6 +205,10 @@ namespace sw
             _frameField   = _pendingField; // 이번 게임 프레임의 필드 — 스텝이 없는 프레임이 끼어도 두 번 쌓이지 않는다
             _pendingField = PhysicsFieldSample{};
         }
+        // 바람 · 방사형 충격(지역 필드는 위 `applyPhysicsField` 로 이미 받았다).
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager != nullptr && getBodyType() == PhysicsBodyType::Dynamic )
+            _frameField.combine( pManager->getSubsystem<ForceFieldSubsystem>().computeBodySample( getWorldPosition() ) );
         // 필드 안의 동적 바디는 깨어 있어야 뜨고 흐른다.
         const bool bInField = getBodyType() == PhysicsBodyType::Dynamic && _frameField.hasEffect();
         _motion.applyPendingCommand( *pScene, bInField );

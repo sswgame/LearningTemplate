@@ -33,6 +33,8 @@ namespace sw
         void setUserValues( const VFXEmitterUserValues& values ) { _userValues = values; }
         /** @brief 앞으로 태어나는 입자를 시뮬레이션 공간으로 옮기는 행렬입니다(`VFXCPUSimulation::setEmitterTransform` 과 같은 뜻). 다음 요청부터 실립니다. */
         void setEmitterTransform( const float4x4& emitterToSimulation ) { _emitterToSimulation = emitterToSimulation; }
+        /** @brief 다음 요청부터 실을 바람 · 힘장(월드)입니다. */
+        void setForceEnvironment( VFXForceEnvironment environment ) { _environment = std::move( environment ); }
         /** @brief 처음부터 다시 시작합니다. 새 재생 토큰을 만들어 렌더 스레드가 GPU 상태를 새로 만든다. */
         void restart();
 
@@ -49,6 +51,7 @@ namespace sw
         VFXEmitterClock                  _clock;
         VFXEmitterUserValues             _userValues;
         float4x4                         _emitterToSimulation;
+        VFXForceEnvironment              _environment;
         uint64                           _seed;
         shared_ptr<const VFXGPURunToken> _pRunToken; ///< 이 재생의 정체성(`restart` 가 새로 만든다)
         uint64                           _stepCount;

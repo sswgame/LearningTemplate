@@ -2,6 +2,7 @@
 
 #include "Core/String/Name/TagID.h"
 
+#include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -107,6 +108,26 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
     pTarget = perception.findTarget( nearID );
     SW_REQUIRE_NOT_NULL( pTarget ); // 기억은 남는다
     SW_EXPECT_TRUE( pTarget->_bSeen == SW_FALSE );
+}
+
+/** @brief [AIPerceptionTest] 안개의 시야 배율(날씨 — 모래폭풍)이 씬 판 감각의 시야 거리를 줄인다 */
+SW_TEST_CASE( AIPerceptionTest, FogSightScaleShortensSight )
+{
+    GameObjectManager          manager;
+    AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 5.0f, 0.0f, 0.0f } );
+    FogComponent*              pFog    = manager.createGameObject( hashed_string( "Fog" ) )->addComponent<FogComponent>();
+    SW_REQUIRE_NOT_NULL( pFog );
+    const uint64 id = pSource->getOwner().getObjectID();
+
+    pFog->setSightScale( 0.25f ); // 시야 12 m → 3 m
+    AIPerception inFog;
+    inFog.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
+    SW_EXPECT_NULL( inFog.findTarget( id ) );
+
+    pFog->setSightScale( 1.0f );
+    AIPerception inClearAir;
+    inClearAir.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
+    SW_EXPECT_NOT_NULL( inClearAir.findTarget( id ) );
 }
 
 /** @brief [AIPerceptionTest] 숨은 대상(`State.Hidden`)은 보이지 않고 소리는 들린다. 나오면 다시 보인다 */

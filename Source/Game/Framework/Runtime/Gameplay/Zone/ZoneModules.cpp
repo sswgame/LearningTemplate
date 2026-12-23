@@ -29,6 +29,8 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
+#include "vfx/vfx_module_math.hlsli"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -214,7 +216,73 @@ namespace sw
                     pBody->applyPhysicsField( field );
             }
 
+            void appendForceField( const ZoneCompiledModule& module, const shadermath::VFXForceField& volume, vector<shadermath::VFXForceField>& outListField ) const override
+            {
+                shadermath::VFXForceField field = volume;
+                switch ( module.getEnum<ZoneFieldDirection>( Direction ) )
+                {
+                    case ZoneFieldDirection::Uniform:
+                    {
+                        const float3  axis   = module.getVector( Axis );
+                        const float32 length = axis.getLength();
+                        field._direction     = SW_VFX_FIELD_DIRECTION_UNIFORM;
+                        field._axis          = length > 0.0f ? axis * ( 1.0f / length ) : float3{};
+                        break;
+                    }
+                    case ZoneFieldDirection::ToCenter:
+                    {
+                        field._direction = SW_VFX_FIELD_DIRECTION_TO_CENTER;
+                        break;
+                    }
+                    case ZoneFieldDirection::Swirl:
+                    {
+                        field._direction = SW_VFX_FIELD_DIRECTION_SWIRL;
+                        break;
+                    }
+                    case ZoneFieldDirection::Flow:
+                    {
+                        return; // shortcut: 흐름 선(강)은 점마다 방향이 달라 힘장 하나로 못 싣는다, 강물을 타는 이펙트가 필요하면 선분마다 상자 힘장으로
+                    }
+                }
+
+                // 세기 식은 깊이 0 · 0.5 · 1 에서 읽어 표본으로 싣는다. 조건이 거짓인 깊이는 0 이다.
+                float32 arrStrength[kFieldSampleCount]{};
+                float32 arrFlow[kFieldSampleCount]{};
+                field._gravityScale = 1.0f;
+                field._drag         = 0.0f;
+                for ( uint32 i = 0; i < kFieldSampleCount; ++i )
+                {
+                    ZoneSample sample{};
+                    sample._position         = volume._center;
+                    sample._center           = volume._center;
+                    sample._zoneDepth01      = static_cast<float32>( i ) / static_cast<float32>( kFieldSampleCount - 1 );
+                    sample._distanceToCenter = ( 1.0f - sample._zoneDepth01 ) * volume._halfExtents._x;
+                    sample._immersion        = 1.0f;
+                    sample._contactNormalUp  = 1.0f;
+                    GameplayContext context{};
+                    context.set<ZoneSampleSlot>( &sample );
+                    if ( module._condition.evaluate( context ) == false )
+                        continue;
+                    arrStrength[i] = module.evaluateNumber( Strength, context );
+                    arrFlow[i]     = module.evaluateNumber( FlowSpeed, context );
+                    if ( i == kFieldSampleCount / 2 )
+                    {
+                        field._gravityScale = module.evaluateNumber( GravityScale, context );
+                        field._drag         = MathUtil::max( 0.0f, module.evaluateNumber( Drag, context ) );
+                    }
+                }
+                field._strength = float3{ arrStrength[0], arrStrength[1], arrStrength[2] };
+                field._flow     = float3{ arrFlow[0], arrFlow[1], arrFlow[2] };
+
+                const bool bPushes        = arrStrength[0] != 0.0f || arrStrength[1] != 0.0f || arrStrength[2] != 0.0f;
+                const bool bChangesMotion = field._drag > 0.0f || field._gravityScale != 1.0f;
+                if ( bPushes || bChangesMotion )
+                    outListField.push_back( field );
+            }
+
         private:
+            static constexpr uint32 kFieldSampleCount = 3; ///< 힘장 표본의 깊이 수(`VFXForceField::_strength` 의 x · y · z)
+
             /** @brief `collectParamInfo` 표의 칸 번호입니다(`ZoneCompiledModule::getParam`). */
             ENUM()
             enum Slot : uint32
