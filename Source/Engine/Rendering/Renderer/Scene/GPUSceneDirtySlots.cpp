@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include <limits>
+
 namespace sw
 {
     void GPUSceneDirtySlots::resize( uint32 slotCount )

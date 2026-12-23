@@ -403,7 +403,7 @@ namespace sw
                 for ( const GPUInstanceDirtyRange& range : _snapshot._listDirtyOrderRange )
                 {
                     const uint32 offset = range._start * static_cast<uint32>( sizeof( uint32 ) );
-                    RHIBufferCopyRegion::append( _listScratchCopyRegion, RHIBufferCopyRegion{ offset, offset, range._count * static_cast<uint32>( sizeof( uint32 ) ) } );
+                    RHIStructuredBuffer::appendDirtyRegion( _listScratchCopyRegion, RHIBufferCopyRegion{ offset, offset, range._count * static_cast<uint32>( sizeof( uint32 ) ) } );
                 }
             }
             {
@@ -545,7 +545,9 @@ namespace sw
                                                 uint64 generationBefore )
     {
         // 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다. 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다.
-        if ( buffer._generation != generationBefore )
+        // 바뀐 칸만으로 전체 문턱을 넘으면 구간을 만들지(정렬하지) 않고 전체를 올린다.
+        const uint64 dirtyBytes = static_cast<uint64>( dirty.getCount() ) * stride;
+        if ( buffer._generation != generationBefore || RHIStructuredBuffer::isFullUploadBytes( dirtyBytes, static_cast<uint64>( count ) * stride ) )
             dirty.markFullUpload();
         RHISubmitResult result = RHISubmitResult::Accepted;
         static_assert( RHIStructuredBuffer::kDirtyMergeGapBytes >= sizeof( GPUInstance ), "한 칸 걸러 바뀐 인스턴스가 한 조각으로 붙어야 한다" );
@@ -558,7 +560,7 @@ namespace sw
             _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
             for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
             {
-                RHIBufferCopyRegion::append( _listScratchCopyRegion, RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
+                RHIStructuredBuffer::appendDirtyRegion( _listScratchCopyRegion, RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
             }
             result = buffer.uploadDirtyRegions( phase, pData, count * stride, _listScratchCopyRegion );
         }
@@ -1108,7 +1110,7 @@ namespace sw
                 Memory::copy( pMirror, _listMaterialScratch.data(), stride );
                 ++uploadedCount;
                 const uint32 offset = element * stride;
-                RHIBufferCopyRegion::append( _listMaterialRegionScratch, RHIBufferCopyRegion{ offset, offset, stride } ); // 이웃한 원소는 한 조각으로 붙는다
+                RHIStructuredBuffer::appendDirtyRegion( _listMaterialRegionScratch, RHIBufferCopyRegion{ offset, offset, stride } ); // 가까운 원소는 한 조각으로 붙는다
             }
             SW_PROFILE_COUNT( "RT.GPUScene.materialElementsUploaded", uploadedCount );
             // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.

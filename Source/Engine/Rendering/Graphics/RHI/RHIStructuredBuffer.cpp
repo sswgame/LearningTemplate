@@ -131,42 +131,60 @@ namespace sw
     {
         if ( inoutListRegion.empty() )
             return;
+        bool   bAllMirrored = true;
+        uint64 dirtyBytes   = 0;
+        for ( const RHIBufferCopyRegion& region : inoutListRegion )
+        {
+            bAllMirrored = bAllMirrored && region._sourceOffset == region._destinationOffset;
+            dirtyBytes += region._sizeBytes;
+        }
+        // 바뀐 바이트만으로 전체 문턱을 넘으면 정렬 · 합침 없이 전체 한 조각이다.
+        const RHIBufferCopyRegion wholeBuffer{ 0, 0, byteSize };
+        if ( bAllMirrored && isFullUploadBytes( dirtyBytes, byteSize ) )
+        {
+            inoutListRegion.clear();
+            inoutListRegion.push_back( wholeBuffer );
+            return;
+        }
         VectorUtil::sort( inoutListRegion, []( const RHIBufferCopyRegion& lhs, const RHIBufferCopyRegion& rhs )
         { return lhs._destinationOffset < rhs._destinationOffset; } );
-        // 사이 바이트는 사본에서 그대로 읽어야 맞으므로, 원본 · 목적 오프셋이 같은 조각끼리만 붙인다(임시 배열에 모은 원본의 사이 내용은 다른 자리의 것이다).
-        bool bAllMirrored = true;
         // 조각이 상한을 넘으면 간격을 넓혀 다시 붙인다. 간격이 버퍼 크기에 닿으면 더 붙일 것이 없다.
         for ( uint64 gapBytes = kDirtyMergeGapBytes;; gapBytes *= 2 )
         {
             size_t writeCount = 0;
             for ( size_t readIndex = 0; readIndex < inoutListRegion.size(); ++readIndex )
             {
-                const RHIBufferCopyRegion region    = inoutListRegion[readIndex];
-                const bool                bMirrored = region._sourceOffset == region._destinationOffset;
-                bAllMirrored                        = bAllMirrored && bMirrored;
-                if ( writeCount > 0 && bMirrored )
-                {
-                    RHIBufferCopyRegion& last    = inoutListRegion[writeCount - 1];
-                    const uint32         lastEnd = last._destinationOffset + last._sizeBytes;
-                    if ( last._sourceOffset == last._destinationOffset && region._destinationOffset <= lastEnd + gapBytes )
-                    {
-                        last._sizeBytes = MathUtil::max( lastEnd, region._destinationOffset + region._sizeBytes ) - last._destinationOffset;
-                        continue;
-                    }
-                }
+                const RHIBufferCopyRegion region = inoutListRegion[readIndex];
+                if ( writeCount > 0 && mergeDirtyRegion( inoutListRegion[writeCount - 1], region, gapBytes ) )
+                    continue;
                 inoutListRegion[writeCount++] = region;
             }
             inoutListRegion.resize( writeCount );
             if ( writeCount <= kMaxUploadRegionCount || gapBytes >= byteSize )
                 break;
         }
-        const uint64 uploadedBytes = RHIBufferCopyRegion::sumBytes( inoutListRegion );
-        const bool   bWholeBuffer  = uploadedBytes >= byteSize - byteSize / kFullUploadFraction;
-        if ( bAllMirrored && bWholeBuffer )
+        if ( bAllMirrored && isFullUploadBytes( RHIBufferCopyRegion::sumBytes( inoutListRegion ), byteSize ) )
         {
             inoutListRegion.clear();
-            inoutListRegion.push_back( RHIBufferCopyRegion{ 0, 0, byteSize } );
+            inoutListRegion.push_back( wholeBuffer );
         }
+    }
+
+    bool RHIStructuredBuffer::mergeDirtyRegion( RHIBufferCopyRegion& inoutLast, const RHIBufferCopyRegion& region, uint64 gapBytes )
+    {
+        // 사이 바이트는 사본에서 그대로 읽어야 맞다. 임시 배열에 모은 원본(오프셋이 다르다)의 사이 내용은 다른 자리의 것이다.
+        const bool   bBothMirrored = inoutLast._sourceOffset == inoutLast._destinationOffset && region._sourceOffset == region._destinationOffset;
+        const uint32 lastEnd       = inoutLast._destinationOffset + inoutLast._sizeBytes;
+        if ( bBothMirrored == false || region._destinationOffset > lastEnd + gapBytes )
+            return false;
+        inoutLast._sizeBytes = MathUtil::max( lastEnd, region._destinationOffset + region._sizeBytes ) - inoutLast._destinationOffset;
+        return true;
+    }
+
+    void RHIStructuredBuffer::appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region )
+    {
+        if ( inoutListRegion.empty() || mergeDirtyRegion( inoutListRegion.back(), region, kDirtyMergeGapBytes ) == false )
+            inoutListRegion.push_back( region );
     }
 
     RHISubmitResult RHIStructuredBuffer::uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
@@ -190,9 +208,9 @@ namespace sw
         const uint8* const pPreviousByte = static_cast<const uint8*>( pPrevious );
         const uint8* const pCurrentByte  = static_cast<const uint8*>( pCurrent );
         const uint32       comparedCount = pPrevious != nullptr ? MathUtil::min( previousCount, currentCount ) : 0u;
-        // 바뀐 구간 하나를 더한다. 가까운 구간을 붙이는 것은 올릴 때(`coalesceDirtyRegions`)다.
+        // 바뀐 구간 하나를 더한다. 가까운 구간은 모을 때 붙인다.
         auto addRun = [&]( uint32 firstElement, uint32 endElement )
-        { RHIBufferCopyRegion::append( outListRegion, RHIBufferCopyRegion{ firstElement * stride, firstElement * stride, ( endElement - firstElement ) * stride } ); };
+        { appendDirtyRegion( outListRegion, RHIBufferCopyRegion{ firstElement * stride, firstElement * stride, ( endElement - firstElement ) * stride } ); };
         // 4 바이트 원소(차례 → 칸 목록)는 수십만 개라, 원소마다 모듈 경계의 Memory::compare 를 부르지 않고 제자리에서 비교한다.
         const bool bWordElement = stride == sizeof( uint32 );
         const auto isSame       = [=]( uint32 index )

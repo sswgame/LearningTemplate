@@ -92,6 +92,13 @@ namespace sw
         /// @brief 한 번의 갱신이 내는 조각 수의 목표 상한입니다. 넘으면 붙이는 간격을 두 배씩 넓힌다(원본 · 목적 오프셋이 다른 조각은 붙지 않아 넘을 수 있다).
         static constexpr uint32 kMaxUploadRegionCount = 256;
 
+        /** @brief 바뀐 바이트 @p dirtyBytes 가 전체 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 조각을 만들지 않고 전체를 올립니다. */
+        static bool isFullUploadBytes( uint64 dirtyBytes, uint64 byteSize ) { return dirtyBytes >= byteSize - byteSize / kFullUploadFraction; }
+        /** @brief 원본 · 목적 오프셋이 같은 두 조각 사이가 @p gapBytes 이하면 @p inoutLast 를 @p region 끝까지 늘리고 true 입니다. @p region 은 @p inoutLast 보다 앞서 시작하지 않는다. */
+        static bool mergeDirtyRegion( RHIBufferCopyRegion& inoutLast, const RHIBufferCopyRegion& region, uint64 gapBytes );
+        /** @brief 목적 오름차순으로 조각을 모을 때, 마지막 조각과 `kDirtyMergeGapBytes` 이하로 가까우면 붙입니다. 흩어진 대량 변경이 긴 목록이 되어 정렬되지 않게 만들 때 붙인다. */
+        static void appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region );
+
         /**
          * @brief 바뀐 조각을 올립니다. 가까운 조각 합침 · 전체 올림은 여기서 고른다(`coalesceDirtyRegions`). 결과는 `upload` 와 같다.
          * @param pMirror 버퍼 앞 @p byteSize 바이트의 최신 사본입니다. 사이 칸을 함께 올리므로 낡은 칸이 있으면 안 되고, 그 칸을 GPU 가 쓴다면 업로드 뒤 매 프레임 CPU 값과 무관하게 다시 써야 합니다.

@@ -729,6 +729,8 @@ namespace sw
         bool isRecordingFrameOnThisThread() const { return _frameThreadID.load( std::memory_order_relaxed ) == std::this_thread::get_id() && _pActiveFrameList != nullptr; }
         /** @brief 프레임을 냈다 — 프레임 스트림 복사가 읽은 스테이징은 지금 펜스 구간의 것이다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다. */
         void retireFrameCopies();
+        /** @brief 프레임 스트림에 업로드 슬롯 @p slotIndex 의 스테이징을 읽는 복사를 기록한다고 표시합니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다. */
+        void markFrameStreamCopy( uint32 slotIndex );
 
         /**
          * @brief 전송 전용 스테이징 링(`RHIDeviceDesc::_stagingRingBytes`)을 만듭니다. 용량이 0 이면 오류를 남기고 false 입니다(기본값으로 바꾸지 않는다).
