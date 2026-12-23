@@ -229,14 +229,6 @@ namespace sw
             context.addError( "world clock time is outside the day length of its rules" );
     }
 
-    namespace
-    {
-        struct WorldClockInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<WorldClock*>( pValuePointer )->discardEvents(); }
-        };
-    } // namespace
-
     // 시계를 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::WorldClock, WorldClock, &WorldClockInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::WorldClock, WorldClock, &sw::WorldClock::discardEvents );
 } // namespace sw

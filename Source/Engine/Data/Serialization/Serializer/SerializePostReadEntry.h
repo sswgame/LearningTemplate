@@ -46,13 +46,26 @@ namespace sw
 
     /** @brief `SW_SERIALIZE_POST_READ` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( SerializePostReadRegistrar, SerializePostReadEntry );
+
+    /** @brief @p Function 이 @p T 의 멤버 함수든 `void( void* )` 함수든 `SerializePostReadFunction` 하나로 부릅니다. */
+    template <typename T, auto Function>
+    struct SerializePostReadThunk
+    {
+        static void call( void* pValuePointer )
+        {
+            if constexpr ( std::is_member_function_pointer_v<decltype( Function )> )
+                ( static_cast<T*>( pValuePointer )->*Function )();
+            else
+                Function( pValuePointer );
+        }
+    };
 } // namespace sw
 
 /**
- * @brief 반사 구조체의 읽은 뒤 처리기 @p function(`SerializePostReadFunction`)을 등록합니다(그 형식의 .cpp, 파일 범위, `namespace sw` 안).
+ * @brief 반사 구조체의 읽은 뒤 처리기 @p function(그 형식의 인자 없는 멤버 함수 또는 `SerializePostReadFunction`)을 등록합니다(그 형식의 .cpp, 파일 범위, `namespace sw` 안).
  * @param Type 앞 `::` 없이 이름공간까지 적은 이름(`sw::TagContainer`)입니다. 그 글이 곧 찾는 FQN 이라, 줄여 적으면 `::Type` 이 풀리지 않아 컴파일되지 않는다.
  * @param id 정적 이름에 붙일 식별자입니다(`TagContainer`).
  */
 #define SW_SERIALIZE_POST_READ( Type, id, function )                                                                  \
     static_assert( std::is_class_v<::Type>, "SW_SERIALIZE_POST_READ needs the fully qualified type name (sw::Foo)" ); \
-    SW_STATIC_REGISTRATION( serializePostRead, ::sw::SerializePostReadEntry, ::sw::SerializePostReadRegistrar, id, #Type, function )
+    SW_STATIC_REGISTRATION( serializePostRead, ::sw::SerializePostReadEntry, ::sw::SerializePostReadRegistrar, id, #Type, &::sw::SerializePostReadThunk<::Type, function>::call )

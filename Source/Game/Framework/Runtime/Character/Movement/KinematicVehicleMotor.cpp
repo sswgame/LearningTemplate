@@ -24,8 +24,6 @@ namespace sw
         struct KinematicVehicleMotorInternal
         {
             static constexpr float32 kStopEpsilon = 0.05f; ///< 이보다 느리면 멈춘 것으로 본다(브레이크 → 후진 전환)
-
-            static void finishRead( void* pValuePointer ) { static_cast<KinematicVehicleMotor*>( pValuePointer )->finishStateRead(); }
         };
     } // namespace
 } // namespace sw
@@ -512,5 +510,5 @@ namespace sw
         _bJumpQueued  = SW_FALSE;
     }
 
-    SW_SERIALIZE_POST_READ( sw::KinematicVehicleMotor, KinematicVehicleMotor, &KinematicVehicleMotorInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::KinematicVehicleMotor, KinematicVehicleMotor, &sw::KinematicVehicleMotor::finishStateRead );
 } // namespace sw

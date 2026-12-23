@@ -43,8 +43,7 @@ namespace sw
 
     void ParallaxLayerComponent::onEndPlay()
     {
-        GameObject*     pOwner = getOwner();
-        SceneComponent* pRoot  = ( pOwner != nullptr ) ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pRoot = findOwnerScene();
         if ( pRoot != nullptr && _bHasOrigin == SW_TRUE )
             pRoot->setZeroOriginPosition( _origin );
         _bHasOrigin = SW_FALSE;
@@ -79,8 +78,7 @@ namespace sw
 
     SceneComponent* ParallaxLayerComponent::captureOrigin()
     {
-        GameObject*     pOwner = getOwner();
-        SceneComponent* pRoot  = ( pOwner != nullptr ) ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pRoot = findOwnerScene();
         if ( pRoot == nullptr || _bHasOrigin == SW_TRUE )
             return pRoot;
         _origin     = pRoot->getZeroOriginPosition();

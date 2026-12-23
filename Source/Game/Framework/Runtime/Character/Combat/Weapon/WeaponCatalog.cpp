@@ -54,9 +54,6 @@ namespace sw
                 const float32 phi      = random.nextRange( 0.0f, 2.0f * MathUtil::kPi );
                 return direction * cosTheta + axisA * ( sinTheta * MathUtil::cos( phi ) ) + axisB * ( sinTheta * MathUtil::sin( phi ) );
             }
-
-            /** @brief 상태를 읽은 뒤 처리기입니다(`SW_SERIALIZE_POST_READ`). 읽기 전에 쌓인 소리를 버린다. */
-            static void finishStateRead( void* pValuePointer ) { static_cast<WeaponState*>( pValuePointer )->discardQueuedSound(); }
         };
     } // namespace
 } // namespace sw
@@ -303,7 +300,7 @@ namespace sw
     }
 
     // 무기를 칸으로 든 형식의 상태 읽기도 되돌리기 전에 생긴 소리를 버리게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::WeaponState, WeaponState, &WeaponInternal::finishStateRead );
+    SW_SERIALIZE_POST_READ( sw::WeaponState, WeaponState, &sw::WeaponState::discardQueuedSound );
 
 } // namespace sw
 

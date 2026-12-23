@@ -292,16 +292,8 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        struct SpawnDirectorInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<SpawnDirector*>( pValuePointer )->discardEvents(); }
-        };
-    } // namespace
-
     // 감독을 칸으로 든 형식(`AIDirector` · 키트)의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::SpawnDirector, SpawnDirector, &SpawnDirectorInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::SpawnDirector, SpawnDirector, &sw::SpawnDirector::discardEvents );
 } // namespace sw
 
 namespace sw

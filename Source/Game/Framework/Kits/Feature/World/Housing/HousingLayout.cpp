@@ -108,17 +108,14 @@ namespace sw
     bool HousingLayout::claimLand( LandRegistry& land, const int2& origin )
     {
         releaseLand();
-        LandBinding                              binding;
         StringBuilder<constant::buffer::kMax128> landName;
         landName.appendFormat( "Housing.%#", _settings._plotID.c_str() );
-        binding.link( land, origin, hashed_string( landName.view() ) );
-        if ( binding.claimRect( 0, 0, _settings._sizeX - 1, _settings._sizeZ - 1, LandClaim::Walkable ) == false )
+        if ( _land.tryClaimAll( land, origin, hashed_string( landName.view() ), _settings._sizeX, _settings._sizeZ, LandClaim::Walkable ) == false )
         {
             SW_LOG_ERROR_ID( "HousingLayout.LandTaken", "Housing plot '%#': its %#x%# cells at land cell %#,%# are outside the land or used by another kit", _settings._plotID.c_str(), _settings._sizeX,
                              _settings._sizeZ, origin._x, origin._y );
             return false;
         }
-        _land = binding;
         return true;
     }
 

@@ -393,13 +393,5 @@ namespace sw
         _eventBuffer.clear();
     }
 
-    namespace
-    {
-        struct QuestLogInternal
-        {
-            static void finishRead( void* pValue ) { static_cast<QuestLog*>( pValue )->finishStateRead(); }
-        };
-    } // namespace
-
-    SW_SERIALIZE_POST_READ( sw::QuestLog, QuestLog, &QuestLogInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::QuestLog, QuestLog, &sw::QuestLog::finishStateRead );
 } // namespace sw

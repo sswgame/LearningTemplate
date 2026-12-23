@@ -200,14 +200,6 @@ namespace sw
         (void)_health.replaceSettings( rules ); // 실드 · 출혈 체력이 넘으면 오류를 남기고 설정을 둔다 — 그 체력의 읽기 검사가 거절한다
     }
 
-    namespace
-    {
-        struct AdventureVitalsInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<AdventureVitals*>( pValuePointer )->finishStateRead(); }
-        };
-    } // namespace
-
     // 몸을 칸으로 든 형식(판 진행 · 디렉터)의 상태 읽기도 체력 최대값을 다시 세우게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::AdventureVitals, AdventureVitals, &AdventureVitalsInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::AdventureVitals, AdventureVitals, &sw::AdventureVitals::finishStateRead );
 } // namespace sw

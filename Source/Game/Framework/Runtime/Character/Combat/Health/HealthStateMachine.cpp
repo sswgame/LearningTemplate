@@ -371,14 +371,6 @@ namespace sw
             context.addError( "health state is above its settings" );
     }
 
-    namespace
-    {
-        struct HealthStateMachineInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<HealthStateMachine*>( pValuePointer )->discardEvents(); }
-        };
-    } // namespace
-
     // 체력을 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다. 설정 · 피해 면역(개발 스위치)은 칸이 아니라 그대로 남는다.
-    SW_SERIALIZE_POST_READ( sw::HealthStateMachine, HealthStateMachine, &HealthStateMachineInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::HealthStateMachine, HealthStateMachine, &sw::HealthStateMachine::discardEvents );
 } // namespace sw

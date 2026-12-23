@@ -133,6 +133,20 @@ namespace sw
         {
             return isBound() == false || _pLand->claimRect( _owner, _origin._x + minX, _origin._y + minY, _origin._x + maxX, _origin._y + maxY, claim );
         }
+        /**
+         * @brief @p land 에 바인딩하면서 키트 격자 전체(@p width x @p depth)를 차지합니다.
+         * @return 그 위치에 남의 셀이 있으면 false 이고 이 바인딩은 바뀌지 않습니다(키트는 단독으로 동작한다).
+         */
+        [[nodiscard]] bool tryClaimAll( LandRegistry& land, const int2& origin, const hashed_string& ownerName, int32 width, int32 depth, LandClaim claim )
+        {
+            LandBinding binding;
+            binding.link( land, origin, ownerName );
+            const bool bHasCells = width > 0 && depth > 0;
+            if ( bHasCells && binding.claimRect( 0, 0, width - 1, depth - 1, claim ) == false )
+                return false;
+            *this = binding;
+            return true;
+        }
         void releaseRect( int32 minX, int32 minY, int32 maxX, int32 maxY ) const
         {
             if ( isBound() )

@@ -31,13 +31,11 @@ namespace sw
             static constexpr uint32 kSpawnSeedSalt = 0x5bd1e995u;
 
             static float32 identityWeight( float32 weight ) { return weight; }
-
-            static void finishRead( void* pValuePointer ) { static_cast<AIDirector*>( pValuePointer )->finishStateRead(); }
         };
     } // namespace
 
     // 감독을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 쌓인 알림을 버리게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::AIDirector, AIDirector, &AIDirectorInternal::finishRead );
+    SW_SERIALIZE_POST_READ( sw::AIDirector, AIDirector, &sw::AIDirector::finishStateRead );
 } // namespace sw
 
 namespace sw
