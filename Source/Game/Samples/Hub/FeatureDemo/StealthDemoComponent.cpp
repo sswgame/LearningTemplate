@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/HoldingCellComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
@@ -27,6 +28,13 @@ namespace sw
             {
                 GameObject* pCell = pManager != nullptr ? pManager->findGameObjectByName( cellName ) : nullptr;
                 return pCell != nullptr ? pCell->getComponent<HoldingCellComponent>() : nullptr;
+            }
+
+            static Inventory* findBag( GameObjectManager* pManager, const hashed_string& objectName )
+            {
+                GameObject*         pObject = pManager != nullptr ? pManager->findGameObjectByName( objectName ) : nullptr;
+                InventoryComponent* pBag    = pObject != nullptr ? pObject->getComponent<InventoryComponent>() : nullptr;
+                return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
             }
         };
     } // namespace
@@ -48,7 +56,7 @@ namespace sw
             return false;
         if ( _pLawCatalog->findRegion( _regionID ) == nullptr )
         {
-            SW_LOG( Error, "Stealth demo: 법 데이터에 지역 '{}' 이 없습니다", _regionID.view() );
+            SW_LOG_ERROR_ID( "StealthDemo.UnknownRegion", "Stealth demo: 법 데이터에 지역 '%#' 이 없습니다", _regionID.c_str() );
             return false;
         }
         _pLaw     = make_unique<LawState>( *_pLawCatalog );
@@ -91,20 +99,48 @@ namespace sw
         return bCommitted;
     }
 
-    bool StealthDemoComponent::surrender( const hashed_string& cellName )
+    bool StealthDemoComponent::surrender()
+    {
+        const uint64 playerID = findPlayerID();
+        if ( _pCustody == nullptr || playerID == 0 )
+            return false;
+        const bool bArrested = _pCustody->arrest( playerID, _regionID, *_pLaw ) != 0; // 현상금이 없으면 잡을 까닭이 없다
+        refreshRecord();
+        return bArrested;
+    }
+
+    bool StealthDemoComponent::imprison( const hashed_string& cellName )
     {
         GameObjectManager*    pManager = findMutableManager();
         GameObject*           pPlayer  = pManager != nullptr ? pManager->findGameObjectByName( _playerName ) : nullptr;
         HoldingCellComponent* pCell    = StealthDemoComponentInternal::findCell( pManager, cellName );
+        Inventory*            pBag     = StealthDemoComponentInternal::findBag( pManager, _playerName );
+        Inventory*            pLocker  = StealthDemoComponentInternal::findBag( pManager, cellName );
         const bool            bMissing = pPlayer == nullptr || pCell == nullptr;
-        if ( _pCustody == nullptr || bMissing )
+        const bool            bNoBag   = pBag == nullptr || pLocker == nullptr;
+        const bool            bBlocked = _pCustody == nullptr || bNoBag;
+        if ( bMissing || bBlocked )
             return false;
-        const uint64 playerID = pPlayer->getHandle().value();
-        if ( _pCustody->arrest( playerID, _regionID, *_pLaw ) == 0 )
-            return false; // 현상금이 없으면 잡을 까닭이 없다
-        const bool bJailed = _pCustody->imprison( playerID ) && pCell->confine( *pPlayer );
+        const bool bJailed = _pCustody->imprison( pPlayer->getHandle().value() ) && pCell->confine( *pPlayer );
+        if ( bJailed )
+            CustodyState::transferBelongings( *pBag, *pLocker );
+        _captiveCount = pCell->getCaptiveCount();
         refreshRecord();
         return bJailed;
+    }
+
+    bool StealthDemoComponent::confine( const hashed_string& objectName, const hashed_string& cellName )
+    {
+        GameObjectManager*    pManager = findMutableManager();
+        GameObject*           pCaptive = pManager != nullptr ? pManager->findGameObjectByName( objectName ) : nullptr;
+        HoldingCellComponent* pCell    = StealthDemoComponentInternal::findCell( pManager, cellName );
+        const bool            bMissing = pCaptive == nullptr || pCell == nullptr;
+        if ( _pCustody == nullptr || bMissing )
+            return false;
+        const uint64 captiveID = pCaptive->getHandle().value();
+        const bool   bHeld     = _pCustody->capture( captiveID, _regionID ) && _pCustody->imprison( captiveID ) && pCell->confine( *pCaptive );
+        _captiveCount          = pCell->getCaptiveCount();
+        return bHeld;
     }
 
     bool StealthDemoComponent::escape( const hashed_string& cellName )
@@ -125,7 +161,7 @@ namespace sw
             return;
         _pCustody->serveDays( playerID, days );
         if ( _pCustody->findStage( playerID ) == CustodyStage::Free )
-            openCell( cellName );
+            releaseFrom( cellName );
         refreshRecord();
     }
 
@@ -133,16 +169,29 @@ namespace sw
     {
         if ( _pCustody == nullptr || _pCustody->payBail( findPlayerID(), _wallet ) != CustodyBailResult::Ok )
             return false;
-        openCell( cellName );
+        releaseFrom( cellName );
         refreshRecord();
         return true;
+    }
+
+    void StealthDemoComponent::releaseFrom( const hashed_string& cellName )
+    {
+        GameObjectManager* pManager = findMutableManager();
+        Inventory*         pBag     = StealthDemoComponentInternal::findBag( pManager, _playerName );
+        Inventory*         pLocker  = StealthDemoComponentInternal::findBag( pManager, cellName );
+        const bool         bBoth    = pBag != nullptr && pLocker != nullptr;
+        if ( bBoth )
+            CustodyState::transferBelongings( *pLocker, *pBag );
+        openCell( cellName );
     }
 
     void StealthDemoComponent::openCell( const hashed_string& cellName )
     {
         HoldingCellComponent* pCell = StealthDemoComponentInternal::findCell( findMutableManager(), cellName );
-        if ( pCell != nullptr )
-            pCell->open();
+        if ( pCell == nullptr )
+            return;
+        pCell->open();
+        _captiveCount = pCell->getCaptiveCount();
     }
 
     void StealthDemoComponent::refreshRecord()

@@ -55,6 +55,8 @@ SW_TEST_CASE( AwarenessStateTest, NoiseAloneNeverAlerts )
     AwarenessInput          heard;
     heard._bHeard   = SW_TRUE;
     heard._position = float3{ 3.0f, 0.0f, 0.0f };
+    advance( state, settings, heard, 3 ); // 0.3 — 의심
+    SW_EXPECT_TRUE( state._stage == AwarenessStage::Suspicious );
     advance( state, settings, heard, 100 );
     SW_EXPECT_TRUE( state._stage == AwarenessStage::Searching );
 }

@@ -32,8 +32,8 @@ namespace sw
 
         PROPERTY( DisplayName = "Sight Gain Rate", Min = 0.0, Tooltip = "Suspicion per second for a fully lit target at point blank" )
         float32 _sightGainRate{ 1.5f };
-        PROPERTY( DisplayName = "Noise Gain", Min = 0.0, Max = 1.0, Tooltip = "Suspicion added by each frame of heard noise; noise alone never alerts" )
-        float32 _noiseGain{ 0.2f };
+        PROPERTY( DisplayName = "Noise Gain", Min = 0.0, Tooltip = "Suspicion added per second of heard noise; noise alone never alerts" )
+        float32 _noiseGain{ 1.0f };
         PROPERTY( DisplayName = "Decay Rate", Min = 0.0, Tooltip = "Suspicion lost per second while nothing is sensed" )
         float32 _decayRate{ 0.2f };
         PROPERTY( DisplayName = "Suspicious At", Min = 0.0, Max = 1.0 )

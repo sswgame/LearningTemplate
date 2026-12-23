@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -42,6 +43,8 @@ namespace sw
         explicit StealthObserverComponent( GameObject& owner );
         ~StealthObserverComponent() override = default;
 
+        void onBeginPlay() override;
+        void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
@@ -60,6 +63,10 @@ namespace sw
         /** @brief 같은 팀의 가까운 관찰자를 마지막 자리로 부릅니다. */
         void raiseAlarm( GameObjectManager& manager, const float3& eye ) const;
         void move( SceneComponent& scene, float32 deltaTime );
+        /** @brief 단계가 바뀌었으면 몸의 외곽선을 바꿉니다(의심 · 수색은 노랑, 발각은 빨강 — 잠입 상태 표시). */
+        void showStage();
+        /** @brief 같은 오브젝트의 상호작용(해킹 · 차단기)이 끝났습니다. */
+        void handleUsed( const GameObject& user );
 
     private:
         PROPERTY( Category = "Stealth", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
@@ -109,5 +116,8 @@ namespace sw
         AIPerception _perception;
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };
+        PROPERTY( Transient )
+        AwarenessStage _shownStage{ AwarenessStage::Unaware }; ///< 외곽선에 마지막으로 옮긴 단계
+        Subscription   _usedSubscription{};
     };
 } // namespace sw

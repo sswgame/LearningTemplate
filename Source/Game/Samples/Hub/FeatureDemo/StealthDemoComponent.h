@@ -39,8 +39,12 @@ namespace sw
 
         /** @brief 플레이어 자리에서 범죄를 저지릅니다. 씬의 목격자가 보면 신고합니다. */
         [[nodiscard]] bool commitCrime( const hashed_string& crimeID );
-        /** @brief 항복합니다. 현상금이 형기가 되고 감옥 @p cellName 에 갇힙니다. */
-        [[nodiscard]] bool surrender( const hashed_string& cellName );
+        /** @brief 항복합니다(체포). 현상금이 형기가 됩니다. 수감(`imprison`)까지는 압송 중입니다. */
+        [[nodiscard]] bool surrender();
+        /** @brief 체포된 플레이어를 감옥 @p cellName 에 가두고 소지품을 감옥 보관함으로 압수합니다. */
+        [[nodiscard]] bool imprison( const hashed_string& cellName );
+        /** @brief NPC · 몬스터 @p objectName 을 형기 없이 @p cellName 에 가둡니다. */
+        [[nodiscard]] bool confine( const hashed_string& objectName, const hashed_string& cellName );
         /** @brief 탈옥합니다. */
         [[nodiscard]] bool escape( const hashed_string& cellName );
         /** @brief 형기를 @p days 일 치릅니다. 다 치르면 풀려납니다. */
@@ -58,6 +62,8 @@ namespace sw
         uint64 findPlayerID() const;
         /** @brief 감옥 @p cellName 의 문을 엽니다. */
         void openCell( const hashed_string& cellName );
+        /** @brief 풀려난 플레이어에게 압수품을 돌려주고 문을 엽니다. */
+        void releaseFrom( const hashed_string& cellName );
         /** @brief 처지를 감시 칸에 적습니다. */
         void refreshRecord();
 
@@ -81,6 +87,8 @@ namespace sw
         hashed_string _custodyName{ "Free" };
         PROPERTY( RuntimeState )
         int32 _money{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _captiveCount{ 0 }; ///< 마지막으로 손댄 감옥에 갇힌 수
 
         BoundAssetRef<LawCatalog> _pLawCatalog;
         PROPERTY( Transient )

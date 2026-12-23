@@ -38,7 +38,7 @@ namespace sw
         else if ( input._bHeard != SW_FALSE )
         {
             // 소리만으로는 수색까지다
-            _suspicion = MathUtil::max( _suspicion, MathUtil::min( _suspicion + settings._noiseGain, settings._searchThreshold ) );
+            _suspicion = MathUtil::max( _suspicion, MathUtil::min( _suspicion + settings._noiseGain * deltaTime, settings._searchThreshold ) );
         }
 
         if ( bSeen && _suspicion >= 1.0f )

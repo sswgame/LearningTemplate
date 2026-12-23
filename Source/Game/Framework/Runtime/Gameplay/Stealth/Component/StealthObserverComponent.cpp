@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -14,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthBodyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthDisguiseComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -27,6 +29,8 @@ namespace sw
             static constexpr float32 kArrivalDistance  = 0.2f;     ///< 이 안이면 순찰 · 수색 지점에 닿았다
             static constexpr float32 kGoldenAngle      = 2.39996f; ///< 수색 지점을 마지막 자리 둘레에 고르게 흩는 각(라디안)
             static constexpr int32   kSearchPointCount = 6;
+            static constexpr float3  kCautionColor{ 1.0f, 0.8f, 0.1f }; ///< 의심 · 수색 외곽선
+            static constexpr float3  kAlertColor{ 1.0f, 0.15f, 0.1f };  ///< 발각 외곽선
 
             static float32 computeFlatDistance( const float3& from, const float3& to )
             {
@@ -51,6 +55,35 @@ namespace sw
     {
     }
 
+    void StealthObserverComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        _usedSubscription = InteractableComponent::listenCompleted<&StealthObserverComponent::handleUsed>( *this ); // 상호작용이 없으면 빈 구독이다
+    }
+
+    void StealthObserverComponent::onEndPlay()
+    {
+        _usedSubscription.reset();
+        Component::onEndPlay();
+    }
+
+    void StealthObserverComponent::handleUsed( const GameObject& /*user*/ )
+    {
+        disable();
+    }
+
+    void StealthObserverComponent::showStage()
+    {
+        const AwarenessStage stage = _awareness._stage;
+        if ( stage == _shownStage )
+            return;
+        _shownStage                        = stage;
+        const InstanceHighlightStyle style = stage == AwarenessStage::Unaware ? InstanceHighlightStyle::None : InstanceHighlightStyle::Outline;
+        const float3                 color = stage == AwarenessStage::Alerted ? StealthObserverComponentInternal::kAlertColor : StealthObserverComponentInternal::kCautionColor;
+        getOwner().forEachComponentOfType<MeshComponent>( [style, &color]( MeshComponent* pMesh )
+        { pMesh->setHighlight( style, color, 1.0f ); } );
+    }
+
     void StealthObserverComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
@@ -67,6 +100,7 @@ namespace sw
         _stageName  = _awareness.getStageName();
         _targetName = hashed_string{};
         _perception.clearAll();
+        showStage();
     }
 
     bool StealthObserverComponent::isAnyAlerted( const GameObjectManager& manager )
@@ -104,6 +138,7 @@ namespace sw
         if ( bWasAlerted == false && _awareness._stage == AwarenessStage::Alerted )
             raiseAlarm( manager, eye );
         _stageName = _awareness.getStageName();
+        showStage();
         move( *pScene, _frameTime );
     }
 
@@ -203,16 +238,25 @@ namespace sw
         float3 goal{};
         if ( stage == AwarenessStage::Unaware )
         {
-            _searchIndex = 0;
-            if ( _sweepHalfAngle.radians() > 0.0f )
+            _searchIndex          = 0;
+            const bool    bPatrol = _patrolOffset.getLength() > MathUtil::kLooseEpsilon;
+            const float3  post    = bPatrol && _patrolIndex % 2 == 0 ? _homePosition + _patrolOffset : _homePosition;
+            const float32 away    = StealthObserverComponentInternal::computeFlatDistance( scene.getWorldPosition(), post );
+            const bool    bAtPost = _moveSpeed <= 0.0f || away <= StealthObserverComponentInternal::kArrivalDistance;
+            if ( bAtPost )
             {
+                const bool bNextLeg = bPatrol && _moveSpeed > 0.0f;
+                if ( bNextLeg )
+                {
+                    ++_patrolIndex;
+                    return;
+                }
                 _sweepTime += deltaTime;
                 const float32 phase = MathUtil::kTwoPi * _sweepTime / _sweepPeriod.toSecondsFloat32();
-                scene.setLocalRotation( float3{ 0.0f, _baseYaw + _sweepHalfAngle.radians() * MathUtil::sin( phase ), 0.0f } );
-            }
-            if ( _patrolOffset.getLength() <= MathUtil::kLooseEpsilon )
+                scene.setLocalRotation( float3{ 0.0f, _baseYaw + _sweepHalfAngle.radians() * MathUtil::sin( phase ), 0.0f } ); // 각이 0 이면 처음 방향이다
                 return;
-            goal = _patrolIndex % 2 == 0 ? _homePosition + _patrolOffset : _homePosition;
+            }
+            goal = post; // 순찰 지점이나 수색 뒤 돌아갈 제자리
         }
         else if ( stage == AwarenessStage::Alerted || _searchIndex == 0 )
         {
@@ -231,9 +275,7 @@ namespace sw
         const float32 distance = toGoal.getLength();
         if ( distance <= StealthObserverComponentInternal::kArrivalDistance )
         {
-            if ( stage == AwarenessStage::Unaware )
-                ++_patrolIndex;
-            else if ( stage == AwarenessStage::Searching )
+            if ( stage == AwarenessStage::Searching )
                 _searchIndex = ( _searchIndex + 1 ) % StealthObserverComponentInternal::kSearchPointCount;
             return;
         }
