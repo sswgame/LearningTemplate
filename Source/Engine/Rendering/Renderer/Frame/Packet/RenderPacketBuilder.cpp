@@ -134,7 +134,7 @@ namespace sw
         // 글리프 아틀라스의 새 구간은 칠한 것이 없어도 늘 넘긴다(렌더러의 거울이 게임 스레드의 페이지와 어긋나지 않게).
         const bool bUIReady = pUISystem != nullptr && pUISystem->isInitialized();
         if ( bUIReady )
-            pUISystem->completePaint(); // 게임 스레드가 띄운 UI 그리기는 여기서 합류한다 — 그 앞의 씬 패킷 짓기와 겹쳤다
+            pUISystem->completePaint(); // 아래 겹치기 · 아틀라스 올리기가 글리프 캐시를 쓴다. 띄운 UI 그리기는 그 앞의 씬 패킷 짓기와 겹쳤다
         const bool bSubmitMainCanvas = bSceneMain == false && bUIReady && pUISystem->getPaintState().getCanvas().isEmpty() == false;
         if ( bSubmitMainCanvas )
         {

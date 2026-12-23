@@ -79,6 +79,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
     pZone->setSnapshot( snapshot );
     manager.mergePendingAdds();
     manager.beginPlay();
+    manager.flushSceneTransforms(); // `update` 를 직접 부르면 프레임의 펼치기가 없다
 
     sceneAudio.update( 0.016f, nullptr, nullptr );
     sceneAudio.completeFrameJob();
@@ -115,27 +116,33 @@ SW_TEST_CASE( SceneAudioReleaseTest, OriginShiftMovesPositionsHeldByTheEngine )
 }
 
 /**
- * @brief [SceneAudioFrameJobTest] 같은 단계에서 트랜스폼을 쓰는 `SurfaceReactionSubsystem` 은 오디오가 일을 띄우기 전에 선다
- * @details 변이: `GameObjectManager` 가 접근 선언에서 의존을 더하지 않으면 이름순이라 오디오가 앞에 선다.
+ * @brief [SceneAudioFrameJobTest] 프레임 일을 띄우는 서비스는 같은 단계(`FlushEnd`)의 다른 서비스보다 먼저 돈다 — 띄운 일이 뒤 서비스의 직렬 일과 겹친다
+ * @details 변이: `GameObjectManager` 가 의존을 더하지 않으면 이름순이라 `FractureLeafShapeTableSubsystem` 이 앞에 선다.
  */
-SW_TEST_CASE( SceneAudioFrameJobTest, TransformWriterRunsBeforeTheJobIsLaunched )
+SW_TEST_CASE( SceneAudioFrameJobTest, JobServicesRunBeforePlainServicesOfTheStep )
 {
     const GameObjectManager    manager;
     const SubsystemCollection& scope = manager.getSceneScope();
     const vector<uint32>&      order = scope.getInitializeOrder();
-    size_t                     writerAt{ order.size() };
-    size_t                     audioAt{ order.size() };
+    size_t                     lastJobAt{ 0 };
+    size_t                     firstPlainAt{ order.size() };
+    uint32                     jobCount{ 0 };
     for ( size_t position = 0; position < order.size(); ++position )
     {
         const string_view name{ scope.getSubsystem( order[position] ).getSubsystemName() };
-        if ( name == "SurfaceReactionSubsystem" )
-            writerAt = position;
-        if ( name == "SceneAudioSubsystem" )
-            audioAt = position;
+        const bool        bJob   = name == "SceneAudioSubsystem" || name == "MeshLODSubsystem" || name == "TextureStreamingSubsystem";
+        const bool        bPlain = name == "FractureLeafShapeTableSubsystem" || name == "NetObjectTableSubsystem" || name == "SurfaceDeformSubsystem";
+        if ( bJob )
+        {
+            lastJobAt = position;
+            ++jobCount;
+        }
+        if ( bPlain && position < firstPlainAt )
+            firstPlainAt = position;
     }
-    SW_REQUIRE_TRUE( writerAt < order.size() );
-    SW_REQUIRE_TRUE( audioAt < order.size() );
-    SW_EXPECT_TRUE( writerAt < audioAt );
+    SW_REQUIRE_EQUAL( 3u, jobCount );
+    SW_REQUIRE_TRUE( firstPlainAt < order.size() );
+    SW_EXPECT_TRUE( lastJobAt < firstPlainAt );
 }
 
 /**
@@ -155,6 +162,7 @@ SW_TEST_CASE( SceneAudioFrameJobTest, EmitterReachesTheEngineAtTheJoinInTheSameF
     pEmitter->setWorldPosition( float3{ 1.0f, 2.0f, 3.0f } );
     manager.mergePendingAdds();
     manager.beginPlay();
+    manager.flushSceneTransforms();
 
     sceneAudio.update( 0.016f, nullptr, nullptr );
     offline.renderBlocks( 1 );
@@ -193,6 +201,7 @@ SW_TEST_CASE( SceneAudioFrameJobTest, EmitterRemovedBeforeTheJoinStaysRemoved )
     manager.mergePendingAdds();
     manager.beginPlay();
     const AudioEmitterID removedID = pRemoved->getEmitterID();
+    manager.flushSceneTransforms();
 
     sceneAudio.update( 0.016f, nullptr, nullptr );
     SW_REQUIRE_TRUE( pFirst->removeComponent( pRemoved ) );
@@ -222,6 +231,7 @@ SW_TEST_CASE( SceneAudioFrameJobTest, ClearAndShutdownDropThePendingFrame )
         manager.mergePendingAdds();
         manager.beginPlay();
         const AudioEmitterID clearedID = pEmitter->getEmitterID();
+        manager.flushSceneTransforms();
 
         sceneAudio.update( 0.016f, nullptr, nullptr );
         manager.clear();
@@ -234,6 +244,7 @@ SW_TEST_CASE( SceneAudioFrameJobTest, ClearAndShutdownDropThePendingFrame )
         SW_REQUIRE_NOT_NULL( pObject->addComponent<AudioEmitterComponent>() );
         manager.mergePendingAdds();
         manager.beginPlay();
+        manager.flushSceneTransforms();
         sceneAudio.update( 0.016f, nullptr, nullptr ); // 합류하지 않고 매니저를 내린다
     }
 }
@@ -263,6 +274,7 @@ SW_TEST_CASE( SceneAudioFrameJobTest, DisablingAudioDropsThePendingFrame )
     pZone->setSnapshot( snapshot );
     manager.mergePendingAdds();
     manager.beginPlay();
+    manager.flushSceneTransforms();
 
     sceneAudio.update( 0.016f, nullptr, nullptr );
     ScenePreviewPolicy policy{};

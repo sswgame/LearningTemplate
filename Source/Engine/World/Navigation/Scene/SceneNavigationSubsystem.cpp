@@ -207,7 +207,6 @@ namespace sw
         , _debugView{}
         , _pathSolver{ *this }
         , _pathQueue{ _pathSolver }
-        , _crowdStage{}
         , _listAgentTransformWrite{}
         , _listWrittenAgent{}
         , _listAgentWriteResult{}
@@ -216,10 +215,9 @@ namespace sw
         , _crowdDeltaTime{ 0.0f }
         , _bSettingsLoaded{ SW_FALSE }
         , _bIgnoreCooked{ SW_FALSE }
-        , _bCrowdUpdateLaunched{ SW_FALSE }
-        , _bCrowdTasksInFlight{ SW_FALSE }
         , _bHasRestoreSlot{ SW_FALSE }
         , _bFinishTileJobs{ SW_FALSE }
+        , _crowdJob{ "NavCrowdUpdate" }
     {
     }
 
@@ -231,8 +229,7 @@ namespace sw
     void SceneNavigationSubsystem::onSceneCleared()
     {
         // 워커가 군중 · 내비메시를 읽고 있다 — 놓기 전에 기다린다. 넘긴 군중 결과(⑥)와 경로 요청은 씬과 함께 버린다(옛 핸들은 `Unknown`).
-        waitCrowdUpdates();
-        _bCrowdUpdateLaunched = SW_FALSE;
+        (void)_crowdJob.finish();
         (void)_pathQueue.clear(); // 내비메시를 놓는 것은 아래 줄이다 — 증표 없이 런타임을 통째로 지운다
         NavTileRebaker::waitForAllBakes( _listRuntime );
         _waitingMeshCount = 0; // 미룬 마련은 씬과 함께 사라진다 — 남기면 자동화 사진이 영영 기다린다
@@ -256,7 +253,7 @@ namespace sw
     bool SceneNavigationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        if ( _bCrowdUpdateLaunched == SW_TRUE )
+        if ( _crowdJob.isPending() )
         {
             SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateMidUpdate", "The navigation state cannot be captured while the crowd update is still running - capture it at the frame start" );
             return false;
@@ -1383,9 +1380,7 @@ namespace sw
         if ( _listAgent.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.launchCrowd" );
-        _crowdDeltaTime       = deltaTime.count();
-        _bCrowdUpdateLaunched = SW_TRUE;
-        const bool bWorkers   = engine::isEveryEngineSubsystemBound();
+        _crowdDeltaTime = deltaTime.count();
         // 종류 하나의 군중은 일 하나가 진행하고 회피 샘플만 그 안에서 작업 풀에 나눈다(`DetourNavCrowd`). 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
         // 띄움 · 합류 자리: 이번 틱의 목적지가 들어가야 해 더 일찍 못 띄우고, 결과(컨트롤러 속도)가 이번 물리에 들어야 해 더 늦게 못 합친다(미루면 한 프레임 지연 · 재생 상태에 비행 중 군중).
         for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
@@ -1393,35 +1388,22 @@ namespace sw
             if ( pRuntime->_pCrowd == nullptr || pRuntime->_pCrowd->getActiveAgentCount() == 0 )
                 continue;
             pRuntime->_crowdDeltaTime = deltaTime.count();
-            if ( bWorkers == false )
-            {
-                pRuntime->updateCrowd(); // 워커가 없으면(테스트 · 도구) 지금 진행한다 — 쓰기는 그래도 ⑥ 이다
-                continue;
-            }
-            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-            TaskHandle     task        = taskManager.emplaceTask( "NavCrowdUpdate", SW_DELEGATE_METHOD( TaskDelegate, &NavMeshState::updateCrowd, pRuntime.get() ) );
-            taskManager.addToStage( _crowdStage, task, "NavCrowdUpdate" );
-            task.submit();
-            _bCrowdTasksInFlight = SW_TRUE;
+            _crowdJob.launch( SW_DELEGATE_METHOD( TaskDelegate, &NavMeshState::updateCrowd, pRuntime.get() ) );
         }
     }
 
     void SceneNavigationSubsystem::waitCrowdUpdates()
     {
-        if ( _bCrowdTasksInFlight == SW_FALSE )
-            return;
         SW_PROFILE_SCOPE( "GT.Navigation.waitCrowd" );
-        engine::getSubsystem<TaskSubsystem>().waitStage( _crowdStage, "SceneNavigationSubsystem" );
-        _bCrowdTasksInFlight = SW_FALSE;
+        _crowdJob.wait();
     }
 
     void SceneNavigationSubsystem::completeFrameJob()
     {
-        if ( _bCrowdUpdateLaunched == SW_FALSE )
-            return;
         waitCrowdUpdates(); // 워커를 기다린 시간(`GT.Navigation.waitCrowd`)은 아래 쓰기 구간에 넣지 않는다
+        if ( _crowdJob.finish() == false )
+            return;
         SW_PROFILE_SCOPE( "GT.Navigation.writeAgents" );
-        _bCrowdUpdateLaunched = SW_FALSE;
         _listAgentTransformWrite.clear();
         _listWrittenAgent.clear();
         // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸과

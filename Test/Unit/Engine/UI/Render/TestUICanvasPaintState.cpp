@@ -156,7 +156,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
     SW_EXPECT_EQUAL( 0u, state.getDeferredGlyphCount() );
 }
 
-/** @brief [UICanvasPaintStateTest] 태스크로 띄운 그리기는 직렬 그리기와 같은 목록을 내고, 그리기 뒤 칸은 합류할 때 한 번만 돈다 */
+/** @brief [UICanvasPaintStateTest] 태스크로 띄운 그리기는 직렬 그리기와 같은 목록을 내고, 레이아웃 뒤 칸은 띄우기 전에 한 번 돌며, 읽기 접근자는 합류를 부르지 않아도 된 결과를 준다 */
 SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
 {
     const test::ScopedAssetTags tagScope{ AssetTagSet{} }; // 화면 갱신이 올리는 화면 등급 태그를 케이스 끝에 되돌린다
@@ -171,17 +171,17 @@ SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
         pRoot->setBackground( brush );
         SW_REQUIRE_TRUE( uiSystem.pushScreen( make_unique<UIScreen>( UIScreenDef{}, std::move( root ) ) ) != kInvalidUIScreenHandle );
 
-        uint32             afterPaintCount = 0;
-        const Subscription subscription    = uiSystem.onUpdateAfterPaint().add( SW_DELEGATE_LAMBDA( Delegate<void( RealSeconds )>, [&afterPaintCount]( RealSeconds )
-        { ++afterPaintCount; } ) );
+        uint32             afterLayoutCount = 0;
+        const Subscription subscription     = uiSystem.onUpdateAfterLayout().add( SW_DELEGATE_LAMBDA( Delegate<void( RealSeconds )>, [&afterLayoutCount]( RealSeconds )
+        { ++afterLayoutCount; } ) );
 
         const UIViewport viewport = uiSystem.computeViewport( float2{ 640.0f, 360.0f }, 1.0f, float4{} );
         uiSystem.beginUpdate( RealSeconds{ 0.016f }, viewport );
-        SW_EXPECT_EQUAL( 0u, afterPaintCount ); // 합류 앞에는 그리기 뒤 칸이 돌지 않는다
+        SW_EXPECT_EQUAL( 1u, afterLayoutCount );
+        SW_EXPECT_FALSE( uiSystem.getPaintState().getCanvas().isEmpty() ); // 접근자가 스스로 기다린다
         uiSystem.completePaint();
         uiSystem.completePaint();
-        SW_EXPECT_EQUAL( 1u, afterPaintCount );
-        SW_EXPECT_FALSE( uiSystem.getPaintState().getCanvas().isEmpty() );
+        SW_EXPECT_EQUAL( 1u, afterLayoutCount );
 
         pRoot->setBackground( brush ); // 위젯 캐시를 버려 아래 직렬 그리기가 새로 칠하게 한다
         UICanvasPaintState serial;

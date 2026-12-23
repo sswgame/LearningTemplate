@@ -105,6 +105,7 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
     pTunnel->setVolume( VolumeShape::makeSphere( 1.0f ), 0.0f, 0.5f, 10.0f );                 // 안 — 블렌드 무게 0.5
     manager.mergePendingAdds();
     manager.beginPlay();
+    manager.flushSceneTransforms(); // `update` 를 직접 부르면 프레임의 펼치기가 없다
 
     // 홀 1 → 동굴 반 무게(홀 0.5 · 동굴 0.5) → 굴 반 무게(홀 0.25 · 동굴 0.25 · 굴 0.5).
     sceneAudio.update( 0.016f, nullptr, nullptr );

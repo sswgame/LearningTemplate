@@ -37,8 +37,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Task/TaskHandle.h"
 
+#include "Engine/Base/FrameJob.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
@@ -195,7 +195,8 @@ namespace sw
         SceneNavigationSubsystem& operator=( const SceneNavigationSubsystem& ) = delete;
 
         /** @brief 베이크하던 일을 기다리고 내비메시 · 군중을 모두 놓습니다. 레지스트리는 그대로입니다(컴포넌트가 스스로 뺀다). */
-        void onSceneCleared() override;
+        void      onSceneCleared() override;
+        FrameJob* findFrameJob() override { return &_crowdJob; }
 
         /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */
         void          setSourcePath( string_view path ) { _sourcePath = string{ path }; }
@@ -442,21 +443,19 @@ namespace sw
         NavDebugView                         _debugView;
         NavPathSolver                        _pathSolver;              ///< `_pathQueue` 의 풀이(이 내비게이션의 내비메시 표를 읽는다) — 줄보다 먼저 선언한다
         PathRequestQueue<NavPathSolver>      _pathQueue;               ///< 비동기 경로 요청(⓪ 수확 · ④ 넘기기)
-        TaskStageHandle                      _crowdStage;              ///< ⑤ 에서 넘긴 군중 진행 일 전부(`completeFrameJob` · `waitCrowdUpdates` 가 기다린다)
         vector<SceneTransformWrite>          _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)
         vector<NavMeshAgentComponent*>       _listWrittenAgent;        ///< ⑥ 에서 결과를 쓴 에이전트(쓰기를 펼친 뒤 쓴 번호를 적는다)
         vector<NavAgentWriteResult>          _listAgentWriteResult;    ///< ⑥ 의 `_listAgent` 와 같은 순서의 결과. 워커는 자기 칸에만 쓴다
         GameObjectManager*                   _pManager;
         uint32                               _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavMeshArrival::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
         float32                              _crowdDeltaTime;   ///< ⑤ 에서 넘긴 진행의 시간 — ⑥ 의 몸 돌리기가 같은 값을 쓴다
-        uint8                                _bSettingsLoaded      : 1;
-        uint8                                _bIgnoreCooked        : 1; ///< 다시 베이크하는 동안 쿠킹본을 읽지 않는다(`rebakeAllNavMeshes`)
-        uint8                                _bCrowdUpdateLaunched : 1; ///< ⑤ 가 진행을 넘겼고 아직 ⑥ 이 쓰지 않았다 — 그동안 군중을 만지면 단언한다
-        uint8                                _bCrowdTasksInFlight  : 1; ///< ⑤ 가 워커 태스크를 냈다(워커가 없어 이 자리에서 진행했으면 기다릴 것이 없다)
-        uint8                                _bHasRestoreSlot      : 1; ///< 키 복원 슬롯(`_pendingCrowdSlot`)을 기다리는 에이전트가 있을 수 있다
+        uint8                                _bSettingsLoaded : 1;
+        uint8                                _bIgnoreCooked   : 1; ///< 다시 베이크하는 동안 쿠킹본을 읽지 않는다(`rebakeAllNavMeshes`)
+        uint8                                _bHasRestoreSlot : 1; ///< 키 복원 슬롯(`_pendingCrowdSlot`)을 기다리는 에이전트가 있을 수 있다
         /// 다음 갱신이 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`finishTileJobs`). 두 줄의 진행(워커 베이크 · Detour 의 다시 지을 타일)은 키에 실을 수 없어,
         /// 키를 뜨는 쪽과 입히는 쪽이 다 지은 같은 내비메시에서 잇는다. 마련이 밀린 동안은 남는다. 키를 뜨는 const 길도 세우므로 mutable 이다.
         mutable uint8 _bFinishTileJobs : 1;
+        FrameJob      _crowdJob; ///< ⑤ 에서 넘긴 군중 진행 일 전부(`completeFrameJob` · `waitCrowdUpdates` 가 기다린다). 결과가 남아 있으면 ⑥ 이 아직 쓰지 않았다
         // 슬롯 색인(`_navIndex`)으로 O(1) 빼는 목록 넷의 등록 구독입니다. 풀리면 그 종류의 `unregister…` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다.
         SubscriptionList<NavMeshAgentComponent*>    _agentSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshAgentComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterAgent, this ) };
         SubscriptionList<NavMeshSurfaceComponent*>  _surfaceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshSurfaceComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterSurface, this ) };

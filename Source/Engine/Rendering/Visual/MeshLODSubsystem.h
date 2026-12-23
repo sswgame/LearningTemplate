@@ -18,8 +18,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Task/TaskHandle.h"
 
+#include "Engine/Base/FrameJob.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
@@ -42,7 +42,7 @@ namespace sw
         static constexpr int32 kPickByScreenError = -1;
 
         explicit MeshLODSubsystem( GameObjectManager& manager );
-        ~MeshLODSubsystem() override;
+        ~MeshLODSubsystem() override                           = default;
         MeshLODSubsystem( const MeshLODSubsystem& )            = delete;
         MeshLODSubsystem& operator=( const MeshLODSubsystem& ) = delete;
 
@@ -51,7 +51,8 @@ namespace sw
         /** @brief 넘긴 고르기를 기다리고 고른 단계를 목록 순서로 적용합니다(`DestroyPost` 본문 앞). 넘긴 것이 없으면 아무 일도 하지 않습니다. */
         void completeFrameJob() override;
         /** @brief 넘긴 고르기를 기다리고 결과를 버립니다. 목록은 컴포넌트가 떨어질 때 빠지고, 뷰는 다음 씬에서도 씁니다. */
-        void onSceneCleared() override { (void)waitPickJob(); }
+        void      onSceneCleared() override { (void)_job.finish(); }
+        FrameJob* findFrameJob() override { return &_job; }
 
         /** @brief 이번 프레임에 그린 뷰들입니다(렌더 패킷 빌더, 게임 스레드). 뷰가 없으면(받기 전 · 카메라 없는 프레임) 고르지 않고 지난 단계를 둔다(`hasViews`). */
         void setViews( const vector<LODView>& listView );
@@ -82,6 +83,10 @@ namespace sw
         bool hasViews() const { return _views.hasViewToMeasure(); }
         /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다(텍스처 밉 요청 우선순위도 이것을 쓴다). */
         float32 computeScreenSize( const MeshComponent& component ) const;
+        /** @brief 뷰 묶음 @p views 에서 본 화면 크기입니다. 워커 일은 넘길 때 베낀 뷰로 잽니다. */
+        static float32 computeScreenSize( const LODViewSet& views, const MeshComponent& component );
+        /** @brief 지금 쥔 뷰 묶음입니다(게임 스레드). */
+        const LODViewSet& getViews() const { return _views; }
         /**
          * @brief 컴포넌트 메시가 모든 뷰(대기 뷰 포함)에서 허용 픽셀 안에 드는 가장 큰 단계 오차(메시 공간 단위)입니다. 가장 엄한 뷰가 정한다.
          * @details 월드 허용(`LODView::computeAllowedError`)을 월드 최대 축 스케일로 나눈다. 뷰가 있는데 어느 뷰의 절두체에도 없으면 `MathUtil::kMaxFloat`(가장 거친 단계)입니다.
@@ -146,21 +151,20 @@ namespace sw
         void fitPickedSkinLODs();
         /** @brief 넘긴 일입니다(워커). 씬은 읽기만 하고 `_listPickedLOD` · 스킨 후보 목록에만 씁니다. */
         void runPickJob();
-        /** @brief 넘긴 일을 기다립니다. 적용할 결과가 있으면 true 입니다(넘김 하나에 한 번). */
-        [[nodiscard]] bool waitPickJob();
+        /** @brief `computeAllowedError( component )` 의 뷰 묶음을 받는 형태입니다(워커 일은 베낀 뷰). */
+        static optional<float32> computeAllowedError( const LODViewSet& views, const MeshComponent& component );
 
     private:
         GameObjectManager&          _manager;
         LODViewSet                  _views;
+        LODViewSet                  _jobViews;              ///< 넘긴 일이 보는 뷰(넘긴 뒤의 `setViews` · 대기 뷰 변경과 겹치지 않게 베낀다)
         vector<LODPick>             _listPickedLOD;         ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
         vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
         vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPickedLOD` 의 칸 번호(재사용)
-        TaskStageHandle             _jobStage;              ///< 넘긴 고르기 일
         int32                       _forcedLOD;             ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
         int32                       _jobForcedLOD;          ///< 넘긴 일이 보는 고정 단계(넘긴 뒤의 `setForcedLOD` 와 겹치지 않게 옮겨 둔다)
         uint8                       _bGPUSelectionActive;   ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
         uint8                       _bJobGPUPicks;          ///< 넘긴 일의 "GPU 가 고른다"
-        uint8                       _bJobLaunched;          ///< 넘기고 아직 적용하지 않았다
-        uint8                       _bJobOnWorkers;         ///< 그 일이 워커에 있다(아니면 `update` 가 그 자리에서 돌렸다)
+        FrameJob                    _job;                   ///< 넘긴 고르기 일. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
     };
 } // namespace sw

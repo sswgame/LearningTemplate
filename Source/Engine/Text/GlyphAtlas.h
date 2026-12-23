@@ -75,7 +75,7 @@ namespace sw
 {
     /**
      * @class GlyphAtlas
-     * @brief 글리프 거리장(SDF 는 R8, MSDF 는 RGBA8)을 담는 페이지 모음입니다(게임 스레드 전용).
+     * @brief 글리프 거리장(SDF 는 R8, MSDF 는 RGBA8)을 담는 페이지 모음입니다(게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크).
      * @details 종류는 만들 때 정하고 바뀌지 않는다 — 페이지 형식이 모두 같아야 사각형 하나가 어느 페이지에 있든 같은 셰이더 경로로 그려진다.
      */
     class SW_API GlyphAtlas

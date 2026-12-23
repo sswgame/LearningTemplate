@@ -7,7 +7,7 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Task/TaskSubsystem.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
@@ -74,7 +74,6 @@ namespace sw
         , _listEmitterMotion{}
         , _listZoneValue{}
         , _listZoneCurrent{}
-        , _emitterStage{}
         , _pendingFrame{}
         , _manager{ manager }
         , _pAudioSubsystem{ findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
@@ -88,6 +87,7 @@ namespace sw
         , _activeListenerMask{ 0 }
         , _bUpdateEnabled{ SW_TRUE }
         , _bEmitterSortDirty{ SW_FALSE }
+        , _job{ "SceneAudioSubsystem" }
     {
     }
 
@@ -98,7 +98,7 @@ namespace sw
 
     void SceneAudioSubsystem::releaseEngineState()
     {
-        waitEmitterJob();
+        _job.wait();
         AudioEngine* const pEngine = findAudioEngine();
         ScopedLock<mutex>  lock{ _mutex };
         _pendingFrame.reset();
@@ -171,7 +171,7 @@ namespace sw
         // 워커가 읽고 `completeFrameJob` 이 다시 읽을 사본이다(즉시 파괴 · 씬 비우기). 사본의 에미터는 게임 스레드에서만 사라진다.
         if ( bInPendingFrame )
         {
-            waitEmitterJob();
+            _job.wait();
             ScopedLock<mutex> lock{ _mutex };
             for ( AudioEmitterComponent*& pSlot : _listEmitterSnapshot )
             {
@@ -208,9 +208,8 @@ namespace sw
         AudioEngine* pEngine = findAudioEngine();
         if ( pEngine == nullptr )
             return;
-        // 워커는 월드 캐시를 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다). 같은 단계의 앞 서비스가 옮긴 것을 먼저 펼친다.
-        if ( _manager.hasDirtySceneTransforms() )
-            _manager.flushSceneTransforms();
+        // 워커는 월드 캐시를 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다). `FlushEnd` 가 펼친 뒤이고 앞서 도는 같은 단계 서비스는 일이 있는 것뿐이다.
+        SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
         {
             ScopedLock<mutex> lock{ _mutex };
             const float3      previousListenerPosition = _primaryListenerPosition;
@@ -223,7 +222,7 @@ namespace sw
 
     void SceneAudioSubsystem::completeFrameJob()
     {
-        waitEmitterJob(); // 기다리는 동안 메인 스레드 태스크가 프레임을 버릴 수 있어, 있는지는 뒤에 본다
+        _job.wait(); // 기다리는 동안 메인 스레드 태스크가 프레임을 버릴 수 있어, 있는지는 뒤에 본다
         if ( _pendingFrame.has_value() == false )
             return;
         const PendingFrame frame = *_pendingFrame;
@@ -343,17 +342,8 @@ namespace sw
     {
         const uint32 count = static_cast<uint32>( _listEmitterSnapshot.size() );
         _listEmitterMotion.resize( count );
-        if ( count == 0 )
-            return;
-        if ( engine::isEveryEngineSubsystemBound() == false )
-        {
-            computeEmitterMotion( 0, count ); // 작업 풀이 없다(테스트 · 도구)
-            return;
-        }
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskHandle     task        = taskManager.emplaceParallelBlock( 0, count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &SceneAudioSubsystem::computeEmitterMotion, this ) );
-        taskManager.addToStage( _emitterStage, task, "SceneAudioSubsystem" );
-        task.submit();
+        if ( count > 0 )
+            _job.launchParallel( count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &SceneAudioSubsystem::computeEmitterMotion, this ) );
     }
 
     void SceneAudioSubsystem::computeEmitterMotion( uint32 start, uint32 end )
@@ -375,15 +365,6 @@ namespace sw
             emitter._lastAudioPosition      = motion._position;
             emitter._seenTransformVersion   = version;
         }
-    }
-
-    void SceneAudioSubsystem::waitEmitterJob()
-    {
-        if ( _emitterStage.isValid() == false )
-            return;
-        const TaskStageHandle stage = _emitterStage; // 기다리는 중에 다시 들어온 호출이 칸을 비워도 참조를 하나 든다
-        engine::getSubsystem<TaskSubsystem>().waitStage( stage, "SceneAudioSubsystem" );
-        _emitterStage = TaskStageHandle{};
     }
 
     void SceneAudioSubsystem::updateOcclusion( AudioEngine& audioEngine, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )

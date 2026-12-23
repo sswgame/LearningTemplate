@@ -19,11 +19,10 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/FrameJob.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -51,7 +50,7 @@ namespace sw
         SW_SUBSYSTEM_NAME( "TextureStreamingSubsystem" );
 
         explicit TextureStreamingSubsystem( GameObjectManager& manager );
-        ~TextureStreamingSubsystem() override;
+        ~TextureStreamingSubsystem() override                                    = default;
         TextureStreamingSubsystem( const TextureStreamingSubsystem& )            = delete;
         TextureStreamingSubsystem& operator=( const TextureStreamingSubsystem& ) = delete;
 
@@ -60,13 +59,12 @@ namespace sw
         /** @brief 넘긴 일을 기다리고 바퀴에 적어 끝난 바퀴의 요구를 `TextureCache` 에 알립니다(`DestroyPost` 본문 앞). */
         void completeFrameJob() override;
         /** @brief 씬을 비우면 넘긴 일을 기다리고 진행 중인 바퀴와 지난 요구를 버립니다. */
-        void onSceneCleared() override;
+        void      onSceneCleared() override;
+        FrameJob* findFrameJob() override { return &_job; }
 
     private:
         /** @brief 넘긴 일입니다(워커). 씬은 읽기만 하고 `_listMeshDemand` · `_mapMaterialDemand` 에만 씁니다. */
         void runMeasureJob();
-        /** @brief 넘긴 일을 기다립니다. 알릴 결과가 있으면 true 입니다(넘김 하나에 한 번). */
-        [[nodiscard]] bool waitMeasureJob();
 
     private:
         GameObjectManager&                                     _manager;
@@ -74,11 +72,10 @@ namespace sw
         TextureStreamingRound                                  _round;               ///< 프리미티브 칸(`PrimitiveRegistry::getAll` 은 칸을 옮기지 않는다)을 도는 바퀴. 머티리얼 포인터는 프레임을 넘겨 쥐지 않는다
         vector<TextureStreamingDemand>                         _listMeshDemand;      ///< 이번 프레임 몫의 프리미티브 순서 요구(재사용). 워커는 자기 칸에만 쓴다
         vector<string_view>                                    _listCacheKeyScratch; ///< 텍스처 캐시 열쇠 뷰(재사용)
-        TaskStageHandle                                        _jobStage;            ///< 넘긴 재기 일
+        LODViewSet                                             _jobViews;            ///< 넘긴 일이 보는 뷰(`MeshLODSubsystem` 의 뷰를 넘길 때 베낀다)
         TextureCache*                                          _pJobTextures;        ///< 요구를 알릴 캐시(넘길 때 잡는다)
         uint32                                                 _jobBegin;            ///< 넘긴 몫의 첫 프리미티브 칸
-        uint8                                                  _bJobLaunched;        ///< 넘기고 아직 알리지 않았다
-        uint8                                                  _bJobOnWorkers;       ///< 그 일이 워커에 있다(아니면 `update` 가 그 자리에서 돌렸다)
+        FrameJob                                               _job;                 ///< 넘긴 재기 일. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
     };
 
     // 재기는 `FlushEnd` 에 워커에 넘겨 `DestroyPost` 본문 앞에서 알린다 — 같은 구간의 메시 LOD 일과 겹친다. 그 구간의 서비스는 씬을 고치지 않는다.
@@ -90,22 +87,16 @@ namespace sw
         , _round{}
         , _listMeshDemand{}
         , _listCacheKeyScratch{}
-        , _jobStage{}
+        , _jobViews{}
         , _pJobTextures{ nullptr }
         , _jobBegin{ 0 }
-        , _bJobLaunched{ SW_FALSE }
-        , _bJobOnWorkers{ SW_FALSE }
+        , _job{ "TextureStreamingSubsystem" }
     {
-    }
-
-    TextureStreamingSubsystem::~TextureStreamingSubsystem()
-    {
-        (void)waitMeasureJob();
     }
 
     void TextureStreamingSubsystem::onSceneCleared()
     {
-        (void)waitMeasureJob();
+        (void)_job.finish();
         _round.clear();
     }
 
@@ -116,40 +107,31 @@ namespace sw
         if ( pAssets == nullptr )
             return;
         // 기다리는 올리기가 없어도 알린다 — 내리기(R6-6)가 오래 안 보인 텍스처와 화면에서 작은 텍스처를 이 알림으로 가린다.
-        if ( _manager.getSubsystem<MeshLODSubsystem>().hasViews() == false )
+        const MeshLODSubsystem& lodSystem = _manager.getSubsystem<MeshLODSubsystem>();
+        if ( lodSystem.hasViews() == false )
             return; // 뷰가 없으면(넣기 전 · 카메라 없는 프레임) 화면 크기를 모른다 — 0 으로 적으면 밉을 내린다
-        // 월드 캐시는 읽기만 해야 한다 — 남은 더티는 일을 넘기기 전에 게임 스레드가 펼친다(`MeshLODSubsystem::update` 와 같은 규칙).
-        if ( _manager.hasDirtySceneTransforms() )
-            _manager.flushSceneTransforms();
+        // 월드 캐시는 읽기만 해야 한다(`MeshLODSubsystem::update` 와 같은 규칙).
+        SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
+        _jobViews                                = lodSystem.getViews();
         const uint32                       count = static_cast<uint32>( _manager.getPrimitiveRegistry().getAll().size() );
         const TextureStreamingRound::Slice slice = _round.beginSlice( count, engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
         _listMeshDemand.resize( slice._count );
         _jobBegin     = slice._begin;
         _pJobTextures = &pAssets->getAssetCache<TextureCache>();
-        _bJobLaunched = SW_TRUE;
-        if ( engine::isEveryEngineSubsystemBound() == false )
-        {
-            runMeasureJob(); // 워커가 없으면(테스트 · 도구) 지금 잰다 — 알리는 것은 그래도 `completeFrameJob` 이다
-            return;
-        }
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskHandle     task        = taskManager.emplaceTask( "TextureStreamingSubsystem", SW_DELEGATE_METHOD( TaskDelegate, &TextureStreamingSubsystem::runMeasureJob, this ) );
-        taskManager.addToStage( _jobStage, task, "TextureStreamingSubsystem" );
-        task.submit();
-        _bJobOnWorkers = SW_TRUE;
+        _job.launch( SW_DELEGATE_METHOD( TaskDelegate, &TextureStreamingSubsystem::runMeasureJob, this ) );
     }
 
     void TextureStreamingSubsystem::runMeasureJob()
     {
         SW_PROFILE_SCOPE( "Job.TextureStreaming.recordScreenSize" );
-        // 일이 도는 동안(`FlushEnd` ~ `DestroyPost` 앞) 뷰 · 원점(`SceneStreamingSubsystem` 갱신은 `DestroyPost`) · 씬은 바뀌지 않는다.
-        // 메시 LOD 의 결과(단계 번호)는 읽지 않는다 — 그쪽 `completeFrameJob` 이 적용하는 동안에도 이 일이 돌 수 있다.
-        const MeshLODSubsystem&        lodSystem     = _manager.getSubsystem<MeshLODSubsystem>();
+        // 일이 도는 동안(`FlushEnd` ~ `DestroyPost` 앞) 원점(`SceneStreamingSubsystem` 갱신은 `DestroyPost`) · 씬은 바뀌지 않는다. 뷰는 베낀 `_jobViews` 를 읽는다.
+        // 메시 LOD 의 결과(단계 번호)는 읽지 않는다 — 두 일은 같은 구간에서 겹쳐 돈다.
         const SceneStreamingSubsystem& streaming     = _manager.getSubsystem<SceneStreamingSubsystem>();
         const vector<MeshComponent*>&  listPrimitive = _manager.getPrimitiveRegistry().getAll();
         const uint32                   begin         = _jobBegin;
         // 화면 크기 재기는 메시마다 독립이라 워커로 나눈다 — 본문은 뷰와 메시의 월드 캐시를 읽고 자기 칸에만 쓴다.
-        engine::parallelFor( span<TextureStreamingDemand>( _listMeshDemand ), ParallelSchedule::byCost(), [&lodSystem, &streaming, &listPrimitive, begin]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
+        const LODViewSet& views = _jobViews;
+        engine::parallelFor( span<TextureStreamingDemand>( _listMeshDemand ), ParallelSchedule::byCost(), [&views, &streaming, &listPrimitive, begin]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
         {
             const uint32 index = begin + sliceIndex;
             // 화면 크기 × UV 밀도 / 반지름 — 화면에서 UV 한 단위가 덮는 픽셀의 대리값이다(배율은 밀도 · 반지름에 같이 들어 지워진다). 같은 화면 크기라도
@@ -163,7 +145,7 @@ namespace sw
             const MeshComponent& mesh    = *listPrimitive[index];
             const Mesh* const    pMesh   = mesh.getMesh().get();
             const float32        density = pMesh != nullptr ? pMesh->getUVDensity() / MathUtil::max( pMesh->getBoundingRadius(), MathUtil::kEpsilon ) : 0.0f;
-            outDemand._screenSize        = lodSystem.computeScreenSize( mesh ) * density;
+            outDemand._screenSize        = MeshLODSubsystem::computeScreenSize( views, mesh ) * density;
             outDemand._priority          = streaming.computePriorityAt( mesh.getWorldPosition() ); // 셀 로드 차례와 같은 값(그 자리 셀을 덮는 원점 중 가장 급한 것)
         } );
         // 메시 패스는 머티리얼별 최댓값만 구한다. 글 만들기 · 경로 정규화 · 잠금은 머티리얼마다 한 번이다.
@@ -182,20 +164,9 @@ namespace sw
         }
     }
 
-    bool TextureStreamingSubsystem::waitMeasureJob()
-    {
-        if ( _bJobLaunched == SW_FALSE )
-            return false;
-        if ( _bJobOnWorkers == SW_TRUE )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _jobStage, "TextureStreamingSubsystem" );
-        _bJobOnWorkers = SW_FALSE;
-        _bJobLaunched  = SW_FALSE;
-        return true;
-    }
-
     void TextureStreamingSubsystem::completeFrameJob()
     {
-        if ( waitMeasureJob() == false )
+        if ( _job.finish() == false )
             return;
         SW_PROFILE_SCOPE( "GT.TextureStreaming.publish" );
         // 글 만들기 · 경로 정규화 · 잠금은 머티리얼마다 한 번이다.

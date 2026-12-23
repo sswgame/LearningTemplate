@@ -79,8 +79,8 @@ struct DevOverlayHarness
             _input.shutdown();
     }
 
-    /** @brief UI 갱신의 그리기 뒤 칸을 한 번 부릅니다(`UISubsystem::update` 가 프레임 끝에 하는 일 — 서브시스템이 건 구독을 지난다). */
-    void tickFrame() { _ui.onUpdateAfterPaint().broadcast( RealSeconds{ 0.1f } ); }
+    /** @brief UI 갱신의 화면 틱 뒤 칸을 한 번 부릅니다(`UISubsystem::update` 가 하는 일 — 서브시스템이 건 구독을 지난다). */
+    void tickFrame() { _ui.onUpdateAfterScreens().broadcast( RealSeconds{ 0.1f } ); }
 
     /** @brief 개발 겹치기 층에 한 프레임을 @p outFrame 으로 칠합니다(`CanvasOverlays::paintAll` 이 하는 층 지정까지 같다). */
     void paintFrame( CanvasFrameData& outFrame ) const

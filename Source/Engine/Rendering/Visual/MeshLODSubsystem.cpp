@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
@@ -59,22 +58,16 @@ namespace sw
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _views{}
+        , _jobViews{}
         , _listPickedLOD{}
         , _listSkinCandidate{}
         , _listSkinCandidatePick{}
-        , _jobStage{}
         , _forcedLOD{ kPickByScreenError }
         , _jobForcedLOD{ kPickByScreenError }
         , _bGPUSelectionActive{ SW_FALSE }
         , _bJobGPUPicks{ SW_FALSE }
-        , _bJobLaunched{ SW_FALSE }
-        , _bJobOnWorkers{ SW_FALSE }
+        , _job{ "MeshLODSubsystem" }
     {
-    }
-
-    MeshLODSubsystem::~MeshLODSubsystem()
-    {
-        (void)waitPickJob();
     }
 
     void MeshLODSubsystem::setViews( const vector<LODView>& listView )
@@ -114,14 +107,19 @@ namespace sw
 
     optional<float32> MeshLODSubsystem::computeAllowedError( const MeshComponent& component ) const
     {
-        if ( hasViews() == false )
+        return computeAllowedError( _views, component );
+    }
+
+    optional<float32> MeshLODSubsystem::computeAllowedError( const LODViewSet& views, const MeshComponent& component )
+    {
+        if ( views.hasViewToMeasure() == false )
             return nullopt;
         float3  center{};
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
         // 가장 엄한 뷰(허용이 가장 작은 뷰)가 단계를 정한다. 단계 오차는 메시 공간이라 월드 허용을 최대 축 스케일로 나눈다(GPU 컬링과 같다).
-        const float32 allowed = _views.computeAllowedError( center, radius, MeshLODSettings::getDefault().computeErrorNDC() );
+        const float32 allowed = views.computeAllowedError( center, radius, MeshLODSettings::getDefault().computeErrorNDC() );
         if ( allowed == MathUtil::kMaxFloat || worldScale <= 0.0f )
             return allowed;
         return allowed / worldScale;
@@ -129,11 +127,16 @@ namespace sw
 
     float32 MeshLODSubsystem::computeScreenSize( const MeshComponent& component ) const
     {
+        return computeScreenSize( _views, component );
+    }
+
+    float32 MeshLODSubsystem::computeScreenSize( const LODViewSet& views, const MeshComponent& component )
+    {
         float3  center{};
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        return _views.computeScreenSize( center, radius );
+        return views.computeScreenSize( center, radius );
     }
 
     string MeshLODSubsystem::explainLOD( const MeshComponent& component ) const
@@ -174,23 +177,18 @@ namespace sw
     {
         completeFrameJob(); // 앞 일을 적용하지 않고 다시 넘기지 않는다(프레임 단계에서는 이미 적용했다)
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
+        // 고를 것이 없으면(LOD 메시 없음 · 고정 단계도 뷰도 없음) 넘기지 않는다 — 지난 단계가 남는다.
+        const size_t count          = _manager.getPrimitiveRegistry().getLODPrimitives().size();
+        const bool   bNothingToPick = _forcedLOD < 0 && hasViews() == false;
+        if ( count == 0 || bNothingToPick )
+            return;
         _bJobGPUPicks = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false ? SW_TRUE : SW_FALSE;
         _jobForcedLOD = _forcedLOD;
-        // 월드 캐시는 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다) — 남은 더티는 일을 넘기기 전에 게임 스레드가 펼친다.
-        if ( _manager.hasDirtySceneTransforms() )
-            _manager.flushSceneTransforms();
-        _listPickedLOD.resize( _manager.getPrimitiveRegistry().getLODPrimitives().size() );
-        _bJobLaunched = SW_TRUE;
-        if ( engine::isEveryEngineSubsystemBound() == false )
-        {
-            runPickJob(); // 워커가 없으면(테스트 · 도구) 지금 고른다 — 적용은 그래도 `completeFrameJob` 이다
-            return;
-        }
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskHandle     task        = taskManager.emplaceTask( "MeshLODSubsystem", SW_DELEGATE_METHOD( TaskDelegate, &MeshLODSubsystem::runPickJob, this ) );
-        taskManager.addToStage( _jobStage, task, "MeshLODSubsystem" );
-        task.submit();
-        _bJobOnWorkers = SW_TRUE;
+        _jobViews     = _views;
+        // 월드 캐시는 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다). `FlushEnd` 가 펼친 뒤이고 앞서 도는 같은 단계 서비스는 일이 있는 것뿐이다.
+        SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
+        _listPickedLOD.resize( count );
+        _job.launch( SW_DELEGATE_METHOD( TaskDelegate, &MeshLODSubsystem::runPickJob, this ) );
     }
 
     void MeshLODSubsystem::runPickJob()
@@ -208,24 +206,13 @@ namespace sw
             fitPickedSkinLODs();
     }
 
-    bool MeshLODSubsystem::waitPickJob()
-    {
-        if ( _bJobLaunched == SW_FALSE )
-            return false;
-        if ( _bJobOnWorkers == SW_TRUE )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _jobStage, "MeshLODSubsystem" );
-        _bJobOnWorkers = SW_FALSE;
-        _bJobLaunched  = SW_FALSE;
-        return true;
-    }
-
     void MeshLODSubsystem::completeFrameJob()
     {
-        if ( waitPickJob() == false )
+        if ( _job.finish() == false )
             return;
         SW_PROFILE_SCOPE( "GT.MeshLOD.apply" );
         // 적용을 일에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
-        // 텍스처 스트리밍 일이 아직 돌 수 있으나 그 일은 단계 번호를 읽지 않는다.
+        // 매니저가 이 단계의 일을 모두 기다린 뒤 부르므로 이 쓰기와 겹치는 일은 없다.
         const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
         SW_ASSERT( listPrimitive.size() == _listPickedLOD.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( _listPickedLOD.size() ); ++index )
@@ -344,7 +331,7 @@ namespace sw
         if ( forcedLOD >= 0 )
             return LODPick{ static_cast<uint32>( forcedLOD ), 0.0f };
         // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 값이 없어 지난 단계를 둔다 — 무한 허용으로 고르면 모두 가장 거친 단계로 간다.
-        const optional<float32> allowedError = computeAllowedError( component );
+        const optional<float32> allowedError = computeAllowedError( _jobViews, component );
         if ( allowedError.has_value() == false )
             return LODPick{};
         return LODPick{ selectNextLOD( *pMesh, *allowedError, component.getLODIndex() ), *allowedError };

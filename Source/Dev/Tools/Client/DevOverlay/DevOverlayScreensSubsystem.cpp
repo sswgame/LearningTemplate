@@ -63,7 +63,8 @@ namespace sw
 
     SubsystemInitResult DevOverlayScreensSubsystem::initializeSubsystem()
     {
-        _updateSubscription = _pUI->onUpdateAfterPaint().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &DevOverlayScreensSubsystem::update, this ) );
+        // 화면 틱(`onTick`)이 씬 · 화면 스택을 건드릴 수 있어 그리기를 띄우기 전 칸에 건다.
+        _updateSubscription = _pUI->onUpdateAfterScreens().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &DevOverlayScreensSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }
 

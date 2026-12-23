@@ -1,7 +1,7 @@
 /**
  * @file FontSubsystem.h
  * @brief 폰트 서비스를 정의합니다. 이 계층은 카탈로그, 면 열기, 문화권 대체 연쇄를 담당하고, 아틀라스, 셰이핑, 배치는 이후 계층이 추가합니다.
- * @details 언리얼 `FCompositeFont`(서체 + 문자 범위별 대체)와 유니티 TextCore 폴백 목록에 해당한다. 게임 스레드에서만 부른다.
+ * @details 언리얼 `FCompositeFont`(서체 + 문자 범위별 대체)와 유니티 TextCore 폴백 목록에 해당한다. 게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크에서만 부른다.
  *          기동 단계 `Fonts`(Client 대상이며, 전용 서버는 글자를 그리지 않아 열지 않는다)가 `initialize` 한다.
  */
 #pragma once

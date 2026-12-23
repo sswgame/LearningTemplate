@@ -20,8 +20,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Task/TaskHandle.h"
 
+#include "Engine/Base/FrameJob.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 
@@ -72,7 +72,8 @@ namespace sw
          */
         void update( GameSeconds deltaTime ) override;
         /** @brief 넘긴 에미터 계산을 기다리고 에미터 · 가림 · 리버브 존 세기를 엔진에 넣습니다. 시작한 프레임이 없으면 아무것도 하지 않습니다. */
-        void completeFrameJob() override;
+        void      completeFrameJob() override;
+        FrameJob* findFrameJob() override { return &_job; }
         /** @brief 미리보기 정책의 오디오 켜기(`ScenePreviewPolicy::_bAudio`)를 따릅니다 — 미리보기 창이 게임의 소리를 흔들지 않게. */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy ) override;
         /** @brief 씬을 비울 때 부릅니다. 마치지 않은 프레임은 버리고 엔진에 걸어 둔 것(리스너 칸 · 리버브 존 스냅샷)을 내립니다. 등록은 컴포넌트가 스스로 푼다. */
@@ -144,11 +145,6 @@ namespace sw
         void launchEmitterJob();
         /** @brief 사본 [@p start, @p end) 의 에미터 자리 · 속도를 구합니다(워커). 리스너가 그대로이고 에미터 트랜스폼이 그대로면 자리를 다시 구하지 않습니다. */
         void computeEmitterMotion( uint32 start, uint32 end );
-        /**
-         * @brief 넘긴 에미터 계산이 있으면 기다립니다.
-         * @details `_mutex` 를 잡지 않고 부른다 — 기다리며 돕는 태스크가 등록으로 같은 잠금을 잡을 수 있다.
-         */
-        void waitEmitterJob();
         /** @brief 가림 — 프레임마다 몇 개씩 돌아가며 측정한다(엔진이 부드럽게 따라간다). */
         void updateOcclusion( AudioEngine& audioEngine, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D );
         /** @brief 리버브 존 — 리스너 자리에서 존들을 우선순위 순으로 섞은 스냅샷 세기를 프레임마다 넣고, 이번에 거는 존이 없는 스냅샷은 0 으로 내린다. */
@@ -162,7 +158,6 @@ namespace sw
         vector<EmitterMotion>                              _listEmitterMotion;       /**< 사본과 같은 순서의 이번 프레임 자리 · 속도(재사용)입니다. 워커는 자기 칸에만 쓴다. */
         vector<ZoneValue> _listZoneValue                   SW_GUARDED_BY( _mutex );  /**< 지난 프레임의 스냅샷 세기입니다. */
         vector<ZoneValue>                                  _listZoneCurrent;         /**< 이번 프레임의 스냅샷 세기(작업 목록)입니다. */
-        TaskStageHandle                                    _emitterStage;            /**< 넘긴 에미터 계산입니다. 게임 스레드만 쓰고, 유효하면 아직 기다리지 않았다. */
         optional<PendingFrame>                             _pendingFrame;            /**< 마칠 프레임입니다. 게임 스레드가 `_mutex` 안에서 바꾼다(`releaseEmitter` 가 읽는다). */
         GameObjectManager&                                 _manager;                 /**< 이 서비스를 가진 씬의 매니저입니다(카메라 · 물리 서비스를 찾는다). */
         AudioSubsystem*                                    _pAudioSubsystem;         /**< 생성자로 받은 오디오 서비스(빌림)입니다. */
@@ -176,6 +171,8 @@ namespace sw
         uint32                                             _activeListenerMask;      /**< 지난 프레임에 켠 리스너 칸입니다. */
         uint8                                              _bUpdateEnabled    : 1;   /**< 미리보기 정책이 끄면 false 입니다(`applyPreviewPolicy`). */
         uint8                                              _bEmitterSortDirty : 1;   /**< `_emitter` 가 바뀌어 `_listEmitterSorted` 를 다시 지어야 하면 true 입니다. */
+        /** @brief 넘긴 에미터 계산입니다. 게임 스레드가 `_mutex` 를 잡지 않고 기다린다 — 기다리며 돕는 태스크가 등록으로 같은 잠금을 잡을 수 있다. */
+        FrameJob _job;
         /** @brief 에미터 등록의 구독입니다(에미터는 O(1) 목록이라 `RegistrationList::addSubscribed` 가 아니다). 풀리면 `releaseEmitter` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<AudioEmitterComponent*> _emitterSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<AudioEmitterComponent*>::ReleaseFunction, &SceneAudioSubsystem::releaseEmitter, this ) };
     };

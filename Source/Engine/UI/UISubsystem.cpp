@@ -13,7 +13,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
@@ -139,11 +138,6 @@ namespace sw
 
 namespace sw
 {
-    struct UISubsystem::PaintTask
-    {
-        TaskStageHandle _stage{};
-    };
-
     UISubsystem::UISubsystem()
         : _inputCaptureQuery{ *this }
         , _layerVisibility{ *this }
@@ -154,7 +148,7 @@ namespace sw
         , _onUpdateBeforeScreens{}
         , _onUpdateAfterScreens{}
         , _onUpdateBeforeLayout{}
-        , _onUpdateAfterPaint{}
+        , _onUpdateAfterLayout{}
         , _onPointerProcessed{}
         , _actionGlyphs{}
         , _input{ make_unique<UIInputRouter>() }
@@ -167,9 +161,6 @@ namespace sw
         , _screenTags{}
         , _screenTagInput{}
         , _paintState{}
-        , _paintContext{}
-        , _paintTask{ make_unique<PaintTask>() }
-        , _paintDeltaTime{}
         , _activeScreen{ kInvalidUIScreenHandle }
         , _listTickScratch{}
         , _listSwitchScreen{}
@@ -186,9 +177,6 @@ namespace sw
         , _bGlyphStyleKnown{ SW_FALSE }
         , _bOnScreenSuppressed{ SW_FALSE }
         , _bScreenTagInputKnown{ SW_FALSE }
-        , _bPaintSuppressed{ SW_FALSE }
-        , _bPaintLaunched{ SW_FALSE }
-        , _bPaintOnWorkers{ SW_FALSE }
         , _pauseRequest{}
         , _screenCloseSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseOwnedScreen, this ) ) }
         , _layerHideSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseLayerHideRequest, this ) ) }
@@ -226,7 +214,7 @@ namespace sw
 
     void UISubsystem::shutdown()
     {
-        (void)waitPaint(); // 그리기가 트리를 읽는 동안 화면을 지우지 않는다
+        completePaint(); // 그리기가 트리를 읽는 동안 화면을 지우지 않는다
         _listSwitchScreen.clear();
         _input->getFocusManager().clearFocus();
         while ( _screens->getScreens().empty() == false )
@@ -298,6 +286,7 @@ namespace sw
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
         if ( _input->getInputManager() == nullptr )
             return;
+        completePaint(); // 입력은 포커스와 화면 트리를 고친다
         _input->update( deltaSeconds );
         UIInputMode mode = _input->getInputMode();
         if ( _input->pollInputMode( mode ) )
@@ -373,50 +362,19 @@ namespace sw
             }
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
         }
-        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다. 태스크로 띄워 씬 패킷 짓기와 겹치고, 캔버스를 읽기 앞(`completePaint`)에서 합류한다.
+        // 레이아웃 뒤 칸: 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기). 게임 델리게이트를 부를 수 있고 글리프 캐시 · 스크래치를 함께 써서
+        // 그리기를 띄우기 전에 게임 스레드에서 돈다. 글리프 래스터화 예산은 이 칸이 화면 UI 보다 먼저 쓴다.
+        _onUpdateAfterLayout.broadcast( unscaledDeltaTime );
+        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다. 태스크로 띄워 씬 패킷 짓기와 겹친다. 기다리기는 결과를 읽는 `UICanvasPaintState` 가 한다.
         // 레이아웃은 여기 남는다 — 가상 목록의 배치가 게임의 줄 만들기 · 묶기 델리게이트를 부른다(`ListViewWidget::arrangeChildren`).
         // 그동안 게임 스레드의 합류 대기가 메인 스레드 태스크를 돌릴 수 있으나 `TaskThreadAffinity::MainThread` 로 내는 코드는 지금 없다(Core 밖 0 곳). 생기면 화면 트리를 쓰지 않아야 한다.
-        _paintContext     = makePaintContext();
-        _paintDeltaTime   = unscaledDeltaTime;
-        _bPaintSuppressed = _bOnScreenSuppressed == SW_TRUE ? SW_TRUE : SW_FALSE;
-        _bPaintLaunched   = SW_TRUE;
-        if ( engine::isEveryEngineSubsystemBound() == false )
-        {
-            runPaintJob(); // 워커가 없으면(테스트 · 도구) 지금 칠한다
-            return;
-        }
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskHandle     task        = taskManager.emplaceTask( "UIPaint", SW_DELEGATE_METHOD( TaskDelegate, &UISubsystem::runPaintJob, this ) );
-        taskManager.addToStage( _paintTask->_stage, task, "UIPaint" );
-        _bPaintOnWorkers = SW_TRUE;
-        task.submit();
-    }
-
-    void UISubsystem::runPaintJob()
-    {
-        const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
-        // 스레드 안전: 화면 트리 · 입력 라우터의 포커스 · 문맥을 읽고 트리의 그리기 캐시 · 그리기 목록 · 글리프 캐시를 쓴다. 합류까지 다른 코드는 이것들에 닿지 않는다(`beginUpdate`).
-        _paintState.paintScreens( _screens->getScreens(), *_input, _paintContext, _viewport._physicalSize, _bPaintSuppressed == SW_TRUE );
-    }
-
-    bool UISubsystem::waitPaint()
-    {
-        if ( _bPaintLaunched == SW_FALSE )
-            return false;
-        if ( _bPaintOnWorkers == SW_TRUE )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _paintTask->_stage, "UIPaint" );
-        _bPaintOnWorkers = SW_FALSE;
-        _bPaintLaunched  = SW_FALSE;
-        return true;
+        const UIPaintContext context = makePaintContext();
+        _paintState.launchPaint( _screens->getScreens(), *_input, context, _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE );
     }
 
     void UISubsystem::completePaint()
     {
-        if ( waitPaint() == false )
-            return;
-        const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
-        // 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기). 글리프 캐시 · 스크래치를 함께 써서 합류 뒤에 돈다(직렬과 같은 순서).
-        _onUpdateAfterPaint.broadcast( _paintDeltaTime );
+        _paintState.waitPaint();
     }
 
     UIScreenHandle UISubsystem::openScreen( string_view documentPath )
@@ -429,6 +387,7 @@ namespace sw
         if ( screen == nullptr )
             return kInvalidUIScreenHandle;
         SW_ASSERT( screen->_pUISystem == nullptr );
+        completePaint(); // 그리기가 화면 목록을 돈다
         screen->_pUISystem = this;
         _documents->getThemes().rebuildStyleResolver( *screen );
         screen->_handle   = _screens->allocateHandle();
@@ -494,6 +453,7 @@ namespace sw
 
     UIScreen* UISubsystem::findScreen( UIScreenHandle handle ) const
     {
+        _paintState.waitPaint(); // 받은 쪽이 화면 트리를 고칠 수 있다(닫기도 이 길이다)
         return _screens->find( handle );
     }
 
@@ -505,6 +465,7 @@ namespace sw
 
     const vector<unique_ptr<UIScreen>>& UISubsystem::getScreens() const
     {
+        _paintState.waitPaint();
         return _screens->getScreens();
     }
 
@@ -562,6 +523,7 @@ namespace sw
 
     void UISubsystem::setInputMode( UIInputMode mode )
     {
+        completePaint(); // 그리기가 입력 방식과 포커스를 읽는다
         if ( _input->setInputMode( mode ) == false )
             return;
         UIScreen*  pActive                 = getActiveScreen();
@@ -631,6 +593,7 @@ namespace sw
     void UISubsystem::setUserSettings( UserSettingsSubsystem* pSettings )
     {
         _pUserSettings = pSettings;
+        completePaint();
         UISystemInternal::markRebindAll( _screens->getScreens() );
     }
 
@@ -680,6 +643,7 @@ namespace sw
     {
         if ( boundary != GameInstanceBoundary::Ended )
             return;
+        completePaint();
         // 겹치기 · 로딩 층은 든 쪽(알림 · 자막 · 로딩 화면 · 화면 전환)이 닫는다 — 타이틀 복귀는 지금 로딩 화면을 띄우는 중이다. 이미 닫히는 화면은 층과 무관하게 애니메이션을 끊는다.
         // 위젯 이벤트 안에서도 불리므로 지우지 않고 표시만 한다 — 다음 그리기 앞(`applyPendingCloses`)에 사라진다.
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
@@ -725,6 +689,7 @@ namespace sw
 
     void UISubsystem::destroyScreenAt( uint32 index )
     {
+        completePaint(); // 그리기가 읽는 트리를 지우지 않는다
         unique_ptr<UIScreen> screen = _screens->removeAt( index );
         _input->removeScreen( *screen ); // 포인터와 포커스가 트리를 놓는다(트리가 지워질 때 포커스 매니저에게 알릴 일이 없다)
         screen->_pUISystem = nullptr;

@@ -71,6 +71,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, BudgetFollowsTheLiveEngineConfig )
         }
         manager.mergePendingAdds();
         manager.beginPlay();
+        manager.flushSceneTransforms(); // `update` 를 직접 부르면 프레임의 펼치기가 없다
 
         sceneAudio.update( 0.016f, nullptr, nullptr );
         sceneAudio.completeFrameJob();
@@ -119,6 +120,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
         }
         manager.mergePendingAdds();
         manager.beginPlay();
+        manager.flushSceneTransforms();
 
         for ( uint32 frame = 0; frame < kEmitterCount; ++frame )
         {

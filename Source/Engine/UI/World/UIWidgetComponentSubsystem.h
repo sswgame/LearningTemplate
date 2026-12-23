@@ -77,7 +77,7 @@ namespace sw
      * @details 화면 스택(`UISubsystem`)은 화면을 쌓고 그리는 데까지이고, 월드를 따라가는 위젯은 그 위의 서비스다(언리얼 `UWidgetComponent` 의 Screen 공간이
      *          `UGameViewportSubsystem` 위의 위젯 레이어인 것과 같다). 그래서 화면 스택의 값 멤버가 아니라 화면 스택에 의존하는 서브시스템이고,
      *          UI 갱신의 칸 셋에 건다 — 포인터 처리 뒤(`onPointerProcessed`, 마우스 광선을 World 위젯으로), 레이아웃 앞(`onUpdateBeforeLayout`, 마커 투영),
-     *          그리기 뒤(`onUpdateAfterPaint`, 앵커 표를 물리 픽셀로 내고 World 트리를 칠한다).
+     *          레이아웃 뒤(`onUpdateAfterLayout`, 앵커 표를 물리 픽셀로 내고 World 트리를 칠한다).
      *          마커 화면(HUD 레이어, 캔버스 패널 루트, 클릭을 막지 않음)은 처음 붙일 때 화면 스택에 올리고 마지막 위젯을 뗄 때 닫는다. 게임 스레드에서만 쓴다.
      */
     class SW_API UIWidgetComponentSubsystem final : public Subsystem
@@ -145,8 +145,8 @@ namespace sw
         void processWorldPointer( RealSeconds unscaledDeltaTime );
         /** @brief 레이아웃 앞 칸입니다 — 게임 틱과 트랜스폼 적용 뒤의 월드 점을 이번 뷰포트로 투영해 마커를 옮깁니다(같은 프레임에 배치된다). */
         void updateScreenMarkers( RealSeconds unscaledDeltaTime );
-        /** @brief 그리기 뒤 칸입니다 — 앵커 표를 이번 배율의 물리 픽셀로 내고, World 컴포넌트마다 자기 트리를 렌더 텍스처 크기(배율 1)로 배치하고 칠합니다. */
-        void updateAfterPaint( RealSeconds unscaledDeltaTime );
+        /** @brief 레이아웃 뒤 칸입니다 — 앵커 표를 이번 배율의 물리 픽셀로 내고, World 컴포넌트마다 자기 트리를 렌더 텍스처 크기(배율 1)로 배치하고 칠합니다. */
+        void updateAfterLayout( RealSeconds unscaledDeltaTime );
 
     private:
         UISubsystem*             _pUI;                      ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
@@ -155,7 +155,7 @@ namespace sw
         UIWorldPointerRouter     _worldPointer;             ///< World 위젯의 광선 입력 상태입니다.
         Subscription             _pointerSubscription;      ///< 포인터 처리 뒤 칸(`UISubsystem::onPointerProcessed`) 구독
         Subscription             _beforeLayoutSubscription; ///< 레이아웃 앞 칸(`UISubsystem::onUpdateBeforeLayout`) 구독
-        Subscription             _afterPaintSubscription;   ///< 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`) 구독
+        Subscription             _afterLayoutSubscription;  ///< 레이아웃 뒤 칸(`UISubsystem::onUpdateAfterLayout`) 구독
 
         SW_SUBSYSTEM_SLOT( UIWidgetComponentSubsystem, Required, GameVisible );
     };

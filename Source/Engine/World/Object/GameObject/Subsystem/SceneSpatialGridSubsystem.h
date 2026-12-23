@@ -27,9 +27,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
-#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/FrameJob.h"
 #include "Engine/World/Object/Component/SceneMoveDispatch.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
@@ -157,7 +157,8 @@ namespace sw
         /** @brief 넘긴 일을 기다리고 앞뒤 버퍼를 바꿉니다(`ApplyPostPhysics` 본문 앞). */
         void completeFrameJob() override;
         /** @brief 넘긴 일을 기다립니다. 항목은 컴포넌트의 해제가 뺀다. */
-        void onSceneCleared() override;
+        void      onSceneCleared() override;
+        FrameJob* findFrameJob() override { return &_job; }
         /**
          * @brief 원점 이동 뒤 앞 버퍼를 지금 자리로 고쳐 넣습니다(`Scene::shiftWorldOrigin` 이 루트를 옮긴 뒤). 뒤 버퍼는 월드 변경 번호가 바뀌어 다음 일이 고친다.
          * @details 다음 `SpatialIndex` 단계까지 두면 그 사이 질의(지역 볼륨 — `ApplyPrePhysics`)가 옛 자리 격자로 골라 안의 대상이 모두 나갔다 다음 프레임에 다시 든다(가짜 이탈 · 진입).
@@ -265,11 +266,9 @@ namespace sw
         vector<Change>                               _listChange;    ///< 이번에 넘긴 일의 몫
         Layer*                                       _pJobLayer;     ///< 넘긴 일이 보는 층 배열(일을 띄울 때 잡는다 — 일이 도는 동안 층 벡터는 자라지 않는다)
         uint32                                       _jobLayerCount; ///< 위 배열의 수
-        TaskStageHandle                              _jobStage;
         uint64                                       _nextSequence;
         DevCounter                                   _appliedChangeCount;
         uint8                                        _frontIndex;
-        uint8                                        _bJobLaunched  : 1;
-        uint8                                        _bJobOnWorkers : 1;
+        FrameJob                                     _job; ///< 넘긴 뒤 버퍼 맞추기. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
     };
 } // namespace sw
