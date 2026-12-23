@@ -192,17 +192,17 @@ namespace sw
         vector<RaisingStatValue> _listStat{};
         PROPERTY( RuntimeState )
         hashed_string _form{};
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0, Max = 100 )
         int32 _fatigue{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0, Max = 100 )
         int32 _mood{ kStartMood };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _usedSlots{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _restDays{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _day{ 0 }; ///< 지난 날 수(시계가 없는 씬에서는 `advanceDay` 를 부른 수)
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _generation{ 0 };
         PROPERTY( RuntimeState )
         uint32 _rollCount{ 0 };

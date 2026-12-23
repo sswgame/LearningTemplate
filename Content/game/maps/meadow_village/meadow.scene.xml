@@ -182,7 +182,13 @@
 						                           _buildAction="CreatureTown.Build"
 						                           _houseX="4"
 						                           _houseY="3"
-						                           _houseCapacity="2">
+						                           _houseCapacity="2"
+						                           _inviteAction="CreatureTown.Invite">
+						<_listRaisingInput>
+							<CreatureTownRaisingInput _action="CreatureTown.Train" _activity="run" />
+							<CreatureTownRaisingInput _action="CreatureTown.Play" _activity="play" />
+							<CreatureTownRaisingInput _action="CreatureTown.Nap" _activity="nap" />
+						</_listRaisingInput>
 						<_listObjectView>
 							<CreatureTownObjectView _object="grass" _prefab="guid:7f6aa4c55764768508a9a87826b53f2e" />
 							<CreatureTownObjectView _object="tree" _prefab="guid:d8d0810cf61ba829d5e16308b36d2d5b" />

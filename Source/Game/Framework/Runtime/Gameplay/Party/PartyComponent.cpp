@@ -85,7 +85,7 @@ namespace sw
             {
                 if ( clockEvent._kind != WorldClockEvent::Kind::DayChanged )
                     continue;
-                // 평판은 남의 컴포넌트라 틱 뒤에 쓴다. 한 틱에 여러 날이 지나면 마지막 날로 겹쳐 하루 상한이 거른다
+                // 평판은 남의 컴포넌트라 틱 뒤에 쓴다. 한 틱에 여러 날이 지나면 모두 마지막 날로 센다(활동의 `perDay` 가 있으면 한 번만 쌓인다)
                 context.deferPostTickOnComponent( *this, []( PartyComponent& self )
                 {
                     const GameStateComponent* pState = GameStateComponent::findOpen( self.findManager() );

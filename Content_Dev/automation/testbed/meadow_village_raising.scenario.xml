@@ -10,16 +10,17 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Clock.Hour" atLeast="5.8" timeoutFrames="10"/> <!-- 시계가 첫 틱을 돌았다 -->
 	<DevCommand line="party.recruit PlayerController creature.sprout" expect="Failed"/> <!-- 선행 퀘스트 전 -->
-	<DevCommand line="raise.perform PlayerController run"/>
-	<DevCommand line="raise.perform PlayerController play"/>
+	<Action name="CreatureTown.Train"/>
+	<WaitUntil watch="Raising.Stat" target="PlayerController" key="stamina" equals="5" timeoutFrames="20"/>
+	<Action name="CreatureTown.Play"/>
+	<WaitUntil watch="Raising.Stat" target="PlayerController" key="charm" equals="2" timeoutFrames="20"/>
 	<DevCommand line="raise.perform PlayerController run" expect="Failed"/> <!-- 칸을 다 썼다 -->
-	<Expect watch="Raising.Stat" target="PlayerController" key="stamina" equals="5"/>
 	<Expect watch="Raising.Fatigue" target="PlayerController" equals="40"/>
 	<Expect watch="Reputation.Value" target="creature.sprout" equals="3"/>
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Raising.Fatigue" target="PlayerController" equals="10" timeoutFrames="10"/>
-	<DevCommand line="raise.perform PlayerController run"/>
-	<Expect watch="Raising.IsForm" target="PlayerController" key="guardian" equals="1"/>
+	<Action name="CreatureTown.Train"/>
+	<WaitUntil watch="Raising.IsForm" target="PlayerController" key="guardian" equals="1" timeoutFrames="20"/>
 	<Expect watch="Session.Flag" key="meadow.sproutGuardian" equals="1"/>
 	<DevCommand line="raise.inherit PlayerController VillageState"/>
 	<Expect watch="Raising.Generation" target="PlayerController" equals="1"/>
@@ -42,7 +43,11 @@
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Clock.Day" equals="8" timeoutFrames="10"/>
 	<WaitUntil watch="Quest.Status" target="meadow_request" is="Completed" timeoutFrames="30"/>
-	<DevCommand line="party.recruit PlayerController creature.sprout"/>
-	<Expect watch="Party.MemberCount" target="PlayerController" equals="1"/>
+	<Action name="CreatureTown.Invite"/>
+	<WaitUntil watch="Party.MemberCount" target="PlayerController" equals="1" timeoutFrames="20"/>
+	<!-- 함께 지낸 하루: 부탁 50(오늘 활동이 있어 식지 않는다) + together 2 -->
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="9" timeoutFrames="10"/>
+	<WaitUntil watch="Reputation.Value" target="creature.sprout" equals="52" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

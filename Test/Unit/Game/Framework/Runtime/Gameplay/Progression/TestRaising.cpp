@@ -48,8 +48,7 @@ namespace
             test::ReflectedFieldRead::edit<vector<RaisingFormDef>>( *pSubject, kFormField ) = vector<RaisingFormDef>{
                 makeForm( "warrior", "", "raisingStat(str) >= 5" ), makeForm( "scholar", "", "raisingStat(int) >= 5" ),
                 makeForm( "knight", "warrior", "raisingStat(str) >= 10" ) };
-            manager.beginPlay();
-            return pSubject;
+            return pSubject; // 조건은 `beginPlay` 가 컴파일한다 — 대상을 모두 세운 뒤 한 번 부른다
         }
     };
     using Util = RaisingTestUtil;
@@ -60,6 +59,7 @@ SW_TEST_CASE( RaisingTest, ScheduleSlotsAndBranchingForms )
 {
     GameObjectManager manager;
     RaisingComponent* pSubject = Util::spawn( manager, "Pupil" );
+    manager.beginPlay();
 
     SW_EXPECT_TRUE( pSubject->perform( hashed_string( "nothing" ) ) == RaisingResult::UnknownActivity );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
@@ -81,6 +81,7 @@ SW_TEST_CASE( RaisingTest, ExhaustionInjuresAndStateRoundTrips )
     GameObjectManager manager;
     RaisingComponent* pSubject = Util::spawn( manager, "Pupil" );
     test::ReflectedFieldRead::write( *pSubject, "_slotsPerDay", int32{ 200 } );
+    manager.beginPlay();
 
     RaisingResult result = RaisingResult::Done;
     for ( int32 attempt = 0; attempt < 100 && result != RaisingResult::Injured; ++attempt )
@@ -105,6 +106,7 @@ SW_TEST_CASE( RaisingTest, InheritanceCarriesPartOfBothParents )
     RaisingComponent* pFirst  = Util::spawn( manager, "First" );
     RaisingComponent* pSecond = Util::spawn( manager, "Second" );
     test::ReflectedFieldRead::write( *pFirst, "_inheritSpread", int32{ 0 } );
+    manager.beginPlay();
     SW_REQUIRE_TRUE( pFirst->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
     SW_REQUIRE_TRUE( pSecond->perform( hashed_string( "study" ) ) == RaisingResult::Done );
 
