@@ -74,6 +74,5 @@
 
 ## 사용자에게 받을 것
 
-- `*Port` 객체 14 개를 없애고 컴포넌트가 `I<X>` 를 직접 상속할지 정한다. 상속하면 "기반은 하나" 규칙(2026-11-08, ea3d88a58d)을 인터페이스에 한해 풀어야 한다. 구현은 브랜치 `w-port`(bf4755e7f4, 빌드 안 함)에 있다.
 - 에셋(받으면 쓰는 파일만 `Content_Raw/common/<종류>/<출처>/<묶음>/` 에 넣고 `credits.md` 에 올린다. 목록은 `Content/common/asset_sources.md`): KayKit itch 전용(Character Animations 등), 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle.
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 계정 · 키, 인코더 라이선스, 공유 DDC 머신, 원본 Git LFS(S1)와 이력 다시 쓰기, 원본 별도 저장소, 외부 CI 러너, 온라인 서버 호스팅.
