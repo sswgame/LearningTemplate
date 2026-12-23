@@ -8,13 +8,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from generators.generator_output import CodeGenerator, make_generated_cmake_banner, write_generated_file
+from generators.generator_output import CodeGenerator, GeneratorError, make_generated_cmake_banner, write_generated_file
 from network_sessions.network_test_items import read_items
 
 
 class NetworkTestTableGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
+        list_item = read_items()
+        if not list_item:
+            raise GeneratorError("Scripts/network_sessions", "CTEST_ITEMS 항목이 하나도 없다 — Net 테스트가 0 개로 조용히 통과한다")
         lines = [make_generated_cmake_banner("network_test_table", "Scripts/network_sessions 의 CTEST_ITEMS").rstrip("\n"), "set(SW_NETWORK_TEST_ITEMS"]
-        lines += [f'\t"{"|".join((item.test_name, str(item.timeout_seconds), ",".join(item.scenarios), ",".join(item.arguments)))}"' for item in read_items()]
+        lines += [f'\t"{"|".join((item.test_name, str(item.timeout_seconds), ",".join(item.scenarios), ",".join(item.arguments)))}"' for item in list_item]
         lines.append(")")
         write_generated_file(table_dir / "NetworkTestItems.cmake", "\n".join(lines) + "\n", tag="NetworkTestItems")
