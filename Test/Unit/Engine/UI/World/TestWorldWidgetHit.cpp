@@ -5,7 +5,10 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
+#include "Engine/UI/Layout/BoxPanel.h"
+#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
+#include "Engine/UI/World/WidgetComponent.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -132,6 +135,28 @@ SW_TEST_CASE( WorldWidgetPickTest, RayThroughScreenPointPassesProjectedWorldPoin
     SW_EXPECT_NEAR( target._y, ray._origin._y + ray._direction._y * t, 1e-3f );
 
     SW_EXPECT_FALSE( sw::SceneViewQuery::unprojectScreenToRay( inverse, screen, sw::float2{}, ray ) ); // 뷰포트가 비었다
+}
+
+/** @brief [WorldWidgetHitTest] 마커 위젯 찾기의 지난 답은 트리에 위젯이 들고 나면 버린다 — 떼인 위젯의 포인터를 내지 않는다 */
+SW_TEST_CASE( WorldWidgetHitTest, MarkerCacheFollowsTreeChanges )
+{
+    sw::UIScreen     screen( sw::UIScreenDef{}, sw::make_unique<sw::BoxPanel>() );
+    sw::PanelWidget* pRoot = sw::castTo<sw::PanelWidget>( screen.getTree().getRoot() );
+    SW_REQUIRE_NOT_NULL( pRoot );
+    sw::Widget*        pFirst   = pRoot->addChild( sw::make_unique<sw::BoxPanel>() );
+    sw::Widget*        pSecond  = pRoot->addChild( sw::make_unique<sw::BoxPanel>() );
+    const sw::WidgetID secondID = pSecond->getID();
+
+    sw::WidgetMarkerCache cache;
+    SW_EXPECT_TRUE( cache.find( screen, secondID ) == pSecond );
+    SW_EXPECT_TRUE( cache.find( screen, secondID ) == pSecond );
+    SW_EXPECT_TRUE( cache.find( screen, pFirst->getID() ) == pFirst ); // 같은 화면 · 세대라도 번호가 다르면 다시 찾는다
+    SW_EXPECT_TRUE( cache.find( screen, secondID ) == pSecond );
+
+    (void)pRoot->removeChild( pFirst );
+    SW_EXPECT_TRUE( cache.find( screen, secondID ) == pSecond );
+    (void)pRoot->removeChild( pSecond );
+    SW_EXPECT_NULL( cache.find( screen, secondID ) );
 }
 
 SW_TEST_FILE_END()

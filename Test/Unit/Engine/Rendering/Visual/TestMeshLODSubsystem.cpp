@@ -167,6 +167,42 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
 }
 
 /**
+ * @brief [MeshLODSystemTest] LOD 목록에서 가운데 것을 빼면 끝 원소가 그 자리로 오고, 옮겨진 것도 다시 뺄 수 있다
+ * @details 목록은 벡터 + 자리 맵이다. 옮긴 원소의 자리를 고치지 않으면 두 번째 빼기가 남의 원소를 지운다. 같은 메시를 다시 걸어도 한 번만 든다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, LODListSurvivesRemovalFromTheMiddle )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+
+    GameObjectManager      manager;
+    vector<MeshComponent*> listComponent;
+    for ( uint32 meshIndex = 0; meshIndex < 4; ++meshIndex )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        pMesh->setMesh( mesh );
+        pMesh->setMesh( mesh );
+        listComponent.push_back( pMesh );
+    }
+    manager.mergePendingAdds();
+
+    const vector<MeshComponent*>& listLOD = manager.getPrimitiveRegistry().getLODPrimitives();
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listLOD.size() ) );
+
+    listComponent[1]->setMesh( nullptr );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listLOD.size() ) );
+    SW_EXPECT_TRUE( listLOD[1] == listComponent[3] );
+
+    listComponent[3]->setMesh( nullptr );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listLOD.size() ) );
+    SW_EXPECT_TRUE( listLOD[0] == listComponent[0] );
+    SW_EXPECT_TRUE( listLOD[1] == listComponent[2] );
+}
+
+/**
  * @brief [MeshLODSystemTest] 디스크 IO 를 막은 구간(렌더 스레드 패킷)에서 기본 정책을 읽어도 단언이 없다
  * @details GPU 컬링(`FramePassRecorder::fillCullParams`)이 렌더 스레드에서 처음 읽을 수 있다. 변이: `getDefault` 를 처음 부를 때 파일을 읽는 꼴로 되돌리면
  *          이 테스트가 먼저 불렀을 때 구간 안 파일 읽기가 단언한다.

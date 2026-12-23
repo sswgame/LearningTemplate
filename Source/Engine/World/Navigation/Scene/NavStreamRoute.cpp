@@ -305,7 +305,7 @@ namespace sw
             agent._bDestinationDirty = SW_TRUE; // 다음 갱신이 다시 계획한다(그 사이 오른 타일로 이어 가거나, 가장자리에서 가상 이동으로)
     }
 
-    void NavStreamRoute::writeVirtualResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
+    void NavStreamRoute::writeVirtualResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, SceneTransformWrite& inoutWrite )
     {
         const float3 previous = agent._agentPosition;
         float3       position = previous;
@@ -340,10 +340,7 @@ namespace sw
             clearAgentRoute( agent );
             agent._moveStatus = NavMoveStatus::Arrived;
         }
-        SceneTransformWrite write{};
-        NavAgentCrowdSync::writeAgentPosition( agent, position, write );
-        if ( write.getValueMask() != 0 )
-            inoutListWrite.push_back( write );
+        NavAgentCrowdSync::writeAgentPosition( agent, position, inoutWrite );
     }
 } // namespace sw
 

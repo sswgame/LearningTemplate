@@ -74,10 +74,10 @@ namespace sw
         /** @brief 중간 목표로 가는 에이전트(`_bRouteIntermediate`)의 군중 자리가 그 목표에 닿았으면 다시 계획하게 표시합니다(도착으로 두지 않는다). */
         static void handleIntermediateReached( NavMeshAgentComponent& agent, const float3& agentPosition, bool bCrowdArrived );
         /**
-         * @brief 가상 이동을 @p deltaTime 만큼 진행하고 자리를 씁니다(부모 없는 트랜스폼은 @p inoutListWrite 에 한 건). 마지막 점에 닿으면 도착입니다.
-         * @details `NavAgentCrowdSync::writeAgentResult` 가 가상 이동 중인 에이전트에 군중 결과 대신 부른다.
+         * @brief 가상 이동을 @p deltaTime 만큼 진행하고 자리를 씁니다(부모 없는 트랜스폼은 @p inoutWrite 에 싣는다). 마지막 점에 닿으면 도착입니다.
+         * @details `NavAgentCrowdSync::writeAgentResult` 가 가상 이동 중인 에이전트에 군중 결과 대신 부른다. 군중을 옮기므로 게임 스레드만 부른다.
          */
-        static void writeVirtualResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite );
+        static void writeVirtualResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, SceneTransformWrite& inoutWrite );
 
     private:
         /** @brief 에이전트의 먼 경로 점(`_listRoutePoint`, 로컬)을 @p route 의 @p firstIndex 부터의 대략 점으로 채웁니다(마지막은 목적지). */

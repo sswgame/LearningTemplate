@@ -12,6 +12,7 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -209,6 +210,7 @@ namespace sw
         , _crowdStage{}
         , _listAgentTransformWrite{}
         , _listWrittenAgent{}
+        , _listAgentWriteResult{}
         , _pManager{ &manager }
         , _waitingMeshCount{ 0 }
         , _crowdDeltaTime{ 0.0f }
@@ -216,6 +218,7 @@ namespace sw
         , _bIgnoreCooked{ SW_FALSE }
         , _bCrowdUpdateLaunched{ SW_FALSE }
         , _bCrowdTasksInFlight{ SW_FALSE }
+        , _bHasRestoreSlot{ SW_FALSE }
         , _bFinishTileJobs{ SW_FALSE }
     {
     }
@@ -336,7 +339,8 @@ namespace sw
         for ( const MatchedAgent& matched : listMatched )
         {
             releaseAgent( matched._pAgent ); // 군중에 든 채면 빼고, 다음 갱신이 다시 넣으며 상태를 입힌다
-            NavAgentCrowdSync::applyAgentState( *matched._pAgent, std::move( *matched._pState ) );
+            if ( NavAgentCrowdSync::applyAgentState( *matched._pAgent, std::move( *matched._pState ) ) )
+                _bHasRestoreSlot = SW_TRUE;
         }
         restartCrowdPathSearches();
         _bFinishTileJobs = SW_TRUE;
@@ -408,6 +412,8 @@ namespace sw
     {
         if ( addIndexed( _listAgent, pAgent ) == false )
             return {};
+        if ( pAgent->_pendingCrowdSlot != NavCrowdAgentID{} )
+            _bHasRestoreSlot = SW_TRUE; // 복원한 슬롯을 든 채 뺐다가 다시 건 에이전트
         return _agentSubscriptions.issue( pAgent );
     }
 
@@ -1324,10 +1330,15 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Navigation.agents" );
         // 키 복원이 기록 쪽 슬롯에 다시 넣는 에이전트를 먼저 넣고(`NavAgentCrowdSync::syncAgentIntoCrowd`), 나머지는 등록 차례로 뒤에 넣는다.
         // 같은 갱신에 새로 든 에이전트가 빈 첫 슬롯을 받아 복원할 슬롯을 먼저 차지하지 않게 한다.
+        // 슬롯을 기다리는 에이전트가 생긴 뒤(`_bHasRestoreSlot`)에만 훑는다 — 평소 프레임은 에이전트를 한 번만 돈다.
         bool bRestoredSlot = false;
-        for ( const NavMeshAgentComponent* pAgent : _listAgent )
+        if ( _bHasRestoreSlot == SW_TRUE )
         {
-            bRestoredSlot = bRestoredSlot || pAgent->_pendingCrowdSlot != NavCrowdAgentID{};
+            for ( const NavMeshAgentComponent* pAgent : _listAgent )
+            {
+                bRestoredSlot = bRestoredSlot || pAgent->_pendingCrowdSlot != NavCrowdAgentID{};
+            }
+            _bHasRestoreSlot = bRestoredSlot ? SW_TRUE : SW_FALSE;
         }
         vector<NavMeshAgentComponent*> listRestoreOrder;
         if ( bRestoredSlot )
@@ -1413,12 +1424,32 @@ namespace sw
         _bCrowdUpdateLaunched = SW_FALSE;
         _listAgentTransformWrite.clear();
         _listWrittenAgent.clear();
-        for ( NavMeshAgentComponent* pAgent : _listAgent )
+        // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸과
+        // `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
+        _listAgentWriteResult.resize( _listAgent.size() );
+        engine::parallelFor( span<NavAgentWriteResult>( _listAgentWriteResult ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
         {
-            const bool bWritten = pAgent->_crowdAgentID != NavCrowdAgentID{} && pAgent->_crowdIndex < _listRuntime.size() &&
-                                  NavAgentCrowdSync::writeAgentResult( *pAgent, *_listRuntime[pAgent->_crowdIndex], _crowdDeltaTime, _listAgentTransformWrite );
-            if ( bWritten )
-                _listWrittenAgent.push_back( pAgent );
+            NavMeshAgentComponent& agent = *_listAgent[index];
+            outResult                    = NavAgentWriteResult{};
+            if ( agent._crowdAgentID == NavCrowdAgentID{} || agent._crowdIndex >= _listRuntime.size() )
+                return;
+            if ( NavAgentCrowdSync::canWriteOnWorker( agent ) )
+                outResult = NavAgentCrowdSync::writeAgentResult( agent, *_listRuntime[agent._crowdIndex], _crowdDeltaTime );
+            else
+                outResult._bNeedsGameThread = true;
+        } );
+        for ( size_t agentIndex = 0; agentIndex < _listAgent.size(); ++agentIndex )
+        {
+            NavMeshAgentComponent& agent  = *_listAgent[agentIndex];
+            NavAgentWriteResult&   result = _listAgentWriteResult[agentIndex];
+            if ( result._bNeedsGameThread )
+                result = NavAgentCrowdSync::writeAgentResult( agent, *_listRuntime[agent._crowdIndex], _crowdDeltaTime );
+            if ( result._bWritten == false )
+                continue;
+            NavAgentCrowdSync::finishAgentResult( agent, *_listRuntime[agent._crowdIndex], result );
+            if ( result._write.getValueMask() != 0 )
+                _listAgentTransformWrite.push_back( result._write );
+            _listWrittenAgent.push_back( &agent );
         }
         // 부모 없는 에이전트의 자리 · 회전은 한 번에 적용하고 펼친다(물리 `ScenePhysicsSubsystem::applyPoseWrites` 와 같은 길) — 쓴 번호를 펼친 뒤 읽어 에이전트마다 월드를 따로 합성하지 않는다.
         if ( _listAgentTransformWrite.empty() == false )

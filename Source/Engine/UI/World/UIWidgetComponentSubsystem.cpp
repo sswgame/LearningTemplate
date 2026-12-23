@@ -230,6 +230,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.UI.Markers" );
         const UIViewport& viewport = _pUI->getViewport();
         WidgetMarkerView  view{}; // 카메라와 뷰 · 투영은 관리자마다 한 번 구한다
+        view._pMarkerScreen = _markers.findScreen();
         for ( WidgetComponent* pComponent : _listComponent )
         {
             pComponent->updateScreenMarker( viewport, view );

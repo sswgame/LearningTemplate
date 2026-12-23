@@ -32,6 +32,7 @@ namespace
         uint32              _teleportCount{ 0 };
         uint32              _syncCount{ 0 };
         uint32              _paramsUpdateCount{ 0 };
+        uint32              _resetTargetCount{ 0 };
 
         explicit FixedStateCrowd( const NavCrowdAgentState& state )
             : _state{ state }
@@ -50,7 +51,7 @@ namespace
             _receivedParams = params;
         }
         bool            requestMoveTarget( NavCrowdAgentID, const float3& ) override { return true; }
-        void            resetMoveTarget( NavCrowdAgentID ) override {}
+        void            resetMoveTarget( NavCrowdAgentID ) override { ++_resetTargetCount; }
         void            teleportAgent( NavCrowdAgentID, const float3& position ) override
         {
             ++_teleportCount;
@@ -79,6 +80,18 @@ namespace
     private:
         NavCrowdAgentState _state;
     };
+
+    /** @brief `completeFrameJob` 처럼 결과를 쓰고 게임 스레드 일을 마친 뒤 트랜스폼 쓰기를 @p inoutListWrite 에 모읍니다. */
+    bool writeAndFinish( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
+    {
+        const NavAgentWriteResult result = NavAgentCrowdSync::writeAgentResult( agent, runtime, deltaTime );
+        if ( result._bWritten == false )
+            return false;
+        NavAgentCrowdSync::finishAgentResult( agent, runtime, result );
+        if ( result._write.getValueMask() != 0 )
+            inoutListWrite.push_back( result._write );
+        return true;
+    }
 } // namespace
 
 /**
@@ -116,8 +129,10 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
     // `SceneNavigationSubsystem::completeFrameJob` 과 같은 차례: 쓰기 → 일괄 적용 → 펼치기 → 쓴 번호 적기.
     constexpr float32           kDeltaTime = 0.1f;
     vector<SceneTransformWrite> listWrite;
-    SW_REQUIRE_TRUE( NavAgentCrowdSync::writeAgentResult( *pLooseAgent, runtime, kDeltaTime, listWrite ) );
-    SW_REQUIRE_TRUE( NavAgentCrowdSync::writeAgentResult( *pChildAgent, runtime, kDeltaTime, listWrite ) );
+    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pLooseAgent ) );
+    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pChildAgent ) == false ); // 세터로 쓰므로 게임 스레드 몫이다
+    SW_REQUIRE_TRUE( writeAndFinish( *pLooseAgent, runtime, kDeltaTime, listWrite ) );
+    SW_REQUIRE_TRUE( writeAndFinish( *pChildAgent, runtime, kDeltaTime, listWrite ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listWrite.size() ); // 부모 있는 쪽은 세터로 이미 썼다
     (void)manager.applyTransformBatch( listWrite.data(), static_cast<uint32>( listWrite.size() ) );
     if ( manager.hasDirtySceneTransforms() )
@@ -170,7 +185,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
     {
         NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
         vector<SceneTransformWrite> listWrite;
-        SW_EXPECT_TRUE( NavAgentCrowdSync::writeAgentResult( *pAgent, runtime, 0.1f, listWrite ) );
+        SW_EXPECT_TRUE( writeAndFinish( *pAgent, runtime, 0.1f, listWrite ) );
         (void)manager.applyTransformBatch( listWrite.data(), static_cast<uint32>( listWrite.size() ) );
         if ( manager.hasDirtySceneTransforms() )
             manager.flushSceneTransforms();
@@ -233,6 +248,34 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
     pAgent->onPropertyChanged( hashed_string( "_maxAcceleration" ) );
     NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
     SW_EXPECT_EQUAL( 2u, pCrowd->_paramsUpdateCount );
+}
+
+/** @brief [NavAgentCrowdSyncTest] 워커가 부르는 `writeAgentResult` 는 군중을 바꾸지 않는다 — 닿은 에이전트의 목표 풀기는 `finishAgentResult` 가 한다. 컨트롤러 방식은 워커 몫이 아니다 */
+SW_TEST_CASE( NavAgentCrowdSyncTest, ArrivalReleasesTheCrowdTargetOnlyWhenFinished )
+{
+    NavCrowdAgentState state;
+    state._bOnNavMesh = true;
+    state._moveState  = NavMoveStatus::Arrived;
+    NavMeshState runtime;
+    unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
+    FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
+    runtime._pCrowd                        = std::move( ownedCrowd );
+
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
+    SW_REQUIRE_NOT_NULL( pAgent );
+    pAgent->setDestination( float3{ 0.0f, 0.0f, 0.0f } );
+
+    const NavAgentWriteResult result = NavAgentCrowdSync::writeAgentResult( *pAgent, runtime, 0.1f );
+    SW_EXPECT_TRUE( result._bArrived );
+    SW_EXPECT_TRUE( pAgent->getMoveStatus() == NavMoveStatus::Arrived );
+    SW_EXPECT_EQUAL( 0u, pCrowd->_resetTargetCount );
+    NavAgentCrowdSync::finishAgentResult( *pAgent, runtime, result );
+    SW_EXPECT_EQUAL( 1u, pCrowd->_resetTargetCount );
+
+    pAgent->setDriveMode( NavAgentDriveMode::CharacterController );
+    SW_EXPECT_TRUE( NavAgentCrowdSync::canWriteOnWorker( *pAgent ) == false );
 }
 
 /** @brief [NavAgentCrowdSyncTest] 결함: 군중에 들기 전에 건 순간이동(풀에서 꺼낸 직후)이 드는 갱신에서 버려졌다 */

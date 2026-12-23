@@ -7,8 +7,8 @@
  *          추가 뷰 · 대기 뷰 중 가장 큰 것)를 구해 그 머티리얼의 텍스처마다 가장 큰 값을 `TextureCache::recordStreamingDemand` 로 알린다. 대기 뷰(컷 프리롤)가 있으면 곧 볼 것도 같이 앞선다.
  *          화면 크기 앞에 메시 자리의 스트리밍 우선순위(`SceneStreamingSubsystem::computePriorityAt` — 셀 로드 차례와 같은 값)를 둔다: 급한 스트리밍 소스가 덮는 자리의 텍스처를
  *          먼저 올리고, 소스 반경 밖(HLOD 대리가 그리는 먼 영역)은 `Lowest` 로 뒤에 선다. 스트리밍하지 않는 씬은 모두 `Normal` 이라 화면 크기 차례 그대로다.
- *          싸게 만든다: 프레임마다 프리미티브 `kPrimitivesPerFrame` 개까지만 재고 여러 프레임에 나눠 한 바퀴를 돈다(언리얼 텍스처 스트리머의 단계 분할). 텍스처 요구는 마지막으로
- *          끝난 바퀴의 값을 프레임마다 다시 알린다 — 내리기(R6-6)가 알림이 없는 프레임을 안 보인 것으로 세기 때문이다. 시간이 아니라 개수로 나눠 결정적 실행에서도 같다.
+ *          싸게 만든다: 모든 프리미티브를 `TextureStreamingDemand::kRoundFrames` 프레임에 나눠 한 바퀴를 돈다(`TextureStreamingRound`, 언리얼 텍스처 스트리머의 단계 분할). 알리는 요구는 지난 바퀴의
+ *          값에 이번에 잰 더 큰 값을 합친 것이고 프레임마다 다시 알린다 — 내리기(R6-6)가 알림이 없는 프레임을 안 보인 것으로 세기 때문이다. 결정적 실행은 나누지 않고 상한까지 잰다.
  *          UV 밀도(텍셀 대 화면 픽셀)는 모르므로 화면 크기만 쓴다 — 같은 머티리얼의 텍스처는 같은 우선도를 받는다.
  */
 #include "pch.h"
@@ -20,6 +20,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -52,27 +53,17 @@ namespace sw
         TextureStreamingSubsystem( const TextureStreamingSubsystem& )            = delete;
         TextureStreamingSubsystem& operator=( const TextureStreamingSubsystem& ) = delete;
 
-        /** @brief 한 프레임에 화면 크기를 재는 프리미티브 수입니다. 이보다 작은 씬은 매 프레임이 한 바퀴다. */
-        static constexpr uint32 kPrimitivesPerFrame = 2048;
-
         /** @brief 프레임 단계 `FlushEnd` 에서 프리미티브 한 몫의 화면 크기를 재고, 끝난 바퀴의 요구를 `TextureCache` 에 알립니다. */
         void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비우면 진행 중인 바퀴와 지난 요구를 버립니다. */
-        void onSceneCleared() override
-        {
-            _mapRoundDemand.clear();
-            _mapPublishedDemand.clear();
-            _cursor = 0;
-        }
+        void onSceneCleared() override { _round.clear(); }
 
     private:
         GameObjectManager&                                     _manager;
         unordered_map<const Material*, TextureStreamingDemand> _mapMaterialDemand;   ///< 이번 프레임 몫의 머티리얼별 합친 요구(재사용). 같은 머티리얼을 쓰는 메시가 경로 글을 되풀이하지 않는다
-        unordered_map<string, TextureStreamingDemand>          _mapRoundDemand;      ///< 진행 중인 바퀴의 텍스처 캐시 열쇠별 요구. 머티리얼 포인터는 프레임을 넘겨 쥐지 않는다
-        unordered_map<string, TextureStreamingDemand>          _mapPublishedDemand;  ///< 마지막으로 끝난 바퀴의 요구 — 프레임마다 다시 알린다
+        TextureStreamingRound                                  _round;               ///< 프리미티브 칸(`PrimitiveRegistry::getAll` 은 칸을 옮기지 않는다)을 도는 바퀴. 머티리얼 포인터는 프레임을 넘겨 쥐지 않는다
         vector<TextureStreamingDemand>                         _listMeshDemand;      ///< 이번 프레임 몫의 프리미티브 순서 요구(재사용). 워커는 자기 칸에만 쓴다
         vector<string_view>                                    _listCacheKeyScratch; ///< 텍스처 캐시 열쇠 뷰(재사용)
-        uint32                                                 _cursor;              ///< 다음에 잴 프리미티브 칸(`PrimitiveRegistry::getAll` 은 칸을 옮기지 않는다)
     };
 
     SW_SCENE_SUBSYSTEM( TextureStreamingSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
@@ -80,11 +71,9 @@ namespace sw
     TextureStreamingSubsystem::TextureStreamingSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _mapMaterialDemand{}
-        , _mapRoundDemand{}
-        , _mapPublishedDemand{}
+        , _round{}
         , _listMeshDemand{}
         , _listCacheKeyScratch{}
-        , _cursor{ 0 }
     {
     }
 
@@ -106,13 +95,11 @@ namespace sw
         // 월드 캐시는 읽기만 해야 한다 — 남은 더티가 있으면 먼저 펼친다(`MeshLODSubsystem::update` 와 같은 규칙).
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();
-        const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getAll();
-        const uint32                  count         = static_cast<uint32>( listPrimitive.size() );
-        // 바퀴가 도는 사이 목록이 줄어 커서가 넘었으면 처음부터 다시 돈다.
-        const uint32 begin = _cursor < count ? _cursor : 0;
-        if ( begin == 0 )
-            TextureStreamingDemand::resetTable( _mapRoundDemand );
-        const uint32 sliceCount = MathUtil::min( count - begin, kPrimitivesPerFrame );
+        const vector<MeshComponent*>&      listPrimitive = _manager.getPrimitiveRegistry().getAll();
+        const uint32                       count         = static_cast<uint32>( listPrimitive.size() );
+        const TextureStreamingRound::Slice slice         = _round.beginSlice( count, engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
+        const uint32                       begin         = slice._begin;
+        const uint32                       sliceCount    = slice._count;
         _listMeshDemand.resize( sliceCount );
         engine::parallelFor( span<TextureStreamingDemand>( _listMeshDemand ), ParallelSchedule::byCost(), [&lodSystem, &streaming, &listPrimitive, begin]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
         {
@@ -150,15 +137,10 @@ namespace sw
             pMaterial->collectTextureCacheKeys( _listCacheKeyScratch );
             for ( const string_view cacheKey : _listCacheKeyScratch )
             {
-                TextureStreamingDemand::mergeInto( _mapRoundDemand, cacheKey, demand );
+                _round.record( cacheKey, demand );
             }
         }
-        _cursor = begin + sliceCount;
-        if ( _cursor >= count )
-        {
-            std::swap( _mapPublishedDemand, _mapRoundDemand ); // sw::unordered_map 은 멤버 swap 이 없다
-            _cursor = 0;
-        }
-        textures.recordStreamingDemand( _mapPublishedDemand );
+        _round.endSlice();
+        textures.recordStreamingDemand( _round._mapPublished );
     }
 } // namespace sw

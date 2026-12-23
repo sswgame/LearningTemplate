@@ -57,7 +57,6 @@ namespace sw
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _views{}
-        , _listPrimitive{}
         , _listPickedLOD{}
         , _forcedLOD{ kPickByScreenError }
         , _bGPUSelectionActive{ SW_FALSE }
@@ -161,18 +160,17 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.MeshLOD.select" );
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
-        const bool                           bGPUPicks       = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false;
-        const unordered_set<MeshComponent*>& uniquePrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
-        _listPrimitive.assign( uniquePrimitive.begin(), uniquePrimitive.end() );
-        const vector<MeshComponent*>& listPrimitive = _listPrimitive;
-        const int32                   forcedLOD     = _forcedLOD;
-        const uint32                  count         = static_cast<uint32>( listPrimitive.size() );
+        const bool  bGPUPicks = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false;
+        const int32 forcedLOD = _forcedLOD;
         // 고르기(화면 크기 · 판정)는 컴포넌트마다 독립이라 워커로 나누고, 적용(`setLODIndex`)은 이 스레드가 목록 순서로 한다(언리얼 ParallelFor + 게임 스레드 반영).
         // 스레드 안전: 본문은 뷰 · 고정 단계(이 객체, 병렬 동안 바뀌지 않는다) · 컴포넌트의 메시 · 월드 캐시를 읽고 자기 칸 `_listPickedLOD[index]` 에만 쓴다.
         // 적용을 본문에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
         // 월드 캐시는 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다) — 남은 더티가 있으면 먼저 펼친다(`GameObjectManager::runFrameStep` 의 FrameSystems 칸 와 같은 규칙).
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();
+        // 레지스트리의 목록을 그대로 읽는다. 고르기 · 적용(`setLODIndex`)은 이 목록을 바꾸지 않는다.
+        const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
+        const uint32                  count         = static_cast<uint32>( listPrimitive.size() );
         _listPickedLOD.resize( count );
         engine::parallelFor( span<LODPick>( _listPickedLOD ), ParallelSchedule::byCost(), [this, &listPrimitive, forcedLOD, bGPUPicks]( uint32 index, LODPick& outPicked )
         { outPicked = pickLOD( *listPrimitive[index], forcedLOD, bGPUPicks ); } );
@@ -193,12 +191,13 @@ namespace sw
         // shortcut: 예산은 이 씬의 LOD 목록에 든 스킨 칸만 센다. 모프 구간 · 단계 하나짜리 스킨 메시 · 다른 씬의 칸은 빼지 않아 그것들이 크면 풀이 여전히 넘칠 수 있다. 그런 장면이 생기면 렌더가 그 프레임에 쓴 후보 밖 정점 수를 받아 예산에서 뺀다.
         _listSkinCandidate.clear();
         _listSkinCandidatePick.clear();
+        const vector<MeshComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getLODPrimitives();
         for ( uint32 index = 0; index < static_cast<uint32>( _listPickedLOD.size() ); ++index )
         {
             const LODPick& pick = _listPickedLOD[index];
             if ( pick._lodIndex == kKeepLOD )
                 continue;
-            const MeshComponent& component = *_listPrimitive[index];
+            const MeshComponent& component = *listPrimitive[index];
             const Mesh*          pMesh     = component.getRawMesh();
             const bool           bSkinned  = pMesh != nullptr && pMesh->hasSkin();
             if ( component.getSkinSlot() == constant::invalid_index::kUint32 || bSkinned == false )

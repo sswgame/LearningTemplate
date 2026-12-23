@@ -77,6 +77,48 @@ namespace sw
         static void resetTable( unordered_map<string, TextureStreamingDemand>& mapDemand );
         /** @brief 열쇠 @p cacheKey 의 요구에 @p demand 를 합칩니다. 처음 보는 열쇠만 글을 만듭니다. */
         static void mergeInto( unordered_map<string, TextureStreamingDemand>& mapDemand, string_view cacheKey, const TextureStreamingDemand& demand );
+
+        static constexpr uint32 kRoundFrames           = 4;    ///< 요구 한 바퀴(모든 프리미티브의 화면 크기 재기)를 나누는 프레임 수
+        static constexpr uint32 kMaxPrimitivesPerFrame = 2048; ///< 한 프레임에 재는 프리미티브 수의 상한. 넘는 씬은 바퀴가 `kRoundFrames` 보다 길다
+        /**
+         * @brief 요구 한 바퀴에서 이번 프레임에 잴 프리미티브 수입니다(`TextureStreamingRound`). 올림 나누기라 `kRoundFrames` 프레임에 끝나고, `kMaxPrimitivesPerFrame` 을 넘지 않습니다.
+         * @details @p bWholeRound 면 나누지 않고 상한까지 잰다 — 첫 바퀴(요구를 늦추지 않는다)와 결정적 실행(캡처가 나누기 전과 같은 프레임에 요구를 받는다)이다.
+         */
+        static uint32 computeSliceCount( uint32 primitiveCount, bool bWholeRound )
+        {
+            const uint32 quarter = primitiveCount / kRoundFrames + ( primitiveCount % kRoundFrames != 0 ? 1u : 0u );
+            const uint32 wanted  = bWholeRound ? primitiveCount : quarter;
+            return wanted < kMaxPrimitivesPerFrame ? wanted : kMaxPrimitivesPerFrame;
+        }
+    };
+
+    /**
+     * @brief 프레임에 나눠 재는 텍스처 요구의 바퀴입니다(`TextureStreamingSubsystem`) — 잴 구간과, 알리는 요구를 듭니다.
+     * @details 올라가는 요구는 잰 프레임에 바로 알리고, 내려가는 요구만 바퀴 끝에 반영합니다. 바퀴 끝에만 알리면 새로 보이는 텍스처가 낡은 요구로 내려가거나 늦게 올라갑니다.
+     */
+    struct SW_API TextureStreamingRound
+    {
+        /** @brief 이번 프레임에 잴 칸 [`_begin`, `_begin` + `_count`) 입니다. */
+        struct Slice
+        {
+            uint32 _begin{ 0 };
+            uint32 _count{ 0 };
+        };
+
+        unordered_map<string, TextureStreamingDemand> _mapRound;     ///< 진행 중인 바퀴의 텍스처 캐시 열쇠별 요구
+        unordered_map<string, TextureStreamingDemand> _mapPublished; ///< 알리는 요구 — 지난 바퀴에 이번 바퀴의 더 큰 요구를 합친 것
+        uint32                                        _cursor{ 0 };  ///< 다음에 잴 칸
+        uint32                                        _slotCount{ 0 };
+        bool                                          _bFirstRound{ true }; ///< 비운 뒤 칸이 있는 바퀴를 아직 끝내지 않았다
+
+        /** @brief 칸 @p slotCount 개 가운데 이번 몫을 정합니다. @p bFinishEachFrame(결정적 실행)이면 나누지 않고 상한까지 잽니다. */
+        [[nodiscard]] Slice beginSlice( uint32 slotCount, bool bFinishEachFrame );
+        /** @brief 이번 몫에서 잰 요구를 바퀴와 알리는 요구에 함께 합칩니다. */
+        void record( string_view cacheKey, const TextureStreamingDemand& demand );
+        /** @brief 몫을 마칩니다. 바퀴가 끝났으면 그 바퀴의 값이 알리는 요구가 됩니다. */
+        void endSlice();
+        /** @brief 진행 중인 바퀴와 알리는 요구를 버립니다. */
+        void clear();
     };
 
     /** @brief 텍스처 밉 스트리밍 줄의 한때 사본입니다(개발 명령 `world.streamqueue` · 감시 값 `Texture.StreamingQueueCount`). */

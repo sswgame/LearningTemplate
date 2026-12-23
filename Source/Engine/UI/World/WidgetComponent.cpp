@@ -19,6 +19,7 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
@@ -85,10 +86,25 @@ namespace sw
 
 namespace sw
 {
+    Widget* WidgetMarkerCache::find( const UIScreen& screen, const WidgetID& widget )
+    {
+        const uint64 generation = screen.getTree().getStructureGeneration();
+        const bool   bSame      = _generation == generation && _screen == screen.getHandle() && _widget == widget;
+        if ( bSame == false )
+        {
+            _pWidget    = screen.getTree().findWidgetByID( widget );
+            _generation = generation;
+            _screen     = screen.getHandle();
+            _widget     = widget;
+        }
+        return _pWidget;
+    }
+
     WidgetComponent::WidgetComponent()
         : SceneComponent{}
         , _pendingContent{}
         , _markerWidget{ kInvalidWidgetID }
+        , _markerCache{}
         , _worldPointer{}
         , _pUIService{ nullptr }
         , _worldTree{}
@@ -173,7 +189,8 @@ namespace sw
     {
         _pUIService    = nullptr;
         _markerWidget  = kInvalidWidgetID;
-        _gpuState      = 0; // 앵커 표는 서비스와 함께 사라졌다
+        _markerCache   = WidgetMarkerCache{}; // 새 UI 시스템은 화면 핸들 · 위젯 번호를 처음부터 낸다
+        _gpuState      = 0;                   // 앵커 표는 서비스와 함께 사라졌다
         _bGPUSlotDirty = SW_TRUE;
     }
 
@@ -415,7 +432,7 @@ namespace sw
         {
             WidgetMarkerPlacement hidden{};
             hidden._bVisible = SW_FALSE;
-            applyPlacement( hidden );
+            applyPlacementOn( inoutView._pMarkerScreen, hidden );
             return;
         }
         const float3          anchor    = pScene->getWorldPosition() + _worldOffset;
@@ -428,12 +445,17 @@ namespace sw
             if ( isRayBlockedByPhysics( inoutView._cameraPosition, toAnchor, placement._distance ) )
                 placement._bVisible = SW_FALSE;
         }
-        applyPlacement( placement );
+        applyPlacementOn( inoutView._pMarkerScreen, placement );
     }
 
     void WidgetComponent::applyPlacement( const WidgetMarkerPlacement& placement )
     {
-        Widget* pMarker = _pUIService != nullptr ? _pUIService->findScreenMarker( _markerWidget ) : nullptr;
+        applyPlacementOn( _pUIService != nullptr ? _pUIService->getMarkers().findScreen() : nullptr, placement );
+    }
+
+    void WidgetComponent::applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement )
+    {
+        Widget* pMarker = _pUIService != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
         if ( pMarker == nullptr )
             return;
         if ( placement._bVisible == SW_FALSE )

@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -34,6 +35,7 @@ namespace sw
     class GameObjectManager;
     class SceneComponent;
     class UICanvasOutput;
+    class UIScreen;
     class UIWidgetComponentSubsystem;
     class Widget;
     class WidgetTree;
@@ -64,6 +66,22 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 마커 위젯 찾기의 지난 답입니다. 마커마다 프레임마다 트리의 번호 표를 뒤지지 않게 합니다.
+     * @details 화면 핸들 · 트리 구조 세대 · 위젯 번호가 모두 지난번과 같을 때만 지난 포인터를 냅니다. 위젯이 떨어지면 세대가 오르고, 다시 연 화면은 핸들이 다릅니다.
+     *          핸들은 UI 시스템마다 다시 시작하므로 시스템을 놓을 때는 비웁니다.
+     */
+    struct SW_API WidgetMarkerCache
+    {
+        Widget*        _pWidget{ nullptr };
+        uint64         _generation{ 0 }; ///< 0 은 트리 구조 세대에 나오지 않는 값이다
+        UIScreenHandle _screen{};
+        WidgetID       _widget{};
+
+        /** @brief @p screen 의 트리에서 @p widget 을 찾습니다. 없으면 nullptr 입니다. */
+        Widget* find( const UIScreen& screen, const WidgetID& widget );
+    };
+
+    /**
      * @brief 한 프레임 동안 화면 마커들이 함께 쓰는 게임 카메라입니다(위젯 컴포넌트 서비스가 마커 갱신마다 넘긴다).
      * @details 카메라 찾기와 뷰 · 투영 행렬은 오브젝트 관리자마다 한 번만 구한다(마커 2,000 개가 저마다 구하면 그 몫이 프레임을 먹는다). 관리자가 바뀌면 다시 구한다.
      */
@@ -80,6 +98,7 @@ namespace sw
         const GameObjectManager* _pGPUManager{ nullptr };
         float4x4                 _gpuViewProjection{};
         float3                   _gpuCameraPosition{};
+        const UIScreen*          _pMarkerScreen{ nullptr }; ///< 서비스의 마커 화면입니다(갱신마다 한 번 찾는다. 닫기는 지연이라 갱신 동안 산다)
     };
 } // namespace sw
 
@@ -244,6 +263,8 @@ namespace sw
         virtual bool shouldShowMarker();
 
     private:
+        /** @brief 마커 화면 @p pScreen 의 내 위젯에 위치를 적습니다(`applyPlacement`). */
+        void applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement );
         /** @brief 문서로 내용을 만들어 넘깁니다. 문서가 없으면 아무것도 하지 않습니다. */
         void createDocumentContent( UIWidgetComponentSubsystem& service );
         /** @brief 콘텐츠를 UI 시스템의 마커 화면에 붙입니다(등록과 콘텐츠가 모두 있을 때). */
@@ -273,6 +294,8 @@ namespace sw
         PROPERTY( Transient )
         unique_ptr<Widget> _pendingContent; ///< 아직 마커 화면에 붙이지 않은 위젯입니다.
         WidgetID           _markerWidget;   ///< 마커 화면에 붙인 위젯입니다(없으면 무효).
+        PROPERTY( Transient )
+        WidgetMarkerCache _markerCache; ///< `_markerWidget` 찾기의 지난 답입니다.
         PROPERTY( Transient )
         UIPointerState              _worldPointer; ///< World 위젯 트리의 호버와 포인터 잡기 상태입니다(광선 입력).
         UIWidgetComponentSubsystem* _pUIService;   ///< 등록한 위젯 컴포넌트 서비스입니다(없으면 nullptr).

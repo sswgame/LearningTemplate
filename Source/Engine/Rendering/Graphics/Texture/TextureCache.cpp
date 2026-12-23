@@ -1243,6 +1243,43 @@ namespace sw
             mapDemand.emplace( string{ cacheKey }, demand );
     }
 
+    TextureStreamingRound::Slice TextureStreamingRound::beginSlice( uint32 slotCount, bool bFinishEachFrame )
+    {
+        // 바퀴가 도는 사이 목록이 줄어 커서가 넘었으면 처음부터 다시 돈다.
+        const uint32 begin = _cursor < slotCount ? _cursor : 0;
+        if ( begin == 0 )
+            TextureStreamingDemand::resetTable( _mapRound );
+        const uint32 sliceCount = MathUtil::min( slotCount - begin, TextureStreamingDemand::computeSliceCount( slotCount, _bFirstRound || bFinishEachFrame ) );
+        _slotCount              = slotCount;
+        _cursor                 = begin + sliceCount;
+        return Slice{ begin, sliceCount };
+    }
+
+    void TextureStreamingRound::record( string_view cacheKey, const TextureStreamingDemand& demand )
+    {
+        TextureStreamingDemand::mergeInto( _mapRound, cacheKey, demand );
+        TextureStreamingDemand::mergeInto( _mapPublished, cacheKey, demand );
+    }
+
+    void TextureStreamingRound::endSlice()
+    {
+        if ( _cursor < _slotCount )
+            return;
+        std::swap( _mapPublished, _mapRound ); // sw::unordered_map 은 멤버 swap 이 없다
+        _cursor = 0;
+        if ( _slotCount > 0 )
+            _bFirstRound = false;
+    }
+
+    void TextureStreamingRound::clear()
+    {
+        _mapRound.clear();
+        _mapPublished.clear();
+        _cursor      = 0;
+        _slotCount   = 0;
+        _bFirstRound = true;
+    }
+
     void TextureCache::recordStreamingDemand( const unordered_map<string, TextureStreamingDemand>& mapDemand )
     {
         ScopedLock<mutex> lock{ _impl->_streamingMutex };
