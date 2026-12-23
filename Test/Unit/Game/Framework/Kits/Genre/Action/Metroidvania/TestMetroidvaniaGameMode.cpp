@@ -25,7 +25,7 @@ namespace
 {
     constexpr const utf8* kMetroidvaniaDirectorCatalogXML = R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Health maxHealth="10"/>
-  <Parry><Window grade="Perfect" early="0.1" late="0.1"/></Parry>
+  <Defense><Parry><Window grade="Perfect" early="0.1" late="0.1"/></Parry><Cue kind="Hit" sound="MetroidvaniaPlayerHit"/><Cue kind="Parried" sound="MetroidvaniaParried"/></Defense>
   <Ability id="wings" name="Wings" flag="ability_wings"><Motor extraJumpCount="1" dash="1"/></Ability>
   <Site id="bench" area="hall" rest="true"/>
   <Pickup id="wings" area="hall" ability="wings"/>
@@ -38,13 +38,6 @@ namespace
 
     // 시작 자리에 쉬는 곳 · 날개가 있고 보스가 사거리 안 오른쪽에 선다. 보스는 준비 동작이 길어 한 방 전에 쓰러진다.
     constexpr const utf8* kMetroidvaniaDirectorXML = R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _startPosition="2.5,1.5" _goalFlag="boss_warden" _playerDamage="10" _playerReach="2" _bossDamageTakenScale="1" _enemyStartup="100" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_arrDefenseSound>
-    <entry key="Hit">MetroidvaniaPlayerHit</entry>
-    <entry key="Blocked">MetroidvaniaBlocked</entry>
-    <entry key="GuardBroken">MetroidvaniaPlayerHit</entry>
-    <entry key="Parried">MetroidvaniaParried</entry>
-    <entry key="Ignored"></entry>
-  </_arrDefenseSound>
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -136,13 +129,6 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
     SW_EXPECT_LOG( "Metroidvania.GoalFlagMissing" );
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/data/metroidvania/caverns.areas.xml" _goalFlag="" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_arrDefenseSound>
-    <entry key="Hit">MetroidvaniaPlayerHit</entry>
-    <entry key="Blocked">MetroidvaniaBlocked</entry>
-    <entry key="GuardBroken">MetroidvaniaPlayerHit</entry>
-    <entry key="Parried">MetroidvaniaParried</entry>
-    <entry key="Ignored"></entry>
-  </_arrDefenseSound>
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -244,13 +230,6 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( test._pGameMode, *MetroidvaniaGameModeComponent::StaticType(), R"(<MetroidvaniaGameModeComponent _enemyStartup="0.1" _bossDamage="1000" _respawnDelayDuration="0.2" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
-  <_arrDefenseSound>
-    <entry key="Hit">MetroidvaniaPlayerHit</entry>
-    <entry key="Blocked">MetroidvaniaBlocked</entry>
-    <entry key="GuardBroken">MetroidvaniaPlayerHit</entry>
-    <entry key="Parried">MetroidvaniaParried</entry>
-    <entry key="Ignored"></entry>
-  </_arrDefenseSound>
   <_arrEventSound>
     <entry key="Rested">MetroidvaniaRested</entry>
     <entry key="Died">MetroidvaniaDied</entry>
@@ -307,6 +286,31 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RefusedDashKeepsStamina )
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( dash ) ); // 쿨다운(지속 0.15 + 0.3 초) 안
     test.run( 3 );
     SW_EXPECT_TRUE( test._pGameMode->getPlayer().getStamina().getValue() > afterFirst - 1.0f );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 가드하는 적(`guard`)은 준비 동작이 없는 동안 막아 한 방에 쓰러지지 않는다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, GuardingEnemyBlocksTheSwing )
+{
+    MetroidvaniaDirectorTest test;
+    string directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " ); // 닿지 않아 준비 동작이 없다
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string guardCatalogXML( kMetroidvaniaDirectorCatalogXML );
+    guardCatalogXML.insert( guardCatalogXML.find( "boss=\"true\"" ), "guard=\"true\" " );
+    guardCatalogXML.insert( guardCatalogXML.find( "<Cue " ), "<Cue kind=\"Blocked\" sound=\"MetroidvaniaBlocked\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( guardCatalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 3 );
+    SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
+    SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MetroidvaniaBlocked" ) ); // 빗나간 것이 아니라 막았다
     test._manager.endPlay();
 }
 

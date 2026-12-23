@@ -25,7 +25,7 @@ namespace
   <Rules charmNotches="3" overcharmDamageScale="2.5"/>
   <Health maxHealth="80" poiseMax="30"/>
   <Stamina max="60" regenRate="5" regenDelay="0.5" exhaustThreshold="10"/>
-  <Parry><Window grade="Perfect" early="0.25" late="0.25"/></Parry>
+  <Defense><Parry><Window grade="Perfect" early="0.25" late="0.25"/></Parry></Defense>
   <Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1" runSpeed="2"/></Ability>
   <Ability id="wall" name="Wall" flag="ability.wall"><Motor wallJump="1"/></Ability>
   <Ability id="jump" name="Jump" flag="ability.jump"><Motor extraJumpCount="1"/></Ability>
@@ -107,7 +107,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, RulesMoveIntoBaseSettings )
     SW_EXPECT_TRUE( rules._health._bDownedEnabled == SW_FALSE );
     SW_EXPECT_NEAR( 60.0f, rules._stamina._max, kLoadoutTolerance );
     SW_EXPECT_NEAR( 10.0f, rules._stamina._exhaustThreshold, kLoadoutTolerance );
-    SW_EXPECT_EQUAL( size_t( 1 ), rules._parryJudge.getWindows().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rules._defense._parry.getWindows().size() );
     SW_EXPECT_EQUAL( size_t( 4 ), catalog.getAbilities().size() );
 }
 
@@ -133,7 +133,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
     sw::test::declareTestFlags( { "f", "g" } );
     sw::MetroidvaniaCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
-  <Parry><Window grade="Perfect"/></Parry>
+  <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
   <Ability id="typo" name="t" flag="f"><Motor jumpp="1"/></Ability>
   <Ability id="fine" name="f" flag="g"><Motor runSpeed="1"/></Ability>
   <Pickup id="goodPickup" area="a" ability="fine"/>
@@ -155,14 +155,14 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
     sw::test::declareTestFlags( { "g" } );
     sw::MetroidvaniaCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
-  <Parry><Window grade="Perfect"/></Parry>
+  <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
   <Ability id="fine" name="f" flag="g"/>
   <Pickup id="badAbility" area="a" ability="ghost"/>
 </Metroidvania>)",
                                                    "broken" ) );
     sw::MetroidvaniaCatalog clean;
     SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
-  <Parry><Window grade="Perfect"/></Parry>
+  <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
   <Ability id="fine" name="f" flag="g"/>
   <Pickup id="goodAbility" area="a" ability="fine"/>
   <Pickup id="otherFileCharm" area="a" charm="later"/>
@@ -286,7 +286,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
 {
     SW_EXPECT_LOG( "MetroidvaniaCatalog.BaseMotorMissing" );
     sw::MetroidvaniaCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<Metroidvania><Parry><Window grade="Perfect"/></Parry><Enemy id="plain"/></Metroidvania>)", "noBaseMotor" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<Metroidvania><Defense><Parry><Window grade="Perfect"/></Parry></Defense><Enemy id="plain"/></Metroidvania>)", "noBaseMotor" ) );
 
     SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySet::isMotorSettingName( sw::hashed_string( "dash" ) ) );
     SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySet::isMotorSettingName( sw::hashed_string( "wallJump" ) ) );
@@ -467,7 +467,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, PickupCharmMustBeATrinketItem )
     SW_EXPECT_LOG( "MetroidvaniaTrinketLoadout.PickupCharmNotTrinket" );
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
-  <Parry><Window grade="Perfect"/></Parry>
+  <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
   <Pickup id="good" area="a" charm="light"/>
   <Pickup id="bare" area="a" charm="plain"/>
   <Pickup id="missing" area="a" charm="ghost"/>

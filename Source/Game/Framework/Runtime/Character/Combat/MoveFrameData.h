@@ -40,23 +40,6 @@ namespace sw
         Throw
     };
 
-    /** @brief 맞는 쪽의 가드 자세입니다. */
-    ENUM()
-    enum class GuardStance : uint8
-    {
-        None = 0, ///< 가드하지 않는다(공격 중, 후딜 중, 앞으로 걷는 중)
-        Standing, ///< 서서 가드(뒤로 누름)
-        Crouching ///< 앉아 가드(뒤아래)
-    };
-
-    /** @brief 공격 높이 대 가드 자세의 결과입니다. */
-    enum class GuardResult : uint8
-    {
-        Hit = 0, ///< 맞았다
-        Blocked, ///< 막았다(가드 피해 · 가드 경직)
-        Evaded   ///< 높이 때문에 헛쳤다(앉아서 상단 · 잡기를 피함)
-    };
-
     /** @brief 히트박스의 모양입니다. */
     ENUM()
     enum class HitboxShape : uint8
@@ -275,15 +258,6 @@ namespace sw
          *          히트스톱은 양쪽이 같이 멈추므로 계산에서 빠진다.
          */
         int32 computeFrameAdvantage( bool bOnBlock ) const;
-
-        /**
-         * @brief 공격 높이와 가드 자세를 맞대어 결과를 냅니다. 철권 규칙을 따릅니다.
-         * @details - 가드 없음: 다 맞는다.
-         *          - 서서 가드: 상단과 중단은 막고, 하단은 맞는다. 잡기는 가드로 막지 못한다(잡기 풀기는 게임이 따로 처리한다).
-         *          - 앉아 가드: 상단과 잡기는 머리 위로 헛친다(피함). 하단은 막고, 중단은 맞는다.
-         *          - 가드 불가(@p bUnblockable)는 막힐 상황에서 맞지만, 높이로 피하는 것은 그대로이다.
-         */
-        static GuardResult computeGuardResult( AttackHeight height, GuardStance stance, bool bUnblockable = false );
 
         /**
          * @brief 재생 중이면 기술 id, 프레임, 히트스톱, 접촉, 막힘을 쓰고 읽습니다. 기술 정의는 카탈로그의 것이므로 id 만 싣습니다.

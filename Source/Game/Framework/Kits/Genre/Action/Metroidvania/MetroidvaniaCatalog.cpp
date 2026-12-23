@@ -70,12 +70,12 @@ namespace sw
         rules._stamina._bOverheatMode = SW_FALSE;
 
         // 패리 창은 판정의 유일한 근거다 — 코드가 대신 정한 창을 쓰지 않는다.
-        const XMLNode parry = root.findChild( "Parry" );
-        if ( parry && rules._parryJudge.load( parry, context ) == false )
+        const XMLNode defense = root.findChild( "Defense" );
+        if ( defense && rules._defense.load( defense, context ) == false )
             bValid = false;
-        if ( rules._parryJudge.getWindows().empty() )
+        if ( rules._defense._parry.getWindows().empty() )
         {
-            context.addError( "MetroidvaniaCatalog.NeedsParryLeastOne", "needs <Parry> with at least one <Window grade=\"..\" early=\"..\" late=\"..\"/>" );
+            context.addError( "MetroidvaniaCatalog.NeedsParryLeastOne", "needs <Defense><Parry> with at least one <Window grade=\"..\" early=\"..\" late=\"..\"/>" );
             bValid = false;
         }
         if ( bValid == false )
@@ -88,7 +88,7 @@ namespace sw
     XMLElementReadResult MetroidvaniaCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        if ( loadRules( root.getRawNode(), context ) == false ) // 손 읽기: 파일마다 통째로 정하는 규칙 묶음(Rules · Health · Stamina · Parry)을 한 번에 조립한다 — 표는 그 이름을 known 으로 둔다
+        if ( loadRules( root.getRawNode(), context ) == false ) // 손 읽기: 파일마다 통째로 정하는 규칙 묶음(Rules · Health · Stamina · Defense)을 한 번에 조립한다 — 표는 그 이름을 known 으로 둔다
             return XMLElementReadResult::makeFailed();
         // 줍는 것이 능력을 가리킨다. 연결은 참조 표가 보고, 읽기는 표의 순서다.
         using Element                          = XMLCatalogElement<MetroidvaniaCatalog>;
@@ -96,7 +96,7 @@ namespace sw
             Element::known( "Rules" ),
             Element::known( "Health" ),
             Element::known( "Stamina" ),
-            Element::known( "Parry" ),
+            Element::known( "Defense" ),
             Element::known( "BaseMotor" ),
             Element::of<&MetroidvaniaCatalog::loadAbility>( "Ability" ),
             Element::of<&MetroidvaniaCatalog::_mapCatalog>( "Map" ),
