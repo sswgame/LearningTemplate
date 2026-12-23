@@ -12,7 +12,7 @@ file(MAKE_DIRECTORY "${WORK_DIR}" "${LOG_DIR}")
 function(sw_run_make_patch_step_internal step_name)
 	execute_process(COMMAND "${APP}" ${ARGN} -unattended "-log-file=${LOG_DIR}/Pack.MakePatch.${step_name}.log" RESULT_VARIABLE exit_code)
 	if(NOT exit_code EQUAL 0)
-		sw_log(FATAL_ERROR "${step_name} exited ${exit_code} - see ${LOG_DIR}/Pack.MakePatch.${step_name}.log")
+		sw_log(Test FATAL_ERROR "${step_name} exited ${exit_code} - see ${LOG_DIR}/Pack.MakePatch.${step_name}.log")
 	endif()
 endfunction()
 

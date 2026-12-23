@@ -29,7 +29,7 @@ function(sw_set_unity_build TARGET_NAME)
 	endif()
 
 	if(NOT SW_UNITY_BATCH_SIZE GREATER 1)
-		sw_log(FATAL_ERROR "UnityBuild: SW_UNITY_BATCH_SIZE='${SW_UNITY_BATCH_SIZE}' must be 2 or more (turn unity off with SW_ENABLE_UNITY_BUILD=OFF)")
+		sw_log(Build FATAL_ERROR "UnityBuild: SW_UNITY_BATCH_SIZE='${SW_UNITY_BATCH_SIZE}' must be 2 or more (turn unity off with SW_ENABLE_UNITY_BUILD=OFF)")
 	endif()
 
 	set_target_properties(${TARGET_NAME} PROPERTIES

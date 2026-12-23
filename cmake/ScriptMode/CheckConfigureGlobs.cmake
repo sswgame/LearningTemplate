@@ -45,7 +45,7 @@ endforeach()
 if(list_violation)
 	list(REMOVE_DUPLICATES list_violation)
 	string(REPLACE ";" "\n  " violation_text "${list_violation}")
-	sw_log(FATAL_ERROR
+	sw_log(Build FATAL_ERROR
 		"SourceTree: these file(GLOB … CONFIGURE_DEPENDS) calls walk a source tree root on every build:\n  ${violation_text}\n"
 		"  Use sw_glob_source_tree (cmake/Modules/Build/SourceTree.cmake) — it filters the one walk of each root.")
 endif()

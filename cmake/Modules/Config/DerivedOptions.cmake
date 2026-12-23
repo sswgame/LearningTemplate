@@ -32,7 +32,7 @@ elseif(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 	set(derived_option "WebGPU")
 else()
-	sw_log(FATAL_ERROR "DerivedOptions: no default RHI backend for target '${CMAKE_SYSTEM_NAME}' - name it here")
+	sw_log(Config FATAL_ERROR "DerivedOptions: no default RHI backend for target '${CMAKE_SYSTEM_NAME}' - name it here")
 endif()
 sw_resolve_auto_option(SW_SHIPPING_RHI_BACKEND "${derived_option}" "정적 모듈 구성이 Engine 에 정적 링크할 RHI 백엔드: auto | 쿠킹 표 이름")
 
@@ -51,4 +51,4 @@ sw_resolve_auto_option(SW_ENABLE_TRACY "${derived_option}" "Tracy 프로파일�
 sw_resolve_memory_backend("${CMAKE_SYSTEM_NAME}" "${SW_ENABLE_SANITIZER}")
 
 unset(derived_option)
-sw_log(STATUS "DerivedOptions: target=${SW_TARGET_TYPE} shipping_rhi=${SW_SHIPPING_RHI_BACKEND} tracy=${SW_ENABLE_TRACY} heap=${SW_MEMORY_BACKEND}")
+sw_log(Config STATUS "DerivedOptions: target=${SW_TARGET_TYPE} shipping_rhi=${SW_SHIPPING_RHI_BACKEND} tracy=${SW_ENABLE_TRACY} heap=${SW_MEMORY_BACKEND}")

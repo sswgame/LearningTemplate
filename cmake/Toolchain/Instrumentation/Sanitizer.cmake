@@ -23,21 +23,21 @@ endif()
 # ------------------------------------------------------------------------------
 if(SW_SANITIZER_KIND STREQUAL "thread")
 	if(MSVC OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-		sw_log(FATAL_ERROR "Sanitizer: ThreadSanitizer 는 clang-cl · MSVC 에서 지원되지 않는다 — 리눅스 Clang 에서 `SW_SANITIZER_KIND=thread` 로 구성하십시오")
+		sw_log(Toolchain FATAL_ERROR "Sanitizer: ThreadSanitizer 는 clang-cl · MSVC 에서 지원되지 않는다 — 리눅스 Clang 에서 `SW_SANITIZER_KIND=thread` 로 구성하십시오")
 	endif()
 	# 원자 연산으로 스스로 동기화하는 포트(Jolt · Box2D)는 TSan 으로 지은 것과 링크해야 한다 — 계측 안 된 라이브러리는 그 동기화가 안 보여
 	# 거짓 경쟁 수백 건을 낸다(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake 의 x64-linux-tsan). 억제 목록은 그것을 덮지 않는다.
 	if(NOT VCPKG_TARGET_TRIPLET STREQUAL "x64-linux-tsan")
-		sw_log(WARNING "Sanitizer: ThreadSanitizer with vcpkg triplet '${VCPKG_TARGET_TRIPLET}': Jolt/Box2D are not instrumented and will report false races — configure on Linux Clang with SW_SANITIZER_KIND=thread (x64-linux-tsan)")
+		sw_log(Toolchain WARNING "Sanitizer: ThreadSanitizer with vcpkg triplet '${VCPKG_TARGET_TRIPLET}': Jolt/Box2D are not instrumented and will report false races — configure on Linux Clang with SW_SANITIZER_KIND=thread (x64-linux-tsan)")
 	endif()
 	target_compile_definitions(sw_sanitizer INTERFACE SW_SANITIZER_THREAD=1)
 	target_compile_options(sw_sanitizer INTERFACE -fsanitize=thread -fno-omit-frame-pointer)
 	target_link_options(sw_sanitizer INTERFACE -fsanitize=thread)
-	sw_log(STATUS "Sanitizer: ThreadSanitizer (GNU/Clang)")
+	sw_log(Toolchain STATUS "Sanitizer: ThreadSanitizer (GNU/Clang)")
 	list(APPEND SW_FLAG_LIBRARIES sw_sanitizer)
 	return()
 elseif(NOT SW_SANITIZER_KIND STREQUAL "address")
-	sw_log(FATAL_ERROR "Sanitizer: SW_SANITIZER_KIND 는 address 또는 thread 입니다(받은 값: ${SW_SANITIZER_KIND})")
+	sw_log(Toolchain FATAL_ERROR "Sanitizer: SW_SANITIZER_KIND 는 address 또는 thread 입니다(받은 값: ${SW_SANITIZER_KIND})")
 endif()
 
 # 코드·테스트가 "지금 ASan 빌드인가" 를 알아야 하는 자리가 있다. clang-cl 은
@@ -88,7 +88,7 @@ if(MSVC OR SW_IS_CLANG_CL)
 			file(MAKE_DIRECTORY "${SW_ASAN_DEP_DIR}")
 			file(COPY ${SW_ASAN_DEP_DLL} DESTINATION "${SW_ASAN_DEP_DIR}")
 			list(LENGTH SW_ASAN_DEP_DLL SW_ASAN_DEP_DLL_COUNT)
-			sw_log(STATUS "Sanitizer: vcpkg 릴리스 DLL ${SW_ASAN_DEP_DLL_COUNT}개를 ${SW_ASAN_DEP_DIR} 로 복사했다")
+			sw_log(Toolchain STATUS "Sanitizer: vcpkg 릴리스 DLL ${SW_ASAN_DEP_DLL_COUNT}개를 ${SW_ASAN_DEP_DIR} 로 복사했다")
 		endif()
 	endif()
 
@@ -123,7 +123,7 @@ if(MSVC OR SW_IS_CLANG_CL)
 		endif()
 		set(SW_CLANG_ASAN_RUNTIME "${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic-${SW_CLANG_ASAN_ARCH}")
 		if(NOT EXISTS "${SW_CLANG_ASAN_RUNTIME}.lib" OR NOT EXISTS "${SW_CLANG_ASAN_RUNTIME}.dll")
-			sw_log(FATAL_ERROR "Sanitizer: ASan runtime ${SW_CLANG_ASAN_RUNTIME}.lib/.dll not found (clang -print-resource-dir: '${SW_CLANG_RESOURCE_DIR}') - the pinned LLVM kit carries it (py -3 -m Scripts setup --install)")
+			sw_log(Toolchain FATAL_ERROR "Sanitizer: ASan runtime ${SW_CLANG_ASAN_RUNTIME}.lib/.dll not found (clang -print-resource-dir: '${SW_CLANG_RESOURCE_DIR}') - the pinned LLVM kit carries it (py -3 -m Scripts setup --install)")
 		endif()
 
 		target_link_libraries(sw_sanitizer INTERFACE
@@ -142,7 +142,7 @@ if(MSVC OR SW_IS_CLANG_CL)
 		endforeach()
 	endif()
 
-	sw_log(STATUS "Sanitizer: AddressSanitizer (MSVC/clang-cl frontend, CRT: /MD + 릴리스 의존성)")
+	sw_log(Toolchain STATUS "Sanitizer: AddressSanitizer (MSVC/clang-cl frontend, CRT: /MD + 릴리스 의존성)")
 else()
 	target_compile_options(sw_sanitizer INTERFACE
 		$<$<CXX_COMPILER_ID:GNU>:-fsanitize=address,undefined>
@@ -152,7 +152,7 @@ else()
 		$<$<CXX_COMPILER_ID:GNU>:-fsanitize=address,undefined>
 		$<$<CXX_COMPILER_ID:Clang>:-fsanitize=address,undefined>
 	)
-	sw_log(STATUS "Sanitizer: Address+UBSanitizer (GNU/Clang)")
+	sw_log(Toolchain STATUS "Sanitizer: Address+UBSanitizer (GNU/Clang)")
 endif()
 
 list(APPEND SW_FLAG_LIBRARIES sw_sanitizer)

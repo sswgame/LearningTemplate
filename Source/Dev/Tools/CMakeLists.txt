@@ -72,7 +72,7 @@ if(SW_ENABLE_TRACY AND NOT SW_STATIC_MODULES AND TARGET Tracy::TracyClient)
 	elseif(SW_PLATFORM_NAME STREQUAL "Linux")
 		target_link_libraries(DevTools PRIVATE $<LINK_ONLY:tracy>)
 	else()
-		sw_log(FATAL_ERROR "DevTools: Tracy link mode for platform '${SW_PLATFORM_NAME}' is not decided - name it here (SW_ENABLE_TRACY=OFF meanwhile)")
+		sw_log(Module FATAL_ERROR "DevTools: Tracy link mode for platform '${SW_PLATFORM_NAME}' is not decided - name it here (SW_ENABLE_TRACY=OFF meanwhile)")
 	endif()
 	target_compile_definitions(DevTools PRIVATE SW_PROFILER_TRACY)
 	sw_glob_source_tree(tracy_backend_sources "${CMAKE_CURRENT_SOURCE_DIR}/Profiling/Tracy/*.cpp")
@@ -88,7 +88,7 @@ if(SW_ENABLE_TRACY AND NOT SW_STATIC_MODULES AND TARGET Tracy::TracyClient)
 		COMPILE_OPTIONS "${tracy_include_option}"
 		SKIP_PRECOMPILE_HEADERS ON
 	)
-	sw_log(STATUS "DevTools: Tracy profiler client enabled (loaded on demand on Windows)")
+	sw_log(Module STATUS "DevTools: Tracy profiler client enabled (loaded on demand on Windows)")
 endif()
 
 # ------------------------------------------------------------------------------

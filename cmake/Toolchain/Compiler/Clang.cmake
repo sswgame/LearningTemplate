@@ -156,7 +156,7 @@ get_filename_component(clang_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
 get_filename_component(clang_real_path "${CMAKE_CXX_COMPILER}" REALPATH)
 get_filename_component(clang_real_dir "${clang_real_path}" DIRECTORY)
 find_program(SW_LLD_LINK_EXE NAMES lld-link ld.lld HINTS "${clang_dir}" "${clang_real_dir}" REQUIRED)
-sw_log(STATUS "Clang.cmake: LLD linker: ${SW_LLD_LINK_EXE}")
+sw_log(Toolchain STATUS "Clang.cmake: LLD linker: ${SW_LLD_LINK_EXE}")
 
 if(MSVC)
 	target_link_options(sw_compiler_clang INTERFACE

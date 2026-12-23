@@ -55,7 +55,7 @@ function(sw_register_dynamic_module TARGET_NAME)
 	# 모든 동적 모듈은 매니페스트를 갖는다(없으면 여기서 구성이 선다) — App 이 그것으로 적재 순서를 정한다.
 	sw_is_module_active(${module_name} module_active)
 	if(NOT module_active)
-		sw_log(FATAL_ERROR "${TARGET_NAME} is registered but its manifest says it is off — the creating function must skip it (sw_skip_inactive_module)")
+		sw_log(Build FATAL_ERROR "${TARGET_NAME} is registered but its manifest says it is off — the creating function must skip it (sw_skip_inactive_module)")
 	endif()
 	set_property(GLOBAL APPEND PROPERTY SW_DYNAMIC_MODULES ${TARGET_NAME})
 	sw_add_module_engine_abi_digest(${TARGET_NAME} MODULE_NAME ${module_name})
@@ -136,7 +136,7 @@ function(sw_require_dynamic_module_registry)
 	endforeach()
 
 	if(list_missing)
-		sw_log(FATAL_ERROR
+		sw_log(Build FATAL_ERROR
 			"동적 모듈이 레지스트리에 없습니다: ${list_missing}
 "
 			"  동적 모듈은 sw_add_module_library(cmake/Modules/Build/ModuleTargets.cmake)로 만드세요 — 그 함수가 매니페스트 종류로 등록합니다.")

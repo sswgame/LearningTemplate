@@ -23,7 +23,7 @@ foreach(hdr IN LISTS list_candidate_header)
 endforeach()
 if(list_newly_reflected)
 	string(REPLACE ";" "\n  " newly_reflected_text "${list_newly_reflected}")
-	sw_log(FATAL_ERROR
+	sw_log(Reflection FATAL_ERROR
 		"${TARGET_NAME}: these files gained REFLECT/ENUM after the last configure and have no generated code yet:\n  ${newly_reflected_text}\n"
 		"  Re-run the configure preset (cmake --preset <name>) so the reflection step picks them up.")
 endif()

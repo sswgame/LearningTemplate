@@ -18,7 +18,26 @@ from lint.name_collection import is_cmake_path
 # CHECK_PASS · CHECK_FAIL 은 CHECK_START 줄에 이어 붙어 접두어가 없다.
 _MESSAGE_RE = re.compile(r"^[ \t]*message\s*\(\s*(?!CHECK_PASS\b|CHECK_FAIL\b)", re.MULTILINE | re.IGNORECASE)
 _CALL_RE = re.compile(r"^[ \t]*sw_log\(", re.MULTILINE)
+_STAGE_RE = re.compile(r"^[ \t]*sw_log\(\s*(\S+)", re.MULTILINE)
 _LOG_MODULE ="cmake/Modules/Config/Log.cmake"
+
+
+def get_log_stage(path: str) -> str:
+    """CMake 파일(저장소 기준 posix 경로)이 `sw_log` 에 적는 단계."""
+    name = path.rsplit("/", 1)[-1]
+    if path.startswith(("ThirdParty/", "cmake/Toolchain/Vcpkg/")) or name == "ThirdPartyLibs.cmake":
+        return "ThirdParty"
+    if path.startswith(("cmake/Toolchain/", "cmake/Modules/Environment/")):
+        return "Toolchain"
+    if path.startswith("Test/"):
+        return "Test"
+    if "Reflection" in name or "ReflectionParser" in path:
+        return "Reflection"
+    if name == "CookTargets.cmake":
+        return "Cook"
+    if path.startswith("cmake/Modules/Config/") or path == "CMakeLists.txt":
+        return "Config"
+    return "Module" if path.startswith("Source/") else "Build"
 
 
 class CMakeLogPrefixRule(LintRule):
@@ -35,6 +54,9 @@ class CMakeLogPrefixRule(LintRule):
     def inspect(self, file: SourceFile) -> list[str]:
         problems = [f"{file.path}:{file.text.count(chr(10), 0, match.start()) + 1}: `message()` 대신 `sw_log()` 를 쓴다(`[SW-<단계>]` 접두어)"
                     for match in _MESSAGE_RE.finditer(file.text)]
+        stage = get_log_stage(file.path)
+        problems.extend(f"{file.path}:{file.text.count(chr(10), 0, match.start()) + 1}: 이 파일의 단계는 `{stage}` 다(`{match.group(1)}` 을 적었다)"
+                        for match in _STAGE_RE.finditer(file.text) if match.group(1) != stage)
         # 모듈은 `cmake -P` 가 하나만 include 해 쓴다 — 창구를 스스로 들이지 않으면 오류 경로에서야 "Unknown CMake command" 로 선다.
         if file.path.endswith(".cmake") and _CALL_RE.search(file.text) and 'Log.cmake")' not in file.text:
             problems.append(f"{file.path}: `sw_log()` 를 쓰는 모듈이 Log.cmake 를 include 하지 않는다")
@@ -44,5 +66,7 @@ class CMakeLogPrefixRule(LintRule):
         return [problem for problems in found.values() for problem in problems]
 
     def self_check(self) -> None:
-        text = 'sw_log(STATUS "a")\nmessage(CHECK_PASS "found")\n  message("c")\nMessage(FATAL_ERROR\n  "d")\n'
+        assert get_log_stage("cmake/Toolchain/Vcpkg/Vcpkg.cmake") == "ThirdParty" and get_log_stage("Source/Engine/CMakeLists.txt") == "Module"
+        assert [match.group(1) for match in _STAGE_RE.finditer('  sw_log(Build STATUS "a")\n')] == ["Build"]
+        text = 'sw_log(Build STATUS "a")\nmessage(CHECK_PASS "found")\n  message("c")\nMessage(FATAL_ERROR\n  "d")\n'
         assert [match.group(0).strip() for match in _MESSAGE_RE.finditer(text)] == ["message(", "Message("], "CHECK_PASS 와 sw_log 는 통과한다"

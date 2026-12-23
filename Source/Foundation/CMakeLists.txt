@@ -11,7 +11,7 @@
 sw_glob_source_tree(list_foundation_source RECURSE "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
 sw_filter_configuration_sources(list_foundation_source)
 if(NOT list_foundation_source)
-	sw_log(FATAL_ERROR "Foundation: Source/Foundation 에 짓는 .cpp 가 없다")
+	sw_log(Module FATAL_ERROR "Foundation: Source/Foundation 에 짓는 .cpp 가 없다")
 endif()
 
 # shortcut: 층 부분 하나로 짓는다(Core 처럼 층마다 나누지 않는다). Network 가 Compression 을 쓰는 방향은 아직 가드가 없다. 거꾸로 include 가 생기면 층 표를 두고 Core 처럼 가른다.
@@ -33,4 +33,4 @@ sw_set_unity_build(Foundation_objects)
 # 반사 헤더의 생성 코드는 Engine 의 반사 단계가 만들고 Engine 이 컴파일한다(`SCAN_DIRS`, Source/Engine/CMakeLists.txt 8) 의 까닭).
 target_link_libraries(Foundation_objects PRIVATE sw_global_options)
 
-sw_log(STATUS "Foundation: OBJECT - Engine shares the objects; ReflectionParser does not link Foundation")
+sw_log(Module STATUS "Foundation: OBJECT - Engine shares the objects; ReflectionParser does not link Foundation")

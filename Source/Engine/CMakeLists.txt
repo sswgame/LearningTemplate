@@ -53,7 +53,7 @@ endforeach()
 # 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).
 # 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderer` 만 본다).
 foreach(excluded_folder IN LISTS SW_EXCLUDED_ENGINE_FOLDERS)
-	sw_log(STATUS "Engine: ${SW_TARGET_TYPE} target: Engine/${excluded_folder} is not built")
+	sw_log(Module STATUS "Engine: ${SW_TARGET_TYPE} target: Engine/${excluded_folder} is not built")
 endforeach()
 
 # 오디오를 짓는 구성(클라이언트 · 에디터)은 플랫폼 장치 백엔드(`Audio/<플랫폼>/*AudioBackend.cpp`)를 정확히 하나 담는다 — 없으면 기동에서 `AudioSubsystem::create` 가
@@ -63,7 +63,7 @@ if(NOT "Audio" IN_LIST SW_EXCLUDED_ENGINE_FOLDERS)
 	list(FILTER list_audio_backend_source INCLUDE REGEX "/Source/Engine/Audio/[^/]+/[^/]+AudioBackend\\.cpp$")
 	list(LENGTH list_audio_backend_source audio_backend_count)
 	if(NOT audio_backend_count EQUAL 1)
-		sw_log(FATAL_ERROR "Engine: ${CMAKE_SYSTEM_NAME} ${SW_TARGET_TYPE} target builds ${audio_backend_count} audio device backends (need exactly one): ${list_audio_backend_source}\n"
+		sw_log(Module FATAL_ERROR "Engine: ${CMAKE_SYSTEM_NAME} ${SW_TARGET_TYPE} target builds ${audio_backend_count} audio device backends (need exactly one): ${list_audio_backend_source}\n"
 			"Add Source/Engine/Audio/<Platform>/<Name>AudioBackend.cpp for this platform (Windows XAudio2, Linux ALSA, Android AAudio, Web AudioWorklet exist).")
 	endif()
 endif()
@@ -223,7 +223,7 @@ target_sources(Engine PRIVATE
 # Core 의 OBJECT 들(층 부분 `Core_layer<N>_objects`) — 목록은 Core 의 `SW_CORE_OBJECTS` 속성이다(Source/Core/CMakeLists.txt).
 get_target_property(list_core_objects Core SW_CORE_OBJECTS)
 if(NOT list_core_objects)
-	sw_log(FATAL_ERROR "Engine: Core 의 SW_CORE_OBJECTS 속성이 비었다 — Source/Core 를 먼저 add_subdirectory 해야 한다")
+	sw_log(Module FATAL_ERROR "Engine: Core 의 SW_CORE_OBJECTS 속성이 비었다 — Source/Core 를 먼저 add_subdirectory 해야 한다")
 endif()
 foreach(core_objects IN LISTS list_core_objects)
 	target_sources(Engine PRIVATE $<TARGET_OBJECTS:${core_objects}>)
@@ -231,7 +231,7 @@ foreach(core_objects IN LISTS list_core_objects)
 endforeach()
 # Foundation 의 OBJECT(Source/Foundation/CMakeLists.txt)도 같은 방식으로 Engine 이미지에 든다. 파서는 Core 만 링크하므로 Foundation 은 Engine 만 가져간다.
 if(NOT TARGET Foundation_objects)
-	sw_log(FATAL_ERROR "Engine: Foundation_objects 가 없다 — Source/Foundation 을 Engine 보다 먼저 add_subdirectory 해야 한다")
+	sw_log(Module FATAL_ERROR "Engine: Foundation_objects 가 없다 — Source/Foundation 을 Engine 보다 먼저 add_subdirectory 해야 한다")
 endif()
 target_sources(Engine PRIVATE $<TARGET_OBJECTS:Foundation_objects>)
 add_dependencies(Engine Foundation_objects)
@@ -285,7 +285,7 @@ if(SW_ENABLE_COMPLEX_TEXT)
 	target_link_libraries(Engine PRIVATE harfbuzz sheenbidi)
 	# PUBLIC — 테스트가 이 빌드의 셰이퍼를 알고 기대값을 고른다(TestTextShaper).
 	target_compile_definitions(Engine PUBLIC SW_TEXT_COMPLEX_SHAPING)
-	sw_log(STATUS "Engine: Complex text shaping enabled (HarfBuzz + SheenBidi)")
+	sw_log(Module STATUS "Engine: Complex text shaping enabled (HarfBuzz + SheenBidi)")
 endif()
 
 # ------------------------------------------------------------------------------
@@ -294,7 +294,7 @@ endif()
 # Dev 서버는 RHI_* 모듈을 매니페스트(`_listTarget: ["Client"]`)가 끈다.
 # ------------------------------------------------------------------------------
 if(SW_STATIC_MODULES AND SW_TARGET_TYPE STREQUAL "Server")
-	sw_log(STATUS "Engine: Dedicated server: no RHI backend linked")
+	sw_log(Module STATUS "Engine: Dedicated server: no RHI backend linked")
 	sw_declare_excluded_sources(${list_rhi_backend_source})
 elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발) — 백엔드 하나(SW_SHIPPING_RHI_BACKEND)를 Engine 에 링크한다
 	# 이름 · 별칭은 쿠킹 표(`Config/Engine/CookContract.json` `rhi_backends`)가 풀고, 이 플랫폼에 없는 백엔드면 구성을 세운다(sw_resolve_shipping_rhi_backend).
@@ -304,10 +304,10 @@ elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발
 	# `_defaultRHI` 는 선택 키다 — 기본값과 다를 때만 적는다(정본은 쿠킹 표).
 	sw_read_optional_json_value(engine_config_rhi "${CMAKE_SOURCE_DIR}/${SW_FILE_RUNTIME_ENGINE_CONFIG}" _window _defaultRHI)
 	if(DEFINED engine_config_rhi AND NOT engine_config_rhi STREQUAL shipping_backend)
-		sw_log(WARNING "${SW_FILE_RUNTIME_ENGINE_CONFIG} picks _defaultRHI='${engine_config_rhi}' but Shipping links only '${shipping_backend}'")
+		sw_log(Module WARNING "${SW_FILE_RUNTIME_ENGINE_CONFIG} picks _defaultRHI='${engine_config_rhi}' but Shipping links only '${shipping_backend}'")
 	endif()
 
-	sw_log(STATUS "Engine: Shipping monolithic RHI backend: ${shipping_backend}")
+	sw_log(Module STATUS "Engine: Shipping monolithic RHI backend: ${shipping_backend}")
 	sw_get_rhi_backend_sources(${shipping_backend} list_shipping_rhi_source)
 	sw_get_rhi_backend_entry_source(${shipping_backend} shipping_rhi_entry)
 	target_sources(Engine PRIVATE ${list_shipping_rhi_source} ${shipping_rhi_entry}) # 진입 파일이 백엔드를 등록표에 올린다(정적 등록자)
@@ -395,7 +395,7 @@ cmake_language(DEFER CALL target_compile_options EngineJolt_objects PRIVATE "$<T
 if(SW_ENABLE_PCH)
 	sw_glob_source_tree(list_jolt_wrapper_header "${CMAKE_CURRENT_SOURCE_DIR}/World/Physics/Jolt/*.h")
 	if(NOT list_jolt_wrapper_header)
-		sw_log(FATAL_ERROR "Engine: World/Physics/Jolt/ has no wrapper header for the EngineJolt_objects PCH")
+		sw_log(Module FATAL_ERROR "Engine: World/Physics/Jolt/ has no wrapper header for the EngineJolt_objects PCH")
 	endif()
 	target_precompile_headers(EngineJolt_objects PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/pch.h" ${list_jolt_wrapper_header})
 endif()

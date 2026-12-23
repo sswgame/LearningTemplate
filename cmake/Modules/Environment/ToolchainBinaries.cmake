@@ -105,10 +105,10 @@ function(sw_bind_pinned_archiver)
 				endif()
 			endforeach()
 
-			sw_log(STATUS "ToolchainBinaries: CMAKE_AR=${posix_ar}")
+			sw_log(Toolchain STATUS "ToolchainBinaries: CMAKE_AR=${posix_ar}")
 		else()
 			# 개발 구성은 시스템 ar 로도 묶인다. LTO 를 켠 배포 구성은 IPO 판정이 지고 OutputLayout.cmake 가 멈춘다(조용히 LTO 없이 짓지 않는다).
-			sw_log(STATUS "ToolchainBinaries: llvm-ar not found - system ar is used; a shipping build with SW_ENABLE_LTO stops at the IPO check")
+			sw_log(Toolchain STATUS "ToolchainBinaries: llvm-ar not found - system ar is used; a shipping build with SW_ENABLE_LTO stops at the IPO check")
 		endif()
 	endif()
 endfunction()

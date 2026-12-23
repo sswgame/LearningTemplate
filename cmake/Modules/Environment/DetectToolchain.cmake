@@ -46,7 +46,7 @@ sw_run_scripts_command(
 include("${SW_GENERATED_TOOLCHAIN_VARS}")
 
 if(NOT SW_TOOLCHAIN_CONFIG_FOUND)
-	sw_log(FATAL_ERROR "DetectToolchain: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} is missing after setup ran")
+	sw_log(Toolchain FATAL_ERROR "DetectToolchain: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} is missing after setup ran")
 endif()
 
 if(SW_TOOLCHAIN_CONFIG_FOUND)
@@ -55,7 +55,7 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 		set(SW_VCPKG_ROOT "${SW_TOOLCHAIN_VCPKG_ROOT}" CACHE PATH "vcpkg 루트 디렉터리" FORCE)
 		set(CMAKE_TOOLCHAIN_FILE "${SW_TOOLCHAIN_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "vcpkg 툴체인" FORCE)
 		set(ENV{VCPKG_ROOT} "${SW_TOOLCHAIN_VCPKG_ROOT}")
-		sw_log(STATUS "DetectToolchain: Using vcpkg: ${SW_TOOLCHAIN_VCPKG_ROOT}")
+		sw_log(Toolchain STATUS "DetectToolchain: Using vcpkg: ${SW_TOOLCHAIN_VCPKG_ROOT}")
 	endif()
 
 	# 2) LLVM / Clang 컴파일러 및 링커 설정
@@ -70,7 +70,7 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 		# 교차 빌드(웹 · Android)는 대상 툴체인(VCPKG_CHAINLOAD_TOOLCHAIN_FILE — emcc · NDK clang)이 컴파일러를 정한다. 여기서 호스트 clang-cl 을 강제로 묶으면
 		# 대상 툴체인을 덮어 웹 · Android 구성이 Windows 컴파일러 · x64-windows 패키지로 섰다.
 		if(VCPKG_CHAINLOAD_TOOLCHAIN_FILE)
-			sw_log(STATUS "cross build - compilers come from ${VCPKG_CHAINLOAD_TOOLCHAIN_FILE}")
+			sw_log(Toolchain STATUS "cross build - compilers come from ${VCPKG_CHAINLOAD_TOOLCHAIN_FILE}")
 		elseif(CMAKE_HOST_WIN32 AND EXISTS "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang-cl.exe")
 			set(CMAKE_C_COMPILER "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang-cl.exe" CACHE FILEPATH "C 컴파일러" FORCE)
 			set(CMAKE_CXX_COMPILER "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang-cl.exe" CACHE FILEPATH "CXX 컴파일러" FORCE)
@@ -90,20 +90,20 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 
 			# 아카이버 · 매니페스트 도구가 없으면 정적 라이브러리 · 링크가 나중에 선다. 지금 세운다.
 			if(NOT ar)
-				sw_log(FATAL_ERROR "DetectToolchain: llvm-lib.exe not found in ${SW_TOOLCHAIN_LLVM_PATH}/bin")
+				sw_log(Toolchain FATAL_ERROR "DetectToolchain: llvm-lib.exe not found in ${SW_TOOLCHAIN_LLVM_PATH}/bin")
 			endif()
 
 			if(NOT mt)
-				sw_log(FATAL_ERROR "DetectToolchain: manifest tool missing — ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (Windows SDK '${SW_TOOLCHAIN_WINDOWS_SDK_DIR}' ${SW_TOOLCHAIN_WINDOWS_SDK_VERSION})")
+				sw_log(Toolchain FATAL_ERROR "DetectToolchain: manifest tool missing — ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} manifest_tool_path='${SW_TOOLCHAIN_MANIFEST_TOOL_PATH}' (Windows SDK '${SW_TOOLCHAIN_WINDOWS_SDK_DIR}' ${SW_TOOLCHAIN_WINDOWS_SDK_VERSION})")
 			endif()
 
 			set(CMAKE_AR "${ar}" CACHE FILEPATH "정적 라이브러리 아카이버" FORCE)
 			set(CMAKE_C_COMPILER_AR "${ar}" CACHE FILEPATH "" FORCE)
 			set(CMAKE_CXX_COMPILER_AR "${ar}" CACHE FILEPATH "" FORCE)
 			set(CMAKE_MT "${mt}" CACHE FILEPATH "매니페스트 도구" FORCE)
-			sw_log(STATUS "DetectToolchain: CMAKE_AR=${CMAKE_AR} CMAKE_MT=${CMAKE_MT}")
+			sw_log(Toolchain STATUS "DetectToolchain: CMAKE_AR=${CMAKE_AR} CMAKE_MT=${CMAKE_MT}")
 
-			sw_log(STATUS "DetectToolchain: Using clang-cl from ${SW_TOOLCHAIN_LLVM_PATH}/bin")
+			sw_log(Toolchain STATUS "DetectToolchain: Using clang-cl from ${SW_TOOLCHAIN_LLVM_PATH}/bin")
 		elseif(EXISTS "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang")
 			set(CMAKE_C_COMPILER "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang" CACHE FILEPATH "C 컴파일러" FORCE)
 			set(CMAKE_CXX_COMPILER "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang++" CACHE FILEPATH "CXX 컴파일러" FORCE)
@@ -111,7 +111,7 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 			# DirectXTex 가 OpenMP 판으로 서고, 그것을 쓰는 이 clang(libomp 없음)의 구성이 `Could NOT find OpenMP_C` 로 선다(Windows 는 생성한 포트 툴체인 — VcpkgTriplets.cmake — 이 같은 일을 한다).
 			set(ENV{CC} "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang")
 			set(ENV{CXX} "${SW_TOOLCHAIN_LLVM_PATH}/bin/clang++")
-			sw_log(STATUS "DetectToolchain: Using clang from ${SW_TOOLCHAIN_LLVM_PATH}/bin")
+			sw_log(Toolchain STATUS "DetectToolchain: Using clang from ${SW_TOOLCHAIN_LLVM_PATH}/bin")
 		endif()
 	endif()
 
@@ -121,7 +121,7 @@ if(SW_TOOLCHAIN_CONFIG_FOUND)
 
 		sw_prepend_env_path("${ninja_dir}")
 
-		sw_log(STATUS "DetectToolchain: Using Ninja: ${SW_TOOLCHAIN_NINJA_PATH}")
+		sw_log(Toolchain STATUS "DetectToolchain: Using Ninja: ${SW_TOOLCHAIN_NINJA_PATH}")
 	endif()
 endif()
 

@@ -23,7 +23,7 @@ endif()
 list(LENGTH architecture_id architecture_count)
 
 if(architecture_count GREATER 1)
-	sw_log(FATAL_ERROR "Architecture: One build tree targets one architecture, got '${architecture_id}'. "
+	sw_log(Toolchain FATAL_ERROR "Architecture: One build tree targets one architecture, got '${architecture_id}'. "
 		"Configure one build directory per architecture.")
 endif()
 
@@ -36,11 +36,11 @@ elseif(architecture_id MATCHES "^(x64|x86_64|AMD64|amd64)$")
 elseif(architecture_id MATCHES "^(ARM64|arm64|aarch64|AArch64)$")
 	set(SW_TARGET_ARCHITECTURE "arm64")
 else()
-	sw_log(FATAL_ERROR "Architecture: Unsupported target architecture '${architecture_id}'. "
+	sw_log(Toolchain FATAL_ERROR "Architecture: Unsupported target architecture '${architecture_id}'. "
 		"The engine builds x64, arm64 and wasm32 (web) only.")
 endif()
 
-sw_log(STATUS "Architecture: ${SW_TARGET_ARCHITECTURE} (compiler architecture id: '${architecture_id}')")
+sw_log(Toolchain STATUS "Architecture: ${SW_TARGET_ARCHITECTURE} (compiler architecture id: '${architecture_id}')")
 
 unset(architecture_id)
 unset(architecture_count)

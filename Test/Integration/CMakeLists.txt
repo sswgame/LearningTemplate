@@ -223,7 +223,7 @@ if(TARGET ReflectionParser)
 	# 빌드와 같은 대상 인자(`--target-arg`)를 넘긴다 — 파서는 대상 매크로를 추측하지 않는다(교차 빌드). 목록 구분자 ';' 는 -D 에서 갈라지므로 '|' 로 잇는다.
 	sw_collect_reflection_target_args(list_parser_test_target_arg)
 	if(NOT list_parser_test_target_arg)
-		sw_log(FATAL_ERROR "ReflectionParser tests: no target macros found on sw_global_options / SW_FLAG_LIBRARIES")
+		sw_log(Test FATAL_ERROR "ReflectionParser tests: no target macros found on sw_global_options / SW_FLAG_LIBRARIES")
 	endif()
 	# 언어 판은 빌드에서는 타깃 속성(CXX_STANDARD)이 넘긴다(ReflectionParser.target.rsp). 사례는 타깃이 없어 같은 값을 여기서 준다.
 	list(APPEND list_parser_test_target_arg "-std=c++${CMAKE_CXX_STANDARD}")

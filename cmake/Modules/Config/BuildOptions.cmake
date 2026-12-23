@@ -86,13 +86,13 @@ set(SW_RELEASE_DEBUG_INFO "lines" CACHE STRING "Release/Shipping debug info: lin
 set_property(CACHE SW_RELEASE_DEBUG_INFO PROPERTY STRINGS lines full none)
 
 if(NOT SW_RELEASE_DEBUG_INFO MATCHES "^(lines|full|none)$")
-	sw_log(FATAL_ERROR "SW_RELEASE_DEBUG_INFO must be lines, full or none (got '${SW_RELEASE_DEBUG_INFO}')")
+	sw_log(Config FATAL_ERROR "SW_RELEASE_DEBUG_INFO must be lines, full or none (got '${SW_RELEASE_DEBUG_INFO}')")
 endif()
 
 # 구성은 Debug · Release 둘이다(프리셋, Ninja 단일 구성). Release 판정(SW_RELEASE · AVX2 수준 · 디버그 정보 · LTO)은 파일마다 `Release` 하나로 쓰므로
 # 다른 이름(RelWithDebInfo · MinSizeRel)은 받지 않는다 — 받으면 한 파일은 Release 로, 다른 파일은 아니라고 갈라 읽는다. 디버그 정보는 SW_RELEASE_DEBUG_INFO 로 고른다.
 if(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$")
-	sw_log(FATAL_ERROR "CMAKE_BUILD_TYPE must be Debug or Release (got '${CMAKE_BUILD_TYPE}') - pick a preset; Release debug info is SW_RELEASE_DEBUG_INFO")
+	sw_log(Config FATAL_ERROR "CMAKE_BUILD_TYPE must be Debug or Release (got '${CMAKE_BUILD_TYPE}') - pick a preset; Release debug info is SW_RELEASE_DEBUG_INFO")
 endif()
 
 # 복합 문자 셰이핑 — HarfBuzz(셰이퍼, MIT) + SheenBidi(전체 UAX #9 수준, Apache 2.0). 엔진 인터페이스(ITextShaper · TextBidi) 뒤에 있고

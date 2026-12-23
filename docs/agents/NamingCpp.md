@@ -224,7 +224,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 파일 이름 | `PascalCase.cmake`, `cmake -P` 테스트 드라이버는 `Run<What>.cmake` |
 
 - 함수의 동사는 본문이 한 약속을 지킨다: `sw_require_*` 는 `FATAL_ERROR` 로 멈추고, `sw_check_*` 는 결과를 `PARENT_SCOPE` 로 돌려주며 멈추지 않는다(`_cmakeVerbs`).
-- 로그는 `sw_log(<모드> <글>)`(cmake/Modules/Config/Log.cmake)로 찍는다. `[SW-<단계>] ` 가 파일 자리로 붙어 CMake · 외부 라이브러리 출력과 갈린다(강제: 린트 `cmake-log-prefix`).
+- 로그는 `sw_log(<단계> <모드> <글>)`(cmake/Modules/Config/Log.cmake)로 찍는다. `[SW-<단계>] ` 가 붙어 CMake · 외부 라이브러리 출력과 갈린다. 단계는 파일 자리가 정한다(강제: 린트 `cmake-log-prefix`).
 - **`macro()` 금지** — 지역이 모두 호출자로 샌다. `function()` + `set(<name> … PARENT_SCOPE)` 를 쓴다(3.24 를 요구하므로 `return(PROPAGATE)` 는 없다). 호출자 범위에서 돌아야 하는 본문만 이유 한 줄과 함께 macro.
 - 개명은 저장소 밖(스크래치패드나 임시 파일)의 쌍 표로 한다: `py -3 -m Scripts rename-symbol --pairs <스크래치패드>/<표>.json`(지역은 `"scope": "cmake"`, `_bannedNames` 에 올리지 않으려면 `"ban": false`). 표 경로가 저장소 안이면 도구가 멈춘다. 개명이 저장소에 남기는 것은 `NamingWordsBannedNames.json` 의 `_bannedNames` 줄(옛 → 새 안내)뿐이다. 옛 바닥에서 갈라진 갈래를 합친 뒤에는 `rename-symbol --reapply`(표 없음)가 그 줄을 보고 남은 옛 이름을 바꾼다.
 

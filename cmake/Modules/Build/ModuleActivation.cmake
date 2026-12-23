@@ -10,7 +10,7 @@ function(sw_is_module_active NAME OUT_VAR)
 	get_property(names GLOBAL PROPERTY SW_MODULE_NAMES)
 
 	if(NOT NAME IN_LIST names)
-		sw_log(FATAL_ERROR "'${NAME}' has no manifest — add ${NAME}.module.json next to its CMakeLists.txt")
+		sw_log(Build FATAL_ERROR "'${NAME}' has no manifest — add ${NAME}.module.json next to its CMakeLists.txt")
 	endif()
 
 	get_property(active GLOBAL PROPERTY SW_MODULE_${NAME}_ACTIVE)
@@ -27,7 +27,7 @@ function(sw_skip_inactive_module NAME OUT_VAR)
 	endif()
 
 	get_property(reason GLOBAL PROPERTY SW_MODULE_${NAME}_REASON)
-	sw_log(STATUS "${NAME} is not built — ${reason}")
+	sw_log(Build STATUS "${NAME} is not built — ${reason}")
 	sw_declare_excluded_folder("${CMAKE_CURRENT_SOURCE_DIR}")
 	set(${OUT_VAR} ON PARENT_SCOPE)
 endfunction()

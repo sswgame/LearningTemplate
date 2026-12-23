@@ -9,7 +9,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 if(NOT DEFINED SW_REFLECTION_MACRO_LINE_PATTERN)
 	if(NOT SW_GENERATED_CMAKE_VARS OR NOT EXISTS "${SW_GENERATED_CMAKE_VARS}")
-		sw_log(FATAL_ERROR "ReflectionMacroScan.cmake needs the project constants (SW_GENERATED_CMAKE_VARS = '${SW_GENERATED_CMAKE_VARS}')")
+		sw_log(Reflection FATAL_ERROR "ReflectionMacroScan.cmake needs the project constants (SW_GENERATED_CMAKE_VARS = '${SW_GENERATED_CMAKE_VARS}')")
 	endif()
 	include("${SW_GENERATED_CMAKE_VARS}")
 endif()

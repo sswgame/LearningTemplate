@@ -22,7 +22,7 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	set(llvm_install_prefix "${SW_TOOLCHAIN_LLVM_PATH}")
 
 	if(NOT llvm_install_prefix OR NOT IS_DIRECTORY "${llvm_install_prefix}")
-		sw_log(FATAL_ERROR "ReflectionParser: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 llvm_path('${llvm_install_prefix}')가 폴더가 아니다 — py -3 -m Scripts setup --install 로 LLVM 을 받거나 LLVM_DIR 을 정하고 다시 구성하세요.")
+		sw_log(Toolchain FATAL_ERROR "ReflectionParser: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 llvm_path('${llvm_install_prefix}')가 폴더가 아니다 — py -3 -m Scripts setup --install 로 LLVM 을 받거나 LLVM_DIR 을 정하고 다시 구성하세요.")
 	endif()
 
 	# 배포판 패키지에는 libclang-N.so 처럼 버전이 붙은 이름만 있을 수 있다. 여기도 목록 대신 glob 으로 모은다.
@@ -58,7 +58,7 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	)
 
 	if(NOT LIBCLANG_LIB OR NOT LIBCLANG_INCLUDE_DIR)
-		sw_log(FATAL_ERROR
+		sw_log(Toolchain FATAL_ERROR
 			"ReflectionParser: '${llvm_install_prefix}' 경로에서 libclang을 찾을 수 없습니다.\n"
 			"  py -3 -m Scripts setup --install 로 LLVM 키트를 받거나 libclang 이 든 LLVM 을 LLVM_DIR 로 정하고 다시 구성하세요."
 		)
@@ -69,7 +69,7 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	if(CMAKE_HOST_WIN32)
 		set(libclang_dll "${SW_TOOLCHAIN_LIBCLANG_DLL_PATH}")
 		if(NOT libclang_dll OR NOT EXISTS "${libclang_dll}")
-			sw_log(FATAL_ERROR "ReflectionParser: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 libclang_dll_path('${libclang_dll}')가 없다 — py -3 -m Scripts setup")
+			sw_log(Toolchain FATAL_ERROR "ReflectionParser: ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG} 의 libclang_dll_path('${libclang_dll}')가 없다 — py -3 -m Scripts setup")
 		endif()
 	endif()
 
@@ -80,7 +80,7 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	list(FILTER list_resource_dir INCLUDE REGEX "/[0-9]+$")
 	list(LENGTH list_resource_dir resource_dir_count)
 	if(NOT resource_dir_count EQUAL 1 OR NOT EXISTS "${list_resource_dir}/include/stddef.h")
-		sw_log(FATAL_ERROR "ReflectionParser: '${llvm_install_prefix}/lib/clang/' 아래에 clang 내장 헤더 폴더(<판>/include/stddef.h)가 정확히 하나여야 한다 (찾은 것: '${list_resource_dir}')")
+		sw_log(Toolchain FATAL_ERROR "ReflectionParser: '${llvm_install_prefix}/lib/clang/' 아래에 clang 내장 헤더 폴더(<판>/include/stddef.h)가 정확히 하나여야 한다 (찾은 것: '${list_resource_dir}')")
 	endif()
 
 	set(${OUT_LIB} "${LIBCLANG_LIB}" PARENT_SCOPE)
