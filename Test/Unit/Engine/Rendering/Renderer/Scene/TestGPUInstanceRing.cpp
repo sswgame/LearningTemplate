@@ -81,6 +81,53 @@ SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
     SW_EXPECT_NEAR( 1.0f, caughtUp[1]._world._41, 0.0f );
 }
 
+/**
+ * @brief [GPUInstanceRingTest] 나눠 복사하는 크기(수천 칸)에서도 통째 · 구간 · 꼬리 따라잡기 결과가 발행본과 바이트까지 같다
+ * @details 길이와 구간의 시작 · 끝이 복사 블록 경계에 맞지 않게 둔다.
+ */
+SW_TEST_CASE( GPUInstanceRingTest, LargeCopiesMatchThePublishedArray )
+{
+    GPUInstanceRing ring;
+
+    vector<GPUInstance>& first = ring.acquireWrite();
+    for ( uint32 slot = 0; slot < 5000u; ++slot )
+    {
+        first.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
+    }
+    shared_ptr<const vector<GPUInstance>> pFirst = ring.publish( true, {} );
+
+    // 발행 2 — 새 슬롯이라 통째 복사. 구간 [1000, 3500) 을 바꾼다.
+    ring.syncWriteFromPublished();
+    vector<GPUInstance>& second = ring.acquireWrite();
+    SW_REQUIRE_EQUAL( pFirst->size(), second.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( second.data(), pFirst->data(), second.size() * sizeof( GPUInstance ) ) );
+    for ( uint32 slot = 1000u; slot < 3500u; ++slot )
+    {
+        second[slot] = test::GPUTestInstance::makeAt( static_cast<float32>( slot + 10000u ) );
+    }
+    (void)ring.publish( false, {
+                                   GPUInstanceDirtyRange{ 1000u, 2500u }
+    } );
+
+    // 발행 3 — 꼬리를 2000 칸 붙인다.
+    ring.syncWriteFromPublished();
+    vector<GPUInstance>& third = ring.acquireWrite();
+    for ( uint32 slot = 5000u; slot < 7000u; ++slot )
+    {
+        third.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
+    }
+    (void)ring.publish( false, {} );
+
+    // 발행 1 의 슬롯 — 구간과 꼬리를 따라잡는다.
+    pFirst.reset();
+    ring.syncWriteFromPublished();
+    const vector<GPUInstance>& caughtUp   = ring.acquireWrite();
+    const vector<GPUInstance>* pPublished = ring.getPublished();
+    SW_REQUIRE_TRUE( pPublished != nullptr );
+    SW_REQUIRE_EQUAL( pPublished->size(), caughtUp.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( caughtUp.data(), pPublished->data(), caughtUp.size() * sizeof( GPUInstance ) ) );
+}
+
 /** @brief [GPUInstanceRingTest] 렌더 큐가 모든 슬롯을 쥐면 상한에서 더 자라지 않고 `canAcquireWrite` 가 false 다. 하나를 놓으면 다시 잡힌다 */
 SW_TEST_CASE( GPUInstanceRingTest, FullRingAppliesBackpressure )
 {
