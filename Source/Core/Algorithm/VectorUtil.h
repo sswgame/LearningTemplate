@@ -582,7 +582,8 @@ namespace sw
         template <typename TVector>
         static void sortUnique( TVector& list )
         {
-            std::sort( list.begin(), list.end() );
+            if ( std::is_sorted( list.begin(), list.end() ) == false ) // 프레임마다 부르는 곳의 목록은 대개 이미 오름차순이다
+                std::sort( list.begin(), list.end() );
             list.erase( std::unique( list.begin(), list.end() ), list.end() );
         }
 

@@ -391,8 +391,9 @@ namespace sw::editor
 
             static bool hasPrefabInstanceSelected()
             {
-                GameObject* pObject = nullptr;
-                return findSelectedPrefabPath( pObject ).empty() == false;
+                // 프레임마다 도는 활성 조건이라 경로를 `string` 으로 복사하지 않는다(`findSelectedPrefabPath` 는 동작 쪽)
+                const GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+                return editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ).empty() == false;
             }
         };
     } // namespace

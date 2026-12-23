@@ -26,10 +26,14 @@ namespace sw
 {
     class CameraComponent;
     class GameObject;
+    class Scene;
 } // namespace sw
 
 namespace sw::editor
 {
+    class EditorSelectionSubsystem;
+    class EditorWorkspaceSubsystem;
+
     /** @brief 행 위에 끌어 놓은 위치입니다. */
     enum class HierarchyDropZone : uint8
     {
@@ -219,8 +223,8 @@ namespace sw::editor
         void revealExternalSelection();
         /** @brief 세부를 채울 행 번호를 모읍니다(보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상, 정렬 · 겹침 없이). */
         void collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const;
-        /** @brief @p row 행의 세부를 @p outEntry 에 채웁니다. */
-        void fillRowDetail( uint32 row, HierarchyRowEntry& outEntry ) const;
+        /** @brief @p row 행의 세부를 @p outEntry 에 채웁니다. 서비스 · 선택 · 씬은 행마다 찾지 않고 `gather` 가 한 번 찾은 것을 받습니다. */
+        void fillRowDetail( uint32 row, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene, HierarchyRowEntry& outEntry ) const;
         /** @brief 행 [@p firstRow, @p endRow) 를 묶음 하나로 더합니다. 비면 더하지 않는다. */
         void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const;
 

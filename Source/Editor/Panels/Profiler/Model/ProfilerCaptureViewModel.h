@@ -5,10 +5,12 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Time/IClock.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 
@@ -23,8 +25,13 @@ namespace sw::editor
     class ProfilerCaptureViewModel
     {
     public:
-        /** @brief 수집을 켠 채(멈추지 않고) 시작합니다. */
+        /** @brief 기록하는 동안 테이블 통계를 다시 짓는 간격입니다(4 Hz — 언리얼 stat · 유니티 Profiler 처럼 수치 표는 프레임보다 느리게 갱신한다). */
+        static constexpr Duration kRowRefreshInterval = Duration::fromMilliseconds( 250 );
+
+        /** @brief 수집을 켠 채(멈추지 않고) 시작합니다. 갱신 간격은 실제 단조 시계로 잽니다. */
         ProfilerCaptureViewModel();
+        /** @brief 갱신 간격을 @p clock 으로 잽니다(테스트는 `ManualClock` 을 민다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
+        explicit ProfilerCaptureViewModel( const IClock& clock );
 
         /** @brief 패널이 열려 있는 프레임마다 부릅니다. 수집이 켜져 있으면 엔진 프로파일러에 켜 둘 요청을 걸고, 멈추지 않았으면 한 칸 담은 뒤 스파이크를 봅니다. */
         void update( FrameProfilerSubsystem& profiler );
@@ -70,8 +77,8 @@ namespace sw::editor
         /** @brief 테이블 정렬을 정합니다(헤더를 누른 결과). */
         void setSort( ProfilerSortColumn column, SortOrder order );
         /**
-         * @brief 종류 @p kind 와 검색어 @p filterText 의 테이블 행입니다. 질의(종류 · 검색어 · 정렬 · 고른 프레임)와 담은 프레임이 지난번과 같으면 지은 행을 그대로 돌려준다.
-         * @details 행마다 창 전체 값을 정렬해 백분위를 구하므로, 멈춘 캡처 · 같은 프레임을 그리는 동안 프레임마다 다시 짓지 않는다.
+         * @brief 종류 @p kind 와 검색어 @p filterText 의 테이블 행입니다. 질의(종류 · 검색어 · 정렬 · 고른 프레임)가 바뀌면 바로, 기록 중 새 프레임만 담겼으면 `kRowRefreshInterval` 마다 다시 짓는다.
+         * @details 행마다 창 전체 값을 정렬해 백분위를 구하므로 프레임마다 다시 짓지 않는다. 멈춘 동안은 담은 프레임과 다르면 바로 짓는다(멈춘 프레임의 값을 보인다).
          */
         const vector<ProfilerScopeRow>& syncRows( ProfilerScopeKind kind, string_view filterText );
 
@@ -90,6 +97,8 @@ namespace sw::editor
         ProfilerRowQuery           _builtQuery;                ///< `_listRow` 를 지은 질의
         vector<ProfilerScopeRow>   _listRow;                   ///< 지은 테이블 행(`syncRows`)
         uint64                     _builtFrameCount{ 0 };      ///< `_listRow` 를 지을 때 담겨 있던 프레임 수
+        const IClock*              _pClock;                    ///< 갱신 간격을 재는 시계. 빌려 쓴다
+        MonotonicNanoseconds       _builtTime;                 ///< `_listRow` 를 지은 시각(`_pClock`)
         FrameProfilerEnableRequest _enableRequest;             ///< 엔진 프로파일러에 건 켜 둘 요청
         float32                    _spikeThresholdMs{ 33.3f }; ///< Pause on spike 임계값(GT.Frame, ms)
         uint8                      _bCollect       : 1;        ///< 엔진 프로파일러를 켜 두고 수집한다

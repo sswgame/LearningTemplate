@@ -97,6 +97,19 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListRebuildsOnlyWhenFilterOrRegist
     SW_EXPECT_EQUAL( 2u, _model.getTotalVariableCount() );
 }
 
+SW_TEST_CASE_F( GlobalVariablesViewModelTest, ModuleRangesCoverTheFilteredList )
+{
+    (void)_model.refreshVariableList( _manager, "" );
+    const vector<GlobalVariableModuleRange>& listRange = _model.getModuleRanges();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRange.size() );
+    SW_EXPECT_TRUE( listRange[0]._name == "ModA" && listRange[0]._begin == 0 && listRange[0]._end == 2 );
+    SW_EXPECT_TRUE( listRange[1]._name == "ModB" && listRange[1]._begin == 2 && listRange[1]._end == 3 );
+
+    (void)_model.refreshVariableList( _manager, "alpha" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRange.size() );
+    SW_EXPECT_TRUE( listRange[0]._name == "ModB" && listRange[0]._begin == 0 && listRange[0]._end == 1 );
+}
+
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, PinToggleAppliesOnNextRefreshOnly )
 {
     _model.requestTogglePin( "gv_beta" );

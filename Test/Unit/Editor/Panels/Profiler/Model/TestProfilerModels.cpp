@@ -593,6 +593,38 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, SpikeOverTheThresholdPausesOnlyWhenA
     SW_EXPECT_TRUE( model.isPaused() );
 }
 
+/** @brief [ProfilerCaptureViewModelTest] 테이블 통계는 기록 중에는 갱신 간격마다만 다시 짓고, 질의가 바뀌거나 멈추면 바로 짓는다 */
+SW_TEST_CASE( ProfilerCaptureViewModelTest, RowsRefreshAtAnIntervalWhileRecording )
+{
+    ManualClock                        clock{ MonotonicMilliseconds{ 1000 } };
+    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                       slot      = pProfiler->registerScope( "A" );
+    ProfilerCaptureViewModel           model{ clock };
+    const auto                         addFrame = [&]( uint64 micro )
+    {
+        pProfiler->addSample( slot, micro * 1000u );
+        pProfiler->endFrame();
+        model.update( *pProfiler );
+    };
+    const auto lastValue = [&]( string_view filterText )
+    {
+        const vector<ProfilerScopeRow>& listRow = model.syncRows( ProfilerScopeKind::CPU, filterText );
+        return listRow.empty() ? -1.0 : listRow[0]._last;
+    };
+
+    addFrame( 1 );
+    SW_EXPECT_NEAR( 1.0, lastValue( "" ), 1e-3 );
+    addFrame( 2 );
+    SW_EXPECT_NEAR( 1.0, lastValue( "" ), 1e-3 );  // 간격 안
+    SW_EXPECT_NEAR( 2.0, lastValue( "A" ), 1e-3 ); // 검색어가 바뀌면 바로
+    addFrame( 3 );
+    clock.advance( ProfilerCaptureViewModel::kRowRefreshInterval );
+    SW_EXPECT_NEAR( 3.0, lastValue( "A" ), 1e-3 );
+    addFrame( 4 );
+    model.pause();
+    SW_EXPECT_NEAR( 4.0, lastValue( "A" ), 1e-3 ); // 멈춘 프레임의 값
+}
+
 // ---------------------------------------------------------------------- 성능 탭
 
 // 창이 차기 전에도 평균은 담은 표본의 평균이다. 빈 칸을 0 으로 세면 처음 2 초 동안 FPS 가 몇십 배로 보인다.

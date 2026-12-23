@@ -198,14 +198,13 @@ namespace sw::editor
             outState._selectionRevision            = selection.getRevision();
             outState._selectionStructureGeneration = pManager->getStructureGeneration();
         }
-        outState._selectedComponentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
-        outState._visibleRootCount    = _rowModel.getVisibleRootCount();
-        outState._bFilterActive       = _rowModel.isFilterActive();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        const Scene*              pScene    = editor::getActiveScene();
+        outState._selectedComponentID       = workspace.getSelectedComponentID();
+        outState._visibleRootCount          = _rowModel.getVisibleRootCount();
+        outState._bFilterActive             = _rowModel.isFilterActive();
         if ( outState._bFilterActive == false && outState._visibleRootCount <= 1 )
-        {
-            const Scene* pScene   = editor::getActiveScene();
             outState._bEmptyScene = _rowModel.getRows().empty() || ( pScene != nullptr && isBareGameCamera( *_rowModel.getRows()[0]._pObject, pScene->getActiveGameCamera() ) );
-        }
 
         collectDetailRows( window, _listDetailRow );
         uint32 nextRow    = 0;
@@ -213,7 +212,7 @@ namespace sw::editor
         for ( const uint32 row : _listDetailRow )
         {
             appendSkippedRun( nextRow, row, outState._listEntry, entryCount );
-            fillRowDetail( row, HierarchyViewModelInternal::takeEntry( outState._listEntry, entryCount ) );
+            fillRowDetail( row, workspace, selection, pScene, HierarchyViewModelInternal::takeEntry( outState._listEntry, entryCount ) );
             nextRow = row + 1;
         }
         appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._listEntry, entryCount );
@@ -294,36 +293,34 @@ namespace sw::editor
         entry._skippedComponentRows   = ( endRow - firstRow ) - objectRows;
     }
 
-    void HierarchyViewModel::fillRowDetail( uint32 row, HierarchyRowEntry& outEntry ) const
+    void HierarchyViewModel::fillRowDetail( uint32 row, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene, HierarchyRowEntry& outEntry ) const
     {
-        const HierarchyTreeRow&   treeRow = _rowModel.getRows()[row];
-        GameObject&               object  = *treeRow._pObject; // refresh 직후라 유효하다(HierarchyTreeRow 설명)
-        EditorWorkspaceSubsystem& ws      = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        outEntry._id                      = treeRow._id;
-        outEntry._objectID                = treeRow._objectID;
-        outEntry._depth                   = treeRow._depth;
-        outEntry._kind                    = treeRow._kind;
-        outEntry._bExpanded               = treeRow._bExpanded;
-        outEntry._bLeaf                   = treeRow._bLeaf;
+        const HierarchyTreeRow& treeRow = _rowModel.getRows()[row];
+        GameObject&             object  = *treeRow._pObject; // refresh 직후라 유효하다(HierarchyTreeRow 설명)
+        outEntry._id                    = treeRow._id;
+        outEntry._objectID              = treeRow._objectID;
+        outEntry._depth                 = treeRow._depth;
+        outEntry._kind                  = treeRow._kind;
+        outEntry._bExpanded             = treeRow._bExpanded;
+        outEntry._bLeaf                 = treeRow._bLeaf;
         outEntry._name.assignTruncated( object.getName().view() );
 
         if ( treeRow._kind == HierarchyRowKind::Object )
         {
             HierarchyViewModelInternal::buildObjectLabel( object, outEntry );
-            outEntry._bSelected = editor::getMainSceneSelection().hasObject( &object );
+            outEntry._bSelected = selection.hasObject( &object );
             // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 씬 인스턴스의 앵커와 멤버도 같다 — 저장이 차이로 쓰는 오브젝트다.
-            const Scene* pScene         = editor::getActiveScene();
-            const bool   bSceneInstance = pScene != nullptr && ( pScene->getSceneInstancePath( treeRow._id ).empty() == false || pScene->isSceneInstanceMember( treeRow._id ) );
-            outEntry._bPrefabInstance   = bSceneInstance || ws.findPrefabPath( &object ).empty() == false;
-            outEntry._bHiddenInEditor   = object.isRenderHidden();
-            outEntry._bLocked           = ws.isObjectLocked( treeRow._id );
-            outEntry._bRenaming         = treeRow._id == _renamingObjectID;
-            outEntry._bScrollTo         = treeRow._id == _revealObjectID;
+            const bool bSceneInstance = pScene != nullptr && ( pScene->getSceneInstancePath( treeRow._id ).empty() == false || pScene->isSceneInstanceMember( treeRow._id ) );
+            outEntry._bPrefabInstance = bSceneInstance || workspace.findPrefabPath( &object ).empty() == false;
+            outEntry._bHiddenInEditor = object.isRenderHidden();
+            outEntry._bLocked         = workspace.isObjectLocked( treeRow._id );
+            outEntry._bRenaming       = treeRow._id == _renamingObjectID;
+            outEntry._bScrollTo       = treeRow._id == _revealObjectID;
             return;
         }
 
         Component& component = *treeRow._pComponent;
-        outEntry._bSelected  = ws.getSelectedObjectID() == treeRow._objectID && ws.getSelectedComponentID() == treeRow._id;
+        outEntry._bSelected  = workspace.getSelectedObjectID() == treeRow._objectID && workspace.getSelectedComponentID() == treeRow._id;
         if ( treeRow._kind == HierarchyRowKind::SceneComponent )
         {
             // 행 앞에 컴포넌트 아이콘을 그린다. 언리얼의 Outliner 나 Godot 의 씬 트리처럼 종류를 한눈에 알 수 있다.

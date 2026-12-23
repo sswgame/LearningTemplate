@@ -109,8 +109,9 @@ namespace sw
         ///        셋이 그대로면 그 드로우는 버퍼를 다시 올릴 필요가 없습니다.
         RHIBufferSRVIndex _lastCbIndex{ kInvalidDescriptorIndex };
         uint32            _lastCbValuesVersion{ 0 };
-        uint32            _lastCbRegistryVersion{ 0 };
-        uint64            _lastCbLayoutHash{ 0 }; ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
+        uint32            _lastCbRegistryVersion{ 0 };   ///< PassCB 가 본 레지스트리 번호(머티리얼 번호 칸이 없으면 `getNonMaterialVersion`)
+        uint32            _lastBindRegistryVersion{ 0 }; ///< 리소스를 마지막으로 건 때의 `FrameResourceRegistry::getVersion`
+        uint64            _lastCbLayoutHash{ 0 };        ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
         /// 마지막으로 올린 PassCB 바이트의 해시(`ShaderParameterBinder::hashPassConstantBuffer`). 버전이 바뀌어도 이 값이 같으면 칸을 새로 잡지 않는다
         uint64 _lastCbBytesHash{ 0 };
         /// 마지막으로 올린 PassCB 에서 원본 번호 칸을 뺐는지. 칸을 뺀 링 슬롯은 원본을 루트에서 읽는 PSO 만 다시 쓴다
@@ -176,6 +177,7 @@ namespace sw
             _lastCbIndex                = kInvalidDescriptorIndex;
             _lastCbValuesVersion        = 0;
             _lastCbRegistryVersion      = 0;
+            _lastBindRegistryVersion    = 0;
             _lastCbLayoutHash           = 0;
             _lastCbBytesHash            = 0;
             _bLastCbSkippedSource       = SW_FALSE;

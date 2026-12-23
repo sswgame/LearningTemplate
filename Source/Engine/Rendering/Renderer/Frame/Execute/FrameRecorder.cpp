@@ -2261,10 +2261,12 @@ namespace sw
         // PSO 로 바꿔 그릴 때다(씬 배치 사이의 입자 · 지연 타일 종류 · 겹침 그리기). 그 칸을 패스마다 하나로 줄이려면 동적 오프셋이 필요하다.
         // 버전이 바뀌어도 바이트가 같으면 같은 슬롯이다. 바이트는 셰이더가 읽는 칸만 센다 — 루트에서 원본을 읽는 PSO 는 PassCB 의 원본 칸을 뺀다.
         // PSO 가 바뀌어 PassCB 배치가 달라지면 같은 값에서 다른 바이트가 나와 해시가 다르다(RHI.ConstantBufferRewrittenInFrame).
-        const ShaderEngineCbPlan&     passPlan         = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
-        const uint64                  cbLayoutHash     = passPlan._layoutHash;
-        const uint32                  valuesVersion    = context._passValues.getVersion();
-        const uint32                  registryVersion  = context._resourceRegistry.getVersion();
+        const ShaderEngineCbPlan& passPlan      = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
+        const uint64              cbLayoutHash  = passPlan._layoutHash;
+        const uint32              valuesVersion = context._passValues.getVersion();
+        // 머티리얼 버퍼 번호 칸이 없는 PassCB 는 머티리얼 버퍼가 바뀌어도 바이트가 같다. 리소스 재바인딩은 등록 전체(`bindingVersion`)를 본다.
+        const uint32                  bindingVersion   = context._resourceRegistry.getVersion();
+        const uint32                  registryVersion  = passPlan._bReadsMaterialIndex ? bindingVersion : context._resourceRegistry.getNonMaterialVersion();
         const bool                    bReadsRootSource = context._bLastLayoutReadsRootSource != SW_FALSE;
         const bool                    bSourceUsable    = bReadsRootSource || context._bLastCbSkippedSource == SW_FALSE; // 원본 칸을 뺀 슬롯을 그 칸을 읽는 PSO 가 쓰면 0 을 읽는다
         const bool                    bInputsSame      = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
@@ -2290,7 +2292,7 @@ namespace sw
         const bool bCbUpToDate = bSlotSame && bBytesSame;
         if ( bCbUpToDate == false && passPlan.isEmpty() == false )
             acquirePassCb( context );
-        const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso;
+        const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso && context._lastBindRegistryVersion == bindingVersion;
 
         // 에뮬 백엔드의 엔진 텍스처 칸도 PSO 를 걸면 빈다 — 이 드로우가 다시 걸어야 하는 것과 같은 조건이다(예전에는 PSO 앞에서 걸어, 슬롯을 비우는 백엔드면 사라질 자리였다).
         if ( bBindUpToDate == false )
@@ -2316,12 +2318,13 @@ namespace sw
         ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, engineBuffers, materialCb,
                                              _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, pUploadBytes, bBindUpToDate, pIndexCheck );
 
-        context._lastBindPSO           = pso;
-        context._lastCbIndex           = context._passCbIndex;
-        context._lastCbValuesVersion   = valuesVersion;
-        context._lastCbRegistryVersion = registryVersion;
-        context._lastCbLayoutHash      = cbLayoutHash;
-        context._lastCbBytesHash       = cbBytesHash;
+        context._lastBindPSO             = pso;
+        context._lastBindRegistryVersion = bindingVersion;
+        context._lastCbIndex             = context._passCbIndex;
+        context._lastCbValuesVersion     = valuesVersion;
+        context._lastCbRegistryVersion   = registryVersion;
+        context._lastCbLayoutHash        = cbLayoutHash;
+        context._lastCbBytesHash         = cbBytesHash;
         if ( pUploadBytes != nullptr )
             context._bLastCbSkippedSource = bReadsRootSource ? SW_TRUE : SW_FALSE; // 재사용한 그리기는 슬롯의 내용을 바꾸지 않는다
 

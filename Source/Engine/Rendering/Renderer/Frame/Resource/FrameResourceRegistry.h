@@ -49,6 +49,12 @@ namespace sw
          *          상수버퍼도 그대로입니다.
          */
         uint32 getVersion() const { return _version; }
+        /**
+         * @brief 머티리얼 버퍼(`EngineStructuredBuffer::Materials`) 등록만 바뀌어서는 늘지 않는 번호입니다.
+         * @details 머티리얼 버퍼는 배치마다 바뀐다. 그 번호 칸이 없는 PassCB(`ShaderEngineCbPlan::_bReadsMaterialIndex` == false)는 이 번호가 같으면 바이트가 같아 다시 채우지 않는다.
+         *          리소스를 다시 걸지는 `getVersion` 이 정한다.
+         */
+        uint32 getNonMaterialVersion() const { return _nonMaterialVersion; }
 
         /** @brief 엔진 텍스처 @p role 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
         const RHIBindlessTexture& getTexture( EngineTextureRole role ) const { return _arrTexture[role]; }
@@ -59,5 +65,6 @@ namespace sw
         EnumArray<EngineTextureRole, RHIBindlessTexture>    _arrTexture;
         EnumArray<EngineStructuredBuffer, RegisteredBuffer> _arrBuffer;
         uint32                                              _version{ 0 };
+        uint32                                              _nonMaterialVersion{ 0 };
     };
 } // namespace sw

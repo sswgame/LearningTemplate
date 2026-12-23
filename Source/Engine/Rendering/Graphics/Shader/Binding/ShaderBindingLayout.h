@@ -70,8 +70,9 @@ namespace sw
     struct ShaderEngineCbPlan
     {
         vector<ShaderEngineCbMember> _listMember;
-        uint32                       _size{ 0 };       ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
-        uint64                       _layoutHash{ 0 }; ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
+        uint32                       _size{ 0 };                    ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
+        uint64                       _layoutHash{ 0 };              ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
+        bool                         _bReadsMaterialIndex{ false }; ///< 머티리얼 버퍼의 번호 칸이 있다(`FrameResourceRegistry::getNonMaterialVersion`)
 
         bool isEmpty() const { return _size == 0; }
     };

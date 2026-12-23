@@ -219,7 +219,7 @@ namespace sw::editor
         , _performance{}
         , _viewModel{}
         , _sceneState{}
-        , _listScratchSeries{}
+        , _arrScratchSeries{}
         , _arrFilter{}
         , _memoryState{}
         , _leakReport{}
@@ -571,46 +571,50 @@ namespace sw::editor
     {
         // 게임 스레드, 렌더 스레드, GPU 세 줄을 그린다. 같은 축(ms)으로 그려야 어느 쪽이 프레임 시간을 정하는지 보인다.
         static constexpr const utf8* kArrSeriesName[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
-        float32                      maxMicro{ 1000.0f };
-        for ( const utf8* pSeriesName : kArrSeriesName )
+        static_assert( SW_COUNT_OF( kArrSeriesName ) == kFrameSeriesCount );
+        // 축 상한은 세 줄의 최댓값이라 먼저 모두 담고(계열마다 한 번) 그린다. 없는 계열은 빈 채다.
+        float32 maxMicro{ 1000.0f };
+        for ( uint32 series = 0; series < kFrameSeriesCount; ++series )
         {
-            if ( _capture.getHistory().copySeries( pSeriesName, _listScratchSeries ) == false )
+            if ( _capture.getHistory().copySeries( kArrSeriesName[series], _arrScratchSeries[series] ) == false )
                 continue;
-            for ( const float32 value : _listScratchSeries )
+            for ( const float32 value : _arrScratchSeries[series] )
             {
                 maxMicro = MathUtil::max( maxMicro, value );
             }
         }
         const float32 maxMs = maxMicro / constant::time::kMicrosecondsPerMillisecond;
-        for ( const utf8* pSeriesName : kArrSeriesName )
+        for ( uint32 series = 0; series < kFrameSeriesCount; ++series )
         {
-            if ( _capture.getHistory().copySeries( pSeriesName, _listScratchSeries ) == false || _listScratchSeries.empty() )
+            const utf8*      pSeriesName = kArrSeriesName[series];
+            vector<float32>& listSeries  = _arrScratchSeries[series];
+            if ( listSeries.empty() )
             {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NoSamples", TextArgumentList().addText( "seriesName", pSeriesName ) ).c_str() );
                 continue;
             }
-            for ( float32& value : _listScratchSeries )
+            for ( float32& value : listSeries )
             {
                 value /= 1000.0f;
             }
             fixed_string<constant::buffer::kMax64> overlay;
             formatTruncated( overlay, "%# %# ms", pSeriesName,
-                             Fmt( static_cast<float64>( _listScratchSeries.back() ), Format().precision( 2 ) ) );
+                             Fmt( static_cast<float64>( listSeries.back() ), Format().precision( 2 ) ) );
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
             StringBuilder<constant::buffer::kMax64> plotID; // 이름이 곧 ImGui id 라 자르지 않는다
             plotID.append( "##" );
             plotID.append( pSeriesName );
             EditorWidth::fill().applyToNextItem();
-            EditorWidgets::plotLines( plotID.c_str(), _listScratchSeries.data(), static_cast<int32>( _listScratchSeries.size() ), 0, overlay.c_str(), 0.0f,
+            EditorWidgets::plotLines( plotID.c_str(), listSeries.data(), static_cast<int32>( listSeries.size() ), 0, overlay.c_str(), 0.0f,
                                       maxMs, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 2.5f ) ) ) );
             // 그래프의 한 프레임을 누르면 테이블의 "Last" 가 그 프레임 값이 된다. 유니티 Profiler 의 프레임 선택과 같다. 선택한 프레임에는 세로줄을 그린다.
             const ImVec2  plotMin    = ImGui::GetItemRectMin();
             const ImVec2  plotMax    = ImGui::GetItemRectMax();
-            const float32 frameWidth = ( plotMax.x - plotMin.x ) / static_cast<float32>( _listScratchSeries.size() );
+            const float32 frameWidth = ( plotMax.x - plotMin.x ) / static_cast<float32>( listSeries.size() );
             if ( EditorInputGUI::wasItemClicked() && frameWidth > 0.0f )
             {
                 const int32 clicked   = static_cast<int32>( ( EditorInputGUI::getPointerState()._position._x - plotMin.x ) / frameWidth );
-                const int32 lastIndex = static_cast<int32>( _listScratchSeries.size() ) - 1;
+                const int32 lastIndex = static_cast<int32>( listSeries.size() ) - 1;
                 _capture.selectFrameOffset( static_cast<uint32>( lastIndex - MathUtil::clamp( clicked, 0, lastIndex ) ) );
             }
             EditorAutomationMarks::recordFormat( "profiler.graph.%#", pSeriesName );
@@ -707,7 +711,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "AverageAvgMinMax", TextArgumentList().addDecimal( "averageFPS", static_cast<float64>( stats._averageFPS ), 1 ).addDecimal( "averageMs", static_cast<float64>( stats._averageMs ), 2 ).addDecimal( "minMs", static_cast<float64>( stats._minMs ), 2 ).addDecimal( "maxMs", static_cast<float64>( stats._maxMs ), 2 ) ).c_str() );
 
         EditorWidth::fill().applyToNextItem();
-        // ImGui 는 이어진 배열을 받으므로 링을 오래된 것부터 한 줄로 펴서 그린다(위 `_listScratchSeries` 와 같다).
+        // ImGui 는 이어진 배열을 받으므로 링을 오래된 것부터 한 줄로 펴서 그린다(위 `_arrScratchSeries` 와 같다).
         float32 arrFrameTime[ProfilerPerformanceViewModel::kHistoryCount];
         uint32  frameTimeCount{ 0 };
         for ( const float32 value : _performance.getHistory() )

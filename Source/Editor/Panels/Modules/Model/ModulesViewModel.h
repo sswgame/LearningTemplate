@@ -89,6 +89,13 @@ namespace sw::editor
         bool isKindVisible( ModuleKind kind ) const { return _kindFilter < 0 || static_cast<int32>( kind ) == _kindFilter; }
         /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
         bool matchesStateFilter( bool bActive ) const;
+        /**
+         * @brief `kArrKindOrder[kindIndex]` 종류에서 검색 글 @p filterText 와 켜짐 필터에 맞는 줄입니다. 패널이 그리기마다 부릅니다.
+         * @details 검색 글 · 켜짐 필터 · 줄(`applySnapshot`)이 바뀐 때에만 종류 모두를 다시 거릅니다.
+         */
+        const vector<const ModuleRow*>& syncShownRows( uint32 kindIndex, string_view filterText );
+        /** @brief 거른 줄을 다시 지은 횟수입니다. */
+        uint32 getShownRebuildCount() const { return _shownRebuildCount; }
 
         const string& getSelectedModule() const { return _selectedModule; }
         void          selectModule( const string& name ) { _selectedModule = name; }
@@ -131,7 +138,11 @@ namespace sw::editor
         EditorBackgroundJob<AbsolutePath, ModuleCatalogSnapshot> _loadJob;
         ModuleCatalog                                            _catalog;
         ModuleResolution                                         _resolution;
-        vector<ModuleRow>                                        _listRow; ///< `applySnapshot` 가 `_catalog` · `_resolution` 에서 만든다
+        vector<ModuleRow>                                        _listRow;                                   ///< `applySnapshot` 가 `_catalog` · `_resolution` 에서 만든다
+        vector<const ModuleRow*>                                 _arrShownRow[SW_COUNT_OF( kArrKindOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
+        string                                                   _shownFilterText;                           ///< 거른 줄을 지은 때의 검색 글
+        ModuleStateFilter                                        _shownStateFilter;                          ///< 거른 줄을 지은 때의 켜짐 필터
+        uint32                                                   _shownRebuildCount;
         string                                                   _loadError;
         string                                                   _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
         string                                                   _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
@@ -142,5 +153,6 @@ namespace sw::editor
         uint8                                                    _bPendingEnabled    : 1;
         uint8                                                    _bChangedSinceStart : 1; ///< 이 실행에서 매니페스트를 고쳤다 — 빌드 · 다시 시작 띠를 보인다
         uint8                                                    _bLoaded            : 1; ///< 카탈로그를 한 번 읽었다
+        uint8                                                    _bShownStale        : 1; ///< 줄이 바뀌어 거른 줄을 다시 지어야 한다
     };
 } // namespace sw::editor

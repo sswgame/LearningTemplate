@@ -15,11 +15,18 @@
 namespace sw::editor
 {
     ProfilerCaptureViewModel::ProfilerCaptureViewModel()
+        : ProfilerCaptureViewModel{ SystemMonotonicClock::get() }
+    {
+    }
+
+    ProfilerCaptureViewModel::ProfilerCaptureViewModel( const IClock& clock )
         : _scopeHistory{}
         , _rowQuery{}
         , _builtQuery{}
         , _listRow{}
         , _builtFrameCount{ 0 }
+        , _pClock{ &clock }
+        , _builtTime{}
         , _spikeThresholdMs{ 33.3f }
         , _bCollect{ SW_TRUE }
         , _bPauseOnSpike{ SW_FALSE }
@@ -104,13 +111,17 @@ namespace sw::editor
         _rowQuery._kind = kind;
         if ( string_view{ _rowQuery._filterText } != filterText )
             _rowQuery._filterText = string{ filterText };
-        const uint64 frameCount = _scopeHistory.getCapturedFrameCount();
-        const bool   bUpToDate  = _bRowsStale == SW_FALSE && _builtFrameCount == frameCount && _builtQuery == _rowQuery;
-        if ( bUpToDate )
+        const uint64               frameCount = _scopeHistory.getCapturedFrameCount();
+        const MonotonicNanoseconds now        = _pClock->now();
+        const bool                 bSameQuery = _bRowsStale == SW_FALSE && _builtQuery == _rowQuery;
+        const bool                 bWaiting   = _bCapturePaused == SW_FALSE && now - _builtTime < kRowRefreshInterval;
+        const bool                 bKeepRows  = bSameQuery && ( _builtFrameCount == frameCount || bWaiting );
+        if ( bKeepRows )
             return _listRow;
         _scopeHistory.makeRows( _rowQuery, _listRow );
         _builtQuery      = _rowQuery;
         _builtFrameCount = frameCount;
+        _builtTime       = now;
         _bRowsStale      = SW_FALSE;
         return _listRow;
     }
