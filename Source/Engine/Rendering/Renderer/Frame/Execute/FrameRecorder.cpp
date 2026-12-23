@@ -3463,10 +3463,12 @@ namespace sw
         }
         if ( beginColorPassMrt( context, arrNames, arrLoads, colorCount, passDepth, getColorLoadFor( passDepth ) ) == false )
             return;
-        const RHIPipelineStateHandle psoNoDepthWrite = input._passType == RenderPassKind::ForwardOpaque && _bHasExecutedDepthPrepass.load() != 0
-                                                         ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
-                                                         : nullptr;
-        const RHIPipelineStateHandle psoForward      = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
+        // 2 단계 가림의 뒤 단계가 더한 인스턴스는 프리패스에 없었다 — 깊이를 쓰지 않으면 뒤에 그리는 하늘 · 겹친 면이 덮는다.
+        const bool                   bPrepassCoversAll = _bHasExecutedDepthPrepass.load() != 0 && ( _pActiveView != _pMainView || _framePassRecorder.hasLatePhaseRun() == false );
+        const RHIPipelineStateHandle psoNoDepthWrite   = input._passType == RenderPassKind::ForwardOpaque && bPrepassCoversAll
+                                                           ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
+                                                           : nullptr;
+        const RHIPipelineStateHandle psoForward        = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
         context.endRenderPass();
     }
