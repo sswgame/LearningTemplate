@@ -96,6 +96,7 @@ namespace sw
         , _boostIndex{}
         , _jumpIndex{}
         , _lastInput{}
+        , _driveModifier{}
         , _bUsePhysicsGround{ SW_TRUE }
         , _bReady{ SW_FALSE }
     {
@@ -263,7 +264,9 @@ namespace sw
         const KinematicVehicleInput input  = toVehicleInput( intent, _motor.getYaw(), _driftIndex, _boostIndex, _jumpIndex );
         _ground._probeTop                  = _motor.getPosition()._y + Internal::kProbeAbove;
         _lastInput                         = input;
-        (void)_motor.advance( input, context.getDeltaTime() );
+        KinematicVehicleInput driven       = input;
+        _driveModifier.apply( driven._throttle, driven._steer, _motor.getForwardSpeed() );
+        (void)_motor.advance( driven, context.getDeltaTime() );
         _motor.pollEvents( _listFrameEvent );
 
         pRoot->setWorldPosition( _motor.getPosition() );

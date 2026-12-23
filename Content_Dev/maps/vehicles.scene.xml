@@ -145,6 +145,7 @@
 					</PawnComponent>
 					<WheeledVehicleDriveComponent _localID="10375049317764023544" _handBrakeButton="HandBrake" _reverseSpeed="0.5" />
 					<VehicleLampControlComponent _localID="5084223151004129551" />
+					<VehicleDamageComponent _localID="6148914691236517205" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -156,6 +157,34 @@
 					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
 					<PointLightComponent _localID="2305843009213693952" _localPosition="0,0,2" _attachComponent="#0102030405060708" _radius="10" />
 					<VehicleLampComponent _localID="3458764513820540928" _lamp="Headlight" _onColor="1,0.97,0.85,1" />
+					<VehiclePartComponent _localID="4611686018427387904" _kind="Lamp" _dentDamage="20" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 부위: 엔진(부서지면 구동이 멎고 비상등), 앞 범퍼(부서지면 꺼 둔 강체를 켜 떨어진다) -->
+		<entity id="13" name="CarEngine">
+			<GameObject _schemaVersion="0" _name="CarEngine" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="72623859790382856" _localPosition="0,0.2,1.4" _attachOwner="Car" _attachComponent="#63e709ac676dd304" />
+					<VehiclePartComponent _localID="4611686018427387904" _kind="Engine" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="CarBumper">
+			<GameObject _schemaVersion="0" _name="CarBumper" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="72623859790382856" _localPosition="0,-0.2,2.2" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic" _layer="Default"
+					                    _material="None" _mass="10" _bActive="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.9,0.1,0.08" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="2305843009213693952" _localScale="1.8,0.2,0.16" _attachComponent="#0102030405060708" _meshID="Cube"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<VehiclePartComponent _localID="4611686018427387904" _bDetachable="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

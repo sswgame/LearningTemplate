@@ -45,5 +45,16 @@
 	<WaitUntil watch="Vehicle.ForwardSpeed" target="Bike" atLeast="4" timeoutFrames="180"/>
 	<Expect watch="Vehicle.GroundedWheels" target="Bike" equals="2"/>
 	<Expect watch="Object.Y" target="Bike" atLeast="0.5"/>
+	<!-- 부위 손상: 범퍼는 떨어지고, 전조등은 꺼지고, 엔진이 부서지면 비상등(16+32)이 켜지며 차가 구동하지 않는다 -->
+	<DevCommand line="vehicle.damage Car CarBumper 100"/>
+	<DevCommand line="vehicle.damage Car CarHeadlight 25"/>
+	<DevCommand line="vehicle.damage Car CarEngine 100"/>
+	<WaitUntil watch="Object.Y" target="CarBumper" atMost="0.4" timeoutFrames="120"/>
+	<Expect watch="Vehicle.PartStage" target="CarEngine" equals="2"/>
+	<WaitUntil watch="Vehicle.LampLit" target="CarHeadlight" equals="0" timeoutFrames="30"/>
+	<Expect watch="Vehicle.Lamps" target="Car" atLeast="48"/>
+	<Intent pawn="Car" move="0,1" frames="120"/>
+	<AdvanceSimulation frames="100"/>
+	<Expect watch="Vehicle.ForwardSpeed" target="Car" near="0" tolerance="1"/>
 	<Pass/>
 </Scenario>

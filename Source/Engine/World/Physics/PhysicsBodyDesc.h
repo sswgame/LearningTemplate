@@ -403,6 +403,22 @@ namespace sw
         float32        _steerInput{ 0.0f };    ///< −1..1, 오른쪽이 +
         float32        _brakeInput{ 0.0f };    ///< 0..1
     };
+
+    /** @struct VehicleDriveModifier @brief 부위 손상이 주행 성능에 먹이는 값입니다. 바퀴 차 · 키네마틱 차가 운전 입력에 먹입니다. */
+    struct VehicleDriveModifier
+    {
+        float32 _throttleScale{ 1.0f };
+        float32 _steerScale{ 1.0f };
+        float32 _steerBias{ 0.0f }; ///< 손상 쪽으로 쏠리는 조향(오른쪽 +)
+
+        /** @brief 운전 입력에 먹입니다. 진행 방향 반대로 당기는 입력(브레이크)은 줄이지 않는다. */
+        void apply( float32& inoutThrottle, float32& inoutSteer, float32 forwardSpeed ) const
+        {
+            if ( inoutThrottle * forwardSpeed >= 0.0f )
+                inoutThrottle *= _throttleScale;
+            inoutSteer = MathUtil::clamp( inoutSteer * _steerScale + _steerBias, -1.0f, 1.0f );
+        }
+    };
 } // namespace sw
 
 namespace sw

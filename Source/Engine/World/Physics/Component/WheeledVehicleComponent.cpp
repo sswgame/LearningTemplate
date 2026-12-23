@@ -17,6 +17,7 @@ namespace sw
         , _state{}
         , _vehicle{}
         , _vehicleChassis{}
+        , _driveModifier{}
     {
     }
 
@@ -122,6 +123,7 @@ namespace sw
         VehicleDriverInput input;
         _inputSlot.edit( [&input]( const VehicleDriverInput& stored )
         { input = stored; } );
+        _driveModifier.apply( input._forward, input._right, _state._forwardSpeed );
         pScene->setVehicleInput( _vehicle, input._forward, input._right, input._brake, input._handBrake );
     }
 

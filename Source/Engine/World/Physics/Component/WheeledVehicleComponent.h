@@ -67,6 +67,8 @@ namespace sw
 
         /** @brief 운전 입력을 넣습니다(`VehicleDriverInput` — `PhysicsPoseStorageSubsystem.h`). 다시 부를 때까지 유지합니다. 아무 스레드에서 불러도 됩니다. */
         void setDriverInput( const VehicleDriverInput& driverInput );
+        /** @brief 부위 손상이 운전 입력에 먹이는 값을 정합니다(게임 스레드, 틱 밖). */
+        void setDriveModifier( const VehicleDriveModifier& modifier ) { _driveModifier = modifier; }
         /** @brief 마지막 물리 프레임의 상태입니다(차가 없으면 0). */
         PhysicsVehicleState getVehicleState() const;
         /** @brief 마지막 물리 프레임에 땅에 닿은 바퀴 수입니다(차가 아직 서지 않았으면 0). */
@@ -140,5 +142,7 @@ namespace sw
         PhysicsVehicleHandle _vehicle;
         PROPERTY( Transient )
         PhysicsBodyHandle _vehicleChassis; ///< 차를 지은 차체 바디(다시 지어졌는지 본다)
+        PROPERTY( Transient )
+        VehicleDriveModifier _driveModifier; ///< 손상 컴포넌트가 복원 때 다시 넣는다
     };
 } // namespace sw
