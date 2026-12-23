@@ -473,8 +473,11 @@ namespace sw
     {
         const uint32 kindMask = RunBuild::makeMask( RunUpgradeKind::Boon ) | RunBuild::makeMask( RunUpgradeKind::Weapon ) | RunBuild::makeMask( RunUpgradeKind::Passive ) | RunBuild::makeMask( RunUpgradeKind::Evolution );
         _build.roll( catalog, kindMask, kLevelChoiceCount, _random, _listChoice );
-        if ( _listChoice.empty() )
-            _pendingLevelCount = 0; // 더 고를 것이 없으면 레벨만 오른다
+        if ( _listChoice.empty() == false )
+            return;
+        _pendingLevelCount = 0; // 더 고를 것이 없으면 레벨만 오른다
+        if ( _phase == SurvivorsPhase::LevelUp )
+            _phase = SurvivorsPhase::Playing; // 제외로 선택지가 비었다
     }
 
     void SurvivorsRun::endSegment( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )

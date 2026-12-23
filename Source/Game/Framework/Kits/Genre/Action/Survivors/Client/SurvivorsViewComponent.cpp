@@ -5,6 +5,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -16,6 +17,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Survivors/Component/SurvivorsGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -59,6 +61,7 @@ namespace sw
         void submitInput( const GameModeInput& input, SurvivorsGameModeComponent& director );
         void showRun( GameObjectManager& manager, const SurvivorsGameModeComponent& director );
         void showSwarm( const SurvivorsGameModeComponent& director );
+        void updateHUD( const SurvivorsGameModeComponent& director );
         /** @brief 같은 오브젝트의 인스턴스 메시 @p name 에 @p listInstance 를 @p capacity 개로 채워 냅니다. */
         void writeInstances( const utf8* name, vector<InstancedMeshTransform>& listInstance, int32 capacity );
 
@@ -86,6 +89,8 @@ namespace sw
         PrefabViewBatch _playerViews;
         PROPERTY( Transient )
         PrefabViewBatch _choiceViews;
+        PROPERTY( Transient )
+        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "Survivors.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
         int32 _selectedSlot{ 0 };
         PROPERTY( Transient )
@@ -96,6 +101,7 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SurvivorsViewComponent::updateView, &SurvivorsViewComponent::submitInput>() )
         , _playerViews{}
         , _choiceViews{}
+        , _hudViewModel{}
         , _pickEdge{}
     {
     }
@@ -113,6 +119,7 @@ namespace sw
     {
         _playerViews.destroyAll( manager );
         _choiceViews.destroyAll( manager );
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void SurvivorsViewComponent::updateView( GameObjectManager& manager, SurvivorsGameModeComponent& director )
@@ -124,6 +131,18 @@ namespace sw
         _selectedSlot        = MathUtil::clamp( _selectedSlot, 0, MathUtil::max( 0, lastSlot ) );
         drawFrame( std::tie( _playerViews, _choiceViews ), manager, &SurvivorsViewComponent::showRun, manager, director );
         showSwarm( director );
+        updateHUD( director );
+    }
+
+    void SurvivorsViewComponent::updateHUD( const SurvivorsGameModeComponent& director )
+    {
+        RunHUDViewModel&    hud = ensureHUDViewModel( _hudViewModel );
+        const SurvivorsRun& run = director.getRun();
+        StringBuilder       status;
+        status.append( "HP " ).append( static_cast<int32>( run.getPlayerHP() ) ).append( '/' ).append( static_cast<int32>( run.getPlayerMaxHP() ) );
+        status.append( "  LV " ).append( run.getLevel() ).append( "  KILL " ).append( run.getKillCount() ).append( "  G " ).append( run.getGold() );
+        const bool bPicking = run.getPhase() != SurvivorsPhase::Playing;
+        hud.setLines( status.toString(), bPicking ? director.findSlotLabel( _selectedSlot ) : string{}, director.findDialogueLine() );
     }
 
     void SurvivorsViewComponent::submitInput( const GameModeInput& input, SurvivorsGameModeComponent& director )

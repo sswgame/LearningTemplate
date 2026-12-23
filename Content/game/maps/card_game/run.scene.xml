@@ -57,6 +57,8 @@
 					                          _refusedSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost">
 						<_battleSettings _playerHP="40" _energyPerTurn="3" _drawPerTurn="5" _handLimit="10" />
 					</CardRunGameModeComponent>
+					<HUDControllerComponent _localID="7719004328156284067" _componentName="HUDControllerComponent" _bActive="true"
+					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 					<CardRunViewComponent _localID="6620193847512096404" _componentName="CardRunViewComponent" _bActive="true"
 					                      _moveAction="Move"
 					                      _confirmAction="Card.Confirm"

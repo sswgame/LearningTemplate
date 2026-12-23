@@ -142,4 +142,64 @@ SW_TEST_CASE( "SurvivorsRunTest.WoundDeathAndPermanentUpgrade" )
     SW_EXPECT_EQUAL( 130.0f, run.getPlayerHP() );
 }
 
+SW_TEST_CASE( "SurvivorsRunTest.PathsLeadToVictory" )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._segmentTime   = 1.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 9 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    int32 pathCount = 0;
+    for ( int32 segment = 0; segment < rules._floorCount; ++segment )
+    {
+        run.update( catalog, rules, 1.5f, float2{} );
+        if ( run.getPhase() != SurvivorsPhase::Path )
+            break;
+        SW_REQUIRE_TRUE( run.choose( catalog, rules, 0 ) );
+        ++pathCount;
+    }
+    SW_EXPECT_EQUAL( rules._floorCount - 1, pathCount );
+    SW_EXPECT_TRUE( run.getPhase() == SurvivorsPhase::Victory );
+}
+
+SW_TEST_CASE( "SurvivorsRunTest.EvolutionReplacesWeaponAndBanishCannotStall" )
+{
+    constexpr const utf8* kEvolutionXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="heart" kind="Passive"><Stats maxHP="20"/></Upgrade>
+        <Upgrade id="star" kind="Evolution" behavior="nearest" requires="knife:1,heart" replaces="knife"><Stats damage="30" cooldown="0.2" range="6" count="1"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEvolutionXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._banishCount   = 1;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 4 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    SurvivorsRun banished = run;
+    for ( int32 pick = 0; pick < 2; ++pick )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 2.0f, 0.0f }, false ) );
+        run.update( catalog, rules, 0.5f, float2{} );
+        SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::LevelUp );
+        SW_REQUIRE_TRUE( run.choose( catalog, rules, 0 ) );
+    }
+    SW_EXPECT_EQUAL( 0, run.getBuild().getRank( hashed_string( "knife" ) ) );
+    SW_EXPECT_EQUAL( 1, run.getBuild().getRank( hashed_string( "star" ) ) );
+    // 단검 사거리(3) 밖의 적을 진화 무기가 잡는다.
+    SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 5.0f, 0.0f }, false ) );
+    run.update( catalog, rules, 0.5f, float2{} );
+    SW_EXPECT_EQUAL( 3, run.getKillCount() );
+
+    SW_REQUIRE_TRUE( banished.spawnEnemy( rules, float2{ 2.0f, 0.0f }, false ) );
+    banished.update( catalog, rules, 0.5f, float2{} );
+    SW_REQUIRE_TRUE( banished.getPhase() == SurvivorsPhase::LevelUp );
+    SW_REQUIRE_TRUE( banished.banish( catalog, 0 ) );
+    SW_EXPECT_TRUE( banished.getPhase() == SurvivorsPhase::Playing );
+}
+
 SW_TEST_FILE_END()

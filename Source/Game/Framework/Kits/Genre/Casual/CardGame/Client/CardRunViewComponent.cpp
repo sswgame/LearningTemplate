@@ -4,6 +4,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -14,6 +15,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -56,6 +58,7 @@ namespace sw
         void updateView( GameObjectManager& manager, CardRunGameModeComponent& director );
         void submitInput( const GameModeInput& input, CardRunGameModeComponent& director );
         void showStep( GameObjectManager& manager, const CardRunGameModeComponent& director );
+        void updateHUD( const CardRunGameModeComponent& director );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: left/right steps the picked slot (required)" )
@@ -89,6 +92,8 @@ namespace sw
         PrefabViewBatch _cardViews;
         PROPERTY( Transient )
         PrefabViewBatch _enemyViews;
+        PROPERTY( Transient )
+        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "CardRun.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
         int32 _selectedSlot{ 0 };
         PROPERTY( Transient )
@@ -99,6 +104,7 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CardRunViewComponent::updateView, &CardRunViewComponent::submitInput>() )
         , _cardViews{}
         , _enemyViews{}
+        , _hudViewModel{}
         , _pickEdge{}
     {
     }
@@ -116,6 +122,7 @@ namespace sw
     {
         _cardViews.destroyAll( manager );
         _enemyViews.destroyAll( manager );
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void CardRunViewComponent::updateView( GameObjectManager& manager, CardRunGameModeComponent& director )
@@ -123,6 +130,20 @@ namespace sw
         dispatchInput( manager, director );
         _selectedSlot = MathUtil::clamp( _selectedSlot, 0, MathUtil::max( 0, director.getSlotCount() - 1 ) );
         drawFrame( std::tie( _cardViews, _enemyViews ), manager, &CardRunViewComponent::showStep, manager, director );
+        updateHUD( director );
+    }
+
+    void CardRunViewComponent::updateHUD( const CardRunGameModeComponent& director )
+    {
+        RunHUDViewModel& hud = ensureHUDViewModel( _hudViewModel );
+        StringBuilder    status;
+        if ( director.hasRun() )
+        {
+            status.append( "HP " ).append( director.findPlayerHP().value_or( 0 ) ).append( "  DECK " ).append( director.getRun().getDeckSize() );
+            if ( director.findBattle() != nullptr )
+                status.append( "  ENEMY " ).append( director.findEnemyHP().value_or( 0 ) );
+        }
+        hud.setLines( status.toString(), director.findSlotLabel( _selectedSlot ), string{} );
     }
 
     void CardRunViewComponent::submitInput( const GameModeInput& input, CardRunGameModeComponent& director )

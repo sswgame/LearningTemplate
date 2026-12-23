@@ -55,6 +55,22 @@ namespace sw
         return pID != nullptr ? _pCatalog->find( *pID ) : nullptr;
     }
 
+    string SurvivorsGameModeComponent::findSlotLabel( int32 slot ) const
+    {
+        const RunUpgradeDef* pDef = findChoiceDef( slot );
+        if ( pDef != nullptr && pDef->_name.empty() == false )
+            return pDef->_name;
+        const hashed_string* pID = hasRun() ? VectorUtil::findAt( _run.getChoices(), slot ) : nullptr;
+        return pID != nullptr ? string( pID->c_str() ) : string{};
+    }
+
+    string SurvivorsGameModeComponent::findDialogueLine() const
+    {
+        const bool             bFallen = hasRun() && _run.getPhase() == SurvivorsPhase::Fallen;
+        const RunDialogueLine* pLine   = bFallen ? _pCatalog->findDeathLine( _run.getDeathCount() ) : nullptr;
+        return pLine != nullptr ? pLine->_text : string{};
+    }
+
     optional<SurvivorsPhase> SurvivorsGameModeComponent::findPhase() const
     {
         if ( hasRun() == false )
@@ -173,7 +189,11 @@ namespace sw
         io.header( SurvivorsGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        io.value( _run );
+        // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
+        SurvivorsRun staged = _run;
+        io.value( staged );
         io.end();
+        if ( io.isReading() && io.isOk() )
+            _run = std::move( staged );
     }
 } // namespace sw

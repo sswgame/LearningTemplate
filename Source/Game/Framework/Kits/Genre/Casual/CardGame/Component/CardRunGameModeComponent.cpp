@@ -122,6 +122,43 @@ namespace sw
         return _run->getMap().findNode( listChoice[static_cast<size_t>( slot )] )->_kind;
     }
 
+    string CardRunGameModeComponent::findSlotLabel( int32 slot ) const
+    {
+        const bool bInRow = 0 <= slot && slot < getSlotCount();
+        if ( bInRow == false )
+            return string{};
+        const size_t index = static_cast<size_t>( slot );
+        switch ( _run->getStep() )
+        {
+            case CardRunStep::Map:
+            {
+                return string( findSlotKind( slot ).c_str() );
+            }
+            case CardRunStep::Battle:
+            {
+                const CardBattleCardDef* pDef = _battle->findCardDef( _battle->getHand().getAt( slot ) );
+                return pDef != nullptr ? pDef->_name : string{};
+            }
+            case CardRunStep::Reward:
+            {
+                return string( _run->getRewards()[index].c_str() );
+            }
+            case CardRunStep::Rest:
+            {
+                return slot == 0 ? string( "Heal" ) : string( _run->getDeck()[index - 1].c_str() );
+            }
+            case CardRunStep::Altar:
+            {
+                return string( _run->getDeck()[index].c_str() );
+            }
+            case CardRunStep::Finished:
+            {
+                return string{};
+            }
+        }
+        return string{};
+    }
+
     optional<int32> CardRunGameModeComponent::findPlayerHP() const
     {
         if ( _battle.has_value() )

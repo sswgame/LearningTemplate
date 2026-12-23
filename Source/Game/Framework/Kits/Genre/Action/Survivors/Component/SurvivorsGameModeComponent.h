@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
@@ -52,6 +53,10 @@ namespace sw
         bool                hasRun() const { return _bReady == SW_TRUE; }
         const SurvivorsRun& getRun() const { return _run; }
         int32               getMaxEnemyCount() const { return _rules._maxEnemyCount; }
+        /** @brief 지금 @p slot 자리의 이름입니다(정의가 없으면 그 자리의 id — 시작 · 갈림길 종류 · 계속). 자리 밖이면 빈 글입니다. */
+        string findSlotLabel( int32 slot ) const;
+        /** @brief 쓰러진 동안 보일 대사입니다. 그 밖이면 빈 글입니다. */
+        string findDialogueLine() const;
         /** @brief 지금 @p slot 자리의 선택지 정의입니다. 정의가 없는 자리(시작 · 갈림길 · 계속)는 nullptr 입니다. */
         const RunUpgradeDef* findChoiceDef( int32 slot ) const;
 
@@ -97,8 +102,10 @@ namespace sw
         SurvivorsRun _run;
         PROPERTY( RuntimeState )
         Countdown _autoPlayTimer{};
-        float2    _move;
-        uint8     _bReady   : 1;
-        uint8     _reserved : 7;
+        PROPERTY( Transient )
+        float2 _move;
+        PROPERTY( Transient )
+        uint8                  _bReady   : 1;
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

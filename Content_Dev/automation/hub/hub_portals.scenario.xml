@@ -444,6 +444,32 @@
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_kitdemo_respawn" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
+	<!-- cardrun — 자리 34 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_cardrun" near="-10" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_cardrun" near="60" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_cardrun"/>
+	<DevCommand line="teleport Player -10 0.05 60"/>
+	<WaitUntil watch="Minigame.Active" is="cardrun" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:4d8b1c73e6f24a09b5c2a7e9d10f86b4"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_cardrun" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- nightswarm — 자리 35 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_nightswarm" near="-3" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_nightswarm" near="60" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_nightswarm"/>
+	<DevCommand line="teleport Player -3 0.05 60"/>
+	<WaitUntil watch="Minigame.Active" is="nightswarm" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:5e2c9a70b4d14f38a1c6d8e20f7b9a53"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_nightswarm" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
