@@ -1,6 +1,9 @@
 // GPUSceneSlotBufferTest — 칸 순 인스턴스 버퍼의 CPU 사본: 바뀐 칸 구간만 비교해 올리고, 배치 번호가 그대로인 재구성은 올리지 않으며, 빠진 칸은 구멍 · 다시 쓴 칸은 차례로 가른다(nogpu).
 #include "pch.h"
 
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -70,6 +73,48 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, MovedInstanceUploadsOnlyItsSlot )
     SW_EXPECT_EQUAL( 0u, listRun[0]._start );
     SW_EXPECT_EQUAL( 1u, listRun[0]._count );
     SW_EXPECT_NEAR( 10.0f, buffer.getSlots()[0]._world._41, 0.0f );
+}
+
+/**
+ * @brief [GPUSceneSlotBufferTest] 병렬로 나뉘는 칸 수에서 겹치는 구간을 받아도 구간 안의 바뀐 칸만 받고, 바뀐 칸 목록은 칸 차례다
+ */
+SW_TEST_CASE( GPUSceneSlotBufferTest, ParallelSizedOverlappingRangesTakeOnlyChangedSlotsInRanges )
+{
+    using Util = SlotBufferTestUtil;
+    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
+    constexpr uint32    kSlotCount = 40000u; // 블록 625 개 — 비용 재기가 나누기로 정할 크기
+    GPUSceneSlotBuffer  buffer;
+    vector<GPUInstance> listSlot = Util::makeSlots( kSlotCount );
+    vector<uint32>      listChanged;
+    buffer.apply( listSlot, {}, true );
+    buffer.takeChangedSlots( listChanged );
+    buffer.getDirtySlots().clear();
+
+    for ( uint32 slot = 0; slot < kSlotCount; slot += 2u )
+    {
+        listSlot[slot]._world._41 += 1.0f;
+    }
+    // 차례가 섞였고 겹치며 끝이 칸 수를 넘는다.
+    buffer.apply( listSlot, {
+                                GPUInstanceDirtyRange{ 30000u, 20000u },
+                                GPUInstanceDirtyRange{ 0u, 15000u },
+                                GPUInstanceDirtyRange{ 100u, 50u },
+                                GPUInstanceDirtyRange{ 14990u, 100u }
+    },
+                  false );
+    buffer.takeChangedSlots( listChanged );
+
+    vector<uint32> listExpected;
+    for ( uint32 slot = 0; slot < kSlotCount; slot += 2u )
+    {
+        if ( slot < 15090u || slot >= 30000u )
+            listExpected.push_back( slot );
+    }
+    SW_REQUIRE_EQUAL( listExpected.size(), listChanged.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpected.data(), listChanged.data(), listExpected.size() * sizeof( uint32 ) ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( listExpected.size() ), buffer.getDirtySlots().getCount() );
+    SW_EXPECT_NEAR( 3.0f, buffer.getSlots()[2]._world._41, 0.0f );
+    SW_EXPECT_NEAR( 20000.0f, buffer.getSlots()[20000]._world._41, 0.0f ); // 구간 밖은 지난 값
 }
 
 /**

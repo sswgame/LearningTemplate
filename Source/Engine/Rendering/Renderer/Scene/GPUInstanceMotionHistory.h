@@ -52,6 +52,8 @@ namespace sw
         void recordReleasedKey( uint32 slot );
         /** @brief 칸의 지난 행렬을 적습니다. 다르면 올릴 칸으로 적는다. */
         void writePrevious( uint32 slot, const float4x4& previousWorld );
+        /** @brief 병렬 본문의 표시(`_listSlotResult`)를 보고 @p listSlot 가운데 지난 행렬이 바뀐 칸을 올릴 칸으로 적습니다. */
+        void markDirtyResults( const vector<uint32>& listSlot );
 
     private:
         vector<uint64>                  _listKey;           ///< 칸의 열쇠(0 = 기록하지 않는 인스턴스)
@@ -61,5 +63,6 @@ namespace sw
         vector<uint32>                  _listLastChangedSlot; ///< 지난 `update` 에서 바뀐 칸 — 이번에 그대로면 지난 행렬을 이번 것으로 맞춘다
         vector<uint32>                  _listChangedScratch;  ///< 이번에 바뀐 칸(오름차순 · 중복 없음)
         unordered_map<uint64, float4x4> _mapReleasedWorld;    ///< 이번에 칸을 떠난 열쇠 → 마지막 행렬
+        vector<uint8>                   _listSlotResult;      ///< 병렬 본문이 칸마다 남긴 표시
     };
 } // namespace sw
