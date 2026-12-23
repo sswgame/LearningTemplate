@@ -83,6 +83,8 @@ namespace sw
          * @return 갱신 결과입니다. 버퍼 · 내용이 없으면 할 일이 없어 `Accepted` 다. 지난 내용과 견주어 바뀐 것만 올리는 쪽은 `Accepted` 가 아니면 다음 프레임에 통째로 다시 낸다.
          */
         [[nodiscard]] RHISubmitResult upload( const RHIUploadPhase& phase, const void* pData, uint32 byteSize, uint32 byteOffset = 0 ) const;
+        /** @brief 버퍼 앞 @p byteSize 바이트를 @p fillBytes 가 채운 내용으로 올립니다(`IRHIDevice::fillBuffer` — 되면 업로드 메모리에 바로 쓴다). 버퍼가 없으면 `Accepted` 이고 본문을 부르지 않는다. */
+        [[nodiscard]] RHISubmitResult fill( const RHIUploadPhase& phase, uint32 byteSize, const RHIBufferFillDelegate& fillBytes ) const;
         /// @brief 두 조각 사이가 이만큼(바이트) 이하면 사이까지 한 조각으로 올립니다 — 조각마다 복사 명령이 하나 더 나간다. 인스턴스 원소 여럿을 덮는 크기다.
         static constexpr uint32 kDirtyMergeGapBytes = 1024;
         /// @brief 합친 조각이 건너뛰는 바이트가 전체의 이 몫(1/4) 이하면 전체를 한 조각으로 올립니다(아끼는 복사보다 조각이 많은 비용이 크다).

@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -209,6 +210,86 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, CommandContextChecksReadbackCopyBeforeB
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 14 );
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 20 );
     SW_EXPECT_EQUAL( 16u, context._readbackCopyBytes );
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 임시 배열을 거치는 `fillBuffer` 는 같은 바이트를 `updateBufferRange` 로 올린 것과 같은 내용 · 예산을 남긴다
+ * @details 변이: 기본 `fillBufferNative` 가 채우기 전의 배열을 올리거나 크기를 블록 수로 넘기면 내용 · 바이트 수가 다르다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, FillUploadsSameBytesAsUpdate )
+{
+    test::ContentRecordingRHIDevice device;
+    const RHICapabilities           capabilities{};
+    device.bindResourceFront( RHIBackend{}, capabilities );
+    device._bufferAccessBytes    = 64;
+    const RHIBufferHandle filled = device.makeBuffer();
+    const RHIBufferHandle copied = device.makeBuffer();
+    const uint32          arrValue[5]{ 1, 2, 3, 4, 5 }; // 20 B: 임시 배열 블록(16 B)의 배수가 아니다
+
+    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&arrValue]( void* pDestination )
+    { Memory::copy( pDestination, arrValue, sizeof( arrValue ) ); } );
+    SW_EXPECT_TRUE( device.fillBuffer( filled, sizeof( arrValue ), fill ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBufferRange( copied, arrValue, sizeof( arrValue ), 0 ) == RHISubmitResult::Accepted );
+
+    SW_REQUIRE_EQUAL( sizeof( arrValue ), device.getContentBytes( filled ) );
+    SW_EXPECT_EQUAL( device.getUploadedBytes( copied ), device.getUploadedBytes( filled ) );
+    for ( size_t byteOffset = 0; byteOffset < sizeof( arrValue ); byteOffset += sizeof( uint32 ) )
+    {
+        SW_EXPECT_EQUAL( device.read<uint32>( copied, byteOffset ), device.read<uint32>( filled, byteOffset ) );
+    }
+    SW_EXPECT_EQUAL( uint64{ 40 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 채우는 본문이 더 큰 갱신 · 채움을 내도 셋 모두 제 내용이 올라간다(예약과 확정 사이에 업로드 저장소가 커지는 경우의 임시 배열 판)
+ * @details 변이: 기본 `fillBufferNative` 가 멤버 배열을 꺼내지 않고 채우면 안쪽 채움이 배열을 다시 잡아 바깥이 죽은 메모리에 쓴다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, UploadInsideFillKeepsBothContents )
+{
+    test::ContentRecordingRHIDevice device;
+    device._bufferAccessBytes    = 4096;
+    const RHIBufferHandle outer  = device.makeBuffer();
+    const RHIBufferHandle inner  = device.makeBuffer();
+    const RHIBufferHandle direct = device.makeBuffer();
+    static const uint32   arrDirect[256]{ 9 };
+
+    const RHIBufferFillDelegate fillInner = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, []( void* pDestination )
+    { Memory::copy( pDestination, arrDirect, sizeof( arrDirect ) ); } );
+    const RHIBufferFillDelegate fillOuter = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&device, &fillInner, inner, direct]( void* pDestination )
+    {
+        uint32* const pValue = static_cast<uint32*>( pDestination );
+        pValue[0]            = 7;
+        SW_EXPECT_TRUE( device.fillBuffer( inner, sizeof( arrDirect ), fillInner ) == RHISubmitResult::Accepted );
+        SW_EXPECT_TRUE( device.updateBufferRange( direct, arrDirect, sizeof( arrDirect ), 0 ) == RHISubmitResult::Accepted );
+        pValue[1] = 8;
+    } );
+    SW_EXPECT_TRUE( device.fillBuffer( outer, 2 * sizeof( uint32 ), fillOuter ) == RHISubmitResult::Accepted );
+
+    SW_REQUIRE_EQUAL( 2 * sizeof( uint32 ), device.getContentBytes( outer ) );
+    SW_EXPECT_EQUAL( 7u, device.read<uint32>( outer, 0 ) );
+    SW_EXPECT_EQUAL( 8u, device.read<uint32>( outer, sizeof( uint32 ) ) );
+    SW_REQUIRE_EQUAL( sizeof( arrDirect ), device.getContentBytes( inner ) );
+    SW_EXPECT_EQUAL( 9u, device.read<uint32>( inner, 0 ) );
+    SW_REQUIRE_EQUAL( sizeof( arrDirect ), device.getContentBytes( direct ) );
+}
+
+/** @brief [RHICheckedBufferWriteTest] 버퍼를 넘거나 정렬이 어긋난 채움은 거절되고 본문을 부르지 않는다. 크기 0 은 할 일이 없다. 변이: 검사를 건너뛰면 본문이 불린다. */
+SW_TEST_CASE( RHICheckedBufferWriteTest, RejectedFillNeverCallsBody )
+{
+    SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
+    SW_EXPECT_LOG( "RHI.BufferRegionUnaligned" );
+    test::FakeRHIDevice device;
+    device._bufferAccessBytes    = 64;
+    const RHIBufferHandle buffer = device.makeBuffer();
+    uint32                calls  = 0;
+
+    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&calls]( void* )
+    { ++calls; } );
+    SW_EXPECT_TRUE( device.fillBuffer( buffer, 68, fill ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( device.fillBuffer( buffer, 6, fill ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( device.fillBuffer( buffer, 0, fill ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 0u, calls );
+    SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
 }
 
 SW_TEST_FILE_END()

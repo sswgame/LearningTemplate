@@ -659,7 +659,7 @@ namespace sw
             recordUploadResult( _skinResultOffsets.upload( phase, _listSkinResultOffset.data(), skinResultOffsetCount * static_cast<uint32>( sizeof( GPUSkinResultOffset ) ) ) );
         if ( _skinBoneCount > 0 )
         {
-            if ( _skinPalette.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, _skinBoneCount * shaderslot::kSkinFloat4PerBone + ( _skinFrameValueCount + 3u ) / 4u,
+            if ( _skinPalette.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, getSkinPaletteElementCount(),
                                               kRHIStructuredReadUsage, true, false, nullptr ) == false )
                 SW_LOG_ERROR_ID( "GPUMeshMorphPool.FailedCreateSkinPalette", "Failed to create the skin palette buffer (%# bones) - skinned meshes are not drawn", _skinBoneCount );
         }
@@ -838,6 +838,11 @@ namespace sw
             _listDeformProgramGeneration.clear();
     }
 
+    uint32 GPUMeshMorphPool::getSkinPaletteElementCount() const
+    {
+        return _skinBoneCount * shaderslot::kSkinFloat4PerBone + ( _skinFrameValueCount + 3u ) / 4u;
+    }
+
     void GPUMeshMorphPool::uploadSkinPalettes( const RHIUploadPhase& phase, const vector<GPUSkinPalette>& listPalette, const vector<float4>* pListRow,
                                                const vector<float32>* pListMorphWeight )
     {
@@ -854,12 +859,12 @@ namespace sw
                 _listScratchPaletteIndex[skinSlot] = paletteIndex;
         }
 
-        // 풀 순서로 다시 모은다. 인스턴스마다 제 자리를 모두 쓰므로 비우지 않고 크기만 맞춘다(마지막 float4 의 남는 칸만 아래에서 0).
-        const size_t paletteElementCount = static_cast<size_t>( _skinBoneCount ) * shaderslot::kSkinFloat4PerBone;
+        // 풀 순서로 다시 모아 업로드 메모리에 바로 쓴다(`RHIStructuredBuffer::fill`). 인스턴스마다 제 자리를 모두 쓰고, 마지막 float4 의 남는 칸만 아래에서 0 이다.
+        // 받는 메모리는 쓰기 결합일 수 있어 읽지 않는다.
+        const RHIBufferFillDelegate fillPalette = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [this, &listPalette, pListRow, pListMorphWeight]( void* pDestination )
         {
             SW_PROFILE_SCOPE( "RT.Deform.uploadSkinPalettes.gather" );
-            _listScratchPaletteRow.resize( paletteElementCount + ( _skinFrameValueCount + 3u ) / 4u );
-            float4* const            pPalette      = _listScratchPaletteRow.data();
+            float4* const            pPalette      = static_cast<float4*>( pDestination );
             const Mesh* const* const pSkinMesh     = _listSkinMesh.data();
             const uint32* const      pSkinSlot     = _listSkinSlot.data();
             const uint32* const      pPaletteIndex = _listScratchPaletteIndex.data();
@@ -870,15 +875,17 @@ namespace sw
                 const GPUSkinPalette* pFound = ( found != kInvalidPoolBase ) ? &listPalette[found] : nullptr;
                 row.writePalette( pPalette, pSkinMesh[skinIndex]->getSkinBoneCount(), pFound, pListRow, pListMorphWeight );
             } );
-            float32* const pFrameValue = reinterpret_cast<float32*>( pPalette + paletteElementCount );
-            for ( size_t valueIndex = _skinFrameValueCount; valueIndex < ( _listScratchPaletteRow.size() - paletteElementCount ) * 4u; ++valueIndex )
+            const size_t   paletteElementCount = static_cast<size_t>( _skinBoneCount ) * shaderslot::kSkinFloat4PerBone;
+            float32* const pFrameValue         = reinterpret_cast<float32*>( pPalette + paletteElementCount );
+            const size_t   frameFloatCount     = ( getSkinPaletteElementCount() - paletteElementCount ) * 4u;
+            for ( size_t valueIndex = _skinFrameValueCount; valueIndex < frameFloatCount; ++valueIndex )
             {
                 pFrameValue[valueIndex] = 0.0f;
             }
-        }
+        } );
         // 프레임마다 통째로 올리므로 다시 낼 표시는 필요 없다. 못 올린 프레임은 지난 팔레트로 스키닝한다.
         SW_PROFILE_SCOPE( "RT.Deform.uploadSkinPalettes.upload" );
-        if ( _skinPalette.upload( phase, _listScratchPaletteRow.data(), static_cast<uint32>( _listScratchPaletteRow.size() * sizeof( float4 ) ) ) != RHISubmitResult::Accepted )
+        if ( _skinPalette.fill( phase, getSkinPaletteElementCount() * static_cast<uint32>( sizeof( float4 ) ), fillPalette ) != RHISubmitResult::Accepted )
             SW_LOG_WARNING_ONCE_ID( "GPUMeshMorphPool.PaletteUploadFailed", "Skin palette upload failed - skinned meshes use the previous frame's bones this frame" );
     }
 

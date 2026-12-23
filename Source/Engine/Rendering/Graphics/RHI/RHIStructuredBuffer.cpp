@@ -111,6 +111,13 @@ namespace sw
         return phase.getDevice().updateBufferRange( _buffer, pData, byteSize, byteOffset );
     }
 
+    RHISubmitResult RHIStructuredBuffer::fill( const RHIUploadPhase& phase, uint32 byteSize, const RHIBufferFillDelegate& fillBytes ) const
+    {
+        if ( _buffer == nullptr )
+            return RHISubmitResult::Accepted;
+        return phase.getDevice().fillBuffer( _buffer, byteSize, fillBytes );
+    }
+
     RHISubmitResult RHIStructuredBuffer::uploadDirtyRegions( const RHIUploadPhase& phase, const void* pMirror, uint32 byteSize, vector<RHIBufferCopyRegion>& inoutListRegion ) const
     {
         const bool bNothingToUpload = _buffer == nullptr || pMirror == nullptr || inoutListRegion.empty();

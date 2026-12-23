@@ -980,6 +980,7 @@ namespace sw
         [[nodiscard]] uint64          findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                          writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         [[nodiscard]] RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        [[nodiscard]] RHISubmitResult fillBufferNative( const RHICheckedBufferFill& write ) override;
         [[nodiscard]] bool            destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] bool            readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
         RHITextureHandle              createTextureNative( const RHITextureDesc& desc ) override;

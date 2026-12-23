@@ -91,6 +91,34 @@ namespace sw
     };
 
     /**
+     * @class RHICheckedBufferFill
+     * @brief 버퍼 앞 `getSize` 바이트를 채우는 본문으로 쓰는, 버퍼 안에 드는 갱신입니다(`IRHIDevice::fillBuffer`). `check` 만 만듭니다.
+     */
+    class SW_API RHICheckedBufferFill
+    {
+    public:
+        /**
+         * @brief [0, @p size) 가 @p bufferBytes 안이고 @p size 가 `kRHIBufferCopyAlignment` 의 배수이며 @p fill 이 묶였으면 갱신을 만듭니다. 아니면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다.
+         * @details 핸들 0 · 크기 0 은 할 일이 없는 빈 갱신이다. @p bufferBytes 가 0 이면 놓은 핸들이라 알리지 않는다. @p fill 은 이 갱신보다 오래 살아야 한다.
+         */
+        [[nodiscard]] static RHICheckedBufferFill check( RHIBufferHandle buffer, uint64 bufferBytes, uint32 size, const RHIBufferFillDelegate& fill, const utf8* pCaller );
+
+        bool            isEmpty() const { return _size == 0; }
+        RHIBufferHandle getBuffer() const { return _buffer; }
+        uint32          getSize() const { return _size; }
+        /** @brief 본문을 불러 @p pDestination 에 `getSize` 바이트를 채웁니다. 잠금을 쥐지 않고 부른다(본문은 병렬 작업을 낼 수 있다). */
+        void fill( void* pDestination ) const { ( *_pFill )( pDestination ); }
+
+    private:
+        RHICheckedBufferFill() = default;
+
+    private:
+        RHIBufferHandle              _buffer{ 0 };
+        const RHIBufferFillDelegate* _pFill{ nullptr };
+        uint32                       _size{ 0 };
+    };
+
+    /**
      * @class RHICheckedBufferReadback
      * @brief 원본 버퍼 앞부분을 되읽기 버퍼 앞부분으로 옮기는, 두 버퍼 안에 드는 복사입니다(`IRHICommandList::copyBufferToReadback`). `check` 만 만듭니다.
      * @details 복사 크기는 `kRHIBufferCopyAlignment` 의 배수로 올린다. WebGPU `copyBufferToBuffer` 는 크기가 4 의 배수가 아니면 명령 묶음 전체를 버리고, 다른 백엔드는 그대로 옮긴다
