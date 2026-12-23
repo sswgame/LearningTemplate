@@ -26,6 +26,7 @@ namespace sw
     class IRHIPassCommandList;
     class FrameRecorder;
     class TaskSubsystem;
+    class IClock;
 
     /**
      * @enum RenderGraphResourceKind
@@ -581,9 +582,10 @@ namespace sw
          * @param context 실행 중 자원 상태를 관리하는 임시 메모리 컨텍스트입니다.
          * @param taskManager 백그라운드 태스크 매니저입니다.
          * @param device RHI 디바이스입니다(커맨드 리스트 생성과 제출에 씁니다). 병렬 기록을 못 하는 디바이스면 모든 레벨을 리스트 하나에 이어 기록해 냅니다.
+         * @param pClock 패스 기록 시간을 재는 시계입니다(nullptr 은 운영 시계). 잰 시간이 작은 레벨은 병렬 대신 이어 기록합니다. 테스트가 제 시계로 판정을 정합니다.
          * @return 실행에 성공하면 true 입니다.
          */
-        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device );
+        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, const IClock* pClock = nullptr );
 
         /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.
@@ -635,7 +637,7 @@ namespace sw
          * @brief 컴파일된 실행 순서를 의존성 레벨 단위로 묶어 반환합니다.
          * @details 같은 레벨 안의 패스들은 서로 입출력 의존이 없어(Kahn 위상 정렬의 같은 BFS 레벨)
          *          안전하게 동시에(병렬로) 기록할 수 있다. 레벨 사이에는 순서를 지켜야 한다.
-         *          executeParallel() 이 이 구조를 써서 레벨 안에서만 병렬 기록하고 레벨 경계에서
+         *          executeParallel() 이 이 구조를 써서 일이 큰 레벨만 그 안에서 병렬 기록하고 레벨 경계에서
          *          동기화한다. 실행 순서의 유일한 원본이다(레벨을 차례로 이은 것이 실행 순서).
          */
         const vector<vector<hashed_string>>& getExecutionLevels() const { return _listCompiledLevel; }
@@ -732,7 +734,7 @@ namespace sw
         [[nodiscard]] bool prepareParallelCommandLists( IRHIDevice& device );
         /** @brief 레벨 하나의 배리어를 `_listLevelBarrier` 에, 기록할 패스를 병렬 스크래치의 엔트리 목록에 모읍니다. */
         void collectLevelPasses( RenderGraphExecutionContext& context, const vector<PlanPass>& listLevelPass );
-        /** @brief 모은 레벨(패스 둘 이상)의 배리어를 첫 리스트 앞머리에 발행하고, 패스들을 병렬로 기록한 뒤 큐 순서대로 제출합니다. */
+        /** @brief 모은 레벨(병렬로 기록할 값이 있는 것)의 배리어를 첫 리스트 앞머리에 발행하고, 패스들을 병렬로 기록한 뒤 큐 순서대로 제출합니다. */
         void recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device );
 
     private:

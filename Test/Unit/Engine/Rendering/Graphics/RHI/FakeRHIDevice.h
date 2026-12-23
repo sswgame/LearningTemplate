@@ -89,6 +89,7 @@ namespace sw::test
         uint32                       _endCount{ 0 };             /**< `endCommandList` 횟수 */
         uint8                        _bOpen : 1;                 /**< 열려 있는가(닫지 않고 제출하면 실제 백엔드는 실패한다) */
         hashed_string                _passName;                  /**< 이 리스트에 기록한 패스 — 테스트의 패스 콜백이 적는다 */
+        vector<hashed_string>        _listPassName;              /**< 이 기록 범위에 기록한 패스 전부(기록 차례) — 콜백이 적고 다시 열면 비운다 */
         uint32                       _transitionBatchCount{ 0 }; /**< `transitionBuffers` 호출 수 */
         uint32                       _transitionCount{ 0 };      /**< `transitionBuffers` 로 받은 전이 수의 합 */
         uint32                       _uavBarrierCount{ 0 };      /**< `uavBarrier` 호출 수 */
@@ -117,6 +118,7 @@ namespace sw::test
         {
             ++_beginCount;
             _bOpen = SW_TRUE;
+            _listPassName.clear();
         }
         void                setViewport( const RHIViewport& ) override {}
         void                setScissorRect( const RHIScissorRect& ) override {}

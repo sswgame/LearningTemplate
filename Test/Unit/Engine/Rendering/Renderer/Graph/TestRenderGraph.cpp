@@ -6,6 +6,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
@@ -730,8 +731,8 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     SW_REQUIRE_TRUE( view.executeParallel( viewContext, engine::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_TRUE( bPendingAtShadow );
     SW_EXPECT_FALSE( bPendingAtReader );
-    // 프레임 G F, 그림자 리스트 G, 조인 리스트 G J G, 읽는 패스 G.
-    SW_EXPECT_EQUAL( string( "GFGGJGG" ), joinQueueKinds( device ) );
+    // 프레임 G F, 그림자까지 이어 기록한 리스트 G, 조인 J, 같은 리스트에 이어 기록한 읽는 패스 G — 조인이 따로 낸 빈 리스트가 없다.
+    SW_EXPECT_EQUAL( string( "GFGJG" ), joinQueueKinds( device ) );
 }
 
 /**
@@ -1030,6 +1031,72 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
     SW_REQUIRE_EQUAL( size_t( 1 ), device._listExecuted.size() );
     SW_EXPECT_TRUE( device._listExecuted[0]->_passName == hashed_string( "B" ) );
     SW_EXPECT_TRUE( device._listExecuted[0]->_bOpen == SW_FALSE );
+}
+
+/**
+ * @brief [RenderGraphTest] 일이 작은 레벨은 패스가 여럿이어도 한 리스트에 이어 기록하고, 큰 레벨은 다시 병렬로 기록한다 — 어느 쪽이든 제출한 패스 차례와 배리어는 같다
+ * @details 첫 실행은 잰 값이 없어 병렬이고, 그 뒤는 지난 실행이 잰 기록 시간이 정한다. 시간은 패스 콜백이 손시계를 밀어 정한다.
+ *          변이: 판정을 폭으로 되돌리면 둘째 실행의 리스트 수 단언이, 이어 기록의 패스 차례를 바꾸면 차례 단언이 진다.
+ */
+SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmitOrder )
+{
+    ManualClock clock{ MonotonicMilliseconds{ 0 } };
+    Duration    passCost = Duration::fromNanoseconds( 1000 );
+    RenderGraph graph;
+    const auto  addTimedPass = [&graph, &clock, &passCost]( const utf8* pName, const vector<hashed_string>& listInput, const utf8* pOutput )
+    {
+        graph.addPass( hashed_string( pName ), listInput, { hashed_string( pOutput ) }, SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&clock, &passCost]( const RenderGraphPassContext& context )
+        {
+            static_cast<test::FakeRHICommandList*>( context.getCommandList() )->_listPassName.push_back( context._passName );
+            clock.advance( passCost );
+        } ) );
+    };
+    // 레벨 0 { A } → 레벨 1 { B, C } → 레벨 2 { D }
+    addTimedPass( "A", {}, "OutA" );
+    addTimedPass( "B", { hashed_string( "OutA" ) }, "OutB" );
+    addTimedPass( "C", { hashed_string( "OutA" ) }, "OutC" );
+    addTimedPass( "D", { hashed_string( "OutB" ), hashed_string( "OutC" ) }, "OutD" );
+    SW_REQUIRE_TRUE( graph.compile() );
+    vector<RenderGraphBarrier> listBarrier;
+    collectIssuedBarriers( graph, listBarrier );
+
+    test::FakeRHIDevice         device;
+    RenderGraphExecutionContext context;
+    vector<RenderGraphBarrier>  listFirstBarrier;
+    const vector<hashed_string> listExpectedOrder{ hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ), hashed_string( "D" ) };
+    // 한 실행의 제출 수를 견주고, 제출 차례로 편 패스 차례와 배리어가 늘 같은지 본다.
+    const auto runAndCheck = [&]( size_t expectedListCount )
+    {
+        device._listExecuted.clear();
+        listBarrier.clear();
+        SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device, &clock ) );
+        SW_EXPECT_EQUAL( expectedListCount, device._listExecuted.size() );
+        vector<hashed_string> listOrder;
+        for ( const test::FakeRHICommandList* pList : device._listExecuted )
+        {
+            listOrder.insert( listOrder.end(), pList->_listPassName.begin(), pList->_listPassName.end() );
+        }
+        SW_REQUIRE_EQUAL( listExpectedOrder.size(), listOrder.size() );
+        for ( size_t index = 0; index < listOrder.size(); ++index )
+        {
+            SW_EXPECT_TRUE( listOrder[index] == listExpectedOrder[index] );
+        }
+        if ( listFirstBarrier.empty() )
+            listFirstBarrier = listBarrier;
+        SW_REQUIRE_FALSE( listBarrier.empty() );
+        SW_REQUIRE_EQUAL( listFirstBarrier.size(), listBarrier.size() );
+        for ( size_t index = 0; index < listBarrier.size(); ++index )
+        {
+            SW_EXPECT_TRUE( listFirstBarrier[index]._resource == listBarrier[index]._resource );
+            SW_EXPECT_TRUE( listFirstBarrier[index]._access == listBarrier[index]._access );
+        }
+    };
+
+    runAndCheck( 4 ); // 잰 값이 없다 — A · B · C · D 리스트
+    runAndCheck( 1 ); // 1 us 패스 둘은 고정 비용보다 적게 줄인다
+    passCost = Duration::fromNanoseconds( 1000000 );
+    runAndCheck( 1 ); // 판정은 지난 값(1 us)이고 이번에 1 ms 를 잰다
+    runAndCheck( 4 ); // 1 ms 패스 둘 — 병렬
 }
 
 /**
