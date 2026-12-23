@@ -1,6 +1,8 @@
 # ==============================================================================
 # @file ThirdParty/joltphysics/vcpkg-port/joltphysics/portfile.cmake
-# @brief vcpkg 내장 joltphysics 포트(5.6.0#1)와 같고, `CROSS_PLATFORM_DETERMINISTIC=ON` 만 다르다.
+# @brief vcpkg 내장 joltphysics 포트(5.6.0#1)와 같고, `CROSS_PLATFORM_DETERMINISTIC=ON` 과 아래 패치만 다르다.
+#        no-step-up-on-characters.patch 는 `CharacterVirtual` 의 턱 오르기가 다른 캐릭터를 턱으로 보지 않게 한다(언리얼 캡슐의 `CanCharacterStepUpOn = No`).
+#        캡슐 옆구리 접촉은 늘 가파른 면이라 무리에서는 막힌 캐릭터마다 오르기 쓸기를 헛돌았다. 벽 · 계단이 함께 막으면 그쪽은 그대로 오른다.
 #        내장 포트는 끄고 짓는다 — 그러면 Jolt 가 /fp:fast 로 지어져 Debug · Release 가 다른 시뮬레이션을 낸다(천 쇼케이스의 깃발이 구성마다 달랐다).
 #        켜면 /fp:precise 에 FMA 를 쓰지 않아 구성 · 컴파일러가 달라도 같은 결과다(Jolt 문서의 결정적 시뮬레이션 · 락스텝 설정 — 넷 상태 해시도 이것에 기댄다).
 #        트리플릿의 포트별 옵션(VCPKG_CMAKE_CONFIGURE_OPTIONS)으로도 되지만 트리플릿이 바뀌면 모든 포트를 다시 짓는다 — 그래서 오버레이로 둔다.
@@ -12,6 +14,8 @@ vcpkg_from_github(
     REF "v${VERSION}"
     SHA512 bc6f2436bef91a6ffd09eee98186be645f6e9a9b3f65a7a645abf00432ac40ada03320c1fe946661817a94eda372cf8d88e4889991cdd25f1c16ecf9a4486677
     HEAD_REF master
+    PATCHES
+        no-step-up-on-characters.patch
 )
 
 string(COMPARE EQUAL "${VCPKG_CRT_LINKAGE}" "static" USE_STATIC_CRT)

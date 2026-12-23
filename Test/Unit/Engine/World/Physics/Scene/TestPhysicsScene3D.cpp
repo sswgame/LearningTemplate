@@ -475,6 +475,59 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
 }
 
 /**
+ * @brief [PhysicsCharacterTest] 캐릭터는 턱 높이보다 낮은 다른 캐릭터를 걸어서 올라서지 않고, 위에서 내려오면 그 위에 서며 걸어 내려오면 바닥에 붙는다
+ * @details 상대의 키는 0.24 m 로 턱 높이(0.3 m)보다 낮다. 변이: Jolt overlay `no-step-up-on-characters.patch` 를 빼면 걷는 쪽이 상대를 타고 넘는다.
+ */
+SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
+{
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsBodyDesc3D floor;
+    floor._listShape.push_back( PhysicsShapeDesc3D{} );
+    floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+    floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+    floor._type                      = PhysicsBodyType::Static;
+    SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
+    PhysicsCharacterDesc3D       desc;
+    const PhysicsCharacterHandle walker  = pScene->createCharacter( desc );
+    desc._position                       = float3{ 1.0f, 0.0f, 0.0f };
+    desc._radius                         = 0.1f;
+    desc._halfHeight                     = 0.02f;
+    const PhysicsCharacterHandle blocker = pScene->createCharacter( desc );
+    SW_REQUIRE_TRUE( walker.isValid() );
+    SW_REQUIRE_TRUE( blocker.isValid() );
+
+    for ( uint32 step = 0; step < 120; ++step ) // 2 초 — 막는 것이 없으면 4 m 를 걷는다
+    {
+        (void)pScene->moveCharacter( walker, float3{ 2.0f, -2.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+    }
+    PhysicsCharacterState3D state{};
+    SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
+    SW_EXPECT_TRUE( state._position._x > 0.4f ); // 상대에게는 닿았다
+    SW_EXPECT_TRUE( state._position._x < 1.0f ); // 넘어가지 않았다
+    SW_EXPECT_TRUE( state._position._y < 0.1f ); // 올라타지 않았다
+
+    pScene->setCharacterPosition( walker, float3{ 1.0f, 0.6f, 0.0f } );
+    for ( uint32 step = 0; step < 60; ++step )
+    {
+        (void)pScene->moveCharacter( walker, float3{ 0.0f, -2.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+    }
+    SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
+    SW_EXPECT_TRUE( state._position._y > 0.2f ); // 바닥까지 지나치지 않고 상대 위에 섰다
+
+    // 아래로 미는 속도 없이 걸어 내려온다 — 바닥에 붙지 않으면 상대 윗면 높이에 뜬 채 남는다.
+    for ( uint32 step = 0; step < 60; ++step )
+    {
+        (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+    }
+    SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
+    SW_EXPECT_TRUE( state._position._x > 1.5f );
+    SW_EXPECT_TRUE( state._position._y < 0.1f );
+}
+
+/**
  * @brief [PhysicsCharacterTest] 캡슐 키 줄이기는 다음 물리 프레임에 캐릭터를 다시 짓지 않고 판정 캡슐만 낮추고, 지은 반 높이 칸은 그대로 둔다
  * @details 예전에는 늪에 빠진 캐릭터의 캡슐이 지면에 남아 빠진 몸 위 허공도 맞았다(키를 바꾸려면 반 높이 칸을 고쳐 캐릭터를 다시 지어야 했다). 변이: `bResize` 를 빼면 반 높이가 그대로라 첫 단언이 진다.
  */
