@@ -192,7 +192,8 @@ namespace sw
             /** @brief 풀이 커서 단계마다 디스패치 셋으로 도는 방출기입니다(`SW_VFX_MULTI_GROUP_MIN_POOL` — 두 경로는 같은 결과다). */
             static bool usesMultiGroup( const VFXEmitterDef& def )
             {
-                return def._maxParticles >= SW_VFX_MULTI_GROUP_MIN_POOL;
+                // 군집은 단계마다 격자 · 이웃 패스가 적분 앞에 와야 해 늘 이 경로다.
+                return def._maxParticles >= SW_VFX_MULTI_GROUP_MIN_POOL || def._boids.isEnabled();
             }
         };
     } // namespace
@@ -517,7 +518,9 @@ namespace sw
         constexpr RHIBufferUsage kArgsUsage =
             RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
         // 고정 단어 뒤에 빈 인스턴스 칸 스택 · 살아 있는 칸 목록(풀 크기씩 — 셰이더가 재생 시작에 채운다), 다중 그룹 경로는 그 뒤에 그룹마다 한 칸(생존 수 · 시작 위치)이 더 든다.
-        const uint32 argsWordCount = SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u );
+        const uint32 gridWordCount = def._boids.isEnabled() ? SW_VFX_BOIDS_CELL_COUNT + def._maxParticles : 0u;
+        const uint32 argsWordCount =
+            SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u ) + gridWordCount;
         // 시작 내용은 버퍼를 새로 만들 때만 쓰인다(`ensureCapacity` 가 충분하면 그대로 둔다) — 방출기마다 프레임마다 풀 크기의 벡터를 할당하지 않는다.
         const bool     bArgsExists = state._argsBuffer.hasCapacity( static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, true, true );
         vector<uint32> listInitialArgs( bArgsExists ? 0u : argsWordCount, 0u );
@@ -627,6 +630,28 @@ namespace sw
         const VFXRotationDef& rotation = def._rotation;
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_ROTATION, rotation._angleMin, rotation._angleMax, rotation._angularVelocityMin, rotation._angularVelocityMax );
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_FORCE, def._force._drag, def._force._turbulenceStrength, def._force._turbulenceFrequency, 0.0f );
+        // 바람 · 힘장 — `VFXCPUSimulation::applyForceEnvironment` 와 같은 입력. 배율 0 인 방출기는 개수 · 응답이 0 이라 셰이더가 건너뛴다.
+        const VFXForceEnvironment& environment = request._environment;
+        const uint32               fieldCount  = MathUtil::min( static_cast<uint32>( environment._listField.size() ), SW_VFX_MAX_FORCE_FIELD );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_WIND, environment._windVelocity._x, environment._windVelocity._y, environment._windVelocity._z,
+                               def._force._windResponse );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_FIELD_INFO, fieldCount, BitUtil::floatToBits( def._force._fieldScale ), 0u, 0u );
+        for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
+        {
+            const shadermath::VFXForceField& field = environment._listField[fieldIndex];
+            const uint32                     row   = SW_VFX_PARAM_ROW_FIELD_FIRST + fieldIndex * SW_VFX_FIELD_ROWS;
+            Internal::setRow( _listParamWord, first, row, BitUtil::floatToBits( field._center._x ), BitUtil::floatToBits( field._center._y ),
+                              BitUtil::floatToBits( field._center._z ), field._direction );
+            Internal::setRow( _listParamWord, first, row + 1u, BitUtil::floatToBits( field._halfExtents._x ), BitUtil::floatToBits( field._halfExtents._y ),
+                              BitUtil::floatToBits( field._halfExtents._z ), field._shape );
+            Internal::setFloatRow( _listParamWord, first, row + 2u, field._axis._x, field._axis._y, field._axis._z, field._drag );
+            Internal::setFloatRow( _listParamWord, first, row + 3u, field._strength._x, field._strength._y, field._strength._z, field._gravityScale );
+            Internal::setFloatRow( _listParamWord, first, row + 4u, field._flow._x, field._flow._y, field._flow._z, 0.0f );
+        }
+        const VFXBoidsDef& boids = def._boids; // 꺼져 있으면 이웃 반지름 0 — 셰이더가 건너뛴다
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_BOIDS, boids._neighborRadius, boids._separationRadius, boids._separationWeight, boids._alignmentWeight );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_BOIDS + 1u, boids._cohesionWeight, boids._maxSpeed, boids._avoidRadius, boids._avoidWeight );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_BOIDS + 2u, boids._avoidCenter._x, boids._avoidCenter._y, boids._avoidCenter._z, 0.0f );
         static_assert( static_cast<uint32>( VFXSpawnShape::Box ) == SW_VFX_SPAWN_SHAPE_BOX && static_cast<uint32>( VFXSpawnShape::Sphere ) == SW_VFX_SPAWN_SHAPE_SPHERE &&
                            static_cast<uint32>( VFXSpawnShape::Cone ) == SW_VFX_SPAWN_SHAPE_CONE && static_cast<uint32>( VFXSpawnShape::Circle ) == SW_VFX_SPAWN_SHAPE_CIRCLE,
                        "VFXSpawnShape values must match SW_VFX_SPAWN_SHAPE_* in vfx_simulate.hlsli" );
@@ -809,6 +834,13 @@ namespace sw
         }
         for ( uint32 stepIndex = 0; stepIndex < dispatch._stepCount; ++stepIndex )
         {
+            if ( state._clock.getDef()._boids.isEnabled() )
+            {
+                recordPass( SW_VFX_PASS_GRID, stepIndex, 1u );
+                barrier();
+                recordPass( SW_VFX_PASS_BOIDS, stepIndex, groupCount );
+                barrier();
+            }
             recordPass( SW_VFX_PASS_INTEGRATE, stepIndex, groupCount );
             barrier();
             recordPass( SW_VFX_PASS_SCAN, stepIndex, 1u );

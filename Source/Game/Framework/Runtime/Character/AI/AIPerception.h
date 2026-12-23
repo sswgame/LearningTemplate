@@ -147,6 +147,7 @@ namespace sw
         vector<AIStimulus>        _listCandidate; ///< 씬 판 `sense` 의 후보 버퍼
         vector<Component*>        _listQueryKey;  ///< 씬 판 `sense` 의 색인 질의 버퍼
         double3                   _worldOrigin;   ///< 기억한 자리가 기준한 월드 원점의 절대 자리
+        float32                   _sightScale;    ///< 씬 판 `sense` 가 안개에서 읽은 시야 배율(감각마다 읽으므로 저장하지 않는다)
     };
 
     /**

@@ -27,6 +27,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
@@ -189,6 +190,19 @@ namespace sw
             VFXCPUSimulation*    pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
             VFXGPUEmitter*       pGPUEmitter    = std::get_if<VFXGPUEmitter>( &simulation );
             const VFXEmitterDef& def            = getSimulationDef( simulation );
+            if ( def._force.needsEnvironment() )
+            {
+                const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
+                const float3               position   = getWorldPosition();
+                VFXForceEnvironment        environment;
+                if ( def._force._fieldScale > 0.0f )
+                    forceField.collectFieldList( position, environment._listField );
+                environment._windVelocity = forceField.computeWindVelocity( position );
+                if ( pCPUSimulation != nullptr )
+                    pCPUSimulation->setForceEnvironment( std::move( environment ), getEmitterWorldMatrix( emitterIndex ) );
+                else
+                    pGPUEmitter->setForceEnvironment( std::move( environment ) ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
+            }
             if ( pCPUSimulation != nullptr )
             {
                 if ( def._space == VFXSimulationSpace::World )

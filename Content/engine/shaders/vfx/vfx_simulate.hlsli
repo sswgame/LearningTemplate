@@ -51,7 +51,25 @@
 #define SW_VFX_PARAM_ROW_SPAWN_RADIUS            36u // 생성 모양 (반지름, 반지름 두께, 원뿔 반각, 바깥쪽 속도) 실수
 #define SW_VFX_PARAM_ROW_ROTATION                37u // 회전 (태어날 때 각 최소, 최대, 각속도 최소, 최대) 실수 — VFXRotationDef
 #define SW_VFX_PARAM_ROW_FORCE                   38u // 힘 (항력, 난류 세기, 난류 주파수, 0) 실수 — VFXForceDef
-#define SW_VFX_PARAM_ROW_FIRST_STEP              39u // 단계마다 한 행 (만들 입자 수, 첫 입자 번호 lo, hi, 0) — 커브 키는 그 뒤
+#define SW_VFX_PARAM_ROW_WIND                    39u // (바람 속도 xyz — 월드, 바람을 따르는 비율 1/s) 실수 — VFXForceDef::_windResponse
+#define SW_VFX_PARAM_ROW_FIELD_INFO              40u // (힘장 수, 힘장 배율 실수, 0, 0) — VFXForceDef::_fieldScale
+#define SW_VFX_PARAM_ROW_FIELD_FIRST             41u // 힘장마다 SW_VFX_FIELD_ROWS 행: (중심, 방향) (반 크기, 모양) (축, 저항) (세기 0 · 0.5 · 1, 중력 배율) (흐름 0 · 0.5 · 1, 0)
+#define SW_VFX_FIELD_ROWS                        5u
+#define SW_VFX_MAX_FORCE_FIELD                   8u    // 방출기 · 천 하나가 받는 힘장 수(가까운 것부터)
+#define SW_VFX_PARAM_ROW_BOIDS                   81u   // 군집 — (이웃 반지름, 분리 반지름, 분리 · 정렬 가중)(응집 가중, 최고 속력, 장애물 반지름, 장애물 가중)(장애물 중심 xyz — 방출기 공간, 0)
+#define SW_VFX_BOIDS_CELL_COUNT                  1024u // 군집 격자의 해시 칸 수(2 의 거듭제곱)
+#define SW_VFX_BOIDS_MAX_PARTICLES               4096u // 격자를 스레드 하나가 차례로 채우므로 풀을 이만큼으로 제한한다
+#define SW_VFX_BOIDS_MAX_NEIGHBORS               32u   // 입자 하나가 보는 이웃 수
+#define SW_VFX_PARAM_ROW_FIRST_STEP              84u   // 단계마다 한 행 (만들 입자 수, 첫 입자 번호 lo, hi, 0) — 커브 키는 그 뒤
+
+// 힘장의 방향 · 모양 번호(VFXForceField)
+#define SW_VFX_FIELD_DIRECTION_UNIFORM   0u
+#define SW_VFX_FIELD_DIRECTION_TO_CENTER 1u
+#define SW_VFX_FIELD_DIRECTION_SWIRL     2u
+#define SW_VFX_FIELD_DIRECTION_RADIAL    3u // 3 차원 바깥(폭발). 세기가 음수면 흡인
+#define SW_VFX_FIELD_SHAPE_BOX           0u
+#define SW_VFX_FIELD_SHAPE_SPHERE        1u
+#define SW_VFX_FIELD_SHAPE_CYLINDER      2u
 
 // 생성 모양 번호 — C++ VFXSpawnShape 의 값과 같다(VFXGPUSimulation.cpp 의 static_assert).
 #define SW_VFX_SPAWN_SHAPE_BOX    0u
@@ -94,7 +112,11 @@
 #define SW_VFX_PASS_SCAN       3u // (그룹 1) 그룹별 수의 접두사 합 → 시작 위치, 살아 있는 수 · 반쪽 · 버린 수 · 간접 인자 갱신
 #define SW_VFX_PASS_COMPACT    4u // (그룹 = 풀 / 스레드 수 올림) 그룹마다 자기 시작 위치로 안정 압축
 #define SW_VFX_PASS_OUTPUT     5u // (그룹 = 풀 / 스레드 수 올림) 렌더 입력 · 파티클 라이트 쓰기
+#define SW_VFX_PASS_GRID       6u // (그룹 1, 군집) 살아 있는 입자를 해시 격자의 연결 목록에 넣는다
+#define SW_VFX_PASS_BOIDS      7u // (그룹 = 풀 / 스레드 수 올림, 군집) 이웃을 훑어 가속을 입자의 빈 칸에 적는다
 #define SW_VFX_PASS_STEP_SHIFT 8u
+// 군집 방출기의 격자 — 그룹별 칸 뒤에 칸 머리(SW_VFX_BOIDS_CELL_COUNT) 그리고 입자마다 다음 번호(풀 크기).
+#define SW_VFX_ARGS_WORD_GRID_FIRST( poolSize ) ( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + ( ( poolSize ) + SW_VFX_SIMULATE_THREAD_COUNT - 1u ) / SW_VFX_SIMULATE_THREAD_COUNT )
 
 #if defined( __cplusplus )
     #include "Core/Math/VectorMath.h"

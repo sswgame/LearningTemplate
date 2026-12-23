@@ -109,6 +109,8 @@ namespace sw
         float3 computeLocalHalfExtents() const;
         /** @brief 로컬 반 크기 상자를 오너 월드 행렬 @p world 로 옮긴 경계 상자입니다(수평 범위 · 스트리밍 경계 · 후보 질의가 함께 쓴다). */
         AABB computeWorldBounds( const float4x4& world ) const;
+        /** @brief 처리기가 낸 힘장을 `ForceFieldSubsystem` 에 이 오브젝트 이름으로 게시합니다(이펙트 · 천이 읽는다). */
+        void publishForceFieldList( GameObjectManager& manager, const float4x4& world ) const;
         /** @brief `sampleAt` 의 본문입니다 — 오너 월드 행렬 @p world 와 그 역 @p worldInverse 를 받는다(`updateZone` 이 프레임에 한 번 푼다). */
         [[nodiscard]] bool sampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const;
 

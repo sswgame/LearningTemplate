@@ -14,6 +14,7 @@ namespace sw
         : Component{ owner }
         , _strengthScale{ 1.0f }
         , _speedScale{ 1.0f }
+        , _bodyPushScale{ 1.0f }
     {
     }
 
@@ -24,6 +25,7 @@ namespace sw
         settings._strength     = _settings._strength * _strengthScale;
         settings._gustStrength = _settings._gustStrength * _strengthScale;
         settings._speed        = _settings._speed * _speedScale;
+        settings._bodyPush     = _settings._bodyPush * _bodyPushScale;
         return settings;
     }
 
