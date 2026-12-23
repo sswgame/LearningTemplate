@@ -2,7 +2,8 @@
  * @file FrameJob.h
  * @brief 주인이 프레임 안에서 워커에 넘기고 뒤에서 기다리는 일 하나입니다(태스크 여럿일 수 있다).
  * @details 넘기기 · 작업 풀이 없을 때 그 자리에서 돌리기 · 기다리기 · 소멸할 때 기다리기를 이 형식이 합니다. 유니티 `JobHandle` · 언리얼 `FGraphEventRef` 자리입니다.
- *          일이 읽는 다른 멤버보다 뒤에 선언하면(먼저 소멸한다) 주인의 소멸자에 기다림을 따로 적지 않습니다.
+ *          `FrameJob` 은 본문이 주인의 멤버를 읽으므로 같은 프레임에 합류하는 일에 씁니다. 읽는 멤버보다 뒤에 선언하면(먼저 소멸한다) 주인의 소멸자에 기다림을 따로 적지 않습니다.
+ *          프레임을 넘겨 도는 일은 `SnapshotFrameJob` 입니다. 입력 · 출력을 일 객체가 갖고 본문이 함수 포인터라 주인 객체에 닿지 못합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -41,5 +42,63 @@ namespace sw
         const utf8*       _pName;
         uint8             _bPending;   ///< 넘기고 아직 `finish` 하지 않았다
         uint8             _bOnWorkers; ///< 워커에 넘긴 태스크를 아직 기다리지 않았다
+    };
+
+    /**
+     * @class SnapshotFrameJob
+     * @brief 입력 · 출력을 스스로 갖는 프레임 일입니다. 프레임을 넘겨 도는 일에 씁니다(유니티 Job 이 `NativeArray` 만 받는 자리, 언리얼 씬 프록시 사본).
+     * @details 본문은 캡처 없는 함수라 주인의 멤버를 읽을 수 없습니다. 입력은 `launch` 의 채우기 함수만 고치고, 그 밖에서는 `getInput` 으로 읽기만 합니다.
+     *          출력은 `finish` 가 합류한 뒤에만 내줍니다. 입력에는 값 · 핸들 · `shared_ptr` 만 담습니다(생포인터는 일이 도는 사이 놓일 수 있다).
+     *          입력은 넘긴 뒤에도 남아, 바뀐 칸만 고치는 큰 표를 프레임마다 통째로 베끼지 않습니다. 넘기기 · 기다리기는 주인 스레드 하나만 합니다.
+     */
+    template <typename TInput, typename TOutput>
+    class SnapshotFrameJob
+    {
+    public:
+        using Body = void ( * )( const TInput&, TOutput& );
+
+        /** @param pName 태스크 · 스테이지 이름(문자열 리터럴) */
+        SnapshotFrameJob( const utf8* pName, Body pBody )
+            : _input{}
+            , _output{}
+            , _pBody{ pBody }
+            , _job{ pName }
+        {
+        }
+        /** @brief 입출력이 사라지기 전에 넘긴 일을 기다립니다. */
+        ~SnapshotFrameJob() { _job.wait(); }
+        SnapshotFrameJob( const SnapshotFrameJob& )            = delete;
+        SnapshotFrameJob& operator=( const SnapshotFrameJob& ) = delete;
+
+        /** @brief 앞 일을 기다려 마치고(거두지 않은 결과는 버린다) 이 스레드에서 @p fill( 입력, 출력 )을 부른 뒤, true 면 본문을 워커에 넘깁니다. */
+        template <typename TFill>
+        void launch( TFill&& fill )
+        {
+            (void)_job.finish();
+            if ( fill( _input, _output ) )
+                _job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &SnapshotFrameJob::run, this ) );
+        }
+        /** @brief 입력입니다. 일이 도는 동안에도 읽을 수 있습니다. */
+        const TInput& getInput() const { return _input; }
+        /** @brief 넘긴 일을 기다립니다. 거두지 않은 일이 있었으면 그 출력(다음 `launch` · `reset` 전까지), 없으면 nullptr 입니다. */
+        [[nodiscard]] const TOutput* finish() { return _job.finish() ? &_output : nullptr; }
+        /** @brief 기다린 뒤 결과를 버리고 입력 · 출력을 비웁니다. */
+        void reset()
+        {
+            (void)_job.finish();
+            _input  = TInput{};
+            _output = TOutput{};
+        }
+        /** @brief 씬 매니저가 기다릴 일입니다(`ISceneSubsystem::findFrameJob`). */
+        FrameJob* getFrameJob() { return &_job; }
+
+    private:
+        void run() { _pBody( _input, _output ); }
+
+    private:
+        TInput   _input;
+        TOutput  _output;
+        Body     _pBody;
+        FrameJob _job;
     };
 } // namespace sw

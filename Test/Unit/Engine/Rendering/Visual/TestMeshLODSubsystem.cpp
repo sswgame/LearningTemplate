@@ -374,6 +374,88 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForReusedSlotMeshSwapAndSce
 }
 
 /**
+ * @brief [MeshLODSystemTest] 두 `update` 사이에 빌더가 더티를 가져가도(`consumeDirty`) 움직인 칸의 사본을 다시 베끼고, 가져가기 전의 더티 칸도 베낀다
+ * @details 변이: 증분 갱신이 변경 세대를 보지 않으면 첫 위치 단언이, 아직 가져가지 않은 더티 칸을 보지 않으면 둘째가 진다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 100.0f } );
+    pMesh->setMesh( mesh );
+    manager.mergePendingAdds();
+    manager.flushSceneTransforms();
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    const uint32 slot = pMesh->getPrimitiveIndex();
+
+    vector<uint32> listStateSlot;
+    vector<uint32> listTransformSlot;
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 50.0f } );
+    manager.flushSceneTransforms();
+    manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot ); // GPUScene 빌더 자리
+    lodSystem.update( GameSeconds{ 0.0f } );
+    SW_REQUIRE_TRUE( slot < static_cast<uint32>( lodSystem.getSlotCopies().size() ) );
+    SW_EXPECT_NEAR( 50.0f, lodSystem.getSlotCopies()[slot]._position._z, 1.0e-4f );
+
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 20.0f } );
+    manager.flushSceneTransforms();
+    lodSystem.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_NEAR( 20.0f, lodSystem.getSlotCopies()[slot]._position._z, 1.0e-4f );
+
+    // 결과 적용은 사본의 지금 단계를 쓰지 않는다 — 단계가 바뀐 칸은 빌더가 더티를 먼저 가져가도 다시 베낀다.
+    lodSystem.completeFrameJob();
+    const uint32 changedLOD = pMesh->getLODIndex() == 0 ? 1u : 0u;
+    pMesh->setLODIndex( changedLOD );
+    manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQ( changedLOD, static_cast<uint32>( lodSystem.getSlotCopies()[slot]._lodIndex ) );
+}
+
+/**
+ * @brief [MeshLODSystemTest] 고르기가 남은 채 같은 `Mesh` 객체의 내용을 바꾸면 남은 결과를 넣지 않는다
+ * @details 변이: 적용이 메시를 주소로 견주면(`getContentID` 가 아니라) 옛 단계 표로 고른 단계를 받는다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForMeshContentChangeInPlace )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 100.0f } );
+    pMesh->setMesh( mesh );
+    manager.mergePendingAdds();
+    manager.flushSceneTransforms();
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
+    lodSystem.update( GameSeconds{ 0.0f } ); // 먼 자리의 거친 단계를 고르는 일이 남는다
+    SW_REQUIRE_TRUE( pMesh->getLODIndex() > 0u );
+    pMesh->setLODIndex( 0 );
+
+    MeshLODLevel level{};
+    level._listVertex = test::MeshTestShapes::makeQuadVertices();
+    level._listVertex.resize( 3 );
+    Mesh::computeTangents( level._listVertex );
+    level._listIndex = vector<uint32>{ 0, 1, 2 };
+    level._error     = 0.05f;
+    SW_REQUIRE_TRUE( mesh->setLODs( vector<MeshLODLevel>{ level } ) );
+
+    lodSystem.completeFrameJob();
+    SW_EXPECT_EQUAL( 0u, pMesh->getLODIndex() );
+}
+
+/**
  * @brief [MeshLODSystemTest] 한 오너에 메시 컴포넌트가 둘이어도 구간은 따르는 주 메시(첫 메시 컴포넌트)의 단계만 받는다. 단계를 넣는 차례와 상관없다
  * @details LOD 목록에 든 차례는 비동기 로드가 도착한 차례라 실행마다 다를 수 있다. 다른 메시 컴포넌트가 구간 단계를 쓰면 그 차례로 이긴 쪽이 갈렸다.
  *          메시를 새로 빌린 구간(`followSourceMesh`)도 주 메시가 이미 고른 단계로 시작한다.

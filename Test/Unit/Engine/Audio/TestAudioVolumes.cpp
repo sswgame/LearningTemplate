@@ -109,7 +109,7 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
 
     // 홀 1 → 동굴 반 무게(홀 0.5 · 동굴 0.5) → 굴 반 무게(홀 0.25 · 동굴 0.25 · 굴 0.5).
     sceneAudio.update( 0.016f, nullptr, nullptr );
-    SW_EXPECT_NEAR( 0.25f,sceneAudio.getZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, sceneAudio.getZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.25f, sceneAudio.getZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, sceneAudio.getZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
 

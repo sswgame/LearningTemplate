@@ -35,4 +35,39 @@ SW_TEST_CASE( FrameJobTest, FinishReportsEachLaunchedBatchOnce )
     SW_EXPECT_FALSE( job.isPending() );
 }
 
+/** @brief [FrameJobTest] `SnapshotFrameJob` 은 채운 입력으로 본문을 돌리고 출력은 합류해야 내준다. 입력은 다음 넘김까지 남고, 채우기가 false 면 넘기지 않는다 */
+SW_TEST_CASE( FrameJobTest, SnapshotJobKeepsInputAndReturnsOutputOnce )
+{
+    SnapshotFrameJob<uint32, uint32> job{ "TestSnapshotFrameJob", []( const uint32& input, uint32& outOutput )
+    { outOutput += input; } };
+    SW_EXPECT_TRUE( job.finish() == nullptr );
+
+    job.launch( []( uint32& inoutInput, uint32& )
+    {
+        inoutInput = 3;
+        return true;
+    } );
+    SW_EXPECT_EQUAL( 3u, job.getInput() );
+    const uint32* pOutput = job.finish();
+    SW_REQUIRE_NOT_NULL( pOutput );
+    SW_EXPECT_EQUAL( 3u, *pOutput );
+    SW_EXPECT_TRUE( job.finish() == nullptr );
+
+    job.launch( []( uint32& inoutInput, uint32& )
+    {
+        inoutInput += 1; // 앞 입력에 이어 고친다
+        return true;
+    } );
+    pOutput = job.finish();
+    SW_REQUIRE_NOT_NULL( pOutput );
+    SW_EXPECT_EQUAL( 7u, *pOutput );
+
+    job.launch( []( uint32&, uint32& )
+    { return false; } );
+    SW_EXPECT_FALSE( job.getFrameJob()->isPending() );
+
+    job.reset();
+    SW_EXPECT_EQUAL( 0u, job.getInput() );
+}
+
 SW_TEST_FILE_END()
