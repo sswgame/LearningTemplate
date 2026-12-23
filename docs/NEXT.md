@@ -4,6 +4,8 @@
 
 ## 00. 진행 중인 물결
 
+- 프레임 나눠 처리: 이번 프레임에 끝낼 필요가 없는 일을 주기 · 예산으로 나눈다. 에디터 패널(hierarchy · inspector · visualizer · selection_bounds)부터, 그다음 메시 LOD 고르기 · 먼 로컬 라이트의 동적 그림자 갱신(그림이 바뀌므로 골든 확인)을 잰다. 결정적 실행은 지금처럼 매 프레임 모두 한다.
+
 - UI 페인트 잡 분할: ui_widgets 의 `Job.UI.Paint` 2.15 ms(프레임 3.92, 게임 스레드 한계)를 캔버스 · 서브트리 단위로 나눠 병렬로 그린다.
 - 패스 기록 비용: material_params 는 GPU 0.41 ms 인데 `RT.Packet.submitGraph` 0.90 ms 다. 일이 작은 패스까지 병렬로 나눈 비용을 재고 줄인다.
 - LightGrid: DX12 0.49~0.85 ms 대 Vulkan 0.02 ms 의 원인(타임스탬프에 잡힌 큐 대기인지 실제 비용인지)을 가리고 고친다.
