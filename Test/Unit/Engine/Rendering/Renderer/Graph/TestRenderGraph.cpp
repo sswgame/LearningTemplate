@@ -1062,26 +1062,34 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmi
 
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    size_t                      firstBarrierCount = 0;
-    // 한 실행의 제출 수를 견주고, 제출 차례로 편 패스 이름이 A B C D 인지 본다.
+    vector<RenderGraphBarrier>  listFirstBarrier;
+    const vector<hashed_string> listExpectedOrder{ hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ), hashed_string( "D" ) };
+    // 한 실행의 제출 수를 견주고, 제출 차례로 편 패스 차례와 배리어가 늘 같은지 본다.
     const auto runAndCheck = [&]( size_t expectedListCount )
     {
         device._listExecuted.clear();
         listBarrier.clear();
         SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device, &clock ) );
         SW_EXPECT_EQUAL( expectedListCount, device._listExecuted.size() );
-        string order;
+        vector<hashed_string> listOrder;
         for ( const test::FakeRHICommandList* pList : device._listExecuted )
         {
-            for ( const hashed_string& passName : pList->_listPassName )
-            {
-                order += passName.c_str();
-            }
+            listOrder.insert( listOrder.end(), pList->_listPassName.begin(), pList->_listPassName.end() );
         }
-        SW_EXPECT_EQUAL( string( "ABCD" ), order );
-        if ( firstBarrierCount == 0 )
-            firstBarrierCount = listBarrier.size();
-        SW_EXPECT_EQUAL( firstBarrierCount, listBarrier.size() );
+        SW_REQUIRE_EQUAL( listExpectedOrder.size(), listOrder.size() );
+        for ( size_t index = 0; index < listOrder.size(); ++index )
+        {
+            SW_EXPECT_TRUE( listOrder[index] == listExpectedOrder[index] );
+        }
+        if ( listFirstBarrier.empty() )
+            listFirstBarrier = listBarrier;
+        SW_REQUIRE_FALSE( listBarrier.empty() );
+        SW_REQUIRE_EQUAL( listFirstBarrier.size(), listBarrier.size() );
+        for ( size_t index = 0; index < listBarrier.size(); ++index )
+        {
+            SW_EXPECT_TRUE( listFirstBarrier[index]._resource == listBarrier[index]._resource );
+            SW_EXPECT_TRUE( listFirstBarrier[index]._access == listBarrier[index]._access );
+        }
     };
 
     runAndCheck( 4 ); // 잰 값이 없다 — A · B · C · D 리스트

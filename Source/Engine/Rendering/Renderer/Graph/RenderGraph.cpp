@@ -32,7 +32,7 @@ namespace sw
         /// 계획 캐시의 상한입니다. 뷰 종류 · 켠 효과 조합이 이보다 많이 오가면 전체 계획만 남기고 다시 만든다.
         constexpr size_t kMaxPlanCount = 64;
         /// 병렬 기록 레벨의 고정 비용 — 잠든 풀을 깨우는 디스패치(~34 us, 깨어 있으면 ~7 us — `TaskSubsystem.cpp` `kSerialBudget`)와, 이어 기록할 때는 없는 패스 리스트마다의
-        /// 열기 · 닫기 · 제출(DX12 리스트당 ~7 us). 병렬이 줄이는 시간(패스 비용 합 − 가장 긴 패스)이 이 합을 넘는 레벨만 병렬로 기록한다(언리얼 `r.RHICmdMinDrawsPerParallelCmdList`
+        /// 열기 · 닫기 · 제출(DX12 리스트당 ~7 us — `D3D12RHIDevice::executeCommandListInternal`). 병렬이 줄이는 시간(패스 비용 합 − 가장 긴 패스)이 이 합을 넘는 레벨만 병렬로 기록한다(언리얼 `r.RHICmdMinDrawsPerParallelCmdList`
         /// 자리 — 그리기 수 대신 잰 시간을 쓴다. 캔버스 · 모듈 패스도 표 없이 같은 자로 잰다).
         /// shortcut: DX12 에서 본 값을 모든 백엔드에 쓴다, 백엔드마다 손익 분기가 갈리면 디바이스가 값을 내게 한다.
         constexpr Duration kParallelDispatchCost = Duration::fromNanoseconds( 34000 );
@@ -292,7 +292,8 @@ namespace sw
                 if ( *cost > longest )
                     longest = *cost;
             }
-            const int64 extraListCount = static_cast<int64>( _listPassEntry.size() - 1 );
+            // 패스마다 리스트 하나에 더해, 둘러싼 이어 기록 리스트가 레벨 앞뒤 둘로 갈린다(그래프 양 끝에서는 한두 개 넉넉히 센다).
+            const int64 extraListCount = static_cast<int64>( _listPassEntry.size() + 1 );
             return total - longest > kParallelDispatchCost + kParallelListCost * extraListCount;
         }
     };
@@ -1319,7 +1320,7 @@ namespace sw
             if ( bOpenSerialList )
                 openSerialList( listPassEntry[0]._pPassCommandList );
             // 열린 리스트를 넘기면 그 리스트를 잘라 내고 기다린 뒤 이어 쓴다(앞서 기록한 것이 먼저 큐에 가 대기는 그 뒤의 일에만 걸린다). 열린 것이 없을 때만
-            // 앞 그래프가 제 리스트로 낸다 — 그 길은 빈 리스트와 배리어만 든 리스트가 큐에 따로 나간다.
+            // 앞 그래프가 제 리스트로 낸다 — 그 길은 배리어만 든 리스트가 큐에 하나 더 나간다.
             if ( bJoinAsync )
                 _pAsyncProducer->joinPendingAsync( pSerialList );
             if ( listPassEntry.empty() )
