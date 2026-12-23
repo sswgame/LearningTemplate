@@ -100,7 +100,7 @@ namespace sw
                     return ActionResult::Failed;
                 if ( pAbility->findAbilitySpecHandle( params._ability ).isValid() )
                     return ActionResult::Succeeded; // 이미 가졌다
-                return pAbility->giveAbilityByID( params._ability ).isValid() ? ActionResult::Succeeded : ActionResult::Failed;
+                return pAbility->learnAbility( params._ability ).isValid() ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runActivate( ActionContext& context, const AbilityGrantParams& params )
@@ -110,7 +110,7 @@ namespace sw
                     return ActionResult::Failed;
                 AbilitySpecHandle handle = pAbility->findAbilitySpecHandle( params._ability );
                 if ( handle.isValid() == false )
-                    handle = pAbility->giveAbilityByID( params._ability ); // 스킬 영역은 가지지 않은 스킬도 발동한다(주고 발동)
+                    handle = pAbility->learnAbility( params._ability ); // 스킬 영역은 가지지 않은 스킬도 발동한다(주고 발동)
                 return handle.isValid() && pAbility->tryActivateAbility( handle ) == AbilityActivationResult::Activated ? ActionResult::Succeeded : ActionResult::Failed;
             }
 

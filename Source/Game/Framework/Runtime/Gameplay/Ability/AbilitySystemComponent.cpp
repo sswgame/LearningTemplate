@@ -552,7 +552,8 @@ namespace sw
 
         const ScopedListLock lock{ *this };
         pRaw->onGranted();
-        if ( pRaw->getDef()._bActivateOnGranted == SW_TRUE )
+        // 상태를 복원하는 중에는 발동하지 않는다 — 패시브가 건 이펙트와 실행 중 발동은 상태에 이미 있다(다시 걸면 두 배다).
+        if ( pRaw->getDef()._bActivateOnGranted == SW_TRUE && _bRestoringState == SW_FALSE )
             (void)tryActivateAbility( handle ); // 패시브가 조건에 막히면 다음 부여나 발동을 기다린다
         return handle;
     }
@@ -580,7 +581,118 @@ namespace sw
         AbilitySpec*         pSpec = findAbilitySpecMutable( handle );
         if ( pSpec == nullptr )
             return false;
+        const hashed_string abilityID = pSpec->_pAbility->getDef()._id;
         retireAbilitySpec( *pSpec );
+        // 같은 어빌리티가 더 없으면 그것이 자기에게 건 끝없는 이펙트(패시브)를 뗀다 — 남으면 뗄 주인이 없다.
+        if ( abilityID.empty() == false && findAbilitySpecHandle( abilityID ).isValid() == false )
+        {
+            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&abilityID]( const ActiveGameplayEffect& activeEffect )
+            { return activeEffect._spec._context._sourceAbility == abilityID && activeEffect._spec._pDef->_durationPolicy == EffectDurationPolicy::Infinite; } );
+        }
+        return true;
+    }
+
+    bool AbilitySystemComponent::isEffectGrantedSpec( AbilitySpecHandle handle ) const
+    {
+        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        {
+            if ( pActiveEffect->_bPendingRemove == SW_FALSE && VectorUtil::contains( pActiveEffect->_listGrantedAbilityHandle, handle ) )
+                return true;
+        }
+        return false;
+    }
+
+    AbilitySystemComponent::AbilitySpec* AbilitySystemComponent::findOwnSpec( const hashed_string& abilityID ) const
+    {
+        for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
+        {
+            const bool bOwn = pSpec->_bPendingRemove == SW_FALSE && pSpec->_pAbility->getDef()._id == abilityID && isEffectGrantedSpec( pSpec->_handle ) == false;
+            if ( bOwn )
+                return pSpec.get();
+        }
+        return nullptr;
+    }
+
+    AbilitySpecHandle AbilitySystemComponent::learnAbility( const hashed_string& abilityID, int32 level )
+    {
+        const ScopedListLock lock{ *this };
+        if ( const AbilitySpec* const pOwned = findOwnSpec( abilityID ) )
+        {
+            const AbilitySpecHandle handle = pOwned->_handle;
+            (void)setAbilityLevel( handle, level );
+            return handle;
+        }
+        const AbilitySpecHandle handle = giveAbilityByID( abilityID, level );
+        AbilitySpec* const      pSpec  = findAbilitySpecMutable( handle );
+        if ( pSpec != nullptr )
+            pSpec->_bLearned = SW_TRUE;
+        return handle;
+    }
+
+    bool AbilitySystemComponent::removeLearnedAbility( const hashed_string& abilityID )
+    {
+        const AbilitySpec* const pOwned = findOwnSpec( abilityID );
+        return pOwned != nullptr && pOwned->_bLearned == SW_TRUE && clearAbility( pOwned->_handle );
+    }
+
+    bool AbilitySystemComponent::setAbilityLevel( AbilitySpecHandle handle, int32 level )
+    {
+        const ScopedListLock lock{ *this };
+        AbilitySpec* const   pSpec = findAbilitySpecMutable( handle );
+        if ( pSpec == nullptr || level < 1 )
+            return false;
+        if ( pSpec->_level == level )
+            return true;
+        pSpec->_level = level;
+        pSpec->_pAbility->linkToAbilitySystem( this, handle, level );
+        const hashed_string abilityID = pSpec->_pAbility->getDef()._id;
+        if ( abilityID.empty() || _bRestoringState == SW_TRUE )
+            return true; // 복원 중인 이펙트는 세이브의 레벨 그대로다
+        const size_t effectCount = _activeEffects.size();
+        for ( size_t effectIndex = 0; effectIndex < effectCount && effectIndex < _activeEffects.size(); ++effectIndex )
+        {
+            const ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex];
+            if ( activeEffect._bPendingRemove == SW_FALSE && activeEffect._spec._context._sourceAbility == abilityID )
+                (void)setActiveEffectLevel( activeEffect._handle, level );
+        }
+        return true;
+    }
+
+    int32 AbilitySystemComponent::findAbilityLevel( const hashed_string& abilityID ) const
+    {
+        const AbilitySpec* const pSpec = findAbilitySpec( findAbilitySpecHandle( abilityID ) );
+        return pSpec != nullptr ? pSpec->_level : 0;
+    }
+
+    bool AbilitySystemComponent::setActiveEffectLevel( ActiveEffectHandle handle, int32 level )
+    {
+        const ScopedListLock        lock{ *this };
+        ActiveGameplayEffect* const pActiveEffect = findActiveEffectMutable( handle );
+        if ( pActiveEffect == nullptr || level < 1 )
+            return false;
+        if ( pActiveEffect->_spec._level == level )
+            return true;
+        pActiveEffect->_spec._level = level;
+
+        // 계산해 둔 목록은 정의 순서이고 계산하지 못한 칸만 빠졌다 — 같은 차례로 짚어 레벨에서 나오는 크기만 고친다.
+        size_t cursor = 0;
+        for ( const AbilityEffectModifier& modifier : pActiveEffect->_spec._pDef->_listModifier )
+        {
+            if ( cursor >= pActiveEffect->_listEvaluatedModifier.size() )
+                break;
+            EvaluatedModifier& evaluated = pActiveEffect->_listEvaluatedModifier[cursor];
+            if ( evaluated._attribute != modifier._attribute || evaluated._op != modifier._op )
+                continue;
+            ++cursor;
+            if ( modifier._magnitudeSource == EffectMagnitudeSource::ScalableFloat )
+                evaluated._magnitude = modifier._scalableMagnitude.compute( level );
+        }
+        for ( const AbilitySpecHandle& granted : pActiveEffect->_listGrantedAbilityHandle )
+        {
+            (void)setAbilityLevel( granted, level );
+        }
+        computeModifiedAttributes( *pActiveEffect );
+        _effectAppliedMulticast.broadcast( *pActiveEffect );
         return true;
     }
 
@@ -1738,6 +1850,9 @@ namespace sw
             ActiveGameplayEffect* pExisting = findStackableEffect( def );
             if ( pExisting != nullptr )
             {
+                // 더 높은 레벨로 다시 걸면 걸린 것이 그 레벨이 된다(낮은 레벨은 내리지 않는다).
+                if ( spec._level > pExisting->_spec._level )
+                    (void)setActiveEffectLevel( pExisting->_handle, spec._level );
                 if ( pExisting->_stackCount < def._stackLimit )
                 {
                     ++pExisting->_stackCount;
@@ -1757,7 +1872,9 @@ namespace sw
         unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
         pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
         pNewEffect->_spec                           = spec;
-        pNewEffect->_duration                       = spec.computeDuration();
+        if ( spec._context._instigator != getOwner().getHandle() )
+            pNewEffect->_spec._context._sourceAbility = hashed_string{}; // 남이 건 것의 레벨은 내 어빌리티를 따라가지 않는다
+        pNewEffect->_duration = spec.computeDuration();
         pNewEffect->_remaining.start( pNewEffect->_duration );
         pNewEffect->_periodTimer = def._period.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
         pNewEffect->_startTime   = _time;
@@ -2040,6 +2157,7 @@ namespace sw
             saved._periodTimer   = activeEffect._periodTimer;
             saved._startTime     = activeEffect._startTime;
             saved._listModifier  = activeEffect._listEvaluatedModifier;
+            saved._sourceAbility = spec._context._sourceAbility;
             outState._listEffect.push_back( std::move( saved ) );
         }
 
@@ -2065,6 +2183,13 @@ namespace sw
                 return false;
             }
             outState._listActiveAbility.push_back( std::move( saved ) );
+        }
+        for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
+        {
+            const hashed_string& abilityID = pSpec->_pAbility->getDef()._id;
+            const bool           bSaved    = pSpec->_bPendingRemove == SW_FALSE && abilityID.empty() == false && isEffectGrantedSpec( pSpec->_handle ) == false;
+            if ( bSaved )
+                outState._listAbility.push_back( SavedGrantedAbility{ abilityID, pSpec->_level, pSpec->_bLearned } );
         }
         for ( const TagID& tag : looseTagCounts.getTags().getTags() )
         {
@@ -2123,9 +2248,35 @@ namespace sw
             }
             listDef.push_back( std::move( pDef ) );
         }
+        // 배운 어빌리티 가운데 여기 없는 것은 바꾸기 전에 만들어 둔다.
+        vector<unique_ptr<Ability>>        listLearnedAbility;
+        vector<const SavedGrantedAbility*> listLearnedSaved;
+        for ( const SavedGrantedAbility& saved : state._listAbility )
+        {
+            if ( saved._bLearned == SW_FALSE || findOwnSpec( saved._abilityID ) != nullptr )
+                continue;
+            const AbilityClassRegistry* const pClasses = findClassRegistry();
+            unique_ptr<Ability>               pAbility = pCatalog != nullptr && pClasses != nullptr ? pClasses->createAbility( *pCatalog, saved._abilityID ) : nullptr;
+            if ( pAbility == nullptr )
+            {
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedLearnedAbilityUnknown", "Ability state of '%#': learned ability '%#' cannot be created - refused", ownerName.c_str(), saved._abilityID.c_str() );
+                return false;
+            }
+            listLearnedAbility.push_back( std::move( pAbility ) );
+            listLearnedSaved.push_back( &saved );
+        }
         for ( const SavedActiveAbility& saved : state._listActiveAbility )
         {
-            if ( findAbilitySpecHandle( saved._abilityID ).isValid() == false )
+            bool bGranted = findOwnSpec( saved._abilityID ) != nullptr;
+            for ( const SavedGrantedAbility* const pLearned : listLearnedSaved )
+            {
+                bGranted = bGranted || pLearned->_abilityID == saved._abilityID;
+            }
+            for ( const shared_ptr<const AbilityEffectDef>& pDef : listDef )
+            {
+                bGranted = bGranted || VectorUtil::contains( pDef->_listGrantedAbility, saved._abilityID );
+            }
+            if ( bGranted == false )
             {
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedAbilityNotGranted", "Ability state of '%#': running ability '%#' is not granted here - refused", ownerName.c_str(), saved._abilityID.c_str() );
                 return false;
@@ -2154,6 +2305,29 @@ namespace sw
             (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveGameplayEffect& )
             { return true; } );
 
+            // 배운 어빌리티를 세이브에 맞춘다: 없는 것은 거두고, 모자란 것은 주고, 레벨은 세이브의 것으로 둔다(이펙트를 걷은 뒤라 남은 스펙은 모두 자기 것이다).
+            const size_t specCount = _abilitySpecs.size();
+            for ( size_t specIndex = 0; specIndex < specCount && specIndex < _abilitySpecs.size(); ++specIndex )
+            {
+                const AbilitySpec&               spec   = *_abilitySpecs[specIndex];
+                const SavedGrantedAbility* const pSaved = VectorUtil::findBy<&SavedGrantedAbility::_abilityID>( state._listAbility, spec._pAbility->getDef()._id );
+                const bool                       bKept  = pSaved != nullptr && pSaved->_bLearned == SW_TRUE;
+                const bool                       bHeld  = spec._bPendingRemove == SW_FALSE && spec._bLearned == SW_TRUE;
+                if ( bHeld && bKept == false )
+                    (void)clearAbility( spec._handle );
+            }
+            for ( size_t learnedIndex = 0; learnedIndex < listLearnedAbility.size(); ++learnedIndex )
+            {
+                const AbilitySpecHandle handle = giveAbility( std::move( listLearnedAbility[learnedIndex] ), listLearnedSaved[learnedIndex]->_level );
+                if ( AbilitySpec* const pSpec = findAbilitySpecMutable( handle ) )
+                    pSpec->_bLearned = SW_TRUE;
+            }
+            for ( const SavedGrantedAbility& saved : state._listAbility )
+            {
+                if ( const AbilitySpec* const pSpec = findOwnSpec( saved._abilityID ) )
+                    (void)setAbilityLevel( pSpec->_handle, saved._level );
+            }
+
             // 이제 가진 태그는 이펙트 밖 몫뿐이다 — 세이브의 개수로 맞춘다(세트의 태그도 세이브에 들어 있어 두 번 붙지 않는다).
             _ownedTagCounts.removeIf( [&listTarget]( TagID tag )
             { return VectorUtil::containsBy<&SavedAbilityTag::_tag>( listTarget, tag ) == false; } );
@@ -2177,6 +2351,7 @@ namespace sw
                 unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
                 pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
                 pNewEffect->_spec                           = saved._spec.makeSpec( listDef[savedIndex] );
+                pNewEffect->_spec._context._sourceAbility   = saved._sourceAbility;
                 pNewEffect->assignGrantedTags();
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
                 pNewEffect->_duration             = saved._duration;

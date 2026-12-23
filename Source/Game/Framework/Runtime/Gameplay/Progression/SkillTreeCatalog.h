@@ -39,6 +39,18 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 스킬(또는 스킬이 주는 어빌리티) 하나와 그 랭크입니다. */
+    REFLECT()
+    struct SW_GAME_API SkillRank
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY( Min = 1 )
+        int32 _rank{ 1 };
+    };
+
     /** @brief 스킬 하나입니다. */
     REFLECT()
     struct SW_GAME_API SkillDef
@@ -161,8 +173,15 @@ namespace sw
         int32 getSpentPoints() const;
         /** @brief @p outStats 를 비우고 배운 스킬의 능력치에 랭크를 곱한 값으로 채웁니다. */
         void computeStats( StatBlock& outStats ) const;
-        /** @brief 랭크 1 이상인 스킬이 주는 어빌리티 id 목록입니다. */
-        void                collectAbilities( vector<hashed_string>& outListAbility ) const;
+        /** @brief 랭크 1 이상인 스킬이 주는 어빌리티와 그 랭크입니다. 두 스킬이 같은 어빌리티를 주면 랭크를 더합니다. */
+        void collectAbilities( vector<SkillRank>& outListAbility ) const;
+        /** @brief 랭크 1 이상인 스킬과 랭크입니다(저장 칸, 트리 정의 순서). */
+        void captureRankList( vector<SkillRank>& outListRank ) const;
+        /**
+         * @brief 저장한 랭크와 남은 점수로 되돌립니다. 배우는 규칙(선행 · 층 · 레벨 · 배타 그룹)을 다시 거쳐 닿을 수 있는 배치만 받습니다.
+         * @return 트리에 없는 스킬이 있거나 규칙으로 닿을 수 없으면 false 이고 상태는 바뀌지 않습니다.
+         */
+        [[nodiscard]] bool  restoreRankList( const vector<SkillRank>& listRank, int32 points, int32 characterLevel );
         const SkillTreeDef* getTree() const { return _pTree; }
 
     private:
