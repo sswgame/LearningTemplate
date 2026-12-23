@@ -13,6 +13,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestSelectionBoundsVisualizer )
 
@@ -26,7 +27,8 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
     SW_REQUIRE_NOT_NULL( pSceneManager );
     sw::Scene* pScene = pSceneManager->createPreviewScene( "SelectionBoundsPreview" );
     SW_REQUIRE_NOT_NULL( pScene );
-    sw::GameObjectManager& manager = *pScene->getObjectManager();
+    sw::GameObjectManager&                         manager = *pScene->getObjectManager();
+    const sw::test::ScopedDeterministicRunPolicy   budgeted{ false }; // 나눠 도는 것을 본다
 
     // 한 번 갱신이 보는 수보다 많아야 바퀴가 나뉜다. 메시 없는 MeshComponent 의 월드 상자는 단위 상자다
     constexpr uint32            kCount = sw::editor::SelectionBoundsSweep::kObjectsPerUpdate + 100;
@@ -68,6 +70,23 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[0]->getHandle() ); // 바퀴가 끝나기 전에는 지난 결과다
         sweep.update( selection );
         SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[1]->getHandle() );
+
+        // 플레이 중의 이동은 처음부터 돌지 않고 나눠 돈다 — 감싸는 상자는 바퀴가 끝나야 따라간다
+        pLastMesh->setLocalPosition( sw::float3{ 2000.0f, 0.0f, 0.0f } );
+        manager.flushSceneTransforms();
+        sweep.update( selection, true );
+        SW_EXPECT_EQUAL( 1000.5f, sweep.findRestBox()->_max._x );
+        sweep.update( selection, true );
+        SW_EXPECT_EQUAL( 2000.5f, sweep.findRestBox()->_max._x );
+
+        // 결정적 실행은 플레이 중에도 한 번에 다 돈다
+        {
+            const sw::test::ScopedDeterministicRunPolicy deterministic{ true };
+            pLastMesh->setLocalPosition( sw::float3{ 3000.0f, 0.0f, 0.0f } );
+            manager.flushSceneTransforms();
+            sweep.update( selection, true );
+            SW_EXPECT_EQUAL( 3000.5f, sweep.findRestBox()->_max._x );
+        }
     }
     SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
