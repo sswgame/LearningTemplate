@@ -1,0 +1,20 @@
+"""
+여러 프로세스 네트워크 실행의 ctest 항목 표 `NetworkTestItems.cmake` — `Test/Integration/Net/CMakeLists.txt` 가 읽는다.
+
+항목의 원본은 `network_sessions` 모듈의 `CTEST_ITEMS` 다. 줄 하나는 `이름|시한|시나리오,…|인자,…`.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from generators.generator_output import CodeGenerator, make_generated_cmake_banner, write_generated_file
+from network_sessions.network_test_items import read_items
+
+
+class NetworkTestTableGenerator(CodeGenerator):
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        lines = [make_generated_cmake_banner("network_test_table", "Scripts/network_sessions 의 CTEST_ITEMS").rstrip("\n"), "set(SW_NETWORK_TEST_ITEMS"]
+        lines += [f'\t"{"|".join((item.test_name, str(item.timeout_seconds), ",".join(item.scenarios), ",".join(item.arguments)))}"' for item in read_items()]
+        lines.append(")")
+        write_generated_file(table_dir / "NetworkTestItems.cmake", "\n".join(lines) + "\n", tag="NetworkTestItems")

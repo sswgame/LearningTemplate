@@ -1,17 +1,14 @@
 """
-여러 프로세스 네트워크 실행의 ctest 항목 — 이 폴더의 모듈을 훑어 `CTEST_ITEMS` 를 모은다. `Test/Integration/Net/CMakeLists.txt` 가 `network-test-items` 명령의 줄로 항목을 만든다.
+여러 프로세스 네트워크 실행의 ctest 항목 — 이 폴더의 모듈을 훑어 `CTEST_ITEMS` 를 모은다. `generators/network_test_table.py` 가 그것을 CMake 표로 내고 `Test/Integration/Net/CMakeLists.txt` 가 항목을 만든다.
 
 모듈마다 `CTEST_ITEMS` 를 반드시 둔다(없으면 구성이 멈춘다) — 판정 명령을 만들고 등록을 잊으면 아무도 돌리지 않아 썩는다(`online-service-session people` 의 거래 단계는 한 번도 통과할 수 없던 기대를 품고 있었다).
 """
 
 from __future__ import annotations
 
-import argparse
 import importlib
 from dataclasses import dataclass
 from pathlib import Path
-
-from common.script_command import Command, ScriptContext
 
 _SESSIONS_FOLDER = Path(__file__).resolve().parent
 _NOT_TOOLS = frozenset({"__init__", "network_test_items","process_session"})   # 도구가 아니라 도구들이 쓰는 실행기
@@ -50,13 +47,3 @@ def read_items() -> list[CtestItem]:
             raise RuntimeError(f"{path.name} 에 CTEST_ITEMS 가 없다 - 이 도구의 판정 명령을 ctest 항목으로 적는다(판정이 없으면 빈 튜플)")
         list_item += module.CTEST_ITEMS
     return list_item
-
-
-class CtestItemsCommand(Command):
-    name = "network-test-items"
-    help = "여러 프로세스 네트워크 실행의 ctest 항목 줄(이름|시한|시나리오|인자) — Test/Integration/Net/CMakeLists.txt 가 읽는다"
-
-    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        for item in read_items():
-            print("|".join((item.test_name, str(item.timeout_seconds), ",".join(item.scenarios), ",".join(item.arguments))))
-        return 0

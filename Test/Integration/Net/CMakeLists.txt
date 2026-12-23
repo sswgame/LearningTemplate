@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file Test/Integration/Net/CMakeLists.txt
 # @brief 여러 프로세스 네트워크 실행을 CTest 항목으로(`Net.<세션>.<하위 명령>`, 라벨 net) — 전용 서버 · 클라이언트를 띄우는 판정 명령(`Scripts/network_sessions`)마다 하나다.
-#        목록이 없다 — `network-test-items` 명령(`Scripts/network_sessions/network_test_items.py`)이 그 폴더의 모듈을 훑어 준다(모듈에 `CTEST_ITEMS` 가 없으면 구성이 멈춘다). 손으로만 돌리던 때 한 번도 통과할 수 없던
+#        목록이 없다 — 생성기 `Scripts/generators/network_test_table.py` 가 그 폴더의 모듈을 훑어 표로 낸다(모듈에 `CTEST_ITEMS` 가 없으면 구성이 멈춘다). 손으로만 돌리던 때 한 번도 통과할 수 없던
 #        기대 · 로그 글이 바뀌어 지는 정규식이 쌓였다.
 # @details 실제 시간으로 도는 창 · GPU 실행이라 혼자 돈다(RUN_SERIAL) — 묶음 검증의 gpu-release(Release ctest 전체)가 돌린다. 포트는 실행마다 빈 것을 받는다. 따로는 `ctest -L net`.
 #          Release 하나에만 둔다: 보는 것은 프로세스 사이의 길이라 구성을 늘려도 얻는 것이 없고, ASan 은 실제 시간 시한을 넘긴다. Server 는 Game 타깃(Ninja-Release · Linux-Release)이
@@ -14,16 +14,10 @@ endif()
 
 file(GLOB list_net_script CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/network_sessions/*.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_net_script})
-execute_process(COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" network-test-items
-	OUTPUT_VARIABLE net_item_text ERROR_VARIABLE net_item_error RESULT_VARIABLE net_item_result OUTPUT_STRIP_TRAILING_WHITESPACE)
-if(NOT net_item_result EQUAL 0 OR net_item_text STREQUAL "")
-	sw_log(Test FATAL_ERROR "Net: network-test-items failed (${net_item_result}): ${net_item_error}")
-endif()
+include("${CMAKE_BINARY_DIR}/intermediate/config/NetworkTestItems.cmake")   # run-generators 가 낸 SW_NETWORK_TEST_ITEMS
 
 get_filename_component(net_preset "${CMAKE_BINARY_DIR}" NAME)   # build/<프리셋> — 실행기가 build/<프리셋>/Bin 의 실행 파일을 쓴다
-string(REPLACE "\r" "" net_item_text "${net_item_text}")
-string(REPLACE "\n" ";" list_net_line "${net_item_text}")
-foreach(net_line IN LISTS list_net_line)
+foreach(net_line IN LISTS SW_NETWORK_TEST_ITEMS)
 	string(REPLACE "|" ";" list_field "${net_line}")
 	list(GET list_field 0 net_name)
 	list(GET list_field 1 net_timeout)
