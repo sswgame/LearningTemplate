@@ -15,6 +15,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
+#include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
@@ -59,6 +60,25 @@ namespace sw::editor
         vector<GBufferDecodedValue> _listDecodedValue{};  ///< G버퍼 첨부면 명세로 푼 값
         uint8                       _bDepth{ SW_FALSE };
         uint8                       _bGBuffer{ SW_FALSE }; ///< 고른 타깃이 G버퍼 첨부다(`GBufferLayout::findAttachment`)
+    };
+
+    /** @brief 분포 잡의 입력입니다. 스냅샷은 다시 쓰지 않는 값이라 나눠 든다. */
+    struct RenderTargetHistogramInput
+    {
+        shared_ptr<const RenderTargetReadback> _pSnapshot{};
+        RenderTargetViewParams                 _viewParams{};
+        TaskSubsystem*                         _pTasks{ nullptr }; ///< 게임 스레드가 찾아 싣는다(워커는 에디터 범위를 찾지 않는다)
+        RHIFormat                              _format{ RHIFormat::Unknown };
+        bool                                   _bDepth{ false };
+    };
+
+    /** @brief 분포 잡의 결과와 그것을 센 스냅샷의 신원입니다. */
+    struct RenderTargetHistogramResult
+    {
+        RenderTargetHistogram _histogram{};
+        RHITextureHandle      _texture{ 0 };
+        uint32                _mip{ 0 };
+        bool                  _bBuilt{ false };
     };
 
     /** @brief 렌더 타깃 창의 ViewModel 입니다. */
@@ -122,6 +142,10 @@ namespace sw::editor
         void syncSnapshot();
         /** @brief 스냅샷으로 미리보기 RGBA8 텍스처를 다시 만듭니다. */
         void rebuildSnapshotTexture();
+        /** @brief 끝난 분포를 받고, 다시 셀 것이 있고 도는 잡이 없으면 냅니다. 잡이 도는 동안에는 다음 프레임을 청합니다. */
+        void syncHistogram();
+        /** @brief 분포 잡의 본문입니다(워커). */
+        static optional<RenderTargetHistogramResult> countHistogram( const RenderTargetHistogramInput& input, const StopToken& stopToken );
         /** @brief 엔진이 스냅샷 텍스처를 올렸으면 ImGui 에 등록합니다. */
         void applySnapshotTextureIfReady();
         /** @brief 스냅샷 미리보기 텍스처와 그 ImGui 등록을 해제합니다. */
@@ -138,8 +162,11 @@ namespace sw::editor
         EditorViewImageSlot _previewImage;
 
         RenderTargetViewParams _viewParams;
-        /** @brief 고른 타깃을 CPU 로 읽은 마지막 결과입니다. `_texture` 가 고른 타깃과 다르면 쓰지 않습니다. */
-        RenderTargetReadback _snapshot;
+        /**
+         * @brief 고른 타깃을 CPU 로 읽은 마지막 결과입니다(nullptr 아님). `_texture` 가 고른 타깃과 다르면 쓰지 않습니다.
+         *        분포 잡이 같이 읽으므로 고쳐 쓰지 않고 새로 읽을 때마다 바꿔 낍니다.
+         */
+        shared_ptr<const RenderTargetReadback> _pSnapshot;
         /**
          * @brief 스냅샷으로 만든 미리보기 RGBA8 이미지의 엔진 CPU 텍스처(`cpu/editor/…`) 경로와 로드 핸들입니다. GPU 자원은 엔진이 렌더 쪽에서 올린다 —
          *        에디터는 RHI 를 부르지 않는다(유니티 `Texture2D.SetPixels` · `Apply` 와 같은 자리).
@@ -150,10 +177,13 @@ namespace sw::editor
         void*         _pSnapshotTextureID;
         /** @brief 미리보기 이미지를 만들 때 쓴 깊이 범위입니다. 회색 0 ~ 1 에 대응합니다. */
         float2 _snapshotDepthRange;
-        /** @brief 마지막 스냅샷의 값 분포입니다. 미리보기 이미지와 같은 때(새 스냅샷 · 보기 설정 바뀜) 다시 센다. */
-        RenderTargetHistogram _histogram;
-        float4                _probedPixel;
-        int2                  _probedTexel;
+        /** @brief 마지막으로 센 값 분포입니다. 새 스냅샷 · 보기 설정 바뀜에 워커가 다시 세고, 끝날 때까지 지난 분포를 둔다. */
+        RenderTargetHistogram                                                        _histogram;
+        EditorBackgroundJob<RenderTargetHistogramInput, RenderTargetHistogramResult> _histogramJob;
+        RHITextureHandle                                                             _histogramTexture; ///< `_histogram` 을 센 스냅샷의 텍스처
+        uint32                                                                       _histogramMip;
+        float4                                                                       _probedPixel;
+        int2                                                                         _probedTexel;
         /** @brief 읽어 보는 밉입니다. 고른 타깃이 바뀌어 밉 수 밖이 되면 0 으로 돌린다. */
         uint32 _mip;
         /** @brief 처리를 기다리는 읽기 요청 번호입니다. 0 이면 없습니다. */
@@ -165,7 +195,8 @@ namespace sw::editor
         uint8 _bSnapshotImageDirty;
         uint8 _bAutoRefresh;
         uint8 _bProbedPixel;
-        uint8 _bHasHistogram; ///< `_histogram` 이 지금 스냅샷에서 센 것이다
+        uint8 _bHasHistogram;   ///< `_histogram` 에 센 값이 있다(어느 스냅샷인지는 `_histogramTexture` · `_histogramMip`)
+        uint8 _bHistogramDirty; ///< 분포를 다시 세야 한다
         uint8 _bExposureDragging;
     };
 } // namespace sw::editor

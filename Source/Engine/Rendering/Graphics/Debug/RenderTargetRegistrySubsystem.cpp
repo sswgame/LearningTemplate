@@ -139,21 +139,24 @@ namespace sw
         return format == RHIFormat::R16G16_SNORM ? 3 : RHIFormatInfo::getChannelCount( format );
     }
 
+    RenderTargetReadback::TexelReader RenderTargetReadback::makeTexelReader( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth )
+    {
+        const RHIFormat sourceFormat = bDepth ? kRHIDepthReadbackFormat : format;
+        TexelReader     reader{};
+        reader._pData         = byte.data();
+        reader._byteCount     = byte.size();
+        reader._pDecode       = isDecodableFormat( format, bDepth ) ? findTexelDecoder( sourceFormat ) : nullptr;
+        reader._width         = layout._width;
+        reader._height        = layout._height;
+        reader._rowBytes      = layout._rowBytes;
+        reader._bytesPerPixel = reader._pDecode != nullptr ? RHIFormatInfo::getBytesPerPixel( sourceFormat ) : 0;
+        return reader;
+    }
+
     bool RenderTargetReadback::readPixel( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,
                                           float4& outValue )
     {
-        const bool bTexelUnreadable = isDecodableFormat( format, bDepth ) == false || x >= layout._width || y >= layout._height;
-        if ( bTexelUnreadable )
-            return false;
-        const RHIFormat    sourceFormat  = bDepth ? kRHIDepthReadbackFormat : format;
-        const TexelDecoder pDecode       = findTexelDecoder( sourceFormat );
-        const uint32       bytesPerPixel = RHIFormatInfo::getBytesPerPixel( sourceFormat );
-        const size_t       offset        = static_cast<size_t>( y ) * layout._rowBytes + static_cast<size_t>( x ) * bytesPerPixel;
-        if ( pDecode == nullptr || offset + bytesPerPixel > byte.size() )
-            return false;
-
-        outValue = pDecode( byte.data() + offset );
-        return true;
+        return makeTexelReader( byte, layout, format, bDepth ).read( x, y, outValue );
     }
 
     void RenderTargetRegistrySubsystem::publish( vector<RenderTargetInfo> listTarget )

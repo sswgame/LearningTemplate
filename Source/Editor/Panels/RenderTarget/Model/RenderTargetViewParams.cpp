@@ -125,7 +125,8 @@ namespace sw::editor
         return MathUtil::max( high, low + span );
     }
 
-    bool RenderTargetHistogram::build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams )
+    bool RenderTargetHistogram::build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
+                                       TaskSubsystem* pTasks )
     {
         using Internal               = RenderTargetViewParamsInternal;
         *this                        = RenderTargetHistogram{};
@@ -136,10 +137,10 @@ namespace sw::editor
         const float32 exposureScale = MathUtil::pow( 2.0f, viewParams._exposure );
         const bool    bFixed        = viewParams._bFixedRange != SW_FALSE;
         // 고정 범위가 없으면 첫 훑기로 범위를 잡는다 — 칸의 폭이 값의 퍼짐에 맞아야 좁게 몰린 HDR 값도 칸이 갈린다.
-        // 화소 수에 비례하는 일이라 행으로 나눠 돈다. 작업 시스템이 없으면(테스트) 이 스레드가 차례로 돈다.
-        TaskSubsystem* const pTasks = editor::findSubsystem<TaskSubsystem>();
-        float32              low    = viewParams._rangeLow;
-        float32              high   = viewParams._rangeHigh;
+        // 화소 수에 비례하는 일이라 행으로 나눠 돈다.
+        const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( byte, layout, format, bDepth );
+        float32                                 low    = viewParams._rangeLow;
+        float32                                 high   = viewParams._rangeHigh;
         if ( bFixed == false )
         {
             const Internal::ValueRange found = TaskSubsystem::parallelReduce(
@@ -150,7 +151,7 @@ namespace sw::editor
                 {
                     float4  value{};
                     float32 counted = 0.0f;
-                    if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) && Internal::readHistogramValue( value, bDepth, viewParams, exposureScale, counted ) )
+                    if ( reader.read( x, y, value ) && Internal::readHistogramValue( value, bDepth, viewParams, exposureScale, counted ) )
                         partial.add( counted );
                 }
             },
@@ -170,8 +171,7 @@ namespace sw::editor
             {
                 float4  value{};
                 float32 counted = 0.0f;
-                if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) == false ||
-                     Internal::readHistogramValue( value, bDepth, viewParams, exposureScale, counted ) == false )
+                if ( reader.read( x, y, value ) == false || Internal::readHistogramValue( value, bDepth, viewParams, exposureScale, counted ) == false )
                 {
                     ++partial._skippedCount;
                     continue;
@@ -253,6 +253,8 @@ namespace sw::editor
         float32              high       = bFixed ? viewParams._rangeHigh : ( bLinearize ? viewParams._farPlane : 1.0f );
         const bool           bAutoRange = bFixed == false && viewParams._bAutoDepthRange != SW_FALSE;
         TaskSubsystem* const pTasks     = editor::findSubsystem<TaskSubsystem>();
+
+        const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( byte, layout, format, bDepth );
         if ( bDepth && bAutoRange )
         {
             using Internal                   = RenderTargetViewParamsInternal;
@@ -263,7 +265,7 @@ namespace sw::editor
                 for ( uint32 x = 0; x < layout._width; ++x )
                 {
                     float4 value{};
-                    if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) == false || Internal::isClearedDepth( value._x ) )
+                    if ( reader.read( x, y, value ) == false || Internal::isClearedDepth( value._x ) )
                         continue;
                     partial.add( toDepthView( value._x ) );
                 }
@@ -294,7 +296,7 @@ namespace sw::editor
                 for ( uint32 x = 0; x < layout._width; ++x )
                 {
                     float4 value{};
-                    (void)RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ); // 크기는 위에서 확인했다
+                    (void)reader.read( x, y, value ); // 크기는 위에서 확인했다
                     float4 shown = value;
                     if ( bDepth )
                     {

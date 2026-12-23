@@ -65,7 +65,37 @@ namespace sw
         [[nodiscard]] static uint32 getChannelCount( RHIFormat format, bool bDepth );
 
         /**
-         * @brief 픽셀 (@p x, @p y) 의 값을 float4 로 풉니다. 없는 채널은 0, 없는 알파는 1 입니다.
+         * @struct TexelReader
+         * @brief 이미지 하나의 풀기 함수 · 픽셀 크기를 골라 둔 것입니다. 픽셀을 훑는 곳이 루프 밖에서 한 번 만듭니다(바이트는 빌립니다).
+         */
+        struct TexelReader
+        {
+            const uint8* _pData{ nullptr };
+            size_t       _byteCount{ 0 };
+            TexelDecoder _pDecode{ nullptr }; ///< 풀 수 없는 포맷이면 nullptr
+            uint32       _width{ 0 };
+            uint32       _height{ 0 };
+            uint32       _rowBytes{ 0 };
+            uint32       _bytesPerPixel{ 0 };
+
+            /** @brief `readPixel` 과 같은 답입니다. */
+            [[nodiscard]] bool read( uint32 x, uint32 y, float4& outValue ) const
+            {
+                const bool bOutside = x >= _width || y >= _height;
+                if ( _pDecode == nullptr || bOutside )
+                    return false;
+                const size_t offset = static_cast<size_t>( y ) * _rowBytes + static_cast<size_t>( x ) * _bytesPerPixel;
+                if ( offset + _bytesPerPixel > _byteCount )
+                    return false;
+                outValue = _pDecode( _pData + offset );
+                return true;
+            }
+        };
+        /** @brief @p byte(배치 @p layout)를 읽을 `TexelReader` 입니다. @p byte 보다 오래 들지 않습니다. */
+        [[nodiscard]] static TexelReader makeTexelReader( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth );
+
+        /**
+         * @brief 픽셀 (@p x, @p y) 의 값을 float4 로 풉니다. 없는 채널은 0, 없는 알파는 1 입니다. 여러 픽셀은 `makeTexelReader` 로 읽습니다.
          * @return 포맷을 풀 수 없거나 좌표나 바이트가 범위 밖이면 false 입니다.
          */
         [[nodiscard]] static bool readPixel( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,
