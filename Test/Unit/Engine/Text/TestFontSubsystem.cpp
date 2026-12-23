@@ -66,6 +66,29 @@ SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
     SW_EXPECT_NOT_EQUAL( 0u, glyphIndex );
 }
 
+/** @brief [FontSubsystemTest] 실제 래스터라이저의 글리프 조회는 읽어 둔 값을 다시 내도 같다 — 첫 조회와 둘째 조회의 메트릭, 없는 글자와 범위 밖 글리프 */
+SW_TEST_CASE( FontSubsystemTest, RepeatedGlyphLookupsReturnTheSameValues )
+{
+    sw::FontSubsystem fontService;
+    SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
+    const sw::FontFaceChain chain      = fontService.getFaceChain( sw::FontDesc{} );
+    uint32                  glyphIndex = 0;
+    const sw::FontFaceID    face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex );
+    SW_REQUIRE_TRUE( face != sw::kInvalidFontFaceID );
+
+    const sw::IFontRasterizer& rasterizer = fontService.getRasterizer();
+    sw::GlyphMetrics           first{};
+    sw::GlyphMetrics           second{};
+    SW_REQUIRE_TRUE( rasterizer.findGlyphMetrics( face, glyphIndex, first ) );
+    SW_REQUIRE_TRUE( rasterizer.findGlyphMetrics( face, glyphIndex, second ) );
+    SW_EXPECT_TRUE( first._advance > 0.0f );
+    SW_EXPECT_NEAR( first._advance, second._advance, 0.0f );
+    SW_EXPECT_NEAR( first._size._x, second._size._x, 0.0f );
+    SW_EXPECT_NEAR( first._bearing._y, second._bearing._y, 0.0f );
+    SW_EXPECT_FALSE( rasterizer.findGlyphIndex( face, 0x10FFFFu ).has_value() );
+    SW_EXPECT_FALSE( rasterizer.findGlyphMetrics( face, 0xFFFFFFu, second ) );
+}
+
 /** @brief [FontSubsystemTest] 고른 가족에 없는 글자는 사슬의 다음 면에서 찾는다 — 한글 가족 → 라틴 기본 가족 */
 SW_TEST_CASE( FontSubsystemTest, ChainFallsBackForMissingCodepoints )
 {

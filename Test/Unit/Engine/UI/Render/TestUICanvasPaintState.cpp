@@ -4,6 +4,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Text/GlyphAtlas.h"
+#include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
@@ -12,11 +14,13 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/ImageWidget.h"
+#include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/Text/FakeFontRasterizer.h"
 
 SW_TEST_FILE_BEGIN( TestUICanvasPaintState )
 
@@ -190,6 +194,91 @@ SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
         uiSystem.shutdown();
     }
     input.shutdown();
+}
+
+/** @brief [UICanvasPaintStateTest] 글이 여럿 바뀌어 배치를 미리 나눈 칠하기는 하나씩 바꿔 직렬로 칠한 것과 같은 목록을 내고, 자르기 밖 글은 배치하지 않는다 */
+SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
+{
+    sw::test::FakeFontSubsystemFixture fixture{};
+    FontCatalogDef                     catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Body" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Body", "fonts/body.ttf" );
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
+    fixture.beginFrame();
+    TextLayoutEngine textLayout( *fixture._fontService );
+    GlyphCache&      glyphCache = fixture._fontService->getGlyphCache();
+
+    static constexpr uint32 kTextCount    = 16; // 병렬 배치 하한(8)보다 많게
+    static constexpr uint32 kVisibleCount = 12;
+    const float2            viewport{ 200.0f, 240.0f }; // 높이 20 인 글 12 개가 보인다
+
+    struct Scene
+    {
+        WidgetTree     _tree;
+        TextWidget*    _arrText[kTextCount]{};
+        UIPaintScratch _scratch;
+    };
+    const auto buildScene = []( Scene& scene )
+    {
+        unique_ptr<CanvasPanel> root = make_unique<CanvasPanel>();
+        root->setClipChildren( true );
+        for ( uint32 index = 0; index < kTextCount; ++index )
+        {
+            unique_ptr<TextWidget> text = make_unique<TextWidget>();
+            text->setText( "old" );
+            WidgetLayoutSlot slot{};
+            slot._offsetMin = float2{ 0.0f, 20.0f * static_cast<float32>( index ) };
+            slot._offsetMax = float2{ 160.0f, 20.0f * static_cast<float32>( index + 1 ) };
+            text->setLayoutSlot( slot );
+            scene._arrText[index] = text.get();
+            (void)root->addChild( std::move( text ) );
+        }
+        scene._tree.setRoot( std::move( root ) );
+    };
+    const auto makeText = []( uint32 index )
+    { return string( 1 + index % 3, static_cast<char>( 'A' + index ) ); };
+    const auto paintScene = [&textLayout, &glyphCache, &viewport]( Scene& scene, CanvasDrawList& outList )
+    {
+        UILayoutContext layout{};
+        layout._viewportSize = viewport;
+        (void)UILayoutPass::update( scene._tree, layout );
+        UIPaintContext context{};
+        context._pScratch        = &scene._scratch;
+        context._pTextLayout     = &textLayout;
+        context._pGlyphCache     = &glyphCache;
+        context._frameIndex      = glyphCache.getFrameIndex();
+        context._atlasGeneration = glyphCache.getAtlas().getGeneration();
+        outList.clear();
+        outList._targetSize = viewport;
+        CanvasPainter painter( outList, 1.0f );
+        (void)UIPaintContext::paint( scene._tree, context, painter, outList );
+    };
+
+    Scene          serial;
+    CanvasDrawList serialList{};
+    buildScene( serial );
+    paintScene( serial, serialList );
+    for ( uint32 index = 0; index < kTextCount; ++index ) // 한 번에 하나씩 — 하한 아래라 순회가 배치한다
+    {
+        serial._arrText[index]->setText( makeText( index ) );
+        paintScene( serial, serialList );
+    }
+
+    Scene          prepared;
+    CanvasDrawList preparedList{};
+    buildScene( prepared );
+    paintScene( prepared, preparedList );
+    for ( uint32 index = 0; index < kTextCount; ++index )
+    {
+        prepared._arrText[index]->setText( makeText( index ) );
+    }
+    prepared._scratch = UIPaintScratch{}; // 첫 칠하기가 만든 배치 묶음을 버려 아래 단언이 글을 바꾼 칠하기를 본다
+    paintScene( prepared, preparedList );
+
+    SW_EXPECT_TRUE( prepared._scratch._pLayoutBatch != nullptr ); // 미리 배치하는 길을 지났다
+    SW_EXPECT_FALSE( preparedList.isEmpty() );
+    SW_EXPECT_TRUE( preparedList.isSameContent( serialList ) );
+    SW_EXPECT_FALSE( prepared._arrText[kVisibleCount - 1]->getLastLayout()._listGlyph.empty() );
+    SW_EXPECT_TRUE( prepared._arrText[kTextCount - 1]->getLastLayout()._listGlyph.empty() );
 }
 
 SW_TEST_FILE_END()

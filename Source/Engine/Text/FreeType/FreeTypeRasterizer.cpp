@@ -1,6 +1,9 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"
@@ -105,7 +108,8 @@ namespace sw
     {
     public:
         FreeTypeRasterizer()
-            : _mapFace{}
+            : _faceMutex{}
+            , _mapFace{}
             , _pLibrary{ nullptr }
             , _faceIDAllocator{}
             , _spreadPx{ 0 }
@@ -165,6 +169,17 @@ namespace sw
             }
             entry._pFace      = pFace;
             entry._unitsPerEm = static_cast<float32>( pFace->units_per_EM );
+            // cmap 은 면을 열 때 표로 옮긴다. 글자마다 면을 만지지 않아 조회가 잠금 없이 여러 스레드에서 돈다.
+            FT_UInt  charGlyph = 0;
+            FT_ULong codepoint = FT_Get_First_Char( pFace, &charGlyph );
+            while ( charGlyph != 0 )
+            {
+                entry._mapGlyphIndex.emplace( static_cast<uint32>( codepoint ), static_cast<uint32>( charGlyph ) );
+                codepoint = FT_Get_Next_Char( pFace, codepoint, &charGlyph );
+            }
+            entry._glyphCount      = static_cast<uint32>( pFace->num_glyphs );
+            entry._arrMetrics      = make_unique<GlyphMetrics[]>( entry._glyphCount );
+            entry._arrMetricsReady = make_unique<atomic<uint8>[]>( entry._glyphCount );
             const FontFaceID faceID{ _faceIDAllocator.allocate() };
             _mapFace[faceID] = std::move( entry );
             return faceID;
@@ -255,18 +270,26 @@ namespace sw
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr )
                 return nullopt;
-            // FreeType 은 없는 문자에 .notdef(0) 을 돌려준다 — 그 값을 이 경계에서 "없음" 으로 바꾼다.
-            const uint32 glyphIndex = static_cast<uint32>( FT_Get_Char_Index( pEntry->_pFace, static_cast<FT_ULong>( codepoint ) ) );
-            if ( glyphIndex == kNotdefGlyphIndex )
+            const auto iter = pEntry->_mapGlyphIndex.find( codepoint ); // 표에는 .notdef(0) 가 없다 — 없는 문자는 "없음" 이다
+            if ( iter == pEntry->_mapGlyphIndex.end() )
                 return nullopt;
-            return glyphIndex;
+            return iter->second;
         }
 
         bool findGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
         {
             const FaceEntry* pEntry = findEntry( face );
-            if ( pEntry == nullptr )
+            if ( pEntry == nullptr || glyphIndex >= pEntry->_glyphCount )
                 return false;
+            // `FT_Load_Glyph` 는 값 몇 개를 얻으려고 윤곽까지 읽는다. 단순 셰이퍼가 글자마다 부르므로 글리프마다 한 번만 읽고 둔다(Slate 글리프 캐시 · TextMeshPro 글리프 표와 같다).
+            atomic<uint8>& ready = pEntry->_arrMetricsReady[glyphIndex];
+            if ( ready.load( std::memory_order_acquire ) == SW_TRUE )
+            {
+                outMetrics = pEntry->_arrMetrics[glyphIndex];
+                return true;
+            }
+            // 면은 한 번에 한 스레드만 쓴다. 출처: https://freetype.org/freetype2/docs/reference/ft2-face_creation.html#ft_face
+            ScopedLock<mutex> lock{ _faceMutex };
             // 크기 없이 폰트 단위로 읽어 em 비율로 나눈다. 래스터 크기와 무관한 배치 값이다.
             if ( FT_Load_Glyph( pEntry->_pFace, glyphIndex, FT_LOAD_NO_SCALE | FT_LOAD_NO_HINTING ) != 0 )
                 return false;
@@ -275,6 +298,11 @@ namespace sw
             outMetrics._bearing             = float2{ static_cast<float32>( metrics.horiBearingX ) * inverse, static_cast<float32>( metrics.horiBearingY ) * inverse };
             outMetrics._size                = float2{ static_cast<float32>( metrics.width ) * inverse, static_cast<float32>( metrics.height ) * inverse };
             outMetrics._advance             = static_cast<float32>( metrics.horiAdvance ) * inverse;
+            if ( ready.load( std::memory_order_relaxed ) == SW_FALSE ) // 잠금 안에서 한 번만 적는다 — 게시한 값은 다시 쓰지 않는다
+            {
+                pEntry->_arrMetrics[glyphIndex] = outMetrics;
+                ready.store( SW_TRUE, std::memory_order_release );
+            }
             return true;
         }
 
@@ -282,8 +310,9 @@ namespace sw
         {
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr || FT_HAS_KERNING( pEntry->_pFace ) == 0 )
-                return 0.0f;
-            FT_Vector delta{};
+                return 0.0f; // 플래그는 면을 연 뒤 바뀌지 않는다(대부분의 글꼴은 kern 표가 없어 여기서 끝난다)
+            ScopedLock<mutex> lock{ _faceMutex };
+            FT_Vector         delta{};
             if ( FT_Get_Kerning( pEntry->_pFace, leftGlyph, rightGlyph, FT_KERNING_UNSCALED, &delta ) != 0 )
                 return 0.0f;
             return static_cast<float32>( delta.x ) / pEntry->_unitsPerEm;
@@ -330,6 +359,11 @@ namespace sw
             FontFaceBytes _source{};           ///< FreeType 가 읽는 동안 살아 있어야 하는 파일 바이트(메모리 면)와 면 번호
             FT_Face       _pFace{ nullptr };   ///< 면 핸들입니다.
             float32       _unitsPerEm{ 1.0f }; ///< 폰트 단위에서 em 비율로 바꾸는 값입니다.
+            uint32        _glyphCount{ 0 };    ///< 아래 두 배열의 길이(면의 글리프 수)
+            // 코드 포인트 → 글리프 번호(.notdef 제외). `loadFace` 가 채우고 그 뒤에는 읽기만 한다.
+            unordered_map<uint32, uint32> _mapGlyphIndex{};
+            unique_ptr<GlyphMetrics[]>    _arrMetrics{};      ///< 읽어 둔 글리프 메트릭(번호 = 글리프 번호)
+            unique_ptr<atomic<uint8>[]>   _arrMetricsReady{}; ///< 위 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
         };
 
         const FaceEntry* findEntry( FontFaceID face ) const
@@ -382,6 +416,7 @@ namespace sw
         }
 
     private:
+        mutable mutex                        _faceMutex; ///< const 조회가 면(`FT_Face`)을 만질 때 잡는 잎 잠금
         unordered_map<FontFaceID, FaceEntry> _mapFace;
         FT_Library                           _pLibrary;
         IDAllocator<uint32>                  _faceIDAllocator;
