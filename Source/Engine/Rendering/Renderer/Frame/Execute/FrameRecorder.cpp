@@ -80,7 +80,6 @@
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

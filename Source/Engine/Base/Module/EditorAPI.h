@@ -8,14 +8,11 @@
 #include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Base/Module/ModuleABIMacros.h"
-#include "Engine/Base/Module/ModuleHandles.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
-    // 핸들은 ABI/ModuleHandles.h 가 모아 들고 있다. EditorHandle 포함.
-
     struct PreviewSceneView;
     struct ViewportTarget;
     struct NativeWindowEvent;

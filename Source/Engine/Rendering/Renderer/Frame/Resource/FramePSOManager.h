@@ -26,7 +26,6 @@ namespace sw
     struct ShaderCompileDesc;
 
     class GPUScene;
-    struct GPUMeshBatchPSO;
     struct RenderFrameSettings;
     class IRHIDevice;
     class Material;

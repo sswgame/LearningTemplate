@@ -4,7 +4,7 @@
  * @details 요청과 응답은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          응답 본문(`TradeReply`)은 결과와 스냅샷이고, 정산이면 요청한 계정의 이동 뒤 잔액(`LedgerBalance` 의 자산 id 와 양)이 함께 온다. 게임이 이 잔액을 지갑과 인벤토리 미러에 넣는다.
  *          알림 본문(`TradeNotification`)도 스냅샷이며 정산이면 그 계정의 잔액이 함께 온다. 기능 플래그 `feature.trade_enabled` 가 꺼져 있으면 모든 요청이 `kFeatureDisabled` 로 끝난다.
- *          저장소 레코드는 `TradeSessionRecord.h` 에 있다.
+ *          저장소 레코드(`TradeSessionRecord`)는 `TradeStoreLogic.cpp` 에 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

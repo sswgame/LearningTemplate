@@ -9,8 +9,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
-#include "Engine/Rendering/Graphics/RHI/RHIScissorRect.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/RHIViewport.h"
 

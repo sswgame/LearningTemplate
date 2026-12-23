@@ -9,7 +9,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Host/Server/ServerArguments.h"
 #include "Host/Server/ServerEntry.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"

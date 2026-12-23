@@ -11,12 +11,9 @@
 #include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Base/Module/ModuleABIMacros.h"
-#include "Engine/Base/Module/ModuleHandles.h"
 
 namespace sw
 {
-    // 핸들은 ABI/ModuleHandles.h 가 모아 들고 있다. GameHandle 포함.
-
     class ISubsystemLocator;
 
     /**

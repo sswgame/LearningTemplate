@@ -19,7 +19,6 @@
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/IMaterialPSODelay.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 namespace sw

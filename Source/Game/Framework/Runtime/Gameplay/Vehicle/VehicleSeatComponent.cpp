@@ -12,6 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
@@ -23,7 +24,26 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/DismountOnDeathComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatSystem.h"
+
+namespace sw
+{
+    /**
+     * @class VehicleSeatSystem
+     * @brief 매니저 하나에 하나씩 붙는 좌석 탑승 반응(탑승자 기울임 · 카메라 킥 · 소리 파라미터)의 프레임 일입니다(`VehicleSeatComponent::applyPendingRide`).
+     * @details 탑승자 오브젝트는 다른 워커에서 틱할 수 있어 틱은 자기 칸(가속도 · 기울임 · 걸 값)만 쓰고 깃발을 세우며, 이 시스템이 다음 프레임 `ApplyPrePhysics` 의
+     *          틱 뒤 큐 맨 앞에서 등록 순서로 건다(`CharacterWetnessSystem` 과 같은 모양).
+     *
+     *          - 자리: 좌석은 `PostPhysics` 에서 잰다. 다음 프레임 `ApplyPrePhysics` 맨 앞은 그 프레임 카메라 계산(`ApplyPostPhysics`)보다 앞이라 킥이 그 계산에 들고,
+     *            붙인 순서에 기대지 않는다. 기울임은 한 프레임 늦게 든다(다음 프레임 탑승자 틱이 읽는다) — 경합을 없애는 값이다.
+     *          - 왜 씬 서브시스템이 아닌가: 씬 서브시스템 표(`SW_SCENE_SUBSYSTEM`)는 Engine 이미지 안에서만 채운다. 첫 좌석의 `onRegister` 가 붙이고 마지막의 `onUnregister` 가 뗀다.
+     */
+    class VehicleSeatSystem final : public ComponentFrameSystem<VehicleSeatSystem, VehicleSeatComponent, &VehicleSeatComponent::applyPendingRide>
+    {
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "VehicleSeatSystem";
+    };
+} // namespace sw
 
 namespace sw
 {

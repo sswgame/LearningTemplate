@@ -8,8 +8,8 @@
 #include "Core/Container/EnumArray.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
-#include "Engine/Rendering/Graphics/RHI/RHIScissorRect.h"
 #include "Engine/Rendering/Graphics/RHI/RHIViewport.h"
 
 #if defined( SW_PLATFORM_WINDOWS )

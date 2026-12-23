@@ -28,13 +28,30 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
+
+namespace sw
+{
+    /**
+     * @class CharacterBodyDynamicsSystem
+     * @brief 매니저 하나에 하나씩 붙는 몸 동작(굽 · 지글 · 동공 · 체액)의 프레임 일입니다(`CharacterBodyDynamicsComponent::update`).
+     * @details 눈 밝기 광선 · 표면 쓰기 · 남의 컴포넌트 쓰기는 게임 스레드 일이라 컴포넌트는 틱에서 게임 초만 쌓고, 이 시스템이 `ApplyPrePhysics` 의 틱 뒤 큐
+     *          (몸 동작의 틱 그룹 `DuringPhysics` 가 미루던 자리)에서 등록 순서로 한 번에 돈다. 외형(`CharacterAppearanceComponent`)의 틱 뒤 일보다 앞이지만,
+     *          몸 동작이 쓰는 표면 상태는 외형의 다음 틱이 머티리얼로 올리므로 결과는 같다.
+     */
+    class CharacterBodyDynamicsSystem final : public ComponentFrameSystem<CharacterBodyDynamicsSystem, CharacterBodyDynamicsComponent, &CharacterBodyDynamicsComponent::update>
+    {
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "CharacterBodyDynamicsSystem";
+    };
+} // namespace sw
 
 namespace sw
 {

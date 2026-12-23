@@ -56,6 +56,12 @@ namespace sw
     using RHILogicalRect = RHISurfaceRect<RHISurfaceSpace::Logical>;
     /** @brief 대상 이미지 방향의 사각형입니다(텍스처 대상 · 스왑체인 이미지). */
     using RHIPhysicalRect = RHISurfaceRect<RHISurfaceSpace::Physical>;
+    /**
+     * @brief 가위(scissor) 사각형입니다. 이 밖의 픽셀은 래스터라이저가 버린다. 단위는 대상 이미지 픽셀이고 원점은 왼쪽 위다(`RHIViewport` 와 같은 규약).
+     * @details `IRHICommandList::setScissorRect` 로 설정한다. 실제 이미지 방향이라 논리 사각형(`RHILogicalRect`)은 `mapLogicalRect` 를 거쳐야 넘길 수 있다.
+     *          Slate, Dear ImGui, Godot 도 사각 클리핑을 가위로 처리한다. 둥글거나 회전한 클리핑은 셰이더가 맡는다.
+     */
+    using RHIScissorRect = RHIPhysicalRect;
 
     /**
      * @brief 표면의 창 시스템입니다. 같은 리눅스에서도 X11 과 Wayland 는 핸들의 뜻이 다르다(WSI 확장 · GL 문맥을 고르는 기준).

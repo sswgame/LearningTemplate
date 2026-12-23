@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -21,7 +22,6 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickPlateSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -29,6 +29,22 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
+
+namespace sw
+{
+    /**
+     * @class GimmickPlateSystem
+     * @brief 매니저 하나에 하나씩 붙는 압력판 무게 사본의 프레임 일입니다(`GimmickComponent::applyPlateWeights`).
+     * @details 사본은 겹친 오브젝트(같은 그룹에서 틱할 수 있는 남)의 컴포넌트를 읽으므로 틱 밖 게임 스레드에서 받는다. 시스템이 프레임마다 일 하나를 `ApplyPrePhysics` 의
+     *          틱 뒤 큐에 넣는다. 기믹의 틱 그룹이 `PrePhysics` 라 다음 틱의 스텝이 읽는 사본이다.
+     */
+    class GimmickPlateSystem final : public ComponentFrameSystem<GimmickPlateSystem, GimmickComponent, &GimmickComponent::applyPlateWeights>
+    {
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "GimmickPlateSystem";
+    };
+} // namespace sw
 
 namespace sw
 {

@@ -28,7 +28,6 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMaterialRegistry.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/System/Config/EngineConfig.h"
 
