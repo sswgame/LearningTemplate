@@ -1,7 +1,7 @@
 """
 Scripts/lint/lint.py
 
-린트 입구 하나 — 규칙은 `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
+린트 입구 하나 — 규칙은 `Scripts/lint/rules/<규칙>/<규칙>.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
 
   py -3 -m Scripts lint                 # 커밋 훅: 모든 규칙이 스테이지된 파일만 본다(LintScope) + 포맷
   py -3 -m Scripts lint --all           # 묶음 검증: 모든 규칙이 저장소 전체를 본다 + 포맷(preflight.sh 첫 단계)
@@ -35,6 +35,7 @@ from lint.index_cache import CACHE_FOLDER, get_cache_root
 from lint.lint_rule import LintRule, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
 from lint.lint_scope import LintScope, clear_read_cache, list_staged_with_unstaged_changes, make_file_scope, make_staged_scope, make_whole_scope
 from lint.module_imports import list_imported_module_files
+from lint.rule_tables import RULE_FOLDER
 from common.project_constants import DIR_DERIVED_DATA, DIR_LOCAL_STATE
 
 #: 입력 세기에서 뺄 폴더 머리 — 규칙의 표, 프로젝트 루트의 쓰는 폴더 둘(캐시 · 상태), git 자신.
@@ -88,10 +89,11 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
 
     사실 캐시 파일(메인 작업 폴더의 `build/DerivedData/Lint/<저장소>/<판>/`)도 센다: 저장소마다 manifest 하나와 조각 하나까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
-    세지 않는 것: 규칙의 표(`Config/Rules/`, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/DerivedData/` · `build/LocalState/`, `.git/`.
+    세지 않는 것: 규칙의 표(`Config/Rules/` · 규칙 폴더, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/DerivedData/` · `build/LocalState/`, `.git/`.
     """
     map_rule = find_rules(project_root)
     set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
+    set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith(RULE_FOLDER)}   # 규칙 폴더의 표도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
     cache_root = get_cache_root(project_root).resolve()   # 워크트리에서는 저장소 밖(메인 작업 폴더)이다
     list_probe = list_probe_files(project_root)

@@ -1,7 +1,7 @@
 """
 Scripts/lint/lint_rule.py
 
-린트 규칙의 기반 — 규칙 하나 = `LintRule` 하위 클래스 하나 = 파일 하나(+ 표 하나). 파일을 더하면 규칙이 생기고 지우면 사라진다(clang-tidy 의 check 등록과 같은 자리).
+린트 규칙의 기반 — 규칙 하나 = `LintRule` 하위 클래스 하나 = `rules/<규칙>/` 폴더 하나(+ 표). 폴더를 더하면 규칙이 생기고 지우면 사라진다(clang-tidy 의 check 등록과 같은 자리).
 
 린트는 형식 · 빌드로 막지 못하는 틈에만 둔다(CLAUDE.md 원칙 1). 규칙을 더하기 전에 형식 · API · 빌드 경계(`Config/Rules/Layers/*.toml` 의 층
 `#error` 가드)로 막을 수 없는지 먼저 본다 — `why_not_type` 을 한 줄로 채우지 못하면 린트가 아니다.
@@ -33,9 +33,9 @@ from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_wh
 from lint.module_imports import get_module_file, list_imported_module_files
 from common.parallel import flat_map_in_processes
 from lint.index_cache import ResultStore, get_working_tree_key
-from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
+from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
-RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙(`LintRule` 하위 클래스)만 둔다. 도우미 · 명령은 lint/ 에 남는다
+RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙마다 폴더(규칙 · 그 규칙만 쓰는 도우미 · 표). 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
 GROUPS = ("경계", "모양", "이름", "셰이더", "참조", "래칫")   # `--list` 와 도는 차례
 
 
@@ -107,7 +107,7 @@ class LintRule(abc.ABC):
     group: str          # `GROUPS` 의 하나
     blocks: str         # 무엇을 막는가
     why_not_type: str   # 왜 형식 · 빌드로 막지 못하는가
-    tables: Sequence[str] = ()   # 규칙의 표 종류 — `""` 사람이 까닭을 적는 표(`Config/Rules/Lint/<id 의 PascalCase>.json`), `Baseline` 기계가 다시 쓰는 기준선, `BannedNames` 이름 이력
+    tables: Sequence[str] = ()   # 규칙의 표 종류 — `""` 사람이 까닭을 적는 표(`<id 의 PascalCase>.json`, 자리는 `get_table_path`), `Baseline` 기계가 다시 쓰는 기준선, `BannedNames` 이름 이력
     exceptions: str = ""         # `tables` 밖의 예외 파일(층 표의 칸 등)
     inputs: Sequence[str] = ()   # 그 밖에 읽는 표(파일 · 폴더) — 바뀌면 바뀌지 않은 파일의 판정도 바뀐다
     # 파일 고르기 선언 — 기본 `selects` 가 읽는다. 경로 글만으로 못 정하는 규칙만 `selects` 를 덮어쓴다(확장자 튜플은 `common.project_constants`).
@@ -307,18 +307,20 @@ def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
             list_bad.append(f"{module_name}({len(list_class)} 개)")
         list_rule_class += list_class
     if list_bad:
-        sys.exit(f"[lint] 규칙 모듈은 LintRule 하위 클래스를 하나 둔다(도우미는 lint/ 에 둔다): {', '.join(list_bad)}")
+        sys.exit(f"[lint] 규칙 모듈은 LintRule 하위 클래스를 하나 둔다(도우미는 다른 파일에 둔다): {', '.join(list_bad)}")
     return list_rule_class
 
 
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
-    """id → 규칙. `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스를 모은다(차례는 갈래 · id). id 가 겹치거나 갈래가 표에 없으면 멈춘다."""
-    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
+    """id → 규칙. `Scripts/lint/rules/<폴더>/<폴더>.py` 의 `LintRule` 하위 클래스를 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 폴더 이름과 다르면 멈춘다."""
+    list_folder = sorted(path.stem for path in RULES_FOLDER.glob("*/*.py") if path.stem == path.parent.name)
+    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{name}.{name}" for name in list_folder])]
     list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS]
-    list_bad += [rule_id for rule_id, count in collections.Counter(rule.id for rule in list_rule).items() if count > 1]
+    # 표 경로는 id 로 짓는다(`get_table_path`) — id 가 폴더와 다르면 남의 폴더를 읽는다. 폴더 이름이 겹치지 않으니 id 도 겹치지 않는다.
+    list_bad += [rule.id for rule in list_rule if type(rule).__module__.rsplit(".", 1)[1] != rule.id.replace("-", "_")]
     if list_bad:
-        sys.exit(f"[lint] 규칙 {', '.join(list_bad)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 겹친다")
+        sys.exit(f"[lint] 규칙 {', '.join(list_bad)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 폴더 이름과 다르다")
     return {rule.id: rule for rule in sorted(list_rule, key=lambda rule: (GROUPS.index(rule.group), rule.id))}
 
 
@@ -384,18 +386,19 @@ def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[
 
 
 def find_orphan_tables(root: Path) -> list[str]:
-    """`Config/Rules/Lint/` 의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
+    """`Config/Rules/Lint/` · 규칙 폴더의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
     map_owner: dict[str, list[str]] = collections.defaultdict(list)
     for rule in find_rules(root).values():
         for table in rule.list_tables():
             map_owner[table].append(rule.id)
     list_problem: list[str] = []
-    for path in sorted((root / TABLE_FOLDER).glob("*.json")):
+    for path in sorted([*(root / TABLE_FOLDER).glob("*.json"), *(root / RULE_FOLDER).glob("*/*.json")]):
         relative = path.relative_to(root).as_posix()
         owners = map_owner.get(relative, [])
         if len(owners) != 1:
             list_problem.append(f"{relative}: 이 표를 읽는 규칙이 {len(owners)} 개다({', '.join(owners) or '없음'}) — 규칙의 tables 로 하나에 붙이거나 지운다")
-    list_problem += [f"{table}: 규칙 {', '.join(owners)} 의 표가 없다" for table, owners in sorted(map_owner.items()) if table.startswith(TABLE_FOLDER) and not (root / table).is_file()]
+    list_problem += [f"{table}: 규칙 {', '.join(owners)} 의 표가 없다"
+                     for table, owners in sorted(map_owner.items()) if table.startswith((TABLE_FOLDER, RULE_FOLDER)) and not (root / table).is_file()]
     return list_problem
 
 

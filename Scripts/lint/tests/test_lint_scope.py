@@ -20,7 +20,7 @@ from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from lint.lint_rule import LintRule  # noqa: E402
 from lint.lint_scope import clear_read_cache, list_repo_files, list_staged_with_unstaged_changes, make_staged_scope, read_checkout_changes  # noqa: E402
-from lint.rules.naming_words import NamingWordsRule  # noqa: E402
+from lint.rules.naming_words.naming_words import NamingWordsRule  # noqa: E402
 
 
 class StagedWithUnstagedChangesTest(unittest.TestCase):
@@ -108,7 +108,7 @@ class TableReachTest(unittest.TestCase):
                     cached.cache_clear()
                 clear_read_cache()
 
-            baseline = "Config/Rules/Lint/ProbeRuleBaseline.json"
+            baseline = "Scripts/lint/rules/probe_rule/ProbeRuleBaseline.json"
             banned = "Config/Rules/Lint/NamingWordsBannedNames.json"
             git("init", "-q", "-b", "main")
             write(baseline, {"_comment": "t", "_files": {"a.h": {"k": 1}, "b.h": {"k": 1}, "gone.h": {"k": 1}}})

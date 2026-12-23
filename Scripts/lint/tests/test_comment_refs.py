@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from lint.rules.comment_refs import extract_facts, find_missing, fold_tokens  # noqa: E402
+from lint.rules.comment_refs.comment_refs import extract_facts, find_missing, fold_tokens  # noqa: E402
 
 CODE = "class Widget { void draw(); int _count; }; enum class Mode { Fast };\nconstexpr int kLimit = 1;\n"
 LIST_REPO = ["Source/Engine/Data/Widget.h", "Content_Dev/automation/testbed/a.scenario.xml", "Scripts/tool.py"]

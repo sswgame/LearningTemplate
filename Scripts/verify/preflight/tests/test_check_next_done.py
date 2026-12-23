@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.script_command import CommandError, ScriptContext  # noqa: E402
 from verify.preflight.check_next_done import NextDoneCommand, find_remaining, remove_lines  # noqa: E402
-from lint.commit_message import find_problems  # noqa: E402
+from commit_msg.commit_message import find_problems  # noqa: E402
 
 BASE = """# 할 일
 렌더러 규격 설명 글은 목록이 아니다

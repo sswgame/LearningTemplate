@@ -426,8 +426,8 @@ class ToolPolicyTest(unittest.TestCase):
             "no-hand-edit-generated": [("Edit", {"file_path": "D:/P/Content/game/testbed/materials/matgraph/layered_stone.gen.material"}),
                                        ("Write", {"file_path": "D:/P/Content/shaders/matgraph/x_1a2b.hlsl"})],
             "no-hand-edit-generated-json": [("Edit", {"file_path": marked_json})],
-            "no-hand-edit-lint-baseline": [("Edit", {"file_path": "D:/P/Config/Rules/Lint/MagicLiteralsBaseline.json"}),
-                                           ("Write", {"file_path": "D:/P/Config/Rules/Lint/NamingWordsBaseline.json"})],
+            "no-hand-edit-lint-baseline": [("Edit", {"file_path": "D:/P/Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json"}),
+                                           ("Write", {"file_path": "D:/P/Scripts/lint/rules/naming_words/NamingWordsBaseline.json"})],
             "no-banned-header-name": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveReloadWatch.h"})],
             "no-per-folder-constants-header": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"})],
         }

@@ -19,7 +19,7 @@ from pathlib import Path
 from common.cpp_text import CPP_TOKEN, get_line_of, strip_code
 from common.exit_code import ExitCode
 from common.script_command import Command, ScriptContext
-from lint.code_patterns.hand_written_patterns import ERROR_TEXT_PATTERN
+from lint.rules.code_patterns.hand_written_patterns import ERROR_TEXT_PATTERN
 
 #: 받는 식(이름 · 멤버 · 부르기 · 첨자 사슬)과 `.message(), <같은 식>.detail()`. 두 받는 식은 글자까지 같아야 한다.
 RECEIVER = r"[A-Za-z_]\w*(?:\s*(?:\.|->|::)\s*[A-Za-z_]\w*|\s*\(\s*\)|\s*\[[^\[\]\n]*\])*"

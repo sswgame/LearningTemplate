@@ -5,7 +5,7 @@ Scripts/refactor/naming_census.py
 
 `Source` 의 모든 선언 이름(형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수 · 매크로)과 파일 · 폴더 이름을 낱말로 쪼개 낱말마다
 종류별 이름 수 · 대표 이름 · 대표 파일을 낸다 — 이름 점검을 눈에 띈 것이 아니라 전수로 하려고 쓴다(`walk` · `aim` 이 멤버 · 파일 이름 가운데로 새어 들었다).
-쪼개기와 선언 모으기는 `lint/rules/naming_words.py` 와 같은 함수다(린트의 `_words` 판정과 같은 낱말을 센다).
+쪼개기와 선언 모으기는 `lint/rules/naming_words/naming_words.py` 와 같은 함수다(린트의 `_words` 판정과 같은 낱말을 센다).
 
 `py -3 -m Scripts naming-census --out <폴더> [--only-unknown]`
 - `words.tsv`  : 낱말 · 표 분류(a 업계 · b 게임 · scoped 경로 한정 · c 표에 없음) · 이름 수 · 종류별 수 · 바깥 이름 수 · 대표 이름 · 대표 파일

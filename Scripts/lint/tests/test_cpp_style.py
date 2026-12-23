@@ -18,11 +18,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cpp_text import strip_code  # noqa: E402
 from common.git import run_git  # noqa: E402
-from lint.rules import cpp_style  # noqa: E402
-from lint.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
-from lint.rules.cpp_style import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
+from lint.rules.cpp_style import cpp_style  # noqa: E402
+from lint.rules.cpp_style.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
+from lint.rules.cpp_style.cpp_style import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
                                   find_loop_brace_problems, find_range_check_problems, find_statement_end)
-from lint.rules.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
+from lint.rules.cpp_style.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
                                   find_pending_property_ctor_problems, find_property_ctor_problems, inspect_property_ctor_constants, PROPERTY_CTOR_PENDING)
 
 HEADER = """REFLECT( Category = "Test" )

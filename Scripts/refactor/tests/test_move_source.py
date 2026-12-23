@@ -137,16 +137,16 @@ class TableRuleTest(unittest.TestCase):
         """`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키의 한 마디 이름은 표 규칙이, 여러 마디 값(`OldTop/Runtime`)은 경로 규칙이 바꾼다."""
         root = self.make_root({
             "Scripts/common/layer_table.py": 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "OldTop", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n',
-            "Scripts/lint/rules/layers.py": 'NAME_GUARDS = {"OldTop": "oldtop", "Core": "core"}\n'})
+            "Scripts/lint/rules/layers/layers.py": 'NAME_GUARDS = {"OldTop": "oldtop", "Core": "core"}\n'})
         list_move = to_source_moves([("Source/OldTop", "Source/New/Top")], "")
         assert rewrite_python_folder_tables(root, list_move) == []
         table = (root / "Scripts/common/layer_table.py").read_text(encoding="utf-8")
         assert table == 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "New/Top", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n', table
         pattern, replacement = make_path_rule({}, [("Source/OldTop/", "Source/New/Top/")], root_base=True)
         assert '"Kit": "New/Top/Runtime"' in pattern.sub(replacement, table)
-        guards = (root / "Scripts/lint/rules/layers.py").read_text(encoding="utf-8")
+        guards = (root / "Scripts/lint/rules/layers/layers.py").read_text(encoding="utf-8")
         assert guards == 'NAME_GUARDS = {"New/Top": "oldtop", "Core": "core"}\n', guards
-        (root / "Scripts/lint/rules/layers.py").write_text("GUARDS = {}\n", encoding="utf-8")
+        (root / "Scripts/lint/rules/layers/layers.py").write_text("GUARDS = {}\n", encoding="utf-8")
         with self.assertRaises(ValueError):   # 변수 이름이 바뀌면 조용히 건너뛰지 않는다
             rewrite_python_folder_tables(root, list_move)
 

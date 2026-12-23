@@ -2,7 +2,7 @@
 
 문서도 코드와 같이 바꾼다 — 문서를 건너뛰면 개명마다 규칙 문서(`docs/agents/`)의 이름 · 경로가 낡는다.
 옛 이름을 일부러 적은 줄("쓰지 않는 것" 예, 이력)만 그 줄에 표지 `keep-old-name` 를 적어 남긴다(Markdown 은 `<!-- keep-old-name -->`).
-린트 예외 표(`Config/Rules/Lint/*.json`)도 지금 이름을 가리키니 함께 고친다 — 옛 이름을 일부러 적는 두 곳만 지킨다(`rewrite_rename_target`).
+린트 예외 표(`Config/Rules/Lint/` · `Scripts/lint/rules/<규칙>/` 의 JSON)도 지금 이름을 가리키니 함께 고친다 — 옛 이름을 일부러 적는 두 곳만 지킨다(`rewrite_rename_target`).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from typing import Callable
 from common.git import list_tracked_files
 from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from lint.rule_tables import get_table_path
-from lint.rules.naming_words import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
+from lint.rules.naming_words.naming_words import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
 
 KEEP_OLD_NAME_MARKER = "keep-old-name"
 BANNED_NAMES_PATH = get_table_path("naming-words", "BannedNames")     # 이름 이력 — `_bannedNames` 의 키가 옛 이름이다

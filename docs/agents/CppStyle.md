@@ -1,6 +1,6 @@
 # CppStyle
 
-C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(번호별 정본은 `Scripts/lint/rules/cpp_style.py`). 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
+C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(번호별 정본은 `Scripts/lint/rules/cpp_style/cpp_style.py`). 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
 
 ## 설계
 
@@ -74,7 +74,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
   - 단계 수가 판인 형식(`FormatDesc` 단계 배열, 세이브의 `REFLECT( Version )`)은 단계가 없으니 배포 전 0 이다. 0 이 아닌 값은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만(사용자 결정 2026-12-03).
   - 숫자로 올리는 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDef::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다. 언리얼도 DDC 키 판은 개발 중에 올린다.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
-- **래칫**(`Config/Rules/Lint/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
+- **래칫**(`Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
 - 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 시간은 `GameSeconds` · `RealSeconds` · `StepSeconds`(`Core/Time/TimeSeconds.h`). 리플렉션 `Duration` 칸(값 · 컨테이너 원소)은 `PROPERTY( Units = ns | us | ms | s | min | h )` 로 데이터 · 인스펙터의 수가 무슨 단위인지 적는다(없으면 파서 오류, 언리얼 `ForceUnits`). 칸 이름 · 데이터 키에는 단위 낱말(`Seconds` · `Ms` …)을 붙이지 않는다(파서 오류 `ERRORPROPERTYDurationNameUnit`). 같은 클래스의 다른 칸과 겹치면 뜻으로 가른다(`_holdTime` · `_attackCooldownDuration`).
 

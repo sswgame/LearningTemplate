@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common import script_command as command  # noqa: E402
 from common.fixture_files import write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
-from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
+from lint.rules.naming_words.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
 from refactor.rename_scan import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
@@ -105,7 +105,7 @@ class RenameRuleTest(unittest.TestCase):
         table = dump_naming_table({"_comment": "OldName", "_bannedNames": {"OldName": "OldName — x"}})
         assert json.loads(rewrite_rename_target(BANNED_NAMES_PATH, table, rename)) == {"_comment": "OldName", "_bannedNames": {"OldName": "NewName — x", "~": BANNED_NAMES_END_TEXT}}
         assert rewrite_rename_target("Config/Rules/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
-        assert rewrite_rename_target("Config/Rules/Lint/CodePatterns.json", "OldName", rename) == "NewName"
+        assert rewrite_rename_target("Scripts/lint/rules/code_patterns/CodePatterns.json", "OldName", rename) == "NewName"
 
     def test_serialized_names_follow(self) -> None:
         """실제 사례(e15f47d876): 사진 단계의 `_b` 멤버로 옮긴 개명이 시나리오 13 개의 옛 속성 이름을 남겼다(그 멤버는 뒤에 `stability` 글 칸이 되었다)."""

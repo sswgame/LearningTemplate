@@ -155,7 +155,7 @@ class RepositoryTableTest(unittest.TestCase):
 
     def test_table_matches_engine_buckets_and_result_caches(self) -> None:
         from common.compile_database import INCLUDE_INDEX_CACHE_DIR
-        from lint.tidy import CACHE_DIR as TIDY_CACHE_DIR
+        from verify.tidy.tidy import CACHE_DIR as TIDY_CACHE_DIR
         from verify.preflight.shader_syntax_check import CACHE_DIR as SHADER_SYNTAX_CACHE_DIR
 
         section = require_table(REPOSITORY_ROOT / DEV_CONFIG_PATH)["_cacheEviction"]

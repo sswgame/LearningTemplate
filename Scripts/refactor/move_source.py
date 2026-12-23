@@ -236,7 +236,7 @@ def list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str, 
     """층 표마다 (경로, 절 → (경로가 있는 자리 `key`·`value`, 기준 폴더)). 기준 폴더는 표를 읽는 코드의 값을 가져온다.
     기준이 `Source/` 인 경로 가운데 `/` 가 있는 것은 저장소 전체를 고치는 경로 규칙(`make_path_rule`)이 이미 바꾼다. 그 규칙이 일부러 건너뛰는 한 마디 폴더 이름(`App`)만 여기 적는다."""
     from common.layer_table import GRID_FILE, MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, get_layer_table_path
-    from lint.rules.layers import TARGET_LAYERS_FILE
+    from lint.rules.layers.layers import TARGET_LAYERS_FILE
 
     list_spec = [(get_layer_table_path(module, root), {section: ("key", MODULE_ROOT_FOLDER[module]) for section in list_section})
                  for module, list_section in MODULE_RELATIVE_SECTIONS.items()]
@@ -303,7 +303,7 @@ def rewrite_layer_tables(root: Path, list_move: list[tuple[str, str | None]], ma
 
 
 #: 한 마디 폴더 이름(`"Engine"`)을 `Source/` 기준 폴더로 적는 파이썬 표: (파일, 변수, 경로가 있는 자리). 경로 규칙은 한 마디 이름을 건너뛰므로 여기서 바꾼다.
-PYTHON_FOLDER_TABLES = (("Scripts/common/layer_table.py", "MODULE_ROOT_FOLDER", "value"), ("Scripts/lint/rules/layers.py", "NAME_GUARDS", "key"))
+PYTHON_FOLDER_TABLES = (("Scripts/common/layer_table.py", "MODULE_ROOT_FOLDER", "value"), ("Scripts/lint/rules/layers/layers.py", "NAME_GUARDS", "key"))
 PYTHON_TABLE_STRING = {"key": re.compile(r'()"([^"]*)"(?=\s*:)'), "value": re.compile(r'(:\s*)"([^"]*)"')}
 
 

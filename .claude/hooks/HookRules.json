@@ -553,7 +553,7 @@
         "Edit",
         "Write"
       ],
-      "path": "/Config/Rules/Lint/\\w+Baseline\\.json$",
+      "path": "/(Config/Rules/Lint|Scripts/lint/rules/\\w+)/\\w+Baseline\\.json$",
       "requiresAny": [
         "never"
       ],
