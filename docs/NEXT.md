@@ -8,7 +8,7 @@
 - clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
 - 텍스처 임포트 결정성: 빈 DDC 로 전체 임포트하면 ORM · ARM 텍스처 7개(`barrel_03_arm_2k` · `metal_jerrycan_arm_2k` · `power_box_01_arm_2k` · `propane_tank_arm_2k` · `t_superhero_male_roughness` · `t_trim_props_orm` · `t_enemies_large_orm`)가 커밋본과 달라진다. 같은 원본을 두 번 임포트해 인코더가 비결정적인지 본다(전체 1428 s 중 텍스처 160개가 1417 s).
 - 린트 · 검사의 실행 단계가 폴더로 보이게 옮긴다(사용자 지시 2026-12-23): Scripts 아래를 lint(커밋 훅 · 묶음 `--all`, 규칙마다 폴더) · commit_msg · build_checks(빌드 중 CMake 가 부르는 것) · verify(묶음 끝: preflight · tidy)로 가른다. 린트만 읽는 표(예외 · 기준선)는 `Config/Rules/Lint` 에서 그 규칙 폴더로 옮기고, 린트 밖에서도 읽는 표(`ContentFolders` · `NamingWords` · 층 표)만 `Config` 에 남긴다. `FolderLayout.md` 의 Config 줄을 함께 고친다.
-- 구성(`Configuring done`)을 5 초 이내로 줄인다(사용자 지시 2026-12-23). 지금 11.2 s(시작 21.8 s). 남은 큰 몫: 리플렉션 입력 훑기 3.4 s(파일마다 시각 · 크기) · 소스 목록 거르기 2.1 s · 유니티 묶음 · 빌드 소스 검사 · 파이썬 3 번. `Generating done` 4 s 는 따로 본다.
+- 구성(`Configuring done`)을 5 초 이내로 줄인다(사용자 지시 2026-12-23). 지금 6.0~6.7 s(시작 21.8 s). 남은 몫: 파이썬 3 번 약 1.3 s · 소스 트리 조회 · 유니티 묶음 · 빌드 소스 검사 · 줄 판정 호출(각 0.2~0.4 s). `Generating done` 4 s 는 따로 본다.
 - 금지 이름 표(`_bannedNames` 9190 줄)를 줄인다(사용자 질문 2026-12-23). 개명 이력 줄은 옛 바탕 갈래를 합칠 때(`rename-symbol --reapply`)만 쓰므로, 병합 안 된 갈래가 없어지는 묶음 끝에 비운다(기록은 git). 다시 만들면 안 되는 모양은 낱말 · 구 규칙으로 올리고, 규칙으로 못 쓰는 것만 손으로 남긴다. `CLAUDE.md` · `NamingCpp.md` · `preflight` 의 해당 문장을 함께 고친다.
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
