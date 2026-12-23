@@ -37,4 +37,44 @@ SW_TEST_CASE( TextureStreamingDemandTest, SliceCountFinishesRoundInFourFramesUpT
     SW_EXPECT_EQUAL( kCap, TextureStreamingDemand::computeSliceCount( kCap + 1, true ) );
 }
 
+/**
+ * @brief [TextureStreamingDemandTest] 나눠 재는 바퀴에서 올라가는 요구는 잰 프레임에 알리고, 내려가는 요구는 바퀴 끝에 반영한다
+ * @details 칸 8 개, 프레임당 2 칸. 0번 칸을 잰 직후 보이게 되면 네 번째 몫에서 알려야 한다. 변이: 바퀴 끝에만 알리면 일곱 번째다.
+ */
+SW_TEST_CASE( TextureStreamingDemandTest, RoundPublishesRaisedDemandWhenMeasuredAndLoweredDemandAtRoundEnd )
+{
+    TextureStreamingRound round;
+    bool                  bVisible = false; // 0번 칸의 메시가 보이는가
+    const auto            runFrame = [&round, &bVisible]( bool bFinishEachFrame )
+    {
+        const TextureStreamingRound::Slice slice = round.beginSlice( 8, bFinishEachFrame );
+        if ( slice._begin == 0 && bVisible )
+            round.record( "wall", TextureStreamingDemand{ 0.5f, Priority::Normal } );
+        round.endSlice();
+        const auto it = round._mapPublished.find( "wall" );
+        return it != round._mapPublished.end() ? it->second._screenSize : 0.0f;
+    };
+
+    SW_EXPECT_EQUAL( 0.0f, runFrame( false ) ); // 첫 바퀴 — 한 번에 잰다
+    SW_EXPECT_EQUAL( 0.0f, runFrame( false ) ); // 0 · 1번 칸을 쟀다
+    bVisible = true;
+    for ( uint32 frame = 0; frame < 3; ++frame )
+    {
+        SW_EXPECT_EQUAL( 0.0f, runFrame( false ) ); // 2 ~ 7번 칸
+    }
+    SW_EXPECT_EQUAL( 0.5f, runFrame( false ) ); // 0번 칸을 다시 잰 프레임
+
+    bVisible = false;
+    for ( uint32 frame = 0; frame < 6; ++frame )
+    {
+        SW_EXPECT_EQUAL( 0.5f, runFrame( false ) );
+    }
+    SW_EXPECT_EQUAL( 0.0f, runFrame( false ) ); // 안 보이는 것으로 잰 바퀴가 끝났다
+
+    bVisible = true; // 결정적 실행은 다음 프레임에 전부 잰다
+    SW_EXPECT_EQUAL( 0.5f, runFrame( true ) );
+    bVisible = false;
+    SW_EXPECT_EQUAL( 0.0f, runFrame( true ) );
+}
+
 SW_TEST_FILE_END()
