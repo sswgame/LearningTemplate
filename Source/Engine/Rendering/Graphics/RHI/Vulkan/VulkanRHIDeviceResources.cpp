@@ -317,6 +317,38 @@ namespace sw
         return RHISubmitResult::Accepted;
     }
 
+    RHISubmitResult VulkanRHIDevice::fillBufferNative( const RHICheckedBufferFill& write )
+    {
+        // 프레임 밖 · 다른 스레드의 갱신은 업로드 커맨드버퍼로 가는 드문 길이라 임시 배열을 거친다.
+        if ( isRecordingFrameOnThisThread() == false )
+            return IRHIDevice::fillBufferNative( write );
+
+        VulkanRHIDevice::VulkanBufferRecord* pRecord        = resolveAllocatedBuffer( write.getBuffer() );
+        const bool                           bNoDestination = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE;
+        const bool                           bDeviceMissing = _device.isValid() == false || _graphicsQueue == VK_NULL_HANDLE;
+        if ( bNoDestination || bDeviceMissing )
+            return RHISubmitResult::Rejected;
+
+        const uint64 size = write.getSize();
+        uint64       stagingOffset{ 0 };
+        VkBuffer     stagingBuffer{ VK_NULL_HANDLE };
+        if ( acquireStructuredUploadStaging( size, stagingOffset, stagingBuffer ) == false )
+            return RHISubmitResult::Busy;
+        // 할당은 값으로 쥔다. 본문이 다시 올려 칸의 스테이징이 커져도 이 버퍼와 매핑은 펜스 뒤에야 놓인다.
+        const VulkanAllocation staging        = _arrStructuredUploadSlot[getFrameSlot()]._memory;
+        const uint64           reservedSerial = _frameFenceRing.getRecordingSerial();
+        write.fill( staging._pMapped + stagingOffset );
+        if ( reservedSerial != _frameFenceRing.getRecordingSerial() )
+            return RHISubmitResult::Busy;
+        // 일관성 없는 메모리 타입은 제출 앞에 flush 해야 장치가 본다. https://docs.vulkan.org/refpages/latest/refpages/source/vkFlushMappedMemoryRanges.html
+        _memoryAllocator.flush( staging, stagingOffset, size );
+
+        _frameStreamContext->endRenderPassForCopy();
+        const VkBufferCopy region{ stagingOffset, 0, size };
+        recordBufferCopyWithBarriers( _activeFrameBuffer, stagingBuffer, pRecord->_buffer, &region, 1 );
+        return RHISubmitResult::Accepted;
+    }
+
     RHIBufferHandle VulkanRHIDevice::uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes )
     {
         if ( handle == nullptr )

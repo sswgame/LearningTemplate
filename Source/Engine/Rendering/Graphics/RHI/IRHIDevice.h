@@ -67,6 +67,7 @@ namespace sw
 
     class AsyncBufferReadback;
     class CanvasGlyphAtlasTexture;
+    class RHICheckedBufferFill;
     class RHICheckedBufferRegions;
     class RHICheckedBufferWrite;
     class RHICheckedTextureReadback;
@@ -679,6 +680,14 @@ namespace sw
          */
         [[nodiscard]] RHISubmitResult updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
+        /**
+         * @brief 버퍼 앞 @p byteSize 바이트를 @p fill 이 채운 내용으로 갈아 씁니다. 프레임을 기록하는 DX12 · Vulkan 은 매핑한 업로드 메모리에 바로 채우고(언리얼 `RHILockBuffer`),
+         *        그 밖은 임시 배열에 채워 `updateBufferRegions` 와 같은 길로 올립니다. 부르는 쪽은 둘을 가리지 않습니다.
+         * @details 종류 · 순서 · 결과 · 예산은 `updateBufferRegions` 와 같고 크기는 4 의 배수입니다. 본문(`RHIBufferFillDelegate`)은 이 호출 안에서 부른 스레드가 백엔드 잠금 없이
+         *          많아야 한 번 부른다. `Busy` · `Rejected` 면 버퍼는 그대로이고 본문은 불렸을 수도 아닐 수도 있다. 크기가 0 이면 할 일이 없어 `Accepted` 다.
+         */
+        [[nodiscard]] RHISubmitResult fillBuffer( RHIBufferHandle buffer, uint32 byteSize, const RHIBufferFillDelegate& fill );
+
         /** @brief 한 조각만 갱신합니다(`updateBufferRegions` 의 영역 1개). */
         [[nodiscard]] RHISubmitResult updateBufferRange( RHIBufferHandle buffer, const void* pData, uint32 size, uint32 byteOffset )
         {
@@ -968,6 +977,12 @@ namespace sw
         virtual void                 writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) = 0;
         /** @brief `updateBufferRegions` 의 백엔드 몸통입니다. 스테이징을 못 얻으면 `Busy`, 장치 · 핸들이 없으면 `Rejected` 이고 둘 다 아무것도 쓰지 않는다. */
         [[nodiscard]] virtual RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) = 0;
+        /**
+         * @brief `fillBuffer` 의 백엔드 몸통입니다. 기본은 임시 배열에 채워 `updateBufferRegionsNative` 로 냅니다. 업로드 메모리를 매핑해 두는 백엔드만 재정의합니다(예약 → 채움 → 확정).
+         * @details 재정의하면: 채우는 동안 잠금을 놓는다. 예약한 업로드 메모리(힙 · 버퍼)는 번호로 다시 찾지 않고 값으로 쥔다(그사이 커지면 칸의 것이 바뀐다). 확정은 예약과 같은
+         *          펜스 구간이어야 하고 아니면 `Busy` 다.
+         */
+        [[nodiscard]] virtual RHISubmitResult fillBufferNative( const RHICheckedBufferFill& write );
 
         // ------------------------------------------------------------------------------
         // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.
@@ -1268,7 +1283,7 @@ namespace sw
             Reject, ///< 렌더 그래프를 기록하는 스레드다. 쓰지 않는다
         };
         /**
-         * @brief 버퍼 갱신 하나가 갈 길을 정합니다(다섯 백엔드가 같다). 갱신의 공통 입구(`updateBufferRegions`)만 부릅니다.
+         * @brief 버퍼 갱신 하나가 갈 길을 정합니다(다섯 백엔드가 같다). 갱신의 공통 입구(`acceptBufferUpload` · `flushQueuedBufferUploads`)만 부릅니다.
          * @details 렌더 스레드 밖의 갱신은 기록하는 프레임과 순서가 없어 바로 내지 않는다. 팩토리가 원본을 복사해 큐에 두고 `beginFrame` 이 그 프레임의 어떤 기록보다 먼저 한 번 비운다
          *          (언리얼 `FRHIResourceUpdateBatcher` · RDG `QueueBufferUpload` 자리). 그래서 다른 스레드의 갱신이 그래프 실행 · 비동기 컴퓨트 포크와 겹칠 길이 없다.
          *          렌더 그래프를 기록하는 스레드(`PassRecordingScope`)의 갱신은 배포 구성에서도 거절하고 `RHI.UploadDuringPassRecording` 을 남긴다. 패스는 자기 리스트에 기록하는데 갱신은
@@ -1497,6 +1512,8 @@ namespace sw
         /** @brief 버퍼를 만든 입구의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. */
         [[nodiscard]] bool findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const;
 
+        /** @brief 버퍼 갱신 입구(`updateBufferRegions` · `fillBuffer`)가 함께 지나는 문입니다. 갈 길(`routeBufferUpload`)을 정하고, 받는 버퍼 종류가 아니면 `Reject` 입니다. */
+        [[nodiscard]] BufferUploadRoute acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
         /** @brief 검사를 지난 갱신을 백엔드에 내고, 받았으면 프레임 예산에 셉니다. */
         [[nodiscard]] RHISubmitResult submitBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 검사를 지난 갱신의 원본을 복사해 큐에 넣습니다(렌더 스레드 밖의 갱신, `flushQueuedBufferUploads` 가 낸다). */
@@ -1662,6 +1679,14 @@ namespace sw
             vector<RHIBufferCopyRegion> _listRegion;
         };
 
+        static constexpr uint32 kFillBlockBytes = 16;
+        /** @brief 임시 배열의 원소입니다. 채우는 본문이 받는 포인터의 16 바이트 정렬을 지킵니다. */
+        struct alignas( kFillBlockBytes ) FillBlock
+        {
+            uint8 _arrByte[kFillBlockBytes];
+        };
+
+        vector<FillBlock>                            _listFillScratch;         ///< `fillBufferNative` 기본 구현의 임시 배열(기록 스레드만). 용량을 남긴다
         mutex                                        _queuedUploadMutex;       ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
         vector<QueuedBufferUpload>                   _listQueuedUpload;        ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
         vector<QueuedBufferUpload>                   _listFlushingUpload;      ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다

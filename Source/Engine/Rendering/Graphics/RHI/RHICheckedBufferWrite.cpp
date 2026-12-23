@@ -88,6 +88,33 @@ namespace sw
         return regions;
     }
 
+    RHICheckedBufferFill RHICheckedBufferFill::check( RHIBufferHandle buffer, uint64 bufferBytes, uint32 size, const RHIBufferFillDelegate& fill, const utf8* pCaller )
+    {
+        RHICheckedBufferFill write;
+        const bool           bNothingToWrite = buffer == nullptr || size == 0 || bufferBytes == 0;
+        if ( bNothingToWrite )
+            return write;
+        if ( fill.isBound() == false )
+        {
+            SW_LOG_ERROR_ID( "RHI.BufferWriteSourceMissing", "%#: %# bytes for buffer %# without a fill body; skipped", pCaller, size, buffer.getPacked() );
+            return write;
+        }
+        if ( size > bufferBytes )
+        {
+            SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "%#: %# bytes do not fit the %#-byte buffer %#; skipped", pCaller, size, bufferBytes, buffer.getPacked() );
+            return write;
+        }
+        if ( size % kRHIBufferCopyAlignment != 0 )
+        {
+            SW_LOG_ERROR_ID( "RHI.BufferRegionUnaligned", "%#: %# bytes for buffer %# are not %#-byte aligned; skipped", pCaller, size, buffer.getPacked(), kRHIBufferCopyAlignment );
+            return write;
+        }
+        write._buffer = buffer;
+        write._pFill  = &fill;
+        write._size   = size;
+        return write;
+    }
+
     RHICheckedBufferReadback RHICheckedBufferReadback::check( RHIBufferHandle source, uint64 sourceBytes, RHIBufferHandle readback, uint64 readbackBytes, uint32 sizeBytes, const utf8* pCaller )
     {
         RHICheckedBufferReadback copy;

@@ -1641,13 +1641,8 @@ namespace sw
 
     RHISubmitResult IRHIDevice::updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
-        // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
-        const IRHIDevice::BufferUploadRoute route = _bResourceFrontBound != SW_FALSE ? routeBufferUpload( buffer, "updateBufferRegions" ) : IRHIDevice::BufferUploadRoute::Record;
+        const IRHIDevice::BufferUploadRoute route = acceptBufferUpload( buffer, "updateBufferRegions" );
         if ( route == IRHIDevice::BufferUploadRoute::Reject )
-            return RHISubmitResult::Rejected;
-        // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
-        const RHIBufferKindSet kWritable{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex, RHIBufferKind::Vertex, RHIBufferKind::Index };
-        if ( validateBufferKind( buffer, kWritable, "updateBufferRegions" ) == false )
             return RHISubmitResult::Rejected;
         const uint64                  bufferBytes = findBufferAccessBytesNative( buffer );
         const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( buffer, bufferBytes, pBaseSource, sourceBytes, pRegions, regionCount, "updateBufferRegions" );
@@ -1658,6 +1653,56 @@ namespace sw
             return submitBufferRegions( regions );
         queueBufferRegions( regions );
         return RHISubmitResult::Accepted;
+    }
+
+    RHISubmitResult IRHIDevice::fillBuffer( RHIBufferHandle buffer, uint32 byteSize, const RHIBufferFillDelegate& fill )
+    {
+        const IRHIDevice::BufferUploadRoute route = acceptBufferUpload( buffer, "fillBuffer" );
+        if ( route == IRHIDevice::BufferUploadRoute::Reject )
+            return RHISubmitResult::Rejected;
+        const RHICheckedBufferFill write = RHICheckedBufferFill::check( buffer, findBufferAccessBytesNative( buffer ), byteSize, fill, "fillBuffer" );
+        if ( write.isEmpty() )
+            return byteSize == 0 ? RHISubmitResult::Accepted : RHISubmitResult::Rejected;
+
+        if ( route == IRHIDevice::BufferUploadRoute::Queue )
+        {
+            // 줄은 바이트를 가져야 한다. 다른 스레드가 부를 수 있어 기록 스레드의 임시 배열을 쓰지 않는다.
+            vector<FillBlock> bytes( ( byteSize + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
+            write.fill( bytes.data() );
+            const RHIBufferCopyRegion region{ 0, 0, byteSize };
+            queueBufferRegions( RHICheckedBufferRegions::check( buffer, byteSize, bytes.data(), byteSize, &region, 1, "fillBuffer" ) );
+            return RHISubmitResult::Accepted;
+        }
+
+        const RHISubmitResult result = fillBufferNative( write );
+        if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
+            chargeUploadBytes( write.getSize() );
+        return result;
+    }
+
+    RHISubmitResult IRHIDevice::fillBufferNative( const RHICheckedBufferFill& write )
+    {
+        // 꺼내 쓰고 돌려놓는다. 본문이 다시 올려도 채우던 배열은 옮겨지지 않는다.
+        vector<FillBlock> bytes;
+        bytes.swap( _listFillScratch );
+        bytes.resize( ( write.getSize() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
+        write.fill( bytes.data() );
+        const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
+        const RHISubmitResult     result =
+            updateBufferRegionsNative( RHICheckedBufferRegions::check( write.getBuffer(), write.getSize(), bytes.data(), write.getSize(), &region, 1, "fillBuffer" ) );
+        _listFillScratch.swap( bytes );
+        return result;
+    }
+
+    IRHIDevice::BufferUploadRoute IRHIDevice::acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
+    {
+        // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
+        const IRHIDevice::BufferUploadRoute route = _bResourceFrontBound != SW_FALSE ? routeBufferUpload( buffer, pWhat ) : IRHIDevice::BufferUploadRoute::Record;
+        // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
+        const RHIBufferKindSet kWritable{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex, RHIBufferKind::Vertex, RHIBufferKind::Index };
+        if ( route == IRHIDevice::BufferUploadRoute::Reject || validateBufferKind( buffer, kWritable, pWhat ) == false )
+            return IRHIDevice::BufferUploadRoute::Reject;
+        return route;
     }
 
     RHISubmitResult IRHIDevice::submitBufferRegions( const RHICheckedBufferRegions& regions )

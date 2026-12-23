@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @class RHIUploadPhase
-     * @brief 구조 버퍼 업로드(`RHIStructuredBuffer::upload` · `uploadRegions`)가 받는 토큰입니다. 장치를 품고, 복사 · 이동이 안 됩니다.
+     * @brief 구조 버퍼 업로드(`RHIStructuredBuffer::upload` · `uploadDirtyRegions`)가 받는 토큰입니다. 장치를 품고, 복사 · 이동이 안 됩니다.
      * @details 패스 안의 업로드는 프레임 스트림에 기록되어 이미 기록한 패스 리스트 앞에 실행된다(그래프가 낸 전이와 어긋난다). 그래서 업로드는 그래프 앞(준비 단계)에서만 한다.
      *          런타임 거절(`IRHIDevice::routeBufferUpload` 의 `RHI.UploadDuringPassRecording`)은 그 자리에 닿아야 드러나므로, 토큰을 만드는 쪽을 준비 단계를 여는 둘
      *          (`FrameRenderer` 의 준비 단계 · `RenderThread` 의 준비 훅)로 묶어 패스 몸통에서 업로드를 부르는 코드가 컴파일되지 않게 한다(언리얼 RDG 도 패스 람다 안에서는

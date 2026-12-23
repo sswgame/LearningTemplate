@@ -83,26 +83,41 @@ namespace sw
          * @return 갱신 결과입니다. 버퍼 · 내용이 없으면 할 일이 없어 `Accepted` 다. 지난 내용과 견주어 바뀐 것만 올리는 쪽은 `Accepted` 가 아니면 다음 프레임에 통째로 다시 낸다.
          */
         [[nodiscard]] RHISubmitResult upload( const RHIUploadPhase& phase, const void* pData, uint32 byteSize, uint32 byteOffset = 0 ) const;
-        /** @brief 여러 조각을 한 번의 호출로 업로드합니다(`IRHIDevice::updateBufferRegions`). 조각의 `_sourceOffset` 은 @p pBaseSource 기준이고 @p sourceBytes 를 넘으면 거절한다. 결과는 `upload` 와 같다. */
-        [[nodiscard]] RHISubmitResult uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, uint64 sourceBytes, const vector<RHIBufferCopyRegion>& listRegion ) const;
+        /** @brief 버퍼 앞 @p byteSize 바이트를 @p fillBytes 가 채운 내용으로 올립니다(`IRHIDevice::fillBuffer` — 되면 업로드 메모리에 바로 쓴다). 버퍼가 없으면 `Accepted` 이고 본문을 부르지 않는다. */
+        [[nodiscard]] RHISubmitResult fill( const RHIUploadPhase& phase, uint32 byteSize, const RHIBufferFillDelegate& fillBytes ) const;
+        /// @brief 두 조각 사이가 이만큼(바이트) 이하면 사이까지 한 조각으로 올립니다 — 조각마다 복사 명령이 하나 더 나간다. 인스턴스 원소 여럿을 덮는 크기다.
+        static constexpr uint32 kDirtyMergeGapBytes = 1024;
+        /// @brief 합친 조각이 건너뛰는 바이트가 전체의 이 몫(1/4) 이하면 전체를 한 조각으로 올립니다(아끼는 복사보다 조각이 많은 비용이 크다).
+        static constexpr uint32 kFullUploadFraction = 4;
+        /// @brief 한 번의 갱신이 내는 조각 수의 목표 상한입니다. 넘으면 붙이는 간격을 두 배씩 넓힌다(원본 · 목적 오프셋이 다른 조각은 붙지 않아 넘을 수 있다).
+        static constexpr uint32 kMaxUploadRegionCount = 256;
+
+        /**
+         * @brief 바뀐 조각을 올립니다. 가까운 조각 합침 · 전체 올림은 여기서 고른다(`coalesceDirtyRegions`). 결과는 `upload` 와 같다.
+         * @param pMirror 버퍼 앞 @p byteSize 바이트의 최신 사본입니다. 사이 칸을 함께 올리므로 낡은 칸이 있으면 안 되고, 그 칸을 GPU 가 쓴다면 업로드 뒤 매 프레임 CPU 값과 무관하게 다시 써야 합니다.
+         * @param inoutListRegion 바뀐 조각입니다. 실제로 올린 조각으로 바뀝니다(업로드 계측).
+         */
+        [[nodiscard]] RHISubmitResult uploadDirtyRegions( const RHIUploadPhase& phase, const void* pMirror, uint32 byteSize, vector<RHIBufferCopyRegion>& inoutListRegion ) const;
+        /**
+         * @brief 올릴 조각을 정리합니다. 목적 순으로 늘어놓고, 원본 · 목적 오프셋이 같은(사본을 그대로 올리는) 조각끼리만 `kDirtyMergeGapBytes` 이하 사이를 붙인다.
+         * @details 모두 오프셋이 같고 붙인 바이트가 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 `[0, byteSize)` 한 조각입니다.
+         */
+        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize );
 
         /**
          * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).
-         * @details 두 배열은 같은 원소 크기 @p stride 이고 같은 자리가 같은 버퍼 칸이다. 이번이 더 길면 늘어난 꼬리는 모두 바뀐 것이다. 사이가 @p mergeGapElements 원소 이하인
-         *          두 구간은 하나로 붙인다(`RHIBufferCopyRegion::append` 의 간격 합치기). 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
+         * @details 두 배열은 같은 원소 크기 @p stride 이고 같은 자리가 같은 버퍼 칸이다. 이번이 더 길면 늘어난 꼬리는 모두 바뀐 것이다. 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
          * @param outListRegion 앞 내용은 지운다. 바뀐 것이 없으면 빈다.
          */
-        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, uint32 mergeGapElements,
-                                           vector<RHIBufferCopyRegion>& outListRegion );
+        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion );
         /**
-         * @brief 지난번에 올린 배열과 이번 배열을 버퍼 원소 크기 단위로 견주어 바뀐 구간만 올립니다(`collectChangedRegions` 뒤 `uploadRegions`). 결과는 `uploadRegions` 와 같다.
+         * @brief 지난번에 올린 배열과 이번 배열을 버퍼 원소 크기 단위로 견주어 바뀐 구간만 올립니다(`collectChangedRegions` 뒤 `uploadDirtyRegions`). 결과는 `uploadDirtyRegions` 와 같다.
          * @param pAlwaysRegion 두 배열이 같아도 올릴 조각입니다(GPU 가 덮어써 견줄 수 없는 칸). 없거나 0 바이트면 더하지 않는다.
          * @param scratchListRegion 조각을 모으는 임시 목록입니다(앞 내용은 지운다).
          * @param outUploadedBytes 올린 조각의 바이트 합입니다(업로드 계측).
          */
         [[nodiscard]] RHISubmitResult uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
-                                                            uint32 mergeGapElements, const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegion,
-                                                            uint32& outUploadedBytes ) const;
+                                                            const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegion, uint32& outUploadedBytes ) const;
 
         /** @brief 뷰를 등록 해제하고 버퍼를 지웁니다. 여러 번 불러도 안전합니다. */
         void release( IRHIDevice* pDevice );

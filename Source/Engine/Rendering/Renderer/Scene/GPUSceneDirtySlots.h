@@ -29,9 +29,10 @@ namespace sw
         void markFullUpload() { _bFullUploadPending = SW_TRUE; }
         /**
          * @brief 바뀐 칸을 이어진 구간으로 모아 @p outListRun 에 담습니다(칸 오름차순).
-         * @return 전체를 올려야 하거나(`isFullUploadPending`) 구간이 @p maxRunCount 를 넘으면 false — 부르는 쪽이 전체를 올린다.
+         * @return 전체를 올려야 하면(`isFullUploadPending`) false — 부르는 쪽이 전체를 올린다. 구간이 많아 전체가 싼지는 업로드가 바이트로 정한다
+         *         (`RHIStructuredBuffer::uploadDirtyRegions`).
          */
-        [[nodiscard]] bool collectRuns( uint32 maxRunCount, vector<GPUInstanceDirtyRange>& outListRun );
+        [[nodiscard]] bool collectRuns( vector<GPUInstanceDirtyRange>& outListRun );
         /** @brief 올렸다고 기록합니다(바뀐 칸 · 전체 표시를 비운다). */
         void clear();
         /** @brief 칸을 모두 버립니다. 다음 업로드는 전체다. */

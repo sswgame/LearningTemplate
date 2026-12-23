@@ -372,6 +372,56 @@ namespace sw
             pList = slot._copyCommandList.Get();
         }
 
+        recordStagedCopies( pList, buffer, pDestinationResource, slot._uploadHeap.Get(), stagingOffset, &regions.getRegion( 0 ), regionCount );
+        return RHISubmitResult::Accepted;
+    }
+
+    RHISubmitResult D3D12RHIDevice::fillBufferNative( const RHICheckedBufferFill& write )
+    {
+        // 프레임 밖 · 다른 스레드의 갱신은 업로드 리스트로 가는 드문 길이라 임시 배열을 거친다.
+        if ( isRecordingFrameOnThisThread() == false )
+            return IRHIDevice::fillBufferNative( write );
+
+        const RHIBufferHandle buffer               = write.getBuffer();
+        ID3D12Resource*       pDestinationResource = resolveBuffer( buffer );
+        const bool            bDeviceMissing       = _device == nullptr || _commandQueue == nullptr;
+        if ( bDeviceMissing || pDestinationResource == nullptr )
+            return RHISubmitResult::Rejected;
+
+        // 예약: 힙 참조 · 오프셋 · 펜스 구간을 쥔다. 잠금을 놓은 사이 칸의 힙이 커져도(본문의 다른 업로드 · 다른 스레드) 이 힙과 그 매핑은 그대로다.
+        // 업로드 힙은 계속 매핑해 두고 써도 되고, 쓰기는 ExecuteCommandLists 앞에 끝나야 한다. CPU 는 읽지 않는다(쓰기 결합).
+        // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12resource-map
+        Microsoft::WRL::ComPtr<ID3D12Resource> stagingHeap;
+        uint64                                 stagingOffset{ 0 };
+        uint64                                 reservedSerial{ 0 };
+        void*                                  pMapped{ nullptr };
+        {
+            const ScopedDeferredLog deferredLog; // 스테이징을 못 만들면 `acquireUploadStaging` 이 로그를 남긴다
+            ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+            uint32                  slotIndex{ 0 };
+            if ( acquireUploadStaging( write.getSize(), constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
+                return RHISubmitResult::Busy;
+            stagingHeap    = _arrStructuredUploadSlot[slotIndex]._uploadHeap;
+            reservedSerial = _frameFenceRing.getRecordingSerial();
+        }
+        write.fill( static_cast<uint8*>( pMapped ) + stagingOffset );
+
+        _frameStreamContext->endRenderPassForCopy();
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+        // 확정은 예약과 같은 펜스 구간이어야 한다. 구간이 넘어갔으면 스테이징이 되감겼을 수 있다.
+        if ( reservedSerial != _frameFenceRing.getRecordingSerial() )
+            return RHISubmitResult::Busy;
+        _frameStreamState._bRecordedAny                                            = SW_TRUE;
+        _arrStructuredUploadSlot[_frameFenceRing.getRecordingSlot()]._bFrameCopies = SW_TRUE;
+        const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
+        recordStagedCopies( _pActiveFrameList, buffer, pDestinationResource, stagingHeap.Get(), stagingOffset, &region, 1 );
+        return RHISubmitResult::Accepted;
+    }
+
+    void D3D12RHIDevice::recordStagedCopies( ID3D12GraphicsCommandList* pList, RHIBufferHandle buffer, ID3D12Resource* pDestination, ID3D12Resource* pSource, uint64 sourceOffset,
+                                             const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    {
         D3D12RHIDevice::BufferRecord* const pBufferRecord = findBufferRecord( buffer );
         const bool                          bTracked      = pBufferRecord != nullptr && pBufferRecord->_bTrackedState != SW_FALSE;
         const D3D12_RESOURCE_STATES         stateBefore   = bTracked ? pBufferRecord->_state.load() : D3D12_RESOURCE_STATE_COMMON;
@@ -380,30 +430,29 @@ namespace sw
         const D3D12_RESOURCE_STATES     readState        = bTracked ? pBufferRecord->_uploadReadState : kShaderReadState;
         if ( stateBefore != D3D12_RESOURCE_STATE_COPY_DEST )
         {
-            const D3D12_RESOURCE_BARRIER toCopyDestination = D3D12RHIResourcePreset::transitionBarrier( pDestinationResource, stateBefore, D3D12_RESOURCE_STATE_COPY_DEST );
+            const D3D12_RESOURCE_BARRIER toCopyDestination = D3D12RHIResourcePreset::transitionBarrier( pDestination, stateBefore, D3D12_RESOURCE_STATE_COPY_DEST );
             pList->ResourceBarrier( 1, &toCopyDestination );
         }
 
-        uint64 cursor{ stagingOffset };
+        uint64 cursor{ sourceOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+            const RHIBufferCopyRegion& region = pRegions[regionIndex];
             if ( region._sizeBytes == 0 )
                 continue;
-            pList->CopyBufferRegion( pDestinationResource, region._destinationOffset, slot._uploadHeap.Get(), cursor, region._sizeBytes );
+            pList->CopyBufferRegion( pDestination, region._destinationOffset, pSource, cursor, region._sizeBytes );
             cursor += region._sizeBytes;
         }
 
         // 올린 뒤에는 셰이더 읽기 상태로 둔다. 주의: UAV 로 끝내면 그래픽스가 SRV 로만 읽는 버퍼(배치 정보 · 머티리얼 데이터 · 라이트, 회전
         // 인스턴스가 없을 때의 인스턴스 버퍼)가 UAV 상태로 읽힌다(GPU 검증이 짚고, 드라이버 관용에 기대 동작한다). 컴퓨트로 쓰는 버퍼는 쓰기 전에
         // `transitionBuffer( UnorderedAccess )` 가 기록된 상태에서 옮긴다.
-        const D3D12_RESOURCE_BARRIER toShaderRead = D3D12RHIResourcePreset::transitionBarrier( pDestinationResource, D3D12_RESOURCE_STATE_COPY_DEST, readState );
+        const D3D12_RESOURCE_BARRIER toShaderRead = D3D12RHIResourcePreset::transitionBarrier( pDestination, D3D12_RESOURCE_STATE_COPY_DEST, readState );
         pList->ResourceBarrier( 1, &toShaderRead );
         // 업로드 리스트의 제출은 프레임 끝(또는 큐 대기 직전)에 한 번이다. D3D12RHIDevice::flushPendingUploads.
 
         if ( bTracked )
             pBufferRecord->_state.store( readState );
-        return RHISubmitResult::Accepted;
     }
 
     // 길이를 나누지 않는다: 서브리소스 · 풋프린트 · 스테이징 복사 · 상태 전이의 순서가 곧 뜻이다.

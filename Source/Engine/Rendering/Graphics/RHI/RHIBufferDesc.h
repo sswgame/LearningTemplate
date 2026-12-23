@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 
@@ -19,6 +20,12 @@ namespace sw
     inline constexpr RHIBufferUsage kRHIStructuredReadUsage = EnumUtil::setFlag( RHIBufferUsage::Structured, RHIBufferUsage::ShaderResource );
     /** @brief 컴퓨트가 쓰고 셰이더가 읽는 구조 버퍼의 용도입니다. */
     inline constexpr RHIBufferUsage kRHIStructuredReadWriteUsage = EnumUtil::setFlag( kRHIStructuredReadUsage, RHIBufferUsage::UnorderedAccess );
+
+    /**
+     * @brief 버퍼를 채우는 본문입니다(`IRHIDevice::fillBuffer`). 받은 포인터(16 바이트 정렬 이상)에 정한 바이트를 모두 씁니다.
+     * @details 포인터는 쓰기 결합 업로드 메모리일 수 있어 읽지 않는다(https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12resource-map "Simple Usage Models").
+     */
+    SW_DECLARE_DELEGATE( void, RHIBufferFillDelegate, void* );
 
     /**
      * @brief 버퍼의 종류입니다. `IRHIDevice::createBuffer` 가 서술(`RHIBufferDesc::_kind`)로 받아 백엔드 생성을 고르고 만들 때 적는다(`IRHIDevice::trackCreated`).
@@ -73,27 +80,23 @@ namespace sw
         uint32 _sizeBytes{ 0 };         ///< 옮길 바이트 수
 
         /**
-         * @brief @p region 을 @p inoutListRegion 끝에 붙입니다. 마지막 조각 끝과 @p region 사이가 원본 · 목적 모두 같은 간격이고 그 간격이 @p maxGapBytes 이하면 새 조각을 두지 않고
-         *        마지막 조각을 늘린다(조각마다 백엔드가 복사 명령을 하나 더 낸다). 간격 0 은 바로 이어질 때만 합친다.
-         * @details 간격 안의 바이트도 함께 올라간다(원본과 목적이 같은 간격이라 내용이 맞다). 조각을 모으는 곳(바뀐 구간 · 새 메시 · 지연 갱신 줄)이 모두 이 함수 하나로 합친다.
+         * @brief @p region 을 @p inoutListRegion 끝에 붙입니다. 원본 · 목적이 둘 다 마지막 조각 끝에 바로 이어지면 새 조각을 두지 않고 마지막 조각을 늘린다(조각마다 백엔드가 복사 명령을 하나 더 낸다).
+         * @details 조각을 모으는 곳(바뀐 구간 · 새 메시 · 지연 갱신 줄)이 모두 이 함수 하나로 합친다. 사이를 건너 붙이는 것은 원본이 사본일 때만 되므로 `RHIStructuredBuffer::coalesceDirtyRegions` 가 한다.
          */
-        static void append( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region, uint32 maxGapBytes = 0 );
+        static void append( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region );
         /** @brief 조각들의 바이트 합입니다(업로드 바이트 계측). */
         [[nodiscard]] static uint32 sumBytes( const vector<RHIBufferCopyRegion>& listRegion );
     };
 
-    inline void RHIBufferCopyRegion::append( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region, uint32 maxGapBytes )
+    inline void RHIBufferCopyRegion::append( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region )
     {
         if ( inoutListRegion.empty() == false )
         {
-            RHIBufferCopyRegion& last            = inoutListRegion.back();
-            const uint32         lastSourceEnd   = last._sourceOffset + last._sizeBytes;
-            const uint32         lastDestination = last._destinationOffset + last._sizeBytes;
-            const bool           bAhead          = region._sourceOffset >= lastSourceEnd && region._destinationOffset >= lastDestination;
-            const bool           bSameGap        = bAhead && region._sourceOffset - lastSourceEnd == region._destinationOffset - lastDestination;
-            if ( bSameGap && region._sourceOffset - lastSourceEnd <= maxGapBytes )
+            RHIBufferCopyRegion& last       = inoutListRegion.back();
+            const bool           bContinues = region._sourceOffset == last._sourceOffset + last._sizeBytes && region._destinationOffset == last._destinationOffset + last._sizeBytes;
+            if ( bContinues )
             {
-                last._sizeBytes = region._sourceOffset + region._sizeBytes - last._sourceOffset;
+                last._sizeBytes += region._sizeBytes;
                 return;
             }
         }

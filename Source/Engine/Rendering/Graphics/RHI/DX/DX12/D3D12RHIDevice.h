@@ -839,6 +839,7 @@ namespace sw
         [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        [[nodiscard]] RHISubmitResult   fillBufferNative( const RHICheckedBufferFill& write ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] bool              readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
         RHITextureHandle                createTextureNative( const RHITextureDesc& desc ) override;
@@ -936,6 +937,12 @@ namespace sw
 
         /** @brief 조각들을 스테이징에 모아 복사와 상태 전이를 @p order 자리에 기록합니다. 스테이징 · 업로드 리스트를 못 얻으면 `Busy` 이고 아무것도 기록하지 않는다. */
         [[nodiscard]] RHISubmitResult recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order );
+        /**
+         * @brief 스테이징 @p pSource 의 @p sourceOffset 부터 이어진 바이트를 @p pRegions 의 목적 구간으로 복사하고 상태 전이를 @p pList 에 기록합니다.
+         * @details 스테이징 힙은 번호가 아니라 인자로 받는다(칸의 힙은 커지면 바뀐다).
+         */
+        void recordStagedCopies( ID3D12GraphicsCommandList* pList, RHIBufferHandle buffer, ID3D12Resource* pDestination, ID3D12Resource* pSource, uint64 sourceOffset,
+                                 const RHIBufferCopyRegion* pRegions, uint32 regionCount );
         /**
          * @brief 현재 프레임 링 슬롯의 스테이징 힙에서 sizeBytes 를 bump 할당합니다.
          * @details 같은 펜스 구간의 앞선 복사가 GPU 에서 도는 중일 수 있어 구간이 바뀔 때만 되감습니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다.

@@ -359,6 +359,8 @@ namespace sw
         void repackMorph( const RHIUploadPhase& phase );
         /** @brief 메시의 레스트 정점을 칸 번호를 실어 `_listScratchRest` 에 덧붙입니다. */
         void appendRestVertices( const Mesh& mesh, uint32 slot );
+        /** @brief 스킨 팔레트 버퍼의 float4 원소 수입니다. 본 행렬 행 뒤에 인스턴스 프레임 값을 float 넷씩 싣는다. */
+        uint32 getSkinPaletteElementCount() const;
 
     private:
         RHIStructuredBuffer _rest;
@@ -405,8 +407,6 @@ namespace sw
         vector<SkinFillChunk> _listScratchSkinFillChunk;
         /// @brief 칸에서 이번 프레임 팔레트 항목 위치를 찾는 표입니다(`uploadSkinPalettes` 가 프레임마다 다시 채우며, 인스턴스마다 목록을 훑지 않기 위한 것입니다).
         vector<uint32> _listScratchPaletteIndex;
-        /// @brief 팔레트를 풀 순서로 다시 모으는 버퍼입니다(프레임마다 재사용합니다).
-        vector<float4> _listScratchPaletteRow;
         uint32         _vertexCount{ 0 };
         uint32         _skinVertexBase{ 0 };
         uint32         _maxVertexCount{ 0 }; ///< 마지막 `update` 가 받은 결과 정점 상한(`RenderSettings::_meshDeformPoolMaxVertices`)

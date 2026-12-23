@@ -397,20 +397,20 @@ namespace sw
         RHISubmitResult result = RHISubmitResult::Accepted;
         if ( bBaseIsUploaded )
         {
-            constexpr uint32 kOrderMergeGapBytes = 64u * sizeof( uint32 ); // 원소 64 개 이하 사이는 붙인다 — 조각마다 복사 명령이 하나 더 나간다
             {
                 SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder.regions" );
                 _listScratchCopyRegion.clear();
                 for ( const GPUInstanceDirtyRange& range : _snapshot._listDirtyOrderRange )
                 {
                     const uint32 offset = range._start * static_cast<uint32>( sizeof( uint32 ) );
-                    RHIBufferCopyRegion::append( _listScratchCopyRegion, RHIBufferCopyRegion{ offset, offset, range._count * static_cast<uint32>( sizeof( uint32 ) ) },
-                                                 kOrderMergeGapBytes );
+                    RHIBufferCopyRegion::append( _listScratchCopyRegion, RHIBufferCopyRegion{ offset, offset, range._count * static_cast<uint32>( sizeof( uint32 ) ) } );
                 }
             }
+            {
+                SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder.upload" );
+                result = _instanceOrder.uploadDirtyRegions( phase, pListOrder->data(), orderBytes, _listScratchCopyRegion );
+            }
             SW_PROFILE_COUNT( "RT.GPUScene.instanceOrder.uploadedBytes", RHIBufferCopyRegion::sumBytes( _listScratchCopyRegion ) );
-            SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder.upload" );
-            result = _instanceOrder.uploadRegions( phase, pListOrder->data(), orderBytes, _listScratchCopyRegion );
         }
         else
         {
@@ -548,16 +548,19 @@ namespace sw
         if ( buffer._generation != generationBefore )
             dirty.markFullUpload();
         RHISubmitResult result = RHISubmitResult::Accepted;
-        if ( dirty.collectRuns( GPUInstanceDirtyRange::kMaxRunCount, _listScratchSlotRun ) )
+        static_assert( RHIStructuredBuffer::kDirtyMergeGapBytes >= sizeof( GPUInstance ), "한 칸 걸러 바뀐 인스턴스가 한 조각으로 붙어야 한다" );
+        if ( dirty.collectRuns( _listScratchSlotRun ) )
         {
-            // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다).
+            // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다). 업로드가 가까운 구간을 사이 칸까지 붙인다.
+            // 사이 칸 가운데 GPU 가 고쳐 쓰는 인스턴스는 CPU 값으로 덮였다가 같은 프레임에 다시 써진다(instance_animation 은 절대 시간에서,
+            // vfx_mesh_instance 는 입자 상태에서 매 프레임 쓴다. 전체 업로드도 같은 칸을 덮는다).
             _listScratchCopyRegion.clear();
             _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
             for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
             {
                 RHIBufferCopyRegion::append( _listScratchCopyRegion, RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
             }
-            result = buffer.uploadRegions( phase, pData, static_cast<uint64>( count ) * stride, _listScratchCopyRegion );
+            result = buffer.uploadDirtyRegions( phase, pData, count * stride, _listScratchCopyRegion );
         }
         else
         {
@@ -1109,7 +1112,7 @@ namespace sw
             }
             SW_PROFILE_COUNT( "RT.GPUScene.materialElementsUploaded", uploadedCount );
             // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.
-            const RHISubmitResult regionResult = gpu._slot.uploadRegions( phase, gpu._lastBytes.data(), gpu._lastBytes.size() * sizeof( gpu._lastBytes[0] ), _listMaterialRegionScratch );
+            const RHISubmitResult regionResult = gpu._slot.uploadDirtyRegions( phase, gpu._lastBytes.data(), static_cast<uint32>( gpu._lastBytes.size() ), _listMaterialRegionScratch );
             if ( regionResult != RHISubmitResult::Accepted )
                 gpu._lastBytes.clear();
             return regionResult;
