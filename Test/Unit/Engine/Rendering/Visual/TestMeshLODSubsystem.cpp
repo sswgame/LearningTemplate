@@ -293,6 +293,43 @@ SW_TEST_CASE( MeshLODSystemTest, PickIsAppliedAtTheNextJoinExceptFreshSlots )
 }
 
 /**
+ * @brief [MeshLODSystemTest] 뷰 컷은 고운 쪽 여유 없이 그 자리에서 고른다 — 지난 시점의 단계가 새 시점에 남지 않는다
+ * @details 변이: 컷에서 지난 단계를 기준으로 두면 여유 안이라 단계 2 가 남고, 고르기를 다음 합류로 미루면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, ViewCutPicksStrictLevelInTheSameCall )
+{
+    using Internal                 = TestMeshLODSystemInternal;
+    const shared_ptr<Mesh> boundsMesh = Internal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( boundsMesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setMesh( boundsMesh );
+    manager.mergePendingAdds();
+    manager.flushSceneTransforms();
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
+    const optional<float32> allowed = lodSystem.computeAllowedError( *pMesh );
+    SW_REQUIRE_TRUE( allowed.has_value() );
+    // 단계 1 은 허용 바로 안, 단계 2 는 바로 밖 — 엄한 판정은 1 이고, 지금 단계가 2 면 여유 안이라 2 가 남는다.
+    const shared_ptr<Mesh> mesh = Internal::makeLODMesh( *allowed * 0.999f, *allowed * 1.001f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    pMesh->setMesh( mesh );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
+    pMesh->setLODIndex( 2 );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
+    SW_REQUIRE_EQUAL( 2u, pMesh->getLODIndex() );
+
+    lodSystem.selectForViewCut();
+    SW_EXPECT_EQUAL( 1u, pMesh->getLODIndex() );
+}
+
+/**
  * @brief [MeshLODSystemTest] GPU 가 고르던 것을 대기 뷰 때문에 CPU 가 넘겨받거나 고정 단계가 바뀌면 그 `update` 가 모든 칸을 고른다
  * @details 변이: 넘겨받는 프레임의 고르기를 워커에 넘기면 묵은 단계가 남아 두 단언이 진다.
  */

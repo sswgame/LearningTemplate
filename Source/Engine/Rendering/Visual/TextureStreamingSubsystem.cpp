@@ -98,6 +98,7 @@ namespace sw
         TextureStreamingRound                         _round;               ///< 메시 칸(`PrimitiveRegistry::getAll` 은 칸을 옮기지 않는다)을 도는 바퀴
         vector<string_view>                           _listCacheKeyScratch; ///< 텍스처 캐시 열쇠 뷰(재사용)
         SnapshotFrameJob<MeasureInput, MeasureOutput> _job;                 ///< 넘긴 재기 일
+        uint32                                        _viewCutSerial;       ///< 마지막으로 본 뷰 컷(`MeshLODSubsystem::getViewCutSerial`)
     };
 
     // 재기는 `FlushEnd` 에 워커에 넘겨 다음 프레임의 `FlushEnd` 본문 앞에서 알린다. 일은 사본만 읽어 씬 접근 선언이 비어 있다.
@@ -108,6 +109,7 @@ namespace sw
         , _round{}
         , _listCacheKeyScratch{}
         , _job{ "TextureStreamingSubsystem", &TextureStreamingSubsystem::runMeasureJob }
+        , _viewCutSerial{ 0 }
     {
     }
 
@@ -134,6 +136,11 @@ namespace sw
         {
             _job.reset(); // 넘기지 않는 동안 머티리얼을 붙들지 않는다
             return;
+        }
+        if ( _viewCutSerial != lodSystem.getViewCutSerial() )
+        {
+            _viewCutSerial = lodSystem.getViewCutSerial();
+            _round.restart(); // 컷 뒤 첫 몫이 모든 칸을 잰다 — 나눠 재면 새 시점의 밉이 몇 프레임에 걸쳐 온다
         }
         _job.launch( [this, &lodSystem]( MeasureInput& inoutInput, MeasureOutput& /*inoutOutput*/ )
         {

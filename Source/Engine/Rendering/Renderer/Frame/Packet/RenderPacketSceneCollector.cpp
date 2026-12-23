@@ -25,8 +25,10 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
+#include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
+#include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -73,6 +75,7 @@ namespace sw
     RenderPacketSceneCollector::RenderPacketSceneCollector()
         : _gpuSceneBuilder{ nullptr }
         , _listLODView{}
+        , _listCutScratch{}
         , _listShadowLight{}
         , _localShadowAtlas{}
         , _lightProbeElement{}
@@ -236,7 +239,7 @@ namespace sw
         }
     }
 
-    void RenderPacketSceneCollector::updateLODViews( const RenderFramePacket& packet, Scene& activeScene )
+    void RenderPacketSceneCollector::updateLODViews( const RenderFramePacket& packet, Scene& activeScene, bool bViewCut )
     {
         // 애니메이션 LOD · 메시 LOD 의 뷰 — 주 시점과 이번 프레임에 그리는 추가 뷰(CCTV · 분할 화면). 다음 프레임 판정이 이것으로 가시성 · 화면 크기를 본다.
         // 갱신 주기로 쉬는 추가 뷰는 넣지 않는다 — 그 뷰에만 보이는 캐릭터는 그 뷰가 그리는 프레임에만 포즈를 만든다.
@@ -253,6 +256,17 @@ namespace sw
         }
         pObjects->getSubsystem<AnimationSubsystem>().setLODViews( _listLODView );
         pObjects->getSubsystem<MeshLODSubsystem>().setViews( _listLODView );
+        if ( bViewCut == false || packet._bHasViewProj == SW_FALSE )
+            return;
+        // 컷 · 순간 이동한 프레임은 LOD 이력을 지우고 스냅샷 앞에서 최종 단계를 고른다(언리얼 `bCameraCut` 이 LOD 이력을 버리는 자리).
+        // GPU 인스턴스 LOD · HZB · TAA 는 뷰의 `_bCut` 이, 텍스처 스트리밍 바퀴는 메시 LOD 의 컷 번호가 맡는다.
+        pObjects->flushSceneTransforms();
+        pObjects->getSubsystem<MeshLODSubsystem>().selectForViewCut();
+        // 지형 · 식생은 틱이 카메라 갱신 앞에서 옛 시점으로 골랐다.
+        pObjects->forEachActiveRegistered<TerrainComponent>( _listCutScratch, [&packet]( TerrainComponent& terrain )
+        { (void)terrain.updateLODs( packet._cameraPosition, false ); } );
+        pObjects->forEachActiveRegistered<FoliageComponent>( _listCutScratch, [&packet]( FoliageComponent& foliage )
+        { foliage.updateView( packet._cameraPosition, false ); } );
     }
 
     void RenderPacketSceneCollector::populateGPUSceneSnapshot( RenderFramePacket& packet, Scene* pActiveScene, GPUUploadQueue* pUploadQueue )
@@ -274,7 +288,7 @@ namespace sw
         const RenderPacketKeyLights lights = collectLights( outPacket, scene );
         RenderPacketSceneCollectorInternal::collectFog( outPacket, scene, outPacket._cameraPosition );
         populateShadows( outPacket, lights );
-        updateLODViews( outPacket, scene );
+        updateLODViews( outPacket, scene, false ); // 화면 밖 캡처는 게임 화면의 LOD 이력을 건드리지 않는다
         _gpuSceneBuilder->setGPUInstanceLODEnabled( false );
         populateSnapshot( outPacket, &scene, pUploadQueue );
     }

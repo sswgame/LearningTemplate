@@ -151,9 +151,10 @@ namespace sw
          * @brief 카메라 위치 @p viewPosition 으로 청크 LOD 를 고르고, 바뀐 청크의 메시를 바꿉니다. 틱이 부르고 테스트가 직접 부릅니다.
          * @details 청크마다 최근 메시 몇 벌(`kChunkMeshCacheCount`)을 (LOD, 유효 이웃 LOD) 열쇠로 들고 있어, 돌아온 LOD 는 CPU 로 다시 만들지 않고 꺼내 쓴다(감사 RN-7 —
          *          고리 근처 왕복 · 카메라 컷 되돌림이 공짜다). 높이 · 구멍을 쓴 청크는 들고 있던 메시를 버린다.
+         * @param bKeepHysteresis 뷰 컷이면 false — 지난 시점의 단계를 여유의 기준으로 보지 않고 거리 그대로 고릅니다.
          * @return 메시를 바꾼 청크 수입니다(들고 있던 메시를 꺼낸 것 포함). 새로 만든 수는 `_chunkMeshBuildCount` 가 센다.
          */
-        uint32 updateLODs( const float3& viewPosition );
+        uint32 updateLODs( const float3& viewPosition, bool bKeepHysteresis = true );
         /**
          * @brief 높이 쓰기로 낡은 청크 메시를 앞에서부터 최대 @p maxCount 개 다시 만듭니다. 틱이 프레임마다 부르고(쓰기도 한 번 부른다) 테스트가 직접 부릅니다.
          * @return 다시 만든 청크 수입니다. 남은 것은 `getStaleChunkCount` 입니다.

@@ -117,6 +117,12 @@ namespace sw
         void record( string_view cacheKey, const TextureStreamingDemand& demand );
         /** @brief 몫을 마칩니다. 바퀴가 끝났으면 그 바퀴의 값이 알리는 요구가 됩니다. */
         void endSlice();
+        /** @brief 뷰 컷 — 다음 몫이 처음부터 모든 칸을 잽니다(옛 시점의 차례를 잇지 않는다). 알리는 요구는 둡니다. */
+        void restart()
+        {
+            _cursor      = 0;
+            _bFirstRound = true;
+        }
         /** @brief 진행 중인 바퀴와 알리는 요구를 버립니다. */
         void clear();
     };
