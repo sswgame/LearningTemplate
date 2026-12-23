@@ -42,7 +42,7 @@ namespace sw
             static void writeRestVertices( const Mesh& mesh, uint32 slot, GPUMorphVertex* pOut )
             {
                 const float32 slotTag = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
-                for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
+                for ( const MeshVertex& vertex : mesh.getCPUView().getRestVertices() )
                 {
                     GPUMorphVertex restVertex = makeRestVertex( vertex );
                     restVertex._normal._w     = slotTag;

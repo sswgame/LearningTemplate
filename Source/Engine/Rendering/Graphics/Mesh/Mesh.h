@@ -359,6 +359,11 @@ namespace sw
     public:
         /** @brief CPU 고유 정점(LOD 0)입니다. GPU 업로드 뒤에도 원본이 남아 있다(`MeshCPUAccess::Keep`). */
         const vector<MeshVertex>& getVertices() const;
+        /**
+         * @brief 처음 만든 LOD 0 정점입니다. 동적 메시(`Mesh::setDynamicVertices`)도 바뀌지 않아 렌더 스레드가 읽는 쪽이다(GPU 모프의 레스트).
+         *        동적이 아닌 메시에서는 `getVertices` 와 같다.
+         */
+        const vector<MeshVertex>& getRestVertices() const;
         /** @brief LOD 1 이상의 CPU 정점을 단계 순서로 이은 것입니다. GPU 업로드가 LOD 0 뒤에 붙인다. */
         const vector<MeshVertex>& getLODVertices() const;
         /** @brief CPU 정점을 읽을 수 있으면(메시가 `Keep`) true 입니다. */

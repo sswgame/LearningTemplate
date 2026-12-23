@@ -701,8 +701,14 @@ namespace sw
         static const vector<MeshVertex> s_listEmpty;
         if ( _pMesh == nullptr )
             return s_listEmpty;
-        // 동적 메시는 지금 벌이 정본이다(게임 스레드). 렌더 스레드는 동적 메시의 CPU 뷰를 읽지 않는다.
+        // 동적 메시는 지금 벌이 정본이다(게임 스레드). 렌더 스레드는 `getRestVertices` 로 읽는다.
         return _pMesh->_pDynamicVertices != nullptr ? _pMesh->_pDynamicVertices->_listVertex : _pMesh->_listVertex;
+    }
+
+    const vector<MeshVertex>& MeshCPUView::getRestVertices() const
+    {
+        static const vector<MeshVertex> s_listEmpty;
+        return _pMesh != nullptr ? _pMesh->_listVertex : s_listEmpty;
     }
 
     const vector<MeshVertex>& MeshCPUView::getLODVertices() const
