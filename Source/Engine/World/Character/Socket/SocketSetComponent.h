@@ -56,6 +56,8 @@ namespace sw
 
         /** @brief 소켓 에셋 경로를 바꾸고 다시 읽습니다. */
         void setSocketSetPath( string_view path );
+        /** @brief 소켓 에셋 참조입니다. 컴포넌트가 아직 읽지 않은 자리(씬 뷰 디버그 그림)는 이것으로 표를 받습니다. */
+        const AssetRef<SocketSet>& getSocketSetPath() const { return _socketSetPath; }
 
         /**
          * @brief 소켓의 유닛 공간 변환을 구합니다(부모 본, 가상 본, 루트). @p pUnit 이 없으면 본을 부모로 둔 소켓은 구하지 못합니다.

@@ -944,6 +944,12 @@ namespace sw
         }
     }
 
+    bool CharacterAppearanceComponent::isSkinMaterial( const Material& material )
+    {
+        return material.isKeywordEnabled( "MATERIAL_LOBE_SUBSURFACE" ) && material.isKeywordEnabled( "MATERIAL_EYE" ) == false &&
+               material.isKeywordEnabled( "MATERIAL_NET_UNDERLAYER" ) == false;
+    }
+
     optional<CharacterAppearanceComponent::SurfaceSpot> CharacterAppearanceComponent::traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing )
     {
         GameObjectManager* const pManager = findMutableManager();
@@ -953,7 +959,10 @@ namespace sw
         vector<BodySurfacePick> listSurface( 1 ); // 같은 메시의 구간은 스키닝 결과를 다시 쓴다(`refresh`)
         forEachSurfaceMesh( *pManager, [&]( MeshComponent& mesh, uint32 partIndex )
         {
-            const bool            bClothingPart = static_cast<int32>( partIndex ) != _bodyPart;
+            // 옷 부품에 딸린 드러난 살 구간(팔 · 손)은 부품 번호가 아니라 머티리얼이 가른다
+            const Material*       pMaterial     = mesh.getMaterial();
+            const bool            bSkinSurface  = static_cast<int32>( partIndex ) == _bodyPart || ( pMaterial != nullptr && isSkinMaterial( *pMaterial ) );
+            const bool            bClothingPart = bSkinSurface == false;
             const Mesh*           pMesh         = mesh.getRawMesh();
             const GameObject&     object        = mesh.getOwner();
             const SceneComponent* pScene        = object.getPrimarySceneComponent();

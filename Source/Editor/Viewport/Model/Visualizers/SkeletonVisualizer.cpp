@@ -20,8 +20,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
-
 namespace sw::editor
 {
     namespace
@@ -78,8 +76,7 @@ namespace sw::editor
                 const SocketSetComponent* pSockets = object.getComponent<SocketSetComponent>();
                 if ( pSockets == nullptr )
                     return;
-                const PropertyInfo& pathProperty = SocketSetComponent::StaticType()->requireCodeProperty( hashed_string( "_socketSetPath" ) );
-                const auto          sockets      = pathProperty.getValuePointer<AssetRef<SocketSet>>( pSockets )->acquire();
+                const auto sockets = pSockets->getSocketSetPath().acquire();
                 if ( sockets == nullptr )
                     return;
                 for ( const SocketDef& socket : sockets->getSockets() )

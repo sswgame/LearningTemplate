@@ -17,6 +17,8 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
+#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
@@ -69,6 +71,7 @@ namespace sw
         , _wardrobe{}
         , _baseline{}
         , _user{}
+        , _saveBlock{}
         , _bEdited{ SW_FALSE }
     {
     }
@@ -84,9 +87,9 @@ namespace sw
 
     bool CustomizationScreen::bind( WardrobeComponent& wardrobe, GameObjectHandle user )
     {
+        endPreview(); // 다시 겨누면 앞 미리보기가 기준(`_baseline`)에 섞이지 않게
         _wardrobe = WeakRef<WardrobeComponent>{ wardrobe };
         _user     = user;
-        _bEdited  = SW_FALSE;
         _listSubscription.clear();
         _listRow.clear();
 
@@ -116,6 +119,7 @@ namespace sw
             addRows( *pRows, param, values );
         }
         refreshEnabled();
+        _saveBlock = game::getSubsystem<SaveLock>().block( hashed_string( "customization" ) );
         return true;
     }
 
@@ -249,6 +253,7 @@ namespace sw
         {
             case CustomizationScreenCommand::Apply:
             {
+                _bEdited = SW_FALSE; // 고른 값을 남긴다
                 close();
                 break;
             }
@@ -260,14 +265,18 @@ namespace sw
         return true;
     }
 
-    bool CustomizationScreen::onBack()
+    void CustomizationScreen::onClosing()
+    {
+        endPreview();
+    }
+
+    void CustomizationScreen::endPreview()
     {
         CharacterAppearanceComponent* const pAppearance = findAppearance();
         if ( _bEdited == SW_TRUE && pAppearance != nullptr )
             pAppearance->applySelection( _baseline );
         _bEdited = SW_FALSE;
-        close();
-        return true;
+        _saveBlock.reset();
     }
 
     CharacterAppearanceComponent* CustomizationScreen::findAppearance() const
