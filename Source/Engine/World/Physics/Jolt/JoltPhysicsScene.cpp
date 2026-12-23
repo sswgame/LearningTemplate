@@ -811,8 +811,10 @@ namespace sw
         const JPH::uint32 index = bodyID.GetIndex();
         if ( index >= _listBodyIDEntry.size() )
             _listBodyIDEntry.resize( static_cast<size_t>( index ) + 1 );
-        _listBodyIDEntry[index]._bodyIDValue = body.isValid() ? bodyID.GetIndexAndSequenceNumber() : JPH::BodyID::cInvalidBodyID;
-        _listBodyIDEntry[index]._body        = body;
+        const BodyRecord* const pRecord          = body.isValid() ? findBody( body ) : nullptr;
+        _listBodyIDEntry[index]._bodyIDValue     = body.isValid() ? bodyID.GetIndexAndSequenceNumber() : JPH::BodyID::cInvalidBodyID;
+        _listBodyIDEntry[index]._body            = body;
+        _listBodyIDEntry[index]._bCharacterInner = pRecord != nullptr && pRecord->_bCharacterInner;
     }
 
     PhysicsBodyHandle JoltPhysicsScene::createBodyUnadded( const PhysicsBodyDesc3D& desc )
@@ -2950,17 +2952,15 @@ namespace sw
 
     void JoltPhysicsScene::runCharacterChunks( uint32 chunkStart, uint32 chunkEnd )
     {
-        // 병렬 구간 — 목록은 const 로만 읽는다(청크마다 자기 할당자 · 자기 구간만 쓴다, 컨테이너 자체는 단계 앞에서 다 지었다).
+        // 병렬 구간 — 목록은 const 로만 읽는다(청크마다 자기 할당자 · 자기 캐릭터만 쓴다, 컨테이너 자체는 단계 앞에서 다 지었다).
         const vector<CharacterMoveJob>&              listJob       = _listCharacterMoveJob;
         const vector<unique_ptr<JoltTempAllocator>>& listAllocator = _listCharacterChunkAllocator;
-        const uint64                                 count         = listJob.size();
+        const size_t                                 count         = listJob.size();
         for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
         {
-            // 청크마다 목록의 이어진 구간 — 경계는 청크 수로만 정한다.
-            const size_t       begin     = static_cast<size_t>( count * chunk / _characterMoveChunkCount );
-            const size_t       end       = static_cast<size_t>( count * ( chunk + 1 ) / _characterMoveChunkCount );
+            // 청크 수만큼 건너뛰며 고른다 — 이어진 구간이면 모여 선 캐릭터(목록에서 이웃)가 한 청크에 몰려 그 청크가 벽시계 시간을 정한다.
             JoltTempAllocator& allocator = *listAllocator[chunk];
-            for ( size_t index = begin; index < end; ++index )
+            for ( size_t index = chunk; index < count; index += _characterMoveChunkCount )
             {
                 const CharacterMoveJob& job = listJob[index];
                 runCharacterMove( *job._pRecord, job._velocity, _characterMoveDeltaTime, allocator );
@@ -3031,8 +3031,9 @@ namespace sw
 
     bool JoltPhysicsScene::isCharacterInnerBody( const JPH::BodyID& bodyID ) const
     {
-        const BodyRecord* pRecord = findBody( findHandle( bodyID ) );
-        return pRecord != nullptr && pRecord->_bCharacterInner;
+        // 캐릭터 질의가 후보 바디마다 부른다 — 바디 표를 다시 찾지 않고 색인 칸의 사본을 읽는다.
+        const JPH::uint32 index = bodyID.GetIndex();
+        return index < _listBodyIDEntry.size() && _listBodyIDEntry[index]._bodyIDValue == bodyID.GetIndexAndSequenceNumber() && _listBodyIDEntry[index]._bCharacterInner;
     }
 
     const PhysicsCharacterState3D* JoltPhysicsScene::findCharacterState( PhysicsCharacterHandle character ) const

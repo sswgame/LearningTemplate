@@ -457,6 +457,7 @@ namespace sw
         struct BodyIDEntry
         {
             JPH::uint32       _bodyIDValue{ JPH::BodyID::cInvalidBodyID };
+            bool              _bCharacterInner{ false }; ///< `BodyRecord::_bCharacterInner` 의 사본이다. `setHandle` 이 기록에서 옮긴다
             PhysicsBodyHandle _body{};
         };
 
