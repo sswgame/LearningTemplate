@@ -217,15 +217,13 @@ namespace sw
         PROPERTY( CustomState )
         unordered_set<hashed_string> _uniqueReadDocument;
         PROPERTY( CustomState )
-        unordered_set<hashed_string> _uniqueClue;
-        PROPERTY( CustomState )
         unordered_set<hashed_string> _uniqueSolvedPuzzle;
         PROPERTY( CustomState )
         unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
         PROPERTY( CustomState )
         vector<SequenceState> _listSequence; ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
-        vector<SurvivalHorrorClueLink> _listClueLink{};
+        ClueBoard _clueBoard{}; ///< 가진 단서와 연결(공용 단서 보드)
         PROPERTY( Transient )
         NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;
         PROPERTY( RuntimeState )

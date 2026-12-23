@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Deduction/ClueBoard.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/LockDef.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
@@ -138,26 +139,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 단서 보드의 연결 하나입니다. 순서는 상관없습니다(`isSame`). */
-    REFLECT()
-    struct SurvivalHorrorClueLink
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _first{};
-        PROPERTY()
-        hashed_string _second{};
-
-        bool isSame( const hashed_string& first, const hashed_string& second ) const
-        {
-            return ( _first == first && _second == second ) || ( _first == second && _second == first );
-        }
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 추리 하나입니다. 정답과, 그 답에 이르는 데 꼭 필요한 단서 연결을 가집니다. */
     REFLECT()
     struct SurvivalHorrorDeductionDef
@@ -171,7 +152,7 @@ namespace sw
         PROPERTY()
         FlagName _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
         PROPERTY( HandRead, Name = "links" )
-        vector<SurvivalHorrorClueLink> _listRequiredLink{}; ///< `단서-단서` 목록 글이라 카탈로그가 손으로 푼다
+        vector<ClueLink> _listRequiredLink{}; ///< `단서-단서` 목록 글이라 카탈로그가 손으로 푼다
         PROPERTY( Min = 0.0 )
         float32 _wrongSanity{ 10.0f }; ///< 틀린 추리의 벌칙(정신력)
     };
