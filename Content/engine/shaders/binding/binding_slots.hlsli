@@ -447,6 +447,8 @@
 #define SW_SKIN_METHOD_DUAL_QUATERNION 1
 // 스킨 인스턴스 표 — 인스턴스 하나 = uint4 둘([2i] 결과 시작 · 가중치 구간 시작 · 정점 수 · 팔레트 시작, [2i+1] 프레임 값 시작 · 타깃 수 · 레스트 구간 시작 · 차이 구간 시작).
 #define SW_SKIN_UINT4_PER_INSTANCE 2u
+// 표의 줄 뒤에 묶음 → 인스턴스 표가 붙는다(uint 배열, uint4 에 넷씩). 낱말 g = 결과 정점 g * SW_SKIN_VERTICES_PER_GROUP 이 속한 줄 번호.
+#define SW_SKIN_VERTICES_PER_GROUP 64u
 // 정점 애니메이션(VAT) 표(g_SwVertexAnimation, 32 비트 단어 배열) — 메시마다 머리 단어 10 개([0] 프레임 수 · [1] 프레임율(float 비트) · [2] 정점 수 · [3] 반복 ·
 // [4..6] 위치 경계 중심 · [7..9] 반 크기, 모두 float 비트) 뒤에 원소가 프레임 우선 순서로 이어진다. 원소 하나 = 단어 둘(위치 snorm16 x3 + 옥타헤드럴 법선 snorm8 x2).
 // 굽는 쪽(MeshVertexAnimation · GPUVertexAnimationPool)과 읽는 쪽(binding.hlsli)이 같아야 한다.

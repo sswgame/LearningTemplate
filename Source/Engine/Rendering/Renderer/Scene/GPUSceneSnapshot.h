@@ -497,6 +497,13 @@ namespace sw
          */
         shared_ptr<const vector<uint32>> _pListInstanceSlot;
         /**
+         * @brief `_pListInstanceSlot` 앞에 발행한 목록과, 그것과 값이 다를 수 있는 차례 구간입니다(시작 순 · 겹침 없음, `GPUInstanceOrder::takeChanges`).
+         * @details 렌더 스레드는 올려 둔 목록이 이 앞 목록과 같은 객체일 때만 구간만 올리고, 아니면(받지 못한 스냅샷 · 업로드 실패) 통째로 올린다.
+         *          목록을 붙들고 있어 풀이 그 주소를 다시 쓰지 않으므로 포인터 비교로 충분하다.
+         */
+        shared_ptr<const vector<uint32>> _pListInstanceSlotBase;
+        vector<GPUInstanceDirtyRange>    _listDirtyOrderRange;
+        /**
          * @brief 퍼뮤테이션 목록입니다. 배치의 `_shaderPermutation` 이 가리킵니다. 불변 목록을 공유합니다.
          * @details 문자열 경로와 define 목록이 든 값이라 프레임마다 복사하면 그 문자열들이 모두 힙 할당이다(프레임당 약 30회).
          *          빌더는 새 퍼뮤테이션이 나타날 때만 목록을 새로 만들어 바꿔 끼운다(copy-on-write). RT 는 읽기만 한다.

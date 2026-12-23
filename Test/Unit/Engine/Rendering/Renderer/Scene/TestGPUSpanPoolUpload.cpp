@@ -19,10 +19,12 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshMorphPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/Renderer/Scene/GPUVertexAnimationPool.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
 SW_TEST_FILE_BEGIN( TestGPUSpanPoolUpload )
@@ -71,42 +73,7 @@ namespace
     };
     using Util = GPUSpanPoolUploadTestUtil;
 
-    /** @brief 받아들인 `updateBufferRegions` 의 바이트를 버퍼마다 목적 자리에 모아 두는 가짜 장치입니다(올린 내용과 차례를 본다). */
-    class ContentRecordingRHIDevice final : public test::FakeRHIDevice
-    {
-    public:
-        unordered_map<RHIBufferHandle, vector<uint8>> _mapContent;
-
-        /** @brief 버퍼 @p buffer 에 올린 바이트의 끝(가장 먼 목적 끝)입니다. 올린 적이 없으면 0 입니다. */
-        size_t getContentBytes( RHIBufferHandle buffer ) const
-        {
-            const auto it = _mapContent.find( buffer );
-            return it != _mapContent.end() ? it->second.size() : 0u;
-        }
-        /** @brief 버퍼 @p buffer 의 @p byteOffset 에서 @p T 하나를 읽습니다. 부르는 쪽이 `getContentBytes` 로 범위를 먼저 확인한다. */
-        template <typename T>
-        T read( RHIBufferHandle buffer, size_t byteOffset ) const
-        {
-            T value{};
-            Memory::copy( &value, _mapContent.find( buffer )->second.data() + byteOffset, sizeof( T ) );
-            return value;
-        }
-
-    protected: // 기반처럼 보호 구역이다
-        RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override
-        {
-            vector<uint8>& listByte = _mapContent[regions.getBuffer()];
-            for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
-            {
-                const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-                const size_t               endByte = static_cast<size_t>( region._destinationOffset ) + region._sizeBytes;
-                if ( listByte.size() < endByte )
-                    listByte.resize( endByte );
-                Memory::copy( listByte.data() + region._destinationOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
-            }
-            return test::FakeRHIDevice::updateBufferRegionsNative( regions );
-        }
-    };
+    using test::ContentRecordingRHIDevice;
 
     /** @brief 스킨 원본의 채우기를 직렬로 셌을 값과 견주는 도구입니다. 메시의 모든 값이 정점 번호로 정해져 구간이 섞이면 어긋난다. */
     struct SkinFillTestUtil
@@ -545,7 +512,14 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     // 원본: 다시 꾸리지 않은 146 프레임은 하나씩, 다시 꾸린 프레임(1 · 65 · 98 · 148)은 그때 살아 있는 수만큼. 표: 프레임 k 에 k 줄.
     const uint64 sourceUploads = ( kMeshCount - 4u ) + ( 1u + 65u + 98u + 148u );
     const uint64 rowUploads    = uint64{ kMeshCount } * ( kMeshCount + 1u ) / 2u;
-    SW_EXPECT_EQUAL( sourceUploads * sourceBytes + rowUploads * rowBytes, device._bufferUpdateBytes );
+    // 표 뒤의 묶음 → 인스턴스 표(uint4 단위).
+    uint64 tableBytes = 0;
+    for ( uint32 rowCount = 1; rowCount <= kMeshCount; ++rowCount )
+    {
+        const uint32 groupCount = ( rowCount * Util::kVertexCount + shaderslot::kSkinVerticesPerGroup - 1u ) / shaderslot::kSkinVerticesPerGroup;
+        tableBytes += uint64{ ( groupCount + 3u ) / 4u } * sizeof( float4 );
+    }
+    SW_EXPECT_EQUAL( sourceUploads * sourceBytes + rowUploads * rowBytes + tableBytes, device._bufferUpdateBytes );
 
     const uint64 bytesBefore = device._bufferUpdateBytes;
     pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
@@ -688,6 +662,101 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceSmallAndHugeSourcesFilledTogether
     }
     listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 3u, 9000u, 0u, 2u ) );
     SkinFillTestUtil::expectFilledTogether( listOwned );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 묶음 → 인스턴스 표의 낱말은 묶음 첫 정점이 속한 줄이고, 거기서 앞으로만 찾으면 모든 정점의 줄이 나온다(mesh_skin.hlsl 의 `findInstance`)
+ * @details 묶음(64 정점)보다 작은 인스턴스 여럿과, 묶음 중간 · 경계에서 시작하는 인스턴스를 섞는다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinInstanceTableFindsTheRowOfEveryVertex )
+{
+    const uint32               arrVertexCount[] = { 3u, 5u, 100u, 20u, 64u, 1u, 200u, 7u };
+    vector<GPUSkinInstanceRow> listRow;
+    uint32                     vertexCount = 0;
+    for ( const uint32 count : arrVertexCount )
+    {
+        GPUSkinInstanceRow row{};
+        row._resultOffset = vertexCount;
+        row._vertexCount  = count;
+        listRow.push_back( row );
+        vertexCount += count;
+    }
+    vector<uint32> listWord;
+    GPUSkinInstanceRow::buildInstanceBuffer( listRow, vertexCount, listWord );
+
+    const size_t rowWordCount = listRow.size() * ( sizeof( GPUSkinInstanceRow ) / sizeof( uint32 ) );
+    const uint32 groupCount   = ( vertexCount + shaderslot::kSkinVerticesPerGroup - 1u ) / shaderslot::kSkinVerticesPerGroup;
+    SW_REQUIRE_TRUE( listWord.size() >= rowWordCount + groupCount );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listWord.size() % 4u ) );
+    SW_EXPECT_EQUAL( listRow[1]._resultOffset, listWord[sizeof( GPUSkinInstanceRow ) / sizeof( uint32 )] );
+    for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
+    {
+        uint32 instance = listWord[rowWordCount + vertexIndex / shaderslot::kSkinVerticesPerGroup];
+        while ( instance + 1u < listRow.size() && listRow[instance + 1u]._resultOffset <= vertexIndex )
+        {
+            ++instance;
+        }
+        SW_REQUIRE_TRUE( listRow[instance]._resultOffset <= vertexIndex );
+        SW_REQUIRE_TRUE( vertexIndex < listRow[instance]._resultOffset + listRow[instance]._vertexCount );
+    }
+
+    GPUSkinInstanceRow::buildInstanceBuffer( {}, 0u, listWord );
+    SW_EXPECT_TRUE( listWord.empty() );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 인스턴스의 팔레트 쓰기는 지난 값 위에서도 제 본 행 · 프레임 값을 모두 쓰고(없는 본은 단위 변환, 없는 모프 가중치는 0) 이웃 인스턴스의 자리는 건드리지 않는다
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
+{
+    constexpr float32    kStale = 7.0f;
+    const vector<float4> listBoneRow{ float4{ 9.0f, 9.0f, 9.0f, 9.0f }, float4{ 2.0f, 0.0f, 0.0f, 1.0f }, float4{ 0.0f, 2.0f, 0.0f, 2.0f }, float4{ 0.0f, 0.0f, 2.0f, 3.0f } };
+    const vector<float32> listMorphWeight{ 0.25f, 0.5f };
+    // 본 float4 아홉(A 본 둘 + B 본 하나) 뒤에 프레임 값: A = float 36 ~ 38(방식 + 타깃 둘), B = 39 ~ 40(방식 + 타깃 하나). 한 float4 를 둘이 나눠 쓴다.
+    vector<float4> listPalette( 11u, float4{ kStale, kStale, kStale, kStale } );
+    GPUSkinInstanceRow rowA{};
+    rowA._paletteBase      = 0u;
+    rowA._frameValueBase   = 36u;
+    rowA._morphTargetCount = 2u;
+    GPUSkinInstanceRow rowB{};
+    rowB._paletteBase      = 2u;
+    rowB._frameValueBase   = 39u;
+    rowB._morphTargetCount = 1u;
+    GPUSkinPalette entry{};
+    entry._firstRow         = 1u;
+    entry._boneCount        = 1u; // 메시의 본 둘 가운데 하나만 있다
+    entry._firstMorphWeight = 1u;
+    entry._morphWeightCount = 2u; // 목록이 한 개뿐이다
+    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, &listMorphWeight );
+    rowB.writePalette( listPalette.data(), 1u, nullptr, &listBoneRow, &listMorphWeight );
+
+    SW_EXPECT_EQUAL( 2.0f, listPalette[0]._x );
+    SW_EXPECT_EQUAL( 3.0f, listPalette[2]._w );
+    for ( const uint32 boneRow : { 3u, 6u } ) // A 의 둘째 본과 B 의 본 — 선형 단위 행렬
+    {
+        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow]._x );
+        SW_EXPECT_EQUAL( 0.0f, listPalette[boneRow]._y );
+        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow + 1u]._y );
+        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow + 2u]._z );
+    }
+    const float32* pFrameValue = reinterpret_cast<const float32*>( listPalette.data() ) + 36;
+    SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[0] );
+    SW_EXPECT_EQUAL( 0.5f, pFrameValue[1] );
+    SW_EXPECT_EQUAL( 0.0f, pFrameValue[2] );
+    SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[3] );
+    SW_EXPECT_EQUAL( 0.0f, pFrameValue[4] );
+    SW_EXPECT_EQUAL( kStale, pFrameValue[5] ); // 마지막 float4 의 남는 칸은 풀이 채운다
+
+    // 듀얼 쿼터니언인데 행 목록이 모자라면 그 방식의 단위 변환이다.
+    entry._bDualQuaternion = SW_TRUE;
+    entry._firstRow        = 100u;
+    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, nullptr );
+    SW_EXPECT_EQUAL( 1.0f, listPalette[0]._w );
+    SW_EXPECT_EQUAL( 0.0f, listPalette[1]._x );
+    SW_EXPECT_EQUAL( 1.0f, listPalette[2]._x );
+    SW_EXPECT_EQUAL( shaderslot::kSkinMethodDualQuaternion, pFrameValue[0] );
+    SW_EXPECT_EQUAL( 0.0f, pFrameValue[1] );
+    SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[3] );
 }
 
 SW_TEST_FILE_END()

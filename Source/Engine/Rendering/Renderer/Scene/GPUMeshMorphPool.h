@@ -26,7 +26,7 @@
  * 쓴다. 스킨 데이터는 원본(`Mesh::getContentID` 가 같은 메시들)마다 한 번만 올라간다. 레스트 정점(`_skinRest`)과 정점마다 가중치와
  * 본 번호(`_skinWeight`, float4 둘)가 그것이다. 스킨 인스턴스(그리는 메시 객체이며 캐릭터, 군중 묶음, 사본이 해당한다)는 결과 구간, 원본 구간, 정점 수,
  * 팔레트 시작을 인스턴스 테이블(`_skinInstance`, uint4 둘)에 한 줄씩 가지고, 팔레트(`_skinPalette`, 본 하나가 float4 셋)는 프레임마다 올라간다.
- * 컴퓨트는 디스패치 하나로 스킨 구간 전체를 돌며 정점마다 인스턴스를 이분 탐색해 찾는다. 그래서 같은 캐릭터의 사본이 여럿이어도 레스트와
+ * 컴퓨트는 디스패치 하나로 스킨 구간 전체를 돌며 정점마다 인스턴스를 묶음 → 인스턴스 표(`GPUSkinInstanceRow::buildInstanceBuffer`)로 찾는다. 그래서 같은 캐릭터의 사본이 여럿이어도 레스트와
  * 가중치는 한 벌이고, 인스턴스가 늘거나 줄어도 다시 올리는 것은 인스턴스 테이블뿐이다(언리얼 스킨 캐시가 같은 스켈레탈 메시의 정점 데이터를 나누는
  * 것과 같은 방식이다). 결과를 읽는 쪽(정점 셰이더)은 모프와 똑같아 새 그리기 코드가 없다.
  *
@@ -118,7 +118,7 @@ namespace sw
      * @struct GPUSkinInstanceRow
      * @brief 스킨 인스턴스 테이블의 한 줄(uint4 둘)입니다. 셰이더 mesh_skin.hlsl 이 `g_SkinInstances[2i]` 와 `[2i + 1]` 로 읽습니다.
      */
-    struct GPUSkinInstanceRow
+    struct SW_API GPUSkinInstanceRow
     {
         uint32 _resultOffset{ 0 };     ///< 스킨 구간 안에서 이 인스턴스의 결과 시작(정점)
         uint32 _sourceBase{ 0 };       ///< 원본 가중치 구간의 시작(가중치 버퍼의 정점)
@@ -128,6 +128,20 @@ namespace sw
         uint32 _morphTargetCount{ 0 }; ///< 모프 타깃 수
         uint32 _restBase{ 0 };         ///< 원본 레스트 구간의 시작(레스트 버퍼의 정점)
         uint32 _deltaBase{ 0 };        ///< 원본 모프 차이 구간의 시작(레스트 버퍼의 원소 — 가중치 안 차이 시작은 이 구간 기준 상대 번호)
+
+        /**
+         * @brief 스킨 인스턴스 버퍼(uint4 배열)에 올릴 낱말을 짓습니다. 앞은 줄 @p listRow, 뒤는 정점 `shaderslot::kSkinVerticesPerGroup` 개마다 낱말 하나인 묶음 → 인스턴스 표다.
+         * @details 표의 값은 묶음 첫 정점이 속한 줄(결과 시작이 그 정점 이하인 마지막 줄)이고, 셰이더는 거기서 앞으로만 찾는다. 줄은 결과 시작 순이어야 한다.
+         * @param skinVertexCount 스킨 구간의 정점 수입니다. 줄이 없으면 결과는 비어 있다.
+         */
+        static void buildInstanceBuffer( const vector<GPUSkinInstanceRow>& listRow, uint32 skinVertexCount, vector<uint32>& outListWord );
+        /**
+         * @brief 이 인스턴스의 본 행과 프레임 값(스키닝 방식 · 모프 가중치)을 팔레트 버퍼 @p pPalette 의 제 자리에 모두 씁니다. 지난 값이 남는 자리는 없다.
+         * @details 팔레트 항목이 없거나 본이 모자라면 그 본은 단위 변환(바인드 포즈), 없는 모프 가중치는 0 이다. 인스턴스끼리 쓰는 자리가 겹치지 않아 병렬로 부를 수 있다.
+         * @param boneCount 이 인스턴스 메시의 본 수입니다.
+         * @param pEntry    이번 프레임 팔레트 항목입니다(아직 평가되지 않은 칸은 nullptr).
+         */
+        void writePalette( float4* pPalette, uint32 boneCount, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight ) const;
     };
 } // namespace sw
 
@@ -233,7 +247,7 @@ namespace sw
         const RHIStructuredBuffer& getSkinRestBuffer() const { return _skinRest; }
         /** @brief 스킨 원본의 가중치 버퍼입니다(정점 하나가 float4 셋이며 가중치 4개, 원본 본 번호 4개, 모프 차이 구간(시작과 수)을 담습니다). */
         const RHIStructuredBuffer& getSkinWeightBuffer() const { return _skinWeight; }
-        /** @brief 스킨 인스턴스 테이블입니다(인스턴스 하나가 uint4 둘이며 `GPUSkinInstanceRow` 입니다). */
+        /** @brief 스킨 인스턴스 테이블입니다(인스턴스 하나가 uint4 둘이며 `GPUSkinInstanceRow` 입니다. 뒤에 묶음 → 인스턴스 표가 붙는다). */
         const RHIStructuredBuffer& getSkinInstanceBuffer() const { return _skinInstance; }
         /**
          * @brief 스킨 팔레트 버퍼입니다. 앞은 본 구간(본 하나가 float4 `shaderslot::kSkinFloat4PerBone` 개 — 선형이면 행렬 세 열, 듀얼 쿼터니언이면 실수부 · 허수부 · 스케일)이고,
@@ -376,6 +390,8 @@ namespace sw
         vector<const Mesh*>        _listSkinMesh;
         vector<uint32>             _listSkinSlot;
         vector<GPUSkinInstanceRow> _listSkinRow;
+        /// @brief 인스턴스 버퍼에 올릴 낱말(줄 + 묶음 → 인스턴스 표)입니다. 배치가 바뀐 프레임에만 다시 짓는다.
+        vector<uint32> _listScratchSkinInstanceWord;
         /// @brief 풀에 든 스킨 원본(스킨 데이터 번호 → 레스트 · 차이 · 가중치 구간, 단위 = 원소 하나)입니다.
         SkinSourcePool _skinSources;
         /// @brief 올릴 스킨 원본 데이터와 조각입니다(프레임마다 할당하지 않습니다).
