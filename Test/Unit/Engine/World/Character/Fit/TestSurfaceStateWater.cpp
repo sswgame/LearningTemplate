@@ -20,7 +20,7 @@ namespace
             const bool          bRead = table.loadFromDetachedText( R"(<SurfaceChannels>
                 <Channel name="Wet" decayPerSecond="0"/>
                 <Channel name="Dirt" decayPerSecond="0" washPerSecond="0.5" maskResolution="8"/>
-                <Channel name="Wound" maskResolution="8"/>
+                <Channel name="Wound" maskResolution="8" maskSlot="1"/>
             </SurfaceChannels>)",
                                                                     "test.surfacechannels.xml" );
             SW_EXPECT_TRUE( bRead );
