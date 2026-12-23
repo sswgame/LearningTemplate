@@ -227,7 +227,7 @@ namespace sw
         const WidgetGeometry placed = UILayoutPassInternal::composeGeometry( parentGeometry, position, size );
         widget.setArrangedGeometry( widget.getRenderTransform().applyTo( placed ) );
 
-        PanelWidget* const pPanel = castTo<PanelWidget>( &widget );
+        PanelWidget* const pPanel = widget.asPanel();
         if ( pPanel != nullptr )
             pPanel->arrangeChildren( context, size );
     }

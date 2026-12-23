@@ -2,7 +2,7 @@
  * @file CanvasPainter.h
  * @brief 캔버스 칠하기 도구를 정의합니다. UI 단위의 모양을 물리 픽셀 사각형(`CanvasQuad`)으로 바꿔 그리기 목록에 쌓습니다.
  * @details 언리얼 Slate 의 `FSlateDrawElement::MakeBox`, `MakeText` 와 `FSlateElementBatcher` 가 하는 일을 한 곳에서 처리한다(유니티 UIR 의
- *          `MeshGenerationContext`, Godot `CanvasItem::draw_*` 에 해당한다). 변환, 자르기, 불투명도는 스택으로 관리하고, 사각 자르기는 일괄의 가위로,
+ *          `MeshGenerationContext`, Godot `CanvasItem::draw_*` 에 해당한다). 변환, 자르기는 스택으로 관리하고(불투명도는 `CanvasDrawList::appendDrawList` 가 곱한다), 사각 자르기는 일괄의 가위로,
  *          둥근 자르기만 셰이더의 부호 거리로 처리한다. 같은 텍스처(최대 4개)와 같은 가위가 이어지면 한 일괄이 된다.
  */
 #pragma once
@@ -103,7 +103,7 @@ namespace sw
         CanvasPainter( const CanvasPainter& )            = delete;
         CanvasPainter& operator=( const CanvasPainter& ) = delete;
 
-        /** @brief 지금 변환, 자르기, 불투명도 아래에서 사각형을 칠합니다. 이미지가 있으면 이미지(9-슬라이스는 `drawImage`)를, 없으면 단색, 둥근 모서리, 테두리를 칠합니다. */
+        /** @brief 지금 변환, 자르기 아래에서 사각형을 칠합니다. 이미지가 있으면 이미지(9-슬라이스는 `drawImage`)를, 없으면 단색, 둥근 모서리, 테두리를 칠합니다. */
         void fillRect( const float2& position, const float2& size, const CanvasBrush& brush );
         /**
          * @brief 이미지를 칠합니다. 여백(`_nineSliceMargin`)이 있으면 조각 아홉 개(가운데 조각은 늘려 그립니다)로 그리고, 사각형이 여백 합보다 작으면 여백을 비율대로 줄입니다.
@@ -139,10 +139,6 @@ namespace sw
         /** @brief 변환을 쌓습니다(지금 변환 뒤에 적용합니다). */
         void pushTransform( const CanvasTransform& transform );
         void popTransform();
-        /** @brief 불투명도를 쌓습니다(곱합니다). */
-        void pushOpacity( float32 opacity );
-        void popOpacity();
-
         /**
          * @brief 이제부터 내는 사각형에 붙일 화면 앵커 번호입니다(`CanvasQuad::_anchor`). 없으면 constant::invalid_index::kUint32 입니다.
          * @details 앵커 아래 사각형의 위치는 앵커 점 기준이라 자르기(가위)와 함께 쓸 수 없다. 앵커를 거는 쪽(위젯 그리기)이 자르기 없이 칠한다.
@@ -157,7 +153,7 @@ namespace sw
          */
         uint32 getDeferredGlyphCount() const { return _deferredGlyphCount; }
         /**
-         * @brief 칠할 목록을 바꿉니다. 변환, 자르기, 불투명도 스택은 그대로입니다(위젯 그리기가 위젯마다 자기 이미지 캐시로 바꿉니다).
+         * @brief 칠할 목록을 바꿉니다. 변환, 자르기 스택은 그대로입니다(위젯 그리기가 위젯마다 자기 이미지 캐시로 바꿉니다).
          * @details 가위를 대상 안으로 자르는 크기(`_targetSize`)는 새 목록의 것을 쓴다.
          */
         void setDrawList( CanvasDrawList& outCanvas ) { _pDrawList = &outCanvas; }
@@ -171,7 +167,7 @@ namespace sw
             float32 _roundedRadius{ 0.0f }; ///< 0이면 둥근 자르기가 없다.
         };
 
-        /** @brief 사각형 하나에 지금 변환, 자르기, 불투명도를 적용해 목록에 넣고 일괄을 고릅니다. 전부 잘리면 넣지 않습니다. */
+        /** @brief 사각형 하나에 지금 변환, 자르기를 적용해 목록에 넣고 일괄을 고릅니다. 전부 잘리면 넣지 않습니다. */
         void appendQuad( CanvasQuad& quad, const CanvasTextureRef* pTexture );
         /** @brief 지금 일괄에 그 텍스처와 가위로 이어 붙일 수 있으면 그 일괄을, 아니면 새 일괄을 엽니다. 사각형의 텍스처 번호를 반환합니다. 텍스처가 없으면 비어 있습니다. */
         optional<uint32> selectBatch( const CanvasTextureRef* pTexture );
@@ -184,7 +180,6 @@ namespace sw
         CanvasDrawList*         _pDrawList; ///< 칠하는 목록(소유하지 않는다).
         vector<CanvasTransform> _listTransform;
         vector<ClipState>       _listClip;
-        vector<float32>         _listOpacity;
         float32                 _uiScale;
         uint32                  _anchor;             ///< 사각형에 붙일 화면 앵커 번호(없으면 constant::invalid_index::kUint32)
         uint32                  _deferredGlyphCount; ///< 래스터화 예산 때문에 미룬 글리프 수입니다(`drawGlyph` 가 올린다).

@@ -213,22 +213,22 @@ SW_TEST_CASE( CanvasDrawListTest, RoundedClipGoesToShader )
     SW_EXPECT_EQUAL( 60u, list._listBatch[0]._scissor._width );
 }
 
-/** @brief [CanvasDrawListTest] 불투명도 스택은 곱해져 색 · 테두리 색의 알파에 들어간다 */
+/** @brief [CanvasDrawListTest] 이어 붙이는 불투명도는 붙인 사각형의 색 · 테두리 색 알파에만 곱해지고 원본은 그대로다 */
 SW_TEST_CASE( CanvasDrawListTest, OpacityMultipliesColorAlpha )
 {
-    sw::CanvasDrawList list{};
-    sw::CanvasPainter  painter( list, 1.0f );
+    sw::CanvasDrawList source{};
+    sw::CanvasPainter  painter( source, 1.0f );
     sw::CanvasBrush    brush{};
     brush._color       = sw::float4{ 1.0f, 0.0f, 0.0f, 0.8f };
     brush._borderColor = sw::float4{ 0.0f, 1.0f, 0.0f, 1.0f };
-    painter.pushOpacity( 0.5f );
-    painter.pushOpacity( 0.5f );
-    painter.fillRect( sw::float2{ 0.0f, 0.0f }, sw::float2{ 4.0f, 4.0f }, brush );
-    painter.popOpacity();
-    painter.popOpacity();
     painter.fillRect( sw::float2{ 0.0f, 0.0f }, sw::float2{ 4.0f, 4.0f }, brush );
 
+    sw::CanvasDrawList list{};
+    list.appendDrawList( source, 0.25f );
+    list.appendDrawList( source );
+
     SW_REQUIRE_EQUAL( size_t{ 2 }, list._listQuad.size() );
+    SW_EXPECT_NEAR( 0.8f, source._listQuad[0]._color._w, 1e-5f );
     SW_EXPECT_NEAR( 0.2f, list._listQuad[0]._color._w, 1e-5f );
     SW_EXPECT_NEAR( 0.25f, list._listQuad[0]._borderColor._w, 1e-5f );
     SW_EXPECT_NEAR( 1.0f, list._listQuad[0]._color._x, 1e-5f ); // 색 성분은 곧은 값 그대로(프리멀티플라이는 셰이더가)

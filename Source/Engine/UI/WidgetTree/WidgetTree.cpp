@@ -132,7 +132,7 @@ namespace sw
         _bPaintOutputStale = SW_TRUE; // 무엇이든 바뀌면 다음 그리기는 트리를 순회한다(자식을 떼기만 한 경우도 포함하며, 레이아웃만 무효화한다)
         if ( ( dirtyReason & WidgetDirty::kVisibility ) != 0 )
             widget._dirtyFlags |= WidgetDirty::kLayout | WidgetDirty::kPaint; // Collapsed 를 오가면 위치가 바뀌므로 보수적으로 레이아웃도 무효화한다
-        const uint32 kPaintLike = WidgetDirty::kPaint | WidgetDirty::kTransform;
+        const uint32 kPaintLike = WidgetDirty::kPaint | WidgetDirty::kTransform | WidgetDirty::kOpacity;
         if ( ( widget._dirtyFlags & kPaintLike ) != 0 && ( previous & kPaintLike ) == 0 )
             _listPaintDirty.push_back( widget._id );
         if ( ( dirtyReason & WidgetDirty::kStyle ) != 0 && ( previous & WidgetDirty::kStyle ) == 0 )

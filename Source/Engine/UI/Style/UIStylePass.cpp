@@ -29,7 +29,7 @@ namespace sw
             if ( ( flags & UIStyleFieldTable::kAffectsLayout ) != 0 )
                 reason |= WidgetDirty::kLayout;
             if ( ( flags & UIStyleFieldTable::kAffectsSubtree ) != 0 )
-                reason |= WidgetDirty::kTransform;
+                reason |= WidgetDirty::kOpacity;
         }
         return reason;
     }
