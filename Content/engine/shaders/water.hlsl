@@ -173,15 +173,21 @@ void computeWaterLighting( PixelContext context, float3 normal, float3 toView, f
 #else
 void computeWaterLighting( PixelContext context, float3 normal, float3 toView, float roughness, out float3 outBody, out float outSpecular )
 {
-    const float shadow = Shadow::sampleAtWorld( context._worldPosition, normal );
-    outBody            = Lighting::shadeLights( context._user._waterColor.rgb, context._worldPosition, normal, shadow, kBodyRoughness, kSurfaceMetallic, 1.0f, context._lightingChannels );
+    outBody = Lighting::shadeLights( context._user._waterColor.rgb, context._worldPosition, normal, kBodyRoughness, kSurfaceMetallic, 1.0f, context._lightingChannels );
 
     // 주광의 반사는 3D 표면과 같은 GGX 다(SurfacePBR::evaluateSpecular — 프레넬 · 가시성 · 다중 산란 배율). 정규화된 엽이라 반짝임 세기가 거칠기와 빛 각도를 따른다.
     // 거칠기는 반짝임 폭과 뼈대의 스페큘러 AA 값 중 큰 쪽이다. 잔물결 · 빗방울 노멀이 촘촘하면 반짝임이 넓어져 깜박이지 않는다. 언리얼 · 유니티 HDRP 물도 GGX 주광 반사다.
-    const float3 toLight = normalize( -g_KeyLightDirIntensity.xyz );
-    SurfacePBR   glint   = SurfacePBR::make( float3( 0.0f, 0.0f, 0.0f ), max( roughness, kGlintRoughness ), 0.0f );
-    glint._specularColor = float3( kWaterF0, kWaterF0, kWaterF0 );
-    outSpecular          = glint.evaluateSpecular( normal, toView, toLight, saturate( dot( normal, toLight ) ), max( saturate( dot( normal, toView ) ), 1e-4f ) ).r * g_KeyLightDirIntensity.w * shadow;
+    const float3 toLight       = normalize( -g_KeyLightDirIntensity.xyz );
+    SurfacePBR   glint         = SurfacePBR::make( float3( 0.0f, 0.0f, 0.0f ), max( roughness, kGlintRoughness ), 0.0f );
+    glint._specularColor       = float3( kWaterF0, kWaterF0, kWaterF0 );
+    const float normalDotLight = saturate( dot( normal, toLight ) );
+    outSpecular                = 0.0f;
+    // shortcut: 빛 고리가 읽은 방향광 그림자를 주광 반사가 한 번 더 읽는다(PCF 4 탭, PCSS 는 캐스케이드당 32 탭). 물 화면 비율이 측정에 잡히면 shadeLights 가 그 값을 돌려준다.
+    SW_BRANCH if ( normalDotLight > 0.0f )
+    {
+        outSpecular = glint.evaluateSpecular( normal, toView, toLight, normalDotLight, max( saturate( dot( normal, toView ) ), 1e-4f ) ).r * g_KeyLightDirIntensity.w *
+                      Shadow::sampleAtWorld( context._worldPosition, normal );
+    }
 }
 #endif
 

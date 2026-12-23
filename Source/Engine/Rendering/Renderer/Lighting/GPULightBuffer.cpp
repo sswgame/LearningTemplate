@@ -221,7 +221,7 @@ namespace sw
         }
         _elementCountScratch = 0;
         _ltcTableBaseScratch = constant::invalid_index::kUint32;
-        _skyLight            = float4{};
+        _skyLight            = SkyLightConstants{};
     }
 
     uint32 LightProbeElementBuilder::computeLightProfileElementCount()
@@ -307,9 +307,10 @@ namespace sw
     void LightProbeElementBuilder::appendSkyLight( const SkyLightData& data )
     {
         const ReflectionProbeAsset& reflection = data._reflection;
-        _skyLight                              = float4{ static_cast<float32>( reflection._resolution ), static_cast<float32>( reflection._levelCount ), static_cast<float32>( _elementCountScratch ), 0.0f };
+        _skyLight._location                    = float4{ static_cast<float32>( reflection._resolution ), static_cast<float32>( reflection._levelCount ), static_cast<float32>( _elementCountScratch ), 0.0f };
+        data._ambient.makeGPUElement( _skyLight._arrAmbient );
         // 컴포넌트 번호가 될 수 없는 값이 스카이 라이트의 열쇠다 — 다른 원본과 섞이지 않는다.
-        appendSource( constant::invalid_index::kUint64, data._revision, Source{ nullptr, nullptr, &data, 0 }, static_cast<uint32>( reflection._listTexel.size() ) + SH9Color::kGPUFloat4Count );
+        appendSource( constant::invalid_index::kUint64, data._revision, Source{ nullptr, nullptr, &data, 0 }, static_cast<uint32>( reflection._listTexel.size() ) );
     }
 
     void LightProbeElementBuilder::appendSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount )
@@ -359,9 +360,7 @@ namespace sw
             }
             else if ( source._pSkyLight != nullptr )
             {
-                // 텍셀(반사 프로브와 같은 차례) 뒤에 SH9 원소 — 셰이더 SkyLight 가 첫 원소 + 한 변² × 단계 수에서 SH9 를 읽는다.
                 GPULightBufferInternal::appendTexels( source._pSkyLight->_reflection._listTexel, *pElements );
-                GPULightBufferInternal::appendSH9( source._pSkyLight->_ambient, *pElements );
             }
             else if ( source._pProfile != nullptr )
             {

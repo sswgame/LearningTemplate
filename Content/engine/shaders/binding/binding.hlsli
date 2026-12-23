@@ -283,7 +283,15 @@ SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
     float4 g_SkyCloudGround;
     // 스카이 라이트(lighting.hlsli SkyLight, C++ SkyLightData) — 하늘을 거칠기 단계마다 거른 환경광이 g_SwLightProbes(t13)에서 차지한 자리:
     // (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, 첫 원소 번호, 0). 씬에 하늘이 없으면 모두 0 이고 환경광은 앰비언트 색이다. 배치는 binding_slots.hlsli 8 절.
+    // g_SkyLightAmbient0..6 은 확산 SH9 원소 일곱(C++ SH9Color::makeGPUElement) — 씬에 하나라 픽셀마다 버퍼를 읽지 않는다(언리얼 SkyIrradianceEnvironmentMap · 유니티 unity_SHAr).
     float4 g_SkyLight;
+    float4 g_SkyLightAmbient0;
+    float4 g_SkyLightAmbient1;
+    float4 g_SkyLightAmbient2;
+    float4 g_SkyLightAmbient3;
+    float4 g_SkyLightAmbient4;
+    float4 g_SkyLightAmbient5;
+    float4 g_SkyLightAmbient6;
     // 높이 · 거리 지수 안개(안개 패스 fog.hlsl, C++ FogSettings) — (안개 색 rgb, 밀도) · (높이 감쇠, 기준 높이, 시작 거리, 최대 불투명도) · (방향광 산란 색 × 세기 rgb, 지수).
     // 씬에 안개가 없으면 안개 패스가 돌지 않는다. 넷째 줄(볼륨 안개)은 패스가 고쳐 쓰므로 PassCB 의 g_FogVolumeParams 다.
     float4 g_FogColorDensity;

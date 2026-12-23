@@ -486,9 +486,8 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     // 굴절 유리의 확산은 몸통(먼지 · 간유리)만큼이다 — 맑은 유리가 알베도 확산을 다 내면 뒤가 비치지 않고 우윳빛이 된다(언리얼 반투명 조명도 불투명도로 곱한다).
     const float body = AppearanceRefraction::computeBody( context, appearance );
     appearance._albedo.rgb *= AppearanceRefraction::computeDiffuseScale( body );
-    const SurfaceBRDF brdf   = appearance.makeBRDF( context._worldPosition );
-    const float       shadow = Shadow::sampleAtWorld( context._worldPosition, appearance._normal );
-    const float3      lit    = brdf.shadeLights( context._worldPosition, shadow, context._lightingChannels ) + appearance._emissive;
+    const SurfaceBRDF brdf = appearance.makeBRDF( context._worldPosition );
+    const float3      lit  = brdf.shadeLights( context._worldPosition, context._lightingChannels ) + appearance._emissive;
     return AppearanceRefraction::compose( context, appearance, lit, body );
 }
 #endif

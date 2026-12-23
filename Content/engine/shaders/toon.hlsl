@@ -111,7 +111,7 @@ float3 computeAmbient()
  * @param outDirectLighting 빛마다의 색 × 세기 × 감쇠 합(그림자 · 노멀과 무관) — 림 · 외곽선이 빛을 섞을 때 쓴다
  * @details 빛은 커서(lighting.hlsli LightCursor::begin)로 돈다. 3D 빛이 없으면 0 이다(Lighting::shadeLights 와 같은 규칙 — 키라이트로 대신하지 않는다).
  */
-float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition, float3 normal, float shadow, float shadingShift, float shadingToony,
+float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition, float3 normal, float shadingShift, float shadingToony,
                         float shadowReceive, uint receiverChannels, out float3 outDirectLighting )
 {
     float3      color          = float3( 0.0f, 0.0f, 0.0f );
@@ -128,7 +128,7 @@ float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition
             continue;
 
         // 그림자는 그것을 받는 빛(params.x)마다다 — 방향광은 캐스케이드, 점광 · 스폿은 자기 타일(LightData::computeShadow). 계단을 지난 뒤에 곱한다(MToon 1.0) — 그림자 경계도 그림자색으로 떨어진다.
-        const float  shadowTerm = lerp( 1.0f, light.computeShadow( worldPosition, normal, shadow ), shadowReceive );
+        const float  shadowTerm = lerp( 1.0f, light.computeShadow( worldPosition, normal ), shadowReceive );
         const float  shading    = linearStep( lower, upper, dot( normal, toLight ) + shadingShift ) * shadowTerm;
         const float3 radiance   = light.computeRadiance( worldPosition, attenuation );
         color += lerp( shadeColor, litColor, shading ) * radiance;
@@ -305,10 +305,9 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     // 보기 모드 LightingOnly 는 계단 셰이딩은 그대로 두고 기본색 · 그늘색만 회색으로 바꾼다(Lighting::shadeLights 를 쓰지 않으므로 여기서).
     litColor.rgb            = ViewMode::overrideLightingAlbedo( litColor.rgb );
     const float3 shadeColor = computeShadeColor( context, material, uv );
-    const float  shadow     = Shadow::sampleAtWorld( context._worldPosition, surface._normal );
 
     float3       directLighting;
-    float3       color   = shadeToonLights( litColor.rgb, shadeColor, context._worldPosition, surface._normal, shadow, shadingShift, material._shadingToony,
+    float3       color   = shadeToonLights( litColor.rgb, shadeColor, context._worldPosition, surface._normal, shadingShift, material._shadingToony,
                                             material._shadowReceive, context._lightingChannels, directLighting );
     const float3 ambient = computeAmbient();
     color += litColor.rgb * ambient;

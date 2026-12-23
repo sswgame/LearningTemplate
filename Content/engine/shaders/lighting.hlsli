@@ -196,7 +196,7 @@ struct LightProbe
     static float4 readElement( uint elementIndex );
     static float4 load( uint probeIndex, uint element );
     static float3 evaluateSphericalHarmonics( uint probeIndex, float3 normal );
-    static float3 evaluateSphericalHarmonicsFrom( uint firstElement, float3 normal );
+    static float3 evaluateElements( float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal );
     static float2 loadVisibilityTexel( uint firstElement, uint texel );
     static float2 sampleVisibilityMoments( uint firstElement, float3 direction );
 };
@@ -219,7 +219,7 @@ struct ReflectionProbe
 };
 
 /**
- * @brief 스카이 라이트 — 씬의 하늘을 거칠기 단계마다 거른 환경광(PassCB g_SkyLight, 배치는 binding_slots.hlsli 8 절). 반사 프로브 · 프로브 볼륨이 덮지 않는 곳의 환경광이다.
+ * @brief 스카이 라이트 — 씬의 하늘을 거칠기 단계마다 거른 환경광(FrameCB g_SkyLight,배치는 binding_slots.hlsli 8 절). 반사 프로브 · 프로브 볼륨이 덮지 않는 곳의 환경광이다.
  * @details 언리얼 Sky Light · 유니티 Environment Reflections / Lighting(Skybox) · Godot Sky 자리. 라이트 원소가 아니라 엔진 상수라 라이트 루프 밖(물의 하늘 반사)에서도 읽는다.
  */
 struct SkyLight
@@ -249,26 +249,35 @@ struct RectLight
  */
 struct Lighting
 {
-    static float3 shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverChannels );
+    static float3 shadeLights( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic, float occlusion, uint receiverChannels );
 };
 
 /**
  * @brief 아틀라스의 한 점 둘레를 3x3 PCF 로 비교합니다 — 탭 하나가 2x2 쌍선형 비교라 가장자리의 텍셀 계단이 보이지 않는다(가장자리가 텍셀 세 개 폭으로 번진다).
+ * @details 값은 텍셀 간격으로 놓은 쌍선형 탭 아홉의 평균이고, 읽기는 넷이다. 축마다 아홉 탭의 합은 텍셀 넷에 (1-f, 1, 1, f)/3 의 가중이라, 앞 둘은
+ *          가중 (2-f)/3 인 쌍선형 탭 하나로, 뒤 둘은 (1+f)/3 인 탭 하나로 같은 값이 나온다(언리얼 · 유니티 URP 도 가중 쌍선형 탭으로 읽기를 줄인다).
  * @param atlasIndex 읽을 아틀라스 — `SW_ENGINE_ROLE( ShadowMap )` 또는 `SW_ENGINE_ROLE( LocalShadowMap )` 로 (atlasIndex, atlasSlot) 둘을 넘긴다
- * @param texelUv  탭 간격(아틀라스 텍셀 하나의 UV 폭)
- * @param clampMin 탭을 이 사각형 안으로 자른다(칸 경계 — 옆 칸을 읽지 않게). 아틀라스 전체면 자르지 않아도 된다(bClamp = false).
+ * @param texelUv  아틀라스 텍셀 하나의 UV 폭
+ * @param clampMin 탭을 이 사각형 안으로 자른다(칸 경계 — 옆 칸을 읽지 않게). 텍셀 중심이라 탭 위치를 자르는 것이 텍셀 번호를 자르는 것과 같다. 아틀라스 전체면 자르지 않아도 된다(bClamp = false).
  */
 static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, bool bClamp, float2 clampMin, float2 clampMax )
 {
-    float lit = 0.0f;
-    SW_UNROLL for ( int offsetY = -1; offsetY <= 1; ++offsetY )
+    const float2 texel    = uv / texelUv - 0.5f;
+    const float2 base     = floor( texel );
+    const float2 fraction = texel - base;
+    const float2 weight0  = 2.0f - fraction; // 가중 × 3
+    const float2 weight1  = 1.0f + fraction;
+    float2       tap0     = ( base - 0.5f + 1.0f / weight0 ) * texelUv;     // 텍셀 base-1 + 1/(2-f) 의 uv
+    float2       tap1     = ( base + 1.5f + fraction / weight1 ) * texelUv; // 텍셀 base+1 + f/(1+f) 의 uv
+    if ( bClamp )
     {
-        SW_UNROLL for ( int offsetX = -1; offsetX <= 1; ++offsetX )
-        {
-            const float2 tapUv = uv + float2( offsetX, offsetY ) * texelUv;
-            lit += Bindless::sampleShadowComparison( atlasIndex, atlasSlot, bClamp ? clamp( tapUv, clampMin, clampMax ) : tapUv, depth );
-        }
+        tap0 = clamp( tap0, clampMin, clampMax );
+        tap1 = clamp( tap1, clampMin, clampMax );
     }
+    const float lit = weight0.x * weight0.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tap0, depth ) +
+                      weight1.x * weight0.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, float2( tap1.x, tap0.y ), depth ) +
+                      weight0.x * weight1.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, float2( tap0.x, tap1.y ), depth ) +
+                      weight1.x * weight1.y * Bindless::sampleShadowComparison( atlasIndex, atlasSlot, tap1, depth );
     return lit * ( 1.0f / 9.0f );
 }
 
@@ -476,15 +485,26 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
 }
 
 /**
- * @brief 빛 하나가 이 점에 드리우는 그림자 항입니다(1 = 그림자 없음). 방향광은 미리 잰 @p directionalShadow 를, 점광 · 스폿은 자기 타일을 읽는다.
- * @details 조명 식이 둘(`Lighting::shadeLights` · 셀 셰이딩 `toon.hlsl`)이어도 그림자 항은 이 한 벌이다.
+ * @brief 빛 하나가 이 점에 드리우는 그림자 항입니다(1 = 그림자 없음). 방향광은 캐스케이드 맵을, 점광 · 스폿은 자기 타일을 읽는다.
+ * @details 조명 식이 둘(`Lighting::shadeLights` · 셀 셰이딩 `toon.hlsl`)이어도 그림자 항은 이 한 벌이다. 조명 고리가 빛을 거른 뒤 부르므로, 그 빛의 응답이
+ *          없는 픽셀(해를 등진 PBR 면)은 그림자 맵을 읽지 않는다. 그림자를 받는 방향광은 씬에 하나라 픽셀마다 캐스케이드를 한 번만 읽는다.
  */
-float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float directionalShadow )
+float LightData::computeShadow( float3 worldPosition, float3 worldNormal )
 {
     const uint lightType = (uint)( _directionType.w + 0.5f );
     float      shadow    = 1.0f;
-    if ( _params.x > 0.5f )
-        shadow = ( lightType == SW_LIGHT_TYPE_DIRECTIONAL ) ? directionalShadow : sampleLocalShadow( worldPosition, worldNormal );
+    // 삼항 · `&&` 로 묶지 않고 분기를 겹친다 — 두 맵을 다 읽지 않게, 그리고 Shadow::sampleCascade 의 NVIDIA GL 함정을 피하게.
+    SW_BRANCH if ( _params.x > 0.5f )
+    {
+        SW_BRANCH if ( lightType == SW_LIGHT_TYPE_DIRECTIONAL )
+        {
+            shadow = Shadow::sampleAtWorld( worldPosition, worldNormal );
+        }
+        else
+        {
+            shadow = sampleLocalShadow( worldPosition, worldNormal );
+        }
+    }
     // 접촉 그림자 — 채널(_extra.z = 채널 + 1, C++ FrameShadowData::populateContactShadows)을 받은 3D 빛만 그 마스크 채널을 읽는다. 화면 자리는 월드 점을 투영해 구한다
     // (포워드 · 디퍼드가 같은 식). 패스가 마스크를 걸지 않았으면 1 이다. 방향광은 그림자 맵과 같은 세기(g_ShadowParams.y)로 어두워진다.
     // 받는 종류는 처리 마스크가 정한다(C++ populateContactShadows 와 같은 표) — 2D 빛 · 면광원의 _extra.z 는 다른 뜻이라 보지 않는다.
@@ -636,20 +656,23 @@ static float4 LightProbe::load( uint probeIndex, uint element )
  */
 static float3 LightProbe::evaluateSphericalHarmonics( uint probeIndex, float3 normal )
 {
-    return LightProbe::evaluateSphericalHarmonicsFrom( probeIndex * SW_LIGHT_PROBE_FLOAT4_COUNT, normal );
+    float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT];
+    SW_UNROLL for ( uint element = 0u; element < SW_LIGHT_PROBE_FLOAT4_COUNT; ++element )
+    {
+        arrElement[element] = LightProbe::load( probeIndex, element );
+    }
+    return LightProbe::evaluateElements( arrElement, normal );
 }
 
-/** @brief 원소 @p firstElement 부터의 SH9 원소 일곱을 노멀 @p normal 로 평가합니다 — 프로브 번호가 아니라 원소 번호를 받는다(스카이 라이트의 SH9 는 텍셀 뒤라 일곱의 배수 자리가 아니다). */
-static float3 LightProbe::evaluateSphericalHarmonicsFrom( uint firstElement, float3 normal )
+/** @brief SH9 원소 일곱 @p arrElement 를 노멀 @p normal 로 평가합니다 — 원소가 프로브 버퍼(프로브 볼륨)에서 오든 상수(스카이 라이트)에서 오든 식은 이 하나다. */
+static float3 LightProbe::evaluateElements( float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal )
 {
     const float4 linearInput    = float4( normal, 1.0f );
     const float4 quadraticInput = normal.xyzz * normal.yzzx;
     const float  squareInput    = normal.x * normal.x - normal.y * normal.y;
-    const float3 linearTerm     = float3( dot( LightProbe::readElement( firstElement ), linearInput ), dot( LightProbe::readElement( firstElement + 1u ), linearInput ),
-                                          dot( LightProbe::readElement( firstElement + 2u ), linearInput ) );
-    const float3 quadraticTerm  = float3( dot( LightProbe::readElement( firstElement + 3u ), quadraticInput ), dot( LightProbe::readElement( firstElement + 4u ), quadraticInput ),
-                                          dot( LightProbe::readElement( firstElement + 5u ), quadraticInput ) );
-    return max( linearTerm + quadraticTerm + LightProbe::readElement( firstElement + 6u ).rgb * squareInput, 0.0f );
+    const float3 linearTerm     = float3( dot( arrElement[0], linearInput ), dot( arrElement[1], linearInput ), dot( arrElement[2], linearInput ) );
+    const float3 quadraticTerm  = float3( dot( arrElement[3], quadraticInput ), dot( arrElement[4], quadraticInput ), dot( arrElement[5], quadraticInput ) );
+    return max( linearTerm + quadraticTerm + arrElement[6].rgb * squareInput, 0.0f );
 }
 
 /** @brief 프로브 가시성 모먼트 묶음(@p firstElement 부터, binding_slots.hlsli 8 절)의 텍셀 하나 — (평균 거리, 거리²의 평균)입니다. float4 하나에 텍셀 둘이다. */
@@ -824,10 +847,9 @@ static float3 SkyLight::sampleDiffuse( float3 normal )
     float3 irradiance = float3( 0.0f, 0.0f, 0.0f );
     SW_BRANCH if ( SkyLight::isEnabled() )
     {
-        const uint resolution = (uint)( g_SkyLight.x + 0.5f );
-        const uint levelCount = (uint)( g_SkyLight.y + 0.5f );
-        const uint firstTexel = (uint)( g_SkyLight.z + 0.5f );
-        irradiance            = LightProbe::evaluateSphericalHarmonicsFrom( firstTexel + levelCount * resolution * resolution, normal );
+        float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT] = { g_SkyLightAmbient0, g_SkyLightAmbient1, g_SkyLightAmbient2, g_SkyLightAmbient3,
+                                                           g_SkyLightAmbient4, g_SkyLightAmbient5, g_SkyLightAmbient6 };
+        irradiance                                     = LightProbe::evaluateElements( arrElement, normal );
     }
     return irradiance;
 }
@@ -1164,16 +1186,16 @@ struct SurfaceBRDF
     float3     _bentNormal;    ///< 가리지 않은 방향의 평균(GTAO). 간접 확산을 읽는 방향과 반사 가림의 가시 원뿔 축이다. 기본은 노멀
 
     static SurfaceBRDF makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic );
-    bool               receivesLight( float normalDotLight );                                    // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
-    float3             evaluateLight( float3 toLight, float normalDotLight );                    // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
-    float3             getAmbientDiffuseColor();                                                 // 앰비언트 · 라이트 프로브가 곱하는 확산색
-    float3             computeEnvironmentSpecular();                                             // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
-    float              getReflectionRoughness();                                                 // 반사 프로브 단계를 고르는 거칠기(바탕층)
-    float3             getReflectionDirection();                                                 // 반사 프로브를 읽는 방향(바탕층)
-    bool               hasCoatLayer();                                                           // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
-    float3             computeCoatEnvironmentSpecular();                                         // 코트층의 반사 비율(코트 없으면 0)
-    float              getCoatReflectionRoughness();                                             // 코트층의 반사 프로브 거칠기
-    float3             shadeLights( float3 worldPosition, float shadow, uint receiverChannels ); // 모든 빛 — 아래 한 벌. receiverChannels 는 받는 쪽 조명 채널(LightCursor)
+    bool               receivesLight( float normalDotLight );                      // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
+    float3             evaluateLight( float3 toLight, float normalDotLight );      // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
+    float3             getAmbientDiffuseColor();                                   // 앰비언트 · 라이트 프로브가 곱하는 확산색
+    float3             computeEnvironmentSpecular();                               // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
+    float              getReflectionRoughness();                                   // 반사 프로브 단계를 고르는 거칠기(바탕층)
+    float3             getReflectionDirection();                                   // 반사 프로브를 읽는 방향(바탕층)
+    bool               hasCoatLayer();                                             // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
+    float3             computeCoatEnvironmentSpecular();                           // 코트층의 반사 비율(코트 없으면 0)
+    float              getCoatReflectionRoughness();                               // 코트층의 반사 프로브 거칠기
+    float3             shadeLights( float3 worldPosition, uint receiverChannels ); // 모든 빛 — 아래 한 벌. receiverChannels 는 받는 쪽 조명 채널(LightCursor)
 };
 
 static SurfaceBRDF SurfaceBRDF::makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic )
@@ -1238,8 +1260,7 @@ float SurfaceBRDF::getCoatReflectionRoughness()
 
 /**
  * @brief 이 표면을 이 위치를 비추는 **모든 라이트**로 셰이딩합니다. 빛 하나의 응답은 표면 BRDF(기본 PBR 또는 셰이딩 모델)가 낸다.
- * @param shadow `Shadow::sampleAtWorld` 가 준 방향광 값 — `params.x` 가 켜진 방향광에만 곱한다(점광 · 스폿은 `LightData::computeShadow` 가 자기 타일을 읽는다)
- * @details 3D 라이트가 하나도 없으면 앰비언트만 남습니다. 키 라이트로 대신 비추지 않습니다. 3D 씬은 방향광이나 스카이를 데이터로 가집니다(결정 기록 5-12 D2-13).
+ * @details 그림자는 빛마다 `LightData::computeShadow` 가 읽는다. 3D 라이트가 하나도 없으면 앰비언트만 남습니다. 키 라이트로 대신 비추지 않습니다. 3D 씬은 방향광이나 스카이를 데이터로 가집니다(결정 기록 5-12 D2-13).
  *          이 위치를 덮는 라이트 프로브 볼륨(커서가 도는 SW_LIGHT_TYPE_PROBE_VOLUME 원소)이 있으면 확산 앰비언트 대신 그 볼륨들의 SH 를 가중 평균해 쓴다
  *          (IndirectLighting.md P3). 볼륨이 없는 곳은 지금까지의 앰비언트 그대로다. 이 위치를 덮는 반사 프로브(SW_LIGHT_TYPE_REFLECTION_PROBE 원소)가 있으면
  *          반사 앰비언트를 그 프로브가 찍어 거른 빛으로 바꾼다(P4 — 거칠기로 단계를 고르고 반사 방향으로 읽는다). 프로브가 없는 곳은 앰비언트 그대로다.
@@ -1247,7 +1268,7 @@ float SurfaceBRDF::getCoatReflectionRoughness()
  *          하늘이 없으면 키 라이트 색 × 앰비언트 세기 하나다. 이것은 폴백이 아니라 "하늘 없는 장면" 의 정의다(언리얼의 Sky Light 없는 레벨 · 유니티 Environment Lighting Source = Color).
  *          우선순위: 반사 = 반사 프로브 → 스카이 라이트 → 앰비언트 색, 확산 = 프로브 볼륨 → 스카이 라이트 → 앰비언트 색.
  */
-float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiverChannels )
+float3 SurfaceBRDF::shadeLights( float3 worldPosition, uint receiverChannels )
 {
     // 앰비언트는 빛 목록과 무관하게 **한 번만** 더한다 — 라이트마다 더하면 빛을 늘릴수록 화면이 바랜다.
     const float3 ambient = g_KeyLightColor.rgb * g_KeyLightColor.a;
@@ -1338,7 +1359,7 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiv
         if ( receivesLight( normalDotLight ) == false || attenuation <= 0.0f )
             continue;
 
-        const float shadowTerm = light.computeShadow( worldPosition, _normal, shadow );
+        const float shadowTerm = light.computeShadow( worldPosition, _normal );
         lit += evaluateLight( toLight, normalDotLight ) * light.computeRadiance( worldPosition, attenuation ) * shadowTerm;
     }
     // 볼륨이 덮는 곳은 확산 앰비언트(스카이 라이트 또는 앰비언트 색)를 프로브의 간접광으로 바꾼다(겹친 볼륨은 가중 평균). 덮지 않으면 아무 연산도 더하지 않는다.
@@ -1371,18 +1392,17 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiv
  * @param albedo   기본 색(언리얼 BaseColor) — 금속도가 확산색과 F0 로 나눈다
  * @param worldPosition 월드 위치 — 점광의 거리 감쇠와 시선 방향에 쓴다
  * @param normal   월드 노멀 (정규화되어 있어야 한다)
- * @param shadow   `Shadow::sampleAtWorld` 가 준 방향광 값
  * @param roughness · metallic 머티리얼 칸(포워드) 또는 G버퍼 머티리얼 칸(디퍼드)의 값. 기본값을 두지 않는다 — 셰이더마다 자기 값을 넘긴다
  * @param occlusion 머티리얼 가림 — 앰비언트 · 프로브 빛에만 곱한다(SurfaceBRDF::_occlusion). 가림이 없으면 1
  * @details 셰이딩 모델 셰이더(SW_SHADING_MODEL_LAYERED)에서 불러도 엽이 모두 꺼진 PBR 이다(makePBR).
  */
-static float3 Lighting::shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverChannels )
+static float3 Lighting::shadeLights( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic, float occlusion, uint receiverChannels )
 {
     // 보기 모드 LightingOnly 는 포워드 셰이더의 표면 색을 회색으로 바꾼다(ViewMode::overrideLightingAlbedo — binding.hlsli).
     albedo           = ViewMode::overrideLightingAlbedo( albedo );
     SurfaceBRDF brdf = SurfaceBRDF::makePBR( albedo, worldPosition, normal, roughness, metallic );
     brdf._occlusion  = occlusion;
-    return brdf.shadeLights( worldPosition, shadow, receiverChannels );
+    return brdf.shadeLights( worldPosition, receiverChannels );
 }
 
 #endif // SW_ENGINE_LIGHTING_HLSLI

@@ -320,8 +320,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     SurfaceBRDF              brdf        = SurfaceBRDF::makePBR( ViewMode::overrideLightingAlbedo( surface._albedo.rgb ), context._worldPosition, surface._normal, surface._roughness, surface._metallic );
     brdf.setCoat( environment._coatWeight, environment._coatRoughness );
     brdf.setAnisotropy( environment._tangent, environment._anisotropy );
-    const float shadow = Shadow::sampleAtWorld( context._worldPosition, surface._normal );
-    float3      lit    = brdf.shadeLights( context._worldPosition, shadow, context._lightingChannels );
+    float3 lit = brdf.shadeLights( context._worldPosition, context._lightingChannels );
     context.addEmissive( lit );
     return float4( lit, surface._albedo.a );
 }

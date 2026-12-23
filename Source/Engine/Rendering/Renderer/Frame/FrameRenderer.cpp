@@ -854,7 +854,7 @@ namespace sw
         return listView;
     }
 
-    void FrameRenderer::applyFrameSky( bool bHasSky, const SkyGradient& sky, const float4& skyLight )
+    void FrameRenderer::applyFrameSky( bool bHasSky, const SkyGradient& sky, const SkyLightConstants& skyLight )
     {
         // 셰이더 상수 배치는 SkyGradient 머리 주석이 기준이다(sky.hlsl 의 evaluateSky 가 같은 순서로 읽는다).
         _state._bHasFrameSky   = bHasSky ? SW_TRUE : SW_FALSE;
@@ -1008,7 +1008,11 @@ namespace sw
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudSun ), _state._frameSky._cloudSun );
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudAmbient ), _state._frameSky._cloudAmbient );
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyCloudGround ), _state._frameSky._cloudGround );
-        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyLight ), _state._frameSky._skyLight );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyLight ), _state._frameSky._skyLight._location );
+        for ( uint32 element = 0; element < shaderslot::kLightProbeFloat4Count; ++element )
+        {
+            context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SkyLightAmbient0, element ), _state._frameSky._skyLight._arrAmbient[element] );
+        }
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogColorDensity ), _fog.getFrameFog()._colorDensity );
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogHeightParams ), _fog.getFrameFog()._heightParams );
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogInscatter ), _fog.getFrameFog()._inscatter );

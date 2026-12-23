@@ -682,7 +682,7 @@ static float4 Bindless::sampleIndexWith( uint index, uint emulatedSlot, uint sam
      * @details 한 점만 비교하면 가장자리가 텍셀 계단이고, 하드웨어 비교 백엔드와 그림이 갈린다. 그림자 맵은 두 칸이다 — 방향광 ShadowMap, 점광 · 스폿 LocalShadowMap
      *          (`SW_ENGINE_ROLE( ShadowMap )` · `SW_ENGINE_ROLE( LocalShadowMap )`). 칸은 리터럴이라 고른 칸 하나만 셰이더에 남는다. 다른 칸은 늘 그늘(0)이다 — 조용히 0 번 칸을 읽지 않는다.
      *          게더는 네 텍셀이 만나는 모서리를 가리킨다. 순서는 w (0,0) · z (1,0) · x (0,1) · y (1,1). depth <= 저장값이면 1 (LESS_EQUAL).
-     * @note 출구가 하나이고 미분 샘플이 없다. 픽셀 하나가 이 함수를 123 번 펼치는데(탭 41 × 캐스케이드 둘 · 점광), 이른 반환 셋과 미분 샘플 25 갈래(`sampleIndex`)가 있을 때는
+     * @note 출구가 하나이고 미분 샘플이 없다. 픽셀 하나가 이 함수를 (탭 × 캐스케이드 둘 · 점광)만큼 펼치는데, 이른 반환 셋과 미분 샘플 25 갈래(`sampleIndex`)가 있을 때는
      *       FXC 가 탭마다 반환 깃발을 남은 코드 전체에 걸고 라이트 루프를 펼칠 수 있는지까지 따져 forward_lit PSMain 하나가 29 s 였다(한 출구 10 s).
      */
     #define SW_SHADOW_GATHER( slot )                                                                                                                 \
