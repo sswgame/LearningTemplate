@@ -25,9 +25,14 @@
 
 namespace sw
 {
+    struct PhysicsFieldSample;
     struct ResolvedShot;
+    struct SurfaceContact;
+    struct SurfaceReactionDef;
 
     class Archive;
+
+    enum class SurfaceProjectileResult : uint8;
 
     /**
      * @brief 탄을 쏜 · 노리는 · 맞은 대상의 번호입니다(`ProjectileState::_owner` · `_target` · 꿰뚫은 목록, `ProjectileHit::_other`).
@@ -57,7 +62,13 @@ namespace sw
      */
     struct SW_GAME_API ProjectileState
     {
-        hashed_string _defID; ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
+        hashed_string _defID;         ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
+        float3        _stuckLocal;    ///< 박힌 탄의 자리(맞은 물체 기준). 물체가 없으면 쓰지 않는다
+        uint64        _stuckObject;   ///< 박힌 물체의 오브젝트 id(0 = 없음 — 맞은 자리에 남는다)
+        float32       _fluidDrag;     ///< 잠긴 동안 받는 저항(1/s). 수면 반응(`Submerge`)이 정한다
+        float32       _density;       ///< 탄의 밀도(물 = 1). 부력이 뜨고 가라앉음을 정한다
+        float32       _stuckAge;      ///< 박힌 뒤 지난 초
+        Duration      _stuckLifetime; ///< 박혀 있는 시간(0 = 회수 · 개수 상한까지)
         float3        _position;
         float3        _previousPosition; ///< 지난 걸음의 위치. 이 선분으로 맞음을 판정해 빠른 탄이 얇은 벽을 건너뛰지 않는다
         float3        _velocity;
@@ -85,7 +96,8 @@ namespace sw
         vector<ProjectileTargetID> _listHitTarget;
         uint8                      _bAlive     : 1;
         uint8                      _bReflected : 1; ///< 되받아친 탄이다
-        [[maybe_unused]] uint8     _reserved   : 6;
+        uint8                      _bStuck     : 1; ///< 박혀 있다(움직이지 않고 맞지 않는다)
+        [[maybe_unused]] uint8     _reserved   : 5;
 
         ProjectileState();
 
@@ -124,10 +136,12 @@ namespace sw
     struct ProjectileHit
     {
         float3             _position{};
-        float3             _normal{};  ///< 맞은 면의 바깥 법선(단위). 튕김 · 맞음 데칼이 쓴다. 대상이면 그 몸의 면, 판 밖이면 넘은 경계의 안쪽
-        hashed_string      _surface{}; ///< 표면 이름(맞음 표를 찾는다). 비어도 된다
+        float3             _normal{};   ///< 맞은 면의 바깥 법선(단위). 튕김 · 맞음 데칼이 쓴다. 대상이면 그 몸의 면, 판 밖이면 넘은 경계의 안쪽
+        hashed_string      _surface{};  ///< 표면 이름(맞음 표를 찾는다). 비어도 된다
+        uint64             _objectID{}; ///< 맞은 게임 오브젝트 id(0 = 없음). 박힌 탄이 따라간다
         ProjectileTargetID _other{};
         ProjectileHitKind  _kind{ ProjectileHitKind::Target };
+        bool               _bWater{ false }; ///< 수면이다. 반응이 결과를 정하지 않으면 탄은 그대로 지나간다
 
         /** @brief 가운데 @p center 인 구 · 원 몸을 @p travel 쪽으로 가던 탄이 @p point 에서 맞았을 때의 바깥 법선입니다. 점이 가운데이면 몸을 정면으로 지난 것이라 탄이 온 쪽입니다. */
         static float3 makeBodyNormal( const float3& point, const float3& center, const float3& travel )
@@ -152,7 +166,10 @@ namespace sw
         };
         ProjectileState _projectile{};
         ProjectileHit   _hit{};
-        Kind            _kind{ Kind::Hit };
+        /// 맞음 · 튕김에 쓴 반응 줄(소리 · 효과를 여기서 고른다). 표를 쥔 동안만 유효하다 — 사건을 받는 자리에서 바로 쓴다
+        const SurfaceReactionDef* _pReaction{ nullptr };
+        SurfaceProjectileResult   _result{}; ///< 반응 줄이 정한 결과(줄이 없으면 Default)
+        Kind                      _kind{ Kind::Hit };
     };
 
     /**
@@ -167,6 +184,15 @@ namespace sw
         virtual bool findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const { return false; }
         /** @brief @p from → @p to 선분에서 가장 먼저 닿는 것입니다. `hasHit` 인 대상과 쏜 쪽은 쓰는 쪽의 규칙대로 건너뜁니다. 닿은 것이 없으면 false 입니다. */
         virtual bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const = 0;
+        /** @brief 맞음 @p hit 의 표면 반응 줄(`ProjectileHit` 사건, 탄 태그 조건)입니다. 기본은 표면 반응이 없는 세계입니다. */
+        virtual const SurfaceReactionDef* findSurfaceReaction( const ProjectileState& /*projectile*/, const ProjectileHit& /*hit*/, const SurfaceContact& /*contact*/ ) const
+        {
+            return nullptr;
+        }
+        /** @brief @p position 의 물리 필드(물 · 바람 · 저중력)입니다. 없으면 false 입니다. */
+        virtual bool sampleField( const float3& /*position*/, PhysicsFieldSample& /*outSample*/ ) const { return false; }
+        /** @brief 오브젝트 @p objectID 의 월드 행렬입니다. 없어진 오브젝트면 false 입니다(박힌 탄도 사라진다). */
+        virtual bool findAnchorTransform( uint64 /*objectID*/, float4x4& /*outWorld*/ ) const { return false; }
     };
 } // namespace sw
 
@@ -203,7 +229,7 @@ namespace sw
             static constexpr size_t kDamage      = 81;
             static constexpr size_t kVelocity    = 93;
             static constexpr size_t kPosition    = 105;
-            static constexpr size_t kNameLength  = 109; ///< 이름 글자를 뺀 한 줄의 바이트 수이기도 하다(꿰뚫은 대상이 없을 때)
+            static constexpr size_t kNameLength  = 149; ///< 이름 글자를 뺀 한 줄의 바이트 수이기도 하다(꿰뚫은 대상이 없을 때)
         };
 
         ProjectileSimulation();
@@ -217,6 +243,8 @@ namespace sw
          * @return 이번 걸음에 생긴 일입니다. 버퍼는 시뮬레이션이 들고 다음 `step` 까지 유효합니다 — 걸음마다 쓰는 쪽이 칸을 두고 비우던 것을 한 곳으로 모았다. 쓰지 않으면 받지 않아도 된다.
          */
         const vector<ProjectileEvent>& step( float32 deltaTime, const IProjectileWorld& world );
+        /** @brief @p center 에서 @p radius 안의 박힌 탄을 거둬 @p outListProjectile 에 담고 뺍니다(회수). 거둔 수를 돌려줍니다. */
+        uint32 takeStuck( const float3& center, float32 radius, vector<ProjectileState>& outListProjectile );
         /** @brief 날아가는 탄을 모두 @p delta 만큼 옮깁니다 — 월드 원점이 옮겨질 때 씬 자리로 도는 쪽이 부른다(`Component::onWorldOriginShifted`). */
         void applyWorldOffset( const float3& delta );
         /** @brief 쓰는 쪽이 끝낸 탄(`_bAlive` 거짓)을 뺍니다. */
@@ -235,6 +263,10 @@ namespace sw
          *        쓰는 쪽 번호(쏜 쪽 · 대상 · 반응 번호)의 범위는 쓰는 쪽이 읽은 뒤 본다.
          */
         SW_DECLARE_STATE_IO();
+
+    private:
+        /** @brief 박힌 탄이 @p maxStuck 개를 넘으면 가장 오래 박힌 것부터 없애고 `Expired` 를 냅니다. */
+        void limitStuck( uint32 maxStuck );
 
     private:
         vector<ProjectileState> _listProjectile;

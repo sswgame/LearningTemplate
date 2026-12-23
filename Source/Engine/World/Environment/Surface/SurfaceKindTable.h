@@ -36,6 +36,7 @@
  *          소리는 오디오 이벤트 이름이라 이벤트 라이브러리를 가진 게임이 덮어쓰기 층으로 적는다 — 엔진 표는 비워 둔다(Hub: layers/shooter_3d/surface_reactions).
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
@@ -72,11 +73,36 @@ namespace sw
         Roll,          ///< 강체가 구름
     };
 
+    /** @brief 탄이 표면에 맞았을 때의 결과입니다(`SurfaceReactionDef::_result`, `ProjectileHit` 줄만). */
+    ENUM()
+    enum class SurfaceProjectileResult : uint8
+    {
+        Default = 0, ///< 탄 데이터의 규칙 그대로(`ProjectileDef` 의 `_bounceCount` · `_pierceCount`)
+        Destroy,     ///< 폭발 없이 사라진다
+        Stick,       ///< 박혀 맞은 물체를 따라간다
+        Bounce,      ///< 튕긴다(수면이면 물수제비)
+        Pierce,      ///< 뚫고 지나간다
+        Explode,     ///< 맞은 자리에서 끝나며 탄의 폭발 반경이 선다
+        Sink,        ///< 유체에 잠겨 계속 간다(뜨고 가라앉는 것은 탄의 밀도가 정한다)
+    };
+
+    /** @brief 반응 줄의 조건을 견줄 접촉 한 번의 값입니다. 탄이 아닌 사건(발걸음 · 강체)은 빈 값을 낸다. */
+    struct SW_API SurfaceContact
+    {
+        float32 _speed{ 0.0f }; ///< 맞는 순간의 속력(m/s)
+        float32 _angle{ 0.0f }; ///< 진행 방향과 법선의 사이 각(도). 0 = 정면, 90 = 스침
+        uint32  _seed{ 0 };     ///< 확률을 뽑는 씨앗. 같은 씨앗은 같은 결과다(리플레이 · 서버)
+
+        /** @brief 속도 @p velocity 로 법선 @p normal 인 면에 닿은 접촉입니다. 둘 중 하나가 0 이면 정면(각 0)으로 봅니다. */
+        [[nodiscard]] static SurfaceContact make( const float3& velocity, const float3& normal, uint32 seed );
+    };
+
     /**
-     * @brief 반응 표의 한 줄입니다 — 사건 하나가 이 표면에서 내는 소리 · 효과 · 발자국 도장 · 발 적시기.
+     * @brief 반응 표의 한 줄입니다 — 사건 하나가 이 표면에서 내는 소리 · 효과 · 발자국 도장 · 발 적시기와 탄의 결과.
      * @details 줄은 위에서 아래로 처음 맞는 하나가 이긴다(`SurfaceKindDef::findReaction`): 사건이 같고, 젖은 줄(`_bWet`)은 땅이 젖었을 때만, 태그 조건(`_listRequiredTag`)은
-     *          부른 쪽(탄)의 태그를 모두 가질 때만 맞는다. 그래서 특정한 줄(젖음 · 태그)을 일반 줄보다 위에 적는다. 줄 이름이 열쇠라 게임 덮어쓰기 층이 한 줄의 칸만 얹는다.
-     *          도장 · 발 적시기는 발걸음만 읽고, 효과 색 · 크기는 효과를 그리는 쪽(사격장 맞음 표시)이 읽는다.
+     *          부른 쪽(탄)의 태그를 모두 가질 때만 맞는다. 탄 맞음 줄은 입사각 · 속도 범위와 확률(`_chance`)도 통과해야 하고, 통과하지 못하면 다음 줄을 본다.
+     *          그래서 특정한 줄(젖음 · 태그 · 조건)을 일반 줄보다 위에 적는다. 줄 이름이 열쇠라 게임 덮어쓰기 층이 한 줄의 칸만 얹는다.
+     *          도장 · 발 적시기는 발걸음만 읽고, 효과 색 · 크기는 효과를 그리는 쪽이 읽는다. 언리얼은 Physical Material 별 처리 코드, 여기서는 표의 칸이다.
      */
     REFLECT()
     struct SW_API SurfaceReactionDef
@@ -107,9 +133,34 @@ namespace sw
         SurfaceStampDef _footprint;
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How wet the feet come out (water 1, wet mud 0.4); later steps on dry ground leave wet prints" )
         float32 _feetWetness{ 0.0f };
+        PROPERTY( Tooltip = "What the projectile does (ProjectileHit rows only); Default keeps the projectile's own bounce and pierce counts" )
+        SurfaceProjectileResult _result{ SurfaceProjectileResult::Default };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance the row applies; a failed roll falls through to the next row (ProjectileHit rows only)" )
+        float32 _chance{ 1.0f };
+        PROPERTY( Min = 0.0, Max = 90.0, Units = deg, Tooltip = "Smallest angle from the surface normal the row applies to (ProjectileHit rows only; skipping needs a high value)" )
+        float32 _minAngle{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 90.0, Units = deg, Tooltip = "Largest angle from the surface normal the row applies to (ProjectileHit rows only)" )
+        float32 _maxAngle{ 90.0f };
+        PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Smallest impact speed the row applies to (ProjectileHit rows only)" )
+        float32 _minSpeed{ 0.0f };
+        PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Largest impact speed the row applies to, 0 = no limit (ProjectileHit rows only)" )
+        float32 _maxSpeed{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Speed and damage kept after Ricochet, Penetrate or Submerge (Ricochet also applies the projectile's _restitution)" )
+        float32 _speedScale{ 1.0f };
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Penetrate: how far past the hit point the projectile continues (thickness it goes through)" )
+        float32 _penetrationDepth{ 0.1f };
+        PROPERTY( Min = 0.0, Units = s, Tooltip = "Stick: how long the projectile stays before it is removed, 0 = until it is recovered or pushed out by _maxStuck" )
+        Duration _stickDuration{ Duration::fromSeconds( 10 ) };
+        PROPERTY( Min = 1, Max = 1024, Tooltip = "Stick: most projectiles stuck at once in one simulation; the oldest is removed first" )
+        uint32 _maxStuck{ 32 };
+        PROPERTY( Min = 0.0, Tooltip = "Submerge: drag per second while under water" )
+        float32 _fluidDrag{ 2.0f };
 
-        /** @brief 사건 @p event 에, 땅이 젖었는지 @p bGroundWet, 부른 쪽 태그 @p tags 로 이 줄이 맞는지입니다. */
-        bool matches( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const;
+        /**
+         * @brief 사건 @p event 에, 땅이 젖었는지 @p bGroundWet, 부른 쪽 태그 @p tags, 접촉 @p contact 로 이 줄이 맞는지입니다.
+         * @param rowIndex 종류 안의 줄 번호. 확률을 줄마다 따로 뽑는다.
+         */
+        bool matches( SurfaceEvent event, bool bGroundWet, const TagContainer& tags, const SurfaceContact& contact, uint32 rowIndex ) const;
     };
 
     /** @brief 표면 종류 하나입니다. 이름은 물리 재질 이름과 같습니다. */
@@ -133,7 +184,7 @@ namespace sw
         AssetRef<ZoneProfileAssetKind> _zoneProfile;
 
         /** @brief 사건 @p event 의 처음 맞는 줄입니다(`SurfaceReactionDef::matches`). 없으면 nullptr 입니다 — 반응이 없는 사건이다. */
-        const SurfaceReactionDef* findReaction( SurfaceEvent event, bool bGroundWet, const TagContainer& tags ) const;
+        const SurfaceReactionDef* findReaction( SurfaceEvent event, bool bGroundWet, const TagContainer& tags, const SurfaceContact& contact ) const;
         /** @brief 지역 프로필이 붙은 표면인지입니다. */
         bool hasZoneProfile() const { return _zoneProfile.empty() == false; }
     };

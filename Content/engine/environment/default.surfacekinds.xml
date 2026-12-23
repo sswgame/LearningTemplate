@@ -24,9 +24,18 @@
                   _wetnessCollection="guid:d4a6dcfaefbfafcfd96263788f8a8e54" _wetnessParameter="Weather" _wetThreshold="0.5"
                   _wetFeetSteps="6" _wetPrintSize="0.12,0.26" _wetPrintDrySpeed="0.05" _stepEffectPoolSize="16">
 	<_listKind>
-		<SurfaceKindDef _name="Default" _rollingResistance="0.015" _gripScale="1" />
+		<SurfaceKindDef _name="Default" _rollingResistance="0.015" _gripScale="1">
+			<_listReaction>
+				<SurfaceReactionDef _name="explode" _event="ProjectileHit" _result="Explode" _effect="guid:d9b3a550d2c0414db84de09b6269700d">
+					<_listRequiredTag><item>Ammo.Explosive</item></_listRequiredTag>
+				</SurfaceReactionDef>
+			</_listReaction>
+		</SurfaceKindDef>
 		<SurfaceKindDef _name="Stone" _rollingResistance="0.015" _gripScale="1">
 			<_listReaction>
+				<SurfaceReactionDef _name="explode" _event="ProjectileHit" _result="Explode" _effect="guid:d9b3a550d2c0414db84de09b6269700d">
+					<_listRequiredTag><item>Ammo.Explosive</item></_listRequiredTag>
+				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="wetStep" _event="Footstep" _bWet="true" _effect="guid:e53509e8d26740b3ba52a414e8c9a894" />
 				<SurfaceReactionDef _name="impact" _event="Impact" />
 				<SurfaceReactionDef _name="slide" _event="Slide" />
@@ -35,6 +44,12 @@
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Wood" _rollingResistance="0.02" _gripScale="1">
 			<_listReaction>
+				<SurfaceReactionDef _name="pierce" _event="ProjectileHit" _result="Pierce" _penetrationDepth="0.3" _speedScale="0.7">
+					<_listRequiredTag><item>Ammo.Piercing</item></_listRequiredTag>
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="arrowStick" _event="ProjectileHit" _result="Stick" _stickDuration="30" _maxStuck="4">
+					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="wetStep" _event="Footstep" _bWet="true" _effect="guid:e53509e8d26740b3ba52a414e8c9a894" />
 				<SurfaceReactionDef _name="impact" _event="Impact" />
 				<SurfaceReactionDef _name="slide" _event="Slide" />
@@ -43,6 +58,12 @@
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Metal" _rollingResistance="0.01" _gripScale="0.9">
 			<_listReaction>
+				<SurfaceReactionDef _name="arrowRicochet" _event="ProjectileHit" _result="Bounce" _minAngle="30" _speedScale="0.8">
+					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="arrowBreak" _event="ProjectileHit" _result="Destroy" _effect="guid:d9b3a550d2c0414db84de09b6269700d">
+					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="wetStep" _event="Footstep" _bWet="true" _effect="guid:e53509e8d26740b3ba52a414e8c9a894" />
 				<SurfaceReactionDef _name="impact" _event="Impact" />
 				<SurfaceReactionDef _name="slide" _event="Slide" />
@@ -54,6 +75,12 @@
 		<SurfaceKindDef _name="Flesh" _rollingResistance="0.05" _gripScale="0.8" />
 		<SurfaceKindDef _name="Dirt" _rollingResistance="0.04" _gripScale="0.85" _moveScale="0.95">
 			<_listReaction>
+				<SurfaceReactionDef _name="arrowStick" _event="ProjectileHit" _result="Stick" _chance="0.5" _stickDuration="10">
+					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="arrowBreak" _event="ProjectileHit" _result="Destroy" _effect="guid:d9b3a550d2c0414db84de09b6269700d">
+					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="wetStep" _event="Footstep" _bWet="true" _effect="guid:01c952e334a142fe80665048ef4bf090" _feetWetness="0.3">
 					<_footprint _shape="Print" _size="0.12,0.27" _depth="0.025" _rimHeight="0.006" _rimWidth="0.03" _fillSpeed="0.0008" />
 				</SurfaceReactionDef>
@@ -100,6 +127,13 @@
 		</SurfaceKindDef>
 		<SurfaceKindDef _name="Water" _rollingResistance="0.3" _gripScale="0.4" _moveScale="0.6">
 			<_listReaction>
+				<!-- 비스듬하고 빠르면 물수제비, 아니면 물에 잠겨 저항 · 부력을 받는다 -->
+				<SurfaceReactionDef _name="skip" _event="ProjectileHit" _result="Bounce" _minAngle="70" _minSpeed="8" _speedScale="0.7" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+				</SurfaceReactionDef>
+				<SurfaceReactionDef _name="sink" _event="ProjectileHit" _result="Sink" _speedScale="0.5" _fluidDrag="2" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568">
+					<_listRequiredTag><item>Ammo.Arrow</item></_listRequiredTag>
+				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="step" _event="Footstep" _effect="guid:33fcdf06a30b4593ad8c78e306cdc568" _feetWetness="1" />
 			</_listReaction>
 		</SurfaceKindDef>

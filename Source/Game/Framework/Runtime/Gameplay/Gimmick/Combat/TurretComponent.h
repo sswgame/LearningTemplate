@@ -13,6 +13,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
@@ -27,6 +28,7 @@
 namespace sw
 {
     class IRaycastQuery;
+    struct SurfaceKindTable;
 
     /** @brief 포탑 탄이 맞힐 대상 하나입니다(이번 스텝의 자리와 오브젝트). */
     struct TurretShotTarget
@@ -46,15 +48,28 @@ namespace sw
     public:
         TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID );
 
-        bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
-        bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
+        /** @brief 표면 반응 · 수면 · 박힘을 켭니다. 켜지 않은 세계의 탄은 막히면 끝납니다. 인자는 이 객체보다 오래 살아야 합니다. */
+        void setSurfaceContext( const GameObjectManager& manager, const SurfaceKindTable& table, const TagContainer& shotTags );
+
+        bool                      findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
+        bool                      sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
+        const SurfaceReactionDef* findSurfaceReaction( const ProjectileState& projectile, const ProjectileHit& hit, const SurfaceContact& contact ) const override;
+        bool                      sampleField( const float3& position, PhysicsFieldSample& outSample ) const override;
+        bool                      findAnchorTransform( uint64 objectID, float4x4& outWorld ) const override;
 
     private:
         bool isTarget( uint64 objectID ) const;
+        /** @brief 대상 구와 막는 바디 가운데 먼저 닿는 것입니다. */
+        bool sweepSolid( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const;
+        /** @brief 선분이 위에서 아래로 수면을 지나면 그 점을 답합니다. */
+        bool tryHitWater( const float3& from, const float3& to, ProjectileHit& outHit ) const;
 
     private:
         const vector<TurretShotTarget>& _listTarget;
         const IRaycastQuery&            _blockers;
+        const GameObjectManager*        _pManager;  ///< 표면 문맥(`setSurfaceContext`). nullptr 면 반응 없는 세계
+        const SurfaceKindTable*         _pTable;    ///< 표면 문맥
+        const TagContainer*             _pShotTags; ///< 표면 문맥 — 반응 줄의 태그 조건
         uint64                          _ownerID;
         float32                         _hitRadius;
     };
@@ -79,7 +94,11 @@ namespace sw
         explicit TurretComponent( GameObject& owner );
         ~TurretComponent() override = default;
 
+        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
+        /** @brief `_recoverRadius` 안의 박힌 탄을 거둡니다. 거둔 수는 `_recoveredCount` 에 쌓입니다. */
+        FUNCTION( Category = "Turret", Exec )
+        void recoverStuck();
         /** @brief 지난 스텝의 대상 자리와 날아가는 탄을 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 날아가는 탄과 지난 대상의 자리입니다(대상 · 쿨다운 · 쏜 수는 상태 칸). 탄도 지난 대상도 없으면 쓰는 것이 없다. */
@@ -101,8 +120,12 @@ namespace sw
     private:
         /** @brief 날아가는 탄을 한 걸음 옮기고 닿은 대상에 피해를 줍니다. `_listTagged` 를 이번 스텝의 대상 목록으로 씁니다. */
         void stepProjectiles( GameObject& owner );
+        /** @brief 탄 사건 하나를 피해 · 셈 · 표면 반응으로 옮깁니다. */
+        void handleProjectileEvent( GameObject& owner, const ProjectileEvent& event );
         /** @brief 지금 겨눈 쪽으로 한 발 쏩니다. */
         void fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction );
+        /** @brief 날아가는 탄 한 발을 @p direction 으로 띄웁니다. */
+        void launchShot( const float3& origin, const float3& direction );
 
     private:
         PROPERTY( Category = "Turret", DisplayName = "Target Tags" )
@@ -125,6 +148,31 @@ namespace sw
         float32 _projectileGravityScale{ 0.0f };
         PROPERTY( Category = "Turret", DisplayName = "Hit Radius", Min = 0.01, Tooltip = "A flying shot hits a target within this distance of its origin", Units = m )
         float32 _hitRadius{ 0.6f };
+        PROPERTY( Category = "Turret", DisplayName = "Shot Tags", Tooltip = "Tags of the flying shot; surface reaction rows select by them" )
+        TagContainer _shotTags{};
+        PROPERTY( Category = "Turret", DisplayName = "Projectile Density", Min = 0.01, Tooltip = "Density of the flying shot (water = 1); decides whether it floats" )
+        float32 _projectileDensity{ 7.8f };
+        PROPERTY( Category = "Turret", DisplayName = "Blast Radius", Min = 0.0, Tooltip = "A flying shot that ends damages targets within this radius", Units = m )
+        float32 _projectileBlastRadius{ 0.0f };
+        PROPERTY( Category = "Turret", DisplayName = "Recover Radius", Min = 0.0, Tooltip = "recoverStuck picks up stuck shots within this radius", Units = m )
+        float32 _recoverRadius{ 3.0f };
+        PROPERTY( Category = "Turret", DisplayName = "Fire Forward", Tooltip = "Fire along the forward axis every interval instead of at tagged targets" )
+        uint8 _bFireForward : 1;
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Stick Count", Tooltip = "Runtime" )
+        int32 _stickCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Ricochet Count", Tooltip = "Runtime" )
+        int32 _bounceCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Penetrate Count", Tooltip = "Runtime" )
+        int32 _pierceCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Submerge Count", Tooltip = "Runtime" )
+        int32 _sinkCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Vanish Count", Tooltip = "Runtime" )
+        int32 _destroyCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Explode Count", Tooltip = "Runtime" )
+        int32 _explodeCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Recovered Count", Tooltip = "Runtime" )
+        int32                            _recoveredCount{ 0 };
+        SharedAssetRef<SurfaceKindTable> _surfaceTableRef{}; ///< 탄 맞음의 반응 줄을 찾는 기본 표면 표
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Target", Tooltip = "Runtime" )
         GameObjectHandle _target{};
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Cooldown Steps", Tooltip = "Runtime" )

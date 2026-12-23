@@ -110,11 +110,11 @@ namespace sw
         static const TagContainer kNoTags{}; // 강체에는 부른 쪽 태그가 없다 — 태그 조건 줄은 맞지 않는다
         outbSideB                        = false;
         const SurfaceKindDef*     pKindA = surfaceA.empty() ? nullptr : table.findKind( surfaceA );
-        const SurfaceReactionDef* pRow   = pKindA != nullptr ? pKindA->findReaction( event, false, kNoTags ) : nullptr;
+        const SurfaceReactionDef* pRow   = pKindA != nullptr ? pKindA->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
         if ( pRow != nullptr )
             return pRow;
         const SurfaceKindDef* pKindB = surfaceB.empty() ? nullptr : table.findKind( surfaceB );
-        pRow                         = pKindB != nullptr ? pKindB->findReaction( event, false, kNoTags ) : nullptr;
+        pRow                         = pKindB != nullptr ? pKindB->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
         outbSideB                    = pRow != nullptr;
         return pRow;
     }
@@ -294,16 +294,14 @@ namespace sw
             case SurfaceReactionAction::LoopStart:
             {
                 const SurfaceReactionDef& reaction = *request._pReaction;
-                _lastReactionSound                 = reaction._sound;
-                if ( reaction._effect.isSet() && _pTable != nullptr )
-                    (void)_manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( reaction._effect.get() ), request._point, _pTable->_stepEffectPoolSize );
                 if ( request._action == SurfaceReactionAction::Play )
                 {
-                    if ( pSound != nullptr && reaction._sound.empty() == false )
-                        (void)pSound->postEvent( PostEventDesc{ reaction._sound, request._point } );
-                    spawnDecal( reaction, request._point, request._normal );
+                    play( reaction, request._point, request._normal, _pTable->_stepEffectPoolSize );
                     break;
                 }
+                _lastReactionSound = reaction._sound;
+                if ( reaction._effect.isSet() && _pTable != nullptr )
+                    (void)_manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( reaction._effect.get() ), request._point, _pTable->_stepEffectPoolSize );
                 LoopVoice voice;
                 if ( pSound != nullptr )
                 {
@@ -331,6 +329,19 @@ namespace sw
                 break;
             }
         }
+    }
+
+    void SurfaceReactionSubsystem::play( const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint32 effectPoolSize )
+    {
+        if ( build::kWithClientCode == false )
+            return; // 보이고 들리는 것뿐이다
+        _lastReactionSound = reaction._sound;
+        if ( reaction._effect.isSet() )
+            (void)_manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( reaction._effect.get() ), point, effectPoolSize );
+        ISoundPlayer* const pSound = findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
+        if ( pSound != nullptr && reaction._sound.empty() == false )
+            (void)pSound->postEvent( PostEventDesc{ reaction._sound, point } );
+        spawnDecal( reaction, point, normal );
     }
 
     void SurfaceReactionSubsystem::spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal )

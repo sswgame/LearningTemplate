@@ -136,6 +136,8 @@ namespace sw
         float32 _restitution{ 1.0f }; ///< 튕길 때 남는 속도 비율
         PROPERTY( Min = 0.0, Units = m )
         float32 _blastRadius{ 0.0f }; ///< 끝날 때 터지는 반지름(0 = 터지지 않음). 범위 안의 대상은 쓰는 쪽이 찾는다
+        PROPERTY( Min = 0.01, Tooltip = "Density relative to water; below 1 the projectile floats once it is under water" )
+        float32 _density{ 7.8f }; ///< 탄의 밀도(물 = 1, 기본 강철)
         PROPERTY( Min = 0.0, Units = m )
         float32 _falloffStart{ 0.0f }; ///< 이 거리까지는 피해 그대로(0 = 감쇠 없음)
         PROPERTY( Min = "_falloffStart", Units = m )
