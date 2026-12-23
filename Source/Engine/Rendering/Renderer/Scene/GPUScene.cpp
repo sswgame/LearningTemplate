@@ -95,7 +95,6 @@ namespace sw
         _slotBuffer.reset();
         _pUploadedInstanceOrder.reset();
         _bInstanceOrderUploadPending = SW_TRUE;
-        _bObjectMotion               = SW_FALSE;
         _bDistortionBatches          = SW_FALSE;
         _bRefractionBatches          = SW_FALSE;
         _listScreenEffectBatch.clear();
@@ -314,6 +313,8 @@ namespace sw
     void GPUScene::syncSlotInstances()
     {
         SW_PROFILE_SCOPE( "RT.GPUScene.slotInstances" );
+        // 지난 움직임 계산이 칸 순 사본을 읽는다 — 결과를 읽은 쪽이 없던 프레임(빈 씬의 `upload` 는 일찍 돌아온다)에는 아직 돌고 있을 수 있다.
+        _motionHistory.wait();
         // 스냅샷이 칸 순이다 — 바뀐 칸 구간만 견주어 받는다(배치를 다시 나눈 빌드는 "전체" 라 모든 칸을 견주되 내용이 같은 칸은 올리지 않는다).
         _slotBuffer.apply( _snapshot.getInstances(), _snapshot._listDirtyInstanceRange, _snapshot._bAllInstancesDirty != SW_FALSE );
         // 차례 목록은 공유 목록이라 포인터가 같으면 그대로다.
@@ -515,10 +516,9 @@ namespace sw
 
     void GPUScene::advanceMotionHistory()
     {
-        SW_PROFILE_SCOPE( "RT.GPUScene.motionHistory" );
         // 칸 순이다 — 정점 셰이더가 칸 번호로 지난 행렬을 읽는다(binding.hlsli `InstanceData::loadPreviousWorld`). 구멍은 열쇠가 0 이라 기록이 없다.
         _slotBuffer.takeChangedSlots( _listScratchChangedSlot );
-        _bObjectMotion = _motionHistory.update( _slotBuffer.getSlots(), _listScratchChangedSlot ) ? SW_TRUE : SW_FALSE;
+        _motionHistory.update( _slotBuffer.getSlots(), _listScratchChangedSlot );
     }
 
     void GPUScene::uploadMotionHistory( const RHIUploadPhase& phase )

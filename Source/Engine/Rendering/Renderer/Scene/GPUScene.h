@@ -236,8 +236,8 @@ namespace sw
         GPUScene()  = default;
         ~GPUScene() = default;
 
-        GPUScene( GPUScene&& other ) noexcept            = default;
-        GPUScene& operator=( GPUScene&& other ) noexcept = default;
+        GPUScene( GPUScene&& )            = delete; ///< 워커가 멤버를 빌려 계산한다(`_motionHistory`) — 옮기지 않는다
+        GPUScene& operator=( GPUScene&& ) = delete;
 
         GPUScene( const GPUScene& )            = delete;
         GPUScene& operator=( const GPUScene& ) = delete;
@@ -482,8 +482,8 @@ namespace sw
         const RHIStructuredBuffer& getPreviousInstanceWorldBuffer() const { return _previousInstanceWorlds; }
         /** @brief 지난 월드 행렬 버퍼의 원소 수(인스턴스 수)입니다. */
         uint32 getPreviousInstanceWorldCount() const { return _previousInstanceWorldCount; }
-        /** @brief 지금 스냅샷(`applyCPUSnapshot`)에서 기록이 있는 물체가 하나라도 움직였으면 true 입니다. 카메라가 서 있어도 모션 블러를 끄지 않는 근거다(`FrameViewResources::applyViewPassSelection`). */
-        bool hasObjectMotion() const { return _bObjectMotion != SW_FALSE; }
+        /** @brief 지금 스냅샷(`applyCPUSnapshot`)에서 기록이 있는 물체가 하나라도 움직였으면 true 입니다. 카메라가 서 있어도 모션 블러를 끄지 않는 근거다(`FrameViewResources::applyViewPassSelection`). 움직임 계산이 돌고 있으면 기다립니다. */
+        bool hasObjectMotion() const { return _motionHistory.hasObjectMotion(); }
         /**
          * @brief 배치 가운데 화면 왜곡 머티리얼(`kMaterialDistortionDefine`)이 있으면 true 입니다. 없으면 왜곡 누적 · 적용 패스가 비활성이다(쓰지 않을 때 비용이 없다).
          * @details 스냅샷을 적용할 때 정한다(`applyCPUSnapshot`) — 뷰 패스 고르기가 업로드보다 먼저 돌아, 업로드에서 정하면 왜곡이 처음 나타나는 프레임에 한 프레임 늦었다.
@@ -700,8 +700,6 @@ namespace sw
         uint32 _previousInstanceWorldCount{ 0 };
         /// @brief 지난 업로드 뒤 바뀐 칸입니다(스크래치 — `GPUSceneSlotBuffer::takeChangedSlots`).
         vector<uint32> _listScratchChangedSlot;
-        /// @brief 지금 스냅샷에서 물체가 움직였는지입니다(`hasObjectMotion`).
-        uint8 _bObjectMotion{ SW_FALSE };
         /// @brief 배치에 화면 왜곡 머티리얼이 있는지입니다(`hasDistortionBatches`).
         uint8 _bDistortionBatches{ SW_FALSE };
         /// @brief 배치에 굴절 머티리얼이 있는지입니다(`hasRefractionBatches`).

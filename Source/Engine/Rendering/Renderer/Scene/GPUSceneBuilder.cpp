@@ -97,10 +97,12 @@ namespace sw
 
     void GPUSkinPaletteCollector::publish( vector<PaletteSource>& inoutListSource, GPUSceneSnapshot& inoutSnapshot )
     {
+        finishPublish(); // 앞 채우기가 아래에서 고치는 항목 · 원본 목록을 읽는다
+        _listFillSource.swap( inoutListSource );
         inoutSnapshot._listSkinPalette.clear();
         uint32 rowCount    = 0;
         uint32 weightCount = 0;
-        for ( const PaletteSource& source : inoutListSource )
+        for ( const PaletteSource& source : _listFillSource )
         {
             GPUSkinPalette entry{};
             entry._bDualQuaternion = source._method == SkinningMethod::DualQuaternion ? SW_TRUE : SW_FALSE;
@@ -125,26 +127,46 @@ namespace sw
         listRow->resize( rowCount );
         VectorUtil::resizeForOverwrite( *listWeight, weightCount ); // 전부 덮어쓴다. float4 는 생성자가 있어 `resize` 로 둔다
 
-        const GPUSkinPalette* const pEntry  = std::as_const( inoutSnapshot._listSkinPalette ).data();
-        float4* const               pRow    = listRow->data();
-        float32* const              pWeight = listWeight->data();
-        engine::parallelFor( span<PaletteSource>( inoutListSource ), ParallelSchedule::byCost(), [pEntry, pRow, pWeight]( uint32 index, PaletteSource& source )
-        { GPUSkinPaletteCollectorInternal::fillPalette( pEntry[index], source, pRow, pWeight ); } );
+        _pJobEntry  = std::as_const( inoutSnapshot._listSkinPalette ).data();
+        _pJobRow    = listRow->data();
+        _pJobWeight = listWeight->data();
+        // 스냅샷이 배열을 쥐므로 풀이 채우는 중에 다시 내주지 않는다.
+        inoutSnapshot._pListSkinPaletteRow = std::move( listRow );
+        inoutSnapshot._pListMorphWeight    = std::move( listWeight );
+        if ( _listFillSource.empty() == false )
+            _job.launchParallel( static_cast<uint32>( _listFillSource.size() ), SW_DELEGATE_METHOD( Delegate<void( uint32, uint32 )>, &GPUSkinPaletteCollector::fillPublishedRange, this ) );
+    }
 
-#if defined( SW_DO_CHECKS )
-        for ( size_t index = 0; index < inoutListSource.size(); ++index )
+    void GPUSkinPaletteCollector::fillPublishedRange( uint32 begin, uint32 end )
+    {
+        // 읽기: 원본 배열 · 항목. 쓰기: 제 항목의 행 · 가중치 · 원본 칸(항목끼리 겹치지 않는다).
+        PaletteSource* const pSource = _listFillSource.data();
+        for ( uint32 index = begin; index < end; ++index )
         {
-            const PaletteSource& source = inoutListSource[index];
-            if ( source._nonFiniteRow >= static_cast<size_t>( pEntry[index]._boneCount ) * 3 )
+            GPUSkinPaletteCollectorInternal::fillPalette( _pJobEntry[index], pSource[index], _pJobRow, _pJobWeight );
+        }
+    }
+
+    void GPUSkinPaletteCollector::finishPublish()
+    {
+        if ( _job.isPending() == false )
+            return;
+        SW_PROFILE_SCOPE( "GT.GPUScene.build.skinPalettesWait" );
+        if ( _job.finish() == false )
+            return;
+#if defined( SW_DO_CHECKS )
+        for ( size_t index = 0; index < _listFillSource.size(); ++index )
+        {
+            const PaletteSource& source = _listFillSource[index];
+            if ( source._nonFiniteRow >= static_cast<size_t>( _pJobEntry[index]._boneCount ) * 3 )
                 continue;
             // 셰이더는 NaN 정점을 조용히 버린다.
             const hashed_string owner = source._pOwner != nullptr ? source._pOwner->getOwnerName() : hashed_string{};
             SW_LOG_ERROR_ONCE_FOR_ID( "GPUSkinPalette.NonFiniteUpload", owner.view(), "Skin palette of '%#' uploads a non-finite row for bone %# (%#) - the skinned mesh disappears or explodes",
-                                      source._pOwner != nullptr ? owner.c_str() : "crowd bucket", source._nonFiniteRow / 3, pEntry[index]._bDualQuaternion == SW_TRUE ? "dual quaternion" : "linear" );
+                                      source._pOwner != nullptr ? owner.c_str() : "crowd bucket", source._nonFiniteRow / 3, _pJobEntry[index]._bDualQuaternion == SW_TRUE ? "dual quaternion" : "linear" );
         }
 #endif
-        inoutSnapshot._pListSkinPaletteRow = std::move( listRow );
-        inoutSnapshot._pListMorphWeight    = std::move( listWeight );
+        _listFillSource.clear(); // 메시 소유권을 프레임 너머로 잡지 않는다
     }
 
     void GPUSkinPaletteCollector::collect( const AnimationSubsystem& animation, GPUSceneSnapshot& inoutSnapshot )
@@ -157,7 +179,7 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.GPUScene.build.skinPalettes" );
 
-        // 원본 모으기는 직렬(등록 차례가 항목 차례다), 행 채우기는 `publish` 가 병렬로 돈다.
+        // 원본 모으기는 직렬(등록 차례가 항목 차례다), 행 채우기는 `publish` 가 워커에 넘긴다.
         _listSource.clear();
         // 레벨(평가 순서)이 아니라 등록된 유닛 전부를 본다. 유닛 하나가 빠지면(시체를 정리함) 레벨은 다음 평가까지 비어 있어, 레벨로 모으면
         // 그 프레임의 모든 스킨드 메시가 팔레트 없이(단위 행렬이며 바인드 포즈) 한 번 그려진다.
@@ -181,7 +203,6 @@ namespace sw
             }
         }
         publish( _listSource, inoutSnapshot );
-        _listSource.clear(); // 메시 소유권을 프레임 너머로 잡지 않는다
     }
 } // namespace sw
 
@@ -256,6 +277,7 @@ namespace sw
 
     void GPUSceneBuilder::clear()
     {
+        _skinPaletteCollector.finishPublish(); // 빌드 도중(`populateMeshesFromScene`)에도 불린다
         _instanceRing.clear();
         _snapshot._pListInstance.reset();
         _snapshot._pListInstanceSlot.reset();
@@ -1025,6 +1047,9 @@ namespace sw
             populateParticleBatches( *pObjects, cameraPosition );
         else
             _snapshot.clearParticles();
+        // 팔레트 행 채우기를 위 일들과 겹쳤다. 원본은 유닛 · 군중 묶음의 배열이라 게임 스레드가 다음 단계(애니메이션 · 파괴)로 가기 전에 여기서 합류한다.
+        // RT 에서 기다리면 원본을 지킬 수 없고, 원본을 복사하면 채우기만큼 든다.
+        _skinPaletteCollector.finishPublish();
     }
 
     // 길이 유지(긴 함수 정리 기준): 수집 · 압축 · 페이로드 · 배치 단계는 이미 나뉘어 있고, 남은 본문은 단계를 고르는 결정 순서와 그 이유 주석이다.

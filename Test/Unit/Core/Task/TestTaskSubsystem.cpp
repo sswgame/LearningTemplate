@@ -1057,6 +1057,71 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
 }
 
 /**
+ * @brief 워커가 모두 바쁠 때 joinStage 는 Normal 일은 돕고 Low 일은 집지 않는다
+ * @details 하나뿐인 워커는 스테이지 태스크에 묶여 있어 표지(Normal)와 Low 일을 돌릴 스레드는 합류 중인 메인뿐이다. 표지 사이에는 큐에 Low 만 남는다.
+ *          변이: joinStage 가 Low 를 도우면 메인이 다음 표지를 기다리는 사이에 Low 를 돌린다.
+ */
+SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
+{
+    constexpr uint32  kMarkerCount = 4;
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( 1 ) );
+
+    sw::atomic<bool>   bBlockerStarted{ false };
+    sw::atomic<bool>   bLowSubmitted{ false };
+    sw::atomic<uint32> markerRunCount{ 0 };
+    sw::atomic<uint32> markerOnMainCount{ 0 };
+    sw::atomic<uint32> lowOnMainCount{ 0 };
+    sw::atomic<uint32> lowRunCount{ 0 };
+
+    sw::TaskStageHandle stage   = manager.createStage();
+    sw::TaskHandle      blocker = manager.emplaceTask( "JoinBlocker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+         {
+        bBlockerStarted.store( true );
+        if ( sw::test::waitUntil( [&bLowSubmitted]()
+             { return bLowSubmitted.load(); } ) == false )
+            return;
+        for ( uint32 index = 0; index < kMarkerCount; ++index )
+        {
+            sw::TaskHandle marker = manager.emplaceTask( "JoinMarker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &markerRunCount, &markerOnMainCount]()
+            {
+                if ( manager.isMainThread() )
+                    markerOnMainCount.fetch_add( 1 );
+                markerRunCount.fetch_add( 1 );
+            } ) );
+            marker.submit();
+            // 시한이 지나면 그만둔다 — 아래 표지 수 단언이 진다.
+            if ( sw::test::waitUntil( [&markerRunCount, index]()
+                 { return markerRunCount.load() > index; } ) == false )
+                return;
+        }
+    } ) );
+    stage.addTask( blocker );
+    blocker.submit();
+    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlockerStarted]()
+    { return bBlockerStarted.load(); } ) );
+
+    sw::TaskHandle low = manager.emplaceTask( "BackgroundIOProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &lowOnMainCount, &lowRunCount]()
+    {
+        if ( manager.isMainThread() )
+            lowOnMainCount.fetch_add( 1 );
+        lowRunCount.fetch_add( 1 );
+    } ) );
+    low.setPriority( sw::Priority::Low );
+    low.submit();
+    bLowSubmitted.store( true );
+
+    manager.joinStage( stage, "TaskManagerTest" );
+    // waitAll 은 Low 를 돕는다 — 그 전에 읽는다. 합류가 끝난 뒤 워커가 Low 를 돌리는 것은 정상이다.
+    SW_EXPECT_EQUAL( 0u, lowOnMainCount.load() );
+    SW_EXPECT_EQUAL( kMarkerCount, markerOnMainCount.load() );
+
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_EQUAL( 1u, lowRunCount.load() );
+    manager.shutdown();
+}
+
+/**
  * @brief 메인 친화도의 병렬 부모는 청크가 워커에서 다 돈 뒤 메인에서만 완료된다
  * @details 청크는 워커가 돌고(티켓), 부모 노드만 `MainThread` 다. 부모는 그룹이 끝나야 준비되고, 준비돼도 워커가
  *          집어가면 안 된다 — `dispatchMainThreadTasks` 를 부르기 전에는 스테이지가 끝나지 않아야 한다.
