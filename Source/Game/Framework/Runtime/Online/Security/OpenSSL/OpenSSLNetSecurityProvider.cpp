@@ -310,12 +310,16 @@ namespace sw
                 BIGNUM* pSerial = bMade ? BN_bin2bn( arrSerial, static_cast<int32>( sizeof( arrSerial ) ), nullptr ) : nullptr;
                 bMade           = bMade && pSerial != nullptr && BN_to_ASN1_INTEGER( pSerial, X509_get_serialNumber( pCertificate ) ) != nullptr;
                 BN_free( pSerial );
-                bMade            = bMade && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
-                                   X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr &&
-                                   X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
-                X509_NAME* pName = bMade ? X509_get_subject_name( pCertificate ) : nullptr;
-                bMade            = bMade && X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), -1, -1, 0 ) == 1 &&
+                bMade = bMade && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
+                        X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr &&
+                        X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
+                // OpenSSL 4 의 `X509_get_subject_name` 은 const 라 이름을 따로 만들어 넣는다(`X509_set_subject_name` 은 복사한다).
+                X509_NAME* pName = bMade ? X509_NAME_new() : nullptr;
+                bMade            = bMade && pName != nullptr &&
+                                   X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), -1, -1, 0 ) == 1 &&
+                                   X509_set_subject_name( pCertificate, pName ) == 1 &&
                                    X509_set_issuer_name( pCertificate, pIssuer == nullptr ? pName : X509_get_subject_name( pIssuer ) ) == 1;
+                X509_NAME_free( pName );
                 if ( bMade )
                 {
                     X509V3_CTX extensionContext{}; // db 는 0(X509V3_set_ctx_nodb 와 같다)
@@ -449,9 +453,12 @@ namespace sw
                 if ( serverName.empty() == false )
                 {
                     (void)SSL_set_tlsext_host_name( _pSSL, serverName.c_str() ); // SNI 는 알림일 뿐이다 — 실패해도 검증은 아래가 한다
-                    if ( SSL_set1_host( _pSSL, serverName.c_str() ) != 1 )       // 인증서 이름(SAN)이 같아야 검증이 통과한다 — 걸지 못하면 이름 검증 없이 잇지 않는다
+                    // 인증서 SAN 이 같아야 검증이 통과한다. IP 글자면 IP 로, 아니면 DNS 이름으로 걸고, 둘 다 못 걸면 이름 검증 없이 잇지 않는다.
+                    // 출처: https://docs.openssl.org/4.1/man3/SSL_set1_host/
+                    const bool bNameSet = SSL_set1_ipaddr( _pSSL, serverName.c_str() ) == 1 || SSL_set1_dnsname( _pSSL, serverName.c_str() ) == 1;
+                    if ( bNameSet == false )
                     {
-                        (void)fail( "SSL_set1_host failed" );
+                        (void)fail( "the expected server name could not be set on the TLS session" );
                         return;
                     }
                 }

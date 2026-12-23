@@ -11,11 +11,10 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO openssl/openssl
     REF "openssl-${VERSION}"
-    SHA512 8da7ce9dee11935eec89ae914cc520d721559b9cf530bef6144b5c582c831464e82da33b6cfb0cbf54a3b4ce77f194a1c695a15b01f9095d5039c174ec38fa69
+    SHA512 c59f19c3cc2a24d533a467609acc209d2778746e0662da0a61bedf012ea3e485c186b5d6c04dc617a63498d4455733933a416f83018e1da4b5565fd628a65c7a
     PATCHES
         cmake-config.patch
         command-line-length.patch
-        script-prefix.patch
         windows/install-layout.patch
         windows/install-pdbs.patch
         windows/install-programs.diff # https://github.com/openssl/openssl/issues/28744
@@ -26,8 +25,6 @@ vcpkg_from_github(
 )
 
 vcpkg_list(SET CONFIGURE_OPTIONS
-    enable-static-engine
-    enable-capieng
     no-tests
     no-docs
 )
@@ -58,11 +55,6 @@ endif()
 
 if("weak-ssl-ciphers" IN_LIST FEATURES)
     vcpkg_list(APPEND CONFIGURE_OPTIONS enable-weak-ssl-ciphers)
-endif()
-
-if("ssl3" IN_LIST FEATURES)
-    vcpkg_list(APPEND CONFIGURE_OPTIONS enable-ssl3)
-    vcpkg_list(APPEND CONFIGURE_OPTIONS enable-ssl3-method)
 endif()
 
 if(DEFINED OPENSSL_USE_NOPINSHARED)
