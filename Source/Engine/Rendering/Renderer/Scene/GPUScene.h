@@ -551,8 +551,11 @@ namespace sw
         void uploadInstanceAndVisibleBuffers( const RHIUploadPhase& phase );
         /** @brief 스냅샷의 바뀐 칸을 칸 순 사본에 받습니다(CPU 만 — 올리기는 `uploadInstanceAndVisibleBuffers`). 새 스냅샷마다 한 번 부른다. */
         void syncSlotInstances();
-        /** @brief 차례 → 칸 목록 버퍼를 확보하고, 목록이 바뀌었으면 바뀐 구간만(버퍼를 새로 만들었으면 전체) 올립니다. */
-        void uploadInstanceOrder( const RHIUploadPhase& phase );
+        /**
+         * @brief 차례 → 칸 목록 버퍼를 확보하고, 목록이 바뀌었으면 바뀐 구간만(버퍼를 새로 만들었으면 전체) 올립니다.
+         * @return 올릴 것이 없으면 `Accepted`, 버퍼를 못 만들었으면 `Rejected`, 그 밖에는 업로드 결과입니다.
+         */
+        [[nodiscard]] RHISubmitResult uploadInstanceOrder( const RHIUploadPhase& phase );
         /**
          * @brief 배치 표(인스턴스 시작 · 모프 · 정점 풀 · VAT 오프셋 · 정렬 방식)를 만들어 올립니다.
          * @return 버퍼를 못 만들었으면 `Rejected`, 아니면 업로드 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
@@ -586,8 +589,9 @@ namespace sw
         /**
          * @brief 칸 순 버퍼 @p buffer 에 바뀐 칸(@p dirty)만 구간으로 흩어 올리고 바뀐 칸을 비웁니다. 버퍼를 다시 만들었거나(세대가 @p generationBefore 와 다르다)
          *        구간이 너무 많으면 @p count 칸 전체를 올리고, 제출이 받아들여지지 않으면 다음 업로드가 전체를 올리게 둡니다. 인스턴스 버퍼와 지난 월드 버퍼가 함께 쓴다.
+         * @return 업로드 결과입니다. 다음 업로드를 부르는 것은 호출한 쪽의 몫이다.
          */
-        void uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count, uint64 generationBefore );
+        [[nodiscard]] RHISubmitResult uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count, uint64 generationBefore );
         /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
         void refreshScreenEffectBatches();
 
@@ -630,6 +634,8 @@ namespace sw
         vector<uint32> _listScratchIdentityOrder;
         /// @brief 차례 목록을 다시 올려야 하면 1 입니다(목록이 바뀌었다).
         uint8 _bInstanceOrderUploadPending{ SW_TRUE };
+        /// @brief 마지막 인스턴스 · 차례 업로드가 `Busy` 였으면 1 입니다. 스냅샷이 그대로여도 다음 `upload` 가 다시 냅니다(`_snapshot` 은 받을 때마다 바뀐다).
+        uint8 _bInstanceUploadRetry{ SW_FALSE };
         /// @brief 마지막으로 받은 스냅샷의 내보낸 차례(`GPUSceneSnapshot::_exportSerial`)입니다. 다음 스냅샷이 이 + 1 이 아니면 그 차분을 믿지 않는다.
         uint64 _appliedExportSerial{ 0 };
 

@@ -176,7 +176,8 @@ namespace sw
         // 컬링 컴퓨트가 개수를 InterlockedAdd 로 만드는 동안 개수는 매 프레임 0 으로 되돌아가야 하는데, 그 일은 GPU 가 컬링 바로 앞에서 한다
         // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
-        const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || _cullArgs._buffer == nullptr;
+        // 앞 호출의 인스턴스 · 차례 업로드가 `Busy` 였으면 스냅샷이 그대로여도 다시 낸다.
+        const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _bInstanceUploadRetry != SW_FALSE || _instances._buffer == nullptr || _cullArgs._buffer == nullptr;
         const bool bTablesClean = _bBatchTablesDirty == SW_FALSE && _bCPUFilteredListsDirty == SW_FALSE;
         if ( bCPUDirty == false && bTablesClean )
             return true;
@@ -314,14 +315,17 @@ namespace sw
         const vector<GPUInstance>& listSlot   = _slotBuffer.getSlots();
         const uint32               slotCount  = static_cast<uint32>( listSlot.size() );
         const uint32               orderCount = _snapshot.getInstanceOrderCount();
+        RHISubmitResult            slotResult = RHISubmitResult::Accepted;
         {
             SW_PROFILE_SCOPE( "RT.GPUScene.instanceBuffer" );
             // 칸 순 버퍼다 — 원소 번호가 GPUScene 칸이다. 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다(핸들이 바뀌었으면 다시 만들어진 것이다).
             const uint64 generationBefore = _instances._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
             if ( _instances.ensureCapacity( pDevice, kStride, slotCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) )
-                uploadDirtySlots( phase, _slotBuffer.getDirtySlots(), _instances, listSlot.data(), kStride, slotCount, generationBefore );
+                slotResult = uploadDirtySlots( phase, _slotBuffer.getDirtySlots(), _instances, listSlot.data(), kStride, slotCount, generationBefore );
         }
-        uploadInstanceOrder( phase );
+        const RHISubmitResult orderResult = uploadInstanceOrder( phase );
+        const bool            bBusy       = slotResult == RHISubmitResult::Busy || orderResult == RHISubmitResult::Busy;
+        _bInstanceUploadRetry             = bBusy ? SW_TRUE : SW_FALSE;
 
         // 가시 인스턴스 ID 버퍼. 컬링 컴퓨트가 살아남은 인스턴스의 원본 인덱스를 배치 구간에 압축해
         // 넣고(언리얼 FInstanceCullingContext 의 InstanceIDBuffer), 정점 셰이더가 그 순서로 읽는다.
@@ -340,7 +344,7 @@ namespace sw
         ensureLODStateBuffers( pDevice, slotCount );
     }
 
-    void GPUScene::uploadInstanceOrder( const RHIUploadPhase& phase )
+    RHISubmitResult GPUScene::uploadInstanceOrder( const RHIUploadPhase& phase )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder" );
@@ -366,10 +370,10 @@ namespace sw
         {
             if ( orderCount > 0 )
                 SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateInstanceOrder", "Failed to create the instance order buffer (%# entries) - scene meshes are not drawn", orderCount );
-            return;
+            return RHISubmitResult::Rejected;
         }
         if ( _instanceOrder._generation == generationBefore && _bInstanceOrderUploadPending == SW_FALSE )
-            return;
+            return RHISubmitResult::Accepted;
         // 같은 버퍼에 바뀐 구간의 기준 목록(빌더가 앞에 발행한 것)이 올라가 있으면 그 구간만 올린다 — 목록을 견주지 않는다. 아니면(받지 못한 스냅샷 · 새 버퍼 ·
         // 항등 목록 · 지난 업로드 실패) 통째로 올린다.
         const uint32 orderBytes      = orderCount * static_cast<uint32>( sizeof( uint32 ) );
@@ -399,15 +403,17 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder.upload" );
             result = _instanceOrder.upload( phase, pListOrder->data(), orderBytes );
         }
-        // 못 올렸으면 올린 목록을 잊는다. 다음 프레임이 통째로 다시 낸다.
+        // 못 올렸으면 올린 목록을 잊는다. 다음에 통째로 다시 낸다(`Busy` 는 다음 `upload` 가 낸다 — `_bInstanceUploadRetry`).
         if ( result != RHISubmitResult::Accepted )
         {
             _pUploadedInstanceOrder.reset();
-            return;
+            _bInstanceOrderUploadPending = SW_TRUE;
+            return result;
         }
         // 항등 목록(스크래치)은 공유 목록이 아니라 기억하지 않는다 — 다음에는 통째로 올린다.
         _pUploadedInstanceOrder      = _snapshot._pListInstanceSlot;
         _bInstanceOrderUploadPending = SW_FALSE;
+        return result;
     }
 
     void GPUScene::ensureLODStateBuffers( IRHIDevice* pDevice, uint32 slotCount )
@@ -515,12 +521,13 @@ namespace sw
             _previousInstanceWorldCount = 0;
             return;
         }
-        uploadDirtySlots( phase, _motionHistory.getDirtySlots(), _previousInstanceWorlds, listPreviousWorld.data(), kStride, count, generationBefore );
+        // 결과를 보지 않는다 — 이 함수는 `upload` 마다 돌아, 못 올린 칸은 다음 호출이 다시 낸다.
+        (void)uploadDirtySlots( phase, _motionHistory.getDirtySlots(), _previousInstanceWorlds, listPreviousWorld.data(), kStride, count, generationBefore );
         _previousInstanceWorldCount = count;
     }
 
-    void GPUScene::uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count,
-                                     uint64 generationBefore )
+    RHISubmitResult GPUScene::uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count,
+                                                uint64 generationBefore )
     {
         // 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다. 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다.
         if ( buffer._generation != generationBefore )
@@ -542,9 +549,10 @@ namespace sw
             result = buffer.upload( phase, pData, count * stride );
         }
         dirty.clear();
-        // 못 올린 칸은 어느 것인지 따로 들지 않는다. 다음 프레임에 통째로 다시 낸다(Busy 는 드물다).
+        // 못 올린 칸은 어느 것인지 따로 들지 않는다. 다음에 통째로 다시 낸다(Busy 는 드물다).
         if ( result != RHISubmitResult::Accepted )
             dirty.markFullUpload();
+        return result;
     }
 
     RHISubmitResult GPUScene::uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount )

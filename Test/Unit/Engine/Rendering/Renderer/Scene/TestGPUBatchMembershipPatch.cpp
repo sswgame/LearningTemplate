@@ -2,9 +2,11 @@
 #include "pch.h"
 
 #include "Engine/Rendering/Renderer/Scene/GPUBatchMembershipPatch.h"
+#include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 
 SW_TEST_FILE_BEGIN( TestGPUBatchMembershipPatch )
@@ -26,24 +28,66 @@ void fillPublishedOrder( const vector<uint32>& listSlot, GPUInstanceOrder& outOr
 bool isSameAfterRangeUpload( const vector<uint32>& listPublished, GPUInstanceOrder& ioOrder, vector<GPUInstanceDirtyRange>& outListRange )
 {
     ioOrder.takeChanges( outListRange );
-    const vector<uint32>& listSlot   = ioOrder.getSlots();
-    vector<uint32>        listUpload = listPublished;
-    listUpload.resize( listSlot.size(), constant::invalid_index::kUint32 );
-    uint32 previousEnd = 0;
-    for ( const GPUInstanceDirtyRange& range : outListRange )
-    {
-        // 시작 순 · 겹침 없음 · 목록 안이어야 그대로 복사 구간이 된다.
-        const bool bOrdered = range._count > 0u && range._start >= previousEnd;
-        if ( bOrdered == false || range._start + range._count > listSlot.size() )
-            return false;
-        previousEnd = range._start + range._count;
-        for ( uint32 index = range._start; index < previousEnd; ++index )
-        {
-            listUpload[index] = listSlot[index];
-        }
-    }
-    return listUpload == listSlot;
+    return test::GPUTestBatch::isSameAfterRanges( listPublished, ioOrder.getSlots(), outListRange );
 }
+
+/** @brief 차례 버퍼를 올리는 `GPUScene` 에 스냅샷을 먹입니다. 배치 하나가 모든 차례를 담고 메시 · 머티리얼은 없습니다. */
+struct GPUSceneOrderUploadTestUtil
+{
+    static constexpr uint32 kCount           = 256u;
+    static constexpr uint32 kMaxPoolVertices = 4u * 1024u * 1024u;
+
+    /** @brief 목록 @p pBase(없으면 칸 번호 그대로)의 @p index 자리를 @p slot 으로 바꾼 새 목록입니다. */
+    static shared_ptr<const vector<uint32>> makeOrder( const shared_ptr<const vector<uint32>>& pBase, uint32 index, uint32 slot )
+    {
+        vector<uint32> listOrder;
+        if ( pBase != nullptr )
+            listOrder = *pBase;
+        for ( uint32 orderIndex = static_cast<uint32>( listOrder.size() ); orderIndex < kCount; ++orderIndex )
+        {
+            listOrder.push_back( orderIndex );
+        }
+        listOrder[index] = slot;
+        return make_shared<const vector<uint32>>( std::move( listOrder ) );
+    }
+
+    /** @brief 칸 0 의 x 가 @p firstX 이고 내보낸 차례가 @p serial 인 스냅샷입니다. 바뀐 차례 구간은 @p changedIndex 한 칸입니다. */
+    static GPUSceneSnapshot makeSnapshot( const shared_ptr<const vector<uint32>>& pOrder, const shared_ptr<const vector<uint32>>& pBase, uint32 changedIndex, uint64 serial,
+                                          float32 firstX )
+    {
+        vector<GPUInstance> listInstance( kCount );
+        listInstance[0]._world._41 = firstX;
+        GPUSceneSnapshot snapshot{};
+        snapshot._pListInstance = make_shared<const vector<GPUInstance>>( std::move( listInstance ) );
+        snapshot.appendBatch( test::GPUTestBatch::make( 0u, kCount ) );
+        snapshot._pListInstanceSlot     = pOrder;
+        snapshot._pListInstanceSlotBase = pBase;
+        snapshot._listDirtyOrderRange   = { GPUInstanceDirtyRange{ changedIndex, 1u } };
+        snapshot._exportSerial          = serial;
+        return snapshot;
+    }
+
+    static void applyAndUpload( GPUScene& scene, IRHIDevice& device, GPUSceneSnapshot snapshot )
+    {
+        scene.applyCPUSnapshot( snapshot );
+        const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
+        (void)scene.upload( phase, kMaxPoolVertices );
+    }
+
+    /** @brief 차례 버퍼에 올라간 내용이 @p listOrder 와 같으면 true 입니다. */
+    static bool isOrderUploaded( const GPUScene& scene, const test::ContentRecordingRHIDevice& device, const vector<uint32>& listOrder )
+    {
+        const RHIBufferHandle buffer = scene.getInstanceOrderBuffer()._buffer;
+        if ( device.getContentBytes( buffer ) != listOrder.size() * sizeof( uint32 ) )
+            return false;
+        for ( size_t index = 0; index < listOrder.size(); ++index )
+        {
+            if ( device.read<uint32>( buffer, index * sizeof( uint32 ) ) != listOrder[index] )
+                return false;
+        }
+        return true;
+    }
+};
 
 /**
  * @brief [GPUBatchMembershipPatchTest] 앞 배치에서 하나 빠지고 뒤 배치에 둘 들어오면 각 배치의 구성원만 바뀌고 뒤 배치의 구간이 밀린다
@@ -283,6 +327,73 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, TruncateAndAppendMarkTheTail )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listRange.size() ) );
     SW_EXPECT_EQUAL( 1u, listRange[0]._start );
     SW_EXPECT_EQUAL( 1u, listRange[0]._count );
+}
+
+/**
+ * @brief [GPUBatchMembershipPatchTest] 올려 둔 목록이 스냅샷의 기준 목록이면 바뀐 구간만 올리고, 스냅샷을 건너뛰었거나 업로드가 `Busy` 였으면 통째로 올린다
+ * @details 변이: 기준 비교(`_pUploadedInstanceOrder == _pListInstanceSlotBase`)를 뒤집으면 첫 장면이 통째로 올려 바이트 단언이 지고, 비교를 빼면 둘째 장면에 앞 목록의 칸이 남는다.
+ *          `Busy` 뒤 다시 내기를 빼면 셋째 장면(스냅샷이 그대로)의 버퍼가 옛 내용이다.
+ */
+SW_TEST_CASE( GPUBatchMembershipPatchTest, SceneUploadsOrderRangesOnlyOverTheirBase )
+{
+    using Util                                    = GPUSceneOrderUploadTestUtil;
+    const shared_ptr<const vector<uint32>> pFirst = Util::makeOrder( nullptr, 0u, 0u );
+    const shared_ptr<const vector<uint32>> pNext  = Util::makeOrder( pFirst, 0u, 200u );
+    const shared_ptr<const vector<uint32>> pLast  = Util::makeOrder( pNext, Util::kCount - 1u, 100u );
+
+    // 이어짐 — 바뀐 한 칸만 올린다.
+    {
+        test::ContentRecordingRHIDevice device;
+        GPUScene                        scene;
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pFirst, nullptr, 0u, 1u, 1.0f ) );
+        SW_REQUIRE_TRUE( Util::isOrderUploaded( scene, device, *pFirst ) );
+        const RHIBufferHandle orderBuffer = scene.getInstanceOrderBuffer()._buffer;
+        const uint64          firstBytes  = device.getUploadedBytes( orderBuffer );
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pNext, pFirst, 0u, 2u, 1.0f ) );
+        SW_EXPECT_TRUE( Util::isOrderUploaded( scene, device, *pNext ) );
+        SW_EXPECT_EQUAL( static_cast<uint64>( sizeof( uint32 ) ), device.getUploadedBytes( orderBuffer ) - firstBytes );
+        scene.releaseGPU( &device );
+    }
+    // 건너뜀 — 받지 못한 스냅샷의 목록이 기준이라 통째로 올린다.
+    {
+        test::ContentRecordingRHIDevice device;
+        GPUScene                        scene;
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pFirst, nullptr, 0u, 1u, 1.0f ) );
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pLast, pNext, Util::kCount - 1u, 3u, 1.0f ) );
+        SW_EXPECT_TRUE( Util::isOrderUploaded( scene, device, *pLast ) );
+        scene.releaseGPU( &device );
+    }
+    // `Busy` 뒤 스냅샷이 그대로여도 다음 업로드가 차례 · 인스턴스를 다시 낸다.
+    {
+        test::ContentRecordingRHIDevice device;
+        GPUScene                        scene;
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pFirst, nullptr, 0u, 1u, 1.0f ) );
+        device._bufferUpdateResult = RHISubmitResult::Busy;
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pNext, pFirst, 0u, 2u, 5.0f ) );
+        SW_REQUIRE_TRUE( Util::isOrderUploaded( scene, device, *pFirst ) );
+        device._bufferUpdateResult    = RHISubmitResult::Accepted;
+        GPUSceneSnapshot unchanged    = Util::makeSnapshot( pNext, pFirst, 0u, 3u, 5.0f );
+        unchanged._bCPUDirty          = SW_FALSE;
+        unchanged._bAllInstancesDirty = SW_FALSE;
+        Util::applyAndUpload( scene, device, std::move( unchanged ) );
+        SW_EXPECT_TRUE( Util::isOrderUploaded( scene, device, *pNext ) );
+        const RHIBufferHandle instanceBuffer = scene.getInstanceBuffer()._buffer;
+        SW_REQUIRE_TRUE( device.getContentBytes( instanceBuffer ) >= sizeof( GPUInstance ) );
+        SW_EXPECT_NEAR( 5.0f, device.read<GPUInstance>( instanceBuffer, 0u )._world._41, 1.0e-6f );
+        scene.releaseGPU( &device );
+    }
+    // `Busy` 뒤 새 목록이 오면 지난 목록을 올렸다고 치지 않고 통째로 올린다.
+    {
+        test::ContentRecordingRHIDevice device;
+        GPUScene                        scene;
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pFirst, nullptr, 0u, 1u, 1.0f ) );
+        device._bufferUpdateResult = RHISubmitResult::Busy;
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pNext, pFirst, 0u, 2u, 1.0f ) );
+        device._bufferUpdateResult = RHISubmitResult::Accepted;
+        Util::applyAndUpload( scene, device, Util::makeSnapshot( pLast, pNext, Util::kCount - 1u, 3u, 1.0f ) );
+        SW_EXPECT_TRUE( Util::isOrderUploaded( scene, device, *pLast ) );
+        scene.releaseGPU( &device );
+    }
 }
 
 SW_TEST_FILE_END()

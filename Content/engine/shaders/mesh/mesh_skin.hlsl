@@ -84,10 +84,13 @@ uint findInstance( uint skinIndex )
     const uint4 packed = g_SkinInstances[g_Skin._skinInstanceCount * SW_SKIN_UINT4_PER_INSTANCE + group / 4u];
     const uint  lane   = group % 4u;
     const uint  first  = lane == 0u ? packed.x : ( lane == 1u ? packed.y : ( lane == 2u ? packed.z : packed.w ) );
-    // 표 업로드를 못 받은 프레임은 낡은 낱말을 읽는다. 줄 번호는 범위 안에 둔다.
+    // 표 업로드를 못 받은 프레임은 낡은 낱말을 읽는다. 줄 번호는 범위 안에 두고, 걸음은 한 묶음에서 시작할 수 있는 줄 수(정점 0 개인 줄은 없다)로 막는다.
     uint instance = min( first, g_Skin._skinInstanceCount - 1u );
-    SW_LOOP while ( instance + 1u < g_Skin._skinInstanceCount && g_SkinInstances[( instance + 1u ) * SW_SKIN_UINT4_PER_INSTANCE].x <= skinIndex )
+    SW_LOOP for ( uint step = 0u; step < SW_SKIN_VERTICES_PER_GROUP; ++step )
     {
+        const bool bNextStartsBefore = instance + 1u < g_Skin._skinInstanceCount && g_SkinInstances[( instance + 1u ) * SW_SKIN_UINT4_PER_INSTANCE].x <= skinIndex;
+        if ( bNextStartsBefore == false )
+            break;
         ++instance;
     }
     return instance;

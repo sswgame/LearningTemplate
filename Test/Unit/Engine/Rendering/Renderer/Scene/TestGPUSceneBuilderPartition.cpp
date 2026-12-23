@@ -22,6 +22,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
@@ -106,6 +107,22 @@ struct GPUSceneBuilderTestAccess
         return Memory::compare( listPatched.data(), listFresh.data(), listFresh.size() * sizeof( GPUInstance ) ) == 0 &&
                *patchedSnapshot._pListInstanceSlot == *freshSnapshot._pListInstanceSlot && patchedBatch._instanceCount == freshBatch._instanceCount &&
                patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask && patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask;
+    }
+    /** @brief 지금까지 빌드한 결과를 내보낸 스냅샷입니다. 쥐고 있는 동안 그 차례 목록은 다시 쓰이지 않습니다. */
+    static GPUSceneSnapshot capture( GPUSceneBuilder& builder )
+    {
+        GPUSceneSnapshot snapshot;
+        builder.exportCPUSnapshot( snapshot );
+        return snapshot;
+    }
+    /** @brief @p current 가 새 차례 목록을 싣고 @p previous 의 목록을 기준으로 삼았으며, 바뀐 구간만 덮으면 새 목록이 되면 true 입니다. */
+    static bool isOrderPublishedOver( const GPUSceneSnapshot& previous, const GPUSceneSnapshot& current )
+    {
+        const bool bNewList  = previous._pListInstanceSlot != nullptr && current._pListInstanceSlot != previous._pListInstanceSlot;
+        const bool bSameBase = current._pListInstanceSlotBase == previous._pListInstanceSlot;
+        if ( bNewList == false || bSameBase == false )
+            return false;
+        return test::GPUTestBatch::isSameAfterRanges( *previous._pListInstanceSlot, *current._pListInstanceSlot, current._listDirtyOrderRange );
     }
     /** @brief 마지막 빌드가 전체 방출이 아니라 바뀐 칸 구간만 실었으면 true 입니다(구성원 고치기가 됐다). */
     static bool isPartialUpload( GPUSceneBuilder& builder )
@@ -201,15 +218,24 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
 
     // 강조 없는 칸 1 이 빠지고 칸 4 가 들어온다.
     const vector<uint32> listFirst{ 0u, kAbsent, outline, 0u, 0u };
+    GPUSceneSnapshot previous = Access::capture( builder );
     SW_EXPECT_FALSE( Access::buildSlots( builder, pMesh, material, listFirst, true, vector<uint32>{ 4u }, vector<uint32>{ 1u } ) );
+    SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
     SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
     SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, listFirst ) );
 
     // 강조한 칸 2 가 빠진다.
     const vector<uint32> listSecond{ 0u, kAbsent, kAbsent, 0u, 0u };
+    previous = Access::capture( builder );
     SW_EXPECT_TRUE( Access::buildSlots( builder, pMesh, material, listSecond, true, vector<uint32>{}, vector<uint32>{ 2u } ) );
+    SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
     SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
     SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, listSecond ) );
+
+    // 처음부터 다시 나눠도(고치기 아님) 새 목록의 기준은 앞 발행본이다.
+    previous = Access::capture( builder );
+    (void)Access::buildSlots( builder, pMesh, material, listFirst, false );
+    SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
 }
 
 /** @brief [GPUSceneBuilderPartitionTest] 원소 표는 배치마다 원소를 한 번씩만 든다 — 칸 순이라 원소가 번갈아 와도 같다 */
