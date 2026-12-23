@@ -3,6 +3,8 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Physics/PhysicsFieldSample.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -554,6 +556,207 @@ SW_TEST_CASE( ProjectileTest, PierceMemoryHasNoLimit )
 
     bullet.deflect( 1, 1.0f, 1.0f );
     SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{ 0 } ) );
+}
+
+namespace
+{
+    /** @brief x = `_wallX` 에 벽(두께 `_thickness`) 또는 수면이 있고, 반응 줄은 `_kind` 가 고르는 세계입니다. y < 0 은 물속입니다. */
+    class ReactionWorld : public IProjectileWorld
+    {
+    public:
+        SurfaceKindDef _kind{};
+        TagContainer   _shotTags{};
+        float3         _anchorPosition{ 1.0f, 0.0f, 0.0f };
+        float32        _wallX{ 1.0f };
+        float32        _thickness{ 0.0f };
+        bool           _bWater{ false };
+        bool           _bAnchor{ true };
+
+        SurfaceReactionDef& addRow( SurfaceProjectileResult result )
+        {
+            SurfaceReactionDef row;
+            row._event   = SurfaceEvent::ProjectileHit;
+            row._result = result;
+            _kind._listReaction.push_back( row );
+            return _kind._listReaction.back();
+        }
+
+        bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
+        {
+            const bool bInside = _wallX <= from._x && from._x < _wallX + _thickness;
+            const bool bCross  = from._x < _wallX && to._x >= _wallX;
+            if ( bInside == false && bCross == false )
+                return false;
+            outHit._position = bInside ? from : from + ( to - from ) * ( ( _wallX - from._x ) / ( to._x - from._x ) );
+            outHit._normal   = float3{ -1.0f, 0.0f, 0.0f };
+            outHit._kind     = ProjectileHitKind::Surface;
+            outHit._objectID = 5;
+            outHit._bWater  = _bWater;
+            return true;
+        }
+
+        const SurfaceReactionDef* findSurfaceReaction( const ProjectileState& /*projectile*/, const ProjectileHit& /*hit*/, const SurfaceContact& contact ) const override
+        {
+            return _kind.findReaction( SurfaceEvent::ProjectileHit, false, _shotTags, contact );
+        }
+
+        bool sampleField( const float3& position, PhysicsFieldSample& outSample ) const override
+        {
+            if ( position._y >= 0.0f )
+                return false;
+            outSample               = PhysicsFieldSample{};
+            outSample._fluidDensity = 1.0f;
+            outSample._immersion    = 1.0f;
+            return true;
+        }
+
+        bool findAnchorTransform( uint64 /*objectID*/, float4x4& outWorld ) const override
+        {
+            outWorld = float4x4::makeTranslation( _anchorPosition );
+            return _bAnchor;
+        }
+    };
+
+    /** @brief 화살 @p count 개를 쏘고 벽에 박힌 것들의 id 를 반환합니다. */
+    vector<uint32> collectStuckIDs( const ReactionWorld& world, uint32 count )
+    {
+        ProjectileSimulation simulation;
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            (void)simulation.spawn( Util::makeBullet( 30.0f ) );
+        }
+        for ( int32 step = 0; step < 5; ++step )
+        {
+            (void)simulation.step( 1.0f / 60.0f, world );
+        }
+        vector<uint32> listID;
+        for ( const ProjectileState& projectile : simulation.getProjectiles() )
+        {
+            if ( projectile._bStuck == SW_TRUE )
+                listID.push_back( projectile._id );
+        }
+        return listID;
+    }
+} // namespace
+
+/** @brief [ProjectileTest] 확률 줄은 탄 id · 시각 씨앗으로 뽑는다 — 같은 입력이면 같은 탄이 박힌다 */
+SW_TEST_CASE( ProjectileTest, ChanceRowIsDeterministic )
+{
+    ReactionWorld world;
+    world.addRow( SurfaceProjectileResult::Stick )._chance = 0.5f;
+    world.addRow( SurfaceProjectileResult::Destroy );
+
+    const vector<uint32> first  = collectStuckIDs( world, 64 );
+    const vector<uint32> second = collectStuckIDs( world, 64 );
+    SW_EXPECT_TRUE( first == second );
+    SW_EXPECT_TRUE( first.size() > 8 && first.size() < 56 );
+}
+
+/** @brief [ProjectileTest] 박힌 탄은 물체를 따라가고 상태로 오가며, 개수 상한 · 회수 · 물체 사라짐으로 없어진다 */
+SW_TEST_CASE( ProjectileTest, StuckShotFollowsAndIsCappedAndRecovered )
+{
+    ReactionWorld world;
+    world.addRow( SurfaceProjectileResult::Stick )._maxStuck = 2;
+
+    ProjectileSimulation simulation;
+    (void)simulation.spawn( Util::makeBullet( 60.0f ) );
+    (void)simulation.step( 1.0f / 30.0f, world );
+    SW_REQUIRE_EQUAL( size_t( 1 ), simulation.getProjectiles().size() );
+    SW_REQUIRE_TRUE( simulation.getProjectiles()[0]._bStuck == SW_TRUE );
+
+    Archive written;
+    simulation.writeState( written );
+    ProjectileSimulation restored;
+    Archive              reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    world._anchorPosition = float3{ 1.0f, 2.0f, 0.0f };
+    (void)restored.step( 1.0f / 60.0f, world );
+    SW_REQUIRE_EQUAL( size_t( 1 ), restored.getProjectiles().size() );
+    SW_EXPECT_NEAR( 2.0f, restored.getProjectiles()[0]._position._y, kProjectileTolerance );
+
+    // 상한 2: 세 번째가 박히면 가장 오래된 것이 끝난다.
+    (void)restored.spawn( Util::makeBullet( 60.0f ) );
+    (void)restored.step( 1.0f / 30.0f, world );
+    (void)restored.spawn( Util::makeBullet( 60.0f ) );
+    (void)restored.step( 1.0f / 30.0f, world );
+    SW_EXPECT_EQUAL( size_t( 2 ), restored.getProjectiles().size() );
+
+    vector<ProjectileState> listTaken;
+    SW_EXPECT_EQUAL( 2u, restored.takeStuck( float3{ 1.0f, 2.0f, 0.0f }, 5.0f, listTaken ) );
+    SW_EXPECT_TRUE( restored.getProjectiles().empty() );
+
+    world._bAnchor = false;
+    (void)simulation.step( 1.0f / 60.0f, world );
+    SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
+}
+
+/** @brief [ProjectileTest] 관통 줄은 속도 · 피해를 줄이고 지나가며, 관통 깊이보다 두꺼운 벽에서는 멈춘다 */
+SW_TEST_CASE( ProjectileTest, PenetrateRowPassesThinWallsOnly )
+{
+    ReactionWorld       world;
+    SurfaceReactionDef& row = world.addRow( SurfaceProjectileResult::Pierce );
+    row._penetrationDepth   = 0.3f;
+    row._speedScale         = 0.5f;
+    world._thickness        = 0.2f;
+
+    ProjectileSimulation thin;
+    (void)thin.spawn( Util::makeBullet( 60.0f ) );
+    for ( int32 step = 0; step < 3; ++step )
+    {
+        (void)thin.step( 1.0f / 30.0f, world );
+    }
+    SW_REQUIRE_EQUAL( size_t( 1 ), thin.getProjectiles().size() );
+    SW_EXPECT_NEAR( 30.0f, thin.getProjectiles()[0]._velocity._x, kProjectileTolerance );
+    SW_EXPECT_NEAR( 0.5f, thin.getProjectiles()[0]._damage, kProjectileTolerance );
+
+    world._thickness = 2.0f;
+    ProjectileSimulation wide;
+    (void)wide.spawn( Util::makeBullet( 60.0f ) );
+    for ( int32 step = 0; step < 3; ++step )
+    {
+        (void)wide.step( 1.0f / 30.0f, world );
+    }
+    SW_EXPECT_TRUE( wide.getProjectiles().empty() );
+}
+
+/** @brief [ProjectileTest] 물수제비 줄은 빠르고 비스듬할 때만 튄다. 반응 줄이 없는 탄은 수면을 그냥 지나고 물속에서 밀도대로 뜨거나 가라앉는다 */
+SW_TEST_CASE( ProjectileTest, WaterSurfaceSkipsOrPassesAndBuoys )
+{
+    ReactionWorld world;
+    world._bWater          = true;
+    SurfaceReactionDef& row = world.addRow( SurfaceProjectileResult::Bounce );
+    row._minSpeed           = 20.0f;
+
+    ProjectileSimulation fast;
+    (void)fast.spawn( Util::makeBullet( 60.0f ) );
+    (void)fast.step( 1.0f / 30.0f, world );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fast.getProjectiles().size() );
+    SW_EXPECT_TRUE( fast.getProjectiles()[0]._velocity._x < 0.0f );
+
+    ProjectileSimulation slow;
+    (void)slow.spawn( Util::makeBullet( 10.0f ) ); // 속도 조건에 못 미쳐 줄이 없다
+    for ( int32 step = 0; step < 10; ++step )
+    {
+        (void)slow.step( 1.0f / 30.0f, world );
+    }
+    SW_REQUIRE_EQUAL( size_t( 1 ), slow.getProjectiles().size() );
+    SW_EXPECT_TRUE( slow.getProjectiles()[0]._position._x > world._wallX );
+
+    ReactionWorld        water;
+    ProjectileSimulation floating;
+    water._wallX = 1000.0f;
+    for ( const float32 density : { 0.5f, 4.0f } )
+    {
+        ProjectileState body = Util::makeBullet( 0.0f );
+        body._position       = float3{ 0.0f, -5.0f, 0.0f };
+        body._gravity        = 10.0f;
+        body._density        = density;
+        (void)floating.spawn( body );
+    }
+    (void)floating.step( 0.1f, water );
+    SW_REQUIRE_EQUAL( size_t( 2 ), floating.getProjectiles().size() );
+    SW_EXPECT_TRUE( floating.getProjectiles()[0]._velocity._y > 0.0f );
+    SW_EXPECT_TRUE( floating.getProjectiles()[1]._velocity._y < 0.0f );
 }
 
 SW_TEST_FILE_END()

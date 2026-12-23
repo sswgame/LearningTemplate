@@ -46,7 +46,7 @@ namespace sw
                     for ( const hashed_string& surface : arrSurface )
                     {
                         const SurfaceKindDef* const pKind        = pTable->findKind( surface );
-                        const bool                  bHasReaction = bLoaded && pKind != nullptr && pKind->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags ) != nullptr;
+                        const bool                  bHasReaction = bLoaded && pKind != nullptr && pKind->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags, SurfaceContact{} ) != nullptr;
                         if ( bLoaded == false || bHasReaction )
                             continue;
                         SW_LOG_ERROR_ID( "Shooter.ProjectileNoImpact", "[Shooter] projectile '%#' has no ProjectileHit reaction on surface kind '%#' (surface kinds layer layers/shooter_3d/surface_reactions)",

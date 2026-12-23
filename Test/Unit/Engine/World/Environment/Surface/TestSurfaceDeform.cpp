@@ -324,7 +324,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 2.0f ), 1.0e-6f );
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( silentSnow, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, 0 );
     SW_EXPECT_EQUAL( 1u, footprints.getPlacedCount() );
-    const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{} );
+    const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pSnowStep );
     SW_EXPECT_TRUE( deform.getHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
     SW_EXPECT_EQUAL( 1u, footprints.getSceneRecord().getCount( hashed_string( "Snow" ) ) );

@@ -1,0 +1,49 @@
+/**
+ * @file ProjectileCaptureSource.h
+ * @brief 포탑이 날린 탄을 붙잡는 `ICaptureSource` 구현입니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+
+#include "Engine/World/Object/Component/TagContainer.h"
+
+#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ICaptureSource.h"
+
+#include "Foundation/Object/ComponentHandle.h"
+
+namespace sw
+{
+    /**
+     * @class ProjectileCaptureSource
+     * @brief 포탑이 날린 탄을 넘겨받습니다. 쥔 탄은 `accessHeld`(걸음 없음), 놓은 탄은 `accessReleased`(힘장이 걷게 한다)에 있습니다.
+     * @details 키는 쥔 쪽 탄 id 입니다. 박힌 탄과 태그가 제외 태그와 겹치는 포탑의 탄은 받지 않습니다.
+     */
+    class SW_GAME_API ProjectileCaptureSource final : public ICaptureSource
+    {
+    public:
+        ProjectileCaptureSource() = default;
+
+        /** @brief 놓는 탄의 편과 쏜 쪽 번호입니다. */
+        void setOwner( int32 team, ProjectileTargetID owner );
+        void setExcludedTags( const TagContainer& excludedTags ) { _excludedTags = excludedTags; }
+
+        void               capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CaptureTaken>& outListTaken ) override;
+        [[nodiscard]] bool drive( GameObjectManager& manager, uint64 key, const float3& position ) override;
+        void               release( GameObjectManager& manager, uint64 key, const float3& position, const float3& velocity ) override;
+
+        ProjectileSimulation& accessHeld() { return _held; }
+        ProjectileSimulation& accessReleased() { return _released; }
+
+    private:
+        TagContainer            _excludedTags{};
+        ProjectileSimulation    _held{};
+        ProjectileSimulation    _released{};
+        vector<ProjectileState> _listTakeScratch{};
+        vector<ComponentHandle> _listHandleScratch{};
+        ProjectileTargetID      _owner{};
+        int32                   _team{ 0 };
+    };
+} // namespace sw

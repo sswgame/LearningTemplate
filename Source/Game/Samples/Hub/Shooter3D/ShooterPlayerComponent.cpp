@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -858,7 +859,13 @@ namespace sw
                 // shortcut: 맞은 콜라이더의 물리 재질(SurfaceSample::resolveHit)이 아니라 몸 · 엄폐 둘로 묻는다 — 아레나 소품마다 재질을 적으면 그 재질로 바꾼다.
                 const SurfaceKindDef* const pSurface =
                     pProjectile != nullptr && pSurfaceTable != nullptr ? pSurfaceTable->findKind( hashed_string( bHitBody ? kSurfaceBody : kSurfaceCover ) ) : nullptr;
-                const SurfaceReactionDef* const pImpact = pSurface != nullptr ? pSurface->findReaction( SurfaceEvent::ProjectileHit, false, pProjectile->_tags ) : nullptr;
+                const SurfaceReactionDef* pImpact = nullptr;
+                if ( pSurface != nullptr )
+                {
+                    const uint32 seed = RandomMix::hashCoord( static_cast<int32>( volley ), static_cast<int32>( shotHead ), RandomMix::kGoldenRatio32 );
+                    pImpact           = pSurface->findReaction( SurfaceEvent::ProjectileHit, false, pProjectile->_tags,
+                                                                SurfaceContact::make( shot._ray._direction * pProjectile->_speed, hitNormal, seed ) );
+                }
                 if ( distance < shot._range && pImpact != nullptr )
                 {
                     EffectRequest effect;

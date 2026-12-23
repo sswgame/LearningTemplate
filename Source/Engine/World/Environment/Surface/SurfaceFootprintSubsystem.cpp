@@ -76,7 +76,7 @@ namespace sw
         static const SurfaceReactionDef kNoReaction{}; // 맞는 줄이 없는 발걸음 — 세기만 오르고 아무것도 내지 않는다
         static const TagContainer       kNoTags{};
         const bool                      bGroundWet = sample._wetness >= table._wetThreshold;
-        const SurfaceReactionDef*       pFound     = kind.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags );
+        const SurfaceReactionDef*       pFound     = kind.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
         const SurfaceReactionDef&       step       = pFound != nullptr ? *pFound : kNoReaction;
         const bool                      bWet       = step._bWet;
         _sceneRecord.note( kind._name, step, bWet );

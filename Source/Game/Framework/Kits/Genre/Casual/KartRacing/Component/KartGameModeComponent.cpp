@@ -27,7 +27,7 @@ namespace sw
     {
         struct KartGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KRGM" };
+            static constexpr FormatDesc kStateFormat{ "KRGM", 1 };
 
             static constexpr int32 kFirstPlace = 1;
 

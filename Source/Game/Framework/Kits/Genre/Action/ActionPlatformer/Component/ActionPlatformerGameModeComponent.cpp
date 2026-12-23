@@ -24,7 +24,7 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAP" };
+            static constexpr FormatDesc kStateFormat{ "KDAP", 1 };
 
             static constexpr const utf8* kStartPointID = "start";
 
