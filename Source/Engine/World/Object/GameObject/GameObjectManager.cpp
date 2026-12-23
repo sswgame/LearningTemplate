@@ -298,6 +298,19 @@ namespace sw
             listCreated.push_back( SceneSubsystemEntry{ pRegistration, &service, updateScopeID, completeScopeID } );
         }
         SubsystemCollection& collection = _pState->_sceneScope;
+        // 같은 단계에서 프레임 일이 읽고 쓰는 데이터를 고치는 서비스는 일을 넘기는 서비스보다 먼저 돌아야 한다(뒤에 돌면 워커와 경합한다). 순서는 접근 선언이 정한다 —
+        // 서비스마다 상대 이름을 의존으로 적지 않는다(오디오는 표면 반응을 include 할 수 없고, 표면 반응은 서버에 없는 오디오를 include 할 수 없다).
+        for ( const SceneSubsystemEntry& job : listCreated )
+        {
+            if ( job._pRegistration->hasFrameJob() == false )
+                continue;
+            for ( const SceneSubsystemEntry& writer : listCreated )
+            {
+                const bool bSameStep = writer._pService != job._pService && writer._pRegistration->_frameStep == job._pRegistration->_frameStep;
+                if ( bSameStep && writer._pRegistration->_updateAccess.hasConflictWith( job._pRegistration->_jobAccess ) )
+                    collection.addDependency( *job._pService, *writer._pService );
+            }
+        }
         if ( collection.initializeAll( SubsystemHostMask::All ) == false )
             SW_LOG_ERROR_ID( "GameObjectManager.SceneSubsystemsFailedStart", "Scene subsystems failed to start: %#", collection.getError().c_str() );
         // 갱신도 초기화 순서다 — 같은 단계의 서비스가 서로 기대면 의존으로 적는다.

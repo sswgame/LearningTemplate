@@ -7,6 +7,7 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
@@ -62,7 +63,8 @@ namespace sw
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 에미터 계산은 `FlushEnd` 에서 넘겨 `DestroyPost` 본문(지연 파괴) 앞에서 마친다. 일은 에미터(Structure)와 월드 캐시(Transform)를 읽는다.
+    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{} ) )
 
     SceneAudioSubsystem::SceneAudioSubsystem( GameObjectManager& manager )
         : _listener{ "SceneAudioSubsystem.Listener", SW_DELEGATE_METHOD( RegistrationList<AudioListenerComponent>::ReleaseFunction, &SceneAudioSubsystem::releaseListener, this ) }
@@ -72,6 +74,8 @@ namespace sw
         , _listEmitterMotion{}
         , _listZoneValue{}
         , _listZoneCurrent{}
+        , _emitterStage{}
+        , _pendingFrame{}
         , _manager{ manager }
         , _pAudioSubsystem{ findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _pEngineOverride{ nullptr }
@@ -94,8 +98,10 @@ namespace sw
 
     void SceneAudioSubsystem::releaseEngineState()
     {
+        waitEmitterJob();
         AudioEngine* const pEngine = findAudioEngine();
         ScopedLock<mutex>  lock{ _mutex };
+        _pendingFrame.reset();
         // 0 번(주 리스너)은 다음 씬의 첫 갱신이 덮는다 — 여기서 끄면 겹쳐 뜬 다음 씬의 소리가 한 블록 끊긴다.
         for ( uint32 listenerIndex = 1; pEngine != nullptr && listenerIndex < AudioEngine::kMaxListenerCount; ++listenerIndex )
         {
@@ -154,11 +160,24 @@ namespace sw
 
     void SceneAudioSubsystem::releaseEmitter( AudioEmitterComponent* pEmitter )
     {
+        bool bInPendingFrame = false;
         {
             ScopedLock<mutex> lock{ _mutex };
             if ( _emitter.erase( pEmitter ) == 0 )
                 return;
             _bEmitterSortDirty = SW_TRUE;
+            bInPendingFrame    = _pendingFrame.has_value() && VectorUtil::contains( _listEmitterSnapshot, pEmitter );
+        }
+        // 워커가 읽고 `completeFrameJob` 이 다시 읽을 사본이다(즉시 파괴 · 씬 비우기). 사본의 에미터는 게임 스레드에서만 사라진다.
+        if ( bInPendingFrame )
+        {
+            waitEmitterJob();
+            ScopedLock<mutex> lock{ _mutex };
+            for ( AudioEmitterComponent*& pSlot : _listEmitterSnapshot )
+            {
+                if ( pSlot == pEmitter )
+                    pSlot = nullptr;
+            }
         }
         AudioEngine* pEngine = findAudioEngine();
         if ( pEngine != nullptr )
@@ -167,7 +186,10 @@ namespace sw
 
     void SceneAudioSubsystem::applyPreviewPolicy( const ScenePreviewPolicy& policy )
     {
-        _bUpdateEnabled = policy._bAudio;
+        {
+            ScopedLock<mutex> lock{ _mutex }; // 로더의 `addEmitter` 가 같은 바이트의 `_bEmitterSortDirty` 를 잠금 안에서 쓴다
+            _bUpdateEnabled = policy._bAudio;
+        }
         if ( _bUpdateEnabled == false )
             releaseEngineState();
     }
@@ -182,27 +204,50 @@ namespace sw
 
     void SceneAudioSubsystem::update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
     {
+        completeFrameJob(); // 아래가 사본을 비우고 다시 짓는다
         AudioEngine* pEngine = findAudioEngine();
         if ( pEngine == nullptr )
             return;
-        bool bListenerMoved = false;
+        // 워커는 월드 캐시를 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다). 같은 단계의 앞 서비스가 옮긴 것을 먼저 펼친다.
+        if ( _manager.hasDirtySceneTransforms() )
+            _manager.flushSceneTransforms();
         {
             ScopedLock<mutex> lock{ _mutex };
             const float3      previousListenerPosition = _primaryListenerPosition;
             updateListeners( *pEngine, deltaSeconds, pCamera );
             collectEmitters();
-            bListenerMoved = previousListenerPosition != _primaryListenerPosition;
+            _pendingFrame = PendingFrame{ pScene3D, pScene2D, deltaSeconds, previousListenerPosition != _primaryListenerPosition };
         }
-        // 에미터 진행은 잠금 밖이다 — 병렬 합류를 기다리는 이 스레드가 다른 태스크를 돕다 등록(`addEmitter`, 비동기 씬 로드)으로 같은 잠금을 다시 잡으면 교착한다.
-        // 사본의 에미터는 이 스레드(게임 스레드)의 파괴 단계에서만 사라지므로 사본을 도는 동안 살아 있다.
-        updateEmitters( *pEngine, deltaSeconds, bListenerMoved );
-        updateOcclusion( *pEngine, pScene3D, pScene2D );
+        launchEmitterJob();
+    }
+
+    void SceneAudioSubsystem::completeFrameJob()
+    {
+        waitEmitterJob(); // 기다리는 동안 메인 스레드 태스크가 프레임을 버릴 수 있어, 있는지는 뒤에 본다
+        if ( _pendingFrame.has_value() == false )
+            return;
+        const PendingFrame frame = *_pendingFrame;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _pendingFrame.reset();
+        }
+        AudioEngine* const pEngine = findAudioEngine();
+        if ( pEngine == nullptr )
+            return;
+        // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본(컴포넌트 id) 순서로 한다.
+        for ( size_t index = 0; index < _listEmitterSnapshot.size(); ++index )
+        {
+            if ( _listEmitterSnapshot[index] != nullptr )
+                pEngine->setEmitter( _listEmitterSnapshot[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity );
+        }
+        updateOcclusion( *pEngine, frame._pScene3D, frame._pScene2D );
         ScopedLock<mutex> lock{ _mutex };
         updateReverbZones( *pEngine );
     }
 
     void SceneAudioSubsystem::onWorldOriginShifted( const float3& delta )
     {
+        completeFrameJob(); // 옛 좌표 결과를 넣은 뒤 엔진이 함께 옮긴다
         if ( AudioEngine* const pEngine = findAudioEngine() )
             pEngine->shiftWorldOrigin( delta );
         ScopedLock<mutex> lock{ _mutex };
@@ -294,31 +339,51 @@ namespace sw
         }
     }
 
-    void SceneAudioSubsystem::updateEmitters( AudioEngine& audioEngine, float32 deltaSeconds, bool bListenerMoved )
+    void SceneAudioSubsystem::launchEmitterJob()
+    {
+        const uint32 count = static_cast<uint32>( _listEmitterSnapshot.size() );
+        _listEmitterMotion.resize( count );
+        if ( count == 0 )
+            return;
+        if ( engine::isEveryEngineSubsystemBound() == false )
+        {
+            computeEmitterMotion( 0, count ); // 작업 풀이 없다(테스트 · 도구)
+            return;
+        }
+        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskHandle     task        = taskManager.emplaceParallelBlock( 0, count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &SceneAudioSubsystem::computeEmitterMotion, this ) );
+        taskManager.addToStage( _emitterStage, task, "SceneAudioSubsystem" );
+        task.submit();
+    }
+
+    void SceneAudioSubsystem::computeEmitterMotion( uint32 start, uint32 end )
     {
         // 에미터 자리 · 속도. 자리는 에미터의 트랜스폼과(넓은 소리는) 리스너 자리를 따르므로, 둘 다 그대로면(월드 변경 번호 · 리스너 자리) 지난 자리를
         // 그대로 쓰고 속도는 0 이다. 엔진에는 그래도 넣는다 — 엔진이 지난 값을 들고 있는지에 기대지 않는다.
-        // 자리 구하기는 에미터마다 독립이라 워커로 나눈다(언리얼 오디오 컴포넌트 갱신의 ParallelFor 자리). 스레드 안전: 본문은 리스너 자리(이 객체, 병렬 동안 바뀌지 않는다) ·
+        // 에미터마다 독립이라 워커로 나눈다(언리얼 오디오 컴포넌트 갱신의 ParallelFor 자리). 스레드 안전: 리스너 자리 · 마칠 프레임(이 객체, 기다리기 전에는 바뀌지 않는다)과
         // 에미터의 월드 캐시를 읽고, 쓰는 것은 그 에미터 자신의 지난 상태 칸과 결과 칸 `_listEmitterMotion[index]` 뿐이다(사본에 같은 에미터는 한 번).
-        // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본 순서로 한다. 월드 캐시는 `FlushEnd`(펼친 뒤)라 읽기만이다.
-        const uint32 count = static_cast<uint32>( _listEmitterSnapshot.size() );
-        _listEmitterMotion.resize( count );
-        AudioEmitterComponent* const* const arrEmitter = _listEmitterSnapshot.data();
-        const float3                        listener   = _primaryListenerPosition;
-        engine::parallelFor( span<EmitterMotion>( _listEmitterMotion ), ParallelSchedule::byCost(), [arrEmitter, listener, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
+        const float32 deltaSeconds   = _pendingFrame->_deltaSeconds;
+        const bool    bListenerMoved = _pendingFrame->_bListenerMoved;
+        for ( uint32 index = start; index < end; ++index )
         {
-            AudioEmitterComponent& emitter  = *arrEmitter[index];
+            AudioEmitterComponent& emitter  = *_listEmitterSnapshot[index];
+            EmitterMotion&         motion   = _listEmitterMotion[index];
             const uint32           version  = emitter.getWorldTransformVersion();
             const bool             bUnmoved = emitter._lastAudioPosition.has_value() && bListenerMoved == false && version == emitter._seenTransformVersion;
-            outMotion._position             = bUnmoved ? *emitter._lastAudioPosition : emitter.computeAudioPosition( listener );
-            outMotion._velocity             = bUnmoved ? float3{} : SceneAudioInternal::computeVelocity( outMotion._position, emitter._lastAudioPosition, deltaSeconds );
-            emitter._lastAudioPosition      = outMotion._position;
+            motion._position                = bUnmoved ? *emitter._lastAudioPosition : emitter.computeAudioPosition( _primaryListenerPosition );
+            motion._velocity                = bUnmoved ? float3{} : SceneAudioInternal::computeVelocity( motion._position, emitter._lastAudioPosition, deltaSeconds );
+            emitter._lastAudioPosition      = motion._position;
             emitter._seenTransformVersion   = version;
-        } );
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            audioEngine.setEmitter( arrEmitter[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity );
         }
+    }
+
+    void SceneAudioSubsystem::waitEmitterJob()
+    {
+        if ( _emitterStage.isValid() == false )
+            return;
+        const TaskStageHandle stage = _emitterStage; // 기다리는 중에 다시 들어온 호출이 칸을 비워도 참조를 하나 든다
+        engine::getSubsystem<TaskSubsystem>().waitStage( stage, "SceneAudioSubsystem" );
+        _emitterStage = TaskStageHandle{};
     }
 
     void SceneAudioSubsystem::updateOcclusion( AudioEngine& audioEngine, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
@@ -350,9 +415,9 @@ namespace sw
             {
                 const uint32           index    = ( _occlusionCursor + checkOffset ) % emitterCount;
                 AudioEmitterComponent* pEmitter = _listEmitterSnapshot[index];
-                if ( pEmitter->usesOcclusion() == false )
+                if ( pEmitter == nullptr || pEmitter->usesOcclusion() == false )
                     continue;
-                // 자리는 방금 `updateEmitters` 가 같은 순서로 채운 칸이다
+                // 자리는 `computeEmitterMotion` 이 같은 순서로 채운 칸이다
                 audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), pQuery->computePropagation( _primaryListenerPosition, _listEmitterMotion[index]._position ) );
             }
             _occlusionCursor = ( _occlusionCursor + checkCount ) % emitterCount;

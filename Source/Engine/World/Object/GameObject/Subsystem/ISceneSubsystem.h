@@ -13,6 +13,7 @@
  *          - 프레임 일: `update` 가 워커에 넘긴 일(`SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB`)은 등록 줄의 마치는 단계 본문 앞에서 `completeFrameJob` 이 기다리고 결과를 씁니다.
  *            그 사이 단계들(`update` 단계 끝 ~ 마치는 단계 앞)은 일과 겹쳐 돕니다. 일이 그 사이에 읽고 쓰는 씬 데이터는 등록 줄의 접근(`SceneFrameAccess`)이 말하고,
  *            매니저는 사이가 겹치는 두 서브시스템의 일이 겹치는 접근을 선언했거나 마치는 단계가 넘기는 단계 뒤가 아니면 만들 때 오류로 알립니다.
+ *            같은 단계에서 일의 접근과 겹치는 데이터를 고치는 갱신은 일을 넘기는 서브시스템보다 먼저 돕니다(매니저가 접근 선언에서 의존을 더합니다).
  *            언리얼 `FTickFunction` 의 `bRunOnAnyThread` + 끝 그룹(`EndTickGroup`) · 유니티 `JobHandle.Complete` 를 정한 자리에서 부르는 것과 같은 모양입니다.
  *          - 비우기: `GameObjectManager::clear` 가 `onSceneCleared` 를 부릅니다. 서브시스템은 남고 다음 씬에서 다시 씁니다.
  *          - 소멸: 지연 파괴가 놓은 오브젝트는 `onObjectsDestroyed` 로 받습니다(오브젝트 id 를 열쇠로 든 기록을 지우는 자리).
