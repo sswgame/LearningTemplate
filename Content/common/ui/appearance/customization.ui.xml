@@ -1,0 +1,33 @@
+<UIDocument _schemaVersion="0">
+	<!-- 캐릭터 꾸미기 화면(`CustomizationScreen`). 줄은 착용한 외형의 꾸미기 스키마를 보고 코드가 `Rows` 에 짓는다. 창은 왼쪽에 두어 캐릭터가 보인다. -->
+	<UIScreenDef _bModal="true" _defaultFocus="Hair" />
+	<_listStyleSheet>
+		<item>guid:a65c8a060a50b759804e7dcee40811e8</item>
+	</_listStyleSheet>
+	<SafeZonePanel>
+		<CanvasPanel>
+			<BorderPanel _name="Window" _styleClass="window">
+				<_slot _anchorMin="0,0.5"
+				       _anchorMax="0,0.5"
+				       _offsetMin="40,-330"
+				       _offsetMax="500,330" />
+				<BoxPanel _spacing="12" _orientation="Vertical">
+					<TextWidget _name="Title" _styleClass="title" _text="Customization.Title" />
+					<ScrollPanel _name="Scroll">
+						<_slot _sizeRule="Fill" />
+						<BoxPanel _name="Rows" _spacing="6" _orientation="Vertical" />
+					</ScrollPanel>
+					<!-- 세로로 두어 마지막 줄에서 아래가 늘 Apply, 그 아래가 Cancel 이다 -->
+					<BoxPanel _name="Buttons" _spacing="8" _orientation="Vertical">
+						<ButtonWidget _name="Apply" _command="Apply">
+							<TextWidget _text="Customization.Apply" />
+						</ButtonWidget>
+						<ButtonWidget _name="Cancel" _command="Cancel">
+							<TextWidget _text="Customization.Cancel" />
+						</ButtonWidget>
+					</BoxPanel>
+				</BoxPanel>
+			</BorderPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

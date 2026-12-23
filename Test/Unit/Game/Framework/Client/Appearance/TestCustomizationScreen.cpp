@@ -1,0 +1,141 @@
+// CustomizationScreenTest — 게임 안 꾸미기 화면이 위젯 조작을 외형 컴포넌트에 바로 입히고, 취소하면 열 때의 선택으로, 적용하면 고른 선택으로 남는다(nogpu).
+#include "pch.h"
+
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/UI/Layout/BoxPanel.h"
+#include "Engine/UI/Screen/UIScreenDef.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/Widgets/RotatorWidget.h"
+#include "Engine/UI/Widgets/SliderWidget.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+#include "Game/Framework/Client/Appearance/CustomizationScreen.h"
+#include "Game/Framework/Client/Appearance/WardrobeComponent.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestCustomizationScreen )
+
+using namespace sw;
+
+namespace
+{
+    struct CustomizationScreenTestUtil
+    {
+        static void load( AppearanceDatabase& database, const ItemCatalog& catalog )
+        {
+            SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "test" ) );
+            SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog>
+                <Schema id="Human">
+                  <Slider name="Height" min="0" max="2" default="1"/>
+                  <Color name="Dye" default="1 0 0 1"/>
+                  <Choice name="Style" default="Short"><Option name="Short"/><Option name="Long"/></Choice>
+                </Schema>
+            </CustomizationSchemaCatalog>)",
+                                                                   "test" ) );
+            SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CharacterAppearanceCatalog>
+                <CharacterAppearance id="Base" schema="Human" bodyType="Male" bodyShape="Average"/>
+            </CharacterAppearanceCatalog>)",
+                                                                   "test" ) );
+            SW_REQUIRE_TRUE( database.finishLoad( catalog ) );
+        }
+
+        static string encodeSelection( const CharacterAppearanceComponent& appearance, const AppearanceDatabase& database )
+        {
+            AppearanceSelection selection;
+            appearance.captureSelection( selection );
+            return AppearanceSelection::encode( selection, database );
+        }
+
+        static unique_ptr<Widget> makeDocument()
+        {
+            unique_ptr<BoxPanel> root = make_unique<BoxPanel>();
+            unique_ptr<BoxPanel> rows = make_unique<BoxPanel>();
+            rows->setName( hashed_string( CustomizationScreen::kRowsName ) );
+            (void)root->addChild( std::move( rows ) );
+            return root;
+        }
+    };
+} // namespace
+
+/** @brief [CustomizationScreenTest] 줄마다 스키마 매개변수 하나(자유색은 채널 셋)이고, 취소는 열 때의 선택으로 되돌리고 적용은 고른 선택을 남긴다 */
+SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(값만 본다)
+    SW_EXPECT_LOG( "Wardrobe.NoInteractable" );                  // 화면을 손으로 연다
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 손으로 여니 문서 칸이 비었다
+    constexpr float32  kStep = 1.0f / 60.0f;
+    ItemCatalog        catalog;
+    AppearanceDatabase database;
+    CustomizationScreenTestUtil::load( database, catalog );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/wardrobe.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    GameObject* const             pUser       = manager.createGameObject( hashed_string( "User" ) );
+    SkeletalMeshComponent* const  pUnit       = pUser->addComponent<SkeletalMeshComponent>();
+    CharacterAppearanceComponent* pAppearance = pUser->addComponent<CharacterAppearanceComponent>();
+    WardrobeComponent* const      pWardrobe   = manager.createGameObject( hashed_string( "Wardrobe" ) )->addComponent<WardrobeComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr && pWardrobe != nullptr );
+    pAppearance->setPreset( hashed_string( "Base" ) );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ kStep } );
+    const string before = CustomizationScreenTestUtil::encodeSelection( *pAppearance, database );
+
+    CustomizationScreen screen{ UIScreenDef{}, CustomizationScreenTestUtil::makeDocument() };
+    SW_REQUIRE_TRUE( screen.bind( *pWardrobe, pUser->getHandle() ) );
+    SliderWidget*  pHeight = screen.getTree().findWidget<SliderWidget>( hashed_string( "Height" ) );
+    SliderWidget*  pRed    = screen.getTree().findWidget<SliderWidget>( hashed_string( "Dye.r" ) );
+    RotatorWidget* pStyle  = screen.getTree().findWidget<RotatorWidget>( hashed_string( "Style" ) );
+    SW_REQUIRE_TRUE( pHeight != nullptr && pRed != nullptr && pStyle != nullptr );
+    SW_EXPECT_NEAR( 1.0f, pHeight->getValue(), 0.01f );
+    SW_EXPECT_NEAR( 1.0f, pRed->getValue(), 0.01f );
+
+    pHeight->setValueFromUser( 2.0f );
+    pRed->setValueFromUser( 0.0f );
+    SW_EXPECT_TRUE( pStyle->stepSelection( 1 ) );
+    AppearanceSelection edited;
+    pAppearance->captureSelection( edited );
+    SW_REQUIRE_TRUE( edited._customization.findValue( hashed_string( "Height" ) ) != nullptr );
+    SW_REQUIRE_TRUE( edited._customization.findValue( hashed_string( "Dye" ) ) != nullptr );
+    SW_REQUIRE_TRUE( edited._customization.findValue( hashed_string( "Style" ) ) != nullptr );
+    SW_EXPECT_NEAR( 2.0f, edited._customization.findValue( hashed_string( "Height" ) )->_number._x, 0.01f );
+    SW_EXPECT_NEAR( 0.0f, edited._customization.findValue( hashed_string( "Dye" ) )->_number._x, 0.01f );
+    SW_EXPECT_TRUE( edited._customization.findValue( hashed_string( "Style" ) )->_option == hashed_string( "Long" ) );
+
+    // 취소 — 열 때의 선택
+    SW_EXPECT_TRUE( screen.onBack() );
+    manager.update( GameSeconds{ kStep } );
+    SW_EXPECT_TRUE( CustomizationScreenTestUtil::encodeSelection( *pAppearance, database ) == before );
+
+    // 적용 — 고른 선택이 남는다
+    SW_REQUIRE_TRUE( screen.bind( *pWardrobe, pUser->getHandle() ) );
+    pStyle = screen.getTree().findWidget<RotatorWidget>( hashed_string( "Style" ) );
+    SW_REQUIRE_NOT_NULL( pStyle );
+    SW_EXPECT_TRUE( pStyle->stepSelection( 1 ) );
+    SW_EXPECT_TRUE( screen.onCommand( hashed_string( "Apply" ), *pStyle ) );
+    manager.update( GameSeconds{ kStep } );
+    pAppearance->captureSelection( edited );
+    SW_REQUIRE_TRUE( edited._customization.findValue( hashed_string( "Style" ) ) != nullptr );
+    SW_EXPECT_TRUE( edited._customization.findValue( hashed_string( "Style" ) )->_option == hashed_string( "Long" ) );
+    manager.endPlay();
+}
+
+SW_TEST_FILE_END()
