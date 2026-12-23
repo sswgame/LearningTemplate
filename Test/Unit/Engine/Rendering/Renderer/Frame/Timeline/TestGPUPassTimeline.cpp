@@ -83,6 +83,47 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
     SW_EXPECT_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Grid", milliseconds ) == false || milliseconds == 0.0 );
 }
 
+/** @brief [GPUPassTimelineTest] 컴퓨트 큐 프레임 패스는 그래픽스 큐 패스와 겹친 시간을 따로 낸다. 패스 시간은 그대로이고 그래픽스 큐 패스는 겹침 구간이 없다. */
+SW_TEST_CASE( GPUPassTimelineTest, ReportsAsyncPassGraphicsOverlap )
+{
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+    FrameProfilerEnableRequest         request;
+    request.set( *pProfiler, true );
+    GPUPassTimeline timeline;
+    timeline.linkProfiler( pProfiler.get() );
+
+    vector<RenderGraphPassDesc> listPass( 2 );
+    listPass[0]._name = "Shadow";
+    listPass[1]._name = "Opaque";
+    vector<RenderGraphPassDesc> listFramePass( 2 );
+    listFramePass[0]._name = "Cull";
+    listFramePass[1]._name = "Grid";
+
+    RHITimestampFrame frame;
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    frame._listMicro[0]            = 100.0f; // Shadow 100 ~ 300 us
+    frame._listMicro[1]            = 300.0f;
+    frame._listMicro[2]            = 400.0f; // Opaque 400 ~ 900 us
+    frame._listMicro[3]            = 900.0f;
+    const uint32 cullSlot          = GPUTimestampSlotLayout::findFramePassSlot( 0 );
+    frame._listMicro[cullSlot]     = 0.0f; // Cull(그래픽스) 0 ~ 50 us
+    frame._listMicro[cullSlot + 1] = 50.0f;
+    const uint32 gridSlot          = GPUTimestampSlotLayout::findFramePassSlot( 1 );
+    frame._listMicro[gridSlot]     = 200.0f; // Grid(컴퓨트) 200 ~ 500 us: Shadow 와 100, Opaque 와 100
+    frame._listMicro[gridSlot + 1] = 500.0f;
+    frame._computeQueueMask.set( gridSlot );
+    frame._computeQueueMask.set( gridSlot + 1u );
+    timeline.reportFrame( frame, listPass, listFramePass );
+    pProfiler->endFrame();
+
+    float64 milliseconds = 0;
+    SW_REQUIRE_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Grid", milliseconds ) );
+    SW_EXPECT_NEAR( 0.3, milliseconds, 1e-6 );
+    SW_REQUIRE_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Grid (graphics overlap)", milliseconds ) );
+    SW_EXPECT_NEAR( 0.2, milliseconds, 1e-6 );
+    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Cull (graphics overlap)", milliseconds ) );
+}
+
 /** @brief [GPUPassTimelineTest] 바쁜 시간은 그래픽스 제출 조각 사이의 빈 구간을 빼고, 그 안에서 비동기 컴퓨트가 돈 시간은 남긴다. */
 SW_TEST_CASE( GPUPassTimelineTest, BusyTimeSkipsQueueGaps )
 {
