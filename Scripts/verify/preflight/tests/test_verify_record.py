@@ -61,6 +61,7 @@ class VerifyRecordTest(unittest.TestCase):
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/rules/magic_literals/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/ContentFolders.json"], list_real)[0], "구성이 생성 헤더를 짓는 표다"
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Content/common/credits.md", "Test/Integration/README.md"], list_real)[0], "문서는 어느 폴더든 입력이 아니다"
         protected = ["refs/heads/main"]
         good, bad = "a" * 40, "b" * 40

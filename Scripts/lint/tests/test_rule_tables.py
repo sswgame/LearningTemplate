@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
 from common.config_file import ConfigError, require_table_head  # noqa: E402
-from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_table  # noqa: E402
+from lint.rule_tables import RULE_FOLDER, TABLE_FOLDER,Baseline, ExceptionTable, get_table_path, read_table  # noqa: E402
 
 HEAD = {"_comment": "시험 표"}
 
@@ -45,9 +45,10 @@ class HeadTest(unittest.TestCase):
 
     def test_every_lint_table_in_repo_has_the_head(self) -> None:
         root = get_project_root()
-        list_path = sorted((root / TABLE_FOLDER).glob("*.json"))
-        self.assertTrue(list_path)
-        for path in list_path:
+        list_shared = sorted((root / TABLE_FOLDER).glob("*.json"))
+        list_owned = sorted((root / RULE_FOLDER).glob("*/*.json"))
+        self.assertTrue(list_shared and list_owned)
+        for path in list_shared + list_owned:
             read_table(root, path.relative_to(root).as_posix())
 
 class ExceptionTableTest(unittest.TestCase):
