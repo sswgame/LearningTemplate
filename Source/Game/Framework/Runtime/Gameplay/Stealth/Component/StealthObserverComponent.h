@@ -1,0 +1,113 @@
+/**
+ * @file StealthObserverComponent.h
+ * @brief 잠입의 관찰자(경비 · 감시 카메라)입니다. 감각으로 들킴 단계를 올리고, 순찰 · 수색 · 경보 · 은신처 뒤지기 · 시체 발견을 합니다.
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/World/Object/Component/Component.h"
+
+#include "Game/Framework/Runtime/Character/AI/AIPerception.h"
+#include "Game/Framework/Runtime/Character/AI/AwarenessState.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObject;
+    class GameObjectManager;
+    class SceneComponent;
+
+    /**
+     * @class StealthObserverComponent
+     * @brief 눈은 오브젝트 자리와 앞(+Z)입니다. `_moveSpeed` 가 0 이면 제자리의 감시 카메라이고 `_sweepHalfAngle` 만큼 좌우로 돕니다.
+     * @details 자극 원천(`AIStimulusSourceComponent`) 가운데 `_team` 이 아닌 것을 감지하고, 빛(`LightExposure`)이 어두울수록 늦게 알아챕니다. 벽은 물리 광선으로 봅니다.
+     *          발각하면 `_alarmRadius` 안의 같은 팀을 부르고, 수색 중에는 `_revealRange` 안의 은신처를 뒤집니다. 쓰러진(`State.Dead`) 관찰자와 꺼진(해킹한) 관찰자는 아무것도 하지 않습니다.
+     *          감각 기억은 싣지 않고 단계 · 마지막 자리만 싣습니다(불러온 뒤 다음 감지가 다시 채운다).
+     */
+    REFLECT( Category = "Stealth", DisplayName = "Stealth Observer", Tooltip = "A guard or camera that grows suspicious, searches and raises the alarm" )
+    class SW_GAME_API StealthObserverComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( StealthObserverComponent );
+
+        static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 이번 프레임에 움직인 자리를 본다
+
+        explicit StealthObserverComponent( GameObject& owner );
+        ~StealthObserverComponent() override = default;
+
+        void onTick( TickContext& context ) override;
+
+        /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
+        void                  disable();
+        const AwarenessState& getAwareness() const { return _awareness; }
+        /** @brief 씬에 발각한 관찰자가 있으면 true 입니다(법 · 전투 음악이 묻는다). */
+        static bool isAnyAlerted( const GameObjectManager& manager );
+
+    private:
+        /** @brief 한 걸음입니다(틱 뒤 — 남의 오브젝트를 읽고 고친다). */
+        void observe( GameObjectManager& manager );
+        /** @brief 감지한 것 가운데 이번 걸음의 입력을 고릅니다. 벽 너머와 변장에 속은 것은 보지 못한 것입니다. */
+        AwarenessInput gatherInput( const GameObjectManager& manager, const float3& eye );
+        /** @brief 쓰러진 몸을 찾고, 수색 중이면 가까운 은신처를 뒤집니다. */
+        void searchNearby( GameObjectManager& manager, const float3& eye, const float3& forward );
+        /** @brief 같은 팀의 가까운 관찰자를 마지막 자리로 부릅니다. */
+        void raiseAlarm( GameObjectManager& manager, const float3& eye ) const;
+        void move( SceneComponent& scene, float32 deltaTime );
+
+    private:
+        PROPERTY( Category = "Stealth", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
+        int32 _team{ 1 };
+        PROPERTY( Category = "Stealth", DisplayName = "Senses" )
+        AIPerceptionSettings _senses{};
+        PROPERTY( Category = "Stealth", DisplayName = "Awareness" )
+        AwarenessSettings _awarenessSettings{};
+        // shortcut: 순찰은 처음 자리와 그 옆 한 점을 오가는 직선이다(수색 이동도 직선), 경비 AI 를 `NavMeshAgentComponent` 로 몰 때 올린다
+        PROPERTY( Category = "Patrol", DisplayName = "Patrol Offset", Units = m, Tooltip = "Walks between the start position and start plus this while unaware; zero stands still" )
+        float3 _patrolOffset{};
+        PROPERTY( Category = "Patrol", DisplayName = "Move Speed", Min = 0.0, Tooltip = "0 for a camera" )
+        float32 _moveSpeed{ 2.0f };
+        PROPERTY( Category = "Patrol", DisplayName = "Sweep Half Angle", Min = 0.0, Max = 180.0, Tooltip = "Looks left and right while unaware and standing" )
+        Radians _sweepHalfAngle{ Radians::fromDegrees( 0.0f ) };
+        PROPERTY( Category = "Patrol", DisplayName = "Sweep Period", Min = 0.1, Units = s )
+        Duration _sweepPeriod{ Duration::fromSeconds( 6 ) };
+        PROPERTY( Category = "Search", DisplayName = "Search Radius", Min = 0.0, Units = m )
+        float32 _searchRadius{ 3.0f };
+        PROPERTY( Category = "Search", DisplayName = "Reveal Range", Min = 0.0, Units = m, Tooltip = "Hiding spots this close are opened while searching; 0 never opens them" )
+        float32 _revealRange{ 1.5f };
+        PROPERTY( Category = "Search", DisplayName = "Alarm Radius", Min = 0.0, Units = m )
+        float32 _alarmRadius{ 15.0f };
+
+        PROPERTY( RuntimeState )
+        AwarenessState _awareness{};
+        PROPERTY( RuntimeState )
+        hashed_string _stageName{ "Unaware" }; ///< 감시 · 시나리오가 읽는 단계 이름
+        PROPERTY( RuntimeState )
+        hashed_string _targetName{}; ///< 지금 보는 대상(없으면 빈 이름)
+        PROPERTY( RuntimeState )
+        float3 _homePosition{}; ///< 순찰의 시작점(처음 감지한 자리)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _patrolIndex{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _searchIndex{ 0 };
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _sweepTime{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32 _baseYaw{ 0.0f }; ///< 둘러보기의 가운데(처음 본 방향)
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bHomeRead{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1, Category = "Stealth", DisplayName = "Disabled" )
+        uint8 _bDisabled{ SW_FALSE };
+
+        PROPERTY( Transient )
+        AIPerception _perception;
+        PROPERTY( Transient )
+        float32 _frameTime{ 0.0f };
+    };
+} // namespace sw

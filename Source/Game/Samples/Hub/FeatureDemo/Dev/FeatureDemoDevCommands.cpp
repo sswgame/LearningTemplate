@@ -15,9 +15,12 @@
 #include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CraftingDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/GuardDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/SmartObjectDemoComponent.h"
+#include "Game/Samples/Hub/FeatureDemo/StealthDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/TurnOrderDemoComponent.h"
 
 namespace sw
@@ -231,8 +234,92 @@ namespace sw
                 return DevCommandReply::okFormat( "schedule at hour %#", hour );
             }
         };
+
+        struct StealthDemoDevCommandsInternal
+        {
+            /** @brief `stealth.crime <demo object> <crime>` 등 시연 하나를 고르는 명령이 함께 쓰는 답입니다. */
+            [[nodiscard]] static DevCommandResult reply( bool bDone, const char* refusal )
+            {
+                if ( bDone == false )
+                    return DevCommandFailure::make( refusal );
+                return DevCommandReply::ok( "done" );
+            }
+
+            static DevCommandResult runCrime( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->commitCrime( hashed_string{ listArgument[1] } ), "unknown crime or not punishable there" );
+            }
+
+            static DevCommandResult runSurrender( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->surrender( hashed_string{ listArgument[1] } ), "no bounty or no such cell" );
+            }
+
+            static DevCommandResult runEscape( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->escape( hashed_string{ listArgument[1] } ), "not in custody" );
+            }
+
+            static DevCommandResult runServe( const vector<string>& listArgument )
+            {
+                int32 days = 0;
+                if ( StringUtil::parseInt( listArgument[1], days ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                ( *demo )->serveDays( days, hashed_string{ listArgument[2] } );
+                return DevCommandReply::ok( "served" );
+            }
+
+            static DevCommandResult runBail( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->payBail( hashed_string{ listArgument[1] } ), "no bail or not enough money" );
+            }
+
+            /** @brief `stealth.disable <observer object>` — 해킹 · 제압처럼 관찰자를 무력화합니다. */
+            static DevCommandResult runDisable( const vector<string>& listArgument )
+            {
+                const expected<StealthObserverComponent*> observer = AutomationTarget::findComponentInActiveScene<StealthObserverComponent>( listArgument[0] );
+                if ( observer.has_value() == false )
+                    return DevCommandFailure::make( observer.error() );
+                ( *observer )->disable();
+                return DevCommandReply::okFormat( "%# disabled", listArgument[0] );
+            }
+
+            /** @brief `stealth.hide <spot> <object>` — 몸 · 사람을 은신처에 넣습니다. */
+            static DevCommandResult runHide( const vector<string>& listArgument )
+            {
+                const expected<HidingSpotComponent*> spot = AutomationTarget::findComponentInActiveScene<HidingSpotComponent>( listArgument[0] );
+                if ( spot.has_value() == false )
+                    return DevCommandFailure::make( spot.error() );
+                const expected<GameObject*> who = AutomationTarget::findInActiveScene( listArgument[1] );
+                if ( who.has_value() == false )
+                    return DevCommandFailure::make( who.error() );
+                return reply( ( *spot )->enter( **who ), "no free hiding slot" );
+            }
+        };
     } // namespace
 
+    SW_DEV_COMMAND( StealthCrime, "stealth.crime", "stealth.crime <demo object> <crime>", "Commit a crime at the player in a stealth demo", &StealthDemoDevCommandsInternal::runCrime );
+    SW_DEV_COMMAND( StealthSurrender, "stealth.surrender", "stealth.surrender <demo object> <cell object>", "Surrender and go to the cell", &StealthDemoDevCommandsInternal::runSurrender );
+    SW_DEV_COMMAND( StealthEscape, "stealth.escape", "stealth.escape <demo object> <cell object>", "Break out of the cell", &StealthDemoDevCommandsInternal::runEscape );
+    SW_DEV_COMMAND( StealthServe, "stealth.serve", "stealth.serve <demo object> <days> <cell object>", "Serve days of the sentence", &StealthDemoDevCommandsInternal::runServe );
+    SW_DEV_COMMAND( StealthBail, "stealth.bail", "stealth.bail <demo object> <cell object>", "Pay bail and leave the cell", &StealthDemoDevCommandsInternal::runBail );
+    SW_DEV_COMMAND( StealthDisable, "stealth.disable", "stealth.disable <observer object>", "Disable a guard or a camera", &StealthDemoDevCommandsInternal::runDisable );
+    SW_DEV_COMMAND( StealthHide, "stealth.hide", "stealth.hide <spot object> <object>", "Put an object into a hiding spot", &StealthDemoDevCommandsInternal::runHide );
     SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &TurnOrderDemoDevCommandsInternal::runNext );
     SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &TurnOrderDemoDevCommandsInternal::runDelay );
     SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &TurnOrderDemoDevCommandsInternal::runPriority );

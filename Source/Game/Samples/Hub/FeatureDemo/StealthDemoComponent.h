@@ -1,0 +1,93 @@
+/**
+ * @file StealthDemoComponent.h
+ * @brief 수배 · 감금 · 감시 공용 시스템의 시연입니다. 관찰자가 발각하면 법이 보는 중이 되고, 범죄 · 항복 · 수감 · 탈옥을 개발 명령으로 겁니다.
+ * @details 시나리오: `dev/automation/testbed/stealth.scenario.xml`(무대 maps/stealth_demo, 법 데이터 data/stealth/stealth.law.xml).
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimeSeconds.h"
+
+#include "Engine/Data/Asset/Core/AssetRef.h"
+
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObject;
+
+    /**
+     * @class StealthDemoComponent
+     * @brief 플레이어(`_playerName`) 한 명의 수배 · 구금 처지를 들고, 결과를 상태 칸에 적습니다.
+     */
+    REFLECT( Category = "FeatureDemo", DisplayName = "Stealth Demo", Tooltip = "Wanted level, arrest and jail driven by stealth observers" )
+    class StealthDemoComponent : public GameModeComponent
+    {
+    public:
+        REFLECT_BODY();
+
+        explicit StealthDemoComponent( GameObject& owner );
+        ~StealthDemoComponent() override;
+
+        /** @brief 플레이어 자리에서 범죄를 저지릅니다. 씬의 목격자가 보면 신고합니다. */
+        [[nodiscard]] bool commitCrime( const hashed_string& crimeID );
+        /** @brief 항복합니다. 현상금이 형기가 되고 감옥 @p cellName 에 갇힙니다. */
+        [[nodiscard]] bool surrender( const hashed_string& cellName );
+        /** @brief 탈옥합니다. */
+        [[nodiscard]] bool escape( const hashed_string& cellName );
+        /** @brief 형기를 @p days 일 치릅니다. 다 치르면 풀려납니다. */
+        void serveDays( int32 days, const hashed_string& cellName );
+        /** @brief 보석금을 내고 나옵니다. */
+        [[nodiscard]] bool payBail( const hashed_string& cellName );
+
+    protected:
+        void               serializeGameState( StateIO& io ) override;
+        [[nodiscard]] bool startGame() override;
+        void               updateGame( GameSeconds frameTime ) override;
+
+    private:
+        /** @brief 플레이어 오브젝트의 id 입니다. 없으면 0 입니다. */
+        uint64 findPlayerID() const;
+        /** @brief 감옥 @p cellName 의 문을 엽니다. */
+        void openCell( const hashed_string& cellName );
+        /** @brief 처지를 감시 칸에 적습니다. */
+        void refreshRecord();
+
+    private:
+        PROPERTY( Category = "Data", DisplayName = "Law Data" )
+        AssetRef<LawCatalog> _lawDataPath{};
+        PROPERTY( Category = "Law", DisplayName = "Region" )
+        hashed_string _regionID{};
+        PROPERTY( Category = "Law", DisplayName = "Player Name" )
+        hashed_string _playerName{};
+        PROPERTY( Category = "Law", DisplayName = "Money", Min = 0 )
+        int32 _startMoney{ 200 };
+
+        PROPERTY( RuntimeState )
+        int32 _bounty{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _wantedLevel{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _remainingDays{ 0 };
+        PROPERTY( RuntimeState )
+        hashed_string _custodyName{ "Free" };
+        PROPERTY( RuntimeState )
+        int32 _money{ 0 };
+
+        BoundAssetRef<LawCatalog> _pLawCatalog;
+        PROPERTY( Transient )
+        unique_ptr<LawState> _pLaw; ///< 판을 열 때 카탈로그로 만든다
+        PROPERTY( Transient )
+        unique_ptr<CustodyState> _pCustody; ///< 판을 열 때 카탈로그로 만든다
+        PROPERTY( Transient )
+        Wallet _wallet;
+    };
+} // namespace sw
