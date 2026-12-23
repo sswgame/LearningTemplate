@@ -44,15 +44,15 @@ namespace sw
         /** @brief 겹친 것 하나를 옮깁니다(틱 뒤). @p offset 은 물리가 움직이지 않는 것이 이번에 갈 거리입니다. */
         void carry( const GameObject& occupant, const float3& offset ) const;
 
-        /** @brief @p object 의 첫 동적 · 막는 강체입니다(없으면 nullptr). */
+        /** @brief @p object 의 막는 강체입니다. 동적이 있으면 그것을, 없으면 정적 · 키네마틱을 돌려줍니다(막는 것이 없으면 nullptr). */
         template <typename TBody>
-        static TBody* findDynamicBody( const GameObject& object )
+        static TBody* findSolidBody( const GameObject& object )
         {
             TBody* pFound = nullptr;
             object.forEachComponentOfType<TBody>( [&pFound]( TBody* pBody )
             {
-                const bool bSolidDynamic = pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isTrigger() == false;
-                if ( pFound == nullptr && bSolidDynamic )
+                const bool bPreferred = pFound == nullptr || pBody->getBodyType() == PhysicsBodyType::Dynamic;
+                if ( pBody->isTrigger() == false && bPreferred )
                     pFound = pBody;
             } );
             return pFound;
@@ -162,16 +162,19 @@ namespace sw
             pController2D->addSurfaceVelocity( _velocity._x );
             return;
         }
-        RigidBodyComponent* pBody = findDynamicBody<RigidBodyComponent>( occupant );
+        // 막는 정적 · 키네마틱 바디는 지형이라 옮기지 않는다(Box2D 센서는 벨트 곁 벽 같은 정적 셰이프도 겹침으로 알린다).
+        RigidBodyComponent* pBody = findSolidBody<RigidBodyComponent>( occupant );
         if ( pBody != nullptr )
         {
-            carryBody( *pBody, _velocity, bSolidBelt );
+            if ( pBody->getBodyType() == PhysicsBodyType::Dynamic )
+                carryBody( *pBody, _velocity, bSolidBelt );
             return;
         }
-        RigidBody2DComponent* pBody2D = findDynamicBody<RigidBody2DComponent>( occupant );
+        RigidBody2DComponent* pBody2D = findSolidBody<RigidBody2DComponent>( occupant );
         if ( pBody2D != nullptr )
         {
-            carryBody( *pBody2D, float2{ _velocity._x, _velocity._y }, bSolidBelt );
+            if ( pBody2D->getBodyType() == PhysicsBodyType::Dynamic )
+                carryBody( *pBody2D, float2{ _velocity._x, _velocity._y }, bSolidBelt );
             return;
         }
         SceneComponent* pScene = occupant.getPrimarySceneComponent();
