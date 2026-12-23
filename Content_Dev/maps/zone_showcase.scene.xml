@@ -404,7 +404,7 @@
 					<CharacterGrowthComponent _localID="7306141945205823117" _statPointsPerLevel="3" _skillPointsPerLevel="2" _levelEffect="GE_HeroGrowth" _skillTreeCatalog="guid:8c511185f8db4367bd6bed51cc97a9f5" _skillTree="zone_hero" _proficiencyExperiencePerUse="10">
 						<_levelCurve _base="100" _exponent="0" _linear="0" _maxLevel="10" />
 						<_listStat>
-							<GrowthStatDef _stat="strength" _effect="GE_HeroStrength" />
+							<GrowthStatDef _statID="strength" _effect="GE_HeroStrength" />
 						</_listStat>
 						<_listProficiencyAbility>
 							<item>GA_HeroFocus</item>

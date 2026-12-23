@@ -122,7 +122,7 @@ SW_TEST_CASE( SurfaceKindTest, ProjectileRowConditionsAndSeededChance )
     skip._name     = hashed_string( "skip" );
     skip._event    = SurfaceEvent::ProjectileHit;
     skip._result  = SurfaceProjectileResult::Bounce;
-    skip._minAngle = 70.0f;
+    skip._minAngle = Radians::fromDegrees( 70.0f );
     skip._minSpeed = 20.0f;
     SurfaceReactionDef half;
     half._name    = hashed_string( "half" );

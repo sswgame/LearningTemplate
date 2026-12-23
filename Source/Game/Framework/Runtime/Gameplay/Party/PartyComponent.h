@@ -156,8 +156,8 @@ namespace sw
         /** @brief 정의 하나의 컴파일한 조건입니다. */
         struct CompiledRule
         {
-            ConditionExpr _recruit{};
-            ConditionExpr _leave{};
+            ConditionExpr _recruitCondition{};
+            ConditionExpr _leaveCondition{};
             bool          _bValid{ false };
         };
 

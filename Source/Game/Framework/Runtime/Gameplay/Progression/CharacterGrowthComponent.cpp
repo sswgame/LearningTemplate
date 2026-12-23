@@ -41,7 +41,7 @@ namespace sw
             static ActionResult runAllocateStat( ActionContext& context, const GrowthStatParams& params )
             {
                 CharacterGrowthComponent* const pGrowth = findTarget( context );
-                return pGrowth != nullptr && pGrowth->allocateStat( params._stat, params._points ) ? ActionResult::Succeeded : ActionResult::Failed;
+                return pGrowth != nullptr && pGrowth->allocateStat( params._statID, params._points ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runRankUpSkill( ActionContext& context, const GrowthSkillParams& params )
@@ -163,11 +163,11 @@ namespace sw
     bool CharacterGrowthComponent::allocateStat( const hashed_string& stat, int32 points )
     {
         const bool bAffordable = 0 < points && points <= _state._statPoints;
-        const bool bKnownStat  = VectorUtil::containsBy<&GrowthStatDef::_stat>( _listStat, stat );
+        const bool bKnownStat  = VectorUtil::containsBy<&GrowthStatDef::_statID>( _listStat, stat );
         if ( bAffordable == false || bKnownStat == false )
             return false;
         _state._statPoints -= points;
-        GrowthStatPoints* const pAllocation = VectorUtil::findBy<&GrowthStatPoints::_stat>( _state._listAllocation, stat );
+        GrowthStatPoints* const pAllocation = VectorUtil::findBy<&GrowthStatPoints::_statID>( _state._listAllocation, stat );
         if ( pAllocation != nullptr )
             pAllocation->_points += points;
         else
@@ -323,7 +323,7 @@ namespace sw
         syncEffect( *pAbility, _levelEffect.key(), getLevel() );
         for ( const GrowthStatDef& stat : _listStat )
         {
-            const GrowthStatPoints* const pAllocation = VectorUtil::findBy<&GrowthStatPoints::_stat>( _state._listAllocation, stat._stat );
+            const GrowthStatPoints* const pAllocation = VectorUtil::findBy<&GrowthStatPoints::_statID>( _state._listAllocation, stat._statID );
             syncEffect( *pAbility, stat._effect.key(), ( pAllocation != nullptr ? pAllocation->_points : 0 ) + 1 );
         }
     }

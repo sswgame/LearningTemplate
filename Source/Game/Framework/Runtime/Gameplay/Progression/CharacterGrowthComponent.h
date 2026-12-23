@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _stat{};
+        hashed_string _statID{}; ///< `_stat` 은 Windows CRT 매크로다
         PROPERTY( Required )
         CatalogKey<AbilityEffectDef> _effect{};
     };
@@ -51,7 +51,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _stat{};
+        hashed_string _statID{};
         PROPERTY( Min = 1 )
         int32 _points{ 1 };
     };
@@ -209,7 +209,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Stat id of the growth component" )
-        hashed_string _stat{};
+        hashed_string _statID{};
         PROPERTY( Min = 1, Tooltip = "Points to spend" )
         int32 _points{ 1 };
     };

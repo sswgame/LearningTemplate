@@ -41,6 +41,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Radians.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -137,10 +138,10 @@ namespace sw
         SurfaceProjectileResult _result{ SurfaceProjectileResult::Default };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Chance the row applies; a failed roll falls through to the next row (ProjectileHit rows only)" )
         float32 _chance{ 1.0f };
-        PROPERTY( Min = 0.0, Max = 90.0, Units = deg, Tooltip = "Smallest angle from the surface normal the row applies to (ProjectileHit rows only; skipping needs a high value)" )
-        float32 _minAngle{ 0.0f };
-        PROPERTY( Min = 0.0, Max = 90.0, Units = deg, Tooltip = "Largest angle from the surface normal the row applies to (ProjectileHit rows only)" )
-        float32 _maxAngle{ 90.0f };
+        PROPERTY( Min = 0.0, Max = 90.0, Tooltip = "Smallest angle from the surface normal the row applies to (ProjectileHit rows only; skipping needs a high value)" )
+        Radians _minAngle{}; ///< 데이터는 도
+        PROPERTY( Min = 0.0, Max = 90.0, Tooltip = "Largest angle from the surface normal the row applies to (ProjectileHit rows only)" )
+        Radians _maxAngle{ Radians::fromDegrees( 90.0f ) };
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Smallest impact speed the row applies to (ProjectileHit rows only)" )
         float32 _minSpeed{ 0.0f };
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Largest impact speed the row applies to, 0 = no limit (ProjectileHit rows only)" )

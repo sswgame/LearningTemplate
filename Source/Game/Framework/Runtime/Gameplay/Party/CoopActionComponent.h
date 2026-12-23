@@ -84,9 +84,13 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bCompleted{ false }; // NOLINT(sw-bool-flag): PROPERTY 가 주소를 쓴다
 
-        vector<GameObjectHandle> _listOccupant{}; ///< 자리마다 지금 채운 폰(없으면 빈 핸들)
-        vector<GameObjectHandle> _listClaim{};    ///< 자리마다 맡은 돕는 폰
-        float32                  _heldSeconds{ 0.0f };
-        float32                  _pendingSeconds{ 0.0f }; ///< 틱에서 모아 틱 뒤에 쓰는 시간
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listOccupant{}; ///< 자리마다 지금 채운 폰(없으면 빈 핸들). 갱신마다 다시 적는다
+        PROPERTY( RuntimeState )
+        vector<GameObjectHandle> _listClaim{}; ///< 자리마다 맡은 돕는 폰
+        PROPERTY( RuntimeState )
+        float32 _heldSeconds{ 0.0f };
+        PROPERTY( Transient )
+        float32 _pendingSeconds{ 0.0f }; ///< 틱에서 모아 틱 뒤에 쓰는 시간
     };
 } // namespace sw

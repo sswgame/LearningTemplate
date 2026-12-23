@@ -106,7 +106,7 @@ namespace sw
         const bool bNeedsWetGround = _bWet && bGroundWet == false;
         if ( _event != event || bNeedsWetGround )
             return false;
-        const bool bOutsideAngle = contact._angle < _minAngle || contact._angle > _maxAngle;
+        const bool bOutsideAngle = contact._angle < _minAngle.degrees() || contact._angle > _maxAngle.degrees();
         const bool bOutsideSpeed = contact._speed < _minSpeed || ( _maxSpeed > 0.0f && contact._speed > _maxSpeed );
         if ( bOutsideAngle || bOutsideSpeed )
             return false;

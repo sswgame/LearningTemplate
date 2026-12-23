@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
@@ -68,8 +69,8 @@ namespace sw
         for ( const PartyMemberDef& def : _listDefinition )
         {
             CompiledRule& rule     = _listRule.emplace_back();
-            const bool    bRecruit = ConditionExpr::compile( def._recruitWhen, def._id.view(), rule._recruit, names );
-            const bool    bLeave   = ConditionExpr::compile( def._leaveWhen, def._id.view(), rule._leave, names );
+            const bool    bRecruit = ConditionExpr::compile( def._recruitWhen, def._id.view(), rule._recruitCondition, names );
+            const bool    bLeave   = ConditionExpr::compile( def._leaveWhen, def._id.view(), rule._leaveCondition, names );
             rule._bValid           = bRecruit && bLeave;
         }
     }
@@ -97,7 +98,7 @@ namespace sw
         if ( findMember( id ) != nullptr )
             return PartyResult::AlreadyMember;
         const size_t ruleIndex = static_cast<size_t>( pDef - _listDefinition.data() );
-        const bool   bAllowed  = ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._recruit );
+        const bool   bAllowed  = ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._recruitCondition );
         if ( bAllowed == false )
             return PartyResult::ConditionFailed;
         PartyMember member;
@@ -178,7 +179,7 @@ namespace sw
         const size_t          ruleIndex = pDef != nullptr ? static_cast<size_t>( pDef - _listDefinition.data() ) : _listRule.size();
         if ( ruleIndex >= _listRule.size() )
             return false;
-        const ConditionExpr& leave = _listRule[ruleIndex]._leave;
+        const ConditionExpr& leave = _listRule[ruleIndex]._leaveCondition;
         return leave.isEmpty() == false && evaluateRule( leave );
     }
 

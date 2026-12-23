@@ -49,6 +49,7 @@
 #include "Engine/World/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformBinding.h"
+#include "Engine/World/Physics/Smoke/SmokeHole.h"
 
 #include "decal_data.hlsli"
 #include "local_fog_volume_data.hlsli"
