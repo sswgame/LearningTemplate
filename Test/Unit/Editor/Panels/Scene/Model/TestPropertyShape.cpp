@@ -669,6 +669,37 @@ SW_TEST_CASE( PropertyShapeTest, DeclarationCacheIsDroppedWhenTheTypeTableChange
 }
 
 /**
+ * @brief [PropertyShapeTest] 그릴 오브젝트 목록은 모양 선언이 있는 선택만 담고, 컴포넌트를 붙이거나 선택 차례가 바뀌면 다시 모은다.
+ *        결함이면 빛을 붙인 오브젝트의 모양이 다시 고를 때까지 보이지 않거나, 선택에서 뺀 오브젝트의 모양이 남는다
+ */
+SW_TEST_CASE( PropertyShapeTest, ShapeOwnersFollowTheStructureAndTheSelection )
+{
+    sw::GameObjectManager manager;
+    sw::GameObject*       pLight = manager.createGameObject( sw::hashed_string( "Light" ) );
+    sw::GameObject*       pPlain = manager.createGameObject( sw::hashed_string( "Plain" ) );
+    SW_REQUIRE_NOT_NULL( pLight );
+    SW_REQUIRE_NOT_NULL( pPlain );
+    SW_REQUIRE_NOT_NULL( pLight->addComponent<sw::PointLightComponent>() );
+    sw::vector<sw::GameObjectHandle> listSelected{ pPlain->getHandle(), pLight->getHandle() };
+
+    sw::editor::PropertyShapeHandleSession  session;
+    const sw::vector<sw::GameObjectHandle>& listOwner = session.collectShapeOwners( manager, listSelected, 1 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listOwner.size() );
+    SW_EXPECT_TRUE( listOwner[0] == pLight->getHandle() );
+
+    // 컴포넌트를 붙이면 구조 세대가 올라 선택 차례가 그대로여도 다시 모은다. 순서는 선택 차례다.
+    SW_REQUIRE_NOT_NULL( pPlain->addComponent<sw::SpotLightComponent>() );
+    (void)session.collectShapeOwners( manager, listSelected, 1 );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listOwner.size() );
+    SW_EXPECT_TRUE( listOwner[0] == pPlain->getHandle() );
+
+    listSelected.erase( listSelected.begin() );
+    (void)session.collectShapeOwners( manager, listSelected, 2 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listOwner.size() );
+    SW_EXPECT_TRUE( listOwner[0] == pLight->getHandle() );
+}
+
+/**
  * @brief [PropertyShapeTest] 구조체 칸 하나의 손잡이 — 리버브 존의 볼륨 모양(`_volume`)은 고른 종류(상자)의 손잡이만 서고, 끌기는 그 칸의 필드를 쓴다.
  *        결함이면 구조체 칸 안의 선언을 보지 못해 볼륨에 손잡이가 없거나, 끌기가 컴포넌트 깊이 0 에서 같은 이름을 찾다 실패한다
  */
