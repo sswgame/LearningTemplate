@@ -408,7 +408,7 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str, debugger:
 
 @contextlib.contextmanager
 def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], bool], debugger: bool = False) -> Iterator[Path]:
-    """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
+    """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 · 23 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
     url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
     sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][platform_key()]
     archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], sha256, label="Llvm")

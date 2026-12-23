@@ -81,8 +81,8 @@
     "renderdoc_sha256": {
         "windows": "b51712e58d40066b34ca30c7869d15f72e4b5c001b2d92232f6783a636d5a3c1"
     },
-    "lldb_archive_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/clang+llvm-20.1.8-x86_64-pc-windows-msvc.tar.xz",
-    "lldb_archive_sha256": "f229769f11d6a6edc8ada599c0cda964b7dee6ab1a08c6cf9dd7f513e85b107f",
+    "lldb_archive_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/clang+llvm-21.1.8-x86_64-pc-windows-msvc.tar.xz",
+    "lldb_archive_sha256": "749d22f565fcd5718dbed06512572d0e5353b502c03fe1f7f17ee8b8aca21a47",
     "lldb_python_version": "3.10.11",
     "lldb_python_embed_url": "https://www.python.org/ftp/python/${lldb_python_version}/python-${lldb_python_version}-embed-amd64.zip",
     "lldb_python_embed_sha256": "608619f8619075629c9c69f361352a0da6ed7e62f83a0e19c63e0ea32eb7629d"
