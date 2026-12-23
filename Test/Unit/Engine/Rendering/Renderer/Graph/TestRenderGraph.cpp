@@ -715,6 +715,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     view.allowAsyncOverlap( hashed_string( "Shadow" ) );
     view.allowAsyncOverlap( hashed_string( "Reader" ) );
     view.setAsyncProducer( &frame );
+    view.declareResource( lightGrid, RenderGraphResourceKind::External ); // 앞 그래프가 채운다 — 뷰 그래프에서는 읽기만 한다
     SW_REQUIRE_TRUE( view.compile() );
 
     test::FakeRHIDevice device;

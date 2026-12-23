@@ -364,9 +364,11 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerEnum" ) );
     SW_EXPECT_TRUE( enumInfoFqn != nullptr );
 
-    const sw::EnumInfo* enumInfoShort =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "InnerEnum" ) );
-    SW_EXPECT_TRUE( enumInfoShort != nullptr );
+    // 중첩 열거의 등록 이름은 바깥 형식을 포함한다(잎 이름만으로는 다른 형식의 같은 이름과 겹친다).
+    const sw::EnumInfo* enumInfoScoped =
+        sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "OuterStruct::InnerEnum" ) );
+    SW_EXPECT_TRUE( enumInfoScoped == enumInfoFqn );
+    SW_EXPECT_TRUE( sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "InnerEnum" ) ) == nullptr );
 
     if ( enumInfoFqn == nullptr )
         return;
