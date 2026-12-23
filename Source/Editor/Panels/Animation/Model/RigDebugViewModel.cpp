@@ -264,11 +264,11 @@ namespace sw::editor
             return;
         vector<uint32> listBone;
         pModifier->getRigInstance().getNode( *_selectedNode ).collectWrittenBones( listBone );
-        const vector<float4x4>&  listModel = pUnit->getModelSpaceTransforms();
-        const Skeleton&          skeleton  = pUnit->getSkeleton();
-        const float4x4           world     = pUnit->getWorldMatrix();
-        const hashed_string      category( Internal::kDrawCategory );
-        DebugDrawQueueSubsystem& queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
+        const span<const float4x4> listModel = pUnit->getModelSpaceTransforms();
+        const Skeleton&            skeleton  = pUnit->getSkeleton();
+        const float4x4             world     = pUnit->getWorldMatrix();
+        const hashed_string        category( Internal::kDrawCategory );
+        DebugDrawQueueSubsystem&   queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
         for ( const uint32 boneIndex : listBone )
         {
             if ( boneIndex >= listModel.size() || boneIndex >= skeleton.getBoneCount() )

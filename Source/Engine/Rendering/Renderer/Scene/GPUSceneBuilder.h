@@ -12,6 +12,7 @@
 #include "Core/Concurrency/Queue/SharedVectorPool.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/IdentityToken.h"
+#include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -61,14 +62,14 @@ namespace sw
         /** @brief 팔레트 하나의 원본입니다. 가리키는 배열은 `finishPublish` 까지 바뀌지 않아야 합니다. */
         struct PaletteSource
         {
-            shared_ptr<Mesh>        _mesh{};
-            const vector<float4x4>* _pPalette{ nullptr };
-            const vector<float32>*  _pMorphWeight{ nullptr };
-            const Component*        _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
-            AnimationSkinSlotKey    _skinSlot{};
-            uint32                  _lodIndex{ 0 };
-            SkinningMethod          _method{};
-            size_t                  _nonFiniteRow{ 0 }; ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
+            shared_ptr<Mesh>       _mesh{};
+            span<const float4x4>   _palette{}; ///< 유닛 · 묶음의 팔레트 구간(아레나 블록)
+            const vector<float32>* _pMorphWeight{ nullptr };
+            const Component*       _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
+            AnimationSkinSlotKey   _skinSlot{};
+            uint32                 _lodIndex{ 0 };
+            SkinningMethod         _method{};
+            size_t                 _nonFiniteRow{ 0 }; ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
         };
 
     private:

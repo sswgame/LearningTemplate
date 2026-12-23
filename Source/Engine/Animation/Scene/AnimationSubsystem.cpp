@@ -342,6 +342,7 @@ namespace sw
         , _listScratchComponentCursor{}
         , _groupSyncScratch{}
         , _lodSettings{}
+        , _pBoneArena{ sw::make_shared<AnimationBoneArena>() }
         , _crowd{}
         , _listFrameHook{}
         , _pManager{ &manager }
@@ -363,6 +364,7 @@ namespace sw
         , _bHasLODViewPosition{ SW_FALSE }
         , _bCrowdInUse{ SW_FALSE }
     {
+        _crowd.setBoneArena( _pBoneArena );
         AnimationFrameHookRegistry::createAll( _listFrameHook );
     }
 

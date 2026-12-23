@@ -32,7 +32,7 @@ namespace sw
         }
         if ( bSameShape == false )
             makeBindBones( skeleton, inoutBones );
-        const vector<float4x4>& listModel = skeletalMesh.getModelSpaceTransforms();
+        const span<const float4x4> listModel = skeletalMesh.getModelSpaceTransforms();
         if ( listModel.size() != static_cast<size_t>( boneCount ) )
             return false;
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )

@@ -166,7 +166,7 @@ namespace sw::editor
                         pPosition[2] += delta._position._z * weight;
                     }
                 }
-                const vector<float4x4>&       listPalette = pUnit->getSkinPalette();
+                const span<const float4x4>    listPalette = pUnit->getSkinPalette();
                 const vector<MeshSkinVertex>& listSkin    = mesh.getSkinVertices();
                 for ( size_t vertex = 0; vertex < listPosed.size(); ++vertex )
                 {
