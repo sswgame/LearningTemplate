@@ -416,7 +416,7 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
     pMesh->setLODIndex( changedLOD );
     manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot );
     lodSystem.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQ( changedLOD, static_cast<uint32>( lodSystem.getSlotCopies()[slot]._lodIndex ) );
+    SW_EXPECT_EQUAL( changedLOD, static_cast<uint32>( lodSystem.getSlotCopies()[slot]._lodIndex ) );
 }
 
 /**
