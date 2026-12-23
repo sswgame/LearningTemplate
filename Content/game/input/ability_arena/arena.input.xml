@@ -26,4 +26,13 @@
 		<bind source="Key" code="LeftShift"/>
 		<bind source="Key" code="Digit4"/>
 	</action>
+
+	<!-- 편성: 영입(I) · 명령 바꾸기(O: 따라와 → 공격 → 대기) -->
+	<action name="Arena.Invite" layer="Arena" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
+
+	<action name="Arena.Order" layer="Arena" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
 </InputMap>

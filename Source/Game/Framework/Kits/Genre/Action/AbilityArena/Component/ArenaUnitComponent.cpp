@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -110,7 +111,25 @@ namespace sw
         else if ( move.getLengthSquared() > 0.0f )
             _facing = move;
 
-        // (2) 버튼 → 어빌리티 입력 번호.
+        // (2) 버튼 → 어빌리티 입력 번호. 플레이어의 영입 · 명령 버튼은 편성(남의 오브젝트)을 쓰므로 틱 뒤로 미룬다.
+        static const hashed_string s_inviteButton{ "Arena.Invite" };
+        static const hashed_string s_orderButton{ "Arena.Order" };
+        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_inviteButton ) ) )
+        {
+            context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
+            {
+                if ( PartyComponent* pParty = self.findParty( manager ) )
+                    (void)pParty->recruitNext();
+            } );
+        }
+        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_orderButton ) ) )
+        {
+            context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
+            {
+                if ( PartyComponent* pParty = self.findParty( manager ) )
+                    pParty->cycleOrder();
+            } );
+        }
         pressAbilityButtons( *pPawn, *pAbilitySystem );
 
         // (3) 이동 — 이동 속도는 어트리뷰트의 current 다(대시 ×3 · 둔화 이펙트가 그대로 반영된다).
@@ -125,7 +144,7 @@ namespace sw
         const bool               bWantsMove = direction.getLengthSquared() > 0.0f && speed.has_value();
         if ( bWantsMove && constraint._bMoveBlocked == SW_FALSE )
             position = position + direction * ( *speed * constraint._speedScale * context.getDeltaTime().count() );
-        if ( _kind != ArenaUnitKind::Player )
+        if ( isArenaEnemyKind( _kind ) )
             separateFromEnemies( *pGameMode, position );
         const float32 halfSize = pGameMode->getArenaHalfSize();
         position._x            = MathUtil::clamp( position._x, -halfSize, halfSize );
@@ -133,6 +152,14 @@ namespace sw
         pMesh->setLocalPosition( worldOrigin.toLocal( position ) );
         // 모델의 앞(+Z)을 바라보는 쪽으로 — AI 는 움직이지 않고도 몸을 돌린다.
         pMesh->setLocalRotation( ArenaUnitComponentInternal::makeFacingRotation( _facing ) );
+    }
+
+    PartyComponent* ArenaUnitComponent::findParty( GameObjectManager& manager ) const
+    {
+        const ArenaGameModeComponent* pDirector = findGameMode<ArenaGameModeComponent>();
+        const GameObject*             pState    = pDirector != nullptr ? pDirector->findPlayerState() : nullptr;
+        GameObject*                   pObject   = pState != nullptr ? manager.resolveGameObject( pState->getHandle() ) : nullptr;
+        return pObject != nullptr ? pObject->getComponent<PartyComponent>() : nullptr;
     }
 
     void ArenaUnitComponent::pressAbilityButtons( const PawnComponent& pawn, AbilitySystemComponent& abilitySystem )
@@ -171,7 +198,7 @@ namespace sw
         for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
         {
             const ArenaUnitView& other = pView[viewIndex];
-            if ( other._object == self || other._kind == ArenaUnitKind::Player )
+            if ( other._object == self || isArenaEnemyKind( other._kind ) == false )
                 continue;
             const float3  apart    = inoutPosition - other._position._value;
             const float32 distance = apart.getLength();

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  아레나 펫의 판단. 싸우지 않는다. 대기 명령이면 선다. 주인 곁에 줍는 것(PickupPosition)이 있으면 가지러 가고, 없으면 2 m 넘게 멀 때 따라간다.
+  줍기 자체는 조종자(CompanionAIControllerComponent)가 닿는 거리에서 한다.
+-->
+<BehaviorTree>
+	<Selector id="root" name="Pet">
+		<Sequence id="wait" name="Wait">
+			<Condition test="hasBlackboard(OrderWait)"/>
+			<Action name="Wait" task="ai.state" state="Wait"/>
+			<Action task="ai.stop"/>
+		</Sequence>
+		<Sequence id="fetch" name="Fetch">
+			<Condition test="hasBlackboard(PickupPosition)"/>
+			<Action name="Fetch" task="ai.state" state="Fetch"/>
+			<Action task="ai.moveTo" key="PickupPosition"/>
+		</Sequence>
+		<Sequence id="follow" name="Follow">
+			<Condition test="hasBlackboard(OwnerDistance) &amp;&amp; blackboard(OwnerDistance) > 2"/>
+			<Action name="Follow" task="ai.state" state="Follow"/>
+			<Action task="ai.moveTo" key="FollowPosition"/>
+		</Sequence>
+		<Sequence id="idle" name="Idle">
+			<Action name="Idle" task="ai.state" state="Idle"/>
+			<Action task="ai.stop"/>
+		</Sequence>
+	</Selector>
+</BehaviorTree>

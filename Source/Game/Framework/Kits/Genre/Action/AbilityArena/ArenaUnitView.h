@@ -24,8 +24,16 @@ namespace sw
         Player = 0, ///< 플레이어 조종자(또는 자동 전투 AI)가 쥔다 — 세트 "ArenaPlayer"
         Grunt,      ///< 다가와 때린다, 맞으면 가시로 되갚는다 — 세트 "ArenaGrunt"
         Caster,     ///< 거리를 두고 화염탄을 쏜다 — 세트 "ArenaCaster"
+        Companion,  ///< 편성의 동료(`PartyComponent`) — 플레이어 편에서 싸운다
+        Pet,        ///< 편성의 펫 — 팀이 없어 싸움에 끼지 않는다
         Count
     };
+
+    /** @brief 웨이브의 적인지 여부입니다(처치 수 · 웨이브 끝 · 적끼리 밀기가 센다). */
+    constexpr bool isArenaEnemyKind( ArenaUnitKind kind )
+    {
+        return kind == ArenaUnitKind::Grunt || kind == ArenaUnitKind::Caster;
+    }
 } // namespace sw
 
 namespace sw

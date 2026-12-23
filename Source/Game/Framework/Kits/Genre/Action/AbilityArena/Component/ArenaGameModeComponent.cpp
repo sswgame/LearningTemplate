@@ -30,6 +30,8 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
 namespace sw
 {
@@ -37,11 +39,13 @@ namespace sw
     {
         struct ArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "ARNA", 1 }; ///< 1: 이펙트의 동적 태그를 표 철자(`StateIO::declaredName`)로 싣는다. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "ARNA", 2 }; ///< 1: 이펙트의 동적 태그를 표 철자(`StateIO::declaredName`)로 싣는다. 2: 유닛 기록에 편성 일원 id. 옛 판은 읽지 않는다
             // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedKey::make`).
             static constexpr uint32 kUnitSpawnKind       = 0; ///< 유닛 몸(아래는 유닛 번호)
             static constexpr uint32 kControllerSpawnKind = 1; ///< 적 AI 조종자(아래는 그 유닛 번호)
             static constexpr uint32 kAutoBattleSpawnKind = 2; ///< 자동 플레이 조종자(한 번에 하나)
+
+            static constexpr float32 kMemberSpawnSpacing = 1.5f; ///< 동료 · 펫을 플레이어 뒤에 벌려 세우는 간격(m)
 
             // 상태 바이트에서 원소 하나가 차지하는 가장 작은 크기(`StateIO::list` 가 위조된 개수를 거른다).
             static constexpr uint32 kMinCargoBytes        = 4 + 4 + 4 + 4;      ///< 탄 번호 · 쏜 유닛 · 빈 스펙 둘(스펙은 그보다 크다 — 아래 한도다)
@@ -196,6 +200,7 @@ namespace sw
                 RestoredUnit& saved        = listUnit.emplace_back();
                 saved._unitID              = unit._unitID;
                 saved._kind                = unit._kind;
+                saved._memberID            = unit._memberID;
                 saved._death               = unit._death;
                 const GameObject*    pBody = findGameObject( unit._object );
                 const MeshComponent* pMesh = pBody != nullptr ? pBody->getComponent<MeshComponent>() : nullptr;
@@ -208,7 +213,8 @@ namespace sw
         io.list( listUnit, Internal::kMinRestoredUnitBytes, [this, &io]( RestoredUnit& unit )
         {
             io.value( unit._unitID );
-            io.enumValue( unit._kind, ArenaUnitKind::Caster );
+            io.enumValue( unit._kind, ArenaUnitKind::Pet );
+            io.value( unit._memberID );
             io.check( unit._unitID != IDAllocator<uint32>::kInvalid && unit._unitID < _unitIDs.getNextValue() );
             io.value( unit._position );
             io.value( unit._death );
@@ -246,6 +252,8 @@ namespace sw
             updatePlayerRespawn( deltaTime );
         }
         updateUnitViews();
+        if ( deltaTime > 0.0f )
+            requestPartyUnits(); // 플레이어 곁에 세우므로 스냅샷 뒤에 본다
         if ( deltaTime > 0.0f )
             stepProjectiles( deltaTime ); // 방금 적은 스냅샷으로 맞음을 본다
     }
@@ -465,6 +473,7 @@ namespace sw
         SpawnRequest request;
         request._kind       = restored._kind;
         request._position   = restored._position;
+        request._memberID   = restored._memberID;
         request._unitID     = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다. 몸 · 조종자 상태는 세운 뒤 매니저가 같은 열쇠로 입힌다
         const bool bSpawned = spawnUnit( manager, request ) && _listUnit.empty() == false && _listUnit.back()._unitID == restored._unitID;
         if ( bSpawned == false )
@@ -503,13 +512,16 @@ namespace sw
 
     bool ArenaGameModeComponent::spawnUnit( GameObjectManager& manager, const SpawnRequest& request )
     {
+        static constexpr const utf8* kArrUnitName[] = { "ArenaPlayer", "ArenaGrunt", "ArenaCaster", "ArenaCompanion", "ArenaPet" };
+        static_assert( SW_COUNT_OF( kArrUnitName ) == static_cast<size_t>( ArenaUnitKind::Count ) );
         const bool    bPlayer    = request._kind == ArenaUnitKind::Player;
-        const string& prefabPath = findUnitPrefabPath( request._kind );
-        const utf8*   pName      = bPlayer ? "ArenaPlayer" : ( request._kind == ArenaUnitKind::Caster ? "ArenaCaster" : "ArenaGrunt" );
+        const bool    bEnemy     = isArenaEnemyKind( request._kind );
+        const string& prefabPath = findUnitPrefabPath( request._kind, request._memberID );
+        const utf8*   pName      = kArrUnitName[static_cast<size_t>( request._kind )];
         // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다. 복원한 유닛은 읽은 번호 그대로다
         const uint32            unitID              = request._unitID != IDAllocator<uint32>::kInvalid ? request._unitID : _unitIDs.allocate();
         const DerivedKey        orderKey            = DerivedKey::make( ArenaGameModeComponentInternal::kUnitSpawnKind, unitID );
-        GameObject*             pObject             = spawnPrefab( manager, prefabPath, orderKey, pName, bPlayer ? PrefabPoolPolicy{} : _enemyPool ); // 플레이어 몸은 다시 등장할 때만 스폰한다
+        GameObject*             pObject             = spawnPrefab( manager, prefabPath, orderKey, pName, bEnemy ? _enemyPool : PrefabPoolPolicy{} ); // 플레이어 · 동료 몸은 다시 등장할 때만 스폰한다
         GameObjectHandle        handle              = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
         MeshComponent*          pMesh               = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         AbilitySystemComponent* pAbilitySystem      = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
@@ -526,8 +538,8 @@ namespace sw
         // 카탈로그는 이 컴포넌트가 정하지 않는다. 게임 서비스(`AbilityCatalog`)를 쓴다. 포인터를 박아 두면 모듈이 다시 로드된 뒤 옛 카탈로그를 가리킨다.
         // 적의 체력 · 공격력 · 이동 속도는 세트가 적지 않는다 — 몬스터 표의 행이 정한다(수치의 정본이 하나다). 플레이어는 몬스터가 아니라 세트가 다 정한다.
         const hashed_string& setID    = _arrAbilitySet[request._kind].key();
-        const bool           bGranted = bPlayer ? pAbilitySystem->giveAbilitySet( setID )
-                                                : giveEnemySet( *pAbilitySystem, setID, _monsters.get(), request._kind == ArenaUnitKind::Caster ? _casterMonster : _gruntMonster );
+        const bool           bGranted = bEnemy ? giveEnemySet( *pAbilitySystem, setID, _monsters.get(), request._kind == ArenaUnitKind::Caster ? _casterMonster : _gruntMonster )
+                                               : pAbilitySystem->giveAbilitySet( setID );
         if ( bGranted == false )
         {
             SW_LOG_WARNING_ID( "ArenaGameMode.AbilitySetMissingAbilities", "[Arena] ability set '%#' is missing - is *.abilities.xml loaded?", setID.c_str() );
@@ -556,20 +568,23 @@ namespace sw
         pUnitComponent->assignGameMode( getOwner().getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
 
         ArenaUnit unit;
-        unit._object = pObject->getHandle();
-        unit._unitID = unitID;
-        unit._kind   = request._kind;
+        unit._object   = pObject->getHandle();
+        unit._unitID   = unitID;
+        unit._kind     = request._kind;
+        unit._memberID = request._memberID;
         if ( bPlayer == false )
-            unit._controller = spawnEnemyController( manager, request._kind, unitID, *pPawn );
+            unit._controller = spawnUnitController( manager, request._kind, request._memberID, unitID, *pPawn );
         _listUnit.push_back( unit );
         return true;
     }
 
-    GameObjectHandle ArenaGameModeComponent::spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, uint32 unitID, PawnComponent& pawn )
+    GameObjectHandle ArenaGameModeComponent::spawnUnitController( GameObjectManager& manager, ArenaUnitKind kind, const hashed_string& memberID, uint32 unitID, PawnComponent& pawn )
     {
-        const string&          prefabPath = findEnemyAIPrefabPath( kind );
+        const string&          prefabPath = findAIPrefabPath( kind, memberID );
         const DerivedKey       orderKey   = DerivedKey::make( ArenaGameModeComponentInternal::kControllerSpawnKind, unitID );
-        GameObject*            pObject    = spawnPrefab( manager, prefabPath, orderKey, kind == ArenaUnitKind::Caster ? "ArenaCasterAI" : "ArenaGruntAI", _enemyAIPool );
+        const bool             bEnemy     = isArenaEnemyKind( kind );
+        const utf8*            pName      = bEnemy ? ( kind == ArenaUnitKind::Caster ? "ArenaCasterAI" : "ArenaGruntAI" ) : ( kind == ArenaUnitKind::Pet ? "ArenaPetAI" : "ArenaCompanionAI" );
+        GameObject*            pObject    = spawnPrefab( manager, prefabPath, orderKey, pName, bEnemy ? _enemyAIPool : PrefabPoolPolicy{} );
         AIControllerComponent* pAI        = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
         if ( pAI == nullptr )
         {
@@ -579,27 +594,81 @@ namespace sw
             return GameObjectHandle{};
         }
         pAI->possess( pawn );
+        CompanionAIControllerComponent* pCompanion = pObject->getComponent<CompanionAIControllerComponent>();
+        const GameObject*               pParty     = findPlayerState();
+        if ( pCompanion != nullptr && pParty != nullptr )
+            pCompanion->bind( pParty->getHandle(), memberID );
         return pObject->getHandle();
     }
 
-    const string& ArenaGameModeComponent::findUnitPrefabPath( ArenaUnitKind kind ) const
+    const PartyComponent* ArenaGameModeComponent::findParty() const
     {
-        if ( kind == ArenaUnitKind::Player )
-            return _playerPrefab.path();
-        return ( kind == ArenaUnitKind::Caster ? _casterPrefab : _gruntPrefab ).path();
+        const GameObject* pState = findPlayerState();
+        return pState != nullptr ? pState->getComponent<PartyComponent>() : nullptr;
     }
 
-    const string& ArenaGameModeComponent::findEnemyAIPrefabPath( ArenaUnitKind kind ) const
+    const PartyMemberDef* ArenaGameModeComponent::findMemberDef( const hashed_string& memberID ) const
     {
-        return ( kind == ArenaUnitKind::Caster ? _casterAIPrefab : _gruntAIPrefab ).path();
+        const PartyComponent* pParty = findParty();
+        return pParty != nullptr ? pParty->findDefinition( memberID ) : nullptr;
+    }
+
+    bool ArenaGameModeComponent::isMemberOut( const hashed_string& memberID ) const
+    {
+        const PartyComponent* pParty  = findParty();
+        const PartyMember*    pMember = pParty != nullptr ? pParty->findMember( memberID ) : nullptr;
+        return pMember != nullptr && pMember->_bActive;
+    }
+
+    const string& ArenaGameModeComponent::findUnitPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const
+    {
+        static const string s_empty;
+        if ( kind == ArenaUnitKind::Player )
+            return _playerPrefab.path();
+        if ( isArenaEnemyKind( kind ) )
+            return ( kind == ArenaUnitKind::Caster ? _casterPrefab : _gruntPrefab ).path();
+        const PartyMemberDef* pDef = findMemberDef( memberID );
+        return pDef != nullptr ? pDef->_bodyPrefab.path() : s_empty;
+    }
+
+    const string& ArenaGameModeComponent::findAIPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const
+    {
+        static const string s_empty;
+        if ( isArenaEnemyKind( kind ) )
+            return ( kind == ArenaUnitKind::Caster ? _casterAIPrefab : _gruntAIPrefab ).path();
+        const PartyMemberDef* pDef = findMemberDef( memberID );
+        return pDef != nullptr ? pDef->_aiPrefab.path() : s_empty;
+    }
+
+    void ArenaGameModeComponent::requestPartyUnits()
+    {
+        const PartyComponent* pParty  = findParty();
+        const ArenaUnitView*  pPlayer = findUnitView( _playerObject );
+        if ( pParty == nullptr || pPlayer == nullptr )
+            return;
+        int32 memberIndex = 0;
+        for ( const PartyMember& member : pParty->getMembers() )
+        {
+            ++memberIndex;
+            const PartyMemberDef* pDef = member._bActive ? pParty->findDefinition( member._id ) : nullptr;
+            const bool            bOut = VectorUtil::containsBy<&ArenaUnit::_memberID>( _listUnit, member._id ) || VectorUtil::containsBy<&SpawnRequest::_memberID>( _listPendingUnit, member._id );
+            if ( pDef == nullptr || bOut )
+                continue;
+            SpawnRequest request;
+            request._kind        = pDef->_kind == PartyMemberKind::Pet ? ArenaUnitKind::Pet : ArenaUnitKind::Companion;
+            const float32 offset = ArenaGameModeComponentInternal::kMemberSpawnSpacing;
+            request._position    = pPlayer->_position._value + float3{ offset * static_cast<float32>( memberIndex ), 0.0f, -offset };
+            request._memberID    = member._id;
+            _listPendingUnit.push_back( request );
+        }
     }
 
     void ArenaGameModeComponent::retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit )
     {
         // 조종자를 먼저 돌려준다 — 되돌리기가 몸을 놓은 뒤 몸의 폰이 비어 돌아간다.
         if ( inoutUnit._kind != ArenaUnitKind::Player )
-            releaseSpawned( manager, findEnemyAIPrefabPath( inoutUnit._kind ), inoutUnit._controller );
-        releaseSpawned( manager, findUnitPrefabPath( inoutUnit._kind ), inoutUnit._object );
+            releaseSpawned( manager, findAIPrefabPath( inoutUnit._kind, inoutUnit._memberID ), inoutUnit._controller );
+        releaseSpawned( manager, findUnitPrefabPath( inoutUnit._kind, inoutUnit._memberID ), inoutUnit._object );
     }
 
     void ArenaGameModeComponent::spawnProjectile( const ProjectileRequest& request )
@@ -700,21 +769,23 @@ namespace sw
             ArenaUnit&              unit           = _listUnit[unitIndex - 1];
             GameObject*             pObject        = pManager->resolveGameObject( unit._object );
             AbilitySystemComponent* pAbilitySystem = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
-            if ( pAbilitySystem == nullptr )
+            const bool              bDismissed     = unit._memberID.empty() == false && isMemberOut( unit._memberID ) == false;
+            if ( pAbilitySystem == nullptr || bDismissed )
             {
-                retireUnit( *pManager, unit ); // 몸이 사라졌다 — 조종자는 돌려준다
+                retireUnit( *pManager, unit ); // 몸이 사라졌거나 편성에서 빠졌다 — 조종자는 돌려준다
                 markRetired( unitIndex - 1 );
                 continue;
             }
             if ( unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
             {
-                unit._death = Countdown( _deathLifeSpan );
+                // 쓰러진 동료는 플레이어 부활 시간 동안 누워 있다가 걷히고, 편성에 남아 있으면 다시 선다.
+                unit._death = Countdown( unit._memberID.empty() ? _deathLifeSpan : _playerRespawnDelay );
                 if ( unit._kind == ArenaUnitKind::Player )
                 {
                     SW_LOG_INFO_ID( "ArenaGameMode.PlayerFellWaveAfter", "[Arena] the player fell on wave %# after %# kills", _wave, _killCount );
                     getSoundQueue().queueEvent( _playerFellSound );
                 }
-                else
+                else if ( isArenaEnemyKind( unit._kind ) )
                 {
                     ++_killCount;
                     getSoundQueue().queueEvent( _enemyFellSound );
@@ -730,11 +801,11 @@ namespace sw
                     markRetired( unitIndex - 1 );
                     continue;
                 }
-                if ( unit._kind != ArenaUnitKind::Player )
+                if ( isArenaEnemyKind( unit._kind ) )
                     bAnyEnemyLingering = true;
                 continue;
             }
-            if ( unit._kind != ArenaUnitKind::Player )
+            if ( isArenaEnemyKind( unit._kind ) )
                 ++aliveEnemyCount;
         }
         if ( listRetired.empty() == false )

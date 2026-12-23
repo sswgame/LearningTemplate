@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  아레나 동료의 판단. 편성 명령(OrderWait · OrderAttack), 적 감각(TargetPosition · TargetDistance), 주인 거리(OwnerDistance)를 읽는다.
+  대기면 제자리. 닿는 거리(1.4 m) 안의 적은 친다. 공격 명령이거나 5 m 안의 적에게는 다가간다. 그 밖에는 주인에게서 3 m 넘게 멀면 따라간다.
+  상태 이름(ai.state)은 시나리오 automation/testbed/ability_arena_party.scenario.xml 의 데이터다(Wait, Strike, Chase, Follow).
+-->
+<BehaviorTree>
+	<Selector id="root" name="Companion">
+		<Sequence id="wait" name="Wait">
+			<Condition test="hasBlackboard(OrderWait)"/>
+			<Action name="Wait" task="ai.state" state="Wait"/>
+			<Action task="ai.stop"/>
+		</Sequence>
+		<Sequence id="strike" name="Strike">
+			<Condition test="hasBlackboard(TargetPosition) &amp;&amp; blackboard(TargetDistance) &lt;= 1.4"/>
+			<Action name="FaceTarget" task="ai.focus" key="TargetPosition"/>
+			<Action name="Strike" task="ai.state" state="Strike"/>
+			<Action task="ai.stop"/>
+			<Action task="ai.press" button="Arena.Melee"/>
+		</Sequence>
+		<Sequence id="chase" name="Chase">
+			<Condition test="hasBlackboard(TargetPosition) &amp;&amp; (hasBlackboard(OrderAttack) || blackboard(TargetDistance) &lt; 5)"/>
+			<Action name="FaceTarget" task="ai.focus" key="TargetPosition"/>
+			<Action name="Chase" task="ai.state" state="Chase"/>
+			<Action task="ai.moveTo" key="TargetPosition"/>
+		</Sequence>
+		<Sequence id="follow" name="Follow">
+			<Condition test="hasBlackboard(OwnerDistance) &amp;&amp; blackboard(OwnerDistance) > 3"/>
+			<Action name="Follow" task="ai.state" state="Follow"/>
+			<Action task="ai.clearFocus"/>
+			<Action task="ai.moveTo" key="FollowPosition"/>
+		</Sequence>
+		<Sequence id="idle" name="Idle">
+			<Action name="Idle" task="ai.state" state="Idle"/>
+			<Action task="ai.stop"/>
+		</Sequence>
+	</Selector>
+</BehaviorTree>

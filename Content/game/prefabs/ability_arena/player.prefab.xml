@@ -57,6 +57,8 @@
 					<item>Arena.Fireball</item>
 					<item>Arena.Heal</item>
 					<item>Arena.Dash</item>
+					<item>Arena.Order</item>
+					<item>Arena.Invite</item>
 				</_listButton>
 				<_listAnalog />
 			</PawnComponent>

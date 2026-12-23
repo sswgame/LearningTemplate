@@ -6371,7 +6371,7 @@
 				<_listComponent>
 					<ArenaGameModeComponent _localID="2358713137147008199" _componentName="ArenaGameModeComponent"
 					                        _bActive="true"
-					                        _hostileSearchRadius="100"
+					                        _hostileSearchRadius="100" _playerState="336"
 					                        _playerPrefab="guid:854851d5eb244fbfa021730c14beb584"
 					                        _gruntPrefab="guid:4759a2882e81053d64aca317ee85513a"
 					                        _casterPrefab="guid:c048b0fd611c93d2f4700e0d0851f8eb"
@@ -6386,6 +6386,8 @@
 							<entry key="Player">ArenaPlayer</entry>
 							<entry key="Grunt">ArenaGrunt</entry>
 							<entry key="Caster">ArenaCaster</entry>
+							<entry key="Companion">ArenaPlayer</entry>
+							<entry key="Pet">ArenaPet</entry>
 						</_arrAbilitySet>
 						<_enemyPool _maxIdleCount="12" />
 						<_enemyAIPool _maxIdleCount="12" />
@@ -6399,6 +6401,8 @@
 							<entry key="Player">0.55,0.75,1,1</entry>
 							<entry key="Grunt">1,0.5,0.45,1</entry>
 							<entry key="Caster">0.8,0.55,1,1</entry>
+							<entry key="Companion">0.4,0.9,0.55,1</entry>
+							<entry key="Pet">1,0.85,0.3,1</entry>
 						</_arrUnitTint>
 					</ArenaViewComponent>
 				</_listComponent>
@@ -6416,6 +6420,30 @@
 						</_listAgentType>
 						<_listExcludeTag />
 					</NavMeshSurfaceComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="336" name="ArenaPlayerState">
+			<GameObject _schemaVersion="0" _name="ArenaPlayerState" _bActive="true">
+				<_listComponent>
+					<PlayerStateComponent _localID="5205000000000000001" _componentName="PlayerStateComponent" _bActive="true" />
+					<ReputationComponent _localID="5205000000000000002" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" />
+					<InventoryComponent _localID="5205000000000000003" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
+					<PartyComponent _localID="5205000000000000004" _componentName="PartyComponent" _bActive="true" _maxActive="1">
+						<_listDefinition>
+							<PartyMemberDef _id="squire" _kind="Companion" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" />
+							<PartyMemberDef _id="pup" _kind="Pet" _bodyPrefab="guid:aa5e1123718e4815981aeed218427b6b" _aiPrefab="guid:7872c68b509a4256bf2c95c81b81a6bf" _buffEffect="GE_PetCheer" />
+							<PartyMemberDef _id="veteran" _kind="Companion" _recruitWhen="reputation(arena) >= 100" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" />
+						</_listDefinition>
+					</PartyComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="337" name="ArenaBone">
+			<GameObject _schemaVersion="0" _name="ArenaBone" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="5206000000000000001" _componentName="SceneComponent" _bActive="true" _localPosition="4,0,4" />
+					<PickupComponent _localID="5206000000000000002" _componentName="PickupComponent" _bActive="true" _itemID="sword_iron" _count="1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -402,6 +402,23 @@
     <Tag tag="Team.Enemy"/>
   </AbilitySet>
 
+  <!-- 펫: 팀 태그가 없어 적의 대상이 아니고 어빌리티가 없다. 주인에게 거는 효과(GE_PetCheer)는 편성 정의가 정한다. -->
+  <AbilityEffect id="GE_PetCheer" durationPolicy="HasDuration" duration="1" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <Modifier attribute="AttackPower" op="Add" magnitude="2"/>
+  </AbilityEffect>
+
+  <AbilitySet id="ArenaPet">
+    <AttributeSet class="Combat">
+      <Attribute name="Health" base="30"/>
+      <Attribute name="MaxHealth" base="30"/>
+      <Attribute name="Mana" base="0"/>
+      <Attribute name="MaxMana" base="0"/>
+      <Attribute name="AttackPower" base="0"/>
+      <Attribute name="Armor" base="0"/>
+      <Attribute name="MoveSpeed" base="7"/>
+    </AttributeSet>
+  </AbilitySet>
+
   <AbilitySet id="ArenaCaster">
     <AttributeSet class="Combat">
       <Attribute name="Armor" base="0"/>
