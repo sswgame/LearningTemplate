@@ -1034,7 +1034,8 @@ namespace sw
         _bodyPart = applyBodyPart( *pManager, *pBody );
         applyBodyShapes( *pBody );
         CharacterPoseUtil::makeBindBones( pBody->getSkeleton(), _bodyBindBones );
-        _bodyBones = _bodyBindBones;
+        _bodyBones        = _bodyBindBones;
+        _bodyBonesCapture = _bodyBindBones;                          // 맞바꾸는 짝이라 바인드 로컬도 같아야 한다
         (void)CharacterPoseUtil::copyUnitPose( *pBody, _bodyBones ); // 포즈가 아직 없으면 바인드 본 그대로 소켓을 계산한다
         _bBodyPoseCaptured = SW_FALSE;                               // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
         ValidationContext socketIssues;
