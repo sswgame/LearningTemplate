@@ -27,6 +27,8 @@
 
 	<!-- 동료가 적에게 닿아 때린다 -->
 	<WaitUntil watch="AI.State" target="ArenaCompanionAI" equals="Strike" timeoutFrames="3600"/>
+	<!-- 플레이어는 아직 아무것도 누르지 않았으므로 처치는 동료의 공격이다 -->
+	<WaitUntil watch="Arena.KillCount" atLeast="1" timeoutFrames="3600"/>
 
 	<!-- 명령 바꾸기: 따라와 → 공격 → 대기 -->
 	<DevCommand line="party.cycle ArenaPlayerState"/>

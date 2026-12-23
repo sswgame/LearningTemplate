@@ -90,6 +90,26 @@ SW_TEST_CASE( CoopActionComponentTest, HelperClaimsTheEmptyRoleOnlyAfterAStart )
     SW_EXPECT_NEAR( 3.0f, spot->_x, 1e-4f );
 }
 
+/** @brief [CoopActionComponentTest] 돕던 폰이 꺼지거나 자리를 내놓으면 다른 폰이 맡는다 */
+SW_TEST_CASE( CoopActionComponentTest, RoleReturnsWhenTheHelperLeaves )
+{
+    CoopRig                rig;
+    GameObject*            pFirst  = rig._manager.createGameObject( hashed_string( "First" ) );
+    const GameObjectHandle first   = pFirst->getHandle();
+    const GameObjectHandle second  = rig._manager.createGameObject( hashed_string( "Second" ) )->getHandle();
+    rig.hold( *rig._pLead, 120 );
+    rig.update( 5 );
+    SW_REQUIRE_TRUE( rig._pAction->claimRole( first ).has_value() );
+    SW_EXPECT_FALSE( rig._pAction->claimRole( second ).has_value() );
+
+    pFirst->setActive( false );
+    rig.update( 1 );
+    SW_EXPECT_TRUE( rig._pAction->claimRole( second ).has_value() );
+
+    rig._pAction->releaseRole( second );
+    SW_EXPECT_TRUE( rig._pAction->claimRole( rig._pHelper->getOwner().getHandle() ).has_value() );
+}
+
 /** @brief [CoopActionComponentTest] 두 자리를 함께 채우고 있으면 끝나고 신호가 들어간다 */
 SW_TEST_CASE( CoopActionComponentTest, CompletesWhenEveryRoleIsHeld )
 {

@@ -50,6 +50,9 @@ namespace sw
          */
         optional<float3> claimRole( const GameObjectHandle& helper );
 
+        /** @brief @p helper 가 맡은 자리를 내놓습니다(대기 명령 · 그만 돕기). */
+        void releaseRole( const GameObjectHandle& helper );
+
         /** @brief 지금 채워진 자리 수입니다. */
         FUNCTION( Watch = "Coop.FilledRoles", Tooltip = "Role spots held right now" )
         int32 getFilledRoleCount() const;

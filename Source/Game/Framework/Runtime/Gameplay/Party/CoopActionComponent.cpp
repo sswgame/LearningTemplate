@@ -58,7 +58,7 @@ namespace sw
             {
                 const optional<float3> spot   = findRolePosition( roleIndex );
                 const bool             bTaken = _listOccupant[roleIndex].isValid() || spot.has_value() == false;
-                if ( bTaken || float3::getDistance( *spot, pRoot->getWorldPosition() ) > _radius )
+                if ( bTaken || float3::getHorizontalDistance( *spot, pRoot->getWorldPosition() ) > _radius )
                     continue;
                 _listOccupant[roleIndex] = pPawn->getOwner().getHandle();
                 break; // 폰 하나는 자리 하나
@@ -69,7 +69,9 @@ namespace sw
         const bool bStarted = isStartedByOther( GameObjectHandle{} );
         for ( GameObjectHandle& claim : _listClaim )
         {
-            const bool bGone = claim.isValid() && pManager->resolveGameObject( claim ) == nullptr;
+            // 풀에 돌려준 몸은 지워지지 않고 꺼진다
+            const GameObject* pHelper = claim.isValid() ? pManager->resolveGameObject( claim ) : nullptr;
+            const bool        bGone   = claim.isValid() && ( pHelper == nullptr || pHelper->isActiveInHierarchy() == false );
             if ( bStarted == false || bGone )
                 claim = GameObjectHandle{};
         }
@@ -102,6 +104,15 @@ namespace sw
             }
         }
         return nullopt;
+    }
+
+    void CoopActionComponent::releaseRole( const GameObjectHandle& helper )
+    {
+        for ( GameObjectHandle& claim : _listClaim )
+        {
+            if ( claim == helper )
+                claim = GameObjectHandle{};
+        }
     }
 
     int32 CoopActionComponent::getFilledRoleCount() const

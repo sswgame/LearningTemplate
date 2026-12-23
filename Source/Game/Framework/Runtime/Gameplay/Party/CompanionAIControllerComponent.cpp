@@ -53,8 +53,8 @@ namespace sw
             blackboard.set( kOrderWaitKey, true );
         else if ( pMember->_order == PartyOrder::Attack )
             blackboard.set( kOrderAttackKey, true );
-        if ( pDef->_kind == PartyMemberKind::Companion && pMember->_order != PartyOrder::Wait )
-            writeCoopSense( *pManager, pawn );
+        if ( pDef->_kind == PartyMemberKind::Companion )
+            writeCoopSense( *pManager, pawn, pMember->_order != PartyOrder::Wait );
 
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
         if ( pOwner == nullptr )
@@ -67,18 +67,24 @@ namespace sw
             collectPickup( *pManager, *pPartyObject, pPawnRoot->getWorldPosition(), pOwnerRoot->getWorldPosition() );
     }
 
-    void CompanionAIControllerComponent::writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn )
+    void CompanionAIControllerComponent::writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn, bool bAssist )
     {
         const SceneComponent* pRoot = pawn.findOwnerScene();
         if ( pRoot == nullptr )
             return;
+        const GameObjectHandle helper = pawn.getOwner().getHandle();
         for ( CoopActionComponent* pAction : manager.getComponentRegistry().getAll<CoopActionComponent>() )
         {
-            const optional<float3> spot = pAction->claimRole( pawn.getOwner().getHandle() );
+            if ( bAssist == false )
+            {
+                pAction->releaseRole( helper );
+                continue;
+            }
+            const optional<float3> spot = pAction->claimRole( helper );
             if ( spot.has_value() == false )
                 continue;
             getBlackboard().set( kCoopPositionKey, *spot );
-            getBlackboard().set( kCoopDistanceKey, float3::getDistance( pRoot->getWorldPosition(), *spot ) );
+            getBlackboard().set( kCoopDistanceKey, float3::getHorizontalDistance( pRoot->getWorldPosition(), *spot ) );
             return;
         }
     }
