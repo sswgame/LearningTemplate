@@ -8,6 +8,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
+#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
@@ -252,6 +254,57 @@ SW_TEST_CASE( ConveyorTest, TriggerOnlyFlowDrivesFloatingBox )
 
     SW_EXPECT_NEAR( TestConveyorInternal::kSpeed, pBody->getLinearVelocity()._x, 1e-3f );
     SW_EXPECT_NEAR( 0.0f, pBody->getLinearVelocity()._y, 1e-3f );
+}
+
+namespace
+{
+    /** @brief +Z 로 도는 긴 벨트 위의 바퀴 차(동적 차체)입니다. 차의 앞이 벨트 방향이라 바퀴가 구를 수 있는 쪽이다. */
+    struct ConveyorCar
+    {
+        static WheeledVehicleComponent* add( GameObjectManager& manager )
+        {
+            GameObject* pBelt = manager.createGameObject( hashed_string( "Belt" ) );
+            (void)TestConveyorInternal::addStatic3D( *pBelt, float3{}, float3{ 2.0f, TestConveyorInternal::kBeltTop, 40.0f }, false );
+            (void)TestConveyorInternal::addStatic3D( *pBelt, float3{ 0.0f, 1.5f, 0.0f }, float3{ 2.0f, 1.2f, 40.0f }, true );
+            (void)pBelt->addComponent<GimmickTriggerComponent>();
+            Component* pConveyor = manager.addComponentByName( pBelt, hashed_string( "ConveyorComponent" ) );
+            if ( pConveyor == nullptr )
+                return nullptr;
+            TestConveyorInternal::setVelocity( *pConveyor, float3{ 0.0f, 0.0f, TestConveyorInternal::kSpeed } );
+
+            GameObject* pCar = manager.createGameObject( hashed_string( "Car" ) );
+            (void)test::PhysicsTestBodies::addBox( *pCar, float3{ 0.0f, 1.25f, -20.0f }, float3{ 0.9f, 0.3f, 2.0f }, PhysicsBodyType::Dynamic );
+            return pCar->addComponent<WheeledVehicleComponent>();
+        }
+    };
+} // namespace
+
+/** @brief [ConveyorTest] 운전자가 없는 바퀴 차는 벨트 속도로 실려 간다(바퀴 판정은 접촉 면 속도를 보지 않는다) */
+SW_TEST_CASE( ConveyorTest, CarriesParkedWheeledVehicle )
+{
+    GameObjectManager        manager;
+    WheeledVehicleComponent* pCar = ConveyorCar::add( manager );
+    SW_REQUIRE_NOT_NULL( pCar );
+    manager.beginPlay();
+    TestConveyorInternal::run( manager, 240 );
+
+    SW_EXPECT_NEAR( TestConveyorInternal::kSpeed, pCar->getVehicleState()._forwardSpeed, 0.2f );
+}
+
+/** @brief [ConveyorTest] 벨트 위의 차는 벨트를 거슬러 운전할 수 있다 */
+SW_TEST_CASE( ConveyorTest, WheeledVehicleDrivesAgainstBelt )
+{
+    GameObjectManager        manager;
+    WheeledVehicleComponent* pCar = ConveyorCar::add( manager );
+    SW_REQUIRE_NOT_NULL( pCar );
+    manager.beginPlay();
+    TestConveyorInternal::run( manager, 120 );
+    VehicleDriverInput input{};
+    input._forward = -1.0f;
+    pCar->setDriverInput( input );
+    TestConveyorInternal::run( manager, 180 );
+
+    SW_EXPECT_TRUE( pCar->getVehicleState()._forwardSpeed < TestConveyorInternal::kSpeed - 1.0f );
 }
 
 SW_TEST_FILE_END()

@@ -15,6 +15,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -160,6 +161,13 @@ namespace sw
         if ( pController2D != nullptr )
         {
             pController2D->addSurfaceVelocity( _velocity._x );
+            return;
+        }
+        // 운동학 차는 자리를 모터가 든다. 트랜스폼만 옮기면 다음 틱이 되돌린다.
+        KinematicVehicleComponent* pKinematicVehicle = occupant.getComponent<KinematicVehicleComponent>();
+        if ( pKinematicVehicle != nullptr )
+        {
+            pKinematicVehicle->carryBy( offset );
             return;
         }
         // 막는 정적 · 키네마틱 바디는 지형이라 옮기지 않는다(Box2D 센서는 벨트 곁 벽 같은 정적 셰이프도 겹침으로 알린다).

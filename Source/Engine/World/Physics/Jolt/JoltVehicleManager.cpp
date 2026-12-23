@@ -47,10 +47,11 @@ namespace sw
             pWheel->mMaxHandBrakeTorque          = wheel._maxHandBrakeTorque;
             settings.mWheels.push_back( pWheel );
         }
-        JPH::WheeledVehicleControllerSettings* pController = JoltUtil::createObject<JPH::WheeledVehicleControllerSettings>();
-        pController->mEngine.mMaxTorque                    = desc._engineMaxTorque;
-        pController->mEngine.mMinRPM                       = desc._engineMinRpm;
-        pController->mEngine.mMaxRPM                       = desc._engineMaxRpm;
+        JPH::WheeledVehicleControllerSettings* pController =
+            JoltUtil::createObject<JoltBeltVehicleSettings<JPH::WheeledVehicleControllerSettings, JPH::WheeledVehicleController>>( _mapSurfaceVelocity );
+        pController->mEngine.mMaxTorque = desc._engineMaxTorque;
+        pController->mEngine.mMinRPM    = desc._engineMinRpm;
+        pController->mEngine.mMaxRPM    = desc._engineMaxRpm;
         pController->mDifferentials.resize( desc._listDrivenAxle.size() / 2 );
         for ( size_t axleIndex = 0; axleIndex < pController->mDifferentials.size(); ++axleIndex )
         {

@@ -69,6 +69,9 @@ namespace sw
          */
         static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex );
 
+        /** @brief 바닥이 실어 나른 거리를 모터 자리에 더합니다(컨베이어). 자리는 모터의 것이라 루트만 옮기면 다음 틱이 되돌린다. 속도는 그대로입니다. */
+        void carryBy( const float3& offset );
+
         const KinematicVehicleMotor&         getMotor() const { return _motor; }
         KinematicVehicleMotor&               getMotor() { return _motor; }
         const vector<KinematicVehicleEvent>& getFrameEvents() const { return _listFrameEvent; }

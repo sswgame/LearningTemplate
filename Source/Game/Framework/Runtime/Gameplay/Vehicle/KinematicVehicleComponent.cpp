@@ -232,6 +232,14 @@ namespace sw
         _motor.setPosition( _motor.getPosition() + delta );
     }
 
+    void KinematicVehicleComponent::carryBy( const float3& offset )
+    {
+        _motor.setPosition( _motor.getPosition() + offset );
+        SceneComponent* pRoot = findOwnerScene();
+        if ( pRoot != nullptr )
+            pRoot->setWorldPosition( _motor.getPosition() );
+    }
+
     void KinematicVehicleComponent::onTick( TickContext& context )
     {
         using Internal = KinematicVehicleComponentInternal;
