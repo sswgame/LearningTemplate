@@ -72,6 +72,8 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         bool isOpen() const { return _restore.isOpen(); }
+        /** @brief 가방을 열 때의 칸 수입니다(성장 · 구매로 더한 칸은 빼고). */
+        int32 getOpenedSlotCount() const { return _slotCount; }
         /** @brief 새 판으로 열렸으면 true 입니다. 디렉터가 첫 아이템을 넣을지 볼 때 묻습니다. */
         bool isFreshGame() const { return _restore.isFreshGame(); }
         /** @brief 열린 가방입니다. 열리기 전에 부르면 오류를 남기고 멈춥니다(`isOpen` 으로 먼저 본다). */

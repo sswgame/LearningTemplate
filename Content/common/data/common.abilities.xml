@@ -153,6 +153,36 @@
     </AttributeSet>
   </AbilitySet>
 
+  <!-- 가방 규칙 · 퀵슬롯 · 매크로 무대(dev maps/inventory_rules_demo): 회복 스킬 하나를 가진 걷는 캐릭터. -->
+  <AbilitySet id="InventoryWalker">
+    <AttributeSet class="Combat">
+      <Attribute name="Health" base="100"/>
+      <Attribute name="MaxHealth" base="100"/>
+      <Attribute name="MoveSpeed" base="4"/>
+      <Attribute name="Mana" base="100"/>
+      <Attribute name="MaxMana" base="100"/>
+      <Attribute name="AttackPower" base="10"/>
+      <Attribute name="Armor" base="0"/>
+    </AttributeSet>
+    <AttributeSet class="Generic">
+      <Attribute name="MoveSpeedScale" base="1"/>
+    </AttributeSet>
+    <Ability id="GA_Heal"/>
+  </AbilitySet>
+
+  <!-- 과적 1 단계(가방 최대 무게의 40% 초과): 느려지고 달리지 못한다. -->
+  <AbilityEffect id="GE_Encumbered" durationPolicy="Infinite">
+    <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="0.7"/>
+    <GrantedTag tag="State.SprintBlocked"/>
+  </AbilityEffect>
+
+  <!-- 과적 2 단계(90% 초과): 더 느려지고 점프도 못 한다. -->
+  <AbilityEffect id="GE_Overloaded" durationPolicy="Infinite">
+    <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="0.4"/>
+    <GrantedTag tag="State.SprintBlocked"/>
+    <GrantedTag tag="State.JumpBlocked"/>
+  </AbilityEffect>
+
   <!-- 화염 저항 절반 — 같은 용암이 반만 데운다(지역의 식 20 * (1 - zoneAttribute(Target, FireResist))). -->
   <AbilitySet id="ZoneResistant">
     <AttributeSet class="Combat">

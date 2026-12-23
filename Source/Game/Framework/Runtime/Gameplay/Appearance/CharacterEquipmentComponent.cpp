@@ -90,6 +90,15 @@ namespace sw
 
     CharacterEquipmentComponent::~CharacterEquipmentComponent() = default;
 
+    bool CharacterEquipmentComponent::applyBagRules( const InventoryRules& rules, int32 slotCount )
+    {
+        Inventory* const pBag = findStartedBag();
+        if ( pBag == nullptr )
+            return false;
+        pBag->applyRules( rules );
+        return pBag->resize( slotCount );
+    }
+
     optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
     {
         if ( _bag.has_value() == false )

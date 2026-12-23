@@ -22,6 +22,12 @@ namespace sw
         return TagRegistry::requireNative( kName );
     }
 
+    TagID MovementConstraint::getSprintBlockedTag()
+    {
+        static constexpr HashedNameLiteral kName{ "State.SprintBlocked" };
+        return TagRegistry::requireNative( kName );
+    }
+
     const hashed_string& MovementConstraint::getSpeedScaleAttribute()
     {
         static const hashed_string s_name( "MoveSpeedScale" );
