@@ -14,7 +14,6 @@ Engine(`Source/Engine`)과 GameFramework 런타임(`Source/Game/Framework/Runtim
 
 from __future__ import annotations
 
-import posixpath
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -96,14 +95,8 @@ def read_folder_guards(module: str) -> dict[str, list[str]]:
     return map_guard
 
 
-def get_mirror_to_root(table: LayerTable) -> str:
-    """단위 테스트 짝 폴더(`Test/Unit/<모듈 폴더>`)를 모듈 폴더에서 본 상대 경로. 소비하는 CMake 가 모듈 폴더 뒤에 붙이고 정규화한다."""
-    project_root = get_project_root()
-    return posixpath.relpath((project_root / "Test" / "Unit" / table._root_folder).as_posix(), (project_root / "Source" / table._root_folder).as_posix())
-
-
 def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]]:
-    """층 표 하나의 (층 번호, 층 → .cpp(모듈 폴더 기준)). 표에 없는 파일(헤더 포함) · 파일 없는 표 줄이 있으면 멈춘다."""
+    """층 표 하나의 (층 번호, 층 → .cpp(저장소 기준 — 모듈 폴더와 단위 테스트 짝 `Test/Unit/<모듈 폴더>`)). 표에 없는 파일(헤더 포함) · 파일 없는 표 줄이 있으면 멈춘다."""
     table = find_layer_table(module)
     rule_file = table.get_rule_file()
     map_layer: dict[str, int] = read_layer_table(module)["layer"]
@@ -117,11 +110,10 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]]
     map_source: dict[int, list[str]] = {}
     for relative, layer in assign_layers(map_layer, list_relative, rule_file.name, module).items():
         if Path(relative).suffix in SOURCE_SUFFIX:
-            map_source.setdefault(layer, []).append(relative)
-    mirror_to_root = get_mirror_to_root(table)
+            map_source.setdefault(layer, []).append(f"Source/{table._root_folder}/{relative}")
     for relative, layer in assign_layers(map_layer, list_mirror, rule_file.name, module).items():
         if Path(relative).suffix in SOURCE_SUFFIX:
-            map_source.setdefault(layer, []).append(f"{mirror_to_root}/{relative}")
+            map_source.setdefault(layer, []).append(f"Test/Unit/{table._root_folder}/{relative}")
     require_no_stale_keys(map_layer, (root_dir, mirror_dir), rule_file.name)   # 테스트 파일 키(위 층을 픽스처로 쓰는 테스트)는 짝에만 있다
     return sorted(set(map_layer.values())), map_source
 
@@ -136,11 +128,11 @@ def generate_module_layers(module: str, output_path: Path) -> None:
 #
 # 출처: Config/Rules/Layers/{rule_file.name} 의 [layer] 와 Source/{table._root_folder} 의 파일.
 # 쓰는 곳: {module} 의 CMakeLists — 층마다 부분을 짓는다.
-#   {table._var_prefix}_<N>_SOURCES : 그 층의 .cpp · .c(Source/{table._root_folder} 기준)
+#   {table._var_prefix}_<N>_SOURCES : 그 층의 .cpp · .c(절대 경로)
 # =============================================================================="""
     list_line = [header, "", f'set({table._var_prefix}_LIST "{";".join(str(layer) for layer in list_layer)}")']
     for layer in list_layer:
-        list_line.append(f'set({table._var_prefix}_{layer}_SOURCES "{";".join(map_source.get(layer, []))}")')
+        list_line.append(f'set({table._var_prefix}_{layer}_SOURCES "{";".join(f"${{CMAKE_SOURCE_DIR}}/{path}" for path in map_source.get(layer, []))}")')
     list_line.append("")
     file_count = sum(len(v) for v in map_source.values())
     write_generated_file(output_path, "\n".join(list_line), tag=f"{module}Layers", summary=f"{file_count} sources · {len(list_layer)} layers")
