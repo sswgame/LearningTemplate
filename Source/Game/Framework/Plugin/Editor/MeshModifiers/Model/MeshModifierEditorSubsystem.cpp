@@ -639,8 +639,10 @@ namespace sw::editor
                 // 원본을 삼각형 목록으로 풀어 두었다(`expandToTriangleList`) — 정점 수가 같으므로 인덱스가 그대로 맞는다.
                 (void)fresh->setGeometry( bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._listVertex, _previewMesh ) : _sourceData._listVertex, vector<uint32>( _sourceData._listIndex ) );
                 fresh->setGPUMorphEnabled( true );
-                // mountPreviewMesh 가 옛 GPU 메시를 "우리 것" 으로 알아보도록 잠시 CPU 칸에 둔다
-                _cpuPreviewMesh     = std::move( _gpuPreviewMesh );
+                // mountPreviewMesh 가 옛 GPU 메시를 "우리 것" 으로 알아보도록 잠시 CPU 칸에 둔다. CPU 메시가 걸려 있으면 그쪽이 "우리 것" 이라 덮지 않는다
+                // (덮으면 CPU 미리보기 메시를 원본으로 기억한다).
+                if ( pMeshComp->getMesh() != _cpuPreviewMesh )
+                    _cpuPreviewMesh = std::move( _gpuPreviewMesh );
                 _gpuPreviewMesh     = std::move( fresh );
                 _bGPUPreviewColored = bPaintsColor;
             }
@@ -649,13 +651,19 @@ namespace sw::editor
             _cpuPreviewMesh = nullptr;
             return;
         }
-        // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 그리는 중인 메시를 고치지 않고 새 메시로 바꿔 끼운다
-        // (렌더 스냅샷이 옛 메시를 쥐고 있어 제자리 갱신은 안전하지 않다 - 그래서 비용은 새 메시 만들기 + 탄젠트 + 정점 풀 재업로드다: MeshModifierPreviewCost MM3 결정)
+        // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 동적 메시 하나를 두고 정점만 바꾼다(`Mesh::setDynamicVertices`)
+        // - 끌기 중 프레임마다 메시를 새로 만들지 않는다. 원본이 삼각형 목록이라(`expandToTriangleList`) 인덱스가 그대로 맞는다.
         SW_PROFILE_SCOPE( "Editor.MeshModifiers.CPUMesh" );
         SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( _previewMesh._listPosition.size() ) );
-        shared_ptr<Mesh> cpuMesh = Mesh::create( MeshCPUAccess::Keep );
-        (void)cpuMesh->setGeometry( MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, _previewMesh ), vector<uint32>( _sourceData._listIndex ) );
-        mountPreviewMesh( *pMeshComp, cpuMesh );
+        vector<MeshVertex> listVertex = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, _previewMesh );
+        const bool         bReuse     = _cpuPreviewMesh != nullptr && _cpuPreviewMesh->getVertexCount() == listVertex.size();
+        shared_ptr<Mesh>   cpuMesh    = bReuse ? _cpuPreviewMesh : Mesh::create( MeshCPUAccess::Keep );
+        if ( cpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+            return; // 빈 원본 - 그릴 것이 없다
+        if ( pMeshComp->getMesh() == cpuMesh )
+            pMeshComp->markMeshGeometryDirty();
+        else
+            mountPreviewMesh( *pMeshComp, cpuMesh );
         _cpuPreviewMesh = std::move( cpuMesh );
     }
 

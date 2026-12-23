@@ -18,6 +18,7 @@
 namespace sw
 {
     class Mesh;
+    struct MeshDynamicVertices;
 
     /** @brief 격자에 칠할 메시 하나입니다(모은 때의 월드 행렬 · 인덱스 구간 · 발광). 레지스트리 메시 칸마다 하나이고, 칠하지 않는 칸은 메시가 비어 있습니다. */
     struct SW_API SceneVoxelSource
@@ -29,6 +30,8 @@ namespace sw
         uint32           _firstIndex{ 0 };      ///< 칠할 삼각형의 첫 인덱스(LOD 0 인덱스 안)
         uint32           _indexCount{ 0 };      ///< 칠할 인덱스 수(3 의 배수)
         uint32           _packedEmission{ 0 };  ///< 자체 발광 복사휘도(RGB9E5 — `PackUtil::packRGB9E5`). 발광하지 않으면 0
+        /// @brief 동적 메시의 모은 때의 정점 벌입니다(렌더 스레드는 메시 대신 이것을 읽는다). 정적 메시는 nullptr
+        shared_ptr<const MeshDynamicVertices> _pDynamicVertices{};
 
         /** @brief 격자에 칠하는 칸이면 true 입니다. */
         bool isPainted() const { return _mesh != nullptr; }

@@ -13,6 +13,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
@@ -238,6 +239,38 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, LimitComesFromTheCaller )
     GPUMeshVertexPool large{ MeshVertexFormat::Packed };
     (void)large.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices );
     SW_EXPECT_TRUE( large.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 동적 메시는 정점이 바뀌어도 같은 구간을 지키고, 바뀐 벌만 한 번 덮어 올린다
+ * @details 변이: 갱신이 내용 토큰을 바꾸면 둘째 update 가 true 가 되고, 같은 벌을 다시 올리면 갱신 수 단언이 진다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOverwritesItsSpan )
+{
+    test::FakeRHIDevice    device;
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 3 ) ) );
+
+    GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
+    SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
+    const uint32 baseVertex = pool.getPlacementOf( mesh.get() )._baseVertex;
+    SW_REQUIRE_TRUE( baseVertex != kInvalidPoolBase );
+    const uint32 afterPlace = device._bufferUpdateCount; // 자리만 받았다(정점은 아직 없다)
+
+    vector<GPUDynamicMesh> listDynamic{ GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } };
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
+    SW_EXPECT_FALSE( pool.uploadDynamicVertices( device, listDynamic ) ); // 같은 벌
+    SW_EXPECT_EQUAL( afterPlace + 1u, device._bufferUpdateCount );
+
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 3 ) ) );
+    SW_EXPECT_FALSE( mesh->setDynamicVertices( vector<MeshVertex>( 6 ) ) ); // 수가 다르면 새 메시를 만든다
+    SW_EXPECT_FALSE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
+    listDynamic[0]._pVertices = mesh->getDynamicVertices();
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
+    SW_EXPECT_EQUAL( afterPlace + 2u, device._bufferUpdateCount );
+    SW_EXPECT_EQUAL( baseVertex, pool.getPlacementOf( mesh.get() )._baseVertex );
+    SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
+    pool.release( &device );
 }
 
 SW_TEST_FILE_END()

@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
@@ -48,6 +49,7 @@ namespace sw
 namespace sw
 {
     class Mesh;
+    struct MeshDynamicVertices;
 
     /**
      * @class MeshRenderData
@@ -77,6 +79,12 @@ namespace sw
          * @details 올린 뒤 `MeshCPUAccess::ReleaseAfterUpload` 메시의 CPU 정점을 놓는다. 놓은 뒤 다시 올려야 하면(장치 교체) 원본 파일을 다시 읽는다.
          */
         [[nodiscard]] bool initRHI( IRHIDevice* pDevice ) override;
+        /**
+         * @brief 동적 메시의 벌을 자기 정점 버퍼에 덮어 올립니다(정점 풀 밖). 버퍼가 없으면 먼저 만듭니다. 렌더 스레드만 부릅니다.
+         * @details 같은 벌이면 올리지 않는다. `Busy` 면 앞 내용으로 그리고 다음 프레임에 다시 올린다.
+         * @return 그릴 버퍼가 있으면 true 입니다.
+         */
+        [[nodiscard]] bool updateDynamicRHI( IRHIDevice* pDevice, const shared_ptr<const MeshDynamicVertices>& pVertices );
         /** @brief (RHIRenderResource) 장치 교체의 워커 준비 — 버퍼가 없고 CPU 정점을 놓은 메시의 원본 파일을 다시 읽습니다. */
         void prepareRHI() override;
 
@@ -102,5 +110,7 @@ namespace sw
         RHIDeviceBuffer _vertex;
         RHIDeviceBuffer _index;
         uint32          _indexStride{ sizeof( uint32 ) }; ///< 올릴 때 정한 인덱스 폭(바이트)
+        /// @brief `_vertex` 에 올라간 동적 벌입니다(`updateDynamicRHI`). 버퍼를 놓으면 비웁니다.
+        shared_ptr<const MeshDynamicVertices> _pUploadedDynamic;
     };
 } // namespace sw

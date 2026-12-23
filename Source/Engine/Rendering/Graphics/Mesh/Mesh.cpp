@@ -699,7 +699,10 @@ namespace sw
     const vector<MeshVertex>& MeshCPUView::getVertices() const
     {
         static const vector<MeshVertex> s_listEmpty;
-        return _pMesh != nullptr ? _pMesh->_listVertex : s_listEmpty;
+        if ( _pMesh == nullptr )
+            return s_listEmpty;
+        // 동적 메시는 지금 벌이 정본이다(게임 스레드). 렌더 스레드는 동적 메시의 CPU 뷰를 읽지 않는다.
+        return _pMesh->_pDynamicVertices != nullptr ? _pMesh->_pDynamicVertices->_listVertex : _pMesh->_listVertex;
     }
 
     const vector<MeshVertex>& MeshCPUView::getLODVertices() const
@@ -805,8 +808,42 @@ namespace sw
         return setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
     }
 
+    bool Mesh::setDynamicVertices( vector<MeshVertex>&& listVertex )
+    {
+        const bool bFirst         = _bDynamic == SW_FALSE;
+        const bool bTriangleList  = listVertex.empty() == false && listVertex.size() % 3 == 0;
+        const bool bCountMismatch = bFirst == false && listVertex.size() != _vertexCount;
+        if ( bTriangleList == false || bCountMismatch )
+            return false;
+        shared_ptr<MeshDynamicVertices> pVertices = sw::make_shared<MeshDynamicVertices>();
+        if ( bFirst )
+        {
+            // `_listVertex` · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
+            setVertices( std::move( listVertex ) );
+            _bDynamic              = SW_TRUE;
+            pVertices->_listVertex = _listVertex;
+        }
+        else
+        {
+            computeTangents( listVertex );
+            pVertices->_listVertex = std::move( listVertex );
+            const AABB bounds      = computeLocalBounds( pVertices->_listVertex );
+            _localBoundsMin        = bounds._min;
+            _localBoundsMax        = bounds._max;
+            _localBoundsCenter     = bounds.getCenter();
+            _boundingRadius        = computeBoundingRadius( pVertices->_listVertex, _localBoundsCenter );
+        }
+        pVertices->_boundsMin      = _localBoundsMin;
+        pVertices->_boundsMax      = _localBoundsMax;
+        pVertices->_boundsCenter   = _localBoundsCenter;
+        pVertices->_boundingRadius = _boundingRadius;
+        _pDynamicVertices          = std::move( pVertices );
+        return true;
+    }
+
     bool Mesh::setGeometryWithTangents( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex )
     {
+        SW_ASSERT( _bDynamic == SW_FALSE ); // 동적 메시의 기하는 `setDynamicVertices` 로만 바꾼다(렌더 스레드가 첫 기하를 읽는다)
         _renderData->releaseBuffers();
         // 낮은 단계는 옛 LOD 0 에서 만든 것이다 — 정점이 바뀌면 맞지 않으므로 뗀다(읽기는 정점 뒤에 `setLODs` 로 다시 건다).
         clearLODs();

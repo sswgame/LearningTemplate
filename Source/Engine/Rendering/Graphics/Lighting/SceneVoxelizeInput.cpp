@@ -12,7 +12,7 @@ namespace sw
     bool SceneVoxelSource::isSamePaint( const SceneVoxelSource& other ) const
     {
         return _mesh == other._mesh && _contentID == other._contentID && _world == other._world && _firstIndex == other._firstIndex && _indexCount == other._indexCount &&
-               _packedEmission == other._packedEmission;
+               _packedEmission == other._packedEmission && _pDynamicVertices == other._pDynamicVertices;
     }
 
     uint32 SceneVoxelizeInput::findEmissionRank( uint32 packedEmission ) const
