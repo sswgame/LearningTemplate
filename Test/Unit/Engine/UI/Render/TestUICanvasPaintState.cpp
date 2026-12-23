@@ -271,6 +271,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     {
         prepared._arrText[index]->setText( makeText( index ) );
     }
+    prepared._scratch = UIPaintScratch{}; // 첫 칠하기가 만든 배치 묶음을 버려 아래 단언이 글을 바꾼 칠하기를 본다
     paintScene( prepared, preparedList );
 
     SW_EXPECT_TRUE( prepared._scratch._pLayoutBatch != nullptr ); // 미리 배치하는 길을 지났다
