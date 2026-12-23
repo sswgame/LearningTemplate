@@ -7,6 +7,9 @@
  *          오프 메시 링크. 경로의 다음 모퉁이가 링크면 DetourCrowd 가 에이전트를 링크 위로 옮긴다(두 끝 사이를 시간으로 보간). 그동안 Detour 는
  *          어느 링크인지 알려 주지 않으므로, 이 클래스가 갱신 직전의 마지막 모퉁이 폴리곤으로 링크를 기억해 상태(`NavCrowdAgentState::_link`)로 낸다.
  *          건너는 동안 바깥이 알린 위치(`syncAgentPosition`)는 무시한다 — 링크 위 위치는 군중이 정한다.
+ *
+ *          병렬. `update` 의 회피 속도 샘플(`dtCrowd::planVelocities`, 오버레이 패치)만 청크로 나눠 작업 풀에 낸다. 에이전트마다 자기 새 속도만 쓰므로 결과는
+ *          워커 수와 상관없다. 이웃 · 경계 · 모퉁이 단계는 직렬이다(경계가 군중의 질의 객체 `m_navquery` 의 노드 풀을 함께 쓴다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,6 +22,7 @@
 class dtCrowd;
 class dtNavMesh;
 class dtNavMeshQuery;
+class dtObstacleAvoidanceQuery;
 class dtPathQueue;
 
 namespace sw
@@ -95,14 +99,16 @@ namespace sw
         void restartQueuedSearches( dtPathQueue& pathQueue );
 
     private:
-        dtCrowd*              _pCrowd;
-        dtNavMeshQuery*       _pQuery;     ///< 군중 밖 질의(목적지 붙이기, 위치 맞추기)에 쓴다. 요청을 넣는 스레드(게임 스레드)만 쓴다 — `update`(워커)는 쓰지 않는다.
-        dtNavMesh*            _pNavMesh;   ///< 링크 찾기 · 경로 줄 다시 열기(`dtPathQueue::init` 이 상수가 아닌 내비메시를 받는다)
-        vector<uint8>         _listFailed; ///< 에이전트마다 기록한다. 마지막 요청의 목적지를 찾지 못했다.
-        vector<float3>        _listTarget; ///< 에이전트마다 기록한다. 마지막으로 지정한 목적지다(붙이기 전의 값).
-        vector<LinkTraversal> _listLink;   ///< 에이전트마다 기록한다.
-        uint32                _maxAgentCount;
-        int32                 _pathSearchIterationsPerUpdate; ///< 에이전트 종류의 값(`NavAgentTypeDef::_pathSearchIterationsPerUpdate`)
-        mutable uint8         _bRestartPathSearches;          ///< 다음 갱신이 줄을 다시 세운다(`restartPathSearches`). 키를 뜨는 const 길도 세우므로 mutable 이다.
+        dtCrowd*        _pCrowd;
+        dtNavMeshQuery* _pQuery;   ///< 군중 밖 질의(목적지 붙이기, 위치 맞추기)에 쓴다. 요청을 넣는 스레드(게임 스레드)만 쓴다 — `update`(워커)는 쓰지 않는다.
+        dtNavMesh*      _pNavMesh; ///< 링크 찾기 · 경로 줄 다시 열기(`dtPathQueue::init` 이 상수가 아닌 내비메시를 받는다)
+        /** @brief 회피 샘플 청크마다 하나인 스크래치 질의입니다. 함께 도는 청크는 서로 다른 것을 쓴다. */
+        vector<dtObstacleAvoidanceQuery*> _listAvoidanceQuery;
+        vector<uint8>                     _listFailed; ///< 에이전트마다 기록한다. 마지막 요청의 목적지를 찾지 못했다.
+        vector<float3>                    _listTarget; ///< 에이전트마다 기록한다. 마지막으로 지정한 목적지다(붙이기 전의 값).
+        vector<LinkTraversal>             _listLink;   ///< 에이전트마다 기록한다.
+        uint32                            _maxAgentCount;
+        int32                             _pathSearchIterationsPerUpdate; ///< 에이전트 종류의 값(`NavAgentTypeDef::_pathSearchIterationsPerUpdate`)
+        mutable uint8                     _bRestartPathSearches;          ///< 다음 갱신이 줄을 다시 세운다(`restartPathSearches`). 키를 뜨는 const 길도 세우므로 mutable 이다.
     };
 } // namespace sw

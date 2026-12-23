@@ -8,6 +8,8 @@
 #        업스트림 포트가 옵션을 기능으로 내주거나 vcpkg 를 올릴 때 이 오버레이를 다시 본다.
 #        expose-crowd-agent-state.patch 는 군중 에이전트의 링크 건너기 애니메이션과 지역 경계 폴리곤을 읽게 한다.
 #        리플레이 키가 군중 상태를 뜨고 되돌릴 때 쓴다(`DetourNavCrowd::writeAgentState`). 업스트림에는 이 접근자가 없다.
+#        parallel-crowd-velocity-planning.patch 는 `dtCrowd::update` 의 회피 샘플 단계를 부르는 쪽이 여러 스레드로 나눌 수 있게 뗀다(`dtCrowdVelocityPlanner`).
+#        에이전트마다 자기 새 속도만 써 결과는 그대로다.
 # ==============================================================================
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
@@ -20,6 +22,7 @@ vcpkg_from_github(
     PATCHES
         fix-detail-mesh-edge-detection.patch #Upstream fix https://github.com/recastnavigation/recastnavigation/pull/657
         expose-crowd-agent-state.patch
+        parallel-crowd-velocity-planning.patch
 )
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"

@@ -1375,7 +1375,8 @@ namespace sw
         _crowdDeltaTime       = deltaTime.count();
         _bCrowdUpdateLaunched = SW_TRUE;
         const bool bWorkers   = engine::isEveryEngineSubsystemBound();
-        // 종류 하나의 군중은 일 하나가 통째로 진행한다(Detour 군중은 안에서 나누지 않는다) — 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
+        // 종류 하나의 군중은 일 하나가 진행하고 회피 샘플만 그 안에서 작업 풀에 나눈다(`DetourNavCrowd`). 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
+        // 띄움 · 합류 자리: 이번 틱의 목적지가 들어가야 해 더 일찍 못 띄우고, 결과(컨트롤러 속도)가 이번 물리에 들어야 해 더 늦게 못 합친다(미루면 한 프레임 지연 · 재생 상태에 비행 중 군중).
         for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
         {
             if ( pRuntime->_pCrowd == nullptr || pRuntime->_pCrowd->getActiveAgentCount() == 0 )
