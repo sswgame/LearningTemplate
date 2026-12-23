@@ -196,7 +196,7 @@ struct LightProbe
     static float4 readElement( uint elementIndex );
     static float4 load( uint probeIndex, uint element );
     static float3 evaluateSphericalHarmonics( uint probeIndex, float3 normal );
-    static float3 evaluateSphericalHarmonicsFrom( uint firstElement, float3 normal );
+    static float3 evaluateElements( float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal );
     static float2 loadVisibilityTexel( uint firstElement, uint texel );
     static float2 sampleVisibilityMoments( uint firstElement, float3 direction );
 };
@@ -656,20 +656,23 @@ static float4 LightProbe::load( uint probeIndex, uint element )
  */
 static float3 LightProbe::evaluateSphericalHarmonics( uint probeIndex, float3 normal )
 {
-    return LightProbe::evaluateSphericalHarmonicsFrom( probeIndex * SW_LIGHT_PROBE_FLOAT4_COUNT, normal );
+    float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT];
+    SW_UNROLL for ( uint element = 0u; element < SW_LIGHT_PROBE_FLOAT4_COUNT; ++element )
+    {
+        arrElement[element] = LightProbe::load( probeIndex, element );
+    }
+    return LightProbe::evaluateElements( arrElement, normal );
 }
 
-/** @brief 원소 @p firstElement 부터의 SH9 원소 일곱을 노멀 @p normal 로 평가합니다 — 프로브 번호가 아니라 원소 번호를 받는다(스카이 라이트의 SH9 는 텍셀 뒤라 일곱의 배수 자리가 아니다). */
-static float3 LightProbe::evaluateSphericalHarmonicsFrom( uint firstElement, float3 normal )
+/** @brief SH9 원소 일곱 @p arrElement 를 노멀 @p normal 로 평가합니다 — 원소가 프로브 버퍼(프로브 볼륨)에서 오든 상수(스카이 라이트)에서 오든 식은 이 하나다. */
+static float3 LightProbe::evaluateElements( float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT], float3 normal )
 {
     const float4 linearInput    = float4( normal, 1.0f );
     const float4 quadraticInput = normal.xyzz * normal.yzzx;
     const float  squareInput    = normal.x * normal.x - normal.y * normal.y;
-    const float3 linearTerm     = float3( dot( LightProbe::readElement( firstElement ), linearInput ), dot( LightProbe::readElement( firstElement + 1u ), linearInput ),
-                                          dot( LightProbe::readElement( firstElement + 2u ), linearInput ) );
-    const float3 quadraticTerm  = float3( dot( LightProbe::readElement( firstElement + 3u ), quadraticInput ), dot( LightProbe::readElement( firstElement + 4u ), quadraticInput ),
-                                          dot( LightProbe::readElement( firstElement + 5u ), quadraticInput ) );
-    return max( linearTerm + quadraticTerm + LightProbe::readElement( firstElement + 6u ).rgb * squareInput, 0.0f );
+    const float3 linearTerm     = float3( dot( arrElement[0], linearInput ), dot( arrElement[1], linearInput ), dot( arrElement[2], linearInput ) );
+    const float3 quadraticTerm  = float3( dot( arrElement[3], quadraticInput ), dot( arrElement[4], quadraticInput ), dot( arrElement[5], quadraticInput ) );
+    return max( linearTerm + quadraticTerm + arrElement[6].rgb * squareInput, 0.0f );
 }
 
 /** @brief 프로브 가시성 모먼트 묶음(@p firstElement 부터, binding_slots.hlsli 8 절)의 텍셀 하나 — (평균 거리, 거리²의 평균)입니다. float4 하나에 텍셀 둘이다. */
@@ -844,10 +847,9 @@ static float3 SkyLight::sampleDiffuse( float3 normal )
     float3 irradiance = float3( 0.0f, 0.0f, 0.0f );
     SW_BRANCH if ( SkyLight::isEnabled() )
     {
-        const uint resolution = (uint)( g_SkyLight.x + 0.5f );
-        const uint levelCount = (uint)( g_SkyLight.y + 0.5f );
-        const uint firstTexel = (uint)( g_SkyLight.z + 0.5f );
-        irradiance            = LightProbe::evaluateSphericalHarmonicsFrom( firstTexel + levelCount * resolution * resolution, normal );
+        float4 arrElement[SW_LIGHT_PROBE_FLOAT4_COUNT] = { g_SkyLightAmbient0, g_SkyLightAmbient1, g_SkyLightAmbient2, g_SkyLightAmbient3,
+                                                           g_SkyLightAmbient4, g_SkyLightAmbient5, g_SkyLightAmbient6 };
+        irradiance                                     = LightProbe::evaluateElements( arrElement, normal );
     }
     return irradiance;
 }

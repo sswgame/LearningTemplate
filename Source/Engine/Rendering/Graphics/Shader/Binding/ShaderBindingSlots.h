@@ -205,8 +205,15 @@ namespace sw
         SkyCloudSun,
         SkyCloudAmbient,
         SkyCloudGround,
-        TemporalSample,  ///< 기록 첨부를 쓰는 패스마다 그 기록의 시간 표본(`FrameRecorder::bindOutputHistory`)
-        SkyLight,        ///< 스카이 라이트의 프로브 버퍼 자리(lighting.hlsli `SkyLight`). 배치는 `LightProbeElementBuilder::getSkyLight`
+        TemporalSample,   ///< 기록 첨부를 쓰는 패스마다 그 기록의 시간 표본(`FrameRecorder::bindOutputHistory`)
+        SkyLight,         ///< 스카이 라이트의 프로브 버퍼 자리(lighting.hlsli `SkyLight`). 배치는 `SkyLightConstants::_location`
+        SkyLightAmbient0, ///< 스카이 라이트의 확산 SH9 원소 일곱(`SkyLightConstants::_arrAmbient`). 낱개 필드인 까닭은 `ShadowCascade0` 과 같다
+        SkyLightAmbient1,
+        SkyLightAmbient2,
+        SkyLightAmbient3,
+        SkyLightAmbient4,
+        SkyLightAmbient5,
+        SkyLightAmbient6,
         FogColorDensity, ///< 높이 · 거리 지수 안개(안개 패스, 배치는 `FogSettings` 머리 주석): 색 · 밀도 / 높이 감쇠 · 기준 높이 · 시작 거리 · 최대 불투명도 / 방향광 산란 / 볼륨 안개
         FogHeightParams,
         FogInscatter,
@@ -309,6 +316,8 @@ namespace sw
     };
     static_assert( EngineConstantInfo::getRunLength( EngineConstant::ShadowCascade0, EngineConstant::ShadowCascade3 ) == SW_SHADOW_CASCADE_MAX,
                    "캐스케이드 상수 열거자 수가 캐스케이드 상한(SW_SHADOW_CASCADE_MAX)과 다르다" );
+    static_assert( EngineConstantInfo::getRunLength( EngineConstant::SkyLightAmbient0, EngineConstant::SkyLightAmbient6 ) == SW_LIGHT_PROBE_FLOAT4_COUNT,
+                   "스카이 라이트 SH9 상수 열거자 수가 프로브 원소 수(SW_LIGHT_PROBE_FLOAT4_COUNT)와 다르다" );
 
     namespace shaderslot
     {
@@ -854,6 +863,13 @@ namespace sw
             {              EngineConstant::SkyCloudGround,            { "g_SkyCloudGround", EngineConstantBuffer::Frame }},
             {              EngineConstant::TemporalSample,             { "g_TemporalSample", EngineConstantBuffer::Pass }},
             {                    EngineConstant::SkyLight,                  { "g_SkyLight", EngineConstantBuffer::Frame }},
+            {            EngineConstant::SkyLightAmbient0,          { "g_SkyLightAmbient0", EngineConstantBuffer::Frame }},
+            {            EngineConstant::SkyLightAmbient1,          { "g_SkyLightAmbient1", EngineConstantBuffer::Frame }},
+            {            EngineConstant::SkyLightAmbient2,          { "g_SkyLightAmbient2", EngineConstantBuffer::Frame }},
+            {            EngineConstant::SkyLightAmbient3,          { "g_SkyLightAmbient3", EngineConstantBuffer::Frame }},
+            {            EngineConstant::SkyLightAmbient4,          { "g_SkyLightAmbient4", EngineConstantBuffer::Frame }},
+            {            EngineConstant::SkyLightAmbient5,          { "g_SkyLightAmbient5", EngineConstantBuffer::Frame }},
+            {            EngineConstant::SkyLightAmbient6,          { "g_SkyLightAmbient6", EngineConstantBuffer::Frame }},
             {             EngineConstant::FogColorDensity,           { "g_FogColorDensity", EngineConstantBuffer::Frame }},
             {             EngineConstant::FogHeightParams,           { "g_FogHeightParams", EngineConstantBuffer::Frame }},
             {                EngineConstant::FogInscatter,              { "g_FogInscatter", EngineConstantBuffer::Frame }},
