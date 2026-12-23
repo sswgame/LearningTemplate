@@ -7,7 +7,7 @@
  * 모프 풀(GPUMeshMorphPool)의 **스킨 구간**을 맡는다. 스킨 데이터는 원본(스킨 데이터 번호가 같은 메시들)마다 한 벌(레스트 구간 · 가중치 구간 · 모프 차이 구간 — 풀의 SpanAllocator 가 따로 내준다)이고,
  * 그리는 메시마다의 인스턴스 표(결과 시작 · 가중치 구간 시작 · 정점 수 · 팔레트 시작 · 모프 가중치 시작 · 타깃 수 · 레스트 구간 시작 · 차이 구간 시작)이 둘을 잇는다.
  * 가중치 안의 차이 시작 번호는 그 원본의 차이 구간 기준 상대 번호다. 스레드 하나 = 스킨 구간의
- * 결과 정점 하나 — 인스턴스를 이분 탐색으로 찾아 원본 레스트 정점에 모프 차이를 가중치만큼 더하고(블렌드 셰이프 — 언리얼 모프 타깃과 같은 순서:
+ * 결과 정점 하나 — 인스턴스를 묶음 → 인스턴스 표로 찾아 원본 레스트 정점에 모프 차이를 가중치만큼 더하고(블렌드 셰이프 — 언리얼 모프 타깃과 같은 순서:
  * 모프 다음 스키닝), 본 넷으로 섞어 결과 버퍼에 쓴다. 정점 셰이더는 모프와 같은 길(MorphPool::loadVertex)로 결과를 읽는다.
  * 섞는 방식은 인스턴스마다 프레임 값 머리가 고른다(SkinningMethod) — 선형(팔레트 행렬 가중 합)과 듀얼 쿼터니언(회전 · 이동을 DQ 로 섞고 스케일은 따로 선형,
  * Kavan 2007 DLB). 본 행의 뜻도 그 방식을 따른다(binding_slots.hlsli 10 절).
@@ -18,8 +18,6 @@
 
 // 결과 · 레스트 · 가중치 · 팔레트 · 인스턴스 표의 원소 배치(SW_MORPH_FLOAT4_PER_VERTEX · SW_SKIN_*)는 binding_slots.hlsli 10 절 — C++ 와 같은 정의다.
 // 팔레트 시작은 인스턴스 표가 더한다.
-// 이분 탐색 걸음 상한 — 인스턴스 2^16 개까지. 고정 횟수라 루프가 셰이더 컴파일러에 펼쳐진다.
-#define SW_SKIN_SEARCH_STEPS 16u
 // 정점 하나에 걸리는 모프 차이 상한 — 데이터가 깨져도 루프가 끝나게.
 #define SW_SKIN_MAX_DELTAS_PER_VERTEX 64u
 
@@ -81,17 +79,16 @@ float3 transformPointDualQuaternion( float4 real, float4 dual, float3 scale, flo
 /** @brief 스킨 구간의 결과 번호가 속한 인스턴스 — 결과 시작이 그 번호 이하인 마지막 줄(줄은 결과 시작 순이다). */
 uint findInstance( uint skinIndex )
 {
-    uint low   = 0u;
-    uint count = g_Skin._skinInstanceCount;
-    SW_UNROLL for ( uint step = 0u; step < SW_SKIN_SEARCH_STEPS; ++step )
+    // 표가 이 정점 묶음의 첫 정점이 속한 줄을 준다. 묶음 안에서 시작하는 줄만큼만 앞으로 간다.
+    const uint  group    = skinIndex / SW_SKIN_VERTICES_PER_GROUP;
+    const uint4 packed   = g_SkinInstances[g_Skin._skinInstanceCount * SW_SKIN_UINT4_PER_INSTANCE + group / 4u];
+    const uint  lane     = group % 4u;
+    uint        instance = lane == 0u ? packed.x : ( lane == 1u ? packed.y : ( lane == 2u ? packed.z : packed.w ) );
+    SW_LOOP while ( instance + 1u < g_Skin._skinInstanceCount && g_SkinInstances[( instance + 1u ) * SW_SKIN_UINT4_PER_INSTANCE].x <= skinIndex )
     {
-        const uint halfCount = count / 2u;
-        const uint middle    = low + halfCount;
-        const bool bRight    = ( halfCount > 0u ) && ( g_SkinInstances[middle * SW_SKIN_UINT4_PER_INSTANCE].x <= skinIndex );
-        low                  = bRight ? middle : low;
-        count                = ( halfCount > 0u ) ? ( bRight ? count - halfCount : halfCount ) : count;
+        ++instance;
     }
-    return low;
+    return instance;
 }
 
 SW_NUMTHREADS( 64, 1, 1 )

@@ -570,6 +570,8 @@ namespace sw
         inline constexpr float32 kSkinMethodDualQuaternion = static_cast<float32>( SW_SKIN_METHOD_DUAL_QUATERNION );
         /// @brief 스킨 인스턴스 표 한 줄의 원소(uint4) 수입니다.
         inline constexpr uint32 kSkinUint4PerInstance = SW_SKIN_UINT4_PER_INSTANCE;
+        /// @brief 스킨 인스턴스 버퍼 뒤의 묶음 → 인스턴스 표에서 낱말 하나가 맡는 결과 정점 수입니다.
+        inline constexpr uint32 kSkinVerticesPerGroup = SW_SKIN_VERTICES_PER_GROUP;
         /// @brief VAT 표에서 메시 하나의 머리 단어(uint32) 수입니다.
         inline constexpr uint32 kVertexAnimationHeaderWords = SW_VERTEX_ANIMATION_HEADER_WORDS;
         /// @brief VAT 표에서 정점 하나의 한 프레임이 차지하는 단어(uint32) 수입니다(8 B).

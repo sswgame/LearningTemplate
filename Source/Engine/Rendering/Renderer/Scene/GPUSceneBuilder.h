@@ -108,7 +108,7 @@ namespace sw
         [[nodiscard]] static uint32 makeInstanceFlags( const PrimitiveRenderFlags& renderFlags );
         /**
          * @brief 불투명 배치마다 그 인스턴스의 강조 방식 비트를 셉니다(`GPUMeshBatch::_highlightStyleMask`). LOD 단계 배치는 머리의 값을 받는다(컬링이 그 단계로 그룹의 인스턴스를 그린다).
-         * @param listOrderSlot 그리는 차례 → 인스턴스 칸(`_listInstanceSourceIndex`)입니다.
+         * @param listOrderSlot 그리는 차례 → 인스턴스 칸(`_instanceOrder`)입니다.
          * @param outListMask   배치마다의 비트입니다(길이 = 배치 수).
          * @return 모든 배치 비트의 합(`GPUSceneSnapshot::_highlightStyleMask`)입니다.
          */
@@ -955,8 +955,7 @@ namespace sw
         vector<SortKey> _listScratchFreshBatchKey;
         /** @brief 구성원 고치기의 이번 변경(빠지는 칸 · 들어가는 칸)입니다. */
         GPUBatchMembershipPatch _membershipPatch;
-        /** @brief 구성원 고치기의 작업 배열입니다(새 차례 · 배치마다 새 수 · 바뀐 칸). */
-        vector<uint32> _listScratchPatchOrder;
+        /** @brief 구성원 고치기의 작업 배열입니다(배치마다 새 수 · 바뀐 칸). */
         vector<uint32> _listScratchBatchCount;
         vector<uint32> _listScratchDirtySlot;
         vector<uint8>  _listScratchElementStale; ///< 배치마다 원소 구성이 바뀔 수 있으면 SW_TRUE(원소 표를 다시 쓸 배치)
@@ -1036,7 +1035,7 @@ namespace sw
          *          값만 제자리에서 갱신하면 된다. 언리얼 GPUScene 이 프리미티브가 움직였을 때
          *          자료구조를 다시 만들지 않고 그 원소만 갱신하는 것과 같은 방식이다.
          */
-        vector<uint32> _listInstanceSourceIndex;
+        GPUInstanceOrder _instanceOrder;
         /// @brief 마지막 방출이 쓴 투명 정렬 순서입니다. 이 순서가 바뀌면 투명 꼬리를 다시 방출합니다(`rebuildTransparentTail`).
         vector<uint32>    _listBuiltTransparentIndex;
         BatchElementTable _batchElementTable;
@@ -1058,8 +1057,6 @@ namespace sw
         uint8 _bGPULODActive{ SW_FALSE };
         /// @brief 꼬리를 재방출하는 중이면 true 입니다. `emitBatch` 가 원소를 테이블에서 다시 조회하지 않고 `_listCandidateMaterialElement` 를 읽습니다.
         uint8 _bReuseMaterialElement{ SW_FALSE };
-        /// @brief 그리는 차례(`_listInstanceSourceIndex`)가 마지막 발행 뒤 바뀌었으면 1 입니다. 발행이 차례 → 칸 목록(`GPUSceneSnapshot::_pListInstanceSlot`)을 새로 싣는다.
-        uint8 _bInstanceOrderChanged{ SW_TRUE };
         /// @brief 이번 부분 수집의 배치 변화가 불투명 구성원 드나듦뿐이면 1 입니다(투명이 드나들거나 컬 반전이 바뀌면 0). `patchBatchMembership` 을 해 볼지 가른다.
         uint8 _bMembershipOnly{ SW_FALSE };
         /// @brief 분할 테이블(`_listScratchOpaqueEntry` · `_listScratchOpaqueIndex`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.

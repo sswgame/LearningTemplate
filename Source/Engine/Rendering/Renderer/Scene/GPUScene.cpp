@@ -370,20 +370,34 @@ namespace sw
         }
         if ( _instanceOrder._generation == generationBefore && _bInstanceOrderUploadPending == SW_FALSE )
             return;
-        // 같은 버퍼에 지난 목록이 올라가 있으면 바뀐 구간만 올린다 — 배치에 인스턴스 몇이 드나든 빌드는 그 배치 뒤의 차례만 밀린다.
-        const vector<uint32>* pUploaded          = _pUploadedInstanceOrder.get();
-        RHISubmitResult       result             = RHISubmitResult::Accepted;
-        const bool            bOtherListUploaded = pUploaded != nullptr && pUploaded != pListOrder;
-        if ( _instanceOrder._generation == generationBefore && bOtherListUploaded )
+        // 같은 버퍼에 바뀐 구간의 기준 목록(빌더가 앞에 발행한 것)이 올라가 있으면 그 구간만 올린다 — 목록을 견주지 않는다. 아니면(받지 못한 스냅샷 · 새 버퍼 ·
+        // 항등 목록 · 지난 업로드 실패) 통째로 올린다.
+        const uint32 orderBytes      = orderCount * static_cast<uint32>( sizeof( uint32 ) );
+        const bool   bBaseIsUploaded = _instanceOrder._generation == generationBefore && _pUploadedInstanceOrder != nullptr &&
+                                     _pUploadedInstanceOrder == _snapshot._pListInstanceSlotBase;
+        RHISubmitResult result = RHISubmitResult::Accepted;
+        if ( bBaseIsUploaded )
         {
-            constexpr uint32 kOrderMergeGap = 64u; // 원소 64 개(256 바이트) 이하 사이는 붙인다 — 조각마다 복사 명령이 하나 더 나간다
-            uint32           uploadedBytes  = 0;
-            result                          = _instanceOrder.uploadChangedRegions( phase, pUploaded->data(), static_cast<uint32>( pUploaded->size() ), pListOrder->data(), orderCount, kOrderMergeGap, nullptr,
-                                                                                   _listScratchCopyRegion, uploadedBytes );
+            constexpr uint32 kOrderMergeGapBytes = 64u * sizeof( uint32 ); // 원소 64 개 이하 사이는 붙인다 — 조각마다 복사 명령이 하나 더 나간다
+            {
+                SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder.regions" );
+                _listScratchCopyRegion.clear();
+                for ( const GPUInstanceDirtyRange& range : _snapshot._listDirtyOrderRange )
+                {
+                    const uint32 offset = range._start * static_cast<uint32>( sizeof( uint32 ) );
+                    RHIBufferCopyRegion::append( _listScratchCopyRegion, RHIBufferCopyRegion{ offset, offset, range._count * static_cast<uint32>( sizeof( uint32 ) ) },
+                                                 kOrderMergeGapBytes );
+                }
+            }
+            SW_PROFILE_COUNT( "RT.GPUScene.instanceOrder.uploadedBytes", RHIBufferCopyRegion::sumBytes( _listScratchCopyRegion ) );
+            SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder.upload" );
+            result = _instanceOrder.uploadRegions( phase, pListOrder->data(), orderBytes, _listScratchCopyRegion );
         }
         else
         {
-            result = _instanceOrder.upload( phase, pListOrder->data(), orderCount * static_cast<uint32>( sizeof( uint32 ) ) );
+            SW_PROFILE_COUNT( "RT.GPUScene.instanceOrder.uploadedBytes", orderBytes );
+            SW_PROFILE_SCOPE( "RT.GPUScene.instanceOrder.upload" );
+            result = _instanceOrder.upload( phase, pListOrder->data(), orderBytes );
         }
         // 못 올렸으면 올린 목록을 잊는다. 다음 프레임이 통째로 다시 낸다.
         if ( result != RHISubmitResult::Accepted )
@@ -391,7 +405,7 @@ namespace sw
             _pUploadedInstanceOrder.reset();
             return;
         }
-        // 항등 목록(스크래치)은 공유 목록이 아니라 기억하지 않는다 — 다음 비교는 통째로 올린다.
+        // 항등 목록(스크래치)은 공유 목록이 아니라 기억하지 않는다 — 다음에는 통째로 올린다.
         _pUploadedInstanceOrder      = _snapshot._pListInstanceSlot;
         _bInstanceOrderUploadPending = SW_FALSE;
     }
