@@ -407,6 +407,11 @@
     <Modifier attribute="AttackPower" op="Add" magnitude="2"/>
   </AbilityEffect>
 
+  <!-- 협동 스킬: 성소에서 둘이 함께 끝내면 참여한 둘에게 걸린다. -->
+  <AbilityEffect id="GE_CoopRally" durationPolicy="HasDuration" duration="8" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <Modifier attribute="AttackPower" op="Add" magnitude="3"/>
+  </AbilityEffect>
+
   <AbilitySet id="ArenaPet">
     <AttributeSet class="Combat">
       <Attribute name="Health" base="30"/>

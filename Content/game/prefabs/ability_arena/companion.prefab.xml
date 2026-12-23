@@ -8,6 +8,7 @@
 			<PawnComponent _localID="5201000000000000003" _componentName="PawnComponent" _bActive="true" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _autoPossess="None">
 				<_listButton>
 					<item>Arena.Melee</item>
+					<item>Arena.Assist</item>
 				</_listButton>
 				<_listAnalog />
 			</PawnComponent>

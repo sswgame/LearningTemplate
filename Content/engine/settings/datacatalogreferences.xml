@@ -227,6 +227,7 @@
 	<Field owner="RemoveStacksOnJumpComponent" field="_effect" tag="AbilityEffectDef"/>
 	<Field owner="MinigameRewardEffect" field="_effect" tag="AbilityEffectDef"/>
 	<Field owner="PartyMemberDef" field="_buffEffect" tag="AbilityEffectDef"/>
+	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
 	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
 	<CatalogKey tag="VoxelBlockDef" catalog="VoxelBlockCatalog" entry="Block"/>

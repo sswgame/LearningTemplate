@@ -1,6 +1,6 @@
 /**
  * @file CompanionAIControllerComponent.h
- * @brief 편성(`PartyComponent`)의 동료 · 펫 몸을 조종하는 AI 조종자입니다. 따라가기는 `FollowOwnerAIControllerComponent`, 그 위에 명령 · 줍기 · 주인 효과를 얹습니다.
+ * @brief 편성(`PartyComponent`)의 동료 · 펫 몸을 조종하는 AI 조종자입니다. 따라가기는 `FollowOwnerAIControllerComponent`, 그 위에 명령 · 줍기 · 주인 효과 · 함께 하기의 빈 자리를 얹습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -35,6 +35,8 @@ namespace sw
         static constexpr BlackboardKey<bool>    kOrderAttackKey{ "OrderAttack" };
         static constexpr BlackboardKey<float3>  kPickupPositionKey{ "PickupPosition" };
         static constexpr BlackboardKey<float32> kPickupDistanceKey{ "PickupDistance" };
+        static constexpr BlackboardKey<float3>  kCoopPositionKey{ "CoopPosition" };
+        static constexpr BlackboardKey<float32> kCoopDistanceKey{ "CoopDistance" };
 
         explicit CompanionAIControllerComponent( GameObject& owner );
         ~CompanionAIControllerComponent() override = default;
@@ -46,6 +48,8 @@ namespace sw
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
 
     private:
+        /** @brief 누가 시작한 함께 하기(`CoopActionComponent`)의 빈 자리를 맡으면 그 위치를 칸에 적습니다. */
+        void writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn );
         /** @brief 주인 @p owner 에게 일원의 효과가 없으면 겁니다. */
         static void keepBuff( const PartyMemberDef& def, GameObject& owner );
         /** @brief 주인 곁(`_fetchRadius`)의 가장 가까운 줍는 것을 칸에 적고, 닿았으면 편성 오브젝트의 가방에 넣습니다. */

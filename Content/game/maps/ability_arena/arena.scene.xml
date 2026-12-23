@@ -6447,5 +6447,18 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="338" name="ArenaShrine">
+			<GameObject _schemaVersion="0" _name="ArenaShrine" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="5207000000000000001" _componentName="SceneComponent" _bActive="true" _localPosition="0,0,0" />
+					<CoopActionComponent _localID="5207000000000000002" _componentName="CoopActionComponent" _bActive="true" _button="Arena.Assist" _rewardEffect="GE_CoopRally">
+						<_listRole>
+							<item>0,0,0</item>
+							<item>3,0,0</item>
+						</_listRole>
+					</CoopActionComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

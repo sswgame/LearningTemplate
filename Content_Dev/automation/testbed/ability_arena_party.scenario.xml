@@ -34,6 +34,16 @@
 	<DevCommand line="party.cycle ArenaPlayerState"/>
 	<WaitUntil watch="AI.State" target="ArenaCompanionAI" equals="Wait" timeoutFrames="600"/>
 
+	<!-- 함께 하기: 성소의 한 자리에서 누른다. 대기 명령이면 동료가 돕지 않고, 따라와로 바꾸면 빈 자리를 맡아 끝낸다 -->
+	<ActionPress name="Arena.Assist"/>
+	<WaitUntil watch="Coop.FilledRoles" target="ArenaShrine" equals="1" timeoutFrames="120"/>
+	<Expect watch="Coop.Completed" target="ArenaShrine" equals="false"/>
+	<DevCommand line="party.cycle ArenaPlayerState"/>
+	<WaitUntil watch="Coop.Completed" target="ArenaShrine" equals="true" timeoutFrames="1200"/>
+	<Expect watch="Ability.StackCount" target="ArenaPlayer" key="GE_CoopRally" equals="1"/>
+	<Expect watch="Ability.StackCount" target="ArenaCompanion" key="GE_CoopRally" equals="1"/>
+	<ActionRelease name="Arena.Assist"/>
+
 	<!-- 편성에서 빼면 몸이 사라지고, 다시 넣으면 나온다 -->
 	<DevCommand line="party.deactivate ArenaPlayerState squire"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="false" timeoutFrames="600"/>

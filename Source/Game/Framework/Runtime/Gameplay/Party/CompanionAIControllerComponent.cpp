@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopActionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
 namespace sw
@@ -20,7 +21,7 @@ namespace sw
     CompanionAIControllerComponent::CompanionAIControllerComponent( GameObject& owner )
         : FollowOwnerAIControllerComponent{ owner }
     {
-        getBlackboard().declare( kOrderWaitKey, kOrderAttackKey, kPickupPositionKey, kPickupDistanceKey );
+        getBlackboard().declare( kOrderWaitKey, kOrderAttackKey, kPickupPositionKey, kPickupDistanceKey, kCoopPositionKey, kCoopDistanceKey );
     }
 
     void CompanionAIControllerComponent::bind( const GameObjectHandle& party, const hashed_string& memberID )
@@ -38,6 +39,8 @@ namespace sw
         blackboard.clearValue( kOrderAttackKey );
         blackboard.clearValue( kPickupPositionKey );
         blackboard.clearValue( kPickupDistanceKey );
+        blackboard.clearValue( kCoopPositionKey );
+        blackboard.clearValue( kCoopDistanceKey );
 
         GameObjectManager* const pManager     = findMutableManager();
         const GameObject*        pPartyObject = pManager != nullptr && _party.isValid() ? pManager->resolveGameObject( _party ) : nullptr;
@@ -50,6 +53,8 @@ namespace sw
             blackboard.set( kOrderWaitKey, true );
         else if ( pMember->_order == PartyOrder::Attack )
             blackboard.set( kOrderAttackKey, true );
+        if ( pDef->_kind == PartyMemberKind::Companion && pMember->_order != PartyOrder::Wait )
+            writeCoopSense( *pManager, pawn );
 
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
         if ( pOwner == nullptr )
@@ -60,6 +65,22 @@ namespace sw
         const bool            bHasRoots  = pPawnRoot != nullptr && pOwnerRoot != nullptr;
         if ( pDef->_kind == PartyMemberKind::Pet && bHasRoots )
             collectPickup( *pManager, *pPartyObject, pPawnRoot->getWorldPosition(), pOwnerRoot->getWorldPosition() );
+    }
+
+    void CompanionAIControllerComponent::writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn )
+    {
+        const SceneComponent* pRoot = pawn.findOwnerScene();
+        if ( pRoot == nullptr )
+            return;
+        for ( CoopActionComponent* pAction : manager.getComponentRegistry().getAll<CoopActionComponent>() )
+        {
+            const optional<float3> spot = pAction->claimRole( pawn.getOwner().getHandle() );
+            if ( spot.has_value() == false )
+                continue;
+            getBlackboard().set( kCoopPositionKey, *spot );
+            getBlackboard().set( kCoopDistanceKey, float3::getDistance( pRoot->getWorldPosition(), *spot ) );
+            return;
+        }
     }
 
     void CompanionAIControllerComponent::keepBuff( const PartyMemberDef& def, GameObject& owner )
