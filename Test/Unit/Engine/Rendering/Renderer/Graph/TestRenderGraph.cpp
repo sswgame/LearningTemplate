@@ -605,6 +605,15 @@ SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
     SW_EXPECT_EQUAL( 3, callCount.load() );
     SW_EXPECT_EQUAL( uint32( 1 ), static_cast<test::FakeRHICommandList*>( pAsync.get() )->_beginCount );
     SW_EXPECT_EQUAL( uint32( 1 ), static_cast<test::FakeRHICommandList*>( pAsync.get() )->_endCount );
+    int32 submitCount = 0;
+    int32 joinCount   = 0;
+    for ( const auto& queueEvent : device._listQueueEvent )
+    {
+        submitCount += queueEvent._kind == 'F' ? 1 : 0;
+        joinCount += queueEvent._kind == 'J' ? 1 : 0;
+    }
+    SW_EXPECT_EQUAL( 1, submitCount );
+    SW_EXPECT_EQUAL( 1, joinCount );
 }
 
 namespace

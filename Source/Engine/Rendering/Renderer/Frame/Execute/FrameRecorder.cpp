@@ -2240,15 +2240,20 @@ namespace sw
         // PSO 로 바꿔 그릴 때다(씬 배치 사이의 입자 · 지연 타일 종류 · 겹침 그리기). 그 칸을 패스마다 하나로 줄이려면 동적 오프셋이 필요하다.
         // 버전이 바뀌어도 바이트가 같으면 같은 슬롯이다. 바이트는 셰이더가 읽는 칸만 센다 — 루트에서 원본을 읽는 PSO 는 PassCB 의 원본 칸을 뺀다.
         // PSO 가 바뀌어 PassCB 배치가 달라지면 같은 값에서 다른 바이트가 나와 해시가 다르다(RHI.ConstantBufferRewrittenInFrame).
-        const ShaderEngineCbPlan& passPlan        = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
-        const uint64              cbLayoutHash    = passPlan._layoutHash;
-        const uint32              valuesVersion   = context._passValues.getVersion();
-        const uint32              registryVersion = context._resourceRegistry.getVersion();
-        const bool                bVersionsSame   = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
-        const uint64              cbBytesHash     = bVersionsSame ? context._lastCbBytesHash
-                                                                  : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
-                                                                                                  context._bLastLayoutReadsRootSource != SW_FALSE ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{} );
-        const bool bBytesSame = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
+        const ShaderEngineCbPlan&     passPlan        = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
+        const uint64                  cbLayoutHash    = passPlan._layoutHash;
+        const uint32                  valuesVersion   = context._passValues.getVersion();
+        const uint32                  registryVersion = context._resourceRegistry.getVersion();
+        const bool                    bVersionsSame   = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
+        const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
+        const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
+        EngineConstantRing::SlotBytes passBytes; // 해시하며 채운 바이트를 그대로 올린다
+        const uint64                  cbBytesHash = bVersionsSame
+                                                      ? context._lastCbBytesHash
+                                                      : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
+                                                                                      context._bLastLayoutReadsRootSource != SW_FALSE ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{},
+                                                                                                       pIndexCheck, passBytes );
+        const bool                    bBytesSame  = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
         // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
         // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(FramePassContext::_lastBindPSO), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
         // 올려야 하면 늘 새 슬롯을 받는다 — 슬롯은 받은 문맥이 한 번만 쓴다. 문맥은 값으로 복사되므로(프레임 시드 · 패스 진입) "아직 그리지 않은 슬롯" 을 문맥으로 가를 수 없고,
@@ -2278,10 +2283,8 @@ namespace sw
                 return false;
         }
 
-        const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
-        const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
         ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, context._passValues, engineBuffers, materialCb,
-                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, bCbUpToDate, bBindUpToDate, pIndexCheck );
+                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, bCbUpToDate, bBindUpToDate, pIndexCheck, &passBytes );
 
         context._lastBindPSO           = pso;
         context._lastCbIndex           = context._passCbIndex;
