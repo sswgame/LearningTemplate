@@ -149,6 +149,88 @@ namespace sw
                 return DevCommandReply::okFormat( "%# dyed", listArgument[2] );
             }
 
+            /** @brief @p command 를 넣고 `Ok` 가 아니면 명령 종류와 결과 이름으로 실패를 답합니다. */
+            static DevCommandResult runAndReply( const string& objectName, const InventoryCommand& command )
+            {
+                const EquipmentResult result = applyToEquipment( objectName, command );
+                if ( result.has_value() == false )
+                    return unexpected( result.error() );
+                if ( *result != InventoryCommandResult::Ok )
+                    return DevCommandFailure::makeFormat( "%# refused (%#)", getEnumName( command._kind ), getEnumName( *result ) );
+                return DevCommandReply::okFormat( "%# done", getEnumName( command._kind ) );
+            }
+
+            /** @brief 대상 인자입니다 — 수면 가방 칸(`_toSlot`), 아니면 장비 칸 이름(`_equipSlot`). */
+            static void setTarget( InventoryCommand& command, const string& target )
+            {
+                int32 bagSlot = 0;
+                if ( StringUtil::parseInt( target, bagSlot ) )
+                    command._toSlot = bagSlot;
+                else
+                    command._equipSlot = hashed_string( target );
+            }
+
+            /** @brief `equipment.unequip <object> <slot>` */
+            static DevCommandResult runUnequip( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind      = InventoryCommandKind::Unequip;
+                command._equipSlot = hashed_string( listArgument[1] );
+                return runAndReply( listArgument[0], command );
+            }
+
+            /** @brief `equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>` */
+            static DevCommandResult runSocket( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind = InventoryCommandKind::Socket;
+                setTarget( command, listArgument[1] );
+                if ( StringUtil::parseInt( listArgument[2], command._fromSlot ) == false || StringUtil::parseInt( listArgument[3], command._count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                return runAndReply( listArgument[0], command );
+            }
+
+            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` */
+            static DevCommandResult runUnsocket( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind = InventoryCommandKind::Unsocket;
+                setTarget( command, listArgument[1] );
+                if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                return runAndReply( listArgument[0], command );
+            }
+
+            /** @brief `equipment.enhance <object> <slot|bagSlot>` — 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
+            static DevCommandResult runEnhance( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind = InventoryCommandKind::Enhance;
+                setTarget( command, listArgument[1] );
+                return runAndReply( listArgument[0], command );
+            }
+
+            /** @brief `equipment.disassemble <object> <bagSlot>` */
+            static DevCommandResult runDisassemble( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind = InventoryCommandKind::Disassemble;
+                if ( StringUtil::parseInt( listArgument[1], command._fromSlot ) == false )
+                    return DevCommandFailure::invalidArguments();
+                return runAndReply( listArgument[0], command );
+            }
+
+            /** @brief `equipment.drop <object> <bagSlot>` — 가방 칸의 아이템 하나를 월드에 버린다(귀속 아이템은 거절). */
+            static DevCommandResult runDrop( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind  = InventoryCommandKind::Drop;
+                command._count = 1;
+                if ( StringUtil::parseInt( listArgument[1], command._fromSlot ) == false )
+                    return DevCommandFailure::invalidArguments();
+                return runAndReply( listArgument[0], command );
+            }
+
             /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 길, `applyCommand`). */
             static DevCommandResult runSort( const vector<string>& listArgument )
             {
@@ -170,4 +252,14 @@ namespace sw
     SW_DEV_COMMAND( EquipmentDye, "equipment.dye", "equipment.dye <object> <slot> <parameter> <number|option> | equipment.dye <object> <slot> <parameter> <r> <g> <b> [a]",
                     "Change one customization value (dye) of the item instance worn in a slot", &CharacterEquipmentComponentDevCommandsInternal::runDye );
     SW_DEV_COMMAND( EquipmentSort, "equipment.sort", "equipment.sort <object>", "Sort a character's equipment bag (stacks merge)", &CharacterEquipmentComponentDevCommandsInternal::runSort );
+    SW_DEV_COMMAND( EquipmentUnequip, "equipment.unequip", "equipment.unequip <object> <slot>", "Take off what a slot wears into the bag", &CharacterEquipmentComponentDevCommandsInternal::runUnequip );
+    SW_DEV_COMMAND( EquipmentSocket, "equipment.socket", "equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>", "Put an ability item from the bag into a socket of the target equipment",
+                    &CharacterEquipmentComponentDevCommandsInternal::runSocket );
+    SW_DEV_COMMAND( EquipmentUnsocket, "equipment.unsocket", "equipment.unsocket <object> <slot|bagSlot> <socket>", "Take the ability item out of a socket into the bag",
+                    &CharacterEquipmentComponentDevCommandsInternal::runUnsocket );
+    SW_DEV_COMMAND( EquipmentEnhance, "equipment.enhance", "equipment.enhance <object> <slot|bagSlot>", "Try one enhancement step on the target equipment (materials, gold, roll)",
+                    &CharacterEquipmentComponentDevCommandsInternal::runEnhance );
+    SW_DEV_COMMAND( EquipmentDisassemble, "equipment.disassemble", "equipment.disassemble <object> <bagSlot>", "Turn the equipment of a bag slot into its salvage materials",
+                    &CharacterEquipmentComponentDevCommandsInternal::runDisassemble );
+    SW_DEV_COMMAND( EquipmentDrop, "equipment.drop", "equipment.drop <object> <bagSlot>", "Drop one item of a bag slot into the world (refused for bound items)", &CharacterEquipmentComponentDevCommandsInternal::runDrop );
 } // namespace sw

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ScopedRollback.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
@@ -60,6 +61,20 @@ namespace sw
                 return false;
         }
         return true;
+    }
+
+    bool Equipment::isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex ) const
+    {
+        if ( _pSetLookup == nullptr )
+            return false;
+        for ( size_t index = 0; index < listSlot.size(); ++index )
+        {
+            const InventorySlot& other      = listSlot[index]._item;
+            const bool           bOtherWorn = static_cast<int32>( index ) != selfSlotIndex && other.isEmpty() == false;
+            if ( bOtherWorn && _pSetLookup->isExclusive( itemID, other._itemID ) )
+                return true;
+        }
+        return false;
     }
 
     EquipResult Equipment::settleConditions( vector<EquipmentSlot>& inoutListSlot, bool bAllowRefuse, vector<InventorySlot>& outListRemoved ) const
@@ -128,6 +143,8 @@ namespace sw
         target._item        = item;
         target._item._count = 1;
         target._bSuppressed = SW_FALSE;
+        if ( isExcludedByWorn( item._itemID, outListSlot, slotIndex ) )
+            return EquipResult::Excluded;
         if ( isEveryConditionMet( *pDef, outListSlot, slotIndex ) == false )
             return EquipResult::ConditionNotMet;
         return settleConditions( outListSlot, true, outListRemoved );
@@ -282,7 +299,9 @@ namespace sw
             const ItemDef*        pDef         = _pCatalog->find( worn._item._itemID );
             EquipmentSlot*        pTarget      = foundSlot.has_value() ? &listRestored[static_cast<size_t>( *foundSlot )] : nullptr;
             const bool            bSlotAccepts = pTarget != nullptr && pDef != nullptr && pDef->_equipSlot == pTarget->_accept;
-            if ( bSlotAccepts == false || pTarget->_item.isEmpty() == false )
+            const bool            bExcluded    = bSlotAccepts && isExcludedByWorn( worn._item._itemID, listRestored, *foundSlot );
+            const bool            bFits        = bSlotAccepts && bExcluded == false;
+            if ( bFits == false || pTarget->_item.isEmpty() == false )
             {
                 listRemoved.push_back( worn._item );
             }
@@ -313,6 +332,55 @@ namespace sw
         return true;
     }
 
+    bool Equipment::destroyEquipped( const hashed_string& slot, Inventory& inventory )
+    {
+        const optional<int32> foundSlot = findSlotIndex( slot );
+        if ( foundSlot.has_value() == false || _listSlot[static_cast<size_t>( *foundSlot )]._item.isEmpty() )
+            return false;
+        vector<EquipmentSlot> listTrial = _listSlot;
+        EquipmentSlot&        target    = listTrial[static_cast<size_t>( *foundSlot )];
+        target._item                    = InventorySlot{};
+        target._bSuppressed             = SW_FALSE;
+        vector<InventorySlot> listRemoved;
+        (void)settleConditions( listTrial, false, listRemoved ); // 파괴는 거부할 수 없다
+        for ( const InventorySlot& removed : listRemoved )
+        {
+            inventory.addStackOrOverflow( removed );
+        }
+        commitSlots( std::move( listTrial ) );
+        return true;
+    }
+
+    void Equipment::collectWornEffects( vector<EquipmentWornEffect>& outListEffect ) const
+    {
+        outListEffect.clear();
+        const auto appendEffects = [&outListEffect]( const ItemDef& def, const hashed_string& source )
+        {
+            for ( const CatalogKey<AbilityEffectDef>& effect : def._listWornEffect )
+            {
+                outListEffect.push_back( EquipmentWornEffect{ effect.key(), source } );
+            }
+        };
+        for ( const EquipmentSlot& equipSlot : _listSlot )
+        {
+            const ItemDef* pDef = findStatDef( equipSlot );
+            if ( pDef == nullptr )
+                continue;
+            appendEffects( *pDef, equipSlot._name );
+            for ( size_t socket = 0; socket < equipSlot._item._listSocketed.size(); ++socket )
+            {
+                const ItemDef* pSocketed = _pCatalog->find( equipSlot._item._listSocketed[socket] );
+                if ( pSocketed == nullptr )
+                    continue;
+                StringBuilder<constant::buffer::kMax128> source;
+                source.appendFormat( "%#/%#", equipSlot._name.c_str(), static_cast<uint32>( socket ) );
+                appendEffects( *pSocketed, hashed_string( source.c_str() ) );
+            }
+        }
+        if ( _pSetLookup != nullptr )
+            _pSetLookup->collectBonusEffects( _listSlot, _pCharacter != nullptr ? _pCharacter->_bodyType : hashed_string{}, outListEffect );
+    }
+
     const InventorySlot* Equipment::findEquipped( const hashed_string& slot ) const
     {
         const optional<int32> slotIndex = findSlotIndex( slot );
@@ -334,8 +402,12 @@ namespace sw
         for ( const EquipmentSlot& equipSlot : _listSlot )
         {
             const ItemDef* pDef = findStatDef( equipSlot );
-            if ( pDef != nullptr )
-                outStats.merge( pDef->_stats );
+            if ( pDef == nullptr )
+                continue;
+            outStats.merge( pDef->_stats );
+            const EnhanceLevelDef* pLevel = _pCatalog->findEnhanceLevel( *pDef, equipSlot._item._enhanceLevel );
+            if ( pLevel != nullptr )
+                outStats.merge( pLevel->_stats );
         }
     }
 
@@ -345,8 +417,12 @@ namespace sw
         for ( const EquipmentSlot& equipSlot : _listSlot )
         {
             const ItemDef* pDef = findStatDef( equipSlot );
-            if ( pDef != nullptr )
-                total += pDef->_stats.getValue( name );
+            if ( pDef == nullptr )
+                continue;
+            total += pDef->_stats.getValue( name );
+            const EnhanceLevelDef* pLevel = _pCatalog->findEnhanceLevel( *pDef, equipSlot._item._enhanceLevel );
+            if ( pLevel != nullptr )
+                total += pLevel->_stats.getValue( name );
         }
         return total;
     }

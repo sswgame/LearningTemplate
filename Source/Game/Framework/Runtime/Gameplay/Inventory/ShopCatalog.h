@@ -225,7 +225,7 @@ namespace sw
     class SW_GAME_API ShopManager
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "SHOP" };
+        static constexpr FormatDesc kStateFormat{ "SHOP", 1 }; ///< 1: 되사기 조각에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
 
         /**
          * @brief 가게 · 아이템 카탈로그를 빌려 모든 가게를 처음 재고로 엽니다. 가게가 없는 판은 줄 없는 가게 카탈로그를 준다.

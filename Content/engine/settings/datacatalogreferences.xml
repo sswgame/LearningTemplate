@@ -25,6 +25,9 @@
 		<Reference owner="AbilitySet/Ability" attribute="id" target="Ability"/>
 		<Reference owner="AbilitySet/Effect" attribute="id" target="AbilityEffect"/>
 	</Catalog>
+	<Catalog root="ItemCatalog">
+		<Reference owner="Item" attribute="enhance" target="EnhanceTable"/>
+	</Catalog>
 	<Catalog root="QuestCatalog">
 		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
 		<Reference owner="Quest/Stage/Branch" attribute="next" target="Stage" inEntry="true"/>
@@ -293,6 +296,10 @@
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
 	<Element type="ItemDef" catalog="ItemCatalog" path="Item"/>
 	<Field owner="ItemDef" field="_useEffect" tag="AbilityEffectDef"/>
+	<Field owner="ItemDef" field="wornEffects" tag="AbilityEffectDef"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="Item/Salvage"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Material"/>
+	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Salvage"/>
 	<CatalogKey tag="ProjectileDef" catalog="ProjectileCatalog" entry="Projectile"/>
 	<CatalogKey tag="MonsterDef" catalog="MonsterCatalog" entry="Monster"/>
 	<CatalogKey tag="MoveFrameData" catalog="MoveCatalog" entry="Move"/>

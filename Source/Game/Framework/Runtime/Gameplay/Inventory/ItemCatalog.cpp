@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
 namespace sw
 {
@@ -103,13 +104,67 @@ namespace sw
                 "MetroidvaniaTrinket",  // Game_Metroidvania
             };
 
+            /** @brief 강화 한 단계(`<Level>`)를 읽습니다. 모르는 자식 원소는 오류입니다. */
+            [[nodiscard]] static bool readEnhanceLevel( const XMLNode& node, EnhanceLevelDef& outLevel, ValidationContext& context )
+            {
+                auto [level, bValid]                     = XMLFields::readProperties<EnhanceLevelDef>( node, context );
+                static constexpr const utf8* kArrChild[] = { "Stats", "Material", "Salvage" };
+                for ( const XMLNode child : node.children() )
+                {
+                    if ( child.isElement() && XMLNode::isKnownName( child.getName(), kArrChild ) == false )
+                    {
+                        context.addError( "ItemCatalog.UnknownEnhanceElement", "<Level> has an unknown element <%#>", child.getName() );
+                        bValid = false;
+                    }
+                }
+                const XMLNode statNode = node.findChild( "Stats" );
+                if ( statNode )
+                    bValid = level._stats.readAttributes( statNode, context ) && bValid;
+                bValid   = level._materials.readLines( node, "Material", context ) && bValid;
+                bValid   = level._salvage.readLines( node, "Salvage", context ) && bValid;
+                outLevel = std::move( level );
+                return bValid;
+            }
+
+            /** @brief 칸 · 강화 · 착용 효과 칸이 장비가 아닌 아이템에 적혔는지 봅니다. */
+            [[nodiscard]] static bool validateEquipmentParams( const ItemDef& def, ValidationContext& context )
+            {
+                const utf8* const pID                 = def._id.c_str();
+                bool              bValid              = true;
+                const bool        bHasSocketOrEnhance = def._listSocket.empty() == false || def._enhanceTableID.empty() == false;
+                const bool        bCannotCarryState   = def.isEquipment() == false || def._maxStack > 1;
+                if ( bHasSocketOrEnhance && bCannotCarryState )
+                {
+                    context.addError( "ItemCatalog.SocketNeedsEquipment", "item '%#' has sockets or enhance - only equipment with maxStack 1 can carry them", pID );
+                    bValid = false;
+                }
+                if ( def._listSocket.size() > InventorySlot::kMaxSockets )
+                {
+                    context.addError( "ItemCatalog.TooManySockets", "item '%#' has %# sockets - the limit is %#", pID, static_cast<uint32>( def._listSocket.size() ), InventorySlot::kMaxSockets );
+                    bValid = false;
+                }
+                if ( def._socketKind.empty() == false && def._maxDurability > 0.0f )
+                {
+                    // 끼운 것은 id 만 남아 내구도를 잃는다
+                    context.addError( "ItemCatalog.SocketableDurability", "item '%#' has socketKind and durability - a socketed item keeps no durability", pID );
+                    bValid = false;
+                }
+                const bool bNeverWorn = def.isEquipment() == false && def._socketKind.empty();
+                if ( def._listWornEffect.empty() == false && bNeverWorn )
+                {
+                    context.addError( "ItemCatalog.WornEffectsNeedEquipment", "item '%#' has wornEffects but is neither equipment nor socketable", pID );
+                    bValid = false;
+                }
+                return bValid;
+            }
+
             /**
-             * @brief `Stats` · `Requires` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
+             * @brief `Stats` · `Requires` · `Salvage` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
              * @details 선언 표에 없는 원소, 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
              */
             [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
             {
-                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires" };
+                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires", "Salvage" };
                 bool                         bValid             = true;
                 for ( const XMLNode child : node.children() )
                 {
@@ -177,6 +232,27 @@ namespace sw
         { return ownTag.isSubtagOf( parentTag ); } );
     }
 
+    bool ItemDef::canSocket( int32 socket, const ItemDef& socketed ) const
+    {
+        const bool bSocket = 0 <= socket && socket < static_cast<int32>( _listSocket.size() );
+        return bSocket && socketed._socketKind.empty() == false && _listSocket[static_cast<size_t>( socket )] == socketed._socketKind;
+    }
+
+    int32 ItemCatalog::countEnhanceLevels( const ItemDef& def ) const
+    {
+        const EnhanceTableDef* pTable = _enhanceCatalog.find( def._enhanceTableID );
+        return pTable != nullptr ? static_cast<int32>( pTable->_listLevel.size() ) : 0;
+    }
+
+    const EnhanceLevelDef* ItemCatalog::findEnhanceLevel( const ItemDef& def, int32 level ) const
+    {
+        const EnhanceTableDef* pTable = _enhanceCatalog.find( def._enhanceTableID );
+        if ( pTable == nullptr )
+            return nullptr;
+        const bool bKnownLevel = 1 <= level && level <= static_cast<int32>( pTable->_listLevel.size() );
+        return bKnownLevel ? &pTable->_listLevel[static_cast<size_t>( level - 1 )] : nullptr;
+    }
+
     int32 ItemCatalog::getMaxStack( const hashed_string& id ) const
     {
         const ItemDef* pDef = find( id );
@@ -204,8 +280,35 @@ namespace sw
         using Element                          = XMLCatalogElement<ItemCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
+            Element::of<&ItemCatalog::loadEnhanceTable>( "EnhanceTable" ).uncounted(),
+            Element::of<&ItemCatalog::_statAttributeCatalog>( "StatAttribute" ).uncounted(),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+    }
+
+    bool ItemCatalog::loadEnhanceTable( const XMLNode& node, ValidationContext& context )
+    {
+        auto [table, bValid] = XMLFields::readProperties<EnhanceTableDef>( node, context );
+        for ( const XMLNode child : node.children() )
+        {
+            if ( child.isElement() == false )
+                continue;
+            if ( child.isNamed( "Level" ) == false )
+            {
+                context.addError( "ItemCatalog.UnknownEnhanceElement", "<EnhanceTable> has an unknown element <%#>", child.getName() );
+                bValid = false;
+                continue;
+            }
+            EnhanceLevelDef level;
+            bValid = ItemCatalogInternal::readEnhanceLevel( child, level, context ) && bValid;
+            table._listLevel.push_back( std::move( level ) );
+        }
+        if ( table._listLevel.empty() )
+        {
+            context.addError( "ItemCatalog.EnhanceTableEmpty", "enhance table '%#' has no <Level>", table._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( table, context, _enhanceCatalog );
     }
 
     bool ItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )
@@ -231,6 +334,8 @@ namespace sw
         {
             return ItemCatalogInternal::readRequires( needsNode, outCondition, context, pID );
         } ) && bValid;
+        bValid = def._salvage.readLines( node, "Salvage", context ) && bValid;
+        bValid = ItemCatalogInternal::validateEquipmentParams( def, context ) && bValid;
         bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
         if ( bValid == false )
         {
