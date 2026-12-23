@@ -1057,20 +1057,17 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
 }
 
 /**
- * @brief 워커가 모두 바쁠 때 joinStage 는 Normal 일은 돕고 Low 일은 집지 않는다
- * @details 하나뿐인 워커는 스테이지 태스크에 묶여 있어 표지(Normal)와 Low 일을 돌릴 스레드는 합류 중인 메인뿐이다. 표지 사이에는 큐에 Low 만 남는다.
- *          변이: joinStage 가 Low 를 도우면 메인이 다음 표지를 기다리는 사이에 Low 를 돌린다.
+ * @brief 워커가 모두 바쁠 때 joinStage 는 Low 일을 집지 않는다
+ * @details 하나뿐인 워커는 스테이지 태스크에 묶여 있어 Low 일을 돌릴 수 있는 스레드는 합류 중인 메인뿐이다. 태스크는 메인이 합류에 든 뒤에도 잠깐 머문다.
+ *          변이: joinStage 가 Low 를 도우면 메인이 첫 걸음에 Low 를 돌린다. 스테이지 합류로 잠든 메인은 새 일에 깨지 않으므로 일은 합류 전에 넣는다.
  */
 SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
 {
-    constexpr uint32  kMarkerCount = 4;
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
     sw::atomic<bool>   bBlockerStarted{ false };
-    sw::atomic<bool>   bLowSubmitted{ false };
-    sw::atomic<uint32> markerRunCount{ 0 };
-    sw::atomic<uint32> markerOnMainCount{ 0 };
+    sw::atomic<bool>   bJoining{ false };
     sw::atomic<uint32> lowOnMainCount{ 0 };
     sw::atomic<uint32> lowRunCount{ 0 };
 
@@ -1078,23 +1075,10 @@ SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
     sw::TaskHandle      blocker = manager.emplaceTask( "JoinBlocker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
          {
         bBlockerStarted.store( true );
-        if ( sw::test::waitUntil( [&bLowSubmitted]()
-             { return bLowSubmitted.load(); } ) == false )
-            return;
-        for ( uint32 index = 0; index < kMarkerCount; ++index )
-        {
-            sw::TaskHandle marker = manager.emplaceTask( "JoinMarker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &markerRunCount, &markerOnMainCount]()
-            {
-                if ( manager.isMainThread() )
-                    markerOnMainCount.fetch_add( 1 );
-                markerRunCount.fetch_add( 1 );
-            } ) );
-            marker.submit();
-            // 시한이 지나면 그만둔다 — 아래 표지 수 단언이 진다.
-            if ( sw::test::waitUntil( [&markerRunCount, index]()
-                 { return markerRunCount.load() > index; } ) == false )
-                return;
-        }
+        // 시한이 지나면 그만둔다 — 아래 단언이 진다.
+        if ( sw::test::waitUntil( [&bJoining]()
+             { return bJoining.load(); } ) )
+            sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 20 ) );
     } ) );
     stage.addTask( blocker );
     blocker.submit();
@@ -1109,12 +1093,11 @@ SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
     } ) );
     low.setPriority( sw::Priority::Low );
     low.submit();
-    bLowSubmitted.store( true );
 
+    bJoining.store( true );
     manager.joinStage( stage, "TaskManagerTest" );
     // waitAll 은 Low 를 돕는다 — 그 전에 읽는다. 합류가 끝난 뒤 워커가 Low 를 돌리는 것은 정상이다.
     SW_EXPECT_EQUAL( 0u, lowOnMainCount.load() );
-    SW_EXPECT_EQUAL( kMarkerCount, markerOnMainCount.load() );
 
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 1u, lowRunCount.load() );
