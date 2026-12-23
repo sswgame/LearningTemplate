@@ -71,22 +71,21 @@ namespace sw
             return;
         }
         // 이어 붙인 사본 없이 목록마다 제 자리에 올린다. 하나가 실패해도 나머지는 내고, 서명은 모두 받았을 때만 남긴다(빈 목록은 `upload` 가 건너뛴다).
-        bool       bUploaded  = true;
-        const auto uploadList = [this, &phase, &bUploaded]( const vector<CanvasQuad>& listQuad, uint32 quadBase )
-        {
-            constexpr uint32      kQuadBytes = static_cast<uint32>( sizeof( CanvasQuad ) );
-            const RHISubmitResult result     = _quadBuffer.upload( phase, listQuad.data(), static_cast<uint32>( listQuad.size() ) * kQuadBytes, quadBase * kQuadBytes );
-            bUploaded                        = bUploaded && result == RHISubmitResult::Accepted;
-        };
-        uploadList( frame.getMainOutput()._listQuad, _mainQuadBase );
-        uploadList( frame.getDevOverlay()._listQuad, _devOverlayQuadBase );
+        bool bUploaded = uploadList( phase, frame.getMainOutput()._listQuad, _mainQuadBase );
+        bUploaded      = uploadList( phase, frame.getDevOverlay()._listQuad, _devOverlayQuadBase ) && bUploaded;
         for ( size_t targetIndex = 0; targetIndex < frame._listTarget.size(); ++targetIndex )
         {
-            uploadList( frame._listTarget[targetIndex]._pList->_listQuad, _listTargetQuadBase[targetIndex] );
+            bUploaded = uploadList( phase, frame._listTarget[targetIndex]._pList->_listQuad, _listTargetQuadBase[targetIndex] ) && bUploaded;
         }
         uploadAnchors( phase, frame._listAnchor, true );
         _uploadedRevision  = bKnown && bUploaded ? signature : 0; // 못 올렸으면 다음 프레임이 다시 낸다
         _uploadedQuadCount = quadCount;
+    }
+
+    bool CanvasQuadBuffer::uploadList( const RHIUploadPhase& phase, const vector<CanvasQuad>& listQuad, uint32 quadBase ) const
+    {
+        constexpr uint32 kQuadBytes = static_cast<uint32>( sizeof( CanvasQuad ) );
+        return _quadBuffer.upload( phase, listQuad.data(), static_cast<uint32>( listQuad.size() ) * kQuadBytes, quadBase * kQuadBytes ) == RHISubmitResult::Accepted;
     }
 
     void CanvasQuadBuffer::uploadAnchors( const RHIUploadPhase& phase, const vector<CanvasAnchor>& listAnchor, bool bForce )

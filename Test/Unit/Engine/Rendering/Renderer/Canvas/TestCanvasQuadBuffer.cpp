@@ -83,4 +83,45 @@ SW_TEST_CASE( CanvasQuadBufferTest, ListsLandAtTheirBasesAndRetryAfterBusy )
     buffer.release( &device );
 }
 
+/**
+ * @brief [CanvasQuadBufferTest] 첫 목록만 못 올리면 나머지는 올라가고, 다음 프레임이 같은 내용 번호라도 다시 올린다
+ * @details 변이: 마지막 목록의 결과만 남기면(`bUploaded = result`) 서명이 남아 둘째 프레임에 주 출력 칸이 비어 있고, `&&` 순서를 뒤집어 건너뛰면 첫 프레임의 뒤 목록이 비어 있다.
+ */
+SW_TEST_CASE( CanvasQuadBufferTest, PartialBusyKeepsOtherListsAndRetries )
+{
+    test::ContentRecordingRHIDevice device;
+    CanvasQuadBuffer                buffer;
+
+    CanvasFrameData frame;
+    frame._pMainOutput        = makeDrawList( 2u, 100.0f );
+    frame._pDevOverlay        = makeDrawList( 2u, 200.0f );
+    frame._devOverlayRevision = 1;
+    frame._contentRevision    = 1;
+    frame._listTarget.resize( 1 );
+    frame._listTarget[0]._pList           = makeDrawList( 2u, 300.0f );
+    frame._listTarget[0]._contentRevision = 1;
+
+    const auto uploadAndReadX = [&device, &buffer, &frame]()
+    {
+        {
+            const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
+            buffer.upload( phase, frame, false );
+        }
+        const RHIBufferHandle handle = buffer.getSlot()._buffer;
+        vector<float32>       listX;
+        for ( size_t offset = 0; offset < device.getContentBytes( handle ); offset += sizeof( CanvasQuad ) )
+        {
+            listX.push_back( device.read<CanvasQuad>( handle, offset )._rect._x );
+        }
+        return listX;
+    };
+
+    device._busyUpdateIndex = 0; // 주 출력 — 앵커가 없으므로 첫 갱신이다
+    const vector<float32> listFirstExpected{ 0.0f, 0.0f, 200.0f, 201.0f, 300.0f, 301.0f };
+    SW_EXPECT_TRUE( uploadAndReadX() == listFirstExpected );
+    const vector<float32> listSecondExpected{ 100.0f, 101.0f, 200.0f, 201.0f, 300.0f, 301.0f };
+    SW_EXPECT_TRUE( uploadAndReadX() == listSecondExpected );
+    buffer.release( &device );
+}
+
 SW_TEST_FILE_END()

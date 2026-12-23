@@ -52,6 +52,7 @@ struct GPUSceneBuilderTestAccess
     static constexpr const utf8* kMembershipEnter         = "_listMembershipEnter";
     static constexpr const utf8* kMembershipLeave         = "_listMembershipLeave";
     static constexpr const utf8* kHighlightStale          = "_bBatchHighlightStale";
+    static constexpr const utf8* kPublishPalettes         = "publish"; ///< `GPUSkinPaletteCollector`
 
     /** @brief `buildSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 입니다. */
     static constexpr uint32 kAbsent = constant::invalid_index::kUint32;
@@ -402,13 +403,14 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
             listPalette[index][bone]._42 = static_cast<float32>( bone );
         }
         if ( index % 5u == 0u )
-            listWeight[index] = vector<float32>{ -0.5f, 0.25f, 2.0f };
+            listWeight[index] = vector<float32>{ -0.5f, 0.25f + static_cast<float32>( index ) * 0.00001f, 2.0f }; // 원본마다 다른 값
     }
 
     vector<GPUSkinPaletteCollector::PaletteSource> listSource( kSourceCount );
     vector<float4>                                 listExpectedRow;
     vector<float32>                                listExpectedWeight;
     vector<uint32>                                 listExpectedFirstRow;
+    vector<uint32>                                 listExpectedFirstWeight;
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
         GPUSkinPaletteCollector::PaletteSource& source = listSource[index];
@@ -433,6 +435,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
                 listExpectedRow.push_back( bone.getColumn( column ) );
             }
         }
+        listExpectedFirstWeight.push_back( listWeight[index].empty() ? 0u : static_cast<uint32>( listExpectedWeight.size() ) );
         for ( const float32 weight : listWeight[index] )
         {
             listExpectedWeight.push_back( MathUtil::clamp( weight, 0.0f, 1.0f ) );
@@ -441,7 +444,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
 
     GPUSkinPaletteCollector collector;
     GPUSceneSnapshot        snapshot;
-    collector.publish( listSource, snapshot );
+    test::ReflectedMethod<void( vector<GPUSkinPaletteCollector::PaletteSource>&, GPUSceneSnapshot& )>::call( collector, GPUSceneBuilderTestAccess::kPublishPalettes, listSource, snapshot );
 
     SW_REQUIRE_TRUE( snapshot._pListSkinPaletteRow != nullptr );
     SW_REQUIRE_TRUE( snapshot._pListMorphWeight != nullptr );
@@ -453,7 +456,10 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
     uint32 mismatchCount = 0;
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
-        mismatchCount += snapshot._listSkinPalette[index]._firstRow != listExpectedFirstRow[index] ? 1u : 0u;
+        const GPUSkinPalette& entry = snapshot._listSkinPalette[index];
+        mismatchCount += entry._firstRow != listExpectedFirstRow[index] ? 1u : 0u;
+        mismatchCount += entry._firstMorphWeight != listExpectedFirstWeight[index] ? 1u : 0u;
+        mismatchCount += entry._morphWeightCount != static_cast<uint32>( listWeight[index].size() ) ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 }

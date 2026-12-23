@@ -40,9 +40,12 @@ namespace sw
      * @class GPUSkinPaletteCollector
      * @brief 스킨 팔레트를 스냅샷으로 옮기는 클래스입니다. 게임 스레드 전용입니다.
      */
+    REFLECT( DevOnly )
     class SW_API GPUSkinPaletteCollector
     {
     public:
+        REFLECT_BODY( DevOnly );
+
         /**
          * @brief 애니메이션 유닛의 스킨 팔레트를 스냅샷으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
          * @details 팔레트는 포즈가 바뀔 때마다 바뀌므로 수집 건너뛰기(아무것도 바뀌지 않음) 판단보다 앞에서 따로 돈다. 배열은 아무도 쥐지 않은 것을 재사용해
@@ -63,10 +66,12 @@ namespace sw
             size_t                  _nonFiniteRow{ 0 }; ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
         };
 
+    private:
         /**
          * @brief @p inoutListSource 를 차례대로 스냅샷의 팔레트 항목 · 행 · 모프 가중치로 싣습니다.
          * @details 자리(첫 행 · 첫 가중치)는 크기 누적합으로 먼저 정하고, 행 채우기만 병렬로 돈다. 항목 차례와 바이트는 직렬로 이어 붙인 것과 같다.
          */
+        FUNCTION( DevOnly )
         void publish( vector<PaletteSource>& inoutListSource, GPUSceneSnapshot& inoutSnapshot );
 
     private:

@@ -123,7 +123,7 @@ namespace sw
         shared_ptr<vector<float4>>  listRow    = _paletteRowPool.allocate();
         shared_ptr<vector<float32>> listWeight = _morphWeightPool.allocate();
         listRow->resize( rowCount );
-        listWeight->resize( weightCount );
+        VectorUtil::resizeForOverwrite( *listWeight, weightCount ); // 전부 덮어쓴다. float4 는 생성자가 있어 `resize` 로 둔다
 
         const GPUSkinPalette* const pEntry  = std::as_const( inoutSnapshot._listSkinPalette ).data();
         float4* const               pRow    = listRow->data();

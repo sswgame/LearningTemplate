@@ -57,6 +57,8 @@ namespace sw
 
         /** @brief 견줄 칸을 겹치지 않는 블록으로 `_listCompareBlock` 에 담습니다. */
         void collectCompareBlocks( const vector<GPUInstanceDirtyRange>& listDirtyRange, bool bAllDirty, uint32 slotCount );
+        /** @brief 칸 `[start, end)` 를 블록으로 잘라 `_listCompareBlock` 뒤에 붙입니다. */
+        void addCompareBlocks( uint32 start, uint32 end );
 
     private:
         vector<GPUInstance> _listSlot;

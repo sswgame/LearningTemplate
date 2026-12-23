@@ -41,6 +41,7 @@ namespace sw
         GPUInstance* const       pStored = _listSlot.data();
         engine::parallelFor( span<CompareBlock>( _listCompareBlock ), ParallelSchedule::byCost(), [pSource, pStored]( uint32, CompareBlock& block )
         {
+            uint64 changedMask = 0; // 블록끼리 캐시 라인을 나눠 써서 끝에 한 번만 적는다
             for ( uint32 offset = 0; offset < block._count; ++offset )
             {
                 const uint32 slot = block._start + offset;
@@ -48,8 +49,9 @@ namespace sw
                 if ( Memory::compare( &pStored[slot], &pSource[slot], sizeof( GPUInstance ) ) == 0 )
                     continue;
                 pStored[slot] = pSource[slot];
-                block._changedMask |= uint64{ 1 } << offset;
+                changedMask |= uint64{ 1 } << offset;
             }
+            block._changedMask = changedMask;
         } );
         for ( const CompareBlock& block : _listCompareBlock )
         {
@@ -68,17 +70,10 @@ namespace sw
     void GPUSceneSlotBuffer::collectCompareBlocks( const vector<GPUInstanceDirtyRange>& listDirtyRange, bool bAllDirty, uint32 slotCount )
     {
         _listCompareBlock.clear();
-        const auto addBlocks = [this]( uint32 start, uint32 end )
-        {
-            for ( uint32 blockStart = start; blockStart < end; blockStart += kCompareBlockSlotCount )
-            {
-                _listCompareBlock.push_back( CompareBlock{ blockStart, MathUtil::min( kCompareBlockSlotCount, end - blockStart ), 0 } );
-            }
-        };
         if ( bAllDirty )
         {
             // 비교만 한다 — 내용이 같은 칸은 올리지 않는다(배치를 다시 나눠 배치 번호가 그대로인 칸).
-            addBlocks( 0, slotCount );
+            addCompareBlocks( 0, slotCount );
             return;
         }
         // 구간이 겹치면 두 작업자가 같은 칸을 쓴다 — 시작 차례로 합쳐 겹침을 없앤 뒤 자른다.
@@ -91,12 +86,20 @@ namespace sw
         {
             if ( range._start > runEnd )
             {
-                addBlocks( runStart, runEnd );
+                addCompareBlocks( runStart, runEnd );
                 runStart = range._start;
             }
             runEnd = MathUtil::max( runEnd, MathUtil::min( range._start + range._count, slotCount ) );
         }
-        addBlocks( runStart, runEnd );
+        addCompareBlocks( runStart, runEnd );
+    }
+
+    void GPUSceneSlotBuffer::addCompareBlocks( uint32 start, uint32 end )
+    {
+        for ( uint32 blockStart = start; blockStart < end; blockStart += kCompareBlockSlotCount )
+        {
+            _listCompareBlock.push_back( CompareBlock{ blockStart, MathUtil::min( kCompareBlockSlotCount, end - blockStart ), 0 } );
+        }
     }
 
     void GPUSceneSlotBuffer::takeChangedSlots( vector<uint32>& outListSlot )

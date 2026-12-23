@@ -50,6 +50,8 @@ namespace sw
         uint32 getTargetQuadBase( uint32 targetIndex ) const { return targetIndex < _listTargetQuadBase.size() ? _listTargetQuadBase[targetIndex] : 0; }
 
     private:
+        /** @brief 목록 하나의 사각형을 @p quadBase 자리에 업로드합니다. 받지 않았으면 false 입니다(빈 목록은 true). */
+        [[nodiscard]] bool uploadList( const RHIUploadPhase& phase, const vector<CanvasQuad>& listQuad, uint32 quadBase ) const;
         /** @brief 화면 앵커를 버퍼 맨 앞에 업로드합니다. @p bForce 가 아니면 지난번과 같을 때 업로드하지 않습니다. */
         void uploadAnchors( const RHIUploadPhase& phase, const vector<CanvasAnchor>& listAnchor, bool bForce );
 

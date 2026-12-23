@@ -206,7 +206,7 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyRefere
 {
     using Util = MotionHistoryTestUtil;
     SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
-    constexpr uint32                kSlotCount = 10000u;
+    constexpr uint32                kSlotCount = 20000u; // 움직이는 프레임의 바뀐 칸(약 6700)도 곧바로 나누는 문턱(4096) 이상
     GPUInstanceMotionHistory        history;
     GPUSceneSlotBuffer              slots;
     unordered_map<uint64, float4x4> mapDrawn; // 직렬 기준: 지난 프레임에 그린 열쇠 → 행렬

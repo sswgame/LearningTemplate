@@ -13,6 +13,8 @@ namespace sw::test
     public:
         unordered_map<RHIBufferHandle, vector<uint8>> _mapContent;
         unordered_map<RHIBufferHandle, uint64>        _mapUploadedBytes; ///< 버퍼마다 받아들인 바이트 합
+        uint32 _busyUpdateIndex{ constant::invalid_index::kUint32 };     ///< 이 차례(0 부터)의 갱신 하나만 `Busy` 로 답한다
+        uint32 _updateAttemptCount{ 0 };                                 ///< 받지 않은 것까지 센 갱신 수
 
         /** @brief 버퍼 @p buffer 에 올린 바이트의 끝(가장 먼 목적 끝)입니다. 올린 적이 없으면 0 입니다. */
         size_t getContentBytes( RHIBufferHandle buffer ) const
@@ -38,6 +40,8 @@ namespace sw::test
     protected: // 기반처럼 보호 구역이다
         RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override
         {
+            if ( _updateAttemptCount++ == _busyUpdateIndex )
+                return RHISubmitResult::Busy;
             const RHISubmitResult result = FakeRHIDevice::updateBufferRegionsNative( regions );
             if ( result != RHISubmitResult::Accepted )
                 return result;
