@@ -42,9 +42,38 @@ namespace sw
         return kArrStimulusLayer[team < kTeamCount ? team : 0][static_cast<size_t>( kind )];
     }
 
+    void AIStimulusSourceComponent::setTeam( uint8 team )
+    {
+        if ( team == _team )
+            return;
+        _team                             = team;
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr || isRegistered() == false )
+            return;
+        pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
+        {
+            GameObjectManager* pTarget = component.findMutableManager();
+            if ( pTarget == nullptr )
+                return;
+            component.removeFromIndex( *pTarget );
+            component.addToIndex( *pTarget );
+        } );
+    }
+
     void AIStimulusSourceComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
+        addToIndex( manager );
+    }
+
+    void AIStimulusSourceComponent::onUnregister( GameObjectManager& manager )
+    {
+        removeFromIndex( manager );
+        Component::onUnregister( manager );
+    }
+
+    void AIStimulusSourceComponent::addToIndex( GameObjectManager& manager )
+    {
         // 위치가 없는 원천(씬 컴포넌트 없음)은 색인에 오르지 않는다.
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
@@ -67,14 +96,13 @@ namespace sw
         _arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )] = grid.add( hearingLayer, *this, *pScene, _noiseRadius );
     }
 
-    void AIStimulusSourceComponent::onUnregister( GameObjectManager& manager )
+    void AIStimulusSourceComponent::removeFromIndex( GameObjectManager& manager )
     {
         SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         for ( SlotHandle& entry : _arrEntry )
         {
             grid.remove( entry );
         }
-        Component::onUnregister( manager );
     }
 
     void AIStimulusSourceComponent::reportNoise( float32 radius )
