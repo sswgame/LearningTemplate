@@ -395,6 +395,7 @@
 	<Cooked root="FighterCatalog"/>
 	<Cooked root="GhostHunt"/>
 	<Cooked root="HousingPartCatalog"/>
+	<Cooked root="NeedCatalog"/>
 	<Cooked root="Interactions"/>
 	<Cooked root="ItemCatalog"/>
 	<Cooked root="JRPGCatalog"/>

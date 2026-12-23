@@ -114,10 +114,10 @@ namespace sw
         FUNCTION( Watch = "SurvivalHorror.Health", Tooltip = "Health of the player" )
         optional<float32> findHealth() const { return _session.transform( &SurvivalHorrorSession::getHealth ); }
         float32           getHealthRatio() const;
-        float32           getSanity() const { return requireSession().getSanity().getValue(); }
+        float32           getSanity() const { return requireSession().getSanity(); }
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
         optional<float32> findSanity() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getSanity ); }
-        float32           getSanityRatio() const { return requireSession().getSanity().getRatio(); }
+        float32           getSanityRatio() const { return requireSession().getSanityRatio(); }
         float32           getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
         bool              isFlashlightOn() const { return requireSession().isFlashlightOn(); }
         FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )

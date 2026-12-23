@@ -278,7 +278,7 @@ namespace
             sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
             const sw::TypeInfo* const pType                                                        = sw::WesternSurvival::StaticType();
             *pType->findProperty( "_listMark" )->getValuePointer<sw::vector<uint64>>( &reflected ) = listMark;
-            *pType->findProperty( "_arrCore" )->getValuePointer<float32>( &reflected )             = healthCore; // 고정 배열의 첫 칸이 체력 코어다
+            pType->findProperty( "_needs" )->getValuePointer<sw::NeedSet>( &reflected )->_listValue.front()._value = healthCore; // 첫 수치가 체력 코어다
             *pType->findProperty( "_deadEyeLevel" )->getValuePointer<int32>( &reflected )          = deadEyeLevel;
             *pType->findProperty( "_bDeadEyeActive" )->getValuePointer<uint8>( &reflected )        = bDeadEyeActive;
             sw::RegenGauge* const pGauge                                                           = pType->findProperty( "_arrGauge" )->getValuePointer<sw::RegenGauge>( &reflected ); // 고정 배열의 첫 칸

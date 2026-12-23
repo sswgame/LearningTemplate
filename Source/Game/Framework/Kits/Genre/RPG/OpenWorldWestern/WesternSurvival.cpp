@@ -24,22 +24,66 @@ namespace sw
             static const hashed_string name( "temperature" );
             return name;
         }
+
+        /** @brief 코어의 욕구 수치 이름입니다(`WesternCore` 순서). */
+        const hashed_string& getCoreName( WesternCore core )
+        {
+            static const hashed_string healthName( "health" );
+            static const hashed_string staminaName( "stamina" );
+            static const hashed_string deadEyeName( "deadEye" );
+            if ( core == WesternCore::Health )
+                return healthName;
+            return core == WesternCore::Stamina ? staminaName : deadEyeName;
+        }
+
+        const hashed_string& getColdName()
+        {
+            static const hashed_string name( "cold" );
+            return name;
+        }
+
+        const hashed_string& getHeatName()
+        {
+            static const hashed_string name( "heat" );
+            return name;
+        }
+
+        /** @brief 코어 셋은 시간이 지나면 줄고, 추위는 체력 코어를 · 더위는 스태미나 코어를 더 깎습니다. */
+        [[nodiscard]] bool buildCoreNeeds( const WesternSurvivalDef& survival, NeedCatalog& outCatalog )
+        {
+            for ( size_t index = 0; index < kEnumCount<WesternCore>; ++index )
+            {
+                const WesternCore core = static_cast<WesternCore>( index );
+                NeedDef           def{};
+                def._id   = getCoreName( core );
+                def._max  = WesternSurvival::kCoreMax;
+                def._rate = -survival._coreDrainPerHour;
+                if ( core != WesternCore::DeadEye )
+                {
+                    NeedStressDef temperature{};
+                    temperature._input = core == WesternCore::Health ? getColdName() : getHeatName();
+                    temperature._rate  = survival._temperatureDrain;
+                    def._listStress.push_back( temperature );
+                }
+                if ( outCatalog.addNeed( def ) == false )
+                    return false;
+            }
+            return true;
+        }
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    WesternSurvival::WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye )
-        : _pCatalog{ &catalog }
+    WesternSurvival::WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye )
+        : _coreNeeds{ std::move( coreNeeds ) }
+        , _pCatalog{ &catalog }
         , _pItemCatalog{ &items }
     {
+        _needs.reset( _coreNeeds );
         _arrGauge[static_cast<size_t>( WesternCore::Health )]  = health;
         _arrGauge[static_cast<size_t>( WesternCore::Stamina )] = stamina;
         _arrGauge[static_cast<size_t>( WesternCore::DeadEye )] = deadEye;
-        for ( float32& core : _arrCore )
-        {
-            core = kCoreMax;
-        }
     }
 
     optional<WesternSurvival> WesternSurvival::make( const WesternCatalog& catalog, const ItemCatalog& items )
@@ -60,16 +104,17 @@ namespace sw
         deadEyeSettings._regenDelay     = survival._deadEyeRegenDelay;
         deadEyeSettings._drainPerSecond = survival._deadEyeDrain;
         // 셋 다 받아들여질 때만 만든다.
-        RegenGauge health;
-        RegenGauge stamina;
-        RegenGauge deadEye;
-        const bool bHealthAccepted  = health.initialize( healthSettings );
-        const bool bStaminaAccepted = stamina.initialize( staminaSettings );
-        const bool bDeadEyeAccepted = deadEye.initialize( deadEyeSettings );
-        const bool bAllAccepted     = bHealthAccepted && bStaminaAccepted && bDeadEyeAccepted;
-        if ( bAllAccepted == false )
+        RegenGauge  health;
+        RegenGauge  stamina;
+        RegenGauge  deadEye;
+        const bool  bHealthAccepted  = health.initialize( healthSettings );
+        const bool  bStaminaAccepted = stamina.initialize( staminaSettings );
+        const bool  bDeadEyeAccepted = deadEye.initialize( deadEyeSettings );
+        const bool  bAllAccepted     = bHealthAccepted && bStaminaAccepted && bDeadEyeAccepted;
+        NeedCatalog coreNeeds;
+        if ( bAllAccepted == false || buildCoreNeeds( survival, coreNeeds ) == false )
             return nullopt;
-        return WesternSurvival{ catalog, items, health, stamina, deadEye };
+        return WesternSurvival{ catalog, items, std::move( coreNeeds ), health, stamina, deadEye };
     }
 
     void WesternSurvival::update( GameSeconds frameTime, float32 gameHours, float32 airTemperature )
@@ -78,16 +123,11 @@ namespace sw
         const WesternSurvivalDef& survival  = _pCatalog->getSurvival();
         if ( gameHours > 0.0f )
         {
-            const float32 felt    = computeFeltTemperature( airTemperature );
-            const float32 cold    = MathUtil::max( 0.0f, survival._comfortMin - felt );
-            const float32 heat    = MathUtil::max( 0.0f, felt - survival._comfortMax );
-            const float32 base    = survival._coreDrainPerHour * gameHours;
-            float32&      health  = _arrCore[static_cast<size_t>( WesternCore::Health )];
-            float32&      stamina = _arrCore[static_cast<size_t>( WesternCore::Stamina )];
-            float32&      deadEye = _arrCore[static_cast<size_t>( WesternCore::DeadEye )];
-            health                = MathUtil::max( 0.0f, health - base - cold * survival._temperatureDrain * gameHours );
-            stamina               = MathUtil::max( 0.0f, stamina - base - heat * survival._temperatureDrain * gameHours );
-            deadEye               = MathUtil::max( 0.0f, deadEye - base );
+            const float32   felt = computeFeltTemperature( airTemperature );
+            NeedEnvironment environment{};
+            environment.set( getColdName(), MathUtil::max( 0.0f, survival._comfortMin - felt ) );
+            environment.set( getHeatName(), MathUtil::max( 0.0f, felt - survival._comfortMax ) );
+            _needs.advance( _coreNeeds, gameHours, environment );
         }
         if ( deltaTime <= 0.0f )
             return;
@@ -98,7 +138,7 @@ namespace sw
         {
             if ( index == static_cast<size_t>( WesternCore::DeadEye ) && _bDeadEyeActive != SW_FALSE )
                 continue; // 켜 둔 동안은 차지 않는다
-            _arrGauge[index].setRegenScale( _pCatalog->getSurvival().computeRegenScale( _arrCore[index] ) );
+            _arrGauge[index].setRegenScale( _pCatalog->getSurvival().computeRegenScale( getCore( static_cast<WesternCore>( index ) ) ) );
             _arrGauge[index].update( frameTime );
         }
     }
@@ -188,13 +228,20 @@ namespace sw
         return pLevel != nullptr ? pLevel->_markCount : 0;
     }
 
+    float32 WesternSurvival::getCore( WesternCore core ) const
+    {
+        return _needs.getValue( getCoreName( core ) );
+    }
+
     void WesternSurvival::setCore( WesternCore core, float32 value )
     {
-        _arrCore[static_cast<size_t>( core )] = WesternSurvivalDef::clampCore( value );
+        _needs.setValue( _coreNeeds, getCoreName( core ), value );
     }
 
     void WesternSurvival::validateRead( ValidationContext& context ) const
     {
+        if ( _needs.isMatching( _coreNeeds ) == false )
+            context.addError( "core needs do not match the survival settings or exceed the core maximum" );
         // 표시는 켜 둔 동안 단계의 개수까지만 찍는다(`markTarget`)
         const bool bMarksFit = _bDeadEyeActive != SW_FALSE ? static_cast<int32>( _listMark.size() ) <= getMarkLimit() : _listMark.empty();
         if ( bMarksFit == false )
