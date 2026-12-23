@@ -200,31 +200,34 @@ namespace sw
             /** @brief 1D 가중치입니다. 표본은 x 오름차순입니다. */
             static void computeLinearWeights( const vector<BlendSpaceSample>& listSample, float32 parameter, vector<float32>& outListWeight )
             {
-                const size_t count = listSample.size();
-                if ( parameter <= listSample.front()._position._x )
+                // 표본 목록은 모든 워커가 함께 읽는다 — 원소마다 `vector` 를 읽지 않는다(검사 빌드의 접근마다 원자 연산).
+                const size_t                  count   = listSample.size();
+                const BlendSpaceSample* const pSample = listSample.data();
+                float32* const                pWeight = outListWeight.data();
+                if ( parameter <= pSample[0]._position._x )
                 {
-                    outListWeight.front() = 1.0f;
+                    pWeight[0] = 1.0f;
                     return;
                 }
-                if ( parameter >= listSample.back()._position._x )
+                if ( parameter >= pSample[count - 1]._position._x )
                 {
-                    outListWeight.back() = 1.0f;
+                    pWeight[count - 1] = 1.0f;
                     return;
                 }
                 for ( size_t index = 0; index + 1 < count; ++index )
                 {
-                    const float32 lower = listSample[index]._position._x;
-                    const float32 upper = listSample[index + 1]._position._x;
+                    const float32 lower = pSample[index]._position._x;
+                    const float32 upper = pSample[index + 1]._position._x;
                     if ( lower <= parameter && parameter <= upper )
                     {
-                        const float32 span       = upper - lower;
-                        const float32 alpha      = ( span > MathUtil::kEpsilon ) ? ( parameter - lower ) / span : 0.0f;
-                        outListWeight[index]     = 1.0f - alpha;
-                        outListWeight[index + 1] = alpha;
+                        const float32 span  = upper - lower;
+                        const float32 alpha = ( span > MathUtil::kEpsilon ) ? ( parameter - lower ) / span : 0.0f;
+                        pWeight[index]      = 1.0f - alpha;
+                        pWeight[index + 1]  = alpha;
                         return;
                     }
                 }
-                outListWeight.back() = 1.0f;
+                pWeight[count - 1] = 1.0f;
             }
         };
     } // namespace
@@ -348,20 +351,26 @@ namespace sw
         const float2 point{ MathUtil::saturate( unclamped._x ), MathUtil::saturate( unclamped._y ) };
 
         // 표본과 같은 격자 칸이면 그 표본 하나다(무게중심의 반올림으로 이웃이 아주 조금 켜지지 않게).
-        for ( size_t sample = 0; sample < _listSample.size(); ++sample )
+        const size_t                    sampleCount   = _listSample.size();
+        const size_t                    triangleCount = _listTriangle.size();
+        const float2* const             pNormalized   = _listNormalized.data();
+        const BlendSpaceTriangle* const pTriangle     = _listTriangle.data();
+        float32* const                  pWeight       = outListWeight.data();
+        for ( size_t sample = 0; sample < sampleCount; ++sample )
         {
-            const float2& samplePoint = _listNormalized[sample];
+            const float2& samplePoint = pNormalized[sample];
             if ( Internal::toGrid( point._x ) == Internal::toGrid( samplePoint._x ) && Internal::toGrid( point._y ) == Internal::toGrid( samplePoint._y ) )
             {
-                outListWeight[sample] = 1.0f;
+                pWeight[sample] = 1.0f;
                 return;
             }
         }
-        for ( const BlendSpaceTriangle& triangle : _listTriangle )
+        for ( size_t triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
         {
-            const float2& a = _listNormalized[triangle._sampleA];
-            const float2& b = _listNormalized[triangle._sampleB];
-            const float2& c = _listNormalized[triangle._sampleC];
+            const BlendSpaceTriangle& triangle = pTriangle[triangleIndex];
+            const float2&             a        = pNormalized[triangle._sampleA];
+            const float2&             b        = pNormalized[triangle._sampleB];
+            const float2&             c        = pNormalized[triangle._sampleC];
             // 삼각분할은 격자로 반올림한 점으로 굽는다 — 격자에서는 넓이가 있어도 실수 자리로는 한 줄(넓이 0)일 수 있다. float32 면 얇은 삼각형의 넓이가 소거로 0 이 되어
             // 0 나눗셈이 NaN 가중치를 낸다. float64 로 구하고(float32 곱은 정확하다) 넓이가 0 인 삼각형은 건너뛰어 변 처리에 맡긴다.
             const float64 doubleArea = Internal::cross( a, b, c );
@@ -374,13 +383,13 @@ namespace sw
             if ( bOutside )
                 continue;
             // 변 위의 점은 맞은편 꼭짓점 몫이 반올림으로 아주 작게 남는다 — 여유 안의 몫은 0 으로 둬 켜지는 표본을 늘리지 않는다.
-            const float32 clampedA           = weightA > -Internal::kInsideTolerance ? weightA : 0.0f;
-            const float32 clampedB           = weightB > -Internal::kInsideTolerance ? weightB : 0.0f;
-            const float32 clampedC           = weightC > -Internal::kInsideTolerance ? weightC : 0.0f;
-            const float32 inverseTotal       = 1.0f / ( clampedA + clampedB + clampedC );
-            outListWeight[triangle._sampleA] = clampedA * inverseTotal;
-            outListWeight[triangle._sampleB] = clampedB * inverseTotal;
-            outListWeight[triangle._sampleC] = clampedC * inverseTotal;
+            const float32 clampedA     = weightA > -Internal::kInsideTolerance ? weightA : 0.0f;
+            const float32 clampedB     = weightB > -Internal::kInsideTolerance ? weightB : 0.0f;
+            const float32 clampedC     = weightC > -Internal::kInsideTolerance ? weightC : 0.0f;
+            const float32 inverseTotal = 1.0f / ( clampedA + clampedB + clampedC );
+            pWeight[triangle._sampleA] = clampedA * inverseTotal;
+            pWeight[triangle._sampleB] = clampedB * inverseTotal;
+            pWeight[triangle._sampleC] = clampedC * inverseTotal;
             return;
         }
         // 볼록 껍질 바깥 — 가장 가까운 변 위의 점으로 옮긴다(안쪽 변도 보지만 바깥 점에 가장 가까운 것은 늘 바깥 변이다).
@@ -388,14 +397,15 @@ namespace sw
         uint32  bestFrom            = 0;
         uint32  bestTo              = 0;
         float32 bestAlpha           = 0.0f;
-        for ( const BlendSpaceTriangle& triangle : _listTriangle )
+        for ( size_t triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
         {
-            const uint32 arrEdgeFrom[3] = { triangle._sampleA, triangle._sampleB, triangle._sampleC };
-            const uint32 arrEdgeTo[3]   = { triangle._sampleB, triangle._sampleC, triangle._sampleA };
+            const BlendSpaceTriangle& triangle       = pTriangle[triangleIndex];
+            const uint32              arrEdgeFrom[3] = { triangle._sampleA, triangle._sampleB, triangle._sampleC };
+            const uint32              arrEdgeTo[3]   = { triangle._sampleB, triangle._sampleC, triangle._sampleA };
             for ( uint32 edge = 0; edge < 3; ++edge )
             {
-                const float2& from = _listNormalized[arrEdgeFrom[edge]];
-                const float2& to   = _listNormalized[arrEdgeTo[edge]];
+                const float2& from = pNormalized[arrEdgeFrom[edge]];
+                const float2& to   = pNormalized[arrEdgeTo[edge]];
                 const float2  span{ to._x - from._x, to._y - from._y };
                 const float32 alpha           = MathUtil::saturate( ( ( point._x - from._x ) * span._x + ( point._y - from._y ) * span._y ) / ( span._x * span._x + span._y * span._y ) );
                 const float32 distanceSquared = float2::getDistanceSquared( point, float2::lerp( from, to, alpha ) );
@@ -408,8 +418,8 @@ namespace sw
                 }
             }
         }
-        outListWeight[bestFrom] = 1.0f - bestAlpha;
-        outListWeight[bestTo]   = bestAlpha;
+        pWeight[bestFrom] = 1.0f - bestAlpha;
+        pWeight[bestTo]   = bestAlpha;
     }
 
     void BlendSpace::computeSampleWeights( const float2& parameter, vector<float32>& outListWeight ) const

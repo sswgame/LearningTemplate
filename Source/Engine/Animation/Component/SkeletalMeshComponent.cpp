@@ -1045,12 +1045,25 @@ namespace sw
             }
             _leaderMapSkeletonID = leaderSkeleton.getContentID();
         }
-        const Pose& leaderPose = leader.getLocalPose();
-        for ( uint32 boneIndex = 0; boneIndex < static_cast<uint32>( _listLeaderBone.size() ); ++boneIndex )
+        // 본마다 `vector` 를 다시 읽지 않는다 — 리더 포즈는 따르는 유닛들이 함께 읽는다(검사 빌드의 접근마다 원자 연산, `Pose.cpp` 머리 주석).
+        const Pose&                   leaderPose         = leader.getLocalPose();
+        const uint32                  leaderBoneCount    = leaderPose.getBoneCount();
+        const float3* const           pLeaderTranslation = leaderPose.getTranslations().data();
+        const quaternion* const       pLeaderRotation    = leaderPose.getRotations().data();
+        const float3* const           pLeaderScale       = leaderPose.getScales().data();
+        const optional<uint32>* const pLeaderBone        = _listLeaderBone.data();
+        const uint32                  boneCount          = MathUtil::min( static_cast<uint32>( _listLeaderBone.size() ), _localPose.getBoneCount() );
+        float3* const                 pTranslation       = _localPose.getTranslationData();
+        quaternion* const             pRotation          = _localPose.getRotationData();
+        float3* const                 pScale             = _localPose.getScaleData();
+        for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const optional<uint32>& leaderBone = _listLeaderBone[boneIndex];
-            if ( leaderBone.has_value() && *leaderBone < leaderPose.getBoneCount() )
-                _localPose.setBoneTransform( boneIndex, leaderPose.getBoneTransform( *leaderBone ) );
+            const optional<uint32>& leaderBone = pLeaderBone[boneIndex];
+            if ( leaderBone.has_value() == false || *leaderBone >= leaderBoneCount )
+                continue;
+            pTranslation[boneIndex] = pLeaderTranslation[*leaderBone];
+            pRotation[boneIndex]    = pLeaderRotation[*leaderBone];
+            pScale[boneIndex]       = pLeaderScale[*leaderBone];
         }
     }
 

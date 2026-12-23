@@ -148,11 +148,16 @@ namespace sw
         // 감쇠 계수 · 지수는 본마다 같다 — 한 번만 구한다(본 수 × 2 번의 나눗셈 · exp 를 없앤다).
         const float32 damping = 2.0f * PoseInertializerInternal::kLn2 / _halfLife.toSecondsFloat32(); // 감쇠 식이 float 초다
         const float32 decay   = MathUtil::exp( -damping * _elapsedSeconds );
+        // 본마다 `vector` 를 다시 읽지 않는다(검사 빌드의 접근마다 원자 연산, `Pose.cpp` 머리 주석).
+        const float3* const pTranslationOffset   = _listTranslationOffset.data();
+        const float3* const pTranslationVelocity = _listTranslationVelocity.data();
+        const float3* const pRotationOffset      = _listRotationOffset.data();
+        const float3* const pRotationVelocity    = _listRotationVelocity.data();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            pTranslation[boneIndex] += PoseInertializerInternal::computeDecayedOffset( _listTranslationOffset[boneIndex], _listTranslationVelocity[boneIndex], damping, decay, _elapsedSeconds );
+            pTranslation[boneIndex] += PoseInertializerInternal::computeDecayedOffset( pTranslationOffset[boneIndex], pTranslationVelocity[boneIndex], damping, decay, _elapsedSeconds );
             const quaternion offset = PoseInertializerInternal::makeFromScaledAngleAxis(
-                PoseInertializerInternal::computeDecayedOffset( _listRotationOffset[boneIndex], _listRotationVelocity[boneIndex], damping, decay, _elapsedSeconds ) );
+                PoseInertializerInternal::computeDecayedOffset( pRotationOffset[boneIndex], pRotationVelocity[boneIndex], damping, decay, _elapsedSeconds ) );
             pRotation[boneIndex] = ( offset * pRotation[boneIndex] ).normalize();
         }
     }

@@ -1,0 +1,168 @@
+#include "pch.h"
+
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestPose )
+
+using namespace sw;
+
+namespace
+{
+    struct PoseTestUtil
+    {
+        static constexpr uint32  kBoneCount = 9;
+        static constexpr float32 kTolerance = 1.0e-4f;
+
+        /** @brief 뿌리 하나에서 가지가 갈라지는 본 사슬입니다. */
+        static void makeSkeleton( Skeleton& outSkeleton )
+        {
+            const utf8* const arrName[kBoneCount]   = { "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8" };
+            const int32       arrParent[kBoneCount] = { -1, 0, 1, 2, 3, 1, 5, 6, 0 };
+            for ( uint32 boneIndex = 0; boneIndex < kBoneCount; ++boneIndex )
+            {
+                SW_EXPECT_TRUE( outSkeleton.addBone( hashed_string( arrName[boneIndex] ), arrParent[boneIndex], makeTransform( boneIndex, 0.0f ) ).has_value() );
+            }
+        }
+
+        static BoneTransform makeTransform( uint32 boneIndex, float32 seed )
+        {
+            const float32 value = static_cast<float32>( boneIndex ) * 0.3f + seed;
+            BoneTransform transform{};
+            transform._translation = float3{ value, 1.0f - value, 0.5f * value };
+            transform._rotation    = quaternion::makeFromYawPitchRoll( float3{ value, 0.7f * value, -value } );
+            transform._scale       = float3{ 1.0f + 0.1f * value, 1.0f, 1.0f + 0.05f * value };
+            return transform;
+        }
+
+        static Pose makePose( float32 seed )
+        {
+            Pose pose;
+            pose.resize( kBoneCount );
+            for ( uint32 boneIndex = 0; boneIndex < kBoneCount; ++boneIndex )
+            {
+                pose.setBoneTransform( boneIndex, makeTransform( boneIndex, seed ) );
+            }
+            return pose;
+        }
+
+        /** @brief float32 로만 이뤄진 두 값의 성분이 모두 허용 오차 안인지입니다. */
+        template <typename TValue>
+        static bool isNear( const TValue& lhs, const TValue& rhs )
+        {
+            const float32* pLhs = reinterpret_cast<const float32*>( &lhs );
+            const float32* pRhs = reinterpret_cast<const float32*>( &rhs );
+            for ( size_t index = 0; index < sizeof( TValue ) / sizeof( float32 ); ++index )
+            {
+                const float32 difference = pLhs[index] - pRhs[index];
+                if ( difference < -kTolerance || kTolerance < difference )
+                    return false;
+            }
+            return true;
+        }
+
+        static void expectBone( const Pose& pose, uint32 boneIndex, const BoneTransform& expected )
+        {
+            const BoneTransform actual = pose.getBoneTransform( boneIndex );
+            SW_EXPECT_TRUE( isNear( expected._translation, actual._translation ) );
+            SW_EXPECT_TRUE( isNear( expected._rotation, actual._rotation ) );
+            SW_EXPECT_TRUE( isNear( expected._scale, actual._scale ) );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [PoseTest] 레퍼런스 포즈 · 모델 공간 · 스킨 팔레트가 본마다 따로 계산한 값과 같다
+ */
+SW_TEST_CASE( PoseTest, ModelSpaceAndPaletteMatchPerBoneMath )
+{
+    Skeleton skeleton;
+    PoseTestUtil::makeSkeleton( skeleton );
+    Pose pose;
+    pose.setToReference( skeleton );
+    SW_REQUIRE_EQUAL( PoseTestUtil::kBoneCount, pose.getBoneCount() );
+
+    vector<float4x4> listModel;
+    pose.computeModelSpace( skeleton.getParentIndices(), listModel );
+    vector<float4x4> listInverseBind;
+    skeleton.computeReferenceInverseBinds( listInverseBind );
+    vector<float4x4> listPalette;
+    Pose::computeSkinPalette( listInverseBind, listModel, listPalette );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( PoseTestUtil::kBoneCount ), listPalette.size() );
+
+    vector<float4x4> listExpected;
+    for ( uint32 boneIndex = 0; boneIndex < PoseTestUtil::kBoneCount; ++boneIndex )
+    {
+        PoseTestUtil::expectBone( pose, boneIndex, skeleton.getBone( boneIndex )._referencePose );
+        const int32    parentIndex = skeleton.getBone( boneIndex )._parentIndex;
+        const float4x4 local       = skeleton.getBone( boneIndex )._referencePose.toMatrix();
+        listExpected.push_back( parentIndex < 0 ? local : local * listExpected[static_cast<uint32>( parentIndex )] );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( listExpected[boneIndex], listModel[boneIndex] ) );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( listInverseBind[boneIndex] * listExpected[boneIndex], listPalette[boneIndex] ) );
+    }
+}
+
+/**
+ * @brief [PoseTest] 포즈 셋의 가중 섞기 · 제자리 섞기가 본마다 따로 계산한 값과 같다
+ */
+SW_TEST_CASE( PoseTest, BlendsMatchPerBoneMath )
+{
+    const Pose        first       = PoseTestUtil::makePose( 0.1f );
+    const Pose        second      = PoseTestUtil::makePose( 2.9f ); // 첫 포즈와 반구가 갈리는 본이 섞이게 멀리 둔다
+    const Pose        third       = PoseTestUtil::makePose( -1.3f );
+    const Pose* const arrPose[]   = { &first, &second, &third };
+    const float32     arrWeight[] = { 0.5f, 1.0f, 0.5f };
+    Pose              blended;
+    Pose::blendWeighted( arrPose, arrWeight, 3, blended );
+    SW_REQUIRE_EQUAL( PoseTestUtil::kBoneCount, blended.getBoneCount() );
+
+    Pose inPlace = first;
+    Pose::blend( inPlace, second, 0.25f, inPlace );
+
+    for ( uint32 boneIndex = 0; boneIndex < PoseTestUtil::kBoneCount; ++boneIndex )
+    {
+        BoneTransform expected{};
+        expected._scale    = float3{};
+        expected._rotation = quaternion{ 0.0f, 0.0f, 0.0f, 0.0f };
+        for ( uint32 poseIndex = 0; poseIndex < 3; ++poseIndex )
+        {
+            const BoneTransform source = arrPose[poseIndex]->getBoneTransform( boneIndex );
+            const float32       weight = arrWeight[poseIndex] * 0.5f; // 가중치 합이 2 다
+            expected._translation += source._translation * weight;
+            expected._scale += source._scale * weight;
+            const bool bOpposite = first.getBoneTransform( boneIndex )._rotation.dot( source._rotation ) < 0.0f;
+            expected._rotation += source._rotation * ( bOpposite ? -weight : weight );
+        }
+        expected._rotation = expected._rotation.normalize();
+        PoseTestUtil::expectBone( blended, boneIndex, expected );
+        PoseTestUtil::expectBone( inPlace, boneIndex, BoneTransform::blend( first.getBoneTransform( boneIndex ), second.getBoneTransform( boneIndex ), 0.25f ) );
+    }
+}
+
+/**
+ * @brief [PoseTest] 가산 포즈를 기준 포즈에 무게 1 로 얹으면 원래 포즈다
+ */
+SW_TEST_CASE( PoseTest, AdditiveRoundTrip )
+{
+    const Pose pose      = PoseTestUtil::makePose( 0.4f );
+    const Pose reference = PoseTestUtil::makePose( -0.2f );
+    Pose       additive;
+    Pose::makeAdditive( pose, reference, additive );
+    Pose restored = reference;
+    restored.applyAdditive( additive, 1.0f, nullptr );
+    for ( uint32 boneIndex = 0; boneIndex < PoseTestUtil::kBoneCount; ++boneIndex )
+    {
+        BoneTransform       expected = pose.getBoneTransform( boneIndex );
+        const BoneTransform actual   = restored.getBoneTransform( boneIndex );
+        if ( expected._rotation.dot( actual._rotation ) < 0.0f )
+            expected._rotation = expected._rotation * -1.0f; // q 와 -q 는 같은 회전이다
+        PoseTestUtil::expectBone( restored, boneIndex, expected );
+    }
+}
+
+SW_TEST_FILE_END()

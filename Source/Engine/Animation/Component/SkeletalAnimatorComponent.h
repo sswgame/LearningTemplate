@@ -378,6 +378,7 @@ namespace sw
         void                            runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void                            prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         AnimationPlayer*                findSyncPlayer( hashed_string& outGroupName, float32& outWeight );
+        void                            captureAnimationResult( const SkeletalMeshComponent& skeletalMesh );
         void                            finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
         void                            onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const;
@@ -653,7 +654,7 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Initial State", Tooltip = "State (or clip) played at begin play; empty uses the graph entry node" )
         string _initialState{};
         /**
-         * @brief 주 그래프 플레이어의 되살릴 값입니다. 시간 단계 끝 · 재생 호출 · 레이어 호출마다 `capturePlayback` 이 비춘다.
+         * @brief 주 그래프 플레이어의 되살릴 값입니다. 프레임의 포즈 단계 뒤 · 재생 호출 · 레이어 호출마다 `capturePlayback` 이 비춘다.
          * @details 살아 있는 플레이어는 재생할 것을 포인터로 쥐는데, 그 포인터는 클립을 다 읽고 그래프를 지어야 생긴다. 상태 읽기는 시작 전에 오므로 이름으로 비춘 값을 싣고,
          *          되살린 인스턴스는 그래프가 선 뒤 `restorePlayback` 이 이 값으로 플레이어를 되돌린다(리플레이 키 · 세이브 · 핫 리로드 · 상태 바이트가 같은 길).
          */

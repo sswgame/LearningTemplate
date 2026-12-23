@@ -145,14 +145,31 @@ namespace sw
     {
         const uint32 trackCount = MathUtil::min( trackPose.getBoneCount(), static_cast<uint32>( listTrackToBone.size() ) );
         const bool   bClipRules = skeleton.hasClipRules(); // 대부분의 스켈레톤은 규칙이 없다 — 트랙마다 규칙 표를 보지 않는다
+        // 트랙마다 `vector` 를 다시 읽지 않는다(검사 빌드의 접근마다 원자 연산, `Pose.cpp` 머리 주석).
+        const optional<uint32>* const pTrackBone        = listTrackToBone.data();
+        const float3* const           pTrackTranslation = trackPose.getTranslations().data();
+        const quaternion* const       pTrackRotation    = trackPose.getRotations().data();
+        const float3* const           pTrackScale       = trackPose.getScales().data();
+        const uint32                  boneCount         = inoutPose.getBoneCount();
+        float3* const                 pTranslation      = inoutPose.getTranslationData();
+        quaternion* const             pRotation         = inoutPose.getRotationData();
+        float3* const                 pScale            = inoutPose.getScaleData();
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
-            const optional<uint32>& boneIndex      = listTrackToBone[trackIndex];
+            const optional<uint32>& boneIndex      = pTrackBone[trackIndex];
             const bool              bTrackDisabled = pTrackMask != nullptr && pTrackMask[trackIndex] == 0;
-            if ( boneIndex.has_value() == false || bTrackDisabled )
+            const bool              bSkipped       = boneIndex.has_value() == false || bTrackDisabled;
+            if ( bSkipped || *boneIndex >= boneCount )
                 continue;
-            const BoneTransform sampled = trackPose.getBoneTransform( trackIndex );
-            inoutPose.setBoneTransform( *boneIndex, bClipRules ? skeleton.applyClipRule( *boneIndex, sampled ) : sampled );
+            BoneTransform sampled{};
+            sampled._translation = pTrackTranslation[trackIndex];
+            sampled._rotation    = pTrackRotation[trackIndex];
+            sampled._scale       = pTrackScale[trackIndex];
+            if ( bClipRules )
+                sampled = skeleton.applyClipRule( *boneIndex, sampled );
+            pTranslation[*boneIndex] = sampled._translation;
+            pRotation[*boneIndex]    = sampled._rotation;
+            pScale[*boneIndex]       = sampled._scale;
         }
     }
 
