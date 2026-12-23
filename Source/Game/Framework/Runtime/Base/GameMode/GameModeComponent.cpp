@@ -25,7 +25,6 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
-#include "Foundation/Reflection/ReflectedInstance.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -179,13 +178,19 @@ namespace sw
         ReflectVisitParams params;
         params._roleMask = PropertyRoleMask::makeRuntimeState();
         const ReflectPropertyVisitor propertyVisitor{ params };
-        ReflectedInstance            fresh; // 기본 생성자의 값이 기본값이다 — 상태 칸이 없는 디렉터는 만들지 않는다
-        (void)propertyVisitor.visitProperties( *pType, static_cast<void*>( this ), [this, pType, &fresh]( const ReflectVisitField& field )
+        // 컴포넌트는 주인 없이 만들 수 없어, 씬 밖 매니저의 빈 오브젝트에 새로 붙인 값이 기본값이다(쿠킹의 기본값 해시와 같은 길). 상태 칸이 없으면 만들지 않는다.
+        unique_ptr<GameObjectManager> pScratch;
+        const void*                   pFresh = nullptr;
+        (void)propertyVisitor.visitProperties( *pType, static_cast<void*>( this ), [this, pType, &pScratch, &pFresh]( const ReflectVisitField& field )
         {
-            if ( fresh.isValid() == false )
-                fresh = ReflectedInstance::create( *pType );
-            const bool bReset = fresh.isValid() && PropertySerializer::copyPropertyValue( field._property, ObjectAddress{ fresh.get() }, MutableObjectAddress{ this },
-                                                                                          SerializeContext::getDefault( SerializePurpose::Snapshot ) );
+            if ( pScratch == nullptr && pType->_addComponent != nullptr )
+            {
+                pScratch           = make_unique<GameObjectManager>( getOwner().getManager()->getSceneEngineSubsystems(), GameObjectManager::TransientTag{} );
+                GameObject* pOwner = pScratch->createGameObject( pType->_name );
+                pFresh             = pOwner != nullptr ? pType->_addComponent( pOwner ) : nullptr;
+            }
+            const bool bReset = pFresh != nullptr && PropertySerializer::copyPropertyValue( field._property, ObjectAddress{ pFresh }, MutableObjectAddress{ this },
+                                                                                            SerializeContext::getDefault( SerializePurpose::Snapshot ) );
             if ( bReset == false )
                 reportFatalError( "state field '%#::%#' cannot be reset to its default before a game opens", pType->_fullyQualifiedName.c_str(), field._property._name.c_str() );
             return ReflectVisitFlow::Continue;
