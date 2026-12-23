@@ -664,7 +664,10 @@ namespace sw
         if ( bHideHead && pManager != nullptr )
         {
             const CameraComponent* pFrame = pManager->getFrameCamera();
-            bHideHead                     = pFrame == nullptr || pFrame == pCamera || CameraManagerComponent::isViewTarget( *pManager, owner.getHandle() );
+            // 화면 카메라가 이 카메라이거나, 화면 카메라의 매니저가 이 카메라를 따라갈 때다. 시퀀서 컷 카메라가 화면이면 매니저의 타깃이 그대로여도 머리가 남는다.
+            const CameraManagerComponent* pScreenManager = pFrame != nullptr ? pFrame->getOwner().getComponent<CameraManagerComponent>() : nullptr;
+            const bool                    bFollowed      = pScreenManager != nullptr && pScreenManager->getViewTarget() == owner.getHandle();
+            bHideHead                                    = pFrame == nullptr || pFrame == pCamera || bFollowed;
         }
         setHeadHiddenTarget( bHideHead ? _target : GameObjectHandle{} );
         CameraPose pose = _director.getPose();

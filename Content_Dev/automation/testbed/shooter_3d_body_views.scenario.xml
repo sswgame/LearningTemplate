@@ -17,9 +17,9 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<AdvanceSimulation frames="40"/> <!-- 보폭 적용이 쌓인 뒤 사진(시간이 내용) -->
 	<Expect watch="Shooter.StrideAppliedCount" atLeast="10"/>
-	<!-- 1인칭은 머리 · 머리카락 · 손 무기 부품을 주 화면에서만 감춘다(그림자는 남는다 — 3인칭에서 0) -->
-	<WaitUntil watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="firstperson_level.ppm"/>
+	<!-- 1인칭은 머리 · 머리카락 · 손 무기 부품을 주 화면에서만 감춘다(그림자는 남는다 — 3인칭에서 0). 사진 뒤에 보아 사진의 프레임이 그대로다 -->
+	<Expect watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" atLeast="1"/>
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<AdvanceSimulation frames="10"/>
 	<MouseDelta x="0" y="300"/>

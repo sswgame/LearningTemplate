@@ -297,6 +297,20 @@ SW_TEST_CASE( CameraHeadHiddenTest, DirectorTellsItsTargetAndRevertsIt )
     manager.collectFrameViews( pScreenCamera );
     pDirector->updateCamera( 0.0f );
     SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
+    // 매니저가 이 카메라를 따라가도 화면이 다른 카메라(시퀀서 컷)면 남는다. 그 매니저의 카메라가 화면이면 감춘다.
+    GameObject* pPlayerScreen = manager.createGameObject( hashed_string( "PlayerScreen" ) );
+    SW_REQUIRE_NOT_NULL( pPlayerScreen );
+    CameraComponent*        pPlayerCamera  = pPlayerScreen->addComponent<CameraComponent>();
+    CameraManagerComponent* pCameraManager = pPlayerScreen->addComponent<CameraManagerComponent>();
+    SW_REQUIRE_NOT_NULL( pPlayerCamera );
+    SW_REQUIRE_NOT_NULL( pCameraManager );
+    manager.mergePendingAdds();
+    pCameraManager->setViewTarget( pRig->getHandle() );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
+    manager.collectFrameViews( pPlayerCamera );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
     manager.collectFrameViews( pDirector->getOwner().getComponent<CameraComponent>() );
     pDirector->updateCamera( 0.0f );
     SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );

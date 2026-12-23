@@ -118,8 +118,9 @@ namespace sw
         }
         _listSourceCell = listCell;
         _settings       = settings;
-        _contentPath    = contentPath;
-        _pScene         = &scene;
+        _listCameraSource.clear(); // 지난 월드의 반경을 지닌 원점을 남기지 않는다
+        _contentPath = contentPath;
+        _pScene      = &scene;
         // 내려간 셀의 씬 오브젝트는 오브젝트가 없다 — 색인만 읽은 셀은 색인의 파일 id 목록과 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
         for ( const SceneDocument::StreamingCell& cell : listCell )
         {
