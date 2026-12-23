@@ -597,6 +597,10 @@ namespace sw
             return;
         }
         pProfileSession->setExitOnCompletion( false );
+        // 측정 창은 실제 게임처럼 게임 · 렌더 스레드가 겹쳐 돌아야 한다. 프레임마다 에셋 · 렌더를 끝내는 결정적 정책(그림 재현용)은 여기서부터 끈다.
+        DeterministicRunPolicy policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+        policy.setFinishAssetJobsEachFrame( false );
+        engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         const int32 seconds = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
         if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( "gv_profileSeconds", to_string( seconds ) ) == false )
         {
