@@ -82,7 +82,11 @@ namespace sw
         {
             shadermath::VFXForceField _field;
             float32                   _remaining; ///< 남은 게임 초
+            float32                   _share;     ///< 이번 프레임에 주는 가속의 몫(0..1) — 가속 × 프레임 길이의 합이 게시한 속도가 된다
         };
+
+        /** @brief `collectFieldList` 의 몸통입니다. @p bFrameShare 면 충격 세기에 이번 프레임의 몫을 곱합니다(프레임마다 적분하는 읽기). */
+        void collectNearest( const float3& position, vector<shadermath::VFXForceField>& outListField, bool bFrameShare ) const;
 
         float3 computeWindVelocityLocked( const float3& position ) const;
 

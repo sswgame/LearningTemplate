@@ -314,4 +314,75 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, GuardingEnemyBlocksTheSwing )
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 패리당한 가드 적은 경직 동안 막지 않아 다음 타격이 들어간다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, ParriedGuardingEnemyIsStaggeredAndCannotBlock )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_enemyStartup=\"100\"" ), string( "_enemyStartup=\"100\"" ).size(), "_enemyStartup=\"0.5\"" );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "guard=\"true\" " );
+    catalogXML.insert( catalogXML.find( "><Parry>" ), " parryStagger=\"1.6\"" );
+    catalogXML.insert( catalogXML.find( "<Cue " ), "<Cue kind=\"Blocked\" sound=\"MetroidvaniaBlocked\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+
+    const auto isAboutToHit = [&test]()
+    {
+        const optional<float32> startup = test._pGameMode->findEnemyStartup();
+        return startup.has_value() && *startup <= 0.05f;
+    };
+    for ( int32 frame = 0; frame < 120 && isAboutToHit() == false; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_REQUIRE_TRUE( isAboutToHit() );
+    MetroidvaniaPlayerCommand parry;
+    parry._bParryPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( parry ) );
+    for ( int32 frame = 0; frame < 30 && test._pGameMode->getParryCount() == 0; ++frame )
+    {
+        test.run( 1 );
+    }
+    SW_REQUIRE_EQUAL( 1, test._pGameMode->getParryCount() );
+    test.run( 10 ); // 바로 다음 걸음은 준비 동작 때 내린 가드가 남아 있어 옛 코드도 맞는다
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 0, test._soundPlayer.countPosted( "MetroidvaniaBlocked" ) );
+    SW_EXPECT_FALSE( test._pGameMode->isEnemyAlive( 0 ) );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 적의 가드가 깨질 때는 플레이어 피격음이 아니라 적 피격음을 낸다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, EnemyGuardBreakPlaysTheEnemyHitSound )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "guard=\"true\" " );
+    catalogXML.insert( catalogXML.find( "><Parry>" ), " guardCost=\"1000\"" );
+    catalogXML.insert( catalogXML.find( "<Cue " ), "<Cue kind=\"GuardBroken\" sound=\"MetroidvaniaPlayerHit\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MetroidvaniaEnemyHit" ) );
+    SW_EXPECT_EQUAL( 0, test._soundPlayer.countPosted( "MetroidvaniaPlayerHit" ) );
+    test._manager.endPlay();
+}
+
 SW_TEST_FILE_END()

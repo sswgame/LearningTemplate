@@ -14,6 +14,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -153,6 +155,13 @@ namespace sw
             hit._damage      = amount;
             CharacterRayHit::deliverHit( *pTarget, hit );
         } );
+    }
+
+    void GimmickUtil::publishBlast( GameObjectManager& manager, const float3& center, float32 radius, float32 windSpeed )
+    {
+        // 폭풍은 힘장 하나다 — 이펙트 · 천 · 바디 · 캐릭터가 같은 충격을 읽는다(언리얼 `RadialForceComponent`). 속도 0 이면 게시하지 않는다.
+        manager.getSubsystem<ForceFieldSubsystem>().addRadialImpulse( center, radius, windSpeed );
+        SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( center, radius ) );
     }
 
     void GimmickUtil::breakAtCenter( FractureBaseComponent& fracture, const float3& center, float32 strain, float32 impulse )

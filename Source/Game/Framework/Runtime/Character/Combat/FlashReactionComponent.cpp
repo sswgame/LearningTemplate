@@ -160,9 +160,15 @@ namespace sw
         }
         _bShakePending = SW_FALSE;
         // 소리는 화면을 가진 오브젝트(로컬 플레이어)만 먹먹해진다.
-        ISoundPlayer* pSound = bLocalView ? game::findSubsystem<ISoundPlayer>() : nullptr;
+        // 걸었던 스냅샷은 카메라가 다른 대상으로 옮겨 가도 0 으로 한 번 푼다.
+        const float32 soundIntensity = bLocalView ? _deafness : 0.0f;
+        const bool    bDriveSound    = soundIntensity > 0.0f || _bSoundApplied == SW_TRUE;
+        ISoundPlayer* pSound         = bDriveSound ? game::findSubsystem<ISoundPlayer>() : nullptr;
         if ( pSound != nullptr )
-            pSound->setSnapshotIntensity( FlashReactionInternal::getSnapshotName(), _deafness );
-        _bPresented = ( _screenWeight > 0.0f || _deafness > 0.0f ) ? SW_TRUE : SW_FALSE;
+        {
+            pSound->setSnapshotIntensity( FlashReactionInternal::getSnapshotName(), soundIntensity );
+            _bSoundApplied = soundIntensity > 0.0f ? SW_TRUE : SW_FALSE;
+        }
+        _bPresented = ( _screenWeight > 0.0f || _deafness > 0.0f || _bSoundApplied == SW_TRUE ) ? SW_TRUE : SW_FALSE;
     }
 } // namespace sw

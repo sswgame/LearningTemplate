@@ -50,6 +50,24 @@ SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )
     SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{} )._acceleration.getLength() );
 }
 
+/** @brief [ForceFieldTest] 충격이 바디에 주는 속도 변화(가속 × 프레임 길이의 합)는 프레임 길이와 무관하다 */
+SW_TEST_CASE( ForceFieldTest, ImpulseVelocityDoesNotDependOnFrameLength )
+{
+    for ( const float32 frameSeconds : { 1.0f / 60.0f, 1.0f / 24.0f, 0.2f } )
+    {
+        GameObjectManager    manager;
+        ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
+        forceField.addRadialImpulse( float3{}, 4.0f, 8.0f );
+        float32 speed = 0.0f;
+        for ( int32 frame = 0; frame < 30; ++frame )
+        {
+            forceField.update( GameSeconds{ frameSeconds } );
+            speed += forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } )._acceleration._x * frameSeconds;
+        }
+        SW_EXPECT_NEAR( 6.0f, speed, 1.0e-3f );
+    }
+}
+
 /** @brief [ForceFieldTest] 게시자마다 필드를 바꿔 싣고, 상한을 넘으면 가까운 것부터 담는다 */
 SW_TEST_CASE( ForceFieldTest, PublishReplacesAndKeepsTheNearest )
 {

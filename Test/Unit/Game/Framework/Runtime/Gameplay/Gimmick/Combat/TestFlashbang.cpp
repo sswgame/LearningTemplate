@@ -3,19 +3,23 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/FlashbangComponent.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestFlashbang )
 
@@ -119,6 +123,42 @@ SW_TEST_CASE( FlashbangTest, BlindedPerceptionSeesNothingUntilRecovered )
     const AIPerceivedTarget* pSeen = perception.findTarget( pTarget->getObjectID() );
     SW_REQUIRE_NOT_NULL( pSeen );
     SW_EXPECT_TRUE( pSeen->_bSeen != SW_FALSE );
+}
+
+/** @brief [FlashbangTest] 귀가 먹먹한 동안 카메라가 다른 대상으로 옮겨 가거나 끝나면 걸었던 소리 스냅샷을 푼다 */
+SW_TEST_CASE( FlashbangTest, DeafnessSnapshotIsReleasedWhenTheCameraLeaves )
+{
+    RecordingSoundPlayer soundPlayer;
+    SubsystemCollection  scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<ISoundPlayer>( &soundPlayer ) );
+    game::ScopedGameScope scopedScope( scope );
+
+    GameObjectManager       manager;
+    FlashReactionComponent* pVictim = Util::addVictim( manager );
+    SW_REQUIRE_NOT_NULL( pVictim );
+    GameObject* pCamera = manager.createGameObject( hashed_string( "Camera" ) );
+    pCamera->addComponent<SceneComponent>();
+    CameraDirectorComponent* pDirector = pCamera->addComponent<CameraDirectorComponent>();
+    SW_REQUIRE_NOT_NULL( pDirector );
+    pDirector->setInputEnabled( false );
+    manager.beginPlay();
+    const GameObjectHandle victim = pVictim->getOwner().getHandle();
+    const GameSeconds      frame{ 1.0f / 60.0f };
+
+    pDirector->setTarget( victim );
+    pVictim->applyFlash( 0.0f, 1.0f );
+    manager.update( frame );
+    SW_EXPECT_TRUE( soundPlayer.getSnapshotIntensity() > 0.0f );
+    pDirector->setTarget( GameObjectHandle{} );
+    manager.update( frame );
+    SW_EXPECT_EQUAL( 0.0f, soundPlayer.getSnapshotIntensity() );
+
+    pDirector->setTarget( victim );
+    manager.update( frame );
+    SW_EXPECT_TRUE( soundPlayer.getSnapshotIntensity() > 0.0f );
+    pDirector->setTarget( GameObjectHandle{} );
+    manager.endPlay();
+    SW_EXPECT_EQUAL( 0.0f, soundPlayer.getSnapshotIntensity() );
 }
 
 SW_TEST_FILE_END()

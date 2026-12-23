@@ -320,7 +320,10 @@ namespace sw
         TurretShotWorld                world{ _listShotTarget, _hitRadius, sceneQuery, getOwner().getObjectID() };
         if ( _surfaceTableRef != nullptr )
             world.setSurfaceContext( manager, *_surfaceTableRef, _releasedShotTags );
-        for ( const ProjectileEvent& event : released.step( constant::time::kDefaultFixedStepSeconds, world ) )
+        // shortcut: 놓아 보낸 탄의 폭발은 바람이 없다(속도는 쏜 포탑의 것이고 탄 상태에 실리지 않는다). 필요하면 `ProjectileState` 에 싣는다.
+        const vector<ProjectileEvent>& listEvent = released.step( constant::time::kDefaultFixedStepSeconds, world );
+        TurretShotWorld::publishSmokeHoles( manager, released, listEvent );
+        for ( const ProjectileEvent& event : listEvent )
         {
             _hitCount += static_cast<int32>( world.applyEvent( manager, getOwner(), event, CaptureFieldComponentInternal::getDamageKind() ) );
         }

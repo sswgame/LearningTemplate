@@ -98,6 +98,8 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bPresented{ SW_FALSE }; ///< 화면 · 소리에 건 것이 있어 풀어야 한다
         PROPERTY( Transient )
+        uint8 _bSoundApplied{ SW_FALSE }; ///< 먹먹함 스냅샷을 걸어 둔 채다
+        PROPERTY( Transient )
         uint8 _bShakePending{ SW_FALSE }; ///< 새로 맞은 섬광의 흔들림을 아직 디렉터에 내지 않았다
     };
 } // namespace sw
