@@ -47,7 +47,7 @@ namespace sw
         uint8                     _bFollowing : 1; ///< 지형 편집을 따라가는 폴리지가 남았다(가라앉기를 세는 중이거나 아직 낡았다)
     };
 
-    // 셀 배치를 등록 · 해제하고 머티리얼을 만들어 구조를 쓴다 — 구조를 읽는 프레임 일(`FlushEnd` 의 LOD · 텍스처 스트리밍 · 오디오)보다 앞 단계다.
+    // 셀 배치를 등록 · 해제하고 머티리얼을 만들어 구조를 쓴다 — 구조를 읽는 갱신(`FlushEnd` 의 LOD · 텍스처 스트리밍 · 오디오)보다 앞 단계다.
     // 지형 자리는 `FlushPostPhysics` 가 펼친 값을 읽는다(한 프레임 늦어도 되는 그리기 일).
     SW_SCENE_SUBSYSTEM( FoliageTerrainFollowerSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Transform } ) )
 

@@ -347,10 +347,17 @@ namespace sw
             const utf8* pName = _pState->_listSceneSubsystem[serviceIndex]._pService->getSubsystemName();
             if ( _pState->_listSceneSubsystem[serviceIndex]._pService->findFrameJob() == nullptr )
                 SW_LOG_ERROR_ID( "GameObjectManager.FrameJobMissing", "Scene service '%#' is registered with a frame job but findFrameJob() returns none - the manager cannot wait for it", pName );
+            // 마치는 단계가 넘기는 단계 뒤가 아니면 일은 다음 프레임의 그 단계 앞에서 마친다. 그 사이 씬이 통째로 바뀌므로 일은 씬 데이터를 읽지 않아야 한다(제 사본만).
             if ( registration._completeStep <= registration._frameStep )
             {
-                SW_LOG_ERROR_ID( "GameObjectManager.FrameJobCompleteStep", "Scene service '%#' completes its frame job at step %# which is not after its update step %# - the job would be waited a frame late",
-                                 pName, getEnumName( registration._completeStep ), getEnumName( registration._frameStep ) );
+                const SceneFrameAccess& jobAccess     = registration._jobAccess;
+                const bool              bReadsNothing = jobAccess._reads.isEmpty() && jobAccess._readsPrevious.isEmpty();
+                const bool              bNoAccess     = jobAccess._writes.isEmpty() && bReadsNothing;
+                if ( bNoAccess == false )
+                {
+                    SW_LOG_ERROR_ID( "GameObjectManager.NextFrameJobAccess", "Scene service '%#' completes its frame job at step %# of the next frame but declares scene data access - a job that spans frames may only read its own copy",
+                                     pName, getEnumName( registration._completeStep ) );
+                }
                 continue;
             }
             for ( size_t otherIndex = serviceIndex + 1; otherIndex < _pState->_listSceneSubsystem.size(); ++otherIndex )

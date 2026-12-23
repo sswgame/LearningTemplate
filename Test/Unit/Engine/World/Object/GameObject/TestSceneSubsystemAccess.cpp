@@ -1,6 +1,8 @@
 // SceneSubsystemAccessTest — 씬 서브시스템 등록 줄의 갱신 접근 선언을 매니저가 다른 서비스의 넘긴 일(창)과 견주는지 본다.
 #include "pch.h"
 
+#include "Core/Subsystem/SubsystemCollection.h"
+
 #include "Engine/Base/FrameJob.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
@@ -73,8 +75,53 @@ SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
     }
 }
 
+/** @brief [SceneSubsystemAccessTest] 다음 프레임에 마치는 일은 씬 접근 선언이 비어야 한다 — 비면 조용하고, 적으면 매니저를 만들 때 오류다 */
+SW_TEST_CASE( SceneSubsystemAccessTest, NextFrameJobMustDeclareNoSceneAccess )
+{
+    {
+        const SceneSubsystemRegistration  copyLine{ "AccessProbeJobSubsystem", &createSceneSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd, SceneFrameAccess{} };
+        const ScopedSubsystemRegistration copyScope{ copyLine };
+        GameObjectManager                 manager; // 사본만 읽는다 — 로그가 없다
+    }
+    const SceneSubsystemRegistration  liveLine{ "AccessProbeJobSubsystem", &createSceneSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd,
+                                               SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{} ) };
+    const ScopedSubsystemRegistration liveScope{ liveLine };
+    SW_EXPECT_LOG( "GameObjectManager.NextFrameJobAccess" );
+    GameObjectManager manager;
+}
+
 /**
- * @brief [SceneSubsystemAccessTest] 셀 배치를 등록하는 폴리지 따라가기는 구조를 쓴다고 선언하고, 구조를 읽는 프레임 일(`FlushEnd`)보다 앞 단계에서 돈다
+ * @brief [SceneSubsystemAccessTest] 프레임 일을 띄우는 서비스는 같은 단계(`FlushEnd`)의 다른 서비스보다 먼저 돈다 — 띄운 일이 뒤 서비스의 직렬 일과 겹친다
+ * @details 변이: `GameObjectManager` 가 의존을 더하지 않으면 이름순이라 `FractureLeafShapeTableSubsystem` 이 앞에 선다.
+ */
+SW_TEST_CASE( SceneSubsystemAccessTest, JobServicesRunBeforePlainServicesOfTheStep )
+{
+    const GameObjectManager    manager;
+    const SubsystemCollection& scope = manager.getSceneScope();
+    const vector<uint32>&      order = scope.getInitializeOrder();
+    size_t                     lastJobAt{ 0 };
+    size_t                     firstPlainAt{ order.size() };
+    uint32                     jobCount{ 0 };
+    for ( size_t position = 0; position < order.size(); ++position )
+    {
+        const string_view name{ scope.getSubsystem( order[position] ).getSubsystemName() };
+        const bool        bJob   = name == "MeshLODSubsystem" || name == "TextureStreamingSubsystem";
+        const bool        bPlain = name == "FractureLeafShapeTableSubsystem" || name == "NetObjectTableSubsystem" || name == "SurfaceDeformSubsystem";
+        if ( bJob )
+        {
+            lastJobAt = position;
+            ++jobCount;
+        }
+        if ( bPlain && position < firstPlainAt )
+            firstPlainAt = position;
+    }
+    SW_REQUIRE_EQUAL( 2u, jobCount );
+    SW_REQUIRE_TRUE( firstPlainAt < order.size() );
+    SW_EXPECT_TRUE( lastJobAt < firstPlainAt );
+}
+
+/**
+ * @brief [SceneSubsystemAccessTest] 셀 배치를 등록하는 폴리지 따라가기는 구조를 쓴다고 선언하고, 구조를 읽는 갱신(`FlushEnd`)보다 앞 단계에서 돈다
  * @details 변이: `FlushEnd` 에 읽기 전용으로 되돌리면 두 단언이 진다.
  */
 SW_TEST_CASE( SceneSubsystemAccessTest, FoliageFollowerWritesStructureBeforeTheFrameJobs )

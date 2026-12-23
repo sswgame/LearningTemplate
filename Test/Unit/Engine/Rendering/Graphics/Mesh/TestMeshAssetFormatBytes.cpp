@@ -169,10 +169,10 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryChunkRoundTrips )
 }
 
 /**
- * @brief [MeshAssetFormatBytesTest] 쿡이 적은 단계 오차가 `.mesh` 를 지나 메시까지 비트 그대로 오고, 메시가 그 오차로 단계를 고른다
+ * @brief [MeshAssetFormatBytesTest] 쿡이 적은 단계 오차가 `.mesh` 를 지나 메시까지 비트 그대로 온다
  * @details 오차는 임포트의 단순화 결과(`ModelImportGeometry::makeLODLevels`)라 다시 계산하지 않는다. 읽은 값이 어긋나면 런타임 단계가 쿡 때 잰 화면 오차와 다르다.
  */
-SW_TEST_CASE( MeshAssetFormatBytesTest, LODErrorsRoundTripIntoSelection )
+SW_TEST_CASE( MeshAssetFormatBytesTest, LODErrorsRoundTripIntoMesh )
 {
     MeshAssetData     data         = XTestUtil::makeQuad();
     constexpr float32 kArrError[2] = { 0.0125f, 0.05f };
@@ -195,11 +195,9 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, LODErrorsRoundTripIntoSelection )
     shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( read._listVertex ), std::move( read._listIndex ) ) );
     SW_REQUIRE_TRUE( mesh->setLODs( std::move( read._listLOD ) ) );
-    // 허용이 첫 오차보다 작으면 원본, 두 오차 사이면 LOD 1, 둘 다 넘으면 LOD 2 다. 경계(허용 = 오차)는 그 단계를 그린다.
-    SW_EXPECT_EQUAL( 0u, mesh->selectLOD( 0.01f ) );
-    SW_EXPECT_EQUAL( 1u, mesh->selectLOD( kArrError[0] ) );
-    SW_EXPECT_EQUAL( 1u, mesh->selectLOD( 0.04f ) );
-    SW_EXPECT_EQUAL( 2u, mesh->selectLOD( kArrError[1] ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, mesh->getLODs().size() );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[0] ), BitUtil::floatToBits( mesh->getLODs()[0]._error ) );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[1] ), BitUtil::floatToBits( mesh->getLODs()[1]._error ) );
 }
 
 /** @brief [MeshAssetFormatBytesTest] 어느 길이로 잘려도 멈추지 않고 거절한다. 덩어리는 선택이라 덩어리 경계에서 끊긴 것만 읽힌다 */

@@ -167,6 +167,11 @@ namespace sw
          */
         [[nodiscard]] bool collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const;
         /**
+         * @brief 더티 표시가 서 있고 아직 `consumeDirty` 가 가져가지 않은 메시 칸을 @p inoutListSlot 뒤에 붙입니다(표시는 그대로). 게임 스레드, 병렬 구간 밖에서 부릅니다.
+         * @details 빌더는 씬 갱신 뒤에 더티를 가져가므로, 갱신 안에서 사본을 맞추는 쪽(`MeshLODSubsystem`)은 이번 프레임의 변경을 `collectMeshChanges` 만으로 못 본다.
+         */
+        void appendPendingMeshSlots( vector<uint32>& inoutListSlot ) const;
+        /**
          * @brief 메시 칸 @p listSlot 에 새 변경 세대를 찍습니다(빈 목록이면 아무 일도 없다). 더티 비트는 세우지 않습니다.
          * @details 프리미티브는 그대로인데 그것이 쓰는 머티리얼이 늦게 준비된 칸이다 — 머티리얼 초기화는 프리미티브에 신호를 남기지 않는다. GPUScene 빌더가 그 칸을 스스로 다시 보고 여기에 알린다.
          */

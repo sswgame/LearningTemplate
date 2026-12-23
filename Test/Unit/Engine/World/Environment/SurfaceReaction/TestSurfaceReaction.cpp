@@ -233,8 +233,8 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
 }
 
 /**
- * @brief [SurfaceReactionTest] 반응은 데칼 · 효과를 만들므로 그리기 전 워커 일(`FlushEnd` ~ `DestroyPost`)이 도는 구간 앞에서 갱신하고 씬 쓰기를 선언한다
- * @details 변이: `FlushEnd` 로 되돌리면 메시 LOD · 텍스처 스트리밍 일이 도는 동안 씬을 고친다.
+ * @brief [SurfaceReactionTest] 반응은 데칼 · 효과를 만들므로 그리기 전 갱신(`FlushEnd` 끝)보다 앞 단계에서 돌고 씬 쓰기를 선언한다
+ * @details 변이: `FlushEnd` 로 되돌리면 메시 LOD 가 사본을 뜬 뒤에 씬을 고친다.
  */
 SW_TEST_CASE( SurfaceReactionTest, SceneWritesRunBeforeTheRenderFrameJobs )
 {

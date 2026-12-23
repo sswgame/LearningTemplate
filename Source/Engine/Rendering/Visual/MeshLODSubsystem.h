@@ -10,6 +10,12 @@
  *          단계를 바꾸면 컴포넌트가 렌더 상태를 더티로 표시하고, 렌더 수집이 그 단계의 정점 범위로 배치를 나눈다(`MeshComponent::findDrawSection`).
  *          GPU 가 고를 수 있는 메시(`isGPUSelectable`)는 컬링이 인스턴스마다 고르고 단계 사이를 디더 크로스페이드한다(`gpu_cull.hlsl` `advanceLODFade`). CPU 가 고르는 컴포넌트의
  *          크로스페이드는 계획 PreloadAndLOD P9 의 남은 일이다.
+ *
+ *          워커 일은 살아 있는 객체를 읽지 않는다. 메시 칸 사본(`MeshSlotCopy`, 바뀐 칸만 갱신)과 베낀 뷰만 읽고, 다음 프레임의 `FlushEnd` 앞에서 합류해 적용한다
+ *          (언리얼 `FPrimitiveSceneProxy` 처럼 게임 객체와 따로 둔 사본). `GPUSceneBuilder` 의 후보는 렌더러 층이고 렌더가 없는 실행에는 없어 여기서 따로 든다.
+ *          한 프레임 늦어도 새로 생긴 · 다시 쓴 칸 · 메시가 바뀐 · 순간이동한 컴포넌트는 늦추지 않고 `update` 가 그 자리에서 고른다(지난 자리의 거친 단계로 그리지 않게).
+ *          GPU 가 고르던 것을 CPU 가 넘겨받는 프레임과 고정 단계가 바뀐 프레임은 모든 칸을 그 자리에서 고른다. 그 밖의 카메라 컷은 프리롤(대기 뷰)이 없으면 첫 프레임을 지난 단계로 그린다.
+ *          이 사본은 텍스처 스트리밍도 읽는다(`getSlotCopies`).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -18,6 +24,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/FrameJob.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
@@ -26,8 +33,23 @@
 namespace sw
 {
     class GameObjectManager;
+    class Material;
     class Mesh;
     class MeshComponent;
+
+    /** @brief 고르기에 드는 메시 단계 표의 값 사본입니다. 워커가 메시 대신 읽습니다(핫 리로드가 메시를 제자리에서 바꾼다). */
+    struct SW_API MeshLODTable
+    {
+        vector<float32> _listError;       ///< LOD 1 이상의 단순화 오차(거칠수록 작아지지 않는다)
+        vector<uint32>  _listVertexCount; ///< LOD 0 부터의 정점 수
+
+        MeshLODTable() = default;
+        explicit MeshLODTable( const Mesh& mesh ) { assign( mesh ); }
+        /** @brief @p mesh 의 표를 베낍니다. */
+        void assign( const Mesh& mesh );
+        /** @brief 오차가 @p allowedError 이하인 단계의 수, 곧 그릴 단계입니다(오차는 `Mesh::setLODs` 가 단조로 둔다). */
+        uint32 selectLOD( float32 allowedError ) const;
+    };
 
     /** @class MeshLODSubsystem @brief 씬 하나의 메시 LOD 고르기입니다. 파일 머리말 참고. */
     class SW_API MeshLODSubsystem final : public ISceneSubsystem
@@ -41,18 +63,48 @@ namespace sw
         /** @brief 고정 단계가 없음(화면 오차로 고른다)을 뜻하는 `setForcedLOD` 값입니다. */
         static constexpr int32 kPickByScreenError = -1;
 
+        /** @brief 메시 칸(`PrimitiveRegistry::getAll`) 하나의 사본입니다. 포인터 둘은 같은지 견주는 데만 쓰고 워커는 따라가지 않습니다. */
+        struct MeshSlotCopy
+        {
+            MeshLODTable    _levels;
+            const Mesh*     _pMesh{ nullptr }; ///< 빈 칸 · 메시 없음이면 nullptr
+            const Material* _pMaterial{ nullptr };
+            float3          _center{};   ///< 월드 경계 중심
+            float3          _position{}; ///< 월드 위치(스트리밍 우선순위)
+            float32         _radius{ 0.0f };
+            float32         _worldScale{ 1.0f };
+            float32         _uvDensity{ 0.0f }; ///< 메시 UV 밀도 / 메시 반지름(텍스처 스트리밍)
+            uint32          _serial{ 0 };       ///< 칸에 들어온 차례(`PrimitiveRegistry::getPrimitiveSerials`)
+            uint32          _skinSlot{ constant::invalid_index::kUint32 };
+            uint16          _teleportSerial{ 0 };
+            uint8           _lodIndex{ 0 };
+            uint8           _bSectionComponent : 1;
+            uint8           _bHasSections      : 1;
+            uint8           _bSkinned          : 1;
+
+            MeshSlotCopy()
+                : _bSectionComponent{ SW_FALSE }
+                , _bHasSections{ SW_FALSE }
+                , _bSkinned{ SW_FALSE }
+            {
+            }
+        };
+
         explicit MeshLODSubsystem( GameObjectManager& manager );
         ~MeshLODSubsystem() override                           = default;
         MeshLODSubsystem( const MeshLODSubsystem& )            = delete;
         MeshLODSubsystem& operator=( const MeshLODSubsystem& ) = delete;
 
-        /** @brief 프레임 단계 `FlushEnd` 에서 LOD 목록(`PrimitiveRegistry::getLODPrimitives`)의 고르기를 워커에 넘깁니다. 단계는 `completeFrameJob` 이 적용합니다. */
+        /** @brief 프레임 단계 `FlushEnd` 에서 바뀐 칸의 사본을 맞추고, 새 칸은 바로 고르고, 나머지의 고르기를 워커에 넘깁니다. */
         void update( GameSeconds deltaTime ) override;
-        /** @brief 넘긴 고르기를 기다리고 고른 단계를 목록 순서로 적용합니다(`DestroyPost` 본문 앞). 넘긴 것이 없으면 아무 일도 하지 않습니다. */
+        /** @brief 넘긴 고르기를 기다리고 고른 단계를 적용합니다(다음 프레임의 `FlushEnd` 본문 앞). 그사이 사라졌거나 바뀐 칸은 버립니다. */
         void completeFrameJob() override;
-        /** @brief 넘긴 고르기를 기다리고 결과를 버립니다. 목록은 컴포넌트가 떨어질 때 빠지고, 뷰는 다음 씬에서도 씁니다. */
-        void      onSceneCleared() override { (void)_job.finish(); }
+        /** @brief 넘긴 고르기를 기다리고 결과와 사본을 버립니다. 뷰는 다음 씬에서도 씁니다. */
+        void      onSceneCleared() override;
         FrameJob* findFrameJob() override { return &_job; }
+
+        /** @brief 메시 칸 사본입니다(게임 스레드, `update` 가 맞춘 것). 뷰도 고정 단계도 없으면 비어 있습니다. */
+        const vector<MeshSlotCopy>& getSlotCopies() const { return _listSlotCopy; }
 
         /** @brief 이번 프레임에 그린 뷰들입니다(렌더 패킷 빌더, 게임 스레드). 뷰가 없으면(받기 전 · 카메라 없는 프레임) 고르지 않고 지난 단계를 둔다(`hasViews`). */
         void setViews( const vector<LODView>& listView );
@@ -81,10 +133,8 @@ namespace sw
          * @details 빈 뷰 목록(카메라를 지운 프레임 · 씬을 바꾸는 사이)도 "뷰 없음" 이다 — 받았다고 치면 모든 허용 오차가 무한이라 메시가 가장 거친 단계로, 텍스처가 작은 밉으로 간다.
          */
         bool hasViews() const { return _views.hasViewToMeasure(); }
-        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다(텍스처 밉 요청 우선순위도 이것을 쓴다). */
+        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다. */
         float32 computeScreenSize( const MeshComponent& component ) const;
-        /** @brief 뷰 묶음 @p views 에서 본 화면 크기입니다. 워커 일은 넘길 때 베낀 뷰로 잽니다. */
-        static float32 computeScreenSize( const LODViewSet& views, const MeshComponent& component );
         /** @brief 지금 쥔 뷰 묶음입니다(게임 스레드). */
         const LODViewSet& getViews() const { return _views; }
         /**
@@ -105,16 +155,16 @@ namespace sw
          *        문턱에서 카메라가 흔들려 단계가 프레임마다 오가지 않게)를 두고 바꾼다.
          * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
          */
-        static uint32 selectNextLOD( const Mesh& mesh, float32 allowedError, uint32 currentLOD );
+        static uint32 selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD );
 
         /** @brief 스킨 변형 풀 예산 맞추기(`fitSkinDeformBudget`)의 후보 하나입니다. 스킨 칸으로 그리고 CPU 가 화면 오차로 단계를 고른 컴포넌트입니다. */
         struct SkinBudgetCandidate
         {
-            const Mesh* _pMesh{ nullptr };
-            float32     _allowedError{ 0.0f }; ///< 허용 오차(`computeAllowedError`, 메시 공간 단위)
-            uint32      _currentLOD{ 0 };      ///< 지난 프레임 단계(고운 쪽 여유의 기준)
-            uint32      _lodIndex{ 0 };        ///< 들어올 때는 화면 오차로 고른 단계(`selectNextLOD`), 나갈 때는 예산에 맞춘 단계
-            /// 배율이 같은 후보끼리 먼저 내릴 차례(`PrimitiveComponent::getPrimitiveIndex`). 후보 목록 순서는 메시가 도착한 차례라 실행마다 달라 그것으로 가르면 같은 장면이 다른 단계를 고른다
+            const MeshLODTable* _pLevels{ nullptr };
+            float32             _allowedError{ 0.0f }; ///< 허용 오차(`computeAllowedError`, 메시 공간 단위)
+            uint32              _currentLOD{ 0 };      ///< 지난 프레임 단계(고운 쪽 여유의 기준)
+            uint32              _lodIndex{ 0 };        ///< 들어올 때는 화면 오차로 고른 단계(`selectNextLOD`), 나갈 때는 예산에 맞춘 단계
+            /// 배율이 같은 후보끼리 먼저 내릴 차례(메시 칸 번호, `PrimitiveComponent::getPrimitiveIndex`). 메시가 도착한 차례는 실행마다 달라 그것으로 가르면 같은 장면이 다른 단계를 고른다
             uint32 _primitiveIndex{ 0 };
         };
         /**
@@ -138,29 +188,47 @@ namespace sw
         /** @brief `_listPickedLOD` 칸의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
         static constexpr uint32 kKeepLOD = constant::invalid_index::kUint32;
 
-        /** @brief 컴포넌트 하나의 이번 프레임 판정입니다. */
+        /** @brief 칸 하나의 판정입니다. */
         struct LODPick
         {
             uint32  _lodIndex{ kKeepLOD }; ///< 줄 단계(`kKeepLOD` 면 그대로)
             float32 _allowedError{ 0.0f }; ///< 화면 오차로 골랐을 때의 허용 오차(스킨 예산 맞추기가 쓴다). 고정 단계 · 그대로면 0
         };
 
-        /** @brief 컴포넌트 하나에 이번 프레임 줄 단계입니다. 읽기만 하므로 워커가 부른다(`runPickJob` 의 병렬 본문). */
-        LODPick pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const;
-        /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderSettings::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). 고르기 뒤 같은 워커 일이 부른다. */
+        /** @brief 칸 사본 하나에 줄 단계입니다. 사본과 `_job*` 값만 읽으므로 워커가 부른다. */
+        LODPick pickLOD( const MeshSlotCopy& copy ) const;
+        /** @brief 바뀐 칸의 사본을 맞춥니다. 새 칸 · 다시 쓴 칸 · 메시가 바뀐 칸 · 순간이동한 칸은 `_listFreshSlot` 에 담습니다. */
+        void refreshSlotCopies();
+        /** @brief 사본을 비우고 다음에 전부 다시 베끼게 합니다. */
+        void releaseSlotCopies();
+        /** @brief 새 칸(`_listFreshSlot`)을 게임 스레드에서 바로 고르고 적용합니다. */
+        void pickFreshSlots();
+        /** @brief 칸 @p slot 의 판정을 적용합니다. 칸이 사본을 뜬 때의 컴포넌트 · 메시가 아니거나 그 뒤 순간이동했으면 버립니다. */
+        void applyPick( uint32 slot );
+        /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderSettings::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). */
         void fitPickedSkinLODs();
-        /** @brief 넘긴 일입니다(워커). 씬은 읽기만 하고 `_listPickedLOD` · 스킨 후보 목록에만 씁니다. */
+        /** @brief 넘긴 일입니다(워커). 사본을 읽고 `_listPickedLOD` · 스킨 후보 목록에만 씁니다. */
         void runPickJob();
-        /** @brief `computeAllowedError( component )` 의 뷰 묶음을 받는 형태입니다(워커 일은 베낀 뷰). */
-        static optional<float32> computeAllowedError( const LODViewSet& views, const MeshComponent& component );
+        /** @brief 뷰 묶음 · 경계 · 월드 최대 축 스케일로 구한 허용 오차입니다. */
+        static optional<float32> computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale );
+        /** @brief GPU 선택 규칙입니다(`isGPUSelectable`). */
+        static bool isGPUSelectable( uint32 skinSlot, bool bHasSections );
 
     private:
         GameObjectManager&          _manager;
         LODViewSet                  _views;
         LODViewSet                  _jobViews;              ///< 넘긴 일이 보는 뷰(넘긴 뒤의 `setViews` · 대기 뷰 변경과 겹치지 않게 베낀다)
-        vector<LODPick>             _listPickedLOD;         ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
+        vector<MeshSlotCopy>        _listSlotCopy;          ///< 메시 칸 순서의 사본. 일이 도는 동안 고치지 않는다
+        vector<uint32>              _listChangedSlot;       ///< 이번에 맞출 칸(재사용)
+        vector<uint8>               _listChangedFresh;      ///< `_listChangedSlot` 순서의 "새 칸" 깃발(재사용)
+        vector<uint32>              _listFreshSlot;         ///< 이번에 바로 고를 칸(재사용)
+        vector<LODPick>             _listPickedLOD;         ///< 메시 칸 순서의 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
         vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
         vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPickedLOD` 의 칸 번호(재사용)
+        uint64                      _copyGeneration;        ///< 사본을 맞춘 때의 메시 변경 세대(0 이면 전부 다시)
+        uint64                      _jobSkinBudget;         ///< 넘긴 일이 보는 변형 풀 예산
+        uint32                      _copyReloadEpoch;       ///< 사본을 맞춘 때의 에셋 다시 읽기 판
+        uint32                      _skinnedSlotCount;      ///< 스킨 메시를 스킨 칸으로 그리는 사본 수
         int32                       _forcedLOD;             ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
         int32                       _jobForcedLOD;          ///< 넘긴 일이 보는 고정 단계(넘긴 뒤의 `setForcedLOD` 와 겹치지 않게 옮겨 둔다)
         uint8                       _bGPUSelectionActive;   ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
