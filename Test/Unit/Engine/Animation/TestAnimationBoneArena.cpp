@@ -11,6 +11,8 @@
 
 SW_TEST_FILE_BEGIN( TestAnimationBoneArena )
 
+using namespace sw;
+
 SW_TEST_CASE( AnimationBoneArenaTest, BlocksKeepTheirAddressWhileTheArenaGrows )
 {
     constexpr size_t                     kByteSize   = 80 * sizeof( float4x4 );

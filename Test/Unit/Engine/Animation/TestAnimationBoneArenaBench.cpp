@@ -14,6 +14,8 @@
 
 SW_TEST_FILE_BEGIN( TestAnimationBoneArenaBench )
 
+using namespace sw;
+
 struct AnimationBoneArenaBenchInternal
 {
     static constexpr uint32 kUnitCount    = 8000;
