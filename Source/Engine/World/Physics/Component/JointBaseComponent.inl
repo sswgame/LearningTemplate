@@ -58,6 +58,24 @@ namespace sw
         return nullptr;
     }
 
+    template <typename TBody>
+    const TBody* JointBaseComponent::findPulleyLoadBody( uint32 index ) const
+    {
+        vector<GameObject*> listChild;
+        getOwner().getChildren( listChild );
+        uint32 found = 0;
+        for ( const GameObject* pChild : listChild )
+        {
+            const TBody* pBody = pChild->template getComponent<TBody>();
+            if ( pBody == nullptr )
+                continue;
+            if ( found == index )
+                return pBody;
+            ++found;
+        }
+        return nullptr;
+    }
+
     template <typename TDimension, typename TBody, typename TMakeDesc>
     void JointBaseComponent::updateJoint( ScenePhysicsSubsystem& physics, TMakeDesc&& makeDesc )
     {
@@ -72,10 +90,12 @@ namespace sw
         if ( consumeRebuild() )
             releasePhysics( physics ); // 지은 바디 핸들도 비워서 아래 바디 비교가 거절 표시를 푼다
 
-        const TBody*            pBodyA = getOwner().template getComponent<TBody>();
-        const TBody*            pBodyB = findConnectedBody<TBody>();
-        const PhysicsBodyHandle bodyA  = pBodyA != nullptr ? pBodyA->getBodyHandle() : PhysicsBodyHandle{};
-        const PhysicsBodyHandle bodyB  = pBodyB != nullptr ? pBodyB->getBodyHandle() : PhysicsBodyHandle{};
+        // 도르래의 두 짐은 자식 둘이다(하나면 반대쪽은 월드에 묶인 윈치). 짐이 관절 오브젝트의 부모 · 자신이면 움직이는 부모가 자식 바디를 순간이동시킨다.
+        const bool              bPulley = _jointType == PhysicsJointType::Pulley;
+        const TBody*            pBodyA  = bPulley ? findPulleyLoadBody<TBody>( 0 ) : getOwner().template getComponent<TBody>();
+        const TBody*            pBodyB  = bPulley ? findPulleyLoadBody<TBody>( 1 ) : findConnectedBody<TBody>();
+        const PhysicsBodyHandle bodyA   = pBodyA != nullptr ? pBodyA->getBodyHandle() : PhysicsBodyHandle{};
+        const PhysicsBodyHandle bodyB   = pBodyB != nullptr ? pBodyB->getBodyHandle() : PhysicsBodyHandle{};
         // 이은 바디가 바뀌었거나(다시 지어짐) 사라졌으면 관절을 다시 짓는다. 관절은 이 컴포넌트와, 이은 바디를 지울 때의 백엔드만 지우고 바디는 그
         // 강체 컴포넌트만 지우며 그때 핸들이 바뀐다 — 핸들 비교가 그 경우를 다 잡으므로 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
         const bool bBodiesChanged = bodyA != _jointBodyA || bodyB != _jointBodyB;
@@ -97,7 +117,7 @@ namespace sw
         float3     scale{};
         if ( PhysicsComponent::readWorldPose( *this, position, rotation, scale ) == false )
             return; // 배율 0 — 축을 정할 수 없다(`readWorldPose` 가 알렸다). 배율이 돌아오면 만든다
-        PhysicsJointDesc<TDimension> desc = makeDesc( position, rotation, pBodyB );
+        PhysicsJointDesc<TDimension> desc = makeDesc( position, rotation, pBodyA, pBodyB );
         desc._bodyA                       = bodyA;
         desc._bodyB                       = bodyB;
         desc._motor                       = PhysicsJointMotor{ _motorTarget, _motorMaxForce, _motorMode };

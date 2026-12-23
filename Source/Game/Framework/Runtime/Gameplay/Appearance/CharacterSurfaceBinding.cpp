@@ -11,7 +11,6 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -52,21 +51,6 @@ namespace sw
     CharacterSurfaceBinding::~CharacterSurfaceBinding()
     {
         releaseTextures();
-    }
-
-    MaterialInstance* CharacterSurfaceBinding::getOrCreateMaterialInstance( MeshComponent& mesh )
-    {
-        shared_ptr<MaterialInstance> instance = mesh.getMaterialInstance();
-        if ( instance == nullptr )
-        {
-            if ( mesh.getMaterial() == nullptr )
-                return nullptr;
-            instance = MaterialInstance::create( mesh.getMaterial() );
-            if ( instance == nullptr )
-                return nullptr;
-            mesh.setMaterialInstance( instance );
-        }
-        return instance.get(); // 메시가 쥐고 있다
     }
 
     void CharacterSurfaceBinding::populateParameterNames( const vector<SurfaceChannelDef>& listChannel, uint32 regionCount, uint32 chunkCount )

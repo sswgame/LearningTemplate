@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 컨베이어 벨트 그림. ConveyorComponent 가 _uvOffset 을 실제 이동 거리로 준다(forward_lit.hlsl MATERIAL_UV_OFFSET). -->
+<MaterialDef formatVersion="0" name="ConveyorBelt" _base="guid:0e23c2ee4018be638b51655cf03239d2">
+	<_properties>
+		<item name="_albedoMap" assetPath="guid:2f8ecca6a35bee326d0d3e97b4feb7c7" />
+		<item name="_uvOffset" type="Float2" defaultValue="0.0 0.0" group="Surface" />
+	</_properties>
+	<_permutations>
+		<_alwaysDefines>
+			<item>MATERIAL_UV_OFFSET</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

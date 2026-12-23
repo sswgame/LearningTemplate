@@ -53,8 +53,8 @@ namespace sw
         /** @brief Box2D v3 에는 월드 상태를 뜨는 API 가 없어 2D 씬은 접촉 캐시를 리플레이 키에 싣지 못합니다. */
         static constexpr bool kSupportsSimulationState = false;
 
-        /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을 만들지 않습니다. */
-        static constexpr bool supportsJoint( PhysicsJointType type ) { return type != PhysicsJointType::Cone; }
+        /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을, Box2D 3 에는 도르래 관절이 없어 Pulley 를 만들지 않습니다. */
+        static constexpr bool supportsJoint( PhysicsJointType type ) { return type != PhysicsJointType::Cone && type != PhysicsJointType::Pulley; }
     };
 } // namespace sw
 
@@ -133,13 +133,15 @@ namespace sw
         using Vector = typename TDimension::Vector;
 
         PhysicsBodyHandle _bodyA{};
-        PhysicsBodyHandle _bodyB{};      ///< 무효면 월드에 붙는다.
-        Vector            _anchor{};     ///< 관절 위치다(월드).
-        Vector            _anchorB{};    ///< Distance 만 쓴다. B 쪽 점(월드)이다. 나머지는 `_anchor` 하나를 함께 쓴다.
-        Vector            _axis{};       ///< Hinge 는 회전축, Slider 는 이동축, Cone 은 비틀림 축이다(월드, 정규화).
-        Vector            _normalAxis{}; ///< Cone 만 쓴다. 비틀림 축에 수직인 기준 축이다(월드, 정규화).
+        PhysicsBodyHandle _bodyB{};       ///< 무효면 월드에 붙는다.
+        Vector            _anchor{};      ///< 관절 위치다(월드).
+        Vector            _anchorB{};     ///< Distance · Pulley 가 쓴다. B 쪽 점(월드)이다. 나머지는 `_anchor` 하나를 함께 쓴다.
+        Vector            _fixedPointA{}; ///< Pulley 만 쓴다. A 쪽 로프가 지나는 바퀴 점(월드)이다.
+        Vector            _fixedPointB{}; ///< Pulley 만 쓴다. B 쪽 바퀴 점(월드)이다. 윈치(B 가 월드)는 `_anchorB` 와 같게 둔다.
+        Vector            _axis{};        ///< Hinge 는 회전축, Slider 는 이동축, Cone 은 비틀림 축이다(월드, 정규화).
+        Vector            _normalAxis{};  ///< Cone 만 쓴다. 비틀림 축에 수직인 기준 축이다(월드, 정규화).
         PhysicsJointMotor _motor{};
-        float32           _minLimit{ 0.0f };         ///< Hinge 각, Slider 거리, Distance 길이, Cone 비틀림 각의 아래 한계다.
+        float32           _minLimit{ 0.0f };         ///< Hinge 각, Slider 거리, Distance · Pulley 길이, Cone 비틀림 각의 아래 한계다. Pulley 는 한계를 끄면 지을 때 길이가 로프다.
         float32           _maxLimit{ 0.0f };         ///< 위 한계다.
         float32           _swingLimitNormal{ 0.0f }; ///< Cone 만 쓴다. `_normalAxis` 둘레 스윙 반각이다(라디안).
         float32           _swingLimitPlane{ 0.0f };  ///< Cone 만 쓴다. 나머지 축 둘레 스윙 반각이다(라디안).
@@ -187,6 +189,20 @@ namespace sw
             if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
                 return false;
             return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit );
+        }
+
+        /**
+         * @brief Pulley 관절이면 바퀴 점이 유한하고 로프 길이가 있으며, 한계를 켰으면 0 <= 아래 <= 위 · 위 > 0 인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
+         * @details Jolt 5.6 `PulleyConstraint::SetLength` 는 0 <= 아래 <= 위를 단언한다.
+         */
+        [[nodiscard]] bool isPulleyUsable() const
+        {
+            if ( _type != PhysicsJointType::Pulley )
+                return true;
+            const float32 length = ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength();
+            if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
+                return false;
+            return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit && 0.0f < _maxLimit );
         }
 
         /**

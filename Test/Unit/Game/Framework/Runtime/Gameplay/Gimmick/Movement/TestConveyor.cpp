@@ -4,6 +4,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
@@ -252,6 +253,29 @@ SW_TEST_CASE( ConveyorTest, TriggerOnlyFlowDrivesFloatingBox )
 
     SW_EXPECT_NEAR( TestConveyorInternal::kSpeed, pBody->getLinearVelocity()._x, 1e-3f );
     SW_EXPECT_NEAR( 0.0f, pBody->getLinearVelocity()._y, 1e-3f );
+}
+
+/** @brief [ConveyorTest] 벨트 그림 거리는 실제 속도로 흐르고, 벨트가 서면 멈추고, 거꾸로 돌면 뒤로 감긴다(메시 X 배율이 한 바퀴) */
+SW_TEST_CASE( ConveyorTest, BeltTravelFollowsVelocity )
+{
+    GameObjectManager manager;
+    Component*        pConveyor = TestConveyorInternal::addConveyor( manager, false, 5.0f, true );
+    SW_REQUIRE_NOT_NULL( pConveyor );
+    MeshComponent* pMesh = pConveyor->getOwner().addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setLocalScale( float3{ 10.0f, 1.0f, 1.0f } );
+    const float32* pTravel = pConveyor->getTypeInfo()->requireCodeProperty( hashed_string( "_beltTravel" ) ).getValuePointer<float32>( static_cast<void*>( pConveyor ) );
+    manager.beginPlay();
+    TestConveyorInternal::run( manager, 60 ); // 2 m/s 로 1 초
+    SW_EXPECT_NEAR( 2.0f, *pTravel, 0.05f );
+
+    TestConveyorInternal::setVelocity( *pConveyor, float3{} );
+    TestConveyorInternal::run( manager, 30 );
+    SW_EXPECT_NEAR( 2.0f, *pTravel, 0.05f );
+
+    TestConveyorInternal::setVelocity( *pConveyor, float3{ -3.0f, 0.0f, 0.0f } );
+    TestConveyorInternal::run( manager, 60 ); // 2 - 3 = -1 → 10 m 로 감아 9
+    SW_EXPECT_NEAR( 9.0f, *pTravel, 0.1f );
 }
 
 SW_TEST_FILE_END()
