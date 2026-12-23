@@ -337,7 +337,7 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
 
 
 class SourceLineScanTest(unittest.TestCase):
-    """줄 판정 — 표(`generators/source_scan.py`)와 직접 읽기(`sw_file_has_line`)가 같은 답을 낸다."""
+    """줄 판정 — 표(`generators/source_scan.py`)와 직접 읽기(`sw_filter_files_with_line`)가 같은 답을 낸다."""
 
     FILES = {
         "Source/A.h": "// 한글 뒤 REFLECT(\n  ENUM( Flags )\nenum class E {};\n",
@@ -352,34 +352,31 @@ class SourceLineScanTest(unittest.TestCase):
                 (root / name).parent.mkdir(exist_ok=True)
                 (root / name).write_text(text, encoding="utf-8")
             _, cache, matches = source_scan.scan(root, {})
-            for rule, pattern in source_scan.RULES.items():
-                for name in self.FILES:
-                    found = run_cmake_script("\n".join([
-                        "cmake_minimum_required(VERSION 3.24)",
-                        f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
-                        f"set(SW_{rule} [==[{pattern}]==])",
-                        f'sw_file_has_line(found "{(root / name).as_posix()}" {rule})',
-                        'message(NOTICE "found=[${found}]")',
-                    ]) + "\n")["found"]
-                    self.assertEqual(found == "ON", name in matches[rule], f"{rule} {name}")
+            every_file = " ".join(f'"{(root / name).as_posix()}"' for name in self.FILES)
+
+            def filter_files(rule: str, files: str, table: str = "") -> list[str]:
+                found = run_cmake_script("\n".join([
+                    "cmake_minimum_required(VERSION 3.24)",
+                    f'set(CMAKE_SOURCE_DIR "{root.as_posix()}")',
+                    f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
+                    table,
+                    f"set(SW_{rule} [==[{source_scan.RULES[rule]}]==])",
+                    f"sw_filter_files_with_line(found {rule} {files})",
+                    'message(NOTICE "found=[${found}]")',
+                ]) + "\n")["found"]
+                return [Path(item).relative_to(root).as_posix() for item in found.split(";") if item]
+
+            for rule in source_scan.RULES:
+                self.assertEqual(filter_files(rule, every_file), matches[rule], rule)
             self.assertEqual(matches["REFLECTION_MACRO_LINE_PATTERN"], ["Source/A.h", "Source/B.cpp"])
 
-            # 표를 올린 구성: 뿌리 아래는 표를 따르고, 이름에 `Source` 가 든 뿌리 밖 경로는 직접 읽는다.
+            # 표를 올린 구성: 뿌리 아래는 표를 따르고(B.cpp 만 적었다), 이름에 `Source` 가 든 뿌리 밖 경로는 직접 읽는다. 받은 순서를 지킨다.
             outside = root / "ThirdParty/x/Source/D.h"
             outside.parent.mkdir(parents=True)
             outside.write_text("REFLECT()\n", encoding="utf-8")
-            table = source_scan.make_table_text({"REFLECTION_MACRO_LINE_PATTERN": []}).replace("${CMAKE_SOURCE_DIR}", root.as_posix())
-            (root / "Table.cmake").write_text(table, encoding="utf-8")
-            found = run_cmake_script("\n".join([
-                "cmake_minimum_required(VERSION 3.24)",
-                f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
-                f'include("{(root / "Table.cmake").as_posix()}")',
-                f"set(SW_REFLECTION_MACRO_LINE_PATTERN [==[{source_scan.RULES['REFLECTION_MACRO_LINE_PATTERN']}]==])",
-                f'sw_file_has_line(inside "{(root / "Source/A.h").as_posix()}" REFLECTION_MACRO_LINE_PATTERN)',
-                f'sw_file_has_line(outside "{outside.as_posix()}" REFLECTION_MACRO_LINE_PATTERN)',
-                'message(NOTICE "found=[${inside} ${outside}]")',
-            ]) + "\n")["found"]
-            self.assertEqual(found, "OFF ON")
+            (root / "Table.cmake").write_text(source_scan.make_table_text({"REFLECTION_MACRO_LINE_PATTERN": ["Source/B.cpp"]}), encoding="utf-8")
+            found = filter_files("REFLECTION_MACRO_LINE_PATTERN", f'"{outside.as_posix()}" {every_file}', f'include("{(root / "Table.cmake").as_posix()}")')
+            self.assertEqual(found, ["ThirdParty/x/Source/D.h", "Source/B.cpp"])
 
             (root / "Test/C.h").write_text("REFLECT()\n", encoding="utf-8")
             (root / "Source/B.cpp").unlink()

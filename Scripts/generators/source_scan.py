@@ -5,7 +5,7 @@ Scripts/generators/source_scan.py
 
 - `SourceTreeIndex.cmake`: 폴더마다의 파일 · 하위 폴더(cmake/Modules/Build/SourceTree.cmake 의 색인). CMake 에서 파일마다 돌며 만들던 것이다.
 - `SourceLineMatches.cmake`: "이 소스에 규칙에 맞는 줄이 있는가" 판정(리플렉션 입력 · 플래그 열거 · X11 include).
-  읽는 쪽은 cmake/Modules/Build/SourceLineScan.cmake 의 `sw_file_has_line` 이다. 바뀐 파일만 읽는다(`os.scandir` 이 시각 · 크기를 함께 준다).
+  읽는 쪽은 cmake/Modules/Build/SourceLineScan.cmake 의 `sw_filter_files_with_line` 이다. 바뀐 파일만 읽는다(`os.scandir` 이 시각 · 크기를 함께 준다).
 """
 
 from __future__ import annotations
@@ -94,11 +94,11 @@ def scan(root: Path, cache: dict[str, list]) -> tuple[list[str], dict[str, list]
 
 
 def make_table_text(matches: Mapping[str, list[str]]) -> str:
-    """경로는 `${CMAKE_SOURCE_DIR}` 로 적는다 — 드라이브 글자의 대소문자가 CMake 가 쓰는 경로와 같아야 속성 이름이 맞는다."""
+    """저장소 뿌리는 `//` 로 적는다 — 읽는 쪽이 자기 `CMAKE_SOURCE_DIR` 를 글자 치환해 견준다(드라이브 글자 · 정규식 이스케이프와 무관하다)."""
+    scanned_regex = f'^//({"|".join(ROOTS)})/.*\\.({"|".join(suffix[1:] for suffix in SUFFIXES)})$'
     lines = [make_generated_cmake_banner("source_scan","Source/ · Test/ 의 줄 판정").rstrip("\n"),
-             f'set_property(GLOBAL PROPERTY SW_LINE_SCAN_SUFFIX_REGEX [==[\\.({"|".join(suffix[1:] for suffix in SUFFIXES)})$]==])',
-             f'set_property(GLOBAL PROPERTY SW_LINE_SCAN_ROOTS {" ".join(f"${{CMAKE_SOURCE_DIR}}/{folder}/" for folder in ROOTS)})']
-    lines += [f'set_property(GLOBAL PROPERTY "SW_LINE_MATCH:{name}:${{CMAKE_SOURCE_DIR}}/{relative}" ON)' for name, list_path in matches.items() for relative in list_path]
+             f"set_property(GLOBAL PROPERTY SW_LINE_SCAN_PATH_REGEX [==[{scanned_regex}]==])"]
+    lines += [f'set_property(GLOBAL PROPERTY "SW_LINE_MATCHES:{name}" "{";".join(f"//{relative}" for relative in list_path)}")' for name, list_path in matches.items()]
     return "\n".join(lines) + "\n"
 
 

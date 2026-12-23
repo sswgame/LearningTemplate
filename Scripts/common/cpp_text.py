@@ -101,7 +101,7 @@ REFLECTION_MACRO_LINE = re.compile(REFLECTION_MACRO_LINE_PATTERN, re.M)
 
 
 def is_reflection_input(relative: str, text: str) -> bool:
-    """리플렉션 생성 단계의 입력(헤더 · .cpp)이면 True — CMake 훑기(`sw_is_reflection_input`)와 같은 판정이다(`project_constants` 의 확장자 · 줄 머리 매크로)."""
+    """리플렉션 생성 단계의 입력(헤더 · .cpp)이면 True — CMake 훑기(`sw_filter_files_with_line`)와 같은 판정이다(`project_constants` 의 확장자 · 줄 머리 매크로)."""
     return relative.endswith(REFLECTION_INPUT_EXTENSIONS) and REFLECTION_MACRO_LINE.search(text) is not None
 
 

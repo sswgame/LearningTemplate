@@ -168,19 +168,11 @@ set(editor_core_reflect_regex "${editor_core_regex}|${editor_view_model_regex}")
 
 # REFLECT · ENUM 이 든 헤더 · .cpp(`sw_add_reflection_step` 의 자동 훑기와 같은 조건)를 모은다. 코어 리플렉션은 폴더 정규식 하나로 "코어 폴더 + 뷰 층 Model 폴더" 를 훑을 수 없어(CMake 정규식에 부정 전방탐색이 없다)
 # 여기서 같은 조건으로 입력 목록을 만들어 명시한다 — 새 REFLECT 헤더는 구성 때 저절로 들어온다.
-set(list_editor_reflect_core "")
-set(list_editor_reflect_module "")
-foreach(header IN LISTS list_editor_all_source)
-	sw_is_reflection_input(reflected "${header}")
-	if(NOT reflected)
-		continue()
-	endif()
-	if(header MATCHES "${editor_core_reflect_regex}")
-		list(APPEND list_editor_reflect_core "${header}")
-	else()
-		list(APPEND list_editor_reflect_module "${header}")
-	endif()
-endforeach()
+sw_get_reflection_input_regex(editor_input_regex)
+set(list_editor_input ${list_editor_all_source})
+list(FILTER list_editor_input INCLUDE REGEX "${editor_input_regex}")
+sw_filter_files_with_line(list_editor_reflect_core REFLECTION_MACRO_LINE_PATTERN ${list_editor_input})
+list(FILTER list_editor_reflect_core INCLUDE REGEX "${editor_core_reflect_regex}")
 
 # 코어(EditorCoreReflect)와 EditorModule 의 gen 이름 중복은 `sw_add_reflection_step` 의 전역 stem 레지스트리가 구성에서 막는다(cmake/Modules/Build/ReflectionCodeGen.cmake).
 

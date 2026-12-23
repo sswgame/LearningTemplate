@@ -105,6 +105,7 @@ function(sw_skip_unity_for_x11_sources_internal TARGET_NAME)
 	get_target_property(list_source ${TARGET_NAME} SOURCES)
 	get_target_property(source_dir ${TARGET_NAME} SOURCE_DIR)
 
+	set(list_existing_source "")
 	foreach(source IN LISTS list_source)
 		if(NOT source MATCHES "\\.(c|cc|cpp|cxx)$" OR source MATCHES "^\\$<")
 			continue()
@@ -117,14 +118,13 @@ function(sw_skip_unity_for_x11_sources_internal TARGET_NAME)
 		endif()
 
 		# 생성 파일은 configure 때 아직 없다 — X11 을 include 하지도 않는다.
-		if(NOT EXISTS "${source_path}")
-			continue()
-		endif()
-
-		sw_file_has_line(includes_x11 "${source_path}" X11_INCLUDE_LINE_PATTERN)
-
-		if(includes_x11)
-			set_source_files_properties("${source_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		if(EXISTS "${source_path}")
+			list(APPEND list_existing_source "${source_path}")
 		endif()
 	endforeach()
+
+	sw_filter_files_with_line(list_x11_source X11_INCLUDE_LINE_PATTERN ${list_existing_source})
+	if(list_x11_source)
+		set_source_files_properties(${list_x11_source} TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+	endif()
 endfunction()
