@@ -29,6 +29,7 @@ namespace sw
             return false;
         if ( light == TrafficLight::Red )
             return true;
-        return remaining - kStopMargin >= speed * speed / ( 2.0f * kDeceleration );
+        // 판정은 더 센 감속으로 한다 — 접근 감속과 같으면 서기 시작한 차가 다음 프레임에 "못 선다" 로 바뀐다
+        return remaining - kStopMargin >= speed * speed / ( 2.0f * kHardDeceleration );
     }
 } // namespace sw

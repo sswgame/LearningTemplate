@@ -42,11 +42,12 @@ namespace sw
     /** @struct TrafficRules @brief 통행 차의 속도 · 정지 규칙입니다. */
     struct SW_GAME_API TrafficRules
     {
-        static constexpr float32 kAcceleration = 3.0f;   ///< 출발 가속(m/s2)
-        static constexpr float32 kDeceleration = 4.0f;   ///< 편안한 감속(m/s2)
-        static constexpr float32 kMinGap       = 2.0f;   ///< 앞차와 두는 간격(m)
-        static constexpr float32 kStopMargin   = 1.0f;   ///< 정지선 앞에 서는 거리(m)
-        static constexpr float32 kNoLimit      = 1.0e6f; ///< 막는 것이 없을 때의 거리(m)
+        static constexpr float32 kAcceleration     = 3.0f;   ///< 출발 가속(m/s2)
+        static constexpr float32 kDeceleration     = 4.0f;   ///< 편안한 감속(m/s2)
+        static constexpr float32 kHardDeceleration = 6.0f;   ///< 노랑에 설 수 있는지 판정하는 감속(m/s2)
+        static constexpr float32 kMinGap           = 2.0f;   ///< 앞차와 두는 간격(m)
+        static constexpr float32 kStopMargin       = 1.0f;   ///< 정지선 앞에 서는 거리(m)
+        static constexpr float32 kNoLimit          = 1.0e6f; ///< 막는 것이 없을 때의 거리(m)
 
         /** @brief 남은 빈 거리 @p freeDistance 안에서 설 수 있는 속도를 @p desiredSpeed 이하로 냅니다. */
         [[nodiscard]] static float32 computeApproachSpeed( float32 desiredSpeed, float32 freeDistance );

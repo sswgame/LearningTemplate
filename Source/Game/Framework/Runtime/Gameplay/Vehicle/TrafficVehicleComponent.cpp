@@ -78,7 +78,10 @@ namespace sw
             if ( pOther == this )
                 continue;
             float32 ahead = TrafficRules::kNoLimit;
-            if ( pOther->_lane == _lane && pOther->_distance >= _distance )
+            // 같은 거리(합류)면 id 가 큰 쪽이 앞차다 — 둘 다 서로를 기다리면 멈춘다
+            const bool bTiedAhead = pOther->_distance == _distance && pOther->getComponentID() > getComponentID();
+            const bool bAhead     = pOther->_distance > _distance || bTiedAhead;
+            if ( pOther->_lane == _lane && bAhead )
                 ahead = pOther->_distance - _distance;
             else if ( pOther->_lane == _nextLane )
                 ahead = laneLength - _distance + pOther->_distance;
