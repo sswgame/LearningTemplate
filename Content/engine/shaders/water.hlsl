@@ -182,7 +182,7 @@ void computeWaterLighting( PixelContext context, float3 normal, float3 toView, f
     glint._specularColor       = float3( kWaterF0, kWaterF0, kWaterF0 );
     const float normalDotLight = saturate( dot( normal, toLight ) );
     outSpecular                = 0.0f;
-    // shortcut: 빛 고리가 읽은 방향광 그림자를 주광 반사가 한 번 더 읽는다(4 탭). 물 화면 비율이 측정에 잡히면 shadeLights 가 그 값을 돌려준다.
+    // shortcut: 빛 고리가 읽은 방향광 그림자를 주광 반사가 한 번 더 읽는다(PCF 4 탭, PCSS 는 캐스케이드당 32 탭). 물 화면 비율이 측정에 잡히면 shadeLights 가 그 값을 돌려준다.
     SW_BRANCH if ( normalDotLight > 0.0f )
     {
         outSpecular = glint.evaluateSpecular( normal, toView, toLight, normalDotLight, max( saturate( dot( normal, toView ) ), 1e-4f ) ).r * g_KeyLightDirIntensity.w *

@@ -11,7 +11,7 @@
 SW_TEST_FILE_BEGIN( TestSkyLightElements )
 
 // SkyLightElementsTest — 스카이 라이트가 프로브 버퍼(t13)에 놓이는 자리와 다시 올리는 때(CPU 쪽). 셰이더 lighting.hlsli SkyLight 가 같은 배치를 읽는다:
-// 첫 원소부터 텍셀(단계 → 행 → 열), 그 뒤 SH9 원소 일곱. 디바이스 없음(nogpu).
+// 첫 원소부터 텍셀(단계 → 행 → 열). SH9 는 버퍼가 아니라 `getSkyLight` 의 상수다. 디바이스 없음(nogpu).
 
 using namespace sw;
 
