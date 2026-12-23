@@ -6,7 +6,8 @@
 
 namespace sw
 {
-    MissingComponent::MissingComponent()
+    MissingComponent::MissingComponent( GameObject& owner )
+        : Component{ owner }
     {
         setCanEverTick( false );
     }

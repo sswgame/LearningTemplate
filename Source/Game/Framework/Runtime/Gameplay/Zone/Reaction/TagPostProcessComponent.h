@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( TagPostProcessComponent );
 
-        TagPostProcessComponent();
+        explicit TagPostProcessComponent( GameObject& owner );
         ~TagPostProcessComponent() override = default;
 
         /** @brief 지금 화면 가중치(0..1)입니다(감시 값 · 진단). */

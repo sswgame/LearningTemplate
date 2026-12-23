@@ -22,8 +22,9 @@
 
 namespace sw
 {
-    MeshComponent::MeshComponent()
-        : _mesh{}
+    MeshComponent::MeshComponent( GameObject& owner )
+        : PrimitiveComponent{ owner }
+        , _mesh{}
         , _meshLoad{}
         , _pMaterial{ nullptr }
         , _materialInstance{}
@@ -55,7 +56,7 @@ namespace sw
         PrimitiveComponent::onBeginPlay();
         resolveRenderAssets();
         // 플레이 뒤에 붙은 메시(외형 조립 · 장비)도 실루엣을 받는다. 실루엣이 아직 시작 전이면 그쪽 시작이 모든 메시에 건다.
-        const OcclusionSilhouetteComponent* const pSilhouette = getOwner()->getComponent<OcclusionSilhouetteComponent>();
+        const OcclusionSilhouetteComponent* const pSilhouette = getOwner().getComponent<OcclusionSilhouetteComponent>();
         if ( pSilhouette != nullptr && pSilhouette->hasBegunPlay() )
             setSilhouette( pSilhouette->makeHighlight() );
     }
@@ -274,10 +275,10 @@ namespace sw
         markRenderStateDirty();
         // 구간 컴포넌트는 주 메시와 같은 단계를 그린다 — 스킨 결과는 칸마다 고른 단계 하나만 변형하므로 단계가 갈리면 구간이 변형되지 않은 정점을 읽는다.
         // 단계는 구간이 따르는 주 메시(`findSourceMeshComponent`)만 건넨다. 오너의 다른 메시 컴포넌트까지 건네면 LOD 목록에 든 차례(비동기 로드 도착 순)로 이긴 쪽이 갈린다.
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || castTo<MeshSectionComponent>( this ) != nullptr )
+        const GameObject& owner = getOwner();
+        if ( castTo<MeshSectionComponent>( this ) != nullptr )
             return;
-        pOwner->forEachComponentOfType<MeshSectionComponent>( [this, clamped]( MeshSectionComponent* pSection )
+        owner.forEachComponentOfType<MeshSectionComponent>( [this, clamped]( MeshSectionComponent* pSection )
         {
             if ( pSection->findSourceMeshComponent() == this )
                 pSection->setLODIndex( clamped );
@@ -360,11 +361,9 @@ namespace sw
 
     void MeshComponent::notifyMeshFollowers()
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        const GameObject& owner = getOwner();
         // 구간 컴포넌트는 이 오브젝트의 주 메시 컴포넌트의 메시 객체를 그린다(MeshSectionComponent::resolveRenderAssets) — 메시가 바뀌면 다시 따라간다.
-        pOwner->forEachComponentOfType<MeshSectionComponent>( [this]( MeshSectionComponent* pSection )
+        owner.forEachComponentOfType<MeshSectionComponent>( [this]( MeshSectionComponent* pSection )
         {
             if ( pSection != this )
                 pSection->followSourceMesh();
@@ -408,10 +407,8 @@ namespace sw
     void MeshComponent::markMeshGeometryDirty()
     {
         markRenderStateDirty();
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        pOwner->forEachComponentOfType<MeshSectionComponent>( []( MeshSectionComponent* pSection )
+        const GameObject& owner = getOwner();
+        owner.forEachComponentOfType<MeshSectionComponent>( []( MeshSectionComponent* pSection )
         { pSection->markRenderStateDirty(); } );
     }
 

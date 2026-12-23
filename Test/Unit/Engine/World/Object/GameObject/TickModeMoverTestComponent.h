@@ -27,7 +27,6 @@ namespace sw
     struct TickModeMoverTestComponent : public Component
     {
         REFLECT_BODY();
-
         static constexpr uint32 kEarlySubTick   = 1;
         static constexpr uint32 kLateSubTick    = 2;
         static constexpr uint32 kToggledSubTick = 3;
@@ -36,6 +35,11 @@ namespace sw
         float32         _speed = 1.0f;
         uint32          _frame = 0;
         SceneComponent* _pShared{ nullptr }; ///< 여러 무버가 쓰는 남의 오브젝트 루트(테스트가 넣는다)
+
+        explicit TickModeMoverTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onBeginPlay() override
         {
@@ -80,7 +84,7 @@ namespace sw
 
         void writeOwnPosition( const float3& position )
         {
-            SceneComponent* pRoot = getOwner()->getComponent<SceneComponent>();
+            SceneComponent* pRoot = getOwner().getComponent<SceneComponent>();
             if ( pRoot != nullptr )
                 pRoot->setLocalPosition( position );
         }
@@ -91,13 +95,17 @@ namespace sw
     struct TickModeFollowerTestComponent : public Component
     {
         REFLECT_BODY();
-
         static constexpr uint32 kFollowSubTick = 7;
 
         SceneComponent*             _pLeaderRoot{ nullptr };
         TickModeMoverTestComponent* _pLeader{ nullptr };
         float32                     _value           = 0.0f;
         uint32                      _followSubTickID = kFollowSubTick; ///< 이 팔로워의 서브틱 id(파생 타입이 바꿔 스테이지의 이웃 묶음을 가른다)
+
+        explicit TickModeFollowerTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onBeginPlay() override
         {
@@ -114,7 +122,7 @@ namespace sw
             if ( _pLeaderRoot == nullptr )
                 return;
             _value                = _pLeaderRoot->getLocalPosition()._x + 1.0f;
-            SceneComponent* pRoot = getOwner()->getComponent<SceneComponent>();
+            SceneComponent* pRoot = getOwner().getComponent<SceneComponent>();
             if ( pRoot != nullptr )
                 pRoot->setLocalPosition( float3{ _value, 0.0f, 0.0f } );
         }
@@ -128,7 +136,8 @@ namespace sw
 
         static constexpr uint32 kAltFollowSubTick = 8;
 
-        TickModeFollowerAltTestComponent() { _followSubTickID = kAltFollowSubTick; }
+        explicit TickModeFollowerAltTestComponent( GameObject& owner )
+        : TickModeFollowerTestComponent{ owner } { _followSubTickID = kAltFollowSubTick; }
     };
 
     /**
@@ -139,7 +148,6 @@ namespace sw
     struct TickModeChainTestComponent : public Component
     {
         REFLECT_BODY();
-
         static constexpr uint32 kChainSubTick = 9;
 
         TickModeChainTestComponent* _pPrevious{ nullptr }; ///< 앞 고리(없으면 사슬의 머리 — 선행 조건 없이 파도에서 돈다)
@@ -147,6 +155,11 @@ namespace sw
         float32                     _gain  = 1.0f;
         uint32                      _frame = 0;
         SubTickHandle               _chainHandle{};
+
+        explicit TickModeChainTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onBeginPlay() override
         {
@@ -171,11 +184,15 @@ namespace sw
     struct TickModeMainChainTestComponent : public Component
     {
         REFLECT_BODY();
-
         TickModeMainChainTestComponent* _pPrevious{ nullptr }; ///< 앞 고리(없으면 사슬의 머리)
         float32                         _value = 0.0f;
         float32                         _gain  = 1.0f;
         uint32                          _frame = 0;
+
+        explicit TickModeMainChainTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onTick( TickContext& context ) override
         {
@@ -190,9 +207,13 @@ namespace sw
     struct TickModeMainTestComponent : public Component
     {
         REFLECT_BODY();
-
         std::thread::id _tickThread{};
         uint32          _tickCount = 0;
+
+        explicit TickModeMainTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onTick( TickContext& /*context*/ ) override
         {
@@ -206,6 +227,10 @@ namespace sw
     struct TickModeMainDerivedTestComponent : public TickModeMainTestComponent
     {
         REFLECT_BODY();
+        explicit TickModeMainDerivedTestComponent( GameObject& owner )
+            : TickModeMainTestComponent{ owner }
+        {
+        }
     };
 
     /**
@@ -217,10 +242,15 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 형식이 선언한 그룹(`TickGroupComesFromTheType`)
 
         uint32 _tickCount = 0;
+
+        explicit TickModeProtectedTickTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
         void onTick( TickContext& /*context*/ ) override { ++_tickCount; }
 
     };
@@ -231,6 +261,10 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        explicit TickModeInheritedGroupTestComponent( GameObject& owner )
+            : TickModeProtectedTickTestComponent{ owner }
+        {
+        }
     };
 
     /**
@@ -241,7 +275,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-
         static constexpr Duration kTickInterval     = Duration::fromMilliseconds( 125 ); ///< 이진수로 딱 맞는 값 — 테스트 프레임(1/64 초) 여덟
         static constexpr uint32   kSlowSubTick      = 1;
         static constexpr Duration kSlowTickInterval = Duration::fromMilliseconds( 500 );
@@ -251,6 +284,11 @@ namespace sw
         float32        _tickElapsedSeconds = 0.0f; ///< 주 틱이 받은 시간의 합
         uint32         _tickCount          = 0;    ///< 주 틱이 불린 수
         uint32         _slowCount          = 0;
+
+        explicit TickIntervalTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onTick( TickContext& context ) override
         {
@@ -284,12 +322,17 @@ namespace sw
     struct LifetimeSpawnOnDestroyTestComponent : public Component
     {
         REFLECT_BODY();
-
         static constexpr const utf8* kSpawnedName = "SpawnedDuringTeardown";
 
         uint32* _pSpawnCount{ nullptr };
         uint32  _chainLength{ 0 };       ///< 0 보다 크면 만든 오브젝트에도 이 컴포넌트를 하나 줄인 길이로 붙인다(해체가 해체를 낳는 사슬)
-        bool    _bReuseOwnerID{ false }; ///< 주인의 id 로 다시 만든다(되돌리기 · 플레이 종료 복원이 같은 id 로 다시 짓는 모양)
+        uint8   _bReuseOwnerID : 1; ///< 주인의 id 로 다시 만든다(되돌리기 · 플레이 종료 복원이 같은 id 로 다시 짓는 모양)
+
+        explicit LifetimeSpawnOnDestroyTestComponent( GameObject& owner )
+            : Component{ owner }
+            , _bReuseOwnerID{ SW_FALSE }
+        {
+        }
 
         void onDestroy() override
         {
@@ -297,7 +340,7 @@ namespace sw
             GameObjectManager* const pManager = findMutableManager();
             if ( pManager == nullptr )
                 return;
-            GameObject* const pSpawned = _bReuseOwnerID ? pManager->createGameObjectWithID( hashed_string( kSpawnedName ), getOwner()->getObjectID() )
+            GameObject* const pSpawned = _bReuseOwnerID ? pManager->createGameObjectWithID( hashed_string( kSpawnedName ), getOwner().getObjectID() )
                                                         : pManager->createGameObject( hashed_string( kSpawnedName ) );
             if ( _pSpawnCount != nullptr )
                 ++*_pSpawnCount;
@@ -316,10 +359,14 @@ namespace sw
     struct LifetimeEndPlaySiblingTestComponent : public Component
     {
         REFLECT_BODY();
-
         bool*                                _pAlive{ nullptr };             ///< 소멸자가 false 로 둔다
         bool*                                _pSiblingAliveAtEnd{ nullptr }; ///< 끝날 때 형제의 `_pAlive` 를 옮겨 적는다
         LifetimeEndPlaySiblingTestComponent* _pSibling{ nullptr };
+
+        explicit LifetimeEndPlaySiblingTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         ~LifetimeEndPlaySiblingTestComponent() override
         {
@@ -342,16 +389,21 @@ namespace sw
     struct DeferredSetterProbeTestComponent : public Component
     {
         REFLECT_BODY();
-
         Delegate<void( Component& )> _onFirstTick; ///< 첫 틱에 한 번 부른다(부르기 전에 비운다)
-        bool                         _bRanFrozen = false;
+        uint8                        _bRanFrozen : 1;
+
+        explicit DeferredSetterProbeTestComponent( GameObject& owner )
+            : Component{ owner }
+            , _bRanFrozen{ SW_FALSE }
+        {
+        }
 
         void onTick( TickContext& /*context*/ ) override
         {
             if ( _onFirstTick.isBound() == false )
                 return;
-            const GameObjectManager* pManager = getOwner()->getManager();
-            _bRanFrozen                       = pManager != nullptr && pManager->isStructuralMutationFrozen();
+            const GameObjectManager* pManager = getOwner().getManager();
+            _bRanFrozen                       = pManager != nullptr && pManager->isStructuralMutationFrozen() ? SW_TRUE : SW_FALSE;
             Delegate<void( Component& )> func = std::move( _onFirstTick );
             _onFirstTick                      = Delegate<void( Component& )>{};
             func( *this );

@@ -72,9 +72,8 @@ namespace sw::editor
                 const ScenePhysicsSubsystem& physics     = args._pObjectManager->getSubsystem<ScenePhysicsSubsystem>();
                 for ( PhysicsComponent* pComponent : physics.getComponents( PhysicsComponentPhase::Body ) )
                 {
-                    const GameObject* pObject     = pComponent->getOwner();
-                    const bool        bSkipObject = pComponent->isActiveInHierarchy() == false || pComponent->isPendingDestroy() || pObject == nullptr ||
-                                             pObject->isActiveInHierarchy() == false || pObject->isRenderHidden();
+                    const GameObject& owner       = pComponent->getOwner();
+                    const bool        bSkipObject = pComponent->isActiveInHierarchy() == false || pComponent->isPendingDestroy() || owner.isActiveInHierarchy() == false || owner.isRenderHidden();
                     if ( bSkipObject )
                         continue;
                     const RigidBodyComponent* pBody3D = castTo<RigidBodyComponent>( pComponent, pBody3DType );

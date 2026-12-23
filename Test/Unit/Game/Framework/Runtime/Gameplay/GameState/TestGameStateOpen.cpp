@@ -22,10 +22,14 @@ namespace sw
     struct FlagsOwnerTestComponent : public Component
     {
         REFLECT_BODY();
-
         GameFlags                                   _flags;
         PROPERTY( Interface = IGameFlagsOwner )
         GameFlagsOwnerPort<FlagsOwnerTestComponent> _gameFlagsOwnerPort{ *this };
+
+        explicit FlagsOwnerTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         /** @brief 자기 `_flags` 를 냅니다(포트가 넘긴다). */
         GameFlags* findOpenFlags() { return &_flags; }
@@ -42,7 +46,8 @@ using namespace sw;
 SW_TEST_CASE( GameStateOpenTest, MissingStateIsRefused )
 {
     SW_EXPECT_LOG( "GameState.MissingOnOwner" );
-    GameStateComponent  loose;
+    GameObject looseOwner;
+    GameStateComponent  loose{ looseOwner };
     GameStateInitResult result = GameStateInitResult::Fresh;
 
     SW_EXPECT_TRUE( GameStateComponent::openOnOwner( loose, GameStateDesc{}, result ) == nullptr );

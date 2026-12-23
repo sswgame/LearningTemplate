@@ -215,14 +215,14 @@ namespace sw::editor
     void VFXPreviewViewModel::syncTarget( Scene& scene, VFXComponent& subject )
     {
         GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pEffect  = subject.getOwner();
-        if ( pManager == nullptr || pEffect == nullptr )
+        GameObject&        owner    = subject.getOwner();
+        if ( pManager == nullptr )
             return;
         if ( _target.isRespawnPending() )
         {
             // 효과를 먼저 떼어 원점에 둔다 — 몸을 지우면 붙은 효과도 함께 사라진다.
-            pEffect->detachFromParent( AttachRule::KeepRelative );
-            SceneComponent* pEffectRoot = pEffect->getPrimarySceneComponent();
+            owner.detachFromParent( AttachRule::KeepRelative );
+            SceneComponent* pEffectRoot = owner.getPrimarySceneComponent();
             if ( pEffectRoot != nullptr )
                 pEffectRoot->setLocalPosition( float3{} );
             _bTargetAttached                    = SW_FALSE;
@@ -243,12 +243,12 @@ namespace sw::editor
         if ( pTarget == nullptr || _bTargetAttached == SW_TRUE )
             return;
         // 몸을 따라 움직이는 효과(트레일 · 리본)가 보이게 몸의 자식으로 가슴께에 붙인다.
-        if ( pEffect->attachToParent( pTarget, AttachRule::KeepRelative ) == false )
+        if ( owner.attachToParent( pTarget, AttachRule::KeepRelative ) == false )
         {
             _status = SW_LOCKEY( "EdStatus", "VFXAttachFailed" );
             return;
         }
-        SceneComponent* pEffectRoot = pEffect->getPrimarySceneComponent();
+        SceneComponent* pEffectRoot = owner.getPrimarySceneComponent();
         if ( pEffectRoot != nullptr )
             pEffectRoot->setLocalPosition( float3{ 0.0f, kTargetAttachHeight, 0.0f } );
         _bTargetAttached = SW_TRUE;

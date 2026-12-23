@@ -30,8 +30,9 @@ namespace sw
 
 namespace sw
 {
-    HealthBarComponent::HealthBarComponent()
-        : _spawnRatio{ 0.0f }
+    HealthBarComponent::HealthBarComponent( GameObject& owner )
+        : Component{ owner }
+        , _spawnRatio{ 0.0f }
         , _bSpawnVisible{ SW_FALSE }
         , _bVisible{ SW_FALSE }
         , _bShowWhenHurt{ SW_FALSE }
@@ -53,8 +54,8 @@ namespace sw
 
     float32 HealthBarComponent::readStartRatio() const
     {
-        const GameObject*    pOwner  = getOwner();
-        const IHealthSource* pSource = pOwner != nullptr ? pOwner->findInterface<IHealthSource>() : nullptr;
+        const GameObject&    owner   = getOwner();
+        const IHealthSource* pSource = owner.findInterface<IHealthSource>();
         if ( pSource != nullptr && pSource->getHealthReading()._bHasHealth == SW_TRUE )
             return pSource->getHealthRatio();
         return _spawnRatio;
@@ -65,16 +66,16 @@ namespace sw
         Component::onBeginPlay();
 
         // 같은 오브젝트의 체력 원천이 있으면 그 비율에서 시작한다 — 원천보다 먼저 시작하든, 맞은 뒤에 붙든 같다. 원천이 없으면 저장된 칸이다.
-        GameObject* pOwner = getOwner();
-        _spawnRatio        = MathUtil::saturate( _hpRatio ); // 원천이 없을 때의 시작 비율(저장된 칸)
-        _hpRatio           = MathUtil::saturate( readStartRatio() );
-        _remainRatio       = _hpRatio;
-        _targetRatio       = _hpRatio;
-        _bSpawnVisible     = _bVisible;
+        GameObject& owner = getOwner();
+        _spawnRatio       = MathUtil::saturate( _hpRatio ); // 원천이 없을 때의 시작 비율(저장된 칸)
+        _hpRatio          = MathUtil::saturate( readStartRatio() );
+        _remainRatio      = _hpRatio;
+        _targetRatio      = _hpRatio;
+        _bSpawnVisible    = _bVisible;
 
         // 막대 위젯을 화면 마커에 넣는다(마커가 아직 UI 시스템에 묶이지 않았으면 묶일 때 붙는다). 끝날 때는 마커가 위젯을 지운다 — 다시 시작하면 다시 짓는다.
-        WidgetComponent* pWidget            = getOwner()->getComponent<WidgetComponent>();
-        const bool       bWarnMissingWidget = pWidget == nullptr && pOwner != nullptr && _bWarnedNoWidgetComponent == false;
+        WidgetComponent* pWidget            = getOwner().getComponent<WidgetComponent>();
+        const bool       bWarnMissingWidget = pWidget == nullptr && _bWarnedNoWidgetComponent == false;
         if ( pWidget != nullptr && pWidget->getContent() == nullptr )
         {
             pWidget->setContent( createBarWidget() );
@@ -82,7 +83,7 @@ namespace sw
         else if ( bWarnMissingWidget )
         {
             _bWarnedNoWidgetComponent = true;
-            SW_LOG_WARNING_ID( "HealthBarComponent.HPBarNoWidgetComponent", "HP bar on '%#' has no WidgetComponent on its object - the bar is not drawn", pOwner->getName().c_str() );
+            SW_LOG_WARNING_ID( "HealthBarComponent.HPBarNoWidgetComponent", "HP bar on '%#' has no WidgetComponent on its object - the bar is not drawn", owner.getName().c_str() );
         }
         refreshWidgets();
     }
@@ -193,7 +194,7 @@ namespace sw
 
     ProgressBarWidget* HealthBarComponent::findBar( uint32 index ) const
     {
-        const WidgetComponent* pWidget = getOwner()->getComponent<WidgetComponent>();
+        const WidgetComponent* pWidget = getOwner().getComponent<WidgetComponent>();
         const PanelWidget*     pPanel  = pWidget != nullptr ? castTo<PanelWidget>( pWidget->getContent() ) : nullptr;
         if ( pPanel == nullptr || index >= pPanel->getChildCount() )
             return nullptr;
@@ -211,7 +212,7 @@ namespace sw
 
     void HealthBarComponent::refreshWidgets()
     {
-        WidgetComponent* pWidget = getOwner()->getComponent<WidgetComponent>();
+        WidgetComponent* pWidget = getOwner().getComponent<WidgetComponent>();
         if ( pWidget == nullptr )
             return;
         pWidget->setHidden( ( _bVisible && isActiveInHierarchy() ) == false );

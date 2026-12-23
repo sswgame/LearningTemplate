@@ -106,7 +106,7 @@ namespace sw
         /** @brief 눈 자리와 흔들림 위상(상태 칸)을 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 카메라는 시작에서 그 값을 열고 시작 자리로 덮지 않는다. */
         static constexpr bool kStateBytesRoot = true;
 
-        FirstPersonCameraComponent();
+        explicit FirstPersonCameraComponent( GameObject& owner );
         ~FirstPersonCameraComponent() override = default;
 
         void onBeginPlay() override;

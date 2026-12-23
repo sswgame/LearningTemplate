@@ -45,7 +45,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 입력 칸(`PhysicsPoseStorageSubsystem` 의 차 입력 저장소)을 받습니다. */
-        WheeledVehicleComponent();
+        explicit WheeledVehicleComponent( GameObject& owner );
         /** @brief 입력 칸을 놓습니다. */
         ~WheeledVehicleComponent() override;
 

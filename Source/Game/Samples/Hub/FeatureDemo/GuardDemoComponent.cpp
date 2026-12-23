@@ -35,8 +35,9 @@ namespace sw
         };
     } // namespace
 
-    GuardDemoComponent::GuardDemoComponent()
-        : _perceptionSettings{ GuardDemoComponentInternal::makePerceptionSettings() }
+    GuardDemoComponent::GuardDemoComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _perceptionSettings{ GuardDemoComponentInternal::makePerceptionSettings() }
         , _perception{}
         , _lockOn{}
         , _sightGrid{}

@@ -34,7 +34,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "FTSK" };
 
-        FrontierSkirmishGameModeComponent();
+        explicit FrontierSkirmishGameModeComponent( GameObject& owner );
         ~FrontierSkirmishGameModeComponent() override;
 
         /** @brief 열린 판의 월드입니다. 열기 전에는 계약 위반으로 멈춘다(클라이언트 뷰는 열린 판에서만 돈다). */
@@ -89,8 +89,9 @@ namespace sw
         [[maybe_unused]] uint8 _reserved   : 7;
     };
 
-    FrontierSkirmishGameModeComponent::FrontierSkirmishGameModeComponent()
-        : _world{}
+    FrontierSkirmishGameModeComponent::FrontierSkirmishGameModeComponent( GameObject& owner )
+        : RTSGameModeComponent{ owner }
+        , _world{}
         , _bPatrolToB{ SW_TRUE }
         , _reserved{ 0 }
     {

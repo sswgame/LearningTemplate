@@ -40,8 +40,9 @@ namespace sw
         };
     } // namespace
 
-    ZoneContactComponent::ZoneContactComponent()
-        : _listSurfaceZone{}
+    ZoneContactComponent::ZoneContactComponent( GameObject& owner )
+        : Component{ owner }
+        , _listSurfaceZone{}
         , _listCollision{}
         , _listContactScratch{}
         , _surfaceKinds{}
@@ -96,13 +97,13 @@ namespace sw
 
     void ZoneContactComponent::recordCollision( const CollisionInfo& collision )
     {
-        GameObject* const        pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
         const bool               bNoPair  = pManager == nullptr || collision._pOther == nullptr;
         if ( bNoPair || collision._bIs2D )
             return;
         // 닿은 상대 셰이프의 재질이 곧 표면 종류다(가시덩굴 · 전기 울타리 · 용암 바위) — 광선 표면(`SurfaceSample::resolveHit`)과 같은 규칙. 충격 세기는 충격량 ÷ 이 바디 질량(속도 변화)이다.
-        const RigidBodyComponent* pSelfBody = pOwner->getComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pSelfBody = owner.getComponent<RigidBodyComponent>();
         const float32             mass      = pSelfBody != nullptr ? pSelfBody->getBodyMass() : 0.0f;
         ContactRecord             contact;
         contact._kind        = SurfaceSample::resolveMaterialName( *pManager, collision._otherSurface );
@@ -130,7 +131,7 @@ namespace sw
 
     float32 ZoneContactComponent::computeBodyHeight() const
     {
-        const CharacterControllerComponent* const pController = getOwner()->getComponent<CharacterControllerComponent>();
+        const CharacterControllerComponent* const pController = getOwner().getComponent<CharacterControllerComponent>();
         return pController != nullptr ? pController->getScaledCapsuleHeight() : _bodyHeight;
     }
 
@@ -171,7 +172,7 @@ namespace sw
     void ZoneContactComponent::updateContacts( GameObjectManager& manager, float32 deltaTime )
     {
         using Internal                     = ZoneContactComponentInternal;
-        GameObject* const           pOwner = getOwner();
+        GameObject&                 owner  = getOwner();
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
@@ -182,19 +183,19 @@ namespace sw
         const SurfaceKindTable* const       pTable      = _surfaceKinds.get(); // 이 프레임의 판 — 아래 표본 · 지역이 이 표 안을 가리킨다
         const float3                        feet        = pScene->getWorldPosition();
         const float32                       height      = computeBodyHeight();
-        CharacterControllerComponent* const pController = pOwner->getComponent<CharacterControllerComponent>();
+        CharacterControllerComponent* const pController = owner.getComponent<CharacterControllerComponent>();
         vector<ContactRecord>&              listContact = _listContactScratch;
         listContact.clear();
 
         // 디딤: 같은 오브젝트의 켜진 발 표면 질의가 있으면 이번 프레임 표본을 먼저 읽게 해 쓰고(한 프레임에 같은 질의를 두 번 하지 않는다 — 표면 서비스는 다시 읽지 않는다), 없으면 직접 묻는다.
         SurfaceSample           ground;
-        GroundSurfaceComponent* pGround = pOwner->getComponent<GroundSurfaceComponent>();
+        GroundSurfaceComponent* pGround = owner.getComponent<GroundSurfaceComponent>();
         pGround                         = pGround != nullptr && pGround->isActiveInHierarchy() && pGround->isPendingDestroy() == false ? pGround : nullptr;
         if ( pGround != nullptr )
             pGround->sampleGroundOnce();
         const bool bGround = pGround != nullptr ? pGround->getGroundKind().empty() == false
                                                 : SurfaceSample::sampleBelow( manager, *pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
-                                                                              pOwner->getObjectID(), false, ground );
+                                                                              owner.getObjectID(), false, ground );
         if ( bGround )
         {
             const SurfaceSample& sample = pGround != nullptr ? pGround->getLastSample() : ground;
@@ -212,7 +213,7 @@ namespace sw
         {
             ContactRecord contact;
             contact._kind      = pWater->getSurfaceKind().empty() ? pTable->_waterKind : pWater->getSurfaceKind();
-            contact._object    = pWater->getOwner() != nullptr ? pWater->getOwner()->getHandle() : GameObjectHandle{};
+            contact._object    = pWater->getOwner().getHandle();
             contact._immersion = MathUtil::saturate( depth / height );
             contact._normalUp  = 1.0f;
             addContact( listContact, *pTable, contact );
@@ -232,7 +233,7 @@ namespace sw
             {
                 CharacterRayHit hit;
                 SurfaceSample   touched;
-                if ( CharacterRayHit::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, CharacterRayHit::kAllLayers, pOwner->getObjectID(), hit ) == false ||
+                if ( CharacterRayHit::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, CharacterRayHit::kAllLayers, owner.getObjectID(), hit ) == false ||
                      SurfaceSample::resolveHit( manager, *pTable, hit, touched ) == false )
                     continue;
                 ContactRecord contact;
@@ -273,7 +274,7 @@ namespace sw
                 sample._impactSpeed     = contact._impactSpeed;
                 sample._contactNormalUp = contact._normalUp;
                 sourceObject            = contact._object;
-                pZone->_tracker.touch( *pOwner, sample );
+                pZone->_tracker.touch( owner, sample );
             }
             const ActionSource source{ pZone->_sourceName, sourceObject };
             pZone->_tracker.dispatchOverlapEvents( manager, pZone->_compiled, source, deltaTime );
@@ -282,7 +283,7 @@ namespace sw
         // 이펙트의 이동 제약을 컨트롤러의 이동 계수로(최솟값이라 폰 이동기와 함께 불러도 두 번 곱하지 않는다). 속박이면 걷지 않는다.
         if ( pController != nullptr )
         {
-            const MovementConstraint constraint = MovementConstraint::read( *pOwner );
+            const MovementConstraint constraint = MovementConstraint::read( owner );
             pController->applyMoveScale( constraint._bMoveBlocked == SW_TRUE ? 0.0f : constraint._speedScale );
         }
     }

@@ -10,8 +10,9 @@
 
 namespace sw
 {
-    PrimitiveComponent::PrimitiveComponent()
-        : _primitiveIndex{ kInvalidPrimitiveIndex }
+    PrimitiveComponent::PrimitiveComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _primitiveIndex{ kInvalidPrimitiveIndex }
     {
     }
 

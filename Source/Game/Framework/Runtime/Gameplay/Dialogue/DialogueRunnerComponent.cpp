@@ -29,8 +29,9 @@ namespace sw
         const StatefulComponentRegistrar<DialogueRunnerComponent> s_dialogueRunnerComponentStateRegistration{ "DialogueRunnerComponent" };
     } // namespace
 
-    DialogueRunnerComponent::DialogueRunnerComponent()
-        : _bPostSubtitles{ SW_FALSE }
+    DialogueRunnerComponent::DialogueRunnerComponent( GameObject& owner )
+        : Component{ owner }
+        , _bPostSubtitles{ SW_FALSE }
         , _graph{}
         , _listCompiled{}
         , _pFlags{ nullptr }

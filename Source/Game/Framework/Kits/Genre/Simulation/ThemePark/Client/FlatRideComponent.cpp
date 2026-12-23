@@ -14,8 +14,9 @@
 
 namespace sw
 {
-    FlatRideComponent::FlatRideComponent()
-        : _angle{ 0.0f }
+    FlatRideComponent::FlatRideComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _angle{ 0.0f }
     {
     }
 
@@ -32,7 +33,7 @@ namespace sw
         Component::onTick( context );
         if ( _spin == 0.0f )
             return;
-        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();

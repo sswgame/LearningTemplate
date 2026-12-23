@@ -207,13 +207,13 @@ namespace sw
         // 지속 감소가 걸려 있으면 base 가 남아도 current 는 0 이 된다. 위에서 전이 판정을 막았으니 current 도 여기서 본다.
         const bool bKilled = newHealth <= 0.0f || health._currentValue <= 0.0f;
 
-        GameObject* pOwner = pAbilitySystem->getOwner();
+        GameObject& owner = pAbilitySystem->getOwner();
         if ( oldHealth > newHealth )
         {
             AbilityEventData hitEvent;
             hitEvent._eventTag   = getHitEventTag();
             hitEvent._instigator = data._pSpec != nullptr ? data._pSpec->_context._instigator : GameObjectHandle{};
-            hitEvent._target     = pOwner != nullptr ? pOwner->getHandle() : GameObjectHandle{};
+            hitEvent._target     = owner.getHandle();
             hitEvent._magnitude  = oldHealth - newHealth;
             (void)pAbilitySystem->handleGameplayEvent( hitEvent._eventTag, hitEvent ); // 피격 반응이 없어도 된다
             // "game" 채널의 피해 알림(언리얼 `OnTakeAnyDamage`) — 피해가 체력에 닿는 곳이 여기 하나다(무기 · 근접 · 장치 · 어빌리티).
@@ -255,8 +255,8 @@ namespace sw
         pAbilitySystem->getOwnedTagCounts().updateCount( TargetFilter::getDeadTag(), 1 );
         pAbilitySystem->cancelAllAbilities();
 
-        GameObject*      pOwner = pAbilitySystem->getOwner();
-        GameObjectHandle target = pOwner != nullptr ? pOwner->getHandle() : GameObjectHandle{};
+        GameObject&      owner  = pAbilitySystem->getOwner();
+        GameObjectHandle target = owner.getHandle();
 
         AbilityEventData deathEvent;
         deathEvent._eventTag   = getDeathEventTag();

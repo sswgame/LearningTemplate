@@ -330,7 +330,7 @@ namespace sw
                     return;
                 }
                 VehicleSeatComponent* const pSeat    = VehicleSeatComponent::findSeatOf( manager, occupant.getHandle() );
-                GameObject* const           pVehicle = pSeat != nullptr ? pSeat->getOwner() : nullptr;
+                GameObject* const           pVehicle = pSeat != nullptr ? &pSeat->getOwner() : nullptr;
                 if ( pVehicle != nullptr )
                     outListTarget.push_back( pVehicle );
                 return;

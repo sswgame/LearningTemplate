@@ -57,7 +57,7 @@ namespace
 
         static Frame readFrame( const PairedAnimationComponent& paired, const SkeletalAnimatorComponent& attacker, const SkeletalAnimatorComponent& victim )
         {
-            PairedAnimationSystem*        pSystem  = PairedAnimationSystem::find( *paired.getOwner()->getManager() );
+            PairedAnimationSystem*        pSystem  = PairedAnimationSystem::find( *paired.getOwner().getManager() );
             const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( test::ReflectedFieldRead::read<uint32>( paired, kSessionIDField ) ) : nullptr;
             Frame                         frame{};
             frame._attackerTime = attacker.getGraphPlayer().getPlayer().getCurrentTime();
@@ -80,7 +80,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
     SW_REQUIRE_TRUE( rig.getSession().isPlaying() ); // 대조: 켜진 채로는 이어진다
     SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::None );
 
-    rig.getVictim().getOwner()->setActive( false );
+    rig.getVictim().getOwner().setActive( false );
     rig.update();
     SW_EXPECT_FALSE( rig.getSession().isPlaying() );
     SW_EXPECT_TRUE( rig.getSession().getState() == PairedAnimationSessionState::Aborted );
@@ -213,7 +213,7 @@ SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
     SW_EXPECT_LOG( "MotionWarping.WindowNotOnPlayedClip" );
     test::PairedAnimationTestRig rig;
     SkeletalAnimatorComponent&   attacker = rig.getAttacker();
-    MotionWarpingComponent*      pWarping = attacker.getOwner()->addComponent<MotionWarpingComponent>();
+    MotionWarpingComponent*      pWarping = attacker.getOwner().addComponent<MotionWarpingComponent>();
     SW_REQUIRE_NOT_NULL( pWarping );
     rig.getManager().mergePendingAdds();
     const AnimationPlayer&    player   = attacker.getGraphPlayer().getPlayer();

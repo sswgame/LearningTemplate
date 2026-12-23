@@ -82,7 +82,7 @@ SW_TEST_CASE( MountPredictionTest, NetStepMatchesTheTick )
     IntentTrackControllerComponent* pTrack  = manager.createGameObject( hashed_string( "Track" ) )->addComponent<IntentTrackControllerComponent>();
     manager.beginPlay();
     const vector<ControlIntent> listIntent = makeRideIntents();
-    pTrack->play( *pTicked->getOwner()->getComponent<PawnComponent>(), vector<ControlIntent>( listIntent ), false );
+    pTrack->play( *pTicked->getOwner().getComponent<PawnComponent>(), vector<ControlIntent>( listIntent ), false );
     MountMoveState state = pTicked->getState();
     for ( const ControlIntent& intent : listIntent )
     {
@@ -107,7 +107,7 @@ SW_TEST_CASE( MountPredictionTest, NetDrivenMountIgnoresTheTick )
     pMount->setState( state, float3{ 3.5f, 0.0f, 4.0f } );
     manager.update( GameSeconds{ kMountTestTick } );
     SW_EXPECT_NEAR( 3.0f, pMount->getState()._position._x, 1.0e-5f );
-    SW_EXPECT_NEAR( 3.5f, pMount->getOwner()->getPrimarySceneComponent()->getWorldPosition()._x, 1.0e-5f );
+    SW_EXPECT_NEAR( 3.5f, pMount->getOwner().getPrimarySceneComponent()->getWorldPosition()._x, 1.0e-5f );
 }
 
 /** @brief [MountPredictionTest] 물리 컨트롤러로 가는 탈것은 예측을 켤 수 없다(오류) — 조용히 다른 길로 돌지 않는다 */
@@ -115,7 +115,7 @@ SW_TEST_CASE( MountPredictionTest, ControllerMountRefusesPrediction )
 {
     GameObjectManager       manager;
     MountMovementComponent* pMount = addHorse( manager );
-    (void)pMount->getOwner()->addComponent<CharacterControllerComponent>();
+    (void)pMount->getOwner().addComponent<CharacterControllerComponent>();
     manager.beginPlay();
     SW_EXPECT_LOG( "MountMovement.NotPredictable" );
     SW_EXPECT_FALSE( pMount->setNetDriven( true ) );

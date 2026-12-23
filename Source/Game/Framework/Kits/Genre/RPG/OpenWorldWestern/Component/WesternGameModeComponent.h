@@ -55,7 +55,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "WWDR" };
 
-        WesternGameModeComponent();
+        explicit WesternGameModeComponent( GameObject& owner );
         ~WesternGameModeComponent() override;
 
         /** @brief 판을 끝내며 이 월드의 시간 배율을 1 로 되돌립니다(데드아이를 켠 채 끝나도 씬이 느린 채 남지 않는다). */

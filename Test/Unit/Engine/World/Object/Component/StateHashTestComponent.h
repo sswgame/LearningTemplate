@@ -66,8 +66,9 @@ namespace sw
         uint8                  _bOpen    : 1;
         [[maybe_unused]] uint8 _reserved : 7;
 
-        StateHashTestComponent()
-            : _bOpen{ SW_FALSE }
+        explicit StateHashTestComponent( GameObject& owner )
+            : Component{ owner }
+        , _bOpen{ SW_FALSE }
             , _reserved{ 0 }
         {
         }

@@ -8,8 +8,9 @@
 
 namespace sw
 {
-    ShooterEffectComponent::ShooterEffectComponent()
-        : _remaining{}
+    ShooterEffectComponent::ShooterEffectComponent( GameObject& owner )
+        : Component{ owner }
+        , _remaining{}
         , _bShowing{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -43,7 +44,7 @@ namespace sw
     void ShooterEffectComponent::hide()
     {
         _bShowing            = SW_FALSE;
-        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr )
             pMesh->setVisible( false );
     }

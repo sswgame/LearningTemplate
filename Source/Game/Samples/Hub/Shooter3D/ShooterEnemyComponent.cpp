@@ -54,8 +54,9 @@ namespace sw
 
 namespace sw
 {
-    ShooterEnemyComponent::ShooterEnemyComponent()
-        : _notifySubscription{}
+    ShooterEnemyComponent::ShooterEnemyComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _notifySubscription{}
         , _bodySuspension{}
         , _restore{}
         , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
@@ -81,12 +82,12 @@ namespace sw
         _speed    = speed;
         _attackCooldown.start( _attackInterval / 2 );
         enterPhase( ShooterEnemyPhase::Rising );
-        ShooterBodyMovementComponent* pMovement = getOwner()->getComponent<ShooterBodyMovementComponent>();
+        ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
             pMovement->teleport( position );
         finishLaunch( gameMode );
         // 조종 회전도 지금 바라보는 쪽에서 시작한다(AI 조종자가 이어 받는다). 되살린 적은 상태 바이트의 조종 회전을 쓴다.
-        PawnComponent* pPawn = getOwner()->getComponent<PawnComponent>();
+        PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn != nullptr )
             pPawn->requestControlRotation( _yaw, 0.0f );
         return true;
@@ -119,7 +120,7 @@ namespace sw
         if ( io.isReading() && io.check( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
             return;
         io.reflected( *this );
-        ShooterBodyMovementComponent* pMovement = getOwner()->getComponent<ShooterBodyMovementComponent>();
+        ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
             io.reflected( *pMovement );
         io.end(); // 판을 올려 읽었으면 올린 바이트의 남은 몫을 본다
@@ -130,26 +131,26 @@ namespace sw
     void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )
     {
         linkGameMode( gameMode );
-        _bLaunched         = SW_TRUE;
-        GameObject* pOwner = getOwner();
+        _bLaunched        = SW_TRUE;
+        GameObject& owner = getOwner();
         syncSceneTransform();
-        IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
-        ShooterBodyMovementComponent* pMovement = getOwner()->getComponent<ShooterBodyMovementComponent>();
+        ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
         {
             pMovement->setWalkSpeed( _speed );
             if ( _phase != ShooterEnemyPhase::Chasing )
                 _bodySuspension = pMovement->suspend();
         }
-        NavMeshAgentComponent* pAgent = getOwner()->getComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>();
         if ( pAgent != nullptr )
         {
             pAgent->setMaxSpeed( _speed );
             pAgent->setStoppingDistance( _reach * _stopFraction );
             pAgent->setRadius( _radius );
-            pAgent->warp( pOwner->getManager()->getWorldOrigin().toLocal( AbsolutePosition{ _position } ) ); // 내비 에이전트는 씬 자리로 돈다
+            pAgent->warp( owner.getManager()->getWorldOrigin().toLocal( AbsolutePosition{ _position } ) ); // 내비 에이전트는 씬 자리로 돈다
         }
     }
 
@@ -163,11 +164,10 @@ namespace sw
         _bLaunched       = SW_TRUE;
         _bReplica        = SW_TRUE;
         enterPhase( ShooterEnemyPhase::Rising );
-        GameObject* pOwner = getOwner();
-        if ( pOwner != nullptr )
-            pOwner->setTransient( true ); // 서버의 적을 비춘 모습이다 — 받은 복제에서 다시 세운다
+        GameObject& owner = getOwner();
+        owner.setTransient( true ); // 서버의 적을 비춘 모습이다 — 받은 복제에서 다시 세운다
         syncSceneTransform();
-        PawnComponent* pPawn = getOwner()->getComponent<PawnComponent>();
+        PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
             _autoPossessBeforeReplica = pPawn->getAutoPossess();
@@ -179,12 +179,11 @@ namespace sw
     {
         if ( _bReplica == SW_TRUE )
         {
-            GameObject*    pOwner = getOwner();
-            PawnComponent* pPawn  = getOwner()->getComponent<PawnComponent>();
+            GameObject&    owner = getOwner();
+            PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
             if ( pPawn != nullptr )
                 pPawn->setAutoPossess( _autoPossessBeforeReplica );
-            if ( pOwner != nullptr )
-                pOwner->setTransient( false );
+            owner.setTransient( false );
         }
         (void)_healthMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
         _healthMachine.discardEvents();
@@ -229,7 +228,7 @@ namespace sw
         (void)_healthMachine.applyDamage( amount ); // 결과는 아래 isAlive 로 읽는다
         _healthMachine.discardEvents();             // 피해 알림은 notifyHealthChanged 가 맡는다
         // 체력 신호 — HP 바가 보이기 · 숨기기를 스스로 정한다(프리팹의 `_bShowWhenHurt` · `_bHideWhenDead`). 쓰러짐은 읽기(`isDead`)가 정한다.
-        IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), false );
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
         if ( _healthMachine.isAlive() == false )
         {
             enterPhase( ShooterEnemyPhase::Dying );
@@ -260,16 +259,14 @@ namespace sw
             pKiller->recordKill();
         // 쓰러졌다 — 같은 오브젝트에 치명 사건을 낸다. 래그돌(`_bRagdollOnFatalHit`)이 넘어가고(충격은 뒤이은 맞음 사건이 준다),
         // 절단이 있는 적(해골)은 맞은 영역을 잘라 낸다. 래그돌이 없는 프리팹은 데이터 오류다(쓰러짐 클립만 돈다).
-        const GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        const RagdollComponent* pRagdoll = pOwner->getComponent<RagdollComponent>();
+        const GameObject&       owner    = getOwner();
+        const RagdollComponent* pRagdoll = owner.getComponent<RagdollComponent>();
         if ( pRagdoll == nullptr || pRagdoll->isRagdollOnFatalHit() == false )
         {
             SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyNoRagdollComponentCannot", "Enemy '%#' has no RagdollComponent with _bRagdollOnFatalHit - it cannot collapse into a ragdoll",
-                             pOwner->getName().c_str() );
+                             owner.getName().c_str() );
         }
-        CharacterRayHit::deliverFatalHit( *pOwner, hit );
+        CharacterRayHit::deliverFatalHit( owner, hit );
     }
 
     HealthReading ShooterEnemyComponent::getHealthReading() const
@@ -310,7 +307,7 @@ namespace sw
             updateReplica( MathUtil::min( context.getDeltaTime().count(), 0.1f ) );
             return;
         }
-        GameObject* pOwner = getOwner();
+        GameObject& owner = getOwner();
         // 디렉터는 틱 뒤에만 쓰는 형식이다(`kTickReadSafe`) — 판 상태(플레이어 자리 · 상자)를 남 읽기 길로 읽는다.
         const ShooterGameModeComponent* pGameMode = context.readOther<ShooterGameModeComponent>( getGameMode() );
         if ( pGameMode == nullptr )
@@ -320,7 +317,7 @@ namespace sw
         _phaseTime += step;
 
         // 판단은 AI 조종자가 했다 — 여기는 폰의 의도(이동 축 · 조종 요 · Attack)만 읽는다.
-        const PawnComponent*     pPawn       = pOwner->getComponent<PawnComponent>();
+        const PawnComponent*     pPawn       = owner.getComponent<PawnComponent>();
         const bool               bAttackHeld = pPawn != nullptr && pPawn->isButtonDown( pPawn->findButton( ShooterEnemyComponentInternal::getAttackButtonName() ) );
         const float32            controlYaw  = pPawn != nullptr ? pPawn->getIntent()._controlYaw : _yaw;
         const ShooterPlayerView* pTarget     = pGameMode->findNearestPlayer( AbsolutePosition{ _position } );
@@ -360,7 +357,7 @@ namespace sw
                     {
                         _bHitEventMissingReported = SW_TRUE;
                         SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyFinishedSwingWithout", "[Shooter] enemy '%#' finished a swing without the '%#' notify event - check the attack clip's notifies and the notify table",
-                                         pOwner->getName().c_str(), _attackHitEvent.c_str() );
+                                         owner.getName().c_str(), _attackHitEvent.c_str() );
                     }
                     enterPhase( ShooterEnemyPhase::Chasing );
                 }
@@ -380,7 +377,7 @@ namespace sw
 
         // 쫓는 동안만 걷는다(일어남 · 휘두름 · 움찔 · 쓰러짐은 제자리) — 플레이어와 같은 몸 이동.
         float32                       horizontalSpeed = 0.0f;
-        ShooterBodyMovementComponent* pMovement       = pOwner->getComponent<ShooterBodyMovementComponent>();
+        ShooterBodyMovementComponent* pMovement       = owner.getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
         {
             if ( _phase == ShooterEnemyPhase::Chasing )
@@ -410,7 +407,7 @@ namespace sw
 
     void ShooterEnemyComponent::updateAnimator( float32 horizontalSpeed )
     {
-        SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         float32 moveCode = ShooterAnimationParameter::kMoveIdle;
@@ -446,7 +443,7 @@ namespace sw
     void ShooterEnemyComponent::requestDropSocketParts() const
     {
         const GameObjectManager*            pManager    = findManager(); // 틱(피해)에서 불린다 — 쓰기는 틱 뒤 작업이 받은 매니저로
-        const CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
+        const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         if ( pManager == nullptr || pAppearance == nullptr )
             return;
         vector<GameObjectHandle> listPart;

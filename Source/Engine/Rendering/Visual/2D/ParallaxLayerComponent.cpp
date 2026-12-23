@@ -29,8 +29,9 @@ namespace sw
         }
     } // namespace
 
-    ParallaxLayerComponent::ParallaxLayerComponent()
-        : _origin{ 0.0f, 0.0f, 0.0f }
+    ParallaxLayerComponent::ParallaxLayerComponent( GameObject& owner )
+        : Component{ owner }
+        , _origin{ 0.0f, 0.0f, 0.0f }
         , _bHasOrigin{ SW_FALSE }
     {
     }

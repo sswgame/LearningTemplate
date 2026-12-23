@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NavPathTestComponent();
+        explicit NavPathTestComponent( GameObject& owner );
         ~NavPathTestComponent() override = default;
 
         void onBeginPlay() override;
@@ -92,8 +92,9 @@ namespace sw
         };
     } // namespace
 
-    NavPathTestComponent::NavPathTestComponent()
-        : _origin{}
+    NavPathTestComponent::NavPathTestComponent( GameObject& owner )
+        : Component{ owner }
+        , _origin{}
         , _asyncPathTest{}
         , _lastPathLength{ -1.0f }
         , _resultCount{ 0 }
@@ -117,7 +118,7 @@ namespace sw
     void NavPathTestComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const SceneComponent* pScene = getOwner()->getPrimarySceneComponent();
+        const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
         _origin                      = pScene != nullptr ? pScene->getWorldPosition() : float3{};
     }
 
@@ -141,7 +142,7 @@ namespace sw
 
     void NavPathTestComponent::updateProbe()
     {
-        NavMeshAgentComponent* pAgent    = getOwner()->getComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent    = getOwner().getComponent<NavMeshAgentComponent>();
         const hashed_string    agentType = pAgent != nullptr ? pAgent->getAgentType() : hashed_string{};
         NavPath                path;
         const PathRequestState state = _asyncPathTest.takeResult( path );

@@ -75,7 +75,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        InstancedMeshComponent();
+        explicit InstancedMeshComponent( GameObject& owner );
         ~InstancedMeshComponent() override;
 
         /** @brief 읽은 값으로 배치를 다시 짓습니다(워커에서 불리면 틱 뒤로 미룬다). */

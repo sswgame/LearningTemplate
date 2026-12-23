@@ -184,7 +184,7 @@ namespace sw
         {
             const TComponentHandle<SkeletalAnimatorComponent>& animator  = pSession->getRoleAnimator( roleIndex );
             const SkeletalAnimatorComponent*                   pAnimator = animator.isValid() ? manager.resolveComponent( animator ) : nullptr;
-            const GameObject*                                  pObject   = pAnimator != nullptr ? pAnimator->getOwner() : nullptr;
+            const GameObject*                                  pObject   = pAnimator != nullptr ? &pAnimator->getOwner() : nullptr;
             outListRoleObject.push_back( pObject != nullptr ? pObject->getHandle() : GameObjectHandle{} );
         }
     }

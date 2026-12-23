@@ -92,7 +92,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        CreatureTownViewComponent();
+        explicit CreatureTownViewComponent( GameObject& owner );
         ~CreatureTownViewComponent() override;
 
         /** @brief 액션 이름 · 대화할 종이 비었으면 오류를 남깁니다(폴백 없음). 틱 그룹은 뷰의 `PostUpdate` 입니다. */
@@ -173,8 +173,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 7;
     };
 
-    CreatureTownViewComponent::CreatureTownViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&CreatureTownViewComponent::updateView, &CreatureTownViewComponent::submitInput>() )
+    CreatureTownViewComponent::CreatureTownViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&CreatureTownViewComponent::updateView, &CreatureTownViewComponent::submitInput>() )
         , _objectViews{}
         , _creatureViews{}
         , _pValidatedCatalog{}

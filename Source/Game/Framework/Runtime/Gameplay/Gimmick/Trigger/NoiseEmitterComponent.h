@@ -28,8 +28,9 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        NoiseEmitterComponent()
-            : _bOnStep{ SW_TRUE }
+        explicit NoiseEmitterComponent( GameObject& owner )
+            : Component{ owner }
+            , _bOnStep{ SW_TRUE }
         {
         }
         ~NoiseEmitterComponent() override = default;

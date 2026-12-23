@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        HotReloadTestComponent();
+        explicit HotReloadTestComponent( GameObject& owner );
         ~HotReloadTestComponent() override = default;
 
         /** @brief 이 모듈 판의 숫자입니다. 디버거가 여기에 브레이크포인트를 건다(인라인되지 않게 — 리로드 전후 두 모듈에 같은 자리가 있다). */
@@ -53,7 +53,8 @@ namespace sw
     #pragma pop_macro( "SW_REGISTRAR_MODULE" )
 #endif
 
-    HotReloadTestComponent::HotReloadTestComponent()
+    HotReloadTestComponent::HotReloadTestComponent( GameObject& owner )
+        : Component{ owner }
     // HOTRELOAD-LAYOUT-INIT
     {
     }

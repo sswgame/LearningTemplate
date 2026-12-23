@@ -29,7 +29,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 세션 갱신(프레임 시스템 단계) 뒤에 보낸다 — 마지막 그룹에서 돈다.
 
-        PairedAnimationNetSessionComponent();
+        explicit PairedAnimationNetSessionComponent( GameObject& owner );
         ~PairedAnimationNetSessionComponent() override = default;
 
         const PairedAnimationReplicationServer& getServer() const { return _server; }
@@ -50,8 +50,9 @@ namespace sw
         PairedAnimationReplicationClient _client;
     };
 
-    PairedAnimationNetSessionComponent::PairedAnimationNetSessionComponent()
-        : _server{}
+    PairedAnimationNetSessionComponent::PairedAnimationNetSessionComponent( GameObject& owner )
+        : NetSessionComponent{ owner }
+        , _server{}
         , _client{}
     {
     }

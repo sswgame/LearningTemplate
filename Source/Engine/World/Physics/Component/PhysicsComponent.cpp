@@ -17,8 +17,9 @@
 
 namespace sw
 {
-    PhysicsComponent::PhysicsComponent( PhysicsComponentPhase phase )
-        : _pScenePhysics{ nullptr }
+    PhysicsComponent::PhysicsComponent( GameObject& owner, PhysicsComponentPhase phase )
+        : SceneComponent{ owner }
+        , _pScenePhysics{ nullptr }
         , _physicsIndex{ kNotRegistered }
         , _floorMissingIndex{ kNotRegistered }
         , _syncedTransformVersion{ 0 }
@@ -76,12 +77,12 @@ namespace sw
 
     void PhysicsComponent::markBodyCreated()
     {
-        const GameObject* pOwner   = getOwner();
-        const bool        bNoScene = _pScenePhysics == nullptr || pOwner == nullptr;
+        const GameObject& owner    = getOwner();
+        const bool        bNoScene = _pScenePhysics == nullptr;
         if ( _bBodyCreated || bNoScene )
             return;
         _bBodyCreated = true;
-        _pScenePhysics->markObjectSpawned( pOwner->getObjectID() );
+        _pScenePhysics->markObjectSpawned( owner.getObjectID() );
     }
 
     const SpatialGridLayerDesc& PhysicsComponent::getCharacterSpatialLayer()
@@ -183,7 +184,7 @@ namespace sw
 
     bool PhysicsComponent::isSimulated() const
     {
-        return hasBegunPlay() && isActiveInHierarchy() && isPendingDestroy() == false && getOwner() != nullptr && _bStreamingHeld == false;
+        return hasBegunPlay() && isActiveInHierarchy() && isPendingDestroy() == false && _bStreamingHeld == false;
     }
 } // namespace sw
 

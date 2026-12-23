@@ -75,7 +75,7 @@ namespace sw
         void setBlendStyle( Light2DBlendStyle blendStyle ) { _blendStyle = blendStyle; }
 
     protected:
-        Light2DComponent( uint32 lightType, bool bCastShadows );
+        Light2DComponent( GameObject& owner, uint32 lightType, bool bCastShadows );
 
         /** @brief 위치 칸 z 에 싣는 노멀 맵 높이입니다(0 이면 셰이더가 나눗셈에서 무너진다). */
         float32 getGPUNormalMapHeight() const { return MathUtil::max( _normalMapHeight, 1e-3f ); }
@@ -108,7 +108,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        PointLight2DComponent();
+        explicit PointLight2DComponent( GameObject& owner );
         ~PointLight2DComponent() override = default;
 
         /**
@@ -159,7 +159,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        FreeformLight2DComponent();
+        explicit FreeformLight2DComponent( GameObject& owner );
         ~FreeformLight2DComponent() override = default;
 
         /**
@@ -203,7 +203,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        GlobalLight2DComponent();
+        explicit GlobalLight2DComponent( GameObject& owner );
         ~GlobalLight2DComponent() override = default;
 
     protected:
@@ -215,8 +215,8 @@ namespace sw
                        static_cast<uint32>( Light2DBlendStyle::Subtractive ) == shaderslot::kLight2DBlendSubtractive,
                    "Light2DBlendStyle 값은 셰이더 SW_LIGHT2D_BLEND_* 와 같아야 한다" );
 
-    Light2DComponent::Light2DComponent( uint32 lightType, bool bCastShadows )
-        : LightComponent( lightType, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
+    Light2DComponent::Light2DComponent( GameObject& owner, uint32 lightType, bool bCastShadows )
+        : LightComponent( owner, lightType, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
         , _bCastShadows{ bCastShadows ? SW_TRUE : SW_FALSE }
     {
     }
@@ -228,8 +228,8 @@ namespace sw
                        static_cast<float32>( shaderslot::kLightNoCookieCell ) };
     }
 
-    PointLight2DComponent::PointLight2DComponent()
-        : Light2DComponent( shaderslot::kLightTypePoint2D, true )
+    PointLight2DComponent::PointLight2DComponent( GameObject& owner )
+        : Light2DComponent( owner, shaderslot::kLightTypePoint2D, true )
         , _innerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
         , _outerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
     {
@@ -274,12 +274,12 @@ namespace sw
         outLight._extra          = makeGPUExtra( 0 );
     }
 
-    FreeformLight2DComponent::FreeformLight2DComponent()
-        : Light2DComponent( shaderslot::kLightTypeFreeform2D, false ), _listPoint{
-                                                                           float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                           float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                           float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                           float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
+    FreeformLight2DComponent::FreeformLight2DComponent( GameObject& owner )
+        : Light2DComponent( owner, shaderslot::kLightTypeFreeform2D, false ), _listPoint{
+                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
     }
     {
     }
@@ -372,8 +372,8 @@ namespace sw
         }
     }
 
-    GlobalLight2DComponent::GlobalLight2DComponent()
-        : LightComponent( shaderslot::kLightTypeGlobal2D, Light2DComponentInternal::kGlobalDefaultColor, Light2DComponentInternal::kGlobalDefaultIntensity )
+    GlobalLight2DComponent::GlobalLight2DComponent( GameObject& owner )
+        : LightComponent( owner, shaderslot::kLightTypeGlobal2D, Light2DComponentInternal::kGlobalDefaultColor, Light2DComponentInternal::kGlobalDefaultIntensity )
     {
     }
 

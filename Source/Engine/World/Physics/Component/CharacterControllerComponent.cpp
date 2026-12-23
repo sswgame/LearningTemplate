@@ -21,8 +21,8 @@
 
 namespace sw
 {
-    CharacterControllerComponent::CharacterControllerComponent()
-        : CharacterControllerBaseComponent{}
+    CharacterControllerComponent::CharacterControllerComponent( GameObject& owner )
+        : CharacterControllerBaseComponent{ owner }
         , _state{}
         , _commandSlot{ this }
         , _frameRootMotionVelocity{}
@@ -280,7 +280,7 @@ namespace sw
             const PhysicsShapeDesc3D capsule = getScaledCapsule();
             PhysicsCharacterDesc3D   desc;
             desc._position      = position;
-            desc._userData      = getOwner()->getObjectID();
+            desc._userData      = getOwner().getObjectID();
             desc._radius        = capsule._radius;
             desc._halfHeight    = capsule._halfHeight;
             desc._maxSlopeAngle = _maxSlopeAngle.radians();
@@ -600,7 +600,7 @@ namespace sw
         const PhysicsShapeDesc3D capsule = getScaledCapsule();
         const float3             center{ feet._x, feet._y + kSpotGroundClearance + capsule._radius + capsule._halfHeight, feet._z };
         PhysicsQueryFilter       filter;
-        filter._ignoreUserData = getOwner()->getObjectID(); // 제 속 바디
+        filter._ignoreUserData = getOwner().getObjectID(); // 제 속 바디
         scratch.clear();
         return pScene->overlapShape( capsule, center, quaternion{}, filter, scratch ) == 0;
     }

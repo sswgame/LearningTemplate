@@ -124,7 +124,8 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
  */
 SW_TEST_CASE( WaterSurfaceCookTest, LongRiverSampleCountIsBounded )
 {
-    WaterBodyComponent water;
+    GameObject waterOwner;
+    WaterBodyComponent water{ waterOwner };
     water.setShape( WaterBodyShape::River );
     constexpr float32 kRiverWidth = 4.0f;
     water.setRiverPath( { float3{ 0.0f, 0.0f, 0.0f }, float3{ 20000.0f, 0.0f, 0.0f } }, kRiverWidth );

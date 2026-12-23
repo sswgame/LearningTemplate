@@ -13,7 +13,8 @@
 
 namespace sw
 {
-    WeatherWaveComponent::WeatherWaveComponent()
+    WeatherWaveComponent::WeatherWaveComponent( GameObject& owner )
+        : Component{ owner }
     {
     }
 
@@ -25,7 +26,7 @@ namespace sw
     void WeatherWaveComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        WaterBodyComponent* pWater = getOwner()->getComponent<WaterBodyComponent>();
+        WaterBodyComponent* pWater = getOwner().getComponent<WaterBodyComponent>();
         if ( pWater == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "WeatherWave.NoWater", "'%#' has a WeatherWaveComponent without a WaterBodyComponent - the weather changes no waves",

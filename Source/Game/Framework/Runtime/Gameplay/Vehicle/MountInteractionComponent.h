@@ -27,7 +27,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        MountInteractionComponent();
+        explicit MountInteractionComponent( GameObject& owner );
         ~MountInteractionComponent() override = default;
 
         /** @brief 버튼 이름의 인덱스를 찾고 PrePhysics 에서 틱합니다. */

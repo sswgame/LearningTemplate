@@ -28,8 +28,8 @@ namespace sw
         int32  _seenRound;
         uint32 _destroyCount;
 
-        GameModeViewTestComponent()
-            : GameModeViewComponent( GameModeViewBinding::of<&GameModeViewTestComponent::updateView>() )
+        explicit GameModeViewTestComponent( GameObject& owner )
+            : GameModeViewComponent( owner, GameModeViewBinding::of<&GameModeViewTestComponent::updateView>() )
             , _updateCount{ 0 }
             , _seenRound{ 0 }
             , _destroyCount{ 0 }

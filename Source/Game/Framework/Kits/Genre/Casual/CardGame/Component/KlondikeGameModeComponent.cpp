@@ -16,8 +16,9 @@ namespace sw
         };
     } // namespace
 
-    KlondikeGameModeComponent::KlondikeGameModeComponent()
-        : _game{}
+    KlondikeGameModeComponent::KlondikeGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _game{}
     {
     }
 

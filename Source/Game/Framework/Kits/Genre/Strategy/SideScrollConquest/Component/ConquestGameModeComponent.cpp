@@ -26,8 +26,9 @@ namespace sw
         };
     } // namespace
 
-    ConquestGameModeComponent::ConquestGameModeComponent()
-        : _pCatalog{}
+    ConquestGameModeComponent::ConquestGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _world{}
         , _eventLease{}
         , _listEvent{}

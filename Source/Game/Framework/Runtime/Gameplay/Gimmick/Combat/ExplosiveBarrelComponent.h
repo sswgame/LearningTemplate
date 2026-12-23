@@ -32,7 +32,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        ExplosiveBarrelComponent();
+        explicit ExplosiveBarrelComponent( GameObject& owner );
         ~ExplosiveBarrelComponent() override = default;
 
         void onTick( TickContext& context ) override;

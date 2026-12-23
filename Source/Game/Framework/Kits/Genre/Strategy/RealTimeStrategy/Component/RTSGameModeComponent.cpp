@@ -6,8 +6,9 @@
 
 namespace sw
 {
-    RTSGameModeComponent::RTSGameModeComponent()
-        : _pCatalog{}
+    RTSGameModeComponent::RTSGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
     {
     }
 

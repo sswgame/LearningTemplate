@@ -40,7 +40,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        MetroidvaniaViewComponent();
+        explicit MetroidvaniaViewComponent( GameObject& owner );
         ~MetroidvaniaViewComponent() override;
 
     private:
@@ -88,8 +88,8 @@ namespace sw
         unique_ptr<MetroidvaniaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    MetroidvaniaViewComponent::MetroidvaniaViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&MetroidvaniaViewComponent::updateView, &MetroidvaniaViewComponent::submitInput>() )
+    MetroidvaniaViewComponent::MetroidvaniaViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&MetroidvaniaViewComponent::updateView, &MetroidvaniaViewComponent::submitInput>() )
         , _hudViewModel{}
     {
     }

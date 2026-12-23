@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        JointBaseComponent();
+        explicit JointBaseComponent( GameObject& owner );
         ~JointBaseComponent() override = default;
 
         /** @brief 관절 핸들입니다(아직 없으면 무효). */

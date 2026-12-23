@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        RollbackFightingGameModeComponent();
+        explicit RollbackFightingGameModeComponent( GameObject& owner );
         ~RollbackFightingGameModeComponent() override;
 
         /** @brief 롤백을 닫고 판을 끝냅니다. */
@@ -54,8 +54,9 @@ namespace sw
 
 namespace sw
 {
-    RollbackFightingGameModeComponent::RollbackFightingGameModeComponent()
-        : _rollback{}
+    RollbackFightingGameModeComponent::RollbackFightingGameModeComponent( GameObject& owner )
+        : FightingGameModeComponent{ owner }
+        , _rollback{}
     {
     }
 

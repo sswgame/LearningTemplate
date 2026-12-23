@@ -38,8 +38,8 @@ namespace sw
         // 씬을 훑지 않는다 — 스마트 오브젝트는 붙을 때 컴포넌트 레지스트리에 등록된다.
         for ( SmartObjectComponent* pSmart : _manager.getComponentRegistry().getAll<SmartObjectComponent>() )
         {
-            const GameObject* pOwner           = pSmart->getOwner();
-            const bool        bSkipSmartObject = pOwner == nullptr || pSmart->isPendingDestroy() || pSmart->getDefinitionID() != kind;
+            const GameObject& owner            = pSmart->getOwner();
+            const bool        bSkipSmartObject = pSmart->isPendingDestroy() || pSmart->getDefinitionID() != kind;
             if ( bSkipSmartObject )
                 continue;
             const int32 slotCount = pSmart->getSlotCount();
@@ -50,7 +50,7 @@ namespace sw
                 if ( pSmart->computeSlotTransform( slot, candidate._position, yaw ) == false )
                     continue;
                 candidate._position = _manager.getWorldOrigin().toAbsolute( candidate._position ); // 일정은 절대 자리로 산다
-                candidate._slot     = ScheduleSlotKey{ pOwner->getObjectID(), slot };
+                candidate._slot     = ScheduleSlotKey{ owner.getObjectID(), slot };
                 outListCandidate.push_back( candidate );
             }
         }

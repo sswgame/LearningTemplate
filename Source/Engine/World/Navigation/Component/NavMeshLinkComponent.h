@@ -36,7 +36,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NavMeshLinkComponent();
+        explicit NavMeshLinkComponent( GameObject& owner );
         ~NavMeshLinkComponent() override = default;
 
         void onPropertyChanged( hashed_string propertyName ) override;

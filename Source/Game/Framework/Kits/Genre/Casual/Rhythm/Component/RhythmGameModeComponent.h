@@ -47,7 +47,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        RhythmGameModeComponent();
+        explicit RhythmGameModeComponent( GameObject& owner );
         ~RhythmGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

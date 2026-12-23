@@ -78,7 +78,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        GhostHuntGameModeComponent();
+        explicit GhostHuntGameModeComponent( GameObject& owner );
         ~GhostHuntGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;

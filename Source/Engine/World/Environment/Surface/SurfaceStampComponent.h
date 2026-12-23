@@ -40,7 +40,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SurfaceStampComponent );
 
-        SurfaceStampComponent();
+        explicit SurfaceStampComponent( GameObject& owner );
         ~SurfaceStampComponent() override = default;
 
         /** @brief 칸이 바뀌면 붙잡은 도장을 놓고 다음 찍기 전에 도장을 다시 검사합니다. */

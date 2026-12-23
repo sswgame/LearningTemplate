@@ -108,8 +108,9 @@ namespace sw
 
 namespace sw
 {
-    ArenaGameModeComponent::ArenaGameModeComponent()
-        : _listUnit{}
+    ArenaGameModeComponent::ArenaGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _listUnit{}
         , _listUnitView{}
         , _listProjectileCargo{}
         , _listRestoredUnit{}
@@ -342,16 +343,16 @@ namespace sw
 
     GameObjectHandle ArenaGameModeComponent::findNearestHostile( const AbilitySystemComponent& from, float32 maxRange ) const
     {
-        const GameObject*    pFromOwner = from.getOwner();
-        const ArenaUnitView* pNearest   = pFromOwner != nullptr ? findNearestHostileView( pFromOwner->getHandle(), maxRange ) : nullptr;
+        const GameObject&    owner    = from.getOwner();
+        const ArenaUnitView* pNearest = findNearestHostileView( owner.getHandle(), maxRange );
         return pNearest != nullptr ? pNearest->_object : GameObjectHandle{};
     }
 
     void ArenaGameModeComponent::launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& damageEffect,
                                                    const AbilityEffectSpec& extraEffect ) const
     {
-        const GameObject*        pFrom     = from.getOwner();
-        const ArenaUnitView*     pFromView = pFrom != nullptr ? findUnitView( pFrom->getHandle() ) : nullptr;
+        const GameObject&        owner     = from.getOwner();
+        const ArenaUnitView*     pFromView = findUnitView( owner.getHandle() );
         const GameObjectManager* pManager  = findManager();
         if ( pFromView == nullptr || pManager == nullptr )
             return;
@@ -379,7 +380,7 @@ namespace sw
     const ArenaGameModeComponent* ArenaGameModeComponent::findForUnit( const Component& unitPart )
     {
         const GameObjectManager*  pManager = unitPart.findManager();
-        const ArenaUnitComponent* pUnit    = unitPart.getOwner()->getComponent<ArenaUnitComponent>();
+        const ArenaUnitComponent* pUnit    = unitPart.getOwner().getComponent<ArenaUnitComponent>();
         if ( pManager == nullptr || pUnit == nullptr )
             return nullptr;
         return resolve<ArenaGameModeComponent>( *pManager, pUnit->getGameMode() );
@@ -552,7 +553,7 @@ namespace sw
 
         pMesh->setZeroOriginPosition( request._position );
         // 다시 세운 몸이면 읽은 상태(바라보는 쪽 포함)를 이 꾸미기 뒤, 다음 시작 단계 앞에 입힌다(`GameObjectManager::restoreDerivedStates`).
-        pUnitComponent->assignGameMode( getOwner()->getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
+        pUnitComponent->assignGameMode( getOwner().getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
 
         ArenaUnit unit;
         unit._object = pObject->getHandle();

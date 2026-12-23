@@ -30,8 +30,9 @@ namespace sw
         };
     } // namespace
 
-    CraftingDemoComponent::CraftingDemoComponent()
-        : _pRecipes{}
+    CraftingDemoComponent::CraftingDemoComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pRecipes{}
         , _crafter{}
     {
     }
@@ -55,13 +56,13 @@ namespace sw
 
     optional<CraftResult> CraftingDemoComponent::submitCommand( const InventoryCommand& command )
     {
-        GameObject* const pOwner = getOwner();
-        BitWriter         bytes;
-        const bool        bNoTarget = pOwner == nullptr || findCharacter() == nullptr;
+        GameObject& owner = getOwner();
+        BitWriter   bytes;
+        const bool  bNoTarget = findCharacter() == nullptr;
         if ( bNoTarget || command.write( bytes ) == false )
             return nullopt;
         optional<CraftResult> result = nullopt;
-        (void)ControlSystem::acceptCommand( *pOwner, bytes, [this, &command, &result]( const AcceptedGameCommand& accepted )
+        (void)ControlSystem::acceptCommand( owner, bytes, [this, &command, &result]( const AcceptedGameCommand& accepted )
         { result = runCommand( command, accepted ); } );
         return result;
     }
@@ -116,7 +117,7 @@ namespace sw
     {
         const float32                deltaTime  = frameTime.count();
         CharacterEquipmentComponent* pCharacter = findCharacter();
-        IItemCollector*              pReceiver  = pCharacter != nullptr ? pCharacter->getOwner()->findInterface<IItemCollector>() : nullptr;
+        IItemCollector*              pReceiver  = pCharacter != nullptr ? pCharacter->getOwner().findInterface<IItemCollector>() : nullptr;
         if ( pReceiver == nullptr )
             return;
         vector<hashed_string> listFinished;

@@ -180,7 +180,7 @@ namespace sw
         /** @brief 조종을 맡고 아직 입력을 받지 못했다. 클라이언트 입력 틱은 1 부터다. */
         static constexpr uint32 kInputTickUnknown = 0;
 
-        ShooterNetPawnComponent();
+        explicit ShooterNetPawnComponent( GameObject& owner );
         ~ShooterNetPawnComponent() override;
 
         void onBeginPlay() override;

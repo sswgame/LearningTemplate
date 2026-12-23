@@ -56,13 +56,14 @@ namespace sw
         return bVolumeAppeared || bActivatorNew;
     }
 
-    TriggerComponent::TriggerComponent()
-        : TriggerComponent( GameplayAuthority::Local ) // 동작마다 판정 자리가 다르다 — 서버 일 동작은 스스로 거른다
+    TriggerComponent::TriggerComponent( GameObject& owner )
+        : TriggerComponent( owner, GameplayAuthority::Local ) // 동작마다 판정 자리가 다르다 — 서버 일 동작은 스스로 거른다
     {
     }
 
-    TriggerComponent::TriggerComponent( GameplayAuthority authority )
-        : _listEnterCall{}
+    TriggerComponent::TriggerComponent( GameObject& owner, GameplayAuthority authority )
+        : Component{ owner }
+        , _listEnterCall{}
         , _spawnInterval{}
         , _authority{ authority }
         , _bActivatorInside{ SW_FALSE }
@@ -177,10 +178,10 @@ namespace sw
         if ( _listEnterCall.empty() )
             return true;
         GameObject* const pTarget = resolveMutableActivator( activator );
-        const GameObject* pOwner  = getOwner();
-        if ( pTarget == nullptr || pOwner == nullptr )
+        const GameObject& owner   = getOwner();
+        if ( pTarget == nullptr )
             return false;
-        const ActionSource source{ hashed_string( pOwner->getName().c_str() ), pOwner->getHandle() };
+        const ActionSource source{ hashed_string( owner.getName().c_str() ), owner.getHandle() };
         ActionContext      actionContext;
         actionContext._world.set<ActionTargetSlot>( pTarget );
         actionContext._world.set<ActionSourceSlot>( &source );

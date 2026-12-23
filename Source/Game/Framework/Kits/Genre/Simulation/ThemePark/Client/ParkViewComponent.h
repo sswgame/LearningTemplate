@@ -53,7 +53,7 @@ namespace sw
         /** @brief 손님 뷰(병렬 틱)가 남 읽기 길로 읽습니다 — 모습은 틱 뒤 게임 스레드(`updateView`)에서만 바뀌고 틱은 자기 칸만 쓴다. */
         static constexpr bool kTickReadSafe = true;
 
-        ParkViewComponent();
+        explicit ParkViewComponent( GameObject& owner );
         ~ParkViewComponent() override;
 
         /** @brief 행복도 슬롯(0 초록, 1 노랑, 2 빨강)의 손님 모습을 반환합니다. 아직 없으면 비어 있습니다. */

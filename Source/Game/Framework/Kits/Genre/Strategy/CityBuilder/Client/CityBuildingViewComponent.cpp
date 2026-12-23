@@ -17,8 +17,9 @@
 
 namespace sw
 {
-    CityBuildingViewComponent::CityBuildingViewComponent()
-        : _shownKey{ -1 }
+    CityBuildingViewComponent::CityBuildingViewComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _shownKey{ -1 }
     {
     }
 
@@ -50,7 +51,7 @@ namespace sw
     void CityBuildingViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         // 모델 표를 나눠 주는 도시 뷰는 디렉터와 같은 오브젝트다(도시 뷰가 건물을 세우며 그 오브젝트를 적는다).

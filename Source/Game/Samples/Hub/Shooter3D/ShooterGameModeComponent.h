@@ -189,7 +189,7 @@ namespace sw
          */
         [[nodiscard]] static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyKind>& listKind, string_view tableName );
 
-        ShooterGameModeComponent();
+        explicit ShooterGameModeComponent( GameObject& owner );
         ~ShooterGameModeComponent() override;
 
         /** @brief 플레이어가 쓰러졌습니다. 적을 정리하고 감독을 처음부터 다시 돌립니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */

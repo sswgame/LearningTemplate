@@ -42,8 +42,8 @@ namespace sw
         Component*                   _pRemoveTarget{ nullptr }; ///< 스텝 앞 훅(0 번 스텝)에서 자기와 함께 지울 다른 구성원
         uint8                        _bRemoved : 1;
 
-        FixedStepRecorderTestComponent()
-            : FixedStepRecorderTestComponent( PhysicsComponentPhase::Body )
+        explicit FixedStepRecorderTestComponent( GameObject& owner )
+            : FixedStepRecorderTestComponent( owner, PhysicsComponentPhase::Body )
         {
         }
 
@@ -60,15 +60,15 @@ namespace sw
             {
                 // 같은 그룹 구간의 뒤 차례(캐릭터 단계)와 자기를 지운다. 구간은 두 포인터를 끝까지 쓴다.
                 _bRemoved = true;
-                SW_EXPECT_TRUE( _pRemoveTarget->getOwner()->removeComponent( _pRemoveTarget ) );
-                SW_EXPECT_TRUE( getOwner()->removeComponent( this ) );
+                SW_EXPECT_TRUE( _pRemoveTarget->getOwner().removeComponent( _pRemoveTarget ) );
+                SW_EXPECT_TRUE( getOwner().removeComponent( this ) );
             }
             const bool bToggleFrame = _pToggleTarget != nullptr && _frameIndex == _toggleFrame + 1;
-            const bool bHasManager  = getOwner() != nullptr && getOwner()->getMutableManager() != nullptr;
+            const bool bHasManager  = getOwner().getMutableManager() != nullptr;
             if ( bToggleFrame == false || bHasManager == false )
                 return;
             // 0 번 스텝에서 끄고 1 번 스텝에서 켠다 — 같은 그룹을 도는 중이라 이번 구간은 그대로 끝까지 돈다.
-            FixedStepTickList& list = getOwner()->getMutableManager()->getFixedStepTickList();
+            FixedStepTickList& list = getOwner().getMutableManager()->getFixedStepTickList();
             if ( context.getStepIndex() == 0 )
                 (void)list.setEnabled( *_pToggleTarget, false );
             else if ( context.getStepIndex() == 1 )
@@ -78,8 +78,8 @@ namespace sw
         void onPhysicsFrameEnd( const FixedStepContext& context ) { record( FixedStepGroup::FrameEnd, context ); }
 
     protected:
-        explicit FixedStepRecorderTestComponent( PhysicsComponentPhase phase )
-            : PhysicsComponent( phase )
+        explicit FixedStepRecorderTestComponent( GameObject& owner, PhysicsComponentPhase phase )
+            : PhysicsComponent( owner, phase )
             , _bRemoved{ SW_FALSE }
         {
         }
@@ -108,8 +108,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        FixedStepLateRecorderTestComponent()
-            : FixedStepRecorderTestComponent( PhysicsComponentPhase::Character )
+        explicit FixedStepLateRecorderTestComponent( GameObject& owner )
+            : FixedStepRecorderTestComponent( owner, PhysicsComponentPhase::Character )
         {
         }
     };
@@ -254,12 +254,12 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
     FixedStepRig       rig;
     FixedStepTickList& list = rig._manager.getFixedStepTickList();
     SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
-    rig._pLate->getOwner()->setActive( false );
+    rig._pLate->getOwner().setActive( false );
     (void)rig.configure();
     rig.getPhysics().step( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::FrameBegin, rig._pLate ) );
 
-    rig._manager.destroyGameObject( rig._pBody->getOwner() );
+    rig._manager.destroyGameObject( &rig._pBody->getOwner() );
     rig._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 지연 파괴가 해제(`onUnregister`)에서 목록에서 뺀다
     rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, FixedStepTickListTestAccess::getMemberCount( list ) );

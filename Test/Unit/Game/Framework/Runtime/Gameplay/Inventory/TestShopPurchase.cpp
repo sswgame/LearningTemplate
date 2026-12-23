@@ -29,6 +29,7 @@ namespace
         sw::ShopManager                 _shop;
         sw::Wallet                      _wallet;
         sw::Inventory                   _inventory;  ///< 가게 사기(`ShopManager::buy`)를 바로 보는 가방
+        sw::GameObject _characterOwner;
         sw::CharacterEquipmentComponent _character;  ///< 공급자의 가방 주인(오브젝트에 붙지 않아 시작하지 않는다)
         sw::GameObject                  _shopObject; ///< 명령 입구가 보는 오브젝트(관리자가 없어 기록 · 재생 없이 바로 허락된다)
         sw::LocalShopPurchaseProvider   _provider;
@@ -39,7 +40,8 @@ namespace
             , _shop{ loadCatalogs( _shops, _items ), _items } // 가게 관리자는 만들 때 진열을 읽으므로 카탈로그를 먼저 채운다
             , _wallet{}
             , _inventory{ _items, 4 }
-            , _character{}
+            , _characterOwner{}
+            , _character{ _characterOwner }
             , _shopObject{ sw::hashed_string( "Shop" ) }
             , _provider{ _shops, _items, _shop, _wallet, _character, sw::hashed_string( "general" ), _shopObject }
         {

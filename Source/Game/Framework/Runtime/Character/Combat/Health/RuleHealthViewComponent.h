@@ -31,7 +31,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        RuleHealthViewComponent();
+        explicit RuleHealthViewComponent( GameObject& owner );
         ~RuleHealthViewComponent() override;
 
         /** @brief 스냅숏의 체력입니다. 스냅숏 전이면 `_bHasHealth` 가 SW_FALSE 이고, 체력이 0 이하이면 쓰러진 것이다. */

@@ -76,7 +76,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        TurretComponent();
+        explicit TurretComponent( GameObject& owner );
         ~TurretComponent() override = default;
 
         void onTick( TickContext& context ) override;

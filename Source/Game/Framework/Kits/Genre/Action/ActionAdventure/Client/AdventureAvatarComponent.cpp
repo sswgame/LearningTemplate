@@ -38,7 +38,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        AdventureAvatarComponent();
+        explicit AdventureAvatarComponent( GameObject& owner );
         ~AdventureAvatarComponent() override;
 
     protected:
@@ -110,8 +110,8 @@ namespace sw
         vector<int2> _listBurningCell;
     };
 
-    AdventureAvatarComponent::AdventureAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&AdventureAvatarComponent::updateAvatar, &AdventureAvatarComponent::submitInput>() )
+    AdventureAvatarComponent::AdventureAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&AdventureAvatarComponent::updateAvatar, &AdventureAvatarComponent::submitInput>() )
         , _cubeViews{}
         , _sphereViews{}
         , _burningRevision{}

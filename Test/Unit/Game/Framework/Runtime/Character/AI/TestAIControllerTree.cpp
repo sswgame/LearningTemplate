@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
@@ -84,7 +85,8 @@ SW_TEST_CASE( AIControllerTreeTest, TreeChoosesChaseOrStrikeFromTheBlackboard )
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kGruntTree, "grunt.bt.xml", source ) );
 
-    AIControllerComponent controller;
+    GameObject controllerOwner;
+    AIControllerComponent controller{ controllerOwner };
     BehaviorTreeRunner    runner;
     Blackboard&           blackboard = controller.getBlackboard();
     blackboard.declare( XTestUtil::kTargetPositionKey, XTestUtil::kTargetDistanceKey );
@@ -111,7 +113,8 @@ SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
     test::MapDataInheritanceSource       source;
     BehaviorTreeAsset chase;
     SW_REQUIRE_TRUE( chase.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo" key="Goal" repathDistance="0.5"/></BehaviorTree>)", "chase.bt.xml", source ) );
-    AIControllerComponent controller;
+    GameObject controllerOwner;
+    AIControllerComponent controller{ controllerOwner };
     BehaviorTreeRunner    runner;
     Blackboard&           blackboard = controller.getBlackboard();
     blackboard.declare( XTestUtil::kGoalKey, XTestUtil::kSelfKey, XTestUtil::kThreatKey );
@@ -139,7 +142,8 @@ SW_TEST_CASE( AIControllerTreeTest, ArriveSucceedsOnlyOnTheSpot )
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<BehaviorTree><Sequence><Action task="ai.arrive" key="Spot" self="Self" tolerance="0.2"/><Action task="ai.state" state="Use"/></Sequence></BehaviorTree>)", "arrive.bt.xml", source ) );
-    AIControllerComponent controller;
+    GameObject controllerOwner;
+    AIControllerComponent controller{ controllerOwner };
     BehaviorTreeRunner    runner;
     Blackboard&           blackboard = controller.getBlackboard();
     blackboard.declare( XTestUtil::kSpotKey, XTestUtil::kSelfKey );
@@ -162,7 +166,8 @@ SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
     SW_REQUIRE_TRUE( asset.loadFromDetachedText(
         R"(<BehaviorTree><Sequence><Action task="blackboard.add" key="Count" value="-1"/><Action task="blackboard.copy" from="Spot" to="Stand"/></Sequence></BehaviorTree>)", "board.bt.xml",
         source ) );
-    AIControllerComponent controller;
+    GameObject controllerOwner;
+    AIControllerComponent controller{ controllerOwner };
     BehaviorTreeRunner    runner;
     Blackboard&           blackboard = controller.getBlackboard();
     blackboard.declare( XTestUtil::kCountKey, XTestUtil::kSpotKey, XTestUtil::kStandKey );
@@ -177,7 +182,8 @@ SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
 /** @brief [AIControllerTreeTest] 데이터로 선언한 키는 로드 뒤 블랙보드에 있어 존 모듈 길(`setNumberByName`)이 쓰고, 풀 반환 뒤에도 선언이 남는다 */
 SW_TEST_CASE( AIControllerTreeTest, DataDeclaredKeyIsWritableByName )
 {
-    AIControllerComponent controller;
+    GameObject controllerOwner;
+    AIControllerComponent controller{ controllerOwner };
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &controller, *AIControllerComponent::StaticType(), XTestUtil::kHazardKeyXML ).isRead() );
     const hashed_string key( "InHazard" );
     SW_EXPECT_TRUE( controller.getBlackboard().getDeclaredKind( key ) == BlackboardValueKind::None ); // 선언은 로드 뒤 처리에서 붙는다
@@ -198,7 +204,8 @@ SW_TEST_CASE( AIControllerTreeTest, DataDeclaredKeyIsWritableByName )
 SW_TEST_CASE( AIControllerTreeTest, DataKeyKindConflictWithCodeIsAnError )
 {
     static constexpr BlackboardKey<float32> kCodeHazardKey{ "InHazard" };
-    AIControllerComponent                   controller;
+    GameObject controllerOwner;
+    AIControllerComponent                   controller{ controllerOwner };
     controller.getBlackboard().declare( kCodeHazardKey );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &controller, *AIControllerComponent::StaticType(), XTestUtil::kHazardKeyXML ).isRead() );
     SW_EXPECT_LOG( "Blackboard.KeyKindConflict" );

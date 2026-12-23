@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SkyComponent );
 
-        SkyComponent();
+        explicit SkyComponent( GameObject& owner );
         ~SkyComponent() override = default;
 
         /** @brief 지금 값입니다. */

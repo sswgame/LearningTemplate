@@ -45,7 +45,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        MechArenaViewComponent();
+        explicit MechArenaViewComponent( GameObject& owner );
         ~MechArenaViewComponent() override;
 
         void onBeginPlay() override;
@@ -95,8 +95,8 @@ namespace sw
         vector<GameObjectHandle> _listProjectileView; ///< 꺼낸 탄 모습(판의 탄 목록 순서)
     };
 
-    MechArenaViewComponent::MechArenaViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&MechArenaViewComponent::updateView, &MechArenaViewComponent::submitInput>() )
+    MechArenaViewComponent::MechArenaViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&MechArenaViewComponent::updateView, &MechArenaViewComponent::submitInput>() )
         , _hudViewModel{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _listProjectileView{}

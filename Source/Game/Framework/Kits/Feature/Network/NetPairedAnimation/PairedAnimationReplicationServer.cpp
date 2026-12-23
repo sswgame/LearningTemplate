@@ -28,7 +28,7 @@ namespace sw
         NetObjectID findAnimatorNetID( GameObjectManager& manager, const TComponentHandle<SkeletalAnimatorComponent>& animator )
         {
             const SkeletalAnimatorComponent* pAnimator = manager.resolveComponent( animator );
-            const GameObject*                pOwner    = pAnimator != nullptr ? pAnimator->getOwner() : nullptr;
+            const GameObject*                pOwner    = pAnimator != nullptr ? &pAnimator->getOwner() : nullptr;
             return pOwner != nullptr ? manager.getSubsystem<NetObjectTableSubsystem>().findID( *pOwner ) : NetObjectID{ 0 };
         }
 

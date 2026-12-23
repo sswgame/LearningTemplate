@@ -75,7 +75,7 @@ namespace sw
         // 모든 오브젝트에 메시 컴포넌트를 묻지 않고 메시 컴포넌트의 타입 버킷만 돈다. 오브젝트의 첫 메시 컴포넌트만 받는 것은 전과 같다(총 메시 · 물 메시처럼 여럿 붙은 오브젝트의 나머지는 자기 시작에서 푼다).
         pObjectManager->forEachComponentOfType<MeshComponent>( SceneIterationKey{}, [&]( MeshComponent* pMeshComp )
         {
-            if ( pMeshComp->getOwner()->getComponent<MeshComponent>() != pMeshComp )
+            if ( pMeshComp->getOwner().getComponent<MeshComponent>() != pMeshComp )
                 return;
             pMeshComp->resolveRenderAssets();
             // 인스턴스가 붙은 메시는 건너뛴다. 그 메시의 머티리얼은 인스턴스의 부모이고, GPUSceneBuilder 가 그렇게 고른다.

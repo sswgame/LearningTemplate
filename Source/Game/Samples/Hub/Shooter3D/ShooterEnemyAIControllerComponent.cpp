@@ -42,14 +42,15 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ShooterEnemyAIControllerComponent();
+        explicit ShooterEnemyAIControllerComponent( GameObject& owner );
         ~ShooterEnemyAIControllerComponent() override = default;
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
     };
 
-    ShooterEnemyAIControllerComponent::ShooterEnemyAIControllerComponent()
+    ShooterEnemyAIControllerComponent::ShooterEnemyAIControllerComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
     {
         requireBehaviorTree();
         getBlackboard().declare( kPlayerFeetKey, kPlayerDistanceKey, kReachKey, kStopDistanceKey, kPlayerAliveKey, kRisingKey,
@@ -60,7 +61,7 @@ namespace sw
     {
         Blackboard&                     blackboard = getBlackboard();
         const GameObjectManager*        pManager   = pawn.findManager();
-        const ShooterEnemyComponent*    pEnemy     = pawn.getOwner()->getComponent<ShooterEnemyComponent>();
+        const ShooterEnemyComponent*    pEnemy     = pawn.getOwner().getComponent<ShooterEnemyComponent>();
         const ShooterGameModeComponent* pGameMode =
             pManager != nullptr && pEnemy != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pEnemy->getGameMode() ) : nullptr;
         const ShooterPlayerView* pTarget = pGameMode != nullptr ? pGameMode->findNearestPlayer( pEnemy->getPosition() ) : nullptr;

@@ -100,8 +100,8 @@ namespace sw
         return _pWidget;
     }
 
-    WidgetComponent::WidgetComponent()
-        : SceneComponent{}
+    WidgetComponent::WidgetComponent( GameObject& owner )
+        : SceneComponent{ owner }
         , _pendingContent{}
         , _markerWidget{ kInvalidWidgetID }
         , _markerCache{}
@@ -318,7 +318,7 @@ namespace sw
         record._worldOffset       = _worldOffset;
         // GPU 가 변환을 가진 메시(주 씬 컴포넌트가 곧 메시)면 프리미티브 번호를 실어 렌더러가 GPUScene 인스턴스 변환을 읽게 한다 — GPU 가 옮기는 인스턴스(회전 시드 · 입자)의 위치는 게임 스레드가 모른다.
         // 월드 점은 그대로 싣는다: 인스턴스 칸이 아직 없는 프레임(로드 중 · 걸러짐 · 반투명)은 이 점을 쓴다.
-        const MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
+        const MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr && static_cast<const SceneComponent*>( pMesh ) == pScene )
             record._primitiveIndex = pMesh->getPrimitiveIndex();
         pService->getMarkers().setGPUMarker( _gpuAnchor, record );
@@ -395,10 +395,8 @@ namespace sw
     {
         if ( _markerWidget == kInvalidWidgetID || viewport._physicalSize._y <= 0.0f )
             return;
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return; // 오브젝트 밖이다(테스트가 `applyPlacement` 로 직접 놓는다)
-        const GameObjectManager* pManager = pOwner->getManager();
+        GameObject&              owner    = getOwner();
+        const GameObjectManager* pManager = owner.getManager();
         if ( pManager != inoutView._pManager )
         {
             inoutView._pManager = pManager;
@@ -409,7 +407,7 @@ namespace sw
                 inoutView._cameraPosition = inoutView._pCamera->getCameraPosition();
             }
         }
-        const SceneComponent* pScene        = pOwner->getPrimarySceneComponent();
+        const SceneComponent* pScene        = owner.getPrimarySceneComponent();
         const bool            bMarkerHidden = pScene == nullptr || inoutView._pCamera == nullptr || isActiveInHierarchy() == false || _bHidden == SW_TRUE || shouldShowMarker() == false;
         // GPU 투영 — 프레임의 공용 카메라는 첫 GPU 마커의 관리자 것이다(패킷의 값이 하나). 다른 관리자의 마커는 CPU 투영으로 남는다.
         const bool bCameraReady  = inoutView._pCamera != nullptr;
@@ -553,7 +551,7 @@ namespace sw
 
     bool WidgetComponent::isRayBlockedByPhysics( const float3& origin, const float3& direction, float32 distance ) const
     {
-        const GameObject*        pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
@@ -561,7 +559,7 @@ namespace sw
         if ( pPhysics == nullptr )
             return false;
         PhysicsQueryFilter filter{};
-        filter._ignoreUserData = pOwner->getObjectID();
+        filter._ignoreUserData = owner.getObjectID();
         PhysicsCastHit3D hit{};
         if ( pPhysics->raycast( origin, direction, distance, filter, hit ) == false )
             return false;
@@ -592,19 +590,19 @@ namespace sw
 
     void WidgetComponent::createWorldQuad()
     {
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _worldQuad.isValid() )
             return;
         // 스프라이트 사각형(양면, 단위 크기)에 렌더 텍스처를 읽는 머티리얼 인스턴스를 붙인다. 캔버스는 프리멀티플라이로 그리므로 셰이더가 직선 알파로 되돌린다.
         StringBuilder<constant::buffer::kMax256> quadName;
-        quadName.appendFormat( "%#_WidgetQuad", pOwner->getName().c_str() );
+        quadName.appendFormat( "%#_WidgetQuad", owner.getName().c_str() );
         GameObject*    pQuad = pManager->createGameObject( hashed_string( quadName.c_str() ) );
         MeshComponent* pMesh = pQuad != nullptr ? pQuad->addComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr )
             return;
         pQuad->setTransient( true );           // 세운 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
-        (void)pQuad->attachToParent( pOwner ); // 방금 만든 같은 씬의 사각형이라 거부될 이유가 없다(틱 중이면 미뤄진다)
+        (void)pQuad->attachToParent( &owner ); // 방금 만든 같은 씬의 사각형이라 거부될 이유가 없다(틱 중이면 미뤄진다)
         // 렌더 텍스처 크기는 처음 만드는 쪽이 정한다. 머티리얼 인스턴스(렌더 스레드)가 캔버스보다 먼저 빌려도 위젯 크기로 만들어지도록 먼저 알린다.
         const float2  textureSize   = getWorldTextureSize();
         AssetManager* pAssetManager = pManager->getSceneEngineSubsystems()._pAssetManager;

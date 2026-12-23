@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 입력 칸(`PhysicsPoseStorageSubsystem` 의 캐릭터 저장소)을 받습니다. */
-        CharacterController2DComponent();
+        explicit CharacterController2DComponent( GameObject& owner );
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterController2DComponent() override;
 

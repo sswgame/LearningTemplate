@@ -49,7 +49,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        LocomotionWarpingComponent();
+        explicit LocomotionWarpingComponent( GameObject& owner );
         ~LocomotionWarpingComponent() override;
 
         void onBeginPlay() override;

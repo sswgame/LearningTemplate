@@ -530,7 +530,7 @@ namespace sw::editor
             return pTagged;
 
         // 태그가 없으면 게임 카메라를 가진 오브젝트를 쓴다. 1인칭에서는 그것이 플레이어다. 카메라가 자식이면 최상위 조상을 옮겨서 몸째 이동한다.
-        GameObject* pOwner = pGameCamera != nullptr ? pGameCamera->getOwner() : nullptr;
+        GameObject* pOwner = pGameCamera != nullptr ? &pGameCamera->getOwner() : nullptr;
         while ( pOwner != nullptr && pOwner->getParent() != nullptr )
         {
             pOwner = pOwner->getParent();

@@ -29,8 +29,9 @@ namespace sw
         };
     } // namespace
 
-    ZoneVolumeComponent::ZoneVolumeComponent()
-        : _compiled{}
+    ZoneVolumeComponent::ZoneVolumeComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _compiled{}
         , _tracker{}
         , _listCandidateScratch{}
         , _listKeyScratch{}
@@ -68,11 +69,11 @@ namespace sw
     void ZoneVolumeComponent::onEndPlay()
     {
         // 영역이 사라지면 안의 대상은 나간 것이다 — 이탈 할 일(이펙트 지우기 · 끌려감 해제)이 돈다.
-        GameObject* const        pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr && _bReady == SW_TRUE )
         {
-            const ActionSource source{ getSourceName(), pOwner->getHandle() };
+            const ActionSource source{ getSourceName(), owner.getHandle() };
             _tracker.exitAllOccupants( *pManager, _compiled, source );
         }
         SceneComponent::onEndPlay();
@@ -81,22 +82,17 @@ namespace sw
     void ZoneVolumeComponent::releaseOccupants( GameObjectManager& manager )
     {
         _tracker.markAppeared( manager ); // 꺼진 동안 프레임마다 불린다 — 다시 켜지는 프레임까지 나타남 창을 열어 둔다(다시 켜짐은 나타남이다)
-        GameObject* const pOwner      = getOwner();
-        const bool        bOwnerReady = pOwner != nullptr && _bReady != SW_FALSE;
+        GameObject& owner       = getOwner();
+        const bool  bOwnerReady = _bReady != SW_FALSE;
         if ( bOwnerReady == false || _tracker.getOccupants().empty() )
             return;
-        const ActionSource source{ getSourceName(), pOwner->getHandle() };
+        const ActionSource source{ getSourceName(), owner.getHandle() };
         _tracker.exitAllOccupants( manager, _compiled, source );
     }
 
     float32 ZoneVolumeComponent::getHorizontalReach() const
     {
         // 월드 경계 상자의 수평 반 크기 중 큰 쪽이다 — 회전 · 배율이 든다. 오너가 없으면 로컬 반 크기다.
-        if ( getOwner() == nullptr )
-        {
-            const float3 half = computeLocalHalfExtents();
-            return MathUtil::max( half._x, half._z );
-        }
         const AABB worldBox = computeWorldBounds( getWorldMatrix() );
         return MathUtil::max( worldBox._max._x - worldBox._min._x, worldBox._max._z - worldBox._min._z ) * 0.5f;
     }
@@ -162,16 +158,14 @@ namespace sw
     {
         if ( _bOpened == SW_TRUE )
             return;
-        _bOpened                 = SW_TRUE;
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        _bOpened                = SW_TRUE;
+        const GameObject& owner = getOwner();
         // 깊이는 반 크기 · 반지름으로 나눈다(`sampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
         const float32 minHalf     = ZoneVolumeComponentInternal::kMinCellHalfSize;
         const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || ( _shape == ZoneVolumeShape::Box && _halfExtents._z < minHalf );
         if ( bShapeEmpty )
         {
-            SW_LOG_ERROR_ID( "Zone.VolumeShapeEmpty", "지역 볼륨 '%#' 는 돌지 않는다: 반 크기(%#, %#, %#)가 %# m 보다 작다", pOwner->getName().c_str(), _halfExtents._x, _halfExtents._y,
+            SW_LOG_ERROR_ID( "Zone.VolumeShapeEmpty", "지역 볼륨 '%#' 는 돌지 않는다: 반 크기(%#, %#, %#)가 %# m 보다 작다", owner.getName().c_str(), _halfExtents._x, _halfExtents._y,
                              _halfExtents._z, minHalf );
             return;
         }
@@ -180,25 +174,23 @@ namespace sw
             return;
         // 참조(이펙트 · 스킬)는 게임의 어빌리티 카탈로그로 본다 — 틀리면 이 영역은 돌지 않는다(반쯤 맞은 효과로 돌지 않는다).
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
-        sourceNameBuilder.appendFormat( "%# (volume '%#')", _zoneProfile.path().c_str(), pOwner->getName().c_str() );
+        sourceNameBuilder.appendFormat( "%# (volume '%#')", _zoneProfile.path().c_str(), owner.getName().c_str() );
         const string sourceName = sourceNameBuilder.toString();
         if ( _compiled.compile( composed, sourceName, game::findSubsystem<const AbilityCatalog>() ) == false )
         {
-            SW_LOG_ERROR_ID( "Zone.VolumeNotReady", "Zone volume '%#' does not run: its profile did not load (see the errors above)", pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "Zone.VolumeNotReady", "Zone volume '%#' does not run: its profile did not load (see the errors above)", owner.getName().c_str() );
             return;
         }
         StringBuilder<constant::buffer::kMax256> actionSourceName;
-        actionSourceName.appendFormat( "volume:%#", pOwner->getName().c_str() );
+        actionSourceName.appendFormat( "volume:%#", owner.getName().c_str() );
         _sourceName = hashed_string( actionSourceName.view() ); // 프레임마다 글을 이어 이름을 찾지 않게 한 번 짓는다(표면 지역의 `_sourceName` 과 같다)
         _bReady     = SW_TRUE;
-        if ( GameObjectManager* pManager = pOwner->getMutableManager() )
+        if ( GameObjectManager* pManager = owner.getMutableManager() )
             ZoneTracker::onZoneOpened( *pManager, _compiled );
     }
 
     bool ZoneVolumeComponent::sampleAt( const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
     {
-        if ( getOwner() == nullptr )
-            return false;
         const float4x4 world = getWorldMatrix();
         return sampleInWorld( world, world.inverse(), position, bodyHeight, outSample );
     }
@@ -277,8 +269,8 @@ namespace sw
 
     void ZoneVolumeComponent::updateZone( GameObjectManager& manager, float32 deltaTime )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr || _bReady == SW_FALSE )
+        GameObject& owner = getOwner();
+        if ( _bReady == SW_FALSE )
             return;
         _age += deltaTime;
         if ( _growthRate > 0.0f )
@@ -296,7 +288,7 @@ namespace sw
         ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _listKeyScratch, _listCandidateScratch );
         for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
         {
-            if ( candidate._pObject == pOwner )
+            if ( candidate._pObject == &owner )
                 continue;
             ZoneSample sample;
             const bool bInside = candidate._pController != nullptr
@@ -305,12 +297,12 @@ namespace sw
             if ( bInside )
                 _tracker.touch( *candidate._pObject, sample );
         }
-        const ActionSource source{ getSourceName(), pOwner->getHandle() };
+        const ActionSource source{ getSourceName(), owner.getHandle() };
         _tracker.dispatchOverlapEvents( manager, _compiled, source, deltaTime );
 
         // 수명이 끝난 런타임 영역은 오브젝트째 지운다 — 끝(onEndPlay)이 안의 대상을 내보낸다.
         const bool bLifetimeOver = _lifetime > Duration::zero() && _age >= _lifetime.toSecondsFloat32();
-        if ( bLifetimeOver && pOwner->isPendingDestroy() == false )
-            manager.destroyGameObject( pOwner );
+        if ( bLifetimeOver && owner.isPendingDestroy() == false )
+            manager.destroyGameObject( &owner );
     }
 } // namespace sw

@@ -348,7 +348,7 @@ namespace sw
             {
                 // Debug 에서만 불변식을 확인한다. 소유자를 먼저 읽어야 한다. 컴포넌트 표시가 오브젝트 표시보다 먼저라, 오브젝트가 삭제 대기인 것을
                 // 본 뒤에는 컴포넌트도 삭제 대기로 보인다. 순서를 바꾸면 그 사이에 표시한 다른 스레드 때문에 거짓으로 걸린다.
-                SW_ASSERT( pComp->getOwner()->isPendingDestroy() == false || pComp->isPendingDestroy() );
+                SW_ASSERT( pComp->getOwner().isPendingDestroy() == false || pComp->isPendingDestroy() );
                 if ( pComp->isPendingDestroy() || pComp->isStaged() ) // 나눠 짓는 셀의 컴포넌트는 다 지어 드러날 때까지 보이지 않는다
                     continue;
                 pVisit( pContext, pComp );
@@ -512,7 +512,7 @@ namespace sw
         _listPendingDestroyComponent.push_back( pComp->getHandle() );
         // 틱에 참여하던 컴포넌트면 소유 오브젝트의 항목을 다시 만들게 한다. 나머지는 레지스트리와 무관하다.
         if ( pComp->hasTickJobs() )
-            _pTickRegistry->markObjectDirty( pComp->getOwner() );
+            _pTickRegistry->markObjectDirty( &pComp->getOwner() );
     }
 
     void GameObjectRegistry::destroyComponentInstance( Component* pComp )
@@ -532,7 +532,7 @@ namespace sw
             _componentPoolTable.removeFromBucket( pComp );
         }
 
-        // 컴포넌트 해체는 여기 하나다. 등록 해제, 파괴 콜백, 소유자 연결 해제, 소멸, 반납 순서로 진행한다.
+        // 컴포넌트 해체는 여기 하나다. 등록 해제, 파괴 콜백, 소멸, 반납 순서로 진행한다.
         // 레지스트리는 raw 포인터를 가지고 있다(렌더 경로가 프레임마다 전부 훑으므로 핸들은 비싸다). 그래서 메모리를 실제로 해제하는
         // 이 지점에서 등록을 해제해 "등록된 채로 해제"가 구조적으로 없게 한다. `onUnregister` 는 여기서 정확히 한 번 불린다.
         // 소멸자 호출 전이어야 가상 디스패치가 유효하다. 시작했던 컴포넌트는 여기서 끝낸다. 분리, 비우기, 지연 파괴, 모듈 언로드가
@@ -542,7 +542,6 @@ namespace sw
         if ( pComp->isSceneComponent() )
             static_cast<SceneComponent*>( pComp )->unlinkFromManager( *_pManager );
         pComp->onDestroy();
-        pComp->setOwner( nullptr );
 
         // 풀은 컴포넌트가 가지고 있다(`_pPoolEntry`. 생성할 때 기록한다). 이름이나 타입 테이블로 다시 찾지 않는다. 이름은 바뀔 수 있고
         // 타입은 그새 해제될 수 있어, 찾지 못하면 풀 블록을 힙으로 반납해 힙이 깨진다(Shipping 0xc0000374). 항목은 한 번
@@ -579,7 +578,7 @@ namespace sw
             // 목록에 없다. 둘 다 아니고 여전히 삭제 표시된 것만 뺀다.
             Component* pComp = resolveComponent( handle );
             if ( pComp != nullptr && pComp->isPendingDestroy() )
-                (void)pComp->getOwner()->removeComponent( pComp ); // 실패(목록에 없음)는 removeComponent 가 알린다
+                (void)pComp->getOwner().removeComponent( pComp ); // 실패(목록에 없음)는 removeComponent 가 알린다
         }
 
         if ( _listProcessingDestroyObject.empty() == false )
@@ -816,10 +815,8 @@ namespace sw
             Component* pComp = resolveComponent( handle );
             if ( pComp == nullptr )
                 continue;
-            GameObject* pOwner = pComp->getOwner();
-            if ( pOwner == nullptr )
-                continue;
-            if ( pOwner->removeComponent( pComp ) )
+            GameObject& owner = pComp->getOwner();
+            if ( owner.removeComponent( pComp ) )
                 ++count;
         }
         // removeComponent 는 막혀 있으면 미룬다. 위에서 단언했지만, 미뤄졌더라도 여기서 끝낸다.

@@ -128,7 +128,7 @@ namespace sw
         static constexpr float32 kDefaultOrthoHeight = 10.0f;
 
         /** @brief 기본 카메라를 만듭니다. */
-        CameraComponent();
+        explicit CameraComponent( GameObject& owner );
 
         /**
          * @brief 그 이름의 오브젝트에 카메라가 있게 하고(없으면 오브젝트와 컴포넌트를 만듭니다) 역할, 위치, 시선, 기본 렌즈를 맞춥니다.

@@ -26,8 +26,9 @@
 
 namespace sw
 {
-    GameModeViewComponent::GameModeViewComponent( const GameModeViewBinding& binding )
-        : _binding{ binding }
+    GameModeViewComponent::GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding )
+        : Component{ owner }
+        , _binding{ binding }
         , _gameMode{}
         , _bTimeRunning{ SW_FALSE }
         , _reserved{ 0 }
@@ -39,8 +40,8 @@ namespace sw
     void GameModeViewComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        GameObject* const pOwner = getOwner();
-        _gameMode                = TComponentHandle<GameModeComponent>( pOwner != nullptr ? _binding._pFind( *pOwner ) : nullptr );
+        GameObject& owner = getOwner();
+        _gameMode         = TComponentHandle<GameModeComponent>( _binding._pFind( owner ) );
     }
 
     void GameModeViewComponent::onEndPlay()
@@ -114,10 +115,10 @@ namespace sw
 
     void GameModeViewComponent::bindHUDViewModel( UIViewModel& viewModel )
     {
-        GameObject* const          pOwner  = getOwner();
+        GameObject&                owner   = getOwner();
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        if ( pOwner != nullptr && pBinder != nullptr )
-            (void)pBinder->bindHUDViewModel( *pOwner, &viewModel ); // 걸지 못한 까닭은 HUD 가 남긴다
+        if ( pBinder != nullptr )
+            (void)pBinder->bindHUDViewModel( owner, &viewModel ); // 걸지 못한 까닭은 HUD 가 남긴다
     }
 
     namespace

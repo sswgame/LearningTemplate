@@ -45,7 +45,7 @@ namespace sw
             /** @brief 길 시작점을 덮는 지형입니다. 없으면 nullptr 입니다. */
             static TerrainComponent* findRoadTerrain( const SplineRoadComponent& road )
             {
-                const SplineComponent* const   pSpline  = road.getOwner()->getComponent<SplineComponent>();
+                const SplineComponent* const   pSpline  = road.getOwner().getComponent<SplineComponent>();
                 const GameObjectManager* const pManager = road.findManager();
                 const bool                     bHasPath = pSpline != nullptr && pManager != nullptr && pSpline->getWorldPath().isValid();
                 if ( bHasPath == false )
@@ -121,7 +121,7 @@ namespace sw
 
             void onTick( SplineRoadComponent& road, TickContext& context ) override
             {
-                const SplineComponent* const pSpline = road.getOwner()->getComponent<SplineComponent>();
+                const SplineComponent* const pSpline = road.getOwner().getComponent<SplineComponent>();
                 if ( pSpline == nullptr )
                     return;
                 const SplineRoadPreviewState& state = road.getPreviewState();
@@ -155,8 +155,8 @@ namespace sw
             static void rebuildMesh( SplineRoadComponent& road )
             {
                 SplineRoadPreviewState&      state   = road.getPreviewState();
-                const GameObject* const      pOwner  = road.getOwner();
-                const SplineComponent* const pSpline = road.getOwner()->getComponent<SplineComponent>();
+                const GameObject&            owner   = road.getOwner();
+                const SplineComponent* const pSpline = road.getOwner().getComponent<SplineComponent>();
                 using Problem                        = SplineRoadPreviewState::Problem;
                 if ( pSpline == nullptr )
                 {
@@ -183,7 +183,7 @@ namespace sw
                 if ( mesh->setGeometry( std::move( data._listVertex ), std::move( data._listIndex ) ) == false || mesh->setSections( std::move( data._listSection ) ) == false )
                     return; // 까닭은 메시가 남겼다
                 // 같은 메시를 나눠 쓰고, 컴포넌트마다 자기 구간(`slot<k>`)을 자기 머티리얼로 그린다.
-                pOwner->forEachComponentOfType<MeshComponent>( [&mesh]( MeshComponent* pMesh )
+                owner.forEachComponentOfType<MeshComponent>( [&mesh]( MeshComponent* pMesh )
                 { pMesh->setMesh( mesh ); } );
             }
 
@@ -191,7 +191,7 @@ namespace sw
             static void flattenTerrain( SplineRoadComponent& road )
             {
                 SplineRoadPreviewState&        state    = road.getPreviewState();
-                const SplineComponent* const   pSpline  = road.getOwner()->getComponent<SplineComponent>();
+                const SplineComponent* const   pSpline  = road.getOwner().getComponent<SplineComponent>();
                 const GameObjectManager* const pManager = road.findManager();
                 TerrainComponent* const        pTerrain = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
@@ -581,11 +581,11 @@ namespace sw
         for ( const pair<uint64, const SplineRoadComponent*>& ordered : listOrdered )
         {
             const SplineRoadComponent& road    = *ordered.second;
-            const SplineComponent*     pSpline = road.getOwner()->getComponent<SplineComponent>();
+            const SplineComponent*     pSpline = road.getOwner().getComponent<SplineComponent>();
             TerrainHeightLayer         layer;
             if ( pSpline == nullptr || buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), heightfield, layer ) == false )
             {
-                SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayerNotBuilt", "Terrain layer cook: the road on '%#' has no usable curve or shape - '%#' is not written", road.getOwner()->getName().c_str(),
+                SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayerNotBuilt", "Terrain layer cook: the road on '%#' has no usable curve or shape - '%#' is not written", road.getOwner().getName().c_str(),
                                  outputPath.str() );
                 return CookOutputResult::Failed;
             }

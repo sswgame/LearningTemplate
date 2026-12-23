@@ -24,7 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        TitleMenuComponent();
+        explicit TitleMenuComponent( GameObject& owner );
         ~TitleMenuComponent() override;
 
         void onBeginPlay() override;
@@ -35,8 +35,8 @@ namespace sw
         UIOwnedScreen _menu;
     };
 
-    TitleMenuComponent::TitleMenuComponent()
-        : Component{}
+    TitleMenuComponent::TitleMenuComponent( GameObject& owner )
+        : Component{ owner }
         , _menu{}
     {
     }

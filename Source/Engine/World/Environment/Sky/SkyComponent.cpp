@@ -16,8 +16,9 @@
 
 namespace sw
 {
-    SkyComponent::SkyComponent()
-        : _intensityScale{ 1.0f }
+    SkyComponent::SkyComponent( GameObject& owner )
+        : Component{ owner }
+        , _intensityScale{ 1.0f }
         , _pAtmosphereTables{}
     {
     }

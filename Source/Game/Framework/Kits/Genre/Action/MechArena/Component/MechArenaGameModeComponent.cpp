@@ -32,8 +32,9 @@ namespace sw
         };
     } // namespace
 
-    MechArenaGameModeComponent::MechArenaGameModeComponent()
-        : _pMechs{}
+    MechArenaGameModeComponent::MechArenaGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pMechs{}
         , _pWeapons{}
         , _pProjectiles{}
         , _pMoves{}

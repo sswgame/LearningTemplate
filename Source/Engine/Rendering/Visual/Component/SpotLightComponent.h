@@ -29,7 +29,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 기본 스포트라이트 값으로 만듭니다. */
-        SpotLightComponent();
+        explicit SpotLightComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~SpotLightComponent() override = default;
 

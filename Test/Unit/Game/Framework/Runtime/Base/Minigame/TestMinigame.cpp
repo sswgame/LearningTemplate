@@ -43,8 +43,8 @@ namespace
     public:
         int64 _roundMoney{ 0 }; ///< 한 판 임시 지갑 — 바탕 판에 쓰지 않는다
 
-        MinigameDirectorTestComponent()
-            : MatchGameModeComponent( Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다
+        explicit MinigameDirectorTestComponent( sw::GameObject& owner )
+            : MatchGameModeComponent( owner, Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다
         {
         }
 
@@ -125,7 +125,8 @@ SW_TEST_CASE( MinigameTest, PortalSlotsAreOrderedAndUnique )
     SW_EXPECT_TRUE( listPortal[0]._name == hashed_string( "a" ) );
 
     // 자리: 열(기본 8)을 넘으면 다음 줄(Z)이다.
-    const MinigamePortalSpawnerComponent spawner;
+    GameObject spawnerOwner;
+    const MinigamePortalSpawnerComponent spawner{ spawnerOwner };
     const float3                         firstPosition  = spawner.computeSlotPosition( listPortal[0]._portalSlot );
     const float3                         secondPosition = spawner.computeSlotPosition( listPortal[1]._portalSlot );
     SW_EXPECT_EQUAL( 0.0f, firstPosition._x );
@@ -473,7 +474,8 @@ SW_TEST_CASE( MinigameTest, PendingResultWaitsForItsScene )
 /** @brief [MinigameTest] 결과 값 목록: 디렉터가 쥔 한 판 임시 상태가 결과의 값으로만 실려 받는 쪽에 닿는다(디렉터 계약 ③) */
 SW_TEST_CASE( MinigameTest, ResultCarriesDirectorOwnedValues )
 {
-    MinigameDirectorTestComponent director;
+    GameObject directorOwner;
+    MinigameDirectorTestComponent director{ directorOwner };
     director._roundMoney = 120;
     vector<MinigameResultValue> listValue;
     director.collectMinigameResult( listValue );
@@ -504,7 +506,8 @@ SW_TEST_CASE( MinigameTest, MoneyResultSkipsLoss )
 /** @brief [MinigameTest] 디렉터 계약 ③: 켜진 미니게임이 없는 판(허브 · 미니게임 흐름 없음)에서 끝내기는 오류로 거절된다(조용히 무시하지 않는다) */
 SW_TEST_CASE( MinigameTest, FinishWithoutActiveMinigameIsRefused )
 {
-    MinigameDirectorTestComponent director;
+    GameObject directorOwner;
+    MinigameDirectorTestComponent director{ directorOwner };
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
     director.finishMatchForTest();
     SW_EXPECT_TRUE( director.isMatchEnded() );

@@ -58,7 +58,7 @@ namespace sw
         static constexpr int32 kLocalPlayer = 0;  ///< 사람의 번호다
         static constexpr int32 kNoWinner    = -1; ///< 우승자가 없다(끝나지 않았거나 무승부)
 
-        PartyGameModeComponent();
+        explicit PartyGameModeComponent( GameObject& owner );
         ~PartyGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

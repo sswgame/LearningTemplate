@@ -50,8 +50,9 @@ namespace sw
         };
     } // namespace
 
-    TileMapComponent::TileMapComponent()
-        : _bGenerateColliders{ SW_TRUE }
+    TileMapComponent::TileMapComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _bGenerateColliders{ SW_TRUE }
         , _map{}
         , _pTileSet{}
         , _chunkGrid{}
@@ -612,7 +613,7 @@ namespace sw
         desc._type     = PhysicsBodyType::Static;
         desc._layer    = static_cast<uint8>( _colliderLayer );
         desc._material = _colliderMaterial;
-        desc._userData = getOwner()->getObjectID();
+        desc._userData = getOwner().getObjectID();
         body           = scene.createBody( desc );
     }
 

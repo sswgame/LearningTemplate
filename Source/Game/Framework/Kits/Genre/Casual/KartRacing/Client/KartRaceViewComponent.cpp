@@ -50,7 +50,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        KartRaceViewComponent();
+        explicit KartRaceViewComponent( GameObject& owner );
         ~KartRaceViewComponent() override;
 
     protected:
@@ -115,8 +115,8 @@ namespace sw
         vector<float32> _listPieceLength; ///< 조각마다 보일 길이(m)
     };
 
-    KartRaceViewComponent::KartRaceViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&KartRaceViewComponent::updateView, &KartRaceViewComponent::submitInput>() )
+    KartRaceViewComponent::KartRaceViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&KartRaceViewComponent::updateView, &KartRaceViewComponent::submitInput>() )
         , _trackViews{}
         , _kartViews{}
         , _itemViews{}
@@ -228,9 +228,6 @@ namespace sw
 
     void KartRaceViewComponent::updateHUD( const KartGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         (void)ensureHUDViewModel( _hudViewModel );
         const KartRace&        race    = director.getRace();
         const KartRacer* const pPlayer = race.findRacer( KartGameModeComponent::kPlayerRacer );

@@ -36,8 +36,9 @@ namespace sw
 
 namespace sw
 {
-    HousingPlotComponent::HousingPlotComponent()
-        : _pCatalog{}
+    HousingPlotComponent::HousingPlotComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pCatalog{}
         , _layout{}
         , _partViews{}
         , _ghostCandidate{}
@@ -60,8 +61,8 @@ namespace sw
 
     bool HousingPlotComponent::startGame()
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || pOwner->getPrimarySceneComponent() == nullptr )
+        const GameObject& owner = getOwner();
+        if ( owner.getPrimarySceneComponent() == nullptr )
         {
             SW_LOG_ERROR_ID( "HousingPlot.PlotNeedsSceneComponent", "Housing plot '%#': the plot object needs a scene component - its position is the plot origin", _settings._plotID.c_str() );
             return false;
@@ -109,7 +110,7 @@ namespace sw
                                  land.getCellSize(), _pCatalog->getRoot()._cellSize );
                 return false;
             }
-            if ( _layout.claimLand( land, land.computeCell( AbsolutePosition{ getOwner()->getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) } ) ) == false )
+            if ( _layout.claimLand( land, land.computeCell( AbsolutePosition{ getOwner().getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) } ) ) == false )
                 return false;
         }
         _wallet.clear();
@@ -163,8 +164,8 @@ namespace sw
 
     bool HousingPlotComponent::tryGetPlotGrid( float3& outOrigin, float32& outCellSize ) const
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || pOwner->getPrimarySceneComponent() == nullptr )
+        const GameObject& owner = getOwner();
+        if ( owner.getPrimarySceneComponent() == nullptr )
             return false;
         // 열기 전(에디터 그리기)에는 파일의 판이다.
         const shared_ptr<const HousingPartCatalog> pCatalog = _pCatalog != nullptr || _partCatalog.empty() ? _pCatalog.snapshot() : _partCatalog.acquire().snapshot();
@@ -307,7 +308,7 @@ namespace sw
         plot._pLayout = &_layout;
         plot._pWallet = &_wallet;
         plot._pOwner  = &_ownerID;
-        plot._origin  = AbsolutePosition{ getOwner()->getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) };
+        plot._origin  = AbsolutePosition{ getOwner().getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) };
         return plot;
     }
 
@@ -381,7 +382,7 @@ namespace sw
     {
         const HousingPartDef*                    pPart = _pCatalog->findPart( look._partID );
         StringBuilder<constant::buffer::kMax256> nameBuilder;
-        nameBuilder.appendFormat( "%#_Part%#", getOwner()->getName().c_str(), placementID );
+        nameBuilder.appendFormat( "%#_Part%#", getOwner().getName().c_str(), placementID );
         const string     name     = nameBuilder.toString();
         const DerivedKey orderKey = DerivedKey::make( 0, placementID ); // 배치 id 는 다시 쓰지 않는 안정 정체다
         GameObject*      pObject  = pPart != nullptr ? spawnPrefab( manager, pPart->_prefabPath.path(), orderKey, name.c_str() ) : nullptr;
@@ -404,7 +405,7 @@ namespace sw
             return;
         const bool                               bPlaceable = _ghostCheck._result == HousingPlaceResult::Ok;
         StringBuilder<constant::buffer::kMax256> nameBuilder;
-        nameBuilder.appendFormat( "%#_Ghost", getOwner()->getName().c_str() );
+        nameBuilder.appendFormat( "%#_Ghost", getOwner().getName().c_str() );
         const string    name   = nameBuilder.toString();
         GameObject*     pGhost = spawnPrefab( manager, bPlaceable ? _ghostPlaceablePrefab.path() : _ghostBlockedPrefab.path(), DerivedKey::make( 1, 0 ), name.c_str() );
         SceneComponent* pRoot  = pGhost != nullptr ? pGhost->getPrimarySceneComponent() : nullptr;

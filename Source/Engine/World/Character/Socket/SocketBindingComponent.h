@@ -64,7 +64,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SocketBindingComponent();
+        explicit SocketBindingComponent( GameObject& owner );
         ~SocketBindingComponent() override = default;
 
         /** @brief 물리와 되돌아가기 동안만 돕니다. */

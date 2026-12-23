@@ -40,8 +40,9 @@ namespace sw
 
     SW_COMPONENT_STATE_CODEC( PairedAnimationComponent )
 
-    PairedAnimationComponent::PairedAnimationComponent()
-        : _def{}
+    PairedAnimationComponent::PairedAnimationComponent( GameObject& owner )
+        : Component{ owner }
+        , _def{}
         , _sessionID{ 0 }
         , _restore{}
         , _resumeSnapshotBytes{}
@@ -185,7 +186,7 @@ namespace sw
                 component.setStartPending( true );
                 return;
             }
-            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationDidNot", "'%#': paired animation '%#' did not start on play (result %#, waited %# ticks)", component.getOwner()->getName().c_str(),
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationDidNot", "'%#': paired animation '%#' did not start on play (result %#, waited %# ticks)", component.getOwner().getName().c_str(),
                              component._pairedAnimationPath.c_str(), static_cast<uint32>( result ), static_cast<uint32>( component._startRetryFrames ) );
         } );
     }
@@ -222,9 +223,9 @@ namespace sw
 
     PairedAnimationStartResult PairedAnimationComponent::startSession( const vector<PairedAnimationBinding>& listOtherBinding )
     {
-        GameObject*                pOwner    = getOwner();
+        GameObject&                owner     = getOwner();
         GameObjectManager*         pManager  = findMutableManager();
-        SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         // 파일을 고쳐 캐시가 다시 읽었으면 새 에셋으로 시작한다(돌고 있는 세션은 옛 에셋을 끝까지 쥔다).
         const bool bAssetReloaded = _pairedAnimationPath.empty() == false && _defReload.isStale();
         if ( bAssetReloaded )
@@ -233,7 +234,7 @@ namespace sw
             return PairedAnimationStartResult::AssetNotLoaded;
         if ( pAnimator == nullptr )
         {
-            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationNeedsSkeletalAnimatorComponent", "'%#': paired animation needs a SkeletalAnimatorComponent on its object", pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationNeedsSkeletalAnimatorComponent", "'%#': paired animation needs a SkeletalAnimatorComponent on its object", owner.getName().c_str() );
             return PairedAnimationStartResult::ParticipantMissing;
         }
         if ( getSessionState() == PairedAnimationSessionState::Playing )
@@ -267,16 +268,16 @@ namespace sw
             const SkeletalAnimatorComponent* pFound = nullptr;
             for ( const PairedAnimationComponent* pOther : listPaired )
             {
-                GameObject*                      pObject    = pOther->getOwner();
-                const bool                       bNamesRole = pObject != nullptr && pOther != this && pOther->_pairedAnimationPath == _pairedAnimationPath && hashed_string( pOther->_role ) == role._name;
-                const SkeletalAnimatorComponent* pAnimator  = bNamesRole ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
+                GameObject&                      owner      = pOther->getOwner();
+                const bool                       bNamesRole = pOther != this && pOther->_pairedAnimationPath == _pairedAnimationPath && hashed_string( pOther->_role ) == role._name;
+                const SkeletalAnimatorComponent* pAnimator  = bNamesRole ? owner.getComponent<SkeletalAnimatorComponent>() : nullptr;
                 if ( pAnimator == nullptr )
                     continue;
                 if ( pFound != nullptr )
                 {
                     // 같은 역할을 적은 프롭이 둘이면 어느 쪽인지 고를 수 없다 — 조용히 첫째를 고르지 않는다.
-                    SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationRoleNamed", "'%#': paired animation '%#' role '%#' is named by more than one object ('%#' and '%#')", getOwner()->getName().c_str(),
-                                     _pairedAnimationPath.c_str(), role._name.c_str(), pFound->getOwner()->getName().c_str(), pObject->getName().c_str() );
+                    SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationRoleNamed", "'%#': paired animation '%#' role '%#' is named by more than one object ('%#' and '%#')", getOwner().getName().c_str(),
+                                     _pairedAnimationPath.c_str(), role._name.c_str(), pFound->getOwner().getName().c_str(), owner.getName().c_str() );
                     return false;
                 }
                 pFound = pAnimator;

@@ -46,8 +46,9 @@ namespace sw
 
 namespace sw
 {
-    CharacterMovementComponent::CharacterMovementComponent()
-        : _teleport{}
+    CharacterMovementComponent::CharacterMovementComponent( GameObject& owner )
+        : Component{ owner }
+        , _teleport{}
         , _sprintIndex{}
         , _jumpIndex{}
         , _bNetDriven{ SW_FALSE }
@@ -76,9 +77,9 @@ namespace sw
         Component::onTick( context );
         if ( _bNetDriven == SW_TRUE )
             return;
-        GameObject*                   pOwner      = getOwner();
-        const PawnComponent*          pPawn       = getOwner()->getComponent<PawnComponent>();
-        CharacterControllerComponent* pController = getOwner()->getComponent<CharacterControllerComponent>();
+        GameObject&                   owner       = getOwner();
+        const PawnComponent*          pPawn       = getOwner().getComponent<PawnComponent>();
+        CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
         if ( pPawn == nullptr || pController == nullptr )
             return;
         // 멈춰 둔 몸(탑승 · 래그돌)은 걷지 않는다 — 다시 걸을 때 옛 속도로 나가지 않게 이어 오던 것을 지운다.
@@ -100,7 +101,7 @@ namespace sw
         // 이펙트의 이동 제약(둔화 배율 · 속박/기절 · 점프 차단) — 이동기는 이 한 곳에서 읽는다(`MovementConstraint`).
         CharacterMoveState state         = makeState( pController );
         state._facingYaw                 = _facingYaw; // 트랜스폼에 쓴 값 그대로 — 감은 값과 견주면 저작한 각이 ±π 밖일 때 다시 쓴다
-        const CharacterMotionInput input = advance( state, pPawn->getIntent(), MovementConstraint::read( *pOwner ), *pController, context.getDeltaTime().count() );
+        const CharacterMotionInput input = advance( state, pPawn->getIntent(), MovementConstraint::read( owner ), *pController, context.getDeltaTime().count() );
         _velocity                        = state._velocity;
         _climbReleaseLeft                = state._climbReleaseLeft;
         _bClimbing                       = state._bClimbing == SW_TRUE;
@@ -158,9 +159,9 @@ namespace sw
         (void)inoutState._climbReleaseLeft.update( GameSeconds{ deltaTime } ); // 남았는지는 아래 isActive 로 본다
         if ( inoutState._climbReleaseLeft.isActive() )
             return false;
-        const GameObject*               pOwner   = getOwner();
+        const GameObject&               owner    = getOwner();
         const GameObjectManager* const  pManager = findManager();
-        const ClimbZoneComponent* const pZone    = pManager != nullptr ? ClimbZoneComponent::findClimbZone( *pManager, pOwner->getHandle() ) : nullptr;
+        const ClimbZoneComponent* const pZone    = pManager != nullptr ? ClimbZoneComponent::findClimbZone( *pManager, owner.getHandle() ) : nullptr;
         if ( pZone == nullptr )
             return false;
         const float3  facing    = pZone->computeFacing();
@@ -221,14 +222,14 @@ namespace sw
     void CharacterMovementComponent::setNetDriven( bool bNetDriven )
     {
         _bNetDriven                               = bNetDriven ? SW_TRUE : SW_FALSE;
-        CharacterControllerComponent* pController = getOwner()->getComponent<CharacterControllerComponent>();
+        CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
             pController->setManualSimulation( bNetDriven );
     }
 
     CharacterMoveState CharacterMovementComponent::getState() const
     {
-        return makeState( getOwner()->getComponent<CharacterControllerComponent>() );
+        return makeState( getOwner().getComponent<CharacterControllerComponent>() );
     }
 
     CharacterMoveState CharacterMovementComponent::makeState( const CharacterControllerComponent* pController ) const
@@ -248,7 +249,7 @@ namespace sw
         _velocity                                 = state._velocity;
         _climbReleaseLeft                         = state._climbReleaseLeft;
         _bClimbing                                = state._bClimbing == SW_TRUE;
-        CharacterControllerComponent* pController = getOwner()->getComponent<CharacterControllerComponent>();
+        CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
             pController->setMotionState( state._motion );
         applyFacingYaw( state._facingYaw );
@@ -256,12 +257,12 @@ namespace sw
 
     CharacterMoveState CharacterMovementComponent::simulate( const CharacterMoveState& state, const ControlIntent& intent, float32 deltaTime, CharacterMotionPass pass )
     {
-        GameObject*                   pOwner      = getOwner();
-        CharacterControllerComponent* pController = getOwner()->getComponent<CharacterControllerComponent>();
+        GameObject&                   owner       = getOwner();
+        CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
         if ( pController == nullptr || pController->getCharacterHandle().isValid() == false )
             return state; // 몸이 아직 서지 않았다(첫 물리 프레임 전 · 탑승 중) — 입력은 썼고 자리는 그대로다
         CharacterMoveState         next  = state;
-        const CharacterMotionInput input = advance( next, intent, MovementConstraint::read( *pOwner ), *pController, deltaTime );
+        const CharacterMotionInput input = advance( next, intent, MovementConstraint::read( owner ), *pController, deltaTime );
         next._motion                     = pController->simulateMotion( next._motion, input, deltaTime, pass );
         return next;
     }

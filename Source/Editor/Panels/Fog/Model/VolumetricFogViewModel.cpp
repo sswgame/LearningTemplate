@@ -78,7 +78,7 @@ namespace sw::editor
         pManager->forEachComponentOfType<FogComponent>( DevSceneIterationAccess::getKey(), [&pFog]( FogComponent* pComponent )
         {
             if ( pFog == nullptr )
-                pFog = pComponent->getOwner();
+                pFog = &pComponent->getOwner();
         } );
         if ( pFog == nullptr )
             return;

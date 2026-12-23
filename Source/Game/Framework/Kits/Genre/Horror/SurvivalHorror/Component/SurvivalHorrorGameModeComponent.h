@@ -78,7 +78,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SurvivalHorrorGameModeComponent();
+        explicit SurvivalHorrorGameModeComponent( GameObject& owner );
         ~SurvivalHorrorGameModeComponent() override;
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;

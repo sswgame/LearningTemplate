@@ -55,7 +55,7 @@ namespace sw
             uint8               _arrReserved[3]{};
         };
 
-        ZoneContactComponent();
+        explicit ZoneContactComponent( GameObject& owner );
         ~ZoneContactComponent() override = default;
 
         void onEndPlay() override;

@@ -70,7 +70,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ControllerComponent );
 
-        ControllerComponent();
+        explicit ControllerComponent( GameObject& owner );
         ~ControllerComponent() override = default;
 
         /** @brief `_possessAtStart` 가 있으면 그 오브젝트의 폰을 쥡니다. */

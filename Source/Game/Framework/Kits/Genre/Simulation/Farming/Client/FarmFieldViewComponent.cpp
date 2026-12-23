@@ -84,7 +84,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 디렉터와 같은 그룹 — 카메라 디렉터(PostPhysics 틱 뒤)가 이번 프레임의 초점을 읽는다.
 
-        FarmFieldViewComponent();
+        explicit FarmFieldViewComponent( GameObject& owner );
         ~FarmFieldViewComponent() override;
 
     protected:
@@ -193,8 +193,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved  : 6;
     };
 
-    FarmFieldViewComponent::FarmFieldViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
+    FarmFieldViewComponent::FarmFieldViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
         , _listTileObject{}
         , _listTileView{}
         , _tintCache{}

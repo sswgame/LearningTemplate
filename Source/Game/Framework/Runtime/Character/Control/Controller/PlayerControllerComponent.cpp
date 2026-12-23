@@ -20,8 +20,9 @@
 
 namespace sw
 {
-    PlayerControllerComponent::PlayerControllerComponent()
-        : _listPawnLayer{}
+    PlayerControllerComponent::PlayerControllerComponent( GameObject& owner )
+        : ControllerComponent{ owner }
+        , _listPawnLayer{}
         , _mouseLock{}
         , _previousPawn{}
         , _warnedPawn{}
@@ -122,16 +123,16 @@ namespace sw
 
     void PlayerControllerComponent::onPossessed( PawnComponent& pawn )
     {
-        const GameObjectManager* pManager   = findManager();
-        GameObject*              pPawnOwner = pawn.getOwner();
-        if ( pManager == nullptr || pPawnOwner == nullptr )
+        const GameObjectManager* pManager = findManager();
+        GameObject&              owner    = pawn.getOwner();
+        if ( pManager == nullptr )
             return;
         const ControlSystem* pSystem  = ControlSystem::find( *pManager );
         InputSubsystem*      pInput   = pSystem != nullptr ? pSystem->findInputManager() : nullptr;
         InputMap* const      pUserMap = pInput != nullptr ? pInput->findUserMap( _playerIndex ) : nullptr;
         if ( pInput != nullptr && pUserMap == nullptr )
         {
-            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputSubsystem::openLocalUsers) - it has no input", _playerIndex, pPawnOwner->getName().c_str(),
+            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputSubsystem::openLocalUsers) - it has no input", _playerIndex, owner.getName().c_str(),
                                pInput->getLocalUserCount() );
         }
         _listPawnLayer.clear();
@@ -141,7 +142,7 @@ namespace sw
             {
                 // pushLayer 는 없는 레이어를 빈 레이어로 만들어 넣는다 — 이름이 틀리면 그 레이어의 액션이 켜지지 않는 것을 알 길이 없어 미는 쪽에서 알린다.
                 if ( _warnedPawn != pawn.getHandle() && pUserMap->hasLayer( layer ) == false )
-                    SW_LOG_WARNING_ID( "Control.InputLayerNotInInputMap", "Pawn '%#' input layer '%#' is not in the InputMap - pushing it enables no action", pPawnOwner->getName().c_str(), layer.c_str() );
+                    SW_LOG_WARNING_ID( "Control.InputLayerNotInInputMap", "Pawn '%#' input layer '%#' is not in the InputMap - pushing it enables no action", owner.getName().c_str(), layer.c_str() );
                 _listPawnLayer.push_back( pUserMap->pushLayer( layer ) );
             }
             if ( _warnedPawn != pawn.getHandle() )
@@ -156,9 +157,9 @@ namespace sw
         {
             CameraManagerComponent* pCameraManager = CameraManagerComponent::findForPlayer( *pManager, _playerIndex );
             if ( pCameraManager != nullptr )
-                pCameraManager->setViewTarget( pPawnOwner->getHandle(), _viewBlend );
+                pCameraManager->setViewTarget( owner.getHandle(), _viewBlend );
         }
-        sendPossessionChanged( pPawnOwner->getHandle() );
+        sendPossessionChanged( owner.getHandle() );
     }
 
     void PlayerControllerComponent::onUnpossessed( PawnComponent& pawn )
@@ -166,7 +167,7 @@ namespace sw
         _bMouseLockRequested = SW_FALSE;
         _mouseLock.reset();
         _listPawnLayer.clear();
-        _previousPawn = pawn.getOwner() != nullptr ? pawn.getOwner()->getHandle() : GameObjectHandle{};
+        _previousPawn = pawn.getOwner().getHandle();
         if ( isSwitchingPawn() == false )
             sendPossessionChanged( GameObjectHandle{} );
     }
@@ -222,7 +223,7 @@ namespace sw
     void PlayerControllerComponent::sendPossessionChanged( const GameObjectHandle& pawnObject )
     {
         PossessionChangedEvent event{};
-        event._controller   = getOwner() != nullptr ? getOwner()->getHandle() : GameObjectHandle{};
+        event._controller   = getOwner().getHandle();
         event._previousPawn = _previousPawn;
         event._pawn         = pawnObject;
         event._playerIndex  = _playerIndex;

@@ -33,8 +33,9 @@ namespace sw
 
 namespace sw
 {
-    VoxelGameModeComponent::VoxelGameModeComponent()
-        : _pCatalog{}
+    VoxelGameModeComponent::VoxelGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pCatalog{}
         , _world{}
         , _autoPlay{}
         , _centerChunkX{ 0 }

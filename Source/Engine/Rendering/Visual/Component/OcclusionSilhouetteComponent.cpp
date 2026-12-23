@@ -9,8 +9,9 @@
 
 namespace sw
 {
-    OcclusionSilhouetteComponent::OcclusionSilhouetteComponent()
-        : _bEnabled{ SW_TRUE }
+    OcclusionSilhouetteComponent::OcclusionSilhouetteComponent( GameObject& owner )
+        : Component{ owner }
+        , _bEnabled{ SW_TRUE }
         , _reserved{ 0 }
     {
     }
@@ -24,12 +25,9 @@ namespace sw
     void OcclusionSilhouetteComponent::onEndPlay()
     {
         // 풀에 돌아간 오브젝트가 다른 역할로 다시 나와도 실루엣이 남지 않게 지운다.
-        GameObject* const pOwner = getOwner();
-        if ( pOwner != nullptr )
-        {
-            pOwner->forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
-            { pMesh->setSilhouette( InstanceHighlight{} ); } );
-        }
+        GameObject& owner = getOwner();
+        owner.forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
+        { pMesh->setSilhouette( InstanceHighlight{} ); } );
         Component::onEndPlay();
     }
 
@@ -70,11 +68,9 @@ namespace sw
 
     void OcclusionSilhouetteComponent::applyToMeshes()
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        GameObject&             owner     = getOwner();
         const InstanceHighlight highlight = makeHighlight();
-        pOwner->forEachComponentOfType<MeshComponent>( [&highlight]( MeshComponent* pMesh )
+        owner.forEachComponentOfType<MeshComponent>( [&highlight]( MeshComponent* pMesh )
         { pMesh->setSilhouette( highlight ); } );
     }
 } // namespace sw

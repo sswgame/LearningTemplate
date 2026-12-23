@@ -9,7 +9,8 @@
 
 namespace sw
 {
-    ArenaEnemyAIComponent::ArenaEnemyAIComponent()
+    ArenaEnemyAIComponent::ArenaEnemyAIComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
     {
         requireBehaviorTree();
         getBlackboard().declare( kSelfPositionKey, kTargetPositionKey, kTargetDistanceKey );
@@ -38,9 +39,9 @@ namespace sw
     void ArenaEnemyAIComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
         const ArenaGameModeComponent* pGameMode  = ArenaGameModeComponent::findForUnit( pawn );
-        const GameObject*             pOwner     = pawn.getOwner();
+        const GameObject&             owner      = pawn.getOwner();
         Blackboard&                   blackboard = getBlackboard();
-        const bool                    bWritten   = pGameMode != nullptr && pOwner != nullptr && writeTargetSense( blackboard, *pGameMode, pOwner->getHandle() );
+        const bool                    bWritten   = pGameMode != nullptr && writeTargetSense( blackboard, *pGameMode, owner.getHandle() );
         if ( bWritten == false )
         {
             blackboard.clearValue( kSelfPositionKey );

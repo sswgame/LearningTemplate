@@ -57,7 +57,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SequenceTriggerComponent );
 
-        SequenceTriggerComponent();
+        explicit SequenceTriggerComponent( GameObject& owner );
         ~SequenceTriggerComponent() override = default;
 
         /** @brief 틀 시퀀스 플레이어의 오브젝트를 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */

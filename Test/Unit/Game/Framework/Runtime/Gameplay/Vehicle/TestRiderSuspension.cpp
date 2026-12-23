@@ -122,8 +122,8 @@ SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
     RiderSuspensionRig rig;
-    GameObject* const  pRider = rig._pRiderPawn->getOwner();
-    (void)pRider->addComponent<RigidBodyComponent>();
+    GameObject& owner = rig._pRiderPawn->getOwner();
+    (void)owner.addComponent<RigidBodyComponent>();
     rig._manager.beginPlay();
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
     rig._manager.update( GameSeconds{ kRiderFrame } ); // 붙인 컴포넌트가 시작한다
@@ -131,7 +131,7 @@ SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
     SW_EXPECT_TRUE( rig._pController->isSuspended() );
     SW_EXPECT_TRUE( rig._pSeat->isFree() );
 
-    DismountOnDeathComponent* pFall = pRider->getComponent<DismountOnDeathComponent>();
+    DismountOnDeathComponent* pFall = owner.getComponent<DismountOnDeathComponent>();
     SW_REQUIRE_NOT_NULL( pFall );
     HealthChangedEvent revived{};
     revived._kind = HealthChangeKind::Reset;

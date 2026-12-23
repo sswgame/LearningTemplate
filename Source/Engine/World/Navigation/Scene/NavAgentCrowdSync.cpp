@@ -36,7 +36,7 @@ namespace sw
             {
                 if ( agent.getDriveMode() != NavAgentDriveMode::CharacterController )
                     return nullptr;
-                return agent.getOwner()->getComponent<CharacterControllerComponent>();
+                return agent.getOwner().getComponent<CharacterControllerComponent>();
             }
         };
     } // namespace
@@ -47,7 +47,7 @@ namespace sw
     void NavAgentCrowdSync::syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& listRuntime )
     {
         using Internal                                = NavAgentCrowdSyncInternal;
-        GameObject*                   pOwner          = agent.getOwner();
+        GameObject&                   owner           = agent.getOwner();
         CharacterControllerComponent* pController     = Internal::findDrivenController( agent );
         SceneComponent*               pScene          = agent.findOwnerScene();
         const float3                  currentPosition = pController != nullptr ? pController->getWorldPosition() : ( pScene != nullptr ? pScene->getWorldPosition() : agent._agentPosition );
@@ -58,7 +58,7 @@ namespace sw
         if ( bJoining )
         {
             if ( agent._driveMode == NavAgentDriveMode::CharacterController && pController == nullptr )
-                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavMeshAgentDrivesCharacter", "NavMesh agent '%#' drives a character controller but the object has none - it does not move", pOwner->getName().c_str() );
+                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavMeshAgentDrivesCharacter", "NavMesh agent '%#' drives a character controller but the object has none - it does not move", owner.getName().c_str() );
             const NavCrowdAgentParams params = agent.makeCrowdParams( runtime._pNavMesh->getAgentType() );
             // 키 복원이면 기록 쪽 슬롯에 넣는다(`INavCrowd::addAgent`). 슬롯을 다른 에이전트가 차지했으면 대신 넣지 않고 오류로 알린다.
             const NavCrowdAgentID savedSlot = agent._pendingCrowdSlot;
@@ -66,14 +66,14 @@ namespace sw
             agent._pendingCrowdSlot         = NavCrowdAgentID{};
             if ( agent._crowdAgentID == NavCrowdAgentID{} && savedSlot != NavCrowdAgentID{} )
             {
-                SW_LOG_ERROR_ID( "NavAgentCrowdSync.CrowdSlotTaken", "내비메시 에이전트 '%#': 리플레이 키의 군중 슬롯 %# 에 넣지 못했다(다른 에이전트가 차지했다) - 움직이지 않는다", pOwner->getName().c_str(), savedSlot.getValue() );
+                SW_LOG_ERROR_ID( "NavAgentCrowdSync.CrowdSlotTaken", "내비메시 에이전트 '%#': 리플레이 키의 군중 슬롯 %# 에 넣지 못했다(다른 에이전트가 차지했다) - 움직이지 않는다", owner.getName().c_str(), savedSlot.getValue() );
                 agent._moveStatus = NavMoveStatus::Failed;
                 return;
             }
             if ( agent._crowdAgentID == NavCrowdAgentID{} )
             {
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshCrowdFullAgents", "Navmesh '%#' crowd is full (%# agents) - '%#' does not move", runtime._agentType.c_str(), crowd.getMaxAgentCount(),
-                                   pOwner->getName().c_str() );
+                                   owner.getName().c_str() );
                 agent._moveStatus = NavMoveStatus::Failed;
                 return;
             }
@@ -107,7 +107,7 @@ namespace sw
                 else
                 {
                     SW_LOG_ERROR_ID( "NavAgentCrowdSync.CrowdStateRejected", "NavMesh agent '%#': the crowd state of the replay key does not fit this navmesh - the path is found again from the destination",
-                                     pOwner->getName().c_str() );
+                                     owner.getName().c_str() );
                 }
             }
         }

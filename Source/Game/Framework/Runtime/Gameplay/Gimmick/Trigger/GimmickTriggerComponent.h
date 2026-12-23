@@ -35,7 +35,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        TriggerWeightOverrideComponent()           = default;
+        explicit TriggerWeightOverrideComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
         ~TriggerWeightOverrideComponent() override = default;
 
         float32 getWeight() const { return _weight; }
@@ -82,7 +85,7 @@ namespace sw
          */
         static constexpr bool kTickReadSafe = true;
 
-        GimmickTriggerComponent();
+        explicit GimmickTriggerComponent( GameObject& owner );
         ~GimmickTriggerComponent() override = default;
 
         /** @brief 이미 든 겹친 것 목록(저장된 PROPERTY)을 겹침 색인(`OccupantIndex`)에 넣습니다. 복원 · 핫 리로드는 겹침 사건을 다시 내지 않는다. */

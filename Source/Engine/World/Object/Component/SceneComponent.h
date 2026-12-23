@@ -88,7 +88,7 @@ namespace sw
         static constexpr bool kTickReadSafe = true;
 
         /** @brief 항등 로컬 트랜스폼과 빈 계층으로 만듭니다. */
-        SceneComponent();
+        explicit SceneComponent( GameObject& owner );
         /** @brief 트랜스폼 계층에서 자신을 분리합니다. */
         ~SceneComponent() override;
 
@@ -351,7 +351,7 @@ namespace sw
          *          없으므로 소멸자는 반드시 이 함수를 쓴다.
          */
         void detachFromParentImmediate();
-        /** @brief 부모가 바뀐 직후 소유 오브젝트의 계층 활성을 다시 맞춥니다(소유자가 없거나 삭제 대기 중이면 건너뜁니다). */
+        /** @brief 부모가 바뀐 직후 소유 오브젝트의 계층 활성을 다시 맞춥니다(삭제 대기 중이면 건너뜁니다). */
         void refreshOwnerActiveInHierarchy();
         /**
          * @brief 월드 캐시가 더티이면 더티인 조상 체인부터 위에서 아래로 합성합니다. 병렬 틱 중이면 아무것도 하지 않습니다.

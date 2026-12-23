@@ -33,7 +33,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( FogComponent );
 
-        FogComponent();
+        explicit FogComponent( GameObject& owner );
         ~FogComponent() override = default;
 
         /** @brief 지금 값입니다. */

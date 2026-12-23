@@ -46,7 +46,7 @@ namespace sw
         /** @brief 일지를 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
-        QuestLogComponent();
+        explicit QuestLogComponent( GameObject& owner );
         ~QuestLogComponent() override;
 
         /**

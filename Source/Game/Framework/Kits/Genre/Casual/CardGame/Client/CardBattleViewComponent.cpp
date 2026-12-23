@@ -49,7 +49,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        CardBattleViewComponent();
+        explicit CardBattleViewComponent( GameObject& owner );
         ~CardBattleViewComponent() override;
 
         void onBeginPlay() override;
@@ -102,8 +102,8 @@ namespace sw
         AxisStepEdge _pickEdge; ///< 놓아야 다음 장으로 옮긴다
     };
 
-    CardBattleViewComponent::CardBattleViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&CardBattleViewComponent::updateView, &CardBattleViewComponent::submitInput>() )
+    CardBattleViewComponent::CardBattleViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&CardBattleViewComponent::updateView, &CardBattleViewComponent::submitInput>() )
         , _cardViews{}
         , _enemyViews{}
         , _hudViewModel{ nullptr }
@@ -187,9 +187,6 @@ namespace sw
 
     void CardBattleViewComponent::updateHUD( const CardBattleGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         (void)ensureHUDViewModel( _hudViewModel );
         const CardBattle&              battle  = director.getBattle();
         const CardBattleEffect* const  pIntent = director.findEnemyIntent();

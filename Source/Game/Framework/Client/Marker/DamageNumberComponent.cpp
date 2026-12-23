@@ -19,8 +19,9 @@
 
 namespace sw
 {
-    DamageNumberComponent::DamageNumberComponent()
-        : _bWarnedNoWidgetComponent{ SW_FALSE }
+    DamageNumberComponent::DamageNumberComponent( GameObject& owner )
+        : Component{ owner }
+        , _bWarnedNoWidgetComponent{ SW_FALSE }
     {
     }
 
@@ -34,8 +35,8 @@ namespace sw
         _alpha       = computeAlpha();
 
         // 글 위젯을 화면 마커에 넣는다. 끝날 때는 마커가 위젯을 지운다 — 다시 시작하면 다시 짓는다.
-        WidgetComponent* pWidget            = getOwner()->getComponent<WidgetComponent>();
-        const bool       bWarnMissingWidget = pWidget == nullptr && getOwner() != nullptr && _bWarnedNoWidgetComponent == false;
+        WidgetComponent* pWidget            = getOwner().getComponent<WidgetComponent>();
+        const bool       bWarnMissingWidget = pWidget == nullptr && _bWarnedNoWidgetComponent == false;
         if ( pWidget != nullptr && pWidget->getContent() == nullptr )
         {
             unique_ptr<TextWidget> text = sw::make_unique<TextWidget>();
@@ -46,7 +47,7 @@ namespace sw
         else if ( bWarnMissingWidget )
         {
             _bWarnedNoWidgetComponent = true;
-            SW_LOG_WARNING_ID( "DamageNumberComponent.DamageNumberNoWidgetComponent", "Damage number on '%#' has no WidgetComponent on its object - the number is not drawn", getOwner()->getName().c_str() );
+            SW_LOG_WARNING_ID( "DamageNumberComponent.DamageNumberNoWidgetComponent", "Damage number on '%#' has no WidgetComponent on its object - the number is not drawn", getOwner().getName().c_str() );
         }
         refreshWidget();
     }
@@ -58,19 +59,17 @@ namespace sw
         const bool bExpired = LifeSpanUtil::advance( _currentLife, _lifeTime, context.getDeltaTime().count() );
         if ( _lifeTime > Duration::zero() )
         {
-            _alpha             = computeAlpha();
-            GameObject* pOwner = getOwner();
-            if ( pOwner == nullptr )
-                return;
+            _alpha            = computeAlpha();
+            GameObject& owner = getOwner();
 
             if ( bExpired )
             {
                 // 표시만 하면 파괴 목록에 들어가지 않아 오브젝트가 풀로 돌아오지 않는다.
-                pOwner->destroy();
+                owner.destroy();
                 return;
             }
 
-            SceneComponent* pSceneComp = pOwner->getPrimarySceneComponent();
+            SceneComponent* pSceneComp = owner.getPrimarySceneComponent();
             if ( pSceneComp != nullptr )
             {
                 // 위로 떠오른다 — 월드 위다(돌아가거나 커진 부모 아래에서도). 마커가 이 점을 따라간다.
@@ -147,7 +146,7 @@ namespace sw
 
     void DamageNumberComponent::refreshWidget()
     {
-        WidgetComponent* pWidget = getOwner()->getComponent<WidgetComponent>();
+        WidgetComponent* pWidget = getOwner().getComponent<WidgetComponent>();
         if ( pWidget == nullptr )
             return;
         pWidget->setHidden( isActiveInHierarchy() == false );

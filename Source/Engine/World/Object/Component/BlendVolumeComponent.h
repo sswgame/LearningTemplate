@@ -53,7 +53,7 @@ namespace sw
 
     protected:
         /** @brief 기본 값(상자 반 크기 5 m, 반지름 5 m, 블렌드 반경 1 m, 무게 1, 우선순위 0)으로 만듭니다. 파생만 부릅니다. */
-        BlendVolumeComponent();
+        explicit BlendVolumeComponent( GameObject& owner );
 
     private:
         /** @brief 한 자리에 닿는 볼륨 하나입니다(섞는 차례를 정하려고 모은다). */

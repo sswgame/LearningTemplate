@@ -33,7 +33,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( HousingNetSessionComponent );
 
-        HousingNetSessionComponent();
+        explicit HousingNetSessionComponent( GameObject& owner );
         ~HousingNetSessionComponent() override;
 
         void onEndPlay() override;

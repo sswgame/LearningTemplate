@@ -14,7 +14,8 @@
 
 namespace sw
 {
-    TagPostProcessComponent::TagPostProcessComponent()
+    TagPostProcessComponent::TagPostProcessComponent( GameObject& owner )
+        : Component{ owner }
     {
     }
 
@@ -35,7 +36,7 @@ namespace sw
 
     void TagPostProcessComponent::updateScreen( GameObjectManager& manager, float32 deltaTime )
     {
-        const AbilitySystemComponent* const pAbility = getOwner()->getComponent<AbilitySystemComponent>();
+        const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         const bool                          bOn      = pAbility != nullptr && _tag.isValid() && pAbility->getOwnedTagCounts().hasMatchingTag( _tag );
         // 시간이 0 이면 바로 닿는다 — 0 으로 나누지 않는다.
         const float32 fadeTime = ( bOn ? _fadeInTime : _fadeOutTime ).toSecondsFloat32();
@@ -46,10 +47,8 @@ namespace sw
 
     void TagPostProcessComponent::applyToDirectors( GameObjectManager& manager, float32 weight ) const
     {
-        const GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        const GameObjectHandle owner = pOwner->getHandle();
+        const GameObject&      ownerObject = getOwner();
+        const GameObjectHandle owner       = ownerObject.getHandle();
         for ( CameraDirectorComponent* pDirector : manager.getComponentRegistry().getAll<CameraDirectorComponent>() )
         {
             pDirector->setPostProcessOverlay( getHandle(), _postProcess, pDirector->getTarget() == owner ? weight : 0.0f );

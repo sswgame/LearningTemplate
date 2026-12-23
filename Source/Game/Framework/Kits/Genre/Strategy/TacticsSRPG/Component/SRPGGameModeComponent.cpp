@@ -37,8 +37,9 @@ namespace sw
         };
     } // namespace
 
-    SRPGGameModeComponent::SRPGGameModeComponent()
-        : _pCatalog{}
+    SRPGGameModeComponent::SRPGGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _campaign{}
         , _field{}
         , _ai{}

@@ -23,8 +23,9 @@
 
 namespace sw
 {
-    InstancedMeshComponent::InstancedMeshComponent()
-        : _materialLease{}
+    InstancedMeshComponent::InstancedMeshComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _materialLease{}
         , _pBatch{}
         , _meshLoad{}
         , _listPartLoad{}

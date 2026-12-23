@@ -35,7 +35,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        WheeledVehicleDriveComponent();
+        explicit WheeledVehicleDriveComponent( GameObject& owner );
         ~WheeledVehicleDriveComponent() override = default;
 
         void onBeginPlay() override;

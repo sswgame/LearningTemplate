@@ -56,8 +56,9 @@ namespace sw
         };
     } // namespace
 
-    SceneComponent::SceneComponent()
-        : _pTransformPage{ nullptr }
+    SceneComponent::SceneComponent( GameObject& owner )
+        : Component{ owner }
+        , _pTransformPage{ nullptr }
         , _transformSlot{ SceneTransformStorageSubsystem::Pool::kInvalidSlot }
         , _dirtyRootIndex{ kNotInList }
         , _pManager{ nullptr }
@@ -99,9 +100,9 @@ namespace sw
             if ( pChild != nullptr )
             {
                 // 남는 자식은 있던 자리에 남는다(로컬 값 그대로면 원점 쪽으로 튄다). 함께 사라지는 자식은 계산하지 않는다.
-                const GameObject* pChildOwner = pChild->getOwner();
-                const bool        bSurvives   = pChildOwner != nullptr && pChildOwner->isPendingDestroy() == false;
-                const float4x4    world       = bSurvives ? pChild->getWorldMatrix() : float4x4{};
+                const GameObject& owner     = pChild->getOwner();
+                const bool        bSurvives = owner.isPendingDestroy() == false;
+                const float4x4    world     = bSurvives ? pChild->getWorldMatrix() : float4x4{};
                 pChild->detachFromParentImmediate();
                 if ( bSurvives )
                     pChild->setWorldTransform( world );
@@ -165,9 +166,9 @@ namespace sw
     {
         // 자기 오브젝트를 틱하는 스레드면 칸에 바로 쓴다. 한 오브젝트의 항목은 한 워커가 돌므로 이 칸의 대기 자리를 쓰는 스레드는
         // 이 스레드 하나다. 틱 뒤 적용은 칸 번호 목록을 따라 배열만 읽는다.
-        const GameObject*      pOwner      = getOwner();
+        const GameObject&      owner       = getOwner();
         const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
-        if ( pOwner != nullptr && threadState._pTickingObject == pOwner )
+        if ( threadState._pTickingObject == &owner )
         {
             const uint32 pageIndex   = getPageIndex();
             uint8&       pendingMask = _pTransformPage->_arrPendingMask[pageIndex];
@@ -486,14 +487,14 @@ namespace sw
 
         // 오브젝트 사슬의 순환. 오브젝트의 부모는 "primary 가 붙은 컴포넌트의 소유자" 라, 붙는 것이 소유자의 primary 일 때만 오브젝트의
         // 부모가 바뀐다. 소켓을 거치면 위의 컴포넌트 검사는 통과한다(A 의 primary → B 의 소켓, B 의 primary → A 의 소켓).
-        const GameObject* pOwner            = getOwner();
-        const GameObject* pParentOwner      = pParent->getOwner();
-        const bool        bWouldCreateCycle = pOwner != nullptr && pParentOwner != nullptr && pParentOwner != pOwner && pOwner->getPrimarySceneComponent() == this &&
-                                       pParentOwner->isDescendantOf( pOwner );
+        const GameObject& owner             = getOwner();
+        const GameObject& ownerObject       = pParent->getOwner();
+        const bool        bWouldCreateCycle = &ownerObject != &owner && owner.getPrimarySceneComponent() == this &&
+                                       ownerObject.isDescendantOf( &owner );
         if ( bWouldCreateCycle )
         {
-            SW_LOG_WARNING_ID( "SceneComponent.AttachToComponentWouldBecomeDescendant", "attachToComponent: '%#' would become a descendant of its own child '%#' - rejected", pOwner->getName().c_str(),
-                               pParentOwner->getName().c_str() );
+            SW_LOG_WARNING_ID( "SceneComponent.AttachToComponentWouldBecomeDescendant", "attachToComponent: '%#' would become a descendant of its own child '%#' - rejected", owner.getName().c_str(),
+                               ownerObject.getName().c_str() );
             return false;
         }
         return true;
@@ -587,9 +588,9 @@ namespace sw
     {
         // 부모가 바뀌는 곳은 모두 여기(붙이기 · 떼기)를 지난다 — 컴포넌트를 직접 붙이기 · 상태를 되돌리는 로드 · 부모 컴포넌트의 소멸자가
         // 자식을 떼기까지. 그래서 계층 활성은 값이 그대로면 멈출 수 있다. primary 가 아닌 컴포넌트면 오브젝트의 부모가 그대로라 O(1) 로 끝난다.
-        GameObject* pOwner = getOwner();
-        if ( pOwner != nullptr && pOwner->isPendingDestroy() == false )
-            pOwner->refreshActiveInHierarchy();
+        GameObject& owner = getOwner();
+        if ( owner.isPendingDestroy() == false )
+            owner.refreshActiveInHierarchy();
         // 부모가 바뀌는 길이 모두 여기를 지나므로 구조 세대도 여기 한 곳에서 올린다(`GameObjectManager::getStructureGeneration`).
         if ( _pManager != nullptr )
             _pManager->notifyStructureChanged();
@@ -690,9 +691,7 @@ namespace sw
             return;
         }
 
-        GameObject* pParentOwner = _pParent->getOwner();
-        if ( pParentOwner == nullptr )
-            return;
+        GameObject& owner = _pParent->getOwner();
 
         const string parentKey = ComponentStableKey::makeKey( _pParent );
         if ( parentKey.empty() )
@@ -700,17 +699,17 @@ namespace sw
 
         // 같은 오브젝트 안의 부착은 소유자 칸을 비운다(= 자기). 자기 이름을 적으면 읽을 때 이름이 유일하게 바뀐(`Rig` → `Rig_2`)
         // 복제본 · 두 번째 프리팹 인스턴스가 이름으로 원본을 찾아 그 컴포넌트에 붙는다.
-        if ( pParentOwner == getOwner() )
+        if ( &owner == &getOwner() )
         {
             _attachComponent = hashed_string( parentKey.c_str() );
             return;
         }
-        const bool bOmittedOwner = params._omitAttachToObjectID != 0 && pParentOwner->getObjectID() == params._omitAttachToObjectID;
+        const bool bOmittedOwner = params._omitAttachToObjectID != 0 && owner.getObjectID() == params._omitAttachToObjectID;
         if ( params._bOmitExternalParent || bOmittedOwner )
             return;
 
         // 부모 id 를 저장할 id 로 옮긴다 — 핸들 PROPERTY 와 같은 규칙 하나(`ObjectSaveParams::getSavedObjectID`).
-        _attachOwner = pParentOwner->getName();
+        _attachOwner = owner.getName();
         if ( params._attachOwnerNamePrefix.empty() == false )
         {
             const string_view ownerName = _attachOwner.view();
@@ -720,7 +719,7 @@ namespace sw
                 _attachOwner            = hashed_string( inner.data(), static_cast<uint32>( inner.size() ) );
             }
         }
-        _attachOwnerID   = params.getSavedObjectID( pParentOwner->getObjectID() );
+        _attachOwnerID   = params.getSavedObjectID( owner.getObjectID() );
         _attachComponent = hashed_string( parentKey.c_str() );
     }
 

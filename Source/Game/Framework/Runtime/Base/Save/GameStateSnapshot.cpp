@@ -218,7 +218,7 @@ namespace sw
                 {
                     const GameObject* const pDerived = manager.resolveGameObject( record._object );
                     const Component* const  pSpawner = manager.resolveComponent( record._spawner );
-                    const GameObject* const pOwner   = pSpawner != nullptr ? pSpawner->getOwner() : nullptr;
+                    const GameObject* const pOwner   = pSpawner != nullptr ? &pSpawner->getOwner() : nullptr;
                     if ( pDerived == nullptr || pOwner == nullptr )
                         continue;
                     uint32 componentIndex = 0;

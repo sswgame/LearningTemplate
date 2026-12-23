@@ -32,8 +32,9 @@ namespace sw
         };
     } // namespace
 
-    CharacterWetnessComponent::CharacterWetnessComponent()
-        : _pendingSeconds{ 0.0f }
+    CharacterWetnessComponent::CharacterWetnessComponent( GameObject& owner )
+        : Component{ owner }
+        , _pendingSeconds{ 0.0f }
         , _waterDepth{ 0.0f }
         , _bShelterKnown{ SW_FALSE }
         , _bSheltered{ SW_FALSE }
@@ -67,8 +68,8 @@ namespace sw
         _pendingSeconds       = 0.0f;
         if ( seconds <= 0.0f )
             return;
-        GameObject*                   pOwner      = getOwner();
-        CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
+        GameObject&                   owner       = getOwner();
+        CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         const SceneComponent*         pScene      = findOwnerScene();
         if ( pAppearance == nullptr || pScene == nullptr )
         {
@@ -96,7 +97,7 @@ namespace sw
             const bool bStale = _bShelterKnown == SW_FALSE || _shelterAge >= CharacterWetnessInternal::kShelterRecastInterval || float3::getDistanceSquared( _shelterProbedFeet, feet ) >= CharacterWetnessInternal::kShelterRecastMoveSquared;
             if ( bStale )
             {
-                _bSheltered        = WeatherShelter::isSheltered( manager, feet + float3{ 0.0f, _bodyHeight, 0.0f }, _shelterDistance, pOwner->getObjectID() ) ? SW_TRUE : SW_FALSE;
+                _bSheltered        = WeatherShelter::isSheltered( manager, feet + float3{ 0.0f, _bodyHeight, 0.0f }, _shelterDistance, owner.getObjectID() ) ? SW_TRUE : SW_FALSE;
                 _bShelterKnown     = SW_TRUE;
                 _shelterProbedFeet = feet;
                 _shelterAge        = Duration::zero();
@@ -114,7 +115,7 @@ namespace sw
         {
             if ( state.addAllRegionsValue( _wetChannel, wetGain ) == false )
             {
-                SW_LOG_ERROR_ONCE_ID( "CharacterWetness.WetChannelUnknown", "'%#': wet channel '%#' is not in the appearance surface channels - nothing gets wet", pOwner->getName().c_str(),
+                SW_LOG_ERROR_ONCE_ID( "CharacterWetness.WetChannelUnknown", "'%#': wet channel '%#' is not in the appearance surface channels - nothing gets wet", owner.getName().c_str(),
                                       _wetChannel.c_str() );
             }
         }

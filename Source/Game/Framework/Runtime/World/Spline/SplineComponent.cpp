@@ -19,8 +19,9 @@ namespace sw
         const StatefulComponentRegistrar<SplineComponent> s_splineComponentStateRegistration{ "SplineComponent" };
     } // namespace
 
-    SplineComponent::SplineComponent()
-        : _bClosed{ SW_FALSE }
+    SplineComponent::SplineComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _bClosed{ SW_FALSE }
         , _localPath{}
         , _worldPath{}
         , _restore{}
@@ -104,14 +105,11 @@ namespace sw
     void SplineComponent::bakeWorldPath()
     {
         ++_pathRevision;
-        _listBakedWorldPoint = _listControlPoint;
-        if ( getOwner() != nullptr )
+        _listBakedWorldPoint       = _listControlPoint;
+        const float4x4 worldMatrix = getWorldMatrix();
+        for ( float3& point : _listBakedWorldPoint )
         {
-            const float4x4 worldMatrix = getWorldMatrix();
-            for ( float3& point : _listBakedWorldPoint )
-            {
-                point = float3::transform( point, worldMatrix );
-            }
+            point = float3::transform( point, worldMatrix );
         }
         if ( _worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
             _worldPath.clear();

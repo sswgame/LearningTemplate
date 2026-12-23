@@ -29,7 +29,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        VoxelAutoPlayControllerComponent();
+        explicit VoxelAutoPlayControllerComponent( GameObject& owner );
         ~VoxelAutoPlayControllerComponent() override = default;
 
     protected:

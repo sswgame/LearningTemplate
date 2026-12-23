@@ -37,7 +37,7 @@ namespace sw
         static constexpr int32 kWasteSource = 0;
         static constexpr int32 kSourceCount = 1 + KlondikeState::kColumnCount;
 
-        KlondikeGameModeComponent();
+        explicit KlondikeGameModeComponent( GameObject& owner );
         ~KlondikeGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

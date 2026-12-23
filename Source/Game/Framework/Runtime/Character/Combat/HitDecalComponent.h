@@ -39,7 +39,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        HitDecalComponent();
+        explicit HitDecalComponent( GameObject& owner );
         ~HitDecalComponent() override = default;
 
         /**

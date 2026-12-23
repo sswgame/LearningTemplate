@@ -249,8 +249,9 @@ namespace sw
         }
     }
 
-    SkeletalAnimatorComponent::SkeletalAnimatorComponent()
-        : _clipSource{ *this }
+    SkeletalAnimatorComponent::SkeletalAnimatorComponent( GameObject& owner )
+        : Component{ owner }
+        , _clipSource{ *this }
         , _graph{}
         , _graphPlayer{}
         , _animationSet{}
@@ -720,7 +721,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::linkToUnit()
     {
-        SkeletalMeshComponent*                   pSkeletalMesh = getOwner()->getComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&SkeletalAnimatorComponent::isAnimationActive, &SkeletalAnimatorComponent::getPoseAccess, &SkeletalAnimatorComponent::runAnimationPhase>()
                 .withAssetsReady<&SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
@@ -1305,9 +1306,9 @@ namespace sw
     void SkeletalAnimatorComponent::applyRootMotion( SkeletalMeshComponent& skeletalMesh )
     {
         // 루트 모션은 오브젝트 트랜스폼에 쓴다 — 게임 스레드에서, 모든 단계가 끝난 뒤다(아래 트랜스폼 플러시가 반영한다).
-        if ( _bExtractRootMotion == SW_FALSE || skeletalMesh.getOwner() == nullptr )
+        if ( _bExtractRootMotion == SW_FALSE )
             return;
-        SceneComponent* pRoot = skeletalMesh.getOwner()->getPrimarySceneComponent();
+        SceneComponent* pRoot = skeletalMesh.getOwner().getPrimarySceneComponent();
         if ( pRoot == nullptr )
             return;
         // 움직임은 캐릭터 공간(루트 본의 부모 = 모델 공간)의 값이다 — 오브젝트의 월드 회전 · 배율로 돌려 월드 이동으로 바꾼다.
@@ -1333,7 +1334,7 @@ namespace sw
         if ( bMoves )
         {
             CharacterControllerComponent* pController =
-                _bRootMotionThroughController == SW_TRUE ? skeletalMesh.getOwner()->getComponent<CharacterControllerComponent>() : nullptr;
+                _bRootMotionThroughController == SW_TRUE ? skeletalMesh.getOwner().getComponent<CharacterControllerComponent>() : nullptr;
             if ( pController != nullptr && pController->hasBegunPlay() )
                 pController->addRootMotionDisplacement( frame._worldTranslation );
             else

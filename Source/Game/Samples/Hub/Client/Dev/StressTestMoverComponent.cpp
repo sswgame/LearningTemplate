@@ -9,8 +9,9 @@
 
 namespace sw
 {
-    StressTestMoverComponent::StressTestMoverComponent()
-        : _pTarget{ nullptr }
+    StressTestMoverComponent::StressTestMoverComponent( GameObject& owner )
+        : Component{ owner }
+        , _pTarget{ nullptr }
         , _basePosition{ 0.0f, 0.0f, 0.0f }
         , _phase{ 0.0f }
         , _elapsed{ 0.0f }

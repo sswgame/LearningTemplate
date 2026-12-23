@@ -32,8 +32,8 @@ namespace sw
 
 namespace sw
 {
-    ItemBoxComponent::ItemBoxComponent()
-        : TriggerComponent( GameplayAuthority::Local ) // 줍기(`PickupComponent`)처럼 닿은 월드마다 연다. 서버 판정으로는 가방 복제를 본 뒤 둘을 함께 옮긴다
+    ItemBoxComponent::ItemBoxComponent( GameObject& owner )
+        : TriggerComponent( owner, GameplayAuthority::Local ) // 줍기(`PickupComponent`)처럼 닿은 월드마다 연다. 서버 판정으로는 가방 복제를 본 뒤 둘을 함께 옮긴다
         , _bHideWhenOpened{ SW_TRUE }
         , _respawnDelay{ Duration::fromSeconds( 3 ) }
     {
@@ -60,13 +60,11 @@ namespace sw
 
     void ItemBoxComponent::onStateApplied( bool /*bRestored*/ )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        GimmickUtil::setInteractableEnabled( *pOwner, isAvailable() );
+        GameObject& owner = getOwner();
+        GimmickUtil::setInteractableEnabled( owner, isAvailable() );
         // 쓰러지는 중인 몸은 아직 켜져 있다 — 다 쓰러지면 `stepOnce` 가 끈다.
         const bool bHidden = _bHideWhenOpened && isAvailable() == false && _fallStepsLeft == 0;
-        GimmickUtil::setBodyActive( *pOwner, bHidden == false, this );
+        GimmickUtil::setBodyActive( owner, bHidden == false, this );
     }
 
     void ItemBoxComponent::handleUsed( const GameObject& user )
@@ -77,8 +75,8 @@ namespace sw
 
     hashed_string ItemBoxComponent::open( const GameObject& target )
     {
-        GameObject* pOwner      = getOwner();
-        const bool  bCannotOpen = pOwner == nullptr || isAvailable() == false || _listChoice.empty();
+        GameObject& owner       = getOwner();
+        const bool  bCannotOpen = isAvailable() == false || _listChoice.empty();
         if ( bCannotOpen )
             return hashed_string{};
         // 시드와 연 횟수로 뽑는다. 같은 순서로 열면 같은 것이 나온다.
@@ -91,7 +89,7 @@ namespace sw
         }
         const ItemBoxChoice& choice = _listChoice[static_cast<size_t>( *index )];
         // 받는 쪽이 없거나 가방이 차면 열지 않는다 — 아이템을 버리지 않고, 연 횟수도 그대로라 다음에 같은 것이 나온다(경고는 giveItem 이 남긴다).
-        if ( GimmickUtil::giveItem( *pOwner, target, choice._item.key(), choice._count ) == false )
+        if ( GimmickUtil::giveItem( owner, target, choice._item.key(), choice._count ) == false )
             return hashed_string{};
         ++_openCount;
         ++_cycleOpenCount;
@@ -104,9 +102,9 @@ namespace sw
             _cycleOpenCount = 0; // 다시 나타나기를 기다리지 않는다(낚시터)
         if ( isAvailable() )
             return choice._item.key(); // 늘 있는 상자(낚시터) · 아직 남은 채집 지점
-        GimmickUtil::setInteractableEnabled( *pOwner, false );
+        GimmickUtil::setInteractableEnabled( owner, false );
         if ( _bHideWhenOpened )
-            hideBody( *pOwner, target );
+            hideBody( owner, target );
         return choice._item.key();
     }
 
@@ -145,9 +143,7 @@ namespace sw
 
     void ItemBoxComponent::stepOnce()
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        GameObject& owner = getOwner();
         if ( _fallStepsLeft > 0 )
         {
             --_fallStepsLeft;
@@ -155,7 +151,7 @@ namespace sw
             const float32 time  = 1.0f - static_cast<float32>( _fallStepsLeft ) / static_cast<float32>( total );
             applyFall( time * time );
             if ( _fallStepsLeft == 0 )
-                GimmickUtil::setBodyActive( *pOwner, false, this );
+                GimmickUtil::setBodyActive( owner, false, this );
             return; // 다시 나타나는 시간은 다 쓰러진 뒤부터 센다
         }
         if ( _respawnStepsLeft <= 0 )
@@ -166,7 +162,7 @@ namespace sw
         _cycleOpenCount = 0;
         if ( _bHideWhenOpened && _fallDuration > Duration::zero() )
             applyFall( 0.0f );
-        GimmickUtil::setBodyActive( *pOwner, true, this );
-        GimmickUtil::setInteractableEnabled( *pOwner, true );
+        GimmickUtil::setBodyActive( owner, true, this );
+        GimmickUtil::setInteractableEnabled( owner, true );
     }
 } // namespace sw

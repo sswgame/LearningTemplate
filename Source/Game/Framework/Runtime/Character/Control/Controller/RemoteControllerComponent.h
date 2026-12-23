@@ -37,7 +37,7 @@ namespace sw
         /** @brief 받아 둘 수 있는 틱 수입니다. 읽을 틱보다 이만큼 앞서 온 의도는 앞 칸을 덮습니다. */
         static constexpr int32 kReceiveCapacity = 64;
 
-        RemoteControllerComponent();
+        explicit RemoteControllerComponent( GameObject& owner );
         ~RemoteControllerComponent() override = default;
 
         /**

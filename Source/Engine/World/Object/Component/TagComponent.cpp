@@ -9,8 +9,9 @@
 
 namespace sw
 {
-    TagComponent::TagComponent()
-        : _spawnTags{}
+    TagComponent::TagComponent( GameObject& owner )
+        : Component{ owner }
+        , _spawnTags{}
         , _pTagIndex{ nullptr }
     {
     }
@@ -90,7 +91,7 @@ namespace sw
     {
         if ( _pTagIndex == nullptr )
             return;
-        _pTagIndex->update( *this, getOwner(), _tags );
-        GameObjectEvents::broadcast( *getOwner(), &GameObjectEvents::_tagsChanged, _tags );
+        _pTagIndex->update( *this, &getOwner(), _tags );
+        GameObjectEvents::broadcast( getOwner(), &GameObjectEvents::_tagsChanged, _tags );
     }
 } // namespace sw

@@ -44,22 +44,22 @@ namespace sw
         for ( Component* pKey : inoutListKey )
         {
             const CharacterControllerComponent* pController = static_cast<const CharacterControllerComponent*>( pKey );
-            GameObject*                         pObject     = pController->getOwner();
+            GameObject&                         owner       = pController->getOwner();
             // 시뮬레이션 밖(지워질 개체 · 바닥 없는 셀 위라 쥔 개체)은 이번 프레임부터 안에 없다 — 물리 트리거가 바디를 놓아 내는 이탈과 같은 규칙이다(꺼진 열쇠는 격자 질의가 이미 뺀다).
-            if ( pObject != nullptr && pController->isSimulated() )
-                outListCandidate.push_back( ZoneOccupantCandidate{ pObject, pController, nullptr } );
+            if ( pController->isSimulated() )
+                outListCandidate.push_back( ZoneOccupantCandidate{ &owner, pController, nullptr } );
         }
         grid.query( bodyLayer, minX, minZ, maxX, maxZ, inoutListKey );
         for ( Component* pKey : inoutListKey )
         {
-            const RigidBodyComponent* pBody      = static_cast<const RigidBodyComponent*>( pKey );
-            GameObject*               pObject    = pBody->getOwner();
-            const bool                bDynamic   = pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isTrigger() == false;
-            const bool                bSimulated = bDynamic && pBody->isSimulated();
-            const bool                bLooseBody = bSimulated && pObject != nullptr && pObject->getComponent<CharacterControllerComponent>() == nullptr;
+            const RigidBodyComponent* pBody       = static_cast<const RigidBodyComponent*>( pKey );
+            GameObject&               ownerObject = pBody->getOwner();
+            const bool                bDynamic    = pBody->getBodyType() == PhysicsBodyType::Dynamic && pBody->isTrigger() == false;
+            const bool                bSimulated  = bDynamic && pBody->isSimulated();
+            const bool                bLooseBody  = bSimulated && ownerObject.getComponent<CharacterControllerComponent>() == nullptr;
             if ( bLooseBody == false )
                 continue;
-            outListCandidate.push_back( ZoneOccupantCandidate{ pObject, nullptr, pBody } );
+            outListCandidate.push_back( ZoneOccupantCandidate{ &ownerObject, nullptr, pBody } );
         }
     }
 } // namespace sw

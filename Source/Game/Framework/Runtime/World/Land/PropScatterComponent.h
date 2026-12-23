@@ -137,7 +137,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        PropScatterComponent();
+        explicit PropScatterComponent( GameObject& owner );
         ~PropScatterComponent() override = default;
 
         void onBeginPlay() override;

@@ -39,7 +39,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SpawnDirectorDemoComponent();
+        explicit SpawnDirectorDemoComponent( GameObject& owner );
         ~SpawnDirectorDemoComponent() override;
 
     protected:
@@ -85,8 +85,9 @@ namespace sw
         vector<SpawnedView> _listView;
     };
 
-    SpawnDirectorDemoComponent::SpawnDirectorDemoComponent()
-        : _pTable{}
+    SpawnDirectorDemoComponent::SpawnDirectorDemoComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pTable{}
         , _director{}
         , _listView{}
     {

@@ -32,7 +32,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( RemoveStacksOnJumpComponent );
 
-        RemoveStacksOnJumpComponent();
+        explicit RemoveStacksOnJumpComponent( GameObject& owner );
         ~RemoveStacksOnJumpComponent() override = default;
 
         /** @brief 뛰어서 스택을 줄인 수입니다(감시 값 · 진단). */

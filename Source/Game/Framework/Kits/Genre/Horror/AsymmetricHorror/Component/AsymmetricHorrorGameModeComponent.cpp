@@ -23,8 +23,9 @@ namespace sw
         };
     } // namespace
 
-    AsymmetricHorrorGameModeComponent::AsymmetricHorrorGameModeComponent()
-        : _pCatalog{}
+    AsymmetricHorrorGameModeComponent::AsymmetricHorrorGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _match{}
         , _listEvent{}
     {

@@ -243,8 +243,8 @@ namespace sw
         { return ComponentInternal::foldField( inoutBuilder, propertyVisitor, field, pManager ); } );
     }
 
-    Component::Component()
-        : _pOwner{ nullptr }
+    Component::Component( GameObject& owner )
+        : _owner{ owner }
         , _componentID{ 0 } // 붙을 때 매니저의 번호 공간이 준다(`GameObject::attachCreatedComponent`)
         , _pTypeInfo{ nullptr }
         , _pPoolEntry{ nullptr }
@@ -377,7 +377,7 @@ namespace sw
 
     SubTickHandle Component::makeTickHandle( uint32 subTickID ) const
     {
-        return SubTickHandle{ _componentID, subTickID, ( _pOwner != nullptr ) ? _pOwner->getObjectID() : 0 };
+        return SubTickHandle{ _componentID, subTickID, _owner.getObjectID() };
     }
 
     bool Component::unregisterSubTick( uint32 subTickID )
@@ -562,13 +562,12 @@ namespace sw
 
     void Component::markOwnerTickOrderDirty() const
     {
-        if ( _pOwner != nullptr )
-            _pOwner->markTickOrderDirty();
+        _owner.markTickOrderDirty();
     }
 
     GameObjectManager* Component::findOwnerManagerUnchecked() const
     {
-        return _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr;
+        return _owner._pOwnerManager;
     }
 
     bool Component::deferIfStructureFrozen( Delegate<void( Component& )> func )
@@ -582,24 +581,22 @@ namespace sw
 
     sw::ComponentHandle Component::getHandle() const
     {
-        if ( _pOwner == nullptr )
-            return {};
-        return sw::ComponentHandle::makeOwned( _pOwner->getObjectID(), _componentID );
+        return sw::ComponentHandle::makeOwned( _owner.getObjectID(), _componentID );
     }
 
     const GameObjectManager* Component::findManager() const
     {
-        return _pOwner != nullptr ? _pOwner->getManager() : nullptr;
+        return _owner.getManager();
     }
 
     SceneComponent* Component::findOwnerScene() const
     {
-        return _pOwner != nullptr ? _pOwner->getPrimarySceneComponent() : nullptr;
+        return _owner.getPrimarySceneComponent();
     }
 
     GameObjectManager* Component::findMutableManager() const
     {
-        return _pOwner != nullptr ? _pOwner->getMutableManager() : nullptr;
+        return _owner.getMutableManager();
     }
 
     const TypeInfo* Component::getTypeInfo() const
@@ -617,19 +614,19 @@ namespace sw
 
     hashed_string Component::getOwnerName() const
     {
-        return _pOwner != nullptr ? _pOwner->getName() : hashed_string{};
+        return _owner.getName();
     }
 
     uint64 Component::getOwnerObjectID() const
     {
-        return _pOwner != nullptr ? _pOwner->getObjectID() : 0;
+        return _owner.getObjectID();
     }
 
     bool Component::isActiveInHierarchy() const
     {
         if ( _bActive.load( std::memory_order_relaxed ) == false )
             return false;
-        return _pOwner == nullptr || _pOwner->isActiveInHierarchy();
+        return _owner.isActiveInHierarchy();
     }
 
     void Component::recordDerived( GameObject& derived, DerivedKey key ) const

@@ -66,7 +66,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        RagdollComponent();
+        explicit RagdollComponent( GameObject& owner );
         ~RagdollComponent() override;
 
         void onBeginPlay() override;

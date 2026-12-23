@@ -154,8 +154,9 @@ namespace sw
         _owner.applyAnimationLOD( state );
     }
 
-    SkeletalMeshComponent::SkeletalMeshComponent()
-        : _skeleton{ SkeletalMeshComponentInternal::getImplicitSkeleton() }
+    SkeletalMeshComponent::SkeletalMeshComponent( GameObject& owner )
+        : MeshComponent{ owner }
+        , _skeleton{ SkeletalMeshComponentInternal::getImplicitSkeleton() }
         , _skinSourceMesh{}
         , _skinSourceContentID{}
         , _localPose{}
@@ -222,9 +223,9 @@ namespace sw
     void SkeletalMeshComponent::onBeginPlay()
     {
         MeshComponent::onBeginPlay();
-        if ( _bFollowParentPose == SW_TRUE && getOwner() != nullptr )
+        if ( _bFollowParentPose == SW_TRUE )
         {
-            GameObject* pParent = getOwner()->getParent();
+            GameObject* pParent = getOwner().getParent();
             if ( pParent != nullptr )
                 setLeaderPose( pParent->getComponent<SkeletalMeshComponent>() );
         }
@@ -496,8 +497,8 @@ namespace sw
         // 원본이 바뀐 호출 한 번만 알린다. VAT · 군중 묶음 메시로 갈아 끼우는 것은 원본이 그대로라 알리지 않고,
         // 원본을 정하다 다시 들어온 `setMesh`(모프 → 강체 스킨 원본)는 안쪽 호출이 알렸으니 메시가 바뀐 바깥 호출은 넘긴다.
         const bool bSourceChanged = _skinSourceMesh.get() != pSourceBefore && getRawMesh() == pAssigned;
-        if ( bSourceChanged && getOwner() != nullptr )
-            GameObjectEvents::broadcast( *getOwner(), &GameObjectEvents::_skinnedMeshResolved, *this );
+        if ( bSourceChanged )
+            GameObjectEvents::broadcast( getOwner(), &GameObjectEvents::_skinnedMeshResolved, *this );
     }
 
     void SkeletalMeshComponent::resolveSkinInstanceMesh()
@@ -545,11 +546,8 @@ namespace sw
             return;
         _drawnSkinSlot = skinSlot;
         markRenderStateDirty();
-        if ( getOwner() != nullptr )
-        {
-            getOwner()->forEachComponentOfType<MeshSectionComponent>( []( MeshSectionComponent* pSection )
-            { pSection->markRenderStateDirty(); } );
-        }
+        getOwner().forEachComponentOfType<MeshSectionComponent>( []( MeshSectionComponent* pSection )
+        { pSection->markRenderStateDirty(); } );
     }
 
     void SkeletalMeshComponent::resetPoseBuffers()
@@ -921,8 +919,8 @@ namespace sw
     bool SkeletalMeshComponent::beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex )
     {
         // 계층에서 꺼진 오브젝트는 평가하지 않는다(언리얼도 꺼진 액터의 애님을 틱하지 않는다) — 풀에 쉬는 적이 일하는 유닛 · 군중 수에 남지 않게.
-        const GameObject* pOwner = getOwner();
-        if ( pOwner != nullptr && pOwner->isActiveInHierarchy() == false )
+        const GameObject& owner = getOwner();
+        if ( owner.isActiveInHierarchy() == false )
             return false;
         // 스켈레톤을 바꿨으면(다시 받은 스켈레톤 · `setSkeleton`) 본 수가 달라질 수 있다 — 포즈 버퍼를 다시 맞춘다.
         if ( _localPose.getBoneCount() != _skeleton->getBoneCount() )

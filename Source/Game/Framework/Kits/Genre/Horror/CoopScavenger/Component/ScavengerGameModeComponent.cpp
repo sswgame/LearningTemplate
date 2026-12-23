@@ -28,8 +28,9 @@ namespace sw
         };
     } // namespace
 
-    ScavengerGameModeComponent::ScavengerGameModeComponent()
-        : _pCatalog{}
+    ScavengerGameModeComponent::ScavengerGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pThreatTable{}
         , _pShopCatalog{}
         , _pItemCatalog{}

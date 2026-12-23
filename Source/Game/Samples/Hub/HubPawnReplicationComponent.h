@@ -135,7 +135,7 @@ namespace sw
         static constexpr uint32           kMountNetObjectIDBase   = HubNetIDs::kHubMountIDs._first;                       ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
         static constexpr uint32           kGimmickNetObjectIDBase = HubNetIDs::kHubGimmickIDs._first;                     ///< 기믹 조각 복제 객체 id 범위의 시작
 
-        HubPawnReplicationComponent();
+        explicit HubPawnReplicationComponent( GameObject& owner );
         ~HubPawnReplicationComponent() override;
 
         void onEndPlay() override;

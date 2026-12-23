@@ -57,7 +57,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        MonsterCollectorAvatarComponent();
+        explicit MonsterCollectorAvatarComponent( GameObject& owner );
         ~MonsterCollectorAvatarComponent() override;
 
         void onBeginPlay() override;
@@ -129,8 +129,8 @@ namespace sw
         AxisStepEdge _moveSlotEdge; ///< 놓아야 다음 기술을 고른다
     };
 
-    MonsterCollectorAvatarComponent::MonsterCollectorAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&MonsterCollectorAvatarComponent::updateAvatar, &MonsterCollectorAvatarComponent::submitInput>() )
+    MonsterCollectorAvatarComponent::MonsterCollectorAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterCollectorAvatarComponent::updateAvatar, &MonsterCollectorAvatarComponent::submitInput>() )
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -231,11 +231,10 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::updateHUD( const MonsterCollectorGameModeComponent& director )
     {
-        GameObject* const                    pOwner     = getOwner();
         const MonsterCollectorCatalog* const pCatalog   = director.findCatalog();
         const MonsterInstance* const         pLead      = director.findLead();
         const bool                           bLeadKnown = pCatalog != nullptr && pLead != nullptr;
-        if ( pOwner == nullptr || bLeadKnown == false )
+        if ( bLeadKnown == false )
             return;
         (void)ensureHUDViewModel( _hudViewModel );
         const bool bBattle = director.getPhase() == MonsterCollectorPhase::Battle;

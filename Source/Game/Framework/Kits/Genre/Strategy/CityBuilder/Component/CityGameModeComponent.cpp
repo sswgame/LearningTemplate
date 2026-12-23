@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    CityGameModeComponent::CityGameModeComponent()
-        : _bLaidOut{ SW_FALSE }
+    CityGameModeComponent::CityGameModeComponent( GameObject& owner )
+        : CityBuilderGameModeComponent{ owner }
+        , _bLaidOut{ SW_FALSE }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
     {

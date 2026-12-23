@@ -134,9 +134,9 @@ namespace sw
         /** @brief 이 매니저에서 넷 폰 컴포넌트가 달린 오브젝트(아레나 씬에 하나 — 이 월드의 플레이어 몸)를 찾습니다. 없거나 둘 이상이면(오류) 빈 핸들입니다. */
         GameObjectHandle findPawnObject( GameObjectManager& manager )
         {
-            const ShooterNetPawnComponent* pPawn   = manager.getComponentRegistry().findUnique<ShooterNetPawnComponent>( []( const ShooterNetPawnComponent& pawn )
-            { return pawn.getOwner() != nullptr; } );
-            const GameObject*              pObject = pPawn != nullptr ? pPawn->getOwner() : nullptr;
+            const ShooterNetPawnComponent* pPawn   = manager.getComponentRegistry().findUnique<ShooterNetPawnComponent>( []( const ShooterNetPawnComponent& )
+            { return true; } );
+            const GameObject*              pObject = pPawn != nullptr ? &pPawn->getOwner() : nullptr;
             return pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
         }
     } // namespace

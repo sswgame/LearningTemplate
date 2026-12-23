@@ -20,8 +20,9 @@ namespace sw
         const StatefulComponentRegistrar<ElementStatusComponent> s_elementStatusComponentStateRegistration{ "ElementStatusComponent" };
     } // namespace
 
-    ElementStatusComponent::ElementStatusComponent()
-        : _restore{}
+    ElementStatusComponent::ElementStatusComponent( GameObject& owner )
+        : Component{ owner }
+        , _restore{}
         , _pTable{}
         , _tableReload{}
     {
@@ -139,7 +140,7 @@ namespace sw
 
     void ElementStatusComponent::publishSignal()
     {
-        GimmickTriggerComponent* pTrigger = getOwner()->getComponent<GimmickTriggerComponent>();
+        GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
         if ( pTrigger != nullptr )
             pTrigger->setSignal( hasStatus( _signalStatus ) ? 1.0f : 0.0f );
     }

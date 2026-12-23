@@ -12,8 +12,9 @@
 
 namespace sw
 {
-    MoveAnimationComponent::MoveAnimationComponent()
-        : _teleport{}
+    MoveAnimationComponent::MoveAnimationComponent( GameObject& owner )
+        : Component{ owner }
+        , _teleport{}
         , _lastPosition{ 0.0f, 0.0f, 0.0f }
         , _speed{ 0.0f }
         , _bHasLast{ SW_FALSE }
@@ -30,8 +31,8 @@ namespace sw
     void MoveAnimationComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pBody  = getOwner()->getComponent<MeshComponent>();
+        GameObject&    owner = getOwner();
+        MeshComponent* pBody = getOwner().getComponent<MeshComponent>();
         if ( pBody == nullptr )
             return;
         const float3  position = pBody->getWorldPosition();
@@ -45,7 +46,7 @@ namespace sw
             return;
         _speed = smoothSpeed( _speed, stepDistance, context.getDeltaTime().count(), _smoothing );
 
-        SkeletalAnimatorComponent* pAnimator = pOwner->getComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = owner.getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
             (void)pAnimator->getParameters().setNumberByName( _speedParameter, _speed ); // 선언에 없는 이름은 오류를 남긴다
         if ( context.getDeltaTime().count() > 0.0f && stepDistance / context.getDeltaTime().count() > _faceMinSpeed )

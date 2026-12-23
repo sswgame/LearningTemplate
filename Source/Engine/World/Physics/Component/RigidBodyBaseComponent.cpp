@@ -267,7 +267,7 @@ namespace sw
         }
         desc._position         = position;
         desc._rotation         = rotation;
-        desc._userData         = _owner.getOwner()->getObjectID();
+        desc._userData         = _owner.getOwner().getObjectID();
         desc._material         = _owner._material;
         desc._mass             = _owner._mass;
         desc._linearDamping    = _owner._linearDamping;
@@ -588,8 +588,8 @@ namespace sw
 
 namespace sw
 {
-    RigidBodyBaseComponent::RigidBodyBaseComponent( const float32 defaultDamping )
-        : PhysicsComponent{ PhysicsComponentPhase::Body }
+    RigidBodyBaseComponent::RigidBodyBaseComponent( GameObject& owner, const float32 defaultDamping )
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _linearDamping{ defaultDamping }
         , _angularDamping{ defaultDamping }
         , _bTrigger{ SW_FALSE }

@@ -124,8 +124,8 @@ namespace sw
         return resolved;
     }
 
-    ShooterGameModeComponent::ShooterGameModeComponent()
-        : MatchGameModeComponent( Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
+    ShooterGameModeComponent::ShooterGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent( owner, Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
         , _statusLogInterval{ Duration::fromSeconds( 5 ) }
         , _listBox{}
         , _listFloor{}
@@ -444,10 +444,10 @@ namespace sw
             listMover.push_back( pMover );
         }
         VectorUtil::sort( listMover, []( const InterpToMovementComponent* pLeft, const InterpToMovementComponent* pRight )
-        { return string_view{ pLeft->getOwner()->getName().c_str() } < string_view{ pRight->getOwner()->getName().c_str() }; } );
+        { return string_view{ pLeft->getOwner().getName().c_str() } < string_view{ pRight->getOwner().getName().c_str() }; } );
         for ( const InterpToMovementComponent* pMover : listMover )
         {
-            const RigidBodyComponent* pBody     = pMover->getOwner()->getComponent<RigidBodyComponent>();
+            const RigidBodyComponent* pBody     = pMover->getOwner().getComponent<RigidBodyComponent>();
             const bool                bHasShape = pBody != nullptr && pBody->getShapes().empty() == false;
             if ( bHasShape == false || pBody->getShapes().front()._type != PhysicsShapeType3D::Box )
                 continue; // 상자가 아닌 장치는 디딜 윗면이 없다
@@ -456,7 +456,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShooterGameMode.TooManyFloors", "[Shooter] the scene has more than %# moving floors - the further ones do not carry bodies", kMaxFloor );
                 return;
             }
-            _listFloor.push_back( ArenaFloor{ pMover->getOwner()->getHandle(), pBody->getShapes().front()._halfExtents } );
+            _listFloor.push_back( ArenaFloor{ pMover->getOwner().getHandle(), pBody->getShapes().front()._halfExtents } );
         }
     }
 
@@ -761,7 +761,7 @@ namespace sw
             releaseSpawnSlot( request._spawnID );
             return;
         }
-        GameObjectHandle handle = pEnemy->getOwner()->getHandle();
+        GameObjectHandle handle = pEnemy->getOwner().getHandle();
         // 스폰 위치를 차례로 돈다. 한 바퀴를 돌 때마다 옆으로 1.2m 비켜서 같은 위치에 겹쳐 스폰하지 않게 한다.
         float3 position{ 0.0f, 0.0f, 0.0f };
         if ( _listSpawnPoint.empty() == false )
@@ -774,7 +774,7 @@ namespace sw
         }
         // 처음에는 아레나 가운데를 본다.
         const float32 yaw = OrientationUtil::computeYaw( position * -1.0f );
-        if ( pEnemy->launch( getOwner()->getHandle(), AbsolutePosition{ position }, yaw, request._health, request._speed ) == false )
+        if ( pEnemy->launch( getOwner().getHandle(), AbsolutePosition{ position }, yaw, request._health, request._speed ) == false )
         {
             // 체력 설정이 거절됐다(이유는 HealthStateMachine 가 남겼다) — 올려서 대신 세우지 않고 정리한다.
             retireEnemy( manager, kindIndex, handle );
@@ -817,10 +817,10 @@ namespace sw
         // 세우면 매니저가 꾸미기(외형 프리셋) 뒤에 같은 열쇠의 몸 상태를 입히고(`GameObjectManager::restoreDerivedStates`), 적 규칙은 그 바이트를 받는 때 붙는다.
         const bool             bSaved = hasRestoredDerivedState( DerivedKey::make( kEnemySpawnKind, saved._netObjectID ) );
         ShooterEnemyComponent* pEnemy = bSaved ? spawnEnemyObject( manager, saved._kindIndex, saved._appearanceSeed, saved._netObjectID ) : nullptr;
-        if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner()->getHandle() ) )
+        if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner().getHandle() ) )
         {
             EnemyRecord record = saved;
-            record._object     = pEnemy->getOwner()->getHandle();
+            record._object     = pEnemy->getOwner().getHandle();
             pEnemy->setNetObjectID( record._netObjectID );
             _listEnemy.push_back( record );
             // 저장할 때의 판 보기로 잇는다 — 다음 규칙 틱 전에 도는 조종(자동 조준) · 랙 보정이 기록과 같은 적 자리를 읽는다. 기록 차례로 세우니 보기 차례도 같다.
@@ -838,7 +838,7 @@ namespace sw
         if ( pEnemy != nullptr )
         {
             SW_LOG_ERROR_ID( "ShooterGameMode.RestoredEnemyStateUnreadable", "[Shooter] the saved state of enemy %# could not be read - the enemy is not stood again", saved._netObjectID );
-            GameObjectHandle handle = pEnemy->getOwner()->getHandle();
+            GameObjectHandle handle = pEnemy->getOwner().getHandle();
             retireEnemy( manager, saved._kindIndex, handle );
         }
         if ( saved._bCounted == SW_FALSE )
@@ -897,10 +897,10 @@ namespace sw
         ShooterEnemyComponent* pEnemy = spawnEnemyObject( manager, replica._kindIndex, replica._appearanceSeed, replica._netObjectID );
         if ( pEnemy == nullptr )
             return;
-        pEnemy->launchReplica( getOwner()->getHandle(), replica._position, replica._yaw );
+        pEnemy->launchReplica( getOwner().getHandle(), replica._position, replica._yaw );
         pEnemy->setNetObjectID( replica._netObjectID );
         EnemyRecord record;
-        record._object         = pEnemy->getOwner()->getHandle();
+        record._object         = pEnemy->getOwner().getHandle();
         record._netObjectID    = replica._netObjectID;
         record._appearanceSeed = replica._appearanceSeed;
         record._kindIndex      = replica._kindIndex;

@@ -52,7 +52,7 @@ namespace sw
 
         REFLECT_BODY();
 
-        TerrainColliderComponent();
+        explicit TerrainColliderComponent( GameObject& owner );
         ~TerrainColliderComponent() override = default;
 
         /** @brief 살아 있는 청크 바디 수입니다(시작 전이거나 지형이 없으면 0). */

@@ -100,7 +100,7 @@ namespace sw
 
     private:
         /** @brief 등록되지 않은 상태로 만듭니다. `MeshComponent` 만 부릅니다. */
-        PrimitiveComponent();
+        explicit PrimitiveComponent( GameObject& owner );
 
         /** @brief 레지스트리 번호를 적고, 트랜스폼 칸에도 같은 번호를 적습니다. 틱 뒤 적용 · 플러시는 이 번호로 레지스트리에 바로 더티를 찍습니다. */
         void setPrimitiveIndex( uint32 index );

@@ -81,7 +81,7 @@ namespace sw
                 {
                     const ShooterGameModeComponent* const pGameMode = GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() );
                     return pGameMode != nullptr && pGameMode->getPlayerViews().empty() == false &&
-                           VectorUtil::findBy<&ShooterPlayerView::_object>( pGameMode->getPlayerViews(), pPlayer->getOwner()->getHandle() ) == nullptr;
+                           VectorUtil::findBy<&ShooterPlayerView::_object>( pGameMode->getPlayerViews(), pPlayer->getOwner().getHandle() ) == nullptr;
                 } );
                 if ( listPlayer.empty() )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no ShooterPlayerComponent in the active scene" } );
@@ -171,13 +171,13 @@ namespace sw
                     return DevCommandFailure::make( collected.error() );
                 for ( ShooterPlayerComponent* pPlayer : *collected )
                 {
-                    GameObject*                      pOwner   = pPlayer->getOwner();
-                    const ShooterNetPawnComponent*   pNetPawn = pOwner->getComponent<ShooterNetPawnComponent>();
-                    FirstPersonCameraComponent*      pCamera  = pOwner->getComponent<FirstPersonCameraComponent>();
+                    GameObject&                      owner    = pPlayer->getOwner();
+                    const ShooterNetPawnComponent*   pNetPawn = owner.getComponent<ShooterNetPawnComponent>();
+                    FirstPersonCameraComponent*      pCamera  = owner.getComponent<FirstPersonCameraComponent>();
                     const optional<AbsolutePosition> target   = pNetPawn != nullptr ? pNetPawn->findNearestRemotePawn( pPlayer->getFeetPosition() ) : nullopt;
                     if ( pCamera == nullptr || target.has_value() == false )
                         continue;
-                    const float3 eye    = pOwner->getManager()->getWorldOrigin().toAbsolute( pPlayer->getEyePosition() );
+                    const float3 eye    = owner.getManager()->getWorldOrigin().toAbsolute( pPlayer->getEyePosition() );
                     const float3 toBody = target->_value + float3{ 0.0f, kFaceHeight, 0.0f } - eye;
                     aimCameraAlong( *pCamera, toBody );
                     return DevCommandReply::ok( "cheat.shooter.face turned to the nearest player" );
@@ -203,9 +203,9 @@ namespace sw
                 const bool bEnemy = listArgument.front() == "enemy";
                 for ( ShooterPlayerComponent* pPlayer : *collected )
                 {
-                    GameObject*                 pOwner   = pPlayer->getOwner();
-                    const GameObjectManager*    pManager = pOwner->getManager();
-                    FirstPersonCameraComponent* pCamera  = pOwner->getComponent<FirstPersonCameraComponent>();
+                    GameObject&                 owner    = pPlayer->getOwner();
+                    const GameObjectManager*    pManager = owner.getManager();
+                    FirstPersonCameraComponent* pCamera  = owner.getComponent<FirstPersonCameraComponent>();
                     if ( pCamera == nullptr )
                         continue;
                     const WorldOrigin&              origin = pManager->getWorldOrigin();
@@ -318,7 +318,7 @@ namespace sw
              */
             [[nodiscard]] static bool readHandReachError( const ShooterAvatarComponent& avatar, float64& outValue )
             {
-                const PoseModifierComponent* pRig = avatar.getOwner()->getComponent<PoseModifierComponent>();
+                const PoseModifierComponent* pRig = avatar.getOwner().getComponent<PoseModifierComponent>();
                 if ( pRig == nullptr || pRig->isRigReady() == false )
                     return false;
                 const RigInstance& instance = pRig->getRigInstance();

@@ -156,10 +156,10 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
     const float32 straightSpeed = pBoat->getState()._forwardSpeed;
     SW_EXPECT_TRUE( straightSpeed > 2.0f );
     SW_EXPECT_TRUE( straightSpeed < 8.0f );
-    SW_EXPECT_TRUE( pBoat->getOwner()->getPrimarySceneComponent()->getWorldPosition()._z > -140.0f );
-    SW_EXPECT_NEAR( 0.0f, pBoat->getOwner()->getPrimarySceneComponent()->getWorldPosition()._x, 0.5f );
+    SW_EXPECT_TRUE( pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition()._z > -140.0f );
+    SW_EXPECT_NEAR( 0.0f, pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition()._x, 0.5f );
 
-    const float32 startX = pBoat->getOwner()->getPrimarySceneComponent()->getWorldPosition()._x;
+    const float32 startX = pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition()._x;
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
         pBoat->setHelmInput( BoatHelmInput{ 1.0f, 1.0f } );
@@ -167,7 +167,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
     }
     const BoatState& state = pBoat->getState();
     SW_EXPECT_TRUE( state._yawRate > 0.05f );
-    SW_EXPECT_TRUE( pBoat->getOwner()->getPrimarySceneComponent()->getWorldPosition()._x > startX + 0.5f );
+    SW_EXPECT_TRUE( pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition()._x > startX + 0.5f );
     const float32 turnRadius = state._forwardSpeed / state._yawRate;
     SW_EXPECT_TRUE( turnRadius > 2.0f );
     SW_EXPECT_TRUE( turnRadius < 40.0f );
@@ -186,7 +186,7 @@ SW_TEST_CASE( BoatTest, CurrentPushesTheBoatDownstream )
     manager.beginPlay();
     Internal::step( manager, 600 );
 
-    const float3 position = pBoat->getOwner()->getPrimarySceneComponent()->getWorldPosition();
+    const float3 position = pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition();
     SW_EXPECT_TRUE( position._x > -100.0f + 8.0f ); // 10 초 × 1.5 m/s = 15 m 에서 처음 가속 몫을 뺀 만큼
     SW_EXPECT_TRUE( position._x < -100.0f + 15.5f );
     SW_EXPECT_NEAR( 0.0f, position._z, 1.0f );

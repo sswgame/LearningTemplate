@@ -19,7 +19,10 @@ namespace sw
         };
     } // namespace
 
-    TurnOrderDemoComponent::TurnOrderDemoComponent() = default;
+    TurnOrderDemoComponent::TurnOrderDemoComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+    {
+    }
 
     TurnOrderDemoComponent::~TurnOrderDemoComponent() = default;
 

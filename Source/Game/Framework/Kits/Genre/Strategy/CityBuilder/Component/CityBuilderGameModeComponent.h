@@ -39,7 +39,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        CityBuilderGameModeComponent();
+        explicit CityBuilderGameModeComponent( GameObject& owner );
         ~CityBuilderGameModeComponent() override;
 
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----

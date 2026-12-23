@@ -229,7 +229,7 @@ namespace sw
         const GameModeComponent* findGameMode( const GameObjectManager& manager ) const;
 
     protected:
-        explicit GameModeViewComponent( const GameModeViewBinding& binding );
+        explicit GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding );
 
         /**
          * @brief 플레이가 끝날 때 이 뷰가 세운 것(뷰 풀 · 표지 · HUD 뷰모델 · 음악)을 걷고 다음 플레이가 다시 세우도록 장부를 비웁니다. 세운 것이 없는 뷰는 재정의하지 않는다.

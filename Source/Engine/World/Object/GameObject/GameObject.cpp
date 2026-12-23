@@ -358,7 +358,7 @@ namespace sw
         SceneComponent* pParentComp = pSceneComp->getParent();
         if ( pParentComp == nullptr )
             return nullptr;
-        return pParentComp->getOwner();
+        return &pParentComp->getOwner();
     }
 
     void GameObject::refreshActiveInHierarchy()
@@ -410,7 +410,7 @@ namespace sw
                     continue;
                 for ( SceneComponent* pChildComp : static_cast<SceneComponent*>( pOwnComp )->getChildren() )
                 {
-                    GameObject* pChildObject = ( pChildComp != nullptr ) ? pChildComp->getOwner() : nullptr;
+                    GameObject* pChildObject = ( pChildComp != nullptr ) ? &pChildComp->getOwner() : nullptr;
                     if ( pChildObject != nullptr && pChildObject != pObject )
                         listStack.push_back( pChildObject );
                 }
@@ -423,16 +423,16 @@ namespace sw
     {
         if ( pChildComp == nullptr )
             return nullptr;
-        GameObject* pChildObject = pChildComp->getOwner();
+        GameObject& owner = pChildComp->getOwner();
         // 같은 오브젝트 안의 부착은 자식 오브젝트가 아니다. 한 GameObject 의 SceneComponent 를
         // 다른 SceneComponent 에 붙이는 것은 정상적인 구성인데(`ObjectStateBatch::finish` 가
         // 복원까지 한다), 그러면 그 자식 컴포넌트의 owner 는 자기 자신이라 거르지 않으면 **자신이
         // 자기 자식으로** 나와 `refreshActiveInHierarchy` 가 무한 재귀해 스택을 넘긴다.
-        if ( pChildObject == nullptr || pChildObject == this )
+        if ( &owner == this )
             return nullptr;
         // 자식 오브젝트는 primary 가 우리에게 붙은 오브젝트다(`getParent` 의 정의). 다른 씬 컴포넌트만 붙인 오브젝트는 자식이 아니고,
         // 이렇게 가려야 한 오브젝트가 두 번 나오지 않는다.
-        return ( pChildObject->getPrimarySceneComponent() == pChildComp ) ? pChildObject : nullptr;
+        return ( owner.getPrimarySceneComponent() == pChildComp ) ? &owner : nullptr;
     }
 
     template <typename TVisitor>
@@ -644,9 +644,8 @@ namespace sw
             pComp->_bCanEverTick = SW_FALSE;
         pComp->_tickGroup    = tickGroup;
         pComp->_tickInterval = tickInterval;
-        pComp->setOwner( this );
-        pComp->_pPoolEntry = pPoolEntry;
-        pComp->_pTypeInfo  = pTypeInfo; // 타입은 여기서 한 번 정해진다. 이름(아래)은 타입과 무관하다
+        pComp->_pPoolEntry   = pPoolEntry;
+        pComp->_pTypeInfo    = pTypeInfo; // 타입은 여기서 한 번 정해진다. 이름(아래)은 타입과 무관하다
 
         const hashed_string typeKey = pTypeInfo != nullptr ? pTypeInfo->_name : hashed_string{};
         pComp->setComponentName( typeKey );
@@ -766,7 +765,6 @@ namespace sw
         }
         // 매니저 없이 만든 오브젝트다(레지스트리에 등록된 적이 없다). 해제 콜백만 부르고 힙으로 반환한다.
         pComp->onDestroy();
-        pComp->setOwner( nullptr );
         sw_delete( pComp );
     }
 
@@ -785,7 +783,7 @@ namespace sw
 
     bool GameObject::moveComponent( Component* pComp, int32 direction )
     {
-        const bool bInvalidMoveRequest = pComp == nullptr || pComp->getOwner() != this || direction == 0 || isComponentMutationFrozen();
+        const bool bInvalidMoveRequest = pComp == nullptr || &pComp->getOwner() != this || direction == 0 || isComponentMutationFrozen();
         if ( bInvalidMoveRequest )
             return false;
         ComponentStableKey::freezeLocalIDs( *this ); // 순서가 바뀌면 순번이 바뀐다 — 지역 id 를 먼저 굳힌다
@@ -806,7 +804,7 @@ namespace sw
 
     bool GameObject::removeComponent( Component* pComp )
     {
-        if ( pComp == nullptr || pComp->getOwner() != this )
+        if ( pComp == nullptr || &pComp->getOwner() != this )
             return false;
         // 파괴 뒤에는 물을 수 없으니 지금 본다.
         const bool bTickJobs = pComp->hasTickJobs();

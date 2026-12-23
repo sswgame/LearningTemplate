@@ -37,7 +37,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 디렉터(PrePhysics)가 이 프레임의 이동을 끝낸 뒤에 읽는다.
 
-        FarmerComponent();
+        explicit FarmerComponent( GameObject& owner );
         ~FarmerComponent() override = default;
 
         void onTick( TickContext& context ) override;
@@ -76,15 +76,16 @@ namespace sw
         }
     } // namespace
 
-    FarmerComponent::FarmerComponent()
-        : _lastToolUseCount{ 0 }
+    FarmerComponent::FarmerComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _lastToolUseCount{ 0 }
     {
     }
 
     void FarmerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const FarmGameModeComponent* pGameMode = findGameMode<FarmGameModeComponent>();
@@ -95,7 +96,7 @@ namespace sw
         {
             pMesh->setZeroOriginPosition( pGameMode->getPlayerPosition()._value + lift );
             // 도구를 쓸 때마다 몸이 그 동작을 한 번 한다(그래프가 끝나면 이동으로 돌아간다). 애니메이터가 없는 몸(정적 메시)은 동작이 없다.
-            SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
+            SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
             if ( pAnimator != nullptr && pGameMode->getToolUseCount() != _lastToolUseCount )
                 pAnimator->getParameters().fire( getToolTrigger( pGameMode->getLastUsedTool() ) );
             _lastToolUseCount = pGameMode->getToolUseCount();

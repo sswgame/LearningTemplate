@@ -55,7 +55,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 강체 칸(`PhysicsPoseStorageSubsystem`)을 받습니다(`RigidBodyMotion`). */
-        RigidBodyComponent();
+        explicit RigidBodyComponent( GameObject& owner );
         ~RigidBodyComponent() override = default;
 
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). 질의 결과 · 이벤트의 바디와 비교합니다. */

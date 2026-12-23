@@ -31,7 +31,10 @@ namespace sw
         SW_REGISTERED_COMPONENT( AudioReverbZoneComponent );
 
         /** @brief 스냅샷 없이 바탕의 기본 모양으로 만듭니다. */
-        AudioReverbZoneComponent() = default;
+        explicit AudioReverbZoneComponent( GameObject& owner )
+            : BlendVolumeComponent{ owner }
+        {
+        }
         /** @brief 기본 소멸자입니다. */
         ~AudioReverbZoneComponent() override = default;
 

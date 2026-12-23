@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        LockstepSkirmishGameModeComponent();
+        explicit LockstepSkirmishGameModeComponent( GameObject& owner );
         ~LockstepSkirmishGameModeComponent() override;
 
         /** @brief 락스텝을 닫고 판을 끝냅니다. */
@@ -63,8 +63,9 @@ namespace sw
 
 namespace sw
 {
-    LockstepSkirmishGameModeComponent::LockstepSkirmishGameModeComponent()
-        : _lockstep{}
+    LockstepSkirmishGameModeComponent::LockstepSkirmishGameModeComponent( GameObject& owner )
+        : SkirmishGameModeComponent{ owner }
+        , _lockstep{}
     {
     }
 

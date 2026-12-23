@@ -34,7 +34,7 @@ namespace sw
              */
             [[nodiscard]] static bool describeForSequenceDebugger( const SequencePlayerComponent& player, string& outText )
             {
-                const CinematicCameraComponent* pCinematic = player.getOwner()->getComponent<CinematicCameraComponent>();
+                const CinematicCameraComponent* pCinematic = player.getOwner().getComponent<CinematicCameraComponent>();
                 const GameObjectManager*        pManager   = player.findManager();
                 if ( pCinematic == nullptr || pManager == nullptr )
                     return false;
@@ -54,8 +54,9 @@ namespace sw
 
 namespace sw
 {
-    CinematicCameraComponent::CinematicCameraComponent()
-        : _currentCutCamera{}
+    CinematicCameraComponent::CinematicCameraComponent( GameObject& owner )
+        : Component{ owner }
+        , _currentCutCamera{}
         , _signalSubscription{}
         , _pendingView{}
         , _saveBlock{}
@@ -65,7 +66,7 @@ namespace sw
     void CinematicCameraComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        SequencePlayerComponent* pPlayer = getOwner()->getComponent<SequencePlayerComponent>();
+        SequencePlayerComponent* pPlayer = getOwner().getComponent<SequencePlayerComponent>();
         if ( pPlayer == nullptr )
         {
             SW_LOG_WARNING_ID( "CinematicCamera.CinematicCameraNoSequencePlayerComponent", "Cinematic camera on '%#' has no SequencePlayerComponent next to it - it hears nothing",
@@ -206,7 +207,7 @@ namespace sw
         // 게임 카메라 화면에서 첫 컷으로 섞어 들어간다(언리얼 시퀀스 Blend In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊어 바꾼다.
         const CameraComponent*   pGameCamera          = findGameCamera();
         CameraDirectorComponent* pDirector            = pTarget->getComponent<CameraDirectorComponent>();
-        const bool               bBlendFromGameCamera = pGameCamera != nullptr && pDirector != nullptr && pGameCamera->getOwner() != pTarget;
+        const bool               bBlendFromGameCamera = pGameCamera != nullptr && pDirector != nullptr && &pGameCamera->getOwner() != pTarget;
         if ( bBlendFromGameCamera )
             pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pGameCamera ), makeCinematicBlend( signal._blend ) );
     }
@@ -222,7 +223,7 @@ namespace sw
             return;
         // 마지막 컷 화면에서 게임 카메라로 섞어 나온다(언리얼 시퀀스 Blend Out). 게임 카메라를 움직이는 쪽(디렉터 · 카메라 매니저)이 섞는다.
         CameraComponent* pGameCamera = findGameCamera();
-        GameObject*      pGameObject = pGameCamera != nullptr ? pGameCamera->getOwner() : nullptr;
+        GameObject*      pGameObject = pGameCamera != nullptr ? &pGameCamera->getOwner() : nullptr;
         if ( pGameObject == nullptr || pGameObject == pLastCut )
             return;
         const CameraPose         from      = CameraPose::makePoseFromCamera( *pCutCamera );

@@ -121,8 +121,9 @@ namespace sw
 
 namespace sw
 {
-    ShooterNetPawnComponent::ShooterNetPawnComponent()
-        : _session{ kSnapshotTypes }
+    ShooterNetPawnComponent::ShooterNetPawnComponent( GameObject& owner )
+        : Component{ owner }
+        , _session{ kSnapshotTypes }
         , _predictedPawn{}
         , _bytesScratch{}
         , _listClaim{}
@@ -191,14 +192,14 @@ namespace sw
         }
         if ( bServer )
         {
-            (void)MeleeSweepHistory::getOrCreate( *getOwner()->getMutableManager() ); // 서버만 켠다 — 권위 있는 스윕이 여기에 적힌다
+            (void)MeleeSweepHistory::getOrCreate( *getOwner().getMutableManager() ); // 서버만 켠다 — 권위 있는 스윕이 여기에 적힌다
             _listServerPawn.clear();
             _listServerPawn.resize( _listGuestSpawn.size() + 1u );
             for ( ServerPawn& pawn : _listServerPawn )
             {
                 pawn._viewTickByInput.initialize( RemoteControllerComponent::kReceiveCapacity );
             }
-            _listServerPawn.front()._object = getOwner()->getHandle();
+            _listServerPawn.front()._object = getOwner().getHandle();
         }
         _predictedPawn.restart();
         _tick             = bServer ? link._pRouter->getWorldClock().getWholeTick( _stride ) : 0u;
@@ -208,7 +209,7 @@ namespace sw
         _bSeatsReported = SW_FALSE;
         pMovement->setNetDriven( true );
         // 클라이언트가 알리는 서버 틱을 읽는 바닥이 이 틱 뒤에 돌게 한다(바닥 서브틱의 선행 조건).
-        ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
+        ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner().getManager() ) : nullptr;
         if ( pControl != nullptr )
             pControl->setServerTickSource( getTickHandle() );
         SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _session.isServer() ? "server-authoritative" : "predicted", MathUtil::roundToInt<int32>( 1.0f / _net.getTickDeltaTime() ) );
@@ -347,7 +348,7 @@ namespace sw
                 pawn._nextInputTick = kInputTickUnknown;
                 pawn._floorTickOffset.reset(); // 다음 사람의 입력 시계는 다르다 — 앞사람의 바닥 틱에서 싣지 않는다
                 pawn._bLeft = SW_TRUE;
-                if ( RemoteControllerComponent* pRemote = findRemoteController( *getOwner()->getManager(), pawn ) )
+                if ( RemoteControllerComponent* pRemote = findRemoteController( *getOwner().getManager(), pawn ) )
                     pRemote->clearReceived(); // 나간 사람의 마지막 의도를 되풀이하지 않는다
             }
             bFreeSeat = bFreeSeat || pawn.isFreeSeat();
@@ -374,7 +375,7 @@ namespace sw
             pFree->_nextInputTick              = kInputTickUnknown;
             pFree->_bBodyRequested             = SW_FALSE;
             pFree->_bScoreReported             = SW_FALSE;
-            RemoteControllerComponent* pRemote = findRemoteController( *getOwner()->getManager(), *pFree );
+            RemoteControllerComponent* pRemote = findRemoteController( *getOwner().getManager(), *pFree );
             if ( pRemote != nullptr )
             {
                 pRemote->clearReceived();
@@ -518,10 +519,10 @@ namespace sw
 
     GameObjectHandle ShooterNetPawnComponent::spawnServerBody( GameObjectManager& manager, size_t seatIndex ) const
     {
-        const GameObject*                   pSource         = getOwner();
-        const PawnComponent*                pSourcePawn     = pSource->getComponent<PawnComponent>();
-        const ShooterBodyMovementComponent* pSourceMovement = pSource->getComponent<ShooterBodyMovementComponent>();
-        const ShooterPlayerComponent*       pSourcePlayer   = pSource->getComponent<ShooterPlayerComponent>();
+        const GameObject&                   owner           = getOwner();
+        const PawnComponent*                pSourcePawn     = owner.getComponent<PawnComponent>();
+        const ShooterBodyMovementComponent* pSourceMovement = owner.getComponent<ShooterBodyMovementComponent>();
+        const ShooterPlayerComponent*       pSourcePlayer   = owner.getComponent<ShooterPlayerComponent>();
         const bool                          bHasSource      = pSourcePawn != nullptr && pSourceMovement != nullptr && pSourcePlayer != nullptr;
         if ( bHasSource == false )
         {
@@ -566,7 +567,7 @@ namespace sw
             return;
         }
         pRemote->setNextInputTick( pawn._nextInputTick );
-        pawn._remoteController = pRemote->getOwner()->getHandle();
+        pawn._remoteController = pRemote->getOwner().getHandle();
     }
 
     void ShooterNetPawnComponent::finishLeftPlayer( GameObjectManager& manager, size_t seatIndex )
@@ -594,7 +595,7 @@ namespace sw
         if ( isMatchServer() == false )
             return;
         // 매치 서버의 판은 아무도 남지 않았을 때 다음에 배정받은 사람이 처음부터 잇는다 — 앞사람의 처치 수 · 적을 물려받지 않는다. 남은 사람이 있으면 그 판은 이어지고 빈 몸만 되돌린다.
-        ShooterPlayerComponent* const pScenePlayer = getOwner()->getComponent<ShooterPlayerComponent>();
+        ShooterPlayerComponent* const pScenePlayer = getOwner().getComponent<ShooterPlayerComponent>();
         if ( pScenePlayer != nullptr && hasConnectedPlayer() == false )
             pScenePlayer->restartRound();
         else if ( seatIndex == 0 && pPlayer != nullptr )
@@ -630,8 +631,8 @@ namespace sw
             if ( isPlaying( pawn ) && pawn._object != GameObjectHandle{} )
                 outListObject.push_back( pawn._object );
         }
-        if ( outListObject.empty() && getOwner() != nullptr )
-            outListObject.push_back( getOwner()->getHandle() );
+        if ( outListObject.empty() )
+            outListObject.push_back( getOwner().getHandle() );
     }
 
     void ShooterNetPawnComponent::computeFloorSteps( const ShooterGameModeComponent& gameMode, optional<int64> floorTick, vector<ShooterFloorStep>& outListFloor ) const
@@ -709,7 +710,7 @@ namespace sw
             _pawnNetObjectID                    = serverOwner._pawnNetObjectID;
             _floorTickOffset                    = serverOwner._floorTickOffset;
             const ShooterMoveState& serverState = serverOwner._move;
-            ShooterPlayerComponent* pPlayer     = getOwner()->getComponent<ShooterPlayerComponent>();
+            ShooterPlayerComponent* pPlayer     = getOwner().getComponent<ShooterPlayerComponent>();
             if ( pPlayer != nullptr )
                 pPlayer->applyServerReport( serverOwner._confirmedHitCount, serverOwner._killCount, serverOwner._health, serverOwner._bOut == SW_TRUE );
             uint32 replayTick = pOwner->_inputTick; // 다시 돌리는 명령은 서버 틱 다음부터 하나씩 차례다
@@ -733,24 +734,24 @@ namespace sw
         if ( bRiding )
             _floor._localPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
-        ShooterPlayerComponent* const pPlayer = getOwner()->getComponent<ShooterPlayerComponent>();
+        ShooterPlayerComponent* const pPlayer = getOwner().getComponent<ShooterPlayerComponent>();
         if ( pPlayer != nullptr && movement.isSuspended() == false )
             pPlayer->stepNetCommand( manager, intent, StepSeconds{ _net.getTickDeltaTime() }, _tick );
     }
 
     ShooterBodyMovementComponent* ShooterNetPawnComponent::findMovement() const
     {
-        return getOwner()->getComponent<ShooterBodyMovementComponent>();
+        return getOwner().getComponent<ShooterBodyMovementComponent>();
     }
 
     const PawnComponent* ShooterNetPawnComponent::findPawn() const
     {
-        return getOwner()->getComponent<PawnComponent>();
+        return getOwner().getComponent<PawnComponent>();
     }
 
     const ShooterPlayerComponent* ShooterNetPawnComponent::findPlayer() const
     {
-        return getOwner()->getComponent<ShooterPlayerComponent>();
+        return getOwner().getComponent<ShooterPlayerComponent>();
     }
 
     RemoteControllerComponent* ShooterNetPawnComponent::findRemoteController( const GameObjectManager& manager, const ServerPawn& pawn )
@@ -876,7 +877,7 @@ namespace sw
     {
         const MinigameSubsystem* const  pFlow      = game::findSubsystem<MinigameSubsystem>();
         const MinigameDefinition* const pActive    = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
-        GameObjectManager* const        pManager   = getOwner()->getMutableManager();
+        GameObjectManager* const        pManager   = getOwner().getMutableManager();
         ShooterGameModeComponent* const pGameMode  = pManager != nullptr ? player.findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
         const bool                      bMatchRun  = pGameMode != nullptr && isMatchServer();
         const bool                      bCanReport = accountID != 0 && pawn._bScoreReported != SW_TRUE;

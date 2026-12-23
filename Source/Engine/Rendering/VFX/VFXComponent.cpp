@@ -114,8 +114,9 @@ namespace sw
 
 namespace sw
 {
-    VFXComponent::VFXComponent()
-        : _listSimulation{}
+    VFXComponent::VFXComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _listSimulation{}
         , _listPublished{}
         , _listParticlePool{}
         , _listEmitterTexturePath{}

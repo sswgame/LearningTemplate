@@ -51,7 +51,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        ConquestViewComponent();
+        explicit ConquestViewComponent( GameObject& owner );
         ~ConquestViewComponent() override;
 
     protected:
@@ -112,8 +112,8 @@ namespace sw
         unique_ptr<ConquestHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
-    ConquestViewComponent::ConquestViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&ConquestViewComponent::updateView, &ConquestViewComponent::submitInput>() )
+    ConquestViewComponent::ConquestViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&ConquestViewComponent::updateView, &ConquestViewComponent::submitInput>() )
         , _siteViews{}
         , _soldierViews{}
         , _commanderViews{}
@@ -198,9 +198,6 @@ namespace sw
 
     void ConquestViewComponent::updateHUD( const ConquestGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         (void)ensureHUDViewModel( _hudViewModel );
         const ConquestSimulation& world     = director.getWorld();
         const float32             maxHealth = director.findCatalog()->getRules()._commanderHealth; // 열린 판은 카탈로그가 있다. 바닥은 카탈로그의 Min

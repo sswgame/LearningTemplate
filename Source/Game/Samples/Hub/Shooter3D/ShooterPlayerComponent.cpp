@@ -157,8 +157,9 @@ namespace sw
 
 namespace sw
 {
-    ShooterPlayerComponent::ShooterPlayerComponent()
-        : _weaponSockets{}
+    ShooterPlayerComponent::ShooterPlayerComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _weaponSockets{}
         , _listPendingShot{}
         , _listPendingSwing{}
         , _listMeleeCurrent{}
@@ -194,7 +195,7 @@ namespace sw
 
     optional<PawnControllerKind> ShooterPlayerComponent::findControllerKind() const
     {
-        return ControlSystem::findControllerKind( getOwner()->getComponent<PawnComponent>() );
+        return ControlSystem::findControllerKind( getOwner().getComponent<PawnComponent>() );
     }
 
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
@@ -237,7 +238,7 @@ namespace sw
             setCanEverTick( false );
             return;
         }
-        FirstPersonCameraComponent*   pCamera   = getOwner()->getComponent<FirstPersonCameraComponent>();
+        FirstPersonCameraComponent*   pCamera   = getOwner().getComponent<FirstPersonCameraComponent>();
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement == nullptr )
             SW_LOG_ERROR_ID( "ShooterPlayer.PlayerObjectNoShooterBodyMovementComponent", "[Shooter] the player object has no ShooterBodyMovementComponent - the player cannot move" );
@@ -258,11 +259,11 @@ namespace sw
 
     void ShooterPlayerComponent::onEndPlay()
     {
-        GameObject*          pHUDOwner = getOwner();
-        IHUDViewModelBinder* pBinder   = game::findSubsystem<IHUDViewModelBinder>();
-        const bool           bBound    = pBinder != nullptr && _hudViewModel != nullptr;
-        if ( pHUDOwner != nullptr && bBound )
-            (void)pBinder->bindHUDViewModel( *pHUDOwner, nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
+        GameObject&          owner   = getOwner();
+        IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>();
+        const bool           bBound  = pBinder != nullptr && _hudViewModel != nullptr;
+        if ( bBound )
+            (void)pBinder->bindHUDViewModel( owner, nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         despawnViews();
         _restore.close();
         Component::onEndPlay();
@@ -293,8 +294,8 @@ namespace sw
     {
         Component::onTick( context );
         _bRoundJustRestarted                                  = SW_FALSE;
-        GameObject*                     pOwner                = getOwner();
-        FirstPersonCameraComponent*     pCamera               = getOwner()->getComponent<FirstPersonCameraComponent>();
+        GameObject&                     owner                 = getOwner();
+        FirstPersonCameraComponent*     pCamera               = getOwner().getComponent<FirstPersonCameraComponent>();
         const ShooterGameModeComponent* pGameMode             = findGameMode<ShooterGameModeComponent>();
         const bool                      bMissingCameraContext = pCamera == nullptr || pGameMode == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingCameraContext )
@@ -331,7 +332,7 @@ namespace sw
 
         // 조종자(사람 또는 자동 플레이 AI)가 틱 앞에 폰에 넣은 의도만 읽는다. 조종자가 없으면 의도는 0 이다(서 있는다).
         const bool           bStill = bNetDriven || ( pMovement != nullptr && pMovement->isSuspended() );
-        const PawnComponent* pPawn  = bStill ? nullptr : pOwner->getComponent<PawnComponent>();
+        const PawnComponent* pPawn  = bStill ? nullptr : owner.getComponent<PawnComponent>();
         if ( pMovement != nullptr && pMovement->stepMovement( pGameMode->getBoxes(), pGameMode->getFloorSteps(), step ) )
             _soundQueue.queueEvent( _landSound );
         if ( pPawn != nullptr )
@@ -398,8 +399,8 @@ namespace sw
     void ShooterPlayerComponent::stepNetCommand( GameObjectManager& manager, const ControlIntent& intent, StepSeconds commandStep, uint32 commandTick )
     {
         const float32                   step      = commandStep.count();
-        FirstPersonCameraComponent*     pCamera   = getOwner()->getComponent<FirstPersonCameraComponent>();
-        const PawnComponent*            pPawn     = getOwner()->getComponent<PawnComponent>();
+        FirstPersonCameraComponent*     pCamera   = getOwner().getComponent<FirstPersonCameraComponent>();
+        const PawnComponent*            pPawn     = getOwner().getComponent<PawnComponent>();
         const ShooterGameModeComponent* pGameMode = findGameMode<ShooterGameModeComponent>();
         advanceWeapons( commandStep );
         const bool bIdle = pCamera == nullptr || pPawn == nullptr || pGameMode == nullptr || isAlive() == false || isServerDown();
@@ -551,7 +552,7 @@ namespace sw
 
     ShooterBodyMovementComponent* ShooterPlayerComponent::findMovement() const
     {
-        return getOwner()->getComponent<ShooterBodyMovementComponent>();
+        return getOwner().getComponent<ShooterBodyMovementComponent>();
     }
 
     hashed_string ShooterPlayerComponent::getWeaponItem( int32 weaponIndex ) const
@@ -709,7 +710,7 @@ namespace sw
     {
         float32 nearest     = _arrWeapon[_weaponIndex].getShot()._range;
         Ray     absoluteRay = ray; // 막는 상자 · 바닥은 절대 자리다
-        absoluteRay._origin = gameMode.getOwner()->getManager()->getWorldOrigin().toAbsolute( ray._origin );
+        absoluteRay._origin = gameMode.getOwner().getManager()->getWorldOrigin().toAbsolute( ray._origin );
         outNormal           = float3{};
         for ( const ShooterArenaBox& box : gameMode.getBoxes() )
         {
@@ -744,7 +745,7 @@ namespace sw
         const uint32           hitboxMask      = foundHitboxMask.value_or( 0u ); // 없으면 광선을 쏘지 않는다(`bHasMask`)
         if ( bHasMask == false )
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
-        GameObject*                            pOwner        = getOwner();
+        GameObject&                            owner         = getOwner();
         const uint64                           ownerID       = getOwnerObjectID();
         const ProjectileCatalog*               pProjectiles  = game::findSubsystem<const ProjectileCatalog>();
         const SharedAssetRef<SurfaceKindTable> pSurfaceTable = SurfaceKindTable::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
@@ -782,7 +783,7 @@ namespace sw
                     CharacterRayHit rayHit;
                     const float32   maxDistance = shot._coverDistance - travelled;
                     const bool      bRayHit     = bHasMask && maxDistance > 0.0f &&
-                                         ( bRewound ? pNetPawn->raycastRewound( manager, *pOwner, segment, maxDistance, hitboxMask, ignoreID, shot._viewTick, rayHit )
+                                         ( bRewound ? pNetPawn->raycastRewound( manager, owner, segment, maxDistance, hitboxMask, ignoreID, shot._viewTick, rayHit )
                                                     : CharacterRayHit::raycast3D( manager, segment._origin, segment._direction, maxDistance, hitboxMask, ignoreID, rayHit ) );
                     ShooterEnemyComponent*  pEnemy  = bRayHit && rayHit._pObject != nullptr ? rayHit._pObject->getComponent<ShooterEnemyComponent>() : nullptr;
                     ShooterPlayerComponent* pVictim = bRewound && bRayHit && pEnemy == nullptr ? rayHit.findMutableObject( manager )->getComponent<ShooterPlayerComponent>() : nullptr; // 다른 플레이어는 되감은 캡슐로만 맞는다
@@ -816,18 +817,18 @@ namespace sw
                     {
                         // 쓰러진 적(래그돌)도 맞고 밀린다 — 맞음 수 · 맞음 표시는 산 적만 센다.
                         const bool    bAlive = pEnemy->isAlive();
-                        const HitInfo hit    = CharacterRayHit::makeHitInfo( rayHit, pOwner, shot._ray._direction, shot._damage, _shotImpulse );
+                        const HitInfo hit    = CharacterRayHit::makeHitInfo( rayHit, &owner, shot._ray._direction, shot._damage, _shotImpulse );
                         CharacterRayHit::deliverHit( *rayHit.findMutableObject( manager ), hit );
                         bAnyHit             = bAnyHit || bAlive;
                         killcamHit._zone    = hit._zone;
                         killcamHit._bKilled = bAlive && pEnemy->isDead() ? SW_TRUE : SW_FALSE;
                         // 탄의 맞음 동작은 맞은 적의 태그 문맥으로 부른다(상태 이상 · 표시 같은 탄 고유 반응).
-                        const GameObject* pEnemyObject  = pEnemy->getOwner();
-                        const bool        bHasHitAction = pProjectile != nullptr && pEnemyObject != nullptr && pProjectile->_listHitAction.empty() == false;
+                        const GameObject& enemyObject   = pEnemy->getOwner();
+                        const bool        bHasHitAction = pProjectile != nullptr && pProjectile->_listHitAction.empty() == false;
                         if ( bHasHitAction )
                         {
                             ActionContext context;
-                            context._world.set<SubjectTagsSlot>( &pEnemyObject->getTags() );
+                            context._world.set<SubjectTagsSlot>( &enemyObject.getTags() );
                             context._pOwner = this;
                             ProjectileDef::runHitActions( pProjectile->_listHitAction, context );
                         }
@@ -887,9 +888,9 @@ namespace sw
 
     void ShooterPlayerComponent::resolveMelee( GameObjectManager& manager )
     {
-        using Internal     = ShooterPlayerComponentInternal;
-        GameObject* pOwner = getOwner();
-        if ( _listPendingSwing.empty() || pOwner == nullptr )
+        using Internal    = ShooterPlayerComponentInternal;
+        GameObject& owner = getOwner();
+        if ( _listPendingSwing.empty() )
             return;
         const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
         if ( foundHitboxMask.has_value() == false )
@@ -915,7 +916,7 @@ namespace sw
             params._impulse       = _meleeImpulse;
             params._layerMask     = *foundHitboxMask;
             params._step          = swing._step;
-            const uint32 hitCount = MeleeHit::sweep( *pOwner, _listMeleePrevious, _listMeleeCurrent, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _listMeleeHitTarget, _meleeScratch );
+            const uint32 hitCount = MeleeHit::sweep( owner, _listMeleePrevious, _listMeleeCurrent, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _listMeleeHitTarget, _meleeScratch );
             for ( const MeleeHit& hit : _meleeScratch._listHit )
             {
                 // 예측이다 — 맞은 것을 서버에 주장하고 표시는 서버가 인정한 뒤에 낸다(`applyServerReport`).
@@ -929,7 +930,7 @@ namespace sw
             {
                 // 다른 플레이어는 히트박스가 없다 — 사격과 같은 되감은 캡슐로 판정한다. 창 하나에 한 번이다.
                 vector<GameObjectHandle> listPlayer;
-                pNetPawn->collectRewoundMelee( manager, *pOwner, _listMeleePrevious, _listMeleeCurrent, _meleeRadius, swing._viewTick, listPlayer );
+                pNetPawn->collectRewoundMelee( manager, owner, _listMeleePrevious, _listMeleeCurrent, _meleeRadius, swing._viewTick, listPlayer );
                 for ( const GameObjectHandle target : listPlayer )
                 {
                     GameObject*             pTarget = manager.resolveGameObject( target );
@@ -972,8 +973,8 @@ namespace sw
             return true;
         }
         // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(*.itemvisuals.xml)의 소켓 에셋이 Muzzle 을 가져야 한다.
-        const GameObject*         pOwner      = getOwner();
-        const MeshComponent*      pViewWeapon = pOwner != nullptr ? pOwner->findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) ) : nullptr;
+        const GameObject&         owner       = getOwner();
+        const MeshComponent*      pViewWeapon = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const AppearanceDatabase* pDatabase   = game::findSubsystem<AppearanceDatabase>();
         const hashed_string       socketPath  = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         const SocketSet*          pSockets    = socketPath.empty() ? nullptr : _weaponSockets.findSocketSet( socketPath );
@@ -1022,7 +1023,7 @@ namespace sw
 
     bool ShooterPlayerComponent::isViewCameraFirstPerson() const
     {
-        const GameObject*        pOwner   = getOwner();
+        const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return true;
@@ -1030,7 +1031,7 @@ namespace sw
             return false;
         // 이 오브젝트를 따라가는 게임 카메라 디렉터(시점 카메라)의 프리셋 모드를 구한다.
         // 틱마다 묻는다. 씬 전체를 훑지 않고 등록된 디렉터만 본다. 이 오브젝트를 따라가는 디렉터는 하나다 — 둘이면 오류로 기본(1인칭)이다(등록 순서로 고르지 않는다).
-        const GameObjectHandle         self            = pOwner->getHandle();
+        const GameObjectHandle         self            = owner.getHandle();
         const CameraDirectorComponent* pCameraDirector = pManager->getComponentRegistry().findUnique<CameraDirectorComponent>( [&self]( const CameraDirectorComponent& director )
         { return director.isPendingDestroy() == false && director.getTarget() == self; } );
         const CameraPresetDef*         pPreset         = pCameraDirector != nullptr ? pCameraDirector->getCatalog().find( pCameraDirector->getActivePresetID() ) : nullptr;
@@ -1039,8 +1040,8 @@ namespace sw
 
     void ShooterPlayerComponent::updateHUD()
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || _bRemoteBody == SW_TRUE )
+        GameObject& owner = getOwner();
+        if ( _bRemoteBody == SW_TRUE )
             return;
         // 값만 넣는다. 위젯은 HUD 문서의 바인딩이 연결한다(같은 값이면 알리지 않는다). 조준선은 1인칭에서만 보이고(다른 시점에서는 몸이 보인다),
         // 맞음 표시는 맞힌 직후 1인칭에서만 보인다. 무기 이름은 무기 테이블의 이름(원문)이 현지화 키이며, 글 위젯이 문화권에 맞게 해석한다.
@@ -1049,7 +1050,7 @@ namespace sw
         ShooterHUDViewModel* pViewModel = _hudViewModel.get();
         // HUD 는 클라이언트 전용이다 — 창구가 없으면(전용 서버) 값만 들고 보일 곳이 없다. 같은 뷰모델이면 거는 일은 아무것도 하지 않는다.
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( *pOwner, pViewModel );
+            (void)pBinder->bindHUDViewModel( owner, pViewModel );
         const bool bCrosshair = _bFirstPerson == SW_TRUE && _healthMachine.isAlive() && isServerDown() == false;
         pViewModel->setCrosshairShown( bCrosshair );
         pViewModel->setHitMarkerShown( bCrosshair && _hitMarkerTimer.isActive() );
@@ -1104,14 +1105,14 @@ namespace sw
                 restartRound();
             return;
         }
-        const bool bMatch = pGameMode != nullptr && pNetPawn->isMatchServer() && pNetPawn->hasController( *getOwner() );
+        const bool bMatch = pGameMode != nullptr && pNetPawn->isMatchServer() && pNetPawn->hasController( getOwner() );
         if ( bMatch )
         {
             ++_downCount;
             if ( _downCount >= pGameMode->getMatchDownLimit() )
             {
                 _bOut = SW_TRUE; // 클라이언트가 이 표시를 보고 매치를 끝낸다 — 나갈 때까지 쓰러진 채다
-                pNetPawn->reportMatchScore( *getOwner() );
+                pNetPawn->reportMatchScore( getOwner() );
                 SW_LOG_INFO_ID( "ShooterPlayer.MatchOver", "[Shooter] the match of one player is over after %# downs and %# kills", _downCount, _killCount );
                 return;
             }
@@ -1148,7 +1149,7 @@ namespace sw
         {
             weapon.addReserveAmmo( weapon.getDef()._maxReserveAmmo );
         }
-        FirstPersonCameraComponent* pCamera = getOwner()->getComponent<FirstPersonCameraComponent>();
+        FirstPersonCameraComponent* pCamera = getOwner().getComponent<FirstPersonCameraComponent>();
         if ( pCamera != nullptr )
         {
             pCamera->setAngles( 0.0f, 0.0f );
@@ -1221,7 +1222,7 @@ namespace sw
     void ShooterPlayerComponent::spawnBody()
     {
         _bBodyRequested                     = SW_FALSE;
-        GameObject*        pOwner           = getOwner();
+        GameObject&        owner            = getOwner();
         GameObjectManager* pManager         = findMutableManager();
         const bool         bCannotSpawnBody = pManager == nullptr || pManager->resolveGameObject( _body ) != nullptr;
         if ( bCannotSpawnBody )
@@ -1234,7 +1235,7 @@ namespace sw
         // 자기 몸만 이 플레이어가 세운 것으로 적는다. 원격 몸(`ShooterNetPawnComponent`)은 복제가 세우고 복원이 다시 세우지 않아 차례에 넣으면 자기 몸의 차례가 밀린다.
         // 시작이 건 플러시는 틱 밖이면 그 자리에서 돌아, 상태 복원이 시작을 부르는 동안 몸이 서고 리플레이 키가 (플레이어, 0)으로 짝짓는다. 몸은 한 번에 하나라 열쇠가 하나다.
         recordDerived( *pBody, DerivedKey::make( 0, 0 ) );
-        pAvatar->setPlayer( pOwner );
+        pAvatar->setPlayer( &owner );
         CharacterAppearanceComponent* pAppearance = pBody->getComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )
             pAppearance->setSlotItem( hashed_string( "MainHand" ), getWeaponItem( _weaponIndex ) );
@@ -1271,16 +1272,16 @@ namespace sw
     {
         // 1인칭 총(카메라 자식)은 몸의 MainHand 부품과 같은 메시 · 머티리얼이다 — 무기 외형(*.itemvisuals.xml)이 하나의 원본이다(씬에 총 메시 목록을 따로 두지 않는다).
         using Internal                               = ShooterPlayerComponentInternal;
-        GameObject* const                   pOwner   = getOwner();
+        GameObject&                         owner    = getOwner();
         GameObject* const                   pBody    = findMutableBodyObject();
         const CharacterAppearanceComponent* pLook    = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
         const GameObjectManager* const      pManager = findManager();
-        const bool                          bHasLook = pOwner != nullptr && pLook != nullptr && pManager != nullptr;
+        const bool                          bHasLook = pLook != nullptr && pManager != nullptr;
         if ( bHasLook == false )
             return;
         const GameObject* const pPart     = pManager->resolveGameObject( pLook->findSlotPartObject( hashed_string( "MainHand" ) ) );
         const MeshComponent*    pPartMesh = pPart != nullptr ? pPart->getComponent<MeshComponent>() : nullptr;
-        MeshComponent* const    pView     = pOwner->findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
+        MeshComponent* const    pView     = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const bool              bBothMesh = pPartMesh != nullptr && pView != nullptr;
         if ( bBothMesh == false || pPartMesh->getMeshID().empty() )
             return; // 아직 조립 전이다 — 다음 틱에 다시 본다
@@ -1299,8 +1300,8 @@ namespace sw
     {
         using Internal         = ShooterPlayerComponentInternal;
         _bViewModeDirty        = SW_FALSE;
-        GameObject*    pOwner  = getOwner();
-        MeshComponent* pWeapon = pOwner != nullptr ? pOwner->findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) ) : nullptr;
+        GameObject&    owner   = getOwner();
+        MeshComponent* pWeapon = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         if ( pWeapon != nullptr )
             pWeapon->setVisible( _bFirstPerson == SW_TRUE );
         // 1인칭에서는 머리만 숨긴다(눈이 머리 안에 있다). 몸 · 다리는 보이고, 몸 무기 대신 시점 무기가 보인다(`ShooterAvatarComponent::setFirstPerson`).

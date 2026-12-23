@@ -14,17 +14,18 @@
 
 namespace sw
 {
-    EmoteComponent::EmoteComponent()
-        : _listButtonIndex{}
+    EmoteComponent::EmoteComponent( GameObject& owner )
+        : Component{ owner }
+        , _listButtonIndex{}
     {
     }
 
     void EmoteComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = getOwner()->getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pOwner->getComponent<SkeletalAnimatorComponent>() == nullptr )
+        const GameObject&    owner = getOwner();
+        const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr || owner.getComponent<SkeletalAnimatorComponent>() == nullptr )
         {
             SW_LOG_ERROR_ID( "Emote.NoPawnOrAnimator", "Emotes of '%#' need a PawnComponent and a SkeletalAnimatorComponent on the same object", getOwnerName().c_str() );
             return;
@@ -34,9 +35,9 @@ namespace sw
         {
             _listButtonIndex.push_back( pPawn->findButton( emote._button ) );
             if ( _listButtonIndex.back().has_value() == false || emote._state.empty() )
-                SW_LOG_ERROR_ID( "Emote.BadEntry", "Emote '%#' of '%#' names the button '%#' the pawn does not have, or no state", emote._state.c_str(), pOwner->getName().c_str(), emote._button.c_str() );
+                SW_LOG_ERROR_ID( "Emote.BadEntry", "Emote '%#' of '%#' names the button '%#' the pawn does not have, or no state", emote._state.c_str(), owner.getName().c_str(), emote._button.c_str() );
             if ( emote._loopMode == LoopMode::PingPong )
-                SW_LOG_ERROR_ID( "Emote.PingPong", "Emote '%#' of '%#' cannot ping-pong; use Once or Loop", emote._state.c_str(), pOwner->getName().c_str() );
+                SW_LOG_ERROR_ID( "Emote.PingPong", "Emote '%#' of '%#' cannot ping-pong; use Once or Loop", emote._state.c_str(), owner.getName().c_str() );
         }
     }
 

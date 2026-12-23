@@ -66,7 +66,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        FarmPlotViewComponent();
+        explicit FarmPlotViewComponent( GameObject& owner );
         ~FarmPlotViewComponent() override;
 
     protected:
@@ -108,8 +108,8 @@ namespace sw
         uint32 _shownRevision; ///< 맞춘 밭의 판(0 이면 아직 — 열린 디렉터의 판은 1 부터다)
     };
 
-    FarmPlotViewComponent::FarmPlotViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&FarmPlotViewComponent::updateView, &FarmPlotViewComponent::submitInput>() )
+    FarmPlotViewComponent::FarmPlotViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&FarmPlotViewComponent::updateView, &FarmPlotViewComponent::submitInput>() )
         , _tintCache{}
         , _tileViews{}
         , _shownRevision{ 0 }

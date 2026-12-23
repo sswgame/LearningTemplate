@@ -4,8 +4,8 @@
 
 namespace sw
 {
-    JointBaseComponent::JointBaseComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Joint }
+    JointBaseComponent::JointBaseComponent( GameObject& owner )
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Joint }
         , _joint{}
         , _jointBodyA{}
         , _jointBodyB{}

@@ -14,11 +14,15 @@ namespace sw
     struct SpawnInitTestComponent : public Component
     {
         REFLECT_BODY();
-
         static constexpr int32 kSpawnValue = 3;
 
         PROPERTY()
         int32 _value = 7;
+
+        explicit SpawnInitTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onBeginPlay() override
         {

@@ -34,8 +34,9 @@ namespace sw
 
 namespace sw
 {
-    SkirmishGameModeComponent::SkirmishGameModeComponent()
-        : _pCommanderTree{}
+    SkirmishGameModeComponent::SkirmishGameModeComponent( GameObject& owner )
+        : RTSGameModeComponent{ owner }
+        , _pCommanderTree{}
         , _match{}
         , _listStepEvent{}
         , _bAutoPlayChangeReported{ SW_FALSE }

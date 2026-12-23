@@ -46,7 +46,7 @@ namespace sw
          */
         static void resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutListSlot );
 
-        /** @brief 컴포넌트의 지역 id 입니다(적힌 것, 없으면 `resolveLocalIDs` 의 값). 소유자가 없거나 nullptr 이면 0 입니다. */
+        /** @brief 컴포넌트의 지역 id 입니다(적힌 것, 없으면 `resolveLocalIDs` 의 값). nullptr 이면 0 입니다. */
         static uint64 getLocalID( const Component* pComp );
         /**
          * @brief 오브젝트의 id 없는 컴포넌트마다 지금 정해진 id 를 적어 굳힙니다. 형제 구조를 바꾸기 전에 부른다 — 굳히지 않으면 순번이 바뀌어 id 가 따라 바뀐다.
@@ -65,7 +65,7 @@ namespace sw
         /** @brief 값을 베껴 덮어쓴 컴포넌트(@p pComp — 에디터 값 붙여 넣기)의 지역 id 를 덮기 전 값 @p localID 로 되돌립니다. 베낀 글에 원본의 id 가 들어 있다. */
         static void restoreLocalID( Component* pComp, uint64 localID );
 
-        /** @brief 컴포넌트의 키(`#<16진>`)입니다. 소유자가 없거나 nullptr 이면 빈 문자열입니다. */
+        /** @brief 컴포넌트의 키(`#<16진>`)입니다. nullptr 이면 빈 문자열입니다. */
         static string makeKey( const Component* pComp );
         /** @brief 지역 id @p localID 의 키입니다. */
         static string formatKey( uint64 localID );

@@ -91,7 +91,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        MountMovementComponent();
+        explicit MountMovementComponent( GameObject& owner );
         ~MountMovementComponent() override = default;
 
         /** @brief 질주 버튼 인덱스를 찾고 PrePhysics 에서 틱합니다. */

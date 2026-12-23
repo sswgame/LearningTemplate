@@ -43,7 +43,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        PartyArenaViewComponent();
+        explicit PartyArenaViewComponent( GameObject& owner );
         ~PartyArenaViewComponent() override;
 
     protected:
@@ -94,8 +94,8 @@ namespace sw
         unique_ptr<PartyHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
-    PartyArenaViewComponent::PartyArenaViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&PartyArenaViewComponent::updateView, &PartyArenaViewComponent::submitInput>() )
+    PartyArenaViewComponent::PartyArenaViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&PartyArenaViewComponent::updateView, &PartyArenaViewComponent::submitInput>() )
         , _floorViews{}
         , _playerViews{}
         , _itemViews{}
@@ -164,9 +164,6 @@ namespace sw
 
     void PartyArenaViewComponent::updateHUD( const PartyGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         (void)ensureHUDViewModel( _hudViewModel );
         const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
         const MatchState&             match   = director.getArena().getMatch();

@@ -201,7 +201,7 @@ namespace sw
             /** @brief 유닛을 키에서 짝짓는 열쇠(주인 오브젝트 id, 주인의 컴포넌트 목록 안 차례)입니다. 스냅숏 복원은 컴포넌트를 같은 차례로 다시 세운다. */
             static uint64 findComponentIndex( const SkeletalMeshComponent& skeletalMesh )
             {
-                const ComponentList& listComponent = skeletalMesh.getOwner()->getComponents();
+                const ComponentList& listComponent = skeletalMesh.getOwner().getComponents();
                 return VectorUtil::findIndex<uint64>( listComponent, static_cast<const Component*>( &skeletalMesh ) ).value_or( listComponent.size() );
             }
         };
@@ -253,14 +253,14 @@ namespace sw
         vector<SkeletalMeshComponent*> listSkeletalMesh = _skeletalMeshList.getItems();
         VectorUtil::sort( listSkeletalMesh, []( const SkeletalMeshComponent* pLhs, const SkeletalMeshComponent* pRhs )
         {
-            const uint64 lhsID = pLhs->getOwner()->getObjectID();
-            const uint64 rhsID = pRhs->getOwner()->getObjectID();
+            const uint64 lhsID = pLhs->getOwner().getObjectID();
+            const uint64 rhsID = pRhs->getOwner().getObjectID();
             return lhsID != rhsID ? lhsID < rhsID : AnimationSystemInternal::findComponentIndex( *pLhs ) < AnimationSystemInternal::findComponentIndex( *pRhs );
         } );
         state._listUnit.reserve( listSkeletalMesh.size() );
         for ( const SkeletalMeshComponent* pSkeletalMesh : listSkeletalMesh )
         {
-            state._listUnit.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner()->getObjectID(), AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
+            state._listUnit.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner().getObjectID(), AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
         }
         return StateIO::writeBytes( state, outBytes );
     }
@@ -278,7 +278,7 @@ namespace sw
         unordered_map<uint64, vector<SkeletalMeshComponent*>> mapOwnerUnit;
         for ( SkeletalMeshComponent* pSkeletalMesh : _skeletalMeshList.getItems() )
         {
-            mapOwnerUnit[pSkeletalMesh->getOwner()->getObjectID()].push_back( pSkeletalMesh );
+            mapOwnerUnit[pSkeletalMesh->getOwner().getObjectID()].push_back( pSkeletalMesh );
         }
         struct RestoredPhase
         {

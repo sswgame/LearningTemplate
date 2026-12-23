@@ -38,8 +38,9 @@ namespace sw
                                            false, outSample );
     }
 
-    GroundSurfaceComponent::GroundSurfaceComponent()
-        : _lastSample{}
+    GroundSurfaceComponent::GroundSurfaceComponent( GameObject& owner )
+        : Component{ owner }
+        , _lastSample{}
         , _surfaceKinds{}
         , _groundKind{}
         , _bSampledThisFrame{ SW_FALSE }
@@ -64,17 +65,15 @@ namespace sw
 
     void GroundSurfaceComponent::sampleGround()
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        GameObject& owner = getOwner();
         if ( _surfaceKinds == nullptr )
             _surfaceKinds = SurfaceKindTable::findDefault(); // 읽지 못한 까닭은 findDefault 가 남겼다 — 다음 프레임에 다시 받는다
         _lastSample = SurfaceSample{};
         _groundKind = hashed_string{};
-        if ( _surfaceKinds == nullptr || sampleUnder( *pOwner, _probeLength, *_surfaceKinds, _lastSample ) == false )
+        if ( _surfaceKinds == nullptr || sampleUnder( owner, _probeLength, *_surfaceKinds, _lastSample ) == false )
             return;
         _groundKind                               = _lastSample._pKind->_name;
-        CharacterControllerComponent* pController = pOwner->getComponent<CharacterControllerComponent>();
+        CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
             pController->applyMoveScale( _lastSample._pKind->_moveScale );
     }

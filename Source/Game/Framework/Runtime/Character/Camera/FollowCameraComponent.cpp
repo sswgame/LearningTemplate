@@ -31,7 +31,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 플레이어 컨트롤러(DuringPhysics)가 옮긴 자리가 적용된 뒤(물리 뒤 단계)에 읽는다.
 
-        FollowCameraComponent();
+        explicit FollowCameraComponent( GameObject& owner );
         ~FollowCameraComponent() override = default;
 
         void onBeginPlay() override;
@@ -48,7 +48,8 @@ namespace sw
         float32 _minFarPlane{ 120.0f };
     };
 
-    FollowCameraComponent::FollowCameraComponent()
+    FollowCameraComponent::FollowCameraComponent( GameObject& owner )
+        : GameComponent{ owner }
     {
     }
 
@@ -77,7 +78,7 @@ namespace sw
 
     void FollowCameraComponent::applyToCamera( const float3& focus )
     {
-        CameraComponent* pCamera = getOwner()->getComponent<CameraComponent>();
+        CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
         const float32    length  = _offset.getLength();
         if ( pCamera == nullptr || length <= MathUtil::kEpsilon )
             return;

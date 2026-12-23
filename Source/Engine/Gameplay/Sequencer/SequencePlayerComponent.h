@@ -60,7 +60,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
-        SequencePlayerComponent();
+        explicit SequencePlayerComponent( GameObject& owner );
         ~SequencePlayerComponent() override = default;
 
         void onBeginPlay() override;

@@ -37,7 +37,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( InterpToMovementComponent );
 
-        InterpToMovementComponent();
+        explicit InterpToMovementComponent( GameObject& owner );
         ~InterpToMovementComponent() override = default;
 
         /** @brief 자리를 낼 서브틱입니다. */

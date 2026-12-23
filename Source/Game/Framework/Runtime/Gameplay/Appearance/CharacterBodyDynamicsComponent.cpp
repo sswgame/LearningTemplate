@@ -74,8 +74,9 @@ namespace sw
 
 namespace sw
 {
-    CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent()
-        : _listFluid{}
+    CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent( GameObject& owner )
+        : Component{ owner }
+        , _listFluid{}
         , _listManualTrigger{}
         , _listSmear{}
         , _restore{}
@@ -166,7 +167,7 @@ namespace sw
             if ( manual._trigger == trigger && manual._remaining.isActive() )
                 strength = MathUtil::max( strength, manual._strength );
         }
-        const SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
+        const SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
             strength = MathUtil::max( strength, pAnimator->getCurveValue( trigger ) );
         // 세기는 0..1 이다(데이터의 비율은 "방아쇠 1 에서 초당 줄기 수"). 자르지 않으면 개발 명령 `triggerFluid` 의 큰 값 · 무한이 줄기 쌓기를
@@ -178,15 +179,15 @@ namespace sw
     {
         _appliedHash                      = resolvedHash;
         _bJiggleApplied                   = SW_FALSE;
-        GameObject*               pOwner  = getOwner();
-        FacialAnimationComponent* pFacial = pOwner->getComponent<FacialAnimationComponent>();
+        GameObject&               owner   = getOwner();
+        FacialAnimationComponent* pFacial = owner.getComponent<FacialAnimationComponent>();
         if ( pFacial != nullptr )
         {
             pFacial->setWrinkleMap( pProfile != nullptr && pProfile->_listWrinkle.empty() == false ? make_shared<const WrinkleMap>( pProfile->_listWrinkle, pProfile->_wrinkleIntensity ) : nullptr );
         }
         else if ( pProfile != nullptr && pProfile->_listWrinkle.empty() == false )
         {
-            SW_LOG_ERROR_ONCE_ID( "BodyDynamics.WrinkleWithoutFace", "'%#': body profile '%#' maps wrinkles but the object has no FacialAnimationComponent - no wrinkles", pOwner->getName().c_str(),
+            SW_LOG_ERROR_ONCE_ID( "BodyDynamics.WrinkleWithoutFace", "'%#': body profile '%#' maps wrinkles but the object has no FacialAnimationComponent - no wrinkles", owner.getName().c_str(),
                                   pProfile->_id.c_str() );
         }
 
@@ -242,8 +243,8 @@ namespace sw
             return; // 틱이 시간을 쌓지 않은 프레임(정지 · 편집 모드)에는 하지 않는다 — 시스템은 매 프레임 돈다
         const float32 seconds                     = _pendingSeconds;
         _pendingSeconds                           = 0.0f;
-        GameObject*                   pOwner      = getOwner();
-        CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
+        GameObject&                   owner       = getOwner();
+        CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         if ( pAppearance == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.NoAppearance", "'%#' has a CharacterBodyDynamicsComponent without a CharacterAppearanceComponent - the body profile does nothing",
@@ -263,8 +264,8 @@ namespace sw
 
         // 리그 몸 입력: 굽 높이 · 지글 물성 · 동작 배율 · 충격. 리그가 아직 묶이지 않았으면 묶인 뒤 첫 프레임에 건다.
         _footLift                        = pAppearance->getFootLift();
-        PoseModifierComponent* pModifier = pOwner->getComponent<PoseModifierComponent>();
-        _motionScale                     = pProfile != nullptr ? pProfile->computeActionScale( pOwner->getTags() ) : 1.0f;
+        PoseModifierComponent* pModifier = owner.getComponent<PoseModifierComponent>();
+        _motionScale                     = pProfile != nullptr ? pProfile->computeActionScale( owner.getTags() ) : 1.0f;
         if ( pModifier != nullptr && pModifier->isRigReady() )
         {
             RigBodyInput& input = pModifier->getRigInstance().getBodyInput();
@@ -293,7 +294,7 @@ namespace sw
     float32 CharacterBodyDynamicsComponent::measureEyeLuminance( GameObjectManager& manager, const float3& eye ) const
     {
         float32      luminance = 0.0f;
-        const uint64 ownerID   = getOwner()->getObjectID();
+        const uint64 ownerID   = getOwner().getObjectID();
         for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ) )
         {
             const DirectionalLightComponent* pSun = static_cast<const DirectionalLightComponent*>( pLight );
@@ -324,7 +325,7 @@ namespace sw
             float4x4 eyeWorld{};
             if ( appearance.findSocketWorldTransform( _eyeSocket, eyeWorld ) == false )
             {
-                SW_LOG_ERROR_ONCE_ID( "BodyDynamics.EyeSocketMissing", "'%#': eye socket '%#' is not in the appearance - pupil adaptation stops", getOwner()->getName().c_str(), _eyeSocket.c_str() );
+                SW_LOG_ERROR_ONCE_ID( "BodyDynamics.EyeSocketMissing", "'%#': eye socket '%#' is not in the appearance - pupil adaptation stops", getOwner().getName().c_str(), _eyeSocket.c_str() );
                 return;
             }
             _eyeLuminance = measureEyeLuminance( manager, eyeWorld.getTranslation() );
@@ -334,7 +335,7 @@ namespace sw
         const float32       emotion      = pupil._emotionCurve.empty() ? 0.0f : computeTriggerStrength( pupil._emotionCurve );
         const float32       target       = MathUtil::saturate( pupil.computeTargetSize( _eyeLuminance ) + emotion * pupil._emotionScale );
         _pupilSize                       = pupil.advance( _pupilSize, target, seconds );
-        SkeletalMeshComponent* pBody     = getOwner()->getComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pBody     = getOwner().getComponent<SkeletalMeshComponent>();
         MaterialInstance*      pInstance = pBody != nullptr ? CharacterSurfaceBinding::getOrCreateMaterialInstance( *pBody ) : nullptr;
         if ( pInstance != nullptr )
             pInstance->setScalarParameter( pupil._parameter, _pupilSize ); // 눈 셰이딩 기능(머티리얼 작업)이 같은 이름을 읽는다
@@ -374,7 +375,7 @@ namespace sw
             }
             if ( partIndex.has_value() == false )
             {
-                SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidPartUnknown", "'%#': 체액 '%#' 의 부품 '%#' 이 차림의 몸 부품에 없다 - 자국을 찍지 않는다", getOwner()->getName().c_str(), def._name.c_str(), def._part.c_str() );
+                SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidPartUnknown", "'%#': 체액 '%#' 의 부품 '%#' 이 차림의 몸 부품에 없다 - 자국을 찍지 않는다", getOwner().getName().c_str(), def._name.c_str(), def._part.c_str() );
                 stream._listDistance.clear();
                 updateFluidEffect( appearance, def, stream, amount, 0, seconds );
                 continue;
@@ -387,7 +388,7 @@ namespace sw
                 const float2 to = def.samplePath( distance );
                 if ( surface.paintHit( *partIndex, CharacterGeometryConstant::kNoGroup, def._channel, to, def._radius, def._wetValue ) == false )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidChannelUnknown", "'%#': fluid '%#' channel '%#' is not in the surface channels - no tears are drawn", getOwner()->getName().c_str(), def._name.c_str(),
+                    SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidChannelUnknown", "'%#': fluid '%#' channel '%#' is not in the surface channels - no tears are drawn", getOwner().getName().c_str(), def._name.c_str(),
                                           def._channel.c_str() );
                 }
                 if ( def._residueChannel.empty() == false )
@@ -434,14 +435,14 @@ namespace sw
         const bool bWanted = def._bStrand ? amount > 0.0f : stream._dripRemaining.isActive();
         (void)stream._dripRemaining.update( GameSeconds{ seconds } );
 
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner->getMutableManager();
+        GameObject&        owner    = getOwner();
+        GameObjectManager* pManager = owner.getMutableManager();
         VFXComponent*      pEffect  = pManager != nullptr ? pManager->resolveComponent( stream._effect ) : nullptr;
         if ( pEffect == nullptr )
         {
             if ( bWanted == false )
                 return; // 아직 한 번도 켜지 않았다 — 만들지 않는다
-            pEffect = pOwner->addComponent<VFXComponent>();
+            pEffect = owner.addComponent<VFXComponent>();
             if ( pEffect == nullptr )
                 return;
             pEffect->setEffectPath( def._effect.path() );
@@ -452,7 +453,7 @@ namespace sw
         float4x4 socketWorld{};
         if ( appearance.findSocketWorldTransform( def._socket, socketWorld ) == false )
         {
-            SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidSocketMissing", "'%#': fluid '%#' socket '%#' is not in the appearance - no drips or strands", pOwner->getName().c_str(), def._name.c_str(),
+            SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidSocketMissing", "'%#': fluid '%#' socket '%#' is not in the appearance - no drips or strands", owner.getName().c_str(), def._name.c_str(),
                                   def._socket.c_str() );
             return;
         }
@@ -468,13 +469,13 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::removeFluidEffects()
     {
-        GameObject*        pOwner   = getOwner();
+        GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         for ( FluidStream& stream : _listFluid )
         {
             VFXComponent* pEffect = pManager != nullptr ? pManager->resolveComponent( stream._effect ) : nullptr;
             if ( pEffect != nullptr )
-                (void)pOwner->removeComponent( pEffect );
+                (void)owner.removeComponent( pEffect );
             stream._effect = TComponentHandle<VFXComponent>{};
         }
     }
@@ -491,7 +492,7 @@ namespace sw
 
     float32 CharacterBodyDynamicsComponent::computeJiggleDisplacement() const
     {
-        const PoseModifierComponent* pModifier = getOwner()->getComponent<PoseModifierComponent>();
+        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return 0.0f;
         float32            largest  = 0.0f;
@@ -513,7 +514,7 @@ namespace sw
 
     float32 CharacterBodyDynamicsComponent::computeFluidWetness() const
     {
-        const CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
+        const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         const AppearanceDatabase*           pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
         if ( pDatabase == nullptr || pAppearance->hasSurfaceState() == false )
             return 0.0f;

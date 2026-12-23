@@ -83,13 +83,13 @@ namespace sw::editor
         GimmickComponent* pCircuit = GimmickEditSessionInternal::findSelectedCircuit();
         if ( pCircuit == nullptr )
             pCircuit = GimmickEditSessionInternal::findHeldCircuit( _ownerHandle );
-        if ( pCircuit == nullptr || pCircuit->getOwner() == nullptr )
+        if ( pCircuit == nullptr )
         {
             _ownerHandle = GameObjectHandle{};
             return GimmickSync::NoCircuit;
         }
 
-        const GameObjectHandle handle = pCircuit->getOwner()->getHandle();
+        const GameObjectHandle handle = pCircuit->getOwner().getHandle();
         GimmickSync            result = GimmickSync::Unchanged;
         if ( handle != _ownerHandle )
         {
@@ -139,10 +139,10 @@ namespace sw::editor
     bool GimmickEditSession::commit( const GimmickGraphEditModel& model, const utf8* pLabel )
     {
         GimmickComponent* pCircuit = GimmickEditSessionInternal::findHeldCircuit( _ownerHandle );
-        if ( pCircuit == nullptr || pCircuit->getOwner() == nullptr )
+        if ( pCircuit == nullptr )
             return false;
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        const bool        bCommitted = transaction.modify( pCircuit->getOwner(), pLabel, [pCircuit, &model]()
+        const bool        bCommitted = transaction.modify( &pCircuit->getOwner(), pLabel, [pCircuit, &model]()
                {
             GimmickGraphBridge::apply( *pCircuit, model );
             return true;

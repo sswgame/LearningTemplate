@@ -102,7 +102,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
     SW_EXPECT_NEAR( speed, pRestored->getMotor().getForwardSpeed(), 1.0e-3f );
 
     pVehicle->getMotor().setVelocity( float3{} );
-    pVehicle->getOwner()->getPrimarySceneComponent()->teleportTo( float3{ 0.0f, 0.0f, 5.0f }, TeleportType::ResetPhysics );
+    pVehicle->getOwner().getPrimarySceneComponent()->teleportTo( float3{ 0.0f, 0.0f, 5.0f }, TeleportType::ResetPhysics );
     ComponentStateCodec::restoreComponent( *pVehicle, std::move( bytes ) );
     manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pVehicle->getMotor().getForwardSpeed() > 10.0f );

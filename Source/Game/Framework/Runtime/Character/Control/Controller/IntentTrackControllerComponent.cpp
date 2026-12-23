@@ -11,8 +11,9 @@
 
 namespace sw
 {
-    IntentTrackControllerComponent::IntentTrackControllerComponent()
-        : _listIntent{}
+    IntentTrackControllerComponent::IntentTrackControllerComponent( GameObject& owner )
+        : ControllerComponent{ owner }
+        , _listIntent{}
         , _returnController{}
         , _cursor{ 0 }
         , _bReleaseWhenDone{ SW_FALSE }

@@ -25,9 +25,13 @@ namespace sw
     struct PreloadRefTestComponent : public Component
     {
         REFLECT_BODY();
-
         PROPERTY()
         AssetRef<PrefabAsset> _prefab;
+
+        explicit PreloadRefTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
     };
 } // namespace sw
 

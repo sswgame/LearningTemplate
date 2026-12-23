@@ -42,7 +42,7 @@ namespace sw
             {
                 const GameObjectManager* const   pManager    = engine::findActiveObjectManager();
                 const InteractorComponent* const pInteractor = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<InteractorComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
-                const GameObject* const          pOwner      = pInteractor != nullptr ? pInteractor->getOwner() : nullptr;
+                const GameObject* const          pOwner      = pInteractor != nullptr ? &pInteractor->getOwner() : nullptr;
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -53,33 +53,29 @@ namespace sw
                 const ComponentRegistry& registry = pManager->getComponentRegistry();
                 for ( const InteractableComponent* pInteractable : registry.getAll<InteractableComponent>() )
                 {
-                    const GameObject* const pObject = pInteractable->getOwner();
-                    if ( pObject == nullptr )
-                        continue;
-                    const InteractionDef* const              pDef = pInteractable->getDefinition();
+                    const GameObject&                        owner = pInteractable->getOwner();
+                    const InteractionDef* const              pDef  = pInteractable->getDefinition();
                     StringBuilder<constant::buffer::kMax256> value;
                     value.append( pOwner != nullptr ? getEnumName( pInteractable->findBlockReason( *pOwner ) ) : "-" );
                     if ( pInteractable->getCooldownRemaining() > 0.0f )
                         value.appendFormat( " %#s", pInteractable->getCooldownRemaining() );
                     if ( pOwner != nullptr && pDef != nullptr )
                     {
-                        const float32 distance = ( findWorldPosition( *pObject ) - findWorldPosition( *pOwner ) ).getLength();
+                        const float32 distance = ( findWorldPosition( owner ) - findWorldPosition( *pOwner ) ).getLength();
                         value.appendFormat( " dist %#/%#", distance, pDef->_maxDistance );
                     }
                     fixed_string<constant::buffer::kMax256> label;
                     if ( pDef != nullptr )
-                        formatTruncated( label, "use %# (%#)", pObject->getName().c_str(), pDef->_id.c_str() );
+                        formatTruncated( label, "use %# (%#)", owner.getName().c_str(), pDef->_id.c_str() );
                     else
-                        formatTruncated( label, "use %#", pObject->getName().c_str() );
+                        formatTruncated( label, "use %#", owner.getName().c_str() );
                     writer.addLine( label.view(), value.view() );
                 }
                 for ( const ZoneVolumeComponent* pVolume : registry.getAll<ZoneVolumeComponent>() )
                 {
-                    const GameObject* const pObject = pVolume->getOwner();
-                    if ( pObject == nullptr )
-                        continue;
+                    const GameObject&                       ownerObject = pVolume->getOwner();
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "volume %#", pObject->getName().c_str() );
+                    formatTruncated( label, "volume %#", ownerObject.getName().c_str() );
                     writer.addLineFormat( label.view(), "%# inside", static_cast<uint64>( pVolume->getTracker().getOccupants().size() ) );
                 }
             }

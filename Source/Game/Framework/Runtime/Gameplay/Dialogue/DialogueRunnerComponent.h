@@ -96,7 +96,7 @@ namespace sw
 
         static constexpr int32 kMaxChainedNodes = 64; ///< 사람을 기다리지 않고 한 번에 지나가는 노드 수의 상한
 
-        DialogueRunnerComponent();
+        explicit DialogueRunnerComponent( GameObject& owner );
         ~DialogueRunnerComponent() override = default;
 
         void onBeginPlay() override;

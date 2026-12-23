@@ -46,7 +46,7 @@ namespace sw
 
         REFLECT_BODY();
 
-        SocketSetComponent();
+        explicit SocketSetComponent( GameObject& owner );
         ~SocketSetComponent() override = default;
 
         void onBeginPlay() override;

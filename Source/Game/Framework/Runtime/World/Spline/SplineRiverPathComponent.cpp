@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SplineRiverPathComponent();
+        explicit SplineRiverPathComponent( GameObject& owner );
         ~SplineRiverPathComponent() override = default;
 
         void onBeginPlay() override;
@@ -68,8 +68,9 @@ namespace sw
         uint8 _bReportedCurveUnusable : 1; ///< 곡선을 쓸 수 없다는 오류를 남겼다(까닭마다 깃발을 따로 두어 한 까닭이 다른 까닭을 묻지 않는다)
     };
 
-    SplineRiverPathComponent::SplineRiverPathComponent()
-        : _lastRevision{ 0 }
+    SplineRiverPathComponent::SplineRiverPathComponent( GameObject& owner )
+        : Component{ owner }
+        , _lastRevision{ 0 }
         , _lastWaterPosition{}
         , _bHasPushed{ SW_FALSE }
         , _bReportedSourceMissing{ SW_FALSE }
@@ -97,7 +98,7 @@ namespace sw
 
     void SplineRiverPathComponent::onUnregister( GameObjectManager& manager )
     {
-        WaterBodyComponent* pWater = getOwner()->getComponent<WaterBodyComponent>();
+        WaterBodyComponent* pWater = getOwner().getComponent<WaterBodyComponent>();
         if ( pWater != nullptr )
             pWater->clearRiverPathSource();
         Component::onUnregister( manager );
@@ -111,8 +112,8 @@ namespace sw
 
     bool SplineRiverPathComponent::refreshRiverPath( bool bForce )
     {
-        WaterBodyComponent* pWater     = getOwner()->getComponent<WaterBodyComponent>();
-        SplineComponent*    pSpline    = getOwner()->getComponent<SplineComponent>();
+        WaterBodyComponent* pWater     = getOwner().getComponent<WaterBodyComponent>();
+        SplineComponent*    pSpline    = getOwner().getComponent<SplineComponent>();
         const bool          bHasSource = pWater != nullptr && pSpline != nullptr;
         if ( bHasSource == false )
         {

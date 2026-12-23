@@ -34,7 +34,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NetSessionComponent() = default;
+        explicit NetSessionComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         /** @brief 링크를 찾아 있으면 `onNetSessionBegin` 을 부릅니다. 파생은 이 함수를 덮지 않고 훅에서 시작한다. */
         void onBeginPlay() final;

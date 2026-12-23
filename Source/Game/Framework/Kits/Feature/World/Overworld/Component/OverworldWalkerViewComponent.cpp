@@ -36,7 +36,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 디렉터(PrePhysics)가 이 프레임의 걸음을 끝낸 뒤에 읽는다.
         static constexpr int32     kNoPlayingKey{ -1 };                ///< 아직 튼 애니메이션이 없다
 
-        OverworldWalkerViewComponent();
+        explicit OverworldWalkerViewComponent( GameObject& owner );
         ~OverworldWalkerViewComponent() override = default;
 
         void onBeginPlay() override;
@@ -52,8 +52,9 @@ namespace sw
         int32 _playingKey; ///< 마지막으로 튼 애니메이션의 `방향 * 2 + 걷는 중`(같으면 다시 틀지 않는다). `kNoPlayingKey` 면 아직 튼 것이 없다
     };
 
-    OverworldWalkerViewComponent::OverworldWalkerViewComponent()
-        : _playingKey{ kNoPlayingKey }
+    OverworldWalkerViewComponent::OverworldWalkerViewComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _playingKey{ kNoPlayingKey }
     {
     }
 
@@ -66,7 +67,7 @@ namespace sw
     void OverworldWalkerViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*     pOwner = getOwner();
+        GameObject&     owner  = getOwner();
         SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
@@ -76,7 +77,7 @@ namespace sw
         const float3& feet = pGameMode->getHeroPosition();
         pScene->setLocalPosition( float3{ feet._x + _spriteOffset._x, feet._y + _spriteOffset._y, feet._y * _depthPerUnitY } );
 
-        SpriteAnimatorComponent* pAnimator = pOwner->getComponent<SpriteAnimatorComponent>();
+        SpriteAnimatorComponent* pAnimator = owner.getComponent<SpriteAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         // 걷는 중 · 방향이 같으면 프레임마다 이름을 짓고 비교하지 않는다.

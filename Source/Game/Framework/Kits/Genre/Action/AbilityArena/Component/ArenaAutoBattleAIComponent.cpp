@@ -38,7 +38,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ArenaAutoBattleAIComponent();
+        explicit ArenaAutoBattleAIComponent( GameObject& owner );
         ~ArenaAutoBattleAIComponent() override = default;
 
     protected:
@@ -49,7 +49,8 @@ namespace sw
         float32 _crowdRadius{ 2.5f };
     };
 
-    ArenaAutoBattleAIComponent::ArenaAutoBattleAIComponent()
+    ArenaAutoBattleAIComponent::ArenaAutoBattleAIComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
     {
         requireBehaviorTree();
         getBlackboard().declare( ArenaEnemyAIComponent::kSelfPositionKey, kHealthRatioKey, ArenaEnemyAIComponent::kTargetPositionKey, ArenaEnemyAIComponent::kTargetDistanceKey,
@@ -59,11 +60,11 @@ namespace sw
     void ArenaAutoBattleAIComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
         Blackboard&                   blackboard     = getBlackboard();
-        const GameObject*             pOwner         = pawn.getOwner();
-        const AbilitySystemComponent* pAbilitySystem = pawn.getOwner()->getComponent<AbilitySystemComponent>();
+        const GameObject&             owner          = pawn.getOwner();
+        const AbilitySystemComponent* pAbilitySystem = pawn.getOwner().getComponent<AbilitySystemComponent>();
         const ArenaGameModeComponent* pGameMode      = ArenaGameModeComponent::findForUnit( pawn );
         const bool                    bMissingBattleContext =
-            pAbilitySystem == nullptr || pGameMode == nullptr || ArenaEnemyAIComponent::writeTargetSense( blackboard, *pGameMode, pOwner->getHandle() ) == false;
+            pAbilitySystem == nullptr || pGameMode == nullptr || ArenaEnemyAIComponent::writeTargetSense( blackboard, *pGameMode, owner.getHandle() ) == false;
         if ( bMissingBattleContext )
         {
             blackboard.clear();
@@ -79,7 +80,7 @@ namespace sw
             blackboard.clearValue( kHealthRatioKey );
 
         int32                      nearbyEnemyCount = 0;
-        const ArenaUnitView* const pSelfView        = pGameMode->findUnitView( pOwner->getHandle() ); // 스냅샷끼리 견준다(절대 자리 — 블랙보드 자리는 로컬이다)
+        const ArenaUnitView* const pSelfView        = pGameMode->findUnitView( owner.getHandle() ); // 스냅샷끼리 견준다(절대 자리 — 블랙보드 자리는 로컬이다)
         for ( const ArenaUnitView& view : pGameMode->getUnitViews() )
         {
             const bool bNearby = pSelfView != nullptr && view._kind != ArenaUnitKind::Player && view._bAlive == SW_TRUE && float3::getDistance( view._position._value, pSelfView->_position._value ) < _crowdRadius;

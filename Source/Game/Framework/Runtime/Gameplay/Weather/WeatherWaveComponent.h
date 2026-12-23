@@ -29,7 +29,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 부력(물리 스텝)과 물 틱(PostUpdate)이 같은 프레임의 배율을 읽는다
 
-        WeatherWaveComponent();
+        explicit WeatherWaveComponent( GameObject& owner );
         ~WeatherWaveComponent() override = default;
 
         void onTick( TickContext& context ) override;

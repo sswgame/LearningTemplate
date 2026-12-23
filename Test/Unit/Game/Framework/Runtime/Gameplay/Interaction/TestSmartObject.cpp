@@ -201,7 +201,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     vector<ScheduleReservationSaveState> listSaved;
     locator.fillState( listSaved );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSaved.size() );
-    SW_EXPECT_EQUAL( scene.findFileID( pSmart->getOwner()->getObjectID() ), listSaved[0]._object._fileID ); // 런타임 id 가 아니라 파일 id 다
+    SW_EXPECT_EQUAL( scene.findFileID( pSmart->getOwner().getObjectID() ), listSaved[0]._object._fileID ); // 런타임 id 가 아니라 파일 id 다
     SmartObjectScheduleLocator restored{ scene };
     restored.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 1 }, restored.getReservationCount() );
@@ -210,7 +210,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     SW_REQUIRE_TRUE( restored.reserve( Util::makeRequest( "anna", 600, 720, float3{ 4.0f, 0.0f, 0.0f } ), restoredSpot, restoredID ) );
     SW_EXPECT_EQUAL( reservationID, restoredID );
 
-    pSmart->getOwner()->destroy();
+    pSmart->getOwner().destroy();
     SmartObjectScheduleLocator orphaned{ scene };
     orphaned.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 0 }, orphaned.getReservationCount() );
@@ -234,12 +234,12 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     Scene second( "SmartObjectSecondRun" );
     second.setSourcePath( "game/maps/test/reservation.scene.xml" );
     GameObjectManager& manager = *second.getObjectManager();
-    GameObject*        pOther  = manager.createGameObjectWithID( hashed_string( "Other" ), pFirstBench->getOwner()->getObjectID() );
+    GameObject*        pOther  = manager.createGameObjectWithID( hashed_string( "Other" ), pFirstBench->getOwner().getObjectID() );
     pOther->addComponent<SceneComponent>()->setLocalPosition( float3{ 50.0f, 0.0f, 0.0f } );
     pOther->addComponent<SmartObjectComponent>()->setDefinition( Util::makeDefinition( "Bench" ) );
     SmartObjectComponent* pSecondBench = Util::makeObject( manager, "Bench", float3{ 10.0f, 0.0f, 0.0f } );
     second.rebindRestoredFileIDs( {
-        Scene::SavedFileID{ pSecondBench->getOwner()->getObjectID(), listSaved[0]._object._fileID }
+        Scene::SavedFileID{ pSecondBench->getOwner().getObjectID(), listSaved[0]._object._fileID }
     } );
 
     SmartObjectScheduleLocator restored{ second };

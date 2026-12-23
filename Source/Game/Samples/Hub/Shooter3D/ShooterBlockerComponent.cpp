@@ -43,16 +43,14 @@ namespace sw
     void ShooterBlockerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        GameObject& owner = getOwner();
         // 강체는 이 상자의 런타임 사본이다 — 다시 시작(핫 리로드)하면 만든 것을 다시 맞춘다. 붙이지 않은 씬 컴포넌트라 월드 배율이 1 이고, 셰이프 반 크기가 곧 상자다.
-        RigidBodyComponent* pBody = pOwner->getComponent<RigidBodyComponent>();
+        RigidBodyComponent* pBody = owner.getComponent<RigidBodyComponent>();
         if ( pBody == nullptr )
-            pBody = pOwner->addComponent<RigidBodyComponent>();
+            pBody = owner.addComponent<RigidBodyComponent>();
         if ( pBody == nullptr )
         {
-            SW_LOG_ERROR_ID( "ShooterBlockerComponent.BlockerCouldNotAdd", "Blocker '%#' could not add its static body - shots and ragdolls pass through it", pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "ShooterBlockerComponent.BlockerCouldNotAdd", "Blocker '%#' could not add its static body - shots and ragdolls pass through it", owner.getName().c_str() );
             return;
         }
         const ShooterArenaBox box = computeBox();
@@ -63,7 +61,7 @@ namespace sw
         pBody->setLayer( _bodyLayer );
         pBody->setShape( shape );
         // 강체는 씬 자리이고 상자와 같은 축이다(행 0 · 1 · 2 가 상자의 X · 위 · Z) — 판정 상자와 물리 질의 · 래그돌이 같은 벽을 본다.
-        const GameObjectManager* const pManager = pOwner->getManager();
+        const GameObjectManager* const pManager = owner.getManager();
         float4x4                       world    = float4x4::Identity;
         world._11                               = box._axisX._x;
         world._12                               = box._axisX._y;
@@ -77,13 +75,13 @@ namespace sw
 
     ShooterArenaBox ShooterBlockerComponent::computeBox() const
     {
-        const GameObject*     pOwner = getOwner();
+        const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
         ShooterArenaBox       box{};
         box._halfSize = _halfSize;
         if ( pScene == nullptr )
             return box;
-        box._center = pOwner->getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() );
+        box._center = owner.getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() );
         // 요만 딴다 — 행 0 이 오브젝트 +X 의 월드 방향(배율 포함)이다. 위(행 1)가 세로가 아니면 몸 이동의 수평 판정과 어긋나므로 데이터 오류다.
         const float4x4 world = pScene->getWorldMatrix();
         const float3   axisX{ world._11, 0.0f, world._13 };
@@ -92,7 +90,7 @@ namespace sw
         const bool     bAxisTooShort = axisX.getLengthSquared() <= MathUtil::kEpsilon || upLength <= MathUtil::kEpsilon;
         if ( bAxisTooShort || MathUtil::abs( axisUp._y ) < upLength * ( 1.0f - MathUtil::kLooseEpsilon ) )
         {
-            SW_LOG_ERROR_ID( "ShooterBlockerComponent.BlockerTilted", "Blocker '%#' is tilted off the vertical axis - only its yaw turns the box", pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "ShooterBlockerComponent.BlockerTilted", "Blocker '%#' is tilted off the vertical axis - only its yaw turns the box", owner.getName().c_str() );
             if ( axisX.getLengthSquared() <= MathUtil::kEpsilon )
                 return box;
         }

@@ -162,7 +162,7 @@ SW_TEST_CASE( FightingGameModeTest, PlayerLowWinsTheMatchAndReportsTheMoney )
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
 
     vector<MinigameResultValue> listValue;
-    test._pGameMode->getOwner()->findInterface<IMinigameResultSource>()->collectMinigameResult( listValue ); // 판 결과는 디렉터의 포트를 거쳐 모은다
+    test._pGameMode->getOwner().findInterface<IMinigameResultSource>()->collectMinigameResult( listValue ); // 판 결과는 디렉터의 포트를 거쳐 모은다
     SW_REQUIRE_EQUAL( size_t( 1 ), listValue.size() );
     SW_EXPECT_TRUE( listValue[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
     SW_EXPECT_EQUAL( int64{ 30 }, listValue[0]._amount );

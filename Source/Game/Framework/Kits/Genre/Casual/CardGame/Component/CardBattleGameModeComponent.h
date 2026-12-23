@@ -35,7 +35,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        CardBattleGameModeComponent();
+        explicit CardBattleGameModeComponent( GameObject& owner );
         ~CardBattleGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

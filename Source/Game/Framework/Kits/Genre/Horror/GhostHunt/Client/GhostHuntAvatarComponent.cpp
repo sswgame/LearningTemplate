@@ -62,7 +62,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        GhostHuntAvatarComponent();
+        explicit GhostHuntAvatarComponent( GameObject& owner );
         ~GhostHuntAvatarComponent() override;
 
     protected:
@@ -119,8 +119,8 @@ namespace sw
         unique_ptr<GhostHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    GhostHuntAvatarComponent::GhostHuntAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&GhostHuntAvatarComponent::updateAvatar, &GhostHuntAvatarComponent::submitInput>() )
+    GhostHuntAvatarComponent::GhostHuntAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&GhostHuntAvatarComponent::updateAvatar, &GhostHuntAvatarComponent::submitInput>() )
         , _markers{}
         , _hudViewModel{}
     {
@@ -135,9 +135,6 @@ namespace sw
 
     void GhostHuntAvatarComponent::updateAvatar( GameObjectManager& manager, GhostHuntGameModeComponent& director )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         dispatchInput( manager, director );
         drawFrame( std::tie( _markers ), manager, &GhostHuntAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );

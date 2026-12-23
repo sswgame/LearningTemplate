@@ -19,25 +19,23 @@ namespace sw
     {
         Component::onBeginPlay();
         // 소리는 같은 오브젝트의 자극 원천이 AI 청각 색인에 건다 — 없으면 아무 AI 도 듣지 못하므로 조용히 넘기지 않는다.
-        const GameObject* pOwner = getOwner();
-        if ( pOwner != nullptr && pOwner->getComponent<AIStimulusSourceComponent>() == nullptr )
-            SW_LOG_ERROR_ID( "NoiseEmitterComponent.NoStimulusSource", "Noise emitter '%#' has no AIStimulusSourceComponent on its object - AI cannot hear it", pOwner->getName().c_str() );
+        const GameObject& owner = getOwner();
+        if ( owner.getComponent<AIStimulusSourceComponent>() == nullptr )
+            SW_LOG_ERROR_ID( "NoiseEmitterComponent.NoStimulusSource", "Noise emitter '%#' has no AIStimulusSourceComponent on its object - AI cannot hear it", owner.getName().c_str() );
     }
 
     void NoiseEmitterComponent::emit( float32 radius )
     {
-        _noiseRadius       = MathUtil::max( _noiseRadius, radius );
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
+        _noiseRadius      = MathUtil::max( _noiseRadius, radius );
+        GameObject& owner = getOwner();
         ++_emitCount;
         // AI 청각은 받는 쪽이 같은 오브젝트의 자극 원천 하나다 — 원천이 색인에 반경을 걸고 감각들이 색인을 묻는다(언리얼 `UAISense_Hearing::ReportNoiseEvent` 자리).
-        AIStimulusSourceComponent* pStimulus = pOwner->getComponent<AIStimulusSourceComponent>();
+        AIStimulusSourceComponent* pStimulus = owner.getComponent<AIStimulusSourceComponent>();
         if ( pStimulus != nullptr )
             pStimulus->reportNoise( _noiseRadius );
         static const hashed_string s_noiseCue( "Noise" ); // 낼 때마다 intern 표를 찾지 않는다
-        const SceneComponent*      pRoot = pOwner->getPrimarySceneComponent();
-        GimmickUtil::sendCue( *pOwner, s_noiseCue, pRoot != nullptr ? pRoot->getWorldPosition() : float3{}, radius );
+        const SceneComponent*      pRoot = owner.getPrimarySceneComponent();
+        GimmickUtil::sendCue( owner, s_noiseCue, pRoot != nullptr ? pRoot->getWorldPosition() : float3{}, radius );
     }
 
     void NoiseEmitterComponent::onTick( TickContext& context )
@@ -47,7 +45,7 @@ namespace sw
         if ( _noiseRadius > 0.0f )
         {
             _noiseRadius                         = 0.0f;
-            AIStimulusSourceComponent* pStimulus = getOwner()->getComponent<AIStimulusSourceComponent>();
+            AIStimulusSourceComponent* pStimulus = getOwner().getComponent<AIStimulusSourceComponent>();
             if ( pStimulus != nullptr )
                 pStimulus->clearNoise();
         }
@@ -59,7 +57,7 @@ namespace sw
         ++_steps;
         if ( _interval > Duration::zero() && _steps % TickTurn::countIntervals( kTickInterval, _interval, 1 ) == 0 )
             emit( _radius );
-        const GimmickTriggerComponent* pTrigger = getOwner()->getComponent<GimmickTriggerComponent>();
+        const GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
         const int32                    count    = pTrigger != nullptr ? pTrigger->getOccupantCount() : 0;
         if ( _bOnStep && count > _lastOccupantCount )
             emit( _radius );

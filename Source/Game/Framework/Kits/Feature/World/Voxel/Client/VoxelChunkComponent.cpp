@@ -39,8 +39,9 @@ namespace sw
 
 namespace sw
 {
-    VoxelChunkComponent::VoxelChunkComponent()
-        : _scratchMesh{}
+    VoxelChunkComponent::VoxelChunkComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _scratchMesh{}
         , _requestedRevision{}
         , _bRebuildRequested{ SW_FALSE }
         , _bApplyScheduled{ SW_FALSE }
@@ -75,7 +76,7 @@ namespace sw
 
     void VoxelChunkComponent::findMeshes( MeshComponent*& outOpaque, MeshComponent*& outWater ) const
     {
-        outOpaque = getOwner()->getComponent<MeshComponent>();
+        outOpaque = getOwner().getComponent<MeshComponent>();
         outWater  = findWaterMesh();
         if ( outOpaque == outWater )
             outOpaque = nullptr; // 물 메시만 있으면 불투명은 없다
@@ -93,7 +94,7 @@ namespace sw
 
     MeshComponent* VoxelChunkComponent::findWaterMesh() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->findComponentByName<MeshComponent>( _waterMeshName ) : nullptr;
+        const GameObject& owner = getOwner();
+        return owner.findComponentByName<MeshComponent>( _waterMeshName );
     }
 } // namespace sw

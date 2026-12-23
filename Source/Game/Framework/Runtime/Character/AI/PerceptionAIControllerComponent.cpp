@@ -40,7 +40,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        PerceptionAIControllerComponent();
+        explicit PerceptionAIControllerComponent( GameObject& owner );
         ~PerceptionAIControllerComponent() override = default;
 
         /** @brief 바탕의 되돌림에 더해 기억한 대상을 비웁니다. */
@@ -68,8 +68,9 @@ namespace sw
         const StatefulComponentRegistrar<PerceptionAIControllerComponent> s_perceptionAIControllerComponentStateRegistration{ "PerceptionAIControllerComponent" };
     } // namespace
 
-    PerceptionAIControllerComponent::PerceptionAIControllerComponent()
-        : _perception{}
+    PerceptionAIControllerComponent::PerceptionAIControllerComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
+        , _perception{}
     {
         requireBehaviorTree();
         getBlackboard().declare( kSelfPositionKey, kSeenPositionKey, kSeenDistanceKey, kAlertPositionKey );

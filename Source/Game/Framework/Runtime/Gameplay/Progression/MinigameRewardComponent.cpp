@@ -19,8 +19,9 @@
 
 namespace sw
 {
-    MinigameRewardComponent::MinigameRewardComponent()
-        : _finishedSubscription{}
+    MinigameRewardComponent::MinigameRewardComponent( GameObject& owner )
+        : Component{ owner }
+        , _finishedSubscription{}
         , _appliedCount{}
     {
     }
@@ -71,7 +72,7 @@ namespace sw
     bool MinigameRewardComponent::applyEffect( const MinigameResult& result, const MinigameResultValue& value, const MinigameRewardEffect& reward )
     {
         static const hashed_string    s_amountName( kAmountName );
-        AbilitySystemComponent* const pAbility = getOwner()->getComponent<AbilitySystemComponent>();
+        AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         const AbilityCatalog*         pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
         if ( pCatalog == nullptr )
         {

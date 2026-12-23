@@ -33,7 +33,7 @@ namespace sw
         /** @brief 한 틱에 읽는 패킷 수 상한입니다. 앱은 60 Hz 로 보내므로 넉넉하고, 넘치게 쏟아붓는 송신기가 게임 스레드를 붙잡지 못한다. 남은 것은 다음 틱이 읽는다. */
         static constexpr uint32 kMaxPacketsPerTick = 64;
 
-        LiveLinkFaceComponent();
+        explicit LiveLinkFaceComponent( GameObject& owner );
         ~LiveLinkFaceComponent() override;
 
         void onBeginPlay() override;
@@ -76,8 +76,9 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 6;
     };
 
-    LiveLinkFaceComponent::LiveLinkFaceComponent()
-        : _port{ kDefaultPort }
+    LiveLinkFaceComponent::LiveLinkFaceComponent( GameObject& owner )
+        : Component{ owner }
+        , _port{ kDefaultPort }
         , _layout{}
         , _source{}
         , _frame{}
@@ -95,7 +96,7 @@ namespace sw
     void LiveLinkFaceComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        FacialAnimationComponent* pFace = getOwner()->getComponent<FacialAnimationComponent>();
+        FacialAnimationComponent* pFace = getOwner().getComponent<FacialAnimationComponent>();
         if ( pFace == nullptr )
         {
             SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceNeeds", "Live Link Face on '%#' needs a FacialAnimationComponent on the same object", getOwnerName().c_str() );

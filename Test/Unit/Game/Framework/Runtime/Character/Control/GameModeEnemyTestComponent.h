@@ -31,9 +31,13 @@ namespace sw
     struct GameModeBodyCounterTestComponent : public Component
     {
         REFLECT_BODY();
-
         PROPERTY( CustomState )
         uint32 _tickCount{ 0 };
+
+        explicit GameModeBodyCounterTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onTick( TickContext& context ) override
         {
@@ -73,10 +77,14 @@ namespace sw
     struct DerivedOwnerTestComponent : public Component
     {
         REFLECT_BODY();
-
         PROPERTY()
         string           _bodyPrefab{}; ///< 세울 몸 프리팹(씬에 실려 복원한 주인도 같은 것을 세운다)
         GameObjectHandle _body{};
+
+        explicit DerivedOwnerTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         void onBeginPlay() override; // 몸체는 테스트 .cpp(`TestGameModeReplayKey.cpp`) — 이 헤더가 프리팹 캐시를 끌지 않게
     };
@@ -115,8 +123,9 @@ namespace sw
         uint8                  _bEffectPending : 1;
         [[maybe_unused]] uint8 _reserved       : 6;
 
-        GameModeEnemyTestComponent()
-            : _bDecorateBody{ SW_FALSE }
+        explicit GameModeEnemyTestComponent( GameObject& owner )
+            : GameModeComponent{ owner }
+        , _bDecorateBody{ SW_FALSE }
             , _bEffectPending{ SW_FALSE }
             , _reserved{ 0 }
         {

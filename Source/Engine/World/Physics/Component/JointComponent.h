@@ -28,7 +28,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        JointComponent()           = default;
+        explicit JointComponent( GameObject& owner )
+            : JointBaseComponent{ owner }
+        {
+        }
         ~JointComponent() override = default;
 
         /** @brief Hinge 면 지금 각, Slider 면 지금 거리, Distance 면 지금 길이입니다. */

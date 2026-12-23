@@ -12,8 +12,8 @@
 
 namespace sw
 {
-    HUDControllerComponent::HUDControllerComponent()
-        : Component{}
+    HUDControllerComponent::HUDControllerComponent( GameObject& owner )
+        : Component{ owner }
         , _pUISystem{ nullptr }
         , _screen{}
         , _pViewModel{ nullptr }

@@ -101,7 +101,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        WaterBodyComponent();
+        explicit WaterBodyComponent( GameObject& owner );
         ~WaterBodyComponent() override;
 
         /** @brief 수면 원점과 그린 자리를 옮깁니다 — 다시 짓지 않고, 다음 틱 전의 질의(부력)도 옮긴 자리를 본다. */

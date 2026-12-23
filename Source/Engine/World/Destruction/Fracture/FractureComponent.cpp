@@ -22,8 +22,8 @@ namespace sw
 
 namespace sw
 {
-    FractureComponent::FractureComponent()
-        : FractureBaseComponent()
+    FractureComponent::FractureComponent( GameObject& owner )
+        : FractureBaseComponent( owner )
         , _navGeometrySource{ *this }
         , _pSceneNavigation{ nullptr }
         , _fractureReload{}
@@ -63,10 +63,8 @@ namespace sw
     {
         if ( _fracturePath.empty() == false )
             return _fracturePath.path();
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return {};
-        for ( Component* pComp : pOwner->getComponents() )
+        const GameObject& owner = getOwner();
+        for ( Component* pComp : owner.getComponents() )
         {
             const MeshComponent* pMesh = pComp != nullptr ? castTo<MeshComponent>( pComp ) : nullptr;
             if ( pMesh != nullptr && pMesh->getMeshID().empty() == false )
@@ -97,7 +95,7 @@ namespace sw
 {
     const GameObject* FractureNavGeometrySource::getNavGeometryOwner() const
     {
-        return _fracture.getOwner();
+        return &_fracture.getOwner();
     }
 
     bool FractureNavGeometrySource::shouldOverrideOwnerGeometry() const

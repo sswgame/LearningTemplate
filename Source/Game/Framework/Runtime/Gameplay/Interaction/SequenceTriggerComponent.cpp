@@ -19,8 +19,8 @@
 
 namespace sw
 {
-    SequenceTriggerComponent::SequenceTriggerComponent()
-        : TriggerComponent( GameplayAuthority::Server ) // 서버가 틀고 넷 키트(`Game_NetSequence`)가 `_audience` 대로 보낸다
+    SequenceTriggerComponent::SequenceTriggerComponent( GameObject& owner )
+        : TriggerComponent( owner, GameplayAuthority::Server ) // 서버가 틀고 넷 키트(`Game_NetSequence`)가 `_audience` 대로 보낸다
         , _listPlay{}
         , _listPrivateDirector{}
         , _activationCount{ 0 }
@@ -41,14 +41,14 @@ namespace sw
     {
         TriggerComponent::onBeginPlay();
         // 트리거가 트는 디렉터는 스스로 틀지 않아야 한다(언리얼 Level Sequence 의 bAutoPlay 끔 + Trigger Box 와 같은 짝) — 둘 다 켜면 데이터 모순이다.
-        const GameObject*              pOwner    = getOwner();
+        const GameObject&              owner     = getOwner();
         const GameObjectManager*       pManager  = findManager();
         const GameObject*              pSequence = pManager != nullptr ? pManager->resolveGameObject( _sequence ) : nullptr;
         const SequencePlayerComponent* pPlayer   = pSequence != nullptr ? pSequence->getComponent<SequencePlayerComponent>() : nullptr;
         if ( pPlayer != nullptr && pPlayer->isAutoPlay() )
         {
             SW_LOG_ERROR_ID( "SequenceTrigger.DirectorAutoPlays", "Sequence trigger '%#' points at '%#' whose SequencePlayerComponent plays by itself (_bAutoPlay) - it starts before anyone enters and the trigger never fires; turn Auto Play off",
-                             pOwner->getName().c_str(), pSequence->getName().c_str() );
+                             owner.getName().c_str(), pSequence->getName().c_str() );
         }
     }
 
@@ -82,7 +82,7 @@ namespace sw
         if ( pPlayer->isPlaying() == false )
             return false;
         ++_activationCount;
-        _listPlay.push_back( SequenceTriggerPlay{ activator.getHandle(), pPlayer->getOwner()->getHandle(), _activationCount } );
+        _listPlay.push_back( SequenceTriggerPlay{ activator.getHandle(), pPlayer->getOwner().getHandle(), _activationCount } );
         return true;
     }
 
@@ -113,7 +113,7 @@ namespace sw
             }
         }
         StringBuilder<constant::buffer::kMax128> directorName;
-        directorName.appendFormat( "%#_Private%#", source.getOwner()->getName().c_str(), static_cast<uint32>( _listPrivateDirector.size() ) );
+        directorName.appendFormat( "%#_Private%#", source.getOwner().getName().c_str(), static_cast<uint32>( _listPrivateDirector.size() ) );
         GameObject* pDirector = manager.createGameObject( hashed_string( directorName.view() ) );
         if ( pDirector == nullptr )
             return nullptr;

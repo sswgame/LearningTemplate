@@ -49,7 +49,7 @@ namespace sw
             return;
         for ( const InterpToMovementComponent* pFloor : manager.getComponentRegistry().getAll<InterpToMovementComponent>() )
         {
-            const RigidBodyComponent* pBody = pFloor != nullptr ? pFloor->getOwner()->getComponent<RigidBodyComponent>() : nullptr;
+            const RigidBodyComponent* pBody = pFloor != nullptr ? pFloor->getOwner().getComponent<RigidBodyComponent>() : nullptr;
             Floor                     floor;
             floor._pFloor = pFloor;
             floor._body   = pBody != nullptr ? pBody->getBodyHandle() : PhysicsBodyHandle{};

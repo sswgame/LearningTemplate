@@ -38,7 +38,7 @@ namespace sw
         /** @brief 층마다 처음 거는 셀 크기(m)입니다. 소리 반경이 크면 색인이 셀을 키운다. */
         static constexpr float32 kCellSize = 8.0f;
 
-        AIStimulusSourceComponent();
+        explicit AIStimulusSourceComponent( GameObject& owner );
         ~AIStimulusSourceComponent() override = default;
 
         uint8 getTeam() const { return _team; }

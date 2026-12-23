@@ -34,7 +34,7 @@ namespace sw
         /** @brief 굳힌 월드 조절점(상태 칸)을 코덱 상태로도 싣는다. 시작이 지금 변환으로 굳힌 뒤 열기가 읽은 점으로 덮는다(`StateIO::reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
-        SplineComponent();
+        explicit SplineComponent( GameObject& owner );
         ~SplineComponent() override = default;
 
         void onBeginPlay() override;

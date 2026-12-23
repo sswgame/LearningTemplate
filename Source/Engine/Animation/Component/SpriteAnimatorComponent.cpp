@@ -68,8 +68,9 @@ namespace sw
         _bFrameStale = SW_TRUE; // 되감기가 끝나면 지금 프레임으로 다시 맞춘다
     }
 
-    SpriteAnimatorComponent::SpriteAnimatorComponent()
-        : _graph{}
+    SpriteAnimatorComponent::SpriteAnimatorComponent( GameObject& owner )
+        : Component{ owner }
+        , _graph{}
         , _clipSource{ *this }
         , _playable{}
         , _graphPlayer{}
@@ -385,8 +386,8 @@ namespace sw
 
     SpriteComponent* SpriteAnimatorComponent::findSprite() const
     {
-        GameObject* pGameObject = getOwner();
-        return ( pGameObject != nullptr ) ? pGameObject->getComponent<SpriteComponent>() : nullptr;
+        GameObject& owner = getOwner();
+        return owner.getComponent<SpriteComponent>();
     }
 
     const SpriteClipAsset* SpriteAnimatorComponent::findClip() const
@@ -446,15 +447,15 @@ namespace sw
         if ( pClip == nullptr || pClip->hasTransformKeys() == false )
             return;
 
-        const GameObject* pOwner        = getOwner();
-        const bool        bSpriteIsRoot = ( pOwner != nullptr ) && ( pOwner->getPrimarySceneComponent() == pSprite );
+        const GameObject& owner         = getOwner();
+        const bool        bSpriteIsRoot = owner.getPrimarySceneComponent() == pSprite;
         if ( bSpriteIsRoot )
         {
             if ( _bRootWarned == SW_FALSE )
             {
                 _bRootWarned = SW_TRUE;
                 SW_LOG_WARNING_ID( "Animation.SpriteClipKeysOnRootSprite", "'%#': the sprite clip has transform keys but the sprite is the object's root - keys are not applied; attach the sprite under a root",
-                                   pOwner->getName().c_str() );
+                                   owner.getName().c_str() );
             }
             return;
         }

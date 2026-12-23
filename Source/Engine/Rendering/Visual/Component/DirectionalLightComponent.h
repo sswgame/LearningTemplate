@@ -107,7 +107,7 @@ namespace sw
         [[nodiscard]] static DirectionalLightComponent* findShadowCasting( const GameObjectManager* pObjectManager );
 
         /** @brief 기본 주광 값으로 만듭니다. */
-        DirectionalLightComponent();
+        explicit DirectionalLightComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~DirectionalLightComponent() override = default;
 

@@ -31,7 +31,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NPCScheduleComponent()           = default;
+        explicit NPCScheduleComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
         ~NPCScheduleComponent() override = default;
 
         const hashed_string& getNPCID() const { return _npcID.key(); }

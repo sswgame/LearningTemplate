@@ -58,7 +58,7 @@ namespace sw
         /** @brief 몸 상태 칸을 코덱 상태 바이트로 싣습니다(`io.reflected`). 유닛은 씬 섹션에 없어 디렉터가 이 바이트로 다시 세운 몸에 입힌다. */
         static constexpr bool kStateBytesRoot = true;
 
-        ArenaUnitComponent();
+        explicit ArenaUnitComponent( GameObject& owner );
         ~ArenaUnitComponent() override = default;
 
         /** @brief 폰 버튼 이름의 인덱스를 다시 찾게 합니다(폰 스키마는 시작 전에 정해진다). */

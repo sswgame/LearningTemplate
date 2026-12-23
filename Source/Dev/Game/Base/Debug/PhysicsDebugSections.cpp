@@ -111,8 +111,7 @@ namespace sw
             {
                 const PhysicsCharacterState3D& state = controller.getCharacterState();
                 addVectorLine( writer, "request", controller.getRequestedMoveVelocity() );
-                if ( controller.getOwner() != nullptr )
-                    writeNavAgent( writer, *controller.getOwner() );
+                writeNavAgent( writer, controller.getOwner() );
                 addVectorLine( writer, "actual", state._velocity );
                 const float32 slope = MathUtil::toDegree( MathUtil::acos( MathUtil::clamp( state._groundNormal._y, -1.0f, 1.0f ) ) );
                 if ( state._bGrounded )
@@ -166,19 +165,13 @@ namespace sw
                 }
                 if ( const CharacterControllerComponent* pController = GameplayDebugTarget::findTargetOrLowestIDComponent<CharacterControllerComponent>( writer.getSceneIterationKey(), *pManager ) )
                 {
-                    if ( pController->getOwner() != nullptr )
-                        writer.addLineFormat( "target", "%# (3D)", pController->getOwner()->getName().c_str() );
-                    else
-                        writer.addLine( "target", "? (3D)" );
+                    writer.addLineFormat( "target", "%# (3D)", pController->getOwner().getName().c_str() );
                     writeController3D( writer, *pController );
                     return;
                 }
                 if ( const CharacterController2DComponent* pController = GameplayDebugTarget::findTargetOrLowestIDComponent<CharacterController2DComponent>( writer.getSceneIterationKey(), *pManager ) )
                 {
-                    if ( pController->getOwner() != nullptr )
-                        writer.addLineFormat( "target", "%# (2D)", pController->getOwner()->getName().c_str() );
-                    else
-                        writer.addLine( "target", "? (2D)" );
+                    writer.addLineFormat( "target", "%# (2D)", pController->getOwner().getName().c_str() );
                     writeController2D( writer, *pController );
                     return;
                 }

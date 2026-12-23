@@ -38,7 +38,7 @@ namespace sw
         uint8 _bHasLastState : 1;
 
         /** @brief 칸 0 · 3D 로 만듭니다. */
-        AudioListenerComponent();
+        explicit AudioListenerComponent( GameObject& owner );
         /** @brief 기본 소멸자입니다. */
         ~AudioListenerComponent() override = default;
 

@@ -46,8 +46,9 @@ namespace sw
 
 namespace sw
 {
-    FarmVillageGameModeComponent::FarmVillageGameModeComponent()
-        : _pCatalog{}
+    FarmVillageGameModeComponent::FarmVillageGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pCatalog{}
         , _navGrid{}
         , _pathfinder{}
         , _finePathing{ &_navGrid, &_pathfinder, WorldPlane::XZ }
@@ -72,7 +73,7 @@ namespace sw
         if ( _navGrid.initialize( _navWidth, _navHeight, _navCellSize, _navOrigin ) == false )
             return false;
         const vector<string_view> listObstacleName = StringUtil::split( string_view{ _navObstacleNames }, ", ", StringUtil::kSplitDropEmpty );
-        const GameObjectManager*  pManager         = getOwner()->getManager();
+        const GameObjectManager*  pManager         = getOwner().getManager();
         uint32                    blockedCount     = 0;
         vector<const GameObject*> listObstacle;
         for ( const string_view obstacleName : listObstacleName )
@@ -218,7 +219,7 @@ namespace sw
     {
         if ( bRespawnViews == false )
             return;
-        const GameObjectHandle gameMode = getOwner()->getHandle();
+        const GameObjectHandle gameMode = getOwner().getHandle();
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
             // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.

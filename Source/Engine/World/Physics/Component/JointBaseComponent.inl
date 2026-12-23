@@ -49,7 +49,7 @@ namespace sw
     {
         if ( _bConnectToWorld )
             return nullptr;
-        for ( const GameObject* pObject = getOwner() != nullptr ? getOwner()->getParent() : nullptr; pObject != nullptr; pObject = pObject->getParent() )
+        for ( const GameObject* pObject = getOwner().getParent(); pObject != nullptr; pObject = pObject->getParent() )
         {
             const TBody* pBody = pObject->template getComponent<TBody>();
             if ( pBody != nullptr )
@@ -72,7 +72,7 @@ namespace sw
         if ( consumeRebuild() )
             releasePhysics( physics ); // 지은 바디 핸들도 비워서 아래 바디 비교가 거절 표시를 푼다
 
-        const TBody*            pBodyA = getOwner()->template getComponent<TBody>();
+        const TBody*            pBodyA = getOwner().template getComponent<TBody>();
         const TBody*            pBodyB = findConnectedBody<TBody>();
         const PhysicsBodyHandle bodyA  = pBodyA != nullptr ? pBodyA->getBodyHandle() : PhysicsBodyHandle{};
         const PhysicsBodyHandle bodyB  = pBodyB != nullptr ? pBodyB->getBodyHandle() : PhysicsBodyHandle{};

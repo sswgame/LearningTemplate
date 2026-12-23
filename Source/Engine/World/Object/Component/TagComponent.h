@@ -24,7 +24,7 @@ namespace sw
 
     public:
         REFLECT_BODY();
-        TagComponent();
+        explicit TagComponent( GameObject& owner );
         ~TagComponent() override = default;
 
         TagComponent( const TagComponent& )            = delete;

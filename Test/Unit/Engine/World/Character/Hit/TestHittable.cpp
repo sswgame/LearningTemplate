@@ -20,11 +20,15 @@ namespace sw
     struct HittableTestComponent : public Component
     {
         REFLECT_BODY();
-
         string       _order;
         Subscription _hitSubscription;
         PROPERTY( Interface = IHittable )
         HitReceiverPort<HittableTestComponent> _hitReceiverPort{ *this };
+
+        explicit HittableTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
         /** @brief 피해를 받으면 `R` 을 적습니다(포트가 넘긴다). */
         void receiveHit( const HitInfo& /*hit*/ ) { _order.push_back( 'R' ); }

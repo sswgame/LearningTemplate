@@ -93,9 +93,9 @@ namespace sw::editor
     void BoneHierarchyViewModel::collectComponentRows( const SceneComponent& component, uint32 depth, vector<BoneHierarchyRow>& outListRow )
     {
         const utf8*       pCompName = "SceneComponent";
-        const GameObject* pOwner    = component.getOwner();
-        if ( pOwner != nullptr && StringUtil::isNullOrEmpty( pOwner->getName().c_str() ) == false )
-            pCompName = pOwner->getName().c_str();
+        const GameObject& owner     = component.getOwner();
+        if ( StringUtil::isNullOrEmpty( owner.getName().c_str() ) == false )
+            pCompName = owner.getName().c_str();
 
         BoneHierarchyRow row{};
         row._name       = pCompName;

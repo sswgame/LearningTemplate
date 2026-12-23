@@ -23,13 +23,13 @@ namespace sw
         outListWitness.clear();
         for ( const WesternWitnessComponent* pWitness : manager.getComponentRegistry().getAll<WesternWitnessComponent>() )
         {
-            const GameObject*     pOwner     = pWitness->getOwner();
+            const GameObject&     owner      = pWitness->getOwner();
             const SceneComponent* pScene     = pWitness->findOwnerScene();
-            const bool            bCannotSee = pScene == nullptr || pOwner->isActiveInHierarchy() == false || pOwner->getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
+            const bool            bCannotSee = pScene == nullptr || owner.isActiveInHierarchy() == false || owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
             if ( bCannotSee )
                 continue; // 쓰러진 목격자는 보지도 신고하지도 못한다
             WesternWitness witness;
-            witness._id       = pOwner->getObjectID();
+            witness._id       = owner.getObjectID();
             witness._position = pScene->getWorldPosition();
             witness._forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
             witness._bLawman  = pWitness->_bLawman ? SW_TRUE : SW_FALSE;
@@ -48,7 +48,7 @@ namespace sw
         deed._zone     = _zone.key();
         deed._hitCount = _hitCount;
         deed._position = position;
-        deed._targetID = getOwner()->getObjectID(); // 입막음은 이 자리의 주인(목격자 컴포넌트를 함께 둔 사람)을 겨눈다
+        deed._targetID = getOwner().getObjectID(); // 입막음은 이 자리의 주인(목격자 컴포넌트를 함께 둔 사람)을 겨눈다
         return deed;
     }
 
@@ -79,16 +79,16 @@ namespace sw
     void WesternDeedComponent::markUsed()
     {
         ++_useCount;
-        GameObject* pOwner = getOwner();
-        if ( _bHideWhenUsed && pOwner != nullptr )
-            pOwner->setActive( false );
+        GameObject& owner = getOwner();
+        if ( _bHideWhenUsed )
+            owner.setActive( false );
     }
 
     bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw )
     {
         vector<WesternWitness> listWitness;
         WesternWitnessComponent::collect( manager, listWitness );
-        if ( outlaw.commitDeed( makeDeed( getOwner()->getPrimarySceneComponent()->getWorldPosition() ), listWitness ) == false )
+        if ( outlaw.commitDeed( makeDeed( getOwner().getPrimarySceneComponent()->getWorldPosition() ), listWitness ) == false )
             return false;
         markUsed();
         return true;
@@ -114,7 +114,7 @@ namespace sw
     WesternDeedComponent* WesternDeedComponent::markNearest( GameObjectManager& manager, const float3& position, WesternSurvival& inoutSurvival )
     {
         WesternDeedComponent* pPicked = findNearest( manager, position, true, inoutSurvival.getMarks() );
-        const bool            bMarked = pPicked != nullptr && inoutSurvival.markTarget( pPicked->getOwner()->getObjectID() );
+        const bool            bMarked = pPicked != nullptr && inoutSurvival.markTarget( pPicked->getOwner().getObjectID() );
         return bMarked ? pPicked : nullptr;
     }
 
@@ -126,8 +126,8 @@ namespace sw
         {
             for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
             {
-                const GameObject* pOwner = pDeed->getOwner();
-                const bool        bMatch = pOwner != nullptr && pOwner->getObjectID() == targetID && pOwner->getPrimarySceneComponent() != nullptr;
+                const GameObject& owner  = pDeed->getOwner();
+                const bool        bMatch = owner.getObjectID() == targetID && owner.getPrimarySceneComponent() != nullptr;
                 if ( bMatch )
                     listTarget.push_back( pDeed );
             }
@@ -144,14 +144,14 @@ namespace sw
         NearestReachPicker<WesternDeedComponent> picker;
         for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
         {
-            const GameObject*     pOwner = pDeed->getOwner();
-            const SceneComponent* pScene = pOwner != nullptr && pOwner->isActiveInHierarchy() ? pOwner->getPrimarySceneComponent() : nullptr;
+            const GameObject&     owner  = pDeed->getOwner();
+            const SceneComponent* pScene = owner.isActiveInHierarchy() ? owner.getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr || pDeed->canUse() == false )
                 continue;
-            const bool bSkipped = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, pOwner->getObjectID() ) );
+            const bool bSkipped = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
             if ( bSkipped )
                 continue;
-            picker.add( *pDeed, pScene->getWorldPosition(), pOwner->getObjectID(), pDeed->_reach );
+            picker.add( *pDeed, pScene->getWorldPosition(), owner.getObjectID(), pDeed->_reach );
         }
         return picker.pick( position );
     }

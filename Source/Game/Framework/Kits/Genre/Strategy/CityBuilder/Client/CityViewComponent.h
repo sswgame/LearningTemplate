@@ -55,7 +55,7 @@ namespace sw
         /** @brief 모델 표 · 색 인스턴스는 틱 뒤 게임 스레드에서만 바뀝니다 — 건물 · 일꾼 뷰가 병렬 틱에서 읽어도 됩니다. */
         static constexpr bool kTickReadSafe = true;
 
-        CityViewComponent();
+        explicit CityViewComponent( GameObject& owner );
         ~CityViewComponent() override;
 
         /** @brief 틱 그룹은 뷰의 `PostUpdate` 입니다. */

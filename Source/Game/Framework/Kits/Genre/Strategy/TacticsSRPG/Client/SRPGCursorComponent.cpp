@@ -24,8 +24,8 @@ namespace sw
         };
     } // namespace
 
-    SRPGCursorComponent::SRPGCursorComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&SRPGCursorComponent::updateCursor, &SRPGCursorComponent::submitInput>() )
+    SRPGCursorComponent::SRPGCursorComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&SRPGCursorComponent::updateCursor, &SRPGCursorComponent::submitInput>() )
         , _cubeViews{}
         , _unitViews{}
         , _cursor{}

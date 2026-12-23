@@ -90,9 +90,12 @@ SW_TEST_CASE( TagIndexTest, BucketCountsEachTagComponentOfAnOwner )
     SW_REQUIRE_NOT_NULL( pShared );
     SW_REQUIRE_NOT_NULL( pOther );
     const TagContainer tags{ test::declareTestTag( "Count.Shared" ) };
-    const TagComponent first;
-    const TagComponent second;
-    const TagComponent third;
+    GameObject firstOwner;
+    const TagComponent first{ firstOwner };
+    GameObject secondOwner;
+    const TagComponent second{ secondOwner };
+    GameObject thirdOwner;
+    const TagComponent third{ thirdOwner };
     TagIndex           index;
     index.update( first, pShared, tags );
     index.update( second, pShared, tags );

@@ -64,7 +64,7 @@ namespace sw
         /** @brief `_keepDistanceScale` 의 기본값입니다. 하는 쪽 없이 코드로 들어간 숨는 자리(`HidingSpotComponent`)도 이 배율로 걸어 나감을 판정한다. */
         static constexpr float32 kDefaultKeepDistanceScale = 1.25f;
 
-        InteractorComponent();
+        explicit InteractorComponent( GameObject& owner );
         ~InteractorComponent() override = default;
 
         void onBeginPlay() override;

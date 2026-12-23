@@ -146,8 +146,9 @@ namespace sw
 
 namespace sw
 {
-    FarmAutoFarmerAIComponent::FarmAutoFarmerAIComponent()
-        : _gameMode{}
+    FarmAutoFarmerAIComponent::FarmAutoFarmerAIComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
+        , _gameMode{}
     {
         using Internal = FarmAutoFarmerAIComponentInternal;
         requireBehaviorTree();

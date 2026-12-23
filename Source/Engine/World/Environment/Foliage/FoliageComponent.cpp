@@ -290,8 +290,9 @@ namespace sw
 
 namespace sw
 {
-    FoliageComponent::FoliageComponent()
-        : _listCell{}
+    FoliageComponent::FoliageComponent( GameObject& owner )
+        : SceneComponent{ owner }
+        , _listCell{}
         , _listLayerMaterial{}
         , _listLayerCandidate{}
         , _listBuiltLayerShape{}

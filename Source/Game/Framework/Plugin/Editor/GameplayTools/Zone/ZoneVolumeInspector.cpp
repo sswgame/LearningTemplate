@@ -141,7 +141,7 @@ namespace sw::editor
                 InspectorComponentEdit::requestComponentEdit( target, SW_DELEGATE_LAMBDA( InspectorComponentEdit::ComponentEditDelegate, [name]( Component& component, EditorTransaction& transaction )
                 {
                     ZoneVolumeComponent& volume = static_cast<ZoneVolumeComponent&>( component ); // 이 형에 등록한 확장의 대상이다
-                    PropertyGridObjectEdit::applyObjectEdit( transaction, volume.getOwner(), SW_LOCKEY( "EdUndo", "ZoneRevertModule" ), [&volume, &name]()
+                    PropertyGridObjectEdit::applyObjectEdit( transaction, &volume.getOwner(), SW_LOCKEY( "EdUndo", "ZoneRevertModule" ), [&volume, &name]()
                     { (void)ZoneModuleDef::revertOverrideModule( volume.getModuleOverrides(), name ); } );
                 } ) );
             }
@@ -155,7 +155,7 @@ namespace sw::editor
                     const PendingParamEdit& edit   = *pEdit;
                     ZoneVolumeComponent&    volume = static_cast<ZoneVolumeComponent&>( component ); // 이 형에 등록한 확장의 대상이다
                     const utf8*             pUndo  = edit._bRevert ? SW_LOCKEY( "EdUndo", "ZoneRevertParam" ) : SW_LOCKEY( "EdUndo", "ZoneOverrideParam" );
-                    PropertyGridObjectEdit::applyObjectEdit( transaction, volume.getOwner(), pUndo, [&volume, &edit]()
+                    PropertyGridObjectEdit::applyObjectEdit( transaction, &volume.getOwner(), pUndo, [&volume, &edit]()
                     {
                         if ( edit._bRevert )
                             (void)ZoneModuleDef::revertOverrideParam( volume.getModuleOverrides(), edit._module, edit._param );

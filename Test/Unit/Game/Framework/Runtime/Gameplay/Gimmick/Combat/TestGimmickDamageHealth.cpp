@@ -54,7 +54,7 @@ SW_TEST_CASE( GimmickDamageHealthTest, HealthSourceAndTriggerBothReceive )
     SW_REQUIRE_NOT_NULL( pTrigger );
     manager.beginPlay();
 
-    GimmickUtil::applyDamage( *pStats->getOwner(), pCrate, hashed_string( "Hazard" ), 25.0f );
+    GimmickUtil::applyDamage( pStats->getOwner(), pCrate, hashed_string( "Hazard" ), 25.0f );
     SW_EXPECT_NEAR( 75.0f, Internal::getHealth( *pStats ), 1.0e-4f );
 
     GimmickUtil::applyDamage( *pCrate, nullptr, hashed_string( "Hazard" ), 10.0f ); // 체력 원천이 없는 트리거 대상 — 트리거만 받고 조용히 지나간다

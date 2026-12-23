@@ -316,23 +316,21 @@ namespace sw
                     }
                 }
                 // 부지 경계: 같은 씬의 다른 부지와 겹치거나 같은 id 를 쓰면 세이브가 남의 부지에 들어간다.
-                const GameObject* pOwner = plot.getOwner();
-                if ( pOwner == nullptr )
-                    return;
-                if ( pOwner->getPrimarySceneComponent() == nullptr )
+                const GameObject& owner = plot.getOwner();
+                if ( owner.getPrimarySceneComponent() == nullptr )
                 {
                     context.addError( "the plot object needs a scene component - its position is the plot origin" );
                     return;
                 }
-                const GameObjectManager* pManager = pOwner->getManager();
+                const GameObjectManager* pManager = owner.getManager();
                 if ( pManager == nullptr )
                     return;
                 const float32 cellSize = pCatalog->getRoot()._cellSize;
                 const float3  origin   = plot.getPlotOrigin();
                 for ( const HousingPlotComponent* pOther : pManager->getComponentRegistry().getAll<HousingPlotComponent>() )
                 {
-                    const GameObject* pOtherOwner   = pOther->getOwner();
-                    const bool        bOtherHasRoot = pOtherOwner != nullptr && pOtherOwner->getPrimarySceneComponent() != nullptr;
+                    const GameObject& ownerObject   = pOther->getOwner();
+                    const bool        bOtherHasRoot = ownerObject.getPrimarySceneComponent() != nullptr;
                     if ( pOther == &plot || bOtherHasRoot == false )
                         continue; // 루트가 없는 부지는 제 검증이 알린다
                     const HousingPlotDesc& otherSettings = pOther->getSettings();

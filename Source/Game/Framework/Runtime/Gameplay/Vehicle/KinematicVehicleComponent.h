@@ -47,7 +47,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        KinematicVehicleComponent();
+        explicit KinematicVehicleComponent( GameObject& owner );
         ~KinematicVehicleComponent() override;
 
         /** @brief 튜닝을 읽고 모터를 지금 루트의 위치와 요에서 시작하며, 버튼 인덱스와 레일을 찾습니다. PrePhysics 에서 틱합니다. */

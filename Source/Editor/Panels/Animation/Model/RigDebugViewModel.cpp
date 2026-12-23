@@ -43,8 +43,8 @@ namespace sw::editor
             /** @brief 리그 컴포넌트와 같은 오브젝트의 스켈레탈 유닛입니다(없으면 nullptr). */
             static const SkeletalMeshComponent* findUnit( const PoseModifierComponent& modifier )
             {
-                const GameObject* pObject = modifier.getOwner();
-                return pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
+                const GameObject& owner = modifier.getOwner();
+                return owner.getComponent<SkeletalMeshComponent>();
             }
 
             /** @brief 오브젝트 id 와 노드 번호의 노드입니다(되돌리기 때 다시 찾는다, 없으면 nullptr). */

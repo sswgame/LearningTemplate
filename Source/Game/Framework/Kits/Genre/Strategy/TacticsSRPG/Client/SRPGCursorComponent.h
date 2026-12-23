@@ -40,7 +40,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        SRPGCursorComponent();
+        explicit SRPGCursorComponent( GameObject& owner );
         ~SRPGCursorComponent() override;
 
         void onBeginPlay() override;

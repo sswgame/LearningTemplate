@@ -54,8 +54,9 @@ namespace sw
 
 namespace sw
 {
-    OverworldGameModeComponent::OverworldGameModeComponent()
-        : _tileMap{}
+    OverworldGameModeComponent::OverworldGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _tileMap{}
         , _listVillager{}
         , _mapOrigin{ 0.0f, 0.0f, 0.0f }
         , _heroPosition{ 0.0f, 0.0f, 0.0f }
@@ -157,21 +158,21 @@ namespace sw
         bool bAllPlaced = true;
         for ( const DialogueRunnerComponent* pRunner : manager.getComponentRegistry().getAll<DialogueRunnerComponent>() )
         {
-            const GameObject*     pObject = pRunner->getOwner();
-            const SceneComponent* pScene  = pRunner->findOwnerScene();
+            const GameObject&     owner  = pRunner->getOwner();
+            const SceneComponent* pScene = pRunner->findOwnerScene();
             if ( pScene == nullptr )
                 continue;
             const int2 tile          = computeTile( pScene->getWorldPosition() );
             const bool bInsideTheMap = 0 <= tile._x && tile._x < _tileMap.getWidth() && 0 <= tile._y && tile._y < _tileMap.getHeight();
             if ( bInsideTheMap == false )
             {
-                SW_LOG_ERROR_ID( "OverworldGameMode.VillagerStandsOutsideX", "[Overworld] villager '%#' stands outside the %#x%# map (tile %#,%#)", pObject->getName().c_str(), _tileMap.getWidth(), _tileMap.getHeight(),
+                SW_LOG_ERROR_ID( "OverworldGameMode.VillagerStandsOutsideX", "[Overworld] villager '%#' stands outside the %#x%# map (tile %#,%#)", owner.getName().c_str(), _tileMap.getWidth(), _tileMap.getHeight(),
                                  tile._x, tile._y );
                 bAllPlaced = false;
                 continue;
             }
             _tileMap.setWalkable( tile._x, tile._y, false ); // 주민이 선 칸은 걸어 들어갈 수 없다
-            _listVillager.push_back( Villager{ tile, pObject->getHandle() } );
+            _listVillager.push_back( Villager{ tile, owner.getHandle() } );
         }
         return bAllPlaced;
     }

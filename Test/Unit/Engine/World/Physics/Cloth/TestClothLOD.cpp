@@ -32,7 +32,8 @@ namespace
  */
 SW_TEST_CASE( ClothLODTest, NoLODSimulatesEveryGrade )
 {
-    ClothComponent cloth;
+    GameObject clothOwner;
+    ClothComponent cloth{ clothOwner };
     for ( uint8 grade = 0; grade < 8; ++grade )
     {
         SW_EXPECT_TRUE( cloth.isSimulatedAtLOD( grade ) );
@@ -45,7 +46,8 @@ SW_TEST_CASE( ClothLODTest, NoLODSimulatesEveryGrade )
  */
 SW_TEST_CASE( ClothLODTest, GradeLowersIterationsThenSuspends )
 {
-    ClothComponent cloth;
+    GameObject clothOwner;
+    ClothComponent cloth{ clothOwner };
     cloth.setLOD( 2, { 3u, 1u } );
     SW_EXPECT_EQUAL( 5u, cloth.computeLODIterationCount( 0 ) );
     SW_EXPECT_EQUAL( 3u, cloth.computeLODIterationCount( 1 ) );
@@ -66,7 +68,8 @@ SW_TEST_CASE( ClothLODTest, GradeLowersIterationsThenSuspends )
 SW_TEST_CASE( ClothLODTest, RestGridHangsFromThePinPose )
 {
     using Util = ClothLODTestUtil;
-    ClothComponent cloth; // 폭 1 · 높이 1 · 11 × 11
+    GameObject clothOwner;
+    ClothComponent cloth{ clothOwner }; // 폭 1 · 높이 1 · 11 × 11
     vector<float3> listVertex;
     cloth.makeRestVertices( float3{ 1.0f, 2.0f, 3.0f }, quaternion{}, listVertex );
     SW_REQUIRE_EQUAL( size_t( 121 ), listVertex.size() );

@@ -74,14 +74,14 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
         SW_DELEGATE_LAMBDA( sw::Delegate<void( sw::vector<sw::Component*>& )>, [&listComponent]( sw::vector<sw::Component*>& outList )
     { outList.insert( outList.end(), listComponent.begin(), listComponent.end() ); } );
 
-    sw::editor::PropertyEditSpan span = sw::editor::PropertyEditSpan::captureProperty( *pPrimary->getOwner(), pPrimary, *pProp, collect, "Edit Position" );
+    sw::editor::PropertyEditSpan span = sw::editor::PropertyEditSpan::captureProperty( pPrimary->getOwner(), pPrimary, *pProp, collect, "Edit Position" );
     SW_REQUIRE_EQUAL( span._listTarget.size(), size_t{ 3 } );
     SW_REQUIRE_EQUAL( span._listBefore.size(), size_t{ 3 } );
     SW_REQUIRE_EQUAL( span._listPath.size(), size_t{ 3 } );
     for ( size_t index = 0; index < listComponent.size(); ++index )
     {
         const sw::editor::PropertyEditTarget& target = span._listTarget[index];
-        SW_EXPECT_EQUAL( target._objectID, listComponent[index]->getOwner()->getObjectID() );
+        SW_EXPECT_EQUAL( target._objectID, listComponent[index]->getOwner().getObjectID() );
         SW_EXPECT_NOT_EQUAL( target._componentLocalID, uint64{ 0 } );
         SW_EXPECT_TRUE( span._listPath[index] == "_localPosition" );
         SW_EXPECT_FALSE( span._listBefore[index].empty() );

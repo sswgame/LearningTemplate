@@ -44,7 +44,7 @@ namespace sw
                 uint32              applied = 0;
                 for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
                 {
-                    const CameraComponent* pCamera  = pDirector->getOwner()->getComponent<CameraComponent>();
+                    const CameraComponent* pCamera  = pDirector->getOwner().getComponent<CameraComponent>();
                     const bool             bCapture = pCamera != nullptr && pCamera->getRole() == CameraRole::Capture;
                     if ( bCapture || pDirector->getCatalog().find( id ) == nullptr )
                         continue;

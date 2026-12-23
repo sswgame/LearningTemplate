@@ -39,8 +39,9 @@ namespace sw
 
 namespace sw
 {
-    ArenaUnitComponent::ArenaUnitComponent()
-        : _listButtonIndex{}
+    ArenaUnitComponent::ArenaUnitComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _listButtonIndex{}
         , _bButtonsResolved{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -58,7 +59,7 @@ namespace sw
         if ( io.isReading() == false || io.isOk() == false )
             return;
         // 쓰러진 몸은 틱이 회전을 다시 적지 않고, 몸의 트랜스폼은 상태 코덱에 없다. 읽은 쪽으로 모델을 여기서 돌린다
-        MeshComponent* const pMesh = getOwner()->getComponent<MeshComponent>();
+        MeshComponent* const pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr )
             pMesh->setLocalRotation( ArenaUnitComponentInternal::makeFacingRotation( _facing ) );
     }
@@ -85,10 +86,10 @@ namespace sw
     void ArenaUnitComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*             pOwner             = getOwner();
-        MeshComponent*          pMesh              = getOwner()->getComponent<MeshComponent>();
-        AbilitySystemComponent* pAbilitySystem     = getOwner()->getComponent<AbilitySystemComponent>();
-        const PawnComponent*    pPawn              = getOwner()->getComponent<PawnComponent>();
+        GameObject&             owner              = getOwner();
+        MeshComponent*          pMesh              = getOwner().getComponent<MeshComponent>();
+        AbilitySystemComponent* pAbilitySystem     = getOwner().getComponent<AbilitySystemComponent>();
+        const PawnComponent*    pPawn              = getOwner().getComponent<PawnComponent>();
         const bool              bMissingComponents = pMesh == nullptr || pAbilitySystem == nullptr || pPawn == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingComponents )
             return;
@@ -114,13 +115,13 @@ namespace sw
 
         // (3) 이동 — 이동 속도는 어트리뷰트의 current 다(대시 ×3 · 둔화 이펙트가 그대로 반영된다).
         // 경계 · 유닛 스냅샷은 절대 자리다 — 월드 원점이 옮겨져도 아레나가 따라 밀리지 않는다.
-        const WorldOrigin& worldOrigin = pOwner->getManager()->getWorldOrigin();
+        const WorldOrigin& worldOrigin = owner.getManager()->getWorldOrigin();
         float3             position    = worldOrigin.toAbsolute( pMesh->getLocalPosition() );
         const float3       direction   = isDashing( *pAbilitySystem ) ? _facing : move;
         // 이동 속도 어트리뷰트가 없는 유닛은 움직이지 않는다(0 을 지어내지 않고 그 뜻을 여기서 정한다).
         const optional<float32> speed = pAbilitySystem->getAttributeValue( CombatAttributes::moveSpeed() );
         // 속박 · 기절 · 둔화 배율은 공용 이동기와 같은 계약으로 읽는다(`MovementConstraint`).
-        const MovementConstraint constraint = MovementConstraint::read( *pOwner );
+        const MovementConstraint constraint = MovementConstraint::read( owner );
         const bool               bWantsMove = direction.getLengthSquared() > 0.0f && speed.has_value();
         if ( bWantsMove && constraint._bMoveBlocked == SW_FALSE )
             position = position + direction * ( *speed * constraint._speedScale * context.getDeltaTime().count() );
@@ -164,7 +165,7 @@ namespace sw
 
     void ArenaUnitComponent::separateFromEnemies( const ArenaGameModeComponent& gameMode, float3& inoutPosition ) const
     {
-        const GameObjectHandle       self     = getOwner()->getHandle();
+        const GameObjectHandle       self     = getOwner().getHandle();
         const vector<ArenaUnitView>& listView = gameMode.getUnitViews();
         const ArenaUnitView*         pView    = listView.data();
         for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )

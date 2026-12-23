@@ -358,8 +358,9 @@ namespace sw
 
 namespace sw
 {
-    HubCardTableComponent::HubCardTableComponent()
-        : _server{}
+    HubCardTableComponent::HubCardTableComponent( GameObject& owner )
+        : Component{ owner }
+        , _server{}
         , _client{}
         , _policy{}
         , _routerSubscription{}
@@ -393,8 +394,8 @@ namespace sw
         stopRole();
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
         const bool                 bBound  = pBinder != nullptr && _hudViewModel != nullptr;
-        if ( bBound && getOwner() != nullptr )
-            (void)pBinder->bindHUDViewModel( *getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
+        if ( bBound )
+            (void)pBinder->bindHUDViewModel( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         _hudViewModel.reset();
         Component::onEndPlay();
     }
@@ -505,7 +506,7 @@ namespace sw
         const bool bSeated = _role == NetSessionRole::Client && _client.getSeat() >= 0 && _client.isStarted() && _client.getView().empty() == false;
         if ( _hudViewModel == nullptr )
             _hudViewModel = make_unique<HubCardHUDViewModel>();
-        _bHUDShown = pBinder->bindHUDViewModel( *getOwner(), _hudViewModel.get() ) && bSeated ? SW_TRUE : SW_FALSE; // 같은 뷰모델이면 아무 일도 하지 않는다
+        _bHUDShown = pBinder->bindHUDViewModel( getOwner(), _hudViewModel.get() ) && bSeated ? SW_TRUE : SW_FALSE; // 같은 뷰모델이면 아무 일도 하지 않는다
         _hudViewModel->setTable( bSeated, _view, bSeated && getMyTurnValue() != 0 );
     }
 

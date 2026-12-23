@@ -520,7 +520,7 @@ namespace sw::editor
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };
         EditorDefaultObjectSubsystem& defaultObjects = editor::getSubsystem<EditorDefaultObjectSubsystem>();
-        const string_view             prefabPath     = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( _pComponent->getOwner() );
+        const string_view             prefabPath     = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &_pComponent->getOwner() );
         const Component*              pPrefabDefault = defaultObjects.findPrefabDefault( *_pComponent, prefabPath );
         return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.findDefault( type ) };
     }
@@ -1391,8 +1391,8 @@ namespace sw::editor
         for ( const Component* pEdited : listComponent )
         {
             const bool bOtherComponent = pEdited != nullptr && pEdited != _pComponent;
-            if ( bOtherComponent && pEdited->getOwner() != nullptr )
-                outListOther.push_back( PropertyEditTarget::make( *pEdited->getOwner(), pEdited ) );
+            if ( bOtherComponent )
+                outListOther.push_back( PropertyEditTarget::make( pEdited->getOwner(), pEdited ) );
         }
     }
 

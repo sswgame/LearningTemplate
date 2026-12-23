@@ -37,8 +37,9 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WesternWitnessComponent );
 
-        WesternWitnessComponent()
-            : _bLawman{ SW_FALSE }
+        explicit WesternWitnessComponent( GameObject& owner )
+            : Component{ owner }
+            , _bLawman{ SW_FALSE }
         {
         }
         ~WesternWitnessComponent() override = default;
@@ -68,8 +69,9 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WesternDeedComponent );
 
-        WesternDeedComponent()
-            : _bOnce{ SW_FALSE }
+        explicit WesternDeedComponent( GameObject& owner )
+            : Component{ owner }
+            , _bOnce{ SW_FALSE }
             , _bHideWhenUsed{ SW_FALSE }
         {
         }

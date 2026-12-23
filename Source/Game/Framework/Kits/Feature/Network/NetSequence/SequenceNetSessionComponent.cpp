@@ -13,8 +13,9 @@
 
 namespace sw
 {
-    SequenceNetSessionComponent::SequenceNetSessionComponent()
-        : _server{}
+    SequenceNetSessionComponent::SequenceNetSessionComponent( GameObject& owner )
+        : NetSessionComponent{ owner }
+        , _server{}
         , _client{}
     {
     }

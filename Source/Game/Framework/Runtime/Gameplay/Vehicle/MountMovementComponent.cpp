@@ -33,8 +33,9 @@ namespace sw
 
 namespace sw
 {
-    MountMovementComponent::MountMovementComponent()
-        : _sprintIndex{}
+    MountMovementComponent::MountMovementComponent( GameObject& owner )
+        : Component{ owner }
+        , _sprintIndex{}
         , _netPosition{}
         , _bGallopAllowed{ SW_TRUE }
         , _bNetDriven{ SW_FALSE }
@@ -109,8 +110,8 @@ namespace sw
         Component::onTick( context );
         if ( _bNetDriven == SW_TRUE )
             return;
-        GameObject*          pOwner = getOwner();
-        const PawnComponent* pPawn  = getOwner()->getComponent<PawnComponent>();
+        GameObject&          owner = getOwner();
+        const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
         MountMoveState state;
@@ -119,7 +120,7 @@ namespace sw
         state._maxGait        = static_cast<uint8>( _maxGait );
         state._bGallopAllowed = _bGallopAllowed;
         // 디딘 면이 진행 방향으로 오르면 법선이 뒤로 눕는다(오르막 사인 = −법선·진행). 진행 방향은 이번 걸음이 돌린 요라 조향을 먼저 한 번 구한다. 디딘 데가 없으면 경사 없음.
-        CharacterControllerComponent* pController = pOwner->getComponent<CharacterControllerComponent>();
+        CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>();
         float32                       turn        = 0.0f;
         float32                       slopeSin    = 0.0f;
         if ( pController != nullptr && pController->isGrounded() )
@@ -135,7 +136,7 @@ namespace sw
 
         // 자기 요 방향으로 간다. 요가 0 이면 +Z 쪽이고 +X 쪽으로 돈다. 루트 모션이면 애니메이션이 옮긴다.
         const float3    velocity          = OrientationUtil::computeLookDirection( _facingYaw, 0.0f ) * _forwardSpeed;
-        SceneComponent* pRoot             = pOwner->getPrimarySceneComponent();
+        SceneComponent* pRoot             = owner.getPrimarySceneComponent();
         const bool      bMoveRootDirectly = pRoot != nullptr && _bUseRootMotion == false && _forwardSpeed != 0.0f;
         if ( pController != nullptr )
             pController->setMoveVelocity( _bUseRootMotion ? float3{} : velocity );
@@ -183,7 +184,7 @@ namespace sw
 
     void MountMovementComponent::applyAnimatorParameters( float32 turn ) const
     {
-        SkeletalAnimatorComponent* pAnimator = getOwner()->getComponent<SkeletalAnimatorComponent>();
+        SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         if ( _gaitParameter.empty() == false )
@@ -200,7 +201,7 @@ namespace sw
     bool MountMovementComponent::setNetDriven( bool bNetDriven )
     {
         const SceneComponent* pRoot           = findOwnerScene();
-        const bool            bNetUnsupported = bNetDriven && ( pRoot == nullptr || _bUseRootMotion || getOwner()->getComponent<CharacterControllerComponent>() != nullptr );
+        const bool            bNetUnsupported = bNetDriven && ( pRoot == nullptr || _bUseRootMotion || getOwner().getComponent<CharacterControllerComponent>() != nullptr );
         if ( bNetUnsupported )
         {
             SW_LOG_ERROR_ID( "MountMovement.NotPredictable", "Mount '%#' cannot be driven by the network tick - it needs a root and no character controller or root motion",

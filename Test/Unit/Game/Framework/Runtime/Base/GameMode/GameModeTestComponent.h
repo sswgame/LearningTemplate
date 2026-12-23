@@ -49,8 +49,9 @@ namespace sw
         uint8                  _bResetOnRestore : 1; ///< 복원 뒤 다시 세우기가 실린 칸(`_roundCount`)을 덮는다(검사가 잡는 결함 모양)
         [[maybe_unused]] uint8 _reserved        : 5;
 
-        GameModeTestComponent()
-            : _handValue{ 0 }
+        explicit GameModeTestComponent( GameObject& owner )
+            : GameModeComponent{ owner }
+        , _handValue{ 0 }
             , _viewPath{}
             , _pViews{}
             , _pBound{ nullptr }

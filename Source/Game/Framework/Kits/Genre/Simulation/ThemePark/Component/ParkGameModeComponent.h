@@ -59,7 +59,7 @@ namespace sw
             int32 _rideIndex{ constant::invalid_index::kInt32 }; ///< 건설했으면 시뮬레이션의 놀이기구 번호.
         };
 
-        ParkGameModeComponent();
+        explicit ParkGameModeComponent( GameObject& owner );
         ~ParkGameModeComponent() override;
 
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----

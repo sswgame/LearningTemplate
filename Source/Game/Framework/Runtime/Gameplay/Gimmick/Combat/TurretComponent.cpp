@@ -100,8 +100,9 @@ namespace sw
         { return target._objectID == objectID; } );
     }
 
-    TurretComponent::TurretComponent()
-        : _listCandidate{}
+    TurretComponent::TurretComponent( GameObject& owner )
+        : Component{ owner }
+        , _listCandidate{}
         , _listTagged{}
         , _listShotTarget{}
         , _projectiles{}
@@ -215,7 +216,7 @@ namespace sw
 
     void TurretComponent::stepOnce()
     {
-        GameObject*              pOwner   = getOwner();
+        GameObject&              owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         SceneComponent*          pScene   = findOwnerScene();
         if ( pManager == nullptr || pScene == nullptr )
@@ -228,7 +229,7 @@ namespace sw
         InteractionView viewer;
         viewer._position = origin;
         viewer._forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
-        viewer._objectID = pOwner->getObjectID();
+        viewer._objectID = owner.getObjectID();
         // 후보는 태그 색인에서만 모은다(씬을 훑지 않는다). 대상 태그가 비면 색인이 아무것도 돌려주지 않는다.
         vector<InteractionCandidate>& listCandidate = _listCandidate;
         listCandidate.clear();
@@ -248,7 +249,7 @@ namespace sw
         const optional<int32>   pick    = InteractionView::selectBest( viewer, listCandidate, pManager );
         const GameObject* const pTarget = pick.has_value() ? pManager->findGameObjectByID( listCandidate[static_cast<size_t>( *pick )]._objectID ) : nullptr;
         _target                         = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{};
-        stepProjectiles( *pOwner ); // 대상을 놓쳐도 이미 쏜 탄은 날아간다
+        stepProjectiles( owner ); // 대상을 놓쳐도 이미 쏜 탄은 날아간다
         if ( pick.has_value() == false )
         {
             _previousTarget = GameObjectHandle{};
@@ -281,6 +282,6 @@ namespace sw
             return;
         _cooldownSteps = TickTurn::countIntervals( kTickInterval, _fireInterval, 1 );
         if ( pTarget != nullptr )
-            fireAt( *pOwner, *pTarget, origin, direction );
+            fireAt( owner, *pTarget, origin, direction );
     }
 } // namespace sw

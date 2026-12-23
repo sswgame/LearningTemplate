@@ -114,7 +114,7 @@ namespace sw
                         listIntent[0].addTrigger( buttonIndex, intent._controlYaw, intent._controlPitch, ControlViewTick::makePresent() ); // 기록 조종자가 낼 때의 시각으로 바꾼다
                 }
 
-                IntentTrackControllerComponent* pTrack = IntentPlayback::getOrCreateTrackController( *pPawn->getOwner()->getMutableManager(), params._pawn );
+                IntentTrackControllerComponent* pTrack = IntentPlayback::getOrCreateTrackController( *pPawn->getOwner().getMutableManager(), params._pawn );
                 if ( pTrack == nullptr )
                     return false;
                 pTrack->play( *pPawn, listIntent, true );

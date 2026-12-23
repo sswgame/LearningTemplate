@@ -36,7 +36,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        CraftingDemoComponent();
+        explicit CraftingDemoComponent( GameObject& owner );
         ~CraftingDemoComponent() override;
 
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 대기열 명령을 다시 냅니다. 읽지 못하거나 적용이 지면 알리고 건너뛴다. */

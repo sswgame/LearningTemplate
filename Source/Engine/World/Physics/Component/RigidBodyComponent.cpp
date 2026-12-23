@@ -59,8 +59,8 @@ namespace sw
         return true;
     }
 
-    RigidBodyComponent::RigidBodyComponent()
-        : RigidBodyBaseComponent{ RigidBodyComponentInternal::kDefaultDamping }
+    RigidBodyComponent::RigidBodyComponent( GameObject& owner )
+        : RigidBodyBaseComponent{ owner, RigidBodyComponentInternal::kDefaultDamping }
         , _motion{ *this }
         , _socketPhysics{ *this }
         , _pendingField{}
@@ -171,7 +171,7 @@ namespace sw
 
     void RigidBodyComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
     {
-        const bool bStaticBlocker = getBodyType() == PhysicsBodyType::Static && isTrigger() == false && _listShape.empty() == false && getOwner() != nullptr;
+        const bool bStaticBlocker = getBodyType() == PhysicsBodyType::Static && isTrigger() == false && _listShape.empty() == false;
         if ( bStaticBlocker == false )
             return;
         float3     position{};

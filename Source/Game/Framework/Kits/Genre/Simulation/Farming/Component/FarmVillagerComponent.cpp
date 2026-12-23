@@ -12,8 +12,9 @@
 
 namespace sw
 {
-    FarmVillagerComponent::FarmVillagerComponent()
-        : _agent{}
+    FarmVillagerComponent::FarmVillagerComponent( GameObject& owner )
+        : GameComponent{ owner }
+        , _agent{}
         , _listGoal{ float3{} }
         , _listNeighbor{}
         , _bPlaced{ SW_FALSE }
@@ -30,7 +31,7 @@ namespace sw
     void FarmVillagerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const FarmVillageGameModeComponent* pGameMode         = findGameMode<FarmVillageGameModeComponent>();

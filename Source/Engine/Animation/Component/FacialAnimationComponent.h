@@ -56,7 +56,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        FacialAnimationComponent();
+        explicit FacialAnimationComponent( GameObject& owner );
         ~FacialAnimationComponent() override;
 
         void onBeginPlay() override;

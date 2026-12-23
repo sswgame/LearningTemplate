@@ -46,8 +46,8 @@ namespace sw
 
 namespace sw
 {
-    BuoyancyComponent::BuoyancyComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Joint }
+    BuoyancyComponent::BuoyancyComponent( GameObject& owner )
+        : PhysicsComponent{ owner, PhysicsComponentPhase::Joint }
         , _submergedPontoonCount{ 0 }
         , _rigidBody{}
     {
@@ -56,7 +56,7 @@ namespace sw
     void BuoyancyComponent::onRegister( GameObjectManager& manager )
     {
         PhysicsComponent::onRegister( manager );
-        const RigidBodyComponent* pRigid = getOwner()->getComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pRigid = getOwner().getComponent<RigidBodyComponent>();
         _rigidBody                       = pRigid != nullptr ? TComponentHandle<RigidBodyComponent>{ pRigid } : TComponentHandle<RigidBodyComponent>{};
         if ( pRigid == nullptr )
             SW_LOG_ERROR_ID( "Buoyancy.RigidBodyMissing", "Buoyancy on '%#' needs a RigidBodyComponent on the same object - add it before this component", getOwnerName().c_str() );

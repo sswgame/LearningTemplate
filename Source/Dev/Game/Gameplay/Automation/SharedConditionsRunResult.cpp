@@ -19,6 +19,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -88,7 +89,8 @@ namespace sw
                 schedules.advanceTo( 9 * constant::time::kMinutesPerHour );
 
                 // 3) 대화: 둘을 모두 봤으면 보고를 남긴다.
-                DialogueRunnerComponent                  dialogue;
+                GameObject                               dialogueOwner;
+                DialogueRunnerComponent                  dialogue{ dialogueOwner };
                 StringBuilder<constant::buffer::kMax512> dialoguePath;
                 dialoguePath.appendFormat( "%#/report.dialogue.xml", folder );
                 if ( dialogue.loadGraphFile( AssetID{ dialoguePath.view() } ) == false )

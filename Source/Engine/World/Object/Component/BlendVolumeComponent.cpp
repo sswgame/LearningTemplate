@@ -8,7 +8,8 @@
 
 namespace sw
 {
-    BlendVolumeComponent::BlendVolumeComponent()
+    BlendVolumeComponent::BlendVolumeComponent( GameObject& owner )
+        : SceneComponent{ owner }
     {
     }
 

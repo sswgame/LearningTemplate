@@ -169,7 +169,7 @@ namespace sw
         /** @brief `removeActiveEffect` 에 주면 스택 수와 상관없이 이펙트를 통째로 지웁니다(0 이하는 모두 같은 뜻). */
         static constexpr int32 kAllStacks = -1;
 
-        AbilitySystemComponent();
+        explicit AbilitySystemComponent( GameObject& owner );
         ~AbilitySystemComponent() override;
 
         /**

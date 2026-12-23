@@ -99,13 +99,11 @@ namespace sw::editor
                 const bool        bNothingToApply = pComp == nullptr || pComp->getTypeInfo() == nullptr || xml.empty();
                 if ( bNothingToApply )
                     return false;
-                // 주인이 없는 컴포넌트도 값은 쓴다 — 기록만 `recordModify` 가 건너뛴다.
-                GameObject* const pOwner = pComp->getOwner();
-                return transaction.modify( pOwner, actionName, [pComp, pOwner, xml]()
+                GameObject& owner = pComp->getOwner();
+                return transaction.modify( &owner, actionName, [pComp, &owner, xml]()
                 {
                     const hashed_string targetName = pComp->getComponentName();
-                    if ( pOwner != nullptr )
-                        ComponentStableKey::freezeLocalIDs( *pOwner ); // 대상의 지역 id 를 굳혀 둔다 — 베낀 글에는 원본의 id 가 있다
+                    ComponentStableKey::freezeLocalIDs( owner ); // 대상의 지역 id 를 굳혀 둔다 — 베낀 글에는 원본의 id 가 있다
                     const uint64 targetLocalID = pComp->getStoredLocalID();
                     const bool   bSuccess      = XMLSerializer::deserialize( pComp, *pComp->getTypeInfo(), string{ xml } ).isRead();
                     pComp->setComponentName( targetName );

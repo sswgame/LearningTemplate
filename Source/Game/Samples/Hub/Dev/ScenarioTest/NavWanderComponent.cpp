@@ -44,8 +44,9 @@ namespace sw
 
 namespace sw
 {
-    NavWanderComponent::NavWanderComponent()
-        : _random{}
+    NavWanderComponent::NavWanderComponent( GameObject& owner )
+        : Component{ owner }
+        , _random{}
         , _asyncPathTest{}
         , _retargetCount{ 0 }
         , _arrivalCount{ 0 }
@@ -86,7 +87,7 @@ namespace sw
     void NavWanderComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        NavMeshAgentComponent* pAgent = getOwner()->getComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>();
         if ( pAgent == nullptr || _asyncPathTest.hasNavigation() == false )
             return;
         NavPath path;
@@ -103,7 +104,7 @@ namespace sw
     void NavWanderComponent::retarget( NavMeshAgentComponent& agent )
     {
         const float3  from    = agent.getAgentPosition();
-        const float3  home    = getOwner()->getManager()->getWorldOrigin().toLocal( _homeCenter ); // 데이터가 적은 절대 자리다
+        const float3  home    = getOwner().getManager()->getWorldOrigin().toLocal( _homeCenter ); // 데이터가 적은 절대 자리다
         const float32 minX    = home._x - _wander._homeHalfExtent;
         const float32 maxX    = home._x + _wander._homeHalfExtent;
         const float32 minZ    = home._z - _wander._homeHalfExtent;

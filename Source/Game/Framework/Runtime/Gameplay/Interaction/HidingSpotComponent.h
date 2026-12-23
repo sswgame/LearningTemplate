@@ -28,7 +28,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 이번 프레임에 움직인 자리로 본다(상호작용과 같다)
 
-        HidingSpotComponent();
+        explicit HidingSpotComponent( GameObject& owner );
         ~HidingSpotComponent() override = default;
 
         /** @brief 같은 오브젝트의 상호작용 완료를 듣습니다. */

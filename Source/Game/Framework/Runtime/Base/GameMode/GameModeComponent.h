@@ -98,7 +98,7 @@ namespace sw
         /** @brief 걸음(`updateGame`)을 감싸는 프로파일러 구간 이름입니다 — 감시 값 `GameMode.StepMs` · `GameMode.StepPeakMs` 의 재료(디렉터는 시간 칸 · 읽기 함수를 들지 않는다). */
         static constexpr const utf8* kStepScopeName = "GT.GameMode.updateGame";
 
-        GameModeComponent();
+        explicit GameModeComponent( GameObject& owner );
         ~GameModeComponent() override;
 
         /** @brief 판을 시작합니다(`resetAndStartGame`). 보관하던 복원 바이트를 적용하고 첫 플러시를 예약합니다. */

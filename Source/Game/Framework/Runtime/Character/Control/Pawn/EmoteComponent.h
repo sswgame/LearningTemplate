@@ -47,7 +47,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        EmoteComponent();
+        explicit EmoteComponent( GameObject& owner );
         ~EmoteComponent() override = default;
 
         /** @brief 버튼 번호를 찾아 둡니다. 폰 · 애니메이터 · 버튼이 없으면 오류입니다. */

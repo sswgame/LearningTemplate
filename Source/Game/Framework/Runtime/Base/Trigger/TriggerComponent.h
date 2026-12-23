@@ -86,7 +86,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 동작만 있는 볼륨입니다. 월드마다 판정하고 동작이 제 판정 자리를 본다(`GameplayAuthority` 머리말). */
-        TriggerComponent();
+        explicit TriggerComponent( GameObject& owner );
         ~TriggerComponent() override = default;
 
         /** @brief 거리 판정(`_radius` 가 0 보다 클 때만 등록한 서브틱 `kDistanceSubTickID`)과 재발동 대기(`_cooldown` 가 있을 때만, `kCooldownSubTickID`)입니다. 바탕은 주 틱을 재정의하지 않아 틱하지 않는 파생은 틱을 받지 않는다. */
@@ -112,7 +112,7 @@ namespace sw
 
     protected:
         /** @param authority 진입을 어느 월드가 판정하는지. 볼륨 형식의 성질이라 파생이 고르고 배치 데이터로 바꾸지 않는다. */
-        explicit TriggerComponent( GameplayAuthority authority );
+        explicit TriggerComponent( GameObject& owner, GameplayAuthority authority );
 
         /**
          * @brief 파생의 일입니다(진입 동작보다 먼저 한다). 일을 했으면 true 입니다(false 면 한 번도 안 한 것으로 남아 다음에 다시 시도하고 진입 동작도 부르지 않는다). 게임 스레드입니다.

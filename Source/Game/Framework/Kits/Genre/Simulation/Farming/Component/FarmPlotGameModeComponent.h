@@ -45,7 +45,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "MVFM" };
 
-        FarmPlotGameModeComponent();
+        explicit FarmPlotGameModeComponent( GameObject& owner );
         ~FarmPlotGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

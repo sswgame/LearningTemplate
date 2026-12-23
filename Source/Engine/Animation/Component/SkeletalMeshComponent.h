@@ -78,7 +78,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SkeletalMeshComponent();
+        explicit SkeletalMeshComponent( GameObject& owner );
         ~SkeletalMeshComponent() override;
 
         void onBeginPlay() override;

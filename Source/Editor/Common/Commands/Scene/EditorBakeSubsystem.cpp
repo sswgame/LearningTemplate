@@ -248,8 +248,8 @@ namespace sw::editor
             return;
         for ( const TComponent* pComponent : manager.getComponentRegistry().getAll<TComponent>() )
         {
-            if ( pComponent != nullptr && pComponent->getOwner() != nullptr )
-                outListObjectID.push_back( pComponent->getOwner()->getObjectID() );
+            if ( pComponent != nullptr )
+                outListObjectID.push_back( pComponent->getOwner().getObjectID() );
         }
     }
 

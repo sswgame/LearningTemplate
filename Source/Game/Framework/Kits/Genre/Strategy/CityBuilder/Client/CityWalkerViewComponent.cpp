@@ -16,7 +16,8 @@
 
 namespace sw
 {
-    CityWalkerViewComponent::CityWalkerViewComponent()
+    CityWalkerViewComponent::CityWalkerViewComponent( GameObject& owner )
+        : GameComponent{ owner }
     {
     }
 
@@ -29,7 +30,7 @@ namespace sw
     void CityWalkerViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        MeshComponent* pMesh = getOwner()->getComponent<MeshComponent>();
+        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const CityBuilderGameModeComponent* pGameMode = findGameMode<CityBuilderGameModeComponent>();

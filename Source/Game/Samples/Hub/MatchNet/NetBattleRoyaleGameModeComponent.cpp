@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        NetBattleRoyaleGameModeComponent();
+        explicit NetBattleRoyaleGameModeComponent( GameObject& owner );
         ~NetBattleRoyaleGameModeComponent() override;
 
         /** @brief 처리기를 닫고 판을 끝냅니다. */
@@ -51,8 +51,9 @@ namespace sw
 
 namespace sw
 {
-    NetBattleRoyaleGameModeComponent::NetBattleRoyaleGameModeComponent()
-        : _session{}
+    NetBattleRoyaleGameModeComponent::NetBattleRoyaleGameModeComponent( GameObject& owner )
+        : BattleRoyaleGameModeComponent{ owner }
+        , _session{}
     {
     }
 

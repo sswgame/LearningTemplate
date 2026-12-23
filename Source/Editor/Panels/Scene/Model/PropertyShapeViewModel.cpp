@@ -240,8 +240,8 @@ namespace sw::editor
             static optional<PropertyShapeFrame> findFrame( const Component& component )
             {
                 const SceneComponent* pScene = isA<SceneComponent>( &component ) ? static_cast<const SceneComponent*>( &component ) : nullptr;
-                if ( pScene == nullptr && component.getOwner() != nullptr )
-                    pScene = component.getOwner()->getPrimarySceneComponent();
+                if ( pScene == nullptr )
+                    pScene = component.getOwner().getPrimarySceneComponent();
                 if ( pScene == nullptr )
                     return nullopt;
                 const float4x4     world = pScene->getWorldMatrix();
@@ -734,8 +734,7 @@ namespace sw::editor
             return false;
         // 인스펙터의 쓰기 길(`PropertyGridViewModel` 의 씬 편집 적용)과 같다 — 알림을 빠뜨리면 값에 반응하는 상태(렌더 · 물리)가 어긋난다.
         component.onPropertyChanged( handle.getRootProperty() );
-        if ( component.getOwner() != nullptr )
-            (void)ObjectValidation::reportGameObject( *component.getOwner(), false );
+        (void)ObjectValidation::reportGameObject( component.getOwner(), false );
         return true;
     }
 

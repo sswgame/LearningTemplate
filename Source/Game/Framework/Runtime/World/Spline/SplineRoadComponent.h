@@ -176,7 +176,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( SplineRoadComponent );
 
         /** @brief 틱은 미리보기가 있을 때만 켠다(배포 · 쿠킹본은 틱하지 않는다). */
-        SplineRoadComponent();
+        explicit SplineRoadComponent( GameObject& owner );
         ~SplineRoadComponent() override;
 
         void onPostLoad() override;

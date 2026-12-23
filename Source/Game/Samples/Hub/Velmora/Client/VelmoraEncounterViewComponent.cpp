@@ -34,7 +34,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        VelmoraEncounterViewComponent();
+        explicit VelmoraEncounterViewComponent( GameObject& owner );
         ~VelmoraEncounterViewComponent() override;
 
     protected:
@@ -76,8 +76,8 @@ namespace sw
         PrefabViewBatchSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
     };
 
-    VelmoraEncounterViewComponent::VelmoraEncounterViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&VelmoraEncounterViewComponent::updateView, &VelmoraEncounterViewComponent::submitInput>() )
+    VelmoraEncounterViewComponent::VelmoraEncounterViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&VelmoraEncounterViewComponent::updateView, &VelmoraEncounterViewComponent::submitInput>() )
         , _sphereViews{}
     {
     }
@@ -105,7 +105,7 @@ namespace sw
         if ( encounter.isFighting() )
         {
             _roomLook.showSpheres( encounter.getRoom(), _sphereViews, manager, _spherePrefab );
-            const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? getOwner()->getComponent<AdventureGameModeComponent>() : nullptr;
+            const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? getOwner().getComponent<AdventureGameModeComponent>() : nullptr;
             if ( pDirector != nullptr )
             {
                 (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( pDirector->getPlayerPosition(), _invulnerableHeight ), float3{ _invulnerableRadius * 2.0f }, 0.0f,

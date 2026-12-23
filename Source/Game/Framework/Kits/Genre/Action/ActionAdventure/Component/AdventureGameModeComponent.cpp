@@ -23,8 +23,9 @@
 
 namespace sw
 {
-    AdventureGameModeComponent::AdventureGameModeComponent()
-        : _pRegions{}
+    AdventureGameModeComponent::AdventureGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pRegions{}
         , _pCooking{}
         , _pRecipes{}
         , _pAreas{}

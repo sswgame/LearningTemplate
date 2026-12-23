@@ -225,7 +225,7 @@ SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
     (void)addStateHashTestObject( manager, "Player", float3{ 0.0f, 0.0f, 0.0f } );
     SceneComponent* pPart = addStateHashTestObject( manager, "Helmet", float3{ 0.0f, 1.8f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pPart );
-    pPart->getOwner()->setTransient( true );
+    pPart->getOwner().setTransient( true );
     const uint64 before = SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
     pPart->setWorldPosition( float3{ 0.3f, 1.7f, 0.1f } );
     SW_EXPECT_EQUAL( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), before );
@@ -250,7 +250,7 @@ SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
     SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listReused.size() );
 
-    pDoor->getOwner()->setTransient( true ); // 다음 틱에는 오브젝트가 하나 적다
+    pDoor->getOwner().setTransient( true ); // 다음 틱에는 오브젝트가 하나 적다
     SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
     vector<SceneObjectHash> listFresh;
     SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listFresh );

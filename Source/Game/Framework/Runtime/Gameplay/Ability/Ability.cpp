@@ -161,7 +161,7 @@ namespace sw
 
     GameObject* Ability::getAvatar() const
     {
-        return _pAbilitySystem != nullptr ? _pAbilitySystem->getOwner() : nullptr;
+        return _pAbilitySystem != nullptr ? &_pAbilitySystem->getOwner() : nullptr;
     }
 
     AbilityEffectSpec Ability::makeOutgoingSpec( const hashed_string& effectID ) const
@@ -435,9 +435,9 @@ namespace sw
         if ( bApplyTargetEffect )
         {
             // 상대는 이벤트의 "다른 쪽" 이다. 받은 이벤트(`_target` 이 주인 자신인 피격)이면 일으킨 쪽이고, 보낸 이벤트이면 받은 쪽이다.
-            const GameObject*        pOwner        = pAbilitySystem->getOwner();
+            const GameObject&        owner         = pAbilitySystem->getOwner();
             const GameObjectManager* pManager      = pAbilitySystem->findManager();
-            const bool               bTargetIsSelf = pOwner != nullptr && ( pTriggerEvent->_target.isValid() == false || pTriggerEvent->_target == pOwner->getHandle() );
+            const bool               bTargetIsSelf = ( pTriggerEvent->_target.isValid() == false || pTriggerEvent->_target == owner.getHandle() );
             const GameObjectHandle   targetHandle  = bTargetIsSelf ? pTriggerEvent->_instigator : pTriggerEvent->_target;
             // 상대는 남의 오브젝트라 틱 안에서 컴포넌트를 찾지 않고 핸들로 넘긴다 — 찾기 · 적용은 틱 밖이면 바로, 틱 중이면 틱 뒤다.
             // 상대가 이미 사라졌거나(죽은 공격자) 어빌리티 시스템이 없는 것(함정)은 게임 중 흔한 일이다 — 언리얼 GAS 도 조용히 넘긴다.

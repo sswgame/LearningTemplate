@@ -90,7 +90,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup        = TickGroup::PostPhysics;
         static constexpr float32   kDefaultFrameRate = 12.0f;
-        SpriteAnimatorComponent();
+        explicit SpriteAnimatorComponent( GameObject& owner );
         ~SpriteAnimatorComponent() override = default;
 
         void onBeginPlay() override;

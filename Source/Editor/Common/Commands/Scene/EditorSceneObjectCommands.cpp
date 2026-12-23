@@ -273,7 +273,7 @@ namespace sw::editor
     const GameObject* EditorSceneObjectCommands::findEditorCameraObject()
     {
         const CameraComponent* pEditorCamera = EditorCamera::find( editor::getActiveScene() );
-        return pEditorCamera != nullptr ? pEditorCamera->getOwner() : nullptr;
+        return pEditorCamera != nullptr ? &pEditorCamera->getOwner() : nullptr;
     }
 
     void EditorSceneObjectCommands::moveTargetStep( const EditorCommandTarget& target, StepDirection direction )

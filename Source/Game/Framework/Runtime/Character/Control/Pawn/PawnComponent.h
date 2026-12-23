@@ -95,7 +95,7 @@ namespace sw
         /** @brief 자동 빙의가 이 폰을 위해 세운 AI 조종자의 파생 차례 열쇠입니다(`Component::recordDerived`). 폰 하나가 조종자 하나만 세운다. */
         static constexpr DerivedKey kSpawnedControllerKey = DerivedKey::make( 0, 0 );
 
-        PawnComponent();
+        explicit PawnComponent( GameObject& owner );
         ~PawnComponent() override = default;
 
         /** @brief 상태에서 되살린 폰이 세운 조종자의 상태를 실어 왔으면 자동 빙의(AI)를 지금 합니다. 아니면 조종 시스템의 다음 프레임에 한다(`ControlSystem::autoPossess`). */

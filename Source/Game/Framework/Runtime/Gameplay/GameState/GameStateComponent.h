@@ -85,7 +85,7 @@ namespace sw
         /** @brief 플래그 · 시계 · 땅을 코덱 상태 바이트로만 싣습니다(`io.reflected`). 날씨는 손 줄이다. */
         static constexpr bool kStateBytesRoot = true;
 
-        GameStateComponent();
+        explicit GameStateComponent( GameObject& owner );
         ~GameStateComponent() override;
 
         /**

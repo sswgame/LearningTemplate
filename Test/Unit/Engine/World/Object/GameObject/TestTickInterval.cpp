@@ -151,9 +151,9 @@ SW_TEST_CASE( TickIntervalTest, LongFrameCountsIntervalsAndDisabledTimeIsDropped
     SW_EXPECT_EQUAL( size_t{ 3 }, component._listTickFrame.size() );
     SW_EXPECT_NEAR( kIntervalSeconds * 3.0f, component._tickElapsedSeconds, 1.0e-5f );
 
-    component.getOwner()->setActive( false );
+    component.getOwner().setActive( false );
     rig.run( 10, kIntervalSeconds );
-    component.getOwner()->setActive( true );
+    component.getOwner().setActive( true );
     const uint32 tickCountBefore = component._tickCount;
     rig.run( 1, kIntervalSeconds );
     SW_EXPECT_EQUAL( tickCountBefore + 1u, component._tickCount );

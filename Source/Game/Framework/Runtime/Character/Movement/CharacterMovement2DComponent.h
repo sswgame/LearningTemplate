@@ -37,7 +37,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        CharacterMovement2DComponent();
+        explicit CharacterMovement2DComponent( GameObject& owner );
         ~CharacterMovement2DComponent() override = default;
 
         /** @brief 점프 버튼의 인덱스를 미리 찾아 둡니다. */

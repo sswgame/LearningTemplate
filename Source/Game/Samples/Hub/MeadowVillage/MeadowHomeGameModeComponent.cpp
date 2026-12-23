@@ -55,7 +55,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "MVHM" };
 
-        MeadowHomeGameModeComponent();
+        explicit MeadowHomeGameModeComponent( GameObject& owner );
         ~MeadowHomeGameModeComponent() override;
 
         int32 getNextStep() const { return _nextStep; }
@@ -85,8 +85,9 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 6;
     };
 
-    MeadowHomeGameModeComponent::MeadowHomeGameModeComponent()
-        : _stepInterval{ Duration::fromMilliseconds( 250 ) }
+    MeadowHomeGameModeComponent::MeadowHomeGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _stepInterval{ Duration::fromMilliseconds( 250 ) }
         , _stepTimer{}
         , _bClaimSent{ SW_FALSE }
         , _bGaveUp{ SW_FALSE }
@@ -104,7 +105,7 @@ namespace sw
 
     HousingPlotComponent* MeadowHomeGameModeComponent::findPlot() const
     {
-        return getOwner()->getComponent<HousingPlotComponent>();
+        return getOwner().getComponent<HousingPlotComponent>();
     }
 
     bool MeadowHomeGameModeComponent::startGame()

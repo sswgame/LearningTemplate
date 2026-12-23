@@ -59,7 +59,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "HPLT" };
 
-        HousingPlotComponent();
+        explicit HousingPlotComponent( GameObject& owner );
         ~HousingPlotComponent() override;
 
         /** @brief 날 후보를 검증하고 고스트를 그 결과(스냅한 자리 · 초록 / 빨강)로 세웁니다. */

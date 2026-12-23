@@ -51,7 +51,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        MonsterHuntAvatarComponent();
+        explicit MonsterHuntAvatarComponent( GameObject& owner );
         ~MonsterHuntAvatarComponent() override;
 
     protected:
@@ -125,8 +125,8 @@ namespace sw
         vector<const MonsterHuntClueDef*> _listClue; ///< 감각 안의 단서. 프레임마다 비우고 다시 채운다(버퍼만 재사용한다 — 카탈로그의 것이라 프레임을 넘겨 쥐지 않는다)
     };
 
-    MonsterHuntAvatarComponent::MonsterHuntAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&MonsterHuntAvatarComponent::updateAvatar, &MonsterHuntAvatarComponent::submitInput>() )
+    MonsterHuntAvatarComponent::MonsterHuntAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterHuntAvatarComponent::updateAvatar, &MonsterHuntAvatarComponent::submitInput>() )
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
@@ -195,9 +195,6 @@ namespace sw
 
     void MonsterHuntAvatarComponent::updateHUD( const MonsterHuntGameModeComponent& director, bool bClueNearby )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
         (void)ensureHUDViewModel( _hudViewModel );
         _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setReward( director.getReward() );

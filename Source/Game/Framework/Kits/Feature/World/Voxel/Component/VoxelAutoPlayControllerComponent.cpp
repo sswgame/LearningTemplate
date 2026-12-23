@@ -33,8 +33,9 @@ namespace sw
         };
     } // namespace
 
-    VoxelAutoPlayControllerComponent::VoxelAutoPlayControllerComponent()
-        : _timer{ 0.0f }
+    VoxelAutoPlayControllerComponent::VoxelAutoPlayControllerComponent( GameObject& owner )
+        : AIControllerComponent{ owner }
+        , _timer{ 0.0f }
     {
         using Internal = VoxelAutoPlayControllerComponentInternal;
         requireBehaviorTree();
@@ -47,7 +48,7 @@ namespace sw
         using Internal                           = VoxelAutoPlayControllerComponentInternal;
         Blackboard&                   blackboard = getBlackboard();
         const GameObjectManager*      pManager   = pawn.findManager();
-        const VoxelPlayerComponent*   pPlayer    = pawn.getOwner()->getComponent<VoxelPlayerComponent>();
+        const VoxelPlayerComponent*   pPlayer    = pawn.getOwner().getComponent<VoxelPlayerComponent>();
         const VoxelGameModeComponent* pGameMode =
             pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<VoxelGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
         const bool bPlaying = pGameMode != nullptr && pGameMode->isStarted() && context._deltaTime.count() > 0.0f;

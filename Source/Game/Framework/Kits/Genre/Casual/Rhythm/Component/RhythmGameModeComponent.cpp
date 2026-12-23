@@ -19,8 +19,9 @@ namespace sw
         };
     } // namespace
 
-    RhythmGameModeComponent::RhythmGameModeComponent()
-        : _pChart{}
+    RhythmGameModeComponent::RhythmGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pChart{}
         , _session{}
         , _listEvent{}
     {

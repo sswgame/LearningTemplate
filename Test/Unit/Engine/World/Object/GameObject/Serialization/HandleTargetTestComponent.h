@@ -15,9 +15,13 @@ namespace sw
     struct HandleTargetTestComponent : public Component
     {
         REFLECT_BODY();
-
         PROPERTY()
         int32 _value = 7;
+
+        explicit HandleTargetTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
     };
 
     /** @brief 같은 오브젝트의 `HandleTargetTestComponent` 를 타입 핸들로 가리킵니다. */
@@ -25,8 +29,12 @@ namespace sw
     struct HandleHolderTestComponent : public Component
     {
         REFLECT_BODY();
-
         PROPERTY()
         TComponentHandle<HandleTargetTestComponent> _target;
+
+        explicit HandleHolderTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
     };
 } // namespace sw

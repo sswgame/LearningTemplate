@@ -82,7 +82,7 @@ SW_TEST_CASE( ObjectLifetimeTest, IDRecreatedByTeardownCallbackIsNotAnnouncedAsD
     GameObject*                                pSpawner        = manager.createGameObject( hashed_string( "Respawner" ) );
     LifetimeSpawnOnDestroyTestComponent* const pSpawnComponent = pSpawner->addComponent<LifetimeSpawnOnDestroyTestComponent>();
     pSpawnComponent->_pSpawnCount                              = &spawnCount;
-    pSpawnComponent->_bReuseOwnerID                            = true;
+    pSpawnComponent->_bReuseOwnerID                            = SW_TRUE;
     const uint64 objectID                                      = pSpawner->getObjectID();
     registry.registerNestedPart( objectID, objectID, "prefabs/part.prefab.xml", "Respawner" );
     manager.beginPlay();

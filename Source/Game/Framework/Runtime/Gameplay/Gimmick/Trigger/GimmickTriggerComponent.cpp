@@ -32,8 +32,9 @@ namespace sw
 
 namespace sw
 {
-    GimmickTriggerComponent::GimmickTriggerComponent()
-        : _bCountTriggers{ SW_FALSE }
+    GimmickTriggerComponent::GimmickTriggerComponent( GameObject& owner )
+        : Component{ owner }
+        , _bCountTriggers{ SW_FALSE }
         , _pendingDamage{ 0.0f }
         , _seenCompletedCount{ 0 }
         , _signal{ 0.0f }
@@ -162,7 +163,7 @@ namespace sw
 
     GimmickTriggerImpulse GimmickTriggerComponent::peekUses() const
     {
-        const InteractableComponent* pInteractable = getOwner()->getComponent<InteractableComponent>();
+        const InteractableComponent* pInteractable = getOwner().getComponent<InteractableComponent>();
         GimmickTriggerImpulse        read;
         read._completedCount = pInteractable != nullptr ? pInteractable->getCompletedCount() : _seenCompletedCount.load( std::memory_order_relaxed );
         read._amount         = static_cast<float32>( read._completedCount - _seenCompletedCount.load( std::memory_order_relaxed ) );
@@ -185,7 +186,7 @@ namespace sw
     void GimmickTriggerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _indexSource = getOwner()->getHandle();
+        _indexSource = getOwner().getHandle();
         (void)OccupantIndex::acquire( manager );
         _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::overlapBegin() );
         _overlapEndSubscription   = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapEnd>( *this, GameFrameworkOverlapAccess::overlapEnd() );
@@ -209,7 +210,7 @@ namespace sw
     void GimmickTriggerComponent::serializeState( StateIO& io )
     {
         // 피해 · 사용은 틱 뒤에 쌓이고 다음 회로 스텝이 읽는다 — 그 사이에 뜬 상태가 잃지 않게 싣는다. 완료 수는 저장하지 않아 "안 읽은 수" 로 싣는다.
-        const InteractableComponent* pInteractable = getOwner()->getComponent<InteractableComponent>();
+        const InteractableComponent* pInteractable = getOwner().getComponent<InteractableComponent>();
         const uint32                 completed     = pInteractable != nullptr ? pInteractable->getCompletedCount() : _seenCompletedCount.load( std::memory_order_relaxed );
         float32                      damage        = _pendingDamage.load( std::memory_order_relaxed );
         uint32                       unreadUses    = completed - _seenCompletedCount.load( std::memory_order_relaxed );

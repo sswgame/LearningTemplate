@@ -32,7 +32,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        DestructibleComponent();
+        explicit DestructibleComponent( GameObject& owner );
         ~DestructibleComponent() override = default;
 
         void onTick( TickContext& context ) override;
@@ -56,7 +56,8 @@ namespace sw
         int32 _stage{ 0 }; ///< 임계값 목록의 자리다. 음수를 읽으면 `stepOnce` 가 목록 밖을 읽으므로 읽기가 거절한다
     };
 
-    DestructibleComponent::DestructibleComponent()
+    DestructibleComponent::DestructibleComponent( GameObject& owner )
+        : Component{ owner }
     {
     }
 
@@ -68,18 +69,16 @@ namespace sw
 
     void DestructibleComponent::onStateApplied( bool /*bRestored*/ )
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        const FractureBaseComponent* pFracture = pOwner->getComponent<FractureBaseComponent>();
+        GameObject&                  owner     = getOwner();
+        const FractureBaseComponent* pFracture = owner.getComponent<FractureBaseComponent>();
         if ( pFracture == nullptr || pFracture->hasFractureData() == false ) // 파쇄 몸은 조각 상태가 따로 있다
-            GimmickUtil::setBodyActive( *pOwner, isDestroyed() == false, this );
+            GimmickUtil::setBodyActive( owner, isDestroyed() == false, this );
     }
 
     void DestructibleComponent::stepOnce()
     {
-        GameObject*              pOwner   = getOwner();
-        GimmickTriggerComponent* pTrigger = getOwner()->getComponent<GimmickTriggerComponent>();
+        GameObject&              owner    = getOwner();
+        GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
         if ( pTrigger == nullptr )
             return;
         if ( isDestroyed() )
@@ -89,14 +88,14 @@ namespace sw
         }
         _damageTaken += pTrigger->consumeDamage();
         const int32            stageCount = static_cast<int32>( _listStageThreshold.size() );
-        FractureBaseComponent* pFracture  = pOwner->getComponent<FractureBaseComponent>();
+        FractureBaseComponent* pFracture  = owner.getComponent<FractureBaseComponent>();
         const bool             bFracture  = pFracture != nullptr && pFracture->hasFractureData();
         while ( _stage < stageCount && _damageTaken >= _listStageThreshold[static_cast<size_t>( _stage )] )
         {
             ++_stage;
-            const SceneComponent* pScene   = pOwner->getPrimarySceneComponent();
+            const SceneComponent* pScene   = owner.getPrimarySceneComponent();
             const float3          position = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-            GimmickUtil::sendCue( *pOwner, hashed_string( _stage >= stageCount ? "Destroyed" : "Stage" ), position, static_cast<float32>( _stage ) );
+            GimmickUtil::sendCue( owner, hashed_string( _stage >= stageCount ? "Destroyed" : "Stage" ), position, static_cast<float32>( _stage ) );
             if ( bFracture == false )
                 continue;
             // 단계마다 조각을 깎고, 마지막 단계는 통째로 부순다.
@@ -105,7 +104,7 @@ namespace sw
         }
         pTrigger->setSignal( static_cast<float32>( _stage ) );
         if ( isDestroyed() && bFracture == false )
-            GimmickUtil::setBodyActive( *pOwner, false, this );
+            GimmickUtil::setBodyActive( owner, false, this );
     }
 } // namespace sw
 

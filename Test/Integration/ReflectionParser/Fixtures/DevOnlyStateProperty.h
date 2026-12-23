@@ -22,6 +22,10 @@ namespace sw::fixture
     {
     public:
         REFLECT_BODY();
+        explicit DevOnlyStateComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
 
     private:
         PROPERTY( Transient )

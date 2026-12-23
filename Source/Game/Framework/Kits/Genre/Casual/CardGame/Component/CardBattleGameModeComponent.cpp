@@ -17,8 +17,9 @@ namespace sw
         };
     } // namespace
 
-    CardBattleGameModeComponent::CardBattleGameModeComponent()
-        : _pCatalog{}
+    CardBattleGameModeComponent::CardBattleGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _battle{}
     {
     }

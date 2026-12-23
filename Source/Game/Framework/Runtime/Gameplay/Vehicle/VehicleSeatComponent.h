@@ -120,7 +120,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
 
-        VehicleSeatComponent();
+        explicit VehicleSeatComponent( GameObject& owner );
         ~VehicleSeatComponent() override = default;
 
         /** @brief 되살아난 탑승자가 있으면 첫 틱 뒤에 다시 앉힐 것으로 적습니다. */

@@ -89,7 +89,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ArenaGameModeComponent();
+        explicit ArenaGameModeComponent( GameObject& owner );
         ~ArenaGameModeComponent() override;
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----

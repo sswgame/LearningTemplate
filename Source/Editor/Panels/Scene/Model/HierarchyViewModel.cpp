@@ -147,7 +147,7 @@ namespace sw::editor
 
     bool HierarchyViewModel::isBareGameCamera( const GameObject& root, const CameraComponent* pGameCamera )
     {
-        return pGameCamera != nullptr && pGameCamera->getOwner() == &root && root.hasChildren() == false && root.getComponents().size() == 1;
+        return pGameCamera != nullptr && &pGameCamera->getOwner() == &root && root.hasChildren() == false && root.getComponents().size() == 1;
     }
 
     void HierarchyViewModel::gather( string_view filterText, const HierarchyRowVisibleRange& window, HierarchyViewState& outState )

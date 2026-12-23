@@ -34,8 +34,9 @@ namespace sw
         _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
-    PoseRetargetComponent::PoseRetargetComponent()
-        : _pProfile{}
+    PoseRetargetComponent::PoseRetargetComponent( GameObject& owner )
+        : Component{ owner }
+        , _pProfile{}
         , _retargeter{}
         , _targetReference{}
         , _source{}
@@ -60,9 +61,9 @@ namespace sw
         Component::onBeginPlay();
         if ( _bProfileReady == SW_FALSE && _profilePath.empty() == false )
             setProfilePath( _profilePath );
-        const bool bBindToParentSource = _bSourceFromParent == SW_TRUE && getOwner() != nullptr && getOwner()->getParent() != nullptr;
+        const bool bBindToParentSource = _bSourceFromParent == SW_TRUE && getOwner().getParent() != nullptr;
         if ( bBindToParentSource )
-            setSource( getOwner()->getParent()->getComponent<SkeletalMeshComponent>() );
+            setSource( getOwner().getParent()->getComponent<SkeletalMeshComponent>() );
         linkToUnit();
     }
 
@@ -125,7 +126,7 @@ namespace sw
 
     void PoseRetargetComponent::linkToUnit()
     {
-        SkeletalMeshComponent*                   pSkeletalMesh = getOwner()->getComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent*                   pSkeletalMesh = getOwner().getComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseRetargetComponent::isAnimationActive, &PoseRetargetComponent::getPoseAccess, &PoseRetargetComponent::runAnimationPhase>()
                 .withFinish<&PoseRetargetComponent::finishAnimationFrame>()

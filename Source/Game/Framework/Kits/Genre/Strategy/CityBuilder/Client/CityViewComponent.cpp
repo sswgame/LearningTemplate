@@ -42,8 +42,8 @@ namespace sw
 
 namespace sw
 {
-    CityViewComponent::CityViewComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&CityViewComponent::updateView>() )
+    CityViewComponent::CityViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&CityViewComponent::updateView>() )
         , _pBuildingViewCatalog{}
         , _shownBuildingViews{}
         , _buildingModels{}
@@ -258,7 +258,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "CityView.BuildingWithoutMaterial", "[City]: prefab '%#' has a mesh without a material - it keeps the prefab colour", ( bModel ? _modelBuildingPrefab : _blockBuildingPrefab ).c_str() );
         CityBuildingViewComponent* const pView = pBuilding->getComponent<CityBuildingViewComponent>();
         if ( pView != nullptr )
-            pView->assignBuilding( getOwner()->getHandle(), static_cast<int32>( buildingIndex ) );
+            pView->assignBuilding( getOwner().getHandle(), static_cast<int32>( buildingIndex ) );
         return pBuilding->getHandle();
     }
 
@@ -277,7 +277,7 @@ namespace sw
                 prepareWalkerLooks( catalog, pMesh->getMaterial() );
             CityWalkerViewComponent* const pView = pWalker->getComponent<CityWalkerViewComponent>();
             if ( pView != nullptr )
-                pView->assignWalker( getOwner()->getHandle(), static_cast<int32>( _listWalkerObject.size() ) );
+                pView->assignWalker( getOwner().getHandle(), static_cast<int32>( _listWalkerObject.size() ) );
             _listWalkerObject.push_back( pWalker->getHandle() );
         }
     }

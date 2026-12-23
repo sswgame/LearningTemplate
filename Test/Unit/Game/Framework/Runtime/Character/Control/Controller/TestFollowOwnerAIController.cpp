@@ -49,7 +49,7 @@ SW_TEST_CASE( FollowOwnerAIControllerTest, RecallReachesOnlyTheFollowersOfThatOw
     SW_EXPECT_TRUE( Util::isCalled( *pSecond ) );
     SW_EXPECT_FALSE( Util::isCalled( *pOther ) );
 
-    manager.destroyGameObject( pSecond->getOwner() );
+    manager.destroyGameObject( &pSecond->getOwner() );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerA ) == 1 );

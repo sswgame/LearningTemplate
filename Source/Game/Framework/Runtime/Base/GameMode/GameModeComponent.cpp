@@ -72,8 +72,9 @@ namespace sw
 
 namespace sw
 {
-    GameModeComponent::GameModeComponent()
-        : _listSpawned{}
+    GameModeComponent::GameModeComponent( GameObject& owner )
+        : Component{ owner }
+        , _listSpawned{}
         , _listPool{}
         , _listFollowedAsset{}
         , _restore{}

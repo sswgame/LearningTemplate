@@ -60,8 +60,9 @@ namespace sw
         };
     } // namespace
 
-    MinimapComponent::MinimapComponent()
-        : _bRotateWithView{ SW_FALSE }
+    MinimapComponent::MinimapComponent( GameObject& owner )
+        : Component{ owner }
+        , _bRotateWithView{ SW_FALSE }
         , _followTarget{}
         , _possessionSubscription{}
         , _listDotMarker{}
@@ -71,9 +72,9 @@ namespace sw
     void MinimapComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject* pOwner = getOwner();
-        if ( pOwner != nullptr && pOwner->getComponent<HUDControllerComponent>() == nullptr )
-            SW_LOG_ERROR_ID( "Minimap.NoHUD", "Minimap of '%#' needs a HUDControllerComponent on the same object", pOwner->getName().c_str() );
+        const GameObject& owner = getOwner();
+        if ( owner.getComponent<HUDControllerComponent>() == nullptr )
+            SW_LOG_ERROR_ID( "Minimap.NoHUD", "Minimap of '%#' needs a HUDControllerComponent on the same object", owner.getName().c_str() );
         _followTarget                               = GameObjectHandle{};
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
@@ -88,20 +89,18 @@ namespace sw
 
     void MinimapComponent::onPossessionChanged( const PossessionChangedEvent& event )
     {
-        const GameObject* const pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return;
-        const GameObjectHandle current = _followTarget.isValid() ? _followTarget : pOwner->getHandle();
-        if ( event._previousPawn != current && event._pawn != pOwner->getHandle() )
+        const GameObject&      owner   = getOwner();
+        const GameObjectHandle current = _followTarget.isValid() ? _followTarget : owner.getHandle();
+        if ( event._previousPawn != current && event._pawn != owner.getHandle() )
             return;                  // 남의 빙의다
         _followTarget = event._pawn; // 놓기만 했으면 무효 — 이 오브젝트로 돌아온다
     }
 
-    const GameObject* MinimapComponent::findFollowTarget() const
+    const GameObject& MinimapComponent::findFollowTarget() const
     {
         const GameObjectManager* const pManager  = findManager();
         const GameObject* const        pFollowed = pManager != nullptr ? pManager->resolveGameObject( _followTarget ) : nullptr;
-        return pFollowed != nullptr ? pFollowed : getOwner();
+        return pFollowed != nullptr ? *pFollowed : getOwner();
     }
 
     MinimapPlacement MinimapComponent::computePlacement( const float3& center, float32 yaw, float32 range, const float3& target )
@@ -134,14 +133,14 @@ namespace sw
 
     MinimapPlacement MinimapComponent::computeMarkerPlacement( const MinimapMarkerComponent& marker ) const
     {
-        const GameObject* const pFollowed = findFollowTarget();
-        const GameObject* const pObject   = marker.getOwner();
-        return computeTargetPlacement( pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr, computeYaw(), pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr );
+        const GameObject& followed = findFollowTarget();
+        const GameObject& owner    = marker.getOwner();
+        return computeTargetPlacement( followed.getPrimarySceneComponent(), computeYaw(), owner.getPrimarySceneComponent() );
     }
 
     float32 MinimapComponent::computeYaw() const
     {
-        const GameObject*    pFollowed = _bRotateWithView ? findFollowTarget() : nullptr;
+        const GameObject*    pFollowed = _bRotateWithView ? &findFollowTarget() : nullptr;
         const PawnComponent* pPawn     = pFollowed != nullptr ? pFollowed->getComponent<PawnComponent>() : nullptr;
         return pPawn != nullptr ? pPawn->getIntent()._controlYaw : 0.0f;
     }
@@ -150,8 +149,8 @@ namespace sw
     {
         GameObject* const     pCameraObject = manager.resolveGameObject( _captureCamera );
         CameraComponent*      pCamera       = pCameraObject != nullptr ? pCameraObject->getComponent<CameraComponent>() : nullptr;
-        const GameObject*     pFollowed     = findFollowTarget();
-        const SceneComponent* pRoot         = pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr;
+        const GameObject&     followed      = findFollowTarget();
+        const SceneComponent* pRoot         = followed.getPrimarySceneComponent();
         if ( pCamera == nullptr || pRoot == nullptr )
             return; // 카메라가 파괴되었다
         const float3 center = pRoot->getWorldPosition();
@@ -163,7 +162,7 @@ namespace sw
 
     CanvasPanel* MinimapComponent::findPanel() const
     {
-        const HUDControllerComponent* pHUD = getOwner()->getComponent<HUDControllerComponent>();
+        const HUDControllerComponent* pHUD = getOwner().getComponent<HUDControllerComponent>();
         return pHUD != nullptr ? pHUD->findWidget<CanvasPanel>( _panelName ) : nullptr;
     }
 
@@ -182,16 +181,16 @@ namespace sw
         const float2 size      = pPanel->getGeometry()._size;
         uint32       usedCount = 0;
         // 따라가는 대상 · 시선은 표시마다 같다 — 표시마다 대상을 다시 찾고 폰 컴포넌트를 묻지 않는다.
-        const GameObject* const     pFollowed = findFollowTarget();
-        const SceneComponent* const pRoot     = pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr;
-        const float32               yaw       = computeYaw();
+        const GameObject&           followed = findFollowTarget();
+        const SceneComponent* const pRoot    = followed.getPrimarySceneComponent();
+        const float32               yaw      = computeYaw();
         for ( const MinimapMarkerComponent* pMarker : context.getManager().getComponentRegistry().getAll<MinimapMarkerComponent>() )
         {
-            const GameObject* pObject = pMarker->getOwner();
-            const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActiveInHierarchy() && pObject != nullptr && pObject->isActiveInHierarchy();
+            const GameObject& owner   = pMarker->getOwner();
+            const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActiveInHierarchy() && owner.isActiveInHierarchy();
             if ( bUsable == false )
                 continue;
-            const MinimapPlacement placement = computeTargetPlacement( pRoot, yaw, pObject->getPrimarySceneComponent() );
+            const MinimapPlacement placement = computeTargetPlacement( pRoot, yaw, owner.getPrimarySceneComponent() );
             if ( placement._bInRange == SW_FALSE && pMarker->isClampedToEdge() == false )
                 continue;
             const bool bNewDot = usedCount >= pPanel->getChildCount();

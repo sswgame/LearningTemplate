@@ -90,10 +90,10 @@ namespace sw
                 // 게임 모드는 레지스트리에 없다 — 폰(레지스트리에 오른다)의 Shooter 플레이어가 가리키는 게임 모드를 쓴다(그 게임 모드의 플레이어가 기록 대상이다).
                 for ( const PawnComponent* pPawn : pManager->getComponentRegistry().getAll<PawnComponent>() )
                 {
-                    const GameObject* const               pOwner    = pPawn->getOwner();
-                    const ShooterPlayerComponent* const   pPlayer   = pPawn->getOwner()->getComponent<ShooterPlayerComponent>();
+                    const GameObject&                     owner     = pPawn->getOwner();
+                    const ShooterPlayerComponent* const   pPlayer   = pPawn->getOwner().getComponent<ShooterPlayerComponent>();
                     const ShooterGameModeComponent* const pGameMode = pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
-                    if ( pGameMode == nullptr || pGameMode->getPlayer() != pOwner->getHandle() )
+                    if ( pGameMode == nullptr || pGameMode->getPlayer() != owner.getHandle() )
                         continue;
                     appendMotionTrace( *pManager, *pGameMode, deltaTime );
                     return;
@@ -160,8 +160,8 @@ namespace sw
                 const GameObjectHandle player    = gameMode.getPlayer();
                 // 플레이어를 따라가는 디렉터는 하나다 — 둘이면 오류로 카메라 칸이 0 이다(등록 순서로 고르지 않는다).
                 const CameraDirectorComponent* pCameraDirector = manager.getComponentRegistry().findUnique<CameraDirectorComponent>( [&player]( const CameraDirectorComponent& director )
-                { return director.isPendingDestroy() == false && director.getTarget() == player && director.getOwner() != nullptr; } );
-                const CameraComponent*         pCamera         = pCameraDirector != nullptr ? pCameraDirector->getOwner()->getComponent<CameraComponent>() : nullptr;
+                { return director.isPendingDestroy() == false && director.getTarget() == player; } );
+                const CameraComponent*         pCamera         = pCameraDirector != nullptr ? pCameraDirector->getOwner().getComponent<CameraComponent>() : nullptr;
                 if ( pCamera != nullptr )
                 {
                     const float4x4 world = pCamera->getWorldMatrix();

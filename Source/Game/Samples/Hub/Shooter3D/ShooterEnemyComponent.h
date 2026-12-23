@@ -67,7 +67,7 @@ namespace sw
         /** @brief 적은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 자기 코덱 바이트(`serializeState`)에 싣는다 — 상태 코덱이 감독 오브젝트의 바이트에 세운 몸마다 그 바이트를 싣는다. */
         static constexpr bool kStateBytesRoot = true;
 
-        ShooterEnemyComponent();
+        explicit ShooterEnemyComponent( GameObject& owner );
         ~ShooterEnemyComponent() override = default;
 
         void onTick( TickContext& context ) override;

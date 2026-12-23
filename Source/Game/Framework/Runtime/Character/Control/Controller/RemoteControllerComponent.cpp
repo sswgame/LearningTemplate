@@ -12,8 +12,9 @@
 
 namespace sw
 {
-    RemoteControllerComponent::RemoteControllerComponent()
-        : _received{}
+    RemoteControllerComponent::RemoteControllerComponent( GameObject& owner )
+        : ControllerComponent{ owner }
+        , _received{}
         , _lastIntent{}
         , _nextInputTick{ 0 }
         , _missingTickCount{}

@@ -60,8 +60,9 @@ namespace sw
         };
     } // namespace
 
-    FightingGameModeComponent::FightingGameModeComponent()
-        : _pCatalog{}
+    FightingGameModeComponent::FightingGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _match{}
         , _listEvent{}
         , _queuedButtons{ 0 }

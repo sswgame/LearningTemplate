@@ -13,8 +13,8 @@
 
 namespace sw
 {
-    CharacterController2DComponent::CharacterController2DComponent()
-        : CharacterControllerBaseComponent{}
+    CharacterController2DComponent::CharacterController2DComponent( GameObject& owner )
+        : CharacterControllerBaseComponent{ owner }
         , _state{}
         , _commandSlot{ this }
         , _previousPosition{}
@@ -167,7 +167,7 @@ namespace sw
             const PhysicsShapeDesc2D capsule = getScaledCapsule();
             PhysicsCharacterDesc2D   desc;
             desc._position      = position;
-            desc._userData      = getOwner()->getObjectID();
+            desc._userData      = getOwner().getObjectID();
             desc._radius        = capsule._radius;
             desc._halfHeight    = capsule._halfHeight;
             desc._maxSlopeAngle = _maxSlopeAngle.radians();

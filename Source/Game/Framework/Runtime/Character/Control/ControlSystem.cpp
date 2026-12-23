@@ -133,7 +133,7 @@ namespace sw
     {
         const GameObject*          pObject     = manager.resolveGameObject( controllerObject );
         const ControllerComponent* pController = pObject != nullptr ? manager.resolveComponent( pawn.getController() ) : nullptr;
-        return pController != nullptr && pController->getOwner() == pObject;
+        return pController != nullptr && &pController->getOwner() == pObject;
     }
 
     PawnControllerKind ControlSystem::findControllerKind( const GameObjectManager& manager, const PawnComponent& pawn )
@@ -348,7 +348,7 @@ namespace sw
     {
         for ( PawnComponent* pPawn : manager.getComponentRegistry().getAll<PawnComponent>() )
         {
-            const GameObject* pOwner = pPawn != nullptr ? pPawn->getOwner() : nullptr;
+            const GameObject* pOwner = pPawn != nullptr ? &pPawn->getOwner() : nullptr;
             if ( pOwner != nullptr )
                 _history.record( _tick, TComponentHandle<PawnComponent>{ pPawn }, pOwner->getName(), pPawn->getIntent() );
         }
@@ -446,7 +446,7 @@ namespace sw
         {
             // 꺼진 폰(풀에서 쉬는 인스턴스)은 켜질 때까지 쥐지 않는다 — 시도한 것으로 적지 않는다.
             const bool bWantsController = pPawn != nullptr && pPawn->getAutoPossess() != PawnAutoPossess::None && pPawn->_bAutoPossessDone == SW_FALSE &&
-                                          pPawn->getOwner() != nullptr && pPawn->getOwner()->isActiveInHierarchy();
+                                          pPawn->getOwner().isActiveInHierarchy();
             if ( bWantsController )
                 _listAutoPossessPawn.push_back( TComponentHandle<PawnComponent>{ pPawn } );
         }
@@ -477,7 +477,7 @@ namespace sw
         pController->setSpawnedForPawn( bSpawnedForPawn );
         // 폰이 세운 파생으로 적는다. 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워 이어 하기마다 쥐지 않은 조종자가 남고, 파생으로 적으면 그 상태가 폰 오브젝트 상태에 실린다.
         if ( bSpawnedForPawn )
-            pawn.recordDerived( *pController->getOwner(), PawnComponent::kSpawnedControllerKey );
+            pawn.recordDerived( pController->getOwner(), PawnComponent::kSpawnedControllerKey );
         pController->possess( pawn );
     }
 } // namespace sw

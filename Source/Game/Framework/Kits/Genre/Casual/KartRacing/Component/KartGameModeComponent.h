@@ -51,7 +51,7 @@ namespace sw
         /** @brief 사람 차의 번호입니다 — 늘 먼저 세운다(격자 맨 앞). */
         static constexpr int32 kPlayerRacer = 0;
 
-        KartGameModeComponent();
+        explicit KartGameModeComponent( GameObject& owner );
         ~KartGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;

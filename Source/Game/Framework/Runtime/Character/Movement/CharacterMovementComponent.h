@@ -82,7 +82,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
-        CharacterMovementComponent();
+        explicit CharacterMovementComponent( GameObject& owner );
         ~CharacterMovementComponent() override = default;
 
         /** @brief 버튼 이름의 인덱스를 미리 찾아 둡니다. */

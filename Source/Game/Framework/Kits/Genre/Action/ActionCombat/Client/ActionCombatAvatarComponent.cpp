@@ -35,7 +35,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        ActionCombatAvatarComponent();
+        explicit ActionCombatAvatarComponent( GameObject& owner );
         ~ActionCombatAvatarComponent() override;
 
         void onBeginPlay() override;
@@ -82,8 +82,8 @@ namespace sw
         [[maybe_unused]] uint8 _reserved           : 6;
     };
 
-    ActionCombatAvatarComponent::ActionCombatAvatarComponent()
-        : GameModeViewComponent( GameModeViewBinding::of<&ActionCombatAvatarComponent::updateAvatar, &ActionCombatAvatarComponent::submitInput>() )
+    ActionCombatAvatarComponent::ActionCombatAvatarComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&ActionCombatAvatarComponent::updateAvatar, &ActionCombatAvatarComponent::submitInput>() )
         , _sphereViews{}
         , _bViewReset{ SW_FALSE }
         , _bPlayerViewMissing{ SW_FALSE }

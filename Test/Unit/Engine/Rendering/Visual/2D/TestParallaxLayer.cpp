@@ -94,7 +94,7 @@ SW_TEST_CASE( ParallaxLayerTest, LayerFollowsTheGameCameraAndRestoresOnEndPlay )
 
     pLayer->onBeginPlay();
     {
-        sw::TickContext context{ *pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
+        sw::TickContext context{ pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
         pLayer->onTick( context );
     }
     const sw::float3 moved = pRoot->getLocalPosition();
@@ -104,7 +104,7 @@ SW_TEST_CASE( ParallaxLayerTest, LayerFollowsTheGameCameraAndRestoresOnEndPlay )
 
     // 다음 틱은 저작 자리에서 다시 측정한다(누적되지 않는다).
     {
-        sw::TickContext context{ *pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
+        sw::TickContext context{ pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
         pLayer->onTick( context );
     }
     SW_EXPECT_NEAR( moved._x, pRoot->getLocalPosition()._x, 1e-4f );
@@ -133,7 +133,7 @@ SW_TEST_CASE( ParallaxLayerTest, TickSkipsAfterTheSceneComponentIsRemoved )
     SW_REQUIRE_TRUE( pLayerObject->removeComponent( pRoot ) );
     SW_REQUIRE_TRUE( pLayerObject->getPrimarySceneComponent() == nullptr );
     {
-        sw::TickContext context{ *pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
+        sw::TickContext context{ pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
         pLayer->onTick( context );
     }
     pLayer->applyCamera( sw::float2{ 3.0f, 4.0f } );

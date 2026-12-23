@@ -59,7 +59,7 @@ namespace sw
         static constexpr int32 kPlayer   = 0;
         static constexpr int32 kOpponent = 1;
 
-        FightingGameModeComponent();
+        explicit FightingGameModeComponent( GameObject& owner );
         ~FightingGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----

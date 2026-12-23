@@ -28,7 +28,7 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        FlickerLightComponent();
+        explicit FlickerLightComponent( GameObject& owner );
         ~FlickerLightComponent() override = default;
 
         void onBeginPlay() override;
@@ -50,8 +50,9 @@ namespace sw
         float32 _appliedScale;
     };
 
-    FlickerLightComponent::FlickerLightComponent()
-        : _baseIntensity{ 1.0f }
+    FlickerLightComponent::FlickerLightComponent( GameObject& owner )
+        : Component{ owner }
+        , _baseIntensity{ 1.0f }
         , _appliedScale{ -1.0f }
     {
     }
@@ -59,7 +60,7 @@ namespace sw
     void FlickerLightComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const LightComponent* pLight = getOwner()->getComponent<LightComponent>();
+        const LightComponent* pLight = getOwner().getComponent<LightComponent>();
         if ( pLight != nullptr )
             _baseIntensity = pLight->getIntensity();
     }
@@ -82,12 +83,12 @@ namespace sw
         const float32 scale = computeScaleAtStep( _step );
         if ( scale == _appliedScale ) // 글자가 같은 동안은 형제 조회도 하지 않는다
             return;
-        if ( getOwner()->getComponent<LightComponent>() == nullptr )
+        if ( getOwner().getComponent<LightComponent>() == nullptr )
             return;
         _appliedScale = scale;
         context.deferPostTickOnComponent( *this, []( FlickerLightComponent& flicker )
         {
-            LightComponent* pResolved = flicker.getOwner()->getComponent<LightComponent>();
+            LightComponent* pResolved = flicker.getOwner().getComponent<LightComponent>();
             if ( pResolved != nullptr )
                 pResolved->setIntensity( flicker._baseIntensity * flicker._appliedScale );
         } );

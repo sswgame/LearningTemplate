@@ -32,8 +32,9 @@ namespace sw
         };
     } // namespace
 
-    GhostHuntGameModeComponent::GhostHuntGameModeComponent()
-        : _pCatalog{}
+    GhostHuntGameModeComponent::GhostHuntGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
         , _pGraphAsset{}
         , _pLoot{}
         , _pItemCatalog{}

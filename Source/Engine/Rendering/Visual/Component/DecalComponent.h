@@ -73,7 +73,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( DecalComponent );
 
-        DecalComponent();
+        explicit DecalComponent( GameObject& owner );
         ~DecalComponent() override = default;
 
         void onTick( TickContext& context ) override;

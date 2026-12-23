@@ -31,8 +31,9 @@ namespace sw
 
         static constexpr bool kTickReadSafe = true;
 
-        ClimbZoneComponent()
-            : _bSwing{ SW_FALSE }
+        explicit ClimbZoneComponent( GameObject& owner )
+            : Component{ owner }
+            , _bSwing{ SW_FALSE }
         {
         }
         ~ClimbZoneComponent() override = default;

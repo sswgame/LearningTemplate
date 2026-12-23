@@ -217,12 +217,12 @@ SW_TEST_CASE( VehicleSeatTest, RiderSurvivesTheVehicle )
 SW_TEST_CASE( VehicleSeatTest, RiderKeepsItsPlayerWhileDriving )
 {
     VehicleFixture    rig;
-    GameObject* const pPlayer = rig._pController->getOwner();
+    GameObject& owner = rig._pController->getOwner();
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
     SW_EXPECT_FALSE( rig._pRiderPawn->isPossessed() );
-    SW_EXPECT_TRUE( PawnComponent::findControllerObject( rig._manager, *rig._pRider ) == pPlayer );
+    SW_EXPECT_TRUE( PawnComponent::findControllerObject( rig._manager, *rig._pRider ) == &owner );
     SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, false ) );
-    SW_EXPECT_TRUE( PawnComponent::findControllerObject( rig._manager, *rig._pRider ) == pPlayer );
+    SW_EXPECT_TRUE( PawnComponent::findControllerObject( rig._manager, *rig._pRider ) == &owner );
     rig._pController->unpossess();
     SW_EXPECT_TRUE( PawnComponent::findControllerObject( rig._manager, *rig._pRider ) == nullptr ); // 내린 뒤의 끈은 남지 않는다
 }

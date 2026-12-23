@@ -35,13 +35,12 @@ namespace sw::editor
                     return;
                 pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&outListPlayer]( SequencePlayerComponent* pPlayer )
                 {
-                    if ( pPlayer->getOwner() != nullptr )
-                        outListPlayer.push_back( pPlayer );
+                    outListPlayer.push_back( pPlayer );
                 } );
                 VectorUtil::removeIf( outListPlayer, []( const SequencePlayerComponent* pPlayer )
-                { return pPlayer->getOwner()->getComponent<SequencePlayerComponent>() != pPlayer; } ); // 오브젝트마다 하나 — 고른 것은 오브젝트 핸들이다
+                { return pPlayer->getOwner().getComponent<SequencePlayerComponent>() != pPlayer; } ); // 오브젝트마다 하나 — 고른 것은 오브젝트 핸들이다
                 VectorUtil::sort( outListPlayer, []( const SequencePlayerComponent* pLeft, const SequencePlayerComponent* pRight )
-                { return pLeft->getOwner()->getObjectID() < pRight->getOwner()->getObjectID(); } );
+                { return pLeft->getOwner().getObjectID() < pRight->getOwner().getObjectID(); } );
             }
         };
     } // namespace
@@ -73,11 +72,11 @@ namespace sw::editor
         uint32 watchedIndex = 0;
         for ( uint32 index = 0; index < static_cast<uint32>( listPlayer.size() ); ++index )
         {
-            const GameObject*          pOwner = listPlayer[index]->getOwner();
-            SequenceDebuggerPlayerRow& row    = outState._listPlayer.emplace_back();
-            row._name                         = pOwner->getName().c_str();
-            row._handle                       = pOwner->getHandle();
-            row._objectID                     = static_cast<uint32>( pOwner->getObjectID() );
+            const GameObject&          owner = listPlayer[index]->getOwner();
+            SequenceDebuggerPlayerRow& row   = outState._listPlayer.emplace_back();
+            row._name                        = owner.getName().c_str();
+            row._handle                      = owner.getHandle();
+            row._objectID                    = static_cast<uint32>( owner.getObjectID() );
             if ( row._handle == _watched )
                 watchedIndex = index;
         }
