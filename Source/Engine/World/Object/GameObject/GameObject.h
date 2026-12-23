@@ -98,6 +98,10 @@ namespace sw
 
         /** @brief 이 오브젝트를 가리키는 핸들을 반환합니다. 프레임을 넘겨 보관할 때는 포인터 대신 이것을 씁니다. */
         GameObjectHandle getHandle() const { return GameObjectHandle::make( _objectID, _handleGeneration ); }
+        /** @brief 이 오브젝트의 틱이 읽는 시계입니다(`SceneTimeClocks`). 정하지 않으면 기본 묶음입니다. */
+        uint16 getTimeClock() const { return _timeClock; }
+        /** @brief 읽을 시계를 정합니다. 게임 스레드, 틱 밖에서 부릅니다. */
+        void setTimeClock( uint16 clock ) { _timeClock = clock; }
         /**
          * @brief 지금까지 받은 핸들이 이 오브젝트를 더는 가리키지 않게 합니다 — 풀이 돌려받을 때(앞 생이 끝날 때) 부릅니다. 파괴한 것처럼 앞 핸들은 nullptr 로 풀립니다.
          * @details 이 오브젝트의 `GameObjectHandle` 만 끊는다. 자식 오브젝트의 핸들과 `ComponentHandle` 은 프리팹 안의 참조(자식 · 형제 컴포넌트)라 생을 넘어 이어져야 하므로 그대로다.
@@ -670,6 +674,8 @@ namespace sw
         uint8 _bAlwaysLoaded : 1;
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
+        /** @brief 이 오브젝트가 읽는 시계입니다(`setTimeClock`). 저장하지 않는다 — 시계를 만든 컴포넌트(`TimeClockComponent`)가 다시 정한다. */
+        uint16 _timeClock;
     };
 
     template <typename T, typename... Args>

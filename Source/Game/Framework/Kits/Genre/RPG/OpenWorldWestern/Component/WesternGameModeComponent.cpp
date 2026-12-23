@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
@@ -153,7 +154,7 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            (void)pManager->setTimeDilation( 1.0f ); // 1 은 범위 안이라 거절되지 않는다
+            (void)pManager->getTimeClocks().setScale( SceneTimeClocks::kWorldClock, 1.0f ); // 1 은 범위 안이라 거절되지 않는다
         GameModeComponent::onEndPlay();
     }
 
@@ -241,7 +242,7 @@ namespace sw
             return;
         const WesternOutlaw& outlaw    = requireOutlaw();
         const float32        timeScale = outlaw.getSurvival().getTimeScale();
-        if ( pManager->setTimeDilation( timeScale ) == false )
+        if ( pManager->getTimeClocks().setScale( SceneTimeClocks::kWorldClock, timeScale ) == false )
             SW_LOG_ERROR_ID( "WesternGameMode.DeadEyeTimeScale", "[Western] 데드아이 시간 배율 %# 을 월드가 거절했다", timeScale );
         for ( WesternHorseComponent* pHorse : pManager->getComponentRegistry().getAll<WesternHorseComponent>() )
         {

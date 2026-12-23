@@ -10,6 +10,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
@@ -79,11 +80,15 @@ namespace sw
      */
     struct TickBatchCall
     {
-        TickFrameTime _time{};
-        uint32        _subTickID{ 0 };
-        Duration      _interval{}; ///< 주기. 0 이면 매 프레임
+        TickFrameTime             _time{};
+        uint32                    _subTickID{ 0 };
+        Duration                  _interval{};   ///< 주기. 0 이면 매 프레임
+        span<const TickFrameTime> _clockTimes{}; ///< 시계별 시간(`SceneTimeClocks`). 비면 모두 `_time`
 
-        /** @brief 컴포넌트 @p componentID 의 이번 프레임 차례입니다(`TickTurn::compute`). */
-        TickTurn computeTurn( uint64 componentID ) const { return TickTurn::compute( _interval, componentID + _subTickID, _time ); }
+        /** @brief 시계 @p clock 에 있는 컴포넌트 @p componentID 의 이번 프레임 차례입니다(`TickTurn::compute`). */
+        TickTurn computeTurn( uint64 componentID, uint16 clock ) const
+        {
+            return TickTurn::compute( _interval, componentID + _subTickID, clock < _clockTimes.size() ? _clockTimes[clock] : _time );
+        }
     };
 } // namespace sw

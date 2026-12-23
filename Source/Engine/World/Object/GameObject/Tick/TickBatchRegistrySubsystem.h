@@ -201,7 +201,7 @@ namespace sw
     {
         if ( shouldRunTickElement( comp, call._subTickID ) == false )
             return false;
-        const TickTurn turn = call.computeTurn( comp.getComponentID() );
+        const TickTurn turn = call.computeTurn( comp.getComponentID(), owner.getTimeClock() );
         if ( turn._intervalCount == 0 )
             return false;
         TickContext context{ owner, turn };

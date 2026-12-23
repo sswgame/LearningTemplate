@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
@@ -374,6 +375,14 @@ namespace sw
         const bool       bNoCharacter = pScene == nullptr || _character.isValid() == false;
         if ( bNoCharacter || _bManualSimulation == SW_TRUE )
             return;
+        // 시계가 멈춘 캐릭터(시간 정지)는 이 스텝을 돌지 않는다. 입력 칸은 남아 다시 흐를 때 쓴다. 0 이 아닌 오브젝트 배속은 캐릭터에 걸지 않는다(물리 스텝은 씬에 하나다).
+        const GameObjectManager* pManager = getOwner().getManager();
+        if ( pManager != nullptr && pManager->getTimeClocks().computeScale( getOwner().getTimeClock() ) <= 0.0f )
+        {
+            _previousPosition  = _state._position;
+            _queuedStepSeconds = 0.0f;
+            return;
+        }
         // 입력 칸에서 꺼낸다(잠금 안에서는 복사 · 비우기만). 루트 모션 · 면 속도 · 이동 계수는 프레임의 첫 스텝에만 꺼낸다.
         CharacterCommand3D command{};
         _commandSlot.edit( [&command, stepIndex]( CharacterCommand3D& pending )

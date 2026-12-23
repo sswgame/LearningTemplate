@@ -1,0 +1,107 @@
+/**
+ * @file TestSceneTimeClocks.cpp
+ * @brief 씬 시계 트리(`SceneTimeClocks`): 조상의 곱, 겹친 정지 요청, 시간 정지(기본 묶음) 중 예외 오브젝트, 오브젝트 배속의 주기 틱, 되감을 양.
+ */
+#include "pch.h"
+
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
+#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestSceneTimeClocks )
+
+using namespace sw;
+
+/**
+ * @brief [SceneTimeClocksTest] 세계 배속 0 인 씬은 `update` 가 돌아도 시간이 흐른 프레임으로 세지 않고, 범위 밖 배속은 거절하고 앞 값을 둔다.
+ * @details 변이: `update` 가 세계 배속을 곱하지 않으면 0 배속에서도 흐른 프레임 수가 늘어 단언이 진다.
+ */
+SW_TEST_CASE( SceneTimeClocksTest, ZeroWorldScaleStopsTimeAndOutOfRangeIsRefused )
+{
+    GameObjectManager manager;
+    SceneTimeClocks&  clocks = manager.getTimeClocks();
+    const GameSeconds frame{ 1.0f / 60.0f };
+
+    SW_EXPECT_TRUE( clocks.setScale( SceneTimeClocks::kWorldClock, 0.0f ) );
+    manager.update( frame );
+    SW_EXPECT_EQUAL( uint64{ 0 }, manager.getRunningUpdateCount() );
+
+    SW_EXPECT_FALSE( clocks.setScale( SceneTimeClocks::kWorldClock, 100.0f ) );
+    manager.update( frame );
+    SW_EXPECT_EQUAL( uint64{ 0 }, manager.getRunningUpdateCount() );
+
+    SW_EXPECT_TRUE( clocks.setScale( SceneTimeClocks::kWorldClock, 1.0f ) );
+    manager.update( frame );
+    SW_EXPECT_EQUAL( uint64{ 1 }, manager.getRunningUpdateCount() );
+}
+
+/** @brief [SceneTimeClocksTest] 배속은 조상의 곱이고, 기본 묶음을 멈춰도 세계 바로 아래의 시계는 흐른다. 정지 요청은 모두 풀려야 다시 흐른다. */
+SW_TEST_CASE( SceneTimeClocksTest, ScalesMultiplyAndPauseRequestsStack )
+{
+    SceneTimeClocks clocks;
+    const uint16    child  = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    const uint16    exempt = clocks.addClock( SceneTimeClocks::kWorldClock );
+    SW_EXPECT_TRUE( clocks.setScale( SceneTimeClocks::kWorldClock, 0.5f ) );
+    SW_EXPECT_TRUE( clocks.setScale( child, 0.5f ) );
+    clocks.beginFrame( GameSeconds{ 1.0f } );
+    SW_EXPECT_NEAR( 0.25f, clocks.getDelta( child ).count(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, clocks.getDelta( exempt ).count(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, clocks.getRelativeScale( child ), 1.0e-6f );
+
+    Subscription first  = clocks.addPauseRequest( SceneTimeClocks::kDefaultGroupClock );
+    Subscription second = clocks.addPauseRequest( SceneTimeClocks::kDefaultGroupClock );
+    clocks.beginFrame( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0.0f, clocks.getDelta( child ).count() );
+    SW_EXPECT_NEAR( 0.5f, clocks.getDelta( exempt ).count(), 1.0e-6f );
+
+    first.reset();
+    clocks.beginFrame( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0.0f, clocks.getDelta( child ).count() );
+    second.reset();
+    clocks.beginFrame( GameSeconds{ 1.0f } );
+    SW_EXPECT_NEAR( 0.25f, clocks.getDelta( child ).count(), 1.0e-6f );
+}
+
+/** @brief [SceneTimeClocksTest] 배속 0.5 인 시계의 주기 틱은 같은 동안 절반만 찬다. 음수 배속은 시간을 흘리지 않고 되감을 양을 낸다. */
+SW_TEST_CASE( SceneTimeClocksTest, IntervalTicksFollowClockAndNegativeScaleRewinds )
+{
+    SceneTimeClocks clocks;
+    const uint16    slow = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( slow, 0.5f ) );
+
+    const Duration interval  = Duration::fromSeconds( 0.1f );
+    uint32         fastCount = 0;
+    uint32         slowCount = 0;
+    for ( uint32 frame = 0; frame < 160; ++frame )
+    {
+        clocks.beginFrame( GameSeconds{ 0.0625f } ); // 10 초. 2 의 거듭제곱 분수라 누적에 반올림이 없다
+        fastCount += TickTurn::compute( interval, 7, clocks.getFrameTimes()[SceneTimeClocks::kWorldClock] )._intervalCount;
+        slowCount += TickTurn::compute( interval, 7, clocks.getFrameTimes()[slow] )._intervalCount;
+    }
+    SW_EXPECT_NEAR( 100.0f, static_cast<float32>( fastCount ), 1.0f );
+    SW_EXPECT_NEAR( 50.0f, static_cast<float32>( slowCount ), 1.0f );
+
+    SW_EXPECT_TRUE( clocks.setScale( slow, -2.0f ) );
+    clocks.beginFrame( GameSeconds{ 0.25f } );
+    SW_EXPECT_EQUAL( 0.0f, clocks.getDelta( slow ).count() );
+    SW_EXPECT_NEAR( 0.5f, clocks.getRewindDelta( slow ).count(), 1.0e-6f );
+    SW_EXPECT_EQUAL( 0.0f, clocks.getRewindDelta( SceneTimeClocks::kDefaultGroupClock ).count() );
+}
+
+/** @brief [SceneTimeClocksTest] 지운 시계의 자리를 다시 써도 앞 시계의 정지 구독이 새 시계를 풀지 않는다. */
+SW_TEST_CASE( SceneTimeClocksTest, ReleasingRequestOfRemovedClockDoesNotTouchReusedSlot )
+{
+    SceneTimeClocks clocks;
+    const uint16    first = clocks.addClock( SceneTimeClocks::kWorldClock );
+    Subscription    stale = clocks.addPauseRequest( first );
+    clocks.removeClock( first );
+    const uint16 second = clocks.addClock( SceneTimeClocks::kWorldClock );
+    SW_EXPECT_EQUAL( first, second );
+    Subscription held = clocks.addPauseRequest( second );
+    stale.reset();
+    SW_EXPECT_EQUAL( 0.0f, clocks.computeScale( second ) );
+}
+
+SW_TEST_FILE_END()
