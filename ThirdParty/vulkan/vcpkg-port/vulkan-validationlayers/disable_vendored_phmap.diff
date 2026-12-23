@@ -1,0 +1,32 @@
+diff --git a/layers/CMakeLists.txt b/layers/CMakeLists.txt
+--- a/layers/CMakeLists.txt
++++ b/layers/CMakeLists.txt
+@@ -51,14 +51,8 @@
+ if (USE_CUSTOM_HASH_MAP)
+     message(STATUS "Using parallel_hashmap as custom hash maps")
+     target_compile_definitions(vvl_core PUBLIC USE_CUSTOM_HASH_MAP)
+-    # Prefer using a locally installed parallel-hashmap package before using the in-tree sources.
+-    # This approach supports installation with package managers such as conan
+-    find_package(phmap CONFIG)
+-    if (TARGET phmap)
+-        target_link_libraries(vvl_core PRIVATE phmap)
+-    else()
+-        add_subdirectory(external/parallel_hashmap)
+-    endif()
++    find_path(PARALLEL_HASHMAP_INCLUDE_DIRS "parallel_hashmap/btree.h" REQUIRED)
++    target_include_directories(vvl_core PUBLIC ${PARALLEL_HASHMAP_INCLUDE_DIRS})
+ else()
+     message(STATUS "Using STL maps instead of custom hash maps")
+ endif()
+@@ -565,9 +559,10 @@
+ target_sources(vvl PRIVATE vvl.cpp)
+ 
+ if(MSVC)
++    find_file(PHMAP_NATVIS "phmap.natvis" REQUIRED)
+     target_sources(vvl PRIVATE
+         types.natvis
+-        external/parallel_hashmap/natvis/phmap.natvis
++        ${PHMAP_NATVIS}
+         ${LAYER_NAME}.json.in
+     )
+ 
