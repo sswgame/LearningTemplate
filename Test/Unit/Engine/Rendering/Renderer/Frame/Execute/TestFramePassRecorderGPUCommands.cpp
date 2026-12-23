@@ -42,8 +42,8 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, MainViewWithoutCullConstantsKeep
 }
 
 /**
- * @brief [FramePassRecorderGPUCommandsTest] 화면 크기 문턱은 시점 슬롯 · 방향광 그림자 슬롯이 따로 받고, 캐시에 남는 타일을 그리는 슬롯과 점광 · 비 가림 · 추가 뷰 그림자 슬롯은 0 이다
- * @details 변이: 캐시 조건을 빼면 셋째 기대가, 시점 · 그림자 값을 바꿔 쓰면 첫 둘이 진다.
+ * @brief [FramePassRecorderGPUCommandsTest] 화면 크기 문턱은 시점 슬롯 · 방향광 그림자 슬롯이 따로 받고, 점광 · 스폿 타일까지 그리는 합친 칸과 점광 · 비 가림 · 추가 뷰 그림자 슬롯은 0 이다
+ * @details 변이: 타일 조건을 빼면 셋째 기대가, 시점 · 그림자 값을 바꿔 쓰면 첫 둘이 진다.
  */
 SW_TEST_CASE( FramePassRecorderGPUCommandsTest, ScreenRadiusThresholdPerCullSlot )
 {

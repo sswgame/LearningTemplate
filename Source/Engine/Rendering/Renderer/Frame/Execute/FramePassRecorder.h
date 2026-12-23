@@ -128,9 +128,9 @@ namespace sw
          * @brief 컬링 슬롯 하나에 거는 화면 크기 문턱(경계 구 NDC 반지름)입니다. 0 이면 빼지 않습니다.
          * @details 시점 슬롯은 `_viewRadiusThreshold` 입니다. 그림자는 그 슬롯의 LOD 카메라(주 카메라)로 재는 주 시점 방향광 슬롯(합친 칸 · 캐스케이드)만 `_shadowRadiusThreshold` 이고,
          *          점광 · 스폿 타일 · 비 가림 · 추가 뷰의 그림자 슬롯은 0 입니다(타일은 모든 뷰가 함께 쓰고 캐시되며, 추가 뷰 그림자의 LOD 카메라는 그 뷰가 아니다).
-         * @param bDrawsCachedTile 이 슬롯이 그림자 캐시에 남는 타일도 그리면 true 입니다 — 카메라가 다가와도 캐시는 다시 그리지 않으므로 0 입니다.
+         * @param bDrawsLocalTile 이 슬롯이 점광 · 스폿 타일도 그리면 true 입니다(제 슬롯을 못 받은 타일) — 타일과 같은 0 입니다.
          */
-        [[nodiscard]] static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsCachedTile );
+        [[nodiscard]] static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile );
         /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 깊이면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
         [[nodiscard]] static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
         /** @brief @p mode(`-gv_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
