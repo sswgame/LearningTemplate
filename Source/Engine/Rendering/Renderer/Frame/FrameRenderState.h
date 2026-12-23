@@ -275,6 +275,8 @@ namespace sw
         RHIStructuredBuffer    _decalBuffer{};            ///< 이번 프레임 데칼 원소(decal.hlsl `g_SwDecals`) — 셋업이 기록 전에 한 번 올리고 Decal 패스가 읽는다(객체 빈도 데이터를 패스 상수에서 뺐다)
         /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_listLocalFogVolume`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
         vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
+        /** @brief 이번 프레임의 연막 구멍입니다(패킷 `_listSmokeHole`). 올릴 때 볼륨 원소 뒤에 붙인다. */
+        vector<SmokeHoleDrawData> _listFrameSmokeHole{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)

@@ -33,6 +33,7 @@ namespace sw
         }
         void           setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
         void           setParameter( const hashed_string&, float32 ) override {}
+        void           setSnapshotIntensity( const hashed_string&, float32 ) override {}
         void           stop( SoundPlayingID, Duration ) override {}
         SoundEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
         {

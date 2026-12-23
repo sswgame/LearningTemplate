@@ -428,6 +428,7 @@ namespace sw
             std::swap( _state._listFrameLensFlare, packet._listLensFlare );
             std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
             std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
+            std::swap( _state._listFrameSmokeHole, packet._listSmokeHole );
             _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
         }
 
@@ -663,6 +664,7 @@ namespace sw
         // 상자 꼭짓점 여덟을 주 시점에 투영한 화면 사각형으로 거른다 — froxel 은 자기 칸이 사각형 밖이면 상자를 보지 않는다(라이트 그리드 대신 쓰는 간단한 화면 거르기).
         _state._listLocalFogVolumeUploadScratch.clear();
         _fog.setLocalVolumeCount( 0 );
+        _fog.setSmokeHoleCount( 0 );
         if ( bVolumetricFog == false || _pDevice == nullptr )
             return;
         const uint32 maxCount = engine::getSubsystem<EngineConfig>()._render._volumetricFog._maxLocalVolumeCount;
@@ -702,8 +704,24 @@ namespace sw
             FrameRenderState::GPULocalFogVolume& element = _state._listLocalFogVolumeUploadScratch.emplace_back();
             element._worldToLocal                        = volume._worldToLocal;
             element._colorDensity                        = float4{ volume._color._x, volume._color._y, volume._color._z, volume._density };
-            element._heightParams                        = float4{ volume._heightFalloff, volume._height, 0.0f, 0.0f };
+            element._heightParams                        = float4{ volume._heightFalloff, volume._height, volume._bSmoke == SW_TRUE ? 1.0f : 0.0f, 0.0f };
             element._screenRect                          = float4{ rectMin._x, rectMin._y, rectMax._x, rectMax._y };
+        }
+        // 연막 구멍은 볼륨 원소 뒤에 잇는다(바인딩을 늘리지 않는다). 상한을 넘으면 옅어진(오래된) 것부터 버린다.
+        const uint32               volumeCount = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
+        vector<SmokeHoleDrawData>& listHole    = _state._listFrameSmokeHole;
+        if ( listHole.size() > FrameFog::kMaxSmokeHoleCount )
+        {
+            VectorUtil::sort<SortStability::Stable>( listHole, []( const SmokeHoleDrawData& left, const SmokeHoleDrawData& right )
+            { return left._strength > right._strength; } );
+            listHole.resize( FrameFog::kMaxSmokeHoleCount );
+        }
+        for ( uint32 index = 0; volumeCount > 0 && index < static_cast<uint32>( listHole.size() ); ++index )
+        {
+            const SmokeHoleDrawData&             hole    = listHole[index];
+            FrameRenderState::GPULocalFogVolume& element = _state._listLocalFogVolumeUploadScratch.emplace_back();
+            element._colorDensity                        = float4{ hole._start._x, hole._start._y, hole._start._z, hole._radius };
+            element._heightParams                        = float4{ hole._end._x, hole._end._y, hole._end._z, hole._strength };
         }
         // 볼륨이 없어도 원소 하나짜리 버퍼를 둔다 — froxel 주입 PSO 가 늘 t11 을 선언하므로 걸 것이 있어야 한다(수가 0 이라 셰이더는 읽지 않는다).
         const uint32     count   = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
@@ -714,7 +732,10 @@ namespace sw
             return;
         // 못 올렸으면 이번 프레임은 지역 볼륨 없이 그린다. 다음 프레임이 다시 낸다.
         if ( _state._localFogVolumeBuffer.upload( phase, _state._listLocalFogVolumeUploadScratch.data(), count * kStride ) == RHISubmitResult::Accepted )
-            _fog.setLocalVolumeCount( count );
+        {
+            _fog.setLocalVolumeCount( volumeCount );
+            _fog.setSmokeHoleCount( count - volumeCount );
+        }
     }
 
     void FrameRenderer::updateLightBuffer( const RHIUploadPhase& phase )

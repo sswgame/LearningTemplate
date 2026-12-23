@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
@@ -60,6 +61,9 @@ namespace sw
             static constexpr float32  kBumpFrequency     = 35.0f;
             static constexpr Duration kBumpDecaySeconds  = Duration::fromSeconds( 0.12 );
             static constexpr float32  kBumpRotationScale = 0.6f;
+            /** @brief 연막에 내는 구멍 사이의 거리와 구멍 반지름(차체 폭의 절반)입니다. */
+            static constexpr float32 kWakeSpacing = 1.5f;
+            static constexpr float32 kWakeRadius  = 1.5f;
 
             /** @brief 로컬 단위 축 @p localAxis 를 @p matrix 로 옮긴 월드 단위 축입니다(배율을 걷는다). */
             static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizeOr( float3{}, MathUtil::kEpsilon ); }
@@ -87,6 +91,7 @@ namespace sw
         , _seatInVehicle{ float4x4::Identity }
         , _lastSeatPosition{}
         , _lastSeatVelocity{}
+        , _lastWakePosition{}
         , _rideAcceleration{}
         , _riderLean{}
         , _pendingFieldOfViewKick{ 0.0f }
@@ -185,6 +190,17 @@ namespace sw
             const float32 blend       = _rideFeel._smoothingTime > Duration::zero() ? context.getDeltaTime().count() / ( _rideFeel._smoothingTime.toSecondsFloat32() + context.getDeltaTime().count() ) : 1.0f;
             _rideAcceleration         = _rideAcceleration + ( rawLocal - _rideAcceleration ) * blend;
         }
+        // 달리는 탈것은 지나간 자리의 연막을 밀어낸다. 프레임마다 내면 구멍 상한을 다 쓰므로 일정 거리마다 낸다.
+        if ( _rideSampleCount == 0 )
+            _lastWakePosition = position;
+        const GameObjectManager* pManager  = findManager();
+        const bool               bMovedFar = float3::getDistanceSquared( position, _lastWakePosition ) >= Internal::kWakeSpacing * Internal::kWakeSpacing;
+        const bool               bDriving  = _bDriverSeat && pManager != nullptr;
+        if ( bDriving && bMovedFar )
+        {
+            SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeWake( _lastWakePosition, position, Internal::kWakeRadius ) );
+            _lastWakePosition = position;
+        }
         _lastSeatPosition = position;
         _lastSeatVelocity = velocity;
         _rideSampleCount  = MathUtil::min( _rideSampleCount + 1, 2 );
@@ -211,6 +227,7 @@ namespace sw
     void VehicleSeatComponent::onWorldOriginShifted( const float3& delta )
     {
         _lastSeatPosition += delta;
+        _lastWakePosition += delta;
     }
 
     void VehicleSeatComponent::applyPendingRide( GameObjectManager& manager )

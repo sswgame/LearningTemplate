@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 
 #include <utility>
 
@@ -112,6 +113,7 @@ namespace sw
         float3                   forward{};
         if ( pManager == nullptr || readEye( eye, forward ) == false )
             return;
+        FlashReactionComponent::applyTo( _perception, getOwner() );
         _perception.sense( *pManager, static_cast<uint8>( _team ), eye, forward, &_sightGrid, deltaTime );
 
         const AIPerceivedTarget* pSeen = _perception.findNearestSeen( eye );

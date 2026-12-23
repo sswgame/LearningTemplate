@@ -618,6 +618,13 @@ msgstr "3 型色覚 (青)"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.flashIntensity"
+msgid "Flash Intensity"
+msgstr "閃光の強さ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.accessibility.reduceMotion"
 msgid "Reduce Motion"
 msgstr "動きを減らす"
