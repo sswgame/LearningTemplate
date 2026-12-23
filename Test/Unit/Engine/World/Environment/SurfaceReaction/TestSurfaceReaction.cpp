@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -229,6 +230,18 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
     SW_EXPECT_TRUE( listDecal.front() == listHandle[1] );
     SW_EXPECT_TRUE( listDecal.back() == listHandle[3] );
+}
+
+/**
+ * @brief [SurfaceReactionTest] 반응은 데칼 · 효과를 만들므로 그리기 전 워커 일(`FlushEnd` ~ `DestroyPost`)이 도는 구간 앞에서 갱신하고 씬 쓰기를 선언한다
+ * @details 변이: `FlushEnd` 로 되돌리면 메시 LOD · 텍스처 스트리밍 일이 도는 동안 씬을 고친다.
+ */
+SW_TEST_CASE( SurfaceReactionTest, SceneWritesRunBeforeTheRenderFrameJobs )
+{
+    const SceneSubsystemRegistration& registration = SurfaceReactionSubsystem::getSceneSubsystemRegistration();
+    SW_EXPECT_TRUE( registration._frameStep < SceneFrameStep::FlushEnd );
+    SW_EXPECT_TRUE( registration._updateAccess._writes.contains( SceneDataKind::Structure ) );
+    SW_EXPECT_TRUE( registration._updateAccess._writes.contains( SceneDataKind::Transform ) );
 }
 
 SW_TEST_FILE_END()

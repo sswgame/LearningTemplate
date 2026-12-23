@@ -156,6 +156,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     }
 
     lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
 
     unordered_set<uint32> uniqueSetLOD;
     for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
@@ -237,6 +238,7 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
     MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
     lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
     lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
     const uint32 picked = pMesh->getLODIndex();
     SW_REQUIRE_TRUE( picked + 1 < mesh->getLODCount() ); // 가장 거친 단계가 아니어야 판정이 뜻을 가진다
 
@@ -245,7 +247,37 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
     SW_EXPECT_FALSE( lodSystem.computeAllowedError( *pMesh ).has_value() ); // 무한이 아니라 값 없음 — 무한이면 고르는 쪽이 가장 거친 단계로 간다
     SW_EXPECT_TRUE( lodSystem.needsCPUSelection() );
     lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
     SW_EXPECT_EQUAL( picked, pMesh->getLODIndex() );
+}
+
+/**
+ * @brief [MeshLODSystemTest] 프레임(`GameObjectManager::update`)은 넘긴 고르기를 같은 프레임 안에서 적용하고, 넘기고 씬을 비우면 결과를 버린다
+ * @details 변이: 적용 단계를 다음 프레임으로 미루면 첫 단언이, 씬 비우기가 결과를 버리지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, FrameAppliesPickWithinTheSameUpdate )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 100.0f } );
+    pMesh->setMesh( mesh );
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
+    manager.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_TRUE( pMesh->getLODIndex() > 0u );
+
+    pMesh->setLODIndex( 0 );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 0u, pMesh->getLODIndex() ); // 적용은 `completeFrameJob` 이다
+    lodSystem.onSceneCleared();
+    lodSystem.completeFrameJob();
+    SW_EXPECT_EQUAL( 0u, pMesh->getLODIndex() );
 }
 
 /**

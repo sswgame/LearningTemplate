@@ -1,16 +1,21 @@
 // UICanvasPaintStateTest — 화면 UI 그리기 목록의 공유 출력(내용이 바뀔 때만 새 목록 · 번호), 레이어 숨김 요청 수, 지난 목록 재사용 판정(nogpu).
 #include "pch.h"
 
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/ImageWidget.h"
-#include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestUICanvasPaintState )
 
@@ -148,6 +153,41 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
     SW_EXPECT_EQUAL( 3u, state.getDeferredGlyphCount() );
     state.markLastCanvasReused();
     SW_EXPECT_EQUAL( 0u, state.getDeferredGlyphCount() );
+}
+
+/** @brief [UICanvasPaintStateTest] 태스크로 띄운 그리기는 직렬 그리기와 같은 목록을 내고, 그리기 뒤 칸은 합류할 때 한 번만 돈다 */
+SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    {
+        UISubsystem uiSystem;
+        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        unique_ptr<BorderPanel> root  = make_unique<BorderPanel>();
+        BorderPanel* const      pRoot = root.get();
+        const UIBrush           brush = UIBrush::makeSolid( float4{ 1.0f, 0.0f, 0.0f, 1.0f }, 0.0f );
+        pRoot->setBackground( brush );
+        SW_REQUIRE_TRUE( uiSystem.pushScreen( make_unique<UIScreen>( UIScreenDef{}, std::move( root ) ) ) != kInvalidUIScreenHandle );
+
+        uint32             afterPaintCount = 0;
+        const Subscription subscription    = uiSystem.onUpdateAfterPaint().add( SW_DELEGATE_LAMBDA( Delegate<void( RealSeconds )>, [&afterPaintCount]( RealSeconds )
+        { ++afterPaintCount; } ) );
+
+        const UIViewport viewport = uiSystem.computeViewport( float2{ 640.0f, 360.0f }, 1.0f, float4{} );
+        uiSystem.beginUpdate( RealSeconds{ 0.016f }, viewport );
+        SW_EXPECT_EQUAL( 0u, afterPaintCount ); // 합류 앞에는 그리기 뒤 칸이 돌지 않는다
+        uiSystem.completePaint();
+        uiSystem.completePaint();
+        SW_EXPECT_EQUAL( 1u, afterPaintCount );
+        SW_EXPECT_FALSE( uiSystem.getPaintState().getCanvas().isEmpty() );
+
+        pRoot->setBackground( brush ); // 위젯 캐시를 버려 아래 직렬 그리기가 새로 칠하게 한다
+        UICanvasPaintState serial;
+        serial.paintScreens( uiSystem.getScreens(), uiSystem.getInputRouter(), uiSystem.makePaintContext(), viewport._physicalSize, false );
+        SW_EXPECT_TRUE( serial.getCanvas().isSameContent( uiSystem.getPaintState().getCanvas() ) );
+        uiSystem.shutdown();
+    }
+    input.shutdown();
 }
 
 SW_TEST_FILE_END()

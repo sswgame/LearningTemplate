@@ -13,6 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
@@ -138,6 +139,11 @@ namespace sw
 
 namespace sw
 {
+    struct UISubsystem::PaintTask
+    {
+        TaskStageHandle _stage{};
+    };
+
     UISubsystem::UISubsystem()
         : _inputCaptureQuery{ *this }
         , _layerVisibility{ *this }
@@ -161,6 +167,9 @@ namespace sw
         , _screenTags{}
         , _screenTagInput{}
         , _paintState{}
+        , _paintContext{}
+        , _paintTask{ make_unique<PaintTask>() }
+        , _paintDeltaTime{}
         , _activeScreen{ kInvalidUIScreenHandle }
         , _listTickScratch{}
         , _listSwitchScreen{}
@@ -177,6 +186,9 @@ namespace sw
         , _bGlyphStyleKnown{ SW_FALSE }
         , _bOnScreenSuppressed{ SW_FALSE }
         , _bScreenTagInputKnown{ SW_FALSE }
+        , _bPaintSuppressed{ SW_FALSE }
+        , _bPaintLaunched{ SW_FALSE }
+        , _bPaintOnWorkers{ SW_FALSE }
         , _pauseRequest{}
         , _screenCloseSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseOwnedScreen, this ) ) }
         , _layerHideSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseLayerHideRequest, this ) ) }
@@ -214,6 +226,7 @@ namespace sw
 
     void UISubsystem::shutdown()
     {
+        (void)waitPaint(); // 그리기가 트리를 읽는 동안 화면을 지우지 않는다
         _listSwitchScreen.clear();
         _input->getFocusManager().clearFocus();
         while ( _screens->getScreens().empty() == false )
@@ -305,6 +318,13 @@ namespace sw
 
     void UISubsystem::update( const RealSeconds unscaledDeltaTime, const UIViewport& viewport )
     {
+        beginUpdate( unscaledDeltaTime, viewport );
+        completePaint();
+    }
+
+    void UISubsystem::beginUpdate( const RealSeconds unscaledDeltaTime, const UIViewport& viewport )
+    {
+        completePaint(); // 앞 그리기가 읽는 트리를 고치지 않는다(프레임 안에서는 이미 합류했다)
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI }; // 그리기 캐시, 그리기 목록, 텍스트 배치, 글리프 아틀라스가 프레임 안에서 커진다
         _viewport = viewport;
@@ -353,9 +373,48 @@ namespace sw
             }
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
         }
-        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다.
-        _paintState.paintScreens( _screens->getScreens(), *_input, makePaintContext(), _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE );
-        _onUpdateAfterPaint.broadcast( unscaledDeltaTime ); // 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기)
+        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다. 태스크로 띄워 씬 패킷 짓기와 겹치고, 캔버스를 읽기 앞(`completePaint`)에서 합류한다.
+        _paintContext     = makePaintContext();
+        _paintDeltaTime   = unscaledDeltaTime;
+        _bPaintSuppressed = _bOnScreenSuppressed == SW_TRUE ? SW_TRUE : SW_FALSE;
+        _bPaintLaunched   = SW_TRUE;
+        if ( engine::isEveryEngineSubsystemBound() == false )
+        {
+            runPaintJob(); // 워커가 없으면(테스트 · 도구) 지금 칠한다
+            return;
+        }
+        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskHandle     task        = taskManager.emplaceTask( "UIPaint", SW_DELEGATE_METHOD( TaskDelegate, &UISubsystem::runPaintJob, this ) );
+        taskManager.addToStage( _paintTask->_stage, task, "UIPaint" );
+        _bPaintOnWorkers = SW_TRUE;
+        task.submit();
+    }
+
+    void UISubsystem::runPaintJob()
+    {
+        const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
+        // 스레드 안전: 화면 트리 · 입력 라우터의 포커스 · 문맥을 읽고 트리의 그리기 캐시 · 그리기 목록 · 글리프 캐시를 쓴다. 합류까지 다른 코드는 이것들에 닿지 않는다(`beginUpdate`).
+        _paintState.paintScreens( _screens->getScreens(), *_input, _paintContext, _viewport._physicalSize, _bPaintSuppressed == SW_TRUE );
+    }
+
+    bool UISubsystem::waitPaint()
+    {
+        if ( _bPaintLaunched == SW_FALSE )
+            return false;
+        if ( _bPaintOnWorkers == SW_TRUE )
+            engine::getSubsystem<TaskSubsystem>().waitStage( _paintTask->_stage, "UIPaint" );
+        _bPaintOnWorkers = SW_FALSE;
+        _bPaintLaunched  = SW_FALSE;
+        return true;
+    }
+
+    void UISubsystem::completePaint()
+    {
+        if ( waitPaint() == false )
+            return;
+        const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
+        // 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기). 글리프 캐시 · 스크래치를 함께 써서 합류 뒤에 돈다(직렬과 같은 순서).
+        _onUpdateAfterPaint.broadcast( _paintDeltaTime );
     }
 
     UIScreenHandle UISubsystem::openScreen( string_view documentPath )
@@ -791,7 +850,7 @@ namespace sw
         // 음성이 낸 줄은 그 음성이 끝날 때까지 남는다 — 오디오가 내려갔으면 모두 끝난 것으로 본다(줄이 영원히 남지 않는다).
         subtitles.refreshVoiceState( bAudioReady ? &pAudio->getEngine() : nullptr );
         subtitles.setGamePaused( frame._bGamePaused );
-        update( frame._unscaledDeltaTime, viewport ); // 애니메이션 · 알림은 정지 메뉴 아래서도 흐른다. 자막은 게임 소리와 같이 선다
+        beginUpdate( frame._unscaledDeltaTime, viewport ); // 애니메이션 · 알림은 정지 메뉴 아래서도 흐른다. 자막은 게임 소리와 같이 선다
     }
 
     Subscription UISubsystem::addLayerHideRequest( UILayerMask layers )

@@ -18,6 +18,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
@@ -41,14 +42,16 @@ namespace sw
         static constexpr int32 kPickByScreenError = -1;
 
         explicit MeshLODSubsystem( GameObjectManager& manager );
-        ~MeshLODSubsystem() override                           = default;
+        ~MeshLODSubsystem() override;
         MeshLODSubsystem( const MeshLODSubsystem& )            = delete;
         MeshLODSubsystem& operator=( const MeshLODSubsystem& ) = delete;
 
-        /** @brief 프레임 단계 `FlushEnd` 에서 LOD 목록(`PrimitiveRegistry::getLODPrimitives`)의 단계를 고릅니다. */
+        /** @brief 프레임 단계 `FlushEnd` 에서 LOD 목록(`PrimitiveRegistry::getLODPrimitives`)의 고르기를 워커에 넘깁니다. 단계는 `completeFrameJob` 이 적용합니다. */
         void update( GameSeconds deltaTime ) override;
-        /** @brief 씬을 비울 때 놓을 것이 없습니다 — 목록은 컴포넌트가 떨어질 때 빠지고, 뷰는 다음 씬에서도 씁니다. */
-        void onSceneCleared() override {}
+        /** @brief 넘긴 고르기를 기다리고 고른 단계를 목록 순서로 적용합니다(`DestroyPost` 본문 앞). 넘긴 것이 없으면 아무 일도 하지 않습니다. */
+        void completeFrameJob() override;
+        /** @brief 넘긴 고르기를 기다리고 결과를 버립니다. 목록은 컴포넌트가 떨어질 때 빠지고, 뷰는 다음 씬에서도 씁니다. */
+        void onSceneCleared() override { (void)waitPickJob(); }
 
         /** @brief 이번 프레임에 그린 뷰들입니다(렌더 패킷 빌더, 게임 스레드). 뷰가 없으면(받기 전 · 카메라 없는 프레임) 고르지 않고 지난 단계를 둔다(`hasViews`). */
         void setViews( const vector<LODView>& listView );
@@ -137,10 +140,14 @@ namespace sw
             float32 _allowedError{ 0.0f }; ///< 화면 오차로 골랐을 때의 허용 오차(스킨 예산 맞추기가 쓴다). 고정 단계 · 그대로면 0
         };
 
-        /** @brief 컴포넌트 하나에 이번 프레임 줄 단계입니다. 읽기만 하므로 워커가 부른다(`update` 의 병렬 본문). */
+        /** @brief 컴포넌트 하나에 이번 프레임 줄 단계입니다. 읽기만 하므로 워커가 부른다(`runPickJob` 의 병렬 본문). */
         LODPick pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const;
-        /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderSettings::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). 게임 스레드가 적용 앞에 부른다. */
+        /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderSettings::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). 고르기 뒤 같은 워커 일이 부른다. */
         void fitPickedSkinLODs();
+        /** @brief 넘긴 일입니다(워커). 씬은 읽기만 하고 `_listPickedLOD` · 스킨 후보 목록에만 씁니다. */
+        void runPickJob();
+        /** @brief 넘긴 일을 기다립니다. 적용할 결과가 있으면 true 입니다(넘김 하나에 한 번). */
+        [[nodiscard]] bool waitPickJob();
 
     private:
         GameObjectManager&          _manager;
@@ -148,7 +155,12 @@ namespace sw
         vector<LODPick>             _listPickedLOD;         ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
         vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
         vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPickedLOD` 의 칸 번호(재사용)
+        TaskStageHandle             _jobStage;              ///< 넘긴 고르기 일
         int32                       _forcedLOD;             ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
+        int32                       _jobForcedLOD;          ///< 넘긴 일이 보는 고정 단계(넘긴 뒤의 `setForcedLOD` 와 겹치지 않게 옮겨 둔다)
         uint8                       _bGPUSelectionActive;   ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
+        uint8                       _bJobGPUPicks;          ///< 넘긴 일의 "GPU 가 고른다"
+        uint8                       _bJobLaunched;          ///< 넘기고 아직 적용하지 않았다
+        uint8                       _bJobOnWorkers;         ///< 그 일이 워커에 있다(아니면 `update` 가 그 자리에서 돌렸다)
     };
 } // namespace sw

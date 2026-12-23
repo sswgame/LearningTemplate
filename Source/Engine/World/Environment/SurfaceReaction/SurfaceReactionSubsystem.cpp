@@ -201,7 +201,9 @@ namespace sw
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 데칼 · 효과를 만들고 옮기므로 씬을 고치는 서비스다. `FlushEnd` 끝부터는 그리기 전 워커 일(메시 LOD · 텍스처 스트리밍)이 씬을 읽어 그 앞 단계에 둔다.
+    // 만든 것의 트랜스폼은 같은 프레임의 `FlushEnd` 가 펼친다.
+    SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     SurfaceReactionSubsystem::SurfaceReactionSubsystem( GameObjectManager& manager )
         : _manager{ manager }

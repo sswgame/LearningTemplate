@@ -132,7 +132,9 @@ namespace sw
     {
         // 캔버스(화면 2D) — 런타임 UI 가 칠한 목록(내용 번호가 같으면 렌더러가 사각형을 다시 올리지 않는다), 등록된 겹치기는 그 위에.
         // 글리프 아틀라스의 새 구간은 칠한 것이 없어도 늘 넘긴다(렌더러의 거울이 게임 스레드의 페이지와 어긋나지 않게).
-        const bool bUIReady          = pUISystem != nullptr && pUISystem->isInitialized();
+        const bool bUIReady = pUISystem != nullptr && pUISystem->isInitialized();
+        if ( bUIReady )
+            pUISystem->completePaint(); // 게임 스레드가 띄운 UI 그리기는 여기서 합류한다 — 그 앞의 씬 패킷 짓기와 겹쳤다
         const bool bSubmitMainCanvas = bSceneMain == false && bUIReady && pUISystem->getPaintState().getCanvas().isEmpty() == false;
         if ( bSubmitMainCanvas )
         {

@@ -129,9 +129,16 @@ namespace sw
         /**
          * @brief 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리합니다(게임 틱 뒤). @p viewport 는 이번 프레임에 UI 를 그릴 화면입니다.
          * @details 레이아웃은 화면 트리마다 `UILayoutPass::update( 트리, makeLayoutContext() )` 로 돌린다. 화면마다 뷰포트(UI 단위) 전체가 루트 사각형이다.
-         *          포인터 위치는 다음 `processInput` 이 이 뷰포트의 배율로 UI 단위로 바꾼다.
+         *          포인터 위치는 다음 `processInput` 이 이 뷰포트의 배율로 UI 단위로 바꾼다. `beginUpdate` 뒤 `completePaint` 와 같다.
          */
         void update( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
+        /**
+         * @brief 레이아웃까지 처리하고 그리기를 태스크로 띄웁니다(워커가 없으면 그 자리에서 칠한다). 게임 콜백(화면 틱 · 바인딩 · 마커)은 부른 스레드에서 돕니다.
+         * @details `completePaint` 까지 화면 트리 · 글리프 캐시 · 그리기 목록은 그리기의 것이라 다른 코드가 쓰지 않는다. 그동안 도는 일은 씬 패킷 짓기다.
+         */
+        void beginUpdate( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
+        /** @brief 띄운 그리기에 합류한 뒤 `onUpdateAfterPaint` 를 부릅니다. 띄운 것이 없으면 아무 일도 하지 않습니다. 화면 그리기 결과를 읽는 자리 바로 앞에서 부릅니다. */
+        void completePaint();
 
         // --- 화면 스택 ---------------------------------------------------------------
         /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스). */
@@ -326,7 +333,11 @@ namespace sw
          * @details 화면을 그리기 순서(레이어, 쌓인 순서)로 이어 붙이면서 화면마다 위젯 그리기 캐시를 연결하고, 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다.
          *          `Engine` 가 렌더 패킷의 주 출력 캔버스에 싣고, 자동화 감시 값 `UI.DeferredGlyphs` 가 읽는다.
          */
-        const UICanvasPaintState& getPaintState() const { return _paintState; }
+        const UICanvasPaintState& getPaintState() const
+        {
+            SW_ASSERT( _bPaintLaunched == SW_FALSE && "UISubsystem::getPaintState: completePaint 앞에서 읽었다" );
+            return _paintState;
+        }
         /**
          * @brief 스택의 화면마다 레이아웃 덤프(`UILayoutDump`, 물리 픽셀)를 그리기 순서로 이어 씁니다. 화면마다 첫 줄은 `## <문서 경로 또는 (code)>` 입니다.
          * @details 실기동 시나리오(단계 `UILayoutDump`)가 위젯 이름으로 스크린샷 안의 사각형을 찾는 경로다.
@@ -378,6 +389,10 @@ namespace sw
          *          Android 의 smallestWidth 자원 한정자 · 유니티 Device Simulator 의 방향과 같은 자리다(기억).
          */
         void syncScreenTags( const UIViewport& viewport );
+        /** @brief 화면 스택을 칠하는 태스크 본문입니다. `_paintContext` · `_bPaintSuppressed` 는 띄우기 전에 정한다. */
+        void runPaintJob();
+        /** @brief 띄운 그리기를 기다립니다(그리기 뒤 칸은 부르지 않는다). 띄운 것이 없으면 false 입니다. */
+        [[nodiscard]] bool waitPaint();
         /** @brief 닫기를 요청한 화면을 지웁니다. */
         void applyPendingCloses();
         /** @brief 닫는 중이 아닌 화면마다 `UIScreen::onTick` 을 부릅니다(틱이 화면을 올리고 닫아도 되도록 번호로 돕니다). */
@@ -449,11 +464,14 @@ namespace sw
                     _owner.processInput( unscaledDeltaTime );
             }
             void updateFrame( const EngineUIFrame& frame ) override { _owner.updateFrame( frame ); }
+            void completeFrame() override { _owner.completePaint(); }
             void setOnScreenSuppressed( bool bSuppressed ) override { _owner.setOnScreenSuppressed( bSuppressed ); }
 
         private:
             UISubsystem& _owner;
         };
+
+        struct PaintTask; ///< 정의는 UISubsystem.cpp
 
         /** @struct SwitchScreen @brief 화면 스위치 하나가 연 화면입니다. 스위치 이름(등록할 때의 이름 사본)으로 찾아, 모듈이 다시 올라와도 같은 화면을 이어 갑니다. */
         struct SwitchScreen
@@ -462,46 +480,53 @@ namespace sw
             UIScreenHandle _screen{ kInvalidUIScreenHandle };
         };
 
-        InputCaptureQuery                                              _inputCaptureQuery;           ///< 공개 창구(`getInputCaptureQuery`)
-        LayerVisibility                                                _layerVisibility;             ///< 공개 창구(`getUILayerVisibility`)
-        EngineUI                                                       _engineUI;                    ///< 공개 창구(`getEngineUI`)
-        unique_ptr<UIScreenStack>                                      _screens;                     ///< 화면 스택(그리기 순서 · 핸들 번호). 생성자가 만들고 소멸까지 바뀌지 않는다.
-        unique_ptr<UIScreenDocuments>                                  _documents;                   ///< 문서 묶음(`getScreenDocuments`). `initialize` 가 캐시 · 테마에 걸고 `shutdown` 이 놓는다.
-        Subscription                                                   _uiKeyBindingRegistration;    ///< UI 행동 맵의 키 바인딩 대상 구독(`UserSettingsSubsystem::addKeyBindingInputMap`)
-        Subscription                                                   _moduleUnloadingSubscription; ///< 모듈 내림 알림 구독(`initializeSubsystem` 이 걸고 `shutdownSubsystem` 이 놓는다)
-        vector<string>                                                 _listReopenDocument;          ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
-        UIUpdateDelegate                                               _onUpdateBeforeScreens;       ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
-        UIUpdateDelegate                                               _onUpdateAfterScreens;        ///< 화면 틱 뒤의 UI 서비스(알림)
-        UIUpdateDelegate                                               _onUpdateBeforeLayout;        ///< 레이아웃 앞의 UI 서비스(화면 마커)
-        UIUpdateDelegate                                               _onUpdateAfterPaint;          ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
-        UIUpdateDelegate                                               _onPointerProcessed;          ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
-        UIActionGlyphSource                                            _actionGlyphs;                ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
-        unique_ptr<UIInputRouter>                                      _input;                       ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다. 생성자가 만들고 소멸까지 바뀌지 않는다.
-        FontSubsystem*                                                 _pFontSubsystem;
-        const LocalizationSubsystem*                                   _pLocalization; ///< 문화권 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
-        UserSettingsSubsystem*                                         _pUserSettings; ///< 설정 바인딩 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
-        unique_ptr<TextLayoutEngine>                                   _textLayout;
-        UIScaleSettings                                                _scaleSettings;
-        UIViewport                                                     _viewport;
-        AssetTagSet                                                    _screenTags;     ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
-        float4                                                         _screenTagInput; ///< `_screenTags` 를 가른 뷰포트 값(물리 너비 · UI 크기 · 창 배율). 같으면 태그를 다시 만들지 않는다(`_bScreenTagInputKnown`)
-        UICanvasPaintState                                             _paintState;     ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
-        UIScreenHandle                                                 _activeScreen;
-        vector<UIScreenHandle>                                         _listTickScratch;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
-        vector<SwitchScreen>                                           _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
-        const EngineDefaultAssets*                                     _pEngineDefaultAssets;     ///< 엔진 UI 문서 경로가 든 엔진 서비스의 표입니다(기동이 든다).
-        string                                                         _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
-        string                                                         _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
-        uint32                                                         _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
-        uint32                                                         _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistrySubsystem::getRevision`).
-        uint32                                                         _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
-        uint32                                                         _glyphBindingRevision;     ///< 마지막으로 본 게임 · UI 입력 맵의 바인딩 번호 합입니다.
-        InputGlyphStyle                                                _glyphStyle;               ///< 마지막으로 본 입력 장치 종류입니다(`refreshInputGlyphs`).
-        uint8                                                          _bPendingClose        : 1; ///< 닫기를 요청한 화면이 있는지 나타냅니다.
-        uint8                                                          _bTextRevisionKnown   : 1; ///< `_textRevision` 을 한 번 읽었는지 나타냅니다.
-        uint8                                                          _bGlyphStyleKnown     : 1; ///< `_glyphStyle` 을 한 번 읽었는지 나타냅니다.
-        uint8                                                          _bOnScreenSuppressed  : 1; ///< 화면 그리기와 포인터 입력을 막는지 나타냅니다(`setOnScreenSuppressed`).
-        uint8                                                          _bScreenTagInputKnown : 1; ///< `_screenTagInput` 이 지금 규칙(`_scaleSettings`)으로 태그를 올린 값인지 나타냅니다.
+        InputCaptureQuery             _inputCaptureQuery;           ///< 공개 창구(`getInputCaptureQuery`)
+        LayerVisibility               _layerVisibility;             ///< 공개 창구(`getUILayerVisibility`)
+        EngineUI                      _engineUI;                    ///< 공개 창구(`getEngineUI`)
+        unique_ptr<UIScreenStack>     _screens;                     ///< 화면 스택(그리기 순서 · 핸들 번호). 생성자가 만들고 소멸까지 바뀌지 않는다.
+        unique_ptr<UIScreenDocuments> _documents;                   ///< 문서 묶음(`getScreenDocuments`). `initialize` 가 캐시 · 테마에 걸고 `shutdown` 이 놓는다.
+        Subscription                  _uiKeyBindingRegistration;    ///< UI 행동 맵의 키 바인딩 대상 구독(`UserSettingsSubsystem::addKeyBindingInputMap`)
+        Subscription                  _moduleUnloadingSubscription; ///< 모듈 내림 알림 구독(`initializeSubsystem` 이 걸고 `shutdownSubsystem` 이 놓는다)
+        vector<string>                _listReopenDocument;          ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
+        UIUpdateDelegate              _onUpdateBeforeScreens;       ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
+        UIUpdateDelegate              _onUpdateAfterScreens;        ///< 화면 틱 뒤의 UI 서비스(알림)
+        UIUpdateDelegate              _onUpdateBeforeLayout;        ///< 레이아웃 앞의 UI 서비스(화면 마커)
+        UIUpdateDelegate              _onUpdateAfterPaint;          ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
+        UIUpdateDelegate              _onPointerProcessed;          ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
+        UIActionGlyphSource           _actionGlyphs;                ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
+        unique_ptr<UIInputRouter>     _input;                       ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다. 생성자가 만들고 소멸까지 바뀌지 않는다.
+        FontSubsystem*                _pFontSubsystem;
+        const LocalizationSubsystem*  _pLocalization; ///< 문화권 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
+        UserSettingsSubsystem*        _pUserSettings; ///< 설정 바인딩 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
+        unique_ptr<TextLayoutEngine>  _textLayout;
+        UIScaleSettings               _scaleSettings;
+        UIViewport                    _viewport;
+        AssetTagSet                   _screenTags;     ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
+        float4                        _screenTagInput; ///< `_screenTags` 를 가른 뷰포트 값(물리 너비 · UI 크기 · 창 배율). 같으면 태그를 다시 만들지 않는다(`_bScreenTagInputKnown`)
+        UICanvasPaintState            _paintState;     ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
+        UIPaintContext                _paintContext;   ///< 띄운 그리기가 읽는 문맥(띄우기 전에 게임 스레드가 만든다)
+        unique_ptr<PaintTask>         _paintTask;      ///< 그리기 태스크의 스테이지(TaskHandle.h 를 들이면 헤더 포함 상한을 넘는다)
+        RealSeconds                   _paintDeltaTime; ///< 합류 뒤 `onUpdateAfterPaint` 에 넘길 시간
+        UIScreenHandle                _activeScreen;
+        vector<UIScreenHandle>        _listTickScratch;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
+        vector<SwitchScreen>          _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
+        const EngineDefaultAssets*    _pEngineDefaultAssets;     ///< 엔진 UI 문서 경로가 든 엔진 서비스의 표입니다(기동이 든다).
+        string                        _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
+        string                        _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
+        uint32                        _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
+        uint32                        _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistrySubsystem::getRevision`).
+        uint32                        _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
+        uint32                        _glyphBindingRevision;     ///< 마지막으로 본 게임 · UI 입력 맵의 바인딩 번호 합입니다.
+        InputGlyphStyle               _glyphStyle;               ///< 마지막으로 본 입력 장치 종류입니다(`refreshInputGlyphs`).
+        uint8                         _bPendingClose        : 1; ///< 닫기를 요청한 화면이 있는지 나타냅니다.
+        uint8                         _bTextRevisionKnown   : 1; ///< `_textRevision` 을 한 번 읽었는지 나타냅니다.
+        uint8                         _bGlyphStyleKnown     : 1; ///< `_glyphStyle` 을 한 번 읽었는지 나타냅니다.
+        uint8                         _bOnScreenSuppressed  : 1; ///< 화면 그리기와 포인터 입력을 막는지 나타냅니다(`setOnScreenSuppressed`).
+        uint8                         _bScreenTagInputKnown : 1; ///< `_screenTagInput` 이 지금 규칙(`_scaleSettings`)으로 태그를 올린 값인지 나타냅니다.
+        // 아래 셋은 비트 필드가 아니다. 그리기 태스크가 읽는 동안 게임 스레드가 위 깃발 바이트를 써도 겹치지 않는다.
+        uint8                                                          _bPaintSuppressed;         ///< 띄운 그리기가 화면을 비울지(`_bOnScreenSuppressed` 의 띄울 때 값)
+        uint8                                                          _bPaintLaunched;           ///< 그리기를 띄우고 아직 합류하지 않았다
+        uint8                                                          _bPaintOnWorkers;          ///< 띄운 그리기가 태스크다(아니면 그 자리에서 칠했다)
         Subscription                                                   _pauseRequest;             ///< 정지 화면이 하나라도 있는 동안 건 게임 시간 정지 요청입니다(`syncPauseRequest`).
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _screenCloseSubscriptions; ///< 소유한 쪽이 닫을 화면의 구독입니다(`ownScreen`).
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _layerHideSubscriptions;   ///< 레이어 숨김 요청의 구독입니다(`addLayerHideRequest`).
