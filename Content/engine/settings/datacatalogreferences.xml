@@ -97,6 +97,9 @@
 	</Catalog>
 	<Catalog root="CardBattleCatalog">
 		<Reference owner="Deck" attribute="cards" target="Card"/>
+		<Reference owner="Run" attribute="deck" target="Deck"/>
+		<Reference owner="Run" attribute="rewards" target="Card"/>
+		<Reference owner="Run/Encounter" attribute="enemy" target="Enemy"/>
 	</Catalog>
 	<!-- 선택지의 선행(이름:랭크) · 배타 · 진화가 대신하는 것은 같은 카탈로그의 선택지다. -->
 	<Catalog root="RunUpgradeCatalog">
@@ -156,6 +159,8 @@
 	<CatalogKey tag="CardBattleEnemyDef" catalog="CardBattleCatalog" entry="Enemy"/>
 	<Field owner="CardBattleGameModeComponent" field="_deckID" tag="CardBattleDeckDef"/>
 	<Field owner="CardBattleGameModeComponent" field="_enemyID" tag="CardBattleEnemyDef"/>
+	<CatalogKey tag="CardRunDef" catalog="CardBattleCatalog" entry="Run"/>
+	<Field owner="CardRunGameModeComponent" field="_runID" tag="CardRunDef"/>
 	<CatalogKey tag="ConquestBuildingDef" catalog="ConquestCatalog" entry="Building"/>
 	<CatalogKey tag="ConquestSiteDef" catalog="ConquestCatalog" entry="Site"/>
 	<CatalogKey tag="ConquestUnitDef" catalog="ConquestCatalog" entry="Unit"/>

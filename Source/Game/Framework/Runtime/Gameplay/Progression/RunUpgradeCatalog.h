@@ -70,6 +70,9 @@ namespace sw
         int32 _price{ 0 }; ///< 영구 강화 랭크마다의 값
         PROPERTY( Min = 0 )
         int32 _heat{ 0 }; ///< 난이도 조건 랭크마다의 열기
+        PROPERTY( Name = "curseRooms", Min = 0 )
+        int32     _curseRooms{ 0 }; ///< 0 보다 크면 그 방 수만큼 `<Curse>` 값만 걸리고, 지나면 `<Stats>` 값이 된다(Hades 의 Chaos 축복)
+        StatBlock _curseStats{};    ///< `<Curse>`
 
         StatBlock _baseStats{}; ///< `<Stats>` — 랭크 1 의 값
         StatBlock _rankStats{}; ///< `<PerRank>` — 랭크 2 부터 랭크마다 더하는 값
@@ -141,8 +144,14 @@ namespace sw
         vector<SkillRank> _listRank{}; ///< 고른 순서
         PROPERTY( RuntimeState )
         vector<hashed_string> _listBanished{};
+        PROPERTY( RuntimeState )
+        vector<SkillRank> _listCurse{}; ///< 아직 저주인 선택지와 남은 방 수(`_rank`)
 
         int32 getRank( const hashed_string& id ) const;
+        /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
+        int32 getCurseRooms( const hashed_string& id ) const;
+        /** @brief 방 하나를 지났습니다. 남은 방이 0 이 된 저주는 축복이 됩니다. */
+        void clearRoom();
         /** @brief 최대 랭크 아래이고, 선행을 채웠고, 배타 선택지가 없고, 제외하지 않았으면 true 입니다. */
         bool isAvailable( const RunUpgradeDef& def ) const;
         /**

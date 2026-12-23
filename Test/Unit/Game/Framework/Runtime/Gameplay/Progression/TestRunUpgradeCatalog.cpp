@@ -75,4 +75,26 @@ SW_TEST_CASE( "RunUpgradeCatalogTest.RollSkipsUnavailableAndDeathLinesContinue" 
     SW_EXPECT_TRUE( catalog.findDeathLine( 9 )->_text == "two" );
 }
 
+SW_TEST_CASE( "RunUpgradeCatalogTest.CursedBoonTurnsIntoBlessingAfterRooms" )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
+        <Upgrade id="chaos" curseRooms="2"><Curse health="-10"/><Stats damage="7"/></Upgrade>
+    </RunUpgradeCatalog>)",
+                                                   "RunUpgradeCatalogTest" ) );
+    RunBuild build;
+    SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "chaos" ) ) );
+    StatBlock cursed;
+    build.computeStats( catalog, cursed );
+    SW_EXPECT_EQUAL( -10.0f, cursed.getValue( hashed_string( "health" ) ) );
+    SW_EXPECT_EQUAL( 0.0f, cursed.getValue( hashed_string( "damage" ) ) );
+
+    build.clearRoom();
+    build.clearRoom();
+    SW_EXPECT_EQUAL( 0, build.getCurseRooms( hashed_string( "chaos" ) ) );
+    StatBlock blessed;
+    build.computeStats( catalog, blessed );
+    SW_EXPECT_EQUAL( 7.0f, blessed.getValue( hashed_string( "damage" ) ) );
+}
+
 SW_TEST_FILE_END()

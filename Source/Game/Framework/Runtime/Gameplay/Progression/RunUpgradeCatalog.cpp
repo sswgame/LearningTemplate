@@ -73,6 +73,9 @@ namespace sw
         const XMLNode rankNode = node.findChild( "PerRank" );
         if ( rankNode && def._rankStats.readAttributes( rankNode, context ) == false )
             bValid = false;
+        const XMLNode curseNode = node.findChild( "Curse" );
+        if ( curseNode && def._curseStats.readAttributes( curseNode, context ) == false )
+            bValid = false;
         return bValid && GameDataXML::addUnique( def, context, *this );
     }
 
@@ -152,7 +155,30 @@ namespace sw
         rank._id   = id;
         rank._rank = 1;
         _listRank.push_back( rank );
+        if ( pDef->_curseRooms > 0 )
+        {
+            SkillRank curse;
+            curse._id   = id;
+            curse._rank = pDef->_curseRooms;
+            _listCurse.push_back( curse );
+        }
         return true;
+    }
+
+    int32 RunBuild::getCurseRooms( const hashed_string& id ) const
+    {
+        const SkillRank* pCurse = VectorUtil::findBy<&SkillRank::_id>( _listCurse, id );
+        return pCurse != nullptr ? pCurse->_rank : 0;
+    }
+
+    void RunBuild::clearRoom()
+    {
+        for ( SkillRank& curse : _listCurse )
+        {
+            --curse._rank;
+        }
+        VectorUtil::removeIf( _listCurse, []( const SkillRank& curse )
+        { return curse._rank <= 0; } );
     }
 
     void RunBuild::banish( const hashed_string& id )
@@ -165,7 +191,11 @@ namespace sw
         for ( const SkillRank& rank : _listRank )
         {
             const RunUpgradeDef* pDef = catalog.find( rank._id );
-            if ( pDef != nullptr )
+            if ( pDef == nullptr )
+                continue;
+            if ( getCurseRooms( rank._id ) > 0 )
+                outStats.merge( pDef->_curseStats );
+            else
                 pDef->addStats( rank._rank, outStats );
         }
     }
@@ -186,6 +216,7 @@ namespace sw
     {
         _listRank.clear();
         _listBanished.clear();
+        _listCurse.clear();
     }
 } // namespace sw
 

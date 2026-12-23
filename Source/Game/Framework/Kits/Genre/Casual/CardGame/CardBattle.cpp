@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardBattle.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -81,7 +82,25 @@ namespace sw
     CardBattleCatalog::CardBattleCatalog()
         : _deckCatalog{}
         , _enemyCatalog{}
+        , _runCatalog{}
     {
+    }
+
+    RunMapRules CardRunDef::buildMapRules() const
+    {
+        RunMapRules rules;
+        rules._floorCount  = _floorCount;
+        rules._columnCount = _columnCount;
+        rules._pathCount   = _pathCount;
+        rules._listRule    = _listNodeRule;
+        rules._listForcedFloor.assign( static_cast<size_t>( _floorCount ), hashed_string{} );
+        for ( const RunForcedFloorDef& forced : _listForcedFloor )
+        {
+            const int32 index = forced._index < 0 ? forced._index + _floorCount : forced._index;
+            if ( 0 <= index && index < _floorCount )
+                rules._listForcedFloor[static_cast<size_t>( index )] = forced._kind;
+        }
+        return rules;
     }
 
     XMLElementReadResult CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -92,6 +111,7 @@ namespace sw
             Element::of<&CardBattleCatalog::loadCard>( "Card" ),
             Element::of<&CardBattleCatalog::_deckCatalog>( "Deck" ).uncounted(),
             Element::of<&CardBattleCatalog::loadEnemy>( "Enemy" ).uncounted(),
+            Element::of<&CardBattleCatalog::loadRun>( "Run" ).uncounted(),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
@@ -110,10 +130,50 @@ namespace sw
         return bRead && bIntents && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
 
+    bool CardBattleCatalog::loadRun( const XMLNode& node, ValidationContext& context )
+    {
+        PropertyReadResult<CardRunDef> read   = XMLFields::readProperties<CardRunDef>( node, context );
+        CardRunDef&                    def    = read._value;
+        bool                           bValid = read._bValid;
+        for ( const XMLNode child : node.children() )
+        {
+            if ( child.isNamed( "Node" ) )
+            {
+                bValid = GameDataXML::readInto( child, context, def._listNodeRule ) && bValid;
+            }
+            else if ( child.isNamed( "Floor" ) )
+            {
+                bValid = GameDataXML::readInto( child, context, def._listForcedFloor ) && bValid;
+            }
+            else if ( child.isNamed( "Encounter" ) )
+            {
+                bValid = GameDataXML::readInto( child, context, def._listEncounter ) && bValid;
+            }
+            else
+            {
+                context.addError( "CardRun.UnknownElement", "run '%#' has an unknown element <%#>", def._id.c_str(), child.getName() );
+                bValid = false;
+            }
+        }
+        // 상대가 없는 노드 종류(오타 포함)는 판이 그 자리에서 멈추므로 읽을 때 거절한다.
+        for ( const RunNodeRule& rule : def._listNodeRule )
+        {
+            const bool bNoEnemyKind = rule._kind == hashed_string( "Rest" ) || rule._kind == hashed_string( "Altar" );
+            const bool bEncounter   = VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, rule._kind ) != nullptr;
+            if ( bNoEnemyKind == false && bEncounter == false )
+            {
+                context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), rule._kind.c_str() );
+                bValid = false;
+            }
+        }
+        return bValid && GameDataXML::addUnique( def, context, _runCatalog );
+    }
+
     CardBattle::CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, const CardBattleEnemy& enemy, uint32 seed )
         : _listDefIndex{}
         , _enemy{ enemy }
         , _settings{ settings }
+        , _listImprint{}
         , _pCatalog{ &catalog }
         , _playerHP{ settings._playerHP }
         , _random{ seed }
@@ -121,9 +181,10 @@ namespace sw
     }
 
     optional<CardBattle> CardBattle::make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
-                                           const CardBattleEnemy& enemy, uint32 seed )
+                                           const CardBattleEnemy& enemy, uint32 seed, const vector<CardBattleImprint>& listImprint )
     {
         CardBattle battle{ catalog, settings, enemy, seed };
+        battle._listImprint = listImprint;
         for ( const hashed_string& cardID : listDeckCardID )
         {
             const optional<int32> defIndex = catalog.findIndex( cardID );
@@ -211,20 +272,43 @@ namespace sw
         if ( bCardInHand == false )
             return false;
         const CardBattleCardDef* pDef = findCardDef( _hand.getAt( handIndex ) );
-        return pDef != nullptr && pDef->_cost <= _energy;
+        return pDef != nullptr && pDef->_cost <= _energy && pDef->_tribute < _hand.getCount();
     }
 
-    bool CardBattle::playCard( int32 handIndex )
+    bool CardBattle::playCard( int32 handIndex, const vector<int32>& listTributeHandIndex )
     {
         if ( canPlay( handIndex ) == false )
             return false;
         const CardBattleCardDef* pDef = findCardDef( _hand.getAt( handIndex ) );
+        if ( static_cast<int32>( listTributeHandIndex.size() ) != pDef->_tribute )
+            return false;
+        vector<int32> listRemove = listTributeHandIndex;
+        listRemove.push_back( handIndex );
+        VectorUtil::sortUnique( listRemove );
+        const bool bDistinct = listRemove.size() == listTributeHandIndex.size() + 1;
+        const bool bInHand   = 0 <= listRemove.front() && listRemove.back() < _hand.getCount();
+        if ( bDistinct == false || bInHand == false )
+            return false;
         _energy -= pDef->_cost;
-        // 효과(뽑기)가 손을 바꾸기 전에 낸 패를 손에서 뺀다.
-        const Card card = _hand.removeAt( handIndex );
+        // 효과(뽑기)가 손을 바꾸기 전에 낸 패와 제물을 뺀다. 뒤에서부터 빼야 앞 자리가 밀리지 않는다.
+        Card card;
+        for ( size_t removeIndex = listRemove.size(); removeIndex > 0; --removeIndex )
+        {
+            const int32 position = listRemove[removeIndex - 1];
+            const Card  removed  = _hand.removeAt( position );
+            if ( position == handIndex )
+                card = removed;
+            else
+                _exhaustPile.push( removed );
+        }
         for ( const CardBattleEffect& effect : pDef->_listEffect )
         {
             applyEffect( effect );
+        }
+        for ( const CardBattleImprint& imprint : _listImprint )
+        {
+            if ( imprint._deckIndex == static_cast<int32>( card._id ) )
+                applyEffect( imprint._effect );
         }
         if ( pDef->_bExhaust )
             _exhaustPile.push( card );
