@@ -4,6 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -113,7 +114,8 @@ namespace
     /** @brief 오브젝트 id 둘(주인, 씬에 없는 번호)을 상태 바이트에 싣는 `SceneComponent` 코덱의 함수들입니다. */
     struct ObjectIDState
     {
-        static constexpr uint64 kUnknownID = 0x7fff0000u;
+        static constexpr uint64         kUnknownID = 0x7fff0000u;
+        static constexpr sw::FormatDesc kSection{ "OIDT", 0 };
 
         static inline uint64 s_restoredOwnerID{ 0 };
         static inline uint64 s_restoredUnknownID{ 0 };
@@ -125,7 +127,8 @@ namespace
             uint64      ownerID   = component.getOwner().getObjectID();
             uint64      unknownID = kUnknownID;
             io.objectID( ownerID );
-            io.objectID( unknownID );
+            io.section( kSection, [&unknownID]( sw::StateIO& body )
+            { body.objectID( unknownID ); } );
             archive.writeData( outBytes );
             return archive.isOk();
         }
@@ -135,7 +138,8 @@ namespace
             archive.setObjectIDRemap( pRemap.get() );
             sw::StateIO io( archive );
             io.objectID( s_restoredOwnerID );
-            io.objectID( s_restoredUnknownID );
+            io.section( kSection, []( sw::StateIO& body )
+            { body.objectID( s_restoredUnknownID ); } );
         }
     };
 } // namespace

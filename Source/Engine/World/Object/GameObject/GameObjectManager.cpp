@@ -611,7 +611,7 @@ namespace sw
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
-                ComponentStateCodec::restoreObject( *pObject, restored._state._bytes );
+                ComponentStateCodec::restoreObject( *pObject, restored._state._bytes, restored._state._pRemap );
         }
         const bool bStarted = state._registry.dispatchPendingBeginPlay();
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
@@ -625,9 +625,12 @@ namespace sw
             // 못 뜬 오브젝트는 견줄 수 없다(이유는 코덱이 알렸다). 비운 바이트와 견주면 읽은 상태 전부를 다시 입히므로 다시 입히지 않고 둔다.
             if ( ComponentStateCodec::captureObject( *pObject, bytesAfter ) == false || bytesAfter == restored._state._bytes )
                 continue;
-            ComponentStateCodec::restoreChangedEntries( *pObject, restored._state._bytes, bytesAfter );
+            ComponentStateCodec::restoreChangedEntries( *pObject, restored._state._bytes, bytesAfter, restored._state._pRemap );
             if constexpr ( build::kDoChecks )
             {
+                // 옮긴 id 는 저장 바이트와 달라 견줄 수 없다.
+                if ( restored._state._pRemap != nullptr )
+                    continue;
                 // 다시 입혀도 다르면 코덱이 쓴 바이트를 읽지 못한다(앞의 SavedStateUnreadable 경고). 키 복원 · 리플레이가 첫 틱에서 갈린다.
                 const bool bCaptured = ComponentStateCodec::captureObject( *pObject, bytesAfter );
                 if ( bCaptured && bytesAfter != restored._state._bytes )

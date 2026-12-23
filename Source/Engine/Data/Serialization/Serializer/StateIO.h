@@ -589,6 +589,7 @@ namespace sw
                     fail();
                     return;
                 }
+                sectionBody.setObjectIDRemap( _pSourceArchive->getObjectIDRemap() ); // 구간 본문은 새 아카이브라 표를 물려준다
                 bool bBodyRead = false;
                 {
                     StateIO bodyIO( sectionBody );
