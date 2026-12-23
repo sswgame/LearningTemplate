@@ -32,10 +32,10 @@ if(DEFINED CACHE{VCPKG_MANIFEST_INSTALL} AND (DEFINED SW_VCPKG_GATE_REV OR NOT D
 endif()
 
 # ------------------------------------------------------------------------------
-# 1) sw_compute_vcpkg_manifest_hash — manifest + overlay port/triplet SHA256
+# 1) sw_compute_vcpkg_manifest_hash_internal — manifest + overlay port/triplet SHA256
 # 포함: vcpkg.json, vcpkg-configuration.json, ThirdParty/*/vcpkg-port 의 모든 파일(VcpkgInstallPolicy.cmake), 오버레이 triplet (.cmake), 선택 기능. 없으면 빈 문자열
 # ------------------------------------------------------------------------------
-function(sw_compute_vcpkg_manifest_hash OUT_VAR)
+function(sw_compute_vcpkg_manifest_hash_internal OUT_VAR)
     set(src_dir "${CMAKE_CURRENT_SOURCE_DIR}")
 
     if(DEFINED CMAKE_SOURCE_DIR AND NOT CMAKE_SOURCE_DIR STREQUAL "")
@@ -63,7 +63,7 @@ function(sw_compute_vcpkg_manifest_hash OUT_VAR)
         string(APPEND hash "${triplet}")
     endforeach()
 
-    # 고른 선택 기능도 설치를 가른다(같은 매니페스트에 기능이 달라지면 깔 포트가 다르다). 계획(sw_plan_vcpkg_manifest_install)이 넘기는 두 값과 같다.
+    # 고른 선택 기능도 설치를 가른다(같은 매니페스트에 기능이 달라지면 깔 포트가 다르다). 계획(sw_plan_vcpkg_manifest_install_internal)이 넘기는 두 값과 같다.
     # 순서와 무관하게 같은 해시가 되도록 정렬한다. 매니페스트가 없으면(빈 해시) 붙이지 않는다 — 빈 해시는 "매니페스트 없음" 이다.
     if(NOT hash STREQUAL "")
         set(manifest_features ${VCPKG_MANIFEST_FEATURES})
@@ -81,12 +81,12 @@ function(sw_compute_vcpkg_manifest_hash OUT_VAR)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 1b) sw_plan_vcpkg_manifest_install — 이 매니페스트를 공유 설치 폴더에 깔면 무엇이 바뀌는지(`vcpkg install --dry-run`)
+# 1b) sw_plan_vcpkg_manifest_install_internal — 이 매니페스트를 공유 설치 폴더에 깔면 무엇이 바뀌는지(`vcpkg install --dry-run`)
 # 설치 폴더 · 스탬프는 워크트리 모두가 나눠 쓴다. 해시만 다르다고 설치하면 옛 매니페스트의 워크트리가 다른 워크트리가 쓰는
 # 포트를 지운다 — 그래서 설치 여부는 계획(지울 것 · 지을 것)으로 정한다.
 # 계획을 얻지 못하면 구성 오류 — 예전에는 그때 설치를 켜 공유 설치 폴더의 포트를 지울 수 있었다. OUT_REMOVE · OUT_BUILD: 지울 · 지을(다시 지을 포함) 포트 목록
 # ------------------------------------------------------------------------------
-function(sw_plan_vcpkg_manifest_install src_dir OUT_REMOVE OUT_BUILD)
+function(sw_plan_vcpkg_manifest_install_internal src_dir OUT_REMOVE OUT_BUILD)
     set(vcpkg_exe "${SW_VCPKG_ROOT}/vcpkg${CMAKE_HOST_EXECUTABLE_SUFFIX}")
 
     if(NOT DEFINED SW_VCPKG_ROOT OR SW_VCPKG_ROOT STREQUAL "" OR NOT EXISTS "${vcpkg_exe}")
@@ -164,7 +164,7 @@ function(sw_write_vcpkg_manifest_stamp)
         return()
     endif()
 
-    sw_compute_vcpkg_manifest_hash(manifest_hash)
+    sw_compute_vcpkg_manifest_hash_internal(manifest_hash)
 
     if(manifest_hash STREQUAL "")
         return()
@@ -306,7 +306,7 @@ endif()
 # 트리+스탬프가 일치하면 VCPKG_MANIFEST_INSTALL=OFF
 # MANIFEST_MODE는 한 번 ON이면 OFF 전환을 거부하므로 항상 ON, INSTALL로만 제어
 # ------------------------------------------------------------------------------
-sw_compute_vcpkg_manifest_hash(manifest_hash)
+sw_compute_vcpkg_manifest_hash_internal(manifest_hash)
 
 set(vcpkg_tree "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
 set(stamp "${VCPKG_INSTALLED_DIR}/.sw_vcpkg_manifest_sha_${VCPKG_TARGET_TRIPLET}") # triplet 마다 — 한 폴더에 triplet 이 여럿이면 한쪽 스탬프가 다른 쪽 설치를 가렸다
@@ -363,7 +363,7 @@ elseif(tree_ready AND manifest_hash STREQUAL "")
 elseif(tree_ready)
     # 스탬프가 다르다(이 매니페스트가 바뀌었거나, 설치 폴더를 나눠 쓰는 다른 워크트리가 덮었다). 해시만으로 설치하지 않고 계획을 본다.
     set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
-    sw_plan_vcpkg_manifest_install("${src_dir}" plan_remove plan_build)
+    sw_plan_vcpkg_manifest_install_internal("${src_dir}" plan_remove plan_build)
 
     if(plan_remove)
         # 지우게 되면 멈춘다 — 다른 워크트리(최신 main)가 쓰는 포트일 수 있다. 빠진 포트는 find_package 에서 드러난다.

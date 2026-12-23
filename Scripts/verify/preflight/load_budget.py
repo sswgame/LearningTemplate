@@ -35,7 +35,7 @@ BUDGETS_PATH = Path("Config/Dev/LoadBudgets.json")
 ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 REPORT_NAME = "profile.report.json"
 OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="
-# 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario` 가 줍는 폴더와 같다.
+# 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
 LOAD_SCENARIO_GLOBS = ("dev/automation/*/load/*.scenario.xml", "dev/automation/engine/editor/load/*.scenario.xml")
 BYTES_PER_MEGABYTE = 1024 * 1024
 MICROSECONDS_PER_MILLISECOND = 1000

@@ -217,7 +217,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 대상 | 꼴 |
 | --- | --- |
 | 옵션 · 캐시 · 전역 변수 · 타깃 속성 · 컴파일 정의 | `SW_SCREAMING_CASE`(`SW_ENABLE_PCH`) |
-| 함수 | `sw_snake_case`, 약어도 소문자(`sw_configure_pch`). private 도우미는 `_internal` 로 끝낸다 |
+| 함수 | `sw_snake_case`, 약어도 소문자(`sw_configure_pch`). 정의한 파일만 부르는 함수는 `_internal` 로 끝내고 다른 파일이 부르면 떼기(강제: 린트 `cmake-function-visibility`) |
 | 함수 지역 · 파일 임시 변수 | 소문자 `snake_case`, `sw` 접두어 없음 |
 | `cmake_parse_arguments` 접두어 | `ARG` |
 | 제품 타깃 | `PascalCase`, 내부 `INTERFACE` 깃발 타깃은 `sw_snake_case` |

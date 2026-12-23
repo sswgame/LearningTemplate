@@ -45,7 +45,7 @@ endif()
 # 출력(스테이징 · 팩 폴더)을 지우거나 고쳐도 다시 돈다.
 # 지문 파일은 출력 폴더 밖에 둔다(안에 두면 쓴 파일이 다음 지문을 바꾼다). 동적 Dev 는 손으로 부르는 타깃이라 늘 돈다.
 # 꾸미기 대조와 호스트 빌드는 감싸지 않는다 — 앞은 싸고, 뒤는 쿠커 실행 파일을 지문 전에 새로 지어야 한다.
-function(sw_cook_command_prefix COOKER_DIR OUT_VAR)
+function(sw_cook_command_prefix_internal COOKER_DIR OUT_VAR)
 	if(NOT SW_STATIC_MODULES)
 		set(${OUT_VAR} "" PARENT_SCOPE)
 		return()
@@ -99,7 +99,7 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 		# 원본(`Content_Raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
 		set(import_steps "${host_cooker}" --import-textures --then "${host_cooker}" --cook-texture-variants --then)
 	endif()
-	sw_cook_command_prefix("${SW_HOST_BUILD_DIR}/Bin" cook_prefix)
+	sw_cook_command_prefix_internal("${SW_HOST_BUILD_DIR}/Bin" cook_prefix)
 	add_custom_target(CookAssets
 		COMMAND "${CMAKE_COMMAND}" --build "${SW_HOST_BUILD_DIR}"
 		COMMAND "${host_cooker}" "--write-state-layouts=${CMAKE_BINARY_DIR}/StateLayouts.json"
@@ -116,7 +116,7 @@ else()
 	# 이 빌드의 실행 파일이 굽는다 — 씬 쿠킹이 그 실행 파일이라 **뒤**에 와야 하고(의존은 sw_configure_app_dependencies 가 건다), 경로는 빌드 폴더를 뒤지지 않고 CMake 가 그대로 넘긴다.
 	# 방향을 거꾸로(App 이 CookAssets 에 의존) 걸면 깨끗한 트리(CI)에서 아직 없는 App 을 찾다가 죽는다 — 로컬에서는 다른 프리셋의 낡은 App.exe 가 우연히 있어 지나간다.
 	set(SW_COOK_HOST_TARGET ${cook_host_name})
-	sw_cook_command_prefix("$<TARGET_FILE_DIR:${SW_COOK_HOST_TARGET}>" cook_prefix)
+	sw_cook_command_prefix_internal("$<TARGET_FILE_DIR:${SW_COOK_HOST_TARGET}>" cook_prefix)
 	add_custom_target(CookAssets
 		COMMAND "$<TARGET_FILE:${SW_COOK_HOST_TARGET}>" "--write-state-layouts=${CMAKE_BINARY_DIR}/StateLayouts.json"
 		COMMAND ${format_release_check}

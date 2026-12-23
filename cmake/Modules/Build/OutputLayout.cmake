@@ -50,7 +50,7 @@ endfunction()
 # Dev(Release 포함)는 `Bin/Symbols/` 다. 모듈의 PDB 는 그 아래 성격 폴더다(`sw_set_module_bin_output`) — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
 # 찾아 섀도 복사본 옆에 복사한다.
 # `Bin` 최상위에는 실행 파일만 둔다. 이 트리의 DLL(모듈 · 프로그램 모듈 · Engine 계열 · 호스트 코드 이미지)은 `Bin/Modules/<성격>/`(`sw_get_module_output_dir`),
-# 서드파티 DLL 은 `Bin/ThirdParty/`(`sw_deploy_module_runtime_dlls` · `sw_deploy_runtime_dependencies`)다 — 배치 규칙은 ModuleOutputs.cmake 머리말.
+# 서드파티 DLL 은 `Bin/ThirdParty/`(`sw_deploy_module_runtime_dlls_internal` · `sw_deploy_runtime_dependencies`)다 — 배치 규칙은 ModuleOutputs.cmake 머리말.
 # 검증 레이어(DLL + JSON)는 `Bin/ThirdParty/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
 if(SW_SHIPPING_BUILD)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Symbols")

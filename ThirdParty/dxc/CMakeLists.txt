@@ -38,10 +38,10 @@ if(TARGET sw_third_party_includes)
 endif()
 
 # ------------------------------------------------------------------------------
-# 2) sw_ensure_dxil_linux_soname_symlink — libdxil.so → libdxildll.so
+# 2) sw_ensure_dxil_linux_soname_symlink_internal — libdxil.so → libdxildll.so
 #    Linux SONAME 불일치. LIB_DIR
 # ------------------------------------------------------------------------------
-function(sw_ensure_dxil_linux_soname_symlink LIB_DIR)
+function(sw_ensure_dxil_linux_soname_symlink_internal LIB_DIR)
 	if(NOT LIB_DIR OR NOT EXISTS "${LIB_DIR}/libdxil.so")
 		return()
 	endif()
@@ -81,15 +81,15 @@ if(UNIX AND NOT APPLE)
 	endif()
 	list(REMOVE_DUPLICATES dxil_dirs)
 	foreach(dir IN LISTS dxil_dirs)
-		sw_ensure_dxil_linux_soname_symlink("${dir}")
+		sw_ensure_dxil_linux_soname_symlink_internal("${dir}")
 	endforeach()
 endif()
 
 # ------------------------------------------------------------------------------
-# 3) sw_find_dxc_runtime_dlls — dxcompiler / dxil 런타임 경로
+# 3) sw_find_dxc_runtime_dlls_internal — dxcompiler / dxil 런타임 경로
 #    OUT_DXC, OUT_DXIL. macOS는 공식 프리빌드 없음
 # ------------------------------------------------------------------------------
-function(sw_find_dxc_runtime_dlls OUT_DXC OUT_DXIL)
+function(sw_find_dxc_runtime_dlls_internal OUT_DXC OUT_DXIL)
 	set(dxc "")
 	set(dxil "")
 
@@ -160,7 +160,7 @@ endfunction()
 #    부트스트랩이 등록한 사용자 폴더(`WindowsHostBootstrap.cpp.in`)로, 리눅스는 두 파일이 같은 폴더라 찾는다.
 # ------------------------------------------------------------------------------
 function(sw_copy_dxc_dlls TARGET_NAME)
-	sw_find_dxc_runtime_dlls(dxc_dll dxil_dll)
+	sw_find_dxc_runtime_dlls_internal(dxc_dll dxil_dll)
 	if(dxc_dll)
 		sw_queue_runtime_copy(${TARGET_NAME} "${dxc_dll}" "${SW_THIRD_PARTY_FOLDER_NAME}")
 	endif()

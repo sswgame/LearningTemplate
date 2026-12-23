@@ -22,7 +22,7 @@ endif()
 set(stage 0)
 foreach(scenario IN LISTS list_scenario)
 	math(EXPR stage "${stage} + 1")
-	# 단계의 `<Launch>` 는 게임이 기동하며 읽는 값이라 명령줄로 준다(체인의 sw_read_scenario_launch 와 같은 규칙).
+	# 단계의 `<Launch>` 는 게임이 기동하며 읽는 값이라 명령줄로 준다(체인의 sw_read_scenario_launch_internal 와 같은 규칙).
 	string(REGEX REPLACE "^dev/" "${SCENARIO_ROOT}/" scenario_file "${scenario}")
 	file(STRINGS "${scenario_file}" list_launch_line REGEX "^[ 	]*<Launch ")
 	set(list_launch_argument "")

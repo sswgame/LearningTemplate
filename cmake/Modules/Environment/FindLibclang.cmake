@@ -6,7 +6,7 @@
 # ------------------------------------------------------------------------------
 # sw_find_libclang — libclang 라이브러리 · 헤더 폴더 · (Windows) libclang.dll · 내장 헤더 자리(resource dir)를 찾아
 #   OUT_LIB · OUT_INCLUDE_DIR · OUT_DLL · OUT_RESOURCE_DIR 에 담는다.
-#   못 찾으면 구성을 세운다. 리플렉션 없이 짓는 길은 없다(`sw_require_reflection_parser`).
+#   못 찾으면 구성을 세운다. 리플렉션 없이 짓는 길은 없다(`sw_require_reflection_parser_internal`).
 #   캐시 항목 이름(LIBCLANG_LIB · LIBCLANG_INCLUDE_DIR)은 그대로 둔다(옛 빌드 폴더의 캐시가 이어진다).
 # ------------------------------------------------------------------------------
 function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)

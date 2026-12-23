@@ -12,7 +12,7 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
   configure 와 같은 생성기로 표를 쓰고 include 하면 백엔드마다 모듈 · 소스 폴더 · 명령줄 이름이 서고 기본 백엔드가 표에 있다. 명령줄 이름(dx12)은 구성을 세운다.
   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
 - `Scripts/generators/project_constants_cmake.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
-- `sw_find_dev_kind_links`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
+- `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
   런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
 
 실행: python -X utf8 Scripts/environment_setup/tests/test_cmake_build_rules.py (CTest `Scripts.CmakeBuildRules` 와 같은 입구, cmake 는 PATH 에서 찾는다).
@@ -267,12 +267,12 @@ class CookContractTableTest(unittest.TestCase):
 
 
 def dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) -> list[str]:
-    """가짜 링크 그래프(타깃 → (저장소 기준 폴더, 링크 항목))를 `sw_find_dev_kind_links` 에 넘겨 위반 줄을 받는다. 종류 표는 실제 DevFolders.json 이다."""
+    """가짜 링크 그래프(타깃 → (저장소 기준 폴더, 링크 항목))를 `sw_find_dev_kind_links_internal` 에 넘겨 위반 줄을 받는다. 종류 표는 실제 DevFolders.json 이다."""
     lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Build/ShippingLinkCheck.cmake").as_posix()}")']
     for target, (folder, links) in graph.items():
         lines.append(f'set(SW_LINK_GRAPH_{target}_DIR "{folder}")')
         lines.append(f'set(SW_LINK_GRAPH_{target}_LINKS {" ".join(f"[[{link}]]" for link in links)})')
-    lines.append(f'sw_find_dev_kind_links(found "{(PROJECT_ROOT / "Config/Rules/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
+    lines.append(f'sw_find_dev_kind_links_internal(found "{(PROJECT_ROOT / "Config/Rules/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
     lines.append('string(REPLACE ";" "|" found "${found}")')
     lines.append('message(NOTICE "found=[${found}]")')
     found = run_cmake_script("\n".join(lines) + "\n")["found"]
@@ -336,15 +336,15 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
 
 
 class FileScanCacheTest(unittest.TestCase):
-    """`sw_find_file_line_cached`(cmake/Modules/Build/FileScanCache.cmake) — 시각 · 크기가 같으면 지난 판정, 바뀌었거나 패턴이 바뀌면 다시 읽는다."""
+    """`sw_find_file_line_cached_internal`(cmake/Modules/Build/FileScanCache.cmake) — 시각 · 크기가 같으면 지난 판정, 바뀌었거나 패턴이 바뀌면 다시 읽는다."""
 
     def scan(self, header: Path, cache: Path, pattern: str = "^REFLECT", exclude: str = "") -> str:
         return run_cmake_script("\n".join([
             "cmake_minimum_required(VERSION 3.24)",
             f'include("{(PROJECT_ROOT / "cmake/Modules/Build/FileScanCache.cmake").as_posix()}")',
-            f'sw_load_file_scan_cache("{cache.as_posix()}")',
-            f'sw_find_file_line_cached(found "{header.as_posix()}" [==[{pattern}]==] [==[{exclude}]==])',
-            f'sw_save_file_scan_cache("{cache.as_posix()}")',
+            f'sw_load_file_scan_cache_internal("{cache.as_posix()}")',
+            f'sw_find_file_line_cached_internal(found "{header.as_posix()}" [==[{pattern}]==] [==[{exclude}]==])',
+            f'sw_save_file_scan_cache_internal("{cache.as_posix()}")',
             'message(NOTICE "found=[${found}]")',
         ]) + "\n")["found"]
 

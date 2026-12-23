@@ -18,7 +18,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
 #   DEV_GAME(GameFrameworkDev.dll)은 호스트가 올리는 공유 모듈이라 SHARED 면 C-ABI 진입점(`SW_MODULE_EXPORTS`)도 함께 내보낸다(EDITOR 와 같은 자리).
 # ------------------------------------------------------------------------------
 # sw_get_dll_api_macros — 종류 KIND 의 매크로 목록. 표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
-#   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · Game_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile`).
+#   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · Game_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile_internal`).
 #   `<X>_API_EXTERN_TEMPLATE` 은 명시적 인스턴스화의 `extern template` 선언에 붙는 짝이다.
 function(sw_get_dll_api_macros OUT_VAR KIND)
 	if(KIND STREQUAL "GAME")

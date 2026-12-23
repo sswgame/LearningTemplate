@@ -10,7 +10,7 @@
 include_guard(GLOBAL)
 
 # 빌드 폴더 BINARY_DIR 의 지다 만 재압축을 끝낸다.
-function(sw_restore_ninja_build_logs BINARY_DIR)
+function(sw_restore_ninja_build_logs_internal BINARY_DIR)
 	foreach(name IN ITEMS .ninja_deps .ninja_log)
 		set(log "${BINARY_DIR}/${name}")
 		if(NOT EXISTS "${log}.recompact")
@@ -34,7 +34,7 @@ function(sw_restore_ninja_build_logs BINARY_DIR)
 endfunction()
 
 if(CMAKE_GENERATOR MATCHES "Ninja")
-	sw_restore_ninja_build_logs("${CMAKE_BINARY_DIR}")
+	sw_restore_ninja_build_logs_internal("${CMAKE_BINARY_DIR}")
 	file(GLOB interrupted_recompactions CONFIGURE_DEPENDS "${CMAKE_BINARY_DIR}/.ninja_*.recompact") # 목록은 쓰지 않는다 — 빌드마다 훑어 새로 생기면 다시 구성한다
 	unset(interrupted_recompactions)
 endif()

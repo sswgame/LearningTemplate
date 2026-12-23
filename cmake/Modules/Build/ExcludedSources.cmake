@@ -72,7 +72,7 @@ sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _dedicatedServerOnlyFold
 
 # ------------------------------------------------------------------------------
 # 이 구성이 짓지 않는 소스의 표 하나(SW_EXCLUDED_SOURCE_PATTERNS). 플랫폼 폴더, 배포 구성의 개발 전용 폴더, 전용 서버의 `Client/`, 클라이언트 구성의 `Server/` 가 든다.
-#   타깃 소스 거르기(sw_filter_configuration_sources), 리플렉션 자동 훑기(sw_scan_reflection_inputs), 구성 끝 훑기(sw_require_built_sources)가 이 표만 읽는다.
+#   타깃 소스 거르기(sw_filter_configuration_sources), 리플렉션 자동 훑기(sw_scan_reflection_inputs_internal), 구성 끝 훑기(sw_require_built_sources)가 이 표만 읽는다.
 #   타깃마다 규칙을 골라 부르면 새 타깃이 하나를 빠뜨린다. 언리얼 UBT 가 플랫폼 · 대상 · 구성 판정을 모듈 규칙 한 곳에서 내리는 자리다.
 #   정규식은 저장소 뿌리에 묶은 절대 경로 꼴이라 저장소를 담은 상위 폴더 이름(`D:/Windows/…`)에 걸리지 않는다.
 # ------------------------------------------------------------------------------
@@ -134,7 +134,7 @@ function(sw_filter_configuration_sources LIST_VAR)
 endfunction()
 
 # 타깃 TARGET_NAME 의 SOURCES 가운데 .c · .cpp 를 절대 경로(정규화)로 OUT_VAR 에 담는다. 생성기 식(`$<…>`)은 뺀다.
-function(sw_get_target_compiled_sources OUT_VAR TARGET_NAME)
+function(sw_get_target_compiled_sources_internal OUT_VAR TARGET_NAME)
 	set(list_source_path "")
 	get_target_property(list_source ${TARGET_NAME} SOURCES)
 	if(list_source)
@@ -161,7 +161,7 @@ function(sw_require_built_sources)
 	set(list_violation "")
 	sw_get_all_targets(list_target)
 	foreach(target IN LISTS list_target)
-		sw_get_target_compiled_sources(list_source_path ${target})
+		sw_get_target_compiled_sources_internal(list_source_path ${target})
 		foreach(source_path IN LISTS list_source_path)
 			file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source_path}")
 			if(NOT relative_path MATCHES "^(Source|Test)/")

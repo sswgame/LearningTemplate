@@ -9,7 +9,7 @@
 # (`DeployModuleRuntimeDLLs.cmake`). 서드파티 DLL 은 `Bin/ThirdParty` 에 한 벌이다 — 부트스트랩 · 로더가 그 폴더를 사용자 폴더로 등록하고
 # (`AddDllDirectory`) 이미지를 `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | DEFAULT_DIRS` 로 올린다. vcpkg 의 `add_library` 래퍼는 타깃을 만드는 순간
 # `VCPKG_APPLOCAL_DEPS` 를 읽으므로 타깃을 만드는 쪽(`sw_add_bin_library`)이 그 순간만 끈다.
-function(sw_deploy_module_runtime_dlls TARGET_NAME)
+function(sw_deploy_module_runtime_dlls_internal TARGET_NAME)
 	if(NOT WIN32 OR NOT DEFINED Z_VCPKG_EXECUTABLE OR NOT DEFINED VCPKG_INSTALLED_DIR)
 		return()
 	endif()
@@ -43,7 +43,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # sw_add_bin_library — 이 트리의 라이브러리 하나를 만든다(`add_library` 를 직접 부르지 않는 자리: 모듈 팩토리 · Engine 계열 · 프로그램 모듈 · 호스트 코드 이미지).
-#   STATIC 이 아니면 vcpkg applocal 을 그 순간만 끄고 서드파티 DLL 을 `Bin/ThirdParty` 로 모은다(`sw_deploy_module_runtime_dlls`). ASan 구성처럼 applocal 이
+#   STATIC 이 아니면 vcpkg applocal 을 그 순간만 끄고 서드파티 DLL 을 `Bin/ThirdParty` 로 모은다(`sw_deploy_module_runtime_dlls_internal`). ASan 구성처럼 applocal 이
 #   처음부터 꺼진 구성은 서드파티 DLL 을 구성 때 복사하므로 모으지 않는다(Sanitizer.cmake).
 #   출력 폴더는 부르는 쪽이 정한다(`sw_set_module_bin_output` — 모듈 이름이 타깃 이름과 다를 수 있다).
 # ------------------------------------------------------------------------------
@@ -55,13 +55,13 @@ function(sw_add_bin_library TARGET_NAME LIB_TYPE)
 	endif()
 	add_library(${TARGET_NAME} ${LIB_TYPE} ${ARGN})
 	if(stage_runtime_dlls)
-		sw_deploy_module_runtime_dlls(${TARGET_NAME})
+		sw_deploy_module_runtime_dlls_internal(${TARGET_NAME})
 	endif()
 endfunction()
 
 # 키트 라이브러리의 컴파일 설정. 키트는 명령줄 정의가 서로 같아야 PCH 하나(`sw_kit_pch`)를 나눠 쓴다 — 타깃 고유 정의는 강제 포함 헤더로 준다.
 # 자동 정의 `<타깃>_EXPORTS` 는 아무도 쓰지 않아 끈다.
-function(sw_configure_kit_module_compile TARGET_NAME LIB_TYPE LOG_TAG MODULE_NAME DEFINITIONS)
+function(sw_configure_kit_module_compile_internal TARGET_NAME LIB_TYPE LOG_TAG MODULE_NAME DEFINITIONS)
 	set_target_properties(${TARGET_NAME} PROPERTIES DEFINE_SYMBOL "")
 	if(DEFINITIONS)
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${DEFINITIONS})
@@ -164,7 +164,7 @@ function(sw_add_module_library TARGET_NAME)
 	target_link_libraries(${TARGET_NAME} PRIVATE ${ARG_LINK_PRIVATE} sw_global_options)
 	set(list_identity_definition "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_REGISTRAR_MODULE=\"${ARG_MODULE_NAME}\"")
 	if(ARG_KIND STREQUAL "kit")
-		sw_configure_kit_module_compile(${TARGET_NAME} ${lib_type} "${ARG_LOG_TAG}" ${ARG_MODULE_NAME} "${ARG_DEFINITIONS}")
+		sw_configure_kit_module_compile_internal(${TARGET_NAME} ${lib_type} "${ARG_LOG_TAG}" ${ARG_MODULE_NAME} "${ARG_DEFINITIONS}")
 	elseif(share_game_pch)
 		# 자동 정의 `<타깃>_EXPORTS`(`SWGame_<게임>_EXPORTS`)는 게임마다 달라 PCH 를 나눌 수 없고 아무도 쓰지 않는다.
 		set_target_properties(${TARGET_NAME} PROPERTIES DEFINE_SYMBOL "")
@@ -179,8 +179,8 @@ function(sw_add_module_library TARGET_NAME)
 			LINK Engine GameFramework sw_global_options
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
 		# 게임은 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
-		sw_link_engine_dev(sw_game_pch)
-		sw_link_game_framework_dev(sw_game_pch)
+		sw_link_engine_dev_internal(sw_game_pch)
+		sw_link_game_framework_dev_internal(sw_game_pch)
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
@@ -369,17 +369,17 @@ function(sw_add_rhi_backend_module BACKEND_NAME)
 	)
 endfunction()
 
-# sw_link_engine_dev — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
+# sw_link_engine_dev_internal — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
 #   배포 구성은 EngineDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않으므로 링크할 것이 없다.
-function(sw_link_engine_dev TARGET_NAME)
+function(sw_link_engine_dev_internal TARGET_NAME)
 	if(TARGET EngineDev AND TARGET ${TARGET_NAME})
 		target_link_libraries(${TARGET_NAME} PRIVATE EngineDev)
 	endif()
 endfunction()
 
-# sw_link_game_framework_dev — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 GameFrameworkDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
+# sw_link_game_framework_dev_internal — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 GameFrameworkDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
 #   게임의 한 프로세스 재생 본보기(`NetSimGame`)가 쓰는 하니스가 거기 있다. 배포 구성은 GameFrameworkDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않는다.
-function(sw_link_game_framework_dev TARGET_NAME)
+function(sw_link_game_framework_dev_internal TARGET_NAME)
 	if(TARGET GameFrameworkDev AND TARGET ${TARGET_NAME})
 		target_link_libraries(${TARGET_NAME} PRIVATE GameFrameworkDev)
 	endif()
@@ -468,8 +468,8 @@ function(sw_add_game_module MODULE_NAME)
 		MODULE_NAME ${MODULE_NAME}
 		CONTENT_OWNER "game:${game_name}"
 	)
-	sw_link_engine_dev(${target_name})
-	sw_link_game_framework_dev(${target_name})
+	sw_link_engine_dev_internal(${target_name})
+	sw_link_game_framework_dev_internal(${target_name})
 
 	set_property(GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET ${target_name})
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")

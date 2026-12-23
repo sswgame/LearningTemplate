@@ -48,7 +48,7 @@ function(sw_add_source_tree_root DIRECTORY)
 endfunction()
 
 # 폴더 DIRECTORY 를 담은 뿌리(OUT_ROOT)와 그 뿌리의 파일 목록(OUT_FILES). 처음 묻는 뿌리는 여기서 한 번 훑는다. 뿌리 밖이면 구성이 선다.
-function(sw_get_source_tree_files OUT_ROOT OUT_FILES DIRECTORY)
+function(sw_get_source_tree_files_internal OUT_ROOT OUT_FILES DIRECTORY)
 	get_property(list_root GLOBAL PROPERTY SW_SOURCE_TREE_ROOTS)
 	foreach(root IN LISTS list_root)
 		string(FIND "${DIRECTORY}/" "${root}/" root_position)
@@ -150,7 +150,7 @@ function(sw_glob_source_tree OUT_VAR)
 		if(directory MATCHES "[][*?]" OR name_glob MATCHES "[][]")
 			message(FATAL_ERROR "[SourceTree] sw_glob_source_tree: '${pattern}' must be <folder without wildcards>/<name with * ?> (cmake/Modules/Build/SourceTree.cmake)")
 		endif()
-		sw_get_source_tree_files(root list_match "${directory}")
+		sw_get_source_tree_files_internal(root list_match "${directory}")
 		sw_escape_regex(directory_regex "${directory}")
 		sw_escape_regex(name_regex "${name_glob}")
 		string(REPLACE "\\*" "[^/]*" name_regex "${name_regex}")   # 이스케이프된 `\*` · `\?` 를 글롭 뜻으로 되돌린다

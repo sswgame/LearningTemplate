@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake
-# @brief `cmake -P` 스크립트 — `Bin/Modules` 의 DLL 이 쓰는 서드파티 DLL 을 `Bin/ThirdParty` 에 한 벌 둔다(`sw_deploy_module_runtime_dlls` 가 POST_BUILD 로 부른다)
+# @brief `cmake -P` 스크립트 — `Bin/Modules` 의 DLL 이 쓰는 서드파티 DLL 을 `Bin/ThirdParty` 에 한 벌 둔다(`sw_deploy_module_runtime_dlls_internal` 가 POST_BUILD 로 부른다)
 #
 # vcpkg 의 applocal(`z-applocal`)은 의존 DLL 을 대상 바이너리 **옆에** 복사한다. 이미지마다 옆에 두면 폴더마다 한 벌씩 생기고,
 # 의존성 기준선을 올릴 때 사본끼리 버전이 어긋날 수 있다. 그래서 이미지마다 따로 둔 스테이지 폴더에 이미지를 하드 링크로 두고 applocal 을 돌린 뒤,

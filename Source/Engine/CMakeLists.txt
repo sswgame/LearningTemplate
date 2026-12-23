@@ -159,7 +159,7 @@ set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Content/CookCodeDi
 # 클라이언트 전용 소스의 헤더에서 빌드가 C++ 헤더로 만들어 Engine 이미지에 굽는다(실행 파일 옆 날 파일이 아니라 이미지와 표가 어긋나지 않는다 — 쿠커 코드 지문과 같은 길).
 # 헤더 고르기는 전용 서버 구성이 소스를 거르는 목록 그대로다(`SW_SERVER_EXCLUDED_SOURCE_PATTERNS` — ExcludedSources.cmake, 테스트 폴더는 뺀다). 언리얼이 쿠킹 때 서버에서 뺄 클래스 목록을 내는 자리와 같다.
 # .cpp 안의 리플렉션 형식(`<이름>.cpp.gen.inl` 로 등록한다)도 든다. .cpp 는 매크로가 있는 것만 넘긴다. 클라이언트 .cpp 를 고칠 때마다 표를 다시 쓰지 않게 하려는 것이고,
-# 매크로가 새로 생긴 .cpp 는 리플렉션 후보 검사(`sw_add_reflection_candidate_check`)가 다시 구성하게 한다. 클라이언트 타깃은 표를 쓰지 않아 빈 표를 굽는다.
+# 매크로가 새로 생긴 .cpp 는 리플렉션 후보 검사(`sw_add_reflection_candidate_check_internal`)가 다시 구성하게 한다. 클라이언트 타깃은 표를 쓰지 않아 빈 표를 굽는다.
 set(list_client_only_header "")
 if(NOT SW_TARGET_TYPE STREQUAL "Client")
 	sw_get_reflection_input_globs(list_reflection_input_glob "${CMAKE_SOURCE_DIR}/Source")

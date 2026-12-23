@@ -303,7 +303,7 @@ def read_editor_layer_rules(root: Path) -> EditorLayerRules:
 
 
 def _list_layer_headers(editor_dir: Path, layer: str) -> list[str]:
-    """층 하나의 헤더(Source/Editor 기준). `<root>` · `Common` 은 바로 아래 파일만, 나머지 층은 하위 폴더까지(`sw_glob_editor_layer` 와 같은 범위)."""
+    """층 하나의 헤더(Source/Editor 기준). `<root>` · `Common` 은 바로 아래 파일만, 나머지 층은 하위 폴더까지(`sw_glob_editor_layer_internal` 와 같은 범위)."""
     folder = editor_dir if layer == EDITOR_ROOT_LAYER else editor_dir / layer
     is_flat = layer in (EDITOR_ROOT_LAYER, EDITOR_COMMON_FOLDER)
     return sorted(path.relative_to(editor_dir).as_posix() for path in list_files_under(editor_dir.parent)

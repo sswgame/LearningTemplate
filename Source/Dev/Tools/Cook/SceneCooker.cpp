@@ -138,7 +138,7 @@ namespace sw
         {
             /**
              * @brief 쿠킹 전에 올라와 있어야 하는 쿠킹 변환입니다(엔진 Dev 폴더 · GameFrameworkDev 의 정적 등록). 정적 링크 구성은 등록자 오브젝트를 통째로 링크하지만
-             *        (`sw_link_whole_archive` — Engine · 모듈 목록), 빠지면 길 · 물이 굽히지 않은 채 배포에 실려 실행 때 NotBaked 로 멈춘다. 쿠킹에서 먼저 멈춘다.
+             *        (`sw_link_whole_archive_internal` — Engine · 모듈 목록), 빠지면 길 · 물이 굽히지 않은 채 배포에 실려 실행 때 NotBaked 로 멈춘다. 쿠킹에서 먼저 멈춘다.
              */
             static constexpr CookerID kArrRequiredTransform[] = { CookerID::SceneSplineRoad, CookerID::SceneTerrainLayers, CookerID::SceneWaterSurface };
 

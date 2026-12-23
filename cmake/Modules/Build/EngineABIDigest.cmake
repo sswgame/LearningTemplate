@@ -71,7 +71,7 @@ function(sw_add_module_engine_abi_digest TARGET_NAME)
 
 	sw_define_engine_abi_digest()
 	# 파일 이름에 타깃 이름을 넣지 않는다 — 빌드 폴더 밖 소스의 오브젝트 경로("<타깃 폴더>/<해시>/<파일 이름>.obj")가 긴 타깃 · 프리셋 이름에서
-	# CMAKE_OBJECT_PATH_MAX(250)를 넘는다(`sw_add_server_only_marker` 와 같다).
+	# CMAKE_OBJECT_PATH_MAX(250)를 넘는다(`sw_add_server_only_marker_internal` 와 같다).
 	set(digest_source "${CMAKE_BINARY_DIR}/generated/moduleidentity/${TARGET_NAME}/EngineABIDigest.cpp")
 	file(CONFIGURE OUTPUT "${digest_source}" CONTENT
 "// 생성 파일 - sw_add_module_engine_abi_digest (cmake/Modules/Build/EngineABIDigest.cmake). 고치지 마십시오.

@@ -97,7 +97,7 @@ if(list_omit_line)
 	set(flag_ops_option "")
 endif()
 
-# 빌드의 인자(`sw_make_reflection_parser_args`)와 같은 모양이다. 파서 로그 파일이 소스 트리에 남지 않게 작업 폴더를 옮긴다.
+# 빌드의 인자(`sw_make_reflection_parser_args_internal`)와 같은 모양이다. 파서 로그 파일이 소스 트리에 남지 않게 작업 폴더를 옮긴다.
 # `pch.h` 진입 폴더도 빌드의 타깃처럼 넘긴다. .cpp 사례는 묶음 헤더와 함께 번역 단위가 둘이라 파서가 `pch.h` 를 PCH 로 굽는다.
 execute_process(
 	COMMAND "${PARSER}"
@@ -122,7 +122,7 @@ execute_process(
 get_filename_component(fixture_name "${FIXTURE}" NAME_WE)
 
 # 기대 글(ARGN)마다 TEXT 에 `<PREFIX><글><SUFFIX>` 가 있는지(MODE PRESENT) 없는지(ABSENT) 보고, 어긋나면 WHAT 을 적고 멈춘다.
-function(sw_expect_fixture_text TEXT MODE WHAT PREFIX SUFFIX)
+function(sw_expect_fixture_text_internal TEXT MODE WHAT PREFIX SUFFIX)
 	foreach(needle IN LISTS ARGN)
 		string(FIND "${TEXT}" "${PREFIX}${needle}${SUFFIX}" found)
 		if(MODE STREQUAL "PRESENT" AND found EQUAL -1)
@@ -137,7 +137,7 @@ if(list_expect_error)
 	if(exit_code EQUAL 0)
 		message(FATAL_ERROR "${fixture_name}: the parser accepted a bad header\n${output_text}")
 	endif()
-	sw_expect_fixture_text("${output_text}" PRESENT "the output of the failed parser" "" "" ${list_expect_error})
+	sw_expect_fixture_text_internal("${output_text}" PRESENT "the output of the failed parser" "" "" ${list_expect_error})
 	return()
 endif()
 
@@ -153,16 +153,16 @@ else()
 	set(meta_file "${WORK_DIR}/${fixture_name}${GEN_META_CPP_SUFFIX}")
 endif()
 file(READ "${gen_file}" gen_text)
-sw_expect_fixture_text("${gen_text}" PRESENT "the generated code" "" "" ${list_expect_gen})
-sw_expect_fixture_text("${gen_text}" ABSENT "the generated code" "" "" ${list_expect_not_gen})
+sw_expect_fixture_text_internal("${gen_text}" PRESENT "the generated code" "" "" ${list_expect_gen})
+sw_expect_fixture_text_internal("${gen_text}" ABSENT "the generated code" "" "" ${list_expect_not_gen})
 file(READ "${meta_file}" meta_text)
-sw_expect_fixture_text("${meta_text}" PRESENT "the editor metadata unit" "" "" ${list_expect_meta})
+sw_expect_fixture_text_internal("${meta_text}" PRESENT "the editor metadata unit" "" "" ${list_expect_meta})
 file(READ "${intermediate_dir}/${TYPES_LIST_NAME}" types_text)
-sw_expect_fixture_text("${types_text}" PRESENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_type})
-sw_expect_fixture_text("${types_text}" ABSENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_not_type})
+sw_expect_fixture_text_internal("${types_text}" PRESENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_type})
+sw_expect_fixture_text_internal("${types_text}" ABSENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_not_type})
 file(READ "${intermediate_dir}/${ASSET_FIELDS_LIST_NAME}" asset_fields_text)
 # 앞에 줄바꿈을 붙여 줄 머리부터 견준다(`_path` 가 `_dataPath` 줄의 끝에 걸리지 않게).
 set(asset_fields_text "\n${asset_fields_text}")
 string(REPLACE " " "\t" list_expect_asset_field "${list_expect_asset_field}")
-sw_expect_fixture_text("${asset_fields_text}" PRESENT "${ASSET_FIELDS_LIST_NAME}" "\n" "\n" ${list_expect_asset_field})
-sw_expect_fixture_text("${asset_fields_text}" ABSENT "${ASSET_FIELDS_LIST_NAME}" "\n" "\t" ${list_expect_not_asset_field})
+sw_expect_fixture_text_internal("${asset_fields_text}" PRESENT "${ASSET_FIELDS_LIST_NAME}" "\n" "\n" ${list_expect_asset_field})
+sw_expect_fixture_text_internal("${asset_fields_text}" ABSENT "${ASSET_FIELDS_LIST_NAME}" "\n" "\t" ${list_expect_not_asset_field})

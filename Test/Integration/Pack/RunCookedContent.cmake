@@ -6,7 +6,7 @@
 # 입력: APP · BIN_DIR · LOG_DIR(절대 경로) · SKIP_CODE(시나리오의 건너뜀 종료 코드 — 그대로 돌려준다).
 file(MAKE_DIRECTORY "${LOG_DIR}")
 
-function(sw_run_cooked_content_step step_name)
+function(sw_run_cooked_content_step_internal step_name)
 	execute_process(COMMAND "${APP}" ${ARGN} -unattended "-log-file=${LOG_DIR}/Pack.CookedContent.${step_name}.log" WORKING_DIRECTORY "${BIN_DIR}" RESULT_VARIABLE exit_code)
 	if(NOT exit_code EQUAL 0)
 		message(STATUS "${step_name} exited ${exit_code} - see ${LOG_DIR}/Pack.CookedContent.${step_name}.log")
@@ -17,5 +17,5 @@ function(sw_run_cooked_content_step step_name)
 	endif()
 endfunction()
 
-sw_run_cooked_content_step(cook --cook-all --cooked-dir=../Cooked --pack-dir=Packs -dx12)
-sw_run_cooked_content_step(run -scenario=dev/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)
+sw_run_cooked_content_step_internal(cook --cook-all --cooked-dir=../Cooked --pack-dir=Packs -dx12)
+sw_run_cooked_content_step_internal(run -scenario=dev/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)

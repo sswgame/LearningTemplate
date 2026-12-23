@@ -38,7 +38,7 @@ endforeach()
 set_property(GLOBAL PROPERTY SW_EDITOR_UI_TEST_SOURCES "${list_editor_ui_test_source}")
 
 # 층 하나의 소스(`<OUT>Source`). `Common` 은 바로 아래 파일만, `<root>` 는 Source/Editor 바로 아래 파일만(가드가 보는 헤더 범위도 같다 — `editor_layer_guards._list_layer_headers`).
-function(sw_glob_editor_layer LAYER OUT)
+function(sw_glob_editor_layer_internal LAYER OUT)
 	if(LAYER STREQUAL "<root>")
 		set(layer_prefix "")
 		set(glob_mode "")
@@ -70,7 +70,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	set(editor_part_mvvm_view_source_${layer_number} "")
 	foreach(layer IN LISTS SW_EDITOR_LAYER_${layer_number}_FOLDERS)
 		string(MAKE_C_IDENTIFIER "${layer}" layer_key)
-		sw_glob_editor_layer("${layer}" editor_layer_${layer_key})
+		sw_glob_editor_layer_internal("${layer}" editor_layer_${layer_key})
 		if(layer STREQUAL "<root>")
 			list(APPEND list_editor_root_source ${editor_layer_${layer_key}Source})
 		elseif(layer IN_LIST SW_EDITOR_MODEL_LAYERS)
@@ -145,7 +145,7 @@ set(list_editor_source ${list_editor_root_source})
 # ------------------------------------------------------------------------------
 
 # `LAYER` 부분의 include 자리 맨 앞에 층 가드 폴더를 둔다. 가드 파일은 configure 생성기(`Scripts/generators/editor_layer_guards.py` 의 `collect_editor_guards`)가 쓴다.
-function(sw_add_editor_layer_guards PART LAYER)
+function(sw_add_editor_layer_guards_internal PART LAYER)
 	sw_add_layer_guards(${PART} ${LAYER} Editor)
 endfunction()
 
@@ -154,7 +154,7 @@ endfunction()
 #      소스 목록은 위 층 표 한 곳(`editor_part_model_source_<N>`)에서 나오고, 테스트는 손으로 나열하지 않는다(폴더에 파일을 더하면 둘 다 받는다).
 #      - 층마다 부분(`EditorLayer<N>Model`)을 따로 짓는다 — 층 N 부분은 N 보다 위 층 헤더 자리에 `#error` 가드가 놓여 층 방향을 컴파일이 지킨다.
 #      - 리플렉션(`EditorCoreReflect`)은 `SW_EDITOR_MODEL_LAYERS` 폴더와 뷰 층 `Model` 폴더의 REFLECT · ENUM 헤더 전부(위 `list_editor_reflect_core` - 입력을 폴더 정규식으로 못 정해 같은 조건으로 구성 때 모은다)의 `.gen.cpp` 를 한 번만 짓는다. 소비자는 이 헤더를 자기 리플렉션 입력에 넣지 않는다. EditorModule 은 이 폴더들을 자기 리플렉션 입력에서
-#        뺀다(같은 `StaticType()` 이 두 곳에 정의되지 않게). FlagOps 우산과 gen 폴더는 `sw_link_editor_core` 가 소비자에게 같은 값으로 준다.
+#        뺀다(같은 `StaticType()` 이 두 곳에 정의되지 않게). FlagOps 우산과 gen 폴더는 `sw_link_editor_core_internal` 가 소비자에게 같은 값으로 준다.
 #      - 오브젝트는 EditorModule(Dev 의 SHARED) 이미지에 들어간다(`SW_EDITOR_API` 를 내보내기 값으로 지어 내보낸다). 에디터 쪽 단위 테스트(`Test/Unit/Editor/`)는
 #        `App --test-editor`(ctest `UnitTests.Editor`)가 창 · GPU 없이 돌린다. 배포 · 전용 서버에는 에디터가 없어 만들지 않는다.
 # ------------------------------------------------------------------------------
@@ -193,7 +193,7 @@ endforeach()
 # 코어(EditorCoreReflect)와 EditorModule 의 gen 이름 중복은 `sw_add_reflection_step` 의 전역 stem 레지스트리가 구성에서 막는다(cmake/Modules/Build/ReflectionCodeGen.cmake).
 
 # 코어 부분 하나가 받는 공통 설정. EditorModule 과 같은 정의 · 로그 태그 · 유니티 묶음을 받아 DLL 에 들어가도 달라지지 않는다.
-function(sw_configure_editor_core_target TARGET_NAME)
+function(sw_configure_editor_core_target_internal TARGET_NAME)
 	sw_set_target_identity(${TARGET_NAME} LOG_TAG Editor MODULE ${SW_TARGET_EDITOR_MODULE})
 	sw_configure_dll_exports(${TARGET_NAME} OBJECT EDITOR) # EditorModule 이미지에 드는 오브젝트라 내보내기만 받는다
 	target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/Source")
@@ -208,7 +208,7 @@ function(sw_configure_editor_core_target TARGET_NAME)
 endfunction()
 
 # 코어 리플렉션이 만든 FlagOps 우산(`/FI`)과 gen 폴더를 TARGET_NAME 에 준다. PUBLIC 이면 TARGET_NAME 을 링크하는 쪽도 받는다.
-function(sw_inherit_editor_core_reflection TARGET_NAME VISIBILITY)
+function(sw_inherit_editor_core_reflection_internal TARGET_NAME VISIBILITY)
 	if(NOT TARGET EditorCoreReflect)
 		return()
 	endif()
@@ -226,13 +226,13 @@ endfunction()
 
 # 소비자(EditorModule)가 코어를 받는다: 오브젝트를 링크하고, 리플렉션이 만든 FlagOps 우산(`/FI`)과 gen 폴더를 같은 값으로 준다.
 # VISIBILITY 가 PUBLIC 이면 그 소비자를 링크하는 확장 모듈도 우산을 받는다(EditorModule 의 옛 리플렉션이 하던 일).
-function(sw_link_editor_core TARGET_NAME VISIBILITY)
+function(sw_link_editor_core_internal TARGET_NAME VISIBILITY)
 	get_property(list_core GLOBAL PROPERTY SW_EDITOR_CORE_TARGETS)
 	if(NOT list_core)
-		message(FATAL_ERROR "sw_link_editor_core(${TARGET_NAME}): EditorCore 가 만들어지지 않았다 (Source/Editor/CMakeLists.txt 가 먼저 구성돼야 한다)")
+		message(FATAL_ERROR "sw_link_editor_core_internal(${TARGET_NAME}): EditorCore 가 만들어지지 않았다 (Source/Editor/CMakeLists.txt 가 먼저 구성돼야 한다)")
 	endif()
 	target_link_libraries(${TARGET_NAME} PRIVATE ${list_core})
-	sw_inherit_editor_core_reflection(${TARGET_NAME} ${VISIBILITY})
+	sw_inherit_editor_core_reflection_internal(${TARGET_NAME} ${VISIBILITY})
 endfunction()
 
 # Model · ViewModel 이 View 를 모르게 한다(`EditorLayers.toml [modelViewExempt]`): 빠진 층 말고 모든 층에서 `Model` 폴더 밖 헤더마다 `#error` 가드를 두고 모든 `EditorLayer<N>Model` 부분이 받는다.
@@ -251,8 +251,8 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		message(FATAL_ERROR "[Reflection] EditorCoreReflect: no REFLECT header found in the EditorCore folders (empty HEADERS would make sw_add_reflection_step scan every editor header)")
 	endif()
 	add_library(EditorCoreReflect OBJECT)
-	sw_configure_editor_core_target(EditorCoreReflect)
-	# 코어 오브젝트는 EditorModule 안에 들어간다(`sw_link_editor_core`) — 타입도 그 모듈로 오르고 내린다.
+	sw_configure_editor_core_target_internal(EditorCoreReflect)
+	# 코어 오브젝트는 EditorModule 안에 들어간다(`sw_link_editor_core_internal`) — 타입도 그 모듈로 오르고 내린다.
 	sw_add_reflection_step(EditorCoreReflect
 		GROUP Engine
 		MODULE ${SW_TARGET_EDITOR_MODULE}
@@ -267,12 +267,12 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		endif()
 		set(part EditorLayer${layer_number}Model)
 		add_library(${part} OBJECT ${editor_part_model_source_${layer_number}})
-		sw_configure_editor_core_target(${part})
+		sw_configure_editor_core_target_internal(${part})
 		# 모델은 imgui 링크가 없다. vcpkg 는 모든 헤더를 한 include 자리에 두므로, ImGui 가 사용자 설정을 읽는 자리에 #error 를 건다.
 		target_compile_definitions(${part} PRIVATE "IMGUI_USER_CONFIG=\"${editor_model_imgui_block}\"")
-		sw_add_editor_layer_guards(${part} ${layer_number})
+		sw_add_editor_layer_guards_internal(${part} ${layer_number})
 		target_include_directories(${part} BEFORE PRIVATE "${editor_model_view_guard_root}")
-		sw_inherit_editor_core_reflection(${part} PRIVATE)
+		sw_inherit_editor_core_reflection_internal(${part} PRIVATE)
 		list(APPEND list_editor_core_target ${part})
 	endforeach()
 	set_property(GLOBAL PROPERTY SW_EDITOR_CORE_TARGETS "${list_editor_core_target}")
@@ -306,7 +306,7 @@ sw_add_module_library(EditorModule
 )
 
 # EditorCore 의 오브젝트와 FlagOps 우산을 받는다. View 부분은 이 파일이 끝날 때 이 타깃의 컴파일 옵션을 받는다(sw_add_module_part — DEFER).
-sw_link_editor_core(EditorModule PUBLIC)
+sw_link_editor_core_internal(EditorModule PUBLIC)
 
 set(list_editor_part "")
 foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
@@ -316,7 +316,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			SOURCES ${editor_part_view_source_${layer_number}}
 			LINK ${list_editor_view_link}
 		)
-		sw_add_editor_layer_guards(EditorLayer${layer_number}View ${layer_number})
+		sw_add_editor_layer_guards_internal(EditorLayer${layer_number}View ${layer_number})
 		if(TARGET EditorCoreReflect)
 			add_dependencies(EditorLayer${layer_number}View EditorCoreReflect_ReflectionGen)
 		endif()
@@ -342,7 +342,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 		SOURCES ${editor_part_mvvm_view_source_${layer_number}}
 		LINK ${list_editor_view_link}
 	)
-	sw_add_editor_layer_guards(EditorLayer${layer_number}MVVMView ${layer_number})
+	sw_add_editor_layer_guards_internal(EditorLayer${layer_number}MVVMView ${layer_number})
 	target_include_directories(EditorLayer${layer_number}MVVMView BEFORE PRIVATE "${editor_panel_view_guard_root}")
 	# 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 이 표시가 있는 번역 단위에서만 컴파일된다 — 도구를 등록한 파일은 View 목록에 들어야 짓는다.
 	target_compile_definitions(EditorLayer${layer_number}MVVMView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 명령 등록 줄(`SW_EDITOR_COMMAND` · `SW_DEV_COMMAND`)도 View 에서 짓지 못한다

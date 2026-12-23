@@ -19,7 +19,7 @@
 include_guard(GLOBAL)
 
 # 파일 내용(OUT_VAR). 없거나 JSON 이 아니면 구성을 세운다.
-function(sw_read_json_file_text JSON_FILE OUT_VAR)
+function(sw_read_json_file_text_internal JSON_FILE OUT_VAR)
 	get_property(cached GLOBAL PROPERTY "SW_JSON_TEXT:${JSON_FILE}" SET)
 
 	if(NOT cached)
@@ -43,7 +43,7 @@ endfunction()
 
 # 두 함수의 몸통. 결과는 value · error(성공이면 NOTFOUND) · mode · key_path 로 부른 쪽 스코프에 둔다(PARENT_SCOPE — 매크로는 지역 변수까지 흘린다).
 function(sw_query_json_internal JSON_FILE)
-	sw_read_json_file_text("${JSON_FILE}" json_text)
+	sw_read_json_file_text_internal("${JSON_FILE}" json_text)
 	set(keys ${ARGN})
 	set(mode GET)
 

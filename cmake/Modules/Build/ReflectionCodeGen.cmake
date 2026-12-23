@@ -9,7 +9,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 # ------------------------------------------------------------------------------
 # 0) 파서 타깃이 없으면 구성을 세운다. 리플렉션 없이 지은 엔진은 타입 등록이 비어 로드에서야 깨지므로 건너뛰는 길을 두지 않는다.
 # ------------------------------------------------------------------------------
-function(sw_require_reflection_parser TARGET_NAME)
+function(sw_require_reflection_parser_internal TARGET_NAME)
 	if(NOT TARGET ReflectionParser)
 		message(FATAL_ERROR
 			"[Reflection] ReflectionParser target missing (${TARGET_NAME}).\n"
@@ -21,7 +21,7 @@ endfunction()
 # .cpp 도 입력이다. 다른 파일이 쓰지 않는 형식은 헤더 없이 .cpp 하나에 두고, 그 .cpp 가 끝에서 자기 산출물(`<이름>.cpp.gen.inl`)을 include 한다
 # (언리얼 UHT 는 헤더만 읽어 이런 형식도 헤더에 남는다). 아래 제외 규칙은 헤더와 .cpp 에 똑같이 걸린다.
 # ARGN 은 함께 훑을 다른 소스 폴더다(`SCAN_DIRS`). 그 폴더의 .cpp 는 다른 타깃이 지어 산출물(.cpp.gen.inl)을 이을 수 없으므로 반사 매크로가 있으면 멈춘다.
-function(sw_scan_reflection_inputs OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_REGEX)
+function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_REGEX)
 	message(VERBOSE "[Reflection] No HEADERS specified for target: ${TARGET_NAME}, auto-scanning for REFLECT macros...")
 	sw_get_reflection_input_globs(list_input_glob "${CMAKE_CURRENT_SOURCE_DIR}")
 	sw_glob_source_tree(list_candidate_header RECURSE ${list_input_glob})
@@ -72,7 +72,7 @@ endfunction()
 
 # 대상의 폴더 둘. 생성 C++(.cpp · .inl · .h)는 `generated/<묶음>/<타깃>`, 빌드 도구만 읽는 것(목록 · 스탬프 · 응답 파일 · depfile)은
 # `intermediate/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 부르는 쪽이 정한다 — 타깃 이름으로 추측하지 않는다.
-function(sw_get_reflection_dirs OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME GROUP)
+function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME GROUP)
 	if(NOT GROUP MATCHES "^(Engine|Game|Kits|EditorPlugin)$")
 		message(FATAL_ERROR "[Reflection] ${TARGET_NAME}: GROUP must be Engine, Game, Kits or EditorPlugin (got '${GROUP}')")
 	endif()
@@ -85,7 +85,7 @@ endfunction()
 # 파서는 호스트에서 지어 대상(웹 · Android)을 읽으므로 자기 매크로로 추측하지 않는다(언리얼 UHT 도 대상 정의를 받는다). 값은 컴파일러가 받는 것과 같은 출처다.
 # 교차 컴파일러의 `#include <...>` 검색 목록을 `-E -v` 로 읽어 내장 헤더(lib/clang/<판>) 앞 · 뒤로 나눈다. 컴파일러 · 판 · 대상 · sysroot 가 같으면 한 번(캐시 변수).
 # 열쇠 없이 한 번만 물으면 NDK · emsdk 를 올려도 옛 판의 헤더 폴더를 파서에 넘겼다.
-function(sw_query_compiler_system_includes OUT_BEFORE OUT_AFTER)
+function(sw_query_compiler_system_includes_internal OUT_BEFORE OUT_AFTER)
 	set(probe_key "${CMAKE_CXX_COMPILER}|${CMAKE_CXX_COMPILER_VERSION}|${CMAKE_CXX_COMPILER_TARGET}|${CMAKE_SYSROOT}")
 	if(NOT DEFINED SW_CROSS_SYSTEM_INCLUDES_BEFORE OR NOT "${SW_CROSS_SYSTEM_INCLUDES_KEY}" STREQUAL "${probe_key}")
 		set(list_query_arg -E -v -x c++)
@@ -173,7 +173,7 @@ function(sw_collect_reflection_target_args OUT_VAR)
 		# (Emscripten 의 include/compat 이 빠지고 C 헤더가 libc++ 앞에 와서 파서가 <cstdio> 의 짝을 못 찾았다).
 		# 컴파일러 내장 헤더(lib/clang/<판>)는 빼고 파서(libclang)의 것을 쓴다 — 두 판이 섞이면 내장 매크로가 어긋난다.
 		# 내장 헤더 앞의 폴더는 -isystem, 뒤의 폴더는 -idirafter 로 넘겨 컴파일러와 같은 순서가 되게 한다.
-		sw_query_compiler_system_includes(list_before list_after)
+		sw_query_compiler_system_includes_internal(list_before list_after)
 		foreach(dir IN LISTS list_before)
 			list(APPEND list_arg "-isystem${dir}")
 		endforeach()
@@ -184,7 +184,7 @@ function(sw_collect_reflection_target_args OUT_VAR)
 	set(${OUT_VAR} ${list_arg} PARENT_SCOPE)
 endfunction()
 
-function(sw_make_reflection_parser_args OUT_VAR TARGET_NAME)
+function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME)
 	set(parser_args "")
 
 	foreach(header IN LISTS ARG_HEADERS)
@@ -225,7 +225,7 @@ endfunction()
 # 다른 타깃(코어 ↔ 모듈, 키트 ↔ 플러그인 에디터 등 gen 폴더를 나눠 쓰는 쌍)에서는 둘 다 include 경로에 있어 생성 파일이 서로를 가린다.
 # 어느 쌍이 include 경로를 공유하는지는 타깃 그래프에 달려 있어 여기서 가려내지 않는다 - 전역 레지스트리(stem → 소유 타깃 · 헤더)로 모든 쌍을 막는다.
 # 예외 · 별칭은 없다: 걸리면 헤더 이름을 고친다. 레지스트리는 구성마다 비어 시작한다(전역 속성).
-function(sw_claim_reflection_stem STEM TARGET_NAME HEADER)
+function(sw_claim_reflection_stem_internal STEM TARGET_NAME HEADER)
 	get_property(stem_owner GLOBAL PROPERTY SW_REFLECTION_STEM_${STEM})
 	if(NOT stem_owner)
 		set_property(GLOBAL PROPERTY SW_REFLECTION_STEM_${STEM} "${TARGET_NAME}|${HEADER}")
@@ -246,7 +246,7 @@ set(SW_REFLECTION_BUNDLE_SIZE 12)
 
 # @p FILES 를 SW_REFLECTION_BUNDLE_SIZE 개씩 묶은 TU(`<OUTPUT_DIR>/<PREFIX><번호>.cpp`, 생성 파일을 #include 만 한다)를 구성 때 쓰고 OUT_BUNDLES 에 담는다.
 # 묶음은 자기가 include 하는 생성 파일에 기대 다시 지어진다(OBJECT_DEPENDS — 첫 빌드에도 생성이 먼저 돈다). 남는 옛 묶음 파일은 소스에 들지 않아 무해하다.
-function(sw_write_reflection_bundles OUT_BUNDLES OUTPUT_DIR PREFIX)
+function(sw_write_reflection_bundles_internal OUT_BUNDLES OUTPUT_DIR PREFIX)
 	set(list_bundle "")
 	set(list_member "")
 	set(bundle_count 0)
@@ -277,14 +277,14 @@ endfunction()
 # 스탬프(파서가 INTERMEDIATE_DIR 에 `<생성 파일 이름>.stamp` 로 쓴다)는 자리 표시자를 심을 때 지운다.
 # 없는 생성 파일은 자리 표시자를 심는다 — 묶음이 구성 때 include 할 파일이 있어야 한다.
 # .cpp 입력의 산출물(`<이름>.cpp.gen.inl`)은 그 .cpp 가 include 하므로 묶음 · 컴파일 대상에 넣지 않고, 그 .cpp 의 OBJECT_DEPENDS 로만 잇는다.
-function(sw_plan_reflection_outputs OUT_FILES OUT_CPP_FILES OUT_META_FILES TARGET_NAME OUTPUT_DIR INTERMEDIATE_DIR)
+function(sw_plan_reflection_outputs_internal OUT_FILES OUT_CPP_FILES OUT_META_FILES TARGET_NAME OUTPUT_DIR INTERMEDIATE_DIR)
 	set(list_file "")
 	set(list_cpp "")
 	set(list_meta "")
 	foreach(header IN LISTS ARGN)
 		if(header MATCHES "\\.cpp$")
 			get_filename_component(source_name "${header}" NAME)
-			sw_claim_reflection_stem(${source_name} ${TARGET_NAME} "${header}")
+			sw_claim_reflection_stem_internal(${source_name} ${TARGET_NAME} "${header}")
 			set(gen_inline "${OUTPUT_DIR}/${source_name}${SW_EXT_REFLECTION_GEN_INLINE}")
 			list(APPEND list_file "${gen_inline}")
 			if(NOT EXISTS "${gen_inline}")
@@ -296,7 +296,7 @@ function(sw_plan_reflection_outputs OUT_FILES OUT_CPP_FILES OUT_META_FILES TARGE
 			continue()
 		endif()
 		get_filename_component(stem "${header}" NAME_WE)
-		sw_claim_reflection_stem(${stem} ${TARGET_NAME} "${header}")
+		sw_claim_reflection_stem_internal(${stem} ${TARGET_NAME} "${header}")
 		set(gen_file "${OUTPUT_DIR}/${stem}${SW_EXT_REFLECTION_GEN_CPP}")
 		set(gen_meta "${OUTPUT_DIR}/${stem}${SW_EXT_REFLECTION_GEN_META_CPP}")
 		list(APPEND list_file "${gen_file}" "${gen_meta}")
@@ -310,8 +310,8 @@ function(sw_plan_reflection_outputs OUT_FILES OUT_CPP_FILES OUT_META_FILES TARGE
 			file(REMOVE "${INTERMEDIATE_DIR}/${stem}${SW_EXT_REFLECTION_GEN_CPP}${SW_EXT_REFLECTION_MANIFEST}")
 		endif()
 	endforeach()
-	sw_write_reflection_bundles(list_cpp_bundle "${OUTPUT_DIR}" "ReflectionBundle." ${list_cpp})
-	sw_write_reflection_bundles(list_meta_bundle "${OUTPUT_DIR}" "ReflectionMetaBundle." ${list_meta})
+	sw_write_reflection_bundles_internal(list_cpp_bundle "${OUTPUT_DIR}" "ReflectionBundle." ${list_cpp})
+	sw_write_reflection_bundles_internal(list_meta_bundle "${OUTPUT_DIR}" "ReflectionMetaBundle." ${list_meta})
 	set(${OUT_FILES} ${list_file} PARENT_SCOPE)
 	set(${OUT_CPP_FILES} ${list_cpp_bundle} PARENT_SCOPE)
 	set(${OUT_META_FILES} ${list_meta_bundle} PARENT_SCOPE)
@@ -322,7 +322,7 @@ endfunction()
 # 수천 개 후보를 다시 훑는 동안 컴파일이 기다렸다. 계약: ALL 에 들어 있으므로 기본 빌드(all)에서 검사가 FATAL_ERROR 로
 # 실패하면 빌드 전체가 실패한다(컴파일과 병렬로 돌 뿐 결과는 같다). `--target <타깃>` 만 지으면 검사는 돌지 않는다 —
 # 그때 새 매크로 헤더는 링크의 미해결 기호로 드러난다. 같은 이름 반사 헤더 FATAL 은 구성 때 판정이라 영향이 없다.
-function(sw_add_reflection_candidate_check TARGET_NAME INTERMEDIATE_DIR)
+function(sw_add_reflection_candidate_check_internal TARGET_NAME INTERMEDIATE_DIR)
 	if(NOT ARGN)
 		return()
 	endif()
@@ -381,7 +381,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # 1) sw_add_reflection_step — REFLECT · ENUM 헤더 → .gen.cpp / .gen.meta.cpp, REFLECT · ENUM .cpp → .cpp.gen.inl(그 .cpp 끝에서 include)
-# GROUP(필수): 산출 폴더 묶음 Engine | Game | Kits | EditorPlugin (`sw_get_reflection_dirs`).
+# GROUP(필수): 산출 폴더 묶음 Engine | Game | Kits | EditorPlugin (`sw_get_reflection_dirs_internal`).
 # HEADERS. 정의 · include 자리는 타깃 속성에서 온다(ReflectionParser.target.rsp). .gen.cpp는 Unity 배치에서 제외 (ODR)
 # 루트가 Tools(ReflectionParser) 이후 Engine을 호출해야 이 스텝이 살아 있음
 # MODULE_LOCAL: 이 타깃의 타입을 다른 모듈이 링크하지 않는다(게임 모듈). 실행 파일 타깃은 저절로 이렇게 본다.
@@ -392,15 +392,15 @@ endfunction()
 function(sw_add_reflection_step TARGET_NAME)
 	cmake_parse_arguments(ARG "MODULE_LOCAL" "GROUP;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
 
-	sw_require_reflection_parser(${TARGET_NAME})
+	sw_require_reflection_parser_internal(${TARGET_NAME})
 	if(NOT ARG_MODULE)
 		message(FATAL_ERROR "[Reflection] sw_add_reflection_step(${TARGET_NAME}): MODULE <런타임 모듈 이름> 이 없다 — 타입의 모듈은 부르는 쪽이 정한다")
 	endif()
 
-	sw_get_reflection_dirs(out_dir intermediate_dir ${TARGET_NAME} "${ARG_GROUP}")
+	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} "${ARG_GROUP}")
 
 	if(NOT ARG_HEADERS)
-		sw_scan_reflection_inputs(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
+		sw_scan_reflection_inputs_internal(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
 
 		if(NOT ARG_HEADERS)
 			message(VERBOSE "[Reflection] Auto-scan found no headers with REFLECT macros for target: ${TARGET_NAME}")
@@ -426,14 +426,14 @@ function(sw_add_reflection_step TARGET_NAME)
 		endif()
 	endif()
 
-	sw_make_reflection_parser_args(parser_args ${TARGET_NAME})
+	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME})
 
 	# ENUM(Flags) 트레이트 우산(`FlagOps.gen.h`)은 그런 열거가 있을 수 있는 타깃에만 둔다. 훑기는 일부러 느슨하다(과하게 잡히면 빈 우산 하나가 남을 뿐이다).
 	# 판정은 파서가 한다 — `--flag-ops` 없이 플래그 열거를 만나면 파서가 오류로 멈추므로 두 판정이 조용히 어긋나지 않는다. 그때는 다시 구성한다.
 	sw_has_flag_enum_internal(has_flag_enum ${ARG_HEADERS})
 
 	file(MAKE_DIRECTORY "${out_dir}" "${intermediate_dir}")
-	sw_plan_reflection_outputs(generated_files generated_cpp_files generated_meta_files ${TARGET_NAME} "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
+	sw_plan_reflection_outputs_internal(generated_files generated_cpp_files generated_meta_files ${TARGET_NAME} "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
 
 	set(flag_ops_header "${out_dir}/${SW_FILE_REFLECTION_FLAG_OPS}")
 	if(has_flag_enum)
@@ -513,7 +513,7 @@ function(sw_add_reflection_step TARGET_NAME)
 		endif()
 	endif()
 
-	sw_add_reflection_candidate_check(${TARGET_NAME} "${intermediate_dir}" ${list_non_reflect_header})
+	sw_add_reflection_candidate_check_internal(${TARGET_NAME} "${intermediate_dir}" ${list_non_reflect_header})
 	add_custom_target(${TARGET_NAME}_ReflectionGen DEPENDS ${generated_files})
 	if(TARGET SwHostReflectionParser)
 		add_dependencies(${TARGET_NAME}_ReflectionGen SwHostReflectionParser) # 교차 빌드 — 호스트 파서를 먼저 다시 짓는다(HostTools.cmake)
@@ -530,9 +530,9 @@ endfunction()
 # Engine 전용. Unity 배치에서 제외
 # ------------------------------------------------------------------------------
 function(sw_add_reflect_builtins_step TARGET_NAME)
-	sw_require_reflection_parser(${TARGET_NAME})
+	sw_require_reflection_parser_internal(${TARGET_NAME})
 
-	sw_get_reflection_dirs(out_dir intermediate_dir ${TARGET_NAME} Engine)
+	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} Engine)
 	set(gen_file "${out_dir}/ReflectBuiltins${SW_EXT_REFLECTION_GEN_CPP}")
 	file(MAKE_DIRECTORY "${out_dir}" "${intermediate_dir}")
 

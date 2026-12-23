@@ -15,18 +15,18 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
-# 1) sw_write_vcpkg_file_if_changed — 줄 목록을 LF 로 이어 sw_write_file_if_changed 로 쓴다
+# 1) sw_write_vcpkg_file_if_changed_internal — 줄 목록을 LF 로 이어 sw_write_file_if_changed 로 쓴다
 # ------------------------------------------------------------------------------
-function(sw_write_vcpkg_file_if_changed FILE_PATH)
+function(sw_write_vcpkg_file_if_changed_internal FILE_PATH)
 	list(JOIN ARGN "\n" content)
 	sw_write_file_if_changed("${FILE_PATH}" "${content}\n")
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 2) sw_resolve_vcpkg_windows_port_tools — 포트 빌드 도구(고정 LLVM 키트 + 매니페스트 도구). 없으면 구성을 멈춘다(폴백 없음)
+# 2) sw_resolve_vcpkg_windows_port_tools_internal — 포트 빌드 도구(고정 LLVM 키트 + 매니페스트 도구). 없으면 구성을 멈춘다(폴백 없음)
 #   DetectToolchain 이 include 한 ToolchainVars.cmake 의 값만 읽는다(이 파일은 DetectToolchain 뒤의 Vcpkg.cmake 가 부른다).
 # ------------------------------------------------------------------------------
-function(sw_resolve_vcpkg_windows_port_tools OUT_PREFIX)
+function(sw_resolve_vcpkg_windows_port_tools_internal OUT_PREFIX)
 	set(llvm_bin "${SW_TOOLCHAIN_LLVM_PATH}/bin")
 	if(NOT SW_TOOLCHAIN_LLVM_PATH OR NOT IS_DIRECTORY "${llvm_bin}")
 		message(FATAL_ERROR "[VcpkgTriplets] ${SW_DIR_BUILD_ENV}/${SW_FILE_TOOLCHAIN_CONFIG}: llvm_path='${SW_TOOLCHAIN_LLVM_PATH}' has no bin folder (py -3 -m Scripts setup --install)")
@@ -62,11 +62,11 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 		"set(GLAD_PROFILE core)"
 	)
 	# 리눅스 포트 컴파일러는 프리셋 환경의 CC · CXX(clang)가 정한다 — 설치 스탬프가 그 값을 센다(Vcpkg.cmake 1 절).
-	sw_write_vcpkg_file_if_changed("${dir}/x64-linux.cmake" ${linux_common})
+	sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux.cmake" ${linux_common})
 	# ThreadSanitizer 구성(SW_SANITIZER_KIND=thread): 원자 연산으로 스스로 동기화하는 포트만 계측한다(계측 없이 링크하면 그 동기화가 안 보여 거짓 경쟁이 난다).
 	# joltphysics — 잡 의존 · 장벽 · 잡 풀 · 임시 할당자, 접촉 콜백이 그 잡 스레드에서 불린다. box2d — 엔진 스레드끼리 월드를 만지는 경쟁이 라이브러리 안 접근이다.
 	# 나머지는 스레드를 만들지 않고, 셰이더 컴파일러 · 압축을 계측하면 TSan 감속이 테스트 시한에 닿는다. 새로 들인 포트가 원자 연산으로 동기화하면 목록에 더한다.
-	sw_write_vcpkg_file_if_changed("${dir}/x64-linux-tsan.cmake" ${linux_common}
+	sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux-tsan.cmake" ${linux_common}
 		"if(PORT MATCHES \"^(joltphysics|box2d)$\")"
 		"set(VCPKG_C_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
 		"set(VCPKG_CXX_FLAGS \"-fsanitize=thread -fno-omit-frame-pointer\")"
@@ -75,9 +75,9 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 	)
 
 	if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-		sw_resolve_vcpkg_windows_port_tools(tools)
+		sw_resolve_vcpkg_windows_port_tools_internal(tools)
 		# 포트를 clang-cl · lld-link · llvm-lib · llvm-rc 로 짓는다(본 프로젝트와 같은 키트 — ABI 를 맞춘다).
-		sw_write_vcpkg_file_if_changed("${dir}/x64-windows.cmake"
+		sw_write_vcpkg_file_if_changed_internal("${dir}/x64-windows.cmake"
 			"set(VCPKG_TARGET_ARCHITECTURE x64)"
 			"set(VCPKG_CRT_LINKAGE dynamic)"
 			"set(VCPKG_LIBRARY_LINKAGE dynamic)"
@@ -85,7 +85,7 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 			"set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.toolchain.cmake\")"
 			"set(VCPKG_HASH_ADDITIONAL_FILES \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.rules.cmake\")"
 		)
-		sw_write_vcpkg_file_if_changed("${dir}/x64-windows.toolchain.cmake"
+		sw_write_vcpkg_file_if_changed_internal("${dir}/x64-windows.toolchain.cmake"
 			"set(CMAKE_C_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
 			"set(CMAKE_CXX_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
 			"set(CMAKE_LINKER \"${tools_LLVM_BIN}/lld-link.exe\" CACHE STRING \"\" FORCE)"
@@ -98,7 +98,7 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 		)
 		# clang-cl 은 CMAKE_<LANG>_FLAGS 를 타깃 COMPILE_OPTIONS 앞에 두어 포트의 -Werror 가 -Wno-error 를 이긴다 — <FLAGS> 뒤(명령줄 끝)에 붙인다.
 		# clang-cl 은 /EHsc 가 없으면 예외가 꺼진다(spirv-cross 가 throw 를 쓴다).
-		sw_write_vcpkg_file_if_changed("${dir}/x64-windows.rules.cmake"
+		sw_write_vcpkg_file_if_changed_internal("${dir}/x64-windows.rules.cmake"
 			"foreach(lang IN ITEMS C CXX)"
 			"if(DEFINED CMAKE_\${lang}_COMPILE_OBJECT AND NOT CMAKE_\${lang}_COMPILE_OBJECT MATCHES \"-Wno-error\")"
 			"string(REPLACE \"<FLAGS>\" \"<FLAGS> -Wno-error\" CMAKE_\${lang}_COMPILE_OBJECT \"\${CMAKE_\${lang}_COMPILE_OBJECT}\")"
@@ -112,7 +112,7 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 
 	# 웹: 엔진은 pthread(공유 메모리)로 짓는다(Platform/Web.cmake) — 포트도 -pthread(atomics · bulk-memory)여야 링크된다. 기본 triplet 을 읽고 플래그만 더해
 	# 도구 사슬 · 연결 방식은 vcpkg 기본을 따른다. -msimd128 은 엔진(Architecture/WASM32.cmake)과 같게 — Jolt 의 벡터 형식이 v128 로 바뀌어 섞으면 ABI 가 갈린다.
-	sw_write_vcpkg_file_if_changed("${dir}/wasm32-emscripten-pthread.cmake"
+	sw_write_vcpkg_file_if_changed_internal("${dir}/wasm32-emscripten-pthread.cmake"
 		"include(\"\${VCPKG_ROOT_DIR}/triplets/community/wasm32-emscripten.cmake\")"
 		"set(VCPKG_C_FLAGS \"-pthread -msimd128\")"
 		"set(VCPKG_CXX_FLAGS \"-pthread -msimd128\")"

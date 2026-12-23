@@ -77,8 +77,8 @@ if(list_core_unassigned)
 	message(FATAL_ERROR "[Core] 생성된 층 목록(CoreLayers.cmake)에 없는 소스: ${list_core_unassigned} — configure 를 다시 돌린다")
 endif()
 
-# sw_get_core_layer: `Source/Core` 기준 .cpp 경로의 층(생성 목록). 없으면 빈 값이다.
-function(sw_get_core_layer RELATIVE_PATH OUT_VAR)
+# sw_get_core_layer_internal: `Source/Core` 기준 .cpp 경로의 층(생성 목록). 없으면 빈 값이다.
+function(sw_get_core_layer_internal RELATIVE_PATH OUT_VAR)
 	set(${OUT_VAR} "${core_source_layer_${RELATIVE_PATH}}" PARENT_SCOPE)
 endfunction()
 
@@ -195,7 +195,7 @@ if(SW_MEMORY_BACKEND STREQUAL "mimalloc")
 	list(APPEND list_core_link_library sw_mimalloc)
 endif()
 if(list_core_link_library)
-	sw_get_core_layer("${memory_backend_relative}" memory_backend_layer)
+	sw_get_core_layer_internal("${memory_backend_relative}" memory_backend_layer)
 	target_link_libraries(Core_layer${memory_backend_layer}_objects PRIVATE ${list_core_link_library})
 	target_link_libraries(Core PRIVATE ${list_core_link_library})
 endif()

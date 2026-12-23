@@ -27,7 +27,7 @@
 # 오는 라이브러리가 채우고, 같은 아카이브가 뒤에 한 번 더 나와도 이미 올라온 멤버는 다시 올리지
 # 않는다. STATIC 이 아닌 타겟(SHARED/MODULE/OBJECT)이나 없는 타겟은 조용히 건너뛴다 — 호출부가
 # 구성마다 다른 목록을 그대로 넘겨도 되게.
-function(sw_link_whole_archive TARGET_NAME)
+function(sw_link_whole_archive_internal TARGET_NAME)
 	foreach(refl_lib IN LISTS ARGN)
 		if(NOT TARGET ${refl_lib})
 			continue()
@@ -62,7 +62,7 @@ function(sw_configure_app_dependencies TARGET_NAME)
 	sw_add_dynamic_module_dependencies(${TARGET_NAME})
 	sw_get_dynamic_modules(list_dynamic_module)
 	# 링크는 코드를 든 타깃에 건다(Windows 는 `<이름>Main` 공유 라이브러리, 그 밖은 실행 파일 자신 — `sw_add_host_executable`).
-	sw_get_host_code_target(${TARGET_NAME} code_target)
+	sw_get_host_code_target_internal(${TARGET_NAME} code_target)
 
 	# 2) 정적 모듈 구성(SW_STATIC_MODULES — Shipping · 웹 · Android 개발)은 게임을 정적으로 링크하고, App 이 서면 에셋을 쿠킹한다.
 	#    (Dev 는 모듈을 런타임에 `Bin/Modules` 에서 올려 링크하지 않는다 — 빌드 순서는 위 1) 이 이미 걸어 두었다.)
@@ -77,7 +77,7 @@ function(sw_configure_app_dependencies TARGET_NAME)
 		# 3) 리플렉션을 담은 정적 라이브러리(Engine · GameFramework · 킷 · 게임)는 통째로 링크한다. 생성된 *.gen.cpp 의 등록기는 파일 범위
 		#    static 객체라(생성자가 전역 연결 리스트에 자신을 매단다) 밖에서 참조하는 심볼이 없고, 정적 링크에서 링커는 아무도 참조하지 않는
 		#    오브젝트 파일을 버린다 — 그 타입 · 열거형은 등록되지 않고 씬의 컴포넌트는 MissingComponent 가 된다. 목록은 모듈 레지스트리이므로
-		#    모든 모듈이 등록된 뒤인 여기서 읽는다. 플랫폼별 링커 플래그는 `sw_link_whole_archive` 가 고른다.
+		#    모든 모듈이 등록된 뒤인 여기서 읽는다. 플랫폼별 링커 플래그는 `sw_link_whole_archive_internal` 가 고른다.
 		if(TARGET GameFramework AND NOT GameFramework IN_LIST list_dynamic_module)
 			message(FATAL_ERROR "[App] sw_configure_app_dependencies ran before GameFramework registered itself — its reflection registrars would not be linked into ${TARGET_NAME}.")
 		endif()
@@ -88,7 +88,7 @@ function(sw_configure_app_dependencies TARGET_NAME)
 			list(APPEND list_reflection_static_lib DevTools ModuleManager EngineDev)
 		endif()
 		list(REMOVE_DUPLICATES list_reflection_static_lib)
-		sw_link_whole_archive(${code_target} ${list_reflection_static_lib})
+		sw_link_whole_archive_internal(${code_target} ${list_reflection_static_lib})
 
 		# 쿠킹은 기본 빌드(all)에 든다. 이 빌드의 실행 파일이 구우면(SW_COOK_HOST_TARGET) 그 뒤에만 걸고, 교차 · 배포 빌드는 호스트 빌드가 구우므로 이 빌드의 실행 파일을 기다리지 않는다.
 		if(TARGET CookAssets)
@@ -166,8 +166,8 @@ function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
 	set(${OUT_CODE_TARGET} ${code_target} PARENT_SCOPE)
 endfunction()
 
-# sw_get_host_code_target — `sw_add_host_executable` 로 만든 실행 파일 TARGET_NAME 의 코드 타깃(Windows `<이름>Main`, 그 밖은 실행 파일 자신)을 OUT_VAR 에.
-function(sw_get_host_code_target TARGET_NAME OUT_VAR)
+# sw_get_host_code_target_internal — `sw_add_host_executable` 로 만든 실행 파일 TARGET_NAME 의 코드 타깃(Windows `<이름>Main`, 그 밖은 실행 파일 자신)을 OUT_VAR 에.
+function(sw_get_host_code_target_internal TARGET_NAME OUT_VAR)
 	get_target_property(code_target ${TARGET_NAME} SW_HOST_CODE_TARGET)
 	if(NOT code_target)
 		set(code_target ${TARGET_NAME})
