@@ -98,7 +98,6 @@ namespace sw
         : _pDrawList{ &outCanvas }
         , _listTransform{}
         , _listClip{}
-        , _listOpacity{}
         , _uiScale{ uiScale }
         , _anchor{ constant::invalid_index::kUint32 }
         , _deferredGlyphCount{ 0 }
@@ -298,26 +297,8 @@ namespace sw
             _listTransform.pop_back();
     }
 
-    void CanvasPainter::pushOpacity( float32 opacity )
-    {
-        const float32 parent = _listOpacity.empty() ? 1.0f : _listOpacity.back();
-        _listOpacity.push_back( parent * MathUtil::saturate( opacity ) );
-    }
-
-    void CanvasPainter::popOpacity()
-    {
-        if ( SW_ENSURE( _listOpacity.empty() == false, "popOpacity without pushOpacity" ) )
-            _listOpacity.pop_back();
-    }
-
     void CanvasPainter::appendQuad( CanvasQuad& quad, const CanvasTextureRef* pTexture )
     {
-        if ( _listOpacity.empty() == false )
-        {
-            quad._color._w *= _listOpacity.back();
-            quad._borderColor._w *= _listOpacity.back();
-        }
-
         optional<RHILogicalRect> scissor;
         if ( _listClip.empty() == false )
         {

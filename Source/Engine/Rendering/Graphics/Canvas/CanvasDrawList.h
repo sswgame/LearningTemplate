@@ -130,8 +130,9 @@ namespace sw
          * @brief @p source 의 사각형과 일괄을 뒤에 이어 붙입니다(위젯 이미지 캐시에서 프레임 목록으로).
          * @details 첫 일괄은 지금 마지막 일괄과 가위가 같고 텍스처 합이 4개 안이면 합치고(사각형의 텍스처 번호를 다시 매긴다), 아니면 새 일괄로 둔다.
          *          칠하기 도구가 한 목록에 바로 칠한 것과 같은 일괄 수가 된다.
+         * @param opacity 붙인 사각형의 색 · 테두리 색 알파에 곱합니다. 위젯 캐시는 불투명도 없이 칠해 두고 붙일 때 곱한다 — 불투명도가 바뀌어도 다시 칠하지 않는다.
          */
-        void appendDrawList( const CanvasDrawList& source );
+        void appendDrawList( const CanvasDrawList& source, float32 opacity = 1.0f );
         /** @brief 사각형 바이트와 일괄(텍스처, 가위, 범위), 대상 크기가 같으면 true 입니다. 내용 번호를 증가시킬지 정하는 데 씁니다. */
         bool isSameContent( const CanvasDrawList& other ) const;
     };

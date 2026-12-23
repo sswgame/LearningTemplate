@@ -223,6 +223,10 @@ namespace sw
         if ( context._pTextLayout == nullptr || _text.empty() )
             return float2{};
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
+        // 두 축이 고정이면 `UILayoutPass::measure` 가 결과를 고정 크기로 덮어쓴다 — 버릴 글 배치(셰이핑)를 하지 않는다. 글 해석은 위에서 끝냈다.
+        const float2 fixedSize = computeFixedSize();
+        if ( fixedSize._x > 0.0f && fixedSize._y > 0.0f )
+            return float2{};
         // 줄 바꿈이면 가용 너비 안에서 측정한다(무한이면 한 줄). 줄 바꿈이 아니면 늘 한 줄이다.
         const bool             bBounded = UILayoutPass::isUnbounded( availableSize._x ) == false && availableSize._x > 0.0f;
         const float32          maxWidth = _style._bWrap && bBounded ? availableSize._x : 0.0f;

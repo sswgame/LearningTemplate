@@ -4,6 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
@@ -24,12 +25,12 @@ namespace sw
         {
             /** @brief 이 위젯만 다시 칠하게 하는 무효화입니다. `kStyle` 은 스타일 순회가 먼저 비우고 필요하면 `kPaint` 를 겁니다. 순회 없이 칠하는 쪽(테스트)에서는 이 비트가 남아 있으므로 그리기가 처리합니다. */
             static constexpr uint32 kSelfPaintBits = WidgetDirty::kPaint | WidgetDirty::kTransform | WidgetDirty::kStyle | WidgetDirty::kVisibility;
-            /** @brief 자손까지 다시 칠하게 하는 무효화입니다. 불투명도와 렌더 변환은 자손 캐시에 반영되어 있기 때문입니다. */
+            /** @brief 자손까지 다시 칠하게 하는 무효화입니다. 렌더 변환과 앵커는 자손 캐시에 반영되어 있기 때문입니다. 불투명도(`kOpacity`)는 캐시에 없어 다시 칠하지 않습니다. */
             static constexpr uint32 kSubtreePaintBits = WidgetDirty::kTransform | WidgetDirty::kVisibility;
             /** @brief 자르기 밖이라 순회하지 않은 위젯에 남기는 비트입니다. 다시 보일 때 자기와 자손을 다시 칠합니다(배율이나 아틀라스가 바뀐 뒤의 옛 캐시). */
             static constexpr uint32 kCulledRepaintBits = WidgetDirty::kTransform;
             /** @brief 순회가 끝나면 지우는 비트입니다. */
-            static constexpr uint32 kClearBits = kSelfPaintBits;
+            static constexpr uint32 kClearBits = kSelfPaintBits | WidgetDirty::kOpacity;
 
             /** @brief 보이는 자식 범위를 이분 탐색으로 찾는 자식 수 임계값입니다. 그보다 적으면 자식마다 자르기 검사하는 편이 더 쌉니다. */
             static constexpr uint32 kVisibleRangeSearchMinChildCount = 64;
@@ -124,7 +125,7 @@ namespace sw
         uint32  paintedCount = 0;
         Widget* pRoot        = tree.getRoot();
         if ( pRoot != nullptr )
-            paintedCount = paintWidget( *pRoot, context, painter, output, bScaleChanged, bAtlasChanged );
+            paintedCount = paintWidget( *pRoot, context, painter, output, 1.0f, bScaleChanged, bAtlasChanged );
         painter.setDrawList( outCanvas );
         outCanvas.appendDrawList( output );
         tree._bPaintOutputStale = SW_FALSE;
@@ -167,8 +168,8 @@ namespace sw
         return transform;
     }
 
-    uint32 UIPaintContext::paintWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, bool bForce,
-                                        bool bAtlasChanged )
+    uint32 UIPaintContext::paintWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
+                                        bool bForce, bool bAtlasChanged )
     {
         using Internal = UIPaintPassInternal;
         if ( widget.isVisible() == false )
@@ -191,7 +192,7 @@ namespace sw
             SW_ASSERT( painter.hasClip() == false );
             painter.setAnchor( widget._paintAnchor );
         }
-        painter.pushOpacity( widget.computeEffectiveOpacity() );
+        const float32 opacity = parentOpacity * MathUtil::saturate( widget.computeEffectiveOpacity() );
         if ( bSelfDirty )
         {
             const uint32 deferredBefore = painter.getDeferredGlyphCount();
@@ -200,7 +201,7 @@ namespace sw
             ++paintedCount;
         }
         if ( cache._under.isEmpty() == false )
-            outCanvas.appendDrawList( cache._under );
+            outCanvas.appendDrawList( cache._under, opacity );
 
         PanelWidget* const pPanel = widget.asPanel();
         if ( pPanel != nullptr && pPanel->getChildCount() > 0 )
@@ -226,7 +227,7 @@ namespace sw
                 for ( uint32 order = 0; order < orderCount; ++order )
                 {
                     const uint32 index = scratch._listPaintOrderByDepth[depth][order];
-                    paintedCount += paintChild( *pPanel->getChild( index ), context, painter, outCanvas, bChildForce, bAtlasChanged );
+                    paintedCount += paintChild( *pPanel->getChild( index ), context, painter, outCanvas, opacity, bChildForce, bAtlasChanged );
                 }
                 --scratch._paintOrderDepth;
             }
@@ -249,7 +250,7 @@ namespace sw
                 }
                 for ( uint32 index = begin; index < end; ++index )
                 {
-                    paintedCount += paintChild( *pPanel->getChild( index ), context, painter, outCanvas, bChildForce, bAtlasChanged );
+                    paintedCount += paintChild( *pPanel->getChild( index ), context, painter, outCanvas, opacity, bChildForce, bAtlasChanged );
                 }
             }
             if ( bClip )
@@ -263,8 +264,7 @@ namespace sw
             bGlyphDeferred = bGlyphDeferred || painter.getDeferredGlyphCount() != deferredBefore;
         }
         if ( cache._over.isEmpty() == false )
-            outCanvas.appendDrawList( cache._over );
-        painter.popOpacity();
+            outCanvas.appendDrawList( cache._over, opacity );
         painter.setAnchor( previousAnchor );
         widget._dirtyFlags &= ~Internal::kClearBits;
         if ( bGlyphDeferred )
@@ -272,8 +272,8 @@ namespace sw
         return paintedCount;
     }
 
-    uint32 UIPaintContext::paintChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, bool bForce,
-                                       bool bAtlasChanged )
+    uint32 UIPaintContext::paintChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
+                                       bool bForce, bool bAtlasChanged )
     {
         // 자르는 조상 밖에 통째로 있는 자식은 순회하지 않는다. 더티 비트와 강제 칠하기는 위젯에 남아 다시 보일 때 칠한다(스크롤 목록 1 만 칸 중 보이는 칸만큼만 처리한다).
         // 강제(배율이나 아틀라스가 바뀜)는 순회하지 않은 위젯에 비트로 남긴다. 다음에 보일 때 그 그리기 캐시는 옛 배율이므로 다시 칠해야 한다.
@@ -285,7 +285,7 @@ namespace sw
                 widget._dirtyFlags |= UIPaintPassInternal::kCulledRepaintBits;
             return 0;
         }
-        return paintWidget( widget, context, painter, outCanvas, bForce, bAtlasChanged );
+        return paintWidget( widget, context, painter, outCanvas, parentOpacity, bForce, bAtlasChanged );
     }
 
     void UIPaintContext::repaintCache( const Widget& widget, const UIPaintContext& context, CanvasPainter& painter, const CanvasDrawList& outCanvas,

@@ -28,7 +28,7 @@ namespace sw
         struct WidgetInternal
         {
             // 칸마다 무효화 한 줄 — 세터와 바인딩(`onBoundPropertyChanged`)이 함께 읽는다. 표에 없는 칸은 kLayout | kPaint(보수적)다.
-            static constexpr WidgetPropertyDirty kOpacity{ "_opacity", WidgetDirty::kTransform };
+            static constexpr WidgetPropertyDirty kOpacity{ "_opacity", WidgetDirty::kOpacity };
             static constexpr WidgetPropertyDirty kRenderTransform{ "_renderTransform", WidgetDirty::kTransform | WidgetDirty::kArrange }; // 지난 슬롯 위치에 다시 배치한다
             static constexpr WidgetPropertyDirty kVisibility{ "_visibility", WidgetDirty::kVisibility };
             static constexpr WidgetPropertyDirty kEnabled{ "_bEnabled", WidgetDirty::kStyle | WidgetDirty::kPaint }; // 꺼짐 상태 스타일이 바뀐다

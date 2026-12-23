@@ -117,7 +117,7 @@ namespace sw
     struct SW_API UIStyleFieldTable
     {
         static constexpr uint32 kAffectsLayout  = BitUtil::bit( 0 ); ///< 바뀌면 원하는 크기가 바뀝니다(여백, 글꼴, 크기).
-        static constexpr uint32 kAffectsSubtree = BitUtil::bit( 1 ); ///< 자손 그림에 반영됩니다(불투명도). 자손까지 다시 칠합니다.
+        static constexpr uint32 kAffectsSubtree = BitUtil::bit( 1 ); ///< 자손 그림에 곱해집니다(불투명도). 다시 칠하지 않고 이어 붙일 때 곱합니다(`WidgetDirty::kOpacity`).
         static constexpr uint32 kInherited      = BitUtil::bit( 2 ); ///< 부모의 계산된 값을 물려받습니다(텍스트 필드).
 
         /** @brief 필드 하나의 플래그(`kAffectsLayout` · `kAffectsSubtree` · `kInherited`)입니다. */

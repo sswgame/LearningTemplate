@@ -1,7 +1,13 @@
 // UICanvasPaintStateTest — 화면 UI 그리기 목록의 공유 출력(내용이 바뀔 때만 새 목록 · 번호), 레이어 숨김 요청 수, 지난 목록 재사용 판정(nogpu).
 #include "pch.h"
 
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/UI/Layout/CanvasPanel.h"
+#include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
+#include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Widgets/ImageWidget.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -52,6 +58,47 @@ SW_TEST_CASE( UICanvasPaintStateTest, OutputChangesOnlyWithContentOrSize )
     output.endPaint();
     SW_EXPECT_EQUAL( firstRevision + 2, output.getRevision() );
     SW_EXPECT_TRUE( output.getCanvas()._targetSize == resized );
+}
+
+/** @brief [UICanvasPaintStateTest] 불투명도만 바뀌면 다시 칠하는 위젯이 없고, 캐시를 이어 붙일 때 조상과 자기 불투명도가 곱해진다 */
+SW_TEST_CASE( UICanvasPaintStateTest, OpacityChangeDoesNotRepaint )
+{
+    WidgetTree              tree;
+    unique_ptr<CanvasPanel> root  = make_unique<CanvasPanel>();
+    unique_ptr<ImageWidget> image = make_unique<ImageWidget>();
+    CanvasPanel* const      pRoot = root.get();
+    ImageWidget* const      pLeaf = image.get();
+    WidgetLayoutSlot        slot{};
+    slot._offsetMax = float2{ 8.0f, 8.0f };
+    image->setLayoutSlot( slot );
+    image->setBrush( UIBrush::makeSolid( float4{ 1.0f, 1.0f, 1.0f, 0.8f }, 0.0f ) );
+    (void)root->addChild( std::move( image ) );
+    tree.setRoot( std::move( root ) );
+
+    UILayoutContext layout{};
+    layout._viewportSize = float2{ 64.0f, 64.0f };
+    (void)UILayoutPass::update( tree, layout );
+
+    UIPaintScratch scratch{};
+    UIPaintContext context{};
+    context._pScratch = &scratch;
+
+    CanvasDrawList first{};
+    first._targetSize = float2{ 64.0f, 64.0f };
+    CanvasPainter firstPainter( first, 1.0f );
+    (void)UIPaintContext::paint( tree, context, firstPainter, first );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, first._listQuad.size() );
+    SW_EXPECT_NEAR( 0.8f, first._listQuad[0]._color._w, 1e-5f );
+
+    pRoot->setOpacity( 0.5f );
+    pLeaf->setOpacity( 0.5f );
+    CanvasDrawList second{};
+    second._targetSize = float2{ 64.0f, 64.0f };
+    CanvasPainter secondPainter( second, 1.0f );
+    const uint32  paintedCount = UIPaintContext::paint( tree, context, secondPainter, second );
+    SW_EXPECT_EQUAL( 0u, paintedCount );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, second._listQuad.size() );
+    SW_EXPECT_NEAR( 0.2f, second._listQuad[0]._color._w, 1e-5f );
 }
 
 /** @brief [UICanvasPaintStateTest] 숨김은 요청 수다 — 겹친 요청은 모두 풀려야 보이고, 다른 레이어는 그대로다 */

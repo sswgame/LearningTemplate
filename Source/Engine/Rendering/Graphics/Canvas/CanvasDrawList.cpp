@@ -98,7 +98,7 @@ namespace sw
         _targetSize = float2{};
     }
 
-    void CanvasDrawList::appendDrawList( const CanvasDrawList& source )
+    void CanvasDrawList::appendDrawList( const CanvasDrawList& source, float32 opacity )
     {
         for ( const CanvasBatch& sourceBatch : source._listBatch )
         {
@@ -129,6 +129,14 @@ namespace sw
                     CanvasQuad& quad = _listQuad[quadIndex];
                     if ( quad._textureSlot != CanvasQuad::kNoTextureSlot )
                         quad._textureSlot = arrSlot[quad._textureSlot];
+                }
+            }
+            if ( opacity != 1.0f )
+            {
+                for ( size_t quadIndex = firstNew; quadIndex < _listQuad.size(); ++quadIndex )
+                {
+                    _listQuad[quadIndex]._color._w *= opacity;
+                    _listQuad[quadIndex]._borderColor._w *= opacity;
                 }
             }
             _listBatch.back()._quadCount += sourceBatch._quadCount;

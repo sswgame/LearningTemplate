@@ -75,12 +75,15 @@ namespace sw
         static CanvasTransform makeWidgetTransform( const WidgetGeometry& geometry );
 
     private:
-        /** @brief 위젯 하나와 그 아래를 칠합니다. @p bForce 면 이 위젯과 자손을 모두 다시 칠하며, 다시 칠한 수를 반환합니다. */
-        static uint32 paintWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, bool bForce,
-                                   bool bAtlasChanged );
+        /**
+         * @brief 위젯 하나와 그 아래를 칠합니다. @p bForce 면 이 위젯과 자손을 모두 다시 칠하며, 다시 칠한 수를 반환합니다.
+         * @param parentOpacity 조상 불투명도의 곱입니다. 캐시를 이어 붙일 때 곱한다(`CanvasDrawList::appendDrawList`).
+         */
+        static uint32 paintWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
+                                   bool bForce, bool bAtlasChanged );
         /** @brief 패널의 자식 하나를 처리합니다. 지금 자르기 영역 밖에 통째로 있으면 순회하지 않고(강제 칠하기는 비트로 남깁니다), 아니면 `paintWidget` 을 부릅니다. */
-        static uint32 paintChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, bool bForce,
-                                  bool bAtlasChanged );
+        static uint32 paintChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
+                                  bool bForce, bool bAtlasChanged );
         /** @brief 위젯 하나의 캐시(@p outCache)를 다시 칠합니다. 목록을 비우고 위젯 변환 아래에서 @p bOver 에 따라 `paint` 또는 `paintOverChildren` 을 부릅니다. */
         static void repaintCache( const Widget& widget, const UIPaintContext& context, CanvasPainter& painter, const CanvasDrawList& outCanvas,
                                   CanvasDrawList& outCache, bool bOver );
@@ -89,7 +92,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 위젯 하나의 그리기 캐시입니다(물리 픽셀 사각형이며, 조상의 자르기와 불투명도가 반영되어 있습니다). */
+    /** @brief 위젯 하나의 그리기 캐시입니다(물리 픽셀 사각형이며, 조상의 자르기는 반영되어 있고 불투명도는 이어 붙일 때 곱합니다). */
     struct WidgetPaintCache
     {
         CanvasDrawList _under{}; ///< 자식 아래에 그리는 목록입니다(`Widget::paint`).
