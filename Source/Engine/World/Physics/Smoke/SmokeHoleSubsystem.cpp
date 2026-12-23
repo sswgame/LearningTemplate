@@ -17,11 +17,15 @@ namespace sw
     {
     }
 
-    void SmokeHoleSubsystem::addHole( GameObjectManager& manager, const SmokeHole& hole )
+    void SmokeHoleSubsystem::addHole( const GameObjectManager& manager, const SmokeHole& hole )
     {
-        SmokeHoleSubsystem& holes = manager.getSubsystem<SmokeHoleSubsystem>();
-        ScopedLock<mutex>   lock{ holes._mutex };
-        holes._listPending.push_back( hole );
+        manager.getSubsystem<SmokeHoleSubsystem>().push( hole );
+    }
+
+    void SmokeHoleSubsystem::push( const SmokeHole& hole ) const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _listPending.push_back( hole );
     }
 
     void SmokeHoleSubsystem::take( vector<SmokeHole>& outListHole )

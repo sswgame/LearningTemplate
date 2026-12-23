@@ -18,7 +18,7 @@ namespace sw
 
     /**
      * @class FlashbangComponent
-     * @brief `_fuseTime` 뒤에 터집니다. 섬광 · 굉음을 걸고, 카메라를 흔들고, 소음을 내고, 근처 연막에 폭발 구멍을 냅니다.
+     * @brief `_fuseTime` 뒤에 터집니다. 섬광 · 굉음을 걸고(카메라 흔들림은 맞은 쪽 `FlashReactionComponent` 가 낸다),소음을 내고, 근처 연막에 폭발 구멍을 냅니다.
      * @details 던지는 일(투사체)은 이 컴포넌트 밖이다 — 이 컴포넌트를 가진 오브젝트가 있는 자리에서 터진다. 남의 오브젝트에 쓰는 일은 틱 뒤 게임 스레드에서 한다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Flashbang", Tooltip = "Blinds and deafens everyone who can see it when the fuse burns down" )
@@ -58,8 +58,6 @@ namespace sw
         float32 _maxRadius{ 15.0f };
         PROPERTY( Category = "Flashbang", DisplayName = "Smoke Radius", Min = 0.0, Units = m, Tooltip = "Radius of the hole blown into smoke" )
         float32 _smokeRadius{ 3.0f };
-        PROPERTY( Category = "Flashbang", DisplayName = "Shake Amplitude", Min = 0.0, Units = m )
-        float32 _shakeAmplitude{ 0.15f };
         PROPERTY( Category = "Flashbang", DisplayName = "Noise Radius", Min = 0.0, Units = m, Tooltip = "Reported to AI hearing through this object's stimulus source" )
         float32 _noiseRadius{ 30.0f };
 

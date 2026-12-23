@@ -193,9 +193,9 @@ namespace sw
         // 달리는 탈것은 지나간 자리의 연막을 밀어낸다. 프레임마다 내면 구멍 상한을 다 쓰므로 일정 거리마다 낸다.
         if ( _rideSampleCount == 0 )
             _lastWakePosition = position;
-        GameObjectManager* pManager  = findMutableManager();
-        const bool         bMovedFar = float3::getDistanceSquared( position, _lastWakePosition ) >= Internal::kWakeSpacing * Internal::kWakeSpacing;
-        const bool         bDriving  = _bDriverSeat && pManager != nullptr;
+        const GameObjectManager* pManager  = findManager();
+        const bool               bMovedFar = float3::getDistanceSquared( position, _lastWakePosition ) >= Internal::kWakeSpacing * Internal::kWakeSpacing;
+        const bool               bDriving  = _bDriverSeat && pManager != nullptr;
         if ( bDriving && bMovedFar )
         {
             SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeWake( _lastWakePosition, position, Internal::kWakeRadius ) );

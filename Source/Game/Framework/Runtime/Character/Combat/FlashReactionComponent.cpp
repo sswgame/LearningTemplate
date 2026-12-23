@@ -28,6 +28,9 @@ namespace sw
             static constexpr float32 kWhiteoutExposure   = 8.0f;
             static constexpr float32 kWhiteoutBloom      = 3.0f;
             static constexpr float32 kWhiteoutSaturation = 0.3f;
+            /** @brief 느리게 휘청이는 흔들림(rad/s)과 그 회전 몫(rad/m)입니다. */
+            static constexpr float32 kShakeFrequency     = 9.0f;
+            static constexpr float32 kShakeRotationScale = 0.2f;
 
             /** @brief 남은 시간 @p left 의 세기입니다 — 앞 절반은 @p peak, 뒤 절반은 0 까지 줄어든다. */
             static float32 computeValue( float32 peak, float32 left, Duration duration )
@@ -90,6 +93,7 @@ namespace sw
         FlashReactionInternal::raise( screenIntensity, _blindDuration, _blindness, _blindPeak, _blindLeft );
         FlashReactionInternal::raise( deafness, _deafDuration, _deafness, _deafPeak, _deafLeft );
         refreshValues();
+        _bShakePending = ( _blindness > 0.0f || _deafness > 0.0f ) ? SW_TRUE : SW_FALSE;
     }
 
     void FlashReactionComponent::stepOnce()
@@ -140,12 +144,21 @@ namespace sw
     {
         const GameObjectHandle owner      = getOwner().getHandle();
         bool                   bLocalView = false;
+        // 흔들림은 맞은 세기에 비례하고 남은 시간 동안 줄어든다(충격은 남은 비율로 감쇠한다). 벽 뒤 · 범위 밖이면 세기가 0 이라 흔들리지 않는다.
+        CameraImpulseDef shake;
+        shake._amplitude     = _shakeAmplitude * MathUtil::max( _blindness, _deafness );
+        shake._duration      = Duration::fromSeconds( static_cast<float64>( MathUtil::max( _blindLeft, _deafLeft ) ) );
+        shake._frequency     = FlashReactionInternal::kShakeFrequency;
+        shake._rotationScale = FlashReactionInternal::kShakeRotationScale;
         for ( CameraDirectorComponent* pDirector : manager.getComponentRegistry().getAll<CameraDirectorComponent>() )
         {
             const bool bTarget = pDirector->getTarget() == owner;
             bLocalView         = bLocalView || bTarget;
             pDirector->setPostProcessOverlay( getHandle(), _whiteout, bTarget ? _screenWeight : 0.0f );
+            if ( bTarget && _bShakePending == SW_TRUE )
+                pDirector->addImpulse( shake, float3{} ); // 거리 감쇠 없음
         }
+        _bShakePending = SW_FALSE;
         // 소리는 화면을 가진 오브젝트(로컬 플레이어)만 먹먹해진다.
         ISoundPlayer* pSound = bLocalView ? game::findSubsystem<ISoundPlayer>() : nullptr;
         if ( pSound != nullptr )

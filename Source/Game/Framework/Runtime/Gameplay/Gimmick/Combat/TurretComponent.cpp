@@ -160,8 +160,8 @@ namespace sw
         ++_shotCount;
         if ( _projectileSpeed <= 0.0f )
         {
-            const SceneComponent* pVictimScene = victim.getPrimarySceneComponent();
-            GameObjectManager*    pManager     = owner.getMutableManager();
+            const SceneComponent*    pVictimScene = victim.getPrimarySceneComponent();
+            const GameObjectManager* pManager     = owner.getManager(); // 틱에서 부른다
             if ( pManager != nullptr && pVictimScene != nullptr )
                 SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeTracer( origin, pVictimScene->getWorldPosition() ) );
             ++_hitCount;

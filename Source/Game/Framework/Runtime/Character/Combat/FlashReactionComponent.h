@@ -78,6 +78,8 @@ namespace sw
         Duration _deafDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY( Category = "Flash", DisplayName = "Whiteout", Tooltip = "Look of the screen at full blindness (white-out and washed afterimage)" )
         PostProcessValues _whiteout{};
+        PROPERTY( Category = "Flash", DisplayName = "Shake Amplitude", Min = 0.0, Units = m, Tooltip = "Camera shake of the view following this object at full strength; fades with the flash" )
+        float32 _shakeAmplitude{ 0.15f };
 
         PROPERTY( RuntimeState )
         float32 _blindPeak{ 0.0f };
@@ -95,5 +97,7 @@ namespace sw
         float32 _screenWeight{ 0.0f };
         PROPERTY( Transient )
         uint8 _bPresented{ SW_FALSE }; ///< 화면 · 소리에 건 것이 있어 풀어야 한다
+        PROPERTY( Transient )
+        uint8 _bShakePending{ SW_FALSE }; ///< 새로 맞은 섬광의 흔들림을 아직 디렉터에 내지 않았다
     };
 } // namespace sw
