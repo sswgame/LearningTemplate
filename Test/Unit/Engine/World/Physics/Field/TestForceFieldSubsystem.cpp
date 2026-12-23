@@ -15,6 +15,8 @@
 
 SW_TEST_FILE_BEGIN( TestForceFieldSubsystem )
 
+using namespace sw;
+
 /** @brief [ForceFieldTest] 방사형 충격은 바깥으로 밀고 시간이 다하면 사라진다. 바디에는 충격과 `_bodyPush` 가 켜진 바람만 간다 */
 SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )
 {
