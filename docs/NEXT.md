@@ -12,7 +12,6 @@
 - GPU 한계 장면: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
 - 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels8000 `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
 
-- 프레임을 넘겨 도는 워커 일은 값 사본만 받게 `FrameJob` 을 바꾼다(입력 · 출력을 일이 소유하고 본문은 `this` 를 잡지 못하는 함수 포인터, 객체 참조는 세대 있는 핸들 · 에셋은 `shared_ptr` 나 값). 메시 LOD · 텍스처 스트리밍부터. 같은 프레임에 합류하는 일은 사본 비용 때문에 지금 꼴을 둔다.
 
 - 게임 · 렌더 스레드가 겹친 4 백엔드 값으로 `load-budget fill` 을 다시 돌린다.
 - Vulkan `GPU.DepthPrepass`: instance_churn 에서 DX12 892 대 Vulkan 1115 µs(`GPU.Frame` 차이 +0.28 ms 의 대부분). `robustBufferAccess` 는 원인이 아니다(끄고 1125). 다음은 깊이 이미지의 전송 usage, 렌더 패스 load · store · 레이아웃 전이 순서로 가린다.
