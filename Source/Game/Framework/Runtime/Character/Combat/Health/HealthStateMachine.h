@@ -63,6 +63,8 @@ namespace sw
         Duration _poiseRegenDelay{ Duration::fromSeconds( 2 ) }; ///< 마지막 경직 피해 뒤 이만큼 지나야 찬다
         PROPERTY( Min = 0.0 )
         float32 _poiseRegenRate{ 0.0f }; ///< 초당 경직 게이지 회복
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _poiseRegenLowHealthScale{ 1.0f }; ///< 체력이 0 에 가까울 때의 회복 배율(세키로의 체간). 가득 찬 체력에서는 1 이고 그 사이는 비례한다
         PROPERTY( Min = 0.0, Units = s )
         Duration _poiseBreakDuration{ Duration::fromSeconds( 1 ) }; ///< 붕괴(비틀거림, 다운) 시간. 끝나면 게이지가 가득 찬다
         PROPERTY( Min = 0 )

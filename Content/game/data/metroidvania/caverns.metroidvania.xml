@@ -28,7 +28,14 @@
 	<Pickup id="vessel" area="hall" flaskChargeUpgrades="1"/>
 	<Pickup id="notch" area="gallery" notches="1"/>
 	<Pickup id="draught" area="gallery" flaskPotencyUpgrades="1"/>
-	<Enemy id="husk" currency="5" loot="husk"/>
+	<!-- 허물의 타격 규칙(공용 StrikeState): 준비 동작의 마지막 0.2 초에 정면에서 치면 카운터(게이지 4 배), 게이지가 무너지면 다음 공격이 일격 처치.
+	     머리는 위에서, 꼬리는 등 뒤에서 맞는다. 꼬리는 베어 자르거나 시체에서 갈무리한다(E). -->
+	<Enemy id="husk" currency="5" loot="husk">
+		<Strike backDamageScale="1.5" backPoiseScale="2" brokenDamageScale="1.5" counterWindow="0.2" counterPoiseScale="4" hitstop="0.08" executionMarks="1">
+			<Part name="head" zone="High" damageScale="1.3" poiseScale="2" breakHealth="40" woundHealth="30" woundDamageScale="1.5"/>
+			<Part name="tail" zone="Back" severHealth="30" carveTable="husk_tail" carveCount="1"/>
+		</Strike>
+	</Enemy>
 	<Enemy id="sentry" guard="true" guardCostScale="0.25"/>
 	<Enemy id="warden" boss="true" flag="boss_warden" currency="60"/>
 </Metroidvania>

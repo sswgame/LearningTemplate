@@ -135,6 +135,9 @@ namespace sw
             context.addError( "MetroidvaniaCatalog.BossNeedsFlagSet", "boss '%#' needs flag=\"...\" (set when it is defeated)", enemy._id.c_str() );
             bValid = false;
         }
+        const XMLNode strike = node.findChild( "Strike" );
+        if ( strike && enemy._strike.load( strike, context ) == false )
+            bValid = false;
         if ( bValid == false )
             return false;
         return GameDataXML::addUnique( enemy, context, _enemyCatalog );

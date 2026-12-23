@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
@@ -154,6 +155,8 @@ namespace sw
         bool _bGuard{ false }; ///< 준비 동작 중이 아니면 서서 막는다(플레이어와 같은 방어 판정)
         PROPERTY( Min = 0.0 )
         float32 _guardCostScale{ 1.0f }; ///< 가드 게이지 비용 배율(`DefenseState::setModifiers`)
+
+        StrikeRules _strike{}; ///< 자식 `<Strike>`(방향 · 부위 · 카운터 · 일격 처치). 적지 않으면 아무 효과가 없다
     };
 } // namespace sw
 

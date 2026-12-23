@@ -21,6 +21,8 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -33,6 +35,8 @@ namespace sw
 
             /** @brief 칸 한 변(m)입니다. 씬의 자리와 방 사각형이 이 격자의 월드 좌표다. */
             static constexpr float32 kTileSize = 1.0f;
+            /** @brief 플레이어가 적보다 이만큼 위에서 치면 위(`HitZone::High`) 타격입니다. */
+            static constexpr float32 kHighZoneHeight = 0.6f;
         };
     } // namespace
 
@@ -155,6 +159,7 @@ namespace sw
             const MetroidvaniaEnemyDef& def = *_pCatalog->findEnemy( enemy._enemyID ); // 있는지는 `validatePlacement` 가 보았다
             enemy._bBoss                    = def._bBoss ? SW_TRUE : SW_FALSE;
             enemy._duelist.getDefense().setModifiers( 1.0f, def._guardCostScale );
+            enemy._strike.reset( def._strike );
             if ( enemy._bBoss == SW_TRUE )
                 enemy._duelist.setDamageTakenScale( _bossDamageTakenScale );
             outListEnemy.push_back( std::move( enemy ) );
@@ -168,6 +173,11 @@ namespace sw
         {
             if ( enemy._lootTable.empty() == false )
                 return true;
+            for ( const BodyPartDef& part : enemy._strike._listPart )
+            {
+                if ( part._carveTable.empty() == false )
+                    return true;
+            }
         }
         return false;
     }
@@ -199,6 +209,9 @@ namespace sw
         _parryCount      = 0;
         _blockCount      = 0;
         _guardBreakCount = 0;
+        _counterCount    = 0;
+        _executionCount  = 0;
+        _carveCount      = 0;
         stepMarkers();
         return true;
     }
@@ -262,22 +275,86 @@ namespace sw
         MetroidvaniaRun& run = requireRun();
         StatBlock        stats;
         run._loadout.mergeStats( stats );
-        const float32               damage = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
-        const MetroidvaniaHitResult hit    = enemy._duelist.receiveAttack( damage, _playerPoiseDamage ); // 적은 늘 플레이어를 본다
+        const StrikeRules&  rules  = _pCatalog->findEnemy( enemy._enemyID )->_strike;
+        HealthStateMachine& health = enemy._duelist.getHealthMachine();
+        if ( enemy._strike.tryExecute( rules, health, nullopt ) )
+        {
+            ++_executionCount;
+            _hitstop.extendTo( rules._hitstop );
+            getSoundQueue().queueEvent( _enemyHitSound );
+            if ( health.isAlive() == false )
+                settleKill( enemy );
+            return;
+        }
+
+        const float2 offset = _motor.getPosition() - enemy._position;
+        StrikeAttack attack;
+        attack._damage      = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
+        attack._poiseDamage = _playerPoiseDamage;
+        attack._kind        = StrikeKind::Slash;
+        attack._bBack       = offset._x * enemy._facing < 0.0f ? SW_TRUE : SW_FALSE;
+        attack._zone        = offset._y > MetroidvaniaGameModeComponentInternal::kHighZoneHeight ? HitZone::High : ( attack._bBack == SW_TRUE ? HitZone::Back : HitZone::Front );
+        attack._bCounter    = enemy._startup.isActive() && StrikeState::isCounter( rules, enemy._startup.getRemaining(), attack._bBack == SW_FALSE ) ? SW_TRUE : SW_FALSE;
+
+        const StrikeResult          strike = enemy._strike.plan( rules, health, attack );
+        const MetroidvaniaHitResult hit    = enemy._duelist.receiveAttack( strike._damage, strike._poiseDamage, constant::invalid_index::kInt32, attack._bBack == SW_TRUE ? -1.0f : 1.0f );
         // 가드가 깨진 적은 피해를 다 받는다 — 큐의 히트스톱 · 흔들림은 두고 소리는 적 피격음이다(큐 소리는 플레이어 몫이다).
         const DefenseKind kind = hit._defense._kind;
         if ( kind == DefenseKind::Hit )
             getSoundQueue().queueEvent( _enemyHitSound );
         else
             presentDefense( kind, enemy._position, kind == DefenseKind::GuardBroken ? &_enemyHitSound : nullptr );
-        if ( enemy._duelist.getHealthMachine().isAlive() )
-            return;
-        ItemStackList drops;
+
+        const StrikePartEvent event      = enemy._strike.record( rules, strike, attack, hit._healthDamage );
+        const bool            bCountered = attack._bCounter == SW_TRUE && hit._healthDamage > 0.0f;
+        if ( bCountered )
+        {
+            ++_counterCount;
+            enemy._startup.clear();
+            enemy._cooldown.start( _enemyInterval );
+        }
+        if ( bCountered || event._bSevered == SW_TRUE )
+            _hitstop.extendTo( rules._hitstop );
+        if ( health.isAlive() == false )
+            settleKill( enemy );
+    }
+
+    void MetroidvaniaGameModeComponent::settleKill( const MetroidvaniaEnemy& enemy )
+    {
+        MetroidvaniaRun& run = requireRun();
+        ItemStackList    drops;
         (void)run._deathRest.recordKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
         for ( const ItemStack& stack : drops.getItems() )
         {
             (void)grantCharm( stack._itemID ); // 부적이 아닌 전리품은 이 키트가 쓰지 않는다
         }
+    }
+
+    bool MetroidvaniaGameModeComponent::carveNearby()
+    {
+        MetroidvaniaRun& run = requireRun();
+        for ( MetroidvaniaEnemy& enemy : _listEnemy )
+        {
+            if ( float2::getDistanceSquared( enemy._position, _motor.getPosition() ) > _markerReach * _markerReach )
+                continue;
+            const StrikeRules&    rules = _pCatalog->findEnemy( enemy._enemyID )->_strike;
+            const bool            bDead = run._deathRest.isSpawnAlive( enemy._spawnID ) == false;
+            const optional<int32> part  = enemy._strike.findCarvePart( rules, bDead );
+            if ( part.has_value() == false || _pLootCatalog.get() == nullptr )
+                continue;
+            ItemStackList drops;
+            if ( _pLootCatalog->roll( rules._listPart[static_cast<size_t>( *part )]._carveTable, _random, drops, _wallet ) == false ) // 표 이름이 틀리면 false 다
+                continue;
+            enemy._strike.consumeCarve( *part );
+            for ( const ItemStack& stack : drops.getItems() )
+            {
+                (void)grantCharm( stack._itemID );
+            }
+            ++_carveCount;
+            getSoundQueue().queueEvent( _pickupSound );
+            return true;
+        }
+        return false;
     }
 
     bool MetroidvaniaGameModeComponent::grantCharm( const hashed_string& itemID )
@@ -382,6 +459,7 @@ namespace sw
             }
             else if ( bReadyInReach && enemy._startup.isActive() == false )
             {
+                enemy._facing = _motor.getPosition()._x >= enemy._position._x ? 1.0f : -1.0f;
                 enemy._startup.start( _enemyStartup );
             }
         }
@@ -535,7 +613,7 @@ namespace sw
         }
         run._player.getHealthMachine().discardEvents();
         stepMarkers();
-        if ( _command._bUsePressed == SW_TRUE )
+        if ( _command._bUsePressed == SW_TRUE && carveNearby() == false )
             interactWithSite();
         if ( _command._bCharmPressed == SW_TRUE )
             toggleCharms();
@@ -621,6 +699,10 @@ namespace sw
             io.value( enemy._startup );
             io.value( enemy._cooldown );
             io.value( enemy._stagger );
+            io.value( enemy._facing );
+            io.reflected( enemy._strike );
+            const StrikeRules& strikeRules = _pCatalog->findEnemy( enemy._enemyID )->_strike;
+            io.check( enemy._strike.getPartCount() == strikeRules._listPart.size() ); // 부위 수는 카탈로그가 정한다
             if ( io.isOk() == false )
                 return;
         }
