@@ -42,6 +42,34 @@ namespace sw
          * @details 돌린 상자의 면 법선도 상자 축으로 돌려 낸다(탄흔 데칼이 맞은 면에 붙는다).
          */
         [[nodiscard]] bool intersectRay( const Ray& ray, float32 maxDistance, float32& outDistance, float3& outNormal ) const;
+        /**
+         * @brief 발 @p feet(절대)에서 @p reach 안의 옆면이 있으면 그 면에서 몸 반지름 @p radius 만큼 떨어진 자리와 밖 법선을 냅니다(엄폐 붙기).
+         * @details 윗면이 @p minTop 보다 낮은 상자는 몸을 가리지 못해 받지 않는다. 상자 안이나 모서리 바깥(두 축 모두 밖)은 면이 아니다.
+         */
+        [[nodiscard]] bool tryFindCoverFace( const float3& feet, float32 radius, float32 reach, float32 minTop, float3& outPoint, float3& outNormal ) const
+        {
+            if ( getTop() < minTop )
+                return false;
+            const float3  local    = toBoxSpace( feet );
+            const float32 outsideX = ( local._x < 0.0f ? -local._x : local._x ) - _halfSize._x;
+            const float32 outsideZ = ( local._z < 0.0f ? -local._z : local._z ) - _halfSize._z;
+            const bool    bNearX   = 0.0f < outsideX && outsideX <= reach;
+            const bool    bNearZ   = 0.0f < outsideZ && outsideZ <= reach;
+            const bool    bFaceX   = bNearX && outsideZ <= 0.0f;
+            const bool    bFaceZ   = bNearZ && outsideX <= 0.0f;
+            if ( bFaceX == false && bFaceZ == false )
+                return false;
+            float3 normal = bFaceX ? float3{ local._x < 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f } : float3{ 0.0f, 0.0f, local._z < 0.0f ? -1.0f : 1.0f };
+            float3 point  = local;
+            if ( bFaceX )
+                point._x = normal._x * ( _halfSize._x + radius );
+            else
+                point._z = normal._z * ( _halfSize._z + radius );
+            const float3 world = fromBoxSpace( point );
+            outPoint           = float3{ world._x, feet._y, world._z };
+            outNormal          = fromBoxDirection( normal );
+            return true;
+        }
     };
 } // namespace sw
 

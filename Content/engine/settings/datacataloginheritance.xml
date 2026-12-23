@@ -292,6 +292,9 @@
 		<Entry name="Weapon" key="id">
 			<Field name="Modifier" key="field"/>
 		</Entry>
+		<Entry name="Attachment" key="id">
+			<Field name="Modifier" key="field"/>
+		</Entry>
 	</Catalog>
 	<Catalog root="UIStyleSheet">
 		<Entry name="Variable" key="_name"/>

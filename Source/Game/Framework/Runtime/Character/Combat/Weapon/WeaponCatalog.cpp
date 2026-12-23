@@ -32,7 +32,9 @@ namespace sw
     {
         struct WeaponInternal
         {
-            static constexpr float32 kNearlyVerticalY = 0.99f; ///< 방향의 y 가 이보다 크면 위(+Y) 대신 +X 로 직교 축을 만든다(평행한 두 벡터의 외적은 0)
+            static constexpr float32 kNearlyVerticalY    = 0.99f; ///< 방향의 y 가 이보다 크면 위(+Y) 대신 +X 로 직교 축을 만든다(평행한 두 벡터의 외적은 0)
+            static constexpr float32 kDefaultYawRatio    = 0.25f; ///< 패턴이 없는 총의 좌우 반동(위 반동 대비)
+            static constexpr float32 kOverheatResumeHeat = 0.3f;  ///< 과열한 총이 다시 쏠 수 있는 열
 
             /**
              * @brief @p direction 주위의 원뿔(반각 @p coneHalfAngle 라디안) 안에서 고르게 고른 방향입니다. 반각이 0 이면 그대로입니다. 좌표계는 엔진과 같습니다(+Y 위, +Z 앞, 왼손).
@@ -60,11 +62,24 @@ namespace sw
 
 namespace sw
 {
+    WeaponAttachmentDef::WeaponAttachmentDef()
+        : _fitsExpr{}
+        , _listModifier{}
+    {
+    }
+
+    bool WeaponAttachmentDef::compileFits( string_view sourceName )
+    {
+        return ConditionExpr::compile( _fits, sourceName, _fitsExpr, GameFlags::makeNameResolver() );
+    }
+
     WeaponDef::WeaponDef()
         : _bAutomatic{ SW_TRUE }
         , _bTwoHanded{ SW_FALSE }
+        , _bChambered{ SW_FALSE }
         , _acceptsExpr{}
         , _listModifier{}
+        , _listRecoil{}
     {
     }
 
@@ -84,7 +99,35 @@ namespace sw
     // WeaponCatalog
     // ------------------------------------------------------------------------------
     WeaponCatalog::WeaponCatalog()
+        : _listAttachment{}
     {
+    }
+
+    const WeaponAttachmentDef* WeaponCatalog::findAttachment( const hashed_string& id ) const
+    {
+        for ( const WeaponAttachmentDef& attachment : _listAttachment )
+        {
+            if ( attachment._id == id )
+                return &attachment;
+        }
+        return nullptr;
+    }
+
+    bool WeaponCatalog::loadAttachment( const XMLNode& node, ValidationContext& context )
+    {
+        auto [attachment, bValid] = XMLFields::readProperties<WeaponAttachmentDef>( node, context );
+        if ( attachment._id.empty() )
+            return false;
+        bValid                = attachment.compileFits( context.getSourceLabel() ) && bValid;
+        bValid                = GameDataXML::readChildrenInto( node, "Modifier", context, attachment._listModifier ) && bValid;
+        const bool bDuplicate = findAttachment( attachment._id ) != nullptr;
+        if ( bValid == false || bDuplicate )
+        {
+            context.addError( "Weapon.AttachmentSkipped", "attachment '%#' has invalid fields or a duplicate id - skipped", attachment._id.c_str() );
+            return false;
+        }
+        _listAttachment.push_back( attachment );
+        return true;
     }
 
     XMLElementReadResult WeaponCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -92,6 +135,7 @@ namespace sw
         using Element                          = XMLCatalogElement<WeaponCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&WeaponCatalog::loadWeapon>( "Weapon" ),
+            Element::of<&WeaponCatalog::loadAttachment>( "Attachment" ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
@@ -108,6 +152,7 @@ namespace sw
             weapon._name = pID;
         bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Modifier", context, weapon._listModifier ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Recoil", context, weapon._listRecoil ) && bValid;
         if ( bValid == false )
         {
             context.addError( "Weapon.WeaponInvalidFieldsSkipped", "weapon '%#' has invalid fields - skipped", pID );
@@ -143,10 +188,15 @@ namespace sw
     // ------------------------------------------------------------------------------
     WeaponState::WeaponState()
         : _def{}
+        , _baseDef{}
         , _shot{}
+        , _baseProjectile{}
+        , _listAttachment{}
         , _bFireSound{ SW_FALSE }
         , _bReloadSound{ SW_FALSE }
         , _bEmptySound{ SW_FALSE }
+        , _bOverheated{ SW_FALSE }
+        , _bReloadAttempted{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -158,37 +208,112 @@ namespace sw
         _random.setSeed( spreadSeed.getValue() );
         _cooldown.clear();
         _reload.clear();
-        _currentSpread = weapon._minSpread.radians();
-        _magazineAmmo  = weapon._magazineSize;
-        _reserveAmmo   = MathUtil::clamp( reserveAmmo, 0, weapon._maxReserveAmmo );
+        _recoilWindow.clear();
+        _recoilIndex      = 0;
+        _reloadLength     = 0.0f;
+        _heat             = 0.0f;
+        _zeroDistance     = _def._zeroStep;
+        _bOverheated      = SW_FALSE;
+        _bReloadAttempted = SW_FALSE;
+        _currentSpread    = _def._minSpread.radians();
+        _magazineAmmo     = _def._magazineSize;
+        _reserveAmmo      = MathUtil::clamp( reserveAmmo, 0, _def._maxReserveAmmo );
         discardQueuedSound();
         return true;
     }
 
-    bool WeaponState::replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile )
-    {
-        if ( bindShot( weapon, projectile, {} ) == false )
-            return false;
-        _def           = weapon;
-        _boundWeaponID = _def._id;
-        return true;
-    }
-
-    bool WeaponState::loadProjectile( const ProjectileDef& projectile, const vector<ShotModifierDef>& listAttachment )
-    {
-        return bindShot( _def, projectile, listAttachment );
-    }
-
-    bool WeaponState::bindShot( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<ShotModifierDef>& listAttachment )
+    bool WeaponState::replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<WeaponAttachmentDef>& listAttachment )
     {
         if ( weapon.canAccept( projectile ) == false )
         {
             SW_LOG_ERROR_ID( "Weapon.RefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", weapon._id.c_str(), projectile._id.c_str(), weapon._accepts.c_str() );
             return false;
         }
-        _shot              = ResolvedShot::resolve( projectile, weapon._listModifier, listAttachment );
-        _boundProjectileID = _shot._id;
+        _baseDef        = weapon;
+        _listAttachment = listAttachment;
+        _listAttachmentID.clear();
+        for ( const WeaponAttachmentDef& attachment : _listAttachment )
+        {
+            _listAttachmentID.push_back( attachment._id );
+        }
+        rebuild( projectile );
+        _boundWeaponID = _def._id;
         return true;
+    }
+
+    bool WeaponState::loadProjectile( const ProjectileDef& projectile )
+    {
+        if ( _def.canAccept( projectile ) == false )
+        {
+            SW_LOG_ERROR_ID( "Weapon.RefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", _def._id.c_str(), projectile._id.c_str(), _def._accepts.c_str() );
+            return false;
+        }
+        rebuild( projectile );
+        return true;
+    }
+
+    bool WeaponState::attach( const WeaponAttachmentDef& attachment )
+    {
+        GameplayContext context;
+        context.set<SubjectTagsSlot>( &_baseProjectile._tags );
+        if ( attachment._fitsExpr.evaluate( context ) == false )
+            return false;
+        uint32 slotIndex = 0;
+        while ( slotIndex < _listAttachment.size() && _listAttachment[slotIndex]._slot != attachment._slot )
+        {
+            ++slotIndex;
+        }
+        if ( slotIndex < _listAttachment.size() )
+        {
+            _listAttachment[slotIndex]   = attachment;
+            _listAttachmentID[slotIndex] = attachment._id;
+        }
+        else
+        {
+            _listAttachment.push_back( attachment );
+            _listAttachmentID.push_back( attachment._id );
+        }
+        rebuild( ProjectileDef{ _baseProjectile } );
+        // 작은 탄창으로 바꾸면 넘는 탄은 예비탄으로 돌려준다
+        const int32 excess = _magazineAmmo - getCapacity();
+        if ( excess > 0 )
+        {
+            _magazineAmmo -= excess;
+            addReserveAmmo( excess );
+        }
+        return true;
+    }
+
+    void WeaponState::rebuild( const ProjectileDef& projectile )
+    {
+        _baseProjectile = projectile;
+        _def            = _baseDef;
+        vector<ShotModifierDef> listModifier;
+        for ( const WeaponAttachmentDef& attachment : _listAttachment )
+        {
+            _def._minSpread     = _def._minSpread * attachment._spreadScale;
+            _def._maxSpread     = _def._maxSpread * attachment._spreadScale;
+            _def._spreadPerShot = _def._spreadPerShot * attachment._spreadScale;
+            _def._recoilPitch   = _def._recoilPitch * attachment._recoilScale;
+            for ( WeaponRecoilStep& step : _def._listRecoil )
+            {
+                step._pitch = step._pitch * attachment._recoilScale;
+                step._yaw   = step._yaw * attachment._recoilScale;
+            }
+            _def._adsTime         = _def._adsTime.scaledBy( attachment._adsTimeScale );
+            _def._reloadTime      = _def._reloadTime.scaledBy( attachment._reloadScale );
+            _def._emptyReloadTime = _def._emptyReloadTime.scaledBy( attachment._reloadScale );
+            _def._swayAngle       = _def._swayAngle * attachment._swayScale;
+            _def._magazineSize += attachment._magazineBonus;
+            if ( attachment._fireSound.empty() == false )
+                _def._fireSound = attachment._fireSound;
+            for ( const ShotModifierDef& modifier : attachment._listModifier )
+            {
+                listModifier.push_back( modifier );
+            }
+        }
+        _shot              = ResolvedShot::resolve( _baseProjectile, _def._listModifier, listModifier );
+        _boundProjectileID = _shot._id;
     }
 
     void WeaponState::update( GameSeconds frameTime )
@@ -198,22 +323,35 @@ namespace sw
             return;
         // 이번 프레임 안에서 준비된 총만 늦은 몫을 든다. 이미 준비돼 있던 총(쉬는 중)은 0 에 머문다 — 쉰 시간을 다음 발로 잇지 않는다.
         _cooldown.update( frameTime );
+        _recoilWindow.update( frameTime );
         _currentSpread = MathUtil::max( _def._minSpread, getCurrentSpread() - _def._spreadRecovery * deltaTime ).radians();
+        _heat          = MathUtil::max( 0.0f, _heat - _def._coolRate * deltaTime );
+        if ( _bOverheated == SW_TRUE && _heat <= WeaponInternal::kOverheatResumeHeat )
+            _bOverheated = SW_FALSE;
 
         if ( _reload.update( frameTime ) )
-        {
-            // 재장전 끝 — 예비탄에서 빈 만큼만 옮긴다.
-            const int32 needed = _def._magazineSize - _magazineAmmo;
-            const int32 moved  = MathUtil::min( needed, _reserveAmmo );
-            _magazineAmmo += moved;
-            _reserveAmmo -= moved;
-        }
+            finishReload();
     }
 
-    WeaponFireResult WeaponState::pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot )
+    void WeaponState::finishReload()
+    {
+        // 예비탄에서 빈 만큼만 옮긴다. 약실에 남은 한 발은 지금 탄창 수로 센다.
+        const int32 needed = getCapacity() - _magazineAmmo;
+        const int32 moved  = MathUtil::min( needed, _reserveAmmo );
+        _magazineAmmo += moved;
+        _reserveAmmo -= moved;
+        _reload.clear();
+        _bReloadAttempted = SW_FALSE;
+    }
+
+    WeaponFireResult WeaponState::pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot, float32 spreadScale )
     {
         outShot._listRay.clear();
-        outShot._spreadAtFire = getCurrentSpread();
+        outShot._spreadAtFire = getCurrentSpread() * spreadScale;
+        outShot._recoilPitch  = Radians{};
+        outShot._recoilYaw    = Radians{};
+        if ( _bOverheated == SW_TRUE )
+            return WeaponFireResult::Overheated;
         if ( _reload.isActive() )
             return WeaponFireResult::Reloading;
         if ( _def._bAutomatic == SW_FALSE && bTriggerJustPressed == false )
@@ -236,7 +374,30 @@ namespace sw
         _bFireSound = SW_TRUE;
         // 늦은 몫을 다음 간격에서 뺀다(연사가 fps 에 매이지 않는다). 몫은 한 간격까지만 — 한 번 당기면 한 발이다.
         _cooldown.restart( _def._fireInterval );
-        const float32 coneHalfAngle = _currentSpread;
+        const float32 coneHalfAngle = _currentSpread * spreadScale;
+
+        if ( _recoilWindow.isActive() == false )
+            _recoilIndex = 0;
+        if ( _def._listRecoil.empty() )
+        {
+            const float32 side   = ( _recoilIndex % 2 ) == 0 ? 1.0f : -1.0f;
+            outShot._recoilPitch = _def._recoilPitch;
+            outShot._recoilYaw   = _def._recoilPitch * ( WeaponInternal::kDefaultYawRatio * side );
+        }
+        else
+        {
+            const int32             last = static_cast<int32>( _def._listRecoil.size() ) - 1;
+            const WeaponRecoilStep& step = _def._listRecoil[static_cast<uint32>( MathUtil::min( _recoilIndex, last ) )];
+            outShot._recoilPitch         = step._pitch;
+            outShot._recoilYaw           = step._yaw;
+        }
+        ++_recoilIndex;
+        _recoilWindow.start( _def._fireInterval + _def._recoilReset );
+
+        _heat = MathUtil::min( 1.0f, _heat + _def._heatPerShot );
+        if ( _heat >= 1.0f )
+            _bOverheated = SW_TRUE;
+
         for ( int32 pelletIndex = 0; pelletIndex < _def._pelletCount; ++pelletIndex )
         {
             Ray ray;
@@ -250,11 +411,52 @@ namespace sw
 
     bool WeaponState::startReload()
     {
-        const bool bCannotReload = _reload.isActive() || _magazineAmmo >= _def._magazineSize || _reserveAmmo <= 0;
+        const bool bCannotReload = _reload.isActive() || _magazineAmmo >= getCapacity() || _reserveAmmo <= 0;
         if ( bCannotReload )
             return false;
-        _reload.start( MathUtil::max( Duration::fromMilliseconds( 1 ), _def._reloadTime ) );
-        _bReloadSound = SW_TRUE;
+        const bool     bEmpty = _magazineAmmo <= 0 && _def._emptyReloadTime > Duration{};
+        const Duration length = MathUtil::max( Duration::fromMilliseconds( 1 ), bEmpty ? _def._emptyReloadTime : _def._reloadTime );
+        _reload.start( length );
+        _reloadLength     = length.toSecondsFloat32();
+        _bReloadAttempted = SW_FALSE;
+        _bReloadSound     = SW_TRUE;
+        return true;
+    }
+
+    float32 WeaponState::getReloadProgress() const
+    {
+        if ( _reload.isActive() == false || _reloadLength <= 0.0f )
+            return 0.0f;
+        return MathUtil::clamp( 1.0f - _reload.getRemaining() / _reloadLength, 0.0f, 1.0f );
+    }
+
+    WeaponReloadResult WeaponState::pressReload()
+    {
+        if ( _reload.isActive() == false )
+            return startReload() ? WeaponReloadResult::Started : WeaponReloadResult::Ignored;
+        const bool bNoAttempt = _def._activeReloadEnd <= 0.0f || _bReloadAttempted == SW_TRUE;
+        if ( bNoAttempt )
+            return WeaponReloadResult::Ignored;
+        _bReloadAttempted      = SW_TRUE;
+        const float32 progress = getReloadProgress();
+        if ( _def._activeReloadBegin <= progress && progress <= _def._activeReloadEnd )
+        {
+            finishReload();
+            return WeaponReloadResult::Perfect;
+        }
+        // 걸리면 남은 시간과 전체 길이가 함께 늘어 진행 비율이 뒤로 간다
+        const float32 penalty = _def._activeReloadPenalty.toSecondsFloat32();
+        _reloadLength += penalty;
+        _reload.start( Duration::fromSeconds( _reload.getRemaining() + penalty ) );
+        return WeaponReloadResult::Jammed;
+    }
+
+    bool WeaponState::cycleZero()
+    {
+        if ( _def._zeroStep <= 0.0f )
+            return false;
+        const float32 next = _zeroDistance + _def._zeroStep;
+        _zeroDistance      = next > _def._zeroMax ? _def._zeroStep : next;
         return true;
     }
 
@@ -294,6 +496,7 @@ namespace sw
     {
         // 장전한 탄은 쓰는 쪽이 `loadProjectile` 로 먼저 맞춘다. 다른 무기 · 탄의 상태는 받지 않는다(탄 값이 들어맞지 않는다).
         // 정의가 아직 없으면(빈 id) 읽은 id 만 남는다. 되살린 주인이 그 id 로 `replaceDefinition` 을 부른다.
+        // 부착물 id 는 견주지 않는다 — 주인이 읽은 뒤 `getAttachmentIDs` 로 `replaceDefinition` 을 다시 불러 맞춘다(붙인 채 저장한 총을 되살린다).
         const bool bOtherWeapon = _def._id.empty() == false && ( _boundWeaponID != _def._id || _boundProjectileID != _shot._id );
         if ( bOtherWeapon )
             context.addError( "weapon state belongs to another weapon or projectile than the equipped one" );

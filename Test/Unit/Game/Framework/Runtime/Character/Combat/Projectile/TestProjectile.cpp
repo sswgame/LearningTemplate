@@ -146,7 +146,7 @@ SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
     SW_EXPECT_NEAR( 10.0f, state.getShot()._damage, kProjectileTolerance );
     SW_EXPECT_TRUE( state.getShot().isHitscan() );
 
-    SW_REQUIRE_TRUE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ), {} ) );
+    SW_REQUIRE_TRUE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ) ) );
     SW_EXPECT_NEAR( 60.0f, state.getShot()._damage, kProjectileTolerance );
     SW_EXPECT_NEAR( 40.0f, state.getShot()._speed, kProjectileTolerance );
     SW_EXPECT_NEAR( 200.0f, state.getShot()._range, kProjectileTolerance );
@@ -168,7 +168,7 @@ SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( rifle, *catalog.find( hashed_string( "rifle_round" ) ), 0, WorldSeed::makeFixed( 1u ) ) );
     SW_EXPECT_LOG( "Weapon.RefusedProjectile" );
-    SW_EXPECT_FALSE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ), {} ) );
+    SW_EXPECT_FALSE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ) ) );
     SW_EXPECT_TRUE( state.getShot()._id == hashed_string( "rifle_round" ) );
 
     WeaponDef broken = Util::makeRifle( "tag(Ammo.Rifle) &&" );

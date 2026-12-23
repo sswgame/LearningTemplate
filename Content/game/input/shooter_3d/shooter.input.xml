@@ -28,6 +28,25 @@
 	<action name="Aim" layer="Shooter" trigger="Down">
 		<bind source="Mouse" code="Right"/>
 	</action>
+	<!-- 정조준 중 숨 참기 · 영점 한 칸 · 손전등(총 대신 든다) · 투척 · 투척물 고르기 · 엄폐 붙기 -->
+	<action name="HoldBreath" layer="Shooter" trigger="Down">
+		<bind source="Key" code="LeftShift"/>
+	</action>
+	<action name="CycleZero" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+	<action name="Flashlight" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="F"/>
+	</action>
+	<action name="Throw" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="CycleThrow" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<action name="Cover" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+	</action>
 	<action name="SwitchWeapon" layer="Shooter" trigger="Pressed">
 		<axis1d negative="Q" positive="E"/>
 	</action>
