@@ -385,6 +385,7 @@
 	<Cooked root="CreatureLifeCatalog"/>
 	<Cooked root="CropCatalog"/>
 	<Cooked root="CurrencyCatalog"/>
+	<Cooked root="DomainCatalog"/>
 	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
 	<Cooked root="FighterCatalog"/>
