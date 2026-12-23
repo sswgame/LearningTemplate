@@ -60,7 +60,8 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         insertChunkStart( pData );
 #endif
-        for ( uint32 index = 0; index < _blocksPerChunk; ++index )
+        // 뒤에서부터 끼워야 낮은 주소부터 내준다 — 만든 순서로 훑는 쪽이 메모리를 앞으로 읽는다.
+        for ( uint32 index = _blocksPerChunk; index-- > 0; )
         {
             FreeNode* pNode = reinterpret_cast<FreeNode*>( pData + ( index * _blockSize ) );
             pNode->_pNext   = _pFreeList;
