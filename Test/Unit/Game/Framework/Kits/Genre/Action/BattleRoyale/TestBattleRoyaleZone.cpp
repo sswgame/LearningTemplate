@@ -7,8 +7,9 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.h"
+#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleFlightPath.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
+#include "Game/Framework/Runtime/Character/Movement/SkydiveBody.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -350,8 +351,8 @@ SW_TEST_CASE( BattleRoyaleDropTest, MakeRandomRefusesBadSettings )
     sw::BattleRoyaleFlightDef reversed;
     reversed._jumpStartRatio = 0.5f;
     reversed._jumpEndRatio   = 0.25f;
-    SW_EXPECT_FALSE( sw::BattleRoyaleFlightPath::makeRandom( reversed, kMapSize, 1, path ) );
-    SW_EXPECT_FALSE( sw::BattleRoyaleFlightPath::makeRandom( sw::BattleRoyaleFlightDef{}, 0.5f, 1, path ) );
+    SW_EXPECT_FALSE( sw::BattleRoyaleFlightPath::tryMakeRandom( reversed, kMapSize, 1, path ) );
+    SW_EXPECT_FALSE( sw::BattleRoyaleFlightPath::tryMakeRandom( sw::BattleRoyaleFlightDef{}, 0.5f, 1, path ) );
     SW_EXPECT_NEAR( 77.0f, path._speed, kZoneTolerance );
 }
 
@@ -364,7 +365,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, RandomPathsCrossTheMap )
     for ( uint32 seed = 1; seed <= 50; ++seed )
     {
         sw::BattleRoyaleFlightPath path;
-        SW_REQUIRE_TRUE( sw::BattleRoyaleFlightPath::makeRandom( settings, kMapSize, seed, path ) );
+        SW_REQUIRE_TRUE( sw::BattleRoyaleFlightPath::tryMakeRandom( settings, kMapSize, seed, path ) );
         const sw::float2 arrEnd[] = { path._start, path._end };
         for ( const sw::float2& point : arrEnd )
         {
@@ -375,7 +376,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, RandomPathsCrossTheMap )
         }
         SW_EXPECT_TRUE( path.computeLength() > 1.0f );
         sw::BattleRoyaleFlightPath twin;
-        SW_REQUIRE_TRUE( sw::BattleRoyaleFlightPath::makeRandom( settings, kMapSize, seed, twin ) );
+        SW_REQUIRE_TRUE( sw::BattleRoyaleFlightPath::tryMakeRandom( settings, kMapSize, seed, twin ) );
         SW_EXPECT_NEAR( path._start._x, twin._start._x, kZoneTolerance );
         SW_EXPECT_NEAR( path._end._y, twin._end._y, kZoneTolerance );
     }
@@ -414,17 +415,17 @@ SW_TEST_CASE( BattleRoyaleDropTest, PathTimingBoundaries )
  */
 SW_TEST_CASE( BattleRoyaleDropTest, SkydiverStartsInTheRightStage )
 {
-    const sw::BattleRoyaleFallDef settings{};
-    sw::BattleRoyaleSkydiver      diver;
+    const sw::SkydiveDef settings{};
+    sw::SkydiveBody      diver;
     SW_EXPECT_TRUE( diver.isLanded() ); // 초기화 전
 
     diver.initialize( settings, sw::float3{ 0.0f, 149.0f, 0.0f }, 50.0f ); // 땅 위 99
-    SW_EXPECT_TRUE( diver.getStage() == sw::BattleRoyaleFallStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
     SW_EXPECT_FALSE( diver.tryOpenParachute() );
     diver.initialize( settings, sw::float3{ 0.0f, 150.0f, 0.0f }, 50.0f ); // 정확히 100
-    SW_EXPECT_TRUE( diver.getStage() == sw::BattleRoyaleFallStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
     diver.initialize( settings, sw::float3{ 0.0f, 151.0f, 0.0f }, 50.0f );
-    SW_EXPECT_TRUE( diver.getStage() == sw::BattleRoyaleFallStage::FreeFall );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::FreeFall );
     SW_EXPECT_TRUE( diver.tryOpenParachute() );
     SW_EXPECT_FALSE( diver.tryOpenParachute() );
     diver.initialize( settings, sw::float3{ 0.0f, 50.0f, 0.0f }, 50.0f );
@@ -441,10 +442,10 @@ SW_TEST_CASE( BattleRoyaleDropTest, SkydiverStartsInTheRightStage )
  */
 SW_TEST_CASE( BattleRoyaleDropTest, FallMatchesPrediction )
 {
-    const sw::BattleRoyaleFallDef settings{}; // 자유 50 · 수평 20, 낙하산 5 · 수평 8, 자동 펼침 100
+    const sw::SkydiveDef settings{}; // 자유 50 · 수평 20, 낙하산 5 · 수평 8, 자동 펼침 100
     const sw::float2              right{ 1.0f, 0.0f };
 
-    sw::BattleRoyaleSkydiver diver;
+    sw::SkydiveBody diver;
     diver.initialize( settings, sw::float3{ 0.0f, 600.0f, 0.0f }, 0.0f );
     diver.update( 0.0f, right );
     diver.update( -3.0f, right );
@@ -456,25 +457,25 @@ SW_TEST_CASE( BattleRoyaleDropTest, FallMatchesPrediction )
     SW_EXPECT_NEAR( 0.0f, diver.predictLanding( right )._y, kZoneTolerance );
 
     diver.update( 5.0f, right ); // 정확히 자동 펼침 높이
-    SW_EXPECT_TRUE( diver.getStage() == sw::BattleRoyaleFallStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
     diver.update( 1000.0f, right );
     SW_EXPECT_TRUE( diver.isLanded() );
     SW_EXPECT_NEAR( 360.0f, diver.getPosition()._x, kZoneTolerance );
     SW_EXPECT_NEAR( 0.0f, diver.getPosition()._y, kZoneTolerance );
 
-    sw::BattleRoyaleSkydiver clamped;
+    sw::SkydiveBody clamped;
     clamped.initialize( settings, sw::float3{ 0.0f, 600.0f, 0.0f }, 0.0f );
     clamped.update( 1.0f, sw::float2{ 3.0f, 4.0f } );
     SW_EXPECT_NEAR( 12.0f, clamped.getPosition()._x, kZoneTolerance );
     SW_EXPECT_NEAR( 16.0f, clamped.getPosition()._z, kZoneTolerance );
 
-    sw::BattleRoyaleSkydiver opened;
+    sw::SkydiveBody opened;
     opened.initialize( settings, sw::float3{ 0.0f, 600.0f, 0.0f }, 0.0f );
     SW_REQUIRE_TRUE( opened.tryOpenParachute() );
     SW_EXPECT_NEAR( 960.0f, opened.predictLanding( right )._x, kZoneTolerance ); // 120 초 × 8
 
     const sw::float2         half{ 0.0f, 0.5f };
-    sw::BattleRoyaleSkydiver stepped;
+    sw::SkydiveBody stepped;
     stepped.initialize( settings, sw::float3{ 5.0f, 300.0f, 7.0f }, 20.0f );
     const sw::float3 predicted = stepped.predictLanding( half );
     for ( int32 frame = 0; frame < 4000 && stepped.isLanded() == false; ++frame )
