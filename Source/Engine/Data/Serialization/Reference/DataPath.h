@@ -57,6 +57,8 @@ namespace sw
         /** @brief 같은 경로인지 봅니다(읽지 않은 칸은 빈 문자열과 같다). */
         [[nodiscard]] bool operator==( string_view other ) const { return string_view( _path ) == other; }
         [[nodiscard]] bool operator!=( string_view other ) const { return string_view( _path ) != other; }
+        /** @brief @p other 와 저장 글이 같은지입니다. 경로가 같으면 글을 만들지 않고, 다를 때만 색인의 정체성까지 견줍니다(철자가 달라도 같은 GUID 일 수 있다). */
+        [[nodiscard]] bool hasSameText( const DataPath& other ) const { return _path == other._path || toText() == other.toText(); }
 
         /** @brief 상태 코덱입니다(`StateIO::findStateValue` — 상태 칸 · 상태 구조체 안의 경로). 텍스트 처리기와 같은 저장 글을 싣는다(`StateIO::textValue`). */
         template <typename TStateIO>
@@ -72,8 +74,6 @@ namespace sw
 
         /** @brief 저장 글입니다 — 색인에 있으면 GUID 참조, 아니면 경로 글(`AssetIndex::makeIndexedReferenceText`). */
         [[nodiscard]] string toText() const;
-        /** @brief @p other 와 저장 글이 같은지입니다. 경로가 같으면 글을 만들지 않고, 다를 때만 색인의 정체성까지 견줍니다(철자가 달라도 같은 GUID 일 수 있다). */
-        [[nodiscard]] bool hasSameText( const DataPath& other ) const { return _path == other._path || toText() == other.toText(); }
         /** @brief 저장 글을 풀어 넣습니다(`AssetIndex::readReferenceText`). 빈 글은 칸을 비운다 — 필수 칸이면 그 구조체의 읽기가 오류로 알린다. 풀 수 없으면 오류를 남기고 false 이며 값은 그대로다. */
         [[nodiscard]] bool assign( string_view text );
 
