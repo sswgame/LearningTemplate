@@ -1,6 +1,9 @@
 // GPUInstanceMotionHistoryTest — 화면 속도의 지난 위치 기록(렌더 쪽): 인스턴스 월드 행렬(처음 · 순간이동 · 기록 없음, 멈추면 지난 것 = 이번 것)과 스킨 결과의 두 벌(nogpu).
 #include "pch.h"
 
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceMotionHistory.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshMorphPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
@@ -214,6 +217,102 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, UploadsOnlyMovedAndSettledSlots )
     history.getDirtySlots().clear();
     SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) );
     SW_EXPECT_EQUAL( 0u, history.getDirtySlots().getCount() );
+}
+
+/**
+ * @brief [GPUInstanceMotionHistoryTest] 병렬로 나뉘는 칸 수에서도 지난 행렬은 "지난 프레임에 그 열쇠가 그려진 행렬" 이고, 올릴 칸만 올려도 셰이더 쪽 사본이 같다
+ * @details 칸 옮김 · 순간이동 · 열쇠 0 · 멈춤 · 줄고 늘기를 섞은 프레임을 직렬 기준(열쇠 → 지난 행렬)과 견준다.
+ */
+SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyReference )
+{
+    using Util = MotionHistoryTestUtil;
+    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
+    constexpr uint32                kSlotCount = 20000u; // 움직이는 프레임의 바뀐 칸(약 6700)도 곧바로 나누는 문턱(4096) 이상
+    GPUInstanceMotionHistory        history;
+    GPUSceneSlotBuffer              slots;
+    unordered_map<uint64, float4x4> mapDrawn; // 직렬 기준: 지난 프레임에 그린 열쇠 → 행렬
+    vector<float4x4>                listUploaded;
+    vector<GPUInstance>             listInstance;
+    for ( uint32 index = 0; index < kSlotCount; ++index )
+    {
+        listInstance.push_back( Util::makeInstance( index % 11u == 0u ? 0u : static_cast<uint64>( index + 1u ) << 16, static_cast<float32>( index ) ) );
+    }
+
+    for ( uint32 frame = 0; frame < 6u; ++frame )
+    {
+        if ( frame == 1u || frame == 2u )
+        {
+            for ( uint32 index = 0; index < kSlotCount; index += 3u )
+            {
+                listInstance[index]._world._41 += 1.0f;
+            }
+        }
+        if ( frame == 2u )
+        {
+            for ( uint32 index = 1u; index + 1u < kSlotCount; index += 97u )
+            {
+                std::swap( listInstance[index], listInstance[index + 1u] ); // 칸을 옮긴 물체
+            }
+            for ( uint32 index = 5u; index < kSlotCount; index += 101u )
+            {
+                listInstance[index].setMotionKey( listInstance[index].getMotionKey() == 0u ? 0u : listInstance[index].getMotionKey() + 1u ); // 순간이동
+            }
+        }
+        if ( frame == 4u )
+            listInstance.resize( kSlotCount - 500u );
+        if ( frame == 5u )
+        {
+            for ( uint32 index = static_cast<uint32>( listInstance.size() ); index < kSlotCount; ++index )
+            {
+                listInstance.push_back( Util::makeInstance( static_cast<uint64>( index + 1u ) << 16, 1.0f ) );
+            }
+        }
+
+        const bool bMoved = Util::update( history, slots, listInstance );
+
+        const vector<float4x4>& listPrevious = history.getPreviousWorlds();
+        SW_REQUIRE_EQUAL( listInstance.size(), listPrevious.size() );
+        bool   bExpectedMoved = false;
+        uint32 wrongCount     = 0;
+        for ( uint32 index = 0; index < listInstance.size(); ++index )
+        {
+            const uint64 key   = listInstance[index].getMotionKey();
+            const auto   found = key != 0u ? mapDrawn.find( key ) : mapDrawn.end();
+            if ( found == mapDrawn.end() )
+            {
+                wrongCount += GPUInstanceMotionHistory::isNoHistory( listPrevious[index] ) ? 0u : 1u;
+                continue;
+            }
+            wrongCount += Memory::compare( &found->second, &listPrevious[index], sizeof( float4x4 ) ) == 0 ? 0u : 1u;
+            bExpectedMoved = bExpectedMoved || Memory::compare( &found->second, &listInstance[index]._world, sizeof( float4x4 ) ) != 0;
+        }
+        SW_EXPECT_EQUAL( 0u, wrongCount );
+        SW_EXPECT_EQUAL( bExpectedMoved, bMoved );
+
+        // 올릴 칸만 사본에 옮기면 전체와 같아야 한다.
+        vector<GPUInstanceDirtyRange> listRun;
+        listUploaded.resize( listPrevious.size() );
+        if ( history.getDirtySlots().collectRuns( kSlotCount, listRun ) )
+        {
+            for ( const GPUInstanceDirtyRange& run : listRun )
+            {
+                Memory::copy( listUploaded.data() + run._start, listPrevious.data() + run._start, run._count * sizeof( float4x4 ) );
+            }
+        }
+        else
+        {
+            listUploaded = listPrevious;
+        }
+        history.getDirtySlots().clear();
+        SW_EXPECT_EQUAL( 0, Memory::compare( listUploaded.data(), listPrevious.data(), listPrevious.size() * sizeof( float4x4 ) ) );
+
+        mapDrawn.clear();
+        for ( const GPUInstance& instance : listInstance )
+        {
+            if ( instance.getMotionKey() != 0u )
+                mapDrawn.insert_or_assign( instance.getMotionKey(), instance._world );
+        }
+    }
 }
 
 /**

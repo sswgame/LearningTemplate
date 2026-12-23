@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
+
 namespace sw
 {
     namespace
@@ -14,8 +16,22 @@ namespace sw
             /** @brief 모두 0 — `_44` 가 0 이라 "기록 없음" 이다(isNoHistory). */
             static float4x4 makeNoHistory() { return float4x4{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }; }
 
-            /** @brief 인스턴스의 기록 열쇠입니다(0 = 기록하지 않음). GPU 가 월드 행렬을 고쳐 쓰는 회전 인스턴스(instance_animation)는 CPU 의 행렬이 그린 행렬이 아니라 0 이다. */
-            static uint64 makeKey( const GPUInstance& instance ) { return instance._spinSeed == 0 ? instance.getMotionKey() : 0; }
+            // 병렬 본문이 칸마다 남기는 표시입니다.
+            static constexpr uint8 kPreviousChanged = 1u << 0; ///< 지난 행렬이 바뀌어 올려야 한다
+            static constexpr uint8 kMoved           = 1u << 1; ///< 기록 있는 물체가 움직였다
+            static constexpr uint8 kKeyChanged      = 1u << 2; ///< 열쇠가 바뀌었다 — 해시를 거쳐 직렬로 처리한다
+
+            /** @brief GPU 가 월드 행렬을 고쳐 쓰는 회전 인스턴스(instance_animation)는 CPU 의 행렬이 그린 행렬이 아니다 — 열쇠 0(기록 없음)입니다. */
+            static uint64 computeHistoryKey( const GPUInstance& instance ) { return instance._spinSeed == 0 ? instance.getMotionKey() : 0; }
+
+            /** @brief @p ioStored 가 @p value 와 비트로 다르면 바꾸고 true 입니다. */
+            static bool replaceIfDifferent( float4x4& ioStored, const float4x4& value )
+            {
+                if ( Memory::compare( &ioStored, &value, sizeof( float4x4 ) ) == 0 )
+                    return false;
+                ioStored = value;
+                return true;
+            }
         };
     } // namespace
 
@@ -36,14 +52,8 @@ namespace sw
         }
         VectorUtil::sortUnique( _listChangedScratch );
 
-        // 1) 열쇠가 바뀐 칸 · 사라진 꼬리가 들고 있던 열쇠. 같은 프레임에 다른 칸이 받은 열쇠만 이어받고 나머지는 버린다 — 그리지 않은 물체가 오래된 행렬로 긴 속도를 내지 않는다.
-        // 열쇠가 그대로인 칸(움직이기만 한 물체)은 해시를 거치지 않는다. 0 이 아닌 열쇠는 인스턴스 하나의 것이라(컴포넌트마다 하나) 다른 칸이 받지 않는다.
+        // 1) 사라진 꼬리가 들고 있던 열쇠를 배열을 줄이기 전에 적는다.
         _mapReleasedWorld.clear();
-        for ( const uint32 slot : _listChangedScratch )
-        {
-            if ( slot < oldCount && _listKey[slot] != Internal::makeKey( listInstance[slot] ) )
-                recordReleasedKey( slot );
-        }
         for ( uint32 slot = slotCount; slot < oldCount; ++slot )
         {
             recordReleasedKey( slot );
@@ -57,44 +67,85 @@ namespace sw
             _dirty.mark( slot ); // 새 칸의 GPU 내용은 모른다
         }
 
-        // 2) 지난번에 바뀐 칸 — 이번에 그대로면 멈춘 것이라 지난 행렬이 이번 행렬이다(이번에도 바뀐 칸은 아래가 다시 적는다).
-        for ( const uint32 slot : _listLastChangedSlot )
-        {
-            if ( slot < slotCount )
-                writePrevious( slot, _listKey[slot] != 0 ? _listWorld[slot] : Internal::makeNoHistory() );
-        }
+        // 작업자는 컨테이너를 만지지 않는다. 입력 · 칸 배열은 포인터로 읽고 제 칸에만 쓰며, 공유 쓰기(바뀐 칸 장부 · 해시)는 표시를 보고 뒤에서 한다.
+        const GPUInstance* const pInstance = listInstance.data();
+        uint64* const            pKey      = _listKey.data();
+        float4x4* const          pWorld    = _listWorld.data();
+        float4x4* const          pPrevious = _listPreviousWorld.data();
 
-        // 3) 이번에 바뀐 칸.
-        bool bAnyMotion = false;
-        for ( const uint32 slot : _listChangedScratch )
+        // 2) 지난번에 바뀐 칸 — 이번에 그대로면 멈춘 것이라 지난 행렬이 이번 행렬이다(이번에도 바뀐 칸은 3 이 다시 적는다). 3 이 `_listWorld` 를 덮기 전에 끝낸다.
+        const uint32* const pLastSlot = _listLastChangedSlot.data();
+        _listSlotResult.assign( _listLastChangedSlot.size(), uint8{ 0 } );
+        engine::parallelFor( span<uint8>( _listSlotResult ), ParallelSchedule::byCost(), [=]( uint32 index, uint8& result )
         {
+            const uint32 slot = pLastSlot[index];
+            if ( slot < slotCount && Internal::replaceIfDifferent( pPrevious[slot], pKey[slot] != 0 ? pWorld[slot] : Internal::makeNoHistory() ) )
+                result = Internal::kPreviousChanged;
+        } );
+        markDirtyResults( _listLastChangedSlot );
+
+        // 3) 이번에 바뀐 칸. 열쇠가 그대로인 칸(움직임의 대부분)은 제 칸의 지난 행렬이라 해시가 필요 없다. 열쇠가 바뀐 칸은 표시만 한다.
+        //    열쇠는 컴포넌트 일련번호라 인스턴스마다 하나다(`MeshComponent::getMotionHistoryKey`) — 같은 열쇠가 두 칸에 있지 않다.
+        const uint32* const pChangedSlot = _listChangedScratch.data();
+        _listSlotResult.assign( _listChangedScratch.size(), uint8{ 0 } );
+        engine::parallelFor( span<uint8>( _listSlotResult ), ParallelSchedule::byCost(), [=]( uint32 index, uint8& result )
+        {
+            const uint32       slot     = pChangedSlot[index];
+            const GPUInstance& instance = pInstance[slot];
+            const uint64       key      = Internal::computeHistoryKey( instance );
+            if ( key != pKey[slot] )
+            {
+                result = Internal::kKeyChanged;
+                return;
+            }
+            const float4x4 previousWorld = key != 0 ? pWorld[slot] : Internal::makeNoHistory();
+            if ( key != 0 && Memory::compare( &previousWorld, &instance._world, sizeof( float4x4 ) ) != 0 )
+                result = Internal::kMoved;
+            pWorld[slot] = instance._world;
+            if ( Internal::replaceIfDifferent( pPrevious[slot], previousWorld ) )
+                result |= Internal::kPreviousChanged;
+        } );
+        markDirtyResults( _listChangedScratch );
+
+        // 4) 열쇠가 바뀐 칸 — 떠나는 열쇠를 모두 적은 뒤에 새 열쇠를 찾는다(칸을 옮긴 물체가 이어받는다). 그리지 않은 물체가 오래된 행렬로 긴 속도를 내지 않게 나머지는 버린다.
+        bool         bAnyMotion   = false;
+        const uint32 changedCount = static_cast<uint32>( _listChangedScratch.size() );
+        for ( uint32 index = 0; index < changedCount; ++index )
+        {
+            bAnyMotion = bAnyMotion || ( _listSlotResult[index] & Internal::kMoved ) != 0;
+            if ( ( _listSlotResult[index] & Internal::kKeyChanged ) != 0 )
+                recordReleasedKey( _listChangedScratch[index] );
+        }
+        for ( uint32 index = 0; index < changedCount; ++index )
+        {
+            if ( ( _listSlotResult[index] & Internal::kKeyChanged ) == 0 )
+                continue;
+            const uint32       slot     = _listChangedScratch[index];
             const GPUInstance& instance = listInstance[slot];
-            const uint64       key      = Internal::makeKey( instance );
-            const float4x4*    pHistory = nullptr;
-            if ( key != 0 && _listKey[slot] == key )
-            {
-                pHistory = &_listWorld[slot]; // 아래에서 덮기 전에 읽는다
-            }
-            else if ( key != 0 )
-            {
-                const auto found = _mapReleasedWorld.find( key );
-                if ( found != _mapReleasedWorld.end() )
-                    pHistory = &found->second;
-            }
-            if ( pHistory == nullptr )
+            const uint64       key      = Internal::computeHistoryKey( instance );
+            _listKey[slot]              = key;
+            _listWorld[slot]            = instance._world;
+            const auto found            = key != 0 ? _mapReleasedWorld.find( key ) : _mapReleasedWorld.end();
+            if ( found == _mapReleasedWorld.end() )
             {
                 writePrevious( slot, Internal::makeNoHistory() ); // 처음 본 열쇠(생성 · 순간이동 · 다시 보임) — 속도는 카메라 움직임뿐
+                continue;
             }
-            else
-            {
-                writePrevious( slot, *pHistory );
-                bAnyMotion = bAnyMotion || Memory::compare( pHistory, &instance._world, sizeof( float4x4 ) ) != 0;
-            }
-            _listKey[slot]   = key;
-            _listWorld[slot] = instance._world;
+            writePrevious( slot, found->second );
+            bAnyMotion = bAnyMotion || Memory::compare( &found->second, &instance._world, sizeof( float4x4 ) ) != 0;
         }
         _listLastChangedSlot.swap( _listChangedScratch );
         return bAnyMotion;
+    }
+
+    void GPUInstanceMotionHistory::markDirtyResults( const vector<uint32>& listSlot )
+    {
+        const uint32 count = static_cast<uint32>( _listSlotResult.size() );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            if ( ( _listSlotResult[index] & GPUInstanceMotionHistoryInternal::kPreviousChanged ) != 0 )
+                _dirty.mark( listSlot[index] );
+        }
     }
 
     void GPUInstanceMotionHistory::recordReleasedKey( uint32 slot )
@@ -105,10 +156,8 @@ namespace sw
 
     void GPUInstanceMotionHistory::writePrevious( uint32 slot, const float4x4& previousWorld )
     {
-        if ( Memory::compare( &_listPreviousWorld[slot], &previousWorld, sizeof( float4x4 ) ) == 0 )
-            return;
-        _listPreviousWorld[slot] = previousWorld;
-        _dirty.mark( slot );
+        if ( GPUInstanceMotionHistoryInternal::replaceIfDifferent( _listPreviousWorld[slot], previousWorld ) )
+            _dirty.mark( slot );
     }
 
     void GPUInstanceMotionHistory::reset()

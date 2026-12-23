@@ -46,12 +46,26 @@ namespace sw
         void reset();
 
     private:
-        /** @brief 칸 하나를 @p instance 로 맞춥니다. 내용이 다르면 바꾸고 바뀐 칸으로 기록합니다. */
-        void writeSlot( uint32 slot, const GPUInstance& instance );
+        /** @brief 병렬 비교의 항목 하나 — 이어진 칸 `[_start, _start + _count)` 와 그 안에서 바뀐 칸의 비트입니다. */
+        struct CompareBlock
+        {
+            uint32 _start{ 0 };
+            uint32 _count{ 0 };
+            uint64 _changedMask{ 0 };
+        };
+        static constexpr uint32 kCompareBlockSlotCount = 64; ///< `_changedMask` 의 비트 수
+
+        /** @brief 견줄 칸을 겹치지 않는 블록으로 `_listCompareBlock` 에 담습니다. */
+        void collectCompareBlocks( const vector<GPUInstanceDirtyRange>& listDirtyRange, bool bAllDirty, uint32 slotCount );
+        /** @brief 칸 `[start, end)` 를 블록으로 잘라 `_listCompareBlock` 뒤에 붙입니다. */
+        void addCompareBlocks( uint32 start, uint32 end );
 
     private:
         vector<GPUInstance> _listSlot;
         vector<uint32>      _listChangedSlot; ///< `takeChangedSlots` 가 가져갈 칸
         GPUSceneDirtySlots  _dirty;           ///< 올리지 않은 바뀐 칸
+
+        vector<CompareBlock>          _listCompareBlock;
+        vector<GPUInstanceDirtyRange> _listCompareRange; ///< 겹침을 없애려고 정렬한 바뀐 구간 사본
     };
 } // namespace sw

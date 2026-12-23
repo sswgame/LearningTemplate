@@ -32,14 +32,20 @@ namespace sw
     struct GPUSceneSnapshot;
 
     class AnimationSubsystem;
+    class Component;
+
+    enum class SkinningMethod : uint8;
 
     /**
      * @class GPUSkinPaletteCollector
      * @brief 스킨 팔레트를 스냅샷으로 옮기는 클래스입니다. 게임 스레드 전용입니다.
      */
+    REFLECT( DevOnly )
     class SW_API GPUSkinPaletteCollector
     {
     public:
+        REFLECT_BODY( DevOnly );
+
         /**
          * @brief 애니메이션 유닛의 스킨 팔레트를 스냅샷으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
          * @details 팔레트는 포즈가 바뀔 때마다 바뀌므로 수집 건너뛰기(아무것도 바뀌지 않음) 판단보다 앞에서 따로 돈다. 배열은 아무도 쥐지 않은 것을 재사용해
@@ -47,11 +53,30 @@ namespace sw
          */
         void collect( const AnimationSubsystem& animation, GPUSceneSnapshot& inoutSnapshot );
 
+        /** @brief 팔레트 하나의 원본입니다. 가리키는 배열은 `publish` 가 끝날 때까지 바뀌지 않아야 합니다. */
+        struct PaletteSource
+        {
+            shared_ptr<Mesh>        _mesh{};
+            const vector<float4x4>* _pPalette{ nullptr };
+            const vector<float32>*  _pMorphWeight{ nullptr };
+            const Component*        _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
+            AnimationSkinSlotKey    _skinSlot{};
+            uint32                  _lodIndex{ 0 };
+            SkinningMethod          _method{};
+            size_t                  _nonFiniteRow{ 0 }; ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
+        };
+
     private:
-        /** @brief 지난 프레임 팔레트 행 수입니다. 이번 프레임 배열을 그만큼 미리 확보합니다(캐릭터 천 명이면 행이 십만 개이므로, 자라면서 옮겨지지 않게 합니다). */
-        size_t _paletteRowCountHint{ 0 };
-        /** @brief 지난 프레임 모프 가중치 수입니다. */
-        size_t _morphWeightCountHint{ 0 };
+        /**
+         * @brief @p inoutListSource 를 차례대로 스냅샷의 팔레트 항목 · 행 · 모프 가중치로 싣습니다.
+         * @details 자리(첫 행 · 첫 가중치)는 크기 누적합으로 먼저 정하고, 행 채우기만 병렬로 돈다. 항목 차례와 바이트는 직렬로 이어 붙인 것과 같다.
+         */
+        FUNCTION( DevOnly )
+        void publish( vector<PaletteSource>& inoutListSource, GPUSceneSnapshot& inoutSnapshot );
+
+    private:
+        /** @brief 이번 프레임 원본 목록입니다(용량을 다시 씁니다). */
+        vector<PaletteSource> _listSource;
         /** @brief 팔레트 행 배열입니다. 패킷이 다 놓은 배열을 다시 씁니다. */
         SharedVectorPool<float4> _paletteRowPool;
         /** @brief 모프 가중치 배열입니다. */
