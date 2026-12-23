@@ -1,5 +1,30 @@
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="Customization.Apply" text="적용" sourceHash="b8f855b49234b81b" />
+		<entry key="Customization.Cancel" text="취소" sourceHash="2ceb11be2290bb1b" />
+		<entry key="Customization.Channel" text="{name} ({channel})" sourceHash="500949dc60409416" />
+		<entry key="Customization.Option.Bare" text="두건 없음" sourceHash="4134e923aaef0134" />
+		<entry key="Customization.Option.Bearded" text="수염" sourceHash="5c87309cd799a09c" />
+		<entry key="Customization.Option.Buns" text="쪽머리" sourceHash="2a5edca7e46bd6ab" />
+		<entry key="Customization.Option.Buzzed" text="삭발" sourceHash="4e8b4f9ff9eeb89d" />
+		<entry key="Customization.Option.Hooded" text="두건 착용" sourceHash="ad46e5507e2f8e6c" />
+		<entry key="Customization.Option.Long" text="긴 머리" sourceHash="4efbcab48a433013" />
+		<entry key="Customization.Option.Peasant" text="평민 옷" sourceHash="10c46ff6c3d1885f" />
+		<entry key="Customization.Option.Ranger" text="레인저 장비" sourceHash="48f28765b9c4ebb3" />
+		<entry key="Customization.Option.SimpleParted" text="가르마" sourceHash="9fced944308ef45b" />
+		<entry key="Customization.Param.ArmLength" text="팔 길이" sourceHash="306d9d9f5bc0c53f" />
+		<entry key="Customization.Param.Hair" text="머리 모양" sourceHash="e949dad5c58552ca" />
+		<entry key="Customization.Param.HairHighlight" text="하이라이트 색" sourceHash="18e43a0e607f8c18" />
+		<entry key="Customization.Param.HairHighlightAmount" text="하이라이트 세기" sourceHash="076db5ec52b0efc9" />
+		<entry key="Customization.Param.HairLength" text="머리 길이" sourceHash="58bd9509d6ebafb3" />
+		<entry key="Customization.Param.HairRoot" text="뿌리 색" sourceHash="621e2cf7f5a0d1ce" />
+		<entry key="Customization.Param.HairTip" text="끝 색" sourceHash="5176c4cfdd6e8201" />
+		<entry key="Customization.Param.Hood" text="두건" sourceHash="6ac1e9d87fe5d953" />
+		<entry key="Customization.Param.LegLength" text="다리 길이" sourceHash="cddd46cbe7ea4785" />
+		<entry key="Customization.Param.Outfit" text="옷" sourceHash="543eb50c70878166" />
+		<entry key="Customization.Param.ShoulderWidth" text="어깨 너비" sourceHash="b07ce10ab469c549" />
+		<entry key="Customization.Swatch" text="색 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
+		<entry key="Customization.Title" text="옷장" sourceHash="f4205e28703caee5" />
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="빈 칸입니다." sourceHash="b56cc9d513099dfd" />
 		<entry key="Enum.InventoryCommandResult.InvalidCount"
 		       text="그 수량은 안 됩니다."

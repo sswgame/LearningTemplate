@@ -1,5 +1,38 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="Customization.Apply" source="Apply" />
+		<entry key="Customization.Cancel" source="Cancel" />
+		<entry key="Customization.Channel" source="{name} ({channel})">
+			<origins>
+				<item>Source/Game/Framework/Client/Appearance/CustomizationScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Customization.Option.Bare" source="No hood" />
+		<entry key="Customization.Option.Bearded" source="Bearded" />
+		<entry key="Customization.Option.Buns" source="Buns" />
+		<entry key="Customization.Option.Buzzed" source="Buzzed" />
+		<entry key="Customization.Option.Hooded" source="Hood up" />
+		<entry key="Customization.Option.Long" source="Long" />
+		<entry key="Customization.Option.Peasant" source="Peasant clothes" />
+		<entry key="Customization.Option.Ranger" source="Ranger gear" />
+		<entry key="Customization.Option.SimpleParted" source="Side part" />
+		<entry key="Customization.Param.ArmLength" source="Arm length" />
+		<entry key="Customization.Param.Hair" source="Hairstyle" />
+		<entry key="Customization.Param.HairHighlight" source="Highlight color" />
+		<entry key="Customization.Param.HairHighlightAmount" source="Highlight amount" />
+		<entry key="Customization.Param.HairLength" source="Hair length" />
+		<entry key="Customization.Param.HairRoot" source="Root color" />
+		<entry key="Customization.Param.HairTip" source="Tip color" />
+		<entry key="Customization.Param.Hood" source="Hood" />
+		<entry key="Customization.Param.LegLength" source="Leg length" />
+		<entry key="Customization.Param.Outfit" source="Outfit" />
+		<entry key="Customization.Param.ShoulderWidth" source="Shoulder width" />
+		<entry key="Customization.Swatch" source="Color {index} of {count}">
+			<origins>
+				<item>Source/Game/Framework/Client/Appearance/CustomizationScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Customization.Title" source="Wardrobe" />
 		<entry key="Enum.InventoryCommandResult.EmptySlot" source="The slot is empty.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
