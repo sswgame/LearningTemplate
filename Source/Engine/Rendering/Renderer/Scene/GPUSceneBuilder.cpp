@@ -778,10 +778,10 @@ namespace sw
         }
         const MeshInstanceBatch::Entry& item = pBatch->getEntry( entry._index );
         candidate._world                     = item._world;
-        candidate._localBoundsCenter         = float3{}; // 배치 항목의 반지름은 부르는 쪽이 원점 기준으로 준다(`MeshInstanceBatch::setBoundsRadius`)
+        candidate._localBoundsCenter         = float3{}; // 배치 항목의 반지름은 부르는 쪽이 원점 기준으로 준다(`MeshInstanceBatch::setLocalBoundsRadius`)
         candidate._boundsCenter              = item._world.getTranslation();
-        candidate._localBoundsRadius         = item._boundsRadius;
-        candidate._boundsRadius              = item._boundsRadius * item._world.getMaximumAxisLength();
+        candidate._localBoundsRadius         = item._localBoundsRadius;
+        candidate._boundsRadius              = item._localBoundsRadius * item._world.getMaximumAxisLength();
         candidate._bReverseCulling           = GPUSceneBuilderInternal::computeReverseCulling( item._world );
         candidate._bStaticShadowCaster       = SW_FALSE; // 인스턴스 배치 항목(식생 · UI)은 움직이는 것으로 본다 — 그림자 캐시에 들지 않는다
         candidate._spinSeed                  = item._spinSeed;

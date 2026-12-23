@@ -37,6 +37,7 @@ namespace sw
     class IRHIDevice;
     class RHIUploadPhase;
     struct FrameRenderState;
+    struct RenderFrameSettings;
     struct FrameViewTarget;
     struct RenderView;
     struct RHITextureSlot;
@@ -123,6 +124,17 @@ namespace sw
          *          인자에 지난 프레임의 GPU 개수가 남는다. 그런 프레임은 업로드 앞에서 CPU 개수 길로 보낸다.
          */
         [[nodiscard]] static bool canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView );
+        /**
+         * @brief 컬링 슬롯 하나에 거는 화면 크기 문턱(경계 구 NDC 반지름)입니다. 0 이면 빼지 않습니다.
+         * @details 시점 슬롯은 `_viewRadiusThreshold` 입니다. 그림자는 그 슬롯의 LOD 카메라(주 카메라)로 재는 주 시점 방향광 슬롯(합친 칸 · 캐스케이드)만 `_shadowRadiusThreshold` 이고,
+         *          점광 · 스폿 타일 · 비 가림 · 추가 뷰의 그림자 슬롯은 0 입니다(타일은 모든 뷰가 함께 쓰고 캐시되며, 추가 뷰 그림자의 LOD 카메라는 그 뷰가 아니다).
+         * @param bDrawsLocalTile 이 슬롯이 점광 · 스폿 타일도 그리면 true 입니다(제 슬롯을 못 받은 타일) — 타일과 같은 0 입니다.
+         */
+        [[nodiscard]] static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile );
+        /** @brief @p cullViewIndex 가 주 시점 방향광 그림자 슬롯(합친 칸 @p mainShadowSlot 또는 캐스케이드 구간)이면 true 입니다. */
+        [[nodiscard]] static bool isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount );
+        /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 거리면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
+        [[nodiscard]] static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
         /** @brief @p mode(`-gv_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
         [[nodiscard]] static bool isMeshMorphDiagValid( MeshMorphDiagMode mode );
         /**

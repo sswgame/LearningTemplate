@@ -41,11 +41,11 @@ namespace sw
         struct Entry
         {
             float4x4            _world{ float4x4::Identity };
-            float32             _boundsRadius{ 0.866f }; ///< 단위 큐브의 반지름. MeshComponent 의 기본값과 같습니다
-            uint32              _spinSeed{ 0 };          ///< GPU 회전 시드(0 이면 없음). instance_animation.hlsl 이 해시합니다
-            InstanceSpriteFrame _sprite{};               ///< 스프라이트 프레임 · 색(담기 전 — 빌더가 담는다, sprite_2d.hlsl 이 읽습니다). 기본은 텍스처 전체 · 흰색
-            InstanceCustomData  _customData{};           ///< 항목마다의 사용자 값(머티리얼 셰이더의 `getCustomData`). 배치 키가 아닙니다
-            uint8               _bVisible{ SW_TRUE };    ///< 이 항목만 숨깁니다. 숨긴 항목은 후보에서 빠집니다
+            float32             _localBoundsRadius{ 0.866f }; ///< `_world` 를 곱하기 전 원점 둘레 반지름(빌더가 최대 축 스케일을 곱한다). 기본은 단위 큐브
+            uint32              _spinSeed{ 0 };               ///< GPU 회전 시드(0 이면 없음). instance_animation.hlsl 이 해시합니다
+            InstanceSpriteFrame _sprite{};                    ///< 스프라이트 프레임 · 색(담기 전 — 빌더가 담는다, sprite_2d.hlsl 이 읽습니다). 기본은 텍스처 전체 · 흰색
+            InstanceCustomData  _customData{};                ///< 항목마다의 사용자 값(머티리얼 셰이더의 `getCustomData`). 배치 키가 아닙니다
+            uint8               _bVisible{ SW_TRUE };         ///< 이 항목만 숨깁니다. 숨긴 항목은 후보에서 빠집니다
         };
 
         /**
@@ -65,8 +65,8 @@ namespace sw
 
         /** @brief 항목의 월드 행렬을 적고 더티로 표시합니다. 프레임마다 움직이는 자리라 비교하지 않습니다. */
         void setWorld( uint32 index, const float4x4& world );
-        /** @brief 항목의 바운드 반지름을 적고 더티로 표시합니다. */
-        void setBoundsRadius( uint32 index, float32 radius );
+        /** @brief 항목의 바운드 반지름(`_world` 를 곱하기 전 값)을 적고 더티로 표시합니다. */
+        void setLocalBoundsRadius( uint32 index, float32 radius );
         /**
          * @brief 메시를 바꾸고 항목 모두를 더티로 표시합니다. 같은 메시면 아무것도 하지 않습니다.
          * @details 항목 수 · 머티리얼은 그대로이고 기하만 바뀌는 자리입니다(지형 청크의 LOD 교체). 이 배치를 가진 컴포넌트의 틱에서 불러도 됩니다.

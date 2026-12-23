@@ -1108,7 +1108,7 @@ namespace sw
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
             {
                 pBatch->setWorld( entry, world );
-                pBatch->setBoundsRadius( entry, meshRadius );
+                pBatch->setLocalBoundsRadius( entry, meshRadius );
                 pBatch->setSprite( entry, sprite );
             }
             bounds   = bounds.unionWith( world.getTranslation() );

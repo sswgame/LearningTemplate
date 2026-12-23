@@ -1118,12 +1118,12 @@ static float4 PassTexture::loadNamed( uint index, int2 texel )
 #endif
 static float4 PassTexture::sampleAlbedo( float2 uv )
 {
-    return Bindless::sampleIndex( SW_ENGINE_ROLE( GBufferAlbedo ), PassTexture::toViewRectUV( uv ) );
+    return Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( GBufferAlbedo ), PassTexture::toViewRectUV( uv ) ); // 밉 하나 — 분기 안에서도 읽는다
 }
 /** @brief G버퍼 노멀 칸(R16G16_SNORM 의 옥타헤드럴 좌표 `.xy`)을 단위 노멀로 푼다 — 쓰는 쪽은 12 절 SurfaceOutput::pack 하나다. */
 static float3 PassTexture::sampleNormal( float2 uv )
 {
-    return Octahedral::decode( Bindless::sampleIndex( SW_ENGINE_ROLE( GBufferNormal ), PassTexture::toViewRectUV( uv ) ).xy );
+    return Octahedral::decode( Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( GBufferNormal ), PassTexture::toViewRectUV( uv ) ).xy ); // G버퍼는 밉이 하나다. 분기 안에서도 읽게 미분을 쓰지 않는다
 }
 static float4 PassTexture::sampleGbufferMaterial( float2 uv )
 {
@@ -1159,7 +1159,21 @@ static float4 PassTexture::sampleSource( float2 uv )
  */
 static float4 PassTexture::sampleDepthPoint( float2 uv )
 {
-    return Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepth ), SW_SAMPLER_POINT_CLAMP, PassTexture::toViewRectUV( uv ) );
+    // 화면 미분을 쓰지 않는다(밉은 하나) — 하늘 픽셀의 조기 반환처럼 갈라진 흐름 안에서도 읽힌다(FXC 는 거기의 Sample 을 X4121 로 거절한다).
+    if ( g_SceneDepthIndex == kInvalidIndex )
+        return float4( 0, 0, 0, 1 );
+    const float2 viewUv = PassTexture::toViewRectUV( uv );
+#if defined( SW_NATIVE_BINDLESS )
+    #if defined( __spirv__ )
+    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), viewUv, 0.0f );
+    #else
+    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( g_SwSampler3, viewUv, 0.0f ); // s3 = SW_SAMPLER_POINT_CLAMP
+    #endif
+#elif defined( SW_SEPARATE_SAMPLER_EMULATION )
+    return SW_ENGINE_TEXTURE( SW_EMU_SLOT_SceneDepth ).SampleLevel( g_SwSampler3, viewUv, 0.0f );
+#else
+    return Bindless::sampleSlotPoint( SW_ENGINE_TEXTURE( SW_EMU_SLOT_SceneDepth ), viewUv ); // GL 은 칸 샘플러가 선형이라 텍셀을 직접 읽는다
+#endif
 }
 static float4 PassTexture::sampleSourcePoint( float2 uv )
 {

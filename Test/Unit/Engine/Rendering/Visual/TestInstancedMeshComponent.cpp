@@ -1,10 +1,13 @@
-// InstancedMeshComponentTest — 인스펙터에서 바꾼 칸 가운데 배치를 다시 짓게 하는 칸을 리플렉션 등록으로 가른다. 컴포넌트만 만든다(nogpu).
+// InstancedMeshComponentTest — 배치를 다시 짓게 하는 칸(리플렉션 등록)과 배치 항목에 적는 값. 디바이스 없이 돈다(nogpu).
 #include "pch.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
+#include "Engine/Rendering/Visual/MeshInstanceBatch.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -37,6 +40,29 @@ SW_TEST_CASE( InstancedMeshComponentTest, OnlyBatchPropertiesRebuild )
         SW_EXPECT_FALSE( pInstance->isBatchProperty( property._name ) );
     }, true );
     SW_EXPECT_TRUE( baseCount > 0 );
+}
+
+/**
+ * @brief [InstancedMeshComponentTest] 배치 항목의 반지름은 인스턴스 스케일을 곱하지 않은 메시 반지름이다 — 스케일은 빌더가 항목 행렬에서 곱한다
+ * @details 변이: 컴포넌트가 스케일을 곱해 적으면 스케일이 두 번 걸려, 줄인 인스턴스가 화면 가장자리와 화면 크기 문턱에서 빠진다.
+ */
+SW_TEST_CASE( InstancedMeshComponentTest, EntryRadiusIsNotPreScaled )
+{
+    GameObjectManager       manager;
+    GameObject*             pObject   = manager.createGameObject( hashed_string( "Batch" ) );
+    InstancedMeshComponent* pInstance = pObject->addComponent<InstancedMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pInstance );
+    InstancedMeshTransform transform;
+    transform._scale = float3{ 0.25f, 0.25f, 0.25f };
+    pInstance->setInstances( "Cube", "", hashed_string{}, vector<InstancedMeshTransform>{ transform } );
+
+    const vector<PrimitiveInstanceEntry>& listEntry = manager.getPrimitiveRegistry().getInstanceEntries();
+    SW_REQUIRE_FALSE( listEntry.empty() );
+    const MeshInstanceBatch* pBatch = listEntry[0]._pBatch;
+    SW_REQUIRE_NOT_NULL( pBatch );
+    const Mesh* pMesh = pBatch->getRawMesh();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    SW_EXPECT_EQUAL( pMesh->getBoundingRadius() + pMesh->getLocalBoundsCenter().getLength(), pBatch->getEntry( 0 )._localBoundsRadius );
 }
 
 SW_TEST_FILE_END()

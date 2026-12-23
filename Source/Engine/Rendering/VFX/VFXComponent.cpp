@@ -617,7 +617,6 @@ namespace sw
             std::get<VFXCPUSimulation>( _listSimulation[emitterIndex] ).writeInstanceSlots( listSlot );
         SW_ASSERT( listSlot.size() == ( pListParticle != nullptr ? pListParticle->size() : 0u ) ); // 칸과 입자가 같은 순서 · 같은 수다
         const float4x4 world      = getEmitterWorldMatrix( emitterIndex );
-        const float32  sizeScale  = world.getMaximumAxisLength();
         const float32  meshRadius = meshEmitter._meshRadius;
         for ( uint32 particleIndex = 0; particleIndex < static_cast<uint32>( listSlot.size() ); ++particleIndex )
         {
@@ -626,7 +625,7 @@ namespace sw
             const float32      size     = particle._positionSize._w;
             const float3       local{ particle._positionSize._x, particle._positionSize._y, particle._positionSize._z };
             pBatch->setWorld( slot, float4x4::makeScale( size ) * float4x4::makeTranslation( local ) * world );
-            pBatch->setBoundsRadius( slot, meshRadius * size * sizeScale );
+            pBatch->setLocalBoundsRadius( slot, meshRadius );
             pBatch->setSprite( slot, InstanceSpriteFrame{
                                          float4{ 0.0f, 0.0f, 1.0f, 1.0f },
                                          particle._color

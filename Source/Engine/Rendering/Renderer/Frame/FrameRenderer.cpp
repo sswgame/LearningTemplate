@@ -1481,7 +1481,11 @@ namespace sw
         // 캐스케이드 하나뿐이면 합친 칸이 곧 그 캐스케이드라 나눌 이득이 없다. 그림자 없는 뷰(`makeUnshadowedView`)도 캐스케이드 1 이다.
         const ViewShadowData& shadow       = _state.getMainView()._shadow;
         const bool            bHasCascades = shadow._bValid == SW_TRUE && shadow._cascadeCount >= 2;
-        const bool            bEnabled     = _state._settings._bShadowCascadeCulling != SW_FALSE && _pDevice != nullptr && bHasCascades;
+        // 점광 · 스폿 타일이 슬롯 상한을 넘으면 합친 칸이 넘친 타일을 그린다. 방향광이 그 칸에 남으면 화면 크기 문턱이 통째로 꺼져 작은 그림자가 튀므로 나눈다.
+        const uint32 localSlotLimit     = engine::getSubsystem<EngineConfig>()._render._shadowLocalCullSlotLimit;
+        const bool   bLocalTileOverflow = _state._frameShadow._listLocalTile.size() > localSlotLimit;
+        const bool   bWanted            = _state._settings._bShadowCascadeCulling != SW_FALSE || bLocalTileOverflow;
+        const bool   bEnabled           = bWanted && _pDevice != nullptr && bHasCascades;
         if ( bEnabled == false )
             return 0;
         for ( uint32 cascadeIndex = 0; cascadeIndex < shadow._cascadeCount; ++cascadeIndex )

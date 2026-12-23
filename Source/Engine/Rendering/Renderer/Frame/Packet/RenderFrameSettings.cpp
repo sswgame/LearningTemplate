@@ -44,9 +44,17 @@ namespace sw
         /**
          * @brief `-gv_shadowCascadeCulling=1`: 주 시점의 방향광 그림자를 캐스케이드마다 따로 컬링합니다(캐스케이드마다 컬링 슬롯 하나) — 같은 바이너리로 전/후를 비교합니다.
          * @details 0(기본)이면 모든 타일을 덮는 합친 상자 하나로 거른다. 이득은 `perf-compare --cases shadowCascadeCulling` 이 정한다.
+         *          점광 · 스폿 타일이 컬링 슬롯 상한을 넘는 프레임은 0 이어도 나눈다(`FrameRenderer::prepareCascadeCullInputs`).
          *          그림은 같고 비용만 다른 성능 설정이라 배포본에도 둔다(언리얼 `r.Shadow.*` cvar 와 같은 자리).
          */
         SW_GLOBAL_VARIABLE( bool, gv_shadowCascadeCulling, kDefaultSettings._bShadowCascadeCulling != SW_FALSE, "방향광 그림자를 캐스케이드마다 따로 컬링한다(0 이면 모든 타일을 덮는 상자 하나 — 전/후 비교용)" );
+        /**
+         * @brief `-gv_shadowRadiusThreshold=<값>` · `-gv_viewRadiusThreshold=<값>`: GPU 컬링이 화면 반지름(경계 구, NDC 세로)이 문턱보다 작은 인스턴스를 뺍니다(0 = 끔, 컬링이 있는 백엔드만).
+         * @details 그림자와 시점의 문턱은 따로다(언리얼 `r.Shadow.RadiusThreshold`, 기본 0.01 — https://indxzero.github.io/ue544cvarwiki/articles/r.shadow.radiusthreshold 가 옮긴 ShadowSetup.cpp).
+         *          시점 기본 0 은 유니티 URP `m_SmallMeshScreenPercentage` 의 기본값이다(https://github.com/Unity-Technologies/Graphics 의 UniversalRenderPipelineAsset.cs).
+         */
+        SW_GLOBAL_VARIABLE_RANGE( float32, gv_shadowRadiusThreshold, kDefaultSettings._shadowRadiusThreshold, "방향광 그림자에서 빼는 캐스터의 화면 반지름 문턱 (0 끔)", 0.0f, 1.0f );
+        SW_GLOBAL_VARIABLE_RANGE( float32, gv_viewRadiusThreshold, kDefaultSettings._viewRadiusThreshold, "시점에서 빼는 작은 인스턴스의 화면 반지름 문턱 (0 끔)", 0.0f, 1.0f );
         /** @brief `-gv_upscalerSharpness=<단계>`: FSR 1 RCAS 의 선명도를 줄이는 단계입니다(0 = 가장 선명, 1 단계마다 절반 — AMD FSRRcasCon 의 sharpness). AMD 예제 기본값은 0.2 다. */
         SW_GLOBAL_VARIABLE_RANGE( float32, gv_upscalerSharpness, kDefaultSettings._upscalerSharpness, "FSR 1 선명화(RCAS) 를 줄이는 단계 — 0 가장 선명, 1 마다 절반 (graphics.upscaler 가 spatial 일 때)", 0.0f,
                                   std::numeric_limits<float32>::max() );
@@ -90,6 +98,8 @@ namespace sw
         settings._displayOutput._paperWhiteNits   = gv_displayPaperWhite;
         settings._displayOutput._maxLuminanceNits = gv_displayMaxLuminance;
         settings._upscalerSharpness               = gv_upscalerSharpness;
+        settings._shadowRadiusThreshold           = gv_shadowRadiusThreshold;
+        settings._viewRadiusThreshold             = gv_viewRadiusThreshold;
         // 짝수로 올린다 — PCF 의 쌍선형 묶음 탭(`filterAtlas`)은 캐스케이드 타일(한 변의 절반) 텍셀 격자가 아틀라스 격자와 맞아야 한다.
         settings._shadowMapResolution   = ( static_cast<uint32>( static_cast<int32>( gv_shadowMapResolution ) ) + 1u ) & ~1u;
         settings._postQuality           = gv_postQuality;

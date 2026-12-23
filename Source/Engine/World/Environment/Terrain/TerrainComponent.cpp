@@ -552,7 +552,7 @@ namespace sw
             {
                 const uint32 chunkIndex = _layout.toChunkIndex( chunkX, chunkZ );
                 Chunk&       chunk      = _listChunk[chunkIndex];
-                chunk._batch->setBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
+                chunk._batch->setLocalBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
                 if ( chunk._bMeshStale == false )
                     _listStaleChunk.push_back( chunkIndex );
                 chunk._bMeshStale = true;
@@ -988,7 +988,7 @@ namespace sw
             chunk._batch = sw::make_unique<MeshInstanceBatch>( std::move( placeholder ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorKind::CPU );
             chunk._batch->setOwnerComponent( this, _renderFlags );
             chunk._batch->setWorld( 0, float4x4::makeTranslation( _layout.computeChunkTranslation( _heightfield, chunkX, chunkZ ) ) );
-            chunk._batch->setBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
+            chunk._batch->setLocalBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
             listAllChunk[chunkIndex] = chunkIndex;
         }
         // 메시를 모두 채운 뒤에 등록한다 — 빈 메시 배치가 레지스트리에 한 번도 보이지 않는다.

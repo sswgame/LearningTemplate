@@ -225,6 +225,22 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderChecksMaskBeforeFrustum )
 }
 
 /**
+ * @brief [GPUInstanceFlagsTest] 화면 크기 문턱은 눈까지의 거리로 잰다(직교만 클립 w)
+ * @details 변이: LOD 의 깊이(`computeViewDepth`, 카메라 앞은 클립 w)를 쓰면 카메라를 돌리기만 해도 화면 밖 캐스터의 판정이 바뀌어 그림자가 켜졌다 꺼진다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderMeasuresScreenSizeByDistance )
+{
+    const string cullText = test::EngineShaderText::read( "gpu/gpu_cull.hlsl" );
+    const size_t beginAt  = cullText.find( "bool isTooSmallOnScreen(" );
+    SW_REQUIRE_TRUE( beginAt != string::npos );
+    const size_t endAt = cullText.find( "\n}", beginAt );
+    SW_REQUIRE_TRUE( endAt != string::npos );
+    const string body = cullText.substr( beginAt, endAt - beginAt );
+    SW_EXPECT_TRUE( body.find( "sqrt( distanceSquared ) : depthRow.w" ) != string::npos );
+    SW_EXPECT_TRUE( body.find( "computeViewDepth" ) == string::npos );
+}
+
+/**
  * @brief [GPUInstanceFlagsTest] 빛의 조명 채널은 인스턴스의 채널 비트와 견주고, 조명 고리는 받는 쪽 채널로 빛을 거른다(포워드 인스턴스 플래그 · 디퍼드 G버퍼)
  * @details 변이: 커서가 채널을 보지 않으면 채널 1 의 빛이 채널 0 물체를 비춘다. 받는 쪽 채널을 레이어 자리에서 읽으면 카메라 레이어를 바꾼 물체가 빛을 잃는다.
  *          기본값이 갈라지면(빛 채널 0 · 메시 채널 1) 기존 장면의 모든 물체가 빛을 잃는다.

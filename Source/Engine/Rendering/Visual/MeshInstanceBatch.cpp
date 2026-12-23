@@ -28,8 +28,8 @@ namespace sw
             // 자리표 — 컴퓨트가 쓰기 전(첫 프레임 · 디스패치를 못 한 프레임)에 그려도 넓이 0 이다.
             for ( Entry& entry : _listEntry )
             {
-                entry._world        = float4x4::makeScale( 0.0f );
-                entry._boundsRadius = 0.0f;
+                entry._world             = float4x4::makeScale( 0.0f );
+                entry._localBoundsRadius = 0.0f;
             }
         }
     }
@@ -54,11 +54,11 @@ namespace sw
         markEntryDirty( index );
     }
 
-    void MeshInstanceBatch::setBoundsRadius( uint32 index, float32 radius )
+    void MeshInstanceBatch::setLocalBoundsRadius( uint32 index, float32 radius )
     {
         if ( index >= _listEntry.size() || canAcceptCPUWrite() == false )
             return;
-        _listEntry[index]._boundsRadius = radius;
+        _listEntry[index]._localBoundsRadius = radius;
         markEntryDirty( index );
     }
 
