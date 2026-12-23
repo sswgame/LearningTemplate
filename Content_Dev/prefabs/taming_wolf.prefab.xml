@@ -13,7 +13,7 @@
 			<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="MeleeDuel.Dummy" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 			<AIStimulusSourceComponent _localID="2847006017237846958" _team="2" _bVisible="true" />
 			<TameableComponent _localID="7315546122093884401" _catalogPath="dev/data/taming_demo.taming.xml" _speciesID="wolf" _seed="7" />
-			<MeleeStrikeDemoComponent _localID="7315546122093884402" />
+			<MeleeStrikeDemoComponent _localID="7315546122093884402" _button="Attack" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

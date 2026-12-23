@@ -32,8 +32,8 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "strike.attack", Tooltip = "Strike the nearest living enemy in reach once" ) bool strike();
 
     private:
-        PROPERTY( Category = "Strike", DisplayName = "Button", Tooltip = "Pawn button that strikes while held" )
-        hashed_string _button{ "Attack" };
+        PROPERTY( Required, Category = "Strike", DisplayName = "Button", Tooltip = "Pawn button that strikes while held" )
+        hashed_string _button{};
         PROPERTY( Category = "Strike", DisplayName = "Reach", Min = 0.0, Units = m )
         float32 _reach{ 1.8f };
         PROPERTY( Category = "Strike", DisplayName = "Damage", Min = 0.0 )

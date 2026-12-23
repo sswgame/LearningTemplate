@@ -109,6 +109,8 @@ namespace sw
     class FakePhysicsScene3D : public FakePhysicsScene<PhysicsDimension3D>
     {
     public:
+        void setPulleyLength( PhysicsJointHandle, float32 ) override {}
+
         void destroyVehicle( PhysicsVehicleHandle ) override {}
         bool isVehicleValid( PhysicsVehicleHandle ) const override { return false; }
         void setVehicleInput( PhysicsVehicleHandle, float32, float32, float32, float32 ) override {}
