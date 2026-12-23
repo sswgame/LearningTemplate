@@ -14,7 +14,7 @@
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
-- 프레임 합계가 1 ms 를 넘는 구간(Release · D3D12, load 시나리오, 2026-12-23 재측정):
+- 1 ms 에 가깝거나 넘는 구간을 줄일 수 있는 만큼 줄인다(Release · D3D12, load 시나리오, 2026-12-23 재측정):
   - `GT.Scene.serviceJob.SceneNavigationSubsystem` 3.2 ms · 그 안의 `GT.Navigation.waitCrowd` 2.8 ms(`nav_crowd`)
   - `GT.Editor.publishDrawSnapshot` 2.5 ms · `GT.Editor.step.panels` 1.1 ms(`panels8000`)
   - `GT.Physics.moveCharacters` 2.3 ms(`character_move`, 개수 비례, 감시)
