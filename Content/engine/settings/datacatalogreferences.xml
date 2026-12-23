@@ -264,8 +264,9 @@
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
 	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
-	<Field owner="TamingSpeciesDef" field="_food" tag="ItemDef"/>
-	<Field owner="TamingSpeciesDef" field="_tool" tag="ItemDef"/>
+	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
+	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
+	<Field owner="TamingSpeciesDef" field="tool" tag="ItemDef"/>
 	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
 	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorSpot" field="_item" tag="ItemDef"/>
