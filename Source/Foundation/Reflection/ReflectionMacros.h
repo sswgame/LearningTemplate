@@ -128,17 +128,18 @@ namespace sw::generated
      * @note 본문에 주석을 넣지 마십시오. 주석 줄에 줄 이음(\)이 빠지면 매크로가 거기서 끊기고
      *       나머지 줄이 네임스페이스 스코프로 새어 나갑니다.
      */
-    #define SW_REFLECT_BODY_MARK( Specifier )                                                                          \
-        template <typename>                                                                                            \
-        friend struct ::sw::generated::Registrar;                                                                      \
-        template <typename>                                                                                            \
-        friend struct ::sw::ReflectAccess;                                                                             \
-        void        __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY Specifier ) ) ); \
-        const void* swReflectSelf() const
+    #define SW_REFLECT_BODY_MARK( Specifier )                                                                                           \
+        template <typename>                                                                                                             \
+        friend struct ::sw::generated::Registrar;                                                                                       \
+        template <typename>                                                                                                             \
+        friend struct ::sw::ReflectAccess;                                                                                              \
+        void                         __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY Specifier ) ) ); \
+        static const ::sw::TypeInfo* StaticType();                                                                                      \
+        const void*                  swReflectSelf() const
 
     #define SW_REFLECT_BODY_()        SW_REFLECT_BODY_MARK( "" )
     #define SW_REFLECT_BODY_DevOnly() SW_REFLECT_BODY_MARK( "DevOnly" )
-    /** @brief 파서 모드에는 `StaticType()` 이 없어 `getTypeInfo` 는 선언만 둡니다. */
+    /** @brief 파서 모드의 `StaticType()` · `getTypeInfo` 는 선언만 둡니다(`.cpp` 입력이 `T::StaticType` 을 부른다). */
     #define SW_REFLECT_BODY_Override()                      \
         const ::sw::TypeInfo* getTypeInfo() const override; \
         SW_REFLECT_BODY_MARK( "" )

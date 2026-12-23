@@ -673,8 +673,10 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
     sw::NestedKindLight light;
     light._kind     = sw::NestedKindLight::Kind::Green;
     light._listKind = { sw::NestedKindLight::Kind::Red, sw::NestedKindLight::Kind::Off };
-    light._mapKindCount.insert_or_assign( sw::NestedKindLight::Kind::Red, 3 );
-    const sw::string lightText = sw::JSONSerializer::serialize( &light, *pLightType );
+    light._mapKindCount[sw::NestedKindLight::Kind::Red] = 3;
+    const sw::expected<sw::string> lightSerialized = sw::JSONSerializer::serialize( &light, *pLightType );
+    SW_REQUIRE_TRUE( lightSerialized.has_value() );
+    const sw::string& lightText = *lightSerialized;
     SW_EXPECT_TRUE_MSG( lightText.find( "Green" ) != sw::string::npos, lightText.c_str() );
     sw::NestedKindLight loadedLight;
     SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &loadedLight, *pLightType, lightText ).isRead() );

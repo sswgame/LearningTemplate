@@ -202,26 +202,35 @@ namespace sw
                 return true;
             }
 
+            /** @brief 스탬프의 `type` 줄(`FQN\t등록 이름`)입니다. 등록 이름은 런타임 레지스트리가 짧은 이름으로 올리는 값이다(클래스 안 열거는 `바깥::Kind`). */
+            static string makeTypeLine( const string& fqn, const string& registeredName )
+            {
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "%#\t%#", fqn, registeredName );
+                return textBuilder.toString();
+            }
+
             /**
-             * @brief 한 모듈의 타입 · 열거형(`FQN\t모듈` 줄)에서 짧은 이름(리프)이 겹치면 둘을 적고 false 입니다.
-             * @details 레지스트리는 짧은 이름으로도 찾는다(씬 · 프리팹 · `addComponentByName`). 같은 모듈에서 짧은 이름이 겹치면 등록 순서에 따라 다른 타입이 선택될 수 있어 생성 단계에서 막는다.
+             * @brief 한 모듈의 타입 · 열거형(`FQN\t등록 이름` 줄)에서 등록 이름이 겹치면 둘을 적고 false 입니다.
+             * @details 레지스트리는 짧은 이름으로도 찾는다(씬 · 프리팹 · `addComponentByName`). 같은 모듈에서 겹치면 등록 순서에 따라 다른 타입이 선택될 수 있어 생성 단계에서 막는다.
              *          이름 비교는 `hashed_string` 처럼 대소문자를 무시한다.
              *          모듈 사이의 겹침(게임이 엔진 이름을 다시 쓰는 것)은 올리는 순서의 문제라 런타임 경고(`TypeRegistry::registerClass`)에 남긴다.
              */
-            static bool validateLeafNameCollision( const vector<string>& listLine, const string& moduleName )
+            static bool validateShortNameCollision( const vector<string>& listLine, const string& moduleName )
             {
-                unordered_map<string, string> mapLeafToFqn;
+                unordered_map<string, string> mapNameToFqn;
                 bool                          bUnique = true;
                 for ( const string& line : listLine )
                 {
-                    const string_view fqn        = string_view( line ).substr( 0, line.find( '\t' ) );
-                    string            leaf       = StringUtil::toLower( TypeSpelling::scopeLeaf( fqn ) );
-                    const auto [iter, bInserted] = mapLeafToFqn.emplace( std::move( leaf ), string( fqn ) );
+                    const size_t      tab        = line.find( '\t' );
+                    const string_view fqn        = string_view( line ).substr( 0, tab );
+                    const string_view name       = string_view( line ).substr( tab + 1 );
+                    const auto [iter, bInserted] = mapNameToFqn.emplace( StringUtil::toLower( name ), string( fqn ) );
                     if ( bInserted || iter->second == fqn )
                         continue;
-                    SW_LOG_ERROR_ID( "ReflectionPipeline.LeafNameCollision",
+                    SW_LOG_ERROR_ID( "ReflectionPipeline.ShortNameCollision",
                                      "Reflected types '%#' and '%#' in module '%#' share the short name '%#' - lookups by short name (scenes, prefabs, addComponentByName) would pick one silently. Rename one.",
-                                     iter->second, fqn, moduleName, TypeSpelling::scopeLeaf( fqn ) );
+                                     iter->second, fqn, moduleName, name );
                     bUnique = false;
                 }
                 return bUnique;
@@ -886,7 +895,7 @@ namespace sw
             // 개발 전용 형식은 배포 구성에 없다 — 형식 목록 · 레이아웃 스키마 목록(배포 산출물을 읽는 곳)에 싣지 않는다.
             if ( parsed._listType[typeIndex]._bDevOnly == SW_TRUE )
                 continue;
-            manifest._listTypeFqn.push_back( parsed._listType[typeIndex]._fullyQualifiedName );
+            manifest._listTypeLine.push_back( ReflectionPipelineInternal::makeTypeLine( parsed._listType[typeIndex]._fullyQualifiedName, parsed._listType[typeIndex]._name ) );
             manifest._listLayoutSchema.push_back( layoutSchema.makeSchemaLine( typeIndex ) );
             for ( const ParsedPropertyInfo& prop : parsed._listType[typeIndex]._listProperty )
             {
@@ -914,7 +923,7 @@ namespace sw
         }
         for ( const ParsedEnumInfo& enumInfo : parsed._listEnum )
         {
-            manifest._listTypeFqn.push_back( enumInfo._fullyQualifiedName );
+            manifest._listTypeLine.push_back( ReflectionPipelineInternal::makeTypeLine( enumInfo._fullyQualifiedName, enumInfo._name ) );
             if ( enumInfo._bIsBitFlag == SW_FALSE || paths.isInline() == false )
                 continue;
             // 트레이트(FlagOps.gen.h)는 열거형을 쓰는 곳보다 먼저 보여야 하는데 .cpp 의 생성 코드는 그 끝에 온다. 클래스 안 ENUM(Flags) 와 같이 연산자만 빠지고
@@ -999,17 +1008,18 @@ namespace sw
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
     {
         vector<string> listLine;
-        if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listTypeFqn, sw::config::kFileReflectedTypesList, listLine ) == false )
+        if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listTypeLine, sw::config::kFileReflectedTypesList, listLine ) == false )
             return false;
+        VectorUtil::sortUnique( listLine );
+        if ( ReflectionPipelineInternal::validateShortNameCollision( listLine, _pParams->_moduleName ) == false )
+            return false;
+        // 목록의 줄은 `<FQN>\t<모듈>` 이다 — 등록 이름 자리를 모듈로 바꾼다.
         for ( string& line : listLine )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%#\t%#", line, _pParams->_moduleName );
+            textBuilder.appendFormat( "%#\t%#", string_view( line ).substr( 0, line.find( '\t' ) ), _pParams->_moduleName );
             line = textBuilder.toString();
         }
-        VectorUtil::sortUnique( listLine );
-        if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pParams->_moduleName ) == false )
-            return false;
         return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( sw::config::kFileReflectedTypesList ), listLine );
     }
 

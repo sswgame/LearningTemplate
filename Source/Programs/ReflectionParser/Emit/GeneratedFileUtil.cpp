@@ -101,7 +101,7 @@ namespace sw
                     }
                     else if ( takeKeyedRest( line, kManifestTypeKey, rest ) )
                     {
-                        outRecord._listTypeFqn.emplace_back( rest );
+                        outRecord._listTypeLine.emplace_back( rest );
                     }
                     else if ( takeKeyedRest( line, kManifestLayoutSchemaKey, rest ) )
                     {
@@ -195,9 +195,9 @@ namespace sw
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestFlagEnumKey, flagEnum );
         }
-        for ( const string& typeFqn : _listTypeFqn )
+        for ( const string& typeLine : _listTypeLine )
         {
-            manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestTypeKey, typeFqn );
+            manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestTypeKey, typeLine );
         }
         for ( const string& schemaLine : _listLayoutSchema )
         {

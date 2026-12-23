@@ -346,7 +346,11 @@ namespace sw
         buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
         // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
         buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
-        buffer.append( "#include \"Engine/World/Object/HasSerializeState.h\"\n\n" );
+        // 열거만 있으면 Foundation 의 선언만 넣는다 — 엔진 층 헤더를 넣으면 아래 층 .cpp 가 층 가드에 걸린다.
+        if ( _header._listType.empty() )
+            buffer.append( "#include \"Foundation/Reflection/DescRegistrar.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n\n" );
+        else
+            buffer.append( "#include \"Engine/World/Object/HasSerializeState.h\"\n\n" );
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
         buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );

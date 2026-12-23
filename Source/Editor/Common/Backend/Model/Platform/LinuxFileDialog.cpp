@@ -11,8 +11,6 @@
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Base/PlatformOSHeaders.h"
 
@@ -22,7 +20,6 @@ namespace sw
     {
         struct LinuxFileDialogInternal
         {
-            ENUM()
             enum class DialogBackend : uint8
             {
                 None,
@@ -345,5 +342,3 @@ namespace sw
 } // namespace sw
 
 #endif // SW_PLATFORM_LINUX
-
-#include "LinuxFileDialog.cpp.gen.inl"
