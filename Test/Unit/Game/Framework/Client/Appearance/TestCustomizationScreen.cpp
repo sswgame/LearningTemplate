@@ -73,6 +73,7 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
 {
     SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(값만 본다)
     SW_EXPECT_LOG( "Wardrobe.NoInteractable" );                  // 화면을 손으로 연다
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 손으로 여니 문서 칸이 비었다
     constexpr float32  kStep = 1.0f / 60.0f;
     ItemCatalog        catalog;
     AppearanceDatabase database;
