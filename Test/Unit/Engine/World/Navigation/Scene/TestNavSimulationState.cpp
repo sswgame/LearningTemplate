@@ -747,4 +747,73 @@ SW_TEST_CASE( NavSimulationStateTest, RebakeQueueFinishesOnFirstUpdateAfterKey )
     SW_EXPECT_EQUAL( pRecordedMesh->getPolygonCount(), pRestoredMesh->getPolygonCount() );
 }
 
+/**
+ * @brief [NavSimulationStateTest] 군중 회피 속도 계획을 작업 풀이 나눠 돌아도 같은 입력의 군중 둘은 모든 에이전트의 상태가 비트까지 같다
+ * @details 청크는 에이전트 32 명마다 하나라 96 명이면 셋이다. 벽 양쪽의 두 무리가 서로의 자리로 걸어 회피가 모두 돈다.
+ *          청크 경계가 어긋나 빠진 에이전트는 두 실행이 똑같이 빠지므로, 속도가 한 번도 나지 않은 에이전트가 있으면 따로 진다(빠진 에이전트는 회피 속도가 0 에 남는다).
+ *          shortcut: 워커 수를 테스트가 정하지 못해 직렬 결과와는 견주지 않는다(청크끼리 상태를 나눠 쓰면 실행마다 갈려 걸린다). 청크 수를 설정으로 빼면 직렬과 견준다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, ParallelAvoidanceIsRepeatable )
+{
+    const auto simulate = []( vector<vector<uint8>>& outListState )
+    {
+        constexpr uint32 kSideAgentCount = 48;
+        constexpr uint32 kColumnCount    = 6;
+        constexpr uint32 kTickCount      = 60;
+        NavRestoreWorld  world;
+        if ( world.prepare() == false )
+            return false;
+        INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+        if ( pCrowd == nullptr )
+            return false;
+        vector<NavCrowdAgentID> listAgentID;
+        for ( uint32 index = 0; index < kSideAgentCount * 2; ++index )
+        {
+            const uint32          slot = index % kSideAgentCount;
+            const float32         side = index < kSideAgentCount ? -1.0f : 1.0f;
+            const float32         x    = side * ( 2.0f + static_cast<float32>( slot % kColumnCount ) );
+            const uint32          row  = slot / kColumnCount;
+            const float32         z    = -6.3f + 1.8f * static_cast<float32>( row );
+            const NavCrowdAgentID id   = pCrowd->addAgent( float3{ x, 0.5f, z }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+            if ( id == NavCrowdAgentID{} || pCrowd->requestMoveTarget( id, float3{ -x, 0.5f, z } ) == false )
+                return false;
+            listAgentID.push_back( id );
+        }
+        vector<uint8> listMoved( listAgentID.size(), SW_FALSE );
+        for ( uint32 tick = 0; tick < kTickCount; ++tick )
+        {
+            pCrowd->update( NavRestoreWorld::kDeltaTime );
+            for ( size_t index = 0; index < listAgentID.size(); ++index )
+            {
+                NavCrowdAgentState agentState{};
+                if ( pCrowd->findAgentState( listAgentID[index], agentState ) && agentState._velocity.getLength() > 0.1f )
+                    listMoved[index] = SW_TRUE;
+            }
+        }
+        for ( const uint8 bMoved : listMoved )
+        {
+            if ( bMoved == SW_FALSE )
+                return false;
+        }
+        for ( const NavCrowdAgentID id : listAgentID )
+        {
+            vector<uint8> state;
+            if ( pCrowd->writeAgentState( id, state ) == false )
+                return false;
+            outListState.push_back( std::move( state ) );
+        }
+        return true;
+    };
+
+    vector<vector<uint8>> listFirst;
+    vector<vector<uint8>> listSecond;
+    SW_REQUIRE_TRUE( simulate( listFirst ) );
+    SW_REQUIRE_TRUE( simulate( listSecond ) );
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    for ( size_t index = 0; index < listFirst.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listFirst[index] == listSecond[index] );
+    }
+}
+
 SW_TEST_FILE_END()
