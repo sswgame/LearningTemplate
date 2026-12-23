@@ -1092,6 +1092,11 @@ namespace sw
         }
 
         retireFrameOnGPU();
+
+        // Present 가 하던 제출이다. 없으면 명령이 드라이버에 머물러 GPU 가 다음 대기에서야 시작한다. 프레임 끝 이벤트 쿼리의 End 까지 보내야 하므로 그 뒤에 부른다.
+        // https://learn.microsoft.com/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-flush
+        if ( bPresent == false )
+            _immediateContext.lock()->Flush();
     }
 
     bool D3D11RHIDevice::waitIdleInternal()
