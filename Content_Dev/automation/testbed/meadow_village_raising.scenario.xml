@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  초원 마을의 육성 · 유대 · 합류 — 데이터는 meadow.scene.xml 의 RaisingComponent · PartyComponent 와 meadow_village.friendship.xml 이다.
+  하루 두 칸(달리기 · 놀기)을 쓰면 더 못 하고, 다음 날 체력이 차 지킴이가 되며, 마을 어른과 계승하면 처음 형태의 다음 세대가 된다.
+  새싹이는 첫 부탁을 끝내야 합류한다.
+  실행: App -scenario=dev/automation/testbed/meadow_village_raising.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.meadow_village_raising" fixedDelta="0.0166667" timeoutFrames="5000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Clock.Hour" atLeast="5.8" timeoutFrames="10"/> <!-- 시계가 첫 틱을 돌았다 -->
+	<DevCommand line="party.recruit PlayerController creature.sprout" expect="Failed"/> <!-- 선행 퀘스트 전 -->
+	<DevCommand line="raise.perform PlayerController run"/>
+	<DevCommand line="raise.perform PlayerController play"/>
+	<DevCommand line="raise.perform PlayerController run" expect="Failed"/> <!-- 칸을 다 썼다 -->
+	<Expect watch="Raising.Stat" target="PlayerController" key="stamina" equals="5"/>
+	<Expect watch="Raising.Fatigue" target="PlayerController" equals="40"/>
+	<Expect watch="Reputation.Value" target="creature.sprout" equals="3"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Raising.Fatigue" target="PlayerController" equals="10" timeoutFrames="10"/>
+	<DevCommand line="raise.perform PlayerController run"/>
+	<Expect watch="Raising.IsForm" target="PlayerController" key="guardian" equals="1"/>
+	<Expect watch="Session.Flag" key="meadow.sproutGuardian" equals="1"/>
+	<DevCommand line="raise.inherit PlayerController VillageState"/>
+	<Expect watch="Raising.Generation" target="PlayerController" equals="1"/>
+	<Expect watch="Raising.Stat" target="PlayerController" key="stamina" equals="2"/>
+	<Expect watch="Raising.IsForm" target="PlayerController" key="guardian" equals="0"/>
+	<!-- 첫 부탁이 끝날 때까지 날을 넘긴다(meadow_village_quest_failure 와 같은 흐름) -->
+	<WaitUntil watch="Clock.Day" equals="1" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="2" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="3" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="4" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="5" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="6" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="7" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="8" timeoutFrames="10"/>
+	<WaitUntil watch="Quest.Status" target="meadow_request" is="Completed" timeoutFrames="30"/>
+	<DevCommand line="party.recruit PlayerController creature.sprout"/>
+	<Expect watch="Party.MemberCount" target="PlayerController" equals="1"/>
+	<Pass/>
+</Scenario>

@@ -7,6 +7,8 @@
     <Activity id="talk" points="5" perDay="1"/>
     <Activity id="gift" points="10" perDay="1" perWeek="2"/>
     <Activity id="request" points="50"/>
+    <Activity id="play" points="3" perDay="2"/>
+    <Activity id="together" points="2" perDay="1"/>
     <Taste item="herb_wild" points="30"/>
     <Taste item="wood_log" points="-10"/>
   </Faction>
