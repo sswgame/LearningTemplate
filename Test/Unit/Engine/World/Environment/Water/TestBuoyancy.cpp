@@ -183,4 +183,52 @@ SW_TEST_CASE( BuoyancyTest, DriftFollowsTheRiverBendAndStopsAtAWall )
     SW_EXPECT_TRUE( pBody->getOwner().getComponent<BuoyancyComponent>()->isInWater() );
 }
 
+/**
+ * @brief [BuoyancyTest] 폭포 — 강 끝(y = 4)에서 떨어진 상자는 아래 호수(y = 0)에 떠서 호수 흐름을 따라가고, 강 끝 바로 아래 호수에 뜬 상자는 위 수면으로 솟지 않는다
+ * @details 변이: 강이 끝 점 너머 반원까지 물이면 호수의 상자가 y = 4 수면에 잠겨 솟는다. 위쪽 강을 먼저 만들어야 먼저 잡힌다.
+ */
+SW_TEST_CASE( BuoyancyTest, FallsOffTheRiverEndIntoThePoolBelow )
+{
+    using Internal = TestBuoyancyInternal;
+    GameObjectManager manager;
+    GameObject*       pRiverObject = manager.createGameObject( hashed_string( "Upper" ) );
+    GameObject*       pPoolObject  = manager.createGameObject( hashed_string( "Pool" ) );
+    SW_REQUIRE_NOT_NULL( pRiverObject );
+    SW_REQUIRE_NOT_NULL( pPoolObject );
+    WaterBodyComponent* pRiver = pRiverObject->addComponent<WaterBodyComponent>();
+    WaterBodyComponent* pPool  = pPoolObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pRiver );
+    SW_REQUIRE_NOT_NULL( pPool );
+    pRiver->setShape( WaterBodyShape::River );
+    pRiver->setRiverPath( { float3{ 0.0f, 4.0f, 0.0f }, float3{ 20.0f, 4.0f, 0.0f } }, 6.0f );
+    pRiver->setFlow( 2.0f, 0.0f );
+    pPool->setLocalPosition( float3{ 40.0f, 0.0f, 0.0f } ); // x 20..60
+    pPool->setSize( float2{ 40.0f, 20.0f } );
+    pPool->setFlow( 1.0f, 0.0f );
+    for ( WaterBodyComponent* pWater : { pRiver, pPool } )
+    {
+        pWater->setWaves( {} );
+        pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+        pWater->rebuildSurface();
+    }
+
+    const float32       halfMass = 0.5f * 1000.0f * 4.0f / 3.0f * MathUtil::kPi * Internal::kRadius * Internal::kRadius * Internal::kRadius;
+    RigidBodyComponent* pFalling = Internal::spawnFloater( manager, "Falling", float3{ 14.0f, 4.0f, 0.0f }, halfMass );
+    RigidBodyComponent* pBelow   = Internal::spawnFloater( manager, "Below", float3{ 21.5f, 0.0f, 0.0f }, halfMass );
+    SW_REQUIRE_NOT_NULL( pFalling );
+    SW_REQUIRE_NOT_NULL( pBelow );
+
+    manager.beginPlay();
+    float32 highestBelow{ 0.0f };
+    for ( uint32 frame = 0; frame < 900; ++frame )
+    {
+        manager.update( GameSeconds{ Internal::kFrame } );
+        highestBelow = MathUtil::max( highestBelow, pBelow->getWorldPosition()._y );
+    }
+    SW_EXPECT_TRUE( highestBelow < 0.5f );
+    SW_EXPECT_TRUE( pFalling->getWorldPosition()._x > 25.0f );
+    SW_EXPECT_NEAR( 0.0f, pFalling->getWorldPosition()._y, 0.1f );
+    SW_EXPECT_TRUE( pFalling->getOwner().getComponent<BuoyancyComponent>()->isInWater() );
+}
+
 SW_TEST_FILE_END()
