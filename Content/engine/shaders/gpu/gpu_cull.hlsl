@@ -226,6 +226,16 @@ bool computeWorldBox( InstanceData instance, BatchData batch, out float3 outCent
 }
 
 /**
+ * @brief 행 @p viewIndex 카메라에서 @p center 까지의 깊이(클립 w)입니다. 카메라 뒤(클립 w 가 뜻이 없다)는 눈까지의 거리(@p distanceSquared 의 제곱근)로 잰다 —
+ *        0 으로 치면 화면 밖에서 그림자만 드리우는 물체가 모두 가장 고운 단계로 그려진다.
+ */
+float computeViewDepth( uint viewIndex, float3 center, float distanceSquared )
+{
+    const float clipW = dot( center, g_Cull._views[viewIndex]._lodDepthRow.xyz ) + g_Cull._views[viewIndex]._lodDepthRow.w;
+    return clipW > kMinLODClipW ? clipW : sqrt( distanceSquared );
+}
+
+/**
  * @brief 경계 구(@p center · @p radius, 월드)의 메시가 허용 픽셀 안에 드는 가장 큰 단계 오차(메시 공간 단위)입니다. 눈이 구 안이면 0(가장 고운 단계)이다.
  * @details CPU `LODView::computeAllowedError` ÷ 월드 최대 축 스케일(`MeshLODSubsystem::computeAllowedError`)과 같은 식이다(절두체 밖 판정만 빼고. 여기는 이미 통과한 인스턴스다).
  *          언리얼 Nanite · HLOD 의 화면 오차 판정과 같은 자리다.
@@ -236,10 +246,21 @@ float computeLODAllowedError( uint viewIndex, float3 center, float radius, float
     const float  distanceSquared = dot( toEye, toEye );
     if ( distanceSquared <= radius * radius )
         return 0.0f;
-    const float clipW = dot( center, g_Cull._views[viewIndex]._lodDepthRow.xyz ) + g_Cull._views[viewIndex]._lodDepthRow.w;
-    // 카메라 뒤(클립 w 가 뜻이 없다)는 눈까지의 거리로 잰다. 0 으로 치면 화면 밖에서 그림자만 드리우는 물체가 모두 가장 고운 단계로 그려진다.
-    const float viewDepth = clipW > kMinLODClipW ? clipW : sqrt( distanceSquared );
-    return viewDepth / max( g_Cull._views[viewIndex]._lodView.w * maxScale, 1.0e-20f );
+    return computeViewDepth( viewIndex, center, distanceSquared ) / max( g_Cull._views[viewIndex]._lodView.w * maxScale, 1.0e-20f );
+}
+
+/**
+ * @brief 경계 구(@p center · @p radius, 월드)가 화면 크기 문턱보다 작으면 true 입니다(C++ FramePassRecorder::computeSizeCullFactor). 눈이 구 안이면 false 다.
+ * @details 화면 반지름은 NDC 세로 반지름(반지름 × 투영 y 배율 ÷ 깊이)이다 — 언리얼 r.Shadow.RadiusThreshold 의 경계 구 화면 반지름 자리. 직교 투영은 깊이가 1 이라 거리에 기대지 않는다.
+ */
+bool isTooSmallOnScreen( uint viewIndex, float3 center, float radius )
+{
+    const float factor = g_Cull._views[viewIndex]._sizeCull.x;
+    if ( factor <= 0.0f )
+        return false;
+    const float3 toEye           = center - g_Cull._views[viewIndex]._lodView.xyz;
+    const float  distanceSquared = dot( toEye, toEye );
+    return distanceSquared > radius * radius && radius < factor * computeViewDepth( viewIndex, center, distanceSquared );
 }
 
 /**
@@ -659,6 +680,10 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
             countCulled( viewIndex, true );
         return;
     }
+
+    // 화면에서 너무 작은 인스턴스는 그리지 않는다(빠진 수에 세지 않는다 — 절두체 · 가림이 아니다). 앞 단계에서 빠지면 뒤 단계 목록에도 없다.
+    if ( isTooSmallOnScreen( viewIndex, instance._boundsCenter, instance._boundsRadius ) )
+        return;
 
     // HZB 깊이 뒤에 숨은 인스턴스는 그리지 않는다. 앞 단계는 빠진 불투명 차례를 뒤 단계에 넘긴다.
     if ( bHasBox ? isOccluded( viewIndex, boxCenter, boxExtent ) : isOccluded( viewIndex, instance._boundsCenter, instance._boundsRadius.xxx ) )

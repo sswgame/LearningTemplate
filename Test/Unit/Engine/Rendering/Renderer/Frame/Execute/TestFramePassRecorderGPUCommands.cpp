@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -38,6 +39,28 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, MainViewWithoutCullConstantsKeep
     SW_EXPECT_TRUE( FramePassRecorder::canGenerateCommandsOnGPU( true, true, mainView ) );
     SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( false, true, mainView ) );
     SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( true, false, mainView ) );
+}
+
+/**
+ * @brief [FramePassRecorderGPUCommandsTest] 화면 크기 문턱은 시점 슬롯 · 방향광 그림자 슬롯이 따로 받고, 캐시에 남는 타일을 그리는 슬롯과 점광 · 비 가림 · 추가 뷰 그림자 슬롯은 0 이다
+ * @details 변이: 캐시 조건을 빼면 셋째 기대가, 시점 · 그림자 값을 바꿔 쓰면 첫 둘이 진다.
+ */
+SW_TEST_CASE( FramePassRecorderGPUCommandsTest, ScreenRadiusThresholdPerCullSlot )
+{
+    RenderFrameSettings settings;
+    SW_EXPECT_EQUAL( 0.01f, settings._shadowRadiusThreshold ); // 언리얼 r.Shadow.RadiusThreshold 기본값
+    SW_EXPECT_EQUAL( 0.0f, settings._viewRadiusThreshold );    // 시점은 기본 끔
+    settings._viewRadiusThreshold = 0.002f;
+
+    SW_EXPECT_EQUAL( 0.002f, FramePassRecorder::selectScreenRadiusThreshold( settings, true, false, false ) );
+    SW_EXPECT_EQUAL( 0.01f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, true, false ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, true, true ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, false, false ) );
+
+    // 셰이더는 반지름 < 값 × 깊이면 뺀다 — 화면 반지름(반지름 × 배율 ÷ 깊이) < 문턱과 같다. 0 · 배율 없음은 끔이다.
+    SW_EXPECT_EQUAL( 0.005f, FramePassRecorder::computeSizeCullFactor( 0.01f, 2.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::computeSizeCullFactor( 0.0f, 2.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::computeSizeCullFactor( 0.01f, 0.0f ) );
 }
 
 SW_TEST_FILE_END()

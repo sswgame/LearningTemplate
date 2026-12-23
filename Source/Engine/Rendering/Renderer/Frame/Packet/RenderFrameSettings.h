@@ -47,6 +47,8 @@ namespace sw
         RenderDiagnosticsPolicy _diagnostics{};                                   ///< 이 프레임의 진단 정책(`RenderDiagnostics::get` 의 그 프레임 값 — 라이트 그리드 생산자 · 안개 진단 · 메시지 예산)
         DisplayOutputDesc       _displayOutput{};                                 ///< 화면 출력 장치 값(`-gv_displayOutput` · 사용자 설정 display.hdr — 주 패킷은 엔진 렌더러가 능력에 맞춘 값으로 덮는다)
         float32                 _upscalerSharpness{ 0.2f };                       ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 변수 정의가 거절한다 — `-gv_upscalerSharpness`)
+        float32                 _shadowRadiusThreshold{ 0.01f };                  ///< 방향광 그림자에서 빼는 캐스터의 화면 반지름(NDC 세로) 문턱, 0 끔(`-gv_shadowRadiusThreshold`). 언리얼 `r.Shadow.RadiusThreshold` 의 C++ 기본값 0.01
+        float32                 _viewRadiusThreshold{ 0.0f };                     ///< 시점(프리패스 · 불투명)에서 빼는 화면 반지름 문턱, 0 끔(`-gv_viewRadiusThreshold`). 유니티 Small-Mesh Screen-Percentage 기본 0
         uint32                  _shadowMapResolution{ 2048 };                     ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위만 변수가 받는다 — 사용자 설정 graphics.shadowQuality)
         int32                   _postQuality{ 2 };                                ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
         int32                   _upscaler{ 0 };                                   ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
