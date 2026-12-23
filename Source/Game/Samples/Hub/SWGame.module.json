@@ -59,6 +59,9 @@
             "_name": "Game_CardGame"
         },
         {
+            "_name": "Game_Survivors"
+        },
+        {
             "_name": "Game_KartRacing"
         },
         {

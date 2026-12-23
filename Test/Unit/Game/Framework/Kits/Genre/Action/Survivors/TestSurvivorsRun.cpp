@@ -1,0 +1,145 @@
+#include "pch.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Game/Framework/Kits/Genre/Action/Survivors/SurvivorsRun.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+// SurvivorsRun — 적 수천의 걸음은 같은 씨앗이면 같고, 처치한 적의 보석을 빨아들이면 레벨이 올라 선택지가 나오며,
+// 접촉 피해는 최대 체력도 깎고, 죽어서 번 금화로 산 영구 강화는 다음 판에 남는다.
+SW_TEST_FILE_BEGIN( TestSurvivorsRun )
+
+using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kSurvivorsCatalogXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest" maxRank="5"><Stats damage="10" cooldown="0.5" range="3" count="1"/><PerRank damage="3"/></Upgrade>
+        <Upgrade id="heart" kind="Passive" maxRank="3"><Stats maxHP="20"/></Upgrade>
+        <Upgrade id="lamp" kind="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
+    </RunUpgradeCatalog>)";
+
+    SurvivorsRules makeRules()
+    {
+        SurvivorsRules rules;
+        rules._playerHP          = 100.0f;
+        rules._playerSpeed       = 4.0f;
+        rules._arenaHalfExtent   = 50.0f;
+        rules._contactRadius     = 0.5f;
+        rules._pickupRadius      = 0.7f;
+        rules._magnetRadius      = 4.0f;
+        rules._gemSpeed          = 20.0f;
+        rules._spawnRadius       = 10.0f;
+        rules._maxEnemyCount     = 5000;
+        rules._enemyHP           = 10.0f;
+        rules._gemXP             = 5;
+        rules._eliteScale        = 2.0f;
+        rules._hordeScale        = 1.0f;
+        rules._segmentTime       = 600.0f;
+        rules._floorCount        = 3;
+        rules._columnCount       = 3;
+        rules._pathCount         = 2;
+        rules._killsPerGold      = 1;
+        rules._xpBase            = 5.0f;
+        rules._maxLevel          = 20;
+        rules._startWeaponID     = hashed_string( "knife" );
+        return rules;
+    }
+} // namespace
+
+SW_TEST_CASE( "SurvivorsRunTest.ThousandsOfEnemiesStepDeterministically" )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._enemySpeed    = 2.0f;
+    rules._spawnPerSecond = 500.0f;
+
+    SurvivorsRun first;
+    SurvivorsRun second;
+    for ( SurvivorsRun* pRun : { &first, &second } )
+    {
+        SW_REQUIRE_TRUE( pRun->initialize( catalog, rules, 7 ) );
+        SW_REQUIRE_TRUE( pRun->choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+        for ( int32 index = 0; index < 3000; ++index )
+        {
+            SW_REQUIRE_TRUE( pRun->spawnEnemy( rules, float2{ 20.0f + static_cast<float32>( index % 60 ), static_cast<float32>( index / 60 ) }, false ) );
+        }
+        pRun->update( catalog, rules, 1.0f, float2{} );
+    }
+    SW_EXPECT_TRUE( first.getEnemyCount() > 3000 );
+    SW_EXPECT_EQUAL( first.getEnemyCount(), second.getEnemyCount() );
+    SW_EXPECT_TRUE( first.getEnemies().back()._position._x == second.getEnemies().back()._position._x );
+}
+
+SW_TEST_CASE( "SurvivorsRunTest.GemsAreAbsorbedAndLevelUpOffersChoices" )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    const SurvivorsRules rules = makeRules();
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 2.0f, 0.0f }, false ) );
+    run.update( catalog, rules, 0.5f, float2{} );
+
+    SW_EXPECT_EQUAL( 1, run.getKillCount() );
+    SW_EXPECT_EQUAL( 0, run.getGemCount() );
+    SW_EXPECT_EQUAL( 2, run.getLevel() );
+    SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::LevelUp );
+
+    Archive written;
+    run.writeState( written );
+    SurvivorsRun restored;
+    Archive      reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::LevelUp );
+    SW_EXPECT_EQUAL( 2, restored.getLevel() );
+    SW_EXPECT_EQUAL( run.getChoices().size(), restored.getChoices().size() );
+
+    SW_REQUIRE_TRUE( restored.choose( catalog, rules, 0 ) );
+    SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::Playing );
+}
+
+SW_TEST_CASE( "SurvivorsRunTest.WoundDeathAndPermanentUpgrade" )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules         = makeRules();
+    rules._enemyDamagePerSecond = 60.0f;
+    rules._woundRatio           = 0.5f;
+    rules._xpBase               = 100.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 5 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    // 사거리 안의 적 하나를 첫 걸음에 잡는다(금화 1).
+    SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 2.0f, 0.0f }, false ) );
+    run.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{} );
+    SW_EXPECT_EQUAL( 1, run.getKillCount() );
+
+    for ( int32 index = 0; index < 200; ++index )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{}, false ) );
+    }
+    run.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{} );
+    SW_EXPECT_TRUE( run.getPlayerMaxHP() < 100.0f );
+    SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::Fallen );
+    SW_EXPECT_EQUAL( 1, run.getDeathCount() );
+    SW_EXPECT_EQUAL( 1, run.getGold() );
+
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, 0 ) );
+    SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::Prepare );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, 1 ) ); // [시작, lamp]
+    SW_EXPECT_EQUAL( 0, run.getGold() );
+    SW_EXPECT_FALSE( run.choose( catalog, rules, 1 ) );
+
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    SW_EXPECT_EQUAL( 130.0f, run.getPlayerMaxHP() );
+    SW_EXPECT_EQUAL( 130.0f, run.getPlayerHP() );
+}
+
+SW_TEST_FILE_END()
