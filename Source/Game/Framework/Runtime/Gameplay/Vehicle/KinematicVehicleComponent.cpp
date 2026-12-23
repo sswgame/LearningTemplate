@@ -95,6 +95,7 @@ namespace sw
         , _driftIndex{}
         , _boostIndex{}
         , _jumpIndex{}
+        , _lastInput{}
         , _bUsePhysicsGround{ SW_TRUE }
         , _bReady{ SW_FALSE }
     {
@@ -261,6 +262,7 @@ namespace sw
         const ControlIntent         intent = pPawn != nullptr ? pPawn->getIntent() : ControlIntent{};
         const KinematicVehicleInput input  = toVehicleInput( intent, _motor.getYaw(), _driftIndex, _boostIndex, _jumpIndex );
         _ground._probeTop                  = _motor.getPosition()._y + Internal::kProbeAbove;
+        _lastInput                         = input;
         (void)_motor.advance( input, context.getDeltaTime() );
         _motor.pollEvents( _listFrameEvent );
 

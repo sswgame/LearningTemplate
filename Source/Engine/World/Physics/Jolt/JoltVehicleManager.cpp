@@ -164,6 +164,9 @@ namespace sw
         const JPH::WheeledVehicleController* pController = static_cast<const JPH::WheeledVehicleController*>( pRecord->_pConstraint->GetController() );
         outState._engineRpm                              = pController->GetEngine().GetCurrentRPM();
         outState._gear                                   = pController->GetTransmission().GetCurrentGear();
+        outState._throttleInput                          = pController->GetForwardInput();
+        outState._steerInput                             = pController->GetRightInput();
+        outState._brakeInput                             = pController->GetBrakeInput();
         const JPH::Array<JPH::Wheel*>& listWheel         = pRecord->_pConstraint->GetWheels();
         for ( uint32 wheelIndex = 0; wheelIndex < listWheel.size(); ++wheelIndex )
         {

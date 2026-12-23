@@ -75,6 +75,8 @@ namespace sw
         const KinematicVehicleMotor&         getMotor() const { return _motor; }
         KinematicVehicleMotor&               getMotor() { return _motor; }
         const vector<KinematicVehicleEvent>& getFrameEvents() const { return _listFrameEvent; }
+        /** @brief 이번 틱에 모터에 넣은 운전 입력입니다(램프가 읽는다). */
+        const KinematicVehicleInput& getLastInput() const { return _lastInput; }
         FUNCTION( Watch = "Vehicle.RailDistance", Tooltip = "Distance (m) the kinematic vehicle on target has run along its rail" )
         float32 getRailDistance() const { return _motor.getRailDistance(); }
 
@@ -132,6 +134,8 @@ namespace sw
         optional<int32> _boostIndex;
         PROPERTY( Transient )
         optional<int32> _jumpIndex;
+        PROPERTY( Transient )
+        KinematicVehicleInput _lastInput;
         PROPERTY( Category = "Vehicle", DisplayName = "Use Physics Ground", Tooltip = "Ground height and surface from a downward physics ray (off: flat at the start height, no surface)" )
         uint8 _bUsePhysicsGround : 1;
         PROPERTY( Transient )

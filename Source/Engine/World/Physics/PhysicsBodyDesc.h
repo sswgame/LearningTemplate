@@ -399,6 +399,9 @@ namespace sw
         float32        _engineRpm{ 0.0f };
         int32          _gear{ 0 }; ///< 0 은 중립이고, 음수는 후진이다.
         uint32         _groundedWheelCount{ 0 };
+        float32        _throttleInput{ 0.0f }; ///< 백엔드가 쓰고 있는 운전 입력(−1..1, 램프 · 소리가 읽는다)
+        float32        _steerInput{ 0.0f };    ///< −1..1, 오른쪽이 +
+        float32        _brakeInput{ 0.0f };    ///< 0..1
     };
 } // namespace sw
 

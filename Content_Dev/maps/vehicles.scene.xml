@@ -144,6 +144,44 @@
 						<_listAnalog />
 					</PawnComponent>
 					<WheeledVehicleDriveComponent _localID="10375049317764023544" _handBrakeButton="HandBrake" _reverseSpeed="0.5" />
+					<VehicleLampControlComponent _localID="5084223151004129551" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 차 램프: 차의 자식. 메시는 인스턴스 사용자 값 0 을 색으로 읽고, 전조등은 점광도 켠다. 젖은 날씨(Weather)라 전조등 · 미등이 켜진다 -->
+		<entity id="9" name="CarHeadlight">
+			<GameObject _schemaVersion="0" _name="CarHeadlight" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="72623859790382856" _localPosition="0,0,2.05" _localScale="1.2,0.15,0.05" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _meshID="Cube"
+					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
+					<PointLightComponent _localID="2305843009213693952" _localPosition="0,0,2" _attachComponent="#0102030405060708" _radius="10" />
+					<VehicleLampComponent _localID="3458764513820540928" _lamp="Headlight" _onColor="1,0.97,0.85,1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="CarBrake">
+			<GameObject _schemaVersion="0" _name="CarBrake" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="72623859790382856" _localPosition="-0.6,0.1,-2.05" _localScale="0.4,0.15,0.05" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _meshID="Cube"
+					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
+					<VehicleLampComponent _localID="3458764513820540928" _lamp="Brake" _onColor="1,0.05,0.02,1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="11" name="CarReverse">
+			<GameObject _schemaVersion="0" _name="CarReverse" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="72623859790382856" _localPosition="0.6,0.1,-2.05" _localScale="0.3,0.12,0.05" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _meshID="Cube"
+					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
+					<VehicleLampComponent _localID="3458764513820540928" _lamp="Reverse" _onColor="1,1,1,1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="12" name="Weather">
+			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="6673597520240684436" />
+					<WeatherDirectorComponent _localID="3377167033740769073" _weatherDataPath="guid:09240464dab6a318d55a75c045afab6e" _startWeather="rain" _seed="7" />
 				</_listComponent>
 			</GameObject>
 		</entity>

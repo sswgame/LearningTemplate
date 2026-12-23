@@ -9,6 +9,10 @@
 	<!-- 물리 차: 서스펜션에 내려앉는다 -->
 	<WaitUntil watch="Vehicle.GroundedWheels" target="Car" equals="4" timeoutFrames="180"/>
 	<Expect watch="Vehicle.ForwardSpeed" target="Car" near="0" tolerance="0.5"/>
+	<!-- 램프: 비 오는 씬이라 전조등 · 미등(깃발 1+2)이 켜진다 -->
+	<WaitUntil watch="Vehicle.LampLit" target="CarHeadlight" equals="1" timeoutFrames="60"/>
+	<Expect watch="Vehicle.Lamps" target="Car" atLeast="3"/>
+	<Expect watch="Vehicle.LampLit" target="CarReverse" equals="0"/>
 	<!-- 앞으로 — 페달 -->
 	<Intent pawn="Car" move="0,1" frames="240"/>
 	<WaitUntil watch="Vehicle.ForwardSpeed" target="Car" atLeast="4" timeoutFrames="240"/>
@@ -18,7 +22,10 @@
 	<WaitUntil watch="Object.X" target="Car" atLeast="-7" timeoutFrames="180"/>
 	<!-- 뒤로 — 앞으로 가는 동안은 브레이크다 -->
 	<Intent pawn="Car" move="0,-1" frames="240"/>
+	<WaitUntil watch="Vehicle.LampLit" target="CarBrake" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="Vehicle.ForwardSpeed" target="Car" atMost="1" timeoutFrames="240"/>
+	<!-- 선 뒤에도 뒤로 당기면 후진이고 후진등이 켜진다 -->
+	<WaitUntil watch="Vehicle.LampLit" target="CarReverse" equals="1" timeoutFrames="120"/>
 	<!-- 키네마틱 차(바디 없는 차): 물리 바디 없이 땅 광선 위를 달린다 -->
 	<Intent pawn="Kart" move="0,1" frames="120"/>
 	<WaitUntil watch="Vehicle.ForwardSpeed" target="Kart" atLeast="8" timeoutFrames="120"/>
