@@ -125,7 +125,7 @@ namespace sw
                     rtm::quat_set( transform._rotation._x, transform._rotation._y, transform._rotation._z, transform._rotation._w ) );
                 const rtm::vector4f translation = rtm::vector_set( transform._translation._x, transform._translation._y, transform._translation._z );
                 const rtm::vector4f scale       = rtm::vector_set( transform._scale._x, transform._scale._y, transform._scale._z );
-                track[sampleIndex]              = rtm::qvv_set( rotation, translation, scale );
+                track[sampleIndex]              = rtm::vqv_set( rotation, translation, scale );
             }
             listTrack[trackIndex] = std::move( track );
         }

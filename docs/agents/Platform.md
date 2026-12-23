@@ -25,7 +25,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 | 대상 | 요구 |
 |---|---|
 | Android | Vulkan 1.2(`constant::render::kVulkanRequiredMinor`), API 29 이상, NDK `libvulkan.so` 링크 |
-| 웹 | WebGPU(`navigator.gpu`), Chrome · Edge 121+, Firefox 141+(Windows), Safari 26+(붙이기 전에 명세로 다시 확인). 데스크톱에서 Dawn(vcpkg `dawn`)으로 같은 API 를 돌려 본다 |
+| 웹 | WebGPU(`navigator.gpu`)와 JSPI(`-sJSPI`): Chrome · Edge 137+, Firefox 153+, Safari 27+(emsdk 7.0.5 의 `-sJSPI` 기본 하한, emscripten ChangeLog #28334). 데스크톱에서 Dawn(vcpkg `dawn`)으로 같은 API 를 돌려 본다 |
 
 ## 차이를 가르는 법
 
