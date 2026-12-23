@@ -27,7 +27,7 @@ namespace sw
     {
         struct MetroidvaniaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MVGM" };
+            static constexpr FormatDesc kStateFormat{ "MVGM", 1 }; ///< 1: 결투자의 방어 상태, 적의 패리 경직. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kDamageStat = "damage"; ///< 부적 능력치 이름 — 플레이어 공격력에 더한다(부적 아이템의 `<Stats damage>`)
 
@@ -264,10 +264,12 @@ namespace sw
         run._loadout.mergeStats( stats );
         const float32               damage = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
         const MetroidvaniaHitResult hit    = enemy._duelist.receiveAttack( damage, _playerPoiseDamage ); // 적은 늘 플레이어를 본다
-        if ( hit._defense._kind == DefenseKind::Hit )
+        // 가드가 깨진 적은 피해를 다 받는다 — 큐의 히트스톱 · 흔들림은 두고 소리는 적 피격음이다(큐 소리는 플레이어 몫이다).
+        const DefenseKind kind = hit._defense._kind;
+        if ( kind == DefenseKind::Hit )
             getSoundQueue().queueEvent( _enemyHitSound );
         else
-            presentDefense( hit._defense._kind, enemy._position );
+            presentDefense( kind, enemy._position, kind == DefenseKind::GuardBroken ? &_enemyHitSound : nullptr );
         if ( enemy._duelist.getHealthMachine().isAlive() )
             return;
         ItemStackList drops;
@@ -342,13 +344,14 @@ namespace sw
             enemy._duelist.update( step );
             enemy._duelist.getHealthMachine().discardEvents();
             (void)enemy._cooldown.update( step ); // 끝났는지는 아래 isActive 로 본다
-            const bool bStaggered = enemy._duelist.getHealthMachine().isPoiseBroken();
+            (void)enemy._stagger.update( step );
+            const bool bStaggered = enemy._duelist.getHealthMachine().isPoiseBroken() || enemy._stagger.isActive();
             const bool bGuards    = _pCatalog->findEnemy( enemy._enemyID )->_bGuard && enemy._startup.isActive() == false && bStaggered == false;
             enemy._duelist.setGuarding( bGuards );
             const bool bInReach = float2::getDistanceSquared( enemy._position, _motor.getPosition() ) <= _enemyReach * _enemyReach;
             if ( bStaggered )
             {
-                enemy._startup.clear(); // 무너진 적의 준비 동작은 끊긴다
+                enemy._startup.clear(); // 무너지거나 패리당한 적의 준비 동작은 끊긴다
                 continue;
             }
             const bool bReadyInReach = bInReach && enemy._cooldown.isActive() == false; // 쿨다운은 아래 갈래의 조건이 바꾸지 않는다
@@ -362,11 +365,11 @@ namespace sw
                 const MetroidvaniaHitResult hit =
                     run._player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f, constant::invalid_index::kInt32, facingDot );
                 const DefenseKind kind = hit._defense._kind;
-                presentDefense( kind, _motor.getPosition() );
+                presentDefense( kind, _motor.getPosition(), nullptr );
                 if ( kind == DefenseKind::Parried )
                 {
                     ++_parryCount;
-                    enemy._cooldown.extendTo( _pCatalog->getRules()._defense._parryStagger );
+                    enemy._stagger.start( _pCatalog->getRules()._defense._parryStagger );
                 }
                 else if ( kind == DefenseKind::Blocked || kind == DefenseKind::JustBlocked )
                 {
@@ -384,13 +387,13 @@ namespace sw
         }
     }
 
-    void MetroidvaniaGameModeComponent::presentDefense( DefenseKind kind, const float2& position )
+    void MetroidvaniaGameModeComponent::presentDefense( DefenseKind kind, const float2& position, const hashed_string* pSoundOverride )
     {
         const DefenseRules&        rules = _pCatalog->getRules()._defense;
         const DefenseCueDef* const pCue  = rules.findCue( kind );
         if ( pCue == nullptr )
             return;
-        getSoundQueue().queueEvent( pCue->_sound );
+        getSoundQueue().queueEvent( pSoundOverride != nullptr ? *pSoundOverride : pCue->_sound );
         _hitstop.extendTo( pCue->_hitstop );
         const GameObjectManager* const pManager = getOwner().getManager();
         if ( pManager != nullptr )
@@ -617,6 +620,7 @@ namespace sw
             io.value( enemy._duelist );
             io.value( enemy._startup );
             io.value( enemy._cooldown );
+            io.value( enemy._stagger );
             if ( io.isOk() == false )
                 return;
         }

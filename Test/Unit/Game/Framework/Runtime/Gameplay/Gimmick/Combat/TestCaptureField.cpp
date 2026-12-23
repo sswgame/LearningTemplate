@@ -2,6 +2,7 @@
 
 #include "Core/String/Name/TagID.h"
 
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -14,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+#include <algorithm>
 
 SW_TEST_FILE_BEGIN( TestCaptureField )
 
@@ -186,6 +189,23 @@ SW_TEST_CASE( CaptureFieldTest, BodiesExpireAndBurstOnOverflow )
     SW_EXPECT_EQUAL( 2, pSmall->getReleaseCount() );
     SW_EXPECT_TRUE( pFirst->getBodyType() == PhysicsBodyType::Dynamic );
     SW_EXPECT_TRUE( pSecond->getBodyType() == PhysicsBodyType::Dynamic );
+}
+
+/** @brief [CaptureFieldTest] 쥔 강체의 오브젝트 id 는 상태를 뜰 때 id 기록에 든다 — 빠지면 그 대상이 파일 id 를 받지 못해 다른 실행에서 옛 id 를 읽는다 */
+SW_TEST_CASE( CaptureFieldTest, HeldBodyIDIsRecordedOnCapture )
+{
+    GameObjectManager            manager;
+    CaptureFieldComponent* const pField = addField( manager, float3{} );
+    test::ReflectedFieldRead::edit<TagContainer>( *pField, "_bodyTags" ).addTag( "Capture.Crate"_tag );
+    RigidBodyComponent* const pCrate = addBody( manager, float3{ 2.0f, 0.0f, 0.0f } );
+    pField->step( manager );
+    SW_REQUIRE_TRUE( pField->getHeldCount() == 1 );
+
+    vector<uint8>  bytes;
+    vector<uint64> listRecorded;
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( pField->getOwner(), bytes, &listRecorded ) );
+    // 몸 기록의 id 와 쥔 자리의 열쇠, 두 번이다
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( std::count( listRecorded.begin(), listRecorded.end(), pCrate->getOwner().getObjectID() ) ) );
 }
 
 SW_TEST_FILE_END()

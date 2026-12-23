@@ -137,6 +137,7 @@ namespace sw
         float2              _position{};
         Countdown           _startup{};  ///< 공격이 닿기까지(0 이면 준비 동작 중이 아니다)
         Countdown           _cooldown{}; ///< 다음 공격 준비까지
+        Countdown           _stagger{};  ///< 패리당한 경직이 남은 시간(그동안 막지도 치지도 못한다)
         uint8               _bBoss{ SW_FALSE };
 
         explicit MetroidvaniaEnemy( MetroidvaniaDuelist&& duelist )
@@ -302,8 +303,8 @@ namespace sw
         void               stepMovement( StepSeconds step );
         void               stepPlayerCombat( StepSeconds step );
         void               stepEnemies( StepSeconds step );
-        /** @brief 방어 결과의 연출(소리 · VFX · 카메라 흔들림 · 히트스톱)을 `<Defense>` 의 `<Cue>` 대로 냅니다. */
-        void presentDefense( DefenseKind kind, const float2& position );
+        /** @brief 방어 결과의 연출(소리 · VFX · 카메라 흔들림 · 히트스톱)을 `<Defense>` 의 `<Cue>` 대로 냅니다. @p pSoundOverride 가 있으면 큐 소리 대신 냅니다. */
+        void presentDefense( DefenseKind kind, const float2& position, const hashed_string* pSoundOverride );
         /** @brief 지금 자리의 방 · 줍는 것 · 시체를 봅니다. */
         void stepMarkers();
         /** @brief 바라보는 쪽 사거리 안의 적을 모두 칩니다. */

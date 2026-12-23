@@ -16,6 +16,7 @@
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -632,8 +633,24 @@ namespace sw
         for ( const SceneDocument::SceneObjectNode& sceneObject : listNode )
         {
             GameObject* pObject = sceneObject._componentStateBytes.empty() ? nullptr : context._batch.findBySavedID( sceneObject._fileID );
-            if ( pObject != nullptr )
-                ComponentStateCodec::restoreObject( *pObject, sceneObject._componentStateBytes );
+            if ( pObject == nullptr )
+                continue;
+            // 상태 바이트의 오브젝트 id 는 뜬 때의 값이다. 다시 지은 대상은 id 가 바뀌어 파일 id 로 찾는다. 바꿀 것이 없으면 표를 두지 않는다(파생 상태 진단이 표가 있으면 건너뛴다).
+            const bool                bSameProcess = sceneObject._stateProcessToken == ObjectStateSerializer::getProcessToken();
+            shared_ptr<ObjectIDRemap> pRemap       = make_shared<ObjectIDRemap>();
+            pRemap->_bKeepUnlisted                 = bSameProcess;
+            for ( const SceneDocument::StateReference& reference : sceneObject._listStateReference )
+            {
+                const GameObject* const pTarget = context._batch.findBySavedID( reference._fileID );
+                if ( pTarget == nullptr )
+                    continue;
+                const bool bMoved = bSameProcess == false || pTarget->getObjectID() != reference._objectID;
+                if ( bMoved )
+                    pRemap->_mapObjectID.emplace( reference._objectID, pTarget->getObjectID() );
+            }
+            if ( bSameProcess && pRemap->_mapObjectID.empty() )
+                pRemap.reset();
+            ComponentStateCodec::restoreObject( *pObject, sceneObject._componentStateBytes, pRemap );
         }
     }
 
@@ -750,6 +767,7 @@ namespace sw
 
         const PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         outListNode.reserve( listGroup.size() );
+        vector<uint64> listReferenced; // 컴포넌트 상태에 실린 오브젝트 id
         for ( const uint64 objectID : listGroup )
         {
             GameObject* pGo = _objectManager->findGameObjectByID( objectID );
@@ -761,10 +779,24 @@ namespace sw
             if ( SceneInternal::writeSceneObjectNode( pGo, _mapPrefabSource, inputs, saveParams, node ) == false )
                 continue;
             // PROPERTY 밖 상태도 함께 뜬다 — 내렸다 올린 셀 · 세이브가 지형 편집 · 시뮬레이션을 잃지 않게.
-            if ( ComponentStateCodec::captureObject( *pGo, node._componentStateBytes ) == false )
+            listReferenced.clear();
+            if ( ComponentStateCodec::captureObject( *pGo, node._componentStateBytes, &listReferenced ) == false )
             {
                 node._bStateLost    = true; // 노드는 둔다 — 내리는 쪽은 이 뒤로 오브젝트를 지우므로 노드까지 빼면 오브젝트가 사라진다
                 bEveryStateCaptured = false;
+            }
+            // 가리킨 대상의 파일 id 를 함께 싣는다. 묶음 밖에 실행 중 만든 대상(파생 · 임시가 아닌 것)은 여기서 파일 id 를 받는다 — 세이브의 파일 id 표가 그것까지 싣는다(`GameStateSnapshot`).
+            VectorUtil::sortUnique( listReferenced );
+            node._stateProcessToken = ObjectStateSerializer::getProcessToken();
+            for ( const uint64 targetID : listReferenced )
+            {
+                const GameObject* const pTarget   = _objectManager->findGameObjectByID( targetID );
+                const bool              bNoFileID = pTarget == nullptr || pTarget->isPendingDestroy();
+                if ( bNoFileID || pTarget->isTransient() )
+                    continue; // 파생은 주인이 다시 세워 파일 id 로 찾지 않는다
+                if ( _fileIDTable.findFileID( targetID ) == 0 )
+                    _fileIDTable.set( targetID, computeNextFileID() );
+                node._listStateReference.push_back( SceneDocument::StateReference{ targetID, _fileIDTable.findFileID( targetID ) } );
             }
             if ( nestedParts.isAttachedNestedPart( pGo ) )
             {

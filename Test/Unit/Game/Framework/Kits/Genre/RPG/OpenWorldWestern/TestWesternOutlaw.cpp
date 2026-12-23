@@ -4,6 +4,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
@@ -130,6 +131,37 @@ namespace
         }
     };
 } // namespace
+
+/** @brief [WesternOutlawTest] 데드아이 표시와 신고 대기의 목격자 id 는 쓸 때 기록되고, 읽을 때 표의 새 id 가 된다(다른 실행에서 옛 id 를 읽지 않는다) */
+SW_TEST_CASE( WesternOutlawTest, StateRemapsObjectIDs )
+{
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 71, false ) } ) );
+    WesternSurvival& survival = rig._outlaw->getMutableSurvival();
+    SW_REQUIRE_TRUE( survival.activateDeadEye() );
+    SW_REQUIRE_TRUE( survival.markTarget( 72 ) );
+
+    vector<uint64> listRecorded;
+    Archive        written;
+    written.setObjectIDRecord( &listRecorded );
+    rig._outlaw->writeState( written );
+    SW_EXPECT_TRUE( listRecorded == ( vector<uint64>{ 72, 71 } ) );
+
+    ObjectIDRemap remap;
+    remap._mapObjectID.insert_or_assign( uint64{ 71 }, uint64{ 171 } );
+    remap._mapObjectID.insert_or_assign( uint64{ 72 }, uint64{ 172 } );
+    Archive reading( written.getData(), written.getSize() );
+    reading.setObjectIDRemap( &remap );
+    SW_REQUIRE_TRUE( rig._outlaw->readState( reading ) );
+    SW_EXPECT_TRUE( rig._outlaw->getSurvival().getMarks() == vector<uint64>{ 172 } );
+
+    // 다시 쓰면 옮긴 id 가 실린다 — 목격자 id 도 옮겨졌다
+    vector<uint64> listAfter;
+    Archive        again;
+    again.setObjectIDRecord( &listAfter );
+    rig._outlaw->writeState( again );
+    SW_EXPECT_TRUE( listAfter == ( vector<uint64>{ 172, 171 } ) );
+}
 
 /** @brief [WesternOutlawTest] 시민이 본 범죄는 명예를 바로 깎고, 신고 시간 뒤에 현상금과 수배가 오른다 */
 SW_TEST_CASE( WesternOutlawTest, WitnessedCrimeReportsAfterItsTime )

@@ -24,7 +24,7 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAP", 1 };
+            static constexpr FormatDesc kStateFormat{ "KDAP", 2 }; ///< 2: 전투 시뮬레이션의 방어 상태가 DefenseState. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kStartPointID = "start";
 

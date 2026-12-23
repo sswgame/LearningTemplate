@@ -57,6 +57,8 @@ namespace sw
     Archive::Archive()
         : _bytes{}
         , _pBorrowed{ nullptr }
+        , _pObjectIDRemap{ nullptr }
+        , _pObjectIDRecord{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
         , _bReadMode{ SW_FALSE }
@@ -76,6 +78,8 @@ namespace sw
     Archive::Archive( const AbsolutePath& fileName, bool bReadMode )
         : _bytes{}
         , _pBorrowed{ nullptr }
+        , _pObjectIDRemap{ nullptr }
+        , _pObjectIDRecord{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
         , _bReadMode{ bReadMode ? static_cast<uint8>( SW_TRUE ) : static_cast<uint8>( SW_FALSE ) }
@@ -98,6 +102,8 @@ namespace sw
     Archive::Archive( const uint8* pData, uint64 size )
         : _bytes{}
         , _pBorrowed{ pData }
+        , _pObjectIDRemap{ nullptr }
+        , _pObjectIDRecord{ nullptr }
         , _dataSize{ size }
         , _offset{ 0 }
         , _bReadMode{ SW_TRUE }
@@ -120,6 +126,8 @@ namespace sw
         const bool bWasSecret = _bSecret != 0;
         _bytes                = std::move( other._bytes );
         _pBorrowed            = other._pBorrowed;
+        _pObjectIDRemap       = other._pObjectIDRemap;
+        _pObjectIDRecord      = other._pObjectIDRecord;
         _dataSize             = other._dataSize;
         _offset               = other._offset;
         _bReadMode            = other._bReadMode;
@@ -147,8 +155,9 @@ namespace sw
     Archive Archive::makeReadView() const
     {
         Archive view( getData(), _dataSize );
-        view._offset = _offset;
-        view._bError = _bError;
+        view._offset         = _offset;
+        view._bError         = _bError;
+        view._pObjectIDRemap = _pObjectIDRemap;
         return view;
     }
 

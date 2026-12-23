@@ -44,6 +44,8 @@ namespace sw
         static SmokeHole makeBlast( const float3& center, float32 radius );
         static SmokeHole makeSweep( const float3& start, const float3& end );
         static SmokeHole makeWake( const float3& start, const float3& end, float32 radius );
+        /** @brief 선언 순서의 칸을 차례로 견준 순서입니다. 여러 스레드가 낸 구멍의 차례를 낸 때가 아니라 값으로 정할 때 씁니다. */
+        static bool isOrderedBefore( const SmokeHole& lhs, const SmokeHole& rhs );
 
         /** @brief 지금 걷는 세기(1 = 다 걷힘, 0 = 다시 참)입니다. */
         float32 computeStrength() const;

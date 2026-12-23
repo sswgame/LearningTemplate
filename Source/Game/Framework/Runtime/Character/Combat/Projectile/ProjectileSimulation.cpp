@@ -547,7 +547,7 @@ namespace sw
                                               ( projectile._bStuck == SW_TRUE ? Internal::kFlagStuck : 0u ) );
             io.value( projectile._defID );
             io.value( projectile._stuckLocal );
-            io.value( projectile._stuckObject );
+            io.objectID( projectile._stuckObject );
             io.value( projectile._fluidDrag );
             io.value( projectile._density );
             io.value( projectile._stuckAge );
