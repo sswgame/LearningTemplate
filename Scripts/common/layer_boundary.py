@@ -6,7 +6,7 @@ Scripts/common/layer_boundary.py
 
 - 층: 층 N 의 파일은 같은 모듈의 N 보다 위 층 헤더를 보지 못한다. 에디터 `[prelude]` 잎 헤더는 어느 층에서나 본다. 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 모듈의 층을 따른다.
 - `[folderGuard]`: 폴더의 .cpp 가 적힌 헤더를 보지 못한다(같은 층 안에서 물리가 OS 시계를 읽는 것을 막는다).
-- 에디터 Model(모델 층 · `Model` 폴더의 .cpp): View 헤더(`Model` 밖, `[modelViewExempt]` · `[modelLayer]` 아닌 층)를 보지 못한다. 확장 모듈의 Model 은 자기 모듈의 `Model` 밖 헤더도.
+- 에디터 Model(모델 층 · `Model` 폴더의 .cpp): View 헤더(`Model` 밖, `[modelViewExempt]` · `[modelLayer]` 아닌 층)를 보지 못한다. 확장 모듈의 Model 은 자기 모듈의 `Model` 밖 헤더도. 바깥 ImGui 계열 헤더(`IMGUI_HEADER_NODE`)도 보지 못한다.
 - 에디터 View(뷰 층의 `Model` 밖 .cpp): `[panelViewGuard]` 에 맞는 모델 · 씬 헤더를 보지 못한다. `[panelViewExempt]` · `[extensionViewExempt]` 와 테스트는 빠진다.
 
 파일 목록은 호출자가 준다(린트는 git 목록, 커밋 훅에서는 스테이지 기준).
@@ -30,6 +30,10 @@ FOLDER_GUARD_MODULES = ("Engine", "GameFramework")
 EDITOR_MODEL_VIEW = "EditorLayers.modelView"
 EDITOR_PANEL_VIEW = "EditorLayers.panelView"
 MODEL_FOLDER = "Model"
+# ImGui 계열(imgui · implot · ImGuizmo · 노드 편집기)은 저장소 밖 헤더라 include 그래프에 잎 노드 하나로 세운다. vcpkg 는 모든 패키지 헤더를 한 include 자리에 두므로
+# 링크만으로는 Model 이 imgui.h 를 보는 것을 막지 못한다.
+IMGUI_HEADER_NODE = "<ImGui>"
+IMGUI_INCLUDE = re.compile(r"(?:^|/)(?:imgui|implot|imguizmo|imnodes|imconfig|imstb)[^/]*$", re.IGNORECASE)
 
 
 def is_view_header(header: str, set_view_layer: set[str], list_extension: Sequence[str]) -> bool:
@@ -128,7 +132,8 @@ def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list
     list_pattern = editor["panelViewGuard"]["patterns"]
     list_default = editor["panelViewGuard"].get("defaultGuard", [])
     list_allowed_folder = list(editor.get("panelViewAllowedFolders", {}))
-    map_guard: dict[str, set[str]] = {EDITOR_MODEL_VIEW: set(), EDITOR_PANEL_VIEW: set(), **{f"{extension}.modelView": set() for extension in list_extension}}
+    map_guard: dict[str, set[str]] = {EDITOR_MODEL_VIEW: {IMGUI_HEADER_NODE}, EDITOR_PANEL_VIEW: set(),
+                                      **{f"{extension}.modelView": {IMGUI_HEADER_NODE} for extension in list_extension}}
     map_layer_header: dict[tuple[str, int], set[str]] = {}
     for path in list_path:
         if not path.endswith(CPP_HEADER_SUFFIXES):

@@ -521,8 +521,8 @@ endfunction()
 #
 #   `Model` 밖 .cpp 는 모두 MVVM 패널 View 다. 따로 부분(`<TARGET>PanelView`)으로 짓는다. 빠질 폴더 · 파일은 `EditorLayers.toml [extensionViewExempt]` 에 적는다
 #   (손 목록이면 새 패널 파일이 목록에 오르기 전까지 View 로 세지 않는다).
-#   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓고 ImGui 를 막는다(SW_EDITOR_MODEL_IMGUI_BLOCK).
-#   View · Model 의 include 경계는 린트 `layers` 가 본다.
+#   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓는다(imgui 를 링크하지 않는다).
+#   View · Model 의 include 경계(ImGui 포함)는 린트 `layers` 가 본다.
 # ------------------------------------------------------------------------------
 function(sw_add_editor_extension)
 	sw_get_module_name_of_folder(extension_name)
@@ -611,17 +611,12 @@ function(sw_add_editor_extension)
 		sw_apply_editor_input_guard(${extension_name}PanelView)
 	endif()
 	if(list_model_source)
-		get_property(model_imgui_block GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK)
-		if(NOT model_imgui_block)
-			sw_log(Build FATAL_ERROR "sw_add_editor_extension(${extension_name}): SW_EDITOR_MODEL_IMGUI_BLOCK is not set - Source/Editor must be configured first")
-		endif()
+		# 에디터 Model 과 같이 imgui 를 링크하지 않는다. ImGui 헤더에 닿는 것은 린트 `layers` 가 막는다(입력 금지 헤더는 그래서 필요 없다).
 		sw_add_module_part(${extension_name}Model
 			OWNER ${extension_name}
 			SOURCES ${list_model_source}
 			LINK EditorModule Engine EngineDev ${list_linked_module}
 		)
-		# 에디터 Model 과 같이 imgui 를 링크하지 않고, vcpkg 의 한 include 자리로 보이는 imgui.h 는 사용자 설정 자리의 #error 가 멈춘다(입력 금지 헤더는 그래서 필요 없다).
-		target_compile_definitions(${extension_name}Model PRIVATE "IMGUI_USER_CONFIG=\"${model_imgui_block}\"")
 	endif()
 	add_dependencies(EditorAll ${extension_name})
 endfunction()

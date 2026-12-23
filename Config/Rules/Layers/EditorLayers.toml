@@ -139,7 +139,7 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 
 # MVVM Model · ViewModel(`Model` 폴더의 파일)은 View 헤더를 include 하지 못한다. View 헤더는 모든 에디터 층에서 `Model` 폴더 밖에 있는 헤더이고,
 # 아래 표의 층만 빠진다(새 층은 표에 오르기 전까지 가드를 받는다). 확장 모듈(`sw_add_editor_extension`)은 자기 모듈의 `Model` 폴더 밖 헤더가 View 헤더다.
-# 린트 `layers` 가 Model 파일이 이 헤더에 닿는지 본다(ImGui 는 CMake 의 IMGUI_USER_CONFIG `#error` 가 따로 막는다).
+# 린트 `layers` 가 Model 파일이 이 헤더와 ImGui 계열 헤더에 닿는지 본다.
 # 같은 층 패널 헤더는 층 가드에 걸리지 않는다. 패널에 바라는 일은 요청 큐 · ViewModel 명령으로 보낸다.
 # 유니티 UI Toolkit 바인딩처럼 ViewModel 은 View 를 모른다(언리얼 Slate 에는 이 경계가 없다).
 #
@@ -162,7 +162,7 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 
 # 위 층의 `Model` 밖 헤더지만 Model 이 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(이 헤더가 include 하는 가드 헤더도 표에 있어야 한다 — 생성기가 본다).
 # 틀 층(Common/GUI · Viewport)의 줄은 대부분 나눈 클래스다: 헤더는 View 폴더에 두고 씬 · 파일을 만지는 .cpp 반쪽만 Model 폴더에 있다. 헤더는 옮기지 않는다(헤더 나누기 금지).
-# ImGui 형식은 이 헤더들이 품지 않고, 품게 되면 IMGUI_USER_CONFIG 가드가 Model 에서 멈춘다.
+# ImGui 형식은 이 헤더들이 품지 않고, 품게 되면 린트 `layers` 가 Model 에서 멈춘다.
 [modelViewAllowed]
 "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h" = "썸네일 그리기 함수 선언(ImDrawList 는 앞 선언). 종류의 동작(Model)이 drawThumbnail 에서 부르고, ImGui 는 이 헤더의 .cpp 만 쓴다"
 "Editor/Common/GUI/Panel/EditorPanel.h" = "패널 기반 클래스. 나눈 패널(도킹 레이아웃 저장 · 문서 수명 · 미리보기 씬)의 Model 반쪽이 기반 멤버를 쓴다"

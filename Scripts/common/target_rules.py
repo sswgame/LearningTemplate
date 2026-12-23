@@ -24,7 +24,7 @@ from pathlib import Path
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.cpp_text import strip_code
 from common.include_closure import ANY_INCLUDE_PATTERN
-from common.layer_boundary import LayerBoundaryRules
+from common.layer_boundary import IMGUI_HEADER_NODE, IMGUI_INCLUDE, LayerBoundaryRules
 from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES
 from common.project_paths import SOURCE_ROOT, is_test_path, list_files_under, to_source_form
@@ -241,7 +241,7 @@ def extract_includes(text: str) -> list[str]:
 
 
 def resolve_include(path: str, include: str, set_denied: set[str], set_file: set[str]) -> str | None:
-    """저장소 기준 @p path 의 `#include "include"` 가 가리키는 저장소 파일. 생성 헤더처럼 저장소에 없으면 None."""
+    """저장소 기준 @p path 의 `#include "include"` 가 가리키는 저장소 파일. 저장소에 없는 ImGui 계열 헤더는 잎 노드, 그 밖(생성 헤더 · 바깥 헤더)은 None."""
     if include.endswith(GENERATED_INLINE_SUFFIX):   # 글을 읽지 않고 include 글만 준 호출자(테스트)는 타입이 있는 쪽으로 본다
         include = GENERATED_INLINE_TYPE_INCLUDE
     if include == PCH_ENTRY:
@@ -249,7 +249,7 @@ def resolve_include(path: str, include: str, set_denied: set[str], set_file: set
     for candidate in (SOURCE_ROOT + include, "Test/" + include, path.rsplit("/", 1)[0] + "/" + include):
         if candidate in set_file:
             return candidate
-    return None
+    return IMGUI_HEADER_NODE if IMGUI_INCLUDE.search(include) else None
 
 
 def compute_reach_masks(map_edge: Mapping[str, Sequence[str]], map_bit: Mapping[str, int]) -> dict[str, int]:

@@ -193,8 +193,20 @@ class LayerBoundaryTest(unittest.TestCase):
         # 연 헤더 자신이 층 경계에 걸리지 않게 같은 층(또는 아래)의 View 헤더를 끌어오게 한다
         layer = self.layers.find_module_layer(f"Source/{allowed}")[2]
         same_layer = next(path.removeprefix("Source/") for path in sorted(self.layers.map_guard["EditorLayers.modelView"])
-                          if self.layers.find_module_layer(path)[2] <= layer)
+                          if path.startswith("Source/") and self.layers.find_module_layer(path)[2] <= layer)
         self.require_denied("EditorLayers.modelView", "Source/Editor/Panels/Fake/Model/Fake.cpp", same_layer, allowed, **{f"Source/{allowed}": [same_layer]})
+
+    def test_model_does_not_see_imgui_even_through_a_header(self) -> None:
+        model = "Source/Editor/Panels/Fake/Model/Fake.cpp"
+        for include in ("imgui.h", "imgui_internal.h", "implot.h", "ImGuizmo.h", "imgui-node-editor/imgui_node_editor.h"):
+            with self.subTest(include=include):
+                self.require_denied("EditorLayers.modelView", model, "<ImGui>", include)
+        bridge = "Editor/Panels/Fake/Model/Bridge.h"
+        self.require_denied("EditorLayers.modelView", model, "<ImGui>", bridge, **{f"Source/{bridge}": ["imgui.h"]})
+        self.require_denied("EditorLayers.modelView", "Source/Editor/Common/Commands/Fake.cpp", "<ImGui>", "imgui.h")
+        extension = "Game/Framework/Plugin/Editor/GameplayTools"
+        self.require_denied(f"{extension}.modelView", f"Source/{extension}/Fake/Model/Fake.cpp", "<ImGui>", "imgui.h")
+        self.require_passed("Source/Editor/Panels/Fake/Fake.cpp", "imgui.h")
 
     def test_view_does_not_see_the_model_unless_exempt(self) -> None:
         header = GAME_OBJECT

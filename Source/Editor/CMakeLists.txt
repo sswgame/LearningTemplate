@@ -137,12 +137,11 @@ set(list_editor_source ${list_editor_root_source})
 # ------------------------------------------------------------------------------
 # 2) 층마다 부분(`EditorLayer<N>Model` · `EditorLayer<N>View`): 오브젝트는 EditorModule DLL 안에 그대로 들어간다(`sw_add_module_part`).
 #    ImGui 를 모르는 `*Model`: vcpkg 는 모든 패키지 헤더를 한 include 자리에 두므로(DirectXTex · meshoptimizer 를 링크하면 imgui.h 도 보인다)
-#       include 자리만으로는 막지 못한다. 그래서 ImGui 가 사용자 설정을 읽는 자리(`IMGUI_USER_CONFIG`, imgui.h 첫머리)에 #error 헤더를 준다.
-#       imgui.h 를 거치는 헤더(implot · ImGuizmo · 노드 편집기 · 백엔드 포함)를 include 하면 컴파일이 멈춘다.
+#       include 자리만으로는 막지 못한다. Model 파일이 ImGui 계열 헤더에 닿는 것은 린트 `layers` 가 include 그래프로 판정한다.
 # ------------------------------------------------------------------------------
 
 # ------------------------------------------------------------------------------
-# 1-1) EditorCore: ImGui 를 모르는 층(`SW_EDITOR_MODEL_LAYERS`)의 오브젝트 — 모델 층이 ImGui 를 include 하면 컴파일이 멈춘다(위 `IMGUI_USER_CONFIG` 의 `#error`). 소비자는 EditorModule 이다.
+# 1-1) EditorCore: ImGui 를 모르는 층(`SW_EDITOR_MODEL_LAYERS`)의 오브젝트 — 소비자는 EditorModule 이다.
 #      소스 목록은 위 층 표 한 곳(`editor_part_model_source_<N>`)에서 나오고, 테스트는 손으로 나열하지 않는다(폴더에 파일을 더하면 둘 다 받는다).
 #      - 층마다 부분(`EditorLayer<N>Model`)을 따로 짓는다.
 #      - 리플렉션(`EditorCoreReflect`)은 `SW_EDITOR_MODEL_LAYERS` 폴더와 뷰 층 `Model` 폴더의 REFLECT · ENUM 헤더 전부(위 `list_editor_reflect_core` - 입력을 폴더 정규식으로 못 정해 같은 조건으로 구성 때 모은다)의 `.gen.cpp` 를 한 번만 짓는다. 소비자는 이 헤더를 자기 리플렉션 입력에 넣지 않는다. EditorModule 은 이 폴더들을 자기 리플렉션 입력에서
@@ -150,12 +149,6 @@ set(list_editor_source ${list_editor_root_source})
 #      - 오브젝트는 EditorModule(Dev 의 SHARED) 이미지에 들어간다(`SW_EDITOR_API` 를 내보내기 값으로 지어 내보낸다). 에디터 쪽 단위 테스트(`Test/Unit/Editor/`)는
 #        `App --test-editor`(ctest `UnitTests.Editor`)가 창 · GPU 없이 돌린다. 배포 · 전용 서버에는 에디터가 없어 만들지 않는다.
 # ------------------------------------------------------------------------------
-set(editor_model_imgui_block "${CMAKE_BINARY_DIR}/generated/sw/EditorModelForbidsImGui.h")
-file(GENERATE OUTPUT "${editor_model_imgui_block}" CONTENT
-	"// EditorModel: generated - the editor model layer (Config/Rules/Layers/EditorLayers.toml [modelLayer]) and Model folders must not include ImGui\n#error \"EditorModel (ImGui-free editor layer) includes an ImGui header. Move the ImGui code to a view file outside [modelLayer] and Model folders.\"\n")
-# 확장 모듈의 `Model` 폴더 부분(`sw_add_editor_extension` → `<확장>Model`)도 같은 헤더로 ImGui 를 막는다.
-set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK "${editor_model_imgui_block}")
-
 # EditorCore 에 속한 폴더의 정규식(후보 헤더의 절대 경로에 맞춘다). `SW_EDITOR_MODEL_LAYERS` 의 폴더만 만든다(층 표의 나머지는 코어 밖이다).
 set(list_editor_core_regex "")
 foreach(layer IN LISTS SW_EDITOR_MODEL_LAYERS)
@@ -245,8 +238,6 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		set(part EditorLayer${layer_number}Model)
 		add_library(${part} OBJECT ${editor_part_model_source_${layer_number}})
 		sw_configure_editor_core_target_internal(${part})
-		# 모델은 imgui 링크가 없다. vcpkg 는 모든 헤더를 한 include 자리에 두므로, ImGui 가 사용자 설정을 읽는 자리에 #error 를 건다.
-		target_compile_definitions(${part} PRIVATE "IMGUI_USER_CONFIG=\"${editor_model_imgui_block}\"")
 		sw_inherit_editor_core_reflection_internal(${part} PRIVATE)
 		list(APPEND list_editor_core_target ${part})
 	endforeach()
