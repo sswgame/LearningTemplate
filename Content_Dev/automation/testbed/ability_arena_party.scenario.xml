@@ -4,7 +4,7 @@
 
 	App -gv_scenario=automation/testbed/ability_arena_party.scenario.xml -gv_windowVisible=false
 -->
-<Scenario version="1">
+<Scenario>
 	<Launch variable="gv_firstMinigame" value="abilityarena"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 

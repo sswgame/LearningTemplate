@@ -98,6 +98,7 @@
 			<Field name="_shape"/>
 			<Field name="_force"/>
 			<Field name="_rotation"/>
+			<Field name="_boids"/>
 		</Field>
 		<Field name="_listUserParameter" key="_name"/>
 	</Document>

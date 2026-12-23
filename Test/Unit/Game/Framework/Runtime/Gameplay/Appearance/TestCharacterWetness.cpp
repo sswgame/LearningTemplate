@@ -63,8 +63,10 @@ SW_TEST_CASE( CharacterWetnessTest, SnowMeltsIntoWetAndShakesOffWhenRunning )
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_NOT_NULL( pExposure );
     SW_REQUIRE_NOT_NULL( pAppearance );
-    startSurface( manager, *pAppearance );
+    // 필수 칸은 플레이를 시작하기 전에 채운다(비면 시작이 오류를 낸다)
     test::ReflectedFieldRead::write( *pExposure, kWetChannelField, hashed_string( "Wet" ) );
+    test::ReflectedFieldRead::write( *pExposure, "_precipitationValue", hashed_string( "wetness" ) );
+    startSurface( manager, *pAppearance );
     CharacterSurfaceState& surface = pAppearance->getSurfaceState();
     SW_REQUIRE_TRUE( surface.addAllRegionsValue( hashed_string( "Snow" ), 0.5f ) );
 
@@ -91,6 +93,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushRisesGraduallyWithTriggerAndCold )
     CharacterAppearanceComponent*   pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
     SW_REQUIRE_NOT_NULL( pDynamics );
     SW_REQUIRE_NOT_NULL( pAppearance );
+    test::ReflectedFieldRead::write( *pDynamics, "_wipeEvent", hashed_string( "WipeFace" ) );
     startSurface( manager, *pAppearance );
     CharacterSurfaceState& surface = pAppearance->getSurfaceState();
 
@@ -119,6 +122,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
     CharacterAppearanceComponent*   pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
     SW_REQUIRE_NOT_NULL( pDynamics );
     SW_REQUIRE_NOT_NULL( pAppearance );
+    test::ReflectedFieldRead::write( *pDynamics, "_wipeEvent", hashed_string( "WipeFace" ) );
     startSurface( manager, *pAppearance );
     CharacterSurfaceState& surface = pAppearance->getSurfaceState();
 

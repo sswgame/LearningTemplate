@@ -64,6 +64,7 @@ SW_TEST_CASE( PartyComponentTest, RecruitHonorsSlotsAndConditions )
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "b" ) ) == PartyResult::Reserved );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "pet" ) ) == PartyResult::Joined );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "guild" ) ) == PartyResult::ConditionFailed );
+    SW_EXPECT_LOG( "Party.UnknownMember" );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "nobody" ) ) == PartyResult::Unknown );
     SW_EXPECT_TRUE( pParty->getActiveCount() == 2 && pParty->getMemberCount() == 3 );
     SW_EXPECT_FALSE( pParty->setMemberActive( hashed_string( "b" ), true ) );
