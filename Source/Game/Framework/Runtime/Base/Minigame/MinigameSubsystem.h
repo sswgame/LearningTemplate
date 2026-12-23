@@ -232,6 +232,7 @@ namespace sw
         };
 
         /** @brief 미니게임을 켜는 피어의 몫입니다. */
+        ENUM()
         enum class ActivationRole : uint8
         {
             Player,  ///< 이 피어의 플레이어가 들었다 — 기능 · 카탈로그 · 입력 문맥 · UI

@@ -17,6 +17,8 @@
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Data/Content/AssetID.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -101,6 +103,7 @@ namespace sw
 
     private:
         /** @brief 소리 하나를 내는 방식입니다. */
+        ENUM()
         enum class Kind : uint8
         {
             Clip,

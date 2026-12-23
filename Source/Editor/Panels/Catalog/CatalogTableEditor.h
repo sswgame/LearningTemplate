@@ -21,6 +21,8 @@
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 #include "Editor/Panels/Catalog/Model/CatalogTableEditModel.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class EditorWidth; // Common/Widgets/EditorWidgets.h
@@ -74,6 +76,7 @@ namespace sw::editor
         /** @param width 칸 폭입니다. 표 칸은 남은 폭 전부, 곡선 키 줄은 한 줄에 칸 셋이 서도록 글자 칸 수입니다. */
         void drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width );
         /** @brief 칸 하나에서 사용자가 고른 편집입니다. */
+        ENUM()
         enum class CellEdit : uint8
         {
             None,

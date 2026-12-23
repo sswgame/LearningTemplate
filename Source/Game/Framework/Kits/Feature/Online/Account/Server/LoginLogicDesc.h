@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 
 #include "Foundation/Network/Security/NetSecurityConstant.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -38,6 +39,7 @@ namespace sw
     /** @brief 로그인 서비스에서 일어난 일을 알리는 이벤트입니다. 바인딩이 연결을 닫거나 다시 묶고, 채팅과 거래가 접속 여부를 바꿉니다. */
     struct LoginEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             LoggedIn = 0, ///< 새 세션이다

@@ -175,6 +175,7 @@ namespace sw
     /** @brief 감독이 낸 이벤트입니다. */
     struct SpawnEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Spawned = 0, ///< 게임이 `_entryID` 를 실제로 만든다. 죽으면 `_spawnID` 로 `notifyDespawned` 를 부른다

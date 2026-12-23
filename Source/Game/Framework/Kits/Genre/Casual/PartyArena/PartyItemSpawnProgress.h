@@ -35,6 +35,7 @@ namespace sw
     /** @brief 아이템에 일어난 일을 알리는 이벤트입니다. */
     struct PartyItemEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Spawned = 0,

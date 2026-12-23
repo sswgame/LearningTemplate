@@ -18,11 +18,14 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 라운드 시리즈에서 일어난 일을 알리는 이벤트입니다. */
     struct PartySeriesEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             RoundStarted = 0, ///< `_value` 는 라운드 번호(0부터)이다

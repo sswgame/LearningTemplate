@@ -130,6 +130,7 @@ namespace sw
      */
     struct SW_GAME_API OnlineClientSecurity
     {
+        ENUM()
         enum class Kind : uint8
         {
             Tls,

@@ -238,6 +238,7 @@ namespace sw
     /** @brief 게임에 알리는 이벤트입니다. */
     struct RTSEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             UnitCreated = 0, ///< 생산, 소환, 건설 시작

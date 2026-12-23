@@ -26,6 +26,7 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionFwd.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -135,6 +136,7 @@ namespace sw
 
     private:
         /** @brief 창구가 누구의 범위 부모인지입니다(무엇을 보는지가 갈린다). */
+        ENUM()
         enum class ModuleLocatorKind : uint8
         {
             GameModules, ///< 매단 자식이 공개한 칸만

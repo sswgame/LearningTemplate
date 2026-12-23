@@ -224,6 +224,7 @@ namespace sw
         int32 getMaxPartySize() const { return _maxPartySize; }
 
     private:
+        ENUM()
         enum class StepKind : uint8
         {
             IndexReserve = 0, ///< 계정 인덱스를 IfAbsent 로 쓴다. 파티 만들기와 초대 수락에서 쓴다

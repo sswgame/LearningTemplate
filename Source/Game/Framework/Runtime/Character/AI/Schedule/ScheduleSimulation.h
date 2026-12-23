@@ -126,6 +126,7 @@ namespace sw
     /** @brief 일정 이벤트입니다(`pollEvents`). */
     struct ScheduleEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Departed = 0,      ///< 구간의 위치로 나섰다

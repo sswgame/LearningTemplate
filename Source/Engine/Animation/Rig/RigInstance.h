@@ -174,6 +174,7 @@ namespace sw
 
     private:
         /** @brief 대상이 무엇에 붙는지입니다. 본 번호는 `Bone` 일 때만 뜻이 있다(예전에는 한 int 칸에 -1 · -2 를 섞었다). */
+        ENUM()
         enum class TargetAnchorKind : uint8
         {
             External = 0, ///< 호스트가 값을 넣는 대상(다른 유닛, 오브젝트, 다른 유닛의 해석된 소켓)

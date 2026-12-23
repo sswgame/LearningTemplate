@@ -26,6 +26,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <type_traits>
@@ -46,6 +47,7 @@ namespace sw
     {
     public:
         /** @brief 기능이 읽는 카탈로그(`registerCatalog`)를 선언된 것으로 보는 규칙입니다. */
+        ENUM()
         enum class CatalogRule : uint8
         {
             Declared, ///< 만들 때 넘긴 목록에 있는 종류만(미니게임 정의의 `catalogs`) — 켜기 끝에 적은 것을 모두 읽었는지도 본다(`findUnloadedCatalog`)

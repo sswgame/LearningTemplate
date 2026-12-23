@@ -10,6 +10,8 @@
 
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -43,6 +45,7 @@ namespace sw
         static bool isGamepadButtonMap( const uint16* pButtonCode, uint32 buttonCount );
 
         /** @brief non-blocking `read()` 한 번의 결과를 어떻게 다룰지입니다. */
+        ENUM()
         enum class JoystickReadResult : uint8
         {
             Event,        ///< js_event 하나를 통째로 읽었다

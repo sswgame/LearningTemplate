@@ -35,6 +35,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestRunner.h"
 
 #include <imgui.h>
@@ -133,6 +134,7 @@ namespace sw::editor
 
     private:
         /** @brief 외부 실행이 무엇을 하는 중인지입니다. */
+        ENUM()
         enum class ExternalRunKind : uint8
         {
             None = 0,
@@ -431,3 +433,5 @@ namespace sw::editor
         }
     }
 } // namespace sw::editor
+
+#include "TestRunnerPanel.cpp.gen.inl"

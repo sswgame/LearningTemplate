@@ -24,6 +24,7 @@
 #include "Core/Memory/MemoryTag.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -141,6 +142,7 @@ namespace sw
 
     private:
         /** @brief 단계 워드의 값입니다. */
+        ENUM()
         enum Phase : uint32
         {
             kPhaseQueued = 0,         ///< 로드를 아무도 집지 않았다

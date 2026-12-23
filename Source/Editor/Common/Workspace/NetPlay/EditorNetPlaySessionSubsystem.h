@@ -52,6 +52,7 @@
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <chrono>
 #include <thread>
@@ -264,6 +265,7 @@ namespace sw::editor
         struct ChildProcess;
 
         /** @brief 멈춤의 단계입니다. */
+        ENUM()
         enum class StopPhase : uint8
         {
             Idle,           ///< 멈추는 중이 아니다

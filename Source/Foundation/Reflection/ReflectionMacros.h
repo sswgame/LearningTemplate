@@ -73,6 +73,24 @@ namespace sw::generated
      */
     template <typename T>
     struct Registrar;
+
+    /** @brief 생성 코드의 `revealHiddenEnum` 이 돌려주는 값입니다. 형식 이름만 나릅니다. */
+    template <typename T>
+    struct HiddenEnumType
+    {
+        using Type = T;
+    };
+
+    /**
+     * @brief private · protected 중첩 열거형을 friend 없이 생성 코드에 건넵니다. 명시적 인스턴스화 선언의 이름에는 접근 검사가 없어(C++ [temp.spec])
+     *        `template struct HiddenEnumReveal<열쇠, 바깥::Kind>;` 가 열쇠에 선언된 friend `revealHiddenEnum( 열쇠 )` 를 정의합니다
+     *        (ADL 이 찾도록 선언은 열쇠 안에 둔다).
+     */
+    template <typename TKey, typename T>
+    struct HiddenEnumReveal
+    {
+        friend constexpr auto revealHiddenEnum( TKey ) { return HiddenEnumType<T>{}; }
+    };
 } // namespace sw::generated
 
 #if defined( __REFLECT_PARSER__ )

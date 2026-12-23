@@ -22,6 +22,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -33,6 +35,7 @@ namespace sw
             static constexpr float32 kTiredHour    = 22.0f;
 
             /** @brief 칸에 할 일 하나의 종류와 블랙보드 키입니다. 표의 순서가 칸 하나를 가르는 순서다(거둘 것 → 물 → 심기 → 갈기). */
+            ENUM()
             enum class TileJob : uint8
             {
                 Harvest = 0,
@@ -242,3 +245,5 @@ namespace sw
     SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponent::taskWalkUpTo );
     SW_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyNeed::Vector ) );
 } // namespace sw
+
+#include "FarmAutoFarmerAIComponent.cpp.gen.inl"

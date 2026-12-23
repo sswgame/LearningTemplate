@@ -12,6 +12,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class SceneComponent;
@@ -43,6 +45,7 @@ namespace sw
         static constexpr uint32 kNoPrimitive = constant::invalid_index::kUint32;
 
         /** @brief `_arrFlag` 비트입니다. 게임 스레드가 구조를 바꿀 때(붙이기, 떼기, 등록)만 씁니다. */
+        ENUM( Flags )
         enum SlotFlag : uint8
         {
             kHasParent   = 1u << 0, ///< 부모에 붙어 있다
@@ -53,6 +56,7 @@ namespace sw
          * @brief 로컬 값 하나를 가리키는 비트입니다. 세터, 틱 대기 표시(`_arrPendingMask`), 쓰기 건(`SceneTransformWrite`)이 같은 비트를 씁니다.
          * @details 세 값을 다루는 곳(세터 세 개, 틱 대기, 쓰기 큐 합치기, 배치 적용, 대기 적용)은 세 분기로 분기하지 않고 이 비트로 고른다.
          */
+        ENUM( Flags )
         enum LocalValueBit : uint8
         {
             kLocalPosition = 1u << 0,

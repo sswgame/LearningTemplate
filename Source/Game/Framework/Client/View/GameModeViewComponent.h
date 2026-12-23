@@ -85,6 +85,7 @@ namespace sw
         uint32             getLocalUser() const { return _localUser; }
 
     private:
+        ENUM()
         enum class Query : uint8
         {
             Triggered,

@@ -54,6 +54,7 @@ namespace sw
     /** @brief 자기장에서 생긴 일입니다. */
     struct BattleRoyaleZoneEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             NextZoneRevealed = 0, ///< _phase 단계의 다음 원이 정해졌다(앞 단계가 다 줄었다)

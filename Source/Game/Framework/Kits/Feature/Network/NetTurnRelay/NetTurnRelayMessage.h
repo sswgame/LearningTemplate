@@ -335,6 +335,7 @@ namespace sw
     /** @brief 중계에서 일어난 일을 알리는 이벤트입니다. 서버와 클라이언트가 함께 씁니다. */
     struct TurnRelayEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Joined = 0,     ///< _seat 에 내 자리가 들어간다(클라이언트)

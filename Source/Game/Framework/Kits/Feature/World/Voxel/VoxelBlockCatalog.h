@@ -183,6 +183,7 @@ namespace sw
      */
     struct SW_KIT_API VoxelAtlasGridGate
     {
+        ENUM()
         enum class State : uint8
         {
             Pending, ///< 머티리얼이 아직 준비되지 않았다

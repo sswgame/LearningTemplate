@@ -17,6 +17,9 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -169,6 +172,7 @@ namespace sw::editor
     {
     public:
         /** @brief 대상 칸의 꼴입니다. 저장 문서의 칸 이름 · 종류가 갈리므로 등록 id 마다 고정이다. */
+        ENUM()
         enum class TargetCount : uint8
         {
             Single,   ///< 참조 하나 "Target"
@@ -260,6 +264,7 @@ namespace sw::editor
 
     private:
         /** @brief 표면 투영 방식입니다. */
+        ENUM()
         enum class ConformMode : int32
         {
             Closest = 0, ///< 가장 가까운 표면 점
@@ -424,3 +429,5 @@ namespace sw::editor
     SW_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface", SW_MODIFIER_CONFORM );
     SW_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORMMULTI );
 } // namespace sw::editor
+
+#include "ConformModifier.cpp.gen.inl"

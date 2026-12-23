@@ -217,6 +217,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        ENUM()
         enum class EditKind : uint8
         {
             Place,

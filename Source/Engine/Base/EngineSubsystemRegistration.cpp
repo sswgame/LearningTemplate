@@ -8,6 +8,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::engine
 {
     namespace
@@ -116,6 +118,7 @@ namespace sw::engine
         }
 
     private:
+        ENUM()
         enum class RunState : uint8
         {
             Pending,
@@ -326,3 +329,5 @@ namespace sw::engine
         state.runAll();
     }
 } // namespace sw::engine
+
+#include "EngineSubsystemRegistration.cpp.gen.inl"

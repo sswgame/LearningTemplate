@@ -364,6 +364,7 @@ namespace sw
          *          Release 에서 큐브 8000개가 모두 이동하는 300프레임을 2회 측정한 결과, 빌드 p50 이 786/851 → 720/720µs, 배치 키 비교가
          *          65~81 → 0 이 되었고 수집은 늘지 않았다(245/262 → 229/245). raw 채우기는 여기 넣지 않는다(`populateFromScene` 본문 주석).
          */
+        ENUM( Flags )
         enum CollectFlag : uint8
         {
             kCollectIncluded        = 1u << 0, ///< 후보에 실린다.
@@ -373,6 +374,7 @@ namespace sw
             kCollectMaterialPending = 1u << 4, ///< 실리지 않았다 — 머티리얼이 아직 초기화되지 않았다(다음 빌드에 그 칸만 다시 본다).
         };
         /** @brief 프리미티브 하나를 후보로 채운 결과입니다. */
+        ENUM()
         enum class CandidateFillResult : uint8
         {
             Included,        ///< 후보에 실린다

@@ -17,6 +17,8 @@
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -136,6 +138,7 @@ namespace sw::editor
 
     private:
         /** @brief 답을 받을 곳입니다. */
+        ENUM()
         enum class ReplyRoute : uint8
         {
             Result,  ///< GM 이 낸 명령. 상태 줄 · 결과 칸에 적는다(`onReply`)

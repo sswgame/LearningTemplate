@@ -12,6 +12,8 @@
 
 #include "Engine/Data/Curve/FloatCurve.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     class CatalogDocument;
@@ -19,6 +21,7 @@ namespace sw::editor
     /** @struct CatalogTableEditModel @brief 파일 머리말을 참고하세요. */
     struct CatalogTableEditModel
     {
+        ENUM()
         enum class Kind : uint8
         {
             None = 0,

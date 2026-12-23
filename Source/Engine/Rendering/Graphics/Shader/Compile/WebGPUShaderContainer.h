@@ -14,6 +14,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -24,6 +26,7 @@ namespace sw
     struct WebGPUShaderBinding
     {
         /** @brief 선언의 종류입니다. */
+        ENUM()
         enum class Kind : uint8
         {
             UniformBuffer,         ///< `var<uniform>`
@@ -36,6 +39,7 @@ namespace sw
             StorageTexture,        ///< `texture_storage_*<format, access>`
         };
         /** @brief 텍스처 표본의 스칼라 형식(`T`)입니다. */
+        ENUM()
         enum class SampleKind : uint8
         {
             Float,       ///< f32
@@ -43,6 +47,7 @@ namespace sw
             UnsignedInt, ///< u32
         };
         /** @brief 텍스처 뷰 차원입니다. */
+        ENUM()
         enum class Dimension : uint8
         {
             D1,
@@ -53,6 +58,7 @@ namespace sw
             D3,
         };
         /** @brief 저장 텍스처 접근입니다. */
+        ENUM()
         enum class Access : uint8
         {
             Read,

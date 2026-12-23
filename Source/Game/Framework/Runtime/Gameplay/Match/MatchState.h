@@ -118,6 +118,7 @@ namespace sw
     /** @brief 판에서 일어난 일입니다. */
     struct MatchEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             PhaseChanged = 0, ///< _value = MatchPhase

@@ -322,6 +322,7 @@ namespace sw
          * @enum Scope
          * @brief 패스 종류가 머티리얼에게 내주는 칸의 범위입니다(표: `docs/agents/Rendering.md`, 고르는 쪽 `RenderPassTraitFlag::kMaterialFixedState` 등).
          */
+        ENUM()
         enum class Scope : uint8
         {
             CullOnly,      ///< 컬 · 앞면 방향만(그림자 · 깊이 프리패스 — 모양이 색 패스와 같아야 한다)

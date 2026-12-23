@@ -297,6 +297,7 @@ namespace sw
         void stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player );
 
         /** @brief 명령 종류입니다. */
+        ENUM()
         enum class CommandKind : uint8
         {
             PlayClip,

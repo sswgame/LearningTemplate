@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -36,6 +38,7 @@ namespace sw
         [[nodiscard]] constexpr const utf8* getWhat() const { return _pWhat != nullptr ? _pWhat : ""; }
 
     private:
+        ENUM()
         enum class State : uint8
         {
             Ready,

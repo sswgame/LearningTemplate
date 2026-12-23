@@ -26,6 +26,8 @@
 #include "Engine/Rendering/Renderer/VFX/VFXParticleOrder.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <climits>
 #include <variant>
 
@@ -64,6 +66,7 @@ namespace sw
          * @details 패스 비트는 "이 패스에서 보인다" 다. 컬링 행이 자기 패스 비트 하나를 들고, 인스턴스에 그 비트가 없으면 그 행에서 빠진다(언리얼 프리미티브 플래그 CastShadow ·
          *          bRenderInMainPass · bHiddenInSceneCapture 자리. 유니티 ShadowCastingMode.ShadowsOnly 는 메인 패스를 끄고 그림자만 켠 값이다).
          */
+        ENUM( Flags )
         enum class Flag : uint32
         {
             Empty    = SW_INSTANCE_FLAG_EMPTY,     ///< GPU 메시 입자의 죽은 칸(GPU 만 쓴다)

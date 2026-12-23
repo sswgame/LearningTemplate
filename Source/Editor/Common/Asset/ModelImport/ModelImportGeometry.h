@@ -15,6 +15,8 @@
 #include "Engine/Data/Asset/BakeStageList.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <cgltf.h>
 
 namespace sw
@@ -56,6 +58,7 @@ namespace sw::editor
         static float32 computeDeterminant3( const float32 ( &arrMatrix )[16] );
 
         /** @brief `transformNormal` 이 옮기는 값의 종류입니다. */
+        ENUM()
         enum class NormalVector : uint8
         {
             Unit,  ///< 바탕 노멀 — 옮긴 뒤 정규화한다

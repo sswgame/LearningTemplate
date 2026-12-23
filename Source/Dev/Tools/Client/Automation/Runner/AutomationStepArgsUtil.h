@@ -14,6 +14,8 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct AutomationWatchValue;
@@ -30,6 +32,7 @@ namespace sw
          * @details 앞 넷(`Equals` ~ `AtMost`)이 수 비교이고 `NumberComparison` 이 그대로 쓴다(`writeNumberRule` 의 접두 표가 이 차례). 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
          *          비교를 더하면 표 한 줄과 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
          */
+        ENUM()
         enum class WatchRule : uint8
         {
             Equals,

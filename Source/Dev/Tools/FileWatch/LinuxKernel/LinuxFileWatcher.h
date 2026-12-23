@@ -14,6 +14,8 @@
 
 #include "Dev/Tools/FileWatch/FileWatcher.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     enum class MemoryTag : uint8;
@@ -46,6 +48,7 @@ namespace sw
         /** @brief inotify 이벤트 하나(감시 wd, 마스크, wd 기준 이름)를 변경으로 바꿔 큐에 넣습니다. 루트를 잃으면 알리고 false 를 반환합니다. */
         [[nodiscard]] bool handleWatchEvent( int32 watchDescriptor, uint32 mask, string_view name );
         /** @brief watch 를 건 결과입니다. */
+        ENUM()
         enum class WatchAddResult : uint8
         {
             Added,

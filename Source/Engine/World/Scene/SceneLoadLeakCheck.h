@@ -15,6 +15,8 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Task/TaskFuture.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class SceneSubsystem;
@@ -43,6 +45,7 @@ namespace sw
         const LeakCurveResult& getResult() const { return _result; }
 
     private:
+        ENUM()
         enum class Phase : uint8
         {
             Idle,

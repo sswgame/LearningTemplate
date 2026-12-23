@@ -535,8 +535,9 @@ namespace sw
     bool PropertyResolver::tryResolveAliasSpelling( const CXType type, const ParserSession& session, string& outSpelling )
     {
         const CXType resolved = resolvePropertyAlias( type, session );
-        const bool   bChanged = clang_equalTypes( type, resolved ) == 0;
-        outSpelling           = CursorReader::takeString( clang_getTypeSpelling( resolved ) );
+        outSpelling           = CursorReader::getTypeSpelling( resolved );
+        // 클래스 안 열거를 등록 이름으로 바꾼 것도 "바뀜" 이다 — 아니면 컨테이너 인자를 다시 짜지 않는다.
+        const bool bChanged = clang_equalTypes( type, resolved ) == 0 || outSpelling != CursorReader::takeString( clang_getTypeSpelling( resolved ) );
         // 컨테이너의 인자만 다시 짠다. 알려진 이름(`string` 은 `basic_string<utf8>`)의 인자를 벗기면 `string<char>` 같은 모르는 이름이 된다.
         ContainerKind kind = ContainerKind::None;
         string        wrapperStem;

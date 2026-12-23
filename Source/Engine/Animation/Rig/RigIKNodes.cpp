@@ -18,6 +18,9 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     namespace
@@ -602,6 +605,7 @@ namespace sw
         class RigCopyTransformNode final : public RigNode
         {
         public:
+            ENUM()
             enum class Mode : uint8
             {
                 CopyTransform = 0,
@@ -1535,6 +1539,7 @@ namespace sw
             }
 
             /** @brief 출력 핀 번호입니다(`readOutput` 이 받는 번호). */
+            ENUM()
             enum class OutputPin : uint32
             {
                 PelvisOffset,
@@ -1923,3 +1928,5 @@ namespace sw
         return registry.registerNodes( kArrType );
     }
 } // namespace sw
+
+#include "RigIKNodes.cpp.gen.inl"

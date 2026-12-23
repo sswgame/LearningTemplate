@@ -15,6 +15,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHICommandList;
@@ -35,6 +37,7 @@ namespace sw
 
     private:
         /** @brief 검사 하나의 진행입니다. */
+        ENUM()
         enum class Step : uint8
         {
             Idle,

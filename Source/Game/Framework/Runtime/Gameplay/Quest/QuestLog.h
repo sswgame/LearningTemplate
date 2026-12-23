@@ -78,6 +78,7 @@ namespace sw
     /** @brief 일지에서 일어난 일입니다. 보상은 정의 쪽을 가리키므로 카탈로그가 살아 있는 동안만 유효합니다. */
     struct QuestEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Started = 0,

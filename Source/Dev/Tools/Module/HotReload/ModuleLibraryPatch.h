@@ -11,6 +11,8 @@
 
 #include "Engine/Base/Module/EngineABIDigestMarker.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -31,6 +33,7 @@ namespace sw
         static constexpr int64 kTagSoname = 14; ///< DT_SONAME
 
         /** @brief PE import 테이블 종류입니다. */
+        ENUM()
         enum class ImportTable : uint8
         {
             Load,  ///< 일반 import(IMAGE_DIRECTORY_ENTRY_IMPORT). 로더가 로드할 때 바인딩한다

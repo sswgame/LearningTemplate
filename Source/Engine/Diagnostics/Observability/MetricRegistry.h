@@ -17,6 +17,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 라벨 하나입니다. */
@@ -136,6 +138,7 @@ namespace sw
         static vector<float64> makeLatencyBounds();
 
     private:
+        ENUM()
         enum class Kind : uint8
         {
             Counter = 0,

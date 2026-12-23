@@ -104,6 +104,7 @@ namespace sw
 
     private:
         /** @brief 지금 버퍼의 메시지가 어느 길로 쓰였는지입니다 — 보내는 함수가 채널을 고를 수 있는지를 정한다. */
+        ENUM()
         enum class State : uint8
         {
             Raw = 0, ///< `begin` — 표 밖 종류. 채널을 받는 `sendRaw` 로만 보낸다

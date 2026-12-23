@@ -11,6 +11,8 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -18,6 +20,7 @@ namespace sw
         struct PlacementRuleInternal
         {
             /** @brief 후보 하나가 꺼내는 난수 슬롯입니다. 슬롯을 추가할 때는 끝에 붙입니다. 앞 슬롯의 값이 바뀌면 같은 시드의 배치가 바뀝니다. */
+            ENUM()
             enum HashStream : uint32
             {
                 kStreamU = 0,
@@ -327,3 +330,5 @@ namespace sw
         return yawScale * float4x4::makeFromAxisAngle( axis * ( 1.0f / sine ), angle ) * float4x4::makeTranslation( position );
     }
 } // namespace sw
+
+#include "PlacementRule.cpp.gen.inl"

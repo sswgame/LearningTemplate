@@ -95,6 +95,7 @@ namespace sw
     /** @brief 게임 조립이 받는 이벤트입니다. 채팅 길드 채널의 멤버를 맞추는 데 씁니다. */
     struct GuildEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Joined = 0,

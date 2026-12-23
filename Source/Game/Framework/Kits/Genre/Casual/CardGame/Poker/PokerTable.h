@@ -162,6 +162,7 @@ namespace sw
     /** @brief 테이블에서 일어난 일을 알리는 이벤트입니다. */
     struct PokerEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Blind = 0, ///< `_seat` 와 `_amount` 를 쓴다

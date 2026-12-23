@@ -160,6 +160,7 @@ namespace sw
     /** @brief 가게에서 일어난 일 하나입니다. */
     struct ShopEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Bought = 0, ///< 손님이 샀다

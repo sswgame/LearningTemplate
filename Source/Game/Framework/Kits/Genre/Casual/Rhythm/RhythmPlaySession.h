@@ -76,6 +76,7 @@ namespace sw
     /** @brief 게임에 알리는 이벤트입니다(판정 표시, 효과음, 결과 화면에 씁니다). */
     struct RhythmEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Judged = 0, ///< 판정 하나이다(`_grade` 가 비어 있으면 Miss)

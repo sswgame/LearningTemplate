@@ -687,6 +687,20 @@ namespace sw
         return CursorReaderInternal::joinSemanticScopes( cursor, CursorReaderInternal::ScopeJoin::EnclosingTypes );
     }
 
+    string CursorReader::getTypeSpelling( const CXType type )
+    {
+        const CXType canonical = clang_getCanonicalType( clang_getNonReferenceType( type ) );
+        if ( canonical.kind == CXType_Enum )
+        {
+            const CXCursor     declaration = clang_getTypeDeclaration( canonical );
+            const CXCursorKind ownerKind   = clang_getCursorKind( clang_getCursorSemanticParent( declaration ) );
+            const bool         bNested     = ownerKind == CXCursor_ClassDecl || ownerKind == CXCursor_StructDecl || ownerKind == CXCursor_UnionDecl;
+            if ( bNested )
+                return makeNestedTypeName( declaration );
+        }
+        return takeString( clang_getTypeSpelling( type ) );
+    }
+
     string CursorReader::getTypeIdentity( const CXType type )
     {
         const CXType   canonical   = clang_getCanonicalType( type );

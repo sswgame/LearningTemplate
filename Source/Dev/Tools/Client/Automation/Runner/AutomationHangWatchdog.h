@@ -14,6 +14,8 @@
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class BusyTimeAccumulator;
@@ -107,6 +109,7 @@ namespace sw
         bool isRunning() const { return _thread.joinable(); }
 
     private:
+        ENUM()
         enum class State : uint32
         {
             Idle,

@@ -17,6 +17,8 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserCollectionStore.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 struct ImDrawList;
 
 namespace sw::editor
@@ -147,6 +149,7 @@ namespace sw::editor
         // 2) 필터, 뷰 모드, 항목
         // ------------------------------------------------------------------------------
         /** @brief 애셋 뷰의 레이아웃입니다. */
+        ENUM()
         enum class ViewMode : int32
         {
             Tiles = 0,

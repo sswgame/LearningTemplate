@@ -31,6 +31,7 @@
 #include "Engine/Platform/Window/CursorShape.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -408,6 +409,7 @@ namespace sw
 
     private:
         /** @brief 원시 이벤트를 낸 쪽입니다. 배타 가상 입력은 `Platform`(OS · 창)의 것만 버린다. */
+        ENUM()
         enum class RawEventOrigin : uint8
         {
             Platform, ///< OS · 창이 낸 이벤트다(`postRawEvent` · `postRawEventAt` · 창 상태)
@@ -568,6 +570,7 @@ namespace sw
         /** @brief OS 잠금을 풉니다. */
         void releaseMouseLockMode();
         /** @brief 창이 못 하는 동작입니다. 처음 한 번만 오류로 알린다(`_unsupportedReportedMask` 의 비트 차례). */
+        ENUM()
         enum class UnsupportedWindowFeature : uint8
         {
             PointerLock = 0,

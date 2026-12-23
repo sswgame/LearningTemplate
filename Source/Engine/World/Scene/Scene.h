@@ -13,6 +13,8 @@
 #include "Engine/World/Scene/SceneSubLevelCapture.h"
 
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -156,6 +158,7 @@ namespace sw
         /** @brief 여러 프레임에 나눠 짓는 스트리밍 셀 하나의 진행입니다(`beginCellBuild`). 정의는 Scene.cpp — 배치 · 커서 · 셀이 따로 든 등록 줄입니다. 버리면 배치를 연결하지 않고 놓습니다(지은 오브젝트는 부르는 쪽이 `unloadCell` 로 내린다). */
         struct CellBuild;
         /** @brief `continueCellBuild` 의 결과입니다. */
+        ENUM()
         enum class CellBuildResult : uint8
         {
             InProgress, ///< 예산에 닿아 남았다 — 지은 오브젝트는 드러나지 않은 채다(다음 프레임에 잇는다)
@@ -431,6 +434,7 @@ namespace sw
         /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 그 파일 id 의 오브젝트가 지금 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
         void collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const;
         /** @brief `instantiateNodes` 가 짓는 조각의 종류입니다. */
+        ENUM()
         enum class NodeBuild : uint8
         {
             Document,  ///< 문서의 늘 올라 있는 씬 오브젝트 — 처음 짓는다

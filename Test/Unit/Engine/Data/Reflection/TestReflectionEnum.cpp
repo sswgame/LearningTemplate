@@ -18,6 +18,19 @@
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
+namespace sw
+{
+    const utf8* HiddenKindOwner::getColdName()
+    {
+        return getEnumName( Heat::Cold );
+    }
+
+    bool HiddenKindOwner::isHotParsed()
+    {
+        return tryParseEnum<Heat>( "Hot" ) == Heat::Hot;
+    }
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestReflectionEnum )
 
 // ReflectionEnumTest — EnumInfo 등록 · 조회 · 플래그 연산 · 비트플래그 문자열 · 이름 테이블 · 좁은 enum 의 부호.
@@ -623,6 +636,61 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
     SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listDenseName.size() );
     SW_EXPECT_TRUE( pInfo->valueToCString( static_cast<int64>( sw::TestTrailingCountEnum::Count ) ) == nullptr );
     SW_EXPECT_EQUAL( sw::kEnumCount<sw::TestTrailingCountEnum>, pInfo->_listEnumerator.size() ); // Core EnumArray 와 같은 개수
+}
+
+/**
+ * @brief [ReflectionEnumInfoTest] 반사하지 않는 클래스의 private 열거도 이름 ↔ 값이 왕복한다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, PrivateEnumInAnUnreflectedOwnerIsRegistered )
+{
+    SW_EXPECT_EQUAL( sw::string_view( "Cold" ), sw::string_view( sw::HiddenKindOwner::getColdName() ) );
+    SW_EXPECT_TRUE( sw::HiddenKindOwner::isHotParsed() );
+    SW_EXPECT_NOT_NULL( findEnum( "HiddenKindOwner::Heat" ) );
+}
+
+/**
+ * @brief [ReflectionEnumInfoTest] 서로 다른 두 형식의 클래스 안 `Kind` 는 `바깥::Kind` 로 올라 겹치지 않고, 칸의 형식 글 · 직렬화가 각자의 열거를 찾는다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
+{
+    SW_EXPECT_EQUAL( sw::string_view( "Green" ), sw::string_view( sw::getEnumName( sw::NestedKindLight::Kind::Green ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Open" ), sw::string_view( sw::getEnumName( sw::NestedKindDoor::Kind::Open ) ) );
+    SW_EXPECT_TRUE( sw::tryParseEnum<sw::NestedKindLight::Kind>( "Red" ) == sw::NestedKindLight::Kind::Red );
+    SW_EXPECT_FALSE( sw::tryParseEnum<sw::NestedKindLight::Kind>( "Open" ).has_value() );
+    SW_EXPECT_NULL( findEnum( "Kind" ) ); // 잎 이름은 올리지 않는다
+
+    const sw::TypeInfo* pLightType = sw::NestedKindLight::StaticType();
+    const sw::TypeInfo* pDoorType = sw::NestedKindDoor::StaticType();
+    for ( const auto& [pType, pEnumName] : { std::pair{ pLightType, "NestedKindLight::Kind" }, std::pair{ pDoorType, "NestedKindDoor::Kind" } } )
+    {
+        const sw::PropertyInfo* pProperty = pType->findProperty( "_kind" );
+        SW_REQUIRE_NOT_NULL( pProperty );
+        SW_EXPECT_EQUAL( sw::string( pEnumName ), sw::string( pProperty->_typeName.c_str() ) );
+        SW_EXPECT_TRUE( findEnum( pProperty->_typeName.c_str() ) == findEnum( pEnumName ) );
+        SW_EXPECT_NOT_NULL( findEnum( pEnumName ) );
+    }
+
+    sw::NestedKindLight light;
+    light._kind     = sw::NestedKindLight::Kind::Green;
+    light._listKind = { sw::NestedKindLight::Kind::Red, sw::NestedKindLight::Kind::Off };
+    light._mapKindCount.insert_or_assign( sw::NestedKindLight::Kind::Red, 3 );
+    const sw::string lightText = sw::JSONSerializer::serialize( &light, *pLightType );
+    SW_EXPECT_TRUE_MSG( lightText.find( "Green" ) != sw::string::npos, lightText.c_str() );
+    sw::NestedKindLight loadedLight;
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &loadedLight, *pLightType, lightText ).isRead() );
+    SW_EXPECT_TRUE( loadedLight._kind == light._kind );
+    SW_EXPECT_TRUE( loadedLight._listKind == light._listKind );
+    SW_EXPECT_EQUAL( 3, loadedLight._mapKindCount[sw::NestedKindLight::Kind::Red] );
+
+    sw::NestedKindDoor door;
+    door._kind                = sw::NestedKindDoor::Kind::Open;
+    door._listKind            = { sw::NestedKindDoor::Kind::Open, sw::NestedKindDoor::Kind::Shut };
+    const sw::string doorText = sw::XMLSerializer::serialize( &door, *pDoorType );
+    SW_EXPECT_TRUE_MSG( doorText.find( "Open" ) != sw::string::npos, doorText.c_str() );
+    sw::NestedKindDoor loadedDoor;
+    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &loadedDoor, *pDoorType, doorText ).isRead() );
+    SW_EXPECT_TRUE( loadedDoor._kind == door._kind );
+    SW_EXPECT_TRUE( loadedDoor._listKind == door._listKind );
 }
 
 /**

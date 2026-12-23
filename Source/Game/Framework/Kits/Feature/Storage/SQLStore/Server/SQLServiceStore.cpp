@@ -13,6 +13,8 @@
 #include "Game/Framework/Runtime/Base/SQL/SQLTransaction.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -57,6 +59,7 @@ namespace sw
             static SQLValue makeBytesValue( const SecretBytes& bytes ) { return SQLValue::makeBlob( bytes.reveal().data(), bytes.size() ); }
 
             /** @brief 연결이 일 하나 동안 무엇을 하는지입니다(`ServiceStoreJob::isSnapshotRead`). */
+            ENUM()
             enum class ConnectionMode : uint8
             {
                 ReadWrite = 0, ///< 호출마다 그때를 읽고, 커밋은 쓰기 트랜잭션이다
@@ -353,3 +356,5 @@ namespace sw
         _pool.submit( sw::make_unique<SQLServiceStoreInternal::SQLServiceStoreJob>( std::move( job ), _commitStats ) );
     }
 } // namespace sw
+
+#include "SQLServiceStore.cpp.gen.inl"

@@ -17,6 +17,8 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     class AssetWriter;
@@ -132,6 +134,7 @@ namespace sw::editor
         /** @brief 열 · 행 입력란을 1..`kMaxSliceCount` 로 묶습니다. 입력란을 그린 뒤 부릅니다. */
         void clampSliceGrid();
         /** @brief `pickAtlasCell` 이 한 일입니다(되돌리기 기록 이름이 갈린다). */
+        ENUM()
         enum class AtlasPickResult : uint8
         {
             None = 0,    ///< 셀 밖이라 아무것도 하지 않았다

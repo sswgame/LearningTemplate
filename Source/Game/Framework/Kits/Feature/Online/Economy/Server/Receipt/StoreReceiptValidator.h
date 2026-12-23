@@ -27,6 +27,9 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class HTTPClient;
@@ -82,6 +85,7 @@ namespace sw
     /** @brief 틀이 보내는 요청 하나입니다. */
     struct ReceiptCall
     {
+        ENUM()
         enum class Kind : uint8
         {
             Validate = 0,    ///< 영수증 확인
@@ -182,6 +186,7 @@ namespace sw
 
     protected:
         /** @brief 자격의 상태입니다. */
+        ENUM()
         enum class AuthState : uint8
         {
             Ready = 0, ///< 지금 보낼 수 있다

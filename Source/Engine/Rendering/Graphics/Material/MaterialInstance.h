@@ -12,6 +12,8 @@
 #include "Engine/Rendering/Graphics/Material/MaterialRenderBinding.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Texture2D;
@@ -147,6 +149,7 @@ namespace sw
         };
 
         /** @brief 값 덮어쓰기의 모양입니다. 스칼라 · 벡터는 이진으로 들고 글은 조회 때만 만든다. */
+        ENUM()
         enum class ValueKind : uint8
         {
             Text,       ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.

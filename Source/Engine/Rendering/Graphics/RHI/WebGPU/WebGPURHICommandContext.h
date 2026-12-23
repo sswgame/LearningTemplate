@@ -12,6 +12,8 @@
 #include "Engine/Rendering/Graphics/RHI/WebGPU/WebGPURHIUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
 
@@ -143,6 +145,7 @@ namespace sw
         [[nodiscard]] bool isRenderPassSuspended() const { return _state._renderPass != nullptr && isRenderPassOpen() == false; }
 
         /** @brief 연 디버그 그룹이 걸린 곳입니다. 닫을 때 같은 곳에서 닫는다(빈 스택의 pop 은 인코더를 무효로 만든다). */
+        ENUM()
         enum class DebugGroupTarget : uint8
         {
             CommandEncoder,

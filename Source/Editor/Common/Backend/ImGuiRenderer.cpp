@@ -34,6 +34,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -176,6 +178,7 @@ namespace sw::editor
         /** @brief UI 스레드가 낸 ImGui 동적 텍스처 연산 하나입니다(`queueTextureUpdates`). 픽셀은 RGBA8 로 넓혀 복사해 두었다. */
         struct TextureOp
         {
+            ENUM()
             enum class Kind : uint8
             {
                 Create,  ///< 칸 `_slot` 에 `_width` × `_height` 텍스처를 만들어 `_listByte` 를 올린다
@@ -840,3 +843,5 @@ namespace sw::editor
         return _impl->_drawReleaseQueue;
     }
 } // namespace sw::editor
+
+#include "ImGuiRenderer.cpp.gen.inl"

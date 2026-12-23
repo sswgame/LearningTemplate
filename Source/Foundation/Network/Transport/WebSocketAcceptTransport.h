@@ -20,6 +20,7 @@
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/WebSocketProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -39,6 +40,7 @@ namespace sw
 
     private:
         /** @brief 받은 연결의 갈래입니다. 받기 길(한 연결에 한 스레드씩)만 바꾸고, 바꿀 때는 그 연결의 보내기 잠금을 쥔다. */
+        ENUM()
         enum class ConnectionMode : uint8
         {
             Sniff,     ///< 첫 바이트를 기다린다

@@ -20,6 +20,7 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <cstddef>
 #include <initializer_list>
@@ -355,6 +356,7 @@ namespace sw::editor
 
     private:
         friend class EditorWidgets;
+        ENUM()
         enum class Kind : uint8
         {
             Menu = 0,    ///< `EndMenu`
@@ -846,6 +848,7 @@ namespace sw::editor
         static EditorUnsavedChoice drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage );
 
         /** @brief 모달 아래 확인 · 취소 줄에서 고른 것입니다. */
+        ENUM()
         enum class ConfirmChoice : uint8
         {
             None,

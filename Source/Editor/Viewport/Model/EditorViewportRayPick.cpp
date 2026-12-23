@@ -31,6 +31,7 @@
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -46,6 +47,7 @@ namespace sw::editor
             }
 
             /** @brief 테이블 줄이 정하는 가장 좁은 판정 모양입니다. 구는 언제나 먼저 거르는 단계이고 답이 되지 않습니다. */
+            ENUM()
             enum class PickShape : uint8
             {
                 Box,       ///< 선언한 월드 상자(`SceneComponent::getWorldBox`)까지 — 얇은 2D 경계는 여유를 더한 상자가 답이다
@@ -428,3 +430,5 @@ namespace sw::editor
         return true;
     }
 } // namespace sw::editor
+
+#include "EditorViewportRayPick.cpp.gen.inl"

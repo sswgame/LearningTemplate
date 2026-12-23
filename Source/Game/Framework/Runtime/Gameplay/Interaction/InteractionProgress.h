@@ -54,6 +54,7 @@ namespace sw
     /** @brief 상호작용에서 일어난 일입니다. */
     struct InteractionEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Joined = 0,

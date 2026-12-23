@@ -10,6 +10,7 @@
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioClipData.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -19,17 +20,20 @@ namespace sw
         struct AudioGraphInternal
         {
             // 노드 종류마다의 값 번호다. 열거자 순서가 아래 표의 줄 순서다.
+            ENUM()
             enum class OscillatorParameter : uint8
             {
                 Frequency,
                 Amplitude,
                 Count,
             };
+            ENUM()
             enum class NoiseParameter : uint8
             {
                 Amplitude,
                 Count,
             };
+            ENUM()
             enum class GranularParameter : uint8
             {
                 Position,
@@ -41,6 +45,7 @@ namespace sw
                 Amplitude,
                 Count,
             };
+            ENUM()
             enum class EnvelopeParameter : uint8
             {
                 Attack,
@@ -49,12 +54,14 @@ namespace sw
                 Release,
                 Count,
             };
+            ENUM()
             enum class FilterParameter : uint8
             {
                 Frequency,
                 Q,
                 Count,
             };
+            ENUM()
             enum class GainParameter : uint8
             {
                 Volume,
@@ -548,3 +555,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "AudioGraph.cpp.gen.inl"

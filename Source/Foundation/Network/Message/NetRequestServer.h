@@ -20,6 +20,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -139,6 +140,7 @@ namespace sw
         /** @brief 요청 하나를 받을지 정한 결과입니다. 잠금 안에서 정하고 잠금 밖에서 따른다. */
         struct RequestAdmission
         {
+            ENUM()
             enum class Action : uint8
             {
                 Dispatch = 0, ///< 처리기를 부른다

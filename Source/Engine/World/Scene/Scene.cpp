@@ -38,6 +38,7 @@
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -258,6 +259,7 @@ namespace sw
             }
 
             /** @brief `applySceneObjectState` 의 결과입니다. */
+            ENUM()
             enum class StateApply : uint8
             {
                 Applied,
@@ -1836,3 +1838,5 @@ namespace sw
         return {};
     }
 } // namespace sw
+
+#include "Scene.cpp.gen.inl"

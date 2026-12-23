@@ -17,6 +17,8 @@
 #include "Editor/Common/Input/Model/EditorShortcutMap.h" // EditorMouseButton · EditorPointerState(ImGui 없는 값이라 Model 이 든다)
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /** @brief 글 칸 · 목록의 편집 키입니다(`EditorInputGUI::wasEditKeyPressed`). 취소(Escape)는 `wasCancelPressed` 하나가 본다. */
@@ -130,6 +132,7 @@ namespace sw::editor
 
     private:
         friend struct EditorInputGUI;
+        ENUM()
         enum class Kind : uint8
         {
             Popup = 0,  ///< `EndPopup`

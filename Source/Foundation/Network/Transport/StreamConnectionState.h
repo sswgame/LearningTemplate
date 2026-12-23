@@ -212,6 +212,7 @@ namespace sw
         }
 
         /** @brief 보내기 큐가 빈 뒤의 우아한 종료 단계입니다. */
+        ENUM()
         enum class SendFlushedStep : uint8
         {
             None,          ///< 할 일이 없다(우아한 종료 중이 아니거나 이미 FIN 을 보냈고 상대 FIN 을 기다린다)
@@ -290,6 +291,7 @@ namespace sw
         }
 
         /** @brief 닫기 요청의 결정입니다. */
+        ENUM()
         enum class CloseRequest : uint8
         {
             Ignore,   ///< 살아 있는 연결이 아니거나 이미 닫는 중 · 닫혔다

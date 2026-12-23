@@ -180,6 +180,7 @@ namespace sw
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
     struct MatgoEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             Played = 0, ///< `_cardID` 가 낸 패이다

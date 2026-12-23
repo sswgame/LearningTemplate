@@ -173,6 +173,7 @@ namespace sw
         /** @brief 상대 @p connectionID 의 판 알림을 읽어 들고 이 쪽과 견줍니다. 깨졌거나 다르면 연결을 끊습니다. */
         void receiveWireVersions( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size );
         /** @brief 메시지의 월드가 이쪽 월드의 앞 · 같음 · 뒤 가운데 어디인지입니다. */
+        ENUM()
         enum class WorldOrder : uint8
         {
             Same = 0,
@@ -181,6 +182,7 @@ namespace sw
         };
 
         /** @brief 메시지를 보류한 까닭입니다. */
+        ENUM()
         enum class HoldReason : uint8
         {
             HoldKey = 0,   ///< 처리기가 보류를 선언했다(같은 열쇠의 앞 메시지만 앞지르지 않는다)
@@ -188,6 +190,7 @@ namespace sw
         };
 
         /** @brief 처리기가 없는 신뢰 메시지를 어떻게 할지입니다. */
+        ENUM()
         enum class MissingHandlerAction : uint8
         {
             Hold = 0, ///< 보류 줄에 세운다

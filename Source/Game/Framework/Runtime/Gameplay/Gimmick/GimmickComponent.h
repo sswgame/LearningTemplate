@@ -151,6 +151,7 @@ namespace sw
 
     private:
         /** @brief 노드가 트리거로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
+        ENUM()
         enum class Binding : uint8
         {
             None = 0,

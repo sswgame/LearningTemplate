@@ -16,6 +16,7 @@
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
@@ -34,6 +35,7 @@ namespace sw
         static uint32 fromRegistrationID( uint64 registrationID ) { return static_cast<uint32>( registrationID - 1 ); }
 
         /** @brief 인자 하나의 이진 꼴입니다. 함수의 인자 타입이 정합니다(`findArgumentKind`). */
+        ENUM()
         enum class ArgumentKind : uint8
         {
             None,     ///< 실을 수 없다(구조체 · 벡터 · 핸들) — 등록이 거절한다
@@ -47,6 +49,7 @@ namespace sw
         };
 
         /** @brief 호출 쓰기의 결과입니다. */
+        ENUM()
         enum class WriteResult : uint8
         {
             Ok,

@@ -93,6 +93,7 @@ namespace sw
 
     private:
         /** @brief 틱이 쌓아 두고 플러시가 처리하는 대화 요청입니다. */
+        ENUM()
         enum class TalkRequest : uint8
         {
             None = 0,
@@ -101,6 +102,7 @@ namespace sw
             Relink,  ///< 복원한 판이다. 다음 규칙 걸음이 러너가 실어 온 열린 대화를 다시 잇는다(러너가 이 판보다 늦게 시작할 수 있다)
         };
         /** @brief 규칙 걸음이 받아 두고 플러시가 여는 이동입니다. */
+        ENUM()
         enum class TravelRequest : uint8
         {
             None = 0,

@@ -101,6 +101,7 @@ namespace sw
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
+        ENUM()
         enum class SessionState : uint8
         {
             Resolving = 0, ///< 이름을 푸는 중

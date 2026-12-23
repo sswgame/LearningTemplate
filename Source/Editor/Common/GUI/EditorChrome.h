@@ -87,6 +87,7 @@ namespace sw::editor
         [[nodiscard]] float32 computeScreen() const;
 
     private:
+        ENUM()
         enum class Kind : uint8
         {
             Inherit,
@@ -130,6 +131,7 @@ namespace sw::editor
         [[nodiscard]] float32 toImGui() const;
 
     private:
+        ENUM()
         enum class Kind : uint8
         {
             Inherit,
@@ -319,6 +321,7 @@ namespace sw::editor
 
     private:
         friend class EditorChrome;
+        ENUM()
         enum class Kind : uint8
         {
             None = 0, ///< 아무것도 열지 않았다(제목 없는 패널 · 뷰포트 없는 검색 오버레이)

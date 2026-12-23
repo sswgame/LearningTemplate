@@ -15,6 +15,7 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Process/ShutdownSignal.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 개발 구성에만 있다 — 배포는 짓지 않고 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
 
@@ -49,6 +50,7 @@ namespace sw
 
     private:
         /** @brief `executePauseCommand` 의 결과입니다. 틀린 인자를 처리한 것으로 답하지 않게 셋으로 가른다. */
+        ENUM()
         enum class LoopCommandResult : uint8
         {
             NotLoopCommand, ///< 서버 루프 명령이 아니다(개발 콘솔로 넘긴다)
@@ -266,3 +268,5 @@ namespace sw
         return make_unique<ServerDebugControl>( tickCount );
     }
 } // namespace sw
+
+#include "ServerDebugControl.cpp.gen.inl"

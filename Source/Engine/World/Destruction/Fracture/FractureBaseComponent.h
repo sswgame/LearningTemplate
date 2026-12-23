@@ -120,6 +120,7 @@ namespace sw
     /** @brief 아직 적용하지 않은 피해 하나입니다. 월드 요청은 물리 프레임에서 그 시점의 자세로 메시 공간 사건이 됩니다. */
     struct FracturePendingDamage
     {
+        ENUM()
         enum class Kind : uint8
         {
             Mesh = 0,    ///< 메시 공간 사건 그대로다(네트워크로 받은 것).

@@ -10,6 +10,8 @@
 
 #include "Engine/Base/EngineFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class ValidationContext;
@@ -37,6 +39,7 @@ namespace sw
         using ReadRootFunction = bool ( * )( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context );
 
         /** @brief 글로 읽은 루트가 쿠킹 표(`<Cooked root>`)에 줄을 가져야 하는지입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 `Require` 다(배포본만 글 해석으로 남는 카탈로그가 없게). */
+        ENUM()
         enum class CookedRowCheck : uint8
         {
             Skip,

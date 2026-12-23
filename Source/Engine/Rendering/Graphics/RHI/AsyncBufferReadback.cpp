@@ -8,6 +8,8 @@
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -16,6 +18,7 @@ namespace sw
     struct AsyncBufferReadback::State
     {
         /** @brief 읽기 버퍼 칸의 상태입니다. */
+        ENUM()
         enum class SlotState : uint8
         {
             Free,     ///< 다음 요청이 쓸 수 있다
@@ -225,3 +228,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "AsyncBufferReadback.cpp.gen.inl"

@@ -18,6 +18,8 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -25,6 +27,7 @@ namespace sw
         struct IntentPlaybackInternal
         {
             /** @brief AI 가 모는 폰(자동 빙의가 AI 이거나 지금 AI 조종자가 쥔 폰)에 트랙을 걸지(`Drive`), AI 조종자에 맡길지(`Leave`)입니다. */
+            ENUM()
             enum class AIPawn : uint8
             {
                 Drive, ///< 개발 명령 `intent.play`: 기록한 의도로 AI 대신 몬다
@@ -122,3 +125,5 @@ namespace sw
         { return trackFirstTick == tick; } );
     }
 } // namespace sw
+
+#include "IntentPlayback.cpp.gen.inl"

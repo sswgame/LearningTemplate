@@ -67,6 +67,7 @@ namespace sw
     /** @brief 시계가 넘은 경계입니다. */
     struct WorldClockEvent
     {
+        ENUM()
         enum class Kind : uint8
         {
             HourChanged = 0, ///< _value = 새 시

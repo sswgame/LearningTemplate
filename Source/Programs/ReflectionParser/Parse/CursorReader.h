@@ -33,6 +33,9 @@ namespace sw
         /** @brief 이름공간을 빼고 바깥 형식부터 이은 이름(`Outer::Inner`)입니다. 이름공간 바로 안의 형식이면 자기 이름뿐입니다. */
         static string makeNestedTypeName( CXCursor cursor );
 
+        /** @brief 생성 코드 · 등록부에 적는 형식 글입니다. 클래스 안 열거는 적힌 철자(`Kind`)가 아니라 등록 이름(`Outer::Kind`), 그 밖은 clang 철자입니다. */
+        static string getTypeSpelling( CXType type );
+
         /**
          * @brief 형식의 정체 — 별칭 · 한정자를 벗긴 정규 형식의 선언 FQN 이고, 템플릿 특수화면 기본 템플릿의 FQN(`sw::AssetRef`)입니다. 레코드 · 열거형이 아니면 빈 문자열입니다.
          * @details 인라인 이름공간(`std::__1`)은 넣지 않는다 — 표(`typeidentity`)가 표준 라이브러리 구현과 무관하게 같은 이름을 쓰게.

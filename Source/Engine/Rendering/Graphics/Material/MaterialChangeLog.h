@@ -14,6 +14,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -62,6 +64,7 @@ namespace sw
     {
     public:
         /** @brief 주인의 늦은 일이 끝났는지입니다. */
+        ENUM()
         enum class PollResult : uint8
         {
             Pending,  ///< 아직 기다린다

@@ -102,19 +102,23 @@ namespace sw
             /**
              * @brief 등록기 특수화(`Registrar<열쇠>`)의 열쇠입니다. 보통 FQN 이고, 숨은 중첩 형식이면 `RegistrarKey_<ID>` 를 @p outKeyDeclaration 의 전방 선언과 함께 돌려줍니다.
              * @details 이름공간 범위의 특수화 머리 · 등록 변수는 바깥 형식의 friend 가 아니라 private 이름을 쓰면 C++17 에서 접근 오류다. 열쇠 구조체로 특수화하면 숨은 이름은
-             *          `Registrar` 본문 안(바깥 형식의 `REFLECT_BODY()` 가 주는 template friend)에서만 쓰인다.
+             *          구조체면 `Registrar` 본문 안(바깥 형식의 `REFLECT_BODY()` 가 주는 template friend)에서, 열거면 `HiddenEnumReveal` 명시적 인스턴스화에서만 쓰인다.
+             *          @p bEnum 이면 열쇠에 `revealHiddenEnum` friend 를 선언한다.
              */
-            static string makeRegistrarKey( const bool bHidden, const string& registrarName, const string& fqn, string& outKeyDeclaration )
+            static string makeRegistrarKey( const bool bHidden, const bool bEnum, const string& registrarName, const string& fqn, string& outKeyDeclaration )
             {
                 outKeyDeclaration.clear();
                 if ( bHidden == false )
                     return fqn;
                 StringBuilder<constant::buffer::kMax512> builder;
-                builder.appendFormat( "\t// %# 는 숨은 중첩 형식이다 — 특수화 열쇠로 이름을 대신한다(본문은 바깥 형식의 REFLECT_BODY friend 안이다)\n\tstruct ", fqn );
+                builder.appendFormat( "\t// %# 는 숨은 중첩 형식이다 — 특수화 열쇠로 이름을 대신한다\n\tstruct ", fqn );
                 const uint32 keyStart = builder.size();
                 builder.appendFormat( "RegistrarKey_%#", registrarName );
                 const uint32 keyLength = builder.size() - keyStart;
-                builder.append( ";\n" );
+                if ( bEnum )
+                    builder.appendFormat( "\n\t{\n\t\tfriend constexpr auto revealHiddenEnum( RegistrarKey_%# );\n\t};\n", registrarName );
+                else
+                    builder.append( ";\n" );
                 // 열쇠 이름은 선언 글 안의 한 토막이다 — 버퍼가 다 자란 뒤에 잘라 낸다.
                 outKeyDeclaration = builder.toString();
                 return string( builder.view().substr( keyStart, keyLength ) );
@@ -603,7 +607,7 @@ namespace sw
     {
         const string registrarName = sanitizeIdentifier( typeInfo._fullyQualifiedName );
         string       keyDeclaration;
-        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
+        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, false, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
         // 개발 전용 형식(`REFLECT( DevOnly )`)은 등록기 전체가 개발 구성에만 든다 — 배포 구성의 등록 · 형식 정보 · 레이아웃 스키마는 그대로다.
         if ( typeInfo._bDevOnly == SW_TRUE )
             outBuffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
@@ -885,10 +889,21 @@ namespace sw
 
         // 열거형의 커스텀 메타는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`makeEditorMetadataText`).
         string       keyDeclaration;
-        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( enumInfo._bHidden == SW_TRUE, registrarName, enumInfo._fullyQualifiedName, keyDeclaration );
+        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( enumInfo._bHidden == SW_TRUE, true, registrarName, enumInfo._fullyQualifiedName, keyDeclaration );
         outBuffer.append( keyDeclaration );
-        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::EnumInfoDesc& getDesc()\n\t\t{\n\t\t\tusing E = ::%#;\n%#",
-                                enumInfo._fullyQualifiedName, registrarKey, enumInfo._fullyQualifiedName, tableBuffer.view() );
+        // 숨은 열거는 등록기 본문이 이름을 쓸 수 없다. 바깥 형식의 friend 를 요구하지 않고 명시적 인스턴스화로 형식을 받아 온다(`HiddenEnumReveal`).
+        StringBuilder<constant::buffer::kMax512> typeText;
+        if ( enumInfo._bHidden == SW_TRUE )
+        {
+            outBuffer.appendFormat( "\ttemplate struct HiddenEnumReveal<%#, ::%#>;\n", registrarKey, enumInfo._fullyQualifiedName );
+            typeText.appendFormat( "typename decltype( revealHiddenEnum( %#{} ) )::Type", registrarKey );
+        }
+        else
+        {
+            typeText.appendFormat( "::%#", enumInfo._fullyQualifiedName );
+        }
+        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::EnumInfoDesc& getDesc()\n\t\t{\n\t\t\tusing E = %#;\n%#",
+                                enumInfo._fullyQualifiedName, registrarKey, typeText.view(), tableBuffer.view() );
         outBuffer.appendFormat( "\t\t\tstatic constexpr ::sw::EnumInfoDesc kEnum{ \"%#\", \"%#\", \"%#\", %#, %#, %#, %#, %#, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>>%# };\n",
                                 enumInfo._name, enumInfo._fullyQualifiedName, _moduleName, enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry",
                                 bHasRedirect ? "kArrRedirect" : "{}", invalidEn != nullptr ? CodeEmit::quoted( invalidEn->_name ) : string( "nullptr" ),

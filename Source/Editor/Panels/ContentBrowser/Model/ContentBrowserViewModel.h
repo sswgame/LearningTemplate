@@ -16,6 +16,8 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 // 콘텐츠 브라우저의 참조 찾기입니다. Find References 와 Show Dependencies 의 결과를 가집니다. 색인은 에디터 전역(`AssetReferenceTracker`)의 것을 읽습니다.
 namespace sw::editor
 {
@@ -348,6 +350,7 @@ namespace sw::editor
         static bool isReferenceScanPending();
 
         /** @brief 항목 옆에 그릴 버전 관리 표지입니다. 잠금(누가 걸었든)이 읽기 전용보다 먼저다. */
+        ENUM()
         enum class SourceControlBadge : uint8
         {
             None,

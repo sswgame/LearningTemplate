@@ -17,6 +17,8 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialChangeLog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -214,6 +216,7 @@ namespace sw
     private:
         struct Impl;
         /** @brief 확보하면서 초기화 줄에도 넣을지입니다(`acquireByKey`). */
+        ENUM()
         enum class InitRequest : uint8
         {
             None,
