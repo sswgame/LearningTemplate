@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1 비트 흑백 디더(post_process_screen_filter.hlsl) — Return of the Obra Dinn 식. -->
+<MaterialDef formatVersion="0" name="PostProcessDitherMono" shaderPath="guid:0d3c77ae032616bebb489f1182ef0129" surfaceModel="Unlit" alphaMode="Opaque">
+	<_properties>
+		<item name="_pixelHeight" type="Range" defaultValue="270" min="0" max="2000" displayName="Pixel Height (0 = off)" group="Post Process"/>
+		<item name="_colorLevels" type="Range" defaultValue="2" min="0" max="64" displayName="Color Levels (0 = off)" group="Post Process"/>
+		<item name="_dither" type="Range" defaultValue="1" min="0" max="1" displayName="Dither" group="Post Process"/>
+		<item name="_monochrome" type="Range" defaultValue="1" min="0" max="1" displayName="Monochrome" group="Post Process"/>
+		<item name="_curvature" type="Range" defaultValue="0" min="0" max="0.5" displayName="Curvature" group="Post Process"/>
+		<item name="_scanline" type="Range" defaultValue="0" min="0" max="1" displayName="Scanline" group="Post Process"/>
+		<item name="_phosphor" type="Range" defaultValue="0" min="0" max="1" displayName="Phosphor Mask" group="Post Process"/>
+		<item name="_chromaShift" type="Range" defaultValue="0" min="0" max="32" displayName="Chroma Shift (px)" group="Post Process"/>
+		<item name="_wobble" type="Range" defaultValue="0" min="0" max="32" displayName="Tape Wobble (px)" group="Post Process"/>
+		<item name="_noise" type="Range" defaultValue="0" min="0" max="1" displayName="Noise" group="Post Process"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_POST_PROCESS</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>
