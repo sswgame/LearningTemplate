@@ -759,4 +759,43 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
     SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[3] );
 }
 
+/**
+ * @brief [GPUSpanPoolUploadTest] 본 행 복사를 모아 옮겨도 인스턴스마다 곧바로 옮긴 것과 같고, 이어지는 원본 · 받는 자리는 한 번에 옮긴다
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteCopyRunMatchesDirectWrite )
+{
+    vector<float4> listBoneRow( 18u );
+    for ( uint32 rowIndex = 0; rowIndex < 18u; ++rowIndex )
+    {
+        listBoneRow[rowIndex] = float4{ static_cast<float32>( rowIndex ), 1.0f, 2.0f, 3.0f };
+    }
+    // 본 둘 · 둘 · 하나. 앞 두 인스턴스의 원본 행은 이어지고 셋째는 세 행을 건너뛴다.
+    const uint32   listBoneCount[3]{ 2u, 2u, 1u };
+    const uint32   listPaletteBase[3]{ 0u, 2u, 4u };
+    const uint32   listFirstRow[3]{ 0u, 6u, 15u };
+    vector<float4> listDirect( 16u, float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+    vector<float4> listMerged( 16u, float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+    GPUPaletteCopyRun run;
+    for ( uint32 index = 0; index < 3u; ++index )
+    {
+        GPUSkinInstanceRow row{};
+        row._paletteBase    = listPaletteBase[index];
+        row._frameValueBase = 60u + index;
+        GPUSkinPalette entry{};
+        entry._firstRow  = listFirstRow[index];
+        entry._boneCount = listBoneCount[index];
+        row.writePalette( listDirect.data(), listBoneCount[index], &entry, &listBoneRow, nullptr );
+        row.writePalette( listMerged.data(), listBoneCount[index], &entry, &listBoneRow, nullptr, &run );
+    }
+    run.flush();
+
+    SW_EXPECT_EQUAL( 2u, run.getCopyCount() );
+    for ( size_t elementIndex = 0; elementIndex < listDirect.size(); ++elementIndex )
+    {
+        SW_EXPECT_EQUAL( listDirect[elementIndex]._x, listMerged[elementIndex]._x );
+        SW_EXPECT_EQUAL( listDirect[elementIndex]._w, listMerged[elementIndex]._w );
+    }
+    SW_EXPECT_EQUAL( 15.0f, listMerged[12]._x ); // 셋째 인스턴스의 본 행
+}
+
 SW_TEST_FILE_END()
