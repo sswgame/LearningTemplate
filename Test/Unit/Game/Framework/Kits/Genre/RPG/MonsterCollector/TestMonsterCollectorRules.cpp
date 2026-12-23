@@ -357,7 +357,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     SW_EXPECT_EQUAL( 3, monster._level );
     SW_EXPECT_EQUAL( 16, monster.getMaxHP() );
     SW_EXPECT_EQUAL( 16, monster._hp );
-    SW_EXPECT_EQUAL( 75, monster._friendship );
+    SW_EXPECT_EQUAL( 75, monster._friendship._value );
     SW_EXPECT_TRUE( monster.findMoveSlot( "growl" ).has_value() );
     SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::LevelUp ) );
     SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::LearnedMove ) );
@@ -444,7 +444,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
 
     sw::MonsterInstance pal = make( "pal", 5 );
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, sw::hashed_string{} ).empty() );
-    pal._friendship = 220;
+    pal._friendship._value = 220;
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, sw::hashed_string{} ) == sw::hashed_string( "flamor" ) );
 
     sw::MonsterInstance adult = make( "flamo", 50 );
@@ -530,9 +530,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._level = sw::MonsterCollectorCatalog::kMaxLevel + 1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship = -1; } ) );
+    { monster._friendship._value = -1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship = sw::MonsterInstance::kMaxFriendship + 1; } ) );
+    { monster._friendship._value = sw::MonsterInstance::kMaxFriendship + 1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._statusTurns = -1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )

@@ -65,7 +65,7 @@ namespace sw
     void MonsterInstance::validateRead( ValidationContext& context ) const
     {
         if ( isStateConsistent() == false )
-            context.addError( "monster PP exceeds its max PP, effort values exceed the total cap, or HP exceeds max HP" );
+            context.addError( "monster PP exceeds its max PP, effort values exceed the total cap, HP exceeds max HP, or friendship is out of range" );
     }
 
     bool MonsterInstance::isStateConsistent() const
@@ -75,7 +75,8 @@ namespace sw
             if ( slot._pp > slot._ppMax )
                 return false;
         }
-        return getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP();
+        const bool bFriendshipInRange = 0 <= _friendship._value && _friendship._value <= kMaxFriendship;
+        return bFriendshipInRange && getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP();
     }
 
     int32 MonsterInstance::getEvTotal() const
@@ -217,7 +218,7 @@ namespace sw
         {
             ++inoutMonster._level;
             ++gained;
-            inoutMonster._friendship = MathUtil::min( kMaxFriendship, inoutMonster._friendship + kFriendshipPerLevel );
+            (void)inoutMonster._friendship.add( kFriendshipPerLevel, 0, kMaxFriendship ); // 바뀐 양은 쓰지 않는다
             computeStats( catalog, inoutMonster );
             outListEvent.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Kind::LevelUp } );
             learnLevelMoves( catalog, *pSpecies, inoutMonster, inoutMonster._level, outListEvent );
@@ -266,7 +267,7 @@ namespace sw
                 continue;
             if ( evolution._level > 0 && monster._level < evolution._level )
                 continue;
-            if ( evolution._friendship > 0 && monster._friendship < evolution._friendship )
+            if ( evolution._friendship > 0 && monster._friendship._value < evolution._friendship )
                 continue;
             if ( catalog.findSpecies( evolution._targetID ) == nullptr )
                 continue;

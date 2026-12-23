@@ -5,4 +5,5 @@
 <Flags>
 	<Flag name="farm.harvested" />
 	<Flag name="meadow.picnicMissed" />
+	<Flag name="meadow.sproutGuardian" />
 </Flags>

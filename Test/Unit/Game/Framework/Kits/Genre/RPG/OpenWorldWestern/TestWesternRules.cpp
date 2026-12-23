@@ -255,9 +255,9 @@ namespace
             *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
             *pType->findProperty( "_staminaCore" )->getValuePointer<float32>( &reflected )                       = staminaCore;
             *pType->findProperty( "_hoursSinceBrush" )->getValuePointer<float32>( &reflected )                   = hoursSinceBrush;
-            sw::LevelProgress bond;
-            bond.setLevel( _catalog.getBondCurve(), bondLevel );
-            *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected ) = bond;
+            sw::BondValue bond;
+            bond._value                                                                      = static_cast<int32>( _catalog.getBondCurve().computeTotalXP( bondLevel ) );
+            *pType->findProperty( "_bond" )->getValuePointer<sw::BondValue>( &reflected )    = bond;
             *pType->findProperty( "_health" )->getValuePointer<sw::RegenGauge>( &reflected )  = WesternHorseTestAccess::getHealth( _horse );
             *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _horse.getStamina();
             sw::Archive written;
