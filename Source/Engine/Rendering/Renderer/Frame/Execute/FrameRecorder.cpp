@@ -437,7 +437,7 @@ namespace sw
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ScreenRect );
         // 호스트 타깃 뷰(에디터 씬 뷰)는 자기 RT 에 그린다. 이번 프레임에 그린 렌더 텍스처(CCTV)를 읽을 수 있도록 마지막에 그린다.
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ViewportTarget );
-        writeFrameEndTimestamp( pDevice );
+        recordFrameTail( pDevice );
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
         _framePassRecorder.rememberDepthHistoryViews();
         // 그래프가 낸 전이 수 — 손 전이를 그래프로 옮기는 단계(렌더 그래프 접근 핸들 ②)마다 이 수가 늘지 않아야 한다.
@@ -445,10 +445,13 @@ namespace sw
         return bOk;
     }
 
-    void FrameRecorder::writeFrameEndTimestamp( IRHIDevice* pDevice )
+    void FrameRecorder::recordFrameTail( IRHIDevice* pDevice )
     {
-        // 마지막 패스가 어느 리스트(병렬 레벨 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나에 끝 시각을 쓴다(같은 큐는 제출 순서로 실행된다).
-        if ( _state._gpuFrameClock.isWritingFrame() == false )
+        // 결과를 읽은 뷰가 없어도(뷰 그래프 없음 · 실패) 프레임 그래프의 비동기 묶음은 여기서 반드시 조인한다.
+        _state._frameGraph.joinPendingAsync( nullptr );
+        // 마지막 패스가 어느 리스트(병렬 레벨 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
+        const bool bShowsBufferView = _pDebugChecks != nullptr && _state._pRenderDebug != nullptr;
+        if ( bShowsBufferView == false && _state._gpuFrameClock.isWritingFrame() == false )
             return;
         if ( _frameEndCommandList == nullptr )
             _frameEndCommandList = pDevice->createCommandList();
@@ -456,8 +459,19 @@ namespace sw
         if ( pCmd == nullptr )
             return;
         pCmd->beginCommandList();
+        // 버퍼 보기는 비동기 컴퓨트가 쓴 버퍼도 복사하므로 조인 뒤인 프레임 끝이다. 그래프가 되돌려 둔 접근(등록 접근)에서 읽고, 뷰 그래프도 끝에 그 접근으로 되돌린다.
+        if ( bShowsBufferView )
+            _pDebugChecks->recordAfterFrameGraph( *pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache(), *_state._pRenderDebug );
         _state._gpuFrameClock.writeFrameEnd( *pCmd );
         pDevice->executeCommandList( pCmd->closeCommandList() );
+    }
+
+    void FrameRecorder::onFrameGraphQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary )
+    {
+        // 컴퓨트 큐 시각을 그래픽스 시계에 댈 수 없으면 조각 사이를 적지 않는다 — 빼면 컴퓨트가 도는 시간까지 빠진다(`GPUFrameClock::measureBusyMicro`).
+        // shortcut: 그런 장치는 조각 사이의 유휴를 비용으로 센다, 그런 장치에서 자동 배율이 낮게 잡히면 시계 대조를 더한다. 능력은 타임스탬프를 켠 뒤에야 서므로 부를 때마다 묻는다.
+        if ( _pDevice != nullptr && _pDevice->isComputeQueueTimestampComparable() )
+            _state._gpuFrameClock.writeQueueBoundary( cmd, boundary );
     }
 
     bool FrameRecorder::hasExtraViewToRender() const
@@ -1052,6 +1066,8 @@ namespace sw
             // 패스 번호(`_payload`)는 이 패스의 차례다 — 실행 콜백이 이름으로 서술을 다시 찾지 않는다. 이름이 겹치면 그래프가 뒤의 선언을 버린다(파이프라인 검사가 먼저 알린다).
             _state._graph.addPass( pass._name, std::move( listAccess ), SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics,
                                    index );
+            if ( RenderPassKindInfo::find( pass._type ).overlapsAsyncCompute() )
+                _state._graph.allowAsyncOverlap( pass._name );
         }
 
         addModulePassesAt( listPass.size() ); // 자리를 못 찾은 단계(출력 패스가 없는 파이프라인)는 끝에 붙는다
@@ -1211,6 +1227,7 @@ namespace sw
             return true;
         // 등록한 자원(`RenderGraphImportedResourceTable`)의 전이는 레벨 콜백이 낸다. 등록하지 않은 자원은 아직 패스가 스스로 전이한다(렌더 그래프 접근 핸들 ② 의 차례).
         frameGraph.setLevelPrologue( SW_DELEGATE_METHOD( RenderGraphLevelPrologueFn, &FrameRecorder::onFrameGraphLevelPrologue, this ) );
+        frameGraph.setQueueBoundary( SW_DELEGATE_METHOD( RenderGraphQueueBoundaryFn, &FrameRecorder::onFrameGraphQueueBoundary, this ) );
         if ( frameGraph.compile() == false )
         {
             SW_LOG_ERROR_ID( "FrameRecorder.FrameGraphCompileFailed", "Frame graph (_listFramePass) could not be compiled - see the cycle report above" );
@@ -1229,6 +1246,8 @@ namespace sw
             _state._settings._bSerializePasses != SW_FALSE ? SW_DEV_ONLY_FUNCTION( &issueFullBarrier<IRHICommandList> ) : nullptr;
         frameGraph.setPassBarrier( pfnPassBarrier );
         _state._graph.setPassBarrier( pfnPassBarrier );
+        // 뷰 그래프는 프레임 그래프의 비동기 결과를 처음 읽는 패스 앞에서 조인한다(`RenderPassKindInfo::overlapsAsyncCompute`).
+        _state._graph.setAsyncProducer( &frameGraph );
         // 주인이 등록한 접근이 프레임 그래프의 시작이자 끝이다(언리얼 RegisterExternalBuffer) — 그래프가 끝에 되돌린다.
         frameGraph.importResources( _importedResourceTable );
         // 이번 프레임에 일이 없는 패스(입자 · 스킨 · 프로브 …)는 계획에서 뺀다 — 표시 · 타임스탬프 · 전이와 빈 비동기 묶음의 큐 왕복이 없어진다.
@@ -1240,7 +1259,12 @@ namespace sw
             if ( _asyncComputeCommand == nullptr )
                 _asyncComputeCommand = pDevice->createAsyncComputeCommandList();
             const IRHIDevice::PassRecordingScope recordingScope{ *pDevice };
-            bOk = _asyncComputeCommand != nullptr && frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get() );
+            bOk = _asyncComputeCommand != nullptr &&
+                  frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get(), RenderGraphFinalJoin::Deferred );
+            // 여기 뒤의 그래프 밖 그리기 · 뷰의 메시 패스가 선언 없이 읽는 것을 컴퓨트가 쓰고 있으면 여기서 조인한다: 인스턴스 · 변형 정점(메시 드로우),
+            // 입자 빛을 쓰는 프레임의 라이트 버퍼(그림자 · 비 가림 맵). 라이트 버퍼를 읽기만 하는 묶음(라이트 그리드)은 겹쳐 돈다.
+            if ( FramePassRecorder::isMeshInputPending( frameGraph ) || _state._particleRenderer.getGPUSimulation().writesParticleLights() )
+                frameGraph.joinPendingAsync( _pCmd );
         }
         else if ( frameGraph.getNodeCount() > 0 )
         {
@@ -1249,9 +1273,6 @@ namespace sw
         }
         if ( bOk == false )
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FrameGraphExecuteFailed", "Frame graph could not run - culling, light grid and skinning results are stale this frame" );
-        // 버퍼 보기: 그래프가 되돌려 둔 접근(등록 접근)에서 읽고 그 상태로 되돌린다.
-        if ( _pDebugChecks != nullptr && _state._pRenderDebug != nullptr )
-            _pDebugChecks->recordAfterFrameGraph( *_pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache(), *_state._pRenderDebug );
         _framePassRecorder.endFrame( *_pCmd );
     }
 

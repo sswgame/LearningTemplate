@@ -256,8 +256,28 @@ namespace sw
         unique_ptr<IRHICommandList> _pReturnCommandList;
         /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
         IRHIDevice* _pCommandListDevice{ nullptr };
+    };
+
+    struct RenderGraph::QueueState
+    {
         /// @brief `executeOnQueues` 가 묶음마다 받는 비동기 컴퓨트 신호입니다. 실행마다 다시 채우고 용량이 남는다.
         vector<RHIQueueSyncPoint> _listBatchPoint;
+        /// @brief 이번 조인(`joinSyncPoints`)이 기다릴 신호입니다.
+        vector<RHIQueueSyncPoint> _listJoinPoint;
+        /// @brief 조인하지 않고 남긴 묶음의 신호 · 접근 · 미뤄 둔 되돌림 전이입니다(`joinPendingAsync` 가 비운다).
+        vector<RHIQueueSyncPoint>         _listPendingPoint;
+        vector<RenderGraphResourceAccess> _listPendingAccess;
+        vector<RenderGraphBarrier>        _listPendingBarrier;
+        /// @brief 열린 리스트 없이 조인할 때(`joinPendingAsync( nullptr )`) 쓰는 리스트와 마지막 큐 실행의 디바이스입니다.
+        unique_ptr<IRHICommandList> _pJoinCommandList;
+        IRHIDevice*                 _pDevice{ nullptr };
+
+        void clearPending()
+        {
+            _listPendingPoint.clear();
+            _listPendingAccess.clear();
+            _listPendingBarrier.clear();
+        }
     };
 
     struct RenderGraph::BufferPool
@@ -327,6 +347,7 @@ namespace sw
     RenderGraph::RenderGraph()
         : _pParallelScratch{ make_unique<ParallelScratch>() }
         , _pBufferPool{ make_unique<BufferPool>() }
+        , _pQueueState{ make_unique<QueueState>() }
     {
     }
 
@@ -341,10 +362,28 @@ namespace sw
         _pBufferPool->releaseSlots();
         _pBufferPool->_listRequest.clear();
         _pBufferPool->_pDevice = nullptr;
+        _pQueueState->clearPending();
+        _pQueueState->_pJoinCommandList.reset();
+        _pQueueState->_pDevice = nullptr;
     }
 
     namespace
     {
+        /** @brief 접근 목록 둘이 순서를 요구하는지입니다 — 같은 자원이고 둘 다 같은 읽기가 아니면(다른 읽기는 전이가 필요하다). */
+        bool hasAccessHazard( const vector<RenderGraphResourceAccess>& listEarlier, const vector<RenderGraphResourceAccess>& listLater )
+        {
+            for ( const RenderGraphResourceAccess& later : listLater )
+            {
+                for ( const RenderGraphResourceAccess& earlier : listEarlier )
+                {
+                    const bool bSameRead = earlier._access == later._access && isRenderGraphWriteAccess( later._access ) == false;
+                    if ( earlier._resource == later._resource && bSameRead == false )
+                        return true;
+                }
+            }
+            return false;
+        }
+
         /** @brief 접근 하나가 버퍼 · 텍스처를 옮길 상태입니다. 그 자원 종류에 뜻이 없는 접근은 깃발이 꺼져 있다(렌더 타깃은 버퍼에 없고 복사 · 간접 인자는 텍스처에 없다). optional 은 constexpr 표에 못 담는다. */
         struct RenderGraphAccessStateRow
         {
@@ -744,6 +783,7 @@ namespace sw
                 plan._listLevel[firstSubLevel + subLevel].push_back( std::move( pass ) );
             }
         }
+        computeQueuePlan( plan );
         _activePlanIndex = _listPlan.size();
         _listPlan.push_back( std::move( plan ) );
     }
@@ -843,7 +883,6 @@ namespace sw
 
         // 수명은 실행 순서가 정해진 뒤에야 의미가 있다. "몇 번째 패스에서 처음 또는 마지막으로 쓰이나" 이기 때문이다.
         computeResourceLifetimes();
-        computeQueuePlan( graph._listAdjacent );
 
         Plan fullPlan;
         fullPlan._listLevel.reserve( _listCompiledLevel.size() );
@@ -857,6 +896,7 @@ namespace sw
                 listPlanPass.push_back( PlanPass{ nodeIndex, _listNode[nodeIndex]._listAccess } );
             }
         }
+        computeQueuePlan( fullPlan );
         _listPlan.push_back( std::move( fullPlan ) );
         return true;
     }
@@ -883,21 +923,6 @@ namespace sw
             }
         }
         return listOrder;
-    }
-
-    template <typename TVisit>
-    void RenderGraph::forEachCompiledPass( TVisit&& visit ) const
-    {
-        size_t orderIndex = 0;
-        for ( const vector<hashed_string>& listLevelPass : _listCompiledLevel )
-        {
-            for ( const hashed_string& passName : listLevelPass )
-            {
-                const auto nodeIt = _mapNameToIndex.find( passName );
-                SW_ASSERT( nodeIt != _mapNameToIndex.end() ); // 컴파일이 모든 노드 이름을 표에 올린 뒤에만 레벨이 남는다
-                visit( orderIndex++, nodeIt->second );
-            }
-        }
     }
 
     bool RenderGraph::validateLevelReadAccesses() const
@@ -930,148 +955,245 @@ namespace sw
         return true;
     }
 
-    void RenderGraph::computeQueuePlan( const vector<vector<size_t>>& listAdjacent )
+    void RenderGraph::computeQueuePlan( Plan& plan ) const
     {
-        _listQueueStep.assign( getCompiledPassCount(), RenderGraphQueueStep{} );
-        _listFinalJoinBatch.clear();
-        _asyncBatchCount = 0;
+        plan._listQueueStep.clear();
+        plan._listFinalJoinBatch.clear();
+        plan._asyncBatchCount = 0;
 
-        // 소비자 → 생산자들(간선의 역방향). 그래픽스 패스가 기다릴 묶음은 자기 생산자가 속한 묶음이다.
-        vector<vector<size_t>> listProducer( listAdjacent.size() );
-        for ( size_t producerIndex = 0; producerIndex < listAdjacent.size(); ++producerIndex )
-        {
-            for ( size_t consumerIndex : listAdjacent[producerIndex] )
-            {
-                listProducer[consumerIndex].push_back( producerIndex );
-            }
-        }
-
-        constexpr uint32 kNoBatch = ~0u;
-        vector<uint32>   listBatchOfNode( _listNode.size(), kNoBatch );
-        vector<uint8>    listBatchJoined;
-        forEachCompiledPass(
-            [&]( size_t orderIndex, size_t nodeIndex )
-        {
-            RenderGraphQueueStep& step = _listQueueStep[orderIndex];
-            // 능력이 없으면 선언과 상관없이 그래픽스로 계획한다 — 같은 순서로 돌 뿐 결과는 같다.
-            const bool bAsync = _bAsyncComputeSupported && _listNode[nodeIndex]._queue == RHIQueueKind::AsyncCompute;
-            step._queue       = bAsync ? RHIQueueKind::AsyncCompute : RHIQueueKind::Graphics;
-            if ( bAsync )
-            {
-                // 실행 순서에서 이어진 비동기 패스는 한 묶음(컴퓨트 리스트 하나)이다. 앞 패스가 그래픽스였으면 여기서 포크한다.
-                const bool bPreviousAsync = orderIndex > 0 && _listQueueStep[orderIndex - 1]._queue == RHIQueueKind::AsyncCompute;
-                if ( bPreviousAsync == false )
-                {
-                    step._bBeginsBatch = 1;
-                    ++_asyncBatchCount;
-                    listBatchJoined.push_back( 0 );
-                }
-                step._batch                = _asyncBatchCount - 1;
-                listBatchOfNode[nodeIndex] = step._batch;
-                return;
-            }
-            for ( size_t producerIndex : listProducer[nodeIndex] )
-            {
-                const uint32 batch = listBatchOfNode[producerIndex];
-                if ( batch == kNoBatch || listBatchJoined[batch] != 0 )
-                    continue;
-                step._listJoinBatch.push_back( batch );
-                listBatchJoined[batch] = 1;
-            }
-            VectorUtil::sort( step._listJoinBatch );
-        } );
-        for ( size_t orderIndex = 0; orderIndex < _listQueueStep.size(); ++orderIndex )
-        {
-            const bool bAsync                      = _listQueueStep[orderIndex]._queue == RHIQueueKind::AsyncCompute;
-            const bool bNextAsync                  = orderIndex + 1 < _listQueueStep.size() && _listQueueStep[orderIndex + 1]._queue == RHIQueueKind::AsyncCompute;
-            _listQueueStep[orderIndex]._bEndsBatch = ( bAsync && bNextAsync == false ) ? 1 : 0;
-        }
-        // 그래프 밖(뷰 그래프 · 다음 프레임)이 결과를 읽는다 — 아무도 조인하지 않은 묶음은 그래프 끝에서 조인한다.
-        for ( uint32 batch = 0; batch < _asyncBatchCount; ++batch )
-        {
-            if ( listBatchJoined[batch] == 0 )
-                _listFinalJoinBatch.push_back( batch );
-        }
-    }
-
-    bool RenderGraph::executeOnQueues( RenderGraphExecutionContext& context, IRHIDevice& device, IRHICommandList& graphicsList, IRHICommandList* pAsyncList )
-    {
-        beginExecution( context );
-        if ( isCompiled() == false && compile() == false )
-            return false;
-        if ( _asyncBatchCount > 0 && pAsyncList == nullptr )
-        {
-            SW_LOG_ERROR_ONCE_ID( "RenderGraph.AsyncListMissing", "executeOnQueues: %# async compute batch(es) planned but no async command list was given - nothing recorded", _asyncBatchCount );
-            return false;
-        }
-
-        vector<RHIQueueSyncPoint>& listBatchPoint = _pParallelScratch->_listBatchPoint;
-        listBatchPoint.assign( _asyncBatchCount, RHIQueueSyncPoint{} );
-        // 그래픽스 리스트를 닫아 넘기고 다시 연다 — 포크의 신호와 조인의 대기는 큐에 넘긴 일에만 걸리므로 그 자리까지의 기록을 먼저 넘긴다.
-        const auto handOffGraphics = [&device, &graphicsList]()
-        {
-            device.executeCommandList( graphicsList.closeCommandList() );
-            graphicsList.beginCommandList();
-        };
-        const auto joinBatches = [&]( const vector<uint32>& listBatch )
-        {
-            // 낸 적 없는 묶음(패스가 모두 빠졌다)은 기다릴 신호가 없다 — 그래픽스 리스트를 자르지 않는다.
-            const bool bNothingToWait = VectorUtil::allOf( listBatch, [&listBatchPoint]( uint32 batch )
-            { return listBatchPoint[batch].isValid() == false; } );
-            if ( bNothingToWait )
-                return;
-            SW_PROFILE_SCOPE( "RT.Graph.asyncJoin" );
-            device.executeCommandList( graphicsList.closeCommandList() );
-            for ( uint32 batch : listBatch )
-            {
-                device.waitForAsyncCompute( listBatchPoint[batch] ); // 낸 적 없는 묶음의 빈 지점은 백엔드가 지나친다
-            }
-            graphicsList.beginCommandList();
-        };
-
-        // 돌 패스와 그 접근은 `execute` · `executeParallel` 처럼 고른 계획이 정한다 — 큐 계획(포크 · 조인)은 컴파일 순서에 있으므로 그 순서를 돌며 계획에 없는 패스는 기록만 건너뛴다.
-        // 컴퓨트 리스트는 묶음에서 도는 첫 패스에서 연다. 도는 패스가 없는 묶음은 포크 · 제출 · 조인을 모두 거른다(빈 리스트의 큐 왕복 비용).
-        _listScratchPlanPassByNode.assign( _listNode.size(), nullptr );
-        for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
+        // 계획의 도는 패스만 본다 — 빠진 패스가 간선을 가졌다고 조인하면 겹칠 컴퓨트를 앞에서 기다린다.
+        vector<vector<RenderGraphResourceAccess>> listBatchAccess;
+        vector<uint8>                             listBatchJoined;
+        for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
         {
             for ( const PlanPass& pass : listLevelPass )
             {
-                _listScratchPlanPassByNode[pass._nodeIndex] = &pass;
+                // 능력이 없으면 선언과 상관없이 그래픽스로 계획한다 — 같은 순서로 돌 뿐 결과는 같다.
+                const bool bAsync         = _bAsyncComputeSupported && _listNode[pass._nodeIndex]._queue == RHIQueueKind::AsyncCompute;
+                const bool bPreviousAsync = plan._listQueueStep.empty() == false && plan._listQueueStep.back()._queue == RHIQueueKind::AsyncCompute;
+
+                RenderGraphQueueStep step;
+                step._queue = bAsync ? RHIQueueKind::AsyncCompute : RHIQueueKind::Graphics;
+                if ( bAsync )
+                {
+                    // 이어진 비동기 패스는 한 묶음(컴퓨트 리스트 하나)이다. 앞 패스가 그래픽스였으면 여기서 포크한다.
+                    if ( bPreviousAsync == false )
+                    {
+                        step._bBeginsBatch = 1;
+                        ++plan._asyncBatchCount;
+                        listBatchAccess.emplace_back();
+                        listBatchJoined.push_back( 0 );
+                    }
+                    step._batch = plan._asyncBatchCount - 1;
+                    listBatchAccess.back().insert( listBatchAccess.back().end(), pass._listAccess.begin(), pass._listAccess.end() );
+                }
+                else
+                {
+                    if ( bPreviousAsync )
+                        plan._listQueueStep.back()._bEndsBatch = 1;
+                    for ( uint32 batch = 0; batch < plan._asyncBatchCount; ++batch )
+                    {
+                        if ( listBatchJoined[batch] != 0 || hasAccessHazard( listBatchAccess[batch], pass._listAccess ) == false )
+                            continue;
+                        step._listJoinBatch.push_back( batch );
+                        listBatchJoined[batch] = 1;
+                    }
+                }
+                plan._listQueueStep.push_back( std::move( step ) );
             }
         }
-        bool bAsyncListOpen = false;
-        forEachCompiledPass(
-            [&]( size_t orderIndex, size_t nodeIndex )
+        if ( plan._listQueueStep.empty() == false && plan._listQueueStep.back()._queue == RHIQueueKind::AsyncCompute )
+            plan._listQueueStep.back()._bEndsBatch = 1;
+        // 그래프 안의 누구도 읽지 않는 묶음이다 — 그래프 끝이나 결과를 처음 읽는 쪽에서 조인한다(`RenderGraphFinalJoin`).
+        for ( uint32 batch = 0; batch < plan._asyncBatchCount; ++batch )
         {
-            RenderGraphNode&            node  = _listNode[nodeIndex];
-            const PlanPass* const       pPass = _listScratchPlanPassByNode[nodeIndex];
-            const RenderGraphQueueStep& step  = _listQueueStep[orderIndex];
-            if ( step._queue == RHIQueueKind::Graphics )
-            {
-                joinBatches( step._listJoinBatch );
-            }
-            else if ( pPass != nullptr && bAsyncListOpen == false )
-            {
-                pAsyncList->beginCommandList();
-                bAsyncListOpen = true;
-            }
+            if ( listBatchJoined[batch] == 0 )
+                plan._listFinalJoinBatch.push_back( batch );
+        }
+    }
 
-            IRHICommandList* const pList = step._queue == RHIQueueKind::Graphics ? &graphicsList : pAsyncList;
-            if ( pPass != nullptr )
-                recordPassSerial( context, node, pPass->_listAccess, pList );
+    const vector<RenderGraphQueueStep>& RenderGraph::getQueueSteps() const
+    {
+        static const vector<RenderGraphQueueStep> kEmpty;
+        return _listPlan.empty() ? kEmpty : _listPlan[0]._listQueueStep;
+    }
 
-            const bool bBatchEnd = step._queue == RHIQueueKind::AsyncCompute && step._bEndsBatch != 0;
-            if ( bBatchEnd && bAsyncListOpen )
+    const vector<uint32>& RenderGraph::getFinalJoinBatches() const
+    {
+        static const vector<uint32> kEmpty;
+        return _listPlan.empty() ? kEmpty : _listPlan[0]._listFinalJoinBatch;
+    }
+
+    bool RenderGraph::hasPendingAsync() const
+    {
+        return _pQueueState->_listPendingPoint.empty() == false;
+    }
+
+    bool RenderGraph::isPendingResource( hashed_string name ) const
+    {
+        return ContainerUtil::containsIf( _pQueueState->_listPendingAccess, [name]( const RenderGraphResourceAccess& access )
+        { return access._resource == name; } );
+    }
+
+    bool RenderGraph::hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& listAccess ) const
+    {
+        return hasAccessHazard( _pQueueState->_listPendingAccess, listAccess );
+    }
+
+    void RenderGraph::allowAsyncOverlap( hashed_string passName )
+    {
+        for ( RenderGraphNode& node : _listNode )
+        {
+            if ( node._name == passName )
+                node._bOverlapsAsync = 1;
+        }
+    }
+
+    bool RenderGraph::needsAsyncJoin( const PlanPass& planPass ) const
+    {
+        if ( _pAsyncProducer == nullptr || _pAsyncProducer->hasPendingAsync() == false )
+            return false;
+        return _listNode[planPass._nodeIndex]._bOverlapsAsync == 0 || _pAsyncProducer->hasPendingAsyncConflict( planPass._listAccess );
+    }
+
+    void RenderGraph::notifyQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary )
+    {
+        if ( _queueBoundary.isBound() )
+            _queueBoundary( cmd, boundary );
+    }
+
+    void RenderGraph::joinSyncPoints( IRHIDevice& device, IRHICommandList& graphicsList )
+    {
+        SW_PROFILE_SCOPE( "RT.Graph.asyncJoin" );
+        notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsStop );
+        device.executeCommandList( graphicsList.closeCommandList() );
+        for ( const RHIQueueSyncPoint& point : _pQueueState->_listJoinPoint )
+        {
+            device.waitForAsyncCompute( point );
+        }
+        graphicsList.beginCommandList();
+        notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsResume );
+    }
+
+    void RenderGraph::joinPendingAsync( IRHICommandList* pOpenList )
+    {
+        QueueState& state = *_pQueueState;
+        if ( state._listPendingPoint.empty() )
+            return;
+        IRHICommandList* pList = pOpenList;
+        if ( pList == nullptr )
+        {
+            pList = state._pJoinCommandList.get(); // 남기기 전에 `executeOnQueues` 가 마련했다
+            pList->beginCommandList();
+        }
+        state._listJoinPoint = state._listPendingPoint;
+        joinSyncPoints( *state._pDevice, *pList );
+        clearLevelBarriers();
+        _listLevelBarrier = state._listPendingBarrier;
+        issueBarriers( pList );
+        if ( pOpenList == nullptr )
+            state._pDevice->executeCommandList( pList->closeCommandList() );
+        state.clearPending();
+    }
+
+    bool RenderGraph::executeOnQueues( RenderGraphExecutionContext& context, IRHIDevice& device, IRHICommandList& graphicsList, IRHICommandList* pAsyncList,
+                                       RenderGraphFinalJoin finalJoin )
+    {
+        QueueState& state = *_pQueueState;
+        SW_ASSERT( state._listPendingPoint.empty() ); // 남긴 묶음은 같은 프레임에 조인한다
+        beginExecution( context );
+        if ( isCompiled() == false && compile() == false )
+            return false;
+        const Plan& plan = _listPlan[_activePlanIndex];
+        if ( plan._asyncBatchCount > 0 && pAsyncList == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_ID( "RenderGraph.AsyncListMissing", "executeOnQueues: %# async compute batch(es) planned but no async command list was given - nothing recorded", plan._asyncBatchCount );
+            return false;
+        }
+
+        vector<RHIQueueSyncPoint>& listBatchPoint = state._listBatchPoint;
+        listBatchPoint.assign( plan._asyncBatchCount, RHIQueueSyncPoint{} );
+        // 신호가 있는 묶음만 기다린다(제출이 실패한 묶음의 지점은 비어 있다) — 기다릴 것이 없으면 그래픽스 리스트를 자르지 않는다.
+        const auto collectJoinPoints = [&state, &listBatchPoint]( const vector<uint32>& listBatch )
+        {
+            state._listJoinPoint.clear();
+            for ( uint32 batch : listBatch )
             {
+                if ( listBatchPoint[batch].isValid() )
+                    state._listJoinPoint.push_back( listBatchPoint[batch] );
+            }
+            return state._listJoinPoint.empty() == false;
+        };
+
+        // 큐 계획은 고른 계획의 도는 패스로 짠 것이라(`computeQueuePlan`) 레벨을 편 차례가 곧 걸음 번호다.
+        size_t orderIndex = 0;
+        for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
+        {
+            for ( const PlanPass& pass : listLevelPass )
+            {
+                const RenderGraphQueueStep& step   = plan._listQueueStep[orderIndex++];
+                const bool                  bAsync = step._queue == RHIQueueKind::AsyncCompute;
+                if ( bAsync == false && collectJoinPoints( step._listJoinBatch ) )
+                    joinSyncPoints( device, graphicsList );
+                if ( step._bBeginsBatch != 0 )
+                {
+                    pAsyncList->beginCommandList();
+                    notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeBegin );
+                }
+
+                recordPassSerial( context, _listNode[pass._nodeIndex], pass._listAccess, bAsync ? pAsyncList : &graphicsList );
+
+                if ( step._bEndsBatch == 0 )
+                    continue;
                 SW_PROFILE_SCOPE( "RT.Graph.asyncFork" );
-                bAsyncListOpen                   = false;
+                notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeEnd );
                 RHIClosedCommandList closedBatch = pAsyncList->closeCommandList();
-                handOffGraphics(); // 포크 지점 — 이 묶음은 여기까지의 그래픽스 일 뒤에 시작한다
+                // 포크 지점 — 묶음은 여기까지의 그래픽스 일 뒤에 시작한다. 신호는 큐에 넘긴 일에만 걸리므로 리스트를 잘라 먼저 넘긴다.
+                notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsStop );
+                device.executeCommandList( graphicsList.closeCommandList() );
+                graphicsList.beginCommandList();
                 listBatchPoint[step._batch] = device.submitAsyncCompute( std::move( closedBatch ) );
+                notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsResume );
             }
-        } );
-        joinBatches( _listFinalJoinBatch );
+        }
+
+        const bool bHasFinalJoin = collectJoinPoints( plan._listFinalJoinBatch );
+        bool       bDeferJoin    = bHasFinalJoin && finalJoin == RenderGraphFinalJoin::Deferred;
+        if ( bDeferJoin )
+        {
+            // 나중 조인이 열린 리스트 없이 올 수 있다(병렬 뷰 그래프) — 리스트를 못 만들면 지금 조인한다.
+            if ( state._pDevice != &device )
+                state._pJoinCommandList.reset();
+            state._pDevice = &device;
+            if ( state._pJoinCommandList == nullptr )
+                state._pJoinCommandList = device.createCommandList();
+            bDeferJoin = state._pJoinCommandList != nullptr;
+        }
+        if ( bHasFinalJoin && bDeferJoin == false )
+            joinSyncPoints( device, graphicsList );
         collectReturnBarriers( context );
+        if ( bDeferJoin )
+        {
+            state._listPendingPoint = state._listJoinPoint;
+            size_t stepIndex        = 0;
+            for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
+            {
+                for ( const PlanPass& pass : listLevelPass )
+                {
+                    const RenderGraphQueueStep& step = plan._listQueueStep[stepIndex++];
+                    if ( step._queue == RHIQueueKind::AsyncCompute && VectorUtil::contains( plan._listFinalJoinBatch, step._batch ) )
+                        state._listPendingAccess.insert( state._listPendingAccess.end(), pass._listAccess.begin(), pass._listAccess.end() );
+                }
+            }
+            // 컴퓨트가 아직 쓰는 자원의 되돌림 전이는 조인 뒤에 낸다.
+            for ( const RenderGraphBarrier& barrier : _listLevelBarrier )
+            {
+                if ( isPendingResource( barrier._resource ) )
+                    state._listPendingBarrier.push_back( barrier );
+            }
+            VectorUtil::removeIf( _listLevelBarrier, [this]( const RenderGraphBarrier& barrier )
+            { return isPendingResource( barrier._resource ); } );
+        }
         issueBarriers( &graphicsList );
         return true;
     }
@@ -1090,6 +1212,8 @@ namespace sw
         {
             for ( const PlanPass& pass : listLevelPass )
             {
+                if ( needsAsyncJoin( pass ) )
+                    _pAsyncProducer->joinPendingAsync( pCmdList );
                 recordPassSerial( context, _listNode[pass._nodeIndex], pass._listAccess, pCmdList );
             }
         }
@@ -1139,6 +1263,13 @@ namespace sw
         size_t maxLevelWidth      = 0;
         for ( const vector<PlanPass>& level : _listPlan[_activePlanIndex]._listLevel )
         {
+            const bool bJoinAsync = ContainerUtil::containsIf( level, [this]( const PlanPass& pass )
+            { return needsAsyncJoin( pass ); } );
+            if ( bJoinAsync )
+            {
+                submitSerialList(); // 앞서 기록한 것이 먼저 큐에 간다 — 대기는 그 뒤의 일에만 걸린다
+                _pAsyncProducer->joinPendingAsync( nullptr );
+            }
             collectLevelPasses( context, level );
             const vector<ParallelPassEntry>& listPassEntry = _pParallelScratch->_listPassEntry;
             if ( listPassEntry.empty() )
@@ -1539,9 +1670,6 @@ namespace sw
     void RenderGraph::resetCompiledState()
     {
         _listCompiledLevel.clear();
-        _listQueueStep.clear();
-        _listFinalJoinBatch.clear();
-        _asyncBatchCount = 0;
         _listPlan.clear();
         _activePlanIndex = 0;
     }

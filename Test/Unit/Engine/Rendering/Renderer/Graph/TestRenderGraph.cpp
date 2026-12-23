@@ -618,6 +618,167 @@ SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
 
 namespace
 {
+    /** @brief 큐 사건의 종류를 차례로 이은 글입니다(G 그래픽스 제출 · F 비동기 제출 · J 대기). */
+    string joinQueueKinds( const test::FakeRHIDevice& device )
+    {
+        string kinds;
+        for ( const auto& queueEvent : device._listQueueEvent )
+        {
+            kinds.push_back( queueEvent._kind );
+        }
+        return kinds;
+    }
+
+    /** @brief 패스가 돌 때 앞 그래프의 비동기 묶음이 아직 남았는지 적는 콜백입니다. */
+    RenderGraphPassExecuteFn makePendingProbe( const RenderGraph& producer, bool& outPending )
+    {
+        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFn, [&producer, &outPending]( const RenderGraphPassContext& )
+        {
+            outPending = producer.hasPendingAsync();
+        } );
+    }
+} // namespace
+
+/**
+ * @brief [RenderGraphTest] 끝 조인을 미루면 그래프는 기다리지 않고, 다음 그래프의 겹침을 허락하지 않은 첫 패스 앞에서 조인한다. 들인 자원의 되돌림 전이도 조인 뒤에 나간다
+ * @details 변이: 조인이 그래프 끝에 남으면 J 가 `executeOnQueues` 안에 있고, 되돌림 전이를 미루지 않으면 컴퓨트가 쓰는 버퍼를 그래픽스가 옮긴다.
+ */
+SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
+{
+    const hashed_string lightGrid( "LightGrid" );
+    atomic<int32>       callCount{ 0 };
+    RenderGraph         frame;
+    frame.importResource( lightGrid, RenderGraphViewableKind::Buffer, RenderGraphAccess::ShaderRead );
+    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
+    frame.setAsyncComputeSupported( true );
+    vector<RenderGraphAccess> listLightGridAccess;
+    frame.setLevelPrologue( RenderGraphLevelPrologueFn( [&listLightGridAccess, lightGrid]( const RenderGraphLevelContext& levelContext )
+    {
+        for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )
+        {
+            if ( barrier._resource == lightGrid )
+                listLightGridAccess.push_back( barrier._access );
+        }
+    } ) );
+    SW_REQUIRE_TRUE( frame.compile() );
+
+    bool        bPendingAtShadow = false;
+    bool        bPendingAtOpaque = true;
+    RenderGraph view;
+    view.addPass( hashed_string( "Shadow" ), {}, { hashed_string( "ShadowMap" ) }, makePendingProbe( frame, bPendingAtShadow ) );
+    view.addPass( hashed_string( "Opaque" ), { hashed_string( "ShadowMap" ) }, { hashed_string( "SceneColor" ) }, makePendingProbe( frame, bPendingAtOpaque ) );
+    view.allowAsyncOverlap( hashed_string( "Shadow" ) );
+    view.setAsyncProducer( &frame );
+    SW_REQUIRE_TRUE( view.compile() );
+
+    test::FakeRHIDevice device;
+    device._bAsyncCompute                 = SW_TRUE;
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    RenderGraphExecutionContext frameContext;
+    pGraphics->beginCommandList();
+    SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
+    SW_EXPECT_EQUAL( string( "GF" ), joinQueueKinds( device ) );
+    SW_EXPECT_TRUE( frame.hasPendingAsync() );
+    SW_EXPECT_TRUE( frame.isPendingResource( lightGrid ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLightGridAccess.size() ); // UAV 로 옮긴 것만
+    SW_EXPECT_TRUE( listLightGridAccess[0] == RenderGraphAccess::UnorderedAccess );
+
+    RenderGraphExecutionContext viewContext;
+    SW_REQUIRE_TRUE( view.execute( viewContext, pGraphics.get() ) );
+    SW_EXPECT_TRUE( bPendingAtShadow );
+    SW_EXPECT_FALSE( bPendingAtOpaque );
+    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueKinds( device ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listLightGridAccess.size() );
+    SW_EXPECT_TRUE( listLightGridAccess[1] == RenderGraphAccess::ShaderRead );
+    frame.joinPendingAsync( nullptr ); // 남은 것이 없으면 아무것도 하지 않는다
+    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueKinds( device ) );
+}
+
+/**
+ * @brief [RenderGraphTest] 겹침을 허락한 패스도 남은 묶음의 자원을 선언해 부딪치면 앞에서 조인하고, 병렬 실행은 그 레벨 앞에서 그래프의 리스트로 조인한다
+ */
+SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecution )
+{
+    const hashed_string lightGrid( "LightGrid" );
+    atomic<int32>       callCount{ 0 };
+    RenderGraph         frame;
+    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
+    frame.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( frame.compile() );
+
+    bool        bPendingAtShadow = false;
+    bool        bPendingAtReader = true;
+    RenderGraph view;
+    view.addPass( hashed_string( "Shadow" ), {}, { hashed_string( "ShadowMap" ) }, makePendingProbe( frame, bPendingAtShadow ) );
+    view.addPass( hashed_string( "Reader" ), { hashed_string( "ShadowMap" ), lightGrid }, { hashed_string( "SceneColor" ) }, makePendingProbe( frame, bPendingAtReader ) );
+    view.allowAsyncOverlap( hashed_string( "Shadow" ) );
+    view.allowAsyncOverlap( hashed_string( "Reader" ) );
+    view.setAsyncProducer( &frame );
+    SW_REQUIRE_TRUE( view.compile() );
+
+    test::FakeRHIDevice device;
+    device._bAsyncCompute                 = SW_TRUE;
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    RenderGraphExecutionContext frameContext;
+    pGraphics->beginCommandList();
+    SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
+
+    RenderGraphExecutionContext viewContext;
+    SW_REQUIRE_TRUE( view.executeParallel( viewContext, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_EXPECT_TRUE( bPendingAtShadow );
+    SW_EXPECT_FALSE( bPendingAtReader );
+    // 프레임 G F, 그림자 리스트 G, 조인 리스트 G J G, 읽는 패스 G.
+    SW_EXPECT_EQUAL( string( "GFGGJGG" ), joinQueueKinds( device ) );
+}
+
+/**
+ * @brief [RenderGraphTest] 큐 계획은 도는 패스로 짠다 — 비동기 결과를 읽는 패스가 빠지면 그래프 안에서 조인하지 않는다
+ */
+SW_TEST_CASE( RenderGraphTest, SkippedConsumerDoesNotJoinInsideTheGraph )
+{
+    atomic<int32>       callCount{ 0 };
+    RenderGraph         graph;
+    const hashed_string arrName[] = { hashed_string( "A" ), hashed_string( "C" ) };
+    for ( const hashed_string& name : arrName )
+    {
+        graph.declareResource( name, RenderGraphResourceKind::Persistent );
+    }
+    SW_REQUIRE_TRUE( graph.addPass( arrName[0], { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[1], { RenderGraphBufferSRV{ arrName[0] }, RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 1 ) );
+    graph.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    test::FakeRHIDevice device;
+    device._bAsyncCompute                 = SW_TRUE;
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    RenderGraphImportedResourceTable table;
+    RHIStructuredBuffer buffer{};
+    buffer._buffer           = RHIBufferHandle{ 1 };
+    buffer._elementSize      = 8;
+    buffer._capacityElements = 16;
+    table.registerBuffer( arrName[0], 0, buffer, RenderGraphAccess::ShaderRead );
+    graph.selectPlanForRegistered( table );
+    RenderGraphExecutionContext context;
+    pGraphics->beginCommandList();
+    SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
+    SW_EXPECT_EQUAL( string( "GF" ), joinQueueKinds( device ) );
+    SW_EXPECT_TRUE( graph.hasPendingAsync() );
+    graph.joinPendingAsync( pGraphics.get() );
+    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueKinds( device ) );
+
+    // 읽는 패스가 돌면 그 앞에서 조인하고 남는 것이 없다.
+    table.registerBuffer( arrName[1], 0, buffer, RenderGraphAccess::ShaderRead );
+    graph.selectPlanForRegistered( table );
+    SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
+    SW_EXPECT_EQUAL( string( "GFGJGFGJ" ), joinQueueKinds( device ) );
+    SW_EXPECT_FALSE( graph.hasPendingAsync() );
+}
+
+namespace
+{
     /** @brief 레벨 콜백이 받은 배리어를 모두 모으게 합니다. */
     void collectIssuedBarriers( RenderGraph& graph, vector<RenderGraphBarrier>& outListBarrier )
     {

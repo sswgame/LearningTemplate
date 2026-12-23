@@ -279,6 +279,23 @@ namespace sw
 {
     using RenderGraphLevelPrologueFn = Delegate<void( const RenderGraphLevelContext& )>;
 
+    /** @brief `executeOnQueues` 가 큐 사이의 경계를 지나는 자리입니다(`RenderGraph::setQueueBoundary`). */
+    enum class RenderGraphQueueBoundary : uint8
+    {
+        GraphicsStop,   ///< 그래픽스 리스트를 잘라 내기 직전 — 지금 제출되는 조각의 끝이다
+        GraphicsResume, ///< 다음 그래픽스 조각의 처음 — 앞 조각과의 사이에 GPU 가 쉴 수 있다(제출이 늦거나 컴퓨트를 기다린다)
+        ComputeBegin,   ///< 비동기 컴퓨트 리스트의 처음
+        ComputeEnd      ///< 비동기 컴퓨트 리스트의 끝
+    };
+    using RenderGraphQueueBoundaryFn = Delegate<void( IRHICommandList&, RenderGraphQueueBoundary )>;
+
+    /** @brief `executeOnQueues` 가 아무 패스도 기다리지 않은 비동기 묶음을 조인하는 자리입니다. */
+    enum class RenderGraphFinalJoin : uint8
+    {
+        AtEnd,   ///< 그래프의 마지막 패스 뒤
+        Deferred ///< 남겨 둔다 — 결과를 처음 읽는 쪽이 `joinPendingAsync` 로 조인한다(언리얼 RDG 의 조인 위치). 같은 프레임 안에 반드시 조인한다
+    };
+
     /**
      * @struct RenderGraphExecutionContext
      * @brief execute() 를 부를 때 쓰는 임시 상태와 메모리를 관리하는 컨텍스트입니다.
@@ -368,14 +385,15 @@ namespace sw
         RenderGraphPassExecuteFn          _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
         RHIQueueKind                      _queue{ RHIQueueKind::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
         uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
+        uint8                             _bOverlapsAsync{ 0 };             ///< 앞 그래프의 남은 비동기 결과를 선언 밖으로 읽지 않는다(`allowAsyncOverlap`)
     };
 
     /**
      * @struct RenderGraphQueueStep
-     * @brief 컴파일한 실행 순서의 패스 하나가 어느 큐에서 돌고, 그 앞뒤에 어떤 큐 동기화가 오는지입니다(`RenderGraph::getQueueSteps`, 실행 순서와 같은 번호).
-     * @details 연속한 AsyncCompute 패스는 한 묶음(컴퓨트 리스트 하나)이다. 묶음의 첫 패스 앞이 포크(그때까지의 그래픽스 일 뒤에 시작), 마지막 패스 뒤가 제출이다.
-     *          그래픽스 패스는 자기가 의존하는(간선) 묶음 중 아직 기다리지 않은 것을 앞에서 조인한다 — 의존하지 않는 그래픽스 일은 컴퓨트와 겹친다.
-     *          언리얼 RDG 가 AsyncCompute 패스의 포크 · 조인 지점을 그래프 간선에서 정하는 것과 같다(`FRDGPass::CrossPipelineProducer` 자리).
+     * @brief 실행 계획의 패스 하나가 어느 큐에서 돌고, 그 앞뒤에 어떤 큐 동기화가 오는지입니다(`RenderGraph::getQueueSteps`, 계획의 실행 차례와 같은 번호).
+     * @details 도는 패스 가운데 연속한 AsyncCompute 패스가 한 묶음(컴퓨트 리스트 하나)이다. 묶음의 첫 패스 앞이 포크(그때까지의 그래픽스 일 뒤에 시작), 마지막 패스 뒤가 제출이다.
+     *          그래픽스 패스는 아직 기다리지 않은 묶음과 자원이 부딪치면(같은 자원이고 둘 다 같은 읽기가 아니면) 앞에서 조인한다 — 그 밖의 그래픽스 일은 컴퓨트와 겹친다.
+     *          언리얼 RDG 가 컬링한 뒤 남은 패스로 AsyncCompute 의 포크 · 조인 지점을 정하는 것과 같다(`FRDGPass::CrossPipelineProducer` 자리).
      */
     struct RenderGraphQueueStep
     {
@@ -482,12 +500,30 @@ namespace sw
          * @details 거짓이면 AsyncCompute 로 선언한 패스도 그래픽스 큐로 계획한다(같은 순서, 동기화 없음) — 능력 표가 정한 길이지 실패의 대체가 아니다.
          */
         void setAsyncComputeSupported( bool bSupported ) { _bAsyncComputeSupported = bSupported; }
-        /** @brief 컴파일한 실행 순서와 같은 번호의 큐 계획입니다(포크 · 묶음 · 조인). 컴파일 전이면 비어 있습니다. */
-        const vector<RenderGraphQueueStep>& getQueueSteps() const { return _listQueueStep; }
-        /** @brief 마지막 패스 뒤에 그래픽스 큐가 기다릴 묶음입니다 — 그래프 밖(뷰 그래프)이 결과를 읽으므로 그래프가 끝나기 전에 모두 조인한다. */
-        const vector<uint32>& getFinalJoinBatches() const { return _listFinalJoinBatch; }
-        /** @brief 계획한 비동기 묶음 수입니다. */
-        uint32 getAsyncBatchCount() const { return _asyncBatchCount; }
+        /** @brief 전체 계획의 실행 차례와 같은 번호의 큐 계획입니다(포크 · 묶음 · 조인). 컴파일 전이면 비어 있습니다. */
+        const vector<RenderGraphQueueStep>& getQueueSteps() const;
+        /** @brief 전체 계획에서 어느 패스도 기다리지 않는 묶음입니다(`RenderGraphFinalJoin` 이 조인 자리를 정한다). */
+        const vector<uint32>& getFinalJoinBatches() const;
+        /** @brief 고른 실행 계획(`selectPlan`)의 비동기 묶음 수입니다. */
+        uint32 getAsyncBatchCount() const { return _listPlan.empty() ? 0 : _listPlan[_activePlanIndex]._asyncBatchCount; }
+        /** @brief `executeOnQueues` · `joinPendingAsync` 가 큐 경계마다 부를 함수입니다(GPU 시계가 제출 조각 사이의 유휴를 빼는 데 쓴다). */
+        void setQueueBoundary( const RenderGraphQueueBoundaryFn& boundary ) { _queueBoundary = boundary; }
+
+        /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
+        bool hasPendingAsync() const;
+        /** @brief 남은 비동기 묶음이 자원 @p name 을 쓰거나 읽는지입니다. */
+        bool isPendingResource( hashed_string name ) const;
+        /** @brief 접근 @p listAccess 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
+        bool hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& listAccess ) const;
+        /**
+         * @brief 남은 비동기 묶음을 그래픽스 큐가 기다리게 하고, 미뤄 둔 들인 자원의 되돌림 전이를 냅니다. 남은 것이 없으면 아무것도 하지 않습니다.
+         * @param pOpenList 지금 기록 중인 그래픽스 리스트입니다(닫아 내고 다시 연다). nullptr 이면 그래프의 리스트로 낸다 — 앞서 기록한 리스트를 모두 `executeCommandList` 한 뒤에 부른다.
+         */
+        void joinPendingAsync( IRHICommandList* pOpenList );
+        /** @brief 이 그래프의 실행(`execute` · `executeParallel`)이 @p pProducer 의 남은 비동기 결과를 기다리게 합니다. nullptr 이면 기다리지 않습니다. */
+        void setAsyncProducer( RenderGraph* pProducer ) { _pAsyncProducer = pProducer; }
+        /** @brief 패스 @p passName 은 앞 그래프의 비동기 결과를 선언 밖으로 읽지 않습니다 — 선언한 접근이 부딪치지 않으면 그 앞에서 조인하지 않는다. 부르지 않은 패스는 늘 조인한다. */
+        void allowAsyncOverlap( hashed_string passName );
 
         /**
          * @brief 큐 계획대로 패스를 기록하고 제출합니다. 그래픽스 패스는 @p graphicsList 에, 비동기 패스는 @p pAsyncList 에 기록한다.
@@ -496,7 +532,8 @@ namespace sw
          *          배리어 추론은 직렬 `execute` 와 같고 레벨 콜백에 그 패스의 리스트를 넘긴다.
          * @return 실행했으면 true 입니다. 묶음이 있는데 비동기 리스트가 없으면 false 이고 아무것도 기록하지 않는다.
          */
-        [[nodiscard]] bool executeOnQueues( RenderGraphExecutionContext& context, IRHIDevice& device, IRHICommandList& graphicsList, IRHICommandList* pAsyncList );
+        [[nodiscard]] bool executeOnQueues( RenderGraphExecutionContext& context, IRHIDevice& device, IRHICommandList& graphicsList, IRHICommandList* pAsyncList,
+                                            RenderGraphFinalJoin finalJoin = RenderGraphFinalJoin::AtEnd );
 
         /**
          * @brief 자원 @p name 의 수명 종류를 선언합니다. 선언하지 않은 이름은 Transient 입니다. 같은 이름을 다시 선언하면 뒤의 것이 이깁니다.
@@ -634,6 +671,8 @@ namespace sw
         struct ParallelScratch;
         /** @brief 일시 버퍼의 선언과 실제 버퍼 칸입니다. 완전한 타입은 cpp 에만 있습니다. */
         struct BufferPool;
+        /** @brief 큐 실행의 상태(묶음의 신호, 조인하지 않고 남긴 묶음)입니다. 완전한 타입은 cpp 에만 있습니다. */
+        struct QueueState;
         /** @brief 실행 계획의 패스 하나입니다 — 노드와 이 계획에서의 접근(꺼진 효과의 출력은 원본 이름으로 바뀐다). */
         struct PlanPass
         {
@@ -645,6 +684,10 @@ namespace sw
         {
             vector<uint8>            _listPassState; ///< 이 계획의 패스 상태(`selectPlan`)
             vector<vector<PlanPass>> _listLevel;     ///< 돌 패스가 있는 레벨만
+            /// @brief 큐 계획(레벨을 편 차례 번호)과 끝의 조인, 묶음 수입니다(`computeQueuePlan`).
+            vector<RenderGraphQueueStep> _listQueueStep;
+            vector<uint32>               _listFinalJoinBatch;
+            uint32                       _asyncBatchCount{ 0 };
         };
 
         /**
@@ -668,9 +711,12 @@ namespace sw
         void clearLevelBarriers();
         /** @brief 컴파일 산출물(레벨 · 큐 계획 · 실행 계획)을 비웁니다. `compile` 의 시작과 `clear` 가 함께 쓴다. */
         void resetCompiledState();
-        /** @brief 컴파일한 패스를 실행 차례로 @p visit( 실행 번호, 노드 번호 ) 에 넘깁니다. 컴파일이 성공한 뒤에만 부릅니다. */
-        template <typename TVisit>
-        void forEachCompiledPass( TVisit&& visit ) const;
+        /** @brief 그래픽스 리스트를 잘라 내고 `QueueState::_listJoinPoint` 를 기다린 뒤 다시 엽니다(경계 함수를 앞뒤에서 부른다). */
+        void joinSyncPoints( IRHIDevice& device, IRHICommandList& graphicsList );
+        /** @brief 경계 함수가 있으면 부릅니다. */
+        void notifyQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary );
+        /** @brief 앞 그래프의 남은 비동기 결과를 패스 @p planPass 앞에서 기다려야 하는지입니다(`setAsyncProducer`). */
+        bool needsAsyncJoin( const PlanPass& planPass ) const;
         /**
          * @brief 패스 하나를 @p pList 에 이어 기록합니다 — 배리어 비우기, 모으기, 내기, 몸통 기록, 끝 접근 잇기.
          * @details 배리어는 패스가 기록하는 것과 같은 리스트에 들어가야 해 레벨처럼 앞으로 몰지 않는다(`execute` · `executeOnQueues`).
@@ -680,8 +726,8 @@ namespace sw
         void computeResourceLifetimes();
         /** @brief 같은 레벨에서 한 자원을 다른 읽기 접근으로 읽는 패스가 있으면 오류를 남기고 false 입니다(레벨 배리어는 자원마다 하나다). */
         [[nodiscard]] bool validateLevelReadAccesses() const;
-        /** @brief compile() 끝에서 큐 계획(`_listQueueStep` · 끝 조인 · 묶음 수)을 채웁니다. @p listAdjacent 는 노드 번호 → 소비자 번호들(생산자 → 소비자 간선)입니다. */
-        void computeQueuePlan( const vector<vector<size_t>>& listAdjacent );
+        /** @brief 계획 @p plan 의 도는 패스로 큐 계획(묶음 · 조인 · 끝 조인)을 채웁니다. `compile` 과 `addPlan` 이 부릅니다. */
+        void computeQueuePlan( Plan& plan ) const;
         /** @brief 병렬 기록 전에 모든 레벨의 패스 커맨드 리스트를 마련합니다(디바이스가 바뀌면 지난 것을 놓는다). 하나라도 못 만들면 false 이고 아무것도 내지 않습니다. */
         [[nodiscard]] bool prepareParallelCommandLists( IRHIDevice& device );
         /** @brief 레벨 하나의 배리어를 `_listLevelBarrier` 에, 기록할 패스를 병렬 스크래치의 엔트리 목록에 모읍니다. */
@@ -700,8 +746,6 @@ namespace sw
 
         // 핫패스에서 할당하지 않기 위한 캐시
         unordered_map<hashed_string, size_t> _mapNameToIndex;
-        /// @brief 큐 실행(`executeOnQueues`)이 노드 번호로 고른 계획의 패스를 찾는 표입니다(계획에 없으면 nullptr). 실행마다 다시 채운다.
-        vector<const PlanPass*> _listScratchPlanPassByNode;
         /// @brief `selectPlanForRegistered` 가 프레임마다 다시 채우는 패스 상태입니다.
         vector<uint8> _listScratchRegisteredState;
 
@@ -721,10 +765,9 @@ namespace sw
         unordered_map<hashed_string, RenderGraphResourceKind> _mapResourceKind;
         /// @brief `importResource` 가 들인 자원과 처음 접근입니다(등록 순서).
         vector<RenderGraphResourceAccess> _listImportedResource;
-        /// @brief compile() 이 계산한 큐 계획(실행 순서 번호)과 끝의 조인, 묶음 수입니다.
-        vector<RenderGraphQueueStep> _listQueueStep;
-        vector<uint32>               _listFinalJoinBatch;
-        uint32                       _asyncBatchCount{ 0 };
-        bool                         _bAsyncComputeSupported{ false }; ///< NOLINT(sw-bool-flag): 그래프 하나에 하나뿐인 설정이다
+        unique_ptr<QueueState>            _pQueueState;
+        RenderGraphQueueBoundaryFn        _queueBoundary;
+        RenderGraph*                      _pAsyncProducer{ nullptr };       ///< 이 그래프의 패스가 결과를 읽을 수 있는 앞 그래프(`setAsyncProducer`)
+        bool                              _bAsyncComputeSupported{ false }; ///< NOLINT(sw-bool-flag): 그래프 하나에 하나뿐인 설정이다
     };
 } // namespace sw

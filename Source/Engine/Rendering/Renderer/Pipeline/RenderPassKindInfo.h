@@ -190,7 +190,12 @@ namespace sw
         static constexpr uint32 kRequiresGPUCulling    = BitUtil::bit( 10 ); ///< 컴퓨트 PSO 를 `_bGPUCulling` 일 때만 만든다(아니면 `_bCompute`).
         static constexpr uint32 kHasInputContract      = BitUtil::bit( 11 ); ///< `_inputContract` 가 이 패스의 입력을 검사한다. 표의 `contract` 가 켠다.
         static constexpr uint32 kCullFront             = BitUtil::bit( 12 ); ///< PSO 기본값으로 앞면 컬링을 쓴다(인버티드 헐 외곽선). XML 은 None 으로만 바꿀 수 있다(Back 은 로드 오류 `PassCullFrontKind`).
-        // 비트 14 도 비어 있다 — 꺼지는 효과인지는 빠지는 방법 깃발 둘(`kBypassesToSource` · `kOmittedWhenOff`)이 답한다(`RenderPassKindInfo::shouldSkipWithoutPostProcess`).
+        /**
+         * @brief 프레임 그래프의 비동기 컴퓨트 결과를 읽지 않는 뷰 패스다(그림자 · 깊이 프리패스 · 하늘 LUT · 구름 그림자) — 그 앞에서 조인하지 않아 컴퓨트와 겹친다.
+         * @details 뷰 패스는 프레임 그래프의 결과를 입력으로 적지 않으므로(bindless 로 읽는다) 선언 접근만으로는 알 수 없다. 표시가 없는 패스는 늘 조인한다.
+         */
+        static constexpr uint32 kOverlapsAsyncCompute = BitUtil::bit( 14 );
+        // 꺼지는 효과인지는 깃발이 아니라 빠지는 방법 깃발 둘(`kBypassesToSource` · `kOmittedWhenOff`)이 답한다(`RenderPassKindInfo::shouldSkipWithoutPostProcess`).
         /**
          * @brief 파이프라인이 선언한 컬러 출력에 그린다 — 선언이 없으면 로드가 실패한다(`RenderPipelineAsset::validate` 3-1).
          * @details 실행은 이름(SceneColor · TAAColor 등)으로 타깃을 짐작하지 않는다. 짐작하던 길은 없는 첨부의 핸들 0(그때는 백버퍼)을 열었다.
@@ -464,6 +469,7 @@ namespace sw
         constexpr bool writesPixelDepth() const { return hasFlag( RenderPassTraitFlag::kWritesPixelDepth ); }
         constexpr bool shouldCullWhenUnconsumed() const { return hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ); }
         constexpr bool usesBoxVolume() const { return hasFlag( RenderPassTraitFlag::kDrawsBoxVolume ); }
+        constexpr bool overlapsAsyncCompute() const { return hasFlag( RenderPassTraitFlag::kOverlapsAsyncCompute ); }
         /** @brief 요청한 실행에서만 PSO 를 만드는 진단 패스인지 반환합니다(Shipping 은 정책이 늘 기본값이라 PSO 도 디스패치도 없다). */
         constexpr bool isDiagnostic() const { return _pDiagnosticRequest != nullptr; }
 
