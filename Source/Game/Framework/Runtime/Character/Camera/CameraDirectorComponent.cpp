@@ -130,6 +130,7 @@ namespace sw
         , _contextPreset{}
         , _listHeldContext{}
         , _listActiveContext{}
+        , _headHiddenTarget{}
         , _teleportTarget{}
         , _targetTeleport{}
         , _pendingDeltaTime{ 0.0f }
@@ -408,6 +409,7 @@ namespace sw
     void CameraDirectorComponent::onEndPlay()
     {
         _restore.close();
+        setHeadHiddenTarget( GameObjectHandle{} );
         releaseOcclusion();
         _shakeSubscription.reset();
         _channelImpulse.clear();
@@ -655,6 +657,16 @@ namespace sw
         _director.setCollisionProbe( pProbe );
         (void)_director.step( deltaTime, target );
         _director.setCollisionProbe( nullptr );
+        // 1인칭과 머리를 감추는 프리셋은 대상에게 알린다. 이 카메라가 화면일 때만이다(CCTV 가 보는 캐릭터의 머리는 남는다). 포토 모드는 포즈를 덮으므로 되돌린다.
+        // shortcut: 디렉터를 끈(계산이 멈춘) 동안은 되돌리지 않는다, 디렉터를 켜고 끄는 콘텐츠가 생기면.
+        const CameraViewDef& view      = _director.getActivePreset()._view;
+        bool                 bHideHead = ( view._mode == CameraPresetMode::FirstPerson || view._bHideTargetHead ) && _photoMode.isActive() == false;
+        if ( bHideHead && pManager != nullptr )
+        {
+            const CameraComponent* pFrame = pManager->getFrameCamera();
+            bHideHead                     = pFrame == nullptr || pFrame == pCamera || CameraManagerComponent::isViewTarget( *pManager, owner.getHandle() );
+        }
+        setHeadHiddenTarget( bHideHead ? _target : GameObjectHandle{} );
         CameraPose pose = _director.getPose();
         updateOcclusion( deltaTime, target, pProbe, pManager, pose );
         _channelImpulse.step( deltaTime );
@@ -746,6 +758,23 @@ namespace sw
         _director.applyWorldOffset( delta );
         _photoMode.applyWorldOffset( delta );
         _channelImpulse.applyWorldOffset( delta );
+    }
+
+    void CameraDirectorComponent::setHeadHiddenTarget( const GameObjectHandle& target )
+    {
+        if ( target == _headHiddenTarget )
+            return;
+        const GameObjectHandle previous   = _headHiddenTarget;
+        _headHiddenTarget                 = target;
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr )
+            return;
+        const GameObject* pPrevious = pManager->resolveGameObject( previous );
+        if ( pPrevious != nullptr )
+            MeshComponent::setFirstPersonViewOnObject( *pPrevious, false );
+        const GameObject* pNext = pManager->resolveGameObject( target );
+        if ( pNext != nullptr )
+            MeshComponent::setFirstPersonViewOnObject( *pNext, true );
     }
 
     void CameraDirectorComponent::consumeTargetTeleport( const GameObject* pTarget )

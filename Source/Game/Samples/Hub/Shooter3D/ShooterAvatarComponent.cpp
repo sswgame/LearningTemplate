@@ -144,9 +144,14 @@ namespace sw
         }
         CharacterAppearanceComponent* pAppearance = owner.getComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )
-        {
             pAppearance->setPartsVisible( true );
-            pAppearance->setHiddenSlots( bFirstPerson ? _listFirstPersonHiddenSlot : vector<hashed_string>{} );
+        // 구간 태그의 머리 · 외형의 머리 칸 부품은 주 화면에서만 빠진다(그림자는 남는다). 렌더 상태라 틱 안이면 틱 뒤에 알린다.
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr )
+        {
+            pManager->executeOrDeferPostTickOnComponent( *this,
+                                                         [bFirstPerson]( ShooterAvatarComponent& avatar, GameObjectManager& /*manager*/ )
+            { MeshComponent::setFirstPersonViewOnObject( avatar.getOwner(), bFirstPerson ); } );
         }
     }
 

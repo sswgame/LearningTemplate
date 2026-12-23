@@ -113,7 +113,7 @@ namespace sw
 
         /**
          * @brief 위치(X · Z)가 유한하고 반경이 유한한 0 이상이면 true 입니다. 아니면 오류를 남기고 false 입니다.
-         * @details 원점이 들어오는 길(`SceneStreamingSubsystem::setExternalSources` · `setCameraSource`)이 모두 이것으로 거른다. NaN 은 거리 비교가 모두 거짓이라 내리기 · 정렬이 뒤틀린다.
+         * @details 원점이 들어오는 길(`SceneStreamingSubsystem::setExternalSources` · `setCameraSources`)이 모두 이것으로 거른다. NaN 은 거리 비교가 모두 거짓이라 내리기 · 정렬이 뒤틀린다.
          */
         [[nodiscard]] bool validate() const;
     };

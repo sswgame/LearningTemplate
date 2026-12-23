@@ -1,0 +1,15 @@
+<!--
+	꾸미기 쇼케이스 카메라 — maps/shooter_3d/customization_showcase 의 ViewCamera 가 읽는다. 각은 도, 거리는 m 다.
+	showcase 는 씬에 놓인 카메라 자리 · 렌즈 그대로다(기존 골든이 그대로). face 는 Hero 얼굴 앞 근접 살펴보기이고 대상의 머리 · 머리카락 · 투구를 주 화면에서 감춘다(그림자는 남는다).
+-->
+<CameraPresetCatalog>
+	<DefaultBlend curve="Cut" duration="0" />
+	<Preset id="showcase">
+		<View mode="Fixed" offset="0,1.1,-5.5" yaw="0" pitch="0" />
+		<Lens fieldOfViewY="51.5662" nearPlane="0.05" farPlane="60" />
+	</Preset>
+	<Preset id="face">
+		<View mode="Fixed" offset="-2,1.6,-1" yaw="0" pitch="0" hideTargetHead="true" />
+		<Lens fieldOfViewY="40" nearPlane="0.05" farPlane="60" />
+	</Preset>
+</CameraPresetCatalog>

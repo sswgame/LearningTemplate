@@ -212,10 +212,13 @@ SW_TEST_CASE( SceneStreamingSourcesTest, NonFiniteCameraSourceIsRefused )
     Scene scene{ "Camera" };
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-    SW_REQUIRE_TRUE( streaming.setCameraSource( float3{ 5.0f, 0.0f, 5.0f } ) );
+    const float3 good{ 5.0f, 0.0f, 5.0f };
+    SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( &good, 1 ) ) );
 
-    SW_EXPECT_FALSE( streaming.setCameraSource( float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } ) );
-    SW_EXPECT_FALSE( streaming.setCameraSource( float3{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() } ) );
+    const float3 listNaN[2] = { good, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } };
+    const float3 infinitePoint{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() };
+    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( listNaN, 2 ) ) );
+    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( &infinitePoint, 1 ) ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
     streaming.update( GameSeconds{ 0.0f } );

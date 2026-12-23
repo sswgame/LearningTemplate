@@ -57,8 +57,7 @@ namespace sw
         , _listLayeredHLOD{}
         , _objectSlots{}
         , _listExternalSource{}
-        , _cameraSource{}
-        , _bCameraSourceSet{ SW_FALSE }
+        , _listCameraSource{}
         , _bExternalSources{ SW_FALSE }
         , _floorSerial{ 0 }
         , _changeSerial{ 0 }
@@ -117,11 +116,10 @@ namespace sw
                 return false;
             }
         }
-        _listSourceCell              = listCell;
-        _settings                    = settings;
-        _contentPath                 = contentPath;
-        _pScene                      = &scene;
-        _cameraSource._loadingRadius = settings._cellGrid._loadingRadius;
+        _listSourceCell = listCell;
+        _settings       = settings;
+        _contentPath    = contentPath;
+        _pScene         = &scene;
         // 내려간 셀의 씬 오브젝트는 오브젝트가 없다 — 색인만 읽은 셀은 색인의 파일 id 목록과 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
         for ( const SceneDocument::StreamingCell& cell : listCell )
         {
@@ -286,15 +284,23 @@ namespace sw
         return slot._slotIndex;
     }
 
-    bool SceneStreamingSubsystem::setCameraSource( const float3& position )
+    bool SceneStreamingSubsystem::setCameraSources( span<const float3> listPosition )
     {
         StreamingSource source{};
-        source._position      = toAbsolute( position ); // 격자는 절대 좌표다 — 원점을 옮긴 클라이언트의 카메라도 같은 셀을 본다
         source._loadingRadius = _settings._cellGrid._loadingRadius;
-        if ( source.validate() == false )
-            return false;
-        _cameraSource     = source;
-        _bCameraSourceSet = SW_TRUE;
+        // 하나라도 틀리면 지난 원점을 그대로 둔다 — 먼저 모두 거른다.
+        for ( const float3& position : listPosition )
+        {
+            source._position = toAbsolute( position ); // 격자는 절대 좌표다 — 원점을 옮긴 클라이언트의 카메라도 같은 셀을 본다
+            if ( source.validate() == false )
+                return false;
+        }
+        _listCameraSource.clear();
+        for ( const float3& position : listPosition )
+        {
+            source._position = toAbsolute( position );
+            _listCameraSource.push_back( source );
+        }
         return true;
     }
 
@@ -635,9 +641,7 @@ namespace sw
     {
         if ( _bExternalSources )
             return span<const StreamingSource>( _listExternalSource.data(), _listExternalSource.size() );
-        if ( _bCameraSourceSet )
-            return span<const StreamingSource>( &_cameraSource, 1 );
-        return {};
+        return span<const StreamingSource>( _listCameraSource.data(), _listCameraSource.size() );
     }
 
     float32 SceneStreamingSubsystem::computeNearestSourceDistanceSquared( const StreamingCellBounds& bounds ) const

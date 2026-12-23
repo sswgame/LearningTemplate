@@ -238,4 +238,70 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     manager.endPlay();
 }
 
+/**
+ * @brief [CameraHeadHiddenTest] 1인칭 · 머리를 감추는 프리셋의 디렉터는 대상의 메시에 알리고, 시점 · 대상이 바뀌거나 끝나면 되돌린다. 화면이 아닌 카메라는 알리지 않는다
+ * @details 변이: 프리셋 표시를 보지 않으면 face 단언이, 앞 대상을 되돌리지 않으면 대상 바꾸기 단언이, 화면 여부를 보지 않으면 다른 화면 카메라 단언이, 끝에서 되돌리지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( CameraHeadHiddenTest, DirectorTellsItsTargetAndRevertsIt )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "head.cameras.xml" ), R"(<CameraPresetCatalog>
+    <Preset id="eye"><View mode="FirstPerson"/></Preset>
+    <Preset id="shoulder"><View mode="ThirdPerson" distance="3"/></Preset>
+    <Preset id="face"><View mode="ThirdPerson" distance="1" hideTargetHead="true"/></Preset>
+</CameraPresetCatalog>)" )
+                         .has_value() );
+    StringBuilder<constant::buffer::kMax512> text;
+    text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"shoulder\"/>", test::ScopedScratchDomain::makeID( "head.cameras.xml" ).str() );
+
+    GameObjectManager manager;
+    GameObject*       pHero  = manager.createGameObject( hashed_string( "Hero" ) );
+    GameObject*       pOther = manager.createGameObject( hashed_string( "Other" ) );
+    GameObject*       pRig   = manager.createGameObject( hashed_string( "Rig" ) );
+    SW_REQUIRE_NOT_NULL( pHero );
+    SW_REQUIRE_NOT_NULL( pOther );
+    SW_REQUIRE_NOT_NULL( pRig );
+    MeshComponent* pHeroMesh  = pHero->addComponent<MeshComponent>();
+    MeshComponent* pOtherMesh = pOther->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pHeroMesh );
+    SW_REQUIRE_NOT_NULL( pOtherMesh );
+    SW_REQUIRE_NOT_NULL( pRig->addComponent<CameraComponent>() );
+    CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
+    SW_REQUIRE_NOT_NULL( pDirector );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
+    pDirector->setTarget( pHero->getHandle() );
+    pDirector->setInputEnabled( false );
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pHeroMesh->isFirstPersonView() );
+
+    SW_REQUIRE_TRUE( pDirector->activatePreset( hashed_string( "eye" ) ) );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_TRUE( pHeroMesh->isFirstPersonView() );
+    pDirector->setTarget( pOther->getHandle() );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_FALSE( pHeroMesh->isFirstPersonView() );
+    SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
+    SW_REQUIRE_TRUE( pDirector->activatePreset( hashed_string( "shoulder" ) ) );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
+    SW_REQUIRE_TRUE( pDirector->activatePreset( hashed_string( "face" ) ) );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
+
+    // 다른 카메라가 화면이면(CCTV 처럼) 대상의 머리는 남는다.
+    GameObject* pScreen = manager.createGameObject( hashed_string( "Screen" ) );
+    SW_REQUIRE_NOT_NULL( pScreen );
+    CameraComponent* pScreenCamera = pScreen->addComponent<CameraComponent>();
+    SW_REQUIRE_NOT_NULL( pScreenCamera );
+    manager.mergePendingAdds();
+    manager.collectFrameViews( pScreenCamera );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
+    manager.collectFrameViews( pDirector->getOwner().getComponent<CameraComponent>() );
+    pDirector->updateCamera( 0.0f );
+    SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
+    manager.endPlay();
+    SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
+}
+
 SW_TEST_FILE_END()

@@ -12,6 +12,9 @@
 	<!-- 정렬하지 않은 무대 -->
 	<LoadScene path="guid:925e951f50604dd6883fc540e35813ac" timeoutFrames="600"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 화면 뷰 목록 — 게임 카메라와 화면 사각형(PiP) 카메라. 스트리밍 원점이 이 목록을 따른다 -->
+	<WaitUntil watch="Camera.FrameViewCount" equals="2" timeoutFrames="10"/>
+	<Expect watch="Camera.FrameViewCount" equals="2"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<AdvanceSimulation frames="150"/>
 	<Variable name="gv_timeScale" value="0"/>

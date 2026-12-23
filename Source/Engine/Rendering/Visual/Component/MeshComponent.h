@@ -247,15 +247,23 @@ namespace sw
         uint32 getLODIndex() const { return _lodIndex; }
         /**
          * @brief 1인칭 시점인지를 정합니다(저장하지 않는 런타임 값). 구간의 시점 가시성(`MeshPersonVisibility`)이 이 값으로 보이고 숨습니다.
-         * @details VRM firstPerson 의 자리다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게). 시점은 컴포넌트 단위라 모든 뷰가 같은 판정을 쓴다 — 분할 화면에서
-         *          다른 플레이어가 보는 뷰는 따로 고르지 않는다(언리얼 OwnerNoSee 처럼 뷰마다 가르려면 뷰의 소유자 칸이 필요하다).
+         * @details VRM firstPerson 의 자리다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게). 1인칭에서 `ThirdPersonOnly` 구간은 주 화면에서만 빠지고 그림자 · 캡처에는
+         *          남는다(`isHiddenFromMainView`).
          */
         void setFirstPersonView( bool bFirstPerson );
         bool isFirstPersonView() const { return _bFirstPersonView == SW_TRUE; }
-        /** @brief 오브젝트의 모든 메시 컴포넌트에 1인칭 시점을 정합니다(카메라가 1인칭으로 들어가고 나올 때 부른다). */
+        void onFirstPersonViewChanged( bool bFirstPerson ) override { setFirstPersonView( bFirstPerson ); }
+        /** @brief 오브젝트의 모든 컴포넌트에 1인칭 시점을 알립니다(카메라가 1인칭으로 들어가고 나올 때 게임 스레드, 틱 밖에서 부른다). */
         static void setFirstPersonViewOnObject( const GameObject& owner, bool bFirstPerson );
-        /** @brief 그리는 구간이 지금 시점(1인칭 · 3인칭)에서 보이는지입니다. 구간이 없으면 늘 보입니다. */
+        /** @brief 그리는 구간이 지금 시점(1인칭 · 3인칭)에 있는 것인지입니다. 거짓이면 그림자까지 그리지 않습니다(3인칭의 `FirstPersonOnly`). 구간이 없으면 늘 참입니다. */
         bool isVisibleInCurrentPerson() const;
+        /** @brief 구간 태그 없이 이 메시를 주 화면에서만 감춥니다(저장하지 않는 런타임 값 — 1인칭의 투구 · 머리카락 · 얼굴 장식 부품). */
+        void setHiddenFromMainView( bool bHidden );
+        /**
+         * @brief 주 화면에서만 감추는지입니다(`setHiddenFromMainView` 했거나 1인칭의 `ThirdPersonOnly` 구간). 그림자 · 렌더 텍스처 캡처(거울 · CCTV)는 그립니다(언리얼 Owner No See + Cast Hidden Shadow).
+         * shortcut: 화면 사각형 뷰(분할 화면)도 주 화면 패스라 다른 플레이어에게도 감춰진다, 뷰에 주인 칸이 생기면 뷰마다 가른다.
+         */
+        bool isHiddenFromMainView() const;
         /**
          * @brief 등장 비율(0 ~ 1)입니다. 1 이면 다 보이고, 0 이면 그리지 않습니다. 그 사이는 디더로 그 비율만큼의 픽셀만 그립니다(`GPUInstance::_appearance`).
          * @details 비동기로 읽은 메시가 도착하면 0 에서 `_appear` 동안 1 로 오른다(한 프레임에 튀지 않게). 플레이 전 씬(에디터 편집 · 로드 중)은 바로 1 이다. 캐릭터는 애니메이션이 준비될 때까지 0 에 머문다
@@ -424,7 +432,8 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Visible", Tooltip = "Draw this mesh" )
         uint8 _bVisible : 1;
         PROPERTY( Transient )
-        uint8 _bFirstPersonView : 1; ///< 1인칭 시점인지(저장하지 않음, `setFirstPersonView`) — 게임 스레드만 쓴다
+        uint8 _bFirstPersonView    : 1; ///< 1인칭 시점인지(저장하지 않음, `setFirstPersonView`) — 게임 스레드만 쓴다
+        uint8 _bHiddenFromMainView : 1; ///< `setHiddenFromMainView`(저장하지 않음) — 게임 스레드만 쓴다
         PROPERTY( Transient )
         uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdAppearanceUntilReady`, 저장하지 않음)
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )

@@ -206,6 +206,14 @@ namespace sw
         FUNCTION( Category = "Appearance", Exec )
         void                         setSlotHidden( const hashed_string& slot, bool bHidden );
         const vector<hashed_string>& getHiddenSlots() const { return _listHiddenSlot; }
+        /**
+         * @brief 1인칭으로 보이는 동안 `_listFirstPersonHiddenSlot` 주인의 부품(투구 · 머리카락 · 얼굴 장식 · 손 무기)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다.
+         * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알린다. 다시 조립한 부품도 지금 시점을 따른다.
+         */
+        void onFirstPersonViewChanged( bool bFirstPerson ) override;
+        /** @brief 주 화면에서 감춘 부품 수입니다(1인칭의 머리 부품). 진단과 감시 값에 씁니다. */
+        FUNCTION( Watch = "Appearance.FirstPersonHiddenParts", Tooltip = "Parts hidden from the main view while the object is seen in first person (they still cast shadows)" )
+        uint32 countPartsHiddenFromMainView() const;
         /** @brief 스폰한 부품 오브젝트를 모두 지웁니다(풀에도 남기지 않는다). 다음 조립에서 다시 스폰합니다. */
         void despawnParts();
         /**
@@ -538,6 +546,9 @@ namespace sw
         PROPERTY( Category = "Appearance", DisplayName = "Skin Bake Resolution", Min = 16, Max = 4096,
                   Tooltip = "Side (px) of the per-character skin layer bake (makeup, tattoos, smear) the body material reads instead of its albedo map" )
         uint32 _skinBakeResolution{ 512 };
+        PROPERTY( Category = "Appearance", DisplayName = "First Person Hidden Slots",
+                  Tooltip = "Part owners (slot or customization parameter, e.g. Head, Hair) hidden from the main view in first person; their shadows stay" )
+        vector<hashed_string> _listFirstPersonHiddenSlot{};
 
         Subscription _socketTaskRegistration;     ///< 소켓 작업의 유닛 등록 구독
         Subscription _proportionTaskRegistration; ///< 비율 작업의 유닛 등록 구독
@@ -629,8 +640,10 @@ namespace sw
         PROPERTY( CustomState )
         uint8 _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
         PROPERTY( Transient )
-        uint8                  _bBodyPoseCaptured : 1; ///< `_bodyBonesCapture` 가 아직 마무리에 쓰이지 않았다
-        [[maybe_unused]] uint8 _reservedFlags     : 4;
+        uint8 _bBodyPoseCaptured : 1; ///< `_bodyBonesCapture` 가 아직 마무리에 쓰이지 않았다
+        PROPERTY( Transient )
+        uint8                  _bSeenInFirstPerson : 1; ///< `onFirstPersonViewChanged`
+        [[maybe_unused]] uint8 _reservedFlags      : 3;
         PROPERTY( Transient )
         vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( Transient )

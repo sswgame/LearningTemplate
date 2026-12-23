@@ -17,6 +17,8 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<AdvanceSimulation frames="40"/> <!-- 보폭 적용이 쌓인 뒤 사진(시간이 내용) -->
 	<Expect watch="Shooter.StrideAppliedCount" atLeast="10"/>
+	<!-- 1인칭은 머리 · 머리카락 · 손 무기 부품을 주 화면에서만 감춘다(그림자는 남는다 — 3인칭에서 0) -->
+	<WaitUntil watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="firstperson_level.ppm"/>
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<AdvanceSimulation frames="10"/>
@@ -33,6 +35,7 @@
 	<AdvanceSimulation frames="10"/>
 	<Tap slot="Key.C" hold="1"/>
 	<AdvanceSimulation frames="30"/>
+	<Expect watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" equals="0"/>
 	<Screenshot file="cycled_a.ppm"/>
 	<AdvanceSimulation frames="5"/>
 	<Tap slot="Key.C" hold="1"/>
@@ -70,6 +73,7 @@
 	<Release slot="Key.W"/>
 	<DevCommand line="camera.preset firstperson"/>
 	<AdvanceSimulation frames="20"/>
+	<Expect watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" atLeast="1"/>
 	<Press slot="Key.W"/>
 	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 총 흔들림 최대(시간이 내용) -->
 	<Expect watch="Shooter.GunJerkMax" atMost="0.01"/>
