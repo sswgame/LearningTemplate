@@ -25,7 +25,7 @@ namespace sw
      *            이번 프레임의 바디 자세 · 겹침을 보고, 앞의 두 그룹은 지난 프레임의 것을 봅니다. 앞 그룹에서 쓴 애니메이터 파라미터 · 트랜스폼은 같은 프레임의
      *            애니메이션 · 물리에 들고, PostPhysics 이후에 쓴 것은 다음 프레임에 듭니다.
      *          - 오브젝트가 없으면 컴포넌트 틱 단계만 건너뜁니다. 적용 · 병합 · 파괴는 늘 돌아서 빈 씬에 넣은 `deferPostTick` 도 돈다.
-     *          - `SceneAudioSubsystem::update` 는 활성 게임 카메라가 필요해 이 단계 밖(`Scene::update`, 이 프레임 뒤)에 있습니다.
+     *          - 오디오(`SceneAudioSubsystem`)는 `FlushEnd` 에서 에미터 자리 계산을 워커에 넘기고 `DestroyPost` 본문(지연 파괴) 앞에서 마칩니다.
      */
     ENUM()
     enum class SceneFrameStep : uint8

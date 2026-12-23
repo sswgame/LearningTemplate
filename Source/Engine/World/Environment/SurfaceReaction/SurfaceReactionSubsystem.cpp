@@ -201,7 +201,8 @@ namespace sw
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 쓰기: 풀의 VFX 오브젝트를 반응 자리로 옮기고(`VFXEffectPoolSubsystem::play` — 틱 밖이라 바로 돈다) 데칼을 세운다. 프레임 일을 넘기는 서비스는 이 선언으로 뒤에 선다.
+    SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     SurfaceReactionSubsystem::SurfaceReactionSubsystem( GameObjectManager& manager )
         : _manager{ manager }
