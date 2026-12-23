@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestForceFieldSubsystem )
 
 /** @brief [ForceFieldTest] 방사형 충격은 바깥으로 밀고 시간이 다하면 사라진다. 바디에는 충격과 `_bodyPush` 가 켜진 바람만 간다 */
@@ -26,6 +28,9 @@ SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )
     SW_EXPECT_TRUE( inside._acceleration._x > 0.0f );
     SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{ 9.0f, 0.0f, 0.0f } )._acceleration.getLength() );
 
+    // 천이 읽는 공기 속도 — 중심에서 1 m(깊이 0.75)는 충격 속도 8 의 0.75 배다.
+    SW_EXPECT_NEAR( 6.0f, forceField.computeAirVelocity( float3{ 1.0f, 0.0f, 0.0f }, float3{} )._x, 1.0e-4f );
+
     forceField.update( GameSeconds{ ForceFieldSubsystem::kImpulseDuration.toSecondsFloat32() } );
     forceField.update( GameSeconds{ ForceFieldSubsystem::kImpulseDuration.toSecondsFloat32() } );
     SW_EXPECT_EQUAL( 0u, forceField.getImpulseCount() );
@@ -36,6 +41,13 @@ SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )
     forceField.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( forceField.computeWindVelocity( float3{} ).getLength() > 0.0f );
     SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{} )._acceleration.getLength() ); // _bodyPush 0
+
+    test::ReflectedFieldRead::edit<WindSettings>( *pWind, "_settings" )._bodyPush = 0.5f;
+    forceField.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( forceField.computeBodySample( float3{} )._acceleration.getLength() > 0.0f );
+    pWind->setBodyPushScale( 0.0f ); // 날씨 배율(`WeatherSceneTarget::WindBodyPush`)
+    forceField.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{} )._acceleration.getLength() );
 }
 
 /** @brief [ForceFieldTest] 게시자마다 필드를 바꿔 싣고, 상한을 넘으면 가까운 것부터 담는다 */

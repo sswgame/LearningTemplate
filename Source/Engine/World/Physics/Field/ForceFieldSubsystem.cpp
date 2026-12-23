@@ -131,6 +131,20 @@ namespace sw
         outListField.resize( SW_VFX_MAX_FORCE_FIELD );
     }
 
+    float3 ForceFieldSubsystem::computeAirVelocity( const float3& position, const float3& airVelocity ) const
+    {
+        vector<shadermath::VFXForceField> listField;
+        collectFieldList( position, listField );
+        float3 result = airVelocity;
+        for ( const shadermath::VFXForceField& field : listField )
+        {
+            // 바깥 방향(`RADIAL`)은 충격만 쓴다 — 세기가 속도 ÷ 충격 시간인 가속이라 그 시간만큼 적분해야 게시한 속도가 된다.
+            const float32 seconds = field._direction == SW_VFX_FIELD_DIRECTION_RADIAL ? kImpulseDuration.toSecondsFloat32() : 1.0f;
+            result                = shadermath::VFXModuleMath::applyField( field, position, result, float3{}, 1.0f, seconds );
+        }
+        return result;
+    }
+
     float3 ForceFieldSubsystem::computeWindVelocityLocked( const float3& position ) const
     {
         return _bHasWind == SW_TRUE ? _wind.computeVelocity( position, _windTime ) : float3{};

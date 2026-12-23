@@ -31,6 +31,8 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
+#include "vfx/vfx_module_math.hlsli"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
@@ -340,6 +342,44 @@ SW_TEST_CASE( ZoneTest, ProcessorReadsParamSlotsAfterRecompile )
     fixture.runInside( second, compiled, "volume:Tick", 1.0f, 0.25f ); // 간격 0 — 매 프레임(3 씩)
     fixture.runInside( second, compiled, "volume:Tick", 1.0f, 0.25f );
     SW_EXPECT_NEAR( 8.0f, fixture._pHero->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ), 1.0e-4f );
+}
+
+/** @brief [ZoneTest] 물리 필드는 이펙트 · 천이 읽을 힘장을 낸다 — 방향 종류, 깊이 0 · 0.5 · 1 의 세기 표본, 중력 배율, 저항(반중력 · 회오리 프로필의 꼴) */
+SW_TEST_CASE( ZoneTest, PhysicsFieldPublishesForceFieldSamples )
+{
+    ZoneFixture fixture;
+    ZoneProfile profile;
+    profile._listModule.push_back( ZoneFixture::makeModule( "lift", "PhysicsField", {
+                                                                                        {   "direction", "Uniform"},
+                                                                                        {        "axis",   "0,2,0"},
+                                                                                        {    "strength",       "3"},
+                                                                                        {"gravityScale",       "0"},
+                                                                                        {        "drag",     "0.8"}
+    } ) );
+    profile._listModule.push_back( ZoneFixture::makeModule( "swirl", "PhysicsField", {
+                                                                                         {"direction",                 "Swirl"},
+                                                                                         { "strength", "6 + 6 * zoneDepth01"}
+    } ) );
+    ZoneCompiledProfile compiled;
+    SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
+
+    shadermath::VFXForceField volume{};
+    volume._halfExtents = float3{ 2.0f, 2.0f, 2.0f };
+    vector<shadermath::VFXForceField> listField;
+    for ( const ZoneCompiledModule& module : compiled.getModules() )
+    {
+        module._pProcessor->appendForceField( module, volume, listField );
+    }
+    SW_REQUIRE_TRUE( listField.size() == 2 );
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_UNIFORM ), listField[0]._direction );
+    SW_EXPECT_NEAR( 1.0f, listField[0]._axis._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 3.0f, listField[0]._strength._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, listField[0]._gravityScale, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.8f, listField[0]._drag, 1.0e-6f );
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_SWIRL ), listField[1]._direction );
+    SW_EXPECT_NEAR( 6.0f, listField[1]._strength._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 9.0f, listField[1]._strength._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 12.0f, listField[1]._strength._z, 1.0e-6f );
 }
 
 /** @brief [ZoneTest] 경우 목록은 처음 맞는 하나만 하고, 수치 칸의 식은 대상 속성을 읽는다(저항 0.25 → 20 × 0.75 = 15) */

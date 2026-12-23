@@ -367,14 +367,8 @@ namespace sw
             _windTime += context.getFixedDeltaTime().count();
             airVelocity = wind.computeVelocity( position, _windTime );
         }
-        // 지역 필드 · 방사형 충격은 1 초 동안의 속도 변화를 그 자리의 바람으로 더한다.
         // shortcut: 천 중심 한 점만 재고 중력 배율은 보지 않는다. 천이 힘장 가장자리에 걸쳐 일부만 날려야 하면 면마다 재는 물리 씬 함수를 둔다.
-        vector<shadermath::VFXForceField> listField;
-        pManager->getSubsystem<ForceFieldSubsystem>().collectFieldList( position, listField );
-        for ( const shadermath::VFXForceField& field : listField )
-        {
-            airVelocity = shadermath::VFXModuleMath::applyField( field, position, airVelocity, float3{}, 1.0f, 1.0f );
-        }
+        airVelocity          = pManager->getSubsystem<ForceFieldSubsystem>().computeAirVelocity( position, airVelocity );
         const bool bStillAir = bHasWind == false && airVelocity.getLengthSquared() <= 0.0f;
         if ( bStillAir )
             return; // 공기가 없는 씬의 천에는 항력도 걸지 않는다(이제까지와 같다)

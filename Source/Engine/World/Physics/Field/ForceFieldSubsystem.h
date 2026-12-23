@@ -55,6 +55,11 @@ namespace sw
 
         /** @brief @p position 에 가까운 원천(충격 먼저, 그다음 지역 필드)을 `SW_VFX_MAX_FORCE_FIELD` 개까지 담습니다. */
         void collectFieldList( const float3& position, vector<shadermath::VFXForceField>& outListField ) const;
+        /**
+         * @brief @p position 의 공기 속도 @p airVelocity 에 힘장을 더한 값입니다(천 — 속도로만 힘을 받는 쪽).
+         * @details 지역 필드는 1 초 동안의 속도 변화를, 충격은 `addRadialImpulse` 의 속도를 그대로 더합니다.
+         */
+        float3 computeAirVelocity( const float3& position, const float3& airVelocity ) const;
         /** @brief 지금 바람의 @p position 속도(m/s)입니다. 바람 컴포넌트가 없으면 0 입니다. */
         float3 computeWindVelocity( const float3& position ) const;
         /** @brief 바디 · 캐릭터가 @p position 에서 받을 바람 · 충격 표본입니다(지역 필드는 뺀다). 없으면 중립입니다. */
