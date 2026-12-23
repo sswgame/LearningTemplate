@@ -28,7 +28,7 @@
 - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - 캐시 · 메모리 레이아웃 최적화를 측정과 함께 본다.
 - GPU 업로드를 줄인다([Rendering](agents/Rendering.md) 업로드 줄): 스킨 팔레트를 업로드 메모리에 바로 쓰고(DX12 · Vulkan), 칸 버퍼는 구간 수가 아니라 올릴 바이트로 전체 업로드를 정하고 가까운 구간을 합친다. 전 · 후를 `locomotion_2d` · `townsfolk` · `instance_churn` 네 백엔드로 잰다.
-- `parallelFor` 호출처 가운데 스테이지 태스크로 겹칠 곳을 옮긴다(조사 결과의 이득 순).
+- `GT.Scene.serviceJob.SceneAudioSubsystem` 비용을 재고, 100 µs 가깝게 나오면 에미터 갱신을 프레임 잡(`SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB`)으로 옮긴다. 합류를 호출처가 여러 곳에서 기억해야 하는 스테이지 전환은 하지 않는다(움직임 기록 · 팔레트 채우기 · 팔레트 모으기).
 - 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
