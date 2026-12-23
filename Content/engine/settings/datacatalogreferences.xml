@@ -229,6 +229,7 @@
 	<Field owner="CharacterGrowthComponent" field="_levelEffect" tag="AbilityEffectDef"/>
 	<Field owner="GrowthStatDef" field="_effect" tag="AbilityEffectDef"/>
 	<Field owner="PartyMemberDef" field="_buffEffect" tag="AbilityEffectDef"/>
+	<Field owner="PartyMemberDef" field="_recruitQuest" tag="QuestDef"/>
 	<Field owner="CoopActionComponent" field="_rewardEffect" tag="AbilityEffectDef"/>
 	<CatalogKey tag="WeatherDef" catalog="WeatherCatalog" entry="Weather"/>
 	<Field owner="WeatherDirectorComponent" field="_startWeather" tag="WeatherDef"/>
