@@ -394,7 +394,7 @@ namespace sw
         _pHRC = contextHandles._pRenderContext;
         markInitPhase( "context" );
 
-        if ( gladLoadGL() != 0 )
+        if ( gladLoaderLoadGL() != 0 ) // opengl32 · libGL 을 직접 열어 함수를 읽는다. 실패하면 0 이다.
         {
             markInitPhase( "glad" );
             SW_LOG_INFO_ID( "OpenGL.OpenGLGladLoadedSuccessfully", "OpenGL glad Loaded Successfully." );
@@ -553,7 +553,7 @@ namespace sw
         }
         else
         {
-            SW_LOG_WARNING_ID( "OpenGL.GladLoadGLReturnedOpenGLDevice", "gladLoadGL returned 0, OpenGL device initialization failed" );
+            SW_LOG_WARNING_ID( "OpenGL.GladLoadGLReturnedOpenGLDevice", "gladLoaderLoadGL returned 0, OpenGL device initialization failed" );
             return false;
         }
 

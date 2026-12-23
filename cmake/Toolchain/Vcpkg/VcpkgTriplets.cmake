@@ -56,13 +56,11 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 	set(dir "${CMAKE_BINARY_DIR}/vcpkg_triplets")
 	file(MAKE_DIRECTORY "${dir}")
 
-	# OpenGLRHI 는 core 4.6 컨텍스트를 쓰므로 glad 도 core 로 생성한다(GLAD_PROFILE).
 	set(linux_common
 		"set(VCPKG_CMAKE_SYSTEM_NAME Linux)"
 		"set(VCPKG_TARGET_ARCHITECTURE x64)"
 		"set(VCPKG_CRT_LINKAGE dynamic)"
 		"set(VCPKG_LIBRARY_LINKAGE static)"
-		"set(GLAD_PROFILE core)"
 	)
 	# 리눅스 포트 컴파일러는 프리셋 환경의 CC · CXX(clang)가 정한다 — 설치 스탬프가 그 값을 센다(Vcpkg.cmake 1 절).
 	sw_write_vcpkg_file_if_changed_internal("${dir}/x64-linux.cmake" ${linux_common})
@@ -84,7 +82,6 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 			"set(VCPKG_TARGET_ARCHITECTURE x64)"
 			"set(VCPKG_CRT_LINKAGE dynamic)"
 			"set(VCPKG_LIBRARY_LINKAGE dynamic)"
-			"set(GLAD_PROFILE core)"
 			"set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.toolchain.cmake\")"
 			"set(VCPKG_HASH_ADDITIONAL_FILES \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.rules.cmake\")"
 		)

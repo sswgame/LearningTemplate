@@ -10,7 +10,7 @@
 #pragma once
 #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIDevice.h"
 
-#include <glad/glad.h>
+#include <glad/gl.h>
 
 #if defined( SW_PLATFORM_WINDOWS )
     // WGL 시스템 헤더. glad 와 부딪치지 않게 PlatformHeaders 가 아니라 여기에만 둔다.
