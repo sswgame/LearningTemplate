@@ -45,7 +45,7 @@ namespace sw
         void seatAt( const vector<float3>& listPoint, const float3& center, const float3& position );
         /** @brief 궤도를 @p speed(m/s)로 @p deltaTime 만큼 돌고 `_position` · `_velocity` 를 고칩니다. */
         void advance( const vector<float3>& listPoint, const float3& center, float32 speed, float32 deltaTime );
-        /** @brief 놓는 속도(크기 @p speed)입니다. 방향이 없으면 @p aim 입니다. */
+        /** @brief 놓는 속도입니다. 접선 방식은 곡선의 속도 그대로, 나머지는 크기 @p speed 이고 방향이 없으면 @p aim 입니다. */
         float3 computeReleaseVelocity( CaptureReleaseMode mode, const float3& center, const float3& aim, float32 speed ) const;
     };
 } // namespace sw

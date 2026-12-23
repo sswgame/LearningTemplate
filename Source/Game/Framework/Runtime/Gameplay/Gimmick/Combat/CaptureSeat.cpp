@@ -63,7 +63,10 @@ namespace sw
         {
             case CaptureReleaseMode::Tangent:
             {
-                direction = _velocity;
+                // 곡선의 속도를 그대로 넘긴다. 아직 돌지 않았으면 조준 방향이다.
+                if ( _velocity.getLengthSquared() > MathUtil::kEpsilon )
+                    return _velocity;
+                direction = aim;
                 break;
             }
             case CaptureReleaseMode::Aim:

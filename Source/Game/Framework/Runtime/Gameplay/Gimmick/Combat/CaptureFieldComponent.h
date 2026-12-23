@@ -37,6 +37,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( CaptureFieldComponent );
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
@@ -52,6 +53,10 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
         SW_DECLARE_STATE_IO_IN_PLACE();
 
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 틱이 센 걸음만큼 `step` 합니다. 힘장끼리는 등록 순서로 돈다(겹친 힘장이 누가 잡는지가 워커 순서에 매이지 않는다). */
+        void runPendingSteps( GameObjectManager& manager );
         /** @brief 고정 스텝 하나입니다(붙잡기 · 궤도 · 놓기 · 놓은 탄). 게임 스레드, 틱 밖. */
         void step( GameObjectManager& manager );
         /** @brief 쥔 것을 `_releaseMode` 로 모두 놓습니다. */
@@ -123,13 +128,23 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Capture", DisplayName = "Hit Count", Tooltip = "Runtime" )
         int32 _hitCount{ 0 };
 
-        vector<CaptureSeat>              _listSeat{}; ///< 쥔 것(상태는 `serializeState`)
-        ProjectileCaptureSource          _projectileSource{};
-        BodyCaptureSource                _bodySource{};
+        PROPERTY( RuntimeState )
+        int32 _pendingStepCount{ 0 }; ///< 틱이 세고 `runPendingSteps` 가 걷는 걸음 수
+        PROPERTY( CustomState )
+        vector<CaptureSeat> _listSeat{}; ///< 쥔 것
+        PROPERTY( CustomState )
+        ProjectileCaptureSource _projectileSource{};
+        PROPERTY( CustomState )
+        BodyCaptureSource _bodySource{};
+        PROPERTY( Transient )
         SharedAssetRef<SurfaceKindTable> _surfaceTableRef{};
-        vector<CaptureTaken>             _listTakenScratch{};
-        vector<float3>                   _listOrbitScratch{};
-        vector<GameObject*>              _listTagged{};
-        vector<TurretShotTarget>         _listShotTarget{};
+        PROPERTY( Transient )
+        vector<CaptureTaken> _listTakenScratch{};
+        PROPERTY( Transient )
+        vector<float3> _listOrbitScratch{};
+        PROPERTY( Transient )
+        vector<GameObject*> _listTagged{};
+        PROPERTY( Transient )
+        vector<TurretShotTarget> _listShotTarget{};
     };
 } // namespace sw

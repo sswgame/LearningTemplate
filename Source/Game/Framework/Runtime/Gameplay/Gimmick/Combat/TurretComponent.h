@@ -185,7 +185,8 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Explode Count", Tooltip = "Runtime" )
         int32 _explodeCount{ 0 };
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Recovered Count", Tooltip = "Runtime" )
-        int32                            _recoveredCount{ 0 };
+        int32 _recoveredCount{ 0 };
+        PROPERTY( Transient )
         SharedAssetRef<SurfaceKindTable> _surfaceTableRef{}; ///< 탄 맞음의 반응 줄을 찾는 기본 표면 표
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Target", Tooltip = "Runtime" )
         GameObjectHandle _target{};

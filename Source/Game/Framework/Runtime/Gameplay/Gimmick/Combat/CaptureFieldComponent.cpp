@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/CaptureFieldComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Logging/Log.h"
 #include "Core/Math/MathUtil.h"
@@ -14,10 +15,22 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
+
+namespace sw
+{
+    /** @brief 붙잡는 힘장의 걸음을 틱 뒤에 등록 순서로 돌립니다(남의 탄 · 강체를 쓴다). */
+    class CaptureFieldSystem final : public ComponentFrameSystem<CaptureFieldSystem, CaptureFieldComponent, &CaptureFieldComponent::runPendingSteps>
+    {
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "CaptureFieldSystem";
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -100,17 +113,27 @@ namespace sw
 
     void CaptureFieldComponent::stepOnce()
     {
-        const GameObjectManager* const pManager = findManager();
-        if ( pManager == nullptr )
-            return;
-        // 남의 것(탄 · 강체)을 쓰므로 틱 뒤에 돈다.
-        const ComponentHandle self = getHandle();
-        pManager->executeOrDeferPostTickOnScene( [self]( GameObjectManager& sceneManager )
+        ++_pendingStepCount; // 남의 것(탄 · 강체)을 쓰는 일은 `CaptureFieldSystem` 이 틱 뒤에 한다
+    }
+
+    void CaptureFieldComponent::runPendingSteps( GameObjectManager& manager )
+    {
+        for ( ; _pendingStepCount > 0; --_pendingStepCount )
         {
-            CaptureFieldComponent* const pField = static_cast<CaptureFieldComponent*>( sceneManager.resolveComponent( self ) );
-            if ( pField != nullptr )
-                pField->step( sceneManager );
-        } );
+            step( manager );
+        }
+    }
+
+    void CaptureFieldComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        (void)CaptureFieldSystem::getOrCreate( manager );
+    }
+
+    void CaptureFieldComponent::onUnregister( GameObjectManager& manager )
+    {
+        CaptureFieldSystem::releaseIfUnused( manager );
+        Component::onUnregister( manager );
     }
 
     void CaptureFieldComponent::onWorldOriginShifted( const float3& delta )
@@ -262,19 +285,20 @@ namespace sw
             ++_overflowCount;
         }
         const float32 holdTime = _holdDuration.toSecondsFloat32();
-        for ( size_t index = 0; index < _listSeat.size(); )
+        (void)VectorUtil::removeIf( _listSeat, [this, &manager, &center, holdTime]( CaptureSeat& seat )
         {
-            CaptureSeat& seat = _listSeat[index];
             seat.advance( _listOrbitScratch, center, _orbitSpeed, constant::time::kDefaultFixedStepSeconds );
-            const bool bGone    = getSource( seat._sourceIndex ).drive( manager, seat._key, seat._position ) == false;
+            ICaptureSource& source = getSource( seat._sourceIndex );
+            if ( source.drive( manager, seat._key, seat._position ) == false )
+            {
+                source.release( manager, seat._key, seat._position, float3{} ); // 없어진 것의 기록을 지운다
+                return true;
+            }
             const bool bExpired = holdTime > 0.0f && seat._age >= holdTime;
-            if ( bExpired && bGone == false )
+            if ( bExpired )
                 releaseSeat( manager, seat, _releaseMode );
-            if ( bGone || bExpired )
-                _listSeat.erase( _listSeat.begin() + static_cast<ptrdiff_t>( index ) );
-            else
-                ++index;
-        }
+            return bExpired;
+        } );
         _heldCount = static_cast<int32>( _listSeat.size() );
         stepReleased( manager );
     }

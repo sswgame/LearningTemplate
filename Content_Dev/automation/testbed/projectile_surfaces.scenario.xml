@@ -17,5 +17,8 @@
 	<WaitUntil watch="Object.Property" target="ExplosiveTurret" key="TurretComponent._hitCount" atLeast="1" timeoutFrames="60"/>
 	<WaitUntil watch="Object.Property" target="SkipTurret" key="TurretComponent._bounceCount" atLeast="1" timeoutFrames="180"/>
 	<WaitUntil watch="Object.Property" target="SinkTurret" key="TurretComponent._sinkCount" atLeast="1" timeoutFrames="180"/>
+	<Expect watch="Object.Property" target="StickTurret" key="TurretComponent._bounceCount" equals="0"/>
+	<Expect watch="Object.Property" target="StickTurret" key="TurretComponent._explodeCount" equals="0"/>
+	<Expect watch="Object.Property" target="PierceTurret" key="TurretComponent._stickCount" equals="0"/>
 	<Pass/>
 </Scenario>
