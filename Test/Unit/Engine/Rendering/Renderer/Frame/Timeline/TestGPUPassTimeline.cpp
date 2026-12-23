@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
@@ -80,6 +81,23 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
     SW_EXPECT_NEAR( 0.3, milliseconds, 1e-6 );
     // Grid 는 칸이 기록되지 않았다 — 구간은 등록됐지만 시간이 0 이다.
     SW_EXPECT_TRUE( GPUTimingRow::findMilliseconds( *pProfiler, "Grid", milliseconds ) == false || milliseconds == 0.0 );
+}
+
+/** @brief [GPUPassTimelineTest] 바쁜 시간은 그래픽스 제출 조각 사이의 빈 구간을 빼고, 그 안에서 비동기 컴퓨트가 돈 시간은 남긴다. */
+SW_TEST_CASE( GPUPassTimelineTest, BusyTimeSkipsQueueGaps )
+{
+    vector<float32> listMicro( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    SW_EXPECT_NEAR( 100.0f, GPUFrameClock::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f ); // 적힌 구간이 없으면 전체
+
+    listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin]      = 20.0f;
+    listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin + 1u] = 60.0f;
+    SW_EXPECT_NEAR( 60.0f, GPUFrameClock::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
+
+    listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin]      = 10.0f; // 빈 구간과 겹치는 것은 20 ~ 35
+    listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + 1u] = 35.0f;
+    SW_EXPECT_NEAR( 75.0f, GPUFrameClock::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
+    // 구간 밖의 빈 구간은 빼지 않는다.
+    SW_EXPECT_NEAR( 30.0f, GPUFrameClock::measureBusyMicro( listMicro, 70.0f, 100.0f ), 1e-3f );
 }
 
 namespace

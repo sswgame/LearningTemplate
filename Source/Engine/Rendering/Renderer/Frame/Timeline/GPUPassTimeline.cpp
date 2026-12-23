@@ -8,6 +8,7 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
@@ -91,6 +92,12 @@ namespace sw
 
         // 한 구간을 프로파일러에 넣는다. 음수는 그 슬롯이 이번 프레임에 기록되지 않았다는 표시다(패스를
         // 건너뛰었거나 첫 사이클). 한쪽만 음수여도 구간이 성립하지 않으므로 둘 다 본다.
+        // 프레임 합계 · 프레임 그래프 구간은 제출 조각 사이의 빈 구간을 뺀다(`GPUFrameClock::measureBusyMicro`). 패스 구간은 한 조각 안이라 그대로다.
+        auto reportBusy = [&]( uint32 profilerSlot, float32 beginMicro, float32 endMicro )
+        {
+            const float32 micro = GPUFrameClock::measureBusyMicro( listGPUTimestampMicro, beginMicro, endMicro );
+            profiler.addSample( profilerSlot, static_cast<uint64>( micro * constant::time::kNanosecondsPerMicrosecond ) );
+        };
         auto reportSpan = [&]( uint32 profilerSlot, size_t beginSlot, size_t endSlot ) -> float32
         {
             if ( endSlot >= listGPUTimestampMicro.size() )
@@ -136,13 +143,15 @@ namespace sw
             _computeScopeSlot = profiler.registerScope( "GPU.Compute", &ProfileStatGroup::kGPUCompute );
         if ( _frameScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
             _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
-        reportSpan( _computeScopeSlot, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd );
-        if ( lastEndMicro >= 0.0f && GPUTimestampSlotLayout::kFrameBegin < listGPUTimestampMicro.size() )
-        {
-            const float32 frameBegin = listGPUTimestampMicro[GPUTimestampSlotLayout::kFrameBegin];
-            if ( frameBegin >= 0.0f && lastEndMicro >= frameBegin )
-                profiler.addSample( _frameScopeSlot, static_cast<uint64>( ( lastEndMicro - frameBegin ) * constant::time::kNanosecondsPerMicrosecond ) );
-        }
+        if ( GPUTimestampSlotLayout::kFrameBegin >= listGPUTimestampMicro.size() )
+            return;
+        const float32 computeBegin = listGPUTimestampMicro[GPUTimestampSlotLayout::kComputeBegin];
+        const float32 computeEnd   = listGPUTimestampMicro[GPUTimestampSlotLayout::kComputeEnd];
+        if ( computeBegin >= 0.0f && computeEnd >= computeBegin )
+            reportBusy( _computeScopeSlot, computeBegin, computeEnd );
+        const float32 frameBegin = listGPUTimestampMicro[GPUTimestampSlotLayout::kFrameBegin];
+        if ( frameBegin >= 0.0f && lastEndMicro >= frameBegin )
+            reportBusy( _frameScopeSlot, frameBegin, lastEndMicro );
     }
 
     void GPUPassTimeline::exportToExternalTimeline( [[maybe_unused]] IRHIDevice* pDevice, [[maybe_unused]] const RHITimestampFrame& frame )

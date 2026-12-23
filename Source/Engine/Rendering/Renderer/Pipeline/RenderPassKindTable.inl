@@ -218,7 +218,7 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassShadowDefine )
                     .colorTargets( 0 )
-                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes )
+                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes | Flag::kOverlapsAsyncCompute )
                     .engineResources( { RenderPassEngineResource::ShadowCacheLayer } ),
                 // 그림자와 같은 셰이더 파일을 카메라 행렬로 그린다(패스 define 이 행렬을 고른다).
                 Row( RenderPassKind::DepthPrepass )
@@ -226,7 +226,7 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassDepthPrepassDefine )
                     .colorTargets( 0 )
-                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes ),
+                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes | Flag::kOverlapsAsyncCompute ),
                 // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스) · 구름 그림자 맵 ·
                 // AO(깊이 프리패스 뒤의 SSAO 패스)이고 모두 선택이다. 접촉 그림자 · DBuffer · 구름 그림자 · AO 는 꺼지면 출력이 없다.
                 Row( RenderPassKind::ForwardOpaque )
@@ -486,14 +486,14 @@ namespace sw
                     .passDefine( kPassSkyTransmittanceLUTDefine )
                     .contract( makeContract( {}, {} ) )
                     .cacheInputs( RenderPassCacheInputs::Atmosphere )
-                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
                 Row( RenderPassKind::SkyMultiScatteringLUT )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyMultiScatteringLUTDefine )
                     .contract( makeContract( { Role::SkyTransmittance }, {} ) )
                     .cacheInputs( RenderPassCacheInputs::Atmosphere )
-                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
                 // 다중 산란 LUT 는 원본(SourceColor) 역할로 읽는다. LUT 패스끼리만 읽어 엔진 칸을 따로 두지 않는다.
                 Row( RenderPassKind::SkyViewLUT )
                     .scope( Scope::View )
@@ -501,21 +501,21 @@ namespace sw
                     .passDefine( kPassSkyViewLUTDefine )
                     .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
                     .cacheInputs( RenderPassCacheInputs::AtmosphereLight )
-                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
                 Row( RenderPassKind::SkyAerialPerspective )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyAerialPerspectiveDefine )
                     .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
                     .cacheInputs( RenderPassCacheInputs::AtmosphereLightView )
-                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
                 // 입력 없이 구름 상수(g_SkyCloud*)로 굽는다.
                 Row( RenderPassKind::CloudShadow )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
                     .passDefine( kPassCloudShadowDefine )
                     .contract( makeContract( {}, {} ) )
-                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
+                    .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
                 // froxel 주입 + 시간 누적. 컴퓨트가 아니라 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
                 // 기록 칸 · 표본은 공통 단계가 건다(`FrameRecorder::bindOutputHistory`).
                 // TAA · 볼륨 구름과 같은 기록 칸

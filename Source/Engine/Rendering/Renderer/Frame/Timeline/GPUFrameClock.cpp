@@ -3,10 +3,12 @@
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
+#include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 
 namespace sw
 {
@@ -29,7 +31,11 @@ namespace sw
         , _bWanted{ SW_FALSE }
         , _closedSlotFrames{ 0 }
         , _nextSerial{ 1 }
+        , _queueGapCount{ 0 }
+        , _asyncSpanCount{ 0 }
         , _bWritingFrame{ SW_FALSE }
+        , _bQueueGapOpen{ SW_FALSE }
+        , _bAsyncSpanOpen{ SW_FALSE }
     {
     }
 
@@ -38,10 +44,89 @@ namespace sw
         _bWanted.store( bWanted ? SW_TRUE : SW_FALSE, std::memory_order_relaxed );
     }
 
-    void GPUFrameClock::writeFrameBegin( IRHICommandList& cmd ) const
+    void GPUFrameClock::writeFrameBegin( IRHICommandList& cmd )
     {
+        _queueGapCount  = 0;
+        _asyncSpanCount = 0;
+        _bQueueGapOpen  = SW_FALSE;
+        _bAsyncSpanOpen = SW_FALSE;
         if ( _bWritingFrame != SW_FALSE )
             cmd.writeTimestamp( GPUTimestampSlotLayout::kFrameBegin );
+    }
+
+    void GPUFrameClock::writeQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary )
+    {
+        if ( _bWritingFrame == SW_FALSE )
+            return;
+        switch ( boundary )
+        {
+            case RenderGraphQueueBoundary::GraphicsStop:
+            {
+                if ( _queueGapCount < GPUTimestampSlotLayout::kQueueGapCapacity )
+                {
+                    cmd.writeTimestamp( GPUTimestampSlotLayout::kQueueGapSlotBegin + _queueGapCount * 2u );
+                    _bQueueGapOpen = SW_TRUE;
+                }
+                break;
+            }
+            case RenderGraphQueueBoundary::GraphicsResume:
+            {
+                if ( _bQueueGapOpen != SW_FALSE )
+                {
+                    cmd.writeTimestamp( GPUTimestampSlotLayout::kQueueGapSlotBegin + _queueGapCount * 2u + 1u );
+                    _bQueueGapOpen = SW_FALSE;
+                    ++_queueGapCount;
+                }
+                break;
+            }
+            case RenderGraphQueueBoundary::ComputeBegin:
+            {
+                if ( _asyncSpanCount < GPUTimestampSlotLayout::kAsyncSpanCapacity )
+                {
+                    cmd.writeTimestamp( GPUTimestampSlotLayout::kAsyncSpanSlotBegin + _asyncSpanCount * 2u );
+                    _bAsyncSpanOpen = SW_TRUE;
+                }
+                break;
+            }
+            case RenderGraphQueueBoundary::ComputeEnd:
+            {
+                if ( _bAsyncSpanOpen != SW_FALSE )
+                {
+                    cmd.writeTimestamp( GPUTimestampSlotLayout::kAsyncSpanSlotBegin + _asyncSpanCount * 2u + 1u );
+                    _bAsyncSpanOpen = SW_FALSE;
+                    ++_asyncSpanCount;
+                }
+                break;
+            }
+        }
+    }
+
+    float32 GPUFrameClock::measureBusyMicro( const vector<float32>& listMicro, float32 beginMicro, float32 endMicro )
+    {
+        float32 busyMicro = endMicro - beginMicro;
+        if ( listMicro.size() < GPUTimestampSlotLayout::kFrameEnd )
+            return busyMicro;
+        for ( uint32 gap = 0; gap < GPUTimestampSlotLayout::kQueueGapCapacity; ++gap )
+        {
+            const float32 stopMicro   = listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin + gap * 2u];
+            const float32 resumeMicro = listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin + gap * 2u + 1u];
+            if ( stopMicro < 0.0f || resumeMicro < 0.0f )
+                continue;
+            const float32 gapBegin  = MathUtil::max( stopMicro, beginMicro );
+            const float32 gapEnd    = MathUtil::min( resumeMicro, endMicro );
+            float32       idleMicro = gapEnd - gapBegin;
+            // 비동기 구간은 컴퓨트 큐 하나라 서로 겹치지 않는다.
+            for ( uint32 span = 0; span < GPUTimestampSlotLayout::kAsyncSpanCapacity; ++span )
+            {
+                const float32 spanBegin = listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + span * 2u];
+                const float32 spanEnd   = listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + span * 2u + 1u];
+                if ( spanBegin < 0.0f || spanEnd < 0.0f )
+                    continue;
+                idleMicro -= MathUtil::max( 0.0f, MathUtil::min( spanEnd, gapEnd ) - MathUtil::max( spanBegin, gapBegin ) );
+            }
+            busyMicro -= MathUtil::max( 0.0f, idleMicro );
+        }
+        return busyMicro;
     }
 
     void GPUFrameClock::writeFrameEnd( IRHICommandList& cmd ) const
@@ -99,7 +184,7 @@ namespace sw
         const bool bNotRecorded = beginMicro < 0.0f || endMicro < 0.0f;
         if ( bNotRecorded || endMicro < beginMicro )
             return false;
-        const float32 gpuMs = ( endMicro - beginMicro ) / static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
+        const float32 gpuMs = measureBusyMicro( listMicro, beginMicro, endMicro ) / static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
         _packedSample.store( packSample( _nextSerial, gpuMs ), std::memory_order_release );
         // 0 은 "아직 없음" 이라 돌아 넘을 때 건너뛴다.
         _nextSerial = _nextSerial == 0xFFFFFFFFu ? 1u : _nextSerial + 1u;

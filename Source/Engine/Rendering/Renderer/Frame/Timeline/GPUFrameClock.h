@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 
@@ -18,6 +19,7 @@ namespace sw
 {
     class IRHICommandList;
     class IRHIDevice;
+    enum class RenderGraphQueueBoundary : uint8;
 
     /** @brief 끝난 프레임 하나의 GPU 시간입니다. 2 ~ 3 프레임 늦고 겹치거나 건너뛸 수 있어, 쓰는 쪽은 순번이 바뀐 표본만 셉니다. */
     struct GPUFrameSample
@@ -54,9 +56,17 @@ namespace sw
         /** @brief 자동 렌더 배율이 시계를 원하는지 정합니다. 게임 스레드에서 부릅니다(원자). */
         void setWanted( bool bWanted );
         /** @brief 프레임의 첫 GPU 명령 자리에 시작 타임스탬프를 씁니다(렌더 스레드). 이번 프레임에 재지 않으면 아무것도 하지 않습니다. */
-        void writeFrameBegin( IRHICommandList& cmd ) const;
+        void writeFrameBegin( IRHICommandList& cmd );
         /** @brief 마지막 패스 뒤에 끝 타임스탬프를 씁니다(렌더 스레드). */
         void writeFrameEnd( IRHICommandList& cmd ) const;
+        /** @brief 큐 경계 @p boundary 의 타임스탬프를 차례 칸에 씁니다(렌더 스레드, `writeFrameBegin` 뒤). 칸이 다 찼으면 쓰지 않습니다. */
+        void writeQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary );
+        /**
+         * @brief 구간 [@p beginMicro, @p endMicro] 에서 GPU 가 바쁜 시간(마이크로초)입니다 — 그래픽스 제출 조각 사이의 빈 구간은 빼고, 그 안에서 비동기 컴퓨트가 돈 시간은 남깁니다.
+         * @details 조각 사이는 CPU 가 아직 내지 않아 GPU 가 쉬는 시간이다. 상용 엔진의 GPU 프레임 시간(언리얼 `RHIGetGPUFrameCycles` 의 바쁜 구간 합)처럼 비용에 넣지 않는다.
+         * @param listMicro 슬롯마다의 시각(`RHITimestampFrame::_listMicro`). 기록되지 않은 칸은 음수이고 건너뜁니다.
+         */
+        [[nodiscard]] static float32 measureBusyMicro( const vector<float32>& listMicro, float32 beginMicro, float32 endMicro );
         /** @brief 이번 프레임에 시작 · 끝 타임스탬프를 쓰는지입니다(렌더 스레드). 끝 타임스탬프를 쓸 리스트를 마련할지 정할 때 봅니다. */
         bool isWritingFrame() const { return _bWritingFrame != SW_FALSE; }
 
@@ -92,7 +102,12 @@ namespace sw
         uint32 _closedSlotFrames;
         /// @brief 다음 표본의 순번입니다(렌더 스레드).
         uint32 _nextSerial;
+        /// @brief 이번 프레임에 쓴 조각 사이 · 비동기 구간 쌍의 수입니다(렌더 스레드).
+        uint32 _queueGapCount;
+        uint32 _asyncSpanCount;
         /// @brief 이번 프레임에 시작 · 끝 타임스탬프를 쓰는지입니다(렌더 스레드, `readBack` 이 정한다).
-        uint8 _bWritingFrame : 1;
+        uint8 _bWritingFrame  : 1;
+        uint8 _bQueueGapOpen  : 1; ///< 조각의 끝을 적었고 다음 조각의 처음을 기다린다
+        uint8 _bAsyncSpanOpen : 1; ///< 비동기 리스트의 처음을 적었고 끝을 기다린다
     };
 } // namespace sw

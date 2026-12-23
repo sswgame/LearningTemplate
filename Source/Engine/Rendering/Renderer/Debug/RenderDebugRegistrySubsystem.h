@@ -56,7 +56,7 @@ namespace sw
 
         /** @brief 프레임 업로드 단계 바로 뒤(렌더 패스 · 병렬 기록 밖)입니다. 정점 대조 · RHI 계약 검사가 요청을 꺼내 @p cmd 에 기록한다. */
         virtual void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry ) = 0;
-        /** @brief 프레임 그래프를 다 기록한 뒤입니다. 버퍼 보기가 그래프가 둔 접근에서 읽고 되돌린다. */
+        /** @brief 모든 뷰를 낸 뒤, 비동기 컴퓨트를 조인한 다음의 프레임 끝입니다. 버퍼 보기가 프레임 그래프가 둔 접근에서 읽고 되돌린다. */
         virtual void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
                                             RenderDebugRegistrySubsystem& registry ) = 0;
         /**
