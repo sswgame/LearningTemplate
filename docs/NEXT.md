@@ -9,7 +9,7 @@
 - UI 페인트 잡 분할: ui_widgets 의 `Job.UI.Paint` 2.15 ms(프레임 3.92, 게임 스레드 한계)를 캔버스 · 서브트리 단위로 나눠 병렬로 그린다.
 - 패스 기록 비용: material_params 는 GPU 0.41 ms 인데 `RT.Packet.submitGraph` 0.90 ms 다. 일이 작은 패스까지 병렬로 나눈 비용을 재고 줄인다.
 - LightGrid: DX12 0.49~0.85 ms 대 Vulkan 0.02 ms 의 원인(타임스탬프에 잡힌 큐 대기인지 실제 비용인지)을 가리고 고친다.
-- GPU 한계 장면: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
+- 장면의 GPU 한계: instance_churn 의 ForwardOpaque 1.11 · DepthPrepass 0.89 ms 를 8000 개의 LOD · 삼각형 수로, locomotion_2d · townsfolk 의 ForwardOpaque · Shadow · MeshSkin 을 패스별로 줄인다.
 - 게임 스레드 · 에디터: 애니메이션 평가(locomotion_2d 2.61 · townsfolk 1.33 ms), panels8000 `Editor.updateUI` 0.89 · GPUScene 갱신 0.37 ms.
 
 
@@ -35,7 +35,6 @@
   - `CharacterAppearanceComponent` 틱: 지난 값 6.7 ms CPU 합(400 명)을 같은 조건으로 다시 잰다
 - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - 캐시 지역성을 구조로 높인다(8000 개 벤치 `TickDispatchOrderBench` 를 먼저 만들어 흩어진 순서와 정렬 순서를 잰다. 순회 중 GameObject 를 거치는 판정 값은 목록 · 종류별 배열로 내린다): ① 일괄 틱 목록을 풀 칸 번호 순으로 둔다(지금은 `refreshObject` 가 멤버십이 같아도 끝으로 옮긴다) ② 풀이 가장 낮은 빈 칸부터 내주게 한다(지금은 전역 LIFO 라 파괴 · 재생성 뒤 흩어진다) ③ 자기 씬 컴포넌트를 쓰는 틱이 컴포넌트 → 오브젝트 → 씬 컴포넌트를 거치지 않고 `ComponentDataPool` 칸에 바로 쓴다.
-- LOD · 텍스처 스트리밍 잡의 입력을 `GPUSceneBuilder` 가 가진 증분 사본(월드 행렬 · 경계 · 메시 참조, 프리미티브 더티 칸으로 갱신)으로 바꿔 합류를 다음 프레임까지 늦춘다. 지금은 `FlushEnd` 에 넘기고 바로 다음 단계에서 합류해 메인 스레드가 잡 시간만큼 기다린다(측정 0.4 ~ 0.5 ms, 2026-12-23). 오디오 에미터 잡도 같은 모양이다.
 - 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
