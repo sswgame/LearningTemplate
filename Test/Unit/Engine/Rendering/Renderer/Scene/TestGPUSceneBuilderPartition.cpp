@@ -8,8 +8,13 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DualQuaternion.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Animation/Scene/AnimationCrowd.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
@@ -375,6 +380,82 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
     const uint32 layer5 = GPUInstance::makeFlags( true, true, true, 1u << 5, shaderslot::kLightingChannelDefaultMask );
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, layer5, uploaded ) );
     SW_EXPECT_EQUAL( layer5, uploaded );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 스킨 팔레트를 잡으로 나눠 채워도 항목 · 행 · 모프 가중이 원천 차례로 이어 붙인 것과 같다
+ * @details 원천 수가 곧바로 나누는 문턱(4096) 이상이다. 변이: 자리를 누적합으로 정하지 않거나 항목 번호가 어긋나면 첫 행과 내용이 달라진다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSerial )
+{
+    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
+
+    constexpr uint32         kSourceCount = 6000u;
+    vector<vector<float4x4>> listPalette( kSourceCount );
+    vector<vector<float32>>  listWeight( kSourceCount );
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        listPalette[index].resize( 1u + index % 3u );
+        for ( size_t bone = 0; bone < listPalette[index].size(); ++bone )
+        {
+            listPalette[index][bone]._41 = static_cast<float32>( index );
+            listPalette[index][bone]._42 = static_cast<float32>( bone );
+        }
+        if ( index % 5u == 0u )
+            listWeight[index] = vector<float32>{ -0.5f, 0.25f, 2.0f };
+    }
+
+    vector<GPUSkinPaletteCollector::PaletteSource> listSource( kSourceCount );
+    vector<float4>                                 listExpectedRow;
+    vector<float32>                                listExpectedWeight;
+    vector<uint32>                                 listExpectedFirstRow;
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        GPUSkinPaletteCollector::PaletteSource& source = listSource[index];
+        source._pPalette                               = &listPalette[index];
+        source._pMorphWeight                           = &listWeight[index];
+        source._pOwner                                 = nullptr;
+        source._method                                 = index % 7u == 0u ? SkinningMethod::DualQuaternion : SkinningMethod::Linear;
+        listExpectedFirstRow.push_back( static_cast<uint32>( listExpectedRow.size() ) );
+        for ( const float4x4& bone : listPalette[index] )
+        {
+            if ( source._method == SkinningMethod::DualQuaternion )
+            {
+                float3               scale{};
+                const DualQuaternion dq = DualQuaternion::fromMatrix( bone, scale );
+                listExpectedRow.push_back( float4{ dq._real._x, dq._real._y, dq._real._z, dq._real._w } );
+                listExpectedRow.push_back( float4{ dq._dual._x, dq._dual._y, dq._dual._z, dq._dual._w } );
+                listExpectedRow.push_back( float4{ scale._x, scale._y, scale._z, 0.0f } );
+                continue;
+            }
+            for ( uint32 column = 0; column < 3u; ++column )
+            {
+                listExpectedRow.push_back( bone.getColumn( column ) );
+            }
+        }
+        for ( const float32 weight : listWeight[index] )
+        {
+            listExpectedWeight.push_back( MathUtil::clamp( weight, 0.0f, 1.0f ) );
+        }
+    }
+
+    GPUSkinPaletteCollector collector;
+    GPUSceneSnapshot        snapshot;
+    collector.publish( listSource, snapshot );
+
+    SW_REQUIRE_TRUE( snapshot._pListSkinPaletteRow != nullptr );
+    SW_REQUIRE_TRUE( snapshot._pListMorphWeight != nullptr );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kSourceCount ), snapshot._listSkinPalette.size() );
+    SW_REQUIRE_EQUAL( listExpectedRow.size(), snapshot._pListSkinPaletteRow->size() );
+    SW_REQUIRE_EQUAL( listExpectedWeight.size(), snapshot._pListMorphWeight->size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpectedRow.data(), snapshot._pListSkinPaletteRow->data(), listExpectedRow.size() * sizeof( float4 ) ) );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listExpectedWeight.data(), snapshot._pListMorphWeight->data(), listExpectedWeight.size() * sizeof( float32 ) ) );
+    uint32 mismatchCount = 0;
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        mismatchCount += snapshot._listSkinPalette[index]._firstRow != listExpectedFirstRow[index] ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
 }
 
 /**

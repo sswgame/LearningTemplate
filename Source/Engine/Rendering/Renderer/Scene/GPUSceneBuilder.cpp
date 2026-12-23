@@ -48,71 +48,104 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 팔레트 한 벌(과 모프 가중치)을 행 · 가중치 버퍼 끝에 싣고 스냅샷에 항목을 더합니다.
-         * @details 선형이면 행 벡터 4x4 의 0, 1, 2번 열이다. 셰이더는 dot( float4( p, 1 ), 열 ) 로 옮긴다(mesh_skin.hlsl). 듀얼 쿼터니언이면 본 하나가
-         *          실수부 · 허수부 · 스케일(xyz) 세 행이다 — 행렬을 `스케일 * 회전 * 이동` 으로 나눠 싣고, 셰이더가 스케일을 따로 섞어 회전 앞에 곱한다.
-         *          모프 가중치는 [0, 1] 로 제한해 싣는다.
-         * @param pOwner 팔레트의 유닛입니다(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다.
-         */
-        void appendPalette( GPUSceneSnapshot& inoutSnapshot, vector<float4>& inoutListRow, vector<float32>& inoutListWeight, const shared_ptr<Mesh>& mesh, AnimationSkinSlotKey skinSlot,
-                            uint32 lodIndex, const vector<float4x4>& listPalette, const vector<float32>* pListMorphWeight, SkinningMethod method, [[maybe_unused]] const Component* pOwner )
+        struct GPUSkinPaletteCollectorInternal
+        {
+            /**
+             * @brief 팔레트 한 벌(과 모프 가중치)을 @p entry 가 정한 자리에 씁니다. 병렬 본문입니다 — 원본은 읽기만 하고 제 항목의 행 · 가중치 · 원본 칸에만 씁니다.
+             * @details 선형이면 행 벡터 4x4 의 0, 1, 2번 열이다. 셰이더는 dot( float4( p, 1 ), 열 ) 로 옮긴다(mesh_skin.hlsl). 듀얼 쿼터니언이면 본 하나가
+             *          실수부 · 허수부 · 스케일(xyz) 세 행이다 — 행렬을 `스케일 * 회전 * 이동` 으로 나눠 싣고, 셰이더가 스케일을 따로 섞어 회전 앞에 곱한다.
+             *          모프 가중치는 [0, 1] 로 제한해 싣는다.
+             */
+            static void fillPalette( const GPUSkinPalette& entry, GPUSkinPaletteCollector::PaletteSource& source, float4* pRow, float32* pWeight )
+            {
+                if ( entry._morphWeightCount > 0 )
+                {
+                    float32* pTarget = pWeight + entry._firstMorphWeight;
+                    for ( const float32 weight : *source._pMorphWeight )
+                    {
+                        *pTarget++ = MathUtil::clamp( weight, 0.0f, 1.0f );
+                    }
+                }
+                float4* pTarget = pRow + entry._firstRow;
+                if ( entry._bDualQuaternion == SW_TRUE )
+                {
+                    for ( const float4x4& matrix : *source._pPalette )
+                    {
+                        float3               scale{};
+                        const DualQuaternion bone = DualQuaternion::fromMatrix( matrix, scale );
+                        *pTarget++                = float4{ bone._real._x, bone._real._y, bone._real._z, bone._real._w };
+                        *pTarget++                = float4{ bone._dual._x, bone._dual._y, bone._dual._z, bone._dual._w };
+                        *pTarget++                = float4{ scale._x, scale._y, scale._z, 0.0f };
+                    }
+                }
+                else
+                {
+                    for ( const float4x4& matrix : *source._pPalette )
+                    {
+                        *pTarget++ = matrix.getColumn( 0 );
+                        *pTarget++ = matrix.getColumn( 1 );
+                        *pTarget++ = matrix.getColumn( 2 );
+                    }
+                }
+#if defined( SW_DO_CHECKS )
+                // GPU 로 가기 전 마지막 자리 — 실은 행을 한 번에 훑는다(듀얼 쿼터니언 변환이 낸 NaN 도 여기서 걸린다). 로그는 부른 스레드가 항목 차례로 남긴다.
+                source._nonFiniteRow = NanDiagnostic::findFirstNonFinite( pRow + entry._firstRow, static_cast<size_t>( entry._boneCount ) * 3 );
+#endif
+            }
+        };
+    } // namespace
+
+    void GPUSkinPaletteCollector::publish( vector<PaletteSource>& inoutListSource, GPUSceneSnapshot& inoutSnapshot )
+    {
+        inoutSnapshot._listSkinPalette.clear();
+        uint32 rowCount    = 0;
+        uint32 weightCount = 0;
+        for ( const PaletteSource& source : inoutListSource )
         {
             GPUSkinPalette entry{};
-            entry._bDualQuaternion = method == SkinningMethod::DualQuaternion ? SW_TRUE : SW_FALSE;
-            entry._mesh            = mesh;
-            entry._skinSlot        = skinSlot;
-            entry._lodIndex        = lodIndex;
-            entry._firstRow        = static_cast<uint32>( inoutListRow.size() );
-            entry._boneCount       = static_cast<uint32>( listPalette.size() );
-            if ( pListMorphWeight != nullptr && pListMorphWeight->empty() == false )
+            entry._bDualQuaternion = source._method == SkinningMethod::DualQuaternion ? SW_TRUE : SW_FALSE;
+            entry._mesh            = source._mesh;
+            entry._skinSlot        = source._skinSlot;
+            entry._lodIndex        = source._lodIndex;
+            entry._firstRow        = rowCount;
+            entry._boneCount       = static_cast<uint32>( source._pPalette->size() );
+            if ( source._pMorphWeight != nullptr && source._pMorphWeight->empty() == false )
             {
-                entry._firstMorphWeight = static_cast<uint32>( inoutListWeight.size() );
-                entry._morphWeightCount = static_cast<uint32>( pListMorphWeight->size() );
-                inoutListWeight.resize( inoutListWeight.size() + pListMorphWeight->size() );
-                float32* pWeight = inoutListWeight.data() + entry._firstMorphWeight;
-                for ( const float32 weight : *pListMorphWeight )
-                {
-                    *pWeight++ = MathUtil::clamp( weight, 0.0f, 1.0f );
-                }
+                entry._firstMorphWeight = weightCount;
+                entry._morphWeightCount = static_cast<uint32>( source._pMorphWeight->size() );
+                weightCount += entry._morphWeightCount;
             }
-            // 뼈마다 push_back 세 번이던 것을 한 번에 늘리고 포인터로 쓴다.
-            inoutListRow.resize( inoutListRow.size() + listPalette.size() * 3 );
-            float4* pRow = inoutListRow.data() + entry._firstRow;
-            if ( entry._bDualQuaternion == SW_TRUE )
-            {
-                for ( const float4x4& matrix : listPalette )
-                {
-                    float3               scale{};
-                    const DualQuaternion bone = DualQuaternion::fromMatrix( matrix, scale );
-                    *pRow++                   = float4{ bone._real._x, bone._real._y, bone._real._z, bone._real._w };
-                    *pRow++                   = float4{ bone._dual._x, bone._dual._y, bone._dual._z, bone._dual._w };
-                    *pRow++                   = float4{ scale._x, scale._y, scale._z, 0.0f };
-                }
-            }
-            else
-            {
-                for ( const float4x4& matrix : listPalette )
-                {
-                    *pRow++ = matrix.getColumn( 0 );
-                    *pRow++ = matrix.getColumn( 1 );
-                    *pRow++ = matrix.getColumn( 2 );
-                }
-            }
-#if defined( SW_DO_CHECKS )
-            // GPU 로 가기 전 마지막 자리 — 실은 행을 한 번에 훑는다(듀얼 쿼터니언 변환이 낸 NaN 도 여기서 걸린다). 셰이더는 NaN 정점을 조용히 버린다.
-            const size_t rowCount = listPalette.size() * 3;
-            const size_t firstRow = NanDiagnostic::findFirstNonFinite( inoutListRow.data() + entry._firstRow, rowCount );
-            if ( firstRow < rowCount )
-            {
-                const hashed_string owner = pOwner != nullptr ? pOwner->getOwnerName() : hashed_string{};
-                SW_LOG_ERROR_ONCE_FOR_ID( "GPUSkinPalette.NonFiniteUpload", owner.view(), "Skin palette of '%#' uploads a non-finite row for bone %# (%#) - the skinned mesh disappears or explodes",
-                                          pOwner != nullptr ? owner.c_str() : "crowd bucket", firstRow / 3, entry._bDualQuaternion == SW_TRUE ? "dual quaternion" : "linear" );
-            }
-#endif
+            rowCount += entry._boneCount * 3;
             inoutSnapshot._listSkinPalette.push_back( entry );
         }
-    } // namespace
+
+        // 풀의 배열은 비어서 오고 패킷이 다 놓은 것은 용량이 남아 있다 — 크기를 알고 한 번에 늘린다.
+        shared_ptr<vector<float4>>  listRow    = _paletteRowPool.allocate();
+        shared_ptr<vector<float32>> listWeight = _morphWeightPool.allocate();
+        listRow->resize( rowCount );
+        listWeight->resize( weightCount );
+
+        const GPUSkinPalette* const pEntry  = std::as_const( inoutSnapshot._listSkinPalette ).data();
+        float4* const               pRow    = listRow->data();
+        float32* const              pWeight = listWeight->data();
+        engine::parallelFor( span<PaletteSource>( inoutListSource ), ParallelSchedule::byCost(), [pEntry, pRow, pWeight]( uint32 index, PaletteSource& source )
+        { GPUSkinPaletteCollectorInternal::fillPalette( pEntry[index], source, pRow, pWeight ); } );
+
+#if defined( SW_DO_CHECKS )
+        for ( size_t index = 0; index < inoutListSource.size(); ++index )
+        {
+            const PaletteSource& source = inoutListSource[index];
+            if ( source._nonFiniteRow >= static_cast<size_t>( pEntry[index]._boneCount ) * 3 )
+                continue;
+            // 셰이더는 NaN 정점을 조용히 버린다.
+            const hashed_string owner = source._pOwner != nullptr ? source._pOwner->getOwnerName() : hashed_string{};
+            SW_LOG_ERROR_ONCE_FOR_ID( "GPUSkinPalette.NonFiniteUpload", owner.view(), "Skin palette of '%#' uploads a non-finite row for bone %# (%#) - the skinned mesh disappears or explodes",
+                                      source._pOwner != nullptr ? owner.c_str() : "crowd bucket", source._nonFiniteRow / 3, pEntry[index]._bDualQuaternion == SW_TRUE ? "dual quaternion" : "linear" );
+        }
+#endif
+        inoutSnapshot._pListSkinPaletteRow = std::move( listRow );
+        inoutSnapshot._pListMorphWeight    = std::move( listWeight );
+    }
 
     void GPUSkinPaletteCollector::collect( const AnimationSubsystem& animation, GPUSceneSnapshot& inoutSnapshot )
     {
@@ -124,11 +157,8 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.GPUScene.build.skinPalettes" );
 
-        inoutSnapshot._listSkinPalette.clear();
-        shared_ptr<vector<float4>>  listRow    = _paletteRowPool.allocate();
-        shared_ptr<vector<float32>> listWeight = _morphWeightPool.allocate();
-        listRow->reserve( _paletteRowCountHint );
-        listWeight->reserve( _morphWeightCountHint );
+        // 원본 모으기는 직렬(등록 차례가 항목 차례다), 행 채우기는 `publish` 가 병렬로 돈다.
+        _listSource.clear();
         // 레벨(평가 순서)이 아니라 등록된 유닛 전부를 본다. 유닛 하나가 빠지면(시체를 정리함) 레벨은 다음 평가까지 비어 있어, 레벨로 모으면
         // 그 프레임의 모든 스킨드 메시가 팔레트 없이(단위 행렬이며 바인드 포즈) 한 번 그려진다.
         for ( const SkeletalMeshComponent* pSkeletalMesh : animation.getSkeletalMeshes() )
@@ -137,22 +167,21 @@ namespace sw
             const uint32 skinSlot = pSkeletalMesh->getSkinSlot();
             if ( skinSlot == AnimationSkinSlot::kNone || skinSlot != pSkeletalMesh->getOwnSkinSlot() )
                 continue;
-            appendPalette( inoutSnapshot, *listRow, *listWeight, pSkeletalMesh->getMesh(), pSkeletalMesh->getOwnSkinSlotKey(), pSkeletalMesh->getLODIndex(), pSkeletalMesh->getSkinPalette(), &pSkeletalMesh->getMorphWeights(),
-                           pSkeletalMesh->getSkinningMethod(), pSkeletalMesh );
+            _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), &pSkeletalMesh->getSkinPalette(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
+                                                  pSkeletalMesh->getOwnSkinSlotKey(), pSkeletalMesh->getLODIndex(), pSkeletalMesh->getSkinningMethod() } );
         }
         // 군중 묶음은 묶음 하나가 메시 하나, 결과 구간 하나, 팔레트 하나다(멤버가 몇이든). 가리키는 유닛이 있는 묶음만 그려진다.
         for ( const unique_ptr<AnimationCrowdBucket>& bucket : animation.getCrowd().getBuckets() )
         {
             if ( bucket->getReferenceCount() > 0 && bucket->getMesh() != nullptr )
             {
-                appendPalette( inoutSnapshot, *listRow, *listWeight, bucket->getMesh(), bucket->getSkinSlotKey(), constant::invalid_index::kUint32, bucket->getSkinPalette(), nullptr,
-                               bucket->getSkinningMethod(), nullptr ); // 멤버마다 단계가 다르다 — 모든 단계. 방식은 열쇠라 멤버가 같다
+                // 멤버마다 단계가 다르다 — 모든 단계. 방식은 열쇠라 멤버가 같다
+                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getSkinPalette(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::invalid_index::kUint32,
+                                                      bucket->getSkinningMethod() } );
             }
         }
-        _paletteRowCountHint               = listRow->size();
-        _morphWeightCountHint              = listWeight->size();
-        inoutSnapshot._pListSkinPaletteRow = std::move( listRow );
-        inoutSnapshot._pListMorphWeight    = std::move( listWeight );
+        publish( _listSource, inoutSnapshot );
+        _listSource.clear(); // 메시 소유권을 프레임 너머로 잡지 않는다
     }
 } // namespace sw
 
