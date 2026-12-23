@@ -2,6 +2,7 @@
 
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Panels/RenderTarget/Model/RenderTargetViewModel.h"
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
@@ -185,6 +186,37 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndDepthAlwaysUsesSnap
     SW_EXPECT_TRUE( viewParams.needsSnapshotImage( true ) );   // 깊이는 늘 스냅숏
     viewParams.setExposure( 100.0f );
     SW_EXPECT_EQUAL( RenderTargetViewParams::kMaxExposure, viewParams._exposure );
+}
+
+SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramIsShownOnlyForWhatItCounted )
+{
+    RenderTargetHistogramResult result;
+    result._texture = RHITextureHandle{ 7 };
+    result._mip     = 1;
+
+    RenderTargetViewParams viewParams;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) ); // 아직 센 것이 없다
+    result._bBuilt = true;
+    SW_EXPECT_TRUE( result.isCountOf( result._texture, 1, viewParams ) );
+    SW_EXPECT_FALSE( result.isCountOf( RHITextureHandle{ 8 }, 1, viewParams ) );
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 0, viewParams ) );
+
+    // 세는 값을 바꾸는 설정 — 옛 분포를 보이면 고정 범위가 옛 채널의 범위로 채워진다.
+    viewParams._channel = RenderTargetChannel::Green;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) );
+    viewParams                  = RenderTargetViewParams{};
+    viewParams._bLinearizeDepth = SW_FALSE;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) );
+    viewParams              = RenderTargetViewParams{};
+    viewParams._bFixedRange = SW_TRUE;
+    SW_EXPECT_FALSE( result.isCountOf( result._texture, 1, viewParams ) );
+
+    // 끌어서 고치는 설정 — 다시 셀 때까지 지난 분포를 둔다.
+    viewParams = RenderTargetViewParams{};
+    viewParams.setExposure( 2.0f );
+    viewParams.setValueRange( -1.0f, 5.0f );
+    viewParams.setDepthPlanes( 1.0f, 50.0f );
+    SW_EXPECT_TRUE( result.isCountOf( result._texture, 1, viewParams ) );
 }
 
 SW_TEST_FILE_END()

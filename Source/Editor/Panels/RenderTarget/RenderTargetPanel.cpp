@@ -226,10 +226,13 @@ namespace sw::editor
 
     void RenderTargetPanel::drawHistogram() const
     {
-        if ( _viewState._bHasHistogram == SW_FALSE )
+        if ( _viewState._bHasSnapshot == SW_FALSE )
             return;
         // 한 계열이라 범례가 없다. 높이는 가장 많은 칸 기준이고, 아래 줄이 칸의 양 끝 값과 세지 않은 수를 적는다.
-        const RenderTargetHistogram& histogram = _viewState._histogram;
+        // 다시 세는 동안에는 빈 분포를 그려 높이를 남긴다 — 아래 미리보기가 몇 프레임 올라갔다 내려오지 않는다.
+        const bool                   bCounted = _viewState._bHasHistogram != SW_FALSE;
+        const RenderTargetHistogram  emptyHistogram{};
+        const RenderTargetHistogram& histogram = bCounted ? _viewState._histogram : emptyHistogram;
         float32                      arrHeight[RenderTargetHistogram::kBucketCount];
         for ( uint32 bucket = 0; bucket < RenderTargetHistogram::kBucketCount; ++bucket )
         {
@@ -240,6 +243,11 @@ namespace sw::editor
                                       static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), EditorSize::measured( size ) );
         EditorAutomationMarks::record( "renderTargets.histogram" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "HistogramTip" ) );
+        if ( bCounted == false )
+        {
+            ImGui::TextDisabled( " " );
+            return;
+        }
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Histogram",
                                                     TextArgumentList().addDecimal( "low", static_cast<float64>( histogram._low ), 4 ).addDecimal( "high", static_cast<float64>( histogram._high ), 4 ) )
                                        .c_str() );

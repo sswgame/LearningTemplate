@@ -41,7 +41,7 @@ namespace sw::editor
         uint32                   _mip{ 0 };                  ///< 읽어 보는 밉(고른 타깃의 밉 수 안)
         FrameDebuggerSettings    _frameDebugger{};           ///< 프레임 디버거의 멈춤 지점(렌더 디버거 창과 같은 우편함 — 이 그림이 그 지점까지 그린 것인지)
         uint8                    _bHasSnapshot{ SW_FALSE };  ///< 고른 타깃의 CPU 스냅샷이 있다
-        uint8                    _bHasHistogram{ SW_FALSE }; ///< `_histogram` 이 고른 타깃의 스냅샷에서 센 것이다
+        uint8                    _bHasHistogram{ SW_FALSE }; ///< `_histogram` 이 지금 고른 이미지 · 보기에서 센 것이다
         uint8                    _bAutoRefresh{ SW_FALSE };  ///< 일정 간격으로 스냅샷을 다시 읽는다
         uint8                    _bProbedPixel{ SW_FALSE };  ///< `_probedPixel` 이 유효하다
 
@@ -72,13 +72,27 @@ namespace sw::editor
         bool                                   _bDepth{ false };
     };
 
-    /** @brief 분포 잡의 결과와 그것을 센 스냅샷의 신원입니다. */
+    /** @brief 분포 잡의 결과와 무엇을 센 것인지(스냅샷의 텍스처 · 밉 · 보기 설정)입니다. */
     struct RenderTargetHistogramResult
     {
-        RenderTargetHistogram _histogram{};
-        RHITextureHandle      _texture{ 0 };
-        uint32                _mip{ 0 };
-        bool                  _bBuilt{ false };
+        RenderTargetHistogram  _histogram{};
+        RenderTargetViewParams _viewParams{};
+        RHITextureHandle       _texture{ 0 };
+        uint32                 _mip{ 0 };
+        bool                   _bBuilt{ false };
+
+        /**
+         * @brief 지금 고른 이미지 · 보기에서 센 분포면 true 입니다. 아니면 창에 보이지도, 고정 범위를 채우지도 않는다.
+         * @details 채널 · 선형화 · 고정 범위 켜기는 세는 값을 바꾼다. 노출 · 범위 값 · 깊이 면은 끌어서 고치므로 비교하지 않고, 다시 셀 때까지 지난 분포를 둔다(버리면 끄는 동안 분포가 없다).
+         */
+        bool isCountOf( RHITextureHandle texture, uint32 mip, const RenderTargetViewParams& viewParams ) const
+        {
+            const bool bSameImage = _texture == texture && _mip == mip;
+            const bool bSameValue = _viewParams._channel == viewParams._channel && _viewParams._bLinearizeDepth == viewParams._bLinearizeDepth;
+            const bool bSameView  = bSameValue && _viewParams._bFixedRange == viewParams._bFixedRange;
+            const bool bSameCount = bSameImage && bSameView;
+            return _bBuilt && bSameCount;
+        }
     };
 
     /** @brief 렌더 타깃 창의 ViewModel 입니다. */
@@ -177,11 +191,9 @@ namespace sw::editor
         void*         _pSnapshotTextureID;
         /** @brief 미리보기 이미지를 만들 때 쓴 깊이 범위입니다. 회색 0 ~ 1 에 대응합니다. */
         float2 _snapshotDepthRange;
-        /** @brief 마지막으로 센 값 분포입니다. 새 스냅샷 · 보기 설정 바뀜에 워커가 다시 세고, 끝날 때까지 지난 분포를 둔다. */
-        RenderTargetHistogram                                                        _histogram;
+        /** @brief 마지막으로 센 분포입니다. 새 스냅샷 · 보기 설정 바뀜에 워커가 다시 센다. 지금 것인지는 `isCountOf` 가 정한다. */
+        RenderTargetHistogramResult                                                  _histogramResult;
         EditorBackgroundJob<RenderTargetHistogramInput, RenderTargetHistogramResult> _histogramJob;
-        RHITextureHandle                                                             _histogramTexture; ///< `_histogram` 을 센 스냅샷의 텍스처
-        uint32                                                                       _histogramMip;
         float4                                                                       _probedPixel;
         int2                                                                         _probedTexel;
         /** @brief 읽어 보는 밉입니다. 고른 타깃이 바뀌어 밉 수 밖이 되면 0 으로 돌린다. */
@@ -195,7 +207,6 @@ namespace sw::editor
         uint8 _bSnapshotImageDirty;
         uint8 _bAutoRefresh;
         uint8 _bProbedPixel;
-        uint8 _bHasHistogram;   ///< `_histogram` 에 센 값이 있다(어느 스냅샷인지는 `_histogramTexture` · `_histogramMip`)
         uint8 _bHistogramDirty; ///< 분포를 다시 세야 한다
         uint8 _bExposureDragging;
     };

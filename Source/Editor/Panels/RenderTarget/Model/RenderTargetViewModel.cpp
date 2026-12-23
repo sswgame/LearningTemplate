@@ -44,10 +44,8 @@ namespace sw::editor
         , _snapshotSerial{ 0 }
         , _pSnapshotTextureID{ nullptr }
         , _snapshotDepthRange{ 0.0f, 1.0f }
-        , _histogram{}
+        , _histogramResult{}
         , _histogramJob{}
-        , _histogramTexture{ 0 }
-        , _histogramMip{ 0 }
         , _probedPixel{}
         , _probedTexel{}
         , _mip{ 0 }
@@ -57,7 +55,6 @@ namespace sw::editor
         , _bSnapshotImageDirty{ SW_FALSE }
         , _bAutoRefresh{ SW_FALSE }
         , _bProbedPixel{ SW_FALSE }
-        , _bHasHistogram{ SW_FALSE }
         , _bHistogramDirty{ SW_FALSE }
         , _bExposureDragging{ SW_FALSE }
     {
@@ -88,9 +85,9 @@ namespace sw::editor
         outState._pLiveTextureID                         = _previewImage.getTextureID();
         outState._pSnapshotTextureID                     = _pSnapshotTextureID;
         outState._snapshotDepthRange                     = _snapshotDepthRange;
-        outState._histogram                              = _histogram;
-        const bool bHistogramOfSnapshot                  = _histogramTexture == _pSnapshot->_texture && _histogramMip == _pSnapshot->_mip;
-        outState._bHasHistogram                          = _bHasHistogram != SW_FALSE && bHistogramOfSnapshot && hasSnapshot() ? SW_TRUE : SW_FALSE;
+        outState._histogram                              = _histogramResult._histogram;
+        const bool bHistogramCurrent                     = _histogramResult.isCountOf( _pSnapshot->_texture, _pSnapshot->_mip, _viewParams );
+        outState._bHasHistogram                          = bHistogramCurrent && hasSnapshot() ? SW_TRUE : SW_FALSE;
         outState._probedPixel                            = _probedPixel;
         outState._probedTexel                            = _probedTexel;
         outState._mip                                    = _mip;
@@ -381,12 +378,7 @@ namespace sw::editor
         RenderTargetHistogramResult result{};
         EditorJobPoll               poll = _histogramJob.take( result );
         if ( poll == EditorJobPoll::Ready )
-        {
-            _histogram        = result._histogram;
-            _histogramTexture = result._texture;
-            _histogramMip     = result._mip;
-            _bHasHistogram    = result._bBuilt ? SW_TRUE : SW_FALSE;
-        }
+            _histogramResult = result;
         // 도는 잡이 있으면 새로 내지 않는다 — 새 요청은 앞 결과를 버리므로, 세는 것보다 자주 갱신하면 분포가 영영 안 나온다.
         const RenderTargetInfo* pSelected  = findSelected();
         const bool              bCanStart  = poll != EditorJobPoll::Running && _bHistogramDirty != SW_FALSE;
@@ -412,9 +404,10 @@ namespace sw::editor
     {
         const RenderTargetReadback& snapshot = *input._pSnapshot;
         RenderTargetHistogramResult result{};
-        result._texture = snapshot._texture;
-        result._mip     = snapshot._mip;
-        result._bBuilt  = result._histogram.build( snapshot._byte, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
+        result._viewParams = input._viewParams;
+        result._texture    = snapshot._texture;
+        result._mip        = snapshot._mip;
+        result._bBuilt     = result._histogram.build( snapshot._byte, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
         return result;
     }
 
@@ -424,7 +417,7 @@ namespace sw::editor
         releaseSnapshotTexture();
         if ( pSelected == nullptr || hasSnapshot() == false )
         {
-            _bHasHistogram = SW_FALSE;
+            _histogramResult._bBuilt = false;
             return;
         }
         // 분포는 색 그대로 보기(GPU 텍스처)에서도 센다 — 스냅샷은 고르면 늘 읽는다. 노출을 끄는 동안은 지난 분포를 둔다(화소를 두 번 훑는다).
