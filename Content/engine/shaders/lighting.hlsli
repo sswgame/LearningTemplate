@@ -188,6 +188,7 @@ struct Shadow
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
+    static float sampleBeforeLightLoop( float3 worldPosition, float3 worldNormal );
 };
 
 /** @brief 라이트 프로브 SH9(g_SwLightProbes). */
@@ -426,6 +427,19 @@ static float Shadow::sampleAtWorld( float3 worldPosition, float3 worldNormal )
 }
 
 /**
+ * @brief D3D11 에서 방향광 그림자를 빛 루프 앞에서 읽습니다. 다른 백엔드는 `computeShadow` 가 루프 안에서 읽으므로 1 입니다.
+ * @details FXC 는 캐스케이드 읽기가 빛 루프 안에 있으면 ForwardOpaque 가 2.8 → 12.5 ms 였다(panels8000). D3D12 · Vulkan 은 루프 안 지연 읽기가 25~30% 빠르다.
+ */
+static float Shadow::sampleBeforeLightLoop( float3 worldPosition, float3 worldNormal )
+{
+#if defined( DX11 )
+    return Shadow::sampleAtWorld( worldPosition, worldNormal );
+#else
+    return 1.0f;
+#endif
+}
+
+/**
  * @brief 점광 · 스폿 하나의 그림자 — 1 이면 그 빛을 다 받는다. 그림자 칸이 없는 빛(`params.x` 가 0)이면 1 이다.
  * @details 점광 · 스폿 아틀라스(LocalShadowMap)를 읽는다. 타일 원소 둘을 읽는다 — [0] 아틀라스 자리를 접은 뷰-투영(행 넷), [1] 칸 uv 사각형(xy 최소, zw 최대) · (노멀 오프셋 / m, 깊이 바이어스 / m, 텍셀 UV 폭, 세기).
  *          원근 칸은 텍셀 크기가 거리에 비례하므로 바이어스에 빛까지의 거리를 곱한다. 깊이 바이어스는 NDC 가 아니라 **빛 쪽으로 옮긴 월드 점**으로 준다
@@ -486,10 +500,10 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
 
 /**
  * @brief 빛 하나가 이 점에 드리우는 그림자 항입니다(1 = 그림자 없음). 방향광은 캐스케이드 맵을, 점광 · 스폿은 자기 타일을 읽는다.
- * @details 조명 식이 둘(`Lighting::shadeLights` · 셀 셰이딩 `toon.hlsl`)이어도 그림자 항은 이 한 벌이다. 조명 고리가 빛을 거른 뒤 부르므로, 그 빛의 응답이
- *          없는 픽셀(해를 등진 PBR 면)은 그림자 맵을 읽지 않는다. 그림자를 받는 방향광은 씬에 하나라 픽셀마다 캐스케이드를 한 번만 읽는다.
+ * @details 조명 식이 셋(`Lighting::shadeLights` · 머리카락 · 셀 셰이딩 `toon.hlsl`)이어도 그림자 항은 이 한 벌이다. 조명 고리가 빛을 거른 뒤 부르므로, 그 빛의
+ *          응답이 없는 픽셀(해를 등진 PBR 면)은 그림자 맵을 읽지 않는다. D3D11 만은 @p directionalShadow(`Shadow::sampleBeforeLightLoop`)를 쓴다.
  */
-float LightData::computeShadow( float3 worldPosition, float3 worldNormal )
+float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float directionalShadow )
 {
     const uint lightType = (uint)( _directionType.w + 0.5f );
     float      shadow    = 1.0f;
@@ -498,7 +512,11 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal )
     {
         SW_BRANCH if ( lightType == SW_LIGHT_TYPE_DIRECTIONAL )
         {
+#if defined( DX11 )
+            shadow = directionalShadow;
+#else
             shadow = Shadow::sampleAtWorld( worldPosition, worldNormal );
+#endif
         }
         else
         {
@@ -1260,7 +1278,7 @@ float SurfaceBRDF::getCoatReflectionRoughness()
 
 /**
  * @brief 이 표면을 이 위치를 비추는 **모든 라이트**로 셰이딩합니다. 빛 하나의 응답은 표면 BRDF(기본 PBR 또는 셰이딩 모델)가 낸다.
- * @details 그림자는 빛마다 `LightData::computeShadow` 가 읽는다. 3D 라이트가 하나도 없으면 앰비언트만 남습니다. 키 라이트로 대신 비추지 않습니다. 3D 씬은 방향광이나 스카이를 데이터로 가집니다(결정 기록 5-12 D2-13).
+ * @details 방향광 그림자는 루프 앞에서 한 번, 지역 빛 그림자는 빛마다 `LightData::computeShadow` 가 읽는다. 3D 라이트가 하나도 없으면 앰비언트만 남습니다. 키 라이트로 대신 비추지 않습니다. 3D 씬은 방향광이나 스카이를 데이터로 가집니다(결정 기록 5-12 D2-13).
  *          이 위치를 덮는 라이트 프로브 볼륨(커서가 도는 SW_LIGHT_TYPE_PROBE_VOLUME 원소)이 있으면 확산 앰비언트 대신 그 볼륨들의 SH 를 가중 평균해 쓴다
  *          (IndirectLighting.md P3). 볼륨이 없는 곳은 지금까지의 앰비언트 그대로다. 이 위치를 덮는 반사 프로브(SW_LIGHT_TYPE_REFLECTION_PROBE 원소)가 있으면
  *          반사 앰비언트를 그 프로브가 찍어 거른 빛으로 바꾼다(P4 — 거칠기로 단계를 고르고 반사 방향으로 읽는다). 프로브가 없는 곳은 앰비언트 그대로다.
@@ -1313,6 +1331,8 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, uint receiverChannels )
     float3 coatReflectionSum    = float3( 0.0f, 0.0f, 0.0f );
     float  coatReflectionWeight = 0.0f;
 
+    const float directionalShadow = Shadow::sampleBeforeLightLoop( worldPosition, _normal );
+
     LightCursor cursor = LightCursor::begin( worldPosition, receiverChannels );
     LightData   light;
     while ( cursor.next( light ) )
@@ -1359,7 +1379,7 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, uint receiverChannels )
         if ( receivesLight( normalDotLight ) == false || attenuation <= 0.0f )
             continue;
 
-        const float shadowTerm = light.computeShadow( worldPosition, _normal );
+        const float shadowTerm = light.computeShadow( worldPosition, _normal, directionalShadow );
         lit += evaluateLight( toLight, normalDotLight ) * light.computeRadiance( worldPosition, attenuation ) * shadowTerm;
     }
     // 볼륨이 덮는 곳은 확산 앰비언트(스카이 라이트 또는 앰비언트 색)를 프로브의 간접광으로 바꾼다(겹친 볼륨은 가중 평균). 덮지 않으면 아무 연산도 더하지 않는다.

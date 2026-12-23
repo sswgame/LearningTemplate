@@ -114,11 +114,12 @@ float3 computeAmbient()
 float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition, float3 normal, float shadingShift, float shadingToony,
                         float shadowReceive, uint receiverChannels, out float3 outDirectLighting )
 {
-    float3      color          = float3( 0.0f, 0.0f, 0.0f );
-    float3      directLighting = float3( 0.0f, 0.0f, 0.0f );
-    const float lower          = -1.0f + shadingToony;
-    const float upper          = 1.0f - shadingToony;
-    LightCursor cursor         = LightCursor::begin( worldPosition, receiverChannels );
+    float3      color             = float3( 0.0f, 0.0f, 0.0f );
+    float3      directLighting    = float3( 0.0f, 0.0f, 0.0f );
+    const float lower             = -1.0f + shadingToony;
+    const float upper             = 1.0f - shadingToony;
+    const float directionalShadow = Shadow::sampleBeforeLightLoop( worldPosition, normal );
+    LightCursor cursor            = LightCursor::begin( worldPosition, receiverChannels );
     LightData   light;
     while ( cursor.next( light ) )
     {
@@ -128,7 +129,7 @@ float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition
             continue;
 
         // 그림자는 그것을 받는 빛(params.x)마다다 — 방향광은 캐스케이드, 점광 · 스폿은 자기 타일(LightData::computeShadow). 계단을 지난 뒤에 곱한다(MToon 1.0) — 그림자 경계도 그림자색으로 떨어진다.
-        const float  shadowTerm = lerp( 1.0f, light.computeShadow( worldPosition, normal ), shadowReceive );
+        const float  shadowTerm = lerp( 1.0f, light.computeShadow( worldPosition, normal, directionalShadow ), shadowReceive );
         const float  shading    = linearStep( lower, upper, dot( normal, toLight ) + shadingShift ) * shadowTerm;
         const float3 radiance   = light.computeRadiance( worldPosition, attenuation );
         color += lerp( shadeColor, litColor, shading ) * radiance;

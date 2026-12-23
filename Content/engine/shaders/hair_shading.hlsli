@@ -102,9 +102,10 @@ static float3 HairShading::evaluateScatter( HairSurface surface, float3 normal, 
  */
 static float3 HairShading::shadeLights( HairSurface surface, float3 worldPosition, float3 normal, float occlusion, uint receiverChannels )
 {
-    const float3 toView = View::computeToView( worldPosition );
-    float3       color  = surface._baseColor * g_KeyLightColor.rgb * g_KeyLightColor.a * saturate( occlusion );
-    LightCursor  cursor = LightCursor::begin( worldPosition, receiverChannels );
+    const float3 toView            = View::computeToView( worldPosition );
+    float3       color             = surface._baseColor * g_KeyLightColor.rgb * g_KeyLightColor.a * saturate( occlusion );
+    const float  directionalShadow = Shadow::sampleBeforeLightLoop( worldPosition, normal );
+    LightCursor  cursor            = LightCursor::begin( worldPosition, receiverChannels );
     LightData    light;
     while ( cursor.next( light ) )
     {
@@ -112,7 +113,7 @@ static float3 HairShading::shadeLights( HairSurface surface, float3 worldPositio
         float  attenuation;
         if ( light.computeIncidence( worldPosition, toLight, attenuation ) == false )
             continue;
-        const float3 radiance = light.computeRadiance( worldPosition, attenuation ) * light.computeShadow( worldPosition, normal );
+        const float3 radiance = light.computeRadiance( worldPosition, attenuation ) * light.computeShadow( worldPosition, normal, directionalShadow );
         color += ( HairShading::evaluateLobes( surface, toView, toLight ) + HairShading::evaluateScatter( surface, normal, toView, toLight ) ) * radiance;
     }
     return color;
