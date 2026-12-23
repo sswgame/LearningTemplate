@@ -96,10 +96,9 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     #else
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
-    const MaterialGraphOutput graph  = evaluateMaterialGraph( context );
-    const SurfaceBRDF         brdf   = MaterialGraphLobes::makeBRDF( context, surface, graph );
-    const float               shadow = Shadow::sampleAtWorld( context._worldPosition, surface._normal );
-    return float4( brdf.shadeLights( context._worldPosition, shadow, context._lightingChannels ) + graph._emissive, surface._albedo.a );
+    const MaterialGraphOutput graph = evaluateMaterialGraph( context );
+    const SurfaceBRDF         brdf  = MaterialGraphLobes::makeBRDF( context, surface, graph );
+    return float4( brdf.shadeLights( context._worldPosition, context._lightingChannels ) + graph._emissive, surface._albedo.a );
 }
     #endif
 #endif

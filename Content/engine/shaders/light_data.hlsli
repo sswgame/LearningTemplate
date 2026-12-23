@@ -30,7 +30,7 @@ struct LightData
     float3 computeRadiance( float3 worldPosition, float attenuation );
     bool   affectsReceiver( uint receiverChannels );
     float  sampleLocalShadow( float3 worldPosition, float3 worldNormal );
-    float  computeShadow( float3 worldPosition, float3 worldNormal, float directionalShadow );
+    float  computeShadow( float3 worldPosition, float3 worldNormal );
     float4 sampleProbeVolume( float3 worldPosition, float3 normal, float3 irradianceNormal, float3 toView, out float outSkyVisibility );
     float4 sampleReflectionProbe( float3 worldPosition, float3 reflectDirection, float roughness );
     float3 evaluateRectLight( float3 worldPosition, float3 normal, float3 toView, float3 diffuseColor, float3 specularColor, float roughness );
