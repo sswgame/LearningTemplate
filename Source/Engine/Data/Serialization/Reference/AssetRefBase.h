@@ -55,6 +55,13 @@ namespace sw
         [[nodiscard]] const optional<AssetGUID>& getGUID() const { return _guid; }
         /** @brief 저장 글입니다 — GUID 가 있으면 `guid:<32자>`, 없으면(내장 이름 · 색인에 없는 경로 · 빈 참조) 경로 글 그대로. */
         [[nodiscard]] string toText() const;
+        /** @brief @p other 와 `toText` 가 같은지입니다(글을 만들지 않는다). GUID 가 있으면 GUID 가, 둘 다 없으면 경로가 정한다. */
+        [[nodiscard]] bool hasSameText( const AssetRefBase& other ) const
+        {
+            if ( _guid.has_value() != other._guid.has_value() )
+                return false;
+            return _guid.has_value() ? *_guid == *other._guid : _path == other._path;
+        }
 
         [[nodiscard]] bool operator==( string_view other ) const { return string_view( _path ) == other; }
         [[nodiscard]] bool operator!=( string_view other ) const { return string_view( _path ) != other; }

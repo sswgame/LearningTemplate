@@ -54,6 +54,8 @@ namespace sw
         bool assign( string_view text );
         /** @brief 저장 글입니다(id 그대로). */
         [[nodiscard]] string toText() const { return string( _key.view() ); }
+        /** @brief @p other 와 저장 글(철자)이 같은지입니다. */
+        [[nodiscard]] bool hasSameText( const CatalogKeyBase& other ) const { return _key.isEqual( other._key, TextCase::Exact ); }
 
     protected:
         CatalogKeyBase()

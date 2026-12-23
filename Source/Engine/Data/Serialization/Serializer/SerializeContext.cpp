@@ -669,11 +669,12 @@ namespace sw
         slot._binaryReader = std::move( readFn );
     }
 
-    void SerializeContext::registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn )
+    void SerializeContext::registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn, TextEqualFn equalFn )
     {
-        HandlerSlot& slot = editHandlerSlot( typeName );
-        slot._textWriter  = std::move( writeFn );
-        slot._textReader  = std::move( readFn );
+        HandlerSlot& slot       = editHandlerSlot( typeName );
+        slot._textWriter._write = std::move( writeFn );
+        slot._textWriter._equal = std::move( equalFn );
+        slot._textReader        = std::move( readFn );
     }
 
     const SerializeContext::BinaryWriteFn* SerializeContext::findBinaryWriter( const ReflectBuiltinIndex builtinIndex ) const
@@ -688,7 +689,8 @@ namespace sw
 
     const SerializeContext::TextWriteFn* SerializeContext::findTextWriter( const ReflectBuiltinIndex builtinIndex ) const
     {
-        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_textWriter );
+        const TextWriter* const pWriter = BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_textWriter );
+        return pWriter != nullptr ? &pWriter->_write : nullptr;
     }
 
     const SerializeContext::TextReadFn* SerializeContext::findTextReader( const ReflectBuiltinIndex builtinIndex ) const
@@ -708,7 +710,14 @@ namespace sw
 
     const SerializeContext::TextWriteFn* SerializeContext::findTextWriter( hashed_string typeName ) const
     {
-        return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textWriter );
+        const TextWriter* const pWriter = BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textWriter );
+        return pWriter != nullptr ? &pWriter->_write : nullptr;
+    }
+
+    const SerializeContext::TextEqualFn* SerializeContext::findTextEqual( hashed_string typeName ) const
+    {
+        const TextWriter* const pWriter = BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textWriter );
+        return pWriter != nullptr && pWriter->_equal.isBound() ? &pWriter->_equal : nullptr;
     }
 
     const SerializeContext::TextReadFn* SerializeContext::findTextReader( hashed_string typeName ) const

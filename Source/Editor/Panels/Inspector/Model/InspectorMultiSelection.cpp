@@ -56,7 +56,8 @@ namespace sw::editor
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         if ( listComponent.size() < 2 || PropertySerializer::canCarryProperty( prop, context ) == false )
             return false;
+        const PropertyValueComparer comparer( prop, context ); // 처리기 · 형식 조회는 대상 수와 상관없이 한 번
         return step( static_cast<uint32>( listComponent.size() ), [&]( uint32 index )
-        { return PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ listComponent[0] }, ObjectAddress{ listComponent[index] }, context ) == false; } );
+        { return comparer.isEqual( ObjectAddress{ listComponent[0] }, ObjectAddress{ listComponent[index] } ) == false; } );
     }
 } // namespace sw::editor

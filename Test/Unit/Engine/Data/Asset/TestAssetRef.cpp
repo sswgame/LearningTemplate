@@ -6,6 +6,7 @@
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
@@ -184,6 +185,46 @@ SW_TEST_CASE( AssetRefTest, RoundTrips )
     AssetRefSample fromBinary;
     SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *AssetRefSample::StaticType(), bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( fromBinary._reference == "common/data/a.reftarget.xml" );
+}
+
+/** @brief [AssetRefTest] 값 비교는 직렬화 없이 처리기가 등록한 같음 비교로 답하고, 답은 저장 글이 같은지와 같다 — 값 하나 · 시퀀스 원소 모두 */
+SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
+{
+    const SerializeContext& context = XTestUtil::getContext();
+    SW_REQUIRE_NOT_NULL( context.findTextEqual( hashed_string( AssetRefBase::kTypeName ) ) );
+
+    const PropertyInfo* pList = nullptr;
+    for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_listProperty )
+    {
+        if ( prop._name == hashed_string( "_listReference" ) )
+            pList = &prop;
+    }
+    SW_REQUIRE_NOT_NULL( pList );
+
+    const PropertyValueComparer reference( XTestUtil::getReference(), context );
+    const PropertyValueComparer list( *pList, context );
+
+    const AssetGUID              guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e1" );
+    const test::ScopedAssetIndex scope{ XTestUtil::makeOne( guid, "common/data/g.reftarget.xml" ) };
+    const hashed_string          typeName( AssetRefBase::kTypeName );
+
+    AssetRefSample first;
+    AssetRefSample second;
+    SW_EXPECT_TRUE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
+
+    first._reference  = "common/data/g.reftarget.xml";
+    second._reference = "common/data/g.reftarget.xml";
+    first._listReference.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
+    second._listReference.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
+    SW_EXPECT_TRUE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
+    SW_EXPECT_TRUE( list.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
+
+    // 같은 경로라도 GUID 참조와 경로 참조는 저장 글이 달라 다른 값이다.
+    SW_REQUIRE_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &second._reference }, typeName, "guid:0000000000000000000000000000a5e1", context ) );
+    SW_EXPECT_FALSE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
+
+    second._listReference[0] = "common/data/c.reftarget.xml";
+    SW_EXPECT_FALSE( list.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
 }
 
 /** @brief [AssetRefTest] 파서가 칸을 내장 형식과 경로 칸 메타로 적는다 — 프리로드 · 참조 칸 목록이 이 메타를 본다 */

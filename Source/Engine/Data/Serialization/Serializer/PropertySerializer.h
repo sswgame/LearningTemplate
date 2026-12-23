@@ -189,4 +189,40 @@ namespace sw
         /** @brief 저작 파일에 있으면 안 되는 필드(`isForbiddenInFile`)를 타입과 필드 이름으로 오류 로그에 남깁니다. */
         SW_API static void reportForbiddenProperty( const TypeInfo& owner, const PropertyInfo& prop );
     };
+
+    /**
+     * @class PropertyValueComparer
+     * @brief 칸 하나의 비교 준비입니다. 값(시퀀스면 원소)의 처리기 · 형식을 만들 때 한 번 골라 두고 인스턴스 쌍을 여러 번 견줍니다.
+     * @details 답은 `PropertySerializer::isPropertyValueEqual` 과 같다(그 함수가 이것을 쓴다). 문맥의 처리기 주소를 들기 때문에 한 번의 작업 안에서만 쓰고 저장하지 않는다
+     *          (모듈을 다시 올리면 처리기와 타입이 바뀐다).
+     */
+    class SW_API PropertyValueComparer
+    {
+    public:
+        PropertyValueComparer( const PropertyInfo& prop, const SerializeContext& context );
+        /** @brief 두 주소는 프로퍼티를 가진 객체의 주소입니다. */
+        bool isEqual( ObjectAddress instanceA, ObjectAddress instanceB ) const;
+
+    private:
+        /** @brief 값 형식 하나를 견주는 데 필요한, 미리 고른 것들입니다. */
+        struct ValuePlan
+        {
+            ValueSerializer::ValueCodecs           _codecs{};
+            const ReflectValueBinding*             _pBinding{ nullptr };
+            const SerializeContext::BinaryWriteFn* _pBinaryWriter{ nullptr };
+            const EnumInfo*                        _pEnum{ nullptr };      ///< 바이너리 처리기가 없을 때만
+            const TypeInfo*                        _pStruct{ nullptr };    ///< 바이너리 처리기 · 열거형이 없을 때만
+            const SerializeContext::TextEqualFn*   _pTextEqual{ nullptr }; ///< 바이트가 글 처리기의 글일 때만
+        };
+
+        ValuePlan makePlan( const hashed_string& typeName, const ReflectValueBinding* pBinding ) const;
+        bool      isValueEqual( ValueAddress a, ValueAddress b, const ValuePlan& plan ) const;
+        bool      isContainerEqual( ValueAddress a, ValueAddress b ) const;
+
+    private:
+        const PropertyInfo&              _prop;
+        const SerializeContext&          _context;
+        const ISequenceContainerWrapper* _pSequence; ///< 원소마다 견주는 컨테이너. 아니면 nullptr
+        ValuePlan                        _value;     ///< 값 칸, 또는 `_pSequence` 의 원소
+    };
 } // namespace sw

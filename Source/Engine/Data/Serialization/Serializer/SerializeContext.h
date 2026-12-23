@@ -28,6 +28,8 @@ namespace sw
 
         using TextWriteFn = Delegate<string( const void* pValuePointer )>;
         using TextReadFn  = Delegate<bool( void* pValuePointer, string_view valueString )>;
+        /** @brief 텍스트 writer 가 두 값에서 같은 글을 내는지를 글을 만들지 않고 답합니다. */
+        using TextEqualFn = Delegate<bool( const void* pValuePointerA, const void* pValuePointerB )>;
 
         using OwnedPointerCreateFn = void* (*)( void* pOuter, hashed_string typeName );
         using RuntimeTypeInfoFn    = const TypeInfo* (*)( const void* pInstance );
@@ -76,10 +78,11 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 바이너리 읽기/쓰기 커스텀 핸들러를 등록합니다. */
         void registerBinaryHandler( hashed_string typeName, BinaryWriteFn writeFn, BinaryReadFn readFn );
-        /** @brief 텍스트 읽기/쓰기 커스텀 핸들러를 등록합니다. */
-        void registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn );
+        /** @brief 텍스트 읽기/쓰기 커스텀 핸들러를 등록합니다. @p equalFn 은 비교를 글 없이 하는 값 형식만 주며, 다시 등록하면 writer 와 함께 바뀝니다. */
+        void registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn, TextEqualFn equalFn = {} );
         /**
-         * @brief 저장 글 하나로 읽고 쓰는 값 형식 @p T 의 텍스트 핸들러를 `T::kTypeName` 으로 등록합니다. 쓰기는 `T::toText`, 읽기는 `bool T::assign( string_view )` 다.
+         * @brief 저장 글 하나로 읽고 쓰는 값 형식 @p T 의 텍스트 핸들러를 `T::kTypeName` 으로 등록합니다. 쓰기는 `T::toText`, 읽기는 `bool T::assign( string_view )`,
+         *        비교는 `bool T::hasSameText( const T& ) const`(두 값의 `toText` 가 같은지)다.
          * @details 에셋 참조 · 데이터 경로 · 카탈로그 키 · 에셋 태그가 쓴다. 상태 코덱(`StateIO::textValue`)도 같은 두 함수라 데이터 글과 상태 글이 갈리지 않는다.
          */
         template <typename T>
@@ -89,7 +92,9 @@ namespace sw
                 hashed_string( T::kTypeName ), []( const void* pValuePointer )
             { return static_cast<const T*>( pValuePointer )->toText(); },
                 []( void* pValuePointer, string_view valueString )
-            { return static_cast<T*>( pValuePointer )->assign( valueString ); } );
+            { return static_cast<T*>( pValuePointer )->assign( valueString ); },
+                []( const void* pValuePointerA, const void* pValuePointerB )
+            { return static_cast<const T*>( pValuePointerA )->hasSameText( *static_cast<const T*>( pValuePointerB ) ); } );
         }
 
         /**
@@ -168,6 +173,8 @@ namespace sw
         const TextWriteFn* findTextWriter( hashed_string typeName ) const;
         /** @brief 등록된 텍스트 reader 를 찾습니다. */
         const TextReadFn* findTextReader( hashed_string typeName ) const;
+        /** @brief 텍스트 writer 를 등록한 칸의 비교 함수입니다. writer 가 비교 함수 없이 등록됐으면 nullptr 입니다. */
+        const TextEqualFn* findTextEqual( hashed_string typeName ) const;
         /**
          * @brief 내장형 색인으로 고르는 처리기입니다 — 프로퍼티에 묶은 사실(`ReflectValueBinding`)이 쓰는 길이라 이름 해시 조회가 없습니다(배열 한 칸).
          * @details 표는 문맥마다 다르다 — 자기 표 먼저, 없으면 빌려 온 표다(이름 조회와 같은 순서). 내장형이 아닌 이름(`ReflectedAny` 등)은 이름으로 찾는다.
@@ -281,12 +288,21 @@ namespace sw
         /** @brief 내장 핸들러를 모두 등록한 표 문맥입니다. 프로그램에 한 벌이고 목적별 기본 문맥(`getDefault`)이 빌린다 — 처리기는 목적을 보지 않는다. */
         static const SerializeContext& getBuiltinContext();
 
+        /** @brief 텍스트 writer 와 그 글의 비교 함수입니다. 한 칸이라 writer 를 덮으면 비교 함수도 함께 바뀐다. */
+        struct TextWriter
+        {
+            TextWriteFn _write;
+            TextEqualFn _equal;
+
+            bool isBound() const { return _write.isBound(); }
+        };
+
         /** @brief 형식 하나의 처리기 넷입니다. 등록하지 않은 칸은 묶이지 않은 채이고, 조회는 그 칸을 건너 빌려 온 문맥을 본다. */
         struct HandlerSlot
         {
             BinaryWriteFn _binaryWriter;
             BinaryReadFn  _binaryReader;
-            TextWriteFn   _textWriter;
+            TextWriter    _textWriter;
             TextReadFn    _textReader;
         };
         /**
