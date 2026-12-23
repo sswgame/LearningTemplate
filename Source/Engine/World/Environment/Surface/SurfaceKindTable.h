@@ -145,15 +145,15 @@ namespace sw
         float32 _minSpeed{ 0.0f };
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Largest impact speed the row applies to, 0 = no limit (ProjectileHit rows only)" )
         float32 _maxSpeed{ 0.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Speed and damage kept after Ricochet, Penetrate or Submerge (Ricochet also applies the projectile's _restitution)" )
+        PROPERTY( Min = 0.0, Tooltip = "Speed and damage kept after Bounce, Pierce or Sink (Bounce also applies the projectile's _restitution)" )
         float32 _speedScale{ 1.0f };
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "Penetrate: how far past the hit point the projectile continues (thickness it goes through)" )
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Pierce: how far past the hit point the projectile continues (thickness it goes through)" )
         float32 _penetrationDepth{ 0.1f };
         PROPERTY( Min = 0.0, Units = s, Tooltip = "Stick: how long the projectile stays before it is removed, 0 = until it is recovered or pushed out by _maxStuck" )
         Duration _stickDuration{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 1, Max = 1024, Tooltip = "Stick: most projectiles stuck at once in one simulation; the oldest is removed first" )
         uint32 _maxStuck{ 32 };
-        PROPERTY( Min = 0.0, Tooltip = "Submerge: drag per second while under water" )
+        PROPERTY( Min = 0.0, Tooltip = "Sink: drag per second while under water" )
         float32 _fluidDrag{ 2.0f };
 
         /**

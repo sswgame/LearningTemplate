@@ -476,6 +476,25 @@ namespace sw
         return static_cast<uint32>( outListProjectile.size() );
     }
 
+    uint32 ProjectileSimulation::takeFlying( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile )
+    {
+        outListProjectile.clear();
+        for ( ProjectileState& projectile : _listProjectile )
+        {
+            const bool bFlying = projectile._bAlive == SW_TRUE && projectile._bStuck == SW_FALSE;
+            const bool bRoom   = outListProjectile.size() < maxCount;
+            const bool bInside = float3::getDistanceSquared( projectile._position, center ) <= radius * radius;
+            const bool bTake   = bFlying && bRoom;
+            if ( bTake && bInside )
+            {
+                outListProjectile.push_back( projectile );
+                projectile._bAlive = SW_FALSE;
+            }
+        }
+        removeDead();
+        return static_cast<uint32>( outListProjectile.size() );
+    }
+
     void ProjectileSimulation::applyWorldOffset( const float3& delta )
     {
         for ( ProjectileState& projectile : _listProjectile )

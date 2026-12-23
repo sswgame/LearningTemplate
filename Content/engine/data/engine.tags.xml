@@ -20,6 +20,11 @@
 		<Tag name="Explosive" />
 		<Tag name="Piercing" />
 	</Tag>
+	<!-- 붙잡는 힘장 테스트베드: 되돌려 맞는 사수와 붙잡히는 상자 -->
+	<Tag name="Capture">
+		<Tag name="Body" />
+		<Tag name="Shooter" />
+	</Tag>
 	<Tag name="Cooldown">
 		<Tag name="Skill">
 			<Tag name="Heal" />

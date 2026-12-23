@@ -244,14 +244,14 @@ namespace sw
             world.setSurfaceContext( *pManager, *_surfaceTableRef, _shotTags );
         for ( const ProjectileEvent& event : _projectiles.step( constant::time::kDefaultFixedStepSeconds, world ) )
         {
-            handleProjectileEvent( owner, event );
+            handleProjectileEvent( owner, world, event );
         }
     }
 
-    void TurretComponent::handleProjectileEvent( GameObject& owner, const ProjectileEvent& event )
+    void TurretComponent::handleProjectileEvent( GameObject& owner, const TurretShotWorld& world, const ProjectileEvent& event )
     {
         const GameObjectManager* const pManager = owner.getManager();
-        if ( event._kind == ProjectileEvent::Kind::Expired )
+        if ( event._kind == ProjectileEvent::Kind::Expired || pManager == nullptr )
             return;
         switch ( event._result )
         {
@@ -290,39 +290,48 @@ namespace sw
                 break;
             }
         }
-        if ( event._pReaction != nullptr && _surfaceTableRef != nullptr )
+        _hitCount += static_cast<int32>( world.applyEvent( *pManager, owner, event, TurretComponentInternal::getDamageKind() ) );
+    }
+
+    uint32 TurretShotWorld::applyEvent( const GameObjectManager& manager, GameObject& instigator, const ProjectileEvent& event, const hashed_string& damageKind ) const
+    {
+        if ( event._kind == ProjectileEvent::Kind::Expired )
+            return 0;
+        if ( event._pReaction != nullptr && _pTable != nullptr )
         {
-            // 소리 · 효과 · 데칼은 틱 뒤에 낸다. 줄은 `_surfaceTableRef` 가 쥔 표 안을 가리킨다.
+            // 소리 · 효과 · 데칼은 틱 뒤에 낸다. 줄은 부르는 쪽이 쥔 표 안을 가리킨다.
             const SurfaceReactionDef* const pReaction = event._pReaction;
             const float3                    point     = event._hit._position;
             const float3                    normal    = event._hit._normal;
-            const uint32                    poolSize  = _surfaceTableRef->_stepEffectPoolSize;
-            pManager->executeOrDeferPostTickOnScene( [pReaction, point, normal, poolSize]( GameObjectManager& sceneManager )
+            const uint32                    poolSize  = _pTable->_stepEffectPoolSize;
+            manager.executeOrDeferPostTickOnScene( [pReaction, point, normal, poolSize]( GameObjectManager& sceneManager )
             { sceneManager.getSubsystem<SurfaceReactionSubsystem>().play( *pReaction, point, normal, poolSize ); } );
         }
         if ( event._kind != ProjectileEvent::Kind::Hit )
-            return;
+            return 0;
+        uint32            hitCount      = 0;
         const GameObject* pDirectVictim = nullptr;
         if ( event._hit._kind == ProjectileHitKind::Target )
-            pDirectVictim = pManager->findGameObjectByID( _listShotTarget[static_cast<size_t>( event._hit._other._value )]._objectID );
+            pDirectVictim = manager.findGameObjectByID( _listTarget[static_cast<size_t>( event._hit._other._value )]._objectID );
         if ( pDirectVictim != nullptr )
         {
-            ++_hitCount;
-            GimmickUtil::applyDamage( *pDirectVictim, &owner, TurretComponentInternal::getDamageKind(), event._projectile._damage );
+            ++hitCount;
+            GimmickUtil::applyDamage( *pDirectVictim, &instigator, damageKind, event._projectile._damage );
         }
         const float32 blastRadius = event._projectile._blastRadius;
         if ( event._projectile._bAlive == SW_TRUE || blastRadius <= 0.0f )
-            return;
-        for ( const TurretShotTarget& target : _listShotTarget )
+            return hitCount;
+        for ( const TurretShotTarget& target : _listTarget )
         {
             if ( float3::getDistanceSquared( target._position, event._hit._position ) > blastRadius * blastRadius )
                 continue;
-            const GameObject* const pVictim = pManager->findGameObjectByID( target._objectID );
+            const GameObject* const pVictim = manager.findGameObjectByID( target._objectID );
             if ( pVictim == nullptr || pVictim == pDirectVictim )
                 continue;
-            ++_hitCount;
-            GimmickUtil::applyDamage( *pVictim, &owner, TurretComponentInternal::getDamageKind(), event._projectile._damage );
+            ++hitCount;
+            GimmickUtil::applyDamage( *pVictim, &instigator, damageKind, event._projectile._damage );
         }
+        return hitCount;
     }
 
     void TurretComponent::fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction )

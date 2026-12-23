@@ -57,6 +57,12 @@ namespace sw
         bool                      sampleField( const float3& position, PhysicsFieldSample& outSample ) const override;
         bool                      findAnchorTransform( uint64 objectID, float4x4& outWorld ) const override;
 
+        /**
+         * @brief 탄 사건 하나의 표면 반응(틱 뒤)과 맞음 · 범위 피해를 냅니다. 포탑과 붙잡는 힘장이 함께 씁니다.
+         * @return 피해를 준 대상 수입니다.
+         */
+        uint32 applyEvent( const GameObjectManager& manager, GameObject& instigator, const ProjectileEvent& event, const hashed_string& damageKind ) const;
+
     private:
         bool isTarget( uint64 objectID ) const;
         /** @brief 대상 구와 막는 바디 가운데 먼저 닿는 것입니다. */
@@ -88,6 +94,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( TurretComponent );
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
@@ -112,8 +119,15 @@ namespace sw
         [[nodiscard]] static bool computeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
                                               float3& outAimPoint, float3& outDirection );
 
-        GameObjectHandle getTarget() const { return _target; }
-        int32            getShotCount() const { return _shotCount; }
+        /** @brief @p center 에서 @p radius 안의 날아가는 탄을 많아야 @p maxCount 개 빼서 @p outListProjectile 에 담습니다(붙잡기). 뺀 수를 돌려줍니다. */
+        uint32 takeProjectiles( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile )
+        {
+            return _projectiles.takeFlying( center, radius, maxCount, outListProjectile );
+        }
+
+        const TagContainer& getShotTags() const { return _shotTags; }
+        GameObjectHandle    getTarget() const { return _target; }
+        int32               getShotCount() const { return _shotCount; }
         /** @brief 대상에 닿은 수입니다. 히트스캔은 쏜 수와 같고, 날아가는 탄은 닿은 것만 셉니다. */
         int32 getHitCount() const { return _hitCount; }
 
@@ -121,7 +135,7 @@ namespace sw
         /** @brief 날아가는 탄을 한 걸음 옮기고 닿은 대상에 피해를 줍니다. `_listTagged` 를 이번 스텝의 대상 목록으로 씁니다. */
         void stepProjectiles( GameObject& owner );
         /** @brief 탄 사건 하나를 피해 · 셈 · 표면 반응으로 옮깁니다. */
-        void handleProjectileEvent( GameObject& owner, const ProjectileEvent& event );
+        void handleProjectileEvent( GameObject& owner, const TurretShotWorld& world, const ProjectileEvent& event );
         /** @brief 지금 겨눈 쪽으로 한 발 쏩니다. */
         void fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction );
         /** @brief 날아가는 탄 한 발을 @p direction 으로 띄웁니다. */
@@ -160,13 +174,13 @@ namespace sw
         uint8 _bFireForward : 1;
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Stick Count", Tooltip = "Runtime" )
         int32 _stickCount{ 0 };
-        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Ricochet Count", Tooltip = "Runtime" )
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Bounce Count", Tooltip = "Runtime" )
         int32 _bounceCount{ 0 };
-        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Penetrate Count", Tooltip = "Runtime" )
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Pierce Count", Tooltip = "Runtime" )
         int32 _pierceCount{ 0 };
-        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Submerge Count", Tooltip = "Runtime" )
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Sink Count", Tooltip = "Runtime" )
         int32 _sinkCount{ 0 };
-        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Vanish Count", Tooltip = "Runtime" )
+        PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Destroy Count", Tooltip = "Runtime" )
         int32 _destroyCount{ 0 };
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Explode Count", Tooltip = "Runtime" )
         int32 _explodeCount{ 0 };

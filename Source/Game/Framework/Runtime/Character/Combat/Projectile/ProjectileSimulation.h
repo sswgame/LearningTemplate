@@ -65,7 +65,7 @@ namespace sw
         hashed_string _defID;         ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
         float3        _stuckLocal;    ///< 박힌 탄의 자리(맞은 물체 기준). 물체가 없으면 쓰지 않는다
         uint64        _stuckObject;   ///< 박힌 물체의 오브젝트 id(0 = 없음 — 맞은 자리에 남는다)
-        float32       _fluidDrag;     ///< 잠긴 동안 받는 저항(1/s). 수면 반응(`Submerge`)이 정한다
+        float32       _fluidDrag;     ///< 잠긴 동안 받는 저항(1/s). 수면 반응(`Sink`)이 정한다
         float32       _density;       ///< 탄의 밀도(물 = 1). 부력이 뜨고 가라앉음을 정한다
         float32       _stuckAge;      ///< 박힌 뒤 지난 초
         Duration      _stuckLifetime; ///< 박혀 있는 시간(0 = 회수 · 개수 상한까지)
@@ -245,6 +245,8 @@ namespace sw
         const vector<ProjectileEvent>& step( float32 deltaTime, const IProjectileWorld& world );
         /** @brief @p center 에서 @p radius 안의 박힌 탄을 거둬 @p outListProjectile 에 담고 뺍니다(회수). 거둔 수를 돌려줍니다. */
         uint32 takeStuck( const float3& center, float32 radius, vector<ProjectileState>& outListProjectile );
+        /** @brief `takeStuck` 의 짝 — 날아가는(박히지 않은) 탄을 많아야 @p maxCount 개 거둡니다(붙잡기). */
+        uint32 takeFlying( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile );
         /** @brief 날아가는 탄을 모두 @p delta 만큼 옮깁니다 — 월드 원점이 옮겨질 때 씬 자리로 도는 쪽이 부른다(`Component::onWorldOriginShifted`). */
         void applyWorldOffset( const float3& delta );
         /** @brief 쓰는 쪽이 끝낸 탄(`_bAlive` 거짓)을 뺍니다. */
