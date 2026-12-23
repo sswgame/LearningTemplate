@@ -187,6 +187,7 @@ namespace sw
         , _requestedBufferCount{ 0 }
         , _bSurfaceEmpty{ SW_FALSE }
         , _bImageHeld{ SW_FALSE }
+        , _bImageCarriedOver{ SW_FALSE }
         , _bColorSpaceExtension{ SW_FALSE }
     {
     }
@@ -719,6 +720,7 @@ namespace sw
     {
         if ( _swapChain.get() == nullptr || frameSlot >= _listImageAvailableSemaphore.size() )
             return VulkanSwapChainStatus::OutOfDate;
+        _bImageCarriedOver = _bImageHeld;
         if ( _bImageHeld )
             return VulkanSwapChainStatus::Success;
 
@@ -753,7 +755,7 @@ namespace sw
         // 획득하므로 그 펜스가 이미 리셋돼 이번 프레임을 제출하기 전에는 신호가 오지 않는다(기다리면 시한까지 서다 장치 소실이 된다 — Release 창 체인의 editor.screen ResizeWindow).
         const VkFence imageFence     = _listImageFence[_imageIndex];
         _listImageFence[_imageIndex] = frameFence;
-        return imageFence != frameFence ? imageFence : VK_NULL_HANDLE;
+        return imageFence != frameFence && _bImageCarriedOver == SW_FALSE ? imageFence : VK_NULL_HANDLE;
     }
 
     void VulkanRHISwapChain::removeImageFences()

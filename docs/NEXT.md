@@ -4,6 +4,7 @@
 
 ## 00. 진행 중인 물결
 
+- 게임 · 렌더 스레드가 겹친 4 백엔드 값으로 `load-budget fill` 을 다시 돌리고, DX11 · Vulkan 의 남은 `RT.BeginFrame` 대기(instance_churn 2 ms)를 GPU 시간과 견줘 원인을 가린다.
 - `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다. 동작 설명이 어긋난 주석은 그 파일을 고칠 때 함께 고친다.
 - clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
 - 텍스처 임포트 결정성: 빈 DDC 로 전체 임포트하면 ORM · ARM 텍스처 7개(`barrel_03_arm_2k` · `metal_jerrycan_arm_2k` · `power_box_01_arm_2k` · `propane_tank_arm_2k` · `t_superhero_male_roughness` · `t_trim_props_orm` · `t_enemies_large_orm`)가 커밋본과 달라진다. 같은 원본을 두 번 임포트해 인코더가 비결정적인지 본다(전체 1428 s 중 텍스처 160개가 1417 s).

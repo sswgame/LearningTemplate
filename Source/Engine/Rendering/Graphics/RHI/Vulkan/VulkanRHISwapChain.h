@@ -151,6 +151,8 @@ namespace sw
         /**
          * @brief 현재 이미지의 펜스 자리를 @p frameFence 로 바꾸고, 그 이미지를 마지막으로 쓴 다른 프레임의 펜스를 돌려줍니다. 부르는 쪽이 공통 GPU 대기로 기다린다(`VulkanRHIDevice::waitForFence`).
          * @details 마지막으로 쓴 프레임이 지금 프레임 슬롯(@p frameFence)이면 기다릴 것이 없다 — 부르는 쪽은 그 펜스를 `beginFrame` 에서 이미 기다렸다(리셋 뒤일 수 있다).
+         *          표시하지 않고 넘겨받은 이미지도 기다리지 않는다 — 표시 엔진을 거치지 않아 같은 큐의 배리어가 GPU 순서를 지키고, CPU 가 이미지 번호로 쓰는 자원은 없다.
+         *          기다리면 앞 프레임의 펜스라 앞서가기가 1 프레임이 된다(그리기만 하고 내보내지 않는 무인 실행이 그렇게 돌았다).
          * @return 기다릴 펜스입니다. 없으면 VK_NULL_HANDLE 입니다.
          */
         [[nodiscard]] VkFence exchangeImageFence( VkFence frameFence );
@@ -263,6 +265,8 @@ namespace sw
         uint8 _bSurfaceEmpty : 1;
         /// @brief 획득했지만 아직 표시하지 않은 이미지를 쥐고 있는가입니다. `present` · `destroy` 가 내린다.
         uint8 _bImageHeld : 1;
+        /// @brief 마지막 `acquireNextImage` 가 표시하지 않은 앞 프레임의 이미지를 그대로 돌려줬는가입니다.
+        uint8 _bImageCarriedOver : 1;
         /// @brief 인스턴스에 `VK_EXT_swapchain_colorspace` 를 켰는가입니다(`setRequestedColorSpace`). 끄면 HDR 색 공간을 받지 않는다.
         uint8 _bColorSpaceExtension : 1;
     };
