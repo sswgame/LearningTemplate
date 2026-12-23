@@ -173,7 +173,14 @@ namespace sw
         io.value( held );
         io.value( released );
         if ( io.isWriting() )
+        {
+            for ( CaptureSeat& seat : listSeat )
+            {
+                if ( seat._sourceIndex != kProjectileSource )
+                    io.remapObjectID( seat._key ); // 쓰기에서는 기록만 한다
+            }
             return;
+        }
         io.end();
         if ( io.isOk() == false )
             return;

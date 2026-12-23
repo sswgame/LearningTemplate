@@ -709,8 +709,8 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "GT.Game.restore.state" );
             // 다른 실행의 세이브는 id 가 새로 매겨져, 컴포넌트 상태 바이트의 raw 오브젝트 id 를 지금 id 로 옮긴다.
-            // shortcut: 씬 섹션 오브젝트만 짝이 있다. 셀 · 레이어 · 파생 오브젝트를 가리키던 참조는 0 이 되고, 셀 · 레이어 · 하위 레벨 오브젝트의 상태는 표 없이 옛 id 를 읽는다.
-            //           그 참조가 필요해지면 파일 id 로 싣는다.
+            // shortcut: 여기 표는 씬 섹션 오브젝트만 짝이 있어, 그 상태가 가리키던 셀 · 레이어 · 파생 오브젝트 참조는 0 이 된다. 필요해지면 씬 섹션 상태도 대상의 파일 id 를 함께 싣는다.
+            //           셀 · 레이어 · 하위 레벨 오브젝트의 상태는 씬 오브젝트마다 제 표를 든다(`Scene::restoreComponentStates`).
             shared_ptr<ObjectIDRemap> pRemap;
             if ( bSameProcess == false )
             {

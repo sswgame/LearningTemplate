@@ -37,7 +37,7 @@ namespace sw::test
         ScopedSceneStateRegistration& operator=( const ScopedSceneStateRegistration& ) = delete;
 
     private:
-        static bool write( Component& /*component*/, vector<uint8>& outBytes )
+        static bool write( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.assign( 1, kStateByte );
             return true;

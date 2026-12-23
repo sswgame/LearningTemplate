@@ -280,10 +280,19 @@ namespace sw
 
     void StateIO::remapObjectID( uint64& inoutObjectID ) const
     {
-        // 판을 올려 읽으면 `_pArchive` 는 올린 바이트다 — 표는 원래 아카이브에 있다.
-        const ObjectIDRemap* const pRemap = _pSourceArchive->getObjectIDRemap();
-        if ( isReading() && pRemap != nullptr )
-            inoutObjectID = pRemap->translate( inoutObjectID );
+        if ( inoutObjectID == 0 )
+            return;
+        // 판을 올려 읽으면 `_pArchive` 는 올린 바이트다 — 표와 기록은 원래 아카이브에 있다.
+        if ( isReading() )
+        {
+            const ObjectIDRemap* const pRemap = _pSourceArchive->getObjectIDRemap();
+            if ( pRemap != nullptr )
+                inoutObjectID = pRemap->translate( inoutObjectID );
+            return;
+        }
+        vector<uint64>* const pRecord = _pSourceArchive->getObjectIDRecord();
+        if ( pRecord != nullptr )
+            pRecord->push_back( inoutObjectID );
     }
 
     void StateIO::value( hashed_string& inoutName )

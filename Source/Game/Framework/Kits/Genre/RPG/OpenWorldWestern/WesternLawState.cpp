@@ -243,6 +243,14 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
+    void WesternLawState::remapObjectIDs( const StateIO& io )
+    {
+        for ( PendingReport& report : _listPending )
+        {
+            io.remapObjectID( report._witnessID );
+        }
+    }
+
     void WesternLawState::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 지역 기록 · 신고 대기 · 다음 사건 번호 · 변장. 카탈로그 검사는 `validateRead`, 알림 비우기는 `discardEventsAfterRead` 가 한다

@@ -3,6 +3,9 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
+
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -64,12 +67,42 @@ namespace
         }
 
         /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
-        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes )
+        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.clear();
             return false;
         }
         static void restoreNothing( Component& /*component*/, vector<uint8>&& /*bytes*/, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) {}
+
+        // 오브젝트 id 둘을 상태 바이트에 싣는 코덱이다. 앞의 것은 구간 안에 놓는다.
+        static constexpr FormatDesc kReferenceSection{ "SARF", 0 };
+        static inline uint64        s_writtenTargetID{ 0 };
+        static inline uint64        s_writtenOtherID{ 0 };
+        static inline uint64        s_restoredTargetID{ 0 };
+        static inline uint64        s_restoredOtherID{ 0 };
+
+        static bool writeReferences( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord )
+        {
+            Archive archive;
+            archive.setObjectIDRecord( pObjectIDRecord );
+            StateIO io( archive );
+            uint64  targetID = s_writtenTargetID;
+            uint64  otherID  = s_writtenOtherID;
+            io.section( kReferenceSection, [&targetID]( StateIO& body )
+            { body.objectID( targetID ); } );
+            io.objectID( otherID );
+            archive.writeData( outBytes );
+            return archive.isOk();
+        }
+        static void restoreReferences( Component& /*component*/, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap )
+        {
+            Archive archive( bytes.data(), bytes.size() );
+            archive.setObjectIDRemap( pRemap.get() );
+            StateIO io( archive );
+            io.section( kReferenceSection, []( StateIO& body )
+            { body.objectID( s_restoredTargetID ); } );
+            io.objectID( s_restoredOtherID );
+        }
 
         static string instanceAttribute( const utf8* pFile )
         {
@@ -437,7 +470,78 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
 }
 
 /**
- * @brief [SceneAssemblyTest] 컴포넌트 상태를 못 뜬 오브젝트는 뜨기가 false 이고, 노드는 두되 상태를 잃은 것으로 표시하며, 세이브 쓰기가 그 노드를 거절한다
+ * @brief [SceneAssemblyTest] 떠 둔 컴포넌트 상태의 오브젝트 id 는 다시 지은 대상의 id 로 읽힌다. 다른 실행이 뜬 바이트면 대상 표에 없는 id 는 0 이다
+ * @details 변이: 대상의 파일 id 를 싣지 않으면 다시 지은 대상 대신 옛 id 를 읽고, 실행 중 만든 대상(파일 id 없음)은 다른 실행에서 짝이 없다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, CapturedStateReferencesFollowRebuiltObjects )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "stateref.scene.xml", Util::makeScene( "StateRef", { Util::makeSceneObject( "1", "Holder", "0,0,0" ), Util::makeSceneObject( "2", "Target", "1,0,0" ) } ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "stateref.scene.xml" ) ) );
+    Scene scene{ "StateRef" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    GameObject* const  pHolder = objects.findGameObjectByName( hashed_string( "Holder" ) );
+    GameObject* const  pTarget = objects.findGameObjectByName( hashed_string( "Target" ) );
+    GameObject* const  pPlayer = objects.createGameObject( hashed_string( "Player" ) ); // 실행 중 만든 대상(묶음 밖, 파일 id 없음)
+    SW_REQUIRE_TRUE( pHolder != nullptr && pTarget != nullptr && pPlayer != nullptr );
+    SW_REQUIRE_NOT_NULL( pHolder->addComponent<StateHashTestComponent>() );
+    objects.mergePendingAdds();
+    const ComponentStateCodec codec{ "StateHashTestComponent", &StateHashTestComponent::StaticType, &Util::writeReferences, &Util::restoreReferences };
+    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    const uint64 oldTargetID = pTarget->getObjectID();
+    const uint64 playerID    = pPlayer->getObjectID();
+    Util::s_writtenTargetID  = oldTargetID;
+    Util::s_writtenOtherID   = playerID;
+
+    vector<uint64>                         listObjectID{ pHolder->getObjectID(), oldTargetID };
+    vector<SceneDocument::SceneObjectNode> listNode;
+    SW_REQUIRE_TRUE( scene.captureCellNodes( listObjectID, listNode ) );
+    SW_EXPECT_TRUE( scene.findFileID( playerID ) != 0 ); // 가리킨 대상은 파일 id 를 받아 세이브의 파일 id 표에 실린다
+
+    const auto rebuild = [&scene, &objects, &listObjectID, &listNode]() -> uint64
+    {
+        scene.unloadCell( listObjectID );
+        objects.processDeferredDestruction();
+        listObjectID.clear();
+        Util::s_restoredTargetID = 0;
+        Util::s_restoredOtherID  = 0;
+        SW_EXPECT_TRUE( scene.instantiateLayerNodes( listNode, listObjectID ) );
+        const GameObject* const pBack = objects.findGameObjectByName( hashed_string( "Target" ) );
+        return pBack != nullptr ? pBack->getObjectID() : 0;
+    };
+
+    const uint64 rebuiltID = rebuild();
+    SW_REQUIRE_TRUE( rebuiltID != 0 && rebuiltID != oldTargetID );
+    SW_EXPECT_EQUAL( rebuiltID, Util::s_restoredTargetID );
+    SW_EXPECT_EQUAL( playerID, Util::s_restoredOtherID );
+
+    // 세이브를 지난 노드도 같다. 대상이 없는 id 는 같은 실행이면 그대로고 다른 실행이면 0 이다.
+    constexpr uint64 kUnknownID = 0x7fff0000u;
+    Util::s_writtenTargetID     = rebuiltID;
+    Util::s_writtenOtherID      = kUnknownID;
+    SW_REQUIRE_TRUE( scene.captureCellNodes( listObjectID, listNode ) );
+    vector<uint8> saved;
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listNode, saved ) );
+    SW_REQUIRE_TRUE( SceneDocument::readSavedNodes( saved.data(), saved.size(), listNode, "test" ) );
+    const uint64 sameRunID = rebuild();
+    SW_EXPECT_EQUAL( sameRunID, Util::s_restoredTargetID );
+    SW_EXPECT_EQUAL( kUnknownID, Util::s_restoredOtherID );
+
+    for ( SceneDocument::SceneObjectNode& node : listNode )
+    {
+        node._stateProcessToken ^= 1u; // 다른 실행이 뜬 노드
+    }
+    const uint64 otherRunID = rebuild();
+    SW_EXPECT_EQUAL( otherRunID, Util::s_restoredTargetID );
+    SW_EXPECT_EQUAL( uint64{ 0 }, Util::s_restoredOtherID );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 컴포넌트 상태를 못 뜬 오브젝트는 뜨기가 false 이고,노드는 두되 상태를 잃은 것으로 표시하며, 세이브 쓰기가 그 노드를 거절한다
  * @details 변이: 못 뜬 오브젝트의 노드를 빼면 내리는 쪽이 그 오브젝트를 잃고, 표시 없이 두면 상태가 빠진 노드가 세이브 성공으로 나간다.
  */
 SW_TEST_CASE( SceneAssemblyTest, UnwritableComponentStateMarksTheCapturedNodeLost )

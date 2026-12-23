@@ -348,7 +348,7 @@ SW_TEST_CASE( InventoryCommandTest, StateHeldBeforePlaySurvivesAnotherCapture )
     const sw::vector<uint8>         saved{ 1, 2, 3, 4, 5 }; // 걸지 않은 바이트라 뜻은 상관없다
     sw::ComponentStateCodec::restoreComponent( character, sw::vector<uint8>( saved ) );
     sw::vector<uint8> captured;
-    sw::ComponentStateCodec::make<sw::CharacterEquipmentComponent>( "CharacterEquipmentComponent" )._pWrite( character, captured );
+    sw::ComponentStateCodec::make<sw::CharacterEquipmentComponent>( "CharacterEquipmentComponent" )._pWrite( character, captured, nullptr );
     SW_EXPECT_TRUE( captured == saved );
 }
 

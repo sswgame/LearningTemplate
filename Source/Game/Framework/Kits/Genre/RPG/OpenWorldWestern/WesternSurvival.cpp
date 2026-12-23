@@ -174,6 +174,14 @@ namespace sw
         return true;
     }
 
+    void WesternSurvival::remapObjectIDs( const StateIO& io )
+    {
+        for ( uint64& targetID : _listMark )
+        {
+            io.remapObjectID( targetID );
+        }
+    }
+
     float32 WesternSurvival::getTimeScale() const
     {
         if ( _bDeadEyeActive == SW_FALSE )

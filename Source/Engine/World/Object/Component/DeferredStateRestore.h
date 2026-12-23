@@ -132,7 +132,7 @@ namespace sw
         {
             if ( io.isReading() || _bOpen == SW_TRUE )
                 return false;
-            // shortcut: 열기 전에 다시 뜨면 옮기기 전의 id 가 그대로 실린다. 복원 루프의 BeginPlay 가 열므로 창은 한 프레임 안이다. 열기를 더 늦추는 컴포넌트가 생기면 뜰 때 옮긴다.
+            // shortcut: 열기 전에 다시 뜨면 옮기기 전의 id 가 그대로 실리고 id 기록에도 들지 않는다. 복원 루프의 BeginPlay 가 열므로 창은 한 프레임 안이다. 열기를 더 늦추는 컴포넌트가 생기면 뜰 때 옮긴다.
             if ( _heldBytes.empty() == false )
                 io.getArchive().writeBytes( _heldBytes.data(), _heldBytes.size() );
             return true;

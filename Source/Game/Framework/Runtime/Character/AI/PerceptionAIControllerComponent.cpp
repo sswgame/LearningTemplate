@@ -89,8 +89,8 @@ namespace sw
         io.header( kStateFormat );
         io.valueAtomic( _perception );
         io.end();
-        // 기억한 대상의 id 는 여기서 옮긴다 — `AIPerception` 은 오브젝트가 아닌 번호(판의 플레이어)도 담는다.
-        if ( io.isReading() && io.isOk() )
+        // 기억한 대상의 id 는 여기서 알린다(읽기는 옮기고 쓰기는 기록) — `AIPerception` 은 오브젝트가 아닌 번호(판의 플레이어)도 담는다.
+        if ( io.isOk() )
             _perception.remapObjectIDs( io );
     }
 

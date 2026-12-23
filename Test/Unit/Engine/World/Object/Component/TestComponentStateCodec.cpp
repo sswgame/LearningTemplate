@@ -26,7 +26,7 @@ namespace
     {
         static constexpr const utf8* kProbeName = "ComponentStateCodecTestProbe";
 
-        static bool                write( Component& /*component*/, vector<uint8>& outBytes )
+        static bool                write( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.clear();
             return true;
@@ -35,14 +35,14 @@ namespace
         static ComponentStateCodec makeCodec() { return ComponentStateCodec{ kProbeName, &SceneComponent::StaticType, &write, &restore }; }
 
         /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
-        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes )
+        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.clear();
             return false;
         }
 
         /** @brief `_value` 를 한 바이트로 싣습니다. */
-        static bool writeValue( Component& component, vector<uint8>& outBytes )
+        static bool writeValue( Component& component, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.assign( 1, static_cast<uint8>( static_cast<HandleTargetTestComponent&>( component )._value ) );
             return true;
@@ -54,7 +54,7 @@ namespace
         }
 
         /** @brief `SpawnInitTestComponent::_value` 를 한 바이트로 싣습니다. */
-        static bool writeSpawnValue( Component& component, vector<uint8>& outBytes )
+        static bool writeSpawnValue( Component& component, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.assign( 1, static_cast<uint8>( static_cast<SpawnInitTestComponent&>( component )._value ) );
             return true;
