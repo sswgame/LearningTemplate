@@ -148,8 +148,13 @@ namespace sw
             using Entry   = Impl::Entry;
             using Payload = unique_ptr<Texture2D>;
 
-            static bool    isBusy( const Entry& entry ) { return entry._bLoading || entry._bUpgrading; }
-            static bool    isPinned( const Entry& entry ) { return entry._bPinned; }
+            static bool isBusy( const Entry& entry ) { return entry._bLoading || entry._bUpgrading; }
+            static bool isPinned( const Entry& entry ) { return entry._bPinned; }
+            /** @brief 다 올라온 파일 텍스처만 남긴다. 렌더 타깃은 새로 알린 크기로 다시 만들어야 하고, CPU 텍스처는 놓는 즉시 같은 키를 다시 만들 수 있어야 한다. */
+            static bool canRetain( const Entry& entry )
+            {
+                return entry._bPublished && entry._texture != nullptr && entry._texture->isRenderTarget() == false && entry._texture->hasCPUBytes() == false;
+            }
             static Payload takePayload( Entry& entry ) { return std::move( entry._texture ); }
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
@@ -308,7 +313,7 @@ namespace sw
             _listStreamingUpgrade.push_back( TextureMipRequest{ key, firstMip, mipCount, Priority::Lowest } );
         }
 
-        /** @brief 참조를 하나 놓습니다. 0 이 되면 GPU 자원까지 해제합니다(`TextureCache::release` · 로드 작업 소멸). */
+        /** @brief 참조를 하나 놓습니다. 0 이 되어 표가 지우면 GPU 자원까지 해제하고, 유예 대상은 `collectUnused` 가 해제합니다(`TextureCache::release` · 로드 작업 소멸). */
         void releaseReference( const string& key, IRHIDevice* pDevice )
         {
             // GPU 자원은 잠금을 놓은 뒤 내린다(장치 호출 — 잠금은 잎 잠금, 결정 5-3). 표에서 지우는 항목은 텍스처를 꺼내고, 표에 남는 고정(CPU) 항목은
@@ -468,6 +473,10 @@ namespace sw
 
     void TextureCache::linkDevice( IRHIDevice* pDevice )
     {
+        // 놓인 채 남은 텍스처는 옛 장치가 살아 있을 때 내린다.
+        IRHIDevice* const pPrevious = _impl->_pBoundDevice.load( std::memory_order_acquire );
+        if ( pPrevious != nullptr && pPrevious != pDevice )
+            (void)collectUnused( 0 );
         // 접미사를 먼저 정한다 — 장치를 본 워커 읽기가 이 장치의 형식을 읽게 한다.
         string formatSuffix = pDevice != nullptr ? TextureFormatFamily::selectVariantSuffix( *pDevice ) : string{};
         {
@@ -921,22 +930,18 @@ namespace sw
             Impl::StreamingRead&    read     = listRead[index];
             Texture2D*              pTexture = nullptr;
             const TextureMipLayout* pLayout  = nullptr;
-            bool                    bDropped = false;
             {
                 ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
                 const auto                     it = _impl->_entryTable.find( read._request._key );
                 if ( it == _impl->_entryTable.end() || it->second._texture == nullptr ) // 캐시를 비웠다(종료)
                     continue;
-                // 올리는 중 표시가 항목을 지킨다. 그사이 마지막 참조가 놓였으면 올리지 않고 버린다 — 아래 마무리가 항목을 지운다.
-                bDropped = it->second.getRefCount() == 0 && it->second._bPinned == false;
+                // 올리는 중 표시가 항목을 지킨다. 그사이 마지막 참조가 놓였어도 올린다 — 유예 중에 다시 잡으면 낮은 밉에 남지 않게.
                 pTexture = it->second._texture.get();
                 pLayout  = &it->second._mipLayout;
             }
-            const bool bReadFailed = read._pResult->getState() == AsyncLoadState::Failed;
-            if ( bReadFailed || bDropped )
+            if ( read._pResult->getState() == AsyncLoadState::Failed )
             {
-                if ( bReadFailed )
-                    SW_LOG_ERROR_ID( "TextureCache.MipRangeReadFailed", "TextureCache: the top mips of '%#' could not be read - it keeps its lower mips", read._request._key.c_str() );
+                SW_LOG_ERROR_ID( "TextureCache.MipRangeReadFailed", "TextureCache: the top mips of '%#' could not be read - it keeps its lower mips", read._request._key.c_str() );
                 releaseRead( read );
                 completeUpgrade( read._request._key, false, RHIBindlessTexture{} );
                 continue;
@@ -1623,6 +1628,23 @@ namespace sw
         _impl->releaseReference( AssetIndex::toCacheKey( relativePath ), _impl->_pBoundDevice.load( std::memory_order_acquire ) );
     }
 
+    size_t TextureCache::collectUnused( uint32 graceFrames )
+    {
+        vector<unique_ptr<Texture2D>> listErased;
+        {
+            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            _impl->_entryTable.collectUnused( graceFrames, listErased );
+        }
+        // 장치 호출은 잠금 밖에서 한다(`releaseReference` 와 같다). 핸들 반환은 `releaseHandle` 이 이미 만든 패킷 뒤로 미룬다.
+        IRHIDevice* const pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
+        for ( const unique_ptr<Texture2D>& pTexture : listErased )
+        {
+            if ( pTexture != nullptr )
+                pTexture->releaseRHI( pDevice );
+        }
+        return listErased.size();
+    }
+
     // isCachedIn · countCachedIn 이 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.
     bool TextureCache::isCached( string_view relativePath ) const SW_NO_THREAD_SAFETY_ANALYSIS
     {
@@ -1666,7 +1688,7 @@ namespace sw
      *          `Engine::shutdown` 이 `_rhi->shutdown()` 을 먼저 부르고, 그것이
      *          `RHIRenderResource` 레지스트리 전체에 `releaseRHI` 를 밀어 둔 뒤에야
      *          `AssetManager::shutdown` → `clearAssetCaches()` 가 여기에 닿습니다.
-     *          참조가 0 이 되어 내리는 평소 경로는 `release()` 이고, 그쪽은 제대로 돌려줍니다.
+     *          참조가 0 인 텍스처를 내리는 평소 경로는 `release()` · `collectUnused()` 이고, 그쪽은 제대로 돌려줍니다.
      */
     void TextureCache::clear()
     {

@@ -89,8 +89,9 @@ namespace sw
     ENUM()
     enum class AssetRetention : uint8
     {
-        Weak,   ///< 마지막 사용자가 놓으면 사라진다(공유 에셋 · 메시). 표는 약한 참조만 든다
-        Strong, ///< 표가 쥔다. 비우거나(`clear`) 떼어 낼(`erase` · `eraseIf`) 때까지 남는다(프리팹 — 스폰마다 다시 읽지 않는다)
+        Weak,      ///< 마지막 사용자가 놓으면 사라진다(공유 에셋). 표는 약한 참조만 든다
+        Strong,    ///< 표가 쥔다. 비우거나(`clear`) 떼어 낼(`erase` · `eraseIf`) 때까지 남는다(프리팹 — 스폰마다 다시 읽지 않는다)
+        Lingering, ///< 표가 쥐되, 표만 남은 값은 유예 프레임 뒤에 놓는다(메시 — `AssetCacheBase::collectUnused`)
     };
 
     /**
@@ -113,6 +114,13 @@ namespace sw
     public:
         /** @brief 다시 읽을 파일이 있는 캐시인지입니다(`getAssetCacheReloadFunction`). 코드로 짓는 값 표(`AssetCache` 의 `AssetCacheSource::Built`)가 거짓으로 가린다. */
         static constexpr bool kReloadable = true;
+
+        /**
+         * @brief 마지막 사용자가 놓은 GPU 수명 에셋(머티리얼 · 텍스처 · 메시)을 캐시가 더 쥐는 프레임 수입니다(`collectUnused`).
+         * @details 차림 교체처럼 놓고 곧 다시 잡는 쪽이 다시 초기화하지 않게 한다(언리얼 GC · 유니티 `UnloadUnusedAssets` 도 즉시 지우지 않는다). 벽시계가 아니라 프레임 수라
+         *          결정적 실행에서 같은 프레임에 지운다. `appearance_churn` 의 씨앗 한 바퀴(8 × 10 프레임)의 몇 배다.
+         */
+        static constexpr uint32 kUnusedGraceFrames = 300;
 
         /** @brief 계측 선언(`CacheTracking`)을 받아 만듭니다. 선언 없이는 지을 수 없다. 나머지 상태는 구현이 갖습니다. */
         explicit AssetCacheBase( const CacheTracking& tracking )
@@ -188,6 +196,13 @@ namespace sw
          * @brief 프레임 경계(게임 스레드, 틱 밖)에서 다시 읽기 정리가 남긴 옛 판을 놓습니다(`AssetLoadTable::collectRetired`). 놓은 수를 돌려줍니다. 기본은 판을 남기지 않는 캐시다.
          */
         virtual size_t collectRetiredVersions() { return 0; }
+
+        /**
+         * @brief 아무도 쥐지 않은 채 @p graceFrames 번째 호출에 이른 항목을 놓고 놓은 수를 돌려줍니다(게임 스레드, 틱 밖). 0 이면 지금 모두 놓습니다.
+         * @details 프레임마다 `kUnusedGraceFrames` 로 부르고(엔진 루프), 씬 전환 · 게임 인스턴스 끝 · 핫 리로드 · 도메인 떼기 · 장치 떼기는 0 으로 부른다.
+         *          기본은 놓인 값을 남기지 않는 캐시다.
+         */
+        virtual size_t collectUnused( uint32 /*graceFrames*/ ) { return 0; }
 
         /**
          * @brief 게임 인스턴스가 끝날 때(`AssetManager::resetGameInstanceState`) 쥔 값 가운데 런타임에 바꾼 것을 읽은 파일 값으로 되돌립니다. 되돌린 값 수를 돌려줍니다.

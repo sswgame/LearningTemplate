@@ -37,6 +37,7 @@
 #include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
+#include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
@@ -463,6 +464,10 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
             (void)engine::getSubsystem<AssetManager>().reloadComposedDependents();
             (void)engine::getSubsystem<AssetManager>().collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
+            (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
         }
         BLOCK( "스트리밍 / 씬 트랜지션 / 이벤트" )
         {

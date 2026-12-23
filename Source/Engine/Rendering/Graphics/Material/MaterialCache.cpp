@@ -45,14 +45,19 @@ namespace sw
             uint64 computeCPUBytes() const { return sizeof( Material ) + _loadedBytes; }
         };
 
-        /** @brief 참조 수 표의 정책입니다. 초기화는 게임 스레드가 칸을 지우지 않는 소유(`shared_ptr` 빌림)로 하므로 늦은 해제 · 고정이 없다. */
+        /** @brief 참조 수 표의 정책입니다. 초기화는 게임 스레드가 칸을 지우지 않는 소유(`shared_ptr` 빌림)로 하므로 늦은 해제 · 고정이 없다. 올라왔거나 올릴 줄에 든 것은 유예 뒤에 지운다. */
         struct EntryPolicy
         {
             using Entry   = Impl::Entry;
             using Payload = shared_ptr<Material>;
 
-            static bool    isBusy( const Entry& /*entry*/ ) { return false; }
-            static bool    isPinned( const Entry& /*entry*/ ) { return false; }
+            static bool isBusy( const Entry& /*entry*/ ) { return false; }
+            static bool isPinned( const Entry& /*entry*/ ) { return false; }
+            static bool canRetain( const Entry& entry )
+            {
+                const AsyncLoadState state = entry._material->getInitState();
+                return state == AsyncLoadState::Ready || state == AsyncLoadState::Pending;
+            }
             static Payload takePayload( Entry& entry ) { return std::move( entry._material ); }
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
@@ -296,6 +301,17 @@ namespace sw
         }
     }
 
+    size_t MaterialCache::collectUnused( uint32 graceFrames )
+    {
+        // 지우는 머티리얼은 잠금을 놓은 뒤(이 목록이 사라질 때) 놓는다 — `release` 와 같은 까닭.
+        vector<shared_ptr<Material>> listErased;
+        {
+            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            _impl->_entryTable.collectUnused( graceFrames, listErased );
+        }
+        return listErased.size();
+    }
+
     size_t MaterialCache::getCachedCount() const
     {
         return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
@@ -395,7 +411,11 @@ namespace sw
         for ( size_t index = 0; index < processed; ++index )
         {
             Material* const pMaterial = listMaterial[index].get();
+            // 지워졌다 다시 생긴 키는 줄에 두 번 들 수 있다 — 앞 칸이 올렸으면 건너뛴다.
             if ( pMaterial == nullptr )
+                continue;
+            const AsyncLoadState state = pMaterial->getInitState();
+            if ( state == AsyncLoadState::Ready || state == AsyncLoadState::Failed )
                 continue;
             const string& key = listKey[index];
             // 실패는 `Material::initialize` 가 `Failed` 로 남긴다 — 오류는 여기서 한 번만 낸다(패킷 빌더는 그 머티리얼을 건너뛴다).
@@ -502,7 +522,7 @@ namespace sw
      *
      *          지금 이 함수가 불리는 경로는 `AssetManager::shutdown` → `clearAssetCaches()` 하나뿐입니다.
      *          `Engine::shutdown` 이 그보다 먼저 `_rhi->shutdown()` 을 불러 레지스트리 전체에
-     *          `releaseRHI` 를 전달해 둡니다. 평소에는 참조가 0 이 되는 `release()` 쪽이 정리합니다.
+     *          `releaseRHI` 를 전달해 둡니다. 평소에는 참조가 0 인 항목을 `collectUnused` 가 정리합니다.
      */
     void MaterialCache::clear()
     {
@@ -523,6 +543,10 @@ namespace sw
 
     void MaterialCache::linkDevice( IRHIDevice* pDevice )
     {
+        // 놓인 채 남은 머티리얼은 옛 장치가 살아 있을 때 내린다.
+        IRHIDevice* const pPrevious = _impl->_pBoundDevice.load( std::memory_order_acquire );
+        if ( pPrevious != nullptr && pPrevious != pDevice )
+            (void)collectUnused( 0 );
         _impl->_pBoundDevice.store( pDevice, std::memory_order_release );
     }
 

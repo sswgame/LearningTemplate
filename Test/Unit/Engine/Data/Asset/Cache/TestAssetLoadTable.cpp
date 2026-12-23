@@ -249,7 +249,44 @@ namespace
 
         static sw::string makeKey( sw::string_view path ) { return sw::string{ path }; }
     };
+
+    /** @brief 유예 참조 표의 정책입니다(메시 캐시 자리). */
+    struct LingeringFakePolicy
+    {
+        using ValueType                                = FakeAsset;
+        using LoadOperation                            = sw::SharedAssetLoadOperation<FakeAsset>;
+        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Lingering;
+
+        static sw::string makeKey( sw::string_view path ) { return sw::string{ path }; }
+    };
 } // namespace
+
+/**
+ * @brief [AssetLoadTableTest] 유예 참조 표는 놓인 값을 `collectIdle` 의 N 번째 부름까지 남기고, 그 사이 다시 잡으면 셈을 처음부터 한다
+ * @details 변이: 표가 쥐지 않으면 놓은 뒤 찾기가 비고, 다시 잡은 때 셈을 지우지 않으면 N 번보다 일찍 놓인다.
+ */
+SW_TEST_CASE( AssetLoadTableTest, LingeringTableReleasesIdleValuesAfterGrace )
+{
+    sw::AssetLoadTable<LingeringFakePolicy> table;
+    sw::shared_ptr<FakeAsset>               held = table.finishLoad( "game/x/m.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
+    const FakeAsset* const                  pFirst = held.get();
+    held.reset();
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+
+    held = table.findLive( "game/x/m.mesh" ); // 유예 안에 다시 잡으면 같은 객체다
+    SW_EXPECT_TRUE( held.get() == pFirst );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    held.reset();
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.collectIdle( 3 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), table.collectIdle( 3 ) );
+    SW_EXPECT_TRUE( table.findLive( "game/x/m.mesh" ) == nullptr );
+
+    (void)table.finishLoad( "game/x/n.mesh", sw::make_shared<FakeAsset>(), 0, table.getGeneration() );
+    SW_EXPECT_EQUAL( size_t( 1 ), table.collectIdle( 0 ) ); // 0 은 바로 놓는다
+    SW_EXPECT_EQUAL( size_t( 0 ), table.countLive() );
+}
 
 /**
  * @brief [AssetLoadTableTest] 강한 참조 표는 쥔 쪽이 없어도 값을 남기고 `erase` · `clear` 로만 놓는다. 읽는 사이 표를 비우면 그 결과는 표에 들지 않고 요청한 쪽만 받는다

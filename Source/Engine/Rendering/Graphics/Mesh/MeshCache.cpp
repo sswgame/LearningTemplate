@@ -31,7 +31,7 @@ namespace sw
     {
         using ValueType                            = Mesh;
         using LoadOperation                        = MeshLoadOperation;
-        static constexpr AssetRetention kRetention = AssetRetention::Weak;
+        static constexpr AssetRetention kRetention = AssetRetention::Lingering; // 외형 교체처럼 놓고 곧 다시 잡는 메시를 다시 읽지 않는다
 
         /** @brief 표의 키입니다. 소문자로 접은 지금 경로라 핫 리로드가 넘긴 철자 · GUID 참조 글도 같은 항목에 닿습니다(`AssetIndex::toCacheKey`). */
         static string                        makeKey( string_view path ) { return AssetIndex::toCacheKey( path ); }
@@ -48,7 +48,7 @@ namespace sw
 
     /**
      * @struct MeshCache::State
-     * @brief 메시 캐시의 상태 전부입니다. 표(경로 → 약한 참조 + 읽는 중인 로드), 경고한 경로, 붙은 디바이스.
+     * @brief 메시 캐시의 상태 전부입니다. 표(경로 → 값 + 읽는 중인 로드), 경고한 경로, 붙은 디바이스.
      * @details 캐시(에셋 매니저가 소유한 내장 캐시)가 든다. 정적 창구(`request` · `acquire` · `reloadShared`)와 로드 작업은 엔진의 에셋 매니저에서 찾은 캐시의 것을 쓴다.
      */
     struct MeshCache::State
@@ -261,8 +261,17 @@ namespace sw
         return true;
     }
 
+    size_t MeshCache::collectUnused( uint32 graceFrames )
+    {
+        return _pState->_table.collectIdle( graceFrames );
+    }
+
     void MeshCache::linkDevice( IRHIDevice* pDevice )
     {
+        // 놓인 채 남은 메시의 GPU 자원은 옛 장치가 살아 있을 때 내린다.
+        IRHIDevice* const pPrevious = _pState->_pBoundDevice.load( std::memory_order_acquire );
+        if ( pPrevious != nullptr && pPrevious != pDevice )
+            (void)collectUnused( 0 );
         _pState->_pBoundDevice.store( pDevice, std::memory_order_release );
     }
 

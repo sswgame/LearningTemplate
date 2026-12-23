@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Asset/Cache/AssetRefCountTable.h"
@@ -18,6 +19,7 @@ namespace
         sw::unique_ptr<int32> _value;
         bool                  _bBusy{ false };
         bool                  _bPinned{ false };
+        bool                  _bCanRetain{ false };
     };
 
     struct FakePolicy
@@ -27,6 +29,7 @@ namespace
 
         static bool    isBusy( const Entry& entry ) { return entry._bBusy; }
         static bool    isPinned( const Entry& entry ) { return entry._bPinned; }
+        static bool    canRetain( const Entry& entry ) { return entry._bCanRetain; }
         static Payload takePayload( Entry& entry ) { return std::move( entry._value ); }
     };
 
@@ -108,6 +111,38 @@ SW_TEST_CASE( AssetRefCountTableTest, BusySlotIsErasedByLoader )
     SW_EXPECT_TRUE( table.eraseIfUnused( table.find( key ), pErased ) );
     SW_REQUIRE_TRUE( pErased != nullptr );
     SW_EXPECT_EQUAL( 1, *pErased );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.size() );
+}
+
+/**
+ * @brief [AssetRefCountTableTest] 남길 수 있는 칸은 마지막 참조를 놓아도 남아 다시 잡으면 같은 값이고, 놓인 채 `collectUnused` 를 N 번 받으면 지워진다
+ * @details 변이: 놓을 때 바로 지우면 다시 잡은 값이 새것이고, 다시 잡을 때 셈을 지우지 않으면 N 번보다 일찍 지워진다.
+ */
+SW_TEST_CASE( AssetRefCountTableTest, RetainedSlotSurvivesGraceAndExpires )
+{
+    FakeTable        table;
+    const sw::string key{ "game/x/d.material.xml" };
+    int32* const     pFirst         = acquireFake( table, key, 1 );
+    table.find( key )->second._bCanRetain = true;
+    sw::unique_ptr<int32>                  pErased;
+    sw::vector<sw::unique_ptr<int32>>      listErased;
+    SW_EXPECT_TRUE( table.releaseReference( key, pErased ) == sw::AssetReferenceRelease::Retained );
+    table.collectUnused( 3, listErased );
+    table.collectUnused( 3, listErased );
+    SW_EXPECT_TRUE( acquireFake( table, key, 2 ) == pFirst );
+
+    SW_EXPECT_TRUE( table.releaseReference( key, pErased ) == sw::AssetReferenceRelease::Retained );
+    table.collectUnused( 3, listErased );
+    table.collectUnused( 3, listErased );
+    SW_EXPECT_EQUAL( size_t( 1 ), table.size() );
+    table.collectUnused( 3, listErased );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), listErased.size() );
+
+    (void)acquireFake( table, key, 5 );
+    table.find( key )->second._bCanRetain = true;
+    SW_EXPECT_TRUE( table.releaseReference( key, pErased ) == sw::AssetReferenceRelease::Retained );
+    table.collectUnused( 0, listErased ); // 0 은 바로 비운다
     SW_EXPECT_EQUAL( size_t( 0 ), table.size() );
 }
 
