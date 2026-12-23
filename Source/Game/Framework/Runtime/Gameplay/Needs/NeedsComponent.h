@@ -20,6 +20,8 @@
 
 namespace sw
 {
+    class AbilityCatalog;
+
     /**
      * @class NeedsComponent
      * @brief 욕구 수치를 시간에 따라 흘리는 컴포넌트입니다.
@@ -74,6 +76,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _actionCount{ 0 };
 
-        SharedAssetRef<NeedCatalog> _pCatalog; ///< `_catalog` 을 읽은 판
+        SharedAssetRef<NeedCatalog> _pCatalog;                   ///< `_catalog` 을 읽은 판
+        const AbilityCatalog*       _pCheckedEffects{ nullptr }; ///< 단계 이펙트를 검사한 어빌리티 표
     };
 } // namespace sw

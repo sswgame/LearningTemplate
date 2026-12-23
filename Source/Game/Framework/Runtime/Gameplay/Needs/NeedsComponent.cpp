@@ -104,6 +104,20 @@ namespace sw
         const AbilityCatalog*   pEffects = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
         if ( pEffects == nullptr )
             return; // 어빌리티가 없는 캐릭터는 값 · 배율만 쓴다
+        if ( _pCheckedEffects != pEffects )
+        {
+            _pCheckedEffects = pEffects; // 걸지 못하는 이펙트는 표를 처음 만났을 때 한 번 알린다
+            for ( const NeedDef& need : catalog.getNeeds() )
+            {
+                for ( const NeedStageDef& stage : need._listStage )
+                {
+                    const shared_ptr<const AbilityEffectDef> pDef      = stage._effect.empty() ? nullptr : pEffects->findEffect( stage._effect );
+                    const bool                               bUnusable = stage._effect.empty() == false && ( pDef == nullptr || pDef->_durationPolicy != EffectDurationPolicy::Infinite );
+                    if ( bUnusable )
+                        SW_LOG_ERROR_ID( "Needs.BadStageEffect", "욕구 단계 '%#' 의 이펙트 '%#' 가 없거나 Infinite 가 아니다", stage._id.c_str(), stage._effect.c_str() );
+                }
+            }
+        }
         vector<hashed_string> listWanted;
         for ( const NeedDef& need : catalog.getNeeds() )
         {

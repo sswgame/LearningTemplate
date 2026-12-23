@@ -175,6 +175,12 @@ namespace sw
         applyCropCatalog(); // 작물 카탈로그가 다시 읽혀 왕복했으면 가방 · 씨앗 목록도 새 판이다
         const hashed_string& stamina = FarmGameModeComponentInternal::getStaminaName();
         _needs.setValue( _staminaCatalog, stamina, _needs.getValue( stamina ) ); // 칸 사이 맞춤 — 최대는 설정이다
+        if ( _needs.isMatching( _staminaCatalog ) == false )
+        {
+            SW_LOG_ERROR_ID( "FarmGameMode.StateStaminaMismatch", "[Farm] 저장된 기력 값이 표와 맞지 않는다" );
+            io.fail();
+            return;
+        }
         _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
     }
 
