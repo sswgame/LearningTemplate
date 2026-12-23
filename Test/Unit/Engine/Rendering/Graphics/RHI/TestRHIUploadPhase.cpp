@@ -30,14 +30,14 @@ namespace
     {
     };
 
-    /** @brief `RHIStructuredBuffer::uploadRegions` 를 @p TFirst 를 첫 인자로 부를 수 있는지입니다. */
+    /** @brief `RHIStructuredBuffer::uploadDirtyRegions` 를 @p TFirst 를 첫 인자로 부를 수 있는지입니다. */
     template <typename TFirst, typename = void>
     struct CanUploadRegionsWith : std::false_type
     {
     };
     template <typename TFirst>
-    struct CanUploadRegionsWith<TFirst, std::void_t<decltype( std::declval<const RHIStructuredBuffer&>().uploadRegions( std::declval<TFirst>(), nullptr, 0,
-                                                                                                                        std::declval<const vector<RHIBufferCopyRegion>&>() ) )>>
+    struct CanUploadRegionsWith<TFirst, std::void_t<decltype( std::declval<const RHIStructuredBuffer&>().uploadDirtyRegions( std::declval<TFirst>(), nullptr, 0u,
+                                                                                                                             std::declval<vector<RHIBufferCopyRegion>&>() ) )>>
         : std::true_type
     {
     };
@@ -72,8 +72,8 @@ SW_TEST_CASE( RHIUploadPhaseTest, PreparePhaseUploadReachesTheFactory )
     RHIStructuredBuffer buffer;
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 4, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
 
-    const uint32                      arrValue[4]{ 1, 2, 3, 4 };
-    const vector<RHIBufferCopyRegion> listRegion{
+    const uint32                arrValue[4]{ 1, 2, 3, 4 };
+    vector<RHIBufferCopyRegion> listRegion{
         RHIBufferCopyRegion{ 0,  0, sizeof( uint32 )},
         RHIBufferCopyRegion{12, 12, sizeof( uint32 )}
     };
@@ -81,7 +81,7 @@ SW_TEST_CASE( RHIUploadPhaseTest, PreparePhaseUploadReachesTheFactory )
         const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
         SW_EXPECT_TRUE( &phase.getDevice() == &device );
         SW_EXPECT_TRUE( buffer.upload( phase, arrValue, sizeof( arrValue ) ) == RHISubmitResult::Accepted );
-        SW_EXPECT_TRUE( buffer.uploadRegions( phase, arrValue, sizeof( arrValue ), listRegion ) == RHISubmitResult::Accepted );
+        SW_EXPECT_TRUE( buffer.uploadDirtyRegions( phase, arrValue, sizeof( arrValue ), listRegion ) == RHISubmitResult::Accepted );
     }
     SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
     buffer.release( &device );

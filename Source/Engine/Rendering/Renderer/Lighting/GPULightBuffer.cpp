@@ -733,7 +733,6 @@ namespace sw
         // 바뀐 구간만 올린다(인스턴스 버퍼와 같다). 통째로 올리는 때: 버퍼가 새것이거나 구간 배치([CPU][GPU 구간][타일])가 바뀌었을 때 — 같은 칸이 다른 원소가 된다.
         // GPU 구간은 컴퓨트(파티클 라이트)가 프레임마다 덮어써서 지난 내용과 견줄 수 없다 — 죽은 라이트로 늘 다시 깐다(쓰지 못한 슬롯이 낡은 값으로 남지 않게).
         constexpr uint32 kStride          = static_cast<uint32>( sizeof( GPULight ) );
-        constexpr uint32 kMergeGapLights  = 4; // 사이가 이만큼 이하인 두 구간은 한 조각으로 — 조각마다 복사 명령이 하나 더 나간다
         const uint32     totalCount       = static_cast<uint32>( _listUploadScratch.size() );
         const bool       bLayoutUnchanged = _buffer.isValid() && _uploadedLightBufferGeneration == _buffer._generation && _uploadedCPUCount == cpuCount && _uploadedGPULightCount == _gpuLightCount &&
                                       _listUploadedLight.size() == totalCount;
@@ -748,8 +747,8 @@ namespace sw
         {
             // 죽은 라이트 칸은 두 배열에서 같은 값이라 비교가 고르지 않는다 — 겹치지 않는 조각으로 따로 더한다.
             const RHIBufferCopyRegion deadLights{ cpuCount * kStride, cpuCount * kStride, _gpuLightCount * kStride };
-            result = _buffer.uploadChangedRegions( phase, _listUploadedLight.data(), static_cast<uint32>( _listUploadedLight.size() ), _listUploadScratch.data(), totalCount, kMergeGapLights,
-                                                   &deadLights, _listScratchRegion, uploadedBytes );
+            result = _buffer.uploadChangedRegions( phase, _listUploadedLight.data(), static_cast<uint32>( _listUploadedLight.size() ), _listUploadScratch.data(), totalCount, &deadLights,
+                                                   _listScratchRegion, uploadedBytes );
         }
         SW_PROFILE_COUNT( "RT.Light.uploadBytes", uploadedBytes );
         _listUploadedLight.swap( _listUploadScratch );
@@ -785,10 +784,9 @@ namespace sw
                                  _uploadedProbeBufferGeneration == _probeBuffer._generation;
         if ( bComparable )
         {
-            constexpr uint32        kMergeGapProbeElements = 16; // SH9 프로브 하나가 원소 아홉이다 — 이웃 프로브 하나 정도의 사이는 붙인다
-            [[maybe_unused]] uint32 uploadedBytes          = 0;
-            const RHISubmitResult   result                 = _probeBuffer.uploadChangedRegions( phase, _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount,
-                                                                                                kMergeGapProbeElements, nullptr, _listScratchRegion, uploadedBytes );
+            [[maybe_unused]] uint32 uploadedBytes = 0;
+            const RHISubmitResult   result        = _probeBuffer.uploadChangedRegions( phase, _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount,
+                                                                                       nullptr, _listScratchRegion, uploadedBytes );
             SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", uploadedBytes );
             _probeElementCount = probeElementCount;
             // 못 올렸으면 올린 묶음을 잊는다. 다음 프레임이 통째로 다시 낸다.

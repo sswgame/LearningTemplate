@@ -24,19 +24,16 @@ namespace sw
         _listSlot.push_back( slot );
     }
 
-    bool GPUSceneDirtySlots::collectRuns( uint32 maxRunCount, vector<GPUInstanceDirtyRange>& outListRun )
+    bool GPUSceneDirtySlots::collectRuns( vector<GPUInstanceDirtyRange>& outListRun )
     {
         outListRun.clear();
         if ( _bFullUploadPending != SW_FALSE )
             return false;
         VectorUtil::sort( _listSlot );
+        // 구간 수는 칸 수를 넘지 않아 실패하지 않는다.
         for ( const uint32 slot : _listSlot )
         {
-            if ( GPUInstanceDirtyRange::appendSlot( outListRun, slot, maxRunCount ) == false )
-            {
-                outListRun.clear();
-                return false;
-            }
+            (void)GPUInstanceDirtyRange::appendSlot( outListRun, slot, std::numeric_limits<uint32>::max() );
         }
         return true;
     }

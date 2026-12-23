@@ -315,9 +315,9 @@ namespace sw
     struct GPUInstanceDirtyRange
     {
         /**
-         * @brief 부분 업로드로 나눌 구간 수의 상한입니다. 넘으면 전체를 올립니다. 빌더의 바뀐 구간 목록과 GPUScene 의 칸 버퍼 업로드가 함께 쓴다.
-         * @details 구간들은 한 번의 호출로 올라가므로(`updateBufferRegions`) 비용이 구간 수에 비례하지 않는다. 그래도 상한을 두는 이유는 두 가지다.
-         *          구간 목록 자체가 스냅샷에 실려 복사되고, 변경이 배열 전체에 고르게 흩어졌다면 통째로 올리는 것이 단순하고 싸다.
+         * @brief 빌더의 바뀐 구간 목록의 구간 수 상한입니다. 넘으면 "전체" 로 보내고 받는 쪽이 칸을 견줍니다.
+         * @details 구간 목록 자체가 스냅샷에 실려 복사되기 때문이다. GPU 로 올릴 조각은 이 값과 무관하게 업로드가 바이트로 정한다
+         *          (`RHIStructuredBuffer::uploadDirtyRegions`).
          */
         static constexpr uint32 kMaxRunCount = 256;
 

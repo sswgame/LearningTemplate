@@ -292,7 +292,7 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyRefere
         // 올릴 칸만 사본에 옮기면 전체와 같아야 한다.
         vector<GPUInstanceDirtyRange> listRun;
         listUploaded.resize( listPrevious.size() );
-        if ( history.getDirtySlots().collectRuns( kSlotCount, listRun ) )
+        if ( history.getDirtySlots().collectRuns( listRun ) )
         {
             for ( const GPUInstanceDirtyRange& run : listRun )
             {
