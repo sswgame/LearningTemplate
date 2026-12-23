@@ -432,7 +432,8 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Visible", Tooltip = "Draw this mesh" )
         uint8 _bVisible : 1;
         PROPERTY( Transient )
-        uint8 _bFirstPersonView    : 1; ///< 1인칭 시점인지(저장하지 않음, `setFirstPersonView`) — 게임 스레드만 쓴다
+        uint8 _bFirstPersonView : 1; ///< 1인칭 시점인지(저장하지 않음, `setFirstPersonView`) — 게임 스레드만 쓴다
+        PROPERTY( Transient )
         uint8 _bHiddenFromMainView : 1; ///< `setHiddenFromMainView`(저장하지 않음) — 게임 스레드만 쓴다
         PROPERTY( Transient )
         uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdAppearanceUntilReady`, 저장하지 않음)

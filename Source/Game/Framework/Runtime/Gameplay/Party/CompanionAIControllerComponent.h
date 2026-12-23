@@ -63,7 +63,8 @@ namespace sw
         PROPERTY( Transient )
         GameObjectHandle _party{};
         PROPERTY( Transient )
-        hashed_string    _memberID{};
+        hashed_string _memberID{};
+        PROPERTY( Transient )
         GameObjectHandle _refusedPickup{}; ///< 가방이 받지 않은 것(매 프레임 다시 시도하지 않는다)
     };
 } // namespace sw

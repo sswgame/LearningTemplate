@@ -173,7 +173,8 @@ namespace sw
         PROPERTY( Category = "Party", DisplayName = "Max Active Companions", Tooltip = "Companions that can be out at once (pets are not counted)", Min = 0 )
         int32 _maxActive{ 2 };
         PROPERTY( RuntimeState )
-        vector<PartyMember>  _listMember{};
+        vector<PartyMember> _listMember{};
+        PROPERTY( Transient )
         vector<CompiledRule> _listRule{}; ///< `_listDefinition` 과 같은 차례(`onBeginPlay`)
     };
 } // namespace sw
