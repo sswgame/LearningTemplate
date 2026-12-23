@@ -495,6 +495,24 @@ namespace sw
         return true;
     }
 
+    void PrimitiveRegistry::appendPendingMeshSlots( vector<uint32>& inoutListSlot ) const
+    {
+        if ( hasDirty() == false )
+            return;
+        const uint32     count         = MathUtil::min( static_cast<uint32>( _listPrimitive.size() ), _dirtyFlagCapacity );
+        constexpr uint32 kSlotsPerWord = 64u;
+        for ( uint32 wordIndex = 0; wordIndex * kSlotsPerWord < count; ++wordIndex )
+        {
+            const uint64 bits = _arrDirtyWord[wordIndex].load( std::memory_order_acquire ) | _arrTransformDirtyWord[wordIndex].load( std::memory_order_acquire );
+            MathUtil::forEachSetBit( bits, [&]( uint32 bit )
+            {
+                const uint32 slot = wordIndex * kSlotsPerWord + bit;
+                if ( slot < count )
+                    inoutListSlot.push_back( slot );
+            } );
+        }
+    }
+
     void PrimitiveRegistry::clearDirtyLocked()
     {
         _bAnyDirty.store( 0u, std::memory_order_release );

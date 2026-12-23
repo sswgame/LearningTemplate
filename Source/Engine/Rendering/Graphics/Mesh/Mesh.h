@@ -612,8 +612,6 @@ namespace sw
         uint32 getDrawVertexCount() const { return _vertexCount + _lodVertexCount; }
         /** @brief 그릴 인덱스 흐름의 길이입니다(LOD 0 + 낮은 단계). */
         uint32 getDrawIndexCount() const { return static_cast<uint32>( _listIndex.size() + _listLODIndex.size() ); }
-        /** @brief 허용 오차 @p allowedError(메시 공간 단위) 안의 가장 거친 LOD 단계입니다. 오차가 허용 이하인 단계의 수(0 이면 LOD 0)입니다. */
-        uint32 selectLOD( float32 allowedError ) const;
         /**
          * @brief LOD 사슬의 마지막 단계인 팔면체 임포스터를 겁니다(`.mesh` 의 `IMPO` 덩어리, 메시 캐시가 건다). 프레임 수 0 은 떼기이고, 칸이 틀렸으면(`MeshImpostor::isValid`) 오류를 남기고 뗀다.
          * @details 그리는 쪽은 식생이다(`FoliageComponent` 가 먼 셀을 임포스터 쿼드로 바꿔 그린다 — 언리얼 HLOD · SpeedTree 빌보드 단계 자리). 정점 · 내용 번호는 그대로다.

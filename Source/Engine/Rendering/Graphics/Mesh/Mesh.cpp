@@ -1050,19 +1050,6 @@ namespace sw
         _impostor = bEmpty ? MeshImpostor{} : impostor;
     }
 
-    uint32 Mesh::selectLOD( float32 allowedError ) const
-    {
-        // 오차는 단계가 낮아질수록 작아지지 않는다(`setLODs`). 허용 이하인 단계의 수가 곧 단계다.
-        uint32 lodIndex = 0;
-        for ( const MeshLOD& lod : _listLOD )
-        {
-            if ( lod._error > allowedError )
-                break;
-            ++lodIndex;
-        }
-        return lodIndex;
-    }
-
     void Mesh::computeTangents( vector<MeshVertex>& inoutListVertex )
     {
         computeTangents( inoutListVertex, makeTriangleListIndices( static_cast<uint32>( inoutListVertex.size() ) ) );
