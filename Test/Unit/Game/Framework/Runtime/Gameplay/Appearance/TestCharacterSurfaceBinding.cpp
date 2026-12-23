@@ -1,7 +1,7 @@
 // 표면 상태 → 머티리얼: 영역 없이 칠한 도장도 채널 스칼라에 들고, 마스크 채널은 RGBA 칸에 담기며 몸 전체에 걸린 값은 바닥으로 깔린다(nogpu).
 #include "pch.h"
 
-#include "Engine/World/Character/CharacterGeometryUtil.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"

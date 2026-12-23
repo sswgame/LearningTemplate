@@ -4,11 +4,11 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
@@ -83,7 +83,9 @@ SW_TEST_CASE( FlashbangTest, DetonationBlindsAndRecovers )
 /** @brief [FlashbangTest] 광과민 설정은 화면 덧칠만 낮추고 눈 멂(AI · 판정)은 그대로다 */
 SW_TEST_CASE( FlashbangTest, PhotosensitivitySettingDimsOnlyTheScreen )
 {
-    GlobalVariableInfo* pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_flashIntensityScale" );
+    GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
+    SW_REQUIRE_NOT_NULL( pVariables );
+    GlobalVariableInfo* pVariable = pVariables->findVariable( "gv_flashIntensityScale" );
     SW_REQUIRE_NOT_NULL( pVariable );
     const test::ScopedGlobalVariableValue scale{ *pVariable, "0.25" };
     SW_REQUIRE_TRUE( scale.isApplied() );

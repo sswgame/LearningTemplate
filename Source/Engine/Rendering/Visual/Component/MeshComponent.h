@@ -252,8 +252,7 @@ namespace sw
          */
         void setFirstPersonView( bool bFirstPerson );
         bool isFirstPersonView() const { return _bFirstPersonView == SW_TRUE; }
-        void onFirstPersonViewChanged( bool bFirstPerson ) override { setFirstPersonView( bFirstPerson ); }
-        /** @brief 오브젝트의 모든 컴포넌트에 1인칭 시점을 알립니다(카메라가 1인칭으로 들어가고 나올 때 게임 스레드, 틱 밖에서 부른다). */
+        /** @brief 오브젝트의 메시 컴포넌트를 1인칭 시점에 맞추고 `GameObjectEvents::_firstPersonViewChanged` 를 냅니다(카메라가 1인칭으로 들어가고 나올 때 게임 스레드, 틱 밖에서 부른다). */
         static void setFirstPersonViewOnObject( const GameObject& owner, bool bFirstPerson );
         /** @brief 그리는 구간이 지금 시점(1인칭 · 3인칭)에 있는 것인지입니다. 거짓이면 그림자까지 그리지 않습니다(3인칭의 `FirstPersonOnly`). 구간이 없으면 늘 참입니다. */
         bool isVisibleInCurrentPerson() const;

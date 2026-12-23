@@ -22,6 +22,7 @@
 #include "Engine/World/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformBinding.h"
+#include "Engine/World/Physics/Smoke/SmokeHole.h"
 
 namespace sw
 {
@@ -117,6 +118,8 @@ namespace sw
         FogSettings _fog{};
         /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLights`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
         vector<LocalFogVolumeDrawData> _listLocalFogVolume{};
+        /** @brief 켜진 연막 구름의 구멍(`SmokeCloudComponent::getHoles`)입니다. 지역 안개 볼륨 원소 뒤에 붙여 올린다. */
+        vector<SmokeHoleDrawData> _listSmokeHole{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
         vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
@@ -218,6 +221,7 @@ namespace sw
             _skyLight = SkyLightConstants{};
             _fog      = FogSettings{};
             _listLocalFogVolume.clear();
+            _listSmokeHole.clear();
             _listMaskVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};

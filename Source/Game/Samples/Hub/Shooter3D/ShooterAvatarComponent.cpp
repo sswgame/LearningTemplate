@@ -84,6 +84,7 @@ namespace sw
         , _bYawReady{ SW_FALSE }
         , _bStrideErrorShown{ SW_FALSE }
         , _bReplicated{ SW_FALSE }
+        , _bFirstPerson{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -147,11 +148,12 @@ namespace sw
             pAppearance->setPartsVisible( true );
         // 구간 태그의 머리 · 외형의 머리 칸 부품은 주 화면에서만 빠진다(그림자는 남는다). 렌더 상태라 틱 안이면 틱 뒤에 알린다.
         GameObjectManager* pManager = findMutableManager();
+        _bFirstPerson               = bFirstPerson ? SW_TRUE : SW_FALSE;
         if ( pManager != nullptr )
         {
             pManager->executeOrDeferPostTickOnComponent( *this,
-                                                         [bFirstPerson]( ShooterAvatarComponent& avatar, GameObjectManager& /*manager*/ )
-            { MeshComponent::setFirstPersonViewOnObject( avatar.getOwner(), bFirstPerson ); } );
+                                                         []( ShooterAvatarComponent& avatar, GameObjectManager& /*manager*/ )
+            { MeshComponent::setFirstPersonViewOnObject( avatar.getOwner(), avatar._bFirstPerson == SW_TRUE ); } );
         }
     }
 

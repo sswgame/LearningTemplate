@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -343,8 +344,9 @@ namespace sw
 
     void MeshComponent::setFirstPersonViewOnObject( const GameObject& owner, bool bFirstPerson )
     {
-        owner.forEachComponent( [bFirstPerson]( Component* pComponent )
-        { pComponent->onFirstPersonViewChanged( bFirstPerson ); } );
+        owner.forEachComponentOfType<MeshComponent>( [bFirstPerson]( MeshComponent* pMeshComponent )
+        { pMeshComponent->setFirstPersonView( bFirstPerson ); } );
+        GameObjectEvents::broadcast( owner, &GameObjectEvents::_firstPersonViewChanged, bFirstPerson );
     }
 
     void MeshComponent::setHiddenFromMainView( bool bHidden )

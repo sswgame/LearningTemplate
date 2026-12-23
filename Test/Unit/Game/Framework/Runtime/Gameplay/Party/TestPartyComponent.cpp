@@ -40,11 +40,11 @@ namespace
         static PartyComponent* spawnParty( GameObjectManager& manager )
         {
             PartyComponent* pParty = manager.createGameObject( hashed_string( "Party" ) )->addComponent<PartyComponent>();
-            const vector<PartyMemberDef> listDefinition{ makeDef( "a", PartyMemberKind::Companion ), makeDef( "b", PartyMemberKind::Companion ),
+            vector<PartyMemberDef> listDefinition{ makeDef( "a", PartyMemberKind::Companion ), makeDef( "b", PartyMemberKind::Companion ),
                                                          makeDef( "pet", PartyMemberKind::Pet ), makeDef( "guild", PartyMemberKind::Companion, "reputation(town) >= 1" ),
                                                          makeDef( "scholar", PartyMemberKind::Companion, "questDone(intro)" ),
                                                          makeDef( "rival", PartyMemberKind::Companion, "", "reputation(town) >= 5" ) };
-            test::ReflectedFieldRead::write( *pParty, kDefinitionField, listDefinition );
+            test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, kDefinitionField ) = std::move( listDefinition ); // 정의에는 operator== 가 없어 setValue 대신 자리를 바꾼다
             test::ReflectedFieldRead::write( *pParty, kMaxActiveField, int32{ 1 } );
             manager.beginPlay();
             return pParty;

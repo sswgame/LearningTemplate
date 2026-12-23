@@ -38,6 +38,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -388,6 +389,7 @@ namespace sw
         , _pPreviewDatabase{ nullptr }
         , _restore{}
         , _reloadSubscription{}
+        , _firstPersonSubscription{}
         , _listMeshAssemblyLoad{}
         , _fitTablesLoad{}
         , _meshBuild{}
@@ -537,12 +539,14 @@ namespace sw
     {
         Component::onRegister( manager );
         manager.getOrCreateFrameSystem<AppearanceReloadSystem>();
+        _firstPersonSubscription = GameObjectEvents::listen<&CharacterAppearanceComponent::handleFirstPersonViewChanged>( *this, &GameObjectEvents::_firstPersonViewChanged );
     }
 
     void CharacterAppearanceComponent::onUnregister( GameObjectManager& manager )
     {
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
         _bMeshAssemblyPending = SW_FALSE;
+        _firstPersonSubscription.reset();
         manager.removeFrameSystemIfUnused<AppearanceReloadSystem, CharacterAppearanceComponent>();
         Component::onUnregister( manager );
     }
@@ -770,7 +774,7 @@ namespace sw
         requestApplyVisibility();
     }
 
-    void CharacterAppearanceComponent::onFirstPersonViewChanged( bool bFirstPerson )
+    void CharacterAppearanceComponent::handleFirstPersonViewChanged( const bool& bFirstPerson )
     {
         const uint8 firstPersonFlag = bFirstPerson ? SW_TRUE : SW_FALSE;
         if ( _bSeenInFirstPerson == firstPersonFlag )

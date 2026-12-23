@@ -25,6 +25,7 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
@@ -32,6 +33,7 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 
@@ -56,6 +58,24 @@ namespace sw
                     if ( pComponent == nullptr || pComponent->isActiveInHierarchy() == false )
                         continue;
                     pComponent->writeDrawData( outList.emplace_back() );
+                }
+            }
+
+            /** @brief 켜진 연막 구름이 든 구멍을 싣습니다. 여러 구름에 걸친 구멍은 겹쳐 실린다(셰이더가 최대값을 써 그림은 같다). */
+            static void collectSmokeHoles( const Scene& scene, vector<SmokeHoleDrawData>& outList )
+            {
+                outList.clear();
+                const GameObjectManager* pObjects = scene.getObjectManager();
+                if ( pObjects == nullptr )
+                    return;
+                for ( const SmokeCloudComponent* pCloud : pObjects->getComponentRegistry().getAll<SmokeCloudComponent>() )
+                {
+                    if ( pCloud == nullptr || pCloud->isActiveInHierarchy() == false )
+                        continue;
+                    for ( const SmokeHole& hole : pCloud->getHoles() )
+                    {
+                        outList.push_back( SmokeHoleDrawData{ hole._start, hole._radius, hole._end, hole.computeStrength() } );
+                    }
                 }
             }
 
@@ -158,6 +178,7 @@ namespace sw
         { return left._sortOrder < right._sortOrder; } );
         // 지역 안개 볼륨은 등록 순서다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameRenderer::uploadLocalFogVolumes`).
         RenderPacketSceneCollectorInternal::collectDrawData<LocalFogVolumeComponent>( activeScene, packet._listLocalFogVolume );
+        RenderPacketSceneCollectorInternal::collectSmokeHoles( activeScene, packet._listSmokeHole );
         // 마스크 볼륨 — 라이트 버퍼 꼬리로 가서 효과의 픽셀이 읽는다(water.hlsl 등).
         if ( pActiveObjects != nullptr )
             MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._listMaskVolume );

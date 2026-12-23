@@ -19,6 +19,7 @@
 #include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

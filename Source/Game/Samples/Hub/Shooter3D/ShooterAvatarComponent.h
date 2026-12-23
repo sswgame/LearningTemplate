@@ -180,7 +180,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bStrideErrorShown : 1; ///< 노드가 없다는 오류를 한 번만 남긴다
         PROPERTY( Transient )
-        uint8                  _bReplicated : 1; ///< 플레이어 대신 `_replicatedPose` 를 따른다
-        [[maybe_unused]] uint8 _reserved    : 5;
+        uint8 _bReplicated : 1; ///< 플레이어 대신 `_replicatedPose` 를 따른다
+        PROPERTY( Transient )
+        uint8                  _bFirstPerson : 1; ///< 마지막 `setFirstPerson` 값(틱 뒤로 미룬 알림이 읽는다)
+        [[maybe_unused]] uint8 _reserved     : 4;
     };
 } // namespace sw

@@ -8,11 +8,11 @@
  *          게시 · 읽기는 병렬 틱에서 불러도 된다(잠금 하나).
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
-#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/Wind/WindComponent.h"

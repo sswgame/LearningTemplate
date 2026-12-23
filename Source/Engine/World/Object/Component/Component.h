@@ -610,11 +610,6 @@ namespace sw
          * @details 계층 활성에 따라 무언가를 켜고 끄는 컴포넌트가 쓴다. 예를 들어 렌더 프리미티브는 자기 슬롯을 더티로 표시한다.
          */
         virtual void onOwnerActiveInHierarchyChanged() {}
-        /**
-         * @brief 소유 오브젝트를 1인칭으로 보게 되거나 그만둘 때 불립니다(`MeshComponent::setFirstPersonViewOnObject`, 게임 스레드, 틱 밖). 언리얼 `BecomeViewTarget` 자리입니다.
-         * @details 메시 컴포넌트는 구간 시점 가시성을, 외형 컴포넌트는 머리 칸 부품을 맞춥니다. 같은 값으로 다시 불릴 수 있습니다.
-         */
-        virtual void onFirstPersonViewChanged( bool bFirstPerson ) { (void)bFirstPerson; }
         /** @brief 컴포넌트가 파괴될 때 불리는 콜백입니다. */
         virtual void onDestroy();
         /** @brief 이 컴포넌트의 `onPostLoad` 가 아직 오지 않았고 곧 온다면 true 입니다. `onRegister` 가 같은 빌드를 두 번 하지 않게 본다. */
