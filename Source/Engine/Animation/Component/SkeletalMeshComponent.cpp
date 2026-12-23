@@ -204,6 +204,7 @@ namespace sw
         , _bRuntimeSkeleton{ SW_FALSE }
         , _bBoneLODDirty{ SW_TRUE }
         , _bBoneLODAuto{ SW_FALSE }
+        , _bModelSpaceStale{ SW_FALSE }
         , _reserved{ 0 }
     {
         resetPoseBuffers();
@@ -670,7 +671,7 @@ namespace sw
     Subscription SkeletalMeshComponent::addAnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner )
     {
         // 등록 순서가 단계 안의 실행 순서라 vector 를 둔다. 구독 하나가 등록 하나다. 같은 작업을 두 번 올리면 두 번 돈다(쥔 쪽이 하나만 든다).
-        SW_ASSERT( table._pIsActive != nullptr && table._pPoseAccess != nullptr && table._pRunPhase != nullptr ); // `make` 가 채우는 필수 칸
+        SW_ASSERT( table._pIsActive != nullptr && table._pPoseAccess != nullptr ); // `make` 가 채우는 필수 칸
         const uint64 registrationID = _phaseTaskIDAllocator.allocate();
         _listTask.emplace_back( table, pOwner, registrationID );
         _bPoseDirty = SW_TRUE;
@@ -1007,6 +1008,8 @@ namespace sw
     {
         for ( const AnimationPhaseTask& task : _listTask )
         {
+            if ( task.hasPhaseFunction() == false )
+                continue;
 #if defined( SW_DO_CHECKS )
             // 포즈 접근 선언은 군중 공유가 믿는 계약이다 — 읽기만 한다고 선언한 작업이 포즈나 모프 가중치를 쓰면 묶음의 포즈를 덮거나(공유 유닛은 이 단계를 돌지 않아
             // 쓰기가 사라지거나) 한다. 반대 방향(쓴다고 선언하고 안 쓴다)은 값이 같은 쓰기가 있을 수 있어 단언할 수 없으므로 작업마다 선언과 쓰기가 같은 판정을 쓰게 하고 테스트로 막는다.
@@ -1087,6 +1090,7 @@ namespace sw
                 SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "base pose" );
 #endif
                 _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                _bModelSpaceStale = SW_FALSE;
                 break;
             }
             case AnimationPhase::Attachment:
@@ -1100,6 +1104,9 @@ namespace sw
                 if ( bPoseNeeded == false || _listTask.empty() )
                     break;
                 runTasks( phase );
+                // 부착 · 후처리에서 아무도 포즈를 쓰지 않았으면 `BasePose` 의 모델 공간이 그대로 답이다.
+                if ( _bModelSpaceStale == SW_FALSE )
+                    break;
 #if defined( SW_DO_CHECKS )
                 SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "post-process pose" );
 #endif
@@ -1138,6 +1145,14 @@ namespace sw
         for ( const AnimationPhaseTask& task : _listTask )
         {
             task.collectDebugState( inoutState );
+        }
+    }
+
+    void SkeletalMeshComponent::captureAnimationResult() const
+    {
+        for ( const AnimationPhaseTask& task : _listTask )
+        {
+            task.captureAnimationResult( *this );
         }
     }
 

@@ -110,6 +110,48 @@ namespace AnimationVisibilityTickTestInternal
         float32               _rootTravel{ 0.0f };
     };
 
+    /** @brief `PostProcess` 에서 칼끝을 옮기는 후처리 작업입니다. `_bWrite` 가 꺼지면 포즈를 꺼내지 않습니다. */
+    class TipLiftTask final
+    {
+    public:
+        bool _bWrite{ true };
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::make<&TipLiftTask::isAnimationActive, &TipLiftTask::getPoseAccess, &TipLiftTask::runAnimationPhase>();
+            return kPhaseTask;
+        }
+
+        bool                isAnimationActive() const { return true; }
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& )
+        {
+            if ( phase != AnimationPhase::PostProcess || _bWrite == false )
+                return;
+            BoneTransform tip = skeletalMesh.getSkeleton().getBone( 2 )._referencePose;
+            tip._translation._y += 1.0f;
+            skeletalMesh.getLocalPose().setBoneTransform( 2, tip );
+        }
+    };
+
+    /** @brief 단계 함수 없이 캡처만 하는 작업입니다. */
+    class TipCaptureTask final
+    {
+    public:
+        float32 _tipHeight{ 0.0f };
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::makeWithoutPhases<&TipCaptureTask::isAnimationActive>().withCapture<&TipCaptureTask::captureTip>();
+            return kPhaseTask;
+        }
+
+        bool isAnimationActive() const { return false; }
+        void captureTip( const SkeletalMeshComponent& skeletalMesh ) { _tipHeight = skeletalMesh.getModelSpaceTransforms()[2].getTranslation()._y; }
+    };
+
     /** @brief 엔진 데이터(`animation_lod.xml`)와 같은 모양의 표 — 가까우면 매 프레임, 멀수록 2 · 4 · 8 프레임, 화면 밖 판정 캐릭터는 1. */
     AnimationLODSettings makeSettings()
     {
@@ -285,6 +327,31 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
     SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2 ) );
     pObject->setActive( true );
     SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3 ) );
+}
+
+/** @brief [AnimationVisibilityTickTest] `PostProcess` 에서 쓴 포즈는 모델 공간에 닿고, 쓰지 않은 프레임은 `BasePose` 의 것이 남으며, 단계 함수 없는 작업의 캡처는 그 결과를 읽는다 */
+SW_TEST_CASE( AnimationVisibilityTickTest, PostProcessWriteReachesModelSpaceAndCapture )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lifted" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    TipLiftTask        liftTask;
+    TipCaptureTask     captureTask;
+    const Subscription liftRegistration    = pMesh->registerAnimationPhaseTask( TipLiftTask::getPhaseTaskTable(), liftTask );
+    const Subscription captureRegistration = pMesh->registerAnimationPhaseTask( TipCaptureTask::getPhaseTaskTable(), captureTask );
+
+    runFrame( *pMesh, 1.0f / 60.0f, 1 );
+    pMesh->captureAnimationResult();
+    SW_EXPECT_NEAR( 3.0f, captureTask._tipHeight, 1e-4f ); // root 0 + arm 1 + tip (1 + 1)
+
+    liftTask._bWrite = false;
+    runFrame( *pMesh, 1.0f / 60.0f, 2 );
+    pMesh->captureAnimationResult();
+    SW_EXPECT_NEAR( 2.0f, captureTask._tipHeight, 1e-4f );
 }
 
 SW_TEST_FILE_END()

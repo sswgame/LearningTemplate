@@ -284,8 +284,9 @@ namespace sw
 
 namespace sw
 {
-    void CharacterAppearanceComponent::runSocketPhase( AnimationPhase /*phase*/, SkeletalMeshComponent& /*unit*/, const AnimationFrameContext& /*context*/ )
+    void CharacterAppearanceComponent::captureSocketPose( const SkeletalMeshComponent& body )
     {
+        _bBodyPoseCaptured = CharacterPoseUtil::copyUnitPose( body, _bodyBonesCapture ) ? SW_TRUE : SW_FALSE;
     }
 
     void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
@@ -324,6 +325,7 @@ namespace sw
         , _pEquipment{ nullptr }
         , _bodyBindBones{}
         , _bodyBones{}
+        , _bodyBonesCapture{}
         , _listSpawnedPart{}
         , _listReleasedPart{}
         , _listSlotOverride{}
@@ -355,6 +357,7 @@ namespace sw
         , _bMeshApplyQueued{ SW_FALSE }
         , _bPartsStripped{ SW_FALSE }
         , _bSelectionSet{ SW_FALSE }
+        , _bBodyPoseCaptured{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _surface{}
         , _surfaceBinding{}
@@ -1031,8 +1034,10 @@ namespace sw
         _bodyPart = applyBodyPart( *pManager, *pBody );
         applyBodyShapes( *pBody );
         CharacterPoseUtil::makeBindBones( pBody->getSkeleton(), _bodyBindBones );
-        _bodyBones = _bodyBindBones;
+        _bodyBones        = _bodyBindBones;
+        _bodyBonesCapture = _bodyBindBones;                          // 맞바꾸는 짝이라 바인드 로컬도 같아야 한다
         (void)CharacterPoseUtil::copyUnitPose( *pBody, _bodyBones ); // 포즈가 아직 없으면 바인드 본 그대로 소켓을 계산한다
+        _bBodyPoseCaptured = SW_FALSE;                               // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
         ValidationContext socketIssues;
         if ( _rig.rebuild( _state.getResolved(), _bodyBindBones, _socketCache, socketIssues ) == false )
             SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceSockets", "Appearance '%#' sockets: %#", _presetID.c_str(), socketIssues.joinMessages().c_str() );
@@ -1642,8 +1647,18 @@ namespace sw
     void CharacterAppearanceComponent::refreshSocketTransforms( const SkeletalMeshComponent& body )
     {
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
+        if ( pManager == nullptr )
             return;
+        // 평가 안에서는 워커가 이미 떠 두었다. 평가 밖(캡처 없이 마무리)에서는 여기서 복사한다.
+        if ( _bBodyPoseCaptured == SW_TRUE )
+        {
+            std::swap( _bodyBones, _bodyBonesCapture );
+            _bBodyPoseCaptured = SW_FALSE;
+        }
+        else if ( CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
+        {
+            return;
+        }
         optional<float4x4> unitToOwner; // 몸에 붙은 소켓 부품이 있을 때만, 한 번만 만든다
         for ( const SpawnedPart& spawned : _listSpawnedPart )
         {
@@ -2091,9 +2106,9 @@ namespace sw
             return;
         unregisterSocketTask();
         static constexpr AnimationPhaseTaskTable kSocketTask =
-            AnimationPhaseTaskTable::make<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame, &CharacterAppearanceComponent::getSocketPoseAccess,
-                                          &CharacterAppearanceComponent::runSocketPhase>()
+            AnimationPhaseTaskTable::makeWithoutPhases<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame>()
                 .withAssetsReady<&CharacterAppearanceComponent::isMergedMeshReady>()
+                .withCapture<&CharacterAppearanceComponent::captureSocketPose>()
                 .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms>()
                 .withMeshDetached<&CharacterAppearanceComponent::onSocketTaskMeshDetached>();
         _socketTaskRegistration = body.registerAnimationPhaseTask( kSocketTask, *this );

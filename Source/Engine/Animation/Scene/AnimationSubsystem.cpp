@@ -105,6 +105,7 @@ namespace sw
                                     pSkeletalMesh->runAnimationPhase( kArrPosePhase[phaseIndex] );
                                 }
                             }
+                            pSkeletalMesh->captureAnimationResult();
                         }
                     }
                     if ( _bTiming )
