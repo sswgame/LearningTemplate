@@ -222,7 +222,8 @@ namespace sw
     private:
         const PropertyInfo&              _prop;
         const SerializeContext&          _context;
-        const ISequenceContainerWrapper* _pSequence; ///< 원소마다 견주는 컨테이너. 아니면 nullptr
-        ValuePlan                        _value;     ///< 값 칸, 또는 `_pSequence` 의 원소
+        const ISequenceContainerWrapper* _pSequence;     ///< 원소마다 견주는 컨테이너. 아니면 nullptr
+        mutable ValuePlan                _value;         ///< 값 칸, 또는 `_pSequence` 의 원소
+        mutable uint8                    _bValuePlanned; ///< `_pSequence` 의 원소 계획을 골랐다
     };
 } // namespace sw

@@ -26,6 +26,7 @@ namespace sw
         , _context{ context }
         , _pSequence{ nullptr }
         , _value{}
+        , _bValuePlanned{ SW_FALSE }
     {
         if ( prop._bIsBitField == SW_TRUE )
             return;
@@ -37,8 +38,6 @@ namespace sw
         const NestedContainerInfo& shape         = prop._container;
         const bool                 bValueElement = shape._elementNested == nullptr && ValueSerializer::isOwnedPointerElementType( shape._elementTypeName ) == false;
         _pSequence                               = bValueElement ? shape._wrapper->asSequence() : nullptr;
-        if ( _pSequence != nullptr )
-            _value = makePlan( shape._elementTypeName, shape.findBinding( shape._elementTypeName ) );
     }
 
     bool PropertyValueComparer::isEqual( ObjectAddress instanceA, ObjectAddress instanceB ) const
@@ -138,6 +137,13 @@ namespace sw
         const size_t elementCount = _pSequence->getSize( a.get() );
         if ( _pSequence->getSize( b.get() ) != elementCount )
             return false;
+        // 원소의 처리기는 원소가 처음 있을 때 고른다 — 빈 컨테이너는 크기만 견주면 끝난다(읽기 경로가 칸마다 이 비교를 만든다).
+        if ( elementCount > 0 && _bValuePlanned == SW_FALSE )
+        {
+            const NestedContainerInfo& shape = _prop._container;
+            _value                           = makePlan( shape._elementTypeName, shape.findBinding( shape._elementTypeName ) );
+            _bValuePlanned                   = SW_TRUE;
+        }
         for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
         {
             const ValueAddress elementA{ _pSequence->getElementConst( a.get(), elementIndex ) };

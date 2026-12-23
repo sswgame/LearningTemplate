@@ -52,6 +52,17 @@ SW_TEST_CASE( CatalogKeyTest, TextHandlerReadsAndWritesTheID )
     SW_EXPECT_EQUAL( string(), ValueSerializer::formatValueText( ValueAddress{ &key }, typeName, context ) );
 }
 
+/** @brief [CatalogKeyTest] 값 비교(`hasSameText`)는 저장 글을 따른다 — 키는 대소문자를 무시해도 저장 글은 철자다 */
+SW_TEST_CASE( CatalogKeyTest, HasSameTextFollowsTheSavedSpelling )
+{
+    const SpellKey lower( hashed_string( "fireball" ) );
+    const SpellKey upper( hashed_string( "FireBall" ) );
+    SW_EXPECT_TRUE( lower.hasSameText( lower ) );
+    SW_EXPECT_TRUE( lower == upper );
+    SW_EXPECT_TRUE( lower.toText() != upper.toText() );
+    SW_EXPECT_FALSE( lower.hasSameText( upper ) );
+}
+
 /** @brief [CatalogKeyTest] 빈 키는 이름 형식처럼 "없음" 이다 — 필수 칸(`Required`)의 빈 값 판정이 본다 */
 SW_TEST_CASE( CatalogKeyTest, EmptyKeyIsANameValue )
 {

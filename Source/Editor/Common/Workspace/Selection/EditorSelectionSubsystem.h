@@ -179,7 +179,7 @@ namespace sw::editor
         CommandStack* findPreviewCommandStack() const { return _pPreviewStack; }
         /** @brief 이 선택의 오브젝트가 있는 씬입니다. 묶인 미리보기 씬이고, 아니면 편집 중인 씬입니다. 없으면 nullptr 입니다. */
         Scene* getScene() const;
-        /** @brief 이 선택의 오브젝트가 사는 씬의 매니저입니다. 핸들을 여럿 푸는 곳은 이것을 한 번 받아 `resolveGameObject` 를 부른다. 씬이 없으면 nullptr 입니다. */
+        /** @brief 이 선택의 오브젝트가 사는 씬의 매니저입니다. 핸들을 여럿 푸는 곳은 이것을 한 번 받아 `resolveIn` 을 부른다. 씬이 없으면 nullptr 입니다. */
         GameObjectManager* findObjectManager() const;
         /** @brief @p pManager(`findObjectManager`)에서 핸들을 풉니다. 매니저가 없거나 사라졌으면 nullptr 입니다. */
         static GameObject* resolveIn( GameObjectManager* pManager, GameObjectHandle handle );
