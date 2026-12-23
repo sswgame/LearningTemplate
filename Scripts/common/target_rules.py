@@ -16,11 +16,15 @@ Scripts/common/target_rules.py
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.config_file import ConfigError, require_config, require_table, require_value
+from common.cpp_text import strip_code
+from common.include_closure import ANY_INCLUDE_PATTERN
+from common.layer_boundary import LayerBoundaryRules
 from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES
 from common.project_paths import SOURCE_ROOT, is_test_path, list_files_under, to_source_form
@@ -40,7 +44,9 @@ ENGINE_PCH = "Engine/pch.h"
 INTERFACE_FOLDER = "Interface"   # 서버가 보는 창구 폴더(FolderLayout 4 절)
 CORE_PCH = "Core/pch.h"
 GENERATED_INLINE_SUFFIX = ".cpp.gen.inl"   # .cpp 의 REFLECT 가 끝에서 include 하는 생성 파일 — 저장소에 없어 그 파일이 include 하는 헤더로 바꿔 읽는다
-GENERATED_INLINE_INCLUDE = "Engine/World/Object/HasSerializeState.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄
+GENERATED_INLINE_TYPE_INCLUDE = "Engine/World/Object/HasSerializeState.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄
+GENERATED_INLINE_ENUM_INCLUDE = "Foundation/Reflection/TypeDesc.h"
+REFLECTED_TYPE = re.compile(r"\bREFLECT\s*\(")
 
 
 def read_guard_rules(table: dict, rule_file: Path, target_folder_file: Path) -> dict[str, list[str]]:
@@ -224,10 +230,20 @@ def read_target_rules(project_root: Path, list_module: list[ModuleManifest] | No
                             list_target_folder, sorted(list_module, key=lambda module: len(module.folder), reverse=True))
 
 
+def extract_includes(text: str) -> list[str]:
+    """C++ 글의 include 글. 생성 파일(`.cpp.gen.inl`)은 저장소에 없어 그 파일이 include 하는 헤더로 바꾼다 — `REFLECT` 타입이 있는 .cpp 는 엔진 헤더,
+    열거만 있으면 Foundation 의 선언 헤더다(ReflectionParser `CodeGenerator::makeInlineText`)."""
+    list_include = [quoted or angled for quoted, angled, _ in ANY_INCLUDE_PATTERN.findall(text) if quoted or angled]   # 꺾쇠로 쓴 저장소 헤더도 같은 경계를 받는다
+    if not any(include.endswith(GENERATED_INLINE_SUFFIX) for include in list_include):
+        return list_include
+    generated = GENERATED_INLINE_TYPE_INCLUDE if REFLECTED_TYPE.search(strip_code(text)) else GENERATED_INLINE_ENUM_INCLUDE
+    return [generated if include.endswith(GENERATED_INLINE_SUFFIX) else include for include in list_include]
+
+
 def resolve_include(path: str, include: str, set_denied: set[str], set_file: set[str]) -> str | None:
     """저장소 기준 @p path 의 `#include "include"` 가 가리키는 저장소 파일. 생성 헤더처럼 저장소에 없으면 None."""
-    if include.endswith(GENERATED_INLINE_SUFFIX):
-        include = GENERATED_INLINE_INCLUDE
+    if include.endswith(GENERATED_INLINE_SUFFIX):   # 글을 읽지 않고 include 글만 준 호출자(테스트)는 타입이 있는 쪽으로 본다
+        include = GENERATED_INLINE_TYPE_INCLUDE
     if include == PCH_ENTRY:
         return SOURCE_ROOT + (CORE_PCH if ENGINE_PCH in set_denied else ENGINE_PCH)
     for candidate in (SOURCE_ROOT + include, "Test/" + include, path.rsplit("/", 1)[0] + "/" + include):
@@ -299,11 +315,15 @@ def find_route(start: str, map_edge: Mapping[str, Sequence[str]], set_denied_pat
     raise ValueError(f"{start} 는 막힌 파일에 닿지 않는다")
 
 
-def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: TargetRules) -> list[str]:
-    """@p map_include(저장소 기준 C++ 파일 → include 글)에서 막힌 헤더에 닿는 파일. 같은 마지막 include 줄에 걸린 파일은 한 줄로 모은다(가장 짧은 사슬 하나와 파일 수)."""
+def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: TargetRules, layers: LayerBoundaryRules | None = None) -> list[str]:
+    """@p map_include(저장소 기준 C++ 파일 → include 글)에서 막힌 헤더에 닿는 파일. 같은 마지막 include 줄에 걸린 파일은 한 줄로 모은다(가장 짧은 사슬 하나와 파일 수).
+    @p layers 를 주면 층 · 폴더 · 에디터 View 가드(`layer_boundary`)도 같은 그래프로 본다."""
     set_file = set(map_include) | {SOURCE_ROOT + header for headers in rules.map_guard.values() for header in headers}
+    if layers:
+        set_file = set_file.union(*layers.map_guard.values())
     list_problem: list[str] = []
     map_denied: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {}
+    map_layer_name: dict[str, tuple[str, ...]] = {}
     for path in sorted(map_include):
         b_shared_header = path.startswith(TEST_FRAMEWORK_ROOT) and path.endswith(CPP_HEADER_SUFFIXES)   # 테스트 틀 헤더는 include 하는 TU 의 타깃이 판정한다
         if path.startswith(CHECKED_ROOTS) and not b_shared_header:
@@ -312,24 +332,34 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
                 list_problem.append(f"{path}: {TARGET_LAYERS_FILE} 의 [target] 에 없는 폴더다 — 받을 가드를 적는다(막는 것이 없으면 {NO_GUARD_NAME})")
             elif denied[1]:
                 map_denied[path] = denied
+            list_layer_name = layers.find_guards(path) if layers else ()
+            if list_layer_name:
+                map_layer_name[path] = list_layer_name
     map_edge = {path: [target for include in list_include
-                       if (target := resolve_include(path, include, map_denied.get(path, ((), set()))[1], set_file)) is not None]
+                       if not (include == PCH_ENTRY and layers and layers.has_layer_pch(path))
+                       and (target := resolve_include(path, include, map_denied.get(path, ((), set()))[1], set_file)) is not None]
                 for path, list_include in map_include.items()}
     map_bit = {path: index for index, path in enumerate(sorted(set_file | {target for list_target in map_edge.values() for target in list_target}))}
     map_mask = compute_reach_masks(map_edge, map_bit)
-    map_denied_mask: dict[frozenset[str], int] = {}
-    map_hit: dict[tuple[str, str], list[tuple[list[str], tuple[str, ...]]]] = {}
-    for path, (list_guard, set_denied) in map_denied.items():
-        if set_denied not in map_denied_mask:
-            map_denied_mask[set_denied] = sum(1 << map_bit[SOURCE_ROOT + header] for header in set_denied if SOURCE_ROOT + header in map_bit)
-        if not map_mask.get(path, 0) & map_denied_mask[set_denied]:
+    map_denied_mask: dict[tuple[frozenset[str], tuple[str, ...]], tuple[set[str], int]] = {}   # (타깃이 막는 헤더, 층 가드) → (막는 파일, 마스크)
+    map_hit: dict[tuple[str, str], list[tuple[list[str], tuple[str, ...], tuple[str, ...]]]] = {}
+    for path in sorted(map_denied.keys() | map_layer_name.keys()):
+        list_guard, set_denied = map_denied.get(path, ((), frozenset()))
+        list_layer_name = map_layer_name.get(path, ())
+        key = (set_denied, list_layer_name)
+        if key not in map_denied_mask:
+            set_path = {SOURCE_ROOT + header for header in set_denied}.union(*(layers.map_guard[name] for name in list_layer_name))
+            map_denied_mask[key] = (set_path, sum(1 << map_bit[target] for target in set_path if target in map_bit))
+        set_path, mask = map_denied_mask[key]
+        if not map_mask.get(path, 0) & mask:
             continue
-        route = find_route(path, map_edge, {SOURCE_ROOT + header for header in set_denied})
-        map_hit.setdefault((route[-2], route[-1]), []).append((route, list_guard))
+        route = find_route(path, map_edge, set_path)
+        map_hit.setdefault((route[-2], route[-1]), []).append((route, list_guard, list_layer_name))
     for (_, header), list_hit in sorted(map_hit.items()):
-        route, list_guard = min(list_hit, key=lambda hit: (len(hit[0]), hit[0][0]))
-        list_cause = [guard for guard in list_guard if header.removeprefix(SOURCE_ROOT) in rules.map_guard[guard]]
+        route, list_guard, list_layer_name = min(list_hit, key=lambda hit: (len(hit[0]), hit[0][0]))
+        list_cause = ([guard for guard in list_guard if header.removeprefix(SOURCE_ROOT) in rules.map_guard[guard]]
+                      + [name for name in list_layer_name if header in layers.map_guard[name]])
         more = f" (같은 include 줄에 걸린 파일 {len(list_hit)} 개)" if len(list_hit) > 1 else ""
-        list_problem.append(f"{route[0]}: 타깃 가드 {' · '.join(list_cause)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. "
-                            f"필요한 것을 아래로 내리거나 의존을 뒤집는다(모듈 가드는 _listDependency, 표는 {TARGET_LAYERS_FILE})")
+        list_problem.append(f"{route[0]}: 가드 {' · '.join(list_cause)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. 필요한 것을 아래로 내리거나 의존을 뒤집는다"
+                            f"(층 · View 가드는 Config/Rules/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _listDependency)")
     return list_problem

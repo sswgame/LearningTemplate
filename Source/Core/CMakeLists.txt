@@ -42,7 +42,7 @@ if(NOT SW_SHIPPING_BUILD)
 endif()
 
 # ------------------------------------------------------------------------------
-# 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generators/module_layer_guards.py`)가 `Config/Rules/Layers/CoreLayers.toml` 의
+# 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generators/module_layers.py`)가 `Config/Rules/Layers/CoreLayers.toml` 의
 #    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layers`)와 같은 함수(`Scripts/common/layer_table.py` 의
 #    `find_core_layer`)다 — 가장 긴 키가 이기고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다.
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
@@ -96,27 +96,20 @@ endforeach()
 list(REMOVE_DUPLICATES list_core_layer)
 list(SORT list_core_layer COMPARE NATURAL)
 
-# 헤더마다 층 — 가드(아래 4)와 층별 pch(아래 5)가 읽는다. 바로 아래 헤더(pch · CoreMinimal 진입 헤더)는 층이 없다(생성 목록에 들지 않는다).
-set(list_core_layer_header "")
+# 헤더마다 층 — 층별 pch(아래 4)가 읽는다. 바로 아래 헤더(pch · CoreMinimal 진입 헤더)는 층이 없다(생성 목록에 들지 않는다).
 foreach(layer IN LISTS SW_CORE_LAYER_LIST)
 	foreach(header IN LISTS SW_CORE_LAYER_${layer}_HEADERS)
 		string(REGEX REPLACE "^Core/" "" header "${header}")
 		set(core_header_layer_${header} ${layer})
-		list(APPEND list_core_layer_header "${header}")
 	endforeach()
 endforeach()
 
 # ------------------------------------------------------------------------------
-# 4) 위 층 가드 — 부분 N 은 N 보다 위 층의 헤더마다 같은 경로의 `#error` 파일을 include 자리 맨 앞에 둔다. 층 N 의 .cpp 가 위 층 헤더를
-#    include 하면(헤더를 거친 전이 include 도) 컴파일이 멈춘다. 가드 파일은 configure 생성기(`Scripts/generators/module_layer_guards.py`)가 쓰고 여기서는 폴더만 둔다(`sw_add_layer_guards`).
-#    헤더는 그 헤더를 include 하는 같은 · 아래 층 .cpp 와 부분의 pch 를 컴파일할 때 걸린다(Engine 층 부분과 같은 틈 — 아무도 include 하지 않는 헤더는 보지 않는다).
-# ------------------------------------------------------------------------------
-
-# ------------------------------------------------------------------------------
-# 5) 층 부분 — 한 번만 컴파일한다. ReflectionParser 는 Core STATIC 을 링크하고, Engine 은 같은 OBJECT 들을 넣어 Dev 에서 Engine.dll 로 export 한다
+# 4) 층 부분 — 한 번만 컴파일한다. ReflectionParser 는 Core STATIC 을 링크하고, Engine 은 같은 OBJECT 들을 넣어 Dev 에서 Engine.dll 로 export 한다
 #    (`Core` 의 `SW_CORE_OBJECTS` 속성이 목록이다). SW_EXPORTS: App · Editor(SW_IMPORTS)가 dllimport 할 수 있게 한다.
 #    pch: 부분마다 `CoreMinimal.h` 의 include 가운데 그 층 이하만 담은 생성 헤더를 쓴다 — 소스의 `#include "pch.h"` 는 그대로 두고 생성 폴더만 다르다.
 #    위 층 선언(층 3 코드의 `formatString`, Log 아래의 `SW_LOG_*` …)을 pch 가 몰래 넣어 주지 않는다. Engine 층 부분처럼 pch 는 부분 수만큼 짓는다.
+#    include 방향은 린트 `layers` 가 본다.
 # ------------------------------------------------------------------------------
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/CoreMinimal.h" list_core_minimal_line ENCODING UTF-8 REGEX "^#include \"Core/[^\"]+\"")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/CoreMinimal.h")
@@ -145,7 +138,6 @@ foreach(layer IN LISTS list_core_layer)
 		FOLDER "Source/Core"
 	)
 	target_include_directories(${part_name} PRIVATE "${pch_entry_dir}") # `Source/Core` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 이 생성 헤더로 푼다
-	sw_add_layer_guards(${part_name} ${layer} Core)
 	target_link_libraries(${part_name} PUBLIC sw_public_source_includes)
 	target_link_libraries(${part_name} PUBLIC sw_third_party_includes)
 	if(NOT SW_STATIC_MODULES) # Engine 이 공유 라이브러리일 때만 내보낸다
@@ -166,7 +158,7 @@ foreach(layer IN LISTS list_core_layer)
 endforeach()
 
 # ------------------------------------------------------------------------------
-# 6) Core STATIC — 파서가 링크하는 정적 라이브러리(층 부분의 오브젝트를 모은다). Engine 은 OBJECT 들을 직접 가져간다
+# 5) Core STATIC — 파서가 링크하는 정적 라이브러리(층 부분의 오브젝트를 모은다). Engine 은 OBJECT 들을 직접 가져간다
 # ------------------------------------------------------------------------------
 set(list_core_object_file "")
 foreach(core_objects IN LISTS list_core_objects)

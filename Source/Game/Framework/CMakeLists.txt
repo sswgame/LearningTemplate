@@ -70,8 +70,7 @@ endif()
 target_link_libraries(GameFramework PRIVATE openssl)
 
 # ------------------------------------------------------------------------------
-# 2) 층 부분 — 층마다 OBJECT 라이브러리 `GameFrameworkLayer<N>`(오브젝트는 GameFramework 이미지 안, `sw_add_module_part`). 부분 N 은 N 보다 위 층의 헤더마다
-#    같은 경로의 `#error` 가드를 자기 include 자리 맨 앞에 둔다(`sw_add_layer_guards`) — 엔진 층과 같은 방식이다.
+# 2) 층 부분 — 층마다 OBJECT 라이브러리 `GameFrameworkLayer<N>`(오브젝트는 GameFramework 이미지 안, `sw_add_module_part`). 층 방향과 `[folderGuard]` 는 린트 `layers` 가 본다.
 #    부분은 GameFramework 의 정의 · 옵션 · include · 링크 목록을 이 파일이 끝날 때 받는다(`LINK_OWNER`, DEFER).
 # ------------------------------------------------------------------------------
 foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
@@ -83,9 +82,7 @@ foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
 		SOURCES ${game_framework_layer_source_${layer}}
 		LINK_OWNER
 	)
-	sw_add_layer_guards(GameFrameworkLayer${layer} ${layer} GameFramework)
 endforeach()
-sw_add_folder_guards(SW_GAMEFRAMEWORK_LAYER "${CMAKE_CURRENT_SOURCE_DIR}/Runtime") # 층 표의 [folderGuard] — AI 는 벽시계를 읽지 못한다
 
 add_subdirectory(Kits)
 

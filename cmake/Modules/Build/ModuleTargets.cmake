@@ -521,11 +521,10 @@ endfunction()
 # 매니페스트의 의존 가운데 키트 · GameFramework 를 링크한다(목록을 CMake 에 다시 적지 않는다 — 매니페스트가 원본). ImGui 결속 소스를 만들어 넣는다
 # (손으로 빠뜨릴 수 없게 — `cmake/Templates/EditorExtensionUIBinder.cpp.in`). 다시 로드되는 DLL(EditorModule · 키트)도 일반 import 다(모듈 호스트가 이름을 바꾼다).
 #
-#   `Model` 밖 .cpp 는 모두 MVVM 패널 View 다. 따로 부분(`<TARGET>PanelView`)으로 짓고 에디터 패널 View 와 같은 모델 · 씬 헤더 가드를 받는다
-#   (Source/Editor/CMakeLists.txt 2-2, 전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT). 빠질 폴더 · 파일은 `EditorLayers.toml [extensionViewExempt]` 에 적는다
-#   (손 목록이면 새 패널 파일이 목록에 오르기 전까지 가드를 받지 않는다).
-#   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓는다. 에디터 Model 과 같은 View 헤더 가드를 받는다
-#   (`EditorLayers.toml [modelViewExempt]` — 전역 속성 SW_EDITOR_MODEL_VIEW_GUARD_ROOT), 자기 모듈의 `Model` 밖 헤더 가드, ImGui 막기(SW_EDITOR_MODEL_IMGUI_BLOCK)를 받는다.
+#   `Model` 밖 .cpp 는 모두 MVVM 패널 View 다. 따로 부분(`<TARGET>PanelView`)으로 짓는다. 빠질 폴더 · 파일은 `EditorLayers.toml [extensionViewExempt]` 에 적는다
+#   (손 목록이면 새 패널 파일이 목록에 오르기 전까지 View 로 세지 않는다).
+#   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓고 ImGui 를 막는다(SW_EDITOR_MODEL_IMGUI_BLOCK).
+#   View · Model 의 include 경계는 린트 `layers` 가 본다.
 # ------------------------------------------------------------------------------
 function(sw_add_editor_extension)
 	sw_get_module_name_of_folder(extension_name)
@@ -582,9 +581,9 @@ function(sw_add_editor_extension)
 	sw_get_module_dependencies_of_kind(${extension_name} "Kit;GameFramework" list_linked_module)
 
 	if(list_panel_view_source)
-		list(REMOVE_ITEM list_extension_source ${list_panel_view_source}) # View 는 가드를 받는 부분이 짓는다(아래)
+		list(REMOVE_ITEM list_extension_source ${list_panel_view_source}) # View 는 따로 부분이 짓는다(아래)
 	endif()
-	# `Model` 폴더 파일(Model · ViewModel)은 에디터 Model 과 같은 View 헤더 가드를 받는 부분이 짓는다(아래).
+	# `Model` 폴더 파일(Model · ViewModel)은 ImGui 를 막는 부분이 짓는다(아래).
 	set(list_model_source "")
 	foreach(source IN LISTS list_extension_source)
 		file(RELATIVE_PATH source_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${source}")
@@ -605,43 +604,24 @@ function(sw_add_editor_extension)
 	)
 	sw_apply_editor_input_guard(${extension_name}) # 확장 패널도 에디터 코드다 — ImGui 입력은 입력 맵 · EditorInputGUI 로
 	if(list_panel_view_source)
-		get_property(panel_view_guard_root GLOBAL PROPERTY SW_EDITOR_PANEL_VIEW_GUARD_ROOT)
-		if(NOT panel_view_guard_root)
-			sw_log(Build FATAL_ERROR "sw_add_editor_extension(${extension_name}): SW_EDITOR_PANEL_VIEW_GUARD_ROOT is not set - Source/Editor must be configured first")
-		endif()
 		sw_add_module_part(${extension_name}PanelView
 			OWNER ${extension_name}
 			SOURCES ${list_panel_view_source}
 			LINK EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
 		)
-		target_include_directories(${extension_name}PanelView BEFORE PRIVATE "${panel_view_guard_root}")
 		target_compile_definitions(${extension_name}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
 		sw_apply_editor_input_guard(${extension_name}PanelView)
 	endif()
 	if(list_model_source)
-		get_property(model_view_guard_root GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_GUARD_ROOT)
 		get_property(model_imgui_block GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK)
-		if(NOT model_view_guard_root OR NOT model_imgui_block)
-			sw_log(Build FATAL_ERROR "sw_add_editor_extension(${extension_name}): SW_EDITOR_MODEL_VIEW_GUARD_ROOT / SW_EDITOR_MODEL_IMGUI_BLOCK is not set - Source/Editor must be configured first")
+		if(NOT model_imgui_block)
+			sw_log(Build FATAL_ERROR "sw_add_editor_extension(${extension_name}): SW_EDITOR_MODEL_IMGUI_BLOCK is not set - Source/Editor must be configured first")
 		endif()
 		sw_add_module_part(${extension_name}Model
 			OWNER ${extension_name}
 			SOURCES ${list_model_source}
 			LINK EditorModule Engine EngineDev ${list_linked_module}
 		)
-		target_include_directories(${extension_name}Model BEFORE PRIVATE "${model_view_guard_root}")
-		# 자기 모듈의 `Model` 밖 헤더(View)도 가드한다 — 에디터 층과 같이 기본으로 막고 `[modelViewAllowed]` 에 오른 헤더만 연다.
-		get_property(list_model_view_allowed GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS)
-		set(own_view_guard_root "${CMAKE_CURRENT_BINARY_DIR}/${extension_name}ModelViewGuards")
-		set(list_own_view_guard "")
-		foreach(source IN LISTS list_extension_source)
-			file(RELATIVE_PATH source_relative "${CMAKE_SOURCE_DIR}/Source" "${source}")
-			if(NOT source MATCHES "\\.h$" OR source_relative IN_LIST list_model_view_allowed)
-				continue()
-			endif()
-			sw_write_layer_guard(list_own_view_guard "${own_view_guard_root}/${source_relative}" "#error \"Editor extension model/view model (a Model folder file) cannot include the view header '${source_relative}' (Config/Rules/Layers/EditorLayers.toml [modelViewAllowed]). Queue a request the view applies, or move the shared value into a Model folder.\"\n")
-		endforeach()
-		sw_apply_layer_guards(${extension_name}Model "${own_view_guard_root}" ${list_own_view_guard})
 		# 에디터 Model 과 같이 imgui 를 링크하지 않고, vcpkg 의 한 include 자리로 보이는 imgui.h 는 사용자 설정 자리의 #error 가 멈춘다(입력 금지 헤더는 그래서 필요 없다).
 		target_compile_definitions(${extension_name}Model PRIVATE "IMGUI_USER_CONFIG=\"${model_imgui_block}\"")
 	endif()

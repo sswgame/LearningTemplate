@@ -13,8 +13,8 @@ sw_glob_source_tree(list_editor_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 set(list_editor_all_source ${list_editor_source})
 
 # 에디터 폴더는 층이고 아래 층은 위 층의 헤더를 include 하지 못한다. 층 표는 `Config/Rules/Layers/EditorLayers.toml` 이고
-# configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generators/editor_layer_guards.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
-# 2) 가 층마다 부분(OBJECT 라이브러리)을 짓고, 부분마다 자기 층보다 위 층의 모든 헤더 자리에 `#error` 가드를 먼저 놓는다.
+# configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generators/editor_layers.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
+# 2) 가 층마다 부분(OBJECT 라이브러리)을 짓는다. 층 · View · Model 경계는 린트 `layers` 가 본다.
 # EditorModule 자신은 `Source/Editor` 바로 아래 파일(셸 · 모든 매니저를 만드는 조립 파일)만 가진다.
 include("${CMAKE_BINARY_DIR}/intermediate/config/EditorLayers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EditorLayers.toml")
@@ -37,7 +37,7 @@ foreach(source IN LISTS list_editor_ui_test_source)
 endforeach()
 set_property(GLOBAL PROPERTY SW_EDITOR_UI_TEST_SOURCES "${list_editor_ui_test_source}")
 
-# 층 하나의 소스(`<OUT>Source`). `Common` 은 바로 아래 파일만, `<root>` 는 Source/Editor 바로 아래 파일만(가드가 보는 헤더 범위도 같다 — `editor_layer_guards._list_layer_headers`).
+# 층 하나의 소스(`<OUT>Source`). `Common` 은 바로 아래 파일만, `<root>` 는 Source/Editor 바로 아래 파일만(층 판정 `get_editor_layer_name` 과 같은 범위다).
 function(sw_glob_editor_layer_internal LAYER OUT)
 	if(LAYER STREQUAL "<root>")
 		set(layer_prefix "")
@@ -62,7 +62,7 @@ endfunction()
 set(list_editor_root_source "")
 set(list_editor_part_source "")
 set(list_editor_view_model_regex "")   # 뷰 층 안 `Model` 폴더의 절대 경로 정규식(코어 리플렉션 입력 · EditorModule 훑기 제외에 같이 쓴다)
-set(editor_mvvm_view_count 0)       # MVVM View(뷰 층의 Model 밖 파일에서 `[panelViewExempt]` 를 뺀 것) 수. 아래 2-2) 의 층별 부분이 MVVM 가드와 함께 짓는다
+set(editor_mvvm_view_count 0)       # MVVM View(뷰 층의 Model 밖 파일에서 `[panelViewExempt]` 를 뺀 것) 수. 아래 2-2) 의 층별 부분이 짓는다
 set(list_editor_view_exempt_used "") # 파일 하나라도 뺀 빠짐 줄. 남은 줄은 낡은 줄로 멈춘다
 foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	set(editor_part_model_source_${layer_number} "")
@@ -86,7 +86,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			list(FILTER layer_model_source INCLUDE REGEX "${layer_model_regex}")
 			list(FILTER layer_view_source EXCLUDE REGEX "${layer_model_regex}")
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
-			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다. 빠짐 표(`[panelViewExempt]`)의 층 · 경로와
+			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 빠짐 표(`[panelViewExempt]`)의 층 · 경로와
 			# 테스트(SW_TEST_SOURCE_REGEX — 패널 상태를 만들어 보는 쪽이라 View 가 아니다)만 `EditorLayer<N>View` 로 간다.
 			foreach(view_source IN LISTS layer_view_source)
 				sw_get_module_relative_path(view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
@@ -136,23 +136,15 @@ set(list_editor_source ${list_editor_root_source})
 
 # ------------------------------------------------------------------------------
 # 2) 층마다 부분(`EditorLayer<N>Model` · `EditorLayer<N>View`): 오브젝트는 EditorModule DLL 안에 그대로 들어간다(`sw_add_module_part`).
-#    a) 위 층 헤더 가드: 부분 N 은 층이 N 보다 큰 층의 헤더마다 같은 경로의 `#error` 파일을 자기 include 자리 맨 앞에 둔다. `Editor/Panels/<이름>.h` 를
-#       include 하면 진짜 헤더 대신 가드를 찾아 멈춘다(헤더를 거쳐 닿는 전이 include 도 같다). 가드 폴더는 층마다 `<빌드>/generated/sw/EditorLayerGuards/layer<M>`(층 M 의 헤더)이고 부분 N 은 M > N 인 폴더를 모두 받는다.
-#       표의 `[prelude]` 헤더(위 층을 include 하지 않는 잎)는 어느 층에서나 쓰므로 가드를 놓지 않는다.
-#    b) ImGui 를 모르는 `*Model`: vcpkg 는 모든 패키지 헤더를 한 include 자리에 두므로(DirectXTex · meshoptimizer 를 링크하면 imgui.h 도 보인다)
+#    ImGui 를 모르는 `*Model`: vcpkg 는 모든 패키지 헤더를 한 include 자리에 두므로(DirectXTex · meshoptimizer 를 링크하면 imgui.h 도 보인다)
 #       include 자리만으로는 막지 못한다. 그래서 ImGui 가 사용자 설정을 읽는 자리(`IMGUI_USER_CONFIG`, imgui.h 첫머리)에 #error 헤더를 준다.
 #       imgui.h 를 거치는 헤더(implot · ImGuizmo · 노드 편집기 · 백엔드 포함)를 include 하면 컴파일이 멈춘다.
 # ------------------------------------------------------------------------------
 
-# `LAYER` 부분의 include 자리 맨 앞에 층 가드 폴더를 둔다. 가드 파일은 configure 생성기(`Scripts/generators/editor_layer_guards.py` 의 `collect_editor_guards`)가 쓴다.
-function(sw_add_editor_layer_guards_internal PART LAYER)
-	sw_add_layer_guards(${PART} ${LAYER} Editor)
-endfunction()
-
 # ------------------------------------------------------------------------------
-# 1-1) EditorCore: ImGui 를 모르는 층(`SW_EDITOR_MODEL_LAYERS`)의 오브젝트 — 모델 층이 ImGui 를 include 하면 컴파일이 멈춘다(위 `#error` 가드). 소비자는 EditorModule 이다.
+# 1-1) EditorCore: ImGui 를 모르는 층(`SW_EDITOR_MODEL_LAYERS`)의 오브젝트 — 모델 층이 ImGui 를 include 하면 컴파일이 멈춘다(위 `IMGUI_USER_CONFIG` 의 `#error`). 소비자는 EditorModule 이다.
 #      소스 목록은 위 층 표 한 곳(`editor_part_model_source_<N>`)에서 나오고, 테스트는 손으로 나열하지 않는다(폴더에 파일을 더하면 둘 다 받는다).
-#      - 층마다 부분(`EditorLayer<N>Model`)을 따로 짓는다 — 층 N 부분은 N 보다 위 층 헤더 자리에 `#error` 가드가 놓여 층 방향을 컴파일이 지킨다.
+#      - 층마다 부분(`EditorLayer<N>Model`)을 따로 짓는다.
 #      - 리플렉션(`EditorCoreReflect`)은 `SW_EDITOR_MODEL_LAYERS` 폴더와 뷰 층 `Model` 폴더의 REFLECT · ENUM 헤더 전부(위 `list_editor_reflect_core` - 입력을 폴더 정규식으로 못 정해 같은 조건으로 구성 때 모은다)의 `.gen.cpp` 를 한 번만 짓는다. 소비자는 이 헤더를 자기 리플렉션 입력에 넣지 않는다. EditorModule 은 이 폴더들을 자기 리플렉션 입력에서
 #        뺀다(같은 `StaticType()` 이 두 곳에 정의되지 않게). FlagOps 우산과 gen 폴더는 `sw_link_editor_core_internal` 가 소비자에게 같은 값으로 준다.
 #      - 오브젝트는 EditorModule(Dev 의 SHARED) 이미지에 들어간다(`SW_EDITOR_API` 를 내보내기 값으로 지어 내보낸다). 에디터 쪽 단위 테스트(`Test/Unit/Editor/`)는
@@ -235,13 +227,6 @@ function(sw_link_editor_core_internal TARGET_NAME VISIBILITY)
 	sw_inherit_editor_core_reflection_internal(${TARGET_NAME} ${VISIBILITY})
 endfunction()
 
-# Model · ViewModel 이 View 를 모르게 한다(`EditorLayers.toml [modelViewExempt]`): 빠진 층 말고 모든 층에서 `Model` 폴더 밖 헤더마다 `#error` 가드를 두고 모든 `EditorLayer<N>Model` 부분이 받는다.
-# 같은 층 패널 헤더는 층 가드에 걸리지 않아 따로 막는다. 전이 include 도 멈춘다. 확장 모듈의 Model 부분도 받는다(아래 전역 속성). 가드 파일은 configure 생성기(`editor_layer_guards.py`)가 쓴다.
-set(editor_model_view_guard_root "${CMAKE_BINARY_DIR}/generated/sw/EditorModelViewGuards")
-# 확장 모듈의 `Model` 폴더 부분(`sw_add_editor_extension` → `<확장>Model`)이 같은 가드 자리를 받고, 자기 모듈의 View 헤더 가드도 같은 자리에 쓴다(허용 표는 전역 속성으로 넘긴다).
-set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_GUARD_ROOT "${editor_model_view_guard_root}")
-set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS "${SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS}")
-
 if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 	set(list_editor_core_target "")
 
@@ -270,8 +255,6 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 		sw_configure_editor_core_target_internal(${part})
 		# 모델은 imgui 링크가 없다. vcpkg 는 모든 헤더를 한 include 자리에 두므로, ImGui 가 사용자 설정을 읽는 자리에 #error 를 건다.
 		target_compile_definitions(${part} PRIVATE "IMGUI_USER_CONFIG=\"${editor_model_imgui_block}\"")
-		sw_add_editor_layer_guards_internal(${part} ${layer_number})
-		target_include_directories(${part} BEFORE PRIVATE "${editor_model_view_guard_root}")
 		sw_inherit_editor_core_reflection_internal(${part} PRIVATE)
 		list(APPEND list_editor_core_target ${part})
 	endforeach()
@@ -316,7 +299,6 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			SOURCES ${editor_part_view_source_${layer_number}}
 			LINK ${list_editor_view_link}
 		)
-		sw_add_editor_layer_guards_internal(EditorLayer${layer_number}View ${layer_number})
 		if(TARGET EditorCoreReflect)
 			add_dependencies(EditorLayer${layer_number}View EditorCoreReflect_ReflectionGen)
 		endif()
@@ -325,14 +307,9 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 endforeach()
 
 # ------------------------------------------------------------------------------
-# 2-2) MVVM View 의 경계(`docs/agents/EditorUI.md` 'MVVM' 절): View(뷰 층의 `Model` 폴더 밖, 빠짐 표 `[panelViewExempt]` 제외)는 모델 · 씬 헤더를 include 하지 못한다.
-#      표 `EditorLayers.toml` 의 `[panelViewGuard]`(Source 기준 정규식)에 맞는 헤더마다 `#error` 가드를 놓는다 — 값 · 창구 헤더(`[panelViewAllowed]`)만 뺀다.
-#      층 가드와 같은 장치라 헤더를 거친 전이 include 도 멈춘다. View 는 층마다 부분(`EditorLayer<N>MVVMView`)이고 그 층 가드도 받는다(아직 옮기지 않은 같은 층 파일은 `EditorLayer<N>View`).
-#      확장 모듈의 View(`Model` 밖 .cpp, 빠짐 표 `[extensionViewExempt]` 제외)는 `sw_add_editor_extension` 이 같은 가드 자리(전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT)를 받는다.
-#      언리얼 Slate 는 위젯이 모델을 바로 보지만, 유니티 UI Toolkit 바인딩처럼 View 는 ViewModel 값만 본다 — 목록 린트 대신 형식으로 막는다.
+# 2-2) MVVM View(`docs/agents/EditorUI.md` 'MVVM' 절): 뷰 층의 `Model` 폴더 밖 파일(빠짐 표 `[panelViewExempt]` 제외)은 층마다 부분(`EditorLayer<N>MVVMView`)이다.
+#      View 가 모델 · 씬 헤더를 include 하지 못하는 경계는 린트 `layers` 가 본다. 부분을 나누는 것은 아래 정의 때문이다.
 # ------------------------------------------------------------------------------
-# 가드 파일(패턴에 맞거나, 기본 금지 폴더 안이면서 허용 폴더 밖인 헤더)은 configure 생성기(`editor_layer_guards.py` 의 `collect_editor_guards`)가 쓴다.
-set(editor_panel_view_guard_root "${CMAKE_BINARY_DIR}/generated/sw/EditorPanelViewGuards")
 foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	if(NOT editor_part_mvvm_view_source_${layer_number})
 		continue()
@@ -342,8 +319,6 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 		SOURCES ${editor_part_mvvm_view_source_${layer_number}}
 		LINK ${list_editor_view_link}
 	)
-	sw_add_editor_layer_guards_internal(EditorLayer${layer_number}MVVMView ${layer_number})
-	target_include_directories(EditorLayer${layer_number}MVVMView BEFORE PRIVATE "${editor_panel_view_guard_root}")
 	# 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 이 표시가 있는 번역 단위에서만 컴파일된다 — 도구를 등록한 파일은 View 목록에 들어야 짓는다.
 	target_compile_definitions(EditorLayer${layer_number}MVVMView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 명령 등록 줄(`SW_EDITOR_COMMAND` · `SW_DEV_COMMAND`)도 View 에서 짓지 못한다
 	if(TARGET EditorCoreReflect)
@@ -351,7 +326,6 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	endif()
 	list(APPEND list_editor_part EditorLayer${layer_number}MVVMView)
 endforeach()
-set_property(GLOBAL PROPERTY SW_EDITOR_PANEL_VIEW_GUARD_ROOT "${editor_panel_view_guard_root}")
 set_property(GLOBAL PROPERTY SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS "${SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS}")
 
 # ------------------------------------------------------------------------------

@@ -118,7 +118,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, 공용 값 형식은 [CommonStructures](CommonStructures.md) "기본" 절의 Fwd 헤더)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`World/Physics/Jolt`, `Rendering/Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
-- **Layers**: 낮은 층은 위 층을 include 하지 않는다(`#error` 가드 · `layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
+- **Layers**: 낮은 층은 위 층을 include 하지 않는다(`layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
 - 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만.
 - **전용 서버**는 `Engine/Rendering/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientSubsystem` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
 - **게임 코드**는 `RHIEnums.h` 말고 `Engine/Rendering/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.

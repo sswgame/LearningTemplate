@@ -1,5 +1,5 @@
 """
-타깃 경계(`lint layers` 의 `targets` 갈래) 음성 테스트 — 타깃 층 · 모듈 의존 · 개발 전용 · 서버 / 클라이언트 구성 위반 픽스처가 지고, 허용한 include 는 지난다.
+경계(`lint layers` 의 `targets` 갈래) 음성 테스트 — 타깃 층 · 모듈 의존 · 개발 전용 · 서버 / 클라이언트 구성 · 모듈 안 층 · 에디터 View 위반 픽스처가 지고, 허용한 include 는 지난다.
 
 저장소의 실제 표 · 매니페스트 · 헤더 목록을 읽고, 위반하는 파일은 include 글로만 만든다(파일을 쓰지 않는다).
 
@@ -15,9 +15,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError, require_config  # noqa: E402
+from common.layer_boundary import read_layer_boundary_rules  # noqa: E402
+from common.project_constants import CPP_LAYERED_SUFFIXES  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.target_rules import (MODULE_GUARD_GROUP, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards,  # noqa: E402
-                                      find_target_problems, is_blocked_by, read_guard_rules, read_target_rules)
+                                      extract_includes, find_target_problems, is_blocked_by, read_guard_rules, read_target_rules)
+from lint.lint_scope import list_repo_files  # noqa: E402
 
 DEBUG_DRAW = "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 MONOTONIC_CLOCK = "Core/Time/MonotonicClock.h"
@@ -26,6 +29,7 @@ DEV_TOOLS = "Dev/Tools/DevToolsHostSubsystem.h"
 RHI_HANDLE = "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 GAME = "Source/Game/Samples/Hub"
 ENGINE_BRIDGE = "Source/Engine/Fake/Bridge.h"
+GAME_OBJECT = "Engine/World/Object/GameObject/GameObject.h"
 
 
 class TargetRuleTest(unittest.TestCase):
@@ -134,6 +138,83 @@ class TargetRuleTest(unittest.TestCase):
             self.assertIn(stale, str(context.exception))
         with self.assertRaises(ConfigError):
             collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Rendering/Graphics/DebugDraw"]}, {"game": []}, rule_file)
+
+
+class LayerBoundaryTest(unittest.TestCase):
+    """층 · 폴더 · 에디터 View 경계 — 실제 층 표와 저장소 헤더 목록을 읽는다. 타깃 가드와 섞이지 않게 문제 줄의 가드 이름까지 본다."""
+
+    root = get_project_root()
+    rules = TargetRuleTest.rules
+    list_extension = [module.folder for module in rules.list_module if module.kind == "EditorExtension"]
+    layers = read_layer_boundary_rules(root, [path for path in list_repo_files(root) if path.startswith(("Source/", "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)], list_extension)
+
+    def pick(self, guard: str) -> str:
+        """가드 @p guard 가 막는 헤더 하나(`Source/` 기준)."""
+        return sorted(header for header in self.layers.map_guard[guard] if header.startswith("Source/"))[0].removeprefix("Source/")
+
+    def require_denied(self, guard: str, path: str, header: str, *includes: str, **through: list[str]) -> None:
+        list_problem = find_target_problems({path: list(includes or (header,)), **through}, self.rules, self.layers)
+        list_own = [problem for problem in list_problem if problem.startswith(f"{path}:")]   # 거쳐 가는 픽스처 헤더도 자기 경계로 판정된다
+        self.assertEqual(1, len(list_own), list_problem)
+        self.assertIn(guard, list_own[0])
+        self.assertIn(header, list_own[0])
+
+    def require_passed(self, path: str, *includes: str, **through: list[str]) -> None:
+        self.assertEqual([], find_target_problems({path: list(includes), **through}, self.rules, self.layers))
+
+    def test_upper_layer_fails_in_lower_layer_and_its_unit_test(self) -> None:
+        header = self.pick("EngineLayers.layer11")
+        for path in ("Source/Engine/Base/Fake.cpp", "Source/Engine/Base/Fake.h", "Test/Unit/Engine/Base/Fake.cpp"):
+            with self.subTest(path=path):
+                self.require_denied("EngineLayers.layer11", path, header)
+        self.require_passed("Source/Engine/System/Launch/Fake.cpp", header)
+        self.require_denied("GameFrameworkLayers.layer5", "Source/Game/Framework/Runtime/Base/Fake.cpp", self.pick("GameFrameworkLayers.layer5"))
+        self.require_denied("EditorLayers.layer8", "Source/Editor/Common/Fake.cpp", self.pick("EditorLayers.layer8"))
+
+    def test_core_layer_follows_named_headers_but_not_its_generated_pch(self) -> None:
+        header = self.pick("CoreLayers.layer11")
+        through = {"Source/Core/CoreMinimal.h": [header], "Source/Core/pch.h": ["Core/CoreMinimal.h"]}
+        self.require_denied("CoreLayers.layer11", "Source/Core/Base/Fake.cpp", header, "Core/CoreMinimal.h", **through)
+        self.require_passed("Source/Core/Base/Fake.cpp", "pch.h", **through)
+
+    def test_editor_leaf_header_is_open_to_every_layer(self) -> None:
+        self.require_passed("Source/Editor/Common/Fake.cpp", "Editor/Common/Workspace/EditorSubsystems.h")
+
+    def test_folder_guard_applies_to_compiled_files_of_the_folder(self) -> None:
+        self.require_denied("EngineLayers.folderGuard:World/Physics", "Source/Engine/World/Physics/Fake.cpp", MONOTONIC_CLOCK)
+        self.require_passed("Source/Engine/World/Physics/Fake.h", MONOTONIC_CLOCK)
+        self.require_denied("GameFrameworkLayers.folderGuard:Character/AI", "Source/Game/Framework/Runtime/Character/AI/Fake.cpp", "Core/Time/WallClock.h")
+
+    def test_model_does_not_see_views(self) -> None:
+        header = self.pick("EditorLayers.modelView")
+        self.require_denied("EditorLayers.modelView", "Source/Editor/Panels/Fake/Model/Fake.cpp", header)
+        allowed = "Editor/Common/GUI/Panel/EditorPanel.h"
+        self.require_passed("Source/Editor/Panels/Fake/Model/Fake.cpp", allowed)
+        # 연 헤더 자신이 층 경계에 걸리지 않게 같은 층(또는 아래)의 View 헤더를 끌어오게 한다
+        layer = self.layers.find_module_layer(f"Source/{allowed}")[2]
+        same_layer = next(path.removeprefix("Source/") for path in sorted(self.layers.map_guard["EditorLayers.modelView"])
+                          if self.layers.find_module_layer(path)[2] <= layer)
+        self.require_denied("EditorLayers.modelView", "Source/Editor/Panels/Fake/Model/Fake.cpp", same_layer, allowed, **{f"Source/{allowed}": [same_layer]})
+
+    def test_view_does_not_see_the_model_unless_exempt(self) -> None:
+        header = GAME_OBJECT
+        self.require_denied("EditorLayers.panelView", "Source/Editor/Panels/Fake/Fake.cpp", header)
+        for path in ("Source/Editor/Common/Fake.cpp", "Test/Unit/Editor/Panels/Fake.cpp", "Source/Editor/Fake.cpp"):
+            with self.subTest(path=path):
+                self.require_passed(path, header)
+
+    def test_extension_module_has_model_and_view_boundary(self) -> None:
+        extension = "Game/Framework/Plugin/Editor/GameplayTools"
+        view = self.pick(f"{extension}.modelView")
+        self.require_denied(f"{extension}.modelView", f"Source/{extension}/Fake/Model/Fake.cpp", view)
+        self.require_denied("EditorLayers.panelView", f"Source/{extension}/Fake.cpp", GAME_OBJECT)
+
+    def test_include_form_does_not_change_the_boundary(self) -> None:
+        self.assertEqual([MONOTONIC_CLOCK, "vector"], extract_includes(f"#include <{MONOTONIC_CLOCK}>\n  # include <vector>\n"))
+
+    def test_enum_only_generated_file_does_not_include_the_engine(self) -> None:
+        self.assertEqual(["Foundation/Reflection/TypeDesc.h"], extract_includes('ENUM()\nenum class A {};\n#include "Fake.cpp.gen.inl"\n'))
+        self.assertEqual(["Engine/World/Object/HasSerializeState.h"], extract_includes('struct REFLECT() A {};\n#include "Fake.cpp.gen.inl"\n'))
 
 
 if __name__ == "__main__":

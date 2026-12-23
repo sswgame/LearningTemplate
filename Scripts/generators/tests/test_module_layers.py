@@ -4,7 +4,7 @@
 없는 파일을 가리키는 [layer] 줄도 configure 오류다(옮긴 파일의 줄이 남아 통합 구성이 선 자리). 실제 표 셋(Engine · GameFramework · Editor)을
 configure 와 같은 생성기로 돌려 지금 저장소에서 서는지도 본다.
 
-실행: python -X utf8 Scripts/generators/tests/test_module_layer_guards.py (CTest `Scripts.ModuleLayerGuards`).
+실행: python -X utf8 Scripts/generators/tests/test_module_layers.py (CTest `Scripts.ModuleLayers`).
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from generators.generator_output import GeneratorError  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from generators.editor_layer_guards import generate_editor_layer_guards  # noqa: E402
+from generators.editor_layers import generate_editor_layers  # noqa: E402
 from common.layer_table import EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
-from generators.module_layer_guards import LIST_LAYER_TABLE, assign_layers, generate_core_layer_guards, require_no_stale_keys, generate_module_layer_guards  # noqa: E402
+from generators.module_layers import LIST_LAYER_TABLE, assign_layers, generate_core_layers, require_no_stale_keys, generate_module_layers  # noqa: E402
 
 
 class EngineLayerTableTest(unittest.TestCase):
@@ -37,7 +37,7 @@ class EngineLayerTableTest(unittest.TestCase):
         return self._assign(*list_relative)
 
     def test_file_added_to_automation_root_stays_below_features(self) -> None:
-        """감시 값 등록이 뿌리에 쌓여 렌더 감시 값을 끌어 전용 서버 빌드가 깨졌다 — 뿌리 파일도 기능 단(6~) · 렌더러보다 아래 층이라 include 가 가드에 걸린다."""
+        """감시 값 등록이 뿌리에 쌓여 렌더 감시 값을 끌어 전용 서버 빌드가 깨졌다 — 뿌리 파일도 기능 단(6~) · 렌더러보다 아래 층이라 include 가 린트에 걸린다."""
         for name in ("AutomationNewWatches.cpp", "AutomationNewUtil.h", "Client/AutomationNewWatches.cpp"):
             relative = f"Diagnostics/Automation/{name}"
             with self.subTest(relative=relative):
@@ -97,9 +97,9 @@ class RealLayerTablesConfigureTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             for table in LIST_LAYER_TABLE:
                 with self.subTest(module=table._module):
-                    generate_module_layer_guards(table._module, Path(folder) / f"{table._module}Layers.cmake")
-            generate_editor_layer_guards(Path(folder) / "EditorLayers.cmake")
-            generate_core_layer_guards(Path(folder) / "CoreLayers.cmake")
+                    generate_module_layers(table._module, Path(folder) / f"{table._module}Layers.cmake")
+            generate_editor_layers(Path(folder) / "EditorLayers.cmake")
+            generate_core_layers(Path(folder) / "CoreLayers.cmake")
 
 
 if __name__ == "__main__":

@@ -407,8 +407,8 @@ target_sources(Engine PRIVATE $<TARGET_OBJECTS:EngineJolt_objects>)
 add_dependencies(Engine EngineJolt_objects)
 
 # ------------------------------------------------------------------------------
-# 10) 층 부분 — 층마다 OBJECT 라이브러리 `EngineLayer<N>`(오브젝트는 Engine 이미지 안, `sw_add_module_part`). 부분 N 은 N 보다 위 층의 헤더마다 같은 경로의
-#     `#error` 가드를 자기 include 자리 맨 앞에 둔다 — 아래 층이 위 층 헤더를 include 하면(전이 include 도) 컴파일이 멈춘다. 에디터 층과 같은 방식이다.
+# 10) 층 부분 — 층마다 OBJECT 라이브러리 `EngineLayer<N>`(오브젝트는 Engine 이미지 안, `sw_add_module_part`). 층 방향(아래 층은 위 층 헤더를
+#     include 하지 않는다)과 표의 `[folderGuard]` 는 린트 `layers` 가 본다.
 #     부분은 Engine 의 정의 · 옵션 · include · 링크 목록을 이 파일이 끝날 때 받는다(`LINK_OWNER`, DEFER — 놓는 자리 순서에 기대지 않는다).
 # ------------------------------------------------------------------------------
 foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
@@ -420,11 +420,9 @@ foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 		SOURCES ${engine_layer_source_${layer}}
 		LINK_OWNER
 	)
-	sw_add_layer_guards(EngineLayer${layer} ${layer} Engine)
 	target_include_directories(EngineLayer${layer} PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
 	add_dependencies(EngineLayer${layer} SwCookCodeDigest SwClientOnlyTypeNames)
 endforeach()
-sw_add_folder_guards(SW_ENGINE_LAYER "${CMAKE_CURRENT_SOURCE_DIR}") # 층 표의 [folderGuard] — 물리는 OS 시계를 읽지 못한다
 
 # ------------------------------------------------------------------------------
 # 11) RHI 백엔드 MODULE 플러그인 (DX는 Windows 전용, GL/Vulkan은 전 플랫폼) — Dev 만 짓는다. 런타임 로드라 링크하지 않는다.

@@ -1,8 +1,8 @@
 """
-EditorLayerGuards 생성기 회귀 검사 — View 의 기본 금지 폴더(`[panelViewGuard] defaultGuard`)와 허용 폴더(`[panelViewAllowedFolders]`),
+EditorLayers 생성기 회귀 검사 — View 의 기본 금지 폴더(`[panelViewGuard] defaultGuard`)와 허용 폴더(`[panelViewAllowedFolders]`),
 모델 층(`[modelLayer]`), Model 의 View 가드에서 빠지는 층(`[modelViewExempt]`)과 허용 헤더(`[modelViewAllowed]`), 확장 모듈 View 빠짐(`[extensionViewExempt]`)을 읽고, 낡은 줄은 멈춘다.
 
-실행: python -X utf8 Scripts/generators/tests/test_editor_layer_guards.py (CTest `Scripts.EditorLayerGuards`). 저장소의 실제 표도 한 번 읽는다.
+실행: python -X utf8 Scripts/generators/tests/test_editor_layers.py (CTest `Scripts.EditorLayers`). 저장소의 실제 표도 한 번 읽는다.
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
-from generators.editor_layer_guards import (  # noqa: E402
+from generators.editor_layers import (  # noqa: E402
     RULE_FILE, list_editor_extension_dirs, read_extension_view_exempt, read_model_view_guard, read_panel_view_default_guard, read_panel_view_exempt)
 from generators.generator_output import GeneratorError  # noqa: E402
 
 
-class EditorLayerGuardsDefaultGuardTest(unittest.TestCase):
+class EditorLayersDefaultGuardTest(unittest.TestCase):
     def test_repository_table_reads(self) -> None:
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         list_default, list_folder = read_panel_view_default_guard(data, get_project_root())
@@ -44,7 +44,7 @@ class EditorLayerGuardsDefaultGuardTest(unittest.TestCase):
             read_panel_view_default_guard(data, get_project_root())
 
 
-class EditorLayerGuardsPanelViewExemptTest(unittest.TestCase):
+class EditorLayersPanelViewExemptTest(unittest.TestCase):
     """`[panelViewExempt]`. 뷰 층의 Model 밖 파일은 기본으로 View 이고, 빠짐 줄이 없는 경로 · Model 폴더 · 셸 · 겹친 줄이거나 옛 `views` 표가 남으면 멈춘다."""
 
     def setUp(self) -> None:
@@ -89,7 +89,7 @@ class EditorLayerGuardsPanelViewExemptTest(unittest.TestCase):
             self._read({}, {"patterns": [], "views": ["Panels"]})
 
 
-class EditorLayerGuardsModelViewTest(unittest.TestCase):
+class EditorLayersModelViewTest(unittest.TestCase):
     """`[modelViewExempt]` · `[modelViewAllowed]`. 빠질 층만 적고 표에 없는 층은 기본으로 가드를 받으며, Model 폴더가 생긴 빠짐 줄은 낡은 줄로 멈춘다."""
 
     def setUp(self) -> None:
@@ -123,7 +123,7 @@ class EditorLayerGuardsModelViewTest(unittest.TestCase):
         for layer in ("Panels", "Viewport", "Automation", "Common/Backend"):
             self.assertIn(layer, list_layer)
         self.assertNotIn("Common/Workspace", list_layer)
-        self.assertNotIn("Editor/Common/Input/EditorInputGUI.h", list_allowed)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 가드를 받는다
+        self.assertNotIn("Editor/Common/Input/EditorInputGUI.h", list_allowed)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 열지 않는다
         self.assertTrue(all("/Model/" not in header for header in list_allowed))
 
     def test_layer_missing_from_table_is_guarded_by_default(self) -> None:
@@ -149,7 +149,7 @@ class EditorLayerGuardsModelViewTest(unittest.TestCase):
                 self._read({"Common/Workspace": "상태 층"}, {header: "까닭"})
 
     def test_leaf_header_is_open_and_cannot_be_allowed_too(self) -> None:
-        """`[prelude]` 잎 헤더는 Model 가드를 받지 않고 CMake 허용 목록으로 넘어가며, `[modelViewAllowed]` 에 또 적으면 멈춘다."""
+        """`[prelude]` 잎 헤더는 Model 가드를 받지 않고 허용 목록에 함께 들며, `[modelViewAllowed]` 에 또 적으면 멈춘다."""
         prelude = {"Editor/NewLayer/NewView.h": "잎 헤더"}
         list_allowed = read_model_view_guard({"modelLayer": {}, "modelViewExempt": {"Common/Workspace": "상태 층"}, "modelViewAllowed": {}, "prelude": prelude},
                                              self._root, ["Common/Workspace", "NewLayer"], ["Ext/Plugin"])[1]
@@ -165,7 +165,7 @@ class EditorLayerGuardsModelViewTest(unittest.TestCase):
         self.assertIn("Ext/Plugin/PluginView.h", str(context.exception))
 
 
-class EditorLayerGuardsExtensionViewExemptTest(unittest.TestCase):
+class EditorLayersExtensionViewExemptTest(unittest.TestCase):
     """`[extensionViewExempt]`. 확장 모듈의 Model 밖 .cpp 는 기본으로 View 이고, 없는 경로 · 확장 밖 · Model · 헤더 · 겹친 줄은 멈춘다."""
 
     def setUp(self) -> None:

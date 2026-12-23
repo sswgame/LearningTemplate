@@ -134,7 +134,7 @@ sw_require_built_sources()
 # 배포 구성이면 실행 파일의 링크 폐쇄에 Dev · Editor 종류 타깃(DevFolders.json)이 있는지 본다 — 있으면 구성을 세운다.
 sw_require_shipping_link_closure()
 
-# 모든 타깃이 선 뒤 — `Source/` 아래 폴더를 include 경로로 준 타깃이 있으면 구성을 세운다(접두 없는 include 가 층 가드를 비껴가는 길).
+# 모든 타깃이 선 뒤 — `Source/` 아래 폴더를 include 경로로 준 타깃이 있으면 구성을 세운다(접두 없는 include 가 린트 `layers` 의 경계를 비껴가는 길).
 sw_require_source_include_roots()
 
 # 뿌리(`Source/` · 개발 구성의 `Test/` · 시나리오 폴더) 아래를 sw_glob_source_tree 밖에서 빌드마다 훑는 글롭이 있으면 빌드가 멈춘다(생성된 VerifyGlobs.cmake 를 본다).
