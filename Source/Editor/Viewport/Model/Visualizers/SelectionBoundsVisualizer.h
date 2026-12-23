@@ -16,15 +16,18 @@ namespace sw::editor
 
     /**
      * @class SelectionBoundsSweep
-     * @brief 선택에서 상자를 하나씩 그릴 대상과 나머지를 감싸는 상자를 모읍니다. 선택 · 구조 · 트랜스폼이 그대로인 프레임의 비용은 선택 수와 무관합니다.
-     * @details 바뀌면 바로 전부 모으고, 그대로면 `kObjectsPerUpdate` 개씩 돌며 다시 봐 한 바퀴가 끝날 때 바꿔 싣는다(숨김 · 메시 도착은 알림이 없다).
+     * @brief 선택에서 상자를 하나씩 그릴 대상과 나머지를 감싸는 상자를 모읍니다. 선택 · 구조(편집 중이면 트랜스폼도)가 그대로인 프레임의 비용은 선택 수와 무관합니다.
+     * @details 선택 · 구조가 바뀌거나 편집 중(플레이 아님)에 트랜스폼이 바뀌면 바로 전부 모은다. 그 밖에는 `kObjectsPerUpdate` 개씩(결정적 실행이면 전부, `FrameCountLimit`)
+     *          돌며 다시 봐 한 바퀴가 끝날 때 바꿔 싣는다(숨김 · 메시 도착은 알림이 없다). 플레이 중에는 트랜스폼이 매 프레임 바뀌므로 감싸는 상자만 몇 프레임 늦고,
+     *          하나씩 그리는 상자는 창이 매 프레임 오브젝트에서 읽는다. 늦어도 되는 값만 늦춘다(유니티도 인스펙터 갱신은 초당 10 회다, `EditorWindow.OnInspectorUpdate`).
      */
     class SW_EDITOR_API SelectionBoundsSweep
     {
     public:
-        static constexpr uint32 kObjectsPerUpdate = 512;
+        /** @brief 한 번 갱신이 다시 보는 수입니다. 하나씩 그리는 상한(`kMaxDrawnSelectionCount`)보다 작으면 그 안의 선택도 여러 프레임에 걸쳐 반영된다. */
+        static constexpr uint32 kObjectsPerUpdate = 256;
 
-        void update( const EditorSelectionSubsystem& selection );
+        void update( const EditorSelectionSubsystem& selection, bool bScenePlaying = false );
         /** @brief 상자를 하나씩 그릴 대상(`EditorVisualizerDrawList::kMaxDrawnSelectionCount` 까지)입니다. */
         const vector<GameObjectHandle>& getDrawnHandles() const { return _listDrawn; }
         /** @brief 상한을 넘은 선택을 감싸는 상자입니다. 없으면 nullptr 입니다. */
@@ -39,7 +42,8 @@ namespace sw::editor
         vector<GameObjectHandle> _listPending{}; ///< 이번 바퀴가 모으는 `_listDrawn`
         AABB                     _restBox{};
         AABB                     _pendingRestBox{};
-        uint64                   _sceneDigest{ 0 };
+        uint64                   _membershipDigest{ 0 };    ///< 선택 차례 · 구조 세대
+        uint64                   _transformGeneration{ 0 }; ///< 지난번 처음부터 돌 때의 트랜스폼 세대
         size_t                   _cursor{ 0 };
         bool                     _bHasRest{ false };        // NOLINT(sw-bool-flag): 둘뿐이라 묶지 않는다
         bool                     _bPendingHasRest{ false }; // NOLINT(sw-bool-flag): 위와 같다
