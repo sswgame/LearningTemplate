@@ -135,6 +135,26 @@ namespace AnimationVisibilityTickTestInternal
         }
     };
 
+    /** @brief 준비 훅이 불린 차례를 적는 작업입니다. */
+    class PrepareRecordTask final
+    {
+    public:
+        vector<const SkeletalMeshComponent*>* _pListPrepared{ nullptr };
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::make<&PrepareRecordTask::isAnimationActive, &PrepareRecordTask::getPoseAccess, &PrepareRecordTask::runAnimationPhase>()
+                    .withPrepare<&PrepareRecordTask::prepareAnimationFrame>();
+            return kPhaseTask;
+        }
+
+        bool                isAnimationActive() const { return true; }
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
+        void                runAnimationPhase( AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext& ) {}
+        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& ) { _pListPrepared->push_back( &skeletalMesh ); }
+    };
+
     /** @brief 단계 함수 없이 캡처만 하는 작업입니다. */
     class TipCaptureTask final
     {
@@ -195,6 +215,7 @@ namespace AnimationVisibilityTickTestInternal
     {
         if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex ) == false )
             return;
+        mesh.prepareAnimationTasks();
         for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
         {
             mesh.runAnimationPhase( animationPhase );
@@ -327,6 +348,43 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
     SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2 ) );
     pObject->setActive( true );
     SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3 ) );
+}
+
+/** @brief [AnimationVisibilityTickTest] 준비 훅은 `beginAnimationFrame`(워커)이 부르지 않고, 시스템이 시작 뒤 직렬로 유닛마다 한 번, 프레임마다 같은 차례로 부른다 */
+SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOncePerUnitInStableOrder )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint32                     kUnitCount = 8;
+    vector<const SkeletalMeshComponent*> listPrepared;
+    PrepareRecordTask                    arrTask[kUnitCount];
+    Subscription                         arrRegistration[kUnitCount];
+    GameObjectManager                    manager;
+    SkeletalMeshComponent*               pFirst = nullptr;
+    for ( uint32 unitIndex = 0; unitIndex < kUnitCount; ++unitIndex )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( "Unit" ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        pMesh->setSkeleton( makeArmSkeleton() );
+        arrTask[unitIndex]._pListPrepared = &listPrepared;
+        arrRegistration[unitIndex]        = pMesh->registerAnimationPhaseTask( PrepareRecordTask::getPhaseTaskTable(), arrTask[unitIndex] );
+        pFirst                            = pFirst != nullptr ? pFirst : pMesh;
+    }
+    SW_EXPECT_TRUE( pFirst->beginAnimationFrame( 1.0f / 60.0f, 1 ) );
+    SW_EXPECT_TRUE( listPrepared.empty() );
+
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_EQUAL( kUnitCount, static_cast<uint32>( listPrepared.size() ) );
+    const vector<const SkeletalMeshComponent*> listFirstFrame = listPrepared;
+    listPrepared.clear();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( listPrepared == listFirstFrame );
+    for ( Subscription& registration : arrRegistration )
+    {
+        registration.reset();
+    }
 }
 
 /** @brief [AnimationVisibilityTickTest] `PostProcess` 에서 쓴 포즈는 모델 공간에 닿고, 쓰지 않은 프레임은 `BasePose` 의 것이 남으며, 단계 함수 없는 작업의 캡처는 그 결과를 읽는다 */

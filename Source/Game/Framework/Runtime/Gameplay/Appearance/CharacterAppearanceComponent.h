@@ -52,6 +52,7 @@ namespace sw
     struct FitResult;
 
     class AppearanceDatabase;
+    class AppearanceReloadSystem;
     class Equipment;
     class FitPartDef;
     class FitTables;
@@ -97,6 +98,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( CharacterAppearanceComponent );
 
         /** @brief 자기 리그를 가진 스킨드 부품(`ItemVisual` 부품의 `rig`)에 몸을 이어 주는 리그 유닛 이름입니다 — 리그 데이터가 `"unit": "Body"` 로 몸 뼈를 가리킨다. */
         static constexpr const utf8* kBodyRigUnit = "Body";
@@ -108,7 +110,8 @@ namespace sw
         void onEndPlay() override;
         void onPropertyChanged( hashed_string propertyName ) override;
         /**
-         * @brief 베이크한 메시의 재료가 다 읽혔으면 틱 뒤에 겁니다. 조립에 쓴 에셋(소켓 · 원본 메시 · 피팅 표 · 피팅 데이터)을 에셋 매니저가 다시 읽었으면 다시 조립을 예약합니다(에셋 핫 리로드).
+         * @brief 표면 상태를 감쇠시키고 피부 층을 굽습니다. 그런 일이 없으면(`isTickNeeded`) 주 틱에서 빠지고, 조립 · 시작 · 풀 반환 · 표면 채널 바꾸기가 다시 켭니다.
+         * @details 에셋 핫 리로드 대조는 틱이 아니라 `AppearanceReloadSystem` 이 다시 읽기 판이 오른 뒤에만 한다(`updateReloadedAssets`).
          */
         void onTick( TickContext& context ) override;
 
@@ -293,10 +296,14 @@ namespace sw
         GameObjectHandle findPartObject( const hashed_string& partName ) const;
 
     protected:
-        /** @brief 씬의 에셋 대기 목록에서 빠집니다 — 사라진 컴포넌트의 대기 함수가 불리지 않게(`PrimitiveRegistry::addAssetWaiter`). */
+        /** @brief 핫 리로드를 대조하는 프레임 시스템을 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 씬의 에셋 대기 목록에서 빠지고(`PrimitiveRegistry::addAssetWaiter`), 마지막 컴포넌트면 리로드 시스템을 뗍니다. */
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend class AppearanceReloadSystem; // 핫 리로드 대조(`updateReloadedAssets`)를 부른다
+
         /** @brief 꾸미기 값 하나를 스키마에 맞춰 지금 선택에 넣고 입힙니다. 매개변수의 종류가 @p kind 가 아니면(고르기는 부착도 받는다) 알리고 false 입니다. */
         [[nodiscard]] bool applyCustomization( const CustomizationValue& value, CustomizationKind kind );
 
@@ -474,6 +481,15 @@ namespace sw
                                             const vector<shared_ptr<Mesh>>& listBaked );
         /** @brief 베이크한 메시의 재료(원본 메시 · 피팅 표 · 피팅 데이터)가 다시 읽혔으면 true 입니다. */
         bool isMeshAssemblyStale() const;
+        /** @brief 틱이 할 일(풀에서 꺼낸 뒤 입히기 · 걸기 대기 · 표면 감쇠 · 피부 층 굽기)이 있으면 true 입니다. */
+        bool isTickNeeded() const;
+        /** @brief 다시 읽기 판 @p reloadEpoch 에서 더 대조할 것이 없으면 true 입니다. */
+        bool isReloadChecked( uint32 reloadEpoch ) const;
+        /**
+         * @brief 조립에 쓴 에셋이 다시 읽혔으면 다시 조립을 예약합니다(`AppearanceReloadSystem`, 게임 스레드, 틱 밖).
+         * @return 대조를 마쳤으면 true 입니다. 걸기를 기다리거나 방금 다시 조립을 건 것은 false 이고, 다음 프레임에 다시 묻습니다.
+         */
+        [[nodiscard]] bool updateReloadedAssets( uint32 reloadEpoch );
         /** @brief 부품 번호의 스킨드 유닛입니다(몸이면 이 오브젝트의 유닛). 없으면 nullptr 입니다. */
         SkeletalMeshComponent* findSkinnedUnit( GameObjectManager& manager, uint32 partIndex ) const;
         /** @brief 병합이 켜져 있고 이 부품이 몸 메시에 합칠 수 있으면(몸이 아닌 스킨드 부품, 자기 리그 없음, 몸과 같은 스켈레톤) true 입니다. */
@@ -586,7 +602,7 @@ namespace sw
         PROPERTY( Transient )
         AssetReloadWatch<FitPartDef> _fitPartReload; ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
         PROPERTY( Transient )
-        uint32 _checkedReloadEpoch; ///< 낡지 않다고 확인한 다시 읽기 판 — 판이 그대로면 틱이 대조하지 않는다
+        uint32 _checkedReloadEpoch; ///< 낡지 않다고 확인한 다시 읽기 판 — 판이 그대로면 대조하지 않는다
         PROPERTY( Transient )
         int32 _bodyPart;
         PROPERTY( Transient )

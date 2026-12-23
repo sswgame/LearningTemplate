@@ -9,9 +9,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
@@ -151,6 +154,55 @@ namespace sw
         vector<SkeletonBoneLODLevel> _listLevel;
         vector<hashed_string>        _listCoreBone;
         IdentityToken                _revision;
+    };
+
+    /**
+     * @struct SkeletonBoneLODMaskSet
+     * @brief 유닛이 쓰는 본 LOD 마스크 한 벌입니다. 만든 뒤에는 바꾸지 않아 같은 입력의 유닛이 함께 읽습니다(`SkeletonBoneLODMaskCache`).
+     */
+    struct SW_API SkeletonBoneLODMaskSet
+    {
+        vector<vector<uint8>> _listMask;          ///< 본 LOD 단계 n + 1 의 본 마스크
+        vector<uint32>        _listBoneCount;     ///< 마스크마다 남는 본 수
+        uint8                 _bAuto{ SW_FALSE }; ///< 손 표가 아니라 메시 LOD 에서 지었다(`computeMeshMasks`)
+    };
+
+    /**
+     * @class SkeletonBoneLODMaskCache
+     * @brief (스켈레톤, 본 LOD 표, 스킨 원본 메시, 사용처 본) 이 같은 유닛이 마스크 한 벌을 함께 쓰게 합니다. 언리얼은 LOD 별 본 목록을 메시 에셋에 한 벌 둡니다.
+     * @details 항목은 약한 참조라 쓰는 유닛이 없어진 것은 다음 찾기 때 지웁니다. 아무 스레드에서나 부를 수 있습니다(`beginAnimationFrame` 이 워커에서 부른다).
+     */
+    class SW_API SkeletonBoneLODMaskCache
+    {
+    public:
+        /**
+         * @brief 마스크 한 벌을 캐시 없이 짓습니다. 핵심 본 오류면 빈 벌입니다(`computeRequiredMask` · `computeMasks` 가 오류를 남긴다).
+         * @param pBoneLOD 본 LOD 표(없으면 nullptr). 손 단계가 있으면 그 표를 따릅니다.
+         * @param pMesh 스킨 원본 메시(없으면 nullptr). 손 단계가 없을 때만 읽습니다.
+         */
+        [[nodiscard]] static shared_ptr<const SkeletonBoneLODMaskSet> build( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                             const vector<hashed_string>& listUserBone, string_view sourceLabel );
+        /** @brief 같은 입력의 벌이 살아 있으면 그것을, 없으면 `build` 해 넣고 돌려줍니다. */
+        [[nodiscard]] shared_ptr<const SkeletonBoneLODMaskSet> acquire( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                        const vector<hashed_string>& listUserBone, string_view sourceLabel );
+
+    private:
+        /** @brief 마스크가 읽는 입력입니다. `build` 가 더 읽게 되면 여기에도 더합니다. */
+        struct Entry
+        {
+            IdentityToken                          _skeletonID{};
+            IdentityToken                          _boneLODRevision{};
+            IdentityToken                          _meshContentID{}; ///< 메시를 읽지 않는 벌(손 표)은 비운다 — 메시가 달라도 나눈다
+            vector<hashed_string>                  _listUserBone{};
+            weak_ptr<const SkeletonBoneLODMaskSet> _maskSet{};
+        };
+
+        /** @brief 입력이 같은 살아 있는 벌입니다. 그 김에 죽은 항목을 지웁니다. */
+        shared_ptr<const SkeletonBoneLODMaskSet> acquireLocked( const Entry& key ) SW_REQUIRES_LOCK( _mutex );
+
+    private:
+        mutex                    _mutex;
+        vector<Entry> _listEntry SW_GUARDED_BY( _mutex );
     };
 
     /** @brief 스켈레톤 옆의 본 LOD 테이블을 나눠 줍니다("SkeletonBoneLOD"). 유닛은 `SkeletonBoneLOD::getRevision` 으로 다시 읽힌 것을 알아챕니다. */
