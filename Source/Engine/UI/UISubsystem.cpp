@@ -374,6 +374,8 @@ namespace sw
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
         }
         // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다. 태스크로 띄워 씬 패킷 짓기와 겹치고, 캔버스를 읽기 앞(`completePaint`)에서 합류한다.
+        // 레이아웃은 여기 남는다 — 가상 목록의 배치가 게임의 줄 만들기 · 묶기 델리게이트를 부른다(`ListViewWidget::arrangeChildren`).
+        // 그동안 게임 스레드의 합류 대기가 메인 스레드 태스크를 돌릴 수 있으나 `TaskThreadAffinity::MainThread` 로 내는 코드는 지금 없다(Core 밖 0 곳). 생기면 화면 트리를 쓰지 않아야 한다.
         _paintContext     = makePaintContext();
         _paintDeltaTime   = unscaledDeltaTime;
         _bPaintSuppressed = _bOnScreenSuppressed == SW_TRUE ? SW_TRUE : SW_FALSE;

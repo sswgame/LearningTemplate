@@ -120,7 +120,7 @@ namespace sw
     void UICanvasPaintState::paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
                                            bool bSuppressed )
     {
-        SW_PROFILE_SCOPE( "GT.UI.Paint" );
+        SW_PROFILE_SCOPE( "Job.UI.Paint" ); // 화면 스택의 그리기는 태스크에서 돈다(`UISubsystem::runPaintJob`)
         // 지난 프레임과 같은 화면이 같은 순서이고 트리마다 지난 출력을 그대로 낼 수 있으며 포커스 테두리가 없으면, 목록은 지난 것과 같다 —
         // 이어 붙이기와 같은 내용 비교(사각형 수 × 144 바이트씩)를 건너뛴다. 움직이는 화면 마커만 있는 프레임이 이 길이다(앵커만 바뀐다).
         // 판정 순서(프레임 조건 → 트리마다 같은 트리인지 → `canReuseOutput`)를 바꾸지 않는다 — 재사용을 잘못 고르면 화면이 깜박인다.

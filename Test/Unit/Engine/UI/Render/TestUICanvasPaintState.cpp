@@ -15,6 +15,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestUICanvasPaintState )
@@ -158,7 +159,8 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
 /** @brief [UICanvasPaintStateTest] 태스크로 띄운 그리기는 직렬 그리기와 같은 목록을 내고, 그리기 뒤 칸은 합류할 때 한 번만 돈다 */
 SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
 {
-    InputSubsystem input;
+    const test::ScopedAssetTags tagScope{ AssetTagSet{} }; // 화면 갱신이 올리는 화면 등급 태그를 케이스 끝에 되돌린다
+    InputSubsystem              input;
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     {
         UISubsystem uiSystem;
