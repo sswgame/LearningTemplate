@@ -2,7 +2,9 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceRing.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -87,6 +89,9 @@ SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
  */
 SW_TEST_CASE( GPUInstanceRingTest, LargeCopiesMatchThePublishedArray )
 {
+    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() ); // 아니면 블록을 나누지 않고 그 자리에서 복사해, 블록 계산이 틀려도 통과한다
+    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
+
     GPUInstanceRing ring;
 
     vector<GPUInstance>& first = ring.acquireWrite();

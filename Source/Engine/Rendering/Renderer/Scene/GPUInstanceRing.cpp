@@ -33,6 +33,13 @@ namespace sw
             /** @brief 인스턴스 `count` 칸을 작업 풀에 블록으로 나눠 복사하고 끝날 때까지 기다립니다. 통째 복사는 수천 칸이라 게임 스레드 혼자 하면 프레임 구간에 보입니다. */
             static void copyInstances( GPUInstance* pTarget, const GPUInstance* pSource, size_t count )
             {
+                // 부분 갱신의 구간은 대부분 몇 칸이라 작업 풀을 거치지 않는다. 0 칸(빈 발행본)도 여기서 끝난다.
+                if ( count <= kCopyBlockInstanceCount )
+                {
+                    if ( count > 0 )
+                        Memory::copy( pTarget, pSource, count * sizeof( GPUInstance ) );
+                    return;
+                }
                 CopyJob      job{ pTarget, pSource, count };
                 const uint32 blockCount = static_cast<uint32>( ( count + kCopyBlockInstanceCount - 1 ) / kCopyBlockInstanceCount );
                 engine::parallelFor( blockCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &CopyJob::copyBlocks, &job ) );
