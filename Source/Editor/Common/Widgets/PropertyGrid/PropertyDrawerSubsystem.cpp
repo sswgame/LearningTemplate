@@ -667,8 +667,6 @@ namespace sw::editor
             {
                 if ( row._bHandlePicker == SW_FALSE || row._bHandleUnavailable == SW_FALSE )
                     return ValueProperty::draw( row, model );
-                ImGui::TextDisabled( "%s", _pLabel );
-                ImGui::SameLine();
                 EditorThemeUtil::textError( row._valueText.c_str() );
                 showTooltipIfHovered( row );
                 return true;

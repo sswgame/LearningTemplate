@@ -322,10 +322,14 @@ namespace sw::editor
 
         // 라벨 열은 열 API(`ImGui::Columns`, 낡은 API) 대신 고정 폭 들여쓰기로 둔다 — 열은 끌 수 있는 경계를 그려, 경계가 값 칸 위에 놓이면
         // 값을 끄는 입력이 열 크기를 바꿨다(editor.inspector_undo_scale 의 끌기가 값을 쓰지 못했다). 라벨 폭만 필요하니 열이 할 일이 없다.
-        const float32 valueStartX = ImGui::GetCursorPosX() + labelWidth.toImGui();
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted( pLabel );
-        ImGui::SameLine( valueStartX );
+        // 숨김 라벨(`##…`)은 id 로만 쓴다 — 속성 격자는 라벨을 이미 그렸으므로 글도 라벨 폭도 두지 않는다(두면 값 칸이 패널 밖으로 밀린다).
+        if ( ImGui::FindRenderedTextEnd( pLabel ) != pLabel )
+        {
+            const float32 valueStartX = ImGui::GetCursorPosX() + labelWidth.toImGui();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted( pLabel, ImGui::FindRenderedTextEnd( pLabel ) );
+            ImGui::SameLine( valueStartX );
+        }
 
         ImGui::PushMultiItemsWidths( 3, ImGui::GetContentRegionAvail().x ); // 축마다 `drawAxis` 가 하나씩 뺀다(어댑터라 원시 짝을 쓴다 — 나누는 식은 ImGui 를 따른다)
         bool              bChanged{ false };
