@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"
@@ -877,6 +878,34 @@ namespace sw::editor
         return _mapNestedField[&type] = std::move( listField );
     }
 
+    const vector<GameObjectHandle>& PropertyShapeHandleSession::collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& listHandle, uint64 selectionRevision )
+    {
+        // 구조 세대는 매니저끼리 겹치지 않아 씬이 바뀌어도 다시 모은다(`GameObjectManager::getStructureGeneration`).
+        const uint64 digest = Hasher{}.add( selectionRevision ).add( manager.getStructureGeneration() ).add( TypeRegistry::getGeneration() ).finish();
+        if ( digest == _shapeOwnerDigest )
+            return _listShapeOwner;
+        _shapeOwnerDigest = digest;
+        _listShapeOwner.clear();
+        const size_t count = MathUtil::min<size_t>( listHandle.size(), EditorVisualizerDrawList::kMaxDrawnSelectionCount );
+        for ( size_t handleIndex = 0; handleIndex < count; ++handleIndex )
+        {
+            const GameObject* pObject = manager.resolveGameObject( listHandle[handleIndex] );
+            if ( pObject == nullptr )
+                continue;
+            bool bHasShape = false;
+            pObject->forEachComponent( [&]( Component* pComponent )
+            {
+                const TypeInfo* pType = pComponent->getTypeInfo();
+                if ( pType == nullptr || bHasShape )
+                    return;
+                bHasShape = collectDeclarations( *pType ).empty() == false || collectNestedProperties( *pType ).empty() == false;
+            } );
+            if ( bHasShape )
+                _listShapeOwner.push_back( listHandle[handleIndex] );
+        }
+        return _listShapeOwner;
+    }
+
     void PropertyShapeHandleSession::collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID,
                                                              vector<PropertyShapeHandle>& outListHandle )
     {
@@ -889,15 +918,14 @@ namespace sw::editor
         if ( args._pObjectManager == nullptr )
             return;
         EditorVisualizerLine prototype{};
-        prototype._thickness                       = PropertyShapeViewModelInternal::kLineThickness;
-        prototype._colorRole                       = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
-        prototype._color._w                        = PropertyShapeViewModelInternal::kLineAlpha;
-        PropertyShapeHandleSession&     session    = PropertyShapeHandleSession::get();
-        const vector<GameObjectHandle>& listHandle = editor::getMainSceneSelection().getSelectedHandles();
-        const size_t                    count      = MathUtil::min<size_t>( listHandle.size(), EditorVisualizerDrawList::kMaxDrawnSelectionCount );
-        for ( size_t handleIndex = 0; handleIndex < count; ++handleIndex )
+        prototype._thickness                      = PropertyShapeViewModelInternal::kLineThickness;
+        prototype._colorRole                      = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
+        prototype._color._w                       = PropertyShapeViewModelInternal::kLineAlpha;
+        PropertyShapeHandleSession&     session   = PropertyShapeHandleSession::get();
+        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        for ( const GameObjectHandle handle : session.collectShapeOwners( *args._pObjectManager, selection.getSelectedHandles(), selection.getRevision() ) )
         {
-            const GameObject* pObject = args._pObjectManager->resolveGameObject( listHandle[handleIndex] );
+            const GameObject* pObject = args._pObjectManager->resolveGameObject( handle );
             const bool        bActive = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->isActiveInHierarchy();
             if ( bActive == false )
                 continue;

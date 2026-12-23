@@ -60,6 +60,7 @@ namespace sw
     struct TypeInfo;
 
     class Component;
+    class GameObjectManager;
     class TypeRegistry;
 } // namespace sw
 
@@ -218,6 +219,8 @@ namespace sw::editor
         unordered_map<const TypeInfo*, vector<PropertyShapeNestedField>> _mapNestedField;             ///< 타입마다 선언을 든 칸만 추린 목록 — 프레임마다 모든 칸을 형식 표에서 다시 찾지 않는다(`_mapDeclaration` 과 함께 비운다)
         uint32                                                           _declarationGeneration{ 0 }; ///< `_mapDeclaration` 을 모은 타입 표 세대(`TypeRegistry::getGeneration`)
         uint32                                                           _drawnHandleCount{ 0 };      ///< 지난 프레임에 그린 손잡이 수(감시 값 `Editor.PropertyShapeHandleCount`)
+        vector<GameObjectHandle>                                         _listShapeOwner;             ///< 선택 가운데 모양 선언이 있는 컴포넌트를 든 오브젝트(`collectShapeOwners`)
+        uint64                                                           _shapeOwnerDigest{ 0 };      ///< `_listShapeOwner` 를 모은 선택 차례 · 구조 세대 · 타입 표 세대
 
         /** @brief 지금 에디터 범위의 손잡이 도구입니다. */
         static PropertyShapeHandleSession& get();
@@ -225,6 +228,12 @@ namespace sw::editor
         const vector<PropertyShapeInfo>& collectDeclarations( const TypeInfo& type );
         /** @brief 타입 @p type 안에서 선언을 든 구조체 칸 · 구조체 시퀀스 칸 목록(캐시 참조)입니다. 다음 호출 전까지만 쓴다. */
         const vector<PropertyShapeNestedField>& collectNestedProperties( const TypeInfo& type );
+        /**
+         * @brief 선택 @p listHandle 의 앞 `EditorVisualizerDrawList::kMaxDrawnSelectionCount` 개 가운데 모양 선언이 있는 컴포넌트를 든 오브젝트만 선택 차례로 반환합니다(캐시 참조).
+         * @details 선택 차례 @p selectionRevision · 구조 세대(컴포넌트 붙이기와 떼기 · 오브젝트 생성과 파괴) · 타입 표 세대가 그대로면 다시 모으지 않는다.
+         *          활성 여부는 이 셋이 알리지 않으므로 거르지 않는다. 그리는 쪽이 본다.
+         */
+        const vector<GameObjectHandle>& collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& listHandle, uint64 selectionRevision );
         /**
          * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outListHandle 뒤에 붙입니다(`_componentID` 는 @p componentID).
          * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleViewModel::applyDragTo`.
