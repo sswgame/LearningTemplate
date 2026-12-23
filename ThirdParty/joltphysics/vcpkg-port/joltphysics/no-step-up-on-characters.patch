@@ -1,0 +1,34 @@
+diff --git a/Jolt/Physics/Character/CharacterVirtual.cpp b/Jolt/Physics/Character/CharacterVirtual.cpp
+index 8b7644e..4e8b30a 100644
+--- a/Jolt/Physics/Character/CharacterVirtual.cpp
++++ b/Jolt/Physics/Character/CharacterVirtual.cpp
+@@ -1597,10 +1597,12 @@ bool CharacterVirtual::CanWalkStairs(Vec3Arg inLinearVelocity) const
+ 	if (horizontal_velocity.IsNearZero(1.0e-6f))
+ 		return false;
+ 
+-	// Check contacts for steep slopes
++	// Check contacts for steep slopes. Other characters are never steps (every side contact with a capsule is 'too steep',
++	// so in a crowd each blocked character would otherwise run the whole stair walk for nothing).
+ 	for (const CharacterContact &c : mActiveContacts)
+ 		if (c.mHadCollision
+ 			&& !c.mWasDiscarded
++			&& c.mCharacterIDB.IsInvalid()
+ 			&& c.mSurfaceNormal.Dot(horizontal_velocity - c.mLinearVelocity) < 0.0f // Pushing into the contact
+ 			&& IsSlopeTooSteep(c.mSurfaceNormal)) // Slope too steep
+ 			return true;
+@@ -1641,6 +1643,7 @@ bool CharacterVirtual::WalkStairs(float inDeltaTime, Vec3Arg inStepUp, Vec3Arg i
+ 	for (const CharacterContact &c : mActiveContacts)
+ 		if (c.mHadCollision
+ 			&& !c.mWasDiscarded
++			&& c.mCharacterIDB.IsInvalid()
+ 			&& c.mSurfaceNormal.Dot(character_velocity - c.mLinearVelocity) < 0.0f // Pushing into the contact
+ 			&& IsSlopeTooSteep(c.mSurfaceNormal)) // Slope too steep
+ 			steep_slope_normals.push_back(c.mSurfaceNormal);
+@@ -1854,6 +1857,7 @@ void CharacterVirtual::ExtendedUpdate(float inDeltaTime, Vec3Arg inGravity, cons
+ 				for (const CharacterContact &c : mActiveContacts)
+ 					if (c.mHadCollision
+ 						&& !c.mWasDiscarded
++						&& c.mCharacterIDB.IsInvalid()
+ 						&& c.mSurfaceNormal.Dot(desired_velocity - c.mLinearVelocity) < 0.0f // Pushing into the contact
+ 						&& IsSlopeTooSteep(c.mSurfaceNormal)) // Slope too steep
+ 					{
