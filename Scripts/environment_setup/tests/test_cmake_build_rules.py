@@ -34,7 +34,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.cmake_build import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
-from generators import source_line_matches  # noqa: E402
+from generators import source_scan  # noqa: E402
 from generators.project_constants_cmake import generate_cmake_constants  # noqa: E402
 from generators.cook_contract_header import generate_cook_contract  # noqa: E402
 from generators.generator_output import format_cmake_set  # noqa: E402
@@ -337,7 +337,7 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
 
 
 class SourceLineScanTest(unittest.TestCase):
-    """줄 판정 — 표(`generators/source_line_matches.py`)와 직접 읽기(`sw_file_has_line`)가 같은 답을 낸다."""
+    """줄 판정 — 표(`generators/source_scan.py`)와 직접 읽기(`sw_file_has_line`)가 같은 답을 낸다."""
 
     FILES = {
         "Source/A.h": "// 한글 뒤 REFLECT(\n  ENUM( Flags )\nenum class E {};\n",
@@ -351,8 +351,8 @@ class SourceLineScanTest(unittest.TestCase):
             for name, text in self.FILES.items():
                 (root / name).parent.mkdir(exist_ok=True)
                 (root / name).write_text(text, encoding="utf-8")
-            cache, matches = source_line_matches.scan(root, {})
-            for rule, pattern in source_line_matches.RULES.items():
+            _, cache, matches = source_scan.scan(root, {})
+            for rule, pattern in source_scan.RULES.items():
                 for name in self.FILES:
                     found = run_cmake_script("\n".join([
                         "cmake_minimum_required(VERSION 3.24)",
@@ -368,13 +368,13 @@ class SourceLineScanTest(unittest.TestCase):
             outside = root / "ThirdParty/x/Source/D.h"
             outside.parent.mkdir(parents=True)
             outside.write_text("REFLECT()\n", encoding="utf-8")
-            table = source_line_matches.make_table_text({"REFLECTION_MACRO_LINE_PATTERN": []}).replace("${CMAKE_SOURCE_DIR}", root.as_posix())
+            table = source_scan.make_table_text({"REFLECTION_MACRO_LINE_PATTERN": []}).replace("${CMAKE_SOURCE_DIR}", root.as_posix())
             (root / "Table.cmake").write_text(table, encoding="utf-8")
             found = run_cmake_script("\n".join([
                 "cmake_minimum_required(VERSION 3.24)",
                 f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
                 f'include("{(root / "Table.cmake").as_posix()}")',
-                f"set(SW_REFLECTION_MACRO_LINE_PATTERN [==[{source_line_matches.RULES['REFLECTION_MACRO_LINE_PATTERN']}]==])",
+                f"set(SW_REFLECTION_MACRO_LINE_PATTERN [==[{source_scan.RULES['REFLECTION_MACRO_LINE_PATTERN']}]==])",
                 f'sw_file_has_line(inside "{(root / "Source/A.h").as_posix()}" REFLECTION_MACRO_LINE_PATTERN)',
                 f'sw_file_has_line(outside "{outside.as_posix()}" REFLECTION_MACRO_LINE_PATTERN)',
                 'message(NOTICE "found=[${inside} ${outside}]")',
@@ -383,8 +383,24 @@ class SourceLineScanTest(unittest.TestCase):
 
             (root / "Test/C.h").write_text("REFLECT()\n", encoding="utf-8")
             (root / "Source/B.cpp").unlink()
-            _, matches = source_line_matches.scan(root, cache)
+            _, _, matches = source_scan.scan(root, cache)
             self.assertEqual(matches["REFLECTION_MACRO_LINE_PATTERN"], ["Source/A.h", "Test/C.h"])
+
+    def test_tree_table_lists_every_file_by_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("Source/A.h", "Source/x/y/B.cpp", "Source/x/notes.md", "Test/C.h"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("", encoding="utf-8")
+            list_file, _, _ = source_scan.scan(root, {})
+            (root / "Table.cmake").write_text(source_scan.make_tree_table_text(list_file).replace("${CMAKE_SOURCE_DIR}", "R"), encoding="utf-8")
+            names = ("SW_TREE_FILES:R/Source", "SW_TREE_FOLDERS:R/Source", "SW_TREE_FILES:R/Source/x",
+                     "SW_TREE_FOLDERS:R/Source/x", "SW_TREE_FILES:R/Source/x/y", "SW_TREE_TABLE_COUNT:R/Source")
+            lines = ["cmake_minimum_required(VERSION 3.24)", f'include("{(root / "Table.cmake").as_posix()}")']
+            lines += [f'get_property(value GLOBAL PROPERTY "{name}")\nstring(APPEND found "${{value}}|")' for name in names]
+            lines.append('message(NOTICE "found=[${found}]")')
+            self.assertEqual(run_cmake_script("\n".join(lines) + "\n")["found"],
+                             "R/Source/A.h|R/Source/x|R/Source/x/notes.md|R/Source/x/y|R/Source/x/y/B.cpp|3|")
 
 
 if __name__ == "__main__":
