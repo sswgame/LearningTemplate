@@ -317,6 +317,9 @@ namespace sw::editor
                     const TypeInfo* pType = pComponent->getTypeInfo();
                     if ( pType == nullptr || pComponent->isActiveInHierarchy() == false )
                         return;
+                    // 선택이 많으면 대부분은 모양 선언이 없는 타입이다. 틀(월드 행렬 분해)은 선언이 있을 때만 만든다.
+                    if ( session.collectDeclarations( *pType ).empty() && session.collectNestedProperties( *pType ).empty() )
+                        return;
                     const optional<PropertyShapeFrame> frame = findFrame( *pComponent );
                     if ( frame.has_value() == false )
                         return;
