@@ -273,4 +273,58 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOverwritesItsSpan )
     pool.release( &device );
 }
 
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 동적 메시의 `getVertices` 는 처음 정점 그대로이고 지금 모양은 `getCurrentVertices` 다. 동적 메시는 기하 · 스킨 · LOD 를 거절한다
+ * @details 변이: `getVertices` 가 벌을 따라가면 렌더 스레드가 게임 스레드의 값을 읽고, 거절이 없으면 `setLODs` 가 내용 토큰 · 구간 크기를 바꾼다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshKeepsItsFirstGeometry )
+{
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    vector<MeshVertex>     listVertex( 3 );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( listVertex ) ) );
+    listVertex[0].setPosition( float3{ 1.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+    SW_EXPECT_NEAR( 0.0f, mesh->getCPUView().getVertices()[0]._arrPosition[0], 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices()[0]._arrPosition[0], 1.0e-6f );
+
+    SW_EXPECT_LOG( "Mesh.DynamicMeshRefusesChange" );
+    const IdentityToken contentID = mesh->getContentID();
+    SW_EXPECT_FALSE( mesh->setGeometry( vector<MeshVertex>( 3 ), vector<uint32>{ 0u, 1u, 2u } ) );
+    SW_EXPECT_FALSE( mesh->setSkin( vector<MeshSkinVertex>( 3 ), MeshSkinBinding::makeIdentity( 1u ) ) );
+    SW_EXPECT_FALSE( mesh->setLODs( vector<MeshLODLevel>{} ) );
+    SW_EXPECT_TRUE( contentID == mesh->getContentID() );
+
+    // 스킨 메시는 동적이 될 수 없다
+    const shared_ptr<Mesh> skinned = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( skinned->setGeometry( vector<MeshVertex>( 3 ), vector<uint32>{ 0u, 1u, 2u } ) );
+    SW_REQUIRE_TRUE( skinned->setSkin( vector<MeshSkinVertex>( 3 ), MeshSkinBinding::makeIdentity( 1u ) ) );
+    SW_EXPECT_FALSE( skinned->setDynamicVertices( vector<MeshVertex>( 3 ) ) );
+    SW_EXPECT_FALSE( skinned->isDynamic() );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 풀 밖 동적 메시는 벌을 한 번도 못 올렸으면 그리지 않고, 새 벌을 올린 때만 `Uploaded` 다
+ * @details 변이: 첫 `Busy` 를 그릴 수 있다고 답하면 첫 기하를 그리고, 같은 벌을 `Uploaded` 로 답하면 배치 표를 매 프레임 다시 올린다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOwnBufferReportsUpload )
+{
+    test::FakeRHIDevice    device;
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 3 ) ) );
+    MeshRenderData& renderData = mesh->getRenderData();
+    SW_REQUIRE_TRUE( renderData.initRHI( &device ) );
+
+    device._bufferUpdateResult = RHISubmitResult::Busy;
+    SW_EXPECT_TRUE( renderData.updateDynamicRHI( &device, mesh->getDynamicVertices() ) == MeshRenderData::DynamicUpload::NoBuffer );
+    device._bufferUpdateResult = RHISubmitResult::Accepted;
+    SW_EXPECT_TRUE( renderData.updateDynamicRHI( &device, mesh->getDynamicVertices() ) == MeshRenderData::DynamicUpload::Uploaded );
+    SW_EXPECT_TRUE( renderData.updateDynamicRHI( &device, mesh->getDynamicVertices() ) == MeshRenderData::DynamicUpload::Kept );
+
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 3 ) ) );
+    device._bufferUpdateResult = RHISubmitResult::Busy;
+    SW_EXPECT_TRUE( renderData.updateDynamicRHI( &device, mesh->getDynamicVertices() ) == MeshRenderData::DynamicUpload::Kept );
+    device._bufferUpdateResult = RHISubmitResult::Accepted;
+    renderData.releaseRHI( &device );
+}
+
 SW_TEST_FILE_END()

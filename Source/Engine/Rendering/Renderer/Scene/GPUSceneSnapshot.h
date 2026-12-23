@@ -460,7 +460,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 배치에 실린 동적 메시 하나와 이 프레임의 정점 벌입니다(`Mesh::setDynamicVertices`). 렌더 스레드는 지금 정점을 이 벌에서 읽습니다(GPU 모프의 레스트는 `getRestVertices`). */
+    /** @brief 배치에 실린 동적 메시 하나와 이 프레임의 정점 벌입니다(`Mesh::setDynamicVertices`). 렌더 스레드는 지금 정점을 이 벌에서 읽습니다(메시의 `getVertices` 는 처음 정점이다). */
     struct GPUDynamicMesh
     {
         const Mesh*                           _pMesh{ nullptr }; ///< 배치가 소유권을 든다(`GPUMeshBatch::_mesh`)

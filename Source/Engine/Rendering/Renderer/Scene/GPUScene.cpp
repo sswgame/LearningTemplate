@@ -286,8 +286,10 @@ namespace sw
             bool                  bReady                = false;
             if ( pDynamic != nullptr )
             {
-                bReady             = batch._mesh->getRenderData().updateDynamicRHI( pDevice, pDynamic->_pVertices );
-                _bBatchTablesDirty = SW_TRUE; // 풀 밖에는 벌이 바뀌었는지 알리는 다른 신호가 없다 — 배치 표의 경계를 다시 올린다
+                const MeshRenderData::DynamicUpload uploadResult = batch._mesh->getRenderData().updateDynamicRHI( pDevice, pDynamic->_pVertices );
+                bReady                                           = uploadResult != MeshRenderData::DynamicUpload::NoBuffer;
+                if ( uploadResult == MeshRenderData::DynamicUpload::Uploaded )
+                    _bBatchTablesDirty = SW_TRUE; // 풀 밖에는 벌이 바뀌었는지 알리는 다른 신호가 없다 — 배치 표의 경계를 다시 올린다
             }
             else
             {

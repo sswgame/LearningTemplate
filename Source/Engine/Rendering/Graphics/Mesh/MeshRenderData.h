@@ -58,6 +58,14 @@ namespace sw
     class SW_API MeshRenderData final : public RHIRenderResource
     {
     public:
+        /** @brief `updateDynamicRHI` 의 결과입니다. */
+        enum class DynamicUpload : uint8
+        {
+            NoBuffer, ///< 버퍼가 없거나 동적 벌을 한 번도 올리지 못했다(`Busy`)
+            Kept,     ///< 올라가 있던 벌 그대로다
+            Uploaded  ///< 새 벌을 올렸다
+        };
+
         /** @brief 메시가 만들 때 부릅니다. @p owner 는 이 객체보다 오래 산다(메시가 소유한다). */
         explicit MeshRenderData( Mesh& owner ) noexcept
             : _owner{ owner }
@@ -81,10 +89,10 @@ namespace sw
         [[nodiscard]] bool initRHI( IRHIDevice* pDevice ) override;
         /**
          * @brief 동적 메시의 벌을 자기 정점 버퍼에 덮어 올립니다(정점 풀 밖). 버퍼가 없으면 먼저 만듭니다. 렌더 스레드만 부릅니다.
-         * @details 같은 벌이면 올리지 않는다. `Busy` 면 앞 내용으로 그리고 다음 프레임에 다시 올린다.
-         * @return 그릴 버퍼가 있으면 true 입니다.
+         * @details 같은 벌이면 올리지 않는다. `Busy` 면 앞 벌로 그리고(한 번도 못 올렸으면 그리지 않는다) 다음 프레임에 다시 올린다.
+         * @return `NoBuffer` 면 그리지 않고, `Uploaded` 면 그릴 벌이 바뀐 것이다(배치 경계를 다시 올린다).
          */
-        [[nodiscard]] bool updateDynamicRHI( IRHIDevice* pDevice, const shared_ptr<const MeshDynamicVertices>& pVertices );
+        [[nodiscard]] DynamicUpload updateDynamicRHI( IRHIDevice* pDevice, const shared_ptr<const MeshDynamicVertices>& pVertices );
         /** @brief (RHIRenderResource) 장치 교체의 워커 준비 — 버퍼가 없고 CPU 정점을 놓은 메시의 원본 파일을 다시 읽습니다. */
         void prepareRHI() override;
 

@@ -113,19 +113,20 @@ namespace sw
         return true;
     }
 
-    bool MeshRenderData::updateDynamicRHI( IRHIDevice* pDevice, const shared_ptr<const MeshDynamicVertices>& pVertices )
+    MeshRenderData::DynamicUpload MeshRenderData::updateDynamicRHI( IRHIDevice* pDevice, const shared_ptr<const MeshDynamicVertices>& pVertices )
     {
         if ( initRHI( pDevice ) == false )
-            return false;
+            return DynamicUpload::NoBuffer;
         if ( _pUploadedDynamic == pVertices )
-            return true;
+            return DynamicUpload::Kept;
         const MeshVertexFormat format = _owner.getVertexFormat();
         const uint32           count  = static_cast<uint32>( pVertices->_listVertex.size() );
         vector<uint8>          listStreamByte( RHIMeshVertexStreams::computeBufferBytes( format, count ) );
         RHIMeshVertexStreams::write( format, pVertices->_listVertex.data(), count, 0, count, listStreamByte.data() );
-        if ( pDevice->updateBufferRange( _vertex._buffer, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ), 0 ) == RHISubmitResult::Accepted )
-            _pUploadedDynamic = pVertices;
-        return true;
+        if ( pDevice->updateBufferRange( _vertex._buffer, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ), 0 ) != RHISubmitResult::Accepted )
+            return _pUploadedDynamic != nullptr ? DynamicUpload::Kept : DynamicUpload::NoBuffer; // 한 번도 못 올렸으면 버퍼는 첫 기하다 - 그리지 않는다
+        _pUploadedDynamic = pVertices;
+        return DynamicUpload::Uploaded;
     }
 
     void MeshRenderData::releaseRHI( IRHIDevice* pDevice )

@@ -534,7 +534,7 @@ namespace sw
             if ( base == kInvalidPoolBase )
                 continue;
             deform._listScratchRestResult.clear();
-            for ( const MeshVertex& vertex : pMesh->getCPUView().getRestVertices() )
+            for ( const MeshVertex& vertex : pMesh->getCPUView().getVertices() )
             {
                 deform._listScratchRestResult.push_back( GPUDeformResult::fromVertex( vertex ) );
             }

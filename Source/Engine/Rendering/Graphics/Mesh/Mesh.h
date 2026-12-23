@@ -360,10 +360,10 @@ namespace sw
         /** @brief CPU 고유 정점(LOD 0)입니다. GPU 업로드 뒤에도 원본이 남아 있다(`MeshCPUAccess::Keep`). */
         const vector<MeshVertex>& getVertices() const;
         /**
-         * @brief 처음 만든 LOD 0 정점입니다. 동적 메시(`Mesh::setDynamicVertices`)도 바뀌지 않아 렌더 스레드가 읽는 쪽이다(GPU 모프의 레스트).
-         *        동적이 아닌 메시에서는 `getVertices` 와 같다.
+         * @brief 지금 모양의 LOD 0 정점입니다(피킹 · 내비). 게임 스레드만 부른다 — 동적 메시(`Mesh::setDynamicVertices`)에서는 갈아 끼우는 벌을 읽는다.
+         *        동적이 아니면 `getVertices` 와 같다. `getVertices` 는 동적 메시에서도 처음 정점(GPU 모프의 레스트)이라 어느 스레드에서나 읽는다.
          */
-        const vector<MeshVertex>& getRestVertices() const;
+        const vector<MeshVertex>& getCurrentVertices() const;
         /** @brief LOD 1 이상의 CPU 정점을 단계 순서로 이은 것입니다. GPU 업로드가 LOD 0 뒤에 붙인다. */
         const vector<MeshVertex>& getLODVertices() const;
         /** @brief CPU 정점을 읽을 수 있으면(메시가 `Keep`) true 입니다. */
@@ -527,7 +527,8 @@ namespace sw
          * @details 첫 호출은 `setVertices` 로 기하를 만들고 메시를 동적으로 바꾼다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
          *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
          *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
-         * @return 정점이 삼각형 목록이 아니거나 이미 동적인 메시와 수가 다르면 false 이고 메시는 그대로다(새 메시를 만든다).
+         *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
+         * @return 정점이 삼각형 목록이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
         [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex );
         /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
@@ -698,6 +699,8 @@ namespace sw
         void refreshBoundingRadius();
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
         void clearLODs();
+        /** @brief 동적 메시면 @p pWhat 을 걸 수 없다고 남기고 true 입니다. */
+        [[nodiscard]] bool rejectDynamicChange( const utf8* pWhat ) const;
         /** @brief 스킨 · 모프처럼 CPU 정점이 있어야 하는 값을 걸 때 `Keep` 으로 바꿉니다. 이미 놓았으면 오류를 남기고 false 입니다(그 값은 걸지 않는다). */
         [[nodiscard]] bool tryRetainCPUVerticesFor( const utf8* pWhy );
         /** @brief (업로드 직전) CPU 정점이 있게 합니다 — 놓았으면(장치 교체) 원본 파일을 다시 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
