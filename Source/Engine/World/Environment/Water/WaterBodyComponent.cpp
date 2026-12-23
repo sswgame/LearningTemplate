@@ -201,7 +201,7 @@ namespace sw
         if ( _batch != nullptr && _boundsWaveScale != _waveAmplitudeScale )
         {
             _boundsWaveScale = _waveAmplitudeScale;
-            _batch->setBoundsRadius( 0, computeBoundsRadius() );
+            _batch->setLocalBoundsRadius( 0, computeBoundsRadius() );
         }
         writeMaterialValues();
     }
@@ -339,7 +339,7 @@ namespace sw
             _batch->setDrawSection( _bakedSection ); // 씬의 물이 파일 하나를 나눠 쓴다
         _batch->setOwnerComponent( this, _renderFlags );
         _batch->setWorld( 0, float4x4::makeTranslation( _surfaceOrigin ) );
-        _batch->setBoundsRadius( 0, computeBoundsRadius() );
+        _batch->setLocalBoundsRadius( 0, computeBoundsRadius() );
         _pPrimitiveRegistry->addInstanceBatch( _batch.get() );
         writeMaterialValues();
     }

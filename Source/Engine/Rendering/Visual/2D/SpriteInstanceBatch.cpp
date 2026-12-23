@@ -62,7 +62,7 @@ namespace sw
         _batch = sw::make_unique<MeshInstanceBatch>( PrimitiveMeshBuilder::acquirePrimitive( "Sprite" ), pMaterial, std::move( instance ), count, ProcessorKind::CPU );
         for ( uint32 index = 0; index < count; ++index )
         {
-            _batch->setBoundsRadius( index, MathUtil::kInvSqrt2 );
+            _batch->setLocalBoundsRadius( index, MathUtil::kInvSqrt2 );
             _batch->setEntryVisible( index, false );
         }
         _batch->setSortKey( _sortKey );

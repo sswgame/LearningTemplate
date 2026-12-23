@@ -315,10 +315,8 @@ namespace sw
         const float32  radius = pMesh != nullptr ? pMesh->getBoundingRadius() + pMesh->getLocalBoundsCenter().getLength() : 0.0f; // 원점 둘레 반지름 — 항목 바운드는 원점 중심이다
         for ( uint32 index = 0; index < static_cast<uint32>( _listInstance.size() ); ++index )
         {
-            const InstancedMeshTransform& transform = _listInstance[index];
-            const float32                 maxScale  = MathUtil::max( MathUtil::abs( transform._scale._x ), MathUtil::max( MathUtil::abs( transform._scale._y ), MathUtil::abs( transform._scale._z ) ) );
-            _pBatch->setWorld( index, makeLocalMatrix( transform ) * world );
-            _pBatch->setBoundsRadius( index, radius * maxScale );
+            _pBatch->setWorld( index, makeLocalMatrix( _listInstance[index] ) * world );
+            _pBatch->setLocalBoundsRadius( index, radius );
         }
     }
 
