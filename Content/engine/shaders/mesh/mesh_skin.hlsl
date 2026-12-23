@@ -80,10 +80,12 @@ float3 transformPointDualQuaternion( float4 real, float4 dual, float3 scale, flo
 uint findInstance( uint skinIndex )
 {
     // 표가 이 정점 묶음의 첫 정점이 속한 줄을 준다. 묶음 안에서 시작하는 줄만큼만 앞으로 간다.
-    const uint  group    = skinIndex / SW_SKIN_VERTICES_PER_GROUP;
-    const uint4 packed   = g_SkinInstances[g_Skin._skinInstanceCount * SW_SKIN_UINT4_PER_INSTANCE + group / 4u];
-    const uint  lane     = group % 4u;
-    uint        instance = lane == 0u ? packed.x : ( lane == 1u ? packed.y : ( lane == 2u ? packed.z : packed.w ) );
+    const uint  group  = skinIndex / SW_SKIN_VERTICES_PER_GROUP;
+    const uint4 packed = g_SkinInstances[g_Skin._skinInstanceCount * SW_SKIN_UINT4_PER_INSTANCE + group / 4u];
+    const uint  lane   = group % 4u;
+    const uint  first  = lane == 0u ? packed.x : ( lane == 1u ? packed.y : ( lane == 2u ? packed.z : packed.w ) );
+    // 표 업로드를 못 받은 프레임은 낡은 낱말을 읽는다. 줄 번호는 범위 안에 둔다.
+    uint instance = min( first, g_Skin._skinInstanceCount - 1u );
     SW_LOOP while ( instance + 1u < g_Skin._skinInstanceCount && g_SkinInstances[( instance + 1u ) * SW_SKIN_UINT4_PER_INSTANCE].x <= skinIndex )
     {
         ++instance;
