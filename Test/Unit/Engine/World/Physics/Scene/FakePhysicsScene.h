@@ -55,6 +55,7 @@ namespace sw
         void                             setLinearVelocity( PhysicsBodyHandle, const Vector& ) override {}
         Angular                          getAngularVelocity( PhysicsBodyHandle ) const override { return Angular{}; }
         void                             setAngularVelocity( PhysicsBodyHandle, const Angular& ) override {}
+        void                             setBodySurfaceVelocity( PhysicsBodyHandle, const Vector& ) override {}
         void                             addForce( PhysicsBodyHandle, const Vector& ) override {}
         void                             addImpulse( PhysicsBodyHandle, const Vector& ) override {}
         void                             addImpulseAtPoint( PhysicsBodyHandle, const Vector&, const Vector& ) override {}
