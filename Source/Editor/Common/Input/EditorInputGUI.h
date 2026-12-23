@@ -2,7 +2,7 @@
  * @file EditorInputGUI.h
  * @brief 입력 맵에 없는 에디터 입력을 ImGui 로 옮기는 유일한 곳입니다 — 맥락 메뉴, 끌어 놓기, 항목 클릭 · 포인터 상태, 비맥락 팝업 열기.
  * @details 키 · 단축키는 엔진 입력 맵(`EditorInputActionSubsystem`)이 판정한다. 여기는 그 맵이 모르는 것(어느 항목 위에서 눌렀나, 무엇을 끄나, 캔버스 도구의 포인터)만 맡는다.
- *          패널 층(Panels · AssetTypeActions · Viewport)는 ImGui 입력 함수를 직접 부르지 않고 이 파일만 쓴다(`EditorImGuiInputGuard.h`, `docs/agents/EditorUI.md` 입력 절).
+ *          패널 층(Panels · AssetTypeActions · Viewport)는 ImGui 입력 함수를 직접 부르지 않고 이 파일만 쓴다(린트 `code-patterns`(imgui_calls), `docs/agents/EditorUI.md` 입력 절).
  *          클릭 · 끌기 · 더블클릭의 문턱은 입력 맵의 값 하나다 — `EditorInputActionSubsystem::processFrame` 이 ImGui 에 같은 값을 넣는다.
  */
 #pragma once
@@ -268,7 +268,7 @@ namespace sw::editor
         static void openPopup( const utf8* pPopupID );
         /**
          * @brief @p pPopupID 팝업이 열려 있으면 그 안을 그릴 범위를 돌려줍니다(`ImGui::BeginPopup` 자리, 크기는 내용에 맞춘다). @p windowFlags 는 `ImGuiWindowFlags_` 값입니다.
-         * @details 에디터 코드는 원시 `BeginPopup*` · `EndPopup` 을 부르지 못한다(`EditorImGuiInputGuard.h`). 짝은 범위가 부른다.
+         * @details 에디터 코드는 원시 `BeginPopup*` · `EndPopup` 을 부르지 못한다(린트 `code-patterns`(imgui_calls)). 짝은 범위가 부른다.
          */
         [[nodiscard]] static EditorPopupScope beginPopup( const utf8* pPopupID, int32 windowFlags = 0 );
         /** @brief 크기를 부르는 쪽이 정하는 팝업입니다. `SetNextWindowSize` 를 지키려고 `ImGuiWindowFlags_AlwaysAutoResize` 를 붙이지 않는다. 나머지는 `beginPopup` 과 같습니다. */

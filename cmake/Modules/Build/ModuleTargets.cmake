@@ -600,7 +600,6 @@ function(sw_add_editor_extension)
 		SOURCES ${list_extension_source} "${binder_source}"
 		LINK_PRIVATE EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
 	)
-	sw_apply_editor_input_guard(${extension_name}) # 확장 패널도 에디터 코드다 — ImGui 입력은 입력 맵 · EditorInputGUI 로
 	if(list_panel_view_source)
 		sw_add_module_part(${extension_name}PanelView
 			OWNER ${extension_name}
@@ -608,7 +607,6 @@ function(sw_add_editor_extension)
 			LINK EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
 		)
 		target_compile_definitions(${extension_name}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
-		sw_apply_editor_input_guard(${extension_name}PanelView)
 	endif()
 	if(list_model_source)
 		# 에디터 Model 과 같이 imgui 를 링크하지 않는다. ImGui 헤더에 닿는 것은 린트 `layers` 가 막는다(입력 금지 헤더는 그래서 필요 없다).
@@ -619,45 +617,4 @@ function(sw_add_editor_extension)
 		)
 	endif()
 	add_dependencies(EditorAll ${extension_name})
-endfunction()
-
-# ------------------------------------------------------------------------------
-# sw_apply_editor_input_guard — 에디터 코드 타깃에 `Source/Editor/Common/Input/EditorImGuiInputGuard.h` 를 imgui.h 의 사용자 헤더로 붙이고 사용 중단을 오류로 올린다
-#
-# 그 헤더가 ImGui 입력 · 팝업 · 끌어 놓기 함수(imgui_internal.h 의 다른 겹 포함)를 [[deprecated]] 로 다시 선언한다(`docs/agents/EditorUI.md` 입력 절).
-# 금지를 받지 않는 파일(ImGui 입력 어댑터 둘 · 노드 캔버스 지우기 입구 EditorNodeGraph.cpp · 입력 위젯을 감싸는 EditorWidgets.cpp)의 표시는 이 함수가 소스 속성으로만 준다
-# (SW_EDITOR_INPUT_ADAPTER=1 · SW_EDITOR_NODE_GRAPH_ADAPTER=1 · SW_EDITOR_WIDGET_ADAPTER=1). 나머지 파일은 강제 포함한 EditorImGuiInputGuardMacros.h 가 0 으로 정해 두므로 소스 안
-# `#define` 은 다시 정의 오류(-Werror=macro-redefined)로 멈춘다 — 다른 파일이 매크로로 금지를 풀 수 없다. 소스 정의가 붙은 파일은 유니티 묶음에서 빠지고,
-# 관문이 PCH 에 구워 둔 0 과 부딪히지 않게 PCH 도 쓰지 않는다. 끄는 옵션은 없다(금지가 꺼진 구성에서 쓴 직접 호출이 켠 구성에서야 드러난다).
-# ------------------------------------------------------------------------------
-function(sw_apply_editor_input_guard TARGET_NAME)
-	target_compile_definitions(${TARGET_NAME} PRIVATE IMGUI_INCLUDE_IMGUI_USER_H
-		"IMGUI_USER_H_FILENAME=\"${CMAKE_SOURCE_DIR}/Source/Editor/Common/Input/EditorImGuiInputGuard.h\"")
-	target_compile_options(${TARGET_NAME} PRIVATE -Werror=deprecated-declarations -Werror=macro-redefined)
-	set(guard_header "${CMAKE_SOURCE_DIR}/Source/Editor/Common/Input/EditorImGuiInputGuardMacros.h")
-	if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-		target_compile_options(${TARGET_NAME} PRIVATE "/FI${guard_header}")
-	else()
-		target_compile_options(${TARGET_NAME} PRIVATE "SHELL:-include ${guard_header}")
-	endif()
-	# 어댑터는 파일 넷이다. 경로 끝 글자로 맞추면 확장 모듈의 같은 이름 파일까지 금지가 풀리므로 절대 경로로 맞춘다.
-	set(editor_common_dir "${CMAKE_SOURCE_DIR}/Source/Editor/Common")
-	set(list_input_adapter "${editor_common_dir}/Input/EditorInputGUI.cpp" "${editor_common_dir}/Backend/ImGuiKeyForward.cpp")
-	get_target_property(target_source_dir ${TARGET_NAME} SOURCE_DIR)
-	get_target_property(list_source ${TARGET_NAME} SOURCES)
-	foreach(source IN LISTS list_source)
-		get_filename_component(source_path "${source}" ABSOLUTE BASE_DIR "${target_source_dir}")
-		set(adapter_mark "")
-		if(source_path IN_LIST list_input_adapter)
-			set(adapter_mark "SW_EDITOR_INPUT_ADAPTER=1")
-		elseif(source_path STREQUAL "${editor_common_dir}/Widgets/EditorNodeGraph.cpp")
-			set(adapter_mark "SW_EDITOR_NODE_GRAPH_ADAPTER=1")
-		elseif(source_path STREQUAL "${editor_common_dir}/Widgets/EditorWidgets.cpp")
-			set(adapter_mark "SW_EDITOR_WIDGET_ADAPTER=1")
-		endif()
-		if(adapter_mark)
-			set_property(SOURCE ${source} TARGET_DIRECTORY ${TARGET_NAME} APPEND PROPERTY COMPILE_DEFINITIONS "${adapter_mark}")
-			set_source_files_properties(${source} TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON SKIP_PRECOMPILE_HEADERS ON)
-		endif()
-	endforeach()
 endfunction()

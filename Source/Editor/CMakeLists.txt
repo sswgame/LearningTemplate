@@ -311,21 +311,6 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 endforeach()
 set_property(GLOBAL PROPERTY SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS "${SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS}")
 
-# ------------------------------------------------------------------------------
-# 2-1) 에디터 코드의 ImGui 입력 함수 금지(`docs/agents/EditorUI.md` 입력 절 — 형식이 먼저, 린트는 형식이 못 막는 `ImGuiIO` 필드 읽기만)
-#      모든 뷰 부분(EditorLayer<N>View)과 루트(EditorModule), 에디터 확장 모듈(`sw_add_editor_extension`)이 imgui.h 끝(사용자 헤더 자리)에
-#      `Common/Input/EditorImGuiInputGuard.h` 를 붙이고 사용 중단 경고를 오류로 올린다(`sw_apply_editor_input_guard`). 모델 부분은 ImGui 를 아예 include 하지 못한다.
-#      받지 않는 곳은 어댑터 두 파일(SW_EDITOR_INPUT_ADAPTER=1)과 노드 캔버스 입구(SW_EDITOR_NODE_GRAPH_ADAPTER=1)뿐이고, 그 표시는 CMake 소스 속성만 준다.
-# ------------------------------------------------------------------------------
-foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
-	foreach(view_part IN ITEMS EditorLayer${layer_number}View EditorLayer${layer_number}MVVMView)
-		if(TARGET ${view_part})
-			sw_apply_editor_input_guard(${view_part})
-		endif()
-	endforeach()
-endforeach()
-sw_apply_editor_input_guard(EditorModule)
-
 # 에디터는 LTO 를 받지 않는다(링크 시간 — Tools/ 와 같은 이유).
 set_target_properties(EditorModule ${list_editor_part} PROPERTIES INTERPROCEDURAL_OPTIMIZATION FALSE)   # EditorCore 부분은 만들 때 이미 껐다
 

@@ -102,4 +102,4 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 | R12 | 끌 수 있는 목록 행은 누를 때가 아니라 끌기 문턱 아래로 뗄 때 선택한다(`wasItemClickedWithoutDrag`) |
 | R13 | 속성 붙여넣기는 클립보드가 칸의 형식으로 읽힐 때만 켜진다(`canPasteText`). 칸 위의 Ctrl+C · Ctrl+V 는 행 메뉴의 복사 · 붙여넣기(`property.copyValue` · `property.pasteValue`)이고, 에셋 칸의 메뉴는 에셋으로 찾아가기 · 참조 찾기를 더한다 |
 
-형식이 막는다: `Common/Input/EditorImGuiInputGuard.h` 가 모든 에디터 타깃에서 ImGui 입력 · 팝업 · 끌어놓기 · 입력 위젯 · 버튼(`Button` · `SmallButton` · `ImageButton`) 함수를 `[[deprecated]]` 오류로 다시 선언한다. CMake 소스 속성(`SW_EDITOR_INPUT_ADAPTER` · `SW_EDITOR_NODE_GRAPH_ADAPTER` · `SW_EDITOR_WIDGET_ADAPTER`)이 표시한 어댑터 파일만 예외다 — 소스 안 `#define` 은 재정의 오류다. 끌기 페이로드는 POD 하나 `{kind, uint64 id}`(`EditorDragPayload`)이고 이름이 아니라 종류로 받는다. 명령은 대상(`EditorCommandTarget`)을 받아 다음 프레임 시작에 돈다(`queueCommand`).
+린트가 막는다: `code-patterns` 의 `imgui_calls` 가 에디터 코드의 ImGui 입력 · 팝업 · 끌어놓기 · 입력 위젯 · 버튼 · Push/Begin 직접 호출을 낸다. 묶음마다 감싼 파일만 예외다(`IMGUI_CALL_OWNERS`). 가드 헤더(`[[deprecated]]` 재선언 + 강제 include)는 두지 않는다(사용자 결정 2026-12-23): 서명이 어긋나면 금지가 조용히 풀리고 구성 · 빌드에 헤더가 붙는다. 끌기 페이로드는 POD 하나 `{kind, uint64 id}`(`EditorDragPayload`)이고 이름이 아니라 종류로 받는다. 명령은 대상(`EditorCommandTarget`)을 받아 다음 프레임 시작에 돈다(`queueCommand`).

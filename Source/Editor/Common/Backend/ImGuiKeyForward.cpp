@@ -1,4 +1,4 @@
-// 금지 헤더(EditorImGuiInputGuard.h)를 받지 않는 두 파일 중 하나다 — ImGui 입력을 직접 읽는 유일한 자리(표시 SW_EDITOR_INPUT_ADAPTER=1 은 CMake `sw_apply_editor_input_guard` 만 준다).
+// ImGui 입력을 직접 읽는 두 파일 중 하나다(나머지는 린트 `code-patterns`(imgui_calls) 가 막는다).
 #include "pch.h"
 
 #include "Editor/Common/Backend/ImGuiKeyForward.h"
