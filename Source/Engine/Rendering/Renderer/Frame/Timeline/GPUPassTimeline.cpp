@@ -2,6 +2,8 @@
 
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
@@ -42,6 +44,7 @@ namespace sw
             for ( PassScope& scope : *pList )
             {
                 scope._profilerSlot = FrameProfilerSubsystem::kInvalidSlot;
+                scope._overlapSlot  = FrameProfilerSubsystem::kInvalidSlot;
             }
         }
     }
@@ -61,6 +64,7 @@ namespace sw
             return scope._profilerSlot;
 
         scope._passName     = passName;
+        scope._overlapSlot  = FrameProfilerSubsystem::kInvalidSlot;
         scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName.view() ).c_str(), &ProfileStatGroup::kGPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
         // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 구분 라벨이 필요 없다).
@@ -112,6 +116,32 @@ namespace sw
             return endMicro;
         };
 
+        // 그래픽스 큐 패스 칸(뷰 패스 · 컴퓨트 큐가 아닌 프레임 패스)과 [begin, end] 가 겹친 시간. 타임스탬프가 앞 일이 끝난 뒤에 적혀(BOTTOM_OF_PIPE) 같은 큐의 구간은
+        // 서로 겹치지 않는다. 칸 없는 그래픽스 일(업로드 · 추가 뷰)은 세지 않는다.
+        auto computeGraphicsOverlap = [&]( float32 beginMicro, float32 endMicro ) -> float32
+        {
+            float32 overlapMicro = 0.0f;
+            auto    addSlotPair  = [&]( uint32 slot )
+            {
+                const bool bNoPair = slot == constant::invalid_index::kUint32 || slot + 1u >= listGPUTimestampMicro.size() || frame._computeQueueMask.test( slot );
+                if ( bNoPair )
+                    return;
+                const float32 otherBegin = listGPUTimestampMicro[slot];
+                const float32 otherEnd   = listGPUTimestampMicro[slot + 1u];
+                if ( otherBegin >= 0.0f && otherEnd >= 0.0f )
+                    overlapMicro += MathUtil::max( 0.0f, MathUtil::min( endMicro, otherEnd ) - MathUtil::max( beginMicro, otherBegin ) );
+            };
+            for ( size_t passIndex = 0; passIndex < listPass.size(); ++passIndex )
+            {
+                addSlotPair( GPUTimestampSlotLayout::findPassSlot( passIndex ) );
+            }
+            for ( size_t framePassIndex = 0; framePassIndex < listFramePass.size(); ++framePassIndex )
+            {
+                addSlotPair( GPUTimestampSlotLayout::findFramePassSlot( framePassIndex ) );
+            }
+            return overlapMicro;
+        };
+
         float32 lastEndMicro{ -1.0f };
         for ( size_t passIndex = 0; passIndex < listPass.size(); ++passIndex )
         {
@@ -131,9 +161,21 @@ namespace sw
             if ( beginSlot == constant::invalid_index::kUint32 )
                 break;
             // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
-            const uint32 slot = getOrCreateSlot( _listFramePassScope, framePassIndex, listFramePass[framePassIndex]._name, "GPU frame pass",
-                                                 GPUTimestampSlotLayout::kTimedPassCapacity + static_cast<uint32>( framePassIndex ) );
-            std::ignore       = reportSpan( slot, beginSlot, beginSlot + 1u );
+            const uint32  slot     = getOrCreateSlot( _listFramePassScope, framePassIndex, listFramePass[framePassIndex]._name, "GPU frame pass",
+                                                      GPUTimestampSlotLayout::kTimedPassCapacity + static_cast<uint32>( framePassIndex ) );
+            const float32 endMicro = reportSpan( slot, beginSlot, beginSlot + 1u );
+            // 비동기 컴퓨트 큐의 패스 시간은 그래픽스 큐와 GPU 를 나눠 쓴 벽시계 시간이라 비용과 다르다 — 겹친 시간을 따로 낸다(그 패스 시간에서 빼지 않는다).
+            if ( endMicro < 0.0f || frame._computeQueueMask.test( beginSlot ) == false )
+                continue;
+            PassScope& scope = _listFramePassScope[framePassIndex];
+            if ( scope._overlapSlot == FrameProfilerSubsystem::kInvalidSlot )
+            {
+                string overlapName{ listFramePass[framePassIndex]._name.view() };
+                overlapName += " (graphics overlap)";
+                scope._overlapSlot = profiler.registerScope( GPUTimingRow::makePassScopeName( overlapName ).c_str(), &ProfileStatGroup::kGPUPass );
+            }
+            const float32 overlapMicro = computeGraphicsOverlap( listGPUTimestampMicro[beginSlot], endMicro );
+            profiler.addSample( scope._overlapSlot, static_cast<uint64>( overlapMicro * constant::time::kNanosecondsPerMicrosecond ) );
         }
 
         // 패스 밖의 GPU 시간. 프레임 합계는 프레임의 첫 명령부터 마지막 패스 끝까지다. 패스 합과의

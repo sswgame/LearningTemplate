@@ -52,6 +52,7 @@ namespace sw
          * @brief 이미 읽은 타임스탬프 한 프레임을 프로파일러의 `GPU.<패스>` · `GPU.<프레임 패스>`, `GPU.Compute`, `GPU.Frame` 구간으로 넣습니다. GPU 없이 부를 수 있습니다.
          * @details 음수 슬롯은 그 프레임에 기록되지 않았다는 표시입니다(패스를 건너뛰었거나 첫 사이클). 한쪽만 음수여도 구간이 성립하지 않습니다.
          *          `GPU.Frame` 은 프레임의 첫 명령부터 마지막 패스 끝까지이고, 패스 합과의 차이가 프레임 그래프, 업로드, 배리어입니다.
+         *          비동기 컴퓨트 큐가 적은 프레임 패스는 `GPU.<패스> (graphics overlap)` 구간을 더 냅니다 — 그 패스 시간 가운데 그래픽스 큐 패스와 겹친 몫입니다.
          */
         void reportFrame( const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& listPass, const vector<RenderGraphPassDesc>& listFramePass );
         /** @brief 디바이스를 잊습니다. 다음 디바이스(백엔드 교체)는 새 GPU 컨텍스트를 엽니다. 같은 주소에 새 디바이스가 생겨도 옛 시계 기준을 쓰지 않습니다. */
@@ -71,6 +72,7 @@ namespace sw
             hashed_string          _passName;
             const ProfileZoneSite* _pZoneSite{ nullptr }; ///< Tracy GPU 구간 이름(패스 이름이며 프로세스 수명 동안 유지되는 사본)
             uint32                 _profilerSlot{ 0xFFFFFFFFu };
+            uint32                 _overlapSlot{ 0xFFFFFFFFu }; ///< "(graphics overlap)" 구간. 컴퓨트 큐에서 돈 프레임 패스만 등록한다
         };
 
     private:
