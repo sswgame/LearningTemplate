@@ -1,6 +1,6 @@
 /**
  * @file WesternDeedComponent.h
- * @brief 세상에 놓인 서부극 행동 자리(금고 · 사슴 · 교역소 · 보안관 사무소)와 그 범죄를 볼 수 있는 사람입니다. 게임은 데이터로 놓고 버튼 하나로 가장 가까운 자리를 씁니다.
+ * @brief 세상에 놓인 서부극 행동 자리(금고 · 사슴 · 교역소 · 보안관 사무소)입니다. 범죄를 보는 사람은 장르 공용 `LawWitnessComponent` 입니다. 게임은 데이터로 놓고 버튼 하나로 가장 가까운 자리를 씁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -20,41 +20,12 @@ namespace sw
 {
     struct ItemDef;
     struct WesternAnimalDef;
-    struct WesternCrimeDef;
+    struct LawCrimeDef;
     struct WesternHitZoneDef;
     struct WesternHonorActionDef;
     class GameObject;
     class GameObjectManager;
 
-    /**
-     * @class WesternWitnessComponent
-     * @brief 범죄를 볼 수 있는 사람입니다. 눈은 오브젝트 자리와 앞(+Z)입니다. 보안관이면 보는 즉시 신고되고, 보는 동안 수배가 식지 않습니다.
-     */
-    REFLECT( Category = "Western", DisplayName = "Western Witness", Tooltip = "A person who can see crimes; a lawman reports at once and keeps the wanted level from cooling" )
-    class SW_KIT_API WesternWitnessComponent : public Component
-    {
-    public:
-        REFLECT_BODY();
-        SW_REGISTERED_COMPONENT( WesternWitnessComponent );
-
-        explicit WesternWitnessComponent( GameObject& owner )
-            : Component{ owner }
-            , _bLawman{ SW_FALSE }
-        {
-        }
-        ~WesternWitnessComponent() override = default;
-
-        /** @brief 씬의 목격자 후보를 오브젝트 id 순서로 모읍니다(방문 순서를 결과에 내지 않는다). */
-        static void collect( const GameObjectManager& manager, vector<WesternWitness>& outListWitness );
-
-    private:
-        PROPERTY( Category = "Witness", DisplayName = "Lawman", Tooltip = "Reports what he sees at once and keeps the wanted level from cooling while he sees the player" )
-        uint8 _bLawman : 1;
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class WesternDeedComponent
      * @brief 플레이어가 곁에서 할 수 있는 일 하나입니다. 무엇을 하는지는 데이터(`_kind` 와 그 종류의 칸 — 범죄 · 행동 · 사냥감 · 음식 · 옷)이고, 규칙은 `WesternOutlaw` 가 돌립니다. 언리얼 Smart Object 처럼 "세상 쪽에 놓인 행동" 의 자리입니다(기억에 의존한 비교).
@@ -112,7 +83,7 @@ namespace sw
         PROPERTY( Category = "Deed", DisplayName = "Kind", Tooltip = "What the player does here" )
         WesternDeedKind _kind{ WesternDeedKind::HonorAction };
         PROPERTY( Category = "Deed", DisplayName = "Crime", Tooltip = "Crime: <Crime id> in the western catalog", EditCondition = "_kind == Crime", EditConditionHides )
-        CatalogKey<WesternCrimeDef> _crime{};
+        CatalogKey<LawCrimeDef> _crime{};
         PROPERTY( Category = "Deed", DisplayName = "Honor Action", Tooltip = "Honor action (HonorAction, and the price of SilenceWitness): <Honor><Action id> in the western catalog" )
         CatalogKey<WesternHonorActionDef> _honorAction{};
         PROPERTY( Category = "Hunt", DisplayName = "Animal", Tooltip = "Hunt: <Animal id> in the western catalog", EditCondition = "_kind == Hunt", EditConditionHides )

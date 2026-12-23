@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -9,41 +9,41 @@
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
-    WesternPerceptionSight::WesternPerceptionSight( const AIPerceptionSettings& settings, const NavGrid* pGrid )
+    LawPerceptionSight::LawPerceptionSight( const AIPerceptionSettings& settings, const NavGrid* pGrid )
         : _perception{}
         , _pGrid{ pGrid }
     {
         _perception.setSettings( settings );
     }
 
-    bool WesternPerceptionSight::canWitnessSee( const WesternWitness& witness, const float3& crimePosition ) const
+    bool LawPerceptionSight::canWitnessSee( const LawWitness& witness, const float3& crimePosition ) const
     {
         return _perception.canSee( witness._position, witness._forward, crimePosition, _pGrid, false );
     }
 
-    SW_SERIALIZE_POST_READ( sw::WesternLawState, WesternLawState, &WesternLawState::discardEventsAfterRead );
+    SW_SERIALIZE_POST_READ( sw::LawState, LawState, &LawState::discardEventsAfterRead );
 
-    WesternLawState::WesternLawState( const WesternCatalog& catalog )
+    LawState::LawState( const LawCatalog& catalog )
         : _eventBuffer{}
         , _pCatalog{ &catalog }
     {
         _incidentIDAllocator.restore( 1 );
     }
 
-    void WesternLawState::validateRead( ValidationContext& context ) const
+    void LawState::validateRead( ValidationContext& context ) const
     {
         // 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 여기서는 카탈로그 · 칸 사이만 본다
         for ( const RegionRecord& record : _listRecord )
         {
-            const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
+            const LawRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
             if ( pRegion == nullptr || record._wantedLevel > pRegion->_maxWanted )
                 context.addError( "law record names an unknown region or is above its wanted cap" );
         }
@@ -59,20 +59,20 @@ namespace sw
         }
     }
 
-    void WesternLawState::discardEventsAfterRead( void* pLaw )
+    void LawState::discardEventsAfterRead( void* pLaw )
     {
-        static_cast<WesternLawState*>( pLaw )->_eventBuffer.clear();
+        static_cast<LawState*>( pLaw )->_eventBuffer.clear();
     }
 
-    uint32 WesternLawState::commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position,
-                                         const vector<WesternWitness>& listCandidate, const IWesternWitnessSight& sight, bool bMasked )
+    uint32 LawState::commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position,
+                                  const vector<LawWitness>& listCandidate, const ILawWitnessSight& sight, bool bMasked )
     {
-        const WesternCrimeDef* pCrime = _pCatalog->findCrime( crimeID );
-        if ( pCrime == nullptr || _pCatalog->findRegion( regionID ) == nullptr )
+        if ( isPunishable( crimeID, regionID ) == false )
             return 0;
-        const uint32 incidentID = _incidentIDAllocator.allocate();
-        bool         bWitnessed = false;
-        for ( const WesternWitness& witness : listCandidate )
+        const LawCrimeDef* pCrime     = _pCatalog->findCrime( crimeID );
+        const uint32       incidentID = _incidentIDAllocator.allocate();
+        bool               bWitnessed = false;
+        for ( const LawWitness& witness : listCandidate )
         {
             if ( sight.canWitnessSee( witness, position ) == false )
                 continue;
@@ -92,14 +92,32 @@ namespace sw
                 return incidentID;
             }
             _listPending.push_back( report );
-            pushEvent( WesternLawEvent::Kind::Witnessed, regionID, 0, incidentID, crimeID, witness._id );
+            pushEvent( LawEvent::Kind::Witnessed, regionID, 0, incidentID, crimeID, witness._id );
         }
         if ( bWitnessed == false )
-            pushEvent( WesternLawEvent::Kind::Unwitnessed, regionID, 0, incidentID, crimeID );
+            pushEvent( LawEvent::Kind::Unwitnessed, regionID, 0, incidentID, crimeID );
         return incidentID;
     }
 
-    bool WesternLawState::silenceWitness( uint64 witnessID )
+    uint32 LawState::reportCrime( const hashed_string& crimeID, const hashed_string& regionID )
+    {
+        if ( isPunishable( crimeID, regionID ) == false )
+            return 0;
+        PendingReport report;
+        report._crimeID    = crimeID;
+        report._regionID   = regionID;
+        report._incidentID = _incidentIDAllocator.allocate();
+        applyReport( report );
+        return report._incidentID;
+    }
+
+    bool LawState::isPunishable( const hashed_string& crimeID, const hashed_string& regionID ) const
+    {
+        const LawRegionDef* pRegion = _pCatalog->findRegion( regionID );
+        return pRegion != nullptr && _pCatalog->findCrime( crimeID ) != nullptr && VectorUtil::contains( pRegion->_listIgnoredCrime, crimeID ) == false;
+    }
+
+    bool LawState::silenceWitness( uint64 witnessID )
     {
         const vector<PendingReport> listRemoved = VectorUtil::extractIf( _listPending, [witnessID]( const PendingReport& report )
         { return report._witnessID == witnessID; } );
@@ -112,18 +130,18 @@ namespace sw
             const bool bEarlierOfIncident = std::any_of( listRemoved.begin(), listRemoved.begin() + static_cast<ptrdiff_t>( index - 1 ), [&report]( const PendingReport& earlier )
             { return earlier._incidentID == report._incidentID; } );
             if ( bEarlierOfIncident == false )
-                pushEvent( WesternLawEvent::Kind::ReportPrevented, report._regionID, 0, report._incidentID, report._crimeID, witnessID );
+                pushEvent( LawEvent::Kind::ReportPrevented, report._regionID, 0, report._incidentID, report._crimeID, witnessID );
         }
         return listRemoved.empty() == false;
     }
 
-    void WesternLawState::discardIncident( uint32 incidentID )
+    void LawState::discardIncident( uint32 incidentID )
     {
         (void)VectorUtil::removeIf( _listPending, [incidentID]( const PendingReport& pending )
         { return pending._incidentID == incidentID; } );
     }
 
-    void WesternLawState::setSeenByLaw( const hashed_string& regionID, bool bSeen )
+    void LawState::setSeenByLaw( const hashed_string& regionID, bool bSeen )
     {
         // 모르는 지역의 기록을 만들면 쓴 상태를 `readState` 가 통째로 거절한다 — 세이브 하나가 이름 하나에 막힌다
         if ( _pCatalog->findRegion( regionID ) == nullptr )
@@ -134,7 +152,7 @@ namespace sw
             record._unseenCycle.reset();
     }
 
-    void WesternLawState::update( GameSeconds frameTime )
+    void LawState::update( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )
@@ -161,9 +179,9 @@ namespace sw
         {
             if ( record._wantedLevel <= 0 || record._bSeenByLaw != SW_FALSE )
                 continue;
-            const WesternRegionDef*  pRegion       = _pCatalog->findRegion( record._regionID );
-            const WesternPursuitDef* pPursuit      = _pCatalog->findPursuit( record._wantedLevel );
-            const bool               bPricedHunter = pPursuit != nullptr && pPursuit->_bBountyHunter && record._bounty > 0;
+            const LawRegionDef*  pRegion       = _pCatalog->findRegion( record._regionID );
+            const LawPursuitDef* pPursuit      = _pCatalog->findPursuit( record._wantedLevel );
+            const bool           bPricedHunter = pPursuit != nullptr && pPursuit->_bBountyHunter && record._bounty > 0;
             if ( pRegion == nullptr || bPricedHunter )
                 continue; // 현상금 사냥꾼은 받을 현상금이 남은 동안 숨어도 따라온다 — 식지 않고 현상금을 내야 풀린다
             const float32 scale = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
@@ -172,93 +190,109 @@ namespace sw
             while ( record._wantedLevel > 0 && record._unseenCycle.takeOne() )
             {
                 setWantedLevel( record, record._wantedLevel - 1 );
-                pushEvent( WesternLawEvent::Kind::WantedLowered, record._regionID, record._wantedLevel );
+                pushEvent( LawEvent::Kind::WantedLowered, record._regionID, record._wantedLevel );
             }
             if ( record._wantedLevel == 0 )
                 record._unseenCycle.reset();
         }
     }
 
-    void WesternLawState::advanceDay()
+    void LawState::advanceDay()
     {
         for ( RegionRecord& record : _listRecord )
         {
-            const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
+            const LawRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
             if ( pRegion != nullptr )
                 record._bounty = MathUtil::max( 0, record._bounty - pRegion->_bountyDecayPerDay );
         }
     }
 
-    WesternPayResult WesternLawState::payBounty( const hashed_string& regionID, Wallet& inoutWallet )
+    LawPayResult LawState::payBounty( const hashed_string& regionID, Wallet& inoutWallet )
     {
         if ( _pCatalog->findRegion( regionID ) == nullptr )
-            return WesternPayResult::UnknownRegion;
+            return LawPayResult::UnknownRegion;
         RegionRecord* pRecord = findRecordMutable( regionID );
         if ( pRecord == nullptr || pRecord->_bounty <= 0 )
-            return WesternPayResult::NoBounty;
-        const WesternPursuitDef* pPursuit      = _pCatalog->findPursuit( pRecord->_wantedLevel );
-        const bool               bBountyHunter = pPursuit != nullptr && pPursuit->_bBountyHunter;
+            return LawPayResult::NoBounty;
+        const LawPursuitDef* pPursuit      = _pCatalog->findPursuit( pRecord->_wantedLevel );
+        const bool           bBountyHunter = pPursuit != nullptr && pPursuit->_bBountyHunter;
         if ( pRecord->_wantedLevel > 0 && bBountyHunter == false )
-            return WesternPayResult::ActivelyWanted;
+            return LawPayResult::ActivelyWanted;
         const int32 bounty = pRecord->_bounty;
         if ( inoutWallet.trySpend( _pCatalog->getCurrency(), bounty ) == false )
-            return WesternPayResult::NotEnoughMoney;
+            return LawPayResult::NotEnoughMoney;
         pRecord->_bounty = 0;
-        pushEvent( WesternLawEvent::Kind::BountyPaid, regionID, bounty );
+        pushEvent( LawEvent::Kind::BountyPaid, regionID, bounty );
         if ( bBountyHunter )
         {
             // 사냥꾼은 현상금을 받으면 물러난다(숨어서는 식지 않으므로 이것이 푸는 길이다).
             setWantedLevel( *pRecord, 0 );
             pRecord->_unseenCycle.reset();
-            pushEvent( WesternLawEvent::Kind::WantedLowered, regionID, 0 );
+            pushEvent( LawEvent::Kind::WantedLowered, regionID, 0 );
         }
-        return WesternPayResult::Ok;
+        return LawPayResult::Ok;
     }
 
-    int32 WesternLawState::getBounty( const hashed_string& regionID ) const
+    void LawState::clearRecord( const hashed_string& regionID )
+    {
+        (void)VectorUtil::removeIf( _listPending, [&regionID]( const PendingReport& pending )
+        { return pending._regionID == regionID; } );
+        RegionRecord* pRecord = findRecordMutable( regionID );
+        if ( pRecord == nullptr )
+            return;
+        pRecord->_bounty = 0;
+        pRecord->_unseenCycle.reset();
+        if ( pRecord->_wantedLevel > 0 )
+        {
+            setWantedLevel( *pRecord, 0 );
+            pushEvent( LawEvent::Kind::WantedLowered, regionID, 0 );
+        }
+    }
+
+    int32 LawState::getBounty( const hashed_string& regionID ) const
     {
         const RegionRecord* pRecord = findRecord( regionID );
         return pRecord != nullptr ? pRecord->_bounty : 0;
     }
 
-    int32 WesternLawState::getWantedLevel( const hashed_string& regionID ) const
+    int32 LawState::getWantedLevel( const hashed_string& regionID ) const
     {
         const RegionRecord* pRecord = findRecord( regionID );
         return pRecord != nullptr ? pRecord->_wantedLevel : 0;
     }
 
-    bool WesternLawState::isSeenByLaw( const hashed_string& regionID ) const
+    bool LawState::isSeenByLaw( const hashed_string& regionID ) const
     {
         const RegionRecord* pRecord = findRecord( regionID );
         return pRecord != nullptr && pRecord->_bSeenByLaw != SW_FALSE;
     }
 
-    const WesternPursuitDef* WesternLawState::findPursuit( const hashed_string& regionID ) const
+    const LawPursuitDef* LawState::findPursuit( const hashed_string& regionID ) const
     {
         return _pCatalog->findPursuit( getWantedLevel( regionID ) );
     }
 
-    void WesternLawState::pollEvents( vector<WesternLawEvent>& outListEvent )
+    void LawState::pollEvents( vector<LawEvent>& outListEvent )
     {
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    void WesternLawState::serializeState( StateIO& io )
+    void LawState::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 지역 기록 · 신고 대기 · 다음 사건 번호 · 변장. 카탈로그 검사는 `validateRead`, 알림 비우기는 `discardEventsAfterRead` 가 한다
     }
 
-    WesternLawState::RegionRecord* WesternLawState::findRecordMutable( const hashed_string& regionID )
+    LawState::RegionRecord* LawState::findRecordMutable( const hashed_string& regionID )
     {
         return VectorUtil::findBy<&RegionRecord::_regionID>( _listRecord, regionID );
     }
 
-    const WesternLawState::RegionRecord* WesternLawState::findRecord( const hashed_string& regionID ) const
+    const LawState::RegionRecord* LawState::findRecord( const hashed_string& regionID ) const
     {
         return VectorUtil::findBy<&RegionRecord::_regionID>( _listRecord, regionID );
     }
 
-    WesternLawState::RegionRecord& WesternLawState::getOrCreateRecord( const hashed_string& regionID )
+    LawState::RegionRecord& LawState::getOrCreateRecord( const hashed_string& regionID )
     {
         RegionRecord* pRecord = findRecordMutable( regionID );
         if ( pRecord != nullptr )
@@ -269,10 +303,10 @@ namespace sw
         return _listRecord.back();
     }
 
-    void WesternLawState::applyReport( const PendingReport& report )
+    void LawState::applyReport( const PendingReport& report )
     {
-        const WesternCrimeDef*  pCrime  = _pCatalog->findCrime( report._crimeID );
-        const WesternRegionDef* pRegion = _pCatalog->findRegion( report._regionID );
+        const LawCrimeDef*  pCrime  = _pCatalog->findCrime( report._crimeID );
+        const LawRegionDef* pRegion = _pCatalog->findRegion( report._regionID );
         if ( pCrime == nullptr || pRegion == nullptr )
             return;
         RegionRecord& record = getOrCreateRecord( report._regionID );
@@ -280,27 +314,27 @@ namespace sw
         record._bounty += MathUtil::roundToInt<int32>( static_cast<float32>( pCrime->_bounty ) * scale );
         record._unseenCycle.reset();
         _bDisguised = SW_FALSE; // 새로 신고된 모습이므로 갈아입은 옷도 이제 알려졌다
-        pushEvent( WesternLawEvent::Kind::Reported, report._regionID, record._bounty, report._incidentID, report._crimeID, report._witnessID );
+        pushEvent( LawEvent::Kind::Reported, report._regionID, record._bounty, report._incidentID, report._crimeID, report._witnessID );
         const int32 raisedLevel = MathUtil::min( pRegion->_maxWanted, record._wantedLevel + pCrime->_wanted );
         if ( raisedLevel > record._wantedLevel ) // 상한에서는 오르지 않는다 — 오른 것처럼 알리지 않는다
         {
             setWantedLevel( record, raisedLevel );
-            pushEvent( WesternLawEvent::Kind::WantedRaised, report._regionID, record._wantedLevel, report._incidentID, report._crimeID );
+            pushEvent( LawEvent::Kind::WantedRaised, report._regionID, record._wantedLevel, report._incidentID, report._crimeID );
         }
     }
 
-    void WesternLawState::setWantedLevel( RegionRecord& record, int32 wantedLevel )
+    void LawState::setWantedLevel( RegionRecord& record, int32 wantedLevel )
     {
-        const WesternPursuitDef* pBefore = _pCatalog->findPursuit( record._wantedLevel );
-        record._wantedLevel              = MathUtil::max( 0, wantedLevel );
+        const LawPursuitDef* pBefore = _pCatalog->findPursuit( record._wantedLevel );
+        record._wantedLevel          = MathUtil::max( 0, wantedLevel );
         if ( _pCatalog->findPursuit( record._wantedLevel ) != pBefore )
-            pushEvent( WesternLawEvent::Kind::PursuitChanged, record._regionID, record._wantedLevel );
+            pushEvent( LawEvent::Kind::PursuitChanged, record._regionID, record._wantedLevel );
     }
 
-    void WesternLawState::pushEvent( WesternLawEvent::Kind kind, const hashed_string& regionID, int32 value, uint32 incidentID, const hashed_string& crimeID,
-                                     uint64 witnessID )
+    void LawState::pushEvent( LawEvent::Kind kind, const hashed_string& regionID, int32 value, uint32 incidentID, const hashed_string& crimeID,
+                              uint64 witnessID )
     {
-        WesternLawEvent event;
+        LawEvent event;
         event._kind       = kind;
         event._regionID   = regionID;
         event._value      = value;
