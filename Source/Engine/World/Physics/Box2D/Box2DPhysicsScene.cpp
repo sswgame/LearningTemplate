@@ -917,6 +917,24 @@ namespace sw
             b2Body_SetLinearVelocity( pRecord->_bodyID, Box2DUtil::toBox2D( velocity ) );
     }
 
+    void Box2DPhysicsScene::setBodySurfaceVelocity( PhysicsBodyHandle body, const float2& velocity )
+    {
+        const BodyRecord* pRecord = findBody( body );
+        if ( pRecord == nullptr )
+            return;
+        // Box2D 의 `tangentSpeed` 는 셰이프 바깥 법선의 오른수직 방향 속력이다 — 윗면에서는 바디의 X 축이라 속도를 그 축에 내린다. 접촉은 스텝마다 셰이프 값을 다시 읽는다.
+        // 출처: https://github.com/erincatto/box2d/blob/v3.1.1/src/contact_solver.c (`vt = dot(vrB - vrA, rightPerp(normal)) - tangentSpeed`)
+        // shortcut: 셰이프마다 스칼라 하나라 바디 X 축 성분만 난다(수직 벨트 · 옆면은 못 옮긴다). 그런 벨트가 생기면 pre-solve 콜백으로 올린다.
+        const b2Rot   rotation     = b2Body_GetRotation( pRecord->_bodyID );
+        const float32 tangentSpeed = velocity._x * rotation.c + velocity._y * rotation.s;
+        for ( const b2ShapeId& shapeID : pRecord->_listShapeID )
+        {
+            b2SurfaceMaterial material = b2Shape_GetSurfaceMaterial( shapeID );
+            material.tangentSpeed      = tangentSpeed;
+            b2Shape_SetSurfaceMaterial( shapeID, material );
+        }
+    }
+
     float32 Box2DPhysicsScene::getAngularVelocity( PhysicsBodyHandle body ) const
     {
         const BodyRecord* pRecord = findBody( body );

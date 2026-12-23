@@ -22,6 +22,7 @@ namespace sw
         , _worldRotation{}
         , _worldScale{ 1.0f, 1.0f, 1.0f }
         , _frameClimbVelocity{}
+        , _frameSurfaceVelocity{ 0.0f }
         , _bFrameClimb{ SW_FALSE }
         , _bInnerBody{ SW_TRUE }
         , _bGrounded{ SW_FALSE }
@@ -64,6 +65,12 @@ namespace sw
             command._pendingClimbVelocity = velocity;
             command._bPendingClimb        = true;
         } );
+    }
+
+    void CharacterController2DComponent::addSurfaceVelocity( float32 velocity )
+    {
+        _commandSlot.edit( [velocity]( CharacterCommand2D& command )
+        { command._pendingSurfaceVelocity += velocity; } );
     }
 
     void CharacterController2DComponent::setRadius( float32 radius )
@@ -121,16 +128,20 @@ namespace sw
         if ( pScene == nullptr )
             return;
         // 이번 게임 프레임의 오르기 요청을 이 물리 프레임의 것으로 옮긴다 — 부르지 않은 프레임은 오르지 않는다(3D 와 같다).
-        float2 climbVelocity{};
-        bool   bClimb = false;
-        _commandSlot.edit( [&climbVelocity, &bClimb]( CharacterCommand2D& command )
+        float2  climbVelocity{};
+        bool    bClimb          = false;
+        float32 surfaceVelocity = 0.0f;
+        _commandSlot.edit( [&climbVelocity, &bClimb, &surfaceVelocity]( CharacterCommand2D& command )
         {
-            climbVelocity          = command._pendingClimbVelocity;
-            bClimb                 = command._bPendingClimb;
-            command._bPendingClimb = false;
+            climbVelocity                   = command._pendingClimbVelocity;
+            bClimb                          = command._bPendingClimb;
+            command._bPendingClimb          = false;
+            surfaceVelocity                 = command._pendingSurfaceVelocity;
+            command._pendingSurfaceVelocity = 0.0f;
         } );
-        _frameClimbVelocity = climbVelocity;
-        _bFrameClimb        = bClimb ? SW_TRUE : SW_FALSE;
+        _frameClimbVelocity   = climbVelocity;
+        _frameSurfaceVelocity = surfaceVelocity;
+        _bFrameClimb          = bClimb ? SW_TRUE : SW_FALSE;
         if ( consumeRebuild() )
             releasePhysics( physics );
 
@@ -252,7 +263,8 @@ namespace sw
         }
 
         _previousPosition                   = _state._position;
-        _state                              = pScene->moveCharacter( _character, float2{ moveVelocity + _airVelocity, _verticalSpeed }, fixedDeltaTime );
+        const float32 surfaceVelocity       = bClimb ? 0.0f : _frameSurfaceVelocity;
+        _state                              = pScene->moveCharacter( _character, float2{ moveVelocity + _airVelocity + surfaceVelocity, _verticalSpeed }, fixedDeltaTime );
         _bGrounded                          = _state._bGrounded;
         const CharacterMovementMode walking = _state._bGrounded ? CharacterMovementMode::Walking : CharacterMovementMode::Falling;
         _movementMode                       = bClimb ? CharacterMovementMode::Climbing : walking;

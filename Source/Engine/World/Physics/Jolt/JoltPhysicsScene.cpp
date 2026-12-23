@@ -454,6 +454,7 @@ namespace sw
         , _shapes{}
         , _listBodyIDEntry{}
         , _pairFilter{}
+        , _mapSurfaceVelocity{}
         , _contactTracker{}
         , _listContactEvent{}
         , _reportMutex{}
@@ -1046,6 +1047,10 @@ namespace sw
         const span<const PhysicsBodyHandle> destroyed{ listDestroyed.data(), listDestroyed.size() };
         _contactTracker.removeBodies( destroyed );
         _pairFilter.removeBodies( destroyed );
+        for ( const PhysicsBodyHandle& body : destroyed )
+        {
+            _mapSurfaceVelocity.erase( body.packed() );
+        }
     }
 
     uint32 JoltPhysicsScene::getBodyCount() const
@@ -1158,6 +1163,14 @@ namespace sw
         const BodyRecord* pRecord = findBody( body );
         if ( pRecord != nullptr )
             _system.GetBodyInterface().SetLinearVelocity( pRecord->_bodyID, JoltUtil::toJolt( velocity ) );
+    }
+
+    void JoltPhysicsScene::setBodySurfaceVelocity( PhysicsBodyHandle body, const float3& velocity )
+    {
+        if ( findBody( body ) != nullptr && velocity.getLengthSquared() > 0.0f )
+            _mapSurfaceVelocity[body.packed()] = velocity;
+        else
+            _mapSurfaceVelocity.erase( body.packed() );
     }
 
     float3 JoltPhysicsScene::getAngularVelocity( PhysicsBodyHandle body ) const
@@ -1538,6 +1551,16 @@ namespace sw
 
         const PhysicsBodyHandle handleA = PhysicsBodyHandle::fromPacked( bodyA.GetUserData() );
         const PhysicsBodyHandle handleB = PhysicsBodyHandle::fromPacked( bodyB.GetUserData() );
+        // 컨베이어: 접촉 설정은 접촉마다 새로 오므로 아래의 이른 반환보다 앞에서 정한다. 상대 면 속도는 B − A 다.
+        // 출처: https://github.com/jrouwe/JoltPhysics/blob/v5.6.0/Samples/Tests/General/ConveyorBeltTest.cpp
+        if ( _mapSurfaceVelocity.empty() == false )
+        {
+            const auto   foundA                       = _mapSurfaceVelocity.find( handleA.packed() );
+            const auto   foundB                       = _mapSurfaceVelocity.find( handleB.packed() );
+            const float3 velocityA                    = foundA != _mapSurfaceVelocity.end() ? foundA->second : float3{};
+            const float3 velocityB                    = foundB != _mapSurfaceVelocity.end() ? foundB->second : float3{};
+            ioSettings.mRelativeLinearSurfaceVelocity = JoltUtil::toJolt( velocityB - velocityA );
+        }
         // 유지 값은 유지를 내는 쌍만 쓴다 — 나머지는 충격량 어림과 전역 잠금을 건너뛴다(감사 S-1). 추적기는 step 사이에만 쓰여 잡 스레드가 함께 읽어도 된다.
         if ( kind == 1 && _contactTracker.isStayReported( handleA, handleB ) == false )
             return;

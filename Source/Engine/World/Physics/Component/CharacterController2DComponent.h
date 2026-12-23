@@ -46,6 +46,8 @@ namespace sw
         void launch( const float2& velocity );
         /** @brief 이번 물리 프레임은 사다리를 이 속도(미터/초)로 오릅니다. 중력을 쓰지 않고 이동 방식이 `Climbing` 이 됩니다(3D `CharacterControllerComponent::applyClimbVelocity` 와 같은 계약 — 프레임마다 다시 부르고 점프가 이긴다). */
         void applyClimbVelocity( const float2& velocity );
+        /** @brief 이번 물리 프레임 동안 수평 면 속도(컨베이어)를 더합니다(3D `CharacterControllerComponent::addSurfaceVelocity` 와 같은 계약 — 프레임마다 다시 부른다). */
+        void addSurfaceVelocity( float32 velocity );
         /** @brief 마지막 스텝에 바닥을 딛고 있었는지입니다. */
         bool isGrounded() const { return _bGrounded; }
         /** @brief 마지막 스텝의 바닥 법선입니다. */
@@ -101,6 +103,8 @@ namespace sw
         float3 _worldScale; ///< 마지막으로 읽은 월드 배율
         PROPERTY( Transient )
         float2 _frameClimbVelocity; ///< 이번 물리 프레임의 오르기 속도(`_bFrameClimb` 일 때)
+        PROPERTY( Transient )
+        float32 _frameSurfaceVelocity; ///< 이번 물리 프레임의 수평 면 속도
         PROPERTY( Transient )
         uint8 _bFrameClimb : 1; ///< 이번 물리 프레임에 오르기 요청이 있다
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep an overlap-only capsule body on the character so triggers feel it (it neither blocks nor pushes)" )
