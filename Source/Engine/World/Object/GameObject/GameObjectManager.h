@@ -30,6 +30,7 @@
 namespace sw
 {
     class SceneIterationKey;
+    struct SceneLinkTransform;
     struct WorldOrigin;
 
     class AssetManager;
@@ -614,6 +615,11 @@ namespace sw
         void setWorldOrigin( const double3& origin );
         /** @brief 모든 씬 서브시스템과 컴포넌트에 월드 원점이 @p delta 만큼 옮겨졌다고 알립니다(`ISceneSubsystem::onWorldOriginShifted` · `Component::onWorldOriginShifted`, 씬이 루트를 옮긴 뒤 부른다). */
         void notifyWorldOriginShifted( const float3& delta );
+        /**
+         * @brief @p traveler 를 링크 @p link 로 넘깁니다 — 루트를 순간이동(`TeleportType::TeleportPhysics`)하고 돌린 뒤 모든 컴포넌트에 알립니다(`Component::onLinkTraversed`). 게임 스레드, 틱 밖.
+         * @details 속도 · 시선 · 경로처럼 트랜스폼 밖의 운동은 그것을 든 컴포넌트가 옮긴다. 물리의 지난 자리 보간은 순간이동이라 잇지 않는다.
+         */
+        void traverseLink( GameObject& traveler, const SceneLinkTransform& link );
         /** @brief 모든 씬 서브시스템에 미리보기 정책을 적용합니다(`ISceneSubsystem::applyPreviewPolicy`). */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy );
         /** @brief 모든 씬 서브시스템이 @p phase 자리의 라이트 원소를 붙입니다(`ISceneSubsystem::contributeLights`). */
@@ -736,6 +742,8 @@ namespace sw
         template <typename T, typename TFunc>
         void forEachRegisteredByActivity( vector<ComponentHandle>& inoutScratch, bool bActive, TFunc&& func );
 
+        /** @brief 삭제 대기가 아닌 오브젝트의 삭제 대기가 아닌 컴포넌트를 모두 @p outListComponent 끝에 더합니다(원점 이동 · 링크 넘기의 알림). */
+        void collectLiveComponents( vector<Component*>& outListComponent ) const;
         /** @brief 플레이 중에 붙은 컴포넌트를 시작 줄에 세웁니다(`GameObject::attachCreatedComponent`). 핸들로 들어 그새 해체돼도 안전합니다. */
         void queueBeginPlay( ComponentHandle handle );
         /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`GameObjectRegistry::getOrCreateComponentPoolEntry`). */

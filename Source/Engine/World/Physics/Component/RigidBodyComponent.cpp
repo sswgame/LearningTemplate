@@ -10,6 +10,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -183,6 +184,14 @@ namespace sw
         if ( layer.has_value() == false )
             return; // 프로필 이름이 없거나 틀렸다(`resolveLayer` 가 알렸다)
         outListBody.push_back( _motion.makeBodyDesc( span<const PhysicsShapeDesc3D>{ _listShape.data(), _listShape.size() }, *layer, position, rotation, scale ) );
+    }
+
+    void RigidBodyComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
+    {
+        if ( &traveler != &getOwner() || getBodyType() != PhysicsBodyType::Dynamic )
+            return;
+        _motion.setLinearVelocity( link.mapDirection( _motion.getLinearVelocity() ) );
+        _motion.setAngularVelocity( link.mapDirection( _motion.getAngularVelocity() ) );
     }
 
     void RigidBodyComponent::onRegister( GameObjectManager& manager )

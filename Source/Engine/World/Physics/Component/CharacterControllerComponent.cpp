@@ -13,6 +13,7 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -186,6 +187,55 @@ namespace sw
         _state._position += delta;
         _previousPosition += delta;
         pScene->setCharacterPosition( _character, _state._position ); // 캐릭터는 바디가 아니라 물리 씬이 옮기지 않는다
+    }
+
+    void CharacterControllerComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
+    {
+        if ( &traveler != &getOwner() )
+            return;
+        _physicsStep.assumeHeld(); // 게임 스레드, 틱 밖 — 스텝 훅과 겹치지 않는다(`setMotionState` 와 같다)
+
+        // 캡슐은 늘 곧게 선다 — 링크가 돌린 몸 회전에서 요만 남긴다.
+        float3     position{};
+        float3     scale{};
+        quaternion rotation{};
+        if ( decomposeWorldMatrix( position, rotation, scale ) )
+            setLocalRotation( float3{ 0.0f, SceneLinkTransform::computeUprightYaw( rotation ), 0.0f } );
+
+        const float3 walkVelocity  = link.mapDirection( _walkVelocity );
+        const float3 fieldVelocity = link.mapDirection( _fieldVelocity );
+        const float3 total         = link.mapDirection( _walkVelocity + _fieldVelocity + _airVelocity + float3{ 0.0f, _verticalSpeed, 0.0f } );
+        _walkVelocity              = float3{ walkVelocity._x, 0.0f, walkVelocity._z };
+        _fieldVelocity             = float3{ fieldVelocity._x, 0.0f, fieldVelocity._z };
+        _airVelocity               = float3{ total._x, 0.0f, total._z } - _walkVelocity - _fieldVelocity;
+        _verticalSpeed             = total._y;
+        if ( link.isTilted() )
+        {
+            _bGrounded        = false;
+            _state._bGrounded = false;
+        }
+        const float3 rootMotion  = link.mapDirection( _frameRootMotionVelocity );
+        const float3 surface     = link.mapDirection( _frameSurfaceVelocity );
+        _frameRootMotionVelocity = float3{ rootMotion._x, 0.0f, rootMotion._z };
+        _frameSurfaceVelocity    = float3{ surface._x, 0.0f, surface._z };
+        _pendingGroundYaw        = 0.0f;
+        _commandSlot.edit( [&link]( CharacterCommand3D& command )
+        {
+            command._moveVelocity      = link.mapDirection( command._moveVelocity );
+            command._pendingRootMotion = link.mapDirection( command._pendingRootMotion );
+            command._pendingLaunch     = link.mapDirection( command._pendingLaunch );
+        } );
+
+        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        if ( pScene == nullptr || _character.isValid() == false )
+            return;
+        // 물리 프레임 사이(겹침 사건)에 불려도 이번 프레임 끝이 옛 자리를 쓰지 않게 보간하는 두 자리를 함께 놓는다.
+        const float3 arrival = getWorldPosition();
+        pScene->setCharacterPosition( _character, arrival );
+        _state._position     = arrival;
+        _previousPosition    = arrival;
+        _motionDisplayOffset = float3{};
     }
 
     void CharacterControllerComponent::onPhysicsFrameBegin( const FixedStepContext& context )

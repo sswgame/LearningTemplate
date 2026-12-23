@@ -94,6 +94,8 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 초점 · 블렌드 스택 · 충격 · 포토 모드의 자리를 옮깁니다 — 화면이 옛 원점에서 감쇠로 끌려오지 않게. */
         void onWorldOriginShifted( const float3& delta ) override;
+        /** @brief 따라가는 대상(그룹이 아닌 하나)이 링크를 넘었으면 카메라도 함께 넘기고, 그 순간이동을 다음 틱이 다시 다루지 않게 합니다. */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
         /** @brief 프리셋을 카탈로그의 블렌드로 켭니다. 없는 id 면 false 입니다. */
         [[nodiscard]] bool activatePreset( const hashed_string& id );

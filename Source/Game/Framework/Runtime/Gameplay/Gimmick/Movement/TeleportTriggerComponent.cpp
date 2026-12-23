@@ -6,7 +6,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -21,6 +23,7 @@ namespace sw
         : TriggerComponent( owner, GameplayAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
         , _bMatchFacing{ SW_TRUE }
         , _listPendingArrival{}
+        , _listCrossed{}
     {
         setOnce( false ); // 텔레포터는 들어올 때마다 옮긴다
     }
@@ -28,8 +31,12 @@ namespace sw
     void TeleportTriggerComponent::onBeginPlay()
     {
         TriggerComponent::onBeginPlay();
-        const GameObject& owner = getOwner();
-        if ( _destination.isValid() == false )
+        const GameObject&               owner = getOwner();
+        const SceneLinkComponent* const pLink = owner.getComponent<SceneLinkComponent>();
+        if ( pLink != nullptr && _destination.isValid() )
+            SW_LOG_ERROR_ID( "TeleportTrigger.LinkAndDestination", "텔레포트 볼륨 '%#' 은 Scene Link 가 있으면 Destination 을 비워야 합니다 — 링크의 출구를 씁니다", owner.getName().c_str() );
+        const bool bNoDestination = pLink != nullptr ? pLink->getDestination().isValid() == false : _destination.isValid() == false;
+        if ( bNoDestination )
             SW_LOG_ERROR_ID( "TeleportTrigger.NoDestination", "Teleport trigger '%#' has no destination - nothing is moved", owner.getName().c_str() );
         _listPendingArrival.clear();
         for ( const GameObjectHandle& arrived : _listArrival )
@@ -41,6 +48,11 @@ namespace sw
     void TeleportTriggerComponent::onTick( TickContext& context )
     {
         TriggerComponent::onTick( context );
+        if ( _listApproach.empty() == false )
+        {
+            if ( const SceneLinkComponent* const pLink = getOwner().getComponent<SceneLinkComponent>() )
+                updateLinkCrossing( context, *pLink );
+        }
         if ( _listArrival.empty() )
             return;
         // 텔레포트는 다음 물리 프레임의 시작에 바디로 가고 그 걸음이 겹침 진입을 낸다(틱 뒤). 도착 뒤 첫 틱에서 적은 번호보다 걸음이 돌았는데 진입이 없으면 볼륨 밖에 도착했다.
@@ -70,11 +82,50 @@ namespace sw
         }
     }
 
+    void TeleportTriggerComponent::updateLinkCrossing( TickContext& context, const SceneLinkComponent& link )
+    {
+        const GameObjectManager& manager = context.getManager();
+        const WorldOrigin&       origin  = manager.getWorldOrigin();
+        for ( size_t index = 0; index < _listApproach.size(); )
+        {
+            LinkApproach&               approach = _listApproach[index];
+            const GameObject* const     pObject  = manager.resolveGameObject( approach._object );
+            const SceneComponent* const pRoot    = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            if ( pRoot == nullptr )
+            {
+                VectorUtil::removeAtSwap( _listApproach, index );
+                continue;
+            }
+            const float3 position = pRoot->getWorldPosition();
+            if ( link.isCrossing( origin.toLocal( approach._previousPosition ), position ) )
+                _listCrossed.push_back( approach._object );
+            approach._previousPosition = origin.toAbsolute( position );
+            ++index;
+        }
+        if ( _listCrossed.empty() )
+            return;
+        // 옮기기는 남의 오브젝트에 쓰므로 틱 뒤다.
+        context.deferPostTickOnComponent( *this, []( TeleportTriggerComponent& self, GameObjectManager& postManager )
+        { self.activateCrossed( postManager ); } );
+    }
+
+    void TeleportTriggerComponent::activateCrossed( GameObjectManager& manager )
+    {
+        for ( const GameObjectHandle& handle : _listCrossed )
+        {
+            // 옮긴 것만 지켜보기에서 뺀다 — 상자 링크는 떠난 자리를 다시 견주면 또 넘은 것으로 보인다.
+            if ( activate( manager.resolveGameObject( handle ) ) )
+                VectorUtil::removeSingleBy<&LinkApproach::_object>( _listApproach, handle );
+        }
+        _listCrossed.clear();
+    }
+
     void TeleportTriggerComponent::onOwnerActiveInHierarchyChanged()
     {
         TriggerComponent::onOwnerActiveInHierarchyChanged();
         _listArrival.clear();
         _listPendingArrival.clear();
+        _listApproach.clear();
     }
 
     void TeleportTriggerComponent::onPropertyChanged( hashed_string propertyName )
@@ -84,11 +135,31 @@ namespace sw
             return;
         _listArrival.clear();
         _listPendingArrival.clear();
+        _listApproach.clear();
+    }
+
+    void TeleportTriggerComponent::onBodyEntered( const GameObject& other )
+    {
+        if ( getOwner().getComponent<SceneLinkComponent>() == nullptr )
+        {
+            TriggerComponent::onBodyEntered( other );
+            return;
+        }
+        const SceneComponent* const    pRoot    = other.getPrimarySceneComponent();
+        const GameObjectManager* const pManager = findManager();
+        if ( pRoot == nullptr || pManager == nullptr )
+            return;
+        LinkApproach approach;
+        approach._object           = other.getHandle();
+        approach._previousPosition = pManager->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
+        VectorUtil::removeSingleBy<&LinkApproach::_object>( _listApproach, approach._object );
+        _listApproach.push_back( approach );
     }
 
     void TeleportTriggerComponent::onBodyExited( const GameObject& other )
     {
         removeArrival( other.getHandle() );
+        VectorUtil::removeSingleBy<&LinkApproach::_object>( _listApproach, other.getHandle() );
     }
 
     void TeleportTriggerComponent::removeArrival( GameObjectHandle object )
@@ -105,8 +176,17 @@ namespace sw
             VectorUtil::removeSingleBy<&PendingArrival::_object>( _listPendingArrival, handle );
             return false; // 이 볼륨으로 도착해 아직 나가지 않았다 — 되돌려 보내지 않는다
         }
-        GameObjectManager* const    pManager     = findMutableManager();
-        GameObject* const           pTarget      = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
+        GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
+        if ( const SceneLinkComponent* const pLink = getOwner().getComponent<SceneLinkComponent>() )
+        {
+            if ( _destination.isValid() || pTarget == nullptr )
+                return false; // 잘못 놓은 것은 시작할 때 알렸다
+            if ( pLink->traverse( *pTarget ) )
+                return true;
+            SW_LOG_WARNING_ID( "TeleportTrigger.LinkHasNoExit", "텔레포트 볼륨 '%#' 의 링크에 출구가 없어 '%#' 를 넘기지 못했습니다", getOwnerName().c_str(), activator.getName().c_str() );
+            return false;
+        }
         GameObject* const           pDestination = pManager != nullptr ? pManager->resolveGameObject( _destination ) : nullptr;
         SceneComponent* const       pRoot        = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         const SceneComponent* const pPlace       = pDestination != nullptr ? pDestination->getPrimarySceneComponent() : nullptr;
