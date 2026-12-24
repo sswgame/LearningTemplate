@@ -16,8 +16,8 @@ SW_TEST_FILE_BEGIN( TestRPGProgressionRules )
 SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
 {
     sw::LiveProgressRules rules;
-    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 1, sw::LivePeriod::Daily } );
-    rules._listAllowance.push_back( sw::AllowanceDef{ "Dungeon", 1, sw::LivePeriod::Weekly } );
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 1, sw::LivePeriod::Daily, 0 } );
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Dungeon", 1, sw::LivePeriod::Weekly, 0 } );
     rules._listMission.push_back( sw::MissionDef{ "Kill", "kill", "Slayer", 2, sw::LivePeriod::Once } );
 
     sw::LiveProgress progress;
@@ -38,6 +38,25 @@ SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
     SW_EXPECT_TRUE( progress.tryClaim( rules, "Kill" ) );
     SW_EXPECT_FALSE( progress.tryClaim( rules, "Kill" ) );
     SW_EXPECT_TRUE( progress.hasTitle( "Slayer" ) );
+}
+
+SW_TEST_CASE( LiveProgressTest, UnusedAllowanceRestsUpToTheCap )
+{
+    sw::LiveProgressRules rules;
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 100, sw::LivePeriod::Daily, 150 } );
+    sw::LiveProgress progress;
+    progress.advanceDay( rules, 10 );
+    SW_EXPECT_EQUAL( 100, progress.getRemaining( rules, "Fatigue" ) ); // 처음 연 날은 이월이 없다
+    SW_REQUIRE_TRUE( progress.trySpend( rules, "Fatigue", 70 ) );
+    progress.advanceDay( rules, 11 );
+    SW_EXPECT_EQUAL( 130, progress.getRemaining( rules, "Fatigue" ) ); // 오늘 100 + 남긴 30
+    progress.advanceDay( rules, 11 );
+    SW_EXPECT_EQUAL( 130, progress.getRemaining( rules, "Fatigue" ) ); // 같은 날은 다시 쌓지 않는다
+    progress.advanceDay( rules, 14 );
+    SW_EXPECT_EQUAL( 250, progress.getRemaining( rules, "Fatigue" ) ); // 남긴 130 + 건너뛴 이틀, 상한 150
+
+    rules._listAllowance[0]._restCap = 40; // 패치로 상한이 줄었다
+    SW_EXPECT_EQUAL( 140, progress.getRemaining( rules, "Fatigue" ) );
 }
 
 SW_TEST_CASE( LiveProgressTest, IdleRewardStampsFirstThenPaysUpToTheCap )

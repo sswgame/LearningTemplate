@@ -248,9 +248,11 @@
 							<item>West.Taunt</item>
 							<item>West.Calm</item>
 							<item>West.Provoke</item>
+							<item>West.Switch</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
+					<WesternProtagonistComponent _localID="7301000000000000001" _componentName="WesternProtagonistComponent" _bActive="true" _id="arthur" />
 					<CharacterMovementComponent _localID="14594004469458933705" _componentName="CharacterMovementComponent"
 					                                _bActive="true"
 					                                _sprintButton="None"
@@ -626,6 +628,7 @@
 					                          _deadEyeButton="West.DeadEye"
 					                          _careButton="West.Care"
 					                          _breedButton="West.Breed"
+					                          _switchButton="West.Switch"
 					                          _careRange="2.5"
 					                          _horseFood="oats"
 					                          _weatherDataPath="guid:a22d406ba44b947011325e356b55aa55"
@@ -2176,6 +2179,62 @@
 			<GameObject _schemaVersion="0" _name="WolfHerd" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<WesternWildlifeComponent _localID="7812340559001220047" _componentName="WesternWildlifeComponent" _bActive="true" _animal="wolf" _regrowDays="30" _minLiving="0" />
+		<!-- 둘째 주인공. 시작 화면(골든) 밖인 마을 쪽에 서 있고, T 로 바꾸기 전에는 아무도 조종하지 않는다. -->
+		<entity id="227" name="John">
+			<GameObject _schemaVersion="0" _name="John" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _componentName="CharacterControllerComponent" _bActive="true" _localPosition="46,0.05,-12" _localRotation="0,0,0" _localScale="1,1,1"
+					                              _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<PawnComponent _localID="11149290121538025405" _componentName="PawnComponent" _bActive="true" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409"
+					               _autoPossess="None" _bLockMouse="false">
+						<_listButton>
+							<item>Interact</item>
+							<item>West.Whistle</item>
+							<item>West.Use</item>
+							<item>West.Carry</item>
+							<item>West.DeadEye</item>
+							<item>West.Care</item>
+							<item>West.Breed</item>
+							<item>West.Greet</item>
+							<item>West.Taunt</item>
+							<item>West.Calm</item>
+							<item>West.Provoke</item>
+							<item>West.Switch</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<WesternProtagonistComponent _localID="7301000000000000002" _componentName="WesternProtagonistComponent" _bActive="true" _id="john" />
+					<CharacterMovementComponent _localID="14594004469458933705" _componentName="CharacterMovementComponent" _bActive="true" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5"
+					                            _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
+					<MountInteractionComponent _localID="2913885659885966394" _componentName="MountInteractionComponent" _bActive="true" _interactButton="Interact" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 총포상 · 술집 -->
+		<entity id="228" name="Gunsmith">
+			<GameObject _schemaVersion="0" _name="Gunsmith" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="60,0,41" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="1.2,1,0.8"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="CleanWeapon" _reach="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="229" name="Saloon">
+			<GameObject _schemaVersion="0" _name="Saloon" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="60,0,47" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,1.2,0" _localRotation="0,0,0" _localScale="2,2.4,1.5"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="BuyProperty" _business="saloon" _reach="1.5" />
 				</_listComponent>
 			</GameObject>
 		</entity>

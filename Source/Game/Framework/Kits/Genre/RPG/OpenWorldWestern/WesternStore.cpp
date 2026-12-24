@@ -72,6 +72,8 @@ namespace sw
             case WesternDeedKind::ServeSentence:
             case WesternDeedKind::PayBail:
             case WesternDeedKind::Escape:
+            case WesternDeedKind::CleanWeapon:
+            case WesternDeedKind::BuyProperty:
                 return false;
         }
         return false;

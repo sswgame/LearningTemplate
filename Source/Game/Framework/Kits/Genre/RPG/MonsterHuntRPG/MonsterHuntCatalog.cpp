@@ -37,6 +37,8 @@ namespace sw
         , _mutagenCatalog{}
         , _contractCatalog{}
         , _skillColorCatalog{}
+        , _jobCatalog{}
+        , _jobTree{}
         , _listSlotGroup{}
         , _combat{}
         , _alchemy{}
@@ -63,6 +65,7 @@ namespace sw
             Element::of<&MonsterHuntCatalog::_statusCatalog>( "Status" ),
             Element::of<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
+            Element::of<&MonsterHuntCatalog::loadJob>( "Job" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 약점은 종류(`kind`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
@@ -76,6 +79,16 @@ namespace sw
                     continue;
                 context.addError( "MonsterHuntCatalog.MonsterNamesUnknownWeakness", "monster '%#' names an unknown weakness '%#' - the catalog does not load", monster._id.c_str(),
                                   weakness._id.c_str() );
+                bReferenced = false;
+            }
+        }
+        for ( const JobDef& job : _jobTree._listJob )
+        {
+            for ( const JobRequirement& require : job._listRequire )
+            {
+                if ( _jobCatalog.find( require._job ) != nullptr )
+                    continue;
+                context.addError( "MonsterHuntCatalog.JobRequiresUnknownJob", "job '%#' requires an unknown job '%#' - the catalog does not load", job._id.c_str(), require._job.c_str() );
                 bReferenced = false;
             }
         }
@@ -132,6 +145,16 @@ namespace sw
             contract._listStep.push_back( step );
         }
         return bValid && GameDataXML::addUnique( contract, context, _contractCatalog );
+    }
+
+    bool MonsterHuntCatalog::loadJob( const XMLNode& node, ValidationContext& context )
+    {
+        auto [job, bValid] = XMLFields::readProperties<MonsterHuntJobDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Require", context, job._listRequire ) && bValid;
+        if ( bValid == false || GameDataXML::addUnique( job, context, _jobCatalog ) == false )
+            return false;
+        _jobTree._listJob.push_back( JobDef{ job._id, job._listRequire } );
+        return true;
     }
 } // namespace sw
 

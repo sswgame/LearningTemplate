@@ -103,6 +103,8 @@ namespace sw
         hashed_string _trainAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Unequip Action", Tooltip = "InputMap action that takes the first skill out of its slot (required)" )
         hashed_string _unequipAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Job Action", Tooltip = "InputMap action that takes the next hunter job (required)" )
+        hashed_string _jobAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
@@ -191,6 +193,8 @@ namespace sw
             (void)director.submitLevelUp();
         if ( input.wasActionTriggered( _unequipAction ) )
             (void)director.submitUnequip();
+        if ( input.wasActionTriggered( _jobAction ) )
+            (void)director.submitNextJob();
     }
 
     void MonsterHuntAvatarComponent::updateHUD( const MonsterHuntGameModeComponent& director, bool bClueNearby )

@@ -70,6 +70,7 @@ namespace sw
         , _animalCatalog{}
         , _hitZoneCatalog{}
         , _honorActionCatalog{}
+        , _businessCatalog{}
         , _listHonorTier{}
         , _listBondLevel{}
         , _listDeadEyeLevel{}
@@ -79,6 +80,7 @@ namespace sw
         , _breeding{}
         , _bondCurve{}
         , _survival{}
+        , _weaponCare{}
         , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
     {
@@ -175,6 +177,8 @@ namespace sw
             Element::of<&WesternCatalog::_horseCatalog>( "Horse" ),
             Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
+            Element::of<&WesternCatalog::_weaponCare>( "WeaponCare" ),
+            Element::of<&WesternCatalog::_businessCatalog>( "Business" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 

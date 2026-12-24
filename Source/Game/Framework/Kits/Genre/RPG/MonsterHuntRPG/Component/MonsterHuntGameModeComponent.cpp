@@ -4,14 +4,18 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
@@ -24,7 +28,10 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "MHGM", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적, 분노 게이지가 `AwakeningGauge`. 옛 판은 읽지 않는다
 
-            static constexpr float32 kPercent = 100.0f;
+            static constexpr float32     kPercent               = 100.0f;
+            static constexpr const utf8* kProgressFile          = "monster_hunt.progress";
+            static constexpr const utf8* kFatigueAllowance      = "hunt_fatigue";
+            static constexpr int64       kMillisecondsPerSecond = 1000;
         };
     } // namespace
 
@@ -88,6 +95,17 @@ namespace sw
             SW_LOG_ERROR_ID( "MonsterHunt.UnknownStatus", "Monster hunt game mode: the element chart gives status '%#' on '%#' but the catalog has no such <Status> - the contract does not open", entry._status.c_str(),
                              entry._element.c_str() );
             return false;
+        }
+        const int32 fatigue = _pCatalog->findContract( _contract.key() )->_fatigue;
+        if ( fatigue > 0 )
+        {
+            const AllowanceDef* const pAllowance = _fatigueRules.findAllowance( hashed_string( MonsterHuntGameModeComponentInternal::kFatigueAllowance ) );
+            if ( pAllowance == nullptr || pAllowance->_limit + pAllowance->_restCap < fatigue )
+            {
+                SW_LOG_ERROR_ID( "MonsterHunt.FatigueRulesMissing", "Monster hunt game mode: contract '%#' costs %# fatigue but the allowance '%#' is missing or too small - the contract does not open", _contract.c_str(),
+                                 fatigue, MonsterHuntGameModeComponentInternal::kFatigueAllowance );
+                return false;
+            }
         }
         const bool bBombKnown = _bomb.empty() || _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( _bomb.key() ) != nullptr;
         if ( bBombKnown == false )
@@ -197,6 +215,9 @@ namespace sw
                 outStats.merge( pSkill->_statsPerRank, static_cast<float32>( _skills.getRank( skillID ) ) );
         }
         getMutagens().addStats( outStats );
+        const MonsterHuntJobDef* const pJob = _pCatalog->findJob( _progress._job.getMain() );
+        if ( pJob != nullptr && pJob->_statID.empty() == false )
+            outStats.addValue( pJob->_statID, pJob->_valuePerLevel * static_cast<float32>( getJobLevel() ) );
     }
 
     bool MonsterHuntGameModeComponent::equipInFreeSlot( const hashed_string& skillID )
@@ -308,6 +329,7 @@ namespace sw
         if ( bEquipped == false || initializeSkills() == false )
             return false;
         _run.emplace( std::move( *run ) );
+        openProgress();
         refreshSignIntensity();
         refreshWeaknessKnown();
         _attackCooldown.clear();
@@ -352,9 +374,97 @@ namespace sw
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
+    void MonsterHuntGameModeComponent::openProgress()
+    {
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        vector<uint8>               bytes;
+        if ( pStats != nullptr && pStats->readProgressFile( MonsterHuntGameModeComponentInternal::kProgressFile, bytes ) )
+        {
+            Archive archive( bytes.data(), bytes.size() );
+            if ( _progress.readState( archive ) == false )
+                SW_LOG_ERROR_ID( "MonsterHunt.ProgressRefused", "[MonsterHunt] 저장한 진행 '%#' 을 읽지 못해 지금 값을 둔다", MonsterHuntGameModeComponentInternal::kProgressFile );
+        }
+        advanceFatigueDay();
+    }
+
+    void MonsterHuntGameModeComponent::saveProgress() const
+    {
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats == nullptr )
+            return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 컴포넌트가 사는 동안만 남긴다
+        Archive archive;
+        _progress.writeState( archive );
+        if ( pStats->writeProgressFile( MonsterHuntGameModeComponentInternal::kProgressFile, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) ) == false )
+            SW_LOG_WARNING_ID( "MonsterHunt.ProgressNotSaved", "[MonsterHunt] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
+    }
+
+    void MonsterHuntGameModeComponent::advanceFatigueDay()
+    {
+        const int64 unixSeconds = WallClock::nowUnixMilliseconds().count() / MonsterHuntGameModeComponentInternal::kMillisecondsPerSecond;
+        _progress._fatigue.advanceDay( _fatigueRules, LiveProgress::computeDay( unixSeconds, _fatigueRules._resetHour ) );
+    }
+
+    int32 MonsterHuntGameModeComponent::getFatigueLeft() const
+    {
+        return _progress._fatigue.getRemaining( _fatigueRules, hashed_string( MonsterHuntGameModeComponentInternal::kFatigueAllowance ) );
+    }
+
+    bool MonsterHuntGameModeComponent::pollCanPayFatigue()
+    {
+        advanceFatigueDay();
+        const int32 cost = _pCatalog->findContract( _contract.key() )->_fatigue;
+        if ( cost == 0 || getFatigueLeft() >= cost )
+            return true;
+        SW_LOG_INFO_ID( "MonsterHunt.TooTired", "[MonsterHunt] contract '%#' needs %# fatigue, %# left today", _contract.c_str(), cost, getFatigueLeft() );
+        return false;
+    }
+
+    bool MonsterHuntGameModeComponent::submitJob( const hashed_string& jobID )
+    {
+        const bool bTown = isMatchInProgress() && _phase != MonsterHuntPhase::Hunt;
+        if ( bTown == false || _progress._job.setMain( _pCatalog->getJobTree(), jobID ) == false )
+            return false;
+        refreshSignIntensity();
+        saveProgress();
+        SW_LOG_INFO_ID( "MonsterHunt.JobTaken", "[MonsterHunt] the hunter is a '%#' of level %# now", jobID.c_str(), getJobLevel() );
+        return true;
+    }
+
+    bool MonsterHuntGameModeComponent::submitNextJob()
+    {
+        if ( isMatchInProgress() == false )
+            return false;
+        const vector<JobDef>& listJob = _pCatalog->getJobTree()._listJob;
+        const int32           count   = static_cast<int32>( listJob.size() );
+        int32                 start   = 0; // 지금 직업의 다음 칸(직업이 없으면 처음)
+        for ( int32 index = 0; index < count; ++index )
+        {
+            if ( listJob[static_cast<size_t>( index )]._id == _progress._job.getMain() )
+                start = index + 1;
+        }
+        for ( int32 offset = 0; offset < count; ++offset )
+        {
+            const hashed_string& jobID = listJob[static_cast<size_t>( MathUtil::wrapIndex( start + offset, count ) )]._id;
+            if ( jobID != _progress._job.getMain() && submitJob( jobID ) )
+                return true;
+        }
+        return false;
+    }
+
+    void MonsterHuntGameModeComponent::resetProgress()
+    {
+        if ( isStarted() == false )
+            return;
+        _progress = MonsterHuntProgress{};
+        advanceFatigueDay();
+        refreshSignIntensity();
+        saveProgress();
+    }
+
     bool MonsterHuntGameModeComponent::submitRaise()
     {
-        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Haggle )
+        const bool bInHaggle = isMatchInProgress() && _phase == MonsterHuntPhase::Haggle;
+        if ( bInHaggle == false || pollCanPayFatigue() == false )
             return false;
         MonsterHuntHaggle&            haggle = requireRun()._haggle;
         const MonsterHuntHaggleResult result = haggle.propose( haggle.getOffer() + _askStep );
@@ -365,7 +475,8 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitAccept()
     {
-        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Haggle )
+        const bool bInHaggle = isMatchInProgress() && _phase == MonsterHuntPhase::Haggle;
+        if ( bInHaggle == false || pollCanPayFatigue() == false )
             return false;
         (void)requireRun()._haggle.acceptOffer(); // 받을 보상은 `getFinalReward` 로 읽는다
         beginInvestigation();
@@ -377,7 +488,13 @@ namespace sw
         MonsterHuntRun& run = requireRun();
         if ( run._haggle.isClosed() == false )
             return;
-        _phase = MonsterHuntPhase::Investigate;
+        _phase           = MonsterHuntPhase::Investigate;
+        const int32 cost = _pCatalog->findContract( _contract.key() )->_fatigue;
+        if ( cost > 0 )
+        {
+            (void)_progress._fatigue.trySpend( _fatigueRules, hashed_string( MonsterHuntGameModeComponentInternal::kFatigueAllowance ), cost ); // 흥정 명령이 남음을 보았다
+            saveProgress();
+        }
         getSoundQueue().queueEvent( _contractSound );
         if ( run._alchemy.meditate( *_bag ) == false )
             SW_LOG_WARNING_ID( "MonsterHunt.NoAlcohol", "[MonsterHunt] no alcohol in the bag - oil and potion stay empty" );
@@ -554,6 +671,8 @@ namespace sw
             return false;
         _bonusLevel = _levelUpGain;
         requireRun()._mutagens.setCharacterLevel( getHunterLevel() );
+        _progress._job.addLevel( _levelUpGain );
+        saveProgress();
         refreshSignIntensity();
         getSoundQueue().queueEvent( _learnSound );
         SW_LOG_INFO_ID( "MonsterHunt.LevelUp", "[MonsterHunt] training done: the hunter is level %# now", getHunterLevel() );
@@ -734,6 +853,11 @@ namespace sw
     void MonsterHuntGameModeComponent::finishGame( MatchResult result )
     {
         finishMatch( result );
+        if ( result == MatchResult::Win )
+        {
+            _progress._job.addLevel( _pCatalog->findContract( _contract.key() )->_jobLevels );
+            saveProgress();
+        }
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), getHaggle().getFinalReward() );
         else

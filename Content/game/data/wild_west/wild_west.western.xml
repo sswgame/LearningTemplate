@@ -36,4 +36,8 @@
 	          healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
 	<DeadEye level="1" timeScale="0.5" marks="2"/>
 	<DeadEye level="2" timeScale="0.35" marks="3" hunts="2"/>
+	<!-- 무기 손질: 한 발에 때 20, 100 이면 등급 -1. 총포상에서 $2. -->
+	<WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
+	<!-- 부동산 · 사업: 술집은 john 만 산다. 새 판의 $20 으로 살 수 있는 값이다. -->
+	<Business id="saloon" price="15" income="6" periodDays="2" owner="john"/>
 </WesternCatalog>

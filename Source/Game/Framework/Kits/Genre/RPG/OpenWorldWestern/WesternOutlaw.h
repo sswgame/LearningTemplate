@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -98,6 +99,8 @@ namespace sw
         ReturnGoods,    ///< 집은 것을 모두 제자리에 둔다
         Checkout,       ///< 계산대에서 바구니를 치른다
         Cargo,          ///< 든 짐을 말에 싣거나, 든 것이 없으면 내린다
+        CleanWeapon,    ///< 총포상에서 더러워진 총을 모두 닦는다(`<WeaponCare cleanCost>`)
+        BuyProperty,    ///< 부동산 · 사업을 산다(`_id` 는 `<Business>`)
     };
 } // namespace sw
 
@@ -174,10 +177,21 @@ namespace sw
         int32         countPendingReports() const { return _law.countPendingReports(); }
         int64         getMoney() const;
         /** @brief 남은 형기(일)입니다. 갇히지 않았으면 0 입니다. */
-        int32                  getSentenceDays() const { return _custody.getRemainingDays( kPlayerPrisoner ); }
-        int32                  getDay() const;
-        int32                  getCarcassCount() const { return static_cast<int32>( _listCarcass.size() ); }
-        int32                  getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
+        int32 getSentenceDays() const { return _custody.getRemainingDays( kPlayerPrisoner ); }
+        int32 getDay() const;
+        int32 getCarcassCount() const { return static_cast<int32>( _listCarcass.size() ); }
+        int32 getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
+        /** @brief 총마다의 때 가운데 가장 큰 값(0..100)입니다. */
+        int32 getWorstFouling() const;
+        /** @brief @p weaponID 의 때(0..100)입니다. */
+        int32 getFouling( const hashed_string& weaponID ) const { return NamedCount::get( _listFouling, weaponID ); }
+        int32 getPropertyCount() const { return static_cast<int32>( _listProperty.size() ); }
+        /** @brief 지금 주인공입니다. 주인공을 나누지 않는 맵은 비어 있습니다. */
+        const hashed_string& getProtagonist() const { return _protagonist; }
+        /** @brief 판을 열 때의 주인공을 적습니다(조건 없이). */
+        void setStartingProtagonist( const hashed_string& id ) { _protagonist = id; }
+        /** @brief 주인공을 바꿉니다(GTA V 의 전환). 같은 사람 · 빈 이름 · 수배 중 · 갇힘 · 데드아이 중이면 false 입니다. 지갑 · 명예 · 사업은 함께 씁니다. */
+        [[nodiscard]] bool     switchProtagonist( const hashed_string& id );
         float32                computeAirTemperature() const;
         const WesternSurvival& getSurvival() const { return _survival; }
         /** @brief 지난 `update` 에서 시계가 흐른 게임 시간(시)입니다. 디렉터가 말들에 넘겨 말도 같은 시계로 먹고 솔질이 식는다. */
@@ -209,7 +223,11 @@ namespace sw
         [[nodiscard]] bool sellCarcasses();
         [[nodiscard]] bool surrender();
         [[nodiscard]] bool serveSentence();
-        /** @brief 센트로 센 값에 명예 웃돈을 얹어 달러로 지갑에 넣고 남은 센트는 다음 판매로 넘깁니다(가죽 · 사체 판매가 함께 쓴다). */
+        [[nodiscard]] bool cleanWeapons();
+        [[nodiscard]] bool buyProperty( const hashed_string& id );
+        /** @brief 산 사업마다 주기가 찬 횟수만큼 수입을 지갑에 넣습니다(여러 날을 한 번에 건너뛰어도 주기마다 한 번). */
+        void payIncome();
+        /**@brief 센트로 센 값에 명예 웃돈을 얹어 달러로 지갑에 넣고 남은 센트는 다음 판매로 넘깁니다(가죽 · 사체 판매가 함께 쓴다). */
         void payCents( int32 cents );
         /** @brief 법 쪽에서 생긴 일을 한 줄 로그로 남기고 `pollLawEvents` 가 꺼낼 곳에 둡니다. */
         void logLawEvents();
@@ -236,12 +254,18 @@ namespace sw
         vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )
         vector<WesternPelt> _listPelt{};
-        Wallet*             _pWallet;     ///< 빌린 지갑(늘 있다)
-        ReputationState*    _pReputation; ///< 빌린 평판(늘 있다)
-        WorldClock*         _pClock;      ///< 빌린 시계(늘 있다)
-        GameFlags*          _pFlags;      ///< 빌린 플래그(늘 있다)
-        WeatherState*       _pWeather;    ///< 빌린 날씨(늘 있다)
-        Inventory*          _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
+        PROPERTY( RuntimeState )
+        vector<NamedCount> _listFouling{}; ///< 총(아이템 id)마다의 때 0..100
+        PROPERTY( RuntimeState )
+        vector<NamedCount> _listProperty{}; ///< 산 사업(id)마다 마지막으로 수입이 찬 게임 날
+        PROPERTY( RuntimeState )
+        hashed_string    _protagonist{};
+        Wallet*          _pWallet;     ///< 빌린 지갑(늘 있다)
+        ReputationState* _pReputation; ///< 빌린 평판(늘 있다)
+        WorldClock*      _pClock;      ///< 빌린 시계(늘 있다)
+        GameFlags*       _pFlags;      ///< 빌린 플래그(늘 있다)
+        WeatherState*    _pWeather;    ///< 빌린 날씨(늘 있다)
+        Inventory*       _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         PROPERTY( Transient )
         hashed_string         _regionID;
         const WesternCatalog* _pCatalog;

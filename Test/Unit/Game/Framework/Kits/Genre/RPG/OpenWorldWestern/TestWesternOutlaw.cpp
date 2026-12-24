@@ -57,6 +57,8 @@ namespace
   <HitZone id="head" penalty="0"/>
   <PeltGrade scales="0,0.3,0.6,1"/>
   <DeadEye level="1" timeScale="0.5" marks="2"/>
+  <WeaponCare foulPerShot="25" dirtyAt="100" starPenalty="1" cleanCost="3"/>
+  <Business id="saloon" price="10" income="4" periodDays="2" owner="john"/>
 </WesternCatalog>)";
 
     // 음식 · 옷 · 사냥 무기는 아이템 조각이다. 전리품 meat 는 적지 않아 가방에서 겹치지 않는다(겹침 수 1).
@@ -743,6 +745,55 @@ SW_TEST_CASE( WesternOutlawTest, BountyHunterStaysUntilThePriceIsPaid )
     SW_EXPECT_EQUAL( 0, huntRig._outlaw->getBounty() );
     SW_EXPECT_EQUAL( 0, huntRig._outlaw->getWantedLevel() );
     SW_EXPECT_EQUAL( int64{ 25 }, huntRig._outlaw->getMoney() );
+}
+
+/** @brief [WesternOutlawTest] 쏠수록 총이 더러워지고, 더러운 총으로 잡은 사냥감은 등급이 떨어진다. 닦는 값을 치르면 때가 지워지고, 닦을 것이 없으면 돈을 받지 않는다 */
+SW_TEST_CASE( WesternOutlawTest, FouledWeaponLowersTheCarcassUntilCleaned )
+{
+    OutlawRig rig;
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::CleanWeapon ) );
+    for ( int32 shot = 0; shot < 4; ++shot )
+    {
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    }
+    SW_EXPECT_EQ( 100, rig._outlaw->getFouling( hashed_string( "rifle" ) ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
+    SW_EXPECT_EQ( 40, rig._outlaw->getMoney() ); // 3 성 네 마리
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
+    SW_EXPECT_EQ( 46, rig._outlaw->getMoney() ); // 2 성 = 10 × 0.6
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::CleanWeapon ) );
+    SW_EXPECT_EQ( 43, rig._outlaw->getMoney() );
+    SW_EXPECT_EQ( 0, rig._outlaw->getWorstFouling() );
+}
+
+/** @brief [WesternOutlawTest] 주인이 정해진 사업은 그 주인공만 사고, 산 뒤 주기마다 한 번씩 수입이 들어온다(여러 날을 건너뛰어도). 수배 중에는 주인공을 바꾸지 못한다 */
+SW_TEST_CASE( WesternOutlawTest, BusinessPaysPerPeriodAndOnlyItsOwnerBuysIt )
+{
+    OutlawRig rig;
+    rig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
+    rig._outlaw->setStartingProtagonist( hashed_string( "arthur" ) );
+    (void)rig._wallet.add( rig._catalog.getCurrency(), 20 );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::BuyProperty, "saloon" ) );
+    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "arthur" ) ) );
+    SW_REQUIRE_TRUE( rig._outlaw->switchProtagonist( hashed_string( "john" ) ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::BuyProperty, "saloon" ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::BuyProperty, "saloon" ) );
+    SW_EXPECT_EQ( 10, rig._outlaw->getMoney() );
+
+    rig._clock.advanceMinutes( 5.0f * 24.0f * 60.0f );
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQ( 18, rig._outlaw->getMoney() ); // 5 일 = 두 주기
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQ( 18, rig._outlaw->getMoney() );
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 71, false ) } ) );
+    rig._outlaw->update( GameSeconds{ 1.1f } );
+    SW_REQUIRE_TRUE( rig._outlaw->getWantedLevel() > 0 );
+    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "arthur" ) ) );
+    SW_EXPECT_EQ( hashed_string( "john" ), rig._outlaw->getProtagonist() );
 }
 
 SW_TEST_FILE_END()
