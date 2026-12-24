@@ -40,6 +40,8 @@
 	<WaitUntil watch="Voxel.HotbarSlot" equals="2" timeoutFrames="30"/>
 	<Tap slot="Key.B" hold="1"/>
 	<Tap slot="Mouse.Right" hold="1"/>
+	<!-- 작업대를 겨눈 것을 본 뒤 R · E — 같은 프레임의 누름은 놓이기 전의 겨눔(작업대 없음)으로 판정됐다. -->
+	<WaitUntil watch="Voxel.TargetStation" is="furnace" timeoutFrames="30"/>
 	<Tap slot="Key.R" hold="1"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Voxel.CraftQueue" atLeast="1" timeoutFrames="30"/>
@@ -53,6 +55,7 @@
 	<Tap slot="Key.B" hold="1"/>
 	<Tap slot="Key.B" hold="1"/>
 	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.TargetStation" is="brewing_stand" timeoutFrames="30"/>
 	<Tap slot="Key.R" hold="1"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Voxel.CraftQueue" atLeast="1" timeoutFrames="30"/>
@@ -63,6 +66,7 @@
 	<MouseDelta x="700" y="0"/>
 	<Tap slot="Key.B" hold="1"/>
 	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.TargetStation" is="enchant_table" timeoutFrames="30"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Voxel.CraftedCount" atLeast="4" timeoutFrames="30"/>
 	<Tap slot="Key.Digit1" hold="1"/>

@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
@@ -84,7 +85,11 @@ namespace sw
         float32 getBreakProgress() const { return _breakProgress; }
         FUNCTION( Watch = "Voxel.BrokenCount", Tooltip = "Blocks the player has broken" )
         uint32 getBrokenCount() const { return _brokenCount; }
+        FUNCTION( Watch = "Voxel.PlacedCount", Tooltip = "Blocks the player has placed" )
         uint32 getPlacedCount() const { return _placedCount; }
+        /** @brief 겨눈 블록의 작업대 id 입니다. 겨눈 것이 없거나 작업대가 아니면 빈 글입니다. */
+        FUNCTION( Watch = "Voxel.TargetStation", Tooltip = "Station id of the targeted block (empty if it is not a station)" )
+        string describeTargetStation() const;
         /** @brief 눈높이 칸의 광량(0 ~ 15)입니다. 월드가 아직 없으면 0 입니다. */
         FUNCTION( Watch = "Voxel.BodyLight", Tooltip = "Light level at the player's eye cell" )
         int32 computeBodyLight() const;
