@@ -744,8 +744,7 @@ namespace sw
         shape._innerRadius = pattern._innerRadius;
         shape._halfAngle   = pattern._halfAngle;
         shape._width       = pattern._width;
-        const float2 delta = point - _patternOrigin;
-        return shape.contains( delta.dot( BossRaidEncounterInternal::computeRight( _patternForward ) ), delta.dot( _patternForward ) );
+        return shape.containsAt( _patternOrigin, _patternForward, point );
     }
 
     float32 BossRaidEncounter::getSummonRatio() const

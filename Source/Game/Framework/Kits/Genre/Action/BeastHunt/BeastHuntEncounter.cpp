@@ -737,20 +737,14 @@ namespace sw
         shape._radius        = attack._reach + Internal::kQuarryRadius;
         shape._halfAngle     = attack._halfAngle;
         const float32 damage = attack._damage * _rage.getDamageScale( def._rage );
-        const float2  right  = Internal::computeRight( _quarryFacing );
-        const auto    isHit  = [this, &shape, &right]( const float2& point )
-        {
-            const float2 delta = point - _quarryPosition;
-            return shape.contains( delta.dot( right ), delta.dot( _quarryFacing ) );
-        };
         for ( BeastHuntAlly& ally : _listAlly )
         {
-            if ( ally._health.isAlive() == false || isHit( ally._position ) == false )
+            if ( ally._health.isAlive() == false || shape.containsAt( _quarryPosition, _quarryFacing, ally._position ) == false )
                 continue;
             if ( ally._health.applyDamage( damage )._bDied == SW_TRUE )
                 ally._return.start( _pCatalog->getRules()._allyReturn );
         }
-        if ( isHit( _hunterPosition ) )
+        if ( shape.containsAt( _quarryPosition, _quarryFacing, _hunterPosition ) )
             hurtHunter( damage );
     }
 

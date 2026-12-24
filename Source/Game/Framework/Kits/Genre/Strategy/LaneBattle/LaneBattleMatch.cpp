@@ -474,16 +474,13 @@ namespace sw
             {
                 // 범위 판정은 바닥 범위 표시와 같은 모양(`makeFootprint`, 앞 +Z)이다.
                 const LaneAreaFootprint footprint = makeFootprint( *pAbility, origin, command._point );
-                const float2            forward   = footprint._forward;
                 const int32             count     = static_cast<int32>( _listUnit.size() );
                 for ( int32 target = 0; target < count; ++target )
                 {
                     if ( canDamage( champion._team, target ) == false )
                         continue;
-                    const float2  position = _listUnit[static_cast<size_t>( target )]._position;
-                    const float32 dx       = position._x - footprint._center._x;
-                    const float32 dy       = position._y - footprint._center._y;
-                    if ( footprint._shape.contains( dx * forward._y - dy * forward._x, dx * forward._x + dy * forward._y ) )
+                    const float2& position = _listUnit[static_cast<size_t>( target )]._position;
+                    if ( footprint._shape.containsAt( footprint._center, footprint._forward, position ) )
                         damage( target, amount, self );
                 }
             }

@@ -47,6 +47,8 @@ namespace sw
 
         /** @brief 로컬 점 (@p x 오른쪽, @p z 앞)이 범위 안이면 true 입니다. */
         [[nodiscard]] bool contains( float32 x, float32 z ) const;
+        /** @brief 평면의 점 @p point 가, 원점 @p origin 에서 단위 방향 @p forward 를 보는 범위 안이면 true 입니다. 오른쪽은 (forward.y, -forward.x) 입니다. */
+        [[nodiscard]] bool containsAt( const float2& origin, const float2& forward, const float2& point ) const;
         /** @brief 격자 좌표의 로컬 점 (x, z) 입니다. @p u 는 가로 0..1, @p v 는 원점 쪽에서 바깥 0..1 입니다. */
         [[nodiscard]] float2 computePoint( float32 u, float32 v ) const;
     };
