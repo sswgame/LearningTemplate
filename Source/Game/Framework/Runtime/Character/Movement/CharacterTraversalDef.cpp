@@ -95,6 +95,8 @@ namespace sw
             static float3 makeRight( float32 yaw ) { return float3{ MathUtil::cos( yaw ), 0.0f, -MathUtil::sin( yaw ) }; }
             static float3 makeUp( float32 height ) { return float3{ 0.0f, height, 0.0f }; }
             static float3 flatten( const float3& value ) { return float3{ value._x, 0.0f, value._z }; }
+            /** @brief 벽 · 모서리를 더듬는 광선이 나가는 가슴 자리(손 높이의 절반)입니다. */
+            static float3 makeChest( const Context& context ) { return context._body._position + makeUp( context._tuning._handHeight * kHalf ); }
 
             static void drive( Context& context, const float3& velocity )
             {
@@ -151,7 +153,7 @@ namespace sw
                 if ( speed <= MathUtil::kEpsilon )
                     return velocity;
                 TraversalHit  hit;
-                const float3  chest = context._body._position + makeUp( context._tuning._handHeight * kHalf );
+                const float3  chest = makeChest( context );
                 const float32 reach = context._body._radius + speed * context._deltaTime;
                 if ( tryWall( context, chest, flat * ( 1.0f / speed ), reach, hit ) == false )
                     return velocity;
@@ -383,7 +385,7 @@ namespace sw
             {
                 const CharacterTraversalDef& tuning = context._tuning;
                 CharacterTraversalState&     state  = context._state;
-                const float3                 chest  = context._body._position + makeUp( tuning._handHeight * kHalf );
+                const float3                 chest  = makeChest( context );
                 TraversalHit                 wall;
                 const bool                   bWall   = tryWall( context, chest, state._normal * -1.0f, context._body._radius + kWallReach, wall );
                 const float3                 flat    = flatten( state._velocity );
@@ -417,7 +419,7 @@ namespace sw
                 const CharacterTraversalDef& tuning = context._tuning;
                 CharacterTraversalState&     state  = context._state;
                 const float32                yaw    = OrientationUtil::computeYaw( state._normal * -1.0f );
-                const float3                 chest  = context._body._position + makeUp( tuning._handHeight * kHalf );
+                const float3                 chest  = makeChest( context );
                 TraversalHit                 wall;
                 const bool                   bWall = tryWall( context, chest, state._normal * -1.0f, context._body._radius + kWallReach, wall );
                 if ( context._input._bJumpPressed )
@@ -600,7 +602,7 @@ namespace sw
                 if ( planar > gear._maxSpeed )
                     velocity = velocity * ( gear._maxSpeed / planar );
                 TraversalHit wall;
-                const float3 chest = context._body._position + makeUp( context._tuning._handHeight * kHalf );
+                const float3 chest = makeChest( context );
                 if ( planar > gear._fallImpactSpeed && tryWall( context, chest, heading, context._body._radius + planar * context._deltaTime, wall ) )
                 {
                     fall( context, float3{} );
@@ -745,7 +747,7 @@ namespace sw
                 CharacterTraversalState&     state    = context._state;
                 const float3&                velocity = context._body._velocity;
                 const float32                yaw      = context._body._facingYaw;
-                const float3                 chest    = context._body._position + makeUp( tuning._handHeight * kHalf );
+                const float3                 chest    = makeChest( context );
                 const bool                   bGrab    = tuning._bParkour && state._releaseLeft <= 0.0f && state._staminaSpent < tuning._stamina;
                 TraversalHit                 wall;
                 if ( bGrab && tryWall( context, chest, makeForward( yaw ), context._body._radius + kWallReach, wall ) )
