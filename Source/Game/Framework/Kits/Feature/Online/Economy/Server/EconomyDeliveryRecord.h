@@ -120,6 +120,38 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
     };
 
+    /** @brief 거래소 등록(`econ_listing`, 키는 `<판매처 키>/<등록 id>`)입니다. 올린 자산은 원장의 맡김 보유자(`esc/market/<등록 id>`)에 있습니다. */
+    REFLECT()
+    struct EconomyListingRecord
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint64 _sellerID{ 0 };
+        PROPERTY()
+        LedgerAssetID _assetID{};
+        PROPERTY()
+        LedgerAssetID _currencyID{};
+        PROPERTY( Min = 1 )
+        int64 _amount{ 1 };
+        PROPERTY( Min = 1 )
+        int64 _price{ 1 };
+        PROPERTY( Name = "_expiresMs" )
+        UnixMilliseconds _expires{};
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+
+    /** @brief 계정 하나가 올려 둔 등록(`econ_seller`, 키는 계정 16 진)입니다. 등록 상한과 내 목록이 이 레코드를 봅니다. */
+    REFLECT()
+    struct EconomySellerRecord
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = EconomyListingLimit::kMaxPageCount )
+        vector<string> _listKey{}; ///< `econ_listing` 의 키
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+
     /** @brief 스토어 하나의 환불 조회 기준 시각(`econ_refund_cursor`)입니다. */
     REFLECT()
     struct EconomyRefundCursorRecord

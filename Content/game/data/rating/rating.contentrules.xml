@@ -45,7 +45,13 @@
 			<ContentAgeLimit _belowAge="14" _maxValue="0" />
 		</_listAgeLimit>
 	</Rule>
-	<Rule _id="social.chat" _name="Chat" _category="Social" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true">
+	<!-- 월 결제 한도(원, 스토어 결제). 19 세 미만 7 만 원 — 국내 게임의 청소년 월 결제 한도 관행. 나이를 모르면 미성년으로 친다. 클라이언트가 이 기기의 연령 기록으로 판정한다 -->
+	<Rule _id="commerce.monthlyPayLimit" _name="Monthly payment limit" _category="Commerce" _minValue="0" _maxValue="2000000000" _defaultValue="2000000000" _bPlayerAge="true" _ageWhenUnknown="0">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="19" _maxValue="70000" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="social.chat"_name="Chat" _category="Social" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true">
 		<_listAgeLimit>
 			<ContentAgeLimit _belowAge="14" _maxValue="0" />
 		</_listAgeLimit>

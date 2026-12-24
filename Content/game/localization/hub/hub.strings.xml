@@ -769,6 +769,116 @@
 				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubShop.Buy" source="Buy {item}   {price} {currency}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.BuyListing" source="Buy {item} x{amount}   {price} {currency}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.ClaimMail" source="Receive gifts and mail attachments">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.ConfirmBuy" source="Confirm buying {item}   {price} {currency}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.ConfirmGift" source="Confirm gifting {item}   {price} {currency}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.Gift" source="Gift {item} to the typed name">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.History" source="Purchase history">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.LastRequest" source="Last request: {result}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.LimitLeft" source="Left to buy {left} / {limit}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.MonthPaid" source="Paid this month {paid} / {limit} KRW (left {left})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.MonthPaidUnknown" source="Paid this month: unknown">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.NeedName" source="Type the name of the account to gift to">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.NeedPrice" source="Type a price">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.NotLoggedIn" source="Not logged in">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.Refresh" source="Refresh">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.Refund" source="Refund {item}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.Sell" source="Sell one {item} (have {amount}) at the typed price">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.ShowAll" source="Show all listings">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.ShowMine" source="Show my listings">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.StopTryOn" source="Stop trying on">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.TakeBack" source="Take back {item} x{amount}   {price} {currency}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubShop.TryOn" source="Try on {item}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Hunting Rifle" source="Hunting Rifle" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>

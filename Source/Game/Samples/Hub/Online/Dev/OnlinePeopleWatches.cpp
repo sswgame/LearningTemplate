@@ -12,9 +12,12 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsClient.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
@@ -55,7 +58,14 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                StorePurchaseFlow purchase( s_billing, pSession->get<EconomyClient>(), StorePurchaseFlow::ReportDelegate{} );
+                const DataPath& offerCatalog = pSession->getGameSettings()._onlineOfferCatalog;
+                if ( offerCatalog.isSet() == false )
+                    return DevCommandFailure::make( "hub.online.storepurchase: no offer catalog setting" );
+                const shared_ptr<const OfferCatalog> pOffers = SharedAssetCache<OfferCatalog>::acquire( offerCatalog.get() ).snapshot();
+                if ( pOffers == nullptr )
+                    return DevCommandFailure::make( "hub.online.storepurchase: offer catalog is not loaded" );
+                // shortcut: 흐름이 명령 하나만 살아 "앞 결제 열림" 이 남지 않는다. 화면의 흐름이 막는 것은 단위 테스트가 본다
+                StorePurchaseFlow purchase( s_billing, pSession->get<EconomyClient>(), *pOffers, StorePurchaseFlow::ReportDelegate{} );
                 if ( purchase.begin( pSession->get<AccountClient>().getIdentity()._accountID, listArgument[0] ) == false )
                     return DevCommandFailure::make( "hub.online.storepurchase: refused" );
                 return DevCommandReply::ok( "hub.online.storepurchase: opened" );

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
@@ -161,8 +162,7 @@ namespace sw
             }
             case OfferLimitPeriod::Month:
             {
-                const CalendarDate date = CalendarDate::fromUnixDays( day );
-                return date._year * OfferCatalogInternal::kMonthsPerYear + date._month - 1;
+                return computeMonthIndex( now );
             }
             case OfferLimitPeriod::None:
             case OfferLimitPeriod::Count:
@@ -173,15 +173,28 @@ namespace sw
         return 0;
     }
 
+    int64 OfferDef::computeMonthIndex( UnixMilliseconds now )
+    {
+        const CalendarDate date = CalendarDate::fromUnixDays( MathUtil::floorDivide( now.count(), OfferCatalogInternal::kMillisecondsPerDay ) );
+        return date._year * OfferCatalogInternal::kMonthsPerYear + date._month - 1;
+    }
+
     bool OfferCatalog::addOffer( const OfferDef& def )
     {
+        // 환불 · 선물은 가상 화폐로 산 확정 상품에만 연다 — 확률 상품은 뽑은 뒤 되돌릴 수 없고, 결제 상품은 스토어가 환불한다
+        const bool bShopOnlyOk      = ( def._refundDays == 0 && def._bGiftable == false ) || ( def.isRandom() == false && def.isRealMoney() == false );
+        const bool bGiftGrantsOk    = def._bGiftable == false || ContainerUtil::containsIf( def._listGrant, []( const LedgerAssetAmount& grant )
+           { return grant._assetID.getKind() == LedgerAssetKind::Currency; } ) == false;
+        const bool bTryOnOk         = def._tryOnSlot.empty() == def._tryOnItem.empty();
+        const bool bPayOk           = def.isRealMoney() == ( def._payAmount > 0 );
         const bool bPriceXorProduct = def._listPrice.empty() != def._listProduct.empty();
         const bool bWindowOk        = def._start >= UnixMilliseconds{} && def._end >= UnixMilliseconds{};
         const bool bHasReward       = def._listGrant.empty() == false || def.isRandom();
         const bool bDropShapeOk     = def.isRandom() == false || ( def.isRealMoney() == false && def._maxCountPerPurchase == 1 );
         const bool bPeriodOk        = def._limitPeriod < OfferLimitPeriod::Count && ( def._limitPeriod == OfferLimitPeriod::None || def._limitPerAccount > 0 );
         const bool bCountsOk        = def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0;
-        const bool bShapeOk         = bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk;
+        const bool bCashShopOk      = bShopOnlyOk && bGiftGrantsOk && bTryOnOk && bPayOk;
+        const bool bShapeOk         = bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
         const bool bInvalidOffer    = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )
             return false;
@@ -268,7 +281,7 @@ namespace sw
             return false;
         if ( addOffer( def ) == false )
         {
-            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants or drops and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970; drops need a virtual price and maxCount 1; period needs limit)", def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants or drops and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970; drops need a virtual price and maxCount 1; period needs limit; refundDays and giftable need a fixed virtual-price offer, giftable grants items only; tryOnSlot and tryOnItem come together; products need payAmount)", def._id );
             return false;
         }
         return true;

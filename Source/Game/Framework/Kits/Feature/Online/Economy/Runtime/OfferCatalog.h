@@ -91,6 +91,21 @@ namespace sw
         PROPERTY( Name = "period" )
         OfferLimitPeriod  _limitPeriod{ OfferLimitPeriod::None };
         vector<OfferDrop> _listDrop{}; ///< `<Drop>` 자식에서 읽는다. 있으면 확률 상품(한 번에 하나)입니다
+        PROPERTY( Name = "category" )
+        string _category{}; ///< 캐시 상점의 진열 분류 이름. 비면 진열하지 않는다
+        PROPERTY( Name = "tryOnSlot" )
+        string _tryOnSlot{}; ///< 입어 보기가 끼우는 외형 슬롯. `_tryOnItem` 과 함께 적는다
+        PROPERTY( Name = "tryOnItem" )
+        string _tryOnItem{}; ///< 입어 보기가 끼우는 외형 아이템 id
+        PROPERTY( Name = "refundDays", Min = 0, Max = 365 )
+        int32 _refundDays{ 0 }; ///< 산 뒤 환불할 수 있는 날 수. 0 이면 환불하지 않는다
+        PROPERTY( Name = "giftable" )
+        bool _bGiftable{ false }; ///< 선물할 수 있다. 아이템만 주는 상품이어야 한다(화폐 선물은 현금 거래가 된다)
+        PROPERTY( Name = "payAmount", Min = 0 )
+        int64 _payAmount{ 0 }; ///< 스토어 결제 상품의 결제 금액(원). 월 결제 한도가 이 합으로 센다. 결제 상품에는 필수다
+
+        /** @brief 1970-01 부터 센 UTC 달 번호입니다(월 한도 · 월 결제 합). */
+        static int64 computeMonthIndex( UnixMilliseconds now );
 
         bool isRealMoney() const { return _listProduct.empty() == false; }
         /** @brief 확률 상품이면 true 입니다. */

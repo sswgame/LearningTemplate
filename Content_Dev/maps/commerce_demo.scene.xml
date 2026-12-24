@@ -183,5 +183,32 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="37" name="OnlineCashShop">
+			<GameObject _schemaVersion="0" _name="OnlineCashShop" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-10,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113607" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<HubCashShopComponent _localID="9136475520817364037" _componentName="HubCashShopComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _kind="Shop" _previewObject="ShopMannequin" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="38" name="OnlineMarket">
+			<GameObject _schemaVersion="0" _name="OnlineMarket" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-11,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113608" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<HubCashShopComponent _localID="9136475520817364038" _componentName="HubCashShopComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _kind="Market" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="39" name="ShopMannequin">
+			<GameObject _schemaVersion="0" _name="ShopMannequin" _bActive="true">
+				<_listComponent>
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="-10,0,2.0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="Adventurer" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

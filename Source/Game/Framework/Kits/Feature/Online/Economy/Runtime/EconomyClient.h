@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -47,6 +48,16 @@ namespace sw
         const vector<LedgerBalance>& getStash() const { return _listStash; }
         int64                        getStashAmount( string_view assetID ) const;
         int32                        getStashSlotCount() const { return _stashSlotCount; }
+        /** @brief 이번 달(UTC) 결제 금액입니다. 지갑을 아직 받지 못했으면 비어 있습니다(월 한도는 모르면 막는다). */
+        const optional<int64>& getMonthPaid() const { return _monthPaid; }
+        /** @brief 마지막 지갑 응답의, 한도 있는 상품마다 이번 주기에 산 수입니다. 목록에 없는 상품은 0 입니다. */
+        const vector<EconomyPurchaseUse>& getPurchaseUses() const { return _listPurchaseUse; }
+        /** @brief 마지막 거래소 목록 응답입니다(`call<EconomyMethod::BrowseMarket>` 뒤). */
+        const vector<EconomyListingView>& getListings() const { return _listListing; }
+        /** @brief 캐시의 잔액 전체(원장 사본)입니다. 판매 화면이 가진 아이템(`item.`)을 고른다. */
+        const vector<LedgerBalance>& getBalances() const { return _listBalance; }
+        /** @brief 마지막 구매 내역 첫 쪽입니다(`call<EconomyMethod::GetHistory>` 뒤). */
+        const vector<EconomyHistoryEntry>& getHistory() const { return _listHistory; }
 
         // OnlineProtocolClient 의 훅 - 잔액을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;
@@ -58,6 +69,13 @@ namespace sw
         void onCallSucceeded( EconomyMethod::StashDeposit, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
         void onCallSucceeded( EconomyMethod::StashWithdraw, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
         void onCallSucceeded( EconomyMethod::StashExpand, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::RefundPurchase, const EconomyRefundRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( EconomyMethod::GiftPurchase, const EconomyGiftRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( EconomyMethod::SellOnMarket, const EconomySellRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( EconomyMethod::BuyFromMarket, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( EconomyMethod::CancelListing, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( EconomyMethod::GetHistory, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply );
+        void onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply );
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
         // OnlineClientService
@@ -66,13 +84,19 @@ namespace sw
     private:
         /** @brief 응답이 바뀐 잔액을 실었으면 캐시에 넣습니다(구매 · 영수증 · 회수 응답). */
         void applyChangedBalances( const vector<LedgerBalance>& listBalance );
+        /** @brief 구매류 응답이 바꾼 잔액을 캐시에 넣습니다. */
+        void applyTradeReply( const EconomyPurchaseReply& reply );
         /** @brief 창고 응답의 창고(업무 결과가 Ok 일 때)와 바뀐 잔액을 캐시에 넣습니다. */
         void applyStash( const EconomyStashReply& reply );
 
     private:
-        vector<LedgerBalance> _listBalance;
-        vector<LedgerBalance> _listStash;
-        int32                 _stashSlotCount;
-        uint32                _revision;
+        vector<LedgerBalance>       _listBalance;
+        vector<LedgerBalance>       _listStash;
+        vector<EconomyListingView>  _listListing;
+        optional<int64>             _monthPaid;
+        vector<EconomyHistoryEntry> _listHistory;
+        vector<EconomyPurchaseUse>  _listPurchaseUse;
+        int32                       _stashSlotCount;
+        uint32                      _revision;
     };
 } // namespace sw

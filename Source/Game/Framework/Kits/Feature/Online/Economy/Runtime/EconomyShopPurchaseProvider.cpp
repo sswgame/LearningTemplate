@@ -123,6 +123,17 @@ namespace sw
                     {        EconomyResult::StashFull,     ShopPurchaseStatus::Rejected},
                     {   EconomyResult::ExpansionLimit,     ShopPurchaseStatus::Rejected},
                     {  EconomyResult::NotTransferable,     ShopPurchaseStatus::Rejected},
+                    {    EconomyResult::NotRefundable,     ShopPurchaseStatus::Rejected},
+                    {    EconomyResult::RefundExpired,     ShopPurchaseStatus::Rejected},
+                    {EconomyResult::RecipientNotFound,     ShopPurchaseStatus::Rejected},
+                    {      EconomyResult::NotGiftable,     ShopPurchaseStatus::Rejected},
+                    {      EconomyResult::ListingGone,     ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::ListingExpired,     ShopPurchaseStatus::Rejected},
+                    {     EconomyResult::ListingLimit, ShopPurchaseStatus::LimitReached},
+                    {  EconomyResult::PriceOutOfRange,     ShopPurchaseStatus::Rejected},
+                    {       EconomyResult::OwnListing,     ShopPurchaseStatus::Rejected},
+                    {      EconomyResult::NotListable,     ShopPurchaseStatus::Rejected},
+                    {     EconomyResult::MarketClosed,     ShopPurchaseStatus::Rejected},
                 } );
                 return kArrStatus[result];
             }
@@ -161,8 +172,9 @@ namespace sw
         outListOffer.clear();
         for ( const OfferDef& def : _state->_pOffers->getOffers() )
         {
+            // 분류가 있는 상품은 캐시 상점 화면이 진열한다(입어 보기 · 선물 · 환불)
             ShopOffer offer{};
-            if ( makeOffer( def, offer ) )
+            if ( def._category.empty() && makeOffer( def, offer ) )
                 outListOffer.push_back( std::move( offer ) );
         }
     }

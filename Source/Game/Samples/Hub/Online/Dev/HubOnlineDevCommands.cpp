@@ -128,6 +128,58 @@ namespace sw
                 return true;
             }
 
+            /** @brief 경제 클라이언트 캐시의 수 하나를 읽습니다. */
+            template <auto Read>
+            [[nodiscard]] static bool readEconomy( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( Read( pSession->get<EconomyClient>() ) );
+                return true;
+            }
+
+            static constexpr int64 kUnknownMonthPaid = -1; ///< 아직 지갑을 못 받았다(감시 값)
+
+            static int64  readMonthPaid( const EconomyClient& economy ) { return economy.getMonthPaid().value_or( kUnknownMonthPaid ); }
+            static size_t countListings( const EconomyClient& economy ) { return economy.getListings().size(); }
+            static size_t countHistory( const EconomyClient& economy ) { return economy.getHistory().size(); }
+
+            /** @brief 한도 있는 상품들을 이번 주기에 산 수의 합입니다. */
+            static int64 getLimitUse( const EconomyClient& economy )
+            {
+                int64 total = 0;
+                for ( const EconomyPurchaseUse& use : economy.getPurchaseUses() )
+                {
+                    total += use._count;
+                }
+                return total;
+            }
+
+            /** @brief 지갑의 아이템(`item.*`) 수량 합입니다. */
+            static int64 getItemAmount( const EconomyClient& economy )
+            {
+                int64 total = 0;
+                for ( const LedgerBalance& balance : economy.getBalances() )
+                {
+                    const LedgerAssetKind kind  = balance._assetID.getKind();
+                    const bool            bItem = kind == LedgerAssetKind::Item || kind == LedgerAssetKind::ItemInstance;
+                    if ( bItem )
+                        total += balance._amount;
+                }
+                return total;
+            }
+
+            static DevCommandResult runWallet( const vector<string>& /*listArgument*/ )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                (void)pSession->get<EconomyClient>().call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
+                return DevCommandReply::ok( "hub.online.wallet: sent" );
+            }
+
             static DevCommandResult runLogout( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
@@ -402,6 +454,12 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineGuildAnnouncementSize, "Hub.OnlineGuildAnnouncementSize", "Bytes of the own guild announcement", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getAnnouncementSize>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildGrantLimit, "Hub.OnlineGuildGrantLimit", "Remaining amount of the storage grants this account gave", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getGrantRemaining>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildWars, "Hub.OnlineGuildWars", "Base wars the own guild takes part in", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countWars>, Simulation );
+    SW_DEV_COMMAND( HubOnlineWallet, "hub.online.wallet", "hub.online.wallet", "Ask the economy kit for the wallet (balances and this month's paid amount)", &HubOnlineDevCommandsInternal::runWallet );
+    SW_AUTOMATION_WATCH( hubEconomyMonthPaid, "Hub.EconomyMonthPaid", "Real money paid this month per the last wallet reply (-1 unknown)", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::readMonthPaid>, Simulation );
+    SW_AUTOMATION_WATCH( hubEconomyListingCount, "Hub.EconomyListingCount", "Listings in the last market browse reply", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::countListings>, Simulation );
+    SW_AUTOMATION_WATCH( hubEconomyHistoryCount, "Hub.EconomyHistoryCount", "Entries in the first purchase history page", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::countHistory>, Simulation );
+    SW_AUTOMATION_WATCH( hubEconomyLimitUse, "Hub.EconomyLimitUse", "Purchases of limited offers in the current period per the last wallet reply", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::getLimitUse>, Simulation );
+    SW_AUTOMATION_WATCH( hubEconomyItemCount, "Hub.EconomyItemCount", "Items (item.*) held in the economy kit client's wallet cache", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::getItemAmount>, Simulation );
     SW_DEV_COMMAND( HubOnlineSubmitKills, "hub.online.submitkills", "hub.online.submitkills <kills>", "Submit kills to the arena_kills leaderboard as a client (the board refuses it - the match server submits)", &HubOnlineDevCommandsInternal::runSubmitKills );
     SW_DEV_COMMAND( HubOnlineJoinHub, "hub.online.joinhub", "hub.online.joinhub <hubHost:port>", "Ask for the hub server ticket (GameSettings onlineHubServerID) and join the hub with it", &HubOnlineDevCommandsInternal::runJoinHub );
     SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills [board]", "Ask a leaderboard (default arena_kills) for its top entries", &HubOnlineDevCommandsInternal::runTopKills );

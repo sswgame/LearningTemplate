@@ -67,12 +67,12 @@ namespace
 </CurrencyCatalog>)";
 
     const utf8* const kOfferXML = R"(<OfferCatalog>
-  <Offer id="gem_100">
+  <Offer id="gem_100" payAmount="1200">
     <Product store="fake" id="com.x.gem100"/>
     <Grant asset="cur.gem_paid" amount="100"/>
     <Grant asset="cur.gold" amount="10"/>
   </Offer>
-  <Offer id="gold_5">
+  <Offer id="gold_5" payAmount="500">
     <Product store="fake" id="com.x.gold5"/>
     <Grant asset="cur.gold" amount="5"/>
   </Offer>
