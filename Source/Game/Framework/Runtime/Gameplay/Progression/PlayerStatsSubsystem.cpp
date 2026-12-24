@@ -163,6 +163,17 @@ namespace sw
         return bSaved;
     }
 
+    bool PlayerStatsSubsystem::writeProgressFile( string_view fileName, vector<uint8> bytes )
+    {
+        return _pPlatform != nullptr && _pPlatform->writeCloudFile( fileName, std::move( bytes ) );
+    }
+
+    bool PlayerStatsSubsystem::readProgressFile( string_view fileName, vector<uint8>& outBytes )
+    {
+        outBytes.clear();
+        return _pPlatform != nullptr && _pPlatform->readCloudFile( fileName, outBytes );
+    }
+
     void PlayerStatsSubsystem::loadFromPlatform()
     {
         using Internal = PlayerStatsSubsystemInternal;
