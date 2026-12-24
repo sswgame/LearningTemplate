@@ -15,10 +15,12 @@
 #include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 namespace sw
@@ -60,10 +62,20 @@ namespace sw
             /**
              * @brief 이 월드의 열린 하우징 부지(월드에 하나) 값입니다. `PlacementCount` · `ViewCount` · `Funds` · `Owned`(이 월드의 플레이어가 주인이면 1) · `PendingRequests` ·
              *        `LastResult`(`HousingPlaceResult` 이름)입니다. 열린 부지가 없으면 값이 없다. `CoopHumans` 는 협동 파티 자리에 앉은 연결 수,
-             *        `CoopPawns` 는 이 월드에 선 협동 자리의 폰(클라이언트는 몸) 수입니다.
+             *        `CoopPawns` 는 이 월드에 선 협동 자리의 폰(클라이언트는 몸) 수, `Pickups` 는 이 월드에 남은 줍기 오브젝트 수입니다.
              */
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {
+                if ( key == "Pickups" )
+                {
+                    uint32 count = 0;
+                    for ( const PickupComponent* const pPickup : _pManager->getComponentRegistry().getAll<PickupComponent>() )
+                    {
+                        count += pPickup->getOwner().isPendingDestroy() ? 0u : 1u;
+                    }
+                    outValue.setNumber( count );
+                    return true;
+                }
                 if ( key == "CoopPawns" )
                 {
                     uint32 count = 0;
@@ -102,6 +114,21 @@ namespace sw
                 else
                     return false;
                 return true;
+            }
+
+            /** @brief `use <대상>` — 자리에 앉은 연결의 폰이 대상의 상호작용을 끝냅니다(`coop.use`). 클라이언트 폰에는 아직 상호작용 입력이 없어 서버 월드에서 시킨다. */
+            bool runAction( string_view action, string_view argument ) override
+            {
+                CoopGroupComponent* const pGroup = CoopGroupComponent::find( *_pManager );
+                if ( action != "use" || pGroup == nullptr )
+                    return false;
+                const hashed_string target{ argument };
+                for ( uint32 connectionID = 0; connectionID < CoopGroupComponent::kMaxSeat; ++connectionID )
+                {
+                    if ( pGroup->useByConnection( static_cast<int32>( connectionID ), target ) )
+                        return true;
+                }
+                return false;
             }
 
         private:
