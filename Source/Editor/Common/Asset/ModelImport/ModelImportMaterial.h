@@ -46,9 +46,9 @@ namespace sw::editor
                                                      vector<string>& outListIgnored );
 
         /**
-         * @brief 일반 glTF(VRM 아님)에 머티리얼이 여럿이고 그중 기본색 텍스처가 있는 것이 있으면 모든 머티리얼을 @p inoutResult 의 `_listPBRMaterial` 에 읽습니다(glTF 순서).
+         * @brief 일반 glTF(VRM 아님)에 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 것(`findPBRMaterial`)이 있으면 모든 머티리얼을 @p inoutResult 의 `_listPBRMaterial` 에 읽습니다(glTF 순서).
          * @details 그런 모델은 머티리얼마다 구간이 된다(언리얼 · 유니티 · Godot 의 머티리얼 슬롯 · 서브메시 · 서피스와 같다 — 첫 머티리얼만 쓰면 나머지 면이 엉뚱한 텍스처로 그려진다).
-         *          텍스처 없는 머티리얼만 여럿이면 지금처럼 색을 정점에 구운 메시 하나다(구간 없음). 이름은 glTF 이름(없으면 `material<번호>`)의 파일 이름 꼴이다.
+         *          텍스처도 발광도 없는 머티리얼만 여럿이면 색을 정점에 구운 메시 하나다(구간 없음). 이름은 glTF 이름(없으면 `material<번호>`)의 파일 이름 꼴이다.
          * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool readSectionPBRMaterials( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult );
@@ -71,7 +71,8 @@ namespace sw::editor
         /**
          * @brief 구간 머티리얼이 쓰는 텍스처의 원본 이미지 바이트를 모읍니다. glTF 텍스처 번호로 찾으며, 파일 이름은 이미지 이름입니다(겹치면 번호를 붙인다).
          * @details 내장 이미지(bufferView)는 바이트 그대로, data URI 이미지(`data:image/…;base64,`)는 풀어서 가져오고, 바깥 파일(uri)은 원본 트리 안에서 읽는다(`readImageBytes`).
-         * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하면 오류를 남기고 false 입니다(임포트 실패).
+         *          머티리얼의 텍스처 칸(`ToonMaterialDef::_arrTexture`)을 모두 돈다.
+         * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하거나 텍스처 번호가 파일 밖이면 오류를 남기고 false 입니다(임포트 실패).
          */
         [[nodiscard]] static bool collectSectionTextures( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult );
 
@@ -84,16 +85,18 @@ namespace sw::editor
         [[nodiscard]] static bool writeMaterialSections( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
 
         /**
-         * @brief 일반 glTF 의 첫 금속도 · 거칠기 머티리얼(기본색 텍스처가 있는 것)을 읽어 @p inoutResult 의 `_pbrMaterial` 에 담습니다. 없으면 아무것도 하지 않습니다.
+         * @brief 일반 glTF 의 첫 머티리얼(`findPBRMaterial`)을 읽어 @p inoutResult 의 `_pbrMaterial` 에 담습니다. 없으면 아무것도 하지 않습니다.
          * @details 구간 없는 메시(정적 · 스킨드)의 머티리얼이다 — 텍스처 머티리얼이 있는데 머티리얼이 여럿인 모델은 구간으로 나뉘어(`readSectionPBRMaterials`) 여기에 오지 않는다.
          * @return 원본이 가리키는 바깥 이미지 파일을 읽지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool readPBRMaterial( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult );
-        /** @brief 기본색 텍스처가 있는 첫 금속도 · 거칠기 머티리얼입니다(구간 없는 메시가 PBR 머티리얼로 옮기는 것). 없으면 nullptr 입니다. */
-        [[nodiscard]] static const cgltf_material* findTexturedPBRMaterial( const cgltf_data& data );
+        /** @brief 정점 색만으로 옮길 수 없는(텍스처나 발광이 있는) 첫 머티리얼입니다. 구간 없는 메시가 PBR 머티리얼로 옮긴다. 없으면 nullptr 입니다. */
+        [[nodiscard]] static const cgltf_material* findPBRMaterial( const cgltf_data& data );
+        /** @brief 임포터가 채널을 다시 묶어 새 이미지로 쓰는 원본이면 true 입니다(가림이 금속도 · 거칠기와 다른 이미지). 결과가 이미지 내용에 달려 원본 해시에 섞는다. */
+        [[nodiscard]] static bool isPackedImage( const cgltf_data& data, const cgltf_image& image );
         /**
          * @brief 읽은 PBR 머티리얼의 내장 텍스처 원본(`writeEmbeddedImage`)과 머티리얼(`writeSharedMaterial`)을 씁니다.
-         * @details 텍스처의 쓰임은 glTF 머티리얼 칸이 정한다(기본색 → Color, 노멀 → Normal, 금속도 거칠기 → ORM). 머티리얼은 엔진 PBR 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)을 부모로 다른 칸만 적는다.
+         * @details 텍스처의 쓰임은 glTF 머티리얼 칸이 정한다(기본색 · 발광 → Color, 노멀 → Normal, 금속도 거칠기 → ORM). 머티리얼은 엔진 PBR 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)을 부모로 다른 칸만 적는다.
          */
         [[nodiscard]] static bool writePBRMaterial( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
         /** @brief glTF 머티리얼 하나를 PBR 머티리얼 값으로 읽습니다(@p rawName 이 머티리얼 · 텍스처 파일 이름의 바탕이다). 바깥 이미지 파일을 못 읽으면 false 입니다. */
@@ -138,7 +141,7 @@ namespace sw::editor
         [[nodiscard]] static AbsolutePath makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem );
         /** @brief 슬롯 파일이 가리키는 공유 머티리얼의 에셋 경로입니다(임포트가 쓰는 프리팹은 공유 파일을 바로 가리킨다). 읽지 못하면 빈 글입니다. */
         [[nodiscard]] static string findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem );
-        /** @brief 툰 머티리얼 이미지의 공유 원본 묶음 폴더입니다. 커밋한 VRM 이미지(`dev/textures/extracted/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
+        /** @brief 툰 머티리얼 색 이미지의 공유 원본 묶음 폴더입니다(노멀 · 마스크는 쓰임 이름의 묶음이다). 커밋한 VRM 이미지(`dev/textures/extracted/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
         static constexpr string_view kToonImageGroup = "vrm_character_textures";
 
         /**

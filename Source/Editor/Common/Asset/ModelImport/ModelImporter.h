@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileWritePolicy.h"
@@ -121,26 +122,39 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    /** @brief PBR 머티리얼이 읽는 텍스처 칸입니다. 읽기 · 쓰기가 모두 이 열거를 돈다(칸을 더하면 `ModelImportMaterial.cpp` 의 표가 컴파일을 멈춘다). */
+    enum class PBRTextureSlot : uint8
+    {
+        Albedo,
+        Normal,
+        Orm, ///< glTF 배치(R 가림 · G 거칠기 · B 금속도)
+        Emissive,
+        Count,
+    };
+
     /**
      * @struct ModelImportPBRMaterial
      * @brief 일반 glTF(VRM 아님)의 금속도 · 거칠기 머티리얼 하나입니다. 텍스처는 원본 이미지 바이트를 그대로 담는다(없으면 비어 있다).
-     * @details ORM 은 glTF 배치(R 가림 · G 거칠기 · B 금속도)다 — 가림 텍스처가 금속도 · 거칠기 텍스처와 다른 이미지면 가림은 쓰지 않는다(`_occlusionStrength` 0, 경고).
+     * @details 가림 텍스처가 금속도 · 거칠기 텍스처와 다른 이미지면 임포터가 한 장(ORM)으로 묶는다. glTF 는 두 텍스처를 따로 두는 것을 허락한다.
      */
     struct ModelImportPBRMaterial
     {
-        string             _name;
-        float4             _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        float32            _metallic{ 1.0f };
-        float32            _roughness{ 1.0f };
-        float32            _normalScale{ 1.0f };
-        float32            _occlusionStrength{ 1.0f };
-        float32            _alphaCutoff{ 0.5f };      ///< glTF alphaCutoff(명세 기본 0.5) — `_bAlphaCutoff` 일 때만 쓴다
-        uint8              _bAlphaCutoff{ SW_FALSE }; ///< glTF alphaMode MASK(잎 · 꽃) — 머티리얼의 `alphaMode="Mask"`
-        uint8              _bTwoSided{ SW_FALSE };    ///< glTF doubleSided — 머티리얼의 `cullMode="None"` · `twoSidedLighting`
-        ModelImportTexture _albedo;
-        ModelImportTexture _normal;
-        ModelImportTexture _orm;
-        uint8              _bPresent{ SW_FALSE }; ///< 텍스처가 있는 PBR 머티리얼을 읽었다
+        string  _name;
+        float4  _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float32 _metallic{ 1.0f };
+        float32 _roughness{ 1.0f };
+        float32 _normalScale{ 1.0f };
+        float32 _occlusionStrength{ 1.0f };
+        float32 _alphaCutoff{ 0.5f };      ///< glTF alphaCutoff(명세 기본 0.5) — `_bAlphaCutoff` 일 때만 쓴다
+        uint8   _bAlphaCutoff{ SW_FALSE }; ///< glTF alphaMode MASK(잎 · 꽃) — 머티리얼의 `alphaMode="Mask"`
+        uint8   _bTwoSided{ SW_FALSE };    ///< glTF doubleSided — 머티리얼의 `cullMode="None"` · `twoSidedLighting`
+        float3  _emissiveColor{};          ///< glTF emissiveFactor. 0 이 아니면 머티리얼의 `surfaceModel="Emissive"`
+        float32 _emissiveStrength{ 1.0f }; ///< KHR_materials_emissive_strength
+        uint8   _bPresent{ SW_FALSE };     ///< PBR 머티리얼을 읽었다
+        /** @brief 칸마다의 원본 이미지입니다. */
+        EnumArray<PBRTextureSlot, ModelImportTexture> _arrTexture;
+
+        [[nodiscard]] bool isEmissive() const { return _emissiveColor._x > 0.0f || _emissiveColor._y > 0.0f || _emissiveColor._z > 0.0f; }
     };
 } // namespace sw::editor
 
@@ -157,7 +171,7 @@ namespace sw::editor
         vector<ModelImportAttachment> _listAttachment;
         vector<ModelImportClip>       _listClip;
         /**
-         * @brief 머티리얼 구간입니다(VRM, 또는 머티리얼이 여럿이고 그중 텍스처가 있는 일반 glTF). glTF 머티리얼 순서이며 삼각형이 없는 머티리얼은 빠집니다.
+         * @brief 머티리얼 구간입니다(VRM, 또는 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 일반 glTF). glTF 머티리얼 순서이며 삼각형이 없는 머티리얼은 빠집니다.
          *        구간이 없으면 비어 있습니다(머티리얼 하나 — `_pbrMaterial`, 또는 머티리얼 색을 정점에 구운 메시).
          */
         vector<ModelImportSection> _listSection;
@@ -167,7 +181,7 @@ namespace sw::editor
         vector<ModelImportPBRMaterial> _listPBRMaterial;
         /** @brief glTF 텍스처 번호에서 원본 이미지로의 대응입니다. 툰 구간 머티리얼이 쓰는 텍스처만 채워지고 나머지는 비어 있습니다. */
         vector<ModelImportTexture> _listTexture;
-        /** @brief 구간 없는 일반 glTF 의 PBR 머티리얼입니다(텍스처가 있을 때). 임포트가 모델 옆 `materials/` 에 PBR 머티리얼로 쓴다. */
+        /** @brief 구간 없는 일반 glTF 의 PBR 머티리얼입니다(텍스처나 발광이 있을 때). 임포트가 모델 옆 `materials/` 에 PBR 머티리얼로 쓴다. */
         ModelImportPBRMaterial _pbrMaterial;
         /** @brief 머티리얼이 지원하지 않는 VRM 키의 이름입니다. 값이 효과 없는 기본값이면 빠집니다. 임포트가 경고로 알립니다. */
         vector<string> _listIgnoredMaterialKey;
@@ -205,7 +219,7 @@ namespace sw::editor
      *          humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭은 본과 모프 타깃 이름으로 풀고, 표정 · 스프링 본은 옆 폴더의 얼굴 리그 · 후처리 리그로 쓴다.
      *          캐릭터 프리팹 `<y>.prefab.xml`(스켈레탈 메시 + 구간마다 `MeshSectionComponent` + 얼굴 리그 · 후처리 리그 컴포넌트)을 옆 폴더에 쓴다.
      *
-     *          일반 glTF 도 머티리얼이 여럿이고 그중 기본색 텍스처가 있는 것이 있으면 머티리얼마다 구간이 되고 PBR 머티리얼 `materials/<머티리얼>.material` 과
+     *          일반 glTF 도 머티리얼이 여럿이고 그중 텍스처나 발광이 있는 것이 있으면 머티리얼마다 구간이 되고 PBR 머티리얼 `materials/<머티리얼>.material` 과
      *          구간 프리팹 `<y>.prefab.xml`(주 메시 컴포넌트 + 구간마다 `MeshSectionComponent`)을 옆 폴더에 쓴다(`ModelImportMaterial::readSectionPBRMaterials`).
      */
     struct ModelImporter

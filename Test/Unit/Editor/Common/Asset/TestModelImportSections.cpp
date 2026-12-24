@@ -71,7 +71,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, result._listPBRMaterial.size() );
     SW_EXPECT_EQUAL( string( "wood" ), result._listPBRMaterial[0]._name );
-    SW_EXPECT_EQUAL( string( "wood_albedo" ), result._listPBRMaterial[0]._albedo._fileStem );
+    SW_EXPECT_EQUAL( string( "wood_albedo" ), result._listPBRMaterial[0]._arrTexture[PBRTextureSlot::Albedo]._fileStem );
     SW_EXPECT_TRUE( result._listPBRMaterial[0]._bAlphaCutoff == SW_TRUE ); // alphaMode MASK — 잎 · 꽃이 네모로 그려지지 않는다
     SW_EXPECT_NEAR( 0.3f, result._listPBRMaterial[0]._alphaCutoff, 1e-6f );
     SW_EXPECT_TRUE( result._listPBRMaterial[0]._bTwoSided == SW_TRUE );

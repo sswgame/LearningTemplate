@@ -294,18 +294,62 @@ namespace sw::editor
         }
     }
 
-    bool RawImageData::copyChannelFrom( const RawImageData& source, uint32 targetChannel )
+    bool RawImageData::copyChannelFrom( const RawImageData& source, uint32 sourceChannel, uint32 targetChannel )
     {
         const size_t pixelCount = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
         const bool   bSameSize  = source._width == _width && source._height == _height;
         const bool   bHasPixels = source._bytes.size() >= pixelCount * kChannelCount && _bytes.size() >= pixelCount * kChannelCount;
-        const bool   bCanCopy   = targetChannel < static_cast<uint32>( kChannelCount ) && bSameSize && bHasPixels;
+        const bool   bChannels  = sourceChannel < static_cast<uint32>( kChannelCount ) && targetChannel < static_cast<uint32>( kChannelCount );
+        const bool   bCanCopy   = bChannels && bSameSize && bHasPixels;
         if ( bCanCopy == false )
             return false;
         for ( size_t index = 0; index < pixelCount; ++index )
         {
-            _bytes[index * kChannelCount + targetChannel] = source._bytes[index * kChannelCount];
+            _bytes[index * kChannelCount + targetChannel] = source._bytes[index * kChannelCount + sourceChannel];
         }
         return true;
+    }
+
+    RawImageData RawImageData::makeResized( int32 width, int32 height ) const
+    {
+        const bool bSameSize  = width == _width && height == _height;
+        const bool bEmptySize = width <= 0 || height <= 0;
+        SW_ASSERT( bEmptySize == false );
+        const bool bNothingToResize = bSameSize || bEmptySize;
+        if ( isValid() == false || bNothingToResize )
+            return *this;
+        constexpr int32 kMaxChannelValue = 255;
+        RawImageData    resized;
+        resized._width              = width;
+        resized._height             = height;
+        resized._sourceChannelCount = _sourceChannelCount;
+        resized._bytes.resize( static_cast<size_t>( width ) * static_cast<size_t>( height ) * kChannelCount );
+        size_t writeIndex = 0;
+        for ( int32 row = 0; row < height; ++row )
+        {
+            // 텍셀 중심끼리 맞춘다 — (row + 0.5) / height 가 원본의 같은 비율 자리다.
+            const float32 sourceRow = ( static_cast<float32>( row ) + 0.5f ) * static_cast<float32>( _height ) / static_cast<float32>( height ) - 0.5f;
+            const int32   top       = MathUtil::floorToIntClamped<int32>( sourceRow, 0, _height - 1 );
+            const int32   bottom    = MathUtil::min( top + 1, _height - 1 );
+            const float32 rowBlend  = MathUtil::clamp( sourceRow - static_cast<float32>( top ), 0.0f, 1.0f );
+            for ( int32 column = 0; column < width; ++column )
+            {
+                const float32 sourceColumn = ( static_cast<float32>( column ) + 0.5f ) * static_cast<float32>( _width ) / static_cast<float32>( width ) - 0.5f;
+                const int32   left         = MathUtil::floorToIntClamped<int32>( sourceColumn, 0, _width - 1 );
+                const int32   right        = MathUtil::min( left + 1, _width - 1 );
+                const float32 columnBlend  = MathUtil::clamp( sourceColumn - static_cast<float32>( left ), 0.0f, 1.0f );
+                const size_t  topOffset    = static_cast<size_t>( top ) * static_cast<size_t>( _width );
+                const size_t  bottomOffset = static_cast<size_t>( bottom ) * static_cast<size_t>( _width );
+                for ( int32 channel = 0; channel < kChannelCount; ++channel )
+                {
+                    const auto readTexel = [this, channel]( size_t rowOffset, int32 texelColumn )
+                    { return static_cast<float32>( _bytes[( rowOffset + static_cast<size_t>( texelColumn ) ) * kChannelCount + static_cast<size_t>( channel )] ); };
+                    const float32 topValue       = MathUtil::lerp( readTexel( topOffset, left ), readTexel( topOffset, right ), columnBlend );
+                    const float32 bottomValue    = MathUtil::lerp( readTexel( bottomOffset, left ), readTexel( bottomOffset, right ), columnBlend );
+                    resized._bytes[writeIndex++] = static_cast<uint8>( MathUtil::roundToIntClamped<int32>( MathUtil::lerp( topValue, bottomValue, rowBlend ), 0, kMaxChannelValue ) );
+                }
+            }
+        }
+        return resized;
     }
 } // namespace sw::editor

@@ -7,11 +7,14 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
+#include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -24,9 +27,11 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
@@ -40,6 +45,229 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        /**
+         * @struct ModelImportMaterialInternal
+         * @brief glTF PBR 텍스처 칸의 표와, 채널마다 다른 이미지에서 한 장을 묶는 도우미입니다.
+         */
+        struct ModelImportMaterialInternal
+        {
+            /** @brief PBR 텍스처 칸 하나의 원본 자리 · 견본 프로퍼티 · 쓰임입니다. 읽기 · 텍스처 머티리얼 판정 · 쓰기가 이 표 하나를 돈다. */
+            struct PBRTextureSlotInfo
+            {
+                const cgltf_texture_view* ( *_pFindView )( const cgltf_material& material ); ///< 이 칸이 읽는 glTF 텍스처입니다. 값에 영향이 없는 칸이면 nullptr
+                MaterialStandardProperty _property;
+                TextureKind              _kind;
+                string_view              _suffix; ///< 텍스처 파일 이름의 접미사
+            };
+
+            static const cgltf_texture_view* findAlbedoView( const cgltf_material& material ) { return &material.pbr_metallic_roughness.base_color_texture; }
+            static const cgltf_texture_view* findNormalView( const cgltf_material& material ) { return &material.normal_texture; }
+            static const cgltf_texture_view* findORMView( const cgltf_material& material ) { return &material.pbr_metallic_roughness.metallic_roughness_texture; }
+            /** @brief 발광 텍스처는 emissiveFactor 에 곱하므로 factor 가 0(명세 기본값)이면 읽지 않는다. */
+            static const cgltf_texture_view* findEmissiveView( const cgltf_material& material ) { return hasEmissiveFactor( material ) ? &material.emissive_texture : nullptr; }
+
+            static bool hasEmissiveFactor( const cgltf_material& material )
+            {
+                return material.emissive_factor[0] > 0.0f || material.emissive_factor[1] > 0.0f || material.emissive_factor[2] > 0.0f;
+            }
+
+            /** @brief 칸 @p slot 이 읽는 glTF 텍스처입니다. 없으면 nullptr 입니다. */
+            static const cgltf_texture* findTexture( const cgltf_material& material, PBRTextureSlot slot )
+            {
+                const cgltf_texture_view* const pView = getSlotInfo( slot )._pFindView( material );
+                return pView != nullptr ? pView->texture : nullptr;
+            }
+
+            [[nodiscard]] static const PBRTextureSlotInfo& getSlotInfo( PBRTextureSlot slot );
+
+            static const cgltf_image* getImage( const cgltf_texture* pTexture ) { return pTexture != nullptr ? pTexture->image : nullptr; }
+
+            /**
+             * @brief 가림 텍스처가 금속도 · 거칠기 텍스처와 다른 이미지면 true 입니다 — 엔진은 셋을 한 장(ORM)에서 읽으므로 임포터가 묶는다.
+             * @details 출처: glTF 2.0 material.occlusionTexture(가림은 R)과 metallicRoughnessTexture(G · B)는 따로 둘 수 있다(https://github.com/KhronosGroup/glTF).
+             */
+            static bool needsORMPacking( const cgltf_material& material )
+            {
+                const cgltf_image* const pOcclusion = getImage( material.occlusion_texture.texture );
+                return pOcclusion != nullptr && pOcclusion != getImage( material.pbr_metallic_roughness.metallic_roughness_texture.texture );
+            }
+
+            /** @brief 엔진 PBR 머티리얼에 대응이 없는 확장의 텍스처 칸을 알립니다. 그 칸이 말없이 비지 않게 한다. */
+            static void warnUnreadTextures( const cgltf_material& material, const AbsolutePath& sourcePath, string_view materialName )
+            {
+                const pair<string_view, const cgltf_texture_view*> arrUnread[] = {
+                    {           "pbrSpecularGlossiness.diffuseTexture",                 &material.pbr_specular_glossiness.diffuse_texture},
+                    {"pbrSpecularGlossiness.specularGlossinessTexture",     &material.pbr_specular_glossiness.specular_glossiness_texture},
+                    {                               "clearcoatTexture",                             &material.clearcoat.clearcoat_texture},
+                    {                      "clearcoatRoughnessTexture",                   &material.clearcoat.clearcoat_roughness_texture},
+                    {                         "clearcoatNormalTexture",                      &material.clearcoat.clearcoat_normal_texture},
+                    {                            "transmissionTexture",                       &material.transmission.transmission_texture},
+                    {                                "specularTexture",                               &material.specular.specular_texture},
+                    {                           "specularColorTexture",                         &material.specular.specular_color_texture},
+                    {                               "thicknessTexture",                                &material.volume.thickness_texture},
+                    {                              "sheenColorTexture",                               &material.sheen.sheen_color_texture},
+                    {                          "sheenRoughnessTexture",                           &material.sheen.sheen_roughness_texture},
+                    {                             "iridescenceTexture",                         &material.iridescence.iridescence_texture},
+                    {                    "iridescenceThicknessTexture",               &material.iridescence.iridescence_thickness_texture},
+                    {                     "diffuseTransmissionTexture",       &material.diffuse_transmission.diffuse_transmission_texture},
+                    {                "diffuseTransmissionColorTexture", &material.diffuse_transmission.diffuse_transmission_color_texture},
+                    {                              "anisotropyTexture",                           &material.anisotropy.anisotropy_texture},
+                };
+                for ( const pair<string_view, const cgltf_texture_view*>& unread : arrUnread )
+                {
+                    if ( unread.second->texture != nullptr )
+                        SW_LOG_WARNING_ID( "ModelImporter.GlTFTextureSlotNotImported", "glTF '%#': material '%#' uses %#, which the PBR material has no slot for - the texture is not imported", sourcePath.str(), materialName, unread.first );
+                }
+            }
+
+            /** @brief 한 장에 묶는 채널 수(r · g · b)입니다. 툰 마스크와 ORM 이 같다. */
+            static constexpr uint32 kPackedChannelCount = 3;
+            static constexpr uint8  kFullChannel        = 255; ///< 채널 값 1(불투명 알파 · 곱해도 그대로인 거칠기 · 금속도)
+
+            /** @brief 묶을 채널 하나의 원본입니다. 이미지가 없으면(nullptr) 그 채널은 채움 값이다. */
+            struct ChannelSource
+            {
+                const ModelImportTexture* _pTexture;
+                uint32                    _channel;
+            };
+
+            /**
+             * @brief 채널 셋(r · g · b)의 원본을 한 장으로 묶습니다. 원본이 없으면 @p outTexture 는 비어 있습니다. 파일 이름(`_fileStem`)은 부르는 쪽이 정한다.
+             * @details 모든 원본이 같은 이미지의 제자리 채널이면 그 바이트를 그대로 쓴다(다시 압축하지 않는다). 아니면 가장 큰 크기로 맞춰 채널을 옮긴 PNG 를 만든다.
+             * @param fillValue 원본이 없는 채널의 값입니다. 빈 optional 이면 아무도 읽지 않는 채널이라 원본 이미지에 든 값을 둬도 된다.
+             * @return 이미지를 풀지 못하면 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool packChannels( const ChannelSource ( &arrSource )[kPackedChannelCount], optional<uint8> fillValue, string_view sourcePath, ModelImportTexture& outTexture )
+            {
+                const ModelImportTexture* pFirst = nullptr;
+                bool                      bInPlace{ true };
+                for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
+                {
+                    const ChannelSource& source = arrSource[channel];
+                    if ( source._pTexture == nullptr )
+                    {
+                        bInPlace = bInPlace && fillValue.has_value() == false;
+                        continue;
+                    }
+                    if ( pFirst == nullptr )
+                        pFirst = source._pTexture;
+                    bInPlace = bInPlace && source._channel == channel && ( source._pTexture == pFirst || source._pTexture->_bytes == pFirst->_bytes );
+                }
+                if ( pFirst == nullptr )
+                    return true;
+                if ( bInPlace )
+                {
+                    outTexture._extension  = pFirst->_extension;
+                    outTexture._sourcePath = pFirst->_sourcePath;
+                    outTexture._bytes      = pFirst->_bytes;
+                    return true;
+                }
+
+                RawImageData arrImage[kPackedChannelCount];
+                RawImageData packed;
+                for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
+                {
+                    const ModelImportTexture* const pTexture = arrSource[channel]._pTexture;
+                    if ( pTexture == nullptr )
+                        continue;
+                    if ( RawImageData::loadImageFromMemory( pTexture->_bytes.data(), pTexture->_bytes.size(), arrImage[channel] ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "ModelImporter.ChannelSourceUnreadable", "glTF '%#': image '%#' cannot be decoded to pack its channel into '%#'", sourcePath, pTexture->_fileStem, outTexture._fileStem );
+                        return false;
+                    }
+                    packed._width  = MathUtil::max( packed._width, arrImage[channel]._width );
+                    packed._height = MathUtil::max( packed._height, arrImage[channel]._height );
+                }
+                packed._sourceChannelCount = RawImageData::kChannelCount;
+                packed._bytes.assign( static_cast<size_t>( packed._width ) * static_cast<size_t>( packed._height ) * RawImageData::kChannelCount, fillValue.value_or( uint8{ 0 } ) );
+                for ( size_t index = RawImageData::kChannelCount - 1; index < packed._bytes.size(); index += RawImageData::kChannelCount )
+                {
+                    packed._bytes[index] = kFullChannel;
+                }
+                for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
+                {
+                    const bool bPlaced = arrSource[channel]._pTexture == nullptr || packed.copyChannelFrom( arrImage[channel].makeResized( packed._width, packed._height ), arrSource[channel]._channel, channel );
+                    SW_ASSERT( bPlaced );
+                    if ( bPlaced == false )
+                        return false;
+                }
+                outTexture._extension  = ".png";
+                outTexture._sourcePath = string{};
+                ImageFileWriter::encodePNGRGBA8( packed._bytes, static_cast<uint32>( packed._width ), static_cast<uint32>( packed._height ), outTexture._bytes );
+                if ( outTexture._bytes.empty() )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ChannelPackFailed", "glTF '%#': the packed image '%#' (%#x%#) could not be encoded", sourcePath, outTexture._fileStem, packed._width, packed._height );
+                    return false;
+                }
+                return true;
+            }
+
+            /**
+             * @brief 툰 머티리얼 하나가 읽는 텍스처 원본을 모두 꺼내고 칸마다의 에셋 경로를 @p outArrPath 에 담습니다. 마스크 칸 셋은 한 장으로 묶어 같은 경로를 받습니다.
+             * @details 쓰임(색 공간)은 칸이 정한다. 묶음 폴더도 쓰임마다 달라 같은 이미지를 색과 노멀로 함께 써도 원본이 갈린다.
+             */
+            [[nodiscard]] static bool writeToonTextures( const AssetPaths& assetPaths, const ToonMaterialDef& toon, const vector<ModelImportTexture>& listTexture, const AbsolutePath& sourcePath,
+                                                         EnumArray<ToonTextureSlot, string>& outArrPath )
+            {
+                const AbsolutePath rawTextureFolder = ModelImportMaterial::makeRawTextureFolder( sourcePath );
+                ChannelSource      arrMask[kPackedChannelCount]{};
+                TextureKind        maskKind{ TextureKind::Data };
+                for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
+                {
+                    const optional<uint32>&         textureIndex = toon._arrTexture[slot];
+                    const ModelImportTexture* const pTexture     = textureIndex.has_value() && *textureIndex < listTexture.size() ? &listTexture[*textureIndex] : nullptr;
+                    if ( pTexture == nullptr || pTexture->_bytes.empty() )
+                        continue; // 읽지 못한 이미지는 모을 때 알렸다(`collectSectionTextures`)
+                    const ToonTextureSlotInfo& info = ToonTextureSlotInfo::get( slot );
+                    if ( info.isMask() )
+                    {
+                        arrMask[info._maskChannel] = ChannelSource{ pTexture, toon._bMaskInRed == SW_TRUE ? 0u : info._maskChannel };
+                        maskKind                   = info._kind;
+                        continue;
+                    }
+                    const string_view group = info._kind == TextureKind::Color ? ModelImportMaterial::kToonImageGroup : string_view{ getEnumName( info._kind ) };
+                    if ( ModelImportMaterial::writeEmbeddedImage( assetPaths, *pTexture, info._kind, group, rawTextureFolder, outArrPath[slot] ) == false )
+                        return false;
+                }
+
+                ModelImportTexture mask;
+                mask._fileStem = ModelImportUtil::makeFileStem( toon._name );
+                mask._fileStem.append( "_mask" );
+                if ( packChannels( arrMask, nullopt, sourcePath.str(), mask ) == false )
+                    return false;
+                if ( mask._bytes.empty() )
+                    return true;
+                string maskPath;
+                if ( ModelImportMaterial::writeEmbeddedImage( assetPaths, mask, maskKind, getEnumName( maskKind ), rawTextureFolder, maskPath ) == false )
+                    return false;
+                for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
+                {
+                    const ToonTextureSlotInfo& info = ToonTextureSlotInfo::get( slot );
+                    if ( info.isMask() && arrMask[info._maskChannel]._pTexture != nullptr )
+                        outArrPath[slot] = maskPath;
+                }
+                return true;
+            }
+        };
+
+        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = makeKeyedEnumTable<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>( {
+            {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureKind::Color, "_albedo" }},
+            {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureKind::Normal, "_normal" }},
+            {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureKind::ORM, "_orm" }},
+            {PBRTextureSlot::Emissive, { &ModelImportMaterialInternal::findEmissiveView, MaterialStandardProperty::EmissiveMap, TextureKind::Color, "_emissive" }},
+        } );
+
+        const ModelImportMaterialInternal::PBRTextureSlotInfo& ModelImportMaterialInternal::getSlotInfo( PBRTextureSlot slot )
+        {
+            return kArrPBRTextureSlot[slot];
+        }
+    } // namespace
+} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -129,13 +357,7 @@ namespace sw::editor
     bool ModelImportMaterial::readSectionPBRMaterials( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
     {
         inoutResult._listPBRMaterial.clear();
-        bool bAnyTextured = false;
-        for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
-        {
-            const cgltf_material& material = data.materials[materialIndex];
-            bAnyTextured                   = bAnyTextured || ( material.has_pbr_metallic_roughness != 0 && material.pbr_metallic_roughness.base_color_texture.texture != nullptr );
-        }
-        if ( data.materials_count < 2 || bAnyTextured == false )
+        if ( data.materials_count < 2 || findPBRMaterial( data ) == nullptr )
             return true;
         inoutResult._listPBRMaterial.resize( data.materials_count );
         for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
@@ -266,10 +488,16 @@ namespace sw::editor
         for ( const ModelImportSection& section : inoutResult._listSection )
         {
             const ToonMaterialDef& toon = inoutResult._listToonMaterial[section._materialIndex];
-            for ( const optional<uint32>& textureIndex : { toon._baseColorTexture, toon._shadeTexture, toon._emissiveTexture, toon._matcapTexture } )
+            for ( const optional<uint32>& textureIndex : toon._arrTexture )
             {
-                if ( textureIndex.has_value() && *textureIndex < data.textures_count )
-                    listUsed[*textureIndex] = SW_TRUE;
+                if ( textureIndex.has_value() == false )
+                    continue;
+                if ( *textureIndex >= data.textures_count )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ToonTextureOutOfRange", "glTF '%#': material '%#' uses texture %#, but the file has %# textures", sourcePath.str(), toon._name, *textureIndex, data.textures_count );
+                    return false;
+                }
+                listUsed[*textureIndex] = SW_TRUE;
             }
         }
 
@@ -286,12 +514,15 @@ namespace sw::editor
         for ( cgltf_size textureIndex = 0; textureIndex < data.textures_count; ++textureIndex )
         {
             const cgltf_image* pImage = data.textures[textureIndex].image;
-            if ( listUsed[textureIndex] == SW_FALSE || pImage == nullptr )
+            if ( listUsed[textureIndex] == SW_FALSE )
                 continue;
             ModelImportTexture& texture = inoutResult._listTexture[textureIndex];
-            texture._fileStem           = listImageStem[static_cast<size_t>( pImage - data.images )];
-            if ( readImageBytes( *pImage, sourcePath, texture ) == false )
-                return false;
+            if ( pImage != nullptr )
+            {
+                texture._fileStem = listImageStem[static_cast<size_t>( pImage - data.images )];
+                if ( readImageBytes( *pImage, sourcePath, texture ) == false )
+                    return false;
+            }
             if ( texture._bytes.empty() )
                 SW_LOG_WARNING_ID( "ModelImporter.GlTFTextureNoReadable", "glTF '%#': texture %# has no readable image bytes - the material samples white", sourcePath.str(), textureIndex );
         }
@@ -322,18 +553,6 @@ namespace sw::editor
             SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._listSection.size(), uniqueWrittenStem.size() );
             return true;
         }
-        const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
-        vector<string>     listTexturePath( result._listTexture.size() );
-        for ( size_t textureIndex = 0; textureIndex < result._listTexture.size(); ++textureIndex )
-        {
-            const ModelImportTexture& texture = result._listTexture[textureIndex];
-            if ( texture._bytes.empty() || rawTextureFolder.empty() )
-                continue;
-            // 툰 머티리얼이 읽는 이미지(기본색 · 그림자 · 발광 · 맷캡)는 모두 색이다(`collectSectionTextures`).
-            if ( writeEmbeddedImage( assetPaths, texture, TextureKind::Color, kToonImageGroup, rawTextureFolder, listTexturePath[textureIndex] ) == false )
-                return false;
-        }
-
         // 툰 머티리얼 견본의 경로는 엔진 기본 에셋 표에 있다. 이 함수는 워커에서도 도므로 서비스를 찾지 않고 데이터에서 표를 읽는다.
         const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
         if ( pDefaultAssets == nullptr )
@@ -354,7 +573,11 @@ namespace sw::editor
             // 같은 머티리얼의 구간(1인칭 가시성이 다른)은 머티리얼 파일 하나를 쓴다.
             if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                 continue;
-            const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, toonTemplateText );
+            const ToonMaterialDef&             toon = result._listToonMaterial[section._materialIndex];
+            EnumArray<ToonTextureSlot, string> arrTexturePath;
+            if ( ModelImportMaterialInternal::writeToonTextures( assetPaths, toon, result._listTexture, sourcePath, arrTexturePath ) == false )
+                return false;
+            const string materialText = ToonMaterialDef::makeMaterialXML( toon, arrTexturePath, toonTemplateText );
             if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sourcePath, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
@@ -413,20 +636,39 @@ namespace sw::editor
         return true;
     }
 
-    const cgltf_material* ModelImportMaterial::findTexturedPBRMaterial( const cgltf_data& data )
+    const cgltf_material* ModelImportMaterial::findPBRMaterial( const cgltf_data& data )
     {
+        using Internal = ModelImportMaterialInternal;
         for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
         {
-            const cgltf_material& material = data.materials[materialIndex];
-            if ( material.has_pbr_metallic_roughness != 0 && material.pbr_metallic_roughness.base_color_texture.texture != nullptr )
+            const cgltf_material& material       = data.materials[materialIndex];
+            bool                  bNeedsMaterial = Internal::hasEmissiveFactor( material ) || material.occlusion_texture.texture != nullptr;
+            for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+            {
+                bNeedsMaterial = bNeedsMaterial || Internal::findTexture( material, slot ) != nullptr;
+            }
+            if ( bNeedsMaterial )
                 return &material;
         }
         return nullptr;
     }
 
+    bool ModelImportMaterial::isPackedImage( const cgltf_data& data, const cgltf_image& image )
+    {
+        using Internal = ModelImportMaterialInternal;
+        for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
+        {
+            const cgltf_material& material = data.materials[materialIndex];
+            const bool            bUsed    = Internal::getImage( material.occlusion_texture.texture ) == &image || Internal::getImage( material.pbr_metallic_roughness.metallic_roughness_texture.texture ) == &image;
+            if ( bUsed && Internal::needsORMPacking( material ) )
+                return true;
+        }
+        return false;
+    }
+
     bool ModelImportMaterial::readPBRMaterial( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
     {
-        const cgltf_material* pMaterial = findTexturedPBRMaterial( data );
+        const cgltf_material* pMaterial = findPBRMaterial( data );
         if ( pMaterial == nullptr )
             return true;
         const string rawName = pMaterial->name != nullptr && pMaterial->name[0] != '\0' ? string( pMaterial->name ) : string( "material" );
@@ -435,29 +677,55 @@ namespace sw::editor
 
     bool ModelImportMaterial::readPBRMaterialValues( const cgltf_material& material, const string& rawName, const AbsolutePath& sourcePath, ModelImportPBRMaterial& outPBR )
     {
+        using Internal                          = ModelImportMaterialInternal;
         const cgltf_pbr_metallic_roughness& pbr = material.pbr_metallic_roughness;
         outPBR._name                            = ModelImportUtil::makeFileStem( rawName.c_str() );
         outPBR._baseColor                       = float4{ pbr.base_color_factor[0], pbr.base_color_factor[1], pbr.base_color_factor[2], pbr.base_color_factor[3] };
         outPBR._metallic                        = pbr.metallic_factor;
         outPBR._roughness                       = pbr.roughness_factor;
-        auto readTexture                        = [&]( const cgltf_texture* pTexture, ModelImportTexture& outTexture, const utf8* pSuffix )
+        const auto readTexture                  = [&]( const cgltf_texture* pTexture, string_view suffix, ModelImportTexture& outTexture )
         {
-            if ( pTexture == nullptr || pTexture->image == nullptr )
+            if ( pTexture == nullptr )
                 return true;
             outTexture._fileStem = outPBR._name;
-            outTexture._fileStem.append( pSuffix );
-            return readImageBytes( *pTexture->image, sourcePath, outTexture );
+            outTexture._fileStem.append( suffix );
+            if ( pTexture->image != nullptr && readImageBytes( *pTexture->image, sourcePath, outTexture ) == false )
+                return false;
+            if ( outTexture._bytes.empty() )
+                SW_LOG_WARNING_ID( "ModelImporter.GlTFPBRTextureNoReadable", "glTF '%#': texture '%#' has no readable image bytes - the material samples white", sourcePath.str(), outTexture._fileStem );
+            return true;
         };
-        const cgltf_texture* pORM          = pbr.metallic_roughness_texture.texture;
-        const bool           bTexturesRead = readTexture( pbr.base_color_texture.texture, outPBR._albedo, "_albedo" ) && readTexture( material.normal_texture.texture, outPBR._normal, "_normal" ) && readTexture( pORM, outPBR._orm, "_orm" );
-        if ( bTexturesRead == false )
-            return false;
-        outPBR._normalScale           = material.normal_texture.texture != nullptr ? material.normal_texture.scale : 1.0f;
-        const cgltf_texture* pAO      = material.occlusion_texture.texture;
-        const bool           bSameORM = pAO != nullptr && pORM != nullptr && pAO->image == pORM->image;
-        outPBR._occlusionStrength     = bSameORM ? material.occlusion_texture.scale : 0.0f;
-        if ( pAO != nullptr && bSameORM == false )
-            SW_LOG_WARNING_ID( "ModelImporter.GlTFOcclusionTextureNot", "glTF '%#': the occlusion texture is not packed with metallic-roughness (ORM) - occlusion is not imported", sourcePath.str() );
+        for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+        {
+            if ( readTexture( Internal::findTexture( material, slot ), Internal::getSlotInfo( slot )._suffix, outPBR._arrTexture[slot] ) == false )
+                return false;
+        }
+        Internal::warnUnreadTextures( material, sourcePath, outPBR._name );
+        outPBR._emissiveColor     = float3{ material.emissive_factor[0], material.emissive_factor[1], material.emissive_factor[2] };
+        outPBR._emissiveStrength  = material.has_emissive_strength != 0 ? material.emissive_strength.emissive_strength : 1.0f;
+        outPBR._normalScale       = material.normal_texture.texture != nullptr ? material.normal_texture.scale : 1.0f;
+        outPBR._occlusionStrength = material.occlusion_texture.texture != nullptr ? material.occlusion_texture.scale : 0.0f;
+        if ( Internal::needsORMPacking( material ) )
+        {
+            ModelImportTexture  occlusion;
+            ModelImportTexture& orm = outPBR._arrTexture[PBRTextureSlot::Orm];
+            if ( readTexture( material.occlusion_texture.texture, "_occlusion", occlusion ) == false )
+                return false;
+            const ModelImportTexture* const pMetallicRoughness = orm._bytes.empty() ? nullptr : &orm;
+            const ModelImportTexture* const pOcclusion         = occlusion._bytes.empty() ? nullptr : &occlusion;
+            const Internal::ChannelSource   arrSource[]        = {
+                {        pOcclusion, 0},
+                {pMetallicRoughness, 1},
+                {pMetallicRoughness, 2}
+            };
+            ModelImportTexture packed;
+            packed._fileStem = outPBR._name;
+            packed._fileStem.append( Internal::getSlotInfo( PBRTextureSlot::Orm )._suffix );
+            // 거칠기 · 금속도 텍스처가 없으면 값에 곱해도 그대로인 1 로 채운다.
+            if ( Internal::packChannels( arrSource, pMetallicRoughness == nullptr ? optional<uint8>{ Internal::kFullChannel } : nullopt, sourcePath.str(), packed ) == false )
+                return false;
+            orm = std::move( packed );
+        }
         outPBR._bAlphaCutoff = material.alpha_mode == cgltf_alpha_mode_mask ? SW_TRUE : SW_FALSE;
         outPBR._alphaCutoff  = material.alpha_cutoff;
         outPBR._bTwoSided    = material.double_sided != 0 ? SW_TRUE : SW_FALSE;
@@ -516,13 +784,12 @@ namespace sw::editor
             // 묶음은 쓰임 이름이다 — 같은 바이트를 색과 노멀로 함께 써도 원본이 갈린다.
             return writeEmbeddedImage( assetPaths, texture, kind, getEnumName( kind ), rawTextureFolder, outAssetPath );
         };
-        string     albedoPath;
-        string     normalPath;
-        string     ormPath;
-        const bool bSourcesWritten = writeSource( pbr._albedo, TextureKind::Color, albedoPath ) && writeSource( pbr._normal, TextureKind::Normal, normalPath ) &&
-                                     writeSource( pbr._orm, TextureKind::ORM, ormPath );
-        if ( bSourcesWritten == false )
-            return false;
+        EnumArray<PBRTextureSlot, string> arrTexturePath;
+        for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+        {
+            if ( writeSource( pbr._arrTexture[slot], ModelImportMaterialInternal::getSlotInfo( slot )._kind, arrTexturePath[slot] ) == false )
+                return false;
+        }
 
         XMLDocument            document;
         MaterialTemplateEditor editor;
@@ -542,9 +809,20 @@ namespace sw::editor
         setAttribute( MaterialStandardProperty::AlphaCutoff, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
         editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque", pbr._bTwoSided == SW_TRUE );
-        setAttribute( MaterialStandardProperty::AlbedoMap, "assetPath", albedoPath );
-        setAttribute( MaterialStandardProperty::NormalMap, "assetPath", normalPath );
-        setAttribute( MaterialStandardProperty::OrmMap, "assetPath", ormPath );
+        if ( pbr.isEmissive() )
+        {
+            editor._root.setAttribute( "surfaceModel", getEnumName( MaterialSurfaceModel::Emissive ) ); // 이 모델의 변형만 발광 칸을 읽는다(pbr_lit.hlsl)
+            setAttribute( MaterialStandardProperty::EmissiveColor, "defaultValue", ModelImportUtil::formatMaterialColor( float4{ pbr._emissiveColor, 1.0f } ) );
+            setAttribute( MaterialStandardProperty::EmissiveStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._emissiveStrength ) );
+        }
+        string writtenSlots;
+        for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+        {
+            const ModelImportMaterialInternal::PBRTextureSlotInfo& info = ModelImportMaterialInternal::getSlotInfo( slot );
+            setAttribute( info._property, "assetPath", arrTexturePath[slot] );
+            if ( arrTexturePath[slot].empty() == false )
+                writtenSlots.append( " " ).append( info._suffix );
+        }
         if ( editor._bMissingProperty )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate3", "glTF '%#': the PBR material template lacks a property the importer fills", sourcePath.str() );
@@ -556,7 +834,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
             return false;
         }
-        SW_LOG_INFO_ID( "ModelImporter.GlTFPBRMaterialAlbedo", "glTF '%#': PBR material %# (albedo%#%#)", sourcePath.str(), materialPath.c_str(), normalPath.empty() ? "" : ", normal", ormPath.empty() ? "" : ", orm" );
+        SW_LOG_INFO_ID( "ModelImporter.GlTFPBRMaterialAlbedo", "glTF '%#': PBR material %# (textures:%#)", sourcePath.str(), materialPath.c_str(), writtenSlots );
         return true;
     }
 

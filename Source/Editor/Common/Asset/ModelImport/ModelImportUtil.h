@@ -31,7 +31,7 @@ namespace sw::editor
         static constexpr string_view kImportDigestHeader = "SWMODELIMPORT 0";
 
         /** @brief 임포터 버전입니다. 같은 원본에서 다른 결과가 나오게 바꿨다면 올립니다. 원본 해시에 섞입니다. */
-        static constexpr uint32 kImporterVersion = 1;
+        static constexpr uint32 kImporterVersion = 2;
 
         /** @brief 원본 옆에 두는 부가 데이터(클립 반복, 알림, 커브) 파일의 접미사입니다. */
         static constexpr string_view kClipDataSuffix = ".clips.json";
@@ -122,7 +122,7 @@ namespace sw::editor
         [[nodiscard]] static bool areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath );
         /**
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
-         * @details 텍스처 원본 폴더(`Content_Raw/<x>/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 없는 파일은 임포트가 오류로 알린다.
+         * @details 텍스처 원본 폴더(`Content_Raw/<x>/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 채널을 다시 묶는 이미지(`ModelImportMaterial::isPackedImage`)는 섞는다. 없는 파일은 임포트가 오류로 알린다.
          * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IRawAssetImporter::computeSourceHash`).
          */
         [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput );

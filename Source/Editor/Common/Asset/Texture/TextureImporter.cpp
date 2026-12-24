@@ -731,7 +731,7 @@ namespace sw::editor
                     continue;
                 const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
                 RawImageData       channelImage;
-                const bool         bChannelCopied = channelPath.empty() == false && RawImageData::loadImage( channelPath, channelImage ) && outImage.copyChannelFrom( channelImage, channel );
+                const bool         bChannelCopied = channelPath.empty() == false && RawImageData::loadImage( channelPath, channelImage ) && outImage.copyChannelFrom( channelImage, 0, channel );
                 if ( bChannelCopied == false )
                 {
                     SW_LOG_ERROR_ID( "TextureImporter.ChannelSourceUnusable", "channelSources[%#] '%#' is not a readable image of the same size next to %#", channel, name, sourcePath.str() );
