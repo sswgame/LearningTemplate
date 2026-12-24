@@ -90,6 +90,7 @@ SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
     SW_REQUIRE_TRUE( swapped.has_value() );
     SW_EXPECT_TRUE( runner.getMove( *swapped )._effect == sw::CommandMoveEffect::SwapWeapon );
     SW_EXPECT_EQUAL( 1, runner.getCancelCount() );
+    SW_EXPECT_FALSE( runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 ).has_value() ); // 한 번 누름은 한 번만 바꾼다
 
     // rush 의 후딜은 교체를 받지 않는다
     runner.reset();

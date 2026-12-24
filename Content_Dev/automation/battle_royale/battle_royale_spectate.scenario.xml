@@ -13,6 +13,8 @@
 	<Expect watch="BattleRoyale.CameraPerson" equals="0"/>
 	<Action name="BattleRoyale.Use"/>
 	<WaitUntil watch="BattleRoyale.PlayerDropStage" is="Landed" timeoutFrames="600"/>
+	<!-- 맵 모서리로 걸어 나간다: 구역 안으로 모이는 컴퓨터보다 먼저 죽는다 -->
+	<ActionAxis name="Move" x="1" y="1" holdTime="20"/>
 	<WaitUntil watch="BattleRoyale.CameraPerson" atLeast="1" timeoutFrames="5400"/>
 	<!-- 다음 사람 보기를 눌러도 죽은 플레이어로 돌아오지 않는다 -->
 	<Action name="BattleRoyale.Use"/>
