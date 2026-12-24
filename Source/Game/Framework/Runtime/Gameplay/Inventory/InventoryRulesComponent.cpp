@@ -78,9 +78,8 @@ namespace sw
         return rules;
     }
 
-    void InventoryRulesComponent::applyBag()
+    void InventoryRulesComponent::applyBag( const InventoryRules& rules )
     {
-        const InventoryRules               rules      = makeAppliedRules();
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();
         if ( pEquipment != nullptr )
         {
@@ -101,7 +100,8 @@ namespace sw
 
     void InventoryRulesComponent::applyNow()
     {
-        applyBag();
+        const InventoryRules rules = makeAppliedRules();
+        applyBag( rules );
         const Inventory* const pBag = findBag();
         if ( pBag == nullptr )
             return;
@@ -116,7 +116,7 @@ namespace sw
             }
         }
         const float32 maxWeight      = pBag->getMaxWeight();
-        const bool    bWeightCounted = makeAppliedRules()._bWeightLimit && maxWeight > 0.0f;
+        const bool    bWeightCounted = rules._bWeightLimit && maxWeight > 0.0f;
         _tier                        = bWeightCounted ? _rules.findTier( carried / maxWeight ) : 0;
         syncEffect();
     }
@@ -154,7 +154,7 @@ namespace sw
         if ( pBag == nullptr || pBag->getSlotCount() + delta < 0 )
             return false;
         _bonusSlots += delta;
-        applyBag();
+        applyBag( makeAppliedRules() );
         return true;
     }
 

@@ -8,16 +8,16 @@ namespace sw
 {
     ActionHook::ActionHook() = default;
 
-    optional<int32> ActionHook::findTarget( const float2& origin, int32 facing, const ActionHookDef& def, const vector<float2>& listPosition )
+    optional<int32> ActionHook::findTarget( const float2& origin, int32 facing, float32 range, float32 height, const vector<float2>& listPosition )
     {
         optional<int32> best;
-        float32         bestDistance = def._range;
+        float32         bestDistance = range;
         for ( size_t index = 0; index < listPosition.size(); ++index )
         {
             const float32 ahead    = ( listPosition[index]._x - origin._x ) * static_cast<float32>( facing );
             const float32 offsetY  = MathUtil::abs( listPosition[index]._y - origin._y );
             const float32 distance = float2::getDistance( origin, listPosition[index] );
-            const bool    bInReach = 0.0f < ahead && offsetY <= def._height && distance <= bestDistance;
+            const bool    bInReach = 0.0f <= ahead && offsetY <= height && distance <= bestDistance;
             if ( bInReach == false )
                 continue;
             best         = static_cast<int32>( index );

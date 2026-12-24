@@ -37,9 +37,8 @@ namespace sw
 
     AuctionResult AuctionHouse::list( const hashed_string& seller, Inventory& bag, Wallet& wallet, int32 bagSlot, int32 count, int64 startPrice, int64 buyoutPrice, int32* pOutListingID )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return AuctionResult::NotOwned;
         if ( _pCatalog->isBound( pSlot->_itemID ) )
             return AuctionResult::Bound;
@@ -184,10 +183,9 @@ namespace sw
                 continue;
             }
             // 우편 하나는 돈이나 물건 한쪽만 든다 — 하나가 실패하면 그 우편은 그대로 남는다
-            const bool bFits  = mail._money <= MathUtil::kMaxInt64 - MathUtil::max( int64{ 0 }, wallet.getBalance( _rules._currency ) );
-            bool       bTaken = true;
+            bool bTaken = true;
             if ( mail._money > 0 )
-                bTaken = bFits && wallet.add( _rules._currency, mail._money );
+                bTaken = wallet.canAdd( _rules._currency, mail._money ) && wallet.add( _rules._currency, mail._money );
             else
                 bTaken = bag.addStack( mail._piece );
             if ( bTaken == false )

@@ -33,10 +33,10 @@ SW_TEST_CASE( ActionHookTest, PicksTheNearestTargetAhead )
 {
     const sw::ActionHookDef      def = ActionHookTestUtil::makeDef();
     const sw::vector<sw::float2> listPosition{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 5.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f }, sw::float2{ 9.0f, 0.0f } };
-    const sw::optional<int32>    picked = sw::ActionHook::findTarget( sw::float2{ 0.0f, 0.0f }, 1, def, listPosition );
+    const sw::optional<int32>    picked = sw::ActionHook::findTarget( sw::float2{ 0.0f, 0.0f }, 1, def._range, def._height, listPosition );
     SW_REQUIRE_TRUE( picked.has_value() );
     SW_EXPECT_EQUAL( 2, *picked );
-    SW_EXPECT_FALSE( sw::ActionHook::findTarget( sw::float2{ 0.0f, 0.0f }, -1, def, { sw::float2{ 3.0f, 0.0f } } ).has_value() );
+    SW_EXPECT_FALSE( sw::ActionHook::findTarget( sw::float2{ 0.0f, 0.0f }, -1, def._range, def._height, { sw::float2{ 3.0f, 0.0f } } ).has_value() );
 }
 
 /** @brief [ActionHookTest] 건 적은 눈앞 자리까지 끌려온다 */

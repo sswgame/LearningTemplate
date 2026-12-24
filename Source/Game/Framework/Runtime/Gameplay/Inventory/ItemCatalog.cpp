@@ -193,14 +193,9 @@ namespace sw
                     context.addError( "ItemCatalog.OptionCount", "item '%#' needs to be equipment with maxStack 1 and 1..%# options (options=%#)", pID, static_cast<uint32>( def._listOption.size() ), def._optionCount );
                     bValid = false;
                 }
-                for ( size_t index = 0; index < def._listOption.size(); ++index )
+                for ( const ItemOptionDef& option : def._listOption )
                 {
-                    const ItemOptionDef& option    = def._listOption[index];
-                    bool                 bRepeated = false;
-                    for ( size_t before = 0; before < index; ++before )
-                    {
-                        bRepeated = bRepeated || def._listOption[before]._id == option._id;
-                    }
+                    const bool bRepeated = VectorUtil::findBy<&ItemOptionDef::_id>( def._listOption, option._id ) != &option;
                     const bool bBadRange = option._id.empty() || option._min > option._max;
                     if ( bBadRange || bRepeated )
                     {

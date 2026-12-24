@@ -75,7 +75,7 @@ namespace sw
         /** @brief 데이터 규칙에 게임 옵션의 켜고 끄기를 덮은 규칙입니다. */
         InventoryRules makeAppliedRules() const;
         /** @brief 가방에 규칙과 칸 수를 겁니다. */
-        void applyBag();
+        void applyBag( const InventoryRules& rules );
         /** @brief 지금 단계의 이펙트만 걸려 있게 합니다. */
         void syncEffect();
 

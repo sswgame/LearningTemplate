@@ -35,7 +35,7 @@ namespace sw
             return BankResult::InvalidAmount;
         if ( amount > _savings )
             return BankResult::NotEnoughSavings;
-        if ( wallet.getBalance( _terms._currency ) > MathUtil::kMaxInt64 - amount || wallet.add( _terms._currency, amount ) == false )
+        if ( wallet.canAdd( _terms._currency, amount ) == false || wallet.add( _terms._currency, amount ) == false )
             return BankResult::Overflow;
         _savings -= amount;
         return BankResult::Ok;
@@ -60,7 +60,7 @@ namespace sw
             return BankResult::InvalidAmount;
         if ( amount > _terms._loanLimit - _debt )
             return BankResult::OverLoanLimit;
-        if ( wallet.getBalance( _terms._currency ) > MathUtil::kMaxInt64 - amount || wallet.add( _terms._currency, amount ) == false )
+        if ( wallet.canAdd( _terms._currency, amount ) == false || wallet.add( _terms._currency, amount ) == false )
             return BankResult::Overflow;
         _debt += amount;
         return BankResult::Ok;

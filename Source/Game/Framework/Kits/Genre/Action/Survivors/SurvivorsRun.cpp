@@ -31,7 +31,7 @@ namespace sw
             /** @brief @p from 에서 @p to 쪽으로 @p distance 만큼 옮긴 자리입니다. 지나치지 않습니다. */
             static float2 moveToward( const float2& from, const float2& to, float32 distance )
             {
-                const float32 length = MathUtil::sqrt( distanceSquared( from, to ) );
+                const float32 length = float2::getDistance( from, to );
                 if ( length <= distance )
                     return to;
                 const float32 scale = distance / length;

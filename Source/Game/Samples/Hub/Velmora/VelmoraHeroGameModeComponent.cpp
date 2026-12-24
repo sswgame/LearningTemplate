@@ -27,6 +27,18 @@ namespace sw
     {
         struct VelmoraHeroGameModeComponentInternal
         {
+            static const hashed_string& getGoldID()
+            {
+                static const hashed_string kGold{ "gold" };
+                return kGold;
+            }
+            static const hashed_string& getStationID()
+            {
+                static const hashed_string kStation{ "Workbench" };
+                return kStation;
+            }
+            static float3 makeHandPosition( const float2& player, float32 jumpHeight ) { return float3{ player._x, kHandHeight + jumpHeight, player._y }; }
+
             static constexpr float32  kHandHeight     = 1.0f;
             static constexpr float32  kBarrelRadius   = 0.6f;
             static constexpr float32  kBarrelDamage   = 100.0f;
@@ -154,7 +166,7 @@ namespace sw
         }
         if ( command._bThrow && _upgrading.isActive() == false )
         {
-            const float3 hand{ player._x, VelmoraHeroGameModeComponentInternal::kHandHeight + _height, player._y };
+            const float3 hand = VelmoraHeroGameModeComponentInternal::makeHandPosition( player, _height );
             if ( _weapon.getPhase() == ReturningWeaponPhase::Held )
             {
                 const ActionCombatRoomEnemy* const pTarget = findNearestEnemy( player );
@@ -288,7 +300,7 @@ namespace sw
     void VelmoraHeroGameModeComponent::updateWeapon( GameSeconds frameTime, const AdventureGameModeComponent& director, VelmoraEncounterGameModeComponent& encounter )
     {
         const float2                  player = director.getPlayerPosition();
-        const float3                  hand{ player._x, VelmoraHeroGameModeComponentInternal::kHandHeight + _height, player._y };
+        const float3                  hand   = VelmoraHeroGameModeComponentInternal::makeHandPosition( player, _height );
         vector<ReturningWeaponTarget> listTarget;
         for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
         {
@@ -432,8 +444,7 @@ namespace sw
                 return;
             pState->getFlags().setFlag( _leverFlag );
             _bLeverOrdered = SW_FALSE;
-            static const hashed_string kGold{ "gold" };
-            director.grantReward( kGold, _leverGold, _leverFlag.getName() );
+            director.grantReward( VelmoraHeroGameModeComponentInternal::getGoldID(), _leverGold, _leverFlag.getName() );
             speak( "puzzle_solved" );
             return;
         }
@@ -453,9 +464,8 @@ namespace sw
             if ( _collected.getCount() != _listCollectible.size() )
                 continue;
             // 마지막 하나를 찾은 때 한 번만 준다(`add` 가 다시 받지 않는다)
-            static const hashed_string kGold{ "gold" };
             static const hashed_string kSource{ "Collection" };
-            director.grantReward( kGold, _collectionGold, kSource );
+            director.grantReward( VelmoraHeroGameModeComponentInternal::getGoldID(), _collectionGold, kSource );
         }
     }
 
@@ -465,12 +475,11 @@ namespace sw
         const bool                bUsable = pBag != nullptr && pBag->isOpen();
         if ( bUsable == false || _upgrading.isActive() )
             return;
-        constexpr float32          kRangeSquared = VelmoraHeroGameModeComponentInternal::kBenchRange * VelmoraHeroGameModeComponentInternal::kBenchRange;
-        const bool                 bAtBench      = float2::getDistanceSquared( player, _workbenchPosition ) <= kRangeSquared;
-        static const hashed_string kStation{ "Workbench" };
-        const bool                 bModOpen  = bAtBench && _modCount == 0;
-        const bool                 bModReady = bModOpen && _weapon.getPhase() == ReturningWeaponPhase::Held;
-        if ( bModReady && _pCrafter->evaluate( _modRecipe, pBag->requireInventory(), kStation, 1 ) == CraftResult::Ok )
+        constexpr float32 kRangeSquared = VelmoraHeroGameModeComponentInternal::kBenchRange * VelmoraHeroGameModeComponentInternal::kBenchRange;
+        const bool        bAtBench      = float2::getDistanceSquared( player, _workbenchPosition ) <= kRangeSquared;
+        const bool        bModOpen      = bAtBench && _modCount == 0;
+        const bool        bModReady     = bModOpen && _weapon.getPhase() == ReturningWeaponPhase::Held;
+        if ( bModReady && _pCrafter->evaluate( _modRecipe, pBag->requireInventory(), VelmoraHeroGameModeComponentInternal::getStationID(), 1 ) == CraftResult::Ok )
         {
             _upgrading.start( _upgradeTime ); // 손질하는 동안 뷰가 무기를 작업대 위에서 돌린다
             return;
@@ -485,9 +494,8 @@ namespace sw
     {
         if ( _upgrading.isActive() == false || _upgrading.update( frameTime ) == false )
             return;
-        InventoryComponent* const  pBag = findOnPlayerState<InventoryComponent>();
-        static const hashed_string kStation{ "Workbench" };
-        if ( pBag == nullptr || _pCrafter->craft( _modRecipe, pBag->requireInventory(), kStation, 1 ) != CraftResult::Ok )
+        InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        if ( pBag == nullptr || _pCrafter->craft( _modRecipe, pBag->requireInventory(), VelmoraHeroGameModeComponentInternal::getStationID(), 1 ) != CraftResult::Ok )
             return;
         ++_modCount;
         playHaptic( _pMetalHaptic );
