@@ -382,11 +382,10 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 /** @brief [CoopGroupComponentTest] 다른 일원이 시간 안에 치면 연계가 한 번 서고, 같은 일원 · 늦은 타격은 서지 않는다 */
 SW_TEST_CASE( CoopGroupComponentTest, LinkNeedsAnotherAttackerInTime )
 {
-    GameObjectManager      manager;
-    const GameObjectHandle first  = manager.createGameObject( hashed_string( "First" ) )->getHandle();
-    const GameObjectHandle second = manager.createGameObject( hashed_string( "Second" ) )->getHandle();
-    const GameObjectHandle target = manager.createGameObject( hashed_string( "Target" ) )->getHandle();
-    LinkAttackTracker      tracker;
+    constexpr uint32  first  = 1;
+    constexpr uint32  second = 2;
+    constexpr uint32  target = 3;
+    LinkAttackTracker tracker;
     SW_EXPECT_FALSE( tracker.record( target, first ) );
     SW_EXPECT_FALSE( tracker.record( target, first ) );
     SW_EXPECT_TRUE( tracker.record( target, second ) );

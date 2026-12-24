@@ -1,14 +1,13 @@
 /**
  * @file LinkAttackTracker.h
  * @brief 연계 공격 판정입니다. 한 일원이 친 대상을 정한 시간 안에 다른 일원이 치면 연계가 선다(파이널 판타지 XIV 의 연계, 제노블레이드의 체인).
- * @details 누가 일원인지, 연계가 서면 무엇을 거는지는 부르는 쪽이 정한다. 게임 스레드 하나가 쓴다.
+ * @details 누가 일원인지, 연계가 서면 무엇을 거는지는 부르는 쪽이 정한다. 대상과 일원은 상태를 되살려도 같은 번호(유닛 번호)로 가리킨다 — 핸들은 다시 세운
+ *          오브젝트를 가리키지 못한다. 게임 스레드 하나가 쓴다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-
-#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
@@ -33,7 +32,7 @@ namespace sw
          * @brief @p attacker 가 @p target 을 쳤습니다.
          * @return 다른 일원이 열어 둔 대상이면 true 이고 닫습니다. 아니면 이 일원이 열고(같은 일원이 다시 치면 시간을 새로 잰다) false 입니다.
          */
-        [[nodiscard]] bool record( GameObjectHandle target, GameObjectHandle attacker )
+        [[nodiscard]] bool record( uint32 target, uint32 attacker )
         {
             for ( size_t index = 0; index < _listOpen.size(); ++index )
             {
@@ -56,12 +55,27 @@ namespace sw
 
         void clear() { _listOpen.clear(); }
 
+        /** @brief 열어 둔 대상을 상태에 싣습니다. 상한을 넘는 목록은 거절합니다. */
+        template <typename TStateIO>
+        void serializeState( TStateIO& io )
+        {
+            io.list( _listOpen, kOpenBytes, [&io]( Open& open )
+            {
+                io.value( open._target );
+                io.value( open._attacker );
+                io.value( open._age );
+            } );
+            io.check( _listOpen.size() <= kMaxOpen );
+        }
+
     private:
+        static constexpr uint32 kOpenBytes = 4 + 4 + 4; ///< 대상 · 일원 · 지난 시간
+
         struct Open
         {
-            GameObjectHandle _target{};
-            GameObjectHandle _attacker{};
-            float32          _age{ 0.0f };
+            uint32  _target{ 0 };
+            uint32  _attacker{ 0 };
+            float32 _age{ 0.0f };
         };
 
         vector<Open> _listOpen{};
