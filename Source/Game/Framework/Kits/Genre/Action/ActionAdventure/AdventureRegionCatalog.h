@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -88,7 +89,8 @@ namespace sw
         vector<AdventureSpawnDef> _listHallSpawn{};
         vector<AdventureSpawnDef> _listBossSpawn{};
         vector<AdventurePropDef>  _listProp{};  ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
-        vector<AdventurePlateDef> _listPlate{}; ///< `<Plate>` — 무게를 올리면 풀리는 작은 퍼즐
+        vector<AdventurePlateDef> _listPlate{}; ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
+        vector<AdventureCellDef>  _listCell{};  ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
 
         bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }
         bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }

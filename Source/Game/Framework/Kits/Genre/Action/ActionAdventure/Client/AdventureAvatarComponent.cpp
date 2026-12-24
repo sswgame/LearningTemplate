@@ -64,7 +64,7 @@ namespace sw
         void submitInput( const GameModeInput& input, AdventureGameModeComponent& director );
         /** @brief 판을 보입니다. 지역 표 · 플레이어 자리는 절대 자리다. */
         void showWorld( const AdventureGameModeComponent& director, GameObjectManager& manager );
-        /** @brief 풀밭을 한 장의 판으로, 타는 칸을 상자로 보입니다. */
+        /** @brief 풀밭을 한 장의 판으로, 타는 칸을 상자로 보입니다(금속 · 물 칸은 `showWorld` 가 지역 표로 보인다). */
         void showElements( const AdventureGameModeComponent& director, GameObjectManager& manager );
         /** @brief 유물 능력의 물체 · 폭탄 · 안 풀린 발판 · 주민을 보입니다. */
         void showRelicState( const AdventureGameModeComponent& director, const AdventureRegionCatalog& regions, const GameStateComponent& state, GameObjectManager& manager );
@@ -84,6 +84,8 @@ namespace sw
         hashed_string _powerNextAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Power Use Action", Tooltip = "InputMap action that uses the selected relic power (required)" )
         hashed_string _powerUseAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Stow Action", Tooltip = "InputMap action that puts the gear away or draws it (required)" )
+        hashed_string _stowAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into region borders and beacons" )
         AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to camps and the player" )
@@ -164,7 +166,7 @@ namespace sw
     {
         const AdventurePlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ),
                                               input.wasActionTriggered( _torchAction ),
-                                              input.wasActionTriggered( _powerNextAction ), input.wasActionTriggered( _powerUseAction ) };
+                                              input.wasActionTriggered( _powerNextAction ), input.wasActionTriggered( _powerUseAction ), input.wasActionTriggered( _stowAction ) };
         (void)director.submitPlayerInput( command ); // 열린 판인지는 위에서 보았다
     }
 
@@ -190,9 +192,21 @@ namespace sw
             }
         }
         showElements( director, manager );
+        const float32 cellSize = director.getElementCellSize();
+        for ( const AdventureRegionDef& region : pRegions->getAll() )
+        {
+            for ( const AdventureCellDef& cell : region._listCell )
+            {
+                const SRGBColor& color = cell._material == AdventureMaterial::Water ? _borderColor : _propColor;
+                const float3     size{ cellSize, _borderWidth * 2.0f, cellSize };
+                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( cell._position, _borderWidth ), size, 0.0f, color );
+            }
+        }
         showRelicState( director, *pRegions, *pState, manager );
         const float2& position = director.getPlayerPosition();
         (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, _playerHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
+        if ( director.getRelicState().isSparking() )
+            (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, _playerHeight + _playerRadius * 2.0f ), float3{ _playerRadius }, 0.0f, _burnColor );
     }
 
     void AdventureAvatarComponent::showElements( const AdventureGameModeComponent& director, GameObjectManager& manager )
@@ -247,8 +261,12 @@ namespace sw
         {
             for ( const AdventurePlateDef& plate : region._listPlate )
             {
-                if ( state.getFlags().hasFlag( plate._flag ) == false )
-                    (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( plate._position, kPlateHeight ), float3{ plate._radius, kPlateThickness, plate._radius }, 0.0f, _plateColor );
+                if ( state.getFlags().hasFlag( plate._flag ) )
+                    continue;
+                const float3 size{ plate._radius, kPlateThickness, plate._radius };
+                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( plate._position, kPlateHeight ), size, 0.0f, _plateColor );
+                if ( plate._kind == AdventurePlateKind::Race )
+                    (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( plate._end, kPlateHeight ), size, 0.0f, _plateColor );
             }
         }
         for ( int32 villagerIndex = 0; villagerIndex < director.getVillagerCount(); ++villagerIndex )

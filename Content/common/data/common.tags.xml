@@ -104,6 +104,8 @@
 		<Tag name="Key" />
 		<Tag name="Keycard" />
 	</Tag>
+	<!-- 지니면 폭풍의 벼락을 부르는 금속 장비(액션 어드벤처). -->
+	<Tag name="Metal" />
 	<Tag name="Noise" />
 	<Tag name="Outdoor" />
 	<Tag name="Outfit">

@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -53,6 +54,7 @@ namespace sw
         , _bTorchQueued{ SW_FALSE }
         , _bPowerNextQueued{ SW_FALSE }
         , _bPowerUseQueued{ SW_FALSE }
+        , _bStowQueued{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -120,6 +122,7 @@ namespace sw
         _bTorchQueued     = SW_FALSE;
         _bPowerNextQueued = SW_FALSE;
         _bPowerUseQueued  = SW_FALSE;
+        _bStowQueued      = SW_FALSE;
         _relicState.reset( *_pRegions, _relicRules );
         return restartVillagers();
     }
@@ -160,6 +163,8 @@ namespace sw
             _bPowerNextQueued = SW_TRUE;
         if ( command._bPowerUse )
             _bPowerUseQueued = SW_TRUE;
+        if ( command._bStow )
+            _bStowQueued = SW_TRUE;
         return true;
     }
 
@@ -167,7 +172,7 @@ namespace sw
     {
         FacingDirectionInfo::turnByAxisX( _facing, move._x );
         const float2 next = _playerPosition + move * ( _moveSpeed * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
-        if ( _relicState.isBlocked( next ) )
+        if ( _relicState.isBlocked( _playerPosition, next ) )
             return; // 바위 · 얼음 기둥
         if ( _encounterRegion.empty() == false )
         {
@@ -420,6 +425,26 @@ namespace sw
                 grid->setMaterial( int2{ cellX, cellY }, AdventureMaterial::Grass );
             }
         }
+        const AdventureRegionCatalog* const pRegions = findRegions();
+        if ( pRegions == nullptr )
+            return grid;
+        for ( const AdventureRegionDef& region : pRegions->getAll() )
+        {
+            for ( const AdventureCellDef& def : region._listCell )
+            {
+                const float2 local    = ( def._position - _grassMin ) * ( 1.0f / _elementCellSize );
+                const bool   bInsideX = 0.0f <= local._x && local._x < static_cast<float32>( width );
+                const bool   bInsideY = 0.0f <= local._y && local._y < static_cast<float32>( height );
+                if ( bInsideX == false || bInsideY == false )
+                {
+                    SW_LOG_ERROR_ID( "Adventure.CellOutsideGrass", "Adventure: <Cell at=\"%#,%#\"> of region '%#' is outside the grass patch", def._position._x, def._position._y,
+                                     region._id.c_str() );
+                    return nullopt;
+                }
+                const int2 cell{ MathUtil::floorToIntClamped<int32>( local._x, 0, width - 1 ), MathUtil::floorToIntClamped<int32>( local._y, 0, height - 1 ) };
+                grid->setMaterial( cell, def._material );
+            }
+        }
         return grid;
     }
 
@@ -456,8 +481,8 @@ namespace sw
         _elements->pollEvents( _listElementEvent );
         const optional<int2> standingCell = findElementCell( _playerPosition );
         const bool           bStanding    = standingCell.has_value();
-        const bool           bBurned      = stepCount > 0 && bStanding && _elements->isBurning( *standingCell );
-        if ( bBurned )
+        const bool           bHurt        = stepCount > 0 && bStanding && ( _elements->isBurning( *standingCell ) || _elements->isCharged( *standingCell ) );
+        if ( bHurt )
             (void)applyPlayerDamage( _burnQuarters );
     }
 
@@ -521,15 +546,38 @@ namespace sw
         return float2{ static_cast<float32>( FacingDirectionInfo::getStepX( _facing ) ), static_cast<float32>( FacingDirectionInfo::getStepY( _facing ) ) };
     }
 
+    bool AdventureGameModeComponent::hasMetalGear() const
+    {
+        static constexpr HashedNameLiteral kMetalTag{ "Metal" };
+        const GameObject* const            pPlayer = findPlayerState();
+        const InventoryComponent* const    pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return false;
+        const Inventory& bag = pBag->requireInventory();
+        for ( int32 slotIndex = 0; slotIndex < bag.getSlotCount(); ++slotIndex )
+        {
+            const InventorySlot& slot  = bag.getSlot( slotIndex );
+            const ItemDef* const pItem = slot._count > 0 ? bag.getCatalog().find( slot._itemID ) : nullptr;
+            if ( pItem != nullptr && pItem->hasTagUnder( TagRegistry::requireNative( kMetalTag ) ) )
+                return true;
+        }
+        return false;
+    }
+
     void AdventureGameModeComponent::usePower( const AdventureRegionCatalog& regions )
     {
         const AdventureRelicUseResult useResult = _relicState.usePower( _relicRules, _playerPosition, computeForward() );
         SW_LOG_INFO_ID( "Adventure.Power", "[Adventure] power %# - result %# ('%#')", getEnumName( _relicState.getPower() ), getEnumName( useResult._result ), useResult._propID.c_str() );
         if ( useResult._result == AdventureRelicResult::IceRequested )
         {
-            const bool bInsideX = _waterMin._x <= useResult._point._x && useResult._point._x < _waterMax._x;
-            const bool bInsideY = _waterMin._y <= useResult._point._y && useResult._point._y < _waterMax._y;
-            if ( bInsideX && bInsideY )
+            const bool           bInsideX   = _waterMin._x <= useResult._point._x && useResult._point._x < _waterMax._x;
+            const bool           bInsideY   = _waterMin._y <= useResult._point._y && useResult._point._y < _waterMax._y;
+            const optional<int2> cell       = findElementCell( useResult._point );
+            const bool           bGridWater = cell.has_value() && _elements->getMaterial( *cell ) == AdventureMaterial::Water;
+            if ( bGridWater )
+                (void)_elements->applyIce( *cell ); // 언 칸은 전기를 끊는다
+            const bool bSceneWater = bInsideX && bInsideY;
+            if ( bGridWater || bSceneWater )
                 _relicState.raisePillar( useResult._point );
             return;
         }
@@ -554,7 +602,7 @@ namespace sw
 
     void AdventureGameModeComponent::updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
-        const AdventureRelicTick tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime );
+        const AdventureRelicTick tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime, hasMetalGear() );
         if ( tick._bStruckPlayer )
         {
             SW_LOG_INFO_ID( "Adventure.LightningHit", "[Adventure] lightning struck the metal the player carries" );
@@ -572,7 +620,33 @@ namespace sw
         {
             for ( const AdventurePlateDef& plate : region._listPlate )
             {
-                const bool bSolvedNow = state.getFlags().hasFlag( plate._flag ) == false && _relicState.isPlateWeighed( plate, _playerPosition );
+                if ( state.getFlags().hasFlag( plate._flag ) )
+                    continue;
+                const optional<int2> cell       = findElementCell( plate._position );
+                bool                 bSolvedNow = false;
+                switch ( plate._kind )
+                {
+                    case AdventurePlateKind::Weight:
+                    {
+                        bSolvedNow = _relicState.isPlateWeighed( plate, _playerPosition );
+                        break;
+                    }
+                    case AdventurePlateKind::Burn:
+                    {
+                        bSolvedNow = cell.has_value() && _elements->isBurning( *cell );
+                        break;
+                    }
+                    case AdventurePlateKind::Charge:
+                    {
+                        bSolvedNow = cell.has_value() && _elements->isCharged( *cell );
+                        break;
+                    }
+                    case AdventurePlateKind::Race:
+                    {
+                        bSolvedNow = _relicState.updateRace( plate, _playerPosition );
+                        break;
+                    }
+                }
                 if ( bSolvedNow == false )
                     continue;
                 state.getFlags().setFlag( plate._flag );
@@ -668,6 +742,9 @@ namespace sw
         const bool bPowerUse  = _bPowerUseQueued == SW_TRUE;
         _bPowerNextQueued     = SW_FALSE;
         _bPowerUseQueued      = SW_FALSE;
+        if ( _bStowQueued == SW_TRUE )
+            _relicState.toggleStow();
+        _bStowQueued = SW_FALSE;
         movePlayer( _commandMove, deltaTime, *pRegions );
         visitArea();
         updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );

@@ -161,6 +161,7 @@
 					                          _torchAction="Velmora.Torch"
 						                          _powerNextAction="Velmora.PowerNext"
 						                          _powerUseAction="Velmora.PowerUse"
+					                          _stowAction="Velmora.Stow"
 						                          _propColor="0.55,0.55,0.6,1"
 						                          _plateColor="0.8,0.7,0.2,1"
 						                          _npcColor="0.85,0.3,0.6,1"

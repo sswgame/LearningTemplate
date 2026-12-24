@@ -81,6 +81,10 @@ namespace sw
         _bCopied       = SW_FALSE;
         _bFused        = SW_FALSE;
         _bStorm        = SW_FALSE;
+        _bStowed       = SW_FALSE;
+        _bSparking     = SW_FALSE;
+        _racePlate     = hashed_string{};
+        _raceRemaining.clear();
     }
 
     void AdventureRelicState::cyclePower()
@@ -312,8 +316,8 @@ namespace sw
                     _heldProp = hashed_string{};
                     break;
                 }
-                const auto isMetal = []( const AdventurePropState& prop )
-                { return prop._kind == AdventurePropKind::Metal; };
+                const auto isMetal = [this]( const AdventurePropState& prop )
+                { return prop._kind == AdventurePropKind::Metal && prop._id != _frozenProp; }; // 멈춘 것은 들리지 않는다
                 if ( const AdventurePropState* const pMetal = findNearest( position, rules._reach, isMetal ) )
                 {
                     _heldProp = pMetal->_id;
@@ -445,10 +449,11 @@ namespace sw
     }
 
     AdventureRelicTick AdventureRelicState::update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward,
-                                                    float32 deltaTime )
+                                                    float32 deltaTime, bool bMetalGear )
     {
         AdventureRelicTick tick;
         (void)_surfRemaining.update( GameSeconds{ deltaTime } ); // 남았는지는 isActive 로 본다
+        (void)_raceRemaining.update( GameSeconds{ deltaTime } );
         if ( _frozenProp.empty() == false )
         {
             (void)_stasisRemaining.update( GameSeconds{ deltaTime } );
@@ -474,7 +479,13 @@ namespace sw
                 prop._velocity = float2{ 0.0f, 0.0f };
                 continue;
             }
-            prop._position = prop._position + prop._velocity * deltaTime;
+            const float2 next = prop._position + prop._velocity * deltaTime;
+            if ( regions.findAt( next ) == nullptr )
+            {
+                prop._velocity = float2{ 0.0f, 0.0f }; // 지역이 땅이다 — 밖으로 날아가 퍼즐 물체를 잃지 않는다
+                continue;
+            }
+            prop._position = next;
             prop._velocity = prop._velocity * keep;
         }
         if ( _recallProp.empty() == false )
@@ -508,16 +519,20 @@ namespace sw
             _trailElapsed -= trailInterval;
             recordTrail();
         }
+        const AdventurePropState* const pHeldMetal = findProp( _heldProp );
+        const bool                      bWearing   = _bStowed == SW_FALSE && ( bMetalGear || ( _bFused == SW_TRUE && _fusedKind == AdventurePropKind::Metal ) );
+        const bool                      bAttracts  = ( pHeldMetal != nullptr && pHeldMetal->_kind == AdventurePropKind::Metal ) || bWearing;
+        _bSparking                                 = SW_FALSE;
         if ( _bStorm == SW_TRUE )
         {
             _strikeElapsed += deltaTime;
-            if ( _strikeElapsed >= rules._strikeInterval.toSecondsFloat32() )
+            const float32 interval = rules._strikeInterval.toSecondsFloat32();
+            if ( bAttracts && _strikeElapsed >= interval - rules._strikeWarning.toSecondsFloat32() )
+                _bSparking = SW_TRUE;
+            if ( _strikeElapsed >= interval )
             {
-                _strikeElapsed                               = 0.0f;
-                const AdventurePropState* const pHeld        = findProp( _heldProp );
-                const bool                      bMetalInHand = ( pHeld != nullptr && pHeld->_kind == AdventurePropKind::Metal ) ||
-                                          ( _bFused == SW_TRUE && _fusedKind == AdventurePropKind::Metal );
-                if ( bMetalInHand )
+                _strikeElapsed = 0.0f;
+                if ( bAttracts )
                 {
                     tick._bStruckPlayer = true;
                 }
@@ -586,14 +601,30 @@ namespace sw
         return false;
     }
 
-    bool AdventureRelicState::isBlocked( const float2& point ) const
+    bool AdventureRelicState::updateRace( const AdventurePlateDef& plate, const float2& position )
+    {
+        if ( AdventureRelicStateInternal::isWithin( position, plate._position, plate._radius ) )
+        {
+            _racePlate = plate._id; // 출발 자리에 있는 동안은 시간이 줄지 않는다
+            _raceRemaining.start( plate._timeLimit );
+            return false;
+        }
+        return _racePlate == plate._id && _raceRemaining.isActive() && AdventureRelicStateInternal::isWithin( position, plate._end, plate._radius );
+    }
+
+    bool AdventureRelicState::isBlocked( const float2& from, const float2& to ) const
     {
         if ( _bHigh == SW_TRUE )
             return false;
         for ( const AdventurePropState& prop : _listProp )
         {
-            const bool bSolid = prop._bGone == SW_FALSE && ( prop._kind == AdventurePropKind::Rock || prop._kind == AdventurePropKind::Ice );
-            if ( bSolid && AdventureRelicStateInternal::isWithin( point, prop._position, kBlockRadius ) )
+            const bool bSolid  = prop._bGone == SW_FALSE && ( prop._kind == AdventurePropKind::Rock || prop._kind == AdventurePropKind::Ice );
+            const bool bRidden = isRiding() && ( prop._id == _ridingProp || prop._root == _ridingProp );
+            if ( bSolid == false || bRidden )
+                continue;
+            const bool bEntering = AdventureRelicStateInternal::isWithin( to, prop._position, kBlockRadius ) &&
+                                   AdventureRelicStateInternal::isWithin( from, prop._position, kBlockRadius ) == false;
+            if ( bEntering )
                 return true;
         }
         return false;
