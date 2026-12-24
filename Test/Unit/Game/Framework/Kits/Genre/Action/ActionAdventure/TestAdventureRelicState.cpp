@@ -130,6 +130,26 @@ SW_TEST_CASE( AdventureRelicStateTest, AttachedDeviceCarriesAndCopyIsCapped )
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::CopyLimit );
 }
 
+/** @brief [AdventureRelicStateTest] 타고 있는 장치를 무기에 합치면 내리고, 붙어 있던 것은 떨어진다 */
+SW_TEST_CASE( AdventureRelicStateTest, FusingTheRiddenDeviceEndsTheRide )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    bench._position = float2{ -3.0f, -2.5f };
+    bench.select( AdventurePower::Attach );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Attached );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Boarded );
+    bench.run( 0.1f );
+    bench.select( AdventurePower::Fuse );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Fused );
+    SW_EXPECT_FALSE( bench._relicState.isRiding() );
+    SW_EXPECT_NEAR( 1.0f, bench._relicState.computeSpeedScale( bench._rules ), 0.001f );
+    for ( const AdventurePropState& prop : bench._relicState.getProps() )
+    {
+        SW_EXPECT_TRUE( prop._root.empty() );
+    }
+}
+
 /** @brief [AdventureRelicStateTest] 합친 재료가 무기 피해를 더하고, 얼음 기둥은 셋을 넘지 않는다 */
 SW_TEST_CASE( AdventureRelicStateTest, FuseAddsDamageAndPillarsAreCapped )
 {
@@ -153,6 +173,7 @@ SW_TEST_CASE( AdventureRelicStateTest, DaysRunOutAndTheWorldReturns )
     SW_REQUIRE_TRUE( bench.open() );
     bench._rules._dayLength    = Duration::fromSeconds( 1 );
     bench._rules._loopDayCount = 2;
+    SW_EXPECT_EQUAL( 6 * 60, bench._relicState.computeScheduleMinute( bench._rules ) );
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Grabbed );
     bench._position = float2{ -5.0f, 0.0f };
     bench.run( 1.5f );

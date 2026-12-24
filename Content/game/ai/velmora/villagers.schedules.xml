@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 벨모라 난롯마을 주민의 하루. 시계는 어드벤처 디렉터가 유물 시각(AdventureRelicState)에서 준다: 날은 6:00 에 시작하고 18:00 부터가 밤이다.
+     speed 가 커서 자리를 바꾸는 시각에 바로 옮겨 선다. -->
+<Schedules>
+  <Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun" seasons="Spring,Summer,Fall,Winter" weathers="sunny"/>
+
+  <Place id="elder_square" area="hearth" position="-6 0 -4"/>
+  <Place id="elder_house" area="hearth" position="-8 0 4"/>
+
+  <NPC id="hearth_elder" home="elder_house" speed="1000" idle="StayHome">
+    <Routine id="daily">
+      <Block start="6:00" end="18:00" activity="GoTo" place="elder_square"/>
+      <Block start="18:00" end="24:00" activity="StayHome"/>
+    </Routine>
+  </NPC>
+</Schedules>

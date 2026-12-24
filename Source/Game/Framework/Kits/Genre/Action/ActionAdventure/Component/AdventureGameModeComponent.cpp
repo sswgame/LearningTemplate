@@ -33,6 +33,8 @@ namespace sw
         , _pAreas{}
         , _pWorldMap{}
         , _pDungeonCatalog{}
+        , _pVillagerCatalog{}
+        , _villagers{}
         , _graph{}
         , _worldMap{}
         , _dungeonState{}
@@ -66,6 +68,8 @@ namespace sw
         const bool bAreasBound = acquireRequired( _areaDataPath, _pAreas ) && acquireRequired( _worldMapPath, _pWorldMap );
         if ( bAreasBound == false || acquireRequired( _dungeonPath, _pDungeonCatalog ) == false )
             return false; // 까닭은 받기가 남겼다
+        if ( acquireRequired( _villagerSchedulePath, _pVillagerCatalog ) == false )
+            return false;
         _crafter.emplace( *_pRecipes );
         _elements = makeElementGrid();
         if ( _elements.has_value() == false )
@@ -117,7 +121,23 @@ namespace sw
         _bPowerNextQueued = SW_FALSE;
         _bPowerUseQueued  = SW_FALSE;
         _relicState.reset( *_pRegions, _relicRules );
-        return true;
+        return restartVillagers();
+    }
+
+    bool AdventureGameModeComponent::restartVillagers()
+    {
+        return _villagers.initialize( *_pVillagerCatalog, ScheduleSimulationRules{}, _relicState.computeScheduleMinute( _relicRules ) );
+    }
+
+    void AdventureGameModeComponent::updateVillagers()
+    {
+        const int32 minute = _relicState.computeScheduleMinute( _relicRules );
+        if ( minute < _villagers.getMinute() )
+        {
+            (void)restartVillagers(); // 실패 까닭은 일정 시스템이 남긴다
+            return;
+        }
+        _villagers.advanceTo( minute );
     }
 
     void AdventureGameModeComponent::onGameStarted()
@@ -478,18 +498,19 @@ namespace sw
             exchangeOrbsAtCamp();
             return;
         }
-        if ( greetNPC( region ) )
+        if ( greetNPC() )
             return;
         searchRuins( region, state );
     }
 
-    bool AdventureGameModeComponent::greetNPC( const AdventureRegionDef& region )
+    bool AdventureGameModeComponent::greetNPC()
     {
-        for ( const AdventureNPCDef& npc : region._listNPC )
+        for ( int32 villagerIndex = 0; villagerIndex < getVillagerCount(); ++villagerIndex )
         {
-            if ( float2::getDistanceSquared( computeNPCPosition( npc ), _playerPosition ) > _useRadius * _useRadius )
+            if ( float2::getDistanceSquared( computeVillagerPosition( villagerIndex ), _playerPosition ) > _useRadius * _useRadius )
                 continue;
-            SW_LOG_INFO_ID( "Adventure.Greeted", "[Adventure] spoke with '%#' (day %#, %#)", npc._id.c_str(), _relicState.getDay(), _relicState.isNight( _relicRules ) ? "night" : "daytime" );
+            SW_LOG_INFO_ID( "Adventure.Greeted", "[Adventure] spoke with '%#' (day %#, %#)", _villagers.getNPCID( villagerIndex ).c_str(), _relicState.getDay(),
+                            _relicState.isNight( _relicRules ) ? "night" : "daytime" );
             return true;
         }
         return false;
@@ -582,18 +603,10 @@ namespace sw
 
     optional<float32> AdventureGameModeComponent::findNPCPositionX( const hashed_string& npcID ) const
     {
-        const AdventureRegionCatalog* const pRegions = findRegions();
-        if ( pRegions == nullptr )
+        const optional<int32> villagerIndex = _villagers.findNPCIndex( npcID );
+        if ( villagerIndex.has_value() == false )
             return nullopt;
-        for ( const AdventureRegionDef& region : pRegions->getAll() )
-        {
-            for ( const AdventureNPCDef& npc : region._listNPC )
-            {
-                if ( npc._id == npcID )
-                    return computeNPCPosition( npc )._x;
-            }
-        }
-        return nullopt;
+        return computeVillagerPosition( *villagerIndex )._x;
     }
 
     void AdventureGameModeComponent::handlePlayerDowned( const AdventureRegionCatalog& regions )
@@ -667,6 +680,7 @@ namespace sw
         if ( bPowerUse && _encounterRegion.empty() )
             usePower( *pRegions );
         updateRelicState( deltaTime, *pRegions, *pState );
+        updateVillagers();
         const bool bAnyPress = bUse || bCook;
         if ( bAnyPress && _encounterRegion.empty() )
         {

@@ -250,10 +250,10 @@ namespace sw
                 if ( state.getFlags().hasFlag( plate._flag ) == false )
                     (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( plate._position, kPlateHeight ), float3{ plate._radius, kPlateThickness, plate._radius }, 0.0f, _plateColor );
             }
-            for ( const AdventureNPCDef& npc : region._listNPC )
-            {
-                (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( director.computeNPCPosition( npc ), kNPCHeight ), float3{ kNPCSize }, 0.0f, _npcColor );
-            }
+        }
+        for ( int32 villagerIndex = 0; villagerIndex < director.getVillagerCount(); ++villagerIndex )
+        {
+            (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( director.computeVillagerPosition( villagerIndex ), kNPCHeight ), float3{ kNPCSize }, 0.0f, _npcColor );
         }
     }
 

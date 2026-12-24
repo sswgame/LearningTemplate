@@ -89,7 +89,6 @@ namespace sw
         vector<AdventureSpawnDef> _listBossSpawn{};
         vector<AdventurePropDef>  _listProp{};  ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
         vector<AdventurePlateDef> _listPlate{}; ///< `<Plate>` — 무게를 올리면 풀리는 작은 퍼즐
-        vector<AdventureNPCDef>   _listNPC{};   ///< `<Npc>` — 낮 · 밤에 자리를 옮기는 주민
 
         bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }
         bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }

@@ -1,7 +1,7 @@
 /**
  * @file AdventureRelicState.h
  * @brief 액션 어드벤처의 유물 능력과 환경 퍼즐 규칙입니다 — 자석 · 시간 정지 · 되돌리기 · 얼음 기둥 · 원격 폭탄 · 무기 합치기 · 조립해 타기 · 베껴 불러내기 · 곡 · 가면 · 천장 오르기 · 방패 타기.
- * @details 엔진 오브젝트를 모르는 보통 클래스다. 세계의 물체 · 발판 · 주민은 지역 표(`*.regions.xml` 의 `<Prop>` · `<Plate>` · `<Npc>`)가 놓고, 판 상태(자리 · 손에 든 것 · 시각)는 반사 칸으로 저장한다.
+ * @details 엔진 오브젝트를 모르는 보통 클래스다. 세계의 물체 · 발판은 지역 표(`*.regions.xml` 의 `<Prop>` · `<Plate>`)가 놓고, 판 상태(자리 · 손에 든 것 · 시각)는 반사 칸으로 저장한다.
  *          화학 격자 · 물 · 피해 · 깃발처럼 판 밖의 것은 결과(`AdventureRelicUseResult` · `AdventureRelicTick`)로 돌려주고 디렉터가 적용한다.
  *          같은 입력 열이면 같은 결과다(난수 없음).
  */
@@ -130,20 +130,6 @@ namespace sw
         int32 _gold{ 0 };
         PROPERTY( Name = "high" )
         bool _bHigh{ false }; ///< 천장 위의 발판 — 오른 플레이어만 누른다
-    };
-
-    /** @brief `<Npc id day night/>` 한 줄 — 낮과 밤에 서는 자리가 다른 주민입니다. */
-    REFLECT()
-    struct AdventureNPCDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required, Name = "day" )
-        float2 _dayPosition{ 0.0f, 0.0f };
-        PROPERTY( Required, Name = "night" )
-        float2 _nightPosition{ 0.0f, 0.0f };
     };
 
     /** @brief 유물 능력의 수치입니다. */
@@ -287,6 +273,8 @@ namespace sw
         bool                              isStorming() const { return _bStorm == SW_TRUE; }
         bool                              isRiding() const { return _ridingProp.empty() == false; }
         bool                              isHigh() const { return _bHigh == SW_TRUE; }
+        /** @brief 주민 일정(`ScheduleSimulation`)에 줄 시각(0 일 0:00 부터 센 분)입니다. 날은 6:00 에 시작하고, 시간 순환을 지나도 줄지 않는다. */
+        int32 computeScheduleMinute( const AdventureRelicRules& rules ) const;
 
     private:
         static constexpr float32  kBlockRadius    = 0.6f;
@@ -296,7 +284,10 @@ namespace sw
         static constexpr float32  kRewindStep     = 0.05f; ///< 되돌리기가 자리 하나를 거슬러 가는 시간
         static constexpr int32    kMaxTrail       = 64;
         static constexpr int32    kMaxPillarCount = 3;
+        static constexpr int32    kDayStartHour   = 6;
 
+        /** @brief 물체를 없앱니다. 그것을 들거나 멈추거나 타거나 되돌리던 것과 붙어 있던 것을 함께 놓는다. */
+        void                removeProp( AdventurePropState& prop );
         void                placeProps( const AdventureRegionCatalog& regions );
         AdventurePropState* findMutableProp( const hashed_string& id );
         /** @brief 손이 닿는 가장 가까운 물체입니다. 천장 · 사라진 것은 뺀다. */

@@ -109,6 +109,30 @@ namespace sw
         return nullptr;
     }
 
+    void AdventureRelicState::removeProp( AdventurePropState& prop )
+    {
+        prop._bGone = SW_TRUE;
+        for ( hashed_string* pHolder : { &_heldProp, &_frozenProp, &_ridingProp, &_recallProp } )
+        {
+            if ( *pHolder == prop._id )
+                *pHolder = hashed_string{};
+        }
+        for ( AdventurePropState& follower : _listProp )
+        {
+            if ( follower._root == prop._id )
+                follower._root = hashed_string{};
+        }
+        prop._root = hashed_string{};
+    }
+
+    int32 AdventureRelicState::computeScheduleMinute( const AdventureRelicRules& rules ) const
+    {
+        const int32   days     = _loopCount * rules._loopDayCount + _day;
+        const float32 fraction = _clock / rules._dayLength.toSecondsFloat32();
+        return days * constant::time::kMinutesPerDay + kDayStartHour * constant::time::kMinutesPerHour +
+               static_cast<int32>( fraction * static_cast<float32>( constant::time::kMinutesPerDay ) );
+    }
+
     template <typename TAccept>
     AdventurePropState* AdventureRelicState::findNearest( const float2& position, float32 reach, const TAccept& accept )
     {
@@ -224,7 +248,7 @@ namespace sw
                 continue;
             if ( prop._kind == AdventurePropKind::Rock || prop._kind == AdventurePropKind::Ice )
             {
-                prop._bGone = SW_TRUE;
+                removeProp( prop );
                 continue;
             }
             // 나머지는 폭심에서 밀려난다(폭심에 겹친 것은 방향이 없어 그대로다).
@@ -345,9 +369,9 @@ namespace sw
                 { return true; };
                 if ( AdventurePropState* const pPart = findNearest( position, rules._reach, any ) )
                 {
-                    pPart->_bGone = SW_TRUE;
-                    _fusedKind    = pPart->_kind;
-                    _bFused       = SW_TRUE;
+                    removeProp( *pPart );
+                    _fusedKind = pPart->_kind;
+                    _bFused    = SW_TRUE;
                     report( *pPart, AdventureRelicResult::Fused );
                 }
                 break;
@@ -535,7 +559,7 @@ namespace sw
             {
                 if ( prop._kind != AdventurePropKind::Ice || prop._bGone == SW_TRUE )
                     continue;
-                prop._bGone = SW_TRUE;
+                removeProp( prop );
                 break;
             }
         }

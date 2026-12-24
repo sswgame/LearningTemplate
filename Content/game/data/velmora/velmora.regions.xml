@@ -20,7 +20,6 @@
 		<Prop id="old_arch" at="1,2" kind="Ceiling"/>
 		<Plate id="hearth_plate" at="-3.5,0" radius="1" flag="velmora.relic.hearth_plate" gold="5"/>
 		<Plate id="arch_plate" at="1,2" radius="3" flag="velmora.relic.arch_plate" gold="10" high="true"/>
-		<Npc id="hearth_elder" day="-6,-4" night="-8,4"/>
 	</Region>
 	<Region id="fernwood" name="Fernwood" min="10,-8" max="30,8" respawn="12,0" visitedFlag="velmora.visited.fernwood" beaconFlag="velmora.beacon.fernwood">
 		<Beacon id="fernwood_beacon" at="20,4"/>

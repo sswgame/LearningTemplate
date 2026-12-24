@@ -48,7 +48,7 @@ namespace sw
                 return bDefRead;
             }
 
-            /** @brief `<Prop>` · `<Plate>` · `<Npc>` 한 줄을 읽습니다. 자리는 부른 쪽이 검사합니다. */
+            /** @brief `<Prop>` · `<Plate>` 한 줄을 읽습니다. 자리는 부른 쪽이 검사합니다. */
             template <typename TDef>
             [[nodiscard]] static bool readEntry( const XMLNode& node, ValidationContext& context, vector<TDef>& outList )
             {
@@ -58,7 +58,7 @@ namespace sw
                 return bDefRead;
             }
 
-            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>` · `<Npc>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
+            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
             struct RegionReader
             {
                 AdventureRegionDef& _region;
@@ -86,11 +86,6 @@ namespace sw
                 bool readPlate( const XMLNode& node, ValidationContext& context )
                 {
                     return readEntry( node, context, _region._listPlate ) && validateInside( _region, _region._listPlate.back()._position, "plate", context );
-                }
-                bool readNPC( const XMLNode& node, ValidationContext& context )
-                {
-                    return readEntry( node, context, _region._listNPC ) && validateInside( _region, _region._listNPC.back()._dayPosition, "npc day", context ) &&
-                           validateInside( _region, _region._listNPC.back()._nightPosition, "npc night", context );
                 }
             };
         };
@@ -158,7 +153,6 @@ namespace sw
             Element::of<&Internal::RegionReader::readBoss>( "Boss" ),
             Element::of<&Internal::RegionReader::readProp>( "Prop" ),
             Element::of<&Internal::RegionReader::readPlate>( "Plate" ),
-            Element::of<&Internal::RegionReader::readNPC>( "Npc" ),
         };
         Internal::RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.

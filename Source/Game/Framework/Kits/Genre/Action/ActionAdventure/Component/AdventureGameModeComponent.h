@@ -34,6 +34,8 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWorldMap.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Movement/FacingDirection.h"
@@ -151,8 +153,13 @@ namespace sw
         int32 getFallCount() const { return _fallCount; }
         // ---- 유물 능력(클라이언트 모듈 · 전투를 도는 쪽 · 감시 값) ----
         const AdventureRelicState& getRelicState() const { return _relicState; }
-        /** @brief 지금 시각의 주민 자리입니다. */
-        const float2& computeNPCPosition( const AdventureNPCDef& npc ) const { return _relicState.isNight( _relicRules ) ? npc._nightPosition : npc._dayPosition; }
+        /** @brief 주민 수와 지금 시각의 평면 자리입니다(일정 `*.schedules.xml` 의 NPC). */
+        int32  getVillagerCount() const { return _villagers.getNPCCount(); }
+        float2 computeVillagerPosition( int32 villagerIndex ) const
+        {
+            const float3 position = _villagers.getNPCView( villagerIndex )._location._position;
+            return float2{ position._x, position._z };
+        }
         /** @brief 무기에 합친 재료가 더하는 피해입니다(전투를 도는 쪽이 읽는다). */
         FUNCTION( Watch = "Adventure.FuseBonus", Tooltip = "Weapon damage added by the fused material" )
         int32 computeWeaponFuseBonus() const { return _relicState.computeFuseBonus( _relicRules ); }
@@ -226,7 +233,11 @@ namespace sw
         /** @brief 유물의 걸음(벼락 · 시간 순환)과 발판 퍼즐을 적용합니다. */
         void updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
         /** @brief 곁의 주민에게 말을 겁니다. 곁에 없으면 false 입니다. */
-        [[nodiscard]] bool greetNPC( const AdventureRegionDef& region );
+        [[nodiscard]] bool greetNPC();
+        /** @brief 주민 일정을 유물 시각에 맞춥니다. 시각이 되돌아갔으면(곡 · 불러오기) 처음부터 다시 세웁니다. */
+        void updateVillagers();
+        /** @brief 지금 유물 시각에서 일정을 새로 세웁니다. */
+        [[nodiscard]] bool restartVillagers();
         /** @brief 바라보는 쪽의 단위 벡터입니다. */
         float2 computeForward() const;
         /** @brief 격자를 시간만큼 진행하고 알림을 비웁니다. 타는 칸에 선 플레이어는 걸음마다 피해를 입습니다. */
@@ -290,6 +301,8 @@ namespace sw
         AssetRef<AdventureWorldMap> _worldMapPath;
         PROPERTY( Required, Category = "World", DisplayName = "Dungeon Data", Tooltip = "Dungeons (dungeons.xml): a dungeon is opened in the encounter region with its id" )
         AssetRef<AdventureDungeonCatalog> _dungeonPath;
+        PROPERTY( Required, Category = "World", DisplayName = "Villager Schedule", Tooltip = "Daily schedule of the villagers (*.schedules.xml), driven by the relic clock" )
+        AssetRef<ScheduleCatalog> _villagerSchedulePath;
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
         EnumArray<HealthEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
@@ -303,6 +316,8 @@ namespace sw
         BoundAssetRef<AreaGraph>               _pAreas;    ///< 방 정의(방문 · 발견은 `_graph` 사본이 가진다)
         BoundAssetRef<AdventureWorldMap>       _pWorldMap; ///< 탑 · 사당 정의(진행은 `_worldMap` 사본이 가진다)
         BoundAssetRef<AdventureDungeonCatalog> _pDungeonCatalog;
+        BoundAssetRef<ScheduleCatalog>         _pVillagerCatalog;
+        ScheduleSimulation                     _villagers; ///< `_pVillagerCatalog` 를 빌린다 — 그 뒤에 선언한다. 상태는 유물 시각에서 다시 세우므로 저장하지 않는다
         PROPERTY( CustomState )
         AreaGraph _graph; ///< 이 판의 방문 · 발견. 공유 에셋의 사본이라 `resetState` 로 비우고 `serializeGameState` 가 방문 · 발견 방을 싣는다
         PROPERTY( CustomState )
