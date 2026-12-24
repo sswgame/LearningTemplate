@@ -86,9 +86,9 @@ SW_TEST_CASE( ServiceMailTest, RewardMailIsSentOnce )
     SW_EXPECT_EQUAL( mailCount, database.countRecords( sw::ServiceMail::getMailTable() ) );
 
     sw::vector<sw::ServiceMailNotification> listNotification;
-    SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, 10, listNotification ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, kNow, 10, listNotification ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, 10, listNotification ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, kNow, 10, listNotification ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listNotification.empty() );
 }
 
@@ -141,7 +141,7 @@ SW_TEST_CASE( ServiceMailTest, UnreadableNotificationDoesNotBlockTheRest )
     SW_REQUIRE_TRUE( send( database, makeReward( "reward.quest2.22", 5 ), mailKey, bReplayed ) == sw::LedgerResult::Ok );
 
     sw::vector<sw::ServiceMailNotification> listNotification;
-    SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, 10, listNotification ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, kNow, 10, listNotification ) == sw::ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
     SW_EXPECT_EQUAL( mailKey, listNotification[0]._mailKey );
     SW_EXPECT_EQUAL( kRecipient, listNotification[0]._recipientAccountID );

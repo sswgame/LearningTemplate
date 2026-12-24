@@ -1,0 +1,7 @@
+<Prefab formatVersion="0" name="RescuedController">
+	<GameObject _schemaVersion="0" _name="RescuedController" _bActive="true">
+		<_listComponent>
+			<FollowOwnerAIControllerComponent _localID="6170423982215531002" _componentName="FollowOwnerAIControllerComponent" _bActive="true" _behaviorTree="game/ai/survival_horde/rescued_follower.bt.xml" _arriveDistance="1.2" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

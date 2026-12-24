@@ -5,6 +5,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
@@ -136,7 +137,9 @@ namespace sw
             _runner.stop();
             return true;
         }
-        if ( _policy._bAllowed == false || findMacro( name ) == nullptr )
+        const optional<int32> allowed    = ContentRulesComponent::readRule( getOwner().getManager(), hashed_string( kAllowedOption ) );
+        const bool            bForbidden = _policy._bAllowed == false || ( allowed.has_value() && *allowed == 0 );
+        if ( bForbidden || findMacro( name ) == nullptr )
             return false;
         _runner.start( name );
         return true;
@@ -232,6 +235,48 @@ namespace sw
         if ( pMacro == nullptr )
             return false;
         pMacro->_repeat = ( pMacro->_repeat + 1 ) % ( kMaxFiniteRepeat + 1 );
+        return true;
+    }
+
+    bool GameMacroComponent::cycleStepHealth( const hashed_string& name, int32 index )
+    {
+        constexpr float32 kHealthStep = 0.25f;
+        GameMacro* const  pMacro      = editMacro( name );
+        const bool        bHasStep    = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        if ( bHasStep == false )
+            return false;
+        float32&      maxRatio = pMacro->_listStep[static_cast<size_t>( index )]._maxHealthRatio;
+        const float32 lower    = maxRatio - kHealthStep;
+        maxRatio               = lower < kHealthStep ? 1.0f : lower;
+        return true;
+    }
+
+    bool GameMacroComponent::cycleStopHealth( const hashed_string& name )
+    {
+        constexpr float32 kHealthStep = 0.25f;
+        constexpr float32 kMaxStop    = 0.5f;
+        GameMacro* const  pMacro      = editMacro( name );
+        if ( pMacro == nullptr )
+            return false;
+        const float32 higher     = pMacro->_stopHealthRatio + kHealthStep;
+        pMacro->_stopHealthRatio = higher > kMaxStop ? 0.0f : higher;
+        return true;
+    }
+
+    bool GameMacroComponent::cycleStepAttribute( const hashed_string& name, int32 index )
+    {
+        constexpr float32 kAttributeStep = 25.0f;
+        constexpr float32 kMaxAttribute  = 75.0f;
+        GameMacro* const  pMacro         = editMacro( name );
+        const bool        bHasStep       = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        const bool        bCanCycle      = bHasStep && _policy._stepAttribute.empty() == false;
+        if ( bCanCycle == false )
+            return false;
+        GameMacroStep& step   = pMacro->_listStep[static_cast<size_t>( index )];
+        const float32  higher = ( step._attribute.empty() ? 0.0f : step._minAttribute ) + kAttributeStep;
+        const bool     bOff   = higher > kMaxAttribute;
+        step._attribute       = bOff ? hashed_string{} : _policy._stepAttribute;
+        step._minAttribute    = bOff ? 0.0f : higher;
         return true;
     }
 

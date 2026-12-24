@@ -8,7 +8,7 @@
  *          보낸 시각(값인 우편 키의 만든 시각)부터 그 기간 뒤에 지운다. 그 뒤 같은 멱등 키로 다시 보내면 새 우편이 된다 — 멱등 키에 TTL 을 두는 PlayFab · Stripe 와 같은 계약이다.
  *          지워도 다른 곳의 합 · 멱등이 깨지지 않는다: 원장 분개 키(`mail.send` · `mail.claim` · `mail.expire`)는 우편 키에서 나오고, 업적 · 시즌 보상은 자기 레코드가 한 번만 보내기를 막는다.
  *          `mail_expiry` 의 키는 `<만료 16 진>/<우편 키>` 이고 값은 없다.
- *          `mail_notice` 의 키는 `<만든 시각 16 진>/<우편 키>` 이고 값은 제목 키다. 새 우편 알림을 보낼 차례이며, 우편함 키트가 가져가며 지운다(`claimNotifications`).
+ *          `mail_notice` 의 키는 `<도착 시각 16 진>/<우편 키>` 이고 값은 제목 키다. 새 우편 알림을 보낼 차례이며, 우편함 키트가 도착 시각이 지난 것을 가져가며 지운다(`claimNotifications`).
  *          우편을 넣는 모든 경로가 이 함수 하나를 지나므로 알림을 빠뜨리는 경로가 없다. 우편 하나는 쓰기 네 개(우편, 보낸 기록, 만료, 알림)이다.
  *          우편 키는 시각이 앞이라서 받는 계정의 우편은 키 순서가 만든 순서와 같다.
  *          저장소 스레드의 동기 함수이다. 읽기, 수령, 만료 처리는 우편함 키트(Game_Mailbox)가 한다.
@@ -79,6 +79,10 @@ namespace sw
         ServiceMailExpiryAction _expiryAction{ ServiceMailExpiryAction::Discard };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE };
+        PROPERTY( Name = "_availableMs" )
+        UnixMilliseconds _available{}; ///< 도착 시각(소포 배송). 0 = 바로. 그 전에는 받는 쪽에 보이지 않고 받지 못한다
+        PROPERTY()
+        LedgerAssetAmount _feeDue{}; ///< 착불 요금. 수량 0 = 없음. 받는 계정이 수령할 때 낸다
     };
 
     /** @brief 우편 표(`mail_item`)의 레코드입니다. */
@@ -154,19 +158,26 @@ namespace sw
         /** @brief 보낸 기록의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 기록의 백필). 기간은 운영 설정 `_mailSentTTL` 이 정한다. */
         static ServiceTTLRule makeSentTTLRule( Duration expireAfter );
 
+        /** @brief 우편이 도착하는(보이고 알림을 보내는) 시각입니다. 배송이 없으면 만든 시각입니다. */
+        static UnixMilliseconds getArrivalTime( const ServiceMailMessage& message ) { return message._available.count() > 0 ? message._available : message._created; }
         /**
          * @brief 우편 하나를 @p inoutTransaction 에 붙입니다. 우편, 보낸 기록, TTL 색인(만료가 있을 때), 재원에서 우편으로 가는 맡김 이동(재원이 발행이 아닐 때)을 붙입니다.
+         * @details @p listFeePosting 은 맡김 이동과 같은 분개에 싣는 요금 다리(소포 요금 → 소각)다. 나눠 옮기면 같은 잔액 레코드를 한 트랜잭션에서 두 번 쓰게 된다. 맡김 이동이 없으면 Invalid 다.
          * @return `Ok` 이면 성공이며, 같은 멱등 키의 우편이 이미 있으면 붙이지 않고 @p outbReplayed 를 켠다.
          *         `Invalid` 는 규칙이나 쓰기 상한을 어겼다는 뜻이고, `InsufficientFunds` 는 재원이 모자란다는 뜻이다. 저장소를 못 읽으면 `Unavailable` 이다.
          */
         [[nodiscard]] static LedgerResult stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction,
-                                                     string& outMailKey, bool& outbReplayed );
+                                                     string& outMailKey, bool& outbReplayed, const vector<LedgerPosting>& listFeePosting = {} );
 
+        /** @brief 계정 @p accountID 앞 멱등 키의 보낸 기록을 읽습니다. 있으면 Ok, 없으면 NotFound 입니다. */
+        [[nodiscard]] static ServiceStoreResult readSent( IServiceStoreConnection& connection, uint64 accountID, string_view idempotencyKey, string& outMailKey );
+        /** @brief 보낸 기록과 그 TTL 색인을 @p inoutTransaction 에 붙입니다. 소포는 보낸 계정 앞에도 한 벌 남겨 재전송을 가립니다. */
+        static void stageSentMarker( uint64 accountID, string_view idempotencyKey, const string& mailKey, UnixMilliseconds created, ServiceTransaction& inoutTransaction );
         /**
-         * @brief 오래된 새 우편 알림을 @p maxCount 개까지 가져가며 지웁니다. 지우기를 한 트랜잭션으로 커밋한 쪽만 알림을 받으므로 서버가 여럿이어도 한 번만 보냅니다.
+         * @brief 도착 시각이 @p now 이전인 오래된 새 우편 알림을 @p maxCount 개까지 가져가며 지웁니다. 지우기를 한 트랜잭션으로 커밋한 쪽만 알림을 받으므로 서버가 여럿이어도 한 번만 보냅니다.
          * @return 그사이 다른 서버가 가져갔으면 Conflict 이고 @p outListNotification 는 비어 있습니다. 읽을 수 없는 알림은 오류 로그를 남기고 보내지 않은 채 함께 지웁니다.
          */
-        [[nodiscard]] static ServiceStoreResult claimNotifications( IServiceStoreConnection& connection, int32 maxCount, vector<ServiceMailNotification>& outListNotification );
+        [[nodiscard]] static ServiceStoreResult claimNotifications( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, vector<ServiceMailNotification>& outListNotification );
         /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */
         static ServiceMailExpiryAction getDefaultExpiryAction( const LedgerHolder& fundingHolder );
         /** @brief 재원을 발행하는 우편(운영 · 보상)의 틀입니다. 받는 계정 · 멱등 키 · 만든 시각과 기본 보관 기간(`ServiceMailConstant::kDefaultRetention`) · 기본 만료 처리를 채우고 첨부 · 글은 부르는 쪽이 채운다. */

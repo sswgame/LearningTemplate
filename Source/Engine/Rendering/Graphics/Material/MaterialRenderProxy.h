@@ -13,6 +13,7 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialRenderBinding.h"
 #include "Engine/Rendering/Graphics/RHI/ConstantBufferPoolSlice.h"
@@ -36,6 +37,9 @@ namespace sw
          * @note 값 초기화한 칸은 무효 번호다(`RHIDescriptorIndex` 의 기본 생성이 무효 값).
          */
         RHITextureSRVIndex _arrTextureSRV[shaderslot::kMaterialTextureCount]{};
+#if defined( SW_DO_CHECKS )
+        hashed_string _debugName; ///< 렌더 통계의 머티리얼 이름(검사를 켠 구성만)
+#endif
     };
 
     /**

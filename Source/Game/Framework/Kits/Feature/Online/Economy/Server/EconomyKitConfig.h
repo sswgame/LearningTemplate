@@ -61,6 +61,31 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 계정 공유 창고의 칸(담는 자산 종류)과 확장 값입니다. 코드 기본값이 없다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API EconomyStashPolicy
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxBalanceCount )
+        int32 _baseSlotCount{ 0 };
+        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxBalanceCount )
+        int32 _slotsPerExpansion{ 0 };
+        PROPERTY( Required, Min = 0, Max = 100 )
+        int32 _maxExpansionCount{ 0 };
+        PROPERTY( Required )
+        string _expansionCurrency{}; ///< 화폐 카탈로그의 화폐 id 다
+        PROPERTY( Required, Min = 1 )
+        int64 _expansionPrice{ 0 };
+
+        /** @brief 확장을 @p expansionCount 번 한 창고의 칸 수입니다. */
+        int32 computeSlotCount( int32 expansionCount ) const { return _baseSlotCount + _slotsPerExpansion * expansionCount; }
+        /** @brief 끝까지 확장한 칸 수가 응답 목록 상한 안이면 true 입니다. */
+        [[nodiscard]] bool isValidTotalSlotCount() const { return static_cast<int64>( _slotsPerExpansion ) * _maxExpansionCount + _baseSlotCount <= OnlineLimit::kMaxBalanceCount; }
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 경제 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */
     REFLECT()
     struct EconomyKitConfig
@@ -93,5 +118,8 @@ namespace sw
         /** @brief 환불 · 지급 알림 · 보존 검사의 운영 값입니다. */
         PROPERTY( Required )
         EconomyPolicy _policy{};
+        /** @brief 계정 공유 창고의 칸과 확장 값입니다. */
+        PROPERTY( Required )
+        EconomyStashPolicy _stash{};
     };
 } // namespace sw

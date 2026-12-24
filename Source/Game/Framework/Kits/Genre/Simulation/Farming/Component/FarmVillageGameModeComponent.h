@@ -14,6 +14,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -75,6 +76,8 @@ namespace sw
          * @return 가까이에 사람이 없으면 false 입니다.
          */
         bool talkToVillager( const float3& position );
+        /** @brief 말을 걸 수 있는 거리의 가장 가까운 마을 사람 id 입니다(선물). */
+        [[nodiscard]] optional<hashed_string> findVillagerNear( const float3& position ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -83,6 +86,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief `_talkRadius` 안의 가장 가까운 마을 사람 번호입니다. */
+        [[nodiscard]] optional<int32> findNearestVillagerIndex( const float3& position ) const;
         /** @brief 내비 격자를 세우고 장애물 이름 목록의 씬 오브젝트(정적 바디) 자리를 막습니다. 격자 크기가 없거나 장애물에 정적 바디가 없으면 false 입니다. */
         [[nodiscard]] bool rebuildNavGrid();
         /** @brief 지금 일정표로 일정을 세우고 자리 · 속도 목록을 NPC 수에 맞춥니다(시작 · 다시 읽힌 일정표). 범위 밖 설정이면 일정 시스템이 오류를 남기고 false 입니다. */

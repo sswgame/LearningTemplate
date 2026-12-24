@@ -237,15 +237,15 @@ namespace sw
             return true;
         slot               = block;
         pChunk->_bModified = SW_TRUE;
-        advanceChunkRevision( chunkX, chunkZ );
-        if ( localX == 0 )
-            advanceChunkRevision( chunkX - 1, chunkZ );
-        if ( localX == kVoxelChunkSize - 1 )
-            advanceChunkRevision( chunkX + 1, chunkZ );
-        if ( localZ == 0 )
-            advanceChunkRevision( chunkX, chunkZ - 1 );
-        if ( localZ == kVoxelChunkSize - 1 )
-            advanceChunkRevision( chunkX, chunkZ + 1 );
+        // 광량은 15칸(청크 하나 안쪽)까지 번지므로 둘레 여덟 청크의 메시도 낡는다.
+        // shortcut: 빛이 바뀌지 않는 편집도 아홉 청크를 다시 메싱한다. 프레임이 넘치면 광량 변화를 먼저 비교한다.
+        for ( int32 offsetZ = -1; offsetZ <= 1; ++offsetZ )
+        {
+            for ( int32 offsetX = -1; offsetX <= 1; ++offsetX )
+            {
+                advanceChunkRevision( chunkX + offsetX, chunkZ + offsetZ );
+            }
+        }
         return true;
     }
 

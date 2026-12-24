@@ -108,6 +108,7 @@
 							<_listSpot>
 							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="5,5.2" _item="keyRed" />
 							<SurvivalHorrorSpot _kind="Document" _area="hall" _position="8,5" _id="diary" />
+							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="5,2.6" _item="hipPouch" />
 							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,6.5" _item="herbGreen" _count="2" />
 							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,1.5" _item="ribbon" />
 							<SurvivalHorrorSpot _kind="SavePoint" _area="hall" _position="1,4" />

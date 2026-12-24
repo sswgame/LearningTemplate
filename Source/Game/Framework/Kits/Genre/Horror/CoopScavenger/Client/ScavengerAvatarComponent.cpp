@@ -82,6 +82,8 @@ namespace sw
         hashed_string _useAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lever Action", Tooltip = "InputMap action: land from orbit, take off from the ship (required)" )
         hashed_string _leverAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Door Action", Tooltip = "InputMap action: open or close a security door from the ship (required)" )
+        hashed_string _doorAction{};
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Ship Color" )
@@ -160,6 +162,8 @@ namespace sw
         command._moveTo          = director.findNeighborToward( player, input.getVector2D( _moveAction ) );
         command._bUseTriggered   = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
         command._bLeverTriggered = input.wasActionTriggered( _leverAction ) ? SW_TRUE : SW_FALSE;
+        if ( input.wasActionTriggered( _doorAction ) )
+            command._toggleDoorID = director.findRemoteDoor();
         if ( user == kTerminalUser && director.getExpedition().getPhase() == ScavengerPhase::InOrbit )
             updateTerminal( director, input.getVector2D( _moveAction )._x, command._bUseTriggered == SW_TRUE, command );
         (void)director.submitCrewCommand( player, command ); // 승무원보다 많은 사용자의 입력은 쓸 곳이 없다

@@ -43,6 +43,10 @@ namespace sw
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
+        /** @brief 계정 공유 창고의 마지막 응답입니다(`call<EconomyMethod::GetStash>` 뒤). */
+        const vector<LedgerBalance>& getStash() const { return _listStash; }
+        int64                        getStashAmount( string_view assetID ) const;
+        int32                        getStashSlotCount() const { return _stashSlotCount; }
 
         // OnlineProtocolClient 의 훅 - 잔액을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;
@@ -50,15 +54,25 @@ namespace sw
         void onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest& request, const EconomyPurchaseReply& reply );
         void onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest& request, const EconomyRedeemReply& reply );
         void onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply );
+        void onCallSucceeded( EconomyMethod::GetStash, const OnlineNoBody& request, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::StashDeposit, const EconomyStashMoveRequest& request, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::StashWithdraw, const EconomyStashMoveRequest& request, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( EconomyMethod::StashExpand, const OnlineNoBody& request, const EconomyStashReply& reply ) { applyStash( reply ); }
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& client ) override;
 
     private:
         /** @brief 응답이 바뀐 잔액을 실었으면 캐시에 넣습니다(구매 · 영수증 · 회수 응답). */
         void applyChangedBalances( const vector<LedgerBalance>& listBalance );
+        /** @brief 창고 응답의 창고(업무 결과가 Ok 일 때)와 바뀐 잔액을 캐시에 넣습니다. */
+        void applyStash( const EconomyStashReply& reply );
 
     private:
         vector<LedgerBalance> _listBalance;
+        vector<LedgerBalance> _listStash;
+        int32                 _stashSlotCount;
         uint32                _revision;
     };
 } // namespace sw

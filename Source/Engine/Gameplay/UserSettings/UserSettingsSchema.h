@@ -324,6 +324,25 @@ namespace sw
         PROPERTY( Max = 1048576 )
         uint32 _version{ 0 };
     };
+
+    /**
+     * @brief `<Override>` 하나입니다. 뒤에 덧붙이는 스키마(게임)가 앞서 읽은 설정 항목을 메뉴에서 숨기거나 숫자 범위를 바꿉니다. 기본값은 `_mapUserSettingDefault` 가 바꿉니다.
+     * @details 숨긴 항목도 저장된 값과 기본값은 그대로 적용된다(메뉴에서만 뺀다).
+     */
+    REFLECT()
+    struct SW_API UserSettingOverrideDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "setting", Required )
+        hashed_string _settingID{};
+        PROPERTY( Name = "hidden" )
+        bool _bHidden{ false };
+        PROPERTY( Name = "min" )
+        float64 _minValue{ 0.0 };
+        PROPERTY( Name = "max" )
+        float64 _maxValue{ 0.0 };
+    };
 } // namespace sw
 
 namespace sw
@@ -420,6 +439,8 @@ namespace sw
 
         /** @brief id 로 설정을 찾습니다. 없으면 nullptr 입니다. */
         const UserSettingDef* findSetting( const hashed_string& id ) const;
+        /** @brief `<Override hidden="true">` 로 메뉴에서 뺀 설정이면 true 입니다. */
+        bool isHidden( const hashed_string& id ) const;
         /** @brief id 로 설정의 순번(`getSettings` 안)을 찾습니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findSettingIndex( const hashed_string& id ) const;
         /** @brief id 로 카테고리를 찾습니다. 없으면 nullptr 입니다. */
@@ -436,6 +457,7 @@ namespace sw
         vector<UserSettingDef>               _listSetting;
         vector<ScalabilityGroupDef>          _listScalabilityGroup;
         vector<UserSettingsSchemaOwner>      _listOwner;
+        vector<hashed_string>                _listHiddenSetting;
         unordered_map<hashed_string, uint32> _mapSettingIndex; ///< id 에서 `_listSetting` 인덱스를 찾는 맵입니다.
     };
 } // namespace sw

@@ -5,6 +5,7 @@
  *          Cinemachine 의 가상 카메라와 Brain 의 블렌드, 언리얼의 카메라 모드에 해당한다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -316,6 +317,9 @@ namespace sw
         UILayerMask _photoHiddenUILayers;
         PROPERTY( Category = "Camera", DisplayName = "Override Blend", Tooltip = "Blend into and out of a view override (ride camera)" )
         BlendCurveDef _overrideBlend{};
+        PROPERTY( Category = "Camera", DisplayName = "One Take Blend", Min = 0.0, Units = s,
+                  Tooltip = "Above 0 no preset change cuts: cuts become a blend of this length (single-shot camera)" )
+        Duration _oneTakeBlend{};
         PROPERTY( Category = "Sequencer", DisplayName = "Field Of View Override", Min = 0.0, Max = CameraFieldOfView::kMaxDegrees,
                   Tooltip = "Vertical field of view a sequencer value track keys on top of the preset; 0 keeps the preset's" )
         Radians _fieldOfViewOverride{};

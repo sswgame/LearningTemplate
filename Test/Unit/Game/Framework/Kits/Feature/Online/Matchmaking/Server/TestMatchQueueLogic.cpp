@@ -393,6 +393,36 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyNeedsARegisteredModeAndFittingCapacity )
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
 }
 
+/** @brief [MatchQueueLogicTest] 방 설정은 모드가 선언한 규칙의 범위 안 정수만 받는다 — 선언이 없는 모드 · 모르는 키 · 겹친 키 · 정수가 아닌 값 · 범위 밖 값은 거절한다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
+{
+    ContentRuleDef rule;
+    rule._id           = hashed_string( "difficulty" );
+    rule._maxValue     = 2;
+    rule._defaultValue = 1;
+    MatchModeDef room  = MatchQueueTestUtil::makeMode( "room", 1 );
+    room._listRoomRule = vector<ContentRuleDef>{ rule };
+
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ room, MatchQueueTestUtil::makeMode( "duel", 1 ) } );
+    const MatchQueueLogic& queue = world._server._queue;
+    LobbySnapshot          lobby;
+    lobby._maxMemberCount = 2;
+    lobby._modeID         = "room";
+    lobby._listSetting    = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::Ok );
+    for ( const LobbySetting& rejected : { LobbySetting{ "difficulty", "3" }, LobbySetting{ "difficulty", "-1" }, LobbySetting{ "difficulty", "hard" }, LobbySetting{ "map", "1" } } )
+    {
+        lobby._listSetting = vector<LobbySetting>{ rejected };
+        SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+    }
+    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "0" }, LobbySetting{ "difficulty", "2" } };
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+    lobby._modeID      = "duel";
+    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "1" } };
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+}
+
 /** @brief [MatchQueueLogicTest] 배정: 두 사람이 묶이면 같은 경기 id · 서버 주소를 받고 서로 다른 팀이며, 티켓이 끝나 다시 줄을 설 수 있다 */
 SW_TEST_CASE( MatchQueueLogicTest, FormedMatchIsPlacedOnAServer )
 {
@@ -725,6 +755,33 @@ SW_TEST_CASE( MatchQueueLogicTest, MatchRecordWriteFailureEndsAsNoServer )
     const vector<MatchQueueNotification> listLobby = world._server.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), listLobby.size() );
     SW_EXPECT_TRUE( listLobby[0]._assignment._result == MatchQueueResult::NoServer );
+    agent.shutdown();
+}
+
+/** @brief [MatchQueueLogicTest] 로비 경기의 방 설정은 명단 기록을 따라 게임 서버의 자리에 닿는다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
+{
+    SoloWorld world;
+    world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1 ) } );
+    MatchServerAgent agent;
+    agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
+    agent.startReading( &world._server._router );
+
+    LobbySnapshot lobby;
+    lobby._lobbyID = 9;
+    lobby._modeID  = "duel";
+    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    world._server._queue.placeLobby( lobby, kNow );
+    world._server.poll( kNow );
+    agent.update( kNow + Duration::fromMilliseconds( 1 ) );
+    world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
+
+    const MatchSeat* const pSeat = agent.findSeat( kAlice );
+    SW_REQUIRE_NOT_NULL( pSeat );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_listSetting.size() );
+    SW_EXPECT_TRUE( pSeat->_listSetting[0]._value == "2" );
     agent.shutdown();
 }
 

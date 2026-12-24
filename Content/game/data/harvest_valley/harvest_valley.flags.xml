@@ -4,4 +4,5 @@
 -->
 <Flags>
 	<Flag name="metLinus" />
+	<Flag name="harvestBridgeRepaired" />
 </Flags>

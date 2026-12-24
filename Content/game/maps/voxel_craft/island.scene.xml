@@ -55,6 +55,8 @@
 							<item>Sprint</item>
 							<item>Voxel.Break</item>
 							<item>Voxel.Place</item>
+							<item>Voxel.Copy</item>
+							<item>Voxel.Paste</item>
 							<item>Voxel.Slot1</item>
 							<item>Voxel.Slot2</item>
 							<item>Voxel.Slot3</item>
@@ -97,6 +99,8 @@
 					                      _sprintButton="Sprint"
 					                      _breakButton="Voxel.Break"
 					                      _placeButton="Voxel.Place"
+					                      _copyButton="Voxel.Copy"
+					                      _pasteButton="Voxel.Paste"
 					                      _landSound="VoxelLand"
 					                      _breakSound="VoxelBlockBreak"
 					                      _placeSound="VoxelBlockPlace"
@@ -117,10 +121,13 @@
 						<_listStartBlock>
 							<item>planks</item>
 							<item>cobblestone</item>
-							<item>brick</item>
-							<item>log</item>
-							<item>sand</item>
-							<item>leaves</item>
+							<item>piston</item>
+							<item>signal_wire</item>
+							<item>sensor</item>
+							<item>lever</item>
+							<item>water</item>
+							<item>lava</item>
+							<item>torch</item>
 						</_listStartBlock>
 					</VoxelPlayerComponent>
 				</_listComponent>
@@ -163,8 +170,10 @@
 					                        _chunkCountZ="8"
 					                        _residentChunkRadius="5"
 					                        _chunkLoadsPerFrame="4"
-					                        _bAutoPlay="false">
-						<_terrain _seed="20261003" _baseHeight="18" _heightAmplitude="18" _waterLevel="20" _dirtDepth="3" _noiseScale="0.020833334" _octaveCount="4" _treeChance="0.012" _grassBlock="grass" _dirtBlock="dirt" _stoneBlock="stone" _sandBlock="sand" _waterBlock="water" _bedrockBlock="bedrock" _logBlock="log" _leavesBlock="leaves" _snowBlock="snow" _snowHeight="34">
+					                        _bAutoPlay="false"
+			                        _lavaBlock="lava"
+			                        _lavaSolidBlock="cobblestone">
+						<_terrain _seed="20261003" _baseHeight="18" _heightAmplitude="18" _waterLevel="20" _dirtDepth="3" _noiseScale="0.020833334" _octaveCount="4" _treeChance="0.012" _grassBlock="grass" _dirtBlock="dirt" _stoneBlock="stone" _sandBlock="sand" _waterBlock="water" _bedrockBlock="bedrock" _logBlock="log" _leavesBlock="leaves" _snowBlock="snow" _snowHeight="34" _biomeScale="0.012" _desertBelow="0.42" _snowyAbove="0.6" _caveScale="0.035" _caveWidth="0.04" _ruinChance="0.08" _dungeonChance="0.15" _ruinWallBlock="cobblestone" _ruinFloorBlock="brick">
 							<_listOreLayer>
 								<VoxelOreLayer _block="coal_ore" _chance="0.012" _maxHeight="64" />
 								<VoxelOreLayer _block="iron_ore" _chance="0.006" _maxHeight="12" />

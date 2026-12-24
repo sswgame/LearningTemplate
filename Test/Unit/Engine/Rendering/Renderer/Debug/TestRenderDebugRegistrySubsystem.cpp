@@ -65,6 +65,11 @@ SW_TEST_CASE( RenderDebugRegistryTest, FrameRecordsDrawsInPassOrder )
     const RenderFrameStats stats = registry.getStats();
     SW_EXPECT_EQUAL( uint64{ 3 }, stats._drawCount ); // 그린 셋만
     SW_EXPECT_EQUAL( uint64{ 40 }, stats._triangleCount );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._listPass.size() ); // 낸 드로우가 없는 Forward 는 빠지고 삼각형 많은 것 먼저
+    SW_EXPECT_EQUAL( string( "GBuffer" ), stats._listPass[0]._passName );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._listPass[0]._drawCount );
+    SW_EXPECT_EQUAL( uint64{ 30 }, stats._listPass[0]._triangleCount );
+    SW_EXPECT_EQUAL( string( "DepthPrepass" ), stats._listPass[1]._passName );
 }
 
 /**
@@ -98,8 +103,24 @@ SW_TEST_CASE( RenderDebugRegistryTest, StatsOnlyWhenWanted )
     registry.beginFrame( { pass } );
     SW_REQUIRE_TRUE( registry.isRecording() );
     SW_EXPECT_TRUE( registry.recordDraw( pass, 1, nullptr, 3, 1, 4 ) );
+    registry.recordBatch( 7, "game/models/small.mesh", "stone", 4 );
+    registry.recordBatch( 9, "game/models/big.mesh", "stone", 30 );
+    registry.recordBatch( 7, "game/models/small.mesh", "glass", 4 );
+    registry.recordGroupBreak( DrawGroupBreak::Pipeline );
+    registry.recordGroupBreak( DrawGroupBreak::Pipeline );
+    registry.recordGroupBreak( DrawGroupBreak::None );
     registry.endFrame();
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getStats()._serial );
+    const RenderFrameStats stats = registry.getStats();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._listMesh.size() );
+    SW_EXPECT_EQUAL( string( "game/models/big.mesh" ), stats._listMesh[0]._name );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stats._listMaterial.size() ); // 삼각형 많은 것 먼저
+    SW_EXPECT_EQUAL( string( "stone" ), stats._listMaterial[0]._name );
+    SW_EXPECT_EQUAL( uint64{ 34 }, stats._listMaterial[0]._triangleCount );
+    SW_EXPECT_EQUAL( 2u, stats._arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Pipeline )] );
+    SW_EXPECT_EQUAL( 0u, stats._arrGroupBreak[static_cast<uint32>( DrawGroupBreak::None )] );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._listMesh[1]._batchCount );
+    SW_EXPECT_EQUAL( uint64{ 8 }, stats._listMesh[1]._triangleCount );
     SW_EXPECT_EQUAL( uint64{ 4 }, registry.getStats()._triangleCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, registry.getDrawEventSerial() ); // 프레임 디버거가 꺼져 있어 기록은 없다
 }

@@ -45,6 +45,9 @@
 					<ButtonWidget _name="Options" _command="OpenOptions">
 						<TextWidget _text="Options" />
 					</ButtonWidget>
+					<ButtonWidget _name="OpenGameRules" _visibility="Collapsed" _command="OpenGameRules">
+						<TextWidget _text="Game Rules" />
+					</ButtonWidget>
 					<ButtonWidget _name="LeaveMinigame" _visibility="Collapsed" _command="LeaveMinigame">
 						<TextWidget _text="Leave Minigame" />
 					</ButtonWidget>

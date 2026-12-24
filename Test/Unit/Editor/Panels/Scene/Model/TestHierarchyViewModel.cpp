@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
+#include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -102,6 +103,35 @@ SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, .
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_EXPECT_TRUE( pEntry->_label.find( "HierarchyTextRenamed" ) != sw::string::npos );
     pManager->destroyGameObject( pObject->getHandle() );
+}
+
+/**
+ * @brief [HierarchyViewModelTest] 선택한 것만 보기는 선택 밖을 숨기고, 다시 부르면 그때 숨긴 것만 되돌린다(눈을 꺼 둔 것은 꺼진 채다)
+ */
+SW_TEST_CASE( HierarchyViewModelTest, IsolateSelectionRestoresOnlyWhatItHid, ._tags = "editorApp" )
+{
+    sw::GameObjectManager* const pManager = sw::editor::getActiveObjectManager();
+    SW_REQUIRE_NOT_NULL( pManager );
+    sw::GameObject* const pKept   = pManager->createGameObject( sw::hashed_string( "IsolateKept" ) );
+    sw::GameObject* const pOther  = pManager->createGameObject( sw::hashed_string( "IsolateOther" ) );
+    sw::GameObject* const pHidden = pManager->createGameObject( sw::hashed_string( "IsolateAlreadyHidden" ) );
+    SW_REQUIRE_NOT_NULL( pKept );
+    SW_REQUIRE_NOT_NULL( pOther );
+    SW_REQUIRE_NOT_NULL( pHidden );
+
+    sw::editor::HierarchyViewModel viewModel;
+    viewModel.setHiddenInEditor( pHidden->getObjectID(), true );
+    viewModel.clickRow( pKept->getObjectID(), sw::SelectionMode::Replace );
+    viewModel.toggleIsolateSelection();
+    SW_EXPECT_FALSE( pKept->isRenderHidden() );
+    SW_EXPECT_TRUE( pOther->isRenderHidden() );
+    viewModel.toggleIsolateSelection();
+    SW_EXPECT_FALSE( pOther->isRenderHidden() );
+    SW_EXPECT_TRUE( pHidden->isRenderHidden() );
+
+    pManager->destroyGameObject( pKept->getHandle() );
+    pManager->destroyGameObject( pOther->getHandle() );
+    pManager->destroyGameObject( pHidden->getHandle() );
 }
 
 SW_TEST_FILE_END()

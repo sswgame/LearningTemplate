@@ -4,8 +4,10 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickTurn.h"
 
@@ -62,5 +64,27 @@ namespace sw
         if ( _bOnStep && count > _lastOccupantCount )
             emit( _radius );
         _lastOccupantCount = count;
+        if ( _radiusPerSpeed > 0.0f )
+            stepStride();
+    }
+
+    void NoiseEmitterComponent::stepStride()
+    {
+        constexpr Duration kStrideDuration = Duration::fromSeconds( 0.5 ); // 걸음 두 번쯤 — 스텝마다 내면 연출 신호가 초당 60 번 난다
+        if ( _steps % TickTurn::countIntervals( kTickInterval, kStrideDuration, 1 ) != 0 )
+            return;
+        const SceneComponent*    pRoot    = getOwner().getPrimarySceneComponent();
+        const GameObjectManager* pManager = findManager();
+        if ( pRoot == nullptr || pManager == nullptr )
+            return;
+        const float3 point = pManager->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
+        if ( _bHasStridePoint == SW_TRUE )
+        {
+            const float32 speed = float3{ point._x - _stridePoint._x, 0.0f, point._z - _stridePoint._z }.getLength() / kStrideDuration.toSecondsFloat32();
+            if ( speed > _silentSpeed )
+                emit( speed * _radiusPerSpeed );
+        }
+        _stridePoint     = point;
+        _bHasStridePoint = SW_TRUE;
     }
 } // namespace sw

@@ -3,9 +3,11 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagRegistry.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -246,6 +248,40 @@ namespace sw
     {
         return ContainerUtil::containsIf( _listTag, [&]( const TagID& ownTag )
         { return ownTag.isSubtagOf( parentTag ); } );
+    }
+
+    string ItemDef::describeStatDelta( const ItemDef* pCurrent ) const
+    {
+        vector<StatValue> listDelta = _stats.getValues();
+        if ( pCurrent != nullptr )
+        {
+            for ( const StatValue& worn : pCurrent->_stats.getValues() )
+            {
+                bool bFound = false;
+                for ( StatValue& delta : listDelta )
+                {
+                    if ( delta._name != worn._name )
+                        continue;
+                    delta._value -= worn._value;
+                    bFound = true;
+                    break;
+                }
+                if ( bFound )
+                    continue;
+                StatValue lost;
+                lost._name  = worn._name;
+                lost._value = -worn._value;
+                listDelta.push_back( lost );
+            }
+        }
+        StringBuilder<constant::buffer::kMax256> builder;
+        for ( const StatValue& delta : listDelta )
+        {
+            if ( delta._value == 0.0f )
+                continue;
+            builder.appendFormat( "%#%# %#%#", builder.view().empty() ? "" : ", ", delta._name.c_str(), delta._value > 0.0f ? "+" : "", delta._value );
+        }
+        return string( builder.view() );
     }
 
     bool ItemDef::canSocket( int32 socket, const ItemDef& socketed ) const

@@ -118,6 +118,7 @@ namespace sw::editor
         , _lastPrimaryID{ 0 }
         , _pendingRenameID{ 0 }
         , _renamingObjectID{ 0 }
+        , _listIsolatedID{}
         , _addComponentSearch{}
         , _bClickedThisFrame{ SW_FALSE }
     {
@@ -368,6 +369,41 @@ namespace sw::editor
             EditorSceneCommands::setHiddenInEditor( pFound, bHidden, EditorHiddenScope::WithChildren );
     }
 
+    void HierarchyViewModel::toggleIsolateSelection()
+    {
+        GameObjectManager* const pManager = editor::getActiveObjectManager();
+        if ( pManager == nullptr )
+            return;
+        if ( _listIsolatedID.empty() == false )
+        {
+            for ( const uint64 objectID : _listIsolatedID )
+            {
+                EditorSceneCommands::setHiddenInEditor( editor::findActiveObject( objectID ), false, EditorHiddenScope::ObjectOnly );
+            }
+            _listIsolatedID.clear();
+            return;
+        }
+        vector<uint64> listSelectedID;
+        editor::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
+        if ( listSelectedID.empty() )
+            return;
+        const GameObject* const pEditorCamera = EditorSceneObjectCommands::findEditorCameraObject();
+        vector<GameObject*>     listObject;
+        pManager->getAllGameObjects( listObject );
+        for ( GameObject* pObject : listObject )
+        {
+            bool bKept = pObject == pEditorCamera || pObject->isRenderHidden();
+            for ( const GameObject* pAncestor = pObject; pAncestor != nullptr && bKept == false; pAncestor = pAncestor->getParent() )
+            {
+                bKept = VectorUtil::findIndex( listSelectedID, pAncestor->getObjectID() ).has_value();
+            }
+            if ( bKept )
+                continue;
+            EditorSceneCommands::setHiddenInEditor( pObject, true, EditorHiddenScope::ObjectOnly );
+            _listIsolatedID.push_back( pObject->getObjectID() );
+        }
+    }
+
     void HierarchyViewModel::setObjectLocked( uint64 objectID, bool bLocked )
     {
         editor::getSubsystem<EditorWorkspaceSubsystem>().setObjectLocked( objectID, bLocked );
@@ -611,6 +647,12 @@ namespace sw::editor
             HierarchyViewModel::get().requestRename( objectID );
     }
 
+    void HierarchyCommands::toggleIsolateSelection( const EditorCommandTarget& /*target*/ )
+    {
+        HierarchyViewModel::get().toggleIsolateSelection();
+    }
+
+    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyCommands::toggleIsolateSelection, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", &HierarchyViewModelInternal::runMoveUp, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", &HierarchyViewModelInternal::runMoveDown, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );

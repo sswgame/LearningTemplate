@@ -419,6 +419,22 @@
 	<Field owner="MonsterHuntGameModeComponent" field="_sign" tag="MonsterHuntSignDef"/>
 	<Element type="DishDef" catalog="RestaurantCatalog" path="Dish"/>
 	<Field owner="DishDef" field="recipe" tag="RecipeDef"/>
+	<Element type="FarmForageDef" catalog="FarmLifeCatalog" path="Forage"/>
+	<Field owner="FarmForageDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmFishDef" catalog="FarmLifeCatalog" path="Fish"/>
+	<Field owner="FarmFishDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmOreDef" catalog="FarmLifeCatalog" path="Ore"/>
+	<Field owner="FarmOreDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmAnimalDef" catalog="FarmLifeCatalog" path="Animal"/>
+	<Field owner="FarmAnimalDef" field="_feed" tag="ItemDef"/>
+	<Field owner="FarmAnimalDef" field="_product" tag="ItemDef"/>
+	<Field owner="FarmAnimalDef" field="_largeProduct" tag="ItemDef"/>
+	<Element type="FarmStockDef" catalog="FarmLifeCatalog" path="Stock"/>
+	<Field owner="FarmStockDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmFamilyDef" catalog="FarmLifeCatalog" path="Family"/>
+	<Field owner="FarmFamilyDef" field="_bouquet" tag="ItemDef"/>
+	<Field owner="FarmFamilyDef" field="_ring" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="FarmLifeCatalog" path="Project/Need"/>
 	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 카탈로그 루트입니다. 카탈로그 프레임(XMLCatalog)의 새 루트는 줄을 더합니다 — 없으면 개발 실행의 첫 읽기가 XMLCatalog.RootNotCooked 로 알립니다. -->
 	<Cooked root="AbilityCatalog"/>
 	<Cooked root="ActionPlatformer"/>
@@ -443,6 +459,7 @@
 	<Cooked root="DomainCatalog"/>
 	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
+	<Cooked root="FarmLifeCatalog"/>
 	<Cooked root="FighterCatalog"/>
 	<Cooked root="GhostHunt"/>
 	<Cooked root="HousingPartCatalog"/>

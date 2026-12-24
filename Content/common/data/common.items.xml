@@ -67,6 +67,7 @@
   <Item id="herbMix" name="Mixed Herbs" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
   <Item id="ribbon" name="Ink Ribbon" category="Consumable"><SurvivalHorrorItem kind="SaveItem"/></Item>
   <Item id="bullet" name="Handgun Bullets" category="Ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
+  <Item id="hipPouch" name="Hip Pouch" category="Consumable"><SurvivalHorrorItem bagRows="1"/></Item>
   <!-- 서부 평원 미니게임(*.western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
   <Item id="oats" name="Oats" category="Food" maxStack="10"><WesternFood stamina="100" staminaCore="10"/></Item>
   <Item id="jerky" name="Jerky" category="Food" maxStack="10"><WesternFood healthCore="25" staminaCore="25" health="20"/></Item>

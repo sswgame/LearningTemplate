@@ -33,6 +33,32 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 플레이어 소포의 요금 · 배송 · 제한 값입니다. 코드 기본값이 없다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API MailboxParcelPolicy
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 0, Units = ms )
+        Duration _deliveryDelay{}; ///< 보낸 뒤 도착까지
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _retention{}; ///< 도착 뒤 받지 않으면 보낸 계정에 돌려보내는 기간
+        PROPERTY( Required, MaxCount = 64 )
+        string _feeCurrency{}; ///< 요금 재화의 원장 자산 id
+        PROPERTY( Required, Min = 0, Max = 1000000 )
+        int64 _baseFee{ 0 };
+        PROPERTY( Required, Min = 0, Max = 1000000 )
+        int64 _attachmentFee{ 0 }; ///< 첨부 하나마다 더한다
+        PROPERTY( Required, Min = 0, Max = 1000000 )
+        int64 _insuranceFee{ 0 };
+        PROPERTY( Required, Min = 0, Max = 1000 )
+        int32 _lossPermille{ 0 }; ///< 보험 없는 소포의 분실 확률(천분율)
+        PROPERTY( Required, Min = 1, Max = 1000 )
+        int32 _maxSendPerDay{ 0 }; ///< 계정의 하루(UTC) 보내기 상한. 도배 · 우편함 채우기를 막는다
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 우편함 키트의 서버 설정입니다. */
     REFLECT()
     struct MailboxKitConfig
@@ -56,5 +82,8 @@ namespace sw
         /** @brief 우편 알림 · 캠페인 · 정리의 운영 값입니다. */
         PROPERTY( Required )
         MailboxDeliveryPolicy _delivery{};
+        /** @brief 플레이어 소포의 운영 값입니다. */
+        PROPERTY( Required )
+        MailboxParcelPolicy _parcel{};
     };
 } // namespace sw

@@ -458,6 +458,12 @@
 			<GameObject _schemaVersion="0" _name="ShowcaseLogic" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true" />
+					<!-- 콘텐츠 규칙의 적용 값을 월드 플래그에도 적는다(`_flag`) — 조건식 flag(showcase.rule) 이 읽는다 -->
+					<ContentRulesComponent _localID="7310148000000000031">
+						<_listRule>
+							<ContentRuleDef _id="showcase.rule" _name="Showcase rule" _category="Game" _minValue="0" _maxValue="1" _defaultValue="1" _flag="showcase.rule" />
+						</_listRule>
+					</ContentRulesComponent>
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 						<_listNode>
 							<GimmickNodeDesc _id="clock" _kind="Timer" _params="interval=2" />

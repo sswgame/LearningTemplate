@@ -84,4 +84,25 @@ SW_TEST_CASE( GameMacroEditorTest, TogglesModeAndPutsOnAnEmptySlot )
     SW_EXPECT_TRUE( rig._pQuickSlot->getBar().getEntry( 2 )._kind == QuickSlotKind::Macro );
 }
 
+/** @brief [GameMacroEditorTest] 화면에서 단계의 체력 조건과 중단 체력을 돌리고, 공유 글에 남는다 */
+SW_TEST_CASE( GameMacroEditorTest, CyclesHealthConditions )
+{
+    GameMacroEditorFixture rig;
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::NewMacro ) ) );
+    const hashed_string name = rig._pMacros->getMacros().front()._name;
+
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::CycleStepHealth ) ) );
+    SW_EXPECT_EQUAL( 0.75f, rig._pMacros->findMacro( name )->_listStep.front()._maxHealthRatio );
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( GameMacroEditorVerb::CycleStopHealth ) ) );
+    SW_EXPECT_EQUAL( 0.25f, rig._pMacros->findMacro( name )->_stopHealthRatio );
+    const optional<GameMacro> shared = GameMacro::fromText( rig._pMacros->findMacro( name )->toText() );
+    SW_REQUIRE_TRUE( shared.has_value() );
+    SW_EXPECT_EQUAL( 0.75f, shared->_listStep.front()._maxHealthRatio );
+    // 정책에 자원 속성이 없으면 자원 줄이 없다
+    vector<PanelRow> listRow;
+    rig._pEditor->buildRows( listRow );
+    SW_EXPECT_TRUE( rig.findRow( GameMacroEditorVerb::CycleStepAttribute ) == static_cast<int32>( listRow.size() ) );
+    SW_EXPECT_FALSE( rig._pMacros->cycleStepAttribute( name, 0 ) );
+}
+
 SW_TEST_FILE_END()

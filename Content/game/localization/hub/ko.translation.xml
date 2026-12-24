@@ -53,6 +53,7 @@
 		<entry key="Coins" text="동전" sourceHash="50972cf4a4489a2d" />
 		<entry key="Combo" text="콤보" sourceHash="2d258cf48ffbba41" />
 		<entry key="Commander" text="지휘관" sourceHash="86f5c914f970d605" />
+		<entry key="Companions" text="동료" sourceHash="a814df0786bf8c72" />
 		<entry key="Cook level" text="요리사 레벨" sourceHash="109cb4a29d9591cb" />
 		<entry key="Credits" text="크레딧" sourceHash="7a391ae3182a86b5" />
 		<entry key="Cursed Blade" text="저주받은 검" sourceHash="448ec7d1126a1f15" />
@@ -67,6 +68,9 @@
 		<entry key="Dubious Food" text="수상한 음식" sourceHash="e42b8223b773fa8c" />
 		<entry key="Dusk Moth" text="땅거미 나방" sourceHash="6a5fe98cf648b21c" />
 		<entry key="Duster Coat" text="더스터 코트" sourceHash="a8dc3168eaeb3e01" />
+		<entry key="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+		       text="E: 줍기 · 짓기 · 함정 · 치료 · 구출 - J: 휘두르기 - K: 발차기"
+		       sourceHash="e9c2f49c429e1847" />
 		<entry key="Elder" text="장로" sourceHash="424dbc1360c76777" />
 		<entry key="Ember Burst" text="잉걸 폭발" sourceHash="8fed0d7991d0184a" />
 		<entry key="Ember Lash" text="잉걸 채찍" sourceHash="6f826f8c734eabb8" />
@@ -104,6 +108,7 @@
 		<entry key="HP" text="체력" sourceHash="09276807b5bba505" />
 		<entry key="Handgun Bullets" text="권총 탄약" sourceHash="3010f59aaf89b573" />
 		<entry key="Harbor Fish" text="항구 생선" sourceHash="43ee415e2cee7e37" />
+		<entry key="Health" text="체력" sourceHash="baf0a7c417e388af" />
 		<entry key="Health Potion" text="체력 물약" sourceHash="8e172b1950cb2862" />
 		<entry key="Heraldic Cape" text="문장 망토" sourceHash="6f86256a16ab8f26" />
 		<entry key="High Heels" text="하이힐" sourceHash="226fd9be54338c36" />
@@ -135,6 +140,7 @@
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
 		       sourceHash="9e4354dbc98adea2" />
+		<entry key="Infection" text="감염" sourceHash="090365387f54bebe" />
 		<entry key="Ink Ribbon" text="잉크 리본" sourceHash="ab06c64b767c2cd1" />
 		<entry key="Iron Shard" text="쇳조각" sourceHash="efbd998df418fa77" />
 		<entry key="Iron Sword" text="철검" sourceHash="6aceb49ecb9f2782" />
@@ -151,6 +157,7 @@
 		<entry key="Karts" text="달리는 차" sourceHash="bfe9eadf3ab05f4c" />
 		<entry key="Keen Edge" text="예리한 칼날" sourceHash="b540937e890f4a4f" />
 		<entry key="Keys" text="열쇠" sourceHash="d5c688de734bde0d" />
+		<entry key="Kills" text="처치" sourceHash="41121c9df4121efe" />
 		<entry key="Knight Helmet" text="기사 투구" sourceHash="4733227ae193d121" />
 		<entry key="Knight Helmet (Dyeable)" text="기사 투구(염색 가능)" sourceHash="ff08b0d01b60fde4" />
 		<entry key="Knight Helmet (Merged)" text="기사 투구(병합)" sourceHash="bd029e7ca9b9d6ac" />
@@ -339,6 +346,7 @@
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
 		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />
 		<entry key="Trade with the collector (Y)" text="수집가와 교환 (Y)" sourceHash="554130a69d588b89" />
+		<entry key="Traps set" text="설치한 함정" sourceHash="711bfbf66735f6af" />
 		<entry key="Travel Cape" text="여행 망토" sourceHash="9b537522d0556b6c" />
 		<entry key="Trout" text="송어" sourceHash="f554010d683976b5" />
 		<entry key="Turn" text="턴" sourceHash="b1288bfb6b36f2da" />
@@ -364,6 +372,7 @@
 		<entry key="Ward Gem" text="수호 보석" sourceHash="5207c8aab5fcdd30" />
 		<entry key="Warden Boots" text="파수꾼 장화" sourceHash="e0e367123aba10cd" />
 		<entry key="Warden Helm" text="파수꾼 투구" sourceHash="a50a769077ba3c78" />
+		<entry key="Wave" text="물결" sourceHash="88b9c7022d4ea394" />
 		<entry key="We need more time." text="시간이 더 필요합니다." sourceHash="8361909a2d37257d" />
 		<entry key="Wear gear (Q)" text="장비 끼기 (Q)" sourceHash="6d605b639de7aa0f" />
 		<entry key="Welcome to Dry Gulch."
@@ -377,7 +386,9 @@
 		<entry key="Wild" text="야생" sourceHash="cd41040253e7fcd5" />
 		<entry key="Wild Herb" text="들풀" sourceHash="27860e9704b41dbc" />
 		<entry key="Witness" text="증인" sourceHash="283ff9947c21602c" />
+		<entry key="Wood" text="나무" sourceHash="9b0c180237f7fb88" />
 		<entry key="Wood Log" text="통나무" sourceHash="9412ff7c0bf7220a" />
+		<entry key="Wound" text="상처" sourceHash="3a61c1c4fda2ca18" />
 		<entry key="Wrong way!" text="역주행!" sourceHash="623106a22d3ea698" />
 		<entry key="You are down - wait for your squad"
 		       text="기절했습니다 - 동료를 기다리세요"

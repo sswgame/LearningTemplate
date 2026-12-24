@@ -4,6 +4,7 @@
 
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
@@ -34,6 +35,16 @@ namespace sw
             return false;
         }
         mode._modeID = pID;
+        if ( bValid && mode._roomRules.empty() == false )
+        {
+            const SharedAssetRef<ContentRuleCatalog> pRules = mode._roomRules.acquire();
+            if ( pRules == nullptr )
+            {
+                context.addError( "MatchModeCatalog.RoomRulesUnreadable", "mode '%#' cannot read its room rules", pID );
+                return false;
+            }
+            mode._listRoomRule = pRules->getAll();
+        }
         if ( bValid )
             _listMode.push_back( std::move( mode ) );
         return bValid;

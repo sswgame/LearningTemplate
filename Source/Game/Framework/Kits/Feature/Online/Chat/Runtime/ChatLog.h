@@ -63,6 +63,7 @@ namespace sw
         ConsumerLease       _consumerLease;
         vector<ChatMessage> _listPolled;
         ChatClient*         _pClient;
+        uint32              _accountRevision; ///< 마지막으로 본 `ChatClient::getAccountRevision`
         uint64              _revision;
         Duration            _retryAfter;
         ChatServiceResult   _lastResult;
