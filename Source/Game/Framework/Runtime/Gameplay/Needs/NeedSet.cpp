@@ -89,7 +89,10 @@ namespace sw
         if ( elapsed <= 0.0f )
             return;
         // 다른 수치를 바꾸는 단계 속도는 걸음을 시작할 때의 값으로 모은다 — 적은 순서에 결과가 달라지지 않게.
-        vector<float32> listDrift( _listValue.size(), 0.0f );
+        for ( NeedValue& value : _listValue )
+        {
+            value._drift = 0.0f;
+        }
         for ( const NeedValue& value : _listValue )
         {
             const NeedStageDef* pStage = findStage( catalog, value._id );
@@ -97,19 +100,18 @@ namespace sw
                 continue;
             for ( const NeedDriftDef& drift : pStage->_listDrift )
             {
-                const NeedValue* pTarget = find( drift._need );
+                NeedValue* pTarget = findMutable( drift._need );
                 if ( pTarget != nullptr )
-                    listDrift[static_cast<size_t>( pTarget - _listValue.data() )] += drift._rate;
+                    pTarget->_drift += drift._rate;
             }
         }
-        for ( size_t index = 0; index < _listValue.size(); ++index )
+        for ( NeedValue& value : _listValue )
         {
-            NeedValue&     value = _listValue[index];
-            const NeedDef* pDef  = catalog.findNeed( value._id );
+            const NeedDef* pDef = catalog.findNeed( value._id );
             if ( pDef == nullptr )
                 continue;
             const bool    bUntouched = pDef->_bProgressOnceHurt && value._value >= pDef->_max;
-            const float32 baseRate   = ( bUntouched ? 0.0f : pDef->_rate ) + listDrift[index];
+            const float32 baseRate   = ( bUntouched ? 0.0f : pDef->_rate ) + value._drift;
             float32       loss       = baseRate < 0.0f ? -baseRate : 0.0f;
             for ( const NeedStressDef& stress : pDef->_listStress )
             {

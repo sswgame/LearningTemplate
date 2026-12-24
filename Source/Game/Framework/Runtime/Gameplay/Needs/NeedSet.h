@@ -54,6 +54,9 @@ namespace sw
         float32 _buffer{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _sinceLoss{ 0.0f }; ///< 마지막으로 깎인 뒤의 시간 단위(회복 지연)
+        /** @brief `advance` 한 걸음 동안 다른 수치의 단계 `Drift` 를 모으는 자리입니다(호출마다 목록을 만들지 않는다). */
+        PROPERTY( Transient )
+        float32 _drift{ 0.0f };
     };
 
     /**

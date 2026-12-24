@@ -117,6 +117,26 @@ SW_TEST_CASE( NeedSetTest, BufferStagesDriftAndModifiers )
     SW_EXPECT_NEAR( 54.0f, fixture.get( "mood" ), kNeedTolerance );
 }
 
+/** @brief [NeedSetTest] 단계 `Drift` 는 걸음을 시작할 때의 값으로 정하므로 수치를 적은 순서에 결과가 달라지지 않습니다. */
+SW_TEST_CASE( NeedSetTest, DriftDoesNotDependOnNeedOrder )
+{
+    constexpr const utf8* kArrXML[] = {
+        R"(<NeedCatalog><Need id="a" startRatio="0.5" rate="-10"><Stage id="s" from="0" to="0.45"><Drift need="b" rate="-20"/></Stage></Need><Need id="b"/></NeedCatalog>)",
+        R"(<NeedCatalog><Need id="b"/><Need id="a" startRatio="0.5" rate="-10"><Stage id="s" from="0" to="0.45"><Drift need="b" rate="-20"/></Stage></Need></NeedCatalog>)",
+    };
+    for ( const utf8* pXML : kArrXML )
+    {
+        NeedCatalog catalog;
+        SW_REQUIRE_TRUE( catalog.loadFromDetachedText( pXML, "NeedTest" ) );
+        NeedSet needs;
+        needs.reset( catalog );
+        needs.advance( catalog, 1.0f, NeedEnvironment{} ); // a 50 -> 40. 걸음 시작의 a 는 단계 밖이라 b 는 그대로다
+        SW_EXPECT_NEAR( 100.0f, needs.getValue( hashed_string( "b" ) ), kNeedTolerance );
+        needs.advance( catalog, 1.0f, NeedEnvironment{} );
+        SW_EXPECT_NEAR( 80.0f, needs.getValue( hashed_string( "b" ) ), kNeedTolerance );
+    }
+}
+
 SW_TEST_CASE( NeedSetTest, SpoiledFoodAndAutonomy )
 {
     NeedSetFixture fixture;
