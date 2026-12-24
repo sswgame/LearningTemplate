@@ -40,6 +40,9 @@ namespace sw
         SceneTimeClocks( const SceneTimeClocks& )            = delete;
         SceneTimeClocks& operator=( const SceneTimeClocks& ) = delete;
 
+        /** @brief 배속이 [`kMinScale`, `kMaxScale`] 안이면 true 입니다. NaN 은 비교가 모두 거짓이라 걸린다. */
+        [[nodiscard]] static constexpr bool isScaleInRange( float32 scale ) { return kMinScale <= scale && scale <= kMaxScale; }
+
         /** @brief 시계의 배속을 정합니다. 범위 밖(NaN 포함) · 없는 시계면 그대로 두고 false 입니다. */
         [[nodiscard]] bool setScale( uint16 clock, float32 scale );
         /** @brief 시계 자신에게 정한 배속입니다(조상 · 정지 요청과 무관). */

@@ -73,8 +73,8 @@ namespace sw
     } // namespace
 
     DualSenseHidPad::DualSenseHidPad()
-        : _device{ INVALID_HANDLE_VALUE }
-        , _readEvent{ nullptr }
+        : _device{}
+        , _readEvent{}
         , _overlapped{}
         , _buffer{}
         , _calibration{}
@@ -130,23 +130,20 @@ namespace sw
 
     bool DualSenseHidPad::openPath( const wchar_t* pPath )
     {
-        const DualSenseHidPadInternal::API& api    = DualSenseHidPadInternal::getAPI();
-        const HANDLE                        device = CreateFileW( pPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr );
-        if ( device == INVALID_HANDLE_VALUE )
+        const DualSenseHidPadInternal::API& api = DualSenseHidPadInternal::getAPI();
+        ScopedWindowsHandle                 device{ CreateFileW( pPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr ) };
+        if ( device.isValid() == false )
             return false; // 키보드처럼 다른 프로세스가 배타로 쥔 HID 는 열리지 않는다
 
         HIDD_ATTRIBUTES attributes{};
         attributes.Size = sizeof( attributes );
 
-        const bool bDualSense = api._pfnGetAttributes( device, &attributes ) != FALSE && attributes.VendorID == DualSenseCalibration::kVendorID &&
+        const bool bDualSense = api._pfnGetAttributes( device.get(), &attributes ) != FALSE && attributes.VendorID == DualSenseCalibration::kVendorID &&
                                 ( attributes.ProductID == DualSenseCalibration::kProductID || attributes.ProductID == DualSenseCalibration::kEdgeID );
 
         PHIDP_PREPARSED_DATA pReportData = nullptr;
-        if ( bDualSense == false || api._pfnGetPreparsedData( device, &pReportData ) == FALSE )
-        {
-            CloseHandle( device );
+        if ( bDualSense == false || api._pfnGetPreparsedData( device.get(), &pReportData ) == FALSE )
             return false;
-        }
         HIDP_CAPS  caps{};
         const bool bCaps = api._pfnGetCaps( pReportData, &caps ) == HIDP_STATUS_SUCCESS;
         api._pfnFreePreparsedData( pReportData );
@@ -157,21 +154,20 @@ namespace sw
         if ( feature.size() >= DualSenseCalibration::kReportSize )
         {
             feature[0] = DualSenseCalibration::kReportID;
-            bScaleRead = api._pfnGetFeature( device, feature.data(), static_cast<ULONG>( feature.size() ) ) != FALSE &&
+            bScaleRead = api._pfnGetFeature( device.get(), feature.data(), static_cast<ULONG>( feature.size() ) ) != FALSE &&
                          DualSenseCalibration::parse( span<const uint8>{ feature.data(), feature.size() }, _calibration );
         }
-        const HANDLE readEvent = bScaleRead ? CreateEventW( nullptr, TRUE, FALSE, nullptr ) : nullptr;
-        if ( readEvent == nullptr )
+        ScopedWindowsHandle readEvent{ bScaleRead ? CreateEventW( nullptr, TRUE, FALSE, nullptr ) : nullptr };
+        if ( readEvent.isValid() == false )
         {
             if ( _bOpenFailureLogged == SW_FALSE )
                 SW_LOG_ERROR_ID( "DualSenseHidPad.OpenFailed", "DualSense 를 찾았지만 보정 보고를 읽지 못해 쓰지 않습니다" );
             _bOpenFailureLogged = SW_TRUE;
-            CloseHandle( device );
             return false;
         }
 
-        _device     = device;
-        _readEvent  = readEvent;
+        _device     = std::move( device );
+        _readEvent  = std::move( readEvent );
         _bBluetooth = caps.InputReportByteLength > DualSenseCalibration::kUsbReportSize ? SW_TRUE : SW_FALSE;
         _state      = DualSenseState{};
         _buffer.assign( caps.InputReportByteLength, 0 );
@@ -185,32 +181,24 @@ namespace sw
 
     void DualSenseHidPad::close()
     {
-        if ( _device != INVALID_HANDLE_VALUE )
+        if ( _device.isValid() && _bReadPending == SW_TRUE )
         {
-            if ( _bReadPending == SW_TRUE )
-            {
-                // 걸어 둔 읽기가 버퍼를 놓을 때까지 기다린 뒤 닫는다
-                CancelIoEx( _device, &_overlapped );
-                DWORD byteCount = 0;
-                GetOverlappedResult( _device, &_overlapped, &byteCount, TRUE );
-                _bReadPending = SW_FALSE;
-            }
-            CloseHandle( _device );
-            _device = INVALID_HANDLE_VALUE;
+            // 걸어 둔 읽기가 버퍼를 놓을 때까지 기다린 뒤 닫는다
+            CancelIoEx( _device.get(), &_overlapped );
+            DWORD byteCount = 0;
+            GetOverlappedResult( _device.get(), &_overlapped, &byteCount, TRUE );
+            _bReadPending = SW_FALSE;
         }
-        if ( _readEvent != nullptr )
-        {
-            CloseHandle( _readEvent );
-            _readEvent = nullptr;
-        }
+        _device.reset();
+        _readEvent.reset();
     }
 
     bool DualSenseHidPad::requestRead()
     {
-        ResetEvent( _readEvent );
+        ResetEvent( _readEvent.get() );
         _overlapped        = OVERLAPPED{};
-        _overlapped.hEvent = _readEvent;
-        if ( ReadFile( _device, _buffer.data(), static_cast<DWORD>( _buffer.size() ), nullptr, &_overlapped ) == FALSE && GetLastError() != ERROR_IO_PENDING )
+        _overlapped.hEvent = _readEvent.get();
+        if ( ReadFile( _device.get(), _buffer.data(), static_cast<DWORD>( _buffer.size() ), nullptr, &_overlapped ) == FALSE && GetLastError() != ERROR_IO_PENDING )
             return false;
         _bReadPending = SW_TRUE;
         return true;
@@ -226,7 +214,7 @@ namespace sw
         for ( uint32 index = 0; index < DualSenseHidPadInternal::kMaxReportsPerRead; ++index )
         {
             DWORD byteCount = 0;
-            if ( GetOverlappedResult( _device, &_overlapped, &byteCount, FALSE ) == FALSE )
+            if ( GetOverlappedResult( _device.get(), &_overlapped, &byteCount, FALSE ) == FALSE )
             {
                 if ( GetLastError() == ERROR_IO_INCOMPLETE )
                     break;

@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -141,6 +142,24 @@ namespace sw
             }
         };
     } // namespace
+
+    AnimatedValue AnimatedValue::makeFromFloat4( const float4& value, const uint32 channelCount, const bool bUnset )
+    {
+        AnimatedValue result{};
+        result._arrChannel[0] = value._x;
+        result._arrChannel[1] = value._y;
+        result._arrChannel[2] = value._z;
+        result._arrChannel[3] = value._w;
+        result._channelCount  = channelCount;
+        result._bUnset        = bUnset;
+        return result;
+    }
+
+    float4 AnimatedValue::toFloat4() const
+    {
+        return float4{ static_cast<float32>( _arrChannel[0] ), static_cast<float32>( _arrChannel[1] ), static_cast<float32>( _arrChannel[2] ),
+                       static_cast<float32>( _arrChannel[3] ) };
+    }
 
     uint32 ReflectedAnimation::findInterpolatedCount( const ReflectBuiltinIndex builtinIndex )
     {

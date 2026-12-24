@@ -4,6 +4,7 @@
 
 #include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 
@@ -57,7 +58,7 @@ namespace sw
 
             static int32 readInt16( const uint8* pData )
             {
-                return static_cast<int16>( static_cast<uint16>( pData[0] | ( pData[1] << 8 ) ) );
+                return ByteReader{ pData, sizeof( int16 ) }.readInt16(); // 범위는 부르는 쪽이 보고 길이로 먼저 본다
             }
 
             static float32 toStick( uint8 value ) { return ( static_cast<float32>( value ) - kStickCenter ) / kStickCenter; }

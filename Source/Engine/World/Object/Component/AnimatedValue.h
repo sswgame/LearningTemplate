@@ -14,6 +14,7 @@ namespace sw
     class Component;
     class GameObject;
     class hashed_string;
+    struct float4;
     struct TypeInfo;
     enum class ReflectBuiltinIndex : uint8;
 
@@ -26,6 +27,11 @@ namespace sw
         uint32  _channelCount{ 0 };
         bool    _bStep{ false };  ///< bool · 정수 · 열거 — 키 사이를 섞지 않고 앞 키의 값을 쓴다
         bool    _bUnset{ false }; ///< 덮어쓰지 않은 값(파라미터 덮어쓰기) — 쓰면 덮어쓰기를 지운다
+
+        /** @brief 네 성분을 모두 싣습니다. 섞는 채널 수는 @p channelCount 입니다. */
+        static AnimatedValue makeFromFloat4( const float4& value, uint32 channelCount, bool bUnset );
+        /** @brief 네 채널을 `float4` 로 좁힙니다. */
+        float4 toFloat4() const;
     };
 
     /** @brief 리플렉션 객체의 `필드[.필드…]` 경로를 움직이는 값으로 읽고 쓰는 도우미입니다. */

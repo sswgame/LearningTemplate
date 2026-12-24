@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Platform/Input/Core/DualSenseCalibration.h"
@@ -33,7 +34,7 @@ namespace sw
         /** @brief 꽂혀 있는 DualSense 를 찾아 엽니다. HID 목록을 훑으므로 간격을 두고 부릅니다. */
         [[nodiscard]] bool open();
         void               close();
-        bool               isOpen() const { return _device != INVALID_HANDLE_VALUE; }
+        bool               isOpen() const { return _device.isValid(); }
 
         /**
          * @brief 쌓인 입력 보고를 모두 읽습니다. 스틱 · 버튼은 마지막 보고, 각속도는 읽은 보고의 평균입니다.
@@ -47,8 +48,8 @@ namespace sw
         [[nodiscard]] bool requestRead();
 
     private:
-        HANDLE                 _device;
-        HANDLE                 _readEvent;
+        ScopedWindowsHandle    _device;
+        ScopedWindowsHandle    _readEvent;
         OVERLAPPED             _overlapped;
         vector<uint8>          _buffer;
         DualSenseCalibration   _calibration;
