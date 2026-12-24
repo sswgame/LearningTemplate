@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.project_paths import get_project_root  # noqa: E402
 from create_kit.create_kit import describe_invalid_request  # noqa: E402
 from create_kit.create_online_kit import GROUP, KIT_NAME_HEADER, KIT_ROOT, RANGE_HEADER, add_kit_name, add_method_range, make_files  # noqa: E402
-from create_kit.tests.kit_skeleton_checks import find_naming_problems, find_problems  # noqa: E402
+from create_kit.tests.kit_skeleton_checks import find_naming_problems, find_problems, find_split_namespace_files  # noqa: E402
 
 NAME = "ZzGuildHall"
 INCLUDE_PATH = f"Game/Framework/Kits/Feature/Online/{NAME}"
@@ -66,6 +66,9 @@ class NewOnlineKitTest(unittest.TestCase):
 
     def test_skeleton_passes_the_naming_lint(self) -> None:
         self.assertEqual(find_naming_problems(self._files, f"{KIT_ROOT}/{NAME}", NAME), [])
+
+    def test_each_file_has_one_namespace_sw(self) -> None:
+        self.assertEqual(find_split_namespace_files(self._files), [])
 
     def test_no_placeholder_is_left(self) -> None:
         for relative, text in self._files.items():

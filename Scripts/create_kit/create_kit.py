@@ -214,10 +214,7 @@ namespace sw
         PROPERTY( Required )
         string _name{{}};
     }};
-}} // namespace sw
 
-namespace sw
-{{
     /**
      * @class {name}Catalog
      * @brief `<{name}Catalog><Entry id="first" name="First"/></{name}Catalog>` 를 읽습니다.
@@ -271,10 +268,7 @@ namespace sw
         }};
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 항목이 하나라도 있으면 로드 실패다
     }}
-}} // namespace sw
 
-namespace sw
-{{
     /** @brief `{name}Catalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( {name}, {name}Catalog, SW_KIT_API, {name}Catalog::kAssetType.withLoader( AssetTypeLoader::of<{name}Catalog>( MemoryTag::Game ) ) );
 }} // namespace sw

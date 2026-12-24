@@ -111,7 +111,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 ### Internal 규칙
 
 - TU 전용 도우미: 상수뿐이면 익명 네임스페이스, 함수 하나면 거기의 자유 함수(파일에서 유일한 이름), 더 있으면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`). 그 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 `XxxInternal` 을 두지 않고 그 클래스의 private 정적 멤버로 둔다(헤더에 드러날 것이 없다, 사용자 결정 2026-12-19).
-- 이름 있는 `namespace` 블록 하나에 클래스 정의는 하나.
+- 파일마다 `namespace sw` 블록 하나(사용자 결정 2026-12-25): 클래스 여럿을 한 블록에 두고, 구역을 나누려고 닫았다가 다시 열지 않는다(`sw::editor` 처럼 같은 이름의 블록도 하나). 사이에 전역 코드 · include · `#if` 갈래가 있어 순서를 바꿔야만 합칠 수 있는 자리는 둔다. 합치기는 `py -3 -m Scripts merge-namespaces`(`cpp-style` 규칙 32 강제, 세울 때 있던 곳은 기준선).
 - `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고 자유 `static` 함수는 쓰지 않는다(`cpp-style` 규칙 3 강제).
 
 ## Includes and layers
