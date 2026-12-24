@@ -167,8 +167,7 @@ namespace sw
             return GhostSearchResult::UnknownFurniture;
         const int32              furnitureIndex = *foundFurniture;
         const GhostFurnitureDef& furniture      = _pCatalog->getFurniture()[static_cast<size_t>( furnitureIndex )];
-        const uint8              bAllowed       = mode == GhostSearchMode::Vacuum ? furniture._bVacuum : furniture._bShake;
-        if ( bAllowed == SW_FALSE )
+        if ( furniture.allowsSearch( mode ) == false )
             return GhostSearchResult::WrongMode;
         if ( furniture._room != _currentRoom )
             return GhostSearchResult::WrongRoom;

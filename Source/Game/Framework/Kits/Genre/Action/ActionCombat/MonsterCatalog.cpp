@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 
 #include "Core/Base/expected.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -19,30 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct MonsterCatalogInternal
-        {
-            /** @brief 속성 이름이 곧 보상 이름이다. 코드가 보상 종류를 알 필요가 없다. 수량은 0 이상의 정수여야 한다. */
-            [[nodiscard]] static bool readDrop( MonsterDef& def, const XMLNode& child, ValidationContext& context )
-            {
-                bool bValid = true;
-                for ( XMLAttribute attr = child.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
-                {
-                    const utf8* const pRewardID = attr.getName();
-                    int32             amount    = 0;
-                    if ( child.readAttributeInRange( pRewardID, Requirement::Required, 0, MathUtil::kMaxInt32, amount, context ) == false )
-                    {
-                        bValid = false;
-                        continue;
-                    }
-                    def._mapDrop.insert_or_assign( hashed_string( pRewardID ), amount );
-                }
-                return bValid;
-            }
-        };
-    } // namespace
-
     bool MonsterStatsDef::applyTo( AbilitySystemComponent& abilities, const hashed_string& setID ) const
     {
         const auto makeEntry = []( const hashed_string& attribute, float32 baseValue )
@@ -85,13 +60,11 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> whereBuilder;
         whereBuilder.appendFormat( "<Monster id=\"%#\">", monsterDef._id.c_str() );
         // 능력치 · AI 는 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게). 사격은 줄마다 한 발이라 패턴(겨냥, 옆, 부채)을 코드 없이 적는다.
-        using Internal                         = MonsterCatalogInternal;
         using Element                          = XMLCatalogElement<MonsterDef>;
         static constexpr Element kArrElement[] = {
             Element::of<&MonsterDef::_stats>( "Stats" ).once(),
             Element::of<&MonsterDef::_ai>( "AI" ).once(),
             Element::of<&MonsterDef::_listShot>( "Shot" ),
-            Element::of<&Internal::readDrop>( "Drop" ),
         };
         bValid = GameDataXML::relayIssues( XMLSourceText{ whereBuilder.view(), {} }, node, context, [&]( ValidationContext& issues )
         {

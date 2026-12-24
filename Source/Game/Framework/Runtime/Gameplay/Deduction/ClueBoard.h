@@ -34,9 +34,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Required )
         hashed_string _first{};
-        PROPERTY()
+        PROPERTY( Required )
         hashed_string _second{};
 
         bool isSame( const hashed_string& first, const hashed_string& second ) const
@@ -99,9 +99,6 @@ namespace sw
 
         /** @brief 읽은 상태가 보드의 규칙을 지키는지 봅니다(빈 id · 겹친 단서 없음, 연결은 가진 서로 다른 단서끼리 한 번). */
         [[nodiscard]] bool isConsistent() const;
-
-        /** @brief "a-b,c-d" 글을 연결 목록으로 읽습니다. 틀린 모양(자기 자신과의 연결 포함)이 있으면 false 이고 @p outBadToken 이 그 글입니다. */
-        [[nodiscard]] static bool parseLinks( string_view text, vector<ClueLink>& outListLink, string_view& outBadToken );
 
     private:
         const ClueEntry* findClue( const hashed_string& clueID ) const;

@@ -822,12 +822,11 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
 {
     sw::MonsterCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="prefabs/boss.prefab.xml">
+  <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="prefabs/boss.prefab.xml" drop="exp:10 souls:3">
     <Stats hp="220" maxHP="300" atk="12" def="16" speed="0.9" radius="0.7"/>
     <AI coolTime="1.5" firstDelay="1.25"/>
     <Shot angle="0" projectile="orb"/>
     <Shot angle="85.94367" projectile="orb_slow"/>
-    <Drop exp="10" souls="3"/>
   </Monster>
 </MonsterCatalog>)",
                                                    "reads" ) );
@@ -898,14 +897,15 @@ SW_TEST_CASE( MonsterCatalogTest, IteratesInDocumentOrder )
 SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
 {
     SW_EXPECT_LOG( "MonsterCatalog.ShooterNeedsCoolTime" );
-    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::MonsterCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
   <Monster id="rapid" name="r"><AI coolTime="0"/><Shot projectile="bolt"/></Monster>
   <Monster id="odd" name="o"><Mystery/></Monster>
-  <Monster id="debt" name="d"><Drop gold="-1"/></Monster>
+  <Monster id="debt" name="d" drop="gold:-1"/>
   <Beast/>
   <Monster id="still" name="s"><AI coolTime="0"/></Monster>
 </MonsterCatalog>)",

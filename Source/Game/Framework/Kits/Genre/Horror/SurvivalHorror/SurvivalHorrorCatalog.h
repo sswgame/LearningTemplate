@@ -153,8 +153,8 @@ namespace sw
         hashed_string _answer{};
         PROPERTY()
         FlagName _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
-        PROPERTY( HandRead, Name = "links" )
-        vector<ClueLink> _listRequiredLink{}; ///< `단서-단서` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "links" )
+        vector<ClueLink> _listRequiredLink{}; ///< `단서:단서` 목록이다
         PROPERTY( Min = 0.0 )
         float32 _wrongSanity{ 10.0f }; ///< 틀린 추리의 벌칙(정신력)
     };
@@ -231,7 +231,7 @@ namespace sw
      *        <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/><Lock id="safe" code="3 1 4" flag="safeOpen" attempts="3"/>
      *        <Sequence id="bells" mistakeSanity="5"><Gimmick><Node id="low" kind="Interaction"/>…<Node id="order" kind="Sequence" count="3"/><Node id="done" kind="Flag" flag="bellsDone"/>
      *        <Wire from="low.OnUsed" to="order.In0"/>…<Wire from="order.Done" to="done.In"/></Gimmick></Sequence><Document id="diary" title="Diary" clues="knife,gloves"/>
-     *        <Deduction id="culprit" answer="butler" links="knife-gloves,gloves-pantry" flag="caseSolved" wrongSanity="15"/></SurvivalHorrorCatalog>` 를 읽습니다.
+     *        <Deduction id="culprit" answer="butler" links="knife:gloves,gloves:pantry" flag="caseSolved" wrongSanity="15"/></SurvivalHorrorCatalog>` 를 읽습니다.
      * @details 아이템은 게임의 공통 `ItemCatalog` 에 조각(`SurvivalHorrorItemFragment`)으로 둔다. 열쇠 · 조합이 가리키는 아이템은 다른 파일이라 판을 열 때 `validateItems` 가 본다.
      */
     class SW_KIT_API SurvivalHorrorCatalog : public XMLCatalog<SurvivalHorrorCatalog>

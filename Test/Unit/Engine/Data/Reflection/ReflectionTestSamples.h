@@ -1343,4 +1343,44 @@ namespace sw
         PROPERTY()
         float32 _plain{ 0.0f };
     };
+
+    /** @brief 속성 글 목록의 구조체 원소 샘플입니다(`archer:2`). */
+    REFLECT()
+    struct TextListEntrySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Min = 0 )
+        int32 _count{ 1 };
+    };
+
+    /** @brief 칸이 목록 하나뿐인 구조체 값 샘플입니다(`TagContainer` 꼴). */
+    REFLECT()
+    struct TextListStructSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<hashed_string> _listName{};
+    };
+
+    /** @brief 속성 하나에 적는 목록 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
+    REFLECT()
+    struct TextListSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "units" )
+        vector<TextListEntrySubject> _listUnit{};
+        PROPERTY( Name = "points" )
+        vector<float2> _listPoint{};
+        PROPERTY( Name = "slots", Min = 0 )
+        int32 _arrSlot[3]{ 1, 1, 1 };
+        PROPERTY( Name = "names" )
+        TextListStructSubject _names{};
+        PROPERTY( Name = "waits", Units = s )
+        vector<Duration> _listWait{};
+    };
 } // namespace sw

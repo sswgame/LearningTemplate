@@ -1043,6 +1043,60 @@ SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner
 }
 
 /**
+ * @brief [ReflectionContainersTest] 속성 하나에 적는 목록이 구조체 원소(`이름:수`) · 벡터 원소 · 고정 배열 · 목록 하나뿐인 구조체를 읽는다
+ * @details 결함이면 데이터마다 손 파서가 다시 생긴다. 틀린 글(값이 넘침 · 빈 이름 · 성분이나 칸 수가 안 맞음 · 범위 밖)은 기본값으로 메우지 않고 오류다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndFixedArrays )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.setAttribute( "units", "spearman:3, archer" );
+    root.setAttribute( "points", "0,1 2,3" );
+    root.setAttribute( "slots", "4 5 6" );
+    root.setAttribute( "names", "red, blue" );
+    root.setAttribute( "waits", "1.5 2" );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::TextListSubject>( root, context );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listUnit.size() );
+    SW_EXPECT_TRUE( read._listUnit[0]._id == sw::hashed_string( "spearman" ) && read._listUnit[0]._count == 3 );
+    SW_EXPECT_TRUE( read._listUnit[1]._id == sw::hashed_string( "archer" ) && read._listUnit[1]._count == 1 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listPoint.size() );
+    SW_EXPECT_NEAR( 2.0f, read._listPoint[1]._x, 1e-6f );
+    SW_EXPECT_NEAR( 3.0f, read._listPoint[1]._y, 1e-6f );
+    SW_EXPECT_TRUE( read._arrSlot[0] == 4 && read._arrSlot[1] == 5 && read._arrSlot[2] == 6 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._names._listName.size() );
+    SW_EXPECT_TRUE( read._names._listName[1] == sw::hashed_string( "blue" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listWait.size() );
+    SW_EXPECT_TRUE( read._listWait[0] == sw::Duration::fromMilliseconds( 1500 ) );
+
+    struct BadCase
+    {
+        const utf8* _pName;
+        const utf8* _pText;
+    };
+    static constexpr BadCase kArrBad[] = {
+        {  "units",   "archer:x" },
+        {  "units", "archer:1:2" },
+        {  "units",         ":2" },
+        {  "units",     "none:2" },
+        {  "units",  "archer:-1" },
+        { "points",      "0,1 2" },
+        {  "slots",        "4 5" },
+        {  "slots",    "4 5 6 7" },
+        {  "slots",     "4 5 -6" },
+    };
+    for ( const BadCase& bad : kArrBad )
+    {
+        sw::XMLDocument   badDocument;
+        const sw::XMLNode badRoot = badDocument.appendRoot( "Row" );
+        badRoot.setAttribute( bad._pName, bad._pText );
+        sw::ValidationContext badContext( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::TextListSubject>( badRoot, badContext )._bValid, bad._pText );
+    }
+}
+
+/**
  * @brief [ReflectionContainersTest] 다른 읽기가 맡는 이름의 술어(`AcceptAttributeFunction`)가 형식의 칸 이름을 덮지 않는다
  * @details 결함이면 술어가 같은 이름을 답하는 칸(일정 조건의 `chance` 와 생물 종의 `_chance`)이 조용히 기본값으로 남는다.
  */

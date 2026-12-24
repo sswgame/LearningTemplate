@@ -159,7 +159,7 @@ SW_TEST_CASE( RhythmChartTest, OverlappingNoteFailsTheChart )
  */
 SW_TEST_CASE( RhythmChartTest, InvalidElementsAndEmptyChartFail )
 {
-    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" ); // 기대 로그는 동작 앞에 선언해야 받는다
+    SW_EXPECT_LOG( "RhythmChart.LaneOutOfRange" ); // 기대 로그는 동작 앞에 선언해야 받는다
     SW_EXPECT_LOG( "RhythmChart.InvalidNote" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "RhythmChart.NoNotes" );

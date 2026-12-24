@@ -118,7 +118,7 @@ namespace sw
         int32                  _damageToPlayer{ 0 };   ///< 이번 프레임에 플레이어가 받은 피해(방어를 빼기 전 값이다. 플레이어의 방어와 HP 는 게임이 가진다)
         int32                  _hitCount{ 0 };         ///< 이번 프레임에 플레이어 공격이 닿은 적 수(각성 게이지가 읽는다)
         int32                  _enemyVolleyCount{ 0 }; ///< 이번 프레임에 적이 쏜 횟수(한 번에 여러 발을 쏴도 1이다. 소리와 연출에 쓴다)
-        vector<hashed_string>  _listDefeatedMonster{}; ///< 이번 프레임에 플레이어 공격에 쓰러진 적의 종 id(처치 보상은 부르는 쪽이 `MonsterDef::_mapDrop` 으로 준다 — 보상 종류를 룸이 정하지 않는다)
+        vector<hashed_string>  _listDefeatedMonster{}; ///< 이번 프레임에 플레이어 공격에 쓰러진 적의 종 id(처치 보상은 부르는 쪽이 `MonsterDef::_listDrop` 으로 준다 — 보상 종류를 룸이 정하지 않는다)
         uint8                  _bClearedThisFrame : 1;
         uint8                  _bBossDefeated     : 1;
         uint8                  _bDashStarted      : 1;

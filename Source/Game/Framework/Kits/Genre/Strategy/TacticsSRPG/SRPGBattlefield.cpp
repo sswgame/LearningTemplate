@@ -763,7 +763,7 @@ namespace sw
         const bool   bFlyingAbove = unit._pDef->_moveType == SRPGMoveKind::Air && ( domain == SRPGMoveKind::Ground || domain == SRPGMoveKind::Water );
         if ( bFlyingAbove )
             domain = SRPGMoveKind::Air; // 땅이나 물 위를 나는 유닛은 공중 적성으로 싸운다
-        return unit._pDef->_arrAptitude[static_cast<size_t>( domain )];
+        return static_cast<int32>( unit._pDef->_arrAptitude[static_cast<size_t>( domain )] );
     }
 
     int32 SRPGBattlefield::countAlive( int32 team ) const

@@ -3,6 +3,7 @@
  * @brief 유령 사냥(루이지 맨션 장르)의 데이터를 담습니다. 손전등과 청소기 수치, 유령 종류, 저택의 방(유령, 열쇠 보상, 불 플래그), 열쇠 문(기반 `LockDef`), 가구, 부(Boo)를 정의합니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -146,9 +147,9 @@ namespace sw
         PROPERTY( Name = "loot" )
         hashed_string _lootTable{};
         PROPERTY( Name = "search" )
-        vector<GhostSearchMode> _listSearch{}; ///< 적었으면 그 방법만 된다(비면 둘 다). 읽기가 아래 두 깃발을 만든다
-        bool                    _bVacuum{ true };
-        bool                    _bShake{ true };
+        vector<GhostSearchMode> _listSearch{ GhostSearchMode::Vacuum, GhostSearchMode::Shake }; ///< 뒤질 수 있는 방법이다. 적지 않으면 둘 다 된다
+
+        bool allowsSearch( GhostSearchMode mode ) const { return VectorUtil::contains( _listSearch, mode ); }
     };
 } // namespace sw
 

@@ -116,10 +116,12 @@ namespace sw
     bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )
     {
         auto [deduction, bValid] = XMLFields::readProperties<SurvivalHorrorDeductionDef>( node, context );
-        string_view badLink;
-        if ( ClueBoard::parseLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, badLink ) == false )
+        for ( const ClueLink& link : deduction._listRequiredLink )
         {
-            context.addError( "SurvivalHorrorCatalog.DeductionBadLinkExpected", "deduction '%#' has a bad link '%#' (expected clueA-clueB)", deduction._id.c_str(), badLink );
+            // 자기 자신과의 연결은 보드가 받지 않으므로 그런 결론은 낼 수 없다.
+            if ( link._first != link._second )
+                continue;
+            context.addError( "SurvivalHorrorCatalog.DeductionSelfLink", "추리 '%#' 이 단서 '%#' 을 자기 자신과 잇는다", deduction._id.c_str(), link._first.c_str() );
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );

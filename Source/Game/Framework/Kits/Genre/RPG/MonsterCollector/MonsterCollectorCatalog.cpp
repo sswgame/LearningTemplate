@@ -5,10 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -35,16 +33,6 @@ namespace sw
                 rules._maxValue   = kFriendshipMax;
                 rules._startValue = kFriendshipStart;
                 return rules;
-            }
-
-            /** @brief 능력치 여섯 칸(HP 공격 방어 특공 특방 스피드 순)을 @p minValue 이상의 정수로 읽습니다. 규칙은 `XMLReadUtil::readIntArray` 입니다. */
-            [[nodiscard]] static bool readStats( const XMLNode& node, const utf8* pName, Requirement requirement, int32 minValue, ValidationContext& context,
-                                                 int32 ( &inoutArrValue )[kMonsterStatCount] )
-            {
-                return XMLReadUtil::readIntArray( node, pName, requirement, "HP Attack Defense SpecialAttack SpecialDefense Speed (integers)", context,
-                                                  [minValue]( string_view token, int32& outValue )
-                { return StringUtil::parseInt( token, outValue ) && outValue >= minValue; },
-                                                  inoutArrValue );
             }
 
             /** @brief 지역 · 시간대에 맞는 조우표의 슬롯을 표 순서대로 @p outListSlot 에 모읍니다. 조우가 날 때만 부르므로 목록 할당은 걸음마다 생기지 않는다. */
@@ -287,15 +275,12 @@ namespace sw
 
     bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        using Internal     = MonsterCollectorCatalogInternal;
         auto [def, bValid] = XMLFields::readProperties<MonsterSpeciesDef>( node, context );
         if ( def._listType.empty() || def._listType.size() > 2 )
         {
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._listType.size() ) );
             bValid = false;
         }
-        bValid = Internal::readStats( node, "stats", Requirement::Required, 1, context, def._arrBaseStat ) && bValid;
-        bValid = Internal::readStats( node, "evYield", Requirement::Optional, 0, context, def._arrEvYield ) && bValid;
 
         using Element                          = XMLCatalogElement<MonsterSpeciesDef>;
         static constexpr Element kArrElement[] = {

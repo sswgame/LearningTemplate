@@ -4,12 +4,11 @@
  * @details XML 형식은 다음과 같다.
  * @code
  *     <MonsterCatalog>
- *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:...">
+ *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:..." drop="exp:10 gold:5">
  *         <Stats hp="220" maxHP="220" atk="12" def="16" speed="0.9" radius="0.7" invincibility="0"/>
  *         <AI coolTime="1.6" firstDelay="1.2"/>
  *         <Shot angle="0" projectile="boss_orb"/>
  *         <Shot angle="90" projectile="boss_orb_slow"/>
- *         <Drop exp="10" gold="5"/>
  *       </Monster>
  *     </MonsterCatalog>
  * @endcode
@@ -19,7 +18,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -129,6 +127,21 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 처치 보상 하나입니다(`<Monster drop="exp:10 gold:5">` 의 한 낱말). 보상 종류를 코드가 정하지 않는다 — 소울, 탄약, 파편을 주는 게임도 이 킷을 쓴다. */
+    REFLECT()
+    struct MonsterDropDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _rewardID{};
+        PROPERTY( Required, Min = 0 )
+        int32 _amount{ 0 };
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @brief 몬스터 한 종의 데이터 정의입니다(이름과 행동 유형, 스탯, AI, 사격, 드롭 보상).
      * @details 스탯(`_stats`)과 AI(`_ai`)는 각자의 스키마로 읽는다 — 원소 하나가 스키마 하나다(언리얼 DataTable 행의 하위 구조체 자리).
@@ -154,18 +167,19 @@ namespace sw
         PROPERTY( Name = "prefab" )
         AssetRef<PrefabAsset> _prefab{};
 
-        /**
-         * @brief 처치 보상입니다(보상 이름과 수량).
-         * @details 보상 종류를 코드가 정하지 않는다. 소울, 탄약, 파편을 주는 게임도 이 킷을 쓴다.
-         *          `<Drop exp="10" gold="5" souls="3"/>` 처럼 속성 이름이 곧 보상 이름이다.
-         */
-        unordered_map<hashed_string, int32> _mapDrop{};
+        /** @brief 처치 보상입니다. 적은 차례대로 줍니다. */
+        PROPERTY( Name = "drop" )
+        vector<MonsterDropDef> _listDrop{};
 
-        /** @brief 보상 수량을 찾습니다. 적지 않은 보상은 주지 않으므로 0 입니다. */
+        /** @brief 보상 수량의 합입니다. 적지 않은 보상은 주지 않으므로 0 입니다. */
         int32 getDrop( const hashed_string& rewardID ) const
         {
-            const auto mapIter = _mapDrop.find( rewardID );
-            return mapIter != _mapDrop.end() ? mapIter->second : 0;
+            int32 amount = 0;
+            for ( const MonsterDropDef& drop : _listDrop )
+            {
+                amount += drop._rewardID == rewardID ? drop._amount : 0;
+            }
+            return amount;
         }
     };
 } // namespace sw

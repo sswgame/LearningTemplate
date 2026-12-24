@@ -4,10 +4,9 @@
 
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -17,30 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SRPGCatalogInternal
-        {
-            /** @brief 토큰 하나를 이동 비용으로 읽습니다. `-` 는 들어갈 수 없음(-1)이고, 숫자는 0 이상이어야 합니다. */
-            [[nodiscard]] static bool parseMoveCost( string_view token, int32& outCost )
-            {
-                if ( StringUtil::equals( token, string_view( "-" ) ) )
-                {
-                    outCost = kSRPGBlockedCost;
-                    return true;
-                }
-                int32 value = 0;
-                if ( StringUtil::parseInt( token, value ) == false || value < 0 )
-                    return false;
-                outCost = value;
-                return true;
-            }
-
-            /** @brief 이동 타입 순서(지상 · 공중 · 우주 · 수중)의 값 네 개를 적는 속성의 글 모양입니다(`XMLReadUtil::readIntArray` 의 오류 글). */
-            static constexpr const utf8* kMoveTypeShape = "Ground Air Space Water";
-        };
-    } // namespace
-
     int32 SRPGPilotStats::get( SRPGPilotStat stat ) const
     {
         switch ( stat )
@@ -78,36 +53,6 @@ namespace sw
         , _listSurfaceName{}
         , _listElementName{}
     {
-    }
-
-    bool SRPGCatalog::parseAptitude( string_view token, int32& outAptitude )
-    {
-        struct NamedAptitude
-        {
-            const utf8* _pName;
-            int32       _percent;
-        };
-        static constexpr NamedAptitude kArrNamed[] = {
-            {"S", 120},
-            {"A", 100},
-            {"B",  90},
-            {"C",  80},
-            {"D",  60},
-            {"-",   0},
-        };
-        for ( const NamedAptitude& named : kArrNamed )
-        {
-            if ( StringUtil::equals( token, string_view( named._pName ) ) )
-            {
-                outAptitude = named._percent;
-                return true;
-            }
-        }
-        int32 value = 0;
-        if ( StringUtil::parseInt( token, value ) == false || value < 0 )
-            return false;
-        outAptitude = value;
-        return true;
     }
 
     XMLElementReadResult SRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -167,9 +112,7 @@ namespace sw
 
     bool SRPGCatalog::loadTerrain( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context );
-        bValid             = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
-                 bValid;
+        const auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context );
         if ( def._surface.empty() == false )
             _listSurfaceName.push_back( def._surface );
         return bValid && GameDataXML::addUnique( def, context, _terrainCatalog );
@@ -177,33 +120,18 @@ namespace sw
 
     bool SRPGCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<SRPGWeaponDef> weaponRead = XMLFields::readProperties<SRPGWeaponDef>( node, context );
-        SRPGWeaponDef&                    def        = weaponRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                              bValid     = weaponRead._bValid;
+        auto [def, bValid] = XMLFields::readProperties<SRPGWeaponDef>( node, context );
         if ( def.isMap() )
         {
-            // MAP 병기의 범위는 "x,y x,y ..." 이고 반드시 적는다(기준 셀 하나로 물러나지 않는다).
-            StringUtil::forEachToken( node.getAttributeText( "pattern" ), " ;\t", [&]( string_view token )
-            {
-                float2 cell{};
-                if ( XMLReadUtil::parseFloat2( token, cell ) )
-                {
-                    def._listMapOffset.push_back( int2{ static_cast<int32>( cell._x ), static_cast<int32>( cell._y ) } );
-                }
-                else
-                {
-                    context.addError( "SRPGCatalog.MAPWeaponBadPattern", "MAP weapon '%#' has a bad pattern cell '%#' (x,y)", def._id.c_str(), token );
-                    bValid = false;
-                }
-            } );
-            if ( def._listMapOffset.empty() )
+            // MAP 병기의 범위는 반드시 적는다(기준 셀 하나로 물러나지 않는다). 읽지 못한 범위는 읽기가 이미 알렸다.
+            if ( bValid && def._listMapOffset.empty() )
             {
                 context.addError( "SRPGCatalog.MAPWeaponNeedsPattern", "MAP weapon '%#' needs pattern=\"x,y ...\"", def._id.c_str() );
                 bValid = false;
             }
             def._bCounter = false; // MAP 병기로는 반격하지 않는다(규칙이다)
         }
-        else if ( node.getAttributeText( "pattern" ).empty() == false )
+        else if ( def._listMapOffset.empty() == false )
         {
             context.addError( "SRPGCatalog.WeaponPatternButNo", "weapon '%#' has a pattern but no map=\"Self|Target\"", def._id.c_str() );
             bValid = false;
@@ -215,25 +143,7 @@ namespace sw
 
     bool SRPGCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
-        using Internal                           = SRPGCatalogInternal;
-        PropertyReadResult<SRPGUnitDef> unitRead = XMLFields::readProperties<SRPGUnitDef>( node, context );
-        SRPGUnitDef&                    def      = unitRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                            bValid   = unitRead._bValid;
-        bValid                                   = XMLReadUtil::readIntArray( node, "aptitude", Requirement::Optional, Internal::kMoveTypeShape, context, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
-        XMLReadUtil::forEachNamedNumber( node.getAttributeText( "developsTo" ), SRPGDevelopTarget{}._requiredLevel, XMLReadUtil::MissingValue::UseDefault,
-                                         [&]( string_view token, string_view unitName, int32 requiredLevel, bool bLevel )
-        {
-            if ( bLevel == false || requiredLevel < 1 )
-            {
-                context.addError( "SRPGCatalog.UnitBadDevelopLevel", "unit '%#' has a bad develop level in '%#'", def._id.c_str(), token );
-                bValid = false;
-                return;
-            }
-            SRPGDevelopTarget target;
-            target._unitID        = hashed_string( unitName );
-            target._requiredLevel = requiredLevel;
-            def._listDevelop.push_back( target );
-        } );
+        const auto [def, bValid] = XMLFields::readProperties<SRPGUnitDef>( node, context );
         return bValid && GameDataXML::addUnique( def, context, _unitCatalog );
     }
 

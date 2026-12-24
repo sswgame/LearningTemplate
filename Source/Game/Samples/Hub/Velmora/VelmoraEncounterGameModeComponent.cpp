@@ -241,9 +241,9 @@ namespace sw
             if ( pMonster == nullptr )
                 continue;
             SW_LOG_INFO_ID( "Velmora.MonsterDefeated", "[Velmora] '%#' fell (bounty %# gold)", pMonster->_name, pMonster->getDrop( hashed_string( AdventureCampaign::kRewardGold ) ) );
-            for ( const auto& [rewardID, amount] : pMonster->_mapDrop )
+            for ( const MonsterDropDef& drop : pMonster->_listDrop )
             {
-                director.grantReward( rewardID, amount, monsterID );
+                director.grantReward( drop._rewardID, drop._amount, monsterID );
             }
         }
     }

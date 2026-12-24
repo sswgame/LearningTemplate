@@ -49,6 +49,18 @@ namespace sw
         Water
     };
 
+    /** @brief 지형 적성입니다. 값이 곧 명중 · 회피에 곱하는 %이고, `None` 은 그 영역에 들어갈 수 없습니다. */
+    ENUM()
+    enum class SRPGAptitude : uint8
+    {
+        None = 0,
+        D    = 60,
+        C    = 80,
+        B    = 90,
+        A    = 100,
+        S    = 120
+    };
+
     /** @brief 무기가 사용하는 파일럿 능력치입니다. */
     ENUM()
     enum class SRPGWeaponKind : uint8
@@ -81,7 +93,7 @@ namespace sw
     /** @brief 이동 타입의 개수입니다. */
     static constexpr int32 kSRPGMoveTypeCount = 4;
 
-    static constexpr int32 kSRPGBlockedCost      = -1; ///< 이동 비용이 이 값이면 들어갈 수 없는 셀이다(카탈로그의 `-` 토큰)
+    static constexpr int32 kSRPGBlockedCost      = -1; ///< 이동 비용이 이 값이면 들어갈 수 없는 셀이다
     static constexpr int32 kSRPGDefaultPilotStat = 10; ///< 파일럿 능력치의 기본값이다(운 칸 제외)
     /** @brief 파일럿 능력치의 개수입니다. */
     static constexpr int32 kSRPGPilotStatCount = static_cast<int32>( SRPGPilotStat::Count );
@@ -117,8 +129,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( HandRead, Name = "cost" )
-        int32 _arrMoveCost[kSRPGMoveTypeCount]{ 1, 1, 1, 1 }; ///< 이동 타입별로 들어가는 비용이다. 음수이면 들어갈 수 없다(`-` 를 받아 손으로 읽는다)
+        PROPERTY( Name = "cost", Min = -1 )
+        int32 _arrMoveCost[kSRPGMoveTypeCount]{ 1, 1, 1, 1 }; ///< 이동 타입별로 들어가는 비용이다. `kSRPGBlockedCost`(-1)이면 들어갈 수 없다
         PROPERTY( Name = "defense" )
         int32 _defenseBonus{ 0 }; ///< 받는 쪽의 방어력 보정(%)
         PROPERTY( Name = "evasion" )
@@ -144,8 +156,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( HandRead, Name = "pattern" )
-        vector<int2> _listMapOffset{}; ///< MAP 병기의 범위 패턴이다(기준 셀에서의 상대 위치, `x,y x,y` 글이라 손으로 읽는다)
+        PROPERTY( Name = "pattern" )
+        vector<int2> _listMapOffset{}; ///< MAP 병기의 범위 패턴이다(기준 셀에서의 상대 위치)
         PROPERTY( Min = 0 )
         int32 _minRange{ 1 };
         PROPERTY( Min = "_minRange" )
@@ -186,9 +198,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Required )
         hashed_string _unitID{};
-        PROPERTY()
+        PROPERTY( Min = 1 )
         int32 _requiredLevel{ 1 };
     };
 } // namespace sw
@@ -207,8 +219,8 @@ namespace sw
         string _name{};
         PROPERTY( Name = "weapons" )
         vector<hashed_string> _listWeaponID{};
-        PROPERTY( HandRead, Name = "developsTo" )
-        vector<SRPGDevelopTarget> _listDevelop{}; ///< `기체:레벨` 목록 글이라 손으로 읽는다
+        PROPERTY( Name = "developsTo" )
+        vector<SRPGDevelopTarget> _listDevelop{}; ///< `기체:레벨` 목록이다
         PROPERTY( Min = 1 )
         int32 _hp{ 3000 };
         PROPERTY( Min = 0 )
@@ -221,8 +233,8 @@ namespace sw
         int32 _mobility{ 0 }; ///< 운동성이다. 회피에 쓴다(명중률에서 빼는 %p)
         PROPERTY()
         SRPGUnitSize _size{ SRPGUnitSize::M };
-        PROPERTY( HandRead, Name = "aptitude" )
-        int32 _arrAptitude[kSRPGMoveTypeCount]{ constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32>, constant::ratio::kPercent<int32> }; ///< 지형 적성(%)이다. 0 이면 그 영역에 들어갈 수 없다
+        PROPERTY( Name = "aptitude" )
+        SRPGAptitude _arrAptitude[kSRPGMoveTypeCount]{ SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A }; ///< 이동 타입별 지형 적성이다
         PROPERTY()
         SRPGMoveKind _moveType{ SRPGMoveKind::Ground };
     };
@@ -336,7 +348,7 @@ namespace sw
     /**
      * @class SRPGCatalog
      * @brief `<SRPGCatalog><Rules baseHit="70" .../><PilotCurve base="100" maxLevel="30"/><UnitCurve .../><Terrain .../><Weapon .../><Unit .../><Pilot .../></SRPGCatalog>` 를 읽습니다.
-     * @details 속성 형식은 다음과 같다. 지형은 `cost="1 1 - 2"`(지상 공중 우주 수중 순서, `-` 는 들어갈 수 없음), 기체는 `aptitude="A B - C"`(S 120, A 100, B 90, C 80, D 60, `-` 는 0),
+     * @details 속성 형식은 다음과 같다. 지형은 `cost="1 1 -1 2"`(지상 공중 우주 수중 순서, -1 은 들어갈 수 없음), 기체는 `aptitude="A B None C"`(같은 순서의 `SRPGAptitude`),
      *          `weapons="vulcan,rifle"`, `developsTo="gundam:5 gmcustom:3"`, 무기는 `map="Self" pattern="1,0 2,0 3,0"`, 파일럿은 `shooting="20"` 에 성장치 자식 `<Growth shooting="2"/>` 이다.
      *          경험치 곡선은 기반 클래스 `ExperienceCurve` 의 속성을 그대로 쓴다.
      */
@@ -369,9 +381,6 @@ namespace sw
         const SRPGRules& getRules() const { return _rules; }
         /** @brief 표면 원소 표입니다. `<Rules elementTable>` 을 적지 않은 카탈로그는 nullptr 입니다(표면 없음). */
         const ElementRuleCatalog* findElementRules() const { return _pElementRules.get(); }
-
-        /** @brief "S" "A" "B" "C" "D" "-" 또는 0 이상의 숫자를 적성 %로 바꿉니다. 모르는 글자 · 음수이면 false 이고 @p outAptitude 를 바꾸지 않습니다. */
-        [[nodiscard]] static bool parseAptitude( string_view token, int32& outAptitude );
 
     private:
         static constexpr const utf8* kXMLRootName = "SRPGCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
