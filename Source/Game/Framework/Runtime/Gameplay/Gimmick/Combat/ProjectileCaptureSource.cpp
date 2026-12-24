@@ -59,6 +59,7 @@ namespace sw
             thrown._team             = _team;
             thrown._owner            = _owner;
             thrown._target           = ProjectileTargetID{};
+            thrown._turnRate         = _turnRate;
             thrown._travelled        = 0.0f;
             thrown._age              = 0.0f;
             thrown._bReflected       = SW_TRUE;

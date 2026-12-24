@@ -227,6 +227,9 @@ namespace sw
         float3 aim{ 0.0f, 0.0f, 1.0f };
         (void)tryComputeFrame( center, aim ); // 씬 자리가 없으면 원점 · 앞 방향으로 놓는다(놓지 않으면 얼어붙는다)
         const float3 velocity = seat.computeReleaseVelocity( mode, center, aim, _releaseSpeed );
+        // 조준 · 되돌리기만 유도한다 — 접선 · 발산은 흩어지는 것이 뜻이다
+        const bool bHoming = mode == CaptureReleaseMode::Aim || mode == CaptureReleaseMode::Return;
+        _projectileSource.setTurnRate( bHoming ? MathUtil::toRadian( _releaseHomingRate ) : 0.0f );
         getSource( seat._sourceIndex ).release( manager, seat._key, seat._position, velocity );
         ++_releaseCount;
     }

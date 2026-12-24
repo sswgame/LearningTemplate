@@ -89,9 +89,25 @@ namespace sw
         _pShotTags = &shotTags;
     }
 
-    bool TurretShotWorld::findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const
+    bool TurretShotWorld::findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const
     {
-        return false; // 포탑 탄은 유도하지 않는다
+        // 유도하는 탄(붙잡는 힘장이 되돌려 보낸 것)만 묻는다. 대상 번호를 들지 않고 걸음마다 진행 방향에 가장 가까운 앞쪽 대상을 고른다 — 목록이 바뀌어도 어긋나지 않는다.
+        if ( projectile._bReflected == SW_FALSE )
+            return false; // 포탑이 쏜 탄은 유도하지 않는다
+        const float3 heading = float3{ projectile._velocity }.normalize();
+        float32      best    = 0.0f;
+        bool         bFound  = false;
+        for ( const TurretShotTarget& target : _listTarget )
+        {
+            const float32 ahead = heading.dot( ( target._position - projectile._position ).normalize() );
+            if ( ahead > best )
+            {
+                best     = ahead;
+                outPoint = target._position;
+                bFound   = true;
+            }
+        }
+        return bFound;
     }
 
     bool TurretShotWorld::sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const

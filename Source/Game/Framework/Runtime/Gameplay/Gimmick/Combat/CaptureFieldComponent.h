@@ -106,6 +106,9 @@ namespace sw
         CaptureReleaseMode _releaseMode{ CaptureReleaseMode::Return };
         PROPERTY( Category = "Capture", DisplayName = "Release Speed", Min = 0.0, Units = "m/s" )
         float32 _releaseSpeed{ 20.0f };
+        PROPERTY( Category = "Capture", DisplayName = "Release Homing Rate", Min = 0.0,
+                  Tooltip = "Degrees per second a thrown back or aimed shot turns toward the target ahead of it, 0 = straight" )
+        float32 _releaseHomingRate{ 0.0f };
         PROPERTY( Category = "Capture", DisplayName = "Burst On Overflow", Tooltip = "One more than the capacity throws everything outward" )
         uint8 _bBurstOnOverflow : 1;
         PROPERTY( Category = "Capture", DisplayName = "Excluded Shot Tags", Tooltip = "Shots of turrets with any of these tags cannot be grabbed" )
