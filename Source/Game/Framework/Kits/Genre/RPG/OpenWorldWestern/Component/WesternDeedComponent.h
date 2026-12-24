@@ -71,6 +71,8 @@ namespace sw
         bool isHuntOf( const hashed_string& animal ) const { return _kind == WesternDeedKind::Hunt && _animal.key() == animal; }
         /** @brief 쓴 자리를 다시 쓸 수 있게 하고 오브젝트를 켭니다(돌아온 사냥감). 쓴 횟수(사냥 수)는 그대로입니다. 게임 스레드, 틱 밖에서 부릅니다. */
         void restore();
+        /** @brief 포식자에게 잡힌 것으로 칩니다. 사냥 자리를 닫고 숨기되 사냥 수 · 전리품 · 명예에는 닿지 않습니다. `restore` 가 되돌립니다. 게임 스레드, 틱 밖에서 부릅니다. */
+        void takeByPredator();
         /** @brief 이 자리를 쓰면 놀라는 말의 놀람 세기(0..1)입니다. 0 이면 말이 놀라지 않습니다. */
         float32 getFright() const { return _fright; }
         /** @brief 놀람이 닿는 거리(m)입니다. */

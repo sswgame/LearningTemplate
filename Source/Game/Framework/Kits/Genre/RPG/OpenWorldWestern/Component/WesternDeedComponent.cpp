@@ -84,6 +84,13 @@ namespace sw
         getOwner().setActive( true );
     }
 
+    void WesternDeedComponent::takeByPredator()
+    {
+        --_restoredCount; // 쓴 횟수(사냥 수)를 늘리지 않고 `canUse` 를 끈다. `restore` 가 되돌린다
+        if ( _bHideWhenUsed )
+            getOwner().setActive( false );
+    }
+
     bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw, WesternStore* pStore )
     {
         vector<LawWitness> listWitness;

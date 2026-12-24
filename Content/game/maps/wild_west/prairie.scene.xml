@@ -2173,5 +2173,52 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 남쪽 초원의 생태 — 영양 무리는 늑대에게 사흘에 한 마리를 잃고, 먹이가 떨어지면 남쪽 서식지로 옮긴다(automation/wild_west/wild_west_ecology). -->
+		<entity id="222" name="Pronghorn">
+			<GameObject _schemaVersion="0" _name="Pronghorn" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="20,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.6,0" _localRotation="0,0,0" _localScale="0.6,1.2,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="223" name="PronghornDoe">
+			<GameObject _schemaVersion="0" _name="PronghornDoe" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="23,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.6,0" _localRotation="0,0,0" _localScale="0.6,1.2,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="224" name="Wolf">
+			<GameObject _schemaVersion="0" _name="Wolf" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="40,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.4,0" _localRotation="0,0,0" _localScale="0.5,0.8,1.2" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Hunt" _animal="wolf" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="225" name="PronghornHerd">
+			<GameObject _schemaVersion="0" _name="PronghornHerd" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<WesternWildlifeComponent _localID="7812340559001220046" _componentName="WesternWildlifeComponent" _bActive="true" _animal="pronghorn" _regrowDays="1" _minLiving="2" _predator="wolf" _predationDays="3" _foodPerAnimal="2" _spacing="3">
+						<_listHabitat>
+							<WesternHabitat _position="20,0,-50" _foodMax="8" _foodPerDay="0" />
+							<WesternHabitat _position="20,0,-70" _foodMax="24" _foodPerDay="4" />
+						</_listHabitat>
+					</WesternWildlifeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="226" name="WolfHerd">
+			<GameObject _schemaVersion="0" _name="WolfHerd" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<WesternWildlifeComponent _localID="7812340559001220047" _componentName="WesternWildlifeComponent" _bActive="true" _animal="wolf" _regrowDays="30" _minLiving="0" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

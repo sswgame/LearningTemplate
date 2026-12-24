@@ -23,6 +23,8 @@
 		<Action id="silence_witness" delta="-30"/>
 	</Honor>
 	<Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48"/>
+	<Animal id="pronghorn" size="Medium" quality="3" pelt="22" carcass="8" decayHours="48"/>
+	<Animal id="wolf" size="Medium" quality="2" pelt="16" carcass="3" decayHours="36"/>
 	<HitZone id="head" penalty="0"/>
 	<PeltGrade scales="0,0.3,0.6,1"/>
 	<Bond level="1" xp="0"/>
