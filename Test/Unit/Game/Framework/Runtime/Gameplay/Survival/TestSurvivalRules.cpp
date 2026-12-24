@@ -9,6 +9,8 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
@@ -182,6 +184,38 @@ SW_TEST_CASE( SurvivalRulesTest, HordePilesUpAndBarrierBreaks )
     SW_EXPECT_FALSE( pBarrier->allowsClimb( 1.0f ) );
     pBarrier->damage( 100.0f );
     SW_EXPECT_FALSE( pBarrier->isStanding() );
+}
+
+/** @brief [SurvivalRulesTest] 빈 자리는 가방의 재료로 짓고, 상하면 재료를 내고 고치며, 재료가 모자라거나 할 일이 없으면 가방을 그대로 둔다 */
+SW_TEST_CASE( SurvivalRulesTest, BarricadeIsBuiltAndRepairedWithMaterials )
+{
+    SW_EXPECT_LOG( "Barricade.NoMaterial" );
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="wood_log" name="Wood Log" category="Material" maxStack="20"/></ItemCatalog>)", "BuildTest" ) );
+    GameObjectManager   manager;
+    GameObject*         pWorker = manager.createGameObject( hashed_string( "Builder" ) );
+    InventoryComponent* pBag    = pWorker->addComponent<InventoryComponent>();
+    InventoryDesc       settings;
+    settings._slotCount = 4;
+    SW_REQUIRE_TRUE( pBag->initialize( catalog, settings ) != GameStateInitResult::Refused );
+    const hashed_string wood( "wood_log" );
+    SW_REQUIRE_EQUAL( 4, pBag->requireInventory().addItem( wood, 4 ) );
+
+    BarricadeComponent* pSite = manager.createGameObject( hashed_string( "Site" ) )->addComponent<BarricadeComponent>();
+    test::ReflectedFieldRead::write( *pSite, "_bStartsAsSite", true );
+    test::ReflectedFieldRead::write( *pSite, "_material", wood );
+    test::ReflectedFieldRead::write( *pSite, "_materialCount", 2 );
+    SW_EXPECT_FALSE( pSite->isStanding() );
+    SW_EXPECT_TRUE( pSite->buildOrRepair( *pWorker ) );
+    SW_EXPECT_TRUE( pSite->isStanding() );
+    SW_EXPECT_FALSE( pSite->buildOrRepair( *pWorker ) ); // 온전한 벽에는 재료를 쓰지 않는다
+    SW_EXPECT_EQUAL( 2, pBag->countItem( wood ) );
+    pSite->damage( 100.0f );
+    SW_EXPECT_TRUE( pSite->buildOrRepair( *pWorker ) );
+    SW_EXPECT_TRUE( pSite->isStanding() );
+    pSite->damage( 10.0f );
+    SW_EXPECT_FALSE( pSite->buildOrRepair( *pWorker ) ); // 재료가 다 떨어졌다
+    SW_EXPECT_EQUAL( 0, pBag->countItem( wood ) );
 }
 
 /** @brief [SurvivalRulesTest] 산성 웅덩이는 1 초마다 안의 몸에만 걸리고, 시간이 다 되면 멈추며, 뱉은 쪽이 죽어도 남는다 */
