@@ -6,7 +6,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -94,6 +96,12 @@ namespace sw
         /** @brief 지금 열려 있는 보안 문의 수입니다. */
         int32 getOpenDoorCount() const { return static_cast<int32>( _listUnlockedFlag.size() ); }
         bool  canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;
+        /** @brief 열린 길로 몇 걸음인지입니다(같은 곳이면 0). 길이 없으면 값이 없다. */
+        [[nodiscard]] optional<int32> computeStepDistance( const hashed_string& fromID, const hashed_string& toID ) const;
+        /** @brief 지도에서 @p fromID 가 @p toID 를 보는 단위 방향(x, y = 월드 x, z)입니다. 같은 자리거나 없는 곳이면 0 입니다. */
+        float2 computeDirection( const hashed_string& fromID, const hashed_string& toID ) const;
+        /** @brief @p areaID 에서 @p facing 다음의(@p step 이 양수면 시계 방향) 이웃을 보는 방향입니다. 이웃이 없으면 @p facing 입니다. */
+        float2 computeTurnedFacing( const hashed_string& areaID, const float2& facing, int32 step ) const;
         /** @brief 바닥에 놓고 새 고유 번호를 반환합니다. */
         uint32 placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID );
         /** @brief 바닥에서 집어 올립니다. 그 방에 없으면 false 를 반환합니다. */

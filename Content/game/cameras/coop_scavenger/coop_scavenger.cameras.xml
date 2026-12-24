@@ -1,0 +1,12 @@
+<!-- 협동 수집 공포 카메라 프리셋 — 눈 오브젝트를 대상으로 삼는 CameraDirectorComponent 가 읽고, 승무원 뷰(ScavengerAvatarComponent)가 장면 중간에 바꾼다.
+     surface: 우주선 · 바깥의 도트 지도 시점(직교, 도트 후처리는 뷰가 덧칠한다). facility: 시설 안의 1인칭 3D(눈 위치와 보는 방향은 대상의 것). -->
+<CameraPresetCatalog>
+    <Preset id="surface">
+        <View mode="OrthoTopDown" pitch="52.125" yaw="0" distance="23"/>
+        <Lens orthographic="true" orthoHeight="18" nearPlane="0.1" farPlane="120"/>
+    </Preset>
+    <Preset id="facility">
+        <View mode="FirstPerson"/>
+        <Lens fieldOfViewY="70" nearPlane="0.1" farPlane="60"/>
+    </Preset>
+</CameraPresetCatalog>

@@ -65,6 +65,10 @@
 
   <!-- 잠긴 문을 여는 도구(gameminigames/coop_scavenger 의 터미널). 외형이 없다. -->
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
+  <!-- 협동 수집 공포의 승무원 장비(game/minigames/coop_scavenger 의 터미널). 외형이 없다. -->
+  <Item id="flashlight" name="Flashlight" category="Tool" weight="0.3" value="10"/>
+  <Item id="walkie_talkie" name="Walkie-Talkie" category="Tool" weight="0.3" value="12"/>
+  <Item id="shovel" name="Shovel" category="Tool" weight="2" value="15"/>
   <!-- 채집 · 낚시가 주는 재료(gamemaps/outdoors). 외형이 없다. -->
   <Item id="wood_log" name="Wood Log" category="Material" maxStack="20" weight="2"/>
   <Item id="wood_plank" name="Wood Plank" category="Material" maxStack="40" weight="1"/>

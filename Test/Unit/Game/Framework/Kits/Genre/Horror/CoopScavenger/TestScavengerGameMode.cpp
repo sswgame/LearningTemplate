@@ -39,10 +39,11 @@ namespace
   <Scrap id="bolt" min="10" max="10" weight="5"/>
   <Moon id="rust" name="Rust" cost="0" scrap="3" scrapMax="3"/>
   <Moon id="company" name="Company" company="true"/>
+  <Threat id="lurker"/>
 </ScavengerCatalog>)";
 
     constexpr const utf8* kScavengerGameModeThreats = R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="0" refund="false"><Entry id="lurker" cost="1" weight="1" tags="Indoor"/></SpawnTable>)";
-    constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/></ItemCatalog>)";
+    constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/><Item id="flashlight" category="Tool"/><Item id="shovel" category="Tool"/><Item id="walkie" category="Tool"/></ItemCatalog>)";
     constexpr const utf8* kScavengerGameModeShops   = R"(<ShopCatalog><Shop id="terminal" currency="Credits" buybackLimit="0"><Stock item="lockpick" price="15" count="1"/><Stock item="boots" price="100"/></Shop></ShopCatalog>)";
     constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transition="1"><Weather id="clear" minDuration="86400" maxDuration="86400"><Values scrapValue="1" threat="1"/></Weather>
   <Weather id="eclipse" seasons="rust:100000000" minDuration="86400" maxDuration="86400"><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
@@ -82,7 +83,9 @@ namespace
                               PropertyTestUtil::applyText( *pDirector, "_pickupSound", "ScavengerPickup" ) && PropertyTestUtil::applyText( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && PropertyTestUtil::applyText( *pDirector, "_boughtSound", "ScavengerBought" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_refusedSound", "ScavengerRefused" ) && PropertyTestUtil::applyText( *pDirector, "_wonSound", "ScavengerWon" ) &&
-                              PropertyTestUtil::applyText( *pDirector, "_lostSound", "ScavengerLost" );
+                              PropertyTestUtil::applyText( *pDirector, "_lostSound", "ScavengerLost" ) && PropertyTestUtil::applyText( *pDirector, "_talkSound", "ScavengerBought" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_hitSound", "ScavengerLoaded" ) && PropertyTestUtil::applyText( *pDirector, "_lightItem", "flashlight" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_weaponItem", "shovel" ) && PropertyTestUtil::applyText( *pDirector, "_radioItem", "walkie" );
             return bSet ? pDirector : nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
         }
     };

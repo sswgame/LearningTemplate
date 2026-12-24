@@ -5,5 +5,9 @@
 	<Shop id="terminal" currency="Credits" buybackLimit="0">
 		<Stock item="lockpick" price="15" count="1"/>
 		<Stock item="boots_low" price="30" count="1"/>
+		<!-- 손전등 · 무전기 · 삽(산 뒤로 승무원 모두가 쓴다) -->
+		<Stock item="flashlight" price="10" count="1"/>
+		<Stock item="walkie_talkie" price="12" count="1"/>
+		<Stock item="shovel" price="15" count="1"/>
 	</Shop>
 </ShopCatalog>

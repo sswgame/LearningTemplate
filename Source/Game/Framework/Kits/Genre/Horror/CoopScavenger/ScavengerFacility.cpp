@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -242,6 +243,51 @@ namespace sw
     bool ScavengerFacility::canTraverse( const hashed_string& fromID, const hashed_string& toID ) const
     {
         return _graph.canTraverse( fromID, toID, getFlags() );
+    }
+
+    optional<int32> ScavengerFacility::computeStepDistance( const hashed_string& fromID, const hashed_string& toID ) const
+    {
+        if ( fromID == toID )
+            return 0;
+        vector<hashed_string> listArea;
+        if ( _graph.findPath( fromID, toID, getFlags(), listArea ) == false )
+            return nullopt;
+        return static_cast<int32>( listArea.size() ) - 1; // 길의 첫 방은 출발지다
+    }
+
+    float2 ScavengerFacility::computeDirection( const hashed_string& fromID, const hashed_string& toID ) const
+    {
+        const AreaDef* const pFrom = _graph.findArea( fromID );
+        const AreaDef* const pTo   = _graph.findArea( toID );
+        if ( pFrom == nullptr || pTo == nullptr )
+            return float2{};
+        const float2  delta{ pTo->_x - pFrom->_x, pTo->_y - pFrom->_y };
+        const float32 length = delta.getLength();
+        return length > MathUtil::kEpsilon ? float2{ delta._x / length, delta._y / length } : float2{};
+    }
+
+    float2 ScavengerFacility::computeTurnedFacing( const hashed_string& areaID, const float2& facing, int32 step ) const
+    {
+        const float32 current   = OrientationUtil::computeYaw( float3{ facing._x, 0.0f, facing._y } );
+        float32       bestDelta = MathUtil::kTwoPi;
+        float2        best      = facing;
+        for ( const AreaLink& link : _graph.getLinks() )
+        {
+            if ( link._from != areaID && link._to != areaID )
+                continue;
+            const float2 direction = computeDirection( areaID, link._from == areaID ? link._to : link._from );
+            if ( direction._x == 0.0f && direction._y == 0.0f )
+                continue;
+            float32 delta = OrientationUtil::computeYaw( float3{ direction._x, 0.0f, direction._y } ) - current;
+            delta         = MathUtil::wrapAngle( step > 0 ? delta : -delta );
+            if ( delta <= MathUtil::kLooseEpsilon )
+                delta += MathUtil::kTwoPi; // 지금 보는 쪽은 한 바퀴 뒤다
+            if ( delta >= bestDelta )
+                continue;
+            bestDelta = delta;
+            best      = direction;
+        }
+        return best;
     }
 
     uint32 ScavengerFacility::placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID )

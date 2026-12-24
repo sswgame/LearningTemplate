@@ -180,6 +180,7 @@ namespace sw
         {
             if ( member.isDead() == false )
                 member._healthMachine.update( frameTime );
+            (void)member._warnRemaining.update( frameTime ); // 끝났는지는 읽는 쪽이 isActive 로 본다
         }
         if ( _pMoon->_bCompany == false )
         {
@@ -209,6 +210,96 @@ namespace sw
             return ScavengerActionResult::Blocked;
         pMember->_areaID = areaID;
         return ScavengerActionResult::Ok;
+    }
+
+    const ScavengerSensesDef& ScavengerExpedition::getSensesSettings() const
+    {
+        return _pCatalog->getSensesSettings();
+    }
+
+    bool ScavengerCrewMember::isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const
+    {
+        static constexpr float32 kSightAlignment = 0.7f; // cos 45 도 남짓의 시야 반각
+        const bool               bIndoorTarget   = targetID != ScavengerFacility::getShipAreaID() && targetID != ScavengerFacility::getOutsideAreaID();
+        const bool               bDarkTarget     = bIndoorTarget && _bLightOn == SW_FALSE;
+        if ( isDead() || bDarkTarget )
+            return false;
+        if ( _areaID == targetID )
+            return true;
+        const float2  direction = facility.computeDirection( _areaID, targetID );
+        const float32 alignment = direction._x * _facing._x + direction._y * _facing._y;
+        return facility.canTraverse( _areaID, targetID ) && alignment > kSightAlignment;
+    }
+
+    void ScavengerExpedition::setFacing( int32 player, const float2& facing )
+    {
+        ScavengerCrewMember* const pMember = findAliveMember( player );
+        const float32              length  = facing.getLength();
+        if ( pMember != nullptr && length > MathUtil::kEpsilon )
+            pMember->_facing = float2{ facing._x / length, facing._y / length };
+    }
+
+    void ScavengerExpedition::toggleLight( int32 player )
+    {
+        if ( ScavengerCrewMember* const pMember = findAliveMember( player ) )
+            pMember->_bLightOn = pMember->_bLightOn == SW_TRUE ? SW_FALSE : SW_TRUE;
+    }
+
+    int32 ScavengerExpedition::warnCrew( int32 speaker, const vector<hashed_string>& listThreatArea, bool bRadio )
+    {
+        const ScavengerCrewMember* const pSpeaker = findAliveMember( speaker );
+        if ( pSpeaker == nullptr )
+            return 0;
+        const ScavengerSensesDef& senses = _pCatalog->getSensesSettings();
+        int32                     heard  = 0;
+        for ( int32 player = 0; player < getCrewCount(); ++player )
+        {
+            ScavengerCrewMember* const pListener = player == speaker ? nullptr : findAliveMember( player );
+            if ( pListener == nullptr )
+                continue;
+            const optional<int32> distance    = _facility.computeStepDistance( pListener->_areaID, pSpeaker->_areaID );
+            const bool            bOutOfVoice = distance.has_value() == false || *distance > senses._voiceRange;
+            if ( bRadio == false && bOutOfVoice )
+                continue;
+            ++heard;
+            optional<int32> nearest;
+            for ( const hashed_string& areaID : listThreatArea )
+            {
+                const optional<int32> separation = _facility.computeStepDistance( pListener->_areaID, areaID );
+                if ( separation.has_value() == false )
+                    continue;
+                if ( nearest.has_value() && *separation >= *nearest )
+                    continue;
+                nearest                  = separation;
+                pListener->_warnedAreaID = areaID;
+                pListener->_warnRemaining.start( senses._warnTime );
+            }
+        }
+        return heard;
+    }
+
+    int32 ScavengerExpedition::findNextLivingCrew( int32 after ) const
+    {
+        const int32 count = getCrewCount();
+        for ( int32 offset = 1; offset <= count; ++offset )
+        {
+            const int32 player = ( after + offset ) % count;
+            if ( findCrewMember( player )->isDead() == false )
+                return player;
+        }
+        return after;
+    }
+
+    int32 ScavengerExpedition::findViewCrew( int32 viewer, int32 selected ) const
+    {
+        const ScavengerCrewMember* const pViewer   = findCrewMember( viewer );
+        const ScavengerCrewMember* const pSelected = findCrewMember( selected );
+        const bool                       bOther    = pSelected != nullptr && pSelected->isDead() == false;
+        if ( pViewer == nullptr )
+            return viewer;
+        if ( pViewer->isDead() )
+            return bOther ? selected : findNextLivingCrew( viewer );
+        return bOther && pViewer->_areaID == ScavengerFacility::getShipAreaID() ? selected : viewer;
     }
 
     ScavengerPickupResult ScavengerExpedition::pickUp( int32 player, uint32 uid )
@@ -519,6 +610,10 @@ namespace sw
             member._carry.initialize( _pCatalog->getCarrySettings() );
             member._areaID         = ScavengerFacility::getShipAreaID();
             member._bBodyRecovered = SW_FALSE;
+            member._bLightOn       = SW_FALSE;
+            member._facing         = float2{ 0.0f, 1.0f };
+            member._warnedAreaID   = hashed_string{};
+            member._warnRemaining  = Countdown{};
         }
     }
 
@@ -565,6 +660,11 @@ namespace sw
             io.value( member._carry );
             io.value( member._areaID );
             io.flag( member._bBodyRecovered );
+            io.flag( member._bLightOn );
+            io.value( member._facing._x );
+            io.value( member._facing._y );
+            io.value( member._warnedAreaID );
+            io.value( member._warnRemaining );
         }
         io.reference( _pMoon, [this]( const hashed_string& moonID )
         { return _pCatalog->findMoon( moonID ); } );
