@@ -3,6 +3,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LifeCareerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -68,7 +70,36 @@ SW_TEST_CASE( LifeCareerTest, AgingRetiresAndEnds )
     SW_EXPECT_EQ( life.getCareerLevel(), 0 );
     SW_EXPECT_FALSE( life.joinCareer( hashed_string( "cook" ) ) );
     life.advanceDay( 5 );
-    SW_EXPECT_TRUE( life.findStage() == nullptr );
+    // 삶(5 일)이 끝나면 다음 세대가 첫 단계에서 잇고 다시 일할 수 있다.
+    SW_EXPECT_EQ( life.getGeneration(), 2 );
+    SW_EXPECT_EQ( life.getAgeDays(), 0 );
+    SW_EXPECT_TRUE( life.joinCareer( hashed_string( "cook" ) ) );
+}
+
+SW_TEST_CASE( LifeCareerTest, LongJumpCarriesLeftoverDaysAcrossGenerations )
+{
+    GameObjectManager    manager;
+    LifeCareerComponent& life = makeLife( manager );
+    SW_EXPECT_EQ( life.advanceDay( 12 ), 12 );
+    SW_EXPECT_EQ( life.getGeneration(), 3 );
+    SW_EXPECT_EQ( life.getAgeDays(), 2 );
+}
+
+SW_TEST_CASE( LifeCareerTest, MoodFollowsTheLowestNeed )
+{
+    NeedDef hunger;
+    hunger._id         = hashed_string( "hunger" );
+    hunger._startRatio = 0.5f;
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.addNeed( hunger ) );
+    GameObjectManager    manager;
+    LifeCareerComponent& life = makeLife( manager );
+    SW_EXPECT_EQ( life.getMood(), 1.0f ); // 욕구가 없으면 1
+    life.getOwner().addComponent<NeedsComponent>()->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    SW_EXPECT_EQ( life.getMood(), 0.5f );
+    SW_EXPECT_TRUE( life.joinCareer( hashed_string( "cook" ) ) );
+    SW_EXPECT_TRUE( life.takeShift( life.getMood(), nullptr ).has_value() );
+    SW_EXPECT_EQ( life.getPerformance(), LifeCareerComponent::kStartPerformance + 15 );
 }
 
 SW_TEST_FILE_END()

@@ -42,7 +42,15 @@ namespace sw
             const GameStateComponent* const pState = GameStateComponent::findOpen( &manager );
             if ( pState == nullptr )
                 return;
-            life.advanceDay( pState->getClock().getDay() );
+            GameObject&           owner  = life.getOwner();
+            NeedsComponent* const pNeeds = owner.getComponent<NeedsComponent>();
+            const int32           passed = life.advanceDay( pState->getClock().getDay() );
+            // 욕구는 프레임 시간으로만 줄어 `AdvanceGameTime` 이 건너뛴 밤을 모른다 — 지난 날마다 여기서 회복한다.
+            const bool bRecover = pNeeds != nullptr && life._dawnNeedAction.empty() == false;
+            for ( int32 day = 0; bRecover && day < passed; ++day )
+            {
+                (void)pNeeds->applyAction( life._dawnNeedAction );
+            }
             const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
             if ( pInput == nullptr )
                 return;
@@ -56,33 +64,51 @@ namespace sw
             }
             if ( life._shiftAction.empty() || pInput->getInputMap().wasActionTriggered( life._shiftAction ) == false )
                 return;
-            GameObject&            owner   = life.getOwner();
-            const NeedsComponent*  pNeeds  = owner.getComponent<NeedsComponent>();
-            const float32          mood    = pNeeds != nullptr ? pNeeds->getLowestRatio() : 1.0f;
-            const optional<int32>  pay     = life.takeShift( mood, owner.getComponent<LifeSkillComponent>() );
+            const optional<int32> pay    = life.takeShift( life.getMood(), owner.getComponent<LifeSkillComponent>() );
+            const bool            bCosts = pNeeds != nullptr && life._shiftNeedAction.empty() == false;
+            if ( pay.has_value() && bCosts )
+                (void)pNeeds->applyAction( life._shiftNeedAction );
             WalletComponent* const pWallet = owner.getComponent<WalletComponent>();
             if ( pay.value_or( 0 ) > 0 && pWallet != nullptr )
                 (void)pWallet->getWallet().add( Wallet::getDefaultCurrency(), *pay );
         } );
     }
 
-    void LifeCareerComponent::advanceDay( int32 day )
+    float32 LifeCareerComponent::getMood() const
+    {
+        const NeedsComponent* const pNeeds = getOwner().getComponent<NeedsComponent>();
+        return pNeeds != nullptr ? pNeeds->getLowestRatio() : 1.0f;
+    }
+
+    int32 LifeCareerComponent::advanceDay( int32 day )
     {
         if ( day <= _lastDay )
-            return;
+            return 0;
         const int32 passed = _lastDay < 0 ? 0 : day - _lastDay;
         // 지난 날 가운데 근무하지 않은 날만 결근이다.
         const int32 attended = _lastShiftDay == _lastDay && passed > 0 ? 1 : 0;
         _lastDay             = day;
         if ( passed == 0 )
-            return;
+            return 0;
         _ageDays += passed;
+        const int32 lifeDays = computeLifeDays();
+        if ( lifeDays > 0 && _ageDays >= lifeDays )
+        {
+            // 한 번에 여러 세대를 건너뛸 수 있다(긴 시간 건너뛰기) — 남은 날이 지금 세대의 나이다.
+            _generation += _ageDays / lifeDays;
+            _ageDays %= lifeDays;
+            _career      = hashed_string{};
+            _performance = 0;
+            SW_LOG_INFO_ID( "Career.Succession", "[Life] generation %# begins", _generation );
+            return passed;
+        }
         if ( _career.empty() )
-            return;
+            return passed;
         _performance                     = MathUtil::max( 0, _performance - ( passed - attended ) * _missedShiftLoss );
         const LifeStageDef* const pStage = findStage();
         if ( pStage == nullptr || pStage->_bEmployable == false )
             _career = hashed_string{}; // 은퇴
+        return passed;
     }
 
     bool LifeCareerComponent::joinCareer( const hashed_string& careerID )
@@ -111,7 +137,7 @@ namespace sw
         _careerLevel    = MathUtil::min( _careerLevel, levelCount - 1 );
         const int32 pay = pCareer->_listLevel[static_cast<size_t>( _careerLevel )]._pay;
         _earned += pay;
-        _performance = MathUtil::min( kFullPerformance, _performance + static_cast<int32>( static_cast<float32>( _shiftPerformance ) * MathUtil::clamp( mood, 0.0f, 1.0f ) ) );
+        _performance = MathUtil::min( kFullPerformance, _performance + MathUtil::roundToInt<int32>( static_cast<float32>( _shiftPerformance ) * MathUtil::clamp( mood, 0.0f, 1.0f ) ) );
         if ( _performance < kFullPerformance || _careerLevel + 1 >= levelCount )
             return pay;
         const LifeCareerLevelDef& next       = pCareer->_listLevel[static_cast<size_t>( _careerLevel + 1 )];
@@ -134,6 +160,18 @@ namespace sw
                 return &stage;
         }
         return nullptr;
+    }
+
+    int32 LifeCareerComponent::computeLifeDays() const
+    {
+        int32 total = 0;
+        for ( const LifeStageDef& stage : _listStage )
+        {
+            if ( stage._days == 0 )
+                return 0;
+            total += stage._days;
+        }
+        return total;
     }
 
     hashed_string LifeCareerComponent::getStageName() const
