@@ -350,7 +350,7 @@ namespace sw::editor
         if ( _pendingCount > 0 )
             --_pendingCount;
         ++_completedCount;
-        _lastResult = reply._errorCode != OnlineError::kOk ? AdminServiceResult::fail( reply._errorCode ) : AdminServiceResult{ reply._reply._result };
+        _lastResult = AdminServiceResult::fromReply( reply._errorCode, reply._reply._result );
         _lastMethod = reply._method;
         // 대상 계정의 잔액 · 제재를 바꾸는 명령
         const bool bGrantOrSanction = reply._method == AdminMethod::AdjustAsset::kID || reply._method == AdminMethod::SetSanction::kID;

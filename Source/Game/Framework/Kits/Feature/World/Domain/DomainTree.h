@@ -125,6 +125,9 @@ namespace sw
 
     private:
         bool isAncestor( uint32 ancestorSerial, uint32 serial ) const;
+        /** @brief @p isMatch 인 영역 중 가장 깊은 것의 번호입니다(없으면 0). 정의와 호출은 `DomainTree.cpp` 뿐이다. */
+        template <typename TMatch>
+        uint32 findDeepestDomain( TMatch&& isMatch ) const;
 
     private:
         // 핸들을 든 형식이라 상태 바이트 역할을 두지 않는다. 저장은 이 형식을 든 컴포넌트 칸(`RuntimeState`)이 맡는다.
