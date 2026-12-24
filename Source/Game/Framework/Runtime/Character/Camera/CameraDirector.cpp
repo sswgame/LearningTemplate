@@ -291,7 +291,7 @@ namespace sw
         // 앞 프리셋에서 섞던 중이면 지난 자리의 화면과 섞이지 않게 새 프리셋만 남긴다.
         if ( bRestart && _listLayer.size() > 1 )
         {
-            _listLayer.erase( _listLayer.begin(), _listLayer.end() - 1 );
+            VectorUtil::keepLast( _listLayer, 1 );
             _listLayer.back()._weight = 1.0f;
         }
         for ( Layer& layer : _listLayer )

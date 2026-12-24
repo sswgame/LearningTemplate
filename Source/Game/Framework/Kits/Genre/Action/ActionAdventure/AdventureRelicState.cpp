@@ -433,9 +433,7 @@ namespace sw
                                 AdventureRelicStateInternal::isWithin( prop._position, prop._listTrail.back(), kTrailSpacing );
             if ( bStill )
                 continue;
-            if ( static_cast<int32>( prop._listTrail.size() ) >= kMaxTrail )
-                prop._listTrail.erase( prop._listTrail.begin() );
-            prop._listTrail.push_back( prop._position );
+            VectorUtil::pushKeepingLast( prop._listTrail, prop._position, kMaxTrail );
         }
     }
 

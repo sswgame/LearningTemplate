@@ -28,17 +28,12 @@ namespace sw
             _listMark.erase( _listMark.begin() + static_cast<ptrdiff_t>( index ) );
             return MarkResult::Removed;
         }
-        const size_t maxMarks = static_cast<size_t>( MathUtil::max( rules._maxMarks, 1 ) );
-        while ( _listMark.size() >= maxMarks )
-        {
-            _listMark.erase( _listMark.begin() );
-        }
         Mark mark{};
         mark._position = position;
         mark._kind     = kind;
         mark._target   = target;
         mark._remaining.start( rules._lifetime );
-        _listMark.push_back( mark );
+        VectorUtil::pushKeepingLast( _listMark, mark, rules._maxMarks );
         return MarkResult::Placed;
     }
 

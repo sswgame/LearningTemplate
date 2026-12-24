@@ -818,9 +818,7 @@ namespace sw
     void RestaurantSimulation::pushSatisfaction( float32 satisfaction )
     {
         _listSatisfaction.push_back( satisfaction );
-        const size_t window = static_cast<size_t>( _pCatalog->getRatingWindow() );
-        if ( _listSatisfaction.size() > window )
-            _listSatisfaction.erase( _listSatisfaction.begin(), _listSatisfaction.begin() + static_cast<ptrdiff_t>( _listSatisfaction.size() - window ) );
+        VectorUtil::keepLast( _listSatisfaction, _pCatalog->getRatingWindow() );
     }
 
     void RestaurantSimulation::addXP( StaffMember& staff, int64 amount )
