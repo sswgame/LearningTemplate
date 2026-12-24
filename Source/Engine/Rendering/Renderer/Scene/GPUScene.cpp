@@ -219,7 +219,7 @@ namespace sw
         refreshCPUFilteredSlotLists( phase );
         tablesResult = mergeSubmitResults( tablesResult, uploadIndirectArgs( phase, argsCount ) );
         // meshlet 구간까지 담는 인자 버퍼를 못 만들었으면 그 배치들은 배치 단위 인자로 그린다.
-        if ( _cullArgs._capacityElements < _cullLayout.getArgsCount() + _meshletCulling.getArgsCount() )
+        if ( _cullArgs._capacityElements < getMeshletArgsBase( GPUMeshletCulling::kViewCount ) )
         {
             _meshletCulling.clear();
             applyMeshletJobs();
@@ -890,8 +890,8 @@ namespace sw
             RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
         SW_ASSERT( _listScratchIndirectCommand.size() >= argsCount );
         fillSlotArgs();
-        // 슬롯 구간 뒤에 meshlet 인자 구간을 0 으로 잇는다(컬링 컴퓨트가 채운다).
-        const uint32 elementCount = _cullLayout.getArgsCount() + _meshletCulling.getArgsCount();
+        // 슬롯 구간 뒤에 meshlet 인자 구간(뷰마다 한 벌)을 0 으로 잇는다(컬링 컴퓨트가 채운다).
+        const uint32 elementCount = getMeshletArgsBase( GPUMeshletCulling::kViewCount );
         _listScratchSlotArgs.resize( elementCount );
         if ( _cullArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount, kArgsUsage, false, true, _listScratchSlotArgs.data() ) == false )
             return RHISubmitResult::Rejected;

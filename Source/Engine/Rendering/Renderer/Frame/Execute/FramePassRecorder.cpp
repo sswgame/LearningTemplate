@@ -33,6 +33,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Scene/GPUMeshletCulling.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/System/Config/EngineConfig.h"
 
@@ -171,10 +172,14 @@ namespace sw
         if ( _lateCullCb.isValid() == false && _lateCullCb.create( _pDevice, sizeof( GPUCullParams ) ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateLateCullCb", "Failed to create the late occlusion cull constant buffer - two-phase occlusion runs only its first phase" );
         // meshlet 컬링이 도는 백엔드(`GPUScene::rebuildMeshletJobs` 의 조건)만 만든다. 없으면 그 배치들은 배치 단위 인자로 그린다.
-        const bool bDrawsByCount = bCullsOnGPU && _pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE && _pDevice->getCapabilities()._bDrawIndirectCount != SW_FALSE;
-        const bool bMeshletCbFailed =
-            bDrawsByCount && ( ( _meshletCullCb.isValid() == false && _meshletCullCb.create( _pDevice, sizeof( GPUMeshletCullParams ) ) == false ) ||
-                               ( _meshletLateCullCb.isValid() == false && _meshletLateCullCb.create( _pDevice, sizeof( GPUMeshletCullParams ) ) == false ) );
+        const bool bDrawsByCount    = bCullsOnGPU && _pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE && _pDevice->getCapabilities()._bDrawIndirectCount != SW_FALSE;
+        bool       bMeshletCbFailed = bDrawsByCount && _meshletLateCullCb.isValid() == false && _meshletLateCullCb.create( _pDevice, sizeof( GPUMeshletCullParams ) ) == false;
+        _listMeshletCullCb.resize( GPUMeshletCulling::kViewCount );
+        for ( RHIConstantBuffer& constants : _listMeshletCullCb )
+        {
+            if ( bDrawsByCount && constants.isValid() == false )
+                bMeshletCbFailed = constants.create( _pDevice, sizeof( GPUMeshletCullParams ) ) == false || bMeshletCbFailed;
+        }
         if ( bMeshletCbFailed )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateMeshletCullCb", "meshlet 컬링 상수 버퍼를 만들지 못했다 - meshlet 배치를 배치 단위로 그린다" );
         // 뒤 단계 간접 디스패치 인자 — 되돌리기 커널이 차례 목록 머리의 앞 세 단어를 옮겨 받는다(gpu_cull.hlsl SW_CULL_RESET_ARGS). 간접 인자 버퍼는 원시 버퍼다(IRHIDevice::isValidBufferDesc).
@@ -192,7 +197,10 @@ namespace sw
         _transparentRankPlaceholder.release( _pDevice );
         _occlusion.release( _pDevice );
         _lateCullCb.release( _pDevice );
-        _meshletCullCb.release( _pDevice );
+        for ( RHIConstantBuffer& constants : _listMeshletCullCb )
+        {
+            constants.release( _pDevice );
+        }
         _meshletLateCullCb.release( _pDevice );
         _occludedOrders.release( _pDevice );
         _lateCullDispatchArgs.release( _pDevice );
@@ -706,7 +714,7 @@ namespace sw
         _listCullJob.clear();
         _bCullJobsCoverAllViews = 0;
         _bOccludedOrdersReady   = 0;
-        _bMeshletArgsReady      = 0;
+        _meshletArgsReadyMask   = 0;
         // 컬링은 GPUScene 이 "개수를 컴퓨트에 맡겼다" 고 답할 때만 돈다. 그래야 인자의 초기 개수(0)와
         // 디스패치 여부가 절대 어긋나지 않는다. 어긋나면 한쪽은 빈 화면, 다른 쪽은 낡은 목록이다.
         //
@@ -1127,54 +1135,92 @@ namespace sw
             dispatchInstanceSort( graphContext, job, instanceCount, cullParams._batchCount );
         }
         dispatchArgsCompact( cmd, cullCb, cullParams._batchCount, jobCount );
-        // meshlet 컬링은 주 시점 장면 슬롯의 압축 결과(보이는 인스턴스 · 개수)를 읽는다. 뒤 단계가 남았으면 빠진 수는 그쪽에서 센다.
+        // meshlet 컬링은 주 시점 · 태양 캐스케이드 슬롯의 압축 결과(보이는 인스턴스 · 개수)를 읽는다. 주 시점에 뒤 단계가 남았으면 빠진 수는 그쪽에서 센다.
         for ( uint32 row = 0; row < jobCount; ++row )
         {
-            if ( _listCullJob[firstJob + row]._pView != &_state.getMainView() )
+            const CullJob&         job         = _listCullJob[firstJob + row];
+            const optional<uint32> meshletView = findMeshletView( job._cullViewIndex );
+            if ( meshletView.has_value() == false )
                 continue;
+            const bool             bMain          = *meshletView == 0;
+            const FrameViewTarget* pOcclusionView = bMain ? &_state.getMainView() : nullptr;
             waitCullBuffers( graphContext );
-            _bMeshletArgsReady = dispatchMeshletCull( cmd, _meshletCullCb, bEarly == false ) ? 1u : 0u;
+            if ( dispatchMeshletCull( graphContext, *meshletView, job._cullViewIndex, *job._pRenderView, pOcclusionView, _listMeshletCullCb[*meshletView], bMain && bEarly == false ) )
+                _meshletArgsReadyMask = static_cast<uint8>( _meshletArgsReadyMask | ( 1u << *meshletView ) );
         }
         return true;
     }
 
-    bool FramePassRecorder::dispatchMeshletCull( IRHIPassCommandList& cmd, const RHIConstantBuffer& constants, bool bCountCulled ) const
+    optional<uint32> FramePassRecorder::findMeshletView( uint32 cullSlot ) const
+    {
+        const FrameViewTarget& mainView = _state.getMainView();
+        if ( _state._cascadeCullCount > 0 )
+            return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, _state._cascadeCullSlotBase, _state._cascadeCullCount );
+        // 합친 그림자 칸은 점 · 스팟 타일이 함께 쓰지 않을 때만 태양 것이다 — 원뿔 판정이 태양 방향이다.
+        const bool bSharedWithLocal = _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
+        return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, mainView._shadowCullSlot, bSharedWithLocal ? 0u : 1u );
+    }
+
+    optional<uint32> FramePassRecorder::findMeshletArgsBase( uint32 cullSlot ) const
+    {
+        const optional<uint32> meshletView = findMeshletView( cullSlot );
+        if ( meshletView.has_value() == false || ( _meshletArgsReadyMask & ( 1u << *meshletView ) ) == 0 )
+            return nullopt;
+        return _state._gpuScene.getMeshletArgsBase( *meshletView );
+    }
+
+    bool FramePassRecorder::dispatchMeshletCull( const RenderGraphPassContext& graphContext, uint32 meshletView, uint32 cullViewIndex, const RenderView& renderView,
+                                                 const FrameViewTarget* pOcclusionView, const RHIConstantBuffer& constants, bool bCountCulled ) const
     {
         const GPUScene&                  scene   = _state._gpuScene;
         const vector<GPUMeshletDrawJob>& listJob = scene.getMeshletCulling().getJobs();
         if ( listJob.empty() || constants.isValid() == false )
             return false;
 
-        const FrameViewTarget& mainView  = _state.getMainView();
-        const RenderView&      cullInput = mainView._cullInput;
-        GPUMeshletCullParams   params{};
-        Memory::copy( params._frustumPlanes, cullInput._frustum._arrPlane, sizeof( params._frustumPlanes ) );
-        // 원뿔 판정은 눈이 한 점인 원근 투영만 — 직교 투영은 클립 w 가 위치에 따르지 않는다(깊이 행의 xyz 가 0).
-        float32 arrDepthRow[4];
-        float32 scaleY = 0.0f;
-        LODView::computeProjectionTerms( cullInput._viewProj, arrDepthRow, scaleY );
-        const float32 depthSlopeSquared = arrDepthRow[0] * arrDepthRow[0] + arrDepthRow[1] * arrDepthRow[1] + arrDepthRow[2] * arrDepthRow[2];
-        params._eyePosition             = float4{ cullInput._position, depthSlopeSquared > MathUtil::kEpsilon ? 1.0f : 0.0f };
-        const uint32 argsBase           = scene.getCullLayout().getArgsBase( mainView._cullSlot );
-        params._control[0]              = bCountCulled && _state._passVisibility.isCountingCullReasons() ? 1u : 0u;
-        params._control[1]              = argsBase + scene.getCullStatsArgumentIndex();
-        params._control[2]              = argsBase;
+        IRHIPassCommandList& cmd = *graphContext.getCommandList();
+        GPUMeshletCullParams params{};
+        Memory::copy( params._frustumPlanes, renderView._frustum._arrPlane, sizeof( params._frustumPlanes ) );
+        params._coneView      = GPUMeshletCulling::makeConeView( renderView._viewProj, renderView._position );
+        const uint32 argsBase = scene.getCullLayout().getArgsBase( cullViewIndex );
+        params._control[0]    = bCountCulled && _state._passVisibility.isCountingCullReasons() ? 1u : 0u;
+        params._control[1]    = argsBase + scene.getCullStatsArgumentIndex();
+        params._control[2]    = argsBase;
+        // 가림은 인스턴스 컬링의 주 시점 행과 같은 HZB · 행렬 · 치우침을 쓴다(2 단계 가림의 뒤 단계는 이번 프레임 깊이로 다시 지은 것).
+        RHIBufferSRVIndex hzbSRV = _occlusion.getPlaceholderSRV();
+        if ( pOcclusionView != nullptr )
+        {
+            GPUCullView row{};
+            fillCullParams( cullViewIndex, renderView, pOcclusionView, false, row );
+            params._hzbViewProj = row._hzbViewProj;
+            params._hzbParams   = row._hzbParams;
+            Memory::copy( params._hzbControl, row._hzbControl, sizeof( params._hzbControl ) );
+            if ( row._hzbControl[3] != 0u )
+                hzbSRV = pOcclusionView->_hzb._srv;
+        }
         constants.update( cmd, &params, sizeof( params ) );
 
         ComputeShaderParameters<MeshletCullShader> parameters;
         parameters.set( MeshletCullShader::MeshletCullParams, constants._index );
         parameters.set( MeshletCullShader::Instances, scene.getInstanceBuffer()._srv );
         parameters.set( MeshletCullShader::Meshlets, scene.getMeshletBuffer()._srv );
+        parameters.set( MeshletCullShader::HZB, hzbSRV );
         parameters.set( MeshletCullShader::IndirectArgs, scene.getCullArgs()._uav );
         parameters.set( MeshletCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::MeshletCull ) ) == false )
             return false;
-        for ( const GPUMeshletDrawJob& job : listJob )
+        // 단계마다 모든 배치를 돌고 UAV 배리어를 건다(meshlet_cull.hlsl 머리말). 배치끼리는 인자 구간이 겹치지 않는다.
+        constexpr uint32 kSteps[] = { SW_MESHLET_STEP_RESET, SW_MESHLET_STEP_CULL, SW_MESHLET_STEP_OFFSETS, SW_MESHLET_STEP_COMPACT };
+        for ( const uint32 step : kSteps )
         {
-            const shadermath::MeshletCullRootConstants rootConstants{ job._batchIndex, job._meshletBase, job._meshletCount, job._capacity,
-                                                                      scene.getMeshletArgsBase() + job._argsOffset, job._sectionFirstIndex };
-            cmd.setComputeRootConstants( sizeof( rootConstants ) / sizeof( uint32 ), &rootConstants, 0 );
-            cmd.dispatchThreads( job.getMaxDrawCount(), 1, 1 );
+            for ( const GPUMeshletDrawJob& job : listJob )
+            {
+                const shadermath::MeshletCullRootConstants rootConstants{ job._batchIndex, job._meshletBase, job._meshletCount, job._capacity,
+                                                                          scene.getMeshletArgsBase( meshletView ) + job._argsOffset, job._sectionFirstIndex, step };
+                cmd.setComputeRootConstants( sizeof( rootConstants ) / sizeof( uint32 ), &rootConstants, 0 );
+                const uint32 threadCount = step == SW_MESHLET_STEP_CULL ? job.getMaxDrawCount() : ( step == SW_MESHLET_STEP_OFFSETS ? 1u : job.getMaskWordCount() );
+                cmd.dispatchThreads( threadCount, 1, 1 );
+            }
+            graphContext.uavBarrier( ViewGraphResource::cullArgs(), 0 );
         }
         return true;
     }
@@ -1444,7 +1490,7 @@ namespace sw
         if ( hasMeshletDrawArgs() )
         {
             waitCullBuffers( graphContext );
-            std::ignore = dispatchMeshletCull( cmd, _meshletLateCullCb, true );
+            std::ignore = dispatchMeshletCull( graphContext, 0u, cullViewIndex, renderView, &view, _meshletLateCullCb, true );
         }
 
         // 3) 그리는 쪽이 읽는 상태(등록 접근)로 — 뒤 패스(G버퍼 · 포워드 불투명)가 더한 개수로 그린다. LOD 상태 · 차례 표시는 등록 접근이 UAV 라 그대로 둔다.

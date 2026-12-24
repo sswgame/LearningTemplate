@@ -68,6 +68,7 @@ namespace sw
             MeshletCullParams,
             Instances,
             Meshlets,
+            HZB,
             IndirectArgs,
             VisibleInstanceIDs,
             Count
@@ -76,6 +77,7 @@ namespace sw
             { MeshletCullParams, { "MeshletCullParams", computeshader::Kind::ConstantBuffer }},
             {         Instances,               { "g_Instances", computeshader::Kind::Buffer }},
             {          Meshlets,                { "g_Meshlets", computeshader::Kind::Buffer }},
+            {               HZB,                     { "g_HZB", computeshader::Kind::Buffer }},
             {      IndirectArgs,               { "g_IndirectArgs", computeshader::Kind::UAV }},
             {VisibleInstanceIDs,         { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
         } );

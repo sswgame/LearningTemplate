@@ -366,6 +366,8 @@ namespace sw
         uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }
         /** @brief 마지막 프레임에 주 시점이 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`, 패스마다 셉니다). */
         uint32 getPublishedMeshletDraws() const { return _publishedMeshletDraws.load(); }
+        /** @brief 마지막 프레임에 그림자 캐스케이드가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
+        uint32 getPublishedMeshletShadowDraws() const { return _publishedMeshletShadowDraws.load(); }
         /** @brief 마지막 프레임에 풀에 있던 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPages`). 꺼져 있거나 지원하지 않으면 0 입니다. */
         uint32 getPublishedVirtualShadowPages() const { return _publishedVirtualShadowPages.load(); }
         /** @brief 마지막 프레임에 새로 그린 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPagesDrawn`). 카메라와 씬이 서 있으면 0 으로 가라앉습니다. */
@@ -652,6 +654,7 @@ namespace sw
         atomic<uint32> _publishedSkyLUTBakedPasses;       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(`Render.SkyLUTBakedPasses`)
         atomic<uint32> _publishedCloudFarBakes;           ///< 주 시점이 먼 구름 맵을 구운 횟수의 누적(`Render.CloudFarBakes`)
         atomic<uint32> _publishedMeshletDraws;            ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(`Render.MeshletDraws`)
+        atomic<uint32> _publishedMeshletShadowDraws;      ///< 그림자 캐스케이드 몫(`Render.MeshletShadowDraws`)
         atomic<uint32> _publishedVirtualShadowPages;      ///< 마지막 프레임에 풀에 있던 가상 그림자 페이지 수(`Render.VirtualShadowPages`)
         atomic<uint32> _publishedVirtualShadowPagesDrawn; ///< 마지막 프레임에 그린 가상 그림자 페이지 수(`Render.VirtualShadowPagesDrawn`)
         atomic<uint32> _publishedStrandHairStrands;       ///< 마지막 프레임에 시뮬레이션한 가닥 머리카락 수(`Render.StrandHairStrands`)

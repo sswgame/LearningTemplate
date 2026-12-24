@@ -446,8 +446,8 @@ namespace sw
         const GPUMeshletCulling& getMeshletCulling() const { return _meshletCulling; }
         /** @brief 모은 meshlet 구조 버퍼입니다(`meshlet_cull.hlsl` `g_Meshlets`). */
         const RHIStructuredBuffer& getMeshletBuffer() const { return _meshletBuffer; }
-        /** @brief 간접 인자 버퍼에서 meshlet 인자 구간이 시작하는 원소입니다(모든 슬롯 구간 뒤). */
-        uint32 getMeshletArgsBase() const { return _cullLayout.getArgsCount(); }
+        /** @brief 간접 인자 버퍼에서 meshlet 뷰 @p meshletView 의 인자 구간이 시작하는 원소입니다(모든 슬롯 구간 뒤에 뷰 차례로 붙는다 — `GPUMeshletCulling::kViewCount`). */
+        uint32 getMeshletArgsBase( uint32 meshletView ) const { return _cullLayout.getArgsCount() + meshletView * _meshletCulling.getArgsCount(); }
         /**
          * @brief 간접 인자의 인스턴스 개수를 CPU 가 채울지, 컴퓨트가 만들지 정합니다.
          * @details true 면 배치 표가 바뀐 업로드에서 개수를 0으로 올리고, 그 뒤 프레임마다의 0 되돌리기는 컬링 앞의 GPU 커널이 한다(CPU 는 올리지 않는다).

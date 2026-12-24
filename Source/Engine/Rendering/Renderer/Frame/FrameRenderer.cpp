@@ -97,6 +97,7 @@ namespace sw
         , _publishedSkyLUTBakedPasses{ 0 }
         , _publishedCloudFarBakes{ 0 }
         , _publishedMeshletDraws{ 0 }
+        , _publishedMeshletShadowDraws{ 0 }
         , _publishedVirtualShadowPages{ 0 }
         , _publishedVirtualShadowPagesDrawn{ 0 }
         , _publishedStrandHairStrands{ 0 }
@@ -850,6 +851,7 @@ namespace sw
         _publishedOcclusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
         _publishedOcclusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
         _publishedMeshletDraws.store( _passExecutor.getMeshletDrawCount() );
+        _publishedMeshletShadowDraws.store( _passExecutor.getMeshletShadowDrawCount() );
         _publishedVirtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
         _publishedVirtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
         _publishedStrandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );

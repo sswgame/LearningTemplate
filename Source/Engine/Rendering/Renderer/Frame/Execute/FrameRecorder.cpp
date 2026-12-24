@@ -262,6 +262,7 @@ namespace sw
         , _fallbackPSOBatchCount{ 0 }
         , _baseFallbackPSOBatchCount{ 0 }
         , _meshletDrawCount{ 0 }
+        , _meshletShadowDrawCount{ 0 }
         , _disabledInputRoleMask{ 0 }
         , _bHasExecutedDepthPrepass{ 0 }
     {
@@ -348,6 +349,7 @@ namespace sw
         _fallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
         _baseFallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
         _meshletDrawCount.store( 0, std::memory_order_relaxed );
+        _meshletShadowDrawCount.store( 0, std::memory_order_relaxed );
 
         // 프레임의 첫 GPU 명령 위치다(Shipping 포함 — 자동 렌더 배율의 입력). 패스 시간 합과 이 값의 차이가 "패스 밖의 GPU 시간"(컴퓨트
         // 프리패스, 업로드, 배리어)이다. 쓸지는 시계가 정한다(`GPUFrameClock::readBack`).
@@ -2564,10 +2566,10 @@ namespace sw
         const bool           bOverlayDraw   = RenderViewModeInfo::find( viewMode )._bOverlay && RenderPassKindInfo::find( state._passType ).shouldApplyViewMode();
         const RenderViewMode arrDrawMode[]  = { bOverlayDraw ? RenderViewMode::Lit : viewMode, viewMode };
         const uint32         drawRoundCount = bOverlayDraw ? 2u : 1u;
-        // meshlet 인자는 주 시점이 뒷면 컬링으로 그릴 때만 쓴다 — 원뿔 판정이 뒷면 삼각형을 뺀다(앞면 컬링 외곽선 · 컬 없는 보기 모드는 배치 인자).
-        const bool bMainViewCull   = context._cullViewIndex == _state.getMainView()._cullSlot && bTransparentPass == false && listShadowTile.empty();
+        // meshlet 인자는 뒷면 컬링으로 그릴 때만 쓴다 — 원뿔 판정이 뒷면 삼각형을 뺀다(앞면 컬링 외곽선 · 컬 없는 보기 모드는 배치 인자).
+        // 인자가 있는 컬링 슬롯(주 시점 · 태양 캐스케이드)인지는 그리는 자리마다 본다(`findMeshletArgsBase` — 그림자 타일은 타일마다 슬롯이 다르다).
         const bool bBackCulledPass = context._pPassDesc != nullptr && context._pPassDesc->_cullMode == CullMode::Back;
-        const bool bMeshletPass    = bMainViewCull && bBackCulledPass && _framePassRecorder.hasMeshletDrawArgs();
+        const bool bMeshletPass    = bTransparentPass == false && bBackCulledPass && _framePassRecorder.hasMeshletDrawArgs();
         for ( uint32 drawRound = 0; drawRound < drawRoundCount; ++drawRound )
         {
             state._bMeshletDraws = bMeshletPass && arrDrawMode[drawRound] == RenderViewMode::Lit;
@@ -2674,18 +2676,12 @@ namespace sw
                 return false;
         }
 #endif
-        if ( inoutState._bMeshletDraws && headBinding._meshletJob != constant::invalid_index::kUint32 )
-        {
-            // 개수 원소 하나 + (인스턴스 × meshlet) 인자가 meshlet 구간에 있다(`GPUMeshletCulling`).
-            constexpr uint32         kStride      = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
-            const GPUMeshletDrawJob& job          = _state._gpuScene.getMeshletCulling().getJobs()[headBinding._meshletJob];
-            const uint32             countElement = _state._gpuScene.getMeshletArgsBase() + job._argsOffset;
-            context._pCmd->drawIndexedIndirect( inoutState._argsBuffer, ( countElement + 1u ) * kStride, job.getMaxDrawCount(), inoutState._argsBuffer, countElement * kStride );
-            _meshletDrawCount.fetch_add( 1, std::memory_order_relaxed );
-            return true;
-        }
+        // meshlet 이 맡은 배치는 컬링 슬롯의 meshlet 인자가 있으면 그것으로, 없으면 배치 인자로 그린다.
+        const bool bMeshletBatch = inoutState._bMeshletDraws && headBinding._meshletJob != constant::invalid_index::kUint32;
         if ( inoutState._listShadowTile.empty() )
         {
+            if ( bMeshletBatch && drawMeshletArgs( context, inoutState._argsBuffer, context._cullViewIndex, headBinding._meshletJob ) )
+                return true;
             drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argumentIndex, groupCount );
             return true;
         }
@@ -2697,9 +2693,27 @@ namespace sw
             context._pCmd->setViewport( FrameRecorderInternal::makeCellViewport( cell._x, cell._y, cell._size ) );
             const uint32 arrTileRootConstant[] = { tile._tileView, tile._cullSlot };
             context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrTileRootConstant ) / sizeof( arrTileRootConstant[0] ) ), arrTileRootConstant, kShadowTileRootConstantOffset );
-            drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argumentIndex, groupCount );
+            if ( bMeshletBatch == false || drawMeshletArgs( context, inoutState._argsBuffer, tile._cullSlot, headBinding._meshletJob ) == false )
+                drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argumentIndex, groupCount );
         }
         inoutState._drawCallCount += static_cast<uint32>( inoutState._listShadowTile.size() ) - 1u; // 부르는 쪽이 묶음마다 하나를 센다
+        return true;
+    }
+
+    bool FrameRecorder::drawMeshletArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 cullSlot, uint32 jobIndex )
+    {
+        const optional<uint32> argsBase = _framePassRecorder.findMeshletArgsBase( cullSlot );
+        if ( argsBase.has_value() == false )
+            return false;
+        // 개수 원소 하나 + 모은 (인스턴스 × meshlet) 인자가 meshlet 구간에 있다(`GPUMeshletCulling`).
+        constexpr uint32         kStride      = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
+        const GPUMeshletDrawJob& job          = _state._gpuScene.getMeshletCulling().getJobs()[jobIndex];
+        const uint32             countElement = *argsBase + job._argsOffset;
+        context._pCmd->drawIndexedIndirect( argsBuffer, ( countElement + 1u ) * kStride, job.getMaxDrawCount(), argsBuffer, countElement * kStride );
+        if ( cullSlot == _state.getMainView()._cullSlot )
+            _meshletDrawCount.fetch_add( 1, std::memory_order_relaxed );
+        else
+            _meshletShadowDrawCount.fetch_add( 1, std::memory_order_relaxed );
         return true;
     }
 

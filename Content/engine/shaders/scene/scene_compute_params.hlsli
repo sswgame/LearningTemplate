@@ -100,12 +100,15 @@ struct GPUMeshlet
     uint2  _pad;
 };
 
-/** 메시렛 컬링 디스패치 상수(meshlet_cull.hlsl `MeshletCullParams`, b0). 주 시점 컬링 슬롯의 인자를 읽는다. */
+/** 메시렛 컬링 디스패치 상수(meshlet_cull.hlsl `MeshletCullParams`, b0). 컬링 슬롯 하나(주 시점 또는 태양 캐스케이드)의 인자를 읽는다. */
 struct GPUMeshletCullParams
 {
-    float4 _frustumPlanes[6];
-    float4 _eyePosition; // xyz 월드 눈 위치, w 원근이면 1 · 직교면 0(원뿔 판정을 끈다)
-    uint4  _control;     // x 1 이면 빠진 메시렛을 센다, y 통계 원소, z 주 시점 컬링 슬롯의 인자 시작 원소
+    float4   _frustumPlanes[6];
+    float4   _coneView;    // 원뿔 판정의 눈: w 1 이면 xyz 월드 눈 위치(원근), 2 면 xyz 시선 방향(직교 — 태양 그림자), 0 이면 판정하지 않는다
+    uint4    _control;     // x 1 이면 빠진 메시렛을 센다, y 통계 원소, z 이 컬링 슬롯의 인자 시작 원소
+    float4x4 _hzbViewProj; // HZB 셋은 GPUCullView 와 같은 값이다(가림은 주 시점만 — 다른 슬롯은 _hzbControl.w 0)
+    uint4    _hzbControl;
+    float4   _hzbParams;
 };
 
 /** 메시 스킨 디스패치 상수(mesh_skin.hlsl `SkinParams`, b0). */

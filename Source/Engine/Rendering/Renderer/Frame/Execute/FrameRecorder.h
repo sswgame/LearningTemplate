@@ -218,6 +218,8 @@ namespace sw
         uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`). 컬링이 인자를 써도 그리는 쪽이 배치 인자를 쓰면 0 이다. */
         uint32 getMeshletDrawCount() const { return _meshletDrawCount.load( std::memory_order_relaxed ); }
+        /** @brief 지난 `submitGraph` 가 그림자 캐스케이드 슬롯의 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
+        uint32 getMeshletShadowDrawCount() const { return _meshletShadowDrawCount.load( std::memory_order_relaxed ); }
 
     private:
         friend class ExtensionPassContext;
@@ -288,7 +290,7 @@ namespace sw
             uint32                                             _particleSlotCursor{ 0 };
             uint32                                             _drawCallCount{ 0 };
             bool                                               _bMerge{ false };        ///< 연속 배치를 멀티 드로우 한 번으로 묶는지
-            bool                                               _bMeshletDraws{ false }; ///< 지금 바퀴가 meshlet 배치를 meshlet 인자로 그리는지(주 시점 · 뒷면 컬링 패스 · Lit)
+            bool                                               _bMeshletDraws{ false }; ///< 지금 바퀴가 meshlet 배치를 meshlet 인자로 그리는지(뒷면 컬링 패스 · Lit — 컬링 슬롯에 인자가 없으면 배치 인자)
 
             /** @brief @p batchIndex 배치를 그릴 PSO 입니다. */
             const GPUMeshBatchPSO& getBatchPSO( uint32 batchIndex ) const;
@@ -647,6 +649,8 @@ namespace sw
          * @return 그렸으면 true 입니다. 그 보기 모드의 머티리얼 변형이 없으면(만들 때 오류를 남겼다) 그리지 않고 false 입니다.
          */
         bool drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, const DrawGroup& group );
+        /** @brief 컬링 슬롯 @p cullSlot 의 meshlet 인자로 일 @p jobIndex 의 배치를 그립니다. 그 슬롯에 인자가 없으면 false 이고 부르는 쪽이 배치 인자로 그립니다. */
+        [[nodiscard]] bool drawMeshletArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 cullSlot, uint32 jobIndex );
         /** @brief 슬롯 구간(@p argsBase 원소부터)의 배치 인자 [@p firstArgument, +@p groupCount) 를 그립니다. 압축 구간으로 나뉘면 개수 버퍼 간접 그리기(`GPUScene::collectCompactSegments`), 아니면 멀티 드로우 한 번입니다. */
         void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const;
         /** @brief 투명 큐(메시 투명 배치와 입자 그리기를 한 순서로)를 지금 열린 투명 패스에 그립니다. */
@@ -854,6 +858,8 @@ namespace sw
         atomic<uint32> _baseFallbackPSOBatchCount;
         /// @brief 이번 프레임에 meshlet 인자로 낸 간접 드로우 수입니다(`getMeshletDrawCount`). 병렬 기록이라 atomic 입니다.
         atomic<uint32> _meshletDrawCount;
+        /// @brief 그림자 캐스케이드 몫(`getMeshletShadowDrawCount`).
+        atomic<uint32> _meshletShadowDrawCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
         uint32 _disabledInputRoleMask;
 

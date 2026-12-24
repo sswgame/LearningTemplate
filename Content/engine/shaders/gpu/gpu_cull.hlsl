@@ -92,6 +92,7 @@ SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_BatchInfo, 1 );
 SW_DECLARE_STRUCTURED_BUFFER( float2, g_HZB, 2 );         // HZB 피라미드(x 최소 · y 최대 깊이 — 판정은 최대만 읽는다)
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_InstanceOrder, 3 ); // 그리는 차례 → GPUScene 칸(C++ GPUSceneSnapshot::_pListInstanceSlot)
+#include "hzb_occlusion.hlsli"                            // g_HZB 뒤에 둔다
 SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_IndirectArgs, 0 );   // SceneDrawArgs 원소의 원시 버퍼(scene_draw_args.hlsli)
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_LODState, 2 );
@@ -108,8 +109,6 @@ static const uint kOccludedListBase  = SW_OCCLUDED_ORDERS_HEADER_UINTS;
 /// 차례 보존 압축의 블록 칸 수(머리말의 슬롯 구간).
 static const uint kCompactBlockShift = SW_CULL_COMPACT_BLOCK_SHIFT;
 static const uint kCompactBlockCells = 1u << SW_CULL_COMPACT_BLOCK_SHIFT;
-/// 이보다 작은 클립 w 는 카메라 뒤로 본다(화면 크기를 눈까지의 거리로 잰다 — 눈이 경계 구 안이면 1 이다).
-static const float kMinOcclusionClipW = SW_OCCLUSION_MIN_CLIP_W;
 /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 의 `kEpsilon` 자리).
 static const float kMinLODClipW = 1.0e-5f;
 /// 크로스페이드 코드(가시 항목의 위쪽 5비트, instance_data.hlsli) = (직전 단계면 kLODFadeOutgoing) | 진행 L(1 ~ 15).
@@ -282,53 +281,10 @@ uint selectLODLevel( uint headBatch, uint levelCount, float allowedError )
     return level;
 }
 
-/** @brief 월드 상자(중심 @p center, 반 크기 @p extent — 구면 반지름을 세 축에 넣는다)가 HZB 깊이 뒤에 숨었으면 true 입니다. 머리말의 가림 판정 참고. */
+/** @brief 행 @p viewIndex 의 HZB 에 월드 상자(중심 @p center, 반 크기 @p extent — 구면 반지름을 세 축에 넣는다)가 가렸으면 true 입니다(hzb_occlusion.hlsli). */
 bool isOccluded( uint viewIndex, float3 center, float3 extent )
 {
-    const uint footprint = g_Cull._views[viewIndex]._hzbControl.w;
-    if ( footprint == 0u )
-        return false;
-    float2 minUv    = float2( 1.0f, 1.0f );
-    float2 maxUv    = float2( 0.0f, 0.0f );
-    float  minDepth = 1.0f;
-    SW_UNROLL for ( uint corner = 0u; corner < 8u; ++corner )
-    {
-        const float3 offset = float3( ( corner & 1u ) != 0u ? extent.x : -extent.x, ( corner & 2u ) != 0u ? extent.y : -extent.y, ( corner & 4u ) != 0u ? extent.z : -extent.z );
-        const float4 clip   = mul( float4( center + offset, 1.0f ), g_Cull._views[viewIndex]._hzbViewProj );
-        if ( clip.w <= kMinOcclusionClipW )
-            return false;
-        const float3 ndc = clip.xyz / clip.w;
-        const float2 uv  = ndc.xy * float2( 0.5f, -0.5f ) + 0.5f;
-        minUv            = min( minUv, uv );
-        maxUv            = max( maxUv, uv );
-        minDepth         = min( minDepth, ndc.z );
-    }
-    // 가까운 평면을 걸치거나 HZB 화면 밖이면 그 깊이가 자리를 모른다.
-    const bool bOutsideHZB = minDepth <= 0.0f || maxUv.x <= 0.0f || maxUv.y <= 0.0f || minUv.x >= 1.0f || minUv.y >= 1.0f;
-    if ( bOutsideHZB )
-        return false;
-    // 사각형이 한 축 발자국 텍셀 안에 드는 가장 고운 밉에서 덮는 텍셀의 최대 깊이를 모은다(발자국 상한이 넷이라 최대 4 x 4 번 읽는다).
-    const uint2 depthSize  = g_Cull._views[viewIndex]._hzbControl.xy;
-    const uint  mipCount   = g_Cull._views[viewIndex]._hzbControl.z;
-    const uint2 firstPixel = HZB::toPixel( minUv, depthSize );
-    const uint2 lastPixel  = HZB::toPixel( maxUv, depthSize );
-    const uint  mip        = HZB::selectMip( firstPixel, lastPixel, footprint, mipCount );
-    if ( mip >= mipCount )
-        return false;
-    const uint  shift      = mip + 1u;
-    const uint2 size       = HZB::computeMipSize( depthSize, mip );
-    const uint  offset     = HZB::computeMipOffset( depthSize, mip );
-    const uint2 firstTexel = min( firstPixel >> shift, size - uint2( 1u, 1u ) );
-    const uint2 lastTexel  = min( lastPixel >> shift, size - uint2( 1u, 1u ) );
-    float       maxDepth   = 0.0f;
-    for ( uint texelY = firstTexel.y; texelY <= lastTexel.y; ++texelY )
-    {
-        for ( uint texelX = firstTexel.x; texelX <= lastTexel.x; ++texelX )
-        {
-            maxDepth = max( maxDepth, g_HZB[offset + texelY * size.x + texelX].y );
-        }
-    }
-    return minDepth > maxDepth + g_Cull._views[viewIndex]._hzbParams.x;
+    return isBoxHiddenByHZB( g_Cull._views[viewIndex]._hzbViewProj, g_Cull._views[viewIndex]._hzbControl, g_Cull._views[viewIndex]._hzbParams.x, center, extent );
 }
 
 // 컬링 커널만 쓰는 도우미다. 간접 인자 되돌리기 · 압축 커널은 메시지 대상 패스가 아니라 메시지 문맥이 없다(gpu_message.hlsli).

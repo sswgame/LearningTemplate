@@ -697,6 +697,13 @@
 #define SW_GOLDEN_ANGLE 2.39996323f
 // HZB 밉 수 상한, 깊이 한 축 2^16 px 까지 1 x 1 에 닿는다(hzb.hlsli HZB::computeMipOffset · C++ HZBLayout).
 #define SW_HZB_MAX_MIP_COUNT 16u
+// 메시렛 컬링의 단계(meshlet_cull.hlsl 루트 상수 _step · C++ FramePassRecorder::dispatchMeshletCull). 살아남은 그리기를 (칸, 메시렛) 차례를 지켜 앞으로 모은다.
+// 보임 마스크는 그리기 32 개마다 낱말 하나라 낱말 뒤에 낱말마다의 시작 자리가 붙는다(C++ GPUMeshletDrawJob::getArgsElementCount).
+#define SW_MESHLET_STEP_RESET   0u
+#define SW_MESHLET_STEP_CULL    1u
+#define SW_MESHLET_STEP_OFFSETS 2u
+#define SW_MESHLET_STEP_COMPACT 3u
+#define SW_MESHLET_MASK_BITS    32u
 // 지형 레이어 규칙 띠의 페이드 폭 하한. 0 으로 나누지 않게 한다(material_functions.hlsli · C++ TerrainLayerRule).
 #define SW_TERRAIN_RULE_MIN_FADE 1.0e-4f
 // SDR 화면이 신호를 보이는 감마(display_encode.hlsli · C++ FrameDisplayEncode 의 UI 휘도 역변환).

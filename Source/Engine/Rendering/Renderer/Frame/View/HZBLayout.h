@@ -30,7 +30,7 @@ namespace sw
         float32 _maxV{ 0.0f };
         float32 _minDepth{ 1.0f }; ///< 상자 모서리 가운데 가장 가까운 NDC 깊이(0 가까움 · 1 멂)
 
-        /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(gpu_cull.hlsl `kMinOcclusionClipW`).
+        /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(hzb_occlusion.hlsli `isBoxHiddenByHZB`).
         static constexpr float32 kMinClipW = SW_OCCLUSION_MIN_CLIP_W;
 
         /**
