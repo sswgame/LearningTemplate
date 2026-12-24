@@ -15,6 +15,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Match/DraftState.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Vision/FogOfWar.h"
 
 namespace sw
@@ -99,8 +100,7 @@ namespace sw
         int32                  _rank[kSkillSlots]{};
         int32                  _unit{ kNoLaneIndex };
         int32                  _team{ 0 };
-        int32                  _level{ 1 };
-        int32                  _experience{ 0 };
+        LevelProgress          _progress{};
         int32                  _kills{ 0 };
         int32                  _deaths{ 0 };
         int32                  _assists{ 0 };
@@ -207,6 +207,7 @@ namespace sw
         vector<LaneCommand>      _listLog{};
         vector<float32>          _listCampTimer{}; ///< 배치 줄마다 몬스터가 다시 나오기까지
         DraftState               _draft{};
+        ExperienceCurve          _experienceCurve{};
         FogOfWar                 _vision{};
         DeterministicRandom32    _random{};
         const LaneBattleCatalog* _pCatalog{ nullptr };

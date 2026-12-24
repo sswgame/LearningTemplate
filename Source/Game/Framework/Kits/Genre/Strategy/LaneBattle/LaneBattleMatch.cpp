@@ -84,12 +84,20 @@ namespace sw
         DraftState opened;
         if ( opened.start( draft, listPool, seed ) == false )
             return false;
+        // 레벨 L → L+1 은 `_experiencePerLevel` × L 이다(공식의 linear 항만)
+        ExperienceCurveParams curve;
+        curve._linear   = static_cast<float32>( rules._experiencePerLevel );
+        curve._maxLevel = rules._maxLevel;
+        ExperienceCurve experienceCurve;
+        if ( experienceCurve.setFormula( curve ) == false )
+            return false;
 
-        *this     = LaneBattleMatch{};
-        _pCatalog = &catalog;
-        _draft    = opened;
-        _seed     = seed;
-        _random   = DeterministicRandom32( seed );
+        *this            = LaneBattleMatch{};
+        _experienceCurve = experienceCurve;
+        _pCatalog        = &catalog;
+        _draft           = opened;
+        _seed            = seed;
+        _random          = DeterministicRandom32( seed );
         _listChampion.resize( static_cast<size_t>( rules._teamSize * kTeamCount ) );
         for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
         {
@@ -203,7 +211,7 @@ namespace sw
         if ( unit._kind != LaneUnitKind::Champion )
             return findUnitDef( unit )._attack;
         const LaneChampion& champion = _listChampion[static_cast<size_t>( unit._champion )];
-        float32             attack   = champion._pDef->_attack + champion._pDef->_growthAttack * static_cast<float32>( champion._level - 1 );
+        float32             attack   = champion._pDef->_attack + champion._pDef->_growthAttack * static_cast<float32>( champion._progress.getLevel() - 1 );
         for ( const ItemStack& item : champion._items.getItems() )
         {
             const LaneItemDef* pItem = _pCatalog->getItems().find( item._itemID );
@@ -215,7 +223,7 @@ namespace sw
 
     float32 LaneBattleMatch::computeMaxHealth( const LaneChampion& champion ) const
     {
-        float32 health = champion._pDef->_health + champion._pDef->_growthHealth * static_cast<float32>( champion._level - 1 );
+        float32 health = champion._pDef->_health + champion._pDef->_growthHealth * static_cast<float32>( champion._progress.getLevel() - 1 );
         for ( const ItemStack& item : champion._items.getItems() )
         {
             const LaneItemDef* pItem = _pCatalog->getItems().find( item._itemID );
@@ -355,7 +363,8 @@ namespace sw
                 {
                     spent += rank;
                 }
-                if ( spent >= champion._level || champion._rank[command._slot] >= Internal::computeRankCap( command._slot, champion._level ) )
+                const int32 level = champion._progress.getLevel();
+                if ( spent >= level || champion._rank[command._slot] >= Internal::computeRankCap( command._slot, level ) )
                     return false;
                 ++champion._rank[command._slot];
                 return true;
@@ -528,17 +537,13 @@ namespace sw
     void LaneBattleMatch::addExperience( LaneChampion& champion, int32 amount )
     {
         const LaneRulesDef& rules = _pCatalog->getRules();
-        champion._experience += amount;
-        while ( champion._level < rules._maxLevel && champion._experience >= rules._experiencePerLevel * champion._level )
-        {
-            champion._experience -= rules._experiencePerLevel * champion._level;
-            ++champion._level;
-            LaneUnit&     unit      = _listUnit[static_cast<size_t>( champion._unit )];
-            const float32 maxHealth = computeMaxHealth( champion );
-            if ( unit.isAlive() )
-                unit._health += maxHealth - unit._maxHealth;
-            unit._maxHealth = maxHealth;
-        }
+        if ( champion._progress.addXP( _experienceCurve, amount ) == 0 )
+            return;
+        LaneUnit&     unit      = _listUnit[static_cast<size_t>( champion._unit )];
+        const float32 maxHealth = computeMaxHealth( champion );
+        if ( unit.isAlive() )
+            unit._health += maxHealth - unit._maxHealth;
+        unit._maxHealth = maxHealth;
     }
 
     void LaneBattleMatch::kill( int32 target, int32 attacker )
@@ -558,7 +563,7 @@ namespace sw
         {
             LaneChampion& victim = _listChampion[static_cast<size_t>( unit._champion )];
             ++victim._deaths;
-            victim._respawn = rules._respawnBase + rules._respawnPerLevel * static_cast<float32>( victim._level );
+            victim._respawn = rules._respawnBase + rules._respawnPerLevel * static_cast<float32>( victim._progress.getLevel() );
             victim._recall  = 0.0f;
             victim._bMoving = false;
             if ( pKiller != nullptr )
@@ -1045,7 +1050,7 @@ namespace sw
         }
         for ( const LaneChampion& champion : _listChampion )
         {
-            hasher.add( champion._gold ).add( champion._level ).add( champion._kills ).add( champion._deaths );
+            hasher.add( champion._gold ).add( champion._progress.getLevel() ).add( champion._kills ).add( champion._deaths );
         }
         return hasher.finish();
     }

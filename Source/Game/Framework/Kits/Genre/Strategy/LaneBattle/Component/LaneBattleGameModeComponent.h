@@ -45,7 +45,7 @@ namespace sw
         FUNCTION( Watch = "LaneBattle.Units", Tooltip = "Living units on the field" )
         int32 countLivingUnits() const;
         FUNCTION( Watch = "LaneBattle.PlayerLevel", Tooltip = "Level of the player champion" )
-        int32 getPlayerLevel() const { return _match.getChampions().empty() ? 0 : _match.getChampions()[static_cast<size_t>( getLocalPlayer() )]._level; }
+        int32 getPlayerLevel() const { return _match.getChampions().empty() ? 0 : _match.getChampions()[static_cast<size_t>( getLocalPlayer() )]._progress.getLevel(); }
         FUNCTION( Watch = "LaneBattle.PlayerItems", Tooltip = "Items the player champion holds" )
         int32 getPlayerItemCount() const { return _match.getChampions().empty() ? 0 : _match.getChampions()[static_cast<size_t>( getLocalPlayer() )]._items.getTotalCount(); }
         FUNCTION( Watch = "LaneBattle.Kills", Tooltip = "Champion kills of both teams" )

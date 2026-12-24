@@ -244,7 +244,7 @@ namespace sw
         else
         {
             const LaneUnit& self = match.getUnits()[static_cast<size_t>( champion._unit )];
-            status.appendFormat( "Lv %#  HP %#/%#  Gold %#  K/D/A %#/%#/%#  Bag:", champion._level, static_cast<int32>( self._health ), static_cast<int32>( self._maxHealth ),
+            status.appendFormat( "Lv %#  HP %#/%#  Gold %#  K/D/A %#/%#/%#  Bag:", champion._progress.getLevel(), static_cast<int32>( self._health ), static_cast<int32>( self._maxHealth ),
                                  static_cast<int32>( champion._gold ), champion._kills, champion._deaths, champion._assists );
             for ( const ItemStack& item : champion._items.getItems() )
             {
