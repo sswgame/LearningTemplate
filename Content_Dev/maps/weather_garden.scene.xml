@@ -121,6 +121,7 @@
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<SocketSetComponent _localID="7203911658842047713" _socketSetPath="guid:88459ede77129d62f7781de030072fad" />
 					<AnimationNotifyComponent _localID="3803990792213876096" _notifyTablePath="guid:41d588160a20a771c2a97324cfa7aca3" />
+					<WeaponTrailComponent _localID="5190264417733812041" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" />
 				</_listComponent>
 			</GameObject>
 		</entity>
