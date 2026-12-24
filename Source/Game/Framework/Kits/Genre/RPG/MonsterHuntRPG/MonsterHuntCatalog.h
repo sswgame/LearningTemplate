@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -274,6 +275,29 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 사냥꾼의 직업 하나입니다(`JobTree` 의 조건에 레벨마다의 능력치를 더한다). 능력치는 지금 직업 것만 받는다.
+     * @code
+     *     <Job id="duelist" stat="attackPower" value="5"><Require job="tracker" level="3"/></Job>
+     * @endcode
+     */
+    REFLECT()
+    struct MonsterHuntJobDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "stat" )
+        hashed_string _statID{}; ///< 능력치 이름
+        PROPERTY( Name = "value" )
+        float32                _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
+        vector<JobRequirement> _listRequire{};
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 계약의 단서 하나입니다. */
     REFLECT()
     struct MonsterHuntClueDef
@@ -320,6 +344,10 @@ namespace sw
         vector<MonsterHuntContractStepDef> _listStep{};
         PROPERTY( Min = 0 )
         int32 _reward{ 100 }; ///< 처음 제시하는 보상
+        PROPERTY( Min = 0 )
+        int32 _fatigue{ 0 }; ///< 의뢰를 받을 때 쓰는 일일 피로도(0 이면 무료)
+        PROPERTY( Min = 0 )
+        int32 _jobLevels{ 1 }; ///< 완수하면 지금 직업이 오르는 레벨
         PROPERTY( Name = "limit", Min = 1.0 )
         float32 _limitRatio{ 1.3f }; ///< 의뢰인이 받아들이는 최대 배율
         PROPERTY( Min = 0.01 )
@@ -382,6 +410,9 @@ namespace sw
         const MonsterHuntStatusDef*   findStatus( const hashed_string& id ) const { return _statusCatalog.find( id ); }
         const MonsterHuntMutagenDef*  findMutagen( const hashed_string& id ) const { return _mutagenCatalog.find( id ); }
         const MonsterHuntContractDef* findContract( const hashed_string& id ) const { return _contractCatalog.find( id ); }
+        const MonsterHuntJobDef*      findJob( const hashed_string& id ) const { return _jobCatalog.find( id ); }
+        /** @brief `<Job>` 의 선행 조건을 모은 직업 트리입니다(적은 순서 = 직업 고르기 순서). */
+        const JobTreeRules& getJobTree() const { return _jobTree; }
         /** @brief 스킬의 색을 반환합니다. 정하지 않은 스킬은 빈 이름이며, 어느 변이원과도 맞지 않습니다. */
         hashed_string getSkillColor( const hashed_string& skillID ) const;
 
@@ -394,6 +425,7 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadContract( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadJob( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MonsterHuntMonsterDef>    _monsterCatalog;
@@ -402,6 +434,8 @@ namespace sw
         GameCatalog<MonsterHuntMutagenDef>    _mutagenCatalog;
         GameCatalog<MonsterHuntContractDef>   _contractCatalog;
         GameCatalog<MonsterHuntSkillColorDef> _skillColorCatalog;
+        GameCatalog<MonsterHuntJobDef>        _jobCatalog;
+        JobTreeRules                          _jobTree;
         vector<MonsterHuntSlotGroupDef>       _listSlotGroup; ///< 읽은 순서(그룹 번호)
         MonsterHuntCombatDef                  _combat;
         MonsterHuntAlchemyRuleDef             _alchemy;

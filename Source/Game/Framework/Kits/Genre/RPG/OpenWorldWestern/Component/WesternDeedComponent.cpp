@@ -60,7 +60,10 @@ namespace sw
             case WesternDeedKind::ReturnGoods:
             case WesternDeedKind::Checkout:
             case WesternDeedKind::Cargo:
+            case WesternDeedKind::CleanWeapon:
                 return hashed_string{};
+            case WesternDeedKind::BuyProperty:
+                return _business.key();
             case WesternDeedKind::PickGoods:
                 return _goods.key();
         }

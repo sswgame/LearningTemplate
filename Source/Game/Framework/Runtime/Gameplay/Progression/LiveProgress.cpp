@@ -75,8 +75,17 @@ namespace sw
         _day                 = day;
         for ( const AllowanceDef& def : rules._listAllowance )
         {
-            if ( LiveProgressInternal::isExpired( def._period, previous, day ) )
-                NamedCount::edit( _listUsed, def._id ) = 0;
+            if ( LiveProgressInternal::isExpired( def._period, previous, day ) == false )
+                continue;
+            if ( def._restCap > 0 && previous != kNever )
+            {
+                // 지난 주기에 남긴 양에, 들어오지 않고 지나간 주기의 횟수를 더한다. 처음 연 날은 이월이 없다.
+                const int64 periodCount = def._period == LivePeriod::Weekly ? LiveProgressInternal::computeWeek( day ) - LiveProgressInternal::computeWeek( previous ) : day - previous;
+                const int64 unused      = getRemaining( rules, def._id ) + ( periodCount - 1 ) * def._limit;
+
+                NamedCount::edit( _listRested, def._id ) = static_cast<int32>( MathUtil::min<int64>( unused, def._restCap ) );
+            }
+            NamedCount::edit( _listUsed, def._id ) = 0;
         }
         for ( const MissionDef& def : rules._listMission )
         {
@@ -91,7 +100,10 @@ namespace sw
     int32 LiveProgress::getRemaining( const LiveProgressRules& rules, const hashed_string& allowanceID ) const
     {
         const AllowanceDef* pDef = rules.findAllowance( allowanceID );
-        return pDef != nullptr ? MathUtil::max( 0, pDef->_limit - NamedCount::get( _listUsed, allowanceID ) ) : 0;
+        if ( pDef == nullptr )
+            return 0;
+        const int32 rested = MathUtil::min( pDef->_restCap, NamedCount::get( _listRested, allowanceID ) ); // 데이터의 상한이 줄었으면 줄인 만큼만 인정한다
+        return MathUtil::max( 0, pDef->_limit + rested - NamedCount::get( _listUsed, allowanceID ) );
     }
 
     bool LiveProgress::trySpend( const LiveProgressRules& rules, const hashed_string& allowanceID, int32 amount )

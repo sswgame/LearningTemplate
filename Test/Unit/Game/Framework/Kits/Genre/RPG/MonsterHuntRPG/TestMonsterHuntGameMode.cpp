@@ -41,6 +41,10 @@ namespace
     <Step id="lair"><Clue id="bones" position="1,0,0" radius="2" order="0"/></Step>
   </Contract>
   <Contract id="sworn" quest="oath" reward="100"><Step id="tracks"><Clue id="net" position="1,0,0" radius="2" order="0"/></Step></Contract>
+  <Contract id="weary" fatigue="60" jobLevels="2" reward="100"><Step id="tracks"><Clue id="net" position="1,0,0" radius="2" order="0"/></Step></Contract>
+  <Job id="adept" stat="signIntensity" value="7"/>
+  <Job id="tracker" stat="attackPower" value="50"/>
+  <Job id="duelist" stat="attackPower" value="4"><Require job="tracker" level="3"/></Job>
 )";
 
     constexpr const utf8* kHuntChartBody = R"(<Element id="Beast"/><Element id="BeastOil"/><Element id="Gust"/><Rule attack="BeastOil" defend="Beast" multiplier="1.5"/>)";
@@ -242,6 +246,58 @@ SW_TEST_CASE( MonsterHuntGameModeTest, HaggleInvestigateAndHuntToVictory )
     SW_EXPECT_EQUAL( 2, fixture._soundPlayer.countPosted( "MonsterHuntStep" ) );
     SW_EXPECT_EQUAL( 1, fixture._soundPlayer.countPosted( "MonsterHuntSolved" ) );
     SW_EXPECT_TRUE( fixture._soundPlayer.countPosted( "MonsterHuntKnowledge" ) >= 1 );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 의뢰를 받으면 일일 피로도를 쓰고, 모자라면 다음 의뢰를 받지 않는다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, ContractSpendsDailyFatigueAndRefusesWhenTooTired )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_contract="weary")",
+                                   R"(<_fatigueRules><_listAllowance><AllowanceDef _id="hunt_fatigue" _limit="100" _period="Daily"/></_listAllowance></_fatigueRules>)" ) );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 100, fixture._pGameMode->getFatigueLeft() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAccept() );
+    SW_EXPECT_EQUAL( 40, fixture._pGameMode->getFatigueLeft() );
+    fixture._manager.endPlay();
+
+    fixture.beginPlay(); // 같은 날의 다음 판 — 쓴 피로도는 남는다
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitAccept() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitRaise() );
+    SW_EXPECT_EQUAL( MonsterHuntPhase::Haggle, fixture._pGameMode->getPhase() );
+    fixture._pGameMode->resetProgress();
+    SW_EXPECT_TRUE( fixture._pGameMode->submitAccept() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 직업은 선행 레벨이 차야 고르고, 지금 직업의 능력치만 더하며, 의뢰를 완수하면 그 직업이 오른다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, HunterJobAddsItsStatAndLevelsOnCompletion )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitJob( "duelist" ) ); // 추적자 3 레벨이 먼저다
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitJob( "adept" ) );
+    SW_EXPECT_EQUAL( 7, fixture._pGameMode->getSignIntensity() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitJob( "tracker" ) );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getSignIntensity() ); // 바꾼 직업의 것만 받는다
+    SW_REQUIRE_TRUE( fixture.beginHunt() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitJob( "adept" ) ); // 사냥 중에는 바꾸지 않는다
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitOil() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( false ) ); // 20 × (1 + 0.5) × 1.5 = 45
+    SW_EXPECT_EQUAL( 45, fixture._pGameMode->getMonsterHP() );
+    fixture.update( 2 );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( false ) );
+    SW_REQUIRE_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getJobLevel() );
     fixture._manager.endPlay();
 }
 

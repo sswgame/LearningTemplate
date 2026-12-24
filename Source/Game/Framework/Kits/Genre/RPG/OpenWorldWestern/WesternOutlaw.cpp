@@ -29,6 +29,7 @@ namespace sw
         {
             static constexpr int32   kCentsPerDollar = 100;
             static constexpr float64 kHoursPerDay    = 24.0;
+            static constexpr int32   kMaxFouling     = 100;
 
             static float64 readClockHours( const WorldClock& clock ) { return static_cast<float64>( clock.getDay() ) * kHoursPerDay + static_cast<float64>( clock.getHour() ); }
         };
@@ -136,6 +137,8 @@ namespace sw
         {
             _law.advanceDay();
         }
+        if ( dayCount > 0 )
+            payIncome();
         logLawEvents();
         _honor.applyDialogueFlags( *_pFlags );
     }
@@ -252,6 +255,14 @@ namespace sw
                 _sighting = deed._position; // 탈옥은 목격 없이 법이 바로 안다(경보와 같다)
                 return true;
             }
+            case WesternDeedKind::CleanWeapon:
+            {
+                return cleanWeapons();
+            }
+            case WesternDeedKind::BuyProperty:
+            {
+                return buyProperty( deed._id );
+            }
             case WesternDeedKind::PickGoods:
             case WesternDeedKind::ReturnGoods:
             case WesternDeedKind::Checkout:
@@ -292,11 +303,81 @@ namespace sw
         if ( _pCatalog->findAnimal( deed._id ) == nullptr )
             return false;
         WesternKill kill;
-        kill._animalID = deed._id;
-        kill._weaponID = deed._weapon;
-        kill._zoneID   = deed._zone;
-        kill._hitCount = deed._hitCount;
-        _listCarcass.push_back( WesternCarcass::makeCarcass( *_pCatalog, *_pItemCatalog, kill ) );
+        kill._animalID                      = deed._id;
+        kill._weaponID                      = deed._weapon;
+        kill._zoneID                        = deed._zone;
+        kill._hitCount                      = deed._hitCount;
+        WesternCarcass              carcass = WesternCarcass::makeCarcass( *_pCatalog, *_pItemCatalog, kill );
+        const WesternWeaponCareDef& care    = _pCatalog->getWeaponCare();
+        if ( deed._weapon.empty() == false && care._foulPerShot > 0 )
+        {
+            // 이번 사냥은 쏘기 전의 상태로 잡는다 — 때는 쏜 뒤에 쌓인다
+            int32& fouling = NamedCount::edit( _listFouling, deed._weapon );
+            if ( fouling >= care._dirtyAt )
+                carcass._stars = MathUtil::max( 0, carcass._stars - care._starPenalty );
+            const int32 shotCount = MathUtil::clamp( deed._hitCount, 1, WesternOutlawInternal::kMaxFouling );
+            fouling               = MathUtil::min( WesternOutlawInternal::kMaxFouling, fouling + care._foulPerShot * shotCount );
+        }
+        _listCarcass.push_back( carcass );
+        return true;
+    }
+
+    int32 WesternOutlaw::getWorstFouling() const
+    {
+        int32 worst = 0;
+        for ( const NamedCount& entry : _listFouling )
+        {
+            worst = MathUtil::max( worst, entry._count );
+        }
+        return worst;
+    }
+
+    bool WesternOutlaw::cleanWeapons()
+    {
+        const int32 cost = _pCatalog->getWeaponCare()._cleanCost;
+        if ( getWorstFouling() <= 0 || _pWallet->trySpend( _pCatalog->getCurrency(), cost ) == false )
+            return false;
+        _listFouling.clear();
+        return true;
+    }
+
+    bool WesternOutlaw::buyProperty( const hashed_string& id )
+    {
+        const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( id );
+        if ( pBusiness == nullptr || VectorUtil::findBy<&NamedCount::_id>( _listProperty, id ) != nullptr )
+            return false;
+        if ( pBusiness->_owner.empty() == false && pBusiness->_owner != _protagonist )
+            return false;
+        if ( _pWallet->trySpend( _pCatalog->getCurrency(), pBusiness->_price ) == false )
+            return false;
+        NamedCount::edit( _listProperty, id ) = getDay();
+        return true;
+    }
+
+    void WesternOutlaw::payIncome()
+    {
+        const int32 today = getDay();
+        for ( NamedCount& owned : _listProperty )
+        {
+            const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( owned._id );
+            if ( pBusiness == nullptr )
+                continue; // 다시 읽은 카탈로그에서 빠진 사업은 수입이 없다
+            const int32 periodCount = ( today - owned._count ) / pBusiness->_periodDays;
+            if ( periodCount <= 0 )
+                continue;
+            owned._count += periodCount * pBusiness->_periodDays;
+            (void)_pWallet->add( _pCatalog->getCurrency(), static_cast<int64>( periodCount ) * pBusiness->_income );
+        }
+    }
+
+    bool WesternOutlaw::switchProtagonist( const hashed_string& id )
+    {
+        const bool bSamePerson = id.empty() || id == _protagonist;
+        const bool bHeld       = getWantedLevel() > 0 || _custody.findStage( kPlayerPrisoner ) != CustodyStage::Free;
+        const bool bBusy       = bHeld || _survival.isDeadEyeActive();
+        if ( bSamePerson || bBusy )
+            return false;
+        _protagonist = id;
         return true;
     }
 
@@ -439,6 +520,10 @@ namespace sw
         for ( const WesternPelt& pelt : _listPelt )
         {
             io.check( _pCatalog->findAnimal( pelt._animalID ) != nullptr );
+        }
+        for ( const NamedCount& owned : _listProperty )
+        {
+            io.check( _pCatalog->findBusiness( owned._id ) != nullptr );
         }
     }
 

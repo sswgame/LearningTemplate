@@ -307,6 +307,8 @@
 	<CatalogKey tag="LawCrimeDef" catalog="WesternCatalog" entry="Crime"/>
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>
+	<CatalogKey tag="WesternBusinessDef" catalog="WesternCatalog" entry="Business"/>
+	<Field owner="WesternDeedComponent" field="_business" tag="WesternBusinessDef"/>
 	<Field owner="WesternDeedComponent" field="_crime" tag="LawCrimeDef"/>
 	<Field owner="WesternDeedComponent" field="_honorAction" tag="WesternHonorActionDef"/>
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>

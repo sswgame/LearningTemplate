@@ -70,4 +70,7 @@
 	<action name="MonsterHunt.Unequip" layer="MonsterHunt" trigger="Pressed">
 		<bind source="Key" code="U"/>
 	</action>
+	<action name="MonsterHunt.Job" layer="MonsterHunt" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
 </InputMap>

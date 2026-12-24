@@ -397,6 +397,46 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 무기 손질 규칙입니다(레드 데드 2 의 총기 상태 — 쏠수록 더러워져 성능이 떨어지고 총포상에서 닦으면 돌아옵니다. 망가지지 않습니다). `foulPerShot` 0 이면 더러워지지 않습니다. */
+    REFLECT()
+    struct WesternWeaponCareDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _foulPerShot{ 0 }; ///< 한 발마다 쌓이는 때
+        PROPERTY( Min = 1, Max = 100 )
+        int32 _dirtyAt{ 100 }; ///< 때가 이만큼 차면 성능이 떨어진다
+        PROPERTY( Min = 0, Max = 3 )
+        int32 _starPenalty{ 1 }; ///< 더러운 총으로 잡은 사냥감에서 떨어지는 등급
+        PROPERTY( Min = 0 )
+        int32 _cleanCost{ 0 }; ///< 총포상의 손질 값(카탈로그 통화)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 살 수 있는 부동산 · 사업 하나입니다. 산 뒤 `periodDays` 게임 일마다 `income` 이 들어옵니다. */
+    REFLECT()
+    struct WesternBusinessDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Min = 0 )
+        int32 _price{ 0 };
+        PROPERTY( Min = 1 )
+        int32 _income{ 1 };
+        PROPERTY( Min = 1 )
+        int32 _periodDays{ 7 };
+        PROPERTY()
+        hashed_string _owner{}; ///< 이 주인공(`WesternProtagonistComponent` 의 id)만 산다. 비면 누구나 산다
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class WesternCatalog
      * @brief 서부극 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.
@@ -417,6 +457,8 @@ namespace sw
      *       <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
      *       <HitZone id="head" penalty="0"/><HitZone id="body" penalty="1"/>
      *       <PeltGrade scales="0,0.3,0.6,1"/>
+     *       <WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
+     *       <Business id="saloon" price="100" income="12" periodDays="7" owner="arthur"/>
      *     </WesternCatalog>
      * @endcode
      * @details 음식 · 옷 · 사냥 무기는 공통 `ItemCatalog` 의 아이템 조각(`WesternFoodFragment` · `WesternClothingFragment` · `WesternHuntWeaponFragment`)이다(언리얼 Lyra 아이템 조각 자리).
@@ -460,6 +502,8 @@ namespace sw
         const WesternBondExperience& getBondExperience() const { return _bondExperience; }
         const WesternBreedingDef&    getBreeding() const { return _breeding; }
         const WesternSurvivalDef&    getSurvival() const { return _survival; }
+        const WesternWeaponCareDef&  getWeaponCare() const { return _weaponCare; }
+        const WesternBusinessDef*    findBusiness( const hashed_string& id ) const { return _businessCatalog.find( id ); }
         /** @brief 명예 세력 하나가 가진 평판 카탈로그입니다(`ReputationState` 가 빌려 씁니다). */
         const ReputationCatalog& getHonorReputation() const { return _honorReputation; }
         /** @brief 등급(0..3)의 값 배율입니다. */
@@ -483,6 +527,7 @@ namespace sw
         GameCatalog<WesternAnimalDef>      _animalCatalog;
         GameCatalog<WesternHitZoneDef>     _hitZoneCatalog;
         GameCatalog<WesternHonorActionDef> _honorActionCatalog;
+        GameCatalog<WesternBusinessDef>    _businessCatalog;
         vector<WesternHonorTierDef>        _listHonorTier;    ///< 낮은 값부터
         vector<WesternBondLevelDef>        _listBondLevel;    ///< 낮은 단계부터
         vector<WesternDeadEyeLevelDef>     _listDeadEyeLevel; ///< 낮은 단계부터
@@ -492,6 +537,7 @@ namespace sw
         WesternBreedingDef                 _breeding;
         ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_listBondLevel` 의 임계값 차이)
         WesternSurvivalDef                 _survival;
+        WesternWeaponCareDef               _weaponCare;
         LawCatalog                         _law;
         int32                              _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };

@@ -30,6 +30,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCombat.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntInvestigation.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagens.h"
+#include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntProgress.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
@@ -141,6 +142,22 @@ namespace sw
         [[nodiscard]] bool submitLevelUp();
         /** @brief 첫 장착 스킬을 슬롯에서 뺍니다(배운 채로 능력치만 빠진다). 배운 스킬을 다시 끼우는 것은 `submitLearnSkill` 입니다. 끼운 스킬이 없으면 false 입니다. */
         [[nodiscard]] bool submitUnequip();
+
+        // ---- 피로도 · 직업(판을 넘어 남는다) ----
+        /** @brief 지금 직업을 바꿉니다. 사냥 중이거나 모르는 직업 · 선행 레벨 미달이면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "monsterhunt.job", Tooltip = "Take the given hunter job" ) bool submitJob( const hashed_string& jobID );
+        /** @brief 고를 수 있는 다음 직업으로 바꿉니다(입력용). 바꿀 직업이 없으면 false 입니다. */
+        [[nodiscard]] bool submitNextJob();
+        /** @brief 저장한 피로도 · 직업 기록을 지웁니다(시나리오 · 테스트가 처음 상태에서 시작하게). */
+        FUNCTION( DevCommand = "monsterhunt.resetProgress", Tooltip = "Erase the saved fatigue use and hunter job levels" )
+        void resetProgress();
+        /** @brief 남은 일일 피로도입니다(휴식 보너스 포함). */
+        FUNCTION( Watch = "MonsterHunt.Fatigue", Tooltip = "Daily contract fatigue left, rest bonus included" )
+        int32 getFatigueLeft() const;
+        /** @brief 지금 직업의 레벨입니다. 직업이 없으면 0 입니다. */
+        FUNCTION( Watch = "MonsterHunt.JobLevel", Tooltip = "Level of the current hunter job (0 = no job)" )
+        int32          getJobLevel() const { return _progress._job.getLevel( _progress._job.getMain() ); }
+        const JobTree& getJobTree() const { return _progress._job; }
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 규칙 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
@@ -269,7 +286,13 @@ namespace sw
         /** @brief 판이 돌고 흥정이 끝나 사냥꾼이 움직이는 단계면 true 입니다. */
         bool    isAlive() const { return isMatchEnded() == false && ( _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt ); }
         float32 computeMonsterDistance() const;
-        /** @brief 흥정이 끝났으면 명상으로 횟수를 채우고 조사로 넘어갑니다. */
+        /** @brief 저장한 진행을 읽고 피로도를 오늘로 맞춥니다. 플랫폼 저장이 없으면 컴포넌트가 든 값을 이어 씁니다. */
+        void openProgress();
+        void saveProgress() const;
+        void advanceFatigueDay();
+        /** @brief 오늘 남은 피로도로 지금 계약을 받을 수 있으면 true 입니다. 모자라면 로그를 남깁니다. */
+        [[nodiscard]] bool pollCanPayFatigue();
+        /** @brief 흥정이 끝났으면 피로도를 쓰고 명상으로 횟수를 채워 조사로 넘어갑니다. */
         void beginInvestigation();
         void beginHunt();
         void updateHunt( GameSeconds frameTime );
@@ -380,6 +403,9 @@ namespace sw
         float32 _enrageSpeedScale{ 1.3f };
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
+        PROPERTY( Category = "Contract", DisplayName = "Fatigue Rules", Tooltip = "Daily allowance 'hunt_fatigue' the contracts spend; needed when the contract costs fatigue" )
+        LiveProgressRules   _fatigueRules{};
+        MonsterHuntProgress _progress{};
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MonsterHuntInvestigationEventKind, hashed_string> _arrInvestigationSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Contract Sound" )

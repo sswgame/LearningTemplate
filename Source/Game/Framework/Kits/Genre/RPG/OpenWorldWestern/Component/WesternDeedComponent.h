@@ -20,6 +20,7 @@ namespace sw
 {
     struct ItemDef;
     struct WesternAnimalDef;
+    struct WesternBusinessDef;
     struct LawCrimeDef;
     struct WesternHitZoneDef;
     struct WesternHonorActionDef;
@@ -99,6 +100,8 @@ namespace sw
         CatalogKey<ItemDef> _clothing{};
         PROPERTY( Category = "Deed", DisplayName = "Goods", Tooltip = "Pick goods: <Item id> the store of the director stocks", EditCondition = "_kind == PickGoods", EditConditionHides )
         CatalogKey<ItemDef> _goods{};
+        PROPERTY( Category = "Deed", DisplayName = "Business", Tooltip = "Buy property: <Business id> in the western catalog", EditCondition = "_kind == BuyProperty", EditConditionHides )
+        CatalogKey<WesternBusinessDef> _business{};
         PROPERTY( Category = "Hunt", DisplayName = "Weapon", Tooltip = "Hunt: <Item id> of the killing shot (its WesternHuntWeapon fragment)" )
         CatalogKey<ItemDef> _weapon{};
         PROPERTY( Category = "Hunt", DisplayName = "Hit Zone", Tooltip = "Hunt: <HitZone id> of the killing shot" )

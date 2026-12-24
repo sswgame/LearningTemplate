@@ -15,11 +15,14 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternProtagonistComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
@@ -48,6 +51,7 @@ namespace sw
         , _requestedVerb{}
         , _bAutoMountRequested{ SW_FALSE }
         , _bGoodsDirty{ SW_FALSE }
+        , _bPossessDirty{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -73,7 +77,8 @@ namespace sw
             _outlaw->relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
             if ( _store.has_value() )
                 _store->relink( *_pShopCatalog, *_pItemCatalog );
-            _bGoodsDirty = SW_TRUE;
+            _bGoodsDirty   = SW_TRUE;
+            _bPossessDirty = _switchButton.empty() ? SW_FALSE : SW_TRUE; // 주인공이 하나인 맵의 빙의는 건드리지 않는다
         }
         io.value( *_outlaw );
         if ( _store.has_value() )
@@ -93,32 +98,27 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternGameMode.PlayerDoesNotPoint", "[Western] Player does not point at an object with a pawn - the game cannot open" );
             return false;
         }
-        if ( pPlayerPawn->findButton( _whistleButton ).has_value() == false )
+        if ( validateRiderPawn( *pPlayerPawn ) == false )
+            return false; // 까닭은 검사가 남겼다
+        const WesternProtagonistComponent* const pStarting = pPlayerPawn->getOwner().getComponent<WesternProtagonistComponent>();
+        if ( _switchButton.empty() == false )
         {
-            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoWhistle", "[Western] the rider pawn has no whistle button '%#' - the game cannot open", _whistleButton.c_str() );
-            return false;
-        }
-        if ( pPlayerPawn->findButton( _useButton ).has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoUse", "[Western] the rider pawn has no use button '%#' - the game cannot open", _useButton.c_str() );
-            return false;
-        }
-        if ( pPlayerPawn->findButton( _deadEyeButton ).has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoDeadEye", "[Western] the rider pawn has no dead eye button '%#' - the game cannot open", _deadEyeButton.c_str() );
-            return false;
-        }
-        if ( pPlayerPawn->findButton( _careButton ).has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoCare", "[Western] 기수 폰에 돌봄 버튼 '%#' 이 없다 - 판을 열 수 없다", _careButton.c_str() );
-            return false;
-        }
-        for ( const hashed_string& button : _arrSocialButton )
-        {
-            if ( pPlayerPawn->findButton( button ).has_value() == false )
+            if ( pStarting == nullptr )
             {
-                SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoSocial", "[Western] 기수 폰에 말 걸기 버튼 '%#' 이 없다 - 판을 열 수 없다", button.c_str() );
+                SW_LOG_ERROR_ID( "WesternGameMode.PlayerNotProtagonist", "[Western] 전환 버튼이 있는 맵의 Player 에 WesternProtagonistComponent 가 없다 - 판을 열 수 없다" );
                 return false;
+            }
+            const GameObjectManager* pProtagonistManager = findManager();
+            if ( pProtagonistManager == nullptr )
+                return false;
+            for ( const WesternProtagonistComponent* pProtagonist : pProtagonistManager->getComponentRegistry().getAll<WesternProtagonistComponent>() )
+            {
+                const PawnComponent* pPawn = pProtagonist->getOwner().getComponent<PawnComponent>();
+                if ( pPawn == nullptr || validateRiderPawn( *pPawn ) == false )
+                {
+                    SW_LOG_ERROR_ID( "WesternGameMode.ProtagonistNotRider", "[Western] 주인공 '%#' 이 기수 폰이 아니다 - 판을 열 수 없다", pProtagonist->getID().c_str() );
+                    return false;
+                }
             }
         }
         // 탄 동안 조종자가 말 폰에 빙의하므로 돌봄은 말 폰의 버튼으로 읽는다 — 버튼이 없는 말은 타면 돌볼 수 없다.
@@ -163,6 +163,8 @@ namespace sw
                                        pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr, _regionID.key(), _regionBaseTemperature, sight );
         if ( _outlaw.has_value() == false )
             return false; // 까닭은 무법자가 남겼다
+        if ( pStarting != nullptr )
+            _outlaw->setStartingProtagonist( pStarting->getID() );
         if ( pWallet->isFreshGame() && _startingMoney > 0 )
             pWallet->getWallet().add( _pWesternCatalog->getCurrency(), _startingMoney );
         return _shopDataPath.empty() || openStore( *pWallet, pBag );
@@ -234,7 +236,7 @@ namespace sw
         ItemStackList worn;
         _store->computeShelf( shelf );
         _store->computeWorn( worn );
-        const GameObject* pPlayer = findGameObject( _player );
+        const GameObject* pPlayer = findGameObject( findPlayerHandle() );
         for ( GoodsDisplayComponent* pDisplay : manager.getComponentRegistry().getAll<GoodsDisplayComponent>() )
         {
             const GameObject&           owner = pDisplay->getOwner();
@@ -301,6 +303,18 @@ namespace sw
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.breedHorse(); } );
         }
+        if ( _bPossessDirty == SW_TRUE )
+        {
+            _bPossessDirty = SW_FALSE;
+            pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
+            { gameMode.possessPlayerPawn(); } );
+        }
+        const bool bSwitch = _switchButton.empty() == false && pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _switchButton ) );
+        if ( bSwitch )
+        {
+            pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
+            { gameMode.switchProtagonist(); } );
+        }
         const bool bUse = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _useButton ) );
         if ( bUse )
         {
@@ -332,9 +346,86 @@ namespace sw
         }
     }
 
+    GameObjectHandle WesternGameModeComponent::findPlayerHandle() const
+    {
+        const GameObjectManager* pManager = findManager();
+        const bool               bSingle  = _outlaw.has_value() == false || _outlaw->getProtagonist().empty();
+        if ( bSingle || pManager == nullptr )
+            return _player;
+        const WesternProtagonistComponent* pProtagonist = WesternProtagonistComponent::find( *pManager, _outlaw->getProtagonist() );
+        return pProtagonist != nullptr ? pProtagonist->getOwner().getHandle() : GameObjectHandle{};
+    }
+
     const PawnComponent* WesternGameModeComponent::findPlayerPawn() const
     {
-        return findOn<PawnComponent>( _player );
+        return findOn<PawnComponent>( findPlayerHandle() );
+    }
+
+    bool WesternGameModeComponent::validateRiderPawn( const PawnComponent& pawn ) const
+    {
+        if ( pawn.findButton( _whistleButton ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoWhistle", "[Western] the rider pawn has no whistle button '%#' - the game cannot open", _whistleButton.c_str() );
+            return false;
+        }
+        if ( pawn.findButton( _useButton ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoUse", "[Western] the rider pawn has no use button '%#' - the game cannot open", _useButton.c_str() );
+            return false;
+        }
+        if ( pawn.findButton( _deadEyeButton ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoDeadEye", "[Western] the rider pawn has no dead eye button '%#' - the game cannot open", _deadEyeButton.c_str() );
+            return false;
+        }
+        if ( pawn.findButton( _careButton ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoCare", "[Western] 기수 폰에 돌봄 버튼 '%#' 이 없다 - 판을 열 수 없다", _careButton.c_str() );
+            return false;
+        }
+        for ( const hashed_string& button : _arrSocialButton )
+        {
+            if ( pawn.findButton( button ).has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoSocial", "[Western] 기수 폰에 말 걸기 버튼 '%#' 이 없다 - 판을 열 수 없다", button.c_str() );
+                return false;
+            }
+        }
+        if ( _switchButton.empty() == false && pawn.findButton( _switchButton ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoSwitch", "[Western] 기수 폰에 전환 버튼 '%#' 이 없다 - 판을 열 수 없다", _switchButton.c_str() );
+            return false;
+        }
+        return true;
+    }
+
+    void WesternGameModeComponent::switchProtagonist()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+            return;
+        WesternOutlaw&                           outlaw       = requireOutlaw();
+        const WesternProtagonistComponent* const pNext        = WesternProtagonistComponent::findNext( *pManager, outlaw.getProtagonist() );
+        const bool                               bUnavailable = pNext == nullptr || findMountedHorse() != nullptr;
+        if ( bUnavailable || outlaw.switchProtagonist( pNext->getID() ) == false )
+        {
+            SW_LOG_INFO_ID( "WesternGameMode.SwitchRefused", "[Western] 지금은 주인공을 바꿀 수 없다" );
+            return;
+        }
+        possessPlayerPawn();
+        _bGoodsDirty = SW_TRUE; // 걸친 옷 진열이 새 주인공에게 간다
+        SW_LOG_INFO_ID( "WesternGameMode.Switched", "[Western] 주인공을 '%#' 로 바꿨다", pNext->getID().c_str() );
+    }
+
+    void WesternGameModeComponent::possessPlayerPawn()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        PawnComponent*     pPawn    = findOn<PawnComponent>( findPlayerHandle() );
+        if ( pManager == nullptr || pPawn == nullptr )
+            return;
+        PlayerControllerComponent* const pController = ControlSystem::getOrCreatePlayerController( *pManager, 0 );
+        if ( pController != nullptr )
+            pController->possess( *pPawn );
     }
 
     const SceneComponent* WesternGameModeComponent::findPlayerScene() const
@@ -421,13 +512,13 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        const int32 calledCount = FollowOwnerAIControllerComponent::recallFollowers( *pManager, _player );
+        const int32 calledCount = FollowOwnerAIControllerComponent::recallFollowers( *pManager, findPlayerHandle() );
         SW_LOG_INFO_ID( "WesternGameMode.WhistleHorseComing", "[Western] whistle - %# horse(s) coming", calledCount );
     }
 
     void WesternGameModeComponent::mountNearestHorse()
     {
-        PawnComponent*           pPawn    = findOn<PawnComponent>( _player );
+        PawnComponent*           pPawn    = findOn<PawnComponent>( findPlayerHandle() );
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return; // 탑승은 서버가 정해 복제하는 상태라 접속한 클라이언트의 월드는 바꾸지 않는다

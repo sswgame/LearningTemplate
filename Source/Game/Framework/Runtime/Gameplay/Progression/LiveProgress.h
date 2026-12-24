@@ -55,6 +55,9 @@ namespace sw
         int32 _limit{ 1 };
         PROPERTY()
         LivePeriod _period{ LivePeriod::Daily };
+        /** @brief 휴식 보너스 상한입니다(로스트아크). 쓰지 않은 횟수와 건너뛴 주기의 횟수가 여기까지 다음 주기에 더해진다. 0 이면 이월하지 않는다. */
+        PROPERTY( Min = 0 )
+        int32 _restCap{ 0 };
     };
 } // namespace sw
 
@@ -144,6 +147,8 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<NamedCount> _listUsed{}; ///< 횟수 id → 이번 주기에 쓴 양
+        PROPERTY( RuntimeState )
+        vector<NamedCount> _listRested{}; ///< 횟수 id → 이번 주기에 이월된 양(`AllowanceDef::_restCap`)
         PROPERTY( RuntimeState )
         vector<NamedCount> _listProgress{}; ///< 임무 id → 이번 주기 누적
         PROPERTY( RuntimeState )

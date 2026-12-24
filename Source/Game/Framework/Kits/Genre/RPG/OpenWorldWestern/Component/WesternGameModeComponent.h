@@ -136,7 +136,12 @@ namespace sw
             { return store.getLoadedItems().getTotalCount(); } );
         }
 
-        /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
+        FUNCTION( Watch = "Western.WeaponFouling", Tooltip = "Worst weapon fouling (0..100) on the western game mode on target" )
+        optional<int32> findWeaponFouling() const { return _outlaw.transform( &WesternOutlaw::getWorstFouling ); }
+        FUNCTION( Watch = "Western.Properties", Tooltip = "Businesses owned on the western game mode on target" )
+        optional<int32> countProperties() const { return _outlaw.transform( &WesternOutlaw::getPropertyCount ); }
+
+        /** @brief 지금 조종하는 주인공의 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
 
     protected:
@@ -164,6 +169,14 @@ namespace sw
         void careForHorse();
         /** @brief 탄 말(없으면 곁의 말)을 그 곁의 다른 말과 교배합니다. */
         void breedHorse();
+        /** @brief 지금 주인공의 오브젝트입니다. 주인공을 나누지 않는 맵은 `_player` 이고, 저장된 주인공이 씬에 없으면 무효 핸들입니다. */
+        GameObjectHandle findPlayerHandle() const;
+        /** @brief 기수로 쓸 폰 @p pawn 에 디렉터가 읽는 버튼이 모두 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validateRiderPawn( const PawnComponent& pawn ) const;
+        /** @brief 다음 주인공으로 바꿉니다(수배 · 갇힘 · 데드아이 · 탑승 중이면 거절). 틱 뒤에 돕니다. */
+        void switchProtagonist();
+        /** @brief 로컬 플레이어의 조종자를 지금 주인공의 폰에 빙의시킵니다. 틱 뒤에 돕니다. */
+        void possessPlayerPawn();
         /** @brief 기수 폰이 선 자리(오브젝트의 장면 루트)입니다. 폰이나 장면이 없으면 nullptr 입니다. */
         const SceneComponent* findPlayerScene() const;
         /** @brief 기수 곁의 가장 가까운 말(`_careRange` 안)입니다. 없으면 nullptr 입니다. */
@@ -215,6 +228,8 @@ namespace sw
         hashed_string _careButton{};
         PROPERTY( Category = "Input", DisplayName = "Breed Button", Tooltip = "Button that breeds the horse in use with the other horse beside it" )
         hashed_string _breedButton{};
+        PROPERTY( Category = "Control", DisplayName = "Switch Button", Tooltip = "Intent button on every protagonist pawn that switches to the next protagonist; empty means this map has one protagonist" )
+        hashed_string _switchButton{};
         PROPERTY( Category = "Control", DisplayName = "Care Range", Min = 0.1, Tooltip = "How near the rider must be to a horse to care for it", Units = m )
         float32 _careRange{ 2.5f };
         // shortcut: 먹이는 가방이 아니라 정한 먹이 하나를 값없이 준다(프레리 플레이어에게 가방이 없다). 코어가 비어야 먹으므로 모을 수는 없다. 가방이 붙으면 가방에서 덜어 내는 쪽으로 올린다.
@@ -274,7 +289,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
         PROPERTY( Transient )
-        uint8                  _bGoodsDirty : 1; ///< 진열 메시를 다시 맞춰야 한다
-        [[maybe_unused]] uint8 _reserved    : 6;
+        uint8 _bGoodsDirty : 1; ///< 진열 메시를 다시 맞춰야 한다
+        PROPERTY( Transient )
+        uint8                  _bPossessDirty : 1; ///< 불러온 주인공의 폰에 조종자를 다시 빙의시켜야 한다
+        [[maybe_unused]] uint8 _reserved      : 5;
     };
 } // namespace sw
