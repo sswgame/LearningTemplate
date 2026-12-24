@@ -61,6 +61,10 @@
 		<bind source="Key" code="I"/>
 		<bind source="Gamepad" code="Start"/>
 	</action>
+	<!-- 택틱스: 고른 유닛이 커서의 이웃 유닛을 민다(키보드만. 누름 트리거의 패드 버튼이 남아 있지 않다) -->
+	<action name="KitDemo.Shove" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
 	<!-- 액션 플랫포머 갈림길 판: 주문, 선택지 셋 -->
 	<action name="KitDemo.Spell" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="U"/>

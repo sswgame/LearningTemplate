@@ -216,6 +216,9 @@ namespace sw::editor
         FakeAdminAccount* pAccount = findMutableAccount( request._accountID );
         if ( pAccount == nullptr )
             return AdminResult::UnknownAccount;
+        // 메모리 제공자는 범위 제재를 담지 않는다. 받아 두면 범위 요청이 전체 제재로 걸린다
+        if ( request._sanctionScope.empty() == false )
+            return AdminServiceResult::fail( OnlineError::kUnavailable );
         // `==` 로는 Count 너머의 값이 지나 제재 칸 밖을 읽고 썼다.
         if ( request._until.count() < 0 || static_cast<uint8>( request._sanctionKind ) >= static_cast<uint8>( ServiceSanctionKind::Count ) )
             return AdminServiceResult::fail( OnlineError::kInvalidRequest );

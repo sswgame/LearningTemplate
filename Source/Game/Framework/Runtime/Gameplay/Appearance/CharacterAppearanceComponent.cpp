@@ -384,6 +384,7 @@ namespace sw
         , _listSlotOverride{}
         , _listHiddenSlot{}
         , _listRigUnit{}
+        , _listAppliedMaterialName{}
         , _taskUnit{}
         , _selection{}
         , _pPreviewDatabase{ nullptr }
@@ -626,6 +627,51 @@ namespace sw
         return applyCustomization( changed, CustomizationKind::Choice );
     }
 
+    bool CharacterAppearanceComponent::placeSkinLayer( const hashed_string& layer, float32 u, float32 v, float32 scale, float32 degrees )
+    {
+        AppearanceSelection selection;
+        captureSelection( selection );
+        const AppearanceDatabase* pDatabase  = findDatabase();
+        const SkinLayerDef*       pDef       = pDatabase != nullptr ? pDatabase->getSkinLayers().findLayer( layer ) : nullptr;
+        const bool                bDressed   = selection._basePresetID.empty() == false;
+        const bool                bPlaceable = pDef != nullptr && pDef->_bPlaceable == SW_TRUE;
+        if ( bDressed == false || bPlaceable == false )
+        {
+            SW_LOG_WARNING_ID( "CharacterAppearance.SkinLayerRejected", "Appearance of '%#' cannot place skin layer '%#' (not dressed, unknown or not placeable)", getOwnerName().c_str(), layer.c_str() );
+            return false;
+        }
+        SkinLayerValue* pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._listSkinLayer, layer );
+        if ( pValue == nullptr )
+        {
+            SkinLayerValue added;
+            added._layer   = layer;
+            added._color   = pDef->_defaultColor;
+            added._opacity = pDef->_defaultOpacity;
+            selection._listSkinLayer.push_back( added );
+            pValue = &selection._listSkinLayer.back();
+        }
+        const float32 size = MathUtil::clamp( scale, SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale );
+        pValue->_offset    = float2{ MathUtil::clamp( u, 0.0f, 1.0f ), MathUtil::clamp( v, 0.0f, 1.0f ) };
+        pValue->_scale     = float2{ size, size };
+        pValue->_rotation  = Radians::fromDegrees( MathUtil::clamp( degrees, -SkinLayerValue::kMaxRotation, SkinLayerValue::kMaxRotation ) );
+        pValue->quantize(); // 공유 코드 · 세이브와 같은 격자 — 보낸 쪽과 받은 쪽의 굽기가 같다
+        applySelection( selection );
+        return true;
+    }
+
+    bool CharacterAppearanceComponent::removeSkinLayer( const hashed_string& layer )
+    {
+        AppearanceSelection selection;
+        captureSelection( selection );
+        const size_t countBefore = selection._listSkinLayer.size();
+        VectorUtil::removeIf( selection._listSkinLayer, [&layer]( const SkinLayerValue& value )
+        { return value._layer == layer; } );
+        if ( selection._listSkinLayer.size() == countBefore )
+            return false;
+        applySelection( selection );
+        return true;
+    }
+
     bool CharacterAppearanceComponent::applyCustomization( const CustomizationValue& value, CustomizationKind kind )
     {
         const utf8* const   pOwnerName = getOwnerName().c_str();
@@ -730,6 +776,28 @@ namespace sw
         }
         outSelection = _selection;
         CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, outSelection._listSlot );
+    }
+
+    hashed_string CharacterAppearanceComponent::findVoiceSound() const
+    {
+        AppearanceSelection selection;
+        captureSelection( selection );
+        const AppearanceDatabase*     pDatabase = findDatabase();
+        const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->getSchemas().findSchema( selection._schema ) : nullptr;
+        if ( pSchema == nullptr )
+            return hashed_string{};
+        CustomizationValueSet values;
+        if ( pSchema->normalize( selection._customization, values, nullptr ).has_value() == false )
+            return hashed_string{};
+        for ( const CustomizationParamDef& param : pSchema->_listParameter )
+        {
+            const CustomizationValue*     pValue  = values.findValue( param._name );
+            const CustomizationOptionDef* pOption = pValue != nullptr ? param.findOption( pValue->_option ) : nullptr;
+            const bool                    bVoiced = pOption != nullptr && pOption->_voiceSound.empty() == false;
+            if ( bVoiced && param.isActive( *pSchema, values ) )
+                return pOption->_voiceSound;
+        }
+        return hashed_string{};
     }
 
     void CharacterAppearanceComponent::setSlotItem( const hashed_string& slot, const hashed_string& itemID )
@@ -1695,10 +1763,32 @@ namespace sw
         using Internal                     = CharacterAppearanceComponentInternal;
         const ResolvedAppearance& resolved = _state.getResolved();
         const ResolvedPart*       pBody    = _bodyPart >= 0 ? &resolved._listPart[static_cast<size_t>( _bodyPart )] : nullptr;
+        // 지난 조립이 건 값을 먼저 지운다 — 값이 사라진 조립(염색 끄기 · 조건이 깨진 매개변수)에서 살아남는 메시의 인스턴스에 옛 색이 남는다.
+        const auto clearApplied = [this]( MeshComponent& mesh, const hashed_string& /*source*/ )
+        {
+            MaterialInstance* pInstance = mesh.getMaterialInstance().get();
+            if ( pInstance == nullptr )
+                return;
+            for ( const hashed_string& name : _listAppliedMaterialName )
+            {
+                pInstance->clearParameter( name );
+            }
+        };
+        clearApplied( body, hashed_string{} );
+        for ( const TComponentHandle<MeshSectionComponent>& handle : _listBodySection )
+        {
+            MeshSectionComponent* pSection = manager.resolveComponent( handle );
+            if ( pSection != nullptr )
+                clearApplied( *pSection, hashed_string{} );
+        }
+        for ( const SpawnedPart& spawned : _listSpawnedPart )
+        {
+            forEachPartMesh( manager, spawned, clearApplied );
+        }
+        _listAppliedMaterialName.clear();
         for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
         {
-            if ( value._target == ResolvedMaterialTarget::DyeChannel )
-                continue; // 염색 마스크 채널은 그것을 읽는 머티리얼이 생기면 적용한다. 팔레트 칸(`_swapTo0` 류)은 값 그대로 매개변수다
+            (void)VectorUtil::addUnique( _listAppliedMaterialName, value._name );
             // 구간을 적은 값은 그 구간을 그리는 메시에만 건다(@p source 는 그 메시가 그리는 원본 구간 이름) — 부품마다, 구간마다 셰이더 효과를 달리한다.
             const auto applyToMesh = [&value]( MeshComponent& mesh, const hashed_string& source )
             {

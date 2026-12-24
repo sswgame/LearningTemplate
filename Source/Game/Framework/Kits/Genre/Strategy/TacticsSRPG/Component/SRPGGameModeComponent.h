@@ -132,6 +132,8 @@ namespace sw
         [[nodiscard]] bool endPlayerPhase();
         /** @brief 고른 유닛을 개발합니다(개발 분기 중 첫 번째, 행동은 쓰지 않는다). 고른 유닛이 없거나 기체 레벨이 모자라 갈 분기가 없으면 false 입니다. */
         [[nodiscard]] bool developSelected();
+        /** @brief 고른 유닛이 칸 @p cell 의 이웃 유닛을 밉니다(`SRPGBattlefield::shoveUnit`, 행동은 끝내지 않는다). 고른 유닛이 없거나 밀 수 없으면 false 입니다. */
+        [[nodiscard]] bool shoveCell( int2 cell );
         /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
         static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
 
@@ -165,6 +167,21 @@ namespace sw
             return _field.transform( []( const SRPGBattlefield& field )
             { return field.countAlive( kSRPGPlayerTeam ); } );
         }
+        FUNCTION( Watch = "SRPG.EnemyHP", Tooltip = "Total HP of the living enemy units" )
+        optional<int32> findEnemyHP() const
+        {
+            return _field.transform( []( const SRPGBattlefield& field )
+            {
+                int32 total = 0;
+                for ( const SRPGUnit& unit : field.getUnits() )
+                {
+                    total += unit._team == kSRPGEnemyTeam && unit._bAlive == SW_TRUE ? unit._hp : 0;
+                }
+                return total;
+            } );
+        }
+        FUNCTION( Watch = "SRPG.BurningCells", Tooltip = "Cells of the battlefield that are on fire" )
+        optional<int32> findBurningCells() const { return _field.transform( &SRPGBattlefield::countBurningCells ); }
         /** @brief 성장 기록에 남은 레벨 오름 수입니다. */
         FUNCTION( Watch = "SRPG.LevelUps", Tooltip = "Level-ups left in the battle growth log (pilot and unit)" )
         int32 getLevelUps() const { return static_cast<int32>( _growthLog.countKind( GrowthEventKind::LevelUp ) ); }

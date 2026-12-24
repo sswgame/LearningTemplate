@@ -58,6 +58,7 @@ namespace sw
         Party,
         Custom,
         Whisper,
+        Channel, ///< 게임 채널(`channel.<번호 16진>`)의 대화방. 채널 로직만 멤버를 넣는다. 저장 값이라 끝에 더했다
         Count
     };
 } // namespace sw
@@ -120,6 +121,7 @@ namespace sw
         [[nodiscard]] static bool tryParseWhisper( string_view channelID, AccountID& outLow, AccountID& outHigh );
         static string             makeGuild( uint64 guildID );
         static string             makeParty( uint64 partyID );
+        static string             makeChannel( uint64 channelNumber );
         /** @brief 귓속말 기록 키를 만듭니다. 두 계정의 순서와 무관하게 같은 키가 나옵니다. */
         static string makeWhisper( AccountID first, AccountID second );
         /** @brief 모든 귓속말 채널 id 의 공통 접두입니다. 귓속말 기록을 작은 계정 순으로 열거할 때 넘긴다. */

@@ -206,6 +206,12 @@ msgctxt "Bell tower"
 msgid "Bell tower"
 msgstr "종탑"
 
+#. Context: Dialogue line
+#: game/dialogue/shooter_3d/mirror_talk.dialogue.xml
+msgctxt "Better than the helmet did."
+msgid "Better than the helmet did."
+msgstr "투구 쓸 때보다는 낫네."
+
 #. Context: Dialogue choice
 #: game/dialogue/court/porter.dialogue.xml
 msgctxt "Boast about your cases."
@@ -413,6 +419,12 @@ msgstr "남은 날"
 msgctxt "Dex"
 msgid "Dex"
 msgstr "도감"
+
+#. Context: Dialogue line
+#: game/dialogue/shooter_3d/mirror_talk.dialogue.xml
+msgctxt "Do the horns suit me?"
+msgid "Do the horns suit me?"
+msgstr "뿔이 나한테 어울려?"
 
 #. Context: TextWidget._text
 #: game/ui/fighting/hud.ui.xml
@@ -700,6 +712,12 @@ msgctxt "Heraldic Cape"
 msgid "Heraldic Cape"
 msgstr "문장 망토"
 
+#. Context: Dialogue speaker name
+#: game/dialogue/shooter_3d/mirror_talk.dialogue.xml
+msgctxt "Hero"
+msgid "Hero"
+msgstr "영웅"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "High Heels"
@@ -736,6 +754,21 @@ msgstr "시각"
 msgctxt "Howler Oil"
 msgid "Howler Oil"
 msgstr "하울러 오일"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+msgctxt "Hub.ChannelNormal"
+msgid "Town square"
+msgstr "광장"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+msgctxt "Hub.ChannelPvp"
+msgid "Open combat"
+msgstr "자유 전투"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp
+msgctxt "Hub.ChannelVeteran"
+msgid "Veterans"
+msgstr "숙련자"
 
 #: Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp
 msgctxt "Hub.RemovedForAbuse"
@@ -2019,6 +2052,12 @@ msgstr "송어"
 msgctxt "Turn"
 msgid "Turn"
 msgstr "턴"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/shooter_3d/mirror_talk.dialogue.xml
+msgctxt "Twin"
+msgid "Twin"
+msgstr "쌍둥이"
 
 #. Context: Dialogue evidence description
 #: game/dialogue/court/bell.dialogue.xml

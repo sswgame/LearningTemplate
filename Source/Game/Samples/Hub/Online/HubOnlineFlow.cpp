@@ -93,6 +93,26 @@ namespace sw
                     SW_LOG_WARNING_ID( "Hub.OnlineLiveEventsFailed", "[Hub] online live events failed (error %#)", result._errorCode );
             }
 
+            /** @brief 로그인하면 열려 있고 붐비지 않는 첫 채널에 들어갑니다(상용 게임의 자동 배정). 이미 채널에 있거나 채널이 없으면 아무것도 하지 않습니다. 다른 채널은 플레이어가 옮깁니다. */
+            static void onChannelList( const OnlineResult<ChannelListReply>& result )
+            {
+                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const bool                    bSeated  = result.isOk() && result._reply._currentNumber != 0;
+                const bool                    bSkip    = bSeated || pSession == nullptr;
+                if ( result.isOk() == false || bSkip )
+                    return;
+                for ( const ChannelEntry& entry : result._reply._listChannel )
+                {
+                    const bool bRoomy = entry._level < ChannelEntry::kCrowdedLevel;
+                    if ( entry._bOpen == SW_FALSE || bRoomy == false )
+                        continue;
+                    ChannelRequest request;
+                    request._number = entry._number;
+                    (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
+                    return;
+                }
+            }
+
             static void onServiceStatus( const OnlineResult<ServerDirectoryStatus>& result )
             {
                 if ( result.isOk() )
@@ -131,6 +151,7 @@ namespace sw
         , _lobbyLease{}
         , _lobby{}
         , _lastLobbyResult{ MatchmakingResult::Ok }
+        , _lastQueueResult{ MatchmakingResult::Ok }
         , _lobbyRemovedReason{ KickReason::None }
         , _assignment{}
         , _pendingTicket{}
@@ -278,6 +299,14 @@ namespace sw
 
     void HubOnlineFlow::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )
     {
+        _lastQueueResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ result._reply._result };
+        if ( result._errorCode == OnlineError::kOk && result._reply._result == MatchmakingResult::ModeClosed )
+        {
+            SW_LOG_INFO_ID( "Hub.OnlineQueueClosed", "[Hub] 일정 이벤트가 열려 있지 않아 이 매칭 모드는 줄을 받지 않는다" );
+            if ( _matchState == HubMatchState::Queued )
+                clearMatch();
+            return;
+        }
         if ( result.isOk() )
         {
             SW_LOG_INFO_ID( "Hub.OnlineQueued", "[Hub] online queue joined (ticket %#)", result._reply._ticketID );
@@ -364,6 +393,7 @@ namespace sw
             else if ( reply._operation == AccountMethodName::Login )
             {
                 SW_LOG_INFO_ID( "Hub.OnlineLoggedIn", "[Hub] online login done" );
+                (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::ListChannels>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>, &HubOnlineFlowInternal::onChannelList ) );
             }
             else if ( reply._operation == AccountMethodName::IssueGameTicket )
             {
@@ -843,10 +873,11 @@ namespace sw
         SW_LOG_INFO_ID( "Hub.OnlineScoreSubmitted", "[Hub] online score submitted - best %#", result._reply._score );
     }
 
-    void HubOnlineFlow::requestTopKills( OnlineSessionSubsystem& session )
+    void HubOnlineFlow::requestTopKills( OnlineSessionSubsystem& session, string_view boardID )
     {
         const GameSettings& settings = session.getGameSettings();
-        if ( requireSetting( settings._onlineLeaderboard, "onlineLeaderboard" ) == false )
+        const string_view   board    = boardID.empty() ? string_view{ settings._onlineLeaderboard } : boardID;
+        if ( requireSetting( board, "onlineLeaderboard" ) == false )
             return;
         if ( settings._onlineLeaderboardTopCount <= 0 )
         {
@@ -854,7 +885,7 @@ namespace sw
             return;
         }
         LeaderboardTopRequest request;
-        request._boardID = settings._onlineLeaderboard;
+        request._boardID = string( board );
         request._offset  = 0;
         request._count   = settings._onlineLeaderboardTopCount;
         (void)session.get<LeaderboardClient>().call<LeaderboardMethod::GetTop>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<LeaderboardMethod::GetTop>, &HubOnlineFlow::onTopKills, this ) );

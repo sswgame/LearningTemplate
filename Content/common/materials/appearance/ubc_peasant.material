@@ -9,5 +9,6 @@
 		<item assetPath="common/textures/quaternius/outfits/t_peasant_orm.dds" name="_ormMap" />
 		<item assetPath="common/textures/quaternius/outfits/t_peasant_base_color.dds" name="_albedoMap" />
 		<item assetPath="common/textures/quaternius/outfits/t_peasant_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/dye/t_peasant_dye_mask.dds" name="_dyeMask" />
 	</_properties>
 </MaterialDef>

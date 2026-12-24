@@ -36,6 +36,11 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.AssignChannelOperator" source="Make channel operator">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.ClosedReports" source="Closed reports">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
@@ -111,6 +116,11 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.RemoveChannelOperator" source="Remove channel operator">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.RemoveLiveEvent" source="Remove live event">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
@@ -147,6 +157,11 @@
 			</origins>
 		</entry>
 		<entry key="EdPluginField.AnnouncementSeconds0UntilRemoved" source="Notice seconds (0 = until removed)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginField.ChannelNumber" source="Channel number">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
@@ -267,7 +282,17 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPluginWidget.SanctionScope" source="Sanction scope (empty = global)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPluginWidget.ScopeAllOrServerKind" source="Scope (all or server kind)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.ScopedKind" source="Scoped kind">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>

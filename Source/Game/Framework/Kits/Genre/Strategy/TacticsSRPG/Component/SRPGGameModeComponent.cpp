@@ -332,6 +332,20 @@ namespace sw
         return true;
     }
 
+    bool SRPGGameModeComponent::shoveCell( int2 cell )
+    {
+        if ( isAwaitingCommand() == false || _selectedUnit < 0 )
+            return false;
+        const optional<int32> target = requireField().findUnitAt( cell );
+        if ( target.has_value() == false || requireField().shoveUnit( _selectedUnit, *target ) == false )
+        {
+            SW_LOG_INFO_ID( "SRPG.CannotShove", "[SRPG] unit %# cannot shove (%#, %#)", _selectedUnit, cell._x, cell._y );
+            return false;
+        }
+        settle();
+        return true;
+    }
+
     void SRPGGameModeComponent::runAIPhase()
     {
         const int32 team = requireField().getPhaseTeam();
@@ -355,6 +369,12 @@ namespace sw
                 SW_LOG_INFO_ID( "SRPG.Phase", "[SRPG] turn %# - %# phase", requireField().getTurn(), event._team );
             else if ( event._kind == SRPGEvent::Kind::Developed )
                 SW_LOG_INFO_ID( "SRPG.Developed", "[SRPG] unit %# developed", event._unit.value() );
+            else if ( event._kind == SRPGEvent::Kind::Shoved )
+                SW_LOG_INFO_ID( "SRPG.Shoved", "[SRPG] unit %# shoved unit %#", event._unit.value(), event._other.value() );
+            else if ( event._kind == SRPGEvent::Kind::Fell )
+                SW_LOG_INFO_ID( "SRPG.Fell", "[SRPG] unit %# fell and took %# damage", event._unit.value(), event._value );
+            else if ( event._kind == SRPGEvent::Kind::Burned )
+                SW_LOG_INFO_ID( "SRPG.Burned", "[SRPG] unit %# burned for %# damage", event._unit.value(), event._value );
             if ( event._kind == SRPGEvent::Kind::Hit )
                 formatstring( cause, "hit unit %#", event._other.value() );
             else if ( event._kind == SRPGEvent::Kind::Destroyed )

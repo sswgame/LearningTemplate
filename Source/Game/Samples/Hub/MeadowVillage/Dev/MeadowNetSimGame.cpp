@@ -19,6 +19,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 namespace sw
 {
@@ -58,10 +59,18 @@ namespace sw
 
             /**
              * @brief 이 월드의 열린 하우징 부지(월드에 하나) 값입니다. `PlacementCount` · `ViewCount` · `Funds` · `Owned`(이 월드의 플레이어가 주인이면 1) · `PendingRequests` ·
-             *        `LastResult`(`HousingPlaceResult` 이름)입니다. 열린 부지가 없으면 값이 없다.
+             *        `LastResult`(`HousingPlaceResult` 이름)입니다. 열린 부지가 없으면 값이 없다. `CoopHumans` 는 협동 파티 자리에 앉은 연결 수입니다.
              */
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {
+                if ( key == "CoopHumans" )
+                {
+                    const CoopGroupComponent* const pGroup = CoopGroupComponent::find( *_pManager );
+                    if ( pGroup == nullptr )
+                        return false;
+                    outValue.setNumber( pGroup->getHumanCount() );
+                    return true;
+                }
                 const HousingPlotComponent* pPlot = findPlot();
                 if ( pPlot == nullptr )
                     return false;

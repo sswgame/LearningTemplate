@@ -426,6 +426,12 @@ msgctxt "Data Table Editor"
 msgid "Data Table Editor"
 msgstr "데이터 테이블 편집기"
 
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Debug Stats"
+msgid "Debug Stats"
+msgstr "디버그 통계"
+
 #. Context: Editor command name
 #: editor/commands/editor.commands.xml
 msgctxt "Delete"
@@ -6619,6 +6625,26 @@ msgstr "번역됨"
 msgctxt "EditorDataTable.TranslationCellTip"
 msgid "{context}\nState: {state}\nLength: {length}{overflow}"
 msgstr "{context}\n상태: {state}\n길이: {length}{overflow}"
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.FilterHint"
+msgid "Filter by line"
+msgstr "줄 이름으로 거르기"
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.Line"
+msgid "Line"
+msgstr "줄"
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.NoRows"
+msgid "No lines to show"
+msgstr "보일 줄이 없습니다"
+
+#: Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp
+msgctxt "EditorDebugStats.Value"
+msgid "Value"
+msgstr "값"
 
 #: Source/Editor/Panels/Dialogue/DialogueGraphPanel.cpp
 msgctxt "EditorDialogueGraph.AddChoiceTip"

@@ -111,9 +111,9 @@
 		<entry key="Data" text="데이터" sourceHash="ac8256732f2ee1e5" />
 		<entry key="Data Layers" text="데이터 레이어" sourceHash="b47513221d8a31b9" />
 		<entry key="Data Table Editor" text="데이터 테이블 편집기" sourceHash="9fa50cb618dc4886" />
+		<entry key="Debug Stats" text="디버그 통계" sourceHash="14eae38f7466644b" />
 		<entry key="Delete" text="삭제" sourceHash="dc673e73b5c13aea" />
 		<entry key="Delete..." text="삭제..." sourceHash="95189de7377c7838" />
-		<entry key="Debug Stats" text="디버그 통계" />
 		<entry key="Dialogue Graph" text="대화 그래프" sourceHash="977b31f2ed83a6ab" />
 		<entry key="Distribute X Evenly" text="X 고르게 배치" sourceHash="a216b94ee190668d" />
 		<entry key="Distribute Y Evenly" text="Y 고르게 배치" sourceHash="fb9d2c7433444958" />
@@ -2196,10 +2196,6 @@
 		<entry key="EditorDataLayers.ShownTip"
 		       text="이 레이어의 오브젝트를 보이거나 감춥니다. 편집 중에는 숨기기만 하고, 플레이 중에는 내립니다."
 		       sourceHash="45cac62deda41660" />
-		<entry key="EditorDebugStats.FilterHint" text="줄 이름으로 거르기" />
-		<entry key="EditorDebugStats.Line" text="줄" />
-		<entry key="EditorDebugStats.NoRows" text="보일 줄이 없습니다" />
-		<entry key="EditorDebugStats.Value" text="값" />
 		<entry key="EditorDataTable.AddKeyTip"
 		       text="왼쪽에 입력한 키로 문자열을 추가합니다. 테이블에 이미 있는 키는 무시합니다."
 		       sourceHash="e4ce1f6fbf06f1a3" />
@@ -2285,6 +2281,10 @@
 		<entry key="EditorDataTable.TranslationCellTip"
 		       text="{context}&#10;상태: {state}&#10;길이: {length}{overflow}"
 		       sourceHash="6dc7c0404ef7a8b0" />
+		<entry key="EditorDebugStats.FilterHint" text="줄 이름으로 거르기" sourceHash="d72b74f9e731962e" />
+		<entry key="EditorDebugStats.Line" text="줄" sourceHash="3cf8a6b47fddf8e7" />
+		<entry key="EditorDebugStats.NoRows" text="보일 줄이 없습니다" sourceHash="2a16259b8d99a5c3" />
+		<entry key="EditorDebugStats.Value" text="값" sourceHash="41f7dca46d3f1b4a" />
 		<entry key="EditorDialogueGraph.AddChoiceTip"
 		       text="플레이어가 고를 수 있는 선택지를 추가합니다. 선택지마다 출력 핀이 따로 생깁니다."
 		       sourceHash="4463a877fb287540" />

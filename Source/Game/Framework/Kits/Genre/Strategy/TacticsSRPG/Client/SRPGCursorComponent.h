@@ -75,6 +75,8 @@ namespace sw
         hashed_string _endTurnAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Develop Action", Tooltip = "InputMap action that develops the selected unit into its first reachable branch (required)" )
         hashed_string _developAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Shove Action", Tooltip = "InputMap action that makes the selected unit shove the unit under the cursor (required)" )
+        hashed_string _shoveAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the cells and the cursor" )
         AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a unit" )
@@ -101,6 +103,10 @@ namespace sw
         SRGBColor _cursorColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Threat Color", Tooltip = "Tint of the cells the unit under the cursor can strike (its threat range)" )
         SRGBColor _threatColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Burning Color", Tooltip = "Tint of the cells that are on fire" )
+        SRGBColor _burningColor{};
+        PROPERTY( Category = "View", DisplayName = "Height Step", Tooltip = "Drawn height of one terrain height level", Units = m, Min = 0.0 )
+        float32 _heightStep{ 0.4f };
 
         PROPERTY( Transient )
         PrefabViewBatch _cubeViews;

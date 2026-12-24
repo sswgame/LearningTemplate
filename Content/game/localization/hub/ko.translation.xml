@@ -61,6 +61,7 @@
 		<entry key="Bandana" text="반다나" sourceHash="3c327dc8b8e17770" />
 		<entry key="Bell rope" text="종 밧줄" sourceHash="547a76469f7e1734" />
 		<entry key="Bell tower" text="종탑" sourceHash="616eac16ab0f78b5" />
+		<entry key="Better than the helmet did." text="투구 쓸 때보다는 낫네." sourceHash="e8f09400401eb96f" />
 		<entry key="Boast about your cases." text="맡았던 사건을 자랑한다." sourceHash="2d8396f6a20cb2c7" />
 		<entry key="Bone Axe" text="뼈 도끼" sourceHash="9e2cdbf7cb3d6953" />
 		<entry key="Bone Shield" text="뼈 방패" sourceHash="0201be6b95ece038" />
@@ -99,6 +100,7 @@
 		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
 		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
 		<entry key="Dex" text="도감" sourceHash="e0a35019921b168e" />
+		<entry key="Do the horns suit me?" text="뿔이 나한테 어울려?" sourceHash="7e653553f8bfe429" />
 		<entry key="Double K.O. - the bout is a draw"
 		       text="더블 K.O. 시합이 무승부입니다"
 		       sourceHash="2f4f1c8b2a8b8859" />
@@ -160,6 +162,7 @@
 		<entry key="Health" text="체력" sourceHash="baf0a7c417e388af" />
 		<entry key="Health Potion" text="체력 물약" sourceHash="8e172b1950cb2862" />
 		<entry key="Heraldic Cape" text="문장 망토" sourceHash="6f86256a16ab8f26" />
+		<entry key="Hero" text="영웅" sourceHash="34dbfcd860d2c1d9" />
 		<entry key="High Heels" text="하이힐" sourceHash="226fd9be54338c36" />
 		<entry key="His hand shook at the word evening. The bell will be searched for in the workshop."
 		       text="'저녁'이라는 말에 그의 손이 떨렸소. 공방에서 종을 찾겠소."
@@ -168,6 +171,9 @@
 		<entry key="Hollow Stag" text="텅 빈 수사슴" sourceHash="0b3a71e1453de039" />
 		<entry key="Hour" text="시각" sourceHash="6b0bffd88024372f" />
 		<entry key="Howler Oil" text="하울러 오일" sourceHash="ede06b44ef7fada0" />
+		<entry key="Hub.ChannelNormal" text="광장" sourceHash="610c62bdd0dd7a88" />
+		<entry key="Hub.ChannelPvp" text="자유 전투" sourceHash="a5f1ef560490c9db" />
+		<entry key="Hub.ChannelVeteran" text="숙련자" sourceHash="836c09758e4880a5" />
 		<entry key="Hub.RemovedForAbuse"
 		       text="욕설 · 괴롭힘으로 방에서 내보내졌습니다."
 		       sourceHash="bcfcf7b03b7df9e7" />
@@ -478,6 +484,7 @@
 		<entry key="Travel Cape" text="여행 망토" sourceHash="9b537522d0556b6c" />
 		<entry key="Trout" text="송어" sourceHash="f554010d683976b5" />
 		<entry key="Turn" text="턴" sourceHash="b1288bfb6b36f2da" />
+		<entry key="Twin" text="쌍둥이" sourceHash="9f8e1bfb612a2393" />
 		<entry key="Under the chimes a man counts aloud: ten, eleven."
 		       text="종소리 밑에서 한 남자가 소리 내어 센다. 열, 열하나."
 		       sourceHash="4ebc78e5e0a00ab9" />

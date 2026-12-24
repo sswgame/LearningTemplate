@@ -17,6 +17,8 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -31,17 +33,66 @@ namespace sw
 {
     namespace
     {
+        /** @brief 채널 이동의 파티 따라가기가 파티 로직에 묻는 창입니다. */
+        class PartyLobbyQuery final : public IPartyQuery
+        {
+        public:
+            explicit PartyLobbyQuery( PartyLobbyLogic& partyLobby )
+                : _mapTagToAsk{}
+                , _pPartyLobby{ &partyLobby }
+                , _nextTag{ 1 }
+            {
+            }
+
+            void requestParty( AccountID accountID, uint64 tag, const PartyQueryDelegate& onFound ) override
+            {
+                const uint64 lookupTag  = _nextTag++;
+                _mapTagToAsk[lookupTag] = Ask{ onFound, tag };
+                _pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyLobbyQuery::onPartyFound, this ) );
+            }
+
+        private:
+            struct Ask
+            {
+                PartyQueryDelegate _onFound{};
+                uint64             _tag{ 0 };
+            };
+
+            void onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party )
+            {
+                const auto askIt = _mapTagToAsk.find( lookupTag );
+                if ( askIt == _mapTagToAsk.end() )
+                    return;
+                const Ask ask = askIt->second;
+                _mapTagToAsk.erase( askIt );
+                PartyQueryAnswer answer;
+                answer._bFailed = result.isFailed() ? SW_TRUE : SW_FALSE; // 파티가 없는 것은 실패가 아니다
+                if ( result == MatchmakingResult::Ok && party._partyID != 0 )
+                {
+                    answer._listMemberID = party._listMemberID;
+                    answer._leaderID     = party.getLeaderID();
+                }
+                ask._onFound( ask._tag, answer );
+            }
+
+        private:
+            unordered_map<uint64, Ask> _mapTagToAsk;
+            PartyLobbyLogic*           _pPartyLobby;
+            uint64                     _nextTag;
+        };
+
         /**
          * @class MatchmakingOnlineServerKit
          * @brief 매칭 키트의 서버 조립입니다.
          */
-        class MatchmakingOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<IAccountStatSource, AccountPresence, IGroupChannelMembership, const IAccountBlockList>>
+        class MatchmakingOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<IAccountStatSource, AccountPresence, IGroupChannelMembership, const IAccountBlockList, const ILiveEventQuery>>
         {
         public:
             MatchmakingOnlineServerKit()
                 : _pCatalog{}
                 , _listMode{}
                 , _partyLobby{}
+                , _partyQuery{ _partyLobby }
                 , _matchSanction{}
                 , _queue{}
                 , _server{}
@@ -69,6 +120,9 @@ namespace sw
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
+                expected<void> exposed = exposeInterface<IPartyQuery>( context, entry, _partyQuery );
+                if ( exposed.has_value() == false )
+                    return exposed;
                 if ( kitConfig._bGameServer == false )
                     return {};
                 // 배정받은 계정만 게임 포트에 들이는 정책이다. 계정 키트의 `gameConnect` 가 `start` 에서 찾는다.
@@ -94,6 +148,7 @@ namespace sw
                 dependencies._serverID           = context._serverID;
                 dependencies._cancelConfirmWait  = _settings._cancelConfirmWait;
                 dependencies._policy             = _settings._queue;
+                dependencies._pLiveEvents        = interfaces.find<const ILiveEventQuery>(); // 일정 모드(월드 보스)의 열림
                 dependencies._seatReservationTTL = context._pConfig->_seatReservation;
                 dependencies._pStatSource        = interfaces.find<IAccountStatSource>(); // 실력 모드의 통계이다. 순위표 키트가 없으면 실력 모드는 기동 오류다
                 if ( _queue.initialize( dependencies, _listMode ) == false )
@@ -136,6 +191,7 @@ namespace sw
             SharedAssetRef<MatchModeCatalog> _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌
             vector<MatchModeDef>             _listMode;
             PartyLobbyLogic                  _partyLobby;
+            PartyLobbyQuery                  _partyQuery;
             MatchSanctionSource              _matchSanction; ///< `_queue` 가 가리킨다
             MatchQueueLogic                  _queue;
             MatchmakingService               _server;
