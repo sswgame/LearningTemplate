@@ -4,6 +4,10 @@
 	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
 -->
 <Tags>
+	<!-- 범위 표시(AreaIndicatorComponent)가 맞히는 테스트 대상 -->
+	<Tag name="Telegraph">
+		<Tag name="Target" />
+	</Tag>
 	<Tag name="Tool">
 		<Tag name="Axe" />
 	</Tag>

@@ -1,0 +1,257 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
+
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
+
+namespace sw
+{
+    namespace
+    {
+        constexpr float32 kGroundLift = 0.03f; ///< 바닥과 겹쳐 깜박이지 않게 띄우는 높이(m)
+        constexpr float32 kLayerLift  = 0.01f; ///< 차오름 띠가 바탕 띠보다 더 뜨는 높이(m)
+        constexpr float32 kBaseAlpha  = 0.35f; ///< 바탕 띠의 알파 비율
+    } // namespace
+
+    bool AreaShape::contains( float32 x, float32 z ) const
+    {
+        if ( _kind == AreaShapeKind::Line )
+        {
+            const bool bAlong = 0.0f <= z && z <= _radius;
+            return bAlong && MathUtil::abs( x ) <= _width * 0.5f;
+        }
+        const float32 distance = MathUtil::sqrt( x * x + z * z );
+        const bool    bInRing  = _innerRadius <= distance && distance <= _radius;
+        if ( bInRing == false || _kind == AreaShapeKind::Circle )
+            return bInRing;
+        return MathUtil::abs( MathUtil::atan2( x, z ) ) <= MathUtil::toRadian( _halfAngle );
+    }
+
+    float2 AreaShape::computePoint( float32 u, float32 v ) const
+    {
+        if ( _kind == AreaShapeKind::Line )
+            return float2{ ( u - 0.5f ) * _width, v * _radius };
+        const float32 halfAngle = _kind == AreaShapeKind::Circle ? MathUtil::kPi : MathUtil::toRadian( _halfAngle );
+        const float32 angle     = ( u * 2.0f - 1.0f ) * halfAngle;
+        const float32 distance  = _innerRadius + ( _radius - _innerRadius ) * v;
+        return float2{ MathUtil::sin( angle ) * distance, MathUtil::cos( angle ) * distance };
+    }
+
+    AreaIndicatorComponent::AreaIndicatorComponent( GameObject& owner )
+        : Component{ owner }
+        , _bHostile{ SW_TRUE }
+        , _bActivateOnBeginPlay{ SW_FALSE }
+        , _bActive{ SW_FALSE }
+        , _reserved{ 0 }
+        , _listPoint{}
+        , _baseObject{}
+        , _fillObject{}
+    {
+    }
+
+    void AreaIndicatorComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        // 띠 오브젝트는 시작할 때 꺼 둔 채 만든다 — 틱 안에서 오브젝트를 만들지 않는다. 정점이 월드 공간이라 원점에 둔다.
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        GameObjectHandle* const arrHandle[] = { &_baseObject, &_fillObject };
+        const utf8* const       arrSuffix[] = { "AreaBase", "AreaFill" };
+        for ( uint32 layer = 0; layer < 2; ++layer )
+        {
+            StringBuilder<constant::buffer::kMax128> name;
+            name.appendFormat( "%#_%#", getOwner().getName().c_str(), arrSuffix[layer] );
+            GameObject* pLayer = pManager->createGameObject( hashed_string( name.view() ) );
+            if ( pLayer == nullptr )
+                continue;
+            pLayer->setTransient( true );
+            MeshComponent* pMesh = pLayer->addComponent<MeshComponent>();
+            if ( pMesh != nullptr )
+                pMesh->setMaterialPath( _materialPath );
+            pLayer->setActive( false );
+            *arrHandle[layer] = pLayer->getHandle();
+        }
+        if ( _bActivateOnBeginPlay == SW_TRUE )
+            activate();
+    }
+
+    void AreaIndicatorComponent::onEndPlay()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr )
+        {
+            pManager->destroyGameObject( _baseObject );
+            pManager->destroyGameObject( _fillObject );
+        }
+        _listPoint.clear();
+        _bActive = SW_FALSE;
+        Component::onEndPlay();
+    }
+
+    void AreaIndicatorComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( _bActive == SW_FALSE )
+            return;
+        context.forEachStep( *this, &AreaIndicatorComponent::stepOnce );
+        // 바닥 광선 · 띠 메시 · 피해는 남의 오브젝트를 읽고 쓰므로 틱 뒤에 한다.
+        context.deferPostTickOnComponent( *this, []( AreaIndicatorComponent& indicator, GameObjectManager& manager )
+        { indicator.applyProgress( manager ); } );
+    }
+
+    void AreaIndicatorComponent::stepOnce()
+    {
+        _elapsed += kTickInterval.toSecondsFloat32();
+    }
+
+    void AreaIndicatorComponent::activate()
+    {
+        _elapsed = 0.0f;
+        _bActive = SW_TRUE;
+        _listPoint.clear();
+    }
+
+    AreaShape AreaIndicatorComponent::makeShape() const
+    {
+        return AreaShape{ _shapeKind, _radius, _innerRadius, _halfAngle, _width };
+    }
+
+    void AreaIndicatorComponent::buildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex )
+    {
+        outListVertex.clear();
+        if ( listPoint.size() != kPointCount )
+            return;
+        outListVertex.reserve( static_cast<size_t>( kRowCount ) * kVerticesPerRow );
+        const float3 up{ 0.0f, 1.0f, 0.0f };
+        for ( uint32 row = 0; row < kRowCount; ++row )
+        {
+            for ( uint32 column = 0; column < kColumnCount; ++column )
+            {
+                const uint32 near                       = row * ( kColumnCount + 1 ) + column;
+                const uint32 far                        = near + kColumnCount + 1;
+                const uint32 arrIndex[kVerticesPerCell] = { near, far, near + 1, near + 1, far, far + 1, near, near + 1, far, near + 1, far + 1, far };
+                for ( uint32 corner = 0; corner < kVerticesPerCell; ++corner )
+                {
+                    const float3& point = listPoint[row < rowCount ? arrIndex[corner] : 0u];
+                    outListVertex.push_back( MeshVertex::make( point, corner < kVerticesPerCell / 2 ? up : up * -1.0f, float2{ 0.0f, 0.0f } ) );
+                }
+            }
+        }
+    }
+
+    void AreaIndicatorComponent::computeGroundPoints( const GameObjectManager& manager )
+    {
+        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
+        if ( pRoot == nullptr )
+            return;
+        const float4x4                 world = pRoot->getWorldMatrix();
+        const AreaShape                shape = makeShape();
+        const ScenePhysicsRaycastQuery query{ manager };
+        const float3                   reach{ 0.0f, _height, 0.0f };
+        _listPoint.reserve( kPointCount );
+        for ( uint32 row = 0; row <= kRowCount; ++row )
+        {
+            for ( uint32 column = 0; column <= kColumnCount; ++column )
+            {
+                const float2 local = shape.computePoint( static_cast<float32>( column ) / kColumnCount, static_cast<float32>( row ) / kRowCount );
+                float3       point = float3::transform( float3{ local._x, 0.0f, local._y }, world );
+                WorldRayHit  hit;
+                if ( query.raycast( point + reach, point - reach, getOwnerObjectID(), hit ) )
+                    point._y = hit._point._y;
+                point._y += kGroundLift;
+                _listPoint.push_back( point );
+            }
+        }
+    }
+
+    void AreaIndicatorComponent::applyProgress( GameObjectManager& manager )
+    {
+        if ( _bActive == SW_FALSE )
+            return;
+        if ( _listPoint.empty() )
+            computeGroundPoints( manager );
+        const float32 fillTime = _fillTime.toSecondsFloat32();
+        const float32 fill     = fillTime > 0.0f ? MathUtil::saturate( _elapsed / fillTime ) : 1.0f;
+        if ( fill >= 1.0f )
+        {
+            _bActive = SW_FALSE;
+            applyHits( manager );
+            showLayer( manager, _baseObject, 0, 0.0f );
+            showLayer( manager, _fillObject, 0, 0.0f );
+            return;
+        }
+        showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
+        showLayer( manager, _fillObject, static_cast<uint32>( MathUtil::ceil( fill * kRowCount ) ), 1.0f );
+    }
+
+    void AreaIndicatorComponent::applyHits( GameObjectManager& manager )
+    {
+        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
+        if ( pRoot == nullptr )
+            return;
+        const float4x4      worldToLocal = pRoot->getWorldMatrix().inverse();
+        const AreaShape     shape        = makeShape();
+        vector<GameObject*> listTarget;
+        manager.getTagIndex().findObjectsWithTags( _targetTags, listTarget );
+        for ( const GameObject* pTarget : listTarget )
+        {
+            const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
+            if ( pScene == nullptr || pTarget == &getOwner() )
+                continue;
+            const float3 local   = float3::transform( pScene->getWorldPosition(), worldToLocal );
+            const bool   bInside = MathUtil::abs( local._y ) <= _height && shape.contains( local._x, local._z );
+            if ( bInside == false )
+                continue;
+            ++_hitCount;
+            GimmickUtil::applyDamage( *pTarget, &getOwner(), _damageKind, _damage );
+        }
+    }
+
+    void AreaIndicatorComponent::showLayer( GameObjectManager& manager, GameObjectHandle handle, uint32 rowCount, float32 alphaScale )
+    {
+        GameObject*    pLayer = manager.resolveGameObject( handle );
+        MeshComponent* pMesh  = pLayer != nullptr ? pLayer->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh == nullptr )
+            return;
+        vector<MeshVertex> listVertex;
+        if ( rowCount > 0 )
+            buildVertices( _listPoint, rowCount, listVertex );
+        if ( listVertex.empty() )
+        {
+            pLayer->setActive( false );
+            return;
+        }
+        if ( alphaScale >= 1.0f )
+        {
+            for ( MeshVertex& vertex : listVertex )
+            {
+                vertex.setPosition( vertex.getPosition() + float3{ 0.0f, kLayerLift, 0.0f } );
+            }
+        }
+        // 메시는 띠마다 한 번 만든다(정점 수 고정).
+        const bool       bReuse = pMesh->getRawMesh() != nullptr && pMesh->getRawMesh()->getVertexCount() == listVertex.size();
+        shared_ptr<Mesh> mesh   = bReuse ? pMesh->getMesh() : Mesh::create( MeshCPUAccess::Keep );
+        if ( mesh->setDynamicVertices( std::move( listVertex ) ) == false )
+            return;
+        if ( bReuse )
+            pMesh->markMeshGeometryDirty();
+        else
+            pMesh->setMesh( mesh );
+        const SRGBColor& color = _bHostile == SW_TRUE ? _hostileColor : _friendlyColor;
+        const float3     tint  = color.toLinearRGB();
+        pMesh->setCustomData( 0, float4{ tint._x, tint._y, tint._z, color._a * alphaScale } );
+        pLayer->setActive( true );
+    }
+} // namespace sw

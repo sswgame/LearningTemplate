@@ -20,6 +20,8 @@
 	<Expect watch="Foliage.CutCount" equals="0"/>
 	<AdvanceSimulation frames="120"/> <!-- 천이 걸려 처지는 2 초(결정적 시뮬레이션 시각) -->
 	<Expect watch="Cloth.HorizontalOffset" target="Flag" atMost="0.4"/>
+	<!-- 범위 표시(Telegraph 의 부채꼴, 1 초): 앞 2 m 의 Target 을 한 번 맞힌다 -->
+	<Expect watch="AreaIndicator.HitCount" equals="1"/>
 	<Screenshot file="weathergarden_clear.ppm"/>
 
 	<!-- ② 풀베기 · 피 데칼 -->
