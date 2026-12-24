@@ -348,15 +348,15 @@
 		<entity id="56" name="LeverGate">
 			<GameObject _schemaVersion="0" _name="LeverGate" _bActive="true">
 				<_listComponent>
-					<RigidBodyComponent _localID="12574257654564749349" _localPosition="173,1.5,0" _bodyType="Kinematic" _layer="Default" _material="Default">
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="173,4,0" _bodyType="Kinematic" _layer="Default" _material="Default">
 						<_listShape>
-							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,1.5,10" _material="Default">
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,4,10" _material="Default">
 								<_listPoint />
 								<_listIndex />
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localScale="0.5,3,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localScale="0.5,8,20" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>

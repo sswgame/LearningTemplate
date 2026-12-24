@@ -75,13 +75,15 @@
 	<AdvanceSimulation frames="30"/>
 	<Press slot="Key.Q"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="Swing" timeoutFrames="30"/>
-	<ActionAxis name="Move" x="1" holdTime="6"/>
+	<ActionAxis name="Move" x="1" holdTime="3"/>
 	<WaitUntil watch="Object.X" target="Player" atLeast="165.6" timeoutFrames="360"/>
 	<Release slot="Key.Q"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="30"/>
 	<WaitUntil watch="Object.Y" target="Player" atMost="0.3" timeoutFrames="240"/>
 	<Expect watch="Object.X" target="Player" atLeast="165.2"/>
 	<Expect watch="Object.Property" target="Player" key="RetryPointComponent._retryCount" equals="4"/>
+
+	<AdvanceSimulation frames="180"/> <!-- 남은 이동 입력이 ⑨ 로 넘어가지 않는다 -->
 
 	<!-- ⑨ 레버: 당기기 전에는 문에서 멈춘다 -->
 	<DevCommand line="teleport Player 171.5 0.05 0"/>
@@ -92,7 +94,7 @@
 	<ActionPress name="Interact"/>
 	<AdvanceSimulation frames="3"/>
 	<ActionRelease name="Interact"/>
-	<WaitUntil watch="Object.Y" target="LeverGate" atLeast="4.5" timeoutFrames="180"/>
+	<WaitUntil watch="Object.Y" target="LeverGate" atLeast="7" timeoutFrames="180"/>
 	<ActionAxis name="Move" x="1" holdTime="1.5"/>
 	<WaitUntil watch="Object.X" target="Player" atLeast="174" timeoutFrames="180"/>
 	<Pass/>

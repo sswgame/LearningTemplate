@@ -63,5 +63,9 @@
 	<!-- 화면: 농부의 폰이 연다 -->
 	<Action name="Estate.Open"/>
 	<WaitUntil watch="EstateScreen.Open" target="Farmer" equals="1" timeoutFrames="30"/>
+	<!-- 열린 화면의 셋째 줄은 이제 pier 끊기다 -->
+	<DevCommand line="exec Farmer pickEstateRow 3"/>
+	<Expect watch="Estate.Connected" key="pier" equals="0"/>
+	<Expect watch="Estate.UsedContribution" equals="0"/>
 	<Pass/>
 </Scenario>

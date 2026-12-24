@@ -266,7 +266,7 @@ SW_TEST_CASE( CharacterTraversalTest, VaultClearsALowWall )
     SW_EXPECT_TRUE( rig._body._position._z > 1.2f );
 }
 
-// 로프 진자는 길이를 넘지 않고, 놓으면 그때 속도를 그대로 갖고 나간다.
+/** @brief [CharacterTraversalTest] `_bAimAlongFacing` 이면 조준 요 대신 몸이 보는 쪽의 머리 위를 겨눈다 */
 SW_TEST_CASE( CharacterTraversalTest, RopeAimsAlongFacingWhenAsked )
 {
     TraversalTestRig rig;
@@ -286,7 +286,7 @@ SW_TEST_CASE( CharacterTraversalTest, RopeAimsAlongFacingWhenAsked )
     SW_EXPECT_TRUE( rig._state._anchor._x >= 4.0f );
 }
 
-/** @brief [CharacterTraversalTest] 로프 진자는 길이를 지키고, 놓으면 그때의 속도를 들고 간다 */
+// 로프 진자는 길이를 넘지 않고, 놓으면 그때 속도를 그대로 갖고 나간다.
 SW_TEST_CASE( CharacterTraversalTest, SwingKeepsRopeLengthAndReleasesWithItsMomentum )
 {
     TraversalTestRig rig;
