@@ -136,6 +136,7 @@
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" _ropeButton="Traversal.Rope" _zipButton="Traversal.Zip" _slideButton="Traversal.Slide" _rideButton="Traversal.Ride">
 						<_traversalDef _bParkour="true" _bParachute="true">
 							<_skydive _autoOpenHeight="10" />
+						<_rideGear _footLift="0.1" />
 						</_traversalDef>
 					</CharacterMovementComponent>
 				</_listComponent>
