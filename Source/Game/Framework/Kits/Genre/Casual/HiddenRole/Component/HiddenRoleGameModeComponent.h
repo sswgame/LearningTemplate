@@ -1,13 +1,15 @@
 /**
  * @file HiddenRoleGameModeComponent.h
  * @brief 숨은 역할 키트(`Game_HiddenRole`)의 디렉터 — 한 판(`HiddenRoleRound`)을 진행합니다.
- * @details 대기 화면에서 희망 역할을 골라 시작하고, 결과가 나면 미니게임을 끝낸다. 플레이어 0 만 사람이고 나머지는 봇이다.
+ * @details 대기 화면에서 희망 역할을 골라 시작하고, 결과가 나면 미니게임을 끝낸다. 호스트가 플레이어 0 이고 접속한 사람이 다음 자리를 받는다(`HiddenRoleNetSessionComponent`).
+ *          남은 자리는 봇이다. 클라이언트의 디렉터는 판을 돌리지 않고, 명령을 쌓아 서버에 보내고 가린 판을 받아 보인다.
  *          시나리오: `dev/automation/hidden_role/hidden_role.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
@@ -19,6 +21,24 @@
 
 namespace sw
 {
+    /** @brief 사람이 판에 내리는 한 번의 명령입니다(서버에 그대로 실린다). */
+    ENUM()
+    enum class HiddenRoleCommand : uint8
+    {
+        Choose = 0, ///< 인자: 희망 `HiddenRoleRole`
+        Interact,
+        Attack,
+        Sabotage,
+        Vote ///< 인자: 대상 자리(`HiddenRolePlayer::kSkip` 은 건너뛰기)
+    };
+
+    /** @brief 아직 서버에 보내지 않은 명령 하나입니다. */
+    struct HiddenRoleCommandEntry
+    {
+        int32             _argument{ 0 };
+        HiddenRoleCommand _command{ HiddenRoleCommand::Interact };
+    };
+
     /**
      * @class HiddenRoleGameModeComponent
      * @brief 임무와 처치, 신고 · 회의 · 투표, 유령을 진행합니다.
@@ -44,6 +64,23 @@ namespace sw
         [[nodiscard]] bool vote( int32 target );
         /** @brief 로컬 사람이 마이크에 말했습니다. */
         void speak();
+
+        // ---- 여러 사람(`HiddenRoleNetSessionComponent` 가 부른다) ----
+        /** @brief 자리 @p seat 의 명령을 실행합니다. 할 수 없으면 false 입니다. */
+        [[nodiscard]] bool executeCommand( int32 seat, HiddenRoleCommand command, int32 argument );
+        /** @brief 자리 @p seat 의 사람이 말했습니다. */
+        void speakAs( int32 seat );
+        /** @brief 접속한 사람이 쥔 자리입니다(봇이 몰지 않는다). */
+        void setRemoteSeats( uint32 mask ) { _remoteMask = mask; }
+        void setRemoteMove( int32 seat, const float2& direction );
+        /** @brief 클라이언트: 서버가 보낸 가린 판을 받습니다. */
+        void                           applyReplica( const HiddenRoleRound& round );
+        const float2&                  getMoveInput() const { return _move; }
+        vector<HiddenRoleCommandEntry> takeCommands();
+        /** @brief 내 자리입니다. 혼자 하거나 호스트면 0 입니다. */
+        int32 getLocalSeat() const;
+        /** @brief 서버가 따로 있어 판을 스스로 돌리지 않으면 true 입니다. */
+        bool isReplica() const;
 
         // ---- 읽기 ----
         bool                   isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -84,6 +121,8 @@ namespace sw
 
     private:
         [[nodiscard]] bool downAndSettle( int32 playerIndex );
+        /** @brief 내 명령입니다. 클라이언트면 보낼 줄에 세우고, 아니면 바로 실행합니다. */
+        [[nodiscard]] bool submitCommand( HiddenRoleCommand command, int32 argument );
         /** @brief 판이 끝났으면 결과를 보이기 시작합니다. */
         void settle();
         void playChanges( HiddenRolePhase before );
@@ -104,5 +143,9 @@ namespace sw
         HiddenRoleRound _round;
         PROPERTY( Transient )
         float2 _move;
+
+        vector<float2>                 _listRemoteMove{}; ///< 자리마다 접속한 사람의 걸음
+        vector<HiddenRoleCommandEntry> _listPendingCommand{};
+        uint32                         _remoteMask{ 0 };
     };
 } // namespace sw

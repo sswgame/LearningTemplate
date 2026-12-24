@@ -51,6 +51,8 @@ namespace sw
         void updateHUD( const HiddenRoleGameModeComponent& director );
         /** @brief 지금 단계에서 고를 수 있는 자리 수입니다(대기: 희망 역할, 회의: 건너뛰기 + 다른 사람). */
         static int32 findSlotCount( const HiddenRoleGameModeComponent& director );
+        /** @brief 회의에서 고른 칸(1 부터)의 플레이어 번호입니다. 내 번호는 건너뜁니다. */
+        int32 findPickedSeat( const HiddenRoleGameModeComponent& director ) const;
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: walks, or steps the picked slot while choosing" )
@@ -130,6 +132,11 @@ namespace sw
         return 0;
     }
 
+    int32 HiddenRoleViewComponent::findPickedSeat( const HiddenRoleGameModeComponent& director ) const
+    {
+        return _selectedSlot > director.getLocalSeat() ? _selectedSlot : _selectedSlot - 1;
+    }
+
     void HiddenRoleViewComponent::updateView( GameObjectManager& manager, HiddenRoleGameModeComponent& director )
     {
         dispatchInput( manager, director );
@@ -173,7 +180,7 @@ namespace sw
             if ( phase == HiddenRolePhase::Lobby )
                 (void)director.choose( static_cast<HiddenRoleRole>( _selectedSlot ) );
             else
-                (void)director.vote( _selectedSlot == 0 ? HiddenRolePlayer::kSkip : _selectedSlot );
+                (void)director.vote( _selectedSlot == 0 ? HiddenRolePlayer::kSkip : findPickedSeat( director ) );
             return;
         }
         if ( bUse )
@@ -197,18 +204,21 @@ namespace sw
         }
         if ( round.getPlayers().empty() )
             return;
-        const HiddenRolePlayer& local       = round.getPlayers()[HiddenRoleRound::kLocalPlayer];
+        const int32             localSeat   = director.getLocalSeat();
+        const HiddenRolePlayer& local       = round.getPlayers()[static_cast<size_t>( localSeat )];
         const int32             playerCount = static_cast<int32>( round.getPlayers().size() );
         const bool              bMeeting    = round.getPhase() == HiddenRolePhase::Meeting;
         for ( int32 index = 0; index < playerCount; ++index )
         {
             const HiddenRolePlayer& player  = round.getPlayers()[static_cast<size_t>( index )];
-            const bool              bSeen   = bMeeting || index == HiddenRoleRound::kLocalPlayer || round.canSee( rules, HiddenRoleRound::kLocalPlayer, player._position );
+            const bool              bSelf   = index == localSeat;
+            const bool              bSeen   = bMeeting || bSelf || round.canSee( rules, localSeat, player._position );
             const bool              bShown  = player._bAlive || local._bAlive == false; // 유령은 유령만 본다
-            const bool              bPicked = bMeeting && index == _selectedSlot && index != HiddenRoleRound::kLocalPlayer;
+            const bool              bSlot   = bMeeting && index == findPickedSeat( director );
+            const bool              bPicked = bSlot && bSelf == false;
             if ( bSeen && bShown )
             {
-                SRGBColor color = index == HiddenRoleRound::kLocalPlayer ? _localColor : _otherColor;
+                SRGBColor color = bSelf ? _localColor : _otherColor;
                 if ( bPicked )
                     color = _pickedColor;
                 (void)_playerViews.show( manager, _playerPrefab, AbsolutePosition{
@@ -216,7 +226,7 @@ namespace sw
                 },
                                          float3{ 1.0f, 1.0f, 1.0f }, 0.0f, color );
             }
-            if ( player._bBody && round.canSee( rules, HiddenRoleRound::kLocalPlayer, player._bodyPosition ) )
+            if ( player._bBody && round.canSee( rules, localSeat, player._bodyPosition ) )
             {
                 (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
                                                                    float3{ player._bodyPosition._x, 0.0f, player._bodyPosition._y }
@@ -266,7 +276,7 @@ namespace sw
         }
         else
         {
-            const HiddenRolePlayer& local = round.getPlayers()[HiddenRoleRound::kLocalPlayer];
+            const HiddenRolePlayer& local = round.getPlayers()[static_cast<size_t>( director.getLocalSeat() )];
             status.append( kArrRoleName[static_cast<int32>( local._role )] ).append( "  TASKS " ).append( round.getTaskDoneCount() ).append( '/' ).append( round.getTaskTotalCount() );
             status.append( "  ALIVE " ).append( round.getAliveCount() );
             if ( local._bAlive == false )
@@ -279,7 +289,7 @@ namespace sw
                 if ( _selectedSlot == 0 )
                     choice.append( "skip" );
                 else
-                    choice.append( "P" ).append( _selectedSlot );
+                    choice.append( "P" ).append( findPickedSeat( director ) );
             }
         }
         hud.setLines( status.toString(), choice.toString(), director.describeEvent() );

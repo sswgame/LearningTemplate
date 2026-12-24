@@ -1,0 +1,182 @@
+/**
+ * @file SeatSessionMessage.h
+ * @brief 자리(seat) 기반 소규모 여러 사람 플레이의 전송 규약입니다. 서버 권위이고, 클라이언트는 입력 · 행동 · 음성만 보내고 자기에게 허용된 상태만 받습니다.
+ * @details 접속한 연결은 빈 자리를 하나 받는다(없으면 구경만 한다). 상태는 연결마다 따로 만들어 보내므로 숨은 정보가 선에 실리지 않는다.
+ *          - 입력(걸음 · 조준 · 누른 버튼)은 비신뢰 · 최신 값만, 한 번뿐인 행동(투표 · 처치)은 신뢰 순서다.
+ *          - 상태는 순번이 붙은 전체 스냅샷이고 한 패킷에 들면 비신뢰, 넘으면 신뢰 조각이다. 낡은 순번은 버린다.
+ *          - 레코드(붓칠처럼 가끔 바뀌는 큰 값)는 바뀔 때만 신뢰로 보내고, 늦게 들어온 연결에는 전부 보낸다.
+ *          - 음성은 50 ms G.711 µ-law 블록이다. 서버는 저장하지 않고 들을 수 있는 자리에만 감쇠 값을 붙여 넘긴다.
+ *          언리얼은 액터 채널의 `Server` RPC · `COND_OwnerOnly` 복제와 VOIP 채널이 나눠 하는 일이고, 여기서는 자리 수가 작아 표 하나로 둔다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
+
+namespace sw
+{
+    class INetPeers;
+
+    /** @brief 매 틱 갱신하는 조종 입력입니다. */
+    struct SeatInput
+    {
+        float2  _move{};          ///< 걸음(길이 1 이하로 서버가 자른다)
+        float32 _yaw{ 0.0f };     ///< 조준 요
+        float32 _pitch{ 0.0f };   ///< 조준 피치
+        uint32  _buttonMask{ 0 }; ///< 누르고 있는 버튼
+    };
+
+    /** @brief 한 번뿐인 행동입니다. 뜻은 게임이 정합니다. */
+    struct SeatAction
+    {
+        int32  _seat{ 0 };
+        int32  _argument{ 0 };
+        uint32 _action{ 0 };
+    };
+
+    /** @brief 음성 한 블록(µ-law)입니다. 받은 쪽에서 `_seat` 는 말한 자리입니다. */
+    struct SeatVoiceBlock
+    {
+        vector<uint8> _bytes{};
+        float32       _gain{ 1.0f };
+        int32         _seat{ 0 };
+    };
+
+    /** @brief 바뀔 때만 보내는 값 하나입니다. */
+    struct SeatRecord
+    {
+        vector<uint8> _bytes{};
+        uint32        _key{ 0 };
+    };
+
+    /** @brief 메시지 표와 상한입니다. */
+    struct SeatSessionMessage
+    {
+        using Welcome = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+        using Input   = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable>, NetRequestLimit::kPerTick>;
+        using Action  = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
+        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable>;
+        using Record  = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+        using Voice   = NetLimitedMessageDesc<NetMessageDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable>, NetRequestLimit::kPerTick>;
+        using Heard   = NetMessageDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable>;
+        using Table   = NetWorldMessageTable<NetMessageRange::kSeatSession, Welcome, Input, Action, State, Record, Voice, Heard>;
+
+        static constexpr int32   kMaxSeatCount       = 16;
+        static constexpr int32   kNoSeat             = -1;
+        static constexpr uint32  kVoiceSampleRate    = 16000;
+        static constexpr uint32  kVoiceBlockSamples  = 800; ///< 50 ms — 블록 하나가 패킷 하나에 든다
+        static constexpr int32   kMaxStateBytes      = 4096;
+        static constexpr int32   kMaxRecordBytes     = 4096;
+        static constexpr int32   kMaxUnreliableState = 1000; ///< 넘으면 신뢰 채널(조각)로 보낸다
+        static constexpr uint32  kMaxQueuedActions   = 64;
+        static constexpr uint32  kMaxQueuedVoice     = 64;
+        static constexpr float32 kVoiceBurstBlocks   = 8.0f;  ///< 한 자리가 몰아 보낼 수 있는 블록(400 ms)
+        static constexpr float32 kVoiceBlocksPerSec  = 25.0f; ///< 채우는 빠르기 — 실제 음성은 초당 20 블록이라 그 위는 버린다
+        static constexpr uint32  kMaxRecordKeys      = 64;
+        static constexpr uint8   kFullGainByte       = 255;
+        static constexpr float32 kMaxAimAngle        = 100.0f; ///< 라디안 — 조준각으로 말이 되는 상한
+    };
+
+    /** @brief 서버 쪽입니다. 자리를 나눠 주고 입력 · 행동 · 음성을 모읍니다. */
+    class SW_GAME_API SeatSessionServer : public NetTableHandler<SeatSessionServer, SeatSessionMessage::Table, SeatSessionMessage::Input, SeatSessionMessage::Action, SeatSessionMessage::Voice>
+    {
+    public:
+        SeatSessionServer();
+
+        /** @brief @p firstRemoteSeat 부터 @p seatCount 앞까지를 접속한 연결에게 줍니다(앞자리는 호스트 몫). */
+        void initialize( INetPeers* pPeers, int32 seatCount, int32 firstRemoteSeat );
+        /** @brief 새 연결에 자리 알림과 레코드를 보내고, 지난 시간 @p deltaSeconds 만큼 음성 몫을 채웁니다(게임 스레드, 프레임마다). */
+        void flush( float32 deltaSeconds );
+
+        NetHandleResult receive( SeatSessionMessage::Input, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( SeatSessionMessage::Action, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( SeatSessionMessage::Voice, const NetMessageContext& context, BitReader& body );
+        void            onPeerEnteredWorld( int32 connectionID ) override;
+        void            onPeerLeftWorld( int32 connectionID ) override;
+
+        /** @brief 접속한 사람이 쥔 자리의 비트 마스크입니다. */
+        uint32 getRemoteMask() const;
+        /** @brief 자리 @p seat 의 마지막 입력입니다. 접속한 사람이 없으면 nullptr 입니다. */
+        const SeatInput*       findInput( int32 seat ) const;
+        vector<SeatAction>     takeActions();
+        vector<SeatVoiceBlock> takeVoice();
+
+        /** @brief 자리 @p seat 의 연결에 상태를 보냅니다. 상한을 넘으면 false 입니다. */
+        [[nodiscard]] bool sendState( int32 seat, const vector<uint8>& bytes );
+        void               sendHeard( int32 listenerSeat, int32 speakerSeat, float32 gain, const vector<uint8>& bytes );
+        /** @brief 레코드 @p key 를 바뀌었으면 모두에게 보냅니다. */
+        void publishRecord( uint32 key, const vector<uint8>& bytes );
+
+    private:
+        struct Peer
+        {
+            SeatInput _input{};
+            int32     _connectionID{ 0 };
+            int32     _seat{ SeatSessionMessage::kNoSeat };
+            uint32    _stateSequence{ 0 };
+            float32   _voiceBudget{ SeatSessionMessage::kVoiceBurstBlocks };
+            uint8     _bNeedsWelcome{ SW_TRUE };
+        };
+
+        Peer*       findPeerByConnection( int32 connectionID );
+        const Peer* findPeerBySeat( int32 seat ) const;
+        void        sendRecord( int32 connectionID, const SeatRecord& record );
+
+    private:
+        vector<Peer>           _listPeer;
+        vector<SeatAction>     _listAction;
+        vector<SeatVoiceBlock> _listVoice;
+        vector<SeatRecord>     _listRecord;
+        NetMessageWriter       _writer;
+        INetPeers*             _pPeers;
+        int32                  _seatCount;
+        int32                  _firstRemoteSeat;
+    };
+
+    /** @brief 클라이언트 쪽입니다. */
+    class SW_GAME_API SeatSessionClient : public NetTableHandler<SeatSessionClient, SeatSessionMessage::Table, SeatSessionMessage::Welcome, SeatSessionMessage::State,
+                                                                 SeatSessionMessage::Record, SeatSessionMessage::Heard>
+    {
+    public:
+        SeatSessionClient();
+
+        void initialize( INetPeers* pPeers );
+
+        NetHandleResult receive( SeatSessionMessage::Welcome, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( SeatSessionMessage::State, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( SeatSessionMessage::Record, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( SeatSessionMessage::Heard, const NetMessageContext& context, BitReader& body );
+        void            onWorldOpened( uint32 generation ) override;
+
+        /** @brief 받은 내 자리입니다. 아직 모르거나 구경 중이면 `kNoSeat` 입니다. */
+        int32 getSeat() const { return _seat; }
+
+        void sendInput( const SeatInput& input );
+        void sendAction( uint32 action, int32 argument );
+        void sendVoice( const vector<uint8>& bytes );
+
+        /** @brief 지난 호출 뒤에 새 상태가 왔으면 @p outBytes 에 옮기고 true 입니다. */
+        [[nodiscard]] bool     takeState( vector<uint8>& outBytes );
+        vector<SeatRecord>     takeRecords();
+        vector<SeatVoiceBlock> takeHeard();
+
+    private:
+        void reset();
+
+    private:
+        vector<uint8>          _state;
+        vector<SeatRecord>     _listRecord;
+        vector<SeatVoiceBlock> _listHeard;
+        NetMessageWriter       _writer;
+        INetPeers*             _pPeers;
+        int32                  _seat;
+        uint32                 _stateSequence;
+        uint8                  _bHasState;
+    };
+} // namespace sw
