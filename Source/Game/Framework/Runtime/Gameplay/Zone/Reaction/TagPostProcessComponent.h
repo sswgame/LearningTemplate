@@ -41,6 +41,8 @@ namespace sw
         float32 getWeight() const { return _weight; }
         /** @brief 화면을 거는 태그를 바꿉니다(데이터가 적는 칸 — 코드로 붙인 컴포넌트 · 테스트가 쓴다). */
         void setTag( TagID tag ) { _tag = tag; }
+        /** @brief 한 번의 사건(피격)으로 화면을 겁니다. `_pulseHoldTime` 동안 유지한 뒤 `_fadeOutTime` 으로 사라집니다. 다시 부르면 처음부터 다시 잽니다. */
+        void pulse() { _pulseLeft = _pulseHoldTime.toSecondsFloat32(); }
         /** @brief 태그를 보고 가중치를 옮긴 뒤 따라가는 디렉터에 덧칠을 겁니다(`ZoneSystem` 이 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
         void updateScreen( GameObjectManager& manager, float32 deltaTime );
 
@@ -55,7 +57,7 @@ namespace sw
         void applyToDirectors( GameObjectManager& manager, float32 weight ) const;
 
     private:
-        PROPERTY( Required, Category = "Reaction", DisplayName = "Tag", Tooltip = "While the object has this tag the screen look blends in" )
+        PROPERTY( Category = "Reaction", DisplayName = "Tag", Tooltip = "While the object has this tag the screen look blends in; empty reacts to pulses only" )
         TagID _tag{};
         PROPERTY( Category = "Reaction", DisplayName = "Post Process", Tooltip = "Look at full weight (vignette, saturation, contrast, exposure); neutral fields change nothing" )
         PostProcessValues _postProcess{};
@@ -63,6 +65,11 @@ namespace sw
         Duration _fadeInTime{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Reaction", DisplayName = "Fade Out Time", Min = 0.0, Tooltip = "Seconds from full look to none after the tag goes (0 = at once)", Units = s )
         Duration _fadeOutTime{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Category = "Reaction", DisplayName = "Pulse Hold Time", Min = 0.0, Tooltip = "Seconds a pulse (a hit) keeps the look before it fades out", Units = s )
+        Duration _pulseHoldTime{ Duration::fromMilliseconds( 500 ) };
+
+        PROPERTY( Transient, ReadOnly, Units = s )
+        float32 _pulseLeft{ 0.0f };
 
         PROPERTY( Transient, ReadOnly, Watch = "Zone.ScreenWeight", Tooltip = "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it" )
         float32 _weight{ 0.0f };

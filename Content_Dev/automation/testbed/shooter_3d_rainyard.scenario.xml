@@ -119,6 +119,8 @@
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker 16 0.05 -18"/>
 	<AdvanceSimulation frames="90"/> <!-- 흙 패드의 마지막 진흙 튐(수명 0.5 초)이 다 사라질 시간 — 화면에 남은 입자가 사진의 차이에 섞이지 않게(시간이 내용) -->
+	<!-- 렌즈 물방울(LensWater)도 Rain.x 를 따라 사라지므로 끈다 — 켜 두면 링이 없어도 1 과 0 이 달라 거짓 통과한다. 물방울 판정은 shooter_3d_lens_water. -->
+	<DevCommand line="object.active LensWater 0"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<!-- 세 장은 렌더 정착(기본 Render)으로 찍는다. 정착이 TAA 기록을 새로 시작하므로 again 이 off 의 기록을 섞지 않는다(Assets 로 찍으면 0.46 % 달랐다) -->
 	<Screenshot file="rain_rings_on.ppm"/>

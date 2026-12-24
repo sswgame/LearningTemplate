@@ -230,5 +230,37 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 어두운 동굴 — 주인공 둘레만 보이는 원형 시야 마스크. -->
+		<entity id="201" name="LanternSight">
+			<GameObject _schemaVersion="0" _name="LanternSight" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:687697890a73a8887945e9b12a909b48" _weight="1" _location="BeforeTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 쉼터(시작 구간)는 옛 도트 화면이다. 카메라가 상자를 벗어나면 3D 화면으로 돌아온다(장면 중간의 렌더 방식 바꾸기). -->
+		<entity id="202" name="RestHallPixels">
+			<GameObject _schemaVersion="0" _name="RestHallPixels" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="2,4,-14" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Box" _halfExtents="3.5,8,6" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:0a0006eaf96d186c4a46d4be37c3997d" _weight="1" _location="BeforeTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

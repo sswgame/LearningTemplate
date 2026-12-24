@@ -282,6 +282,8 @@ namespace sw
          * @details 이름과 경로를 글 모양(`/` 가 있는지)으로 가르지 않으려고 입구를 나눈다 — 셋 이름은 `preloadClip`, 파일은 이 함수다(언리얼은 시퀀스 에셋을 직접, 슬롯은 이름으로 튼다).
          */
         bool preloadClipFile( const hashed_string& clipName, const AssetID& clipAssetID );
+        /** @brief 코드가 지은 클립을 @p clipName 으로 겁니다(파일이 없는 2D 골격 `PlanarSkinComponent`). 셋을 다시 읽어도 남습니다. 저장되지 않습니다. */
+        void setClip( const hashed_string& clipName, shared_ptr<const AnimationClip> clip );
         /**
          * @brief 시작 때 요청한 클립(그래프가 이름 붙인 것과 시작 상태)을 아직 읽는 중이면 true 입니다. 그동안 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤
          *        나타난다), 다 읽히면 그래프를 짓고 미뤄 둔 시작 재생을 합니다(씬 프레임의 도착 단계, `SkeletalMeshComponent::pollReadyToAppear`).
@@ -693,6 +695,9 @@ namespace sw
 
         PROPERTY( Transient )
         unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
+        /** @brief `setClip` 이 건 클립입니다. 셋을 다시 걸면 `_mapClip` 은 비우므로 따로 둔다. */
+        PROPERTY( Transient )
+        unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapRuntimeClip;
         PROPERTY( Transient )
         vector<ClipLoad> _listClipLoad; ///< 시작 때 요청해 아직 표에 넣지 않은 클립(`requestClipLoads`)
         PROPERTY( Transient )

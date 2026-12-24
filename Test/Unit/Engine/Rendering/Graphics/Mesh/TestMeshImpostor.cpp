@@ -233,4 +233,32 @@ SW_TEST_CASE( MeshImpostorTest, AtlasesAreMeshCompanions )
     SW_EXPECT_FALSE( VectorUtil::contains( listTextureCompanion, MeshImpostor::makeAlbedoPath( "common/textures/tree.png" ) ) );
 }
 
+/** @brief [MeshImpostorTest] 화면 크기가 문턱보다 작으면 임포스터, 돌아오려면 여유를 넘어야 하고, 화면 밖(0)은 지금 상태를 두며, 문턱 0 은 끈 것이다 */
+SW_TEST_CASE( MeshImpostorTest, ScreenSizeSwitchHasHysteresis )
+{
+    SW_EXPECT_FALSE( MeshImpostor::selectByScreenSize( false, 0.05f, 0.03f, 0.2f ) );
+    SW_EXPECT_TRUE( MeshImpostor::selectByScreenSize( false, 0.02f, 0.03f, 0.2f ) );
+    SW_EXPECT_TRUE( MeshImpostor::selectByScreenSize( true, 0.033f, 0.03f, 0.2f ) );
+    SW_EXPECT_FALSE( MeshImpostor::selectByScreenSize( true, 0.04f, 0.03f, 0.2f ) );
+    SW_EXPECT_TRUE( MeshImpostor::selectByScreenSize( true, 0.0f, 0.03f, 0.2f ) );
+    SW_EXPECT_FALSE( MeshImpostor::selectByScreenSize( false, 0.0f, 0.03f, 0.2f ) );
+    SW_EXPECT_FALSE( MeshImpostor::selectByScreenSize( true, 0.01f, 0.0f, 0.2f ) );
+}
+
+/** @brief [MeshImpostorTest] 카드는 경계 구 중심 둘레에 반지름만큼 뻗은 사각형 하나다 — 컬링 상자가 구를 덮는다 */
+SW_TEST_CASE( MeshImpostorTest, CardCoversTheBoundingSphere )
+{
+    MeshImpostor impostor{};
+    impostor._framesPerAxis   = 8;
+    impostor._frameResolution = 64;
+    impostor._center          = float3{ 0.0f, 2.0f, 0.0f };
+    impostor._radius          = 1.5f;
+    const shared_ptr<Mesh> card = impostor.createCard();
+    SW_REQUIRE_TRUE( card != nullptr );
+    SW_EXPECT_EQUAL( 6u, card->getIndexCount() );
+    SW_EXPECT_EQUAL( 2.0f, card->getLocalBoundsCenter()._y );
+    SW_EXPECT_EQUAL( 0.5f, card->getLocalBoundsMin()._y );
+    SW_EXPECT_EQUAL( 3.5f, card->getLocalBoundsMax()._y );
+}
+
 SW_TEST_FILE_END()

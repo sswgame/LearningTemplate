@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 도트 마을 깃발 — 스프라이트 셰이더(sprite_2d.hlsl, 조명 없음)로 그림 한 장을 2D 골격 메시에 입힌다. 텍스처는 Quaternius(CC0) 천 트림 시트에서 _uvRect 로 고른 깃발 칸이다. -->
+<MaterialDef formatVersion="0" name="PixelTownBanner" shaderPath="guid:1716be9212ab90d26c0efebad20545cf" surfaceModel="Unlit" alphaMode="Blend">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="1.0 1.0 1.0 1.0" displayName="Tint Color" group="Sprite"/>
+		<item name="_uvRect" type="Vector4" defaultValue="0.256 0.0 0.337 0.388" displayName="UV Rect" group="Sprite"/>
+		<item name="_swapFrom0" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 0 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom1" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 1 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom2" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 2 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom3" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 3 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo0" type="Color" defaultValue="0 0 0 0" displayName="Swap 0 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo1" type="Color" defaultValue="0 0 0 0" displayName="Swap 1 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo2" type="Color" defaultValue="0 0 0 0" displayName="Swap 2 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo3" type="Color" defaultValue="0 0 0 0" displayName="Swap 3 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item assetPath="common/textures/quaternius/props/t_trim_cloth_base_color.dds" name="_albedoMap" type="Texture2D" displayName="Sprite Texture" group="Sprite"/>
+		<item name="_pointFilter" type="Bool" defaultValue="0" displayName="Point Filter (pixel art)" group="Sprite"/>
+		<item name="_premultipliedTexture" type="Bool" defaultValue="0" displayName="Premultiplied Texture (world UI render target)" group="Sprite"/>
+		<item name="_blurRadius" type="Float" defaultValue="0.0" displayName="Blur Radius (fraction of frame)" group="Sprite"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_BLEND_TRANSLUCENT</item>
+			<item>MATERIAL_VERTEX_DEFORM</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

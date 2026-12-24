@@ -529,7 +529,15 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<NavMeshModifierComponent _localID="7476001263293725082" _componentName="NavMeshModifierComponent"
+					<!-- 피격 때 렌즈에 피가 튄다(ShooterPlayerComponent::takeDamage 의 pulse) -->
+						<TagPostProcessComponent _localID="6300451122334455001" _fadeInTime="0" _fadeOutTime="1" _pulseHoldTime="0.6">
+							<_postProcess>
+								<_listBlendable>
+									<PostProcessBlendable _materialPath="guid:29c4d878a76be865b323447a3104d246" _weight="1" _location="BeforeTonemap" />
+								</_listBlendable>
+							</_postProcess>
+						</TagPostProcessComponent>
+						<NavMeshModifierComponent _localID="7476001263293725082" _componentName="NavMeshModifierComponent"
 					                          _bActive="true"
 					                          _areaName=""
 					                          _bIgnoreFromBuild="true" />
