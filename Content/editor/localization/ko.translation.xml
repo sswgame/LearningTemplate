@@ -3355,6 +3355,14 @@
 		<entry key="EditorSequencer.DraftHint"
 		       text="필수 칸을 채우면 항목을 만들 수 있습니다."
 		       sourceHash="c98782582a54e3a9" />
+		<entry key="EditorSequencer.EaseInLabel" text="섞임 시작" sourceHash="e29cf0ba95047f66" />
+		<entry key="EditorSequencer.EaseInTip"
+		       text="구간 머리에서 이 프레임 동안 서서히 들어옵니다."
+		       sourceHash="2cb88e76bd81500d" />
+		<entry key="EditorSequencer.EaseOutLabel" text="섞임 끝" sourceHash="06b3db0b2f40c347" />
+		<entry key="EditorSequencer.EaseOutTip"
+		       text="구간 꼬리에서 이 프레임 동안 서서히 빠집니다."
+		       sourceHash="e01d3e78f6671634" />
 		<entry key="EditorSequencer.FitChannelsButton" text="채널 맞추기" sourceHash="67d97883215a5a02" />
 		<entry key="EditorSequencer.FitChannelsTip"
 		       text="대상 값의 성분마다 채널 하나를 둔다"

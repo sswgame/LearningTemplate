@@ -88,7 +88,8 @@ namespace sw
             return false; // 서버가 받는 사람을 정한다
         const GameObject&     recipient = pGroup != nullptr ? pGroup->chooseLootRecipient( target ) : target;
         IItemCollector* const pReceiver = IItemCollector::findForTarget( recipient );
-        if ( pReceiver == nullptr || pReceiver->receiveStack( _item ) != ItemGrantResult::Granted )
+        DestroyUndo           takeBack;
+        if ( pReceiver == nullptr || pReceiver->receiveStack( _item, takeBack ) != ItemGrantResult::Granted )
         {
             SW_LOG_WARNING_ID( "Pickup.NotGranted", "'%#' could not pick up %# x%# (%#) - it stays", target.getName().c_str(), _item._itemID.c_str(), _item._count,
                                pReceiver == nullptr ? "no bag on it or its controller" : "its bag is full" );
@@ -96,17 +97,17 @@ namespace sw
         }
         if ( pGroup != nullptr )
             pGroup->commitLootTurn();
-        consume();
+        consume( std::move( takeBack ) );
         return true;
     }
 
-    void PickupComponent::consume()
+    void PickupComponent::consume( DestroyUndo takeBack )
     {
         SW_LOG_INFO_ID( "Pickup.PickedUp", "Picked up %# x%#", _item._itemID.c_str(), _item._count );
         _item                       = InventorySlot{};
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            pManager->destroyGameObject( &getOwner() );
+            pManager->destroyGameObjectAfterTransfer( &getOwner(), std::move( takeBack ) );
     }
 
     GameObject* PickupComponent::spawn( GameObjectManager& manager, string_view prefabPath, const InventorySlot& item, const float3& position )
@@ -158,11 +159,11 @@ namespace sw
         return true;
     }
 
-    bool PickupComponent::pickUp( Inventory& bag )
+    bool PickupComponent::pickUp( Inventory& bag, DestroyUndo takeBack )
     {
         if ( _item.isEmpty() || bag.addStack( _item ) == false )
             return false;
-        consume();
+        consume( std::move( takeBack ) );
         return true;
     }
 } // namespace sw

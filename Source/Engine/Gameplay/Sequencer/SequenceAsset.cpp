@@ -48,16 +48,16 @@ namespace sw
          *          구간 처리기가 있는 종류는 재생 · 미리보기가 들어가기 · 머물기 · 나가기를 그 처리기로 돈다(`SequenceTimelineUtil::applySpans`) — 새 구간 종류는 처리기 하나와 이 줄 하나다.
          */
         constexpr auto kArrSequenceItemKindInfo = makeKeyedEnumTable<SequenceItemKind, SequenceItemKindInfo>( {
-            // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰
-            {       SequenceItemKind::Clip,                                                        { SequenceItemKind::Clip, 0xFF80AA80u, kFieldBinding, kFieldBinding, nullptr, true, false, false, false, false }},
-            {      SequenceItemKind::Event,                                                                  { SequenceItemKind::Event, 0xFF8080AAu, 0u, kFieldBinding, nullptr, false, true, false, false, false }},
-            {  SequenceItemKind::CameraCut,                                    { SequenceItemKind::CameraCut, 0xFFAA80AAu, kFieldBinding, kFieldBinding | kFieldPreset, nullptr, false, false, true, false, false }},
-            {SequenceItemKind::CameraShake,                                                 { SequenceItemKind::CameraShake, 0xFF80A0C0u, kFieldBinding, kFieldBinding, nullptr, false, false, false, true, false }},
-            {      SequenceItemKind::Spawn,                         { SequenceItemKind::Spawn, 0xFF80C0A0u, kFieldBinding | kFieldPrefab, kFieldBinding | kFieldPrefab, nullptr, false, false, false, false, true }},
-            { SequenceItemKind::Appearance,                    { SequenceItemKind::Appearance, 0xFFC0A070u, kFieldBinding | kFieldPreset, kFieldBinding | kFieldPreset, nullptr, false, true, false, false, false }},
-            {  SequenceItemKind::Animation, { SequenceItemKind::Animation, 0xFFA0A060u, kFieldBinding | kFieldClip, kFieldBinding | kFieldClip, &kSequenceAnimationSpanHandler, false, false, false, false, false }},
-            {      SequenceItemKind::Audio,                       { SequenceItemKind::Audio, 0xFF6080C0u, kFieldSound, kFieldBinding | kFieldSound, &kSequenceAudioSpanHandler, false, false, false, false, false }},
-            {   SequenceItemKind::Subtitle,                   { SequenceItemKind::Subtitle, 0xFFB0B0B0u, kFieldText, kFieldBinding | kFieldText, &kSequenceSubtitleSpanHandler, false, false, false, false, false }},
+            // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰, 섞임
+            {       SequenceItemKind::Clip,                                                       { SequenceItemKind::Clip, 0xFF80AA80u, kFieldBinding, kFieldBinding, nullptr, true, false, false, false, false, false }},
+            {      SequenceItemKind::Event,                                                                 { SequenceItemKind::Event, 0xFF8080AAu, 0u, kFieldBinding, nullptr, false, true, false, false, false, false }},
+            {  SequenceItemKind::CameraCut,                                    { SequenceItemKind::CameraCut, 0xFFAA80AAu, kFieldBinding, kFieldBinding | kFieldPreset, nullptr, false, false, true, false, false, true }},
+            {SequenceItemKind::CameraShake,                                                { SequenceItemKind::CameraShake, 0xFF80A0C0u, kFieldBinding, kFieldBinding, nullptr, false, false, false, true, false, false }},
+            {      SequenceItemKind::Spawn,                        { SequenceItemKind::Spawn, 0xFF80C0A0u, kFieldBinding | kFieldPrefab, kFieldBinding | kFieldPrefab, nullptr, false, false, false, false, true, false }},
+            { SequenceItemKind::Appearance,                   { SequenceItemKind::Appearance, 0xFFC0A070u, kFieldBinding | kFieldPreset, kFieldBinding | kFieldPreset, nullptr, false, true, false, false, false, false }},
+            {  SequenceItemKind::Animation, { SequenceItemKind::Animation, 0xFFA0A060u, kFieldBinding | kFieldClip, kFieldBinding | kFieldClip, &kSequenceAnimationSpanHandler, false, false, false, false, false, true }},
+            {      SequenceItemKind::Audio,                      { SequenceItemKind::Audio, 0xFF6080C0u, kFieldSound, kFieldBinding | kFieldSound, &kSequenceAudioSpanHandler, false, false, false, false, false, false }},
+            {   SequenceItemKind::Subtitle,                  { SequenceItemKind::Subtitle, 0xFFB0B0B0u, kFieldText, kFieldBinding | kFieldText, &kSequenceSubtitleSpanHandler, false, false, false, false, false, false }},
         } ); // SequenceItemKind 를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
         /** @brief 종류 표가 값 순서이고 필수 칸이 허용 칸 안인지 확인합니다. `findItemKindInfo` 가 값으로 바로 찾습니다. */
@@ -167,9 +167,8 @@ namespace sw
             }
             if ( item._start < asset._frameMin || item._end > asset._frameMax )
                 context.addError( "Sequence.ItemOutsideSequence", "item '%#' span %#..%# is outside the sequence %#..%#", item._name, item._start, item._end, asset._frameMin, asset._frameMax );
-            const int32 spanFrames = item._end - item._start;
-            if ( item._easeInFrames > spanFrames || item._easeOutFrames > spanFrames )
-                context.addError( "Sequence.ItemEaseTooLong", "item '%#' ease in %# / ease out %# frames is longer than its span of %# frames", item._name, item._easeInFrames, item._easeOutFrames, spanFrames );
+            if ( item.isEaseWithinSpan() == false )
+                context.addError( "Sequence.ItemEaseTooLong", "item '%#' ease in %# / ease out %# frames is longer than its span of %# frames", item._name, item._easeInFrames, item._easeOutFrames, item.getMaxEaseFrames() );
         }
 
         /** @brief 채널 하나의 @p frame 키를 찍습니다(있으면 값만 바꾼다). */
@@ -342,6 +341,14 @@ namespace sw
             return issue;
         }
         return SequenceItemFieldIssue::None;
+    }
+
+    void SequenceTrackItem::setSpan( int32 start, int32 end )
+    {
+        _start         = start;
+        _end           = end;
+        _easeInFrames  = MathUtil::clamp( _easeInFrames, 0, MathUtil::max( getMaxEaseFrames(), 0 ) );
+        _easeOutFrames = MathUtil::clamp( _easeOutFrames, 0, MathUtil::max( getMaxEaseFrames(), 0 ) );
     }
 
     float32 SequenceTrackItem::computeEaseWeight( int32 frame ) const

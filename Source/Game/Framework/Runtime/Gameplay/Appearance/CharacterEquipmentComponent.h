@@ -176,6 +176,8 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( findStartedBag(), item, count ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( findStartedBag(), stack ); }
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은(주운) @p stack 을 도로 빼는 일입니다. */
+        [[nodiscard]] DestroyUndo makeTakeBack( const InventorySlot& stack );
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. 읽지 못하면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */

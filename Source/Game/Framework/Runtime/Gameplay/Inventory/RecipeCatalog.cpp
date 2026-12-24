@@ -320,7 +320,8 @@ namespace sw
             }
             for ( const InventorySlot& output : listOutput )
             {
-                (void)receiver.receiveStack( output ); // 자리는 위에서 봤다
+                DestroyUndo takeBack;                            // 제작 결과는 지우는 오브젝트가 없어 거둘 일이 없다
+                (void)receiver.receiveStack( output, takeBack ); // 자리는 위에서 봤다
             }
             outListFinished.push_back( job._recipeID );
             job._listUnitInput.erase( job._listUnitInput.begin() ); // 이 한 번의 재료는 다 썼다(작업마다 남은 횟수만큼 있다, 읽기가 확인한다)

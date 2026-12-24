@@ -50,7 +50,7 @@ namespace sw
             {
                 outTarget  = context._world.find<ActionTargetSlot>();
                 outManager = outTarget != nullptr ? outTarget->getMutableManager() : nullptr;
-                return outManager != nullptr && outTarget->isPendingDestroy() == false;
+                return outManager != nullptr && outTarget->isDestroyed() == false; // 되감기가 꺼 둔 것을 다시 바꾸지 않는다
             }
 
             /** @brief @p object 의 월드 자리입니다. 장면 컴포넌트가 없으면 오류를 남기고 비어 있습니다 — 원점으로 접으면 물체가 월드 원점으로 옮겨지거나 거기 선다. */
@@ -96,9 +96,12 @@ namespace sw
                     return ActionResult::Failed;
                 // 바꿀 것이 서지 못하면 원래 것을 지우지 않는다(물체가 조용히 사라지지 않게).
                 const optional<float3> position = findPosition( *pTarget, "object.replace" );
-                if ( position.has_value() == false || spawnAt( *pManager, params._prefab.path(), *position ) == nullptr )
+                if ( position.has_value() == false )
                     return ActionResult::Failed;
-                pManager->destroyGameObject( pTarget );
+                const GameObject* const pReplacement = spawnAt( *pManager, params._prefab.path(), *position );
+                if ( pReplacement == nullptr )
+                    return ActionResult::Failed;
+                pManager->destroyGameObjectAfterTransfer( pTarget, GameObjectManager::makeReplacementUndo( pReplacement->getHandle() ) );
                 return ActionResult::Succeeded;
             }
 

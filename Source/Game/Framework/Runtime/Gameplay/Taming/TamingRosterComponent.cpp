@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
 
+#include "Engine/Gameplay/Time/RewindComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -56,10 +57,38 @@ namespace sw
             SW_LOG_INFO_ID( "Taming.StoreRefused", "'%#' 은 '%#' 를 보관할 수 없다(자기 것이 아니거나 쓰러졌거나 타는 중이거나 자리가 없다)", getOwner().getName().c_str(), creature.getName().c_str() );
             return false;
         }
-        _listRecord.push_back( pTameable->makeRecord( *ratio ) );
-        pTameable->releaseControl( *pManager );
-        pManager->destroyGameObject( &creature );
+        TamedCreatureRecord record = pTameable->makeRecord( *ratio );
+        record._receipt            = creature.getObjectID();
+        _listRecord.push_back( record );
+        pTameable->destroyAfterTransfer( *pManager, makeStoreUndo( record ) );
         return true;
+    }
+
+    DestroyUndo TamingRosterComponent::makeStoreUndo( const TamedCreatureRecord& record ) const
+    {
+        return SW_DELEGATE_LAMBDA( DestroyUndo, [owner = getOwner().getHandle(), receipt = record._receipt, speciesID = record._speciesID]( GameObjectManager& manager, const ObjectRemovalKey& )
+        {
+            GameObject* const            pOwner  = manager.resolveGameObject( owner );
+            TamingRosterComponent* const pRoster = pOwner != nullptr ? pOwner->getComponent<TamingRosterComponent>() : nullptr;
+            if ( pRoster == nullptr )
+                return false;
+            if ( RewindComponent::isRestoringState( *pOwner, true ) )
+                return true; // 보관함이 같은 되감기로 기록 전으로 돌아간다
+            return pRoster->takeBackStored( receipt, speciesID );
+        } );
+    }
+
+    bool TamingRosterComponent::takeBackStored( uint64 receipt, const hashed_string& speciesID )
+    {
+        for ( size_t index = 0; index < _listRecord.size(); ++index )
+        {
+            // 보관한 채 진화시켰으면 재료를 이미 썼다
+            if ( _listRecord[index]._receipt != receipt || _listRecord[index]._speciesID != speciesID )
+                continue;
+            _listRecord.erase( _listRecord.begin() + static_cast<ptrdiff_t>( index ) );
+            return true;
+        }
+        return false; // 이미 소환했다
     }
 
     bool TamingRosterComponent::summon( int32 index )

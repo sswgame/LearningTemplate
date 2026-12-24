@@ -201,6 +201,12 @@ namespace sw
         return pCreature;
     }
 
+    void TameableComponent::destroyAfterTransfer( GameObjectManager& manager, DestroyUndo undo )
+    {
+        releaseControl( manager );
+        manager.destroyGameObjectAfterTransfer( &getOwner(), std::move( undo ) );
+    }
+
     void TameableComponent::releaseControl( GameObjectManager& manager )
     {
         GameObject* const pController = manager.resolveGameObject( _controller );
@@ -387,13 +393,13 @@ namespace sw
         TamedCreatureRecord record = makeRecord( *ratio );
         if ( record._evolution.commit( *pEvolution, _speciesID, nullptr, false ) == false )
             return false;
-        record._speciesID                     = pEvolution->_targetID;
-        const TamingSpeciesDef* const pTarget = pCatalog->findSpecies( record._speciesID ); // 로드가 대상 종을 보장한다
-        if ( spawnFromRecord( manager, *pTarget, record, _tamer, pRoot->getWorldPosition(), "Evolved" ) == nullptr )
+        record._speciesID                      = pEvolution->_targetID;
+        const TamingSpeciesDef* const pTarget  = pCatalog->findSpecies( record._speciesID ); // 로드가 대상 종을 보장한다
+        const GameObject* const       pEvolved = spawnFromRecord( manager, *pTarget, record, _tamer, pRoot->getWorldPosition(), "Evolved" );
+        if ( pEvolved == nullptr )
             return false;
         SW_LOG_INFO_ID( "Taming.Evolved", "'%#' 가 종 '%#' 로 진화했다", getOwner().getName().c_str(), record._speciesID.c_str() );
-        releaseControl( manager );
-        manager.destroyGameObject( &getOwner() );
+        destroyAfterTransfer( manager, GameObjectManager::makeReplacementUndo( pEvolved->getHandle() ) );
         return true;
     }
 

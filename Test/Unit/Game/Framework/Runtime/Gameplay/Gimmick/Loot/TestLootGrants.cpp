@@ -4,6 +4,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Gameplay/Time/RewindComponent.h"
+#include "Engine/Gameplay/Time/TimeClockComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -52,6 +54,11 @@ namespace sw
         }
 
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return receiveItem( stack._itemID, stack._count ); }
+        [[nodiscard]] DestroyUndo     makeTakeBack( const InventorySlot& )
+        {
+            return SW_DELEGATE_LAMBDA( DestroyUndo, []( GameObjectManager&, const ObjectRemovalKey& )
+            { return false; } );
+        }
     };
 } // namespace sw
 
@@ -282,6 +289,56 @@ SW_TEST_CASE( LootGrantTest, SameFrameDoubleCompletionGrantsOnce )
     SW_EXPECT_EQUAL( 0, pSecondReceiver->_received );
     SW_EXPECT_EQUAL( 1, pBox->getOpenCount() );
     SW_EXPECT_EQUAL( 1u, pInteractable->getCompletedCount() );
+}
+
+/** @brief [LootGrantTest] 주운 월드 아이템을 되감으면 가방에서 빠져 아이템은 하나뿐이고, 이미 쓴 아이템은 되살리지 않습니다. */
+SW_TEST_CASE( LootGrantTest, RewoundPickupMovesTheItemBackOrStaysGone )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="5" value="1"/></ItemCatalog>)", "TestLootGrants" ) );
+    const hashed_string gem( "gem" );
+
+    for ( const bool bUsedBeforeRewind : { false, true } )
+    {
+        GameObjectManager   manager;
+        InventoryComponent* pBag = manager.createGameObject( hashed_string( "Bag" ) )->addComponent<InventoryComponent>();
+        GameObject*         pWorldItem = manager.createGameObject( hashed_string( "Gem" ) );
+        pWorldItem->addComponent<SceneComponent>();
+        TimeClockComponent* pClock  = pWorldItem->addComponent<TimeClockComponent>();
+        PickupComponent*    pPickup = pWorldItem->addComponent<PickupComponent>();
+        pWorldItem->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+        InventorySlot slot;
+        slot._itemID = gem;
+        slot._count  = 1;
+        pPickup->setItem( slot );
+        const GameObjectHandle handle = pWorldItem->getHandle();
+        InventoryDesc          bagDesc;
+        bagDesc._slotCount = 2;
+        SW_REQUIRE_TRUE( pBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+        manager.update( GameSeconds{ 0.1f } );
+
+        SW_REQUIRE_TRUE( pPickup->giveTo( pBag->getOwner() ) );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( 1, pBag->countItem( gem ) );
+        if ( bUsedBeforeRewind )
+            SW_REQUIRE_TRUE( pBag->requireInventory().consumeItem( gem, 1 ) );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        manager.update( GameSeconds{ 0.3f } );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( 0, pBag->countItem( gem ) );
+        if ( bUsedBeforeRewind )
+        {
+            SW_EXPECT_NULL( manager.resolveGameObject( handle ) );
+        }
+        else
+        {
+            SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
+            SW_EXPECT_EQUAL( 1, pPickup->getItem()._count );
+        }
+    }
 }
 
 SW_TEST_FILE_END()

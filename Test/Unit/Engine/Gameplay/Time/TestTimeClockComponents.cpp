@@ -300,4 +300,79 @@ SW_TEST_CASE( RewindComponentTest, EveryDestroyEntryIsUndoable )
     SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[4] ) == nullptr );
 }
 
+/** @brief [RewindComponentTest] 파괴를 되감으면 상태 코덱이 없는 컴포넌트의 값도 돌아오고, 내용을 넘긴 파괴는 거둘 수 있을 때만 되살립니다. */
+SW_TEST_CASE( RewindComponentTest, DestroyRewindRestoresPlainValuesAndAsksTheTransferUndo )
+{
+    for ( const bool bCanTakeBack : { true, false } )
+    {
+        GameObjectManager   manager;
+        GameObject*         pObject  = manager.createGameObject( hashed_string( "Crate" ) );
+        SceneComponent*     pRoot    = pObject->addComponent<SceneComponent>();
+        SceneComponent*     pPart    = pObject->addComponent<SceneComponent>(); // 상태 코덱이 없는 값(로컬 자리)
+        TimeClockComponent* pClock   = pObject->addComponent<TimeClockComponent>();
+        RewindComponent*    pRewind  = pObject->addComponent<RewindComponent>();
+        const GameObjectHandle handle = pObject->getHandle();
+        SW_REQUIRE_TRUE( pPart->attachToComponent( pRoot ) );
+        pRewind->setUndoLifetime( true, false );
+        pPart->setLocalPosition( float3{ 3.0f, 0.0f, 0.0f } );
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+        manager.update( GameSeconds{ 0.1f } );
+
+        pPart->setLocalPosition( float3{ 9.0f, 0.0f, 0.0f } ); // 지우는 코드가 먼저 바꾼 값
+        int32 askCount = 0;
+        manager.destroyGameObjectAfterTransfer( pObject, SW_DELEGATE_LAMBDA( DestroyUndo, [&askCount, bCanTakeBack]( GameObjectManager&, const ObjectRemovalKey& )
+        {
+            ++askCount;
+            return bCanTakeBack;
+        } ) );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_REQUIRE_TRUE( pRewind->isRetired() );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        manager.update( GameSeconds{ 0.3f } );
+        SW_EXPECT_EQUAL( 1, askCount );
+        if ( bCanTakeBack )
+        {
+            SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
+            SW_EXPECT_FALSE( pRewind->isRetired() );
+            SW_EXPECT_TRUE( pClock->getEffectiveScale() < 0.0f ); // 시계는 프레임에 싣지 않아 되감기가 이어진다
+            SW_EXPECT_NEAR( 3.0f, pPart->getLocalPosition()._x, 1.0e-4f );
+        }
+        else
+        {
+            manager.update( GameSeconds{ 0.1f } );
+            SW_EXPECT_NULL( manager.resolveGameObject( handle ) );
+        }
+    }
+}
+
+/** @brief [RewindComponentTest] 새 몸으로 바꾼 파괴는 새 몸을 없애고 되살리며, 새 몸이 이미 없으면 되살리지 않습니다. */
+SW_TEST_CASE( RewindComponentTest, ReplacementUndoRemovesTheNewBody )
+{
+    for ( const bool bReplacementGone : { false, true } )
+    {
+        GameObjectManager   manager;
+        GameObject*         pObject = manager.createGameObject( hashed_string( "Egg" ) );
+        pObject->addComponent<SceneComponent>();
+        TimeClockComponent* pClock = pObject->addComponent<TimeClockComponent>();
+        pObject->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+        const GameObjectHandle handle = pObject->getHandle();
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+
+        const GameObjectHandle replacement = manager.createGameObject( hashed_string( "Bird" ) )->getHandle();
+        manager.destroyGameObjectAfterTransfer( pObject, GameObjectManager::makeReplacementUndo( replacement ) );
+        manager.update( GameSeconds{ 0.1f } );
+        if ( bReplacementGone )
+            manager.destroyGameObject( replacement );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        manager.update( GameSeconds{ 0.3f } );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_TRUE( ( manager.resolveGameObject( handle ) != nullptr ) != bReplacementGone );
+        SW_EXPECT_NULL( manager.resolveGameObject( replacement ) );
+    }
+}
+
 SW_TEST_FILE_END()

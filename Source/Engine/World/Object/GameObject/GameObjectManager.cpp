@@ -678,6 +678,32 @@ namespace sw
         _pState->_registry.destroyGameObject( pTarget );
     }
 
+    void GameObjectManager::destroyGameObjectAfterTransfer( GameObject* pTarget, DestroyUndo undo )
+    {
+        SW_ASSERT( undo.isBound() );
+        if ( pTarget == nullptr )
+            return;
+        const IDestroyHandler* pHandler = pTarget->findTickSafeInterface<IDestroyHandler>();
+        if ( pHandler != nullptr && pHandler->handleDestroy() )
+        {
+            pHandler->holdDestroyUndo( std::move( undo ) );
+            return;
+        }
+        _pState->_registry.destroyGameObject( pTarget );
+    }
+
+    DestroyUndo GameObjectManager::makeReplacementUndo( const GameObjectHandle& replacement )
+    {
+        return SW_DELEGATE_LAMBDA( DestroyUndo, [replacement]( GameObjectManager& manager, const ObjectRemovalKey& key )
+        {
+            GameObject* const pReplacement = manager.resolveGameObject( replacement );
+            if ( pReplacement == nullptr || pReplacement->isDestroyed() )
+                return false;
+            manager.removeGameObject( pReplacement, key );
+            return true;
+        } );
+    }
+
     void GameObjectManager::destroyGameObject( GameObjectHandle handle )
     {
         destroyGameObject( _pState->_registry.resolveGameObject( handle ) );

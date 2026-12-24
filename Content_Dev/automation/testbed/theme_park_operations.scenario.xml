@@ -16,6 +16,9 @@
 	<WaitUntil watch="ThemePark.StaffCount" atLeast="1" timeoutFrames="60"/>
 	<Tap slot="Key.M" hold="1"/>
 	<WaitUntil watch="ThemePark.StaffCount" atLeast="2" timeoutFrames="60"/>
+	<!-- 직원은 사람 메시(staff.prefab.xml)로 그린다 -->
+	<WaitUntil watch="ThemePark.StaffModelCount" atLeast="2" timeoutFrames="60"/>
+	<Expect watch="ThemePark.StaffModelCount" atLeast="2"/>
 	<Tap slot="Key.N" hold="1"/>
 	<WaitUntil watch="ThemePark.SelectedGuest" atLeast="1" timeoutFrames="60"/>
 	<Tap slot="Key.V" hold="1"/>

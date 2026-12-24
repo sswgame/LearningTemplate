@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -41,6 +42,15 @@ namespace sw
         const GameObjectManager* pManager    = user.getManager();
         const GameObject*        pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, user ) : nullptr;
         return pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+    }
+
+    DestroyUndo InventoryComponent::makeTakeBack( const InventorySlot& stack )
+    {
+        return IItemCollector::makeBagTakeBack( getOwner().getHandle(), stack, []( GameObject& bagObject, const hashed_string& itemID, int32 count )
+        {
+            InventoryComponent* const pBag = bagObject.getComponent<InventoryComponent>();
+            return pBag != nullptr && pBag->isOpen() && pBag->requireInventory().consumeItem( itemID, count );
+        } );
     }
 
     bool InventoryComponent::payFromUser( const GameObject& user, const hashed_string& itemID, int32 count )

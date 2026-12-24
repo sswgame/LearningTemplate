@@ -4,11 +4,22 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Delegate/Delegate.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class GameObjectManager;
+    class ObjectRemovalKey;
+
+    /**
+     * @brief 내용을 다른 곳에 넘기고 지운 오브젝트를 되살리기 직전에 부릅니다. 넘긴 것을 도로 거두고 true, 거둘 수 없으면(이미 썼다 · 꺼냈다) false 입니다.
+     * @details false 면 되살리지 않고 파괴를 확정한다. 받는 쪽이 같은 되감기로 자기 상태를 되돌리면 거두지 않고 true 다(두 번 빼지 않는다).
+     *          받는 쪽은 포인터가 아니라 핸들로 쥔다. 새로 세운 것을 없앨 때는 @p key 로 `removeGameObject` 를 부른다(그것의 파괴 취소에 다시 맡기지 않는다).
+     */
+    using DestroyUndo = Delegate<bool( GameObjectManager&, const ObjectRemovalKey& key )>;
+
     /**
      * @class IDestroyHandler
      * @brief 파괴를 되돌릴 수 있게 오브젝트를 남겨 두는 계약입니다(되감기의 파괴 취소).
@@ -28,6 +39,8 @@ namespace sw
         [[nodiscard]] virtual bool handleDestroy() const = 0;
         /** @brief 맡은 파괴를 아직 확정하지 않았으면 true 입니다(`GameObject::isDestroyed`). */
         [[nodiscard]] virtual bool isDestroyHeld() const = 0;
+        /** @brief 방금 맡은 파괴의 되돌림을 받습니다(`destroyGameObjectAfterTransfer`, 게임 스레드). */
+        virtual void holdDestroyUndo( DestroyUndo undo ) const = 0;
     };
 
     /** @brief 주인 @p TOwner 의 `handleDestroy` 로 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IDestroyHandler )` 멤버 하나로 내보냅니다. */
@@ -41,6 +54,7 @@ namespace sw
 
         [[nodiscard]] bool handleDestroy() const override { return _owner->handleDestroy(); }
         [[nodiscard]] bool isDestroyHeld() const override { return _owner->isDestroyHeld(); }
+        void               holdDestroyUndo( DestroyUndo undo ) const override { _owner->holdDestroyUndo( std::move( undo ) ); }
 
     private:
         InterfacePortOwner<TOwner> _owner;
