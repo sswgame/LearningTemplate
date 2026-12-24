@@ -526,6 +526,17 @@ SW_TEST_CASE( ControlSystemTest, PlaybackWithNoPreviousControllerReleases )
     SW_EXPECT_FALSE( rig._pPawn->isPossessed() );
 }
 
+// 트랙이 끝난 틱에 미룬 반환이 남은 채 새 트랙을 걸면, 그 반환이 새 빙의를 풀지 않는다(시나리오의 잇단 `<Intent>`).
+SW_TEST_CASE( ControlSystemTest, PlaybackRestartedBeforeTheReturnKeepsThePawn )
+{
+    ControlRig rig;
+    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ) }, true );
+    rig.update(); // 마지막 의도를 내고 반환을 미룬다
+    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ) }, true );
+    rig.update();
+    SW_EXPECT_TRUE( rig._pPawn->getController() == rig._pSecond->getHandle() );
+}
+
 SW_TEST_CASE( ControlSystemTest, QueuedPossessIgnoresDeadControllers )
 {
     ControlRig     rig;
