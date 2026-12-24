@@ -19,4 +19,9 @@
 	<action name="Taming.Summon" layer="Taming" trigger="Pressed">
 		<bind source="Key" code="B"/>
 	</action>
+	<!-- 길들이기 무대의 타격 버튼(MeleeStrikeDemoComponent). 길든 조종자(tamed_follower.bt)도 같은 이름을 누른다. -->
+	<action name="Attack" layer="Taming" trigger="Down">
+		<bind source="Key" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
 </InputMap>

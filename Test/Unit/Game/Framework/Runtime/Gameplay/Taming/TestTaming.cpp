@@ -141,6 +141,25 @@ SW_TEST_CASE( TamingTest, WildCreatureRefusesOrder )
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
 }
 
+/** @brief [TamingTest] 다시 세운 생물은 어트리뷰트 · 성장이 열리기 전에도 기록의 체력 비율 · 레벨 · 경험치를 그대로 담는다 */
+SW_TEST_CASE( TamingTest, RestoredCreatureKeepsRecordBeforeFirstTick )
+{
+    GameObjectManager        manager;
+    const GameObjectHandle   owner     = manager.createGameObject( hashed_string( "Owner" ) )->getHandle();
+    TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Creature" ) )->addComponent<TameableComponent>();
+    TamedCreatureRecord      record    = Util::makeRecord( 25, 60 );
+    record._healthRatio                = 0.5f;
+    record._level                      = 3;
+    record._experience                 = 120;
+    pTameable->restoreTamed( owner, record );
+
+    SW_REQUIRE_TRUE( pTameable->findHealthRatio().has_value() );
+    SW_EXPECT_TRUE( *pTameable->findHealthRatio() == 0.5f );
+    const TamedCreatureRecord stored = pTameable->makeRecord( *pTameable->findHealthRatio() );
+    SW_EXPECT_TRUE( stored._level == 3 );
+    SW_EXPECT_TRUE( stored._experience == 120 );
+}
+
 /** @brief [TamingTest] 상태를 정하지 않는 월드(서버의 사본)는 길들이기 · 먹이 · 명령 · 보관을 판정하지 않고 값이 그대로다 */
 SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
 {

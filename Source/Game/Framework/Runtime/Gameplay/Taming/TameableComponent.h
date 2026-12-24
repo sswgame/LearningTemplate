@@ -176,6 +176,8 @@ namespace sw
         float32 _pendingHealthRatio{ 0.0f }; ///< `_bPendingHealth` 일 때 어트리뷰트가 열리면 적용할 비율
         PROPERTY( RuntimeState, Min = 0 )
         int64 _pendingExperience{ 0 }; ///< 다음 틱 뒤에 성장 컴포넌트에 더할 누적 경험치
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _pendingLevel{ 0 }; ///< 그 경험치를 더하기 전까지의 성장 레벨(기록 값)
         PROPERTY( RuntimeState )
         uint8 _bTamed : 1;
         PROPERTY( RuntimeState )
