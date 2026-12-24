@@ -77,27 +77,67 @@ namespace sw
 
     bool ActionPlatformerCombatSimulation::initialize( const hashed_string& comboID )
     {
-        _pCombo = _pCatalog->findCombo( comboID );
-        // 기술 표에 없는 기술을 든 콤보는 받지 않는다. 받으면 그 차례의 공격이 말없이 사라진다.
-        if ( _pCombo != nullptr )
-        {
-            for ( const hashed_string& moveID : _pCombo->_listMove )
-            {
-                if ( _pMoves->find( moveID ) != nullptr )
-                    continue;
-                SW_LOG_ERROR_ID( "ActionPlatformerCombatSimulation.ComboMoveUnknown", "ActionPlatformerCombatSimulation: combo '%#' names an unknown move '%#'", comboID.c_str(), moveID.c_str() );
-                _pCombo = nullptr;
-                break;
-            }
-        }
+        _pCombo = findPlayableCombo( comboID );
         _timeline.cancel();
         _projectiles.clear();
         _eventBuffer.clear();
-        _comboIndex         = constant::invalid_index::kInt32;
-        _attackBufferFrames = 0;
-        _defense            = DefenseState{};
-        _hitstopFrames      = 0;
+        _comboIndex           = constant::invalid_index::kInt32;
+        _chainCount           = 0;
+        _switchCooldownFrames = 0;
+        _attackBufferFrames   = 0;
+        _defense              = DefenseState{};
+        _hitstopFrames        = 0;
         return _pCombo != nullptr;
+    }
+
+    const ActionComboDef* ActionPlatformerCombatSimulation::findPlayableCombo( const hashed_string& comboID ) const
+    {
+        const ActionComboDef* const pCombo = _pCatalog->findCombo( comboID );
+        if ( pCombo == nullptr )
+            return nullptr;
+        // 기술 표에 없는 기술을 든 콤보는 받지 않는다. 받으면 그 차례의 공격이 말없이 사라진다.
+        const auto isKnown = [this, &comboID]( const hashed_string& moveID )
+        {
+            if ( _pMoves->find( moveID ) != nullptr )
+                return true;
+            SW_LOG_ERROR_ID( "ActionPlatformerCombatSimulation.ComboMoveUnknown", "ActionPlatformerCombatSimulation: combo '%#' names an unknown move '%#'", comboID.c_str(), moveID.c_str() );
+            return false;
+        };
+        for ( const hashed_string& moveID : pCombo->_listMove )
+        {
+            if ( isKnown( moveID ) == false )
+                return nullptr;
+        }
+        const bool bSwitchKnown = pCombo->_switchMove.empty() || isKnown( pCombo->_switchMove );
+        return bSwitchKnown ? pCombo : nullptr;
+    }
+
+    bool ActionPlatformerCombatSimulation::switchCombo( const hashed_string& comboID )
+    {
+        const ActionComboDef* const pNext     = findPlayableCombo( comboID );
+        const bool                  bUnusable = pNext == nullptr || pNext == _pCombo;
+        if ( bUnusable || _switchCooldownFrames > 0 )
+            return false;
+        const ActionComboDef* const pPrevious = _pCombo;
+        _pCombo                               = pNext;
+        if ( _timeline.isPlaying() )
+        {
+            const bool bCanEnter = pNext->_switchMove.empty() == false && _timeline.canCancelInto( pNext->_switchMove ) &&
+                                   playMove( pNext->_switchMove, constant::invalid_index::kInt32 );
+            if ( bCanEnter == false )
+            {
+                _pCombo = pPrevious;
+                return false;
+            }
+        }
+        _switchCooldownFrames = pNext->_switchCooldownFrames;
+        pushEvent( ActionPlatformerCombatEventKind::ComboSwitched, comboID, _chainCount );
+        return true;
+    }
+
+    hashed_string ActionPlatformerCombatSimulation::getComboID() const
+    {
+        return _pCombo != nullptr ? _pCombo->_id : hashed_string{};
     }
 
     bool ActionPlatformerCombatSimulation::equipGun( const WeaponDef& weapon, const ProjectileDef& projectile, int32 reserveAmmo, WorldSeed seed )
@@ -183,6 +223,9 @@ namespace sw
             return;
         }
 
+        if ( _switchCooldownFrames > 0 )
+            --_switchCooldownFrames;
+
         // 근접 공격이다. 쉬고 있으면 첫 기술을 내고, 기술 중이면 다음 기술의 캔슬 창이 열렸을 때 이어서 낸다.
         bool       bStarted        = false;
         const bool bCanStartAttack = _attackBufferFrames > 0 && _pCombo != nullptr;
@@ -203,8 +246,9 @@ namespace sw
             (void)_timeline.advanceFrame();
             if ( _timeline.isPlaying() == false )
             {
-                pushEvent( ActionPlatformerCombatEventKind::ComboEnded, hashed_string{}, _comboIndex + 1 );
+                pushEvent( ActionPlatformerCombatEventKind::ComboEnded, hashed_string{}, _chainCount );
                 _comboIndex = constant::invalid_index::kInt32;
+                _chainCount = 0;
             }
         }
 
@@ -257,11 +301,16 @@ namespace sw
 
     bool ActionPlatformerCombatSimulation::startMove( int32 comboIndex )
     {
-        const hashed_string& moveID = _pCombo->_listMove[static_cast<size_t>( comboIndex )];
-        const MoveFrameData* pMove  = _pMoves->find( moveID );
+        return playMove( _pCombo->_listMove[static_cast<size_t>( comboIndex )], comboIndex );
+    }
+
+    bool ActionPlatformerCombatSimulation::playMove( const hashed_string& moveID, int32 comboIndex )
+    {
+        const MoveFrameData* pMove = _pMoves->find( moveID );
         if ( pMove == nullptr || _timeline.start( *pMove ) == false )
             return false;
         _comboIndex = comboIndex;
+        ++_chainCount;
         pushEvent( ActionPlatformerCombatEventKind::MoveStarted, moveID, comboIndex );
         return true;
     }

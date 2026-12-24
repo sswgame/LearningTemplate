@@ -31,11 +31,12 @@ namespace
   <Combo id="sword" moves="slash1,slash2" buffer="3"/>
   <Combo id="long" moves="heavy" buffer="3"/>
   <Combo id="ghost" moves="slash1,missing" buffer="3"/>
+  <Combo id="spear" moves="slash2" buffer="3" switchMove="heavy" switchCooldown="5"/>
 </ActionPlatformer>)";
 
     // slash1 전체 6 프레임(캔슬 창 2..6), slash2 전체 2 프레임, heavy 전체 9 프레임.
     constexpr const utf8* kRigMoveXML = R"(<MoveCatalog>
-  <Move id="slash1" startup="2" active="1" recovery="4" hitstop="3"><Cancel from="2" to="6" moves="slash2"/></Move>
+  <Move id="slash1" startup="2" active="1" recovery="4" hitstop="3"><Cancel from="2" to="6" moves="slash2,heavy"/></Move>
   <Move id="slash2" startup="1" active="1" recovery="1"/>
   <Move id="heavy" startup="1" active="1" recovery="8"/>
 </MoveCatalog>)";
@@ -152,6 +153,41 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboChainsThroughTheCancelWindow )
     SW_EXPECT_EQUAL( 1, listEvent[1]._value );
     SW_EXPECT_TRUE( listEvent[2]._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
     SW_EXPECT_EQUAL( 2, listEvent[2]._value );
+}
+
+/**
+ * @brief [ActionCombatSimulationTest] 무기 전환은 캔슬 창에서만 진입 공격으로 잇고 이어 낸 수를 유지하며, 창이 닫혔거나 쿨다운이면 거절한다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, SwitchComboEntersThroughTheCancelWindow )
+{
+    sw::ActionPlatformerCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
+    sw::MoveCatalog moves;
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    SW_REQUIRE_TRUE( rig.initialize( kSword ) );
+    const sw::hashed_string kOtherCombo{ "spear" };
+
+    rig.pressAttack();
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer ); // slash1 1 프레임(창 밖)
+    SW_EXPECT_FALSE( rig.switchCombo( kOtherCombo ) );
+    SW_EXPECT_EQUAL( kSword, rig.getComboID() );
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer ); // 2 프레임(창 안)
+    SW_EXPECT_TRUE( rig.switchCombo( kOtherCombo ) );
+    SW_EXPECT_EQUAL( kOtherCombo, rig.getComboID() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "heavy" ), rig.getTimeline().getMove()._id );
+    SW_EXPECT_FALSE( rig.switchCombo( kSword ) ); // 쿨다운
+
+    while ( rig.getTimeline().isPlaying() )
+    {
+        rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
+    }
+    sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
+    rig.pollEvents( listEvent );
+    SW_REQUIRE_FALSE( listEvent.empty() );
+    SW_EXPECT_TRUE( listEvent.back()._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
+    SW_EXPECT_EQUAL( 2, listEvent.back()._value );
+    SW_EXPECT_TRUE( rig.switchCombo( kSword ) ); // 쉬는 중이고 쿨다운이 지났다
 }
 
 /**
