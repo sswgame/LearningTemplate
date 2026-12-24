@@ -285,6 +285,8 @@ namespace sw
          */
         ShopResult buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
         ShopResult evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
+        /** @brief 값을 받지 않고 재고만 뺍니다(계산하지 않고 들고 나간 물건). 모르는 가게 · 진열에 없음 · 재고 부족이면 아무것도 바꾸지 않고 false 입니다. */
+        [[nodiscard]] bool takeStock( const hashed_string& shopID, const ItemStackList& items );
         /** @brief 교체 진열에서 지금 진열 중인지입니다. 가게 id · 회차만으로 정해지므로 저장한 판을 읽어도 같습니다. */
         bool isOnDisplay( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 삽니다. @p pOutPaid 가 있으면 실제로 낸 금액을 기록합니다. 성공했을 때만 기록합니다. */

@@ -193,6 +193,25 @@ SW_TEST_CASE( WesternOutlawTest, WitnessedCrimeReportsAfterItsTime )
     SW_EXPECT_EQUAL( 1, countKind( LawEvent::Kind::WantedRaised ) );
 }
 
+/** @brief [WesternOutlawTest] 누가 본 범죄만 법에 자리를 알리고, 경보가 울리는 범죄는 목격자 없이 신고된다 */
+SW_TEST_CASE( WesternOutlawTest, OnlySeenCrimesTellTheLawWhereToGo )
+{
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft" ) );
+    SW_EXPECT_FALSE( rig._outlaw->takeSighting().has_value() );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+    SW_EXPECT_TRUE( rig._outlaw->takeSighting().has_value() );
+
+    OutlawRig   alarmed;
+    WesternDeed deed;
+    deed._kind   = WesternDeedKind::Crime;
+    deed._id     = hashed_string( "theft" );
+    deed._bAlarm = SW_TRUE;
+    SW_REQUIRE_TRUE( alarmed._outlaw->commitDeed( deed, {} ) );
+    SW_EXPECT_EQUAL( 25, alarmed._outlaw->getBounty() );
+    SW_EXPECT_TRUE( alarmed._outlaw->takeSighting().has_value() );
+}
+
 /** @brief [WesternOutlawTest] 아무도 안 본 범죄도 명예는 깎이지만 현상금은 없다, 모르는 범죄는 거절한다 */
 SW_TEST_CASE( WesternOutlawTest, UnseenCrimeCostsOnlyHonor )
 {

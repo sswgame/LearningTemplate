@@ -11,8 +11,10 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/TraceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 
 #include <algorithm>
@@ -27,6 +29,7 @@ namespace sw
         deed._weapon   = _weapon.key();
         deed._zone     = _zone.key();
         deed._hitCount = _hitCount;
+        deed._bAlarm   = _bAlarm ? SW_TRUE : SW_FALSE;
         deed._position = position;
         deed._targetID = getOwner().getObjectID(); // 입막음은 이 자리의 주인(목격자 컴포넌트를 함께 둔 사람)을 겨눈다
         return deed;
@@ -51,7 +54,12 @@ namespace sw
             case WesternDeedKind::SellPelts:
             case WesternDeedKind::SellCarcasses:
             case WesternDeedKind::PayBounty:
+            case WesternDeedKind::ReturnGoods:
+            case WesternDeedKind::Checkout:
+            case WesternDeedKind::Cargo:
                 return hashed_string{};
+            case WesternDeedKind::PickGoods:
+                return _goods.key();
         }
         return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다
     }
@@ -59,16 +67,22 @@ namespace sw
     void WesternDeedComponent::markUsed()
     {
         ++_useCount;
-        GameObject& owner = getOwner();
+        GameObject&     owner  = getOwner();
+        TraceComponent* pTrace = owner.getComponent<TraceComponent>();
+        if ( pTrace != nullptr )
+            pTrace->leaveTrace();
         if ( _bHideWhenUsed )
             owner.setActive( false );
     }
 
-    bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw )
+    bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw, WesternStore* pStore )
     {
         vector<LawWitness> listWitness;
         LawWitnessComponent::collect( manager, listWitness );
-        if ( outlaw.commitDeed( makeDeed( getOwner().getPrimarySceneComponent()->getWorldPosition() ), listWitness ) == false )
+        const WesternDeed deed       = makeDeed( getOwner().getPrimarySceneComponent()->getWorldPosition() );
+        const bool        bStoreKind = _kind == WesternDeedKind::PickGoods || _kind == WesternDeedKind::ReturnGoods || _kind == WesternDeedKind::Checkout || _kind == WesternDeedKind::Cargo;
+        const bool        bDone      = bStoreKind ? pStore != nullptr && pStore->commitDeed( _kind, deed._id ) : outlaw.commitDeed( deed, listWitness );
+        if ( bDone == false )
             return false;
         markUsed();
         return true;
@@ -85,15 +99,25 @@ namespace sw
         return uses;
     }
 
-    WesternDeedComponent* WesternDeedComponent::useNearest( GameObjectManager& manager, const float3& position, WesternOutlaw& outlaw )
+    WesternDeedComponent* WesternDeedComponent::useNearest( GameObjectManager& manager, const float3& position, WesternOutlaw& outlaw, WesternStore* pStore, bool bSkipCargo )
     {
-        WesternDeedComponent* pPicked = findNearest( manager, position, false, vector<uint64>{} );
-        return pPicked != nullptr && pPicked->perform( manager, outlaw ) ? pPicked : nullptr;
+        WesternDeedComponent* pPicked = findNearest( manager, position, false, bSkipCargo, vector<uint64>{} );
+        return pPicked != nullptr && pPicked->perform( manager, outlaw, pStore ) ? pPicked : nullptr;
+    }
+
+    const WesternDeedComponent* WesternDeedComponent::findFirst( const GameObjectManager& manager, WesternDeedKind kind )
+    {
+        for ( const WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
+        {
+            if ( pDeed->_kind == kind )
+                return pDeed;
+        }
+        return nullptr;
     }
 
     WesternDeedComponent* WesternDeedComponent::markNearest( GameObjectManager& manager, const float3& position, WesternSurvival& inoutSurvival )
     {
-        WesternDeedComponent* pPicked = findNearest( manager, position, true, inoutSurvival.getMarks() );
+        WesternDeedComponent* pPicked = findNearest( manager, position, true, true, inoutSurvival.getMarks() );
         const bool            bMarked = pPicked != nullptr && inoutSurvival.markTarget( pPicked->getOwner().getObjectID() );
         return bMarked ? pPicked : nullptr;
     }
@@ -114,12 +138,12 @@ namespace sw
         }
         for ( WesternDeedComponent* pDeed : listTarget )
         {
-            if ( pDeed->canUse() && pDeed->perform( manager, outlaw ) )
+            if ( pDeed->canUse() && pDeed->perform( manager, outlaw, nullptr ) )
                 outListUsed.push_back( pDeed );
         }
     }
 
-    WesternDeedComponent* WesternDeedComponent::findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, const vector<uint64>& listSkipID )
+    WesternDeedComponent* WesternDeedComponent::findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, bool bSkipCargo, const vector<uint64>& listSkipID )
     {
         NearestReachPicker<WesternDeedComponent> picker;
         for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
@@ -128,8 +152,12 @@ namespace sw
             const SceneComponent* pScene = owner.isActiveInHierarchy() ? owner.getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr || pDeed->canUse() == false )
                 continue;
-            const bool bSkipped = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
-            if ( bSkipped )
+            const bool            bSkipped      = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
+            const bool            bCargoSkipped = bSkipCargo && pDeed->_kind == WesternDeedKind::Cargo;
+            const TraceComponent* pTrace        = owner.getComponent<TraceComponent>();
+            const bool            bBroken       = pTrace != nullptr && pTrace->isActive(); // 흔적이 남은 것은 다시 부술 수 없다
+            const bool            bFiltered     = bSkipped || bCargoSkipped;
+            if ( bFiltered || bBroken )
                 continue;
             picker.add( *pDeed, pScene->getWorldPosition(), owner.getObjectID(), pDeed->_reach );
         }

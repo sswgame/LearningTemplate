@@ -73,6 +73,10 @@
   <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
   <Item id="bandana" name="Bandana" category="Armor"><WesternClothing warmth="1" mask="true"/></Item>
   <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
+  <!-- 서부 마을 가게(data/wild_west/frontier.shops.xml). Hair · Tattoo 는 시술이라 분류마다 하나만 걸치고, 값을 치르지 않고 나가면 원래대로 돌아온다(WesternStore). -->
+  <Item id="stetson" name="Stetson" category="Armor"><WesternClothing warmth="1"/></Item>
+  <Item id="hair_slick" name="Slick Back" category="Hair"/>
+  <Item id="tattoo_eagle" name="Eagle Tattoo" category="Tattoo"/>
   <!-- 카트 경기 미니게임(gamedata/kart_racing/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 *.projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
   <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spin="1" hitSpeedScale="0.5"/></Item>
   <Item id="green" name="Green Shell" category="KartItem"><KartItem kind="GreenShell" projectile="kart_green" spin="1"/></Item>

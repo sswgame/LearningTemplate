@@ -230,6 +230,7 @@
 	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
 	<Field owner="WesternGameModeComponent" field="_regionID" tag="LawRegionDef"/>
 	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
+	<Field owner="WesternGameModeComponent" field="_unpaidCrime" tag="LawCrimeDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
 	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_zone" tag="WesternHitZoneDef"/>
@@ -282,6 +283,7 @@
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
+	<Field owner="WesternDeedComponent" field="_goods" tag="ItemDef"/>
 	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
 	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
 	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>

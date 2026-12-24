@@ -105,6 +105,7 @@ namespace sw
         _lastClockHours          = clockHours;
         _bClockSeen              = SW_TRUE;
         _frameGameHours          = gameHours;
+        _frameDayCount           = dayCount;
         _frameMountDamage        = 0.0f;
 
         _survival.update( frameTime, gameHours, computeAirTemperature() );
@@ -189,6 +190,13 @@ namespace sw
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
+            case WesternDeedKind::PickGoods:
+            case WesternDeedKind::ReturnGoods:
+            case WesternDeedKind::Checkout:
+            case WesternDeedKind::Cargo:
+            {
+                return false; // 가게 행동은 `WesternStore::commitDeed` 가 한다
+            }
         }
         return false;
     }
@@ -211,13 +219,24 @@ namespace sw
                 bSeen = true;
         }
         _law.setSeenByLaw( _regionID, bSeen );
+        if ( bSeen )
+            _sighting = position;
     }
 
     bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
     {
-        if ( _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() ) == 0 )
+        const bool   bAlarm     = deed._bAlarm == SW_TRUE;
+        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() );
+        if ( incidentID == 0 )
             return false;
+        if ( bAlarm )
+            _sighting = deed._position;
         (void)_honor.applyCrime( deed._id ); // 명예는 목격과 상관없이 바뀐다(양심의 문제다)
+        for ( const LawWitness& witness : listCandidate )
+        {
+            if ( _sight.canWitnessSee( witness, deed._position ) )
+                _sighting = deed._position; // 아무도 못 본 범죄는 자리를 남기지 않는다
+        }
         return true;
     }
 

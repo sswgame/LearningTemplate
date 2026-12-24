@@ -36,4 +36,13 @@
 		<bind source="Key" code="F"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
+	<!-- 유물 능력: 고른 능력을 넘기고 쓴다 -->
+	<action name="Velmora.PowerNext" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+	<action name="Velmora.PowerUse" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
 </InputMap>
