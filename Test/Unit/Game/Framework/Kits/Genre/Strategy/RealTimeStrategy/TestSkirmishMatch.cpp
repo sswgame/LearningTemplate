@@ -297,4 +297,57 @@ SW_TEST_CASE( SkirmishMatchTest, PausedFramesKeepTheChecksum )
     SW_EXPECT_EQUAL( host.computeChecksum(), client.computeChecksum() );
 }
 
+/**
+ * @brief [SkirmishMatchTest] 임무 트리거는 사람이 0 번을 맡은 판에서 조건마다 한 번 터진다 — 시간이 지나면 증원이 오고, 적 본진이 없으면 이기며, 상태를 읽은 판은 다시 터뜨리지 않는다
+ */
+SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
+{
+    RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SkirmishTestMap map;
+    SkirmishTrigger wave;
+    wave._id        = hashed_string( "wave" );
+    wave._condition = SkirmishTriggerCondition::Elapsed;
+    wave._delay     = Duration::fromSeconds( 1 );
+    SkirmishUnitPlacement spawn;
+    spawn._unitID = CatalogKey<RTSUnitDef>{ hashed_string( "worker" ) };
+    spawn._owner  = 0;
+    spawn._cell   = int2{ 12, 6 };
+    wave._listSpawn.push_back( spawn );
+    SkirmishTrigger victory;
+    victory._id          = hashed_string( "victory" );
+    victory._condition   = SkirmishTriggerCondition::AtMost;
+    victory._player      = 0;
+    victory._unitID      = CatalogKey<RTSUnitDef>{ hashed_string( "worker" ) };
+    victory._count       = kStartWorkers + 1;
+    victory._position    = float2{ 8.0f, 8.0f };
+    victory._radius      = 1.0f; // 반지름 안에는 일꾼이 거의 없어 곧 맞는다
+    victory._winningTeam = 0;
+    map._map._listTrigger = { wave };
+
+    SkirmishMatch match;
+    SW_REQUIRE_TRUE( map.open( match, catalog, kBothHuman, makeSettings() ) );
+    run( match, 10 );
+    SW_EXPECT_EQUAL( 0, match.countFiredTriggers() );
+    run( match, 30 );
+    SW_EXPECT_EQUAL( 1, match.countFiredTriggers() );
+    SW_EXPECT_EQUAL( kStartWorkers + 1, match.makeSummary( 0 )._workers );
+
+    Archive written;
+    match.writeState( written );
+    SkirmishMatch restored;
+    SW_REQUIRE_TRUE( map.open( restored, catalog, kBothHuman, makeSettings() ) );
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    run( restored, 40 );
+    SW_EXPECT_EQUAL( kStartWorkers + 1, restored.makeSummary( 0 )._workers );
+
+    map._map._listTrigger = { victory };
+    SkirmishMatch won;
+    SW_REQUIRE_TRUE( map.open( won, catalog, kBothHuman, makeSettings() ) );
+    run( won, 2 );
+    SW_REQUIRE_TRUE( won.isMatchEnded() );
+    SW_EXPECT_TRUE( won.getWorld().getWinningTeam() == optional<int32>( 0 ) );
+}
+
 SW_TEST_FILE_END()

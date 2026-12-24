@@ -28,7 +28,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 5 };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 6 };
         };
     } // namespace
 } // namespace sw
@@ -221,6 +221,13 @@ namespace sw
             count += pPlayer != nullptr && pPlayer->_blackout.isActive() ? 1u : 0u;
         }
         return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findTriggerCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return static_cast<uint32>( _match.countFiredTriggers() );
     }
 
     int32 SkirmishGameModeComponent::countAIPlayers() const

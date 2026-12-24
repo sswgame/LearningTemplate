@@ -157,6 +157,17 @@
 								<SkirmishUnitPlacement _unitID="geyser" _owner="-1" _cell="6,45" />
 								<SkirmishUnitPlacement _unitID="geyser" _owner="-1" _cell="56,17" />
 							</_listPlacement>
+							<!-- 임무(0 번을 사람이 맡을 때만): 적 사령부를 부수면 이긴다. 아카데미를 지으면 화염병 둘이 온다. -->
+							<_listTrigger>
+								<SkirmishTrigger _id="briefing" _condition="Elapsed" _delay="1" _message="destroy the enemy Command Center" />
+								<SkirmishTrigger _id="academy_reward" _condition="AtLeast" _player="0" _unitID="academy" _count="1" _message="reinforcements have arrived">
+									<_listSpawn>
+										<SkirmishUnitPlacement _unitID="firebat" _owner="0" _cell="14,16" />
+										<SkirmishUnitPlacement _unitID="firebat" _owner="0" _cell="15,16" />
+									</_listSpawn>
+								</SkirmishTrigger>
+								<SkirmishTrigger _id="decapitate" _condition="AtMost" _player="1" _unitID="command_center" _count="0" _message="the enemy Command Center is gone" _winningTeam="0" />
+							</_listTrigger>
 						</_map>
 					</LockstepSkirmishGameModeComponent>
 					<RTSCommandInputComponent _localID="3664280858550137328" _componentName="RTSCommandInputComponent"

@@ -93,6 +93,9 @@ namespace sw
         /** @brief 첩보원이 전력을 끊어 둔 플레이어 수입니다. */
         FUNCTION( Watch = "Skirmish.BlackoutCount", Tooltip = "Players whose power a spy has cut" )
         optional<uint32> findBlackoutCount() const;
+        /** @brief 터진 임무 트리거 수입니다. */
+        FUNCTION( Watch = "Skirmish.TriggerCount", Tooltip = "Mission triggers that fired" )
+        optional<uint32> findTriggerCount() const;
         /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;

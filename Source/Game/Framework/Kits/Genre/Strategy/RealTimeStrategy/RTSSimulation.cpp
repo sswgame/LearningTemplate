@@ -246,6 +246,15 @@ namespace sw
         return true;
     }
 
+    void RTSSimulation::declareWinner( int32 team )
+    {
+        const bool bUnknownTeam = team < 0 || team >= _vision.getTeamCount();
+        if ( _bMatchOver != SW_FALSE || bUnknownTeam )
+            return;
+        _winningTeam = team;
+        _bMatchOver  = SW_TRUE;
+    }
+
     optional<int32> RTSSimulation::getWinningTeam() const
     {
         return _winningTeam != kNoTeam ? optional<int32>( _winningTeam ) : nullopt;

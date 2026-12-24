@@ -477,6 +477,8 @@ namespace sw
         bool isEnemy( int32 playerA, int32 playerB ) const;
         /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지거나 무승부면 없습니다. */
         optional<int32> getWinningTeam() const;
+        /** @brief 임무 목표를 이룬 팀이 이깁니다(캠페인 트리거). 이미 끝난 판은 그대로입니다. */
+        void declareWinner( int32 team );
         /** @brief 남은 팀이 하나 이하라 판이 끝났으면 true 입니다. 마지막 팀들이 같은 걸음에 함께 탈락하면 이긴 팀 없이 끝난다(무승부). */
         bool isMatchEnded() const { return _bMatchOver != SW_FALSE; }
 

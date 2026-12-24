@@ -35,6 +35,8 @@ namespace sw
             return false;
         _listEvent.clear();
         _listFrameEvent.clear();
+        _listTrigger   = map._listTrigger;
+        _firedTriggers = 0;
         _statusTimer.start( _settings._statusInterval ); // 첫 로그 · 첫 사냥도 한 간격 뒤다
         _huntTimer.start( _settings._huntInterval );
         _bReportedOver = SW_FALSE;
@@ -111,6 +113,28 @@ namespace sw
             SW_LOG_ERROR_ID( "SkirmishMatch.MapPlacementsMissing", "[Skirmish] the map places nothing - the match cannot start" );
             bValid = false;
         }
+        if ( map._listTrigger.size() > static_cast<size_t>( kMaxTriggerCount ) )
+        {
+            SW_LOG_ERROR_ID( "SkirmishMatch.MapTooManyTriggers", "[Skirmish] the map has %# triggers (at most %#) - the match cannot start", map._listTrigger.size(), kMaxTriggerCount );
+            bValid = false;
+        }
+        for ( const SkirmishTrigger& trigger : map._listTrigger )
+        {
+            const bool bCounts    = trigger._condition != SkirmishTriggerCondition::Elapsed;
+            const bool bBadUnit   = bCounts && catalog.find( trigger._unitID ) == nullptr;
+            const bool bBadPlayer = trigger._player < 0 || trigger._player >= playerCount;
+            bool       bBadSpawn  = false;
+            for ( const SkirmishUnitPlacement& spawn : trigger._listSpawn )
+            {
+                bBadSpawn |= catalog.find( spawn._unitID ) == nullptr || spawn._owner >= playerCount;
+            }
+            const bool bBadReference = bBadUnit || bBadSpawn;
+            if ( bBadReference || bBadPlayer )
+            {
+                SW_LOG_ERROR_ID( "SkirmishMatch.MapTriggerInvalid", "[Skirmish] trigger '%#' names a unit or player the match does not have - the match cannot start", trigger._id.c_str() );
+                bValid = false;
+            }
+        }
         // 놓는 유닛이 카탈로그에 없거나 주인이 없는 플레이어면 조용히 건너뛰지 않고 판을 열지 않는다.
         for ( const SkirmishUnitPlacement& placement : map._listPlacement )
         {
@@ -142,6 +166,60 @@ namespace sw
             bPlaced = false;
         }
         return bPlaced;
+    }
+
+    int32 SkirmishMatch::countFiredTriggers() const
+    {
+        int32 count = 0;
+        for ( size_t index = 0; index < _listTrigger.size(); ++index )
+        {
+            count += ( _firedTriggers & ( 1ull << index ) ) != 0 ? 1 : 0;
+        }
+        return count;
+    }
+
+    void SkirmishMatch::updateTriggers()
+    {
+        if ( isHumanPlayer( 0 ) == false )
+            return;
+        for ( size_t index = 0; index < _listTrigger.size(); ++index )
+        {
+            const uint64 bit = 1ull << index;
+            if ( ( _firedTriggers & bit ) != 0 || isTriggerMet( _listTrigger[index] ) == false )
+                continue;
+            _firedTriggers |= bit;
+            fireTrigger( _listTrigger[index] );
+        }
+    }
+
+    bool SkirmishMatch::isTriggerMet( const SkirmishTrigger& trigger ) const
+    {
+        if ( trigger._condition == SkirmishTriggerCondition::Elapsed )
+            return getWorld().getElapsed().count() >= trigger._delay.toSecondsFloat32();
+        const float3 center = float3::fromHorizontal( trigger._position );
+        int32        count  = 0;
+        getWorld().forEachUnit( [&trigger, &center, &count]( const RTSUnit& unit )
+        {
+            const bool bCounted = unit._owner == trigger._player && unit._pDef->_id == trigger._unitID.key() && unit.isConstructed();
+            if ( bCounted == false )
+                return;
+            const bool bInArea = trigger._radius <= 0.0f || float3::getHorizontalDistance( unit._position, center ) <= trigger._radius;
+            count += bInArea ? 1 : 0;
+        } );
+        return trigger._condition == SkirmishTriggerCondition::AtLeast ? count >= trigger._count : count <= trigger._count;
+    }
+
+    void SkirmishMatch::fireTrigger( const SkirmishTrigger& trigger )
+    {
+        SW_LOG_INFO_ID( "SkirmishMatch.Trigger", "[Skirmish] mission '%#': %#", trigger._id.c_str(), trigger._message.c_str() );
+        for ( const SkirmishUnitPlacement& spawn : trigger._listSpawn )
+        {
+            const float3 position{ static_cast<float32>( spawn._cell._x ) + 0.5f, 0.0f, static_cast<float32>( spawn._cell._y ) + 0.5f };
+            if ( getWorld().spawnUnit( spawn._unitID.key(), spawn._owner, position ).isValid() == false )
+                SW_LOG_WARNING_ID( "SkirmishMatch.TriggerSpawnBlocked", "[Skirmish] mission '%#' cannot place '%#' at (%#, %#)", trigger._id.c_str(), spawn._unitID.c_str(), spawn._cell._x, spawn._cell._y );
+        }
+        if ( trigger._winningTeam != kNoTeam )
+            getWorld().declareWinner( trigger._winningTeam );
     }
 
     void SkirmishMatch::sendWorkersToMinerals( int32 player )
@@ -217,6 +295,8 @@ namespace sw
                 SW_LOG_INFO_ID( "SkirmishMatch.TPlayerLostEvery", "[Skirmish] t=%#s player %# lost every building and is defeated", static_cast<int32>( getWorld().getElapsed().count() ), *event._player );
         }
         _listEvent.insert( _listEvent.end(), _listFrameEvent.begin(), _listFrameEvent.end() );
+        if ( isMatchEnded() == false )
+            updateTriggers();
 
         if ( isMatchEnded() )
         {
