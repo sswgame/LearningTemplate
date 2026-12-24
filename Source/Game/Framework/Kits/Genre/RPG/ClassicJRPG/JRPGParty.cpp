@@ -72,6 +72,14 @@ namespace sw
             if ( catalog.findManual( progress._manualID ) == nullptr )
                 return false;
         }
+        if ( VectorUtil::findDuplicateBy<&NamedCount::_id>( _listPastClass ) != nullptr )
+            return false;
+        for ( const NamedCount& past : _listPastClass )
+        {
+            const bool bLevelInCurve = 1 <= past._count && past._count <= catalog.getCurve().getMaxLevel();
+            if ( catalog.findClass( past._id ) == nullptr || bLevelInCurve == false )
+                return false;
+        }
         // 칸마다의 하한(음수 거절)은 `PROPERTY( Min = 0 )` 이 읽을 때 지킨다(C 배열 `_arrStat` 은 원소마다). 여기는 칸 사이 상한만 본다.
         return getStat( JRPGStat::MaxHP ) >= 1 && _hp <= getStat( JRPGStat::MaxHP ) && _mp <= getStat( JRPGStat::MaxMP ) && _inner <= JRPGParty::kInnerMax;
     }

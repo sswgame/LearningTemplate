@@ -114,6 +114,10 @@ namespace sw
                 return false;
             if ( _settings._bWuxia && member._inner < pSpell->_innerCost )
                 return false;
+            // 부스트는 위력이 있는 피해 주문에만 건다 — 회복 · 부활에 걸면 점수만 묶인다.
+            const bool bBoostUnusable = command._boost > 0 && pSpell->_kind != JRPGSpellKind::Damage;
+            if ( bBoostUnusable )
+                return false;
             // 없는 멤버를 고르면 MP 만 쓰고 아무 일도 없다.
             const bool bNoAllyTarget = pSpell->_kind != JRPGSpellKind::Damage && pSpell->_target == JRPGTargetKind::One && ( command._target < 0 || command._target >= _pParty->getMemberCount() );
             if ( bNoAllyTarget )
@@ -875,6 +879,14 @@ namespace sw
         const bool   bListsMatchParty = bRoundListsMatch && bGaugeListsMatch;
         if ( io.check( bListsMatchParty && _comboPoints <= _settings._comboMax ) == false )
             return;
+        for ( const int32 point : _listBoostPoint )
+        {
+            io.check( 0 <= point && point <= _settings._boostPointMax );
+        }
+        for ( const int32 gauge : _listGauge )
+        {
+            io.check( 0 <= gauge && gauge <= _settings._gaugeMax );
+        }
         for ( const JRPGEnemyState& enemy : _listEnemy )
         {
             io.check( isEnemyStateValid( enemy ) ); // 모르는 적도 거절한다

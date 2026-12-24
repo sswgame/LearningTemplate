@@ -47,4 +47,16 @@
 		<bind source="Key" code="F"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<action name="JRPG.Boost" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="JRPG.Shot" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="JRPG.Ultimate" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="U"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
 </InputMap>

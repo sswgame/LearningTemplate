@@ -124,6 +124,7 @@ namespace
         int32               _lockTotal{ 0 };
         int32               _turnsTaken{ 0 };
         int32               _commandCount{ 1 };
+        int32               _boostPoint{ 0 };
         int32               _comboPoints{ 0 };
         int32               _round{ 0 };
         int32               _fleeAttempts{ 0 };
@@ -158,6 +159,8 @@ namespace
                 listCommand.push_back( command );
                 listDefending.push_back( _defending );
             }
+            sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( battle, "_listBoostPoint" ).assign( static_cast<size_t>( _commandCount ), _boostPoint );
+            sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( battle, "_listGauge" ).assign( static_cast<size_t>( _commandCount ), 0 );
             sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardExp" )        = _rewardExp;
             sw::test::ReflectedFieldRead::edit<int64>( battle, "_rewardGold" )       = _rewardGold;
             sw::test::ReflectedFieldRead::edit<int32>( battle, "_comboPoints" )      = _comboPoints;
@@ -620,6 +623,14 @@ SW_TEST_CASE_F( JRPGRulesTest, BoostSpendsPointsForExtraHits )
     SW_EXPECT_EQUAL( 0, _battle.getBoostPoint( 0 ) );
     _battle.resolveRound();
     SW_EXPECT_EQUAL( 1, _battle.getBoostPoint( 0 ) );
+
+    command        = sw::JRPGCommand::makeSpell( "mend", 0 );
+    command._boost = 1;
+    SW_EXPECT_FALSE( _battle.setCommand( 0, command ) );
+
+    JRPGFixtureBattle fixture;
+    fixture._boostPoint = 99;
+    SW_EXPECT_FALSE( readFixture( fixture ) );
 }
 
 /**
@@ -671,6 +682,11 @@ SW_TEST_CASE_F( JRPGRulesTest, ClassRequiresPastClassLevel )
     SW_EXPECT_EQUAL( sw::JRPGClassChangeResult::MissingRequirement, _party.changeClass( 0, "elder" ) );
     SW_EXPECT_EQUAL( sw::JRPGClassChangeResult::Ok, _party.changeClass( 0, "mage" ) );
     SW_EXPECT_EQUAL( sw::JRPGClassChangeResult::Ok, _party.changeClass( 0, "elder", 1 ) );
+
+    const sw::JRPGMember& hero = _party.getMember( 0 );
+    SW_EXPECT_TRUE( hero.isStateValid( _catalog ) );
+    _party.getMember( 0 )._listPastClass.push_back( sw::NamedCount{ "nope", 1 } );
+    SW_EXPECT_FALSE( hero.isStateValid( _catalog ) );
 }
 
 /**
