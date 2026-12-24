@@ -25,7 +25,7 @@
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._matchWinner" equals="0" timeoutFrames="60"/>
 	<!-- 결과를 보인 뒤 허브로 돌아간다 -->
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<Expect watch="Minigame.LastResult" is="win"/>
 	<Pass/>
 </Scenario>

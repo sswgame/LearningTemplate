@@ -15,7 +15,7 @@
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80" _autoPossess="Player0" _bLockMouse="false"><_listButton><item>Jump</item><item>Sprint</item></_listButton><_listAnalog /><_listInputLayer><item>Movement</item></_listInputLayer></PawnComponent>
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80" _autoPossess="Player0" _bLockMouse="false"><_listButton><item>Jump</item><item>Sprint</item></_listButton><_listAnalog /><_listInputLayer><item>Movement</item><item>Traversal</item></_listInputLayer></PawnComponent>
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="Sprint" _jumpButton="Jump" _walkSpeed="4" _sprintSpeed="7" _acceleration="30" _deceleration="40" _jumpSpeed="5" _facingMode="MoveDirection" />
 				</_listComponent>
 			</GameObject>

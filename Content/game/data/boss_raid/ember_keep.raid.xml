@@ -10,7 +10,7 @@
 			<Part name="horn" zone="High" damageScale="1.2" breakHealth="150"/>
 			<Part name="tail" zone="Back" damageScale="1.1" breakHealth="200"/>
 		</Strike>
-		<Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.3" damage="35" bCounterable="true"/>
+		<Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.3" damage="35" counterable="true"/>
 		<Pattern id="ember" aim="Target" shape="Circle" radius="3" windup="1.4" damage="25"/>
 		<Pattern id="charge" aim="Target" shape="Line" radius="9" width="2.5" windup="1.5" damage="30" part="horn"/>
 		<Pattern id="ring" aim="Around" shape="Circle" radius="7" innerRadius="3" windup="1.6" damage="30" part="tail"/>
@@ -23,7 +23,7 @@
 			<Part name="horn" zone="High" damageScale="1.2" breakHealth="200"/>
 			<Part name="tail" zone="Back" damageScale="1.1" breakHealth="250"/>
 		</Strike>
-		<Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="60" windup="1.2" damage="40" bCounterable="true"/>
+		<Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="60" windup="1.2" damage="40" counterable="true"/>
 		<Pattern id="pyre" aim="Target" shape="Circle" radius="3.5" windup="1.3" damage="30"/>
 		<Pattern id="rake" aim="Around" shape="Circle" radius="4" windup="1.3" damage="35" part="tail"/>
 		<Pattern id="charge" aim="Target" shape="Line" radius="10" width="3" windup="1.4" damage="35" part="horn"/>
@@ -33,7 +33,7 @@
 
 	<Class id="warden" name="방벽지기" tripodTree="warden" maxHealth="170" speed="4.5" partyGuard="0.6">
 		<Identity capacity="100" gainPerHitDealt="5" gainPerDamageTaken="0.6" duration="8" damageScale="1.15"/>
-		<Skill id="bash" name="방패 치기" damage="22" stagger="14" range="1.5" cooldown="3" bCounter="true"><Tripod node="bash_weight"/><Tripod node="bash_quick"/></Skill>
+		<Skill id="bash" name="방패 치기" damage="22" stagger="14" range="1.5" cooldown="3" counter="true"><Tripod node="bash_weight"/><Tripod node="bash_quick"/></Skill>
 		<Skill id="quake" name="지면 강타" damage="30" stagger="30" range="1.8" cooldown="6"><Tripod node="quake_wide"/><Tripod node="quake_heavy"/></Skill>
 		<Skill id="rivet" name="못 박기" damage="24" stagger="8" range="1.5" cooldown="5" destruction="2"><Tripod node="rivet_break"/><Tripod node="rivet_deep"/></Skill>
 		<Skill id="thrust" name="돌진 찌르기" damage="16" stagger="8" range="2.5" cooldown="2"><Tripod node="thrust_long"/><Tripod node="thrust_fast"/></Skill>
@@ -41,7 +41,7 @@
 	<Class id="reaver" name="칼바람" tripodTree="reaver" maxHealth="110" speed="6">
 		<Identity capacity="100" gainPerHitDealt="6" gainPerDamageTaken="0.3" duration="7" damageScale="1.4"/>
 		<Skill id="slash" name="연속 베기" damage="28" stagger="8" range="1.5" cooldown="2"><Tripod node="slash_keen"/><Tripod node="slash_quick"/></Skill>
-		<Skill id="rise" name="솟구치기" damage="24" stagger="12" range="1.5" cooldown="4" bCounter="true"><Tripod node="rise_force"/><Tripod node="rise_long"/></Skill>
+		<Skill id="rise" name="솟구치기" damage="24" stagger="12" range="1.5" cooldown="4" counter="true"><Tripod node="rise_force"/><Tripod node="rise_long"/></Skill>
 		<Skill id="whirl" name="회전 참격" damage="45" stagger="14" range="1.8" cooldown="7"><Tripod node="whirl_keen"/><Tripod node="whirl_heavy"/></Skill>
 		<Skill id="sever" name="가르기" damage="35" stagger="6" range="1.5" cooldown="6" destruction="2"><Tripod node="sever_break"/><Tripod node="sever_keen"/></Skill>
 	</Class>
@@ -50,13 +50,13 @@
 		<Skill id="shot" name="연사" damage="14" stagger="6" range="8" cooldown="1.5"><Tripod node="shot_keen"/><Tripod node="shot_quick"/></Skill>
 		<Skill id="shell" name="고폭탄" damage="48" stagger="16" range="8" cooldown="8" destruction="1.5"><Tripod node="shell_heavy"/><Tripod node="shell_break"/></Skill>
 		<Skill id="burst" name="산탄" damage="30" stagger="22" range="4" cooldown="5"><Tripod node="burst_force"/><Tripod node="burst_long"/></Skill>
-		<Skill id="flare" name="섬광탄" damage="12" stagger="14" range="6" cooldown="4" bCounter="true"><Tripod node="flare_force"/><Tripod node="flare_quick"/></Skill>
+		<Skill id="flare" name="섬광탄" damage="12" stagger="14" range="6" cooldown="4" counter="true"><Tripod node="flare_force"/><Tripod node="flare_quick"/></Skill>
 	</Class>
 	<Class id="chanter" name="울림술사" tripodTree="chanter" maxHealth="125" speed="5" partyGuard="0.7">
 		<Identity capacity="100" gainPerHitDealt="6" gainPerDamageTaken="0.4" duration="9" damageScale="1.2"/>
 		<Skill id="pulse" name="파동" damage="18" stagger="10" range="5" cooldown="2"><Tripod node="pulse_keen"/><Tripod node="pulse_long"/></Skill>
 		<Skill id="toll" name="종울림" damage="20" stagger="34" range="4" cooldown="7"><Tripod node="toll_force"/><Tripod node="toll_quick"/></Skill>
-		<Skill id="shriek" name="높은 음" damage="18" stagger="10" range="4" cooldown="5" bCounter="true"><Tripod node="shriek_force"/><Tripod node="shriek_long"/></Skill>
+		<Skill id="shriek" name="높은 음" damage="18" stagger="10" range="4" cooldown="5" counter="true"><Tripod node="shriek_force"/><Tripod node="shriek_long"/></Skill>
 		<Skill id="crush" name="압쇄" damage="34" stagger="12" range="3" cooldown="6" destruction="1.5"><Tripod node="crush_break"/><Tripod node="crush_keen"/></Skill>
 	</Class>
 

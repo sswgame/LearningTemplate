@@ -41,7 +41,7 @@
 		<Plate id="brazier_plate" at="19.5,-2.5" radius="0.5" flag="velmora.relic.brazier_plate" gold="4" kind="Burn"/>
 	</Region>
 	<!-- 난롯마을 북쪽의 어스름 분지(automation/testbed/velmora_hero). 병사는 플레이어를 알아채기 전에는 서 있다. 둘은 부름이 닿는 거리(4 m), 셋째는 부름 밖 · 몸을 보는 거리(6 m) 안이다. -->
-	<Region id="duskhollow" name="Duskhollow" min="-10,8" max="10,28" respawn="0,6" visitedFlag="velmora.visited.duskhollow" clearedFlag="velmora.cleared.duskhollow">
+	<Region id="duskhollow" name="Duskhollow" min="-10,8" max="10,28" respawn="0,9" visitedFlag="velmora.visited.duskhollow" clearedFlag="velmora.cleared.duskhollow">
 		<Hall monster="husk_soldier" at="0,16"/>
 		<Hall monster="husk_soldier" at="3,16"/>
 		<Hall monster="husk_soldier" at="8,16"/>

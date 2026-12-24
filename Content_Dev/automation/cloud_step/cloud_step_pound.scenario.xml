@@ -7,9 +7,9 @@
 	<Launch variable="gv_firstMinigame" value="cloudstep"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Tap slot="Key.W" hold="46"/>
-	<Wait frames="30"/>
+	<AdvanceSimulation frames="30"/>
 	<Tap slot="Key.Space" hold="12"/>
-	<Wait frames="24"/>
+	<AdvanceSimulation frames="24"/>
 	<Tap slot="Key.C" hold="4"/>
 	<WaitUntil watch="Object.Property" target="Player" key="JumpMoveComponent._poundCount" atLeast="1" timeoutFrames="180"/>
 	<Expect watch="Object.Property" target="Player" key="JumpMoveComponent._poundCount" atLeast="1"/>
