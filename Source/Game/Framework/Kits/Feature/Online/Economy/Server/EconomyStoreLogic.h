@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -33,6 +34,7 @@ namespace sw
     struct EconomyReceiptRecord;
     struct EconomyRefundCursorRecord;
     struct EconomyStashRecord;
+    class ServiceCommitAttempt;
     template <typename TRecord>
     class ServiceRecordTable;
     template <typename TItem>
@@ -231,5 +233,11 @@ namespace sw
         static EconomyServiceResult             readHistory( IServiceStoreConnection& connection, uint64 accountID, const EconomyHistoryRequest& request, EconomyHistoryReply& outReply );
         /** @brief 이동 결과에서 @p accountID 의 잔액만 골라냅니다. */
         static void collectAccountBalances( const LedgerTransferResult& serviceResult, uint64 accountID, vector<LedgerBalance>& outListBalance );
+        /**
+         * @brief 이동 @p request 를 레코드 쓰기 @p inoutTransaction 에 붙여 커밋합니다(창고 · 시장이 함께 씁니다).
+         * @return 비어 있으면 그사이 바뀌었으니 다시 읽어 다시 합니다. 같은 분개가 먼저 끝났으면 다시 쓰지 않고 Ok 이며 @p outLedger 의 `_bReplayed` 가 선다.
+         */
+        [[nodiscard]] static optional<EconomyServiceResult> stageAndCommit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
+                                                                            LedgerTransferResult& outLedger );
     };
 } // namespace sw

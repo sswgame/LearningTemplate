@@ -33,6 +33,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    class InventoryComponent;
 
     /** @brief 재질 하나를 만졌을 때의 진동입니다. */
     REFLECT()
@@ -106,6 +107,8 @@ namespace sw
 
     private:
         GameObject* findByName( const hashed_string& name );
+        /** @brief 플레이어의 열린 가방입니다. 플레이어 · 가방이 없거나 열기 전이면 nullptr 입니다. */
+        InventoryComponent* findPlayerBag();
         /** @brief 살아 있는 적 @p enemyName 의 번호입니다. 없으면 `_listHealth` 크기입니다. */
         size_t findLivingEnemy( const hashed_string& enemyName ) const;
         /** @brief 적 @p index 에 피해를 줍니다. 0 이하가 되면 쓰러집니다. */

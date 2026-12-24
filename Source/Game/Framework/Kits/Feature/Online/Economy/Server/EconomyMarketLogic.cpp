@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -77,33 +78,6 @@ namespace sw
                 request._instigatorID   = input._accountID;
                 request._instigatorKind = LedgerInstigatorKind::Player;
                 return request;
-            }
-
-            /** @brief 이동 @p request 와 레코드 쓰기 @p inoutTransaction 을 커밋합니다. 그사이 바뀌었으면 비어 있어 다시 읽는다. */
-            [[nodiscard]] static optional<EconomyServiceResult> commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
-                                                                        LedgerTransferResult& outLedger )
-            {
-                const LedgerResult staged = Ledger::stageTransfer( attempt, request, inoutTransaction, outLedger );
-                if ( staged != LedgerResult::Ok )
-                    return Ledger::toRequestResult<EconomyResult>( staged );
-                if ( outLedger._bReplayed == SW_TRUE )
-                    return EconomyServiceResult{ EconomyResult::Ok }; // 같은 요청이 먼저 끝났다. 레코드를 다시 쓰지 않는다
-                const LedgerResult committed = Ledger::commitTransfer( attempt, inoutTransaction, request, outLedger );
-                if ( committed == LedgerResult::Conflict )
-                    return nullopt;
-                if ( committed != LedgerResult::Ok )
-                    return Ledger::toRequestResult<EconomyResult>( committed );
-                return EconomyServiceResult{ EconomyResult::Ok };
-            }
-
-            static void collectBalances( const LedgerTransferResult& ledger, uint64 accountID, vector<LedgerBalance>& outListBalance )
-            {
-                const LedgerHolder account = LedgerHolder::makeAccount( accountID );
-                for ( const LedgerTransferResult::HolderBalance& holderBalance : ledger._listHolderBalance )
-                {
-                    if ( holderBalance._holder == account )
-                        outListBalance.push_back( holderBalance._balance );
-                }
             }
         };
     } // namespace
@@ -208,9 +182,9 @@ namespace sw
             transaction.put( getListingTable(), listingKey, listing, ServiceRecord::kAbsentVersion );
             transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( input._accountID ), seller, sellerVersion );
             LedgerTransferResult                 ledger;
-            const optional<EconomyServiceResult> done = Internal::commit( attempt, transaction, request, ledger );
+            const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
-                Internal::collectBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
             return done;
         } );
         return Internal::finish( outReply, result );
@@ -267,12 +241,12 @@ namespace sw
             transaction.erase( getListingTable(), listingKey, listingVersion );
             transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( listing._sellerID ), seller, sellerVersion );
             LedgerTransferResult                 ledger;
-            const optional<EconomyServiceResult> done = Internal::commit( attempt, transaction, request, ledger );
+            const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
             {
                 outSellerID = listing._sellerID;
-                Internal::collectBalances( ledger, input._accountID, outReply._listBalance );
-                Internal::collectBalances( ledger, listing._sellerID, outListSellerChange );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, listing._sellerID, outListSellerChange );
             }
             return done;
         } );
@@ -316,9 +290,9 @@ namespace sw
             transaction.erase( getListingTable(), listingKey, listingVersion );
             transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( input._accountID ), seller, sellerVersion );
             LedgerTransferResult                 ledger;
-            const optional<EconomyServiceResult> done = Internal::commit( attempt, transaction, request, ledger );
+            const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
-                Internal::collectBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
             return done;
         } );
         return Internal::finish( outReply, result );

@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/FeatureDemo/CinematicActionDemoComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 
@@ -31,20 +32,21 @@ namespace sw
     {
         struct CinematicActionDemoInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDCA", 1 };
-            static constexpr float32    kHandHeight       = 1.0f;
-            static constexpr float32    kEnemyRadius      = 0.6f;
-            static constexpr float32    kBarrelDamage     = 100.0f;
-            static constexpr float32    kWalkSpeed        = 4.0f;
-            static constexpr float32    kFollowDistance   = 2.0f;
-            static constexpr float32    kArriveDistance   = 0.3f;
-            static constexpr float32    kPickupDistance   = 1.0f;
-            static constexpr float32    kBenchDistance    = 2.5f;
-            static constexpr float32    kFallSpeed        = 6.0f;
-            static constexpr float32    kBreathRadius     = 3.0f;
-            static constexpr float32    kUpgradeSpinSpeed = 6.0f;
-            static constexpr Duration   kFinisherShotTime = Duration::fromMilliseconds( 1200 );
-            static constexpr float3     kHeardColor{ 0.4f, 0.9f, 1.0f };
+            static constexpr FormatDesc  kStateFormat{ "FDCA", 1 };
+            static constexpr float32     kHandHeight       = 1.0f;
+            static constexpr float32     kEnemyRadius      = 0.6f;
+            static constexpr float32     kBarrelDamage     = 100.0f;
+            static constexpr float32     kWalkSpeed        = 4.0f;
+            static constexpr float32     kFollowDistance   = 2.0f;
+            static constexpr float32     kArriveDistance   = 0.3f;
+            static constexpr float32     kPickupDistance   = 1.0f;
+            static constexpr float32     kBenchDistance    = 2.5f;
+            static constexpr float32     kFallSpeed        = 6.0f;
+            static constexpr float32     kBreathRadius     = 3.0f;
+            static constexpr float32     kUpgradeSpinSpeed = 6.0f;
+            static constexpr Duration    kFinisherShotTime = Duration::fromMilliseconds( 1200 );
+            static constexpr float3      kHeardColor{ 0.4f, 0.9f, 1.0f };
+            static constexpr const utf8* kStation = "Workbench"; ///< 무기 손질 레시피의 작업대 종류
 
             static float3 readPosition( const GameObject* pObject )
             {
@@ -163,9 +165,8 @@ namespace sw
     {
         if ( _bBagFilled == SW_TRUE )
             return;
-        GameObject*         pPlayer = findByName( _playerName );
-        InventoryComponent* pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
-        if ( pBag == nullptr || pBag->isOpen() == false )
+        InventoryComponent* pBag = findPlayerBag();
+        if ( pBag == nullptr )
             return;
         for ( const hashed_string& itemID : _listStartItem )
         {
@@ -375,11 +376,7 @@ namespace sw
             GameObject* pEnemy = findByName( _listEnemyName[index] );
             if ( pEnemy == nullptr )
                 continue;
-            bool bHeard = false;
-            for ( const uint32 id : listHeard )
-            {
-                bHeard = bHeard || id == index;
-            }
+            const bool bHeard = VectorUtil::contains( listHeard, static_cast<uint32>( index ) );
             CinematicActionDemoInternal::highlight( *pEnemy, bHeard ? InstanceHighlightStyle::Outline : InstanceHighlightStyle::None );
         }
     }
@@ -472,9 +469,8 @@ namespace sw
 
     bool CinematicActionDemoComponent::craftField( const hashed_string& recipeID )
     {
-        GameObject*         pPlayer = findByName( _playerName );
-        InventoryComponent* pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
-        const bool          bReady  = pBag != nullptr && pBag->isOpen() && _pCrafter != nullptr;
+        InventoryComponent* pBag   = findPlayerBag();
+        const bool          bReady = pBag != nullptr && _pCrafter != nullptr;
         if ( bReady == false || _pCrafter->craft( recipeID, pBag->requireInventory(), hashed_string{}, 1 ) != CraftResult::Ok )
             return false;
         ++_craftCount;
@@ -484,16 +480,16 @@ namespace sw
 
     bool CinematicActionDemoComponent::modifyWeapon( const hashed_string& recipeID )
     {
-        GameObject*         pPlayer = findByName( _playerName );
-        InventoryComponent* pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
+        const GameObject*   pPlayer = findByName( _playerName );
+        InventoryComponent* pBag    = findPlayerBag();
         const GameObject*   pBench  = findByName( _workbenchName );
-        const bool          bReady  = pBag != nullptr && pBag->isOpen() && pBench != nullptr && _pCrafter != nullptr;
+        const bool          bReady  = pBag != nullptr && pBench != nullptr && _pCrafter != nullptr;
         const bool          bBusy   = _upgrading.isActive() || _weapon.getPhase() != ReturningWeaponPhase::Held;
         if ( bReady == false || bBusy )
             return false;
         const float32 distance = float3::getDistance( CinematicActionDemoInternal::readPosition( pPlayer ), CinematicActionDemoInternal::readPosition( pBench ) );
         const bool    bAtBench = distance <= CinematicActionDemoInternal::kBenchDistance;
-        if ( bAtBench == false || _pCrafter->evaluate( recipeID, pBag->requireInventory(), hashed_string{ "Workbench" }, 1 ) != CraftResult::Ok )
+        if ( bAtBench == false || _pCrafter->evaluate( recipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoInternal::kStation }, 1 ) != CraftResult::Ok )
             return false;
         _upgradeRecipeID = recipeID;
         _upgrading.start( _upgradeTime );
@@ -517,10 +513,8 @@ namespace sw
         }
         if ( _upgrading.update( frameTime ) == false )
             return;
-        static const hashed_string kStation{ "Workbench" };
-        GameObject*                pPlayer = findByName( _playerName );
-        InventoryComponent*        pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
-        if ( pBag == nullptr || _pCrafter->craft( _upgradeRecipeID, pBag->requireInventory(), kStation, 1 ) != CraftResult::Ok )
+        InventoryComponent* pBag = findPlayerBag();
+        if ( pBag == nullptr || _pCrafter->craft( _upgradeRecipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoInternal::kStation }, 1 ) != CraftResult::Ok )
             return;
         ++_modCount;
         touch( "metal" );
@@ -592,6 +586,13 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         return pManager != nullptr && name.empty() == false ? pManager->findGameObjectByName( name ) : nullptr;
+    }
+
+    InventoryComponent* CinematicActionDemoComponent::findPlayerBag()
+    {
+        GameObject*         pPlayer = findByName( _playerName );
+        InventoryComponent* pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
+        return pBag != nullptr && pBag->isOpen() ? pBag : nullptr;
     }
 
     void CinematicActionDemoComponent::serializeGameState( StateIO& io )

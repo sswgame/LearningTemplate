@@ -27,6 +27,7 @@ namespace sw
             static constexpr float32     kMinCooldownScale = 0.1f;   ///< 가속이 줄일 수 있는 재장전의 바닥
             static constexpr float32     kHordeWeight      = 4.0f;
             static constexpr float32     kChoiceWeight     = 2.0f;
+            static constexpr int32       kLastFloor        = -1; ///< 음수 층 번호는 끝에서 센다
 
             /** @brief @p from 에서 @p to 쪽으로 @p distance 만큼 옮긴 자리입니다. 지나치지 않습니다. */
             static float2 moveToward( const float2& from, const float2& to, float32 distance )
@@ -201,19 +202,18 @@ namespace sw
         computeStats( catalog, rules );
         _playerHP = _playerMaxHP;
 
-        RunMapRules mapRules;
-        mapRules._floorCount  = rules._floorCount;
-        mapRules._columnCount = rules._columnCount;
-        mapRules._pathCount   = rules._pathCount;
-        mapRules._listRule    = { SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kHorde, SurvivorsRunInternal::kHordeWeight ),
-                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kElite, SurvivorsRunInternal::kChoiceWeight ),
-                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kShrine, SurvivorsRunInternal::kChoiceWeight ),
-                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kChaos, SurvivorsRunInternal::kChoiceWeight ) };
-        mapRules._listForcedFloor.assign( static_cast<size_t>( rules._floorCount ), hashed_string{} );
-        mapRules._listForcedFloor.front() = hashed_string( SurvivorsRunInternal::kHorde );
-        mapRules._listForcedFloor.back()  = hashed_string( SurvivorsRunInternal::kBoss );
-        const bool    bMap                = _map.generate( mapRules, static_cast<uint32>( _random.nextInt( 1, MathUtil::kMaxInt32 ) ) );
-        vector<int32> listNode;
+        const vector<RunNodeRule> listNodeRule = { SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kHorde, SurvivorsRunInternal::kHordeWeight ),
+                                                   SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kElite, SurvivorsRunInternal::kChoiceWeight ),
+                                                   SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kShrine, SurvivorsRunInternal::kChoiceWeight ),
+                                                   SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kChaos, SurvivorsRunInternal::kChoiceWeight ) };
+        // 첫 층은 무리, 마지막 층(-1)은 보스. 층이 하나면 뒤의 보스가 이긴다.
+        const vector<RunForcedFloorDef> listForced = {
+            RunForcedFloorDef{hashed_string( SurvivorsRunInternal::kHorde ),                                0},
+            RunForcedFloorDef{ hashed_string( SurvivorsRunInternal::kBoss ), SurvivorsRunInternal::kLastFloor}
+        };
+        const RunMapRules mapRules = RunMapRules::make( rules._floorCount, rules._columnCount, rules._pathCount, listNodeRule, listForced );
+        const bool        bMap     = _map.generate( mapRules, static_cast<uint32>( _random.nextInt( 1, MathUtil::kMaxInt32 ) ) );
+        vector<int32>     listNode;
         _map.collectChoices( listNode );
         if ( bMap == false || listNode.empty() )
             return; // 지도를 긋지 못한 오류는 `generate` 가 남겼다. 준비에 남는다

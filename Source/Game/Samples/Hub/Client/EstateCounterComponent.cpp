@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Client/EstateCounterComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/UI/UISubsystem.h"
@@ -126,12 +127,7 @@ namespace sw
                 continue;
             for ( const EstateWorkerDef& worker : pCatalog->getWorkers() )
             {
-                bool bHired = false;
-                for ( const EstateHire& hired : state._listHire )
-                {
-                    bHired = bHired || hired._worker == worker._id;
-                }
-                if ( bHired )
+                if ( VectorUtil::findBy<&EstateHire::_worker>( state._listHire, worker._id ) != nullptr )
                     continue;
                 builder.appendFormat( "    Hire %# for %#G", worker._id.c_str(), worker._hire );
                 addRow( kRowHire, worker._id, index );
