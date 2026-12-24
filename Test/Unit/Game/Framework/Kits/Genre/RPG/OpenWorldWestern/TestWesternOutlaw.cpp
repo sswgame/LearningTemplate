@@ -36,7 +36,8 @@ namespace
 {
     constexpr const utf8* kOutlawXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
   <Crime id="theft" reportTime="1" bounty="25" wanted="1" reputation="-20"/>
-  <Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3"/>
+  <Crime id="jailbreak" reportTime="1" bounty="30" wanted="2"/>
+  <Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3" bailScale="1" escapeCrime="jailbreak"/>
   <Pursuit level="1" name="Search" lawmen="2"/>
   <Pursuit level="2" name="Posse" lawmen="2" shootOnSight="true"/>
   <Pursuit level="3" name="Bounty Hunters" lawmen="2" bountyHunter="true"/>
@@ -202,6 +203,48 @@ SW_TEST_CASE( WesternOutlawTest, UnseenCrimeCostsOnlyHonor )
     SW_EXPECT_EQUAL( -20, rig._outlaw->getHonorValue() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
     SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Crime, "arson" ) );
+}
+
+/** @brief [WesternOutlawTest] 항복하면 갇히고, 탈옥은 현상금을 올리고, 형기는 시계를 건너뛰며, 보석은 돈이 있어야 한다. 갇힘은 저장에 남는다 */
+SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
+{
+    OutlawRig  rig;
+    const auto commitAndReport = [&rig]()
+    {
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+        rig._outlaw->update( GameSeconds{ 1.1f } );
+    };
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Surrender ) ); // 현상금이 없다
+    commitAndReport();
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getSentenceDays() );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Crime, "theft" ) ); // 갇힌 동안
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Escape ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getSentenceDays() );
+    SW_EXPECT_EQUAL( 30, rig._outlaw->getBounty() );
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    SW_REQUIRE_EQUAL( 2, rig._outlaw->getSentenceDays() );
+    Archive written;
+    rig._outlaw->writeState( written );
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( rig._outlaw->readState( reading ) );
+    SW_EXPECT_EQUAL( 2, rig._outlaw->getSentenceDays() );
+
+    const int32 dayBefore = rig._outlaw->getDay();
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ServeSentence ) );
+    SW_EXPECT_EQUAL( dayBefore + 2, rig._outlaw->getDay() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getSentenceDays() );
+
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    commitAndReport();
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::PayBail ) ); // 돈이 없다
+    (void)rig._wallet.add( hashed_string( "Dollar" ), 40 );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::PayBail ) );
+    SW_EXPECT_EQUAL( int64{ 15 }, rig._outlaw->getMoney() );
 }
 
 /** @brief [WesternOutlawTest] 보안관이 보는 동안 수배가 식지 않고, 안 보면 식는다 */

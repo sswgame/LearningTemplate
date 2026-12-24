@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -37,6 +38,7 @@ namespace sw
                                   WesternSurvival&& survival )
         : _honor{ catalog, reputation }
         , _law{ catalog.getLawCatalog() }
+        , _custody{ catalog.getLawCatalog() }
         , _lawEventBuffer{}
         , _survival{ std::move( survival ) }
         , _sight{ sight, nullptr }
@@ -135,8 +137,36 @@ namespace sw
         _honor.applyDialogueFlags( *_pFlags );
     }
 
+    int32 WesternOutlaw::getDay() const
+    {
+        return _pClock->getDay();
+    }
+
+    bool WesternOutlaw::surrender()
+    {
+        return _custody.arrest( kPlayerPrisoner, _regionID, _law ) > 0 && _custody.imprison( kPlayerPrisoner );
+    }
+
+    bool WesternOutlaw::serveSentence()
+    {
+        constexpr float32 kMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
+        const int32       days           = _custody.getRemainingDays( kPlayerPrisoner );
+        if ( days <= 0 )
+            return false;
+        // 시계만 옮긴다. 코어 · 사체 · 현상금은 다음 `update` 가 흐른 시간으로 흘린다(잠과 같은 길).
+        _pClock->advanceMinutes( static_cast<float32>( days ) * kMinutesPerDay );
+        (void)_custody.serveDays( kPlayerPrisoner, days );
+        return true;
+    }
+
     bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
     {
+        const bool bJailed        = _custody.findStage( kPlayerPrisoner ) != CustodyStage::Free;
+        const bool bLeaving       = deed._kind == WesternDeedKind::ServeSentence || deed._kind == WesternDeedKind::PayBail;
+        const bool bCellAction    = deed._kind == WesternDeedKind::Escape || deed._kind == WesternDeedKind::Eat;
+        const bool bAllowedInCell = bLeaving || bCellAction;
+        if ( bJailed && bAllowedInCell == false )
+            return false;
         switch ( deed._kind )
         {
             case WesternDeedKind::Crime:
@@ -188,6 +218,22 @@ namespace sw
                     return false;
                 (void)_honor.applyAction( deed._id );
                 return true;
+            }
+            case WesternDeedKind::Surrender:
+            {
+                return surrender();
+            }
+            case WesternDeedKind::ServeSentence:
+            {
+                return serveSentence();
+            }
+            case WesternDeedKind::PayBail:
+            {
+                return _custody.payBail( kPlayerPrisoner, *_pWallet ) == CustodyBailResult::Ok;
+            }
+            case WesternDeedKind::Escape:
+            {
+                return _custody.escape( kPlayerPrisoner, _law );
             }
         }
         return false;
@@ -338,6 +384,7 @@ namespace sw
             if ( io.check( survival.has_value() ) == false )
                 return;
             _law      = LawState{ _pCatalog->getLawCatalog() };
+            _custody  = CustodyState{ _pCatalog->getLawCatalog() };
             _survival = std::move( *survival );
         }
         // 법 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)

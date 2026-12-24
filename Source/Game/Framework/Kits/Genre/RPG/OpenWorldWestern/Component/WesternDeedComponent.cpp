@@ -51,6 +51,10 @@ namespace sw
             case WesternDeedKind::SellPelts:
             case WesternDeedKind::SellCarcasses:
             case WesternDeedKind::PayBounty:
+            case WesternDeedKind::Surrender:
+            case WesternDeedKind::ServeSentence:
+            case WesternDeedKind::PayBail:
+            case WesternDeedKind::Escape:
                 return hashed_string{};
         }
         return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다

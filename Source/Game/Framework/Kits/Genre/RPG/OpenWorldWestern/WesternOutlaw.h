@@ -16,6 +16,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
+#include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
@@ -88,6 +89,10 @@ namespace sw
         ChangeClothes,  ///< 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다
         SellCarcasses,  ///< 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 사체에서 빠지므로 여기서는 벗기지 않은 사체만 판다
         SilenceWitness, ///< 이 자리의 목격자를 위협해 입을 막는다(`_id` 는 그 값을 치르는 `<Honor><Action>`). 아직 신고 전인 그 목격자의 신고가 지워진다
+        Surrender,      ///< 이 지역 법에 항복한다(현상금이 형기로 바뀌고 갇힌다). 갇힌 동안에는 아래 셋과 `Eat` 만 된다
+        ServeSentence,  ///< 남은 형기를 채운다(시계를 그만큼 건너뛴다)
+        PayBail,        ///< 보석금을 내고 나온다
+        Escape,         ///< 탈옥한다(지역의 `escapeCrime` 이 신고된다)
     };
 } // namespace sw
 
@@ -146,12 +151,15 @@ namespace sw
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
         void updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate );
 
-        int32                  getHonorValue() const { return _honor.getValue(); }
-        hashed_string          getHonorTierName() const { return _honor.getTierName(); }
-        int32                  getBounty() const { return _law.getBounty( _regionID ); }
-        int32                  getWantedLevel() const { return _law.getWantedLevel( _regionID ); }
-        int32                  countPendingReports() const { return _law.countPendingReports(); }
-        int64                  getMoney() const;
+        int32         getHonorValue() const { return _honor.getValue(); }
+        hashed_string getHonorTierName() const { return _honor.getTierName(); }
+        int32         getBounty() const { return _law.getBounty( _regionID ); }
+        int32         getWantedLevel() const { return _law.getWantedLevel( _regionID ); }
+        int32         countPendingReports() const { return _law.countPendingReports(); }
+        int64         getMoney() const;
+        /** @brief 남은 형기(일)입니다. 갇히지 않았으면 0 입니다. */
+        int32                  getSentenceDays() const { return _custody.getRemainingDays( kPlayerPrisoner ); }
+        int32                  getDay() const;
         int32                  getCarcassCount() const { return static_cast<int32>( _listCarcass.size() ); }
         int32                  getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
         float32                computeAirTemperature() const;
@@ -181,16 +189,23 @@ namespace sw
         [[nodiscard]] bool skinCarcasses();
         [[nodiscard]] bool sellPelts();
         [[nodiscard]] bool sellCarcasses();
+        [[nodiscard]] bool surrender();
+        [[nodiscard]] bool serveSentence();
         /** @brief 센트로 센 값에 명예 웃돈을 얹어 달러로 지갑에 넣고 남은 센트는 다음 판매로 넘깁니다(가죽 · 사체 판매가 함께 쓴다). */
         void payCents( int32 cents );
         /** @brief 법 쪽에서 생긴 일을 한 줄 로그로 남기고 `pollLawEvents` 가 꺼낼 곳에 둡니다. */
         void logLawEvents();
 
     private:
+        /** @brief 구금 기록에서 플레이어의 열쇠입니다. 씬 오브젝트 id 가 아니라 `remapObjectIDs` 를 부르지 않습니다. */
+        static constexpr uint64 kPlayerPrisoner = 1;
+
         PROPERTY( Transient )
         WesternHonor _honor;
         PROPERTY( RuntimeState )
         LawState _law; ///< 읽기 전에 카탈로그로 새로 만든다. 카탈로그 검사는 그 형식의 `validateRead` 다
+        PROPERTY( RuntimeState )
+        CustodyState _custody; ///< 법과 같다. 갇힘은 규칙뿐이고 감옥 벽은 없다(shortcut: 감옥 맵이 생기면 `HoldingCellComponent` 로 가둔다)
         PROPERTY( Transient )
         NotificationBuffer<LawEvent> _lawEventBuffer; ///< `pollLawEvents`
         PROPERTY( RuntimeState )
