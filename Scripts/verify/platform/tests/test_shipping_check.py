@@ -11,10 +11,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
+from verify.platform import shipping_check  # noqa: E402
 from verify.platform.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, evaluate_result  # noqa: E402
 
 SOURCE = """
@@ -101,6 +103,22 @@ class EvaluateResultTest(unittest.TestCase):
     def test_failed_run_stays_failed(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             self.assertFalse(evaluate_result(SmokeResult("App", Path(folder) / "missing.log", False, "exit code 3")).passed)
+
+
+class BuildFolderCheckTest(unittest.TestCase):
+    def test_skip_build_still_checks_every_shipping_build_folder(self) -> None:
+        passed = SmokeResult("run", Path("log"), True, "ok")
+        with mock.patch.object(shipping_check, "validate_build_folders", return_value=False) as validate, \
+                mock.patch.object(shipping_check, "validate_absent_names", return_value=[]), \
+                mock.patch.object(shipping_check, "validate_redirect_tables", return_value=passed), \
+                mock.patch.object(shipping_check, "evaluate_result", return_value=passed), \
+                mock.patch.object(shipping_check, "report_log_lines"), \
+                mock.patch.multiple(shipping_check, run_app=mock.DEFAULT, run_server=mock.DEFAULT, run_dev_arguments_rejected=mock.DEFAULT,
+                                    run_replay_record=mock.DEFAULT, run_replay_play=mock.DEFAULT, run_replay_truncated=mock.DEFAULT,
+                                    run_replay_newer_version=mock.DEFAULT):
+            result = shipping_check.run_shipping_check(Path("."), skip_build=True)
+        self.assertNotEqual(result, 0)
+        self.assertEqual({call.args[1] for call in validate.call_args_list}, set(shipping_check.SHIPPING_PRESETS))
 
 
 if __name__ == "__main__":

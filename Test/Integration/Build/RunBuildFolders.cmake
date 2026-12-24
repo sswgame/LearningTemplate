@@ -29,7 +29,9 @@ function(sw_require_present_internal EXPECT_PRESENT)
 endfunction()
 
 file(REMOVE_RECURSE "${WORK_DIR}")
-foreach(path IN ITEMS CMakeCache.txt build.ninja Bin/App.exe Bin/VulkanLayers/a.json CMakeFiles/a .cmake/api/a generated/sw/a.h BuildTools/a Lib/a.lib Cooked/a StateLayouts.json)
+file(WRITE "${build}/CMakeCache.txt" "CMAKE_HOME_DIRECTORY:INTERNAL=${WORK_DIR}/source\n")
+file(MAKE_DIRECTORY "${WORK_DIR}/source")
+foreach(path IN ITEMS build.ninja Bin/App.exe Bin/VulkanLayers/a.json CMakeFiles/a .cmake/api/a generated/sw/a.h BuildTools/a Lib/a.lib Cooked/a StateLayouts.json)
 	file(WRITE "${build}/${path}" "x")
 endforeach()
 sw_require_check_internal(FALSE "an old layout")
@@ -46,6 +48,23 @@ sw_require_present_internal(TRUE Intermediate/Generated/a.h)
 file(WRITE "${build}/Intermediate/Layout.version" "0")
 sw_remove_retired_build_entries("${build}" "${WORK_DIR}/source")
 sw_require_present_internal(FALSE Intermediate/Generated/a.h)
+
+# 캐시가 없거나 다른 소스 트리를 가리키는 폴더는 지우지 않는다.
+file(WRITE "${build}/Lib/a.lib" "x")
+sw_remove_retired_build_entries("${build}" "${WORK_DIR}/other")
+sw_require_present_internal(TRUE Lib/a.lib)
+file(RENAME "${build}/CMakeCache.txt" "${WORK_DIR}/CMakeCache.kept")
+sw_remove_retired_build_entries("${build}" "${WORK_DIR}/source")
+sw_require_present_internal(TRUE Lib/a.lib)
+file(RENAME "${WORK_DIR}/CMakeCache.kept" "${build}/CMakeCache.txt")
+file(REMOVE_RECURSE "${build}/Lib")
+
+# 옛 소문자 `intermediate` 만 있는 폴더(Windows 에서는 새 폴더와 같은 자리다)도 지운다.
+file(REMOVE_RECURSE "${build}/Intermediate")
+file(WRITE "${build}/intermediate/config/a.cmake" "x")
+sw_remove_retired_build_entries("${build}" "${WORK_DIR}/source")
+sw_require_present_internal(FALSE intermediate/config/a.cmake)
+sw_require_check_internal(TRUE "a layout after removing the lowercase folder")
 
 # 소스 트리에 구성한 빌드는 지우지 않는다.
 file(WRITE "${build}/Lib/a.lib" "x")

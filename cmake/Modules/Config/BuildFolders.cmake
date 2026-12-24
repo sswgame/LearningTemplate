@@ -31,11 +31,28 @@ set(SW_BUILD_TOP_LEVEL_ENTRIES Bin Intermediate Testing Source Test ThirdParty C
 # `Intermediate` 의 배치 번호 — 안쪽 자리를 옮기면 올린다. 다르면 configure 가 `Intermediate` 를 통째로 지워, 옮기기 전의 생성 헤더가 include 경로에 남지 않는다.
 set(SW_INTERMEDIATE_LAYOUT_VERSION 1)
 
-# 옛 배치의 산출물을 지운다. 지우는 것은 빌드 폴더 바로 아래의 위 목록 · `Bin` 의 옛 폴더 · `Intermediate` 뿐이고, 소스 트리에 구성한 경우는 건드리지 않는다.
+# 옛 배치의 산출물을 지운다. 지우는 것은 빌드 폴더 바로 아래의 위 목록 · `Bin` 의 옛 폴더 · `Intermediate` 뿐이다. 소유 증거 — 디스크의 `CMakeCache.txt` 가
+# 이 소스 트리를 가리키는 것 — 가 없는 폴더(남의 `Lib/` 가 있는 곳에 처음 구성한 경우 포함)와 소스 트리에 구성한 경우는 지우지 않는다.
 function(sw_remove_retired_build_entries BUILD_DIR SOURCE_DIR)
 	get_filename_component(build_dir "${BUILD_DIR}" REALPATH)
 	get_filename_component(source_dir "${SOURCE_DIR}" REALPATH)
 	if(build_dir STREQUAL source_dir)
+		return()
+	endif()
+	set(stamp "${build_dir}/Intermediate/Layout.version")
+	set(home "")
+	if(EXISTS "${build_dir}/CMakeCache.txt")
+		file(STRINGS "${build_dir}/CMakeCache.txt" home_line REGEX "^CMAKE_HOME_DIRECTORY:INTERNAL=")
+		string(REGEX REPLACE "^CMAKE_HOME_DIRECTORY:INTERNAL=" "" home "${home_line}")
+	endif()
+	if(NOT home STREQUAL "")
+		get_filename_component(home "${home}" REALPATH)
+	endif()
+	if(NOT home STREQUAL source_dir)
+		# 새 폴더에는 번호를 적는다. 이미 있는 `Intermediate` 는 낡았을 수 있어 적지 않는다 — 소유가 확인되는 다음 configure 가 지운다.
+		if(NOT EXISTS "${build_dir}/Intermediate")
+			file(WRITE "${stamp}" "${SW_INTERMEDIATE_LAYOUT_VERSION}")
+		endif()
 		return()
 	endif()
 	set(list_remove "")
@@ -50,7 +67,6 @@ function(sw_remove_retired_build_entries BUILD_DIR SOURCE_DIR)
 			list(APPEND list_remove "${build_dir}/Bin/${folder}")
 		endif()
 	endforeach()
-	set(stamp "${build_dir}/Intermediate/Layout.version")
 	set(version "")
 	if(EXISTS "${stamp}")
 		file(READ "${stamp}" version)

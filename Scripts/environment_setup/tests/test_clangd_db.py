@@ -71,12 +71,12 @@ class ClangdDbTest(unittest.TestCase):
             main_root, tree_root = base / "main", base / "trees" / "side"
             tree_root.mkdir(parents=True)
             source = f"{main_root.as_posix()}/Source/A.cpp"
-            command = f"cl -I{main_root.as_posix()}/Source -I{main_root.as_posix()}/build/X/generated -c -- {source}"
+            command = f"cl -I{main_root.as_posix()}/Source -I{main_root.as_posix()}/build/X/Intermediate/Generated -c -- {source}"
             count = write_worktree_database(main_root, [{"directory": "d", "file": source, "command": command}], [main_root, tree_root])
             self.assertEqual(count, 1)
             entry = json.loads((tree_root / "build/compile_commands.json").read_text(encoding="utf-8"))[0]
             self.assertEqual(entry["file"], f"{tree_root.as_posix()}/Source/A.cpp")
-            self.assertEqual(entry["command"], f"cl -I{tree_root.as_posix()}/Source -I{main_root.as_posix()}/build/X/generated -c -- {entry['file']}")
+            self.assertEqual(entry["command"], f"cl -I{tree_root.as_posix()}/Source -I{main_root.as_posix()}/build/X/Intermediate/Generated -c -- {entry['file']}")
             self.assertIn("Background: Skip", (tree_root.parent / ".clangd").read_text(encoding="utf-8"))
             self.assertFalse((main_root / "build").exists())
 

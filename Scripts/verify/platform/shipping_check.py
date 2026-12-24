@@ -147,11 +147,16 @@ def build_preset(project_root: Path, preset: str) -> bool:
         if run_cmake(command, cwd=project_root, capture=False).return_code != 0:
             print(f"[shipping-check] FAILED cmake {' '.join(command)}", flush=True)
             return False
-    layout_check = ["cmake", f"-DBUILD_DIR={get_build_dir(preset, project_root)}", "-P", str(project_root / "cmake" / "ScriptMode" / "CheckBuildFolders.cmake")]
-    if run_process(layout_check, cwd=project_root, capture=False).return_code != 0:
-        print(f"[shipping-check] FAILED build layout of {preset}", flush=True)
-        return False
     return True
+
+
+def validate_build_folders(project_root: Path, preset: str) -> bool:
+    """배포 빌드 폴더의 배치를 본다(낯선 맨 위 이름 · `Bin` 의 모듈 표 txt). 배포 구성에는 CTest 가 없어 여기가 유일한 검사다."""
+    command = [f"-DBUILD_DIR={get_build_dir(preset, project_root)}", "-P", str(project_root / "cmake" / "ScriptMode" / "CheckBuildFolders.cmake")]
+    passed = run_cmake(command, cwd=project_root, capture=False).return_code == 0
+    if passed is False:
+        print(f"[shipping-check] FAILED build layout of {preset}", flush=True)
+    return passed
 
 
 def close_process_window(process: subprocess.Popen[bytes]) -> None:
@@ -547,7 +552,8 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
                 report_cook_log(project_root, preset)
             return ExitCode.FAILURE
 
-    all_passed = True
+    # `--skip-build`(build 단계가 지은 산출물)에서도 본다.
+    all_passed = all([validate_build_folders(project_root, preset) for preset in dict.fromkeys(preset for _, preset in list_run)])
     for result in [*validate_absent_names(project_root), validate_redirect_tables(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
