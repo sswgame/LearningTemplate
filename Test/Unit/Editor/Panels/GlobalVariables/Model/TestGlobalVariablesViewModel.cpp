@@ -128,9 +128,9 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PinToggleAppliesOnNextRefreshOnly 
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, DisplayNameDropsFolderAndSuffix )
 {
-    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/Saved/Presets/fast.gvpreset.xml" ) == "fast" );
+    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/Presets/fast.gvpreset.xml" ) == "fast" );
     SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "FAST.GVPRESET.XML" ) == "FAST" );
-    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/Saved/other.xml" ) == "other.xml" );
+    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/other.xml" ) == "other.xml" );
 }
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )

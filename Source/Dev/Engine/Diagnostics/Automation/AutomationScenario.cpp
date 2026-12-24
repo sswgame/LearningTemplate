@@ -158,7 +158,7 @@ namespace sw
 {
     AbsolutePath makeAutomationOutputFolderPath()
     {
-        return ProcessRoots::get()._saved.join( "Automation" ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
+        return ProcessRoots::get()._output.join( config::kDirAutomation ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
     }
 
     AutomationRunResult::AutomationRunResult( AutomationResult result, AutomationFailureKind kind, string_view reason, string_view stepLocation, bool bSkippedByBuild )
@@ -848,7 +848,7 @@ namespace sw
         // 부하 시나리오는 측정 창이 끝낸다 — `<Pass/>` 가 있으면 창이 닫히기 전에 프로세스가 끝나 보고가 없다.
         for ( const AutomationStep& step : _listStep )
         {
-            if ( step.hasValueContaining( kAutomationOutputFolder ) ) // 시나리오 글 안의 직접 표기를 찾는다(폴더 자신도 직접 표기다)
+            if ( step.hasValueContaining( string( kAutomationOutputFolder ) + "/" ) ) // 시나리오 글 안의 직접 표기를 찾는다. 폴더 이름만 있는 값(열거 글)은 경로가 아니다
             {
                 return unexpected( Error{ ErrorKind::InvalidArgument,
                                           "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "

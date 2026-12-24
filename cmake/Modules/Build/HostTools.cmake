@@ -59,7 +59,7 @@ if(NOT CMAKE_CROSSCOMPILING)
 	return()
 endif()
 
-set(host_reflection_parser "${SW_HOST_BUILD_DIR}/BuildTools/ReflectionParser${host_exe_suffix}")
+set(host_reflection_parser "${SW_HOST_BUILD_DIR}/${SW_BUILD_TOOL_SUBDIR}/ReflectionParser${host_exe_suffix}")
 add_custom_target(SwHostReflectionParser
 	COMMAND "${CMAKE_COMMAND}" --build "${SW_HOST_BUILD_DIR}" --target ReflectionParser
 	BYPRODUCTS "${host_reflection_parser}"

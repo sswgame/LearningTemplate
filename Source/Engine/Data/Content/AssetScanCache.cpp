@@ -33,7 +33,7 @@ namespace sw
 
     AbsolutePath AssetScanCache::makeLocalPath( string_view fileName )
     {
-        return ProcessRoots::get()._derivedData.join( fileName );
+        return ProcessRoots::get()._cache.join( fileName );
     }
 
     expected<void> AssetScanCache::load( const AbsolutePath& cachePath )

@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import AbstractSet, Callable, Mapping, Sequence
 
+from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
 from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
 from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
@@ -53,7 +54,7 @@ from common.cpp_text import is_reflection_input
 from network_sessions.network_test_items import read_items as read_net_items
 
 ASSET_PREFIXES = tuple(folder + "/" for folder in ASSET_FOLDERS)   # 시나리오 · 편집기 데이터가 놓이는 뿌리(원본 뿌리는 뺀다)
-CHANGED_OUTPUT = Path("Bin") / "Saved" / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
+CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # {"sha", "tests": 통째로 통과한 ctest 이름, "scenarios": 묶음으로 모든 백엔드에서 통과한 시나리오}. 같은 sha 의 gpu-release 가 그 항목을 빼고,
 # 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
@@ -787,7 +788,7 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
         working = Path(item.working_directory) if item.working_directory else build_dir
         runner = make_runner(item.command, name, DETERMINISM_BACKEND, build_dir, working)
         print(f"[Changed] run {scenario}: determinism ({DETERMINISM_BACKEND}){f' — {note}' if note else ''}", flush=True)
-        verdict = find_determinism_problems(list_path, target_index, name, working / "Saved" / "Automation", runner)
+        verdict = find_determinism_problems(list_path, target_index, name, working / DIR_AUTOMATION, runner)
         list_row.append(ChangedRow(f"{scenario} (결정성)", describe_change(list_changed), "Determinism" if verdict.problems else "",
                                    "; ".join(verdict.problems) or verdict.note, find_branch(list_changed[0].path)))
     return list_row

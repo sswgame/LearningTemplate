@@ -975,4 +975,31 @@ SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-unattended" ) );
 }
 
+/**
+ * @brief [CommandLineTest] 출력 인자에 이름만 주면 `<폴더>` 아래이고, 폴더가 든 경로와 입력 인자는 기동 폴더 기준이다
+ * @details 변이: 이름만 받은 값을 기동 폴더에 풀면 첫 단언, 폴더가 든 값까지 산출물 폴더로 보내면 둘째, 입력 인자를 보내면 셋째가 진다.
+ */
+SW_TEST_CASE( CommandLineTest, BareOutputNameGoesUnderSaved )
+{
+    const sw::AbsolutePath base  = sw::test::makeScratchPath( "cwd" );
+    const sw::AbsolutePath saved = sw::test::makeScratchPath( "Output" );
+
+    sw::CommandLine commandManager;
+    commandManager.addArgument( { "out-bare" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );
+    commandManager.addArgument( { "out-folder" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );
+    commandManager.addArgument( { "in" }, sw::CommandLineDiskPath{} );
+
+    sw::utf8  arrArgument[][32] = { "app", "-out-bare=dbg.log", "-out-folder=build/dbg.log", "-in=slot.bin" };
+    sw::utf8* arrPointer[]      = { arrArgument[0], arrArgument[1], arrArgument[2], arrArgument[3] };
+    commandManager.parse( 4, arrPointer, base, saved );
+
+    sw::AbsolutePath path;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "out-bare", path ) );
+    SW_EXPECT_TRUE( path == saved.join( "Logs/dbg.log" ) );
+    SW_REQUIRE_TRUE( commandManager.getArgument( "out-folder", path ) );
+    SW_EXPECT_TRUE( path == base.join( "build/dbg.log" ) );
+    SW_REQUIRE_TRUE( commandManager.getArgument( "in", path ) );
+    SW_EXPECT_TRUE( path == base.join( "slot.bin" ) );
+}
+
 SW_TEST_FILE_END()

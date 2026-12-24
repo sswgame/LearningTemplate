@@ -568,7 +568,7 @@ namespace sw
         static_assert( AssetPathsRootInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
         static_assert( AssetPathsRootInternal::kArrRoleRow[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsRootInternal::getRow( ContentRootKind::Source )._domain,
                        "the ImportSource role must name the source root of ContentFolders.json _roots" );
-        // Core 는 엔진 표를 읽기 전에 이 폴더로 소스 트리 파일이 적은 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
+        // Core 는 엔진 표를 읽기 전에 이 폴더로 빌드에 적힌 소스 트리 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Authored )._folder == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match the authored root of ContentFolders.json _roots" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._folder == string_view{ constant::path::kContentRawFolder }, "kContentRawFolder must match the source root of ContentFolders.json _roots" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Development )._domain == string_view{ constant::path::kDevelopmentPack }, "kDevelopmentPack must match the development root of ContentFolders.json _roots" );
@@ -794,7 +794,7 @@ namespace sw
         const bool          bUnder = std::any_of( std::begin( AssetPathsRootInternal::kArrRow ), std::end( AssetPathsRootInternal::kArrRow ), [&]( const AssetPathsRootInternal::Row& row )
                  { return PathText::tryMakePathUnderRoot( roots._project.join( row._folder ).str(), diskPath, relative ); } );
         if ( bUnder == false )
-            return {}; // 콘텐츠 뿌리 밖(Saved · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
+            return {}; // 콘텐츠 뿌리 밖(산출물 · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
         const bool bUppercase = std::any_of( relative.begin(), relative.end(), []( utf8 ch )
         { return CharUtil::isUpper( ch ); } );
         if ( bUppercase )
@@ -811,7 +811,7 @@ namespace sw
                 return true; // 이웃 뿌리는 통째로 추적한다(작업 도메인 자리가 없다)
         }
         if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative ) == false )
-            return false; // 콘텐츠 트리 밖(Saved · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
+            return false; // 콘텐츠 트리 밖(산출물 · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
         return isScratchAssetID( relative ) == false;
     }
 
@@ -950,12 +950,12 @@ namespace sw
             return {};
         // `DiskPath` 는 만들 때 `.` · `..` 를 접은 정규형이다 — 글로 되돌려 다시 풀지 않는다(접지 않은 글이면 루트 밖을 안으로 볼 수 있었다).
         const DiskPath& absolutePath = diskPath;
-        // 작업 도메인이 먼저다 — 그 폴더는 실행 산출물 폴더 아래라 시나리오가 붙인 `saved` 도메인(`Saved/`)도 품는다.
+        // 작업 도메인이 먼저다 — 그 폴더는 실행 산출물 폴더 아래라 시나리오가 붙인 `automation` 도메인도 품는다.
         string underScratch;
         if ( PathText::tryMakePathUnderRoot( getScratchFolderPath().str(), absolutePath.str(), underScratch ) )
             return makeAssetID( getDomainName( AssetDomainRole::Scratch ), underScratch );
         string domainID;
-        // 붙인 디스크 도메인(시나리오의 `Saved/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
+        // 붙인 디스크 도메인(시나리오의 `automation/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
         if ( AssetPathsInternal::findDiskDomainID( *_pState, absolutePath, domainID ) )
             return domainID;
         return normalizeAssetID( toContentAssetID( getRootFolderPath(), absolutePath.str() ) );

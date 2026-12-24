@@ -10,12 +10,13 @@
 # 그 함수 스코프에만 생기고, 뒤의 include 는 가드에 걸려 아무 것도 하지 않는다).
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/BuildFolders.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 
 # project_constants.py 가 원본이다. 파이썬이 `set(SW_...)` 목록을 찍고 CMake 는 그것을 읽는다.
 # 최상위 configure 는 GenerateConfigConstants.cmake 가 생성기 다섯을 한 프로세스로 먼저 돌려 두었다(SW_CONFIGURE_FILES_GENERATED) —
 # 여기서는 상수만 필요한 곳(vcpkg 포트 툴체인처럼 따로 도는 CMake)일 때만 이 생성기를 혼자 부른다.
-set(SW_GENERATED_CMAKE_VARS "${CMAKE_BINARY_DIR}/intermediate/config/ConfigVars.cmake")
+set(SW_GENERATED_CMAKE_VARS "${SW_CONFIG_TABLE_DIR}/ConfigVars.cmake")
 if(NOT SW_CONFIGURE_FILES_GENERATED)
 	sw_run_scripts_command(project-constants-cmake
 		ARGS "${SW_GENERATED_CMAKE_VARS}"

@@ -33,7 +33,7 @@ list(REMOVE_ITEM PARSER_SOURCES ${EMIT_SOURCES})
 add_library(ReflectionParserEmit OBJECT ${EMIT_SOURCES})
 target_link_libraries(ReflectionParserEmit PRIVATE Core sw_global_options)
 sw_add_pch_entry_folder(ReflectionParserEmit PRIVATE core "Core/pch.h")
-target_include_directories(ReflectionParserEmit PRIVATE "${CMAKE_BINARY_DIR}/generated")
+target_include_directories(ReflectionParserEmit PRIVATE "${SW_GENERATED_DIR}")
 target_compile_definitions(ReflectionParserEmit PRIVATE "SW_LOG_TAG=\"Tool\"" SW_TOOL_INTERNAL)
 if(WIN32)
 	target_compile_definitions(ReflectionParserEmit PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -51,7 +51,7 @@ add_dependencies(ReflectionParser ReflectionParserEmit)
 sw_add_pch_entry_folder(ReflectionParser PRIVATE core "Core/pch.h")
 # 외부 헤더는 SYSTEM 으로 — 우리 경고 규칙(-Werror=covered-switch-default 등)이 그 안에 걸리지 않는다.
 target_include_directories(ReflectionParser SYSTEM PRIVATE "${libclang_include_dir}" "${CMAKE_SOURCE_DIR}/ThirdParty/nlohmann-json")
-target_include_directories(ReflectionParser PRIVATE "${CMAKE_BINARY_DIR}/generated")
+target_include_directories(ReflectionParser PRIVATE "${SW_GENERATED_DIR}")
 
 target_link_libraries(ReflectionParser
 	PRIVATE
@@ -76,13 +76,13 @@ sw_set_unity_build(ReflectionParser OFF)
 # 호출부는 모두 $<TARGET_FILE:ReflectionParser> 제너레이터 식이라 경로를 따라온다.
 set_target_properties(ReflectionParser PROPERTIES
 	FOLDER "Source/Programs"
-	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/BuildTools$<0:>"
+	RUNTIME_OUTPUT_DIRECTORY "${SW_BUILD_TOOL_DIR}$<0:>"
 )
-# 파서는 Core 를 링크하고 그 로거가 `ProcessRoots::get` 을 부른다. 소스 트리 파일이 없으면 패키지도 아니라 기동에서 멈춘다.
-sw_write_source_tree_file("${CMAKE_BINARY_DIR}/BuildTools")
+# 파서는 Core 를 링크하고 그 로거가 `ProcessRoots::get` 을 부른다. 파서는 `Bin` 밖에서 뜨고 배포 구성의 빌드도 돌리므로 소스 트리를 제 `main` 에서 알린다(`declareToolSourceRoot`).
+target_compile_definitions(ReflectionParser PRIVATE "SW_TOOL_SOURCE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
 
 # ------------------------------------------------------------------------------
-# 3) libclang.dll — ReflectionParser 옆(BuildTools)으로 복사
+# 3) libclang.dll — ReflectionParser 옆(Intermediate/BuildTools)으로 복사
 # ------------------------------------------------------------------------------
 if(libclang_dll)
 	add_custom_command(

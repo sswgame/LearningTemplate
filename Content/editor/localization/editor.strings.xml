@@ -205,8 +205,8 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
-		<entry key="Captures the next frame with RenderDoc (Saved/RenderDoc/)"
-		       source="Captures the next frame with RenderDoc (Saved/RenderDoc/)"
+		<entry key="Captures the next frame with RenderDoc (RenderDoc/)"
+		       source="Captures the next frame with RenderDoc (RenderDoc/)"
 		       context="Editor command tooltip">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -257,8 +257,8 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
-		<entry key="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into Saved/BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
-		       source="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into Saved/BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
+		<entry key="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
+		       source="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
 		       context="Editor command tooltip">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -1434,7 +1434,7 @@
 				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.RenderDocCapture" source="Capture the next frame with RenderDoc (Saved/RenderDoc/, Ctrl+F12)">
+		<entry key="EdCommon.RenderDocCapture" source="Capture the next frame with RenderDoc (RenderDoc/, Ctrl+F12)">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
@@ -1466,7 +1466,7 @@
 			</origins>
 		</entry>
 		<entry key="EdCommon.SaveLayout"
-		       source="Save the current dock layout and panel visibility under this name (build/LocalState/Editor/Layouts; letters, digits, spaces, _ and - only).">
+		       source="Save the current dock layout and panel visibility under this name (build/State/Editor/Layouts; letters, digits, spaces, _ and - only).">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
 			</origins>
@@ -2335,7 +2335,7 @@
 			</origins>
 		</entry>
 		<entry key="EdFormat.SeparateFromAnimationGraph"
-		       source="{dirLocalStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)">
+		       source="{dirStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)">
 			<origins>
 				<item>Source/Editor/Panels/Animation/SpriteClipPanel.cpp</item>
 			</origins>
@@ -3540,7 +3540,7 @@
 				<item>Source/Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.TraceNotFound" source="No trace in Saved/Traces - press Save Trace first">
+		<entry key="EdStatus.TraceNotFound" source="No trace in Traces - press Save Trace first">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.cpp</item>
 			</origins>
@@ -6181,7 +6181,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorBugReport.Capture"
-		       source="Collect a screenshot, log, scene copy, camera position and repro command into Saved/BugReports/&lt;time>/ with the note above">
+		       source="Collect a screenshot, log, scene copy, camera position and repro command into BugReports/&lt;time>/ with the note above">
 			<origins>
 				<item>Source/Editor/Panels/BugReport/BugReportPanel.cpp</item>
 			</origins>
@@ -6196,7 +6196,7 @@
 				<item>Source/Editor/Panels/BugReport/BugReportPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorBugReport.NoReports" source="No bug reports yet. Collect Now saves one under Saved/BugReports.">
+		<entry key="EditorBugReport.NoReports" source="No bug reports yet. Collect Now saves one under BugReports.">
 			<origins>
 				<item>Source/Editor/Panels/BugReport/BugReportPanel.cpp</item>
 			</origins>
@@ -7843,8 +7843,7 @@
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMemory.ExportTip"
-		       source="Write CSV files (UTF-8, opens in Excel) under Saved/MemorySnapshots/&lt;time>/">
+		<entry key="EditorMemory.ExportTip" source="Write CSV files (UTF-8, opens in Excel) under MemorySnapshots/&lt;time>/">
 			<origins>
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
 			</origins>
@@ -8037,7 +8036,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.Preset"
-		       source="Saved multiplayer setups (build/LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts">
+		       source="Saved multiplayer setups (build/State/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp</item>
 			</origins>
@@ -8291,13 +8290,13 @@
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorProfiler.LoadCapture" source="Open Saved/Profiler/ProfilerCapture.txt (pauses live capture)">
+		<entry key="EditorProfiler.LoadCapture" source="Open Profiler/ProfilerCapture.txt (pauses live capture)">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorProfiler.LoadTrace"
-		       source="Load the newest Saved/Traces/*.trace.json under the live threads (first times aligned) - a failing run next to a healthy one">
+		       source="Load the newest Traces/*.trace.json under the live threads (first times aligned) - a failing run next to a healthy one">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -8346,13 +8345,13 @@
 			</origins>
 		</entry>
 		<entry key="EditorProfiler.SaveCapture"
-		       source="Save the captured window to Saved/Profiler/ProfilerCapture.txt (long captures: Tracy)">
+		       source="Save the captured window to Profiler/ProfilerCapture.txt (long captures: Tracy)">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorProfiler.SaveTrace"
-		       source="Save the frames shown as Saved/Traces/trace_&lt;time>.trace.json (Chrome Trace Event - open in Perfetto UI or chrome://tracing)">
+		       source="Save the frames shown as Traces/trace_&lt;time>.trace.json (Chrome Trace Event - open in Perfetto UI or chrome://tracing)">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -8751,7 +8750,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorScene.GameViewScreenshot"
-		       source="Save the game view image to Saved/Screenshots/&lt;time>.png (F9 - the focused view)">
+		       source="Save the game view image to Screenshots/&lt;time>.png (F9 - the focused view)">
 			<origins>
 				<item>Source/Editor/Panels/Scene/GameViewPanel.cpp</item>
 			</origins>
@@ -8888,7 +8887,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorScene.SceneViewScreenshot"
-		       source="Save the scene view image (editor camera) to Saved/Screenshots/&lt;time>.png - the grid and gizmos are ImGui overlays and are not included">
+		       source="Save the scene view image (editor camera) to Screenshots/&lt;time>.png - the grid and gizmos are ImGui overlays and are not included">
 			<origins>
 				<item>Source/Editor/Panels/Scene/SceneViewPanel.cpp</item>
 			</origins>
@@ -9639,11 +9638,6 @@
 			</origins>
 		</entry>
 		<entry key="EditorSettings.ReadingModules" source="Reading modules...">
-			<origins>
-				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorSettings.RefreshModules" source="Read the module catalog from the module folder again">
 			<origins>
 				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
 			</origins>
@@ -11667,8 +11661,8 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
-		<entry key="Records input while running to Saved/Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
-		       source="Records input while running to Saved/Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
+		<entry key="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
+		       source="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 		       context="Editor command tooltip">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
@@ -11789,8 +11783,8 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
-		<entry key="Save the focused view as PNG under Saved/Screenshots"
-		       source="Save the focused view as PNG under Saved/Screenshots"
+		<entry key="Save the focused view as PNG under Screenshots"
+		       source="Save the focused view as PNG under Screenshots"
 		       context="Editor command palette detail">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>

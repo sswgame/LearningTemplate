@@ -12,7 +12,7 @@
 # 파일 바이트에서 찾아 대조한다(`ModuleLibraryPatch::findEngineABIDigest`). 헤더 내용이 같으면 스크립트가 파일을
 # 다시 쓰지 않으므로(Ninja restat) 뒤따르는 재빌드가 없다.
 # ------------------------------------------------------------------------------
-set(SW_ENGINE_ABI_DIGEST_HEADER "${CMAKE_BINARY_DIR}/generated/engineabi/EngineABIDigest.gen.h")
+set(SW_ENGINE_ABI_DIGEST_HEADER "${SW_GENERATED_DIR}/engineabi/EngineABIDigest.gen.h")
 
 function(sw_define_engine_abi_digest)
 	if(TARGET SwEngineABIDigest)
@@ -37,7 +37,7 @@ function(sw_define_engine_abi_digest)
 		OUTPUT "${SW_ENGINE_ABI_DIGEST_HEADER}"
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" engine-abi-digest
 			--root "${CMAKE_SOURCE_DIR}" --out "${SW_ENGINE_ABI_DIGEST_HEADER}"
-			--cache "${CMAKE_BINARY_DIR}/intermediate/engineabi/EngineABIDigest.cache.json" # 파일 지문 캐시 — 바뀐 헤더만 다시 읽는다
+			--cache "${SW_INTERMEDIATE_DIR}/EngineABI/EngineABIDigest.cache.json" # 파일 지문 캐시 — 바뀐 헤더만 다시 읽는다
 		DEPENDS ${engine_abi_headers} "${CMAKE_SOURCE_DIR}/Scripts/generators/engine_abi_digest.py"
 		COMMENT "Hashing Core/Engine headers for the hot reload ABI digest"
 		VERBATIM
@@ -72,7 +72,7 @@ function(sw_add_module_engine_abi_digest TARGET_NAME)
 	sw_define_engine_abi_digest()
 	# 파일 이름에 타깃 이름을 넣지 않는다 — 빌드 폴더 밖 소스의 오브젝트 경로("<타깃 폴더>/<해시>/<파일 이름>.obj")가 긴 타깃 · 프리셋 이름에서
 	# CMAKE_OBJECT_PATH_MAX(250)를 넘는다(`sw_add_server_only_marker_internal` 와 같다).
-	set(digest_source "${CMAKE_BINARY_DIR}/generated/moduleidentity/${TARGET_NAME}/EngineABIDigest.cpp")
+	set(digest_source "${SW_GENERATED_DIR}/moduleidentity/${TARGET_NAME}/EngineABIDigest.cpp")
 	file(CONFIGURE OUTPUT "${digest_source}" CONTENT
 "// 생성 파일 - sw_add_module_engine_abi_digest (cmake/Modules/Build/EngineABIDigest.cmake). 고치지 마십시오.
 // 이 모듈이 빌드된 Core · Engine 헤더의 지문입니다. 핫 리로드가 올리기 전에 돌고 있는 엔진의 것과 대조하고,

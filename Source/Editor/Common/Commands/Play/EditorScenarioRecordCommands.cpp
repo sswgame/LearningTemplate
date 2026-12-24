@@ -81,7 +81,7 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( EditorScenarioRecordSubsystem, EditorScenarioRecordCommandsInternal::kSubsystemOrder );
 
-    SW_DEV_COMMAND( ScenarioRecord, "scenario.record", "scenario.record start <Saved/Automation/...scenario.xml> | stop",
+    SW_DEV_COMMAND( ScenarioRecord, "scenario.record", "scenario.record start <Automation/...scenario.xml> | stop",
                     "Record live input into a scenario file (input steps only; add Expect steps by hand)", &EditorScenarioRecordCommandsInternal::runRecord );
 
     SW_EDITOR_FRAME_STEP( ScenarioRecord, "scenarioRecord", EditorFrameStepOrder::kCommands - 50, &EditorScenarioRecordCommandsInternal::runFrame );
@@ -106,7 +106,7 @@ namespace sw::editor
         if ( _pRecorder->isRecording() )
             return sw::unexpected( Error{ ErrorKind::AlreadyExists, "already recording - stop it first", _outputPath } );
         if ( ScenarioRecorder::isAllowedOutputPath( outputPath ) == false )
-            return sw::unexpected( Error{ ErrorKind::InvalidArgument, "output must be a relative path under Saved/Automation/ ending in .scenario.xml", outputPath } );
+            return sw::unexpected( Error{ ErrorKind::InvalidArgument, "output must be a relative path under Automation/ ending in .scenario.xml", outputPath } );
         _pRecorder->start();
         _outputPath = string( outputPath );
         return {};

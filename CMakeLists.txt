@@ -8,6 +8,9 @@ cmake_minimum_required(VERSION 3.24)
 
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/Modules/Config/Log.cmake")
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+# 빌드 폴더의 배치를 먼저 정하고 옛 배치의 산출물을 지운다 — 아래 어느 파일도 쓰기 전이어야 한다(Windows 에서 `intermediate` 는 새 폴더와 같은 자리다).
+include(cmake/Modules/Config/BuildFolders.cmake)
+sw_remove_retired_build_entries("${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}")
 
 # ------------------------------------------------------------------------------
 # 1) project() 이전 — 옵션·상수·개발환경·vcpkg 연동
@@ -60,13 +63,13 @@ include(cmake/Modules/Build/RuntimeDependencies.cmake)
 include(cmake/Modules/Build/ReflectionCodeGen.cmake)
 include(cmake/Modules/Build/RHIBackends.cmake)
 
-# 모든 엔진 타겟이 공유하는 include 루트 (Source/, Content/, generated/)
+# 모든 엔진 타겟이 공유하는 include 루트 (Source/, Content/, Intermediate/Generated/)
 add_library(sw_third_party_includes INTERFACE)
 add_library(sw_public_source_includes INTERFACE)
 target_include_directories(sw_public_source_includes INTERFACE
 	"${CMAKE_CURRENT_SOURCE_DIR}/Source"
 	"${CMAKE_CURRENT_SOURCE_DIR}/Content"
-	"${CMAKE_BINARY_DIR}/generated"
+	"${SW_GENERATED_DIR}"
 )
 # 테스트 틀 헤더는 `Test/` 기준 경로(`Framework/TestRunner.h`)로 쓴다. 배포 구성은 이 뿌리를 include 경로에도 두지 않는다.
 if(NOT SW_SHIPPING_BUILD)

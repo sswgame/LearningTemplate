@@ -13,6 +13,7 @@ description: "자동화 시나리오 · 크래시 결함 추적: 시나리오의
 
 ```
 # Windows Debug (빠르다, 먼저 시도). 백엔드는 하나로. 로그는 dbg.<백엔드>.log
+# 폴더 없이 이름만 준 출력 인자는 Bin/Logs 에 남는다(폴더가 든 경로는 실행 폴더 기준)
 build/Ninja-Debug/Bin/App.exe -EnableEditor -scenario=<경로,경로> -scenario-keep-going -unattended -scenario-backends=dx12 -log-file=dbg.log
 # Linux
 py -3 -m Scripts linux-verify stages 이름 앞단계,이름
@@ -35,7 +36,7 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 
 ## 3. 값과 사진
 
-- **사진:** 임시 사본 시나리오에 `<CaptureEditorUI file="dbg/a.png"/>` 를 넣어 돌린다(`Bin/Saved/Automation/<시나리오>/<pid>/dbg/`). 이름과 `Scratch` 경로를 바꾼 사본을 쓰고 끝나면 지운다. 가장 최근 pid 폴더를 본다(`ls -td`).
+- **사진:** 임시 사본 시나리오에 `<CaptureEditorUI file="dbg/a.png"/>` 를 넣어 돌린다(`Bin/Automation/<시나리오>/<pid>/dbg/`). 이름과 `Scratch` 경로를 바꾼 사본을 쓰고 끝나면 지운다. 가장 최근 pid 폴더를 본다(`ls -td`).
 - **값:** 임시 `SW_LOG_WARNING_ID( "DBG.X", … )` 를 넣고 증분 빌드(`cmake --build --preset Ninja-Debug --target App`)로 돌린다. 프레임 번호 · `GetActiveID` · 눌림 상태를 함께 찍는다. 끝나면 되돌린다 — 커밋 전에 `git diff` 에 `DBG` 가 없어야 한다. 편집기 코드는 `ImGui::IsKeyDown` 이 금지라 `GetKeyData( … )->Down` · `GetIO().MouseDown[]` 을 쓴다.
 - 임시 파일은 스크래치패드에 둔다.
 - **검증 층 · 교착:** 게임 결함은 Release 에서 `-rhi-validation`(그래픽 API 검증 층, `=0` 은 끔)· `-rhi-dred`(DX12 장치 소실의 명령 진행 · 폴트 주소, Release 기본 켬)· `-rhi-breadcrumbs`(패스마다 GPU 표지 — 소실 뒤 마지막 패스 이름, Release 기본 켬)과 `-deadlock-detection`(교착 탐지)을 붙여 본다 — 따로 빌드하지 않는다. 단독 재현 명령줄에 그대로 붙인다(`<Launch>` 는 전역 변수만 받는다).
@@ -58,7 +59,7 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 - `MissingBaseline` 은 없던 골든 · 스냅숏을 처음 쓴 것이다. 그림 · 글을 보고 맞으면 커밋한다. 진 것을 `-scenario-update-golden` · `--update-snapshots` 로 다시 뜨지 않는다(진 기준 파일까지 덮어 회귀를 가린다).
 - 골든이 지면 판정 전에 `py -3 -m Scripts golden-review` 로 옛 골든 · 찍은 그림 · 차이를 나란히 본다(영역 골든은 그 영역만 잘라 견준다. 다시 뜬 뒤에는 옮겨 둔 옛 골든과 `--old <폴더>`). 비교 그림용 임시 스크립트는 만들지 않는다.
 - 의도한 렌더 변경으로 여러 골든이 지면 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 를 쓴다. 허용치를 넘은 골든의 `.ppm` 만 지우고 다시 떠서(`.golden.json` 은 둔다) 지지 않은 골든은 그대로다. 뜬 그림은 보고 커밋한다. 손 정규식 스크립트를 새로 만들지 않는다.
-- `changed` 단계에서 진 시나리오는 표의 `전제` · `백엔드 <이름>` 묶음부터 본다(`preflight` 2 단계). 그 실행의 로그 · 보고는 `build/Ninja-Release/Bin/Saved/Changed/scenario/<시나리오>/`.
+- `changed` 단계에서 진 시나리오는 표의 `전제` · `백엔드 <이름>` 묶음부터 본다(`preflight` 2 단계). 그 실행의 로그 · 보고는 `build/Ninja-Release/Bin/Automation/Changed/scenario/<시나리오>/`.
 - 로그의 Error · Warning 을 선언한 것과 대조한다.
 - 골든 판정의 정본은 이 절이다(preflight 의 `MissingBaseline` 처리도 여기를 따른다). 사람이 눈으로 볼 옛 · 새 · 차이 그림은 스크래치패드에 만든 뒤 `claude-artifacts`(guide 먼저)로 비공개 페이지를 올려 링크만 답에 적는다. 로그 · 비밀 · 계정이 든 것은 올리지 않고, 공개 전환은 사용자가 한다(CLAUDE.md 원칙 3 외부 공개).
 
@@ -77,8 +78,8 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 그림이 틀렸는데 어느 패스 · 드로우인지 모를 때 한 프레임을 RenderDoc 으로 떠서 글로 읽는다. 서드파티 RenderDoc MCP 는 등록하지 않는다.
 
 1. 받기: `py -3 -m Scripts setup --install` 이 메인 작업 폴더 `Tools/RenderDoc` 에 판을 고정해 받는다(Windows. Linux 는 배포판 꾸러미).
-2. 뜨기: 단독 재현 명령줄에 `-renderdoc` 를 붙이고, 볼 프레임 앞 단계에 `<DevCommand line="renderdoc.capture"/>` 를 넣는다(에디터는 뷰포트 명령 `viewport.renderDocCapture`). 캡처는 다음 Present 에 걸려 `<빌드>/Bin/Saved/RenderDoc/capture_frame<N>.rdc` 로 떨어진다. 무인 실행(`-unattended`)은 화면에 내보내지 않아(`AutomationSessionSubsystem::applyPresentPolicy` 의 간격 0) 캡처가 뜨지 않는다. `-unattended` 를 빼거나 `SW_SHOW_WINDOWS=1` 을 주거나 `watch-scenarios` 로 돌린다.
-3. 읽기: `py -3 -m Scripts render-doc-inspect [캡처] [--events] [--png <파일>]`. 캡처를 주지 않으면 메인 작업 폴더 `build/*/Bin/Saved/RenderDoc` 의 가장 최근 캡처를 읽는다(`--preset` 으로 좁힌다). 패스(마커) 트리와 마커마다 드로우 수, API · 이벤트 · 드로우 수, 마지막 드로우를 찍는다. `--events` 는 모든 액션을, `--png` 는 마지막 드로우 직후 첫 렌더 타깃을 PNG 로 낸다.
+2. 뜨기: 단독 재현 명령줄에 `-renderdoc` 를 붙이고, 볼 프레임 앞 단계에 `<DevCommand line="renderdoc.capture"/>` 를 넣는다(에디터는 뷰포트 명령 `viewport.renderDocCapture`). 캡처는 다음 Present 에 걸려 `<빌드>/Bin/RenderDoc/capture_frame<N>.rdc` 로 떨어진다. 무인 실행(`-unattended`)은 화면에 내보내지 않아(`AutomationSessionSubsystem::applyPresentPolicy` 의 간격 0) 캡처가 뜨지 않는다. `-unattended` 를 빼거나 `SW_SHOW_WINDOWS=1` 을 주거나 `watch-scenarios` 로 돌린다.
+3. 읽기: `py -3 -m Scripts render-doc-inspect [캡처] [--events] [--png <파일>]`. 캡처를 주지 않으면 메인 작업 폴더 `build/*/Bin/RenderDoc` 의 가장 최근 캡처를 읽는다(`--preset` 으로 좁힌다). 패스(마커) 트리와 마커마다 드로우 수, API · 이벤트 · 드로우 수, 마지막 드로우를 찍는다. `--events` 는 모든 액션을, `--png` 는 마지막 드로우 직후 첫 렌더 타깃을 PNG 로 낸다.
 
 - 배포판 RenderDoc 에는 `py -3` 이 import 할 `renderdoc` 모듈이 없다. 모듈은 그것을 지은 파이썬 판에서만 읽힌다([python_module](https://renderdoc.org/docs/python_api/python_module.html)). 그래서 명령은 `qrenderdoc --py <스크립트>` 로 qrenderdoc 의 내장 파이썬(3.8)에서 돈다([faq](https://renderdoc.org/docs/python_api/faq.html#can-i-run-python-scripts-from-the-command-line)). `renderdoccmd` 에는 파이썬을 돌리는 하위 명령이 없다.
 - 이 기계에서 qrenderdoc 을 처음 띄우면 분석 동의 창이 `--py` 보다 먼저 떠서 기다린다. 명령은 `--timeout`(기본 300 초)을 넘기면 멈추고 이 창을 까닭 후보로 적는다. qrenderdoc 을 한 번 열어 답해 둔다.

@@ -9,6 +9,8 @@
 
 #include "Core/CommandLine/CommandLine.h"
 
+#include "sw/config/ConfigConstants.h"
+
 namespace sw
 {
     namespace

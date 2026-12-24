@@ -587,7 +587,7 @@ namespace sw
     namespace
     {
         /**
-         * @brief @p physicalDevice 의 파이프라인 캐시 파일(`<Bin>/Saved/ShaderCacheSubsystem/vk_pipeline_cache_…bin` — `RHIPipelineCacheFile::makeRelativePath`)입니다.
+         * @brief @p physicalDevice 의 파이프라인 캐시 파일(`<Bin>/ShaderCacheSubsystem/vk_pipeline_cache_…bin` — `RHIPipelineCacheFile::makeRelativePath`)입니다.
          * @details 작업 폴더가 아니라 실행 파일 폴더 기준이다 — 병렬 실행(ctest -j · 시나리오 행렬)도 같은 `Bin` 을 쓰고, 이 캐시는 같은 빌드의 실행끼리 나누는 것이 목적이다(쓰기는 원자적 바꿔치기라 겹쳐도 깨지지 않는다).
          *          장치 · 드라이버마다 파일이 따로다(`RHIPipelineCacheFile`, R-13).
          */
@@ -595,7 +595,7 @@ namespace sw
         {
             VkPhysicalDeviceProperties properties{};
             vkGetPhysicalDeviceProperties( physicalDevice, &properties );
-            return ProcessRoots::get()._derivedData.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
+            return ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
         }
 
         /** @brief 공용 오프스크린 렌더패스의 컬러 형식(VkFormat)입니다. 이 형식의 렌더 타깃만 공용 패스를 쓴다. */

@@ -1,5 +1,5 @@
 // PackReader 퍼저 — 받은 패치 · DLC · 모드 팩의 머리 · 색인 · 스트링 풀을 읽는 `PackReader::open` 과 항목 읽기에 임의 바이트를 넣는다.
-// `open` 이 파일 경로만 받으므로 입력을 프로세스마다 하나인 임시 파일(`Saved/Fuzz/PackReader.<pid>.pack`)에 쓴다. 거절은 정상이고, 크래시 · 새니타이저 보고만 결함이다.
+// `open` 이 파일 경로만 받으므로 입력을 프로세스마다 하나인 임시 파일(`Fuzz/PackReader.<pid>.pack`)에 쓴다. 거절은 정상이고, 크래시 · 새니타이저 보고만 결함이다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -19,7 +19,7 @@ namespace
         {
             sw::fixed_string<sw::constant::buffer::kMax64> name;
             formatstring( name, "Fuzz/PackReader.%#.pack", sw::Process::getCurrentProcessID() );
-            return sw::ProcessRoots::get()._saved.join( name.view() );
+            return sw::ProcessRoots::get()._output.join( name.view() );
         }();
         return path;
     }

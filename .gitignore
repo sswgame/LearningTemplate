@@ -38,9 +38,6 @@ node_modules/
 # Runtime & Logs
 # ==============================================================================
 /Log/
-# 옮기기 전 최상위 폴더(지금은 build/ 아래). 남은 기계에서 `git clean` 이 LocalState 이력을 지우지 않게 둔다
-/DerivedData/
-/LocalState/
 Docs/Doxygen/
 
 # ==============================================================================
@@ -94,7 +91,7 @@ vcpkg_installed/
 # ==============================================================================
 # Machine-specific generated configs (Seeds *.defaults.json are committed)
 Config/Environment/SearchPaths.json
-# Editor: app-written state lives in build/LocalState/Editor (ignored by the build folder rule above); Config/Editor holds hand-written settings only
+# Editor: app-written state lives in build/State/Editor (ignored by the build folder rule above); Config/Editor holds hand-written settings only
 Config/Editor/*.local.json
 
 # Runtime editor layouts & caches

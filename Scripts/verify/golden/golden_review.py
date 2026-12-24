@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.project_constants import RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.png import write_rgb_png
@@ -145,7 +145,7 @@ def read_golden_source(root: Path, golden_path: str) -> GoldenSource:
 
 
 def find_latest_shot(automation_root: Path, scenario_name: str, shot: str) -> Path:
-    """`Saved/Automation/<시나리오>/<pid>/…/<그림>` 가운데 가장 최근 것. 없으면 멈춘다."""
+    """`Automation/<시나리오>/<pid>/…/<그림>` 가운데 가장 최근 것. 없으면 멈춘다."""
     list_found = [path for path in (automation_root / scenario_name).rglob(Path(shot).name) if path.is_file()]
     if not list_found:
         raise CommandError(f"찍은 그림이 없다: {automation_root / scenario_name}/*/{Path(shot).name}")
@@ -214,7 +214,7 @@ class GoldenReviewCommand(Command):
         if not list_golden:
             print("[golden-review] 볼 골든이 없다")
             return ExitCode.PASSED
-        automation_root = get_build_dir(args.preset, context.main_root) / "Bin" / "Saved" / "Automation"
+        automation_root = get_build_dir(args.preset, context.main_root) / "Bin" / DIR_AUTOMATION
 
         list_row: list[tuple[str, np.ndarray]] = []
         list_error: list[str] = []

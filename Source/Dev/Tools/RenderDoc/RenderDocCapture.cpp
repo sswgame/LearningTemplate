@@ -19,8 +19,8 @@ namespace sw
     {
         struct RenderDocCaptureInternal
         {
-            /** @brief 캡처 파일 경로 템플릿입니다(RenderDoc 이 `_frame<N>.rdc` 를 붙입니다). 실행 산출물 루트(`ProcessRoots::_saved`) 아래다. */
-            static string makeCaptureFilePathTemplate() { return ProcessRoots::get()._saved.join( "RenderDoc/capture" ).str(); }
+            /** @brief 캡처 파일 경로 템플릿입니다(RenderDoc 이 `_frame<N>.rdc` 를 붙입니다). 실행 산출물 루트(`ProcessRoots::_output`) 아래다. */
+            static string makeCaptureFilePathTemplate() { return ProcessRoots::get()._output.join( "RenderDoc/capture" ).str(); }
 
             inline static RENDERDOC_API_1_6_0* _s_pAPI = nullptr;
             inline static atomic<bool>         _s_bTried{ false };

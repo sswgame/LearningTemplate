@@ -77,7 +77,7 @@
             }
         }
     },
-    "_savedCleanup": {
+    "_outputCleanup": {
         "_minAgeSeconds": 3600,
         "_trashFolder": ".Trash",
         "_listRule": [
@@ -87,7 +87,8 @@
             { "_folder": "Traces", "_keepCount": 20, "_bPerChild": false },
             { "_folder": "BugReports", "_keepCount": 20, "_bPerChild": false },
             { "_folder": "MemorySnapshots", "_keepCount": 20, "_bPerChild": false },
-            { "_folder": "CrashReports", "_keepCount": 20, "_bPerChild": false },
+            { "_folder": "DebugStats", "_keepCount": 20, "_bPerChild": false },
+            { "_folder": "Crashes", "_keepCount": 20, "_bPerChild": false },
             { "_folder": "Test", "_keepCount": 10, "_bPerChild": false }
         ]
     },

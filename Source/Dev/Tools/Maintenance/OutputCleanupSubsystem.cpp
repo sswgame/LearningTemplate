@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Tools/Maintenance/SavedCleanupSubsystem.h"
+#include "Dev/Tools/Maintenance/OutputCleanupSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/StopToken.h"
@@ -14,13 +14,15 @@
 
 #include "Engine/System/Config/ConfigSubsystem.h"
 
+#include "sw/config/ConfigConstants.h"
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
     namespace
     {
-        struct SavedCleanupSubsystemInternal
+        struct OutputCleanupSubsystemInternal
         {
             struct Entry
             {
@@ -30,15 +32,39 @@ namespace sw
             };
 
             /**
-             * @brief `Saved` 아래 한 층 이상 아래의 폴더 @p relative 면 그 경로이고, 아니면 빈 값입니다: 빈 글 · 절대 경로 · `Saved` 밖으로 나가는 `..` · `Saved` 자신.
-             * @details 폴더가 있으면 링크를 푼 실제 경로로도 한 번 더 본다(링크로 밖을 가리키는 폴더). 없는 폴더는 지울 것도 없다.
+             * @brief 지워도 되는 산출물 폴더(`kListOutputFolder`)이거나 그 아래인 @p relative 면 그 경로이고, 아니면 빈 값입니다.
+             * @details 산출물 뿌리(`<Bin>`)에는 `Packs` · `Modules` 와 실행 파일도 있어, 뿌리 아래인지만 보면 규칙 한 줄이 빌드 산출물을 지운다. 종류별 폴더만 받는다(빈 글 · 절대 경로 · `..` 로 나가는 글은 걸린다).
              */
-            static optional<AbsolutePath> resolveUnderSaved( const AbsolutePath& saved, string_view relative )
+            static optional<AbsolutePath> resolveOutputFolder( const AbsolutePath& output, string_view relative )
             {
+                static constexpr const utf8* kListOutputFolder[] = {
+                    config::kDirAutomation,
+                    constant::path::kLogsFolder,
+                    constant::path::kCrashesFolder,
+                    constant::path::kScreenshotsFolder,
+                    constant::path::kBugReportsFolder,
+                    constant::path::kTracesFolder,
+                    constant::path::kMemorySnapshotsFolder,
+                    constant::path::kTestFolder,
+                };
                 if ( relative.empty() || PathText::isAbsolutePath( relative ) )
                     return nullopt;
-                const AbsolutePath joined = saved.join( relative );
-                return FileUtil::isPathUnderFolder( saved, joined ) ? optional<AbsolutePath>{ joined } : nullopt;
+                const AbsolutePath joined = output.join( relative );
+                if ( FileUtil::isPathUnderFolder( output, joined ) == false ) // 종류 폴더 자신이 밖을 가리키는 링크일 때도 막는다
+                    return nullopt;
+                for ( const utf8* pName : kListOutputFolder )
+                {
+                    const AbsolutePath folder = output.join( pName );
+                    if ( joined == folder || FileUtil::isPathUnderFolder( folder, joined ) )
+                        return joined;
+                }
+                return nullopt;
+            }
+
+            /** @brief 버릴 자리는 산출물 뿌리 바로 아래의 점 폴더 하나(`.Trash`)다 — 산출물 · 빌드 폴더와 겹치지 않는다. */
+            static bool isTrashFolderName( string_view name )
+            {
+                return name.size() > 1 && name[0] == '.' && name != ".." && name.find_first_of( "/\\" ) == string_view::npos;
             }
 
             /**
@@ -104,9 +130,9 @@ namespace sw
 
             /**
              * @brief 더미 기록 @p record 에 적힌 더미를 지우고, 다 지웠으면 기록도 지웁니다. 기록이 없으면 할 일이 없다.
-             * @details 기록은 `Saved` 아래 파일이지만 믿지 않는다 — @p saved 아래가 아닌 줄은 지우지 않고 기록에 남긴다(그 세션 폴더도 남는다).
+             * @details 기록은 우리가 쓴 파일이지만 믿지 않는다 — 버릴 자리 @p trashRoot 아래가 아닌 줄은 지우지 않고 기록에 남긴다(그 세션 폴더도 남는다).
              */
-            static void removeRecordedPiles( const AbsolutePath& record, const AbsolutePath& saved )
+            static void removeRecordedPiles( const AbsolutePath& record, const AbsolutePath& trashRoot )
             {
                 string text;
                 if ( FileUtil::readOptionalTextFile( record, text ) != ReadResult::Read )
@@ -121,7 +147,7 @@ namespace sw
                         continue;
                     }
                     const expected<FileWriteTarget> target = FileWriteTarget::open( *pile );
-                    if ( target.has_value() == false || target->isUnder( saved, RootInclusion::ExcludeRoot ) == false )
+                    if ( target.has_value() == false || target->isUnder( trashRoot, RootInclusion::ExcludeRoot ) == false )
                     {
                         bAllRemoved = false;
                         continue;
@@ -135,81 +161,80 @@ namespace sw
         };
     } // namespace
 
-    SubsystemInitResult SavedCleanupSubsystem::initializeSubsystem()
+    SubsystemInitResult OutputCleanupSubsystem::initializeSubsystem()
     {
-        _worker = thread( DevToolsThreadAccess::getKey(), "SavedCleanup", []( const StopToken& stopToken )
+        _worker = thread( DevToolsThreadAccess::getKey(), "OutputCleanup", []( const StopToken& stopToken )
         { run( stopToken ); } );
         return SubsystemInitResult::Succeeded;
     }
 
-    void SavedCleanupSubsystem::RetentionSettings::validate( ValidationContext& context ) const
+    void OutputCleanupSubsystem::RetentionSettings::validate( ValidationContext& context ) const
     {
-        // 이 폴더들 아래를 옮기고 지운다. `Saved` 밖(절대 경로 · `..`)이나 `Saved` 자신을 가리키면 다른 산출물 · 사용자 파일을 지우므로 설정째 거절한다.
-        const AbsolutePath saved     = ProcessRoots::get()._saved;
-        const auto         isOutside = [&saved]( const string& folder )
-        { return SavedCleanupSubsystemInternal::resolveUnderSaved( saved, folder ).has_value() == false; };
-        const bool bOutside = isOutside( _trashFolder ) || ContainerUtil::containsIf( _listRule, [&isOutside]( const RetentionRule& rule )
-        { return isOutside( rule._folder ); } );
-        if ( bOutside )
-            context.addError( "SavedCleanup.Invalid", "_trashFolder and every _folder must be a non-empty folder below Saved (no absolute path, no '..' out of Saved, not Saved itself)" );
+        // 이 폴더들 아래를 옮기고 지운다. 산출물 폴더 밖을 가리키면 빌드 산출물 · 사용자 파일을 지우므로 설정째 거절한다.
+        const AbsolutePath output    = ProcessRoots::get()._output;
+        const auto         isOutside = [&output]( const RetentionRule& rule )
+        { return OutputCleanupSubsystemInternal::resolveOutputFolder( output, rule._folder ).has_value() == false; };
+        if ( OutputCleanupSubsystemInternal::isTrashFolderName( _trashFolder ) == false || ContainerUtil::containsIf( _listRule, isOutside ) )
+            context.addError( "OutputCleanup.Invalid", "_trashFolder must be one dot folder and every _folder an output folder (Automation, Logs, Crashes, ...) or below one" );
     }
 
-    void SavedCleanupSubsystem::run( const StopToken& stopToken )
+    void OutputCleanupSubsystem::run( const StopToken& stopToken )
     {
         const expected<RetentionSettings> loaded = ConfigSubsystem::readConfig( RetentionSettings::kConfigFile );
         if ( loaded.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "SavedCleanup.ConfigInvalid", "Saved retention rules: %# - nothing is removed", loaded.error() );
+            SW_LOG_ERROR_ID( "OutputCleanup.ConfigInvalid", "Output retention rules: %# - nothing is removed", loaded.error() );
             return;
         }
         const RetentionSettings& settings = *loaded;
-        const AbsolutePath       saved    = ProcessRoots::get()._saved;
+        const AbsolutePath       output   = ProcessRoots::get()._output;
+        const AbsolutePath       trash    = output.join( settings._trashFolder );
         const FileSession&       session  = FileSession::get();
         if ( session.isOpen() == false )
         {
             // 버릴 더미는 세션 폴더의 기록이 있어야 지우다 끊겨도 다음 기동이 잇는다
-            SW_LOG_WARNING_ID( "SavedCleanup.NoFileSession", "Saved retention skipped - this process has no file session folder to record its trash pile" );
+            SW_LOG_WARNING_ID( "OutputCleanup.NoFileSession", "Output retention skipped - this process has no file session folder to record its trash pile" );
             return;
         }
-        SavedCleanupSubsystemInternal::TrashPile pile{ saved.join( settings._trashFolder ).join( session.getID() ), session.getFolder().join( kTrashRecordFileName ) };
-        const int64                              nowTicks    = FileUtil::getCurrentFileWriteTime();
-        const int64                              minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
-        uint32                                   moved       = 0;
+        OutputCleanupSubsystemInternal::TrashPile pile{ trash.join( session.getID() ), session.getFolder().join( kTrashRecordFileName ) };
+        const int64                               nowTicks    = FileUtil::getCurrentFileWriteTime();
+        const int64                               minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
+        uint32                                    moved       = 0;
         for ( const RetentionRule& rule : settings._listRule )
         {
-            const AbsolutePath folder = saved.join( rule._folder );
+            const AbsolutePath folder = output.join( rule._folder );
             if ( FileUtil::isFolder( folder ) == false )
                 continue;
             if ( rule._bPerChild == false )
             {
-                SavedCleanupSubsystemInternal::moveOld( folder, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
+                OutputCleanupSubsystemInternal::moveOld( folder, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
                 continue;
             }
-            for ( const SavedCleanupSubsystemInternal::Entry& child : SavedCleanupSubsystemInternal::listNewestFirst( folder ) )
+            for ( const OutputCleanupSubsystemInternal::Entry& child : OutputCleanupSubsystemInternal::listNewestFirst( folder ) )
             {
                 if ( child._bFolder )
-                    SavedCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
+                    OutputCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
             }
         }
         if ( moved > 0 )
-            SW_LOG_INFO_ID( "SavedCleanup.Pruned", "Saved: moved %# old run output(s) aside to delete (%#)", moved, RetentionSettings::kConfigFile.getPath() );
+            SW_LOG_INFO_ID( "OutputCleanup.Pruned", "Output cleanup: moved %# old run output(s) aside to delete (%#)", moved, RetentionSettings::kConfigFile.getPath() );
         // 자기 더미를 지운다. 멈추라 하면 기록과 함께 남겨 다음 기동이 잇는다.
         if ( pile._bOpened && stopToken.isStopRequested() == false )
-            SavedCleanupSubsystemInternal::removeRecordedPiles( pile._record, saved );
-        removeEndedTrashPiles( FileSession::getDefaultRoot(), saved, stopToken );
+            OutputCleanupSubsystemInternal::removeRecordedPiles( pile._record, trash );
+        removeEndedTrashPiles( FileSession::getDefaultRoot(), trash, stopToken );
     }
 
-    void SavedCleanupSubsystem::removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& saved, const StopToken& stopToken )
+    void OutputCleanupSubsystem::removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& trashRoot, const StopToken& stopToken )
     {
         // 나란히 뜬 다른 프로세스(넷 플레이의 서버 · 클라이언트, ctest 의 백엔드 넷)도 같은 더미를 거두려 한다 — 그 세션의 잠금을 잡은 한 프로세스만 지운다.
-        FileSession::recoverAbandoned( sessionsRoot, [&saved, &stopToken]( const AbsolutePath& sessionFolder )
+        FileSession::recoverAbandoned( sessionsRoot, [&trashRoot, &stopToken]( const AbsolutePath& sessionFolder )
         {
             if ( stopToken.isStopRequested() == false )
-                SavedCleanupSubsystemInternal::removeRecordedPiles( sessionFolder.join( kTrashRecordFileName ), saved );
+                OutputCleanupSubsystemInternal::removeRecordedPiles( sessionFolder.join( kTrashRecordFileName ), trashRoot );
         } );
     }
 
-    void SavedCleanupSubsystem::shutdownSubsystem()
+    void OutputCleanupSubsystem::shutdownSubsystem()
     {
         _worker = thread{}; // 멈추라 하고 합류한다(남은 것은 다음 기동이 이어 지운다)
     }

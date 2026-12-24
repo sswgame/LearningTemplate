@@ -46,7 +46,7 @@ namespace sw
                 return DevCommandReply::ok( MemorySnapshotSources::captureLocal( *policy ).writeText() );
             }
 
-            /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
+            /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
             static DevCommandResult runExport( const vector<string>& listArgument )
             {
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
@@ -143,7 +143,7 @@ namespace sw
     SW_DEV_COMMAND( MemoryTracking, "memory.tracking", "memory.tracking [on|off]", "Show or switch memory tag tracking (peaks restart when switched)", &MemoryDevCommandsInternal::runTracking );
     SW_DEV_COMMAND( MemorySnapshotText, "memory.snapshot", "memory.snapshot", "Reply with a memory snapshot as text (tags, sites, assets, GPU resources, types, caches)",
                     &MemoryDevCommandsInternal::runSnapshot );
-    SW_DEV_COMMAND( MemoryExport, "memory.export", "memory.export [folder]", "Write a memory snapshot as CSV sheets under <folder or Saved/MemorySnapshots>/<time>",
+    SW_DEV_COMMAND( MemoryExport, "memory.export", "memory.export [folder]", "Write a memory snapshot as CSV sheets under <folder or MemorySnapshots>/<time>",
                     &MemoryDevCommandsInternal::runExport );
     SW_DEV_COMMAND( MemoryExportInfo, "memory.exportinfo", "memory.exportinfo [sheet]", "Read the latest memory export's <sheet>.csv and reply with its BOM, header and row count",
                     &MemoryDevCommandsInternal::runExportInfo );

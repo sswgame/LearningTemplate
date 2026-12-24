@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.config_file import ConfigError, require_table  # noqa: E402
 from verify.preflight.clean_dev_caches import BYTES_PER_GIGABYTE, DEV_CONFIG_PATH, EvictionPolicy, evict_caches, evict_folder  # noqa: E402
-from common.project_constants import DIR_DERIVED_DATA  # noqa: E402
+from common.project_constants import DIR_CACHE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.script_read_keys import DevConfigSection, ScriptMember  # noqa: E402
 
@@ -103,7 +103,7 @@ class EvictCachesTest(unittest.TestCase):
     def setUp(self) -> None:
         self._folder = tempfile.TemporaryDirectory()
         self.addCleanup(self._folder.cleanup)
-        self.derived = Path(self._folder.name) / DIR_DERIVED_DATA
+        self.derived = Path(self._folder.name) / DIR_CACHE
         self.shared = Path(self._folder.name) / "Shared"
         self.now = time.time()
 
@@ -169,7 +169,7 @@ class RepositoryTableTest(unittest.TestCase):
         self.assertEqual(sorted(entry["_name"] for entry in section["_listDerivedDataBucket"]), sorted(list_engine))
         list_cache = [entry["_name"] for entry in section["_listCacheFolder"]]
         for cache_dir in (TIDY_CACHE_DIR, SHADER_SYNTAX_CACHE_DIR, INCLUDE_INDEX_CACHE_DIR):
-            self.assertEqual(cache_dir.parent, Path(DIR_DERIVED_DATA))
+            self.assertEqual(cache_dir.parent, Path(DIR_CACHE))
             self.assertIn(cache_dir.name, list_cache)
 
 

@@ -122,7 +122,7 @@ namespace sw
         /** @brief 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트)를 찾아 시작합니다. 없으면 할 일이 없고, 시작에 지면 false 입니다(기동 실패). */
         [[nodiscard]] bool startServerService();
         /**
-         * @brief 지난 실행이 남긴 크래시 파일을 묶음 폴더(`Saved/CrashReports`)로 묶고 지표 `server_crash_reports` 에 남은 묶음 수를 적습니다.
+         * @brief 지난 실행이 남긴 크래시 파일을 묶음 폴더(`Crashes`)로 묶고 지표 `server_crash_reports` 에 남은 묶음 수를 적습니다.
          * @details 클라이언트의 `Telemetry` 기동 단계(동의는 플레이어 설정)를 서버는 돌지 않으므로 여기서 묶습니다. 동의는 `Local`(기계 안에만)입니다.
          *          동의는 서버 설정 `_crashReportConsent`(`local` 기본 · `send` — 묶자마자 보낼 줄에 선다)이고 서버에 묻는 사람이 없어 `ask` 는 오류입니다.
          *          묶음 `crash.txt` 끝에는 크래시 시점의 최근 틱 이력이 들어 있습니다(`ServerFrameHistory::writeCrashTail`). 설정이 틀리면 false 입니다.
@@ -491,7 +491,7 @@ namespace sw
         if ( crashFolder.empty() || engine::isEveryEngineSubsystemBound() == false )
             return true;
         CrashReportSubsystem& crashReports  = engine::getSubsystem<CrashReportSubsystem>();
-        const AbsolutePath    reportsFolder = crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName );
+        const AbsolutePath    reportsFolder = crashFolder.getParent().join( constant::path::kCrashesFolder );
         crashReports.initialize( crashFolder, reportsFolder, Process::getSessionID() );
         // 서버의 보내기 동의는 플레이어 설정이 아니라 운영 설정(`ServerConfig::_crashReportConsent`)의 몫이다 — 기본은 기계 안에만(`local`).
         CrashReportConsent consent{ CrashReportConsent::Local };
@@ -502,7 +502,7 @@ namespace sw
         vector<CrashReportSummary> listReport;
         crashReports.collectReports( listReport );
         // 지난 실행의 크래시를 묶는 것은 이번 실행의 이상이 아니라 정리다 — 클라이언트(CrashReportStartupSubsystem)와 같이 정보로 남긴다. 크래시 자체는 그 실행이 이미
-        // 오류로 남겼다. 경고로 두면 같은 바이너리 폴더(Bin/Saved/Logs)를 쓰는 앞선 실행의 잔재가 이번 실행의 판정(시나리오의 처리 안 된 경고)을 바꾼다.
+        // 오류로 남겼다. 경고로 두면 같은 바이너리 폴더(Bin/Logs)를 쓰는 앞선 실행의 잔재가 이번 실행의 판정(시나리오의 처리 안 된 경고)을 바꾼다.
         if ( newCount > 0 )
             SW_LOG_INFO_ID( "Server.BundledCrashReportPrevious", "Bundled %# crash report(s) from previous runs into '%#' (%# kept)", newCount, reportsFolder.c_str(), static_cast<uint32>( listReport.size() ) );
         MetricGauge* pCrashGauge = _observability.getMetricRegistry()->registerGauge( "server_crash_reports", "Crash report bundles kept on this machine (previous runs that crashed)" );

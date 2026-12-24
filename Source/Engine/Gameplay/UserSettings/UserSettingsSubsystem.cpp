@@ -1179,7 +1179,7 @@ namespace sw
         if ( _userFilePath.empty() )
         {
             const string gameName = engine::getSubsystem<GameConfig>()._gameName;
-            // 실행 뿌리는 부모가 여러 자식에게 같은 폴더를 줄 수 있어 프로세스마다 새 폴더를 잡는다(`reserveUniquePath`). 남은 폴더는 실행 산출물로 정리된다(`_savedCleanup`).
+            // 실행 뿌리는 부모가 여러 자식에게 같은 폴더를 줄 수 있어 프로세스마다 새 폴더를 잡는다(`reserveUniquePath`). 남은 폴더는 실행 산출물로 정리된다(`_outputCleanup`).
             if ( bAutomatedRun )
             {
                 const AbsolutePath basePath = ProcessRoots::get()._run.join( "usersettings" );

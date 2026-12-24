@@ -23,7 +23,7 @@ from generators.content_roots import make_header_text  # noqa: E402
 GOOD = [{"_folder": "Content_Raw", "_kind": "source", "_domain": "raw"}, {"_folder": "Content", "_kind": "authored", "_domain": ""},
         {"_folder": "Content_Dev", "_kind": "development", "_domain": "dev"}]
 GOOD_ROLES = [{"_role": "Scratch", "_domain": "work"}, {"_role": "ImportScratch", "_parent": "Scratch", "_domain": "import"},
-              {"_role": "Saved", "_domain": "kept"}, {"_role": "Autosave", "_domain": "recover"}, {"_role": "ScenarioFixture", "_domain": "testdata"}]
+              {"_role": "Automation", "_domain": "kept"}, {"_role": "Autosave", "_domain": "recover"}, {"_role": "ScenarioFixture", "_domain": "testdata"}]
 
 
 class ContentRootsTest(unittest.TestCase):
@@ -55,7 +55,7 @@ class ContentRootsTest(unittest.TestCase):
     def test_roles_come_in_role_order_and_follow_parent(self) -> None:
         names = self._load_roles(list(reversed(GOOD_ROLES)))
         self.assertEqual(list(ROLES), list(names))
-        self.assertEqual({"Scratch": "work", "ImportSource": "raw", "ImportScratch": "work/import", "Saved": "kept", "Autosave": "recover",
+        self.assertEqual({"Scratch": "work", "ImportSource": "raw", "ImportScratch": "work/import", "Automation": "kept", "Autosave": "recover",
                           "ScenarioFixture": "testdata"}, names)
 
     def test_bad_role_rows_are_errors(self) -> None:

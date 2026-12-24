@@ -3,7 +3,7 @@
  * @brief 플레이 중 리로드를 일으키는 시나리오 단계입니다 — `<RebuildModule name variant>`(모듈을 다시 지어 갈아 끼움) · `<OverwriteConfig configFile from>`(설정 파일 덮어쓰기) ·
  *        `<RestoreOverwrites/>`(맡긴 파일을 지금 되돌림).
  * @details 바꾼 파일은 되돌릴 글을 실행기에 맡기고(`IAutomationStepContext::restoreFileAtEnd`) 시나리오가 어떻게 끝나든 되돌린다. 설정은 읽은 원본 글, 판 머리는 판 표의
- *          기본 글(`_baseline`)이다. 추적 소스는 고치지 않는다 — 모듈 판은 빌드 트리의 판 머리(`<빌드>/generated/…`, CMake 가 없을 때 기본 글로 만든다)를 덮는다. 설정은 쓰기 게이트가 연 폴더(`Config/Editor`)만 쓴다 — 게이트가 그 밖을 거절한다.
+ *          기본 글(`_baseline`)이다. 추적 소스는 고치지 않는다 — 모듈 판은 빌드 트리의 판 머리(`<빌드>/Intermediate/Generated/…`, CMake 가 없을 때 기본 글로 만든다)를 덮는다. 설정은 쓰기 게이트가 연 폴더(`Config/Editor`)만 쓴다 — 게이트가 그 밖을 거절한다.
  *          셰이더 · 에셋은 `<Scratch>` 사본을 `asset.overwriteScratch` 로 덮는다(원본 쓰기는 게이트가 막는다).
  *          언리얼 Live Coding 자동화와 유니티 Test Framework 의 "고친 뒤 되돌림"(정리 단계) 자리다. 판 표는 데이터(`Config/Dev/DevConfig.json:_moduleRebuildVariants`)이고 없으면 단계가 진다.
  */
@@ -21,14 +21,14 @@
 namespace sw
 {
     class ValidationContext;
-    /** @struct ModuleRebuildVariant @brief 모듈 다시 짓기 판 하나입니다 — 빌드 트리의 판 머리(`generated/` 아래 상대 경로)에 쓸 글. */
+    /** @struct ModuleRebuildVariant @brief 모듈 다시 짓기 판 하나입니다 — 빌드 트리의 판 머리(`Intermediate/Generated/` 아래 상대 경로)에 쓸 글. */
     REFLECT()
     struct SW_DEV_TOOLS_API ModuleRebuildVariant
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _header; ///< `<빌드>/generated/` 아래 상대 경로(예: `sw/dev/HotReloadProbeVariant.h`)
+        string _header; ///< `<빌드>/Intermediate/Generated/` 아래 상대 경로(예: `sw/dev/HotReloadProbeVariant.h`)
         PROPERTY( Required )
         string _text; ///< 그 자리에 쓸 글(컴파일 오류 판은 `#error` 줄)
     };
@@ -50,7 +50,7 @@ namespace sw
         PROPERTY( Required )
         map<string, ModuleRebuildVariant> _mapVariant;
 
-        /** @brief 기본 글과 판마다 글이 비지 않았고, 머리가 빌드 트리 `generated/` 아래 상대 경로이며, 판의 머리가 기본 글의 머리와 같은지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        /** @brief 기본 글과 판마다 글이 비지 않았고, 머리가 빌드 트리 `Intermediate/Generated/` 아래 상대 경로이며, 판의 머리가 기본 글의 머리와 같은지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
         /** @brief 이름이 @p variantName 인 판입니다. 없으면 까닭입니다. */
         [[nodiscard]] expected<ModuleRebuildVariant> find( string_view variantName ) const;

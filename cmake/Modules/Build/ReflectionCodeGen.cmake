@@ -4,6 +4,7 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/BuildFolders.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
@@ -64,14 +65,14 @@ function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME E
 	set(${OUT_OTHERS} ${list_other} PARENT_SCOPE)
 endfunction()
 
-# 대상의 폴더 둘. 생성 C++(.cpp · .inl · .h)는 `generated/<묶음>/<타깃>`, 빌드 도구만 읽는 것(목록 · 스탬프 · 응답 파일 · depfile)은
-# `intermediate/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 부르는 쪽이 정한다 — 타깃 이름으로 추측하지 않는다.
+# 대상의 폴더 둘. 생성 C++(.cpp · .inl · .h)는 `Intermediate/Generated/Reflection/<묶음>/<타깃>`, 빌드 도구만 읽는 것(목록 · 스탬프 · 응답 파일 · depfile)은
+# `Intermediate/Reflection/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 부르는 쪽이 정한다 — 타깃 이름으로 추측하지 않는다.
 function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME GROUP)
 	if(NOT GROUP MATCHES "^(Engine|Game|Kits|EditorPlugin)$")
 		sw_log(Reflection FATAL_ERROR "${TARGET_NAME}: GROUP must be Engine, Game, Kits or EditorPlugin (got '${GROUP}')")
 	endif()
-	set(${OUT_GENERATED} "${CMAKE_BINARY_DIR}/generated/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
-	set(${OUT_INTERMEDIATE} "${CMAKE_BINARY_DIR}/intermediate/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
+	set(${OUT_GENERATED} "${SW_GENERATED_DIR}/Reflection/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
+	set(${OUT_INTERMEDIATE} "${SW_INTERMEDIATE_DIR}/Reflection/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
 endfunction()
 
 # 파서 인자(`sw_add_reflection_step` 의 ARG_* 와 경로 변수를 읽는다 — 그 함수에서만 부른다).
@@ -207,8 +208,8 @@ function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME)
 
 	# 리플렉션 대상 헤더가 생성 헤더(sw/config/*.gen.h 등)를 include 할 수 있으므로 항상 넣어준다.
 	# 없으면 libclang 파싱이 "file not found" 로 실패한다.
-	if(EXISTS "${CMAKE_BINARY_DIR}/generated")
-		list(APPEND parser_args "--include" "${CMAKE_BINARY_DIR}/generated")
+	if(EXISTS "${SW_GENERATED_DIR}")
+		list(APPEND parser_args "--include" "${SW_GENERATED_DIR}")
 	endif()
 	# 나머지 include 자리(`Source/` · 셰이더 바인딩 계약 · `pch.h` 진입 폴더 · 서드파티)는 타깃의 INCLUDE_DIRECTORIES 그대로다(아래 ReflectionParser.target.rsp).
 	set(${OUT_VAR} ${parser_args} PARENT_SCOPE)
@@ -561,8 +562,8 @@ function(sw_add_content_module_check)
 	sw_add_reflection_list_step_internal(
 		PROPERTY SW_REFLECTED_TYPE_LISTS
 		TARGET ContentModuleCheck
-		INPUT_LIST "${CMAKE_BINARY_DIR}/intermediate/ContentModuleInputs.list"
-		STAMP "${CMAKE_BINARY_DIR}/intermediate/ContentModules.stamp"
+		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/ContentModuleInputs.list"
+		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/ContentModules.stamp"
 		COMMAND_NAME require-content-modules
 		SCRIPT build_checks/require_content_modules.py
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
@@ -612,7 +613,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # 4) sw_add_asset_reference_field_list — 파서가 쓴 경로 칸 목록을 경로 칸 표(`SW_FILE_ASSET_REFERENCE_FIELD_TABLE`)로 모은다
-# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/DerivedData 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
+# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/Cache 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
 # 낡음은 `App --check-asset-refs`(ToolCheckAssetRefs)가 리플렉션과 표를 대조해 잡는다.
 # ------------------------------------------------------------------------------
 function(sw_add_asset_reference_field_list)
@@ -631,8 +632,8 @@ function(sw_add_asset_reference_field_list)
 		ALWAYS
 		PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS
 		TARGET AssetReferenceFieldList
-		INPUT_LIST "${CMAKE_BINARY_DIR}/intermediate/AssetReferenceFieldInputs.list"
-		STAMP "${CMAKE_BINARY_DIR}/intermediate/AssetReferenceFieldList.stamp"
+		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldInputs.list"
+		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldList.stamp"
 		COMMAND_NAME asset-reference-field-list
 		SCRIPT generators/asset_reference_field_list.py
 		COMMENT "[Reflection] Collecting asset reference fields"

@@ -12,7 +12,7 @@
 
 SW_TEST_FILE_BEGIN( TestAutomationUserDataRoot )
 
-// AutomationUserDataRootTest — 시나리오 실행의 사용자 데이터 뿌리가 자동화 폴더(`Saved/Automation`) 밖이면 세션 시작이 거절되는 규칙(`validateUnderBase` · `resolve`)과
+// AutomationUserDataRootTest — 시나리오 실행의 사용자 데이터 뿌리가 자동화 폴더(`Automation`) 밖이면 세션 시작이 거절되는 규칙(`validateUnderBase` · `resolve`)과
 // 사람의 폴더가 바뀌었는지 보는 도장(`UserDataFolderStat`)(nogpu).
 
 namespace
@@ -64,7 +64,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, OnlyRootsUnderTheAutomationFolderPass 
         root.appendFormat( "%#%#", base, tail );
         SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( root.view(), base ).has_value() );
     }
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( "Saved/Automation/Runs/12-34/userdata", base ).has_value() );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( "Automation/Runs/12-34/userdata", base ).has_value() );
     root.clear();
     root.appendFormat( "%#/Other", sw::PathText::getFolderPart( base ) );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( root.view(), base ).has_value() );
@@ -76,7 +76,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, OnlyRootsUnderTheAutomationFolderPass 
  */
 SW_TEST_CASE( AutomationUserDataRootTest, CaseOnlyDifferenceFollowsTheOSRule )
 {
-    const sw::string                                  base = sw::AutomationUserDataRoot::getBaseFolder().str(); // `.../Saved/Automation`
+    const sw::string                                  base = sw::AutomationUserDataRoot::getBaseFolder().str(); // `.../Automation`
     sw::StringBuilder<sw::constant::buffer::kMax1024> otherCasedBuilder;
     otherCasedBuilder.appendFormat( "%#/automation/Runs/12-34", sw::PathText::getFolderPart( base ) );
     const sw::string_view otherCased = otherCasedBuilder.view();
@@ -91,7 +91,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, CaseOnlyDifferenceFollowsTheOSRule )
 
 /**
  * @brief [AutomationUserDataRootTest] 상태 자리 변수가 사람의 폴더 자신이거나 그 아래면 거절하고, 자동화 폴더 · 이름만 겹치는 옆 폴더는 받는다. 백엔드별 부모는 상태 자리 인자를 찾아낸다
- * @details 변이: 폴더 자신 판정을 빼면 `LocalState/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 `-gv_editorStateDirX` 가 걸려 이 시험이 진다.
+ * @details 변이: 폴더 자신 판정을 빼면 `State/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 `-gv_editorStateDirX` 가 걸려 이 시험이 진다.
  */
 SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolders )
 {
@@ -110,7 +110,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
     path.clear();
     path.appendFormat( "%#/statedir.layout", base );
     SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", path.view(), listPerson ).has_value() );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::makePersonFolders().empty() ); // 적어도 `LocalState/Editor`
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::makePersonFolders().empty() ); // 적어도 `State/Editor`
 
     const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( { "-unattended", "-gv_editorStateDir=C:/x", "-gv_firstScene=a" } );
     SW_EXPECT_TRUE( shared.has_value() && *shared == "-gv_editorStateDir=C:/x" );

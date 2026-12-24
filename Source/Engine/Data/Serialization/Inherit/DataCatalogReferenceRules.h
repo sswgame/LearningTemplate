@@ -64,7 +64,7 @@ namespace sw
         string _attribute; ///< id 를 적은 속성
         PROPERTY( Required )
         string _target; ///< 가리키는 원소 이름(루트의 자식). 겹침 규칙(`<Unique>`)은 비어 있다
-        PROPERTY()
+        PROPERTY( DefaultName )
         string _targetKey{ "id" }; ///< 가리키는 원소의 id 속성
         PROPERTY()
         string _defaultAttribute; ///< `_attribute` 를 적지 않았으면 이 속성의 값을 id 로 본다(기술의 `frames` 가 없으면 자기 `id`). 비면 없음
@@ -118,7 +118,7 @@ namespace sw
         string _catalog; ///< 카탈로그 루트 원소 이름
         PROPERTY( Required )
         string _entry; ///< 항목 원소 경로 — 루트의 자식부터 '/' 로 잇는다(`Honor/Action` · 서식지 키 `Habitat/Key`)
-        PROPERTY()
+        PROPERTY( DefaultName )
         string _targetKey{ "id" }; ///< 항목의 id 속성
     };
 

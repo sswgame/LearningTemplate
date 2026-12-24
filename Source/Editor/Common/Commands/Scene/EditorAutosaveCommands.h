@@ -1,7 +1,7 @@
 /**
  * @file EditorAutosaveCommands.h
  * @brief 씬 자동 저장과 비정상 종료 뒤 복구입니다(ImGui 없음). 원본을 덮지 않는 세대별 사본을 에디터 상태 폴더에 두고, 다음 기동에서 복구를 묻는다.
- * @details 언리얼 Auto Save(`Saved/Autosaves` 의 사본 · 다음 기동의 Restore 대화상자) · 유니티의 `Temp/__Backupscenes` 와 같은 자리다.
+ * @details 언리얼 Auto Save(`Autosaves` 의 사본 · 다음 기동의 Restore 대화상자) · 유니티의 `Temp/__Backupscenes` 와 같은 자리다.
  *          - 쓰는 곳: `<에디터 상태 폴더>/Autosave/<파일 세션 id>/<씬 칸>/<세대>.scene.xml` 과 옆의 `<세대>.meta`(프로젝트 · 원본 id · 원본 수정 시각 · 저장 시각).
  *            세션(에디터 프로세스 하나)마다 폴더 하나와 주인 기록 `session.owner`(그 폴더를 쥔 파일 세션 id)다 — 두 에디터가 서로의 사본을 지우지 않는다(유니티 프로세스별 `Temp/__Backupscenes`).
  *          - 쓰는 때: 씬이 dirty 이고 지난 사본 뒤 편집이 있었고 주기(환경설정 Editor/Autosave)가 지났을 때. Play 중에는 쓰지 않는다. 원본이 없는 새 씬은 `untitled-<씬 세대>` 칸에 쓰고, 복원하면 소스 없는 새 씬으로 열린다(저장은 다른 이름 저장).

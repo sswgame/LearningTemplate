@@ -27,7 +27,7 @@ from typing import Any, Mapping, Sequence
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.exit_code import ExitCode
 from common.golden_names import make_scenario_path, read_scenario_name_text
-from common.project_constants import RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
 from common.script_command import Command, CommandError, ScriptContext
@@ -47,7 +47,7 @@ MICROSECONDS_PER_MILLISECOND = 1000
 
 @dataclass(frozen=True)
 class LoadScenario:
-    name: str   # `<Scenario name>` — 보고 폴더(`Saved/Automation/<이름>/<pid>/`)와 예산 표의 키
+    name: str   # `<Scenario name>` — 보고 폴더(`Automation/<이름>/<pid>/`)와 예산 표의 키
     stem: str   # 파일 줄기 — ctest 이름의 끝(`….load.<줄기>`)
 
 
@@ -219,7 +219,7 @@ class LoadBudgetCommand(Command):
         table = require_table(context.root / BUDGETS_PATH)
         tags = read_engine_tags(context.root)
         list_scenario = list_load_scenarios(context.root)
-        automation_dir = get_bin_dir(args.preset, context.main_root) / "Saved" / "Automation"
+        automation_dir = get_bin_dir(args.preset, context.main_root) / DIR_AUTOMATION
         if args.action == "check":
             if args.since is None:
                 self.parser.error("check 는 --since 가 필요하다")

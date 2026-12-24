@@ -55,7 +55,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _clientArguments{}; ///< 클라이언트마다 붙이는 인자(백엔드 스위치). 창 크기 · 위치는 창 배치 칸이 준다
         PROPERTY( Required )
-        string _traceFolder{}; ///< 비어 있으면 `Saved/Traces/netplay_<유닉스 밀리초>`
+        string _traceFolder{}; ///< 비어 있으면 `Traces/netplay_<유닉스 밀리초>`
         PROPERTY( Required, Min = 1.0, Units = s )
         Duration _stopTimeout{ Duration::fromSeconds( 15 ) };
         PROPERTY( Required, Min = 1, Max = kMaxPlayerCount )
@@ -95,7 +95,7 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @brief 사용자 프리셋 파일(`LocalState/Editor/NetPlayPresets.json`, 커밋하지 않는다) 하나의 내용입니다.
+     * @brief 사용자 프리셋 파일(`State/Editor/NetPlayPresets.json`, 커밋하지 않는다) 하나의 내용입니다.
      * @details 언리얼 `EditorPerProjectUserSettings`, 유니티 `UserSettings` 와 같은 사용자별 파일이다.
      */
     REFLECT()

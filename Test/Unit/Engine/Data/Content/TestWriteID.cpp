@@ -67,7 +67,7 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
     engineLower.appendFormat( "%#/engine/write_id_test_not_yet/lower.txt", content.str() );
     SW_EXPECT_TRUE( AssetPaths::validateLowercaseAssetName( engineLower.view() ).has_value() );
     StringBuilder<constant::buffer::kMax512> savedUpper;
-    savedUpper.appendFormat( "%#/Automation/Upper.txt", ProcessRoots::get()._saved.str() );
+    savedUpper.appendFormat( "%#/Automation/Upper.txt", ProcessRoots::get()._output.str() );
     SW_EXPECT_TRUE( AssetPaths::validateLowercaseAssetName( savedUpper.view() ).has_value() );
 
     // 쓰기 경로가 그 규칙을 지난다(엔진이 선 프로세스는 규칙이 걸려 있다) — 파일이 생기지 않는다.

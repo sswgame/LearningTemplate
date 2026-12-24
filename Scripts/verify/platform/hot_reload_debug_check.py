@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from common.project_constants import DEBUG_PRESET, DIR_SOURCE_GAMES, GAME_NAME, TARGET_GAME_MODULE
+from common.project_constants import DEBUG_PRESET, DIR_AUTOMATION, DIR_SOURCE_GAMES, GAME_NAME, TARGET_GAME_MODULE
 from common.script_command import Command, CommandError, ScriptContext
 from common import app_arguments
 from common.project_paths import get_bin_dir, get_build_dir, get_project_root
@@ -107,7 +107,7 @@ class HotReloadDebugCheckCommand(Command):
             'args': [app_arguments.option('scenario', scenario), app_arguments.flag('unattended'), app_arguments.option('log-file', log_path)],
             'build': build, 'probe': str(PROBE), 'patched': patched,
         }
-        script_path = bin_dir / 'Saved' / 'HotReloadDebug' / 'HotReloadDebugScript.py'
+        script_path = bin_dir / DIR_AUTOMATION / 'HotReloadDebug' / 'HotReloadDebugScript.py'
         script_path.parent.mkdir(parents=True, exist_ok=True)
         script_path.write_text(f'CONFIG = {json.dumps(json.dumps(config))}\n' + LLDB_SCRIPT, encoding='utf-8')
         # lldb 안에서 SWGame 을 다시 짓고 시나리오를 끝까지 돈다 — 멈춘 대상(놓친 중단점 · 교착)이 이 명령을 끝없이 잡지 않게 시한을 둔다(시한이 지나면 lldb 와 대상 트리를 끝낸다).

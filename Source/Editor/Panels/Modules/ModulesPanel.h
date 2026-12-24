@@ -16,7 +16,7 @@ namespace sw::editor
 {
     /**
      * @class ModulesPanel
-     * @brief 빌드가 쓴 모듈 표(`Bin/ModuleTable.txt`)를 읽어 종류별 테이블을 그립니다. 체크를 바꾸면 미리보기를 묻고, 확인하면
+     * @brief 빌드가 실행 파일에 넣은 모듈 표를 읽어 종류별 테이블을 그립니다. 체크를 바꾸면 미리보기를 묻고, 확인하면
      *        `Source/Game/Samples/<활성 게임>/SWGame.module.json` 의 `_listModuleOverride` 를 고칩니다. 적용은 Build(매니페스트가 구성 의존이라 ninja 가 다시 구성한다) 뒤 다시 시작입니다.
      *        상태와 명령은 `ModulesViewModel`(Model/, ImGui 없음)이 들고, 이 패널은 그리기와 검색 글 · 팝업 열기만 든다.
      */

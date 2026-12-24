@@ -29,7 +29,7 @@ GOLDEN_PATH = f"{GOLDEN_ROOT}/dev/automation/p/game.p.ppmat_shot.view.dx12.ppm"
 
 
 def mismatch_line(golden: str) -> str:
-    return (f"[Scenario] step 3 failed: differs from its golden: C:/Saved/My Shots/view.ppm vs {golden}: 2.1% differing (at most 0.5%), "
+    return (f"[Scenario] step 3 failed: differs from its golden: C:/My Shots/view.ppm vs {golden}: 2.1% differing (at most 0.5%), "
             "mean distance 0.01 (at most 0.02), largest deep region 40 px (at most 64) - fail\n")
 
 

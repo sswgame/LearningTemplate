@@ -392,7 +392,7 @@ namespace sw
         [[nodiscard]] static AbsolutePath findPathIgnoringCase( const AbsolutePath& root, string_view lowerRelative );
         /**
          * @brief 쓰기용입니다. @p relative 를 @p root 아래의 경로로 잇되, 이미 디스크에 있는 성분은 그 표기를 쓰고 없는 성분부터는 @p relative 의 표기를 그대로 씁니다.
-         * @details 대소문자를 구분하는 파일 시스템에서 소문자 id 를 그대로 이으면 대소문자만 다른 새 폴더가 생긴다(`Saved/Automation` 이 있는데 `saved/automation` 을 만든다).
+         * @details 대소문자를 구분하는 파일 시스템에서 소문자 id 를 그대로 이으면 대소문자만 다른 새 폴더가 생긴다(`Automation` 이 있는데 `automation` 을 만든다).
          *          `findPathIgnoringCase` 는 읽기용이라 다 있어야 답하고, 이 함수는 있는 데까지 풀고 나머지를 이어 새 파일 자리를 돌려준다. 이름만 대소문자가 다른 항목이 여럿이면
          *          정렬 순으로 앞선 것이다. 없는 성분 아래는 훑지 않는다.
          * @param root 실제 표기의 절대 폴더

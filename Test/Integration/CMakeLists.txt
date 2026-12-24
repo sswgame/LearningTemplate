@@ -110,6 +110,12 @@ sw_add_test(Pack.MakePatch LABEL nogpu TIMEOUT 300
 sw_add_test(Build.StaleModuleOutputs LABEL nogpu TIMEOUT 60
 	COMMAND ${CMAKE_COMMAND} "-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/StaleModuleOutputs" -P "${CMAKE_CURRENT_SOURCE_DIR}/Build/RunStaleModuleOutputs.cmake")
 
+# 빌드 폴더 배치: 옛 배치 지우기 · 검사의 자기 테스트, 그리고 이 빌드 폴더 검사(`Build/RunBuildFolders.cmake` · `cmake/ScriptMode/CheckBuildFolders.cmake`).
+sw_add_test(Build.RetiredLayout LABEL nogpu TIMEOUT 60
+	COMMAND ${CMAKE_COMMAND} "-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/BuildFolders" -P "${CMAKE_CURRENT_SOURCE_DIR}/Build/RunBuildFolders.cmake")
+sw_add_test(Build.Layout LABEL nogpu TIMEOUT 60
+	COMMAND ${CMAKE_COMMAND} "-DBUILD_DIR=${CMAKE_BINARY_DIR}" -P "${CMAKE_SOURCE_DIR}/cmake/ScriptMode/CheckBuildFolders.cmake")
+
 # 스크립트 자체 테스트 — `Scripts/<폴더>[/<하위 폴더>]/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
 # test_shipping_host_defaults 가 빠져 있었다). 무엇을 보는지는 각 파일 머리말에 있다.
 # 이름은 `Scripts.<줄기의 낙타 이름>`(test_move_asset.py → Scripts.MoveAsset). cmake 를 부르는 테스트는 손으로 돌릴 때와 같게 PATH 의 cmake 를 쓴다(`common.cmake_build.find_cmake`).
@@ -239,7 +245,7 @@ if(TARGET ReflectionParser)
 				"-DFIXTURE=${parser_fixture}"
 				"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/${parser_fixture_name}"
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
-				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
+				"-DGENERATED_DIR=${SW_GENERATED_DIR}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 				"-DTYPES_LIST_NAME=${SW_FILE_REFLECTED_TYPES_LIST}"
 				"-DASSET_FIELDS_LIST_NAME=${SW_FILE_ASSET_REFERENCE_FIELD_LIST}"
@@ -259,7 +265,7 @@ if(TARGET ReflectionParser)
 				"-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/Fixtures/ValidTypes.h"
 				"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/ToolInputs.${parser_tool_mode}"
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
-				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
+				"-DGENERATED_DIR=${SW_GENERATED_DIR}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 				"-DGEN_CPP_SUFFIX=${SW_EXT_REFLECTION_GEN_CPP}"
 				"-DTARGET_ARGS=${parser_test_target_args}"

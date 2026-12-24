@@ -257,7 +257,7 @@ namespace sw
     bool BugReport::readInfo( const AbsolutePath& directory, BugReport& outReport )
     {
         string text;
-        // 폴더는 언제든 사라질 수 있다(다른 프로세스의 보관 개수 정리 `SavedCleanup`). 없는 것은 오류가 아니라 "그 리포트가 없다" 다. 못 읽은 것은 읽기가 오류를 남긴다.
+        // 폴더는 언제든 사라질 수 있다(다른 프로세스의 보관 개수 정리 `OutputCleanup`). 없는 것은 오류가 아니라 "그 리포트가 없다" 다. 못 읽은 것은 읽기가 오류를 남긴다.
         if ( FileUtil::readOptionalTextFile( directory.join( kInfoFileName ), text ) != ReadResult::Read )
             return false;
         outReport = BugReport{};
@@ -474,7 +474,7 @@ namespace sw
     AbsolutePath BugReport::getRoot()
     {
         const ProcessRoots& roots = ProcessRoots::get();
-        return ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( kFolderName );
+        return ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kBugReportsFolder );
     }
 
     DevCommandResult BugReport::goTo( SceneSubsystem& sceneManager, string_view directory )
@@ -486,7 +486,7 @@ namespace sw
         return BugReportInternal::moveTo( sceneManager, folder, report );
     }
 
-    SW_DEV_COMMAND( BugReport, "bugreport", "bugreport [note...]", "Collect a bug report (info, screenshot, log, scene copy, repro) under Saved/BugReports/<time>",
+    SW_DEV_COMMAND( BugReport, "bugreport", "bugreport [note...]", "Collect a bug report (info, screenshot, log, scene copy, repro) under BugReports/<time>",
                     &BugReportInternal::runBugReport );
     SW_DEV_COMMAND( BugReportInputStart, "bugreport.input.start", "bugreport.input.start <frames>",
                     "Start the session input recording that the next bugreport saves (fixed capacity; stops itself at <frames>)",

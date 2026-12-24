@@ -177,7 +177,7 @@ function(sw_add_serial_scenarios_internal test_prefix timeout)
 endfunction()
 
 # 두 번 기동 쌍 — FIRST_PATHS(`<묶음>.1.scenario.xml`)마다 항목 `<test_prefix>.<묶음>` 하나. 빈 상태 폴더로 .1 을, 같은 폴더로 .2 를 RunStateDirPair.cmake 가 잇는다.
-#   상태 폴더는 `Testing/StateDir/<STATE_PREFIX><묶음>`(STATE_PREFIX 는 없어도 된다), 사용자 데이터 뿌리는 `<App 폴더>/Saved/Automation/UserData/<USER_DATA_PREFIX><묶음>` 이다.
+#   상태 폴더는 `Testing/StateDir/<STATE_PREFIX><묶음>`(STATE_PREFIX 는 없어도 된다), 사용자 데이터 뿌리는 `<App 폴더>/Automation/UserData/<USER_DATA_PREFIX><묶음>` 이다.
 #   STATE_ARG 는 상태 자리를 가리키는 App 인자이고 `{state}` 가 상태 폴더로 바뀐다. EDITOR 면 편집기를 켠다. 상태를 같이 쓰므로 기본 백엔드 하나다.
 function(sw_add_state_dir_pairs_internal test_prefix)
 	cmake_parse_arguments(PARSE_ARGV 1 ARG "EDITOR" "STATE_PREFIX;USER_DATA_PREFIX;STATE_ARG" "FIRST_PATHS")
@@ -194,7 +194,7 @@ function(sw_add_state_dir_pairs_internal test_prefix)
 		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
 		sw_add_test(${pair_test_name} LABEL hostgpu TIMEOUT 600
 			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} "-DSCENARIOS=${pair_path}.1.scenario.xml,${pair_path}.2.scenario.xml" -DSTATE_DIR=${state_dir} "-DSTATE_ARG=${state_arg}"
-				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/${ARG_USER_DATA_PREFIX}${pair_name} ${list_editor_define}
+				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/${SW_DIR_AUTOMATION}/UserData/${ARG_USER_DATA_PREFIX}${pair_name} ${list_editor_define}
 				-DLOG_NAME=${pair_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
 			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()

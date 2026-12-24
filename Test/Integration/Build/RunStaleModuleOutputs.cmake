@@ -40,6 +40,8 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 		"${bin}/OnlineLoadBotCore${IMAGE_SUFFIX}"             # 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)의 `Bin` 옛 자리
 		"${bin}/ClientOnlyTypes.json"                         # 옛 자리 파일(`SW_RETIRED_BIN_FILES`)
 		"${bin}/NodeEditor.json"
+		"${bin}/ModuleTable.txt"
+		"${bin}/SourceTree.txt"
 		"${bin}/VkLayer_khronos_validation.json"
 		"${bin}/Game_On${IMAGE_SUFFIX}"                       # 제 폴더(`Bin/Modules/Game`) 밖, 옛 자리
 		"${bin}/Game_On.module.json"                          # 옛 매니페스트 사본

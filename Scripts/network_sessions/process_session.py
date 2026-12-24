@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from common import app_arguments
-from common.project_constants import ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
 from common.time_limits import read_script_time_limit
 from common.automation_report_keys import ReportKey
 from common.condition_wait import wait_until
@@ -181,7 +181,7 @@ class MultiProcessSession:
 
     - `tag`      : 메시지 머리(`[login-connect-session]`).
     - `preset`   : 실행 파일을 찾는 빌드 프리셋(`build/<프리셋>/Bin`).
-    - `out_name` : 로그 · 설정을 쓰는 폴더(`<Bin>/Saved/<out_name>`). `clean` 이면 비우고 시작한다.
+    - `out_name` : 로그 · 설정을 쓰는 폴더(`<Bin>/Automation/<out_name>`). `clean` 이면 비우고 시작한다.
     - `budget_seconds` : 묶음 전체의 마감(초, 보통 그 ctest 항목의 `CtestItem.session_seconds`). 기다림마다 시한을 따로 두면 합이 ctest TIMEOUT 을 넘었다.
     - `frame_barrier_paced` : 주면 띄우는 프로세스(`App` · `Server`)가 모두 고정 프레임 시간으로 프레임 장벽에 맞춰 돈다(`frame_barrier.py`). 참이면 해제를 벽시계 속도
                   이하로 묶는다 — 전용 서버가 있는 묶음(저장소 · 캐시 · 해시 워커는 장벽에 들 수 없고 벽시계로 끝난다). None 이면 장벽 없이 띄운다.
@@ -193,7 +193,7 @@ class MultiProcessSession:
         self.deadline = time.monotonic() + budget_seconds
         self.preset = preset
         self.bin_dir = get_bin_dir(preset)
-        self.out_dir = self.bin_dir / "Saved" / out_name
+        self.out_dir = self.bin_dir / DIR_AUTOMATION / out_name
         if clean and self.out_dir.exists():
             shutil.rmtree(self.out_dir)
         self.out_dir.mkdir(parents=True, exist_ok=True)
@@ -223,7 +223,7 @@ class MultiProcessSession:
     def start_scenario(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, *, stdin: bool = False) -> ChildProcess:
         """
         @p app 을 시나리오 @p scenario(에셋 경로)로 띄운다. 보고는 `<out_dir>/<name>.report.json`. @p stdin 이면 표준 입력 줄을 개발 명령으로 받는다(실행기가 다른 프로세스의 사건을 잇는다).
-        무인 실행의 사용자 데이터는 프로세스마다 Saved/Automation 아래 제 폴더다 — 밖을 가리키면 App 이 시작을 거절한다(`AutomationUserDataRoot`).
+        무인 실행의 사용자 데이터는 프로세스마다 Automation 아래 제 폴더다 — 밖을 가리키면 App 이 시작을 거절한다(`AutomationUserDataRoot`).
         """
         report_path = self.out_dir / f"{name}.report.json"
         report_path.unlink(missing_ok=True)
@@ -235,12 +235,12 @@ class MultiProcessSession:
               scenario: str = "") -> ChildProcess:
         """
         @p command 를 `Bin` 에서 띄운다. 출력은 `<out_dir>/<name>.log`, @p environment 는 이 프로세스의 환경 위에 더한다.
-        사용자 데이터 폴더를 주지 않으면 프로세스마다 빈 제 폴더(`Bin/Saved/Automation/UserData/<out_name>/<name>`)를 준다. 공용 폴더를 쓰면 앞선 실행(다른 판의 빌드)이
+        사용자 데이터 폴더를 주지 않으면 프로세스마다 빈 제 폴더(`Bin/Automation/UserData/<out_name>/<name>`)를 준다. 공용 폴더를 쓰면 앞선 실행(다른 판의 빌드)이
         남긴 세이브를 읽어 결과가 앞선 실행에 달린다(online-service-session 서버가 옛 자동 저장 칸을 Corrupt 로 읽었다).
         """
         environment = dict(environment or {})
         if ENV_SW_USER_DATA_ROOT not in environment:
-            user_data_root = self.bin_dir / "Saved" / "Automation" / "UserData" / self.out_dir.name / name
+            user_data_root = self.bin_dir / DIR_AUTOMATION / "UserData" / self.out_dir.name / name
             shutil.rmtree(user_data_root, ignore_errors=True)
             user_data_root.mkdir(parents=True)
             environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)

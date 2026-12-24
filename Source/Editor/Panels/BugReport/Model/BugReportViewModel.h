@@ -17,7 +17,7 @@ namespace sw::editor
     /** @brief 지난 BugReport 폴더 한 줄입니다(값만). */
     struct BugReportRow
     {
-        string _folder; ///< 폴더의 절대 경로(`ProcessRoots::_saved` 아래 - 목록을 만들 때 이미 절대다)
+        string _folder; ///< 폴더의 절대 경로(`ProcessRoots::_output` 아래 - 목록을 만들 때 이미 절대다)
         string _name;   ///< 폴더 이름(`yyyyMMdd-HHmmss`)
         string _note;   ///< info.txt 의 메모. 읽지 못하면 비어 있다
     };

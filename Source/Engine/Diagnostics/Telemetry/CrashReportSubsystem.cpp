@@ -138,7 +138,7 @@ namespace sw
 
             static string readText( const AbsolutePath& path )
             {
-                // 묶음 · 로그는 다른 프로세스의 보관 개수 정리(`SavedCleanup`)가 목록을 읽은 뒤에도 지울 수 있다 - 없는 것은 오류가 아니라 빈 내용이다.
+                // 묶음 · 로그는 다른 프로세스의 보관 개수 정리(`OutputCleanup`)가 목록을 읽은 뒤에도 지울 수 있다 - 없는 것은 오류가 아니라 빈 내용이다.
                 // 상한을 넘는 파일도 빈 내용이다(읽기가 오류로 남긴다). 매니페스트면 그 묶음은 깨진 것으로 건너뛴다.
                 string text;
                 if ( FileUtil::readOptionalTextFile( path, text, CrashReportSubsystem::kMaxTextFileBytes ) != ReadResult::Read )
@@ -679,8 +679,8 @@ namespace sw
     {
         if ( crashFolder.empty() )
             return 0;
-        // 묶음은 덤프 · 로그 폴더 옆(Saved/CrashReports)이다. 기본 동의(local)는 묶기만 하고, 보낼 것이 있을 때만 보고 프로세스를 띄운다.
-        crashReports.initialize( crashFolder, crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName ), Process::getSessionID() );
+        // 묶음은 덤프 · 로그 폴더 옆(`Crashes`)이다. 기본 동의(local)는 묶기만 하고, 보낼 것이 있을 때만 보고 프로세스를 띄운다.
+        crashReports.initialize( crashFolder, crashFolder.getParent().join( constant::path::kCrashesFolder ), Process::getSessionID() );
         crashReports.linkConsentSetting( settings );
         crashReports.setReporterExecutable( reporterExecutable );
         const uint32 createdCount = crashReports.collectNewCrashes();

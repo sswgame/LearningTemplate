@@ -91,9 +91,8 @@ namespace sw
         static constexpr const utf8* kReporterArgument   = "-crash-reporter";
         static constexpr const utf8* kManifestFileName   = "manifest.json";
         static constexpr const utf8* kReportFolderPrefix = "crash_";
-        static constexpr const utf8* kReportsFolderName  = "CrashReports"; ///< 로그 폴더(Saved/Logs) 옆의 묶음 폴더 이름
-        static constexpr uint32      kMaxAttempts        = 3;              ///< 보고 프로세스가 묶음 하나를 올려 보는 횟수 상한
-        static constexpr uint32      kMaxReports         = 10;             ///< 남겨 두는 묶음 수
+        static constexpr uint32      kMaxAttempts        = 3;  ///< 보고 프로세스가 묶음 하나를 올려 보는 횟수 상한
+        static constexpr uint32      kMaxReports         = 10; ///< 남겨 두는 묶음 수
         static constexpr uint64      kMaxLogBytes        = uint64{ 512 } * 1024u;
         static constexpr uint64      kMaxTextFileBytes   = uint64{ 1024 } * 1024u; ///< 컨텍스트 · 빵부스러기 · 매니페스트 읽기 상한(지난 실행이 쓴 디스크 글이다)
 
@@ -176,7 +175,7 @@ namespace sw
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
-         * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `CrashReportSubsystem::kReportsFolderName` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,
+         * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `constant::path::kCrashesFolder` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,
          *        지난 크래시를 묶고, 보낼 것이 있으면 @p reporterExecutable 로 보고 프로세스를 띄웁니다(비면 띄우지 않는다).
          * @return 새로 묶은 수입니다. @p crashFolder 가 비면(크래시 파일을 쓰지 않는 실행) 아무것도 하지 않고 0 이다.
          */

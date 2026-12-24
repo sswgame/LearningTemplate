@@ -87,7 +87,7 @@ namespace sw
 
             /**
              * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트와 이웃 뿌리(원본 · 개발 전용) 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) · 시나리오 픽스처(골든 기록 밖) 쓰기를 거절합니다.
-             *        그 밖(Saved · 임시 폴더)은 시나리오의 몫이라 막지 않는다.
+             *        그 밖(산출물 · 임시 폴더)은 시나리오의 몫이라 막지 않는다.
              * @details 대상의 실제 자리는 쓰기 입구가 연 폴더 핸들에서 읽은 값(`FileWriteTarget::getRealPath`)이고, 입구는 이 판정을 받은 그 핸들로 쓴다.
              */
             static expected<void> allowWrite( const FileWriteTarget& target )
@@ -101,7 +101,7 @@ namespace sw
                 if ( PathText::hasParentComponent( path ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
                 // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
-                // 글만 보면 사본 · Saved 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
+                // 글만 보면 사본 · 산출물 폴더 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
                 const auto reachesFolder = [&target]( const AbsolutePath& folder, RootInclusion inclusion )
                 { return target.canReach( folder, inclusion ); };
                 const AbsolutePath projectRoot = ProcessRoots::get()._project;
@@ -115,7 +115,7 @@ namespace sw
                     { return target.isUnder( projectRoot.join( allowed ), RootInclusion::IncludeRoot ); } );
                     if ( bAllowed )
                         return {};
-                    return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Saved/", folder } );
+                    return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Automation/", folder } );
                 }
 
                 // 시나리오 픽스처(`Test/Integration/Scenario/Fixtures` — 골든 · 테스트 입력)도 추적 중이다. 골든 기록 실행(`-scenario-update-golden` ·

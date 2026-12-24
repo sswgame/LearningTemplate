@@ -61,7 +61,7 @@ namespace sw
         Scratch,         ///< 실행이 쓰고 버리는 작업 도메인. 디스크 자리는 실행 뿌리 아래(`AssetPaths::getScratchFolderPath`)
         ImportSource,    ///< 임포트 원본 뿌리(`ContentRootKind::Source`)의 도메인
         ImportScratch,   ///< 에디터 가져오기 사본의 그릇(작업 도메인 아래). `asset.import` 가 받는 폴더는 이 아래뿐이다
-        Saved,           ///< 시나리오 기록이 실행 폴더의 `Saved/` 를 붙이는 디스크 도메인
+        Automation,      ///< 시나리오 기록이 자동화 산출물 폴더를 붙이는 디스크 도메인
         Autosave,        ///< 에디터 자동 저장 사본 폴더를 붙이는 디스크 도메인
         ScenarioFixture, ///< 시나리오 골든 · 테스트 입력(소스 트리 `Test/Integration/Scenario/Fixtures`)을 붙이는 디스크 도메인. 팩에 굽지 않는다
         Count
@@ -241,7 +241,7 @@ namespace sw
          * @param diskPath 디스크 경로입니다.
          * @return 에셋 id 입니다. 붙인 디스크 도메인(`mountDiskDomain`) 폴더와 이웃 뿌리 아래면 `<도메인>/…`, 콘텐츠 루트 아래면 루트 기준입니다. 그 밖이면 빈 문자열입니다.
          * @details 예전에는 한 함수가 디스크 경로 · 프로젝트 기준 경로(`Content/…`) · 에셋 id 를 모두 받고 상대 글이 무엇인지 추측했다 — 작업 폴더 기준 디스크
-         *          경로(`Saved/…`)가 id 로 읽혀 쿠킹 기록 · 버그 리포트 저장이 다른 파일을 가리켰다. 이제 글 정규화는 `normalizeAssetID` 이고, 둘 다 받는 입구는 없다
+         *          디스크 상대 경로가 id 로 읽혀 쿠킹 기록 · 버그 리포트 저장이 다른 파일을 가리켰다. 이제 글 정규화는 `normalizeAssetID` 이고, 둘 다 받는 입구는 없다
          *          (언리얼 `FPackageName::TryConvertFilenameToLongPackageName` 과 이름 검사가 따로인 것과 같다).
          */
         string toAssetID( const DiskPath& diskPath ) const;

@@ -101,8 +101,8 @@ class RenderDocInspectTest(unittest.TestCase):
     def test_latest_capture_over_presets(self) -> None:
         with self.assertRaisesRegex(CommandError, "-renderdoc"):
             find_latest_capture(self._root, None)
-        release = self._root / "build" / "Ninja-Release" / "Bin" / "Saved" / "RenderDoc"
-        debug = self._root / "build" / "Ninja-Debug" / "Bin" / "Saved" / "RenderDoc"
+        release = self._root / "build" / "Ninja-Release" / "Bin" / "RenderDoc"
+        debug = self._root / "build" / "Ninja-Debug" / "Bin" / "RenderDoc"
         old, new = release / "capture_frame10.rdc", debug / "capture_frame20.rdc"
         for path, when in ((old, 1000), (new, 2000)):
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -304,7 +304,7 @@ namespace sw
          */
         [[nodiscard]] bool tryParse( string_view jsonText );
 
-        /** @brief 디스크의 절대 경로를 그대로 읽고 파싱합니다. 팩을 보지 않습니다(도구 · 설정 · Saved 파일용). */
+        /** @brief 디스크의 절대 경로를 그대로 읽고 파싱합니다. 팩을 보지 않습니다(도구 · 설정 · 산출물 파일용). */
         [[nodiscard]] bool loadFromFile( const DiskPath& absPath );
 
         /**

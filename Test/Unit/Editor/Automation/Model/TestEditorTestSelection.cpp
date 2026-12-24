@@ -154,7 +154,7 @@ SW_TEST_CASE( EditorTestSelectionTest, ChecksOfRemovedCasesLeaveNothingToRun )
 
 SW_TEST_CASE( EditorScenarioListTest, KeepsOnlyScenariosUnderAutomationSorted )
 {
-    const AbsolutePath content = ProcessRoots::get()._saved.join( "Content" );
+    const AbsolutePath content = ProcessRoots::get()._output.join( "Content" );
     EditorScenarioList list;
     list.setFromFiles( { AssetPaths::joinContentPath( content, "dev/automation/engine/editor/b.scenario.xml" ), AssetPaths::joinContentPath( content, "dev/automation/a/z.scenario.xml" ),
                          AssetPaths::joinContentPath( content, "dev/automation/engine/plain.xml" ), content.join( "engine/other/c.scenario.xml" ), content.join( "automation/rootless.scenario.xml" ) },
@@ -167,7 +167,7 @@ SW_TEST_CASE( EditorScenarioListTest, KeepsOnlyScenariosUnderAutomationSorted )
 // 결함: 뿌리를 글자 그대로 앞에서 잘라, 끝 빗금이 있으면 절대 경로가 에셋 id 로 나갔다(구분자 표기는 형식이 맞춘다).
 SW_TEST_CASE( EditorScenarioListTest, RootSpellingDoesNotChangeTheID )
 {
-    const AbsolutePath                       content = ProcessRoots::get()._saved.join( "Content" );
+    const AbsolutePath                       content = ProcessRoots::get()._output.join( "Content" );
     StringBuilder<constant::buffer::kMax512> rootText;
     rootText.appendFormat( "%#/", content.str() );
     EditorScenarioList list;
@@ -179,7 +179,7 @@ SW_TEST_CASE( EditorScenarioListTest, RootSpellingDoesNotChangeTheID )
 // 결함: 번호로 들어 Refresh 뒤 번호가 다른 시나리오를 가리켰다 — 고르지 않은 시나리오가 돈다.
 SW_TEST_CASE( EditorScenarioListTest, ChoiceFollowsThePathAcrossRefresh )
 {
-    const AbsolutePath root = ProcessRoots::get()._saved.join( "C" );
+    const AbsolutePath root = ProcessRoots::get()._output.join( "C" );
     EditorScenarioList list;
     list.setFromFiles( { root.join( "x/automation/b.scenario.xml" ) }, root );
     list.choose( "x/automation/b.scenario.xml" );

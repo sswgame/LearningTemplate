@@ -154,7 +154,7 @@ namespace sw
     {
         if ( ScenarioRecorder::isAllowedOutputPath( outputPath ) == false )
         {
-            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.OutputMustRelativePath", "[ScenarioRecord] the output must be a relative path under Saved/Automation/ ending in .scenario.xml, got '%#'", string( outputPath ).c_str() );
+            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.OutputMustRelativePath", "[ScenarioRecord] the output must be a relative path under Automation/ ending in .scenario.xml, got '%#'", string( outputPath ).c_str() );
             return false;
         }
         _recordPath      = string( outputPath );
@@ -254,8 +254,8 @@ namespace sw
         const CommandLine& commandLine        = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
         _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
         _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
-        // 녹화(`Saved/Automation/…`)를 id(`saved/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
-        (void)ScenarioRecorder::mountSavedDomain();
+        // 녹화(`Automation/…`)를 id(`automation/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
+        (void)ScenarioRecorder::mountAutomationDomain();
         // 골든 · 테스트 입력(`Test/Integration/Scenario/Fixtures`)을 id(`fixture/…`)로 읽게 붙인다. 소스 트리가 없으면 붙이지 않고, 그 id 를 읽는 단계가 그 까닭으로 진다.
         (void)AutomationGoldenUtil::mountFixtureDomain();
         _listStartVariable.clear();

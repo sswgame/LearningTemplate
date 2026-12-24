@@ -1,11 +1,11 @@
 """
 RenderDoc 캡처(.rdc)를 RenderDoc 파이썬 API 로 읽어 패스(마커) 이름 · 드로우 수 · 이벤트 목록을 찍고, 마지막 드로우의 첫 렌더 타깃을 PNG 로 낸다.
 
-  py -3 -m Scripts render-doc-inspect                     # 가장 최근 캡처(메인 작업 폴더 build/*/Bin/Saved/RenderDoc/capture_frame*.rdc, --preset 으로 좁힌다)
+  py -3 -m Scripts render-doc-inspect                     # 가장 최근 캡처(메인 작업 폴더 build/*/Bin/RenderDoc/capture_frame*.rdc, --preset 으로 좁힌다)
   py -3 -m Scripts render-doc-inspect <캡처.rdc>
   py -3 -m Scripts render-doc-inspect --events --png out.png
 
-캡처는 App 을 `-renderdoc` 로 띄워 `renderdoc.capture` 개발 명령으로 뜬다(`RenderDocCapture` 가 `<바이너리>/Saved/RenderDoc/capture` 를 경로 틀로 준다).
+캡처는 App 을 `-renderdoc` 로 띄워 `renderdoc.capture` 개발 명령으로 뜬다(`RenderDocCapture` 가 `<바이너리>/RenderDoc/capture` 를 경로 틀로 준다).
 RenderDoc 배포판에는 바깥 파이썬이 import 하는 renderdoc 모듈이 없다(모듈은 그것을 지은 파이썬 판에서만 읽힌다). 그래서 qrenderdoc 의 내장
 파이썬(3.8)에서 `qrenderdoc --py <스크립트>` 로 돈다. qrenderdoc 은 리플레이를 초기화한 뒤 UI 를 띄우기 전에 스크립트를 돌리고, 스크립트가
 sys.exit 하면 UI 없이 끝난다. renderdoccmd 에는 파이썬을 돌리는 하위 명령이 없다(capture · convert · replay · thumb 등).
@@ -157,10 +157,10 @@ def find_replay_program(main_root: Path) -> Path:
 
 def find_latest_capture(main_root: Path, preset: str | None) -> Path:
     """
-    메인 작업 폴더 `build/<프리셋>/Bin/Saved/RenderDoc/capture_frame*.rdc` 가운데 가장 최근 것. @p preset 이 없으면 모든 프리셋에서 고른다
+    메인 작업 폴더 `build/<프리셋>/Bin/RenderDoc/capture_frame*.rdc` 가운데 가장 최근 것. @p preset 이 없으면 모든 프리셋에서 고른다
     (단독 재현은 Debug, 체인은 Release 에서 돈다). 없으면 멈춘다.
     """
-    pattern = f"{preset or '*'}/Bin/Saved/RenderDoc/{CAPTURE_GLOB}"   # get_build_dir 의 `build/<프리셋>` 자리
+    pattern = f"{preset or '*'}/Bin/RenderDoc/{CAPTURE_GLOB}"   # get_build_dir 의 `build/<프리셋>` 자리
     list_found = [path for path in (main_root / "build").glob(pattern) if path.is_file()]
     if not list_found:
         raise CommandError(f"{main_root / 'build' / pattern} 가 없다. App 을 -renderdoc 로 띄워 renderdoc.capture 로 뜨거나 캡처 경로를 준다")
@@ -213,7 +213,7 @@ class RenderDocInspectCommand(Command):
     help = "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --png)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("capture", nargs="?", type=Path, help="읽을 .rdc. 없으면 메인 작업 폴더 build/*/Bin/Saved/RenderDoc 의 가장 최근 캡처")
+        parser.add_argument("capture", nargs="?", type=Path, help="읽을 .rdc. 없으면 메인 작업 폴더 build/*/Bin/RenderDoc 의 가장 최근 캡처")
         parser.add_argument("--preset", help="capture 를 주지 않았을 때 이 빌드 프리셋의 캡처만 본다")
         parser.add_argument("--events", action="store_true", help="모든 액션(이벤트 id · 이름)을 트리대로 찍는다")
         parser.add_argument("--png", type=Path, help="마지막 드로우 직후의 첫 렌더 타깃을 쓸 PNG")

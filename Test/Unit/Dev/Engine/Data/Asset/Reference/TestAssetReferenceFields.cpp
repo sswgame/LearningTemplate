@@ -82,7 +82,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     {
         SW_REQUIRE_TRUE( FileUtil::copyFile( ProcessRoots::get()._project.join( pFile ), root.join( pFile ) ).has_value() );
     }
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( config::kDirBuild ).join( config::kDirDerivedDataName ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( config::kDirBuild ).join( config::kDirCacheName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ "{}" } ).has_value() );
 
     SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );

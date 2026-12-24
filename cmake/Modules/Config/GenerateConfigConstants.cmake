@@ -4,10 +4,11 @@
 #        상수를 CMake 변수로 읽고, 게임 프리셋 경로를 정하고, ConfigConstants.h 를 만든다. 최상위 CMakeLists 가 project() 전에 한 번 include 한다.
 # ==============================================================================
 # 상수만 필요하면 이 파일이 아니라 `LoadConfigConstants.cmake` 를 include 한다(그 파일 머리말 참고).
-# C++ 헤더는 `<빌드>/generated/sw/config/`, CMake 표와 입력 목록은 `<빌드>/intermediate/config/` 에 있다. C++ 쪽 이름은 그 폴더 기준 include(`sw/config/CookContract.gen.h` …)라 CMake 변수로 들지 않는다.
+# C++ 헤더는 `<빌드>/Intermediate/Generated/sw/config/`, CMake 표와 입력 목록은 `<빌드>/Intermediate/Config/` 에 있다. C++ 쪽 이름은 그 폴더 기준 include(`sw/config/CookContract.gen.h` …)라 CMake 변수로 들지 않는다.
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/BuildFolders.cmake")
 
 # ------------------------------------------------------------------------------
 # 1) configure 생성기 넷을 한 프로세스로 — 생성기마다 파이썬을 띄우면 configure 의 3 할 가까이가 파이썬 시작 · import 였다.
@@ -19,13 +20,13 @@ include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 sw_run_scripts_command(run-generators
-	ARGS "${CMAKE_BINARY_DIR}/generated/sw/config" "${CMAKE_BINARY_DIR}/intermediate/config"
+	ARGS "${SW_GENERATED_DIR}/sw/config" "${SW_CONFIG_TABLE_DIR}"
 	REQUIRED
 )
 set(SW_CONFIGURE_FILES_GENERATED ON)
 # 생성기가 읽은 파일(생성기 .py · 층 표 · 매니페스트 · 프리셋)을 생성기 스스로 적는다 — 손 목록은 생성기 코드와 새 입력을 빠뜨렸다.
 # 목록이 없으면 생성기가 끝까지 돌지 않은 것이다 — 폴백 없이 멈춘다.
-set(generator_deps "${CMAKE_BINARY_DIR}/intermediate/config/RunGenerators.deps")
+set(generator_deps "${SW_CONFIG_TABLE_DIR}/RunGenerators.deps")
 if(NOT EXISTS "${generator_deps}")
 	sw_log(Config FATAL_ERROR "RunGenerators: ${generator_deps} is missing - run-generators must write its input list")
 endif()
@@ -36,10 +37,10 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${list_configure_
 # 2) project_constants.py 의 상수를 CMake 변수로(SW_DIR_* · SW_FILE_* …) · 쿠킹 표의 CMake 쪽
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/LoadConfigConstants.cmake")
-include("${CMAKE_BINARY_DIR}/intermediate/config/CookContract.cmake")
-include("${CMAKE_BINARY_DIR}/intermediate/config/ProcessExitCodes.cmake")
-include("${CMAKE_BINARY_DIR}/intermediate/config/SourceLineMatches.cmake") # sw_file_has_line 이 보는 표
-include("${CMAKE_BINARY_DIR}/intermediate/config/SourceTreeIndex.cmake")   # sw_glob_source_tree 의 폴더 색인
+include("${SW_CONFIG_TABLE_DIR}/CookContract.cmake")
+include("${SW_CONFIG_TABLE_DIR}/ProcessExitCodes.cmake")
+include("${SW_CONFIG_TABLE_DIR}/SourceLineMatches.cmake") # sw_file_has_line 이 보는 표
+include("${SW_CONFIG_TABLE_DIR}/SourceTreeIndex.cmake")   # sw_glob_source_tree 의 폴더 색인
 
 # ------------------------------------------------------------------------------
 # 3) 게임(`SW_GAME_NAME`, project_constants.py 의 GAME_NAME)의 프리셋(Config/Game/<게임>.json, 팩 루트)과 전용 서버 운영 설정(Config/Server/<게임>.json, ServerConfig)
@@ -65,14 +66,6 @@ if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${SW_FILE_RUNTIME_GAME_CONFIG}")
 		"SW_GAME_NAME='${SW_GAME_NAME}' has no game preset ${SW_FILE_RUNTIME_GAME_CONFIG}\n"
 		"  Add it next to the other presets in ${SW_DIR_RUNTIME_GAME_PRESET}/ (_packRoot)")
 endif()
-# 게임 이름은 정적 모듈 구성(Shipping · 웹 · Android 개발 — 게임 하나를 링크한다)만 굽는다. 동적 Dev 는 모듈 표의 `game` 줄을 읽어(`GameSelection`)
-# ConfigConstants.h 가 활성 게임과 무관하다.
-if(SW_STATIC_MODULES)
-	set(SW_SHIPPING_GAME_NAME "${SW_GAME_NAME}")
-else()
-	set(SW_SHIPPING_GAME_NAME "")
-endif()
-
 # 입력이 바뀌면 configure 를 다시 돌려 생성 파일을 새로 만든다 — 프리셋 · 엔진 설정이 빠지면 Shipping 이 옛 값을 굽는다.
 # 플랫폼 덮어쓰기(Config/Platform/<플랫폼>/EngineConfig.json)는 폴더를 지켜본다 — 새 플랫폼 파일이 생겨도 다시 굽는다.
 file(GLOB SW_PLATFORM_CONFIG_OVERRIDES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_PLATFORM_CONFIG}/*/*.json")
@@ -90,5 +83,5 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 # ------------------------------------------------------------------------------
 configure_file(
 	"${CMAKE_CURRENT_LIST_DIR}/../../Templates/ConfigConstants.h.in"
-	"${CMAKE_BINARY_DIR}/generated/sw/config/ConfigConstants.h"
+	"${SW_GENERATED_DIR}/sw/config/ConfigConstants.h"
 )

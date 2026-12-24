@@ -260,7 +260,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PortraitStudio.PrefabListRejected", "초상화 목록을 굽지 않는다: %#", parsedList.error() );
             return false;
         }
-        const AbsolutePath folder = outputFolder.empty() ? ProcessRoots::get()._saved.join( "Portraits" ) : outputFolder;
+        const AbsolutePath folder = outputFolder.empty() ? ProcessRoots::get()._output.join( "Portraits" ) : outputFolder;
 
         // 그리기 · 읽기(GPU)는 이 스레드가 차례로 하고, 옮기기(RGBA8) · 인코딩 · 쓰기(DDS · PNG)는 읽은 장이 상한(`kMaxHeldCaptureBytes`)에 닿거나 끝나면 장마다 워커가 제 칸에 한다(`WriteJob`).
         PortraitStudio          portrait;

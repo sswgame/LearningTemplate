@@ -13,6 +13,7 @@ import sys
 import pathlib
 from typing import Callable, Sequence
 
+from common.project_constants import DIR_AUTOMATION
 from common.config_file import read_json
 from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, read_head_commit
@@ -134,9 +135,9 @@ def read_scenario_name(path: str) -> str:
 
 
 def make_run_report_folder(build_dir: pathlib.Path, run_number: int) -> pathlib.Path:
-    """부분 체인 실행 하나의 보고 폴더(`build/<프리셋>/Bin/Saved/Culprit/run<N>`) — 실행마다 새로 비워, 앞 실행의 보고를 다음 판정이 읽지 않는다."""
+    """부분 체인 실행 하나의 보고 폴더(`build/<프리셋>/Bin/Automation/Culprit/run<N>`) — 실행마다 새로 비워, 앞 실행의 보고를 다음 판정이 읽지 않는다."""
     import shutil
-    run_dir = build_dir / 'Bin' / 'Saved' / 'Culprit' / f'run{run_number}'
+    run_dir = build_dir / 'Bin' / DIR_AUTOMATION / 'Culprit' / f'run{run_number}'
     shutil.rmtree(run_dir, ignore_errors=True)
     run_dir.mkdir(parents=True)
     return run_dir
@@ -177,7 +178,7 @@ def describe_stage_skip(list_report: Sequence[dict], stage_name: str) -> str:
 # ------------------------------------------------------------------------------
 
 def find_latest_per_backend_folder(automation_dir: pathlib.Path, stage_names: set[str], chain_log: pathlib.Path) -> pathlib.Path | None:
-    """마지막 체인 실행의 백엔드 보고 폴더. `-scenario-report` 없는 체인은 `<Saved/Automation>/<시나리오>/per-backend-<pid>/` 에
+    """마지막 체인 실행의 백엔드 보고 폴더. `-scenario-report` 없는 체인은 `<Automation>/<시나리오>/per-backend-<pid>/` 에
     부모 보고(`parent.json`)와 단계 보고를 남긴다(AutomationPerBackend. 폴더 이름의 시나리오는 나눠 주는 체인이면 첫 단계가 아니다).
     체인 로그(`Scenario.<체인>.log`)보다 늦지 않고 부모 보고의 단계가 모두 이 체인의 것인 폴더 중 가장 새것. 없으면 None(부모 보고 없는 옛 폴더도 고르지 않는다).
     체인 뒤에 혼자 다시 돌린 실행은 로그보다 늦어 빠지고, 앞선 실행은 체인 폴더보다 오래돼 고르지 않는다."""
@@ -321,7 +322,7 @@ def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
 
 def print_golden_margins(folders: Sequence[str], preset: str) -> int:
     import json
-    roots = [pathlib.Path(folder) for folder in folders] or [get_bin_dir(preset) / 'Saved' / 'Automation']
+    roots = [pathlib.Path(folder) for folder in folders] or [get_bin_dir(preset) / DIR_AUTOMATION]
     list_report = []
     for root in roots:
         for path in sorted(root.rglob('*.json')) if root.is_dir() else [root]:

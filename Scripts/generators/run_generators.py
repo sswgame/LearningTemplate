@@ -27,8 +27,8 @@ class RunGeneratorsCommand(Command):
     help = "configure 생성기를 모두 돌고 읽은 입력 목록을 쓴다(GenerateConfigConstants.cmake 가 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("header_dir", type=Path, help="C++ 헤더를 쓸 폴더(<빌드>/generated/sw/config)")
-        parser.add_argument("table_dir", type=Path, help="CMake 표 · 입력 목록을 쓸 폴더(<빌드>/intermediate/config)")
+        parser.add_argument("header_dir", type=Path, help="C++ 헤더를 쓸 폴더(<빌드>/Intermediate/Generated/sw/config)")
+        parser.add_argument("table_dir", type=Path, help="CMake 표 · 입력 목록을 쓸 폴더(<빌드>/Intermediate/Config)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         require_build_output_dir(args.header_dir)

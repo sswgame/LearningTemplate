@@ -276,7 +276,7 @@ class VerifyHistoryTest(unittest.TestCase):
         [crash_failure] = make_row_failures([rows[0], ChangedRow("s", "새것", "Crash", "[백엔드 dx12] 보고 없이 끝났다 — 덤프 C:/run/a.dmp · 로그 C:/run/a.log", "w")], "p.log", "App.exe -scenario=s")
         assert (crash_failure.stage, crash_failure.backend, crash_failure.dump, crash_failure.log, crash_failure.rerun) == ("changed", "dx12", "C:/run/a.dmp", "p.log", "App.exe -scenario=s"), crash_failure
         assert make_row_failures([ChangedRow("s", "새것", "GoldenMismatch", "[전제] differs", "w")], "", "")[0].backend == "전제"
-        assert list_new_references("?? Test/Integration/Scenario/Fixtures/golden/dev/automation/g/new.v.dx12.ppm\n?? Saved/x\n M Source/a.cpp\n"
+        assert list_new_references("?? Test/Integration/Scenario/Fixtures/golden/dev/automation/g/new.v.dx12.ppm\n?? x\n M Source/a.cpp\n"
                                    "?? Source/E/Tests/Snapshots/A.b.txt\n?? Content_Dev/automation/g/golden/old.v.dx12.ppm\n") == \
             ["Source/E/Tests/Snapshots/A.b.txt", "Test/Integration/Scenario/Fixtures/golden/dev/automation/g/new.v.dx12.ppm"]
         assert decide_changed(rows[:1], [], "abc") == "CHANGED_OK=abc"

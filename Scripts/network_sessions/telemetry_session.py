@@ -25,7 +25,7 @@ from common import app_arguments
 from common.exit_code import ExitCode
 from common.http_server import QuietRequestHandler, make_server, read_request_body, serve_in_background
 from common.log_lines import count_id, payloads, problem_lines, read_log
-from common.project_constants import ENV_SW_USER_DATA_ROOT
+from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT
 from common.script_read_keys import CrashReportManifestKey, CrashReportsSentKey
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_EVENT_SECONDS, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
@@ -152,8 +152,8 @@ def _run(argument: argparse.Namespace) -> int:
             return int(ExitCode.USAGE_ERROR)
         app_exe = list_exe[0]
         # 무인 실행(-unattended)의 사용자 데이터 뿌리 — 두 실행이 같은 크래시 묶음 폴더를 봐야 하므로 프로세스마다 새 폴더(기본)가 아니라 하나를 함께 쓴다.
-        # 뿌리는 `<Bin>/Saved/Automation/UserData/` 아래여야 한다(App 이 밖이면 거절한다 `AutomationUserDataRoot`, 순서 시나리오의 `RunStateDirPair.cmake` 와 같다).
-        user_data_root = group.bin_dir / "Saved" / "Automation" / "UserData" / "telemetry-session"
+        # 뿌리는 `<Bin>/Automation/UserData/` 아래여야 한다(App 이 밖이면 거절한다 `AutomationUserDataRoot`, 순서 시나리오의 `RunStateDirPair.cmake` 와 같다).
+        user_data_root = group.bin_dir / DIR_AUTOMATION / "UserData" / "telemetry-session"
         if user_data_root.exists():
             shutil.rmtree(user_data_root)
         user_data_root.mkdir(parents=True)

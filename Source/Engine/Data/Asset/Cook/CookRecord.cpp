@@ -402,7 +402,7 @@ namespace sw
                 continue;
             }
             // 환경 변수는 머신마다 다른 절대 경로다 — 상대 글이면 toDiskPath 가 오류를 남기고 빈 경로라 그 층의 I/O 가 실패한다(폴백 없음).
-            const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._derivedData.join( entry._root );
+            const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._cache.join( entry._root );
             listLayer.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access } );
         }
         return DerivedDataCache{ std::move( listLayer ), DerivedDataCacheKey{} };

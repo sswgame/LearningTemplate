@@ -26,7 +26,7 @@ class ServerImageTest(unittest.TestCase):
         assert "ExecStart=/opt/swserver/Arena/Server -server-config=/etc/swserver/Arena.json" in unit
         assert "EnvironmentFile=/etc/swserver/Arena.env" in unit and "User=swserver" in unit
         assert "Environment=SW_USER_DATA_ROOT=/opt/swserver/Arena\n" in unit, "뿌리는 설치 폴더다"
-        assert "ReadWritePaths=/opt/swserver/Arena/arena\n" in unit, "쓰기 폴더는 엔진이 붙이는 게임 폴더(소문자)다 — 데이터와 Saved 가 그 안이다"
+        assert "ReadWritePaths=/opt/swserver/Arena/arena\n" in unit, "쓰기 폴더는 엔진이 붙이는 게임 폴더(소문자)다 — 데이터와 산출물 폴더가 그 안이다"
         with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
             package_dir = Path(folder) / "package"
             package_dir.mkdir()

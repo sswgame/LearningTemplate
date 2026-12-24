@@ -228,7 +228,7 @@ namespace sw
         timings.mark( "sharedModules" );
 
         // 사본은 모두 내린 뒤 한 번 훑어 지운다. 내리기 전에 훑으면 Windows 는 매핑된 사본마다 지우기가 지고, 모듈마다 또 지웠다.
-        // 공용 모듈은 원본을 바로 연다(`loadSharedModule`) — 이 폴더에 사본이 없다. 지운 수일 뿐이고, 못 지운 것(프로세스 끝까지 둔 라이브러리)은 실행 뿌리째 주인 정리(`SavedCleanup`)가 거둔다.
+        // 공용 모듈은 원본을 바로 연다(`loadSharedModule`) — 이 폴더에 사본이 없다. 지운 수일 뿐이고, 못 지운 것(프로세스 끝까지 둔 라이브러리)은 실행 뿌리째 주인 정리(`OutputCleanup`)가 거둔다.
         (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyFolder() );
         timings.mark( "removeCopies" );
         if ( listUnload.empty() == false )

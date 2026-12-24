@@ -84,8 +84,8 @@ SW_TEST_CASE( ModuleVersionTest, ComparesMajorThenMinorThenPatch )
 SW_TEST_CASE( ModuleCatalogTest, ParsesATable )
 {
     ModuleCatalog catalog;
-    // 빌드(Windows)가 쓴 CRLF 와, `ProcessRoots` 가 읽는 앞 두 줄을 함께 둔다.
-    Util::parse( catalog, "source\tD:/x\r\ngame\tHub\r\nresolve\tpython\t-m\tScripts\r\n"
+    // CRLF 도 받는다.
+    Util::parse( catalog, "resolve\tpython\t-m\tScripts\r\n"
                           "module\tGame_Kit\tKit\t1.2.3\t0\t1\tBase,GameFramework\t\tnot built for the Server target\tdesc\r\n" );
     SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.getManifestCount() );
     const ModuleManifest* const pManifest = catalog.findManifest( "Game_Kit" );
@@ -160,14 +160,6 @@ SW_TEST_CASE( ModuleCatalogTest, KeepOnlyLeavesTheModuleAndItsDependencies )
     SW_EXPECT_TRUE( kept._listLoadOrder == listExpected );
     resolution.keepOnly( catalog, "Engine" );
     SW_EXPECT_TRUE( resolution._listLoadOrder.empty() );
-}
-
-SW_TEST_CASE( ModuleCatalogTest, MissingTableIsAnError )
-{
-    SW_EXPECT_LOG( "File.NotFound" );
-    ModuleCatalog catalog;
-    const string  error = Util::describe( catalog.loadTable( test::makeScratchPath( "SwNoSuchModuleTable.txt" ) ) );
-    SW_EXPECT_TRUE( error.find( "cannot be read" ) != string::npos );
 }
 
 SW_TEST_FILE_END()

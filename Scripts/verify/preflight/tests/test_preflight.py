@@ -204,7 +204,7 @@ class StageTest(PreflightTest):
         shell.quarantine_exclude = "^(A)$"
         self.assertFalse(shell.run_tests("P", "all", "-LE", "^load$"))
         self.assertEqual(shell.list_call, ["ctest -j6 --output-on-failure -E ^(A)$ -LE ^load$",
-                                           f"py -3 -m Scripts verify-history ingest build/P/Bin/Saved/Automation --commit {SHA} --kind verify --since build/P/Testing/Logs/verify.ctest.all.log.start"])
+                                           f"py -3 -m Scripts verify-history ingest build/P/Bin/Automation --commit {SHA} --kind verify --since build/P/Testing/Logs/verify.ctest.all.log.start"])
         self.assertFalse(self.shell("ingest").run_tests("P", "all"))
         self.assertTrue(self.shell().run_tests("P", "all"))
 
@@ -807,7 +807,7 @@ class RunTest(PreflightTest):
 
     def test_ctest_failures_are_recorded_before_exit(self) -> None:
         """진 ctest 항목 줄이 오면 그 항목과 그 사이 진 시나리오 보고를 곧바로 적는다 — 끝난 뒤가 아니라 자식이 도는 동안."""
-        automation = self.root / "build/P/Bin/Saved/Automation"
+        automation = self.root / "build/P/Bin/Automation"
         automation.mkdir(parents=True)
         shell = self.shell("ctest -j")
         shell.enter_stage("gpu-release", "단계 1/1 gpu-release")

@@ -110,7 +110,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, MapsOnlyPathsUnderTheMountRoot )
     SW_REQUIRE_TRUE( BundledContentFileSource::tryMapToBundledName( "C:\\Game\\Packs\\sub\\a.pack", "C:/Game/Packs/", "Packs", name ) );
     SW_EXPECT_TRUE( name == "Packs/sub/a.pack" );
     SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/PacksOld/a.pack", "/data/app/files/Packs", "Packs", name ) );
-    SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/Saved/log.txt", "/data/app/files/Packs", "Packs", name ) );
+    SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/log.txt", "/data/app/files/Packs", "Packs", name ) );
     SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/packs/a.pack", "/data/app/files/Packs", "Packs", name ) ); // 묶음 이름은 대소문자를 가린다
 }
 
@@ -129,7 +129,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsBundledFiles )
     SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "app/Packs" ) ) );
     SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "app/Packs/sub" ) ) );
     SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Packs/none" ) ) );
-    SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Saved" ) ) );
+    SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Logs" ) ) );
     SW_EXPECT_TRUE( source.isFile( makeRootedPath( "app/Packs/engine.pack" ) ) );
     SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Packs" ) ) );
     SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Other/a.txt" ) ) ); // 걸린 폴더 밖은 묶음에 있어도 보이지 않는다

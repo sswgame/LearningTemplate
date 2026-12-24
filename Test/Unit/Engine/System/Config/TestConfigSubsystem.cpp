@@ -13,7 +13,6 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Config/PlatformConfigOverride.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
@@ -900,20 +899,6 @@ SW_TEST_CASE( ConfigManagerTest, EngineSettingsReadBeforeLoadStops, ._tags = "sl
     const test::ChildRunResult child = test::runChildRole( "ConfigManagerTest.EmptyEngineSettingsSlotChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "empty slot probe" ), child.getOutputTail() );
-}
-
-/** @brief [ConfigManagerTest] 게임 이름은 경로 조각이 되므로 빈 이름 · 구분자 · `..` · 너무 긴 이름을 받지 않는다 */
-SW_TEST_CASE( ConfigManagerTest, GameNameRejectsPathCharacters )
-{
-    SW_EXPECT_TRUE( GameSelection::isValidName( "Hub" ) );
-    SW_EXPECT_TRUE( GameSelection::isValidName( "my_game-2" ) );
-    SW_EXPECT_FALSE( GameSelection::isValidName( "" ) );
-    SW_EXPECT_FALSE( GameSelection::isValidName( "../Other" ) );
-    SW_EXPECT_FALSE( GameSelection::isValidName( "a/b" ) );
-    SW_EXPECT_FALSE( GameSelection::isValidName( "a\\b" ) );
-    constexpr string_view kLongName = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    static_assert( kLongName.size() == GameSelection::kNameCapacity, "the name must not fit with its terminating zero" );
-    SW_EXPECT_FALSE( GameSelection::isValidName( kLongName ) );
 }
 
 SW_TEST_FILE_END()

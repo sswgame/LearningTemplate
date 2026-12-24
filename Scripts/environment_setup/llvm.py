@@ -284,7 +284,7 @@ def _invalidate_precompiled_headers(project_root: Path) -> int:
         return 0
 
     removed = 0
-    # 지우는 것은 구성한 빌드 폴더 안뿐이다. `build/` 의 나머지(수십 GB 의 DDC, 지우면 잃는 LocalState)는 훑지 않는다.
+    # 지우는 것은 구성한 빌드 폴더 안뿐이다. `build/` 의 나머지(수십 GB 의 DDC, 지우면 잃는 State)는 훑지 않는다.
     list_folder = [child for child in build_root.iterdir() if (child / "CMakeCache.txt").is_file()]
     for folder in list_folder:
         for pattern in ("cmake_pch*.pch", "cmake_pch*.obj", "cmake_pch*.gch"):

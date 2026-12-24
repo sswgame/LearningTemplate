@@ -1,14 +1,14 @@
 """
 Scripts/lint/rules/code_patterns/domain_names.py
 
-id 도메인 이름(`scratch` · 원본 뿌리 · `saved` · `autosave`)을 코드가 글자로 적은 자리를 찾는다.
+id 도메인 이름(`scratch` · 원본 뿌리 · `automation` · `autosave`)을 코드가 글자로 적은 자리를 찾는다.
 
 왜 린트인가. 이름은 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` · `_domainRoles` 표 하나가 정하고, C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`,
 파이썬은 `common.content_roots.load_domain_roles` 로만 묻는다. 그래도 문자열 리터럴 `"scratch/…"` 는 형식이 막지 못한다(어느 글이 도메인 이름인지 컴파일러는 모른다).
 상수 이름은 금지 이름 표가 막고, 이 갈래는 리터럴 글을 막는다.
 
 - 보는 모양: 따옴표 바로 뒤가 도메인 이름 그대로이거나 `이름/` 으로 시작하는 리터럴. 주석은 보지 않는다.
-- `saved` · `autosave` 는 메타 키 · 환경설정 이름 같은 다른 뜻으로 흔히 쓰여 `이름/` 꼴(경로)만 본다. 나머지 역할은 이름 그대로도 본다.
+- `automation` · `autosave` 는 메타 키 · 환경설정 이름 같은 다른 뜻으로 흔히 쓰여 `이름/` 꼴(경로)만 본다. 나머지 역할은 이름 그대로도 본다.
 - 보는 곳: Source 의 C++ 와 Scripts 의 .py. 테스트(C++ 은 `is_test_path`, 스크립트는 `tests/` 폴더)는 기대 값을 글자로 적어 두므로 보지 않는다.
 - 같은 낱말의 다른 뜻(애니메이션 코덱 이름 `raw` 등)은 `Scripts/lint/rules/code_patterns/CodePatterns.json` 의 `_domainName`(`경로|리터럴` → 까닭)에 적는다.
 
@@ -23,7 +23,7 @@ import re
 import tokenize
 from typing import Mapping
 
-from common.content_roots import AUTOSAVE, SAVED, load_domain_roles
+from common.content_roots import AUTOSAVE, AUTOMATION, load_domain_roles
 from common.cpp_text import CPP_TOKEN, get_line_of
 from common.project_constants import CPP_PAIR_SUFFIXES
 from common.project_paths import is_test_path
@@ -31,7 +31,7 @@ from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
-PATH_ONLY_ROLES = frozenset({SAVED, AUTOSAVE})   # 다른 뜻으로 흔한 낱말 — 경로 꼴만 본다
+PATH_ONLY_ROLES = frozenset({AUTOMATION, AUTOSAVE})   # 다른 뜻으로 흔한 낱말 — 경로 꼴만 본다
 PYTHON_STRING_HEAD = re.compile(r"^[rRbBuUfF]*('''|\"\"\"|'|\")")
 FORMAT_TEXT_START = getattr(tokenize, "FSTRING_START", -1)   # 3.12 미만에는 없다(f 글이 STRING 하나다)
 FORMAT_TEXT_PIECE = getattr(tokenize, "FSTRING_MIDDLE", -1)
@@ -116,7 +116,7 @@ class DomainNamesPart(RulePart):
 
     def self_check(self) -> None:
         # 저장소 표를 읽지 않는다 — 가짜 이름으로 짠다.
-        exact, prefixes = make_name_patterns({"Scratch": "tmpa", "ImportSource": "srcb", "ImportScratch": "tmpa/imp", SAVED: "keepc", AUTOSAVE: "autod"})
+        exact, prefixes = make_name_patterns({"Scratch": "tmpa", "ImportSource": "srcb", "ImportScratch": "tmpa/imp", AUTOMATION: "keepc", AUTOSAVE: "autod"})
         assert exact == frozenset({"tmpa", "srcb"}) and prefixes == ("autod/", "keepc/", "srcb/", "tmpa/", "tmpa/imp/"), (exact, prefixes)
         cpp = ('const char* a = "tmpa";\n'
                'string b = "tmpa/imp/x";\n'

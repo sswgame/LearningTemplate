@@ -145,7 +145,7 @@ namespace sw
 
         /**
          * @brief 느린 틱 자동 캡처입니다 — @p budgetMilliseconds 가 0 보다 크면 타임라인 링 버퍼를 켜 두고, 틱 본문이 그만큼을 넘으면
-         *        `kSlowFrameFramesAfter` 프레임 뒤 링 버퍼 전체(그 틱 앞뒤)를 `Saved/Traces/slowtick_<유닉스 밀리초>.trace.json` 에 저장합니다.
+         *        `kSlowFrameFramesAfter` 프레임 뒤 링 버퍼 전체(그 틱 앞뒤)를 `Traces/slowtick_<유닉스 밀리초>.trace.json` 에 저장합니다.
          * @param frameBeginNanos 틱 본문 시작(단조 시계) — 파일에 "Slow tick" 표식으로 찍힌다
          * @param frameEndNanos 틱 본문 끝
          * @details 게임 스레드가 틱(프레임)을 마친 뒤 한 번 부릅니다(개발 도구 `ProfilerLaunchSubsystem` 가 `-gv_traceSlowTickMs` 로). 꺼져 있으면 정수 하나 비교하고 돌아옵니다.
@@ -173,12 +173,12 @@ namespace sw
         [[nodiscard]] static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json );
         /** @brief 파일을 읽어 `parseTraceJSON` 으로 해석합니다(`_sourcePath` 에 경로). */
         [[nodiscard]] static expected<ProfilerLoadedTrace> loadTraceFile( const AbsolutePath& path );
-        /** @brief 기본 저장 폴더(`<바이너리>/Saved/Traces`)에서 가장 최근 `.trace.json` 의 경로입니다. 없으면 빈 글. */
+        /** @brief 기본 저장 폴더(`<바이너리>/Traces`)에서 가장 최근 `.trace.json` 의 경로입니다. 없으면 빈 글. */
         static AbsolutePath findLatestTraceFile();
 
         /**
          * @brief 최근 @p frameCount 프레임을 모아 @p path 에 저장합니다.
-         * @param path 비면 `<바이너리>/Saved/Traces/trace_<유닉스 밀리초>.trace.json`
+         * @param path 비면 `<바이너리>/Traces/trace_<유닉스 밀리초>.trace.json`
          * @return 쓴 경로와 사건 · 스레드 수 요약. 기록된 프레임이 둘 미만이거나(타임라인 기록이 꺼져 있었다) 쓰지 못하면 까닭을 담은 실패
          */
         [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path,

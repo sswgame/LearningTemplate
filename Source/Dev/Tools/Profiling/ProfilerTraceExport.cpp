@@ -167,12 +167,12 @@ namespace sw
             return listSlotName;
         }
 
-        /** @brief 기본 저장 경로 `<실행 산출물>/Traces/<접두어>_<유닉스 밀리초>.trace.json` 입니다(`ProcessRoots::_saved`). */
+        /** @brief 기본 저장 경로 `<실행 산출물>/Traces/<접두어>_<유닉스 밀리초>.trace.json` 입니다(`ProcessRoots::_output`). */
         AbsolutePath makeDefaultTracePath( string_view prefix, int64 wallUnixMilliseconds )
         {
             StringBuilder<constant::buffer::kMax256> fileName; // 접두어는 부르는 쪽 글이라 길이를 모른다. 잘린 경로에 쓰지 않게 힙으로 늘린다
             fileName.appendFormat( "%#_%#%#", prefix, wallUnixMilliseconds, ProfilerTraceExport::kFileExtension );
-            return ProcessRoots::get()._saved.join( "Traces" ).join( fileName.view() );
+            return ProcessRoots::get()._output.join( constant::path::kTracesFolder ).join( fileName.view() );
         }
 
         /** @brief 합치기에서 파일 하나의 정보입니다. */
@@ -815,7 +815,7 @@ namespace sw
     AbsolutePath ProfilerTraceExport::findLatestTraceFile()
     {
         vector<AbsolutePath> listFile;
-        const AbsolutePath   folder = ProcessRoots::get()._saved.join( "Traces" );
+        const AbsolutePath   folder = ProcessRoots::get()._output.join( constant::path::kTracesFolder );
         if ( FileUtil::collectFiles( folder, ".json", listFile, ScanDepth::TopOnly ) == false )
             return {};
         AbsolutePath latest;

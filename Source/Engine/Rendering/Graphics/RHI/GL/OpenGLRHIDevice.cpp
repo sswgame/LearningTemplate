@@ -705,7 +705,7 @@ namespace sw
         _programDriverHash = RHIProgramBinaryTable::computeDriverHash( readString( GL_VENDOR ), readString( GL_RENDERER ), readString( GL_VERSION ) );
 
         // GL 은 장치 ID 가 없어 드라이버 키 하나가 파일을 가른다(`RHIPipelineCacheFile::makeRelativePath` 의 드라이버 판 칸).
-        const AbsolutePath path = ProcessRoots::get()._derivedData.join( RHIPipelineCacheFile::makeRelativePath( "gl_program_cache", 0u, 0u, _programDriverHash ) );
+        const AbsolutePath path = ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "gl_program_cache", 0u, 0u, _programDriverHash ) );
         vector<uint8>      listCacheData;
         _programCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &OpenGLRHIDevice::serializeProgramCache, this ), listCacheData );
         const expected<void> loaded = _programBinaries.load( listCacheData, _programDriverHash );

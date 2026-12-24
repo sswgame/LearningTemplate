@@ -97,7 +97,7 @@ namespace sw::editor
 
     AbsolutePath ProfilerCaptureViewModel::getCaptureFilePath()
     {
-        return ProcessRoots::get()._saved.join( "Profiler" ).join( "ProfilerCapture.txt" );
+        return ProcessRoots::get()._output.join( "Profiler" ).join( "ProfilerCapture.txt" );
     }
 
     void ProfilerCaptureViewModel::setSort( ProfilerSortColumn column, SortOrder order )

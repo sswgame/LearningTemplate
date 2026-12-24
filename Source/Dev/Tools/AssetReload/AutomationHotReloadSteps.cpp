@@ -86,7 +86,7 @@ namespace sw
     {
         if ( _baseline._text.empty() || AutomationHotReloadSteps::isPlainRelativePath( _baseline._header ) == false )
         {
-            context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under generated/ (%#)", _baseline._header );
+            context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under Intermediate/Generated/ (%#)", _baseline._header );
             return;
         }
         for ( const auto& [name, variant] : _mapVariant )
