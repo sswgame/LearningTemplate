@@ -39,6 +39,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/HitStopClock.h"
+#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
@@ -166,6 +167,7 @@ namespace sw
         StrikeState         _strike{};        ///< 부위 · 처치 횟수
         float32             _facing{ -1.0f }; ///< 바라보는 x 방향(+1 · -1). 준비 동작을 시작할 때만 플레이어 쪽으로 돈다(그 사이가 등 뒤 공격의 틈)
         uint8               _bBoss{ SW_FALSE };
+        uint8               _bRush{ SW_FALSE }; ///< 연속 도전의 상대(처치 기록 없이 체력이 생사를 정한다)
 
         explicit MetroidvaniaEnemy( MetroidvaniaDuelist&& duelist )
             : _duelist{ std::move( duelist ) }
@@ -232,8 +234,16 @@ namespace sw
         const vector<MetroidvaniaPickupPlacement>& getPickupPlacements() const { return _listPickupPlacement; }
         /** @brief 평면 자리(x 오른쪽, y 위)를 절대 자리로 옮깁니다. */
         static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{ float3::fromPlanar( position ) }; }
-        /** @brief 적 @p index 가 서 있으면 true 입니다(쓰러지지 않았다). */
-        bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && requireRun()._deathRest.isSpawnAlive( _listEnemy[index]._spawnID ); }
+        /** @brief 적 @p index 가 서 있으면 true 입니다(쓰러지지 않았다). 연속 도전이 도는 동안 놓인 적은 빠져 있다. */
+        bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && isFighting( _listEnemy[index] ); }
+        /** @brief 날고 있는 던지는 도구입니다. */
+        const vector<ProjectileState>& getTools() const { return _tools.getProjectiles(); }
+        FUNCTION( Watch = "Metroidvania.ToolsFlying", Tooltip = "Thrown tools in flight" )
+        int32 getFlyingToolCount() const { return static_cast<int32>( _tools.getProjectiles().size() ); }
+        FUNCTION( Watch = "Metroidvania.InkSplashes", Tooltip = "Ink bursts left by hits on enemies" )
+        int32 getInkCount() const { return _inkCount; }
+        /** @brief 마지막 먹물이 튄 자리입니다. */
+        const float2& getInkPosition() const { return _inkPosition; }
         /** @brief 줍는 것 @p index 를 아직 줍지 않았으면 true 입니다. */
         bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && requireRun()._mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
         const hashed_string& getArea() const { return _area; }
@@ -371,8 +381,22 @@ namespace sw
         [[nodiscard]] bool populateTerrain();
         /** @brief 씬 배치로 적을 세웁니다. 카탈로그 체력 규칙이 거절되면 false 입니다. */
         [[nodiscard]] bool populateEnemies( vector<MetroidvaniaEnemy>& outListEnemy ) const;
-        /** @brief 씬 배치 @p index 의 적 하나를 세웁니다. */
-        [[nodiscard]] optional<MetroidvaniaEnemy> makeEnemy( size_t index ) const;
+        /** @brief 배치 id @p spawnID 의 적 @p enemyID 하나를 @p position 에 세웁니다. */
+        [[nodiscard]] optional<MetroidvaniaEnemy> makeEnemy( const hashed_string& spawnID, const hashed_string& enemyID, const float2& position ) const;
+        /** @brief 도는 연속 도전의 이번 판 상대를 도전 지점 곁에 세웁니다. 도는 도전이 없으면 빈 값입니다. */
+        [[nodiscard]] optional<MetroidvaniaEnemy> makeRushEnemy() const;
+        /** @brief 이번 판의 회복을 주고 상대를 `_listEnemy` 끝에 더합니다. */
+        void startRushRound();
+        /** @brief 지금 싸우는 적이면 true 입니다. */
+        bool isFighting( const MetroidvaniaEnemy& enemy ) const
+        {
+            if ( enemy._bRush == SW_TRUE )
+                return enemy._duelist.getHealthMachine().isAlive();
+            return _rush.empty() && requireRun()._deathRest.isSpawnAlive( enemy._spawnID );
+        }
+        /** @brief 날아가는 도구를 한 걸음 진행하고 맞은 적에 피해를 줍니다. */
+        void stepTools( StepSeconds step );
+        void splashInk( const float2& position );
         /** @brief 문장 · 도구 · 게시판 · 도전 · 귀 기울이기 입력을 처리합니다. */
         void stepSideInputs( StepSeconds step );
         void switchCrest();
@@ -381,7 +405,7 @@ namespace sw
         void listen();
         /** @brief 게시판: 걸린 의뢰를 받거나, 다 채웠으면 보상을 줍니다. */
         void useBoard( const hashed_string& questID );
-        /** @brief 연속 도전에서 쓰러진 적을 다시 세우거나 끝냅니다. */
+        /** @brief 연속 도전의 상대가 쓰러졌으면 다음 판을 열거나 끝냅니다. */
         void stepRush();
         void stepExplore( StepSeconds step );
         void stepMovement( StepSeconds step );
@@ -555,7 +579,13 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _rushRound{ 0 };
         PROPERTY( RuntimeState )
-        hashed_string _rushRevive{}; ///< 다음 걸음 끝에 다시 세울 배치 id
+        uint8 _bRushRoundWon{ SW_FALSE }; ///< 때리는 루프가 적 목록을 쥐고 있어 다음 판은 걸음 끝(`stepRush`)에 연다
+        PROPERTY( RuntimeState )
+        ProjectileSimulation _tools{}; ///< 날아가는 던지는 도구
+        PROPERTY( RuntimeState )
+        int32 _inkCount{ 0 };
+        PROPERTY( RuntimeState )
+        float2 _inkPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
         int32 _rushClearCount{ 0 };
         PROPERTY( RuntimeState )

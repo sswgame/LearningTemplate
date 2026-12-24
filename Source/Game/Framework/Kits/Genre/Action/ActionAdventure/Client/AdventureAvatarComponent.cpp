@@ -51,7 +51,7 @@ namespace sw
         static constexpr float32 kPropHeight       = 0.4f;
         static constexpr float32 kCeilingWidth     = 1.5f;
         static constexpr float32 kCeilingThickness = 0.2f;
-        static constexpr float32 kCeilingHeight    = 2.5f;
+        static constexpr float32 kBarrierHeight    = 0.8f;
         static constexpr float32 kBombSize         = 0.5f;
         static constexpr float32 kBombHeight       = 0.25f;
         static constexpr float32 kPlateThickness   = 0.1f;
@@ -203,10 +203,11 @@ namespace sw
             }
         }
         showRelicState( director, *pRegions, *pState, manager );
-        const float2& position = director.getPlayerPosition();
-        (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, _playerHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
+        const float2& position   = director.getPlayerPosition();
+        const float32 bodyHeight = _playerHeight + director.getRelicState().getAltitude();
+        (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, bodyHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
         if ( director.getRelicState().isSparking() )
-            (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, _playerHeight + _playerRadius * 2.0f ), float3{ _playerRadius }, 0.0f, _burnColor );
+            (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, bodyHeight + _playerRadius * 2.0f ), float3{ _playerRadius }, 0.0f, _burnColor );
     }
 
     void AdventureAvatarComponent::showElements( const AdventureGameModeComponent& director, GameObjectManager& manager )
@@ -251,7 +252,7 @@ namespace sw
             if ( prop._bGone == SW_TRUE )
                 continue;
             const bool    bCeiling = prop._kind == AdventurePropKind::Ceiling;
-            const float32 height   = bCeiling ? kCeilingHeight : kPropHeight;
+            const float32 height   = bCeiling ? director.getRelicRules()._ascendHeight : kPropHeight;
             const float3  size     = bCeiling ? float3{ kCeilingWidth, kCeilingThickness, kCeilingWidth } : float3{ kPropSize };
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( prop._position, height ), size, 0.0f, _propColor );
         }
@@ -259,6 +260,14 @@ namespace sw
             (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( *pBomb, kBombHeight ), float3{ kBombSize }, 0.0f, _burnColor );
         for ( const AdventureRegionDef& region : regions.getAll() )
         {
+            for ( const AdventureBarrierDef& barrier : region._listBarrier )
+            {
+                if ( state.getFlags().hasFlag( barrier._flag ) )
+                    continue;
+                const float2 center = ( barrier._min + barrier._max ) * 0.5f;
+                const float2 extent = barrier._max - barrier._min;
+                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( center, kBarrierHeight * 0.5f ), float3{ extent._x, kBarrierHeight, extent._y }, 0.0f, _grassColor );
+            }
             for ( const AdventurePlateDef& plate : region._listPlate )
             {
                 if ( state.getFlags().hasFlag( plate._flag ) )

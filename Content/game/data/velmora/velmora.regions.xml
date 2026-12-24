@@ -19,7 +19,10 @@
 		<Prop id="plank_right" at="-4,-3" kind="Wood"/>
 		<Prop id="old_arch" at="1,2" kind="Ceiling"/>
 		<Plate id="hearth_plate" at="-3.5,0" radius="1" flag="velmora.relic.hearth_plate" gold="5"/>
-		<Plate id="arch_plate" at="1,2" radius="3" flag="velmora.relic.arch_plate" gold="10" high="true"/>
+		<Plate id="arch_plate" at="1,2" radius="3" flag="velmora.relic.arch_plate" gold="10" high="true" tool="velmora.tool.billhook"/>
+		<!-- 남쪽 가시덤불 — 보상 발판을 사방으로 둘러싼다. 아치 위 발판에서 얻는 낫으로 연다. 발판은 돌 가면을 쓰고 밟는다. -->
+		<Barrier id="south_bramble" min="-1.5,-8" max="1.5,-6" flag="velmora.opened.south_bramble" needs="velmora.tool.billhook"/>
+		<Plate id="bramble_plate" at="0,-7.2" radius="0.6" flag="velmora.relic.bramble_plate" gold="12"/>
 		<!-- 못(씬의 _waterMin ~ _waterMax) 위의 발판 — 얼음 기둥을 세워 누른다. -->
 		<Plate id="pond_plate" at="3.5,0" radius="0.6" flag="velmora.relic.pond_plate" gold="3"/>
 	</Region>

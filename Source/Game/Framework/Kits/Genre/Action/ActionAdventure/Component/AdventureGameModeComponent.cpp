@@ -168,12 +168,19 @@ namespace sw
         return true;
     }
 
-    void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions )
+    void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
         FacingDirectionInfo::turnByAxisX( _facing, move._x );
         const float2 next = _playerPosition + move * ( _moveSpeed * _moveSpeedScale * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
         if ( _relicState.isBlocked( _playerPosition, next ) )
             return; // 바위 · 얼음 기둥
+        if ( const AdventureBarrierDef* const pBarrier = regions.findClosedBarrier( _playerPosition, next, state.getFlags() ) )
+        {
+            if ( state.getFlags().hasFlag( pBarrier->_toolFlag ) == false )
+                return; // 여는 도구가 없다
+            state.getFlags().setFlag( pBarrier->_flag );
+            SW_LOG_INFO_ID( "Adventure.BarrierOpened", "[Adventure] opened '%#'", pBarrier->_id.c_str() );
+        }
         if ( _encounterRegion.empty() == false )
         {
             // 전투 중에는 게이트가 닫힌다 — 그 지역 경계 안에 묶는다.
@@ -650,6 +657,8 @@ namespace sw
                 if ( bSolvedNow == false )
                     continue;
                 state.getFlags().setFlag( plate._flag );
+                if ( plate._toolFlag.isValid() )
+                    state.getFlags().setFlag( plate._toolFlag );
                 SW_LOG_INFO_ID( "Adventure.PlateSolved", "[Adventure] solved '%#' - %# gold", plate._id.c_str(), plate._gold );
                 if ( plate._gold > 0 )
                     grantReward( hashed_string( AdventureCampaign::kRewardGold ), plate._gold, plate._id );
@@ -745,7 +754,7 @@ namespace sw
         if ( _bStowQueued == SW_TRUE )
             _relicState.toggleStow();
         _bStowQueued = SW_FALSE;
-        movePlayer( _commandMove, deltaTime, *pRegions );
+        movePlayer( _commandMove, deltaTime, *pRegions, *pState );
         visitArea();
         updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );
         updateDish( deltaTime );
@@ -801,7 +810,9 @@ namespace sw
 
     bool AdventureGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( float3::fromHorizontal( _playerPosition ), outFocusObject, outFocusPosition ); // 지역 표 · 자리는 절대 자리다
+        float3 focus = float3::fromHorizontal( _playerPosition ); // 지역 표 · 자리는 절대 자리다
+        focus._y     = _relicState.getAltitude();
+        return answerCameraFocus( focus, outFocusObject, outFocusPosition );
     }
 
     bool AdventureGameModeComponent::isUniqueInScene() const

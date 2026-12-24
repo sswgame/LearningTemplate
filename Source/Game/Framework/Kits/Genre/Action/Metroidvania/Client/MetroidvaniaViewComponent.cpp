@@ -9,6 +9,7 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -26,6 +27,17 @@ namespace sw
     class GameObjectManager;
     class MetroidvaniaGameModeComponent;
     class MetroidvaniaHUDViewModel;
+
+    /** @brief 지역 하나에 있을 때만 도는 날씨 입자입니다. */
+    REFLECT()
+    struct MetroidvaniaAreaEffect
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Area id of the area graph" )
+        hashed_string _area{};
+        PROPERTY( Required, Tooltip = "Object with the VFX component of the weather" )
+        GameObjectHandle _body{};
+    };
 
     /**
      * @class MetroidvaniaViewComponent
@@ -48,6 +60,10 @@ namespace sw
         void updateView( GameObjectManager& manager, MetroidvaniaGameModeComponent& director );
         void submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director ) const;
         void updateScene( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director ) const;
+        /** @brief 새 먹물을 터뜨리고 지금 지역의 날씨만 돌립니다. */
+        void updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director );
+        /** @brief 오브젝트의 VFX 컴포넌트입니다. 없으면 nullptr 입니다. */
+        static VFXComponent* findEffect( GameObjectManager& manager, GameObjectHandle body );
         /** @brief 오브젝트 하나를 보이거나 숨기고, 보이면 평면 자리 @p position 을 가운데로 @p size 로 둡니다. */
         static void placeBody( GameObjectManager& manager, GameObjectHandle body, bool bShown, const float2& position, const float3& size );
         void        updateHUD( const MetroidvaniaGameModeComponent& director );
@@ -89,6 +105,20 @@ namespace sw
         vector<GameObjectHandle> _listEnemyBody{};
         PROPERTY( Category = "Scene", DisplayName = "Pickup Bodies", Tooltip = "Objects shown as the pickups, in pickup order" )
         vector<GameObjectHandle> _listPickupBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Rush Body", Tooltip = "Object shown as the boss-rush opponent" )
+        GameObjectHandle _rushBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Tool Bodies", Tooltip = "Objects shown as thrown tools in flight (at least as many as a tool carries)" )
+        vector<GameObjectHandle> _listToolBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Ink Effect", Tooltip = "Object with the VFX component of the ink burst" )
+        GameObjectHandle _inkBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Area Effects", Tooltip = "Weather effect per area; only the one of the current area plays" )
+        vector<MetroidvaniaAreaEffect> _listAreaEffect{};
+        PROPERTY( Category = "Look", DisplayName = "Tool Size", Units = m )
+        float3 _toolSize{ 0.3f, 0.15f, 0.15f };
+        PROPERTY( Transient )
+        int32 _shownInk{ 0 };
+        PROPERTY( Watch = "Metroidvania.AreaEffects", Transient, ReadOnly )
+        int32 _playingAreaEffects{ 0 };
         PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m )
         float3 _enemySize{ 0.9f, 1.0f, 0.9f };
         PROPERTY( Category = "Look", DisplayName = "Startup Scale", Tooltip = "Enemy height multiplier while it winds up an attack (the parry cue)", Min = 0.1 )
@@ -112,6 +142,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateScene( manager, director );
+        updateEffects( manager, director );
         updateHUD( director );
     }
 
@@ -153,16 +184,61 @@ namespace sw
         placeBody( manager, _playerBody, bAlive, director.getMotor().getPosition(), float3( halfExtents._x * 2.0f, halfExtents._y * 2.0f, halfExtents._x * 2.0f ) );
         const MetroidvaniaCorpse& corpse = director.getDeathRest().getCorpse();
         placeBody( manager, _corpseBody, corpse._bActive == SW_TRUE, corpse._position, _markerSize );
-        const vector<MetroidvaniaEnemy>& listEnemy = director.getEnemies();
-        for ( size_t index = 0; index < _listEnemyBody.size() && index < listEnemy.size(); ++index )
+        const vector<MetroidvaniaEnemy>& listEnemy  = director.getEnemies();
+        bool                             bRushShown = false;
+        for ( size_t index = 0; index < listEnemy.size(); ++index )
         {
-            const float32 heightScale = listEnemy[index]._startup.isActive() ? _startupScale : 1.0f;
-            placeBody( manager, _listEnemyBody[index], director.isEnemyAlive( index ), listEnemy[index]._position, float3( _enemySize._x, _enemySize._y * heightScale, _enemySize._z ) );
+            const bool             bRush       = listEnemy[index]._bRush == SW_TRUE;
+            const GameObjectHandle body        = bRush ? _rushBody : ( index < _listEnemyBody.size() ? _listEnemyBody[index] : GameObjectHandle{} );
+            const float32          heightScale = listEnemy[index]._startup.isActive() ? _startupScale : 1.0f;
+            placeBody( manager, body, director.isEnemyAlive( index ), listEnemy[index]._position, float3( _enemySize._x, _enemySize._y * heightScale, _enemySize._z ) );
+            bRushShown = bRushShown || bRush;
+        }
+        if ( bRushShown == false )
+            hideBody( manager, _rushBody );
+        const vector<ProjectileState>& listTool = director.getTools();
+        for ( size_t index = 0; index < _listToolBody.size(); ++index )
+        {
+            const bool   bShown   = index < listTool.size();
+            const float2 position = bShown ? float2{ listTool[index]._position._x, listTool[index]._position._y } : float2{};
+            placeBody( manager, _listToolBody[index], bShown, position, _toolSize );
         }
         const vector<MetroidvaniaPickupPlacement>& listPickup = director.getPickupPlacements();
         for ( size_t index = 0; index < _listPickupBody.size() && index < listPickup.size(); ++index )
         {
             placeBody( manager, _listPickupBody[index], director.isPickupLeft( index ), listPickup[index]._position, _markerSize );
+        }
+    }
+
+    VFXComponent* MetroidvaniaViewComponent::findEffect( GameObjectManager& manager, GameObjectHandle body )
+    {
+        GameObject* const pObject = body.isValid() ? manager.resolveGameObject( body ) : nullptr;
+        return pObject != nullptr ? pObject->getComponent<VFXComponent>() : nullptr;
+    }
+
+    void MetroidvaniaViewComponent::updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director )
+    {
+        const bool bNewInk = director.getInkCount() > _shownInk;
+        _shownInk          = director.getInkCount();
+        if ( bNewInk )
+        {
+            placeRoot( manager, _inkBody, MetroidvaniaGameModeComponent::toAbsolute( director.getInkPosition() ), float3( 1.0f, 1.0f, 1.0f ) );
+            VFXComponent* const pInk = findEffect( manager, _inkBody );
+            if ( pInk != nullptr )
+                pInk->play();
+        }
+        _playingAreaEffects = 0;
+        for ( const MetroidvaniaAreaEffect& areaEffect : _listAreaEffect )
+        {
+            VFXComponent* const pEffect = findEffect( manager, areaEffect._body );
+            if ( pEffect == nullptr )
+                continue;
+            const bool bHere = areaEffect._area == director.getArea();
+            if ( bHere && pEffect->isPlaying() == false )
+                pEffect->play();
+            else if ( bHere == false && pEffect->isPlaying() )
+                pEffect->stop();
+            _playingAreaEffects += pEffect->isPlaying() ? 1 : 0;
         }
     }
 

@@ -58,11 +58,18 @@ namespace sw
                 return bDefRead;
             }
 
-            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
+            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>` · `<Barrier>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
             struct RegionReader
             {
                 AdventureRegionDef& _region;
 
+                bool readBarrier( const XMLNode& node, ValidationContext& context )
+                {
+                    if ( readEntry( node, context, _region._listBarrier ) == false )
+                        return false;
+                    const AdventureBarrierDef& barrier = _region._listBarrier.back();
+                    return validateInside( _region, barrier._min, "barrier min", context ) && validateInside( _region, barrier._max, "barrier max", context );
+                }
                 bool readCamp( const XMLNode& node, ValidationContext& context )
                 {
                     return readSite( node, context, _region._camp ) && validateInside( _region, _region._camp._position, "camp", context );
@@ -126,6 +133,21 @@ namespace sw
         { return region.contains( position ); } );
     }
 
+    const AdventureBarrierDef* AdventureRegionCatalog::findClosedBarrier( const float2& from, const float2& to, const GameFlags& flags ) const
+    {
+        for ( const AdventureRegionDef& region : getAll() )
+        {
+            for ( const AdventureBarrierDef& barrier : region._listBarrier )
+            {
+                // 들어서는 걸음만 막는다 — 안에 서 있으면 빠져나갈 수 있다.
+                const bool bEntering = barrier.contains( to ) && barrier.contains( from ) == false;
+                if ( bEntering && flags.hasFlag( barrier._flag ) == false )
+                    return &barrier;
+            }
+        }
+        return nullptr;
+    }
+
     XMLElementReadResult AdventureRegionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<AdventureRegionCatalog>;
@@ -168,6 +190,7 @@ namespace sw
             Element::of<&Internal::RegionReader::readProp>( "Prop" ),
             Element::of<&Internal::RegionReader::readPlate>( "Plate" ),
             Element::of<&Internal::RegionReader::readCell>( "Cell" ),
+            Element::of<&Internal::RegionReader::readBarrier>( "Barrier" ),
         };
         Internal::RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.

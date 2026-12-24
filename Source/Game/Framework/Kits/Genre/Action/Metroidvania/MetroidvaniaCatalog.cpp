@@ -114,7 +114,7 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::_toolCatalog>( "Tool" ),
             Element::of<&MetroidvaniaCatalog::_synergyCatalog>( "Synergy" ),
             Element::of<&MetroidvaniaCatalog::_questCatalog>( "Quest" ),
-            Element::of<&MetroidvaniaCatalog::_rushCatalog>( "Rush" ),
+            Element::of<&MetroidvaniaCatalog::loadRush>( "Rush" ),
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
@@ -152,6 +152,25 @@ namespace sw
         if ( bValid == false )
             return false;
         return GameDataXML::addUnique( enemy, context, _enemyCatalog );
+    }
+
+    bool MetroidvaniaCatalog::loadRush( const XMLNode& node, ValidationContext& context )
+    {
+        auto [rush, bValid] = XMLFields::readProperties<MetroidvaniaRushDef>( node, context );
+        for ( XMLNode child = node.findChild( "Round" ); child.isValid(); child = child.findNextSibling( "Round" ) )
+        {
+            auto [round, bRoundRead] = XMLFields::readProperties<MetroidvaniaRushRound>( child, context );
+            bValid                   = bRoundRead && bValid;
+            rush._listRound.push_back( round );
+        }
+        if ( rush._listRound.size() < 2 )
+        {
+            context.addError( "MetroidvaniaCatalog.RushNeedsTwoRounds", "rush '%#' needs at least two <Round enemy=\"..\"/>", rush._id.c_str() );
+            bValid = false;
+        }
+        if ( bValid == false )
+            return false;
+        return GameDataXML::addUnique( rush, context, _rushCatalog );
     }
 } // namespace sw
 

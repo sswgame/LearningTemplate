@@ -277,13 +277,127 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, CrestToolHitsAheadAndListeningReadsAThou
     command._bToolPressed   = SW_TRUE;
     command._bListenPressed = SW_TRUE;
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( command ) );
-    test.run( 3 );
+    test.run( 10 ); // 1.5 m 를 14 m/s 로 날아간다
     SW_EXPECT_EQUAL( 1, test._pGameMode->getToolAmmo() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getInkCount() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getThoughtCount() );
     SW_EXPECT_TRUE( test._pGameMode->getThought() == "the bell" );
     test.run( 200 ); // 3 초가 지나면 글이 지워진다
     SW_EXPECT_TRUE( test._pGameMode->getThought().empty() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 던진 도구는 날아가는 중에 상태를 되살려도 마저 날아가 맞히고, 반대쪽으로 던지면 벽에서 사라진다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, ThrownToolFliesSurvivesRestoreAndStopsAtWalls )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), "<Crest id=\"wanderer\" tool=\"needle\"/><Tool id=\"needle\" damage=\"1\" range=\"30\" ammo=\"2\" speed=\"6\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand throwCommand;
+    throwCommand._bToolPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
+    test.run( 2 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getFlyingToolCount() );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getToolHitCount() );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getFlyingToolCount() );
+    test.run( 30 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
+
+    throwCommand._move = float2{ -1.0f, 0.0f }; // 왼쪽을 보고 던진다
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
+    test.run( 1 );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
+    test.run( 40 ); // 사거리(30 m)보다 훨씬 앞에서 벽에 닿는다
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 돌아오는 원반은 가는 길과 오는 길에 한 번씩 벤다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, ReturningToolHitsTheSameEnemyTwice )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ),
+                       "<Crest id=\"wanderer\" tool=\"disc\"/><Tool id=\"disc\" damage=\"1\" range=\"3\" ammo=\"1\" speed=\"10\" returns=\"true\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand throwCommand;
+    throwCommand._bToolPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( throwCommand ) );
+    test.run( 60 );
+    SW_EXPECT_EQUAL( 2, test._pGameMode->getToolHitCount() );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getFlyingToolCount() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 연속 도전은 놓인 적을 빼고 판마다 상대를 세우며, 도는 중의 상태를 되살릴 수 있고, 상대를 쓰러뜨려도 보스 플래그 · 통화가 생기지 않고 보상만 받는다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, BossRushRunsRoundsWithoutWinningTheGame )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.replace( directorXML.find( "_siteID=\"bench\"" ), string( "_siteID=\"bench\"" ).size(), "_siteID=\"altar\"" );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ),
+                       "<Site id=\"altar\" area=\"hall\" rush=\"trial\"/><Rush id=\"trial\" reward=\"20\"><Round enemy=\"warden\"/><Round enemy=\"warden\" heal=\"true\"/></Rush>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand use;
+    use._bUsePressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( use ) );
+    test.run( 3 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), test._pGameMode->getEnemies().size() );
+    SW_EXPECT_FALSE( test._pGameMode->isEnemyAlive( 0 ) ); // 놓인 적은 빠진다
+    SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 1 ) );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), test._pGameMode->getEnemies().size() );
+    SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 1 ) );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 30 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getRushRound() );
+    SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 1 ) ); // 둘째 판의 상대
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getRushClearCount() );
+    SW_EXPECT_EQUAL( 20, test._pGameMode->getCurrency() ); // 상대의 통화(60)는 없고 보상만
+    SW_EXPECT_EQUAL( size_t( 1 ), test._pGameMode->getEnemies().size() );
+    SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() != MatchResult::Win );
     test._manager.endPlay();
 }
 

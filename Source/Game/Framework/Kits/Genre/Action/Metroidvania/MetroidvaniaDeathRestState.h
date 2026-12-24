@@ -141,8 +141,6 @@ namespace sw
         int32 recordKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, DeterministicRandom32& random, ItemStackList& outDrops );
         /** @brief 그 위치의 적이 지금 살아 있는지(처치 기록이 없는지) 반환합니다. */
         bool isSpawnAlive( const hashed_string& spawnID ) const;
-        /** @brief 그 위치의 처치 기록을 지워 다시 세웁니다(연속 도전의 다음 판). */
-        void reviveSpawn( const hashed_string& spawnID );
         /** @brief 쌓인 알림을 꺼내 갑니다. */
         void pollEvents( vector<MetroidvaniaDeathRestEvent>& outListEvent );
 

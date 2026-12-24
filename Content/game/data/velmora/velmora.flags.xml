@@ -11,12 +11,15 @@
 	<Flag name="velmora.hero.lever" />
 	<Flag name="velmora.map.cinderhold" />
 	<Flag name="velmora.relic.arch_plate" />
+	<Flag name="velmora.opened.south_bramble" />
+	<Flag name="velmora.relic.bramble_plate" />
 	<Flag name="velmora.relic.brazier_plate" />
 	<Flag name="velmora.relic.fern_plate" />
 	<Flag name="velmora.relic.fern_race" />
 	<Flag name="velmora.relic.hearth_plate" />
 	<Flag name="velmora.relic.pond_plate" />
 	<Flag name="velmora.relic.wire_plate" />
+	<Flag name="velmora.tool.billhook" />
 	<Flag name="velmora.visited.cinderhold" />
 	<Flag name="velmora.visited.fernwood" />
 	<Flag name="velmora.visited.hearth" />
