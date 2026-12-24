@@ -127,7 +127,7 @@ namespace sw
          */
         void update( GameSeconds deltaTime );
 
-        FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor, DevCommand = "dialogue.start" )
+        FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor, DevCommand = "dialogue.start", Tooltip = "Start the dialogue at this node (0: the Start node)" )
         bool startDialogue( uint32 startNodeID = 0 );
         FUNCTION( DevCommand = "dialogue.advance", Tooltip = "Go to the next line" )
         bool advance();
@@ -156,26 +156,26 @@ namespace sw
         const DialogueRecord& getRecord() const { return _record; }
         /** @brief 지금 글 가운데 타자 출력이 보인 만큼입니다(현지화를 푼 글). */
         string getRevealedText() const;
-        FUNCTION( Watch = "Dialogue.Revealing" )
+        FUNCTION( Watch = "Dialogue.Revealing", Tooltip = "1 while the line is still being typed" )
         bool isRevealing() const { return _revealProgress < static_cast<float32>( _revealTotal ); }
         /** @brief 지금 줄의 화자 자세(초상화) 이름입니다. */
         const hashed_string& getCurrentPose() const { return _currentPose; }
-        FUNCTION( Watch = "Dialogue.Trust" )
+        FUNCTION( Watch = "Dialogue.Trust", Tooltip = "Trust left in the cross-examination" )
         int32 getTrust() const;
-        FUNCTION( Watch = "Dialogue.ChoiceRemaining" )
+        FUNCTION( Watch = "Dialogue.ChoiceRemaining", Tooltip = "Seconds left to answer the choice" )
         float32 getChoiceRemaining() const { return _choiceTimer.getRemaining(); }
-        FUNCTION( Watch = "Dialogue.Backlog" )
+        FUNCTION( Watch = "Dialogue.Backlog", Tooltip = "Number of lines in the dialogue log" )
         uint32 countBacklog() const { return static_cast<uint32>( _record.getBacklog().size() ); }
-        FUNCTION( Watch = "Dialogue.Checks" )
+        FUNCTION( Watch = "Dialogue.Checks", Tooltip = "Number of dice checks made" )
         uint32 countChecks() const { return static_cast<uint32>( _record.getChecks().size() ); }
-        FUNCTION( Watch = "Dialogue.Choices" )
+        FUNCTION( Watch = "Dialogue.Choices", Tooltip = "Number of choices made" )
         int32 countChoices() const { return _record.computeStats()._choiceCount; }
-        FUNCTION( Watch = "Dialogue.Remembered" )
+        FUNCTION( Watch = "Dialogue.Remembered", Tooltip = "Number of choices the speaker remembers" )
         int32 countRemembered() const { return _record.computeStats()._rememberedCount; }
-        FUNCTION( Watch = "Dialogue.Silent" )
+        FUNCTION( Watch = "Dialogue.Silent", Tooltip = "Number of choices left unanswered" )
         int32 countSilent() const { return _record.computeStats()._silentCount; }
         /** @brief 법정 기록에 든 증거의 설명 개정 번호입니다. 없으면 비어 있습니다. */
-        FUNCTION( Watch = "Dialogue.Evidence" )
+        FUNCTION( Watch = "Dialogue.Evidence", Tooltip = "Description revision of the court record entry given as key" )
         optional<int32> findEvidenceRevision( const hashed_string& evidenceID ) const { return _record.getEvidence().findRevision( evidenceID ); }
         /**
          * @brief 에디터 대사 미리보기입니다. 이 러너의 그래프가 @p graphPath 면 줄을 보이고 화자 @p speakerID 에 묶인 오브젝트를 돌려줍니다(에디터가 그것을 고른다).
@@ -195,9 +195,9 @@ namespace sw
         /** @brief `_bPostSubtitles` 가 줄을 보낼 곳입니다. 테스트가 정하며 nullptr 이면 엔진 서비스(`ISubtitleSink`, 전용 서버는 없다)를 씁니다. 빌려 씁니다. */
         void setSubtitleSink( ISubtitleSink* pSubtitleSink ) { _pSubtitleSinkOverride = pSubtitleSink; }
 
-        FUNCTION( Watch = "Dialogue.State" )
+        FUNCTION( Watch = "Dialogue.State", Tooltip = "Runner state" )
         DialogueRunnerState getState() const;
-        FUNCTION( Watch = "Dialogue.Node" )
+        FUNCTION( Watch = "Dialogue.Node", Tooltip = "Id of the current node" )
         uint32 getCurrentNodeID() const;
         /** @brief 지금 줄의 화자 이름 · 글 · 선택지입니다. 현지화 키이거나 원문이며 보이는 쪽(글 위젯 · 자막)이 그릴 때 풉니다 — 푼 글을 들면 대화 중에 언어를 바꿔도 그대로다. */
         const string& getCurrentSpeaker() const;
