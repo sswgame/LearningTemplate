@@ -203,6 +203,7 @@ namespace sw
         , _batch{}
         , _pPrimitiveRegistry{ nullptr }
         , _surfaceOrigin{}
+        , _drawCenter{}
         , _waveAmplitudeScale{ 1.0f }
         , _boundsWaveScale{ 1.0f }
         , _surfaceBoundsRadius{ 0.0f }
@@ -317,8 +318,9 @@ namespace sw
     void WaterBodyComponent::onWorldOriginShifted( const float3& delta )
     {
         _surfaceOrigin += delta;
+        _drawCenter += delta;
         if ( _batch != nullptr )
-            _batch->setWorld( 0, float4x4::makeTranslation( _surfaceOrigin ) );
+            _batch->setWorld( 0, float4x4::makeTranslation( _drawCenter ) );
         if ( getWorldPosition() == _surfaceOrigin )
             _bOriginDirty.store( false, std::memory_order_relaxed ); // 원점만 옮았다 — 수면 메시는 그대로다
     }
@@ -407,6 +409,8 @@ namespace sw
     bool WaterBodyComponent::computeStreamingBounds( AABB& outBox ) const
     {
         const float3 origin = getWorldPosition();
+        if ( _shape == WaterBodyShape::Ocean )
+            return false; // 덮는 상자가 없다 — 피벗 셀(보통 늘 올라 있는 씬 조각)을 따른다
         if ( _shape != WaterBodyShape::River )
         {
             outBox = AABB::fromCenterHalfSize( origin, float3::fromHorizontal( _size * 0.5f ) );
@@ -476,6 +480,7 @@ namespace sw
         _batch.reset();
         // 질의도 이 원점을 쓴다. 물은 움직이지 않는 것으로 보고, 옮기면 다시 만든다(트랜스폼 변경은 onWorldTransformUpdated 가 알린다).
         _surfaceOrigin              = getWorldPosition();
+        _drawCenter                 = _surfaceOrigin;
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr && _spatialEntry.isValid() ) // 모양 · 크기 · 강 경로가 바뀌면 이 길로 다시 짓는다
             pManager->getSubsystem<SceneSpatialGridSubsystem>().setExtent( _spatialEntry, computeSurfaceRadius() );
@@ -623,6 +628,11 @@ namespace sw
             outBaseHeight = _surfaceOrigin._y + sample._baseHeight;
             return true;
         }
+        if ( _shape == WaterBodyShape::Ocean )
+        {
+            outBaseHeight = _surfaceOrigin._y;
+            return true;
+        }
         const bool bInside = MathUtil::abs( worldX - _surfaceOrigin._x ) <= 0.5f * _size._x && MathUtil::abs( worldZ - _surfaceOrigin._z ) <= 0.5f * _size._y;
         outBaseHeight      = _surfaceOrigin._y;
         return bInside;
@@ -746,8 +756,16 @@ namespace sw
             WaterBodyComponentInternal::kSpatialLayer, viewPosition._x, viewPosition._z, manager.getComponentRegistry().getAll<WaterBodyComponent>(), [&viewPosition]( const WaterBodyComponent& water )
         {
             float32 depth{ 0.0f };
-            return water._bUnderwaterFog && water.isUnderwater( viewPosition, depth );
+            return water._shape != WaterBodyShape::Ocean && water._bUnderwaterFog && water.isUnderwater( viewPosition, depth );
         } );
+        if ( pWater == nullptr )
+        {
+            float32                   depth{ 0.0f };
+            const WaterBodyComponent* pOcean    = findOcean( manager );
+            const bool                bOceanFog = pOcean != nullptr && pOcean->_bUnderwaterFog;
+            if ( bOceanFog && pOcean->isUnderwater( viewPosition, depth ) )
+                pWater = pOcean;
+        }
         if ( pWater == nullptr )
             return false;
         outSettings                = FogSettings{};
@@ -760,19 +778,68 @@ namespace sw
 
     WaterBodyComponent* WaterBodyComponent::findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ )
     {
-        return manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>( WaterBodyComponentInternal::kSpatialLayer, worldX, worldZ,
-                                                                                                  manager.getComponentRegistry().getAll<WaterBodyComponent>(),
-                                                                                                  [worldX, worldZ]( const WaterBodyComponent& water )
-        { return water.containsPosition( worldX, worldZ ); } );
+        WaterBodyComponent* const pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
+            WaterBodyComponentInternal::kSpatialLayer, worldX, worldZ, manager.getComponentRegistry().getAll<WaterBodyComponent>(),
+            [worldX, worldZ]( const WaterBodyComponent& water )
+        { return water._shape != WaterBodyShape::Ocean && water.containsPosition( worldX, worldZ ); } );
+        return pWater != nullptr ? pWater : findOcean( manager );
+    }
+
+    WaterBodyComponent* WaterBodyComponent::findOcean( const GameObjectManager& manager )
+    {
+        for ( WaterBodyComponent* pWater : manager.getComponentRegistry().getAll<WaterBodyComponent>() )
+        {
+            const bool bLive = pWater != nullptr && pWater->isPendingDestroy() == false && pWater->isActiveInHierarchy();
+            if ( bLive && pWater->_shape == WaterBodyShape::Ocean )
+                return pWater;
+        }
+        return nullptr;
+    }
+
+    uint32 WaterBodyComponent::computeOceanLevelCount( float32 halfExtent, float32 cellSize )
+    {
+        uint32  levelCount = 1;
+        float32 reach      = static_cast<float32>( kOceanInnerHalfCells ) * cellSize;
+        while ( reach < halfExtent && levelCount < kOceanMaxLevelCount )
+        {
+            reach *= 2.0f;
+            ++levelCount;
+        }
+        return levelCount;
+    }
+
+    float3 WaterBodyComponent::computeOceanCenter( const float3& viewPosition ) const
+    {
+        const uint32  levelCount = computeOceanLevelCount( 0.5f * MathUtil::max( _size._x, _size._y ), _cellSize );
+        const float32 step       = _cellSize * static_cast<float32>( 1u << ( levelCount - 1 ) );
+        return float3{ MathUtil::floor( viewPosition._x / step ) * step, _surfaceOrigin._y, MathUtil::floor( viewPosition._z / step ) * step };
+    }
+
+    void WaterBodyComponent::followView( const GameObjectManager& manager, const float3& viewPosition )
+    {
+        WaterBodyComponent* const pOcean = findOcean( manager );
+        if ( pOcean == nullptr || pOcean->_batch == nullptr )
+            return;
+        const float3 center = pOcean->computeOceanCenter( viewPosition );
+        if ( center == pOcean->_drawCenter )
+            return;
+        pOcean->_drawCenter = center;
+        pOcean->_batch->setWorld( 0, float4x4::makeTranslation( center ) );
     }
 
     const WaterBodyComponent* WaterBodyComponent::findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity )
     {
-        WaterFlowSample                 sample{};
-        const WaterBodyComponent* const pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
+        WaterFlowSample           sample{};
+        const WaterBodyComponent* pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
             WaterBodyComponentInternal::kSpatialLayer, worldX, worldZ, manager.getComponentRegistry().getAll<WaterBodyComponent>(),
             [worldX, worldZ, &sample]( const WaterBodyComponent& water )
-        { return water.findFlow( worldX, worldZ, sample ); } );
+        { return water._shape != WaterBodyShape::Ocean && water.findFlow( worldX, worldZ, sample ); } );
+        if ( pWater == nullptr )
+        {
+            const WaterBodyComponent* const pOcean = findOcean( manager );
+            if ( pOcean != nullptr && pOcean->findFlow( worldX, worldZ, sample ) )
+                pWater = pOcean;
+        }
         if ( pWater != nullptr )
         {
             outHeight       = sample._baseHeight + pWater->computeWaveHeight( worldX, worldZ, -1.0f );

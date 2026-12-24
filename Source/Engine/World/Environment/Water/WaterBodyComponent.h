@@ -45,6 +45,7 @@ namespace sw
     {
         Lake = 0, ///< 오너 위치를 중심으로 한 사각 수면이다(`_size`).
         River,    ///< `_listRiverPoint` 를 이은 띠다(폭 `_riverWidth`). 점마다 수면 높이가 다르다.
+        Ocean,    ///< 끝없는 바다다. 어디든 덮고(호수 · 강이 겹치면 그쪽이 이긴다), 그리는 LOD 격자가 시점을 따라간다. `_size` 는 그리는 폭이다.
     };
 
     /** @brief 물 한 자리의 흐름입니다(강 · 호수의 질의, 수면 메시 굽기). */
@@ -112,6 +113,10 @@ namespace sw
         SW_REGISTERED_COMPONENT( WaterBodyComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+        /** @brief 바다 LOD 격자 가장 안쪽 단의 반 변 셀 수입니다(짝수). 단마다 셀 크기와 반 변이 두 배가 된다. */
+        static constexpr uint32 kOceanInnerHalfCells = 32;
+        /** @brief 바다 LOD 단 수의 상한입니다(반 변 = 32 × 셀 × 128). */
+        static constexpr uint32 kOceanMaxLevelCount = 8;
 
         explicit WaterBodyComponent( GameObject& owner );
         ~WaterBodyComponent() override;
@@ -188,6 +193,12 @@ namespace sw
          * @details 높이 감쇠 0 의 균일 안개이고 라이트 산란 · 볼륨은 없다(나머지 칸은 `FogSettings` 기본값). `FogComponent::findFog` 가 이 값으로 컴포넌트의 안개를 덮는다.
          */
         [[nodiscard]] static bool findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
+        /** @brief 바다 격자가 @p halfExtent 를 덮는 데 드는 LOD 단 수입니다(1 .. `kOceanMaxLevelCount`). */
+        static uint32 computeOceanLevelCount( float32 halfExtent, float32 cellSize );
+        /** @brief 시점 @p viewPosition 을 따라 바다 격자를 옮길 자리입니다 — 가장 거친 셀 크기의 배수라 옮겨도 정점이 물 위에서 미끄러지지 않는다. y 는 수면 원점 높이입니다. */
+        float3 computeOceanCenter( const float3& viewPosition ) const;
+        /** @brief @p manager 의 바다 격자를 시점 @p viewPosition 아래로 옮깁니다(그리기만, 질의는 그대로). 게임 스레드, 틱 밖에서 부릅니다. */
+        static void followView( const GameObjectManager& manager, const float3& viewPosition );
         /** @brief @p manager 의 물 가운데 월드 (x, z) 를 덮는 첫 물입니다. 빌린 포인터입니다. */
         static WaterBodyComponent* findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
         /**
@@ -254,6 +265,8 @@ namespace sw
         void writeMaterialValues();
         /** @brief 지금 진폭 배율의 파도를 더한 수면 바운드 반지름입니다(파도가 메시를 위아래와 옆으로 민다). */
         float32 computeBoundsRadius() const;
+        /** @brief 켜진 첫 바다입니다. 없으면 nullptr 입니다. */
+        static WaterBodyComponent* findOcean( const GameObjectManager& manager );
         /**
          * @brief 켜진 첫 물만 일한다(물이 여럿이어도 바디 하나에 한 번). 부력 컴포넌트가 없는 깨어 있는 동적 강체에 셰이프 폰툰으로 부력 · 저항을 준다.
          * @details 트리거, 바퀴 차(`WheeledVehicleComponent` 가 침수를 정한다), 구역 유체 필드 안의 바디, 물속을 끈 마스크 볼륨(배 선체) 안의 바디는 뺀다.
@@ -315,6 +328,8 @@ namespace sw
         PrimitiveRegistry*            _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
         PROPERTY( Transient )
         float3 _surfaceOrigin; ///< 메시를 만들 때의 오너 월드 위치다.
+        PROPERTY( Transient )
+        float3 _drawCenter; ///< 그리는 메시의 지금 자리(바다만 시점을 따라 옮긴다, 나머지는 `_surfaceOrigin`)
         PROPERTY( RuntimeState )
         float32 _waveTime{ 0.0f };
         PROPERTY( Transient )
