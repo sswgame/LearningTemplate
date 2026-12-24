@@ -210,7 +210,7 @@ float computeBrokenFoam( float2 drift, float time, float foamAmount )
 
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
-    const float3 rippleNormal = computeRippleNormal( context._worldPosition.xz, context._user._shading.y, context._user._flow );
+    const float3 rippleNormal = computeRippleNormal( context._worldPosition.xz, context._user._shading.y, context._user._flow.xyz );
 
     MaterialSurface surface;
     surface._albedo = float4( context._user._waterColor.rgb, 1.0f );
