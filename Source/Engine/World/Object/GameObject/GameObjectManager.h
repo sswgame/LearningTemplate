@@ -276,10 +276,14 @@ namespace sw
         void endPlay();
 
         /**
-         * @brief `update` 를 시작한 횟수입니다(게임 스레드의 씬 프레임 번호). 한 프레임의 틱 · 틱 뒤 큐 · 그 뒤 패킷 만들기가 같은 값을 봅니다.
-         * @details "이번 프레임에 세워진 표시인가"를 비트 비우기 없이 번호 비교로 정하게 한다(`CameraComponent::markCut`).
+         * @brief 씬 걸음 번호입니다. 한 걸음의 틱 · 틱 뒤 큐가 같은 값을 봅니다(`InteractableComponent` 의 걸음마다 한 번 완료).
+         * @details 배속은 한 호스트 프레임에 여러 걸음을 돈다. 프레임 단위 표시는 `getFrameNumber` 입니다.
          */
         uint64 getUpdateCount() const { return _updateCount; }
+        /** @brief 호스트 프레임 번호입니다. 배속으로 한 프레임을 여러 걸음에 돌아도 한 번만 오릅니다 — "이번 프레임에 세운 표시"(`CameraComponent::markCut`)가 씁니다. */
+        uint64 getFrameNumber() const { return _frameNumber; }
+        /** @brief 다음 `update` 가 같은 호스트 프레임의 걸음임을 알립니다(`Engine::advanceGameStep`). */
+        void continueFrame() { _bContinueFrame = SW_TRUE; }
         /** @brief `update` 가운데 시간이 흐른 것의 수입니다 — 게임플레이가 프레임 수로 재는 창은 이것을 쓴다. 멈춘 프레임(로딩 화면 · 일시 정지)을 세면 로딩 길이에 따라 결과가 갈린다. */
         uint64 getRunningUpdateCount() const { return _runningUpdateCount; }
 
@@ -320,6 +324,8 @@ namespace sw
         /**
          * @brief 씬 한 프레임을 진행합니다. `SceneFrameStep` 의 단계를 열거자 순서대로 돕니다.
          * @details 순서와 각 단계가 하는 일은 그 표 하나에 있습니다. 단계마다 `GT.Scene.tick.*` 프로파일 스코프가 있습니다.
+         *          세계 시계가 1 배속을 넘으면 델타를 키우지 않고 씬 한 프레임을 1 배속 크기로 여러 번 돕니다(`SceneTimeClocks::computeStepCount`).
+         *          두 번째 걸음부터 입력의 눌림 · 뗌은 가립니다.
          */
         void update( GameSeconds deltaTime );
         /**
@@ -844,6 +850,8 @@ namespace sw
 
         /** @brief 프레임 단계 @p step 의 본문입니다. `update` 가 열거자 순서대로 부른다. 열거자를 더하면 switch 가 그 칸을 요구한다(-Wswitch). */
         void runFrameStep( SceneFrameStep step, GameSeconds deltaTime );
+        /** @brief 시계를 진행한 뒤 씬 한 걸음(`SceneFrameStep` 전부)을 돕니다. */
+        void runUpdateStep();
 
     private:
         /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */
@@ -899,6 +907,9 @@ namespace sw
         uint8 _bBuiltOnWorker : 1;
         /** @brief `_viewPosition` · `_viewForward` 가 채워졌습니다. */
         uint8 _bHasViewPose : 1;
+        /** @brief 다음 `update` 는 같은 호스트 프레임의 걸음이라 프레임 번호를 올리지 않는다(`continueFrame`). */
+        uint8  _bContinueFrame : 1;
+        uint64 _frameNumber; ///< 호스트 프레임 번호(`getFrameNumber`)
         /** @brief `update` 를 시작한 횟수입니다(`getUpdateCount`). */
         uint64 _updateCount;
         uint64 _runningUpdateCount; ///< 시간이 흐른 `update` 의 수(`getRunningUpdateCount`)

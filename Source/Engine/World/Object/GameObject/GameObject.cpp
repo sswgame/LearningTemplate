@@ -388,6 +388,16 @@ namespace sw
         return clocks.getRelativeScale( getTimeClock() );
     }
 
+    float32 GameObject::computePhysicsTimeScale() const
+    {
+        return MathUtil::min( computeTimeScale(), 1.0f );
+    }
+
+    bool GameObject::isSteppedOut() const
+    {
+        return _pOwnerManager != nullptr && static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks().isSteppedOut( getTimeClock() );
+    }
+
     void GameObject::refreshActiveInHierarchy()
     {
         // 자손으로는 명시적 스택으로 내려간다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다(`SceneComponent::markDescendantsDirty` 와 같다).

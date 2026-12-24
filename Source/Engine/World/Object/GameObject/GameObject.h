@@ -104,8 +104,12 @@ namespace sw
         void setTimeClock( uint16 clock );
         /** @brief `setTimeClock` 으로 정한 자기 시계입니다(정하지 않았으면 `kInheritClock`) — 남의 것을 덮지 않으려는 쪽이 본다. */
         uint16 getOwnTimeClock() const { return _timeClock; }
-        /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). 세계 시계의 고정 스텝을 나눠 쓰는 물리가 곱합니다. */
+        /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). */
         float32 computeTimeScale() const;
+        /** @brief 고정 스텝 하나에 곱할 배속(0 ~ 1)입니다. 느린 것은 속도를 줄이고, 1 을 넘는 배속은 그 오브젝트의 스텝 수가 냅니다(`ScenePhysicsSubsystem`). */
+        float32 computePhysicsTimeScale() const;
+        /** @brief 지금 씬 걸음에 이 오브젝트의 시계가 들지 않는가입니다. 물리 프레임마다 쌓는 입력은 이때 거절합니다 — 다음 자기 스텝에 겹쳐 쌓이지 않게. */
+        bool isSteppedOut() const;
         /**
          * @brief 지금까지 받은 핸들이 이 오브젝트를 더는 가리키지 않게 합니다 — 풀이 돌려받을 때(앞 생이 끝날 때) 부릅니다. 파괴한 것처럼 앞 핸들은 nullptr 로 풀립니다.
          * @details 이 오브젝트의 `GameObjectHandle` 만 끊는다. 자식 오브젝트의 핸들과 `ComponentHandle` 은 프리팹 안의 참조(자식 · 형제 컴포넌트)라 생을 넘어 이어져야 하므로 그대로다.

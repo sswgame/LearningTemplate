@@ -6,6 +6,7 @@ namespace sw
 {
     KeyboardDevice::KeyboardDevice()
         : _keys{}
+        , _hiddenKeys{}
     {
     }
 
@@ -26,6 +27,12 @@ namespace sw
     void KeyboardDevice::resetState()
     {
         _keys.reset();
+    }
+
+    void KeyboardDevice::hideFrameEdges()
+    {
+        _hiddenKeys = _keys;
+        _keys.clearEdges();
     }
 
     bool KeyboardDevice::isControlDown( uint16 controlIndex ) const

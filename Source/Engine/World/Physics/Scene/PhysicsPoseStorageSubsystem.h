@@ -112,7 +112,7 @@ namespace sw
         Rotation          _arrCurrentRotation[kSlotCount];
         Vector            _arrLinearVelocity[kSlotCount];  ///< 마지막 스텝 뒤 선속도
         Angular           _arrAngularVelocity[kSlotCount]; ///< 마지막 스텝 뒤 각속도
-        uint64            _arrMovedStep[kSlotCount];       ///< 바디가 마지막으로 깨어 있던 스텝 번호(`ScenePhysicsSubsystem::getStepCount`)
+        uint64            _arrMovedStep[kSlotCount];       ///< 바디가 마지막으로 깨어 있던 스텝의 일련번호(`FixedStepClockGroup::_lastStepSerial` 과 견준다)
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )

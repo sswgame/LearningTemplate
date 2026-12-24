@@ -355,6 +355,8 @@ namespace sw
         , _uniqueDestroyScratch{}
         , _listDestroyedScratch{}
         , _listDestroyRecordScratch{}
+        , _listFrozenBody{}
+        , _pStepFilter{ nullptr }
     {
         _layers = _settings.makeCollisionLayers();
 
@@ -400,12 +402,102 @@ namespace sw
             for ( int32 eventIndex = 0; eventIndex < events.moveCount; ++eventIndex )
             {
                 const PhysicsBodyHandle body = findHandleOfUserData( events.moveEvents[eventIndex].userData );
-                if ( body.isValid() )
+                if ( body.isValid() == false )
+                    continue;
+                // 세운 바디는 겹침 해소로 조금 밀려도 움직인 바디가 아니다(끝에 되돌아간다).
+                const BodyRecord* const pRecord   = findBody( body );
+                const bool              bStanding = _pStepFilter != nullptr && pRecord != nullptr && _pStepFilter->isStepped( pRecord->_userData ) == false;
+                if ( bStanding == false )
                     _listMovedBody.push_back( body );
             }
             VectorUtil::sortUnique( _listMovedBody ); // 이벤트 순서는 일꾼 수를 따를 수 있다 — 핸들 순으로 고정한다
         }
         flushEvents();
+    }
+
+    // shortcut: Box2D v3.1 에는 상태를 뜨는 API 가 없어 선 섬은 재워 충격량을 지키고, 흐르는 바디와 같은 섬의 선 바디는 자세 · 속도만 되돌린다.
+    // 깨울 때 접촉의 푸는 차례가 바뀌고 잠듦 타이머가 0 이 돼, 빠른 2D 바디가 도는 동안 세계의 2D 더미는 비트까지 같지 않고 잠들지 않는다.
+    // Box2D 가 상태 저장 API 를 내면 3D 처럼 떠서 되돌린다.
+    void Box2DPhysicsScene::beginPartialStep( const IPhysicsStepFilter& filter )
+    {
+        SW_ASSERT( _pStepFilter == nullptr );
+        _pStepFilter = &filter;
+        _listFrozenBody.clear();
+        vector<FrozenBody> listSteppedAwake; // 섬째 잠들 수 있어 흐르는 바디의 속도도 든다
+        _bodies.forEach( [this, &filter, &listSteppedAwake]( BodyRecord& record )
+        {
+            if ( record._bEnabled == false || b2Body_GetType( record._bodyID ) == b2_staticBody )
+                return;
+            FrozenBody state{};
+            state._bodyID          = record._bodyID;
+            state._transform       = b2Body_GetTransform( record._bodyID );
+            state._massData        = b2Body_GetMassData( record._bodyID );
+            state._linearVelocity  = b2Body_GetLinearVelocity( record._bodyID );
+            state._angularVelocity = b2Body_GetAngularVelocity( record._bodyID );
+            state._gravityScale    = b2Body_GetGravityScale( record._bodyID );
+            state._bAwake          = b2Body_IsAwake( record._bodyID );
+            if ( filter.isStepped( record._userData ) == false )
+                _listFrozenBody.push_back( state );
+            else if ( state._bAwake )
+                listSteppedAwake.push_back( state );
+        } );
+        for ( const FrozenBody& frozen : _listFrozenBody )
+        {
+            if ( frozen._bAwake )
+                b2Body_SetAwake( frozen._bodyID, false );
+        }
+        for ( const FrozenBody& stepped : listSteppedAwake )
+        {
+            b2Body_SetAwake( stepped._bodyID, true );
+            b2Body_SetLinearVelocity( stepped._bodyID, stepped._linearVelocity );
+            b2Body_SetAngularVelocity( stepped._bodyID, stepped._angularVelocity );
+        }
+        // 흐르는 바디가 선 섬을 깨워도 선 바디는 질량 없는 벽이고 중력을 받지 않는다.
+        for ( const FrozenBody& frozen : _listFrozenBody )
+        {
+            b2Body_SetLinearVelocity( frozen._bodyID, b2Vec2{ 0.0f, 0.0f } );
+            b2Body_SetAngularVelocity( frozen._bodyID, 0.0f );
+            b2Body_SetGravityScale( frozen._bodyID, 0.0f );
+            if ( b2Body_GetType( frozen._bodyID ) == b2_dynamicBody )
+                b2Body_SetMassData( frozen._bodyID, b2MassData{ 0.0f, frozen._massData.center, 0.0f } );
+        }
+    }
+
+    void Box2DPhysicsScene::endPartialStep()
+    {
+        for ( const FrozenBody& frozen : _listFrozenBody )
+        {
+            if ( b2Body_IsValid( frozen._bodyID ) == false )
+                continue; // 걸음 사이에 지워진 바디
+            if ( b2Body_GetType( frozen._bodyID ) == b2_dynamicBody )
+                b2Body_SetMassData( frozen._bodyID, frozen._massData );
+            b2Body_SetGravityScale( frozen._bodyID, frozen._gravityScale );
+            if ( frozen._bAwake )
+                b2Body_SetAwake( frozen._bodyID, true );
+            const b2Transform current = b2Body_GetTransform( frozen._bodyID );
+            const bool        bMoved  = current.p.x != frozen._transform.p.x || current.p.y != frozen._transform.p.y || current.q.c != frozen._transform.q.c ||
+                                current.q.s != frozen._transform.q.s;
+            if ( bMoved )
+                b2Body_SetTransform( frozen._bodyID, frozen._transform.p, frozen._transform.q );
+            if ( frozen._bAwake )
+            {
+                b2Body_SetLinearVelocity( frozen._bodyID, frozen._linearVelocity );
+                b2Body_SetAngularVelocity( frozen._bodyID, frozen._angularVelocity );
+            }
+        }
+        _listFrozenBody.clear();
+        _pStepFilter = nullptr;
+    }
+
+    bool Box2DPhysicsScene::isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
+    {
+        if ( _pStepFilter == nullptr )
+            return true;
+        const BodyRecord* const pRecordA = findBody( bodyA );
+        const BodyRecord* const pRecordB = findBody( bodyB );
+        if ( pRecordA == nullptr || pRecordB == nullptr )
+            return true; // 지운 바디의 쌍은 끝을 낸다
+        return _pStepFilter->isPairStepped( pRecordA->_userData, pRecordA->_type, pRecordB->_userData, pRecordB->_type );
     }
 
     void Box2DPhysicsScene::setGravity( const float2& gravity )
@@ -1149,7 +1241,9 @@ namespace sw
             _contactTracker.endSubContact( findHandleOfShape( event.sensorShapeId ), findHandleOfShape( event.visitorShapeId ) );
         }
 
-        _contactTracker.flushEvents( _listContactEvent );
+        // 시작 · 끝은 거르지 않는다 — Box2D 는 상태가 바뀔 때만 알려, 버리면 추적기가 Box2D 와 어긋난다.
+        _contactTracker.flushEvents( _listContactEvent, [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
+        { return isContactStepped( bodyA, bodyB ); } );
         // 유지의 충격량은 그 스텝에 푼 접촉 충격량이다(쉬는 상자는 무게 × 스텝). 3D(Jolt 의 유지 어림값)와 같은 의미다.
         for ( PhysicsContactEvent2D& event : _listContactEvent )
         {

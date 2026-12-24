@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Launch/HeadlessSubsystem.h"
+#include "Engine/System/Launch/SteppedFrameEvents.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -103,6 +104,12 @@ namespace sw
          */
         void beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime );
         /**
+         * @brief 게임 걸음 하나의 엔진 쪽(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트 · 씬 틱)만 렌더 없이 진행합니다.
+         * @details 배속이 1 을 넘는 프레임은 게임 걸음이 여러 번이다(`FrameClock::nextStep`). 마지막 걸음은 `update` 가, 그 앞 걸음은 이 함수가 맡는다.
+         *          프레임에 한 번뿐인 것(입력의 눌림 · 뗌, 실제 경과)은 첫 걸음이 쓰고, `update` 의 씬 틱까지 가린다.
+         */
+        void advanceGameStep( GameSeconds deltaTime );
+        /**
          * @brief 씬 업데이트, RHI 제출 등을 수행합니다.
          * @param deltaTime 이번 프레임의 게임 시간(`beginFrame` 에 준 것과 같은 값)
          * @param views 호스트가 요청한 오프스크린 출력(에디터 게임 뷰 · 씬 뷰). 둘 다 비면 백버퍼에 게임 카메라로 그립니다.
@@ -171,6 +178,12 @@ namespace sw
         EngineFrameContext makeFrameContext() const;
         /** @brief 프레임 앞 서브시스템을 돌립니다 — 셰이더 핫 리로드, 파일 대화 상자 결과, 에셋 스트리밍 큐, 씬 전환, 이벤트, 오디오(`update` 의 첫 구간). */
         void updateFrameSubsystems();
+        /** @brief 결정적 실행이면 걸린 에셋 일을 모두 끝냅니다 — 게임 걸음마다 부릅니다. */
+        void finishDeterministicAssetJobs();
+        /** @brief 게임 걸음마다 도는 서브시스템입니다(스트리밍 완료 → 씬 전환 → 이벤트). */
+        void updateStepServices();
+        /** @brief 활성 씬을 한 걸음 틱합니다. 그동안 에셋 로드 관찰자에게 씬 갱신 중임을 알립니다. */
+        void tickActiveScene( GameSeconds deltaTime );
         /**
          * @brief 활성 씬을 틱합니다. 게임 카메라와 입력이 쓰는 게임 화면 크기를 틱 전에 적고(@p vpWidth · @p vpHeight), 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 돌립니다.
          * @details 미리보기 씬은 @p views 가 이번 프레임에 그려 달라고 한 씬만 틱합니다(`ScenePreviewTick::WhenDrawn`).
@@ -215,10 +228,14 @@ namespace sw
         /** @brief 이번 프레임 씬이 흘린 시간(초)입니다. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐릅니다. */
         GameSeconds _sceneDeltaSeconds;
         uint8       _bGamePaused; ///< 이번 프레임에 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
-        /** @brief 이번 프레임의 게임 시간입니다(`beginFrame` · `update` 가 받은 값). 프레임 관찰자 문맥의 `_deltaTime` 입니다. */
+        /** @brief 앞 걸음(`advanceGameStep`)이 쓴 눌림 · 뗌과 실제 경과를 `update` 의 씬 틱 뒤까지 가립니다. */
+        SteppedFrameEvents _steppedFrameEvents;
+        /** @brief 이번 프레임의 게임 시간입니다(`beginFrame` · `update` 가 받은 값, `update` 뒤에는 모든 걸음의 합). 프레임 관찰자 문맥의 `_deltaTime` 입니다. */
         GameSeconds _frameDeltaTime;
         /** @brief 이번 프레임의 실제 경과입니다(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime` 입니다. */
         RealSeconds _frameUnscaledDeltaTime;
+        /** @brief `advanceGameStep` 이 씬에 흘린 게임 시간의 합입니다. */
+        GameSeconds _steppedDeltaTime;
         /** @brief 공용 범위의 종료 요청입니다(`_sharedScope` 소유 — 빌려 쓴다). 공용 서브시스템이 내려가기 전에 `shutdown` 이 비운다. */
         QuitRequestSubsystem* _pQuitRequest;
 

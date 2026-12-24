@@ -170,6 +170,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addForce( const Vector& force )
     {
+        if ( _owner.getOwner().isSteppedOut() )
+            return; // 힘 · 토크 · 표면 속도는 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _pPosePage->editCommand( getPoseIndex(), [&force]( PhysicsBodyCommand<TDimension>& command )
         { command._force += force; } );
     }
@@ -184,6 +186,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addTorque( const Angular& torque )
     {
+        if ( _owner.getOwner().isSteppedOut() )
+            return;
         _pPosePage->editCommand( getPoseIndex(), [&torque]( PhysicsBodyCommand<TDimension>& command )
         { command._torque += torque; } );
     }
@@ -218,6 +222,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addSurfaceVelocity( const Vector& velocity )
     {
+        if ( _owner.getOwner().isSteppedOut() )
+            return;
         _pPosePage->editCommand( getPoseIndex(), [&velocity]( PhysicsBodyCommand<TDimension>& command )
         { command._surfaceVelocity += velocity; } );
     }
@@ -421,7 +427,7 @@ namespace sw
             // 서 있는 키네마틱 바디(목표가 지금 자리이고 지난 스텝에 잠들어 있었다)는 스텝마다 백엔드를 부르지 않는다. 지난 스텝에 깨어 있었으면
             // 남은 속도를 0 으로 돌리려고 한 번 더 부른다.
             const bool bResting = _kinematicStartPosition == _kinematicTargetPosition && _kinematicStartRotation == _kinematicTargetRotation &&
-                                  _pPosePage->_arrMovedStep[index] != physics.getStepCount();
+                                  _pPosePage->_arrMovedStep[index] != context.getClockGroup()._lastStepSerial;
             if ( bResting )
                 return nullptr;
             // 프레임의 새 자세까지를 스텝 수로 나눠 간다 — 스텝마다 같은 목표로 가면 첫 스텝에 다 가고 나머지는 서 있다.
@@ -468,7 +474,7 @@ namespace sw
     {
         // 언리얼 CustomTimeDilation 은 시뮬레이션 바디를 늦추지 않는다(포럼 보고). 객체 정지 · 감속이 강체에도 보이게 속도 · 힘에 배율을 건다.
         // 키네마틱 · 정적 바디는 트랜스폼이 운동이라 틱 델타가 이미 배속을 건다.
-        const float32 scale = _owner._bodyType == PhysicsBodyType::Dynamic ? _owner.getOwner().computeTimeScale() : 1.0f;
+        const float32 scale = _owner._bodyType == PhysicsBodyType::Dynamic ? _owner.getOwner().computePhysicsTimeScale() : 1.0f;
         if ( scale == _timeScale )
             return;
         const Vector  linear  = getLocalLinearVelocity();
@@ -519,7 +525,7 @@ namespace sw
         if ( page._arrBody[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )
             return;
         // 마지막 스텝에 잠들어 있었으면(움직인 바디 목록에 없었다) 보간할 사이가 없다. 그 자세를 한 번 쓴 뒤로는 깰 때까지 트랜스폼을 건드리지 않는다.
-        const bool bMovedLastStep = page._arrMovedStep[index] == physics.getStepCount();
+        const bool bMovedLastStep = page._arrMovedStep[index] == context.getClockGroup()._lastStepSerial;
         if ( bMovedLastStep == false )
         {
             page.holdPose( index );

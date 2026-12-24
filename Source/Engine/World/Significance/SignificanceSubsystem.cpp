@@ -159,8 +159,9 @@ namespace sw
                 bSimplified = listTier.size() > 1 && tier + 1 >= listTier.size();
             }
             // 모으는 시간은 그 오브젝트의 시계다 — 틱에 넘기는 시간(`TickTurn`)과 같은 축이어야 한다
-            const float32 seconds = deltaTime.count() * clocks.getRelativeScale( entry._pComponent->getOwner().getTimeClock() );
-            entry._pComponent->advance( tier, framePeriod, bSimplified, Duration::fromSeconds( seconds ), frameIndex );
+            const uint16  clock   = entry._pComponent->getOwner().getTimeClock();
+            const float32 seconds = clocks.computeStepDelta( clock, deltaTime ).count(); // 들지 않는 걸음은 0 — 차례가 없다
+            entry._pComponent->advance( tier, framePeriod, bSimplified, Duration::fromSeconds( seconds ), frameIndex + clocks.getExtraStepCount( clock ) );
             if ( entry._pPolicy != nullptr && entry._pPolicy->_onAssigned.isBound() )
                 entry._pPolicy->_onAssigned( *entry._pComponent );
         }

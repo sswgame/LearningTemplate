@@ -30,6 +30,8 @@ namespace sw
         using ContactEvent   = typename Base::ContactEvent;
 
         void                        step( float32 ) override {}
+        void                        beginPartialStep( const IPhysicsStepFilter& ) override {}
+        void                        endPartialStep() override {}
         const vector<ContactEvent>& getContactEvents() const override { return _listContactEvent; }
         void                        setContactStayListener( uint64, bool ) override {}
         void                        setGravity( const Vector& ) override {}

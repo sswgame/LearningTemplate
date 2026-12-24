@@ -95,8 +95,8 @@ namespace sw
         Scene* beginFrame( ScenePhysicsSubsystem& physics, span<const ShapeDesc> listShape );
         /**
          * @brief 쌓인 명령(속도 설정 · 충격량 · 깨우기)을 바디에 주고 명령 칸을 비웁니다. @p bKeepAwake 면 깨운다(잠든 바디는 힘을 받지 않는다).
-         * @details 먼저 오브젝트 배속(`GameObject::computeTimeScale`)을 바디에 옮긴다: 속도 · 충격량은 배속만큼, 힘 · 중력은 제곱만큼이면 같은 궤적을 느리게(빠르게)
-         *          간다. 0 이면 속도를 쥐고 키네마틱으로 세우며 명령은 쌓아 둔다(풀리면 한꺼번에 받는다).
+         * @details 먼저 오브젝트의 느린 배속(`GameObject::computePhysicsTimeScale`)을 바디에 옮긴다: 속도 · 충격량은 배속만큼, 힘 · 중력은 제곱만큼이면 같은 궤적을 느리게
+         *          간다(빠른 배속은 그 바디의 스텝 수가 낸다). 0 이면 속도를 쥐고 키네마틱으로 세우며 명령은 쌓아 둔다(풀리면 한꺼번에 받는다).
          */
         void applyPendingCommand( Scene& scene, bool bKeepAwake );
         /** @brief 스텝 앞입니다. 키네마틱이면 이번 스텝 목표로 옮기고 nullptr 를, 동적 바디면 힘을 줄 씬(`pushDynamic`)을 돌려줍니다. */

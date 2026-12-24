@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
@@ -567,6 +568,26 @@ SW_TEST_CASE( ControlSystemTest, ControlRotationRequestsAndOffsetsApply )
     rig._pPawn->addControlRotationOffset( 0.0f, 50.0f );
     rig.update();
     SW_EXPECT_NEAR( rig._pPawn->getMaxPitch(), rig._pPawn->getIntent()._controlPitch, 1e-3f );
+}
+
+// 폰의 시계가 세계보다 빠르면 추가 걸음은 조종자를 돌리지 않고 발동은 첫 걸음에만 남는다(걸음마다 남으면 눌림 한 번이 네 번 난다).
+SW_TEST_CASE( ControlSystemTest, ExtraStepsOfAFasterPawnDoNotRepeatTriggers )
+{
+    ControlRig       rig;
+    SceneTimeClocks& clocks = rig._manager.getTimeClocks();
+    const uint16     fast   = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( fast, 4.0f ) );
+
+    ControlIntent intent = ControlRig::makeMove( 1.0f );
+    intent.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makeSeen( 1.0 ) );
+    rig._pFirst->play( *rig._pPawn, { intent, intent }, false );
+    rig.update();
+    SW_EXPECT_EQUAL( size_t{ 1 }, rig._pPawn->getIntent()._listTrigger.size() ); // 세계 속도의 폰은 손대지 않는다
+
+    rig._pPawnObject->setTimeClock( fast );
+    rig.update();
+    SW_EXPECT_TRUE( rig._pPawn->getIntent()._listTrigger.empty() );
+    SW_EXPECT_EQUAL( 1.0f, rig._pPawn->getIntent()._move._y ); // 누르고 있는 입력은 이어진다
 }
 
 SW_TEST_CASE( ControlSystemTest, UnpossessedPawnStillAppliesRotationRequests )

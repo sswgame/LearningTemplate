@@ -485,6 +485,7 @@ namespace sw
         , _listRemoveIDScratch{}
         , _listDestroyIDScratch{}
         , _listDestroyedScratch{}
+        , _pPartialStep{}
         , _bTempFallbackWarned{ SW_FALSE }
     {
         _objectLayerPairFilter.setLayers( _settings.makeCollisionLayers() );
@@ -558,6 +559,189 @@ namespace sw
         reportTempAllocator();
     }
 
+    // shortcut: 빠른 시계가 있는 동안 서는 바디를 걸음마다 떠서 되돌린다 — 바디가 많고 무거워 프레임을 넘기면 시계별 물리 씬으로 나눈다.
+    struct JoltPhysicsScene::PartialStep
+    {
+        struct Owner
+        {
+            uint64          _userData{ 0 };
+            PhysicsBodyType _type{ PhysicsBodyType::Static }; ///< 세우기 앞의 종류
+        };
+        /** @brief 세운 바디 하나의 걸음 앞 상태입니다. */
+        struct FrozenBody
+        {
+            JPH::BodyID                        _bodyID{};
+            unique_ptr<JPH::StateRecorderImpl> _pState{};
+            JPH::EMotionType                   _motionType{ JPH::EMotionType::Dynamic };
+            bool                               _bActive{ false };
+        };
+        /** @brief 접촉 캐시에서 이번 걸음에 갱신되는 쌍(@p bStepped) 또는 서 있는 쌍만 고릅니다. */
+        class ContactFilter final : public JPH::StateRecorderFilter
+        {
+        public:
+            ContactFilter( const PartialStep& partial, bool bStepped )
+                : _partial{ partial }
+                , _bStepped{ bStepped ? SW_TRUE : SW_FALSE }
+            {
+            }
+            bool ShouldSaveContact( const JPH::BodyID& bodyA, const JPH::BodyID& bodyB ) const override { return _partial.isPairStepped( bodyA, bodyB ) == ( _bStepped == SW_TRUE ); }
+
+        private:
+            const PartialStep& _partial;
+            uint8              _bStepped : 1;
+        };
+
+        const IPhysicsStepFilter&         _filter;
+        unordered_map<uint32, Owner>      _mapOwner{}; ///< Jolt 바디 번호 → 주인
+        vector<FrozenBody>                _listFrozen{};
+        vector<JPH::Ref<JPH::Constraint>> _listConstraint{}; ///< 흐르는 동적 바디가 없는 구속(차례대로 `_constraintState` 에 떴다)
+        JPH::StateRecorderImpl            _constraintState{};
+        JPH::StateRecorderImpl            _standingContacts{}; ///< 서 있는 쌍의 걸음 앞 접촉 캐시
+
+        explicit PartialStep( const IPhysicsStepFilter& filter )
+            : _filter{ filter }
+        {
+        }
+
+        Owner findOwner( const JPH::BodyID& bodyID ) const
+        {
+            const unordered_map<uint32, Owner>::const_iterator iter = _mapOwner.find( bodyID.GetIndexAndSequenceNumber() );
+            return iter != _mapOwner.end() ? iter->second : Owner{};
+        }
+        bool isPairStepped( const JPH::BodyID& bodyA, const JPH::BodyID& bodyB ) const
+        {
+            const Owner ownerA = findOwner( bodyA );
+            const Owner ownerB = findOwner( bodyB );
+            return _filter.isPairStepped( ownerA._userData, ownerA._type, ownerB._userData, ownerB._type );
+        }
+    };
+
+    void JoltPhysicsScene::beginPartialStep( const IPhysicsStepFilter& filter )
+    {
+        SW_ASSERT( _pPartialStep == nullptr );
+        _pPartialStep               = make_unique<PartialStep>( filter );
+        PartialStep&        partial = *_pPartialStep;
+        JPH::BodyInterface& bodies  = _system.GetBodyInterfaceNoLock();
+
+        const auto addBody = [&partial, &bodies, &filter]( uint64 userData, const JPH::BodyID& bodyID )
+        {
+            const JPH::EMotionType motionType                     = bodies.GetMotionType( bodyID );
+            const PhysicsBodyType  movingType                     = motionType == JPH::EMotionType::Dynamic ? PhysicsBodyType::Dynamic : PhysicsBodyType::Kinematic;
+            const PhysicsBodyType  bodyType                       = motionType == JPH::EMotionType::Static ? PhysicsBodyType::Static : movingType;
+            partial._mapOwner[bodyID.GetIndexAndSequenceNumber()] = PartialStep::Owner{ userData, bodyType };
+            if ( motionType != JPH::EMotionType::Static && filter.isStepped( userData ) == false )
+                partial._listFrozen.push_back( PartialStep::FrozenBody{ bodyID, nullptr, motionType, false } );
+        };
+        // 키네마틱 바디(캐릭터 속 바디 포함)도 세운다 — 지난 `moveKinematic` 의 속도가 남아 흘러간다.
+        _bodies.forEachHandle( [&addBody]( SlotHandle /*slot*/, const BodyRecord& record )
+        {
+            if ( record._bEnabled )
+                addBody( record._userData, record._bodyID );
+        } );
+        _softBodies.forEachBody( addBody );
+
+        const PartialStep::ContactFilter standingContacts{ partial, false };
+        _system.SaveState( partial._standingContacts, JPH::EStateRecorderState::Contacts, &standingContacts );
+
+        // 흐르는 동적 바디가 없는 구속은 누적 충격량 · 모터 · 바퀴 회전을 되돌린다(바퀴 차는 잠든 차체도 스텝 리스너가 돈다).
+        const auto isDynamicStepped = [this, &partial, &filter]( PhysicsBodyHandle body )
+        {
+            const BodyRecord* const pRecord = findBody( body );
+            if ( pRecord == nullptr )
+                return false;
+            return partial.findOwner( pRecord->_bodyID )._type == PhysicsBodyType::Dynamic && filter.isStepped( pRecord->_userData );
+        };
+        const auto saveConstraint = [&partial]( JPH::Constraint* pConstraint )
+        {
+            partial._listConstraint.push_back( JPH::Ref<JPH::Constraint>{ pConstraint } );
+            pConstraint->SaveState( partial._constraintState );
+        };
+        _joints.forEachHandle( [&isDynamicStepped, &saveConstraint]( SlotHandle /*joint*/, const JointRecord& record )
+        {
+            const bool bStepped = isDynamicStepped( record._bodyA ) || isDynamicStepped( record._bodyB );
+            if ( record._pConstraint != nullptr && bStepped == false )
+                saveConstraint( record._pConstraint.GetPtr() );
+        } );
+        _vehicles.forEachConstraint( [&isDynamicStepped, &saveConstraint]( PhysicsBodyHandle chassis, JPH::Constraint* pConstraint )
+        {
+            if ( pConstraint != nullptr && isDynamicStepped( chassis ) == false )
+                saveConstraint( pConstraint );
+        } );
+
+        const JPH::BodyLockInterface& locks = _system.GetBodyLockInterfaceNoLock();
+        for ( PartialStep::FrozenBody& frozen : partial._listFrozen )
+        {
+            {
+                const JPH::BodyLockWrite lock( locks, frozen._bodyID );
+                JPH::Body&               body = lock.GetBody();
+                frozen._bActive               = body.IsActive();
+                frozen._pState                = make_unique<JPH::StateRecorderImpl>();
+                _system.SaveBodyState( body, *frozen._pState );
+                if ( body.IsSoftBody() == false )
+                {
+                    body.SetMotionType( JPH::EMotionType::Kinematic ); // 흐르는 쪽이 밀지 못하는 벽이다
+                    body.SetLinearVelocity( JPH::Vec3::sZero() );
+                    body.SetAngularVelocity( JPH::Vec3::sZero() );
+                }
+            }
+            bodies.DeactivateBody( frozen._bodyID );
+        }
+    }
+
+    void JoltPhysicsScene::endPartialStep()
+    {
+        if ( _pPartialStep == nullptr )
+            return;
+        PartialStep& partial = *_pPartialStep;
+        // 접촉 캐시는 통째로 갈린다 — 서 있던 쌍(걸음 앞)과 흐른 쌍(지금)을 두 몫으로 이어 읽힌다.
+        const PartialStep::ContactFilter steppedFilter{ partial, true };
+        JPH::StateRecorderImpl           steppedContacts;
+        _system.SaveState( steppedContacts, JPH::EStateRecorderState::Contacts, &steppedFilter );
+        partial._standingContacts.Rewind();
+        partial._standingContacts.SetIsLastPart( false );
+        steppedContacts.Rewind();
+        steppedContacts.SetIsLastPart( true );
+        const bool bStanding = _system.RestoreState( partial._standingContacts );
+        const bool bStepped  = _system.RestoreState( steppedContacts );
+        if ( bStanding == false || bStepped == false )
+            SW_LOG_WARNING_ID( "PhysicsScene.PartialStepContactsLost", "일부만 흐른 걸음 뒤 접촉 캐시를 되돌리지 못했습니다" );
+
+        partial._constraintState.Rewind();
+        for ( const JPH::Ref<JPH::Constraint>& pConstraint : partial._listConstraint )
+        {
+            pConstraint->RestoreState( partial._constraintState );
+        }
+
+        JPH::BodyInterface&           bodies = _system.GetBodyInterfaceNoLock();
+        const JPH::BodyLockInterface& locks  = _system.GetBodyLockInterfaceNoLock();
+        for ( PartialStep::FrozenBody& frozen : partial._listFrozen )
+        {
+            {
+                const JPH::BodyLockWrite lock( locks, frozen._bodyID );
+                if ( lock.Succeeded() == false )
+                    continue; // 걸음 사이에 지워진 바디
+                if ( lock.GetBody().IsSoftBody() == false )
+                    lock.GetBody().SetMotionType( frozen._motionType );
+            }
+            // 깨어 있음을 먼저 맞춘다 — `ActivateBody` 는 잠듦 타이머를 0 으로 돌리고, 상태 되돌림이 그 위를 덮는다.
+            if ( frozen._bActive )
+                bodies.ActivateBody( frozen._bodyID );
+            else
+                bodies.DeactivateBody( frozen._bodyID );
+            const JPH::BodyLockWrite lock( locks, frozen._bodyID );
+            frozen._pState->Rewind();
+            _system.RestoreBodyState( lock.GetBody(), *frozen._pState );
+        }
+        _pPartialStep.reset();
+    }
+
+    bool JoltPhysicsScene::isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
+    {
+        if ( _pPartialStep == nullptr )
+            return true;
+        return _pPartialStep->isPairStepped( findBodyID( bodyA ), findBodyID( bodyB ) );
+    }
+
     void JoltPhysicsScene::reportTempAllocator()
     {
         // 지난 스텝부터 이번 스텝까지(사이의 캐릭터 이동 · 질의 포함)의 몫이다. 프레임 카운터는 스텝 · 씬을 더한다.
@@ -586,7 +770,11 @@ namespace sw
         for ( const JPH::BodyID& bodyID : _listActiveBodyID )
         {
             const PhysicsBodyHandle body = findHandle( bodyID );
-            if ( body.isValid() )
+            if ( body.isValid() == false )
+                continue;
+            // 세운 바디는 바퀴 · 소프트 바디가 깨워도 움직인 바디가 아니다(끝에 되돌아간다).
+            const bool bStanding = _pPartialStep != nullptr && _pPartialStep->_filter.isStepped( _pPartialStep->findOwner( bodyID )._userData ) == false;
+            if ( bStanding == false )
                 _listMovedBody.push_back( body );
         }
     }
@@ -1650,6 +1838,8 @@ namespace sw
         {
             if ( report._bodyA._body.isValid() == false || report._bodyB._body.isValid() == false )
                 continue;
+            if ( isContactStepped( report._bodyA._body, report._bodyB._body ) == false )
+                continue; // 서 있는 쌍은 접촉 캐시째 되돌린다 — 추적기도 모른다
             switch ( report._kind )
             {
                 case 0:
@@ -1682,7 +1872,8 @@ namespace sw
         _listContactReport.clear();
         _contactTracker.resumeSubContacts( [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         { return isPairAsleep( bodyA, bodyB ); } );
-        _contactTracker.flushEvents( _listContactEvent );
+        _contactTracker.flushEvents( _listContactEvent, [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
+        { return isContactStepped( bodyA, bodyB ); } );
         // 상대 속도는 스텝 뒤 바디 상태로 채운다 — 2D 백엔드와 같은 때라 두 차원의 강체 반응이 같은 값을 본다. 잠금 없는 바디 창구(스텝 밖)다.
         const JPH::BodyInterface& bodies = _system.GetBodyInterfaceNoLock();
         for ( PhysicsContactEvent3D& event : _listContactEvent )

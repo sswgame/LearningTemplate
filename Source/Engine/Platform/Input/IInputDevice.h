@@ -141,6 +141,13 @@ namespace sw
         virtual void onFrameEnd() = 0;
         /** @brief 창 포커스를 잃는 등의 이유로 모든 눌림 상태를 강제로 초기화합니다. */
         virtual void resetState() = 0;
+        /**
+         * @brief 이번 프레임의 순간 값(눌림 · 뗌 · 이동 · 휠)을 따로 두고 비웁니다. 눌림 · 위치는 그대로입니다.
+         * @details 배속 프레임의 둘째 게임 걸음부터 누름이 다시 발동하지 않게 `InputSubsystem::hideFrameEdges` 가 부른다. `restoreFrameEdges` 와 짝이고 그 사이에 이벤트를 적용하지 않는다.
+         */
+        virtual void hideFrameEdges() = 0;
+        /** @brief `hideFrameEdges` 가 비운 값을 되돌립니다(걸음이 끝난 뒤 UI · 프레임 관찰자가 본다). */
+        virtual void restoreFrameEdges() = 0;
 
         /** @brief 컨트롤이 현재 눌린 상태인지 반환합니다. */
         virtual bool isControlDown( uint16 controlIndex ) const = 0;

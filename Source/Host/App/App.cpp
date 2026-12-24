@@ -136,6 +136,7 @@ namespace sw
             params._maxFrameDeltaTime    = config._maxFrameDeltaTime;
             params._fixedDeltaTime       = config._fixedDeltaTime;
             params._maxFixedStepPerFrame = config._maxFixedStepPerFrame;
+            params._maxGameStepPerFrame  = config._maxGameStepPerFrame;
             return params;
         }
 
@@ -206,6 +207,12 @@ namespace sw
          * @return 종료 요청을 봐서 프레임을 돌지 않았으면 false 입니다.
          */
         [[nodiscard]] bool runFrame( FramePacer& framePacer );
+        /**
+         * @brief 배속이 1 을 넘는 프레임의 남은 게임 걸음을 돌립니다. 마지막 걸음의 씬 틱 · 렌더는 부른 쪽의 `Engine::update` 가 합니다.
+         * @param step `FrameClock::advance` 가 준 첫 걸음입니다(게임 업데이트를 이미 받았다).
+         * @return 마지막 걸음입니다.
+         */
+        [[nodiscard]] FrameTime runExtraGameSteps( FrameTime step );
 
         /** @brief 설정 파일을 다시 읽었습니다. EngineConfig 면 프레임 시간 정책(최대 델타 · 고정 스텝)을 다시 정합니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
@@ -246,7 +253,8 @@ namespace sw
         uint8                  _bRenderPaused        : 1; ///< 지난 틱에 표면이 없거나 앱이 멈춰 프레임을 돌지 않았다. 다시 돌 때 시계를 새로 잡는다
         uint8                  _bShowWindowPending   : 1; ///< 첫 그림이 나오면 스플래시를 닫고 주 창을 띄운다(`onStartupFrameEnded`)
         uint8                  _bActiveSceneSeen     : 1; ///< 지난 프레임 끝에 활성 씬이 있었다 — 다음 프레임 끝에 그 씬의 첫 그림이 나와 있다
-        [[maybe_unused]] uint8 _reserved             : 4;
+        uint8                  _bStepCapLogged       : 1; ///< 배속 걸음이 상한에 잘렸다고 이미 남겼다
+        [[maybe_unused]] uint8 _reserved             : 3;
     };
 } // namespace sw
 
@@ -269,6 +277,7 @@ namespace sw
         , _bRenderPaused{ SW_FALSE }
         , _bShowWindowPending{ SW_FALSE }
         , _bActiveSceneSeen{ SW_FALSE }
+        , _bStepCapLogged{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -547,6 +556,12 @@ namespace sw
         engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
         const FrameTime frameTime =
             _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), RealSeconds{ engine::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
+        if ( _frameClock.isStepCapped() && _bStepCapLogged == SW_FALSE )
+        {
+            _bStepCapLogged = SW_TRUE;
+            SW_LOG_WARNING_ID( "App.GameStepCapped", "게임 배속 %#배가 한 프레임 걸음 상한(EngineConfig _maxGameStepPerFrame)에 잘려 상한 배수까지만 빨라집니다",
+                               engine::getSubsystem<GameTimeScaleSubsystem>().get() );
+        }
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         _userSettingsHost.update( frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다
@@ -581,7 +596,10 @@ namespace sw
         _launch.updateModuleReload();
 
         const ModuleFrameState& frameState = getHostLoop()->getFrameState();
-        _launch.getEngine().update( frameTime._deltaTime, getHostLoop()->getViews(), _sceneViewCameraProvider, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
+        const SceneTick         sceneTick  = frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause;
+        // 씬 틱이 선(에디터 일시정지) 프레임은 걸음을 늘리지 않는다.
+        const FrameTime lastStep = sceneTick == SceneTick::Run ? runExtraGameSteps( frameTime ) : frameTime;
+        _launch.getEngine().update( lastStep._deltaTime, getHostLoop()->getViews(), _sceneViewCameraProvider, sceneTick );
         getHostLoop()->endHostModuleFrame();
 
         // 프레임 경계의 장치 교체 · 다시 만들기 — 개발 구성의 백엔드 교체(`gv_rhiBackend`)와 배포도 쓰는 장치 분실 재생성(`RHIDeviceLostPolicy::Recreate`)이 같은 길이다.
@@ -595,6 +613,25 @@ namespace sw
         // 배경이면 상한 주기까지, 최소화면 창 메시지가 올 때까지 잔다. 다른 상태는 바로 다음 프레임이다.
         framePacer.endFrame( *_pWindow );
         return true;
+    }
+
+    FrameTime App::runExtraGameSteps( FrameTime step )
+    {
+        /** @brief `FrameClock::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
+        struct GameStepHost
+        {
+            Engine&       _engine;
+            GameHostLoop& _hostLoop;
+
+            bool    isQuitRequested() const { return _engine.isQuitRequested(); }
+            float32 getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
+            void    advanceGameStep( GameSeconds deltaTime ) { _engine.advanceGameStep( deltaTime ); }
+            // 결정적 실행의 엔진 시계(게임 시한)도 걸음마다 민다 — 고정 델타 N 배속 한 프레임이 1 배속 N 프레임만큼 흐른다.
+            void advanceStepClock() { engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock(); }
+            void updateGameStep( const FrameTime& time ) { _hostLoop.updateGameFrame( time._fixedDeltaTime, time._fixedStepCount, time._deltaTime ); }
+        };
+        GameStepHost host{ _launch.getEngine(), *getHostLoop() };
+        return _frameClock.runPendingSteps( step, host );
     }
 
     bool App::beginMainLoop()

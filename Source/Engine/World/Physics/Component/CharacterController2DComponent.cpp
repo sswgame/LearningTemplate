@@ -70,6 +70,8 @@ namespace sw
 
     void CharacterController2DComponent::addSurfaceVelocity( float32 velocity )
     {
+        if ( getOwner().isSteppedOut() )
+            return; // 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _commandSlot.edit( [velocity]( CharacterCommand2D& command )
         { command._pendingSurfaceVelocity += velocity; } );
     }
@@ -261,7 +263,7 @@ namespace sw
         if ( pScene == nullptr || _character.isValid() == false )
             return;
         // 이 캐릭터의 스텝 시간은 오브젝트 배속만큼이다(3D 와 같다). 멈춘 시계는 스텝을 돌지 않고 입력 칸을 남긴다.
-        const float32 fixedDeltaTime = context.getFixedDeltaTime().count() * getOwner().computeTimeScale();
+        const float32 fixedDeltaTime = context.getFixedDeltaTime().count() * getOwner().computePhysicsTimeScale();
         if ( fixedDeltaTime <= 0.0f )
         {
             _previousPosition = _state._position;

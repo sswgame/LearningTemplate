@@ -72,6 +72,32 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
     input.shutdown();
 }
 
+/**
+ * @brief [InputFrameQueueTest] 한 프레임을 여러 게임 걸음으로 돌 때 가린 동안 눌림은 보이지 않고(누름 유지는 보인다), 겹쳐 가려도 마지막 되돌리기에 돌아온다
+ */
+SW_TEST_CASE( InputFrameQueueTest, HiddenFrameEdgesFireOnlyOnce )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    KeyboardDevice* pKeyboard = input.getKeyboard();
+    SW_REQUIRE_TRUE( pKeyboard != nullptr );
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::A ) );
+
+    input.hideFrameEdges();
+    input.hideFrameEdges();
+    SW_EXPECT_FALSE( pKeyboard->wasKeyPressed( Key::A ) );
+    SW_EXPECT_TRUE( pKeyboard->isKeyDown( Key::A ) );
+    input.restoreFrameEdges();
+    SW_EXPECT_FALSE( pKeyboard->wasKeyPressed( Key::A ) );
+    input.restoreFrameEdges();
+    SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::A ) );
+
+    input.endFrame();
+    input.shutdown();
+}
+
 /** @brief [InputFrameQueueTest] 가상 입력(시나리오 · 리플레이)은 실제 입력과 같은 적용 길을 지나 같은 장치 상태와 같은 프레임 이벤트를 남깁니다(가상 표시만 다르다). */
 SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
 {

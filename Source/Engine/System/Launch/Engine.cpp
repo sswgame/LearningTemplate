@@ -120,8 +120,10 @@ namespace sw
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _sceneDeltaSeconds{}
         , _bGamePaused{ SW_FALSE }
+        , _steppedFrameEvents{}
         , _frameDeltaTime{}
         , _frameUnscaledDeltaTime{}
+        , _steppedDeltaTime{}
         , _pQuitRequest{ nullptr }
         , _pMemoryBudget{ nullptr }
         , _startup{}
@@ -433,6 +435,7 @@ namespace sw
     {
         _frameDeltaTime         = deltaTime;
         _frameUnscaledDeltaTime = unscaledDeltaTime;
+        _steppedDeltaTime       = GameSeconds{};
         // 실제 경과는 호스트가 따로 적는 단계가 아니라 프레임 시작의 인자다 — 적지 않은 호스트가 생길 수 없다.
         engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
@@ -450,15 +453,7 @@ namespace sw
         // 글리프 캐시의 프레임 시계 — 래스터화 예산이 프레임마다 되살아나는 유일한 길이다(프로파일러 프레임 수는 꺼지면 늘 0 이다).
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
             _pFontSubsystem->getGlyphCache().beginFrame();
-        // 결정적 실행: 에셋 도착을 프레임에 묶는다. 렌더 스레드가 받은 프레임을 다 끝낸 뒤(그 프레임의 업로드가 이 대기 중 도착한 로드를 집지 않게)
-        // 걸린 에셋 일을 모두 끝낸다 — 그러면 지난 프레임에 요청한 에셋은 늘 이번 프레임의 렌더가 올린다.
-        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() )
-        {
-            SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
-            if ( _pEngineRenderer != nullptr )
-                _pEngineRenderer->flushSubmittedPackets();
-            engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
-        }
+        finishDeterministicAssetJobs();
         // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
         {
             SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
@@ -469,37 +464,80 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
             (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
         }
-        BLOCK( "스트리밍 / 씬 트랜지션 / 이벤트" )
+        updateStepServices();
+        if ( _pEngineAudio != nullptr )
         {
-            // 결정적 실행이면 `FrameCountLimit` 이 상한을 풀어 끝난 스트리밍 완료를 이번 프레임에 모두 부른다.
-            {
-                SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
-                engine::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
-            }
-            if ( _pSceneManager != nullptr )
-            {
-                SW_PROFILE_SCOPE( "GT.Scene.transitions" );
-                _pSceneManager->updateTransitions();
-            }
-            if ( _pEventDispatcher != nullptr )
-            {
-                SW_PROFILE_SCOPE( "GT.Event.process" );
-                _pEventDispatcher->processEvents();
-            }
-            if ( _pEngineAudio != nullptr )
-            {
-                SW_PROFILE_SCOPE( "GT.Audio.update" );
-                _pEngineAudio->setGamePaused( _bGamePaused != SW_FALSE );
-                _pEngineAudio->update( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
-            }
+            SW_PROFILE_SCOPE( "GT.Audio.update" );
+            _pEngineAudio->setGamePaused( _bGamePaused != SW_FALSE );
+            _pEngineAudio->update( _frameUnscaledDeltaTime ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
         }
+    }
+
+    void Engine::finishDeterministicAssetJobs()
+    {
+        // 결정적 실행: 에셋 도착을 게임 걸음에 묶는다. 렌더 스레드가 받은 프레임을 다 끝낸 뒤(그 프레임의 업로드가 이 대기 중 도착한 로드를 집지 않게)
+        // 걸린 에셋 일을 모두 끝낸다 — 그러면 지난 걸음에 요청한 에셋은 늘 이번 걸음의 씬과 렌더가 쓴다.
+        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() == false )
+            return;
+        SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
+        if ( _pEngineRenderer != nullptr )
+            _pEngineRenderer->flushSubmittedPackets();
+        engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
+    }
+
+    void Engine::updateStepServices()
+    {
+        // 결정적 실행이면 `FrameCountLimit` 이 상한을 풀어 끝난 스트리밍 완료를 이번 걸음에 모두 부른다.
+        {
+            SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
+            engine::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
+        }
+        if ( _pSceneManager != nullptr )
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.transitions" );
+            _pSceneManager->updateTransitions();
+        }
+        if ( _pEventDispatcher != nullptr )
+        {
+            SW_PROFILE_SCOPE( "GT.Event.process" );
+            _pEventDispatcher->processEvents();
+        }
+    }
+
+    void Engine::tickActiveScene( GameSeconds deltaTime )
+    {
+        if ( _pSceneManager == nullptr )
+            return;
+        IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
+        if ( pLoadListener != nullptr )
+            pLoadListener->setSceneUpdateActive( true );
+        _pSceneManager->update( deltaTime );
+        if ( pLoadListener != nullptr )
+            pLoadListener->setSceneUpdateActive( false );
+    }
+
+    void Engine::advanceGameStep( GameSeconds deltaTime )
+    {
+        if ( _headlessState.isHeadless() )
+            return;
+        finishDeterministicAssetJobs();
+        updateStepServices();
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.tick" );
+            tickActiveScene( deltaTime );
+        }
+        _steppedDeltaTime += deltaTime;
+        _steppedFrameEvents.consume( _pInputManager, engine::getSubsystem<GameTimeScaleSubsystem>() );
+        Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
+        if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
+            pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
     }
 
     void Engine::updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )
     {
         const ViewportTarget& mainOutput = views.getMainOutput();
         const bool            bTickScene = sceneTick == SceneTick::Run;
-        _sceneDeltaSeconds               = bTickScene ? deltaTime : GameSeconds{};
+        _sceneDeltaSeconds               = bTickScene ? _frameDeltaTime : GameSeconds{}; // 모든 걸음의 합 — 디버그 도형의 지속 시간
         BLOCK( "Scene update" )
         {
             SW_PROFILE_SCOPE( "GT.Scene.tick" );
@@ -515,15 +553,8 @@ namespace sw
                     int2{static_cast<int32>( vpWidth ), static_cast<int32>( vpHeight )}
                 } );
             }
-            if ( _pSceneManager != nullptr && bTickScene )
-            {
-                IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
-                if ( pLoadListener != nullptr )
-                    pLoadListener->setSceneUpdateActive( true );
-                _pSceneManager->update( deltaTime );
-                if ( pLoadListener != nullptr )
-                    pLoadListener->setSceneUpdateActive( false );
-            }
+            if ( bTickScene )
+                tickActiveScene( deltaTime );
             // 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 자기 정책으로 돈다(에디터가 멈춘 중에도 애니메이션 창은 돈다).
             // 틱 여부는 이번 프레임에 그려지는지다 — 렌더 패킷(`RenderPacketBuilder::populateScenePreviews`)과 같은 요청 · 같은 조건(유효한 타깃)으로 고른다.
             if ( _pSceneManager != nullptr )
@@ -539,7 +570,7 @@ namespace sw
                 }
                 // 시간은 실제 경과다 — 게임 시간 배율 · 정지(멈춘 편집기에서는 게임의 로딩 화면이 정지를 쥐어 0)를 곱하면 미리보기가 멈췄다(VFX 미리보기의 입자 0).
                 // 미리보기마다의 배속은 그 씬의 세계 시계(`SceneTimeClocks`)가 곱한다.
-                _pSceneManager->updatePreviewScenes( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), vector_reference<const SceneKey>( arrDrawnSceneKey, drawnSceneCount ) );
+                _pSceneManager->updatePreviewScenes( _frameUnscaledDeltaTime, vector_reference<const SceneKey>( arrDrawnSceneKey, drawnSceneCount ) );
             }
         }
     }
@@ -573,7 +604,7 @@ namespace sw
         const bool                 bHasOutput  = mainOutput._width > 0 && mainOutput._height > 0;
         const uint32               vpWidth     = bHasOutput ? mainOutput._width : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._width : ( pMainWindow != nullptr ? pMainWindow->getWidth() : 0 ) );
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
-        _frameDeltaTime                        = deltaTime;
+        _frameDeltaTime                        = _steppedDeltaTime + deltaTime;
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
         _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 
@@ -590,6 +621,9 @@ namespace sw
         // 프레임 순서가 곧 의미다: 공용 서브시스템 → 씬 틱 → 관찰자 → 런타임 UI → 렌더 패킷.
         updateFrameSubsystems();
         updateScenes( deltaTime, views, vpWidth, vpHeight, sceneTick );
+
+        // 게임 걸음이 끝났다 — 관찰자 · UI 는 이번 프레임의 눌림 · 뗌과 실제 경과를 본다.
+        _steppedFrameEvents.restore( _pInputManager, engine::getSubsystem<GameTimeScaleSubsystem>(), _frameUnscaledDeltaTime );
 
         // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
         // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).

@@ -11,6 +11,8 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -309,6 +311,61 @@ namespace sw
         explicit TickModeInheritedGroupTestComponent( GameObject& owner )
             : TickModeProtectedTickTestComponent{ owner }
         {
+        }
+    };
+
+    /**
+     * @brief 틱마다 받은 시간과 선행 컴포넌트가 그때까지 돈 수를 적는 컴포넌트입니다(`TestSceneTimeClocks.cpp` — 배속 걸음).
+     * @details 주인에게 루트가 있으면 받은 시간만큼 x 로 옮긴다(읽고 더해 쓴다 — 앞 걸음의 쓰기를 읽는지 본다).
+     */
+    REFLECT( HideInMenu )
+    class TickStepRecorderTestComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( TickStepRecorderTestComponent );
+
+        vector<float32>                _listDeltaSeconds;
+        vector<uint32>                 _listLeaderTickCount; ///< 틱마다 본 `_pLeader` 의 틱 수
+        TickStepRecorderTestComponent* _pLeader{ nullptr };
+        uint32                         _extraStepTickCount    = 0; ///< 객체 시계만 도는 추가 걸음(`SceneTimeClocks::isExtraStep`)에서 받은 틱 수
+        uint32                         _deferredCount      = 0; ///< 틱이 미룬 일이 돈 수
+        uint32                         _deferredFirstCount = 0; ///< 그중 추가 걸음이 아닐 때 돈 수
+        uint32                         _framePassCount     = 0; ///< 컴포넌트 프레임 시스템이 부른 수
+
+        void countFramePass( GameObjectManager& ) { ++_framePassCount; }
+
+        explicit TickStepRecorderTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onBeginPlay() override
+        {
+            Component::onBeginPlay();
+            if ( _pLeader != nullptr )
+                (void)addTickPrerequisite( kMainTickID, _pLeader->getTickHandle(), TickPrerequisiteKind::ReadsWrites );
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _listDeltaSeconds.push_back( context.getDeltaTime().count() );
+            if ( _pLeader != nullptr )
+                _listLeaderTickCount.push_back( static_cast<uint32>( _pLeader->_listDeltaSeconds.size() ) );
+            if ( getOwner().getManager()->getTimeClocks().isExtraStep() )
+                ++_extraStepTickCount;
+            context.deferPostTickOnComponent( *this, []( TickStepRecorderTestComponent& self )
+            {
+                ++self._deferredCount;
+                if ( self.getOwner().getManager()->getTimeClocks().isExtraStep() == false )
+                    ++self._deferredFirstCount;
+            } );
+            SceneComponent* const pRoot = getOwner().getComponent<SceneComponent>();
+            if ( pRoot == nullptr )
+                return;
+            float3 position = pRoot->getLocalPosition();
+            position._x += context.getDeltaTime().count();
+            pRoot->setLocalPosition( position );
         }
     };
 

@@ -42,7 +42,7 @@ namespace sw
         uint64 getSceneFrame( const CameraComponent& camera )
         {
             const GameObjectManager* pManager = camera.findManager();
-            return pManager != nullptr ? pManager->getUpdateCount() : 0;
+            return pManager != nullptr ? pManager->getFrameNumber() : 0;
         }
     } // namespace
 

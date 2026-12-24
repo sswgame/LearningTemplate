@@ -82,8 +82,17 @@ namespace sw
                     for ( uint32 index = start; index < end; ++index )
                     {
                         SkeletalMeshComponent* pSkeletalMesh = _ppSkeletalMesh[index];
-                        const float32          seconds       = _deltaSeconds * _pClocks->getRelativeScale( pSkeletalMesh->getOwner().getTimeClock() );
-                        _pActive[index]                      = pSkeletalMesh->beginAnimationFrame( seconds, _frameIndex, _updateFrame ) ? SW_TRUE : SW_FALSE;
+                        const uint16           clock         = pSkeletalMesh->getOwner().getTimeClock();
+                        if ( _pClocks->isSteppedOut( clock ) )
+                        {
+                            _pActive[index] = SW_FALSE;
+                            continue;
+                        }
+                        // 프레임 번호는 그 유닛의 시계가 든 걸음만 센다 — 끊기면 포즈 이력을 버리고, 갱신 주기의 차례가 걸음마다 같다.
+                        const uint64  extra   = _pClocks->getExtraStepCount( clock );
+                        const uint64  skipped = _pClocks->getExtraStepTotal() - extra;
+                        const float32 seconds = _pClocks->computeStepDelta( clock, GameSeconds{ _deltaSeconds } ).count();
+                        _pActive[index]       = pSkeletalMesh->beginAnimationFrame( seconds, _frameIndex - skipped, _updateFrame + extra ) ? SW_TRUE : SW_FALSE;
                     }
                 }
             };

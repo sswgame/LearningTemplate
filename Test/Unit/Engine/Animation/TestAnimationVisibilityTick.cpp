@@ -9,6 +9,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -348,6 +349,53 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
     SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2, 2 ) );
     pObject->setActive( true );
     SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3, 3 ) );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 4 배속 시계 한 프레임의 애니메이션은 1 배속 네 프레임과 같은 걸음 번호 · 알림 · 소켓 · 루트 이동을 낸다
+ * @details 변이: 델타를 네 배로 키우면 걸음이 하나라 알림이 같은 번호 · 같은 자세에서 울린다. 빠진 걸음 번호를 세계 번호로만 매기면 번호가 겹친다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, FasterClockAnimatesInOneTimesSteps )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr GameSeconds kFrame{ 0.2f };
+
+    ScriptedSwingTask oneTimesTask;
+    ScriptedSwingTask fastTask;
+    GameObjectManager oneTimes;
+    GameObjectManager fast;
+    Subscription      arrRegistration[2];
+    const uint16      fastClock = fast.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( fast.getTimeClocks().setScale( fastClock, 4.0f ) );
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        GameObjectManager&     manager = index == 0 ? oneTimes : fast;
+        GameObject* const      pObject = manager.createGameObject( hashed_string( "Swinger" ) );
+        SkeletalMeshComponent* pMesh   = pObject->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        pMesh->setSkeleton( makeArmSkeleton() );
+        arrRegistration[index] = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), index == 0 ? oneTimesTask : fastTask );
+        if ( index == 1 )
+            pObject->setTimeClock( fastClock );
+        manager.beginPlay();
+    }
+
+    for ( uint32 frame = 0; frame < 4; ++frame )
+    {
+        oneTimes.update( kFrame );
+    }
+    fast.update( kFrame );
+
+    SW_EXPECT_EQUAL( oneTimesTask.getRootTravel(), fastTask.getRootTravel() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, oneTimesTask.getRecords().size() );
+    SW_REQUIRE_EQUAL( oneTimesTask.getRecords().size(), fastTask.getRecords().size() );
+    for ( size_t index = 0; index < fastTask.getRecords().size(); ++index )
+    {
+        SW_EXPECT_EQUAL( oneTimesTask.getRecords()[index]._frameIndex, fastTask.getRecords()[index]._frameIndex );
+        SW_EXPECT_TRUE( oneTimesTask.getRecords()[index]._notify == fastTask.getRecords()[index]._notify );
+        SW_EXPECT_EQUAL( oneTimesTask.getRecords()[index]._socketWorld._z, fastTask.getRecords()[index]._socketWorld._z );
+        SW_EXPECT_EQUAL( oneTimesTask.getRecords()[index]._socketWorld._x, fastTask.getRecords()[index]._socketWorld._x );
+    }
 }
 
 /** @brief [AnimationVisibilityTickTest] 준비 훅은 `beginAnimationFrame`(워커)이 부르지 않고, 시스템이 시작 뒤 직렬로 유닛마다 한 번, 프레임마다 같은 차례로 부른다 */

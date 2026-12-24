@@ -26,6 +26,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -83,6 +84,35 @@ namespace sw
 {
     namespace
     {
+        /** @brief 같은 프레임을 다시 도는 걸음에서 입력의 눌림 · 뗌을 가립니다. 나갈 때 되돌립니다. */
+        class RepeatedStepInputScope
+        {
+        public:
+            RepeatedStepInputScope()
+                : _pInput{ nullptr }
+            {
+            }
+            ~RepeatedStepInputScope()
+            {
+                if ( _pInput != nullptr )
+                    _pInput->restoreFrameEdges();
+            }
+            RepeatedStepInputScope( const RepeatedStepInputScope& )            = delete;
+            RepeatedStepInputScope& operator=( const RepeatedStepInputScope& ) = delete;
+
+            void hideFrameEdges()
+            {
+                if ( _pInput != nullptr )
+                    return;
+                _pInput = engine::findSubsystem<InputSubsystem>();
+                if ( _pInput != nullptr )
+                    _pInput->hideFrameEdges();
+            }
+
+        private:
+            InputSubsystem* _pInput;
+        };
+
         struct GameObjectManagerInternal
         {
             /**
@@ -286,6 +316,8 @@ namespace sw
         , _bTransient{ SW_FALSE }
         , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
         , _bHasViewPose{ SW_FALSE }
+        , _bContinueFrame{ SW_FALSE }
+        , _frameNumber{ 0 }
         , _updateCount{ 0 }
         , _runningUpdateCount{ 0 }
         , _deferredRegistrationDepth{ 0 }
@@ -1119,7 +1151,29 @@ namespace sw
 
     void GameObjectManager::update( GameSeconds hostDeltaTime )
     {
-        _pState->_timeClocks.beginFrame( hostDeltaTime );
+        if ( _bContinueFrame == SW_FALSE )
+            ++_frameNumber;
+        _bContinueFrame                   = SW_FALSE;
+        SceneTimeClocks&       clocks     = _pState->_timeClocks;
+        const float32          worldScale = clocks.computeScale( SceneTimeClocks::kWorldClock );
+        const uint32           stepCount  = clocks.beginUpdate( hostDeltaTime );
+        RepeatedStepInputScope repeatedInput;
+        for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        {
+            // 눌림 · 뗌은 프레임의 첫 걸음(늘 세계 걸음)만 본다.
+            if ( stepIndex > 0 )
+                repeatedInput.hideFrameEdges();
+            clocks.beginStep( stepIndex );
+            runUpdateStep();
+            // 걸음 안에서 세계 배속을 바꿨으면(정지 등) 남은 걸음은 돌지 않는다.
+            if ( clocks.computeScale( SceneTimeClocks::kWorldClock ) != worldScale )
+                break;
+        }
+        clocks.endUpdate();
+    }
+
+    void GameObjectManager::runUpdateStep()
+    {
         const GameSeconds deltaTime = _pState->_timeClocks.getDelta( SceneTimeClocks::kWorldClock );
         ++_updateCount;
         if ( deltaTime > GameSeconds{} )

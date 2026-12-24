@@ -47,6 +47,8 @@ namespace sw
         Box2DPhysicsScene& operator=( const Box2DPhysicsScene& ) = delete;
 
         void                                 step( float32 fixedDeltaTime ) override;
+        void                                 beginPartialStep( const IPhysicsStepFilter& filter ) override;
+        void                                 endPartialStep() override;
         const vector<PhysicsContactEvent2D>& getContactEvents() const override { return _listContactEvent; }
         void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactTracker.setStayListener( userData, bListen ); }
         void                                 setGravity( const float2& gravity ) override;
@@ -170,6 +172,19 @@ namespace sw
             hashed_string     _material{};
         };
 
+        /** @brief 일부만 흐르는 걸음에서 세운 바디 하나의 걸음 앞 상태입니다. */
+        struct FrozenBody
+        {
+            b2BodyId    _bodyID{};
+            b2Transform _transform{};
+            b2MassData  _massData{};
+            b2Vec2      _linearVelocity{};
+            float32     _angularVelocity{ 0.0f };
+            float32     _gravityScale{ 1.0f };
+            bool        _bAwake{ false };
+        };
+        /** @brief 일부만 흐르는 걸음에서 두 바디의 유지가 나는가입니다. 온전한 걸음이면 늘 참입니다. */
+        bool isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 셰이프 하나를 바디에 붙입니다. 셰이프 id(체인이면 선분들)를 기록에 더합니다. */
         [[nodiscard]] bool attachShape( BodyRecord& record, const PhysicsShapeDesc2D& shape, const hashed_string& defaultMaterial, PhysicsBodyHandle handle );
         /** @brief 체인 셰이프(점 4 개 이상)를 바디에 붙이고 선분들을 기록에 더합니다. */
@@ -227,5 +242,7 @@ namespace sw
         unordered_set<uint64>                     _uniqueDestroyScratch;     ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
         vector<PhysicsBodyHandle>                 _listDestroyedScratch;     ///< `destroyBodies` 가 실제로 꺼낸 바디(용량을 다시 쓴다)
         vector<BodyRecord>                        _listDestroyRecordScratch; ///< `destroyBodies` 가 꺼낸 기록 — 끝에서 비운다
+        vector<FrozenBody>                        _listFrozenBody;           ///< 일부만 흐르는 걸음에서 세운 바디(`endPartialStep` 이 비운다)
+        const IPhysicsStepFilter*                 _pStepFilter{ nullptr };   ///< 일부만 흐르는 걸음 중이면 그 거름, 아니면 nullptr
     };
 } // namespace sw
