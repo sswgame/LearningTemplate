@@ -256,6 +256,10 @@
 							<item>West.Carry</item>
 							<item>West.DeadEye</item>
 							<item>West.Care</item>
+							<item>West.Greet</item>
+							<item>West.Taunt</item>
+							<item>West.Calm</item>
+							<item>West.Provoke</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -595,7 +599,13 @@
 					                          _dayLength="1440"
 					                          _witnessSightRange="12"
 					                          _startingMoney="20"
-					                          _shopDataPath="guid:e2bf9553dbcbdb2a226457a98581b645" _shopID="frontier_general" _unpaidCrime="theft" _storeLeaveRange="8" _honorTierSound="WesternHonorTier">
+					                          _shopDataPath="guid:e2bf9553dbcbdb2a226457a98581b645" _shopID="frontier_general" _unpaidCrime="theft" _storeLeaveRange="8" _shopkeeper="208" _honorTierSound="WesternHonorTier">
+						<_arrSocialButton>
+							<entry key="Greet">West.Greet</entry>
+							<entry key="Taunt">West.Taunt</entry>
+							<entry key="Calm">West.Calm</entry>
+							<entry key="Provoke">West.Provoke</entry>
+						</_arrSocialButton>
 						<_arrEventSound>
 							<entry key="Witnessed">WesternWitnessed</entry>
 							<entry key="Unwitnessed"></entry>
@@ -1860,6 +1870,17 @@
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
+					<SocialResponseComponent _localID="7812340559001220001" _componentName="SocialResponseComponent" _bActive="true" />
+					<GoodsDisplayComponent _localID="7812340559001220002" _componentName="GoodsDisplayComponent" _bActive="true" />
+					<MeshComponent _localID="7812340559001220010" _componentName="friendly_1" _bActive="true" _localPosition="0,2.1,0" _localRotation="0,0,0" _localScale="0.15,0.15,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="7812340559001220011" _componentName="annoyed_1" _bActive="true" _localPosition="0,2.1,0" _localRotation="0,0,0" _localScale="0.3,0.1,0.1"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<MeshComponent _localID="7812340559001220012" _componentName="angry_1" _bActive="true" _localPosition="0,2.1,0" _localRotation="0,0,0" _localScale="0.15,0.45,0.15"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>

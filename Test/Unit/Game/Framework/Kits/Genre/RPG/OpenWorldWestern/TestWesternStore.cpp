@@ -128,4 +128,18 @@ SW_TEST_CASE( WesternStoreTest, UnpaidGoodsLeaveStockAndLoadOntoTheHorse )
     SW_EXPECT_TRUE( store.getLoadedItems().isEmpty() );
 }
 
+SW_TEST_CASE( WesternStoreTest, AnAngryShopkeeperSellsNothing )
+{
+    WesternStoreFixture fixture;
+    sw::Inventory       bag{ fixture._items, 8 };
+    sw::WesternStore    store{ fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
+    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "jerky" ) ) );
+    store.setServing( false );
+    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Checkout, sw::hashed_string{} ) == false );
+    SW_EXPECT_EQUAL( fixture.money(), 20 );
+    store.setServing( true );
+    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Checkout, sw::hashed_string{} ) );
+    SW_EXPECT_EQUAL( fixture.money(), 18 );
+}
+
 SW_TEST_FILE_END()

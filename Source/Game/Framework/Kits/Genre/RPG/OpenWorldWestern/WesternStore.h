@@ -40,6 +40,8 @@ namespace sw
         [[nodiscard]] bool commitDeed( WesternDeedKind kind, const hashed_string& itemID );
         /** @brief 계산하지 않고 가게를 나갑니다. 물건은 값 없이 재고에서 빠져 손에 들리고, 시술은 원래대로 돌아옵니다. 훔친 물건이 있으면 true 입니다. */
         [[nodiscard]] bool takeUnpaid();
+        /** @brief 가게 주인이 손님을 받는지입니다. 받지 않으면 계산이 거절됩니다(주인의 기분이 정본이라 저장하지 않는다). */
+        void setServing( bool bServing ) { _bServing = bServing ? SW_TRUE : SW_FALSE; }
         /** @brief 하루를 넘깁니다(재입고). */
         void advanceDay();
 
@@ -81,5 +83,6 @@ namespace sw
         Wallet*            _pWallet;
         Inventory*         _pInventory;
         ShopResult         _lastResult;
+        uint8              _bServing;
     };
 } // namespace sw

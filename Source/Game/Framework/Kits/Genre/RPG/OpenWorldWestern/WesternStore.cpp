@@ -35,6 +35,7 @@ namespace sw
         , _pWallet{ &wallet }
         , _pInventory{ &inventory }
         , _lastResult{ ShopResult::Ok }
+        , _bServing{ SW_TRUE }
     {
     }
 
@@ -119,7 +120,7 @@ namespace sw
     bool WesternStore::checkout()
     {
         const ItemStackList picked = _basket.getItems();
-        if ( picked.isEmpty() )
+        if ( picked.isEmpty() || _bServing == SW_FALSE )
             return false;
         _lastResult = _basket.checkout( _shop, *_pWallet, *_pInventory );
         if ( _lastResult != ShopResult::Ok )

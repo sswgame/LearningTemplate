@@ -42,6 +42,7 @@ namespace sw
         , _listLawEvent{}
         , _listHonorEvent{}
         , _listWitness{}
+        , _requestedVerb{}
         , _bAutoMountRequested{ SW_FALSE }
         , _bGoodsDirty{ SW_FALSE }
         , _reserved{ 0 }
@@ -108,6 +109,14 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoCare", "[Western] 기수 폰에 돌봄 버튼 '%#' 이 없다 - 판을 열 수 없다", _careButton.c_str() );
             return false;
+        }
+        for ( const hashed_string& button : _arrSocialButton )
+        {
+            if ( pPlayerPawn->findButton( button ).has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoSocial", "[Western] 기수 폰에 말 걸기 버튼 '%#' 이 없다 - 판을 열 수 없다", button.c_str() );
+                return false;
+            }
         }
         // 탄 동안 조종자가 말 폰에 빙의하므로 돌봄은 말 폰의 버튼으로 읽는다 — 버튼이 없는 말은 타면 돌볼 수 없다.
         const GameObjectManager* pHorseManager = findManager();
@@ -288,6 +297,15 @@ namespace sw
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.useDeed(); } );
         }
+        for ( size_t index = 0; index < static_cast<size_t>( SocialVerb::Count ); ++index )
+        {
+            const SocialVerb verb = static_cast<SocialVerb>( index );
+            if ( pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _arrSocialButton[verb] ) ) == false )
+                continue;
+            _requestedVerb = verb;
+            pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
+            { gameMode.talkToNearest(); } );
+        }
         const bool bAutoMount = isAutoPlayOn() && _bAutoMountRequested == SW_FALSE;
         if ( bAutoMount )
         {
@@ -405,15 +423,46 @@ namespace sw
             return;
         }
         // 짐은 걸어서 싣는다 — 탄 채로는 말의 짐 자리가 늘 가장 가까워 다른 행동을 가린다.
-        const bool                  bCanLoad   = _store.has_value() && _store->canToggleCargo();
-        const bool                  bSkipCargo = bCanLoad == false || findMountedHorse() != nullptr;
-        const WesternDeedComponent* pUsed      = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw, _store.findValue(), bSkipCargo );
+        const bool bCanLoad   = _store.has_value() && _store->canToggleCargo();
+        const bool bSkipCargo = bCanLoad == false || findMountedHorse() != nullptr;
+        if ( _store.has_value() )
+            _store->setServing( isShopkeeperServing() );
+        const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw, _store.findValue(), bSkipCargo );
         if ( pUsed == nullptr )
             return;
         _bGoodsDirty = SW_TRUE;
         SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner().getName().c_str() );
         frightenHorses( *pUsed );
         raiseDeadEyeLevel(); // 사냥 수가 찼으면 다음 데드아이 단계가 열린다
+    }
+
+    void WesternGameModeComponent::talkToNearest()
+    {
+        GameObjectManager*    pManager = findMutableManager();
+        const SceneComponent* pRoot    = findPlayerScene();
+        const bool            bPlaced  = pManager != nullptr && pRoot != nullptr;
+        if ( bPlaced == false || _requestedVerb.has_value() == false )
+            return;
+        NearestReachPicker<SocialResponseComponent> picker;
+        for ( SocialResponseComponent* pPerson : pManager->getComponentRegistry().getAll<SocialResponseComponent>() )
+        {
+            const SceneComponent* pScene = pPerson->findOwnerScene();
+            if ( pScene != nullptr )
+                picker.add( *pPerson, pScene->getWorldPosition(), pPerson->getOwner().getObjectID(), pPerson->getReach() );
+        }
+        SocialResponseComponent* pNearest = picker.pick( pRoot->getWorldPosition() );
+        if ( pNearest != nullptr )
+        {
+            pNearest->respond( *_requestedVerb );
+            SW_LOG_INFO_ID( "WesternGameMode.Talked", "[Western] '%#' 에게 말을 걸었다 - 기분 %#", pNearest->getOwner().getName().c_str(), pNearest->getMood() );
+        }
+        _requestedVerb.reset();
+    }
+
+    bool WesternGameModeComponent::isShopkeeperServing() const
+    {
+        const SocialResponseComponent* pPerson = findOn<SocialResponseComponent>( _shopkeeper );
+        return pPerson == nullptr || pPerson->getMoodState() != SocialMood::Angry;
     }
 
     void WesternGameModeComponent::toggleDeadEye()

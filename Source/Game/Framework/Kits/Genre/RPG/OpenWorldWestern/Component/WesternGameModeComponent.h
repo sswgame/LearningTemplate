@@ -23,6 +23,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/SocialResponseComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
@@ -149,6 +150,10 @@ namespace sw
         void whistleHorses();
         /** @brief 곁의 행동 자리를 씁니다. 데드아이가 켜져 있으면 쓰는 대신 곁의 사냥 자리를 표시합니다. 틱 뒤에 돕니다. */
         void useDeed();
+        /** @brief 기수 곁의 가장 가까운 사람(`SocialResponseComponent`)에게 청한 말 걸기를 합니다. 틱 뒤에 돕니다. */
+        void talkToNearest();
+        /** @brief 가게 주인(`_shopkeeper`)이 화나지 않았는지입니다. 주인을 정하지 않은 맵은 늘 true 입니다. */
+        bool isShopkeeperServing() const;
         /** @brief 데드아이를 켜고, 켜져 있으면 끄며 표시한 사냥 자리를 표시한 차례로 쏩니다. 틱 뒤에 돕니다. */
         void toggleDeadEye();
         /** @brief 탄 말이 있으면 그 말을, 아니면 기수 곁의 가장 가까운 말(`_careRange` 안)을 돌봅니다(달래기 · 솔질 · 먹이 — `WesternHorse::care`, 탄 채로는 솔질하지 않는다). 곁에 말이 없으면 아무것도 하지 않습니다. 틱 뒤에 돕니다. */
@@ -230,6 +235,10 @@ namespace sw
         CatalogKey<LawCrimeDef> _unpaidCrime{};
         PROPERTY( Category = "Store", DisplayName = "Leave Range", Min = 0.1, Tooltip = "Farther than this from the counter counts as leaving the store", Units = m )
         float32 _storeLeaveRange{ 8.0f };
+        PROPERTY( Category = "Store", DisplayName = "Shopkeeper", Tooltip = "Object with a Social Response; while angry the counter refuses to sell" )
+        GameObjectHandle _shopkeeper{};
+        PROPERTY( Required, Category = "Control", DisplayName = "Social Buttons", Tooltip = "Intent button on the rider pawn per SocialVerb (every key must be written)" )
+        EnumArray<SocialVerb, hashed_string> _arrSocialButton;
 
         PROPERTY( CustomState )
         optional<WesternOutlaw> _outlaw;
@@ -243,7 +252,8 @@ namespace sw
         PROPERTY( Transient )
         vector<ReputationEvent> _listHonorEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        vector<LawWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        vector<LawWitness>   _listWitness;   ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        optional<SocialVerb> _requestedVerb; ///< 이번 프레임에 누른 말 걸기(틱 뒤에 쓴다)
         PROPERTY( Transient )
         uint8                  _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
         uint8                  _bGoodsDirty         : 1; ///< 진열 메시를 다시 맞춰야 한다
