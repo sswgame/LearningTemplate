@@ -1,4 +1,5 @@
-// 백그라운드 색인이 덜 됐는지 본다. vscode-clangd 의 진행 알림은 다른 확장이 받을 수 없어 색인 파일을 센다.
+// 백그라운드 색인이 덜 됐는지 본다. 진행 알림(backgroundIndexProgress)의 처리기는 토큰마다 하나라 vscode-clangd 것 위에
+// 더 걸면 `already registered` 로 던진다. 그래서 색인 파일을 센다.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
@@ -9,7 +10,9 @@ import { basename, dirname, join } from 'node:path';
 export function unindexed(databaseDirectory: string): { missing: number; total: number } | undefined {
     const database = join(databaseDirectory, 'compile_commands.json');
     if (!existsSync(database)) return undefined;
-    const sources = new Set((JSON.parse(readFileSync(database, 'utf8')) as { file: string }[]).map(e => basename(e.file).toLowerCase()));
+    // DB 에는 색인하지 않는 항목(`.rc`)도 있다
+    const sources = new Set((JSON.parse(readFileSync(database, 'utf8')) as { file: string }[]).map(e => basename(e.file).toLowerCase())
+        .filter(f => /\.(c|cc|cpp|cxx|c\+\+|cppm|ixx|m|mm)$/.test(f)));
     const indexed = new Set<string>();
     for (const root of [databaseDirectory, dirname(databaseDirectory)]) {
         const folder = join(root, '.cache', 'clangd', 'index');

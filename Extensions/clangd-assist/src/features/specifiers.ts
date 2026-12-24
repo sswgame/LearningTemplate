@@ -69,6 +69,10 @@ export async function addSpecifier(host: Host, uri: string, position: Position, 
         }
     }
 
+    if (specifier === 'pure' && node.kind === 'CXXDestructor' && (!definition || definition.node === node)) {
+        return refuse('순수 가상 소멸자는 클래스 밖 정의가 있어야 링크됩니다');
+    }
+
     const emptyBody = (site: Site): boolean => {
         const braces = /^\{\s*(return\s*\*\s*this\s*;\s*)?\}$/.test(masked === '' ? '' : maskCode(site.document.text).slice(site.body!.start, site.body!.end).trim());
         const comment = /\/[/*]/.test(site.document.text.slice(site.body!.start, site.body!.end));

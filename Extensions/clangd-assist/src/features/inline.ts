@@ -3,7 +3,7 @@ import { findClose, identifierAt, maskCode, Position, skipSpace, splitTopLevel }
 import { composeEdits, NestedEdit } from '../core/edits';
 import { parseDeclarator, qualifierStart } from '../core/signature';
 import {
-    ancestor, bareTypeName, canonicalTypeOf, hasSideEffects, insideMacro, isAtomic, isExpression, isFunctionNode, isRead, isScalarType,
+    ancestor, bareTypeName, canonicalTypeOf, capturedName, conditionallyEvaluated, hasSideEffects,insideMacro, isAtomic, isExpression, isFunctionNode, isRead, isScalarType,
     namespaceAt, nodeAt, outerParent, qualified, removal, substituted, Tree, treeOf, typeOf, walk, withLeadingComments, written,
 } from './ast';
 import { Document, emptyResult, FeatureResult, Host, Location, Session } from './host';
@@ -106,6 +106,7 @@ async function inlineVariable(declared: Declared, root: Tree, variable: Tree): P
 
     const statement = variable.parent?.kind === 'Decl' ? variable.parent : undefined;
     if (statement && statement.children.length > 1) return refuse('한 문장에 선언이 여럿입니다');
+    if (statement && statement.parent?.kind !== 'Compound') return refuse('`if` · `for` 같은 문장 안의 선언입니다');
     const { uses, complete } = await usesOf(declared, edits);
     if (uses.length === 0 && complete) return refuse('사용하는 곳이 없습니다(안전 삭제를 쓰세요)');
 
@@ -116,6 +117,8 @@ async function inlineVariable(declared: Declared, root: Tree, variable: Tree): P
         const parent = outerParent(use.tree);
         if (parent?.kind === 'UnaryOperator' && parent.node.detail === '&') return refuse('주소를 씁니다');
         if (!constant && !isRead(use.tree)) return refuse('값을 바꾸거나 참조로 넘기는 곳이 있습니다');
+        const captured = capturedName(source, ancestor(use.tree, isFunctionNode));
+        if (captured) return refuse(`쓰는 곳의 함수에 '${captured}' 이라는 다른 이름이 있어 초기값이 그것을 가리키게 됩니다`);
     }
     const changed = changedOperand(root, variable, source, uses.filter(u => u.document === document));
     if (changed) return refuse(changed);
@@ -210,6 +213,7 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
     if (converts && !isScalarType(bareTypeName(returnType))) return refuse('본문 식의 형식이 반환 형식과 다릅니다');
 
     const { uses, complete } = await usesOf(declared, edits);
+    if (uses.length === 0 && complete) return refuse('호출하는 곳이 없습니다(안전 삭제를 쓰세요)');
     let replaced = complete;
     const access = await memberAccess(declared, fn, members);
     for (const use of uses) {
@@ -249,6 +253,11 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
             keep('본문이 쓰는 멤버가 이 자리에서는 접근되지 않습니다');
             continue;
         }
+        const captured = capturedName(expression, inClass);
+        if (captured) {
+            keep(`호출하는 함수에 '${captured}' 이라는 다른 이름이 있어 본문이 그것을 가리키게 됩니다`);
+            continue;
+        }
         const args = call.children.slice(1);
         const texts = spans.map(([s, e]) => use.document.text.slice(s, e));
         const effects = args.filter(hasSideEffects).length;
@@ -259,7 +268,8 @@ async function inlineFunction(declared: Declared, fn: Tree): Promise<FeatureResu
         const unsafe = names.findIndex((n, i) => {
             const arg = args[i];
             const simple = !hasSideEffects(arg) && (!bodyEffects || written(arg).kind.endsWith('Literal') || written(arg).kind === 'DeclRef');
-            return !simple && !(effects === 1 && !bodyEffects && !bodyShared && parameterUses.get(n)!.length === 1);
+            return !simple && !(effects === 1 && !bodyEffects && !bodyShared && parameterUses.get(n)!.length === 1
+                && !conditionallyEvaluated(parameterUses.get(n)![0], result));
         });
         if (unsafe >= 0) {
             keep(`인자 '${texts[unsafe]}' 는 여러 번 평가되거나 평가 순서가 바뀔 수 있습니다`);
@@ -374,6 +384,7 @@ async function inlineAlias(declared: Declared, alias: Tree): Promise<FeatureResu
     const compound = /[*&]$|\s/.test(type.replace(/<.*>/s, ''));
 
     const { uses, complete } = await usesOf(declared, edits);
+    if (uses.length === 0 && complete) return refuse('사용하는 곳이 없습니다(안전 삭제를 쓰세요)');
     let replaced = complete;
     for (const use of uses) {
         const masked = maskCode(use.document.text);

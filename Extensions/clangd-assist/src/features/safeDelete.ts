@@ -1,6 +1,6 @@
 // Safe delete: 선언 · 정의 밖에서 쓰는 곳이 없을 때만 지운다.
 import { Position } from '../core/text';
-import { ancestor, nodeAt, removal, Tree, treeOf, withLeadingComments } from './ast';
+import { ancestor, hasSideEffects, isExpression, nodeAt, removal, Tree, treeOf, withLeadingComments } from './ast';
 import { declaredAt, Edits } from './inline';
 import { Document, emptyResult, FeatureResult, Host } from './host';
 
@@ -22,6 +22,9 @@ export async function safeDelete(host: Host, uri: string, position: Position): P
             t => t.node.role === 'declaration' && (t.node.detail === name || t.node.detail === '~' + name));
         if (!node) return emptyResult(`'${name}' 의 선언을 읽지 못했습니다(지역 인자 · 매크로)`);
         if (node.kind === 'ParmVar') return emptyResult('인자는 시그니처 변경으로 지우세요');
+        if ((node.kind === 'Var' || node.kind === 'Field') && node.children.some(c => isExpression(c) && hasSideEffects(c))) {
+            return emptyResult(`'${name}' 의 초기값은 실행되면 효과가 있을 수 있어(잠금 · 호출) 지우지 않았습니다`);
+        }
         if (node.parent && /Template$/.test(node.parent.kind)) node = node.parent;
         if (node.parent?.kind === 'Decl') {
             if (node.parent.children.length > 1) return emptyResult('한 문장에 선언이 여럿입니다. 나눈 뒤에 지우세요');

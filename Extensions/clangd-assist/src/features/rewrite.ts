@@ -192,7 +192,9 @@ function splitDeclaration(context: Context): string | undefined {
     const variable = nodeAt(context.root, context.offset, context.offset, t => t.kind === 'Var');
     const statement = variable?.parent;
     const source = variable?.children.find(isExpression);
-    if (!variable || !source || statement?.kind !== 'Decl' || statement.children.length > 1) return '초기값이 있는 지역 변수 선언 하나에 커서를 두세요';
+    if (!variable || !source || statement?.kind !== 'Decl' || statement.children.length > 1 || statement.parent?.kind !== 'Compound') {
+        return '블록 안에 초기값과 함께 선언 하나로 적은 지역 변수에 커서를 두세요';
+    }
     const type = typeOf(variable);
     const value = written(source);
     const head = context.document.text.slice(variable.start, value.start);

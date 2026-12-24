@@ -51,7 +51,9 @@ export async function introduceField(host: Host, uri: string, range: Range, name
 
     if (variable) {
         const statement = variable.parent!;
-        if (statement.kind !== 'Decl' || statement.children.length > 1) return emptyResult('선언이 하나인 지역 변수만 멤버로 만듭니다');
+        if (statement.kind !== 'Decl' || statement.children.length > 1 || statement.parent?.kind !== 'Compound') {
+            return emptyResult('블록 안에 선언 하나로 적은 지역 변수만 멤버로 만듭니다');
+        }
         const local = variable.node.detail!;
         const nameAt = new RegExp(`\\b${local}\\b(?=\\s*(=|\\{|\\(|;))`).exec(maskCode(document.text).slice(variable.start, statement.end));
         if (!nameAt) return emptyResult('선언을 읽지 못했습니다');
@@ -78,8 +80,14 @@ export async function introduceField(host: Host, uri: string, range: Range, name
         let statement: Tree = selected!;
         while (statement.parent && statement.parent.kind !== 'Compound') {
             const parent: Tree = statement.parent;
-            if (['While', 'For', 'Do', 'ConditionalOperator'].includes(parent.kind) || /^(&&|\|\|)$/.test(parent.node.detail ?? '')) {
-                return emptyResult('반복 조건 · 단락 평가 · ?: 안의 식은 평가 횟수가 바뀌어 옮기지 않습니다');
+            if (['While', 'For', 'Do', 'ConditionalOperator', 'CXXForRange', 'Case', 'Default'].includes(parent.kind)
+                || /^(&&|\|\|)$/.test(parent.node.detail ?? '')) {
+                return emptyResult('반복 · 단락 평가 · ?: · case 안의 식은 평가하는 조건이 바뀌어 옮기지 않습니다');
+            }
+            // if 의 가지(중괄호 없음)를 벗어나면 조건과 상관없이 평가된다. 가지는 조건 뒤의 자식이다
+            const branches = /\bhas_else\b/.test(parent.node.arcana ?? '') ? 2 : 1;
+            if (parent.kind === 'If' && parent.children.indexOf(statement) >= parent.children.length - branches) {
+                return emptyResult('중괄호 없는 if 가지 안의 식은 옮기지 않습니다');
             }
             statement = parent;
         }

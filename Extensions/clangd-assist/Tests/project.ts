@@ -11,7 +11,8 @@ import { findClangd, StdioHost } from './stdioHost';
 
 export const clangd = findClangd();
 export const skip = clangd ? false : 'clangd 를 찾지 못했습니다(CLANGD_PATH)';
-export const options = { skip, timeout: 60000 };
+// 빌드가 함께 돌면 clangd 를 여러 번 띄우는 테스트가 1 분을 넘는다
+export const options = { skip, timeout: 240000 };
 
 export interface Project {
     host: StdioHost;

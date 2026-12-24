@@ -18,7 +18,9 @@ export async function sortDefinitions(host: Host, uri: string, position: Positio
         const blocks: Block[] = [];
         for (const symbol of list) {
             const start = withLeadingComments(document.text, document.lines.offsetAt(symbol.range.start));
-            const end = document.lines.offsetAt(symbol.range.end);
+            let end = document.lines.offsetAt(symbol.range.end);
+            // 같은 줄의 뒤 주석은 함께 옮긴다
+            end += /^;?[ \t]*\/\/[^\r\n]*/.exec(document.text.slice(end))?.[0].length ?? 0;
             let declaration: Block['declaration'];
             if (isFunctionKind(symbol.kind) && symbol.name.includes('::')) {
                 const [found] = await session.locations('textDocument/declaration', document.uri, symbol.selectionRange.start);

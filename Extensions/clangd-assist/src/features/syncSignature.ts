@@ -112,7 +112,7 @@ export async function syncSignature(host: Host, uri: string, position: Position)
         const items = joinDefaults(next.map((p, i) => ({
             declarator: spell(p.declarator),
             // 기본값은 선언에만 둔다
-            defaultValue: target!.hasBody && !source.hasBody ? undefined : (old.find(o => o.name && o.name === p.name) ?? old[i])?.defaultValue,
+            defaultValue: target!.hasBody && !source.hasBody ? undefined : (old.find(o => o.name && o.name === p.name) ?? (old.length === next.length ? old[i] : undefined))?.defaultValue,
         })));
         edits.replace(target.document, target.declarator.open, target.declarator.close + 1,
             renderList(text, target.declarator.open, target.declarator.close, items, old));

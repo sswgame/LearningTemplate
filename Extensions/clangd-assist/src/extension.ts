@@ -1,4 +1,5 @@
 // VS Code 배선: 명령 · 코드 액션 · 입력 창 · 편집 적용.
+import { resolve } from 'node:path';
 import * as vscode from 'vscode';
 import { databaseDirectory, unindexed } from './core/indexState';
 import { Lines } from './core/text';
@@ -39,7 +40,7 @@ async function clangdHost(): Promise<ClangdHost> {
     const host: ClangdHost = {
         usedIndex: false,
         request: <T>(method: string, params: unknown) => {
-            if (method === 'textDocument/references' || method === 'textDocument/implementation') host.usedIndex = true;
+            if (/^textDocument\/(references|implementation|definition)$/.test(method)) host.usedIndex = true;
             return client.sendRequest<T>(method, params);
         },
         // 문서를 열면 vscode-clangd 의 언어 클라이언트가 didOpen 을 보낸다
@@ -66,7 +67,9 @@ function referenceLimit(args: string[]): number {
 /** 색인이 덜 끝났으면 사용처가 빠질 수 있다고 묻는다. */
 async function confirmIndex(uri: vscode.Uri): Promise<boolean> {
     const flag = clangdArguments().map(a => /^--?compile-commands-dir=(.+)$/.exec(a)?.[1]).find(v => v !== undefined);
-    const folder = flag ?? databaseDirectory(uri.fsPath);
+    // getConfiguration 은 `${workspaceFolder}` 를 펼치지 않는다. 상대 경로는 작업 영역 기준
+    const workspace = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath ?? '';
+    const folder = flag ? resolve(workspace, flag.replace(/\$\{workspaceFolder\}/g, workspace)) : databaseDirectory(uri.fsPath);
     const state = folder ? unindexed(folder) : undefined;
     if (state && state.missing === 0) return true;
     const detail = state

@@ -34,10 +34,11 @@ void Meter::reset( int start ) { (void)start; }
         assert.ok(read('meter.h').includes('long read( long unit, bool raw ) noexcept;'), read('meter.h'));
         await check(['meter.cpp']);
     });
-    await withProject({ 'meter.cpp': source.replace('long Meter::read( long unit, bool raw ) noexcept', 'int Meter::read( int unit ) const'), 'meter.h': header },
+    await withProject({ 'meter.cpp': source.replace('long Meter::read( long unit, bool raw ) noexcept { return raw ? unit : 0; }', 'int Meter::read( int unit ) const { return unit; }'), 'meter.h': header },
         async ({ host, uri, read, check }) => {
             write(await syncSignature(host, uri('meter.h'), at(header, 'reset')));
             assert.ok(read('meter.cpp').includes('void Meter::reset( int value ) { (void)value; }'), read('meter.cpp'));
+            await check(['meter.cpp']);
         });
 });
 
@@ -69,7 +70,8 @@ void run( Tool& tool ) { tool.used(); }
     });
 });
 
-test('비교 · 스트림 · 해시 · swap 생성', options, async () => {
+// 프로젝트 다섯 개가 표준 헤더를 색인한다. 빌드가 함께 돌면 몇 분이 걸린다
+test('비교 · 스트림 · 해시 · swap 생성', { ...options, timeout: 600000 }, async () => {
     const header = `#pragma once
 #include <string>
 namespace game
@@ -90,7 +92,7 @@ namespace game
     const use: Record<OperatorKind, string> = {
         equality: 'bool f( game::Score a ) { return a == a && !( a != a ); }',
         relational: 'bool f( game::Score a ) { return a < a || a >= a; }',
-        stream: '#include <iostream>\nvoid f( game::Score a ) { std::cout << a; }',
+        stream: 'void f( std::ostream& out, game::Score a ) { out << a; }',
         hash: 'size_t f( game::Score a ) { return std::hash<game::Score>{}( a ); }',
         swap: 'void f( game::Score a, game::Score b ) { swap( a, b ); }',
     };
@@ -204,9 +206,13 @@ int use( int count, Bag bag )
         ['label', 'void label( const char* arg1 );'],
         ['weight', 'int weight{};'],
     ]) {
-        await withProject({ 'a.cpp': code }, async ({ host, uri, read }) => {
+        await withProject({ 'a.cpp': code }, async ({ host, uri, read, check }) => {
             const result = write(await generateFromUsage(host, uri('a.cpp'), at(code, needle, 1), '    '));
-            assert.ok(read('a.cpp').includes(expected), `${needle} ${result.message}\n${read('a.cpp')}`);
+            const changed = read('a.cpp');
+            assert.ok(changed.includes(expected), `${needle} ${result.message}\n${changed}`);
+            // 아직 선언하지 않은 다른 두 줄의 오류만 남는다
+            const others = ['measure( count', 'bag.label', 'bag.weight'].filter(n => !n.includes(needle));
+            await check(['a.cpp'], line => others.some(n => changed.split('\n')[line].includes(n)));
         });
     }
 });

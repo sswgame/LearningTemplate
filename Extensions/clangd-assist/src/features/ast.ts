@@ -176,24 +176,63 @@ export function removal(text: string, start: number, end: number): { start: numb
     return { start, end, newText: '' };
 }
 
-/** 선언 앞에 붙은 주석 줄까지 넓힌 시작 */
+/** 선언 앞에 붙은 주석 줄까지 넓힌 시작. 주석뿐인 줄인지는 주석을 지운 글로 본다(`*out = 1;` 은 주석이 아니다). */
 export function withLeadingComments(text: string, start: number): number {
+    const masked = maskCode(text);
     let from = text.lastIndexOf('\n', start - 1) + 1;
     if (!/^[ \t]*$/.test(text.slice(from, start))) return start;
     while (from > 0) {
         const previous = text.lastIndexOf('\n', from - 2) + 1;
-        if (!/^[ \t]*(\/\/|\/\*|\*)/.test(text.slice(previous, from))) break;
+        // 블록 주석 안의 빈 줄은 주석의 일부다
+        const insideBlock = text.lastIndexOf('/*', previous) > text.lastIndexOf('*/', previous);
+        if (masked.slice(previous, from).trim() !== '' || text.slice(previous, from).trim() === '' && !insideBlock) break;
         from = previous;
     }
     return from;
 }
 
-/** `#include <name>` 이 없으면 마지막 include 뒤(없으면 `#pragma once` 뒤 · 파일 앞)에 넣는 편집 */
+/** `scope` 함수가 value 가 읽는 이름과 같은 이름의 다른 지역 · 인자를 선언하는가(글을 옮기면 그것을 가리키게 된다) */
+export function capturedName(value: Tree, scope: Tree | undefined): string | undefined {
+    if (!scope) return undefined;
+    for (const t of walk(value)) {
+        if (t.kind !== 'DeclRef' && t.kind !== 'Member' || t.kind === 'DeclRef' && / ParmVar /.test(t.node.arcana ?? '') && ancestor(t, a => a === scope)) continue;
+        const name = t.node.detail;
+        const id = / (?:Var|ParmVar) (0x\w+)/.exec(t.node.arcana ?? '')?.[1];
+        const other = [...walk(scope)].some(n => (n.kind === 'Var' || n.kind === 'ParmVar') && n.node.detail === name
+            && !(id && n.node.arcana?.includes(` ${id} `)));
+        if (name && other) return name;
+    }
+    return undefined;
+}
+
+/** tree 가 root 안에서 `&&` · `||` 의 오른쪽이나 `?:` 의 가지에 있어 평가되지 않을 수 있는가 */
+export function conditionallyEvaluated(tree: Tree, root: Tree): boolean {
+    for (let t = tree; t !== root && t.parent; t = t.parent) {
+        const parent = t.parent;
+        const index = parent.children.indexOf(t);
+        if (parent.kind === 'ConditionalOperator' && index > 0 || /^(&&|\|\|)$/.test(parent.node.detail ?? '') && index > 0) return true;
+    }
+    return false;
+}
+
+/**
+ * `#include <name>` 이 없으면 파일 앞의 include 묶음 뒤(없으면 `#pragma once` 뒤 · 파일 앞)에 넣는 편집.
+ * `#if` 안의 include 와 코드 뒤의 include(`.inl`)는 자리로 삼지 않는다.
+ */
 export function includeEdits(text: string, names: string[]): { start: number; end: number; newText: string }[] {
     const missing = [...new Set(names)].filter(n => !new RegExp(`^\\s*#\\s*include\\s*<${n}>`, 'm').test(text));
     if (missing.length === 0) return [];
-    const anchors = [...text.matchAll(/^[ \t]*#[ \t]*(include\b|pragma[ \t]+once)[^\n]*\n/gm)];
-    const last = anchors[anchors.length - 1];
-    const at = last ? last.index + last[0].length : 0;
-    return [{ start: at, end: at, newText: missing.map(n => `#include <${n}>${eolOf(text)}`).join('') }];
+    const masked = maskCode(text).split(/(?<=\n)/);
+    let offset = 0;
+    let depth = 0;
+    let best = { at: 0, depth: Number.MAX_SAFE_INTEGER };
+    for (const line of masked) {
+        offset += line.length;
+        const directive = /^\s*#\s*(\w+)/.exec(line)?.[1];
+        if (!directive && line.trim() !== '') break;
+        if (directive?.startsWith('if')) depth++;
+        else if (directive === 'endif') depth--;
+        else if ((directive === 'include' || directive === 'pragma' && /\bonce\b/.test(line)) && depth <= best.depth) best = { at: offset, depth };
+    }
+    return [{ start: best.at, end: best.at, newText: missing.map(n => `#include <${n}>${eolOf(text)}`).join('') }];
 }
