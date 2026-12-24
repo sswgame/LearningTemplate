@@ -39,7 +39,7 @@ namespace sw
 
         /**
          * @brief (셋업) @p view 가 이번 프레임에 그릴 후처리 머티리얼의 PSO · 원소 버퍼를 맞춰 `_listPostProcessMaterialPass` 에 둡니다(설정 `_listPostProcessMaterial` 과 같은 차례).
-         * @details 파이프라인에 그 자리의 PostProcessMaterial 패스가 없는 블렌더블은 싣지 않는다(그릴 패스가 없다). PSO 를 만들지 못한 머티리얼은 PSO 0 으로 실려 그 그리기만 빠진다(이유는 PSO 관리자가 남겼다).
+         * @details 파이프라인에 그 자리의 PostProcessMaterial 패스가 없는 블렌더블은 오류를 남기고 싣지 않는다(그릴 패스가 없다). PSO 를 만들지 못한 머티리얼은 PSO 0 으로 실려 그 그리기만 빠진다(이유는 PSO 관리자가 남겼다).
          */
         void prepareView( const RHIUploadPhase& phase, FrameViewTarget& view );
         /**

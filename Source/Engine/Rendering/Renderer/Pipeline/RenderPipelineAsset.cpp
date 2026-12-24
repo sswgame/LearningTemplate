@@ -159,6 +159,7 @@ namespace sw
             {         RenderPipelineFeature::DepthOfField,                                                                         { { RenderPassKind::DepthOfField } }},
             {     RenderPipelineFeature::VolumetricClouds,                                                                     { { RenderPassKind::VolumetricClouds } }},
             {        RenderPipelineFeature::VolumetricFog,                                { { RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate } }},
+            {  RenderPipelineFeature::PostProcessMaterial,                                                                  { { RenderPassKind::PostProcessMaterial } }},
         } );
     } // namespace
 

@@ -1939,6 +1939,46 @@ SW_TEST_CASE( RenderPipelineAssetTest, PostProcessMaterialPassesNameOneLocation 
     SW_EXPECT_EQUAL( expected, locationMask );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 후처리 머티리얼을 지원하는 모든 파이프라인은 톤맵 앞 자리를 두고, 그 결과를 뒤 패스가 읽는다
+ * @details 포워드에 패스가 없어 기본 파이프라인을 쓰는 게임 씬의 후처리 머티리얼이 말없이 빠졌다. 변이: 포워드의 패스를 지우면 첫 단언이, `Present` 가 패스 앞 첨부를 읽으면 마지막 단언이 진다.
+ *          원본과 출력의 형식 · 해상도 공간이 다르면 블렌더블이 없는 프레임(원본을 그대로 넘긴다)과 있는 프레임의 그림이 달라진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, EveryPipelineDrawsPostProcessMaterials )
+{
+    for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
+        if ( asset.isDeclaredUnsupported( RenderPipelineFeature::PostProcessMaterial ) )
+            continue;
+        const RenderGraphPassDesc* pPass = asset.findPostProcessMaterialPass( PostProcessBlendableLocation::BeforeTonemap );
+        SW_REQUIRE_TRUE_MSG( pPass != nullptr, id.c_str() );
+        SW_REQUIRE_TRUE_MSG( pPass->_listInput.empty() == false && pPass->_listOutput.size() == 1, id.c_str() );
+
+        const RenderPipelineDesc&   desc    = asset.getDesc();
+        const RenderPassAttachment* pSource = nullptr;
+        const RenderPassAttachment* pOutput = nullptr;
+        for ( const RenderPassAttachment& attachment : desc._listAttachment )
+        {
+            if ( attachment._name == pPass->_listInput[0] )
+                pSource = &attachment;
+            if ( attachment._name == pPass->_listOutput[0] )
+                pOutput = &attachment;
+        }
+        SW_REQUIRE_TRUE_MSG( pSource != nullptr && pOutput != nullptr, id.c_str() );
+        SW_EXPECT_TRUE_MSG( pSource->_format == pOutput->_format, id.c_str() );
+        SW_EXPECT_TRUE_MSG( pSource->_resolutionSpace == pOutput->_resolutionSpace, id.c_str() );
+
+        bool bRead = false;
+        for ( size_t passIndex = static_cast<size_t>( pPass - desc._listPass.data() ) + 1; passIndex < desc._listPass.size(); ++passIndex )
+        {
+            bRead = bRead || VectorUtil::contains( desc._listPass[passIndex]._listInput, pPass->_listOutput[0] );
+        }
+        SW_EXPECT_TRUE_MSG( bRead, id.c_str() );
+    }
+}
+
 /** @brief [RenderPipelineAssetTest] 데칼 패스는 DBufferA · B · C 에만 쓴다(차례 그대로) — 엔진 디퍼드 · 포워드 프리패스 · 모바일 프리패스는 깊이 프리패스 뒤 · 베이스 패스 앞에 두고 베이스 패스가 셋을 읽는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
 {

@@ -817,6 +817,7 @@ namespace sw
                 case RenderPipelineFeature::ScreenSpaceReflection:
                 case RenderPipelineFeature::ScreenSpaceGI:
                 case RenderPipelineFeature::TAA:
+                case RenderPipelineFeature::PostProcessMaterial:
                 case RenderPipelineFeature::Count:
                     return nullptr;
             }

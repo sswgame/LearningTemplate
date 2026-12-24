@@ -15,6 +15,7 @@
 		<item>DepthOfField</item>
 		<item>VolumetricClouds</item>
 		<item>VolumetricFog</item>
+		<item>PostProcessMaterial</item>
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<RenderPassAttachment _name="SceneColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" />

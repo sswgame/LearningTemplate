@@ -23,8 +23,8 @@
 		<RenderPassAttachment _name="BloomMip6" _op="Remove" />
 		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" />
 		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="SceneDepth" _resolutionDivisor="1" />
-		<!-- 화면 필터 · 렌즈 · 시야 마스크 후처리 머티리얼의 출력. 장면 색과 형식이 같아야 복사한다. 그릴 것이 없는 뷰는 이 이름이 SceneColor 에 이어진다. -->
-		<RenderPassAttachment _name="PostMaterialColor" _format="R10G10B10A2_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" />
+		<!-- 부모의 후처리 머티리얼 출력 — 원본이 LDR 형식 장면 색이라 형식 · 공간을 맞춘다. -->
+		<RenderPassAttachment _name="PostMaterialHDRColor" _format="R10G10B10A2_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" _resolutionSpace="Render" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="TAA" _op="Remove" />
@@ -80,19 +80,16 @@
 				<item>SceneDepth</item>
 			</_listInput>
 		</RenderGraphPassDesc>
-		<!-- 2D 는 톤맵이 없어 자리는 톤맵 앞 하나다(언리얼 Post Process Material · 유니티 2D URP 의 Full Screen Pass). -->
-		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _after="Transparent" _type="PostProcessMaterial" _blendableLocation="BeforeTonemap" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+		<!-- 모션 블러가 없어 부모의 후처리 머티리얼 패스는 장면 색을 읽는다(언리얼 Post Process Material · 유니티 2D URP 의 Full Screen Pass). -->
+		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap">
 			<_listInput>
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
 			</_listInput>
-			<_listOutput>
-				<item>PostMaterialColor</item>
-			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Present">
 			<_listInput>
-				<item>PostMaterialColor</item>
+				<item>PostMaterialHDRColor</item>
 				<item>SceneDepth</item>
 			</_listInput>
 			<_listPermutation>

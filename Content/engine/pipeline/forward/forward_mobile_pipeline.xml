@@ -28,6 +28,8 @@
 		<RenderPassAttachment _name="BloomMip4" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="BloomMip5" _op="Remove" />
 		<RenderPassAttachment _name="BloomMip6" _op="Remove" />
+		<!-- 모션 블러가 없어 후처리 머티리얼의 원본이 장면 색(렌더 공간)이다. -->
+		<RenderPassAttachment _name="PostMaterialHDRColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Render" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="CloudShadow" _op="Remove" />
@@ -65,10 +67,11 @@
 				<item>SkyAerialPerspectiveLUT</item>
 			</_listInput>
 		</RenderGraphPassDesc>
-		<!-- 모션 블러가 없어 피라미드 첫 단계는 장면 색을 읽는다. -->
-		<RenderGraphPassDesc _name="BloomDownsample">
+		<!-- 모션 블러가 없어 후처리 머티리얼은 장면 색을 읽는다. 뒤의 블룸 · Present 는 그 출력을 읽는다. -->
+		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap">
 			<_listInput>
 				<item>SceneColor</item>
+				<item>SceneDepth</item>
 			</_listInput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="BloomDown5" _op="Remove" />
@@ -78,7 +81,7 @@
 		<!-- 체인(블룸 · 외곽선 · 톤맵)은 그대로 두고 블룸은 피라미드 결과(1/4 BloomBright)를 업샘플한다. -->
 		<RenderGraphPassDesc _name="Present">
 			<_listInput>
-				<item>SceneColor</item>
+				<item>PostMaterialHDRColor</item>
 				<item>SceneDepth</item>
 				<item>BloomBright</item>
 			</_listInput>

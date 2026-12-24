@@ -141,7 +141,7 @@
 						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
-								<PostProcessBlendable _materialPath="guid:6e422487acb7775e9772b48ba917f848" _weight="0.6" _location="AfterTonemap" />
+								<PostProcessBlendable _materialPath="guid:6e422487acb7775e9772b48ba917f848" _weight="0.6" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
 						<_overrides _bListBlendable="true" />

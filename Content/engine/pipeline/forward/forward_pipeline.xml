@@ -39,6 +39,8 @@
 		<RenderPassAttachment _name="BloomMip4" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" _resolutionSpace="Output" />
 		<RenderPassAttachment _name="BloomMip5" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" _resolutionSpace="Output" />
 		<RenderPassAttachment _name="BloomMip6" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" _resolutionSpace="Output" />
+		<!-- 후처리 머티리얼 출력. 원본(MotionBlurColor)과 형식 · 해상도 공간이 같아야 그릴 머티리얼이 없는 뷰에서 원본을 가리킨다. -->
+		<RenderPassAttachment _name="PostMaterialHDRColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="Shadow"
@@ -575,11 +577,24 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
+		<!-- 후처리 머티리얼(PostProcessValues::_listBlendable). 포워드 계열은 이 선언 하나를 `_base` 로 물려받고, 자식은 다른 칸(원본 · 형식)만 덮는다.
+		     블룸 피라미드 앞이라 블룸은 머티리얼 결과에서 뽑는다(시야 마스크가 가린 곳이 번지지 않는다). 톤맵은 Present 한 패스 안이라 자리는 톤맵 앞 하나다
+		     (톤맵 뒤 · 대신 자리를 두면 머티리얼이 없는 프레임도 전체 화면 왕복 하나를 더 낸다). -->
+		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _type="PostProcessMaterial" _blendableLocation="BeforeTonemap" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>MotionBlurColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>PostMaterialHDRColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
 		<!-- 블룸 피라미드(언리얼 · 유니티 URP 의 다단 블룸, Jimenez 2014) — 다운 다섯(13 탭) 뒤 업 다섯(텐트 + 산란 섞기). 합성은 Present 체인이 BloomBright 를 업샘플해 한다.
 		     다운 · 업은 이웃 해상도를 읽어 Present 에 합칠 수 없다. 단계 크기 합이 원본의 약 1/3 이라 전체 해상도 왕복 하나(720p 약 57 us)보다 싸다(post_bloom.hlsli 머리말). -->
 		<RenderGraphPassDesc _name="BloomDownsample" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
 			<_listInput>
-				<item>MotionBlurColor</item>
+				<item>PostMaterialHDRColor</item>
 			</_listInput>
 			<_listOutput>
 				<item>BloomBright</item>
@@ -699,7 +714,7 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
 			<_listInput>
-				<item>MotionBlurColor</item>
+				<item>PostMaterialHDRColor</item>
 				<item>SceneDepth</item>
 				<item>BloomBright</item>
 				<!-- 보기 모드 Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 모션 블러가 이미 읽어 저장하는 첨부라 대역폭이 늘지 않는다. -->
