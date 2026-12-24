@@ -13,6 +13,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/FinisherRule.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
@@ -64,7 +66,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO_OR_REVERT() { io.reflected( *this ); }
 
         FUNCTION( Watch = "Ward.AllyState", Tooltip = "LifeState name of the downed ally" )
         LifeState getAllyState() const { return _allyHealth.getState(); }

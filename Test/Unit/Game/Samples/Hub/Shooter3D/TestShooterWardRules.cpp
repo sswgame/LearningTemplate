@@ -8,6 +8,8 @@
 
 SW_TEST_FILE_BEGIN( TestShooterWardRules )
 
+using namespace sw;
+
 SW_TEST_CASE( ShooterWardRulesTest, HackSolvesWhenDialsMatchAndFailsOnTime )
 {
     ShooterHackPuzzle puzzle;
