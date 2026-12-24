@@ -85,6 +85,7 @@
 							</_listTag>
 						</_defenderTags>
 					</BombSiteComponent>
+					<BombMissionGameModeComponent _localID="7301592846105370004" />
 				</_listComponent>
 			</GameObject>
 		</entity>

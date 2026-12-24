@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Game/Framework/Runtime/Gameplay/Match/BombMissionGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/BombRoundState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
@@ -82,6 +83,15 @@ SW_TEST_CASE( BombRoundTest, SeriesSettingsReappliedWithoutReset )
     SW_EXPECT_TRUE( series.applySettings( rules ) );
     SW_EXPECT_EQUAL( 1, series.getTotal( 0 ) );
     SW_EXPECT_TRUE( series.reportRoundWinner( 0 ) == sw::RoundSeriesResult::Finished );
+}
+
+/** @brief [BombMissionTest] 지점의 매치 승자를 플레이어 팀의 승패로 옮긴다 */
+SW_TEST_CASE( BombMissionTest, TurnsTheMatchWinnerIntoThePlayerResult )
+{
+    using sw::BombMissionGameModeComponent;
+    SW_EXPECT_TRUE( BombMissionGameModeComponent::findResultFor( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
+    SW_EXPECT_TRUE( BombMissionGameModeComponent::findResultFor( 0, 0 ) == sw::MatchResult::Win );
+    SW_EXPECT_TRUE( BombMissionGameModeComponent::findResultFor( 1, 0 ) == sw::MatchResult::Lose );
 }
 
 SW_TEST_FILE_END()

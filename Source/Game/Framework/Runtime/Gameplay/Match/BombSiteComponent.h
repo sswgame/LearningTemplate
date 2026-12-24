@@ -51,6 +51,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
         /** @brief 쌓인 걸음만큼 라운드를 흘립니다. 게임 스레드, 틱 밖(프레임 시스템이 부른다). */
         void advancePending( GameObjectManager& manager );
+        /** @brief 정한 라운드 수를 먼저 이긴 팀(0 또는 1)입니다. 아직이면 `kNoTeam` 입니다. */
+        int32 getMatchWinner() const { return _matchWinner; }
 
     private:
         void queueStep() { ++_pendingStepCount; }

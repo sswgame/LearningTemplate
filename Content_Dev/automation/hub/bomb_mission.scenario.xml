@@ -13,15 +13,19 @@
 	<!-- 누르다 놓기: 1 초로는 설치되지 않는다 -->
 	<Intent pawn="Player" buttons="Interact" frames="60"/>
 	<AdvanceSimulation frames="70"/>
-	<Expect watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" equals="0"/>
+	<Expect watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Waiting"/>
 	<Intent pawn="Player" buttons="Interact" frames="220"/>
-	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" equals="1" timeoutFrames="260"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Planted" timeoutFrames="260"/>
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._winner" equals="0" timeoutFrames="900"/>
 	<!-- 2 라운드: 봇이 설치한다 -->
-	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" equals="0" timeoutFrames="300"/>
-	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" equals="1" timeoutFrames="900"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Waiting" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Planted" timeoutFrames="900"/>
 	<Intent pawn="Player" buttons="Interact" frames="330"/>
-	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" equals="3" timeoutFrames="360"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Defused" timeoutFrames="360"/>
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._matchWinner" equals="0" timeoutFrames="60"/>
+	<!-- 결과를 보인 뒤 허브로 돌아간다 -->
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600" timeoutWall="60"/>
+	<Expect watch="Minigame.LastResult" is="win"/>
 	<Pass/>
 </Scenario>

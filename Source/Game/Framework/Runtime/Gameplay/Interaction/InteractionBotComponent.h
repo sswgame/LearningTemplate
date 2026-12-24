@@ -34,9 +34,6 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        void advanceStep();
-
-    private:
         PROPERTY( Category = "Interaction", DisplayName = "Reaction Delay", Min = 0.0, Units = s )
         Duration _reactionDelay{ Duration::fromSeconds( 1 ) };
 
