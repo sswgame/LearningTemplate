@@ -9,6 +9,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 

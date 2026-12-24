@@ -73,5 +73,21 @@
 	<!-- ⑷ 목소리 -->
 	<DevCommand line="exec Hero applyOptionValue Voice Deep"/>
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Voice" is="Deep" timeoutFrames="10"/>
+	<!-- 대화 카메라: 화자를 번갈아 잡고, 대화가 끝나면 원래 시점으로 -->
+	<Expect watch="DialogueCamera.Speaker" target="Talk" equals="0"/>
+	<WaitRenderStable/>
+	<Screenshot file="talk_before.ppm"/>
+	<DevCommand line="dialogue.start Talk"/>
+	<WaitUntil watch="DialogueCamera.Speaker" target="Talk" equals="1" timeoutFrames="10"/>
+	<WaitRenderStable/>
+	<Screenshot file="talk_hero.ppm"/>
+	<ExpectImagesDiffer first="talk_before.ppm" second="talk_hero.ppm" minDiffering="0.05"/>
+	<DevCommand line="dialogue.advance Talk"/>
+	<WaitUntil watch="DialogueCamera.Speaker" target="Talk" equals="2" timeoutFrames="120"/>
+	<WaitRenderStable/>
+	<Screenshot file="talk_twin.ppm"/>
+	<ExpectImagesDiffer first="talk_hero.ppm" second="talk_twin.ppm" minDiffering="0.05"/>
+	<DevCommand line="dialogue.advance Talk"/>
+	<WaitUntil watch="DialogueCamera.Speaker" target="Talk" equals="0" timeoutFrames="120"/>
 	<Pass/>
 </Scenario>
