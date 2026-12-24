@@ -100,7 +100,7 @@
   },
   "_refuse": [
     {
-      "_comment": "kind 마다 보는 것이 다르다. shell: 단순 명령마다 한 줄로 다시 적은 글(파이프를 받으면 `| ` 로 시작, 백그라운드는 ` &` 로 끝, 입력을 받으면 ` <<`, 리다이렉트는 뺀다. bash 예약어는 제 줄). directory 가 있으면 그 명령의 실행 폴더나 인자가 거기 있어야 한다. write: Edit · Write 와 셸(리다이렉트 · sed -i · cp · rm …)이 쓰는 경로. shellRead: 셸이 여는 경로. symbolSearch: Grep. debugger: 디버거 MCP 의 명령.",
+      "_comment": "kind 마다 보는 것이 다르다. shell: 단순 명령마다 한 줄로 다시 적은 글(파이프를 받으면 `| ` 로 시작, 백그라운드는 ` &` 로 끝, 입력을 받으면 ` <<`, `timeout N` 으로 감싼 것은 벗기고 ` @timeout`, 리다이렉트는 뺀다. bash 예약어는 제 줄). directory 가 있으면 그 명령의 실행 폴더나 인자가 거기 있어야 한다. write: Edit · Write 와 셸(리다이렉트 · sed -i · cp · rm …)이 쓰는 경로. shellRead: 셸이 여는 경로. symbolSearch: Grep. debugger: 디버거 MCP 의 명령.",
       "name": "no-git-stash",
       "kind": "shell",
       "shell": "(?m)^(?:\\| )?git(?: -[Cc] \\S+| --\\S+)* stash\\b(?! (?:list|show)\\b)",
@@ -115,13 +115,13 @@
     {
       "name": "no-polling-wait",
       "kind": "shell",
-      "shell": "(?m)^(?:while|until)$(?!\\n(?:\\| )?read\\b)(?:\\n(?!do$).*)*\\n(?:do\\n)?(?:sleep\\b|Start-Sleep\\b|:$)|^while$\\n(?:true|:)$",
+      "shell": "(?m)^(?:while|until)$(?!\\n(?:\\| )?read\\b)(?:\\n(?!done\\b).*)*\\n(?:sleep\\b|Start-Sleep\\b|:$)",
       "hint": "끝나지 않는 조건이면 셸이 영원히 남는다. 대신 기다릴 명령을 run_in_background 로 돌리고 완료 알림을 받는다."
     },
     {
       "name": "no-endless-follow",
       "kind": "shell",
-      "shell": "(?m)^(?:\\| )?tail\\b(?!.* --pid)(?=.* (?:-\\w*[fF]\\b|--follow|--retry))|^(?:\\| )?(?:Get-Content|gc)\\b.* -Wait\\b",
+      "shell": "(?m)^(?:\\| )?tail\\b(?!.* (?:--pid|@timeout\\b))(?=.* (?:-\\w*[fF]\\b|--follow|--retry))|^(?:\\| )?(?:Get-Content|gc)\\b.* -Wait\\b",
       "hint": "끝나지 않는 따라가기는 작업을 멈춰도 고아 프로세스로 남는다. 대신 run_in_background 의 완료 알림, 중간은 `tail -n 50 <파일>`."
     },
     {

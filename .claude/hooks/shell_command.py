@@ -32,14 +32,14 @@ def resolve_path(directory: str, path: str) -> str:
 
 
 class SimpleCommand:
-    """단순 명령 하나. `text` 는 낱말을 한 칸씩 띄워 다시 적은 글이고, 입력을 받으면 끝에 ` <<` 가 붙는다."""
+    """단순 명령 하나. `text` 는 낱말을 한 칸씩 띄워 다시 적은 글이고, 입력을 받으면 끝에 ` <<`, `timeout N` 으로 감쌌으면 ` @timeout` 이 붙는다."""
 
-    def __init__(self, words: list, directory: str, is_piped: bool, has_input: bool, redirects: list) -> None:
+    def __init__(self, words: list, directory: str, is_piped: bool, has_input: bool, redirects: list, is_time_limited: bool = False) -> None:
         self.words = words
         self.directory = directory
         self.is_piped = is_piped
         self.is_background = False
-        self.text = " ".join('"' + word + '"' if not word or any(char in word for char in " \t\n;|&") else word for word in words) + (" <<" if has_input else "")
+        self.text = " ".join('"' + word + '"' if not word or any(char in word for char in " \t\n;|&") else word for word in words) + (" <<" if has_input else "") + (" @timeout" if is_time_limited else "")
         self._redirects = redirects
 
     def line(self) -> str:
@@ -264,10 +264,16 @@ class ShellParser:
         self._end_word()
         words, redirects, has_input = self._words, self._redirects, self._has_input
         self._words, self._redirects, self._has_input, self._expects = [], [], False, ""
+        is_time_limited = False
         while words:
             name, equal, value = words[0].partition("=")
             if not self._is_powershell and words[0] in KEYWORDS:
                 self.commands.append(SimpleCommand(words[:1], self._directory, False, False, []))
+            elif not self._is_powershell and words[0] == "timeout":
+                is_time_limited = True
+                while words[1:] and words[1].startswith("-"):
+                    words = words[2:] if words[1] in ("-k", "-s") else words[1:]
+                words = words[1:]   # 다음 낱말은 시한이다
             elif not self._is_powershell and equal and name.isidentifier():
                 self._variables[name] = value
             elif words[0] not in ("export", "local", "readonly"):
@@ -277,7 +283,7 @@ class ShellParser:
             self._variables[words[0][1:]] = " ".join(words[2:])
             words = words[2:]
         if words or redirects:
-            command = SimpleCommand(words or [":"], self._directory, self._is_piped, has_input, redirects)
+            command = SimpleCommand(words or [":"], self._directory, self._is_piped, has_input, redirects, is_time_limited)
             self.commands.append(command)
             if command.words[0] in CHANGE_FOLDER_COMMANDS and len(words) > 1:
                 self._directory = resolve_path(self._directory, words[-1])

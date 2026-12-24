@@ -66,7 +66,7 @@ class RefusalTest(PolicyTestCase):
     def test_git_stash(self):
         self.assert_shell("no-git-stash",
                           ["git stash", "cd x && git -C D:/P stash pop", ("PowerShell", "git stash push -m a"), "git st\"\"ash", "G=git; $G stash pop", " git stash",
-                           "if true; then git stash; fi", "git stash \\\n  drop", "codegraph query Foo; git stash"],
+                           "if true; then git stash; fi", "git stash \\\n  drop", "timeout 60 git stash", "codegraph query Foo; git stash"],
                           ["git stash list", "git stash show -p", "git log --grep stash", "git log --grep 'git stash'", "cat > note.txt <<'EOF'\ngit stash\nEOF",
                            "py -3 tool.py --note \"then git stash\" 2>&1 | tail -3", "NOTE='git stash 는 쓰지 않는다'; py -3 tool.py --note \"$NOTE\"", "# git stash\ngit status"])
 
@@ -76,12 +76,13 @@ class RefusalTest(PolicyTestCase):
     def test_polling_loop(self):
         self.assert_shell("no-polling-wait",
                           ['until grep -q "x" f; do sleep 5; done; cat f', "until ! tasklist | grep -q git; do :; done", "while true; do sleep 1; done", "while true\ndo\n  date\n  sleep 9\ndone",
+                           "until [ -f x ]; do echo waiting; sleep 5; done", "while pgrep x; do tail -1 a.log; sleep 5; done",
                            ("PowerShell", "while (Get-Process cmake) { Start-Sleep -Seconds 5 }")],
-                          ["sleep 5; tail -3 a.log", "for name in a b; do echo $name; sleep 1; done", "git ls-files | while read f; do echo $f; done", "while read f; do :; done < list.txt"])
+                          ["sleep 5; tail -3 a.log", "for name in a b; do echo $name; sleep 1; done", "git ls-files | while read f; do echo $f; done", "while read f; do :; done < list.txt", "while [ $n -lt 3 ]; do n=$((n+1)); done; sleep 1"])
 
     def test_endless_commands(self):
         self.assert_shell("no-endless-follow", ["tail -f a.log", ("Monitor", "tail -n +1 -F a.log | grep --line-buffered x"), "x | tail --follow=name a", ("PowerShell", "Get-Content a.log -Wait")],
-                          ["tail -60 a.log | cut -c1-300", "tail -n 5 Full.log", "x | tail -2; rm -f b", "tail --pid=12 -f a.log"])
+                          ["tail -60 a.log | cut -c1-300", "tail -n 5 Full.log", "x | tail -2; rm -f b", "tail --pid=12 -f a.log", "timeout 500 tail -f a.log | grep -m1 OK"])
         self.assert_shell("no-stdin-wait", ["py -3 a.py; cat > /dev/null; ls", "cat", "cat -"],
                           ["echo x | cat > /dev/null", "cat > /dev/null <<'EOF'\nx\nEOF", "cat < a.txt", "cat a.txt"])
 
@@ -96,19 +97,19 @@ class RefusalTest(PolicyTestCase):
     def test_build_only_in_main_tree(self):
         self.assert_shell("one-build-in-main-tree",
                           ["cd D:/P/.claude/worktrees/work-e10 && cmake --build --preset Ninja-Debug", "cmake --preset Ninja-Debug -S D:/P/.claude/worktrees/x",
-                           "cd /d/Projects/Personal/LT-wt/agentcfg && cmake --build --preset Ninja-Release 2>&1 | tail -3", f"cd {WORKTREE}/build/Ninja-Debug; ctest -R foo", f"W={WORKTREE}; cd $W && ninja"],
+                           "cd /d/Projects/Personal/LT-wt/agentcfg && cmake --build --preset Ninja-Release 2>&1 | tail -3", f"cd {WORKTREE}/build/Ninja-Debug; ctest -R foo", f"W={WORKTREE}; cd $W && ninja", f"cd {WORKTREE} && timeout -k 5 600 cmake --build --preset Ninja-Debug"],
                           ["cmake --build --preset Ninja-Debug", f"git -C {WORKTREE} log; cmake --build --preset Ninja-Debug", f"(cd {WORKTREE} && git log -1); cmake --build --preset Ninja-Debug",
                            f"cd {WORKTREE} && git log -1; cd D:/P && cmake --preset Ninja-Debug",
 "cd build/Ninja-Debug && ctest -R foo",
                            f"cd {WORKTREE} && cmake -DWORK_DIR=C:/tmp/a -P Test/Run.cmake", f"cd {WORKTREE} && py -3 -m Scripts lint", "echo 'cmake 는 LT-wt/x 에서 돌리지 않는다'"])
 
     def test_push_keeps_the_verification(self):
-        self.assert_shell("no-unverified-push", ["git push --no-verify origin abc:main", "git -c core.hooksPath=/dev/null push origin abc:main"],
+        self.assert_shell("no-unverified-push", ["git push --no-verify origin abc:main", "git -c core.hooksPath=/dev/null push origin abc:main", "timeout 300 git push --no-verify origin abc:main"],
                           ["git push origin abc:main", "git log --grep=push"])
 
     def test_shell_reading_code(self):
         self.assert_shell("no-shell-code-exploration",
-                          ["grep -rn foo Source", "cd Source/Engine && cat A.h", "git grep -n foo -- Test", "sed -i 's/a/b/' Source/A.h", "ls; find Source -name '*.h'", "git ls-files | xargs grep foo Source/A.cpp",
+                          ["grep -rn foo Source", "timeout --signal=KILL 60 grep -rn foo Source", "cd Source/Engine && cat A.h", "git grep -n foo -- Test", "sed -i 's/a/b/' Source/A.h", "ls; find Source -name '*.h'", "git ls-files | xargs grep foo Source/A.cpp",
                            f"cd {WORKTREE}/Source && git grep foo", "S=Source/Core; sed -n 1,5p $S/A.h", "c\"\"at Source/A.h", "codegraph query Foo && grep -rn Foo Source",
                            ("PowerShell", "Get-Content Source/A.h | Select-String x"), ("PowerShell", "Select-String -Path Test/a.cpp -Pattern x"), ("PowerShell", "$t = Get-Content Source\\A.h; $t")],
                           ["ctest -R foo | grep Passed", "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p", "git log --grep Source", "grep -n x build/p.log", "cat C:/Users/u/scratchpad/a.txt",
