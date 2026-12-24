@@ -154,7 +154,7 @@
 							</PhysicsShapeDesc2D>
 						</_listShape>
 					</RigidBody2DComponent>
-					<SceneLinkComponent _localID="6301528874120931001" _localPosition="-30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _destination="12" _boundary="Box" _halfExtents="1,1,1" />
+					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _destination="12" _boundary="Box" _halfExtents="1,1,1" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="" _bOnce="false" />
 				</_listComponent>
 			</GameObject>
@@ -189,7 +189,7 @@
 							</PhysicsShapeDesc2D>
 						</_listShape>
 					</RigidBody2DComponent>
-					<SceneLinkComponent _localID="6301528874120931001" _localPosition="-50,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _destination="15" _boundary="Box" _halfExtents="1,1,1" />
+					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _destination="15" _boundary="Box" _halfExtents="1,1,1" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="" _bOnce="false" />
 				</_listComponent>
 			</GameObject>

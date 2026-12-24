@@ -51,9 +51,9 @@
 			<GameObject _schemaVersion="0" _name="FallFoot" _bActive="true">
 				<_listComponent>
 					<WaterSoundComponent _localID="8812340956712003451" _localPosition="1,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _parameter="WaterRapid" />
-					<AudioEmitterComponent _localID="12336158627652288615" _localPosition="1,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
+					<AudioEmitterComponent _localID="12336158627652288615" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                       _event="Water.Rapid" _bPlayOnBeginPlay="true" _bStopOnEndPlay="true" _bOcclusion="false" />
-					<VFXComponent _localID="6650981235477120933" _localPosition="2.2,2.1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
+					<VFXComponent _localID="6650981235477120933" _localPosition="1.2,-0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					              _effectPath="guid:7c1e9a42b5d84f0e9a3c6d18f2b47e05" _bPlayOnBegin="true" />
 				</_listComponent>
 			</GameObject>
