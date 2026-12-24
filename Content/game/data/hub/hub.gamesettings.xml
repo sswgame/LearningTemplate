@@ -102,6 +102,8 @@
   <inputMap path="guid:ba9e21a841a2866ff3441acabb29b13e"/>
   <!-- 서바이버 미니게임(minigames/night_swarm)의 고르기 · 다시 뽑기 · 제외 — 꺼진 레이어 Survivors(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:c40a9d6e1f7b4852a3e9b05c8d2f6a17"/>
+  <!-- 숨은 역할 미니게임(minigames/hidden_role)의 쓰기 · 처치 · 조명 끄기 — 꺼진 레이어 HiddenRole(미니게임이 켠다). 걷기는 공통. -->
+  <inputMap path="guid:3f9a6d27c1e04b58a42f8b1d6c70e915"/>
   <!-- 좀비 물결 생존 미니게임(minigames/survival_horde)의 휘두르기 · 발차기 — 꺼진 레이어 SurvivalHorde(미니게임이 켠다). 걷기 · 상호작용은 공통. -->
   <inputMap path="guid:30db7f5e06da4313bc9649323618f5ea"/>
   <!-- 잿불 성채 레이드 미니게임(minigames/ember_keep)의 준비 확인 · 스킬 · 직업 · 소환 · 전투 물품 — 꺼진 레이어 BossRaid(미니게임이 켠다). 걷기는 공통. -->

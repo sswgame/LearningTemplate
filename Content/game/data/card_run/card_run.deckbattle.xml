@@ -8,10 +8,11 @@
 	<Card id="guard" name="Guard" cost="1" effects="Block:5"/>
 	<Card id="squirrel" name="Squirrel" cost="0" effects="Block:1" exhaust="true"/>
 	<Card id="beast" name="Beast" cost="1" tribute="1" effects="Damage:16"/>
+	<Card id="lantern_moth" name="Lantern Moth" cost="0" effects="Damage:3,Block:3"/>
 	<Deck id="descent_start" cards="strike,strike,strike,strike,strike,strike"/>
 	<Enemy id="imp" name="Imp" hp="12" intents="Damage:5,Block:4"/>
 	<Enemy id="warden" name="Warden" hp="18" intents="Damage:9,Block:6,Damage:12"/>
-	<Run id="descent" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="beast,squirrel,guard">
+	<Run id="descent" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="beast,squirrel,guard" secret="lantern_moth">
 		<Node kind="Battle"/>
 		<Floor index="1" kind="Altar"/>
 		<Floor index="2" kind="Rest"/>
