@@ -653,4 +653,37 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LinkViewShowsWhileOpenAndFitsTheExit )
     SW_EXPECT_FALSE( pScreen->isActiveSelf() );
 }
 
+/** @brief [SceneLinkSubsystemTest] 상자 경계의 옆면마다 그 면을 창으로 본다 — 눈이 그 면 바깥일 때만이다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, BoxLinkViewLooksThroughTheFacingSide )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    GameObject*        pExit   = objects.findGameObjectByName( hashed_string( "Home" ) );
+    GameObject*        pBox    = objects.createGameObject( hashed_string( "Box" ) );
+    SW_REQUIRE_TRUE( pExit != nullptr && pBox != nullptr );
+    SceneLinkComponent* pLink = pBox->addComponent<SceneLinkComponent>();
+    SW_REQUIRE_NOT_NULL( pLink );
+    pLink->setBoundary( SceneLinkBoundary::Box );
+    pLink->setHalfExtents( float3{ 0.5f, 1.0f, 2.0f } );
+    pLink->setDestination( pExit->getHandle() );
+
+    // 출구(0,0,3) 는 상자(0,0,0)를 회전 없이 옮긴다 — 뒷면(-Z, 반 깊이 2) 앞 3 m 의 눈은 (0,0,-2)에 선다
+    const optional<CameraWindowView> back = SceneLinkViewComponent::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Back );
+    SW_REQUIRE_TRUE( back.has_value() );
+    SW_EXPECT_NEAR( -2.0f, back->_eye._z, 0.001f );
+    SW_EXPECT_NEAR( 3.0f, back->_planeDistance, 0.001f );
+    SW_EXPECT_NEAR( 0.5f, back->_aspect, 0.001f );
+    SW_EXPECT_FALSE( SceneLinkViewComponent::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Front ).has_value() );
+    const optional<CameraWindowView> right = SceneLinkViewComponent::computeView( *pLink, float3{ 2.5f, 0.0f, 0.0f }, SceneLinkViewFace::Right );
+    SW_REQUIRE_TRUE( right.has_value() );
+    SW_EXPECT_NEAR( 2.0f, right->_planeDistance, 0.001f );
+    SW_EXPECT_NEAR( 2.0f, right->_aspect, 0.001f );
+}
+
 SW_TEST_FILE_END()

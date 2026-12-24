@@ -20,20 +20,31 @@ namespace sw
     {
     }
 
-    optional<CameraWindowView> SceneLinkViewComponent::computeView( const SceneLinkComponent& link, const float3& viewerEye )
+    optional<CameraWindowView> SceneLinkViewComponent::computeView( const SceneLinkComponent& link, const float3& viewerEye, const SceneLinkViewFace face )
     {
-        if ( link.getBoundary() != SceneLinkBoundary::Rectangle )
-            return nullopt;
         const optional<SceneLinkTransform> through = link.computeTransform();
         if ( through.has_value() == false )
             return nullopt;
         const float4x4 world   = link.getWorldMatrix();
+        const float3   right   = float3{ world._11, world._12, world._13 }.normalize();
         const float3   up      = float3{ world._21, world._22, world._23 }.normalize();
         const float3   front   = float3{ world._31, world._32, world._33 }.normalize();
         const float3&  extents = link.getHalfExtents(); // 링크 경계는 배율을 따르지 않는다
-        // 눈은 문 앞에서 뒤(-front)를 본다 — 그 눈 · 사각형 · 방향을 넘기 변환으로 옮기면 건너편의 창이다
-        return CameraWindowView::make( through->mapPoint( viewerEye ), through->mapPoint( link.getWorldPosition() ), through->mapDirection( front * -1.0f ),
-                                       through->mapDirection( up ), 2.0f * extents._x, 2.0f * extents._y );
+        // 창의 바깥 법선 · 반 폭. 사각형은 앞면이 링크 자리에 있고, 상자의 옆면은 가운데에서 반 깊이만큼 나가 있다
+        float3  normal    = front;
+        float32 halfWidth = extents._x;
+        float32 offset    = 0.0f;
+        if ( link.getBoundary() == SceneLinkBoundary::Box )
+        {
+            const bool bSide    = face == SceneLinkViewFace::Right || face == SceneLinkViewFace::Left;
+            const bool bNegated = face == SceneLinkViewFace::Back || face == SceneLinkViewFace::Left;
+            normal              = ( bSide ? right : front ) * ( bNegated ? -1.0f : 1.0f );
+            halfWidth           = bSide ? extents._z : extents._x;
+            offset              = bSide ? extents._x : extents._z;
+        }
+        // 눈은 창 앞에서 뒤(-normal)를 본다 — 그 눈 · 사각형 · 방향을 넘기 변환으로 옮기면 건너편의 창이다
+        return CameraWindowView::make( through->mapPoint( viewerEye ), through->mapPoint( link.getWorldPosition() + normal * offset ),
+                                       through->mapDirection( normal * -1.0f ), through->mapDirection( up ), 2.0f * halfWidth, 2.0f * extents._y );
     }
 
     void SceneLinkViewComponent::onTick( TickContext& context )
@@ -44,7 +55,7 @@ namespace sw
         const bool                bHasCameraAndViewer = pCamera != nullptr && pViewer != nullptr;
         if ( bHasCameraAndViewer == false || pLink == nullptr )
             return;
-        const optional<CameraWindowView> view = computeView( *pLink, pViewer->getCameraPosition() );
+        const optional<CameraWindowView> view = computeView( *pLink, pViewer->getCameraPosition(), _face );
         if ( view.has_value() == false )
             return;
         if ( view->isMatchingTexture( pCamera->getRenderOutput() ) == false )

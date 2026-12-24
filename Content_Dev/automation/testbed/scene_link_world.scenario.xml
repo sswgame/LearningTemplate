@@ -12,6 +12,10 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
 
+	<!-- 상자 경계의 뒷면 화면: 링크가 늘 열려 있고 카메라는 눈(x 0 근처)을 출구 쪽으로 옮긴 자리(x 4)에 선다 -->
+	<WaitUntil watch="Object.Property" target="BoxCamera" key="SceneLinkViewComponent._bShown" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.X" target="BoxCamera" near="4" tolerance="2" timeoutFrames="60"/>
+
 	<!-- ① -->
 	<Expect watch="Scene.SubLevelCount" equals="0"/>
 	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Closed"/>
