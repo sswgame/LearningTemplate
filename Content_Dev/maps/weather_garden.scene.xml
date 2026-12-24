@@ -135,6 +135,27 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="18" name="Snowfield">
+			<GameObject _schemaVersion="0" _name="Snowfield" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<DeepGroundComponent _localID="2938471150467120533" _halfExtents="3,2,3" _depth="0.6">
+						<_footprint _shape="Print" _size="0.7,0.7" _depth="0.2" _rimHeight="0.05" _rimWidth="0.15" _fillSpeed="0.005" />
+						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
+					</DeepGroundComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="19" name="Wader">
+			<GameObject _schemaVersion="0" _name="Wader" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="8,0.05,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<TagComponent _localID="6620915487213350917">
+						<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
+					</TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="12" name="Target">
 			<GameObject _schemaVersion="0" _name="Target" _bActive="true">
 				<_listComponent>

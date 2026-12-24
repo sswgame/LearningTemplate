@@ -22,6 +22,9 @@
 	<Expect watch="Cloth.HorizontalOffset" target="Flag" atMost="0.4"/>
 	<!-- 범위 표시(Telegraph 의 부채꼴, 1 초): 앞 2 m 의 Target 을 한 번 맞힌다 -->
 	<Expect watch="AreaIndicator.HitCount" equals="1"/>
+	<!-- 깊은 눈(Snowfield): 선 Wader 가 발밑을 파고, 남은 깊이만큼 걷는 계수가 준다 -->
+	<Expect watch="DeepGround.CarvedCellCount" atLeast="1"/>
+	<Expect watch="Surface.MoveScale" target="Wader" atMost="0.9"/>
 	<Screenshot file="weathergarden_clear.ppm"/>
 
 	<!-- ② 풀베기 · 피 데칼 -->
