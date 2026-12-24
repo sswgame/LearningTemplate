@@ -135,6 +135,8 @@ namespace sw
             static constexpr const utf8* kParamSocketA     = "socketA";
             static constexpr const utf8* kParamSocketB     = "socketB";
             static constexpr const utf8* kParamSamples     = "samples";
+            static constexpr const utf8* kParamTrailStart  = "trailStart";
+            static constexpr const utf8* kParamTrailEnd    = "trailEnd";
             static constexpr const utf8* kParamRadius      = "radius";
             static constexpr const utf8* kParamDamage      = "damage";
             static constexpr const utf8* kParamImpulse     = "impulse";
@@ -345,8 +347,26 @@ namespace sw
                 static void drawTrail( AnimationNotifyContext& context, const vector<float3>& listBlade )
                 {
                     WeaponTrailComponent* const pTrail = context._owner.getComponent<WeaponTrailComponent>();
-                    if ( pTrail != nullptr && listBlade.empty() == false )
+                    if ( pTrail == nullptr || listBlade.empty() )
+                        return;
+                    // 무기의 TrailStart · TrailEnd 소켓을 알림이 적으면 띠는 그 둘 사이를 쓸고, 적지 않으면 판정 칼날 그대로다
+                    static const hashed_string s_trailStart( kParamTrailStart );
+                    static const hashed_string s_trailEnd( kParamTrailEnd );
+                    const hashed_string        startSocket = context._entry.getNameParam( s_trailStart );
+                    const hashed_string        endSocket   = context._entry.getNameParam( s_trailEnd );
+                    if ( startSocket.empty() && endSocket.empty() )
+                    {
                         pTrail->addSample( listBlade.front(), listBlade.back() );
+                        return;
+                    }
+                    float4x4   worldStart;
+                    float4x4   worldEnd;
+                    const bool bFoundStart = context._component.findSocketWorldTransform( startSocket, worldStart );
+                    const bool bFoundEnd   = context._component.findSocketWorldTransform( endSocket, worldEnd );
+                    if ( bFoundStart && bFoundEnd )
+                        pTrail->addSample( worldStart.getTranslation(), worldEnd.getTranslation() );
+                    else
+                        context._component.reportMissingSocket( bFoundStart ? endSocket : startSocket );
                 }
 
                 /** @brief 지난 위치에서 현재 위치까지 쓸고, 현재 위치를 다음 기준으로 넘깁니다. */
@@ -397,6 +417,8 @@ namespace sw
                     { kParamImpulse, AnimationNotifyParamKind::Float, false },
                     { kParamSamples, AnimationNotifyParamKind::Float, false, 3.0f },
                     { kParamFoliage, AnimationNotifyParamKind::Float, false },
+                    { kParamTrailStart, AnimationNotifyParamKind::Name, false },
+                    { kParamTrailEnd, AnimationNotifyParamKind::Name, false },
                 };
             };
 
