@@ -24,13 +24,13 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Navigation/PathRequestQueue.h"
 
-#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/FogOfWar.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitID.h"
 #include "Game/Framework/Runtime/Character/Navigation/FlowField.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavAgent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
+#include "Game/Framework/Runtime/Gameplay/Vision/FogOfWar.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -410,7 +410,7 @@ namespace sw
         /** @brief 그 플레이어의 가장 가까운, 건설이 끝난 본진을 반환합니다. */
         RTSUnitID findNearestDepot( int32 player, const float3& position ) const;
 
-        RTSVisibility getVisibility( int32 player, const int2& cell ) const;
+        FogVisibility getVisibility( int32 player, const int2& cell ) const;
         /** @brief 그 플레이어(팀)가 지금 그 유닛을 볼 수 있는지 반환합니다. */
         bool isVisibleTo( int32 player, RTSUnitID unitID ) const;
         /** @brief 이미 찾은 유닛으로 묻습니다(`forEachUnit` 안에서 id 를 다시 찾지 않는다). */
