@@ -142,7 +142,7 @@ namespace sw
         const auto getName = []( const DebugHUDSectionRegistration& registration )
         { return registration._pName; };
         const auto hasBody = []( const DebugHUDSectionRegistration& registration )
-        { return registration._pFunc != nullptr || registration._pDrawFunc != nullptr; };
+        { return registration._pFunc != nullptr || registration._pDrawFunc != nullptr || registration._pWatchGroup != nullptr; };
         if ( validateRegistration( pRegistration, "Debug HUD section", getName, hasBody ) == false )
             return {};
         const string_view name          = pRegistration->_pName;

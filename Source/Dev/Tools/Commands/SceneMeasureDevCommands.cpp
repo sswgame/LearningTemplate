@@ -1,11 +1,12 @@
 /**
  * @file SceneMeasureDevCommands.cpp
- * @brief 씬 안의 거리 · 각 재기(`debug.measure`)와 화면 가운데 오브젝트 고르기(`debug.pick`)입니다.
+ * @brief 씬 안의 거리 · 각 재기(`debug.measure`), 대상 보기 카메라(`debug.goto`), 화면 가운데 오브젝트 고르기(`debug.pick`)입니다.
  */
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -28,9 +29,12 @@ namespace sw
     {
         struct SceneMeasureDevCommandsInternal
         {
-            static constexpr int32   kDrawSeconds    = 10;
-            static constexpr float32 kMaxPickDegrees = 15.0f; ///< 화면 가운데에서 이 각 안의 오브젝트만 고른다
-            static constexpr float32 kLineRed        = 0.2f;  ///< 청록 선의 빨강 성분
+            static constexpr const utf8* kCameraName     = "DebugCamera";
+            static constexpr float32     kGotoHeight     = 3.0f; ///< 대상 위로 올린 높이(m)
+            static constexpr float32     kGotoDistance   = 6.0f; ///< 대상에서 -Z 로 물러선 거리(m)
+            static constexpr int32       kDrawSeconds    = 10;
+            static constexpr float32     kMaxPickDegrees = 15.0f; ///< 화면 가운데에서 이 각 안의 오브젝트만 고른다
+            static constexpr float32     kLineRed        = 0.2f;  ///< 청록 선의 빨강 성분
 
             static expected<const SceneComponent*> findRoot( const GameObjectManager& manager, const string& argument )
             {
@@ -113,10 +117,40 @@ namespace sw
                 SW_LOG_INFO_ID( "DebugPick.Result", "debug.pick: %# #%#", pBest->getName().c_str(), pBest->getObjectID() );
                 return DevCommandReply::okFormat( "debug.pick: %# #%#", pBest->getName().c_str(), pBest->getObjectID() );
             }
+
+            /**
+             * @brief `debug.goto <오브젝트>` 는 디버그 카메라를 그 오브젝트 뒤 위에 세워 보게 하고, `debug.goto off` 는 지웁니다. 게임은 멈추지 않습니다.
+             * @details 우선순위가 가장 높은 게임 카메라라 고르기에서 이긴다. shortcut: 컷 카메라(시네마틱)가 있으면 그것이 그린다 — 컷 중에도 보려면 `setCutCamera` 자리를 쥔다.
+             */
+            static DevCommandResult runGoto( const vector<string>& listArgument )
+            {
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::noActiveScene();
+                const hashed_string cameraName( kCameraName );
+                if ( listArgument[0] == "off" )
+                {
+                    pManager->destroyGameObject( pManager->findGameObjectByName( cameraName ) );
+                    return DevCommandReply::ok( "debug.goto: off" );
+                }
+                const expected<const SceneComponent*> root = findRoot( *pManager, listArgument[0] );
+                if ( root.has_value() == false )
+                    return DevCommandFailure::make( root.error() );
+                const float3           target  = ( *root )->getWorldPosition();
+                const float3           eye     = target + float3( 0.0f, kGotoHeight, -kGotoDistance );
+                CameraComponent* const pCamera = CameraComponent::getOrCreateNamed( pManager, cameraName, CameraRole::Game, eye, target );
+                if ( pCamera == nullptr )
+                    return DevCommandFailure::make( "debug.goto: could not create the debug camera" );
+                pCamera->setPriority( MathUtil::kMaxInt32 );
+                pCamera->getOwner().setTransient( true );
+                SW_LOG_INFO_ID( "DebugGoto.Result", "debug.goto: %#", ( *root )->getOwner().getName().c_str() );
+                return DevCommandReply::okFormat( "debug.goto: %#", ( *root )->getOwner().getName().c_str() );
+            }
         };
     } // namespace
 
     SW_DEV_COMMAND( DebugMeasure, "debug.measure", "debug.measure <object|#id> <object|#id>", "Distance, heading and pitch between two objects (draws a line)",
                     &SceneMeasureDevCommandsInternal::runMeasure );
+    SW_DEV_COMMAND( DebugGoto, "debug.goto", "debug.goto <object|#id|off>", "Look at an object with a debug camera while the game keeps running", &SceneMeasureDevCommandsInternal::runGoto );
     SW_DEV_SCENE_COMMAND( DebugPick, "debug.pick", "debug.pick", "Make the object nearest to the view center the debug target", &SceneMeasureDevCommandsInternal::runPick );
 } // namespace sw

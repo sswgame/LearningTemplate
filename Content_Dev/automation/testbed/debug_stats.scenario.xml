@@ -12,6 +12,19 @@
 	<DevCommand line="debug.pick"/>
 	<ExpectLog id="DebugPick.Result" contains="debug.pick: RotatingPlatform " atLeast="1"/>
 	<DevCommand line="debug.target clear"/>
+	<!-- 디버그 카메라: TorchA 를 향해 세우면 화면 가운데는 TorchA 다 -->
+	<DevCommand line="debug.goto TorchA"/>
+	<ExpectLog id="DebugGoto.Result" contains="debug.goto: TorchA" atLeast="1"/>
+	<AdvanceSimulation frames="1"/> <!-- 새 카메라가 선택에 드는 한 프레임(시간이 내용) -->
+	<DevCommand line="debug.pick"/>
+	<ExpectLog id="DebugPick.Result" contains="debug.pick: TorchA " atLeast="1"/>
+	<DevCommand line="debug.goto off"/>
+	<DevCommand line="debug.target clear"/>
+	<!-- 감시 값 묶음을 그대로 보이는 섹션 -->
+	<DevCommand line="hud.print scenestats"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[scenestats] Scene.ObjectCount: " atLeast="1"/>
+	<DevCommand line="hud.print navstats"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[navstats] Nav.AgentCount: " atLeast="1"/>
 	<!-- 프레임 기록: HUD 를 켜지 않아도 쌓인다 -->
 	<DevCommand line="hud.print fps"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[fps] frame: " atLeast="1"/>
