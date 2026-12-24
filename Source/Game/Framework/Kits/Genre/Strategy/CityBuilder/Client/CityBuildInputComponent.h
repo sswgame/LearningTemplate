@@ -27,12 +27,13 @@ namespace sw
 {
     class CityBuilderGameModeComponent;
     struct CityBuildingDef;
+    struct CityZoneDef;
     class GameModeInput;
     class GameObjectManager;
 
     /**
      * @class CityBuildInputComponent
-     * @brief 이 화면의 도구 고르기와 짓기 · 허물기 입력입니다. 도구 번호는 0 이 도로, 그 뒤는 카탈로그 건물 순서입니다.
+     * @brief 이 화면의 도구 고르기와 짓기 · 허물기 입력입니다. 도구 번호는 0 이 도로, 그 뒤는 카탈로그 건물 순서, 마지막이 구역 순서입니다.
      */
     REFLECT( Category = "CityBuilder", DisplayName = "City Build Input",
              Tooltip = "Client side of a city: picks a tool and sends building, demolishing and speed input to the city game mode on the same object" )
@@ -77,8 +78,10 @@ namespace sw
         void updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap );
         /** @brief 커서 칸에 고른 것을 짓습니다. */
         void placeSelected( CityBuilderGameModeComponent& director );
-        /** @brief 고른 건물입니다. 도로 도구면 nullptr 입니다. */
+        /** @brief 고른 건물입니다. 도로 · 구역 도구면 nullptr 입니다. */
         const CityBuildingDef* findSelectedBuilding( const CityBuilderGameModeComponent& director ) const;
+        /** @brief 고른 구역입니다. 구역 도구가 아니면 nullptr 입니다. */
+        const CityZoneDef* findSelectedZone( const CityBuilderGameModeComponent& director ) const;
 
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the pointer is picked through" )
@@ -106,6 +109,8 @@ namespace sw
         hashed_string _statusAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Trade", Tooltip = "Opens the next neighbour trade deal, or closes all" )
         hashed_string _tradeAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Disaster", Tooltip = "Strikes the next disaster of the catalog" )
+        hashed_string _disasterAction{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
         hashed_string _selectSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )

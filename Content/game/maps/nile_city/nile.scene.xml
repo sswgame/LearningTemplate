@@ -112,6 +112,7 @@
 					                         _slowerAction="Slower"
 					                         _statusAction="Status"
 					                         _tradeAction="Nile.Trade"
+					                         _disasterAction="Nile.Disaster"
 					                         _selectSound="CitySelect"
 					                         _builtSound="CityBuilt"
 					                         _blockedSound="CityBlocked"

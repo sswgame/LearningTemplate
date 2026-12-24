@@ -38,6 +38,11 @@
 		<bind source="Key" code="G"/>
 	</action>
 
+	<!-- 카탈로그의 재난을 차례로 하나 일으킨다(심시티의 재난 메뉴). -->
+	<action name="Nile.Disaster" layer="Nile" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+
 	<action name="Nile.ToggleAutoPlan" layer="Nile" trigger="Pressed">
 		<bind source="Key" code="T"/>
 	</action>

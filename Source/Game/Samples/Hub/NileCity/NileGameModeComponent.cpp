@@ -280,6 +280,12 @@ namespace sw
                     SW_LOG_INFO_ID( "NileGameMode.YearNileFloodedFarm", "[Nile] year %# - the Nile flooded, farm fertility %#%%", _clock.getYear(), event._value );
                     break;
                 }
+                case CityEvent::Kind::Disaster:
+                {
+                    SW_LOG_INFO_ID( "NileGameMode.Disaster", "[Nile] disaster - %# people lost", event._value );
+                    break;
+                }
+                case CityEvent::Kind::ZoneDeveloped:
                 case CityEvent::Kind::HouseDevolved:
                 case CityEvent::Kind::GoodsDelivered:
                 {

@@ -61,6 +61,37 @@ namespace sw
         return isStarted() && requireCity().stepTrade();
     }
 
+    CityPlaceResult CityBuilderGameModeComponent::submitPlaceZone( const hashed_string& zoneID, const int2& tile )
+    {
+        if ( isStarted() == false )
+            return CityPlaceResult::OutOfBounds;
+        return requireCity().placeZone( zoneID, tile._x, tile._y ); // 칠은 배치가 아니다 — 모습은 건물이 설 때 바뀐다
+    }
+
+    bool CityBuilderGameModeComponent::submitDisaster()
+    {
+        if ( isStarted() == false )
+            return false;
+        const int32 count = static_cast<int32>( _pCatalog->getDisasters().size() );
+        if ( count == 0 || requireCity().strikeDisaster( requireCity().getDisasterCount() % count ) == false )
+            return false;
+        markLayoutChanged();
+        return true;
+    }
+
+    optional<int32> CityBuilderGameModeComponent::findZoneDemand( CityZoneDemand demand ) const
+    {
+        if ( _city.has_value() == false )
+            return nullopt;
+        const vector<CityZoneDef>& listZone = _pCatalog->getZones();
+        for ( size_t index = 0; index < listZone.size(); ++index )
+        {
+            if ( listZone[index]._demand == demand )
+                return _city->computeZoneDemand( static_cast<int32>( index ) );
+        }
+        return nullopt;
+    }
+
     bool CityBuilderGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         return _speed.submitCommand( isStarted(), command );
@@ -105,6 +136,12 @@ namespace sw
     {
         _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
         requireCity().acquireEventPoller().moveAllTo( _cityEventLease, _listStepEvent );
+        for ( const CityEvent& event : _listStepEvent )
+        {
+            // 달 결산의 구역 개발 · 재난은 명령 없이 배치를 바꾼다 — 뷰가 다시 세운다.
+            if ( event._kind == CityEvent::Kind::ZoneDeveloped || event._kind == CityEvent::Kind::Disaster )
+                markLayoutChanged();
+        }
     }
 
     void CityBuilderGameModeComponent::settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent )
