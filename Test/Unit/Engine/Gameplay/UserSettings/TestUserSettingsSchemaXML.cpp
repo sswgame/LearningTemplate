@@ -92,6 +92,28 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, NumericSettingRequiresRange )
 }
 
 /**
+ * @brief [UserSettingsSchemaXMLTest] 덧붙인 `<Override>` 는 앞 스키마의 항목을 숨기고 범위를 좁힌다. 없는 설정 · 한쪽만 적은 범위는 받지 않는다
+ */
+SW_TEST_CASE( UserSettingsSchemaXMLTest, OverrideHidesAndNarrowsEarlierSetting )
+{
+    sw::UserSettingsSchema schema;
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/>"
+                                                  "<Setting id=\"a.scale\" category=\"a\" type=\"Float\" default=\"2\" min=\"0\" max=\"3\"/></UserSettingsSchema>",
+                                                  "test" ) );
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"game\"><Override setting=\"a.scale\" hidden=\"true\" min=\"0\" max=\"1\"/></UserSettingsSchema>", "test" ) );
+    const sw::UserSettingDef* pScale = schema.findSetting( sw::hashed_string( "a.scale" ) );
+    SW_REQUIRE_TRUE( pScale != nullptr );
+    SW_EXPECT_TRUE( schema.isHidden( sw::hashed_string( "a.scale" ) ) );
+    SW_EXPECT_EQUAL( 1.0, pScale->_maxValue );
+    SW_EXPECT_EQUAL( sw::string( "1" ), pScale->_defaultValue );
+
+    SW_EXPECT_LOG( "UserSettingsSchema.OverrideUnknownSetting" );
+    SW_EXPECT_LOG( "UserSettingsSchema.OverrideBadRange" );
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"other\"><Override setting=\"a.missing\" hidden=\"true\"/></UserSettingsSchema>", "test" ) );
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"other\"><Override setting=\"a.scale\" min=\"0\"/></UserSettingsSchema>", "test" ) );
+}
+
+/**
  * @brief [UserSettingsSchemaXMLTest] 자동 품질 규칙은 하한 · 플랫폼 · RHI 능력을 모두 넘어야 맞는다(휴대 기기 줄은 그 플랫폼에서만)
  */
 SW_TEST_CASE( UserSettingsSchemaXMLTest, AutoDetectRuleChecksPlatformAndCapabilities )
