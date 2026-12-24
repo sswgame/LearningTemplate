@@ -7,8 +7,8 @@
 	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/> <!-- 키 입력을 받을 조종자가 쥐었다 -->
-	<Expect watch="Object.Property" target="Sheriff" key="CharacterAppearanceComponent._presetID" equals="TownsfolkMale"/>
-	<Expect watch="Object.Property" target="Clerk" key="CharacterAppearanceComponent._presetID" equals="TownsfolkFemale"/>
+	<Expect watch="Object.Property" target="Sheriff" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
+	<Expect watch="Object.Property" target="Clerk" key="CharacterAppearanceComponent._presetID" is="TownsfolkFemale"/>
 	<Expect watch="Western.Wanted" target="Ranch" equals="0"/>
 	<Expect watch="Law.Responding" target="Deputy" equals="0"/>
 

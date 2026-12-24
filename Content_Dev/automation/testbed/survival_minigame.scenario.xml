@@ -8,6 +8,9 @@
 	<Launch variable="gv_firstMinigame" value="survivalhorde"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="WallSite" key="MeshComponent._meshID" isAsset="guid:5b4560309fe82856ae01bf72baf9a9d9"/>
+	<Expect watch="Object.Property" target="SpikeTrap" key="MeshComponent._meshID" isAsset="guid:0277bc7cbce3128981d31e416b6c64f0"/>
+	<Expect watch="Object.Property" target="Stranded" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
 	<WaitUntil watch="SkeletalDismemberment.MeshLODCount" target="Shambler" atLeast="1" timeoutWall="60"/>
 	<WaitUntil watch="SkeletalDismemberment.MeshLODCount" target="Straggler" atLeast="1" timeoutWall="60"/>
 	<Expect watch="Horde.Wave" target="Shelter" equals="1"/>

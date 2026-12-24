@@ -356,7 +356,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localRotation="0,90,0" _localPosition="0,-4,0" _localID="163493842152903304" _localScale="5,2,0.5" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" />
+					<MeshComponent _localRotation="0,1.570796,0" _localPosition="0,-4,0" _localID="163493842152903304" _localScale="5,2,0.5" _attachComponent="#ae80bcb72e918025" _meshID="guid:324b655c78a369890de15390fe88f0ec" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="4.5" />
 				</_listComponent>
 			</GameObject>
 		</entity>

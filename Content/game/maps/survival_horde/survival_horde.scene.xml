@@ -143,7 +143,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,90,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,1.570796,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<BarricadeComponent _localID="8802144070180014012" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
 				</_listComponent>
@@ -160,7 +160,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,90,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.655,-40" _localRotation="0,1.570796,0" _localScale="40,2.909,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5b4560309fe82856ae01bf72baf9a9d9" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.298" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<BarricadeComponent _localID="8802144070180014013" _maxHealth="200" _radius="1.5" _material="wood_log" _materialCount="1" />
 				</_listComponent>
