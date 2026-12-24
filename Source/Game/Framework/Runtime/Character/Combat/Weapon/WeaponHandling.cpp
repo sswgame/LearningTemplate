@@ -21,6 +21,13 @@ namespace sw
             static constexpr float32 kSwayYawSpeed       = 1.7f; ///< rad/s. 두 축의 비가 정수가 아니라 8 자 모양이 되풀이되지 않아 보인다
             static constexpr float32 kSwayPitchSpeed     = 2.6f;
             static constexpr float32 kSwayPitchRatio     = 0.6f;
+            static constexpr float32 kLeanSpeed          = 5.0f;   ///< 초당 기울기(0.2 초)
+            static constexpr float32 kRestingHeartRate   = 60.0f;  ///< 분당
+            static constexpr float32 kMovingHeartRate    = 110.0f; ///< 걷는 동안 오르는 목표
+            static constexpr float32 kExhaustedHeartRate = 140.0f; ///< 숨이 다한 동안의 목표
+            static constexpr float32 kHeartRise          = 25.0f;  ///< 초당 오르는 박동
+            static constexpr float32 kHeartFall          = 10.0f;  ///< 초당 내리는 박동
+            static constexpr float32 kHeartSwayPerBeat   = 0.01f;  ///< 안정 심박보다 1 많을 때마다 흔들림 1 % 더
         };
     } // namespace
 
@@ -49,6 +56,16 @@ namespace sw
                 _bExhausted = false;
         }
         _swayTime += deltaTime;
+        _bRested = input._bRested && input._bAim;
+
+        const float32 leanTarget = ( input._bLeanRight ? 1.0f : 0.0f ) - ( input._bLeanLeft ? 1.0f : 0.0f );
+        const float32 leanStep   = Internal::kLeanSpeed * deltaTime;
+        _leanBlend += MathUtil::clamp( leanTarget - _leanBlend, -leanStep, leanStep );
+
+        float32 heartTarget = _bMoving ? Internal::kMovingHeartRate : Internal::kRestingHeartRate;
+        if ( _bExhausted )
+            heartTarget = Internal::kExhaustedHeartRate;
+        _heartRate += MathUtil::clamp( heartTarget - _heartRate, -Internal::kHeartFall * deltaTime, Internal::kHeartRise * deltaTime );
     }
 
     float32 WeaponHandling::getSpreadScale( const WeaponDef& weapon ) const
@@ -66,6 +83,9 @@ namespace sw
             amplitude *= Internal::kHeldSwayScale;
         else if ( _bExhausted )
             amplitude *= Internal::kExhaustedSwayScale;
+        if ( _bRested )
+            amplitude *= weapon._restedSwayScale;
+        amplitude *= 1.0f + ( _heartRate - Internal::kRestingHeartRate ) * Internal::kHeartSwayPerBeat;
         return float2{ amplitude * MathUtil::sin( _swayTime * Internal::kSwayYawSpeed ),
                        amplitude * Internal::kSwayPitchRatio * MathUtil::sin( _swayTime * Internal::kSwayPitchSpeed ) };
     }
