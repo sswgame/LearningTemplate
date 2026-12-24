@@ -164,6 +164,21 @@ b3ff5eda9a12cd4f 0bb8520a3d858a1e poly_pizza/farm_soil.gltf
 368f3377c2136c01 be26d2c220d61aef poly_pizza/land_mine.gltf
 @ raw/game/models/poly_pizza/land_mine.bin
 @ raw/game/models/poly_pizza/land_mine.clips.json
+3c11895702eabc22 feddfa002f590490 poly_pizza/lane_minion.gltf
+@ raw/game/models/poly_pizza/lane_minion.bin
+@ raw/game/models/poly_pizza/lane_minion.clips.json
+a306f65d2cdee7b3 2d32fbd4e557ec66 poly_pizza/lane_monster.gltf
+@ raw/game/models/poly_pizza/lane_monster.bin
+@ raw/game/models/poly_pizza/lane_monster.clips.json
+1d0278c8fda03794 f68e219cf548affc poly_pizza/lane_nexus.gltf
+@ raw/game/models/poly_pizza/lane_nexus.bin
+@ raw/game/models/poly_pizza/lane_nexus.clips.json
+ed5fb9402c4b3ee0 6f0a49cacde914af poly_pizza/lane_turret.gltf
+@ raw/game/models/poly_pizza/lane_turret.bin
+@ raw/game/models/poly_pizza/lane_turret.clips.json
+622ef09bd72af764 812a29291298ee3a poly_pizza/lane_ward.gltf
+@ raw/game/models/poly_pizza/lane_ward.bin
+@ raw/game/models/poly_pizza/lane_ward.clips.json
 c7a43e351d039072 0d3bf9396df9096c poly_pizza/lever.gltf
 @ raw/game/models/poly_pizza/lever.bin
 @ raw/game/models/poly_pizza/lever.clips.json

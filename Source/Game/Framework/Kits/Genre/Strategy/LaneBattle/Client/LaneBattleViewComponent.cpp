@@ -6,7 +6,10 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -54,12 +57,13 @@ namespace sw
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
-        void updateView( GameObjectManager& manager, LaneBattleGameModeComponent& director );
-        void submitInput( const GameModeInput& input, LaneBattleGameModeComponent& director );
-        void submitDraftInput( const GameModeInput& input, LaneBattleGameModeComponent& director ) const;
-        void placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team );
-        void placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player );
-        void updateHUD( const LaneBattleMatch& match, int32 player );
+        void                             updateView( GameObjectManager& manager, LaneBattleGameModeComponent& director );
+        void                             submitInput( const GameModeInput& input, LaneBattleGameModeComponent& director );
+        void                             submitDraftInput( const GameModeInput& input, LaneBattleGameModeComponent& director ) const;
+        void                             placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team );
+        void                             placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player );
+        void                             updateHUD( const LaneBattleMatch& match, int32 player );
+        const AssetRef<MeshAssetFormat>& findUnitMesh( LaneUnitKind kind ) const;
 
         static bool submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id );
         /** @brief @p point 에 가장 가까운, @p team 이 보는 적입니다. @p origin 에서 겨눔 거리 밖은 보지 않습니다. */
@@ -104,6 +108,16 @@ namespace sw
         vector<GameObjectHandle> _listChampionMarker{};
         PROPERTY( Category = "Scene", DisplayName = "Unit Markers", Tooltip = "Objects shown as the other living units; units beyond the count are not shown" )
         vector<GameObjectHandle> _listUnitMarker{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Minion Mesh", Tooltip = "Unit-box mesh a unit marker takes for a minion" )
+        AssetRef<MeshAssetFormat> _minionMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Turret Mesh", Tooltip = "Unit-box mesh a unit marker takes for a turret" )
+        AssetRef<MeshAssetFormat> _turretMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Nexus Mesh", Tooltip = "Unit-box mesh a unit marker takes for a nexus" )
+        AssetRef<MeshAssetFormat> _nexusMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Monster Mesh", Tooltip = "Unit-box mesh a unit marker takes for a jungle monster" )
+        AssetRef<MeshAssetFormat> _monsterMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Ward Mesh", Tooltip = "Unit-box mesh a unit marker takes for a ward" )
+        AssetRef<MeshAssetFormat> _wardMesh{};
         PROPERTY( Category = "Scene", DisplayName = "Camera", Tooltip = "Fixed camera the pointer aim is read through" )
         GameObjectHandle _cameraObject{};
         PROPERTY( Category = "Scene", DisplayName = "Range Preview", Tooltip = "Object with an Area Indicator that shows the range of the held ability" )
@@ -143,6 +157,25 @@ namespace sw
         updateHUD( match, player );
     }
 
+    const AssetRef<MeshAssetFormat>& LaneBattleViewComponent::findUnitMesh( LaneUnitKind kind ) const
+    {
+        switch ( kind )
+        {
+            case LaneUnitKind::Champion: // 챔피언 표지는 씬의 캐릭터다. 유닛 표지에는 오지 않는다
+            case LaneUnitKind::Minion:
+                return _minionMesh;
+            case LaneUnitKind::Turret:
+                return _turretMesh;
+            case LaneUnitKind::Nexus:
+                return _nexusMesh;
+            case LaneUnitKind::Monster:
+                return _monsterMesh;
+            case LaneUnitKind::Ward:
+                return _wardMesh;
+        }
+        return _minionMesh;
+    }
+
     void LaneBattleViewComponent::placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team )
     {
         size_t champion = 0;
@@ -167,7 +200,14 @@ namespace sw
             const bool    bBuilding = unit._kind == LaneUnitKind::Turret || unit._kind == LaneUnitKind::Nexus;
             const float32 height    = bBuilding ? kBuildingTall : kUnitTall;
             const float32 width     = bBuilding ? kBuildingWidth : kUnitWidth;
-            placeRoot( manager, _listUnitMarker[marker++], AbsolutePosition::fromGround( unit._position, height * 0.5f ), float3( width, height, width ) );
+            // 표지 하나를 종류가 섞인 유닛이 돌려 쓰므로 자리를 줄 때 메시를 맞춘다.
+            const GameObjectHandle& handle  = _listUnitMarker[marker++];
+            GameObject* const       pObject = handle.isValid() ? manager.resolveGameObject( handle ) : nullptr;
+            MeshComponent* const    pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            const string&           mesh    = findUnitMesh( unit._kind ).path();
+            if ( pMesh != nullptr && pMesh->getMeshID() != mesh )
+                pMesh->setMeshID( mesh );
+            placeRoot( manager, handle, AbsolutePosition::fromGround( unit._position, height * 0.5f ), float3( width, height, width ) );
         }
         for ( ; marker < _listUnitMarker.size(); ++marker )
         {

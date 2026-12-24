@@ -103,3 +103,8 @@
 | `voyage_ship.gltf` | Ship — Kenney | <https://poly.pizza/m/SPxFN3Oazd> | `eb6560f8e62ad4d7f382fcad47894bec7c09c5ef6e0a1db6855eb971e5aff609` |
 | `wild_boar.gltf` | Pig — Quaternius | <https://poly.pizza/m/TNvG3QUFlp> | `4bb5fc230a35db446fa2ea043f77dfc077f0b21d6e59d0235b15f01d01b05525` |
 | `wild_wolf.gltf` | Low Poly Animated Animals — polyperfect | <https://poly.pizza/m/P1gU3Qkr9r> | `16ac96339d06f7def9af20d5d9b27622d61e53580dab43970c9edb1bffbe8f84` |
+| `lane_minion.gltf` | Blue Demon — Quaternius | <https://poly.pizza/m/S7jYW6Amye> | `6a8e743deba6f43f0f9b1e702016b04ddba1d3bf73b7101d2c86d64ae526f87c` |
+| `lane_monster.gltf` | Dragon Evolved — Quaternius | <https://poly.pizza/m/LlwD0QNUPj> | `f660d8f48be4ea3f39639f6206a0181127e7fe7503cb4bad8d07d27d80528f3a` |
+| `lane_nexus.gltf` | Crystal — iPoly3D | <https://poly.pizza/m/WzWPKHFMkL> | `1229e8e24ed4e3cc011bdf2e1750765ec282743b09f12a10f170e175eb04ed74` |
+| `lane_turret.gltf` | Tower — Quaternius | <https://poly.pizza/m/iuMDwgTRMU> | `fb6985609c3ef0ac47b77306d90065e75f31e2f0a985ea475c1aca7f28b8a37d` |
+| `lane_ward.gltf` | Robot Enemy — Quaternius | <https://poly.pizza/m/1gNo5ezvmr> | `d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7` |
