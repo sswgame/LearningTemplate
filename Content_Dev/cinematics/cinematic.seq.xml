@@ -1,6 +1,7 @@
 <!-- 시네마틱 시나리오(automation/cinematic)의 컷 둘 — 프레임 30 에 CutA, 60 에 CutB(같은 프레임에 Actor 가 전사 외형으로), 86 에 끝나 게임 카메라로 0.5 초 섞어 나온다. 프리롤 10 프레임이 대기 뷰를 낸다(30 fps).
      대상은 바인딩 id 다 — 어느 오브젝트인지는 씬의 Director(SequencePlayerComponent._listBinding)가 정한다. 끝나면 대상 상태를 되돌린다(외형은 이벤트라 되돌리지 않는다).
-     구간 항목: 30 에 화면 소리(Cue), 72 부터(CutB 사진 뒤) Actor 가 셋의 클립 1H_Melee_Attack_Chop 을 섞고(Chop), 같은 때 자막 한 줄(Line)이 바인딩 표시 이름 Actor 를 화자로 뜬다.
+     구간 항목: 30 에 화면 소리(Cue), 72 부터(CutB 사진 뒤) Actor 가 셋의 클립 1H_Melee_Attack_Chop 을 섞고(Chop), 같은 때 자막 한 줄(Line)이 바인딩 표시 이름 Hero 를 화자로 뜬다.
+     화자 · 자막은 hub 원문 표에 이미 있는 키만 쓴다 — 글 수집은 개발 콘텐츠(Content_Dev)를 훑지 않아 새 글은 Localization.MissingKey 로 진다.
      키 트랙: CutA 가 30 → 50 동안 X -3 → -1 로 미끄러지고(Dolly) 세로 화각이 0.7 → 0.3 rad 로 좁아진다(Zoom) — 둘 다 Eased(SmoothStep) 키라 35 프레임 값은 직선(-2.5 · 0.6)이 아니라
      이징 값(-2.6875 · 0.6375)이다(automation/cinematiccamera). -->
 <SequenceAsset _frameMin="0"
@@ -14,7 +15,7 @@
 	<_listBinding>
 		<SequenceBinding _id="1" _name="CutA" />
 		<SequenceBinding _id="2" _name="CutB" />
-		<SequenceBinding _id="3" _name="Actor" />
+		<SequenceBinding _id="3" _name="Hero" />
 		<SequenceBinding _id="4" _name="Marker" />
 	</_listBinding>
 	<_listItem>
@@ -23,7 +24,7 @@
 		<SequenceTrackItem _name="Armor" _binding="3" _start="60" _end="61" _kind="Appearance" _preset="SkeletonWarrior" />
 		<SequenceTrackItem _name="Cue" _binding="0" _start="30" _end="40" _kind="Audio" _sound="CinematicCue" />
 		<SequenceTrackItem _name="Chop" _binding="3" _start="72" _end="86" _amplitude="1" _kind="Animation" _clip="1H_Melee_Attack_Chop" />
-		<SequenceTrackItem _name="Line" _binding="3" _start="72" _end="86" _kind="Subtitle" _text="The warrior wakes." />
+		<SequenceTrackItem _name="Line" _binding="3" _start="72" _end="86" _kind="Subtitle" _text="Welcome to Dry Gulch." />
 	</_listItem>
 	<_listTrack>
 		<!-- 프로퍼티 트랙: 보이지 않는 Marker 의 위치(벡터 3 채널 중 Y)를 0 → 100 동안 -5 → 5 로 옮긴다(cinematic_playback 이 값으로 본다). -->
