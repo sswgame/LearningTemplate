@@ -828,5 +828,3 @@ namespace sw
             _bShelvesDirty = SW_TRUE;
     }
 } // namespace sw
-
-#include "CommerceDemoComponent.cpp.gen.inl"

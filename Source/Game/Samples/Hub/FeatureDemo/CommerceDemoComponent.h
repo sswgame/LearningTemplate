@@ -81,7 +81,7 @@ namespace sw
      * @brief 지갑 하나와 가게 · 바구니 · 계좌 · 창고 · 택배 · 의뢰 · 노점 · 거래소를 든 시연 컴포넌트입니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Commerce Demo", Tooltip = "Shelf shopping, bank, storage, parcel, delivery job, stall and auction house over a character's bag" )
-    class SW_GAME_API CommerceDemoComponent : public GameModeComponent
+    class CommerceDemoComponent : public GameModeComponent
     {
     public:
         REFLECT_BODY();
