@@ -119,6 +119,8 @@ namespace sw
         // ── 가방, 상자, 조합 ───────────────────────────────────────────────
         GridInventory&       getInventory() { return *_pInventory; }
         const GridInventory& getInventory() const { return *_pInventory; }
+        /** @brief 바닥의 아이템을 줍습니다. 다 들어가야 줍고, 가방 확장(`bagRows`)은 담는 대신 가방 줄을 늘립니다. 못 주우면 아무것도 바꾸지 않고 false 입니다. */
+        [[nodiscard]] bool pickUp( const hashed_string& itemID, int32 count );
         /** @brief 가방 슬롯 하나에서 @p count 개를 상자로 넣습니다. 모자라면 false 를 반환합니다. */
         [[nodiscard]] bool storeInBox( uint32 instanceID, int32 count );
         /** @brief 상자에서 꺼내 가방에 넣고 넣은 개수를 반환합니다(슬롯이 모자란 만큼은 상자에 남습니다). */

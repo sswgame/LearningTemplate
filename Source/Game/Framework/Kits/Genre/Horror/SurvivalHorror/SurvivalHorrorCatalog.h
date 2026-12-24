@@ -71,6 +71,8 @@ namespace sw
         float32 _sanityAmount{ 0.0f }; ///< 쓰면 차는 정신력
         PROPERTY( Name = "battery", Min = 0.0 )
         float32 _batteryAmount{ 0.0f }; ///< 쓰면 차는 손전등 배터리
+        PROPERTY( Name = "bagRows", Min = 0 )
+        int32 _bagRows{ 0 }; ///< 주우면 가방이 늘어나는 줄 수(힙 파우치). 아이템 자체는 가방에 남지 않는다
         PROPERTY()
         SurvivalHorrorItemKind _kind{ SurvivalHorrorItemKind::None };
     };
