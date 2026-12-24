@@ -13,6 +13,7 @@ description: "자동화 시나리오 · 크래시 결함 추적: 시나리오의
 
 ```
 # Windows Debug (빠르다, 먼저 시도). 백엔드는 하나로. 로그는 dbg.<백엔드>.log
+# 폴더 없이 이름만 준 출력 인자는 Bin/Saved/Logs 에 남는다(폴더가 든 경로는 실행 폴더 기준)
 build/Ninja-Debug/Bin/App.exe -EnableEditor -scenario=<경로,경로> -scenario-keep-going -unattended -scenario-backends=dx12 -log-file=dbg.log
 # Linux
 py -3 -m Scripts linux-verify stages 이름 앞단계,이름

@@ -4,6 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -40,7 +41,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         }
         GlobalVariableManager::setPathBaseFolder( *baseFolder ); // 경로 전역 변수(콘솔 · 에디터 · 보류 값)도 같은 기준으로 푼다
-        _commandLine->parse( _argc, _ppArgv, *baseFolder );
+        _commandLine->parse( _argc, _ppArgv, *baseFolder, ProcessRoots::get()._saved );
         // 인자는 부른 쪽의 것이다(테스트 하네스는 지역 목록을 넘긴다) — 초기화 뒤로는 들지 않는다.
         _argc   = 0;
         _ppArgv = nullptr;

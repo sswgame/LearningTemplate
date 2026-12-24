@@ -18,6 +18,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
@@ -91,13 +92,13 @@ namespace sw
                 commandLine.addArgument( { kArgumentScenario }, CommandLineDiskPath{} );
                 commandLine.addArgument( { kArgumentOnlineConfig }, CommandLineDiskPath{} );
                 commandLine.addArgument( { kArgumentStoreConfig }, CommandLineDiskPath{} );
-                commandLine.addArgument( { kArgumentReport }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentReport }, CommandLineDiskPath::makeOutput( "Reports" ) );
                 commandLine.addArgument( { kArgumentTLS }, CommandLineDiskPath{} );
                 commandLine.addArgument( { kArgumentServer }, string{} );
                 commandLine.addArgument( { kArgumentGame }, string{} );
                 commandLine.addArgument( { kArgumentLocalServer }, int32{ 0 } );
                 commandLine.addArgument( { kArgumentMaxErrorPercent }, int32{ 1 } );
-                commandLine.parse( argc, argv, *baseFolder );
+                commandLine.parse( argc, argv, *baseFolder, ProcessRoots::get()._saved );
                 if ( commandLine.getParseErrors().empty() == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> usage;

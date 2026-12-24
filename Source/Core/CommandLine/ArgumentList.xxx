@@ -51,7 +51,7 @@ SW_REGISTER_ARGUMENT( CRASH_REPORTER, CommandLineDiskPath{}, "crash-reporter" )
 
 // 로그를 이 파일 하나에 쓴다(있으면 덮어쓴다 · 시간별로 나누지 않는다 · 상대 경로는 기동 때의 작업 폴더 기준으로 받을 때 한 번 절대화한다). 비면 `Saved/Logs/LOG_<날짜>_<세션>.txt` 다.
 // 병렬 실행(ctest -j)이 실행마다 제 로그를 갖게 한다 — 언리얼의 `-abslog=`. 명령줄은 로거보다 먼저 서고(그 사이의 줄은 로거가 쌓았다가 백엔드에 넘긴다), 로거가 이 값으로 파일 장치를 연다.
-SW_REGISTER_ARGUMENT( LOG_FILE, CommandLineDiskPath{}, "log-file" )
+SW_REGISTER_ARGUMENT( LOG_FILE, CommandLineDiskPath::makeOutput( "Logs" ), "log-file" )
 
 // D3D12 DRED(자동 브레드크럼 · 페이지 폴트 — 장치 소실 뒤 명령 진행과 폴트 주소)를 켠다(`-rhi-dred=0` 은 끈다) — EngineConfig `_rhi._dred` 를 이긴다. 장치를 만들 때 한 번 읽는다.
 // 배포 구성에서도 듣는다(언리얼 `-gpucrashdebugging`). 패스 표지(`-rhi-breadcrumbs`)와는 따로다
@@ -71,7 +71,7 @@ SW_REGISTER_ARGUMENT( WORKERS, 0, "workers" )
 // 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 다른 빌드가 기록했거나 잘린 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다(언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
 SW_REGISTER_ARGUMENT( REPLAY, CommandLineDiskPath{}, "replay" )
 // 첫 씬이 서면 리플레이 기록을 시작하고, 게임이 끝날 때 이 파일에 쓴다. `-replay` 와 함께 주면 기동을 멈춘다(재생 중에는 기록하지 않는다)
-SW_REGISTER_ARGUMENT( REPLAY_RECORD, CommandLineDiskPath{}, "replayRecord" )
+SW_REGISTER_ARGUMENT( REPLAY_RECORD, CommandLineDiskPath::makeOutput( "Replays" ), "replayRecord" )
 // `-replayRecord` 와 함께: 기록이 이 틱 수를 돌면 파일을 쓰고 종료한다(쓰면 0, 못 쓰면 10). 0 이면 게임이 끝날 때 쓴다. 검사가 벽시계 대신 틱 수로 기록을 끝낸다
 SW_REGISTER_ARGUMENT( REPLAY_RECORD_TICKS, 0, "replayRecordTicks" )
 // `-replay` 와 함께: 재생이 끝나면 종료한다 — 끝까지 같으면 0, 해시가 갈라지거나 씬이 바뀌면 10(`Failed`). `-replay` 없이 주면 기동을 멈춘다

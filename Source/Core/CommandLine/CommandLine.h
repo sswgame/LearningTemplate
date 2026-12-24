@@ -25,10 +25,16 @@ namespace sw
      * @brief 디스크 경로 인자의 저장 형식입니다. 인자 표(`ArgumentList.xxx` 와 층마다의 `*ArgumentList.xxx`)에서 기본값을 `CommandLineDiskPath{}` 로 적은 줄이 이 형식이다.
      * @details `parse`는 상대 경로를 기동 때 받은 기준 폴더에 대해 한 번 절대화합니다. 이후 읽는 쪽은 항상 `AbsolutePath`를 받으므로,
      *          실행 중 작업 폴더가 바뀌어도 경로가 달라지지 않습니다.
+     *          이 실행이 쓰는 파일 · 폴더를 받는 인자는 견본 값을 `makeOutput` 으로 적습니다. 폴더 없이 이름만 준 값(`-log-file=dbg.log`)은 `parse` 가 받은 `Saved` 아래의
+     *          그 폴더로 풀립니다(실행 폴더 — 흔히 `Bin` — 에 산출물이 흩어지지 않는다). 폴더가 든 상대 · 절대 경로는 입력 인자와 같습니다.
      */
     struct CommandLineDiskPath
     {
         AbsolutePath _path;
+        const utf8*  _pOutputFolder{ nullptr }; ///< 출력 인자의 `Saved` 아래 폴더. 입력 인자는 nullptr
+
+        /** @brief 출력 인자의 견본 값입니다. */
+        static CommandLineDiskPath makeOutput( const utf8* pSavedFolder ) { return CommandLineDiskPath{ AbsolutePath{}, pSavedFolder }; }
     };
 
     /** @brief 인자 하나의 저장 값입니다 — 표의 견본 값(`valueSample`)이 이 가운데 하나로 들어가 저장 타입을 정한다. */
@@ -287,11 +293,13 @@ namespace sw
          *          `@파일` 인자는 응답 파일이다. 줄 하나가 인자 하나이고(빈 줄은 건너뜀), 줄 전체를 `"…"` 로 감쌌으면 따옴표를 떼고 `\"` · `\\` 를 푼다.
          *          clang · MSVC 의 공백 나누기는 따르지 않는다. CMake 가 쓰는 줄은 공백 있는 경로와 `-DTAG="Tool"` 같은 따옴표를 그대로 담기 때문이다.
          *          상대 경로는 @p baseFolder 기준이고, 응답 파일 안의 `@` 줄은 다시 펼치지 않는다. 읽는 함수(`setResponseFileReader`)가 없으면 `@` 인자를 거절한다.
+         *          @p savedFolder 는 이름만 받은 출력 인자(`CommandLineDiskPath::makeOutput`)의 뿌리(`ProcessRoots::_saved`)입니다. 이 파일은 `ProcessRoots` 보다 낮은 층이라
+         *          받아서 씁니다. 비면 @p baseFolder 기준입니다(출력 인자를 선언하지 않는 도구 · 단위 테스트).
          */
-        void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder );
+        void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& savedFolder = {} );
 
         /** @brief main 함수가 받은 UTF-16 인자 목록을 파싱합니다(Windows). 나머지는 UTF-8 판과 같습니다. */
-        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder );
+        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& savedFolder = {} );
 
         /** @brief 응답 파일 하나를 글로 읽는 함수입니다. 못 읽으면 false 입니다. */
         using ResponseFileReader = bool ( * )( const AbsolutePath& filePath, string& outText );
@@ -499,7 +507,7 @@ namespace sw
         const ArgumentRecord* findArgument( CommandLineArgument argument ) const;
 
         /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorKind::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
-        [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder );
+        [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& savedFolder );
 
         /** @brief 도움말 한 줄(철자들과 값 모양)을 @p inoutText 에 붙입니다. */
         static void appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentRecord& argument );
@@ -526,6 +534,8 @@ namespace sw
         vector<string> _listStageGlobal;
         /** @brief `@파일` 을 읽는 함수입니다(`setResponseFileReader`). 없으면 `@` 인자를 거절한다. */
         ResponseFileReader _pResponseFileReader{ nullptr };
+        /** @brief 이름만 받은 출력 인자의 뿌리입니다(`parse`). */
+        AbsolutePath _savedFolder{};
 
         SW_SUBSYSTEM_SLOT( CommandLine, Required, HostOnly );
     };
