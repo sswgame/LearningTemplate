@@ -208,15 +208,23 @@ namespace sw
                                                const CustomizationDriveDef& drive, const float4& value, ResolvedMaterialTarget target, ResolvedMaterialShape shape )
             {
                 // 드라이브가 주인을 적으면(`owner="Hair"`) 몸 스키마의 고르기가 낸 항목이 받는다. 구간 고르기는 그 항목의 외형으로 한다 — 아직 없으면(뒤에 선언한 고르기) 주인 전체다.
-                const bool            bDriveOwner     = drive._owner.empty() == false;
-                const hashed_string&  owner           = bDriveOwner ? drive._owner : schemaOwner;
-                const optional<int32> ownerEntry      = bDriveOwner ? findEntry( listEntry, drive._owner, false ) : nullopt;
-                const ItemVisualDef*  pVisual         = bDriveOwner ? findOwnerVisual( listEntry, ownerEntry ) : pSchemaVisual;
-                const int32           channel         = target == ResolvedMaterialTarget::DyeChannel ? drive._channel : 0;
-                const bool            bSplitBySection = pVisual != nullptr && ( drive.isSectionTargeted() || ( drive._kind == CustomizationDriveKind::DyeChannel && hasUndyeableSection( *pVisual ) ) );
+                const bool            bDriveOwner = drive._owner.empty() == false;
+                const hashed_string&  owner       = bDriveOwner ? drive._owner : schemaOwner;
+                const optional<int32> ownerEntry  = bDriveOwner ? findEntry( listEntry, drive._owner, false ) : nullopt;
+                const ItemVisualDef*  pVisual     = bDriveOwner ? findOwnerVisual( listEntry, ownerEntry ) : pSchemaVisual;
+                const int32           channel     = target == ResolvedMaterialTarget::DyeChannel ? drive._channel : 0;
+                // 염색 채널은 마스크 머티리얼의 `<target><channel>` 매개변수다(appearance_lit.hlsl 의 `_dye0` 천 · `_dye1` 가죽 · `_dye2` 금속).
+                hashed_string name = drive._target;
+                if ( target == ResolvedMaterialTarget::DyeChannel )
+                {
+                    StringBuilder<constant::buffer::kMax128> builder;
+                    builder.appendFormat( "%#%#", drive._target.c_str(), channel );
+                    name = hashed_string( builder.view() );
+                }
+                const bool bSplitBySection = pVisual != nullptr && ( drive.isSectionTargeted() || ( drive._kind == CustomizationDriveKind::DyeChannel && hasUndyeableSection( *pVisual ) ) );
                 if ( bSplitBySection == false )
                 {
-                    addMaterialValue( out, owner, hashed_string{}, hashed_string{}, drive._target, value, target, channel, shape );
+                    addMaterialValue( out, owner, hashed_string{}, hashed_string{}, name, value, target, channel, shape );
                     return;
                 }
                 for ( const AppearancePartDef& part : pVisual->_listPart )
@@ -224,7 +232,7 @@ namespace sw
                     for ( const AppearanceSectionDef& section : part._listSection )
                     {
                         if ( drive.isDrivenSection( section ) )
-                            addMaterialValue( out, owner, part._name, section._name, drive._target, value, target, channel, shape );
+                            addMaterialValue( out, owner, part._name, section._name, name, value, target, channel, shape );
                     }
                 }
             }

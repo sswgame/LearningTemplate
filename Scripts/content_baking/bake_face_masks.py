@@ -11,16 +11,14 @@ from __future__ import annotations
 import argparse
 import math
 import random
-import struct
 from pathlib import Path
 
+from common.dds import DXGI_R8_UNORM, DXGI_R8G8B8A8_UNORM, make_dds  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 
 SIZE = 256
 CHEEKS = ((0.40, 0.54), (0.60, 0.54))   # 두 볼 가운데(UV)
-_DXGI_R8_UNORM = 61
-_DXGI_R8G8B8A8_UNORM = 28
 
 
 def bake_blush(size: int = SIZE) -> bytes:
@@ -59,16 +57,6 @@ def bake_flush_mask(weights: bytes) -> bytes:
     return b"".join(bytes((255, 255, 255, weight)) for weight in weights)
 
 
-def make_dds(size: int, texels: bytes, dxgi_format: int = _DXGI_R8_UNORM) -> bytes:
-    """밉 하나짜리 DX10 머리 DDS 다(텍셀당 1 또는 4 바이트)."""
-    # 크기 · 플래그(CAPS | HEIGHT | WIDTH | PITCH | PIXELFORMAT) · 높이 · 너비 · 줄 바이트 · 깊이 · 밉 수 · 예약 11 칸
-    header = struct.pack("<7I44x", 124, 0x100F, size, size, len(texels) // size, 0, 1)
-    pixel_format = struct.pack("<2I4s5I", 32, 0x4, b"DX10", 0, 0, 0, 0, 0)
-    caps = struct.pack("<5I", 0x1000, 0, 0, 0, 0)
-    extension = struct.pack("<5I", dxgi_format, 3, 0, 1, 0)   # TEXTURE2D, 배열 1
-    return b"DDS " + header + pixel_format + caps + extension + texels
-
-
 class BakeFaceMasksCommand(Command):
     name = "bake-face-masks"
     help = "얼굴의 주근깨 · 홍조 마스크를 DDS 로 굽는다(--out 폴더, 자체 제작 CC0)"
@@ -79,9 +67,9 @@ class BakeFaceMasksCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         args.out.mkdir(parents=True, exist_ok=True)
         for name, texels in (("freckles", bake_freckles()), ("blush", bake_blush())):
-            (args.out / f"{name}.dds").write_bytes(make_dds(SIZE, texels))
+            (args.out / f"{name}.dds").write_bytes(make_dds(SIZE, [texels], DXGI_R8_UNORM))
         # face_flush 는 볼의 홍조 자리, no_flush 는 얼굴이 아닌 살(팔 · 손)이다
         for name, weights in (("face_flush", bake_blush()), ("no_flush", bytes(SIZE * SIZE))):
-            (args.out / f"{name}.dds").write_bytes(make_dds(SIZE, bake_flush_mask(weights), _DXGI_R8G8B8A8_UNORM))
+            (args.out / f"{name}.dds").write_bytes(make_dds(SIZE, [bake_flush_mask(weights)], DXGI_R8G8B8A8_UNORM))
         print(f"{args.out}: freckles · blush · face_flush · no_flush ({SIZE}x{SIZE})")
         return ExitCode.PASSED

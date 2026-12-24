@@ -45,7 +45,7 @@ namespace sw
         BoneProportion, ///< 본 비율 보정(슬라이더, `BoneProportion` 대상 이름)
         MaterialScalar, ///< 머티리얼 스칼라(슬라이더)
         MaterialColor,  ///< 머티리얼 색 값(색)
-        DyeChannel,     ///< 마스크 염색 채널 0..3(색)
+        DyeChannel,     ///< 마스크 염색 채널 0..2(색)
         PaletteSwap     ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
     };
 
@@ -61,8 +61,8 @@ namespace sw
         float32 _from{ 0.0f }; ///< 적지 않으면 매개변수 범위의 아래 끝(읽기가 채운 뒤 읽는다)
         PROPERTY()
         float32 _to{ 1.0f };
-        PROPERTY( Min = 0, Max = 3 )
-        int32 _channel{ 0 }; ///< DyeChannel 0..3
+        PROPERTY( Min = 0, Max = 2 )
+        int32 _channel{ 0 }; ///< DyeChannel 0 천 · 1 가죽 · 2 금속(머티리얼 매개변수 `<target><channel>`)
         PROPERTY( Required )
         CustomizationDriveKind _kind{ CustomizationDriveKind::Morph };
         /**
@@ -155,6 +155,8 @@ namespace sw
         hashed_string _variant{};
         PROPERTY()
         hashed_string _materialVariant{};
+        PROPERTY()
+        hashed_string _voiceSound{};
         /** @brief 소켓에 붙일 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). */
         PROPERTY()
         AssetRef<PrefabAsset> _prefab;
@@ -195,6 +197,7 @@ namespace sw
         hashed_string _variant{};         ///< 고르기: 주인의 메시 변형 이름
         hashed_string _materialVariant{}; ///< 고르기: 주인의 머티리얼 변형 이름
         hashed_string _asset{};           ///< 부착: 프리팹(3D)이나 스프라이트(2D) 경로
+        hashed_string _voiceSound{};      ///< 고르기: 이 목소리로 말할 때의 타자음 오디오 이벤트
     };
 } // namespace sw
 

@@ -25,10 +25,11 @@
 		<Tag name="Attacker" />
 		<Tag name="Defender" />
 	</Tag>
-	<!-- 숨바꼭질 테스트베드의 참가자 · 미끼 -->
+	<!-- 숨바꼭질 테스트베드의 참가자 · 미끼 · 스포이트가 색을 따는 벽 -->
 	<Tag name="HideSeek">
 		<Tag name="Player" />
 		<Tag name="Decoy" />
+		<Tag name="Surface" />
 	</Tag>
 	<!-- 붙잡는 힘장 테스트베드: 되돌려 맞는 사수와 붙잡히는 상자 -->
 	<Tag name="Capture">
