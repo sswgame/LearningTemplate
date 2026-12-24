@@ -45,10 +45,10 @@
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._custodyName" is="Free"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._bounty" equals="30"/>
 	<Expect watch="Inventory.ItemCount" target="Cell" key="potion_health" equals="1"/>
-	<DevCommand line="game.save stealth/custody"/> <!-- 현상금 30 · 자유인 때를 저장하고 아래에서 바꾼 뒤 불러온다 -->
-	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="stealth.surrender Stealth"/>
 	<DevCommand line="stealth.imprison Stealth Cell"/>
+	<DevCommand line="game.save stealth/custody"/> <!-- 수감 중을 저장하고, 보석으로 바꾼 뒤 불러와 다시 보석을 낸다 -->
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<DevCommand line="stealth.bail Stealth Cell"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._custodyName" is="Free"/>
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._money" equals="125"/>
@@ -56,8 +56,10 @@
 	<Expect watch="Inventory.ItemCount" target="Cell" key="potion_health" equals="0"/>
 	<DevCommand line="game.load stealth/custody"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
-	<WaitUntil watch="Object.Property" target="Stealth" key="StealthDemoComponent._bounty" equals="30" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Stealth" key="StealthDemoComponent._custodyName" is="Jailed" timeoutFrames="30"/>
+	<DevCommand line="stealth.bail Stealth Cell"/> <!-- 구금 · 지갑이 돌아오지 않았으면 거절되거나 돈이 어긋난다 -->
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._custodyName" is="Free"/>
+	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._money" equals="125"/>
 	<DevCommand line="stealth.confine Stealth Thug Pen"/> <!-- NPC · 몬스터 감금 -->
 	<Expect watch="Object.Property" target="Stealth" key="StealthDemoComponent._captiveCount" equals="1"/>
 	<Expect watch="Object.DistanceTo" target="Thug" key="Pen" atMost="0.5"/>

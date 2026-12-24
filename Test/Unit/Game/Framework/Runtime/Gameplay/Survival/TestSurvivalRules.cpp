@@ -7,6 +7,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
+
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
@@ -79,5 +82,46 @@ SW_TEST_CASE( SurvivalRulesTest, RetryPointSurvivesRestoreAcrossOrigin )
     pRestored->retry();
     SW_EXPECT_NEAR( 10.0f, pRestoredScene->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( 5.0f, pRestoredScene->getWorldPosition()._z, 1.0e-3f );
+}
+
+/** @brief [SurvivalRulesTest] 관찰자의 단계 · 두 자리와 위협의 쫓던 자리는 원점이 옮겨진 뒤에 되살려도 남는다 */
+SW_TEST_CASE( SurvivalRulesTest, SensedPositionsSurviveRestoreAcrossOrigin )
+{
+    GameObjectManager         manager;
+    GameObject*               pObject   = manager.createGameObject( hashed_string( "Guard" ) );
+    StealthObserverComponent* pObserver = pObject->addComponent<StealthObserverComponent>();
+    ThreatComponent*          pThreat   = pObject->addComponent<ThreatComponent>();
+
+    AwarenessState& awareness    = test::ReflectedFieldRead::edit<AwarenessState>( *pObserver, "_awareness" );
+    awareness._stage             = AwarenessStage::Searching;
+    awareness._suspicion         = 0.5f;
+    awareness._lastKnownPosition = float3{ 1010.0f, 0.0f, 5.0f };
+
+    test::ReflectedFieldRead::edit<float3>( *pObserver, "_homePosition" ) = float3{ 1020.0f, 0.0f, 0.0f };
+    test::ReflectedFieldRead::edit<float3>( *pThreat, "_goal" )           = float3{ 1030.0f, 0.0f, 0.0f };
+
+    Archive observerArchive;
+    pObserver->writeState( observerArchive );
+    vector<uint8> observerBytes;
+    observerArchive.writeData( observerBytes );
+    Archive threatArchive;
+    pThreat->writeState( threatArchive );
+    vector<uint8> threatBytes;
+    threatArchive.writeData( threatBytes );
+
+    GameObjectManager         restoredManager;
+    GameObject*               pRestoredObject = restoredManager.createGameObject( hashed_string( "Guard" ) );
+    StealthObserverComponent* pRestored       = pRestoredObject->addComponent<StealthObserverComponent>();
+    ThreatComponent*          pRestoredThreat = pRestoredObject->addComponent<ThreatComponent>();
+    restoredManager.setWorldOrigin( double3{ 1000.0, 0.0, 0.0 } );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( observerBytes ) );
+    ComponentStateCodec::restoreComponent( *pRestoredThreat, std::move( threatBytes ) );
+
+    const AwarenessState& restored = pRestored->getAwareness();
+    SW_EXPECT_TRUE( restored._stage == AwarenessStage::Searching );
+    SW_EXPECT_NEAR( 0.5f, restored._suspicion, 1.0e-3f );
+    SW_EXPECT_NEAR( 10.0f, restored._lastKnownPosition._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 20.0f, test::ReflectedFieldRead::edit<float3>( *pRestored, "_homePosition" )._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 30.0f, test::ReflectedFieldRead::edit<float3>( *pRestoredThreat, "_goal" )._x, 1.0e-3f );
 }
 SW_TEST_FILE_END()
