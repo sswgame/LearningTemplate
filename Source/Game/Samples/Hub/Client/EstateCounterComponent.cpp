@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -149,6 +150,10 @@ namespace sw
             addRow( kRowDismiss, hired._worker, 0 );
         }
 
+        const GameObjectManager* const  pManager    = findManager();
+        const GameObject* const         pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
+        const InventoryComponent* const pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+        const LifeSkillComponent* const pLifeSkill  = pController != nullptr ? pController->getComponent<LifeSkillComponent>() : nullptr;
         for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
             const EstateNodeDef& town = listNode[static_cast<size_t>( index )];
@@ -160,7 +165,7 @@ namespace sw
                     continue;
                 builder.appendFormat( "Warehouse %#   %# x%#", town._id.c_str(), stock._item.c_str(), stock._count );
                 addRow( 0, stock._item, 0 );
-                const int32 price = state.computePrice( *pCatalog, town._id, stock._item );
+                const int32 price = state.computePrice( *pCatalog, town._id, stock._item, pLifeSkill );
                 if ( price > 0 )
                 {
                     builder.appendFormat( "    Sell one for %#G", price );
@@ -179,9 +184,6 @@ namespace sw
             }
         }
 
-        const GameObjectManager* const  pManager    = findManager();
-        const GameObject* const         pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
-        const InventoryComponent* const pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
         for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
             const EstateNodeDef& town = listNode[static_cast<size_t>( index )];

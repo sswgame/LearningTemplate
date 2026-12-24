@@ -9,8 +9,11 @@
 	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
 
 	<!-- 거점: 마을에서 길로 이어진 것만, 기여도 안에서 -->
+	<!-- 화면 줄 선택: 아직 아무것도 잇지 않았을 때 셋째 줄은 pier 잇기다(화면과 같은 길 pickEstateRow). 첫 줄의 herb_field 는 그대로여야 한다 -->
+	<DevCommand line="exec Farmer pickEstateRow 3"/>
+	<Expect watch="Estate.Connected" key="pier" equals="1"/>
+	<Expect watch="Estate.Connected" key="herb_field" equals="0"/>
 	<DevCommand line="estate.connect FarmGameMode herb_field"/>
-	<DevCommand line="estate.connect FarmGameMode pier"/>
 	<Expect watch="Estate.Connected" key="herb_field" equals="1"/>
 	<Expect watch="Estate.UsedContribution" equals="2"/>
 	<Expect watch="Estate.Knows" key="herbs" equals="1"/>

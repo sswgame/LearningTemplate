@@ -190,12 +190,12 @@ namespace sw
         const FarmMachineSlot* findMachine( const hashed_string& spot ) const;
         /** @brief 지점 id 가 조리법의 `station` 인 조리법 가운데 재료가 있는 첫 것을 시작합니다. */
         [[nodiscard]] bool startMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute );
-        /** @brief 다 된 것을 가방에 넣습니다. 덜 됐거나 자리가 없으면 false 이고 장치는 그대로입니다. */
-        [[nodiscard]] bool collectMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute );
+        /** @brief 다 된 것을 가방에 넣습니다(산출마다 @p yieldBonus 개를 더한다). 덜 됐거나 자리가 없으면 false 이고 장치는 그대로입니다. */
+        [[nodiscard]] bool collectMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute, int32 yieldBonus );
 
         const FarmAnimalState* findAnimalState( const hashed_string& animal ) const;
-        /** @brief 산물 거두기 → 쓰다듬기 → 먹이 차례로 하나를 합니다. */
-        [[nodiscard]] FarmTendResult tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day );
+        /** @brief 산물 거두기 → 쓰다듬기 → 먹이 차례로 하나를 합니다. 거둘 때는 `1 + yieldBonus` 개를 넣습니다. */
+        [[nodiscard]] FarmTendResult tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day, int32 yieldBonus );
         void                         advanceAnimals( const FarmLifeCatalog& catalog );
 
         /** @brief 가방에서 사업에 모자란 재료를 냅니다. 낸 것이 있으면 true 입니다. */

@@ -81,7 +81,7 @@ namespace sw
         return VectorUtil::contains( _listKnowledge, topic );
     }
 
-    int32 EstateState::computePrice( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item ) const
+    int32 EstateState::computePrice( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, const LifeSkillComponent* pLifeSkill ) const
     {
         const EstateGoodDef* const pGood = catalog.findGood( item );
         if ( pGood == nullptr )
@@ -95,7 +95,9 @@ namespace sw
         const EstateRootDef& root     = catalog.getRoot();
         const float32        distance = 1.0f + pGood->_perKm * catalog.computeDistance( pGood->_origin, town );
         const float32        affinity = 1.0f + root._affinityBonus * static_cast<float32>( getAffinity( root._trader ) );
-        return static_cast<int32>( MathUtil::round( static_cast<float32>( pGood->_price ) * distance * affinity * factor ) );
+        const int32          level    = pLifeSkill != nullptr ? pLifeSkill->getYieldBonus( LifeSkillKind::Trading ) : 0;
+        const float32        skill    = 1.0f + root._tradeBonus * static_cast<float32>( level );
+        return static_cast<int32>( MathUtil::round( static_cast<float32>( pGood->_price ) * distance * affinity * skill * factor ) );
     }
 
     EstateResult EstateState::connect( const EstateCatalog& catalog, const hashed_string& node )
@@ -285,7 +287,7 @@ namespace sw
         int64 total = 0;
         for ( int32 sold = 0; sold < count; ++sold )
         {
-            total += computePrice( catalog, town, item );
+            total += computePrice( catalog, town, item, pLifeSkill );
             pDemand->_factor = MathUtil::max( 0.0f, pDemand->_factor - pGood->_drop );
         }
         if ( total > 0 && wallet.add( Wallet::getDefaultCurrency(), total ) == false )

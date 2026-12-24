@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -17,7 +18,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kEstateXML = R"(<EstateCatalog contribution="3" transportSpeed="5" trader="pierre" affinityBonus="0" tradeXP="1">
+    constexpr const utf8* kEstateXML = R"(<EstateCatalog contribution="3" transportSpeed="5" trader="pierre" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
         <Node id="village" town="village" x="0" y="0"/>
         <Node id="harbor" town="harbor" x="10" y="0"/>
         <Node id="herb_field" town="village" cost="1" x="0" y="2" product="wild_herb" amount="2" jobHours="4" knowledge="herbs"/>
@@ -32,6 +33,7 @@ namespace
         <Topic id="ores" group="craft" interest="1" affinity="1"/>
         <Topic id="tides" group="nature" interest="1" affinity="1"/>
         <Person id="pierre" turns="1" need="1" energy="1" combo="0" knowledge="herbs"/>
+        <Person id="hana" turns="3" need="2" energy="1" combo="5" knowledge="herbs"/>
     </EstateCatalog>)";
 
     const hashed_string kVillage( "village" );
@@ -79,9 +81,64 @@ SW_TEST_CASE( EstateStateTest, WorkerShipmentAndDistanceTrade )
     state.advanceHours( catalog, 1 );
     SW_EXPECT_EQUAL( 2, state.getStock( kHarbor, kHerb ) );
 
-    SW_EXPECT_EQUAL( 20, state.computePrice( catalog, kHarbor, kHerb ) );
+    SW_EXPECT_EQUAL( 20, state.computePrice( catalog, kHarbor, kHerb, nullptr ) );
     SW_REQUIRE_TRUE( state.sell( catalog, kHarbor, kHerb, 2, wallet, nullptr ) == EstateResult::Ok );
     SW_EXPECT_EQUAL( int64( 38 ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
+}
+
+/** @brief [EstateStateTest] 무역 생활 산출 보너스는 파는 값을 올린다 */
+SW_TEST_CASE( EstateStateTest, TradeLevelRaisesSalePrice )
+{
+    EstateCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEstateXML, "estate" ) );
+    GameObjectManager         manager;
+    LifeSkillComponent* const pLife = manager.createGameObject( hashed_string( "Player" ) )->addComponent<LifeSkillComponent>();
+    SW_REQUIRE_TRUE( pLife != nullptr );
+    (void)pLife->gain( LifeSkillKind::Trading, 100000 );
+    const int32 bonus = pLife->getYieldBonus( LifeSkillKind::Trading );
+    SW_REQUIRE_TRUE( bonus >= 1 );
+
+    EstateState state;
+    Wallet      wallet;
+    state._listStock.push_back( EstateStock{ kHarbor, kHerb, 1 } );
+    // 10 G, 10 km x 0.1 이라 두 배(20 G)에 무역 보너스 1 마다 절반을 더한다.
+    const int32 expected = 20 + 10 * bonus;
+    SW_EXPECT_EQUAL( expected, state.computePrice( catalog, kHarbor, kHerb, pLife ) );
+    SW_REQUIRE_TRUE( state.sell( catalog, kHarbor, kHerb, 1, wallet, pLife ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( int64( expected ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
+}
+
+/** @brief [EstateStateTest] 화제는 대화 중에, 아는 것만, 한 번씩 꺼낸다. 흥미가 차야 친밀도가 오르고 같은 묶음이 이어지면 더 오른다 */
+SW_TEST_CASE( EstateStateTest, TopicPickRulesAndCombo )
+{
+    EstateCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEstateXML, "estate" ) );
+    GameObjectManager         manager;
+    LifeSkillComponent* const pLife = manager.createGameObject( hashed_string( "Player" ) )->addComponent<LifeSkillComponent>();
+    SW_REQUIRE_TRUE( pLife != nullptr );
+
+    EstateState         state;
+    const hashed_string person( "hana" );
+    const hashed_string herbs( "herbs" );
+    const hashed_string coast( "tides" );
+    const hashed_string ores( "ores" );
+
+    SW_EXPECT_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::NotTalking );
+    SW_REQUIRE_TRUE( state.startTalk( catalog, person, *pLife ) == EstateResult::Ok );
+    SW_EXPECT_TRUE( state.pickTopic( catalog, hashed_string( "weather" ) ) == EstateResult::Unknown );
+    SW_EXPECT_TRUE( state.pickTopic( catalog, coast ) == EstateResult::NoKnowledge );
+    SW_EXPECT_EQUAL( 3, state._talkTurns ); // 거절은 차례를 쓰지 않는다
+
+    state._listKnowledge.push_back( coast );
+    state._listKnowledge.push_back( ores );
+    SW_REQUIRE_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 0, state.getAffinity( person ) ); // 흥미 1 < 2
+    SW_EXPECT_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Already );
+    SW_REQUIRE_TRUE( state.pickTopic( catalog, coast ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 6, state.getAffinity( person ) ); // 1 + 같은 nature 묶음 5
+    SW_REQUIRE_TRUE( state.pickTopic( catalog, ores ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 7, state.getAffinity( person ) ); // 묶음이 바뀌면 덤이 없다
+    SW_EXPECT_TRUE( state.pickTopic( catalog, ores ) == EstateResult::NotTalking ); // 차례를 다 썼다
 }
 
 /** @brief [EstateStateTest] 이은 거점 · 일꾼 · 창고 · 가는 짐 · 친밀도는 디렉터 상태 바이트를 거쳐 다른 오브젝트에 그대로 옮는다 */
