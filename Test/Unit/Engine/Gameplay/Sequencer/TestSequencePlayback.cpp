@@ -8,6 +8,8 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -18,6 +20,7 @@
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Gameplay/Sequencer/TweenComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -1142,6 +1145,171 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenClearsWhenPlaybackFinishesLocall
     SW_EXPECT_TRUE( pPlayer->requestSkip() );
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
+}
+
+/** @brief [SequencePlaybackTest] 프로퍼티 트랙은 색 성분과 비트필드 깃발을 몬다. 깃발은 키 사이를 섞지 않고, 키 없는 성분은 그대로이며 되돌리면 재생 전 값이다 */
+SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lamp" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    PointLightComponent* pLight = pObject->addComponent<PointLightComponent>();
+    SW_REQUIRE_NOT_NULL( pLight );
+    pLight->setColor( SRGBColor{ 0.0f, 0.0f, 0.0f, 1.0f } );
+    pLight->setUseTemperature( false );
+
+    SequenceAsset    asset;
+    const uint32     lampID = asset.addBinding( "Lamp" );
+    SequenceKeyTrack color{};
+    color._kind         = SequenceTrackKind::Property;
+    color._binding      = lampID;
+    color._propertyPath = "PointLightComponent._color";
+    color._listChannel.resize( 3 );
+    (void)color.setChannelKey( 0, 0.0f, 0.0f );
+    (void)color.setChannelKey( 0, 10.0f, 1.0f );
+    (void)color.setChannelKey( 2, 0.0f, 0.5f );
+    asset._listTrack.push_back( color );
+    SequenceKeyTrack flag{};
+    flag._kind         = SequenceTrackKind::Property;
+    flag._binding      = lampID;
+    flag._propertyPath = "PointLightComponent._bUseTemperature";
+    flag.fitChannelsToKind();
+    (void)flag.setChannelKey( 0, 0.0f, 0.0f );
+    (void)flag.setChannelKey( 0, 8.0f, 1.0f );
+    asset._listTrack.push_back( flag );
+
+    SequenceBindingSlot slot;
+    slot._binding = lampID;
+    slot._object  = pObject->getHandle();
+    vector<SequenceBindingSlot> listSlot;
+    listSlot.push_back( slot );
+    SequenceBindingView view;
+    view._pAsset    = &asset;
+    view._pListSlot = &listSlot;
+
+    vector<SequenceRestoreEntry> listRestore;
+    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, listRestore );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRestore.size() );
+
+    Subscription cameraCut;
+    SequenceTimelineUtil::applyFrame( &manager, asset, view, 5, cameraCut );
+    AnimatedValue value{};
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
+    SW_REQUIRE_EQUAL( 4u, value._channelCount );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._arrChannel[0] ), 1e-3f );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( value._arrChannel[1] ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, static_cast<float32>( value._arrChannel[2] ), 1e-4f );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+
+    SequenceTimelineUtil::applyFrame( &manager, asset, view, 9, cameraCut );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
+    SW_EXPECT_EQUAL( 1.0, value._arrChannel[0] );
+
+    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, listRestore );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_color", value ) );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[2] );
+    SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
+    SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+}
+
+/** @brief [SequencePlaybackTest] `TweenTiming` 은 지연 동안 시작하지 않고, 왕복의 둘째 바퀴는 거꾸로이며, 반복 수를 채우면 끝난다 */
+SW_TEST_CASE( SequencePlaybackTest, TweenTimingDelaysLoopsAndReturns )
+{
+    TweenTiming timing{};
+    timing._delay     = Duration::fromSeconds( 1 );
+    timing._duration  = Duration::fromSeconds( 2 );
+    timing._curve     = BlendCurve::Linear;
+    timing._loopCount = 2;
+    timing._loopMode  = LoopMode::PingPong;
+
+    SW_EXPECT_FALSE( timing.sample( 0.5f )._bStarted );
+    SW_EXPECT_NEAR( 0.5f, timing.sample( 2.0f )._weight, 1e-4f );
+    SW_EXPECT_NEAR( 0.75f, timing.sample( 3.5f )._weight, 1e-4f );
+    const TweenSample end = timing.sample( 5.0f );
+    SW_EXPECT_TRUE( end._bFinished );
+    SW_EXPECT_NEAR( 0.0f, end._weight, 1e-4f );
+}
+
+/** @brief [SequencePlaybackTest] `TweenComponent` 는 지금 값에서 끝값까지 옮기고, 끝나면 `_playOnFinish` 묶음을 잇는다 */
+SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lamp" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    PointLightComponent* pLight = pObject->addComponent<PointLightComponent>();
+    TweenComponent*      pTween = pObject->addComponent<TweenComponent>();
+    SW_REQUIRE_NOT_NULL( pLight );
+    SW_REQUIRE_NOT_NULL( pTween );
+    AnimatedValue value{};
+    value._channelCount  = 1;
+    value._arrChannel[0] = 2.0;
+    SW_REQUIRE_TRUE( pLight->writeAnimatedValue( "_radius", value ) );
+    value._arrChannel[0] = 0.0;
+    (void)pLight->writeAnimatedValue( "_intensity", value ); // 기본값이 0 이면 바뀌지 않는다
+
+    vector<TweenDesc>& listTween = test::ReflectedFieldRead::edit<vector<TweenDesc>>( *pTween, "_listTween" );
+    TweenDesc          intro{};
+    intro._path             = "PointLightComponent._radius";
+    intro._to               = float4{ 10.0f, 0.0f, 0.0f, 0.0f };
+    intro._timing._duration = Duration::fromSeconds( 1 );
+    intro._timing._curve    = BlendCurve::Linear;
+    intro._group            = hashed_string( "intro" );
+    intro._playOnFinish     = hashed_string( "ramp" );
+    listTween.push_back( intro );
+    TweenDesc ramp{};
+    ramp._path             = "PointLightComponent._intensity";
+    ramp._to               = float4{ 8.0f, 0.0f, 0.0f, 0.0f };
+    ramp._timing._duration = Duration::fromSeconds( 4 );
+    ramp._timing._curve    = BlendCurve::Linear;
+    ramp._group            = hashed_string( "ramp" );
+    ramp._bAutoPlay        = false;
+    listTween.push_back( ramp );
+    uint32             finishedCount = 0;
+    const Subscription finished      = pTween->registerFinished( OnTweenFinishedDelegate( [&finishedCount]( const TweenDesc& )
+    { ++finishedCount; } ) );
+    TweenDesc          blink{};
+    blink._path             = "PointLightComponent._bUseTemperature";
+    blink._to               = float4{ 1.0f, 0.0f, 0.0f, 0.0f };
+    blink._timing._duration = Duration::fromSeconds( 8 );
+    blink._timing._loopMode = LoopMode::Loop;
+    pLight->setUseTemperature( false );
+
+    manager.beginPlay();
+    SW_REQUIRE_EQUAL( 1u, pTween->getActiveCount() );
+
+    const auto step = [&manager, pTween]( float32 deltaSeconds )
+    {
+        TickContext context{ pTween->getOwner(), GameSeconds{ deltaSeconds } };
+        pTween->onTick( context );
+        manager.update( GameSeconds{ 0.0f } ); // 틱 뒤 큐를 비운다(시간은 흐르지 않는다)
+    };
+    const auto read = [pLight]( const utf8* pPath )
+    {
+        AnimatedValue current{};
+        (void)pLight->readAnimatedValue( pPath, current );
+        return static_cast<float32>( current._arrChannel[0] );
+    };
+
+    step( 0.5f );
+    SW_EXPECT_NEAR( 6.0f, read( "_radius" ), 1e-3f );
+    step( 0.5f );
+    SW_EXPECT_NEAR( 10.0f, read( "_radius" ), 1e-3f );
+    SW_REQUIRE_EQUAL( 1u, pTween->getActiveCount() ); // ramp
+    step( 1.0f );
+    SW_EXPECT_NEAR( 2.0f, read( "_intensity" ), 1e-3f );
+    step( 4.0f );
+    SW_EXPECT_NEAR( 8.0f, read( "_intensity" ), 1e-3f );
+    SW_EXPECT_EQUAL( 0u, pTween->getActiveCount() );
+    SW_EXPECT_EQUAL( 2u, finishedCount );
+
+    // 반복하는 bool 은 바퀴 가운데에서 켜진다
+    pTween->play( blink );
+    step( 2.0f );
+    SW_EXPECT_EQUAL( 0.0f, read( "_bUseTemperature" ) );
+    step( 4.0f );
+    SW_EXPECT_EQUAL( 1.0f, read( "_bUseTemperature" ) );
 }
 
 SW_TEST_FILE_END()

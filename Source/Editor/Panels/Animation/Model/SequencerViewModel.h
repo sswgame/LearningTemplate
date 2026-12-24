@@ -82,6 +82,9 @@ namespace sw::editor
         /** @brief @p track 의 대상(바인딩 문맥으로 찾는다)의 지금 채널 값을 @p pOutArrValue 에 읽습니다. 대상이 없거나 읽지 못하면 false 입니다. */
         [[nodiscard]] bool readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, uint32 valueCapacity ) const;
 
+        /** @brief 프로퍼티 트랙이 가리키는 대상 값의 성분 수입니다. 대상이나 값이 없으면 0 입니다. */
+        [[nodiscard]] uint32 findPropertyChannelCount( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track ) const;
+
         /** @brief @p asset 의 @p frame 을 바인딩 문맥으로 씬에 적용합니다(키 · 클립 · 컷 · 구간 동작 — 뷰포트 미리보기, 되돌리기 없음). */
         void applyPreviewFrame( const SequenceAsset& asset, string_view documentPath, int32 frame );
         /** @brief 미리보기가 들어간 구간(소리 · 애니메이션 덮어쓰기)을 나가고 컷을 풉니다(Stop · 문서 교체). */

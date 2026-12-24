@@ -23,6 +23,7 @@
 
 namespace sw
 {
+    struct AnimatedValue;
     struct Ray;
     struct EngineDefaultAssets;
     struct UIDocumentAsset;
@@ -141,6 +142,9 @@ namespace sw
         void setContent( unique_ptr<Widget> content );
         /** @brief 지금 띄우는 위젯입니다(없으면 nullptr). 포인터는 그 호출 안에서만 씁니다. */
         Widget* getContent() const;
+        /** @brief `content.<프로퍼티>` 는 콘텐츠 루트 위젯, `content/<이름>.<프로퍼티>` 는 그 아래 이름의 위젯(World 공간 — 화면 마커는 이름을 지운다)의 실수 프로퍼티입니다. 그 밖은 리플렉션 경로입니다. */
+        [[nodiscard]] bool readAnimatedValue( string_view path, AnimatedValue& outValue ) const override;
+        bool               writeAnimatedValue( string_view path, const AnimatedValue& value ) override;
 
         WidgetSpace   getSpace() const { return _space; }
         void          setSpace( WidgetSpace space ) { _space = space; }
