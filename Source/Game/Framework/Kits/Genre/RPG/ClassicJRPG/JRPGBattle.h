@@ -75,7 +75,8 @@ namespace sw
         Attack, ///< `_target` 은 적 인덱스
         Spell,  ///< `_id` 는 주문, 특기, 초식이고 `_target` 은 적 인덱스(피해) 또는 멤버 인덱스(회복과 부활)
         Combo,  ///< `_id` 는 합동기이며 참여 멤버의 이번 라운드 행동을 함께 쓴다
-        Defend  ///< 먼저 움직이고 이번 라운드에 받는 피해를 줄인다
+        Defend, ///< 먼저 움직이고 이번 라운드에 받는 피해를 줄인다
+        Shot    ///< 부스트 점수 1 을 써 `_target` 적을 조준 사격한다. 조준 타이밍이 맞으면 급소다
     };
 
     /** @brief 멤버 하나의 이번 라운드 명령입니다. */
@@ -90,11 +91,14 @@ namespace sw
         int32 _target{ 0 };
         PROPERTY()
         JRPGCommandKind _kind{ JRPGCommandKind::None };
+        PROPERTY( Min = 0 )
+        int32 _boost{ 0 }; ///< 이번 행동에 쓰는 부스트 점수(기본 공격은 타수, 피해 주문은 위력이 는다)
 
         static JRPGCommand makeAttack( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandKind::Attack }; }
         static JRPGCommand makeSpell( const hashed_string& spellID, int32 target ) { return JRPGCommand{ spellID, target, JRPGCommandKind::Spell }; }
         static JRPGCommand makeCombo( const hashed_string& comboID, int32 enemyIndex ) { return JRPGCommand{ comboID, enemyIndex, JRPGCommandKind::Combo }; }
         static JRPGCommand makeDefend() { return JRPGCommand{ hashed_string{}, 0, JRPGCommandKind::Defend }; }
+        static JRPGCommand makeShot( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandKind::Shot }; }
     };
 } // namespace sw
 
@@ -104,7 +108,8 @@ namespace sw
     enum class JRPGTimingKind : uint8
     {
         Attack = 0, ///< 멤버가 기본 공격을 휘두를 때이며, 맞으면 추가 타격이 들어간다
-        Block       ///< 멤버가 맞을 때이며, 맞으면 피해가 줄어든다
+        Block,      ///< 멤버가 맞을 때이며, 맞으면 피해가 줄어든다
+        Aim         ///< 조준 사격이며, 맞으면 급소 배율이 붙는다
     };
 
     /** @brief 연속 공격 한 타를 받는 방법입니다. */
@@ -181,6 +186,24 @@ namespace sw
         int32 _innerPerAttack{ 10 }; ///< 무협 옵션에서 기본 공격 한 타마다 얻는 내공
         PROPERTY( Min = 0 )
         int32 _innerPerHitTaken{ 5 };
+        PROPERTY( Min = 0 )
+        int32 _boostMax{ 0 }; ///< 한 행동에 쓰는 부스트 점수의 상한(0 은 부스트 · 조준 사격 없음)
+        PROPERTY( Min = 0 )
+        int32 _boostPointMax{ 5 }; ///< 멤버가 모을 수 있는 점수
+        PROPERTY( Min = 0.0 )
+        float32 _boostSpellBonus{ 0.5f }; ///< 피해 주문에 쓴 점수 하나마다 위력이 느는 비율
+        PROPERTY( Min = 0.0 )
+        float32 _shotRatio{ 0.6f }; ///< 조준 사격의 공격력 비율
+        PROPERTY( Min = 1 )
+        int32 _breakTurns{ 1 }; ///< 실드가 깨진 적이 쉬는 제 차례 수
+        PROPERTY( Min = 1.0 )
+        float32 _brokenMultiplier{ 2.0f }; ///< 브레이크된 적이 받는 피해 배율
+        PROPERTY( Min = 0 )
+        int32 _gaugeMax{ 0 }; ///< 궁극기 게이지의 최대(0 은 궁극기 없음)
+        PROPERTY( Min = 0 )
+        int32 _gaugePerHit{ 25 }; ///< 때리거나 맞을 때마다 차는 게이지
+        PROPERTY( Min = 0.0 )
+        float32 _ultimateMultiplier{ 3.0f }; ///< 궁극기의 피해 배율
         PROPERTY()
         bool _bWuxia{ false }; ///< 무협 옵션이다(내공 게이지와 초식 내공 비용을 쓴다) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
@@ -206,6 +229,12 @@ namespace sw
         int32 _lockTotal{ 0 };
         PROPERTY( Min = 0 )
         int32 _turnsTaken{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _shield{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _brokenTurns{ 0 }; ///< 0 이 아니면 브레이크 상태다
+        PROPERTY()
+        vector<hashed_string> _listRevealed{}; ///< 때려서 드러난 약점
 
         bool isAlive() const { return _hp > 0; }
         bool isCasting() const { return _castTurnsLeft > 0; }
@@ -238,11 +267,16 @@ namespace sw
         ProficiencyGained,
         Defeated,
         FleeFailed,
-        Fled,          ///< 승부(승리 · 패배)는 `getResult` 가 말한다
-        Parried,       ///< 연속 공격 한 타를 패리했다
-        Dodged,        ///< 연속 공격 한 타를 피했다
-        Jumped,        ///< 바닥 공격을 뛰어넘었다
-        CounterAttack, ///< 다 받아낸 멤버가 반격한다(다음 Damage 가 반격 피해)
+        Fled,             ///< 승부(승리 · 패배)는 `getResult` 가 말한다
+        Parried,          ///< 연속 공격 한 타를 패리했다
+        Dodged,           ///< 연속 공격 한 타를 피했다
+        Jumped,           ///< 바닥 공격을 뛰어넘었다
+        CounterAttack,    ///< 다 받아낸 멤버가 반격한다(다음 Damage 가 반격 피해)
+        WeaknessRevealed, ///< `_id` 는 드러난 약점 유형
+        Broken,           ///< 적의 실드가 깨졌다
+        Recovered,        ///< 브레이크가 풀렸다
+        Shot,             ///< 조준 사격
+        Ultimate,         ///< 궁극기(차례를 쓰지 않는다)
         Count
     };
 
@@ -281,6 +315,7 @@ namespace sw
 
         static constexpr int32 kEnemyCombatantBase = 100; ///< TurnOrder 의 적 번호는 이 값에 적 인덱스를 더한 값이다
         static constexpr int32 kDefendPriority     = 1;
+        static constexpr int32 kShotCost           = 1; ///< 조준 사격 한 번의 부스트 점수
 
         /** @brief 카탈로그와 판정 창을 빌립니다(전투보다 오래 살아야 합니다). 타이밍을 쓰지 않는 판은 창이 없는 판정을 줍니다 — 타이밍은 항상 실패합니다. 카탈로그 없는 전투가 형식으로 없으므로 기본 생성자가 없다. */
         JRPGBattle( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed );
@@ -291,6 +326,12 @@ namespace sw
         /** @brief 멤버의 이번 라운드 명령을 정합니다. 쓸 수 없는 명령(쓰러진 멤버, 모르는 주문, 없는 멤버를 고른 회복과 부활, 포인트 부족, 참여 멤버가 쓰러진 합동기)이면 false 를 반환합니다. */
         [[nodiscard]] bool setCommand( int32 memberIndex, const JRPGCommand& command );
         void               resolveRound();
+        /** @brief 게이지가 찬 멤버가 차례를 기다리지 않고 @p enemyIndex 번 적(쓰러졌으면 산 첫 적)에게 궁극기를 씁니다. 게이지가 모자라거나 진행 중이 아니면 false 입니다. */
+        [[nodiscard]] bool useUltimate( int32 memberIndex, int32 enemyIndex );
+        /** @brief 멤버가 모은 부스트 점수입니다. */
+        int32 getBoostPoint( int32 memberIndex ) const;
+        /** @brief 멤버의 궁극기 게이지입니다. */
+        int32 getGauge( int32 memberIndex ) const;
         /**
          * @brief 도망칩니다. 성공하면 전투가 끝나고(Fled), 실패하면 이번 라운드의 멤버 명령을 모두 버리고 적만 행동합니다. 보스가 있으면 항상 실패합니다.
          * @return 도망쳤으면 true 입니다.
@@ -333,6 +374,11 @@ namespace sw
         void               executeSpell( int32 memberIndex, const JRPGCommand& command );
         void               executeCombo( int32 memberIndex, const JRPGCommand& command );
         void               executeEnemy( int32 enemyIndex );
+        void               executeShot( int32 memberIndex, int32 enemyIndex );
+        /** @brief 약점 타격 하나가 실드를 깎고, 다 깎이면 브레이크합니다(시전도 끊긴다). */
+        void breakShield( int32 memberIndex, int32 enemyIndex );
+        void addBoostPoint( int32 memberIndex, int32 amount );
+        void addGauge( int32 memberIndex );
         /** @brief 적에게 피해를 주고 잠금을 깹니다. 유형이 약점이면 배율을 곱합니다. */
         void hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& listDamageType );
         /** @brief 전체면 산 적 모두, 아니면 @p preferred(쓰러졌으면 산 첫 적)에게 편차를 굴린 피해를 줍니다. */
@@ -361,6 +407,10 @@ namespace sw
         vector<JRPGCommand> _listCommand{}; ///< 멤버 인덱스마다의 명령
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _listDefending{}; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
+        PROPERTY( RuntimeState, Min = 0 )
+        vector<int32> _listBoostPoint{}; ///< 멤버 인덱스마다 모은 부스트 점수
+        PROPERTY( RuntimeState, Min = 0 )
+        vector<int32> _listGauge{}; ///< 멤버 인덱스마다의 궁극기 게이지
         PROPERTY( Transient )
         NotificationBuffer<JRPGBattleEvent> _eventBuffer;
         PROPERTY( Transient )

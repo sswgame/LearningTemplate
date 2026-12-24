@@ -106,6 +106,7 @@ namespace sw
             bValid = XMLFields::overlayProperties( growth, def._growth, context ) && bValid;
         bValid = Internal::validateMaxHP( def._base, node, context ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Learn", context, def._listLearn ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Require", context, def._listRequire ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _classCatalog );
     }
 

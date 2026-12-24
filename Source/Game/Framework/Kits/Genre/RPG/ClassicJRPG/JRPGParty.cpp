@@ -138,8 +138,14 @@ namespace sw
             return JRPGClassChangeResult::LevelTooLow;
         if ( pClass->_requiredItem.empty() == false && _pInventory->hasItem( pClass->_requiredItem.key() ) == false )
             return JRPGClassChangeResult::MissingItem;
+        vector<NamedCount> listPastClass = member._listPastClass;
+        int32&             pastLevel     = NamedCount::edit( listPastClass, member._classID );
+        pastLevel                        = MathUtil::max( pastLevel, member._level.getLevel() );
+        if ( JobTree::isMet( pClass->_listRequire, listPastClass ) == false )
+            return JRPGClassChangeResult::MissingRequirement;
 
-        member._classID = classID;
+        member._listPastClass = std::move( listPastClass );
+        member._classID       = classID;
         for ( int32 index = 0; index < kJRPGStatCount; ++index )
         {
             member._arrStat[index] /= 2;

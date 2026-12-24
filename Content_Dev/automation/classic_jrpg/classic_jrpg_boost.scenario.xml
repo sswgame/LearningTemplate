@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  클래식 JRPG 의 부스트 · 조준 사격 · 궁극기 · 브레이크입니다. 첫 전투: 앞 멤버가 점수 1 을 써 두 타를 치고 뒤 멤버가 조준 사격합니다. 둘째 전투: 뒤 멤버의 게이지가 한 타에 차서
+  (씬의 gaugePerHit 100) 차례를 쓰지 않는 궁극기로 남은 적을 끝냅니다. 보스전: 불씨(불 약점)가 실드 1 을 깨 브레이크합니다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.classic_jrpg.classic_jrpg_boost" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Expect watch="JRPG.LeaderBoostPoint" equals="1"/>
+	<DevCommand line="jrpg.boost Director 0 1"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<DevCommand line="jrpg.shot Director 1"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="240"/>
+	<Expect watch="JRPG.LeaderBoostPoint" equals="0"/>
+	<Expect watch="JRPG.Gold" equals="17"/>
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Defend"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Phase" is="Timing" timeoutFrames="30"/>
+	<WaitUntil watch="JRPG.BattleRound" equals="1" timeoutFrames="240"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="0" timeoutFrames="30"/>
+	<DevCommand line="jrpg.ultimate Director 1 1"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="60"/>
+	<Expect watch="JRPG.UltimateCount" equals="1"/>
+	<Expect watch="JRPG.Gold" equals="24"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Expect watch="JRPG.BreakCount" equals="0"/>
+	<Action name="JRPG.Defend"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Spell"/>
+	<WaitUntil watch="JRPG.BreakCount" equals="1" timeoutFrames="240"/>
+	<Pass/>
+</Scenario>

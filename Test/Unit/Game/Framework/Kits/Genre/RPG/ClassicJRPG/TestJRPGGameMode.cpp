@@ -74,6 +74,11 @@ namespace
     <entry key="Dodged"></entry>
     <entry key="Jumped"></entry>
     <entry key="CounterAttack"></entry>
+    <entry key="WeaknessRevealed"></entry>
+    <entry key="Broken"></entry>
+    <entry key="Recovered"></entry>
+    <entry key="Shot"></entry>
+    <entry key="Ultimate"></entry>
   </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
@@ -114,6 +119,11 @@ namespace
     <entry key="Dodged"></entry>
     <entry key="Jumped"></entry>
     <entry key="CounterAttack"></entry>
+    <entry key="WeaknessRevealed"></entry>
+    <entry key="Broken"></entry>
+    <entry key="Recovered"></entry>
+    <entry key="Shot"></entry>
+    <entry key="Ultimate"></entry>
   </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
@@ -426,6 +436,11 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     <entry key="Dodged"></entry>
     <entry key="Jumped"></entry>
     <entry key="CounterAttack"></entry>
+    <entry key="WeaknessRevealed"></entry>
+    <entry key="Broken"></entry>
+    <entry key="Recovered"></entry>
+    <entry key="Shot"></entry>
+    <entry key="Ultimate"></entry>
   </_arrEventSound>
 </JRPGGameModeComponent>)" )
                          .isRead() );

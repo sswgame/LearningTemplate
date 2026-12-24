@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -118,6 +119,7 @@ namespace sw
         PROPERTY( Name = "manual" )
         hashed_string          _manualID{}; ///< 비어 있지 않으면 이 직업이 되는 멤버(처음 만들 때와 전직할 때)가 이 비급을 익힌다(`JRPGParty::learnManual`)
         vector<JRPGLearnEntry> _listLearn{};
+        vector<JobRequirement> _listRequire{};                 ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
         JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)
         JRPGStats              _growth{ 5, 0, 2, 2, 2, 1, 1 }; ///< 레벨당 성장치(`<Growth>` 자식)
     };
@@ -267,6 +269,10 @@ namespace sw
         int32 _castEvery{ 3 }; ///< 제 차례 몇 번에 한 번 시전을 시작하는지
         PROPERTY()
         bool _bBoss{ false }; ///< 도망칠 수 없다
+        PROPERTY( Min = 0 )
+        int32 _shield{ 0 }; ///< 약점 타격으로 깎는 실드 수(0 은 브레이크 없음)
+        PROPERTY( Min = 1.0 )
+        float32 _weakSpotMultiplier{ 2.0f }; ///< 조준 사격이 급소에 맞았을 때의 배율
     };
 } // namespace sw
 
