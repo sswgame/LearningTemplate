@@ -373,10 +373,12 @@ namespace sw
         /** @brief 연계가 선 대상 · 마지막에 친 일원입니다. */
         struct LinkStrike
         {
-            GameObjectHandle _target{};
-            GameObjectHandle _attacker{};
+            uint32 _targetUnitID{ IDAllocator<uint32>::kInvalid };
+            uint32 _attackerUnitID{ IDAllocator<uint32>::kInvalid };
         };
-        LinkAttackTracker  _linkTracker;
+        PROPERTY( CustomState )
+        LinkAttackTracker _linkTracker;
+        PROPERTY( CustomState )
         vector<LinkStrike> _listLinkStrike; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
         Subscription       _damageSubscription;
         PROPERTY( RuntimeState )

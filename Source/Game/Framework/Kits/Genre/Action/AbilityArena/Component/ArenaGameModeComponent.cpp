@@ -44,7 +44,7 @@ namespace sw
     {
         struct ArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "ARNA", 3 }; ///< 1: 이펙트의 동적 태그를 표 철자(`StateIO::declaredName`)로 싣는다. 2: 탄 상태에 박힘 · 유체 칸. 3: 유닛 기록에 편성 일원 id. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "ARNA", 4 }; ///< 1: 이펙트의 동적 태그를 표 철자(`StateIO::declaredName`)로 싣는다. 2: 탄 상태에 박힘 · 유체 칸. 3: 유닛 기록에 편성 일원 id. 4: 연계 판정. 옛 판은 읽지 않는다
             // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedKey::make`).
             static constexpr uint32 kUnitSpawnKind       = 0; ///< 유닛 몸(아래는 유닛 번호)
             static constexpr uint32 kControllerSpawnKind = 1; ///< 적 AI 조종자(아래는 그 유닛 번호)
@@ -55,6 +55,7 @@ namespace sw
             // 상태 바이트에서 원소 하나가 차지하는 가장 작은 크기(`StateIO::list` 가 위조된 개수를 거른다).
             static constexpr uint32 kMinCargoBytes        = 4 + 4 + 4 + 4;      ///< 탄 번호 · 쏜 유닛 · 빈 스펙 둘(스펙은 그보다 크다 — 아래 한도다)
             static constexpr uint32 kMinRestoredUnitBytes = 4 + 1 + 12 + 1 + 1; ///< 번호 · 종류 · 자리 · 쓰러짐 깃발 · 보기 깃발
+            static constexpr uint32 kMinLinkStrikeBytes   = 4 + 4;              ///< 대상 유닛 · 친 유닛
 
             /**
              * @brief 탄이 실은 이펙트 스펙 하나입니다. 칸은 어빌리티 상태와 같은 `SavedAbilityEffectSpec` 이다.
@@ -194,6 +195,13 @@ namespace sw
             Internal::serializeEffect( io, cargo._damageEffect );
             Internal::serializeEffect( io, cargo._extraEffect );
         } );
+        // 연계는 유닛 번호로 가리켜 다시 세운 유닛에도 이어진다.
+        io.value( _linkTracker );
+        io.list( _listLinkStrike, Internal::kMinLinkStrikeBytes, [&io]( LinkStrike& strike )
+        {
+            io.value( strike._targetUnitID );
+            io.value( strike._attackerUnitID );
+        } );
 
         // 유닛은 파생 오브젝트라 기록마다 어느 유닛을 어디 세웠는지 싣는다. 몸 · 조종자의 컴포넌트 상태는 상태 코덱이 짝 열쇠(유닛 번호)로 싣는다(`ComponentStateCodec::captureObject`).
         vector<RestoredUnit> listUnit;
@@ -285,13 +293,13 @@ namespace sw
     {
         _listUnit.clear();
         _listUnitView.clear();
-        _linkTracker.clear();
-        _listLinkStrike.clear();
         _playerObject = GameObjectHandle{};
         _autoPlay.reset();
         if ( _bStateRestored == SW_TRUE )
-            return; // 읽은 판(탄 · 짐 · 대기 · 시계)은 그대로 두고 다음 플러시가 유닛을 다시 세운다
+            return; // 읽은 판(탄 · 짐 · 대기 · 시계 · 연계)은 그대로 두고 다음 플러시가 유닛을 다시 세운다
         // 읽지 않고 걷었다(플레이 끝) — 판을 비우고 다음 틱이 플레이어와 현재 웨이브를 다시 요청한다.
+        _linkTracker.clear();
+        _listLinkStrike.clear();
         _projectiles.clear();
         _listProjectileCargo.clear();
         _listPendingUnit.clear();
@@ -870,8 +878,8 @@ namespace sw
         if ( bBothUnits == false || isArenaEnemyKind( pTarget->_kind ) == false )
             return;
         const bool bPartySide = pAttacker->_kind == ArenaUnitKind::Player || pAttacker->_kind == ArenaUnitKind::Companion;
-        if ( bPartySide && _linkTracker.record( event._target, event._instigator ) )
-            _listLinkStrike.push_back( LinkStrike{ event._target, event._instigator } );
+        if ( bPartySide && _linkTracker.record( pTarget->_unitID, pAttacker->_unitID ) )
+            _listLinkStrike.push_back( LinkStrike{ pTarget->_unitID, pAttacker->_unitID } );
     }
 
     void ArenaGameModeComponent::applyLinkStrikes( float32 deltaTime )
@@ -882,8 +890,10 @@ namespace sw
             return;
         for ( const LinkStrike& strike : _listLinkStrike )
         {
-            GameObject* const             pAttacker       = pManager->resolveGameObject( strike._attacker );
-            GameObject* const             pTarget         = pManager->resolveGameObject( strike._target );
+            const ArenaUnit* const        pAttackerUnit   = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, strike._attackerUnitID );
+            const ArenaUnit* const        pTargetUnit     = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, strike._targetUnitID );
+            GameObject* const             pAttacker       = pAttackerUnit != nullptr ? pManager->resolveGameObject( pAttackerUnit->_object ) : nullptr;
+            GameObject* const             pTarget         = pTargetUnit != nullptr ? pManager->resolveGameObject( pTargetUnit->_object ) : nullptr;
             AbilitySystemComponent* const pAttackerSystem = pAttacker != nullptr ? pAttacker->getComponent<AbilitySystemComponent>() : nullptr;
             AbilitySystemComponent* const pTargetSystem   = pTarget != nullptr ? pTarget->getComponent<AbilitySystemComponent>() : nullptr;
             const AbilityCatalog* const   pCatalog        = pAttackerSystem != nullptr ? pAttackerSystem->findCatalog() : nullptr;

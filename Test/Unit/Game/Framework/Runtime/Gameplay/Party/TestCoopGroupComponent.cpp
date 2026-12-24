@@ -181,8 +181,8 @@ SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected
 SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
 {
     BitWriter state;
-    state.writeVarUint( 0 );
-    state.writeVarUint( 1 );
+    state.writeVarUint( uint64{ 0 } );
+    state.writeVarUint( uint64{ 1 } );
     state.writeVarUint( PartyNetMessage::kMaxMember + 1 );
     const vector<uint8>  stateBytes = state.releaseBytes();
     BitReader            stateReader( stateBytes.data(), static_cast<int32>( stateBytes.size() ) );
@@ -260,11 +260,10 @@ SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
 /** @brief [CoopGroupComponentTest] 다른 일원이 시간 안에 치면 연계가 한 번 서고, 같은 일원 · 늦은 타격은 서지 않는다 */
 SW_TEST_CASE( CoopGroupComponentTest, LinkNeedsAnotherAttackerInTime )
 {
-    GameObjectManager      manager;
-    const GameObjectHandle first  = manager.createGameObject( hashed_string( "First" ) )->getHandle();
-    const GameObjectHandle second = manager.createGameObject( hashed_string( "Second" ) )->getHandle();
-    const GameObjectHandle target = manager.createGameObject( hashed_string( "Target" ) )->getHandle();
-    LinkAttackTracker      tracker;
+    constexpr uint32  first  = 1;
+    constexpr uint32  second = 2;
+    constexpr uint32  target = 3;
+    LinkAttackTracker tracker;
     SW_EXPECT_FALSE( tracker.record( target, first ) );
     SW_EXPECT_FALSE( tracker.record( target, first ) );
     SW_EXPECT_TRUE( tracker.record( target, second ) );
@@ -295,7 +294,7 @@ SW_TEST_CASE( CoopGroupComponentTest, CommandBodyRejectsMalformed )
     BitWriter badKind;
     badKind.writeBits( static_cast<uint32>( PartyCommandKind::Count ), PartyNetMessage::kKindBits );
     badKind.writeBool( false );
-    badKind.writeVarUint( 0 );
+    badKind.writeVarUint( uint64{ 0 } );
     badKind.writeFloat3( float3{} );
     const vector<uint8> badBytes = badKind.releaseBytes();
     BitReader           bad( badBytes.data(), static_cast<int32>( badBytes.size() ) );

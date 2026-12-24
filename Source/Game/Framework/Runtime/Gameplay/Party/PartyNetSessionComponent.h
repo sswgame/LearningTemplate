@@ -160,7 +160,9 @@ namespace sw
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:
+        PROPERTY( Transient )
         PartyReplicationServer _server;
+        PROPERTY( Transient )
         PartyReplicationClient _client;
     };
 } // namespace sw

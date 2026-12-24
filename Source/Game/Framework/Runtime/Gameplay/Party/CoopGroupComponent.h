@@ -110,6 +110,8 @@ namespace sw
         };
 
         void ensureSeats();
+        /** @brief 첫 굴림 앞에 씨앗을 한 번 넣습니다. 플레이 시작에 넣으면 되살린 난수 상태를 덮는다. */
+        void ensureSeeded();
         /** @brief 자리 @p seat 를 지금 쥔 조종자(사람이면 플레이어, 아니면 AI)의 오브젝트입니다. */
         const GameObjectHandle& findControllerOf( uint32 seat ) const;
         void                    handOver( uint32 seat, bool bToPlayer );
@@ -123,9 +125,15 @@ namespace sw
         PROPERTY( Category = "Co-op", DisplayName = "Loot Rule" )
         CoopLootRule _lootRule{ CoopLootRule::Collector };
         PROPERTY( Category = "Co-op", DisplayName = "Loot Seed", Tooltip = "Seed of the server's loot rolls", Min = 1 )
-        uint32                _lootSeed{ 1 };
-        vector<Seat>          _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 실행 중에만 있다
+        uint32 _lootSeed{ 1 };
+        // 자리는 지금 붙어 있는 접속이다. 상태를 되살려도 접속은 되돌아오지 않아 싣지 않는다.
+        PROPERTY( Transient )
+        vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 실행 중에만 있다
+        PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
-        uint32                _lootCursor{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _lootCursor{ 0 };
+        PROPERTY( RuntimeState )
+        uint8 _bSeeded : 1; ///< 난수에 씨앗을 넣었다
     };
 } // namespace sw

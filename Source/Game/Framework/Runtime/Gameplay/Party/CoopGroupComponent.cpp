@@ -38,6 +38,7 @@ namespace sw
 {
     CoopGroupComponent::CoopGroupComponent( GameObject& owner )
         : Component{ owner }
+        , _bSeeded{ SW_FALSE }
     {
     }
 
@@ -53,7 +54,6 @@ namespace sw
     void CoopGroupComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _random.setSeed( _lootSeed );
         if ( _listSeatDef.size() > kMaxSeat )
             SW_LOG_ERROR_ID( "Coop.TooManySeats", "협동 파티 자리가 %#개라 %#개까지만 씁니다", static_cast<uint32>( _listSeatDef.size() ), kMaxSeat );
     }
@@ -62,6 +62,14 @@ namespace sw
     {
         if ( _listSeat.size() != getSeatCount() )
             _listSeat.resize( getSeatCount() );
+    }
+
+    void CoopGroupComponent::ensureSeeded()
+    {
+        if ( _bSeeded == SW_TRUE )
+            return;
+        _bSeeded = SW_TRUE;
+        _random.setSeed( _lootSeed );
     }
 
     optional<uint32> CoopGroupComponent::join( int32 connectionID, uint64 principal )
@@ -228,7 +236,10 @@ namespace sw
         if ( count < 2 )
             return collector;
         if ( _lootRule == CoopLootRule::Roll )
+        {
+            ensureSeeded();
             return *listEligible[static_cast<size_t>( _random.nextInt( 0, count - 1 ) )];
+        }
         const GameObject& chosen = *listEligible[_lootCursor % static_cast<uint32>( count )];
         ++_lootCursor;
         return chosen;
