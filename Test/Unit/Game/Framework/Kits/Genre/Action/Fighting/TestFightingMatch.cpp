@@ -1135,6 +1135,12 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponSwitchCancelsInsideTheCancelWindow )
 {
     SW_REQUIRE_TRUE( open( "armed", "basic" ) );
     press( 0, kFightingButton1 ); // jab: 캔슬 창 5 .. 10
+    run( 1 );
+    pressBack( kFightingButton2 ); // 창 앞이다
+    SW_EXPECT_EQUAL( 0, fighter( 0 )._weaponIndex );
+
+    SW_REQUIRE_TRUE( open( "armed", "basic" ) );
+    press( 0, kFightingButton1 );
     run( 4 );
     pressBack( kFightingButton2 );
     const optional<int32> drawIndex = def( "armed" ).findMoveIndex( hashed_string( "draw" ) );
@@ -1153,6 +1159,8 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponStateSurvivesARollback )
     const int32         cooldown = fighter( 0 )._switchCooldownFrames;
     const vector<uint8> listByte = saveBytes();
     run( 40 );
+    pressBack( kFightingButton2 );
+    SW_REQUIRE_TRUE( fighter( 0 )._weaponIndex == 0 );
     SW_REQUIRE_TRUE( _match.loadState( listByte ) );
     SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
     SW_EXPECT_EQUAL( cooldown, fighter( 0 )._switchCooldownFrames );

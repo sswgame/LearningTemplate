@@ -119,6 +119,8 @@ namespace sw
                 return nullopt;
             return fighter._pDef->_listWeapon[static_cast<size_t>( fighter._weaponIndex )]._id;
         }
+        FUNCTION( Watch = "Fighting.Distance", Tooltip = "Ground distance between the two fighters in metres" )
+        optional<float32> findDistance() const { return _match.transform( &FightingMatch::computeDistance ); }
         FUNCTION( Watch = "Fighting.PlayerState", Tooltip = "FighterState name of the player fighter" )
         optional<FighterState> findPlayerState() const
         {
