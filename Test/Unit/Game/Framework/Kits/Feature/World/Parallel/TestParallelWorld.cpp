@@ -29,6 +29,12 @@ SW_TEST_CASE( ParallelWorldTest, ShiftMovesToTheOtherWorldAndBack )
     pShift->shift();
     SW_EXPECT_FALSE( pShift->isShifted() );
     SW_EXPECT_NEAR( 2.0f, pRoot->getWorldPosition()._x, 0.001f );
+
+    // 포털처럼 전환이 아닌 길로 건너간 뒤에도 돌아오는 쪽으로 옮긴다
+    pRoot->setLocalPosition( sw::float3{ 101.0f, 1.0f, -3.0f } );
+    SW_EXPECT_TRUE( pShift->isShifted() );
+    pShift->shift();
+    SW_EXPECT_NEAR( 1.0f, pRoot->getWorldPosition()._x, 0.001f );
 }
 
 SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
@@ -46,21 +52,21 @@ SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
     sw::test::reflectedField<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Same;
     sw::test::reflectedField<bool>( *pLink, "_bMirrorPosition" )              = true;
 
-    pLink->synchronize(); // 처음 간격(100)을 잡는다
+    pLink->synchronize( manager ); // 처음 간격(100)을 잡는다
     pSourceRoot->setLocalPosition( sw::float3{ 0.0f, 0.0f, 4.0f } );
-    pLink->synchronize();
+    pLink->synchronize( manager );
     SW_EXPECT_NEAR( 100.0f, pEchoRoot->getWorldPosition()._x, 0.001f );
     SW_EXPECT_NEAR( 4.0f, pEchoRoot->getWorldPosition()._z, 0.001f );
 
     pSource->setActive( false );
-    pLink->synchronize();
+    pLink->synchronize( manager );
     SW_EXPECT_FALSE( pEcho->isActiveInHierarchy() );
     pSource->setActive( true );
-    pLink->synchronize();
+    pLink->synchronize( manager );
     SW_EXPECT_TRUE( pEcho->isActiveInHierarchy() );
 
     sw::test::reflectedField<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Opposite;
-    pLink->synchronize();
+    pLink->synchronize( manager );
     SW_EXPECT_FALSE( pEcho->isActiveInHierarchy() );
 }
 

@@ -33,16 +33,17 @@ namespace sw
         /** @brief 맞은편 세계로 옮깁니다. */
         FUNCTION( DevCommand = "parallel.shift", Tooltip = "Move to the same place in the other world" )
         void shift();
+        /** @brief 지금 자리가 둘째 세계 쪽이면 true 입니다. 포털처럼 다른 길로 건너가도 맞습니다. */
         FUNCTION( Watch = "Parallel.Shifted", Tooltip = "1 while the target is in the second world" )
-        bool isShifted() const { return _bShifted; }
+        bool isShifted() const;
 
     private:
         PROPERTY( Category = "Parallel", DisplayName = "World Offset", Units = m, Tooltip = "From the first world to the second one" )
         float3 _offset{ 100.0f, 0.0f, 0.0f };
+        PROPERTY( Category = "Parallel", DisplayName = "First World Center", Units = m )
+        float3 _firstCenter{};
         PROPERTY( Category = "Input", DisplayName = "Shift Button" )
         hashed_string _shiftButton{};
-        PROPERTY( RuntimeState, Category = "Parallel", DisplayName = "Shifted", Tooltip = "Runtime" )
-        bool _bShifted{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
         PROPERTY( Transient )
         optional<int32> _shiftIndex;
     };

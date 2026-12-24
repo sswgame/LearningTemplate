@@ -33,6 +33,15 @@ namespace sw
         }
     }
 
+    bool ParallelShiftComponent::isShifted() const
+    {
+        const SceneComponent* const pRoot = findOwnerScene();
+        if ( pRoot == nullptr )
+            return false;
+        const float3 fromFirst = pRoot->getWorldPosition() - _firstCenter;
+        return ( fromFirst - _offset ).getLengthSquared() < fromFirst.getLengthSquared();
+    }
+
     void ParallelShiftComponent::shift()
     {
         GameObjectManager* const    pManager = findMutableManager();
@@ -41,8 +50,7 @@ namespace sw
             return;
         // shortcut: 도착 자리가 막혔는지 보지 않는다. 두 세계의 벽 배치가 달라 몸이 끼는 레벨이 생기면 겹침 질의로 거절한다.
         const float3 current = pRoot->getWorldPosition();
-        const float3 target  = _bShifted ? current - _offset : current + _offset;
-        _bShifted            = _bShifted == false;
+        const float3 target  = isShifted() ? current - _offset : current + _offset;
         pManager->traverseLink( getOwner(), SceneLinkTransform::make( current, quaternion::Identity, target, quaternion::Identity, false ) );
     }
 } // namespace sw

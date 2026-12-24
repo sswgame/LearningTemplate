@@ -33,14 +33,17 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( ParallelEchoComponent );
 
         explicit ParallelEchoComponent( GameObject& owner );
         ~ParallelEchoComponent() override = default;
 
-        void onTick( TickContext& context ) override;
+        /** @brief 지금 원인에 결과를 맞춥니다. 프레임 시스템이 부릅니다(게임 스레드, 틱 밖). */
+        void synchronize( GameObjectManager& manager );
 
-        /** @brief 지금 원인에 결과를 맞춥니다. 게임 스레드, 틱 밖. */
-        void synchronize();
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Required, Category = "Parallel", DisplayName = "Source" )

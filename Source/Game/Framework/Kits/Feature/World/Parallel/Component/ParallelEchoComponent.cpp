@@ -5,6 +5,18 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
+
+namespace sw
+{
+    /** @brief 인과는 남의 두 오브젝트를 읽고 써서 틱 대신 프레임에 한 번 여기서 돕니다. */
+    class ParallelEchoSystem final : public ComponentFrameSystem<ParallelEchoSystem, ParallelEchoComponent, &ParallelEchoComponent::synchronize>
+    {
+    public:
+        /** @brief 매니저의 프레임 시스템 키입니다. */
+        static constexpr const utf8* kFrameSystemKey = "ParallelEchoSystem";
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -13,21 +25,24 @@ namespace sw
     {
     }
 
-    void ParallelEchoComponent::onTick( TickContext& context )
+    void ParallelEchoComponent::onRegister( GameObjectManager& manager )
     {
-        Component::onTick( context );
-        // 원인 · 결과는 남의 오브젝트라 틱이 읽고 쓸 수 없다.
-        context.deferPostTickOnComponent( *this, []( ParallelEchoComponent& self )
-        { self.synchronize(); } );
+        Component::onRegister( manager );
+        (void)ParallelEchoSystem::getOrCreate( manager );
     }
 
-    void ParallelEchoComponent::synchronize()
+    void ParallelEchoComponent::onUnregister( GameObjectManager& manager )
     {
-        GameObjectManager* const pManager = findMutableManager();
-        GameObject* const        pEcho    = pManager != nullptr ? pManager->resolveGameObject( _echo ) : nullptr;
+        ParallelEchoSystem::releaseIfUnused( manager );
+        Component::onUnregister( manager );
+    }
+
+    void ParallelEchoComponent::synchronize( GameObjectManager& manager )
+    {
+        GameObject* const pEcho = manager.resolveGameObject( _echo );
         if ( pEcho == nullptr )
             return;
-        const GameObject* const pSource = pManager->resolveGameObject( _source );
+        const GameObject* const pSource = manager.resolveGameObject( _source );
         const bool              bSource = pSource != nullptr && pSource->isPendingDestroy() == false && pSource->isActiveInHierarchy();
         if ( _activeRule != ParallelActiveRule::None )
         {
