@@ -98,6 +98,14 @@ namespace sw::test
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateComparedScreenshotStability( scenario ), path ) );
             if ( isEveryRequiredModuleActive( scenario, pModuleLoader ) == false )
                 continue; // 그 모듈이 없는 빌드 — 이름은 그 모듈이 등록한다(실행기는 건너뜀으로 끝낸다)
+            // 통과로 끝내는 단계가 없으면 실행이 판정 없이 단계를 다 쓰고 진다. 부하 시나리오는 측정 창이 끝낸다.
+            bool bEndsWithPass = scenario.getTestParams()._load.has_value();
+            for ( const AutomationStep& step : scenario.getSteps() )
+            {
+                const AutomationStepRegistration* pEnding = AutomationStepRegistry::find( step._kind );
+                bEndsWithPass                             = bEndsWithPass || ( pEnding != nullptr && pEnding->_bEndsWithPass );
+            }
+            SW_EXPECT_EQUAL( string(), makeScenarioFailureText( bEndsWithPass, path, "no step ends the scenario with a pass (<Pass/> or <ExpectExitWithin>)" ) );
             for ( const AutomationStep& step : scenario.getSteps() )
             {
                 // 엔진이 서 있고 모든 모듈(게임 · 키트)이 올라왔다 — 이름(단계 · 감시 값 · 전역 변수 · 개발 명령 · 입력 슬롯)을 모르면 그것이 오류다.

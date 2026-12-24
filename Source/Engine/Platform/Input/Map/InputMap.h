@@ -370,8 +370,10 @@ namespace sw
         [[nodiscard]] Subscription enableLayer( const hashed_string& layer );
         /** @brief 지금 LIFO 스택 맨 위 레이어 이름을 반환합니다. 스택이 비었으면 빈 이름입니다. */
         string_view getCurrentTopLayer() const;
-        /** @brief LIFO 레이어 스택의 이름들입니다(아래부터). 게임 기능 범위의 해제 검사가 켜기 전후를 견준다. */
+        /** @brief LIFO 레이어 스택의 이름들입니다(아래부터). */
         void collectLayerStack( vector<hashed_string>& outListLayer ) const;
+        /** @brief 스택 칸마다의 `pushLayer` 요청 id 입니다(`collectLayerStack` 과 같은 순서). 같은 이름을 여럿이 밀 수 있어, 게임 기능 범위의 해제 검사는 누가 민 칸인지를 이 값으로 가린다. */
+        void collectLayerRequestIDs( vector<uint64>& outListRequestID ) const;
         /** @brief 스택 · `enableLayer` 와 무관하게 켜진(파일 · `setLayerEnabled`) 레이어 이름들입니다(등록 순서, 항상 켜짐 포함). 게임 기능 범위의 해제 검사가 "스택에는 없는데 켜진 레이어"를 찾는다. */
         void collectEnabledLayers( vector<hashed_string>& outListLayer ) const;
         /** @brief @p layer 와 늘 켜지는 레이어만 켭니다(파일의 켬 — 스택에 넣은 칸은 건드리지 않는다). */
