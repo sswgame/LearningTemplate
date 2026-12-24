@@ -1501,6 +1501,9 @@ namespace sw
         const bool bSupported = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() && _passExecutor.getFramePassRecorder().usesGPUGeneratedCommands();
         const bool bEnabled   = bSupported && _state._settings._bVirtualShadowMap != SW_FALSE;
 
+        // 지난 프레임 깊이의 타일 — 고운 레벨의 페이지를 보이는 곳으로 거른다. 입력이 사는 동안 잡는다.
+        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _passExecutor.getOcclusionSnapshot();
+
         VirtualShadowInput        input{};
         const VirtualShadowInput* pInput      = nullptr;
         RHIFormat                 depthFormat = RHIFormat::Unknown;
@@ -1521,6 +1524,7 @@ namespace sw
                 // 마지막 캐스케이드의 깊이 끝. 직교 카메라는 끝이 없어 방향광 볼륨의 폭이 상한이다.
                 input._shadowDistance   = MathUtil::min( shadow._arrCascade[shadow._cascadeCount - 1]._w, 2.0f / MathUtil::max( scale.getLength(), MathUtil::kEpsilon ) );
                 input._staticGeneration = _state._gpuScene.getStaticShadowGeneration();
+                input._pDepthTiles      = pDepthTiles.get();
                 pInput                  = &input;
             }
         }

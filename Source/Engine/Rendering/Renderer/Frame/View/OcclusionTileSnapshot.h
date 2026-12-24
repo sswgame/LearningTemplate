@@ -42,8 +42,9 @@ namespace sw
         uint32          _tileSize{ 0 };      ///< 타일 한 변(px)
         float32         _depthWidth{ 0.0f }; ///< 깊이 히스토리 크기(px)
         float32         _depthHeight{ 0.0f };
-        uint64          _serial{ 0 };     ///< 이 사본을 요청한 번호(커질수록 최근)
-        vector<float32> _listTileDepth{}; ///< 타일마다 최대 깊이, 행 우선(`_columns` x `_rows`)
+        uint64          _serial{ 0 };        ///< 이 사본을 요청한 번호(커질수록 최근)
+        vector<float32> _listTileDepth{};    ///< 타일마다 최대 깊이, 행 우선(`_columns` x `_rows`)
+        vector<float32> _listTileMinDepth{}; ///< 타일마다 최소 깊이(가상 그림자 페이지 마킹). 비면 마킹하지 않는다
 
         /** @brief 격자와 타일 수가 맞아 판정에 쓸 수 있는가. */
         bool isValid() const

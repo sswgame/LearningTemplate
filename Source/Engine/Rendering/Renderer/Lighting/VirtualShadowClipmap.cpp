@@ -2,9 +2,11 @@
 
 #include "Engine/Rendering/Renderer/Lighting/VirtualShadowClipmap.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 
 namespace sw
 {
@@ -52,6 +54,8 @@ namespace sw
         , _arrLevel{}
         , _listRequest{}
         , _listPageDraw{}
+        , _arrVisible{}
+        , _resolutionBias{ 0 }
         , _lightRight{}
         , _lightUp{}
         , _lightDirection{}
@@ -88,6 +92,7 @@ namespace sw
             return;
         }
         collectRequests( input );
+        filterRequests( input );
         allocatePages();
     }
 
@@ -231,6 +236,137 @@ namespace sw
                 }
             }
         }
+    }
+
+    void VirtualShadowClipmap::markVisiblePages( const OcclusionTileSnapshot& snapshot )
+    {
+        using Internal = VirtualShadowClipmapInternal;
+        _arrVisible.fill( SW_FALSE );
+        const float4x4 inverseViewProj = snapshot._viewProj.inverse();
+        const float32  tileSize        = static_cast<float32>( snapshot._tileSize );
+        // shortcut: 타일마다 모서리 여덟을 CPU 가 푼다(1080p 약 8 천 타일). 렌더 스레드 프로파일에 잡히면 마킹을 컴퓨트 비트맵으로 옮긴다.
+        for ( uint32 row = 0; row < snapshot._rows; ++row )
+        {
+            for ( uint32 column = 0; column < snapshot._columns; ++column )
+            {
+                const size_t  tile     = static_cast<size_t>( row ) * snapshot._columns + column;
+                const float32 minDepth = snapshot._listTileMinDepth[tile];
+                if ( minDepth >= 1.0f )
+                    continue; // 하늘뿐인 타일
+                const float32 maxDepth = MathUtil::max( snapshot._listTileDepth[tile], minDepth );
+                const float32 left     = static_cast<float32>( column ) * tileSize;
+                const float32 top      = static_cast<float32>( row ) * tileSize;
+                const float32 right    = MathUtil::min( left + tileSize, snapshot._depthWidth );
+                const float32 bottom   = MathUtil::min( top + tileSize, snapshot._depthHeight );
+
+                array<float3, 4>  arrNearPoint{};
+                array<float3, 4>  arrFarPoint{};
+                array<float32, 4> arrNearDepth{};
+                array<float32, 4> arrFarDepth{};
+                for ( uint32 corner = 0; corner < 4; ++corner )
+                {
+                    const float32 ndcX   = ( ( corner & 1u ) != 0u ? right : left ) / snapshot._depthWidth * 2.0f - 1.0f;
+                    const float32 ndcY   = 1.0f - ( ( corner & 2u ) != 0u ? bottom : top ) / snapshot._depthHeight * 2.0f;
+                    arrNearPoint[corner] = Internal::unproject( inverseViewProj, ndcX, ndcY, minDepth );
+                    arrFarPoint[corner]  = Internal::unproject( inverseViewProj, ndcX, ndcY, maxDepth );
+                    arrNearDepth[corner] = float4::transform( float4{ arrNearPoint[corner], 1.0f }, snapshot._viewProj )._w;
+                    arrFarDepth[corner]  = float4::transform( float4{ arrFarPoint[corner], 1.0f }, snapshot._viewProj )._w;
+                }
+
+                for ( uint32 level = 0; level + 1u < kLevelCount; ++level )
+                {
+                    // 그 레벨을 요청하는 거리까지만 — 하늘이 섞인 타일의 먼 끝이 창을 통째로 켜지 않는다.
+                    const float32 requestDistance = _shadowDistance / static_cast<float32>( 1u << ( kLevelCount - 1u - level ) );
+                    float32       minX            = MathUtil::kMaxFloat;
+                    float32       minY            = MathUtil::kMaxFloat;
+                    float32       maxX            = -MathUtil::kMaxFloat;
+                    float32       maxY            = -MathUtil::kMaxFloat;
+                    for ( uint32 corner = 0; corner < 4; ++corner )
+                    {
+                        const float32 nearDepth = arrNearDepth[corner];
+                        const float32 farDepth  = arrFarDepth[corner];
+                        if ( nearDepth > requestDistance && farDepth - nearDepth > Internal::kMinDepthRange )
+                            continue;
+                        float32 ratio = 1.0f;
+                        if ( farDepth > requestDistance && farDepth - nearDepth > Internal::kMinDepthRange )
+                            ratio = ( requestDistance - nearDepth ) / ( farDepth - nearDepth );
+                        const float3 farPoint = arrNearPoint[corner] + ( arrFarPoint[corner] - arrNearPoint[corner] ) * ratio;
+                        for ( const float3& point : { arrNearPoint[corner], farPoint } )
+                        {
+                            minX = MathUtil::min( minX, point.dot( _lightRight ) );
+                            minY = MathUtil::min( minY, point.dot( _lightUp ) );
+                            maxX = MathUtil::max( maxX, point.dot( _lightRight ) );
+                            maxY = MathUtil::max( maxY, point.dot( _lightUp ) );
+                        }
+                    }
+                    if ( maxX < minX )
+                        continue;
+                    const Level& window = _arrLevel[level];
+                    const int32  last   = static_cast<int32>( kWindowPages ) - 1;
+                    const int32  firstX = MathUtil::max( Internal::toPage( minX, window._pageSize ) - window._originX, 0 );
+                    const int32  firstY = MathUtil::max( Internal::toPage( minY, window._pageSize ) - window._originY, 0 );
+                    const int32  lastX  = MathUtil::min( Internal::toPage( maxX, window._pageSize ) - window._originX, last );
+                    const int32  lastY  = MathUtil::min( Internal::toPage( maxY, window._pageSize ) - window._originY, last );
+                    for ( int32 localY = firstY; localY <= lastY; ++localY )
+                    {
+                        for ( int32 localX = firstX; localX <= lastX; ++localX )
+                        {
+                            _arrVisible[level * kWindowPages * kWindowPages + static_cast<uint32>( localY ) * kWindowPages + static_cast<uint32>( localX )] = SW_TRUE;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    void VirtualShadowClipmap::filterRequests( const VirtualShadowInput& input )
+    {
+        const OcclusionTileSnapshot* const pTiles    = input._pDepthTiles;
+        const bool                         bHasTiles = pTiles != nullptr && pTiles->isValid() && pTiles->_listTileMinDepth.size() == pTiles->_listTileDepth.size();
+        if ( bHasTiles )
+        {
+            markVisiblePages( *pTiles );
+            VectorUtil::removeIf( _listRequest, [this]( const PageRequest& request )
+            {
+                if ( request._level == kLevelCount - 1u )
+                    return false;
+                const Level& window = _arrLevel[request._level];
+                const uint32 localX = static_cast<uint32>( request._pageX - window._originX );
+                const uint32 localY = static_cast<uint32>( request._pageY - window._originY );
+                return _arrVisible[request._level * kWindowPages * kWindowPages + localY * kWindowPages + localX] == SW_FALSE;
+            } );
+        }
+
+        array<uint32, kLevelCount> arrRequestCount{};
+        for ( const PageRequest& request : _listRequest )
+        {
+            ++arrRequestCount[request._level];
+        }
+        _resolutionBias = computeResolutionBias( arrRequestCount, _resolutionBias );
+        VectorUtil::removeIf( _listRequest, [this]( const PageRequest& request )
+        { return request._level < _resolutionBias; } );
+    }
+
+    uint32 VirtualShadowClipmap::computeResolutionBias( const array<uint32, kLevelCount>& arrRequestCount, uint32 previousBias )
+    {
+        const auto countFrom = [&arrRequestCount]( uint32 firstLevel )
+        {
+            uint32 count = 0;
+            for ( uint32 level = firstLevel; level < kLevelCount; ++level )
+            {
+                count += arrRequestCount[level];
+            }
+            return count;
+        };
+        uint32 needed = 0;
+        while ( needed + 1u < kLevelCount && countFrom( needed ) > kPoolSlotCount )
+        {
+            ++needed;
+        }
+        if ( needed >= previousBias )
+            return needed;
+        constexpr uint32 kReleaseSlotCount = kPoolSlotCount - kPoolSlotCount / 4u;
+        return countFrom( previousBias - 1u ) <= kReleaseSlotCount ? previousBias - 1u : previousBias;
     }
 
     void VirtualShadowClipmap::allocatePages()

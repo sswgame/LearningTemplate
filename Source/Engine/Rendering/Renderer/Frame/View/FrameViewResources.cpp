@@ -500,7 +500,7 @@ namespace sw
         view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
         view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
         const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                              view._occlusionTiles.ensureCapacity( _pDevice, sizeof( float32 ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
+                              view._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateHZB",

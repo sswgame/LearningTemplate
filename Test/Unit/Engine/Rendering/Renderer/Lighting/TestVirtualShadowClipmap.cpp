@@ -4,6 +4,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Lighting/VirtualShadowClipmap.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -207,6 +208,57 @@ SW_TEST_CASE( VirtualShadowClipmapTest, PageTableListsResidentPages )
         }
     }
     SW_EXPECT_EQUAL( entryCount, clipmap.getResidentPageCount() );
+}
+
+/**
+ * @brief [VirtualShadowClipmapTest] 해상도 바이어스는 풀에 넘치면 바로 오르고, 여유(풀의 3/4)가 생길 때까지 내리지 않으며, 가장 거친 레벨은 남긴다
+ */
+SW_TEST_CASE( VirtualShadowClipmapTest, ResolutionBiasRisesAtOnceAndFallsWithHeadroom )
+{
+    using Clipmap = sw::VirtualShadowClipmap;
+    constexpr uint32 kPool = Clipmap::kPoolSlotCount;
+    using Counts           = sw::array<uint32, Clipmap::kLevelCount>;
+    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ 10, 10, 10, 10 }, 0u ), 0u );
+    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ kPool, 10, 10, 10 }, 0u ), 1u );
+    // 고운 레벨을 다시 받으면 풀의 3/4 를 넘는다 — 그대로 둔다
+    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ kPool - 40u, 10, 10, 10 }, 1u ), 1u );
+    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ 20, 10, 10, 10 }, 1u ), 0u );
+    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ kPool, kPool, kPool, kPool }, 0u ), Clipmap::kLevelCount - 1u );
+}
+
+/**
+ * @brief [VirtualShadowClipmapTest] 깊이 타일이 하늘뿐이면 고운 페이지를 요청하지 않고(거친 레벨은 남는다), 가까운 면을 덮으면 그 둘레만 요청한다
+ */
+SW_TEST_CASE( VirtualShadowClipmapTest, DepthTilesKeepOnlyVisibleFinePages )
+{
+    using Internal = VirtualShadowClipmapTestInternal;
+    sw::VirtualShadowInput   input = Internal::makeInput( sw::float3{ 0.0f, 5.0f, 0.0f } );
+    sw::OcclusionTileSnapshot tiles;
+    tiles._viewProj         = input._cameraViewProj;
+    tiles._columns          = 1;
+    tiles._rows             = 1;
+    tiles._tileSize         = 16;
+    tiles._depthWidth       = 16.0f;
+    tiles._depthHeight      = 16.0f;
+    tiles._listTileDepth    = { 1.0f };
+    tiles._listTileMinDepth = { 1.0f };
+    input._pDepthTiles      = &tiles;
+
+    sw::VirtualShadowClipmap sky;
+    sky.update( input );
+    SW_EXPECT_TRUE( sky.isActive() );
+    SW_EXPECT_EQUAL( Internal::countDraws( sky, false ), 0u );
+
+    const sw::float4 ahead  = sw::float4::transform( sw::float4{ 0.0f, 3.5f, 5.0f, 1.0f }, input._cameraViewProj );
+    tiles._listTileDepth    = { ahead._z / ahead._w };
+    tiles._listTileMinDepth = tiles._listTileDepth;
+    sw::VirtualShadowClipmap marked;
+    SW_REQUIRE_TRUE( Internal::updateUntilResident( marked, input ) );
+    input._pDepthTiles = nullptr;
+    sw::VirtualShadowClipmap unmarked;
+    SW_REQUIRE_TRUE( Internal::updateUntilResident( unmarked, input ) );
+    SW_EXPECT_TRUE( marked.getResidentPageCount() <= unmarked.getResidentPageCount() );
+    SW_EXPECT_TRUE( marked.getResidentPageCount() > sky.getResidentPageCount() );
 }
 
 SW_TEST_FILE_END()
