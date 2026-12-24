@@ -1,0 +1,123 @@
+<Scene formatVersion="0" name="SurvivalSiegeDemo">
+	<!-- 감염체의 벽 · 문 · 종류 규칙 시나리오(automation/testbed/survival_siege)의 무대. 감염체(팀 1)가 팀 0 의 표적을 쫓는다. 표적과 감염체는 60 m 씩 떨어진 줄에 선다.
+	     x=0 정적 충돌체를 가진 문, x=60 혼자서는 못 넘는 벽과 벽타기 둘, x=120 탱커와 바리케이드. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="60,60,-60" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="400" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- x=0: 문 — 충돌체가 있어 부서지기 전에는 물기 시선도 막는다 -->
+		<entity id="3" name="DoorVictim">
+			<GameObject _schemaVersion="0" _name="DoorVictim" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="DoorZombie">
+			<GameObject _schemaVersion="0" _name="DoorZombie" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180014001" _moveSpeed="2" _biteAction="bitten" _barrierDamage="10" _attackCooldownDuration="0.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="Door">
+			<GameObject _schemaVersion="0" _name="Door" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="12574257654564749349" _localPosition="0,1,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,1,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<BarricadeComponent _localID="8802144070180014002" _maxHealth="30" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- x=60: 벽타기 — 벽 2.2 m, 손은 1 m, 하나가 쌓는 높이 0.7 m. 둘이 몰려야 넘는다 -->
+		<entity id="6" name="WallVictim">
+			<GameObject _schemaVersion="0" _name="WallVictim" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="Wall">
+			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,2.2,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<BarricadeComponent _localID="8802144070180014003" _maxHealth="10000" _height="2.2" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="ClimberA">
+			<GameObject _schemaVersion="0" _name="ClimberA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180014004" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="9" name="ClimberB">
+			<GameObject _schemaVersion="0" _name="ClimberB" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,9" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180014005" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- x=120: 탱커 — 체력이 많고 한 번에 바리케이드를 부순다 -->
+		<entity id="10" name="TankVictim">
+			<GameObject _schemaVersion="0" _name="TankVictim" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="11" name="TankBarrier">
+			<GameObject _schemaVersion="0" _name="TankBarrier" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,1.5,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<BarricadeComponent _localID="8802144070180014006" _maxHealth="100" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="12" name="Tank">
+			<GameObject _schemaVersion="0" _name="Tank" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,2.2,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180014007" _moveSpeed="1.5" _maxHealth="600" _biteAction="bitten" _barrierDamage="100" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

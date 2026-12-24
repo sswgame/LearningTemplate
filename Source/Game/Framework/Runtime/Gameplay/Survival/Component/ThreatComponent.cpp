@@ -43,7 +43,8 @@ namespace sw
 
         struct ThreatComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "THRT" };
+            static constexpr FormatDesc kStateFormat{ "THRT", 1 };
+            static constexpr float32    kLandingMargin = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
         };
     } // namespace
 
@@ -58,14 +59,19 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         if ( pManager == nullptr )
             return;
-        float3 goal = pManager->getWorldOrigin().toAbsolute( _goal );
+        float3 goal    = pManager->getWorldOrigin().toAbsolute( _goal );
+        float3 climbTo = pManager->getWorldOrigin().toAbsolute( _climbTo );
         io.header( ThreatComponentInternal::kStateFormat );
         io.value( goal );
+        io.value( climbTo );
         if ( io.isWriting() )
             return;
         io.end();
         if ( io.isOk() )
-            _goal = pManager->getWorldOrigin().toLocal( goal );
+        {
+            _goal    = pManager->getWorldOrigin().toLocal( goal );
+            _climbTo = pManager->getWorldOrigin().toLocal( climbTo );
+        }
     }
 
     void ThreatComponent::onRegister( GameObjectManager& manager )
@@ -161,6 +167,8 @@ namespace sw
         const float3 eye     = pScene->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
         _cooldownLeft        = MathUtil::max( 0.0f, _cooldownLeft - _frameTime );
+        if ( updateClimb( *pScene ) )
+            return;
 
         _perception.setSettings( _senses );
         _perception.sense( manager, _team, eye, forward, nullptr, _frameTime );
@@ -287,6 +295,26 @@ namespace sw
             const float32 after  = float3{ center._x - next._x, 0.0f, center._z - next._z }.getLength();
             if ( after > pBarrier->getRadius() || after >= before ) // 멀어지는 걸음은 막지 않는다
                 continue;
+            if ( _climbReach > 0.0f && isCrawling() == false )
+            {
+                const bool bCanPile = _bOnPile == SW_FALSE && _pileStep > 0.0f;
+                if ( bCanPile && pBarrier->allowsClimb( _climbReach ) == false )
+                {
+                    pBarrier->addPile( _pileStep );
+                    _bOnPile = SW_TRUE;
+                }
+                if ( pBarrier->allowsClimb( _climbReach ) )
+                {
+                    const float3  step{ next._x - position._x, 0.0f, next._z - position._z };
+                    const float32 length = step.getLength();
+                    const float32 past   = pBarrier->getRadius() + ThreatComponentInternal::kLandingMargin;
+                    _climbTo             = float3{ center._x, position._y, center._z } + step * ( past / length );
+                    _climbLeft           = _climbDuration.toSecondsFloat32();
+                    if ( SceneComponent* pBody = getOwner().getPrimarySceneComponent() )
+                        pBody->setWorldPosition( float3{ position._x, position._y + pBarrier->getHeight(), position._z } );
+                    return true;
+                }
+            }
             if ( _cooldownLeft <= 0.0f )
             {
                 pBarrier->damage( _barrierDamage );
@@ -296,6 +324,19 @@ namespace sw
             return true;
         }
         return false;
+    }
+
+    bool ThreatComponent::updateClimb( SceneComponent& scene )
+    {
+        if ( _climbLeft <= 0.0f )
+            return false;
+        _climbLeft = MathUtil::max( 0.0f, _climbLeft - _frameTime );
+        if ( _climbLeft <= 0.0f )
+        {
+            scene.setWorldPosition( _climbTo );
+            _bOnPile = SW_FALSE; // 다음 벽에서 다시 디딤대가 된다
+        }
+        return true;
     }
 
     void ThreatComponent::bite( GameObject& victim )

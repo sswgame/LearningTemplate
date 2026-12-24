@@ -4,10 +4,10 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 namespace sw
 {
@@ -32,13 +32,12 @@ namespace sw
     void BarricadeComponent::repair( float32 amount )
     {
         DepletingValue::take( _damageTaken, amount );
+        _pileHeight = 0.0f;
         showState();
     }
 
     void BarricadeComponent::showState()
     {
-        const bool bVisible = isStanding();
-        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
-        { pMesh->setVisible( bVisible ); } );
+        GimmickUtil::setBodyActive( getOwner(), isStanding(), this );
     }
 } // namespace sw

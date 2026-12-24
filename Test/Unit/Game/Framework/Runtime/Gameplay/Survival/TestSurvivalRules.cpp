@@ -12,6 +12,7 @@
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 
@@ -157,6 +158,25 @@ SW_TEST_CASE( SurvivalRulesTest, DamageCripplesKillsAndBlasts )
     const hashed_string wound( "wound" );
     SW_EXPECT_NEAR( 0.7f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
     SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 손이 모자라는 벽은 몰린 무리가 쌓인 만큼 넘고, 고치면 쌓인 것이 사라지며, 부서지면 막지 않는다 */
+SW_TEST_CASE( SurvivalRulesTest, HordePilesUpAndBarrierBreaks )
+{
+    GameObjectManager   manager;
+    GameObject*         pObject  = manager.createGameObject( hashed_string( "Wall" ) );
+    BarricadeComponent* pBarrier = pObject->addComponent<BarricadeComponent>();
+    test::ReflectedFieldRead::write( *pBarrier, "_height", 2.0f );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 1.0f ) );
+    pBarrier->addPile( 0.5f );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 1.0f ) );
+    pBarrier->addPile( 0.5f );
+    SW_EXPECT_TRUE( pBarrier->allowsClimb( 1.0f ) );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 0.0f ) ); // 못 오르는 종류는 쌓여도 못 오른다
+    pBarrier->repair( 1.0f );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 1.0f ) );
+    pBarrier->damage( 100.0f );
+    SW_EXPECT_FALSE( pBarrier->isStanding() );
 }
 
 SW_TEST_FILE_END()

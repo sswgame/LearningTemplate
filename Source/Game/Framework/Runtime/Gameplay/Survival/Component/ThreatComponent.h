@@ -41,7 +41,11 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;
         void onTick( TickContext& context ) override;
-        void onWorldOriginShifted( const float3& delta ) override { _goal += delta; }
+        void onWorldOriginShifted( const float3& delta ) override
+        {
+            _goal += delta;
+            _climbTo += delta;
+        }
 
         void onBeginPlay() override;
 
@@ -67,8 +71,10 @@ namespace sw
         GameObject* pickGoal( GameObjectManager& manager, const float3& eye );
         /** @brief 감지한 대상 가운데 나를 보고 있는 것이 있으면 true 입니다. */
         bool isWatched( const GameObjectManager& manager, const float3& eye ) const;
-        /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 그것을 치고 true 를 반환합니다. */
+        /** @brief 다음 걸음이 서 있는 바리케이드에 막히면 기어오르기 시작하거나 치고 true 를 반환합니다. */
         bool attackBarrier( GameObjectManager& manager, const float3& position, const float3& next );
+        /** @brief 기어오르는 중이면 벽 위에 머물다 시간이 다 되면 벽 너머에 내리고 true 를 반환합니다. */
+        bool updateClimb( SceneComponent& scene );
         void bite( GameObject& victim );
         /** @brief 보지도 듣지도 못했을 때 냄새(`_smellNeed` 가 가득 차 있지 않은 몸 — 피 흘리는 상처)를 따라갑니다. 물 수 있으면 그 오브젝트입니다. */
         GameObject* pickSmell( GameObjectManager& manager, const float3& eye );
@@ -118,6 +124,12 @@ namespace sw
         hashed_string _smellNeed{};
         PROPERTY( Category = "Senses", DisplayName = "Smell Range", Min = 0.0, Units = m )
         float32 _smellRange{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Climb Reach", Min = 0.0, Units = m, Tooltip = "Climbs walls up to this height plus the pile; 0 cannot climb" )
+        float32 _climbReach{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Pile Step", Min = 0.0, Units = m, Tooltip = "Height this body adds to the pile at a wall it cannot climb yet" )
+        float32 _pileStep{ 0.0f };
+        PROPERTY( Category = "Move", DisplayName = "Climb Time", Min = 0.1, Units = s )
+        Duration _climbDuration{ Duration::fromSeconds( 1 ) };
 
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _damageTaken{ 0.0f };
@@ -133,6 +145,12 @@ namespace sw
         float3 _goal{};
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _cooldownLeft{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _climbLeft{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bOnPile{ SW_FALSE };
+        PROPERTY( CustomState )
+        float3 _climbTo{}; ///< 벽을 넘어 내릴 자리(기어오르는 중에만 뜻이 있다)
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };
         PROPERTY( Transient )
