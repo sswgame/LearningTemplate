@@ -22,5 +22,7 @@
 	<Expect watch="Mark.Kinds" target="Player" is="Danger"/>
 
 	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
+	<DevCommand line="exec Player markAhead Item"/>
+	<Expect watch="Mark.Kinds" target="Player" is="Item"/>
 	<Pass/>
 </Scenario>

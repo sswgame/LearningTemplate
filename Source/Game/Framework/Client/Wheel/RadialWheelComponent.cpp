@@ -4,6 +4,7 @@
 
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Client/Wheel/RadialMenuScreen.h"
@@ -46,6 +47,19 @@ namespace sw
     void RadialWheelComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr )
+            return;
+        const bool bScrolled = _pageIndex.has_value() && pPawn->getIntent()._arrAnalog[*_pageIndex] != 0.0f;
+        if ( bScrolled == false && pPawn->wasButtonTriggered( _wheelIndex ) == false )
+            return;
+        // 화면을 열고 퀵슬롯을 고치는 일은 병렬 틱 밖(틱 뒤)에서 한다.
+        context.deferPostTickOnComponent( *this, []( RadialWheelComponent& component, GameObjectManager& )
+        { component.applyInput(); } );
+    }
+
+    void RadialWheelComponent::applyInput()
+    {
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;

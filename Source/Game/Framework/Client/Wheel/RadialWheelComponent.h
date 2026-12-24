@@ -40,6 +40,10 @@ namespace sw
         void selectWheel( int32 index );
 
     private:
+        /** @brief 이번 틱의 버튼 · 휠 입력을 적용합니다(틱 뒤). */
+        void applyInput();
+
+    private:
         PROPERTY( Category = "UI", DisplayName = "Wheel Document" )
         AssetRef<UIDocumentAsset> _wheelDocument{};
         PROPERTY( Category = "Input", DisplayName = "Wheel Button", Tooltip = "Pawn button that opens the quick slot wheel (empty: none)" )

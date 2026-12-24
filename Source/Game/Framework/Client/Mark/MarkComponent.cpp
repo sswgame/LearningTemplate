@@ -5,15 +5,19 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Client/HUD/MinimapMarkerComponent.h"
+#include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"
 #include "Game/Framework/Client/Wheel/RadialMenuScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -29,6 +33,7 @@ namespace sw
             static constexpr float4 kDangerColor{ 1.0f, 0.6f, 0.1f, 1.0f };
             static constexpr float4 kMoveColor{ 0.3f, 0.6f, 1.0f, 1.0f };
             static constexpr float4 kHelpColor{ 0.3f, 0.9f, 0.4f, 1.0f };
+            static constexpr float4 kItemColor{ 0.9f, 0.8f, 0.3f, 1.0f };
 
             static float4 getColor( MarkKind kind )
             {
@@ -45,6 +50,10 @@ namespace sw
                     case MarkKind::Move:
                     {
                         return kMoveColor;
+                    }
+                    case MarkKind::Item:
+                    {
+                        return kItemColor;
                     }
                     case MarkKind::Help:
                     case MarkKind::Count:
@@ -96,24 +105,61 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
+        const bool bPressed = pPawn->wasButtonTriggered( _wheelIndex ) || pPawn->wasButtonTriggered( _pingIndex );
+        if ( bPressed == false )
+            return;
+        // 화면을 열고 광선을 쏘는 일은 병렬 틱 밖(틱 뒤)에서 한다.
+        context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& )
+        { component.applyInput(); } );
+    }
+
+    void MarkComponent::applyInput()
+    {
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr )
+            return;
         if ( pPawn->wasButtonTriggered( _wheelIndex ) )
             (void)openMarkWheel();
         if ( pPawn->wasButtonTriggered( _pingIndex ) )
-            (void)markAhead( hashed_string( getEnumName( MarkKind::Move ) ) );
+            (void)placeAhead( MarkKind::Move );
     }
 
-    bool MarkComponent::markAhead( const hashed_string& kindName )
+    bool MarkComponent::markAhead( const string& kindName )
     {
-        const optional<MarkKind>    kind   = tryParseEnum<MarkKind>( kindName.c_str() );
-        const SceneComponent* const pScene = findOwnerScene();
-        const bool                  bReady = kind.has_value() && pScene != nullptr;
-        if ( bReady == false || *kind == MarkKind::Count )
+        const optional<MarkKind> kind = tryParseEnum<MarkKind>( kindName.c_str() );
+        if ( kind.has_value() == false || *kind == MarkKind::Count )
             return false;
+        return placeAhead( *kind );
+    }
+
+    bool MarkComponent::placeAhead( MarkKind kind )
+    {
+        const optional<float3> position = findAimPoint();
+        return position.has_value() && markAt( kind, *position );
+    }
+
+    optional<float3> MarkComponent::findAimPoint() const
+    {
+        const GameObjectManager* const pManager = findManager();
+        const SceneComponent* const    pScene   = findOwnerScene();
+        const bool                     bInScene = pManager != nullptr && pScene != nullptr;
+        if ( bInScene == false )
+            return nullopt;
+        // 화면 가운데(게임 카메라의 시선)가 닿는 자리. 닿는 것이 없으면 캐릭터 앞 `_reach`.
+        const CameraComponent* const pCamera = pManager->getCameraRegistry().selectCamera( CameraRole::Game );
+        if ( pCamera != nullptr )
+        {
+            const float3                   eye = pCamera->getCameraPosition();
+            const ScenePhysicsRaycastQuery query{ *pManager };
+            WorldRayHit                    hit;
+            if ( query.raycast( eye, eye + pCamera->getCameraForward() * _rules._aimDistance, getOwner().getObjectID(), hit ) )
+                return hit._point;
+        }
         const float4x4 world   = pScene->getWorldMatrix();
         const float3   forward = float3::transformVector( float3::Forward, world );
         const float3   flat{ forward._x, 0.0f, forward._z };
         const float3   direction = flat.getLengthSquared() > 0.0f ? flat.normalize() : float3::Forward;
-        return markAt( *kind, world.getTranslation() + direction * _rules._reach );
+        return world.getTranslation() + direction * _rules._reach;
     }
 
     bool MarkComponent::markAt( MarkKind kind, const float3& position )
@@ -145,7 +191,7 @@ namespace sw
     void MarkComponent::selectKind( int32 index )
     {
         if ( 0 <= index && index < static_cast<int32>( MarkKind::Count ) )
-            (void)markAhead( hashed_string( getEnumName( static_cast<MarkKind>( index ) ) ) );
+            (void)placeAhead( static_cast<MarkKind>( index ) );
     }
 
     string MarkComponent::describeKinds() const
@@ -188,9 +234,17 @@ namespace sw
             SceneComponent* const pRoot = pObject->addComponent<SceneComponent>();
             if ( pRoot != nullptr )
                 pRoot->setWorldPosition( mark._position );
-            MinimapMarkerComponent* const pDot = pObject->addComponent<MinimapMarkerComponent>();
+            const float4                  color = MarkComponentInternal::getColor( mark._kind );
+            MinimapMarkerComponent* const pDot  = pObject->addComponent<MinimapMarkerComponent>();
             if ( pDot != nullptr )
-                pDot->setStyle( MarkComponentInternal::getColor( mark._kind ), true );
+                pDot->setStyle( color, true );
+            // 화면 표시: 이름 · 거리(m), 화면 밖이면 가장자리 화살표.
+            ObjectiveMarkerComponent* const pLabel = pObject->addComponent<ObjectiveMarkerComponent>();
+            if ( pLabel != nullptr )
+            {
+                pLabel->setArrowColor( SRGBColor{ color._x, color._y, color._z, color._w } );
+                pLabel->setLabel( getEnumName( mark._kind ) );
+            }
             _listMarker.push_back( pObject->getHandle() );
         }
     }

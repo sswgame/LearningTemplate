@@ -134,6 +134,7 @@ namespace sw
         outListRow.push_back( Internal::makeRow( "Remove step", MacroEditorVerb::RemoveStep, 0, stepCount > 1 ) );
         Internal::appendSlotRows( *pQuickSlot, MacroEditorVerb::AddStep, "Add", outListRow );
         outListRow.push_back( Internal::makeRow( "Put on quick slot", MacroEditorVerb::AssignQuickSlot ) );
+        Internal::appendSlotRows( *pQuickSlot, MacroEditorVerb::NewMacro, "New macro from", outListRow );
     }
 
     bool MacroEditorComponent::pickMacroRow( int32 row )

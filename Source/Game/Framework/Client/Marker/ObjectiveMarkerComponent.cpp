@@ -36,7 +36,9 @@ namespace sw
         : WidgetComponent{ owner }
         , _arrowWidget{ kInvalidWidgetID }
         , _distanceWidget{ kInvalidWidgetID }
+        , _labelWidget{ kInvalidWidgetID }
         , _shownMeters{ ObjectiveMarkerComponentInternal::kNoMeters }
+        , _bStyleDirty{ SW_FALSE }
     {
         setClampToScreenEdge( true );
         setPivot( float2{ 0.5f, 1.0f } );
@@ -46,11 +48,22 @@ namespace sw
 
     void ObjectiveMarkerComponent::setLabel( string_view label )
     {
-        _label                     = label;
-        Widget* const     pContent = getContent();
-        TextWidget* const pLabel   = pContent != nullptr ? castTo<TextWidget>( pContent->findDescendant( hashed_string( ObjectiveMarkerComponentInternal::kLabelName ) ) ) : nullptr;
-        if ( pLabel != nullptr )
-            pLabel->setText( _label );
+        _label       = label;
+        _bStyleDirty = SW_TRUE;
+    }
+
+    void ObjectiveMarkerComponent::setArrowColor( const SRGBColor& color )
+    {
+        _arrowColor  = color;
+        _bStyleDirty = SW_TRUE;
+    }
+
+    void ObjectiveMarkerComponent::applyStyle( BorderPanel& arrow, TextWidget& label ) const
+    {
+        UIBrush brush = arrow.getBackground();
+        brush._color  = _arrowColor.toEncoded(); // UI 는 감마 공간이라 적은 sRGB 그대로 넘긴다
+        arrow.setBackground( brush );
+        label.setText( _label );
     }
 
     string_view ObjectiveMarkerComponent::getDefaultDocument( const EngineDefaultAssets& documents ) const
@@ -71,19 +84,18 @@ namespace sw
                              Internal::kDistanceName );
             return false;
         }
-        UIBrush brush = pArrow->getBackground();
-        brush._color  = _arrowColor.toEncoded(); // UI 는 감마 공간이라 적은 sRGB 그대로 넘긴다
-        pArrow->setBackground( brush );
+        applyStyle( *pArrow, *pLabel );
         WidgetLayoutSlot arrowSlot = pArrow->getLayoutSlot();
         arrowSlot._widthOverride   = _arrowSize._x;
         arrowSlot._heightOverride  = _arrowSize._y;
         pArrow->setLayoutSlot( arrowSlot );
-        pLabel->setText( _label );
         Internal::setFontSize( *pLabel, _fontSize );
         Internal::setFontSize( *pDistance, _fontSize );
         _arrowWidget    = pArrow->getID();
         _distanceWidget = pDistance->getID();
+        _labelWidget    = pLabel->getID();
         _shownMeters    = Internal::kNoMeters;
+        _bStyleDirty    = SW_FALSE;
         return true;
     }
 
@@ -98,6 +110,14 @@ namespace sw
         Widget*           pArrow = pTree != nullptr ? pTree->findWidgetByID( _arrowWidget ) : nullptr;
         if ( pArrow == nullptr )
             return; // 코드가 다른 내용을 넘겼다
+        if ( _bStyleDirty )
+        {
+            BorderPanel* const pBar   = castTo<BorderPanel>( pArrow );
+            TextWidget* const  pTitle = castTo<TextWidget>( pTree->findWidgetByID( _labelWidget ) );
+            if ( pBar != nullptr && pTitle != nullptr )
+                applyStyle( *pBar, *pTitle );
+            _bStyleDirty = SW_FALSE;
+        }
         // 방향 막대 — 가장자리에 붙었을 때만, 화면 가운데에서 목표 쪽으로 돈다.
         pArrow->setVisibility( placement._bClamped == SW_TRUE ? WidgetVisibility::HitTestInvisible : WidgetVisibility::Hidden );
         WidgetRenderTransform transform = pArrow->getRenderTransform();

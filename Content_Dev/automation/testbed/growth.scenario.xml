@@ -54,5 +54,10 @@
 	<DevCommand line="exec Walker pickSkillRow 2"/>
 	<Expect watch="Growth.SkillRank" target="Walker" key="toughness" equals="0"/>
 	<Expect watch="Growth.SkillPoints" target="Walker" equals="3"/>
+	<!-- ⑧ 맨 아래 줄(4)은 모두 되돌리기 -->
+	<DevCommand line="exec Walker pickSkillRow 4"/>
+	<Expect watch="Growth.SkillRank" target="Walker" key="focus" equals="0"/>
+	<Expect watch="Growth.SkillPoints" target="Walker" equals="4"/>
+	<Expect watch="Ability.Level" target="Walker" key="GA_HeroFocus" equals="0"/>
 	<Pass/>
 </Scenario>

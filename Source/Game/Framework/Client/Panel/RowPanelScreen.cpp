@@ -14,7 +14,8 @@ namespace sw
     {
         struct RowPanelScreenInternal
         {
-            static constexpr const utf8* kRowCommand = "Row";
+            static constexpr const utf8* kRowCommand   = "Row";
+            static constexpr const utf8* kCloseCommand = "Close";
 
             static unique_ptr<Widget> makeRow()
             {
@@ -78,6 +79,11 @@ namespace sw
 
     bool RowPanelScreen::onCommand( const hashed_string& command, Widget& source )
     {
+        if ( command == hashed_string( RowPanelScreenInternal::kCloseCommand ) )
+        {
+            close();
+            return true;
+        }
         if ( command != hashed_string( RowPanelScreenInternal::kRowCommand ) )
             return UIScreen::onCommand( command, source );
         const ListViewWidget*  pRows = getTree().findWidget<ListViewWidget>( hashed_string( kRowsName ) );

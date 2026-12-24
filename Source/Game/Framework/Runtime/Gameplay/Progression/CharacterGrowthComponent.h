@@ -123,6 +123,8 @@ namespace sw
         SkillResult rankUpSkill( const hashed_string& skillID );
         /** @brief 스킬 랭크를 하나 내립니다. 랭크가 모두 없어지면 그 어빌리티를 잊습니다. */
         SkillResult rankDownSkill( const hashed_string& skillID );
+        /** @brief 배운 스킬을 모두 되돌리고 점수를 돌려받습니다. 배운 것이 없으면 false 입니다. */
+        [[nodiscard]] bool resetSkills();
         /** @brief 어빌리티 숙련 경험치를 더합니다(사용 · 아이템). 숙련 대상(`_listProficiencyAbility`)이 아니면 false 입니다. */
         bool addAbilityExperience( const hashed_string& abilityID, int64 amount );
 

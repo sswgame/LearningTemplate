@@ -24,6 +24,7 @@ namespace sw
         Danger,
         Move,
         Help,
+        Item,
         Count
     };
 
@@ -43,6 +44,8 @@ namespace sw
         float32 _toggleRadius{ 1.5f }; ///< 같은 종류 표식이 이 안에 있으면 새로 세우지 않고 거둔다
         PROPERTY( Min = 0 )
         float32 _reach{ 8.0f }; ///< 조준 지점이 없을 때 앞쪽으로 세우는 거리(m)
+        PROPERTY( Min = 0 )
+        float32 _aimDistance{ 60.0f }; ///< 카메라 광선으로 조준 지점을 찾는 거리(m)
     };
 
     /** @struct Mark @brief 세워진 표식 하나입니다. */

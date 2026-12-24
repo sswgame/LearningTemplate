@@ -1,6 +1,6 @@
 /**
  * @file MarkComponent.h
- * @brief 조작 캐릭터의 표식(핑)입니다. 규칙은 `MarkBoard`, 보이기는 미니맵 경유지(`MinimapMarkerComponent`), 고르기는 핑 휠(`RadialMenuScreen`)입니다.
+ * @brief 조작 캐릭터의 표식(핑)입니다. 규칙은 `MarkBoard`, 보이기는 화면 마커(`ObjectiveMarkerComponent`)와 미니맵 경유지(`MinimapMarkerComponent`), 고르기는 핑 휠(`RadialMenuScreen`)입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -41,8 +41,8 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 캐릭터 앞 `MarkRules::_reach` 에 @p kindName(`Enemy` · `Danger` · `Move` · `Help`) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const hashed_string& kindName );
+        /** @brief 조준 자리(카메라 광선, 없으면 캐릭터 앞 `MarkRules::_reach`)에 @p kindName(`MarkKind` 이름) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const string& kindName );
         /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). */
         [[nodiscard]] bool markAt( MarkKind kind, const float3& position );
         /** @brief 핑 휠을 엽니다. */
@@ -56,7 +56,11 @@ namespace sw
         string describeKinds() const;
 
     private:
-        /** @brief 표식 목록에 맞춰 미니맵 점 오브젝트를 다시 둡니다(틱 뒤에). */
+        /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
+        void                           applyInput();
+        [[nodiscard]] bool             placeAhead( MarkKind kind );
+        [[nodiscard]] optional<float3> findAimPoint() const;
+        /** @brief 표식 목록에 맞춰 표시 오브젝트를 다시 둡니다(틱 뒤에). */
         void syncMarkers();
         void rebuildMarkers( GameObjectManager& manager );
         void destroyMarkers( GameObjectManager& manager );
@@ -75,8 +79,10 @@ namespace sw
         PROPERTY( Transient )
         optional<int32> _wheelIndex;
         PROPERTY( Transient )
-        optional<int32>          _pingIndex;
-        MarkBoard                _board;
+        optional<int32> _pingIndex;
+        PROPERTY( Transient )
+        MarkBoard _board;
+        PROPERTY( Transient )
         vector<GameObjectHandle> _listMarker;
     };
 } // namespace sw

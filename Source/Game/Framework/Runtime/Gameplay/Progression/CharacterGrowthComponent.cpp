@@ -218,6 +218,25 @@ namespace sw
         return result;
     }
 
+    bool CharacterGrowthComponent::resetSkills()
+    {
+        optional<SkillTreeState> skills = makeSkillState( _state );
+        if ( skills.has_value() == false || skills->getSpentPoints() == 0 )
+            return false;
+        (void)skills->refundAll(); // 돌려받은 점수는 아래 `getPoints` 에 들어 있다
+        skills->captureRankList( _state._listSkillRank );
+        _state._skillPoints                    = skills->getPoints();
+        AbilitySystemComponent* const pAbility = findAbilitySystem();
+        if ( pAbility == nullptr )
+            return true;
+        for ( const SkillDef& skill : skills->getTree()->_listSkill )
+        {
+            if ( skill._ability.empty() == false )
+                (void)pAbility->removeLearnedAbility( skill._ability ); // 배운 적 없으면 할 일이 없다
+        }
+        return true;
+    }
+
     bool CharacterGrowthComponent::addAbilityExperience( const hashed_string& abilityID, int64 amount )
     {
         if ( VectorUtil::contains( _listProficiencyAbility, abilityID ) == false )

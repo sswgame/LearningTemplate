@@ -67,6 +67,14 @@ namespace sw
             builder.appendFormat( "%#   %#/%#   cost %#", skill._id.c_str(), rank, skill._maxRank, skill._cost );
             if ( result != SkillResult::Ok )
                 builder.appendFormat( "   [%#]", getEnumName( result ) );
+            if ( result == SkillResult::RequirementMissing )
+            {
+                for ( const SkillRequirement& requirement : skill._listRequirement )
+                {
+                    if ( state->getRank( requirement._skillID ) < requirement._rank )
+                        builder.appendFormat( " %#:%#", requirement._skillID.c_str(), requirement._rank );
+                }
+            }
             outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kRankUp, 0, result == SkillResult::Ok } );
             if ( rank == 0 )
                 continue;
@@ -74,6 +82,7 @@ namespace sw
             builder.appendFormat( "    %#  -1", skill._id.c_str() );
             outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kRankDown } );
         }
+        outListRow.push_back( PanelRow{ string( "Reset all" ), hashed_string{}, kReset, 0, state->getSpentPoints() > 0 } );
     }
 
     bool SkillTreeComponent::pickSkillRow( int32 row )
@@ -91,6 +100,8 @@ namespace sw
             return pGrowth->rankUpSkill( panelRow._id ) == SkillResult::Ok;
         if ( panelRow._verb == kRankDown )
             return pGrowth->rankDownSkill( panelRow._id ) == SkillResult::Ok;
+        if ( panelRow._verb == kReset )
+            return pGrowth->resetSkills();
         return false;
     }
 

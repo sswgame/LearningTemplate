@@ -66,6 +66,9 @@ SW_TEST_CASE( MacroEditorTest, CreatesAndReordersSteps )
     SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( MacroEditorVerb::RemoveStep ) ) );
     SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_listStep.size() == 1 );
     SW_EXPECT_FALSE( rig._pEditor->pickMacroRow( rig.findRow( MacroEditorVerb::RemoveStep ) ) ); // 마지막 단계는 남는다
+
+    SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( MacroEditorVerb::NewMacro ) ) ); // 둘째 매크로
+    SW_EXPECT_TRUE( rig._pMacros->getMacros().size() == 2 );
 }
 
 /** @brief [MacroEditorTest] 방식을 바꾸고 빈 퀵슬롯에 올린다 */

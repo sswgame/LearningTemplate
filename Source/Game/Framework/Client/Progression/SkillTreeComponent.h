@@ -31,6 +31,7 @@ namespace sw
 
         static constexpr int32 kRankUp   = 1;
         static constexpr int32 kRankDown = 2;
+        static constexpr int32 kReset    = 3;
 
         explicit SkillTreeComponent( GameObject& owner );
         ~SkillTreeComponent() override;
