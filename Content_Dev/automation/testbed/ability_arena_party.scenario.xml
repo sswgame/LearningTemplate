@@ -72,6 +72,10 @@
 	<Expect watch="Ability.StackCount" target="ArenaCompanion" key="GE_CoopRally" equals="1"/>
 	<ActionRelease name="Arena.Assist"/>
 
+	<!-- 동료 장비: 가방에 넣은 것은 몸을 걷었다 다시 세워도 남는다 -->
+	<DevCommand line="equipment.give ArenaCompanion sword_iron"/>
+	<Expect watch="Equipment.ItemCount" target="ArenaCompanion" key="sword_iron" equals="1"/>
+
 	<!-- 편성에서 빼면 몸이 사라지고, 다시 넣으면 나온다 -->
 	<DevCommand line="party.deactivate ArenaPlayerState squire"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="0" timeoutFrames="600"/>
@@ -80,6 +84,7 @@
 
 	<!-- 걷었다 다시 세운 몸이 성장을 잇는다 -->
 	<Expect watch="Growth.Level" target="ArenaCompanion" atLeast="2"/>
+	<WaitUntil watch="Equipment.ItemCount" target="ArenaCompanion" key="sword_iron" equals="1" timeoutFrames="60"/>
 
 	<!-- 일원별 명령: 고른 일원(U 한 번 = squire)만 O · P 를 따른다 -->
 	<ActionPress name="Arena.Select"/>
