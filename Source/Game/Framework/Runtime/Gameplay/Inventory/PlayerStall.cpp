@@ -145,7 +145,9 @@ namespace sw
             io.value( listing._id );
             io.value( listing._daysListed );
             const bool bListingValid = 0 < listing._askPrice && listing._askPrice <= kMaxAskPrice && 0 < listing._id && listing._id < _nextID;
-            if ( io.check( bListingValid ) == false || io.isOk() == false )
+            const bool bPieceValid   = listing._piece.isEmpty() == false;
+            const bool bValid        = bListingValid && bPieceValid;
+            if ( io.check( bValid ) == false || io.isOk() == false )
                 return;
         }
         uint32 expiredCount = static_cast<uint32>( _listExpired.size() );

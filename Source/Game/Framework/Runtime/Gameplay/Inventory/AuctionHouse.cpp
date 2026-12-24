@@ -259,7 +259,9 @@ namespace sw
             const bool bPricesValid = 0 < listing._startPrice && listing._startPrice <= kMaxPrice && 0 <= listing._buyoutPrice && listing._buyoutPrice <= kMaxPrice;
             const bool bMoneyValid  = 0 <= listing._bid && listing._bid <= kMaxPrice && 0 <= listing._deposit && listing._deposit <= kMaxPrice;
             const bool bIDValid     = 0 < listing._id && listing._id < _nextID && 0 < listing._daysLeft;
-            const bool bValid       = bPricesValid && bMoneyValid && bIDValid;
+            const bool bAmountValid = bPricesValid && bMoneyValid;
+            const bool bEntryValid  = bIDValid && listing._piece.isEmpty() == false;
+            const bool bValid       = bAmountValid && bEntryValid;
             if ( io.check( bValid ) == false || io.isOk() == false )
                 return;
         }
