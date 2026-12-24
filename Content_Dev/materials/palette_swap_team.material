@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 팔레트 교체 장면의 오른쪽 스프라이트 — 빨강 → 청록, 초록 → 자홍, 파랑 → 노랑, 흰색은 그대로(2D 진영 색). -->
+<!-- 팔레트 교체 장면의 오른쪽 스프라이트 — 갈색 → 청록, 녹색 → 자홍, 청색 → 노랑, 회색은 그대로(2D 진영 색). 원본 색은 sRGB 로 적고 비교는 선형에서 한다. -->
 <MaterialDef formatVersion="0" name="PaletteSwapTeam" _base="guid:5e903dd9a401eb1bd11df704baeaa1c6">
 	<_properties>
-		<item name="_swapFrom0" defaultValue="1 0 0 0.1" />
+		<item name="_swapFrom0" defaultValue="0.62745 0.31373 0.15686 0.02" />
 		<item name="_swapTo0" defaultValue="0 1 1 1" />
-		<item name="_swapFrom1" defaultValue="0 1 0 0.1" />
+		<item name="_swapFrom1" defaultValue="0.27451 0.5098 0.35294 0.02" />
 		<item name="_swapTo1" defaultValue="1 0 1 1" />
-		<item name="_swapFrom2" defaultValue="0 0 1 0.1" />
+		<item name="_swapFrom2" defaultValue="0.31373 0.35294 0.66667 0.02" />
 		<item name="_swapTo2" defaultValue="1 1 0 1" />
 	</_properties>
 </MaterialDef>

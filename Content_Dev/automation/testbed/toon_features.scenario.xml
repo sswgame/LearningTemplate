@@ -12,5 +12,17 @@
 	<Screenshot file="toon_features.ppm"/>
 	<Expect watch="Assets.Pending" equals="0"/>
 	<ExpectImage file="toon_features.ppm" golden="toon_features"/>
+
+	<!-- 음성 대조 — 같은 자리에 기본 툰 구를 놓으면 램프 · 띠 구, 얼굴 그림자 구와 달라야 한다 -->
+	<DevCommand line="object.active RampSphere 0"/>
+	<DevCommand line="teleport ToonSphere 0 0.75 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="toon_features_plain_ramp.ppm"/>
+	<DevCommand line="object.active FaceSphere 0"/>
+	<DevCommand line="teleport ToonSphere 1.15 0.75 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="toon_features_plain_face.ppm"/>
+	<ExpectImagesDiffer first="toon_features.ppm" second="toon_features_plain_ramp.ppm" region="0.46,0.47,0.54,0.62" minDiffering="0.2"/>
+	<ExpectImagesDiffer first="toon_features.ppm" second="toon_features_plain_face.ppm" region="0.71,0.47,0.79,0.62" minDiffering="0.05"/>
 	<Pass/>
 </Scenario>
