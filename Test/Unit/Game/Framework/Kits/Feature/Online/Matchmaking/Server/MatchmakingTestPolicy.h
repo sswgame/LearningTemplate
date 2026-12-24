@@ -19,6 +19,8 @@ namespace sw::test
             policy._partyTTL  = Duration::fromMilliseconds( 1800000 );
             policy._lobbyTTL  = Duration::fromMilliseconds( 7200000 );
             policy._inviteTTL = Duration::fromMilliseconds( 300000 );
+            policy._minKickVote = 2;
+            policy._maxLobbyBan = 64;
             return policy;
         }
 

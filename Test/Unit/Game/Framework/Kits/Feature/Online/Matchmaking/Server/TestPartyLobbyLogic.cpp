@@ -162,13 +162,13 @@ namespace
 
         PartyLobbyCompletion kick( AccountID ownerID, uint64 lobbyID, AccountID targetID )
         {
-            _service.kickFromLobby( ownerID, lobbyID, targetID, LobbyKickReason::Abuse, 12 );
+            _service.kickFromLobby( ownerID, lobbyID, targetID, KickReason::Abuse, 12 );
             return take( 12 );
         }
 
         PartyLobbyCompletion voteKick( AccountID voterID, uint64 lobbyID, AccountID targetID )
         {
-            _service.voteKickFromLobby( voterID, lobbyID, targetID, LobbyKickReason::Idle, 13 );
+            _service.voteKickFromLobby( voterID, lobbyID, targetID, KickReason::Idle, 13 );
             return take( 13 );
         }
 
@@ -725,21 +725,21 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
     const PartyLobbyCompletion kicked = rig.kick( kAlice, lobbyID, kBob );
     SW_EXPECT_TRUE( kicked._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( kicked._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( kicked._lobby._listBannedID.empty() );
+    SW_EXPECT_TRUE( kicked._lobby._kickBallot._listBannedID.empty() );
 
     bool bToldReason = false;
     for ( const PartyLobbyNotification& notification : rig.takeNotifications() )
     {
-        SW_EXPECT_TRUE( notification._lobby._listBannedID.empty() );
+        SW_EXPECT_TRUE( notification._lobby._kickBallot._listBannedID.empty() );
         if ( notification._lobby._listMember.empty() )
-            bToldReason = notification._lobby._removedReason == LobbyKickReason::Abuse;
+            bToldReason = notification._lobby._removedReason == KickReason::Abuse;
     }
     SW_EXPECT_TRUE( bToldReason );
 
     SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
     const vector<LobbySnapshot> listLobby = rig.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
-    SW_EXPECT_TRUE( listLobby[0]._listBannedID.empty() );
+    SW_EXPECT_TRUE( listLobby[0]._kickBallot._listBannedID.empty() );
 }
 
 /** @brief [PartyLobbyLogicTest] 투표 추방은 과반이고 두 표 이상일 때만 통과한다. 방장과 자신은 대상이 아니다 */
@@ -759,7 +759,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
     const PartyLobbyCompletion passed = rig.voteKick( kCarol, lobbyID, kBob );
     SW_EXPECT_TRUE( passed._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( passed._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( passed._lobby._listKickVote.empty() );
+    SW_EXPECT_TRUE( passed._lobby._kickBallot._listVote.empty() );
     SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
 }
 

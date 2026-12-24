@@ -45,6 +45,12 @@ namespace sw
         /** @brief 파티 초대의 수명(밀리초)입니다. */
         PROPERTY( Required, Min = 1000, Units = ms )
         Duration _inviteTTL{};
+        /** @brief 투표 추방에 필요한 표의 하한입니다. 대상을 뺀 멤버의 과반도 함께 넘어야 합니다. */
+        PROPERTY( Required, Min = KickBallot::kMinVoteFloor )
+        int32 _minKickVote{ 0 };
+        /** @brief 로비 하나의 재입장 차단 목록 크기입니다. 차면 가장 오래된 것을 지웁니다. */
+        PROPERTY( Required, Min = 1, Max = KickBallot::kMaxBanCount )
+        int32 _maxLobbyBan{ 0 };
     };
 } // namespace sw
 
@@ -146,7 +152,7 @@ namespace sw
             uint64              _requestTag{ 0 };
             UnixMilliseconds    _now{ 0 };
             PartyLobbyOperation _operation{ PartyLobbyOperation::PartyCreate };
-            LobbyKickReason     _kickReason{ LobbyKickReason::None };
+            KickReason          _kickReason{ KickReason::None };
             uint8               _bReady{ SW_FALSE };
             uint8               _bBlockedByTarget{ SW_FALSE }; ///< PartyInvite 의 받는 계정이 보낸 계정을 막았다. 초대를 쓰지도 알리지도 않고 Ok 로 끝낸다(막음을 드러내지 않는다)
         };
@@ -210,12 +216,12 @@ namespace sw
          * @brief 방장이 @p targetID 를 내보냅니다. 내보낸 계정은 그 로비에 다시 들어오지 못합니다(`BannedFromLobby`).
          * @details 방장만 부를 수 있고(`NotLobbyOwner`) 자신은 대상이 아닙니다. 시작 중인 로비는 거절합니다. 새 권한이 아니라 이미 시작을 쥔 방장의 일입니다.
          */
-        void kickFromLobby( AccountID ownerID, uint64 lobbyID, AccountID targetID, LobbyKickReason reason, uint64 requestTag );
+        void kickFromLobby( AccountID ownerID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag );
         /**
          * @brief 멤버 @p voterID 가 @p targetID 를 내보내자는 표를 던집니다. 대상을 뺀 멤버의 과반이고 두 표 이상이면 그때 내보내고 재입장을 막습니다.
          * @details 방장과 자신은 대상이 아닙니다(`kInvalidRequest`). 한 사람은 표 하나이며 다시 던지면 옮깁니다. 통과시킨 표의 사유가 알림에 실립니다.
          */
-        void voteKickFromLobby( AccountID voterID, uint64 lobbyID, AccountID targetID, LobbyKickReason reason, uint64 requestTag );
+        void voteKickFromLobby( AccountID voterID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag );
         /** @brief 시작한 로비를 다시 Open 으로 되돌립니다. 배정에 실패했을 때 부르며 완료는 없고 멤버에게 알립니다. */
         void reopenLobby( uint64 lobbyID );
 
@@ -235,6 +241,8 @@ namespace sw
         void  finishParty( const Request& request, MatchmakingServiceResult result, const PartySnapshot& party, AccountID removedID, uint64 brokenTicketID );
         void  finishLobby( const Request& request, MatchmakingServiceResult result, const LobbySnapshot& lobby, AccountID removedID, bool bErased );
         int32 getMaxPartySize() const { return _maxPartySize; }
+        /** @brief 운영 값입니다(`initialize`). */
+        const PartyLobbyPolicy& getPolicy() const { return _policy; }
 
     private:
         ENUM()
@@ -286,7 +294,7 @@ namespace sw
         void   onRecordWritten( unique_ptr<RecordUpdate> update, const CacheReply& reply );
         void   refreshIndexTTL( const PartySnapshot& party );
         void   notifyParty( const PartySnapshot& party, AccountID removedID );
-        void   notifyLobby( const LobbySnapshot& lobby, AccountID removedID, LobbyKickReason removedReason = LobbyKickReason::None );
+        void   notifyLobby( const LobbySnapshot& lobby, AccountID removedID, KickReason removedReason = KickReason::None );
         void   completeParty( const Request& request, MatchmakingServiceResult result, const PartySnapshot& party );
         void   completeLobby( const Request& request, MatchmakingServiceResult result, const LobbySnapshot& lobby );
         uint64 allocateID() { return ( _serverID << 32 ) | ++_sequence; }

@@ -430,7 +430,8 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
 
     def matchmaking(game_server: bool) -> dict:
         return {"_name": "matchmaking", "_settings": {"_catalog": f"{content}.matchmodes.xml", "_maxPartySize": 4, "_reconnectGrace": 60000, "_cancelConfirmWait": 3000, "_bGameServer": game_server,
-                                                       "_partyLobby": {"_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000},
+                                                       "_partyLobby": {"_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000,
+                                                                       "_minKickVote": 2, "_maxLobbyBan": 64},
                                                        "_queue": {"_leaseTTL": 10000, "_leaseRenew": 3000, "_noServerGiveUp": 30000, "_resultGrace": 10000, "_ratingWait": 3000},
                                                        "_agent": {"_expectTTL": 120000, "_recordRefresh": 1000, "_maxRecordCount": 256}}}
 
