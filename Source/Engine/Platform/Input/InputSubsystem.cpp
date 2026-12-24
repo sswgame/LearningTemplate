@@ -1375,6 +1375,7 @@ namespace sw
             case PlatformInputKind::GamepadConnected:
             case PlatformInputKind::GamepadDisconnected:
             case PlatformInputKind::DeviceGyro:
+            case PlatformInputKind::GamepadGyro:
             {
                 break; // 부르는 쪽이 맡는다
             }

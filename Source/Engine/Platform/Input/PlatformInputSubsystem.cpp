@@ -13,6 +13,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
 #include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/Devices/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -229,6 +230,16 @@ namespace sw
                 postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroPitch ), rate._x, 0 ) );
                 postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroYaw ), rate._y, 0 ) );
                 postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroRoll ), rate._z, 0 ) );
+                break;
+            }
+            case PlatformInputKind::GamepadGyro:
+            {
+                const float3 sensorRate = EvdevGamepadLayout::toSensorGyro( float3{ input._relativeX, input._relativeY, input._wheel }, static_cast<uint16>( input._keyCode ) );
+                const float3 rate       = GamepadDevice::toEngineGyro( sensorRate );
+                const uint8  padIndex   = static_cast<uint8>( input._pointerIndex );
+                postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), rate._x, padIndex ) );
+                postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::GyroYaw ), rate._y, padIndex ) );
+                postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::GyroRoll ), rate._z, padIndex ) );
                 break;
             }
             case PlatformInputKind::GamepadKeyDown:
