@@ -18,5 +18,14 @@
 	<AdvanceGameTime toHour="18"/>
 	<WaitUntil watch="Schedule.Activity" target="pierre" is="GoTo" timeoutFrames="10"/>
 	<Expect watch="Schedule.DistanceToPlace" target="pierre" key="farm_gate" atMost="1"/>
+	<!-- 하루 상한(15 를 12 에서 자른다) · 냉각(말 걸기는 하루 한 번) · 식음(말을 걸지 않은 날에만 1) — villagers.friendship.xml -->
+	<Action name="Farm.Talk"/>
+	<AdvanceSimulation frames="10"/> <!-- 같은 날 둘째 말 걸기가 처리되는 시간(시간이 내용) -->
+	<Expect watch="Reputation.Value" target="pierre" equals="12"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="1" timeoutFrames="10"/>
+	<Expect watch="Reputation.Value" target="pierre" equals="12"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Reputation.Value" target="pierre" equals="11" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>
