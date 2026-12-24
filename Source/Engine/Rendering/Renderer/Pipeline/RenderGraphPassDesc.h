@@ -310,6 +310,11 @@ namespace sw
          */
         ShadowCacheRestore,
         /**
+         * @brief 가상 그림자 페이지의 칸 지우기 풀스크린(vsm_page_clear.hlsl)입니다. 페이지 칸을 뷰포트로 잡고 깊이 1 을 비교 없이 덮어쓴 뒤 그 페이지의 정적 메시를 그린다
+         *        (`FrameRecorder::drawVirtualShadowPages`). 컬러 출력이 없고 픽셀 스테이지가 있다(`kWritesPixelDepth`).
+         */
+        VirtualShadowPageClear,
+        /**
          * @brief 패스 출력의 NaN · Inf 감시 컴퓨트(gpu_nan_check.hlsl)입니다. 부동소수 컬러 출력 텍스처를 텍셀마다 훑어 NaN · Inf 가 든 텍셀 수를 슬롯별 카운터에 더합니다(`GPUNanCheck`, 언리얼 r.CheckNaN 선).
          *        `-gv_nanCheck=1` 일 때만 PSO 가 만들어지고, 그래프가 끝난 뒤 주 시점의 패스 출력마다 한 번 돈다(`FrameRecorder::scanPassOutputsForNan`). 네이티브 bindless(DX12 · Vulkan)만 쓴다.
          */

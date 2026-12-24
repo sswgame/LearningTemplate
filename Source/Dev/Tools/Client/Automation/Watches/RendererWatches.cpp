@@ -221,6 +221,10 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );
     SW_AUTOMATION_WATCH( renderMeshletDraws, "Render.MeshletDraws", "Main view indirect draws issued from meshlet cull arguments last frame, one per batch per pass (0 = off, unsupported backend or no eligible mesh)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletDraws>, Render );
+    SW_AUTOMATION_WATCH( renderVirtualShadowPages, "Render.VirtualShadowPages", "Virtual shadow map pages resident in the pool last frame (0 = gv_virtualShadowMap off, unsupported backend or no shadow-casting sun)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPages>, Render );
+    SW_AUTOMATION_WATCH( renderVirtualShadowPagesDrawn, "Render.VirtualShadowPagesDrawn", "Virtual shadow map pages drawn last frame (settles to 0 while the camera and static casters stay still)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPagesDrawn>, Render );
     SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",

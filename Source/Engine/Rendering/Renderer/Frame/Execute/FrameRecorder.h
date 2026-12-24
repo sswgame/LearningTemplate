@@ -674,6 +674,10 @@ namespace sw
         void drawLightCookieAtlas();
         /** @brief 비 가림 맵(위에서 내려다본 깊이)을 그림자 PSO 와 맵의 컬링 슬롯으로 그립니다(`FrameRainOcclusion` 이 켠 프레임만). 끝에 셰이더 읽기로 둡니다. */
         void drawRainOcclusion();
+        /**
+         * @brief 이번 프레임에 새로 둔 가상 그림자 페이지를 그립니다(프레임 프리패스 리스트). 칸마다 1 로 지우고 그 레벨의 컬링 슬롯으로 정적 메시만 그린 뒤 풀을 셰이더 읽기로 둡니다.
+         */
+        void drawVirtualShadowPages();
         /** @brief 이번 프레임의 비 가림 맵을 "RainOcclusion" 이름으로 겁니다. 그리지 않은 프레임은 걸지 않습니다(셰이더는 트인 하늘로 본다). */
         void registerRainOcclusion( FramePassContext& context ) const;
         /**

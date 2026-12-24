@@ -761,6 +761,13 @@ namespace sw
         if ( _state._rainOcclusion.isActive() )
             bAllViewsCulled = enqueueCullView( _state._rainOcclusion.getCullSlot(), _state._rainOcclusion.getCullInput(), nullptr ) && bAllViewsCulled;
 
+        // 가상 그림자는 레벨마다 그 레벨에서 그릴 페이지를 덮는 볼륨으로 거른다.
+        for ( uint32 level = 0; level < VirtualShadowClipmap::kLevelCount; ++level )
+        {
+            if ( _state._virtualShadow.isLevelDrawn( level ) )
+                bAllViewsCulled = enqueueCullView( _state._virtualShadow.getCullSlot( level ), _state._virtualShadow.getCullInput( level ), nullptr ) && bAllViewsCulled;
+        }
+
         // 2 단계 가림의 가려진 차례 목록: 주 시점 앞 단계가 모으고 프리패스 뒤 뒤 단계가 읽는다. 머리 + 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullGroup 이 본다).
         _lateInstanceCount = instanceCount;
         const bool bOrdersReady =

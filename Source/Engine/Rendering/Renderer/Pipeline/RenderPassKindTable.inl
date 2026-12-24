@@ -641,6 +641,12 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderShadowCacheRestore )
                     .colorTargets( 0 )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kWritesPixelDepth ),
+                // 가상 그림자 페이지 풀(깊이만)의 칸 하나를 1 로 지우는 풀스크린 — 비교 Always 로 덮어쓴다. 입력 · 컬러 RT 가 없다.
+                Row( RenderPassKind::VirtualShadowPageClear )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderVirtualShadowPageClear )
+                    .colorTargets( 0 )
+                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthCompareAlways | Flag::kWritesPixelDepth ),
                 // 컬링 셰이더의 다른 커널이다(같은 CullParams · 배치 표 · 간접 인자 바인딩). 컬링과 같은 조건(간접 인자 능력)이다.
                 Row( RenderPassKind::IndirectArgsReset )
                     .scope( Scope::Internal )

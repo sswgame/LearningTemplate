@@ -81,6 +81,7 @@
                      _shaderSSAO="guid:abb2970912205fbf53a4509634313ad5"
                      _shaderContactShadow="guid:50033850817deb6d2d911af1bcc150a6"
                      _shaderShadowCacheRestore="guid:fefb2eb99f8dbee10f581e41a1f7009f"
+                     _shaderVirtualShadowPageClear="guid:8668dfc67d2ec6aea4ff0d4f4378bba9"
                      _shaderScreenSpaceGI="guid:0c4b8b798cc42b0e65473503b8c0a6c3"
                      _shaderLensFlare="guid:62661a08445d8b0bfa583f5e0dedde61"
                      _shaderDecal="guid:f8d1a45ee71cc14414bb79841fcb5546"

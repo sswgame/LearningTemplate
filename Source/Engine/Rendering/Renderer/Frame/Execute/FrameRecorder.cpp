@@ -384,7 +384,8 @@ namespace sw
             if ( _pDebugChecks != nullptr )
                 _pDebugChecks->pollNanCheck();
             recordFrameGraph( pDevice );
-            drawRainOcclusion(); // 컬링 뒤 · 모든 뷰 앞 — 이번 프레임의 뷰가 같은 맵을 읽는다
+            drawRainOcclusion();      // 컬링 뒤 · 모든 뷰 앞 — 이번 프레임의 뷰가 같은 맵을 읽는다
+            drawVirtualShadowPages(); // 같은 자리 — 모든 뷰가 같은 페이지 풀을 읽는다
             // 월드 공간 UI 의 렌더 텍스처다. 장면 뷰가 그 텍스처를 읽기 전에 먼저 제출하는 프리패스 리스트(같은 큐)로 그린다.
             _state._canvasRenderer.drawTargets( *_pCmd, _state._canvasFrame, _psoManager.getCache() );
             // 2D 빛 쿠키 아틀라스 — 새로 칸을 받은 쿠키만 그 칸에 그린다. 빛 받는 스프라이트 패스가 읽기 전에 같은 프리패스 리스트에서 끝난다.
@@ -1829,6 +1830,12 @@ namespace sw
         const uint32                 viewCull = context._cullViewIndex;
         context._cullViewIndex                = _pActiveView->_shadowCullSlot;
 
+        // 가상 그림자 페이지가 정적 메시를 담는 프레임은 주 시점의 불투명 캐스케이드가 움직이는 메시만 그린다(lighting.hlsli 가 둘의 최솟값을 쓴다).
+        // 추가 뷰의 캐스케이드는 모두 그린다(페이지는 주 시점 절두체로 고른 것이다). 반투명 캐스터는 페이지에 없어 거르지 않는다.
+        const bool bPagesHoldStatic = _state._virtualShadow.isActive() && isRenderingExtraView() == false;
+        if ( bPagesHoldStatic && bTransparentBatch == false )
+            context._shadowCasterFilter = ShadowCasterFilter::MovableOnly;
+
         // 캐스케이드 하나가 아틀라스 전체면 아틀라스가 생기기 전과 같다 — 뷰포트도 행렬도 바꾸지 않는다(점광 · 스폿은 다른 텍스처다).
         const bool bWholeAtlas = shadow._cascadeCount <= 1 && shadow._arrCascadeTile[0]._cell._size == _state._frameShadow._layout.getAtlasResolution();
         if ( bWholeAtlas )
@@ -1850,7 +1857,8 @@ namespace sw
             // 이 패스 컨텍스트는 패스마다 시드의 사본이지만, 기준 행렬로 되돌려 두면 뒤에 무엇이 붙어도 셰이딩과 같은 행렬을 본다.
             context._drawRoot._matrix = shadow._lightViewProj;
         }
-        context._cullViewIndex = viewCull;
+        context._shadowCasterFilter = ShadowCasterFilter::All;
+        context._cullViewIndex      = viewCull;
     }
 
     void FrameRecorder::drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer )
@@ -2061,6 +2069,50 @@ namespace sw
         rain.markDrawn();
     }
 
+    void FrameRecorder::drawVirtualShadowPages()
+    {
+        FrameVirtualShadow& pages = _state._virtualShadow;
+        if ( pages.getPageDraws().empty() || _pCmd == nullptr )
+            return;
+        // 그릴 페이지가 있는 프레임은 PSO 가 있다 — `FrameRenderer::prepareVirtualShadow` 가 없으면 입력을 주지 않는다.
+        const RenderGraphPassDesc*   pShadowPass = nullptr;
+        const RHIPipelineStateHandle pso         = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
+        const RHIPipelineStateHandle clearPSO    = _psoManager.getEnginePSO( RenderPassKind::VirtualShadowPageClear );
+        if ( pso == nullptr || clearPSO == nullptr )
+            return;
+        SW_PROFILE_SCOPE( "RT.VirtualShadowPages" );
+        FramePassContext& context = _scratchPassContext;
+        context                   = _state._frameContext;
+        context._pCmd             = _pCmd;
+        context._passType         = RenderPassKind::Shadow;
+        context._pPassDesc        = pShadowPass;
+        context._resourceRegistry.reset();
+        registerLightBuffer( context );
+        registerSurfaceDeformLayer( context );
+        context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
+
+        const uint32          pending = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+        const RHITextureSlot& pool    = pages.getPool();
+        _pCmd->prepareTextureForRenderTarget( pool._texture );
+        // 풀은 캐시다 — 지우지 않고 열고, 새 페이지의 칸만 1 로 지운 뒤 그린다.
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( pool._texture, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ pool._desc._width, pool._desc._height } ) );
+        constexpr uint32 kPageTexels = VirtualShadowClipmap::kPageTexels;
+        for ( const VirtualShadowPageDraw& draw : pages.getPageDraws() )
+        {
+            _pCmd->setViewport( FrameRecorderInternal::makeCellViewport( draw._cellX * kPageTexels, draw._cellY * kPageTexels, kPageTexels ) );
+            drawFullscreen( context, clearPSO );
+            context._drawRoot._matrix = draw._viewProj;
+            context._cullViewIndex    = pages.getCullSlot( draw._level );
+            drawSceneMeshes( context, pso, false );
+        }
+        _pCmd->endRenderPass();
+        _pCmd->prepareTextureForShaderRead( pool._texture );
+        pages.markDrawn();
+        // 머티리얼 PSO 를 만드는 중이라 빠진 배치가 있으면 다음 프레임에 다시 그린다.
+        if ( _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
+            pages.markIncomplete();
+    }
+
     void FrameRecorder::registerSurfaceDeformLayer( FramePassContext& context ) const
     {
         if ( _state._surfaceDeform._texture.isReady() == false )
@@ -2158,6 +2210,9 @@ namespace sw
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
         context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightElementCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getBuffer()._capacityElements : 0u );
         // 마스크 볼륨(라이트 버퍼 꼬리, mask_volume.hlsli) — 버퍼를 걸지 않으면 0 이라 읽지 않는다.
+        // 가상 그림자의 머리(풀 텍스처 번호 포함) · 페이지 표는 라이트 버퍼에 실린다 — 버퍼를 걸지 않으면 끈다.
+        const bool bVirtualShadow = _state._virtualShadow.isActive() && _state._lightBuffer.isBindable();
+        context._passValues.setUint( engineConstantNames().get( EngineConstant::VirtualShadowElement ), bVirtualShadow ? _state._virtualShadow.getElementIndex() : 0u );
         context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMaskVolumeFirst ), _state._lightBuffer.getMaskVolumeFirst() );
         context._passValues.setUint( engineConstantNames().get( EngineConstant::SwMaskVolumeCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getMaskVolumeCount() : 0u );
         // 지금 그리는 뷰의 라이트 그리드(t12). 없으면(생산자 None, 투영이 깨진 뷰) 셰이더는 목록 전체를 돈다.

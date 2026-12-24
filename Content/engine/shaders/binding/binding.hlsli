@@ -492,6 +492,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  g_SwVertexAnimationCount;                      // 그 표의 단어(uint32) 수 — 범위 밖 번호를 막는다
     float g_SwVertexAnimationTime;                       // VAT 시계(초) — 게임 스레드의 군중 시계를 EngineConfig _shaderTimeRollover 주기로 접은 값(인스턴스 위상도 같은 접힌 시계로 잰다)
     float g_SwMaterialTime;                              // 머티리얼 애니메이션 시계(초, 툰 UV 애니메이션) — VAT 시계와 같은 값이지만 VAT 표가 없어도 늘 걸린다
+    uint  g_VirtualShadowElement;                        // g_SwLights 의 빛 뒤에서 가상 그림자 머리 원소의 자리 + 1. 0 이면 끔(lighting.hlsli Shadow::sampleVirtualPages)
     // 풀스크린 패스(`_type="Fullscreen"`, C++ FrameRecorder::executeFullscreenPass)의 칸 — 셰이더가 binding.hlsli 를 include 하기 전에 적는다:
     //     #define SW_PASS_CB_USER_PARAMS uint g_<입력>Index; uint g_<출력>HistoryIndex; float g_<값>;
     // 엔진 칸과 같은 규칙으로 C++ 가 리플렉션 이름으로 채운다(미러 없음). 유니티 Full Screen Pass 가 셰이더 프로퍼티 이름으로 거는 쪽이고, 언리얼은 패스마다 C++ 매개변수 구조체를 따로 선언한다.

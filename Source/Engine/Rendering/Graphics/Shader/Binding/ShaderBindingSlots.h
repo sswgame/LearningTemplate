@@ -295,6 +295,7 @@ namespace sw
         SwLightGridBase,              ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
         SwLightGridWordCount,         ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
         SwLightProbeElementCount,     ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
+        VirtualShadowElement,         ///< 라이트 버퍼의 빛 뒤에서 가상 그림자 머리 원소의 자리 + 1. 0 이면 끔(캐스케이드만 읽는다)
         SwVertexAnimationCount,       ///< VAT 표(g_SwVertexAnimation)의 원소 수
         SwVertexAnimationTime,        ///< VAT 시계(초)
         SwMaterialTime,               ///< 머티리얼 애니메이션 시계(초). VAT 표가 없어도 패스마다 건다(툰 UV 애니메이션)
@@ -954,6 +955,7 @@ namespace sw
             {             EngineConstant::SwLightGridBase,            { "g_SwLightGridBase", EngineConstantBuffer::Pass }},
             {        EngineConstant::SwLightGridWordCount,       { "g_SwLightGridWordCount", EngineConstantBuffer::Pass }},
             {    EngineConstant::SwLightProbeElementCount,   { "g_SwLightProbeElementCount", EngineConstantBuffer::Pass }},
+            {        EngineConstant::VirtualShadowElement,       { "g_VirtualShadowElement", EngineConstantBuffer::Pass }},
             {      EngineConstant::SwVertexAnimationCount,     { "g_SwVertexAnimationCount", EngineConstantBuffer::Pass }},
             {       EngineConstant::SwVertexAnimationTime,      { "g_SwVertexAnimationTime", EngineConstantBuffer::Pass }},
             {              EngineConstant::SwMaterialTime,             { "g_SwMaterialTime", EngineConstantBuffer::Pass }},

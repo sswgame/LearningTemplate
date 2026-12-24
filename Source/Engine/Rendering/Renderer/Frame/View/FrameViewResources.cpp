@@ -237,6 +237,7 @@ namespace sw
                     case RenderPassKind::ProbeUpdate:
                     case RenderPassKind::CanvasMarker:
                     case RenderPassKind::ShadowCacheRestore:
+                    case RenderPassKind::VirtualShadowPageClear:
                     case RenderPassKind::NanCheck:
                     case RenderPassKind::IndirectArgsReset:
                     case RenderPassKind::VisibleInstanceBlockOffsets:

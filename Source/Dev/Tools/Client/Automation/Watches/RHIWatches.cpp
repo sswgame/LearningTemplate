@@ -140,6 +140,8 @@ namespace sw
                          &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bTessellationStages>, Render );
     SW_AUTOMATION_WATCH( rhiDrawIndirectCount, "RHI.DrawIndirectCount", "1 when indirect multi-draw reads its draw count from a GPU buffer (meshlet culling needs it) - 0 on DX11, WebGPU and devices without drawIndirectCount",
                          &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bDrawIndirectCount>, Render );
+    SW_AUTOMATION_WATCH( rhiNativeBindless, "RHI.NativeBindless", "1 when shaders sample textures by bindless index (DX12, Vulkan with its texture set; virtual shadow maps need it) - 0 on DX11, OpenGL and WebGPU",
+                         &RHIWatchesInternal::tryGetDeviceSupport<&IRHIDevice::supportsNativeBindlessSampling>, Render );
     SW_AUTOMATION_WATCH( rhiBindlessValidatorLayers, "RHI.BindlessValidatorLayers", "Decorators wrapped around the RHI bindless index validator slot (rebuilt at the next frame start after a change)",
                          &RHIWatchesInternal::tryGetBindlessValidatorLayers, Render );
     SW_AUTOMATION_WATCH( textureFormatVariantActive, "Texture.FormatVariantActive", "1 when textures read a cooked format variant instead of the imported DDS (0 on the desktop target)", &RHIWatchesInternal::tryGetFormatVariantActive, Render );

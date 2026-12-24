@@ -63,6 +63,7 @@ namespace sw
         uint8                   _bVertexPool{ SW_TRUE };                          ///< 씬 메시 정점 풀(`-gv_vertexPool`)
         uint8                   _bShadowCache{ SW_FALSE };                        ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-gv_shadowCache`)
         uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
+        uint8                   _bVirtualShadowMap{ SW_FALSE };                   ///< 방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다(`-gv_virtualShadowMap`, 네이티브 bindless · GPU 컬링)
         uint8                   _bMeshletCulling{ SW_TRUE };                      ///< `MATERIAL_MESHLET_CULLING` 배치의 주 시점 meshlet 컬링(`-gv_meshletCulling`)
         uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
         uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur, 설정 층이 끄면 끔 — `RenderSettings::isFeatureScaledOff`)
