@@ -59,6 +59,13 @@ namespace sw
         int8  _steer{ 0 };
         uint8 _buttons{ 0 }; ///< `KartGhost::kButton*` 비트이다
     };
+
+    /** @brief 입력에서 나오지 않는 부스트(출발 · 슬립스트림 · 맞닿음 · 아이템) 하나입니다. `_frame` 걸음의 차를 움직이기 전에 겁니다. */
+    struct KartGhostBoost
+    {
+        int32    _frame{ 0 };
+        Duration _duration{};
+    };
 } // namespace sw
 
 namespace sw
@@ -74,7 +81,7 @@ namespace sw
         static constexpr uint8      kButtonBoost   = 1u << 1;
         static constexpr uint8      kButtonJump    = 1u << 2;
         static constexpr uint8      kButtonUseItem = 1u << 3;
-        static constexpr FormatDesc kFormat{ "KGHT" };
+        static constexpr FormatDesc kFormat{ "KGHT", 1 };
         /** @brief 읽어 받는 가장 작은 걸음 크기(초)입니다. 경기 설정 `KartRaceRules::_step` 의 Min 과 같다. 더 작으면 재생의 `FixedStepTimer::consume` 가 한 프레임에 수십억 걸음을 돈다. */
         static constexpr float32 kMinStep = 0.001f;
 
@@ -92,6 +99,8 @@ namespace sw
         /** @brief 기록을 비우고 출발 위치, 방향(라디안), 걸음 크기를 설정합니다. */
         void begin( const float3& startPosition, float32 startYaw, float32 step );
         void record( const KinematicVehicleInput& input, bool bUseItem = false );
+        /** @brief 다음에 기록할 걸음의 차를 움직이기 전에 걸 부스트를 적습니다. */
+        void recordBoost( Duration duration );
         void setFinishTime( float32 finishTime ) { _finishTime = finishTime; }
 
         /** @brief 바이트로 씁니다(세이브와 서버 순위표용). 프레임 하나라도 쓰지 못하면(`writeFrame`) false 이고 @p outBuffer 는 쓰면 안 됩니다. */
@@ -100,6 +109,7 @@ namespace sw
         [[nodiscard]] bool deserialize( const uint8* pData, int32 byteCount );
 
         const vector<KartGhostFrame>& getFrames() const { return _listFrame; }
+        const vector<KartGhostBoost>& getBoostList() const { return _listBoost; }
         int32                         getFrameCount() const { return static_cast<int32>( _listFrame.size() ); }
         const float3&                 getStartPosition() const { return _startPosition; }
         float32                       getStartYaw() const { return _startYaw; }
@@ -108,6 +118,7 @@ namespace sw
 
     private:
         vector<KartGhostFrame> _listFrame;
+        vector<KartGhostBoost> _listBoost; ///< `_frame` 순서다
         float3                 _startPosition;
         float32                _startYaw;
         float32                _step;
@@ -146,6 +157,7 @@ namespace sw
         const KartTrack*      _pTrack;
         PROPERTY( Transient )
         int32 _frameIndex;
+        int32 _boostIndex;
         int32 _lastBoostPad;
     };
 } // namespace sw
@@ -435,6 +447,8 @@ namespace sw
         void    updateItemBoxes( StepSeconds step );
         /** @brief 반중력 구간에서 맞닿은 두 차에 부스트를 겁니다(구간의 `_spinBoost`). 부스트 중인 차는 건너뛰어 맞닿아 있어도 한 번만 겁니다. */
         void updateSpinBoost();
+        /** @brief 차에 부스트를 겁니다. 기록하는 차면 고스트에도 적습니다. 입력과 부스트 패드 밖의 부스트는 모두 이 함수를 지납니다. */
+        void boostKart( KartRacer& kart, Duration duration );
         void updateProjectiles( float32 deltaTime );
         /** @brief 1등 공격이 터집니다. 범위는 탄의 폭발 반지름(`ProjectileState::_blastRadius`)이고 맞은 차의 반응은 @p item 입니다. */
         void explode( const ProjectileState& projectile, const KartItemFragment& item );

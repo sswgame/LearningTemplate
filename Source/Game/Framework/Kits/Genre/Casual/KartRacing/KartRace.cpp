@@ -350,11 +350,11 @@ namespace sw
             bool                        bUseItem = false;
             const KinematicVehicleInput input    = resolveInput( racer, bUseItem );
             const bool                  bRecord  = _pGhost != nullptr && racer == _ghostRacer && kart._bFinished == SW_FALSE;
-            if ( bRecord )
-                _pGhost->record( input, bUseItem );
             if ( bUseItem )
                 (void)useItem( racer );
             updateRubberBand( racer );
+            if ( bRecord )
+                _pGhost->record( input, bUseItem ); // 이 걸음에 앞서 건 아이템 부스트가 이 프레임에 적히도록 움직이기 직전에 기록한다
 
             kart._previousPosition = kart._motor.getPosition();
             kart._motor.update( input, step );
@@ -368,7 +368,6 @@ namespace sw
         }
 
         // 2) 맞닿음, 상자, 아이템, 순위, 종료 순서로 처리한다.
-        // shortcut: 맞닿음 부스트는 고스트(혼자 달린다)에 없다 — 고스트가 길을 벗어나면 기록에 효과를 싣는 것으로 올린다
         updateSpinBoost();
         updateSlipstream( step );
         updateItemBoxes( step );
@@ -394,7 +393,7 @@ namespace sw
             const bool bTimed = 0.0f < kart._throttleTime && kart._throttleTime <= window;
             if ( bTimed == false )
                 continue;
-            kart._motor.startBoost( _settings._startBoost );
+            boostKart( kart, _settings._startBoost );
             ++kart._startBoostCount;
         }
     }
@@ -427,7 +426,7 @@ namespace sw
             if ( kart._draftTime <= 0.0f || kart._draftTime < _settings._slipstreamTime.toSecondsFloat32() )
                 continue;
             kart._draftTime = 0.0f;
-            kart._motor.startBoost( _settings._slipstreamBoost );
+            boostKart( kart, _settings._slipstreamBoost );
             ++kart._slipstreamCount;
         }
     }
@@ -669,6 +668,14 @@ namespace sw
         return static_cast<float32>( kart._lap - 1 ) * length + along;
     }
 
+    void KartRace::boostKart( KartRacer& kart, Duration duration )
+    {
+        kart._motor.startBoost( duration );
+        const bool bRecord = _pGhost != nullptr && &kart - _listRacer.data() == _ghostRacer && kart._bFinished == SW_FALSE;
+        if ( bRecord )
+            _pGhost->recordBoost( duration );
+    }
+
     void KartRace::updateSpinBoost()
     {
         const float32 reach = _settings._kartRadius * 2.0f;
@@ -686,7 +693,7 @@ namespace sw
                 {
                     const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneKind::AntiGravity );
                     if ( pZone != nullptr && pKart->_motor.isBoosting() == false )
-                        pKart->_motor.startBoost( pZone->_spinBoost );
+                        boostKart( *pKart, pZone->_spinBoost );
                 }
             }
         }
@@ -801,7 +808,7 @@ namespace sw
             }
             case KartItemKind::Booster:
             {
-                kart._motor.startBoost( pItem->_boostTime, -1 );
+                boostKart( kart, pItem->_boostTime );
                 break;
             }
             case KartItemKind::Shield:
@@ -1138,8 +1145,9 @@ namespace sw
     {
         struct KartGhostInternal
         {
-            static constexpr float32 kAxisScale  = 127.0f;
-            static constexpr int32   kButtonBits = 4;
+            static constexpr float32 kAxisScale    = 127.0f;
+            static constexpr int32   kButtonBits   = 4;
+            static constexpr int32   kMinBoostBits = 16; ///< 부스트 하나는 가변 길이 수 둘이라 적어도 2 바이트다
 
             static int8 encodeAxis( float32 value )
             {
@@ -1156,6 +1164,7 @@ namespace sw
 {
     KartGhost::KartGhost()
         : _listFrame{}
+        , _listBoost{}
         , _startPosition{}
         , _startYaw{ 0.0f }
         , _step{ constant::time::kDefaultFixedStepSeconds }
@@ -1219,6 +1228,7 @@ namespace sw
     void KartGhost::begin( const float3& startPosition, float32 startYaw, float32 step )
     {
         _listFrame.clear();
+        _listBoost.clear();
         _startPosition = startPosition;
         _startYaw      = startYaw;
         _step          = step > 0.0f ? step : constant::time::kDefaultFixedStepSeconds;
@@ -1228,6 +1238,11 @@ namespace sw
     void KartGhost::record( const KinematicVehicleInput& input, bool bUseItem )
     {
         _listFrame.push_back( encodeInput( input, bUseItem ) );
+    }
+
+    void KartGhost::recordBoost( Duration duration )
+    {
+        _listBoost.push_back( KartGhostBoost{ getFrameCount(), duration } );
     }
 
     bool KartGhost::serialize( vector<uint8>& outBuffer ) const
@@ -1243,6 +1258,12 @@ namespace sw
         for ( const KartGhostFrame& frame : _listFrame )
         {
             bFramesWritten = bFramesWritten && writeFrame( writer, frame );
+        }
+        writer.writeVarUint( static_cast<uint64>( _listBoost.size() ) );
+        for ( const KartGhostBoost& boost : _listBoost )
+        {
+            writer.writeVarUint( static_cast<uint64>( boost._frame ) );
+            writer.writeVarUint( static_cast<uint64>( boost._duration.toNanoseconds() ) );
         }
         outBuffer = writer.releaseBytes();
         return bFramesWritten;
@@ -1278,7 +1299,27 @@ namespace sw
                 return false;
             listFrame.push_back( frame );
         }
+        const uint64 boostCount = reader.readVarUint();
+        const bool   bBoostFits = reader.hasFailed() == false && boostCount <= static_cast<uint64>( reader.getBitsRemaining() / KartGhostInternal::kMinBoostBits );
+        if ( bBoostFits == false )
+            return false;
+        vector<KartGhostBoost> listBoost;
+        listBoost.reserve( static_cast<size_t>( boostCount ) );
+        uint64 previousFrame = 0;
+        for ( uint64 boostIndex = 0; boostIndex < boostCount; ++boostIndex )
+        {
+            const uint64 frame       = reader.readVarUint();
+            const uint64 nanoseconds = reader.readVarUint();
+            Duration     duration;
+            const bool   bOrdered = previousFrame <= frame && frame <= frameCount;
+            const bool   bValid   = reader.hasFailed() == false && bOrdered && Duration::fromKeyUnit( nanoseconds, 1, duration );
+            if ( bValid == false )
+                return false;
+            previousFrame = frame;
+            listBoost.push_back( KartGhostBoost{ static_cast<int32>( frame ), duration } );
+        }
         _listFrame.swap( listFrame );
+        _listBoost.swap( listBoost );
         _startPosition = startPosition;
         _startYaw      = startYaw;
         _step          = step;
@@ -1295,6 +1336,7 @@ namespace sw
         , _pGhost{ nullptr }
         , _pTrack{ nullptr }
         , _frameIndex{ 0 }
+        , _boostIndex{ 0 }
         , _lastBoostPad{ constant::invalid_index::kInt32 }
     {
     }
@@ -1304,6 +1346,7 @@ namespace sw
         _pGhost       = &ghost;
         _pTrack       = &track;
         _frameIndex   = 0;
+        _boostIndex   = 0;
         _lastBoostPad = constant::invalid_index::kInt32;
         _motor.setSettings( settings );
         _motor.setGround( &track );
@@ -1315,7 +1358,12 @@ namespace sw
     {
         if ( isFinished() )
             return false;
-        const KartGhostFrame& frame = _pGhost->getFrames()[static_cast<size_t>( _frameIndex )];
+        const KartGhostFrame&         frame     = _pGhost->getFrames()[static_cast<size_t>( _frameIndex )];
+        const vector<KartGhostBoost>& listBoost = _pGhost->getBoostList();
+        for ( ; _boostIndex < static_cast<int32>( listBoost.size() ) && listBoost[static_cast<size_t>( _boostIndex )]._frame <= _frameIndex; ++_boostIndex )
+        {
+            _motor.startBoost( listBoost[static_cast<size_t>( _boostIndex )]._duration );
+        }
         _motor.update( KartGhost::decodeInput( frame ), StepSeconds{ _pGhost->getStep() } );
         (void)_pTrack->applyBoostPad( _motor, _lastBoostPad ); // 걸었는지는 쓰지 않는다. 모터가 상태를 가지고 있다
         ++_frameIndex;

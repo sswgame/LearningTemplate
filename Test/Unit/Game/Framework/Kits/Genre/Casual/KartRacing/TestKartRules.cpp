@@ -160,6 +160,7 @@ namespace
             writer.writeFloat( step );
             writer.writeFloat( finishTime );
             writer.writeVarUint( frameCount );
+            writer.writeVarUint( 0 ); // 부스트 수
             return writer.releaseBytes();
         }
     };
@@ -1977,6 +1978,57 @@ SW_TEST_CASE_F( KartRaceTest, KartBehindAnotherGetsASlipstreamBoost )
     }
     SW_EXPECT_TRUE( _race.findRacer( 2 )->_slipstreamCount >= 1 );
     SW_EXPECT_EQUAL( 0, _race.findRacer( 0 )->_slipstreamCount );
+}
+
+/**
+ * @brief [KartRaceTest] 결함: 고스트가 입력만 되살려 출발 부스트 · 슬립스트림을 받은 판의 기록이 다른 길로 갔다. 저장했다 읽어도 같은 경로다
+ */
+SW_TEST_CASE_F( KartRaceTest, GhostReplaysStartBoostAndSlipstream )
+{
+    _settings._countdown          = sw::Duration::fromSeconds( 1 );
+    _settings._startWindow        = sw::Duration::fromSeconds( 0.5 );
+    _settings._startBoost         = sw::Duration::fromSeconds( 1 );
+    _settings._slipstreamDistance = 10.0f;
+    _settings._slipstreamTime     = sw::Duration::fromSeconds( 0.5 );
+    _settings._slipstreamBoost    = sw::Duration::fromSeconds( 0.5 );
+    SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
+    initializeRace( _race, _settings );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == index );
+    }
+    sw::KartGhost ghost;
+    _race.startGhostRecording( 2, ghost ); // 셋째 차는 첫째 차 바로 뒤 줄이다
+    _race.start();
+
+    sw::KartRacerInput press;
+    press._vehicle._throttle = 1.0f;
+    for ( int32 step = 0; step < 240; ++step )
+    {
+        if ( step >= 45 )
+        {
+            _race.setInput( 0, press );
+            _race.setInput( 2, press );
+        }
+        (void)_race.update( sw::GameSeconds{ _settings._step } );
+    }
+    SW_REQUIRE_EQUAL( 1, _race.findRacer( 2 )->_startBoostCount );
+    SW_REQUIRE_TRUE( _race.findRacer( 2 )->_slipstreamCount >= 1 );
+    SW_EXPECT_TRUE( ghost.getBoostList().size() >= 2 );
+
+    sw::vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ghost.serialize( bytes ) );
+    sw::KartGhost restored;
+    SW_REQUIRE_TRUE( restored.deserialize( bytes.data(), static_cast<int32>( bytes.size() ) ) );
+    SW_EXPECT_TRUE( restored.getBoostList().size() == ghost.getBoostList().size() );
+
+    sw::KartGhostPlayer player;
+    player.initialize( restored, sw::KinematicVehicleSettings{}, _track );
+    while ( player.step() )
+    {
+    }
+    SW_EXPECT_NEAR( _race.findRacer( 2 )->_motor.getPosition()._x, player.getMotor().getPosition()._x, kKartTolerance );
+    SW_EXPECT_NEAR( _race.findRacer( 2 )->_motor.getPosition()._z, player.getMotor().getPosition()._z, kKartTolerance );
 }
 
 SW_TEST_FILE_END()

@@ -178,7 +178,7 @@ namespace sw
             SW_LOG_ERROR_ID( "KartRacing.GhostUnreadable", "Kart race game mode: the ghost slot '%#' holds a broken record - the race has no ghost and its record replaces it", completion._slot.c_str() );
             return;
         }
-        // shortcut: 고스트는 입력만 되살려 아이템 효과(부스트 · 피격)를 모른다 — 아이템 경기의 기록이 길을 벗어나면 기록에 아이템 효과를 싣는 것으로 올린다
+        // shortcut: 고스트는 입력과 부스트만 되살리고 피격(스핀)을 모른다 — 맞은 판의 기록이 길을 벗어나면 기록에 피격을 싣는 것으로 올린다
         _ghostPlayer.initialize( _bestGhost, *_pVehicle, _track );
         _bGhostRacing = SW_TRUE;
     }
