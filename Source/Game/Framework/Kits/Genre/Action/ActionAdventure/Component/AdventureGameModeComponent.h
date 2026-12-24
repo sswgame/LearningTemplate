@@ -60,6 +60,7 @@ namespace sw
         bool   _bTorch{ false };     ///< 바라보는 앞 칸의 풀에 횃불을 댄다
         bool   _bPowerNext{ false }; ///< 다음 유물 능력으로 넘긴다
         bool   _bPowerUse{ false };  ///< 고른 유물 능력을 쓴다(`AdventureRelicState`)
+        bool   _bStow{ false };      ///< 지닌 장비를 넣거나 꺼낸다(벼락 피하기)
     };
 
     /**
@@ -70,7 +71,8 @@ namespace sw
      *          - 지역 진입: 진행 규칙에 알리고 자동 저장에 지역 이동을 알린다. 깨지 않은 전투가 있으면 기다리는 전투로 둔다.
      *          - 쓰기: 곁의 봉화를 켜거나(퀘스트 `Light`), 곁의 야영지에서 쉰다(체력을 채우고 일어설 지역 · 자동 저장 체크포인트). 전투 중에는 쓰지 못한다.
      *          - 요리: 야영지 곁에서 요리 명령을 받으면 가방의 재료(`AdventureIngredient`)로 냄비(`AdventureCooking` · 레시피 카탈로그)를 채워 요리하고 바로 먹는다 — 체력이 차고 효과(`_guardEffect` 는 받는 피해를 줄인다)가 시간 동안 남는다.
-     *          - 풀밭: 설정한 사각(`_grassMin` ~ `_grassMax`)은 화학 격자(`AdventureElementGrid`)의 풀이다. 횃불 명령은 바라보는 앞 칸에 불을 붙이고, 불은 옮겨 붙어 타고 사라진다. 타는 칸에 선 플레이어는 격자 걸음마다 피해를 입는다.
+     *          - 풀밭: 설정한 사각(`_grassMin` ~ `_grassMax`)은 화학 격자(`AdventureElementGrid`)의 풀이다. 횃불 명령은 바라보는 앞 칸에 불을 붙이고, 불은 옮겨 붙어 타고 사라진다. 타는 칸에 선 플레이어는 격자 걸음마다 피해를 입는다. 지역의 `<Cell>` 은 그 칸을 금속 · 물로 바꾸고, 전기가 흐르는 칸에 선 플레이어도 같은 피해를 입는다.
+     *          - 벼락: 폭풍 동안 가방의 `Metal` 태그 장비를 꺼내 두었거나 금속을 들었으면 불꽃이 튄 뒤 벼락이 플레이어를 친다. 장비를 넣으면 놓인 금속을 친다.
      *          - 월드 지도: 방 그래프(`AreaGraph`)는 지역에 들어설 때 방문하고, 봉화는 탑(`AdventureWorldMap`)이라 켜면 그 지역의 방이 드러난다. 전투 지역은 사당이라 들어서면 찾고 깨면 증표를 받으며,
      *            증표는 야영지에서 쉴 때 하트 그릇으로 바뀐다. 방 그래프와 지도는 판마다 공유 에셋의 사본이라 에셋을 바꾸지 않는다.
      *          - 던전: 전투를 깬 지역에서 쓰기를 누르면 같은 id 의 던전(`AdventureDungeonState`)의 닫힌 상자를 차례로 연다. 지도 상자는 던전 지역의 방을 드러내고 나머지는 보상이 된다.
@@ -193,6 +195,11 @@ namespace sw
         int32 getDay() const { return _relicState.getDay(); }
         FUNCTION( Watch = "Adventure.Storm", Tooltip = "1 while the storm song holds" )
         int32 getStormValue() const { return _relicState.isStorming() ? 1 : 0; }
+        FUNCTION( Watch = "Adventure.Sparks", Tooltip = "1 while sparks warn that lightning will strike the carried metal" )
+        int32 getSparkValue() const { return _relicState.isSparking() ? 1 : 0; }
+        /** @brief 장비를 넣어 두었는지입니다(전투를 도는 쪽은 맨손으로 친다). */
+        FUNCTION( Watch = "Adventure.Stowed", Tooltip = "1 while the player keeps the gear put away" )
+        int32 getStowedValue() const { return _relicState.isStowed() ? 1 : 0; }
 
         const hashed_string& getCurrentRegion() const { return _currentRegion; }
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
@@ -222,7 +229,7 @@ namespace sw
         void cookAtCamp( const AdventureRegionDef& region );
         /** @brief 요리 효과의 남은 시간을 줄이고 끝나면 지웁니다. */
         void updateDish( float32 deltaTime );
-        /** @brief 풀밭 격자를 설정으로 짓습니다(전체가 풀). 설정이 범위 밖이면 비어 있습니다(까닭은 격자가 남겼다). */
+        /** @brief 풀밭 격자를 설정과 지역의 `<Cell>` 로 짓습니다. 설정이 범위 밖이거나 칸이 격자 밖이면 비어 있습니다(오류를 남긴다). */
         [[nodiscard]] optional<AdventureElementGrid> makeElementGrid() const;
         /** @brief 평면 자리 @p position 이 든 풀밭 칸입니다. 풀밭 밖이면 비어 있습니다. */
         [[nodiscard]] optional<int2> findElementCell( const float2& position ) const;
@@ -240,7 +247,9 @@ namespace sw
         [[nodiscard]] bool restartVillagers();
         /** @brief 바라보는 쪽의 단위 벡터입니다. */
         float2 computeForward() const;
-        /** @brief 격자를 시간만큼 진행하고 알림을 비웁니다. 타는 칸에 선 플레이어는 걸음마다 피해를 입습니다. */
+        /** @brief 가방에 `Metal` 태그 아이템이 있으면 true 입니다(넣어 두었는지는 `AdventureRelicState` 가 본다). */
+        bool hasMetalGear() const;
+        /** @brief 격자를 시간만큼 진행하고 알림을 비웁니다. 타거나 전기가 흐르는 칸에 선 플레이어는 걸음마다 피해를 입습니다. */
         void updateElements( GameSeconds frameTime );
         /** @brief 탑 · 사당 진행과 던전 진행을 공유 에셋에서 새로 짓습니다(처음 판과 저장을 읽을 때). 에셋 자체는 바꾸지 않는다. */
         [[nodiscard]] optional<AdventureWorldMap>     makeWorldMap() const;
@@ -378,8 +387,10 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bPowerNextQueued : 1; ///< 다음 걸음이 쓸 능력 넘기기 누름
         PROPERTY( RuntimeState )
-        uint8                  _bPowerUseQueued : 1; ///< 다음 걸음이 쓸 능력 누름
-        [[maybe_unused]] uint8 _reserved        : 3;
+        uint8 _bPowerUseQueued : 1; ///< 다음 걸음이 쓸 능력 누름
+        PROPERTY( RuntimeState )
+        uint8                  _bStowQueued : 1; ///< 다음 걸음이 쓸 장비 넣기 · 꺼내기 누름
+        [[maybe_unused]] uint8 _reserved    : 2;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

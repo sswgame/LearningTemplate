@@ -85,7 +85,21 @@ namespace sw
                 }
                 bool readPlate( const XMLNode& node, ValidationContext& context )
                 {
-                    return readEntry( node, context, _region._listPlate ) && validateInside( _region, _region._listPlate.back()._position, "plate", context );
+                    if ( readEntry( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
+                        return false;
+                    const AdventurePlateDef& plate = _region._listPlate.back();
+                    if ( plate._kind != AdventurePlateKind::Race )
+                        return true;
+                    if ( plate._timeLimit <= Duration::zero() )
+                    {
+                        context.addError( "Adventure.RaceWithoutTime", "<Plate id=\"%#\"> is a Race but has no time", plate._id.c_str() );
+                        return false;
+                    }
+                    return validateInside( _region, plate._end, "race end", context );
+                }
+                bool readCell( const XMLNode& node, ValidationContext& context )
+                {
+                    return readEntry( node, context, _region._listCell ) && validateInside( _region, _region._listCell.back()._position, "cell", context );
                 }
             };
         };
@@ -153,6 +167,7 @@ namespace sw
             Element::of<&Internal::RegionReader::readBoss>( "Boss" ),
             Element::of<&Internal::RegionReader::readProp>( "Prop" ),
             Element::of<&Internal::RegionReader::readPlate>( "Plate" ),
+            Element::of<&Internal::RegionReader::readCell>( "Cell" ),
         };
         Internal::RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.

@@ -45,4 +45,9 @@
 		<bind source="Key" code="R"/>
 		<bind source="Gamepad" code="DPadUp"/>
 	</action>
+	<!-- 금속 장비를 집어넣거나 꺼낸다(폭풍의 벼락을 피한다. 넣은 동안 검은 때리지 못한다) -->
+	<action name="Velmora.Stow" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="X"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
 </InputMap>

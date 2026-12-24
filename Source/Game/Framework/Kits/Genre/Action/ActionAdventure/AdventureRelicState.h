@@ -112,7 +112,17 @@ namespace sw
         AdventurePropKind _kind{ AdventurePropKind::Metal };
     };
 
-    /** @brief `<Plate id at radius flag gold high/>` 한 줄 — 무게를 올리면 풀리는 작은 퍼즐과 보상입니다. */
+    /** @brief 작은 퍼즐을 푸는 조건입니다. */
+    ENUM()
+    enum class AdventurePlateKind : uint8
+    {
+        Weight = 0, ///< 물체 · 돌 가면으로 누른다
+        Burn,       ///< 그 자리의 풀밭 칸을 태운다
+        Charge,     ///< 그 자리의 풀밭 칸에 전기가 닿는다(벼락이 친 금속에서 금속 · 물을 따라 온다)
+        Race        ///< 여기서 떠나 `time` 안에 `end` 에 닿는다
+    };
+
+    /** @brief `<Plate id at radius flag gold high kind end time/>` 한 줄 — 작은 퍼즐과 보상입니다. */
     REFLECT()
     struct AdventurePlateDef
     {
@@ -130,6 +140,12 @@ namespace sw
         int32 _gold{ 0 };
         PROPERTY( Name = "high" )
         bool _bHigh{ false }; ///< 천장 위의 발판 — 오른 플레이어만 누른다
+        PROPERTY()
+        AdventurePlateKind _kind{ AdventurePlateKind::Weight };
+        PROPERTY( Name = "end" )
+        float2 _end{ 0.0f, 0.0f }; ///< 달리기의 끝 자리
+        PROPERTY( Name = "time", Min = 0.0, Units = s )
+        Duration _timeLimit{}; ///< 달리기의 제한 시간
     };
 
     /** @brief 유물 능력의 수치입니다. */
@@ -174,6 +190,8 @@ namespace sw
         int32 _loopDayCount{ 3 }; ///< 이 날수가 지나면 물체가 처음 자리로 돌아간다
         PROPERTY( Min = 0.1, Units = s )
         Duration _strikeInterval{ Duration::fromSeconds( 4 ) }; ///< 폭풍의 벼락 간격
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _strikeWarning{ Duration::fromMilliseconds( 1500 ) }; ///< 금속을 지니면 벼락 이만큼 전부터 불꽃이 튄다(넣을 시간)
         PROPERTY( Min = 0 )
         int32 _lightningQuarters{ 4 };
         PROPERTY( Min = 0 )
@@ -241,15 +259,20 @@ namespace sw
         void cyclePower();
         /** @brief 고른 능력을 @p position 에서 @p forward(단위 벡터)를 보고 씁니다. */
         AdventureRelicUseResult usePower( const AdventureRelicRules& rules, const float2& position, const float2& forward );
-        /** @brief 걸음 하나 — 든 물체 · 탄 장치가 따라오고, 날아가고, 되돌아가고, 시각이 흐릅니다. */
-        AdventureRelicTick update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime );
+        /** @brief 걸음 하나 — 든 물체 · 탄 장치가 따라오고, 날아가고, 되돌아가고, 시각이 흐릅니다. @p bMetalGear 는 가방에 금속 장비가 있는지입니다. */
+        AdventureRelicTick update( const AdventureRelicRules& rules, const AdventureRegionCatalog& regions, const float2& position, const float2& forward, float32 deltaTime,
+                                   bool bMetalGear );
+        /** @brief 지닌 장비를 넣거나 꺼냅니다. 넣은 동안은 벼락이 장비를 치지 않고 맨손으로 싸운다. */
+        void toggleStow() { _bStowed = _bStowed == SW_TRUE ? SW_FALSE : SW_TRUE; }
+        /** @brief 달리기 퍼즐 @p plate 를 이번 자리 @p position 으로 진행합니다. 시간 안에 끝에 닿은 걸음에 true 입니다. */
+        [[nodiscard]] bool updateRace( const AdventurePlateDef& plate, const float2& position );
         /** @brief @p point(물 위)에 얼음 기둥을 세웁니다. 셋을 넘으면 가장 오래된 것이 녹습니다. */
         void raisePillar( const float2& point );
 
         /** @brief 발판이 지금 눌렸는지입니다(놓인 물체, 돌 가면 · 천장 위의 플레이어). */
         bool isPlateWeighed( const AdventurePlateDef& plate, const float2& playerPosition ) const;
-        /** @brief 바위 · 얼음 기둥이 @p point 를 막는지입니다. */
-        bool isBlocked( const float2& point ) const;
+        /** @brief 바위 · 얼음 기둥이 @p from 에서 @p to 로 가는 걸음을 막는지입니다. 이미 겹친 것(날아와 덮친 바위)과 타고 있는 장치는 막지 않는다. */
+        bool isBlocked( const float2& from, const float2& to ) const;
 
         float32 computeSpeedScale( const AdventureRelicRules& rules ) const;
         int32   computeGuardQuarters( const AdventureRelicRules& rules ) const;
@@ -273,6 +296,8 @@ namespace sw
         bool                              isStorming() const { return _bStorm == SW_TRUE; }
         bool                              isRiding() const { return _ridingProp.empty() == false; }
         bool                              isHigh() const { return _bHigh == SW_TRUE; }
+        bool                              isStowed() const { return _bStowed == SW_TRUE; }
+        bool                              isSparking() const { return _bSparking == SW_TRUE; }
         /** @brief 주민 일정(`ScheduleSimulation`)에 줄 시각(0 일 0:00 부터 센 분)입니다. 날은 6:00 에 시작하고, 시간 순환을 지나도 줄지 않는다. */
         int32 computeScheduleMinute( const AdventureRelicRules& rules ) const;
 
@@ -356,5 +381,13 @@ namespace sw
         uint8 _bStorm{ SW_FALSE };
         PROPERTY( RuntimeState )
         uint8 _bHigh{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bStowed{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bSparking{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        hashed_string _racePlate{}; ///< 지금 달리는 퍼즐
+        PROPERTY( RuntimeState )
+        Countdown _raceRemaining{};
     };
 } // namespace sw

@@ -32,6 +32,7 @@
 namespace sw
 {
     /** @brief 셀의 재질입니다. */
+    ENUM()
     enum class AdventureMaterial : uint8
     {
         Empty = 0, ///< 맨땅이거나 탄 자리
@@ -40,6 +41,18 @@ namespace sw
         Metal,
         Water,
         Ice
+    };
+
+    /** @brief `<Cell at material/>` 한 줄 — 풀밭 격자에서 풀이 아닌 칸(금속 · 물 띠)입니다. 자리는 격자 안이어야 한다. */
+    REFLECT()
+    struct AdventureCellDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "at" )
+        float2 _position{ 0.0f, 0.0f };
+        PROPERTY( Required )
+        AdventureMaterial _material{ AdventureMaterial::Grass };
     };
 
     /**

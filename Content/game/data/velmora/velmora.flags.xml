@@ -8,8 +8,12 @@
 	<Flag name="velmora.cleared.cinderhold" />
 	<Flag name="velmora.map.cinderhold" />
 	<Flag name="velmora.relic.arch_plate" />
+	<Flag name="velmora.relic.brazier_plate" />
 	<Flag name="velmora.relic.fern_plate" />
+	<Flag name="velmora.relic.fern_race" />
 	<Flag name="velmora.relic.hearth_plate" />
+	<Flag name="velmora.relic.pond_plate" />
+	<Flag name="velmora.relic.wire_plate" />
 	<Flag name="velmora.visited.cinderhold" />
 	<Flag name="velmora.visited.fernwood" />
 	<Flag name="velmora.visited.hearth" />

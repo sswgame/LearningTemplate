@@ -39,6 +39,8 @@
 	<WaitUntil watch="Adventure.Power" is="IcePillar" timeoutFrames="10"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.Pillars" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Session.Flag" key="velmora.relic.pond_plate" atLeast="1" timeoutFrames="10"/> <!-- 못 위 발판은 기둥이 누른다 -->
+	<WaitUntil watch="Session.Money" equals="8" timeoutFrames="10"/>
 	<!-- 원격 폭탄: 여기 놓고 서쪽으로 비킨 뒤 터뜨리면 바위와 얼음 기둥이 부서지고 플레이어는 다치지 않는다 -->
 	<Action name="Velmora.PowerNext"/>
 	<WaitUntil watch="Adventure.Power" is="Bomb" timeoutFrames="10"/>
@@ -92,7 +94,7 @@
 	<WaitUntil watch="Adventure.Power" is="Ascend" timeoutFrames="10"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.High" equals="1" timeoutFrames="10"/>
-	<WaitUntil watch="Session.Money" equals="15" timeoutFrames="10"/>
+	<WaitUntil watch="Session.Money" equals="18" timeoutFrames="10"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.High" equals="0" timeoutFrames="10"/>
 	<!-- 방패 타기 -->

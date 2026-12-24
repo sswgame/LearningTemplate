@@ -21,6 +21,9 @@ namespace
         AdventureRelicState    _relicState;
         float2                 _position{ 0.0f, 0.0f };
         float2                 _forward{ 1.0f, 0.0f };
+        bool                   _bMetalGear{ false };
+        int32                  _struckPlayerCount{ 0 };
+        int32                  _struckGroundCount{ 0 };
 
         bool open()
         {
@@ -46,11 +49,23 @@ namespace
 
         AdventureRelicUseResult use() { return _relicState.usePower( _rules, _position, _forward ); }
 
+        /** @brief 곡을 차례로 연주해 폭풍을 부릅니다(해질녘 · 새벽 · 폭풍). */
+        void callStorm()
+        {
+            select( AdventurePower::Song );
+            for ( int32 index = 0; index < 3; ++index )
+            {
+                (void)use();
+            }
+        }
+
         void run( float32 seconds )
         {
             for ( float32 elapsed = 0.0f; elapsed < seconds; elapsed += kStep )
             {
-                (void)_relicState.update( _rules, _regions, _position, _forward, kStep );
+                const AdventureRelicTick tick = _relicState.update( _rules, _regions, _position, _forward, kStep, _bMetalGear );
+                _struckPlayerCount += tick._bStruckPlayer ? 1 : 0;
+                _struckGroundCount += tick._bStruckGround ? 1 : 0;
             }
         }
 
@@ -102,13 +117,13 @@ SW_TEST_CASE( AdventureRelicStateTest, BombBreaksRock )
 {
     RelicBench bench;
     SW_REQUIRE_TRUE( bench.open() );
-    SW_EXPECT_TRUE( bench._relicState.isBlocked( float2{ 2.0f, -2.0f } ) );
+    SW_EXPECT_TRUE( bench._relicState.isBlocked( float2{ 2.0f, 0.0f }, float2{ 2.0f, -2.0f } ) );
     bench.select( AdventurePower::Bomb );
     bench._position = float2{ 2.0f, -1.0f };
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::BombPlaced );
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::BombBurst );
     SW_EXPECT_EQUAL( 1, bench._relicState.countBroken() );
-    SW_EXPECT_FALSE( bench._relicState.isBlocked( float2{ 2.0f, -2.0f } ) );
+    SW_EXPECT_FALSE( bench._relicState.isBlocked( float2{ 2.0f, 0.0f }, float2{ 2.0f, -2.0f } ) );
 }
 
 /** @brief [AdventureRelicStateTest] 두 판자를 붙이면 장치가 되어 타고 빨라진다. 베낀 물체는 상한까지만 불러낸다 */
@@ -181,6 +196,113 @@ SW_TEST_CASE( AdventureRelicStateTest, DaysRunOutAndTheWorldReturns )
     bench.run( 1.0f );
     SW_EXPECT_EQUAL( 1, bench._relicState.getLoopCount() );
     SW_EXPECT_NEAR( 2.0f, bench.getX( "crate" ), 0.01f );
+}
+
+/** @brief [AdventureRelicStateTest] 금속 장비를 지니면 불꽃이 튄 뒤 벼락이 치고, 넣으면 놓인 금속을 친다 */
+SW_TEST_CASE( AdventureRelicStateTest, LightningStrikesCarriedMetalUnlessStowed )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    bench._bMetalGear = true;
+    bench.callStorm();
+    bench.run( 3.0f );
+    SW_EXPECT_TRUE( bench._relicState.isSparking() );
+    SW_EXPECT_EQUAL( 0, bench._struckPlayerCount );
+    bench.run( 1.5f );
+    SW_EXPECT_EQUAL( 1, bench._struckPlayerCount );
+    bench._relicState.toggleStow();
+    bench.run( 4.0f );
+    SW_EXPECT_FALSE( bench._relicState.isSparking() );
+    SW_EXPECT_EQUAL( 1, bench._struckPlayerCount );
+    SW_EXPECT_EQUAL( 1, bench._struckGroundCount );
+}
+
+/** @brief [AdventureRelicStateTest] 달리기는 시간 안에 끝에 닿아야 풀린다 */
+SW_TEST_CASE( AdventureRelicStateTest, RaceNeedsTheEndInTime )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    AdventurePlateDef race;
+    race._id        = hashed_string( "race" );
+    race._end       = float2{ 6.0f, 0.0f };
+    race._timeLimit = Duration::fromSeconds( 2 );
+    SW_EXPECT_FALSE( bench._relicState.updateRace( race, float2{ 6.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( bench._relicState.updateRace( race, race._position ) );
+    bench.run( 1.0f );
+    SW_EXPECT_TRUE( bench._relicState.updateRace( race, race._end ) );
+    bench.run( 1.5f );
+    SW_EXPECT_FALSE( bench._relicState.updateRace( race, race._end ) );
+}
+
+/** @brief [AdventureRelicStateTest] 타고 있는 바위 장치와 이미 겹친 바위는 걸음을 막지 않고, 멈춘 금속은 자석에 들리지 않는다 */
+SW_TEST_CASE( AdventureRelicStateTest, RidingOrOverlappingRockDoesNotTrapThePlayer )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    const float2 rock{ 2.0f, -2.0f };
+    SW_EXPECT_FALSE( bench._relicState.isBlocked( rock, float2{ 2.3f, -2.0f } ) );
+    bench._position = float2{ 2.0f, -1.0f };
+    bench.select( AdventurePower::Attach );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Attached );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Boarded );
+    bench.run( 0.1f );
+    SW_EXPECT_FALSE( bench._relicState.isBlocked( float2{ 3.0f, -1.0f }, bench._position ) );
+    bench._relicState.reset( bench._regions, bench._rules );
+    bench._position = float2{ 0.0f, 0.0f };
+    bench.select( AdventurePower::Stasis );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Froze );
+    bench.select( AdventurePower::Magnet );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::NothingInReach );
+}
+
+/** @brief [AdventureRelicStateTest] 날린 물체는 지역 밖으로 나가지 않는다 */
+SW_TEST_CASE( AdventureRelicStateTest, LaunchedPropStaysInsideTheRegion )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    bench.select( AdventurePower::Stasis );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Froze );
+    for ( int32 index = 0; index < 40; ++index )
+    {
+        SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Struck );
+    }
+    bench.run( 8.0f );
+    SW_EXPECT_TRUE( bench._regions.findAt( bench._relicState.findProp( hashed_string( "crate" ) )->_position ) != nullptr );
+}
+
+/** @brief [AdventureRelicStateTest] 방패 타기는 잠깐 빨라지고, 횟수를 다 쓰면 방패가 닳아 못 탄다 */
+SW_TEST_CASE( AdventureRelicStateTest, ShieldSurfSpeedsUpThenWears )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    bench.select( AdventurePower::ShieldSurf );
+    for ( int32 index = 0; index < bench._rules._surfCharges; ++index )
+    {
+        SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Surfing );
+        SW_EXPECT_TRUE( bench._relicState.computeSpeedScale( bench._rules ) > 1.0f );
+        bench.run( 4.0f );
+        SW_EXPECT_NEAR( 1.0f, bench._relicState.computeSpeedScale( bench._rules ), 0.001f );
+    }
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::ShieldWorn );
+}
+
+/** @brief [AdventureRelicStateTest] 지역의 `<Cell>` 을 읽고, 시간이 없는 달리기 발판은 표 전체를 거절한다 */
+SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime )
+{
+    test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
+    AdventureRegionCatalog regions;
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                   "<Cell at=\"1.5,2.5\" material=\"Water\"/></Region></AdventureRegionCatalog>",
+                                                   "AdventureRelicStateTest" ) );
+    const AdventureRegionDef& region = regions.getAll().front();
+    SW_REQUIRE_TRUE( region._listCell.size() == 1 );
+    SW_EXPECT_TRUE( region._listCell.front()._material == AdventureMaterial::Water );
+    SW_EXPECT_NEAR( 2.5f, region._listCell.front()._position._y, 0.001f );
+    SW_EXPECT_LOG( "Adventure.RaceWithoutTime" );
+    AdventureRegionCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                  "<Plate id=\"race\" at=\"0,0\" radius=\"1\" flag=\"adventureRelicTest.plate\" kind=\"Race\" end=\"2,0\"/></Region></AdventureRegionCatalog>",
+                                                  "AdventureRelicStateTest" ) );
 }
 
 SW_TEST_FILE_END()
