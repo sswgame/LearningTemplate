@@ -21,16 +21,19 @@ namespace sw
     enum class AircraftKind : uint8
     {
         FixedWing = 0, ///< 추력 + 날개 양력(이륙에 속도가 든다)
-        Rotorcraft     ///< 콜렉티브 + 사이클릭(제자리 비행)
+        Rotorcraft,    ///< 콜렉티브 + 사이클릭(제자리 비행)
+        Spacecraft     ///< 6 자유도 우주선(세 축 병진 + 세 축 회전, 중력 상쇄)
     };
 
     /** @brief 조종입니다. 모두 -1..1 입니다. */
     struct AircraftInput
     {
-        float32 _pitch{ 0.0f }; ///< + 는 기수 올림
-        float32 _roll{ 0.0f };  ///< + 는 오른쪽으로 기울임
-        float32 _yaw{ 0.0f };   ///< + 는 오른쪽으로 돌기
-        float32 _lift{ 0.0f };  ///< 고정익은 스로틀을 올리고 내리며, 회전익은 콜렉티브다
+        float32 _pitch{ 0.0f };  ///< + 는 기수 올림
+        float32 _roll{ 0.0f };   ///< + 는 오른쪽으로 기울임
+        float32 _yaw{ 0.0f };    ///< + 는 오른쪽으로 돌기
+        float32 _lift{ 0.0f };   ///< 고정익은 스로틀을 올리고 내리며, 회전익은 콜렉티브, 우주선은 위아래 병진이다
+        float32 _surge{ 0.0f };  ///< 우주선의 앞뒤 병진(+ 앞)
+        float32 _strafe{ 0.0f }; ///< 우주선의 좌우 병진(+ 오른쪽)
     };
 
     /** @brief 기체의 월드 단위 축입니다. */

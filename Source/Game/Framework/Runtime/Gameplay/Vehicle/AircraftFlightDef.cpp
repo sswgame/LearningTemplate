@@ -22,6 +22,19 @@ namespace sw
         using Internal = AircraftFlightDefInternal;
         AircraftStep output;
         const float3 worldUp{ 0.0f, 1.0f, 0.0f };
+        if ( _kind == AircraftKind::Spacecraft )
+        {
+            // 6DOF 는 공기가 없어 관성으로 난다. 입력이 없는 축의 속도만 비행 보조(`_hoverDamping`, 0 = 없음)가 죽인다
+            const auto thrustAlong = [this, &velocity]( const float3& axis, float32 command )
+            {
+                const float32 amount = command != 0.0f ? command * _thrust : -_hoverDamping * velocity.dot( axis );
+                return axis * amount;
+            };
+            output._acceleration = worldUp * gravity + thrustAlong( axes._forward, input._surge ) + thrustAlong( axes._right, input._strafe ) +
+                                   thrustAlong( axes._up, input._lift );
+            output._angularVelocity = axes._right * ( -input._pitch * _pitchRate ) + axes._forward * ( -input._roll * _rollRate ) + axes._up * ( input._yaw * _aero._turnRate );
+            return output;
+        }
         const float3 drag = velocity * ( -_aero._dragCoefficient * velocity.getLength() );
         // 각속도 부호: 오른쪽 축 + 는 기수 내림, 앞 축 + 는 왼쪽으로 기울임, 위 축 + 는 오른쪽으로 돌기다.
         // 되돌림(`_autoLevel`)은 조종과 반대로 걸리므로 조종을 누르고 있으면 (조종 빠르기 ÷ 되돌림)의 기울기에서 선다.

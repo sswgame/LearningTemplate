@@ -47,14 +47,26 @@ namespace sw
         float32 getThrottle() const { return _throttle; }
 
     private:
+        /** @brief 폰의 입력 목록에서 아날로그 @p name 의 첨자를 찾습니다. 빈 이름은 nullopt, 없는 이름은 오류를 남깁니다. */
+        optional<int32> findAnalogIndex( const hashed_string& name ) const;
+
+    private:
         PROPERTY( Category = "Vehicle", DisplayName = "Flight", Tooltip = "Fixed wing or rotorcraft tuning" )
         AircraftFlightDef _flight{};
         PROPERTY( Category = "Vehicle", DisplayName = "Rudder Analog", Tooltip = "Intent analog for the rudder or tail rotor (empty: none)" )
         hashed_string _rudderAnalog{};
+        PROPERTY( Category = "Vehicle", DisplayName = "Pitch Analog", Tooltip = "Spacecraft only: intent analog for the nose" )
+        hashed_string _pitchAnalog{};
+        PROPERTY( Category = "Vehicle", DisplayName = "Roll Analog", Tooltip = "Spacecraft only: intent analog for the bank" )
+        hashed_string _rollAnalog{};
 
         PROPERTY( RuntimeState, Watch = "Aircraft.Throttle", Tooltip = "Fixed wing throttle 0..1" )
         float32 _throttle{ 0.0f }; ///< 고정익의 스로틀 0..1
         PROPERTY( Transient )
         optional<int32> _rudderIndex;
+        PROPERTY( Transient )
+        optional<int32> _pitchIndex;
+        PROPERTY( Transient )
+        optional<int32> _rollIndex;
     };
 } // namespace sw

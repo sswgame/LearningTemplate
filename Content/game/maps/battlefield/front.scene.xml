@@ -164,6 +164,41 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 6 자유도 우주선. 조종하지 않을 때는 착륙장에 앉는다 -->
+		<entity id="21" name="ShipPad">
+			<GameObject _schemaVersion="0" _name="ShipPad" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="18,-0.5,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _mass="0">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.5,3" /></_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="20" name="Fighter">
+			<GameObject _schemaVersion="0" _name="Fighter" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="18,0.5,-16"_localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _mass="800" _linearDamping="0">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,0.4,1.4" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,0.8,2.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
+					<PawnComponent _localID="11149290121538025405" _upAction="Aircraft.Lift" _maxPitch="80.21409" _bLockMouse="false">
+						<_listAnalog>
+							<item>Aircraft.Rudder</item>
+							<item>Aircraft.Pitch</item>
+							<item>Aircraft.Roll</item>
+						</_listAnalog>
+						<_listInputLayer>
+							<item>Movement</item>
+							<item>Aircraft</item>
+						</_listInputLayer>
+					</PawnComponent>
+					<VehicleSeatComponent _localID="4013" _seatOffset="0,0.4,0.6" _exitOffset="-2,0,0" />
+					<AircraftComponent _localID="4003" _rudderAnalog="Aircraft.Rudder" _pitchAnalog="Aircraft.Pitch" _rollAnalog="Aircraft.Roll">
+						<_flight _kind="Spacecraft" _thrust="8" _hoverDamping="2" />
+					</AircraftComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<!-- 결투장: 에너지 검 · 포탑 · 밀기 -->
 		<entity id="16" name="DuelistA">
 			<GameObject _schemaVersion="0" _name="DuelistA" _bActive="true">

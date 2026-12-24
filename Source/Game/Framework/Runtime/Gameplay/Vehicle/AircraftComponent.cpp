@@ -17,29 +17,52 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 아날로그 @p index 의 값입니다. 첨자가 없거나 범위 밖이면 0 입니다. */
+        float32 readAnalog( const ControlIntent& intent, optional<int32> index )
+        {
+            const bool bValid = index.has_value() && 0 <= *index && *index < ControlIntent::kAnalogCount;
+            return bValid ? intent._arrAnalog[*index] : 0.0f;
+        }
+    } // namespace
+
     AircraftComponent::AircraftComponent( GameObject& owner )
         : Component{ owner }
         , _rudderIndex{}
+        , _pitchIndex{}
+        , _rollIndex{}
     {
+    }
+
+    optional<int32> AircraftComponent::findAnalogIndex( const hashed_string& name ) const
+    {
+        if ( name.empty() )
+            return nullopt;
+        const PawnComponent*  pPawn = getOwner().getComponent<PawnComponent>();
+        const optional<int32> index = pPawn != nullptr ? pPawn->findAnalog( name ) : nullopt;
+        if ( index.has_value() == false )
+            SW_LOG_ERROR_ID( "Aircraft.AnalogUnknown", "'%#': 아날로그 '%#' 가 폰의 입력 목록에 없다 - 그 축 없이 난다", getOwnerName().c_str(), name.c_str() );
+        return index;
     }
 
     void AircraftComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
-        _rudderIndex               = pPawn != nullptr && _rudderAnalog.empty() == false ? pPawn->findAnalog( _rudderAnalog ) : nullopt;
-        if ( _rudderAnalog.empty() == false && _rudderIndex.has_value() == false )
-            SW_LOG_ERROR_ID( "Aircraft.RudderUnknown", "'%#': 방향타 아날로그 '%#' 가 폰의 입력 목록에 없다 - 방향타 없이 난다", getOwnerName().c_str(), _rudderAnalog.c_str() );
+        _rudderIndex = findAnalogIndex( _rudderAnalog );
+        _pitchIndex  = findAnalogIndex( _pitchAnalog );
+        _rollIndex   = findAnalogIndex( _rollAnalog );
     }
 
     AircraftInput AircraftComponent::toAircraftInput( const ControlIntent& intent, optional<int32> rudderIndex )
     {
         AircraftInput input{};
-        input._pitch          = -intent._move._y;
-        input._roll           = intent._move._x;
-        input._lift           = intent._moveUp;
-        const bool bHasRudder = rudderIndex.has_value() && 0 <= *rudderIndex && *rudderIndex < ControlIntent::kAnalogCount;
-        input._yaw            = bHasRudder ? intent._arrAnalog[*rudderIndex] : 0.0f;
+        input._pitch  = -intent._move._y;
+        input._roll   = intent._move._x;
+        input._lift   = intent._moveUp;
+        input._surge  = intent._move._y;
+        input._strafe = intent._move._x;
+        input._yaw    = readAnalog( intent, rudderIndex );
         return input;
     }
 
@@ -67,8 +90,15 @@ namespace sw
         axes._up      = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalize();
         axes._forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
 
-        const AircraftStep step = _flight.step( toAircraftInput( pPawn->getIntent(), _rudderIndex ), axes, pBody->getLinearVelocity(),
-                                                PhysicsSubsystem::getConfiguredGravityMagnitude(), context.getDeltaTime().count(), _throttle );
+        AircraftInput input = toAircraftInput( pPawn->getIntent(), _rudderIndex );
+        if ( _flight._kind == AircraftKind::Spacecraft )
+        {
+            // 우주선은 이동 막대가 병진이라 기수 · 기울임은 따로 받는다
+            input._pitch = readAnalog( pPawn->getIntent(), _pitchIndex );
+            input._roll  = readAnalog( pPawn->getIntent(), _rollIndex );
+        }
+        const AircraftStep step =
+            _flight.step( input, axes, pBody->getLinearVelocity(), PhysicsSubsystem::getConfiguredGravityMagnitude(), context.getDeltaTime().count(), _throttle );
         pBody->wake();
         pBody->addForce( step._acceleration * mass );
         pBody->setAngularVelocity( step._angularVelocity );

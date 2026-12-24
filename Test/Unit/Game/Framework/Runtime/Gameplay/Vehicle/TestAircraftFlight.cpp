@@ -82,4 +82,21 @@ SW_TEST_CASE( AircraftFlightTest, IntentMapsStickAndRudder )
     SW_EXPECT_NEAR( 0.0f, sw::AircraftComponent::toAircraftInput( intent, sw::nullopt )._yaw, 0.0001f );
 }
 
+SW_TEST_CASE( AircraftFlightTest, SpacecraftTranslatesOnThreeAxesAndHoldsHeight )
+{
+    sw::AircraftFlightDef flight;
+    flight._kind         = sw::AircraftKind::Spacecraft;
+    flight._thrust       = 10.0f;
+    flight._hoverDamping = 2.0f;
+    sw::AircraftInput input;
+    input._surge     = 1.0f;
+    float32 throttle = 0.0f;
+
+    // 앞 추력 + 중력 상쇄, 입력 없는 옆 축의 속도는 죽인다
+    const sw::AircraftStep step = flight.step( input, sw::AircraftAxes{}, sw::float3{ 1.0f, 0.0f, 0.0f }, 9.8f, 0.016f, throttle );
+    SW_EXPECT_TRUE( step._acceleration._z > 9.9f );
+    SW_EXPECT_TRUE( step._acceleration._y > 9.7f );
+    SW_EXPECT_TRUE( step._acceleration._x < -1.9f );
+}
+
 SW_TEST_FILE_END()
