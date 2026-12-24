@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  픽셀 아트 전시장(game/maps/pixel_gallery): 타일맵 셋이 타일셋 오류 없이 서고, Sprite Fusion VFX 25 종의 플립북이 모두 움직인다(효과 자리마다 두 사진이 다르다).
+  방출기는 GPU 라 CPU 감시 값이 아니라 그림으로 본다. 시간 0(gv_timeScale)에서 시작해 입자 없는 사진을 찍고 정확히 200 프레임을 흘려 위상을 고정한다
+  — 200 프레임은 시트 25 장에서 모든 효과의 칸이 영역의 1 % 이상 차 있는 값이다(시트 · 방출 시간을 바꾸면 다시 고른다).
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.testbed.pixel_gallery" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/pixel_gallery/pixel_gallery.scene.xml"/>
+	<Launch variable="gv_timeScale" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Screenshot file="pixel_gallery_empty.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<AdvanceSimulation frames="200" render="true"/> <!-- GPU 입자는 그려야 돈다 -->
+	<Variable name="gv_timeScale" value="0"/>
+	<Screenshot file="pixel_gallery.ppm"/>
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.179,0.327,0.232,0.423" minDiffering="0.001"/> <!-- BlackHole -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.252,0.327,0.306,0.423" minDiffering="0.001"/> <!-- Blood -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.326,0.327,0.379,0.423" minDiffering="0.001"/> <!-- Bubbles -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.400,0.327,0.453,0.423" minDiffering="0.001"/> <!-- Embers -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.473,0.327,0.527,0.423" minDiffering="0.001"/> <!-- Energy -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.547,0.327,0.600,0.423" minDiffering="0.001"/> <!-- Explosion -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.621,0.327,0.674,0.423" minDiffering="0.001"/> <!-- FallingLeaves -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.694,0.327,0.748,0.423" minDiffering="0.001"/> <!-- Fire -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.768,0.327,0.821,0.423" minDiffering="0.001"/> <!-- Fireflies -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.179,0.196,0.232,0.292" minDiffering="0.001"/> <!-- Fog -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.252,0.196,0.306,0.292" minDiffering="0.001"/> <!-- Heal -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.326,0.196,0.379,0.292" minDiffering="0.001"/> <!-- HolyLight -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.400,0.196,0.453,0.292" minDiffering="0.001"/> <!-- Ice -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.473,0.196,0.527,0.292" minDiffering="0.001"/> <!-- Impact -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.547,0.196,0.600,0.292" minDiffering="0.001"/> <!-- Lightning -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.621,0.196,0.674,0.292" minDiffering="0.001"/> <!-- Movement -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.694,0.196,0.748,0.292" minDiffering="0.001"/> <!-- MuzzleFlash -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.768,0.196,0.821,0.292" minDiffering="0.001"/> <!-- Pickup -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.179,0.065,0.232,0.161" minDiffering="0.001"/> <!-- Poison -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.252,0.065,0.306,0.161" minDiffering="0.001"/> <!-- PowerUp -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.326,0.065,0.379,0.161" minDiffering="0.001"/> <!-- Rain -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.400,0.065,0.453,0.161" minDiffering="0.001"/> <!-- Shield -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.473,0.065,0.527,0.161" minDiffering="0.001"/> <!-- Slash -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.547,0.065,0.600,0.161" minDiffering="0.001"/> <!-- Snow -->
+	<ExpectImagesDiffer first="pixel_gallery_empty.ppm" second="pixel_gallery.ppm" region="0.621,0.065,0.674,0.161" minDiffering="0.001"/> <!-- Sparkle -->
+	<ExpectLog id="TileMap.TileMapNoTile" count="0"/>
+	<ExpectLog id="TileMap.TileMapPaintsBrush" count="0"/>
+	<ExpectLog id="TileMap.TileSetNoBrush" count="0"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<Pass/>
+</Scenario>

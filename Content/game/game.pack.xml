@@ -95,6 +95,7 @@
   <Data kind="minigame" owner="parallelworld" asset="3f8d2b6a9c1e47d5a0b4f7e2c8a1d593"/>
   <Data kind="PartyRoundSeries" owner="partyarena" asset="c1eebaa22bb841eb95ee9c60e152992a"/>
   <Data kind="minigame" owner="partyarena" asset="dd176a43dca33e53931fd10ad9070184"/>
+  <Data kind="minigame" owner="pixelgallery" asset="b1b3cb89bd63451fa6e36656b7a16e78"/>
   <Data kind="minigame" owner="pixeltown" asset="4cd8fd015eb4467d92b5519712d5c771"/>
   <Data kind="RestaurantCatalog" owner="restaurantsim" asset="b440c4aa457f4ee4a6c684b36d341994"/>
   <Data kind="friendship" owner="restaurantsim" asset="e52df26b4b94461e80012d3386f74c4e"/>

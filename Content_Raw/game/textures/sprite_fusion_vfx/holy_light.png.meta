@@ -1,0 +1,8 @@
+<AssetMeta _guid="b6e42a95137f4e9899f2ee8d26a38a1f" _source="holy_light.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
+	</_listImportOverride>
+	<_listOutput>
+		<AssetImportOutput _name=".dds" _guid="10c97f1626aa4d1b81f3361f2df1793e" />
+	</_listOutput>
+</AssetMeta>
