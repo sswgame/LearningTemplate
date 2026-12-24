@@ -8,6 +8,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -19,6 +20,14 @@ namespace sw
         struct OnlineChannelDevInternal
         {
             static constexpr int32 kMaxChannelNumber = 100000;
+            static constexpr int32 kMaxMuteSeconds   = 86400;
+
+            static bool isModerationVerb( const vector<string>& listArgument )
+            {
+                const bool bKick = listArgument[0] == "kick" && listArgument.size() == 2;
+                const bool bMute = listArgument[0] == "mute" && listArgument.size() == 3;
+                return bKick || bMute;
+            }
 
             static DevCommandResult runChannel( const vector<string>& listArgument )
             {
@@ -44,6 +53,19 @@ namespace sw
                     ChannelRequest request;
                     request._number = static_cast<uint32>( number );
                     (void)client.call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
+                }
+                else if ( isModerationVerb( listArgument ) )
+                {
+                    ChannelModerateRequest request;
+                    request._number = client.getChannelNumber();
+                    request._action = verb == "kick" ? ChannelModerateAction::Kick : ChannelModerateAction::Mute;
+                    request._memo   = "dev";
+                    if ( ServiceKeyUtil::parseHex64( listArgument[1], request._targetID ) == false )
+                        return DevCommandFailure::invalidArguments();
+                    if ( request._action == ChannelModerateAction::Mute &&
+                         DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 1, kMaxMuteSeconds, request._lengthSeconds ) == false )
+                        return DevCommandFailure::invalidArguments();
+                    (void)client.call<ServerDirectoryMethod::ModerateChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::ModerateChannel>{} );
                 }
                 else
                 {
@@ -78,14 +100,26 @@ namespace sw
                 outValue.setEnum( pSession->get<ServerDirectoryClient>().getChannelResult() );
                 return true;
             }
+
+            [[nodiscard]] static bool tryGetModerationResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue.setEnum( pSession->get<ServerDirectoryClient>().getModerationResult() );
+                return true;
+            }
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineChannel, "hub.online.channel", "hub.online.channel list | enter <number> | leave", "List the game channels, move to one, or leave",
+    SW_DEV_COMMAND( HubOnlineChannel, "hub.online.channel", "hub.online.channel list | enter <number> | leave | kick <account id hex> | mute <account id hex> <seconds>",
+                    "List the game channels, move to one, leave, or kick or mute as its operator",
                     &OnlineChannelDevInternal::runChannel );
 
     SW_AUTOMATION_WATCH( hubChannel, "Hub.Channel", "Game channel this player is in (0 when in none)", &OnlineChannelDevInternal::tryGetChannel, Simulation );
     SW_AUTOMATION_WATCH( hubChannelCount, "Hub.ChannelCount", "Channels in the last channel list", &OnlineChannelDevInternal::tryGetChannelCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChannelResult, "Hub.ChannelResult", "Result of the last channel move: a ChannelResult name", &OnlineChannelDevInternal::tryGetChannelResult, false, false,
                                Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubChannelModerationResult, "Hub.ChannelModerationResult", "Result of the last channel kick or mute: a ChannelResult name",
+                               &OnlineChannelDevInternal::tryGetModerationResult, false, false, Simulation );
 } // namespace sw

@@ -4,6 +4,13 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
+#include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
@@ -13,8 +20,88 @@ namespace sw
         {
             static constexpr int32 kPercentScale  = 100;
             static constexpr int64 kMinutesPerDay = 24 * 60;
+
+            /** @brief `ChannelModeration::apply` 의 커밋 시도 하나입니다. */
+            static optional<ServiceStoreResult> moderate( ServiceCommitAttempt& attempt, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
+                                                          UnixMilliseconds now, ChannelResult& outResult )
+            {
+                outResult = ChannelResult::NotAllowed;
+                ServiceChannelOperatorRecord instigator;
+                ServiceChannelOperatorRecord target;
+                uint64                       instigatorVersion = 0;
+                uint64                       targetVersion     = 0;
+                if ( ServiceSanction::readOperator( attempt, instigatorID, instigator, instigatorVersion ) != ServiceStoreResult::Ok )
+                    return ServiceStoreResult::Unavailable;
+                if ( ServiceSanction::readOperator( attempt, request._targetID, target, targetVersion ) != ServiceStoreResult::Ok )
+                    return ServiceStoreResult::Unavailable;
+                bool bStaff = false;
+                if ( pStaff != nullptr && pStaff->readIsStaff( attempt, request._targetID, bStaff ) != ServiceStoreResult::Ok )
+                    return ServiceStoreResult::Unavailable;
+
+                ServiceAuditEntry audit;
+                audit._instigator = ServiceAuditLog::makeAccountInstigator( instigatorID );
+                audit._action     = request._action == ChannelModerateAction::Kick ? "channel.kick" : "channel.mute";
+                audit._subject    = ServiceKey<ServiceChannelScopeShape>{ static_cast<uint64>( request._number ) }.str();
+                audit._memo       = request._memo;
+                audit._time       = now;
+                StringBuilder<constant::buffer::kMax128> after;
+                after.appendFormat( "target=%# seconds=%#", request._targetID, request._lengthSeconds );
+                audit._after = after.toString();
+
+                const bool bOperator  = VectorUtil::contains( instigator._listChannel, request._number );
+                const bool bProtected = VectorUtil::contains( target._listChannel, request._number ) || bStaff;
+                if ( bOperator == false || bProtected )
+                {
+                    ServiceAuditLog::commitRejection( attempt, audit );
+                    return ServiceStoreResult::Ok;
+                }
+                ServiceTransaction transaction;
+                if ( request._action == ChannelModerateAction::Mute )
+                {
+                    ServiceSanctionState state;
+                    if ( ServiceSanction::readState( attempt, request._targetID, state ) != ServiceStoreResult::Ok )
+                        return ServiceStoreResult::Unavailable;
+                    const string_view      scope = audit._subject;
+                    const UnixMilliseconds until = now + Duration::fromSeconds( request._lengthSeconds );
+                    // 더 긴 제재(GM 이 건 것)는 운영자가 줄이지 못한다
+                    if ( ServiceSanction::getScopedUntil( state, ServiceScopedSanctionKind::ChatMute, scope, {}, now ) > until )
+                    {
+                        ServiceAuditLog::commitRejection( attempt, audit );
+                        return ServiceStoreResult::Ok;
+                    }
+                    if ( ServiceSanction::setScoped( state, ServiceScopedSanctionKind::ChatMute, scope, until, now ) == false )
+                        return ServiceStoreResult::Unavailable;
+                    ServiceSanction::stageWrite( transaction, request._targetID, state );
+                }
+                const NetIdempotencyKey unique = NetIdempotencyKey::create();
+                ServiceAuditLog::stageEntry( transaction, audit, unique.getHigh(), unique.getLow() );
+                const ServiceStoreResult committed = attempt.commit( transaction );
+                if ( committed == ServiceStoreResult::Conflict )
+                    return nullopt;
+                outResult = ChannelResult::Ok;
+                return committed;
+            }
         };
     } // namespace
+
+    ServiceStoreResult ChannelModeration::apply( IServiceStoreConnection& connection, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
+                                                 UnixMilliseconds now, ChannelResult& outResult )
+    {
+        return ServiceCommitRunner::run<ServiceStoreResult>( connection, "Channel.Moderate", [&]( ServiceCommitAttempt& attempt )
+        { return ChannelLogicInternal::moderate( attempt, pStaff, instigatorID, request, now, outResult ); } );
+    }
+
+    ChannelResult ChannelLogic::evaluateModeration( AccountID instigatorID, const ChannelModerateRequest& request ) const
+    {
+        const bool bInside = getChannelOf( instigatorID ) == request._number && getChannelOf( request._targetID ) == request._number;
+        if ( request._number == 0 || bInside == false )
+            return ChannelResult::NotInChannel;
+        const bool bMute      = request._action == ChannelModerateAction::Mute;
+        const bool bLength    = request._lengthSeconds > 0 && Duration::fromSeconds( request._lengthSeconds ) <= _policy._operatorMaxMute;
+        const bool bBadTarget = instigatorID == request._targetID || request._action >= ChannelModerateAction::Count;
+        const bool bBadLength = bMute && bLength == false;
+        return bBadTarget || bBadLength ? ChannelResult::NotAllowed : ChannelResult::Ok;
+    }
 
     ChannelLogic::ChannelLogic()
         : _policy{}
@@ -86,10 +173,30 @@ namespace sw
             return ChannelResult::UnknownChannel;
         if ( _listChannel[index]._bClosed == SW_TRUE )
             return ChannelResult::Closed;
+        // 입장 요청은 멱등이다. 이미 앉았으면 성공이고, 같은 묶음이 같은 대기열을 다시 부르면 선 자리를 지킨다.
+        bool bAllSeated = true;
+        for ( const AccountID accountID : listMember )
+        {
+            bAllSeated = bAllSeated && getChannelOf( accountID ) == number;
+        }
+        int32 ordinal = 0;
+        for ( const Waiting& waiting : _listWaiting )
+        {
+            if ( waiting._number != number )
+                continue;
+            ++ordinal;
+            if ( bAllSeated == false && waiting._listMember == listMember )
+            {
+                outQueuePosition = ordinal;
+                return ChannelResult::Queued;
+            }
+        }
         for ( const AccountID accountID : listMember )
         {
             dropWaiting( accountID );
         }
+        if ( bAllSeated )
+            return ChannelResult::Ok;
         int32 waitingCount = 0;
         int32 groupCount   = 0;
         for ( const Waiting& waiting : _listWaiting )

@@ -7,6 +7,7 @@
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -424,7 +425,7 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     AdminCommand bad               = ban;
     bad._keyLow                    = 65;
     bad._request._sanctionScope    = "world";
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, bad, reply ).hasError( OnlineError::kInvalidArgument ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, bad, reply ).hasError( OnlineError::kInvalidRequest ) );
 }
 
 SW_TEST_FILE_END()

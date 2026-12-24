@@ -28,6 +28,7 @@ namespace sw
     struct OnlineCallContext;
     class OnlineServiceHost;
     class ServerDirectoryLogic;
+    class ServerBus;
 
     /** @brief 채널이 쓰는 바깥입니다. 저장소 말고는 없으면 그 몫만 빠집니다. */
     struct ChannelDependencies
@@ -38,6 +39,7 @@ namespace sw
         IPartyQuery*             _pParty{ nullptr }; ///< 파티 따라가기
         const IStaffDirectory*   _pStaff{ nullptr }; ///< 운영자 조치의 GM 대상 거절
         uint64                   _serverID{ 0 };
+        ServerBus*               _pBus{ nullptr }; ///< 채팅 금지 뒤에 제재 변경을 알린다. 없으면 채팅은 캐시 시한이 지난 뒤에 본다(GM 제재와 같다)
     };
 } // namespace sw
 

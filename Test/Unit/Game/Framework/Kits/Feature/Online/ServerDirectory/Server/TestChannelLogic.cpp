@@ -1,12 +1,15 @@
 #include "pch.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestChannelLogic )
 
-// ChannelLogicTest — 채널 좌석의 상한 · 대기열, 파티 함께 이동, 추방 뒤 재입장 금지, 점검 비우기(nogpu).
+// ChannelLogicTest — 채널 좌석의 상한 · 대기열, 파티 함께 이동, 추방 뒤 재입장 금지, 점검 비우기, 운영자 조치 권한(nogpu).
 
 namespace
 {
@@ -32,6 +35,25 @@ namespace
         }
         return policy;
     }
+
+    /** @brief 계정 하나만 GM 입니다. */
+    class FixedStaffDirectory final : public sw::IStaffDirectory
+    {
+    public:
+        explicit FixedStaffDirectory( sw::AccountID staffID )
+            : _staffID{ staffID }
+        {
+        }
+
+        sw::ServiceStoreResult readIsStaff( sw::IServiceStoreConnection& /*connection*/, sw::AccountID accountID, bool& outStaff ) const override
+        {
+            outStaff = accountID == _staffID;
+            return sw::ServiceStoreResult::Ok;
+        }
+
+    private:
+        sw::AccountID _staffID;
+    };
 } // namespace
 
 /** @brief [ChannelLogicTest] 가득 찬 채널은 대기열에 서고, 자리가 나면 먼저 선 사람이 앉는다. 대기열 상한을 넘으면 거절한다 */
@@ -39,11 +61,15 @@ SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
 {
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
-    sw::int32 position = 0;
+    int32 position = 0;
     SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow, position ) == sw::ChannelResult::Queued );
     SW_EXPECT_EQUAL( 1, position );
     SW_EXPECT_TRUE( logic.enter( { 4 }, 1, kNow, position ) == sw::ChannelResult::Queued );
+    // 다시 불러도 선 자리를 지키고, 이미 앉은 계정의 입장은 성공이다
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 1, position );
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow, position ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.enter( { 5 }, 1, kNow, position ) == sw::ChannelResult::Full );
     logic.leave( 1 );
     logic.update( kNow );
@@ -58,7 +84,7 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 {
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
-    sw::int32 position = 0;
+    int32 position = 0;
     SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
     logic.kick( 2, kNow );
     SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 2 ) );
@@ -82,6 +108,70 @@ SW_TEST_CASE( ChannelLogicTest, RefusesBadSettings )
     sw::ChannelLogic logic;
     SW_EXPECT_FALSE( logic.initialize( duplicated ).has_value() );
     SW_EXPECT_FALSE( logic.initialize( noSpan ).has_value() );
+}
+
+/** @brief [ChannelLogicTest] 운영자 조치는 둘 다 그 채널에 앉아 있어야 하고, 자기 자신과 상한을 넘는 채팅 금지는 거절한다 */
+SW_TEST_CASE( ChannelLogicTest, ModerationNeedsSameChannelAndCap )
+{
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
+    int32 position = 0;
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+
+    sw::ChannelModerateRequest request;
+    request._targetID      = 2;
+    request._number        = 1;
+    request._lengthSeconds = 1; // 상한 1000ms
+    request._action        = sw::ChannelModerateAction::Mute;
+    SW_EXPECT_TRUE( logic.evaluateModeration( 1, request ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.evaluateModeration( 3, request ) == sw::ChannelResult::NotInChannel );
+    SW_EXPECT_TRUE( logic.evaluateModeration( 2, request ) == sw::ChannelResult::NotAllowed );
+    request._lengthSeconds = 2;
+    SW_EXPECT_TRUE( logic.evaluateModeration( 1, request ) == sw::ChannelResult::NotAllowed );
+}
+
+/** @brief [ChannelLogicTest] 그 채널의 운영자만 채팅 금지를 걸고, 같은 채널 운영자 · GM 은 대상이 아니며, 더 긴 제재는 줄이지 못한다 */
+SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
+{
+    constexpr uint64              kOperatorID = 10;
+    constexpr uint64              kTargetID   = 20;
+    sw::MemoryServiceDatabase     database;
+    sw::ServiceChannelOperatorRecord record;
+    record._listChannel.push_back( 1 );
+    sw::ServiceTransaction assign;
+    sw::ServiceSanction::stageOperator( assign, kOperatorID, record, 0 );
+    SW_REQUIRE_TRUE( database.commit( assign ) == sw::ServiceStoreResult::Ok );
+
+    sw::ChannelModerateRequest request;
+    request._targetID      = kTargetID;
+    request._number        = 1;
+    request._lengthSeconds = 30;
+    request._action        = sw::ChannelModerateAction::Mute;
+    const sw::UnixMilliseconds until = kNow + sw::Duration::fromSeconds( 30 );
+    sw::ChannelResult          result{ sw::ChannelResult::Ok };
+
+    const FixedStaffDirectory staff{ kTargetID };
+    SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, &staff, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( result == sw::ChannelResult::NotAllowed );
+    SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kTargetID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( result == sw::ChannelResult::NotAllowed );
+
+    SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( result == sw::ChannelResult::Ok );
+    sw::ServiceSanctionState state;
+    SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( sw::ServiceSanction::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.1", {}, kNow ) == until );
+
+    request._lengthSeconds = 1;
+    SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( result == sw::ChannelResult::NotAllowed );
+    SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( sw::ServiceSanction::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.1", {}, kNow ) == until );
+
+    request._number = 2; // 맡지 않은 채널
+    SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( result == sw::ChannelResult::NotAllowed );
 }
 
 SW_TEST_FILE_END()

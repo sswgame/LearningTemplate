@@ -474,6 +474,24 @@ SW_TEST_CASE( ChatLogicTest, MuteBlocksSending )
     SW_EXPECT_TRUE( rig.send( kAlice, "after", kWorld, kNow + Duration::fromMilliseconds( 5002 ) )._result == ChatResult::Muted );
 }
 
+/** @brief [ChatLogicTest] 채널 범위 채팅 금지는 그 채널 대화방에만, 서버 범위 금지는 그 서버의 모든 대화방에 걸린다 */
+SW_TEST_CASE( ChatLogicTest, ScopedMuteAppliesOnlyToItsScope )
+{
+    MemoryServiceDatabase database;
+    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    ServiceSanctionState  state;
+    SW_REQUIRE_TRUE( ServiceSanction::setScoped( state, ServiceScopedSanctionKind::ChatMute, "channel.1", kNow + Duration::fromMilliseconds( 5000 ), kNow ) );
+    ServiceTransaction transaction;
+    ServiceSanction::stageWrite( transaction, kAlice, state );
+    SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    const string channel = ChatChannelID::makeChannel( 1 );
+    SW_EXPECT_TRUE( rig._service.addMember( kAlice, channel, kNow ) == ChatResult::Ok );
+    SW_EXPECT_TRUE( rig._service.addMember( kAlice, kWorld, kNow ) == ChatResult::Ok );
+    SW_EXPECT_TRUE( rig.send( kAlice, "hi", channel )._result == ChatResult::Muted );
+    SW_EXPECT_TRUE( rig.send( kAlice, "hi" )._result == ChatResult::Ok );
+}
+
 /** @brief [ChatLogicTest] 제재를 읽는 도중 GM 이 바꾸면 그 읽기(이전 값)를 믿지 않고 다시 읽는다 — 금지 직후 말이 새지 않는다 */
 SW_TEST_CASE( ChatLogicTest, RefreshDuringSanctionReadReadsAgain )
 {

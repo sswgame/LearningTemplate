@@ -67,6 +67,11 @@ namespace sw
         AdminRole _banRole{ AdminRole::None };
         PROPERTY( Required )
         AdminRole _matchBanRole{ AdminRole::None };
+        /** @brief 채널 · 서버 범위 제재(입장 금지 · 채팅 금지)를 걸거나 풀 수 있는 가장 낮은 등급입니다(Support 이상). */
+        PROPERTY( Required )
+        AdminRole _scopedEntryBanRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _scopedChatMuteRole{ AdminRole::None };
         /** @brief Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다(지급, GM 우편은 같은 자산의 첨부 합). 넘는 명령은 거절 감사 줄을 남긴다. */
         PROPERTY( Required, Min = 1, Max = 1000000000 )
         int64 _operatorMaxGrantAmount{ 0 };

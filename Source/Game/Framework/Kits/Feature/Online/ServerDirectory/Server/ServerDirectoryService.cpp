@@ -9,13 +9,10 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
-#include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
@@ -57,67 +54,6 @@ namespace sw
                         bans._listBanned.push_back( listAccount[index] );
                 }
                 return bans;
-            }
-
-            /** @brief 운영자 권한을 같은 저장 일 안에서 다시 보고(읽은 버전이 커밋 조건), 제재와 감사 줄을 함께 씁니다. */
-            static optional<ServiceStoreResult> moderate( ServiceCommitAttempt& attempt, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
-                                                          UnixMilliseconds now, ChannelResult& outResult )
-            {
-                outResult = ChannelResult::NotAllowed;
-                ServiceChannelOperatorRecord instigator;
-                ServiceChannelOperatorRecord target;
-                uint64                       instigatorVersion = 0;
-                uint64                       targetVersion     = 0;
-                if ( ServiceSanction::readOperator( attempt, instigatorID, instigator, instigatorVersion ) != ServiceStoreResult::Ok )
-                    return ServiceStoreResult::Unavailable;
-                if ( ServiceSanction::readOperator( attempt, request._targetID, target, targetVersion ) != ServiceStoreResult::Ok )
-                    return ServiceStoreResult::Unavailable;
-                bool bStaff = false;
-                if ( pStaff != nullptr && pStaff->readIsStaff( attempt, request._targetID, bStaff ) != ServiceStoreResult::Ok )
-                    return ServiceStoreResult::Unavailable;
-
-                ServiceAuditEntry audit;
-                audit._instigator = ServiceAuditLog::makeAccountInstigator( instigatorID );
-                audit._action     = request._action == ChannelModerateAction::Kick ? "channel.kick" : "channel.mute";
-                audit._subject    = ServiceKey<ServiceChannelScopeShape>{ static_cast<uint64>( request._number ) }.str();
-                audit._memo       = request._memo;
-                audit._time       = now;
-                StringBuilder<constant::buffer::kMax128> after;
-                after.appendFormat( "target=%# seconds=%#", request._targetID, request._lengthSeconds );
-                audit._after = after.toString();
-
-                const bool bOperator  = VectorUtil::contains( instigator._listChannel, request._number );
-                const bool bProtected = VectorUtil::contains( target._listChannel, request._number ) || bStaff;
-                if ( bOperator == false || bProtected )
-                {
-                    ServiceAuditLog::commitRejection( attempt, audit );
-                    return ServiceStoreResult::Ok;
-                }
-                ServiceTransaction transaction;
-                if ( request._action == ChannelModerateAction::Mute )
-                {
-                    ServiceSanctionState state;
-                    if ( ServiceSanction::readState( attempt, request._targetID, state ) != ServiceStoreResult::Ok )
-                        return ServiceStoreResult::Unavailable;
-                    const string_view      scope = audit._subject;
-                    const UnixMilliseconds until = now + Duration::fromSeconds( request._lengthSeconds );
-                    // 더 긴 제재(GM 이 건 것)는 운영자가 줄이지 못한다
-                    if ( ServiceSanction::getScopedUntil( state, ServiceScopedSanctionKind::ChatMute, scope, {}, now ) > until )
-                    {
-                        ServiceAuditLog::commitRejection( attempt, audit );
-                        return ServiceStoreResult::Ok;
-                    }
-                    if ( ServiceSanction::setScoped( state, ServiceScopedSanctionKind::ChatMute, scope, until, now ) == false )
-                        return ServiceStoreResult::Unavailable;
-                    ServiceSanction::stageWrite( transaction, request._targetID, state );
-                }
-                const NetIdempotencyKey unique = NetIdempotencyKey::create();
-                ServiceAuditLog::stageEntry( transaction, audit, unique.getHigh(), unique.getLow() );
-                const ServiceStoreResult committed = attempt.commit( transaction );
-                if ( committed == ServiceStoreResult::Conflict )
-                    return nullopt;
-                outResult = ChannelResult::Ok;
-                return committed;
             }
 
             static ChannelReply makeReply( ChannelResult result, uint32 number, int32 queuePosition = 0 )
@@ -266,7 +202,15 @@ namespace sw
                 return;
             }
             const AccountID accountID = pending._accountID;
-            ChannelResult   result    = ChannelResult::Ok;
+            // 저장소를 다녀오는 사이 끊긴 계정은 앉히지 않는다(onAccountLeft 는 이미 지나갔다)
+            OnlineServiceHost* const pHost = getAttachedHost();
+            StreamConnectionHandle   connection;
+            if ( pHost != nullptr && pHost->findConnection( accountID, connection ) == false )
+            {
+                (void)fail( pending._call, OnlineError::kUnavailable );
+                return;
+            }
+            ChannelResult result = ChannelResult::Ok;
             if ( VectorUtil::contains( bans._listBanned, accountID ) || _channels.isKicked( accountID, pending._number, _now ) )
                 result = ChannelResult::Banned;
             else if ( isQualified( accountID, *pDef ) == false )
@@ -278,7 +222,8 @@ namespace sw
                 for ( const AccountID memberID : listMember )
                 {
                     const bool bRefused   = VectorUtil::contains( bans._listBanned, memberID ) || _channels.isKicked( memberID, pending._number, _now );
-                    const bool bCandidate = memberID != accountID && bRefused == false;
+                    const bool bPresent   = pHost == nullptr || pHost->findConnection( memberID, connection );
+                    const bool bCandidate = memberID != accountID && bRefused == false && bPresent;
                     if ( bCandidate && isQualified( memberID, *pDef ) )
                         listEntering.push_back( memberID );
                 }
@@ -309,21 +254,12 @@ namespace sw
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ModerateChannel> call, const OnlineCallContext& context, const ChannelModerateRequest& request )
     {
-        const AccountID instigatorID = context._accountID;
-        const bool      bInside      = _channels.getChannelOf( instigatorID ) == request._number && _channels.getChannelOf( request._targetID ) == request._number;
-        const uint32    number       = _channels.getChannelOf( instigatorID );
-        if ( request._number == 0 || bInside == false )
+        const AccountID     instigatorID = context._accountID;
+        const uint32        number       = _channels.getChannelOf( instigatorID );
+        const ChannelResult checked      = _channels.evaluateModeration( instigatorID, request );
+        if ( checked != ChannelResult::Ok )
         {
-            (void)respond( call, ChannelServiceInternal::makeReply( ChannelResult::NotInChannel, number ) );
-            return;
-        }
-        const bool bMute      = request._action == ChannelModerateAction::Mute;
-        const bool bLength    = request._lengthSeconds > 0 && Duration::fromSeconds( request._lengthSeconds ) <= _channels.getPolicy()._operatorMaxMute;
-        const bool bBadTarget = instigatorID == request._targetID || request._action >= ChannelModerateAction::Count;
-        const bool bBadLength = bMute && bLength == false;
-        if ( bBadTarget || bBadLength )
-        {
-            (void)respond( call, ChannelServiceInternal::makeReply( ChannelResult::NotAllowed, number ) );
+            (void)respond( call, ChannelServiceInternal::makeReply( checked, number ) );
             return;
         }
         const IStaffDirectory* const pStaff = _channelDependencies._pStaff;
@@ -331,8 +267,7 @@ namespace sw
         _store.submit( [pStaff, instigatorID, request, now]( IServiceStoreConnection& connection )
         {
             ChannelServiceInternal::Moderation moderation;
-            const ServiceStoreResult           status = ServiceCommitRunner::run<ServiceStoreResult>( connection, "Channel.Moderate", [&]( ServiceCommitAttempt& attempt )
-                      { return ChannelServiceInternal::moderate( attempt, pStaff, instigatorID, request, now, moderation._result ); } );
+            const ServiceStoreResult           status = ChannelModeration::apply( connection, pStaff, instigatorID, request, now, moderation._result );
             moderation._bFailed                       = status == ServiceStoreResult::Ok ? SW_FALSE : SW_TRUE;
             return moderation;
         }, [this, call, request, number, now]( ChannelServiceInternal::Moderation moderation )
@@ -342,9 +277,13 @@ namespace sw
                 (void)fail( call, OnlineError::kUnavailable );
                 return;
             }
-            const bool bKick = moderation._result == ChannelResult::Ok && request._action == ChannelModerateAction::Kick;
+            const bool bDone = moderation._result == ChannelResult::Ok;
+            const bool bKick = bDone && request._action == ChannelModerateAction::Kick;
             if ( bKick && _channels.getChannelOf( request._targetID ) == request._number )
                 _channels.kick( request._targetID, now );
+            const bool bMuted = bDone && request._action == ChannelModerateAction::Mute;
+            if ( bMuted && _channelDependencies._pBus != nullptr )
+                (void)ServiceSanctionBus::kChangedTopic.publish( *_channelDependencies._pBus, ServiceSanctionChanged{ request._targetID } ); // 실패는 발행이 로그로 남겼다
             (void)respond( call, ChannelServiceInternal::makeReply( moderation._result, number ) );
             applyMoves();
         } );
@@ -404,6 +343,7 @@ namespace sw
         IGroupChannelMembership* const pChat = _channelDependencies._pChat;
         for ( const ChannelMove& move : _listMoveScratch )
         {
+            SW_LOG_INFO_ID( "ServerDirectory.ChannelMoved", "account %# moved from channel %# to %#", move._accountID, move._from, move._to );
             if ( pChat != nullptr && move._from != 0 )
                 pChat->removeGroupMember( GroupChannelKind::Channel, move._from, move._accountID );
             if ( pChat != nullptr && move._to != 0 )

@@ -33,6 +33,9 @@ namespace sw
         }
         void onCallSucceeded( ServerDirectoryMethod::EnterChannel, const ChannelRequest& /*request*/, const ChannelReply& reply ) { applyChannelReply( reply ); }
         void onCallSucceeded( ServerDirectoryMethod::LeaveChannel, const OnlineNoBody& /*request*/, const ChannelReply& reply ) { applyChannelReply( reply ); }
+        void onCallSucceeded( ServerDirectoryMethod::ModerateChannel, const ChannelModerateRequest& /*request*/, const ChannelReply& reply ) { _moderationResult = reply._channelResult; }
+        /** @brief 마지막 운영자 조치의 결과입니다. 한 적이 없으면 `UnknownChannel` 입니다. */
+        ChannelResult getModerationResult() const { return _moderationResult; }
         /** @brief 마지막으로 받은 채널 목록입니다(채널 고르기 화면). */
         const ChannelListReply& getChannelList() const { return _channelList; }
         /** @brief 지금 채널입니다(0 이면 없음). */
@@ -42,9 +45,10 @@ namespace sw
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override // 서비스 상태는 계정과 무관하고 채널은 계정의 것이다
         {
-            _channelList   = ChannelListReply{};
-            _channelNumber = 0;
-            _channelResult = ChannelResult::UnknownChannel;
+            _channelList      = ChannelListReply{};
+            _channelNumber    = 0;
+            _channelResult    = ChannelResult::UnknownChannel;
+            _moderationResult = ChannelResult::UnknownChannel;
         }
 
     private:
@@ -59,5 +63,6 @@ namespace sw
         ChannelListReply _channelList{};
         uint32           _channelNumber{ 0 };
         ChannelResult    _channelResult{ ChannelResult::UnknownChannel };
+        ChannelResult    _moderationResult{ ChannelResult::UnknownChannel };
     };
 } // namespace sw

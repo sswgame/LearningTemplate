@@ -90,7 +90,7 @@
                     { "_number": 1, "_nameKey": "channel.normal", "_capacity": 100, "_experiencePercent": 100 },
                     { "_number": 2, "_nameKey": "channel.pvp", "_capacity": 100, "_bAllowPlayerAttack": 1, "_experiencePercent": 150,
                       "_listEvent": [ { "_eventID": "worldboss", "_startMinute": 720, "_lengthMinutes": 30 } ] },
-                    { "_number": 3, "_nameKey": "channel.veteran", "_capacity": 50, "_experiencePercent": 100, "_requiredStat": "arena.rating", "_requiredStatValue": 1500 }
+                    { "_number": 3, "_nameKey": "channel.veteran", "_capacity": 50, "_experiencePercent": 100, "_requiredStat": "arena_kills", "_requiredStatValue": 100 }
                 ]
             },
             "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }

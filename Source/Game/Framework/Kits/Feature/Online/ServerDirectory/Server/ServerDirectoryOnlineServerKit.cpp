@@ -81,13 +81,21 @@ namespace sw
                 }
                 _server.initialize( &_service, context._metricRegistry );
                 ChannelDependencies channel;
-                channel._pStore   = context._pStore;
-                channel._pStats   = unordered.find<IAccountStatSource>();
-                channel._pChat    = unordered.find<IGroupChannelMembership>();
-                channel._pParty   = unordered.find<IPartyQuery>();
-                channel._pStaff   = unordered.find<const IStaffDirectory>();
-                channel._serverID = context._serverID;
-                return _server.initializeChannels( _channelPolicy, channel );
+                channel._pStore         = context._pStore;
+                channel._pStats         = unordered.find<IAccountStatSource>();
+                channel._pChat          = unordered.find<IGroupChannelMembership>();
+                channel._pParty         = unordered.find<IPartyQuery>();
+                channel._pStaff         = unordered.find<const IStaffDirectory>();
+                channel._serverID       = context._serverID;
+                channel._pBus           = context._pBus;
+                expected<void> channels = _server.initializeChannels( _channelPolicy, channel );
+                // 실패한 시작은 stop 이 거두지 않는다
+                if ( channels.has_value() == false )
+                {
+                    _server.shutdown();
+                    _service.shutdown();
+                }
+                return channels;
             }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 서버 등록 · 배정 요청. */

@@ -1,6 +1,6 @@
 /**
  * @file ChannelLogic.h
- * @brief 채널 좌석 · 대기열 · 비우기의 메모리 로직입니다. 저장소를 읽지 않으며, 제재 · 조건 · 권한 판정은 부르는 쪽(`ServerDirectoryService`)이 한 뒤 부릅니다.
+ * @brief 채널 좌석 · 대기열 · 비우기의 메모리 로직과 운영자 조치 판정입니다. `ChannelLogic` 은 저장소를 읽지 않으며, 제재 · 조건 판정은 부르는 쪽(`ServerDirectoryService`)이 한 뒤 부릅니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -10,9 +10,12 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelPolicy.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
 {
+    class IStaffDirectory;
+
     /** @brief 계정 하나의 채널 이동입니다. 0 은 채널 밖입니다. */
     struct ChannelMove
     {
@@ -55,6 +58,11 @@ namespace sw
         /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
         uint32 getQueuedChannel( AccountID accountID ) const;
         bool   isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const;
+        /**
+         * @brief 저장소를 읽기 전의 운영자 조치 검사입니다. 둘 다 그 채널에 앉아 있어야 하고(NotInChannel), 자기 자신 · 모르는 조치 · 상한 밖 채팅 금지 시간은 NotAllowed 입니다.
+         * @details 운영자 지정 · 대상 등급은 `ChannelModeration` 이 저장소에서 본다.
+         */
+        ChannelResult evaluateModeration( AccountID instigatorID, const ChannelModerateRequest& request ) const;
         /** @brief 앉아 있는 모든 계정입니다(제재 다시 읽기). */
         void getSeatedAccounts( vector<AccountID>& outListAccount ) const;
         void makeEntries( UnixMilliseconds now, vector<ChannelEntry>& outListEntry ) const;
@@ -91,5 +99,20 @@ namespace sw
         vector<ChannelMove>              _listMove;
         unordered_map<AccountID, uint32> _mapAccountToChannel;
         unordered_map<AccountID, Kick>   _mapAccountToKick;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 채널 운영자 조치의 저장소 쪽 판정과 기록입니다. 저장소 스레드에서 부릅니다. */
+    struct SW_KIT_SERVER_API ChannelModeration
+    {
+        /**
+         * @brief 운영자 권한과 대상 등급을 같은 저장 일 안에서 보고(읽은 버전이 커밋 조건), 채팅 금지와 감사 줄을 씁니다. 거절도 감사에 남깁니다.
+         * @param pStaff GM 대상 거절에 씁니다. null 이면 GM 키트가 없는 서버입니다.
+         * @param outResult 조치했으면 Ok. 좌석에서 내보내는 일은 부른 쪽이 합니다.
+         */
+        static ServiceStoreResult apply( IServiceStoreConnection& connection, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
+                                         UnixMilliseconds now, ChannelResult& outResult );
     };
 } // namespace sw
