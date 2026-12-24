@@ -123,7 +123,8 @@ namespace sw
         Gather,     ///< 자원(광물, 정제소)을 캐서 본진으로 나르는 일을 반복한다
         Build,      ///< 일꾼이 그 위치에 건물을 짓는다. 이미 놓인 건물이면 이어서 짓는다
         Hold,       ///< 제자리를 지키며 사거리 안의 적만 공격한다
-        Patrol      ///< 두 지점을 공격 이동으로 오간다(끝나지 않는다)
+        Patrol,     ///< 두 지점을 공격 이동으로 오간다(끝나지 않는다)
+        Enter       ///< 건물 · 수송에 탄다. 공병 · 첩보원이면 적 건물에 들어가 일한다
     };
 
     /** @brief 유닛의 태세입니다(AoE 의 공격 · 방어 · 공격 안 함). 제자리 지키기는 `RTSOrderKind::Hold` 다. */
@@ -213,7 +214,10 @@ namespace sw
         uint8                                    _bSupplyBlocked{ SW_FALSE };
         float32                                  _charge{ 0.0f }; ///< 초무기 건물의 충전 시간(초)
         RTSStance                                _stance{ RTSStance::Aggressive };
+        RTSUnitID                                _container{};       ///< 타고 있는 건물 · 수송. 있으면 판 위에 없다(고를 수 · 맞을 수 · 볼 수 없다)
+        uint8                                    _bOpen{ SW_FALSE }; ///< 성문이 열려 있다
 
+        bool isContained() const { return _container.isValid(); }
         bool isConstructed() const { return _buildProgress >= 1.0f; }
         bool isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
         bool isResource() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Resource; }
@@ -247,6 +251,7 @@ namespace sw
         vector<RTSUnitID>     _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
         vector<hashed_string> _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
         hashed_string         _faction{};              ///< 진영 id(비면 진영 없음)
+        Countdown             _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
         uint8                 _bDefeated{ SW_FALSE };
         uint8                 _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
     };
@@ -268,11 +273,13 @@ namespace sw
             ResourcesDeposited, ///< _value 가 양이다
             SupplyBlocked,
             UnderAttack,
-            PlayerDefeated,     ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
-            Promoted,           ///< 유닛이 진급했다. `_value` 가 새 계급이다
-            ResearchComplete,   ///< 연구 · 시대 발전이 끝났다(`_defID`). `_value` 는 플레이어의 시대다
-            SuperweaponReady,   ///< 초무기 충전이 끝났다(모두에게 알린다)
-            SuperweaponLaunched ///< 초무기를 쐈다. `_position` 이 착탄점이다(모두에게 알린다)
+            PlayerDefeated,      ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
+            Promoted,            ///< 유닛이 진급했다. `_value` 가 새 계급이다
+            ResearchComplete,    ///< 연구 · 시대 발전이 끝났다(`_defID`). `_value` 는 플레이어의 시대다
+            SuperweaponReady,    ///< 초무기 충전이 끝났다(모두에게 알린다)
+            SuperweaponLaunched, ///< 초무기를 쐈다. `_position` 이 착탄점이다(모두에게 알린다)
+            Captured,            ///< 건물을 빼앗겼다. `_player` 는 빼앗긴 쪽, `_unit` 은 건물
+            Infiltrated          ///< 첩보원이 일했다. `_player` 는 당한 쪽, `_value` 는 훔친 광물
         };
         hashed_string   _defID{};
         float3          _position{};
@@ -379,6 +386,13 @@ namespace sw
         /** @brief 지금 자리와 @p target 사이를 오가게 합니다. 두 곳이 한 칸보다 가까우면 `CannotDo` 입니다. */
         RTSCommandResult issuePatrol( RTSUnitID unitID, const float3& target, bool bQueue = false );
         RTSCommandResult issueStance( RTSUnitID unitID, RTSStance stance );
+        /** @brief 내 건물 · 수송에 타거나, 공병 · 첩보원이 적 건물에 들어갑니다. */
+        RTSCommandResult issueEnter( RTSUnitID unitID, RTSUnitID targetID, bool bQueue = false );
+        /** @brief 태운 유닛을 모두 내립니다. 태운 것이 없으면 0 입니다. */
+        int32 unloadAll( RTSUnitID containerID );
+        /** @brief 성문을 여닫습니다. 닫을 자리에 유닛이 서 있으면 `CannotDo` 입니다. */
+        RTSCommandResult toggleGate( RTSUnitID gateID );
+        int32            countPassengers( RTSUnitID containerID ) const;
 
         /** @brief 건물의 생산 대기열에 유닛을 넣습니다. 비용(광물, 가스)은 지금 내고, 보급은 생산을 시작할 때 확인합니다. */
         RTSCommandResult train( RTSUnitID buildingID, const hashed_string& unitID );
@@ -530,8 +544,15 @@ namespace sw
         void updateCharge( RTSUnit& building, float32 deltaTime );
         /** @brief @p unit 둘레의 아군 영웅이 주는 피해 비율 가산(가장 큰 것 하나, 영웅 자신은 제외)입니다. */
         float32 computeAuraBonus( const RTSUnit& unit ) const;
-        void    killUnit( RTSUnit& unit, RTSUnitID killerID );
-        void    placeFootprint( const RTSUnit& unit, bool bBlocked );
+        /** @brief @p unit 이 @p target 에 들어갈 수 있는지(태우기 · 점령 · 첩보)입니다. */
+        bool canEnter( const RTSUnit& unit, const RTSUnit& target ) const;
+        void updateEnter( RTSUnit& unit, RTSOrder& order );
+        void updateContained( RTSUnit& unit, StepSeconds step );
+        void unload( RTSUnit& passenger, const RTSUnit& container );
+        void captureBuilding( RTSUnit& building, int32 newOwner );
+        void infiltrate( RTSUnit& building, int32 spyOwner );
+        void killUnit( RTSUnit& unit, RTSUnitID killerID );
+        void placeFootprint( const RTSUnit& unit, bool bBlocked );
         /** @brief 땅 격자를 지형, 남이 막은 땅, 서 있는 건물과 자원의 발자국으로 다시 칠합니다. */
         void    repaintGrid();
         void    startConstruction( RTSUnit& worker, RTSOrder& order );
@@ -540,10 +561,12 @@ namespace sw
         /** @brief 길찾기 에이전트의 반지름 · 최고 속도를 정의와 연구 보너스로 맞춥니다(놓기 · 복원 · 연구 완료). */
         void               applyAgentSettings( RTSUnit& unit );
         [[nodiscard]] bool findSpawnPosition( const RTSUnit& building, float3& outPosition ) const;
-        RTSCommandResult   evaluateCost( int32 player, const RTSUnitDef& def ) const;
-        void               payCost( RTSPlayer& player, const RTSUnitDef& def ) const;
-        void               refundCost( RTSPlayer& player, const RTSUnitDef& def ) const;
-        void               pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
+        /** @brief 열린 성문과 겹치는 자리인지 봅니다. 그 칸은 걸을 수 있지만 건물은 놓지 못합니다. */
+        bool             overlapsOpenGate( const int2& cell, int32 footprint ) const;
+        RTSCommandResult evaluateCost( int32 player, const RTSUnitDef& def ) const;
+        void             payCost( RTSPlayer& player, const RTSUnitDef& def ) const;
+        void             refundCost( RTSPlayer& player, const RTSUnitDef& def ) const;
+        void             pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
 
     private:
         NavGrid                                 _grid;

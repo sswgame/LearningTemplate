@@ -62,6 +62,17 @@ namespace sw
             context.addError( "RTSCatalog.SuperweaponInvalid", "'%#' has blastDamage but is not a building with a blastRadius", def._id.c_str() );
             bValid = false;
         }
+        // 태우기 · 성벽 · 점령 칸은 종류가 맞지 않으면 아무 일도 하지 않으므로 읽을 때 멈춘다.
+        const bool bBuilding      = def._kind == RTSUnitKind::Building;
+        const bool bSoldierBroken = ( def._bInfantry && def._kind != RTSUnitKind::Unit ) || ( ( def._bCapturer || def._bSpy ) && def._bInfantry == false );
+        const bool bWallBroken    = ( def._bWall && bBuilding == false ) || ( def._bGate && def._bWall == false );
+        const bool bHolderBroken  = def._garrisonCapacity > 0 && bBuilding == false && def._kind != RTSUnitKind::Unit;
+        const bool bRoleBroken    = bSoldierBroken || bWallBroken || bHolderBroken;
+        if ( bValid && bRoleBroken )
+        {
+            context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate or garrison on the wrong kind of unit", def._id.c_str() );
+            bValid = false;
+        }
         if ( def._listTarget.empty() == false )
         {
             def._bTargetsGround = VectorUtil::contains( def._listTarget, RTSAttackTarget::Ground );

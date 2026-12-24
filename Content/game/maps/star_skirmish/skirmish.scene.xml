@@ -176,6 +176,8 @@
 						                          _patrolAction="Skirmish.Patrol"
 						                          _stanceAction="Skirmish.Stance"
 						                          _formationAction="Skirmish.Formation"
+							                          _unloadAction="Skirmish.Unload"
+							                          _gateAction="Skirmish.Gate"
 					                          _fasterAction="Faster"
 					                          _slowerAction="Slower"
 					                          _pauseAction="Pause"
@@ -214,6 +216,8 @@
 							<item>Skirmish.Build.PowerPlant</item>
 							<item>Skirmish.Build.LaserTurret</item>
 							<item>Skirmish.Build.MissileSilo</item>
+							<item>Skirmish.Build.Wall</item>
+							<item>Skirmish.Build.Gate</item>
 						</_listBuildAction>
 						<_listBuildUnitID>
 							<item>supply_depot</item>
@@ -226,6 +230,8 @@
 							<item>power_plant</item>
 							<item>laser_turret</item>
 							<item>missile_silo</item>
+							<item>wall</item>
+							<item>gate</item>
 						</_listBuildUnitID>
 					</RTSCommandInputComponent>
 					<RTSBattlefieldViewComponent _localID="14406087344678571906" _componentName="RTSBattlefieldViewComponent"

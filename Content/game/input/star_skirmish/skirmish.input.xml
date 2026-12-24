@@ -59,6 +59,22 @@
 		<bind source="Key" code="X"/>
 	</action>
 
+	<action name="Skirmish.Unload" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="D"/>
+	</action>
+
+	<action name="Skirmish.Gate" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+
+	<action name="Skirmish.Build.Wall" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="L"/>
+	</action>
+
+	<action name="Skirmish.Build.Gate" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="J"/>
+	</action>
+
 	<action name="Skirmish.CancelTrain" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Delete"/>
 	</action>

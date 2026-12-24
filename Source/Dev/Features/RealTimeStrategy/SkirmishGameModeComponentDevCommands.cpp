@@ -119,11 +119,62 @@ namespace sw
                 const int32 applied = ( *director )->submitCommand( std::move( command ) );
                 return DevCommandReply::okFormat( "skirmish: launched %# superweapons", applied );
             }
+
+            static DevCommandResult runSpawnEnemy( const vector<string>& listArgument )
+            {
+                float32    x          = 0.0f;
+                float32    z          = 0.0f;
+                const bool bPointRead = StringUtil::parseFloat( listArgument[1], x ) && StringUtil::parseFloat( listArgument[2], z );
+                if ( bPointRead == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
+                if ( director.has_value() == false )
+                    return DevCommandFailure::make( director.error() );
+                const int32     enemy  = ( *director )->getLocalPlayer() == 0 ? 1 : 0;
+                const RTSUnitID unitID = ( *director )->getWorld().spawnUnit( hashed_string( listArgument[0].c_str() ), enemy, float3{ x, 0.0f, z } );
+                if ( unitID.isValid() == false )
+                    return DevCommandFailure::make( "skirmish: cannot place that unit there" );
+                return DevCommandReply::okFormat( "skirmish: placed enemy %# at (%#, %#)", listArgument[0].c_str(), x, z );
+            }
+
+            /** @brief 이 화면 플레이어의 @p defID 유닛 전부에게 명령을 내립니다. 대상은 그 좌표의 유닛입니다. */
+            static DevCommandResult runUnitCommand( const vector<string>& listArgument )
+            {
+                float32    x          = 0.0f;
+                float32    z          = 0.0f;
+                const bool bPointRead = StringUtil::parseFloat( listArgument[2], x ) && StringUtil::parseFloat( listArgument[3], z );
+                const bool bSmart     = listArgument[0] == "smart";
+                const bool bUnload    = listArgument[0] == "unload";
+                const bool bKindKnown = bSmart || bUnload || listArgument[0] == "gate";
+                if ( bPointRead == false || bKindKnown == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
+                if ( director.has_value() == false )
+                    return DevCommandFailure::make( director.error() );
+                const int32         player = ( *director )->getLocalPlayer();
+                const hashed_string defID( listArgument[1].c_str() );
+                RTSCommand          command;
+                command._kind     = bSmart ? RTSCommandKind::Smart : ( bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate );
+                command._target   = float3{ x, 0.0f, z };
+                command._targetID = ( *director )->getWorld().pickUnit( command._target );
+                ( *director )->getWorld().forEachUnit( [player, &defID, &command]( const RTSUnit& unit )
+                {
+                    const bool bChosen = unit._owner == player && unit._pDef->_id == defID;
+                    if ( bChosen && static_cast<int32>( command._listUnit.size() ) < RTSCommand::kMaxUnitCount )
+                        command._listUnit.push_back( unit._id );
+                } );
+                const int32 applied = ( *director )->submitCommand( std::move( command ) );
+                return DevCommandReply::okFormat( "skirmish: %# applied to %#", listArgument[0].c_str(), applied );
+            }
         };
     } // namespace
 
     SW_DEV_COMMAND( SkirmishSpawn, "skirmish.spawn", "skirmish.spawn <unit> <x> <z>", "Place a finished unit or building for this screen's player (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runSpawn );
+    SW_DEV_COMMAND( SkirmishSpawnEnemy, "skirmish.spawnEnemy", "skirmish.spawnEnemy <unit> <x> <z>", "Place a finished unit or building for the opponent (single screen only)",
+                    &SkirmishGameModeComponentDevCommandsInternal::runSpawnEnemy );
+    SW_DEV_COMMAND( SkirmishCommand, "skirmish.command", "skirmish.command <smart|unload|gate> <unit> <x> <z>", "Order every unit of one kind of this screen's player; the target is the unit at the point",
+                    &SkirmishGameModeComponentDevCommandsInternal::runUnitCommand );
     SW_DEV_COMMAND( SkirmishResearch, "skirmish.research", "skirmish.research <id>", "Finish a research for this screen's player (single screen only)",
                     &SkirmishGameModeComponentDevCommandsInternal::runResearch );
     SW_DEV_COMMAND( SkirmishLaunch, "skirmish.launch", "skirmish.launch <x> <z>", "Fire every charged superweapon of this screen's player at the map point",

@@ -140,7 +140,8 @@ namespace sw
         world.forEachUnit( [this, &world, bFog, localPlayer]( const RTSUnit& unit )
         {
             const bool bHiddenByFog = bFog && unit._owner != localPlayer && unit._owner != RTSSimulation::kNoOwner && world.isVisibleTo( localPlayer, unit ) == false;
-            if ( bHiddenByFog || _shownUnitModels->find( unit._pDef->_id ) == nullptr ) // 모든 유닛에 모델 줄이 있음은 처음에 보았다 — 없는 것은 다시 읽힌 카탈로그의 새 유닛이다
+            const bool bNotShown    = bHiddenByFog || unit.isContained();            // 탄 유닛은 판 위에 없다
+            if ( bNotShown || _shownUnitModels->find( unit._pDef->_id ) == nullptr ) // 모든 유닛에 모델 줄이 있음은 처음에 보았다 — 없는 것은 다시 읽힌 카탈로그의 새 유닛이다
                 return;
             _unitViews.show( static_cast<size_t>( unit._id.index() ), unit._id );
         } );

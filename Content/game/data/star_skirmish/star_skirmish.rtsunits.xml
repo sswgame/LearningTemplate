@@ -21,7 +21,10 @@
   <Unit id="academy" _base="barracks" name="Academy" hp="600" requires="barracks"/>
   <Unit id="factory" _base="barracks" name="Factory" hp="1250" minerals="200" gas="100" buildTime="60" requires="barracks"/>
   <Unit id="starport" _base="factory" name="Starport" hp="1300" minerals="150" buildTime="55" requires="factory"/>
-  <Unit id="bunker" name="Bunker" kind="Building" hp="350" armor="1" footprint="2" damage="12" range="5" cooldown="1" targets="Ground,Air" producedBy="worker" minerals="100" buildTime="25" requires="barracks" sight="8"/>
+  <!-- 성벽 · 성문(에이지 오브 엠파이어). 성문은 V 로 여닫는다 -->
+  <Unit id="wall" name="Wall" kind="Building" wall="true" hp="400" armor="2" footprint="1" producedBy="worker" minerals="25" buildTime="8" sight="4"/>
+  <Unit id="gate" _base="wall" name="Gate" gate="true" hp="600" footprint="2" minerals="75" buildTime="20"/>
+  <Unit id="bunker" name="Bunker" garrison="4" kind="Building" hp="350" armor="1" footprint="2" damage="12" range="5" cooldown="1" targets="Ground,Air" producedBy="worker" minerals="100" buildTime="25" requires="barracks" sight="8"/>
   <Unit id="missile_turret" name="Missile Turret" kind="Building" hp="200" footprint="2" damage="20" range="7" cooldown="1.2" targets="Air" producedBy="worker" minerals="75" buildTime="25" requires="academy" sight="11"/>
   <!-- 전력(레드얼렛) · 초무기. 발전소 하나(100)로는 사일로(60)와 레이저 포탑(50)을 함께 돌리지 못한다 -->
   <Unit id="power_plant" name="Power Plant" kind="Building" hp="500" armor="1" footprint="2" power="100" producedBy="worker" minerals="100" buildTime="30" requires="barracks"/>
@@ -35,14 +38,20 @@
 
   <!-- 유닛 -->
   <Unit id="worker" name="Worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7"/>
-  <Unit id="marine" name="Marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" minerals="50" supply="1" buildTime="18" sight="7"/>
-  <Unit id="firebat" name="Firebat" hp="50" armor="1" speed="2.25" radius="0.4" damage="16" range="0.6" cooldown="1.2" producedBy="barracks" minerals="50" gas="25" supply="1" buildTime="18" requires="academy" sight="7"/>
+  <Unit id="marine" name="Marine" infantry="true" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" minerals="50" supply="1" buildTime="18" sight="7"/>
+  <Unit id="firebat" name="Firebat" infantry="true" hp="50" armor="1" speed="2.25" radius="0.4" damage="16" range="0.6" cooldown="1.2" producedBy="barracks" minerals="50" gas="25" supply="1" buildTime="18" requires="academy" sight="7"/>
   <Unit id="commander" name="Commander" hero="true" auraRadius="5" auraDamageBonus="0.25" hp="200" armor="1" speed="2.4" radius="0.45" damage="12" range="4" cooldown="0.9" targets="Ground,Air" producedBy="barracks" minerals="200" gas="100" supply="3" buildTime="45" requires="academy" sight="9"/>
   <Unit id="vulture" name="Vulture" hp="80" speed="4.4" radius="0.45" damage="20" range="4" cooldown="1.3" producedBy="factory" minerals="75" supply="2" buildTime="20" sight="8"/>
   <Unit id="tank" name="Siege Tank" hp="150" armor="1" speed="2.0" radius="0.6" damage="30" range="7" cooldown="2.2" producedBy="factory" minerals="150" gas="100" supply="2" buildTime="38" sight="10"/>
   <Unit id="goliath" name="Goliath" hp="125" armor="1" speed="2.2" radius="0.55" damage="12" range="5" cooldown="1.0" targets="Ground,Air" producedBy="factory" minerals="100" gas="50" supply="2" buildTime="30" requires="academy" sight="8"/>
   <Unit id="wraith" name="Wraith" air="true" hp="120" speed="4" radius="0.5" damage="8" range="5" cooldown="1.5" targets="Ground,Air" producedBy="starport" minerals="150" gas="100" supply="2" buildTime="40" sight="7"/>
 
-  <!-- 시대 발전 — 생산 목록 순서가 단축키라 일꾼(Q) 뒤에 둔다(W) -->
+  <!-- 점령 · 첩보 · 수송(레드얼렛의 공병 · 스파이, 스타크래프트의 드랍십) -->
+  <Unit id="spy" name="Spy" infantry="true" spy="true" hp="30" speed="3.0" radius="0.35" producedBy="starport" minerals="200" gas="100" supply="1" buildTime="30" sight="9"/>
+  <Unit id="dropship" name="Dropship" air="true" garrison="8" hp="150" armor="1" speed="3.5" radius="0.6" producedBy="starport" minerals="100" gas="100" supply="2" buildTime="30" sight="8"/>
+
+  <!-- 시대 발전 —생산 목록 순서가 단축키라 일꾼(Q) 뒤에 둔다(W) -->
   <Unit id="atomic_age" name="Atomic Age" kind="Research" age="true" producedBy="command_center" minerals="300" gas="200" buildTime="80" requires="factory" sightBonus="1"/>
+  <!-- 사령부의 E -->
+  <Unit id="engineer" name="Engineer" infantry="true" capturer="true" hp="40" speed="2.25" radius="0.35" producedBy="command_center" minerals="200" supply="1" buildTime="25" requires="barracks" sight="7"/>
 </RTSCatalog>

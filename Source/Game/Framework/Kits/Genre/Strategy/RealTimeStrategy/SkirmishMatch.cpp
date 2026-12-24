@@ -283,7 +283,8 @@ namespace sw
         NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 유닛 슬롯이 앞선 쪽
         getWorld().forEachUnit( [&]( const RTSUnit& unit )
         {
-            if ( unit._owner != enemy || unit.isBuilding() == false )
+            const bool bNotGoal = unit.isBuilding() == false || unit._pDef->_bWall;
+            if ( unit._owner != enemy || bNotGoal )
                 return;
             nearest.offer( float3::getHorizontalDistance( unit._position, groupPosition ), unit._position );
         } );

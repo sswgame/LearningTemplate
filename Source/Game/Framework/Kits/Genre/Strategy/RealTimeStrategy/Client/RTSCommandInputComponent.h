@@ -196,6 +196,10 @@ namespace sw
         hashed_string _stanceAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Formation", Tooltip = "Toggles formation moving" )
         hashed_string _formationAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Unload", Tooltip = "Lets out the units inside the selection" )
+        hashed_string _unloadAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Gate", Tooltip = "Opens or closes the selected gates" )
+        hashed_string _gateAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Jump To Selection", Tooltip = "Moves the camera to the primary selected unit" )
         hashed_string _jumpToSelectionAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Faster" )

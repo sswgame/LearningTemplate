@@ -218,7 +218,8 @@ namespace sw
         const InputMap& inputMap = pInput->getInputMap();
         bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
                                                              &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
-                                                             &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction },
+                                                             &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
+                                                             &_unloadAction, &_gateAction },
                                                            kOwner ) &&
                  bValid;
         bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
@@ -278,6 +279,18 @@ namespace sw
             {
                 _bFormation = _bFormation == SW_TRUE ? SW_FALSE : SW_TRUE;
                 SW_LOG_INFO_ID( "RTSCommandInput.Formation", "[Skirmish] formation %#", _bFormation == SW_TRUE ? "on" : "off" );
+            }
+            const bool bUnload = inputMap.wasActionTriggered( _unloadAction );
+            if ( bUnload || inputMap.wasActionTriggered( _gateAction ) )
+            {
+                RTSCommand command;
+                command._kind     = bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate;
+                command._listUnit = _selection.getSelected();
+                const int32 count = director.submitCommand( std::move( command ) );
+                if ( bUnload )
+                    SW_LOG_INFO_ID( "RTSCommandInput.Unload", "[Skirmish] unloaded %# units", count );
+                else
+                    SW_LOG_INFO_ID( "RTSCommandInput.Gate", "[Skirmish] toggled %# gates", count );
             }
             const bool bHold = inputMap.wasActionTriggered( _holdAction );
             if ( bHold || inputMap.wasActionTriggered( _stopAction ) )
@@ -586,6 +599,18 @@ namespace sw
                     SW_LOG_INFO_ID( "RTSCommandInput.Promoted", "[Skirmish] %# promoted to rank %#", pName, event._value );
                     break;
                 }
+                case RTSEvent::Kind::Captured:
+                {
+                    SW_LOG_INFO_ID( "RTSCommandInput.Captured", "[Skirmish] our %# was captured", pName );
+                    (void)GameSound::postEvent( _blockedSound );
+                    break;
+                }
+                case RTSEvent::Kind::Infiltrated:
+                {
+                    SW_LOG_INFO_ID( "RTSCommandInput.Infiltrated", "[Skirmish] a spy got into our %# (stole %# minerals)", pName, event._value );
+                    (void)GameSound::postEvent( _blockedSound );
+                    break;
+                }
                 case RTSEvent::Kind::SuperweaponReady:
                 case RTSEvent::Kind::SuperweaponLaunched:
                 case RTSEvent::Kind::UnitCreated:
@@ -677,7 +702,7 @@ namespace sw
         RTSUnitID         otherUnit{};
         world.forEachUnit( [&]( const RTSUnit& unit )
         {
-            if ( RTSSelectionInternal::isInRect( unit, minCorner, maxCorner ) == false )
+            if ( unit.isContained() || RTSSelectionInternal::isInRect( unit, minCorner, maxCorner ) == false )
                 return;
             const bool bFirstVisibleOtherUnit = unit._owner != _player && otherUnit.isValid() == false && world.isVisibleTo( _player, unit );
             if ( unit._owner == _player && unit.isMobile() )
@@ -754,7 +779,7 @@ namespace sw
         addUnit( unitID );
         world.forEachUnit( [&]( const RTSUnit& unit )
         {
-            const bool bSameDefInRect = unit._owner == _player && unit._pDef->_id == defID && RTSSelectionInternal::isInRect( unit, minCorner, maxCorner );
+            const bool bSameDefInRect = unit._owner == _player && unit.isContained() == false && unit._pDef->_id == defID && RTSSelectionInternal::isInRect( unit, minCorner, maxCorner );
             if ( bSameDefInRect )
                 addUnit( unit._id );
         } );
@@ -793,7 +818,13 @@ namespace sw
     {
         const auto isDead = [&world]( RTSUnitID unitID )
         { return world.findUnit( unitID ) == nullptr; };
-        VectorUtil::removeIf( _listSelected, isDead );
+        // 탄 유닛은 선택에서 빠지고 부대에는 남는다(내리면 다시 부른다).
+        const auto isHidden = [&world]( RTSUnitID unitID )
+        {
+            const RTSUnit* pUnit = world.findUnit( unitID );
+            return pUnit == nullptr || pUnit->isContained();
+        };
+        VectorUtil::removeIf( _listSelected, isHidden );
         for ( vector<RTSUnitID>& listGroup : _arrGroup )
         {
             VectorUtil::removeIf( listGroup, isDead );

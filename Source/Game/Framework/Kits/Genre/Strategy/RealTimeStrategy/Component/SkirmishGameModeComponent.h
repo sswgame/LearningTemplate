@@ -81,6 +81,18 @@ namespace sw
         /** @brief 이 화면 플레이어의 살아 있는 영웅 수입니다. */
         FUNCTION( Watch = "Skirmish.HeroCount", Tooltip = "Living heroes of the local player" )
         optional<uint32> findHeroCount() const;
+        /** @brief 이 화면 플레이어의 건물 · 수송에 타고 있는 유닛 수입니다. */
+        FUNCTION( Watch = "Skirmish.GarrisonCount", Tooltip = "Local player units inside buildings or transports" )
+        optional<uint32> findGarrisonCount() const;
+        /** @brief 이 화면 플레이어가 가진 건물(성벽 포함) 수입니다. */
+        FUNCTION( Watch = "Skirmish.OwnedBuildingCount", Tooltip = "Buildings the local player owns" )
+        optional<uint32> findOwnedBuildingCount() const;
+        /** @brief 열려 있는 성문 수입니다. */
+        FUNCTION( Watch = "Skirmish.OpenGateCount", Tooltip = "Gates standing open" )
+        optional<uint32> findOpenGateCount() const;
+        /** @brief 첩보원이 전력을 끊어 둔 플레이어 수입니다. */
+        FUNCTION( Watch = "Skirmish.BlackoutCount", Tooltip = "Players whose power a spy has cut" )
+        optional<uint32> findBlackoutCount() const;
         /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;

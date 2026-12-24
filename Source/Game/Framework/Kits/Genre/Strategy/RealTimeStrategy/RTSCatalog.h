@@ -146,6 +146,19 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _auraDamageBonus{ 0.0f }; ///< 영웅: 피해 비율 가산
 
+        PROPERTY( Name = "garrison", Min = 0 )
+        int32 _garrisonCapacity{ 0 }; ///< 건물 · 수송 유닛: 안에 태우는 보병 수
+        PROPERTY()
+        bool _bInfantry{ false }; ///< 건물 · 수송에 탈 수 있다
+        PROPERTY()
+        bool _bWall{ false }; ///< 성벽 · 성문: 승패와 AI 의 마지막 소탕에 세지 않고, 자동 목표에서 가장 뒤다
+        PROPERTY()
+        bool _bGate{ false }; ///< 성문: 열면 걸을 수 있다(양쪽 모두)
+        PROPERTY()
+        bool _bCapturer{ false }; ///< 보병: 적 건물에 들어가면 그 건물을 빼앗고 사라진다(공병)
+        PROPERTY()
+        bool _bSpy{ false }; ///< 보병: 적 본진에서 자원을 훔치고, 다른 건물이면 전력을 끊고 사라진다(첩보)
+
         bool isSuperweapon() const { return _blastDamage > 0.0f; }
         bool canAttack() const { return _damage > 0.0f; }
         bool isMobile() const { return _kind == RTSUnitKind::Unit; }
@@ -202,6 +215,10 @@ namespace sw
         float32 _lowPowerProductionScale{ 1.0f }; ///< 전력이 모자랄 때 생산 · 연구 속도의 배율(1 은 영향 없음)
         PROPERTY( Min = 0.5 )
         float32 _formationSpacing{ 1.2f }; ///< 대형 자리 사이 거리(칸)
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _spyStealRatio{ 0.5f }; ///< 첩보원이 적 본진에서 훔치는 광물 · 가스 비율
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _spyBlackoutDuration{ Duration::fromSeconds( 30 ) }; ///< 첩보원이 끊은 전력이 돌아오기까지
 
         /** @brief 처치 수 @p kills 의 계급(0 = 신병)입니다. 레드얼렛의 진급과 같고, 값은 처치 수에서 바로 나오므로 따로 저장하지 않는다. */
         int32 computeVeteranRank( int32 kills ) const

@@ -22,7 +22,13 @@
   <View id="laser_turret" mesh="guid:145ca1976496a42d47e1890f463b02f1" width="0.72"/>
   <View id="missile_silo" mesh="guid:834c2142b09500e82848b1504a0e8c61" width="2.0"/>
 
+  <View id="wall" mesh="guid:10e627e924d16b31fb8e69a5d8a88c83" width="0.7"/>
+  <View id="gate" mesh="guid:55d72dff35fb1cce7d6c708033448fe9" width="2.0"/>
+
   <!-- 유닛 -->
+  <View id="engineer" mesh="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" width="2.6"/>
+  <View id="spy" mesh="guid:82a1c0f37a9b89561e6a56cf0de23d7b" width="2.1"/>
+  <View id="dropship" mesh="guid:4f53d7513052a01df8e527a0abc6ed50" width="1.4"/>
   <View id="worker" mesh="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" width="2.6"/>
   <View id="marine" mesh="guid:82a1c0f37a9b89561e6a56cf0de23d7b" width="2.1"/>
   <View id="firebat" mesh="guid:351d9d3fc1c6c4fc58ef8ac0dbc991c0" width="2.03"/>

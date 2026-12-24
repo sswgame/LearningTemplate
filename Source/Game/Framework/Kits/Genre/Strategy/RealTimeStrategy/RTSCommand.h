@@ -38,6 +38,8 @@ namespace sw
         Launch,      ///< 초무기 건물마다 `_target` 을 친다
         Patrol,      ///< 유닛마다 지금 자리와 `_target` 을 오간다
         Stance,      ///< 유닛마다 태세를 `_stance` 로 둔다
+        Unload,      ///< 건물 · 수송마다 태운 유닛을 내린다
+        Gate,        ///< 성문마다 여닫는다
         Count,
     };
 
@@ -47,7 +49,7 @@ namespace sw
      */
     struct SW_KIT_API RTSCommand
     {
-        static constexpr FormatDesc kFormat{ "RTSC", 3 };
+        static constexpr FormatDesc kFormat{ "RTSC", 4 };
         static constexpr int32      kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
 
         vector<RTSUnitID> _listUnit{};

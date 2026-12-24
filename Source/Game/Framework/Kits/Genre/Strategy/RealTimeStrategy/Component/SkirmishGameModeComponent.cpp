@@ -28,7 +28,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 4 };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 5 };
         };
     } // namespace
 } // namespace sw
@@ -169,6 +169,57 @@ namespace sw
         {
             count += unit._owner == player && unit._pDef->_bHero ? 1u : 0u;
         } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findGarrisonCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            count += unit._owner == player && unit.isContained() ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findOwnedBuildingCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            count += unit._owner == player && unit.isBuilding() ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findOpenGateCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        uint32 count = 0;
+        getWorld().forEachUnit( [&count]( const RTSUnit& unit )
+        {
+            count += unit._bOpen != SW_FALSE ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findBlackoutCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        uint32 count = 0;
+        for ( int32 player = 0; player < _match.getPlayerCount(); ++player )
+        {
+            const RTSPlayer* const pPlayer = getWorld().findPlayer( player );
+            count += pPlayer != nullptr && pPlayer->_blackout.isActive() ? 1u : 0u;
+        }
         return count;
     }
 
