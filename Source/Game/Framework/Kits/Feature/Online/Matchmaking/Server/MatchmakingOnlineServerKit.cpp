@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
@@ -127,6 +128,7 @@ namespace sw
                 _server.shutdown();
                 _agent.shutdown();
                 _queue.shutdown();
+                _matchSanction.shutdown(); // 대기열 뒤에 비운다(늦은 확인 답이 새 일을 시작하지 않는다)
                 _partyLobby.shutdown();
             }
 
@@ -134,6 +136,7 @@ namespace sw
             SharedAssetRef<MatchModeCatalog> _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌
             vector<MatchModeDef>             _listMode;
             PartyLobbyLogic                  _partyLobby;
+            MatchSanctionSource              _matchSanction; ///< `_queue` 가 가리킨다
             MatchQueueLogic                  _queue;
             MatchmakingService               _server;
             MatchServerAgent                 _agent;    ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)

@@ -3,6 +3,8 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
@@ -18,7 +20,9 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
@@ -1034,6 +1038,64 @@ SW_TEST_CASE( MatchQueueLogicTest, PartyLeaderQueuesWholeParty )
     SW_EXPECT_EQUAL( 0, party._world._server._queue.getLocalTicketCount() );
     party.poll();
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::Ok ); // 파티 기록의 티켓도 지워졌다
+}
+
+/** @brief [MatchQueueLogicTest] 파티원 하나가 매칭 제한이면 파티장의 줄 서기가 MatchBanned 이고 티켓이 없다 */
+SW_TEST_CASE( MatchQueueLogicTest, BannedPartyMemberBlocksLeader )
+{
+    PartyQueueWorld party( 2 );
+    (void)party.makeParty( kAlice, kBob );
+    party._world._server._matchSanction._listBanned.push_back( kBob );
+
+    SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::MatchBanned );
+    SW_EXPECT_EQUAL( 0, party._world._server._queue.getLocalTicketCount() );
+}
+
+namespace
+{
+    struct MatchSanctionSink
+    {
+        MatchmakingServiceResult _result{ MatchmakingResult::Ok };
+        uint64                   _checkTag{ 0 };
+
+        void onRead( uint64 checkTag, MatchmakingServiceResult result )
+        {
+            _checkTag = checkTag;
+            _result   = result;
+        }
+    };
+} // namespace
+
+/** @brief [MatchQueueLogicTest] 저장소 확인: 살아 있는 매칭 제한은 MatchBanned, 지난 것은 Ok, 저장소가 없으면 Unavailable(통과시키지 않는다) */
+SW_TEST_CASE( MatchQueueLogicTest, StoreSanctionSourceReadsActiveBan )
+{
+    MemoryServiceDatabase database;
+    MemoryServiceStore    store( &database );
+    ServiceSanctionState  state;
+    state._arrUntil[ServiceSanctionKind::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
+    ServiceTransaction transaction;
+    ServiceSanction::stageWrite( transaction, kBob, state );
+    SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    MatchSanctionSink   sink;
+    MatchSanctionSource source;
+    const auto          onRead = SW_DELEGATE_METHOD( IMatchSanctionSource::ReadDelegate, &MatchSanctionSink::onRead, &sink );
+    source.requestMatchBan( 1, vector<AccountID>{ kAlice }, kNow, onRead );
+    SW_EXPECT_TRUE( sink._result.hasError( OnlineError::kUnavailable ) );
+
+    source.linkStore( &store );
+    source.requestMatchBan( 2, vector<AccountID>{ kAlice, kBob }, kNow, onRead );
+    while ( store.pollCompletions() > 0 )
+    {
+    }
+    SW_EXPECT_EQUAL( uint64( 2 ), sink._checkTag );
+    SW_EXPECT_TRUE( sink._result == MatchmakingResult::MatchBanned );
+    source.requestMatchBan( 3, vector<AccountID>{ kBob }, kNow + Duration::fromMilliseconds( 100 ), onRead );
+    while ( store.pollCompletions() > 0 )
+    {
+    }
+    SW_EXPECT_TRUE( sink._result == MatchmakingResult::Ok );
+    source.shutdown();
 }
 
 /** @brief [MatchQueueLogicTest] 줄 선 바로 뒤(파티 기록에 쓰는 동안) 빠져도 기록에 없는 티켓이 남지 않아 다시 설 수 있다(결함: 지우기가 쓰기보다 먼저 읽어 아무것도 하지 않았고, 뒤에 닿은 쓰기가 파티를 "줄 섬" 에 가뒀다) */
