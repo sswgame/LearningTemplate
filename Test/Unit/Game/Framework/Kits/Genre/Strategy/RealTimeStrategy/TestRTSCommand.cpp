@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestRTSCommand )
 
@@ -14,11 +15,9 @@ SW_TEST_FILE_BEGIN( TestRTSCommand )
 
 namespace
 {
-    constexpr const utf8* kUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kUnitXML = R"(
   <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" buildTime="75" sight="10" cost="Minerals:400"/>
-  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
 
     sw::RTSCommand makeSample()
     {
@@ -104,7 +103,7 @@ SW_TEST_CASE( RTSCommandTest, WriteListRefusesACommandOverTheUnitLimit )
 SW_TEST_CASE( RTSCommandTest, ApplyTakesOnlyTheIssuersUnits )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSCommandTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     sw::RTSSimulation world( catalog, 32, 32 );
     sw::Wallet arrWallet[2];
     (void)world.addPlayer( 0, arrWallet[0], sw::float3{} );

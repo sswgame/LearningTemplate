@@ -10,10 +10,8 @@
 #include "Engine/World/Physics/Component/JointComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestJointComponent )
 
@@ -30,9 +28,8 @@ namespace
         /** @brief private PROPERTY 두 칸을 리플렉션으로 쓴 뒤 에디터가 값을 고친 것처럼 다시 짓기를 건다. 두 칸을 다 쓴 뒤 한 번만 알려 한쪽만 바뀐 중간 상태로 짓지 않는다. */
         static void setAxes( JointComponent& joint, const float3& axis, const float3& normalAxis )
         {
-            const TypeInfo& type = *JointComponent::StaticType();
-            *type.requireCodeProperty( hashed_string( kAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) )       = axis;
-            *type.requireCodeProperty( hashed_string( kNormalAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) ) = normalAxis;
+            test::ReflectedFieldRead::edit<float3>( joint, kAxisName )       = axis;
+            test::ReflectedFieldRead::edit<float3>( joint, kNormalAxisName ) = normalAxis;
             joint.onPropertyChanged( hashed_string( kNormalAxisName ) );
         }
     };

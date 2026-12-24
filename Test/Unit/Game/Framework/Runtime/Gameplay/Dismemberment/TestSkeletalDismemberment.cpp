@@ -48,9 +48,7 @@ namespace
         /** @brief 필수 칸 `_severedSurfaceChannel` 을 채웁니다 — 시작할 때도 뜬 상태를 되돌릴 때도 본다. */
         static void fillSeveredChannel( SkeletalDismembermentComponent& severing )
         {
-            const PropertyInfo* pChannel = SkeletalDismembermentComponent::StaticType()->findProperty( hashed_string( "_severedSurfaceChannel" ) );
-            SW_REQUIRE_NOT_NULL( pChannel );
-            *pChannel->getValuePointer<hashed_string>( static_cast<void*>( &severing ) ) = hashed_string( "Blood" );
+            test::ReflectedFieldRead::edit<hashed_string>( severing, "_severedSurfaceChannel" ) = hashed_string( "Blood" );
         }
 
         /** @brief 띠 하나입니다 — 정점 0 ~ 3 은 영역 0, 4 · 5 는 영역 1 입니다. 삼각형 넷 중 마지막만 영역 1 의 정점이 둘입니다. */

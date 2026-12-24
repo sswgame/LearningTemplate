@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
@@ -26,7 +27,7 @@ namespace sw
         {
             test::ReflectedMethod<void()>::call( cache, "waitForLoadsInFlight" );
             cache.clearCache();
-            std::swap( test::reflectedField<unique_ptr<IShaderBytecodeProvider>>( cache, "_pProvider" ), pProvider );
+            std::swap( test::ReflectedFieldRead::edit<unique_ptr<IShaderBytecodeProvider>>( cache, "_pProvider" ), pProvider );
             return pProvider;
         }
     };

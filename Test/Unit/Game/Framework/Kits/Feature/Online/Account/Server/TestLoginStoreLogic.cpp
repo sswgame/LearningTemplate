@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLoginStoreLogic )
@@ -321,14 +322,9 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         LoginGrant grant;
         SW_REQUIRE_TRUE( fixture.login( name, "correct horse", grant ) == LoginResult::Ok );
         listAccountID.push_back( grant._identity._accountID );
-        LedgerTransferRequest coins{ test::OpenLedgerPolicy::get() };
-        coins.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( grant._identity._accountID ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 50 );
-        coins._journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
-        coins._journalKey += "/test.grant";
-        coins._reason = "test.grant";
-        coins._time   = kNow;
-        LedgerTransferResult coinsResult;
-        SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, coins, coinsResult ) == LedgerResult::Ok );
+        string journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
+        journalKey += "/test.grant";
+        test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), grant._identity._accountID, "cur.gold", 50, journalKey, kNow );
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         UnixMilliseconds outDue{ 0 };
@@ -362,11 +358,8 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     SW_EXPECT_TRUE( fixture.login( "Judy_12", "correct horse", grant, due + Duration::fromMilliseconds( 3 ) ) == LoginResult::WrongCredentials );
 
     // 지운 Judy 의 잔액은 같은 정리에서 소각됐고 묘비가 남는다. 취소한 Ivan 의 잔액은 그대로다(감사 P0-7)
-    LedgerBalance balance;
-    SW_REQUIRE_TRUE( Ledger::readBalance( fixture.database, LedgerHolder::makeAccount( listAccountID[0] ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( int64{ 50 }, balance._amount );
-    SW_REQUIRE_TRUE( Ledger::readBalance( fixture.database, LedgerHolder::makeAccount( listAccountID[1] ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( int64{ 0 }, balance._amount );
+    SW_EXPECT_EQUAL( int64{ 50 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[0], "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[1], "cur.gold" ) );
     ServiceRecord tombstone;
     SW_EXPECT_TRUE( fixture.database.readRecord( Ledger::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[1] ), tombstone ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( fixture.database.readRecord( Ledger::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[0] ), tombstone ) == ServiceStoreResult::NotFound );

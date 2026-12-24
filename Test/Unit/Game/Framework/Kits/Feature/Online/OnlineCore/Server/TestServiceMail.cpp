@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestServiceMail )
@@ -46,12 +47,7 @@ namespace
 
     void grantGold( sw::MemoryServiceDatabase& database, uint64 accountID, int64 amount )
     {
-        sw::LedgerTransferRequest request{ sw::test::OpenLedgerPolicy::get() };
-        request.addPosting( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( accountID ), sw::LedgerAssetID::parseOrEmpty( "gold" ), amount );
-        request._journalKey = "test/grant";
-        request._reason     = "test.grant";
-        sw::LedgerTransferResult result;
-        SW_EXPECT_TRUE( sw::Ledger::executeTransfer( database, request, result ) == sw::LedgerResult::Ok );
+        sw::test::LedgerTestUtil::grant( database, sw::test::OpenLedgerPolicy::get(), accountID, "gold", amount, "test/grant" );
     }
 } // namespace
 
@@ -164,9 +160,8 @@ SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )
     bool       bReplayed = false;
     SW_REQUIRE_TRUE( send( database, gift, mailKey, bReplayed ) == sw::LedgerResult::Ok );
 
+    SW_EXPECT_EQUAL( int64( 10 ), sw::test::LedgerTestUtil::readAccountBalance( database, kSender, "gold" ) );
     sw::LedgerBalance balance;
-    SW_REQUIRE_TRUE( sw::Ledger::readBalance( database, sw::LedgerHolder::makeAccount( kSender ), *sw::LedgerAssetID::tryParse( "gold" ), balance ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( int64( 10 ), balance._amount );
     SW_REQUIRE_TRUE( sw::Ledger::readBalance( database, sw::ServiceMail::makeEscrowHolder( mailKey ), *sw::LedgerAssetID::tryParse( "gold" ), balance ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int64( 20 ), balance._amount );
 

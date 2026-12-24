@@ -9,7 +9,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 
@@ -41,9 +41,9 @@ namespace
         /** @brief 들고 있는 값 · 정렬 집합 키 수입니다(만료됐지만 아직 지우지 않은 키도 센다). */
         static size_t getStoredKeyCount( sw::MemoryCacheDatabase& database )
         {
-            sw::ScopedLock<sw::mutex> lock{ sw::test::reflectedField<sw::mutex>( database, kMutexField ) };
-            return sw::test::reflectedField<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ValueEntry>>( database, kMapValueField ).size()
-                 + sw::test::reflectedField<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ScoreSetEntry>>( database, kMapScoreField ).size();
+            sw::ScopedLock<sw::mutex> lock{ sw::test::ReflectedFieldRead::edit<sw::mutex>( database, kMutexField ) };
+            return sw::test::ReflectedFieldRead::edit<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ValueEntry>>( database, kMapValueField ).size()
+                 + sw::test::ReflectedFieldRead::edit<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ScoreSetEntry>>( database, kMapScoreField ).size();
         }
     };
 

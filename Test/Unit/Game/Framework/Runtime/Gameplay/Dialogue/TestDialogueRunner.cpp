@@ -22,7 +22,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueRunner )
@@ -721,7 +720,7 @@ SW_TEST_CASE( DialogueRunnerTest, ExpressionFollowsTheShownLine )
     pRunner->setGraph( builder._asset );
     pRunner->setSpeakerObject( 1, pHead->getHandle() );
     manager.beginPlay();
-    const vector<float32>& listWeight = test::reflectedField<vector<float32>>( *pFace, "_listExpressionWeight" );
+    const vector<float32>& listWeight = test::ReflectedFieldRead::readReference<vector<float32>>( *pFace, "_listExpressionWeight" );
     SW_REQUIRE_EQUAL( size_t( 1 ), listWeight.size() );
 
     SW_REQUIRE_TRUE( pRunner->startDialogue() );

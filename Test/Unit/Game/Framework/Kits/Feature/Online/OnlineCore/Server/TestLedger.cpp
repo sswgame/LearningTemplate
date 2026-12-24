@@ -8,6 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -35,9 +36,7 @@ namespace
 
     int64 readGold( sw::MemoryServiceDatabase& database, uint64 accountID )
     {
-        sw::LedgerBalance balance;
-        SW_EXPECT_TRUE( sw::Ledger::readBalance( database, sw::LedgerHolder::makeAccount( accountID ), *sw::LedgerAssetID::tryParse( kGold ), balance ) == sw::ServiceStoreResult::Ok );
-        return balance._amount;
+        return sw::test::LedgerTestUtil::readAccountBalance( database, accountID, kGold );
     }
 
     void expectAuditBalanced( sw::MemoryServiceDatabase& database )

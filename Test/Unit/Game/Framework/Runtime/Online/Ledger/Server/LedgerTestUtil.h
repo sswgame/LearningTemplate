@@ -19,10 +19,11 @@ namespace sw::test
             return balance._amount;
         }
 
-        /** @brief 발행처 → 계정 @p accountID 로 @p amount 를 옮깁니다. 같은 @p journalKey 로 다시 부르면 원장이 재생으로 막는다. */
-        static void grant( IServiceStoreConnection& connection, const ILedgerPolicy& policy, AccountID accountID, string_view assetID, int64 amount, string_view journalKey )
+        /** @brief 발행처 → 계정 @p accountID 로 @p amount 를 옮깁니다. 같은 @p journalKey 로 다시 부르면 원장이 재생으로 막는다. @p now 는 내역 · 분개 만료에 적히는 시각입니다. */
+        static void grant( IServiceStoreConnection& connection, const ILedgerPolicy& policy, AccountID accountID, string_view assetID, int64 amount, string_view journalKey, UnixMilliseconds now = UnixMilliseconds{} )
         {
             LedgerTransferRequest request{ policy };
+            request._time = now;
             request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
             execute( connection, request, journalKey, "test.grant" );
         }

@@ -25,18 +25,9 @@ namespace
 {
     struct TestPulleyRigInternal
     {
-        static constexpr float32 kFrame    = 1.0f / 60.0f;
         static constexpr float32 kHalf     = 0.25f;
         static constexpr float32 kPulleyY  = 5.0f;
         static constexpr float32 kSideDist = 1.0f; // 관절의 기본 바퀴 점(±1) 바로 아래
-
-        static void run( GameObjectManager& manager, uint32 frameCount )
-        {
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                manager.update( GameSeconds{ kFrame } );
-            }
-        }
 
         /** @brief (0, 5, 0) 의 도르래 관절 오브젝트입니다. */
         static JointComponent* addPulley( GameObjectManager& manager )
@@ -78,7 +69,7 @@ SW_TEST_CASE( PulleyRigTest, HeavyLoadLiftsLightLoad )
     SW_REQUIRE_NOT_NULL( pHeavy );
     SW_REQUIRE_NOT_NULL( pLight );
     manager.beginPlay();
-    Internal::run( manager, 30 );
+    test::PhysicsTestBodies::runFrames( manager,30 );
 
     SW_REQUIRE_TRUE( pJoint->getJointHandle().isValid() );
     SW_EXPECT_TRUE( pHeavy->getWorldPosition()._y < 2.8f );
@@ -97,12 +88,12 @@ SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
     RigidBodyComponent* pLoad = Internal::addLoad( manager, *pJoint, "Load", float3{ 0.0f, 1.0f, 0.0f }, 10.0f );
     SW_REQUIRE_NOT_NULL( pLoad );
     manager.beginPlay();
-    Internal::run( manager, 30 );
+    test::PhysicsTestBodies::runFrames( manager,30 );
     SW_REQUIRE_TRUE( pJoint->getJointHandle().isValid() );
     SW_EXPECT_NEAR( 1.0f, pLoad->getWorldPosition()._y, 0.05f ); // 지을 때 길이 4 m 에 매달려 있다
 
     pJoint->setRopeLength( 2.0f );
-    Internal::run( manager, 120 );
+    test::PhysicsTestBodies::runFrames( manager,120 );
     SW_EXPECT_NEAR( 3.0f, pLoad->getWorldPosition()._y, 0.15f );
 }
 
@@ -137,9 +128,8 @@ SW_TEST_CASE( PulleyRigTest, WinchHooksAndReleasesTheNearestLooseBody )
 /** @brief [PulleyRigTest] 체인 궤도는 스플라인 길이를 간격으로 나눈 수의 링크를 놓고 흐른 거리를 간격으로 감는다 */
 SW_TEST_CASE( PulleyRigTest, ChainTrackFlowsLinks )
 {
-    using Internal = TestPulleyRigInternal;
     GameObjectManager manager;
-    GameObject*       pObject = manager.createGameObject( hashed_string( "Track" ) );
+    GameObject*       pObject= manager.createGameObject( hashed_string( "Track" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     SplineComponent* pSpline = pObject->addComponent<SplineComponent>();
     SW_REQUIRE_NOT_NULL( pSpline );
@@ -157,7 +147,7 @@ SW_TEST_CASE( PulleyRigTest, ChainTrackFlowsLinks )
     SW_REQUIRE_NOT_NULL( pChain );
     const float32* pTravel = pChain->getTypeInfo()->requireCodeProperty( hashed_string( "_travel" ) ).getValuePointer<float32>( static_cast<void*>( pChain ) );
     manager.beginPlay();
-    Internal::run( manager, 15 ); // 1 m/s 로 0.25 초
+    test::PhysicsTestBodies::runFrames( manager,15 ); // 1 m/s 로 0.25 초
 
     SW_REQUIRE_TRUE( pLinks->getInstances().size() == 20 ); // 둘레 10 m ÷ 0.5 m
     SW_EXPECT_NEAR( 0.25f, *pTravel, 0.02f );

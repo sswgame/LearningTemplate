@@ -13,7 +13,6 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -187,8 +186,7 @@ namespace
         /** @brief 씬 데이터가 적는 `_combo` 칸을 코드로 정합니다(`initialize` 뒤, 판을 열기 전에). */
         void setCombo( const utf8* pComboID ) const
         {
-            const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( "_combo" ) );
-            *pProperty->getValuePointer<CatalogKey<JRPGComboDef>>( _pGameMode ) = CatalogKey<JRPGComboDef>( hashed_string( pComboID ) );
+            test::ReflectedFieldRead::edit<CatalogKey<JRPGComboDef>>( *_pGameMode, "_combo" ) = CatalogKey<JRPGComboDef>( hashed_string( pComboID ) );
         }
     };
 } // namespace
@@ -238,9 +236,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     };
     for ( const auto& soundProperty : kArrSoundProperty )
     {
-        const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( soundProperty[0] ) );
-        SW_REQUIRE_NOT_NULL( pProperty );
-        *pProperty->getValuePointer<hashed_string>( pGameMode ) = hashed_string( soundProperty[1] );
+        test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, soundProperty[0] ) = hashed_string( soundProperty[1] );
     }
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );

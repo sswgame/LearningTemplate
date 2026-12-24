@@ -52,8 +52,6 @@ namespace
 {
     struct TestMovementPadsInternal
     {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
-
         /** @brief 들어올 때마다 @p actions 를 부르는 패드 볼륨입니다(패드 프리팹과 같이 `_bOnce` 꺼짐). 동작 글이 틀리면 nullptr 입니다. */
         static TriggerComponent* addPad( GameObject& object, string_view actions )
         {
@@ -62,14 +60,6 @@ namespace
                 return nullptr;
             pPad->setOnce( false );
             return pPad;
-        }
-
-        static void run( GameObjectManager& manager, uint32 frameCount )
-        {
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                manager.update( GameSeconds{ kFrame } );
-            }
         }
     };
 } // namespace
@@ -86,12 +76,12 @@ SW_TEST_CASE( MovementPadTest, LaunchPadSetsDynamicBodyVelocity )
     TriggerComponent* pLaunch = Internal::addPad( *pPad, "movement.launch" );
     SW_REQUIRE_NOT_NULL( pLaunch );
     manager.beginPlay();
-    Internal::run( manager, 2 );
+    test::PhysicsTestBodies::runFrames( manager,2 );
 
     GameObject*           pCrate = manager.createGameObject( hashed_string( "Crate" ) );
     RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{}, 0.25f, PhysicsBodyType::Dynamic, false );
     SW_REQUIRE_NOT_NULL( pBody );
-    Internal::run( manager, 4 );
+    test::PhysicsTestBodies::runFrames( manager,4 );
 
     SW_EXPECT_EQUAL( 1, pLaunch->getFireCount() );
     SW_EXPECT_NEAR( 12.0f, pBody->getLinearVelocity()._y, 0.5f ); // 중력 0 — 쏜 속도가 남는다

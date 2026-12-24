@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
@@ -8,6 +7,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
 
 SW_TEST_FILE_BEGIN( TestChannelLogic )
 
@@ -37,15 +37,6 @@ namespace
         }
         return policy;
     }
-
-    /** @brief 이벤트 하나를 손으로 여는 일정입니다. */
-    class FixedLiveEvents final : public sw::ILiveEventQuery
-    {
-    public:
-        sw::string _openEvent{};
-
-        bool isLiveEventOpen( sw::string_view eventID, sw::AccountID /*accountID*/, sw::UnixMilliseconds /*now*/ ) const override { return eventID == sw::string_view( _openEvent ); }
-    };
 
     /** @brief 계정 하나만 GM 입니다. */
     class FixedStaffDirectory final : public sw::IStaffDirectory
@@ -129,7 +120,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
     policy._listChannel[1]._eventExperiencePercent = 200;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
-    FixedLiveEvents events;
+    sw::test::FakeLiveEventQuery events;
     SW_EXPECT_EQUAL( 150, logic.computeExperiencePercent( 2, 1, kNow, &events ) );
     events._openEvent = "bonus";
     SW_EXPECT_EQUAL( 300, logic.computeExperiencePercent( 2, 1, kNow, &events ) );

@@ -18,7 +18,7 @@
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTickModes )
 
@@ -32,8 +32,8 @@ struct TickBatchRegistryTestAccess
 
     static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
     {
-        ScopedLock<mutex> lock{ test::reflectedField<mutex>( registry, kMutexField ) };
-        return test::reflectedField<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kListEntryField ).getCount();
+        ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( registry, kMutexField ) };
+        return test::ReflectedFieldRead::edit<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kListEntryField ).getCount();
     }
 };
 

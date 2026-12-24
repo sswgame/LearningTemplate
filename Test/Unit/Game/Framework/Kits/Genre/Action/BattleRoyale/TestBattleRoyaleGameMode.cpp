@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleGameMode )
@@ -217,7 +217,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ThrownFragHurtsTheEnemy )
 {
     BattleRoyaleDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
-    test::reflectedField<float32>( *test._pGameMode, "_botSpeed" ) = 0.1f;
+    test::ReflectedFieldRead::edit<float32>( *test._pGameMode, "_botSpeed" ) = 0.1f;
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
@@ -240,8 +240,8 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, VehicleBurnsFuelAndTheDeadLeaveACrate )
 {
     BattleRoyaleDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
-    test::reflectedField<int32>( *test._pGameMode, "_squadCount" ) = 3;
-    test::reflectedField<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
+    test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_squadCount" ) = 3;
+    test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
@@ -265,8 +265,8 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, MateKeepsTheDriverSeatFreeAndTheZoneWear
 {
     BattleRoyaleDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
-    test::reflectedField<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
-    test::reflectedField<sw::BattleRoyaleViewPolicy>( *test._pGameMode, "_viewPolicy" ) = sw::BattleRoyaleViewPolicy::ThirdOnly;
+    test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( *test._pGameMode, "_listVehiclePosition" ).push_back( sw::float2{ 25.0f, 25.0f } );
+    test::ReflectedFieldRead::edit<sw::BattleRoyaleViewPolicy>( *test._pGameMode, "_viewPolicy" ) = sw::BattleRoyaleViewPolicy::ThirdOnly;
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
@@ -444,13 +444,13 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DeadPlayerUsePicksTheNextPerson )
 {
     BattleRoyaleDirectorTest test;
     SW_REQUIRE_TRUE( test.open() );
-    test::reflectedField<int32>( *test._pGameMode, "_squadCount" ) = 3; // 죽은 뒤 볼 사람이 둘
+    test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_squadCount" ) = 3; // 죽은 뒤 볼 사람이 둘
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     SW_EXPECT_EQUAL( BattleRoyaleGameModeComponent::kPlayer, test._pGameMode->getCameraPerson() );
     SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) ); // 모두 내리기 전에는 판이 피해를 받지 않는다
-    BattleRoyaleMatch& match = test::reflectedField<sw::optional<BattleRoyaleMatch>>( *test._pGameMode, "_match" ).value();
+    BattleRoyaleMatch& match = test::ReflectedFieldRead::edit<sw::optional<BattleRoyaleMatch>>( *test._pGameMode, "_match" ).value();
     (void)match.applyDamage( BattleRoyaleGameModeComponent::kPlayer, 1, 1000.0f, BattleRoyaleHitZone::Limb );
 
     const int32 first = test._pGameMode->getCameraPerson();

@@ -18,51 +18,34 @@ SW_TEST_FILE_BEGIN( TestGimmickTriggerOverlap )
 
 using namespace sw;
 
-namespace
-{
-    struct TestGimmickTriggerOverlapInternal
-    {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
-
-        static void run( GameObjectManager& manager, uint32 frameCount )
-        {
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                manager.update( GameSeconds{ kFrame } );
-            }
-        }
-    };
-} // namespace
-
 /**
  * @brief [GimmickTriggerOverlapTest] 폰이 트리거 안에서 생기면(접속) 인원 1, 폰의 감지 범위(트리거)가 꺼져도 몸이 안이면 1, 폰을 지우면(접속 끊김) 0
  * @details 예전에는 이벤트가 바디 쌍마다 와 몸이 여럿인 대상은 첫 이탈에서 빠졌고, 세지 않는 상대 트리거의 이탈도 몸을 뺐다.
  */
 SW_TEST_CASE( GimmickTriggerOverlapTest, PawnLoginRangeAndLogout )
 {
-    using Internal = TestGimmickTriggerOverlapInternal;
     GameObjectManager manager;
     GameObject*       pPlate = manager.createGameObject( hashed_string( "Plate" ) );
     (void)test::PhysicsTestBodies::addBox2D( *pPlate, float3{}, 2.0f, PhysicsBodyType::Static, true );
     GimmickTriggerComponent* pTrigger = pPlate->addComponent<GimmickTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     manager.beginPlay();
-    Internal::run( manager, 2 );
+    test::PhysicsTestBodies::runFrames( manager,2 );
 
     GameObject*           pPawn  = manager.createGameObject( hashed_string( "Pawn" ) ); // 접속 — 서버가 트리거 안에 폰을 만든다
     RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pPawn, float3{ 0.5f, 0.0f, 0.0f }, 0.25f, PhysicsBodyType::Dynamic, false );
     RigidBody2DComponent* pRange = test::PhysicsTestBodies::addBox2D( *pPawn, float3{}, 0.75f, PhysicsBodyType::Dynamic, true ); // 감지 범위 — primary(몸)에 붙는다
     SW_REQUIRE_NOT_NULL( pBody );
     SW_REQUIRE_NOT_NULL( pRange );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1, pTrigger->getOccupantCount() );
 
     pRange->setActive( false ); // 범위만 꺼진다 — 몸은 안에 있다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1, pTrigger->getOccupantCount() );
 
     manager.destroyGameObject( pPawn ); // 접속 끊김
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 0, pTrigger->getOccupantCount() );
 }
 
@@ -71,7 +54,6 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, PawnLoginRangeAndLogout )
  */
 SW_TEST_CASE( GimmickTriggerOverlapTest, BodyAndTriggerLeaveSeparately )
 {
-    using Internal = TestGimmickTriggerOverlapInternal;
     GameObjectManager manager;
     GameObject*       pPlate = manager.createGameObject( hashed_string( "Plate" ) );
     (void)test::PhysicsTestBodies::addBox2D( *pPlate, float3{}, 2.0f, PhysicsBodyType::Static, true );
@@ -79,19 +61,19 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, BodyAndTriggerLeaveSeparately )
     SW_REQUIRE_NOT_NULL( pTrigger );
     test::ReflectedFieldRead::write<bool>( *pTrigger, "_bCountTriggers", true );
     manager.beginPlay();
-    Internal::run( manager, 2 );
+    test::PhysicsTestBodies::runFrames( manager,2 );
 
     GameObject*           pPawn  = manager.createGameObject( hashed_string( "Pawn" ) );
     RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pPawn, float3{ 0.5f, 0.0f, 0.0f }, 0.25f, PhysicsBodyType::Dynamic, false );
     RigidBody2DComponent* pRange = test::PhysicsTestBodies::addBox2D( *pPawn, float3{}, 0.75f, PhysicsBodyType::Dynamic, true );
     SW_REQUIRE_TRUE( pBody != nullptr && pRange != nullptr );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1, pTrigger->getOccupantCount() );
     pRange->setActive( false ); // 범위만 나간다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1, pTrigger->getOccupantCount() );
     pBody->setActive( false ); // 몸도 나간다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 0, pTrigger->getOccupantCount() );
 }
 
