@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Platform/Input/Core/HidPadState.h"
@@ -35,7 +36,7 @@ namespace sw
         /** @brief 꽂혀 있는 지원 패드를 찾아 엽니다. HID 목록을 훑으므로 간격을 두고 부릅니다. */
         [[nodiscard]] bool open();
         void               close();
-        bool               isOpen() const { return _device != INVALID_HANDLE_VALUE; }
+        bool               isOpen() const { return _device.isValid(); }
         /** @brief 입력을 내는 상태입니다. Switch 는 초기화가 끝나야 참입니다. */
         bool isReady() const { return isOpen() && ( _kind == Kind::Sony || _switch.isReady() ); }
 
@@ -60,9 +61,9 @@ namespace sw
         void               logOpenFailureOnce( const utf8* pReason );
 
     private:
-        HANDLE                 _device;
-        HANDLE                 _readEvent;
-        HANDLE                 _writeEvent;
+        ScopedWindowsHandle    _device;
+        ScopedWindowsHandle    _readEvent;
+        ScopedWindowsHandle    _writeEvent;
         OVERLAPPED             _overlapped;
         OVERLAPPED             _writeOverlapped;
         vector<uint8>          _buffer;

@@ -134,7 +134,7 @@ namespace sw
 
     optional<SeaShipFrame> SeaVoyageGameModeComponent::findShipFrame( const GameObjectManager& manager, int32 ship ) const
     {
-        const GameObject* const     pObject = manager.resolveGameObject( ship == SeaVoyageSim::kPlayerShip ? _playerShip : _enemyShip );
+        const GameObject* const     pObject = manager.resolveGameObject( getShipHandle( ship ) );
         const SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )
             return nullopt;
@@ -156,7 +156,7 @@ namespace sw
         for ( const int32 ship : { SeaVoyageSim::kPlayerShip, SeaVoyageSim::kEnemyShip } )
         {
             const optional<SeaShipFrame> frame   = findShipFrame( manager, ship );
-            const GameObject* const      pObject = manager.resolveGameObject( ship == SeaVoyageSim::kPlayerShip ? _playerShip : _enemyShip );
+            const GameObject* const      pObject = manager.resolveGameObject( getShipHandle( ship ) );
             const BoatComponent* const   pBoat   = pObject != nullptr ? pObject->getComponent<BoatComponent>() : nullptr;
             const bool                   bUsable = frame.has_value() && pBoat != nullptr;
             if ( bUsable == false )
@@ -175,7 +175,7 @@ namespace sw
     {
         for ( const int32 ship : { SeaVoyageSim::kPlayerShip, SeaVoyageSim::kEnemyShip } )
         {
-            GameObject* const    pObject = manager.resolveGameObject( ship == SeaVoyageSim::kPlayerShip ? _playerShip : _enemyShip );
+            GameObject* const    pObject = manager.resolveGameObject( getShipHandle( ship ) );
             BoatComponent* const pBoat   = pObject != nullptr ? pObject->getComponent<BoatComponent>() : nullptr;
             if ( pBoat == nullptr )
                 continue;
@@ -207,7 +207,7 @@ namespace sw
     {
         for ( const int32 ship : { SeaVoyageSim::kPlayerShip, SeaVoyageSim::kEnemyShip } )
         {
-            GameObject* const        pObject   = manager.resolveGameObject( ship == SeaVoyageSim::kPlayerShip ? _playerShip : _enemyShip );
+            GameObject* const        pObject   = manager.resolveGameObject( getShipHandle( ship ) );
             BuoyancyComponent* const pBuoyancy = pObject != nullptr ? pObject->getComponent<BuoyancyComponent>() : nullptr;
             if ( pBuoyancy == nullptr )
                 continue;
@@ -226,7 +226,7 @@ namespace sw
         GameObjectManager& manager = *getOwner().getMutableManager();
         for ( const int32 ship : { SeaVoyageSim::kPlayerShip, SeaVoyageSim::kEnemyShip } )
         {
-            GameObject* const     pObject = manager.resolveGameObject( ship == SeaVoyageSim::kPlayerShip ? _playerShip : _enemyShip );
+            GameObject* const     pObject = manager.resolveGameObject( getShipHandle( ship ) );
             SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot == nullptr )
                 continue;

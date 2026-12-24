@@ -686,11 +686,8 @@ namespace sw
         check._eventCount = body._eventCount;
         check._hash       = body._hash;
         if ( pEntry->_listHashCheck.size() >= kMaxHashCheckCount )
-        {
             ++_stats._overflowCount;
-            pEntry->_listHashCheck.erase( pEntry->_listHashCheck.begin() );
-        }
-        pEntry->_listHashCheck.push_back( check );
+        VectorUtil::pushKeepingLast( pEntry->_listHashCheck, check, kMaxHashCheckCount );
         return NetHandleResult::Handled;
     }
 

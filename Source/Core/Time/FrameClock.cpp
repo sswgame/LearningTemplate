@@ -106,7 +106,7 @@ namespace sw
         frameTime._deltaTime      = deltaTime;
         frameTime._fixedDeltaTime = StepSeconds{ _params._fixedDeltaTime };
         // 상한을 넘긴 시간은 누적기가 버린다 — 시뮬레이션이 실시간보다 느려지는 쪽을 택한다.
-        frameTime._fixedStepCount = static_cast<uint32>( _stepTimer.consume( deltaTime ) );
+        frameTime._fixedStepCount = static_cast<uint32>( _stepTimer.consume( deltaTime ).getCount() );
         return frameTime;
     }
 } // namespace sw

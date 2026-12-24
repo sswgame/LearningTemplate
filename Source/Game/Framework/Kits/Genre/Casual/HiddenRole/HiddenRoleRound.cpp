@@ -33,13 +33,6 @@ namespace sw
 
             static bool isCrewSide( HiddenRoleRole role ) { return role == HiddenRoleRole::Crew || role == HiddenRoleRole::Sheriff; }
 
-            static float32 computeDistance( const float2& from, const float2& to )
-            {
-                const float32 dx = to._x - from._x;
-                const float32 dy = to._y - from._y;
-                return MathUtil::sqrt( dx * dx + dy * dy );
-            }
-
             static bool isInsideWall( const HiddenRoleRules& rules, const float2& point )
             {
                 for ( const HiddenRoleWall& wall : rules._listWall )
@@ -55,7 +48,7 @@ namespace sw
             /** @brief 두 점 사이를 벽이 가리지 않으면 true 입니다. */
             static bool isClear( const HiddenRoleRules& rules, const float2& from, const float2& to )
             {
-                const float32 distance = computeDistance( from, to );
+                const float32 distance = float2::getDistance( from, to );
                 if ( distance < MathUtil::kLooseEpsilon )
                     return true;
                 Ray ray;
@@ -220,7 +213,7 @@ namespace sw
                 HiddenRolePlayer& body = _listPlayer[static_cast<size_t>( index )];
                 if ( body._bBody == false )
                     continue;
-                const bool bNear  = HiddenRoleRoundInternal::computeDistance( player._position, body._bodyPosition ) <= rules._interactRange;
+                const bool bNear  = float2::getDistance( player._position, body._bodyPosition ) <= rules._interactRange;
                 const bool bClear = HiddenRoleRoundInternal::isClear( rules, player._position, body._bodyPosition );
                 if ( bNear == false || bClear == false )
                     continue;
@@ -235,7 +228,7 @@ namespace sw
                 callMeeting( rules, playerIndex, HiddenRoleEvent::BodyReported );
                 return true;
             }
-            const bool bAtButton = HiddenRoleRoundInternal::computeDistance( player._position, rules._buttonPosition ) <= rules._interactRange;
+            const bool bAtButton = float2::getDistance( player._position, rules._buttonPosition ) <= rules._interactRange;
             const bool bCanCall  = bMayCallMeeting && player._emergencyLeft > 0;
             const bool bButtonOn = bAtButton && _bLightsOut == false;
             if ( bButtonOn && bCanCall )
@@ -244,7 +237,7 @@ namespace sw
                 callMeeting( rules, playerIndex, HiddenRoleEvent::EmergencyCalled );
                 return true;
             }
-            const bool bAtPanel = HiddenRoleRoundInternal::computeDistance( player._position, rules._lightPanelPosition ) <= rules._interactRange;
+            const bool bAtPanel = float2::getDistance( player._position, rules._lightPanelPosition ) <= rules._interactRange;
             if ( bAtPanel && _bLightsOut )
             {
                 _bLightsOut = false;
@@ -256,7 +249,7 @@ namespace sw
                 const int32 ventCount = static_cast<int32>( rules._listVentPosition.size() );
                 for ( int32 vent = 0; vent < ventCount; ++vent )
                 {
-                    if ( HiddenRoleRoundInternal::computeDistance( player._position, rules._listVentPosition[static_cast<size_t>( vent )] ) > rules._interactRange )
+                    if ( float2::getDistance( player._position, rules._listVentPosition[static_cast<size_t>( vent )] ) > rules._interactRange )
                         continue;
                     player._position = rules._listVentPosition[static_cast<size_t>( ( vent + 1 ) % ventCount )];
                     return true;
@@ -270,7 +263,7 @@ namespace sw
         for ( int32 task = 0; task < taskCount; ++task )
         {
             const bool bOpen = ( player._taskMask & ( 1u << task ) ) != 0 && ( player._doneMask & ( 1u << task ) ) == 0;
-            if ( bOpen == false || HiddenRoleRoundInternal::computeDistance( player._position, rules._listTaskPosition[static_cast<size_t>( task )] ) > rules._interactRange )
+            if ( bOpen == false || float2::getDistance( player._position, rules._listTaskPosition[static_cast<size_t>( task )] ) > rules._interactRange )
                 continue;
             if ( player._currentTask == task )
                 return true;
@@ -287,7 +280,7 @@ namespace sw
         if ( player._currentTask == HiddenRolePlayer::kNoTask )
             return;
         const float2& site = rules._listTaskPosition[static_cast<size_t>( player._currentTask )];
-        if ( HiddenRoleRoundInternal::computeDistance( player._position, site ) > rules._interactRange )
+        if ( float2::getDistance( player._position, site ) > rules._interactRange )
         {
             player._currentTask = HiddenRolePlayer::kNoTask; // 자리를 뜨면 처음부터다
             return;
@@ -317,7 +310,7 @@ namespace sw
             const bool              bSelfOrPartner = index == playerIndex || bPartner;
             if ( bSelfOrPartner || other._bAlive == false )
                 continue;
-            const float32 distance = HiddenRoleRoundInternal::computeDistance( attacker._position, other._position );
+            const float32 distance = float2::getDistance( attacker._position, other._position );
             if ( distance > nearest || HiddenRoleRoundInternal::isClear( rules, attacker._position, other._position ) == false )
                 continue;
             target  = index;
@@ -430,7 +423,7 @@ namespace sw
         // 살인자는 꺼진 조명에도 본다
         const bool    bDark = _bLightsOut && viewer._role != HiddenRoleRole::Impostor;
         const float32 range = bDark ? rules._visionRange * rules._darkVisionScale : rules._visionRange;
-        return HiddenRoleRoundInternal::computeDistance( viewer._position, point ) <= range && HiddenRoleRoundInternal::isClear( rules, viewer._position, point );
+        return float2::getDistance( viewer._position, point ) <= range && HiddenRoleRoundInternal::isClear( rules, viewer._position, point );
     }
 
     bool HiddenRoleRound::canHear( const HiddenRoleRules& rules, int32 listenerIndex, int32 speakerIndex ) const
@@ -444,7 +437,7 @@ namespace sw
             return false; // 산 사람은 유령을 못 듣는다
         if ( _phase == HiddenRolePhase::Meeting )
             return true;
-        if ( HiddenRoleRoundInternal::computeDistance( listener._position, speaker._position ) > rules._voiceRange )
+        if ( float2::getDistance( listener._position, speaker._position ) > rules._voiceRange )
             return false;
         return listener._bAlive == false || HiddenRoleRoundInternal::isClear( rules, listener._position, speaker._position );
     }
@@ -523,7 +516,7 @@ namespace sw
         const HiddenRolePlayer& speaker  = _listPlayer[static_cast<size_t>( speakerIndex )];
         if ( _phase == HiddenRolePhase::Meeting )
             return 1.0f;
-        const float32 distance = HiddenRoleRoundInternal::computeDistance( listener._position, speaker._position );
+        const float32 distance = float2::getDistance( listener._position, speaker._position );
         return 1.0f - HiddenRoleRoundInternal::kVoiceFade * MathUtil::min( distance / rules._voiceRange, 1.0f );
     }
 
@@ -616,8 +609,8 @@ namespace sw
                     const float32 signY = ( corner & 2 ) != 0 ? 1.0f : -1.0f;
                     const float2  point{ wall._center._x + signX * ( wall._half._x + HiddenRoleRoundInternal::kCornerGap ),
                                         wall._center._y + signY * ( wall._half._y + HiddenRoleRoundInternal::kCornerGap ) };
-                    const float32 toCorner = HiddenRoleRoundInternal::computeDistance( player._position, point );
-                    const float32 length   = toCorner + HiddenRoleRoundInternal::computeDistance( point, goal );
+                    const float32 toCorner = float2::getDistance( player._position, point );
+                    const float32 length   = toCorner + float2::getDistance( point, goal );
                     const bool    bCloser  = toCorner > HiddenRoleRoundInternal::kArrived && length < best;
                     if ( bCloser == false || HiddenRoleRoundInternal::isClear( rules, player._position, point ) == false )
                         continue;
@@ -626,7 +619,7 @@ namespace sw
                 }
             }
         }
-        const float32 distance = HiddenRoleRoundInternal::computeDistance( player._position, waypoint );
+        const float32 distance = float2::getDistance( player._position, waypoint );
         if ( distance <= HiddenRoleRoundInternal::kArrived )
             return;
         const float2 direction{ ( waypoint._x - player._position._x ) / distance, ( waypoint._y - player._position._y ) / distance };
@@ -687,7 +680,7 @@ namespace sw
             }
             if ( bot._bCalled )
             {
-                if ( HiddenRoleRoundInternal::computeDistance( bot._position, bot._calledPosition ) <= rules._interactRange )
+                if ( float2::getDistance( bot._position, bot._calledPosition ) <= rules._interactRange )
                 {
                     bot._bCalled = false;
                 }

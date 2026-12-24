@@ -92,7 +92,9 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool tryGetChannelPlayerKill( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 지금 채널 줄의 @p pField 를 담습니다(목록에 없으면 0). 온라인 세션이 없으면 false 입니다. */
+            template <typename Field>
+            [[nodiscard]] static bool tryGetCurrentChannelField( Field ChannelEntry::* pField, float64& outValue )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
@@ -102,24 +104,19 @@ namespace sw
                 for ( const ChannelEntry& entry : client.getChannelList()._listChannel )
                 {
                     if ( entry._number == client.getChannelNumber() )
-                        outValue = static_cast<float64>( entry._bPlayerKill );
+                        outValue = static_cast<float64>( entry.*pField );
                 }
                 return true;
             }
 
+            [[nodiscard]] static bool tryGetChannelPlayerKill( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return tryGetCurrentChannelField( &ChannelEntry::_bPlayerKill, outValue );
+            }
+
             [[nodiscard]] static bool tryGetChannelExperience( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
-                    return false;
-                const ServerDirectoryClient& client = pSession->get<ServerDirectoryClient>();
-                outValue                            = 0.0;
-                for ( const ChannelEntry& entry : client.getChannelList()._listChannel )
-                {
-                    if ( entry._number == client.getChannelNumber() )
-                        outValue = static_cast<float64>( entry._experiencePercent );
-                }
-                return true;
+                return tryGetCurrentChannelField( &ChannelEntry::_experiencePercent, outValue );
             }
 
             [[nodiscard]] static bool tryGetChannelResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )

@@ -172,6 +172,11 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr && pStats->readProgress( JRPGGameModeComponentInternal::kProgressFile, _progress ) == false )
             SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", JRPGGameModeComponentInternal::kProgressFile );
+        prepareProgress();
+    }
+
+    void JRPGGameModeComponent::prepareProgress()
+    {
         if ( _progress._roster.getCurrent().empty() && _storyRules._listCharacter.empty() == false )
             (void)_progress._roster.switchTo( _storyRules, _storyRules._listCharacter.front()._id ); // 목록의 주인공이라 거절되지 않는다
         advanceDungeonDay();
@@ -336,9 +341,7 @@ namespace sw
     void JRPGGameModeComponent::resetStory()
     {
         _progress = JRPGStoryProgress{};
-        if ( _storyRules._listCharacter.empty() == false )
-            (void)_progress._roster.switchTo( _storyRules, _storyRules._listCharacter.front()._id );
-        advanceDungeonDay();
+        prepareProgress();
         saveProgress();
         if ( _run.has_value() )
             applyPassive();

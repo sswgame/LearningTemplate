@@ -77,9 +77,14 @@ namespace sw
 
     bool PartyComponent::isCoopReady( const hashed_string& id ) const
     {
-        const PartyMemberDef* pDef      = findDefinition( id );
-        const size_t          ruleIndex = pDef != nullptr ? static_cast<size_t>( pDef - _listDefinition.data() ) : _listRule.size();
-        return ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._coopCondition );
+        const CompiledRule* const pRule = findRule( id );
+        return pRule != nullptr && pRule->_bValid && evaluateRule( pRule->_coopCondition );
+    }
+
+    const PartyComponent::CompiledRule* PartyComponent::findRule( const hashed_string& id ) const
+    {
+        const PartyMemberDef* const pDef = findDefinition( id );
+        return pDef != nullptr ? VectorUtil::findAt( _listRule, static_cast<int32>( pDef - _listDefinition.data() ) ) : nullptr;
     }
 
     void PartyComponent::onTick( TickContext& context )
@@ -122,8 +127,8 @@ namespace sw
         }
         if ( findMember( id ) != nullptr )
             return PartyResult::AlreadyMember;
-        const size_t ruleIndex = static_cast<size_t>( pDef - _listDefinition.data() );
-        const bool   bAllowed  = ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._recruitCondition );
+        const CompiledRule* const pRule    = findRule( id );
+        const bool                bAllowed = pRule != nullptr && pRule->_bValid && evaluateRule( pRule->_recruitCondition );
         if ( bAllowed == false )
             return PartyResult::ConditionFailed;
         if ( pDef->_recruitQuest.empty() == false )
@@ -140,7 +145,7 @@ namespace sw
             }
         }
         // 들자마자 나가는 일원은 받지 않는다(영입 · 이탈 조건이 겹치는 데이터)
-        const ConditionExpr& leave = _listRule[ruleIndex]._leaveCondition;
+        const ConditionExpr& leave = pRule->_leaveCondition;
         if ( leave.isEmpty() == false && evaluateRule( leave ) )
             return PartyResult::ConditionFailed;
         PartyMember member;
@@ -211,8 +216,7 @@ namespace sw
     {
         if ( _listMember.empty() )
             return;
-        const uint32     next  = ( static_cast<uint32>( _listMember.front()._order ) + 1u ) % static_cast<uint32>( PartyOrder::Count );
-        const PartyOrder order = static_cast<PartyOrder>( next );
+        const PartyOrder order = computeNextPartyOrder( _listMember.front()._order );
         for ( PartyMember& member : _listMember )
         {
             member._order   = order;
@@ -225,8 +229,7 @@ namespace sw
         PartyMember* const pMember = findMutableMember( id );
         if ( pMember == nullptr )
             return false;
-        const uint32 next = ( static_cast<uint32>( pMember->_order ) + 1u ) % static_cast<uint32>( PartyOrder::Count );
-        pMember->_order   = static_cast<PartyOrder>( next );
+        pMember->_order   = computeNextPartyOrder( pMember->_order );
         pMember->_bPosted = false;
         return true;
     }
@@ -384,11 +387,10 @@ namespace sw
 
     bool PartyComponent::isLeaving( const PartyMember& member ) const
     {
-        const PartyMemberDef* pDef      = findDefinition( member._id );
-        const size_t          ruleIndex = pDef != nullptr ? static_cast<size_t>( pDef - _listDefinition.data() ) : _listRule.size();
-        if ( ruleIndex >= _listRule.size() )
+        const CompiledRule* const pRule = findRule( member._id );
+        if ( pRule == nullptr )
             return false;
-        const ConditionExpr& leave = _listRule[ruleIndex]._leaveCondition;
+        const ConditionExpr& leave = pRule->_leaveCondition;
         return leave.isEmpty() == false && evaluateRule( leave );
     }
 

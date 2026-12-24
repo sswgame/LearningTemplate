@@ -400,11 +400,8 @@ namespace sw
 
             if ( def._listShot.empty() )
                 continue;
-            combatant._attackTimer.update( frameTime );
-            if ( combatant._attackTimer.isActive() )
+            if ( combatant._attackTimer.updateRepeat( frameTime, def._ai._attackCoolTime, true ) == false )
                 continue;
-            // 늦은 시간을 이어서 발사 빈도가 fps 에 묶이지 않게 한다(최대 한 간격까지만 이어 가므로, 멈춘 프레임 뒤에 몰아 쏘지 않는다).
-            combatant._attackTimer.restart( def._ai._attackCoolTime );
             ++outResult._enemyVolleyCount;
 
             // 탄은 정의의 줄마다 한 발이다. 겨냥 방향을 `_angle` 만큼 돌린 쪽으로 난다(0은 겨냥 방향, π/2 는 (−y, x) 방향). 수치는 그 줄의 탄 정의다.

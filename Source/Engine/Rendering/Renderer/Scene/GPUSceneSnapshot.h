@@ -296,12 +296,13 @@ namespace sw
 {
     /**
      * @struct GPUMaterialGroup
-     * @brief 셰이더 타입(머티리얼 셰이더 경로)별 머티리얼 데이터 원소 목록입니다. CPU 스냅샷의 일부입니다.
-     * @details 원소 순서가 곧 materialIndex 다. 같은 셰이더를 쓰는 머티리얼과 인스턴스는 구조체 레이아웃이 같아 한 버퍼에 쌓인다.
+     * @brief (머티리얼 셰이더 경로, 원소 stride)별 머티리얼 데이터 원소 목록입니다. CPU 스냅샷의 일부입니다.
+     * @details 원소 순서가 곧 materialIndex 다. 같은 셰이더에 같은 stride 인 머티리얼과 인스턴스만 한 버퍼에 쌓인다.
      */
     struct GPUMaterialGroup
     {
         string                     _shaderPath;
+        uint64                     _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::_mapMaterialGroupBuffer`)의 열쇠
         vector<GPUMaterialElement> _listEntry;
         // 원소 인덱스 테이블(키에서 인덱스, 마지막 사용 빌드, 프리리스트, 직전 조회)은 빌더의 것이다
         // (`GPUSceneBuilder::MaterialGroupState`). 스냅샷에는 RT 가 읽는 것만 싣는다. 테이블을 여기 두면
@@ -340,6 +341,20 @@ namespace sw
                 return false;
             inoutListRun.push_back( GPUInstanceDirtyRange{ slot, 1u } );
             return true;
+        }
+
+        /** @brief 시작 순으로 넣는 구간 [@p start, @p start + @p count) 를 더합니다. 끝 구간에 겹치거나 이어지면 늘립니다. */
+        static void appendMerged( vector<GPUInstanceDirtyRange>& inoutListRun, uint32 start, uint32 count )
+        {
+            if ( inoutListRun.empty() == false && start <= inoutListRun.back()._start + inoutListRun.back()._count )
+            {
+                GPUInstanceDirtyRange& back = inoutListRun.back();
+                const uint32           end  = start + count;
+                if ( end > back._start + back._count )
+                    back._count = end - back._start;
+                return;
+            }
+            inoutListRun.push_back( GPUInstanceDirtyRange{ start, count } );
         }
     };
 } // namespace sw

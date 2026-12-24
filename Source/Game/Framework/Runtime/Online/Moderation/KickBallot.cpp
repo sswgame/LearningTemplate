@@ -30,11 +30,7 @@ namespace sw
     {
         if ( isBanned( accountID ) )
             return;
-        while ( _listBannedID.empty() == false && static_cast<int32>( _listBannedID.size() ) >= maxCount )
-        {
-            _listBannedID.erase( _listBannedID.begin() );
-        }
-        _listBannedID.push_back( accountID );
+        VectorUtil::pushKeepingLast( _listBannedID, accountID, maxCount );
     }
 
     bool KickBallot::isBanned( AccountID accountID ) const

@@ -30,34 +30,6 @@ namespace sw
                 return false;
             }
 
-            /** @brief `<Camp id at/>` · `<Beacon id at/>` 를 읽습니다. 한 지역에 하나씩이고, 두 번 적으면 원소 표(`once`)가 알린다. */
-            [[nodiscard]] static bool readSite( const XMLNode& node, ValidationContext& context, AdventureSiteDef& outSite )
-            {
-                auto [def, bDefRead] = XMLFields::readProperties<AdventureSiteDef>( node, context );
-                if ( bDefRead )
-                    outSite = def;
-                return bDefRead;
-            }
-
-            /** @brief `<Hall monster at/>` · `<Boss monster at/>` 한 줄을 읽습니다. */
-            [[nodiscard]] static bool readSpawn( const XMLNode& node, ValidationContext& context, vector<AdventureSpawnDef>& outListSpawn )
-            {
-                auto [def, bDefRead] = XMLFields::readProperties<AdventureSpawnDef>( node, context );
-                if ( bDefRead )
-                    outListSpawn.push_back( def );
-                return bDefRead;
-            }
-
-            /** @brief `<Prop>` · `<Plate>` 한 줄을 읽습니다. 자리는 부른 쪽이 검사합니다. */
-            template <typename TDef>
-            [[nodiscard]] static bool readEntry( const XMLNode& node, ValidationContext& context, vector<TDef>& outList )
-            {
-                auto [def, bDefRead] = XMLFields::readProperties<TDef>( node, context );
-                if ( bDefRead )
-                    outList.push_back( def );
-                return bDefRead;
-            }
-
             /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>` · `<Barrier>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
             struct RegionReader
             {
@@ -72,27 +44,27 @@ namespace sw
                 }
                 bool readCamp( const XMLNode& node, ValidationContext& context )
                 {
-                    return readSite( node, context, _region._camp ) && validateInside( _region, _region._camp._position, "camp", context );
+                    return XMLElementValueRead::read( _region._camp, node, context ) && validateInside( _region, _region._camp._position, "camp", context );
                 }
                 bool readBeacon( const XMLNode& node, ValidationContext& context )
                 {
-                    return readSite( node, context, _region._beacon ) && validateInside( _region, _region._beacon._position, "beacon", context );
+                    return XMLElementValueRead::read( _region._beacon, node, context ) && validateInside( _region, _region._beacon._position, "beacon", context );
                 }
                 bool readHall( const XMLNode& node, ValidationContext& context )
                 {
-                    return readSpawn( node, context, _region._listHallSpawn ) && validateInside( _region, _region._listHallSpawn.back()._position, "hall spawn", context );
+                    return GameDataXML::readInto( node, context, _region._listHallSpawn ) && validateInside( _region, _region._listHallSpawn.back()._position, "hall spawn", context );
                 }
                 bool readBoss( const XMLNode& node, ValidationContext& context )
                 {
-                    return readSpawn( node, context, _region._listBossSpawn ) && validateInside( _region, _region._listBossSpawn.back()._position, "boss spawn", context );
+                    return GameDataXML::readInto( node, context, _region._listBossSpawn ) && validateInside( _region, _region._listBossSpawn.back()._position, "boss spawn", context );
                 }
                 bool readProp( const XMLNode& node, ValidationContext& context )
                 {
-                    return readEntry( node, context, _region._listProp ) && validateInside( _region, _region._listProp.back()._position, "prop", context );
+                    return GameDataXML::readInto( node, context, _region._listProp ) && validateInside( _region, _region._listProp.back()._position, "prop", context );
                 }
                 bool readPlate( const XMLNode& node, ValidationContext& context )
                 {
-                    if ( readEntry( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
+                    if ( GameDataXML::readInto( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
                         return false;
                     const AdventurePlateDef& plate = _region._listPlate.back();
                     if ( plate._kind != AdventurePlateKind::Race )
@@ -106,7 +78,7 @@ namespace sw
                 }
                 bool readCell( const XMLNode& node, ValidationContext& context )
                 {
-                    return readEntry( node, context, _region._listCell ) && validateInside( _region, _region._listCell.back()._position, "cell", context );
+                    return GameDataXML::readInto( node, context, _region._listCell ) && validateInside( _region, _region._listCell.back()._position, "cell", context );
                 }
             };
         };

@@ -150,9 +150,7 @@ namespace sw
         const float2 move = input.getVector2D( _moveAction );
         if ( director.getRun().getPhase() == SurvivorsPhase::Playing )
         {
-            const float32 length = MathUtil::sqrt( move._x * move._x + move._y * move._y );
-            const float32 scale  = length > 1.0f ? 1.0f / length : 1.0f;
-            director.setMoveInput( float2{ move._x * scale, move._y * scale } );
+            director.setMoveInput( move.clampedToLength( 1.0f ) );
             return;
         }
         const int32 lastSlot = static_cast<int32>( director.getRun().getChoices().size() ) - 1;

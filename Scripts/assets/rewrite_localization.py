@@ -187,7 +187,7 @@ def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
 
 
 def read_translations(path: Path) -> tuple[str, dict[str, TranslationRow]]:
-    """번역 표 하나: (머리 줄, 문화권, 키 → 줄)."""
+    """번역 표 하나: (문화권, 키 → 줄)."""
     culture, map_element = _read_entries(path, "TranslationTable", "key")
     _require_unquoted_arguments(path, map_element, "text")
     map_row = {key: TranslationRow(element.get("text", ""), int(element.get("sourceHash", "0"), 16), element.get("review") == "true", element.get("translatorComment", ""))
@@ -208,7 +208,7 @@ def write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
 
 
 def read_memory(path: Path) -> tuple[str, dict[str, str]]:
-    """번역 메모리 하나: (머리 줄, 문화권, 원문 → 번역)."""
+    """번역 메모리 하나: (문화권, 원문 → 번역)."""
     culture, map_element = _read_entries(path, "TranslationMemory", "source")
     return culture, {source: element.get("text", "") for source, element in map_element.items()}
 

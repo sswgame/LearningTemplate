@@ -222,7 +222,7 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
 
 def find_macro_statics(text: str) -> list[int]:
     """매크로 본문이 함수 정적 가변 변수를 두는 줄."""
-    return [text.count("\n", 0, m.start()) + 1 for m in re.finditer(r"(?m)^[ \t]*#\s*define\b(?:.*\\\n)*.*", text)
+    return [get_line_of(text, m.start()) for m in re.finditer(r"(?m)^[ \t]*#\s*define\b(?:.*\\\n)*.*", text)
             if re.search(r"\bstatic\b(?!_assert|_cast)\s+(?!constexpr|const\b|inline\b)[\w:<>]+[^;\\]*\bs_\w+", m.group(0)) and "{" in m.group(0) and re.search(r"\)\s*\\?\s*\{", m.group(0))]
 
 

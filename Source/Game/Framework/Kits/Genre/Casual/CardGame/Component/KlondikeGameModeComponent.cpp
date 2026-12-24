@@ -189,10 +189,9 @@ namespace sw
 
     void KlondikeGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() == false || _autoPlayTimer.update( frameTime ) == false )
+        if ( isAutoPlayOn() == false || _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) == false )
             return;
         const bool bStuck = stepAutoPlay() == false;
-        _autoPlayTimer.start( _autoPlayInterval );
         settle();
         if ( bStuck && isMatchEnded() == false )
         {

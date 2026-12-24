@@ -59,7 +59,7 @@ from refactor.rename_scan import (
     write_naming_table, write_text,
 )
 from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
-from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, is_reflection_input
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of, is_reflection_input
 from lint.rules.naming_words.naming_words import get_banned_new_name
 
 TAG = "[rename-symbol]"
@@ -363,7 +363,7 @@ def find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
     if path.suffix.lower() not in SHADER_SOURCE_EXTENSIONS or old not in text or path.name == SHADER_SHARED_HEADER or SHADER_SHARED_INCLUDE.search(text):
         return []
     list_skip = sorted([match.span() for match in C_LITERAL_OR_COMMENT.finditer(text)] + find_marked_spans(text))
-    return sorted({text.count("\n", 0, match.start()) + 1 for match in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", text)
+    return sorted({get_line_of(text, match.start()) for match in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", text)
                    if not is_inside(list_skip, match.start())})
 
 

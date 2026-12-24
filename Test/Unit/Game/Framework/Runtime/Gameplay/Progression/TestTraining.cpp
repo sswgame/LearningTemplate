@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTraining )
@@ -48,7 +49,7 @@ namespace
 
         vector<TrainingDrillDef>& drillList()
         {
-            return *_pTraining->getTypeInfo()->requireCodeProperty( hashed_string( "_listDrill" ) ).getValuePointer<vector<TrainingDrillDef>>( static_cast<void*>( _pTraining ) );
+            return test::ReflectedFieldRead::edit<vector<TrainingDrillDef>>( *_pTraining, "_listDrill" );
         }
 
         void addDrill( const utf8* pID, int64 cost, int32 fatigue )

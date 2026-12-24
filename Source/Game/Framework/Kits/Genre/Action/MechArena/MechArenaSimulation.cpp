@@ -402,10 +402,9 @@ namespace sw
     {
         if ( _bStarted == SW_FALSE )
             return;
-        const int32 stepCount = _timer.consume( frameTime );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
         {
-            step( _timer.getStep() );
+            step( stepTime );
         }
     }
 

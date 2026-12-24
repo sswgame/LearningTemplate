@@ -68,14 +68,6 @@ namespace sw
 
             static bool has( uint32 bits, uint32 action ) { return ( bits & ( 1u << action ) ) != 0; }
 
-            static optional<float3> findPosition( const GameObject& object )
-            {
-                const SceneComponent* pScene = object.getPrimarySceneComponent();
-                if ( pScene == nullptr )
-                    return nullopt;
-                return pScene->getWorldPosition();
-            }
-
             /** @brief @p prefab 을 @p position 에 세우고 색 @p color 를 넣습니다. 지면 nullptr 입니다(까닭은 프리팹 캐시가 남긴다). */
             static GameObject* spawnPainted( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const float3& position, const float3& color )
             {
@@ -168,20 +160,18 @@ namespace sw
 
     optional<float3> HideSeekComponent::findSurfaceColor( const GameObject& object ) const
     {
-        const optional<float3> position = HideSeekComponentInternal::findPosition( object );
+        const optional<float3> position = object.findWorldPosition();
         if ( position.has_value() == false )
             return nullopt;
         optional<float3> color;
         float32          nearest = _pickRadius;
         for ( const GameObject* pSurface : _listSurface )
         {
-            const optional<float3>     surface = HideSeekComponentInternal::findPosition( *pSurface );
+            const optional<float3>     surface = pSurface->findWorldPosition();
             const PaintColorComponent* pPaint  = pSurface->getComponent<PaintColorComponent>();
             if ( surface.has_value() == false || pPaint == nullptr )
                 continue;
-            float3 offset          = *surface - *position;
-            offset._y              = 0.0f;
-            const float32 distance = offset.getLength();
+            const float32 distance = float3::getHorizontalDistance( *position, *surface );
             if ( distance <= nearest )
             {
                 nearest = distance;
@@ -245,7 +235,7 @@ namespace sw
         const bool bNotReady = _clonePrefab.path().empty() || avatar._cloneCooldownLeft > 0.0f || avatar.getCloneCount() >= _maxCloneCount;
         if ( bNotReady )
             return;
-        const optional<float3>     position = HideSeekComponentInternal::findPosition( hider );
+        const optional<float3>     position = hider.findWorldPosition();
         const PaintColorComponent* pPaint   = hider.getComponent<PaintColorComponent>();
         if ( position.has_value() == false || pPaint == nullptr )
             return;
@@ -297,7 +287,7 @@ namespace sw
     void HideSeekComponent::saveUserMap( GameObjectManager& manager )
     {
         LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
-        const optional<float3>     origin = HideSeekComponentInternal::findPosition( getOwner() );
+        const optional<float3>     origin = getOwner().findWorldPosition();
         if ( pStore == nullptr || origin.has_value() == false )
         {
             SW_LOG_WARNING_ID( "HideSeek.UserMapNoStore", "Hide and seek '%#': no local store or no position - the user map is not saved", getOwner().getName().c_str() );
@@ -308,7 +298,7 @@ namespace sw
         {
             const GameObject*          pProp    = manager.findGameObjectByID( id );
             const PaintColorComponent* pPaint   = pProp != nullptr ? pProp->getComponent<PaintColorComponent>() : nullptr;
-            const optional<float3>     position = pPaint != nullptr ? HideSeekComponentInternal::findPosition( *pProp ) : nullopt;
+            const optional<float3>     position = pPaint != nullptr ? pProp->findWorldPosition() : nullopt;
             if ( position.has_value() )
                 map._listProp.push_back( HideSeekUserMapProp{ *position - *origin, pPaint->getColor() } );
         }
@@ -357,7 +347,7 @@ namespace sw
 
     void HideSeekComponent::applyUserMap( GameObjectManager& manager )
     {
-        const optional<float3> origin = HideSeekComponentInternal::findPosition( getOwner() );
+        const optional<float3> origin = getOwner().findWorldPosition();
         if ( _loadedMap.has_value() == false || origin.has_value() == false )
             return;
         HideSeekComponentInternal::destroyObjects( manager, _listPlaced );
@@ -421,7 +411,7 @@ namespace sw
                     HideSeekState::startReveal( _revealTime, pAvatar->_quietElapsed, pAvatar->_revealLeft );
             }
             // 사용자 맵은 누구나 꾸민다.
-            const optional<float3> position = Internal::has( bits, Internal::kPlace ) ? Internal::findPosition( *pPlayer ) : nullopt;
+            const optional<float3> position = Internal::has( bits, Internal::kPlace ) ? pPlayer->findWorldPosition() : nullopt;
             if ( position.has_value() )
                 placeProp( manager, *position, pAvatar->_brush );
             if ( Internal::has( bits, Internal::kSaveMap ) )

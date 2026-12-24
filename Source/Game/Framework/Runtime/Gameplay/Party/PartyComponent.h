@@ -43,6 +43,12 @@ namespace sw
         Count
     };
 
+    /** @brief 명령 바꾸기의 다음 명령입니다(값의 차례, 끝이면 처음). */
+    inline PartyOrder computeNextPartyOrder( PartyOrder order )
+    {
+        return static_cast<PartyOrder>( ( static_cast<uint32>( order ) + 1u ) % static_cast<uint32>( PartyOrder::Count ) );
+    }
+
     /** @brief 영입 결과입니다. */
     enum class PartyResult : uint8
     {
@@ -242,6 +248,8 @@ namespace sw
         };
 
         PartyMember* findMutableMember( const hashed_string& id );
+        /** @brief 정의 @p id 의 컴파일한 조건입니다. 정의나 조건이 없으면 nullptr 입니다. */
+        const CompiledRule* findRule( const hashed_string& id ) const;
         /** @brief @p expr 를 이 플레이어의 문맥(플래그 · 평판 · 퀘스트)으로 평가합니다. */
         bool  evaluateRule( const ConditionExpr& expr ) const;
         bool  isLeaving( const PartyMember& member ) const;

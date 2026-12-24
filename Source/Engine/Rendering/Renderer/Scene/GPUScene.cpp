@@ -1040,7 +1040,7 @@ namespace sw
     uint32 GPUScene::computeMaterialGroupStride( const GPUMaterialGroup& group )
     {
         // 원소 stride 는 셰이더 리플렉션이 준 구조버퍼 원소 크기다(게임 스레드가 맞춘 `Material::getElementStride` 를 사본이 싣는다).
-        // 같은 셰이더의 머티리얼은 같은 stride 를 가진다. 다르면 가장 큰 것을 쓴다.
+        // 그룹은 (셰이더 경로, stride)별이다. 핫 리로드로 그룹 안의 stride 가 바뀌면 가장 큰 것을 쓴다.
         uint32 stride{ 0 };
         for ( const GPUMaterialElement& entry : group._listEntry )
         {
@@ -1065,7 +1065,7 @@ namespace sw
 
         const uint32            elementCount = static_cast<uint32>( group._listEntry.size() );
         const uint32            needBytes    = stride * elementCount;
-        GPUMaterialGroupBuffer& gpu          = _mapMaterialGroupBuffer[group._shaderPath];
+        GPUMaterialGroupBuffer& gpu          = _mapMaterialGroupBuffer[group._bufferKey];
         // 모자랄 때만 두 배로 키운다. 주의: "원소 수 × 2" 를 매번 요구하면 16 개를 넘은 뒤로는 머티리얼이 하나 늘 때마다 다시
         // 만든다(용량 34 < 요구 36 → 36, 다음엔 38 …). stride 가 달라지면 슬롯이 알아서 다시 만든다. 구조버퍼의 stride 는 뷰에 박혀 있어
         // 셰이더 선언과 달라지면 안 된다.
@@ -1152,7 +1152,7 @@ namespace sw
         for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
         {
             const GPUMaterialGroup& group = listGroup[groupIndex];
-            const auto              it    = _mapMaterialGroupBuffer.find( group._shaderPath );
+            const auto              it    = _mapMaterialGroupBuffer.find( group._bufferKey );
             if ( it == _mapMaterialGroupBuffer.end() )
                 continue;
             listResolved[groupIndex]._buffer       = it->second._slot._buffer;

@@ -120,15 +120,10 @@ namespace sw
         if ( bSaneAim == false )
             return NetHandleResult::Malformed;
         // 걸음은 규칙이 방향으로 곱하므로 서버가 길이 1 로 자른다(빠르게 걷는 조작을 막는다)
-        input._move._x       = MathUtil::clamp( input._move._x, -1.0f, 1.0f );
-        input._move._y       = MathUtil::clamp( input._move._y, -1.0f, 1.0f );
-        const float32 length = MathUtil::sqrt( input._move._x * input._move._x + input._move._y * input._move._y );
-        if ( length > 1.0f )
-        {
-            input._move._x /= length;
-            input._move._y /= length;
-        }
-        Peer* pPeer = findPeerByConnection( context._connectionID );
+        input._move._x = MathUtil::clamp( input._move._x, -1.0f, 1.0f );
+        input._move._y = MathUtil::clamp( input._move._y, -1.0f, 1.0f );
+        input._move    = input._move.clampedToLength( 1.0f );
+        Peer* pPeer    = findPeerByConnection( context._connectionID );
         if ( pPeer != nullptr )
             pPeer->_input = input;
         return NetHandleResult::Handled;

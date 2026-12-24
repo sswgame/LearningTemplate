@@ -2,13 +2,11 @@
 
 #include "Core/Time/MonotonicClock.h"
 
-#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -16,6 +14,8 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
 
 // 되돌리기 기록이 리로드 · 백엔드 교체를 넘는지(데이터 단계 + 맡김 칸) 확인한다 — 기록을 바이트로 썼다 새 스택에 읽어 되돌린다.
 namespace sw::editor
@@ -52,7 +52,7 @@ namespace sw::editor
                 Archive       written;
                 stack.save( written );
                 Archive      reread( written.getData(), written.getSize() );
-                CommandStack resumed{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
+                CommandStack resumed{ sw::test::EditorTestWorkspace::makeUndoLimit() };
                 (void)context.expect( resumed.load( reread ), "the saved undo history could not be read back" );
                 (void)context.expect( resumed.getCommandCount() == stack.getCommandCount(), "the resumed history has a different number of commands" );
                 resumed.undo();

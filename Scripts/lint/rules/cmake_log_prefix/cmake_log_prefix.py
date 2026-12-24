@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
+from common.cpp_text import get_line_of
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
 from lint.name_collection import is_cmake_path
@@ -52,10 +53,10 @@ class CMakeLogPrefixRule(LintRule):
         return is_cmake_path(path) and path != _LOG_MODULE and "/vcpkg-port/" not in path   # vcpkg 포트는 받아 온 코드다
 
     def inspect(self, file: SourceFile) -> list[str]:
-        problems = [f"{file.path}:{file.text.count(chr(10), 0, match.start()) + 1}: `message()` 대신 `sw_log()` 를 쓴다(`[SW-<단계>]` 접두어)"
+        problems = [f"{file.path}:{get_line_of(file.text, match.start())}: `message()` 대신 `sw_log()` 를 쓴다(`[SW-<단계>]` 접두어)"
                     for match in _MESSAGE_RE.finditer(file.text)]
         stage = get_log_stage(file.path)
-        problems.extend(f"{file.path}:{file.text.count(chr(10), 0, match.start()) + 1}: 이 파일의 단계는 `{stage}` 다(`{match.group(1)}` 을 적었다)"
+        problems.extend(f"{file.path}:{get_line_of(file.text, match.start())}: 이 파일의 단계는 `{stage}` 다(`{match.group(1)}` 을 적었다)"
                         for match in _STAGE_RE.finditer(file.text) if match.group(1) != stage)
         # 모듈은 `cmake -P` 가 하나만 include 해 쓴다 — 창구를 스스로 들이지 않으면 오류 경로에서야 "Unknown CMake command" 로 선다.
         if file.path.endswith(".cmake") and _CALL_RE.search(file.text) and 'Log.cmake")' not in file.text:

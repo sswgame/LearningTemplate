@@ -44,6 +44,12 @@ namespace
         return outParams.load( ProcessRoots::get()._project );
     }
 
+    /** @brief 파이썬 도구와 같이 읽는 공통 사례 파일을 엽니다. */
+    bool loadSharedCases( JSONDocument& outDocument )
+    {
+        return outDocument.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json" ) );
+    }
+
     vector<string> extractPaths( const AssetReferenceFields& params, string_view text, AssetReferenceSyntax syntax )
     {
         vector<AssetReference> listReference;
@@ -289,7 +295,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( loadSharedCases( document ) );
     const JSONValue listCase = document.getRoot().get( "_listCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
@@ -333,7 +339,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
     SW_EXPECT_TRUE( params.isConfigReferrer( "Config/Engine/EngineConfig.json" ) );
     SW_EXPECT_FALSE( params.isConfigReferrer( "Config/Dev/AssetReferenceFields.json" ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( loadSharedCases( document ) );
     const JSONValue listCase = document.getRoot().get( "_listPatternCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
@@ -366,7 +372,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonT
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( loadSharedCases( document ) );
     const JSONValue listCase = document.getRoot().get( "_listPatternRewriteCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
@@ -395,7 +401,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( loadSharedCases( document ) );
     const JSONValue listCase = document.getRoot().get( "_listUndeclaredCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )

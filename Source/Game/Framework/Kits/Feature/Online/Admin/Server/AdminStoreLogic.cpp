@@ -247,7 +247,7 @@ namespace sw
                 inoutAudit._after  = formatScoped( state, request );
                 outReply._sanction = state;
                 // 서버 범위 입장 금지는 로그인을 막으므로 지금 세션도 끊는다
-                const bool bServerBan     = request._scopedKind == ServiceScopedSanctionKind::EntryBan && request._sanctionScope.compare( 0, 7, "server." ) == 0;
+                const bool bServerBan     = request._scopedKind == ServiceScopedSanctionKind::EntryBan && StringUtil::startsWith( request._sanctionScope, "server." );
                 outReply._bRevokeSessions = bServerBan && request._until > command._now ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
@@ -593,7 +593,7 @@ namespace sw
                         if ( request._sanctionScope.empty() )
                             return true;
                         // 입장 금지는 들어가는 곳(서버 · 채널)에만 건다. 대화방 범위는 채팅 금지뿐이다
-                        const bool bPlace = request._sanctionScope.compare( 0, 7, "server." ) == 0 || request._sanctionScope.compare( 0, 8, "channel." ) == 0;
+                        const bool bPlace = StringUtil::startsWith( request._sanctionScope, "server." ) || StringUtil::startsWith( request._sanctionScope, "channel." );
                         const bool bKind  = request._scopedKind == ServiceScopedSanctionKind::ChatMute || ( request._scopedKind == ServiceScopedSanctionKind::EntryBan && bPlace );
                         return ServiceSanction::isValidScope( request._sanctionScope ) && bKind;
                     }

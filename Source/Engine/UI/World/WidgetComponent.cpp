@@ -73,19 +73,6 @@ namespace sw
 
             static constexpr string_view kContentPrefix = "content";
 
-            /** @brief @p widget 과 그 아래에서 이름이 @p name 인 위젯입니다. */
-            static Widget* findByName( Widget& widget, const hashed_string& name )
-            {
-                if ( widget.getName() == name )
-                    return &widget;
-                for ( const unique_ptr<Widget>& child : widget.getChildren() )
-                {
-                    if ( Widget* pFound = findByName( *child, name ) )
-                        return pFound;
-                }
-                return nullptr;
-            }
-
             /** @brief `content[/<이름>].<프로퍼티>` 의 위젯과 실수 프로퍼티를 찾습니다. 섞을 수 없는(글 · 정수) 프로퍼티면 nullptr 입니다. */
             static Widget* findContentProperty( Widget* pContent, const string_view path, UIAnimatedProperty& outProperty )
             {
@@ -95,7 +82,7 @@ namespace sw
                 const string_view target  = path.substr( 0, dot ).substr( kContentPrefix.size() );
                 Widget*           pWidget = pContent;
                 if ( target.empty() == false )
-                    pWidget = target.front() == '/' ? findByName( *pContent, hashed_string( target.substr( 1 ) ) ) : nullptr;
+                    pWidget = target.front() == '/' ? pContent->findDescendant( hashed_string( target.substr( 1 ) ) ) : nullptr;
                 if ( pWidget == nullptr || pWidget->getTypeInfo() == nullptr )
                     return nullptr;
                 const expected<void> resolved = UIAnimatedProperty::resolve( *pWidget->getTypeInfo(), path.substr( dot + 1 ), outProperty );

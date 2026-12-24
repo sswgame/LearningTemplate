@@ -190,31 +190,22 @@ namespace sw
                 return runAndReply( listArgument[0], command );
             }
 
-            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` */
-            static DevCommandResult runUnsocket( const vector<string>& listArgument )
+            /** @brief `equipment.enhance|devolve <object> <slot|bagSlot>` — 대상만 받는다. 강화 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
+            template <InventoryCommandKind kKind>
+            static DevCommandResult runOnTarget( const vector<string>& listArgument )
             {
                 InventoryCommand command{};
-                command._kind = InventoryCommandKind::Unsocket;
-                setTarget( command, listArgument[1] );
-                if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
-                    return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
-            }
-
-            /** @brief `equipment.enhance <object> <slot|bagSlot>` — 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
-            static DevCommandResult runEnhance( const vector<string>& listArgument )
-            {
-                InventoryCommand command{};
-                command._kind = InventoryCommandKind::Enhance;
+                command._kind = kKind;
                 setTarget( command, listArgument[1] );
                 return runAndReply( listArgument[0], command );
             }
 
-            /** @brief `equipment.reroll <object> <slot|bagSlot> <lockedCount>` */
-            static DevCommandResult runReroll( const vector<string>& listArgument )
+            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` · `equipment.reroll <object> <slot|bagSlot> <lockedCount>` — 대상과 수 하나(`_count`)를 받는다. */
+            template <InventoryCommandKind kKind>
+            static DevCommandResult runOnTargetWithCount( const vector<string>& listArgument )
             {
                 InventoryCommand command{};
-                command._kind = InventoryCommandKind::Reroll;
+                command._kind = kKind;
                 setTarget( command, listArgument[1] );
                 if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
                     return DevCommandFailure::invalidArguments();
@@ -227,15 +218,6 @@ namespace sw
                 InventoryCommand command{};
                 command._kind   = InventoryCommandKind::Evolve;
                 command._itemID = hashed_string( listArgument[2] );
-                setTarget( command, listArgument[1] );
-                return runAndReply( listArgument[0], command );
-            }
-
-            /** @brief `equipment.devolve <object> <slot|bagSlot>` */
-            static DevCommandResult runDevolve( const vector<string>& listArgument )
-            {
-                InventoryCommand command{};
-                command._kind = InventoryCommandKind::Devolve;
                 setTarget( command, listArgument[1] );
                 return runAndReply( listArgument[0], command );
             }
@@ -286,16 +268,16 @@ namespace sw
     SW_DEV_COMMAND( EquipmentSocket, "equipment.socket", "equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>", "Put an ability item from the bag into a socket of the target equipment",
                     &CharacterEquipmentComponentDevCommandsInternal::runSocket );
     SW_DEV_COMMAND( EquipmentUnsocket, "equipment.unsocket", "equipment.unsocket <object> <slot|bagSlot> <socket>", "Take the ability item out of a socket into the bag",
-                    &CharacterEquipmentComponentDevCommandsInternal::runUnsocket );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTargetWithCount<InventoryCommandKind::Unsocket> );
     SW_DEV_COMMAND( EquipmentEnhance, "equipment.enhance", "equipment.enhance <object> <slot|bagSlot>", "Try one enhancement step on the target equipment (materials, gold, roll)",
-                    &CharacterEquipmentComponentDevCommandsInternal::runEnhance );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTarget<InventoryCommandKind::Enhance> );
     SW_DEV_COMMAND( EquipmentReroll, "equipment.reroll", "equipment.reroll <object> <slot|bagSlot> <lockedCount>", "Reroll the gear options of the target equipment, keeping the first locked lines (gold)",
-                    &CharacterEquipmentComponentDevCommandsInternal::runReroll );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTargetWithCount<InventoryCommandKind::Reroll> );
     SW_DEV_COMMAND( EquipmentDisassemble, "equipment.disassemble", "equipment.disassemble <object> <bagSlot>", "Turn the equipment of a bag slot into its salvage materials",
                     &CharacterEquipmentComponentDevCommandsInternal::runDisassemble );
     SW_DEV_COMMAND( EquipmentEvolve, "equipment.evolve", "equipment.evolve <object> <slot|bagSlot> <item>", "Evolve the target equipment into an item (condition item and materials from the bag)",
                     &CharacterEquipmentComponentDevCommandsInternal::runEvolve );
     SW_DEV_COMMAND( EquipmentDevolve, "equipment.devolve", "equipment.devolve <object> <slot|bagSlot>", "Revert the target equipment to the item it evolved from",
-                    &CharacterEquipmentComponentDevCommandsInternal::runDevolve );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTarget<InventoryCommandKind::Devolve> );
     SW_DEV_COMMAND( EquipmentDrop, "equipment.drop", "equipment.drop <object> <bagSlot>", "Drop one item of a bag slot into the world (refused for bound items)", &CharacterEquipmentComponentDevCommandsInternal::runDrop );
 } // namespace sw

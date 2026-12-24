@@ -38,9 +38,8 @@ namespace sw
                 float32      nearest  = reach;
                 for ( auto* pThreat : listThreat )
                 {
-                    const SceneComponent* pOther    = pThreat->getOwner().getPrimarySceneComponent();
-                    const bool            bHarmless = pThreat->isDead() || pThreat->isDormant();
-                    if ( pOther == nullptr || bHarmless )
+                    const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
+                    if ( pOther == nullptr || pThreat->isHarmless() )
                         continue;
                     const float32 distance = float3::getHorizontalDistance( position, pOther->getWorldPosition() );
                     if ( distance > nearest )

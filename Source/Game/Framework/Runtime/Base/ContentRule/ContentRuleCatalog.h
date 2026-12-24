@@ -45,10 +45,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Rule>` 한 줄입니다. 기본값이 범위 밖이면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadRule( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadRating( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadBand( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadPolicy( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadProfanity( const XMLNode& node, ValidationContext& context );
 
     private:
         vector<ContentRegionRating>  _listRating{};

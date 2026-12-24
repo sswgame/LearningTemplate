@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -23,6 +24,7 @@
 namespace sw
 {
     struct AABB;
+    struct float3;
     struct GameObjectEvents;
     struct ObjectIdentity;
     struct ObjectSaveParams;
@@ -255,6 +257,9 @@ namespace sw
          *          다음 호출이 목록에서 다시 찾는다.
          */
         SceneComponent* getPrimarySceneComponent() const;
+
+        /** @brief primary SceneComponent 의 월드 위치입니다. 씬 컴포넌트가 없으면 비어 있습니다. */
+        [[nodiscard]] optional<float3> findWorldPosition() const;
 
         /** @brief 태그를 추가합니다. TagComponent 가 없으면 만듭니다. */
         void addTag( TagID tag );

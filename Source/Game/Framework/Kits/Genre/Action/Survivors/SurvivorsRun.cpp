@@ -29,23 +29,7 @@ namespace sw
             static constexpr float32     kMinCooldownScale = 0.1f;   ///< 가속이 줄일 수 있는 재장전의 바닥
             static constexpr float32     kHordeWeight      = 4.0f;
             static constexpr float32     kChoiceWeight     = 2.0f;
-
-            static float32 distanceSquared( const float2& from, const float2& to )
-            {
-                const float32 x = to._x - from._x;
-                const float32 y = to._y - from._y;
-                return x * x + y * y;
-            }
-
-            /** @brief @p from 에서 @p to 쪽으로 @p distance 만큼 옮긴 자리입니다. 지나치지 않습니다. */
-            static float2 moveToward( const float2& from, const float2& to, float32 distance )
-            {
-                const float32 length = MathUtil::sqrt( distanceSquared( from, to ) );
-                if ( length <= distance )
-                    return to;
-                const float32 scale = distance / length;
-                return float2{ from._x + ( to._x - from._x ) * scale, from._y + ( to._y - from._y ) * scale };
-            }
+            static constexpr int32       kLastFloor        = -1; ///< 음수 층 번호는 끝에서 센다
 
             static RunNodeRule makeNodeRule( const utf8* pKind, float32 weight )
             {
@@ -222,19 +206,18 @@ namespace sw
         computeStats( catalog, rules );
         _playerHP = _playerMaxHP;
 
-        RunMapRules mapRules;
-        mapRules._floorCount  = rules._floorCount;
-        mapRules._columnCount = rules._columnCount;
-        mapRules._pathCount   = rules._pathCount;
-        mapRules._listRule    = { SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kHorde, SurvivorsRunInternal::kHordeWeight ),
-                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kElite, SurvivorsRunInternal::kChoiceWeight ),
-                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kShrine, SurvivorsRunInternal::kChoiceWeight ),
-                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kChaos, SurvivorsRunInternal::kChoiceWeight ) };
-        mapRules._listForcedFloor.assign( static_cast<size_t>( rules._floorCount ), hashed_string{} );
-        mapRules._listForcedFloor.front() = hashed_string( SurvivorsRunInternal::kHorde );
-        mapRules._listForcedFloor.back()  = hashed_string( SurvivorsRunInternal::kBoss );
-        const bool    bMap                = _map.generate( mapRules, static_cast<uint32>( _random.nextInt( 1, MathUtil::kMaxInt32 ) ) );
-        vector<int32> listNode;
+        const vector<RunNodeRule> listNodeRule = { SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kHorde, SurvivorsRunInternal::kHordeWeight ),
+                                                   SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kElite, SurvivorsRunInternal::kChoiceWeight ),
+                                                   SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kShrine, SurvivorsRunInternal::kChoiceWeight ),
+                                                   SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kChaos, SurvivorsRunInternal::kChoiceWeight ) };
+        // 첫 층은 무리, 마지막 층(-1)은 보스. 층이 하나면 뒤의 보스가 이긴다.
+        const vector<RunForcedFloorDef> listForced = {
+            RunForcedFloorDef{hashed_string( SurvivorsRunInternal::kHorde ),                                0},
+            RunForcedFloorDef{ hashed_string( SurvivorsRunInternal::kBoss ), SurvivorsRunInternal::kLastFloor}
+        };
+        const RunMapRules mapRules = RunMapRules::make( rules._floorCount, rules._columnCount, rules._pathCount, listNodeRule, listForced );
+        const bool        bMap     = _map.generate( mapRules, static_cast<uint32>( _random.nextInt( 1, MathUtil::kMaxInt32 ) ) );
+        vector<int32>     listNode;
         _map.collectChoices( listNode );
         if ( bMap == false || listNode.empty() )
             return; // 지도를 긋지 못한 오류는 `generate` 가 남겼다. 준비에 남는다
@@ -372,8 +355,8 @@ namespace sw
         // shortcut: 한 스레드 반복. 적이 만 단위가 되면 자리 갱신을 `engine::parallelFor` 로 나눈다(쓰는 것은 제 칸뿐).
         for ( SurvivorsEnemy& enemy : _listEnemy )
         {
-            enemy._position = SurvivorsRunInternal::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );
-            if ( SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition ) <= contactSquare )
+            enemy._position = float2::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );
+            if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= contactSquare )
                 ++contactCount;
         }
         if ( contactCount == 0 )
@@ -415,7 +398,7 @@ namespace sw
             {
                 for ( SurvivorsEnemy& enemy : _listEnemy )
                 {
-                    if ( SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition ) <= rangeSquare )
+                    if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= rangeSquare )
                         (void)DepletingValue::take( enemy._hp, damage );
                 }
                 continue;
@@ -429,7 +412,7 @@ namespace sw
                 float32         nearestSquare = rangeSquare;
                 for ( SurvivorsEnemy& enemy : _listEnemy )
                 {
-                    const float32 distance = SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition );
+                    const float32 distance = float2::getDistanceSquared( enemy._position, _playerPosition );
                     const bool    bCloser  = enemy._hp > 0.0f && distance <= nearestSquare;
                     if ( bCloser && VectorUtil::contains( listHit, &enemy ) == false )
                     {
@@ -479,7 +462,7 @@ namespace sw
         for ( size_t index = 0; index < _listGem.size(); )
         {
             SurvivorsGem& gem      = _listGem[index];
-            const float32 distance = SurvivorsRunInternal::distanceSquared( gem._position, _playerPosition );
+            const float32 distance = float2::getDistanceSquared( gem._position, _playerPosition );
             if ( distance <= pickupSquare )
             {
                 _pendingLevelCount += _level.addXP( curve, gem._xp );
@@ -487,7 +470,7 @@ namespace sw
                 continue;
             }
             if ( distance <= magnetSquare )
-                gem._position = SurvivorsRunInternal::moveToward( gem._position, _playerPosition, rules._gemSpeed * kStepSeconds );
+                gem._position = float2::moveToward( gem._position, _playerPosition, rules._gemSpeed * kStepSeconds );
             ++index;
         }
     }

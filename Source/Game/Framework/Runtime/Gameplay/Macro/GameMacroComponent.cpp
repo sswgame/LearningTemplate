@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -123,12 +125,7 @@ namespace sw
 
     const GameMacro* GameMacroComponent::findMacro( const hashed_string& name ) const
     {
-        for ( const GameMacro& macro : _listMacro )
-        {
-            if ( macro._name == name )
-                return &macro;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&GameMacro::_name>( _listMacro, name );
     }
 
     bool GameMacroComponent::run( const hashed_string& name )
@@ -170,15 +167,11 @@ namespace sw
 
     GameMacro* GameMacroComponent::editMacro( const hashed_string& name )
     {
-        for ( GameMacro& macro : _listMacro )
-        {
-            if ( macro._name != name )
-                continue;
-            if ( _runner._running == name || _runner._paused == name )
-                _runner.stop();
-            return &macro;
-        }
-        return nullptr;
+        GameMacro* const pMacro = VectorUtil::findBy<&GameMacro::_name>( _listMacro, name );
+        const bool       bInUse = _runner._running == name || _runner._paused == name;
+        if ( pMacro != nullptr && bInUse )
+            _runner.stop();
+        return pMacro;
     }
 
     void GameMacroComponent::replaceAbility( const hashed_string& fromID, const hashed_string& toID )
@@ -243,7 +236,7 @@ namespace sw
     {
         constexpr float32 kHealthStep = 0.25f;
         GameMacro* const  pMacro      = editMacro( name );
-        const bool        bHasStep    = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        const bool        bHasStep    = pMacro != nullptr && pMacro->hasStep( index );
         if ( bHasStep == false )
             return false;
         float32&      maxRatio = pMacro->_listStep[static_cast<size_t>( index )]._maxHealthRatio;
@@ -269,7 +262,7 @@ namespace sw
         constexpr float32 kAttributeStep = 25.0f;
         constexpr float32 kMaxAttribute  = 75.0f;
         GameMacro* const  pMacro         = editMacro( name );
-        const bool        bHasStep       = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        const bool        bHasStep       = pMacro != nullptr && pMacro->hasStep( index );
         const bool        bCanCycle      = bHasStep && _policy._stepAttribute.empty() == false;
         if ( bCanCycle == false )
             return false;

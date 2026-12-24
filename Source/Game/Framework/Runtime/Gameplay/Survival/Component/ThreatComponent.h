@@ -63,6 +63,8 @@ namespace sw
         bool isDead() const { return _damageTaken >= _maxHealth; }
         /** @brief 아직 변하지 않은 몸(감염된 사람)이면 true 입니다. `_turnNeed` 수치가 0 이 되면 감염체로 일어납니다. */
         bool isDormant() const { return _turnNeed.empty() == false && _bTurned == SW_FALSE; }
+        /** @brief 죽었거나 아직 변하지 않아 아무도 해치지 않으면 true 입니다. */
+        bool isHarmless() const { return isDead() || isDormant(); }
         /** @brief 감각이 다른 것을 잡기 전까지 @p point 로 갑니다(습격의 거점). */
         void setGoal( const float3& point )
         {

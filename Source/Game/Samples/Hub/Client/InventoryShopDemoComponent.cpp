@@ -31,10 +31,10 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
@@ -81,8 +81,6 @@ namespace sw
         /** @brief 이 컴포넌트와 같은 오브젝트 관리자의 캐릭터 장비 컴포넌트입니다(시작했을 때만 — 재생 세계에서도 그 세계의 캐릭터를 찾는다). */
         CharacterEquipmentComponent* findCharacter() const;
         void                         closeScreens();
-        /** @brief 가게 카탈로그와 아이템 표로 가게를 세웁니다. 둘 중 하나가 없으면 비어 있습니다. */
-        [[nodiscard]] optional<ShopManager> makeShop() const;
         /**
          * @brief 시작한 판의 가게입니다. 시작 전이면 호출 순서의 결함이라 모든 구성에서 멈춘다(빈 값으로 답하지 않는다).
          * @details 진열 잠금(`requires`)이 읽을 씬의 월드 플래그를 여기서 걸어 둔다 — 사기 · 화면 · 걸음이 모두 이 길을 지나 걸음마다 새로 걸린다.
@@ -112,6 +110,7 @@ namespace sw
         hashed_string _restockedSound{};
 
         BoundAssetRef<ShopCatalog> _pShops;
+        BoundAssetRef<ItemCatalog> _pItemCatalog; ///< 게임 범위의 아이템 카탈로그. 가게가 빌린다
         PROPERTY( Transient )
         GameplayContext _shopContext; ///< 가게가 주소를 빌려 조건을 평가하는 문맥(`requireShop`)
         PROPERTY( CustomState )
@@ -146,6 +145,7 @@ namespace sw
     InventoryShopDemoComponent::InventoryShopDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pShops{}
+        , _pItemCatalog{}
         , _shopContext{}
         , _shop{}
         , _listShopEvent{}
@@ -176,14 +176,21 @@ namespace sw
 
     bool InventoryShopDemoComponent::startGame()
     {
-        if ( acquireRequired( _shopsPath, _pShops ) == false )
-            return false;
-        _shop = makeShop();
-        if ( _shop.has_value() == false || _pShops->find( _shopID ) == nullptr )
+        const bool bCatalogsBound = acquireRequired( _shopsPath, _pShops ) && acquireBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false )
         {
-            SW_LOG_ERROR_ID( "InventoryShopDemo.NoItemsOrShop", "Inventory shop demo needs the item catalog (AppearanceDatabase) and the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
+            // 가게가 없는 채로 둔다. 화면 · 공급자가 가게를 빌려 쓰므로 먼저 놓는다
+            closeScreens();
+            _provider.reset();
+            _shop.reset();
             return false;
         }
+        if ( _pShops->find( _shopID ) == nullptr )
+        {
+            SW_LOG_ERROR_ID( "InventoryShopDemo.NoShop", "Inventory shop demo needs the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
+            return false;
+        }
+        _shop.emplace( *_pShops, *_pItemCatalog );
         _currency = _shop->getCurrency( _shopID );
         _wallet.clear();
         if ( _startingGold > 0 )
@@ -225,18 +232,14 @@ namespace sw
     void InventoryShopDemoComponent::serializeGameState( StateIO& io )
     {
         io.header( InventoryShopDemoInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
+        if ( io.validateFilled( _shop ) == false )            // 열린 판만 카탈로그를 쥔다
+            return;
         // 다시 읽힌 카탈로그면 새 판으로 읽는다
         if ( io.valueMade( _shop, [this]()
-        { return makeShop(); } ) == false )
+        { return optional<ShopManager>{
+              ShopManager{ *_pShops, *_pItemCatalog }
+ }; } ) == false )
             return;
-    }
-
-    optional<ShopManager> InventoryShopDemoComponent::makeShop() const
-    {
-        const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
-        if ( _pShops == nullptr || pDatabase == nullptr )
-            return nullopt;
-        return ShopManager{ *_pShops, pDatabase->requireItemCatalog() };
     }
 
     ShopManager& InventoryShopDemoComponent::requireShop()

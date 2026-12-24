@@ -111,7 +111,7 @@ namespace sw
         const float32 cosine = MathUtil::cos( yaw );
         // 보는 쪽 앞(sine, cosine)이 화면 위(-Y), 오른쪽(cosine, -sine)이 화면 오른쪽이다.
         float2           unit{ ( deltaX * cosine - deltaZ * sine ) / range, -( deltaX * sine + deltaZ * cosine ) / range };
-        const float32    length = MathUtil::sqrt( unit._x * unit._x + unit._y * unit._y );
+        const float32    length = unit.getLength();
         MinimapPlacement placement;
         placement._bInRange = length <= 1.0f ? SW_TRUE : SW_FALSE;
         if ( placement._bInRange == SW_FALSE )

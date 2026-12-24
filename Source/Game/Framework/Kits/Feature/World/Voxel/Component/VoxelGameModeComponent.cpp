@@ -91,7 +91,7 @@ namespace sw
         {
             const VoxelPlayerComponent* pPlayer = findOn<VoxelPlayerComponent>( _player );
             const float3                feet    = pPlayer != nullptr ? pPlayer->getBody().getPosition() : float3{};
-            _signal.step( _world, VoxelCoord{ GridTopology::floorToCoordinate( feet._x ), GridTopology::floorToCoordinate( feet._y ), GridTopology::floorToCoordinate( feet._z ) } );
+            _signal.step( _world, VoxelCoord::fromPosition( feet ) );
         }
         SW_PROFILE_COUNT( "GT.VoxelWorld.residentChunks", _world.getResidentChunkCount() ); // 감사 K-12 전후 비교
         SW_PROFILE_COUNT( "GT.VoxelWorld.storedChunks", _world.getStoredChunkCount() );

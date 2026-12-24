@@ -7,6 +7,9 @@
         "Source/Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h": "기반 자신이다"
     },
     "_oneLineValidator": {},
+    "_localPathLiteral": {
+        "Source/Core/Base/DevSourcePath.h": "경로 판정의 static_assert 예시다 — 상수식이라 바이너리에 남지 않는다"
+    },
     "_makeDelta": {
         "Source/Engine/Data/Serialization/Inherit/DataInheritance.cpp": "기반 자신이다",
         "Source/Engine/Data/Serialization/Compose/AssetComposer.cpp": "기반 자신이다",

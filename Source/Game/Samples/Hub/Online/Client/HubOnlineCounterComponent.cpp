@@ -146,17 +146,11 @@ namespace sw
             return false;
         vector<PanelRow> listRow;
         buildRows( listRow );
-        int32 seen = 0;
-        for ( int32 row = 0; row < static_cast<int32>( listRow.size() ); ++row )
-        {
-            if ( listRow[static_cast<size_t>( row )]._verb != static_cast<int32>( *verb ) )
-                continue;
-            if ( seen++ != nth )
-                continue;
-            handleRow( row );
-            return true;
-        }
-        return false;
+        const optional<int32> row = RowPanelScreen::findNthRow( listRow, static_cast<int32>( *verb ), nth );
+        if ( row.has_value() == false )
+            return false;
+        handleRow( *row );
+        return true;
     }
 
     bool HubOnlineCounterComponent::pickRow( int32 row )

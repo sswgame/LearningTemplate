@@ -355,13 +355,7 @@ namespace sw
             return;
         vector<float2> listPosition;
         vector<size_t> listEnemyIndex;
-        for ( size_t index = 0; index < _listEnemy.size(); ++index )
-        {
-            if ( _listEnemy[index]._bAlive == SW_FALSE )
-                continue;
-            listPosition.push_back( _listEnemy[index]._position );
-            listEnemyIndex.push_back( index );
-        }
+        gatherAliveEnemies( nullptr, listPosition, listEnemyIndex );
         vector<int32> listTarget;
         ActionRogueRun::findSpellTargets( *pSpell, _body.getPosition(), _playerFacing, _enemyRadius + _playerRadius, listPosition, listTarget );
         if ( listTarget.empty() || _rogue.spendMana( pSpell->_mana ) == false )
@@ -615,7 +609,7 @@ namespace sw
         _body.update( _map, _terrain, input, worldTime );
         if ( _combat.has_value() )
         {
-            const int32 stepCount = _combatTimer.consume( worldTime );
+            const int32 stepCount = _combatTimer.consume( worldTime ).getCount();
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 stepCombat();
@@ -727,16 +721,10 @@ namespace sw
         {
             // 눈앞의 적 탄, 다음으로 적. 둘 다 없으면 몸이 지점 · 벽에 건다.
             vector<float2> listTarget;
-            vector<int32>  listEnemyIndex;
-            for ( size_t index = 0; index < _listEnemy.size(); ++index )
-            {
-                if ( _listEnemy[index]._bAlive == SW_FALSE )
-                    continue;
-                listTarget.push_back( _listEnemy[index]._position );
-                listEnemyIndex.push_back( static_cast<int32>( index ) );
-            }
+            vector<size_t> listEnemyIndex;
+            gatherAliveEnemies( nullptr, listTarget, listEnemyIndex );
             const optional<ProjectileState> shot  = findShotInReach();
-            const optional<int32>           enemy = ActionHook::findTarget( player, _playerFacing, def, listTarget );
+            const optional<int32>           enemy = ActionHook::findTarget( player, _playerFacing, def._range, def._height, false, listTarget );
             if ( shot.has_value() )
             {
                 const float2 position{ shot->_position._x, shot->_position._y };
@@ -747,9 +735,9 @@ namespace sw
             }
             else if ( enemy.has_value() )
             {
-                const int32 enemyIndex = listEnemyIndex[static_cast<size_t>( *enemy )];
-                _hook.attachEnemy( enemyIndex, listTarget[static_cast<size_t>( *enemy )] );
-                _listEnemy[static_cast<size_t>( enemyIndex )]._throwSpeed = 0.0f;
+                const size_t enemyIndex = listEnemyIndex[static_cast<size_t>( *enemy )];
+                _hook.attachEnemy( static_cast<int32>( enemyIndex ), listTarget[static_cast<size_t>( *enemy )] );
+                _listEnemy[enemyIndex]._throwSpeed = 0.0f;
                 SW_LOG_INFO_ID( "ActionPlatformer.Hooked", "[ActionPlatformer] chain caught an enemy" );
             }
         }
@@ -782,6 +770,19 @@ namespace sw
             throwHooked();
     }
 
+    void ActionPlatformerGameModeComponent::gatherAliveEnemies( const ActionPlatformerEnemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const
+    {
+        for ( size_t index = 0; index < _listEnemy.size(); ++index )
+        {
+            const ActionPlatformerEnemy& enemy    = _listEnemy[index];
+            const bool                   bSkipped = enemy._bAlive == SW_FALSE || &enemy == pExclude;
+            if ( bSkipped )
+                continue;
+            outListPosition.push_back( enemy._position );
+            outListIndex.push_back( index );
+        }
+    }
+
     optional<ProjectileState> ActionPlatformerGameModeComponent::findShotInReach() const
     {
         if ( _combat.has_value() == false )
@@ -795,7 +796,8 @@ namespace sw
             listPosition.push_back( float2{ projectile._position._x, projectile._position._y } );
             listShot.push_back( &projectile );
         }
-        const optional<int32> picked = ActionHook::findTarget( _body.getPosition(), _playerFacing, _pCatalog->getHookSettings(), listPosition );
+        const ActionHookDef&  def    = _pCatalog->getHookSettings();
+        const optional<int32> picked = ActionHook::findTarget( _body.getPosition(), _playerFacing, def._range, def._height, false, listPosition );
         if ( picked.has_value() == false )
             return nullopt;
         return *listShot[static_cast<size_t>( *picked )];
@@ -826,14 +828,7 @@ namespace sw
         const float32        step = enemy._throwSpeed * ActionPlatformerCombatSimulation::kFrameTime;
         vector<float2>       listOther;
         vector<size_t>       listOtherIndex;
-        for ( size_t index = 0; index < _listEnemy.size(); ++index )
-        {
-            const bool bOther = &_listEnemy[index] != &enemy && _listEnemy[index]._bAlive == SW_TRUE;
-            if ( bOther == false )
-                continue;
-            listOther.push_back( _listEnemy[index]._position );
-            listOtherIndex.push_back( index );
-        }
+        gatherAliveEnemies( &enemy, listOther, listOtherIndex );
         const ActionThrowStep flight = ActionHook::stepThrow( enemy._position, step, enemy._throwLeft, _enemyRadius, listOther, _map );
         enemy._position              = flight._position;
         enemy._throwLeft -= MathUtil::abs( step );

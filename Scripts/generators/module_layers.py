@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+from common.layer_boundary import COMPILED_SUFFIXES, FOLDER_GUARD_SECTION
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_layer_table_path, read_core_layer_map, read_layer_table
 from common.project_paths import list_files_under
@@ -25,7 +26,6 @@ from common.project_paths import get_project_root
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 
 TAG = "ModuleLayers"
-SOURCE_SUFFIX = {".cpp", ".c"}
 
 
 @dataclass(frozen=True)
@@ -74,9 +74,6 @@ def require_no_stale_keys(map_layer: dict[str, int], list_root_dir: Sequence[Pat
         raise GeneratorError(rule_name, f"폴더 · 파일이 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
 
 
-FOLDER_GUARD_SECTION = "folderGuard"
-
-
 def read_folder_guards(module: str) -> dict[str, list[str]]:
     """`[folderGuard]` 폴더(모듈 폴더 기준 접두어) → 그 폴더의 .cpp 가 include 하지 못하는 헤더(Source 기준). 절이 없으면 빈 표다(층 표마다 고르는 절).
     폴더 · 헤더가 없거나 헤더 목록이 비었으면 멈춘다 — 옮긴 뒤 남은 줄이 아무것도 막지 않는 채로 지나가지 않게."""
@@ -109,10 +106,10 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]]
                    if path.suffix in CPP_LAYERED_SUFFIXES] if mirror_dir.is_dir() else []
     map_source: dict[int, list[str]] = {}
     for relative, layer in assign_layers(map_layer, list_relative, rule_file.name, module).items():
-        if Path(relative).suffix in SOURCE_SUFFIX:
+        if Path(relative).suffix in COMPILED_SUFFIXES:
             map_source.setdefault(layer, []).append(f"Source/{table._root_folder}/{relative}")
     for relative, layer in assign_layers(map_layer, list_mirror, rule_file.name, module).items():
-        if Path(relative).suffix in SOURCE_SUFFIX:
+        if Path(relative).suffix in COMPILED_SUFFIXES:
             map_source.setdefault(layer, []).append(f"Test/Unit/{table._root_folder}/{relative}")
     require_no_stale_keys(map_layer, (root_dir, mirror_dir), rule_file.name)   # 테스트 파일 키(위 층을 픽스처로 쓰는 테스트)는 짝에만 있다
     return sorted(set(map_layer.values())), map_source
@@ -152,10 +149,10 @@ def collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[st
     map_header: dict[int, list[str]] = {}
     list_unknown: list[str] = []
     for path in list_files_under(root_dir):
-        if path.suffix not in SOURCE_SUFFIX | CORE_HEADER_SUFFIX:
+        is_source = path.suffix in COMPILED_SUFFIXES
+        if not is_source and path.suffix not in CORE_HEADER_SUFFIX:
             continue
         relative = path.relative_to(root_dir).as_posix()
-        is_source = path.suffix in SOURCE_SUFFIX
         layer = find_core_layer(map_layer, relative, is_source)
         if layer is None:
             if "/" in relative:

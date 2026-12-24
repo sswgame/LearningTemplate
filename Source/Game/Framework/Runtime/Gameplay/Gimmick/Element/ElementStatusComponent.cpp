@@ -83,13 +83,8 @@ namespace sw
 
     void ElementStatusComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _grid, [this]()
-        { return makeGrid(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _grid, [this]()
+        { return makeGrid(); } );
     }
 
     void ElementStatusComponent::onStateApplied( bool /*bRestored*/ )

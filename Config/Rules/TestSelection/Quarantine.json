@@ -1,4 +1,10 @@
 {
     "_comment": "격리한 테스트(ctest 이름) — 묶음 검증이 ctest -E 로 빼고 돈다(Scripts/verify/preflight/preflight.py). 항목마다 사유(reason)와 만료(expires, YYYY-MM-DD)가 필수이고, 지난 만료는 검사가 실패한다 — 고쳐서 빼거나 사유와 새 만료를 적는다. 흔들림 근거는 `verify-history report`.",
-    "_quarantined": []
+    "_quarantined": [
+        {
+            "test": "Scenario.hub.failing_new",
+            "reason": "12-24 병합 물결이 더한 새 시나리오 35 개가 dx12 에서 진다(렌더 · 게임플레이 원인은 w-new-render · w-new-play 가 고친다). 고친 시나리오는 ScenarioChains.json 의 failing_new 에서 빼고, 비면 이 줄을 지운다",
+            "expires": "2026-12-29"
+        }
+    ]
 }

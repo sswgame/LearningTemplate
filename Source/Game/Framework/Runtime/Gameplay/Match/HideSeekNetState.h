@@ -32,22 +32,13 @@ namespace sw
         uint8   _bSeeker{ SW_FALSE };
         uint8   _bAbsent{ SW_FALSE }; ///< 자리의 참가자가 씬에서 사라졌다(자리 번호를 지키려고 칸은 남긴다)
 
-        static bool isValid( const float3& value, float32 limit )
-        {
-            const bool bX = HideSeekUserMap::isInRange( value._x, -limit, limit );
-            const bool bY = HideSeekUserMap::isInRange( value._y, -limit, limit );
-            const bool bZ = HideSeekUserMap::isInRange( value._z, -limit, limit );
-            return bX && bY && bZ;
-        }
+        static bool isValid( const float3& value, float32 limit ) { return HideSeekUserMap::isInRange( value, -limit, limit ); }
 
         void serializeState( StateIO& io )
         {
-            for ( float3* pValue : { &_position, &_scale, &_color } )
-            {
-                io.value( pValue->_x );
-                io.value( pValue->_y );
-                io.value( pValue->_z );
-            }
+            io.value( _position );
+            io.value( _scale );
+            io.value( _color );
             io.value( _yaw );
             io.value( _owner );
             io.value( _pose );
@@ -101,17 +92,12 @@ namespace sw
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            io.value( _base._x );
-            io.value( _base._y );
-            io.value( _base._z );
+            io.value( _base );
             io.list( _listStroke, []( StateIO& entry, PaintStroke& stroke )
             {
-                entry.value( stroke._uv._x );
-                entry.value( stroke._uv._y );
+                entry.value( stroke._uv );
                 entry.value( stroke._radius );
-                entry.value( stroke._color._x );
-                entry.value( stroke._color._y );
-                entry.value( stroke._color._z );
+                entry.value( stroke._color );
                 const bool bColor = HideSeekNetBody::isValid( stroke._color, 1.0f );
                 entry.check( PaintStroke::tryNormalize( stroke ) && bColor );
             } );

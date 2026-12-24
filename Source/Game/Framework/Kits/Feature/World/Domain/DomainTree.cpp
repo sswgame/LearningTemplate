@@ -111,19 +111,27 @@ namespace sw
         return VectorUtil::findBy<&DomainState::_serial>( _listDomain, serial );
     }
 
-    uint32 DomainTree::findHolder( GameObjectHandle object ) const
+    template <typename TMatch>
+    uint32 DomainTree::findDeepestDomain( TMatch&& isMatch ) const
     {
-        uint32 holder = 0;
-        int32  depth  = 0;
+        uint32 found      = 0;
+        int32  foundDepth = 0;
         for ( const DomainState& domain : _listDomain )
         {
-            if ( VectorUtil::containsBy<&DomainMember::_object>( domain._listMember, object ) && computeDepth( domain._serial ) > depth )
+            const int32 depth = isMatch( domain ) ? computeDepth( domain._serial ) : 0;
+            if ( depth > foundDepth )
             {
-                holder = domain._serial;
-                depth  = computeDepth( domain._serial );
+                found      = domain._serial;
+                foundDepth = depth;
             }
         }
-        return holder;
+        return found;
+    }
+
+    uint32 DomainTree::findHolder( GameObjectHandle object ) const
+    {
+        return findDeepestDomain( [object]( const DomainState& domain )
+        { return VectorUtil::containsBy<&DomainMember::_object>( domain._listMember, object ); } );
     }
 
     uint32 DomainTree::findWorld( GameObjectHandle object ) const
@@ -143,17 +151,8 @@ namespace sw
 
     uint32 DomainTree::findByCaster( GameObjectHandle caster ) const
     {
-        uint32 found = 0;
-        int32  depth = 0;
-        for ( const DomainState& domain : _listDomain )
-        {
-            if ( domain._caster == caster && computeDepth( domain._serial ) > depth )
-            {
-                found = domain._serial;
-                depth = computeDepth( domain._serial );
-            }
-        }
-        return found;
+        return findDeepestDomain( [caster]( const DomainState& domain )
+        { return domain._caster == caster; } );
     }
 
     bool DomainTree::isCasterInside( uint32 serial ) const

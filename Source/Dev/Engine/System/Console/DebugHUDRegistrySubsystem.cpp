@@ -265,16 +265,24 @@ namespace sw
         _listBudget.clear();
     }
 
-    bool DebugHUDRegistrySubsystem::isOverBudget( string_view section, string_view label, string_view value ) const
+    optional<float32> DebugHUDRegistrySubsystem::parseValueNumber( string_view value )
     {
         float32 number{ 0.0f };
         if ( StringUtil::parseFloat( value.substr( 0, value.find( ' ' ) ), number ) == false )
+            return nullopt;
+        return number;
+    }
+
+    bool DebugHUDRegistrySubsystem::isOverBudget( string_view section, string_view label, string_view value ) const
+    {
+        const optional<float32> number = parseValueNumber( value );
+        if ( number.has_value() == false )
             return false;
         ScopedLock<mutex> lock{ _mutex };
         for ( const Budget& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
-                return number > budget._maxValue;
+                return *number > budget._maxValue;
         }
         return false;
     }

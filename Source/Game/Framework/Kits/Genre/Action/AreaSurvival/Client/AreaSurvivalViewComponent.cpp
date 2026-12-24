@@ -166,9 +166,7 @@ namespace sw
 
         const auto computeDistanceSquared = [&self]( const float2& point )
         {
-            const float32 dx = point._x - self._position._x;
-            const float32 dy = point._y - self._position._y;
-            return dx * dx + dy * dy;
+            return float2::getDistanceSquared( self._position, point );
         };
         if ( input.wasActionTriggered( _attackAction ) )
         {

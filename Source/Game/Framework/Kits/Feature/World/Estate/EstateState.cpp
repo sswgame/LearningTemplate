@@ -40,6 +40,14 @@ namespace sw
                 }
                 return listReached;
             }
+
+            /** @brief 재고 · 수요 목록에서 마을과 물건이 같은 칸입니다(없으면 nullptr). */
+            template <typename TList>
+            static auto findByTownItem( TList& list, const hashed_string& town, const hashed_string& item )
+            {
+                return VectorUtil::findIf( list, [&town, &item]( const auto& entry )
+                { return entry._town == town && entry._item == item; } );
+            }
         };
     } // namespace
 
@@ -62,12 +70,8 @@ namespace sw
 
     int32 EstateState::getStock( const hashed_string& town, const hashed_string& item ) const
     {
-        for ( const EstateStock& stock : _listStock )
-        {
-            if ( stock._town == town && stock._item == item )
-                return stock._count;
-        }
-        return 0;
+        const EstateStock* const pStock = EstateStateInternal::findByTownItem( _listStock, town, item );
+        return pStock != nullptr ? pStock->_count : 0;
     }
 
     int32 EstateState::getAffinity( const hashed_string& person ) const
@@ -86,17 +90,13 @@ namespace sw
         const EstateGoodDef* const pGood = catalog.findGood( item );
         if ( pGood == nullptr )
             return 0;
-        float32 factor = 1.0f;
-        for ( const EstateDemand& demand : _listDemand )
-        {
-            if ( demand._town == town && demand._item == item )
-                factor = demand._factor;
-        }
-        const EstateRootDef& root     = catalog.getRoot();
-        const float32        distance = 1.0f + pGood->_perKm * catalog.computeDistance( pGood->_origin, town );
-        const float32        affinity = 1.0f + root._affinityBonus * static_cast<float32>( getAffinity( root._trader ) );
-        const int32          level    = pLifeSkill != nullptr ? pLifeSkill->getYieldBonus( LifeSkillKind::Trading ) : 0;
-        const float32        skill    = 1.0f + root._tradeBonus * static_cast<float32>( level );
+        const EstateDemand* const pDemand  = EstateStateInternal::findByTownItem( _listDemand, town, item );
+        const float32             factor   = pDemand != nullptr ? pDemand->_factor : 1.0f;
+        const EstateRootDef&      root     = catalog.getRoot();
+        const float32             distance = 1.0f + pGood->_perKm * catalog.computeDistance( pGood->_origin, town );
+        const float32             affinity = 1.0f + root._affinityBonus * static_cast<float32>( getAffinity( root._trader ) );
+        const int32               level    = pLifeSkill != nullptr ? pLifeSkill->getYieldBonus( LifeSkillKind::Trading ) : 0;
+        const float32             skill    = 1.0f + root._tradeBonus * static_cast<float32>( level );
         return static_cast<int32>( MathUtil::round( static_cast<float32>( pGood->_price ) * distance * affinity * skill * factor ) );
     }
 
@@ -161,11 +161,9 @@ namespace sw
 
     EstateResult EstateState::dismiss( const hashed_string& worker )
     {
-        if ( VectorUtil::findBy<&EstateHire::_worker>( _listHire, worker ) == nullptr )
-            return EstateResult::Unknown;
-        VectorUtil::removeIf( _listHire, [&worker]( const EstateHire& hired )
+        const size_t removedCount = VectorUtil::removeIf( _listHire, [&worker]( const EstateHire& hired )
         { return hired._worker == worker; } );
-        return EstateResult::Ok;
+        return removedCount > 0 ? EstateResult::Ok : EstateResult::Unknown;
     }
 
     EstateResult EstateState::feed( const EstateCatalog& catalog, const hashed_string& worker, const hashed_string& food, Inventory& bag )
@@ -273,12 +271,7 @@ namespace sw
             return EstateResult::Unknown;
         if ( count <= 0 || getStock( town, item ) < count )
             return EstateResult::NoItems;
-        EstateDemand* pDemand = nullptr;
-        for ( EstateDemand& demand : _listDemand )
-        {
-            if ( demand._town == town && demand._item == item )
-                pDemand = &demand;
-        }
+        EstateDemand* pDemand = EstateStateInternal::findByTownItem( _listDemand, town, item );
         if ( pDemand == nullptr )
         {
             _listDemand.push_back( EstateDemand{ town, item, 1.0f } );
@@ -374,15 +367,10 @@ namespace sw
 
     void EstateState::addStock( const hashed_string& town, const hashed_string& item, int32 count )
     {
-        for ( EstateStock& stock : _listStock )
-        {
-            if ( stock._town == town && stock._item == item )
-            {
-                stock._count += count;
-                return;
-            }
-        }
-        _listStock.push_back( EstateStock{ town, item, count } );
+        if ( EstateStock* const pStock = EstateStateInternal::findByTownItem( _listStock, town, item ) )
+            pStock->_count += count;
+        else
+            _listStock.push_back( EstateStock{ town, item, count } );
     }
 
     void EstateState::learn( const hashed_string& topic )

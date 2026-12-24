@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Estate/Component/EstateGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -89,12 +90,10 @@ namespace sw
 
     optional<int32> EstateGameModeComponent::findWorkerStamina( const hashed_string& worker ) const
     {
-        for ( const EstateHire& hired : _state._listHire )
-        {
-            if ( hired._worker == worker )
-                return hired._stamina;
-        }
-        return nullopt;
+        const EstateHire* const pHired = VectorUtil::findBy<&EstateHire::_worker>( _state._listHire, worker );
+        if ( pHired == nullptr )
+            return nullopt;
+        return pHired->_stamina;
     }
 
     bool EstateGameModeComponent::connectNode( const hashed_string& node )

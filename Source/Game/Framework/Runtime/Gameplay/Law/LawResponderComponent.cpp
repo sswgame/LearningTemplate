@@ -45,7 +45,7 @@ namespace sw
     {
         const float32 deltaX   = goal._x - from._x;
         const float32 deltaZ   = goal._z - from._z;
-        const float32 distance = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        const float32 distance = float3::getHorizontalDistance( from, goal );
         if ( distance <= standOff )
             return from;
         const float32 ratio = MathUtil::min( maxDistance, distance - standOff ) / distance;

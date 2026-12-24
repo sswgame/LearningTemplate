@@ -227,9 +227,8 @@ namespace sw
 
     FarmTendResult FarmLifeState::tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day, int32 yieldBonus )
     {
-        if ( findAnimalState( animal._id ) == nullptr )
-            _listAnimal.push_back( FarmAnimalState{ animal._id } );
-        FarmAnimalState& state = *VectorUtil::findBy<&FarmAnimalState::_animal>( _listAnimal, animal._id );
+        FarmAnimalState* const pFound = VectorUtil::findBy<&FarmAnimalState::_animal>( _listAnimal, animal._id );
+        FarmAnimalState&       state  = pFound != nullptr ? *pFound : _listAnimal.emplace_back( FarmAnimalState{ animal._id } );
         if ( state._bProductReady )
         {
             const bool           bLarge  = reputation.getValue( animal._id ) >= animal._largeAffinity;

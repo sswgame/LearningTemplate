@@ -119,6 +119,8 @@
         "-clang:-W",
         "-clang:-fmerge-all-constants",
         "-clang:-fno-spell-checking",
+        "-clang:-fmacro-prefix-map=",
+        "-fmacro-prefix-map=",
         "-clang:-ftime-trace",
         "-ftime-trace",
         "-Xclang",

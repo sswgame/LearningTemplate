@@ -13,11 +13,10 @@
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestInspectorMultiSelection )
@@ -114,20 +113,8 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
     using Internal = InspectorMultiSelectionTestInternal;
     using Multi    = sw::editor::InspectorMultiSelection;
 
-    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
-    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
-    SW_REQUIRE_NOT_NULL( pSceneManager );
-    sw::Scene* pScene = pSceneManager->createPreviewScene( "InspectorMultiPreview" );
-    SW_REQUIRE_NOT_NULL( pScene );
-
-    sw::CommandStack stack{
-        sw::UndoBufferLimit{ 128u, 1ull << 20 }
-    };
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "InspectorMultiPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& stack )
     {
-        sw::editor::EditorSelectionSubsystem selection;
-        selection.linkPreviewScope( *pScene, stack );
-
-        sw::GameObjectManager& manager = *pScene->getObjectManager();
         sw::GameObject*        pFirst  = Internal::spawn( manager, "First", true );
         sw::GameObject*        pSecond = Internal::spawn( manager, "Second", false );
         sw::GameObject*        pThird  = Internal::spawn( manager, "Third", true );
@@ -157,8 +144,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
         SW_EXPECT_FALSE( pSecond->isActiveSelf() );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 2 } );
         SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Set Active (multiple)" );
-    }
-    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+    } );
 }
 
 /**

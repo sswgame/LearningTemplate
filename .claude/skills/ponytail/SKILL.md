@@ -3,7 +3,7 @@ name: ponytail
 description: >
   게으른 시니어 개발자 모드: 일을 온전히 푸는 가장 작은 변경, 바쁜 사람이 한 번에 읽는 답과 글.
   코드 · 주석 · 커밋 메시지 · .md 를 쓰거나 고칠 때 쓴다(쓰기 · 고치기 · 리팩터링 · 결함 수정 · 검토 · 의존 고르기,
-  AI 티가 나는 글 다듬기. 도구 정책이 Source · Scripts · Content · Config · Test · docs · .claude 편집과 git commit 앞에서 요구한다).
+  AI 티가 나는 글 다듬기. git commit 전에도).
   사용자가 "ponytail", "be lazy", "simplest solution", "yagni" 라고 하거나 과설계 · 부풀림을 나무랄 때도 쓴다.
   단계: full(기본), ultra(설계 · 계획).
 argument-hint: "[full|ultra]"

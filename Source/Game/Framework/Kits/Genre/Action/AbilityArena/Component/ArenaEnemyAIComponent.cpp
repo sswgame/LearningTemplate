@@ -30,10 +30,15 @@ namespace sw
         }
         else
         {
-            blackboard.clearValue( kTargetPositionKey );
-            blackboard.clearValue( kTargetDistanceKey );
+            clearTargetSense( blackboard );
         }
         return true;
+    }
+
+    void ArenaEnemyAIComponent::clearTargetSense( Blackboard& blackboard )
+    {
+        blackboard.clearValue( kTargetPositionKey );
+        blackboard.clearValue( kTargetDistanceKey );
     }
 
     void ArenaEnemyAIComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
@@ -45,8 +50,7 @@ namespace sw
         if ( bWritten == false )
         {
             blackboard.clearValue( kSelfPositionKey );
-            blackboard.clearValue( kTargetPositionKey );
-            blackboard.clearValue( kTargetDistanceKey );
+            clearTargetSense( blackboard );
         }
     }
 } // namespace sw

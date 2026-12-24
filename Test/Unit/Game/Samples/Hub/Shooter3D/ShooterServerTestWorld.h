@@ -36,6 +36,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw
 {
@@ -135,22 +136,16 @@ namespace sw
         static void linkScenePlayer( ShooterGameModeComponent& gameMode, const GameObject& player )
         {
             // 감독의 나머지 칸(적 성장 · 프리팹)은 쓰지 않는다 — 문서 읽기는 필수 칸을 모두 요구하므로 그 칸 하나만 리플렉션으로 적는다.
-            const PropertyInfo* pPlayer = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_player" ) );
-            SW_REQUIRE_TRUE( pPlayer != nullptr );
-            *pPlayer->getValuePointer<GameObjectHandle>( static_cast<void*>( &gameMode ) ) = player.getHandle();
+            test::ReflectedFieldRead::edit<GameObjectHandle>( gameMode, "_player" ) = player.getHandle();
             SW_REQUIRE_TRUE( gameMode.getPlayer() == player.getHandle() );
             // 필수 칸(자동 플레이 조종자) — 자동 플레이를 켜지 않아 읽지 않지만, 빈 필수 칸으로 시작하면 오류다.
             const PropertyInfo* pAutoPlay = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_autoPlayPrefab" ) );
             SW_REQUIRE_TRUE( pAutoPlay != nullptr );
             SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pAutoPlay, MutableObjectAddress{ &gameMode }, "game/prefabs/shooter_3d/autoplay_ai.prefab.xml", SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
             // 필수 칸(적 쓰러짐 소리) — 씬과 같은 이벤트 이름이다.
-            const PropertyInfo* pEnemyDown = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_enemyDownSound" ) );
-            SW_REQUIRE_TRUE( pEnemyDown != nullptr );
-            *pEnemyDown->getValuePointer<hashed_string>( static_cast<void*>( &gameMode ) ) = hashed_string( "ShooterEnemyDown" );
+            test::ReflectedFieldRead::edit<hashed_string>( gameMode, "_enemyDownSound" ) = hashed_string( "ShooterEnemyDown" );
             // 필수 칸(적 성장 규칙) — 적을 내지 않아 쓰지 않지만, 빈 값(0)은 Min 밖이라 감독 상태를 읽을 때 범위 검사가 상태 전체를 거절한다.
-            const PropertyInfo* pGrowth = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_enemyGrowth" ) );
-            SW_REQUIRE_TRUE( pGrowth != nullptr );
-            ShooterEnemyWaveRules& growth = *pGrowth->getValuePointer<ShooterEnemyWaveRules>( static_cast<void*>( &gameMode ) );
+            ShooterEnemyWaveRules& growth = test::ReflectedFieldRead::edit<ShooterEnemyWaveRules>( gameMode, "_enemyGrowth" );
             growth._baseHealth            = 30.0f;
             growth._minHealthScale        = 1.0f;
             growth._baseSpeed             = 3.0f;

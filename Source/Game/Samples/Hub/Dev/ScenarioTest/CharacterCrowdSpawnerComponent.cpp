@@ -107,7 +107,7 @@ namespace sw
             const float32 offsetX = offset._x;
             const float32 offsetZ = offset._z;
             pCharacter->setLocalPosition( float3{ center._x + offsetX, center._y + kFootClearance, center._z + offsetZ } );
-            const float32 distance = MathUtil::sqrt( offsetX * offsetX + offsetZ * offsetZ );
+            const float32 distance = float2{ offsetX, offsetZ }.getLength();
             const float32 scale    = distance > 0.0f ? _walkSpeed / distance : 0.0f;
             pCharacter->setMoveVelocity( float3{ -offsetX * scale, 0.0f, -offsetZ * scale } );
             ++_spawnedCount;

@@ -1,0 +1,52 @@
+/**
+ * @file EditorTestWorkspace.h
+ * @brief 에디터 테스트가 함께 쓰는 되돌리기 한도와 미리보기 선택 준비입니다.
+ */
+#pragma once
+#include "Editor/Common/Config/EditorToolDefaults.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
+
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+namespace sw::test
+{
+    /** @brief 에디터 테스트의 작업 공간 준비입니다. */
+    struct EditorTestWorkspace
+    {
+        /** @brief 에디터 설정 값의 되돌리기 한도입니다. */
+        [[nodiscard]] static UndoBufferLimit makeUndoLimit()
+        {
+            return editor::EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<editor::EditorToolDefaults>() );
+        }
+
+        /**
+         * @brief 미리보기 씬을 만들어 선택을 그 씬과 지역 스택에 묶고 @p body( manager, selection, stack ) 를 부릅니다.
+         * @details 헤드리스 셸에는 활성 씬이 없다. 기록은 메인 스택 · 메인 씬 dirty 로 새지 않는다. 선택이 먼저 사라지고 씬을 마지막에 없앤다.
+         */
+        template<typename Body>
+        static void runWithPreviewSelection( string_view sceneName, Body&& body )
+        {
+            SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
+            SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+            SW_REQUIRE_NOT_NULL( pSceneManager );
+            Scene* pScene = pSceneManager->createPreviewScene( sceneName );
+            SW_REQUIRE_NOT_NULL( pScene );
+
+            CommandStack stack{
+                UndoBufferLimit{ 128u, 1ull << 20 }
+            };
+            {
+                editor::EditorSelectionSubsystem selection;
+                selection.linkPreviewScope( *pScene, stack );
+                body( *pScene->getObjectManager(), selection, stack );
+            }
+            SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+        }
+    };
+} // namespace sw::test

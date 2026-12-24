@@ -125,7 +125,7 @@ namespace sw
         finished._redeem  = request;
         finished._key     = reply._idempotencyKey;
         finished._billing = StoreBillingStatus::Purchased;
-        finished._result  = reply._errorCode != OnlineError::kOk ? EconomyServiceResult::fail( reply._errorCode ) : EconomyServiceResult{ reply._reply._result };
+        finished._result  = EconomyServiceResult::fromReply( reply._errorCode, reply._reply._result );
 
         const EconomyServiceResult result = finished._result;
         // 공통 범주의 재시도(장애 · 충돌 · 도배 제한)와 업무 결과의 재시도(스토어 대기)를 `OnlineResult::isRetryable` 이 함께 본다

@@ -63,18 +63,10 @@ namespace sw
 
     void NeedsComponent::setEnvironment( const hashed_string& name, float32 value )
     {
-        for ( NeedInput& input : _listEnvironment )
-        {
-            if ( input._name == name )
-            {
-                input._value = value;
-                return;
-            }
-        }
         NeedInput input{};
         input._name  = name;
         input._value = value;
-        _listEnvironment.push_back( input );
+        VectorUtil::upsertBy<&NeedInput::_name>( _listEnvironment, input );
     }
 
     bool NeedsComponent::applyAction( const hashed_string& actionID, float32 age )

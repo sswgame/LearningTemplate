@@ -247,6 +247,8 @@ namespace sw
         void submitLinkRecord();
         /** @brief 스킬 @p skillID 를 가진 트리의 번호입니다. */
         [[nodiscard]] optional<int32> acquireSkillTreeIndex( const hashed_string& skillID );
+        /** @brief 스킬 랭크를 하나 올리거나(@p bUp) 내리고, 됐으면 적고 그 어빌리티를 맞춥니다. */
+        SkillResult changeSkillRank( const hashed_string& skillID, bool bUp );
         /** @brief 트리 상태의 랭크 · 남은 점수를 상태에 적습니다(다른 트리의 랭크는 그대로). */
         void storeSkillRankList( const SkillTreeState& skills );
         /** @brief @p listRank 에서 빠진 전수 스킬을 @p inoutListGranted 에서 지우고, 거둘 점수를 돌려줍니다. */

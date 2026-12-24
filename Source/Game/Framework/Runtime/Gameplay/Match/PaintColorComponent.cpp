@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -121,16 +122,13 @@ namespace sw
     {
         if ( PaintStroke::tryNormalize( stroke ) == false )
             return;
-        if ( _listStroke.size() >= PaintStroke::kMaxCount )
-            _listStroke.erase( _listStroke.begin() );
-        _listStroke.push_back( stroke );
+        VectorUtil::pushKeepingLast( _listStroke, stroke, PaintStroke::kMaxCount );
         _meanColor = PaintStroke::computeMeanColor( _color, _listStroke );
     }
 
     void PaintColorComponent::setPaint( const float3& base, vector<PaintStroke> listStroke )
     {
-        if ( listStroke.size() > PaintStroke::kMaxCount )
-            listStroke.erase( listStroke.begin(), listStroke.begin() + static_cast<std::ptrdiff_t>( listStroke.size() - PaintStroke::kMaxCount ) );
+        VectorUtil::keepLast( listStroke, PaintStroke::kMaxCount );
         if ( _color == base && _listStroke == listStroke )
             return;
         _color      = base;

@@ -1280,7 +1280,7 @@ SW_TEST_CASE( WesternAuthorityTest, OnlyTheAuthorityWorldMountsAndThrowsTheRider
         pSeat->setDriverSeat( false ); // 승객석은 조종자 없이 탄다
         sw::WesternHorseComponent* const    pWesternHorse = pHorse->addComponent<sw::WesternHorseComponent>();
         sw::WesternGameModeComponent* const pGameMode     = manager.createGameObject( sw::hashed_string( "Director" ) )->addComponent<sw::WesternGameModeComponent>();
-        sw::test::reflectedField<sw::GameObjectHandle>( *pGameMode, "_player" ) = pRider->getHandle();
+        sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pGameMode, "_player" ) = pRider->getHandle();
         const bool bServer                                                     = role == sw::NetPeerRole::Server;
 
         // beginPlay 없이 부른다 — 디렉터가 판을 열지 않고(카탈로그가 없다) 좌석 색인은 등록이 만든다.

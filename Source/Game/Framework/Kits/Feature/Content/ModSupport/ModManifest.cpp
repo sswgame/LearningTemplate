@@ -71,15 +71,8 @@ namespace sw
 {
     bool ModManifest::isValidID( string_view id )
     {
-        if ( id.empty() || id.size() > kMaxIDLength )
-            return false;
-        for ( const utf8 ch : id )
-        {
-            const bool bAllowed = CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || ch == '_';
-            if ( bAllowed == false )
-                return false;
-        }
-        return true;
+        return CharUtil::isBoundedText( id, kMaxIDLength, []( utf8 ch )
+        { return CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || ch == '_'; } );
     }
 
     string ModManifest::makePackRoot( string_view id )

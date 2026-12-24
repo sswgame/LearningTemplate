@@ -1,11 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestActionRogueRun )
 
@@ -90,11 +89,8 @@ SW_TEST_CASE( ActionRogueRunTest, DeathKeepsGoldAndPermanentUpgrades )
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 1 ) );
     SW_EXPECT_EQUAL( 0, run.getGold() );
 
-    sw::Archive written;
-    run.writeState( written );
-    sw::Archive        source( written.getData(), written.getSize() );
     sw::ActionRogueRun restored;
-    SW_REQUIRE_TRUE( restored.readState( source ) );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::roundTrips( run, restored ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( restored.getPermanent()._listRank.size() ) );
     SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( 12, restored.getHealth() );

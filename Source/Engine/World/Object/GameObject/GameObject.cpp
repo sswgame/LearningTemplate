@@ -571,6 +571,14 @@ namespace sw
         return static_cast<SceneComponent*>( pFound );
     }
 
+    optional<float3> GameObject::findWorldPosition() const
+    {
+        const SceneComponent* pScene = getPrimarySceneComponent();
+        if ( pScene == nullptr )
+            return nullopt;
+        return pScene->getWorldPosition();
+    }
+
     void GameObject::addTag( TagID tag )
     {
         if ( deferIfMutationFrozen( [tag]( GameObject& self )

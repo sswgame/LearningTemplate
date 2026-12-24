@@ -59,6 +59,7 @@ namespace sw
         , _bVisible{ SW_TRUE }
         , _bFirstPersonView{ SW_FALSE }
         , _bHiddenFromMainView{ SW_FALSE }
+        , _bCastHiddenShadow{ SW_TRUE }
         , _bAwaitingAppearance{ SW_FALSE }
         , _bAppearOnTeleport{ SW_FALSE }
         , _bStatic{ SW_FALSE }
@@ -363,12 +364,14 @@ namespace sw
         GameObjectEvents::broadcast( owner, &GameObjectEvents::_firstPersonViewChanged, bFirstPerson );
     }
 
-    void MeshComponent::setHiddenFromMainView( bool bHidden )
+    void MeshComponent::setHiddenFromMainView( bool bHidden, bool bCastHiddenShadow )
     {
         const uint8 hiddenFlag = bHidden ? SW_TRUE : SW_FALSE;
-        if ( _bHiddenFromMainView == hiddenFlag )
+        const uint8 shadowFlag = bCastHiddenShadow ? SW_TRUE : SW_FALSE;
+        if ( _bHiddenFromMainView == hiddenFlag && _bCastHiddenShadow == shadowFlag )
             return;
         _bHiddenFromMainView = hiddenFlag;
+        _bCastHiddenShadow   = shadowFlag;
         markRenderStateDirty();
     }
 
@@ -547,13 +550,7 @@ namespace sw
         const uint32        count       = MaterialInstance::readFloatParameter( *_pMaterial, _materialInstance.get(), name, value, bOverridden );
         if ( count == 0 )
             return false;
-        outValue                = AnimatedValue{};
-        outValue._arrChannel[0] = value._x;
-        outValue._arrChannel[1] = value._y;
-        outValue._arrChannel[2] = value._z;
-        outValue._arrChannel[3] = value._w;
-        outValue._channelCount  = count;
-        outValue._bUnset        = bOverridden == false;
+        outValue = AnimatedValue::makeFromFloat4( value, count, bOverridden == false );
         return true;
     }
 
@@ -570,9 +567,7 @@ namespace sw
             pInstance->clearParameter( name );
             return true;
         }
-        const float4 vector{ static_cast<float32>( value._arrChannel[0] ), static_cast<float32>( value._arrChannel[1] ), static_cast<float32>( value._arrChannel[2] ),
-                             static_cast<float32>( value._arrChannel[3] ) };
-        pInstance->writeFloatParameter( name, vector, value._channelCount );
+        pInstance->writeFloatParameter( name, value.toFloat4(), value._channelCount );
         return true;
     }
 
@@ -748,6 +743,12 @@ namespace sw
             return;
         _bVisible = bVisible ? SW_TRUE : SW_FALSE;
         markRenderStateDirty();
+    }
+
+    void MeshComponent::setVisibleOnObject( const GameObject& owner, bool bVisible )
+    {
+        owner.forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
+        { pMesh->setVisible( bVisible ); } );
     }
 
 } // namespace sw

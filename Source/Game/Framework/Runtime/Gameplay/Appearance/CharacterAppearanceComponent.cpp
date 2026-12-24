@@ -459,7 +459,7 @@ namespace sw
                 }
             }
             // 피부 층은 몸 메시를 건 뒤에 굽는다 — 걸기 전의 몸은 자리 머티리얼(알베도 없음)이라 굽기가 바탕이 없다고 멈췄다.
-            if ( _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE )
+            if ( isAwaitingMesh() == false )
                 applySkinLayers();
         }
         if ( isTickNeeded() == false )
@@ -468,8 +468,7 @@ namespace sw
 
     bool CharacterAppearanceComponent::isTickNeeded() const
     {
-        const bool bAwaitingMesh = _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE;
-        if ( _bPartsStripped == SW_TRUE || bAwaitingMesh )
+        if ( _bPartsStripped == SW_TRUE || isAwaitingMesh() )
             return true;
         if ( _assembleCount == 0 )
             return false;
@@ -489,8 +488,7 @@ namespace sw
         if ( isReloadChecked( reloadEpoch ) )
             return true;
         // 베이크한 메시를 기다리거나 걸기가 예약된 동안은 원본 내용 id 가 0 이라 낡음으로 보인다 — 대조하면 조립을 끝없이 다시 한다.
-        const bool bAwaitingMesh = _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE;
-        if ( _bAssembleScheduled == SW_TRUE || bAwaitingMesh )
+        if ( _bAssembleScheduled == SW_TRUE || isAwaitingMesh() )
             return false;
         // 소켓 파일을 고치면 공유 캐시가 제자리에서 다시 읽는다 — 몸 소켓은 조립 때 덮어쓰기와 합쳐 사본으로 들었으므로 다시 조립해야 바뀐다.
         // 베이크한 메시도 원본 메시 · 피팅 표 · 피팅 데이터의 사본이라 같다.
@@ -1833,11 +1831,12 @@ namespace sw
             const bool           bVisible     = _bPartsVisible && ( owner.empty() || VectorUtil::contains( _listHiddenSlot, owner ) == false );
             const bool           bDrawn       = bVisible && isAwaitingFit( spawned ) == false;
             const bool           bOwnerHidden = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listFirstPersonHiddenSlot, owner );
-            forEachPartMesh( manager, spawned, [bDrawn, bFirstPerson, bOwnerHidden]( MeshComponent& mesh, const hashed_string& /*source*/ )
+            const bool           bReplaced    = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listViewModelSlot, owner );
+            forEachPartMesh( manager, spawned, [bDrawn, bFirstPerson, bOwnerHidden, bReplaced]( MeshComponent& mesh, const hashed_string& /*source*/ )
             {
                 mesh.setVisible( bDrawn );
                 mesh.setFirstPersonView( bFirstPerson );
-                mesh.setHiddenFromMainView( bOwnerHidden );
+                mesh.setHiddenFromMainView( bOwnerHidden || bReplaced, bReplaced == false );
             } );
             // 숨긴 동안 그 리그는 그리지 않는 유닛이라 쉬었을 수 있다 — 다시 보이는 순간 옛 입자 자리에서 튀지 않게 지금 포즈에서 다시 시작한다.
             if ( bVisible && spawned._bShown == SW_FALSE )

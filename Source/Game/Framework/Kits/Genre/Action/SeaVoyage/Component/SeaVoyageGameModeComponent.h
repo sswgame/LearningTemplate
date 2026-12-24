@@ -126,6 +126,8 @@ namespace sw
         void writeFlood( GameObjectManager& manager ) const;
         /** @brief 승패가 났으면 판을 끝냅니다. */
         void finishIfDecided();
+        /** @brief 배 번호 @p ship 의 씬 오브젝트 핸들입니다. */
+        const GameObjectHandle& getShipHandle( int32 ship ) const { return ship == SeaVoyageSim::kPlayerShip ? _playerShip : _enemyShip; }
 
     private:
         PROPERTY( Required, Category = "Ships", DisplayName = "Player Ship", Tooltip = "Object with BoatComponent and BuoyancyComponent the player sails" )

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/IClock.h"
@@ -151,8 +152,6 @@ namespace sw
     void SeatNetSessionComponent::pushHeard( SeatVoiceBlock&& block )
     {
         ++_heardCount;
-        if ( _listHeard.size() >= SeatSessionMessage::kMaxQueuedVoice )
-            _listHeard.erase( _listHeard.begin() ); // 재생하는 쪽이 없으면(전용 서버) 낡은 것부터 버린다
-        _listHeard.push_back( std::move( block ) );
+        VectorUtil::pushKeepingLast( _listHeard, std::move( block ), SeatSessionMessage::kMaxQueuedVoice ); // 재생하는 쪽이 없으면(전용 서버) 낡은 것부터 버린다
     }
 } // namespace sw

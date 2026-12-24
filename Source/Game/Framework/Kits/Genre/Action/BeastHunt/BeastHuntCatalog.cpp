@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
@@ -45,12 +47,10 @@ namespace sw
 
     optional<float32> BeastHuntCatalog::findHealthScale( int32 members ) const
     {
-        for ( const BeastHuntPartyDef& party : _listParty )
-        {
-            if ( party._members == members )
-                return party._healthScale;
-        }
-        return nullopt;
+        const BeastHuntPartyDef* const pParty = VectorUtil::findBy<&BeastHuntPartyDef::_members>( _listParty, members );
+        if ( pParty == nullptr )
+            return nullopt;
+        return pParty->_healthScale;
     }
 
     XMLElementReadResult BeastHuntCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

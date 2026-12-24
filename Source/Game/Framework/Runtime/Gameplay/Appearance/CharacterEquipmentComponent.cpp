@@ -96,6 +96,12 @@ namespace sw
             return nullptr;
         }
 
+        /** @brief 장비가 걸 수 있는 이펙트(쌓지 않는 무한)이면 true 입니다. */
+        bool isLastingEffect( const AbilityEffectDef* pDef )
+        {
+            return pDef != nullptr && pDef->_durationPolicy == EffectDurationPolicy::Infinite && pDef->_stackingPolicy == EffectStackingPolicy::None;
+        }
+
         bool isFromEquipment( const ActiveGameplayEffect& effect )
         {
             return StringUtil::startsWith( effect._spec._context._sourceName.view(), kEquipmentSourcePrefix );
@@ -355,9 +361,8 @@ namespace sw
                 inoutListKept.push_back( pKept->_handle );
                 continue;
             }
-            const shared_ptr<const AbilityEffectDef> pDef     = pCatalog != nullptr ? pCatalog->findEffect( desired._effectID ) : nullptr;
-            const bool                               bLasting = pDef != nullptr && pDef->_durationPolicy == EffectDurationPolicy::Infinite && pDef->_stackingPolicy == EffectStackingPolicy::None;
-            if ( bLasting == false )
+            const shared_ptr<const AbilityEffectDef> pDef = pCatalog != nullptr ? pCatalog->findEffect( desired._effectID ) : nullptr;
+            if ( isLastingEffect( pDef.get() ) == false )
             {
                 SW_LOG_ERROR_ID( "CharacterEquipment.WornEffectUnusable", "'%#' 의 장비 효과 '%#'(%#)를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트가 있어야 한다", getOwnerName().c_str(),
                                  desired._effectID.c_str(), desired._source.c_str() );
@@ -409,8 +414,7 @@ namespace sw
         }
         const AbilityCatalog* const              pCatalog = ability.findCatalog();
         const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( effectID ) : nullptr;
-        const bool                               bUsable  = pBase != nullptr && pBase->_durationPolicy == EffectDurationPolicy::Infinite && pBase->_stackingPolicy == EffectStackingPolicy::None;
-        if ( bUsable == false )
+        if ( isLastingEffect( pBase.get() ) == false )
         {
             SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), kStatEffectID );
             return;

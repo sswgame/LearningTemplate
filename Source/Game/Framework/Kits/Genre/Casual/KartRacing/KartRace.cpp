@@ -322,7 +322,7 @@ namespace sw
 
     int32 KartRace::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();
@@ -1475,7 +1475,7 @@ namespace sw
 
     int32 KartGhostPlayer::advance( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         int32       stepped   = 0;
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {

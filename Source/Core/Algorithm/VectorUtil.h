@@ -141,6 +141,24 @@ namespace sw
             list.erase( list.begin() + static_cast<ptrdiff_t>( index ) );
         }
 
+        /** @brief 뒤에서 @p maxCount 개만 남기고 앞(오래된 것)을 지웁니다. 0 이하면 비웁니다. */
+        template <typename TVector, typename TCount>
+        static void keepLast( TVector& list, TCount maxCount )
+        {
+            static_assert( std::is_integral_v<TCount>, "keepLast: 개수는 정수다" );
+            const size_t kept = maxCount > 0 ? static_cast<size_t>( maxCount ) : 0;
+            if ( list.size() > kept )
+                list.erase( list.begin(), list.begin() + static_cast<ptrdiff_t>( list.size() - kept ) );
+        }
+
+        /** @brief 끝에 더하되 길이가 @p maxCount 를 넘지 않게 앞(오래된 것)부터 버립니다. 상한이 1 보다 작으면 1 로 봅니다(새 원소는 늘 남는다). */
+        template <typename TVector, typename TCount>
+        static void pushKeepingLast( TVector& list, typename TVector::value_type element, TCount maxCount )
+        {
+            keepLast( list, maxCount > 1 ? static_cast<size_t>( maxCount ) - 1 : size_t{ 0 } );
+            list.push_back( std::move( element ) );
+        }
+
         /**
          * @brief 원소가 제 자리 번호를 멤버 @p indexMember 에 기억하는 포인터 목록에서 @p item 을 `removeAtSwap` 으로 지우고 번호를 맞춥니다.
          * @details 끝에서 옮겨 온 원소의 번호를 새 자리로 고치고(nullptr 칸은 건너뜁니다), @p item 의 번호는 @p notRegistered 로 되돌립니다. 부르는 쪽이 @p item 이 그 자리에 있음을 먼저 확인합니다.

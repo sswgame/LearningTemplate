@@ -18,21 +18,19 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestRTSMapViewModel )
 
 /** @brief [RTSMapViewModelTest] 놓기 · 지우기 · 시작 지점 옮기기는 지도를 고치고, 겹침 · 절벽 · 물 · 없는 플레이어는 거절한다. */
 SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
 {
-    constexpr const utf8* kXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals"/>
+    constexpr const utf8* kXML = R"(
   <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="2" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="worker" name="worker" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kXML, "RTSMapViewModelTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML, "Minerals" ) );
     sw::TileMapXMLData tileMap;
     SW_REQUIRE_TRUE( tileMap.resetTiles( 8, 8 ) );
     SW_REQUIRE_TRUE( tileMap.addDataLayer( sw::SkirmishMap::kCliffLayer, 0 ) );
@@ -63,17 +61,15 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
 /** @brief [RTSMapViewModelTest] 추출기는 간헐천 위에만, 해상 유닛을 뽑는 건물은 물가에만 놓는다. */
 SW_TEST_CASE( RTSMapViewModelTest, FollowsMatchPlacementRules )
 {
-    constexpr const utf8* kXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kXML = R"(
   <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="100" footprint="2" needsExtractor="true"/>
   <Unit id="refinery" name="refinery" kind="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50" extractor="true"/>
   <Unit id="worker" name="worker" hp="40" speed="3" producedBy="dock" cost="Minerals:50"/>
   <Unit id="dock" name="dock" kind="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="boat" name="boat" hp="40" speed="3" producedBy="dock" cost="Minerals:50" naval="true"/>
-  <Unit id="armor" name="armor" kind="Research" producedBy="dock" buildTime="60" armorBonus="1" affects="boat" cost="Minerals:100"/>
-</RTSCatalog>)";
+  <Unit id="armor" name="armor" kind="Research" producedBy="dock" buildTime="60" armorBonus="1" affects="boat" cost="Minerals:100"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kXML, "RTSMapViewModelTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML ) );
     sw::TileMapXMLData tileMap;
     SW_REQUIRE_TRUE( tileMap.resetTiles( 8, 8 ) );
     SW_REQUIRE_TRUE( tileMap.addDataLayer( sw::SkirmishMap::kWaterLayer, 0 ) );
@@ -113,8 +109,7 @@ SW_TEST_CASE( RTSMapViewModelTest, PaintCellIsOneUndoStep )
     SW_REQUIRE_NOT_NULL( pObject );
     sw::SkirmishGameModeComponent* const pDirector = pObject->addComponent<sw::SkirmishGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pDirector );
-    const sw::PropertyInfo& unitData = sw::SkirmishGameModeComponent::StaticType()->requireCodeProperty( sw::hashed_string( "_unitDataPath" ) );
-    SW_REQUIRE_TRUE( unitData.getValuePointer<sw::AssetRef<sw::RTSCatalog>>( pDirector )->assign( "game/data/star_skirmish/star_skirmish.rtsunits.xml" ) );
+    SW_REQUIRE_TRUE( sw::test::ReflectedFieldRead::edit<sw::AssetRef<sw::RTSCatalog>>( *pDirector, "_unitDataPath" ).assign( "game/data/star_skirmish/star_skirmish.rtsunits.xml" ) );
     SW_REQUIRE_TRUE( pDirector->editMap()._tileMapPath.assign( "game/maps/star_skirmish/skirmish.tilemap.xml" ) );
     pDirector->editMap()._listPlayerStart.resize( 2 );
 

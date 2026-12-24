@@ -300,15 +300,10 @@ namespace sw
     {
         if ( _pCatalog->needsCoast( buildingID ) == false )
             return true;
-        for ( int32 y = cell._y - 1; y <= cell._y + footprint; ++y )
+        return hasCellAround( cell, footprint, [this]( int32 x, int32 y )
         {
-            for ( int32 x = cell._x - 1; x <= cell._x + footprint; ++x )
-            {
-                if ( isWater( x, y ) )
-                    return true;
-            }
-        }
-        return false;
+            return isWater( x, y );
+        } );
     }
 
     bool RTSSimulation::isTerrainBlocked( int32 x, int32 y ) const
@@ -459,9 +454,7 @@ namespace sw
             const bool bOffField = unit.isResource() || unit.isContained();
             if ( unit._bAlive == SW_FALSE || bOffField )
                 continue;
-            const float32 distance = unit.isMobile() ? float3::getHorizontalDistance( target, unit._position ) - unit._pDef->_radius
-                                                     : computeRectDistance( target, unit._cell, unit._pDef->_footprint );
-            if ( distance <= radius )
+            if ( computeGap( target, unit ) <= radius )
                 listHit.push_back( unit._id );
         }
         RTSEvent event;
@@ -701,7 +694,7 @@ namespace sw
             _landRevision = _land.getRevision();
         }
         constexpr int32 kMaxStepsPerFrame = 256; // 배속 상한 × 한 프레임 상한(0.25 초)이 내는 걸음의 몇 배다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 자른다
-        return _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
+        return _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame ).getCount();
     }
 
     void RTSSimulation::stepOnce()
@@ -773,10 +766,7 @@ namespace sw
         {
             if ( unit._bAlive == SW_FALSE || unit._bOpen == SW_FALSE )
                 continue;
-            const int32 size      = unit._pDef->_footprint;
-            const bool  bOverlapX = cell._x < unit._cell._x + size && unit._cell._x < cell._x + footprint;
-            const bool  bOverlapY = cell._y < unit._cell._y + size && unit._cell._y < cell._y + footprint;
-            if ( bOverlapX && bOverlapY )
+            if ( overlapsFootprint( cell, footprint, unit._cell, unit._pDef->_footprint ) )
                 return true;
         }
         return false;
@@ -836,7 +826,13 @@ namespace sw
         const float32 size     = static_cast<float32>( footprint ) * cellSize;
         const float32 dx       = MathUtil::max( 0.0f, MathUtil::max( minX - position._x, position._x - ( minX + size ) ) );
         const float32 dz       = MathUtil::max( 0.0f, MathUtil::max( minZ - position._z, position._z - ( minZ + size ) ) );
-        return MathUtil::sqrt( dx * dx + dz * dz );
+        return float2{ dx, dz }.getLength();
+    }
+
+    float32 RTSSimulation::computeGap( const float3& position, const RTSUnit& target ) const
+    {
+        return target.isMobile() ? float3::getHorizontalDistance( position, target._position ) - target._pDef->_radius
+                                 : computeRectDistance( position, target._cell, target._pDef->_footprint );
     }
 
     float32 RTSSimulation::computeEdgeDistance( const RTSUnit& unit, const RTSUnit& target ) const
@@ -2131,12 +2127,7 @@ namespace sw
         const bool      bAutoTargeted = pTarget != nullptr && pTarget->_pDef->_bWall == false && ( pOrder == nullptr || pOrder->_type != RTSOrderKind::Attack );
         if ( bAutoTargeted == false )
             return;
-        const auto computeGap = [this, &pathEnd]( const RTSUnit& target )
-        {
-            return target.isMobile() ? float3::getHorizontalDistance( pathEnd, target._position ) - target._pDef->_radius
-                                     : computeRectDistance( pathEnd, target._cell, target._pDef->_footprint );
-        };
-        if ( computeGap( *pTarget ) - unit._pDef->_radius <= unit._pDef->_range )
+        if ( computeGap( pathEnd, *pTarget ) - unit._pDef->_radius <= unit._pDef->_range )
             return; // 길 끝에서 닿는다
         queryUnits( pathEnd, unit._pDef->_sight, _listQueryScratch );
         NearestTracker<RTSUnitID, NearestTie::First> nearest;
@@ -2145,7 +2136,7 @@ namespace sw
             const RTSUnit* pCandidate = findUnit( candidateID );
             const bool     bEnemyWall = pCandidate != nullptr && pCandidate->_pDef->_bWall && canAttack( unit, *pCandidate );
             if ( bEnemyWall )
-                nearest.offer( computeGap( *pCandidate ), candidateID );
+                nearest.offer( computeGap( pathEnd, *pCandidate ), candidateID );
         }
         if ( nearest.getBest().has_value() )
             unit._attackTarget = *nearest.getBest();

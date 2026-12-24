@@ -390,13 +390,7 @@ namespace sw
         const VFXUserParameterDef* pEntry = VectorUtil::findIf( _listUserParameter, [name]( const VFXUserParameterDef& entry )
         { return string_view( entry._name ) == name; } );
         const float4&              value  = pEntry != nullptr ? pEntry->_value : pDefault->_value;
-        outValue                          = AnimatedValue{};
-        outValue._arrChannel[0]           = value._x;
-        outValue._arrChannel[1]           = value._y;
-        outValue._arrChannel[2]           = value._z;
-        outValue._arrChannel[3]           = value._w;
-        outValue._channelCount            = AnimatedValue::kMaxChannelCount;
-        outValue._bUnset                  = pEntry == nullptr;
+        outValue                          = AnimatedValue::makeFromFloat4( value, AnimatedValue::kMaxChannelCount, pEntry == nullptr );
         return true;
     }
 
@@ -416,9 +410,7 @@ namespace sw
         AnimatedValue current{};
         if ( readAnimatedValue( path, current ) == false )
             return false;
-        const float4 vector{ static_cast<float32>( value._arrChannel[0] ), static_cast<float32>( value._arrChannel[1] ), static_cast<float32>( value._arrChannel[2] ),
-                             static_cast<float32>( value._arrChannel[3] ) };
-        return setUserParameter( name, vector );
+        return setUserParameter( name, value.toFloat4() );
     }
 
     void VFXComponent::applyUserParameters()

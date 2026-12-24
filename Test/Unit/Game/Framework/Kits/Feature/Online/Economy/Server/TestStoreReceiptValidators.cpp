@@ -74,6 +74,25 @@ namespace
             return SecureURL::parseFromConfig( url.view() ).value();
         }
 
+        /** @brief 검증기와 가짜 상점 서버가 요청 사슬(토큰 · 조회 · 쪽 넘김)을 다 주고받을 만큼 돌립니다. */
+        template <typename TRig>
+        static void poll( TRig& rig )
+        {
+            for ( int32 round = 0; round < 40; ++round )
+            {
+                rig._pValidator->update( rig._now );
+                rig._http._server.update();
+            }
+        }
+
+        template <typename TRig>
+        static vector<ReceiptRefundNotification> takeRefunds( const TRig& rig )
+        {
+            vector<ReceiptRefundNotification> listNotification;
+            rig._pValidator->pollRefunds( listNotification );
+            return listNotification;
+        }
+
         /** @brief 요청 하나를 맡기고 왕복을 돌린 뒤 결과 하나를 받습니다. */
         template <typename TRig>
         static ReceiptValidationResult validate( TRig& rig, string_view storeName, string_view payload )
@@ -164,14 +183,7 @@ namespace
             outResponse._bodyBytes.assign( body.begin(), body.end() );
         }
 
-        void poll()
-        {
-            for ( int32 round = 0; round < 40; ++round )
-            {
-                _pValidator->update( _now );
-                _http._server.update();
-            }
-        }
+        void poll() { StoreTestUtil::poll( *this ); }
 
         ReceiptValidationResult validate( string_view payload = "gem100|TOKEN" ) { return StoreTestUtil::validate( *this, "google", payload ); }
 
@@ -194,12 +206,7 @@ namespace
             return listServiceResult[0]._status;
         }
 
-        vector<ReceiptRefundNotification> takeRefunds() const
-        {
-            vector<ReceiptRefundNotification> listNotification;
-            _pValidator->pollRefunds( listNotification );
-            return listNotification;
-        }
+        vector<ReceiptRefundNotification> takeRefunds() const { return StoreTestUtil::takeRefunds( *this ); }
     };
 
     /** @brief 가짜 애플입니다. */
@@ -274,23 +281,11 @@ namespace
             outResponse._bodyBytes.assign( body.begin(), body.end() );
         }
 
-        void poll()
-        {
-            for ( int32 round = 0; round < 40; ++round )
-            {
-                _pValidator->update( _now );
-                _http._server.update();
-            }
-        }
+        void poll() { StoreTestUtil::poll( *this ); }
 
         ReceiptValidationResult validate( string_view payload = "1234" ) { return StoreTestUtil::validate( *this, "apple", payload ); }
 
-        vector<ReceiptRefundNotification> takeRefunds() const
-        {
-            vector<ReceiptRefundNotification> listNotification;
-            _pValidator->pollRefunds( listNotification );
-            return listNotification;
-        }
+        vector<ReceiptRefundNotification> takeRefunds() const { return StoreTestUtil::takeRefunds( *this ); }
 
         /** @brief 본문 @p payload 를 지금의 서명자(`_signer`)로 서명합니다. */
         string makeJws( string_view payload ) const

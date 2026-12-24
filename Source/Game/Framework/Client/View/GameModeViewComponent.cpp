@@ -118,10 +118,7 @@ namespace sw
 
     void GameModeViewComponent::bindHUDViewModel( UIViewModel& viewModel )
     {
-        GameObject&                owner   = getOwner();
-        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        if ( pBinder != nullptr )
-            (void)pBinder->bindHUDViewModel( owner, &viewModel ); // 걸지 못한 까닭은 HUD 가 남긴다
+        IHUDViewModelBinder::bindIfPresent( getOwner(), &viewModel );
     }
 
     namespace

@@ -824,10 +824,7 @@ namespace sw
 
     const MetroidvaniaCrestDef* MetroidvaniaGameModeComponent::findCurrentCrest() const
     {
-        const vector<MetroidvaniaCrestDef>* pList = _pCatalog.get() != nullptr ? &_pCatalog->getCrests() : nullptr;
-        if ( pList == nullptr || static_cast<size_t>( _crest ) >= pList->size() )
-            return nullptr;
-        return &( *pList )[static_cast<size_t>( _crest )];
+        return _pCatalog.get() != nullptr ? VectorUtil::findAt( _pCatalog->getCrests(), _crest ) : nullptr;
     }
 
     hashed_string MetroidvaniaGameModeComponent::findCompassRoom() const
@@ -1117,14 +1114,15 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
-        for ( int32 step = 0; step < stepCount && isMatchEnded() == false; ++step )
+        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
         {
+            if ( isMatchEnded() )
+                break;
             if ( _hitStop.consumeFrame() )
                 continue;
             if ( _phase == MetroidvaniaPhase::Explore )
-                stepExplore( _timer.getStep() );
-            else if ( _respawnDelay.update( _timer.getStep() ) )
+                stepExplore( stepTime );
+            else if ( _respawnDelay.update( stepTime ) )
                 respawnPlayer();
             MetroidvaniaPlayerCommand held; // 누름은 걸음 하나가 쓴다
             held._move       = _command._move;

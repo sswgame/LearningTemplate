@@ -39,7 +39,7 @@ namespace sw
             {
                 for ( const ThreatComponent* pThreat : manager.getComponentRegistry().getAll<ThreatComponent>() )
                 {
-                    if ( pThreat->isDead() == false && pThreat->isDormant() == false )
+                    if ( pThreat->isHarmless() == false )
                         return true;
                 }
                 return false;
@@ -98,9 +98,8 @@ namespace sw
         int32        near   = 0;
         for ( const ThreatComponent* pThreat : manager.getComponentRegistry().getAll<ThreatComponent>() )
         {
-            const SceneComponent* pOther    = pThreat->getOwner().getPrimarySceneComponent();
-            const bool            bHarmless = pThreat->isDead() || pThreat->isDormant();
-            if ( pOther == nullptr || bHarmless )
+            const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
+            if ( pOther == nullptr || pThreat->isHarmless() )
                 continue;
             if ( float3::getHorizontalDistance( center, pOther->getWorldPosition() ) <= _spawnRadius )
                 ++near;

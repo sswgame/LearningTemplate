@@ -130,6 +130,8 @@ namespace sw
         optional<int32> findAnalog( const hashed_string& name ) const;
         bool            isButtonDown( optional<int32> buttonIndex ) const { return _intent.isDown( std::move( buttonIndex ) ); }
         bool            wasButtonTriggered( optional<int32> buttonIndex ) const { return _intent.wasTriggered( std::move( buttonIndex ) ); }
+        /** @brief 버튼 @p name 이 이번에 눌렸는지입니다. 부를 때마다 이름을 찾으므로 버튼이 많은 데모 · 메뉴 조작에 쓴다. 틱마다 보는 이동 컴포넌트는 `findOwnerButton` 으로 한 번 찾아 둔다. */
+        bool wasNamedButtonTriggered( const hashed_string& name ) const { return wasButtonTriggered( findOwnerButton( *this, name ) ); }
 
         /** @brief 지금 쥔 조종자 컴포넌트입니다. 없으면 무효 핸들입니다. */
         const TComponentHandle<ControllerComponent>& getController() const { return _controller; }

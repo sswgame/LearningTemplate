@@ -23,43 +23,27 @@ namespace sw
 
     int32 NamedCount::get( const vector<NamedCount>& list, const hashed_string& id )
     {
-        for ( const NamedCount& entry : list )
-        {
-            if ( entry._id == id )
-                return entry._count;
-        }
-        return 0;
+        const NamedCount* pEntry = VectorUtil::findBy<&NamedCount::_id>( list, id );
+        return pEntry != nullptr ? pEntry->_count : 0;
     }
 
     int32& NamedCount::edit( vector<NamedCount>& list, const hashed_string& id )
     {
-        for ( NamedCount& entry : list )
-        {
-            if ( entry._id == id )
-                return entry._count;
-        }
+        NamedCount* pEntry = VectorUtil::findBy<&NamedCount::_id>( list, id );
+        if ( pEntry != nullptr )
+            return pEntry->_count;
         list.push_back( NamedCount{ id, 0 } );
         return list.back()._count;
     }
 
     const AllowanceDef* LiveProgressRules::findAllowance( const hashed_string& id ) const
     {
-        for ( const AllowanceDef& def : _listAllowance )
-        {
-            if ( def._id == id )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AllowanceDef::_id>( _listAllowance, id );
     }
 
     const MissionDef* LiveProgressRules::findMission( const hashed_string& id ) const
     {
-        for ( const MissionDef& def : _listMission )
-        {
-            if ( def._id == id )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&MissionDef::_id>( _listMission, id );
     }
 
     int64 LiveProgress::computeDay( int64 unixSeconds, int32 resetHour )

@@ -18,11 +18,11 @@
 	<DevCommand line="stats.add best_wave 1"/>
 	<WaitUntil watch="Stats.PlatformAchievementCount" atLeast="2" timeoutFrames="10"/>
 	<Expect watch="Stats.Value" key="best_wave" atLeast="3"/>
-	<!-- 업적 화면: 줄 0 머리 · 1 first_blood · 2 보상 받기. 받으면 가방에 포션이 한 번만 들어간다 -->
+	<!-- 업적 화면: 줄 0 머리 · 1 village_seeds · 2 first_blood · 3 보상 받기. 받으면 가방에 포션이 한 번만 들어간다 -->
 	<DevCommand line="exec Player openAchievements"/>
 	<Expect watch="AchievementScreen.Open" target="Player" equals="1"/>
 	<Expect watch="Inventory.ItemCount" target="Player" key="potion_health" equals="0"/>
-	<DevCommand line="exec Player pickAchievementRow 2"/>
+	<DevCommand line="exec Player pickAchievementRow 3"/>
 	<Expect watch="Inventory.ItemCount" target="Player" key="potion_health" equals="1"/>
 	<Expect watch="AchievementReward.ClaimedCount" target="Player" equals="1"/>
 	<!-- 카운터는 정수만 받는다: int64 범위 밖 · 소수는 잘라 더하지 않고 거절한다 -->

@@ -219,12 +219,12 @@ namespace sw
         void                         setSlotHidden( const hashed_string& slot, bool bHidden );
         const vector<hashed_string>& getHiddenSlots() const { return _listHiddenSlot; }
         /**
-         * @brief 1인칭으로 보이는 동안 `_listFirstPersonHiddenSlot` 주인의 부품(투구 · 머리카락 · 얼굴 장식 · 손 무기)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다.
+         * @brief 1인칭으로 보이는 동안 `_listFirstPersonHiddenSlot` 주인의 부품(투구 · 머리카락 · 얼굴 장식)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다. `_listViewModelSlot` 주인(손 무기)은 그림자도 뺍니다.
          * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알리고 `GameObjectEvents::_firstPersonViewChanged` 로 받는다. 다시 조립한 부품도 지금 시점을 따른다.
          */
         void handleFirstPersonViewChanged( const bool& bFirstPerson );
         /** @brief 주 화면에서 감춘 부품 수입니다(1인칭의 머리 부품). 진단과 감시 값에 씁니다. */
-        FUNCTION( Watch = "Appearance.FirstPersonHiddenParts", Tooltip = "Parts hidden from the main view while the object is seen in first person (they still cast shadows)" )
+        FUNCTION( Watch = "Appearance.FirstPersonHiddenParts", Tooltip = "Parts hidden from the main view while the object is seen in first person" )
         uint32 countPartsHiddenFromMainView() const;
         /** @brief 스폰한 부품 오브젝트를 모두 지웁니다(풀에도 남기지 않는다). 다음 조립에서 다시 스폰합니다. */
         void despawnParts();
@@ -517,6 +517,8 @@ namespace sw
         bool isMeshAssemblyStale() const;
         /** @brief 틱이 할 일(풀에서 꺼낸 뒤 입히기 · 걸기 대기 · 표면 감쇠 · 피부 층 굽기)이 있으면 true 입니다. */
         bool isTickNeeded() const;
+        /** @brief 베이크한 메시를 기다리거나 걸기가 예약돼 있으면 true 입니다. */
+        bool isAwaitingMesh() const { return _bMeshAssemblyPending == SW_TRUE || _bMeshApplyQueued == SW_TRUE; }
         /** @brief 다시 읽기 판 @p reloadEpoch 에서 더 대조할 것이 없으면 true 입니다. */
         bool isReloadChecked( uint32 reloadEpoch ) const;
         /**
@@ -578,6 +580,9 @@ namespace sw
         PROPERTY( Category = "Appearance", DisplayName = "First Person Hidden Slots",
                   Tooltip = "Part owners (slot or customization parameter, e.g. Head, Hair) hidden from the main view in first person; their shadows stay" )
         vector<hashed_string> _listFirstPersonHiddenSlot{};
+        PROPERTY( Category = "Appearance", DisplayName = "View Model Slots",
+                  Tooltip = "Part owners (e.g. MainHand) a first person view model draws instead: hidden from the main view and casting no shadow" )
+        vector<hashed_string> _listViewModelSlot{};
 
         Subscription _socketTaskRegistration;     ///< 소켓 작업의 유닛 등록 구독
         Subscription _proportionTaskRegistration; ///< 비율 작업의 유닛 등록 구독

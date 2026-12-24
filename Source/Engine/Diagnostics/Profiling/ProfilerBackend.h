@@ -60,7 +60,7 @@ namespace sw
 
         /**
          * @brief 계측 지점 하나를 등록하고 프로세스 수명 주소를 돌려줍니다. 같은 (이름 · 파일 · 줄)이면 같은 주소입니다.
-         * @details 문자열은 복사합니다(핫 리로드로 내려간 모듈의 상수를 가리키지 않는다). 파일 경로는 `Source/` 부터만 둡니다.
+         * @details 문자열은 복사합니다(핫 리로드로 내려간 모듈의 상수를 가리키지 않는다). 파일 경로는 `__FILE__` 값(저장소 루트 기준 상대 경로) 그대로 둡니다.
          *          저장소가 차면 nullptr 이고, 그 지점은 외부 출력에 나가지 않습니다.
          */
         static const ProfileZoneSite* registerZoneSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line );

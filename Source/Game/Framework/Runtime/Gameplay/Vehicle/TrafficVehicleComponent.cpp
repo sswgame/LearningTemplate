@@ -26,7 +26,7 @@ namespace sw
             static constexpr float32 kLookAheadBase     = 3.0f; ///< 조향이 겨누는 앞 거리(m)
             static constexpr float32 kLookAheadPerSpeed = 0.4f; ///< 속도 1 m/s 마다 더하는 앞 거리(m)
             static constexpr float32 kSteerGain         = 2.0f;
-            static constexpr float32 kThrottleGain      = 0.5f; ///< 속도 차 1 m/s 마다의 페달
+            static constexpr float32 kThrottleGain      = 2.0f; ///< 속도 차 1 m/s 마다의 페달. 작으면 감속 곡선을 늦게 따라가 정지선을 넘는다
             static constexpr float32 kLaneEndSlack      = 0.5f; ///< 끝에서 이 안이면 다음 차로다(m)
             static constexpr float32 kStandingSpeed     = 0.2f; ///< 이보다 느리면 선 것이다 — 더 당기면 후진하므로 페달을 놓는다
 
@@ -137,7 +137,8 @@ namespace sw
         const float32 remaining = length - _distance;
         float32       free      = computeLeaderDistance( manager, length );
         const bool    bEnd      = _nextLane.isValid() == false;
-        if ( bEnd || TrafficRules::shouldStop( pRule->getLight(), remaining, _speed ) )
+        const bool    bStop     = bEnd || TrafficRules::shouldStop( pRule->getLight(), remaining, _speed );
+        if ( bStop )
             free = MathUtil::min( free, remaining - TrafficRules::kStopMargin );
         const float32 target = TrafficRules::computeApproachSpeed( MathUtil::min( _desiredSpeed, pRule->getSpeedLimit() ), free );
 
@@ -157,9 +158,10 @@ namespace sw
             const KinematicVehicleMotor& motor = pVehicle->getMotor();
             _distance                          = pPath->findClosest( motor.getPosition() )._distance;
             _speed                             = MathUtil::max( motor.getForwardSpeed(), 0.0f );
-            const float32     aimDistance      = _distance + Internal::kLookAheadBase + Internal::kLookAheadPerSpeed * _speed;
-            const SplinePath* pNextPath        = aimDistance > length ? Internal::findPath( manager.resolveGameObject( _nextLane ) ) : nullptr;
-            const float3      aim              = pNextPath != nullptr ? pNextPath->sampleAtDistance( aimDistance - length )._position : pPath->sampleAtDistance( aimDistance )._position;
+            const float32 aimDistance          = _distance + Internal::kLookAheadBase + Internal::kLookAheadPerSpeed * _speed;
+            // 정지선에 설 차는 다음 차로를 겨누지 않는다 — 겨누면 서기 전에 교차로 쪽으로 꺾여 선을 넘는다
+            const SplinePath* pNextPath = aimDistance > length && bStop == false ? Internal::findPath( manager.resolveGameObject( _nextLane ) ) : nullptr;
+            const float3      aim       = pNextPath != nullptr ? pNextPath->sampleAtDistance( aimDistance - length )._position : pPath->sampleAtDistance( aimDistance )._position;
 
             KinematicVehicleInput input{};
             input._steer         = KinematicVehicleMotor::computeSteerToward( motor.getPosition(), motor.getYaw(), aim, Internal::kSteerGain );

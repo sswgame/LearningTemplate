@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -287,11 +288,7 @@ namespace sw
 
     HealthReading BattleSoldierComponent::getHealthReading() const
     {
-        HealthReading reading;
-        reading._health    = _health.getHealth();
-        reading._maxHealth = _health.getSettings()._maxHealth;
-        reading._bDead     = _health.isAlive() ? SW_FALSE : SW_TRUE;
-        return reading;
+        return HealthReading::fromState( _health );
     }
 
     bool BattleSoldierComponent::selectClass( const string& classID )
@@ -355,12 +352,7 @@ namespace sw
 
     const LoadoutPreset* BattleSoldierComponent::findPreset( const hashed_string& classID ) const
     {
-        for ( const LoadoutPreset& preset : _listPreset )
-        {
-            if ( preset._id == classID )
-                return &preset;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&LoadoutPreset::_id>( _listPreset, classID );
     }
 
     float3 BattleSoldierComponent::getPosition() const

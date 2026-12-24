@@ -1070,7 +1070,7 @@ namespace sw
         for ( StepGroup& group : _listStepGroup )
         {
             if ( group._bRunning )
-                group._stepCount = static_cast<uint32>( group._pTimer->consume( GameSeconds{ group._deltaTime } ) );
+                group._stepCount = static_cast<uint32>( group._pTimer->consume( GameSeconds{ group._deltaTime } ).getCount() );
             subStepCount = MathUtil::max( subStepCount, group._stepCount );
         }
         for ( uint32 stepIndex = 0; stepIndex < subStepCount; ++stepIndex )

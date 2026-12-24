@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
@@ -994,20 +995,17 @@ SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
     SW_EXPECT_NEAR( 0.25f, survival.evaluateMining( stone )._seconds, 0.001f ); // 속도 4 + 강화 4
 
     survival.select( 3 );
-    Archive writing;
-    survival.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+    Archive written;
+    survival.writeState( written );
 
     VoxelSurvival restored;
     restored.initialize( rig._items, rig._recipes, rig._needs );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
     SW_EXPECT_EQUAL( 1, restored.countItem( hashed_string( "pick" ) ) );
 
     VoxelSurvival unopened;
-    Archive       readingUnopened( listSaved.data(), listSaved.size() );
-    SW_EXPECT_FALSE( unopened.readState( readingUnopened ) );
+    SW_EXPECT_FALSE( StateBytesTestUtil::readFrom( written, unopened ) );
 }
 
 // ---- 지형 ----
@@ -1284,13 +1282,9 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_REQUIRE_TRUE( spawnID != 0 );
     SW_EXPECT_NEAR( 3.0f - rules._body._halfWidth, distance, 0.01f );
 
-    Archive writing;
-    mobs.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-    VoxelMobGroup       restored;
+    VoxelMobGroup restored;
     restored.initialize( table, rules, 7u );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( mobs, restored ) );
     SW_EXPECT_EQUAL( 1, restored.getCount() );
 
     mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 0.05f );
@@ -1368,13 +1362,9 @@ SW_TEST_CASE( VoxelRailCartTest, RollsBackDownAndStopsWhenTheRailIsRemoved )
     }
     SW_REQUIRE_TRUE( cart.getPosition()._y >= 1.3f );
 
-    Archive writing;
-    cart.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-    VoxelRailCart       restored;
+    VoxelRailCart restored;
     restored.initialize( VoxelRailCartTestUtil::makeRules() );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( cart, restored ) );
     SW_EXPECT_TRUE( restored.isRidden() );
     SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( restored, cart.getPosition() ) );
 

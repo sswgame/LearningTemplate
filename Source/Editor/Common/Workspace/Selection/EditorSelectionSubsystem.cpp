@@ -114,16 +114,23 @@ namespace sw::editor
         return false;
     }
 
+    bool EditorSelectionSubsystem::AnswerKey::matchOrStore( uint64 revision, GameObjectManager* pManager )
+    {
+        const uint64 structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool   bSameAsLast         = structureGeneration == _structureGeneration && revision == _revision;
+        if ( structureGeneration != 0 && bSameAsLast )
+            return true;
+        _revision            = revision;
+        _structureGeneration = structureGeneration;
+        return false;
+    }
+
     bool EditorSelectionSubsystem::hasParentedSelectedObject() const
     {
-        GameObjectManager* pManager            = findObjectManager();
-        const uint64       structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-        const bool         bSameAsLast         = structureGeneration == _parentedStructureGeneration && _revision == _parentedRevision;
-        if ( structureGeneration != 0 && bSameAsLast )
+        GameObjectManager* pManager = findObjectManager();
+        if ( _parentedKey.matchOrStore( _revision, pManager ) )
             return _bHasParented == SW_TRUE;
-        _parentedRevision            = _revision;
-        _parentedStructureGeneration = structureGeneration;
-        _bHasParented                = SW_FALSE;
+        _bHasParented = SW_FALSE;
         for ( const GameObjectHandle handle : _selectedObject )
         {
             const GameObject* pObject = resolveIn( pManager, handle );
@@ -145,14 +152,10 @@ namespace sw::editor
         }
         if ( slot == _listCandidates.size() )
             _listCandidates.push_back( Candidates{ hasParts } );
-        Candidates&        candidates          = _listCandidates[slot];
-        GameObjectManager* pManager            = findObjectManager();
-        const uint64       structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-        const bool         bSameAsLast         = structureGeneration == candidates._structureGeneration && _revision == candidates._revision;
-        if ( structureGeneration != 0 && bSameAsLast )
+        Candidates&        candidates = _listCandidates[slot];
+        GameObjectManager* pManager   = findObjectManager();
+        if ( candidates._key.matchOrStore( _revision, pManager ) )
             return candidates._listHandle;
-        candidates._revision            = _revision;
-        candidates._structureGeneration = structureGeneration;
         candidates._listHandle.clear();
         for ( const GameObjectHandle handle : _selectedObject )
         {
@@ -178,10 +181,8 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::getTopLevelObjects( vector<GameObject*>& outListObject ) const
     {
-        GameObjectManager* pManager            = findObjectManager();
-        const uint64       structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-        const bool         bSameAsLast         = structureGeneration == _topLevelStructureGeneration && _revision == _topLevelRevision;
-        if ( structureGeneration != 0 && bSameAsLast )
+        GameObjectManager* pManager = findObjectManager();
+        if ( _topLevelKey.matchOrStore( _revision, pManager ) )
         {
             outListObject.clear();
             outListObject.reserve( _listTopLevel.size() );
@@ -195,9 +196,7 @@ namespace sw::editor
         }
         vector<GameObject*> listSelected;
         getSelectedObjects( listSelected );
-        outListObject                = filterTopLevel( listSelected );
-        _topLevelRevision            = _revision;
-        _topLevelStructureGeneration = structureGeneration;
+        outListObject = filterTopLevel( listSelected );
         _listTopLevel.clear();
         _listTopLevel.reserve( outListObject.size() );
         for ( const GameObject* pObject : outListObject )

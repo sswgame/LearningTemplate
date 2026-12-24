@@ -121,8 +121,8 @@ namespace sw
             const bool                  bGone  = pOther == nullptr || pOther->isActiveInHierarchy() == false;
             if ( bSelf || bGone )
                 return false;
-            const float3 delta = pOther->getWorldPosition() - position;
-            return MathUtil::abs( delta._y ) <= kShellReachHeight && float3{ delta._x, 0.0f, delta._z }.getLength() <= _reach;
+            const float3 other = pOther->getWorldPosition();
+            return MathUtil::abs( other._y - position._y ) <= kShellReachHeight && float3::getHorizontalDistance( position, other ) <= _reach;
         };
 
         if ( _state == KickShellState::Sliding && _foeTags.getTagCount() > 0 )

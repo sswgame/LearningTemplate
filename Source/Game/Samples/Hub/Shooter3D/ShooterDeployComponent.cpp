@@ -154,10 +154,9 @@ namespace sw
             const float4x4 world = pScene->getWorldMatrix();
             for ( uint32 index = 0; index < pGame->getEnemyCount(); ++index )
             {
-                GameObject* const                  pTarget = manager.resolveGameObject( pGame->getEnemyObject( index ) );
-                const ShooterEnemyComponent* const pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
-                const SceneComponent* const        pBody   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-                const bool                         bNoBody = pEnemy == nullptr || pBody == nullptr || pEnemy->isAlive() == false;
+                const ShooterEnemyComponent* const pEnemy  = ShooterEnemyComponent::findOn( manager, pGame->getEnemyObject( index ) );
+                const SceneComponent* const        pBody   = pEnemy != nullptr ? pEnemy->getOwner().getPrimarySceneComponent() : nullptr;
+                const bool                         bNoBody = pBody == nullptr || pEnemy->isAlive() == false;
                 if ( bNoBody || pTrap->isTouching( world, pBody->getWorldPosition() ) == false )
                     continue;
                 if ( pTrap->trigger() )
@@ -177,20 +176,15 @@ namespace sw
         const bool                      bIdle     = _corpseFindRadius <= 0.0f || pGame == nullptr || pInvasion == nullptr;
         if ( bIdle || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
             return;
-        const auto enemyAt = [&manager, pGame]( uint32 index ) -> ShooterEnemyComponent*
-        {
-            GameObject* const pObject = manager.resolveGameObject( pGame->getEnemyObject( index ) );
-            return pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
-        };
         for ( uint32 corpseIndex = 0; corpseIndex < pGame->getEnemyCount(); ++corpseIndex )
         {
-            ShooterEnemyComponent* const pCorpse = enemyAt( corpseIndex );
+            ShooterEnemyComponent* const pCorpse = ShooterEnemyComponent::findOn( manager, pGame->getEnemyObject( corpseIndex ) );
             if ( pCorpse == nullptr || pCorpse->canFindCorpse( _corpseFindDelay ) == false )
                 continue;
             const float3 body = pCorpse->getPosition()._value + float3{ 0.0f, ShooterDeployComponentInternal::kCorpseHeight, 0.0f };
             for ( uint32 index = 0; index < pGame->getEnemyCount(); ++index )
             {
-                const ShooterEnemyComponent* const pEnemy = enemyAt( index );
+                const ShooterEnemyComponent* const pEnemy = ShooterEnemyComponent::findOn( manager, pGame->getEnemyObject( index ) );
                 if ( pEnemy == nullptr || pEnemy->isAlive() == false )
                     continue;
                 const float3 eye      = pEnemy->getPosition()._value + float3{ 0.0f, pEnemy->getHeight(), 0.0f };
@@ -216,9 +210,8 @@ namespace sw
 
     ShooterEnemyComponent* ShooterDeployComponent::findEnemy( GameObjectManager& manager, uint32 netObjectID ) const
     {
-        const ShooterGameModeComponent* const pGame   = findGameMode<ShooterGameModeComponent>();
-        GameObject* const                     pObject = pGame != nullptr ? manager.resolveGameObject( pGame->findEnemyObject( netObjectID ) ) : nullptr;
-        return pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+        const ShooterGameModeComponent* const pGame = findGameMode<ShooterGameModeComponent>();
+        return pGame != nullptr ? ShooterEnemyComponent::findOn( manager, pGame->findEnemyObject( netObjectID ) ) : nullptr;
     }
 
     ShooterEnemyComponent* ShooterDeployComponent::findCorpse( GameObjectManager& manager, const float3& feet ) const
@@ -228,10 +221,9 @@ namespace sw
             return nullptr;
         for ( uint32 index = 0; index < pGame->getEnemyCount(); ++index )
         {
-            GameObject* const            pTarget = manager.resolveGameObject( pGame->getEnemyObject( index ) );
-            ShooterEnemyComponent* const pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
-            const SceneComponent* const  pBody   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-            const bool                   bNoBody = pEnemy == nullptr || pBody == nullptr || pEnemy->isLooseCorpse() == false;
+            ShooterEnemyComponent* const pEnemy  = ShooterEnemyComponent::findOn( manager, pGame->getEnemyObject( index ) );
+            const SceneComponent* const  pBody   = pEnemy != nullptr ? pEnemy->getOwner().getPrimarySceneComponent() : nullptr;
+            const bool                   bNoBody = pBody == nullptr || pEnemy->isLooseCorpse() == false;
             if ( bNoBody == false && float3::getDistance( pBody->getWorldPosition(), feet ) <= _corpseReach )
                 return pEnemy;
         }

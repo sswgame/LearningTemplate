@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestClothLOD )
@@ -117,7 +118,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
-    vector<float3>& listVertex = test::reflectedField<vector<float3>>( *pCloth, "_listVertex" );
+    vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
     pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     const Mesh* const pFirst = pMesh->getRawMesh();
@@ -138,7 +139,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_EXPECT_TRUE( Util::isNear( centerBefore, pBefore->_boundsCenter ) );
     SW_EXPECT_TRUE( Util::isNear( centerBefore + float3{ 1.0f, 0.0f, 0.0f }, pFirst->getLocalBoundsCenter() ) );
 
-    test::reflectedField<uint32>( *pCloth, "_columnCount" ) = 5;
+    test::ReflectedFieldRead::edit<uint32>( *pCloth, "_columnCount" ) = 5;
     pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pMesh->getRawMesh() != pFirst );

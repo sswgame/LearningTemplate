@@ -74,10 +74,6 @@ namespace sw
                 }
             }
 
-            static float32 computeLength( const float2& value ) { return MathUtil::sqrt( value._x * value._x + value._y * value._y ); }
-            static float32 computeDistance( const float2& a, const float2& b ) { return computeLength( float2{ b._x - a._x, b._y - a._y } ); }
-            static float32 dot( const float2& a, const float2& b ) { return a._x * b._x + a._y * b._y; }
-
             /** @brief 갑판 위의 사람을 @p deck 으로 옮기고 이번 걸음의 속도 · 방향을 남깁니다. */
             static void moveTo( SeaFighter& fighter, const float2& deck, float32 deltaTime )
             {
@@ -90,7 +86,7 @@ namespace sw
             /** @brief @p direction 쪽을 봅니다. 길이가 없으면 보던 쪽 그대로다. */
             static void face( SeaFighter& fighter, const float2& direction )
             {
-                const float32 length = computeLength( direction );
+                const float32 length = direction.getLength();
                 if ( length > MathUtil::kEpsilon )
                     fighter._facing = float2{ direction._x / length, direction._y / length };
             }
@@ -99,7 +95,7 @@ namespace sw
             static void approach( SeaFighter& fighter, const float2& to, float32 step, float32 stop, float32 deltaTime )
             {
                 const float2  from     = fighter._deck;
-                const float32 distance = computeDistance( from, to );
+                const float32 distance = float2::getDistance( from, to );
                 if ( distance > stop )
                 {
                     const float32 move = MathUtil::min( step, distance - stop ) / distance;
@@ -114,7 +110,7 @@ namespace sw
                 float32 bestDistance = 0.0f;
                 for ( int32 index = 0; index < static_cast<int32>( listFighter.size() ); ++index )
                 {
-                    const float32 distance = computeDistance( deck, listFighter[index]._deck );
+                    const float32 distance = float2::getDistance( deck, listFighter[index]._deck );
                     if ( best < 0 || distance < bestDistance )
                     {
                         best         = index;
@@ -181,13 +177,13 @@ namespace sw
     float2 SeaVoyageSim::toDeck( const SeaPose& pose, const float2& world )
     {
         const float2 offset{ world._x - pose._position._x, world._y - pose._position._y };
-        return float2{ SeaVoyageSimInternal::dot( offset, computeRight( pose._forward ) ), SeaVoyageSimInternal::dot( offset, pose._forward ) };
+        return float2{ offset.dot( computeRight( pose._forward ) ), offset.dot( pose._forward ) };
     }
 
     int32 SeaVoyageSim::findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range )
     {
         const float2  deck     = toDeck( shooter, target._position );
-        const float32 distance = SeaVoyageSimInternal::computeLength( deck );
+        const float32 distance = deck.getLength();
         const bool    bInRange = 0.0f < distance && distance <= range;
         if ( bInRange == false || MathUtil::abs( deck._x ) / distance < kBroadsideCos )
             return kNone;
@@ -197,7 +193,7 @@ namespace sw
     void SeaVoyageSim::computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle )
     {
         const float2  deck     = toDeck( self, target._position );
-        const float32 distance = SeaVoyageSimInternal::computeLength( deck );
+        const float32 distance = deck.getLength();
         outRudder              = 0.0f;
         outThrottle            = 1.0f;
         if ( distance <= 0.0f )
@@ -237,7 +233,7 @@ namespace sw
         float32 depth = kOpenDepth;
         for ( const SeaIslandDef& island : _listIsland )
         {
-            const float32 offshore = SeaVoyageSimInternal::computeDistance( position, float2{ island._x, island._z } ) - island._radius;
+            const float32 offshore = float2::getDistance( position, float2{ island._x, island._z } ) - island._radius;
             depth                  = MathUtil::min( depth, MathUtil::max( 0.0f, offshore * island._slope ) );
         }
         return depth;
@@ -328,7 +324,7 @@ namespace sw
         }
 
         const bool    bBothAfloat = player.isSunk() == false && enemy.isSunk() == false;
-        const float32 gap         = SeaVoyageSimInternal::computeDistance( player._pose._position, enemy._pose._position );
+        const float32 gap         = float2::getDistance( player._pose._position, enemy._pose._position );
         const bool    bGrapple    = gap <= kBoardRange && MathUtil::abs( player._pose._speed - enemy._pose._speed ) <= kBoardSpeed;
         const bool    bMayBoard   = isBoarding() == false && isCaptured() == false;
         const bool    bOnDeck     = isDiving() == false;
@@ -430,7 +426,7 @@ namespace sw
         { return point._age > kWakeLife.toSecondsFloat32(); } );
         // 선미 끝에서 남긴다.
         const float2 stern = toWorld( ship._pose, float2{ 0.0f, -ship._pDef->_deckHalfLength } );
-        const bool   bFar  = ship._listWake.empty() || SeaVoyageSimInternal::computeDistance( ship._listWake.back()._position, stern ) >= kWakeSpacing;
+        const bool   bFar  = ship._listWake.empty() || float2::getDistance( ship._listWake.back()._position, stern ) >= kWakeSpacing;
         if ( bFar && MathUtil::abs( ship._pose._speed ) > SeaVoyageSimInternal::kWakeMinSpeed )
             ship._listWake.push_back( SeaWakePoint{ stern, 0.0f } );
     }
@@ -451,7 +447,7 @@ namespace sw
             SeaBall ball;
             ball._from       = ship._pose._position;
             ball._to         = targetPose._position;
-            ball._flightTime = MathUtil::max( SeaVoyageSimInternal::kMinFlightTime, SeaVoyageSimInternal::computeDistance( ball._from, ball._to ) / ship._pDef->_ballSpeed );
+            ball._flightTime = MathUtil::max( SeaVoyageSimInternal::kMinFlightTime, float2::getDistance( ball._from, ball._to ) / ship._pDef->_ballSpeed );
             ball._damage     = ship._pDef->_cannonDamage + ship._damageBonus;
             ball._target     = target;
             ball._section    = static_cast<int32>( static_cast<uint32>( cannon % 3 ) * 2u + sideOffset ); // 맞은 현의 선수 · 중앙 · 선미
@@ -467,7 +463,7 @@ namespace sw
             if ( ball._time < ball._flightTime )
                 continue;
             SeaShip& target = _arrShip[ball._target];
-            if ( SeaVoyageSimInternal::computeDistance( target._pose._position, ball._to ) <= target._pDef->_deckHalfLength + 1.0f )
+            if ( float2::getDistance( target._pose._position, ball._to ) <= target._pDef->_deckHalfLength + 1.0f )
             {
                 target._arrDamage[ball._section] = MathUtil::min( 1.0f, target._arrDamage[ball._section] + ball._damage );
                 _hitCount += ball._target == kEnemyShip ? 1 : 0;
@@ -499,13 +495,11 @@ namespace sw
         // 방어하는 갑판이 어느 쪽이든 아군과 적의 목록만 바뀐다.
         vector<SeaFighter>& listAlly = isRaided() ? player._listCrew : _listBoarder;
         vector<SeaFighter>& listFoe  = isRaided() ? _listBoarder : enemy._listCrew;
-        (void)_strikeCooldown.update( GameSeconds{ deltaTime } ); // 끝난 걸음인지는 아래 isActive 로 본다
-        if ( orders._bAttack == SW_TRUE && _strikeCooldown.isActive() == false )
+        if ( _strikeCooldown.updateRepeat( GameSeconds{ deltaTime }, kStrikeTime, orders._bAttack == SW_TRUE ) )
         {
             const int32 foe = Internal::findNearest( listFoe, _player._deck );
-            if ( foe >= 0 && Internal::computeDistance( _player._deck, listFoe[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
+            if ( foe >= 0 && float2::getDistance( _player._deck, listFoe[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
                 (void)DepletingValue::take( listFoe[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
-            _strikeCooldown.start( kStrikeTime );
         }
         const float32 stepLength = kWalkSpeed * Internal::kBoarderSpeedRatio * deltaTime;
         for ( SeaFighter& ally : listAlly )
@@ -514,17 +508,17 @@ namespace sw
             if ( foe < 0 )
                 break;
             Internal::approach( ally, listFoe[foe]._deck, stepLength, kMeleeRange * Internal::kCloseRatio, deltaTime );
-            if ( Internal::computeDistance( ally._deck, listFoe[foe]._deck ) <= kMeleeRange )
+            if ( float2::getDistance( ally._deck, listFoe[foe]._deck ) <= kMeleeRange )
                 (void)DepletingValue::take( listFoe[foe]._health, player._pDef->_crewDamage * deltaTime );
         }
         for ( SeaFighter& attacker : listFoe )
         {
             // 적 선원은 플레이어와 아군 선원 가운데 가까운 쪽에 붙는다.
             const int32 ally    = Internal::findNearest( listAlly, attacker._deck );
-            const bool  bPlayer = ally < 0 || Internal::computeDistance( attacker._deck, _player._deck ) < Internal::computeDistance( attacker._deck, listAlly[ally]._deck );
+            const bool  bPlayer = ally < 0 || float2::getDistance( attacker._deck, _player._deck ) < float2::getDistance( attacker._deck, listAlly[ally]._deck );
             SeaFighter& target  = bPlayer ? _player : listAlly[ally];
             Internal::approach( attacker, target._deck, stepLength, kMeleeRange * Internal::kCloseRatio, deltaTime );
-            if ( Internal::computeDistance( attacker._deck, target._deck ) <= kMeleeRange )
+            if ( float2::getDistance( attacker._deck, target._deck ) <= kMeleeRange )
                 (void)DepletingValue::take( target._health, enemy._pDef->_crewDamage * deltaTime );
         }
         Internal::removeFallen( listAlly );
@@ -550,7 +544,7 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( _listSite.size() ); ++index )
         {
             const SeaSiteDef& site     = _listSite[index];
-            const float32     distance = SeaVoyageSimInternal::computeDistance( _arrShip[kPlayerShip]._pose._position, float2{ site._x, site._z } );
+            const float32     distance = float2::getDistance( _arrShip[kPlayerShip]._pose._position, float2{ site._x, site._z } );
             const bool        bNearer  = best < 0 || distance < bestDistance;
             if ( distance <= site._radius * radiusScale && bNearer )
             {

@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Client/EstateCounterComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/UI/UISubsystem.h"
@@ -126,12 +127,7 @@ namespace sw
                 continue;
             for ( const EstateWorkerDef& worker : pCatalog->getWorkers() )
             {
-                bool bHired = false;
-                for ( const EstateHire& hired : state._listHire )
-                {
-                    bHired = bHired || hired._worker == worker._id;
-                }
-                if ( bHired )
+                if ( VectorUtil::findBy<&EstateHire::_worker>( state._listHire, worker._id ) != nullptr )
                     continue;
                 builder.appendFormat( "    Hire %# for %#G", worker._id.c_str(), worker._hire );
                 addRow( kRowHire, worker._id, index );
@@ -152,7 +148,7 @@ namespace sw
 
         const GameObjectManager* const  pManager    = findManager();
         const GameObject* const         pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
-        const InventoryComponent* const pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+        const InventoryComponent* const pBag        = InventoryComponent::findForUser( getOwner() );
         const LifeSkillComponent* const pLifeSkill  = pController != nullptr ? pController->getComponent<LifeSkillComponent>() : nullptr;
         for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
@@ -270,9 +266,7 @@ namespace sw
             }
             case kRowDeposit:
             {
-                const GameObjectManager* const  pManager    = findManager();
-                const GameObject* const         pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
-                const InventoryComponent* const pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+                const InventoryComponent* const pBag = InventoryComponent::findForUser( getOwner() );
                 return pBag != nullptr && pDirector->depositGoods( nodeAt( panelRow._argument ), panelRow._id, pBag->countItem( panelRow._id ) );
             }
             case kRowJob:

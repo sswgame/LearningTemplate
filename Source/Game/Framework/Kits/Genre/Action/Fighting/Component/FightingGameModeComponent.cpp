@@ -280,7 +280,7 @@ namespace sw
             updateDraft( frameTime, bAutoPlay );
             return;
         }
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             advanceStep( bAutoPlay );

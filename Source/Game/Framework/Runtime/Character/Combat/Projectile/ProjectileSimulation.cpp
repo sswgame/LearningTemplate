@@ -60,6 +60,11 @@ namespace sw
                 return ( direction * fromPart + desired * toPart ).normalizeOr( direction, kTiny );
             }
 
+            static void logBounceNormalMissing( const ProjectileState& projectile )
+            {
+                SW_LOG_ERROR_ID( "Projectile.BounceNormalMissing", "Projectile '%#' hit a surface without a normal - it ends there instead of bouncing", projectile._defID.c_str() );
+            }
+
             static void pushEvent( vector<ProjectileEvent>& outListEvent, const ProjectileState& projectile, const ProjectileHit& hit, ProjectileEvent::Kind kind,
                                    const SurfaceReactionDef* pReaction = nullptr )
             {
@@ -227,7 +232,7 @@ namespace sw
                             const bool bBounce = hit._kind == ProjectileHitKind::Surface && projectile._bounceLeft > 0;
                             if ( bBounce && bNoNormal )
                             {
-                                SW_LOG_ERROR_ID( "Projectile.BounceNormalMissing", "Projectile '%#' hit a surface without a normal - it ends there instead of bouncing", projectile._defID.c_str() );
+                                logBounceNormalMissing( projectile );
                             }
                             else if ( bBounce )
                             {
@@ -267,7 +272,7 @@ namespace sw
                         {
                             if ( bNoNormal )
                             {
-                                SW_LOG_ERROR_ID( "Projectile.BounceNormalMissing", "Projectile '%#' hit a surface without a normal - it ends there instead of bouncing", projectile._defID.c_str() );
+                                logBounceNormalMissing( projectile );
                                 break;
                             }
                             projectile._velocity = constrain( float3::reflect( projectile._velocity, hit._normal ) * ( projectile._restitution * pReaction->_speedScale ), planeNormal );

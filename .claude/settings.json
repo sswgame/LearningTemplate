@@ -32,7 +32,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Read|Grep|Glob|Edit|Write|NotebookEdit|Bash|Shell|PowerShell|Monitor|SendMessage|Agent|mcp__mcp-windbg__.*|MCP:.*",
+        "matcher": "Read|Skill|Grep|Edit|Write|NotebookEdit|Bash|Shell|PowerShell|Monitor|Agent|mcp__mcp-windbg__.*|mcp__codegraph__.*|MCP:.*",
         "hooks": [
           {
             "type": "command",
@@ -53,17 +53,6 @@
     ],
     "PreCompact": [
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py\""
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Skill|Read|Bash|Shell|PowerShell|advisor|mcp__codegraph__.*|MCP:.*",
         "hooks": [
           {
             "type": "command",

@@ -11,7 +11,6 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestParallelWorld )
 
@@ -48,9 +47,9 @@ SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
     sw::SceneComponent* const pEchoRoot   = pEcho->addComponent<sw::SceneComponent>();
     pEchoRoot->setLocalPosition( sw::float3{ 100.0f, 0.0f, 0.0f } );
     sw::ParallelEchoComponent* const pLink                                    = pRule->addComponent<sw::ParallelEchoComponent>();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pLink, "_source" )       = pSource->getHandle();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pLink, "_echo" )         = pEcho->getHandle();
-    sw::test::reflectedField<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Same;
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pLink, "_source" )       = pSource->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pLink, "_echo" )         = pEcho->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Same;
     sw::test::ReflectedFieldRead::write( *pLink, "_bMirrorPosition", true );
 
     pLink->synchronize( manager ); // 처음 간격(100)을 잡는다
@@ -66,7 +65,7 @@ SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
     pLink->synchronize( manager );
     SW_EXPECT_TRUE( pEcho->isActiveInHierarchy() );
 
-    sw::test::reflectedField<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Opposite;
+    sw::test::ReflectedFieldRead::edit<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Opposite;
     pLink->synchronize( manager );
     SW_EXPECT_FALSE( pEcho->isActiveInHierarchy() );
 }
@@ -78,7 +77,7 @@ SW_TEST_CASE( ParallelWorldTest, SwitchTurnsItsTargetOffOnce )
     sw::GameObject* const              pTarget            = manager.createGameObject( sw::hashed_string( "Dynamo" ) );
     sw::GameObject* const              pPlayer            = manager.createGameObject( sw::hashed_string( "Player" ) );
     sw::ParallelSwitchComponent* const pSwitch            = pSwitchObject->addComponent<sw::ParallelSwitchComponent>();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pSwitch, "_target" ) = pTarget->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pSwitch, "_target" ) = pTarget->getHandle();
 
     SW_EXPECT_TRUE( pSwitch->activate( pPlayer ) );
     SW_EXPECT_FALSE( pTarget->isActiveInHierarchy() );

@@ -39,11 +39,6 @@ namespace sw
             static constexpr float3     kCautionColor{ 1.0f, 0.8f, 0.1f }; ///< 의심 · 수색 외곽선
             static constexpr float3     kAlertColor{ 1.0f, 0.15f, 0.1f };  ///< 발각 외곽선
 
-            static float32 computeFlatDistance( const float3& from, const float3& to )
-            {
-                return float3{ to._x - from._x, 0.0f, to._z - from._z }.getLength();
-            }
-
             static void face( SceneComponent& scene, const float3& target )
             {
                 const float3 position = scene.getWorldPosition();
@@ -247,7 +242,7 @@ namespace sw
         for ( HidingSpotComponent* pSpot : manager.getComponentRegistry().getAll<HidingSpotComponent>() )
         {
             const SceneComponent* pScene = pSpot->getOwner().getPrimarySceneComponent();
-            if ( pScene == nullptr || StealthObserverComponentInternal::computeFlatDistance( eye, pScene->getWorldPosition() ) > _revealRange )
+            if ( pScene == nullptr || float3::getHorizontalDistance( eye, pScene->getWorldPosition() ) > _revealRange )
                 continue;
             const vector<GameObjectHandle> listOccupant = pSpot->getOccupants(); // exit 가 목록을 고친다
             for ( const GameObjectHandle& occupant : listOccupant )
@@ -287,7 +282,7 @@ namespace sw
             _searchIndex          = 0;
             const bool    bPatrol = _patrolOffset.getLength() > MathUtil::kLooseEpsilon;
             const float3  post    = bPatrol && _patrolIndex % 2 == 0 ? _homePosition + _patrolOffset : _homePosition;
-            const float32 away    = StealthObserverComponentInternal::computeFlatDistance( scene.getWorldPosition(), post );
+            const float32 away    = float3::getHorizontalDistance( scene.getWorldPosition(), post );
             const bool    bAtPost = _moveSpeed <= 0.0f || away <= StealthObserverComponentInternal::kArrivalDistance;
             if ( bAtPost )
             {

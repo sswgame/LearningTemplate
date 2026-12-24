@@ -62,7 +62,7 @@ namespace sw
             {
                 const float32 dx = static_cast<float32>( offsetX ) * _cellSize;
                 const float32 dz = static_cast<float32>( offsetZ ) * _cellSize;
-                if ( dx * dx + dz * dz > radius * radius )
+                if ( float2{ dx, dz }.getLengthSquared() > radius * radius )
                     continue;
                 const uint32 cell = findCell( x + dx, z + dz );
                 if ( cell >= getCellCount() )

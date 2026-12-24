@@ -60,7 +60,6 @@ namespace sw
 
     void CollectibleComponent::hideVisuals()
     {
-        getOwner().forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
-        { pMesh->setVisible( false ); } );
+        MeshComponent::setVisibleOnObject( getOwner(), false );
     }
 } // namespace sw

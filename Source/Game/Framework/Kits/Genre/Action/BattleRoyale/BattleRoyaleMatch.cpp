@@ -129,10 +129,9 @@ namespace sw
 
     void BattleRoyaleMatch::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _stepTimer.consume( frameTime );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        for ( const StepSeconds stepTime : _stepTimer.consume( frameTime ) )
         {
-            stepFixed( _stepTimer.getStep() );
+            stepFixed( stepTime );
         }
     }
 

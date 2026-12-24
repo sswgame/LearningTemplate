@@ -1,12 +1,11 @@
 #include "pch.h"
 
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-
 #include "Game/Framework/Kits/Genre/Action/Survivors/SurvivorsRun.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 // SurvivorsRun — 적 수천의 걸음은 같은 씨앗이면 같고, 처치한 적의 보석을 빨아들이면 레벨이 올라 선택지가 나오며,
 // 접촉 피해는 최대 체력도 깎고, 죽어서 번 금화로 산 영구 강화는 다음 판에 남는다.
@@ -92,11 +91,8 @@ SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
     SW_EXPECT_EQUAL( 2, run.getLevel() );
     SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::LevelUp );
 
-    Archive written;
-    run.writeState( written );
     SurvivorsRun restored;
-    Archive      reading( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( run, restored ) );
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::LevelUp );
     SW_EXPECT_EQUAL( 2, restored.getLevel() );
     SW_EXPECT_EQUAL( run.getChoices().size(), restored.getChoices().size() );

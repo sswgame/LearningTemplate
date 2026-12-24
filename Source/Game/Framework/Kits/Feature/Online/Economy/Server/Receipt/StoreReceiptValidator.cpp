@@ -150,14 +150,7 @@ namespace sw
 
     bool StoreReceiptValidator::isNumericID( string_view text )
     {
-        if ( text.empty() || text.size() > StoreReceiptValidatorInternal::kMaxNumericIDSize )
-            return false;
-        for ( const utf8 character : text )
-        {
-            if ( CharUtil::isDigit( character ) == false )
-                return false;
-        }
-        return true;
+        return CharUtil::isBoundedText( text, StoreReceiptValidatorInternal::kMaxNumericIDSize, &CharUtil::isDigit<utf8> );
     }
 
     ReceiptResponseKind StoreReceiptValidator::classifyResponse( const HTTPClientResponse& response )

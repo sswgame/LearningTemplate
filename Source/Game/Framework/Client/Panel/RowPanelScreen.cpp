@@ -51,6 +51,17 @@ namespace sw
 
     RowPanelScreen::~RowPanelScreen() = default;
 
+    optional<int32> RowPanelScreen::findNthRow( const vector<PanelRow>& listRow, int32 verb, int32 nth )
+    {
+        int32 seen = 0;
+        for ( int32 row = 0; row < static_cast<int32>( listRow.size() ); ++row )
+        {
+            if ( listRow[static_cast<size_t>( row )]._verb == verb && seen++ == nth )
+                return row;
+        }
+        return nullopt;
+    }
+
     UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action )
     {
         return open( ui, documentPath, source, action, RowRevision{} );

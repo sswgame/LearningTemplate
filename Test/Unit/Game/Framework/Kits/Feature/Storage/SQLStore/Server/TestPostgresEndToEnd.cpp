@@ -246,6 +246,20 @@ namespace
             uint8                         _bFailedUntilSync{ SW_FALSE };
         };
 
+        static string makeSelectTag( size_t rowCount )
+        {
+            StringBuilder<constant::buffer::kMax256> tagBuilder;
+            tagBuilder.appendFormat( "SELECT %#", rowCount );
+            return string( tagBuilder.view() );
+        }
+
+        void rejectUnknown( const string& sql, Result& outResult )
+        {
+            _listUnknown.push_back( sql );
+            outResult._errorState = "42601";
+            outResult._errorText  = "the fake server does not know this statement";
+        }
+
         static string makeRowKey( string_view table, string_view key )
         {
             string rowKey{ table };
@@ -584,9 +598,7 @@ namespace
                 {
                     result._listRow.push_back( { encodeInt( version, 4 ), checksum } );
                 }
-                StringBuilder<constant::buffer::kMax256> tagBuilder;
-                tagBuilder.appendFormat( "SELECT %#", result._listRow.size() );
-                result._tag = string( tagBuilder.view() );
+                result._tag = makeSelectTag( result._listRow.size() );
             }
             else if ( StringUtil::startsWith( sql, "INSERT INTO sw_schema_migration" ) )
             {
@@ -604,9 +616,7 @@ namespace
                 {
                     result._listRow.push_back( { encodeInt( version, 4 ) } );
                 }
-                StringBuilder<constant::buffer::kMax256> tagBuilder;
-                tagBuilder.appendFormat( "SELECT %#", result._listRow.size() );
-                result._tag = string( tagBuilder.view() );
+                result._tag = makeSelectTag( result._listRow.size() );
             }
             else if ( sql.find( "sw_record" ) != string::npos )
             {
@@ -614,9 +624,7 @@ namespace
             }
             else
             {
-                _listUnknown.push_back( sql );
-                result._errorState = "42601";
-                result._errorText  = "the fake server does not know this statement";
+                rejectUnknown( sql, result );
             }
             return result;
         }
@@ -639,9 +647,7 @@ namespace
                     else
                         outResult._listRow.push_back( { encodeInt( rowIt->second._version, 8 ) } );
                 }
-                StringBuilder<constant::buffer::kMax256> tagBuilder;
-                tagBuilder.appendFormat( "SELECT %#", outResult._listRow.size() );
-                outResult._tag = string( tagBuilder.view() );
+                outResult._tag = makeSelectTag( outResult._listRow.size() );
                 return;
             }
             if ( StringUtil::startsWith( sql, "INSERT INTO sw_record" ) )
@@ -672,9 +678,7 @@ namespace
                 outResult._tag = bMatched ? "DELETE 1" : "DELETE 0";
                 return;
             }
-            _listUnknown.push_back( sql );
-            outResult._errorState = "42601";
-            outResult._errorText  = "the fake server does not know this statement";
+            rejectUnknown( sql, outResult );
         }
 
         /** @brief 범위 목록입니다. 오름차순 `tbl, >=, <, >커서, LIMIT` · 내림차순 `tbl, >=, <, LIMIT` 입니다. */
@@ -698,9 +702,7 @@ namespace
                 const map<string, Row>::value_type& entry = *listMatch[bDescending ? listMatch.size() - 1 - index : index];
                 outResult._listRow.push_back( { entry.first.substr( listParam[0].size() + 1 ), entry.second._bytes, encodeInt( entry.second._version, 8 ) } );
             }
-            StringBuilder<constant::buffer::kMax256> tagBuilder;
-            tagBuilder.appendFormat( "SELECT %#", outResult._listRow.size() );
-            outResult._tag = string( tagBuilder.view() );
+            outResult._tag = makeSelectTag( outResult._listRow.size() );
         }
 
     private:
@@ -753,6 +755,12 @@ namespace
 
         static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "main", "_cacheName": "local", "_mapKit": { "testLogin": {} } })";
 
+        /** @brief @p port 의 `postgres` 저장소를 고른 설정으로 조립을 세웁니다. */
+        static expected<void> configure( test::OnlineRuntimeFixture& rig, uint16 port )
+        {
+            return rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( makeServerJSON( port ) ), test::OnlineRuntimeFixture::withBaseSettings( kOnlineJSON, 1 ), kNow );
+        }
+
         /** @brief 일을 맡기고 끝날 때까지 조립을 돌립니다. */
         template <typename TFunction>
         [[nodiscard]] static bool run( test::OnlineRuntimeFixture& rig, TFunction function )
@@ -776,7 +784,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     test::OnlineRuntimeFixture rig;
     string                     error;
     {
-        const expected<void> result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
+        const expected<void> result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     SW_EXPECT_TRUE( server.getMigrationCount() >= 1 );
@@ -841,7 +849,7 @@ SW_TEST_CASE( PostgresEndToEndTest, WrongPasswordStopsStartup )
 
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
+    error = test::describeError( PostgresEndToEndTestUtil::configure( rig, server.getPort() ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "postgres connection failed" ) != string::npos );
     SW_EXPECT_EQUAL( 0, server.getAuthenticatedCount() );
@@ -853,7 +861,7 @@ SW_TEST_CASE( PostgresEndToEndTest, MissingSecretStopsStartup )
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( 5432 ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
+    error = test::describeError( PostgresEndToEndTestUtil::configure( rig, 5432 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "main" ) != string::npos );
 }
@@ -866,19 +874,19 @@ SW_TEST_CASE( PostgresEndToEndTest, NewerBreakingDatabaseStopsStartup )
     const test::ScopedEnvironmentVariable secret{ kSecretEnv, kSecret };
     {
         test::OnlineRuntimeFixture rig;
-        const expected<void>       result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
+        const expected<void>       result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     {
         SW_EXPECT_LOG( "SQLMigrationRunner.NewerBackwardSchema" ); // 더 새 빌드의 호환 판은 막지 않고 경고만 남긴다
         server.seedNewerMigration( 9998, false );
         test::OnlineRuntimeFixture rig;
-        const expected<void>       result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
+        const expected<void>       result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
         SW_EXPECT_TRUE( result.has_value() );
     }
     server.seedNewerMigration( 9999, true );
     test::OnlineRuntimeFixture rig;
-    const string               error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
+    const string               error = test::describeError( PostgresEndToEndTestUtil::configure( rig, server.getPort() ) );
     SW_EXPECT_TRUE( error.find( "newer" ) != string::npos );
     SW_EXPECT_TRUE( server.getUnknownStatements().empty() );
 }

@@ -31,6 +31,11 @@
 | 맵 · 집합 · 순서 컨테이너의 조건 삭제 | `ContainerUtil::removeIf`(벡터는 `VectorUtil::removeIf`) | Core/Algorithm/ContainerUtil.h | `for ( it … ) it = c.erase( it )` 손 반복, 파일마다 둔 사본 도우미. 지우기 전에 값을 옮기거나 구독을 떼는 반복은 그대로 |
 | 방향 · 회전 · 월드 행렬에서 요 | `OrientationUtil::computeYaw` · `computeYawFromRotation` · `computeYawFromWorld` | Core/Math/OrientationUtil.h | 손 `atan2( x, z )` |
 | 소문자 16 진 글 검사 | `CharUtil::isLowerHexText` | Core/Base/CharUtil.h | 파일마다 둔 글자 반복 |
+| 비지 않고 상한 안이며 허용 글자만 든 글인가(id · 키 · 토큰) | `CharUtil::isBoundedText( 글, 상한, 글자 판정 )` | Core/Base/CharUtil.h | 형식마다 적은 빈 글 · 길이 검사와 글자 반복 |
+| 최근 N 개만 두는 목록(오래된 것부터 버린다) | `VectorUtil::pushKeepingLast( 목록, 새 원소, 상한 )`, 자르기만은 `keepLast` | Core/Algorithm/VectorUtil.h | `if ( size() >= 상한 ) erase( begin() )` 뒤 `push_back` |
+| 가중치 목록에서 조건에 맞는 원소의 몫(뽑기 확률 표시) | `DeterministicRandom32::computeWeightedChance`(합은 `sumWeights`, 뽑기는 `findWeightedIndex`. 음수 가중치를 셋이 똑같이 0 으로 친다) | Core/Math/DeterministicRandom32.h | 합과 몫을 따로 더하는 손 루프 |
+| int64 더하기를 끝값에서 멈추기(재화 · 점수) | `MathUtil::addSaturated` | Core/Math/MathUtil.h | `a > kMaxInt64 - b` 손 판정 |
+| 목표로 한 걸음 옮기기 · 벡터 길이 제한 | 값은 `MathUtil::moveToward`, 점은 `VectorBase::moveToward( from, to, 거리 )`(넘치지 않고 닿는다), 길이는 `clampedToLength` | Core/Math/MathUtil.h · VectorMath.h | 거리 · 방향을 구해 `min( 거리, 걸음 )` 을 곱하는 손 식, `if ( length > max ) v *= max / length` |
 
 ## 시간
 
@@ -38,6 +43,8 @@
 | --- | --- | --- | --- |
 | 지역 시각을 글로(파일 · 폴더 이름 `yyyyMMdd-HHmmss`, 로그 줄 · 보고 `yyyy-MM-dd HH:mm:ss`) | `LocalCalendarTime::writeFileNameText` · `writeDisplayText`(받는 배열 형식이 길이를 정한다, 칸마다 0 채움) | Core/Time/WallClock.h | 쓰는 곳마다 `"%04d%02d%02d-%02d%02d%02d"` 서식 사본, 0 을 채우지 않는 `"%#-%#-%# %#:%#:%#"`(글자 차례가 시간 차례와 어긋난다) |
 | 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률은 `getProgress( 정의의 전체 길이 )` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프, 전체 길이를 상태에 다시 적고 `getRemaining() / total` 을 손으로 쓰기 |
+| 조건이 맞는 동안 간격마다 한 번(자동 발사 · 회복 · 자동 플레이 걸음) | `Countdown::updateRepeat( delta, interval, bWant )`(끝나면 true 를 내고 늦은 만큼을 다음 간격에 잇는다). 간격을 끝난 뒤에 뽑거나 일이 성공했을 때만 다시 거는 자리는 `update` · `restart` 를 따로 부른다 | Core/Time/Countdown.h | `update` → `isFinished` → `start( 간격 )` 손 반복(늦음을 버려 빈도가 프레임률에 매인다) |
+| 고정 스텝 시뮬레이션 돌기 | `for ( const StepSeconds stepTime : _timer.consume( frameTime ) )`(`FixedStepRange`, 수만 쓰면 `getCount()`) | Core/Time/FixedStepTimer.h | 스텝 수를 받아 도는 번호 `for` 와 안에서 다시 읽는 스텝 길이 |
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`, 쿨다운 · 만료는 `getElapsedSince( 그 걸음, step )`), "아직 없음" 은 `optional<StepCount<TTag>>`(상태 코덱 `StateIO::value( optional<T>& )`) | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |
@@ -162,6 +169,14 @@
 | 판(매치) 끝의 승패 소리와 승리 보상 | `MatchGameModeComponent` 의 `_wonSound` · `_lostSound`(`finishMatch` 가 낸다) · `_winReward`(베이스 `collectMinigameResult` 가 먼저 내고, 결과를 더 내는 디렉터는 `collectExtraResult` 만 덮는다. 계약은 `IMinigameResultSource` 포트로, 포트는 `GameModeComponent` 하나가 갖고 디렉터는 `collectMinigameResult` 만 덮는다. 값 더하기는 `MinigameResultValue::addMoney`) | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | 디렉터마다 든 승패 소리 PROPERTY · `finishMatch` 뒤 `r == Win ? won : lost` 분기, 디렉터마다 든 보상 칸 사본 |
 | NPC 일정의 활동 슬롯 시간 창 예약(멱등 예약 · 창 넓히기 · 정원 · 저장 복원의 id 검사) | `ScheduleReservationList`(슬롯 열쇠 `ScheduleSlotKey` = 오브젝트 id + 슬롯 번호, 카탈로그 자리는 오브젝트 id 0), 예약 한 줄은 `ScheduleReservation`. 제공자는 슬롯 고르기 · 자리 구하기만 한다 | Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h | 제공자마다 든 `Reservation` 구조체 · id 할당기 · 겹침 판정 사본 |
 | 태그를 가진 가장 가까운 대상의 평면 거리 | `GimmickUtil::findNearestTaggedDistance` | Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h | 쓰는 곳마다 적은 태그 색인 조회 + 거르기 + 거리 반복 |
+| 오브젝트의 월드 위치(주 씬 컴포넌트가 없을 수 있음) · 오브젝트의 메시를 함께 감추기 | `GameObject::findWorldPosition` · `MeshComponent::setVisibleOnObject` | Engine/World/Object/GameObject/GameObject.h · Engine/Rendering/Visual/Component/MeshComponent.h | `getPrimarySceneComponent()` 널 검사 뒤 위치 읽기, 쓰는 곳마다 메시를 모아 도는 루프 |
+| 쓰는 이의 가방 찾기 | `InventoryComponent::findForUser` | Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h | 자기 오브젝트 · 조종자 · 폰을 차례로 뒤지는 도우미(차례가 갈린다). 지갑은 조종자가 먼저라 `WalletComponent::findForObject` 를 쓴다 |
+| 이름으로 고른 버튼이 이번 프레임에 눌렸나 | `PawnComponent::wasNamedButtonTriggered` | Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h | 폰 컴포넌트마다 버튼 번호를 찾아 `wasButtonTriggered` 에 넘기기 |
+| 카탈로그 루트의 자식 원소를 카탈로그 칸 · 목록 칸에 읽기 | 표 줄에 칸 포인터를 바로 적는다(`XMLCatalogElement`, 몸통 `GameDataXML::readInto`) | Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h | 원소마다 `TDef def; readDef( … ); addUnique( … )` 만 하는 읽기 함수 |
+| 디렉터가 게임 기능 범위에 걸린 카탈로그를 쥐기 | `GameModeComponent::acquireBoundCatalog( BoundAssetRef<T>& )`(없으면 오류를 남기고 false) | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h | `game::findSubsystem<const T>()` 널 검사와 오류 로그를 디렉터마다 적기 |
+| HUD 가 있을 때만 뷰모델 걸기 · 떼기 | `IHUDViewModelBinder::bindIfPresent` · `release` | Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h | 인터페이스를 찾아 널 검사 뒤 부르는 사본 |
+| 판에 넣은 명령을 걸음과 함께 기록 · 다시 흘리기 | `ReplayUtil::record` · `run` | Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h | 판마다 `push_back` 뒤 `_step` 을 새기는 두 줄과 재생 루프 |
+| 열 때 만드는 상태 하나(`optional<Run>`)를 싣고, 카탈로그가 아직 없으면 복원을 미루기 | `DeferredStateRestore::serializeSlot` | Engine/World/Object/Component/DeferredStateRestore.h | 디렉터마다 적은 있음 표지 · 만들기 · 읽기 몸통 |
 | 적 상태 게이지(체간 · 강인도 · 무력화 · 실드 수), 방향 · 부위 타격 배율, 카운터 창, 부위 파괴 · 절단 · 갈무리, 일격 처치 | 게이지는 `HealthStateMachine` 의 poise 하나, 타격 규칙은 `StrikeRules`(`<Strike>`) · `StrikeState`(`plan` → 방어 판정 · 피해 → `record`) | Game/Framework/Runtime/Character/Combat/StrikeState.h | 키트마다 든 다운치 · 브레이크 게이지, 피해에 손으로 곱한 백어택 · 부위 배율 |
 
 ## UI · 입력
@@ -193,11 +208,13 @@
 | 판 있는 서버 백필(색인 채우기 · 고친 훅 다시 돌기 — 판 · 커서 · 쪽 · 배포 창 · 회차 차지) | 진행 줄과 쪽 하나는 `ServiceBackfillRecord::runPage` · `readDone`, 쪽의 일은 `IServiceBackfillStep`, 예약 회차는 `ServiceBackfillJob`, 배포 창은 `OnlineServerConfig::getBackfillRollout` | Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h, Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h | 쓰는 곳마다 진행 레코드 · 판 비교 · 커서 · 끝 표지를 손으로 돌리기, 서비스마다 `holdRun` · `request` · 끝 표지 회차 짝을 다시 짜기 |
 | 서비스 로직이 바인딩에 넘기는 서버 버스 주제 구독 · 해지 | `ServerBusTopicChange`(로직은 `EventBuffer` 로 쌓고, 바인딩은 `OnlineServiceHost::applyServerBusTopicChanges( 목록, this, 주제 → 구독 맵 )` 한 줄로 입힌다) | Game/Framework/Runtime/Online/Bus/ServerBus.h · Service/Server/OnlineServiceHost.h | 키트마다 든 `{ _topic, _bSubscribe }` 형식, 바인딩마다 손으로 쓴 구독 맵 갱신 반복문 |
 | 요청 번호와 결과만 내는 서비스 로직의 완료 | `OnlineServiceCompletion<TResult>`(`_requestTag` + `OnlineServiceResult<TResult>`), 키트는 결과 별칭 곁에 `using XCompletion = OnlineServiceCompletion<XResult>` 한 줄. 결과 말고 실을 값이 있으면(`MatchQueueCompletion` 의 티켓 id 등) 키트 형식을 둔다 | Game/Framework/Runtime/Online/Service/OnlineMethodTable.h | 키트 · 발송기마다 다시 적은 `{ _requestTag, _result }` 구조체 |
+| 응답의 오류 코드와 본문을 서비스 결과로 옮기기 | `OnlineServiceResult<T>::fromReply( 오류 코드, 결과 )` | Game/Framework/Runtime/Online/Service/OnlineMethodTable.h | 클라이언트마다 적은 `errorCode == 0 ? … : …` 삼항 |
 | 원장 이동으로 잔액이 바뀐 계정(키트가 그 계정에 잔액 바뀜을 알림) | `LedgerBalanceChange`(계정 id + 이동 뒤 `LedgerBalance`), 이동 결과에서 모으기는 `LedgerTransferResult::appendAccountChanges` | Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h | 키트마다 든 `{ _accountID, _balance }` 형식, `_listHolderBalance` 를 돌며 `LedgerHolderKind::Account` 를 고르는 손 반복문 |
 | 비밀번호 해시 하나의 입력(솔트와 Argon2id 매개변수) — 로그인 문제 · 새 비밀번호 기록 · 해시 줄 | `PasswordHashParams`(`_params` · `_arrSalt`), 계정 레코드에서 꺼내고 넣기는 `LoginAccountRecord::getHashInput` · `setPasswordHash`(입력과 해시 값을 함께 쓴다) | Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h | 기록 · 문제 형식마다 따로 든 `NetPasswordHashParams` + 솔트 배열 칸, 칸을 하나씩 옮겨 적는 복사 |
 | 계정이 낀 묶음 찾기(탈퇴 정리가 계정의 채널 · 관계를 읽기) | 계정이 앞 칸인 색인 표(`ServiceKey`, 예 `ChatWhisperParticipantKey` `<참여자>/<날짜 끝>/<상대>`)를 쓰는 트랜잭션에 함께 넣고 TTL 색인 규칙으로 같은 기간에 지운다. 옛 데이터는 판 있는 서버 백필로 채운다 | Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.cpp | 계정마다 표 전체를 훑어 참여자 칸으로 고르기(N × C) |
 | 온라인 서버 테스트의 계정 차단 목록 가짜 | `test::FakeAccountBlockList`(`_listBlocked` 방향 있는 쌍 · `_listUnknownOwner` · `_bReadFails`) | Test/Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h | 테스트 파일마다 둔 `IAccountBlockList` 파생 가짜. 계정 쌍마다 Unknown 을 정하고 읽기가 늘 실패해야 하는 `TestCacheAccountPresence` 의 `RecipientBlockList` 만 따로 둔다 |
 | 온라인 서버 테스트가 감사 줄 수 세기(행위자 · 동작 코드) | `test::ServiceAuditTestCount::countAction`(운영자 거절은 `test::AdminTestAudit::countDenied`) | Test/Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h | 키트 테스트마다 둔 `listEntries` + 동작 코드 세기 손 루프 |
+| 온라인 서버 테스트의 원장 잔액 읽기 · 지급 · 쓰기, 라이브 이벤트 조회 가짜, 관리자 역할 상한 | `test::LedgerTestUtil`(`readAccountBalance` · `grant` · `spend`), `test::FakeLiveEventQuery`, `test::AdminTestRoleLimit` | Test/Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h · Test/Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h · Admin/Server/AdminTestAudit.h | 테스트 파일마다 짠 `LedgerTransferRequest` 지급과 잔액 읽기, `ILiveEventQuery` 파생 사본 |
 | 원장 자산 한 줄(자산 id + 양: 거래 다리 · 우편 첨부 · 발행 줄) | `LedgerAssetAmount`(계정 잔액은 판을 든 `LedgerBalance`) | Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h | 기능마다 든 `{ _assetID, _amount }` 형식 |
 | 재원을 발행하는 서비스 우편(운영 · 보상)의 틀 | `ServiceMail::makeMintMessage( 받는 계정, 멱등 키, now )`(보관 기간 · 만료 처리를 채운다, 첨부 · 글은 부르는 쪽) | Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h | 키트마다 `ServiceMailMessage` 칸을 손으로 채우기(만료 처리 · 보관 기간을 빠뜨린다) |
 | 2 인 넷 대전의 연결(처리기 구독 · 맡은 번호 · 상대 감시 · 놓기) | `NetLockstepDuelLink` | Game/Framework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h | 세션마다 적은 구독 · 감시 두 벌 |
@@ -254,6 +271,10 @@
 | 수 전역 변수(int32 · float32)가 받는 값의 범위 | `SW_GLOBAL_VARIABLE_RANGE` · `SW_TEST_GLOBAL_VARIABLE_RANGE`(`GlobalVariableRange`, 양 끝 포함, 기본값이 범위 안인지는 컴파일이 본다). 콘솔 · 명령줄 · 에디터 · `setValue` 가 범위 밖 값을 거절하고 값을 그대로 둔다. 변수 형식은 `GlobalRangedValue<T>`(범위를 칸이 든다)라 대입은 컴파일되지 않고 코드는 `[[nodiscard]] trySet` 으로 쓴다. 다른 TU 는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE` · `SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE` 로 참조한다. 0 · -1 처럼 "끔" 을 뜻하는 값은 범위에 넣고 읽는 쪽이 그 값을 가른다 | Core/GlobalVariable/GlobalVariableManager.h | 읽는 곳마다 `MathUtil::clamp` · `max` · `> 0 ? :` 로 다시 자르기, 범위 변수에 대입 · 일반 참조(`SW_EXTERN_GLOBAL_VARIABLE`) |
 | 내비 시나리오 컴포넌트의 비동기 경로 질의 확인(결과 받기 · 하나 걸러 버리기)과 떠돌기 설정 | `NavAsyncPathTestState`(`request` · `takeResult` · `cancel`), 떠돌기 칸은 `NavWanderSettings`(떠돌이 · 스포너가 함께 든다) | Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h | 시나리오 컴포넌트마다 든 내비 포인터 · 질의 표 · 버릴 질의 칸, 스포너가 떠돌이 칸을 따로 적고 인자로 하나씩 넘기기 |
 | 테스트가 결정적 실행 정책(프레임마다 에셋 일 끝내기)을 바꿨다 되돌리기 | `test::ScopedDeterministicRunPolicy`(기본 생성은 지금 값을 기억만, bool 생성은 바꾼다, 소멸이 되돌린다) | Test/Unit/Engine/Base/ScopedDeterministicRunPolicy.h | 테스트 파일마다 이름만 다른 RAII 사본, 손 저장 · 복원(가운데 `SW_REQUIRE_*` 가 끊으면 되돌림이 건너뛰어진다) |
+| 테스트가 비공개 리플렉션 칸을 읽고 쓰기 | `test::ReflectedFieldRead`(`read` · `readReference` · `write` · `edit`, 규칙은 [Testing](Testing.md)). 컴포넌트 형식이 .cpp 안에만 있어 `StaticType()` 을 못 부르면 `getTypeInfo()` 로 이름을 찾는다 | Test/Unit/Foundation/Reflection/ReflectedFieldRead.h | 테스트마다 `requireCodeProperty` 뒤 `getValuePointer` 를 적기 |
+| 테스트가 상태 바이트 왕복 · 결정성 확인 | `StateBytesTestUtil`(`roundTrips` · `readFrom` · `isSame` · `isDeterministic`). 깨진 바이트를 만드는 테스트만 `Archive` 를 손으로 쓴다 | Test/Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h | `writeState` → 새 `Archive` → `readState` 손 왕복 |
+| 물리 테스트의 상자 강체 · 프레임 돌리기 | `test::PhysicsTestBodies`(`addBox` · `addBox2D` · `runFrames`) | Test/Unit/Engine/World/Physics/Component/PhysicsTestBodies.h | 테스트마다 둔 `run( manager, frames )` 루프와 1/60 상수 |
+| RTS 테스트의 유닛 카탈로그 · 월드 돌리기 | `test::RTSTestWorld`(`loadUnits` 는 유닛 줄만 받는다, `runTicks`) | Test/Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h | 테스트마다 적은 `<Rules>` 필수 칸 한 벌과 `update` 루프 |
 
 ## 만들지 않은 공용 형식
 

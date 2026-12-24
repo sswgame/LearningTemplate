@@ -28,6 +28,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <algorithm>
@@ -39,9 +40,9 @@ namespace sw
     struct RHIDeviceTestAccess
     {
         /** @brief 장치의 버퍼 쓰임 기록입니다(테스트가 판정을 직접 본다). */
-        static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return test::reflectedField<RHIUploadLog<RHIBufferHandle>>( device.getContractValidator(), "_bufferUploads" ); }
+        static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return test::ReflectedFieldRead::edit<RHIUploadLog<RHIBufferHandle>>( device.getContractValidator(), "_bufferUploads" ); }
         /** @brief 장치의 텍스처 쓰임 기록입니다. */
-        static RHIUploadLog<RHITextureHandle>& getTextureUploadLog( IRHIDevice& device ) { return test::reflectedField<RHIUploadLog<RHITextureHandle>>( device.getContractValidator(), "_textureUploads" ); }
+        static RHIUploadLog<RHITextureHandle>& getTextureUploadLog( IRHIDevice& device ) { return test::ReflectedFieldRead::edit<RHIUploadLog<RHITextureHandle>>( device.getContractValidator(), "_textureUploads" ); }
         /** @brief 백엔드 훅 `createBufferNative` 를 직접 부릅니다(보호 구역이다 — 공용 입구의 검사 없이 백엔드 몸통만 본다). */
         static RHIBufferHandle createBufferNative( IRHIDevice& device, const RHIBufferDesc& desc ) { return test::ReflectedMethod<RHIBufferHandle( const RHIBufferDesc& )>::call( device, "createBufferNative", desc ); }
         /** @brief 백엔드 훅 `createTextureNative` 를 직접 부릅니다. */
@@ -49,10 +50,10 @@ namespace sw
         /** @brief 아직 부르지 않은 프레임 완료 통지를 받은 순서로 꺼냅니다 — 테스트가 GPU 의 답을 하나씩 흉내 냅니다. */
         static vector<RHIFrameCompletionDelegate> takeFrameCompletions( IRHIDevice& device )
         {
-            RHIReleaseQueue&                   releaseQueue = test::reflectedField<RHIReleaseQueue>( device, "_releaseQueue" );
+            RHIReleaseQueue&                   releaseQueue = test::ReflectedFieldRead::edit<RHIReleaseQueue>( device, "_releaseQueue" );
             vector<RHIFrameCompletionDelegate> listCompletion;
-            ScopedLock<SpinLock>               lock{ test::reflectedField<SpinLock>( releaseQueue, "_spinLock" ) };
-            test::reflectedField<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).extractAll( listCompletion );
+            ScopedLock<SpinLock>               lock{ test::ReflectedFieldRead::edit<SpinLock>( releaseQueue, "_spinLock" ) };
+            test::ReflectedFieldRead::edit<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).extractAll( listCompletion );
             return listCompletion;
         }
     };

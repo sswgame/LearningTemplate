@@ -82,9 +82,9 @@ namespace sw
     } // namespace
 
     HidGamepad::HidGamepad()
-        : _device{ INVALID_HANDLE_VALUE }
-        , _readEvent{ nullptr }
-        , _writeEvent{ nullptr }
+        : _device{}
+        , _readEvent{}
+        , _writeEvent{}
         , _overlapped{}
         , _writeOverlapped{}
         , _buffer{}
@@ -151,9 +151,9 @@ namespace sw
 
     bool HidGamepad::openPath( const wchar_t* pPath )
     {
-        const HidGamepadInternal::API& api    = HidGamepadInternal::getAPI();
-        const HANDLE                   device = CreateFileW( pPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr );
-        if ( device == INVALID_HANDLE_VALUE )
+        const HidGamepadInternal::API& api = HidGamepadInternal::getAPI();
+        ScopedWindowsHandle            device{ CreateFileW( pPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr ) };
+        if ( device.isValid() == false )
             return false; // 키보드처럼 다른 프로세스가 배타로 쥔 HID 는 열리지 않는다
 
         HIDD_ATTRIBUTES attributes{};
@@ -161,7 +161,7 @@ namespace sw
 
         optional<SonyPadModel> sonyModel;
         bool                   bSwitch = false;
-        if ( api._pfnGetAttributes( device, &attributes ) != FALSE )
+        if ( api._pfnGetAttributes( device.get(), &attributes ) != FALSE )
         {
             if ( attributes.VendorID == SonyPadProtocol::kVendorID )
                 sonyModel = SonyPadProtocol::findModel( attributes.ProductID );
@@ -170,18 +170,14 @@ namespace sw
 
         PHIDP_PREPARSED_DATA pReportData = nullptr;
         const bool           bKnownPad   = sonyModel.has_value() || bSwitch;
-        if ( bKnownPad == false || api._pfnGetPreparsedData( device, &pReportData ) == FALSE )
-        {
-            CloseHandle( device );
+        if ( bKnownPad == false || api._pfnGetPreparsedData( device.get(), &pReportData ) == FALSE )
             return false;
-        }
         HIDP_CAPS  caps{};
         const bool bCaps = api._pfnGetCaps( pReportData, &caps ) == HIDP_STATUS_SUCCESS;
         api._pfnFreePreparsedData( pReportData );
         if ( bCaps == false )
         {
             logOpenFailureOnce( "HidP_GetCaps 실패" );
-            CloseHandle( device );
             return false;
         }
 
@@ -197,13 +193,12 @@ namespace sw
             if ( feature.size() >= _sony.getCalibrationReportSize() )
             {
                 feature[0] = _sony.getCalibrationReportID();
-                bScaleRead = api._pfnGetFeature( device, feature.data(), static_cast<ULONG>( feature.size() ) ) != FALSE &&
+                bScaleRead = api._pfnGetFeature( device.get(), feature.data(), static_cast<ULONG>( feature.size() ) ) != FALSE &&
                              _sony.parseCalibration( span<const uint8>{ feature.data(), feature.size() } );
             }
             if ( bScaleRead == false )
             {
                 logOpenFailureOnce( "보정 보고를 읽지 못했습니다" );
-                CloseHandle( device );
                 return false;
             }
         }
@@ -213,13 +208,13 @@ namespace sw
             _switch.reset();
         }
 
-        _readEvent  = CreateEventW( nullptr, TRUE, FALSE, nullptr );
-        _writeEvent = CreateEventW( nullptr, TRUE, FALSE, nullptr );
-        _device     = device;
+        _readEvent  = ScopedWindowsHandle{ CreateEventW( nullptr, TRUE, FALSE, nullptr ) };
+        _writeEvent = ScopedWindowsHandle{ CreateEventW( nullptr, TRUE, FALSE, nullptr ) };
+        _device     = std::move( device );
         _state      = HidPadState{};
         _buffer.assign( caps.InputReportByteLength, 0 );
         _writeBuffer.assign( caps.OutputReportByteLength, 0 );
-        const bool bEvents = _readEvent != nullptr && _writeEvent != nullptr;
+        const bool bEvents = _readEvent.isValid() && _writeEvent.isValid();
         if ( bEvents == false || requestRead() == false )
         {
             close();
@@ -230,35 +225,26 @@ namespace sw
 
     void HidGamepad::close()
     {
-        if ( _device != INVALID_HANDLE_VALUE )
+        if ( _device.isValid() )
         {
             if ( _bReadPending == SW_TRUE )
-                HidGamepadInternal::cancelPending( _device, _overlapped );
+                HidGamepadInternal::cancelPending( _device.get(), _overlapped );
             if ( _bWritePending == SW_TRUE )
-                HidGamepadInternal::cancelPending( _device, _writeOverlapped );
+                HidGamepadInternal::cancelPending( _device.get(), _writeOverlapped );
             _bReadPending  = SW_FALSE;
             _bWritePending = SW_FALSE;
-            CloseHandle( _device );
-            _device = INVALID_HANDLE_VALUE;
         }
-        if ( _readEvent != nullptr )
-        {
-            CloseHandle( _readEvent );
-            _readEvent = nullptr;
-        }
-        if ( _writeEvent != nullptr )
-        {
-            CloseHandle( _writeEvent );
-            _writeEvent = nullptr;
-        }
+        _device.reset();
+        _readEvent.reset();
+        _writeEvent.reset();
     }
 
     bool HidGamepad::requestRead()
     {
-        ResetEvent( _readEvent );
+        ResetEvent( _readEvent.get() );
         _overlapped        = OVERLAPPED{};
-        _overlapped.hEvent = _readEvent;
-        if ( ReadFile( _device, _buffer.data(), static_cast<DWORD>( _buffer.size() ), nullptr, &_overlapped ) == FALSE && GetLastError() != ERROR_IO_PENDING )
+        _overlapped.hEvent = _readEvent.get();
+        if ( ReadFile( _device.get(), _buffer.data(), static_cast<DWORD>( _buffer.size() ), nullptr, &_overlapped ) == FALSE && GetLastError() != ERROR_IO_PENDING )
             return false;
         _bReadPending = SW_TRUE;
         return true;
@@ -269,7 +255,7 @@ namespace sw
         if ( _bWritePending == SW_TRUE )
         {
             DWORD byteCount = 0;
-            if ( GetOverlappedResult( _device, &_writeOverlapped, &byteCount, FALSE ) == FALSE )
+            if ( GetOverlappedResult( _device.get(), &_writeOverlapped, &byteCount, FALSE ) == FALSE )
                 return GetLastError() == ERROR_IO_INCOMPLETE;
             _bWritePending = SW_FALSE;
         }
@@ -285,10 +271,10 @@ namespace sw
         {
             _writeBuffer[index] = index < size ? arrCommand[index] : 0;
         }
-        ResetEvent( _writeEvent );
+        ResetEvent( _writeEvent.get() );
         _writeOverlapped        = OVERLAPPED{};
-        _writeOverlapped.hEvent = _writeEvent;
-        if ( WriteFile( _device, _writeBuffer.data(), static_cast<DWORD>( _writeBuffer.size() ), nullptr, &_writeOverlapped ) == FALSE && GetLastError() != ERROR_IO_PENDING )
+        _writeOverlapped.hEvent = _writeEvent.get();
+        if ( WriteFile( _device.get(), _writeBuffer.data(), static_cast<DWORD>( _writeBuffer.size() ), nullptr, &_writeOverlapped ) == FALSE && GetLastError() != ERROR_IO_PENDING )
             return false;
         _bWritePending = SW_TRUE;
         return true;
@@ -304,7 +290,7 @@ namespace sw
         for ( uint32 index = 0; index < HidGamepadInternal::kMaxReportsPerRead; ++index )
         {
             DWORD byteCount = 0;
-            if ( GetOverlappedResult( _device, &_overlapped, &byteCount, FALSE ) == FALSE )
+            if ( GetOverlappedResult( _device.get(), &_overlapped, &byteCount, FALSE ) == FALSE )
             {
                 if ( GetLastError() == ERROR_IO_INCOMPLETE )
                     break;

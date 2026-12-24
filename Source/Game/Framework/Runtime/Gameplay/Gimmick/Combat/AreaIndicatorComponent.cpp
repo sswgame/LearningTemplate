@@ -34,11 +34,17 @@ namespace sw
             const bool bAlong = 0.0f <= z && z <= _radius;
             return bAlong && MathUtil::abs( x ) <= _width * 0.5f;
         }
-        const float32 distance = MathUtil::sqrt( x * x + z * z );
+        const float32 distance = float2{ x, z }.getLength();
         const bool    bInRing  = _innerRadius <= distance && distance <= _radius;
         if ( bInRing == false || _kind == AreaShapeKind::Circle )
             return bInRing;
         return MathUtil::abs( MathUtil::atan2( x, z ) ) <= _halfAngle.radians();
+    }
+
+    bool AreaShape::containsAt( const float2& origin, const float2& forward, const float2& point ) const
+    {
+        const float2 delta = point - origin;
+        return contains( delta.dot( float2{ forward._y, -forward._x } ), delta.dot( forward ) );
     }
 
     float2 AreaShape::computePoint( float32 u, float32 v ) const

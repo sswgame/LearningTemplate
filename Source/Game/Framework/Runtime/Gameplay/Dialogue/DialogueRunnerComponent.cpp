@@ -53,6 +53,9 @@ namespace sw
             static constexpr Duration kShoutTime               = Duration::fromSeconds( 1.2 ); ///< 외침 · 집중선이 남는 시간
             static constexpr float32  kTurnDegrees             = 360.0f;
 
+            /** @brief @p pSpeaker 의 타자 속도(글자/초)입니다. 화자가 없으면 해설 속도입니다. */
+            static float32 getCharsPerSecond( const DialogueSpeaker* pSpeaker ) { return pSpeaker != nullptr ? pSpeaker->_charsPerSecond : kNarrationCharsPerSecond; }
+
             /** @brief 각도를 [-180, 180] 으로 접습니다. */
             static float32 wrapDegrees( float32 degrees ) { return std::remainder( degrees, kTurnDegrees ); }
         };
@@ -402,10 +405,15 @@ namespace sw
             executeNode( findNextNode( _currentNodeID, input ) );
             return true;
         }
-        _record.addWrongPresent( pNode->_penalty );
+        loseTrust( pNode->_penalty );
+        return false;
+    }
+
+    void DialogueRunnerComponent::loseTrust( int32 penalty )
+    {
+        _record.addWrongPresent( penalty );
         if ( getTrust() == 0 )
             executeNode( _graph._gameOverNode );
-        return false;
     }
 
     bool DialogueRunnerComponent::mark()
@@ -428,9 +436,7 @@ namespace sw
         const bool               bThere  = pMarked != nullptr && pMarked->_conflictNode == _currentNodeID;
         if ( bHere == false && bThere == false )
         {
-            _record.addWrongPresent( pNode->_penalty );
-            if ( getTrust() == 0 )
-                executeNode( _graph._gameOverNode );
+            loseTrust( pNode->_penalty );
             return false;
         }
         _record.setMarkedStatement( 0 );
@@ -473,9 +479,7 @@ namespace sw
             executeNode( findNextNode( _currentNodeID, input ) );
             return true;
         }
-        _record.addWrongPresent( pNode->_penalty );
-        if ( getTrust() == 0 )
-            executeNode( _graph._gameOverNode );
+        loseTrust( pNode->_penalty );
         return false;
     }
 
@@ -576,11 +580,9 @@ namespace sw
 
     void DialogueRunnerComponent::restartReveal()
     {
-        const DialogueSpeaker* pSpeaker       = _graph.findSpeaker( _currentSpeakerID );
-        const float32          charsPerSecond = pSpeaker != nullptr ? pSpeaker->_charsPerSecond : DialogueRunnerComponentInternal::kNarrationCharsPerSecond;
-        _revealTotal                          = StringUtil::countCodepoints( LocalizedText::resolveNow( _currentText ) );
-        _revealProgress                       = 0.0f;
-        if ( charsPerSecond <= 0.0f )
+        _revealTotal    = StringUtil::countCodepoints( LocalizedText::resolveNow( _currentText ) );
+        _revealProgress = 0.0f;
+        if ( DialogueRunnerComponentInternal::getCharsPerSecond( _graph.findSpeaker( _currentSpeakerID ) ) <= 0.0f )
             revealAll();
         _autoTimer.start( _autoDelay );
     }
@@ -589,7 +591,7 @@ namespace sw
     {
         using Internal                  = DialogueRunnerComponentInternal;
         const DialogueSpeaker* pSpeaker = _graph.findSpeaker( _currentSpeakerID );
-        const float32          speed    = pSpeaker != nullptr ? pSpeaker->_charsPerSecond : Internal::kNarrationCharsPerSecond;
+        const float32          speed    = Internal::getCharsPerSecond( pSpeaker );
         const uint32           before   = static_cast<uint32>( _revealProgress );
         _revealProgress += deltaTime.count() * speed * ( _bPerceiving ? Internal::kPerceiveSpeed : 1.0f );
         if ( isRevealing() == false )

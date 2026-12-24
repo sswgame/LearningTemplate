@@ -54,7 +54,9 @@
 	<Expect watch="Vehicle.PartStage" target="CarEngine" equals="2"/>
 	<WaitUntil watch="Vehicle.LampLit" target="CarHeadlight" equals="0" timeoutFrames="30"/>
 	<Expect watch="Vehicle.Lamps" target="Car" atLeast="48"/>
-	<Intent pawn="Car" move="0,1" frames="120"/>
+	<!-- 위의 뒤로 당긴 의도로 차가 후진 중이라, 먼저 브레이크가 잡기를 기다린 뒤 구동이 없는지 본다 -->
+	<Intent pawn="Car" move="0,1" frames="900"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Car" atLeast="-0.5" timeoutFrames="600"/>
 	<AdvanceSimulation frames="100"/>
 	<Expect watch="Vehicle.ForwardSpeed" target="Car" near="0" tolerance="1"/>
 	<!-- 통행: 가까운 차는 운동학 차로 순환로를 돌고, 먼 차는 거리만 진행한다. 늘 빨간 정지선 앞에 두 대가 줄 선다(앞차 z=9, 뒷차 z=3) -->

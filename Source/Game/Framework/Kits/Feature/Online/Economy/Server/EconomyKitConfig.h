@@ -87,6 +87,8 @@ namespace sw
 
 namespace sw
 {
+    class ServiceKeySegment;
+
     /** @brief 거래소 판매처의 범위입니다. 같은 저장소를 쓰는 서버들 가운데 누구까지 같은 목록을 보는지 정합니다. */
     ENUM()
     enum class EconomyMarketScope : uint8
@@ -106,7 +108,7 @@ namespace sw
         PROPERTY()
         EconomyMarketScope _scope{ EconomyMarketScope::Server };
         PROPERTY()
-        string _worldName{}; ///< 이 서버의 월드 이름(`[0-9a-z_.]`). `Channel` · `Server` 범위에 필요합니다
+        string _worldName{}; ///< 이 서버의 월드 이름(`[0-9a-z_]`). `Channel` · `Server` 범위에 필요합니다
         PROPERTY()
         string _channelName{}; ///< 이 서버의 채널 이름. `Channel` 범위에 필요합니다
         PROPERTY()
@@ -123,8 +125,8 @@ namespace sw
         Duration _listingDuration{}; ///< 판매 기간. 끝난 등록은 살 수 없고 판 사람이 거둡니다
 
         bool isEnabled() const { return _priceCurrency.empty() == false; }
-        /** @brief 이 서버의 판매처 키입니다. 설정이 틀리면(이름 · 값 · 기간) 비어 있습니다. */
-        [[nodiscard]] optional<string> makeScopeKey() const;
+        /** @brief 이 서버의 판매처 키입니다(`g` · `s-<월드>` · `c-<월드>-<채널>`). 설정이 틀리면(이름 · 값 · 기간) 비어 있습니다. */
+        [[nodiscard]] optional<ServiceKeySegment> makeScopeKey() const;
         /** @brief 수수료입니다(내림). */
         int64 computeFee( int64 price ) const { return price * _feePercent / kPercentScale; }
     };

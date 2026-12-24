@@ -42,12 +42,6 @@ namespace sw
 
             static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
 
-            static float2 computeMove( const float2& from, const float2& to )
-            {
-                const float2 delta = to - from;
-                return delta.getLength() > kArriveDistance ? delta.normalize() : float2{ 0.0f, 0.0f };
-            }
-
             static float2 clampToArena( const float2& point ) { return point.clampedToLength( kArenaRadius ); }
 
             static int32 computeSharpnessTotal( const BeastHuntWeaponDef& weapon )
@@ -652,15 +646,12 @@ namespace sw
                     ally._health.respawn();
                 continue;
             }
-            const float2 move = Internal::computeMove( ally._position, arrStand[index % SW_COUNT_OF( arrStand )] );
-            ally._position    = Internal::clampToArena( ally._position + move * ( rules._hunterSpeed * frameTime.count() ) );
-            (void)ally._attack.update( frameTime );
+            const float2 move   = ( arrStand[index % SW_COUNT_OF( arrStand )] - ally._position ).normalizeOr( float2::Zero, Internal::kArriveDistance );
+            ally._position      = Internal::clampToArena( ally._position + move * ( rules._hunterSpeed * frameTime.count() ) );
             const bool bHold    = _mood == BeastHuntMood::Sleep || _mood == BeastHuntMood::TurfWar;
             const bool bInReach = float2::getDistance( ally._position, _quarryPosition ) <= Internal::kAllyStand + Internal::kQuarryRadius;
-            const bool bWait    = bHold || ally._attack.isActive();
-            if ( bWait || bInReach == false )
+            if ( ally._attack.updateRepeat( frameTime, rules._allyInterval, bHold == false && bInReach ) == false )
                 continue;
-            ally._attack.start( rules._allyInterval );
             strikeQuarry( rules._allyDamage, 0.0f, findZone( ally._position ), StrikeKind::Blunt, false );
             if ( _stage != BeastHuntStage::Hunt )
                 return;
@@ -850,21 +841,15 @@ namespace sw
         shape._radius        = attack._reach + Internal::kQuarryRadius;
         shape._halfAngle     = attack._halfAngle;
         const float32 damage = attack._damage * _rage.getDamageScale( def._rage );
-        const float2  right  = Internal::computeRight( _quarryFacing );
-        const auto    isHit  = [this, &shape, &right]( const float2& point )
-        {
-            const float2 delta = point - _quarryPosition;
-            return shape.contains( delta.dot( right ), delta.dot( _quarryFacing ) );
-        };
         for ( BeastHuntAlly& ally : _listAlly )
         {
-            if ( ally._health.isAlive() == false || isHit( ally._position ) == false )
+            if ( ally._health.isAlive() == false || shape.containsAt( _quarryPosition, _quarryFacing, ally._position ) == false )
                 continue;
             if ( ally._health.applyDamage( damage )._bDied == SW_TRUE )
                 ally._return.start( _pCatalog->getRules()._allyReturn );
         }
         const bool bHidden = _glide.isActive() || _bDiving;
-        if ( bHidden == false && isHit( _hunterPosition ) )
+        if ( bHidden == false && shape.containsAt( _quarryPosition, _quarryFacing, _hunterPosition ) )
             hurtHunter( damage );
     }
 
@@ -929,14 +914,14 @@ namespace sw
         if ( _stage == BeastHuntStage::Carve )
         {
             const bool bTail = _strike.findCarvePart( findMonster()->_strike, false ).has_value();
-            command._move    = Internal::computeMove( _hunterPosition, bTail ? _tailPosition : goal );
+            command._move    = ( ( bTail ? _tailPosition : goal ) - _hunterPosition ).normalizeOr( float2::Zero, Internal::kArriveDistance );
             command._bCarve  = true;
             return command;
         }
         const float32 distance = float2::getDistance( _hunterPosition, _quarryPosition );
         const bool    bInReach = distance <= reach + Internal::kQuarryRadius;
         if ( distance > reach )
-            command._move = Internal::computeMove( _hunterPosition, goal );
+            command._move = ( goal - _hunterPosition ).normalizeOr( float2::Zero, Internal::kArriveDistance );
         command._bPotion = _hunter.getHealthRatio() < Internal::kPotionRatio;
         if ( weapon.isRanged() && _ammo <= 0 )
             command._bReload = true;

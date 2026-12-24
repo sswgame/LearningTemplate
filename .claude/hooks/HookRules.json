@@ -1,13 +1,11 @@
 {
-  "_comment": "훅 진입점(.claude/hooks/hook_policy.py)이 읽는 규칙 표 하나. 절마다 사건이 다르다: _reply 는 Stop(마지막 답), _subagentStart 는 SubagentStart(하위 에이전트에게 먼저 알릴 글), _agentPrompt 는 PreToolUse 의 Agent 호출(작업 종류 · 지시문), _markers 는 PostToolUse(표지), _rules 는 PreToolUse(도구 정책). 사용자가 여러 번 고친 것을 기억 대신 훅으로 강제한다(2026-11-13 \"메모리도 최적화해. 매번 말해봤자 너가 잊잖아\"). 테스트는 py -3 .claude/hooks/test_tool_policy.py.",
+  "_comment": "훅(.claude/hooks/hook_policy.py)의 규칙 표. _refuse: 되돌릴 수 없거나 다른 작업에 해가 되는 호출만 거절한다. 품질 규칙은 여기에 넣지 않고 pre-commit 린트 · commit-msg · pre-push 가 본다. _advise: 경로 · 명령에 처음 닿을 때 문맥마다 한 번 알리는 규칙 문서와 스킬(막지 않는다). _subagentStart: 하위 에이전트가 시작할 때 받는 글. _agentPrompt: Agent 호출의 작업 종류 표. _reply: 마지막 답 검사. 고치면 py -3 .claude/hooks/test_tool_policy.py 를 돌린다.",
   "_reply": {
-    "_comment": "턴을 끝내는 마지막 답. 코드 블록 · `코드` · 경로 · 링크를 뺀 글자 가운데 한글 비율이 minHangulRatio 보다 낮으면(글자가 minLetters 이상일 때) 다시 쓰게 한다. bannedTerms 는 내가 지어낸 말 — 업계 용어나 풀어 쓴 말로.",
+    "_comment": "코드 · 경로 · 링크를 뺀 글자(minLetters 이상)에서 한글 비율이 minHangulRatio 보다 낮으면 다시 쓰게 한다. hedgePhrases 는 확인 없이 맺는 말, offerPhrases 는 남은 일을 사용자에게 넘기는 말이고 ExemptMarker 와 이유를 함께 적으면 지나간다(사용자 2026-12-12 \"매번 확인 못하지말고 확인하면되잖아\" · \"매번 이야기하게 하지마\").",
     "minLetters": 40,
     "minHangulRatio": 0.35,
-    "_hedgeComment": "\"있을 수 있다\" · \"확인하지 못했다\" 로 끝내는 보고는 맺음이 아니라 할 일이다(Integration.md 19행, 사용자 2026-12-12 \"매번 확인 못하지말고 확인하면되잖아\"). 같은 턴에 도구로 확인하고 수 · 위치를 쓴다. 외부 · 사용자 결정이 정말 필요하면 hedgeExemptMarker 와 이유를 함께 쓴다.",
     "hedgePhrases": ["있을 수 있습니다", "있을 수 있다", "확인하지 못했", "확인 못 했", "확인하지 않았", "확인은 못", "확인하지는 못"],
     "hedgeExemptMarker": "확인 불가 사유:",
-    "_offerComment": "남은 빈틈을 늘어놓고 \"원하시면 하겠다\" 로 끝내면 사용자가 같은 말을 되풀이해야 한다(사용자 2026-12-12 \"매번 이야기하게 하지마 근본적으로 수정하라고\"). 범위 안의 일은 그 턴에 하고, CLAUDE.md 원칙 3 이 묻게 한 것만 offerExemptMarker 와 함께 묻는다.",
     "offerPhrases": ["원하시면", "원하신다면", "말씀해 주시면", "막을 수 있습니다", "할까요", "하시겠습니까"],
     "offerExemptMarker": "사용자 결정 필요:",
     "bannedTerms": {
@@ -16,24 +14,21 @@
     }
   },
   "_subagentStart": {
-    "_comment": "하위 에이전트를 띄우거나 재개할 때 문맥 맨 앞에 넣는 글(사용자 2026-12-11 \"하위 에이전트들도 모두 적용\"). 강제는 _rules 가 하고, 여기는 거절되기 전에 알린다. 넣는 글은 10,000 자를 넘으면 앞머리만 전해진다(훅 문서 \"JSON output\") — test_tool_policy 가 길이를 본다.",
+    "_comment": "context 는 모든 하위 에이전트, editors.context 는 코드를 고치는 에이전트(agentTypes)가 더 받는다. 지시문에 적힌 경로의 문서 · 스킬은 _advise 에서 골라 뒤에 붙는다. 모두 합쳐 10,000 자를 넘으면 앞머리만 전해진다(test_tool_policy 가 본다).",
     "context": [
-      "[저장소 필수] 하위 에이전트도 아래를 지킨다. 훅이 어긴 호출을 거절한다.",
-      "1. 코드 · 주석 · 커밋 메시지 · .md 를 쓰기 전에 Skill 도구로 ponytail 을 부른다(Skill 도구가 없는 플러그인 에이전트는 `.claude/skills/<이름>/SKILL.md` 를 Read 해 같은 본문을 얻는다 — 아래 4 번의 스킬도 같다).",
-      "2. Source · Test 코드는 CodeGraph MCP(`mcp__codegraph__codegraph_explore`)가 보이면 먼저 사용한다. MCP가 제공되지 않으면 로컬 `codegraph query` · `callers` · `impact` 명령으로 심볼과 영향 범위를 찾는다. 주석 · 문구 검색은 필요한 범위에서만 ripgrep을 쓴다.",
-      "3. 셸의 grep · sed · cat · find 로 파일을 읽지 않는다. Read · Glob · Grep 도구를 쓴다.",
-      "4. 온라인 · 서버 · 보안 코드는 security-and-hardening, 외부 API 는 source-driven-development, 옮기기 · 이름 바꾸기는 deprecation-and-migration, 병합 · 점검은 code-review-and-quality, 시나리오 실패 · 크래시 덤프(.dmp)는 scenario-debug, 검증 · push 는 preflight, Linux 는 linux-verify 스킬을 먼저 부른다.",
-      "5. 자동 요약이나 재개 뒤에는 스킬을 다시 부르고 규칙 문서를 다시 읽는다.",
-      "6. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
-      "7. 보고 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 쓰고, 돌려주는 것은 5 줄 이내다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 보고에 적는다.",
-      "8. 고칠 경로에 맞는 규칙 문서를 먼저 Read 한다(C++ → CppStyle, Python · CMake · HLSL → NamingCpp, 에디터 → EditorUI, 렌더 → Rendering, Android · 웹 → Platform, 테스트 · 시나리오 → Testing, 새 파일 → FolderLayout, 모두 docs/agents/). 큰 문서는 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다. 표는 AGENTS.md 다.",
-      "9. 도구 목록에 `advisor` 가 있으면 두 번 부른다: 접근을 정하기 전(고치는 작업자는 첫 고침 전)과 커밋 · 보고 전. 부르면 전체 기록이 넘어가므로 그 밖에는 막혔을 때만 부른다. 조언과 내가 모은 증거가 어긋나면 조용히 바꾸지 말고 한 번 더 불러 어긋남을 묻는다."
+      "[저장소 규칙] 하위 에이전트에게도 적용된다.",
+      "1. Source · Test 의 심볼 · 호출처 · 영향은 CodeGraph(`mcp__codegraph__codegraph_explore`, 없으면 `codegraph query` · `callers` · `impact`)로 찾는다. 경로를 아는 파일은 바로 Read 한다. Scripts · Config · docs 는 그래프에 없으니 Grep 한다.",
+      "2. Source · Test 코드를 셸의 grep · sed · cat · find 로 읽거나 고치지 않는다(훅이 거절한다). 실행 결과를 거르거나 로그 · 스크래치패드를 읽는 데는 써도 된다.",
+      "3. 일에 맞는 스킬을 먼저 부른다: 글 · 코드를 쓸 때 ponytail, 온라인 · 서버 · 보안 security-and-hardening, 외부 API source-driven-development, 옮기기 · 이름 바꾸기 deprecation-and-migration, 병합 · 점검 code-review-and-quality, 시나리오 실패 · 크래시 덤프 scenario-debug, 검증 · push preflight, Linux linux-verify. Skill 도구가 없으면 `.claude/skills/<이름>/SKILL.md` 를 Read 한다.",
+      "4. 자동 요약 뒤에는 쓰던 스킬 · 규칙 문서를 다시 읽는다.",
+      "5. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
+      "6. 보고 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 쓰고, 돌려주는 것은 5 줄 이내다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 적는다."
     ],
     "editors": {
-      "_comment": "코드를 고치는 작업자(agentTypes)에게 context 뒤에 더 넣는 작업 규칙. 지시문마다 붙이던 상용구를 여기 한 곳에 둔다(사용자 2026-12-12). 작업 종류 표에서 edits 인 종류는 agentTypes 의 에이전트로만 띄울 수 있고, context 가 required 의 정규식을 모두 담는지 test_tool_policy 가 본다.",
       "agentTypes": ["mechanical", "implementer", "integrator", "code-simplifier:code-simplifier"],
       "context": [
         "[작업 규칙] 코드를 고치는 작업자는 아래를 지킨다.",
+        "- 고칠 경로에 맞는 규칙 문서를 첫 고침 전에 Read 한다(docs/agents/. C++ → CppStyle, Python · CMake · HLSL → NamingCpp, 에디터 → EditorUI, 렌더 → Rendering, Android · 웹 → Platform, 테스트 · 시나리오 → Testing, 새 파일 → FolderLayout). 큰 문서는 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다.",
         "- C++17 만 쓴다(concept · consteval 금지).",
         "- 워크트리 작업자(implementer · mechanical · code-simplifier)는 빌드 · cmake · ctest 를 돌리지 않는다(빌드는 메인 작업 폴더 하나, integrator 몫). 작업자에게는 C++ 컴파일 확인 수단이 없고 병합 빌드가 처음 확인한다. 바꾼 선언의 호출처는 CodeGraph 로 모두 찾아 같은 갈래에서 고친다.",
         "- 새 린트 규칙 금지. 결함은 코드 · 형식으로 막고 린트는 최후 수단이다.",
@@ -46,642 +41,255 @@
         "- 같은 일의 정본은 docs/agents/CommonStructures.md 에서 먼저 찾는다. 있으면 쓰거나 넓히고 옆에 새로 만들지 않는다.",
         "- 따로 둘 근거는 둘뿐이다(합치면 성능이 숫자로 떨어짐 · 형식으로 막던 결함을 옮길 수 없음). 고칠 양 · '지금은 둘뿐' · 출력 · 바이트 · 칸이 바뀜은 근거가 아니다.",
         "- 맡은 범위 · 완료 조건은 지시문이 정한다. 도는 동안 띄운 쪽이 요구를 덧붙이지 않으므로, 범위 밖의 일은 고치지 말고 커밋 본문 끝에 적는다."
-      ],
-      "required": [
-        { "name": "C++ 표준(C++17 — concept · consteval 금지)", "anyOf": ["C\\+\\+17"] },
-        { "name": "작업자는 빌드 · cmake · ctest 를 돌리지 않는다(빌드는 메인 작업 폴더 하나)", "anyOf": ["빌드[^\\n]{0,40}(금지|돌리지 않|하지 않)", "(금지|돌리지 않)[^\\n]{0,20}빌드"] },
-        { "name": "새 린트 규칙 금지(코드 · 형식으로 막고 린트는 최후 수단)", "anyOf": ["(새|새로운) 린트[^\\n]{0,20}(금지|더하지 않|만들지 않)", "린트 규칙[^\\n]{0,10}(금지|더하지 않)"] },
-        { "name": "보고 · 커밋 메시지 · 주석은 한국어", "anyOf": ["한국어"] },
-        { "name": "커밋 메시지 양식(첫 줄 요약 + 본문 원인: → 조치: → 결과: → 같은 결함: — commit-msg 훅이 거절한다)", "anyOf": ["원인[^\\n]{0,6}조치[^\\n]{0,6}결과"] },
-        { "name": "docs 에는 계획 · 할 일 · 규칙만", "anyOf": ["docs[^\\n]{0,20}계획[^\\n]{0,10}할 일[^\\n]{0,10}규칙"] },
-        { "name": "헤더 포함 상한 · 기준선 표를 올리지 않는다", "anyOf": ["상한[^\\n]{0,20}기준선[^\\n]{0,10}올리지 않"] },
-        { "name": "NEXT 줄을 끝낸 커밋의 꼬리말 NEXT: <줄 앞말> 끝", "anyOf": ["NEXT:[^\\n]{0,40}끝"] },
-        { "name": "남은 것 · 같은 결함이 있는 다른 위치 · 만들지 않은 공용 형식은 커밋 본문 끝에", "anyOf": ["남은 것[^\\n]{0,40}커밋 본문", "커밋 본문[^\\n]{0,40}남은 것"] },
-        { "name": "같은 일의 정본은 CommonStructures 에서 먼저 찾는다", "anyOf": ["CommonStructures"] },
-        { "name": "따로 둘 근거는 둘뿐이다", "anyOf": ["따로 둘 근거"] },
-        { "name": "보고 본문은 파일에, 돌려주는 것은 5 줄 이내", "anyOf": ["5 줄 이내"] },
-        { "name": "advisor 는 첫 고침 전과 커밋 · 보고 전에 부른다", "anyOf": ["advisor[^\\n]{0,40}두 번"] }
       ]
     }
   },
   "_agentPrompt": {
-    "_comment": "코드를 고치는 작업자(subagentTypes)에게 일을 맡길 때 지시문에 있어야 할 것. 각 항목은 정규식 하나라도 맞으면 있다고 본다.",
+    "_comment": "지시문의 `작업 종류: <키>` 가 kinds 의 한 줄을 고른다. subagent_type 과 `<model> <effort>` 가 그 줄에 있어야 하고 grades 의 맨 앞이 기본값이다(fork 는 부모를 이어 보지 않는다). evidence 는 그 등급에서 지시문이 담아야 할 문구, required 는 고치는 종류(edits)가 담아야 할 문구다. 기본값의 근거(사용자 결정 2026-12-25): 100 만 토큰 입력/출력이 Haiku 5.5 0.10/0.50(요청 하나가 10 만 토큰을 넘으면 0.50/2.50), Sonnet 5.6 2/10, Opus 5.6 4/20 달러라 opus 는 sonnet 의 두 배뿐이고, 중간에 더 센 모델에게 묻던 도구가 2027-01-05 에 꺼진다. 설계 · 구현 · 검토는 처음부터 opus, 판단이 적은 일은 sonnet, 입력이 다 정해진 일은 haiku 다.",
     "refusedIsolation": {
-      "_comment": "Agent 의 isolation 값마다 거절 사유. 모든 작업자 종류에 걸린다.",
-      "worktree": "이 기계에서는 Agent 의 isolation: worktree 가 드라이브 글자 대소문자(d: 대 D:) 차이로 거절되고 잠긴 빈 워크트리만 남긴다(2026-11-19 · 11-20 되풀이). `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 직접 만들고 isolation 없이 지시문 첫 줄에 그 작업 폴더를 적는다."
+      "worktree": "이 기계에서는 Agent 의 isolation: worktree 가 드라이브 글자 대소문자(d: 대 D:) 차이로 거절되고 잠긴 빈 워크트리만 남긴다. `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 직접 만들고 isolation 없이 지시문 첫머리에 그 작업 폴더를 적는다."
     },
-    "_dispatchComment": "지시문 첫머리의 `작업 종류: <키>` 로 아래 표의 한 줄을 고른다. Agent 호출의 subagent_type · model · effort 가 그 줄에 맞아야 한다(fork 는 부모 모델을 이어 빼고, subagent_type 을 비우면 general-purpose). edits 가 true 인 종류는 저장소 에이전트(_subagentStart.editors.agentTypes)로만 띄워 작업 규칙을 주입 글로 받게 하고, 지시문에서는 required(그 띄움에만 있는 것)와 종류의 required 만 본다. 고르는 법은 스킬 agent-dispatch.",
     "kinds": {
-      "find": { "_comment": "파일 · 심볼 위치, 짧은 사실 질문, 한 흐름의 실행 경로 추적 — 결론만 5 줄 이내로 받는다(쓰기 도구 없음. feature-dev:code-explorer 도 Write 가 없어 여기에 둔다)", "subagentTypes": ["scout", "feature-dev:code-explorer"], "models": ["haiku", "sonnet"], "efforts": ["low", "medium"], "edits": false },
-      "web": { "_comment": "공식 문서 · 웹 페이지 읽기", "subagentTypes": ["web-fetch"], "models": ["haiku", "sonnet"], "efforts": ["low"], "edits": false },
-      "survey": { "_comment": "전수조사 · 후보 목록 · 크래시 덤프 읽기(mcp-windbg)를 scratchpad 보고서로(코드를 고치지 않는다). 보고서 파일을 써야 해서 쓰기 도구가 없는 scout · Explore · feature-dev:code-explorer 는 받지 않는다", "subagentTypes": ["surveyor"], "models": ["sonnet", "haiku"], "efforts": ["medium", "high"], "edits": false,
-        "requiredByModel": { "haiku": [ { "name": "haiku 조사는 세는 명령이 정해진 일만(지시문에 `세는 명령` 과 `남은 수 / 전체 수` 를 적는다)", "anyOf": ["세는 명령[\\s\\S]{0,400}남은 수 ?/ ?전체 수"] } ] } },
-      "mechanical": { "_comment": "표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리", "subagentTypes": ["mechanical"], "models": ["sonnet"], "efforts": ["low", "medium"], "edits": true },
+      "find": { "_comment": "파일 · 심볼 위치, 짧은 사실 질문, 한 흐름의 실행 경로. 결론만 5 줄", "subagentTypes": ["scout", "feature-dev:code-explorer"], "grades": ["haiku low", "haiku medium", "sonnet low", "sonnet medium"], "edits": false },
+      "web": { "_comment": "공식 문서 · 웹 페이지 읽기", "subagentTypes": ["web-fetch"], "grades": ["haiku low", "sonnet low"], "edits": false },
+      "survey": {
+        "_comment": "전수조사 · 후보 목록 · 크래시 덤프 읽기를 보고서 파일로(코드를 고치지 않는다)",
+        "subagentTypes": ["surveyor"], "grades": ["sonnet medium", "sonnet high", "haiku medium", "haiku high"], "edits": false,
+        "evidence": [{ "grades": ["haiku medium", "haiku high"], "name": "세는 명령이 정해진 조사만(`세는 명령` 과 `남은 수 / 전체 수`)", "anyOf": ["세는 명령[\\s\\S]{0,400}남은 수 ?/ ?전체 수"] }]
+      },
       "script-run": {
-        "_comment": "정해진 명령 차례만 돌리고 결과를 옮긴다(rename-symbol --reapply · 치환 스크립트 다시 돌리기 · --ratchet · 보고 집계). 판단 · 손 편집 · 충돌 풀기는 하지 않는다 — 결과가 기대와 다르면 멈추고 보고한다. 결과 diff 검토는 sonnet 이상 몫(2026-11-27 사용자 \"haiku 등도 사용하는게 나은 부분\").",
-        "subagentTypes": ["mechanical"], "models": ["haiku"], "efforts": ["low"], "edits": true,
+        "_comment": "정해진 명령 차례만 돌리고 결과를 옮긴다(rename-symbol --reapply · --ratchet · 보고 집계). 판단 · 손 편집은 하지 않는다",
+        "subagentTypes": ["mechanical"], "grades": ["haiku low"], "edits": true,
         "required": [
           { "name": "돌릴 명령 목록과 차례", "anyOf": ["명령[^\\n]{0,10}(목록|차례|순서)"] },
           { "name": "기대 결과와, 다르면 멈추고 보고", "anyOf": ["다르면[^\\n]{0,20}(멈추|멈춘)"] },
           { "name": "스크립트 밖의 손 편집 금지", "anyOf": ["손 편집[^\\n]{0,10}(금지|하지 않)"] }
         ]
       },
-      "fix": { "_comment": "한 파일 안에서 끝나는 단순 결함 수정(사용자 2026-12-12 \"한 파일짜리 단순 결함 수정은 sonnet 도 허용\"). 여러 파일 · 층에 걸치면 implement", "subagentTypes": ["implementer"], "models": ["sonnet", "haiku"], "efforts": ["medium"], "edits": true,
-        "requiredByModel": { "haiku": [ { "name": "haiku 고침은 띄운 쪽이 바꿈을 정해 준 일만(지시문에 `옛 글` 과 `새 글` 을 적는다)", "anyOf": ["옛 글[\\s\\S]{0,600}새 글"] } ] } },
-      "implement": {
-        "_comment": "기능 · 결함 수정, 테스트 고치기. 기본은 sonnet medium 이고 여러 층 · 폴더에 걸쳐도 advisor 가 받친다(사용자 2026-12-19, 2026-12-20: 여러 층이라는 이유만으로 올리지 않는다). opus 는 틀렸을 때 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)이나 sonnet 보고에 막힘이 나온 일만",
-        "subagentTypes": ["implementer"], "models": ["opus", "sonnet"], "efforts": ["medium", "high"], "edits": true
+      "mechanical": {
+        "_comment": "표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리",
+        "subagentTypes": ["mechanical"], "grades": ["sonnet low", "sonnet medium", "haiku low"], "edits": true,
+        "evidence": [{ "grades": ["haiku low"], "name": "옛 이름 → 새 이름 표를 준 개명만(`옛 이름` 과 `새 이름`)", "anyOf": ["옛 이름[\\s\\S]{0,600}새 이름"] }]
       },
-      "simplify": { "_comment": "병합 뒤 닿은 폴더 하나의 단일화 · 공통화(code-simplifier). 충돌 풀기 · 엔진 비교 설계(restructure)보다 범위가 한 폴더로 좁다. 기본은 sonnet medium(사용자 2026-12-20 \"전부 다 바꿔\": advisor 가 받치는 종류는 모두 한 칸 낮춘다)", "subagentTypes": ["code-simplifier:code-simplifier"], "models": ["sonnet", "opus"], "efforts": ["medium", "high"], "edits": true },
-      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계(폴더별 단일화는 simplify). 기본은 sonnet medium 이고 advisor 가 받친다(사용자 2026-12-20). opus high 는 틀렸을 때 되돌리는 값이 큰 일이나 sonnet 보고에 막힘이 나온 일, xhigh 는 갈래 병합 · 충돌 풀기만", "subagentTypes": ["implementer", "integrator"], "models": ["sonnet", "opus"], "efforts": ["medium", "high", "xhigh"], "edits": true,
-        "requiredByEffort": { "xhigh": [ { "name": "xhigh 는 갈래 병합 · 충돌 풀기만(지시문에 `충돌` 이라고 적는다). 그 밖의 구조 개편은 high", "anyOf": ["충돌"] } ] } },
-      "review": {
-        "_comment": "통합 전 독립 검토. 기본은 sonnet medium 이고 advisor 가 받친다(사용자 2026-12-20 \"전부 다 바꿔\"). 보안 · 온라인 서버 · 직렬화 형식처럼 틀렸을 때 되돌리는 값이 큰 검토는 opus high",
-        "subagentTypes": ["code-reviewer", "feature-dev:code-reviewer"], "models": ["sonnet", "opus"], "efforts": ["medium", "high"], "edits": false
+      "fix": {
+        "_comment": "한 파일 안에서 끝나는 단순 결함 수정. 여러 파일 · 층에 걸치면 implement",
+        "subagentTypes": ["implementer"], "grades": ["sonnet medium", "haiku medium"], "edits": true,
+        "evidence": [{ "grades": ["haiku medium"], "name": "띄운 쪽이 바꿈을 정해 준 고침만(`옛 글` 과 `새 글`)", "anyOf": ["옛 글[\\s\\S]{0,600}새 글"] }]
       },
-      "plan": { "_comment": "구현 계획 · 설계 대안. 기본은 sonnet medium 이고 advisor 가 받친다(사용자 2026-12-20)", "subagentTypes": ["Plan", "feature-dev:code-architect"], "models": ["sonnet", "opus"], "efforts": ["medium", "high"], "edits": false }
+      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기. high 는 여러 층에 걸치거나 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)", "subagentTypes": ["implementer"], "grades": ["opus medium", "opus high"], "edits": true },
+      "simplify": { "_comment": "병합 뒤 닿은 폴더 하나의 단일화 · 공통화", "subagentTypes": ["code-simplifier:code-simplifier"], "grades": ["sonnet high", "opus high"], "edits": true },
+      "restructure": {
+        "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계",
+        "subagentTypes": ["implementer", "integrator"], "grades": ["opus high", "opus xhigh"], "edits": true,
+        "evidence": [{ "grades": ["opus xhigh"], "name": "갈래 병합 · 충돌 풀기만(`충돌`)", "anyOf": ["충돌"] }]
+      },
+      "review": { "_comment": "통합 전 독립 검토", "subagentTypes": ["code-reviewer", "feature-dev:code-reviewer"], "grades": ["opus high"], "edits": false },
+      "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan", "feature-dev:code-architect"], "grades": ["opus high"], "edits": false }
     },
-    "_requiredComment": "고치는 종류의 지시문에 있어야 할 것 — 그 띄움에만 있는 것뿐이다. 모든 작업자에게 같은 규칙(C++17 · 빌드 금지 · 커밋 양식 …)은 _subagentStart.editors 가 주입한다(사용자 2026-12-12: 상용구를 지시문에서 뺀다). 맡기기 전에 범위 · 완료 조건을 정하고, 도는 작업자에게 요구를 덧붙이지 않는다.",
     "required": [
       { "name": "맡을 범위(대상 파일 · 폴더 · 갈래)", "anyOf": ["대상 파일", "범위"] },
-      { "name": "완료 조건(무엇이 되면 끝인가 — 테스트 · 명령 · 남을 수)", "anyOf": ["완료 조건"] }
+      { "name": "완료 조건(무엇이 되면 끝인가. 테스트 · 명령 · 남을 수)", "anyOf": ["완료 조건"] }
     ],
-    "_forbiddenComment": "지시문이 이 꼴을 담으면 거절한다. 통합 담당이 '출력 · 바이트 · JSON 칸은 바꾸지 않는다' 를 붙여 작업자가 합칠 것을 남겼다(2026-12-01 사용자 \"합칠 수 있으면 변경하고 합치는게 낫지 않나\"). unlessAnyOf 가 맞으면(차이가 결함이면 옳은 쪽으로 맞춘다고 함께 적으면) 통과한다.",
     "forbidden": [
       {
-        "name": "출력 · 바이트 · 와이어 · 보고 칸을 고정하는 제약 — 합치는 데 걸리면 차이가 결함인지 보고 옳은 쪽으로 맞춰 합치고 읽는 쪽을 함께 고치라고 적는다",
+        "name": "출력 · 바이트 · 와이어 · 보고 칸을 고정하는 제약. 합치는 데 걸리면 차이가 결함인지 보고 옳은 쪽으로 맞춰 합치고 읽는 쪽을 함께 고치라고 적는다(작업자가 합칠 것을 남겼다, 사용자 2026-12-01)",
         "anyOf": ["(바이트|칸|출력|와이어|꼴|JSON)[^\\n]{0,24}(바꾸지 않|그대로 둔|건드리지 않|건드리지 말)"],
         "unlessAnyOf": ["결함[^\\n]{0,30}옳은 쪽"]
       }
     ]
   },
-  "_rulesComment": "도구 정책 규칙(_markers · _rules). 각 줄: 이 도구 · 경로 · 셸 명령을 쓰기 전에 requiresAny 중 하나를 이 에이전트가 먼저 했어야 한다. 표지는 skill:<이름>(Skill 도구). 플러그인 스킬은 전체 이름(skill:humanizer:humanizer)으로 남아 같은 끝 이름의 저장소 스킬 규칙을 풀지 않는다. never 는 언제나 거절(금지 명령 · 손으로 고치지 않는 파일). windowMinutes 가 있으면 그 시간 안에 한 것만 센다. stemTables 가 있으면 경로가 맞고 파일 줄기가 그 린트 표의 칸(lastWord: 끝 낱말, phrase: 이어 나오는 낱말)에 걸릴 때만, newFileOnly 면 아직 없는 파일만, exceptPath 에 맞는 경로는 빼고 본다. shell 은 셸 명령 글의 정규식이다 — 적은 그대로와, 따옴표 · 변수 대입 · 붙여 쓴 조각을 낱말로 풀어 다시 적은 글 둘 다에 건다(`git st\"\"ash` 처럼 쪼갠 글도 걸린다). argv 는 풀어 낸 낱말로 본다: 한 단순 명령에서 program 에 맞는 낱말 뒤에 argument 에 맞는 낱말이 오면 걸리고, shells(명령 글을 받아 돌리는 프로그램) 뒤의 따옴표 글은 명령으로 한 번 더 푼다. 인자에 적힌 글(`git log --grep \"App -scenario=\"`)은 실행이 아니라 걸리지 않는다. _markers 는 PostToolUse 가 남기는 표지다: tool 은 도구 이름(정규식), shell 은 Bash · PowerShell 의 단순 명령 하나(낱말로 풀어 다시 적은 글)에 맞으면 그 표지를 남기고, 그 단순 명령은 셸 규칙에 걸리지 않는다(같은 줄의 다른 명령은 걸린다). path 가 있으면 그 경로에 맞을 때만 남기고 표지의 {1} 을 첫 무리로 바꾼다(doc:<규칙 문서 이름>). shell 만 있고 path 가 없는 규칙은 셸 밖 도구(MCP 디버거)의 command 인자에도 건다(셸 문법이 아니라 적은 그대로만 본다). 규칙의 tools 와 표지의 tool 은 .claude/settings.json 의 PreToolUse · PostToolUse 매처가 덮어야 한다(test_tool_policy 가 본다). doc-* 규칙은 AGENTS.md 표의 '언제 → 어느 문서' 가운데 경로로 정해지는 줄이다(사용자 2026-12-12 \"md 들이 유기적으로 연결되게\"). 코드 인텔리전스 우선 정책(CLAUDE.md): 심볼 원문 · 호출 관계 · 영향 · 구조는 CodeGraph.",
-  "_markers": [
+  "_refuse": [
     {
-      "marker": "codegraph",
-      "tool": "^mcp__codegraph__",
-      "shell": "^\\S*\\bcodegraph\\s+(query|explore|context|node|callers|callees|impact|files)\\b"
-    },
-    {
-      "marker": "doc:{1}",
-      "tool": "^Read$",
-      "path": "/docs/agents/(\\w+)\\.md$"
-    },
-    {
-      "marker": "advisor",
-      "tool": "^advisor$"
-    }
-  ],
-  "_rules": [
-    {
-      "name": "code-intel-before-grep",
-      "tools": [
-        "Grep"
-      ],
-      "path": "/(Source|Test)(/|$)",
-      "exceptPath": "\\.(json|xml|md|txt|toml|ya?ml|ini|cmake|csv)$",
-      "_comment": "feature-dev 플러그인 에이전트는 도구에 CodeGraph · Skill 이 없어 표지를 남길 수 없다. 막으면 그 종류(find · review · plan)가 Source 를 한 줄도 못 읽는다.",
-      "exceptAgentTypes": ["feature-dev:code-explorer", "feature-dev:code-architect", "feature-dev:code-reviewer"],
-      "requiresAny": [
-        "codegraph"
-      ],
-      "windowMinutes": 60,
-      "hint": "Source 의 Grep 은 마지막 수단이다 — 먼저 CodeGraph MCP 또는 `codegraph query` CLI로 범위를 좁힌 뒤 Grep 한다. 그래프가 보지 않는 Scripts · cmake · Config · docs 에는 이 검사를 두지 않는다."
-    },
-    {
-      "name": "codegraph-before-listing-source",
-      "tools": [
-        "Glob"
-      ],
-      "path": "/(Source|Test)(/|$)",
-      "exceptPath": "\\.(json|xml|md|txt|toml|ya?ml|ini|cmake|csv)$",
-      "exceptAgentTypes": ["feature-dev:code-explorer", "feature-dev:code-architect", "feature-dev:code-reviewer"],
-      "requiresAny": [
-        "codegraph"
-      ],
-      "windowMinutes": 60,
-      "hint": "소스 폴더를 훑기 전에 CodeGraph MCP 또는 `codegraph query` CLI로 심볼 · 관계 · 영향 범위를 좁힌다."
-    },
-    {
-      "name": "codegraph-before-reading-source-file",
-      "tools": [
-        "Read"
-      ],
-      "_comment": "CodeGraph 가 색인하는 C++ 파일만 건다. 확장자 없이 Source 전체에 걸던 때 `*.online.json` · CMakeLists.txt 처럼 그래프에 없는 파일도 막혀 풀 길이 없었다.",
-      "path": "/(Source|Test|Mods)/.*\\.(h|hpp|inl|cpp|cc|cxx|c|mm)$",
-      "perFile": true,
-      "exceptAgentTypes": ["feature-dev:code-explorer", "feature-dev:code-architect", "feature-dev:code-reviewer"],
-      "requiresAny": [
-        "codegraph"
-      ],
-      "hint": "이 파일은 CodeGraph 가 아직 보여 주지 않았다 — MCP `codegraph_explore` 또는 `codegraph query` CLI에 파일 이름·심볼을 넣어 위치를 찾은 뒤 읽는다. include 로 따라간 헤더처럼 앞 응답에 없던 파일은 그 파일 이름을 질의에 넣어 한 번 더 부른다(줄 범위만 읽어도 같다). 파일마다 한 번씩 판정하며, 이미 확인한 파일은 다시 막지 않는다."
-    },
-    {
-      "name": "ponytail-before-writing",
-      "_comment": "코드를 고치는 것과 주석 · 커밋 · .md 를 쓰는 것은 거의 늘 같은 편집에서 걸려(옛 ponytail · humanizer 두 규칙, 작업자마다 거절 두 번 · Skill 두 번) 스킬 하나 · 규칙 하나로 합쳤다(2026-12-19). 일반 결함 절도 이 스킬에 있어 편집 앞에서 함께 읽힌다.",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit",
-        "Bash",
-        "PowerShell"
-      ],
-      "path": "/(Source|Test|Mods|Scripts|cmake|Content|Config|docs|\\.claude)/|/IntegrationTests/.*\\.md$|/(CLAUDE|AGENTS)\\.md$",
-      "shell": "\\bgit\\s+(-C\\s+\\S+\\s+)?commit(?![-\\w])",
-      "requiresAny": [
-        "skill:ponytail"
-      ],
-      "hint": "코드 · 주석 · 규칙 문서 · 훅을 고치거나 커밋 메시지를 쓰기 전에 `Skill` 로 ponytail 을 부른다(가장 작은 온전한 변경 · 글 버릇 목록 · 결함 차례. 사용자 결정 2026-11-26)."
-    },
-    {
-      "name": "security-before-online-server",
-      "tools": [
-        "Edit",
-        "Write"
-      ],
-      "_comment": "폴더는 Source 와 Test/Unit 거울 모두에 걸리게 앞에 Source/ 를 붙이지 않는다. 파일 이름 낱말은 대소문자를 가려 낱말 머리에서만 본다: 대소문자 없이 글자 조각으로 보던 때 CatalogInheritance(login) · AutoPlayPossession(session) · RenderPassInputSignature · MarkupToken · TestAuthoredColorBoundary 같은 거짓 양성이 수백 개였다. 넓히거나 좁히면 git ls-files 전체에 패턴을 돌려 새로 걸린 것 · 빠진 것을 본다.",
-      "path": "(?i:/(Kits/Feature/Online|Runtime/Online|Kits/Feature/Storage/\\w+/Server|Samples/\\w+/(Online|Server)|Dev/Game/Online|Dev/Engine/Net/Network|Host/Server|Engine/(Net/(Network|Server)|System/Config/Server)|Foundation/Network|Programs/OnlineLoadBot|Integration/Fuzz|Config/Server)/)|/(Source|Test|Mods|Scripts|Config)/(.*/)?[^/]*(Auth(?!or)|Login|Oidc|Pkce|Credential|Secret|Password|Receipt|Purchase|Crypto|Cipher|TLS|Tls|SSL|Ssl|HTTP|Http|RateLimit|Throttl|(?<![A-Za-z])(auth(?!or)|oauth|login|credential|secret|password|receipt|purchase|crypto|cipher|tls|ssl|https?|rate_?limit|throttl))[^/]*$",
-      "requiresAny": [
-        "skill:security-and-hardening"
-      ],
-      "hint": "온라인 · 서버 · 로그인 · 영수증 · 속도 제한 · 보안 코드와 서버 설정을 고치기 전에 `Skill` 로 security-and-hardening 을 부른다(입력 검증 · 인증 · 비밀 값)."
-    },
-    {
-      "name": "docs-before-external-api",
-      "tools": [
-        "Edit",
-        "Write"
-      ],
-      "path": "/Source/Engine/(Rendering/Graphics/RHI/(Vulkan|DX11|DX12|OpenGL|WebGPU)|Platform/([^/]+/)*(Android|Web))/",
-      "requiresAny": [
-        "skill:source-driven-development"
-      ],
-      "hint": "외부 API(Vulkan · D3D · GL · WebGPU · Android · Emscripten)를 쓰는 코드를 고치기 전에 `Skill` 로 source-driven-development 를 부르고 그 판의 공식 문서를 찾는다."
-    },
-    {
-      "name": "doc-cppstyle-before-cpp",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
-      "path": "/(Source|Test|Mods)/.*\\.(h|hpp|inl|cpp|cc|cxx|c|mm)$",
-      "requiresAny": [
-        "doc:CppStyle"
-      ],
-      "hint": "C++ 를 고치기 전에 docs/agents/CppStyle.md 를 Read 한다. 큰 문서라 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다(include · 앞 선언 · 상수 · 실패 값은 그 절)."
-    },
-    {
-      "name": "doc-naming-before-scripts",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
-      "path": "/Scripts/.*\\.py$|/cmake/.*\\.cmake$|/CMakeLists\\.txt$|\\.hlsli?$",
-      "requiresAny": [
-        "doc:NamingCpp"
-      ],
-      "hint": "Python · CMake · HLSL 을 고치기 전에 docs/agents/NamingCpp.md 를 Read 한다(이름 규칙. 큰 문서라 맡은 절만 읽어도 된다)."
-    },
-    {
-      "name": "doc-editorui-before-editor",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
-      "path": "/Source/(Editor|Game/Framework/Kits/.+/Editor)/",
-      "requiresAny": [
-        "doc:EditorUI"
-      ],
-      "hint": "에디터 패널 · 위젯 · 입력을 고치기 전에 docs/agents/EditorUI.md 를 Read 한다."
-    },
-    {
-      "name": "doc-rendering-before-render",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
-      "path": "/Source/Engine/Rendering/(Graphics|Renderer)/|\\.hlsli?$",
-      "requiresAny": [
-        "doc:Rendering"
-      ],
-      "hint": "렌더 · RHI · 셰이더를 고치기 전에 docs/agents/Rendering.md 를 Read 한다."
-    },
-    {
-      "name": "doc-platform-before-platform",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
-      "path": "/Source/Engine/Platform/([^/]+/)*(Android|Web)/",
-      "requiresAny": [
-        "doc:Platform"
-      ],
-      "hint": "Android · 웹 플랫폼 코드를 고치기 전에 docs/agents/Platform.md 를 Read 한다."
-    },
-    {
-      "name": "doc-testing-before-tests",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
-      "path": "/Test/|\\.scenario\\.xml$",
-      "requiresAny": [
-        "doc:Testing"
-      ],
-      "hint": "단위 테스트 · 벤치 · 시나리오를 고치기 전에 docs/agents/Testing.md 를 Read 한다."
-    },
-    {
-      "name": "doc-folderlayout-before-new-file",
-      "tools": [
-        "Write"
-      ],
-      "path": "/(Source|Test|Content|Scripts|Config|cmake)/",
-      "newFileOnly": true,
-      "requiresAny": [
-        "doc:FolderLayout"
-      ],
-      "hint": "새 파일을 두기 전에 docs/agents/FolderLayout.md 를 Read 한다(자리 · 이름 · 콘텐츠 라이선스)."
-    },
-    {
-      "name": "no-debugger-escape",
-      "tools": [
-        "mcp__mcp-windbg__run_cdb_command",
-        "mcp__mcp-windbg__run_kd_command"
-      ],
-      "shell": "(?i)(?<![\\w.])\\.(shell|create\\w*|attach|load\\w*|script\\w*|writemem|dump\\w*|logopen|logappend|write_cmd_hist|server|remote|send_file|kill|restart|reboot|crash|extpath|opendump|open|setdll|exepath)\\b|!!|\\$\\$?>?a?<",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "디버거 명령으로 외부 프로그램 실행(`.shell` · `!!` · `.create`) · 프로세스 붙기(`.attach`) · 확장 · 스크립트 읽기(`.load` · `.loadby` · `.scriptload` · `.scriptrun` · `$<` 류) · 파일 쓰기(`.writemem` · `.dump` · `.logopen`)를 하지 않는다. MCP 도구는 셸 정책 훅을 비켜 간다(사용자 승인 2026-12-12 mcp-windbg 등록). 읽기 명령(`~*k` · `!analyze -v` · `.ecxr` · `!locks` · `kb` · `lm`)만 쓴다. 덤프를 여는 차례는 스킬 scenario-debug 의 크래시 덤프 절."
-    },
-    {
-      "name": "perf-skill-before-perf-work",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "-gv_profile(Frames|Seconds)|Benchmark|benchmark\\.scenario",
-      "requiresAny": [
-        "skill:performance-optimization"
-      ],
-      "hint": "성능을 재거나 바꾸기 전에 `Skill` 로 performance-optimization 을 부른다(측정 먼저)."
-    },
-    {
-      "name": "scenario-debug-before-manual-scenario",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "-m\\s+Scripts\\s+scenario-bisect\\b",
-      "argv": {
-        "program": "(?i)(?:^|[/\\\\])App(?:\\.exe)?$",
-        "argument": "(?:^|[\\s,(\"'=:])-*scenario=",
-        "shells": "(?i)(?:^|[/\\\\])(?:bash|sh|zsh|dash|wsl|cmd|pwsh|powershell|ssh|eval|iex|Invoke-Expression|xargs)(?:\\.exe)?$"
-      },
-      "requiresAny": [
-        "skill:scenario-debug"
-      ],
-      "hint": "시나리오를 손으로 돌리는 것은 실패 추적이다 — `Skill` 로 scenario-debug 를 먼저 부른다."
-    },
-    {
-      "name": "linux-verify-before-linux",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)-m\\s+Scripts\\s+linux-verify\\b|(^|[;&|(]\\s*)(py(\\s+-3)?|python3?)(\\s+-X\\s*\\S+)?\\s+\\S*linux_verify\\.py",
-      "requiresAny": [
-        "skill:linux-verify"
-      ],
-      "hint": "Linux 빌드 · 시나리오 전에 `Skill` 로 linux-verify 를 부른다."
-    },
-    {
-      "name": "preflight-before-push",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?(-c\\s+sw\\.skip-preflight=(true|false)\\s+)?push\\b|(^|[;&|(]\\s*)(bash|sh)\\s+\\S*preflight\\.sh|-m\\s+Scripts\\s+preflight\\b|(^|[;&|(]\\s*)ctest\\b",
-      "unlessShell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?-c\\s+sw\\.skip-preflight=true\\s+push\\b",
-      "requiresAny": [
-        "skill:preflight"
-      ],
-      "hint": "묶음 검증 · push 전에 `Skill` 로 preflight 를 부른다. 꼭 생략해야 할 때는 해당 push 한 번에만 `git -c sw.skip-preflight=true push` 를 쓴다. 다른 정책은 그대로 적용된다."
-    },
-    {
-      "name": "preflight-before-verify-instruction",
-      "tools": [
-        "SendMessage",
-        "Agent"
-      ],
-      "_comment": "검증을 (다시) 돌리라는 지시만 잡는다. 낱말 '검증' · 'preflight' · 'lint --all' 만 든 병합 지시문까지 걸던 때 preflight 스킬(13KB)을 헛되이 읽혔다(2026-12-19).",
-      "text": "preflight\\.sh|-m\\s+Scripts\\s+preflight\\b|--rerun-failed|--from\\s+(?:build|changed|cpu|gpu-release|load|linux)\\b|scenario-bisect|\\bctest\\s+-|(?:preflight|gpu-release|changed|체인|시나리오|테스트|단계)[^\\n]{0,30}(?:다시 돌|재실행|다시 실행)",
-      "requiresAny": [
-        "skill:preflight"
-      ],
-      "hint": "검증 · 재실행을 다른 에이전트에게 시키기 전에 `Skill` 로 preflight 를 불러 그 명령 표를 읽는다. 표에 있는 명령(`--rerun-failed` · `--from` · `scenario-bisect <체인> --rerun-failed`)으로 지시하고, 항목 전체를 다시 돌리라고 하지 않는다(실패한 것만 다시 — 사용자 결정 2026-12-12)."
-    },
-    {
-      "name": "no-piped-preflight",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)(?:(?:bash|sh)\\s+\\S*preflight\\.sh|(?:py(?:\\s+-3)?|python3?)\\s+-m\\s+Scripts\\s+preflight\\b)(?:[^|;&\\n]|[<>]&|&>)*(?:\\|(?!\\|)|(?<![<>])&(?![&>]))",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "preflight.sh 와 `py -3 -m Scripts preflight` 를 파이프(`preflight.sh … | tail`)나 셸 백그라운드(`preflight.sh … &`, `( … preflight.sh … ) &`)로 띄우지 않는다. 파이프는 백그라운드 작업을 멈추면 끝만 죽어 preflight 본체와 자식 App.exe 가 남고, `&` 는 셸이 먼저 끝나 완료 알림이 오지 않은 채 본체가 고아로 남는다. 출력은 `bash Scripts/verify/preflight/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 도구의 run_in_background 로 띄운다."
-    },
-    {
-      "name": "review-before-integrating-worker",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?(cherry-pick|merge)(?![-\\w])",
-      "requiresAny": [
-        "skill:code-review-and-quality"
-      ],
-      "hint": "작업자 커밋을 합치기 전에 `Skill` 로 code-review-and-quality 를 부른다."
-    },
-    {
-      "name": "agent-dispatch-before-agent",
-      "tools": [
-        "Agent"
-      ],
-      "path": "^/",
-      "requiresAny": [
-        "skill:agent-dispatch"
-      ],
-      "hint": "하위 에이전트에게 맡기기 전에 `Skill` 로 agent-dispatch 를 부른다(작업 종류 · 모델 · effort · 지시문 필수 문구)."
-    },
-    {
-      "name": "migration-skill-before-moving",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "-m\\s+Scripts\\s+(move-source|move-asset|rename-symbol|migrate-[a-z-]+)\\b",
-      "requiresAny": [
-        "skill:deprecation-and-migration"
-      ],
-      "hint": "옮기기 · 이름 바꾸기(전수 이전) 전에 `Skill` 로 deprecation-and-migration 을 부른다."
-    },
-    {
-      "name": "no-polling-wait",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "\\buntil\\b[^\\n]*;\\s*do\\s+(sleep\\b|:\\s*;)|\\bwhile\\b[^\\n]*;\\s*do\\s+sleep\\b|do\\s+:\\s*;\\s*done",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "폴링 루프(until/while … sleep, do :; done)는 쓰지 않는다 — 끝날 수 없는 조건이면 셸이 영원히 남고 작업자가 '백그라운드 대기'로 묶인다(2026-11-12 사용자 지적). 긴 명령은 run_in_background 로 돌리고 완료 알림을 기다린다."
-    },
-    {
-      "name": "no-endless-follow",
-      "tools": [
-        "Bash",
-        "PowerShell",
-        "Monitor"
-      ],
-      "shell": "\\btail\\b[^|;&\\n]*\\s(-[0-9a-zA-Z]*[fF]\\b|--follow|--retry)|\\bGet-Content\\b[^|;\\n]*\\s-Wait\\b",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "로그를 끝없이 따라가는 명령(tail -f/-F, Get-Content -Wait)은 쓰지 않는다 — 보던 일이 끝나도 스스로 끝나지 않고, MSYS 가 부모를 남기지 않아 작업을 멈춰도 고아로 남는다. 긴 명령은 run_in_background 로 돌려 완료 알림을 받고, 중간은 tail -n 으로 한 번 읽는다."
-    },
-    {
-      "name": "no-timeout-python",
-      "tools": [
-        "Bash",
-        "PowerShell",
-        "Monitor"
-      ],
-      "shell": "\\btimeout\\s+(-\\S+\\s+)*[0-9.]+[smhd]?\\s+(py|python3?)\\b",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "timeout 으로 파이썬을 끊지 않는다 — 부모만 죽고 병렬 자식이 파이프를 쥔 채 남아 뒤의 tail · 셸이 끝나지 않는다. 오래 걸리면 run_in_background 로 돌리고, 나눠 돌릴 수 있게 스크립트가 항목 수를 받는다."
-    },
-    {
-      "name": "no-stdin-wait",
-      "tools": [
-        "Bash",
-        "Monitor"
-      ],
-      "shell": "(?m)(^|[;&(]\\s*)cat\\s*>\\s*/dev/null",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "표준 입력을 주지 않은 `cat > /dev/null` 은 쓰지 않는다 — 히어독이 있는 명령은 표준 입력이 열린 채라 끝없이 기다린다."
-    },
-    {
-      "name": "one-build-in-main-tree",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(cmake\\s+(--build|--preset)|\\bninja\\b|\\bctest\\b)[^\\n]*(\\.claude.worktrees|LT-wt)|(\\.claude.worktrees|LT-wt)[^\\n]*(cmake\\s+(--build|--preset)|\\bninja\\b|\\bctest\\b)",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "워크트리(LT-wt · .claude/worktrees)에서 빌드 · 구성 · ctest 를 돌리지 않는다 — 빌드는 메인 작업 폴더에서 하나만(디스크 · 공용 vcpkg 충돌). 작업자는 코드 → 린트 → 커밋만 하고 컴파일 · 실행은 통합이 메인 작업 폴더 빌드에서 한다."
-    },
-    {
+      "_comment": "kind 마다 보는 것이 다르다. shell: 단순 명령마다 한 줄로 다시 적은 글(파이프를 받으면 `| ` 로 시작, 백그라운드는 ` &` 로 끝, 입력을 받으면 ` <<`, `timeout N` 으로 감싼 것은 벗기고 ` @timeout`, 리다이렉트는 뺀다. bash 예약어는 제 줄). directory 가 있으면 그 명령의 실행 폴더나 인자가 거기 있어야 한다. write: Edit · Write 와 셸(리다이렉트 · sed -i · cp · rm …)이 쓰는 경로. shellRead: 셸이 여는 경로. symbolSearch: Grep. debugger: 디버거 MCP 의 명령.",
       "name": "no-git-stash",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?stash\\b",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "git stash 는 쓰지 않는다 — 스태시 목록은 모든 워크트리가 함께 써서 다른 갈래의 변경을 꺼내거나 잃는다. 커밋하거나(작업 중이면 WIP 커밋) 새 워크트리를 만든다."
+      "kind": "shell",
+      "shell": "(?m)^(?:\\| )?git(?: -[Cc] \\S+| --\\S+)* stash\\b(?! (?:list|show)\\b)",
+      "hint": "스태시 목록은 모든 워크트리가 함께 써서 다른 갈래의 변경을 꺼내거나 잃는다. 대신 `git commit -m wip` 이나 새 워크트리."
     },
     {
       "name": "move-with-tools",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "\\bgit\\s+(-C\\s+\\S+\\s+)?mv\\b[^|;&\\n]*\\b(Source|Test|Content)/",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "소스 · 에셋은 git mv 로 옮기지 않는다 — include · CMake · 에셋 경로 칸이 따라오지 않는다. 소스는 `py -3 -m Scripts move-source`, 에셋은 `py -3 -m Scripts move-asset <옛 id> <새 id>`, 이름은 `rename-symbol`."
+      "kind": "shell",
+      "shell": "(?m)^git(?: -[Cc] \\S+)* mv\\b.*\\b(?:Source|Test|Content)/",
+      "hint": "git mv 는 include · CMake · 에셋 경로 칸을 고치지 않는다. 대신 `py -3 -m Scripts move-source <옛>=<새>`, 에셋은 `move-asset <옛 id> <새 id>`."
+    },
+    {
+      "name": "no-polling-wait",
+      "kind": "shell",
+      "shell": "(?m)^(?:while|until)$(?!\\n(?:\\| )?read\\b)(?:\\n(?!done\\b).*)*\\n(?:sleep\\b|Start-Sleep\\b|:$)",
+      "hint": "끝나지 않는 조건이면 셸이 영원히 남는다. 대신 기다릴 명령을 run_in_background 로 돌리고 완료 알림을 받는다."
+    },
+    {
+      "name": "no-endless-follow",
+      "kind": "shell",
+      "shell": "(?m)^(?:\\| )?tail\\b(?!.* (?:--pid|@timeout\\b))(?=.* (?:-\\w*[fF]\\b|--follow|--retry))|^(?:\\| )?(?:Get-Content|gc)\\b.* -Wait\\b",
+      "hint": "끝나지 않는 따라가기는 작업을 멈춰도 고아 프로세스로 남는다. 대신 run_in_background 의 완료 알림, 중간은 `tail -n 50 <파일>`."
+    },
+    {
+      "name": "no-stdin-wait",
+      "kind": "shell",
+      "shell": "(?m)^cat(?: -)?$",
+      "hint": "입력 없는 `cat` 은 표준 입력을 끝없이 기다린다. 그 명령을 뺀다."
+    },
+    {
+      "name": "no-piped-preflight",
+      "kind": "shell",
+      "shell": "(?m)^(?:(?:bash|sh) \\S*preflight\\.sh|(?:py|python3?)(?: -3)?(?: -X \\S+)? -m Scripts preflight\\b)(?!.* (?:--help|--dry-run)\\b).*(?: &$|\\n\\| )",
+      "hint": "파이프 · `&` 로 띄운 preflight 는 멈춰도 본체와 App.exe 가 남는다. 대신 `bash Scripts/verify/preflight/preflight.sh --no-linux > <파일> 2>&1` 을 run_in_background 로."
+    },
+    {
+      "name": "one-build-in-main-tree",
+      "kind": "shell",
+      "shell": "^(?:\\| )?(?:cmake|ninja|ctest)\\b(?!.* (?:-[PEN]|--help|--version)(?: |$))",
+      "directory": "(?i)/LT-wt/|\\.claude/worktrees/",
+      "hint": "워크트리에서 빌드 · 구성 · ctest 를 돌리지 않는다(디스크 · 공용 vcpkg 충돌). 커밋까지만 하고 빌드는 통합이 메인 작업 폴더에서 한다."
+    },
+    {
+      "name": "no-unverified-push",
+      "kind": "shell",
+      "shell": "(?m)^git\\b(?=.* push\\b)(?=.* (?:--no-verify\\b|core\\.hooksPath=))",
+      "hint": "pre-push 게이트(검증한 sha 확인)를 끄고 push 하지 않는다. 대신 스킬 preflight 로 검증한 sha 를 `git push origin <sha>:main`."
+    },
+    {
+      "name": "no-debugger-escape",
+      "kind": "debugger",
+      "debugger": "(?i)(?<![\\w.])\\.(shell|create\\w*|attach|load\\w*|script\\w*|writemem|dump\\w*|logopen|logappend|write_cmd_hist|server|remote|send_file|kill|restart|reboot|crash|extpath|opendump|open|setdll|exepath)\\b|!!|\\$\\$?>?a?<",
+      "hint": "디버거로 외부 실행 · 프로세스 붙기 · 확장 읽기 · 파일 쓰기를 하지 않는다. 대신 읽기 명령(`!analyze -v` · `.ecxr` · `kb` · `~*k` · `lm` · `!locks`)."
     },
     {
       "name": "no-hand-edit-generated",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
+      "kind": "write",
       "path": "\\.gen\\.material$|/shaders/matgraph/",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "생성물은 손으로 고치지 않는다 — 머티리얼 그래프 생성물은 그래프를 고친 뒤 `App --cook-shaders`(또는 편집기 저장)가 다시 쓴다."
+      "hint": "생성물이라 다음 생성 때 지워진다. 대신 머티리얼 그래프를 고치고 `App --cook-shaders` 로 다시 만든다."
     },
     {
       "name": "no-hand-edit-generated-json",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
+      "kind": "write",
       "path": "\\.json$",
-      "jsonMarker": "_generated",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "루트에 `_generated` 칸이 있는 JSON 은 생성물이다 — 그 칸의 생성기가 다시 쓴다. build/ 의 AssetReferenceFields.generated.json 은 빌드의 리플렉션 생성(Scripts/generators/asset_reference_field_list.py)이 쓰니 칸은 구조체의 AssetRef<T> · DataPath 형식으로 고친다."
+      "jsonKey": "_generated",
+      "hint": "루트에 `_generated` 가 있는 JSON 은 생성물이다. 대신 그 칸에 적힌 생성기를 돌린다."
     },
     {
       "name": "no-hand-edit-lint-baseline",
-      "tools": [
-        "Edit",
-        "Write"
-      ],
-      "path": "/(Config/Rules/Lint|Scripts/lint/rules/\\w+)/\\w+Baseline\\.json$",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "린트 기준선(MagicLiterals · NamingWords · FolderLayout Baseline.json)은 손으로 고치지 않는다 — 내리는 것은 `py -3 -m Scripts lint <규칙> --ratchet`, 올리는 것은 통합에서만 `--accept <파일 · 폴더…>`(docs/agents/CppStyle.md \"Constants\" 의 래칫)."
+      "kind": "write",
+      "path": "/(?:Config/Rules/Lint|Scripts/lint/rules/\\w+)/\\w+Baseline\\.json$",
+      "hint": "린트 기준선은 손으로 고치지 않는다. 대신 `py -3 -m Scripts lint <규칙> --ratchet`(올리는 `--accept` 는 통합에서만)."
     },
     {
       "name": "no-agent-write-local-rules",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit",
-        "Bash",
-        "PowerShell",
-        "Monitor"
-      ],
-      "_comment": "git 밖 덮어쓰기 파일(hook_policy.py 의 LOCAL_RULES_PATH)은 규칙을 끄므로 사람만 손으로 만든다. 셸은 쓰기 꼴(리다이렉트 · Set-Content · cp · rm …)을 가리지 않고 이름이 나오면 건다(읽기는 Read 로 한다). shortcut: 변수로 조립한 경로 · 스크립트 파일 안의 쓰기는 못 본다, 그런 우회가 나오면 덮어쓰기 파일을 저장소 밖 사용자 폴더로 옮긴다.",
+      "kind": "write",
       "path": "(?i)/HookRules\\.local\\.json$",
-      "shell": "(?i)HookRules\\.local\\.json",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "HookRules.local.json(규칙 하나를 끄는 실험 설정)은 에이전트가 만들거나 고치거나 지우지 않는다. 필요하면 사람에게 그 파일 내용(`{\"disableRule\": \"<규칙 이름>\"}`)을 알리고 사람이 손으로 만든다."
-    },
-    {
-      "name": "no-per-folder-constants-header",
-      "tools": [
-        "Write"
-      ],
-      "path": "/Source/(?!Core/Base/Constants\\.h$|Core/ReflectionSchema/ReflectionConstants\\.h$|Engine/Rendering/Graphics/Shader/Reflection/SPIRVConstants\\.h$).*Constants\\.h$",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "폴더마다 `*Constants.h` 를 새로 만들지 않는다 — 한 모듈 상수는 주인 형식(`MeshAssetFormat::kExtension`)이나 그 모듈 형식 헤더의 이름공간에, 모듈 사이 계약은 층마다 하나인 파일(`Core/Base/Constants.h` 등)에 둔다(docs/agents/CppStyle.md Constants)."
-    },
-    {
-      "name": "no-banned-header-name",
-      "tools": [
-        "Write"
-      ],
-      "path": "/Source/.+\\.h$",
-      "exceptPath": "/Source/Game/Framework/Kits/Feature/Online/(\\w+)/.*/\\1Types\\.h$",
-      "newFileOnly": true,
-      "stemTables": [
-        {
-          "table": "Config/Rules/Lint/FolderLayout.json",
-          "key": "_bannedFileStems",
-          "match": "lastWord"
-        },
-        {
-          "table": "Config/Rules/Lint/NamingWords.json",
-          "key": "_bannedPhrases",
-          "match": "phrase"
-        }
-      ],
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "새 헤더 이름이 잡동사니 줄기(FolderLayout.json _bannedFileStems — Types · Support · Defines · Helpers · Misc)나 금지 구절(NamingWords.json _bannedPhrases)에 걸린다 — 파일 이름은 그 헤더의 주 형식 이름으로 짓는다(docs/agents/FolderLayout.md 4 절, 린트 folder-layout · naming-words 와 같은 표)."
+      "hint": "규칙을 끄는 실험 설정은 사람이 손으로 만든다. 대신 넣을 내용 `{\"disableRule\": \"<알림 이름>\"}` 을 사람에게 알린다."
     },
     {
       "name": "no-subagent-write-in-main-tree",
-      "tools": [
-        "Edit",
-        "Write",
-        "NotebookEdit"
-      ],
-      "path": "^/",
-      "subagentOnly": true,
-      "mainTreeOnly": true,
-      "exceptAgentTypes": [
-        "integrator"
-      ],
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "하위 작업자는 메인 작업 폴더의 파일을 고치지 않는다 — 검증 중인 묶음에 다른 변경이 섞인다. 맡은 워크트리 경로로 고친다(메인 폴더에서 고치는 것은 검증 담당 integrator 뿐이다, 사용자 결정 2026-12-11)."
-    },
-    {
-      "name": "no-python-from-stdin",
-      "tools": [
-        "Bash",
-        "PowerShell",
-        "Monitor"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)(py|python3?)(\\.exe)?(\\s+-[XW]\\s+[^\\s<]+|\\s+-[^\\s<]+)*\\s*(\\s-(?=\\s|$|[<;&|)])|<<)",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "파이썬을 표준 입력으로 돌리지 않는다(`py -3 -`, `py -3 <<EOF`) — 그 안에서 파일을 고치면 편집 도구에 걸린 검사를 지나지 않는다. 파일은 Edit · Write 로 고치고, 스크립트가 필요하면 Write 로 스크래치패드에 만들어 실행한다(사용자 결정 2026-12-11)."
+      "kind": "write",
+      "path": "^",
+      "exceptPath": "/(?:build|Saved)/",
+      "isMainTreeOnly": true,
+      "exceptAgentTypes": ["integrator"],
+      "hint": "메인 작업 폴더에 쓰면 검증 중인 묶음에 섞인다. 대신 맡은 워크트리(D:/Projects/Personal/LT-wt/<갈래>)의 같은 경로."
     },
     {
       "name": "no-shell-code-exploration",
-      "tools": [
-        "Bash",
-        "PowerShell",
-        "Monitor"
-      ],
-      "_comment": "실행 결과를 `| Select-String` 으로 거르는 것은 `| grep` 과 같아 된다(CLAUDE.md 코드 인텔리전스 우선). Select-String 이 파일을 읽는 꼴만 건다: 명령 자리(줄 머리 · ; · ( · { · && · ||)에 올 때, -Path · -LiteralPath 를 받을 때, 같은 줄 앞의 파일 목록(Get-ChildItem · gci · dir · ls)을 받을 때. Get-Content 는 파이프로 받아도 파일을 읽어 어디서든 건다.",
-      "shell": "(?m)(?:^|[;({]|&&|\\|\\||\\bxargs\\s+(?:-\\S+\\s+)*|\\bgit\\s+(?:-C\\s+\\S+\\s+)?)\\s*(?:grep|egrep|fgrep|rg|sed|awk|cat|find|Select-String)(?![-\\w])|\\bGet-Content\\b|\\bSelect-String\\b[^|;\\n]*\\s-(?:Path|LiteralPath)\\b|(?<![-\\w])(?:Get-ChildItem|gci|dir|ls)(?![-\\w])[^;\\n]*\\|\\s*Select-String\\b",
-      "requiresAny": [
-        "never"
-      ],
-      "hint": "셸(grep · rg · sed · awk · cat · find · git grep · Select-String · Get-Content)로 파일을 읽거나 찾지 않는다 — Bash 는 빌드 · 테스트 · Git · 패키지 관리 같은 실행에만 쓴다. 심볼 원문 · 호출 관계 · 영향 · 구조는 CodeGraph, 파일은 Read · Glob, 글자 찾기는 마지막에 Grep 도구, 파일 만들기 · 고치기는 Write · Edit. 실행 결과를 `| grep` · `| sed` · `| Select-String` 으로 거르는 것은 된다. 로그 · 작업 출력 · 스크래치패드 파일도 Read(offset · limit) 나 Grep 도구로 읽는다(사용자 결정 2026-11-27 코드 인텔리전스 우선)."
+      "kind": "shellRead",
+      "path": "/(?:Source|Test|Mods)(?:/|$)",
+      "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta)$",
+      "hint": "대신 `codegraph_explore {\"query\": \"<심볼 · 파일 이름>\"}`, 아는 줄은 Read(offset · limit), 글자 찾기는 Grep 도구, 고치기는 Edit · `py -3 -m Scripts rename-symbol`."
     },
     {
-      "name": "doc-integration-before-integrating",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?(push|merge|cherry-pick|worktree\\s+add)(?![-\\w])|(^|[;&|(]\\s*)(bash|sh)\\s+\\S*preflight\\.sh|-m\\s+Scripts\\s+preflight\\b",
-      "requiresAny": [
-        "doc:Integration"
-      ],
-      "hint": "검증 · push · 병합 · 워크트리 전에 docs/agents/Integration.md 를 Read 한다(범위 · 쌓지 않는다 · 병합 · 검증 · push 차례. 같은 결함의 전수 검색은 보고 전에 할 일이다)."
+      "name": "code-intel-before-grep",
+      "kind": "symbolSearch",
+      "path": "/(?:Source|Test|Mods)(?:/|$)",
+      "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta)$",
+      "pattern": "^(?:\\\\b)?[A-Za-z_]\\w*(?:::\\w+)*(?:\\\\b)?$",
+      "hint": "대신 `codegraph_explore {\"query\": \"<그 이름>\"}`(정의 · 호출처 · 영향을 한 번에 준다). 그래도 글자로 찾아야 하면 이 호출을 다시 한다."
+    }
+  ],
+  "_advise": [
+    {
+      "_comment": "names 는 doc:<docs/agents 의 문서> 와 skill:<스킬>. path 는 Read · Edit · Write 의 경로와 Agent 지시문에 적힌 경로, shell 은 _refuse 의 shell 과 같은 명령 줄에 건다. path 줄은 AGENTS.md 표에서 경로로 정해지는 것이다.",
+      "name": "cpp",
+      "path": "/(?:Source|Test|Mods)/",
+      "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta|hlsli?)$",
+      "names": ["skill:ponytail", "doc:CppStyle"]
     },
     {
-      "name": "doc-integration-before-agent",
-      "tools": [
-        "Agent",
-        "SendMessage"
-      ],
-      "_comment": "읽기만 하는 종류는 갈래 · 동시 작업자 규칙과 닿지 않아 Integration.md(9KB)를 요구하지 않는다.",
-      "text": "^(?![\\s\\S]*작업 종류:\\s*(?:find|web|survey)\\b)[\\s\\S]",
-      "requiresAny": [
-        "doc:Integration"
-      ],
-      "hint": "갈래를 맡기거나 이어 보내기 전에 docs/agents/Integration.md 를 Read 한다(동시 작업자 상한 · 갈래 단위 · 지시문 규칙). 읽기만 하는 종류(find · web · survey)는 묻지 않는다."
+      "name": "scripts",
+      "path": "/Scripts/(?:.*\\.py$|.*/$|$)|/cmake/|/CMakeLists\\.txt$|\\.hlsli?$",
+      "names": ["skill:ponytail", "doc:NamingCpp"]
+    },
+    {
+      "name": "content",
+      "path": "/(?:Content|Content_Dev|Config|docs|\\.claude)/|/(?:CLAUDE|AGENTS)\\.md$",
+      "exceptPath": "/docs/agents/\\w+\\.md$|/SKILL\\.md$|/(?:CLAUDE|AGENTS)\\.md$|/docs/NEXT\\.md$",
+      "names": ["skill:ponytail"]
+    },
+    {
+      "name": "editor",
+      "path": "/Source/(?:Editor|Game/Framework/Kits/.+/Editor)/",
+      "names": ["doc:EditorUI"]
+    },
+    {
+      "name": "rendering",
+      "path": "/Source/Engine/Rendering/|\\.hlsli?$",
+      "names": ["doc:Rendering"]
+    },
+    {
+      "name": "platform",
+      "path": "/Source/Engine/Platform/(?:[^/]+/)*(?:Android|Web)/",
+      "names": ["doc:Platform", "skill:source-driven-development"]
+    },
+    {
+      "name": "graphics-api",
+      "path": "/Source/Engine/Rendering/Graphics/RHI/(?:Vulkan|DX11|DX12|OpenGL|WebGPU)/",
+      "names": ["skill:source-driven-development"]
+    },
+    {
+      "name": "tests",
+      "path": "/Test/|\\.scenario\\.xml$",
+      "names": ["doc:Testing"]
+    },
+    {
+      "_comment": "파일 이름의 낱말은 대소문자를 가려 낱말 머리에서만 본다. 글자 조각으로 보면 CatalogInheritance(login) · Authored(auth) 가 걸린다.",
+      "name": "online",
+      "path": "(?i:/(?:Kits/Feature/Online|Runtime/Online|Kits/Feature/Storage/\\w+/Server|Samples/\\w+/(?:Online|Server)|Dev/Game/Online|Dev/Engine/Net/Network|Host/Server|Engine/(?:Net/(?:Network|Server)|System/Config/Server)|Foundation/Network|Programs/OnlineLoadBot|Integration/Fuzz|Config/Server)/)|/(?:Source|Test|Mods|Scripts|Config)/(?:.*/)?[^/]*(?:Auth(?!or)|Login|Oidc|Pkce|Credential|Secret|Password|Receipt|Purchase|Crypto|Cipher|TLS|Tls|SSL|Ssl|HTTP|Http|RateLimit|Throttl|(?<![A-Za-z])(?:auth(?!or)|oauth|login|credential|secret|password|receipt|purchase|crypto|cipher|tls|ssl|https?|rate_?limit|throttl))[^/]*$",
+      "names": ["skill:security-and-hardening"]
+    },
+    {
+      "name": "new-file",
+      "path": "/(?:Source|Test|Content|Scripts|Config|cmake)/",
+      "isNewFileOnly": true,
+      "names": ["doc:FolderLayout"]
+    },
+    {
+      "name": "integrate",
+      "shell": "(?m)^git(?: -[Cc] \\S+)* (?:push|merge|cherry-pick|worktree add)(?![-\\w])",
+      "names": ["doc:Integration", "skill:code-review-and-quality"]
+    },
+    {
+      "name": "verify",
+      "shell": "(?m)^(?:(?:bash|sh) \\S*preflight\\.sh|.* -m Scripts preflight\\b|ctest\\b|git\\b.* push\\b)",
+      "names": ["doc:Integration", "skill:preflight"]
+    },
+    {
+      "name": "scenario",
+      "shell": "(?m)-m Scripts scenario-bisect\\b|^(?!git |echo ).*\\bApp(?:\\.exe)?\"? .*-scenario=",
+      "names": ["skill:scenario-debug"]
+    },
+    {
+      "name": "linux",
+      "shell": "(?m)-m Scripts linux-verify\\b",
+      "names": ["skill:linux-verify"]
+    },
+    {
+      "name": "performance",
+      "shell": "(?m)-gv_profile(?:Frames|Seconds)|^ctest\\b.*Benchmark|benchmark\\.scenario",
+      "names": ["skill:performance-optimization"]
+    },
+    {
+      "name": "migration",
+      "shell": "(?m)-m Scripts (?:move-source|move-asset|rename-symbol|migrate-[a-z-]+)\\b",
+      "names": ["skill:deprecation-and-migration"]
     }
   ]
 }

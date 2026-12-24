@@ -124,14 +124,14 @@ namespace sw
             }
 
         private:
-            /** @brief 스위치가 켜지면 한 번 장전합니다. 무기가 받지 않으면 장전이 오류를 남긴다. */
+            /** @brief 스위치가 켜지면 몸이 소총(슬롯 0)을 든 때에 한 번 장전합니다. 다른 총을 든 틱에는 기다립니다(산탄총은 이 탄을 받지 않는다). */
             void loadFlyingProjectile()
             {
                 if ( gv_shooterNetSimProjectile == 0 || _bProjectileLoaded == SW_TRUE )
                     return;
                 GameObject*             pPawn   = _pManager->resolveGameObject( _pawnObject );
                 ShooterPlayerComponent* pPlayer = pPawn != nullptr ? pPawn->getComponent<ShooterPlayerComponent>() : nullptr;
-                if ( pPlayer != nullptr )
+                if ( pPlayer != nullptr && pPlayer->getWeaponIndex() == 0 )
                     _bProjectileLoaded = pPlayer->loadProjectile( hashed_string( "marksman_round" ) ) ? SW_TRUE : SW_FALSE;
             }
 

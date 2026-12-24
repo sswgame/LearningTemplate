@@ -300,6 +300,8 @@ namespace sw
         void holdExpression( const DialogueAssetNode* pNode );
         /** @brief @p object 의 얼굴 컴포넌트입니다. 오브젝트나 얼굴이 없으면 nullptr 입니다. */
         FacialAnimationComponent* findFace( GameObjectHandle object ) const;
+        /** @brief 틀린 제시 하나를 적고 신뢰를 @p penalty 만큼 잃습니다. 신뢰가 없으면 게임 오버 노드를 실행합니다. */
+        void loseTrust( int32 penalty );
         /** @brief 지금 글의 타자 출력을 처음부터 시작합니다. */
         void restartReveal();
         void revealAll() { _revealProgress = static_cast<float32>( _revealTotal ); }

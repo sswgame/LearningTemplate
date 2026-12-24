@@ -20,11 +20,11 @@ static_assert( std::is_same_v<decltype( FixedStepTimer{}.getStep() ), StepSecond
 SW_TEST_CASE( FixedStepTimerTest, StepsAndAlpha )
 {
     FixedStepTimer timer( 0.01f, 0.08f );
-    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ 0.005f } ) );
+    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ 0.005f } ).getCount() );
     SW_EXPECT_NEAR( 0.5f, timer.getAlpha(), 1e-4f );
-    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.0075f } ) ); // 0.0125 → 한 스텝, 0.0025 남음
+    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.0075f } ).getCount() ); // 0.0125 → 한 스텝, 0.0025 남음
     SW_EXPECT_NEAR( 0.25f, timer.getAlpha(), 1e-3f );
-    SW_EXPECT_EQUAL( 3, timer.consume( GameSeconds{ 0.03f } ) );
+    SW_EXPECT_EQUAL( 3, timer.consume( GameSeconds{ 0.03f } ).getCount() );
     SW_EXPECT_NEAR( 0.25f, timer.getAlpha(), 1e-3f );
 
     // 60 Hz 프레임을 60 Hz 스텝으로, 1/60 초를 1/180 초 스텝 셋으로 — 반올림 오차가 스텝 하나를 다음 프레임으로 밀지 않는다.
@@ -33,23 +33,45 @@ SW_TEST_CASE( FixedStepTimerTest, StepsAndAlpha )
     int32          sixtySteps = 0;
     for ( int32 frameIndex = 0; frameIndex < 600; ++frameIndex )
     {
-        sixtySteps += sixty.consume( GameSeconds{ 1.0f / 60.0f } );
-        SW_EXPECT_EQUAL( 3, subStep.consume( GameSeconds{ 1.0f / 60.0f } ) );
+        sixtySteps += sixty.consume( GameSeconds{ 1.0f / 60.0f } ).getCount();
+        SW_EXPECT_EQUAL( 3, subStep.consume( GameSeconds{ 1.0f / 60.0f } ).getCount() );
     }
     SW_EXPECT_EQUAL( 600, sixtySteps );
+}
+
+/**
+ * @brief [FixedStepTimerTest] 범위 `for` 는 이번에 낼 스텝 수만큼 돌며 스텝 길이를 준다. 낼 스텝이 없으면 돌지 않는다
+ */
+SW_TEST_CASE( FixedStepTimerTest, RangeGivesOneStepLengthPerStep )
+{
+    FixedStepTimer timer( 0.25f, 1.0f );
+    int32          visitCount = 0;
+    float32        stepped    = 0.0f;
+    for ( const StepSeconds stepTime : timer.consume( GameSeconds{ 0.75f } ) )
+    {
+        ++visitCount;
+        stepped += stepTime.count();
+    }
+    SW_EXPECT_EQUAL( 3, visitCount );
+    SW_EXPECT_NEAR( 0.75f, stepped, 1e-6f );
+    for ( const StepSeconds stepTime : timer.consume( GameSeconds{ 0.1f } ) )
+    {
+        stepped += stepTime.count();
+    }
+    SW_EXPECT_NEAR( 0.75f, stepped, 1e-6f );
 }
 
 SW_TEST_CASE( FixedStepTimerTest, LongFrameIsClampedAndBadDeltaIgnored )
 {
     FixedStepTimer timer( 0.01f, 0.04f ); // 프레임당 4 스텝
-    SW_EXPECT_EQUAL( 4, timer.consume( GameSeconds{ 1.0f } ) );
+    SW_EXPECT_EQUAL( 4, timer.consume( GameSeconds{ 1.0f } ).getCount() );
     SW_EXPECT_TRUE( timer.getAlpha() < 1.0f );
-    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.01f } ) ); // 다음 프레임은 평소대로 — 따라잡지 않는다
+    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.01f } ).getCount() ); // 다음 프레임은 평소대로 — 따라잡지 않는다
 
-    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ -1.0f } ) );
+    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ -1.0f } ).getCount() );
     // NaN 시간 길이는 `GameSeconds` 를 만들 때 멈춘다. 맨 float 인 배속만 여기서 거른다.
     const float32 notANumber = std::numeric_limits<float32>::quiet_NaN();
-    SW_EXPECT_EQUAL( 0, timer.consumeScaled( GameSeconds{ 0.01f }, notANumber, 8 ) );
+    SW_EXPECT_EQUAL( 0, timer.consumeScaled( GameSeconds{ 0.01f }, notANumber, 8 ).getCount() );
     SW_EXPECT_TRUE( timer.getAlpha() < 1.0f ); // NaN 이 누적기에 들어가지 않았다
 }
 
@@ -59,10 +81,10 @@ SW_TEST_CASE( FixedStepTimerTest, LongFrameIsClampedAndBadDeltaIgnored )
 SW_TEST_CASE( FixedStepTimerTest, ScaledStepsStopAtTheCapAndDropTheRest )
 {
     FixedStepTimer timer( 0.01f, 0.04f );
-    SW_EXPECT_EQUAL( 8, timer.consumeScaled( GameSeconds{ 0.04f }, 2.0f, 16 ) ); // 상한 아래면 배속만큼
-    SW_EXPECT_EQUAL( 16, timer.consumeScaled( GameSeconds{ 0.04f }, 1.0e9f, 16 ) );
+    SW_EXPECT_EQUAL( 8, timer.consumeScaled( GameSeconds{ 0.04f }, 2.0f, 16 ).getCount() ); // 상한 아래면 배속만큼
+    SW_EXPECT_EQUAL( 16, timer.consumeScaled( GameSeconds{ 0.04f }, 1.0e9f, 16 ).getCount() );
     SW_EXPECT_NEAR( 0.0f, timer.getAlpha(), 1.0e-6f ); // 남은 밀림은 다음 프레임으로 넘기지 않는다
-    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.01f } ) );
+    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.01f } ).getCount() );
 }
 
 /**
@@ -79,7 +101,7 @@ SW_TEST_CASE( FixedStepTimerTest, RestoreAccumulatorRefusesOutOfRangeAndConfigur
 
     timer.configure( 0.02f, 0.1f );
     SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
-    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.001f } ) ); // 0.031 → 한 걸음(0.02), 0.011 남음
+    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.001f } ).getCount() ); // 0.031 → 한 걸음(0.02), 0.011 남음
     SW_EXPECT_NEAR( 0.02f, timer.getStep().count(), 1.0e-7f );
 }
 
@@ -89,11 +111,11 @@ SW_TEST_CASE( FixedStepTimerTest, RestoreAccumulatorRefusesOutOfRangeAndConfigur
 SW_TEST_CASE( FixedStepTimerTest, FixedStepTimerCarriesRemainderAndClampsFrames )
 {
     FixedStepTimer timer( 0.1f, 0.25f );
-    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ 0.05f } ) );
-    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.06f } ) ); // 0.11 — 한 걸음, 0.01 남는다
+    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ 0.05f } ).getCount() );
+    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.06f } ).getCount() ); // 0.11 — 한 걸음, 0.01 남는다
     SW_EXPECT_NEAR( 0.1f, timer.getAlpha(), 1.0e-3f );
-    SW_EXPECT_EQUAL( 2, timer.consume( GameSeconds{ 10.0f } ) ); // 0.25 로 잘린다 → 0.26
-    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ -1.0f } ) );
+    SW_EXPECT_EQUAL( 2, timer.consume( GameSeconds{ 10.0f } ).getCount() ); // 0.25 로 잘린다 → 0.26
+    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ -1.0f } ).getCount() );
     timer.reset();
     SW_EXPECT_NEAR( 0.0f, timer.getAlpha(), 1.0e-6f );
 
@@ -104,11 +126,11 @@ SW_TEST_CASE( FixedStepTimerTest, FixedStepTimerCarriesRemainderAndClampsFrames 
     int32          fineSteps   = 0;
     for ( int32 frameIndex = 0; frameIndex < 30; ++frameIndex )
     {
-        coarseSteps += coarse.consume( GameSeconds{ 1.0f / 30.0f } );
+        coarseSteps += coarse.consume( GameSeconds{ 1.0f / 30.0f } ).getCount();
     }
     for ( int32 frameIndex = 0; frameIndex < 144; ++frameIndex )
     {
-        fineSteps += fine.consume( GameSeconds{ 1.0f / 144.0f } );
+        fineSteps += fine.consume( GameSeconds{ 1.0f / 144.0f } ).getCount();
     }
     SW_EXPECT_TRUE( MathUtil::abs( coarseSteps - fineSteps ) <= 1 );
 }

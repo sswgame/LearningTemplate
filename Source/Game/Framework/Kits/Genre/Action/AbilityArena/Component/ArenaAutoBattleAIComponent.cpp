@@ -154,8 +154,7 @@ namespace sw
             blackboard.set( ArenaEnemyAIComponent::kTargetDistanceKey, float3::getDistance( selfPosition, candidate._position ) );
             return;
         }
-        blackboard.clearValue( ArenaEnemyAIComponent::kTargetPositionKey );
-        blackboard.clearValue( ArenaEnemyAIComponent::kTargetDistanceKey );
+        ArenaEnemyAIComponent::clearTargetSense( blackboard );
     }
 } // namespace sw
 
