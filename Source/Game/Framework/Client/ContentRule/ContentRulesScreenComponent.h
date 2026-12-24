@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -19,9 +20,12 @@
 
 namespace sw
 {
+    class Widget;
+
     /**
      * @class ContentRulesScreenComponent
      * @brief 규칙마다 묶음 · 이름 · 지금 값 줄을 보이고, 누르면 다음 값으로 넘깁니다. 선언은 같은 오브젝트의 `ContentRulesComponent` 것입니다.
+     * @details 씬에 있는 동안 일시정지 메뉴의 "게임 규칙"(`OpenGameRules`)으로도 엽니다.
      */
     REFLECT( Category = "UI", DisplayName = "Content Rules Screen", Tooltip = "Opens the content rule list declared by the world" )
     class SW_GAME_API ContentRulesScreenComponent : public Component
@@ -49,6 +53,7 @@ namespace sw
 
     private:
         void handleRow( int32 row );
+        void handleOpenCommand( const hashed_string& command, Widget& source );
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )
@@ -59,5 +64,7 @@ namespace sw
         UIOwnedScreen _screen;
         PROPERTY( Transient )
         optional<int32> _openIndex;
+        PROPERTY( Transient )
+        Subscription _pauseMenuCommand;
     };
 } // namespace sw

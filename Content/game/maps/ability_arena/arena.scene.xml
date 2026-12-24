@@ -6392,6 +6392,17 @@
 						<_enemyPool _maxIdleCount="12" />
 						<_enemyAIPool _maxIdleCount="12" />
 					</ArenaGameModeComponent>
+					<ContentRulesComponent _localID="7310148000000000001">
+						<_listRule>
+							<ContentRuleDef _id="auto_play" _name="Auto battle" _category="Game" _minValue="0" _maxValue="1" _defaultValue="1">
+								<_listChoice>
+									<item>Off</item>
+									<item>Allowed</item>
+								</_listChoice>
+							</ContentRuleDef>
+						</_listRule>
+					</ContentRulesComponent>
+					<ContentRulesScreenComponent _localID="7310148000000000002" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<ArenaViewComponent _localID="14493084274326530191" _componentName="ArenaViewComponent"
 					                    _bActive="true"
 					                    _projectilePrefab="guid:f4a5b41a07c0573adc8d89767e9fb7ed"

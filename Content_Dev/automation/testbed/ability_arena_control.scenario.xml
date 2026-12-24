@@ -28,5 +28,25 @@
 	<!-- 끄면 플레이어 조종자가 되찾는다. -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
+	<!-- 콘텐츠 규칙 auto_play 를 끄면 스위치를 켜도 AI 가 폰을 쥐지 못하고, 다시 허용하면 쥔다. -->
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="Arena.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<DevCommand line="exec ArenaGameMode setRule auto_play 0"/>
+	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
+	<Expect watch="ContentRules.Value" target="ArenaGameMode" key="auto_play" equals="0"/>
+	<!-- 일시정지 메뉴의 "게임 규칙" 이 같은 화면을 연다(Resume 아래 Options, 그 아래 Game Rules). -->
+	<Tap slot="Key.Escape" hold="6"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="30"/>
+	<Tap slot="Key.Down" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/>
+	<Tap slot="Key.Down" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="OpenGameRules" timeoutFrames="10"/>
+	<Tap slot="Key.Enter" hold="1"/>
+	<WaitUntil watch="ContentRulesScreen.Open" target="ArenaGameMode" equals="1" timeoutFrames="30"/>
+	<DevCommand line="exec ArenaGameMode pickRuleRow 0"/>
+	<Expect watch="ContentRules.Value" target="ArenaGameMode" key="auto_play" equals="1"/>
+	<Tap slot="Key.Escape" hold="1"/>
+	<WaitUntil watch="ContentRulesScreen.Open" target="ArenaGameMode" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Arena.PlayerControllerKind" is="AI" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

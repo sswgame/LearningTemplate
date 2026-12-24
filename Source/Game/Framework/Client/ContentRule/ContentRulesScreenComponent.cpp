@@ -4,6 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -21,6 +22,7 @@ namespace sw
         : Component{ owner }
         , _screen{}
         , _openIndex{}
+        , _pauseMenuCommand{}
     {
         setCanEverTick( true );
     }
@@ -33,11 +35,18 @@ namespace sw
         if ( _openButton.empty() == false )
             _openIndex = PawnComponent::findOwnerButton( *this, _openButton );
         setCanEverTick( _openIndex.has_value() );
+        UIGlobalCommandRegistrySubsystem* const pCommands = game::findSubsystem<UIGlobalCommandRegistrySubsystem>();
+        if ( pCommands != nullptr )
+        {
+            _pauseMenuCommand = pCommands->registerCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kOpenGameRules ),
+                                                            SW_DELEGATE_METHOD( UICommandDelegate, &ContentRulesScreenComponent::handleOpenCommand, this ) );
+        }
     }
 
     void ContentRulesScreenComponent::onEndPlay()
     {
-        _screen = UIOwnedScreen{};
+        _pauseMenuCommand = Subscription{};
+        _screen           = UIOwnedScreen{};
         Component::onEndPlay();
     }
 
@@ -101,5 +110,10 @@ namespace sw
     void ContentRulesScreenComponent::handleRow( int32 row )
     {
         (void)pickRuleRow( row ); // 거절되면(권한 없는 월드) 다시 만든 줄에 값이 그대로다
+    }
+
+    void ContentRulesScreenComponent::handleOpenCommand( const hashed_string&, Widget& )
+    {
+        (void)openRules(); // 이미 열렸으면 그대로다
     }
 } // namespace sw
