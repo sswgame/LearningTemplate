@@ -353,9 +353,10 @@ namespace sw
 
     void BeastHuntEncounter::startSwing( bool bJump )
     {
-        const BeastHuntMoveDef* const pMove  = findMove( bJump );
-        const bool                    bEmpty = findWeapon()->isRanged() && _ammo <= 0;
-        if ( pMove == nullptr || bEmpty )
+        const BeastHuntMoveDef* const pMove = findMove( bJump );
+        if ( pMove == nullptr )
+            return;
+        if ( findWeapon()->isRanged() && _ammo <= 0 )
             return;
         _action       = BeastHuntAction::Swing;
         _bSwingJump   = bJump;
