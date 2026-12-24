@@ -626,9 +626,9 @@ namespace sw
 
         const bool bHasSources = _listStreamingSource.empty() == false;
         const bool bFeed       = bHasSources || _bFedSources == SW_TRUE; // 비운 것도 한 번은 알린다
-        if ( streaming.isStreaming() && bFeed )
+        if ( streaming.needsSources() && bFeed )
             (void)streaming.setLinkSources( span<const StreamingSource>( _listStreamingSource.data(), _listStreamingSource.size() ) ); // 거절은 오류로 남는다
-        _bFedSources = streaming.isStreaming() && bHasSources ? SW_TRUE : SW_FALSE;
+        _bFedSources = streaming.needsSources() && bHasSources ? SW_TRUE : SW_FALSE;
 
         // 옮기기는 컴포넌트를 더할 수 있어 링크 순회 뒤에 한다
         for ( SceneLinkComponent* pLink : listArrived )

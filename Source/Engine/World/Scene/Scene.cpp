@@ -1610,7 +1610,7 @@ namespace sw
         _objectManager->collectFrameViews( getActiveGameCamera() );
         // 스트리밍 원점은 지난 프레임 끝의 뷰 자리들이다(분할 화면 · PiP 둘레도 올라 있다) — 셀은 프레임 끝(`DestroyPost`)에 오르내린다. 바깥 원점(서버의 접속자)을 쓰면 넣지 않는다.
         SceneStreamingSubsystem& streaming = _objectManager->getSubsystem<SceneStreamingSubsystem>();
-        if ( streaming.isStreaming() && streaming.usesExternalSources() == false )
+        if ( streaming.needsSources() && streaming.usesExternalSources() == false )
         {
             small_vector<float3, 4> listPosition;
             for ( uint32 index = 0; index < _objectManager->getFrameViewCount(); ++index )

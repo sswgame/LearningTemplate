@@ -54,9 +54,14 @@ namespace sw
 
     void SceneSubLevelSubsystem::makeMemberNodes( const SceneDocument& doc, string_view name, const uint64 anchorFileID, vector<SceneDocument::SceneObjectNode>& outListNode )
     {
-        outListNode        = doc._listSceneObjectNode;
+        outListNode = doc._listSceneObjectNode;
+        rebaseMembers( outListNode, name, anchorFileID );
+    }
+
+    void SceneSubLevelSubsystem::rebaseMembers( vector<SceneDocument::SceneObjectNode>& inoutListNode, string_view name, const uint64 anchorFileID )
+    {
         const uint64 scope = SceneDocument::computeInstanceIDScope( anchorFileID );
-        for ( SceneDocument::SceneObjectNode& member : outListNode )
+        for ( SceneDocument::SceneObjectNode& member : inoutListNode )
         {
             SceneDocument::rebaseMember( member, anchorFileID, name );
             member._cookedStateIDScope ^= scope; // 쿠킹된 바이너리 상태의 참조(쿠킹본 안에서 이미 평평한 id → 이 하위 레벨의 id)
@@ -145,12 +150,31 @@ namespace sw
         const bool bSamePosition = ( pHeld->_placement._position - subLevel._placement._position ).getLengthSquared() <= MathUtil::kEpsilon;
         const bool bSameRotation = ( pHeld->_placement._rotation - subLevel._placement._rotation ).getLengthSquared() <= MathUtil::kEpsilon;
         const bool bSame         = pHeld->_scenePath == subLevel._scenePath && bSamePosition && bSameRotation;
+        // 셀이 있으면 격자 설정 · 색인을 문서에서 다시 읽어야 해, 상태만 옮기고 읽기를 잇는다
+        const bool bNeedsRead = bSame && pHeld->_bHasCells;
         if ( bSame )
         {
             subLevel._listNode  = std::move( pHeld->_listNode );
             subLevel._heldSince = pHeld->_heldSince;
             subLevel._timeScale = pHeld->_timeScale;
-            subLevel._state     = SubLevelState::Queued;
+        }
+        if ( bNeedsRead )
+        {
+            const Duration away  = _pScene->getWorldTime() - pHeld->_heldSince;
+            subLevel._cellState  = std::move( pHeld->_cells );
+            subLevel._bKeepNodes = true;
+            for ( SceneStreamingSubsystem::SavedCell& cell : subLevel._cellState._listCell )
+            {
+                if ( cell._bContentHeld )
+                {
+                    cell._awayTime = cell._awayTime + away;
+                    cell._bLoaded  = false;
+                }
+            }
+        }
+        else if ( bSame )
+        {
+            subLevel._state = SubLevelState::Queued;
             subLevel._pRead.reset();
 #if defined( SW_DO_CHECKS )
             subLevel._loadStart = MonotonicClock::now();
@@ -159,13 +183,16 @@ namespace sw
         // 같은 이름을 다른 씬 · 자리에 더하면 떠 둔 상태는 쓸 곳이 없다
         (void)VectorUtil::removeIf( _listHeldSubLevel, [&subLevel]( const HeldSubLevel& held )
         { return held._name == subLevel._name; } );
-        return bSame;
+        return bSame && bNeedsRead == false;
     }
 
     void SceneSubLevelSubsystem::holdState( SubLevel& subLevel )
     {
-        HeldSubLevel held{ subLevel._name, subLevel._scenePath, subLevel._placement, {}, {}, subLevel._timeScale };
-        const bool   bBuilt = subLevel._pBuild == nullptr && subLevel._listObjectID.empty() == false;
+        HeldSubLevel held{ subLevel._name, subLevel._scenePath, subLevel._placement, {}, {}, subLevel._timeScale, {}, false };
+        held._bHasCells = subLevel._listCell.empty() == false || subLevel._cellState._listCell.empty() == false;
+        if ( held._bHasCells && captureCells( subLevel, held._cells ) == false )
+            held._cells = {}; // 까닭은 뜨는 쪽이 남겼다 — 셀은 문서 상태로 다시 선다
+        const bool bBuilt = subLevel._pBuild == nullptr && subLevel._listObjectID.empty() == false;
         if ( bBuilt )
         {
             _pScene->captureNodesForUnload( subLevel._listObjectID, held._listNode );
@@ -291,19 +318,29 @@ namespace sw
         bool                           bUsable = doc.load( AssetID{ scenePath } );
         if ( bUsable == false )
             SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotLoaded", "Sub-level '%#' could not load scene '%#' - it is not added", name, scenePath );
-        // 하위 레벨은 한 묶음으로 오르내린다 — 안을 셀 · 레이어로 다시 나누는 씬은 받지 않는다(그 상태를 들 곳이 없다).
-        bool bSplit = doc._sceneSettings._bStreaming || doc._listStreamingCell.empty() == false || doc._sceneSettings._listDataLayer.empty() == false;
+        // 데이터 레이어를 쓰는 씬은 받지 않는다(레이어 상태를 들 곳이 없다). 셀은 세계마다의 격자가 든다(`addCellWorld`).
+        bool bSplit = doc._sceneSettings._listDataLayer.empty() == false;
         for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
         {
             bSplit = bSplit || node._listDataLayer.empty() == false;
         }
+        for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
+        {
+            bSplit = bSplit || cell._listDataLayer.empty() == false;
+        }
         if ( bUsable && bSplit )
         {
-            SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotAddable", "Sub-level '%#': scene '%#' streams cells or uses data layers - add it as a scene of its own instead", name, scenePath );
+            SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotAddable", "Sub-level '%#': scene '%#' uses data layers - add it as a scene of its own instead", name, scenePath );
             bUsable = false;
         }
         if ( bUsable )
-            makeMemberNodes( doc, name, anchorFileID, pRead->getValueToFill() );
+        {
+            DocumentContent& content = pRead->getValueToFill();
+            makeMemberNodes( doc, name, anchorFileID, content._listNode );
+            content._listCell    = std::move( doc._listStreamingCell );
+            content._settings    = doc._sceneSettings;
+            content._contentPath = doc._sourcePath;
+        }
         pRead->publish( bUsable ? AsyncLoadState::Ready : AsyncLoadState::Failed );
     }
 
@@ -312,8 +349,19 @@ namespace sw
         const AsyncLoadState state = subLevel._pRead->getState();
         if ( state == AsyncLoadState::Pending )
             return;
-        subLevel._listNode = std::move( subLevel._pRead->getValue() );
-        subLevel._state    = state == AsyncLoadState::Ready ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
+        DocumentContent& content = subLevel._pRead->getValue();
+        if ( subLevel._bKeepNodes == false )
+            subLevel._listNode = std::move( content._listNode );
+        subLevel._listCell     = std::move( content._listCell );
+        subLevel._cellSettings = content._settings;
+        subLevel._contentPath  = std::move( content._contentPath );
+        subLevel._state        = state == AsyncLoadState::Ready ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
+        const bool bRotated    = subLevel._placement._rotation.getLengthSquared() > MathUtil::kEpsilon;
+        if ( bRotated && subLevel._listCell.empty() == false )
+        {
+            SW_LOG_ERROR_ID( "SceneSubLevels.CellsRotated", "Sub-level '%#': scene '%#' streams cells and cannot be placed with a rotation - it is not added", subLevel._name, subLevel._scenePath );
+            subLevel._state = SubLevelState::Failed;
+        }
         subLevel._pRead.reset();
     }
 
@@ -348,6 +396,37 @@ namespace sw
             return;
         FrameTimeBudget unlimited{};
         buildSubLevels( unlimited, true ); // 예산이 없어 한 번에 끝난다
+        SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
+        for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
+        {
+            if ( SceneStreamingSubsystem* const pWorld = streaming.findWorld( pSubLevel->_name ) )
+                pWorld->buildRestoredCells();
+        }
+    }
+
+    void SceneSubLevelSubsystem::addCellWorld( SubLevel& subLevel )
+    {
+        if ( subLevel._listCell.empty() )
+            return;
+        SceneStreamingSubsystem&           streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
+        SceneStreamingSubsystem::WorldDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._listCell, subLevel._placement._position,
+                                                 subLevel._anchorFileID, subLevel._anchorObjectID, subLevel._timeScale };
+        if ( streaming.addWorld( *_pScene, std::move( desc ) ) == false )
+            return; // 까닭은 격자가 남겼다
+        streaming.findWorld( subLevel._name )->applySaveState( std::move( subLevel._cellState ) );
+        subLevel._cellState = {};
+    }
+
+    bool SceneSubLevelSubsystem::captureCells( const SubLevel& subLevel, SceneStreamingSubsystem::SaveState& outState ) const
+    {
+        const SceneStreamingSubsystem* const pWorld = _pManager->getSubsystem<SceneStreamingSubsystem>().findWorld( subLevel._name );
+        // 빼고 바로 다시 더한 같은 이름의 새것은 격자가 아직 없다
+        if ( pWorld == nullptr || subLevel._state == SubLevelState::Loading )
+        {
+            outState = subLevel._cellState;
+            return true;
+        }
+        return pWorld->captureSaveState( outState );
     }
 
     void SceneSubLevelSubsystem::buildSubLevels( FrameTimeBudget& budget, const bool bWaitRead )
@@ -390,6 +469,7 @@ namespace sw
                     subLevel._heldSince.reset();
                     _pScene->catchUpObjects( subLevel._listObjectID, GameSeconds{ away.toSecondsFloat32() * subLevel._timeScale } );
                 }
+                addCellWorld( subLevel );
                 SW_LOG_INFO_ID( "SceneSubLevels.Loaded", "Sub-level '%#' (%#) is loaded with %# objects", subLevel._name, subLevel._scenePath, static_cast<uint32>( subLevel._listObjectID.size() ) );
                 continue;
             }
@@ -441,6 +521,8 @@ namespace sw
 
     void SceneSubLevelSubsystem::unloadSubLevel( SubLevel& subLevel )
     {
+        // 셀 오브젝트는 앵커의 자손이지만 묶음이 따로라 먼저 내린다
+        _pManager->getSubsystem<SceneStreamingSubsystem>().removeWorld( subLevel._name );
         includeAnchorObject( subLevel ); // 짓는 중에 빼도 앵커가 남지 않게
         for ( const uint64 objectID : subLevel._listObjectID )
         {
@@ -553,6 +635,8 @@ namespace sw
         io.flag( _bHeld );
         io.value( _awayTime );
         io.value( _timeScale );
+        io.flag( _bHasCells );
+        _cells.serializeCells( io );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 씬을 지우거나 옮긴 패치 뒤의 세이브다. 그 하위 레벨만 빼고 나머지는 복원한다(언리얼도 없는 레벨은 그 레벨만 못 올린다) — 빈 경로가 그 표시다.
@@ -589,9 +673,15 @@ namespace sw
             saved._name          = pSubLevel->_name;
             saved._scenePath     = pSubLevel->_scenePath;
             saved._placement     = pSubLevel->_placement;
-            saved._bRead         = pSubLevel->_state != SubLevelState::Loading; // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
-            saved._bHeld         = bHolding;
-            saved._timeScale     = pSubLevel->_timeScale;
+            saved._bRead         = pSubLevel->_state != SubLevelState::Loading || pSubLevel->_bKeepNodes; // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
+            saved._bHasCells     = pSubLevel->_listCell.empty() == false || pSubLevel->_cellState._listCell.empty() == false;
+            if ( saved._bHasCells && captureCells( *pSubLevel, saved._cells ) == false )
+            {
+                state = SaveState{};
+                return false;
+            }
+            saved._bHeld     = bHolding;
+            saved._timeScale = pSubLevel->_timeScale;
             if ( pSubLevel->_heldSince.has_value() && _pScene != nullptr )
                 saved._awayTime = _pScene->getWorldTime() - *pSubLevel->_heldSince;
             // 다 지었으면 지금 떠서(앵커 포함 — 앵커가 옮겨졌을 수 있다), 짓는 중이면 아직 지을 내용 그대로다(앵커는 다시 세울 때 만든다).
@@ -619,6 +709,8 @@ namespace sw
             saved._bRead         = true;
             saved._bHeld         = true;
             saved._timeScale     = held._timeScale;
+            saved._cells         = held._cells;
+            saved._bHasCells     = held._bHasCells;
             if ( _pScene != nullptr )
                 saved._awayTime = _pScene->getWorldTime() - held._heldSince;
         }
@@ -661,7 +753,7 @@ namespace sw
                 scene.recordWideFileID( computeAnchorFileID( saved._name ) );
                 scene.recordHeldFileIDs( saved._listNode );
                 const Duration heldSince = scene.getWorldTime() - saved._awayTime;
-                _listHeldSubLevel.push_back( HeldSubLevel{ saved._name, saved._scenePath, saved._placement, std::move( saved._listNode ), heldSince, saved._timeScale } );
+                _listHeldSubLevel.push_back( HeldSubLevel{ saved._name, saved._scenePath, saved._placement, std::move( saved._listNode ), heldSince, saved._timeScale, std::move( saved._cells ), saved._bHasCells } );
                 continue;
             }
             if ( findSubLevel( saved._name ) != nullptr )
@@ -675,7 +767,9 @@ namespace sw
                 subLevel._heldSince = scene.getWorldTime() - saved._awayTime;
             scene.recordWideFileID( subLevel._anchorFileID );
             scene.recordHeldFileIDs( subLevel._listNode ); // 떠 두며 준 파일 id(중첩 부품 · 붙은 자손) — 짓기 전에 새 id 와 겹치지 않게
-            if ( saved._bRead == false )
+            subLevel._cellState  = std::move( saved._cells );
+            subLevel._bKeepNodes = saved._bRead && saved._bHasCells;
+            if ( saved._bRead == false || saved._bHasCells )
                 requestDocument( subLevel );
         }
     }
@@ -694,6 +788,7 @@ namespace sw
 
     void SceneSubLevelSubsystem::restoreState( Scene& scene, State state )
     {
+        _pManager->getSubsystem<SceneStreamingSubsystem>().clearWorlds();
         _listSubLevel.clear();
         _listHeldSubLevel.clear(); // 캡처가 싣지 않는다 — 플레이 중에 생긴 것이 다음 플레이로 넘어가지 않는다
         _pScene = state._listSubLevel.empty() ? nullptr : &scene;

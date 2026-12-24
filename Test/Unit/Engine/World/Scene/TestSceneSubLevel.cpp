@@ -605,6 +605,57 @@ SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
     SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Transform ) );
 }
 
+/** @brief [SceneSubLevelTest] 셀을 나눈 하위 레벨은 제 격자로 올리고(원점은 놓은 자리만큼 옮겨 잰다), 빼면 셀 오브젝트도 내려간다 */
+SW_TEST_CASE( SceneSubLevelTest, CellSubLevelStreamsOnItsOwnGrid )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+
+    SceneDocument doc{};
+    doc._name                                   = "Cells";
+    doc._sceneSettings._bStreaming              = true;
+    doc._sceneSettings._cellGrid._cellSize      = 10.0f;
+    doc._sceneSettings._cellGrid._loadingRadius = 6.0f;
+    doc._sceneSettings._maxCellLoadsPerFrame    = 4;
+    doc._bValid                                 = true;
+    for ( int32 x = 0; x < 2; ++x )
+    {
+        SceneDocument::StreamingCell cell{};
+        cell._cell = StreamingCellCoord{ x * 3, 0 };
+        cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x + 1 ), x == 0 ? "Near" : "Far", x == 0 ? "2,0,5" : "32,0,5" ) );
+        doc._listStreamingCell.push_back( std::move( cell ) );
+    }
+    SW_REQUIRE_TRUE( doc.save( domain.makeDiskPath( "cells.scene.bin" ), SerializeFormat::Binary ) );
+
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    const SceneSubLevelSubsystem::Placement placement{ float3{ 100.0f, 0.0f, 0.0f }, float3{} };
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "cells.scene.bin" ).str(), placement ) );
+    const StreamingSource source{ float3{ 102.0f, 0.0f, 5.0f }, 6.0f, Priority::Normal };
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
+    for ( uint32 frame = 0; frame < 8; ++frame )
+    {
+        subLevels.update( GameSeconds{ 0.0f } );
+        streaming.update( GameSeconds{ 0.0f } );
+        objects.mergePendingAdds();
+    }
+    GameObject* const pNear = objects.findGameObjectByName( hashed_string( "Annex/Near" ) );
+    SW_REQUIRE_NOT_NULL( pNear );
+    SW_EXPECT_NEAR( 102.0f, pNear->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Annex/Far" ) ) == nullptr );
+    SW_EXPECT_TRUE( streaming.isCellObject( pNear->getObjectID() ) );
+    SW_EXPECT_TRUE( streaming.isFloorMissing( float3{ 132.0f, 0.0f, 5.0f } ) );
+    SW_EXPECT_FALSE( streaming.isFloorMissing( float3{ 102.0f, 0.0f, 5.0f } ) );
+
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Annex" ) );
+    subLevels.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_TRUE( streaming.findWorld( "Annex" ) == nullptr );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Near" ) );
+}
+
 SW_TEST_FILE_END()
 
 #include "TestSceneSubLevel.cpp.gen.inl"
