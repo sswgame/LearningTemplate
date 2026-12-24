@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Core/String/fixed_string.h"
-
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -249,20 +247,15 @@ SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
     {
         PrefabAsset prefab;
         SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ pPath } ) );
-        SW_EXPECT_TRUE( prefab.getNestedInstances().empty() ); // 중첩 부품이 생기면 자식 오브젝트도 살피게 고친다
-        GameObjectManager manager( GameObjectManager::TransientTag{} );
-        GameObject*       pObject = manager.createGameObject( hashed_string( "Pooled" ) );
-        SW_REQUIRE_TRUE( prefab.applyStateTo( pObject ) );
-        SW_EXPECT_FALSE( pObject->getComponents().empty() );
-        for ( Component* pComponent : pObject->getComponents() )
+        GameObjectManager manager( GameObjectManager::TransientTag{} ); // 컴포넌트만 짓는다(훅 · 에셋 해석 없음)
+        PrefabPool        pool{ string{ pPath }, 1, SpawnLifetime::Persistent };
+        pool.setSpawner( SW_DELEGATE_LAMBDA( PrefabPool::SpawnDelegate, [&prefab]( GameObjectManager& target, const utf8* pName )
         {
-            if ( pComponent->resetToSpawnState() == SpawnStateReset::Unsupported )
-            {
-                fixed_string<256> refused;
-                formatstring( refused, "%#: %#", pPath, pComponent->getTypeName().c_str() );
-                SW_EXPECT_EQUAL( string(), string( refused.c_str() ) ); // 빠진 형식이 실패 글에 보인다
-            }
-        }
+            GameObject* pObject = target.createGameObject( hashed_string( pName ) );
+            return prefab.applyStateTo( pObject ) ? pObject : nullptr;
+        } ) );
+        // 빠진 형식은 `PrefabPool.ComponentNotPoolable` 로그가 프리팹 · 컴포넌트 이름을 적는다
+        SW_EXPECT_EQUAL( 1u, pool.prewarm( manager, 1, "Pooled" ) );
     }
 }
 

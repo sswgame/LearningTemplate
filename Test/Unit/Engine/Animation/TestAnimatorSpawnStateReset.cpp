@@ -86,4 +86,42 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, RuntimeClipPlaybackRestoresWhenTheCli
     manager.endPlay();
 }
 
+/** @brief [AnimatorSpawnStateResetTest] 되살릴 클립을 기다리는 동안 코드가 다른 클립을 재생하면, 뒤늦게 걸린 클립이 저장한 재생을 되살리지 않는다 */
+SW_TEST_CASE( AnimatorSpawnStateResetTest, CodePlayWinsOverPendingRestore )
+{
+    const hashed_string        name( "Sway" );
+    const hashed_string        other( "Wave" );
+    const shared_ptr<Skeleton> skeleton = PlanarSkinComponent::makeSkeleton( 2.0f, 4u );
+    SW_REQUIRE_TRUE( skeleton != nullptr );
+    const vector<PlanarSkinKey> listKey = {
+        {0.0f,  0.0f},
+        {2.0f, 20.0f}
+    };
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, listKey, Duration::zero() );
+    SW_REQUIRE_TRUE( clip != nullptr );
+
+    vector<uint8> bytes;
+    {
+        GameObjectManager          manager;
+        SkeletalAnimatorComponent* pSaved = manager.createGameObject( hashed_string( "Saved" ) )->addComponent<SkeletalAnimatorComponent>();
+        SW_REQUIRE_TRUE( pSaved != nullptr );
+        pSaved->setClip( name, clip );
+        pSaved->setInitialState( "Sway" );
+        manager.beginPlay();
+        SW_REQUIRE_TRUE( StateIO::writeBytes( *pSaved, bytes ) );
+        manager.endPlay();
+    }
+
+    GameObjectManager          manager;
+    SkeletalAnimatorComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_TRUE( pRestored != nullptr );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    manager.beginPlay();
+    pRestored->setClip( other, clip );
+    SW_EXPECT_TRUE( pRestored->play( other, LoopMode::Loop ) );
+    pRestored->setClip( name, clip );
+    SW_EXPECT_TRUE( pRestored->getCurrentStateName() != name );
+    manager.endPlay();
+}
+
 SW_TEST_FILE_END()

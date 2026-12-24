@@ -1103,6 +1103,7 @@ namespace sw
             _bPlayDeferred        = SW_TRUE;
             return true;
         }
+        _bPlaybackRestorePending        = SW_FALSE; // 코드가 재생하라고 했다 — 아직 못 되살린 값보다 그것이 이긴다
         const AnimationGraphNode* pNode = stateName.empty() ? _graph.findEntryNode() : _graph.findNodeByName( stateName.c_str() );
         // 블렌드 스페이스 노드의 표본은 그래프를 읽을 때 읽었다. 가중치와 길이는 지금 파라미터로 맞춰 둔다(길이 0 이면 재생되지 않는다).
         if ( pNode != nullptr && pNode->hasBlendSpace() )
@@ -1143,6 +1144,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::stop()
     {
+        _bPlaybackRestorePending = SW_FALSE;
         _graphPlayer.stop();
         capturePlayback();
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
