@@ -243,6 +243,44 @@ SW_TEST_CASE( SeaVoyageSimTest, HelmApproachesThenTurnsBroadside )
 }
 
 /**
+ * @brief [SeaVoyageSimTest] 얹힌 적은 흘수를 막 넘은 자리에서 멈추지 않고 여유 수심까지 후진한 뒤 다시 다가온다. 뱃머리가 깊은 쪽이면 전진해 나온다
+ */
+SW_TEST_CASE( SeaVoyageSimTest, GroundedHelmBacksOffWithMargin )
+{
+    sw::SeaShipDef   ship; // 흘수 1.2 m
+    sw::SeaIslandDef island;
+    island._radius = 10.0f; // 물가에서 1 m 나갈 때마다 0.5 m 깊어진다
+    sw::SeaVoyageSim sim;
+    sim.initialize( ship, ship, {}, { island } );
+    sim.setPose( sw::SeaVoyageSim::kPlayerShip, SeaVoyageTestInternal::makePose( -60.0f, 0.0f ) );
+    const sw::SeaShip& enemy  = sim.getShip( sw::SeaVoyageSim::kEnemyShip );
+    sw::SeaPose        toward = SeaVoyageTestInternal::makePose( 13.0f, 0.0f ); // 수심 1.5 m, 섬 너머 플레이어를 본다
+    toward._forward           = sw::float2{ -1.0f, 0.0f };
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, toward );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( enemy._throttle > 0.0f ); // 얹히기 전에는 다가간다
+
+    toward._position._x = 11.0f; // 수심 0.5 m
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, toward );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( enemy._throttle < 0.0f );
+    toward._position._x = 13.0f; // 흘수는 넘었지만 여유가 없다
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, toward );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( enemy._throttle < 0.0f );
+    toward._position._x = 16.0f; // 수심 3 m
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, toward );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( enemy._throttle > 0.0f );
+
+    sw::SeaPose away = SeaVoyageTestInternal::makePose( 11.0f, 0.0f );
+    away._forward    = sw::float2{ 1.0f, 0.0f };
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, away );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
+    SW_EXPECT_TRUE( enemy._throttle > 0.0f );
+}
+
+/**
  * @brief [SeaVoyageSimTest] 강화는 정박한 항구에서 골드가 될 때만 목록 순서대로 사고, 골드가 빠지고 효과가 붙는다
  */
 SW_TEST_CASE( SeaVoyageSimTest, UpgradeNeedsPortAndGold )

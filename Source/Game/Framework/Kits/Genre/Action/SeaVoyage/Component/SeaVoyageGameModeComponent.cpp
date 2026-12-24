@@ -27,7 +27,6 @@ namespace sw
         struct SeaVoyageGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "SEAV" };
-            static constexpr float32    kBackOffThrottle = 0.5f; ///< 얹힌 배를 조타 AI 가 빼는 후진 추력
         };
     } // namespace
 
@@ -136,10 +135,10 @@ namespace sw
             helm._rudder                    = bSteeredByPlayer ? _helm._x : state._rudder;
             helm._throttle                  = bSteeredByPlayer ? _helm._y : state._throttle;
             const bool bNoHelm              = state.isSunk() || ( ship == SeaVoyageSim::kEnemyShip && _sim.isCaptured() );
-            // 얹히면 돛을 접고(돛이 계속 밀지 않게) 후진으로 뺀다.
+            // 얹히면 돛을 접는다(돛이 계속 밀지 않게). 사람은 후진만 되고, AI 는 규칙(`SeaVoyageSim::steerOffShoal`)이 빼낸다.
             const bool bAground = _sim.isAground( ship );
-            if ( bAground )
-                helm._throttle = bSteeredByPlayer ? MathUtil::min( helm._throttle, 0.0f ) : -SeaVoyageGameModeComponentInternal::kBackOffThrottle;
+            if ( bAground && bSteeredByPlayer )
+                helm._throttle = MathUtil::min( helm._throttle, 0.0f );
             pBoat->setSailReef( bAground ? 1.0f : 0.0f );
             pBoat->setHelmInput( bNoHelm ? BoatHelmInput{} : helm );
             if ( ship == SeaVoyageSim::kPlayerShip )

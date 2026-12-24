@@ -29,6 +29,14 @@ namespace sw
             static constexpr float32 kCloseRatio        = 0.8f; ///< 칼이 닿는 거리의 이 비율까지 다가간다
             static constexpr float32 kStrikeReach       = 0.5f; ///< 플레이어 칼이 선원보다 더 닿는 거리(m)
             static constexpr float32 kGroundDamageRate  = 0.1f; ///< 얹힌 채 밀 때 선수 칸이 초당 입는 피해
+            static constexpr float32 kBackOffThrottle   = 0.5f; ///< 얹힌 배를 조타 AI 가 빼는 후진 추력
+            static constexpr float32 kShoalClearRatio   = 2.0f; ///< 후진하던 배가 여울을 벗어났다고 보는 수심(흘수의 배수)
+
+            static float32 computeIslandDepth( const SeaIslandDef& island, const float2& position )
+            {
+                const float32 offshore = computeDistance( position, float2{ island._x, island._z } ) - island._radius;
+                return MathUtil::max( 0.0f, offshore * island._slope );
+            }
 
             static_assert( SeaShipSnapshot::kMaxSections == SeaShip::kSectionCount, "snapshot section cap must match the hull" );
 
@@ -237,10 +245,34 @@ namespace sw
         float32 depth = kOpenDepth;
         for ( const SeaIslandDef& island : _listIsland )
         {
-            const float32 offshore = SeaVoyageSimInternal::computeDistance( position, float2{ island._x, island._z } ) - island._radius;
-            depth                  = MathUtil::min( depth, MathUtil::max( 0.0f, offshore * island._slope ) );
+            depth = MathUtil::min( depth, SeaVoyageSimInternal::computeIslandDepth( island, position ) );
         }
         return depth;
+    }
+
+    void SeaVoyageSim::steerOffShoal( SeaShip& ship, float32 previousThrottle ) const
+    {
+        using Internal                 = SeaVoyageSimInternal;
+        const float2        position   = ship._pose._position;
+        const float32       clearDepth = ship._pDef->_draft * ( previousThrottle < 0.0f ? Internal::kShoalClearRatio : 1.0f );
+        const SeaIslandDef* pShoal     = nullptr;
+        float32             minDepth   = clearDepth;
+        for ( const SeaIslandDef& island : _listIsland )
+        {
+            const float32 depth = Internal::computeIslandDepth( island, position );
+            if ( depth < minDepth )
+            {
+                minDepth = depth;
+                pShoal   = &island;
+            }
+        }
+        if ( pShoal == nullptr )
+            return;
+        const float2  shoal     = toDeck( ship._pose, float2{ pShoal->_x, pShoal->_z } );
+        const float32 deepSide  = shoal._x <= 0.0f ? 1.0f : -1.0f;
+        const bool    bBackward = shoal._y > 0.0f;
+        ship._rudder            = bBackward ? -deepSide : deepSide; // 후진하면 키가 거꾸로 듣는다
+        ship._throttle          = bBackward ? -Internal::kBackOffThrottle : 1.0f;
     }
 
     bool SeaVoyageSim::isAground( int32 ship ) const
@@ -370,10 +402,14 @@ namespace sw
                 fire( kEnemyShip, enemySide );
         }
         _engageTime += deltaTime;
+        const float32 enemyThrottle  = enemy._throttle;
+        const float32 playerThrottle = player._throttle;
         computeHelm( enemy._pose, player._pose, isClosingIn() ? 0.0f : enemy._pDef->_cannonRange, enemy._rudder, enemy._throttle ); // 사거리 0 이면 뱃머리를 표적에 둔다
         if ( isClosingIn() && gap <= 2.0f * kBoardRange )
             enemy._throttle = SeaVoyageSimInternal::kBroadsideThrottle; // 갈고리를 걸 수 있게 속력을 줄인다
         computeHelm( player._pose, enemy._pose, player._pDef->_cannonRange, player._rudder, player._throttle );
+        steerOffShoal( enemy, enemyThrottle );
+        steerOffShoal( player, playerThrottle );
         stepBalls( deltaTime );
         stepSites( orders, deltaTime );
         stepFishing( orders, deltaTime );
