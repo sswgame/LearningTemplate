@@ -4,6 +4,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## 설계
 
+- `Component` · `SceneComponent` 의 가상 함수에는 장르 · 기믹 · 키트 전용 개념(전투 · 장비 · 생존 · 카드 등)을 넣지 않는다(이름 · 인자 · 반환 형식 모두). 모든 컴포넌트가 지는 계약이라 수명 · 틱 · 로드 · 트랜스폼처럼 장르와 무관한 것만 둔다. 장르 동작은 인터페이스 포트(`PROPERTY( Interface = I )`) · 이벤트 구독(`GameObjectEvents`) · 그 기능의 컴포넌트에 둔다(사용자 결정 2026-12-24).
 - C++17 만(`concept` · `consteval` · 20 모듈 금지). 다중 상속 · 가변 정적(숨은 싱글턴) 금지(`enable_shared_from_this` 도 기반이라 센다 — 자기 참조는 `weak_ptr` 멤버, 빈 객체 압축은 `SW_NO_UNIQUE_ADDRESS` 멤버). 예외는 Windows COM 인터페이스 구현 하나다: `QueryInterface` 가 한 객체에서 인터페이스 포인터 여럿을 내야 해 순수 인터페이스 다중 구현을 피할 수 없다(`UIAAccessibilityBridge.cpp` 의 `Element`, 린트 표 `_multipleBase`).
 - 결함은 형식 · API · 접근 제어(`private` · `= delete` · `static_assert`)로 막고, 린트는 형식으로 못 막는 틈에만 둔다. 성능을 떨어뜨리지 않는다.
 - 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 측정을 쓰는 자리는 "리팩토링 · 성능 판단" 을 본다.
