@@ -516,6 +516,14 @@ namespace sw
             uint32      _releaseFrame{ 0 };
         };
         vector<TappedSlot> listTappedSlot;
+        /// 폰을 모는 단계(`<Intent>`)가 도는 프레임과 끝난 뒤 프레임
+        struct DrivenPawn
+        {
+            string_view _pawn{};
+            uint32      _startFrame{ 0 };
+            uint32      _endFrame{ 0 };
+        };
+        vector<DrivenPawn> listDrivenPawn;
         for ( const XMLNode atNode : root.children() )
         {
             const string_view elementName = atNode.getName();
@@ -624,9 +632,35 @@ namespace sw
                 bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;
             }
+            // 같은 폰의 `<Intent>` 둘이 한 프레임에 들면 뒤 것이 앞 트랙을 덮어 앞 것이 한 틱도 돌지 않는다 — 앞 것이 끝난 프레임으로 넘긴다.
+            const bool        bDrivesPawn = pRegistration != nullptr && pRegistration->_bDrivesPawn;
+            const string_view pawnText    = atNode.getAttributeText( "pawn" );
+            if ( bDrivesPawn )
+            {
+                for ( const DrivenPawn& driven : listDrivenPawn )
+                {
+                    if ( driven._pawn != pawnText || driven._startFrame != frameCursor )
+                        continue;
+                    frameCursor       = driven._endFrame;
+                    bCursorFrameUsed  = false;
+                    bFrameEndAtCursor = false;
+                }
+            }
             expected<void> parsed = parseStepNode( atNode, frameCursor, orderInFile );
             if ( parsed.has_value() == false )
                 return parsed;
+            if ( bDrivesPawn )
+            {
+                const string_view framesText = atNode.getAttributeText( "frames" );
+                int32             frames     = 1;
+                const bool        bParsed    = framesText.empty() == false && StringUtil::parseInt( framesText, frames );
+                if ( bParsed == false || frames < 1 )
+                    frames = 1; // 틀린 값은 단계의 시작 검사가 거절한다
+                const expected<uint32> endFrame = Internal::advanceCursor( frameCursor, static_cast<uint64>( frames ) );
+                if ( endFrame.has_value() == false )
+                    return unexpected( endFrame.error() );
+                listDrivenPawn.push_back( DrivenPawn{ pawnText, frameCursor, *endFrame } );
+            }
             bCursorFrameUsed  = true;
             bFrameEndAtCursor = bFrameEndAtCursor || ( pRegistration != nullptr && bWaitUntil == false && bRunsAtFrameStart == false );
             // `<Tap hold="N">`(누르는 길이를 받는 단계, `_bPressDuration`)은 누른 프레임부터 N 프레임 뒤에 뗀다 — 뒤 단계를 떼는 프레임으로 넘긴다. 안 넘기면 뒤 단계가

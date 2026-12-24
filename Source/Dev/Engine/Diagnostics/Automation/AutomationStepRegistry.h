@@ -86,6 +86,8 @@ namespace sw
         bool _bUsesDesktop{ false };
         /// `hold` 속성이 누르고 있는 프레임 수다 — 읽기가 뒤 단계를 떼는 프레임 뒤로 넘긴다(`AutomationScenario::parseChildren`)
         bool _bPressDuration{ false };
+        /// `frames` 속성 동안 `pawn` 속성의 폰을 몬다 — 읽기가 같은 폰의 다음 단계를 같은 프레임에 두지 않는다(두면 앞 단계가 한 틱도 돌지 않는다)
+        bool _bDrivesPawn{ false };
         /// 시나리오를 통과로 끝낸다 — 측정 창이 끝내는 부하 시나리오(`<Load>`)에는 둘 수 없다
         bool _bEndsWithPass{ false };
         /// 부하 측정 창을 연다 — 이 단계가 있는 `<Load>` 시나리오는 시작 프레임에 창을 열지 않는다(`AutomationScenario::usesLoadWindowStep`)
@@ -115,6 +117,8 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withReference( AutomationStepReference reference ) const { return withField( &AutomationStepDesc::_reference, reference ); }
         /** @brief `hold` 속성이 누르고 있는 프레임 수입니다(`AutomationStepRegistration::_bPressDuration`). */
         [[nodiscard]] constexpr AutomationStepDesc withPressDuration() const { return withField( &AutomationStepDesc::_bPressDuration, true ); }
+        /** @brief `frames` 속성 동안 `pawn` 을 모는 단계입니다(`AutomationStepRegistration::_bDrivesPawn`). */
+        [[nodiscard]] constexpr AutomationStepDesc withPawnDrive() const { return withField( &AutomationStepDesc::_bDrivesPawn, true ); }
         /** @brief 시나리오를 통과로 끝냅니다(`AutomationStepRegistration::_bEndsWithPass`). */
         [[nodiscard]] constexpr AutomationStepDesc withPassEnd() const { return withField( &AutomationStepDesc::_bEndsWithPass, true ); }
         /** @brief 부하 측정 창을 엽니다(`AutomationStepRegistration::_bLoadWindowBegin`). */
