@@ -8,8 +8,11 @@
 
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -50,11 +53,30 @@ namespace sw
     SkillTreeComponent::SkillTreeComponent( GameObject& owner )
         : Component{ owner }
         , _screen{}
+        , _openIndex{}
     {
         setCanEverTick( false );
     }
 
     SkillTreeComponent::~SkillTreeComponent() = default;
+
+    void SkillTreeComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        _openIndex = PawnComponent::findOwnerButton( *this, _openButton );
+        setCanEverTick( _openIndex.has_value() );
+    }
+
+    void SkillTreeComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr || pPawn->wasButtonTriggered( _openIndex ) == false )
+            return;
+        // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.
+        context.deferPostTickOnComponent( *this, []( SkillTreeComponent& self, GameObjectManager& )
+        { (void)self.openSkillTree(); } ); // 이미 열려 있으면 아무 일도 없다
+    }
 
     void SkillTreeComponent::onEndPlay()
     {

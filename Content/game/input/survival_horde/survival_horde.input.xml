@@ -22,4 +22,8 @@
 		<bind source="Key" code="Q"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
+	<action name="Survival.Perks" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="P"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
 </InputMap>

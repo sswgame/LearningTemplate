@@ -12,6 +12,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -92,10 +93,18 @@ namespace sw
         ThreatComponent* pTarget = SurvivorMeleeInternal::findTarget( manager, getOwner(), _reach, manager.getComponentRegistry().getAll<ThreatComponent>() );
         if ( pTarget == nullptr )
             return false;
-        _cooldownLeft = _cooldown.toSecondsFloat32();
-        pTarget->damage( manager, bKick ? 0.0f : _damage, bKick ? _legDamage : 0.0f );
+        _cooldownLeft                           = _cooldown.toSecondsFloat32();
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        StatBlock                       perks;
+        if ( pGrowth != nullptr )
+            pGrowth->computeSkillStats( perks );
+        pTarget->damage( manager, bKick ? 0.0f : _damage + perks.getValue( "meleeDamage" ), bKick ? _legDamage + perks.getValue( "kickDamage" ) : 0.0f );
         if ( pTarget->isDead() )
+        {
             ++_killCount;
+            if ( pGrowth != nullptr && _killExperience > 0 )
+                (void)pGrowth->addExperience( _killExperience ); // 오른 레벨 수는 쓰지 않는다
+        }
         return true;
     }
 
