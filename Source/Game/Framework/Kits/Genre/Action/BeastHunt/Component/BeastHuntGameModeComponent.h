@@ -156,6 +156,10 @@ namespace sw
         optional<int32> findHeavyShotCount() const;
         FUNCTION( Watch = "BeastHunt.ElementProcs", Tooltip = "Element effects triggered on the beast" )
         optional<int32> findElementProcCount() const;
+        FUNCTION( Watch = "BeastHunt.ElementThreshold", Tooltip = "Gauge the loaded element needs, rises with each trigger" )
+        optional<float32> findElementThreshold() const;
+        FUNCTION( Watch = "BeastHunt.StunRemaining", Tooltip = "Seconds of stun left on the beast" )
+        optional<float32> findStunRemaining() const;
 
         FUNCTION( Watch = "BeastHunt.Diving", Tooltip = "1 while the hunter is under water" )
         optional<int32> findDiving() const;
@@ -169,6 +173,8 @@ namespace sw
         void setBeastPacified( int32 bPacified );
         FUNCTION( DevCommand = "beasthunt.weaken", Tooltip = "Cut beast health down to this percent" )
         void weakenBeast( int32 percent );
+        FUNCTION( DevCommand = "beasthunt.place", Tooltip = "Move the beast to the arena point x z" )
+        void placeBeast( int32 x, int32 z );
 
     protected:
         [[nodiscard]] bool startGame() override;

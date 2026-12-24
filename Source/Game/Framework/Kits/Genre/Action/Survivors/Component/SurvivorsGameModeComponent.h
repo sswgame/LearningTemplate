@@ -51,6 +51,9 @@ namespace sw
         /** @brief 지금 판을 버리고 저장한 계정 진행을 다시 읽어 준비 화면을 엽니다. */
         FUNCTION( DevCommand = "survivors.reload_progress", Tooltip = "Reopen the preparation from the saved account progress" )
         void reloadProgress();
+        /** @brief 금화를 더해 저장합니다(시나리오 · 확인용). */
+        FUNCTION( DevCommand = "survivors.grant_gold", Tooltip = "Add gold to the account progress" )
+        void grantGold( int32 amount );
 
         // ---- 읽기 ----
         bool isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -78,6 +81,8 @@ namespace sw
         optional<int32> findDeathCount() const;
         FUNCTION( Watch = "Survivors.Keepsake", Tooltip = "Rank of the equipped keepsake, 0 when none" )
         optional<int32> findKeepsakeRank() const;
+        FUNCTION( Watch = "Survivors.Gold", Tooltip = "Gold of the account" )
+        optional<int32> findGold() const;
         FUNCTION( Watch = "Survivors.Heat", Tooltip = "Heat of the difficulty conditions that are on" )
         optional<int32> findHeat() const;
         FUNCTION( Watch = "Survivors.Choices", Tooltip = "Choices in the current phase" )

@@ -1162,6 +1162,11 @@ namespace sw
         _hunterPosition        = Internal::clampToArena( _quarryPosition + direction * ( Internal::kQuarryRadius + Internal::kStandMargin ) );
     }
 
+    void BeastHuntEncounter::placeQuarry( const float2& point )
+    {
+        _quarryPosition = BeastHuntEncounterInternal::clampToArena( point );
+    }
+
     void BeastHuntEncounter::weaken( float32 ratio )
     {
         const float32 current = _quarry.getHealthRatio();

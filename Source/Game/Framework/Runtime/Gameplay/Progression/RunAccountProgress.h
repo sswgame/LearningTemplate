@@ -10,6 +10,9 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 namespace sw
@@ -26,10 +29,13 @@ namespace sw
         int32         _deathCount{ 0 };
         int32         _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
 
-        /** @brief `gold=3` · `permanent=lamp:2` 꼴의 줄들입니다. */
-        string toText() const;
-        /** @brief @p text 를 읽습니다. 틀린 줄이 하나라도 있으면 false 이고 상태는 그대로입니다. */
-        [[nodiscard]] bool fromText( const RunUpgradeCatalog& catalog, string_view text );
+        static constexpr FormatDesc kStateFormat{ "RNAC" };
+
+        /** @brief 진행 파일의 바이트입니다(고른 랭크 목록만 싣는다). 깨진 바이트 · 음수 횟수는 거절하고 상태는 그대로입니다. */
+        SW_DECLARE_STATE_IO();
+
+        /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */
+        [[nodiscard]] bool isAllowed( const RunUpgradeCatalog& catalog ) const;
         /** @brief 진행 파일 @p fileName 을 읽습니다. 파일이 없으면 그대로 두고 true, 읽었는데 틀렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool load( const RunUpgradeCatalog& catalog, string_view fileName );
         /** @brief 진행 파일에 씁니다. 쓰지 못하면 경고를 남깁니다. */

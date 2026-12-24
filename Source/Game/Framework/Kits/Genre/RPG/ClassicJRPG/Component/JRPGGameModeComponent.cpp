@@ -147,13 +147,8 @@ namespace sw
     {
         _progress                          = JRPGStoryProgress{};
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        vector<uint8>               bytes;
-        if ( pStats != nullptr && pStats->readProgressFile( JRPGGameModeComponentInternal::kProgressFile, bytes ) )
-        {
-            Archive archive( bytes.data(), bytes.size() );
-            if ( _progress.readState( archive ) == false )
-                SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", JRPGGameModeComponentInternal::kProgressFile );
-        }
+        if ( pStats != nullptr && pStats->readProgress( JRPGGameModeComponentInternal::kProgressFile, _progress ) == false )
+            SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", JRPGGameModeComponentInternal::kProgressFile );
         if ( _progress._roster.getCurrent().empty() && _storyRules._listCharacter.empty() == false )
             (void)_progress._roster.switchTo( _storyRules, _storyRules._listCharacter.front()._id ); // 목록의 주인공이라 거절되지 않는다
         advanceDungeonDay();
@@ -164,9 +159,7 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
             return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 이 판 동안만 남긴다
-        Archive archive;
-        _progress.writeState( archive );
-        if ( pStats->writeProgressFile( JRPGGameModeComponentInternal::kProgressFile, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) ) == false )
+        if ( pStats->writeProgress( JRPGGameModeComponentInternal::kProgressFile, _progress ) == false )
             SW_LOG_WARNING_ID( "JRPG.ProgressNotSaved", "JRPG 판: 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }
 

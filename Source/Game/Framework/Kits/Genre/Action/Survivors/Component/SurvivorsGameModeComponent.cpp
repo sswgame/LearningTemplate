@@ -20,7 +20,7 @@ namespace sw
         struct SurvivorsGameModeComponentInternal
         {
             static constexpr FormatDesc  kStateFormat{ "SVRN" };
-            static constexpr const utf8* kProgressFile = "survivors_progress.txt";
+            static constexpr const utf8* kProgressFile = "survivors.progress";
             static constexpr Duration    kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
         };
     } // namespace
@@ -116,6 +116,21 @@ namespace sw
         if ( hasRun() == false )
             return nullopt;
         return optional<int32>{ _run.getKeepsakeRank() };
+    }
+
+    optional<int32> SurvivorsGameModeComponent::findGold() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return optional<int32>{ _run.getGold() };
+    }
+
+    void SurvivorsGameModeComponent::grantGold( int32 amount )
+    {
+        if ( hasRun() == false )
+            return;
+        _run.addGold( amount );
+        saveProgress();
     }
 
     optional<int32> SurvivorsGameModeComponent::findChoiceCount() const

@@ -26,7 +26,7 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr const utf8* kRogueProgressFile = "rogue_progress.txt";
+            static constexpr const utf8* kRogueProgressFile = "rogue.progress";
             static constexpr FormatDesc  kStateFormat{ "KDAP", 5 }; ///< 5: 갈림길 판. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kStartPointID = "start";

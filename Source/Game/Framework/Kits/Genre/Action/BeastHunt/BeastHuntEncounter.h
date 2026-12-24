@@ -164,6 +164,8 @@ namespace sw
         void placeHunter( HitZone zone );
         /** @brief 괴물이 움직이지도 공격하지도 않게 합니다. */
         void setPacified( bool bPacified ) { _bPacified = bPacified; }
+        /** @brief 괴물을 @p point 로 옮깁니다(시나리오 · 확인용: 웅덩이에 세운다). */
+        void placeQuarry( const float2& point );
         /** @brief 괴물 체력을 최대의 @p ratio 로 깎습니다. */
         void weaken( float32 ratio );
 

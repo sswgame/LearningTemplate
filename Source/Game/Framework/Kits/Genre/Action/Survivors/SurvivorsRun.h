@@ -188,12 +188,14 @@ namespace sw
         int32                         getLevel() const { return _level.getLevel(); }
         int32                         getFloor() const;
         int32                         getGold() const { return _gold; }
-        int32                         getDeathCount() const { return _deathCount; }
-        float32                       getElapsed() const { return _runElapsed; }
-        int32                         getHeat( const RunUpgradeCatalog& catalog ) const { return _build.computeHeat( catalog ); }
-        const RunBuild&               getBuild() const { return _build; }
-        const RunBuild&               getConditions() const { return _conditions; }
-        const RunBuild&               getPermanent() const { return _permanent; }
+        /** @brief 금화를 더합니다(시나리오 · 확인용). */
+        void            addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
+        int32           getDeathCount() const { return _deathCount; }
+        float32         getElapsed() const { return _runElapsed; }
+        int32           getHeat( const RunUpgradeCatalog& catalog ) const { return _build.computeHeat( catalog ); }
+        const RunBuild& getBuild() const { return _build; }
+        const RunBuild& getConditions() const { return _conditions; }
+        const RunBuild& getPermanent() const { return _permanent; }
         /** @brief 지금 건 인연 장신구의 랭크입니다. 걸지 않았으면 0 입니다. */
         int32 getKeepsakeRank() const { return _bondBuild.getRank( _keepsakeID ); }
 

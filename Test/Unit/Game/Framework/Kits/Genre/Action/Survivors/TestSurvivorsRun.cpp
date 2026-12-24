@@ -254,8 +254,12 @@ SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
 
     RunAccountProgress saved = run.captureProgress();
     saved._gold              = 4;
+    Archive written;
+    saved.writeState( written );
     RunAccountProgress read;
-    SW_REQUIRE_TRUE( read.fromText( catalog, saved.toText() ) );
+    Archive            reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( read.readState( reading ) );
+    SW_REQUIRE_TRUE( read.isAllowed( catalog ) );
     SurvivorsRun reopened;
     SW_REQUIRE_TRUE( reopened.initialize( catalog, rules, 2 ) );
     reopened.applyProgress( catalog, read );
@@ -274,11 +278,31 @@ SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
     SW_EXPECT_EQUAL( 0, reopened.getPermanent().getRank( hashed_string( "lamp" ) ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), reopened.getChoices().size() );
 
-    for ( const utf8* pBad : { "permanent=lamp:4", "permanent=horde:1", "permanent=ghost:1", "gold=-1", "keepsake=bell", "nonsense" } )
+    // 카탈로그로 닿을 수 없는 값: 최대 초과, 0 랭크, 다른 종류, 모르는 id, 중복, 인연에 없는 장신구
+    const hashed_string lamp( "lamp" );
+    const hashed_string keepsake( "bell" );
+    for ( const vector<SkillRank>& listBad : { vector<SkillRank>{ { lamp, 4 } }, vector<SkillRank>{ { lamp, 0 } }, vector<SkillRank>{ { hashed_string( "horde" ), 1 } },
+                                               vector<SkillRank>{ { hashed_string( "ghost" ), 1 } }, vector<SkillRank>{ { lamp, 1 }, { lamp, 1 } } } )
     {
         RunAccountProgress refused;
-        SW_EXPECT_FALSE( refused.fromText( catalog, pBad ) );
+        refused._permanent._listRank = listBad;
+        SW_EXPECT_FALSE( refused.isAllowed( catalog ) );
     }
+    RunAccountProgress emptyBond;
+    emptyBond._keepsakeID = keepsake;
+    SW_EXPECT_FALSE( emptyBond.isAllowed( catalog ) );
+
+    // 바이트가 틀리면 상태는 그대로다: 잘린 바이트, 음수 금화
+    RunAccountProgress kept;
+    kept._gold = 7;
+    Archive truncated( written.getData(), written.getSize() - 1 );
+    SW_EXPECT_FALSE( kept.readState( truncated ) );
+    saved._gold = -1;
+    Archive negative;
+    saved.writeState( negative );
+    Archive negativeReading( negative.getData(), negative.getSize() );
+    SW_EXPECT_FALSE( kept.readState( negativeReading ) );
+    SW_EXPECT_EQUAL( 7, kept._gold );
 }
 
 SW_TEST_FILE_END()

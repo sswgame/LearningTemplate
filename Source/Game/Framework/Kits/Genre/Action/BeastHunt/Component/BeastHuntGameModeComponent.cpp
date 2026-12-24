@@ -209,6 +209,12 @@ namespace sw
             _encounter.weaken( static_cast<float32>( percent ) / BeastHuntGameModeComponentInternal::kPercent );
     }
 
+    void BeastHuntGameModeComponent::placeBeast( int32 x, int32 z )
+    {
+        if ( isHunting() )
+            _encounter.placeQuarry( float2{ static_cast<float32>( x ), static_cast<float32>( z ) } );
+    }
+
     optional<int32> BeastHuntGameModeComponent::findPreparing() const
     {
         return hasRun() ? optional<int32>{ _bPreparing == SW_TRUE ? 1 : 0 } : nullopt;
@@ -382,6 +388,16 @@ namespace sw
     optional<int32> BeastHuntGameModeComponent::findElementProcCount() const
     {
         return isHunting() ? optional<int32>{ _encounter.getElementProcs() } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findElementThreshold() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getElementThreshold() } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findStunRemaining() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getStunRemaining() } : nullopt;
     }
 
     optional<int32> BeastHuntGameModeComponent::findDiving() const

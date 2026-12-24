@@ -6,7 +6,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
+
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -24,9 +26,17 @@ namespace sw
     };
 
     /** @brief 공격대의 누적 진행입니다. */
+    REFLECT()
     class SW_KIT_API BossRaidProgress
     {
     public:
+        REFLECT_BODY();
+
+        static constexpr FormatDesc kStateFormat{ "BRPG" };
+
+        /** @brief 진행 파일의 바이트입니다. 깨진 바이트 · 음수 값은 거절하고 상태는 그대로입니다. */
+        SW_DECLARE_STATE_IO();
+
         /** @brief 처음 시작하는 진행(데이터의 시작 아이템 레벨, 골드 0)으로 맞춥니다. */
         void reset( const BossRaidCatalog& catalog );
         /** @brief 시각 @p unixSeconds 가 다른 주면 깬 관문을 잊습니다. */
@@ -40,15 +50,14 @@ namespace sw
         int32 getItemLevel() const { return _itemLevel; }
         int32 getGold() const { return _gold; }
 
-        /** @brief 저장 글(`키=값` 줄)입니다. */
-        string toText() const;
-        /** @brief 저장 글을 되읽습니다. 글이 틀리면 false 이고 상태는 그대로입니다. */
-        [[nodiscard]] bool fromText( string_view text );
-
     private:
-        int64  _week{ 0 };
-        int32  _itemLevel{ 0 };
-        int32  _gold{ 0 };
+        PROPERTY( RuntimeState )
+        int64 _week{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _itemLevel{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _gold{ 0 };
+        PROPERTY( RuntimeState )
         uint32 _clearedMask{ 0 }; ///< 이번 주에 깬 관문(비트 = 관문 번호)
     };
 } // namespace sw

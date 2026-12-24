@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
@@ -19,6 +20,8 @@ namespace sw
     struct SW_KIT_API JRPGStoryProgress
     {
         REFLECT_BODY();
+
+        static constexpr FormatDesc kStateFormat{ "JRPS" };
 
         /** @brief 진행을 바이트로 싣습니다. 깨진 바이트는 상태를 바꾸지 않고 false 입니다. */
         SW_DECLARE_STATE_IO();

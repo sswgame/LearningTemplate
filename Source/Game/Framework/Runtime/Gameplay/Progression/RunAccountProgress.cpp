@@ -4,7 +4,6 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
@@ -15,146 +14,82 @@ namespace sw
     {
         struct RunAccountProgressInternal
         {
-            /** @brief 수 한 칸의 키와 자리입니다. */
-            struct CountField
+            static void serializeRankList( StateIO& io, vector<SkillRank>& inoutListRank )
             {
-                const utf8* _pKey;
-                int32 RunAccountProgress::* _pMember;
-            };
-            /** @brief 랭크 목록 한 칸의 키 · 자리 · 담을 종류입니다. */
-            struct RankField
-            {
-                const utf8* _pKey;
-                RunBuild RunAccountProgress::* _pMember;
-                RunUpgradeKind                 _kind;
-            };
-
-            static constexpr const utf8* kKeepsakeKey = "keepsake";
-            static constexpr CountField  kArrCount[]  = {
-                {  "gold",        &RunAccountProgress::_gold},
-                {  "runs",    &RunAccountProgress::_runCount},
-                {"deaths",  &RunAccountProgress::_deathCount},
-                {  "heat", &RunAccountProgress::_heatCleared},
-            };
-            static constexpr RankField kArrRank[] = {
-                {"permanent",  &RunAccountProgress::_permanent, RunUpgradeKind::Permanent},
-                {"condition", &RunAccountProgress::_conditions, RunUpgradeKind::Condition},
-                {     "bond",  &RunAccountProgress::_bondBuild,  RunUpgradeKind::Keepsake},
-            };
-
-            static void appendLine( string& outText, const utf8* pKey )
-            {
-                outText += pKey;
-                outText += "=";
+                io.list( inoutListRank, []( StateIO& element, SkillRank& rank )
+                {
+                    element.value( rank._id );
+                    element.value( rank._rank );
+                } );
             }
 
-            /** @brief 줄 하나를 @p progress 에 담습니다. */
-            static bool readLine( const RunUpgradeCatalog& catalog, string_view key, string_view value, RunAccountProgress& progress )
+            /** @brief 랭크가 모두 카탈로그의 @p kind 선택지이고, 겹치지 않고, 1 ~ 최대 안이면 true 입니다. */
+            static bool isAllowedBuild( const RunUpgradeCatalog& catalog, const RunBuild& build, RunUpgradeKind kind )
             {
-                for ( const CountField& field : kArrCount )
+                for ( const SkillRank& rank : build._listRank )
                 {
-                    if ( key != field._pKey )
-                        continue;
-                    int32& target = progress.*field._pMember;
-                    return StringUtil::parseInt( value, target ) && target >= 0;
-                }
-                if ( key == kKeepsakeKey )
-                {
-                    progress._keepsakeID = hashed_string( string( value ) );
-                    return true;
-                }
-                for ( const RankField& field : kArrRank )
-                {
-                    if ( key != field._pKey )
-                        continue;
-                    string_view id;
-                    string_view rankText;
-                    if ( StringUtil::trySplitOnce( value, ':', id, rankText ) == false )
+                    const RunUpgradeDef* const pDef = catalog.find( rank._id );
+                    int32                      same = 0;
+                    for ( const SkillRank& other : build._listRank )
+                    {
+                        same += other._id == rank._id ? 1 : 0;
+                    }
+                    const bool bAllowed = pDef != nullptr && pDef->_kind == kind && same == 1 && 1 <= rank._rank && rank._rank <= pDef->_maxRank;
+                    if ( bAllowed == false )
                         return false;
-                    SkillRank rank;
-                    rank._id                          = hashed_string( string( id ) );
-                    const RunUpgradeDef* const pDef   = catalog.find( rank._id );
-                    RunBuild&                  build  = progress.*field._pMember;
-                    const bool                 bKnown = pDef != nullptr && pDef->_kind == field._kind && build.getRank( rank._id ) == 0;
-                    if ( bKnown == false || StringUtil::parseInt( rankText, rank._rank ) == false )
-                        return false;
-                    const bool bInRange = 1 <= rank._rank && rank._rank <= pDef->_maxRank;
-                    if ( bInRange == false )
-                        return false;
-                    build._listRank.push_back( rank );
-                    return true;
                 }
-                return false;
+                return true;
             }
         };
     } // namespace
 
-    string RunAccountProgress::toText() const
+    void RunAccountProgress::serializeState( StateIO& io )
     {
         using Internal = RunAccountProgressInternal;
 
-        string text;
-        for ( const Internal::CountField& field : Internal::kArrCount )
-        {
-            Internal::appendLine( text, field._pKey );
-            StringUtil::appendNumber( text, this->*field._pMember );
-            text += "\n";
-        }
-        if ( _keepsakeID.empty() == false )
-        {
-            Internal::appendLine( text, Internal::kKeepsakeKey );
-            text += _keepsakeID.c_str();
-            text += "\n";
-        }
-        for ( const Internal::RankField& field : Internal::kArrRank )
-        {
-            for ( const SkillRank& rank : ( this->*field._pMember )._listRank )
-            {
-                Internal::appendLine( text, field._pKey );
-                text += rank._id.c_str();
-                text += ":";
-                StringUtil::appendNumber( text, rank._rank );
-                text += "\n";
-            }
-        }
-        return text;
+        io.header( kStateFormat );
+        io.value( _gold );
+        io.value( _runCount );
+        io.value( _deathCount );
+        io.value( _heatCleared );
+        io.value( _keepsakeID );
+        Internal::serializeRankList( io, _permanent._listRank );
+        Internal::serializeRankList( io, _conditions._listRank );
+        Internal::serializeRankList( io, _bondBuild._listRank );
+        const bool bNonNegative = 0 <= _gold && 0 <= _runCount && 0 <= _deathCount && 0 <= _heatCleared;
+        (void)io.check( bNonNegative );
+        io.end();
     }
 
-    bool RunAccountProgress::fromText( const RunUpgradeCatalog& catalog, string_view text )
+    bool RunAccountProgress::isAllowed( const RunUpgradeCatalog& catalog ) const
     {
-        RunAccountProgress read;
-        for ( const string_view line : StringUtil::split( text, "\n" ) )
-        {
-            if ( line.empty() )
-                continue;
-            string_view key;
-            string_view value;
-            if ( StringUtil::trySplitOnce( line, '=', key, value ) == false || RunAccountProgressInternal::readLine( catalog, key, value, read ) == false )
-                return false;
-        }
-        if ( read._keepsakeID.empty() == false && read._bondBuild.getRank( read._keepsakeID ) == 0 )
+        using Internal = RunAccountProgressInternal;
+
+        if ( _keepsakeID.empty() == false && _bondBuild.getRank( _keepsakeID ) == 0 )
             return false;
-        *this = std::move( read );
-        return true;
+        return Internal::isAllowedBuild( catalog, _permanent, RunUpgradeKind::Permanent ) && Internal::isAllowedBuild( catalog, _conditions, RunUpgradeKind::Condition ) &&
+               Internal::isAllowedBuild( catalog, _bondBuild, RunUpgradeKind::Keepsake );
     }
 
     bool RunAccountProgress::load( const RunUpgradeCatalog& catalog, string_view fileName )
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        vector<uint8>               bytes;
-        if ( pStats == nullptr || pStats->readProgressFile( fileName, bytes ) == false )
+        if ( pStats == nullptr )
             return true;
-        if ( fromText( catalog, string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) ) )
+        RunAccountProgress read = *this;
+        if ( pStats->readProgress( fileName, read ) && read.isAllowed( catalog ) )
+        {
+            *this = std::move( read );
             return true;
+        }
         SW_LOG_ERROR_ID( "RunAccountProgress.Refused", "Run progress '%#' does not fit the upgrade catalog - this run starts empty and the file is left as it is", string( fileName ).c_str() );
         return false;
     }
 
     void RunAccountProgress::save( string_view fileName ) const
     {
-        const string                text   = toText();
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgressFile( fileName, vector<uint8>( text.begin(), text.end() ) ) == false )
+        if ( pStats == nullptr || pStats->writeProgress( fileName, *this ) == false )
             SW_LOG_WARNING_ID( "RunAccountProgress.NotSaved", "Run progress '%#' could not be saved - it is lost when this game ends", string( fileName ).c_str() );
     }
 } // namespace sw

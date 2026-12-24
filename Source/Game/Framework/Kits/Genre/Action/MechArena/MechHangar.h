@@ -6,8 +6,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
@@ -21,6 +23,11 @@ namespace sw
     class SW_KIT_API MechHangar
     {
     public:
+        static constexpr FormatDesc kStateFormat{ "MHGR" };
+
+        /** @brief 진행 파일의 바이트(개발 점수와 보유 기체 id)입니다. 트리로 닿을 수 없는 배치는 거절하고 상태는 그대로입니다. */
+        SW_DECLARE_STATE_IO();
+
         /** @brief @p pTree 로 빈 격납고를 엽니다. nullptr 이면 모든 기체를 보유합니다. */
         void        initialize( const SkillTreeDef* pTree ) { _state.initialize( pTree ); }
         bool        isOwned( const hashed_string& mechID ) const;
@@ -29,10 +36,6 @@ namespace sw
         SkillResult develop( const hashed_string& mechID ) { return _state.rankUp( mechID, 0 ); }
         /** @brief 트리 순서로 지금 개발할 수 있는 첫 기체를 개발합니다. 없으면 빈 값입니다. */
         [[nodiscard]] optional<hashed_string> developNext();
-        /** @brief 저장 글입니다(`points=N` 줄과 개발한 기체 id 줄). */
-        string toText() const;
-        /** @brief 저장 글을 되읽습니다. 글이 틀렸거나 트리로 닿을 수 없는 배치면 false 이고 상태는 그대로입니다. */
-        [[nodiscard]] bool fromText( string_view text );
 
     private:
         SkillTreeState _state{};

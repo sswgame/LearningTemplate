@@ -10,6 +10,7 @@ namespace sw
 {
     void JRPGStoryProgress::serializeState( StateIO& io )
     {
+        io.header( kStateFormat );
         io.reflected( *this );
         io.end();
     }
