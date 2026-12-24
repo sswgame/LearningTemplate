@@ -44,7 +44,7 @@
 	<Word id="ambush" text="매복"/>
 	<Word id="treasure" text="보물"/>
 
-	<Defense guardArc="360" guardChip="0.2" guardPoise="0.5" riposteMultiplier="2" riposteTime="1" parryStagger="1.2">
+	<Defense guardArc="360" guardChip="0.2" guardPoise="0.5" riposteMultiplier="2" riposteTime="1">
 		<Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry>
 	</Defense>
 	<Stamina max="100" regenRate="30" regenDelay="0.8"/>

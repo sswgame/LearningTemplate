@@ -35,7 +35,7 @@ namespace
             <Transform focusCost="40" duration="8"/>
             <Clone focusCost="40" duration="5" count="2"/>
             <Immobilize focusCost="30" duration="5" breakDamage="30"/>
-            <Summon x="4" z="-4"/>
+            <Summon x="4" z="-4" interval="0.5"/>
             <Defense guardChip="0.2"><Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry></Defense>
             <Stamina max="100" regenRate="30"/>
         </RuinTrialCatalog>)" );
@@ -216,6 +216,71 @@ SW_TEST_CASE( RuinTrialEncounterTest, MessagesKeepOnlyTheNewestAndMountBlocksRol
     roll._bRoll = true;
     trial.step( roll );
     SW_EXPECT_EQUAL( 0, encounter.getStats()._rolls );
+}
+
+SW_TEST_CASE( RuinTrialEncounterTest, SummonedAllyFightsAgainAfterAStandoff )
+{
+    Trial trial;
+    SW_REQUIRE_TRUE( trial.open() );
+    RuinTrialEncounter& encounter = trial._encounter;
+    encounter.setPacified( true );
+    encounter.placePlayer( float2{ 4.0f, -4.0f } );
+    RuinTrialCommand interact;
+    interact._bInteract = true;
+    trial.step( interact );
+    SW_REQUIRE_TRUE( encounter.getStats()._summons == 1 );
+
+    encounter.placeByFoe( 0 );
+    RuinTrialCommand standoff;
+    standoff._bStandoff = true;
+    trial.step( standoff );
+    trial.run( 20.0f, RuinTrialCommand{}, [&encounter]()
+    { return encounter.getCue() == RuinTrialCue::Strike; } );
+    trial.step( standoff );
+    SW_REQUIRE_TRUE( encounter.getStats()._standoffWins == 1 );
+
+    encounter.placeByBoss( false );
+    const float32 before = encounter.getBossHealth().getHealth();
+    trial.wait( 2.0f );
+    SW_EXPECT_TRUE( encounter.getBossHealth().getHealth() < before );
+}
+
+SW_TEST_CASE( RuinTrialEncounterTest, OnlyAMovingMountedSwingCharges )
+{
+    float32 arrDamage[2]{};
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        Trial trial;
+        SW_REQUIRE_TRUE( trial.open() );
+        RuinTrialEncounter& encounter = trial._encounter;
+        encounter.setPacified( true );
+        encounter.placeByBoss( false );
+        RuinTrialCommand mount;
+        mount._bMount = true;
+        trial.step( mount );
+        RuinTrialCommand attack;
+        attack._bAttack = true;
+        attack._move    = float2{ 0.0f, static_cast<float32>( index ) };
+        const float32 before = encounter.getBossHealth().getHealth();
+        trial.step( attack );
+        trial.wait( 1.0f );
+        arrDamage[index] = before - encounter.getBossHealth().getHealth();
+    }
+    SW_EXPECT_TRUE( arrDamage[0] > 0.0f );
+    SW_EXPECT_TRUE( arrDamage[1] > arrDamage[0] );
+}
+
+SW_TEST_CASE( RuinTrialEncounterTest, RebindKeepsTheSpentStamina )
+{
+    Trial trial;
+    SW_REQUIRE_TRUE( trial.open() );
+    RuinTrialEncounter& encounter = trial._encounter;
+    RuinTrialCommand    roll;
+    roll._bRoll = true;
+    trial.step( roll );
+    const float32 spent = encounter.getStamina().getValue();
+    SW_REQUIRE_TRUE( encounter.bind( trial._catalog ) );
+    SW_EXPECT_TRUE( encounter.getStamina().getValue() == spent );
 }
 
 SW_TEST_FILE_END()

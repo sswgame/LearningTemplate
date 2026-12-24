@@ -64,10 +64,14 @@ namespace sw
     {
         const bool bShape = _listFoe.size() == catalog.getFoes().size() && 0 <= _gear && _gear < static_cast<int32>( catalog.getGears().size() ) &&
                             0 <= _stance && _stance < static_cast<int32>( catalog.getStances().size() ) && _standoffFoe < static_cast<int32>( _listFoe.size() );
-        const bool bText = 0 <= _phrase && _phrase < static_cast<int32>( catalog.getPhrases().size() ) && 0 <= _word && _word < static_cast<int32>( catalog.getWords().size() );
-        if ( bShape == false || bText == false )
+        const bool bDuelTarget = _cue == RuinTrialCue::None || 0 <= _standoffFoe;
+        const bool bText       = 0 <= _phrase && _phrase < static_cast<int32>( catalog.getPhrases().size() ) && 0 <= _word && _word < static_cast<int32>( catalog.getWords().size() );
+        const bool bIndex      = bShape && bText;
+        if ( bIndex == false || bDuelTarget == false )
             return false;
         _pCatalog = &catalog;
+        if ( _staminaGauge.replaceSettings( catalog.getStamina() ) == false )
+            return false;
         HealthRules playerRules;
         playerRules._maxHealth = catalog.getRules()._playerHealth;
         if ( _player.replaceSettings( playerRules ) == false || _boss.replaceSettings( catalog.getBoss()._health ) == false )
@@ -273,7 +277,11 @@ namespace sw
             const bool bBusy = _recoveryTimer.isActive() || _rollTimer.isActive();
             const bool bFree = bBusy == false && _cue == RuinTrialCue::None;
             if ( bFree && _staminaGauge.trySpend( gear._stamina ) )
+            {
+                // 휘두르는 동안은 못 움직이므로 돌진은 휘두르기를 시작할 때 정한다
+                _bCharging = _bMounted && move.getLength() > MathUtil::kLooseEpsilon;
                 _swingTimer.start( gear._windup );
+            }
         }
 
         // 혈흔을 밟으면 잃은 재를 되찾는다
@@ -321,10 +329,7 @@ namespace sw
         float32 damage = gear._damage;
         float32 poise  = gear._poise;
         if ( _bMounted )
-        {
-            const bool bCharge = _rollTimer.isActive() == false && _facing.getLength() > 0.0f;
-            damage *= rules._mountDamageScale * ( bCharge ? rules._chargeScale : 1.0f );
-        }
+            damage *= rules._mountDamageScale * ( _bCharging ? rules._chargeScale : 1.0f );
         if ( _bClimbing )
             damage *= rules._climbDamageScale;
         if ( _transformTimer.isActive() )
@@ -608,8 +613,10 @@ namespace sw
         for ( RuinTrialPhantom& phantom : _listPhantom )
         {
             (void)phantom._life.update( frameTime );
-            // 일기토는 일대일이다 — 끼어들면 상대가 신호 전에 죽는다
-            if ( phantom._interval.update( frameTime ) == false || _cue != RuinTrialCue::None )
+            // 일기토는 일대일이다 — 끼어들면 상대가 신호 전에 죽는다. 간격은 흘리지 않는다(끝난 스텝을 놓치면 다시 걸리지 않는다)
+            if ( _cue != RuinTrialCue::None )
+                continue;
+            if ( phantom._interval.update( frameTime ) == false )
                 continue;
             const float32  damage   = phantom._bClone ? _pCatalog->getClone()._damage : _pCatalog->getSummon()._damage;
             const Duration interval = phantom._bClone ? _pCatalog->getClone()._interval : _pCatalog->getSummon()._interval;

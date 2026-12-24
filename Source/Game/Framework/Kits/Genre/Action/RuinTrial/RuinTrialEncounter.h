@@ -332,6 +332,8 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bGuarding{ false };
         PROPERTY( RuntimeState )
+        bool _bCharging{ false }; ///< 지금 휘두르는 공격이 말을 달리며 시작됐다
+        PROPERTY( RuntimeState )
         bool _bInvaded{ false };
         PROPERTY( RuntimeState )
         bool _bPacified{ false };
