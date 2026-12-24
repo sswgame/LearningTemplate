@@ -76,6 +76,8 @@
   <inputMap path="guid:55135b13066d49b9a4d05a40fd908339"/>
   <!-- 배틀로얄 미니게임(minigames/battle_royale)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:40265e9564804dfaae65f2cec96b5da7"/>
+  <!-- 공격로 대전 미니게임(minigames/lane_battle)의 입력 — 꺼진 레이어(미니게임이 켠다). -->
+  <inputMap path="guid:97c15ebbd79b43b3aa292c76943c5d2b"/>
   <!-- 격투 미니게임(minigames/fighting)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:a532fcce7ad94928aa79c69800493497"/>
   <!-- 비대칭 공포 미니게임(minigames/asymmetric_horror)의 쓰기 — 꺼진 레이어 AsymmetricHorror(미니게임이 켠다). 로컬 사용자 둘이 같은 액션을 자기 장치로 읽는다. -->
