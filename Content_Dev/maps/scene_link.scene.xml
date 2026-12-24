@@ -142,5 +142,70 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 2D: 떨어지는 상자 · 캐릭터가 Z 축으로 90도 도는 상자 링크를 지나 옆으로 난다. 2D 물리에는 바닥이 없다. -->
+		<entity id="11" name="Gate2DBox">
+			<GameObject _schemaVersion="0" _name="Gate2DBox" _bActive="true">
+				<_listComponent>
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="None" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc2D _type="Box" _halfExtents="2,2" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
+								<_listPoint />
+							</PhysicsShapeDesc2D>
+						</_listShape>
+					</RigidBody2DComponent>
+					<SceneLinkComponent _localID="6301528874120931001" _localPosition="-30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _destination="12" _boundary="Box" _halfExtents="1,1,1" />
+					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="12" name="Exit2DBox">
+			<GameObject _schemaVersion="0" _name="Exit2DBox" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6301528874120931002" _localPosition="-30,20,0" _localRotation="0,0,1.5707964" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="Crate2D">
+			<GameObject _schemaVersion="0" _name="Crate2D" _bActive="true">
+				<_listComponent>
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-30,7,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.25,0.25" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
+								<_listPoint />
+							</PhysicsShapeDesc2D>
+						</_listShape>
+					</RigidBody2DComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="Gate2DWalker">
+			<GameObject _schemaVersion="0" _name="Gate2DWalker" _bActive="true">
+				<_listComponent>
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-50,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="None" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc2D _type="Box" _halfExtents="2,2" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
+								<_listPoint />
+							</PhysicsShapeDesc2D>
+						</_listShape>
+					</RigidBody2DComponent>
+					<SceneLinkComponent _localID="6301528874120931001" _localPosition="-50,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _destination="15" _boundary="Box" _halfExtents="1,1,1" />
+					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="15" name="Exit2DWalker">
+			<GameObject _schemaVersion="0" _name="Exit2DWalker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6301528874120931002" _localPosition="-50,20,0" _localRotation="0,0,1.5707964" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="16" name="Walker2D">
+			<GameObject _schemaVersion="0" _name="Walker2D" _bActive="true">
+				<_listComponent>
+					<CharacterController2DComponent _localID="17067313868497496670" _localPosition="-50,7,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.4" _maxSlopeAngle="45" _gravityScale="1" _layer="Character" _bInnerBody="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>
