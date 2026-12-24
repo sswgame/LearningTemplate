@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시네마틱 액션 시연 카메라. 기본 블렌드는 컷이지만 디렉터의 원테이크 길이가 모든 전환을 블렌드로 바꾼다. -->
+<CameraPresetCatalog>
+	<DefaultBlend curve="Cut" duration="0" />
+	<Preset id="follow">
+		<View mode="Fixed" offset="0,22,-24" yaw="0" pitch="42" />
+		<Lens fieldOfViewY="51.5662" nearPlane="0.1" farPlane="200" />
+	</Preset>
+	<Preset id="finisher">
+		<View mode="Fixed" offset="4,3,1" yaw="-60" pitch="20" />
+		<Lens fieldOfViewY="40" nearPlane="0.1" farPlane="200" />
+	</Preset>
+</CameraPresetCatalog>
