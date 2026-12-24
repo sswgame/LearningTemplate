@@ -1053,8 +1053,7 @@ namespace sw
         for ( size_t enemyIndex = 0; enemyIndex < _listEnemy.size(); )
         {
             const EnemyRecord&            record  = _listEnemy[enemyIndex];
-            GameObject*                   pObject = pManager->resolveGameObject( record._object );
-            ShooterEnemyComponent*        pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+            ShooterEnemyComponent*        pEnemy  = ShooterEnemyComponent::findOn( *pManager, record._object );
             const ShooterReplicatedEnemy* pSample = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _listReplicaSample, record._netObjectID );
             if ( pEnemy == nullptr || pSample == nullptr )
             {
@@ -1104,9 +1103,8 @@ namespace sw
         int32 nearCount = 0;
         for ( size_t enemyIndex = 0; enemyIndex < _listEnemy.size(); )
         {
-            EnemyRecord&                 record  = _listEnemy[enemyIndex];
-            GameObject*                  pObject = pManager->resolveGameObject( record._object );
-            const ShooterEnemyComponent* pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+            EnemyRecord&                 record = _listEnemy[enemyIndex];
+            const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( *pManager, record._object );
             // 쓰러진 순간 한 번만 처치 수, 신호, 효과음을 내고 감독의 예산 슬롯을 돌려준다. 시체는 시체 시간 동안 남는다.
             const bool bJustDied = pEnemy != nullptr && pEnemy->isDead() && record._bCounted == SW_FALSE;
             if ( bJustDied )

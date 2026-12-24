@@ -18,6 +18,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
@@ -74,6 +75,12 @@ namespace sw
         , _bReplica{ SW_FALSE }
         , _reserved{ 0 }
     {
+    }
+
+    ShooterEnemyComponent* ShooterEnemyComponent::findOn( GameObjectManager& manager, GameObjectHandle handle )
+    {
+        GameObject* const pObject = manager.resolveGameObject( handle );
+        return pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
     }
 
     bool ShooterEnemyComponent::launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed )

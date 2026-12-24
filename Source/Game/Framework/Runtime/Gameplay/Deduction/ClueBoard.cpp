@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Deduction/ClueBoard.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -28,12 +29,7 @@ namespace sw
 
     const ClueEntry* ClueBoard::findClue( const hashed_string& clueID ) const
     {
-        for ( const ClueEntry& entry : _listClue )
-        {
-            if ( entry._id == clueID )
-                return &entry;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ClueEntry::_id>( _listClue, clueID );
     }
 
     optional<int32> ClueBoard::findRevision( const hashed_string& clueID ) const
@@ -68,12 +64,8 @@ namespace sw
 
     bool ClueBoard::isLinked( const hashed_string& first, const hashed_string& second ) const
     {
-        for ( const ClueLink& linked : _listLink )
-        {
-            if ( linked.isSame( first, second ) )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listLink, [&]( const ClueLink& linked )
+        { return linked.isSame( first, second ); } );
     }
 
     void ClueBoard::clear()

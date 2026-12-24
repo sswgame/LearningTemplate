@@ -135,8 +135,7 @@ namespace sw
 
     int32 ContentRatingSubsystem::readValue( const hashed_string& ruleID ) const
     {
-        const optional<int32> value = readRule( ruleID );
-        return value.has_value() ? *value : ContentAgeProfile::kUnknown;
+        return readRule( ruleID ).value_or( ContentAgeProfile::kUnknown );
     }
 
     void ContentRatingSubsystem::stopSubsystem()
@@ -153,14 +152,10 @@ namespace sw
     optional<int32> ContentRatingSubsystem::readRule( const hashed_string& ruleID ) const
     {
         const ContentRuleCatalog* const pCatalog = findCatalog();
-        if ( pCatalog == nullptr )
+        const ContentRuleDef* const     pRule    = pCatalog != nullptr ? pCatalog->find( ruleID ) : nullptr;
+        if ( pRule == nullptr )
             return nullopt;
-        for ( const ContentRuleDef& rule : pCatalog->getAll() )
-        {
-            if ( rule._id == ruleID )
-                return rule.limitValue( rule._defaultValue, computeRuleAge( rule ) );
-        }
-        return nullopt;
+        return pRule->limitValue( pRule->_defaultValue, computeRuleAge( *pRule ) );
     }
 
     int32 ContentRatingSubsystem::getAllowedAge() const

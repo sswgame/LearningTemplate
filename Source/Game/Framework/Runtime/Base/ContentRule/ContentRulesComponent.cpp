@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -133,12 +134,7 @@ namespace sw
 
     const ContentRuleDef* ContentRulesComponent::findRule( const hashed_string& id ) const
     {
-        for ( const ContentRuleDef& rule : getRules() )
-        {
-            if ( rule._id == id )
-                return &rule;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ContentRuleDef::_id>( getRules(), id );
     }
 
     int32 ContentRulesComponent::getChosenValue( const ContentRuleDef& rule ) const

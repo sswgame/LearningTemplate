@@ -62,7 +62,7 @@ namespace sw
 
     int32 ShooterWardRules::computeLitSegments( float32 ratio, int32 segmentCount )
     {
-        const float32 lit = MathUtil::ceil( MathUtil::clamp( ratio, 0.0f, 1.0f ) * static_cast<float32>( segmentCount ) );
+        const float32 lit = MathUtil::ceil( MathUtil::saturate( ratio ) * static_cast<float32>( segmentCount ) );
         return static_cast<int32>( lit );
     }
 } // namespace sw
