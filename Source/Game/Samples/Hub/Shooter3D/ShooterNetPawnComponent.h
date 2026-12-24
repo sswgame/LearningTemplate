@@ -421,6 +421,7 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;
-        HubSessionKickServer   _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
+        PROPERTY( Transient )
+        HubSessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
     };
 } // namespace sw

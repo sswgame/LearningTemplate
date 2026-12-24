@@ -465,6 +465,26 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Hub.RemovedForAbuse" source="You were removed from the room for abusive behavior.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.RemovedForCheating" source="You were removed from the room for cheating.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.RemovedForIdling" source="You were removed from the room for being idle.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.RemovedForOther" source="You were removed from the room.">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubCard.Blue" source="B">
 			<origins>
 				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>

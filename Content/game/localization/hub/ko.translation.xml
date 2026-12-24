@@ -109,6 +109,16 @@
 		<entry key="Hollow Stag" text="텅 빈 수사슴" sourceHash="0b3a71e1453de039" />
 		<entry key="Hour" text="시각" sourceHash="6b0bffd88024372f" />
 		<entry key="Howler Oil" text="하울러 오일" sourceHash="ede06b44ef7fada0" />
+		<entry key="Hub.RemovedForAbuse"
+		       text="욕설 · 괴롭힘으로 방에서 내보내졌습니다."
+		       sourceHash="bcfcf7b03b7df9e7" />
+		<entry key="Hub.RemovedForCheating"
+		       text="부정 행위로 방에서 내보내졌습니다."
+		       sourceHash="3f072de4b1babc29" />
+		<entry key="Hub.RemovedForIdling"
+		       text="자리를 비워 방에서 내보내졌습니다."
+		       sourceHash="724be95eb1936e33" />
+		<entry key="Hub.RemovedForOther" text="방에서 내보내졌습니다." sourceHash="d87f3cfd7d55cd2f" />
 		<entry key="HubCard.Blue" text="파랑" sourceHash="af63ff4c86022805" />
 		<entry key="HubCard.Card" text="{color}{value}" sourceHash="70ba07cecf43eed9" />
 		<entry key="HubCard.DrawTwo" text="+2" sourceHash="07e48c07b4a95568" />

@@ -550,6 +550,26 @@ msgctxt "Howler Oil"
 msgid "Howler Oil"
 msgstr "하울러 오일"
 
+#: Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp
+msgctxt "Hub.RemovedForAbuse"
+msgid "You were removed from the room for abusive behavior."
+msgstr "욕설 · 괴롭힘으로 방에서 내보내졌습니다."
+
+#: Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp
+msgctxt "Hub.RemovedForCheating"
+msgid "You were removed from the room for cheating."
+msgstr "부정 행위로 방에서 내보내졌습니다."
+
+#: Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp
+msgctxt "Hub.RemovedForIdling"
+msgid "You were removed from the room for being idle."
+msgstr "자리를 비워 방에서 내보내졌습니다."
+
+#: Source/Game/Samples/Hub/Online/HubOnlineFlow.cpp
+msgctxt "Hub.RemovedForOther"
+msgid "You were removed from the room."
+msgstr "방에서 내보내졌습니다."
+
 #: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Blue"
 msgid "B"

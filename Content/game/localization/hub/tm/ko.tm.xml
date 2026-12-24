@@ -326,6 +326,13 @@
 		<entry source="You got out" text="빠져나왔습니다" />
 		<entry source="You notice the witness avoiding your eyes." text="증인이 눈을 피하는 것이 보인다." />
 		<entry source="You were defeated" text="쓰러졌다" />
+		<entry source="You were removed from the room for abusive behavior."
+		       text="욕설 · 괴롭힘으로 방에서 내보내졌습니다." />
+		<entry source="You were removed from the room for being idle."
+		       text="자리를 비워 방에서 내보내졌습니다." />
+		<entry source="You were removed from the room for cheating."
+		       text="부정 행위로 방에서 내보내졌습니다." />
+		<entry source="You were removed from the room." text="방에서 내보내졌습니다." />
 		<entry source="You win the battle!" text="전투에서 이겼다!" />
 		<entry source="You win the party!" text="우승했다!" />
 		<entry source="Your block" text="내 방어" />

@@ -8,6 +8,8 @@
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/UI/Interface/IPlayerNotificationSink.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -42,6 +44,19 @@ namespace sw
         {
             /** @brief 씬의 넷 링크를 뗍니다. 씬의 처리기는 다음 프레임에 내려가므로 세션은 그 뒤에 닫거나 연다. */
             static void detachSceneNetLink() { game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} ); }
+
+            /** @brief 방(로비 · 세션)에서 내보내진 까닭을 플레이어에게 알립니다. UI 가 없는 프로세스는 건너뜁니다. */
+            static void showRemovalNotification( KickReason reason )
+            {
+                // `KickReason` 의 None 다음 차례다
+                static constexpr const utf8* kNotificationKeys[] = { SW_LOCKEYREF( "Hub", "RemovedForAbuse" ), SW_LOCKEYREF( "Hub", "RemovedForCheating" ), SW_LOCKEYREF( "Hub", "RemovedForIdling" ),
+                                                                     SW_LOCKEYREF( "Hub", "RemovedForOther" ) };
+                static_assert( std::size( kNotificationKeys ) + 1 == static_cast<size_t>( KickReason::Count ) );
+                IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();
+                const bool                     bKnownReason   = reason != KickReason::None && reason < KickReason::Count;
+                if ( pNotifications != nullptr && bKnownReason )
+                    pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationKind::Warning );
+            }
 
             static void onLiveEvents( const OnlineResult<LiveOpsStateReply>& result )
             {
@@ -397,7 +412,10 @@ namespace sw
         _lobby              = LobbySnapshot{};
         _lobbyRemovedReason = lobby._removedReason;
         if ( lobby._removedReason != KickReason::None )
+        {
             _lobbyMinigame = hashed_string{}; // 내보내진 로비의 경기로 옮기지 않는다
+            HubOnlineFlowInternal::showRemovalNotification( lobby._removedReason );
+        }
         SW_LOG_INFO_ID( "Hub.LobbyRemoved", "[Hub] removed from lobby %# (reason %#)", lobby._lobbyID, getEnumName( lobby._removedReason ) );
     }
 
@@ -424,10 +442,11 @@ namespace sw
             }
             SW_LOG_INFO_ID( "Hub.OnlineMatchFound", "[Hub] online match found (match %#, mode %#, server %#:%#)", assignment._matchID, assignment._modeID.c_str(),
                             assignment._address.c_str(), assignment._port );
-            // 로비 경기의 배정은 티켓이 없고 이 흐름이 줄을 서지 않았다 — 만들거나 들어간 로비의 미니게임으로 간다
-            const bool bLobbyMatch = assignment._ticketID == 0 && _lobbyMinigame.empty() == false;
-            if ( bLobbyMatch && canLeaveForMatch( session, _lobbyMinigame.c_str() ) )
+            if ( assignment._ticketID == 0 )
             {
+                // 로비 경기의 배정은 티켓이 없고 이 흐름이 줄을 서지 않았다 — 만들거나 들어간 로비의 미니게임으로 간다. 줄을 선 매치의 미니게임으로 읽지 않는다
+                if ( _lobbyMinigame.empty() || canLeaveForMatch( session, _lobbyMinigame.c_str() ) == false )
+                    continue;
                 _matchMinigame = _lobbyMinigame;
                 _lobbyMinigame = hashed_string{};
             }
@@ -567,7 +586,8 @@ namespace sw
         }
         if ( _matchState == HubMatchState::Leaving && minigames.isLeaving() == false )
         {
-            (void)_sessionKick.consumeRemoval(); // 매치에서 내보내진 것은 허브 접속을 막지 않는다(사유는 남는다)
+            if ( _sessionKick.consumeRemoval() ) // 매치에서 내보내진 것은 허브 접속을 막지 않는다
+                HubOnlineFlowInternal::showRemovalNotification( _sessionKick.getRemovedReason() );
             reconnectHub( session );
         }
     }
@@ -626,6 +646,7 @@ namespace sw
         if ( _sessionKick.consumeRemoval() )
         {
             SW_LOG_INFO_ID( "Hub.RemovedFromServer", "[Hub] removed from the hub server session - it is not joined again and the player leaves the server's hub" );
+            HubOnlineFlowInternal::showRemovalNotification( _sessionKick.getRemovedReason() );
             leaveHub();
             return;
         }
