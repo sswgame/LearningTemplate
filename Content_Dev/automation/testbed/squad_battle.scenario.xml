@@ -107,5 +107,23 @@
 	<WaitUntil watch="Dialogue.State" target="Iris" is="ShowingDialogue" timeoutFrames="30"/>
 	<Expect watch="Reputation.Value" target="Player" key="squad.iris" equals="10"/>
 
+	<!-- 부옵션 장비: 조준 장치를 끼고 재설정하면 다음 판의 배율이 오른다. 값이 고정(min = max)이라 씨앗과 무관하다 -->
+	<DevCommand line="equipment.give Player squad_targeting_core"/>
+	<DevCommand line="equipment.equip Player 0"/>
+	<Expect watch="Equipment.Stat" target="Player" key="squadDamage" equals="0"/>
+	<DevCommand line="equipment.reroll Player Head 0" expect="Failed"/> <!-- 골드 없음 -->
+	<DevCommand line="cheat.money 100"/>
+	<DevCommand line="equipment.reroll Player Head 0"/>
+	<Expect watch="Equipment.Stat" target="Player" key="squadDamage" equals="20"/>
+	<Expect watch="Equipment.Stat" target="Player" key="squadCover" equals="30"/>
+	<Expect watch="Session.Money" equals="80"/>
+	<DevCommand line="equipment.reroll Player Head 2"/>
+	<Expect watch="Session.Money" equals="60"/>
+	<DevCommand line="equipment.reroll Player Head 3" expect="Failed"/>
+	<Intent pawn="Player" buttons="Squad.Mode" frames="2"/>
+	<WaitUntil watch="Squad.Mode" target="Player" equals="0" timeoutFrames="30"/>
+	<Intent pawn="Player" buttons="Squad.Start" frames="2"/>
+	<WaitUntil watch="Squad.GearDamage" target="Player" equals="20" timeoutFrames="30"/>
+
 	<Pass/>
 </Scenario>

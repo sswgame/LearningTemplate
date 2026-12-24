@@ -163,6 +163,10 @@ namespace sw
         int32 _restDecorPerDay{ 10 }; ///< 방 꾸밈 점수 이만큼마다 휴식 날 수가 하루 는다
         PROPERTY( Min = 0 )
         int32 _restAffinity{ 0 }; ///< 휴식 버프: 쉰 몫이 남은 동안 입주 NPC 와의 활동에 더하는 호감
+        PROPERTY( Min = 0 )
+        int32 _idlePerHour{ 0 }; ///< 부지의 방치 보상(시간당, `currency`). 보관함을 열면 받는다. 0 이면 없다
+        PROPERTY( Min = 0 )
+        int32 _idleCapHours{ 24 }; ///< 방치 보상이 쌓이는 상한 시간
     };
 } // namespace sw
 

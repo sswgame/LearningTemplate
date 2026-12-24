@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵 — 늪가죽 한 벌(방어구 스킬 · 세트 보너스) · 늪 스튜(식사) · 동행 셋 → 인원 비례 체력 → 영역 다툼.
+  영역을 다투는 괴물은 40 초 뒤에 온다(fen.beasthunt.xml 의 <Rival delay>).
+-->
+<Scenario name="game.beast_hunt.beast_hunt_party" fixedDelta="0.0166667" timeoutFrames="4200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="BeastHunt.Armor"/>
+	<WaitUntil watch="BeastHunt.Loadout" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.Meal" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Allies"/>
+	<WaitUntil watch="BeastHunt.Members" equals="2" timeoutFrames="30"/>
+	<Action name="BeastHunt.Allies"/>
+	<WaitUntil watch="BeastHunt.Members" equals="3" timeoutFrames="30"/>
+	<Action name="BeastHunt.Allies"/>
+	<WaitUntil watch="BeastHunt.Members" equals="4" timeoutFrames="30"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<!-- 1500 × 2.5, 100 + 스튜 2 단계 × 25, 방어구 3 + 세트 1 = 공격 2 단계 -->
+	<Expect watch="BeastHunt.QuarryMaxHealth" equals="3750"/>
+	<Expect watch="BeastHunt.HunterMaxHealth" equals="150"/>
+	<Expect watch="BeastHunt.AttackBonus" near="0.2" tolerance="0.001"/>
+	<!-- 동행이 때려 분노하고, 이어 다른 괴물이 와 영역을 다툰다 -->
+	<WaitUntil watch="BeastHunt.Rages" atLeast="1" timeoutFrames="2400"/>
+	<WaitUntil watch="BeastHunt.TurfWars" equals="1" timeoutFrames="3000"/>
+	<Pass/>
+</Scenario>

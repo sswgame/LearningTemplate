@@ -63,7 +63,7 @@ namespace sw
     class SW_GAME_API PlayerStall
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "STAL", 1 }; ///< 1: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "STAL", 2 }; ///< 2: 가방 슬롯에 부옵션. 옛 판은 읽지 않는다
         /** @brief 올릴 수 있는 값의 상한입니다(수수료 셈이 int64 를 넘지 않게). */
         static constexpr int64 kMaxAskPrice = 1000000000000;
 

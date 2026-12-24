@@ -86,6 +86,11 @@
   <Item id="howler_oil" name="Howler Oil" category="Consumable"><MonsterHuntAlchemy kind="Oil" element="HowlerOil" hits="6" charges="1"/></Item>
   <Item id="mire_bomb" name="Mire Bomb" category="Consumable"><MonsterHuntAlchemy kind="Bomb" element="Blast" charges="1"/></Item>
   <Item id="amber_tonic" name="Amber Tonic" category="Consumable"><MonsterHuntAlchemy kind="Potion" toxicity="25" duration="10" charges="2"/></Item>
+  <!-- 대형 괴물 수렵(minigames/beast_hunt)의 갈무리 · 포획 소재(data/beast_hunt/fen.loot.xml). 외형이 없다. -->
+  <Item id="fen_hide" name="Fen Hide" category="Material" maxStack="20"/>
+  <Item id="fen_fang" name="Fen Fang" category="Material" maxStack="20"/>
+  <Item id="fen_tail" name="Fen Tail" category="Material" maxStack="5"/>
+  <Item id="fen_scale" name="Fen Scale" category="Material" maxStack="20"/>
   <!-- 생존 공포 미니게임(*.horror.xml)의 열쇠 · 약초 · 잉크 리본 · 탄. 쓰임은 <SurvivalHorrorItem> 조각, 격자 칸은 <GridShape>(없으면 1x1)다. 외형이 없다. -->
   <Item id="keyRed" name="Red Key" category="Key"><SurvivalHorrorItem kind="Key"/></Item>
   <Item id="herbGreen" name="Green Herb" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
@@ -132,6 +137,8 @@
   <Item id="blade_rune" name="Runed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="6"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="blade_master" name="Masterwork Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="10"/><Salvage item="iron_shard" count="3"/></Item>
   <Item id="blade_cursed" name="Cursed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" enhance="Cursed"><Stats attack="4"/></Item>
+  <!-- 분대전 조준 장치 — 부옵션(rerollGold 로 다시 굴린다)이 분대전의 배율이 된다(백분율, SquadBattleDemoComponent). -->
+  <Item id="squad_targeting_core" name="Targeting Core" category="Armor" slot="Head" options="3" rerollGold="20"><Option id="squadDamage" min="20" max="20"/><Option id="squadCover" min="30" max="30"/><Option id="squadBurst" min="10" max="10"/></Item>
   <Item id="sigil_oath" name="Oath Sigil" category="Quest" bound="true"/>
   <Item id="gem_nova" name="Nova Gem" category="Material" socketKind="Gem" wornEffects="GE_GemNova"/>
   <Item id="gem_ward" name="Ward Gem" category="Material" socketKind="Gem" wornEffects="GE_GemWard"/>

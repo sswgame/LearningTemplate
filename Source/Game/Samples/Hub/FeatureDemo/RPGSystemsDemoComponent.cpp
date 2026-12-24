@@ -24,15 +24,8 @@ namespace sw
 
     bool RPGSystemsDemoComponent::startGame()
     {
-        _chart.clear();
-        for ( const hashed_string& element : _listElement )
-        {
-            _chart.addElement( element );
-        }
-        for ( const ElementReactionParams& reaction : _listReaction )
-        {
-            _chart.addReaction( reaction );
-        }
+        if ( acquireRequired( _elementChart.path(), _pChart ) == false )
+            return false;
         _draw.setSeed( _seed );
         _optionRandom.setSeed( _seed );
         return true;

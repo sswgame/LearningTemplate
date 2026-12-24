@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  클래식 JRPG 의 주인공 전환과 하루 한 번 던전: 입장하면 횟수가 줄고, 이긴 뒤 다시 눌러도 전투가 열리지 않는다. 전환한 주인공의 장 기록은 따로다.
+  감시 값: JRPG.StoryHero · JRPG.Chapters · JRPG.DungeonEntries · JRPG.BattleCount · JRPG.Phase. 실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.classic_jrpg.classic_jrpg_story" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
+	<DevCommand line="jrpg.resetStory Director"/>
+	<Expect watch="JRPG.StoryHero" equals="0"/>
+	<Expect watch="JRPG.DungeonEntries" equals="1"/>
+	<!-- 출발점 옆의 던전 문 -->
+	<Action name="JRPG.Dungeon"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="30"/>
+	<Expect watch="JRPG.DungeonEntries" equals="0"/>
+	<Expect watch="JRPG.EnemiesAlive" equals="2"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Phase" is="Timing" timeoutFrames="30"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="240"/>
+	<Expect watch="JRPG.BattleCount" equals="1"/>
+	<!-- 다 쓴 횟수 — 전투가 열리지 않는다 -->
+	<Action name="JRPG.Dungeon"/>
+	<AdvanceSimulation frames="5"/> <!-- 거절이 내용: 열렸다면 이 안에 단계가 바뀐다 -->
+	<Expect watch="JRPG.Phase" is="Explore"/>
+	<Expect watch="JRPG.BattleCount" equals="1"/>
+	<ExpectLog id="JRPG.DungeonClosed" count="1"/>
+	<!-- 둘째 주인공으로 바꾼다 -->
+	<Action name="JRPG.Hero"/>
+	<WaitUntil watch="JRPG.StoryHero" equals="1" timeoutFrames="30"/>
+	<Expect watch="JRPG.Chapters" equals="0"/>
+	<DevCommand line="jrpg.hero Director lantern_guard"/>
+	<Expect watch="JRPG.StoryHero" equals="0"/>
+	<Pass/>
+</Scenario>

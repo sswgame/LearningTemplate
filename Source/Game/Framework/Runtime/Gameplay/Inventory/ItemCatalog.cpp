@@ -179,13 +179,45 @@ namespace sw
                 return false;
             }
 
+            /** @brief 부옵션 줄(`<Option>`)과 줄 수(`options`)가 맞는지 봅니다. 줄마다 id 가 있고 겹치지 않아야 하며 `min <= max` 입니다. */
+            [[nodiscard]] static bool validateOptionLines( const ItemDef& def, ValidationContext& context )
+            {
+                if ( def._optionCount == 0 && def._listOption.empty() )
+                    return true;
+                const utf8* const pID           = def._id.c_str();
+                bool              bValid        = true;
+                const bool        bSingleGear   = def.isEquipment() && def._maxStack == 1;
+                const bool        bCountInRange = 0 < def._optionCount && def._optionCount <= static_cast<int32>( def._listOption.size() );
+                if ( bSingleGear == false || bCountInRange == false )
+                {
+                    context.addError( "ItemCatalog.OptionCount", "item '%#' needs to be equipment with maxStack 1 and 1..%# options (options=%#)", pID, static_cast<uint32>( def._listOption.size() ), def._optionCount );
+                    bValid = false;
+                }
+                for ( size_t index = 0; index < def._listOption.size(); ++index )
+                {
+                    const ItemOptionDef& option    = def._listOption[index];
+                    bool                 bRepeated = false;
+                    for ( size_t before = 0; before < index; ++before )
+                    {
+                        bRepeated = bRepeated || def._listOption[before]._id == option._id;
+                    }
+                    const bool bBadRange = option._id.empty() || option._min > option._max;
+                    if ( bBadRange || bRepeated )
+                    {
+                        context.addError( "ItemCatalog.OptionLine", "item '%#' has an <Option> with no id, min above max, or a repeated id", pID );
+                        bValid = false;
+                    }
+                }
+                return bValid;
+            }
+
             /**
-             * @brief `Stats` · `Requires` · `Salvage` · `Evolve` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
+             * @brief `Stats` · `Requires` · `Salvage` · `Evolve` · `Option` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
              * @details 선언 표에 없는 원소, 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
              */
             [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
             {
-                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires", "Salvage", "Evolve" };
+                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires", "Salvage", "Evolve", "Option" };
                 bool                         bValid             = true;
                 for ( const XMLNode child : node.children() )
                 {
@@ -395,6 +427,8 @@ namespace sw
         {
             bValid = ItemCatalogInternal::validateEvolution( def, evolution, context ) && bValid;
         }
+        bValid = GameDataXML::readChildrenInto( node, "Option", context, def._listOption ) && bValid;
+        bValid = ItemCatalogInternal::validateOptionLines( def, context ) && bValid;
         bValid = ItemCatalogInternal::validateEquipmentParams( def, context ) && bValid;
         bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
         if ( bValid == false )
