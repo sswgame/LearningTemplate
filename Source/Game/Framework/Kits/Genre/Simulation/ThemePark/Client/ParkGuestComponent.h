@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Object/Component/Component.h"
 
@@ -42,5 +43,9 @@ namespace sw
         int32 _guestIndex{ constant::invalid_index::kInt32 };
         PROPERTY( Category = "Guest", DisplayName = "Height Offset", Tooltip = "Lift above the walking point", Units = m )
         float32 _heightOffset{ 0.45f };
+        PROPERTY( Transient )
+        float3 _lastPosition; ///< 직전 시뮬레이션 자리(바라보는 쪽을 정한다)
+        PROPERTY( Transient )
+        float32 _yaw;
     };
 } // namespace sw

@@ -68,11 +68,13 @@ namespace sw
 
             bool loadFlatRide( const XMLNode& node, ValidationContext& context ) { return _layout.loadFlatRide( node, context ); }
             bool loadCoaster( const XMLNode& node, ValidationContext& context ) { return _layout.loadCoaster( node, _layouts, context ); }
+            bool loadExhibit( const XMLNode& node, ValidationContext& context ) { return _layout.loadExhibit( node, context ); }
         };
         using Element                          = XMLCatalogElement<ParkElementReader>;
         static constexpr Element kArrElement[] = {
             Element::of<&ParkElementReader::loadFlatRide>( "FlatRide" ),
             Element::of<&ParkElementReader::loadCoaster>( "Coaster" ),
+            Element::of<&ParkElementReader::loadExhibit>( "Exhibit" ),
             Element::of<&ParkElementReader::_rules>( "Rules" ).uncounted().required(), // 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다)
         };
         ParkElementReader          reader{ *this, layouts, _rules };
@@ -86,6 +88,34 @@ namespace sw
         auto [def, bDefRead] = XMLFields::readProperties<ParkFlatRideDef>( node, context );
         if ( bDefRead == false )
             return false;
+        _listPlacement.push_back( makeFlatPlacement( def ) );
+        return true;
+    }
+
+    bool ParkLayout::loadExhibit( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bDefRead] = XMLFields::readProperties<ParkExhibitDef>( node, context );
+        if ( bDefRead == false )
+            return false;
+        ParkRidePlacement placement = makeFlatPlacement( def );
+        placement._ride._bExhibit   = SW_TRUE;
+        ParkExhibit& exhibit        = placement._exhibit;
+        exhibit._habitat._grass     = def._grass;
+        exhibit._habitat._foliage   = def._foliage;
+        exhibit._habitat._water     = def._water;
+        exhibit._preferred._grass   = def._likesGrass;
+        exhibit._preferred._foliage = def._likesFoliage;
+        exhibit._preferred._water   = def._likesWater;
+        exhibit._area               = def._sizeX * def._sizeZ;
+        exhibit._spacePerAnimal     = def._spacePerAnimal;
+        exhibit._animalCount        = def._animals;
+        exhibit._maxAnimals         = def._maxAnimals;
+        _listPlacement.push_back( placement );
+        return true;
+    }
+
+    ParkRidePlacement ParkLayout::makeFlatPlacement( const ParkFlatRideDef& def )
+    {
         ParkRidePlacement placement;
         ParkRide&         ride     = placement._ride;
         ride._id                   = hashed_string( def._id );
@@ -107,8 +137,7 @@ namespace sw
         ride._footprintSize   = placement._size;
         placement._color      = def._color;
         placement._spin       = def._spin;
-        _listPlacement.push_back( placement );
-        return true;
+        return placement;
     }
 
     bool ParkLayout::loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context )

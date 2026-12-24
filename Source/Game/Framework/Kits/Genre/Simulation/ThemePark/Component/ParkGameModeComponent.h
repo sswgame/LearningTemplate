@@ -73,6 +73,12 @@ namespace sw
         [[nodiscard]] bool submitRidePriceChange( int32 rideIndex, int32 delta );
         /** @brief 입장료를 @p delta 만큼 바꿉니다(0 아래로는 내려가지 않는다). 판이 열리지 않았으면 false 입니다. */
         [[nodiscard]] bool submitEntryFeeChange( int32 delta );
+        /** @brief 직원을 고용합니다. 판이 열리지 않았거나 상한이면 false 입니다. */
+        [[nodiscard]] bool submitHireStaff( ParkStaffRole role );
+        /** @brief 아직 짓지 않은 동물 우리 중 가장 싼 것을 짓습니다. 남은 것이 없거나 돈이 모자라면 false 입니다. */
+        [[nodiscard]] bool submitBuildExhibit();
+        /** @brief 적합도가 가장 낮은 우리의 구성을 한 단계 고칩니다. 우리가 없거나, 이미 맞거나, 돈이 없으면 false 입니다. */
+        [[nodiscard]] bool submitImproveExhibit();
 
         // ---- 읽기(클라이언트 모듈. 디렉터는 틱 뒤에만 쓴다) ----
         const ThemeParkSimulation& getSimulation() const { return _simulation; }
@@ -82,7 +88,18 @@ namespace sw
         float32 getAverageHappiness() const { return _simulation.getAverageHappiness(); }
         /** @brief 지금까지 난 놀이기구 고장 수입니다. */
         FUNCTION( Watch = "ThemePark.BreakdownCount", Tooltip = "Ride breakdowns so far in the first park game mode" )
-        uint32                       getBreakdownCount() const;
+        uint32 getBreakdownCount() const;
+        FUNCTION( Watch = "ThemePark.StaffCount", Tooltip = "Hired staff in the first park game mode" )
+        uint32 getStaffCount() const { return static_cast<uint32>( _simulation.getStaff().size() ); }
+        FUNCTION( Watch = "ThemePark.LitterCleaned", Tooltip = "Litter pieces cleaned by handymen" )
+        uint32 getLitterCleanedCount() const { return _simulation.getLitterCleanedCount(); }
+        FUNCTION( Watch = "ThemePark.AccidentCount", Tooltip = "Ride accidents so far" )
+        uint32 getAccidentCount() const { return _simulation.getAccidentCount(); }
+        FUNCTION( Watch = "ThemePark.EscapeCount", Tooltip = "Animal escapes so far" )
+        uint32 getEscapeCount() const { return _simulation.getEscapeCount(); }
+        /** @brief 우리 안의 동물 수(탈출한 것은 빼고)입니다. */
+        FUNCTION( Watch = "ThemePark.AnimalCount", Tooltip = "Animals inside exhibits" )
+        uint32                       getAnimalCount() const;
         const vector<RidePlacement>& getPlacements() const { return _listPlacement; }
         /** @brief 공원 원점의 요(라디안)입니다 — 놀이기구 모습이 공원과 함께 돈다. */
         float32 getParkYaw() const { return _parkYaw; }
