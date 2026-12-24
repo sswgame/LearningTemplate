@@ -49,7 +49,7 @@ namespace sw
      *          (1) 자동 빙의를 처리한다. (2) 조종자 없는 폰의 의도를 0 으로 둔다. (3) 조종자마다 의도를 만들어 폰에 넣는다.
      *          조종자와 폰 목록은 씬을 훑지 않고 레지스트리(`ComponentRegistry`)에서 읽는다. 등록 순서대로 돌므로 결정적이다.
      *          의도는 `quantize` 를 거쳐 폰에 넣으므로, 로컬 플레이어도 네트워크나 재생과 같은 값으로 움직인다.
-     *          첫 폰이나 조종자가 등록될 때 `getOrCreate` 가 매니저에 붙이고(매니저가 소유), 마지막 것이 빠질 때 `releaseIfUnused` 가 뗀다.
+     *          첫 폰이나 조종자가 등록될 때 `getOrCreate` 가 매니저에 붙이고(매니저가 소유), 마지막 것이 빠질 때 `releaseIfUnused` 가 뗀다. 틱만 쓰는 컴포넌트는 `holdTick` · `releaseTick` 으로 쥔다.
      *          GameFramework 모듈이 내려가기 전에 그 컴포넌트가 먼저 지워지므로, 매니저에 이 타입의 객체가 남지 않는다.
      *          에디터가 씬을 멈추면 `GameObjectManager::update` 이 돌지 않으므로 이 단계도 돌지 않는다.
      */
@@ -96,8 +96,15 @@ namespace sw
          *          디렉터 넷이 같은 되돌리기를 저마다 적던 것을 한 곳으로 모았다.
          */
         static bool returnPawnToPlayer( GameObjectManager& manager, PawnComponent& pawn, GameObjectHandle autoPlayObject );
-        /** @brief 폰과 조종자가 하나도 등록되어 있지 않으면 시스템을 뗍니다. */
+        /** @brief 폰과 조종자가 하나도 등록되어 있지 않고 틱을 쥔 곳(`holdTick`)도 없으면 시스템을 뗍니다. */
         static void releaseIfUnused( GameObjectManager& manager );
+        /**
+         * @brief 폰 · 조종자가 아닌데 틱이 필요한 컴포넌트(위층의 `InterpToMovementComponent`)가 `onRegister` 에서 부릅니다. 시스템이 없으면 붙입니다.
+         * @details 폰 없는 씬에서도 틱의 함수로 움직이는 바닥이 돌아야 한다(언리얼의 월드 시간은 폰과 무관하게 흐른다). 위층 형식을 이 층이 알 수 없어 수로 센다.
+         */
+        static void holdTick( GameObjectManager& manager );
+        /** @brief `holdTick` 의 짝입니다(`onUnregister`). */
+        static void releaseTick( GameObjectManager& manager );
 
         void runMain( GameObjectManager& manager, GameSeconds deltaTime ) override;
         /**
@@ -193,6 +200,11 @@ namespace sw
          *          요청 즉시 옮기면 등록 순서에 따라 같은 틱에 두 조종자가 같은 폰을 몰거나 아무도 몰지 않게 된다.
          */
         void queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn );
+        /**
+         * @brief @p pawn 을 새로 쥐거나 이어 쥘 때, 아직 적용하지 않은 옛 넘기기를 버립니다 — @p pawn 에 걸린 것과 @p releasingController 가 놓기로 한 것.
+         * @details 남기면 다음 틱 첫머리의 옛 요청이 새 조종을 곧바로 뺏는다(기록 트랙이 끝난 틱 뒤에 새 트랙을 거는 경우).
+         */
+        void cancelQueuedPossess( const TComponentHandle<ControllerComponent>& releasingController, const TComponentHandle<PawnComponent>& pawn );
 
         /**
          * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 디렉터 입력 트랙(`ControlIntentTrackKind::GameModeInput`) @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.
@@ -256,6 +268,7 @@ namespace sw
         vector<uint8>                           _listPendingCommandByte; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)
         uint64                                  _tickStateHash;          ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
         uint32                                  _tick;
+        uint32                                  _tickHolderCount; ///< 폰 · 조종자 없이 틱만 쓰는 컴포넌트 수(`holdTick`)
         uint8                                   _bRecording        : 1;
         uint8                                   _bMeasureStateHash : 1;
         uint8                                   _bCommandTrackOpen : 1; ///< 이 기록에 명령 트랙이 열렸다(그 뒤로 틱마다 이어 실어 트랙이 끊기지 않게 한다)

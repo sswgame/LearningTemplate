@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   낯선 플레이어 동행(둘째 사람) — stranger_first 의 짝. 첫 사람의 신호를 받은 뒤 답하고 먼저 나온다.
-  realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다(raid_first 와 같다).
 -->
-<Scenario name="game.testbed.netpair.stranger_second" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.netpair.stranger_second" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>

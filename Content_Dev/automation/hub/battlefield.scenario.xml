@@ -147,6 +147,8 @@
 	<Intent pawn="Fighter" move="-1,0" up="1" frames="90"/>
 	<WaitUntil watch="Object.X" target="Fighter" atMost="16" timeoutFrames="180"/>
 	<WaitUntil watch="Object.Y" target="Fighter" atLeast="5" timeoutFrames="180"/>
+	<!-- 조종간을 놓은 채 타고 있다. `<Intent>` 가 끝나 폰이 풀리면 조종자 없는 기체는 중력대로 떨어진다 -->
+	<Intent pawn="Fighter" move="0,0" frames="300"/>
 	<AdvanceSimulation frames="240"/> <!-- 비행 보조가 속도를 죽인다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Aircraft.Airspeed" target="Fighter" atMost="0.5"/>
 	<Expect watch="Object.Y" target="Fighter" atLeast="5"/>

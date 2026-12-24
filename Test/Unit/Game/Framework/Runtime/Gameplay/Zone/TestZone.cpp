@@ -4,6 +4,9 @@
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -150,7 +153,49 @@ namespace
             tracker.dispatchOverlapEvents( _manager, profile, ActionSource{ hashed_string( pSource ), GameObjectHandle{} }, 0.1f );
         }
     };
+
+    /** @brief 지역 데이터의 동작 목록 칸(`ZoneCaseDef _do` · 이름이 `do` 인 매개변수)을 모두 컴파일해 보고 그 호출 수를 셉니다. */
+    void compileZoneActions( const XMLNode& node, const string& path, uint32& outCallCount )
+    {
+        string_view actions;
+        if ( node.isNamed( "ZoneCaseDef" ) )
+            actions = node.getAttributeText( "_do" );
+        else if ( node.isNamed( "ZoneParamDef" ) && node.getAttributeText( "_name" ) == "do" )
+            actions = node.getAttributeText( "_value" );
+        for ( const string_view token : GameActionCall::splitCallList( actions ) )
+        {
+            ++outCallCount;
+            GameActionCall call;
+            SW_EXPECT_TRUE( GameActionCall::compileText( token, path, call ) ); // 틀리면 로그가 파일 · 호출 · 까닭을 적는다
+        }
+        for ( const XMLNode child : node.children() )
+        {
+            compileZoneActions( child, path, outCallCount );
+        }
+    }
 } // namespace
+
+/** @brief [ZoneTest] 저장소의 지역 데이터에 적힌 동작이 모두 읽힌다(모르는 동작 · 틀린 칸 이름은 게임이 그 지역을 읽을 때까지 드러나지 않는다) */
+SW_TEST_CASE( ZoneTest, ShippedZoneDataActionsCompile )
+{
+    uint32 callCount = 0;
+    for ( const utf8* pFolder : { "common/zones", "game/zones/hub", "dev/zones" } )
+    {
+        vector<AssetID> listZone;
+        SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ pFolder }, ".xml", listZone ) == AssetFolderListing::Listed );
+        SW_EXPECT_FALSE( listZone.empty() );
+        for ( const AssetID& zoneID : listZone )
+        {
+            const string path( zoneID.view() );
+            string       text;
+            SW_REQUIRE_TRUE( AssetIO::readTextAsset( zoneID, text ) );
+            XMLDocument document;
+            SW_REQUIRE_TRUE( document.parse( text, path ) );
+            compileZoneActions( document.getRoot(), path, callCount );
+        }
+    }
+    SW_EXPECT_TRUE( callCount > 0 );
+}
 
 /** @brief [ZoneTest] 진입 할 일이 이펙트를 걸고(출처 volume:<이름>), 이탈 할 일이 그 출처의 것만 지운다 — 겹친 다른 영역의 효과는 남는다 */
 SW_TEST_CASE( ZoneTest, EnterAndExitActionsKeepTheirSource )

@@ -36,4 +36,5 @@
 	<WaitUntil watch="Career.Generation" equals="2" timeoutFrames="10"/>
 	<Expect watch="Career.Stage" is="YoungAdult"/>
 	<Expect watch="Career.Level" equals="0"/>
+	<Pass/>
 </Scenario>

@@ -24,7 +24,7 @@
 	<DevCommand line="housing.place VillageState wall 3.5 0.5 0 0"/>
 	<DevCommand line="housing.place VillageState wall 4.5 0.5 0 0"/>
 	<DevCommand line="housing.place VillageState wall 0.5 1.5 0 0"/>
-	<DevCommand line="housing.place VillageState wall 4.5 1.5 0 0"/>
+	<DevCommand line="housing.place VillageState wall 4.5 4.5 0 0"/>
 	<DevCommand line="housing.place VillageState wall 0.5 2.5 0 0"/>
 	<DevCommand line="housing.place VillageState wall 4.5 2.5 0 0"/>
 	<DevCommand line="housing.place VillageState wall 0.5 3.5 0 0"/>
@@ -34,8 +34,8 @@
 	<DevCommand line="housing.place VillageState wall 2.5 4.5 0 0"/>
 	<DevCommand line="housing.place VillageState wall 3.5 4.5 0 0"/>
 	<WaitUntil watch="Housing.PlacementCount" target="VillageState" equals="51" timeoutFrames="10"/>
-	<Expect watch="Housing.RoomCount" target="VillageState" equals="0"/> <!-- 벽 하나가 비어 아직 열려 있다 -->
-	<DevCommand line="housing.place VillageState wall 4.5 4.5 0 0"/>
+	<Expect watch="Housing.RoomCount" target="VillageState" equals="0"/> <!-- 옆벽 하나가 비어 아직 열려 있다(모서리는 비어도 상하좌우로는 닫힌다) -->
+	<DevCommand line="housing.place VillageState wall 4.5 1.5 0 0"/>
 	<WaitUntil watch="Housing.RoomCount" target="VillageState" equals="1" timeoutFrames="10"/>
 	<Expect watch="Housing.BedroomCount" target="VillageState" equals="0"/>
 	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="9"/> <!-- 안쪽 바닥 9 -->
@@ -65,7 +65,7 @@
 	<Expect watch="Housing.LitCount" target="VillageState" equals="0"/>
 	<DevCommand line="housing.use VillageState 58"/>
 	<Expect watch="Housing.LitCount" target="VillageState" equals="1"/>
-	<WaitUntil watch="Housing.ViewCount" target="VillageState" equals="56" timeoutFrames="30"/>
+	<WaitUntil watch="Housing.ViewCount" target="VillageState" equals="57" timeoutFrames="30"/> <!-- 바닥 36 · 벽 16 · 침대 1 · 가구 4 -->
 	<!-- 앉은 의자는 치우지 못하고, 다시 쓰면 일어난다 -->
 	<DevCommand line="housing.use VillageState 57"/>
 	<Expect watch="Housing.SeatPlacement" target="VillageState" equals="57"/>

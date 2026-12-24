@@ -8,6 +8,8 @@
 	<WaitUntil watch="Minigame.Active" is="cloudstep" timeoutWall="60"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="Crate" key="MeshComponent._meshID" isAsset="guid:276e6d2c0f3c31ac0780b75026feb5db"/>
+	<!-- 시작 직후에는 폰이 떨어지는 중이라 접지 전의 점프 누름은 버려진다. -->
+	<AdvanceSimulation frames="30"/>
 	<Tap slot="Key.Space" hold="5"/>
 	<WaitUntil watch="Object.Property" target="BlockSensor" key="ItemBoxComponent._openCount" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Object.Speed" target="Player" atMost="0.01" timeoutFrames="120"/>

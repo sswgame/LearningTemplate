@@ -431,6 +431,16 @@ namespace sw
         }
     }
 
+    void InputMap::collectLayerRequestIDs( vector<uint64>& outListRequestID ) const
+    {
+        outListRequestID.clear();
+        outListRequestID.reserve( _listLayerStack.size() );
+        for ( const LayerStackEntry& entry : _listLayerStack )
+        {
+            outListRequestID.push_back( entry._id );
+        }
+    }
+
     void InputMap::collectEnabledLayers( vector<hashed_string>& outListLayer ) const
     {
         outListLayer.clear();

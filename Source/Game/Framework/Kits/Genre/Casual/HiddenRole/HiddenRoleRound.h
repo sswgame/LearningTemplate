@@ -198,7 +198,8 @@ namespace sw
         /** @brief 사람의 걸음입니다(길이 1 이하). */
         void move( const HiddenRoleRules& rules, int32 playerIndex, const float2& direction, GameSeconds deltaTime );
         /** @brief 자리에서 할 수 있는 일 하나를 합니다: 독수리는 시신 먹기, 신고, 긴급 회의, 조명 고치기, 환풍구, 임무 시작. */
-        [[nodiscard]] bool interact( const HiddenRoleRules& rules, int32 playerIndex );
+        /** @brief @p bMayCallMeeting 이 false 면 긴급 회의는 부르지 않습니다(다른 일을 하러 버튼 앞을 지나는 봇). */
+        [[nodiscard]] bool interact( const HiddenRoleRules& rules, int32 playerIndex, bool bMayCallMeeting = true );
         /** @brief 살인자 · 보안관이 가장 가까운 사람을 쓰러뜨립니다. */
         [[nodiscard]] bool attack( const HiddenRoleRules& rules, int32 playerIndex );
         /** @brief 살인자가 조명을 끕니다. */

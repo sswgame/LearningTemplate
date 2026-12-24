@@ -68,6 +68,22 @@ namespace sw::test
         return true;
     }
 
+    /** @brief @p scenario 가 스스로 끝나면 true 입니다(`<Pass/>` · 종료 대기 · `<Load>` 측정 창). 아니면 확인이 모두 맞아도 `timeoutFrames` 로 진다. */
+    inline bool isSelfEnding( const AutomationScenario& scenario )
+    {
+        if ( scenario.getTestParams()._load.has_value() )
+            return true;
+        for ( const AutomationStep& step : scenario.getSteps() )
+        {
+            if ( step._kind == "ExpectExitWithin" || step._kind == "CloseWindow" )
+                return true;
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            if ( pRegistration != nullptr && pRegistration->_bEndsWithPass )
+                return true;
+        }
+        return false;
+    }
+
     /**
      * @brief 한 폴더의 시나리오를 실행기와 같은 읽기 · 단계 검사에 넣습니다. 폴더에 시나리오가 있으면 true 입니다.
      * @param pModuleLoader 호스트의 모듈 창구 — `needsModule` 의 모듈이 꺼진 시나리오는 이름 검사를 건너뛴다. 엔진 · 편집기가 저마다의 창구로 찾아 넘긴다.
@@ -92,12 +108,21 @@ namespace sw::test
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( bParsed, path, parseError.view() ) );
             if ( bParsed == false )
                 continue;
+            SW_EXPECT_EQUAL( string(), makeScenarioFailureText( isSelfEnding( scenario ), path, "the scenario never ends - add <Pass/>" ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateDesktopSteps( scenario ), path ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateScreenshotFiles( scenario ), path ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateStepPhaseOrder( scenario ), path ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateComparedScreenshotStability( scenario ), path ) );
             if ( isEveryRequiredModuleActive( scenario, pModuleLoader ) == false )
                 continue; // 그 모듈이 없는 빌드 — 이름은 그 모듈이 등록한다(실행기는 건너뜀으로 끝낸다)
+            // 통과로 끝내는 단계가 없으면 실행이 판정 없이 단계를 다 쓰고 진다. 부하 시나리오는 측정 창이 끝낸다.
+            bool bEndsWithPass = scenario.getTestParams()._load.has_value();
+            for ( const AutomationStep& step : scenario.getSteps() )
+            {
+                const AutomationStepRegistration* pEnding = AutomationStepRegistry::find( step._kind );
+                bEndsWithPass                             = bEndsWithPass || ( pEnding != nullptr && pEnding->_bEndsWithPass );
+            }
+            SW_EXPECT_EQUAL( string(), makeScenarioFailureText( bEndsWithPass, path, "no step ends the scenario with a pass (<Pass/> or <ExpectExitWithin>)" ) );
             for ( const AutomationStep& step : scenario.getSteps() )
             {
                 // 엔진이 서 있고 모든 모듈(게임 · 키트)이 올라왔다 — 이름(단계 · 감시 값 · 전역 변수 · 개발 명령 · 입력 슬롯)을 모르면 그것이 오류다.

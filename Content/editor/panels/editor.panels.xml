@@ -56,6 +56,7 @@
 		<EditorPanelTitles _title="Recovered Work" _label="Recovered Work" />
 		<EditorPanelTitles _title="Render Debugger" _label="Render Debugger" />
 		<EditorPanelTitles _title="Render Targets" _label="Render Targets" />
+		<EditorPanelTitles _title="RTS Map" _label="RTS Map" />
 		<EditorPanelTitles _title="Retarget Profile" _label="Retarget Profile" />
 		<EditorPanelTitles _title="Rig Debug" _label="Rig Debug" />
 		<EditorPanelTitles _title="Scene" _label="Scene" />

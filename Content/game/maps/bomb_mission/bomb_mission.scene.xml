@@ -52,12 +52,13 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 상대 봇: 지점 곁에 서서 제 차례가 되고 8 초 뒤에 누른다. 도화선(12 초)보다 8 + 해체 5 초가 길어 설치만 하면 이긴다. -->
+		<!-- 상대 봇: 지점 곁에 서서 제 차례가 되고 8 초 뒤에 누른다. 도화선(12 초)보다 8 + 해체 5 초가 길어 설치만 하면 이긴다.
+		     원점은 발이다. 상호작용의 눈(`_eyeOffset` 1.6 m)이 원점 위에 놓여, 원점이 몸 가운데면 지점이 손 닿는 거리(3 m) 밖이 된다. -->
 		<entity id="4" name="Bot">
 			<GameObject _schemaVersion="0" _name="Bot" _bActive="true">
 				<_listComponent>
-					<SceneComponent _localID="12574257654564749349" _localPosition="2,0.9,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="2,0,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="2" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />

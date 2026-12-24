@@ -83,6 +83,7 @@ namespace sw
         uint32                           _clockHoldFrameCount;  ///< 시계 잡기 조건이 이어서 붙잡은 프레임
         uint32                           _seenFrameCount;       ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
         optional<MonotonicNanoseconds>   _waitReported;         ///< 지금 대기를 마지막으로 로그에 찍은 시각(아직 찍지 않았으면 비어 있다, `reportOngoingWait`)
+        string                           _noDrawStartValue;     ///< 그리지 않고 기다리기 시작할 때의 감시 값 글(`finishDrawnProbe` 가 그동안 바뀌는 값을 가린다)
         string                           _drawnProbeValue;      ///< 그려 보기 전 감시 값의 글(`startDrawnProbe`)
         uint32                           _drawnProbeHeldFrames; ///< 그려 보기 전까지 붙잡은 프레임 수(실패 줄에 적는다)
         /** @brief `_stableHoldFrame` 의 "아직 서지 않았다" 입니다. */
@@ -125,15 +126,20 @@ namespace sw
             _bSimulationOnlyWait  = SW_FALSE;
         }
         /**
-         * @brief 그린 프레임 뒤의 판정입니다. 조건이 맞았거나(@p bReadyAfterDraw) 값 글(@p valueTextAfter)이 바뀌었으면 `WatchSourceMismatch`, 아니면 `WaitTimeout` 입니다.
+         * @brief 그린 프레임 뒤의 판정입니다. 그리지 않는 동안 그대로였던 값이 그린 프레임에서 조건을 맞췄거나(@p bReadyAfterDraw) 바뀌었으면(@p valueTextAfter)
+         *        `WatchSourceMismatch`, 아니면 `WaitTimeout` 입니다.
          * @details 그린 프레임에서만 바뀐 값은 렌더 스레드가 쓴다. `Simulation` 등록은 그리기 없이 시한을 다 써 버려 대기가 시한 탓으로 진다(5ac8a7ba12 `Log.Count`).
+         *          그리지 않는 동안에도 바뀐 값(속도 · 자리)은 시뮬레이션이 쓰는 것이라 시한 실패다.
          */
         [[nodiscard]] AutomationFailureKind finishDrawnProbe( bool bReadyAfterDraw, string_view valueTextAfter )
         {
-            const bool bChanged = bReadyAfterDraw || string_view{ _drawnProbeValue } != valueTextAfter;
+            const bool bUnchanged     = _noDrawStartValue == _drawnProbeValue;
+            const bool bChangedByDraw = bReadyAfterDraw || string_view{ _drawnProbeValue } != valueTextAfter;
+            const bool bRenderWritten = bUnchanged && bChangedByDraw;
+            _noDrawStartValue.clear();
             _drawnProbeValue.clear();
             _bDrawnProbe = SW_FALSE;
-            return bChanged ? AutomationFailureKind::WatchSourceMismatch : AutomationFailureKind::WaitTimeout;
+            return bRenderWritten ? AutomationFailureKind::WatchSourceMismatch : AutomationFailureKind::WaitTimeout;
         }
         /** @brief 아직 렌더 패킷에 싣지 않은 사진 하나를 꺼냅니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<PacketScreenshotRequest> takePendingScreenshot();
@@ -337,7 +343,7 @@ namespace sw
         /**
          * @brief `WaitUntil` 이 아직 시나리오 시계를 붙잡아야 하면 true 입니다(이 프레임은 세지 않고 뒤의 입력 이벤트를 한 프레임 밉니다).
          * @details 조건이 참이면 false 이고 그 단계는 끝난다. 시한을 넘으면 시나리오를 `WaitTimeout` 으로 끝낸다(`giveUpWait` — 포기는 끝이다).
-         *          그리지 않는 프레임만으로 시한에 닿았으면 한 프레임을 그려 다시 읽고, 그 사이 값이 바뀌었으면 `WatchSourceMismatch` 로 끝낸다(`AutomationStepTimeline::startDrawnProbe`).
+         *          그리지 않는 프레임만으로 시한에 닿았으면 한 프레임을 그려 다시 읽고, 그리지 않는 동안 그대로였던 값이 그때 바뀌었으면 `WatchSourceMismatch` 로 끝낸다(`AutomationStepTimeline::startDrawnProbe`).
          */
         [[nodiscard]] bool shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input );
         /**

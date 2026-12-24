@@ -135,10 +135,10 @@ SW_TEST_CASE( ControlIntentTest, ButtonsAreBitsAndOutOfRangeIsIgnored )
     intent.setButton( -1, true );
     intent.setButton( ControlIntent::kButtonCount, true );
     intent.addTrigger( -1, 0.0f, 0.0f, ControlViewTick::makePresent() );
-    intent.addTrigger( ControlIntent::kButtonCount, 0.0f, 0.0f, ControlViewTick::makePresent() );
+    intent.addTrigger( ControlIntent::kTriggerIndexCount, 0.0f, 0.0f, ControlViewTick::makePresent() );
     SW_EXPECT_TRUE( intent == before );
     SW_EXPECT_FALSE( intent.isDown( -1 ) );
-    SW_EXPECT_FALSE( intent.wasTriggered( 32 ) );
+    SW_EXPECT_FALSE( intent.wasTriggered( ControlIntent::kTriggerIndexCount ) );
 }
 
 // 누른 채 두면 한 칸만 내고, 놓거나 반대로 기울여야 다음 칸을 낸다. hold 는 지금 축을 이미 읽은 것으로 둔다.
@@ -525,6 +525,17 @@ SW_TEST_CASE( ControlSystemTest, PlaybackWithNoPreviousControllerReleases )
     rig.update();
     rig.update();
     SW_EXPECT_FALSE( rig._pPawn->isPossessed() );
+}
+
+// 트랙이 끝난 틱에 미룬 반환이 남은 채 새 트랙을 걸면, 그 반환이 새 빙의를 풀지 않는다(시나리오의 잇단 `<Intent>`).
+SW_TEST_CASE( ControlSystemTest, PlaybackRestartedBeforeTheReturnKeepsThePawn )
+{
+    ControlRig rig;
+    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ) }, true );
+    rig.update(); // 마지막 의도를 내고 반환을 미룬다
+    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ) }, true );
+    rig.update();
+    SW_EXPECT_TRUE( rig._pPawn->getController() == rig._pSecond->getHandle() );
 }
 
 SW_TEST_CASE( ControlSystemTest, QueuedPossessIgnoresDeadControllers )

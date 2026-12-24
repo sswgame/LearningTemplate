@@ -299,6 +299,18 @@ namespace sw
         if ( direction == UINavigationDirection::Next || direction == UINavigationDirection::Previous )
             return UINavigationSolverInternal::findTabNeighbor( listCandidate, *pFrom, direction == UINavigationDirection::Next );
 
+        // 스크롤 패널 안에서는 그 내용의 이웃이 먼저다. 꺼진 줄이 낸 틈 때문에 화면 밖 다음 줄이 패널 밖 단추보다 멀어져도 건너뛰지 않는다.
+        for ( const PanelWidget* pPanel = pFrom->getParent(); pPanel != nullptr && pPanel != pScope; pPanel = pPanel->getParent() )
+        {
+            if ( pPanel->canScrollIntoView() == false )
+                continue;
+            vector<const Widget*> listInside;
+            UINavigationSolverInternal::collectFocusable( *pPanel, listInside );
+            const WidgetID inside = UINavigationSolverInternal::findSpatialNeighbor( listInside, *pFrom, direction );
+            if ( inside != kInvalidWidgetID )
+                return inside;
+        }
+
         // (2) 공간 탐색 → (3) 없고 Wrap 이면 반대쪽 끝.
         const WidgetID spatial = UINavigationSolverInternal::findSpatialNeighbor( listCandidate, *pFrom, direction );
         if ( spatial != kInvalidWidgetID || rule != UINavigationRule::Wrap )

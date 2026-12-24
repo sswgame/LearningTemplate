@@ -298,6 +298,8 @@ namespace sw
         if ( isTalking() )
         {
             // 대화 중에는 걷지 않는다. 상호작용 버튼은 다음 줄이다.
+            // 말을 건 상호작용 잠금은 대화 중에 풀어야 대화를 닫은 직후의 다음 누름이 버려지지 않는다.
+            _mover.advanceTime( frameTime );
             if ( intent.wasTriggered( interactButton ) )
                 _pendingTalk = TalkRequest::Advance;
             return;

@@ -82,6 +82,9 @@ namespace sw
          */
         void update( GameSeconds frameTime, const ControlIntent& intent, optional<int32> interactButton );
 
+        /** @brief 의도 없이 시간만 흘립니다. 대화처럼 걷지 않는 동안에도 걸음 · 상호작용 잠금은 풀려야 합니다. */
+        void advanceTime( GameSeconds frameTime ) { _loco.update( frameTime ); }
+
         /** @brief 현재 타일 X 를 반환합니다. */
         int32 getTileX() const { return _tile._x; }
         /** @brief 현재 타일 Y 를 반환합니다. */

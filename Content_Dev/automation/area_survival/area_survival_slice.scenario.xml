@@ -15,7 +15,9 @@
 	<Expect watch="AreaSurvival.HUD" equals="1"/>
 	<WaitUntil watch="AreaSurvival.Restricted" atLeast="1" timeoutFrames="4000"/>
 	<ExpectLog id="AreaSurvival.Restricted" count="1"/>
-	<WaitUntil watch="AreaSurvival.PlayerRank" atLeast="1" timeoutFrames="14000"/>
+	<!-- 순위는 팀이 탈락한 때 난다. 판은 한 팀만 남아야 끝나므로 결과를 기다린다. -->
+	<WaitUntil watch="Match.Result" isOneOf="Win,Lose,Draw" timeoutFrames="14000"/>
+	<Expect watch="AreaSurvival.PlayerRank" atLeast="1"/>
 	<ExpectLog id="AreaSurvival.Ended" count="1"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Pass/>

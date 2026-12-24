@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -46,9 +46,8 @@ namespace sw
                 TComponent* const pPart = body.getComponent<TComponent>();
                 if ( pPart == nullptr || bytes.empty() )
                     return;
-                Archive archive( bytes.data(), bytes.size() );
-                if ( StateIO::readInPlaceOrRevert( *pPart, archive ) == false )
-                    SW_LOG_ERROR_ID( "Party.MemberStateRefused", "'%#' 에 받아 둔 상태를 입히지 못했습니다", body.getName().c_str() );
+                // 새 몸은 아직 시작 전일 수 있다. 세이브 복원과 같은 입구라야 늦은 적용(`DeferredStateRestore`)을 탄다
+                ComponentStateCodec::restoreComponent( *pPart, vector<uint8>( bytes ) );
             }
         };
     } // namespace

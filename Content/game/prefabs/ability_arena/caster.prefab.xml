@@ -92,6 +92,7 @@
 			<ArenaDeathSquashComponent _localID="13332575997216625941" _componentName="ArenaDeathSquashComponent"
 			                           _bActive="true"
 			                           _minSquashRatio="0.05" />
+			<PoolableComponent _localID="5210987134600000002" _componentName="PoolableComponent" _bActive="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

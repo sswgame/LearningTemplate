@@ -118,6 +118,16 @@ SW_TEST_CASE( InterpToMovementTest, ReadsServerTickPublishedThisFrame )
     }
 }
 
+/** @brief [InterpToMovementTest] 폰 · 조종자가 없는 씬에서도 바닥이 조종 시스템을 쥐어 틱이 흐른다 */
+SW_TEST_CASE( InterpToMovementTest, HoldsTheControlTickWithoutAnyPawn )
+{
+    GameObjectManager manager;
+    GameObject*       pMover = manager.createGameObject( hashed_string( "Mover" ) );
+    (void)pMover->addComponent<SceneComponent>();
+    (void)pMover->addComponent<InterpToMovementComponent>();
+    SW_EXPECT_TRUE( ControlSystem::find( manager ) != nullptr );
+}
+
 /** @brief [InterpToMovementTest] 서버 틱을 알리는 쪽이 없으면 바닥은 조종 틱의 자리에 선다(차이 0) */
 SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
 {

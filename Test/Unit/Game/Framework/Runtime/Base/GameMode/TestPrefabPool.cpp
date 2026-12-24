@@ -1,20 +1,32 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 SW_TEST_FILE_BEGIN( TestPrefabPool )
 
-// PrefabPoolTest — 재사용 · 상한 · 미리 만들기 · 다시 내주기 · 조건 돌려받기 · 모두 지우기 · 풀 계약(되돌리기). 인스턴스는 프리팹 대신 코드로 만든 오브젝트다(nogpu, 에셋 없음).
+// PrefabPoolTest — 재사용 · 상한 · 미리 만들기 · 다시 내주기 · 조건 돌려받기 · 모두 지우기 · 풀 계약(되돌리기). 인스턴스는 대개 프리팹 대신 코드로 만든 오브젝트다(nogpu). 표시 검사 둘만 프리팹 파일을 읽는다.
 
 using namespace sw;
 
@@ -217,6 +229,91 @@ SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
     SW_EXPECT_EQUAL( uint64{ 0 }, pool.getCreatedCount().get() );
     SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
     SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 2, "Bare" ) );
+}
+
+/** @brief [PrefabPoolTest] 링크를 넘어 세계가 적힌 몸도 풀이 돌려받아 바탕 씬에서 다시 내준다 */
+SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceForgetsTheLinkedWorld )
+{
+    GameObjectManager manager;
+    PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 1 );
+    GameObject*       pObject = pool.acquire( manager, "Traveller" );
+    SW_REQUIRE_TRUE( pObject != nullptr );
+    SceneWorldMemberComponent::assign( *pObject, "Interior" );
+    pool.release( manager, pObject->getHandle() );
+
+    SW_REQUIRE_TRUE( pool.acquire( manager, "Traveller" ) == pObject );
+    const SceneWorldMemberComponent* pMember = pObject->getComponent<SceneWorldMemberComponent>();
+    SW_REQUIRE_TRUE( pMember != nullptr );
+    SW_EXPECT_TRUE( pMember->getWorldName().empty() );
+}
+
+/** @brief [PrefabPoolTest] 프리팹으로 스폰하는 풀은 루트에 `PoolableComponent` 가 없는 프리팹을 거절한다(검사 테스트가 모으지 못하는 프리팹은 풀에 들지 못한다) */
+SW_TEST_CASE( PrefabPoolTest, PrefabWithoutPoolableMarkRefusesThePool )
+{
+    SW_EXPECT_LOG( "PrefabPool.PrefabNotPoolable" );
+    const test::ScopedScratchDomain domain;
+    const string                    unmarked( "<Prefab formatVersion=\"0\" name=\"Unmarked\"><GameObject _schemaVersion=\"0\" _name=\"Unmarked\" _bActive=\"true\">"
+                                              "<_listComponent></_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "unmarked.prefab.xml" ), unmarked ).has_value() );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/unmarkedpool.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+    PrefabPool         pool{ test::ScopedScratchDomain::makeID( "unmarked.prefab.xml" ).str(), 1, SpawnLifetime::Derived };
+    SW_EXPECT_TRUE( pool.acquire( manager, "Unmarked" ) == nullptr );
+    SW_EXPECT_EQUAL( uint64{ 0 }, pool.getCreatedCount().get() );
+}
+
+/**
+ * @brief [PrefabPoolTest] 풀에 드는 콘텐츠 프리팹(`PoolableComponent`)의 컴포넌트는 모두 되돌리기(`resetToSpawnState`)를 구현한다
+ * @details 빠지면 그 풀은 첫 생성에서 막혀 적 · 탄 · 이펙트가 나오지 않는다(`PrefabPool.ComponentNotPoolable`). 대상은 콘텐츠의 프리팹 전부에서 표시로 모은다.
+ */
+SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
+{
+    if constexpr ( build::kWithClientCode == false )
+        return; // 보기 컴포넌트는 서버 구성에 없다
+    const AbsolutePath   contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) );
+
+    vector<string> listPooled;
+    for ( const AbsolutePath& file : listFile )
+    {
+        if ( StringUtil::endsWith( file.str(), ".prefab.xml", TextCase::IgnoreCase ) == false )
+            continue;
+        const string assetID = AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, file.str() ) );
+        PrefabAsset  prefab;
+        SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ assetID } ) );
+        if ( prefab.getStateData().find( "<PoolableComponent" ) != string::npos )
+            listPooled.push_back( assetID );
+    }
+    SW_REQUIRE_TRUE( listPooled.empty() == false );
+
+    // 중첩 인스턴스의 원본은 표시가 없어도 풀이 계층째 되돌리므로 검사 목록에 뒤이어 더한다(도는 중에 늘어 색인으로 돈다).
+    for ( size_t index = 0; index < listPooled.size(); ++index )
+    {
+        const string assetID = listPooled[index];
+        PrefabAsset  prefab;
+        SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ assetID } ) );
+        GameObjectManager manager( GameObjectManager::TransientTag{} ); // 컴포넌트만 짓는다(훅 · 에셋 해석 없음)
+        PrefabPool        pool{ assetID, 1, SpawnLifetime::Persistent };
+        pool.setSpawner( SW_DELEGATE_LAMBDA( PrefabPool::SpawnDelegate, [&prefab]( GameObjectManager& target, const utf8* pName )
+        {
+            GameObject* pObject = target.createGameObject( hashed_string( pName ) );
+            return prefab.applyStateTo( pObject ) ? pObject : nullptr;
+        } ) );
+        // 빠진 형식은 `PrefabPool.ComponentNotPoolable` 로그가 프리팹 · 컴포넌트 이름을 적는다
+        SW_EXPECT_EQUAL( 1u, pool.prewarm( manager, 1, "Pooled" ) );
+        for ( const PrefabInstanceNode& node : prefab.getNestedInstances() )
+        {
+            if ( node._prefabPath.empty() == false )
+                listPooled.push_back( node._prefabPath );
+        }
+    }
 }
 
 SW_TEST_FILE_END()

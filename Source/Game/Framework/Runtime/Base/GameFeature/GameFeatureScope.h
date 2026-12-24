@@ -216,6 +216,7 @@ namespace sw
         {
             vector<uint64>        _listServiceType{};
             vector<hashed_string> _listInputLayer{};
+            vector<uint64>        _listInputLayerRequest{}; ///< `_listInputLayer` 와 같은 순서의 push 요청 id
             vector<hashed_string> _listEnabledInputLayer{}; ///< 스택 밖에서 켠 레이어도 빈 스택에서는 살아난다 — 켬도 따로 견준다
             map<string, string>   _mapGlobalValue{};        ///< 사이에 모듈이 변수를 더하거나 빼도 이름으로 맞춰 본다
         };

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -78,6 +79,7 @@ namespace sw
         , _listPendingCommandByte{}
         , _tickStateHash{ 0 }
         , _tick{ 0 }
+        , _tickHolderCount{ 0 }
         , _bRecording{ SW_FALSE }
         , _bMeasureStateHash{ SW_FALSE }
         , _bCommandTrackOpen{ SW_FALSE }
@@ -112,7 +114,23 @@ namespace sw
 
     void ControlSystem::releaseIfUnused( GameObjectManager& manager )
     {
-        manager.removeFrameSystemIfUnused<ControlSystem, PawnComponent, ControllerComponent>();
+        const ControlSystem* pControl = find( manager );
+        if ( pControl != nullptr && pControl->_tickHolderCount == 0 )
+            manager.removeFrameSystemIfUnused<ControlSystem, PawnComponent, ControllerComponent>();
+    }
+
+    void ControlSystem::holdTick( GameObjectManager& manager )
+    {
+        ++getOrCreate( manager )._tickHolderCount;
+    }
+
+    void ControlSystem::releaseTick( GameObjectManager& manager )
+    {
+        ControlSystem* pControl = find( manager );
+        if ( pControl == nullptr )
+            return; // 씬을 비우는 중이다(시스템이 먼저 떨어진다)
+        --pControl->_tickHolderCount;
+        releaseIfUnused( manager );
     }
 
     PlayerControllerComponent* ControlSystem::getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex )
@@ -238,6 +256,12 @@ namespace sw
         QueuedPossess& queued = _listQueuedPossess.emplace_back();
         queued._controller    = controller;
         queued._pawn          = pawn;
+    }
+
+    void ControlSystem::cancelQueuedPossess( const TComponentHandle<ControllerComponent>& releasingController, const TComponentHandle<PawnComponent>& pawn )
+    {
+        VectorUtil::removeIf( _listQueuedPossess, [&releasingController, &pawn]( const QueuedPossess& queued )
+        { return queued._pawn == pawn || ( queued._pawn.isValid() == false && queued._controller == releasingController ); } );
     }
 
     SceneFrameAccess ControlSystem::getFrameAccess() const

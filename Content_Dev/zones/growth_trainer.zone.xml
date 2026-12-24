@@ -5,7 +5,7 @@
 		<ZoneModuleDef _name="strength" _kind="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
-				<ZoneParamDef _name="do" _value="growth.allocateStat(stat=strength, points=3)" />
+				<ZoneParamDef _name="do" _value="growth.allocateStat(statID=strength, points=3)" />
 			</_listParam>
 		</ZoneModuleDef>
 	</_listModule>

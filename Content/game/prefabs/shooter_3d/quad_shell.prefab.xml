@@ -118,6 +118,7 @@
 			                              _jumpSpeed="0"
 			                              _gravity="18"
 			                              _radius="1.39" />
+			<PoolableComponent _localID="5210987134600000008" _componentName="PoolableComponent" _bActive="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

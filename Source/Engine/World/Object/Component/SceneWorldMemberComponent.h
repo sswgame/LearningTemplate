@@ -34,6 +34,14 @@ namespace sw
         }
         ~SceneWorldMemberComponent() override = default;
 
+        /** @brief 풀이 돌려받은 몸은 바탕 씬에서 다시 시작합니다(링크를 넘은 기록을 지운다). */
+        SpawnStateReset resetToSpawnState() override
+        {
+            _worldName.clear();
+            _timeScale = 1.0f;
+            return SpawnStateReset::Reset;
+        }
+
         /** @brief @p object 가 든 세계를 적습니다(컴포넌트가 없으면 더한다). 링크를 넘기거나 영역에 들이는 쪽이 부릅니다. 읽기는 `SceneLinkSubsystem::findWorld` 입니다. */
         static void assign( GameObject& object, string_view worldName );
 

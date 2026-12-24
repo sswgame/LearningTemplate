@@ -93,11 +93,11 @@
 	<WaitUntil watch="Adventure.Mask" is="Stone" timeoutFrames="10"/> <!-- 돌 가면이라야 발판을 밟아 누른다(걷는 속도 6 m/s) -->
 	<!-- 막힌 길: 낫을 얻기 전에는 남쪽 가시덤불(y -6)에서 멈춘다 -->
 	<ActionAxis name="Move" y="-1" holdTime="1.2"/>
-	<Wait frames="80"/> <!-- 누름이 풀린 뒤에 본다(ActionAxis 는 기다리지 않는다) -->
+	<AdvanceSimulation frames="80"/> <!-- 누름이 풀린 뒤에 본다(ActionAxis 는 기다리지 않는다) -->
 	<Expect watch="Adventure.PlayerZ" near="-5.9" tolerance="0.15"/>
 	<Expect watch="Session.Flag" key="velmora.opened.south_bramble" equals="0"/>
 	<ActionAxis name="Move" y="1" holdTime="0.95"/>
-	<Wait frames="65"/>
+	<AdvanceSimulation frames="65"/>
 	<Expect watch="Adventure.PlayerZ" near="-0.2" tolerance="0.4"/>
 	<!-- 천장 오르기: 아치(1,2) 위의 발판 — 올라가는 동안은 아직 High 가 아니다. 발판이 낫을 준다 -->
 	<Action name="Velmora.PowerNext"/>

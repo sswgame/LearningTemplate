@@ -180,6 +180,17 @@ SW_TEST_CASE( OverworldTileMoverTest, InteractWinsOverMoveAndIsConsumedOnce )
 }
 
 // 결함: 걸음 시간 0 이면 타이머가 서지 않아 `Walk` 에 영원히 갇혀 다시는 입력을 받지 못했다.
+SW_TEST_CASE( OverworldTileMoverTest, InteractLockExpiresWithTimeAlone )
+{
+    OverworldFixture rig;
+    ControlIntent    intent;
+    intent.setButton( OverworldFixture::kInteractButton, true );
+    intent.addTrigger( OverworldFixture::kInteractButton, 0.0f, 0.0f, ControlViewTick::makePresent() );
+    rig._mover.update( GameSeconds{ 0.0f }, intent, OverworldFixture::kInteractButton );
+    rig._mover.advanceTime( GameSeconds{ 1.0f } ); // 대화가 열려 있는 동안
+    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Idle );
+}
+
 SW_TEST_CASE( OverworldTileMoverTest, ZeroStepTimeDoesNotLockTheWalker )
 {
     OverworldFixture        rig;

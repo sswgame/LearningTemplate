@@ -36,21 +36,21 @@
 		<entity id="4" name="MinerRed" layers="TeamRed">
 			<GameObject _schemaVersion="0" _name="MinerRed" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="-2,0,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" _materialPath="guid:b14158990c89c813116d196f01049ee2" _boundsRadius="3" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" _materialPath="guid:b14158990c89c813116d196f01049ee2" _boundsRadius="3" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="5" name="MinerBlue" layers="TeamBlue">
 			<GameObject _schemaVersion="0" _name="MinerBlue" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="-2,0,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" _materialPath="guid:00a75ad2ac13cfee883cab07cf5bb61f" _boundsRadius="3" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" _materialPath="guid:00a75ad2ac13cfee883cab07cf5bb61f" _boundsRadius="3" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="6" name="MinerWhole" layers="TeamWhole">
 			<GameObject _schemaVersion="0" _name="MinerWhole" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="-2,0,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" _materialPath="guid:451a801f409433dfa0b65a487c7e929c" _boundsRadius="3" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,-1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b" _materialPath="guid:451a801f409433dfa0b65a487c7e929c" _boundsRadius="3" />
 				</_listComponent>
 			</GameObject>
 		</entity>

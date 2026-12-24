@@ -101,6 +101,7 @@ namespace sw
         , _clockHoldFrameCount{ 0 }
         , _seenFrameCount{ 0 }
         , _waitReported{}
+        , _noDrawStartValue{}
         , _drawnProbeValue{}
         , _drawnProbeHeldFrames{ 0 }
     {
@@ -1104,7 +1105,7 @@ namespace sw
         const string_view heldWaitingFor = isWaitingForDue() ? describeWait() : string_view{};
         const string*     pWatch         = step.findAttribute( "watch" );
         const string_view watchName      = pWatch != nullptr ? string_view{ *pWatch } : string_view{};
-        // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(실패 길 전용이라 통과하는 대기는 읽지 않는다).
+        // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(그리지 않는 대기의 첫 프레임에 한 번, 시한에 닿았을 때 두 번).
         const auto readValueText = [&]()
         {
             AutomationWatchValue value{};
@@ -1146,7 +1147,11 @@ namespace sw
                 return false;
             }
             if ( _run._holdFrameCount == 1 )
+            {
                 _run._bSimulationOnlyWait = canWaitWithoutDrawing( step ) ? SW_TRUE : SW_FALSE;
+                if ( _run._bSimulationOnlyWait )
+                    _run._noDrawStartValue = readValueText();
+            }
             // 다음 프레임 하나를 그리지 않게 맡긴다. 사진이 아직 렌더 패킷을 기다리면 그 프레임은 그린다(사진은 그린 패킷이 찍는다).
             const bool                                 bScreenshotInFlight = hasPendingScreenshot() || _run._screenshotRequestedCount != _run._screenshotCompletedCount;
             SimulationOnlyFrameCounterSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() : nullptr;

@@ -63,4 +63,5 @@
 	<Expect watch="Equipment.Stat" target="Player" key="attack" equals="8"/>
 	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" near="18" tolerance="0.001"/>
 	<Expect watch="Inventory.ItemCount" target="Player" key="sword_knight_merged" equals="0"/>
+	<Pass/>
 </Scenario>

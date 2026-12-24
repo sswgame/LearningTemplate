@@ -26,6 +26,7 @@
 	<ExpectLog id="ActionCombat.EntranceCleared" count="1"/>
 	<Expect watch="ActionCombat.Alive" equals="2"/>
 	<!-- 홀: 오른쪽 졸개를 두 번 친다(쿨다운 0.28 초) -->
+	<AdvanceSimulation frames="24"/> <!-- 입구를 끝낸 strike 의 후딜(15 프레임) 안에 누른 공격은 버려진다 -->
 	<Action name="KitDemo.Attack"/>
 	<AdvanceSimulation frames="24"/> <!-- 공격 쿨다운(0.28 초)이 지나는 0.4 초(시간이 내용) -->
 	<Action name="KitDemo.Attack"/>

@@ -7,6 +7,10 @@
 	<Launch variable="gv_firstMinigame" value="cloudstep"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<AdvanceSimulation frames="30"/>
+	<!-- 시작 자리는 두들기기 블록 바로 밑이라 머리가 걸린다. 옆으로 비켜 선다. -->
+	<Tap slot="Key.D" hold="20"/>
+	<WaitUntil watch="Object.X" target="Player" atLeast="0.9" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Speed" target="Player" atMost="0.01" timeoutFrames="60"/>
 	<Tap slot="Key.Space" hold="4"/>
 	<WaitUntil watch="Object.Property" target="Player" key="JumpMoveComponent._jumpLandingCount" atLeast="1" timeoutFrames="150"/>
 	<Tap slot="Key.Space" hold="4"/>

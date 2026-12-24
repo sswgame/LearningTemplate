@@ -554,6 +554,8 @@ namespace sw
         void startInitialState();
         /** @brief 그래프가 선 뒤의 첫 재생입니다. 되살린 인스턴스는 읽은 값으로 되돌리고(`restorePlayback`), 아니면 `_bPlayOnBegin` 일 때 시작 상태를 튼다. */
         void startBeginPlayback();
+        /** @brief 되살릴 슬롯의 클립이 그래프 · 셋 어디에도 올 곳이 없어 `setClip` 을 기다려야 하면 true 입니다. */
+        bool isAwaitingRuntimeClip() const;
         /** @brief 살아 있는 플레이어 · 레이어를 되살릴 값(`_playback` · `_listGraphLayerPlayback` · `_listCodeLayerPlayback`)에 비춥니다. */
         void capturePlayback();
         /** @brief @p listLayer 를 @p outListPlayback 에 비춥니다(같은 차례). */

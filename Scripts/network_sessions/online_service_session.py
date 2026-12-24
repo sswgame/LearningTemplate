@@ -305,7 +305,7 @@ def _run_raid(argument: argparse.Namespace) -> int:
 
 def _run_stranger_road(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/stranger_road", budget_seconds=_STRANGER_ITEM.session_seconds) as group:
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/stranger_road", budget_seconds=_STRANGER_ITEM.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
