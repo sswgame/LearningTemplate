@@ -16,6 +16,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/AI/NoiseMaskComponent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -48,8 +49,13 @@ namespace sw
         _sightScale              = pFog != nullptr ? pFog->getSightScale() : 1.0f;
         const float32 range      = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
         AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
+        // 연막에 가린 몸과 큰 소음원에 덮인 소리는 뺀다
         VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition]( const AIStimulus& stimulus )
-        { return stimulus.getKind() == AIStimulusKind::Sight && SmokeCloudComponent::computeTransmittance( manager, eyePosition, stimulus.getPosition() ) < _settings._minSightTransmittance; } );
+        {
+            if ( stimulus.getKind() == AIStimulusKind::Hearing )
+                return NoiseMaskComponent::isMasked( manager, stimulus.getPosition(), stimulus.getNoiseRadius() );
+            return SmokeCloudComponent::computeTransmittance( manager, eyePosition, stimulus.getPosition() ) < _settings._minSightTransmittance;
+        } );
         sense( eyePosition, forward, _listCandidate, pGrid, deltaTime );
     }
 

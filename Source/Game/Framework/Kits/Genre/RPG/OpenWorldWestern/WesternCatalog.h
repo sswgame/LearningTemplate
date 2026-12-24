@@ -18,6 +18,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
@@ -26,68 +27,6 @@
 namespace sw
 {
     class XMLNode;
-
-    /** @brief 범죄 한 종류입니다. */
-    REFLECT()
-    struct WesternCrimeDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _reportTime{ Duration::fromSeconds( 15 ) }; ///< 시민 목격자가 신고하기까지 걸리는 시간. 보안관은 그 자리에서 신고한다
-        PROPERTY( Min = 0 )
-        int32 _bounty{ 5 }; ///< 신고되면 그 지역 현상금에 더하는 금액(달러)
-        PROPERTY( Min = 0 )
-        int32 _wanted{ 1 }; ///< 신고되면 오르는 수배 단계
-        PROPERTY()
-        int32 _honor{ 0 }; ///< 저지르면 바뀌는 명예(목격과 상관없이 적용한다)
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 지역(주, 마을) 하나의 법 집행 규칙입니다. */
-    REFLECT()
-    struct WesternRegionDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _wantedCooldown{ Duration::fromSeconds( 60 ) }; ///< 법에 보이지 않고 이 시간이 지나면 수배 단계가 하나 내려간다
-        PROPERTY( Min = 1.0 )
-        float32 _disguiseScale{ 2.0f }; ///< 변장(옷 바꾸기)하면 수배가 이 배수만큼 빨리 식는다
-        PROPERTY( Min = 0.0 )
-        float32 _maskedBountyScale{ 0.5f }; ///< 복면을 쓰고 저지른 범죄의 현상금 배율(얼굴을 못 봤다)
-        PROPERTY( Min = 0 )
-        int32 _bountyDecayPerDay{ 0 }; ///< 하루마다 줄어드는 현상금
-        PROPERTY( Min = 1 )
-        int32 _maxWanted{ 5 };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 수배 단계에 따른 보안관 추적입니다. */
-    REFLECT()
-    struct WesternPursuitDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _name{};
-        PROPERTY( Min = 1 )
-        int32 _level{ 1 }; ///< 이 수배 단계 이상이면 적용한다
-        PROPERTY( Min = 0 )
-        int32 _lawmen{ 2 }; ///< 보내는 보안관 수
-        PROPERTY()
-        bool _bShootOnSight{ false }; ///< 보낸 보안관이 플레이어를 보는 동안 쏜다(`WesternOutlaw::update` 가 체력 코어를 `WesternSurvivalDef::_shotDamagePerSecond` 만큼 깎는다)
-        PROPERTY()
-        bool _bBountyHunter{ false }; ///< 현상금 사냥꾼이 쫓는다: 숨어도 수배가 식지 않고(`WesternLawState::update`), 현상금을 내야 풀린다(`WesternLawState::payBounty`)
-    };
 } // namespace sw
 
 namespace sw
@@ -287,7 +226,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _deadEyeMinimum{ 10.0f }; ///< 이만큼 있어야 켤 수 있다
         PROPERTY( Name = "shotDamage", Min = 0.0 )
-        float32 _shotDamagePerSecond{ 10.0f }; ///< 쏘는 추적 단계(`WesternPursuitDef::_bShootOnSight`)의 보안관이 보는 동안 체력 코어가 초당 줄어드는 양
+        float32 _shotDamagePerSecond{ 10.0f }; ///< 쏘는 추적 단계(`LawPursuitDef::_bShootOnSight`)의 보안관이 보는 동안 체력 코어가 초당 줄어드는 양
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _healthRegenDelay{}; ///< 다친 뒤 체력 회복이 다시 시작하기까지
         PROPERTY( Required, Min = 0.0, Units = s )
@@ -445,7 +384,7 @@ namespace sw
      * @brief 서부극 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.
      * @code
      *     <WesternCatalog currency="Dollar" extraHitPenalty="1">
-     *       <Crime id="murder" bounty="50" wanted="2" honor="-40" reportTime="20"/>
+     *       <Crime id="murder" bounty="50" wanted="2" reputation="-40" reportTime="20"/>
      *       <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="5"/>
      *       <Pursuit level="1" name="Search" lawmen="2"/><Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true" bountyHunter="true"/>
      *       <Honor min="-1000" max="1000" start="0">
@@ -477,8 +416,8 @@ namespace sw
 
         WesternCatalog();
 
-        const WesternCrimeDef*  findCrime( const hashed_string& id ) const { return _crimeCatalog.find( id ); }
-        const WesternRegionDef* findRegion( const hashed_string& id ) const { return _regionCatalog.find( id ); }
+        /** @brief 범죄 · 지역 · 추적과 화폐입니다(`<Crime>` · `<Region>` · `<Pursuit>`). `LawState` 가 빌려 씁니다. */
+        const LawCatalog&       getLawCatalog() const { return _law; }
         const WesternHorseDef*  findHorse( const hashed_string& id ) const { return _horseCatalog.find( id ); }
         const WesternAnimalDef* findAnimal( const hashed_string& id ) const { return _animalCatalog.find( id ); }
         /** @brief 전리품 테이블(`loot`)을 적은 첫 동물입니다. 없으면 nullptr 입니다. */
@@ -490,8 +429,6 @@ namespace sw
         const WesternHitZoneDef*     findHitZone( const hashed_string& id ) const { return _hitZoneCatalog.find( id ); }
         const WesternHonorActionDef* findHonorAction( const hashed_string& id ) const { return _honorActionCatalog.find( id ); }
         const WesternHonorTierDef*   findHonorTier( const hashed_string& name ) const;
-        /** @brief 수배 단계 @p wantedLevel 의 추적을 반환합니다(그 단계 이하에서 가장 높은 것). 0이거나 없으면 nullptr 을 반환합니다. */
-        const WesternPursuitDef* findPursuit( int32 wantedLevel ) const;
         /** @brief 데드아이 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
         const WesternDeadEyeLevelDef* findDeadEyeLevel( int32 level ) const;
         /** @brief 지금까지 @p huntCount 번 사냥했을 때 열린 가장 높은 데드아이 단계 번호입니다(`hunts` 가 그 수 이하인 단계 가운데). 열린 단계가 없으면 0 입니다. */
@@ -509,7 +446,7 @@ namespace sw
         /** @brief 등급(0..3)의 값 배율입니다. */
         float32       getGradeScale( int32 stars ) const;
         int32         getExtraHitPenalty() const { return _extraHitPenalty; }
-        hashed_string getCurrency() const { return _currency; }
+        hashed_string getCurrency() const { return _law.getCurrency(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "WesternCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -517,16 +454,17 @@ namespace sw
         [[nodiscard]] bool           loadPeltGrade( const XMLNode& node, ValidationContext& context );
         /** @brief `<Honor>` 를 읽습니다. 범위가 깨졌으면 세력을 넣지 않고, 단계 · 행동의 스키마 오류는 그것만 빼고 false 입니다. */
         [[nodiscard]] bool loadHonor( const XMLNode& node, ValidationContext& context );
+        // 법 원소는 `LawCatalog` 의 읽기에 넘긴다
+        [[nodiscard]] bool loadCrime( const XMLNode& node, ValidationContext& context ) { return _law.loadCrime( node, context ); }
+        [[nodiscard]] bool loadRegion( const XMLNode& node, ValidationContext& context ) { return _law.loadRegion( node, context ); }
+        [[nodiscard]] bool loadPursuit( const XMLNode& node, ValidationContext& context ) { return _law.loadPursuit( node, context ); }
 
     private:
-        GameCatalog<WesternCrimeDef>       _crimeCatalog;
-        GameCatalog<WesternRegionDef>      _regionCatalog;
         GameCatalog<WesternHorseDef>       _horseCatalog;
         GameCatalog<WesternAnimalDef>      _animalCatalog;
         GameCatalog<WesternHitZoneDef>     _hitZoneCatalog;
         GameCatalog<WesternHonorActionDef> _honorActionCatalog;
         vector<WesternHonorTierDef>        _listHonorTier;    ///< 낮은 값부터
-        vector<WesternPursuitDef>          _listPursuit;      ///< 낮은 단계부터
         vector<WesternBondLevelDef>        _listBondLevel;    ///< 낮은 단계부터
         vector<WesternDeadEyeLevelDef>     _listDeadEyeLevel; ///< 낮은 단계부터
         vector<float32>                    _listGradeScale;   ///< 등급 0..3
@@ -534,7 +472,7 @@ namespace sw
         WesternBondExperience              _bondExperience;
         ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_listBondLevel` 의 임계값 차이)
         WesternSurvivalDef                 _survival;
-        hashed_string                      _currency;
+        LawCatalog                         _law;
         int32                              _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };
 
