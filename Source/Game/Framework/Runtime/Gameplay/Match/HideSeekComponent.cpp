@@ -179,9 +179,7 @@ namespace sw
             const PaintColorComponent* pPaint  = pSurface->getComponent<PaintColorComponent>();
             if ( surface.has_value() == false || pPaint == nullptr )
                 continue;
-            float3 offset          = *surface - *position;
-            offset._y              = 0.0f;
-            const float32 distance = offset.getLength();
+            const float32 distance = float3::getHorizontalDistance( *position, *surface );
             if ( distance <= nearest )
             {
                 nearest = distance;

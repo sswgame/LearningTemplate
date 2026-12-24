@@ -240,14 +240,13 @@ namespace sw
             }
         }
         const float3 pullCenter     = float3::transform( _pullCenterOffset, world );
-        const float3 toPull         = pullCenter - position;
         const float3 top            = float3::transform( float3{ 0.0f, topLocal, 0.0f }, world );
         outSample                   = ZoneSample{};
         outSample._position         = position;
         outSample._center           = pullCenter;
         outSample._flowDirection    = computeFlowDirection( world, position );
         outSample._zoneDepth01      = MathUtil::saturate( depth01 );
-        outSample._distanceToCenter = toPull.getHorizontal().getLength();
+        outSample._distanceToCenter = float3::getHorizontalDistance( position, pullCenter );
         outSample._immersion        = bodyHeight > 0.0f ? MathUtil::saturate( ( top._y - position._y ) / bodyHeight ) : 0.0f;
         outSample._contactNormalUp  = 1.0f;
         return true;
