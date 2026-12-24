@@ -116,7 +116,15 @@ namespace sw
         _listAlerted.assign( _listEnemyName.size(), SW_FALSE );
         _listBodySeen.assign( _listEnemyName.size(), SW_FALSE );
         _listStaggered.assign( _listEnemyName.size(), SW_FALSE );
-        _bBagFilled = SW_FALSE;
+        // RuntimeState 가 아닌 진행 값은 여기서 되돌린다(`resetRuntimeState` 가 안 본다)
+        _finisherShot    = Countdown{};
+        _upgrading       = Countdown{};
+        _upgradeRecipeID = hashed_string{};
+        _bGroundRead     = SW_FALSE;
+        _bBagFilled      = SW_FALSE;
+        _bListenHeld     = SW_FALSE;
+        _bJetHeld        = SW_FALSE;
+        _bPuzzleOrdered  = SW_FALSE;
         return true;
     }
 
