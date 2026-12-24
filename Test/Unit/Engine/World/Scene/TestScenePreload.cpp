@@ -1,4 +1,4 @@
-// ScenePreloadTest — 열기 전에 미리 읽기(`SceneSubsystem::preloadScene`): 쿠킹이 구운 프리로드 목록이 있는 씬만 미리 읽고, 다른 씬을 미리 읽으면 앞의 것을 놓는다(nogpu).
+// ScenePreloadTest — 열기 전에 미리 읽기(`SceneSubsystem::preloadScene`): 쿠킹이 구운 프리로드 목록이 있는 씬만 미리 읽고, 여러 씬을 함께 든다(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -171,8 +171,16 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
     SceneSubsystem sceneManager;
     SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
     SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
-    SW_EXPECT_FALSE( sceneManager.preloadScene( empty ) ); // 목록이 비었다 — 앞의 것을 놓고 이것은 걸지 않는다
+    SW_EXPECT_FALSE( sceneManager.preloadScene( empty ) ); // 목록이 비었다 — 걸지 않는다
+    SW_EXPECT_TRUE( sceneManager.isScenePreloadDone( empty ) );
     SW_EXPECT_FALSE( sceneManager.preloadScene( test::ScopedScratchDomain::makeID( "none.scene.xml" ).str() ) );
+
+    // 다른 씬을 청해도 앞의 것은 남는다(링크 여럿) — 아직 한 프레임도 돌지 않아 둘 다 끝나지 않았다
+    const string second = test::ScopedScratchDomain::makeID( "b.scene.xml" ).str();
+    SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "b.preload.json" ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );
+    SW_EXPECT_TRUE( sceneManager.preloadScene( second ) );
+    SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( scene ) );
+    SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( second ) );
 }
 
 /**

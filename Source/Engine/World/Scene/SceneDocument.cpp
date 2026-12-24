@@ -424,9 +424,15 @@ namespace sw
         inoutMember._instanceAnchorFileID = inoutMember._instanceAnchorFileID == 0 ? anchorFileID : ( inoutMember._instanceAnchorFileID ^ scope );
         inoutMember._fileID ^= scope;
         inoutMember._idScope ^= scope;
-        StringBuilder<constant::buffer::kMax256> memberName;
-        memberName.appendFormat( "%#%#%#", anchorName, SceneDocumentInternal::kInstanceNameSeparator, inoutMember._name );
-        inoutMember._name = memberName.toString();
+        buildInstanceMemberName( inoutMember._name, anchorName, inoutMember._name );
+    }
+
+    void SceneDocument::buildInstanceMemberName( string& outName, string_view anchorName, string_view memberName )
+    {
+        // 다 지은 뒤에 @p outName 에 쓴다 — @p memberName 이 @p outName 을 가리켜도 된다
+        StringBuilder<constant::buffer::kMax256> builder;
+        builder.appendFormat( "%#%#%#", anchorName, SceneDocumentInternal::kInstanceNameSeparator, memberName );
+        outName = builder.toString();
     }
 
     bool SceneDocument::splitInstancePartPath( string_view partPath, uint64& outAnchorFileID, string_view& outRelativePath )

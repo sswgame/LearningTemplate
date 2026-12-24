@@ -1,0 +1,186 @@
+// SceneLinkSubsystemTest — 링크 너머 세계의 읽기 · 짓기 · 놓기: 원천(SignificanceSource) 거리로 미리 읽고(짓기는 보류) 가까우면 짓고, 이력 거리 밖에서 놓는다.
+// 누가 든 세계는 놓지 않는다. 로딩 전환은 넘은 뒤에 건너편을 지어 옮긴다.
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Data/Serialization/Serializer/SerializeFormat.h"
+#include "Engine/World/Link/SceneLinkSubsystem.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
+#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+
+SW_TEST_FILE_BEGIN( TestSceneLinkSubsystem )
+
+using namespace sw;
+
+namespace
+{
+    struct SceneLinkSubsystemTestUtil
+    {
+        static string makeObject( const utf8* pID, const utf8* pName, string_view components )
+        {
+            StringBuilder<constant::buffer::kMax1024> builder;
+            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent>%#</_listComponent></GameObject></entity>",
+                                  pID, pName, pName, components );
+            return string( builder.view() );
+        }
+
+        /** @brief 문(0,0,0) → 별관의 `Exit`, 보는 자, 돌아올 자리 `Home`. 별관은 (200,0,0)에 놓는다. */
+        static void writeScenes( const test::ScopedScratchDomain& domain, const utf8* pTransition )
+        {
+            StringBuilder<constant::buffer::kMax1024> door;
+            door.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,0\" _transition=\"%#\" _worldName=\"Annex\" _worldScene=\"%#\" _worldPosition=\"200,0,0\" "
+                               "_exitName=\"Exit\" _preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
+                               pTransition, test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str() );
+            const string otherScene = test::makeSceneObjectsXML(
+                "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,0\" />" ),
+                           makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ) } );
+            const string host = test::makeSceneObjectsXML(
+                "Host", { makeObject( "1", "Door", door.view() ),
+                          makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
+                          makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ) } );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "annex.scene.xml" ), otherScene ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "host.scene.xml" ), host ).has_value() );
+        }
+
+        /** @brief 한 프레임: 링크 판정 → 하위 레벨 읽기 · 짓기 → 새 오브젝트 합치기. */
+        static void step( Scene& scene )
+        {
+            GameObjectManager& objects = *scene.getObjectManager();
+            objects.getSubsystem<SceneLinkSubsystem>().advance( scene );
+            objects.getSubsystem<SceneSubLevelSubsystem>().update( GameSeconds{ 0.0f } );
+            objects.mergePendingAdds();
+        }
+
+        static void moveTo( GameObjectManager& objects, const utf8* pName, const float3& position )
+        {
+            const GameObject* const pObject = objects.findGameObjectByName( hashed_string( pName ) );
+            SW_EXPECT_TRUE( pObject != nullptr );
+            if ( pObject != nullptr )
+                pObject->getPrimarySceneComponent()->setWorldPosition( position );
+        }
+
+        static SceneLinkComponent* findLink( GameObjectManager& objects, const utf8* pName )
+        {
+            const GameObject* const pObject = objects.findGameObjectByName( hashed_string( pName ) );
+            return pObject != nullptr ? pObject->getComponent<SceneLinkComponent>() : nullptr;
+        }
+    };
+    using Util = SceneLinkSubsystemTestUtil;
+} // namespace
+
+/** @brief [SceneLinkSubsystemTest] 멀면 올리지 않고, 가까우면 미리 읽고 더 가까우면 지어 열며, 누가 든 세계는 멀어도 두고, 비고 멀면 놓는다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneLinkSubsystem&     links     = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SceneLinkComponent*     pDoor     = Util::findLink( objects, "Door" );
+    SW_REQUIRE_NOT_NULL( pDoor );
+
+    // 이력 구간(10 ~ 15)은 올리지 않은 세계를 올리지 않는다
+    Util::moveTo( objects, "Viewer", float3{ 12.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
+    SW_EXPECT_FALSE( pDoor->canCross() );
+
+    // 미리 읽기 거리 안: 읽되 짓지 않는다
+    Util::moveTo( objects, "Viewer", float3{ 8.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_TRUE( subLevels.isBuildHeld( "Annex" ) );
+    SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Ready );
+
+    // 여는 거리 안: 짓고 연다
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SW_REQUIRE_TRUE( pDoor->getState() == SceneLinkState::Open );
+
+    // 넘으면 별관에 든다 — 문에서 200 m 여도 놓지 않는다. 문 가운데에서 넘어 출구 가운데로 나온다
+    Util::moveTo( objects, "Viewer", float3{ 0.0f, 0.0f, 0.0f } );
+    GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pViewer != nullptr );
+    SW_REQUIRE_TRUE( pDoor->traverse( *pViewer ) );
+    objects.mergePendingAdds();
+    SW_EXPECT_NEAR( 200.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+    const SceneWorldMemberComponent* pMember = pViewer->getComponent<SceneWorldMemberComponent>();
+    SW_REQUIRE_NOT_NULL( pMember );
+    SW_EXPECT_TRUE( pMember->getWorldName() == "Annex" );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+
+    // 별관의 돌아오는 문은 바탕 씬의 Home 으로 잇고 늘 열려 있다
+    SceneLinkComponent* pBack = Util::findLink( objects, "Annex/Back" );
+    SW_REQUIRE_NOT_NULL( pBack );
+    SW_EXPECT_TRUE( pBack->getState() == SceneLinkState::Open );
+    SW_REQUIRE_TRUE( pBack->traverse( *pViewer ) );
+    SW_EXPECT_TRUE( pViewer->getComponent<SceneWorldMemberComponent>()->getWorldName().empty() );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() ); // 문 곁(4 m)이라 그대로
+
+    // 비고 멀면 놓는다
+    Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+    SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
+}
+
+/** @brief [SceneLinkSubsystemTest] 로딩 전환은 미리 읽지 않고, 넘은 몸을 건너편이 선 뒤에 옮긴다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Loading" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&  objects = *scene.getObjectManager();
+    SceneLinkSubsystem& links   = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneLinkComponent* pDoor   = Util::findLink( objects, "Door" );
+    GameObject*         pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pDoor != nullptr && pViewer != nullptr );
+
+    Util::moveTo( objects, "Viewer", float3{ 0.0f, 0.0f, 1.0f } );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_TRUE( pDoor->canCross() );
+
+    SW_REQUIRE_TRUE( pDoor->traverse( *pViewer ) );
+    SW_EXPECT_NEAR( 0.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f ); // 아직 옮기지 않았다
+    for ( uint32 frame = 0; frame < 8 && pViewer->getComponent<SceneWorldMemberComponent>() == nullptr; ++frame )
+    {
+        Util::step( scene );
+    }
+    SW_REQUIRE_NOT_NULL( pViewer->getComponent<SceneWorldMemberComponent>() );
+    SW_EXPECT_NEAR( 200.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+}
+
+SW_TEST_FILE_END()

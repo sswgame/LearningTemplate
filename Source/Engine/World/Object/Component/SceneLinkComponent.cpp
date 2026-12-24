@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -41,7 +42,7 @@ namespace sw
     optional<SceneLinkTransform> SceneLinkComponent::computeTransform() const
     {
         const GameObjectManager* const pManager = findManager();
-        const GameObject* const        pExit    = pManager != nullptr ? pManager->resolveGameObject( _destination ) : nullptr;
+        const GameObject* const        pExit    = pManager != nullptr ? pManager->resolveGameObject( getExit() ) : nullptr;
         if ( pExit == nullptr )
             return nullopt;
         const SceneComponent* pExitPose = pExit->getComponent<SceneLinkComponent>();
@@ -81,13 +82,28 @@ namespace sw
         return MathUtil::abs( hit._x ) <= half._x && MathUtil::abs( hit._y ) <= half._y;
     }
 
-    bool SceneLinkComponent::traverse( GameObject& traveler ) const
+    bool SceneLinkComponent::traverse( GameObject& traveler )
     {
+        const bool bWaitForOtherSide = _transition == SceneLinkTransition::Loading && needsLoad() && _state != SceneLinkState::Open;
+        if ( bWaitForOtherSide )
+        {
+            _pendingTraveler = traveler.getHandle();
+            return true;
+        }
         const optional<SceneLinkTransform> link     = computeTransform();
         GameObjectManager* const           pManager = findMutableManager();
         if ( link.has_value() == false || pManager == nullptr )
             return false;
         pManager->traverseLink( traveler, *link );
+        // 핸들 출구(`_destination`)는 같은 세계 안이다. 세계를 올리는 링크 · 이름 출구만 든 세계를 바꾼다(빈 이름 = 바탕 씬).
+        if ( isWorldLink() || _exitName.empty() == false )
+        {
+            SceneWorldMemberComponent* pMember = traveler.getComponent<SceneWorldMemberComponent>();
+            if ( pMember == nullptr )
+                pMember = traveler.addComponent<SceneWorldMemberComponent>();
+            if ( pMember != nullptr )
+                pMember->setWorldName( _worldName );
+        }
         return true;
     }
 } // namespace sw

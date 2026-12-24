@@ -415,6 +415,19 @@ namespace sw
         return true;
     }
 
+    string_view SceneSubLevelSubsystem::findSubLevelName( const uint64 objectID ) const
+    {
+        const optional<uint64> anchorID = findAnchorObjectID( objectID );
+        if ( anchorID.has_value() == false )
+            return string_view{};
+        for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
+        {
+            if ( pSubLevel->_anchorObjectID == *anchorID )
+                return pSubLevel->_name;
+        }
+        return string_view{};
+    }
+
 #if defined( SW_DO_CHECKS )
     optional<Duration> SceneSubLevelSubsystem::findSubLevelLoadDuration( string_view name ) const
     {

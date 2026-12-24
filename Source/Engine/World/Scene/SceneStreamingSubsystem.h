@@ -237,8 +237,13 @@ namespace sw
         bool isCellStreamingCompleted( const StreamingCellCoord& cell ) const;
         /** @brief 받은 격자입니다. `isStreaming` 이 false 이면 쓰지 않습니다. */
         const StreamingCellGrid& getGrid() const { return _grid; }
-        /** @brief 지금 원점 목록입니다(바깥 원점 또는 화면 뷰의 카메라 원점, 절대 좌표). 같은 반경으로 따라 올리는 것(내비메시 타일 — `SceneNavigationSubsystem`)도 이것을 본다. */
+        /** @brief 지금 원점 목록입니다(바깥 원점 또는 화면 뷰의 카메라 원점에 링크 원점을 더한 것, 절대 좌표). 같은 반경으로 따라 올리는 것(내비메시 타일 — `SceneNavigationSubsystem`)도 이것을 본다. */
         span<const StreamingSource> getActiveSources() const;
+        /**
+         * @brief 열렸거나 곧 열릴 링크의 출구입니다(`SceneLinkSubsystem` 이 프레임마다 넣는다, 언리얼 World Partition 의 스트리밍 소스 컴포넌트 자리). 카메라 · 바깥 원점과 함께 씁니다.
+         * @return 위치나 반경이 틀린 원점이 있으면 오류를 남기고 false 이며 지난 링크 원점을 둡니다.
+         */
+        [[nodiscard]] bool setLinkSources( span<const StreamingSource> listSource );
         /** @brief 이 거리 안에 닿는 것을 올립니다(월드 설정의 로딩 반경). `isStreaming` 이 false 이면 쓰지 않습니다. */
         float32 getLoadingRadius() const { return _settings._cellGrid._loadingRadius; }
         /** @brief 셀이 오르거나(다 지어 드러남) 내려갈 때마다 오르는 번호입니다. 셀 구역의 입력을 따라 다시 재는 쪽(내비메시 타일)이 본다. */
@@ -339,6 +344,8 @@ namespace sw
         bool isSlotUnfinished( const CellSlot& slot ) const;
         /** @brief 문서의 셀(`_listSourceCell`)로 조각을 처음 상태로 다시 만듭니다. 오브젝트 · 읽기는 부르는 쪽이 이미 놓았다. */
         void resetCells();
+        /** @brief `getActiveSources` 가 돌려주는 목록(카메라 또는 바깥 원점 + 링크 원점)을 다시 만듭니다. */
+        void rebuildActiveSources();
         /** @brief 좌표 @p cell · 레이어 집합 @p listDataLayer 의 조각 번호입니다. 없으면 빈 조각(떠 둔 상태가 빈 목록)을 그 좌표의 끝 조각으로 만듭니다. */
         uint32 getOrCreateSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer );
         /** @brief 씬의 로컬 자리 @p local 을 절대 자리로 옮깁니다(+ 월드 원점, `Scene::getWorldOrigin`). 격자 · 원점 · 셀 판정은 절대 좌표다(쿠킹본 · 서버와 같다). */
@@ -416,6 +423,8 @@ namespace sw
         SceneObjectGroupTable<uint32>         _objectSlots;          ///< 다 지었거나 옮겨 온 오브젝트 id → 든 조각(`_listObjectID` 의 거울)
         vector<StreamingSource>               _listExternalSource;   ///< `setExternalSources`
         vector<StreamingSource>               _listCameraSource;     ///< `setCameraSources`. 화면 뷰마다 하나, 반경은 월드 설정의 로딩 반경
+        vector<StreamingSource>               _listLinkSource;       ///< `setLinkSources`
+        vector<StreamingSource>               _listActiveSource;     ///< `rebuildActiveSources`
         uint8                                 _bExternalSources : 1; ///< 바깥 원점을 쓴다
         uint64                                _floorSerial;          ///< 조각의 완료 여부(`isSlotUnfinished`)가 바뀐 번호(`getFloorSerial` — 레이어 번호를 더해 낸다)
         uint64                                _changeSerial;         ///< 셀이 오르내린 번호(`getChangeSerial`). 월드를 바꿔도 되돌리지 않는다 — 보는 쪽의 마지막 번호가 늘 지금 이하다

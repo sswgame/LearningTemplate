@@ -280,6 +280,8 @@ namespace sw
          * @details 씬 인스턴스 펼치기(`expandSceneInstances`)와 하위 레벨(`SceneSubLevelSubsystem::makeMemberNodes`)이 같은 규칙을 쓴다. 쿠킹 상태 범위는 쿠킹본을 받는 하위 레벨만 옮긴다.
          */
         SW_API static void rebaseMember( SceneObjectNode& inoutMember, uint64 anchorFileID, string_view anchorName );
+        /** @brief 앵커(씬 인스턴스 · 하위 레벨) 아래 멤버의 씬 안 이름 `앵커이름/멤버이름` 을 @p outName 에 씁니다(비우고 채운다). */
+        SW_API static void buildInstanceMemberName( string& outName, string_view anchorName, string_view memberName );
         /**
          * @brief 멤버 경로(`_instancePartPath`)를 맨 위 앵커의 파일 id 와 그 안의 경로로 가릅니다.
          * @return 앵커와 경로로 갈리지 않으면 false 입니다.

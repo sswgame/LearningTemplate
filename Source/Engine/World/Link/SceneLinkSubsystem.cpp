@@ -1,0 +1,354 @@
+#include "pch.h"
+
+#include "Engine/World/Link/SceneLinkSubsystem.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
+#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
+
+namespace sw
+{
+    // 틱 앞의 게임 스레드 자리다 — 로딩 전환이 몸을 옮기고(자리 · 든 세계) 하위 레벨 요청은 그 프레임 끝(`DestroyPost`)이 처리한다.
+    SW_SCENE_SUBSYSTEM( SceneLinkSubsystem, FrameSystems, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+
+    namespace
+    {
+        struct SceneLinkSubsystemInternal
+        {
+            static constexpr int32 kWorldBudget    = 4;
+            static constexpr int32 kMaxWorldBudget = 64;
+        };
+    } // namespace
+
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_linkWorldBudget, SceneLinkSubsystemInternal::kWorldBudget, "링크가 함께 올려 두는 세계 수의 상한 (누가 든 세계는 넘어도 남긴다)", 0,
+                              SceneLinkSubsystemInternal::kMaxWorldBudget );
+
+    SceneLinkSubsystem::SceneLinkSubsystem( GameObjectManager& manager )
+        : _manager{ manager }
+        , _listHeld{}
+        , _listSource{}
+        , _listRequest{}
+        , _listLink{}
+        , _listStreamingSource{}
+        , _bFedSources{ SW_FALSE }
+    {
+    }
+
+    void SceneLinkSubsystem::update( GameSeconds /*deltaTime*/ )
+    {
+        const SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>();
+        if ( pSceneManager == nullptr || pSceneManager->isWorldPlaying() == false )
+            return;
+        for ( const unique_ptr<Scene>& scene : pSceneManager->getLoadedScenes() )
+        {
+            if ( scene->getObjectManager() == &_manager )
+            {
+                advance( *scene );
+                return;
+            }
+        }
+    }
+
+    void SceneLinkSubsystem::onSceneCleared()
+    {
+        _listHeld.clear();
+        _listSource.clear();
+        _listRequest.clear();
+        _listLink.clear();
+        _listStreamingSource.clear();
+        _bFedSources = SW_FALSE;
+    }
+
+    void SceneLinkSubsystem::advance( Scene& scene )
+    {
+        _listLink.clear();
+        for ( SceneLinkComponent* pLink : _manager.getComponentRegistry().getAll<SceneLinkComponent>() )
+        {
+            _listLink.push_back( LinkFrame{ pLink, false } );
+        }
+        const bool bNoLink = _listLink.empty() && _listHeld.empty();
+        if ( bNoLink && _bFedSources == SW_FALSE )
+            return;
+        collectSources();
+        collectRequests();
+        applyRequests( scene );
+        updateLinks();
+    }
+
+    string SceneLinkSubsystem::findWorld( const GameObject& object ) const
+    {
+        const SceneWorldMemberComponent* const pMember = object.getComponent<SceneWorldMemberComponent>();
+        if ( pMember != nullptr )
+            return pMember->getWorldName();
+        return string( _manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelName( object.getObjectID() ) );
+    }
+
+    bool SceneLinkSubsystem::isHeld( string_view name ) const
+    {
+        return VectorUtil::contains( _listHeld, name );
+    }
+
+    void SceneLinkSubsystem::collectSources()
+    {
+        _listSource.clear();
+        for ( const SignificanceSourceComponent* pSource : _manager.getComponentRegistry().getAll<SignificanceSourceComponent>() )
+        {
+            const SceneComponent* const pRoot = pSource->getOwner().getPrimarySceneComponent();
+            if ( pRoot != nullptr && pSource->isActiveInHierarchy() )
+                _listSource.push_back( Source{ pRoot->getWorldPosition(), findWorld( pSource->getOwner() ) } );
+        }
+    }
+
+    void SceneLinkSubsystem::addRequest( const WorldRequest& request )
+    {
+        for ( WorldRequest& existing : _listRequest )
+        {
+            if ( existing._name != request._name )
+                continue;
+            if ( existing._pLink == nullptr )
+                existing._pLink = request._pLink;
+            existing._score  = MathUtil::min( existing._score, request._score );
+            existing._bBuild = existing._bBuild || request._bBuild;
+            existing._bKeep  = existing._bKeep || request._bKeep;
+            return;
+        }
+        _listRequest.push_back( request );
+    }
+
+    void SceneLinkSubsystem::collectRequests()
+    {
+        _listRequest.clear();
+        for ( LinkFrame& frame : _listLink )
+        {
+            SceneLinkComponent& link = *frame._pLink;
+            if ( link.isActiveInHierarchy() == false )
+                continue;
+            const string ownerWorld = findWorld( link.getOwner() );
+            const bool   bCurrent   = _listSource.empty() || VectorUtil::containsBy<&Source::_world>( _listSource, ownerWorld );
+            float32      score      = 0.0f;
+            if ( _listSource.empty() == false )
+            {
+                const float3 position = link.getWorldPosition();
+                score                 = ( _listSource[0]._position - position ).getLength();
+                for ( const Source& source : _listSource )
+                {
+                    score = MathUtil::min( score, ( source._position - position ).getLength() );
+                }
+            }
+            const bool bPending = _manager.resolveGameObject( link._pendingTraveler ) != nullptr;
+            const bool bHeld    = link.isWorldLink() ? isHeld( link._worldName ) : link._state != SceneLinkState::Closed;
+            const bool bNear    = bCurrent && score <= ( bHeld ? link._releaseDistance : link._preloadDistance );
+            // 로딩 전환은 미리 읽지 않는다 — 넘은 몸이 있을 때만 원한다
+            frame._bWanted = link._transition == SceneLinkTransition::Loading ? bPending : bNear;
+            if ( frame._bWanted == false || link.isWorldLink() == false )
+                continue;
+            if ( link._worldName.empty() )
+            {
+                SW_LOG_ERROR_ID( "SceneLinks.WorldWithoutName", "링크 '%#' 은 World Scene 이 있으면 World Name 이 있어야 합니다 — 건너편을 올리지 않습니다", link.getOwner().getName().c_str() );
+                continue;
+            }
+            WorldRequest request{};
+            request._name   = link._worldName;
+            request._pLink  = &link;
+            request._score  = score;
+            request._bBuild = bPending || score <= link._openDistance;
+            request._bKeep  = bPending;
+            addRequest( request );
+        }
+
+        // 누가 든 세계는 링크가 멀어져도 놓지 않는다 — 넘어간 뒤에는 들어간 문이 아주 멀다
+        for ( const SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )
+        {
+            if ( isHeld( pMember->getWorldName() ) )
+                addRequest( WorldRequest{ pMember->getWorldName(), nullptr, 0.0f, false, true } );
+        }
+        for ( const Source& source : _listSource )
+        {
+            if ( isHeld( source._world ) )
+                addRequest( WorldRequest{ source._world, nullptr, 0.0f, false, true } );
+        }
+
+        VectorUtil::sort( _listRequest, []( const WorldRequest& left, const WorldRequest& right )
+        {
+            if ( left._bKeep != right._bKeep )
+                return left._bKeep;
+            if ( left._score != right._score )
+                return left._score < right._score;
+            return left._name < right._name;
+        } );
+        const size_t budget = static_cast<size_t>( static_cast<int32>( gv_linkWorldBudget ) );
+        while ( _listRequest.size() > budget && _listRequest.back()._bKeep == false )
+        {
+            _listRequest.pop_back();
+        }
+    }
+
+    void SceneLinkSubsystem::applyRequests( Scene& scene )
+    {
+        SceneSubLevelSubsystem& subLevels     = _manager.getSubsystem<SceneSubLevelSubsystem>();
+        SceneSubsystem* const   pSceneManager = engine::findSubsystem<SceneSubsystem>();
+
+        const auto isNotRequested = [this]( const string& name )
+        { return VectorUtil::containsBy<&WorldRequest::_name>( _listRequest, name ) == false; };
+        for ( const string& name : _listHeld )
+        {
+            SubLevelState state{ SubLevelState::Queued };
+            const bool    bRelease = isNotRequested( name ) && subLevels.findSubLevelState( name, state );
+            if ( bRelease && state != SubLevelState::Removing )
+                (void)subLevels.removeSubLevel( name ); // 있는 것을 물었으니 거절되지 않는다
+        }
+        VectorUtil::removeIf( _listHeld, isNotRequested );
+
+        for ( const WorldRequest& request : _listRequest )
+        {
+            if ( request._pLink == nullptr )
+                continue;
+            const SceneLinkComponent& link = *request._pLink;
+            const string&             path = link._worldScene.get();
+            SubLevelState             state{ SubLevelState::Queued };
+            const bool                bPresent = subLevels.findSubLevelState( request._name, state ) && state != SubLevelState::Removing;
+            if ( bPresent == false )
+            {
+                const SceneSubLevelSubsystem::Placement placement{ link._worldPosition, link._worldRotation };
+                if ( subLevels.addSubLevel( scene, request._name, path, placement, SubLevelBuildStart::OnRelease ) == false )
+                    continue; // 까닭은 더하기가 남겼다
+            }
+            // 이미 있던 같은 이름은 이어받는다(세이브 복원이 다시 세운 것)
+            VectorUtil::addUnique( _listHeld, request._name );
+            bool       bRead      = true;
+            const bool bNotLoaded = bPresent == false || state != SubLevelState::Loaded;
+            if ( pSceneManager != nullptr && bNotLoaded )
+            {
+                (void)pSceneManager->preloadScene( path ); // 목록 없는 Dev 실행은 false — 기다릴 것이 없다
+                bRead = pSceneManager->isScenePreloadDone( path );
+            }
+            if ( request._bBuild && bRead )
+                subLevels.releaseBuild( request._name );
+        }
+    }
+
+    void SceneLinkSubsystem::updateLinks()
+    {
+        const SceneSubLevelSubsystem& subLevels     = _manager.getSubsystem<SceneSubLevelSubsystem>();
+        SceneStreamingSubsystem&      streaming     = _manager.getSubsystem<SceneStreamingSubsystem>();
+        const SceneSubsystem* const   pSceneManager = engine::findSubsystem<SceneSubsystem>();
+        const WorldOrigin&            origin        = _manager.getWorldOrigin();
+        vector<SceneLinkComponent*>   listArrived;
+        _listStreamingSource.clear();
+
+        for ( const LinkFrame& frame : _listLink )
+        {
+            SceneLinkComponent& link = *frame._pLink;
+            if ( link._exitName.empty() == false )
+            {
+                string exitName = link._exitName;
+                if ( link._worldName.empty() == false )
+                    SceneDocument::buildInstanceMemberName( exitName, link._worldName, link._exitName );
+                const GameObject* const pNamed = _manager.findGameObjectByName( hashed_string( exitName.c_str() ) );
+                link._resolvedExit             = pNamed != nullptr ? pNamed->getHandle() : GameObjectHandle{};
+            }
+            const GameObject* const     pExit     = _manager.resolveGameObject( link.getExit() );
+            const SceneComponent* const pExitRoot = pExit != nullptr ? pExit->getPrimarySceneComponent() : nullptr;
+            const float3                exitLocal = pExitRoot != nullptr ? pExitRoot->getWorldPosition() : origin.toLocal( link._exitPosition );
+            bool                        bCellsUp  = true;
+            if ( link._streamingRadius > 0.0f && streaming.isStreaming() )
+            {
+                if ( frame._bWanted )
+                {
+                    const int32 priority = MathUtil::clamp( link._streamingPriority, 0, static_cast<int32>( Priority::Highest ) );
+                    _listStreamingSource.push_back( StreamingSource{ origin.toAbsolute( exitLocal ), link._streamingRadius, static_cast<Priority>( priority ) } );
+                }
+                bCellsUp = streaming.isFloorMissing( exitLocal ) == false;
+            }
+
+            SceneLinkState next = SceneLinkState::Closed;
+            SubLevelState  subState{ SubLevelState::Queued };
+            if ( link.isActiveInHierarchy() == false )
+            {
+                next = SceneLinkState::Closed;
+            }
+            else if ( link.isWorldLink() == false )
+            {
+                const bool bOpen = pExitRoot != nullptr && bCellsUp;
+                if ( bOpen )
+                    next = SceneLinkState::Open;
+                else if ( frame._bWanted && link.needsLoad() )
+                    next = SceneLinkState::Loading;
+            }
+            else if ( subLevels.findSubLevelState( link._worldName, subState ) )
+            {
+                switch ( subState )
+                {
+                    case SubLevelState::Loading:
+                    {
+                        next = SceneLinkState::Loading;
+                        break;
+                    }
+                    case SubLevelState::Queued:
+                    {
+                        const bool bRead = pSceneManager == nullptr || pSceneManager->isScenePreloadDone( link._worldScene.get() );
+                        next             = bRead ? SceneLinkState::Ready : SceneLinkState::Loading;
+                        break;
+                    }
+                    case SubLevelState::Building:
+                    {
+                        next = SceneLinkState::Ready;
+                        break;
+                    }
+                    case SubLevelState::Loaded:
+                    {
+                        if ( pExitRoot != nullptr && bCellsUp )
+                            next = SceneLinkState::Open;
+                        else if ( pExitRoot == nullptr && link._state == SceneLinkState::Ready )
+                            SW_LOG_ERROR_ID( "SceneLinks.ExitMissing", "링크 '%#' 의 출구 '%#' 가 세계 '%#' 에 없습니다", link.getOwner().getName().c_str(), link._exitName.c_str(), link._worldName.c_str() );
+                        break;
+                    }
+                    case SubLevelState::Failed:
+                    case SubLevelState::Removing:
+                    {
+                        break;
+                    }
+                }
+            }
+            link._state = next;
+
+            // 기다리던 몸은 건너편이 열렸거나 그 몸이 사라졌으면 이번에 정리한다
+            const bool bArrived = next == SceneLinkState::Open || _manager.resolveGameObject( link._pendingTraveler ) == nullptr;
+            if ( link._pendingTraveler.isValid() && bArrived )
+                listArrived.push_back( &link );
+        }
+
+        const bool bHasSources = _listStreamingSource.empty() == false;
+        const bool bFeed       = bHasSources || _bFedSources == SW_TRUE; // 비운 것도 한 번은 알린다
+        if ( streaming.isStreaming() && bFeed )
+            (void)streaming.setLinkSources( span<const StreamingSource>( _listStreamingSource.data(), _listStreamingSource.size() ) ); // 거절은 오류로 남는다
+        _bFedSources = streaming.isStreaming() && bHasSources ? SW_TRUE : SW_FALSE;
+
+        // 옮기기는 컴포넌트를 더할 수 있어 링크 순회 뒤에 한다
+        for ( SceneLinkComponent* pLink : listArrived )
+        {
+            GameObject* const pTraveler = _manager.resolveGameObject( pLink->_pendingTraveler );
+            pLink->_pendingTraveler     = GameObjectHandle{};
+            if ( pTraveler != nullptr )
+                (void)pLink->traverse( *pTraveler ); // 열려 있으니 바로 넘긴다
+        }
+    }
+} // namespace sw
