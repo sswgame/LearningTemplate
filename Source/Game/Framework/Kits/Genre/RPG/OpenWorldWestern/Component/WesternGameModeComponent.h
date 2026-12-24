@@ -173,7 +173,7 @@ namespace sw
         GameObjectHandle findPlayerHandle() const;
         /** @brief 기수로 쓸 폰 @p pawn 에 디렉터가 읽는 버튼이 모두 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateRiderPawn( const PawnComponent& pawn ) const;
-        /** @brief 다음 주인공으로 바꿉니다(수배 · 갇힘 · 데드아이 · 탑승 중이면 거절). 틱 뒤에 돕니다. */
+        /** @brief 다음 주인공으로 바꿉니다(수배 · 갇힘 · 데드아이 · 탑승 중이거나 치르지 않은 장바구니가 있으면 거절). 틱 뒤에 돕니다. */
         void switchProtagonist();
         /** @brief 로컬 플레이어의 조종자를 지금 주인공의 폰에 빙의시킵니다. 틱 뒤에 돕니다. */
         void possessPlayerPawn();

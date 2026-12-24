@@ -18,11 +18,11 @@
 	<action name="West.Care" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="H"/>
 	</action>
-	<!-- 교배: 탄 말(또는 곁의 말)과 그 곁의 다른 말이 유대 단계와 교배 횟수를 갖추면 탄 말이 새끼가 된다. -->
-	<!-- 주인공 전환(GTA V 의 캐릭터 전환): 걸을 때만, 수배 · 갇힘 · 데드아이 중에는 안 된다. -->
+	<!-- 주인공 전환(GTA V 의 캐릭터 전환): 걸을 때만. 수배 · 갇힘 · 데드아이 중이거나 치르지 않은 장바구니가 있으면 안 된다. -->
 	<action name="West.Switch" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="X"/>
 	</action>
+	<!-- 교배: 탄 말(또는 곁의 말)과 그 곁의 다른 말이 유대 단계와 교배 횟수를 갖추면 탄 말이 새끼가 된다. -->
 	<action name="West.Breed" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>

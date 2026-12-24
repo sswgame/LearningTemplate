@@ -407,13 +407,16 @@ namespace sw
         WesternOutlaw&                           outlaw       = requireOutlaw();
         const WesternProtagonistComponent* const pNext        = WesternProtagonistComponent::findNext( *pManager, outlaw.getProtagonist() );
         const bool                               bUnavailable = pNext == nullptr || findMountedHorse() != nullptr;
-        if ( bUnavailable || outlaw.switchProtagonist( pNext->getID() ) == false )
+        // 치르지 않은 장바구니를 든 채 바꾸면 '기수' 가 가게에서 멀어져 그 자리에서 절도가 판정된다
+        const bool bUnpaid  = _store.has_value() && _store->getBasketItems().isEmpty() == false;
+        const bool bRefused = bUnavailable || bUnpaid;
+        if ( bRefused || outlaw.switchProtagonist( pNext->getID() ) == false )
         {
             SW_LOG_INFO_ID( "WesternGameMode.SwitchRefused", "[Western] 지금은 주인공을 바꿀 수 없다" );
             return;
         }
         possessPlayerPawn();
-        _bGoodsDirty = SW_TRUE; // 걸친 옷 진열이 새 주인공에게 간다
+        _bGoodsDirty = SW_TRUE; // 새 주인공에게 `GoodsDisplayComponent` 가 있으면 걸친 옷을 그쪽에 보인다
         SW_LOG_INFO_ID( "WesternGameMode.Switched", "[Western] 주인공을 '%#' 로 바꿨다", pNext->getID().c_str() );
     }
 
@@ -423,6 +426,8 @@ namespace sw
         PawnComponent*     pPawn    = findOn<PawnComponent>( findPlayerHandle() );
         if ( pManager == nullptr || pPawn == nullptr )
             return;
+        if ( VehicleSeatComponent::findSeatOf( *pPawn ) != nullptr )
+            return; // 탄 채로 불러왔으면 조종자는 말 폰에 있어야 한다
         PlayerControllerComponent* const pController = ControlSystem::getOrCreatePlayerController( *pManager, 0 );
         if ( pController != nullptr )
             pController->possess( *pPawn );
