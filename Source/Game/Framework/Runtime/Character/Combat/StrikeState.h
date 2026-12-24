@@ -64,6 +64,8 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _woundDamageScale{ 1.0f }; ///< 상처를 강타로 터뜨릴 때의 배율
         PROPERTY()
+        hashed_string _woundTable{}; ///< 겨눠 터뜨린 상처의 전리품 표(비면 없음)
+        PROPERTY()
         hashed_string _carveTable{}; ///< 갈무리 전리품 표(`LootCatalog`, 비면 갈무리할 수 없다)
         PROPERTY( Min = 0 )
         int32 _carveCount{ 0 };
@@ -105,14 +107,15 @@ namespace sw
     /** @brief 타격 하나입니다. */
     struct StrikeAttack
     {
-        float32    _damage{ 0.0f };
-        float32    _poiseDamage{ 0.0f };
-        HitZone    _zone{ HitZone::Front };
-        StrikeKind _kind{ StrikeKind::Blunt };
-        uint8      _bBack{ SW_FALSE };
-        uint8      _bCounter{ SW_FALSE }; ///< 카운터 창 안의 정면 타격(`StrikeState::isCounter`)
-        uint8      _bHeavy{ SW_FALSE };
-        uint8      _bWeakness{ SW_FALSE }; ///< 약점(속성 · 무기)을 찔렀다
+        float32         _damage{ 0.0f };
+        float32         _poiseDamage{ 0.0f };
+        HitZone         _zone{ HitZone::Front };
+        StrikeKind      _kind{ StrikeKind::Blunt };
+        uint8           _bBack{ SW_FALSE };
+        uint8           _bCounter{ SW_FALSE }; ///< 카운터 창 안의 정면 타격(`StrikeState::isCounter`)
+        uint8           _bHeavy{ SW_FALSE };
+        uint8           _bWeakness{ SW_FALSE }; ///< 약점(속성 · 무기)을 찔렀다
+        optional<int32> _aimedPart{};           ///< 겨눈 부위(있으면 `_zone` 대신 이 부위가 맞는다)
     };
 
     /** @brief `StrikeState::plan` 의 결과입니다. */
@@ -173,6 +176,9 @@ namespace sw
         StrikePartEvent record( const StrikeRules& rules, const StrikeResult& result, const StrikeAttack& attack, float32 healthDamage );
         /** @brief 게이지가 무너진 살아 있는 상대를 일격 처치합니다. 남은 표시가 있으면 체력 · 게이지를 채우고, 마지막이면 죽입니다. 처치했으면 true 입니다. */
         bool tryExecute( const StrikeRules& rules, HealthStateMachine& health, const optional<int32>& instigatorID );
+
+        /** @brief @p zone 에서 상처가 열려 있는 첫 부위입니다. */
+        optional<int32> findWoundedPart( const StrikeRules& rules, HitZone zone ) const;
 
         /** @brief 갈무리할 수 있는 첫 부위(잘렸거나 @p bDead, 횟수가 남음)입니다. */
         optional<int32> findCarvePart( const StrikeRules& rules, bool bDead ) const;

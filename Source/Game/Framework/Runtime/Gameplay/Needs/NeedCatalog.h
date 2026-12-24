@@ -139,6 +139,30 @@ namespace sw
     };
 
     /**
+     * @brief 수치 비율이 정하는 몸 체형 채널 하나입니다(`<BodyChannel need="weight" channel="Body.Weight" atZero="-1" atOne="1" step="0.25"/>` — 체중이 체형을 바꾼다).
+     * @details 값은 `step` 단위로 끊습니다. 값이 바뀔 때만 몸을 다시 조립하게 하려는 것입니다(레드 데드 리뎀션 2 도 체중 외형을 띄엄띄엄 갱신합니다).
+     */
+    REFLECT()
+    struct SW_GAME_API NeedBodyChannelDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _need{};
+        PROPERTY( Required )
+        hashed_string _channel{};
+        PROPERTY()
+        float32 _atZero{ -1.0f };
+        PROPERTY()
+        float32 _atOne{ 1.0f };
+        PROPERTY( Min = 0.001 )
+        float32 _step{ 0.25f };
+
+        /** @brief 수치 비율 @p ratio 일 때의 채널 값입니다. */
+        float32 computeValue( float32 ratio ) const;
+    };
+
+    /**
      * @class NeedCatalog
      * @brief `<NeedCatalog><Need id exhaustRecover><Stage id from to effect><Modifier/><Drift/></Stage><Stress input rate/></Need><Action id><Change need amount buffer/></Action></NeedCatalog>`
      *        를 읽습니다. 이름이 겹치거나 없는 수치 · 행동을 가리키면 오류이고 파일째 읽지 않습니다.
@@ -162,10 +186,11 @@ namespace sw
         /** @brief 행동을 더합니다. 규칙은 `addNeed` 와 같습니다. 가리키는 수치가 있어야 합니다. */
         [[nodiscard]] bool addAction( const NeedActionDef& def );
 
-        const NeedDef*               findNeed( const hashed_string& needID ) const;
-        const NeedActionDef*         findAction( const hashed_string& actionID ) const;
-        const vector<NeedDef>&       getNeeds() const { return _listNeed; }
-        const vector<NeedActionDef>& getActions() const { return _listAction; }
+        const NeedDef*                    findNeed( const hashed_string& needID ) const;
+        const NeedActionDef*              findAction( const hashed_string& actionID ) const;
+        const vector<NeedDef>&            getNeeds() const { return _listNeed; }
+        const vector<NeedActionDef>&      getActions() const { return _listAction; }
+        const vector<NeedBodyChannelDef>& getBodyChannels() const { return _listBodyChannel; }
 
     private:
         static constexpr const utf8* kXMLRootName = "NeedCatalog";
@@ -173,12 +198,14 @@ namespace sw
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool   loadNeed( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool   loadAction( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool   loadBodyChannel( const XMLNode& node, ValidationContext& context );
         const utf8*          findProblem( const NeedDef& def ) const;
         const utf8*          findProblem( const NeedActionDef& def ) const;
 
     private:
-        vector<NeedDef>       _listNeed;   ///< 적은 순서
-        vector<NeedActionDef> _listAction; ///< 적은 순서
+        vector<NeedDef>            _listNeed;   ///< 적은 순서
+        vector<NeedActionDef>      _listAction; ///< 적은 순서
+        vector<NeedBodyChannelDef> _listBodyChannel;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, NeedCatalog );

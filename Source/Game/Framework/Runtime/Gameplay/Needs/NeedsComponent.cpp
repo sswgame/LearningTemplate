@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 
 namespace sw
 {
@@ -100,6 +101,31 @@ namespace sw
                 (void)applyAction( pAction->_id );
         }
         refreshStageEffects( *pCatalog );
+        pushBodyChannels( *pCatalog, &context );
+    }
+
+    bool NeedsComponent::setNeedRatio( const hashed_string& needID, float32 ratio )
+    {
+        const NeedCatalog* pCatalog = findUsableCatalog();
+        const NeedDef*     pDef     = pCatalog != nullptr ? pCatalog->findNeed( needID ) : nullptr;
+        if ( pDef == nullptr )
+            return false;
+        _needs.setValue( *pCatalog, needID, pDef->_max * ratio );
+        pushBodyChannels( *pCatalog, nullptr );
+        return true;
+    }
+
+    void NeedsComponent::pushBodyChannels( const NeedCatalog& catalog, TickContext* pContext )
+    {
+        if ( catalog.getBodyChannels().empty() )
+            return;
+        CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
+        if ( pAppearance == nullptr )
+            return;
+        for ( const NeedBodyChannelDef& channel : catalog.getBodyChannels() )
+        {
+            pAppearance->setRuntimeBodyChannel( channel._channel, channel.computeValue( _needs.getRatio( catalog, channel._need ) ), pContext );
+        }
     }
 
     void NeedsComponent::catchUpTime( GameSeconds away )

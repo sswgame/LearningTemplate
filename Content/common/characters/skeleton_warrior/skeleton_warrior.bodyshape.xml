@@ -36,4 +36,5 @@
   <Unsupported name="Bust.Compression"/>
   <Unsupported name="Bust.Lift"/>
   <Unsupported name="Hair.Length"/>
+  <Unsupported name="Body.Weight"/>
 </BodyShapeSet>

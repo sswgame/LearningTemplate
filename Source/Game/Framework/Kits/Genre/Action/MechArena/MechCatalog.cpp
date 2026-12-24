@@ -86,6 +86,7 @@ namespace sw
     MechCatalog::MechCatalog()
         : _catalogMech{}
         , _catalogSkill{}
+        , _catalogLivery{}
         , _arrClassModifier{}
         , _deckCostLimit{ 0 }
     {
@@ -105,6 +106,7 @@ namespace sw
             Element::of<&MechCatalog::loadMech>( "Mech" ),
             Element::of<&MechCatalog::loadClass>( "Class" ).uncounted(),
             Element::of<&MechCatalog::loadSkill>( "Skill" ).uncounted(),
+            Element::of<&MechCatalog::loadLivery>( "Livery" ).uncounted(),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
@@ -160,6 +162,12 @@ namespace sw
             return false;
         }
         return GameDataXML::addUnique( def, context, _catalogMech );
+    }
+
+    bool MechCatalog::loadLivery( const XMLNode& node, ValidationContext& context )
+    {
+        auto [livery, bLiveryRead] = XMLFields::readProperties<LiveryDef>( node, context );
+        return bLiveryRead && GameDataXML::addUnique( livery, context, _catalogLivery );
     }
 
     bool MechCatalog::loadSkill( const XMLNode& node, ValidationContext& context )

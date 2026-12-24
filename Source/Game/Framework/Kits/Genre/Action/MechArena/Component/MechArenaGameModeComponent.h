@@ -91,6 +91,8 @@ namespace sw
         [[nodiscard]] bool requestNextMech();
         /** @brief 개발 트리에서 다음 기체를 포인트로 개발해 저장합니다. 출격 목록에는 다음 판부터 든다. 트리가 없거나 개발할 수 있는 기체가 없으면 false 입니다. */
         [[nodiscard]] bool developNextMech();
+        /** @brief 플레이어가 지금 탄 기체의 도색을 도색 표의 다음 것으로 바꿔 저장합니다. 격납고가 없거나 도색 표가 비었거나 기체가 없으면 false 입니다. */
+        [[nodiscard]] bool paintNextLivery();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
@@ -125,6 +127,10 @@ namespace sw
         int32 getDevelopPoints() const { return _hangar.getPoints(); }
         FUNCTION( Watch = "MechArena.SortieCount", Tooltip = "Mechs of the player deck that sortie in this match (owned ones)" )
         int32 getSortieCount() const { return static_cast<int32>( _listSortie.size() ); }
+        /** @brief 플레이어가 지금 탄 기체에 입힌 도색입니다. 판이 없거나 고르지 않았거나 도색 표에 없는 id 면 nullptr 입니다. */
+        const LiveryDef* findPlayerLivery() const;
+        FUNCTION( Watch = "MechArena.Livery", Tooltip = "Livery id painted on the player's current mech ('(none)' when unpainted)" )
+        string describePlayerLivery() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -25,6 +25,30 @@ namespace sw
         return nullopt;
     }
 
+    hashed_string MechHangar::getLivery( const hashed_string& mechID ) const
+    {
+        for ( const MechLiveryChoice& choice : _listLivery )
+        {
+            if ( choice._mechID == mechID )
+                return choice._liveryID;
+        }
+        return hashed_string{};
+    }
+
+    void MechHangar::setLivery( const hashed_string& mechID, const hashed_string& liveryID )
+    {
+        SW_ASSERT( mechID.empty() == false && liveryID.empty() == false );
+        for ( MechLiveryChoice& choice : _listLivery )
+        {
+            if ( choice._mechID == mechID )
+            {
+                choice._liveryID = liveryID;
+                return;
+            }
+        }
+        _listLivery.push_back( MechLiveryChoice{ mechID, liveryID } );
+    }
+
     void MechHangar::serializeState( StateIO& io )
     {
         int32                 points = getPoints();
@@ -42,6 +66,12 @@ namespace sw
         io.value( points );
         io.list( listMechID, []( StateIO& element, hashed_string& mechID )
         { element.value( mechID ); } );
+        vector<MechLiveryChoice> listLivery = _listLivery;
+        io.list( listLivery, []( StateIO& element, MechLiveryChoice& choice )
+        {
+            element.value( choice._mechID );
+            element.value( choice._liveryID );
+        } );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -49,7 +79,14 @@ namespace sw
         {
             listRank.push_back( SkillRank{ mechID, 1 } );
         }
+        for ( const MechLiveryChoice& choice : listLivery )
+        {
+            if ( io.check( choice._mechID.empty() == false && choice._liveryID.empty() == false ) == false )
+                return;
+        }
         // 파일은 바깥 입력이다 — 트리의 규칙으로 닿을 수 있는 배치만 받는다.
-        (void)io.check( _state.getTree() != nullptr && points >= 0 && _state.restoreRankList( listRank, points, 0 ) );
+        const bool bOpened = _state.getTree() != nullptr && points >= 0;
+        if ( io.check( bOpened && _state.restoreRankList( listRank, points, 0 ) ) )
+            _listLivery = std::move( listLivery );
     }
 } // namespace sw

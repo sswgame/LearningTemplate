@@ -72,6 +72,8 @@
 					                        _mealAction="BeastHunt.Meal"
 					                        _alliesAction="BeastHunt.Allies"
 					                        _startAction="BeastHunt.Start"
+						                        _cookAction="BeastHunt.Cook"
+						                        _focusAction="BeastHunt.Focus"
 					                        _fighterPrefab="guid:d2d9056c68a15eabd00a04317606c0de"
 					                        _blockPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                        _hunterColor="0.95,0.85,0.45,1"
@@ -82,7 +84,9 @@
 					                        _rivalColor="0.35,0.3,0.5,1"
 					                        _trapColor="0.95,0.8,0.2,1"
 					                        _nestColor="0.4,0.3,0.18,1"
-					                        _waterColor="0.2,0.45,0.6,1" />
+					                        _nestColor="0.4,0.3,0.18,1"
+					                        _waterColor="0.2,0.45,0.6,1"
+					                        _woundColor="0.95,0.15,0.1,1" />
 					<HUDControllerComponent _localID="1904482037716653189" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>

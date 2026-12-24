@@ -46,5 +46,29 @@
       <Bone name="calf_r" scale="1 0.9 1"/>
     </Negative>
   </Axis>
+  <!-- 체중(마른 -1 ~ 뚱뚱 1) — 몸통 가운데와 넓적다리의 둘레(x · z)를 바꾸고, 따라 커지는 목 · 팔 · 정강이는 되돌린다.
+       shortcut: 사진 없이 정한 비율이고 둘레 모프가 없다. 체형 사진 시나리오를 더하거나 UBC 몸에 체중 모프를 만들 때 맞춘다. -->
+  <Axis name="Body.Weight" min="-1" max="1" default="0">
+    <Positive>
+      <Bone name="spine_02" scale="1.14 1 1.18"/>
+      <Bone name="neck_01" scale="0.9 1 0.88"/>
+      <Bone name="clavicle_l" scale="0.9 1 0.88"/>
+      <Bone name="clavicle_r" scale="0.9 1 0.88"/>
+      <Bone name="thigh_l" scale="1.14 1 1.14"/>
+      <Bone name="thigh_r" scale="1.14 1 1.14"/>
+      <Bone name="calf_l" scale="0.94 1 0.94"/>
+      <Bone name="calf_r" scale="0.94 1 0.94"/>
+    </Positive>
+    <Negative>
+      <Bone name="spine_02" scale="0.9 1 0.88"/>
+      <Bone name="neck_01" scale="1.08 1 1.1"/>
+      <Bone name="clavicle_l" scale="1.08 1 1.1"/>
+      <Bone name="clavicle_r" scale="1.08 1 1.1"/>
+      <Bone name="thigh_l" scale="0.9 1 0.9"/>
+      <Bone name="thigh_r" scale="0.9 1 0.9"/>
+      <Bone name="calf_l" scale="1.06 1 1.06"/>
+      <Bone name="calf_r" scale="1.06 1 1.06"/>
+    </Negative>
+  </Axis>
   <Unsupported name="Hair.Length"/>
 </BodyShapeSet>

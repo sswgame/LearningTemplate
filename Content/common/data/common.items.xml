@@ -103,6 +103,10 @@
   <Item id="fen_fang" name="Fen Fang" category="Material" maxStack="20"/>
   <Item id="fen_tail" name="Fen Tail" category="Material" maxStack="5"/>
   <Item id="fen_scale" name="Fen Scale" category="Material" maxStack="20"/>
+  <!-- 야영 요리 재료(계절 채집, fen.beasthunt.xml 의 <Cost>) -->
+  <Item id="fen_meat" name="Fen Meat" category="Material" maxStack="20"/>
+  <Item id="fen_herb" name="Fen Herb" category="Material" maxStack="20"/>
+  <Item id="fen_mushroom" name="Fen Mushroom" category="Material" maxStack="20"/>
   <!-- 생존 공포 미니게임(*.horror.xml)의 열쇠 · 약초 · 잉크 리본 · 탄. 쓰임은 <SurvivalHorrorItem> 조각, 격자 칸은 <GridShape>(없으면 1x1)다. 외형이 없다. -->
   <Item id="keyRed" name="Red Key" category="Key"><SurvivalHorrorItem kind="Key"/></Item>
   <Item id="herbGreen" name="Green Herb" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>

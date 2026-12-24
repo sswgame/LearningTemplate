@@ -42,6 +42,8 @@ namespace sw
         , _catalogMonster{}
         , _listSetBonus{}
         , _listParty{}
+        , _catalogSeason{}
+        , _starterPantry{}
     {
     }
 
@@ -73,6 +75,8 @@ namespace sw
             Element::of<&BeastHuntCatalog::loadBoard>( "Board" ),
             Element::of<&BeastHuntCatalog::loadWater>( "Water" ),
             Element::of<&BeastHuntCatalog::loadMonster>( "Monster" ),
+            Element::of<&BeastHuntCatalog::loadSeason>( "Season" ),
+            Element::of<&BeastHuntCatalog::loadPantry>( "Pantry" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         for ( int32 members = 1; members <= _rules._maxAllies + 1; ++members )
@@ -94,7 +98,7 @@ namespace sw
         bool bCombo        = false;
         for ( const BeastHuntMoveDef& move : def._listMove )
         {
-            bCombo = bCombo || move._bJump == false;
+            bCombo = bCombo || move._kind == BeastHuntMoveKind::Combo;
         }
         // 근접은 예리도, 원거리는 탄창이 있어야 한다
         const bool bAmmoValid = def.isRanged() || def._listSharpness.empty() == false;
@@ -146,9 +150,27 @@ namespace sw
 
     bool BeastHuntCatalog::loadMeal( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<BeastHuntMealDef>( node, context );
-        bValid             = BeastHuntCatalogInternal::readPoints( node, def._points, context ) && bValid;
+        auto [def, bValid]      = XMLFields::readProperties<BeastHuntMealDef>( node, context );
+        bValid                  = BeastHuntCatalogInternal::readPoints( node, def._points, context ) && bValid;
+        bValid                  = def._cost.readLines( node, "Cost", context ) && bValid;
+        const bool bTimedHealth = def._duration > Duration{} && def._points.getValue( hashed_string( "health" ) ) != 0.0f;
+        if ( bTimedHealth )
+        {
+            context.addError( "BeastHunt.TimedMealHealth", "<Meal id=\"%#\"> has a duration, so it cannot grant health", def._id.c_str() );
+            bValid = false;
+        }
         return bValid && GameDataXML::addUnique( def, context, _catalogMeal );
+    }
+
+    bool BeastHuntCatalog::loadSeason( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntSeasonDef>( node, context );
+        return bValid && GameDataXML::addUnique( def, context, _catalogSeason );
+    }
+
+    bool BeastHuntCatalog::loadPantry( const XMLNode& node, ValidationContext& context )
+    {
+        return _starterPantry.readLines( node, "Item", context );
     }
 
     bool BeastHuntCatalog::loadParty( const XMLNode& node, ValidationContext& context )

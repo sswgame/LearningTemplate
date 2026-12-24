@@ -15,5 +15,23 @@
 	</Table>
 	<Table id="fen_water" rolls="1">
 		<Entry item="fen_scale" weight="1"/>
+	<!-- 겨눠 터뜨린 상처의 보상 -->
+	<Table id="fen_wound" rolls="1">
+		<Entry item="fen_scale" weight="1"/>
+		<Entry item="fen_fang" weight="1"/>
+	</Table>
+	<!-- 계절 채집(이긴 사냥 뒤 야영지 창고에 든다) -->
+	<Table id="fen_gather_fallow" rolls="2">
+		<Entry item="fen_meat" weight="2"/>
+		<Entry item="fen_herb" weight="1"/>
+	</Table>
+	<Table id="fen_gather_inclemency" rolls="2">
+		<Entry item="fen_meat" weight="1"/>
+		<Entry item="fen_mushroom" weight="2"/>
+	</Table>
+	<Table id="fen_gather_plenty" rolls="4">
+		<Entry item="fen_meat" weight="2"/>
+		<Entry item="fen_herb" weight="2"/>
+		<Entry item="fen_mushroom" weight="1"/>
 	</Table>
 </LootCatalog>

@@ -6,6 +6,7 @@
  *          평면은 XZ 이고 `float2` 의 y 가 z 입니다. 괴물이 보는 쪽 앞은 머리(`Front`), 뒤는 꼬리(`Back`), 점프 공격은 위(`High`)입니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -15,6 +16,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
@@ -23,13 +25,7 @@
 
 namespace sw
 {
-    class BeastHuntCatalog;
     class LootCatalog;
-    struct BeastHuntElementDef;
-    struct BeastHuntMonsterDef;
-    struct BeastHuntMoveDef;
-    struct BeastHuntWaterDef;
-    struct BeastHuntWeaponDef;
 
     /** @brief 판의 단계입니다. */
     ENUM()
@@ -90,15 +86,18 @@ namespace sw
         bool   _bScan{ false };    ///< 탐지 장치
         bool   _bElement{ false }; ///< 속성 탄 바꾸기
         bool   _bWire{ false };    ///< 인계선 한쪽 끝을 박는다
+        bool   _bFocus{ false };   ///< 누르고 있는 동안 집중 모드
     };
 
     /** @brief 준비에서 고른 것입니다. */
     struct BeastHuntBuild
     {
-        int32 _weapon{ 0 };
-        int32 _loadout{ 0 };
-        int32 _meal{ 0 };
-        int32 _allies{ 0 };
+        int32    _weapon{ 0 };
+        int32    _loadout{ 0 };
+        int32    _meal{ 0 };
+        int32    _allies{ 0 };
+        int32    _season{ 0 };
+        Duration _mealTime{}; ///< 시간제 식사의 남은 효과 시간(0 = 식사 데이터의 시간 그대로)
     };
 
     /** @brief 방어구 · 세트 · 식사에서 온 스킬 효과입니다(0 = 없음). */
@@ -238,33 +237,41 @@ namespace sw
         int32                        getRageCount() const { return _rageCount; }
         int32                        getWoundBursts() const { return _woundBursts; }
         int32                        getCarveCount() const { return _carveCount; }
-        int32                        countBrokenParts() const;
-        int32                        countSeveredParts() const;
-        int32                        getMembers() const { return static_cast<int32>( _listAlly.size() ) + 1; }
+        bool                         isFocusing() const { return _bFocusing; }
+        bool                         isMealActive() const { return _bMealActive; }
+        /** @brief 시간제 식사의 남은 효과 시간입니다. 끝났거나 시간제가 아니면 0 입니다. */
+        Duration getMealTimeLeft() const { return Duration::fromSeconds( _mealLeft.getRemaining() ); }
+        int32    countOpenWound() const;
+        int32    countBrokenParts() const;
+        int32    countSeveredParts() const;
+        int32    getMembers() const { return static_cast<int32>( _listAlly.size() ) + 1; }
         /** @brief 지금 남은 예리도의 단계 번호(0 이 가장 날카롭다)입니다. 원거리 무기면 0 입니다. */
         int32                      findSharpnessLevel() const;
         const BeastHuntMonsterDef* findMonster() const;
         const BeastHuntWeaponDef*  findWeapon() const;
 
     private:
-        /** @brief 방어구 · 세트 · 식사의 스킬 포인트를 모아 효과로 바꿉니다. */
-        void computeEffects( const BeastHuntBuild& build );
+        /** @brief 방어구 · 세트 · (효과가 남은) 식사의 스킬 포인트를 모아 효과로 바꿉니다. */
+        void computeEffects();
+        void updateMeal( GameSeconds frameTime );
         void updateHunter( GameSeconds frameTime, const BeastHuntCommand& command );
-        void startSwing( bool bJump );
+        void startSwing( BeastHuntMoveKind kind );
         /** @brief 지금 동작의 무기 판정을 괴물에게 냅니다. */
         void resolveSwing();
-        /** @brief 괴물에게 타격 하나를 줍니다(사냥꾼 · 동행 공용). */
-        void strikeQuarry( float32 damage, float32 poise, HitZone zone, StrikeKind kind, bool bHeavy );
-        void updateMounted( const BeastHuntCommand& command );
-        void throwTranq();
-        void carve();
-        void updateAllies( GameSeconds frameTime );
-        void updateQuarry( GameSeconds frameTime );
-        void attackTargets();
-        void updateRival( GameSeconds frameTime );
-        void hurtHunter( float32 damage );
-        void rollHaul( const hashed_string& table );
-        void updateTools( GameSeconds frameTime, const BeastHuntCommand& command );
+        /** @brief 괴물에게 타격 하나를 줍니다(사냥꾼 · 동행 공용). @p aimedPart 가 있으면 그 부위를 치고, 터진 상처의 전리품을 얻습니다. */
+        void strikeQuarry( float32 damage, float32 poise, HitZone zone, StrikeKind kind, bool bHeavy, optional<int32> aimedPart );
+        /** @brief 지금 계절입니다. 계절이 없는 데이터면 nullptr 입니다. */
+        const BeastHuntSeasonDef* findSeason() const;
+        void                      updateMounted( const BeastHuntCommand& command );
+        void                      throwTranq();
+        void                      carve();
+        void                      updateAllies( GameSeconds frameTime );
+        void                      updateQuarry( GameSeconds frameTime );
+        void                      attackTargets();
+        void                      updateRival( GameSeconds frameTime );
+        void                      hurtHunter( float32 damage );
+        void                      rollHaul( const hashed_string& table );
+        void                      updateTools( GameSeconds frameTime, const BeastHuntCommand& command );
         /** @brief 회피 버튼입니다. 처한 자리에 따라 구르기 · 방패 활공 · 잠수 · 물 밖으로 나오기가 됩니다. */
         void evade();
         /** @brief 점 @p point 를 품은 물웅덩이입니다. 없으면 nullptr 입니다. */
@@ -281,8 +288,8 @@ namespace sw
         void finishSlain();
         /** @brief 점 @p point 가 괴물의 어느 쪽인지입니다. */
         HitZone findZone( const float2& point ) const;
-        /** @brief 지금 연속 동작의 마디(점프면 점프 동작)입니다. */
-        const BeastHuntMoveDef* findMove( bool bJump ) const;
+        /** @brief @p kind 동작입니다. 연속 동작은 지금 마디입니다. 무기에 없으면 nullptr 입니다. */
+        const BeastHuntMoveDef* findMove( BeastHuntMoveKind kind ) const;
 
     private:
         const BeastHuntCatalog* _pCatalog{ nullptr };
@@ -397,7 +404,15 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _mountValue{ 0.0f };
         PROPERTY( RuntimeState )
+        Countdown _mealLeft{};
+        PROPERTY( RuntimeState )
         int32 _weapon{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _loadout{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _meal{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _season{ 0 };
         PROPERTY( RuntimeState )
         int32 _combo{ 0 };
         PROPERTY( RuntimeState )
@@ -447,7 +462,11 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _corpseCarves{ 0 };
         PROPERTY( RuntimeState )
-        bool _bSwingJump{ false };
+        BeastHuntMoveKind _swing{ BeastHuntMoveKind::Combo };
+        PROPERTY( RuntimeState )
+        bool _bFocusing{ false };
+        PROPERTY( RuntimeState )
+        bool _bMealActive{ false };
         PROPERTY( RuntimeState )
         bool _bSwingLanded{ false }; ///< 앞동작이 끝나 판정을 냈다(남은 것은 뒷동작)
         PROPERTY( RuntimeState )

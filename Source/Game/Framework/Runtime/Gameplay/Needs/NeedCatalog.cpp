@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -17,13 +18,21 @@ namespace sw
     NeedCatalog::NeedCatalog()
         : _listNeed{}
         , _listAction{}
+        , _listBodyChannel{}
     {
+    }
+
+    float32 NeedBodyChannelDef::computeValue( float32 ratio ) const
+    {
+        const float32 value = _atZero + ( _atOne - _atZero ) * MathUtil::saturate( ratio );
+        return MathUtil::round( value / _step ) * _step;
     }
 
     void NeedCatalog::clear()
     {
         _listNeed.clear();
         _listAction.clear();
+        _listBodyChannel.clear();
     }
 
     const NeedDef* NeedCatalog::findNeed( const hashed_string& needID ) const
@@ -95,6 +104,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&NeedCatalog::loadNeed>( "Need" ),
             Element::of<&NeedCatalog::loadAction>( "Action" ).uncounted(), // 행동은 수치를 가리키므로 수치를 먼저 다 읽는다
+            Element::of<&NeedCatalog::loadBodyChannel>( "BodyChannel" ).uncounted(),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
 
@@ -199,6 +209,20 @@ namespace sw
             return false;
         }
         _listAction.push_back( std::move( def ) );
+        return true;
+    }
+
+    bool NeedCatalog::loadBodyChannel( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bRead] = XMLFields::readProperties<NeedBodyChannelDef>( node, context );
+        if ( bRead == false )
+            return false;
+        if ( findNeed( def._need ) == nullptr )
+        {
+            context.addError( "NeedCatalog.UnknownBodyChannelNeed", "<BodyChannel channel=\"%#\"> names the undeclared need '%#'", def._channel.c_str(), def._need.c_str() );
+            return false;
+        }
+        _listBodyChannel.push_back( def );
         return true;
     }
 

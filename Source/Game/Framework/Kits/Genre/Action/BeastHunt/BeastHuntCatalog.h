@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -116,7 +117,16 @@ namespace sw
         int32 _ammo{ 3 }; ///< 다 쓰면 버리고 원래 무기로 돌아간다
     };
 
-    /** @brief 무기 동작 하나입니다(연속 동작의 한 마디 또는 점프 공격). */
+    /** @brief 무기 동작의 쓰임입니다. */
+    ENUM()
+    enum class BeastHuntMoveKind : uint8
+    {
+        Combo = 0, ///< 땅 위 연속 동작의 한 마디
+        Jump,      ///< 점프 입력이 내는 공격(위를 친다)
+        Focus      ///< 집중 모드에서 열린 상처를 겨눠 터뜨리는 공격
+    };
+
+    /** @brief 무기 동작 하나입니다. */
     REFLECT()
     struct BeastHuntMoveDef
     {
@@ -135,7 +145,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _mount{ 0.0f }; ///< 점프 공격이 쌓는 올라타기 값
         PROPERTY()
-        bool _bJump{ false }; ///< 점프 공격(연속 동작에 넣지 않고 점프 입력이 낸다, 위를 친다)
+        BeastHuntMoveKind _kind{ BeastHuntMoveKind::Combo };
         PROPERTY()
         bool _bHeavy{ false }; ///< 상처를 터뜨리는 강타
     };
@@ -243,7 +253,11 @@ namespace sw
         vector<hashed_string> _listArmor{};
     };
 
-    /** @brief 출발 전 식사 하나입니다. `<Stats>` 는 스킬 포인트입니다. */
+    /**
+     * @brief 출발 전 식사 하나입니다. `<Stats>` 는 스킬 포인트, `<Cost item count/>` 는 야영지에서 요리할 때 쓰는 재료입니다.
+     * @details 재료가 있는 식사는 요리해야 고를 수 있습니다. `duration` 은 사냥 중에만 흐르는 효과 시간이며 0 이면 한 사냥 내내입니다.
+     *          시간제 식사는 최대 체력(`health`)을 줄 수 없습니다(효과가 끝날 때 체력 상한이 바뀌지 않게).
+     */
     REFLECT()
     struct BeastHuntMealDef
     {
@@ -253,8 +267,29 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         string _name{};
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _duration{};
 
-        StatBlock _points{};
+        StatBlock     _points{};
+        ItemStackList _cost{};
+    };
+
+    /** @brief 바이옴 계절 하나입니다. 사냥 한 번마다 다음 계절로 넘어가며 적은 차례로 돕니다(`<Season>` 이 없으면 계절이 없다). */
+    REFLECT()
+    struct BeastHuntSeasonDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY()
+        string _name{};
+        PROPERTY( Min = 0.0 )
+        float32 _damageScale{ 1.0f }; ///< 괴물 공격 피해 배율
+        PROPERTY( Min = 0.1 )
+        float32 _rivalDelayScale{ 1.0f }; ///< 영역 다툼 상대가 나타나기까지의 배율
+        PROPERTY()
+        hashed_string _gatherTable{}; ///< 이 계절에 사냥을 마치면 야영지가 채집해 두는 표
     };
 
     /** @brief 참가 인원별 괴물 체력 배율입니다. */
@@ -408,6 +443,8 @@ namespace sw
         float32 _hunterHealth{ 100.0f };
         PROPERTY( Min = 0.1 )
         float32 _hunterSpeed{ 5.0f };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _focusMoveScale{ 0.4f }; ///< 집중 모드에서 걷는 빠르기 배율
         PROPERTY( Min = 0.0, Units = s )
         Duration _dodgeDuration{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Min = 0.0, Units = s )
@@ -489,9 +526,12 @@ namespace sw
         const BeastHuntWaterDef*            findWater( const hashed_string& id ) const { return _catalogWater.find( id ); }
         const vector<BeastHuntSkillDef>&    getSkills() const { return _catalogSkill.getAll(); }
         const vector<BeastHuntSetBonusDef>& getSetBonuses() const { return _listSetBonus; }
-        const vector<BeastHuntMonsterDef>&  getMonsters() const { return _catalogMonster.getAll(); }
-        const BeastHuntArmorDef*            findArmor( const hashed_string& id ) const { return _catalogArmor.find( id ); }
-        const BeastHuntMonsterDef*          findMonster( const hashed_string& id ) const { return _catalogMonster.find( id ); }
+        const vector<BeastHuntSeasonDef>&   getSeasons() const { return _catalogSeason.getAll(); }
+        /** @brief 저장이 없는 첫 야영지의 재료입니다(`<Pantry>`). */
+        const ItemStackList&               getStarterPantry() const { return _starterPantry; }
+        const vector<BeastHuntMonsterDef>& getMonsters() const { return _catalogMonster.getAll(); }
+        const BeastHuntArmorDef*           findArmor( const hashed_string& id ) const { return _catalogArmor.find( id ); }
+        const BeastHuntMonsterDef*         findMonster( const hashed_string& id ) const { return _catalogMonster.find( id ); }
         /** @brief @p members 명의 체력 배율입니다. 표에 없으면 빈 값입니다. */
         optional<float32> findHealthScale( int32 members ) const;
 
@@ -508,6 +548,8 @@ namespace sw
         [[nodiscard]] bool           loadElement( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadBoard( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadWater( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSeason( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadPantry( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
 
     private:
@@ -523,6 +565,8 @@ namespace sw
         GameCatalog<BeastHuntMonsterDef> _catalogMonster;
         vector<BeastHuntSetBonusDef>     _listSetBonus;
         vector<BeastHuntPartyDef>        _listParty;
+        GameCatalog<BeastHuntSeasonDef>  _catalogSeason;
+        ItemStackList                    _starterPantry;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, BeastHuntCatalog );

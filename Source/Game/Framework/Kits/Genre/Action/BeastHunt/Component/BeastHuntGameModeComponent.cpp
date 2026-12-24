@@ -11,6 +11,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -18,8 +20,9 @@ namespace sw
     {
         struct BeastHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BHNT" };
-            static constexpr float32    kPercent = 100.0f;
+            static constexpr FormatDesc  kStateFormat{ "BHNT" };
+            static constexpr float32     kPercent  = 100.0f;
+            static constexpr const utf8* kCampFile = "beasthunt.camp"; ///< 플랫폼 클라우드 저장의 파일 이름
 
             static int32 next( int32 value, int32 count ) { return count > 0 ? ( value + 1 ) % count : 0; }
         };
@@ -32,6 +35,7 @@ namespace sw
         , _encounter{}
         , _build{}
         , _board{}
+        , _camp{}
         , _command{}
         , _bReady{ SW_FALSE }
         , _bPreparing{ SW_TRUE }
@@ -54,11 +58,12 @@ namespace sw
             SW_LOG_ERROR_ID( "BeastHunt.IncompleteData", "[BeastHunt] 괴물 '%#' 이나 무기 · 장비 · 식사가 데이터에 없어 판을 열지 않는다", _monster.c_str() );
             return false;
         }
-        _encounter  = BeastHuntEncounter{};
-        _build      = BeastHuntBuild{};
-        _board      = BeastHuntBoard{};
-        _bBoard     = SW_FALSE;
-        _command    = BeastHuntCommand{};
+        _encounter = BeastHuntEncounter{};
+        _build     = BeastHuntBuild{};
+        _board     = BeastHuntBoard{};
+        _bBoard    = SW_FALSE;
+        _command   = BeastHuntCommand{};
+        openCamp();
         _bPreparing = SW_TRUE;
         _bReady     = SW_TRUE;
         _autoPlayTimer.start( _autoPlayInterval );
@@ -134,6 +139,14 @@ namespace sw
     {
         if ( hasRun() == false || _bPreparing == SW_FALSE )
             return;
+        const BeastHuntMealDef& meal = _pCatalog->getMeals()[static_cast<size_t>( _build._meal )];
+        if ( _camp.isMealReady( meal ) == false )
+        {
+            SW_LOG_INFO_ID( "BeastHunt.MealNotCooked", "[BeastHunt] 식사 '%#' 를 요리하지 않아 출발하지 않는다", meal._id.c_str() );
+            return;
+        }
+        _build._season   = _camp.findSeasonIndex( *_pCatalog );
+        _build._mealTime = _camp.findMealTime( meal );
         if ( _encounter.start( *_pCatalog, *_pLoot, _monster, _build, _seed ) == false )
         {
             SW_LOG_ERROR_ID( "BeastHunt.HuntRefused", "[BeastHunt] 괴물 '%#' 사냥을 열지 못했다(데이터 확인)", _monster.c_str() );
@@ -142,6 +155,35 @@ namespace sw
         _bPreparing = SW_FALSE;
         _command    = BeastHuntCommand{};
         getSoundQueue().queueEvent( _roarSound );
+    }
+
+    void BeastHuntGameModeComponent::cookMeal()
+    {
+        if ( hasRun() == false || _bPreparing == SW_FALSE )
+            return;
+        const BeastHuntMealDef& meal = _pCatalog->getMeals()[static_cast<size_t>( _build._meal )];
+        if ( _camp.cook( meal ) == false )
+        {
+            SW_LOG_INFO_ID( "BeastHunt.CookRefused", "[BeastHunt] 식사 '%#' 는 요리할 것이 없거나 재료가 모자란다", meal._id.c_str() );
+            return;
+        }
+        saveCamp();
+        getSoundQueue().queueEvent( _chooseSound );
+    }
+
+    void BeastHuntGameModeComponent::openCamp()
+    {
+        _camp.reset( *_pCatalog );
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr && pStats->readProgress( BeastHuntGameModeComponentInternal::kCampFile, _camp ) == false )
+            SW_LOG_ERROR_ID( "BeastHunt.CampSaveRefused", "[BeastHunt] 저장한 야영지 '%#' 를 읽지 못해 첫 야영지로 연다", BeastHuntGameModeComponentInternal::kCampFile );
+    }
+
+    void BeastHuntGameModeComponent::saveCamp() const
+    {
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats == nullptr || pStats->writeProgress( BeastHuntGameModeComponentInternal::kCampFile, _camp ) == false )
+            SW_LOG_WARNING_ID( "BeastHunt.CampNotSaved", "[BeastHunt] 야영지를 저장하지 못했다 - 게임을 끝내면 사라진다" );
     }
 
     int32 BeastHuntGameModeComponent::countRoars() const
@@ -167,9 +209,11 @@ namespace sw
         const int32          roarCount    = countRoars();
         _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeAutoCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
-        const float2 move = _command._move;
-        _command          = BeastHuntCommand{};
-        _command._move    = move;
+        const float2 move   = _command._move;
+        const bool   bFocus = _command._bFocus;
+        _command            = BeastHuntCommand{};
+        _command._move      = move;
+        _command._bFocus    = bFocus;
         settle( before, quarryHealth, hunterHealth, roarCount );
     }
 
@@ -187,6 +231,8 @@ namespace sw
         const bool bWon = stage == BeastHuntStage::Slain || stage == BeastHuntStage::Captured;
         if ( bWon == false && stage != BeastHuntStage::Failed )
             return;
+        _camp.settleHunt( *_pCatalog, *_pLoot, _pCatalog->getMeals()[static_cast<size_t>( _build._meal )], _encounter.getMealTimeLeft(), _encounter.getHaul(), bWon, _seed );
+        saveCamp();
         SW_LOG_INFO_ID( "BeastHunt.Result", "[BeastHunt] 단계 %# · 전리품 %# · 쓰러짐 %#", static_cast<int32>( stage ), static_cast<int32>( _encounter.getHaul().size() ), _encounter.getFaints() );
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }
@@ -428,45 +474,73 @@ namespace sw
     optional<int32> BeastHuntGameModeComponent::findBoardTurnCount() const
     {
         return isBoardOpen() ? optional<int32>{ _board.getTurnCount() } : nullopt;
-    }
+        optional<int32> BeastHuntGameModeComponent::findFocusing() const
+        {
+            return isHunting() ? optional<int32>{ _encounter.isFocusing() ? 1 : 0 } : nullopt;
+        }
 
-    void BeastHuntGameModeComponent::serializeGameState( StateIO& io )
-    {
-        io.header( BeastHuntGameModeComponentInternal::kStateFormat );
-        if ( io.isOk() == false )
-            return;
-        // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
-        BeastHuntEncounter encounter  = _encounter;
-        BeastHuntBuild     build      = _build;
-        BeastHuntBoard     board      = _board;
-        bool               bBoard     = _bBoard == SW_TRUE;
-        bool               bPreparing = _bPreparing == SW_TRUE;
-        io.reflected( encounter );
-        io.value( build._weapon );
-        io.value( build._loadout );
-        io.value( build._meal );
-        io.value( build._allies );
-        io.value( bPreparing );
-        io.reflected( board );
-        io.value( bBoard );
-        io.end();
-        const bool bLoaded = io.isReading() && io.isOk();
-        if ( bLoaded == false || hasRun() == false )
-            return;
-        if ( bPreparing == false && encounter.bind( *_pCatalog, *_pLoot ) == false )
+        optional<int32> BeastHuntGameModeComponent::findOpenWoundCount() const
         {
-            SW_LOG_ERROR_ID( "BeastHunt.StateRejected", "[BeastHunt] 저장한 판이 지금 데이터와 맞지 않아 버린다" );
-            return;
+            return isHunting() ? optional<int32>{ _encounter.countOpenWound() } : nullopt;
         }
-        if ( bBoard && board.bind( _pCatalog->getBoard() ) == false )
+
+        optional<int32> BeastHuntGameModeComponent::findHuntCount() const
         {
-            SW_LOG_ERROR_ID( "BeastHunt.BoardRejected", "[BeastHunt] 저장한 말판이 지금 데이터와 맞지 않아 버린다" );
-            return;
+            return hasRun() ? optional<int32>{ _camp.getHuntCount() } : nullopt;
         }
-        _board      = std::move( board );
-        _bBoard     = bBoard ? SW_TRUE : SW_FALSE;
-        _encounter  = std::move( encounter );
-        _build      = build;
-        _bPreparing = bPreparing ? SW_TRUE : SW_FALSE;
-    }
-} // namespace sw
+
+        optional<int32> BeastHuntGameModeComponent::findMealReady() const
+        {
+            if ( hasRun() == false )
+                return nullopt;
+            return _camp.isMealReady( _pCatalog->getMeals()[static_cast<size_t>( _build._meal )] ) ? 1 : 0;
+        }
+
+        void BeastHuntGameModeComponent::serializeGameState( StateIO & io )
+        {
+            io.header( BeastHuntGameModeComponentInternal::kStateFormat );
+            if ( io.isOk() == false )
+                return;
+            // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
+            BeastHuntEncounter encounter  = _encounter;
+            BeastHuntBuild     build      = _build;
+            BeastHuntBoard     board      = _board;
+            bool               bBoard     = _bBoard == SW_TRUE;
+            bool               bPreparing = _bPreparing == SW_TRUE;
+            io.reflected( encounter );
+            io.value( build._weapon );
+            io.value( build._loadout );
+            io.value( build._meal );
+            io.value( build._allies );
+            io.value( bPreparing );
+            io.reflected( board );
+            io.value( bBoard );
+            io.end();
+            const bool bLoaded = io.isReading() && io.isOk();
+            if ( bLoaded == false || hasRun() == false )
+                return;
+            const auto isInside = []( int32 index, size_t count )
+            { return 0 <= index && static_cast<size_t>( index ) < count; };
+            const bool bGear = isInside( build._weapon, _pCatalog->getWeapons().size() ) && isInside( build._loadout, _pCatalog->getLoadouts().size() );
+            if ( bGear == false || isInside( build._meal, _pCatalog->getMeals().size() ) == false )
+            {
+                SW_LOG_ERROR_ID( "BeastHunt.BuildRejected", "[BeastHunt] 저장한 준비가 지금 데이터와 맞지 않아 버린다" );
+                return;
+            }
+            if ( bPreparing == false && encounter.bind( *_pCatalog, *_pLoot ) == false )
+            {
+                SW_LOG_ERROR_ID( "BeastHunt.StateRejected", "[BeastHunt] 저장한 판이 지금 데이터와 맞지 않아 버린다" );
+                return;
+            }
+            if ( bBoard && board.bind( _pCatalog->getBoard() ) == false )
+            {
+                SW_LOG_ERROR_ID( "BeastHunt.BoardRejected", "[BeastHunt] 저장한 말판이 지금 데이터와 맞지 않아 버린다" );
+                return;
+            }
+            _board      = std::move( board );
+            _bBoard     = bBoard ? SW_TRUE : SW_FALSE;
+            _encounter  = std::move( encounter );
+            _build      = build;
+            _bPreparing = bPreparing ? SW_TRUE : SW_FALSE;
+        }
+    } // namespace sw

@@ -1,0 +1,23 @@
+<!-- 기체 도색 데칼(원형 표식) — MechArenaViewComponent 가 플레이어 기체 윗면에 둔다. 텍스처는 Kenney 파티클 팩(CC0). -->
+<Prefab formatVersion="0" name="LiveryRoundel">
+	<GameObject _schemaVersion="0" _name="LiveryRoundel" _bActive="true">
+		<_listComponent>
+			<DecalComponent _localID="7210437815520961001" _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachComponent="None"
+			                _albedoTexture="guid:6ccbb6cd99d1e6a55391cd4c91f29516"
+			                _color="0.95,0.95,0.9,1"
+			                _roughness="0.6"
+			                _metallic="0.2"
+			                _normalStrength="1"
+			                _fadeStartCosine="0.3"
+			                _sortOrder="6"
+			                _channels="Albedo|Material"
+			                _lifetime="0"
+			                _fadeOut="0"
+			                _rainWashPerSecond="0" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

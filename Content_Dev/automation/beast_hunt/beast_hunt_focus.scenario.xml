@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵 — 집중 모드. 머리를 두 번 쳐 상처를 내고, 집중 모드(BeastHunt.Focus 를 누른 채)에서 공격해 상처를 겨눠 터뜨리고 그 보상을 얻는다.
+  괴물 · 무기 수치는 data/beast_hunt/fen.beasthunt.xml.
+-->
+<Scenario name="game.beast_hunt.beast_hunt_focus" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="40"/> <!-- 첫 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Wounds" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/> <!-- 뒷동작(시간이 내용) -->
+	<Expect watch="BeastHunt.WoundBursts" equals="0"/>
+	<Press slot="Key.K"/>
+	<WaitUntil watch="BeastHunt.Focusing" equals="1" timeoutFrames="10"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.WoundBursts" equals="1" timeoutFrames="90"/>
+	<Release slot="Key.K"/>
+	<Expect watch="BeastHunt.Wounds" equals="0"/>
+	<Expect watch="BeastHunt.Haul" equals="1"/>
+	<WaitUntil watch="BeastHunt.Focusing" equals="0" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

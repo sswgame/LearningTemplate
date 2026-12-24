@@ -64,4 +64,14 @@
 		<bind source="Key" code="F"/>
 		<bind source="Gamepad" code="Start"/>
 	</action>
+	<action name="BeastHunt.Cook" layer="BeastHunt" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<!-- 준비 화면에서는 공격을 읽지 않아 X 를 요리에 같이 쓴다 -->
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<!-- 동행 수(Allies)는 준비 중에만 읽어 Back 을 집중 모드에 같이 쓴다 -->
+	<action name="BeastHunt.Focus" layer="BeastHunt" trigger="Down">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
 </InputMap>

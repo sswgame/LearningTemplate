@@ -13,12 +13,15 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
@@ -217,6 +220,27 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 도색 하나(`<Livery>`)입니다. 몸 · 무기(탄) 색과 몸에 붙이는 데칼을 고릅니다(아머드 코어의 도색 · 데칼). 선택은 `MechHangar` 가 듭니다. */
+    REFLECT()
+    struct SW_KIT_API LiveryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Name = "body", Required )
+        SRGBColor _bodyColor{};
+        PROPERTY( Name = "weapon", Required )
+        SRGBColor _weaponColor{};
+        PROPERTY( Name = "decal" )
+        AssetRef<PrefabAsset> _decalPrefab{}; ///< 몸 위에 올리는 데칼 프리팹. 비면 데칼이 없다
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 루트 `<MechCatalog>` 의 속성입니다. */
     REFLECT()
     struct MechCatalogRootDef
@@ -259,6 +283,8 @@ namespace sw
         [[nodiscard]] optional<int32> findMechIndex( const hashed_string& id ) const { return _catalogMech.findIndex( id ); }
         const vector<MechDef>&        getMechs() const { return _catalogMech.getAll(); }
         const MechSkillDef*           findSkill( const hashed_string& id ) const { return _catalogSkill.find( id ); }
+        const LiveryDef*              findLivery( const hashed_string& id ) const { return _catalogLivery.find( id ); }
+        const vector<LiveryDef>&      getLiveries() const { return _catalogLivery.getAll(); }
         /** @brief 분류 보정을 반환합니다(없는 이름은 1로 읽습니다). */
         const StatBlock& getClassModifier( MechRangeClass rangeClass ) const { return _arrClassModifier[rangeClass]; }
         /** @brief 한 조종사가 들고 나오는 기체들의 코스트 합 상한입니다(0이면 제한 없음). */
@@ -270,10 +296,12 @@ namespace sw
         [[nodiscard]] bool           loadClass( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMech( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSkill( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadLivery( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MechDef>                 _catalogMech;
         GameCatalog<MechSkillDef>            _catalogSkill;
+        GameCatalog<LiveryDef>               _catalogLivery;
         EnumArray<MechRangeClass, StatBlock> _arrClassModifier;
         int32                                _deckCostLimit;
     };
