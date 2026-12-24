@@ -6,6 +6,8 @@
 
 SW_TEST_FILE_BEGIN( TestCollectibleLog )
 
+using namespace sw;
+
 SW_TEST_CASE( CollectibleLogTest, CountsEachOnce )
 {
     CollectibleLog log;

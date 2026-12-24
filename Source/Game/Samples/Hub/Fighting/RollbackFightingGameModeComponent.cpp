@@ -70,7 +70,12 @@ namespace sw
 
     bool RollbackFightingGameModeComponent::startGame()
     {
-        return FightingGameModeComponent::startGame() && _rollback.open();
+        if ( FightingGameModeComponent::startGame() == false || _rollback.open() == false )
+            return false;
+        // 넷 대전은 두 프로세스가 버튼만 나눠 밴픽을 맞출 길이 없다. 씬의 캐릭터로 싸운다.
+        if ( _rollback.isActive() )
+            cancelDraft();
+        return true;
     }
 
     void RollbackFightingGameModeComponent::updateMatch( GameSeconds frameTime )

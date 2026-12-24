@@ -6,6 +6,8 @@
 
 SW_TEST_FILE_BEGIN( TestBarkBoard )
 
+using namespace sw;
+
 namespace
 {
     BarkLineDef makeLine( const utf8* pEvent, const utf8* pLineID, int32 priority )

@@ -25,6 +25,8 @@
   </Engine>
   <startMap>guid:57d6125ff94a46bfb947271e54e65b52</startMap>
   <autosaveSettings>guid:70b60a0f20789631bcbc0f534d22af0f</autosaveSettings>
+  <!-- 저장 아이템(서바이벌 호러의 잉크 리본 · 중세 RPG 의 저장 음료)과 game.save 가 쓰는 슬롯 -->
+  <defaultSaveSlot>save/slot0</defaultSaveSlot>
   <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(common/data/common.abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(common/data/common.projectiles.xml)를 HubAbilities 가, 사격장의 무기 표(common/data/common.weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
   <gameFeatures>
     <item>HubAbilities</item>
@@ -124,6 +126,8 @@
   <inputMap path="guid:e3a1c4b7d5f24c0e9a62b8140d7f3c51"/>
   <!-- 구역 생존 미니게임(minigames/area_survival)의 입력 — 꺼진 레이어(미니게임이 켠다). -->
   <inputMap path="guid:d18917eeabae49beabdff16d4c16b36c"/>
+  <!-- 중세 RPG 시연(maps/medieval) -->
+  <inputMap path="guid:c4e7a92b1d634a08bf5e3c19d720a6f5"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnect 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->

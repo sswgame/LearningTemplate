@@ -24,15 +24,15 @@
 	</action>
 	<!-- 말 걸기 · 놀리기 · 달래기 · 도발: 곁의 사람에게 한다(기수 폰의 버튼). -->
 	<action name="West.Greet" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="J"/>
+		<bind source="Key" code="N"/>
 	</action>
 	<action name="West.Taunt" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="K"/>
 	</action>
 	<action name="West.Calm" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="L"/>
+		<bind source="Key" code="M"/>
 	</action>
 	<action name="West.Provoke" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="U"/>
+		<bind source="Key" code="B"/>
 	</action>
 </InputMap>

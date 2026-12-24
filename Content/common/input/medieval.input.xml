@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 중세 RPG(maps/medieval) 의 폰 버튼. -->
+<InputMap>
+	<layers>
+		<layer name="Medieval" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Med.GuardUp" layer="Medieval" trigger="Down"><bind source="Key" code="A"/></action>
+	<action name="Med.GuardLeft" layer="Medieval" trigger="Down"><bind source="Key" code="B"/></action>
+	<action name="Med.GuardRight" layer="Medieval" trigger="Down"><bind source="Key" code="C"/></action>
+	<action name="Med.Parry" layer="Medieval" trigger="Down"><bind source="Key" code="D"/></action>
+	<action name="Med.FoeLeft" layer="Medieval" trigger="Down"><bind source="Key" code="E"/></action>
+	<action name="Med.FoeRight" layer="Medieval" trigger="Down"><bind source="Key" code="F"/></action>
+	<action name="Med.Jab" layer="Medieval" trigger="Down"><bind source="Key" code="G"/></action>
+	<action name="Med.Heavy" layer="Medieval" trigger="Down"><bind source="Key" code="H"/></action>
+	<action name="Med.Dress" layer="Medieval" trigger="Down"><bind source="Key" code="I"/></action>
+	<action name="Med.Mud" layer="Medieval" trigger="Down"><bind source="Key" code="J"/></action>
+	<action name="Med.Wash" layer="Medieval" trigger="Down"><bind source="Key" code="K"/></action>
+	<action name="Med.Approach" layer="Medieval" trigger="Down"><bind source="Key" code="L"/></action>
+	<action name="Med.Persuade" layer="Medieval" trigger="Down"><bind source="Key" code="M"/></action>
+	<action name="Med.Read" layer="Medieval" trigger="Down"><bind source="Key" code="N"/></action>
+	<action name="Med.Study" layer="Medieval" trigger="Down"><bind source="Key" code="O"/></action>
+	<action name="Med.Alchemy" layer="Medieval" trigger="Down"><bind source="Key" code="P"/></action>
+	<action name="Med.Forge" layer="Medieval" trigger="Down"><bind source="Key" code="Q"/></action>
+	<action name="Med.Hone" layer="Medieval" trigger="Down"><bind source="Key" code="R"/></action>
+	<action name="Med.Grind" layer="Medieval" trigger="Down"><bind source="Key" code="S"/></action>
+	<action name="Med.Boil" layer="Medieval" trigger="Down"><bind source="Key" code="T"/></action>
+	<action name="Med.Stir" layer="Medieval" trigger="Down"><bind source="Key" code="U"/></action>
+	<action name="Med.Heat" layer="Medieval" trigger="Down"><bind source="Key" code="V"/></action>
+	<action name="Med.Hammer" layer="Medieval" trigger="Down"><bind source="Key" code="W"/></action>
+	<action name="Med.Stroke" layer="Medieval" trigger="Down"><bind source="Key" code="X"/></action>
+	<action name="Med.Save" layer="Medieval" trigger="Down"><bind source="Key" code="Y"/></action>
+</InputMap>

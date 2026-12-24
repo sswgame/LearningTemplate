@@ -36,13 +36,13 @@ namespace
     }
 
     constexpr const utf8* kCommanderUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
-  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" minerals="400" buildTime="75" sight="10"/>
-  <Unit id="supply_depot" name="supply_depot" kind="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" minerals="100" buildTime="25" sight="6"/>
-  <Unit id="barracks" name="barracks" kind="Building" hp="1000" armor="1" footprint="3" producedBy="worker" minerals="150" buildTime="40" sight="6"/>
-  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7"/>
-  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" minerals="50" supply="1" buildTime="18" sight="7"/>
+  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
+  <Unit id="supply_depot" name="supply_depot" kind="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" buildTime="25" sight="6" cost="Minerals:100"/>
+  <Unit id="barracks" name="barracks" kind="Building" hp="1000" armor="1" footprint="3" producedBy="worker" buildTime="40" sight="6" cost="Minerals:150"/>
+  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
+  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>
 </RTSCatalog>)";
 
     /** @brief 플레이어 넷을 꾸린 빈 판과, 작업 하나로 된 트리를 도는 AI 입니다. 플레이어 0 이 AI 이고 1 은 같은 팀, 2 · 3 은 적입니다. */
@@ -77,7 +77,7 @@ namespace
             s_thinkCount = 0;
             if ( _catalog.loadFromDetachedText( kCommanderUnitXML, "RTSCommanderAITest" ) == false || RTSSimulation::tryEmplace( _world, _catalog, 48, 48 ) == false )
                 return false;
-            _wallet.add( _world->getSettings()._mineralCurrency, 1000 );
+            _wallet.add( _world->getSettings()._listResource.front(), 1000 );
             (void)_world->addPlayer( 0, _wallet, float3{ 6.0f, 0.0f, 6.0f } );
             (void)_world->addPlayer( 0, _arrOtherWallet[0], float3{ 8.0f, 0.0f, 8.0f } );   // 같은 팀 - 가장 가깝지만 적이 아니다
             (void)_world->addPlayer( 1, _arrOtherWallet[1], float3{ 25.0f, 0.0f, 25.0f } ); // 가까운 적
@@ -324,13 +324,13 @@ SW_TEST_CASE( RTSCommanderAITest, TrainWorkersStopsAtTargetAndOneAtATime )
     const RTSUnitID depotID     = rig.spawnDepot();
     SW_REQUIRE_TRUE( rig.spawnWorker().isValid() );
     rig.start( "rts.trainWorkers" );
-    const int64 mineralsBefore = rig._world->getMinerals( 0 );
+    const int64 mineralsBefore = rig._world->getBalance( 0, sw::hashed_string( "Minerals" ) );
 
     rig.think();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( depotID ) );
     rig.think();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( depotID ) ); // 노는 본진만
-    SW_EXPECT_EQUAL( mineralsBefore - 50, rig._world->getMinerals( 0 ) );
+    SW_EXPECT_EQUAL( mineralsBefore - 50, rig._world->getBalance( 0, sw::hashed_string( "Minerals" ) ) );
 
     Rig atTarget;
     SW_REQUIRE_TRUE( atTarget.setUp() );

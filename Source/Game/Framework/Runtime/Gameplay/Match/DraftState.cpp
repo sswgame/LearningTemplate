@@ -64,13 +64,14 @@ namespace sw
         _listPool = listPool;
         _listBan.clear();
         _listTeamPick.assign( static_cast<size_t>( rules._teamCount ), vector<hashed_string>( static_cast<size_t>( rules._seatsPerTeam ) ) );
-        _random    = DeterministicRandom32( seed );
-        _remaining = rules._turnDuration;
-        _turnIndex = 0;
+        _random        = DeterministicRandom32( seed );
+        _remaining     = rules._turnDuration;
+        _swapRemaining = rules._swapDuration;
+        _turnIndex     = 0;
         return true;
     }
 
-    bool DraftState::isFinished() const
+    bool DraftState::isPicked() const
     {
         if ( _listTeamPick.empty() )
             return false;
@@ -87,14 +88,28 @@ namespace sw
     const DraftTurn* DraftState::findTurn() const
     {
         const bool bStarted = _rules._bBlind == false && _listTeamPick.empty() == false;
-        if ( bStarted == false || isFinished() )
+        if ( bStarted == false || isPicked() )
             return nullptr;
         return &_rules._listTurn[static_cast<size_t>( _turnIndex )];
     }
 
+    int32 DraftState::findTurnSeat() const
+    {
+        const DraftTurn* const pTurn = findTurn();
+        if ( pTurn == nullptr )
+            return kNoSeat;
+        int32 earlier = 0;
+        for ( int32 index = 0; index < _turnIndex; ++index )
+        {
+            const DraftTurn& turn = _rules._listTurn[static_cast<size_t>( index )];
+            earlier += turn._team == pTurn->_team && turn._bBan == pTurn->_bBan ? 1 : 0;
+        }
+        return earlier % _rules._seatsPerTeam;
+    }
+
     DraftResult DraftState::submit( int32 team, const hashed_string& choice )
     {
-        if ( isFinished() )
+        if ( isPicked() )
             return DraftResult::Finished;
         if ( team < 0 || team >= static_cast<int32>( _listTeamPick.size() ) )
             return DraftResult::NotYourTurn;
@@ -120,6 +135,11 @@ namespace sw
         const bool bRunning = _listTeamPick.empty() == false && isFinished() == false;
         if ( bRunning == false || deltaSeconds <= 0.0f )
             return;
+        if ( isPicked() )
+        {
+            _swapRemaining -= Duration::fromSeconds( deltaSeconds );
+            return;
+        }
         _remaining -= Duration::fromSeconds( deltaSeconds );
         if ( _remaining > Duration::zero() )
             return;
@@ -167,7 +187,7 @@ namespace sw
         if ( bTeam == false || bSeat == false )
             return hashed_string{};
         const bool bHidden = _rules._bBlind && viewerTeam != team;
-        if ( bHidden && isFinished() == false )
+        if ( bHidden && isPicked() == false )
             return hashed_string{};
         return _listTeamPick[static_cast<size_t>( team )][static_cast<size_t>( seat )];
     }

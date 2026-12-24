@@ -3296,7 +3296,9 @@
     "registerViewOwner": "StatefulComponentRegistrar — 게임 Shooter3D 를 Playground 의 사격장 · 온라인 매치 미니게임으로 흡수",
     "VoxelCraftGame": "HubGame — 게임 VoxelCraft 를 허브의 미니게임 voxelcraft 로 흡수",
     "gv_voxelAutoPlay": "gv_hubAutoPlay — 게임 VoxelCraft 를 허브의 미니게임 voxelcraft 로 흡수",
-    "isChunkDirty": "VoxelChunk::_revision — 낡은 청크는 월드의 깃발이 아니라 판 번호로 알고 뷰가 지은 때의 번호와 견준다",
+    "gv_voxelCreative": "VoxelPlayerComponent::_bCreative — 창작 모드는 전역 변수가 아니라 게임 안에서 M 키로 바꾸는 플레이어 상태다",
+    "VoxelHotbar": "VoxelSurvival — 핫바는 공용 Inventory 36 칸의 앞 9 칸",
+    "isChunkDirty":"VoxelChunk::_revision — 낡은 청크는 월드의 깃발이 아니라 판 번호로 알고 뷰가 지은 때의 번호와 견준다",
     "clearChunkDirty": "VoxelChunk::_revision — 낡은 청크는 월드의 깃발이 아니라 판 번호로 알고 뷰가 지은 때의 번호와 견준다",
     "markChunkDirty": "VoxelWorld::advanceChunkRevision — VoxelChunk::_revision — 낡은 청크는 월드의 깃발이 아니라 판 번호로 알고 뷰가 지은 때의 번호와 견준다",
     "canDrawBlockMeshes": "VoxelAtlasGridGate::canDraw — 청크 그리기는 디렉터가 아니라 클라이언트의 VoxelWorldViewComponent 가 정한다",
@@ -9259,6 +9261,7 @@
     "LobbyKickReason": "KickReason — 로비와 게임 세션이 함께 쓰는 추방 사유",
     "LobbyKickVote": "KickVote — 로비와 게임 세션이 함께 쓰는 투표 추방의 표",
     "RTSVisibility": "FogVisibility — 안개는 RTS 와 MOBA 가 함께 쓴다",
+    "findCursorPoint": "tryFindCursorPoint — bool 과 출력 인자로 답하는 조회는 try* 로 시작한다(naming-contracts)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

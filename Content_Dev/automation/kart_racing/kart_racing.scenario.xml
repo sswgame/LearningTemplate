@@ -16,6 +16,7 @@
 	<Release slot="Key.W"/>
 	<!-- AI 가 트랙의 활공 판을 밟아 뜬다 -->
 	<WaitUntil watch="KartRacing.AirborneCount" atLeast="1" timeoutFrames="900"/>
+	<Expect watch="KartRacing.AirborneCount" atLeast="1"/>
 	<WaitUntil watch="KartRacing.FinishedCount" atLeast="1" timeoutFrames="5400"/>
 	<Expect watch="KartRacing.PlayerFinishPlace" equals="0"/>
 	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="900"/>

@@ -164,9 +164,11 @@ namespace sw
         PROPERTY( CustomState )
         BossRaidBuild _build;
         PROPERTY( RuntimeState )
-        Countdown        _autoPlayTimer{};
+        Countdown _autoPlayTimer{};
+        PROPERTY( Transient )
         BossRaidProgress _progress{}; ///< 판 상태가 아니라 저장 파일에 남는 누적 진행
-        int32            _refusalCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _refusalCount{ 0 };
         PROPERTY( CustomState )
         int32 _row;
         PROPERTY( CustomState )

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -27,7 +28,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 1 };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 7 };
         };
     } // namespace
 } // namespace sw
@@ -113,6 +114,148 @@ namespace sw
         return count;
     }
 
+    optional<uint32> SkirmishGameModeComponent::findPowerShortage() const
+    {
+        const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
+        if ( pPlayer == nullptr )
+            return nullopt;
+        return static_cast<uint32>( MathUtil::max( 0, pPlayer->_powerUsed - pPlayer->_powerProduced ) );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findResearchCount() const
+    {
+        const RTSPlayer* const pPlayer = _match.isOpen() ? getWorld().findPlayer( getLocalPlayer() ) : nullptr;
+        if ( pPlayer == nullptr )
+            return nullopt;
+        return static_cast<uint32>( pPlayer->_listResearch.size() );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findSuperweaponReadyCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            const bool bReady = unit._owner == player && unit._pDef->isSuperweapon() && unit._charge >= unit._pDef->_chargeTime.toSecondsFloat32();
+            count += bReady ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findPatrolCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            const RTSOrder* const pOrder   = unit.findOrder();
+            const bool            bPatrols = unit._owner == player && pOrder != nullptr && pOrder->_type == RTSOrderKind::Patrol;
+            count += bPatrols ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findHeroCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            count += unit._owner == player && unit._pDef->_bHero ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findGarrisonCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            count += unit._owner == player && unit.isContained() ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findOwnedResourceCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        uint32 count = 0;
+        for ( const hashed_string& resource : getWorld().getSettings()._listResource )
+        {
+            count += getWorld().getBalance( getLocalPlayer(), resource ) > 0 ? 1u : 0u;
+        }
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findIdleShipCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            const bool bIdleShip = unit._owner == player && unit._pDef->_bNaval && unit.isIdle();
+            count += bIdleShip ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findOwnedBuildingCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            count += unit._owner == player && unit.isBuilding() ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findOpenGateCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        uint32 count = 0;
+        getWorld().forEachUnit( [&count]( const RTSUnit& unit )
+        {
+            count += unit._bOpen != SW_FALSE ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findBlackoutCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        uint32 count = 0;
+        for ( int32 player = 0; player < _match.getPlayerCount(); ++player )
+        {
+            const RTSPlayer* const pPlayer = getWorld().findPlayer( player );
+            count += pPlayer != nullptr && pPlayer->_blackout.isActive() ? 1u : 0u;
+        }
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findTriggerCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return static_cast<uint32>( _match.countFiredTriggers() );
+    }
+
     int32 SkirmishGameModeComponent::countAIPlayers() const
     {
         int32 count = 0;
@@ -140,9 +283,15 @@ namespace sw
         if ( acquireRequired( _commanderTreePath, _pCommanderTree ) == false )
             return false;
         // AI · 맵 배치가 쓰는 유닛 id 는 유닛 카탈로그에 있어야 한다.
-        const RTSCommanderUnits& units = _matchSettings._units;
-        if ( hasUnits( { &units._workerID, &units._depotID, &units._supplyID, &units._productionID, &units._armyUnitID } ) == false )
+        const auto hasAIUnits = [this]( const RTSCommanderUnits& units )
+        { return hasUnits( { &units._workerID, &units._depotID, &units._supplyID, &units._productionID, &units._armyUnitID } ); };
+        if ( hasAIUnits( _matchSettings._units ) == false )
             return false;
+        for ( const SkirmishFactionUnits& faction : _matchSettings._listFactionUnits )
+        {
+            if ( hasAIUnits( faction._units ) == false )
+                return false;
+        }
         if ( _speed.initialize( _speedRange ) == false )
             return false; // 까닭은 남았다
         const bool bAIStylesSet = _matchSettings._rushAI.isSet() && _matchSettings._macroAI.isSet() && _matchSettings._opponentAI.isSet();
@@ -212,9 +361,35 @@ namespace sw
             _match.update( frameTime, _speed.getTimeScale() );
     }
 
+    bool SkirmishGameModeComponent::startReplay()
+    {
+        if ( _match.canReplay() == false || isReplayAllowed() == false )
+            return false;
+        vector<SkirmishReplayEntry> listEntry = _match.takeReplayLog();
+        if ( resetAndStartGame() == false )
+            return false; // 까닭은 남았다
+        _match.playReplay( std::move( listEntry ) );
+        SW_LOG_INFO_ID( "SkirmishGameMode.ReplayStarted", "[Skirmish] replay started - %# commands", _match.countPendingReplay() );
+        return true;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findReplaying() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return _match.isReplaying() ? 1u : 0u;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findPendingReplayCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return static_cast<uint32>( _match.countPendingReplay() );
+    }
+
     int32 SkirmishGameModeComponent::submitCommand( RTSCommand&& command )
     {
-        return isMatchInProgress() ? _match.getWorld().applyCommand( getLocalPlayer(), command ) : 0;
+        return isMatchInProgress() ? _match.applyCommand( getLocalPlayer(), command ) : 0;
     }
 
     bool SkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )
