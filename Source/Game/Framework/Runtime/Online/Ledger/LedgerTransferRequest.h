@@ -189,20 +189,49 @@ namespace sw
         int64 _amount{ 0 };
     };
 
+    /** @brief 장비 개체의 부옵션 하나입니다(`RolledOption` 과 뜻이 같다. Online 층은 Gameplay 를 include 하지 않는다). */
+    REFLECT()
+    struct SW_GAME_API LedgerItemOption
+    {
+        REFLECT_BODY();
+        static constexpr int32 kMaxIDSize = 48;
+
+        PROPERTY( MaxCount = LedgerItemOption::kMaxIDSize )
+        string _id{};
+        PROPERTY()
+        int32 _value{ 0 };
+    };
+
     /**
      * @brief 장비 개체 하나의 상태입니다(`InventorySlot` 의 같은 이름 칸과 뜻이 같다). 원장 레코드(`ledger_item`)와 거래 창이 함께 쓴다.
-     * @details 서버가 발행(Mint) 이동에 실어 만들고 그 뒤로 바뀌지 않는다 — 클라이언트가 보내는 길이 없어 변조할 수 없고, 거래 창에서 본 것이 그대로 넘어온다.
-     *          shortcut: 부옵션 · 진화 기록 · 내구도는 싣지 않는다. 그런 장비를 원장에 발행하는 길이 생기면 더한다.
+     * @details 서버가 발행(Mint) 이동에 실어 만든다. 그 뒤로 바뀌는 칸은 주인이 바뀔 때 줄어드는 `_transferLeft` 뿐이고, 클라이언트가 상태를 보내는 길은 없어
+     *          거래 창에서 본 것이 그대로 넘어온다.
+     *          shortcut: 강화 · 진화 · 내구도 마모를 서버에서 바꾸는 요청이 없다. 온라인에서 장비를 키우게 되면 서버 명령을 더한다.
      */
     REFLECT()
     struct SW_GAME_API LedgerItemState
     {
         REFLECT_BODY();
-        static constexpr int32 kMaxSockets      = 8; ///< `InventorySlot::kMaxSockets` 와 같다(Online 층은 Gameplay 를 include 하지 않는다)
-        static constexpr int32 kMaxEnhanceLevel = 999;
+        static constexpr int32   kMaxSockets         = 8; ///< `InventorySlot::kMaxSockets` 와 같다(Online 층은 Gameplay 를 include 하지 않는다)
+        static constexpr int32   kMaxEnhanceLevel    = 999;
+        static constexpr int32   kMaxOptionLines     = 8;
+        static constexpr int32   kDurabilityBitCount = 32; ///< 내용 해시에 넣는 `float32` 비트 수
+        static constexpr int32   kMaxPastForms       = 8;
+        static constexpr float32 kMaxDurability      = 1000000.0f;
+        static constexpr int32   kUnlimitedTransfer  = -1; ///< `_transferLeft` 의 "제한 없음"
 
         PROPERTY( MaxCount = LedgerItemState::kMaxSockets )
         vector<string> _listSocketed{}; ///< 어빌리티 칸에 끼운 아이템 id(칸 번호 순서, 빈 칸은 빈 글)
+        PROPERTY( MaxCount = LedgerItemState::kMaxOptionLines )
+        vector<LedgerItemOption> _listOption{}; ///< 굴려 붙은 부옵션
+        PROPERTY( MaxCount = LedgerItemState::kMaxPastForms )
+        vector<string> _listPastForm{}; ///< 진화를 되돌릴 앞 아이템 id
+        PROPERTY( Min = 0 )
+        int32 _declinedLevel{ 0 }; ///< `EvolutionRecord::_declinedLevel`
+        PROPERTY( Min = 0.0 )
+        float32 _durability{ 0.0f };
+        PROPERTY( Min = -1 )
+        int32 _transferLeft{ kUnlimitedTransfer }; ///< 다른 계정으로 더 넘어갈 수 있는 횟수(거래 · 우편 · 장터 · 창고 공통). -1 은 제한 없음
         PROPERTY( Min = 0, Max = 999 )
         int32 _enhanceLevel{ 0 };
         PROPERTY( Min = 0 )

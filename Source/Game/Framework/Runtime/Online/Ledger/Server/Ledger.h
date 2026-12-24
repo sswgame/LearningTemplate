@@ -105,7 +105,8 @@ namespace sw
 
     /**
      * @brief 인스턴스 아이템 하나의 개체 상태(`ledger_item`, 키는 자산 id)입니다. 소유는 잔액이 말하고 여기는 상태만 둔다.
-     * @details 발행 이동이 "없어야 한다" 조건으로 한 번 만든다. 소각해도 지우지 않는다 — 같은 id 를 다시 발행하지 못하게 한다. 계정 id 를 담지 않아 탈퇴 정리의 대상이 아니다.
+     * @details 발행 이동이 "없어야 한다" 조건으로 만들고, 다른 계정에 들어갈 때마다 마지막 주인과 남은 횟수를 고친다. 소각해도 지우지 않는다 — 같은 id 를 다시 발행하지 못하게 한다.
+     *          `_ownerID` 는 맡김을 거쳐 본인에게 돌아온 것(창고 · 반송 · 취소)을 이전으로 세지 않으려고 든다. 분개처럼 계정 번호만 남아 탈퇴 정리의 대상이 아니다.
      */
     REFLECT()
     struct LedgerItemRecord
@@ -113,6 +114,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         LedgerItemState _state{};
+        PROPERTY()
+        uint64 _ownerID{ 0 };
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

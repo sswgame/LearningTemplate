@@ -388,42 +388,62 @@ namespace sw
             }
 
             /**
-             * @brief 인스턴스 아이템 다리의 개체 레코드를 봅니다. 발행은 상태(`_listMintItem`)를 새 레코드로 붙이고(이미 있는 id 는 복제라 거절),
-             *        계정에서 소각이 아닌 곳으로 가는 다리는 귀속 장비면 거절합니다. 모든 통로(거래 · 우편 · 장터 · 창고)가 이 한 곳을 지난다.
+             * @brief 인스턴스 아이템 다리의 개체 레코드를 보고 고칩니다. 모든 통로(거래 · 우편 · 장터 · 창고)가 이 한 곳을 지난다.
+             * @details 발행은 상태(`_listMintItem`)를 새 레코드로 붙인다(이미 있는 id 는 복제라 거절). 계정에서 소각이 아닌 곳으로 나가려면 귀속이 아니고 남은 이전 횟수가 있어야
+             *          하며, 본인 창고 맡김만 예외다. 횟수는 마지막 주인과 다른 계정에 들어갈 때 하나 줄어 반송 · 취소 · 창고 찾기는 세지 않는다.
              */
             [[nodiscard]] static LedgerResult stageItems( IServiceStoreConnection& connection, const LedgerTransferRequest& request, ServiceTransaction& inoutTransaction )
             {
-                // 한 요청의 두 다리가 같은 개체를 발행하면 둘 다 "레코드 없음" 을 읽는다 — 요청 안에서도 한 번만 받는다
-                vector<LedgerAssetID> listIssued;
+                // 한 요청의 두 다리가 같은 개체를 옮기면 둘 다 고치기 전 레코드를 읽는다 — 요청 하나에 개체 하나는 한 번이다
+                vector<LedgerAssetID> listSeen;
+                size_t                issuedCount = 0;
                 for ( const LedgerPosting& posting : request._listPosting )
                 {
                     if ( posting._assetID.getKind() != LedgerAssetKind::ItemInstance )
                         continue;
-                    const bool bMint     = posting._from._kind == LedgerHolderKind::Mint;
-                    const bool bHandOver = posting._from._kind == LedgerHolderKind::Account && posting._to._kind != LedgerHolderKind::Sink;
-                    if ( bMint == false && bHandOver == false )
+                    if ( VectorUtil::contains( listSeen, posting._assetID ) )
+                        return LedgerResult::Invalid;
+                    listSeen.push_back( posting._assetID );
+
+                    const bool bMint      = posting._from._kind == LedgerHolderKind::Mint;
+                    const bool bDepart    = posting._from._kind == LedgerHolderKind::Account && posting._to._kind != LedgerHolderKind::Sink;
+                    const bool bArrive    = posting._to._kind == LedgerHolderKind::Account;
+                    const bool bUnrelated = bMint == false && bDepart == false && bArrive == false;
+                    if ( bUnrelated )
                         continue;
-                    LedgerItemState          state;
-                    const ServiceStoreResult read = Ledger::readItem( connection, posting._assetID, state );
+                    LedgerItemRecord         record;
+                    uint64                   version = ServiceRecord::kAbsentVersion;
+                    const ServiceStoreResult read    = Ledger::getItemTable().read( connection, posting._assetID.getText(), record, &version );
                     if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
                         return LedgerResult::Unavailable;
-                    if ( bHandOver )
+                    if ( bMint )
                     {
-                        const bool bOwnStorage = request._bOwnerStorage == SW_TRUE && posting._to._kind == LedgerHolderKind::Escrow;
-                        const bool bStuck      = state._bBound == SW_TRUE && bOwnStorage == false;
-                        if ( read == ServiceStoreResult::NotFound || bStuck )
+                        const LedgerItem* pItem  = VectorUtil::findBy<&LedgerItem::_assetID>( request._listMintItem, posting._assetID );
+                        const bool        bState = pItem != nullptr && pItem->_state.isValid();
+                        if ( read == ServiceStoreResult::Ok || bState == false )
                             return LedgerResult::Invalid;
+                        const uint64 ownerID = bArrive ? static_cast<uint64>( posting._to._accountID ) : 0;
+                        inoutTransaction.put( Ledger::getItemTable(), posting._assetID.getText(), LedgerItemRecord{ pItem->_state, ownerID, {} }, ServiceRecord::kAbsentVersion );
+                        ++issuedCount;
                         continue;
                     }
-                    const LedgerItem* pItem  = VectorUtil::findBy<&LedgerItem::_assetID>( request._listMintItem, posting._assetID );
-                    const bool        bTaken = read == ServiceStoreResult::Ok || VectorUtil::contains( listIssued, posting._assetID );
-                    const bool        bState = pItem != nullptr && pItem->_state.isValid();
-                    if ( bTaken || bState == false )
+                    if ( read == ServiceStoreResult::NotFound )
                         return LedgerResult::Invalid;
-                    inoutTransaction.put( Ledger::getItemTable(), posting._assetID.getText(), LedgerItemRecord{ pItem->_state, {} }, ServiceRecord::kAbsentVersion );
-                    listIssued.push_back( posting._assetID );
+                    const bool bOwnStorage = request._bOwnerStorage == SW_TRUE && posting._to._kind == LedgerHolderKind::Escrow;
+                    const bool bStuck      = record._state._bBound == SW_TRUE || record._state._transferLeft == 0;
+                    const bool bLeaving    = bDepart && bOwnStorage == false;
+                    if ( bStuck && bLeaving )
+                        return LedgerResult::Invalid;
+                    if ( bArrive == false || record._ownerID == static_cast<uint64>( posting._to._accountID ) )
+                        continue;
+                    if ( record._state._transferLeft == 0 )
+                        return LedgerResult::Invalid;
+                    if ( record._state._transferLeft > 0 )
+                        --record._state._transferLeft;
+                    record._ownerID = static_cast<uint64>( posting._to._accountID );
+                    inoutTransaction.put( Ledger::getItemTable(), posting._assetID.getText(), record, version );
                 }
-                return listIssued.size() == request._listMintItem.size() ? LedgerResult::Ok : LedgerResult::Invalid;
+                return issuedCount == request._listMintItem.size() ? LedgerResult::Ok : LedgerResult::Invalid;
             }
 
             /**

@@ -372,6 +372,41 @@ SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 1 ) );
 }
 
+/** @brief [EconomyPurchaseTest] 이전 횟수가 정해진 장비는 다른 계정에 들어갈 때만 줄고(창고 왕복은 안 센다), 0 이면 내보내지 못한다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
+{
+    Fixture             fixture;
+    const LedgerAssetID blade = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000003" );
+    LedgerItemState     state;
+    state._transferLeft        = 1;
+    LedgerTransferRequest mint = LedgerTransferRequest::makeWithoutPolicy();
+    mint._journalKey           = "test/mint/limited";
+    mint._reason               = "test.mint";
+    mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
+    mint._listMintItem.push_back( LedgerItem{ blade, state } );
+    LedgerTransferResult result;
+    SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, true, 1, reply ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, false, 2, reply ) == EconomyResult::Ok );
+
+    const auto handOver = [&fixture, &blade]( uint64 from, uint64 to, const utf8* pKey )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        request._journalKey           = pKey;
+        request._reason               = "test.hand";
+        request.addPosting( LedgerHolder::makeAccount( from ), LedgerHolder::makeAccount( to ), blade, 1 );
+        LedgerTransferResult moved;
+        return Ledger::executeTransfer( fixture.database, request, moved );
+    };
+    SW_REQUIRE_TRUE( handOver( kBuyer, kOtherAccount, "test/hand/1" ) == LedgerResult::Ok );
+    LedgerItemState stored;
+    SW_REQUIRE_TRUE( Ledger::readItem( fixture.database, blade, stored ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 0 ), stored._transferLeft );
+    SW_EXPECT_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Invalid );
+}
+
 /** @brief [EconomyPurchaseTest] 칸은 자산 종류 수다. 가득 차면 새 종류를 거절하고, 확장은 값을 한 번만 치르며 상한에서 거절한다 */
 SW_TEST_CASE( EconomyPurchaseTest, StashSlotsAndExpansion )
 {
