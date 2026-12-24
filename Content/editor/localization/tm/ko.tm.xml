@@ -593,6 +593,7 @@
 		<entry source="Debug HUD is not running (Shipping or a test host)."
 		       text="디버그 HUD 가 실행 중이 아닙니다(Shipping 이거나 테스트 호스트입니다)." />
 		<entry source="Debug HUD sections" text="디버그 HUD 구역" />
+		<entry source="Debug Stats" text="디버그 통계" />
 		<entry source="Debug view" text="진단 보기" />
 		<entry source="Dedicated Server" text="전용 서버" />
 		<entry source="Default" text="기본값" />
@@ -817,6 +818,7 @@
 		       text="에셋 이름 또는 확장자로 필터링하여 검색합니다" />
 		<entry source="Filter by asset type (texture, scene, prefab, sound, ...)"
 		       text="특정 에셋 종류(텍스처, 씬, 프리팹, 사운드 등)별로 필터링합니다" />
+		<entry source="Filter by line" text="줄 이름으로 거르기" />
 		<entry source="Filter by log message, module tag or file name"
 		       text="로그 메시지, 모듈 태그, 파일명으로 필터링하여 검색합니다" />
 		<entry source="Filter by name" text="이름으로 거르기" />
@@ -1097,6 +1099,7 @@
 		<entry source="Library Parameters and Attenuation" text="라이브러리 파라미터와 감쇠" />
 		<entry source="Light Complexity" text="조명 복잡도" />
 		<entry source="Lighting Only" text="조명만" />
+		<entry source="Line" text="줄" />
 		<entry source="Line speed in KB/s (0 = unlimited)" text="회선 속도(KB/s, 0 = 제한 없음)" />
 		<entry source="Line up or evenly space the selected nodes"
 		       text="고른 노드를 한 줄로 맞추거나 간격을 고르게 합니다" />
@@ -1373,6 +1376,7 @@
 		<entry source="No layers. A layer plays one clip over the state machine pose, on the bones of its mask."
 		       text="레이어가 없습니다. 레이어는 상태 기계 포즈 위에 클립 하나를 마스크의 본에만 얹습니다." />
 		<entry source="No leak report yet." text="아직 누수 보고가 없습니다." />
+		<entry source="No lines to show" text="보일 줄이 없습니다" />
 		<entry source="No localization records. Add a key or run App --gather-text."
 		       text="현지화 항목이 없습니다. 키를 추가하거나 App --gather-text 를 실행합니다." />
 		<entry source="No log output yet." text="아직 로그 출력이 없습니다." />
