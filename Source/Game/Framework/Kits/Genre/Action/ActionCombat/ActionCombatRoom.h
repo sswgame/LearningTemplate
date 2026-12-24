@@ -116,6 +116,7 @@ namespace sw
     struct ActionCombatRoomFrameResult
     {
         int32                  _damageToPlayer{ 0 };   ///< 이번 프레임에 플레이어가 받은 피해(방어를 빼기 전 값이다. 플레이어의 방어와 HP 는 게임이 가진다)
+        int32                  _hitCount{ 0 };         ///< 이번 프레임에 플레이어 공격이 닿은 적 수(각성 게이지가 읽는다)
         int32                  _enemyVolleyCount{ 0 }; ///< 이번 프레임에 적이 쏜 횟수(한 번에 여러 발을 쏴도 1이다. 소리와 연출에 쓴다)
         vector<hashed_string>  _listDefeatedMonster{}; ///< 이번 프레임에 플레이어 공격에 쓰러진 적의 종 id(처치 보상은 부르는 쪽이 `MonsterDef::_mapDrop` 으로 준다 — 보상 종류를 룸이 정하지 않는다)
         uint8                  _bClearedThisFrame : 1;
@@ -259,6 +260,8 @@ namespace sw
         bool isPlayerInvulnerable() const { return _invulnerable.isActive(); }
         /** @brief 공격 쿨다운이 끝나 다음 공격 입력이 먹으면 true 를 반환합니다. */
         bool isAttackReady() const { return _attackCooldown.isActive() == false; }
+        /** @brief 남은 공격 쿨다운을 버립니다. 커맨드 기술이 진행을 정하는 게임이 부릅니다(후딜 캔슬). */
+        void clearAttackCooldown() { _attackCooldown.clear(); }
         /** @brief 플레이어 무적을 @p duration 까지 늘립니다(이미 더 길면 그대로). 대시 말고 다른 몸놀림(주목 회피)이 무적을 줄 때 게임이 부릅니다. */
         void extendPlayerInvulnerable( Duration duration ) { _invulnerable.extendTo( duration ); }
         /**

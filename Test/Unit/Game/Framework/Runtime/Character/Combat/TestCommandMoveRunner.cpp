@@ -1,0 +1,90 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
+#include "Game/Framework/Runtime/Character/Combat/CommandMoveRunner.h"
+
+SW_TEST_FILE_BEGIN( TestCommandMoveRunner )
+
+namespace
+{
+    struct CommandMoveTestUtil
+    {
+        static sw::vector<sw::CommandMoveDef> makeMoves()
+        {
+            sw::CommandMoveDef strike;
+            strike._id       = sw::hashed_string( "strike" );
+            strike._command  = "1";
+            strike._recovery = 15;
+            strike._listCancelInto.push_back( sw::hashed_string( "rush" ) );
+            sw::CommandMoveDef rush;
+            rush._id       = sw::hashed_string( "rush" );
+            rush._command  = "f,f+1";
+            rush._recovery = 20;
+            return { strike, rush };
+        }
+
+        static sw::InputFrame makeFrame( uint8 direction, uint16 buttons = 0 )
+        {
+            sw::InputFrame frame;
+            frame._direction = direction;
+            frame._buttons   = buttons;
+            return frame;
+        }
+    };
+} // namespace
+
+/** @brief [CommandMoveRunnerTest] 평타 후딜 중에 f,f+1 을 넣으면 캔슬해 rush 가 나가고, 캔슬 창에 없는 기술은 끼어들지 못한다 */
+SW_TEST_CASE( CommandMoveRunnerTest, RushCancelsStrikeRecovery )
+{
+    sw::CommandMoveRunner runner;
+    SW_REQUIRE_TRUE( runner.setMoves( CommandMoveTestUtil::makeMoves() ) );
+
+    const sw::optional<int32> strike = runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
+    SW_REQUIRE_TRUE( strike.has_value() );
+    SW_EXPECT_TRUE( runner.getMove( *strike )._id == sw::hashed_string( "strike" ) );
+    // 평타를 다시 눌러도 후딜 중이라(캔슬 목록에 없다) 나가지 않는다
+    SW_EXPECT_FALSE( runner.step( CommandMoveTestUtil::makeFrame( 5, 0 ), 1 ).has_value() );
+    SW_EXPECT_FALSE( runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 ).has_value() );
+
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 6 ), 1 );
+    (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
+    const sw::optional<int32> rush = runner.step( CommandMoveTestUtil::makeFrame( 6, 1 ), 1 );
+    SW_REQUIRE_TRUE( rush.has_value() );
+    SW_EXPECT_TRUE( runner.getMove( *rush )._id == sw::hashed_string( "rush" ) );
+    SW_EXPECT_EQUAL( 1, runner.getCancelCount() );
+}
+
+/** @brief [CommandMoveRunnerTest] 읽지 못하는 커맨드가 있으면 목록 전체를 거절한다 */
+SW_TEST_CASE( CommandMoveRunnerTest, UnreadableCommandRejectsTheList )
+{
+    SW_EXPECT_LOG( "CommandMove.BadCommand" );
+    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
+    listMove[1]._command                    = "zz";
+    sw::CommandMoveRunner runner;
+    SW_EXPECT_FALSE( runner.setMoves( listMove ) );
+    SW_EXPECT_FALSE( runner.hasMoves() );
+}
+
+/** @brief [AwakeningGaugeTest] 가득 차야 각성하고, 각성 중에는 차지 않으며 시간이 지나면 끝난다 */
+SW_TEST_CASE( AwakeningGaugeTest, FillsActivatesAndExpires )
+{
+    sw::AwakeningRules rules;
+    rules._capacity        = 50.0f;
+    rules._gainPerHitDealt = 25.0f;
+    rules._duration        = sw::Duration::fromSeconds( 1 );
+    rules._damageScale     = 1.5f;
+    sw::AwakeningGauge gauge;
+    gauge.addHits( rules, 1 );
+    SW_EXPECT_FALSE( gauge.tryActivate( rules ) );
+    gauge.addHits( rules, 3 );
+    SW_EXPECT_NEAR( 1.0f, gauge.getFill( rules ), 0.001f );
+    SW_EXPECT_TRUE( gauge.tryActivate( rules ) );
+    SW_EXPECT_NEAR( 1.5f, gauge.getDamageScale( rules ), 0.001f );
+    gauge.addHits( rules, 4 );
+    SW_EXPECT_NEAR( 0.0f, gauge.getFill( rules ), 0.001f );
+    gauge.update( sw::GameSeconds{ 2.0f } );
+    SW_EXPECT_FALSE( gauge.isActive() );
+    SW_EXPECT_NEAR( 1.0f, gauge.getDamageScale( rules ), 0.001f );
+}
+
+SW_TEST_FILE_END()

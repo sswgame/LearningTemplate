@@ -52,7 +52,10 @@ namespace sw
         _commandMove   = float2{ 0.0f, 0.0f };
         _bAttackQueued = SW_FALSE;
         _bDashQueued   = SW_FALSE;
-        return true;
+        _awakening.reset();
+        _moveTimer.reset();
+        _pendingButtons = 0;
+        return _moveRunner.setMoves( _listCommandMove );
     }
 
     void ActionCombatGameModeComponent::onGameStarted()
@@ -93,8 +96,45 @@ namespace sw
         return input;
     }
 
+    void ActionCombatGameModeComponent::applyCommandMoves( GameSeconds frameTime, ActionCombatRoomFrameInput& inoutInput )
+    {
+        _awakening.update( frameTime );
+        if ( _moveRunner.hasMoves() == false )
+            return;
+        _pendingButtons            = static_cast<uint16>( _pendingButtons | ( inoutInput._bAttackPressed == SW_TRUE ? 1 : 0 ) | ( inoutInput._bDashPressed == SW_TRUE ? 2 : 0 ) );
+        inoutInput._bAttackPressed = SW_FALSE;
+
+        InputFrame frame;
+        if ( _commandMove._x > 0.5f )
+            frame._direction = 6;
+        else if ( _commandMove._x < -0.5f )
+            frame._direction = 4;
+        const int32 facing    = _facing == FacingDirection::Left ? -1 : 1;
+        const int32 stepCount = _moveTimer.consume( frameTime );
+        for ( int32 step = 0; step < stepCount; ++step )
+        {
+            frame._buttons                  = _pendingButtons;
+            _pendingButtons                 = 0;
+            const optional<int32> startedAt = _moveRunner.step( frame, facing );
+            if ( startedAt.has_value() == false )
+                continue;
+            const CommandMoveDef& move = _moveRunner.getMove( *startedAt );
+            if ( move._bAwaken )
+            {
+                if ( _awakening.tryActivate( _awakeningRules ) )
+                    SW_LOG_INFO_ID( "ActionCombat.Awakened", "[ActionCombat] awakened for %# s", _awakeningRules._duration.toSeconds() );
+                continue;
+            }
+            _room.clearAttackCooldown(); // 시간은 기술의 프레임이 정한다
+            inoutInput._bAttackPressed = SW_TRUE;
+            inoutInput._attackDamage   = _roomSettings._playerAttackDamage * move._damageScale * _awakening.getDamageScale( _awakeningRules );
+        }
+    }
+
     void ActionCombatGameModeComponent::applyResult( const ActionCombatRoomFrameResult& result )
     {
+        _awakening.addHits( _awakeningRules, result._hitCount );
+        _awakening.addDamageTaken( _awakeningRules, result._damageToPlayer );
         if ( DepletingValue::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
         {
             _room.onPlayerDefeated();
@@ -124,8 +164,9 @@ namespace sw
 
     void ActionCombatGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const float32                    deltaTime = frameTime.count();
-        const ActionCombatRoomFrameInput input     = consumeInput( deltaTime );
+        const float32              deltaTime = frameTime.count();
+        ActionCombatRoomFrameInput input     = consumeInput( deltaTime );
+        applyCommandMoves( frameTime, input );
         if ( _phase == ActionCombatPhase::BossWait )
         {
             if ( _bossDelay.update( frameTime ) )
