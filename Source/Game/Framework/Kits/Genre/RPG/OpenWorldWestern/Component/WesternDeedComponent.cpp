@@ -14,6 +14,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/TraceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 
 #include <algorithm>
@@ -65,7 +66,10 @@ namespace sw
     void WesternDeedComponent::markUsed()
     {
         ++_useCount;
-        GameObject& owner = getOwner();
+        GameObject&     owner  = getOwner();
+        TraceComponent* pTrace = owner.getComponent<TraceComponent>();
+        if ( pTrace != nullptr )
+            pTrace->leaveTrace();
         if ( _bHideWhenUsed )
             owner.setActive( false );
     }
@@ -147,9 +151,12 @@ namespace sw
             const SceneComponent* pScene = owner.isActiveInHierarchy() ? owner.getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr || pDeed->canUse() == false )
                 continue;
-            const bool bSkipped      = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
-            const bool bCargoSkipped = bSkipCargo && pDeed->_kind == WesternDeedKind::Cargo;
-            if ( bSkipped || bCargoSkipped )
+            const bool            bSkipped      = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
+            const bool            bCargoSkipped = bSkipCargo && pDeed->_kind == WesternDeedKind::Cargo;
+            const TraceComponent* pTrace        = owner.getComponent<TraceComponent>();
+            const bool            bBroken       = pTrace != nullptr && pTrace->isActive(); // 흔적이 남은 것은 다시 부술 수 없다
+            const bool            bFiltered     = bSkipped || bCargoSkipped;
+            if ( bFiltered || bBroken )
                 continue;
             picker.add( *pDeed, pScene->getWorldPosition(), owner.getObjectID(), pDeed->_reach );
         }

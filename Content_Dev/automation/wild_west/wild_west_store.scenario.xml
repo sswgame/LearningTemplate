@@ -5,6 +5,7 @@
   ⑤ 하루가 지나면 다시 채워진다. ⑥ 말에 싣고 내린다. ⑦ 점원이 보는 앞에서 값을 안 치르고 나가면 신고된다.
   ⑥ 과 ⑦ 사이에 점원을 도발하면 팔지 않고 달래면 판다(J 인사 · K 놀리기 · L 달래기 · U 도발).
   ⑧ 마을 동쪽 보안관보(Deputy)는 신고가 없으면 제자리이고, 수배가 생기면 신고된 곳으로 걸어간다.
+  ⑨ 외딴 빈집의 창을 깨면 아무도 못 봐 조용하고, 깨진 창은 하루가 지나기 전(12 시간)까지 남는다.
   실행: ctest -R Scenario.hub · App -scenario=dev/automation/wild_west/wild_west_store.scenario.xml -unattended
 -->
 <Scenario name="game.wild_west.wild_west_store" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -14,6 +15,17 @@
 	<WaitUntil watch="Goods.Shown" target="ShelfJerky" key="jerky" equals="4" timeoutFrames="30"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>
 	<Expect watch="Goods.Shown" target="Player" key="paper_bag" equals="0"/>
+
+	<!-- 외딴 창 깨기: 본 사람이 없어 수배도 보안관보도 없고 흔적만 남는다 -->
+	<Expect watch="Goods.Shown" target="EmptyHouseWindow" key="intact" equals="1"/>
+	<DevCommand line="teleport Player -70 0.05 -41"/>
+	<WaitUntil watch="Object.DistanceTo" target="EmptyHouseWindow" key="Player" atMost="1.5" timeoutFrames="10"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Goods.Shown" target="EmptyHouseWindow" key="broken" equals="1" timeoutFrames="10"/>
+	<Expect watch="Goods.Shown" target="EmptyHouseWindow" key="intact" equals="0"/>
+	<Expect watch="Trace.Hours" target="EmptyHouseWindow" atLeast="11"/>
+	<Expect watch="Western.Wanted" target="Ranch" equals="0"/>
+	<Expect watch="Law.Responding" target="Deputy" equals="0"/>
 
 	<!-- 집기 -->
 	<DevCommand line="teleport Player -64 0.05 39"/>
@@ -77,6 +89,8 @@
 	<Expect watch="Goods.Shown" target="ShelfJerky" key="jerky" equals="2"/>
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Goods.Shown" target="ShelfJerky" key="jerky" equals="4" timeoutFrames="30"/>
+	<Expect watch="Goods.Shown" target="EmptyHouseWindow" key="intact" equals="1"/> <!-- 흔적도 시간이 지나 사라졌다 -->
+	<Expect watch="Trace.Hours" target="EmptyHouseWindow" equals="0"/>
 
 	<!-- 말에 싣고 내리기 -->
 	<DevCommand line="teleport Player 1.6 0.05 -1"/>

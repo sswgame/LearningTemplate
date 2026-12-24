@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/TraceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -360,6 +361,10 @@ namespace sw
         for ( WesternHorseComponent* pHorse : pManager->getComponentRegistry().getAll<WesternHorseComponent>() )
         {
             pHorse->addGameHours( outlaw.getFrameGameHours() ); // 말도 월드 시계로 산다
+        }
+        for ( TraceComponent* pTrace : pManager->getComponentRegistry().getAll<TraceComponent>() )
+        {
+            pTrace->advanceHours( outlaw.getFrameGameHours() );
         }
         updateStore();
         moveLawmen();

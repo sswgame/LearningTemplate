@@ -1897,5 +1897,22 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="210" name="EmptyHouseWindow">
+			<GameObject _schemaVersion="0" _name="EmptyHouseWindow" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-70,0,-40" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="7812340559001220004" _componentName="intact_1" _bActive="true" _localPosition="0,1.4,0" _localRotation="0,0,0" _localScale="1.6,1.2,0.05"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="7812340559001220005" _componentName="broken_1" _bActive="true" _localPosition="-0.6,1,0" _localRotation="0,0,0.5" _localScale="0.3,0.9,0.05"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Crime" _crime="vandalism" _reach="1.5" />
+					<TraceComponent _localID="7812340559001220006" _componentName="TraceComponent" _bActive="true" />
+					<GoodsDisplayComponent _localID="7812340559001220007" _componentName="GoodsDisplayComponent" _bActive="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>
