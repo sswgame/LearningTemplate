@@ -22,5 +22,7 @@ namespace sw
         static SceneMeasure between( const float3& from, const float3& to );
         /** @brief 눈 @p eye 에서 보는 방향 @p forward 와 @p point 방향 사이의 각(도)입니다. 두 점이 겹치거나 방향이 0 이면 180 입니다. */
         static float32 computeViewAngleDegrees( const float3& eye, const float3& forward, const float3& point );
+        /** @brief 디버그 카메라의 이동량입니다. @p axis 는 (오른쪽, 위, 앞) 성분이고 오른쪽은 월드 위와 @p forward 에서 나옵니다. 곧장 위 · 아래를 보면 좌우 이동이 없습니다. */
+        static float3 computeFreeMove( const float3& forward, const float3& axis, float32 distance );
     };
 } // namespace sw

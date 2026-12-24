@@ -28,4 +28,15 @@ SW_TEST_CASE( SceneMeasure, ViewAngle )
     SW_EXPECT_NEAR( SceneMeasure::computeViewAngleDegrees( eye, forward, eye ), 180.0f, 1e-2f );
 }
 
+SW_TEST_CASE( SceneMeasure, FreeMoveFollowsViewAxes )
+{
+    const float3 ahead = SceneMeasure::computeFreeMove( float3( 0.0f, 0.0f, 1.0f ), float3( 1.0f, 1.0f, 1.0f ), 2.0f );
+    SW_EXPECT_NEAR( ahead._x, 2.0f, 1e-4f );
+    SW_EXPECT_NEAR( ahead._y, 2.0f, 1e-4f );
+    SW_EXPECT_NEAR( ahead._z, 2.0f, 1e-4f );
+    const float3 turned = SceneMeasure::computeFreeMove( float3( 1.0f, 0.0f, 0.0f ), float3( 1.0f, 0.0f, 0.0f ), 3.0f );
+    SW_EXPECT_NEAR( turned._x, 0.0f, 1e-4f );
+    SW_EXPECT_NEAR( turned._z, -3.0f, 1e-4f );
+}
+
 SW_TEST_FILE_END()

@@ -25,4 +25,14 @@ namespace sw
             return kOppositeDegrees;
         return MathUtil::acos( toPoint.dot( forward ) / length ) * MathUtil::kRadianToDegree;
     }
+
+    float3 SceneMeasure::computeFreeMove( const float3& forward, const float3& axis, float32 distance )
+    {
+        // cross(위, 앞) — +Z 를 보면 +X 가 오른쪽이다
+        float3        right{ forward._z, 0.0f, -forward._x };
+        const float32 length = right.getLength();
+        if ( length > MathUtil::kEpsilon )
+            right = right * ( 1.0f / length );
+        return ( right * axis._x + float3( 0.0f, axis._y, 0.0f ) + forward * axis._z ) * distance;
+    }
 } // namespace sw

@@ -1,6 +1,6 @@
 /**
  * @file SceneMeasureDevCommands.cpp
- * @brief 씬 안의 거리 · 각 재기(`debug.measure`), 대상 보기 카메라(`debug.goto`), 화면 가운데 오브젝트 고르기(`debug.pick`)입니다.
+ * @brief 씬 안의 거리 · 각 재기(`debug.measure`), 대상 보기 카메라(`debug.goto` 와 HUD 섹션 `debugcamera` 의 숫자패드 조작), 화면 가운데 오브젝트 고르기(`debug.pick`)입니다.
  */
 #include "pch.h"
 
@@ -10,11 +10,15 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Tools/Commands/SceneMeasure.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -29,12 +33,64 @@ namespace sw
     {
         struct SceneMeasureDevCommandsInternal
         {
-            static constexpr const utf8* kCameraName     = "DebugCamera";
-            static constexpr float32     kGotoHeight     = 3.0f; ///< 대상 위로 올린 높이(m)
-            static constexpr float32     kGotoDistance   = 6.0f; ///< 대상에서 -Z 로 물러선 거리(m)
-            static constexpr int32       kDrawSeconds    = 10;
-            static constexpr float32     kMaxPickDegrees = 15.0f; ///< 화면 가운데에서 이 각 안의 오브젝트만 고른다
-            static constexpr float32     kLineRed        = 0.2f;  ///< 청록 선의 빨강 성분
+            static constexpr const utf8* kCameraName         = "DebugCamera";
+            static constexpr float32     kGotoHeight         = 3.0f; ///< 대상 위로 올린 높이(m)
+            static constexpr float32     kGotoDistance       = 6.0f; ///< 대상에서 -Z 로 물러선 거리(m)
+            static constexpr int32       kDrawSeconds        = 10;
+            static constexpr float32     kMaxPickDegrees     = 15.0f; ///< 화면 가운데에서 이 각 안의 오브젝트만 고른다
+            static constexpr float32     kLineRed            = 0.2f;  ///< 청록 선의 빨강 성분
+            static constexpr float32     kFlySpeed           = 8.0f;  ///< 디버그 카메라 이동(m/s)
+            static constexpr float32     kTurnSpeed          = 1.5f;  ///< 디버그 카메라 요 회전(rad/s)
+            static constexpr int32       kCameraSectionOrder = 47;
+
+            static CameraComponent* findDebugCamera( const GameObjectManager& manager )
+            {
+                const GameObject* const pObject = manager.resolveGameObject( manager.findGameObjectByName( hashed_string( kCameraName ) ) );
+                return pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
+            }
+
+            /** @brief 누른 키 쌍의 방향입니다(-1 · 0 · 1). */
+            static float32 readAxis( const InputSubsystem& input, Key positive, Key negative )
+            {
+                return ( input.isKeyDown( positive ) ? 1.0f : 0.0f ) - ( input.isKeyDown( negative ) ? 1.0f : 0.0f );
+            }
+
+            static void writeCamera( DebugHUDSectionWriter& writer )
+            {
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const CameraComponent* const   pCamera  = pManager != nullptr ? findDebugCamera( *pManager ) : nullptr;
+                if ( pCamera == nullptr )
+                {
+                    writer.addLine( "camera", "off (debug.goto <object>)" );
+                    return;
+                }
+                const float3 position = pCamera->getWorldPosition();
+                writer.addLineFormat( "position", "%.2f %.2f %.2f", position._x, position._y, position._z );
+                writer.addLine( "keys", "numpad 8/2 4/6 move, 9/3 up/down, 7/1 turn" );
+            }
+
+            /** @brief 디버그 카메라가 있으면 숫자패드로 옮깁니다. 게임 시간 배율 · 일시정지와 상관없이 실제 프레임 시간을 씁니다. */
+            static void flyCamera( const DebugHUDSectionDraw& /*draw*/ )
+            {
+                const GameObjectManager* const      pManager        = engine::findActiveObjectManager();
+                CameraComponent* const              pCamera         = pManager != nullptr ? findDebugCamera( *pManager ) : nullptr;
+                const InputSubsystem* const         pInput          = engine::findSubsystem<InputSubsystem>();
+                const GameTimeScaleSubsystem* const pTimeScale      = engine::findSubsystem<GameTimeScaleSubsystem>();
+                const bool                          bMissingService = pInput == nullptr || pTimeScale == nullptr;
+                if ( pCamera == nullptr || bMissingService )
+                    return;
+                const float32 seconds = static_cast<float32>( pTimeScale->getUnscaledDeltaTime().count() );
+                const float32 turn    = readAxis( *pInput, Key::Numpad1, Key::Numpad7 );
+                if ( turn != 0.0f )
+                {
+                    float3 rotation = pCamera->getLocalRotation();
+                    rotation._y += turn * kTurnSpeed * seconds; // 7 은 왼쪽(요 감소), 1 은 오른쪽
+                    pCamera->setLocalRotation( rotation );
+                }
+                const float3 axis{ readAxis( *pInput, Key::Numpad6, Key::Numpad4 ), readAxis( *pInput, Key::Numpad9, Key::Numpad3 ), readAxis( *pInput, Key::Numpad8, Key::Numpad2 ) };
+                if ( axis.getLengthSquared() > 0.0f )
+                    pCamera->setWorldPosition( pCamera->getWorldPosition() + SceneMeasure::computeFreeMove( pCamera->getCameraForward(), axis, kFlySpeed * seconds ) );
+            }
 
             static expected<const SceneComponent*> findRoot( const GameObjectManager& manager, const string& argument )
             {
@@ -153,4 +209,6 @@ namespace sw
                     &SceneMeasureDevCommandsInternal::runMeasure );
     SW_DEV_COMMAND( DebugGoto, "debug.goto", "debug.goto <object|#id|off>", "Look at an object with a debug camera while the game keeps running", &SceneMeasureDevCommandsInternal::runGoto );
     SW_DEV_SCENE_COMMAND( DebugPick, "debug.pick", "debug.pick", "Make the object nearest to the view center the debug target", &SceneMeasureDevCommandsInternal::runPick );
+    SW_DEBUG_HUD_CATEGORY( debugcamera, "debugcamera", "Debug camera (numpad fly)", SceneMeasureDevCommandsInternal::kCameraSectionOrder, DebugHUDSectionFlag::kDrawsWhileHidden,
+                           &SceneMeasureDevCommandsInternal::writeCamera, &SceneMeasureDevCommandsInternal::flyCamera, nullptr );
 } // namespace sw

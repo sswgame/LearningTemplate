@@ -18,6 +18,15 @@
 	<AdvanceSimulation frames="1"/> <!-- 새 카메라가 선택에 드는 한 프레임(시간이 내용) -->
 	<DevCommand line="debug.pick"/>
 	<ExpectLog id="DebugPick.Result" contains="debug.pick: TorchA " atLeast="1"/>
+	<!-- 숫자패드로 디버그 카메라를 올리면 TorchA(-2,0,-3) 뒤 위 자리에서 벗어난다 -->
+	<DevCommand line="hud.print debugcamera"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[debugcamera] position: -2.00 3.00 -9.00" count="1"/>
+	<Press slot="Key.Numpad9"/>
+	<AdvanceSimulation frames="30"/> <!-- 누르고 있는 시간이 내용 -->
+	<Release slot="Key.Numpad9"/>
+	<DevCommand line="hud.print debugcamera"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[debugcamera] position: -2.00 3.00 -9.00" count="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[debugcamera] position: -2.00 " atLeast="2"/>
 	<DevCommand line="debug.goto off"/>
 	<DevCommand line="debug.target clear"/>
 	<!-- 감시 값 묶음을 그대로 보이는 섹션 -->
