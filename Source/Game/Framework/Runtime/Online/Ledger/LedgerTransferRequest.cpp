@@ -362,6 +362,7 @@ namespace sw
         , _instigatorID{ 0 }
         , _instigatorKind{ LedgerInstigatorKind::System }
         , _bAllowDebt{ SW_FALSE }
+        , _listMintItem{}
         , _pPolicy{ pPolicy }
     {
     }
@@ -424,5 +425,31 @@ namespace sw
         LedgerHolder::write( outWriter, posting._to );
         ServiceKeyUtil::writeString( outWriter, posting._assetID.getText() );
         outWriter.writeVarInt( posting._amount );
+    }
+
+    bool LedgerItemState::isValid() const
+    {
+        const bool bLevel  = 0 <= _enhanceLevel && _enhanceLevel <= kMaxEnhanceLevel;
+        const bool bCounts = _listSocketed.size() <= static_cast<size_t>( kMaxSockets ) && _enhanceFailCount >= 0;
+        if ( bLevel == false || bCounts == false )
+            return false;
+        for ( const string& socketed : _listSocketed )
+        {
+            if ( socketed.size() > static_cast<size_t>( LedgerConstant::kMaxAssetIDSize ) )
+                return false;
+        }
+        return true;
+    }
+
+    void LedgerItemState::write( BitWriter& outWriter, const LedgerItemState& state )
+    {
+        outWriter.writeVarUint( state._listSocketed.size() );
+        for ( const string& socketed : state._listSocketed )
+        {
+            ServiceKeyUtil::writeString( outWriter, socketed );
+        }
+        outWriter.writeVarInt( state._enhanceLevel );
+        outWriter.writeVarInt( state._enhanceFailCount );
+        outWriter.writeBool( state._bBound == SW_TRUE );
     }
 } // namespace sw

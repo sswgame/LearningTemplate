@@ -312,6 +312,8 @@ namespace sw
         int64 _monthPaid{ 0 }; ///< 이번 달(UTC)에 결제한 금액(상품 `payAmount` 의 합). 미성년 월 한도는 클라이언트가 이 값으로 판정한다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<LedgerItem> _listItem{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
     };
 
     /** @brief 내역(`GetHistory`)의 응답입니다. */

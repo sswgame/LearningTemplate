@@ -173,6 +173,7 @@
         "trade": {
             "_maxLegsPerSide": 8,
             "_listTradableDefinitionID": [ "cur.gold" ],
+            "_listTradableKind": [ "ItemInstance" ],
             "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
             "_inviteTimeout": 30000,
             "_idleTimeout": 120000

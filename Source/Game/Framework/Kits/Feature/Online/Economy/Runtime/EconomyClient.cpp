@@ -17,6 +17,7 @@ namespace sw
         , _monthPaid{}
         , _listHistory{}
         , _listPurchaseUse{}
+        , _listItem{}
         , _stashSlotCount{ 0 }
         , _revision{ 0 }
     {
@@ -35,6 +36,7 @@ namespace sw
         _monthPaid.reset();
         _listHistory.clear();
         _listPurchaseUse.clear();
+        _listItem.clear();
         _stashSlotCount = 0;
         ++_revision;
     }
@@ -99,6 +101,7 @@ namespace sw
     {
         _monthPaid       = reply._monthPaid;
         _listPurchaseUse = reply._listPurchaseUse;
+        _listItem        = reply._listItem;
         applyBalances( reply._listBalance, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
     }
 

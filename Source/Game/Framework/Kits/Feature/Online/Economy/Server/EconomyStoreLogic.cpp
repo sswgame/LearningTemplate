@@ -1386,7 +1386,20 @@ namespace sw
     {
         outReply                      = EconomyWalletReply{};
         const ServiceStoreResult read = Ledger::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._listBalance );
-        return EconomyStoreLogicInternal::finish( outReply, read == ServiceStoreResult::Ok ? EconomyResult::Ok : EconomyServiceResult::fail( OnlineError::kUnavailable ) );
+        if ( read != ServiceStoreResult::Ok )
+            return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
+        // 가진 장비 개체의 상태를 함께 싣는다 — 거래로 받은 쪽이 무엇을 받았는지 본다
+        for ( const LedgerBalance& balance : outReply._listBalance )
+        {
+            if ( balance._assetID.getKind() != LedgerAssetKind::ItemInstance || balance._amount <= 0 )
+                continue;
+            LedgerItem               item{ balance._assetID, {} };
+            const ServiceStoreResult itemRead = Ledger::readItem( connection, balance._assetID, item._state );
+            if ( itemRead != ServiceStoreResult::Ok )
+                return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) ); // 잔액이 있는 개체는 레코드가 있다
+            outReply._listItem.push_back( std::move( item ) );
+        }
+        return EconomyStoreLogicInternal::finish( outReply, EconomyResult::Ok );
     }
 
     EconomyServiceResult EconomyStoreLogic::readHistory( IServiceStoreConnection& connection, uint64 accountID, const EconomyHistoryRequest& request, EconomyHistoryReply& outReply )

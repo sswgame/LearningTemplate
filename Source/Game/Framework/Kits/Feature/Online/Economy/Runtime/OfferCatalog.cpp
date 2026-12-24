@@ -194,8 +194,13 @@ namespace sw
         const bool bPeriodOk        = def._limitPeriod < OfferLimitPeriod::Count && ( def._limitPeriod == OfferLimitPeriod::None || def._limitPerAccount > 0 );
         const bool bCountsOk        = def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0;
         const bool bCashShopOk      = bShopOnlyOk && bGiftGrantsOk && bTryOnOk && bPayOk;
-        const bool bShapeOk         = bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
-        const bool bInvalidOffer    = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
+        // 장비 개체는 상태를 실은 발행으로만 생긴다(`Ledger::stageTransfer`) — 상품에 적으면 결제 뒤에야 거절되므로 읽을 때 막는다
+        const auto isInstance = []( const auto& leg )
+        { return leg._assetID.getKind() == LedgerAssetKind::ItemInstance; };
+        const bool bNoInstance = ContainerUtil::containsIf( def._listPrice, isInstance ) == false && ContainerUtil::containsIf( def._listGrant, isInstance ) == false &&
+                                 ContainerUtil::containsIf( def._listDrop, isInstance ) == false;
+        const bool bShapeOk      = bNoInstance && bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
+        const bool bInvalidOffer = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )
             return false;
         _listOffer.push_back( def );
@@ -227,8 +232,7 @@ namespace sw
             const LedgerAssetKind kind = assetID.getKind();
             if ( kind == LedgerAssetKind::Currency )
                 return currencies.findCurrency( assetID.getText() ) == nullptr;
-            const bool bItem = kind == LedgerAssetKind::Item || kind == LedgerAssetKind::ItemInstance;
-            return bItem && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
+            return kind == LedgerAssetKind::Item && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
         };
         for ( const OfferDef& def : _listOffer )
         {
@@ -281,7 +285,7 @@ namespace sw
             return false;
         if ( addOffer( def ) == false )
         {
-            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants or drops and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970; drops need a virtual price and maxCount 1; period needs limit; refundDays and giftable need a fixed virtual-price offer, giftable grants items only; tryOnSlot and tryOnItem come together; products need payAmount)", def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants or drops and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970; drops need a virtual price and maxCount 1; period needs limit; refundDays and giftable need a fixed virtual-price offer, giftable grants items only; tryOnSlot and tryOnItem come together; products need payAmount; no item instance assets)", def._id );
             return false;
         }
         return true;

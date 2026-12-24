@@ -188,6 +188,44 @@ namespace sw
         PROPERTY()
         int64 _amount{ 0 };
     };
+
+    /**
+     * @brief 장비 개체 하나의 상태입니다(`InventorySlot` 의 같은 이름 칸과 뜻이 같다). 원장 레코드(`ledger_item`)와 거래 창이 함께 쓴다.
+     * @details 서버가 발행(Mint) 이동에 실어 만들고 그 뒤로 바뀌지 않는다 — 클라이언트가 보내는 길이 없어 변조할 수 없고, 거래 창에서 본 것이 그대로 넘어온다.
+     *          shortcut: 부옵션 · 진화 기록 · 내구도는 싣지 않는다. 그런 장비를 원장에 발행하는 길이 생기면 더한다.
+     */
+    REFLECT()
+    struct SW_GAME_API LedgerItemState
+    {
+        REFLECT_BODY();
+        static constexpr int32 kMaxSockets      = 8; ///< `InventorySlot::kMaxSockets` 와 같다(Online 층은 Gameplay 를 include 하지 않는다)
+        static constexpr int32 kMaxEnhanceLevel = 999;
+
+        PROPERTY( MaxCount = LedgerItemState::kMaxSockets )
+        vector<string> _listSocketed{}; ///< 어빌리티 칸에 끼운 아이템 id(칸 번호 순서, 빈 칸은 빈 글)
+        PROPERTY( Min = 0, Max = 999 )
+        int32 _enhanceLevel{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _enhanceFailCount{ 0 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bBound{ SW_FALSE }; ///< 귀속 장비다. 원장이 계정에서 소각이 아닌 곳으로 가는 이동을 거절한다(WoW soulbound)
+
+        /** @brief 칸 수 · 글 길이 · 단계 범위 안이면 true 입니다. */
+        [[nodiscard]] bool isValid() const;
+        /** @brief 분개 내용 해시의 재료를 씁니다(`LedgerHolder::write`). */
+        static void write( BitWriter& outWriter, const LedgerItemState& state );
+    };
+
+    /** @brief 인스턴스 아이템 하나와 그 상태입니다. 발행 요청과 거래 창의 항목이 이 형식이다. 거래 키트 DLL 이 `StaticType()` 을 부르므로 내보낸다. */
+    REFLECT()
+    struct SW_GAME_API LedgerItem
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerAssetID _assetID{};
+        PROPERTY()
+        LedgerItemState _state{};
+    };
 } // namespace sw
 
 namespace sw
@@ -304,6 +342,7 @@ namespace sw
         uint64                _instigatorID;
         LedgerInstigatorKind  _instigatorKind;
         uint8                 _bAllowDebt;
+        vector<LedgerItem>    _listMintItem; ///< 발행(Mint)에서 나가는 인스턴스 아이템 다리마다 그 상태 하나. 상태 없는 발행은 원장이 `Invalid` 로 거절한다
 
         /** @brief @p policy 로 계정 상한을 보는 요청을 만듭니다. */
         explicit LedgerTransferRequest( const ILedgerPolicy& policy );

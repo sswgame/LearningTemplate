@@ -22,11 +22,10 @@ namespace sw
                 return hashed_string( assetID.getName() );
             }
 
-            /** @brief 아이템이나 인스턴스 아이템이면 아이템 id, 아니면 비어 있습니다. */
+            /** @brief 쌓이는 아이템이면 아이템 id, 아니면 비어 있습니다. */
             [[nodiscard]] static optional<hashed_string> findItemName( const LedgerAssetID& assetID )
             {
-                const LedgerAssetKind kind = assetID.getKind();
-                if ( kind != LedgerAssetKind::Item && kind != LedgerAssetKind::ItemInstance )
+                if ( assetID.getKind() != LedgerAssetKind::Item )
                     return nullopt;
                 return hashed_string( assetID.getName() );
             }

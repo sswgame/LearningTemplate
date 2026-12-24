@@ -144,8 +144,11 @@ def _run_people(argument: argparse.Namespace) -> int:
         variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
         first = group.start_scenario("client1", list_exe[1], _PEOPLE_SCENARIOS[0], variables, stdin=True)
         second = group.start_scenario("client2", list_exe[1], _PEOPLE_SCENARIOS[1], variables)
-        # 금화 우편은 접속한 계정에게만 간다 — 로그인을 보고 서버 콘솔로 넣고, 저장된 뒤 받는 쪽이 목록을 다시 읽게 한다(값은 시나리오가 본다).
+        # 장비 개체와 금화 우편은 접속한 계정에게만 간다 — 로그인을 보고 서버 콘솔로 넣고, 저장된 뒤 받는 쪽이 목록을 다시 읽게 한다(값은 시나리오가 본다).
         if first.wait_for_log("Hub.OnlineLoggedIn", SESSION_SCENARIO_SECONDS):
+            server.send_if_running("hub.online.sendequipment hub_dev blade_rune:2:gem_nova,gem_ward:free blade_master:0:-:bound")
+            if not server.wait_for_log("Hub.OnlineEquipmentSent", SESSION_EVENT_SECONDS):
+                problems.append("the server did not mint the equipment")
             server.send_if_running("hub.online.sendmail 100 hub_dev")
             if server.wait_for_log("Hub.OnlineSelfMailSent", SESSION_EVENT_SECONDS):
                 first.send_if_running("hub.online.listmail")
@@ -154,7 +157,7 @@ def _run_people(argument: argparse.Namespace) -> int:
         for client in (first, second):
             client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
-    return _finish(server, [first, second], problems, "friend request -> accept -> list, gold trade settled, short trade refused, no unexpected errors or warnings")
+    return _finish(server, [first, second], problems, "friend request -> accept -> list, gold trade settled, equipment trade settled with its state (bound and borrowed refused), short trade refused, no unexpected errors or warnings")
 
 
 def _run_lobby(argument: argparse.Namespace) -> int:

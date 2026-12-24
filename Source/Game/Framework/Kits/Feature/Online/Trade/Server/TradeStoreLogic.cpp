@@ -306,15 +306,16 @@ namespace sw
             const TradeServiceResult result = TradeStateMachine::apply( next, command, _policy, now );
             if ( result != TradeResult::Ok )
                 return result;
-            if ( command._kind == TradeCommandKind::Lock )
+            if ( command._kind == TradeCommandKind::SetOffer || command._kind == TradeCommandKind::Lock )
             {
                 // 위에서 당사자를 확인했다 — 그래도 클라이언트 명령 경로라 멈추지 않고 거절한다.
                 const optional<int32> sideIndex = next.findSideIndex( command._instigatorID );
                 if ( sideIndex.has_value() == false )
                     return TradeResult::NotParty;
-                const TradeServiceResult funds = evaluateFunds( attempt, next._arrSide[*sideIndex] );
-                if ( funds != TradeResult::Ok )
-                    return funds;
+                TradeSide&               side    = next._arrSide[*sideIndex];
+                const TradeServiceResult checked = command._kind == TradeCommandKind::SetOffer ? fillOfferedItems( attempt, side ) : evaluateFunds( attempt, side );
+                if ( checked != TradeResult::Ok )
+                    return checked;
             }
 
             ServiceTransaction transaction;
@@ -557,6 +558,30 @@ namespace sw
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( balance._amount < leg._amount )
                 return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
+        }
+        return TradeResult::Ok;
+    }
+
+    TradeServiceResult TradeStoreLogic::fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide )
+    {
+        inoutSide._listItem.clear();
+        for ( const LedgerAssetAmount& leg : inoutSide._listLeg )
+        {
+            if ( leg._assetID.getKind() != LedgerAssetKind::ItemInstance )
+                continue;
+            // 남의 장비를 올려 상대에게 보이지 못하게, 개체는 잠금을 기다리지 않고 올릴 때 소유를 본다
+            LedgerBalance balance;
+            if ( Ledger::readBalance( attempt, LedgerHolder::makeAccount( inoutSide._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
+                return TradeServiceResult::fail( OnlineError::kUnavailable );
+            if ( balance._amount < leg._amount )
+                return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
+            LedgerItem               item{ leg._assetID, {} };
+            const ServiceStoreResult read = Ledger::readItem( attempt, leg._assetID, item._state );
+            if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+                return TradeServiceResult::fail( OnlineError::kUnavailable );
+            if ( read == ServiceStoreResult::NotFound || item._state._bBound == SW_TRUE )
+                return TradeResult::NotTradable;
+            inoutSide._listItem.push_back( std::move( item ) );
         }
         return TradeResult::Ok;
     }
