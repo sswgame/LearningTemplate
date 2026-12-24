@@ -88,33 +88,11 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneSubLevels.PlacementInvalid", "Sub-level '%#' has a position or rotation that is not finite - it is not added", name );
             return false;
         }
-        _pScene                   = &scene;
-        SubLevel& subLevel        = pushSubLevel( name, scenePath, placement, {} );
-        subLevel._start           = start;
-        HeldSubLevel* const pHeld = VectorUtil::findBy<&HeldSubLevel::_name>( _listHeldSubLevel, subLevel._name );
-        bool                bSame{ false };
-        if ( pHeld != nullptr )
-        {
-            const bool bSamePosition = ( pHeld->_placement._position - placement._position ).getLengthSquared() <= MathUtil::kEpsilon;
-            const bool bSameRotation = ( pHeld->_placement._rotation - placement._rotation ).getLengthSquared() <= MathUtil::kEpsilon;
-            bSame                    = pHeld->_scenePath == subLevel._scenePath && bSamePosition && bSameRotation;
-        }
-        if ( bSame )
-        {
-            subLevel._listNode  = std::move( pHeld->_listNode );
-            subLevel._heldSince = pHeld->_heldSince;
-            subLevel._timeScale = pHeld->_timeScale;
-#if defined( SW_DO_CHECKS )
-            subLevel._loadStart = MonotonicClock::now();
-#endif
-        }
-        else
-        {
+        _pScene            = &scene;
+        SubLevel& subLevel = pushSubLevel( name, scenePath, placement, {} );
+        subLevel._start    = start;
+        if ( takeHeldState( subLevel ) == false )
             requestDocument( subLevel );
-        }
-        // 같은 이름을 다른 씬 · 자리에 더하면 떠 둔 상태는 쓸 곳이 없다
-        (void)VectorUtil::removeIf( _listHeldSubLevel, [&subLevel]( const HeldSubLevel& held )
-        { return held._name == subLevel._name; } );
         return true;
     }
 
@@ -159,14 +137,29 @@ namespace sw
         return true;
     }
 
-    bool SceneSubLevelSubsystem::hasHeldState( string_view name ) const
+    bool SceneSubLevelSubsystem::takeHeldState( SubLevel& subLevel )
     {
-        for ( const HeldSubLevel& held : _listHeldSubLevel )
+        HeldSubLevel* const pHeld = VectorUtil::findBy<&HeldSubLevel::_name>( _listHeldSubLevel, subLevel._name );
+        if ( pHeld == nullptr )
+            return false;
+        const bool bSamePosition = ( pHeld->_placement._position - subLevel._placement._position ).getLengthSquared() <= MathUtil::kEpsilon;
+        const bool bSameRotation = ( pHeld->_placement._rotation - subLevel._placement._rotation ).getLengthSquared() <= MathUtil::kEpsilon;
+        const bool bSame         = pHeld->_scenePath == subLevel._scenePath && bSamePosition && bSameRotation;
+        if ( bSame )
         {
-            if ( held._name == name )
-                return true;
+            subLevel._listNode  = std::move( pHeld->_listNode );
+            subLevel._heldSince = pHeld->_heldSince;
+            subLevel._timeScale = pHeld->_timeScale;
+            subLevel._state     = SubLevelState::Queued;
+            subLevel._pRead.reset();
+#if defined( SW_DO_CHECKS )
+            subLevel._loadStart = MonotonicClock::now();
+#endif
         }
-        return false;
+        // 같은 이름을 다른 씬 · 자리에 더하면 떠 둔 상태는 쓸 곳이 없다
+        (void)VectorUtil::removeIf( _listHeldSubLevel, [&subLevel]( const HeldSubLevel& held )
+        { return held._name == subLevel._name; } );
+        return bSame;
     }
 
     void SceneSubLevelSubsystem::holdState( SubLevel& subLevel )
@@ -364,7 +357,7 @@ namespace sw
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
             SubLevel& subLevel = *pSubLevel;
-            if ( subLevel._state == SubLevelState::Loading )
+            if ( subLevel._state == SubLevelState::Loading && takeHeldState( subLevel ) == false )
             {
                 if ( bWaitRead && _readStage.isValid() )
                     engine::getSubsystem<TaskSubsystem>().waitStage( _readStage, "SceneSubLevelSubsystem (wait for document read)" );
@@ -702,6 +695,7 @@ namespace sw
     void SceneSubLevelSubsystem::restoreState( Scene& scene, State state )
     {
         _listSubLevel.clear();
+        _listHeldSubLevel.clear(); // 캡처가 싣지 않는다 — 플레이 중에 생긴 것이 다음 플레이로 넘어가지 않는다
         _pScene = state._listSubLevel.empty() ? nullptr : &scene;
         for ( CapturedSubLevel& captured : state._listSubLevel )
         {
@@ -709,9 +703,6 @@ namespace sw
             subLevel._anchorObjectID = captured._anchorObjectID;
             subLevel._listObjectID   = std::move( captured._listObjectID );
             subLevel._state          = SubLevelState::Loaded;
-            // 되돌린 시점에 서 있던 것은 떠 둔 상태가 낡았다
-            (void)VectorUtil::removeIf( _listHeldSubLevel, [&subLevel]( const HeldSubLevel& held )
-            { return held._name == subLevel._name; } );
         }
         rebuildObjectMap();
     }

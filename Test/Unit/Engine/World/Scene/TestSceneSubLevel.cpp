@@ -562,7 +562,6 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     SW_REQUIRE_TRUE( subLevels.holdSubLevel( "Shop", 0.5f ) );
     subLevels.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) );
-    SW_EXPECT_TRUE( subLevels.hasHeldState( "Shop" ) );
     objects.getTimeClocks().beginFrame( GameSeconds{ 8.0f } );
 
     vector<uint8>                     bytes;
@@ -571,12 +570,12 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+    SW_EXPECT_TRUE( state._listSubLevel[0]._bHeld );
     subLevels.applySaveState( scene, std::move( state ) );
-    SW_EXPECT_TRUE( subLevels.hasHeldState( "Shop" ) );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
 
     stand();
-    SW_EXPECT_FALSE( subLevels.hasHeldState( "Shop" ) );
     pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
     SW_REQUIRE_TRUE( pBox != nullptr );
     SW_EXPECT_EQUAL( 5.0f, Util::worldPosition( objects, "Shop/Box" )._x );
@@ -584,9 +583,16 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     SW_REQUIRE_NOT_NULL( pProbe );
     SW_EXPECT_NEAR( 4.0f, pProbe->_away, 0.001f );
 
+    // 내리기 요청 뒤 갱신 전에 다시 더해도 상태를 잃지 않고, 떠 둔 것이 따로 남지 않는다
+    pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 7.0f, 1.0f, 0.0f } );
+    SW_REQUIRE_TRUE( subLevels.holdSubLevel( "Shop", 1.0f ) );
+    stand();
+    SW_EXPECT_EQUAL( 7.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, written._listSubLevel.size() );
+
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
     subLevels.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_FALSE( subLevels.hasHeldState( "Shop" ) );
     stand();
     SW_EXPECT_EQUAL( 0.0f, Util::worldPosition( objects, "Shop/Box" )._x );
 }

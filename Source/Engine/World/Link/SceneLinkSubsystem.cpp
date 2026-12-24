@@ -459,15 +459,10 @@ namespace sw
             const bool    bRelease = isNotRequested( name ) && subLevels.findSubLevelState( name, state );
             if ( bRelease == false || state == SubLevelState::Removing )
                 continue;
-            float32 timeScale{ 1.0f };
-            for ( const LinkFrame& frame : _listLink )
-            {
-                if ( frame._pLink->isWorldLink() && frame._pLink->_worldName == name )
-                {
-                    timeScale = frame._pLink->_worldTimeScale;
-                    break;
-                }
-            }
+            // 링크 배속은 링크가 선 세계에 대한 값이라, 중첩 세계까지 곱해진 시계에서 읽는다
+            // shortcut: 놓는 순간 정지 · 음수 배속이면 0 이 굳어 따라잡지 않는다. 정지 중에 놓는 일이 생기면 시계를 들고 있는다
+            const WorldClock* const pClock    = VectorUtil::findBy<&WorldClock::_world>( _listClock, name );
+            const float32           timeScale = pClock != nullptr ? _manager.getTimeClocks().getRelativeScale( pClock->_clock ) : 1.0f;
             (void)subLevels.holdSubLevel( name, timeScale ); // 있는 것을 물었으니 거절되지 않는다
         }
         VectorUtil::removeIf( _listHeld, isNotRequested );

@@ -378,6 +378,48 @@ SW_TEST_CASE( SceneLinkSubsystemTest, TravelerLeavingItsWorldSurvivesUnload )
     SW_EXPECT_NEAR( 0.0f, pCrate->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
 }
 
+/** @brief [SceneLinkSubsystemTest] 중첩 세계를 놓을 때 드는 배속은 바깥 세계 배속까지 곱한 값이다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, HeldNestedWorldKeepsEffectiveTimeScale )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeNestedScenes( domain );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SceneLinkComponent* pDoor   = Util::findLink( objects, "Door" );
+    GameObject*         pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pDoor != nullptr && pViewer != nullptr );
+    SW_REQUIRE_TRUE( pDoor->traverse( *pViewer ) );
+    objects.mergePendingAdds();
+    Util::step( scene );
+    Util::step( scene );
+    SW_REQUIRE_EQUAL( 2u, subLevels.getLoadedSubLevelCount() );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 1.0f } );
+
+    Util::moveTo( objects, "Viewer", float3{ 200.0f, 0.0f, 100.0f } );
+    Util::step( scene );
+    SceneSubLevelSubsystem::SaveState saved;
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( saved ) );
+    bool bFound{ false };
+    for ( const SceneSubLevelSubsystem::SavedSubLevel& entry : saved._listSubLevel )
+    {
+        if ( entry._name != "Deep" )
+            continue;
+        bFound = true;
+        SW_EXPECT_TRUE( entry._bHeld );
+        SW_EXPECT_NEAR( 0.5f, entry._timeScale, 0.001f );
+    }
+    SW_EXPECT_TRUE( bFound );
+}
+
 /** @brief [SceneLinkSubsystemTest] 로딩 전환은 미리 읽지 않고, 넘은 몸들을 건너편이 선 뒤에 넘은 자리에서 옮긴다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
 {

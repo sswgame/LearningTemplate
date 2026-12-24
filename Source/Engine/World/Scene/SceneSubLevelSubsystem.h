@@ -101,8 +101,6 @@ namespace sw
          * @details 실패한 하위 레벨은 떠 둘 것이 없어 그냥 뺀다. 다 짓기 전에 내리면 읽어 둔 것을 버리고, 떠 둔 상태로 짓던 것이면 그 상태를 그대로 다시 듭니다.
          */
         [[nodiscard]] bool holdSubLevel( string_view name, float32 timeScale );
-        /** @brief 내려가 상태를 떠 둔 하위 레벨이 있으면 true 입니다. */
-        bool hasHeldState( string_view name ) const;
         /** @brief 씬을 내립니다(`Scene::shutdown`) — 하위 레벨을 모두 버립니다. 오브젝트는 씬이 지운다. */
         void endScene();
 
@@ -223,6 +221,11 @@ namespace sw
 
         /** @brief 빼는 하위 레벨의 상태를 `_listHeldSubLevel` 에 남깁니다(내리기 전에 부른다). */
         void holdState( SubLevel& subLevel );
+        /**
+         * @brief 같은 이름의 떠 둔 상태를 목록에서 꺼냅니다. 씬 · 자리가 같으면 @p subLevel 이 그 상태로 짓고(`Queued`, 읽던 문서는 버린다) true 입니다.
+         * @details 내리기 요청 뒤 갱신 전에 다시 더하면 상태가 그 갱신에야 떠지므로, 짓기도 이것을 부릅니다.
+         */
+        bool takeHeldState( SubLevel& subLevel );
         /** @brief 이름의 하위 레벨입니다. 없으면 nullptr 입니다. */
         SubLevel*       findSubLevel( string_view name );
         const SubLevel* findSubLevel( string_view name ) const;
