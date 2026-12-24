@@ -321,14 +321,32 @@ namespace sw
         if ( static_cast<int32>( _listParty.size() ) < kPartySize )
         {
             _listParty.push_back( monster );
+            markCaught( monster._speciesID );
             return MonsterStoragePlace::Party;
         }
         if ( static_cast<int32>( _listBox.size() ) < _boxCapacity )
         {
             _listBox.push_back( monster );
+            markCaught( monster._speciesID );
             return MonsterStoragePlace::Box;
         }
         return MonsterStoragePlace::Full;
+    }
+
+    void MonsterStorage::markSeen( const hashed_string& speciesID )
+    {
+        (void)VectorUtil::addUnique( _listSeen, speciesID ); // 이미 있으면 그대로다
+    }
+
+    void MonsterStorage::markCaught( const hashed_string& speciesID )
+    {
+        markSeen( speciesID );
+        (void)VectorUtil::addUnique( _listCaught, speciesID );
+    }
+
+    bool MonsterStorage::hasCaught( const hashed_string& speciesID ) const
+    {
+        return VectorUtil::contains( _listCaught, speciesID );
     }
 
     bool MonsterStorage::depositToBox( int32 partyIndex )
@@ -397,6 +415,14 @@ namespace sw
         for ( const MonsterInstance& monster : _listBox )
         {
             io.check( monster.isKnownTo( *_pCatalog ) );
+        }
+        for ( const hashed_string& speciesID : _listSeen )
+        {
+            io.check( _pCatalog->findSpecies( speciesID ) != nullptr );
+        }
+        for ( const hashed_string& speciesID : _listCaught )
+        {
+            io.check( VectorUtil::contains( _listSeen, speciesID ) );
         }
     }
 
