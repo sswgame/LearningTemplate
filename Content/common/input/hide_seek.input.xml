@@ -12,4 +12,5 @@
 	<action name="HS.Place" layer="HideSeek" trigger="Down"><bind source="Key" code="G"/></action>
 	<action name="HS.SaveMap" layer="HideSeek" trigger="Down"><bind source="Key" code="F5"/></action>
 	<action name="HS.LoadMap" layer="HideSeek" trigger="Down"><bind source="Key" code="F9"/></action>
+	<action name="HS.Brush" layer="HideSeek" trigger="Down"><bind source="Key" code="V"/></action>
 </InputMap>
