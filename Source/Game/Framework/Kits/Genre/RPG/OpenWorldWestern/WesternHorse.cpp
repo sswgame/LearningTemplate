@@ -169,13 +169,27 @@ namespace sw
         return bHealthCore || bStaminaCore || bHealth || bStamina;
     }
 
-    WesternHorseCare WesternHorse::care( const hashed_string& foodID )
+    bool WesternHorse::canCare( const hashed_string& activityID, const hashed_string& foodID ) const
     {
-        if ( calm() )
-            return WesternHorseCare::Calm;
-        if ( _bRidden == SW_FALSE && brush() ) // 탄 채로는 솔질할 수 없다(달래기 · 먹이만)
-            return WesternHorseCare::Brush;
-        return canUseFood( foodID ) && feed( foodID ) ? WesternHorseCare::Feed : WesternHorseCare::None;
+        if ( activityID == hashed_string( kCalmActivity ) )
+            return _fear > 0.0f;
+        if ( activityID == hashed_string( kBrushActivity ) )
+        {
+            const bool bCooled = _hoursSinceBrush >= _pCatalog->getBondExperience()._brushCooldownHours;
+            return _bRidden == SW_FALSE && bCooled; // 탄 채로는 솔질할 수 없다(달래기 · 먹이만)
+        }
+        return activityID == hashed_string( kFeedActivity ) && canUseFood( foodID );
+    }
+
+    bool WesternHorse::applyCare( const hashed_string& activityID, const hashed_string& foodID )
+    {
+        if ( canCare( activityID, foodID ) == false )
+            return false;
+        if ( activityID == hashed_string( kCalmActivity ) )
+            return calm();
+        if ( activityID == hashed_string( kBrushActivity ) )
+            return brush();
+        return feed( foodID );
     }
 
     bool WesternHorse::breed( WesternHorse& partner )

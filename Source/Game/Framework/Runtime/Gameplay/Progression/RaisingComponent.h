@@ -163,6 +163,8 @@ namespace sw
         int32                getMood() const { return _mood; }
         int32                getRestDays() const { return _restDays; }
         const hashed_string& getForm() const { return _form; }
+        /** @brief 씬에 적힌 활동 목록입니다(적힌 차례). */
+        const vector<RaisingActivityDef>& getActivities() const { return _listActivity; }
 
         /** @brief `ComponentStateCodec` 계약입니다. */
         SW_DECLARE_STATE_IO_OR_REVERT();

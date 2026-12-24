@@ -663,6 +663,20 @@ SW_TEST_CASE_F( WesternHorseTest, BondSourcesFollowTheirRules )
     SW_EXPECT_FALSE( fed.feed( "nothing" ) );
 }
 
+namespace
+{
+    /** @brief 콘텐츠의 활동 차례(달래기 · 솔질 · 먹이)대로 되는 첫 돌봄 하나를 합니다. 한 것이 없으면 빈 id 입니다. */
+    sw::hashed_string careOnce( sw::WesternHorse& horse, const utf8* pFoodID )
+    {
+        for ( const utf8* pActivity : { sw::WesternHorse::kCalmActivity, sw::WesternHorse::kBrushActivity, sw::WesternHorse::kFeedActivity } )
+        {
+            if ( horse.applyCare( sw::hashed_string( pActivity ), sw::hashed_string( pFoodID ) ) )
+                return sw::hashed_string( pActivity );
+        }
+        return {};
+    }
+} // namespace
+
 /**
  * @brief [WesternHorseTest] 돌봄 한 번은 겁이 있으면 달래고, 아니면 솔질하고, 아니면 한 몫이 낭비 없이 들어갈 때만 먹인다 — 키를 계속 눌러도 유대 경험치를 모을 수 없다
  */
@@ -671,27 +685,27 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
     SW_EXPECT_FALSE( _horse.calm() ); // 겁이 없으면 달랠 것이 없다
     SW_EXPECT_NEAR( 0.0f, _horse.getBondExperience(), kWesternTolerance );
 
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Brush, _horse.care( "apple" ) ); // 코어가 가득 차 먹이지 않고, 첫 손질은 바로 된다
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kBrushActivity ) ); // 코어가 가득 차 먹이지 않고, 첫 손질은 바로 된다
     SW_EXPECT_NEAR( 15.0f, _horse.getBondExperience(), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "apple" ) ); // 손질 대기 중이고 코어도 가득
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( "" ) ); // 손질 대기 중이고 코어도 가득
     SW_EXPECT_NEAR( 15.0f, _horse.getBondExperience(), kWesternTolerance );
 
     _horse.update( sw::GameSeconds{ 0.0f }, 5.0f );                          // 코어 둘이 2 × 5 줄어 90, 손질은 아직 대기(6 시간)
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "nothing" ) ); // 모르는 먹이는 먹이지 않는다
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Feed, _horse.care( "apple" ) );
+    SW_EXPECT_TRUE( careOnce( _horse, "nothing" ) == sw::hashed_string( "" ) ); // 모르는 먹이는 먹이지 않는다
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kFeedActivity ) );
     SW_EXPECT_NEAR( 95.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
     SW_EXPECT_NEAR( 25.0f, _horse.getBondExperience(), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Feed, _horse.care( "apple" ) );
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kFeedActivity ) );
     SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "apple" ) ); // 한 몫(5)이 남은 칸(0)에 들어가지 않는다
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( "" ) ); // 한 몫(5)이 남은 칸(0)에 들어가지 않는다
     SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     sw::WesternHorse spooked = requireHorse( _catalog, _items, "steady", 3 );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, spooked.frighten( 1.0f ) ); // 용기 0.5 라 겁 0.5
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Calm, spooked.care( "apple" ) );      // 손질이 되는 말도 겁이 먼저다
+    SW_EXPECT_TRUE( careOnce( spooked, "apple" ) == sw::hashed_string( sw::WesternHorse::kCalmActivity ) );      // 손질이 되는 말도 겁이 먼저다
     SW_EXPECT_NEAR( 0.0f, spooked.getFear(), kWesternTolerance );
     SW_EXPECT_NEAR( 5.0f, spooked.getBondExperience(), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Brush, spooked.care( "apple" ) );
+    SW_EXPECT_TRUE( careOnce( spooked, "apple" ) == sw::hashed_string( sw::WesternHorse::kBrushActivity ) );
     SW_EXPECT_NEAR( 20.0f, spooked.getBondExperience(), kWesternTolerance );
 }
 
