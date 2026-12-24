@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   스스로 끝나지 않는 미니게임의 나가기와 결과 값. 무대 maps/hub.
-  ① 허브의 일시정지 메뉴에는 "미니게임 나가기" 가 접혀 있다(Options 다음이 LeaveMinigame 이 아니다).
+  ① 허브의 일시정지 메뉴에는 "미니게임 나가기" 가 접혀 있다(Options · OpenGameRules 다음이 QuitGame 이다).
   ② meadowvillage 에 들어가 여드레 동안 밭이 돈을 번 뒤, 일시정지 메뉴의 "미니게임 나가기" 로 나온다 — 밭 디렉터가 번 돈(잔고 - 시작 돈)을 결과 값 money 로 내고
      허브 플레이어의 보상 표가 지갑에 얹는다(허브의 돈은 들어가기 전 20).
   ③ 하위 레벨: themepark 에 들어가 minigame.quit(같은 길)으로 나온다 — 하위 레벨이 빠지고 결과 quit 가 온다.
@@ -18,6 +18,8 @@
 	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="30"/>
 	<Tap slot="Key.Down" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/>
+	<Tap slot="Key.Down" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="OpenGameRules" timeoutFrames="10"/>
 	<Tap slot="Key.Down" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="QuitGame" timeoutFrames="10"/>
 	<Tap slot="Key.Escape" hold="1"/>
@@ -50,6 +52,8 @@
 	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="30"/>
 	<Tap slot="Key.Down" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/>
+	<Tap slot="Key.Down" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="OpenGameRules" timeoutFrames="10"/>
 	<Tap slot="Key.Down" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="LeaveMinigame" timeoutFrames="10"/>
 	<Tap slot="Key.Enter" hold="1"/>

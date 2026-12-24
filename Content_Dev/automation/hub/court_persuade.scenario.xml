@@ -26,4 +26,5 @@
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="10"/>
 	<Expect watch="Dialogue.State" target="CourtPorter" is="ShowingDialogue"/>
 	<Expect watch="Dialogue.Node" target="CourtPorter" equals="8"/>
+	<Pass/>
 </Scenario>

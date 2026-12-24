@@ -29,4 +29,5 @@
 	<Expect watch="Ability.HasTag" target="Player" key="State.Hasted" equals="1"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MoveSpeedScale" near="1.5" tolerance="0.001"/>
 	<Expect watch="Ability.Attribute" target="Dummy" key="Health" near="10" tolerance="0.001"/>
+	<Pass/>
 </Scenario>

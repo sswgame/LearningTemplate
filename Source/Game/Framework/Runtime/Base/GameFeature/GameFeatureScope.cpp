@@ -188,6 +188,7 @@ namespace sw
         if ( _pInputMap != nullptr )
         {
             _pInputMap->collectLayerStack( snapshot._listInputLayer );
+            _pInputMap->collectLayerRequestIDs( snapshot._listInputLayerRequest );
             _pInputMap->collectEnabledLayers( snapshot._listEnabledInputLayer );
         }
         vector<GlobalVariableInfo*> listVariable;
@@ -210,12 +211,14 @@ namespace sw
                              _name.c_str(), typeHash );
             ++leakCount;
         }
-        for ( const hashed_string& layer : _activated._listInputLayer )
+        // 이름으로 견주면 켠 뒤에 빙의한 폰이 같은 이름을 민 칸까지 누수로 센다 — push 요청 id 로 견준다.
+        for ( size_t index = 0; index < _activated._listInputLayerRequest.size(); ++index )
         {
-            if ( VectorUtil::contains( _before._listInputLayer, layer ) || VectorUtil::contains( after._listInputLayer, layer ) == false )
+            const uint64 requestID = _activated._listInputLayerRequest[index];
+            if ( VectorUtil::contains( _before._listInputLayerRequest, requestID ) || VectorUtil::contains( after._listInputLayerRequest, requestID ) == false )
                 continue;
             SW_LOG_ERROR_ID( "GameFeatureScope.LeakedInputLayer", "Game feature scope '%#': input layer '%#' is still pushed after leaving - it was pushed without a scope cleanup", _name.c_str(),
-                             layer.c_str() );
+                             _activated._listInputLayer[index].c_str() );
             ++leakCount;
         }
         for ( const hashed_string& layer : _activated._listEnabledInputLayer )

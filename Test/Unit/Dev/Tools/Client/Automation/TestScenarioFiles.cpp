@@ -309,6 +309,8 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     SW_EXPECT_TRUE( find( "Tap" )->_bPressDuration );
     SW_EXPECT_FALSE( find( "Press" )->_bPressDuration );
     SW_EXPECT_TRUE( find( "Pass" )->_bEndsWithPass );
+    SW_REQUIRE_TRUE( find( "ExpectExitWithin" ) != nullptr );
+    SW_EXPECT_TRUE( find( "ExpectExitWithin" )->_bEndsWithPass );
     SW_REQUIRE_TRUE( find( "Screenshot" ) != nullptr && find( "WaitRenderStable" ) != nullptr && find( "ExpectImagesDiffer" ) != nullptr );
     SW_EXPECT_TRUE( find( "Screenshot" )->_bWritesImage );
     SW_EXPECT_TRUE( find( "ExpectImagesDiffer" )->_bImageComparison );
