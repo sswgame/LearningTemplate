@@ -1411,6 +1411,127 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 보안관서 구금: 항복 · 탈옥 · 보석 · 형기 자리(wild_west_outlaw 시나리오가 차례로 쓴다). -->
+		<entity id="136" name="SurrenderDesk">
+			<GameObject _schemaVersion="0" _name="SurrenderDesk" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,10"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="Surrender" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="137" name="JailDoor">
+			<GameObject _schemaVersion="0" _name="JailDoor" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,16"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="Escape" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="138" name="BailClerk">
+			<GameObject _schemaVersion="0" _name="BailClerk" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,22"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="PayBail" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="139" name="JailBunk">
+			<GameObject _schemaVersion="0" _name="JailBunk" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="70,0,28"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.4,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,0.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="ServeSentence" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<!-- 금고(SafeBox) 옆 현금 상자. Strongbox · SafeBox 에 이어 털면 수배가 2 단계(보면 쏘는 추적), 3 단계(현상금 사냥꾼)로 오른다(*.western.xml Pursuit). -->
 		<entity id="135" name="CashBox">
 			<GameObject _schemaVersion="0" _name="CashBox" _bActive="true" _bAlwaysLoaded="true">

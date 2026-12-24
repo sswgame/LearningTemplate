@@ -11,7 +11,6 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/TraceComponent.h"
@@ -54,6 +53,10 @@ namespace sw
             case WesternDeedKind::SellPelts:
             case WesternDeedKind::SellCarcasses:
             case WesternDeedKind::PayBounty:
+            case WesternDeedKind::Surrender:
+            case WesternDeedKind::ServeSentence:
+            case WesternDeedKind::PayBail:
+            case WesternDeedKind::Escape:
             case WesternDeedKind::ReturnGoods:
             case WesternDeedKind::Checkout:
             case WesternDeedKind::Cargo:
@@ -79,10 +82,8 @@ namespace sw
     {
         vector<LawWitness> listWitness;
         LawWitnessComponent::collect( manager, listWitness );
-        const WesternDeed deed       = makeDeed( getOwner().getPrimarySceneComponent()->getWorldPosition() );
-        const bool        bStoreKind = _kind == WesternDeedKind::PickGoods || _kind == WesternDeedKind::ReturnGoods || _kind == WesternDeedKind::Checkout || _kind == WesternDeedKind::Cargo;
-        const bool        bDone      = bStoreKind ? pStore != nullptr && pStore->commitDeed( _kind, deed._id ) : outlaw.commitDeed( deed, listWitness );
-        if ( bDone == false )
+        const WesternDeed deed = makeDeed( getOwner().getPrimarySceneComponent()->getWorldPosition() );
+        if ( outlaw.commitDeed( deed, listWitness, pStore ) == false )
             return false;
         markUsed();
         return true;

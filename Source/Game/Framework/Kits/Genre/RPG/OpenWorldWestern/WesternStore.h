@@ -36,7 +36,7 @@ namespace sw
         /** @brief 다시 읽힌 카탈로그로 가게를 새로 엽니다. 상태를 읽기 전에 부릅니다(재고는 읽는 상태가 덮는다). */
         void relink( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog );
 
-        /** @brief 행동 자리의 가게 행동(`PickGoods` · `ReturnGoods` · `Checkout` · `Cargo`)을 합니다. 가게 행동이 아니거나 거절되면 false 입니다. */
+        /** @brief 행동 자리의 가게 행동(`PickGoods` · `ReturnGoods` · `Checkout` · `Cargo`)을 합니다. 가게 행동이 아니거나 거절되면 false 입니다. 게임은 `WesternOutlaw::commitDeed` 를 거쳐 부른다(갇힘 제한이 거기 있다). */
         [[nodiscard]] bool commitDeed( WesternDeedKind kind, const hashed_string& itemID );
         /** @brief 계산하지 않고 가게를 나갑니다. 물건은 값 없이 재고에서 빠져 손에 들리고, 시술은 원래대로 돌아옵니다. 훔친 물건이 있으면 true 입니다. */
         [[nodiscard]] bool takeUnpaid();

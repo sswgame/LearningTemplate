@@ -84,6 +84,10 @@ namespace sw
         optional<int32> countPendingReports() const { return _outlaw.transform( &WesternOutlaw::countPendingReports ); }
         FUNCTION( Watch = "Western.Money", Tooltip = "Money in the catalog currency of the western game mode on target" )
         optional<int64> findMoney() const { return _outlaw.transform( &WesternOutlaw::getMoney ); }
+        FUNCTION( Watch = "Western.SentenceDays", Tooltip = "Days left in jail on the western game mode on target (0 when free)" )
+        optional<int32> findSentenceDays() const { return _outlaw.transform( &WesternOutlaw::getSentenceDays ); }
+        FUNCTION( Watch = "Western.Day", Tooltip = "World clock day of the western game mode on target" )
+        optional<int32> findDay() const { return _outlaw.transform( &WesternOutlaw::getDay ); }
         FUNCTION( Watch = "Western.Carcasses", Tooltip = "Carcasses held by the western game mode on target" )
         optional<int32> countCarcasses() const { return _outlaw.transform( &WesternOutlaw::getCarcassCount ); }
         FUNCTION( Watch = "Western.Pelts", Tooltip = "Pelts held by the western game mode on target" )

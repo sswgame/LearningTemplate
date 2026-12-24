@@ -137,14 +137,15 @@ namespace sw
         showStage();
     }
 
-    bool StealthObserverComponent::isAnyAlerted( const GameObjectManager& manager )
+    void StealthObserverComponent::chase( const float3& position )
     {
-        for ( const StealthObserverComponent* pObserver : manager.getComponentRegistry().getAll<StealthObserverComponent>() )
-        {
-            if ( pObserver->_awareness._stage == AwarenessStage::Alerted )
-                return true;
-        }
-        return false;
+        if ( _bDisabled != SW_FALSE )
+            return;
+        if ( _awareness._stage == AwarenessStage::Searching )
+            _awareness._lastKnownPosition = position;
+        else
+            _awareness.investigate( _awarenessSettings, position );
+        _stageName = _awareness.getStageName();
     }
 
     void StealthObserverComponent::observe( GameObjectManager& manager )

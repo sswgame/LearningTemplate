@@ -79,7 +79,7 @@ namespace sw
         [[nodiscard]] bool perform( GameObjectManager& manager, WesternOutlaw& outlaw, WesternStore* pStore );
         /** @brief 오브젝트 자리에서 일어난 행동으로 만듭니다. */
         WesternDeed makeDeed( const float3& position ) const;
-        /** @brief 종류가 가리키는 항목 id 입니다(그 종류의 칸). 항목이 없는 종류(가죽 벗기기 · 팔기 · 현상금)는 빈 이름입니다. */
+        /** @brief 종류가 가리키는 항목 id 입니다(그 종류의 칸). 항목이 없는 종류(가죽 벗기기 · 팔기 · 현상금 · 구금 · 계산 · 짐)는 빈 이름입니다. */
         hashed_string findKindID() const;
         /** @brief 썼음을 적고, 정한 대로 오브젝트를 끕니다. */
         void markUsed();

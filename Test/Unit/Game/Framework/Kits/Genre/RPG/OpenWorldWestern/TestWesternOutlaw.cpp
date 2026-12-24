@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -10,6 +12,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -36,7 +39,8 @@ namespace
 {
     constexpr const utf8* kOutlawXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
   <Crime id="theft" reportTime="1" bounty="25" wanted="1" reputation="-20"/>
-  <Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3"/>
+  <Crime id="jailbreak" reportTime="1" bounty="30" wanted="2"/>
+  <Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3" bailScale="1" escapeCrime="jailbreak"/>
   <Pursuit level="1" name="Search" lawmen="2"/>
   <Pursuit level="2" name="Posse" lawmen="2" shootOnSight="true"/>
   <Pursuit level="3" name="Bounty Hunters" lawmen="2" bountyHunter="true"/>
@@ -64,6 +68,10 @@ namespace
 </ItemCatalog>)";
 
     constexpr const utf8* kOutlawLootXML = R"(<LootCatalog><Table id="venison"><Entry item="meat" min="2"/></Table></LootCatalog>)";
+
+    constexpr const utf8* kOutlawShopXML = R"(<ShopCatalog>
+  <Shop id="general" currency="Dollar" buybackLimit="0" restockDays="1"><Stock item="jerky" price="2" count="4" restock="4"/></Shop>
+</ShopCatalog>)";
 
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
     constexpr const utf8* kLawField        = "_law";
@@ -221,6 +229,68 @@ SW_TEST_CASE( WesternOutlawTest, UnseenCrimeCostsOnlyHonor )
     SW_EXPECT_EQUAL( -20, rig._outlaw->getHonorValue() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
     SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Crime, "arson" ) );
+}
+
+/** @brief [WesternOutlawTest] 항복하면 갇히고(가게 행동도 거절), 탈옥은 현상금을 올리고, 형기는 시계를 건너뛰며, 보석은 돈이 있어야 한다. 갇힘은 저장에 남는다 */
+SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
+{
+    OutlawRig   rig;
+    ShopCatalog shops;
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( kOutlawShopXML, "WesternOutlawTestShop" ) );
+    WesternStore store{ shops, rig._items, hashed_string( "general" ), rig._wallet, rig._bag };
+    WesternDeed  pick;
+    pick._kind                 = WesternDeedKind::PickGoods;
+    pick._id                   = hashed_string( "jerky" );
+    const auto commitAndReport = [&rig]()
+    {
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+        rig._outlaw->update( GameSeconds{ 1.1f } );
+    };
+    const auto reload = [&rig]()
+    {
+        Archive written;
+        rig._outlaw->writeState( written );
+        ObjectIDRemap remap; // 빈 표 — 플레이어의 구금 열쇠는 오브젝트 id 가 아니라 옮기지 않는다
+        Archive       reading( written.getData(), written.getSize() );
+        reading.setObjectIDRemap( &remap );
+        SW_REQUIRE_TRUE( rig._outlaw->readState( reading ) );
+    };
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Surrender ) ); // 현상금이 없다
+    commitAndReport();
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getSentenceDays() );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Crime, "theft" ) ); // 갇힌 동안
+    SW_EXPECT_FALSE( rig._outlaw->commitDeed( pick, {}, &store ) );   // 가게 행동도 같다
+
+    (void)rig._outlaw->takeSighting(); // 앞 절도가 남긴 자리를 비운다
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Escape ) );
+    SW_EXPECT_TRUE( rig._outlaw->takeSighting().has_value() ); // 탈옥은 법이 바로 안다
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getSentenceDays() );
+    SW_EXPECT_EQUAL( 30, rig._outlaw->getBounty() );
+    SW_EXPECT_TRUE( rig._outlaw->commitDeed( pick, {}, &store ) );
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    SW_REQUIRE_EQUAL( 2, rig._outlaw->getSentenceDays() );
+    reload();
+    SW_EXPECT_EQUAL( 2, rig._outlaw->getSentenceDays() );
+
+    const float32 staminaBefore = rig._outlaw->getSurvival().getCore( WesternCore::Stamina );
+    const int32   dayBefore     = rig._outlaw->getDay();
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ServeSentence ) );
+    SW_EXPECT_EQUAL( dayBefore + 2, rig._outlaw->getDay() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getSentenceDays() );
+
+    reload(); // 다음 `update` 전에 저장해도 형기 몫은 남는다
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 2, rig._outlaw->getFrameDayCount() ); // 가게 재입고 · 흔적은 형기의 날을 본다
+    SW_EXPECT_NEAR( staminaBefore, rig._outlaw->getSurvival().getCore( WesternCore::Stamina ), MathUtil::kLooseEpsilon ); // 형기 동안 코어는 깎이지 않는다
+    commitAndReport();
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::PayBail ) ); // 돈이 없다
+    (void)rig._wallet.add( hashed_string( "Dollar" ), 40 );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::PayBail ) );
+    SW_EXPECT_EQUAL( int64{ 15 }, rig._outlaw->getMoney() );
 }
 
 /** @brief [WesternOutlawTest] 보안관이 보는 동안 수배가 식지 않고, 안 보면 식는다 */

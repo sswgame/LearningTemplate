@@ -68,6 +68,10 @@ namespace sw
             case WesternDeedKind::ChangeClothes:
             case WesternDeedKind::SellCarcasses:
             case WesternDeedKind::SilenceWitness:
+            case WesternDeedKind::Surrender:
+            case WesternDeedKind::ServeSentence:
+            case WesternDeedKind::PayBail:
+            case WesternDeedKind::Escape:
                 return false;
         }
         return false;
