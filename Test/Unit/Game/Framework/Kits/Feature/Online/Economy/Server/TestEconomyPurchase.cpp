@@ -413,7 +413,7 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
     Fixture     fixture;
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText(
-        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" transferLimit="1"/><Item id="ore" category="Material" stack="99"/></ItemCatalog>)", "test" ) );
+        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" transferLimit="1"/><Item id="ore" category="Material" maxStack="99"/></ItemCatalog>)", "test" ) );
     const EconomyLedgerPolicy policy{ fixture.currencies.getLedgerPolicy(), &items };
 
     const auto grant = [&]( string_view assetID, uint64 sequence )

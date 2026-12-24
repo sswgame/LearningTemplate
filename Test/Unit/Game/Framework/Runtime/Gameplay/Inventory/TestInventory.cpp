@@ -159,6 +159,18 @@ SW_TEST_CASE( InventoryTest, StateRoundTrips )
     SW_EXPECT_EQUAL( 12, smaller.getItemCount( kArrow ) );
     SW_EXPECT_EQUAL( 1, smaller.getItemCount( kSword ) );
     SW_EXPECT_TRUE( smaller.getOverflow().empty() );
+
+    // 서버 개체 id 는 세이브를 지나도 남는다 — 빠지면 불러온 장비가 로컬 것이 되어 원장 개체가 둘로 늘어난다
+    const int32       swordSlot = original.findFirstSlot( kSword ).value();
+    sw::InventorySlot issued    = original.getSlot( swordSlot );
+    issued._instanceID          = 0xab;
+    SW_REQUIRE_TRUE( original.setSlotInstance( swordSlot, issued ) );
+    sw::Archive saved;
+    original.writeState( saved );
+    sw::Inventory loaded{ catalog, 3 };
+    sw::Archive   loading( saved.getData(), saved.getSize() );
+    SW_REQUIRE_TRUE( loaded.readState( loading ) );
+    SW_EXPECT_EQUAL( uint64( 0xab ), loaded.getSlot( swordSlot )._instanceID );
 }
 
 /**
