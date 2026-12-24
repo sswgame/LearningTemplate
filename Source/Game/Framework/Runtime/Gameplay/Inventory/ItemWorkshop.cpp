@@ -326,6 +326,30 @@ namespace sw
         return InventoryCommandResult::Ok;
     }
 
+    InventoryCommandResult ItemWorkshop::evaluateReroll( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 lockedCount )
+    {
+        const InventorySlot* const pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        if ( pTarget == nullptr )
+            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+        const ItemDef* const pDef = bag.getCatalog().find( pTarget->_itemID );
+        if ( pDef == nullptr || pDef->_optionCount <= 0 )
+            return InventoryCommandResult::NotUsable;
+        // 전부 잠그면 값만 치르고 아무것도 바뀌지 않는다.
+        const bool bValidLock = 0 <= lockedCount && lockedCount <= static_cast<int32>( pTarget->_listOption.size() ) && lockedCount < pDef->_optionCount;
+        return bValidLock ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
+    }
+
+    InventoryCommandResult ItemWorkshop::reroll( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 lockedCount, DeterministicRandom32& random )
+    {
+        const InventoryCommandResult checked = evaluateReroll( bag, equipment, equipSlot, bagSlot, lockedCount );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        InventorySlot  updated = *findTarget( bag, equipment, equipSlot, bagSlot );
+        const ItemDef& def     = *bag.getCatalog().find( updated._itemID );
+        ItemOptionDef::reroll( def._listOption, def._optionCount, lockedCount, random, updated._listOption );
+        return ItemWorkshopInternal::writeTarget( bag, equipment, equipSlot, bagSlot, updated ) ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidSlot;
+    }
+
     void ItemWorkshop::collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outListTarget )
     {
         outListTarget.clear();

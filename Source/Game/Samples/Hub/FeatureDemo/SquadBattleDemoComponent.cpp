@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 namespace sw
@@ -32,6 +33,7 @@ namespace sw
             static constexpr float32    kTouchKick           = 1.5f;
             static constexpr float32    kMillimetersPerMeter = 1000.0f;
             static constexpr int32      kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
+            static constexpr float32    kPercent             = 0.01f;
 
             static const hashed_string& getGuildAllowanceID()
             {
@@ -175,6 +177,7 @@ namespace sw
         {
             modifiers._bossHPScale = _guildBossScale;
         }
+        applyGear( modifiers );
 
         _bCleared = false;
         _elapsed  = 0.0f;
@@ -189,6 +192,20 @@ namespace sw
             const SquadMemberState* const pState = _battle.findMember( static_cast<int32>( member ) );
             _listLastAmmo[member]                = pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
         }
+    }
+
+    void SquadBattleDemoComponent::applyGear( SquadModifiers& inoutModifiers )
+    {
+        const CharacterEquipmentComponent* const pGear = getOwner().getComponent<CharacterEquipmentComponent>();
+        if ( pGear == nullptr )
+            return;
+        const auto percent = [pGear]( const utf8* pStat )
+        { return pGear->computeEquippedStat( hashed_string( pStat ) ); };
+        const float32 damage = percent( "squadDamage" );
+        inoutModifiers._damageScale *= 1.0f + damage * SquadBattleDemoComponentInternal::kPercent;
+        inoutModifiers._coverScale *= 1.0f + percent( "squadCover" ) * SquadBattleDemoComponentInternal::kPercent;
+        inoutModifiers._burstDurationScale *= 1.0f + percent( "squadBurst" ) * SquadBattleDemoComponentInternal::kPercent;
+        _gearDamagePercent = static_cast<int32>( damage );
     }
 
     void SquadBattleDemoComponent::finishRound()

@@ -1,6 +1,6 @@
 /**
  * @file ItemWorkshop.h
- * @brief 장비 개체를 손보는 일 — 어빌리티 칸에 끼우기 · 빼기, 강화, 분해, 진화 · 되돌리기입니다. 가방 명령(`InventoryCommand`)과 서버가 같은 검사를 거칩니다.
+ * @brief 장비 개체를 손보는 일 — 어빌리티 칸에 끼우기 · 빼기, 강화, 부옵션 재설정, 분해, 진화 · 되돌리기입니다. 가방 명령(`InventoryCommand`)과 서버가 같은 검사를 거칩니다.
  * @details 대상은 장비 칸 이름이 있으면 낀 장비, 없으면 가방 칸입니다(언리얼 Lyra 의 인벤토리 아이템 인스턴스처럼 상태는 그 개체가 든다).
  */
 #pragma once
@@ -63,6 +63,10 @@ namespace sw
          * @param outResult 성공했을 때(`Ok` 를 돌려줄 때)만 씁니다.
          */
         [[nodiscard]] static InventoryCommandResult enhance( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, DeterministicRandom32& random, EnhanceResult& outResult );
+
+        /** @brief 대상의 부옵션을 앞의 @p lockedCount 줄만 두고 다시 굴릴 수 있는지입니다. 부옵션이 없는 아이템은 `NotUsable`, 붙지 않은 줄이나 전부를 잠그면 `InvalidCount` 입니다. 돈은 지갑을 든 쪽이 봅니다. */
+        [[nodiscard]] static InventoryCommandResult evaluateReroll( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 lockedCount );
+        [[nodiscard]] static InventoryCommandResult reroll( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 lockedCount, DeterministicRandom32& random );
 
         /** @brief 대상이 지금 진화할 수 있는 아이템 id 입니다(적힌 순서, 화면의 분기 선택). 조건 · 재료 · 새 형태를 받을 수 있는지까지 봅니다. */
         static void collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outListTarget );

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  게임 전체가 쓰는 상성표 하나다. 속성 · 배율 · 상태 · 원소 반응은 여기에만 적는다(게임마다 쓰는 속성 이름이 다르다). 규칙이 없는 쌍은 1 배다.
+-->
+<ElementChart>
+	<!-- 클래식 JRPG: 불은 어둠에 물든 적(Gloom)에 1.5 배 -->
+	<Element id="Fire"/>
+	<Element id="Gloom"/>
+	<Rule attack="Fire" defend="Gloom" multiplier="1.5"/>
+
+	<!-- 분대전: 불 > 냉기 > 번개 > 불. 부위에 붙은 속성(aura)에 다른 속성(trigger)이 닿으면 반응한다 -->
+	<Element id="Frost"/>
+	<Element id="Volt"/>
+	<Element id="Water"/>
+	<Rule attack="Fire" defend="Frost" multiplier="1.5"/>
+	<Rule attack="Frost" defend="Volt" multiplier="1.5"/>
+	<Rule attack="Volt" defend="Fire" multiplier="1.5"/>
+	<Reaction aura="Frost" trigger="Fire" id="Melt" multiplier="1.5"/>
+	<Reaction aura="Fire" trigger="Volt" id="Overload" multiplier="1.3"/>
+	<Reaction aura="Volt" trigger="Frost" id="Superconduct" multiplier="1.3"/>
+	<Reaction aura="Water" trigger="Fire" id="Vaporize" multiplier="1.5"/>
+
+	<!-- 풀밭 수집: 이끼는 물을, 물은 불꽃을, 불꽃은 이끼를 이긴다 -->
+	<Element id="Moss"/>
+	<Element id="Tide"/>
+	<Element id="Spark"/>
+	<Rule attack="Moss" defend="Tide" multiplier="2"/>
+	<Rule attack="Tide" defend="Spark" multiplier="2"/>
+	<Rule attack="Spark" defend="Moss" multiplier="2"/>
+	<Rule attack="Moss" defend="Moss" multiplier="0.5"/>
+	<Rule attack="Tide" defend="Tide" multiplier="0.5"/>
+	<Rule attack="Spark" defend="Spark" multiplier="0.5"/>
+
+	<!-- 늪지 사냥: 맞는 오일은 한 배 반. 바람 표식은 늘(chance 1) stagger 를 건다(*.monsterhunt.xml 의 <Status>) -->
+	<Element id="Mire"/>
+	<Element id="HowlerOil"/>
+	<Element id="Gust"/>
+	<Element id="Blast"/>
+	<Rule attack="HowlerOil" defend="Mire" multiplier="1.5"/>
+	<Status element="Gust" status="stagger" chance="1"/>
+</ElementChart>
