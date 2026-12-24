@@ -161,7 +161,7 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     (void)pTurretObject->addComponent<SceneComponent>();
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
@@ -184,7 +184,7 @@ SW_TEST_CASE( TurretTest, TickedHitscanShotPunchesSmoke )
     (void)pTurretObject->addComponent<SceneComponent>();
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     // 신관이 남은 연막: 시야는 막지 않고 구멍은 받는다.
     SmokeCloudComponent* const pCloud = manager.createGameObject( hashed_string( "Smoke" ) )->addComponent<SmokeCloudComponent>();
@@ -246,7 +246,7 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     AbilitySystemComponent* const pStats = pPlayer->addComponent<AbilitySystemComponent>();
     SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pStats->setAttributeBaseValue( CombatAttributes::health(), 10.0f ) );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
@@ -274,7 +274,7 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     (void)pTurretObject->addComponent<SceneComponent>();
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
     pTurret->stepOnce();

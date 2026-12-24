@@ -9,11 +9,11 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -418,7 +418,7 @@ namespace sw
     bool TameableComponent::hasAuthority() const
     {
         const GameObjectManager* const pManager = findManager();
-        return pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
+        return pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     float32 TameableComponent::computeDistance( const GameObject& tamer ) const

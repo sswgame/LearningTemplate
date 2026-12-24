@@ -34,6 +34,11 @@ namespace sw
     {
         struct CoopGroupComponentInternal
         {
+            static bool isServerWorld( const GameObjectManager* pManager )
+            {
+                return pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+            }
+
             static PawnComponent* findPawnOf( const GameObjectManager& manager, const GameObjectHandle& controllerObject )
             {
                 const GameObject* const          pObject     = manager.resolveGameObject( controllerObject );
@@ -66,7 +71,7 @@ namespace sw
     {
         const GameObjectManager* const pManager   = findManager();
         const optional<uint32>         seat       = findSeatOf( connectionID );
-        const bool                     bAuthority = pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        const bool                     bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
         const bool                     bKnownKind = kind < MarkKind::Count;
         const bool                     bAccepted  = bAuthority && seat.has_value();
         if ( bAccepted == false || bKnownKind == false )
@@ -110,7 +115,7 @@ namespace sw
     vector<CoopMark> CoopGroupComponent::gatherVisibleMarks() const
     {
         const GameObjectManager* const pManager   = findManager();
-        const bool                     bAuthority = pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        const bool                     bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
         return bAuthority ? gatherMarks() : _listReplicatedMark;
     }
 
@@ -191,7 +196,7 @@ namespace sw
         seat._principal                     = principal;
         seat._bClaimed                      = true;
         GameObjectManager* const pManager   = findMutableManager();
-        const bool               bAuthority = pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        const bool               bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
         if ( bAuthority )
             preparePlayer( *pManager, *chosen, connectionID );
         handOver( *chosen, true );
@@ -469,7 +474,7 @@ namespace sw
     const GameObject& CoopGroupComponent::chooseLootRecipient( const GameObject& collector )
     {
         const GameObjectManager* const pManager = findManager();
-        const bool                     bDecides = pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        const bool                     bDecides = CoopGroupComponentInternal::isServerWorld( pManager );
         if ( bDecides == false || _lootRule == CoopLootRule::Collector )
             return collector;
         const GameObject* const pController = PawnComponent::findControllerObject( *pManager, collector );
