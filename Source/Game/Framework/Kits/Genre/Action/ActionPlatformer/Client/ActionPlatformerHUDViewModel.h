@@ -35,5 +35,7 @@ namespace sw
         string _choice2{};
         PROPERTY( DisplayName = "Choice 3" )
         string _choice3{};
+        PROPERTY( DisplayName = "Cutscene Text" )
+        string _cutsceneText{}; ///< 컷신의 글
     };
 } // namespace sw

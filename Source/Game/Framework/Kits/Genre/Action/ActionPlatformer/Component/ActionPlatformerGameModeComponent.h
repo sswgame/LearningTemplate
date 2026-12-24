@@ -190,6 +190,10 @@ namespace sw
         /** @brief 방 갈림길을 도는 판(`Rogue` 를 적은 판)이면 true 입니다. */
         bool                  isRogue() const { return _rogueID.empty() == false; }
         const ActionRogueRun& getRogue() const { return _rogue; }
+        /** @brief 보고 있는 컷신입니다. 없으면 nullptr 입니다. */
+        const ActionCutsceneDef* findCutscene() const;
+        FUNCTION( Watch = "ActionPlatformer.Cutscene", Tooltip = "Panel index of the cutscene on screen (no value = none)" )
+        optional<int32> findCutscenePanel() const;
         /** @brief 갈림길 판의 지금 선택지 글입니다(칸 순서). 갈림길 판이 아니면 비웁니다. */
         void describeRogueChoices( vector<string>& outListText ) const;
         FUNCTION( Watch = "ActionPlatformer.RoguePhase", Tooltip = "ActionRoguePhase name of the rogue run" )
@@ -254,6 +258,8 @@ namespace sw
         const hashed_string& getActiveComboID() const;
         /** @brief 싸우지 않는 단계(준비 · 갈림길 · 축복)의 고르기 누름을 처리합니다. 방에 들어서면 그 방을 엽니다. */
         void updateRogueChoice();
+        /** @brief 컷신을 넘깁니다. 공격을 누르면 건너뛴다. 보는 동안 세상은 멈춘다. */
+        void updateCutscene( float32 deltaTime );
         /** @brief 이번 판의 주문을 씁니다. 맞힐 적이 없거나 마나가 모자라면 아무것도 하지 않습니다. */
         void castSpell();
         /** @brief 방의 적을 다 쓰러뜨렸습니다. 마지막 방이면 판을 이깁니다. */
@@ -381,6 +387,10 @@ namespace sw
         int32 _playerFacing{ 1 };
         PROPERTY( RuntimeState )
         ActionHook _hook{}; ///< 사슬이 쥔 것과 조준 감속의 남은 양
+        PROPERTY( RuntimeState )
+        hashed_string _cutsceneID{}; ///< 방에 들어서며 보는 컷신(비면 없음)
+        PROPERTY( RuntimeState )
+        float32 _cutsceneTime{ 0.0f };
         PROPERTY( CustomState )
         ActionRogueRun _rogue{}; ///< 갈림길 판(`_rogueID`)에서만 쓴다. 읽는 쪽이 방을 다시 열기 전에 필요해 손 본문이 싣는다
         PROPERTY( Transient, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )

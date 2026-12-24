@@ -99,6 +99,10 @@ namespace sw
         float3 _playerHalfExtent{ 0.35f, 0.45f, 0.35f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
+        PROPERTY( Category = "View", DisplayName = "Cutscene Center", Tooltip = "World position of the middle of the cutscene pixel art", Units = m )
+        float2 _cutsceneCenter{ 12.0f, 7.0f };
+        PROPERTY( Category = "View", DisplayName = "Cutscene Pixel Size", Min = 0.05, Units = m )
+        float32 _cutscenePixel{ 0.3f };
         PROPERTY( Category = "View", DisplayName = "Goal Height", Min = 0.01, Units = m )
         float32 _goalHeight{ 4.0f };
         PROPERTY( Category = "View", DisplayName = "Goal Width", Min = 0.01, Units = m )
@@ -235,6 +239,26 @@ namespace sw
             if ( enemy._bAlive == SW_FALSE )
                 continue;
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
+        }
+
+        const ActionCutsceneDef* pCutscene = director.findCutscene();
+        const optional<int32>    panel     = director.findCutscenePanel();
+        if ( pCutscene != nullptr && panel.has_value() )
+        {
+            const vector<ActionRoomRowDef>& listRow = pCutscene->_listPanel[static_cast<size_t>( *panel )]._listRow;
+            for ( size_t row = 0; row < listRow.size(); ++row )
+            {
+                const string& pixels = listRow[row]._tiles;
+                for ( size_t column = 0; column < pixels.size(); ++column )
+                {
+                    const ActionCutsceneInkDef* pInk = pCutscene->findInk( pixels[column] );
+                    if ( pInk == nullptr )
+                        continue;
+                    const float32 x = _cutsceneCenter._x + ( static_cast<float32>( column ) - static_cast<float32>( pixels.size() ) * 0.5f ) * _cutscenePixel;
+                    const float32 y = _cutsceneCenter._y + ( static_cast<float32>( listRow.size() ) * 0.5f - static_cast<float32>( row ) ) * _cutscenePixel;
+                    (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( x, y, -1.0f ) }, float3{ _cutscenePixel }, 0.0f, pInk->_color );
+                }
+            }
         }
 
         const ActionHook& hook = director.getHook();

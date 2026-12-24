@@ -26,6 +26,32 @@ namespace sw
         return best;
     }
 
+    float2 ActionHook::computeDashPosition( const float2& target, int32 facing, const ActionHookDef& def )
+    {
+        return target - float2{ static_cast<float32>( facing ) * def._holdDistance * 0.5f, 0.0f };
+    }
+
+    ActionThrowStep ActionHook::stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& listOther, const PlatformTileMap& map )
+    {
+        ActionThrowStep result;
+        result._position = position;
+        const float2 next{ position._x + step, position._y };
+        for ( size_t index = 0; index < listOther.size(); ++index )
+        {
+            if ( float2::getDistance( listOther[index], next ) > radius * 2.0f )
+                continue;
+            result._hitIndex = static_cast<int32>( index );
+            result._bEnded   = true;
+            return result;
+        }
+        const float32 front = next._x + ( step > 0.0f ? radius : -radius );
+        const bool    bWall = map.getTile( map.computeTileX( front ), map.computeTileY( next._y ) ) == PlatformTile::Solid;
+        if ( bWall == false )
+            result._position = next;
+        result._bEnded = bWall || leftRange <= MathUtil::abs( step );
+        return result;
+    }
+
     void ActionHook::attachEnemy( int32 enemyIndex, const float2& position )
     {
         _target     = ActionHookTarget::Enemy;

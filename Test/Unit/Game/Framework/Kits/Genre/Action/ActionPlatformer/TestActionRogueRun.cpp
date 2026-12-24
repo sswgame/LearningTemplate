@@ -145,4 +145,22 @@ SW_TEST_CASE( ActionRogueRunTest, SpellsPickTheirTargets )
     SW_EXPECT_EQUAL( 3, static_cast<int32>( listTarget.size() ) );
 }
 
+/** @brief [ActionRogueRunTest] 컷신은 적은 시간만큼 그림을 차례로 보이고 끝나면 번호가 없다. 잉크에 없는 글자는 빈 점이다 */
+SW_TEST_CASE( ActionRogueRunTest, CutscenePanelsAdvanceWithTime )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::string                  text = kRogueXML;
+    const size_t                end  = text.find( "</ActionPlatformer>" );
+    text.insert( end, R"(<Cutscene id="intro"><Ink key="r" color="1,0,0,1"/><Panel text="a" time="1"><Row tiles="r."/></Panel><Panel text="b" time="2"/></Cutscene>)" );
+    SW_ASSERT_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
+    const sw::ActionCutsceneDef* pCutscene = catalog.findCutscene( sw::hashed_string( "intro" ) );
+    SW_ASSERT_TRUE( pCutscene != nullptr );
+
+    SW_EXPECT_EQUAL( 0, pCutscene->findPanelIndex( 0.5f ).value() );
+    SW_EXPECT_EQUAL( 1, pCutscene->findPanelIndex( 2.5f ).value() );
+    SW_EXPECT_FALSE( pCutscene->findPanelIndex( 3.0f ).has_value() );
+    SW_EXPECT_TRUE( pCutscene->findInk( 'r' ) != nullptr );
+    SW_EXPECT_TRUE( pCutscene->findInk( '.' ) == nullptr );
+}
+
 SW_TEST_FILE_END()

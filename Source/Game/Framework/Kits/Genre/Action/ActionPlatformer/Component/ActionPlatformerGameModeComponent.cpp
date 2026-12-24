@@ -133,7 +133,9 @@ namespace sw
         _listEnemy.clear();
         if ( acquireCombatData() == false )
             return false;
-        _rogue = ActionRogueRun{};
+        _rogue        = ActionRogueRun{};
+        _cutsceneID   = hashed_string{};
+        _cutsceneTime = 0.0f;
         if ( isRogue() )
         {
             const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
@@ -258,7 +260,37 @@ namespace sw
         if ( combat.has_value() == false )
             return false;
         _combat.emplace( std::move( *combat ) );
+        _cutsceneID   = pRoom != nullptr ? pRoom->_cutscene : hashed_string{};
+        _cutsceneTime = 0.0f;
+        if ( _cutsceneID.empty() == false )
+            SW_LOG_INFO_ID( "ActionPlatformer.CutsceneStarted", "[ActionPlatformer] cutscene '%#'", _cutsceneID.c_str() );
         return true;
+    }
+
+    const ActionCutsceneDef* ActionPlatformerGameModeComponent::findCutscene() const
+    {
+        return _cutsceneID.empty() || _pCatalog == nullptr ? nullptr : _pCatalog->findCutscene( _cutsceneID );
+    }
+
+    optional<int32> ActionPlatformerGameModeComponent::findCutscenePanel() const
+    {
+        const ActionCutsceneDef* pCutscene = findCutscene();
+        return pCutscene != nullptr ? pCutscene->findPanelIndex( _cutsceneTime ) : optional<int32>{};
+    }
+
+    void ActionPlatformerGameModeComponent::updateCutscene( float32 deltaTime )
+    {
+        const bool bSkip         = _command._bAttackPressed == SW_TRUE;
+        _command._bAttackPressed = SW_FALSE;
+        _command._bCastPressed   = SW_FALSE;
+        _command._bParryPressed  = SW_FALSE;
+        _command._bSwitchPressed = SW_FALSE;
+        _command._choice         = 0;
+        _cutsceneTime += deltaTime;
+        if ( bSkip == false && findCutscenePanel().has_value() )
+            return;
+        SW_LOG_INFO_ID( "ActionPlatformer.CutsceneEnded", "[ActionPlatformer] cutscene '%#' ended (skipped %#)", _cutsceneID.c_str(), bSkip ? 1 : 0 );
+        _cutsceneID = hashed_string{};
     }
 
     void ActionPlatformerGameModeComponent::describeRogueChoices( vector<string>& outListText ) const
@@ -501,6 +533,11 @@ namespace sw
             return;
         }
         _command._choice = 0;
+        if ( _cutsceneID.empty() == false )
+        {
+            updateCutscene( deltaTime );
+            return;
+        }
         if ( _command._bCastPressed == SW_TRUE )
         {
             _command._bCastPressed = SW_FALSE;
@@ -697,7 +734,7 @@ namespace sw
             {
                 // shortcut: 돌진은 적 앞으로 한 번에 옮기고 지나는 길의 벽은 보지 않는다(끌려온 적과의 사이라 비어 있다). 돌진 연출을 넣으면 몸의 이동 모드로 올린다.
                 _command._bAttackPressed = SW_FALSE;
-                _body.setPosition( enemy._position - float2{ static_cast<float32>( _playerFacing ) * def._holdDistance * 0.5f, 0.0f } );
+                _body.setPosition( ActionHook::computeDashPosition( enemy._position, _playerFacing, def ) );
                 SW_LOG_INFO_ID( "ActionPlatformer.HookDash", "[ActionPlatformer] dashed along the chain" );
                 _hook.release();
                 hurtEnemy( enemy, def._dashDamage );
@@ -750,27 +787,25 @@ namespace sw
     {
         const ActionHookDef& def  = _pCatalog->getHookSettings();
         const float32        step = enemy._throwSpeed * ActionPlatformerCombatSimulation::kFrameTime;
-        const float2         next{ enemy._position._x + step, enemy._position._y };
-        for ( ActionPlatformerEnemy& other : _listEnemy )
+        vector<float2>       listOther;
+        vector<size_t>       listOtherIndex;
+        for ( size_t index = 0; index < _listEnemy.size(); ++index )
         {
-            const bool bOther = &other != &enemy && other._bAlive == SW_TRUE;
-            if ( bOther == false || float2::getDistance( other._position, next ) > _enemyRadius * 2.0f )
+            const bool bOther = &_listEnemy[index] != &enemy && _listEnemy[index]._bAlive == SW_TRUE;
+            if ( bOther == false )
                 continue;
-            enemy._throwSpeed = 0.0f;
-            hurtEnemy( other, def._throwDamage );
-            hurtEnemy( enemy, def._throwDamage );
-            return;
+            listOther.push_back( _listEnemy[index]._position );
+            listOtherIndex.push_back( index );
         }
-        const float32 front = next._x + ( step > 0.0f ? _enemyRadius : -_enemyRadius );
-        const bool    bWall = _map.getTile( _map.computeTileX( front ), _map.computeTileY( next._y ) ) == PlatformTile::Solid;
-        if ( bWall == false )
-            enemy._position = next;
+        const ActionThrowStep flight = ActionHook::stepThrow( enemy._position, step, enemy._throwLeft, _enemyRadius, listOther, _map );
+        enemy._position              = flight._position;
         enemy._throwLeft -= MathUtil::abs( step );
-        if ( bWall || enemy._throwLeft <= 0.0f )
-        {
-            enemy._throwSpeed = 0.0f;
-            hurtEnemy( enemy, def._throwDamage );
-        }
+        if ( flight._bEnded == false )
+            return;
+        enemy._throwSpeed = 0.0f;
+        if ( flight._hitIndex.has_value() )
+            hurtEnemy( _listEnemy[listOtherIndex[static_cast<size_t>( *flight._hitIndex )]], def._throwDamage );
+        hurtEnemy( enemy, def._throwDamage );
     }
 
     void ActionPlatformerGameModeComponent::stepCombat()

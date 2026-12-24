@@ -119,6 +119,12 @@
 	<Release slot="Key.Digit1"/>
 	<AdvanceSimulation frames="4"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="30"/>
+	<!-- 보스 방: 도트 컷신이 두 장 넘어가는 것을 보고 공격 키로 건너뛴다 -->
+	<WaitUntil watch="ActionPlatformer.Cutscene" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="ActionPlatformer.Cutscene" equals="1" timeoutFrames="120"/>
+	<Press slot="Key.J"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.J"/>
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
 	<!-- 보스: 체력이 절반 아래로 내려가면 단계가 바뀐다 -->
 	<Expect watch="ActionPlatformer.EnemiesAlive" equals="1"/>
@@ -142,5 +148,7 @@
 	<ExpectLog id="ActionPlatformer.RogueBought" count="1"/>
 	<ExpectLog id="ActionPlatformer.BossPhase" count="1"/>
 	<ExpectLog id="ActionPlatformer.RogueWon" count="1"/>
+	<ExpectLog id="ActionPlatformer.CutsceneStarted" count="1"/>
+	<ExpectLog id="ActionPlatformer.CutsceneEnded" count="1"/>
 	<Pass/>
 </Scenario>

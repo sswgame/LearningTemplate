@@ -35,6 +35,28 @@ namespace sw
         return rules;
     }
 
+    optional<int32> ActionCutsceneDef::findPanelIndex( float32 elapsed ) const
+    {
+        float32 end = 0.0f;
+        for ( size_t index = 0; index < _listPanel.size(); ++index )
+        {
+            end += _listPanel[index]._time.toSecondsFloat32();
+            if ( elapsed < end )
+                return static_cast<int32>( index );
+        }
+        return nullopt;
+    }
+
+    const ActionCutsceneInkDef* ActionCutsceneDef::findInk( utf8 key ) const
+    {
+        for ( const ActionCutsceneInkDef& ink : _listInk )
+        {
+            if ( ink._key.empty() == false && ink._key[0] == key )
+                return &ink;
+        }
+        return nullptr;
+    }
+
     const ActionRoomDef* ActionPlatformerCatalog::findRoom( const hashed_string& kind, int32 variant ) const
     {
         vector<const ActionRoomDef*> listRoom;
@@ -52,6 +74,7 @@ namespace sw
         , _patternCatalog{}
         , _roomCatalog{}
         , _spellCatalog{}
+        , _cutsceneCatalog{}
         , _rogueCatalog{}
         , _grading{}
         , _bodySettings{}
@@ -77,6 +100,7 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
             Element::of<&ActionPlatformerCatalog::loadRoom>( "Room" ),
             Element::of<&ActionPlatformerCatalog::loadSpell>( "Spell" ),
+            Element::of<&ActionPlatformerCatalog::loadCutscene>( "Cutscene" ),
             Element::of<&ActionPlatformerCatalog::loadRogue>( "Rogue" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -136,6 +160,28 @@ namespace sw
         return bSpellRead && GameDataXML::addUnique( spell, context, _spellCatalog );
     }
 
+    bool ActionPlatformerCatalog::loadCutscene( const XMLNode& node, ValidationContext& context )
+    {
+        PropertyReadResult<ActionCutsceneDef> read     = XMLFields::readProperties<ActionCutsceneDef>( node, context );
+        ActionCutsceneDef&                    cutscene = read._value;
+        bool                                  bValid   = read._bValid;
+        bValid                                         = GameDataXML::readChildrenInto( node, "Ink", context, cutscene._listInk ) && bValid;
+        for ( const XMLNode child : node.children() )
+        {
+            if ( child.isNamed( "Panel" ) == false )
+                continue;
+            PropertyReadResult<ActionCutscenePanelDef> panel = XMLFields::readProperties<ActionCutscenePanelDef>( child, context );
+            bValid                                           = panel._bValid && GameDataXML::readChildrenInto( child, "Row", context, panel._value._listRow ) && bValid;
+            cutscene._listPanel.push_back( std::move( panel._value ) );
+        }
+        if ( cutscene._listPanel.empty() )
+        {
+            context.addError( "ActionPlatformerCatalog.CutsceneEmpty", "<Cutscene id=\"%#\"> has no <Panel>", cutscene._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( cutscene, context, _cutsceneCatalog );
+    }
+
     bool ActionPlatformerCatalog::loadRogue( const XMLNode& node, ValidationContext& context )
     {
         PropertyReadResult<ActionRogueDef> read   = XMLFields::readProperties<ActionRogueDef>( node, context );
@@ -164,6 +210,14 @@ namespace sw
     bool ActionPlatformerCatalog::validateRogues( ValidationContext& context ) const
     {
         bool bValid = true;
+        for ( const ActionRoomDef& room : _roomCatalog.getAll() )
+        {
+            const bool bMissing = room._cutscene.empty() == false && _cutsceneCatalog.find( room._cutscene ) == nullptr;
+            if ( bMissing == false )
+                continue;
+            context.addError( "ActionPlatformerCatalog.RoomUnknownCutscene", "<Room id=\"%#\"> names cutscene '%#' that no <Cutscene> declares", room._id.c_str(), room._cutscene.c_str() );
+            bValid = false;
+        }
         for ( const ActionRogueDef& rogue : _rogueCatalog.getAll() )
         {
             vector<hashed_string> listMissing;

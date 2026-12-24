@@ -19,6 +19,13 @@ namespace sw
                              rogue.getSpellID().c_str() );
         (void)setField( _status, status.view(), "_status" );
 
+        const ActionCutsceneDef* pCutscene = director.findCutscene();
+        const optional<int32>    panel     = director.findCutscenePanel();
+        string_view              cutsceneText;
+        if ( pCutscene != nullptr && panel.has_value() )
+            cutsceneText = pCutscene->_listPanel[static_cast<size_t>( *panel )]._text;
+        (void)setField( _cutsceneText, cutsceneText, "_cutsceneText" );
+
         vector<string> listChoice;
         director.describeRogueChoices( listChoice );
         string* const     arrField[]     = { &_choice1, &_choice2, &_choice3 };

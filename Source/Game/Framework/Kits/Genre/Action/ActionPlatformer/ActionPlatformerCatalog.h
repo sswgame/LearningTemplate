@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -235,7 +236,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 방의 지형 한 줄(`<Row tiles="##..O.."/>`)입니다. 글자 뜻은 씬의 지형 줄과 같습니다. */
+    /** @brief 글자 격자 한 줄(`<Row tiles="##..O.."/>`)입니다. 방에서는 씬의 지형 글자, 컷신에서는 잉크 글자('.' 은 빈 점)입니다. */
     REFLECT()
     struct ActionRoomRowDef
     {
@@ -274,9 +275,53 @@ namespace sw
         PROPERTY( Required )
         float32 _startX{ 0.0f };
         PROPERTY( Required )
-        float32                    _startY{ 0.0f };
+        float32 _startY{ 0.0f };
+        PROPERTY()
+        hashed_string              _cutscene{};  ///< 들어설 때 보이는 `<Cutscene>` id(비면 없음)
         vector<ActionRoomRowDef>   _listRow{};   ///< 자식 `<Row>`, 위 줄부터
         vector<ActionRoomEnemyDef> _listEnemy{}; ///< 자식 `<Enemy>`
+    };
+
+    /** @brief 컷신의 색 하나(`<Ink key="r" color="0.9,0.2,0.2,1"/>`)입니다. */
+    REFLECT()
+    struct ActionCutsceneInkDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _key{}; ///< `<Row>` 에 쓰는 한 글자
+        PROPERTY( Required )
+        SRGBColor _color{};
+    };
+
+    /** @brief 컷신의 그림 한 장(`<Panel text time>` 과 `<Row>`)입니다. */
+    REFLECT()
+    struct ActionCutscenePanelDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _text{};
+        PROPERTY( Required, Min = 0.1, Units = s )
+        Duration                 _time{ Duration::fromSeconds( 1 ) };
+        vector<ActionRoomRowDef> _listRow{};
+    };
+
+    /** @brief 도트 컷신(`<Cutscene id>`)입니다. 그림은 데이터의 글자 격자라 새 에셋이 없다(상용 엔진의 시퀀서 자리를 이 키트의 상자 그리기에 맞춘 것). */
+    REFLECT()
+    struct SW_KIT_API ActionCutsceneDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string                  _id{};
+        vector<ActionCutsceneInkDef>   _listInk{};
+        vector<ActionCutscenePanelDef> _listPanel{};
+
+        /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
+        [[nodiscard]] optional<int32> findPanelIndex( float32 elapsed ) const;
+        /** @brief 글자 @p key 의 잉크입니다. 없으면(빈 점) nullptr 입니다. */
+        const ActionCutsceneInkDef* findInk( utf8 key ) const;
     };
 
     /** @brief 주문의 맞는 범위입니다. */
@@ -374,11 +419,12 @@ namespace sw
 
         ActionPlatformerCatalog();
 
-        const ActionStageDef*   findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
-        const ActionComboDef*   findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
-        const ActionPatternDef* findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
-        const ActionSpellDef*   findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
-        const ActionRogueDef*   findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
+        const ActionStageDef*    findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
+        const ActionComboDef*    findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
+        const ActionPatternDef*  findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
+        const ActionCutsceneDef* findCutscene( const hashed_string& id ) const { return _cutsceneCatalog.find( id ); }
+        const ActionSpellDef*    findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
+        const ActionRogueDef*    findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
         /** @brief 종류 @p kind 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
         const ActionRoomDef*      findRoom( const hashed_string& kind, int32 variant ) const;
         const ActionGradingRules& getGrading() const { return _grading; }
@@ -400,6 +446,7 @@ namespace sw
         [[nodiscard]] bool           loadHook( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRoom( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSpell( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadCutscene( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRogue( const XMLNode& node, ValidationContext& context );
         /** @brief `<Rogue>` 가 적은 콤보 · 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). */
         [[nodiscard]] bool validateRogues( ValidationContext& context ) const;
@@ -407,18 +454,19 @@ namespace sw
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<ActionStageDef>   _stageCatalog;
-        GameCatalog<ActionComboDef>   _comboCatalog;
-        GameCatalog<ActionPatternDef> _patternCatalog;
-        GameCatalog<ActionRoomDef>    _roomCatalog;
-        GameCatalog<ActionSpellDef>   _spellCatalog;
-        GameCatalog<ActionRogueDef>   _rogueCatalog;
-        ActionGradingRules            _grading;
-        ActionBodyDef                 _bodySettings;
-        ActionHookDef                 _hook;
-        DefenseRules                  _defense;
-        PlatformerSettings            _motorSettings;
-        int32                         _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
+        GameCatalog<ActionStageDef>    _stageCatalog;
+        GameCatalog<ActionComboDef>    _comboCatalog;
+        GameCatalog<ActionPatternDef>  _patternCatalog;
+        GameCatalog<ActionRoomDef>     _roomCatalog;
+        GameCatalog<ActionSpellDef>    _spellCatalog;
+        GameCatalog<ActionCutsceneDef> _cutsceneCatalog;
+        GameCatalog<ActionRogueDef>    _rogueCatalog;
+        ActionGradingRules             _grading;
+        ActionBodyDef                  _bodySettings;
+        ActionHookDef                  _hook;
+        DefenseRules                   _defense;
+        PlatformerSettings             _motorSettings;
+        int32                          _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ActionPlatformerCatalog>::acquire` 로 한 벌을 받습니다. */

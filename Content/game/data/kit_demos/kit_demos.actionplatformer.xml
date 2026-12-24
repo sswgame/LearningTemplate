@@ -91,13 +91,32 @@
 		<Enemy pattern="dummy" x="9" y="1.45" health="4"/>
 		<Enemy pattern="dummy" x="14" y="1.45" health="2"/>
 	</Room>
-	<Room id="throne" kind="Boss" startX="1.5" startY="1.6">
+	<Room id="throne" kind="Boss" startX="1.5" startY="1.6" cutscene="warden_wakes">
 		<Row tiles="........................"/>
 		<Row tiles="#......................#"/>
 		<Row tiles="#......................#"/>
 		<Row tiles="########################"/>
 		<Enemy pattern="warden" x="18" y="1.45" health="6"/>
 	</Room>
+	<!-- 도트 컷신: 보스 방에 들어서면 두 장을 보인다(공격 키로 건너뛴다) -->
+	<Cutscene id="warden_wakes">
+		<Ink key="k" color="0.25,0.22,0.3,1"/>
+		<Ink key="r" color="0.95,0.25,0.2,1"/>
+		<Panel text="Something stirs below." time="1.5">
+			<Row tiles="....kkkkkk...."/>
+			<Row tiles="..kkkkkkkkkk.."/>
+			<Row tiles=".kkkkkkkkkkkk."/>
+			<Row tiles=".kkkkkkkkkkkk."/>
+			<Row tiles="kkkkkkkkkkkkkk"/>
+		</Panel>
+		<Panel text="The Warden opens its eyes." time="3">
+			<Row tiles="....kkkkkk...."/>
+			<Row tiles="..kkkkkkkkkk.."/>
+			<Row tiles=".kkrrkkkkrrkk."/>
+			<Row tiles=".kkkkkkkkkkkk."/>
+			<Row tiles="kkkkkkkkkkkkkk"/>
+		</Panel>
+	</Cutscene>
 	<Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="12" mana="10" manaPerKill="1" gold="10" floors="3" columns="3" paths="3">
 		<Node kind="Battle" weight="2"/>
 		<Node kind="Elite" weight="1" minFloor="1"/>

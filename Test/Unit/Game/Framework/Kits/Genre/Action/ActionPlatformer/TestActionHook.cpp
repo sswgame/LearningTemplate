@@ -66,4 +66,29 @@ SW_TEST_CASE( ActionHookTest, AimSlowRunsOutAndRecovers )
     SW_EXPECT_NEAR( 0.5f, hook.getAimLeft(), kHookTolerance );
 }
 
+/** @brief [ActionHookTest] 돌진은 적 바로 앞에 서고, 던진 적은 다른 적 · 벽 · 거리에서 멈춘다 */
+SW_TEST_CASE( ActionHookTest, DashStopsShortAndThrownBodyEndsOnHitWallOrRange )
+{
+    const sw::ActionHookDef def = ActionHookTestUtil::makeDef();
+    SW_EXPECT_NEAR( 4.5f, sw::ActionHook::computeDashPosition( sw::float2{ 5.0f, 1.0f }, 1, def )._x, kHookTolerance );
+
+    sw::PlatformTileMap map;
+    SW_ASSERT_TRUE( map.initialize( 10, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    map.setTile( 5, 1, sw::PlatformTile::Solid );
+
+    const sw::ActionThrowStep flying = sw::ActionHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );
+    SW_EXPECT_FALSE( flying._bEnded );
+    SW_EXPECT_NEAR( 2.0f, flying._position._x, kHookTolerance );
+
+    const sw::ActionThrowStep hit = sw::ActionHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, { sw::float2{ 2.5f, 1.5f } }, map );
+    SW_ASSERT_TRUE( hit._hitIndex.has_value() );
+    SW_EXPECT_TRUE( hit._bEnded );
+
+    const sw::ActionThrowStep wall = sw::ActionHook::stepThrow( sw::float2{ 4.4f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );
+    SW_EXPECT_TRUE( wall._bEnded );
+    SW_EXPECT_NEAR( 4.4f, wall._position._x, kHookTolerance );
+
+    SW_EXPECT_TRUE( sw::ActionHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 0.4f, 0.4f, {}, map )._bEnded );
+}
+
 SW_TEST_FILE_END()
