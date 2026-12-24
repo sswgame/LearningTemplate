@@ -200,6 +200,8 @@ namespace sw
     RTSSimulation::RTSSimulation( const RTSCatalog& catalog, int32 width, int32 height )
         : _grid{}
         , _airGrid{}
+        , _waterGrid{}
+        , _waterPathfinder{}
         , _pathSolver{ _grid }
         , _pathQueue{ _pathSolver }
         , _listUnit{}
@@ -208,6 +210,7 @@ namespace sw
         , _listPlayer{}
         , _eventBuffer{}
         , _listTerrainBlocked{}
+        , _listWater{}
         , _vision{}
         , _buckets{}
         , _listNeighborScratch{}
@@ -225,8 +228,11 @@ namespace sw
     {
         [[maybe_unused]] const bool bGroundGrid = _grid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
         [[maybe_unused]] const bool bAirGrid    = _airGrid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
-        SW_ASSERT( bGroundGrid && bAirGrid ); // `tryEmplace` 가 거르는 크기다
+        [[maybe_unused]] const bool bWaterGrid  = _waterGrid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
+        SW_ASSERT( bGroundGrid && bAirGrid && bWaterGrid ); // `tryEmplace` 가 거르는 크기다
+        _waterGrid.setAreaCost( 0, 0, width - 1, height - 1, kNavBlockedCost );
         _listTerrainBlocked.assign( MathUtil::multiplySize( _grid.getWidth(), _grid.getHeight() ), SW_FALSE );
+        _listWater.assign( _listTerrainBlocked.size(), SW_FALSE );
         _vision.reset( _grid.getWidth(), _grid.getHeight() );
         _buckets.initialize( _grid.getWidth(), _grid.getHeight(), _settings._bucketSize );
     }
@@ -265,7 +271,48 @@ namespace sw
         if ( _grid.isInside( x, y ) == false )
             return;
         _listTerrainBlocked[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] = bBlocked ? SW_TRUE : SW_FALSE;
-        _grid.setBlocked( x, y, bBlocked || _land.isBlocked( x, y ) );
+        _grid.setBlocked( x, y, bBlocked || isWater( x, y ) || _land.isBlocked( x, y ) );
+    }
+
+    void RTSSimulation::setWater( int32 x, int32 y )
+    {
+        if ( _grid.isInside( x, y ) == false )
+            return;
+        _listWater[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] = SW_TRUE;
+        _grid.setBlocked( x, y, true );
+        _waterGrid.setBlocked( x, y, false );
+    }
+
+    bool RTSSimulation::isWater( int32 x, int32 y ) const
+    {
+        return _grid.isInside( x, y ) && _listWater[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] != SW_FALSE;
+    }
+
+    const NavGrid& RTSSimulation::getDomainGrid( const RTSUnitDef& def ) const
+    {
+        if ( def._bAir )
+            return _airGrid;
+        return def._bNaval ? _waterGrid : _grid;
+    }
+
+    bool RTSSimulation::hasRequiredCoast( const hashed_string& buildingID, const int2& cell, int32 footprint ) const
+    {
+        bool bNeedsCoast = false;
+        for ( const RTSUnitDef& def : _pCatalog->getAll() )
+        {
+            bNeedsCoast |= def._bNaval && def._producedBy == buildingID;
+        }
+        if ( bNeedsCoast == false )
+            return true;
+        for ( int32 y = cell._y - 1; y <= cell._y + footprint; ++y )
+        {
+            for ( int32 x = cell._x - 1; x <= cell._x + footprint; ++x )
+            {
+                if ( isWater( x, y ) )
+                    return true;
+            }
+        }
+        return false;
     }
 
     bool RTSSimulation::isTerrainBlocked( int32 x, int32 y ) const
@@ -289,8 +336,9 @@ namespace sw
         {
             for ( int32 x = 0; x < _grid.getWidth(); ++x )
             {
-                const size_t index = static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) );
-                listBlocked[index] = ( _listTerrainBlocked[index] != SW_FALSE || _land.isBlocked( x, y ) ) ? SW_TRUE : SW_FALSE;
+                const size_t index    = static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) );
+                const bool   bTerrain = _listTerrainBlocked[index] != SW_FALSE || _listWater[index] != SW_FALSE;
+                listBlocked[index]    = ( bTerrain || _land.isBlocked( x, y ) ) ? SW_TRUE : SW_FALSE;
             }
         }
         for ( const RTSUnit& unit : _listUnit )
@@ -543,7 +591,7 @@ namespace sw
         {
             if ( _grid.isInside( x, y ) == false )
                 return;
-            const bool bTerrain = _listTerrainBlocked[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] != SW_FALSE;
+            const bool bTerrain = isTerrainBlocked( x, y ) || isWater( x, y );
             _grid.setBlocked( x, y, bBlocked || bTerrain || _land.isBlocked( x, y ) );
         } );
     }
@@ -581,7 +629,8 @@ namespace sw
         }
         else
         {
-            const bool bNoWalkableCellNearby = pDef->_bAir == SW_FALSE && _grid.isWalkable( cell ) == false && _grid.findNearestWalkable( cell, 8, cell ) == false;
+            const NavGrid& domain                = getDomainGrid( *pDef );
+            const bool     bNoWalkableCellNearby = domain.isWalkable( cell ) == false && domain.findNearestWalkable( cell, 8, cell ) == false;
             if ( bNoWalkableCellNearby )
                 return RTSUnitID{};
         }
@@ -599,7 +648,7 @@ namespace sw
         unit._linkedResource   = linkedResource;
         if ( pDef->isMobile() )
         {
-            const bool bSnapped = pDef->_bAir == SW_FALSE && _grid.isWalkable( _grid.computeCell( position ) ) == false;
+            const bool bSnapped = getDomainGrid( *pDef ).isWalkable( _grid.computeCell( position ) ) == false;
             unit._position      = bSnapped ? _grid.computeCellCenter( cell ) : float3{ position._x, 0.0f, position._z };
             applyAgentSettings( unit );
             unit._agent.setPosition( unit._position );
@@ -736,7 +785,7 @@ namespace sw
         return false;
     }
 
-    bool RTSSimulation::findSpawnPosition( const RTSUnit& building, float3& outPosition ) const
+    bool RTSSimulation::findSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const
     {
         const float3 toward    = building._bHasRally ? building._rallyPoint : float3{ building._position._x, 0.0f, building._position._z - 10.0f };
         const int32  footprint = building._pDef->_footprint;
@@ -749,9 +798,9 @@ namespace sw
                 {
                     const bool bEdge = x == building._cell._x - ring || y == building._cell._y - ring || x == building._cell._x + footprint + ring - 1 ||
                                        y == building._cell._y + footprint + ring - 1;
-                    if ( bEdge == false || _grid.isWalkable( x, y ) == false )
+                    if ( bEdge == false || grid.isWalkable( x, y ) == false )
                         continue;
-                    const float3 center = _grid.computeCellCenter( int2{ x, y } );
+                    const float3 center = grid.computeCellCenter( int2{ x, y } );
                     nearest.offer( float3::getHorizontalDistance( center, toward ), center );
                 }
             }
@@ -1188,23 +1237,25 @@ namespace sw
         pushEvent( RTSEvent::Kind::Infiltrated, building._owner, building._id, building._pDef->_id, stolen );
     }
 
-    void RTSSimulation::unload( RTSUnit& passenger, const RTSUnit& container )
+    bool RTSSimulation::unload( RTSUnit& passenger, const RTSUnit& container )
     {
         float3 position = container._position;
         if ( container.isBuilding() )
         {
-            (void)findSpawnPosition( container, position ); // 둘레가 막혔으면 건물 자리에서 나와 밀려난다
+            (void)findSpawnPosition( container, _grid, position ); // 둘레가 막혔으면 건물 자리에서 나와 밀려난다
         }
         else
         {
             int2 cell = _grid.computeCell( container._position );
-            if ( _grid.findNearestWalkable( cell, 4, cell ) )
-                position = _grid.computeCellCenter( cell );
+            if ( _grid.findNearestWalkable( cell, 4, cell ) == false )
+                return false; // 뭍이 멀면 탄 채로 둔다(수송선 · 수송기)
+            position = _grid.computeCellCenter( cell );
         }
         passenger._container    = RTSUnitID{};
         passenger._attackTarget = RTSUnitID{};
         passenger._position     = position;
         passenger._agent.setPosition( position );
+        return true;
     }
 
     int32 RTSSimulation::unloadAll( RTSUnitID containerID )
@@ -1217,8 +1268,8 @@ namespace sw
         {
             if ( unit._bAlive == SW_FALSE || unit._container != containerID )
                 continue;
-            unload( unit, *pContainer );
-            ++count;
+            if ( unload( unit, *pContainer ) )
+                ++count;
         }
         return count;
     }
@@ -1692,10 +1743,10 @@ namespace sw
             pushEvent( RTSEvent::Kind::ResearchComplete, building._owner, building._id, defID, computeAge( building._owner ) );
             return;
         }
-        float3 position{};
-        if ( findSpawnPosition( building, position ) == false )
-            position = building._position;
         const RTSUnitDef* pDef = _pCatalog->find( defID );
+        float3            position{};
+        if ( pDef == nullptr || findSpawnPosition( building, getDomainGrid( *pDef ), position ) == false )
+            position = building._position;
         if ( pDef != nullptr && pDef->_bAir )
             position = float3{ building._position._x, 0.0f, building._position._z };
         const RTSUnitID unitID = spawnUnit( defID, building._owner, position );
@@ -1807,7 +1858,7 @@ namespace sw
             if ( bBlockingUnit )
                 return false;
         }
-        return overlapsOpenGate( cell, footprint ) == false;
+        return overlapsOpenGate( cell, footprint ) == false && hasRequiredCoast( buildingID, cell, footprint );
     }
 
     bool RTSSimulation::findBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const
@@ -1851,7 +1902,7 @@ namespace sw
                     const int2 ringOrigin{ cell._x - 1, cell._y - 1 };
                     const int2 ringSize{ footprint + 2, footprint + 2 };
                     if ( GridTopology::isEveryCellInRect( ringOrigin, ringSize, [this]( int32 x, int32 y )
-                    { return _grid.isWalkable( x, y ); } ) )
+                    { return _grid.isWalkable( x, y ) || isWater( x, y ); } ) )
                     {
                         outCell = cell;
                         return true;
@@ -1976,7 +2027,7 @@ namespace sw
 
     void RTSSimulation::approach( RTSUnit& unit, const float3& target, bool bForce )
     {
-        if ( unit.isGroundUnit() == false )
+        if ( unit._pDef->_bAir )
         {
             const bool bShouldRepathAir = bForce || unit._agent.isMoving() == false || float3::getHorizontalDistance( unit._moveGoal, target ) > 0.25f;
             if ( bShouldRepathAir )
@@ -1996,6 +2047,12 @@ namespace sw
             return;
         unit._moveGoal = target;
         unit._repathTimer.start( _settings._repathInterval );
+        if ( unit._pDef->_bNaval )
+        {
+            if ( unit._agent.moveTo( _waterGrid, _waterPathfinder, target ) == false )
+                unit._agent.stop();
+            return;
+        }
         // 걸음 끝에 모아 푼다(`applyPathResults`) — 유닛 수만큼의 A* 가 워커로 나뉜다. 같은 걸음에 다시 다가가면 앞 요청은 버린다(마지막 목표가 이긴다).
         GridPathJob job;
         job._from         = unit._position;
@@ -2037,7 +2094,7 @@ namespace sw
 
     void RTSSimulation::updateMovement( RTSUnit& unit, float32 deltaTime )
     {
-        const bool bGround = unit.isGroundUnit();
+        const NavGrid& domain = getDomainGrid( *unit._pDef );
         _listNeighborScratch.clear();
         // 채취하는 일꾼은 서로 밀지 않는다. 스타크래프트처럼 광물 앞에 모여도 된다.
         const RTSOrder* pOrder = unit.findOrder();
@@ -2047,7 +2104,7 @@ namespace sw
             for ( const RTSUnitID otherID : _listQueryScratch )
             {
                 const RTSUnit* pOther         = findUnit( otherID );
-                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->isMobile() == false || pOther->isGroundUnit() != bGround;
+                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->isMobile() == false || &getDomainGrid( *pOther->_pDef ) != &domain;
                 if ( bSkipOtherUnit )
                     continue;
                 const RTSOrder* pOtherOrder = pOther->findOrder();
@@ -2056,7 +2113,7 @@ namespace sw
                 _listNeighborScratch.push_back( pOther->_position );
             }
         }
-        unit._agent.update( bGround ? _grid : _airGrid, _listNeighborScratch, deltaTime );
+        unit._agent.update( domain, _listNeighborScratch, deltaTime );
         unit._position = unit._agent.getPosition();
     }
 
@@ -2336,6 +2393,15 @@ namespace sw
         {
             io.check( bBlocked <= SW_TRUE );
         }
+        vector<uint8>  restoredWater;
+        vector<uint8>& listWater = io.isWriting() ? _listWater : restoredWater;
+        io.value( listWater );
+        if ( io.check( listWater.size() == _listWater.size() ) == false )
+            return;
+        for ( const uint8 bWater : listWater )
+        {
+            io.check( bWater <= SW_TRUE );
+        }
 
         uint32 unitCount = static_cast<uint32>( _listUnit.size() );
         io.count( Internal::kMinUnitStateBytes, unitCount );
@@ -2419,6 +2485,7 @@ namespace sw
             return;
 
         _listTerrainBlocked = std::move( restoredTerrain );
+        _listWater          = std::move( restoredWater );
         _listUnit           = std::move( restoredUnit );
         _listGeneration     = std::move( restoredGeneration );
         _freeSlot.restore( std::move( listFreeSlot ) );
@@ -2439,6 +2506,13 @@ namespace sw
         if ( io.check( _grid.initialize( width, height, cellSize, origin ) ) == false )
             return;
         repaintGrid();
+        for ( int32 y = 0; y < height; ++y )
+        {
+            for ( int32 x = 0; x < width; ++x )
+            {
+                _waterGrid.setBlocked( x, y, isWater( x, y ) == false );
+            }
+        }
         restoreAgents( listFlowFieldOrder );
         rebuildBuckets();
     }

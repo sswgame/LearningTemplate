@@ -51,6 +51,7 @@
 	<Setting id="controls.skirmishGate" category="controls" type="KeyBinding" action="Skirmish.Gate" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishBuildWall" category="controls" type="KeyBinding" action="Skirmish.Build.Wall" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishBuildGate" category="controls" type="KeyBinding" action="Skirmish.Build.Gate" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildShipyard" category="controls" type="KeyBinding" action="Skirmish.Build.Shipyard" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishReplay" category="controls" type="KeyBinding" action="Skirmish.Replay" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishJumpToSelection"category="controls" type="KeyBinding" action="Skirmish.JumpToSelection" bindIndex="0" default=""/>
 	<Setting id="controls.nilePlace" category="controls" type="KeyBinding" action="Nile.Place" bindIndex="0" default=""/>

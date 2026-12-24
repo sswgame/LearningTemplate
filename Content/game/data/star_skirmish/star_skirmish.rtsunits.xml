@@ -55,6 +55,11 @@
   <Unit id="spy" name="Spy" infantry="true" spy="true" hp="30" speed="3.0" radius="0.35" producedBy="starport" minerals="200" gas="100" supply="1" buildTime="30" sight="9"/>
   <Unit id="dropship" name="Dropship" air="true" garrison="8" hp="150" armor="1" speed="3.5" radius="0.6" producedBy="starport" minerals="100" gas="100" supply="2" buildTime="30" sight="8"/>
 
+  <!-- 해상: 조선소는 물에 닿은 곳에만 짓는다. 수송선은 보병을 태워 물을 건넌다 -->
+  <Unit id="shipyard" name="Shipyard" kind="Building" hp="1000" armor="1" footprint="3" producedBy="worker" minerals="150" buildTime="50" requires="barracks"/>
+  <Unit id="gunboat" name="Gunboat" naval="true" hp="200" armor="1" damage="14" range="6" cooldown="1.2" speed="3" radius="0.6" producedBy="shipyard" minerals="125" gas="50" supply="2" buildTime="30" sight="9"/>
+  <Unit id="transport_ship" name="Transport Ship" naval="true" garrison="8" hp="250" armor="1" speed="2.5" radius="0.7" producedBy="shipyard" minerals="100" supply="2" buildTime="30" sight="8"/>
+
   <!-- 시대 발전 —생산 목록 순서가 단축키라 일꾼(Q) 뒤에 둔다(W) -->
   <Unit id="atomic_age" name="Atomic Age" kind="Research" age="true" producedBy="command_center" minerals="300" gas="200" buildTime="80" requires="factory" sightBonus="1"/>
   <!-- 사령부의 E -->

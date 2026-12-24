@@ -75,6 +75,10 @@
 		<bind source="Key" code="J"/>
 	</action>
 
+	<action name="Skirmish.Build.Shipyard" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+
 	<action name="Skirmish.Replay" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>

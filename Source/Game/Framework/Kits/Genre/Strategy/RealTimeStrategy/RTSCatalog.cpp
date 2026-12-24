@@ -67,10 +67,11 @@ namespace sw
         const bool bSoldierBroken = ( def._bInfantry && def._kind != RTSUnitKind::Unit ) || ( ( def._bCapturer || def._bSpy ) && def._bInfantry == false );
         const bool bWallBroken    = ( def._bWall && bBuilding == false ) || ( def._bGate && def._bWall == false );
         const bool bHolderBroken  = def._garrisonCapacity > 0 && bBuilding == false && def._kind != RTSUnitKind::Unit;
-        const bool bRoleBroken    = bSoldierBroken || bWallBroken || bHolderBroken;
+        const bool bNavalBroken   = def._bNaval && ( def._kind != RTSUnitKind::Unit || def._bAir );
+        const bool bRoleBroken    = bSoldierBroken || bWallBroken || bHolderBroken || bNavalBroken;
         if ( bValid && bRoleBroken )
         {
-            context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate or garrison on the wrong kind of unit", def._id.c_str() );
+            context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate, garrison or naval on the wrong kind of unit", def._id.c_str() );
             bValid = false;
         }
         if ( def._listTarget.empty() == false )

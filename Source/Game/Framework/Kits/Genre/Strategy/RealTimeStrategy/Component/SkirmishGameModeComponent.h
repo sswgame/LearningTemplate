@@ -84,6 +84,9 @@ namespace sw
         /** @brief 이 화면 플레이어의 건물 · 수송에 타고 있는 유닛 수입니다. */
         FUNCTION( Watch = "Skirmish.GarrisonCount", Tooltip = "Local player units inside buildings or transports" )
         optional<uint32> findGarrisonCount() const;
+        /** @brief 명령 없이 서 있는 이 화면 플레이어의 배 수입니다. */
+        FUNCTION( Watch = "Skirmish.IdleShipCount", Tooltip = "Local player ships without orders" )
+        optional<uint32> findIdleShipCount() const;
         /** @brief 이 화면 플레이어가 가진 건물(성벽 포함) 수입니다. */
         FUNCTION( Watch = "Skirmish.OwnedBuildingCount", Tooltip = "Buildings the local player owns" )
         optional<uint32> findOwnedBuildingCount() const;

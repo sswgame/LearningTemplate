@@ -139,8 +139,9 @@ namespace sw
 
         /** @brief 절벽 레이어의 이름입니다 — 0 이 아닌 칸이 막힌 땅이다. 타일맵에 없으면 판을 열지 않는다. */
         static constexpr const utf8* kCliffLayer = "cliff";
+        static constexpr const utf8* kWaterLayer = "water";
 
-        PROPERTY( DisplayName = "Tile Map", Tooltip = "Tile map (.tilemap.xml): its size is the map size, its data layer 'cliff' blocks the ground (non-zero)" )
+        PROPERTY( DisplayName = "Tile Map", Tooltip = "Tile map (.tilemap.xml): its size is the map size, its data layer 'cliff' blocks the ground and the optional 'water' layer is where ships sail (non-zero)" )
         AssetRef<TileMapXMLData> _tileMapPath;
         PROPERTY( DisplayName = "Player Starts", Tooltip = "One entry per player, in player order" )
         vector<SkirmishPlayerStart> _listPlayerStart;

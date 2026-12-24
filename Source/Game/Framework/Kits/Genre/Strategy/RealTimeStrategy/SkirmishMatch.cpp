@@ -56,6 +56,16 @@ namespace sw
                     getWorld().setTerrainBlocked( x, y, true );
             }
         }
+        const optional<uint32> waterLayer = tileMap.findDataLayer( SkirmishMap::kWaterLayer ); // 물 층은 없어도 된다(뭍뿐인 지도)
+        for ( int32 y = 0; waterLayer.has_value() && y < tileMap._height; ++y )
+        {
+            for ( int32 x = 0; x < tileMap._width; ++x )
+            {
+                int32 water = 0;
+                if ( tileMap.getCellData( static_cast<int32>( *waterLayer ), x, y, water ) && water != 0 )
+                    getWorld().setWater( x, y );
+            }
+        }
 
         const RTSRules& settings = getWorld().getSettings();
         _listPlayer.clear();

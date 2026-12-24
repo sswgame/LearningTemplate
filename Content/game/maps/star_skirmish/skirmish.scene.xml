@@ -230,6 +230,7 @@
 							<item>Skirmish.Build.MissileSilo</item>
 							<item>Skirmish.Build.Wall</item>
 							<item>Skirmish.Build.Gate</item>
+							<item>Skirmish.Build.Shipyard</item>
 						</_listBuildAction>
 						<_listBuildUnitID>
 							<item>supply_depot</item>
@@ -244,6 +245,7 @@
 							<item>missile_silo</item>
 							<item>wall</item>
 							<item>gate</item>
+							<item>shipyard</item>
 						</_listBuildUnitID>
 					</RTSCommandInputComponent>
 					<RTSBattlefieldViewComponent _localID="14406087344678571906" _componentName="RTSBattlefieldViewComponent"
@@ -254,7 +256,8 @@
 					                             _playerOneColor="0.9,0.25,0.2,1"
 					                             _neutralColor="0.7,0.7,0.7,1"
 					                             _mineralColor="0.35,0.85,1,1"
-					                             _gasColor="0.3,0.8,0.4,1">
+					                             _gasColor="0.3,0.8,0.4,1"
+					                             _waterPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5">
 						<_listCliffPrefab>
 							<item>guid:100b57001482478b413659bf444cf6f2</item>
 							<item>guid:8a422d9b48de45b045eaa505dec644b2</item>

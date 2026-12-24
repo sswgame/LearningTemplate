@@ -108,6 +108,8 @@ namespace sw
         bool _bDepot{ false }; ///< 일꾼이 자원을 내려놓는 곳이다
         PROPERTY()
         bool _bAir{ false };
+        PROPERTY()
+        bool _bNaval{ false }; ///< 유닛: 물 위에서만 다닌다. 이 유닛을 만드는 건물은 물에 닿은 곳에만 짓는다
         PROPERTY( Name = "targets" )
         vector<RTSAttackTarget> _listTarget{}; ///< 적었으면 그것만 공격한다(비면 지상). 읽기가 아래 두 깃발을 만든다
         bool                    _bTargetsGround{ true };

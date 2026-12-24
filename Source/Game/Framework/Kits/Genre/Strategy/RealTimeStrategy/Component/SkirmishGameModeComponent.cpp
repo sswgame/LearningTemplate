@@ -28,7 +28,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 6 };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 7 };
         };
     } // namespace
 } // namespace sw
@@ -181,6 +181,20 @@ namespace sw
         getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
         {
             count += unit._owner == player && unit.isContained() ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findIdleShipCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            const bool bIdleShip = unit._owner == player && unit._pDef->_bNaval && unit.isIdle();
+            count += bIdleShip ? 1u : 0u;
         } );
         return count;
     }

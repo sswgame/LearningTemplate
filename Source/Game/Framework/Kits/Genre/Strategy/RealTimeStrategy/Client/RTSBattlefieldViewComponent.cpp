@@ -131,7 +131,10 @@ namespace sw
         }
         const RTSSimulation& world = director.getWorld();
         if ( _bCliffsSpawned == SW_FALSE )
+        {
             spawnCliffs( manager, world );
+            spawnWater( manager, world );
+        }
 
         // 보일 유닛은 사람 쪽 화면이 안 보이는 적을 그리지 않게 정한다(자원은 항상 보인다). 슬롯의 유닛이 바뀌었거나 이번에 못 본 슬롯(죽음, 안개)만 쌓인다.
         const bool  bFog        = director.isLocalPlayerHuman();
@@ -219,6 +222,40 @@ namespace sw
                     continue;
                 pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ); // RTS 월드는 절대 자리다
                 pRoot->setLocalRotation( float3{ 0.0f, DeterministicRandom32::toUnit24( hash ) * MathUtil::kTwoPi, 0.0f } );
+            }
+        }
+    }
+
+    void RTSBattlefieldViewComponent::spawnWater( GameObjectManager& manager, const RTSSimulation& world )
+    {
+        // 상자 높이의 절반만큼 내려 윗면이 땅 바로 위에 오게 한다.
+        static constexpr float32 kWaterHeight  = 0.1f;
+        static constexpr float32 kWaterCenterY = -0.04f;
+        const int32              width         = world.getGrid().getWidth();
+        const int32              height        = world.getGrid().getHeight();
+        for ( int32 y = 0; y < height; ++y )
+        {
+            for ( int32 x = 0; x < width; ++x )
+            {
+                if ( world.isWater( x, y ) == false )
+                    continue;
+                if ( _waterPrefab.empty() )
+                {
+                    SW_LOG_ERROR_ID( "RTSBattlefieldView.WaterPrefabEmpty", "RTSBattlefieldViewComponent: the map has water but _waterPrefab is empty" );
+                    return;
+                }
+                GameObject* const pWater = PrefabCache::spawnInScene( manager, _waterPrefab.path(), SpawnLifetime::Derived, "RTSWater" );
+                if ( pWater == nullptr )
+                    continue;
+                _listCliff.push_back( pWater->getHandle() );
+                MeshComponent* const pMesh = pWater->getComponent<MeshComponent>();
+                if ( pMesh != nullptr && pMesh->getMaterial() != nullptr )
+                    pMesh->setMaterialInstance( _tintCache.acquire( pMesh->getMaterial(), _waterColor ) );
+                SceneComponent* const pRoot = pWater->getComponent<SceneComponent>();
+                if ( pRoot == nullptr )
+                    continue;
+                pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, kWaterCenterY, static_cast<float32>( y ) + 0.5f } );
+                pRoot->setLocalScale( float3{ 1.0f, kWaterHeight, 1.0f } );
             }
         }
     }

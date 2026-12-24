@@ -222,7 +222,7 @@ namespace sw
         bool isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
         bool isResource() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Resource; }
         bool isMobile() const { return _pDef != nullptr && _pDef->isMobile(); }
-        bool isGroundUnit() const { return _pDef != nullptr && _pDef->_bAir == SW_FALSE; }
+        bool isGroundUnit() const { return _pDef != nullptr && _pDef->_bAir == SW_FALSE && _pDef->_bNaval == SW_FALSE; }
         /** @brief 일꾼이 아니고 공격할 수 있는 움직이는 유닛(군대)이면 true 입니다. */
         bool            isArmy() const { return isMobile() && _pDef->_bWorker == SW_FALSE && _pDef->canAttack(); }
         bool            isIdle() const { return _listOrder.empty(); }
@@ -335,6 +335,10 @@ namespace sw
         void setTerrainBlocked( int32 x, int32 y, bool bBlocked );
         /** @brief 지형이 막힌 칸(절벽 · 물)이면 true 입니다 — 건물 · 남의 땅은 세지 않는다. 격자 밖은 false 입니다(뷰가 절벽을 놓는 자리). */
         bool isTerrainBlocked( int32 x, int32 y ) const;
+        /** @brief 물 칸을 지정합니다. 해상 유닛만 다니고 땅 유닛 · 건물은 놓을 수 없습니다. 유닛을 놓기 전에 칠합니다. */
+        void setWater( int32 x, int32 y );
+        /** @brief 물 칸이면 true 입니다. 격자 밖은 false 입니다. */
+        bool isWater( int32 x, int32 y ) const;
         /**
          * @brief 공유 땅을 빌립니다. 월드 셀 (0, 0) 이 땅 셀 @p origin 에 해당합니다. 이후 건물은 놓을 때 땅을 얻고(막힘) 부서지면 반납합니다.
          * @details 다른 키트가 막아 둔 땅은 땅 격자에서 막힌 곳이다. 땅 리비전이 바뀌면 `update` 머리에서 땅 격자를 다시 칠한다(하늘 격자는 그대로 둔다).
@@ -547,14 +551,14 @@ namespace sw
         /** @brief @p unit 둘레의 아군 영웅이 주는 피해 비율 가산(가장 큰 것 하나, 영웅 자신은 제외)입니다. */
         float32 computeAuraBonus( const RTSUnit& unit ) const;
         /** @brief @p unit 이 @p target 에 들어갈 수 있는지(태우기 · 점령 · 첩보)입니다. */
-        bool canEnter( const RTSUnit& unit, const RTSUnit& target ) const;
-        void updateEnter( RTSUnit& unit, RTSOrder& order );
-        void updateContained( RTSUnit& unit, StepSeconds step );
-        void unload( RTSUnit& passenger, const RTSUnit& container );
-        void captureBuilding( RTSUnit& building, int32 newOwner );
-        void infiltrate( RTSUnit& building, int32 spyOwner );
-        void killUnit( RTSUnit& unit, RTSUnitID killerID );
-        void placeFootprint( const RTSUnit& unit, bool bBlocked );
+        bool               canEnter( const RTSUnit& unit, const RTSUnit& target ) const;
+        void               updateEnter( RTSUnit& unit, RTSOrder& order );
+        void               updateContained( RTSUnit& unit, StepSeconds step );
+        [[nodiscard]] bool unload( RTSUnit& passenger, const RTSUnit& container );
+        void               captureBuilding( RTSUnit& building, int32 newOwner );
+        void               infiltrate( RTSUnit& building, int32 spyOwner );
+        void               killUnit( RTSUnit& unit, RTSUnitID killerID );
+        void               placeFootprint( const RTSUnit& unit, bool bBlocked );
         /** @brief 땅 격자를 지형, 남이 막은 땅, 서 있는 건물과 자원의 발자국으로 다시 칠합니다. */
         void    repaintGrid();
         void    startConstruction( RTSUnit& worker, RTSOrder& order );
@@ -562,7 +566,11 @@ namespace sw
         float32 computeBonus( const RTSUnit& unit, float32 RTSUnitDef::* bonus ) const;
         /** @brief 길찾기 에이전트의 반지름 · 최고 속도를 정의와 연구 보너스로 맞춥니다(놓기 · 복원 · 연구 완료). */
         void               applyAgentSettings( RTSUnit& unit );
-        [[nodiscard]] bool findSpawnPosition( const RTSUnit& building, float3& outPosition ) const;
+        [[nodiscard]] bool findSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const;
+        /** @brief 정의가 다니는 격자(땅 · 하늘 · 물)입니다. */
+        const NavGrid& getDomainGrid( const RTSUnitDef& def ) const;
+        /** @brief 해상 유닛을 만드는 건물이면 발자국 둘레에 물이 있어야 합니다. 그 밖은 늘 true 입니다. */
+        bool hasRequiredCoast( const hashed_string& buildingID, const int2& cell, int32 footprint ) const;
         /** @brief 열린 성문과 겹치는 자리인지 봅니다. 그 칸은 걸을 수 있지만 건물은 놓지 못합니다. */
         bool             overlapsOpenGate( const int2& cell, int32 footprint ) const;
         RTSCommandResult evaluateCost( int32 player, const RTSUnitDef& def ) const;
@@ -572,17 +580,20 @@ namespace sw
 
     private:
         NavGrid                                 _grid;
-        NavGrid                                 _airGrid;        ///< 하늘 격자이다. 모두 열려 있고 크기는 같으며, 공중 유닛은 지형과 건물을 넘는다
-        GridPathSolver                          _pathSolver;     ///< 땅 격자 경로 풀이(레인마다 탐색기) — `_pathQueue` 보다 먼저 선언한다
-        PathRequestQueue<GridPathSolver>        _pathQueue;      ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
-        PagedArray<RTSUnit, PagedArraySequence> _listUnit;       ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
-        vector<uint32>                          _listGeneration; ///< 슬롯마다의 세대
+        NavGrid                                 _airGrid;         ///< 하늘 격자이다. 모두 열려 있고 크기는 같으며, 공중 유닛은 지형과 건물을 넘는다
+        NavGrid                                 _waterGrid;       ///< 물 격자이다. 물 칸만 열려 있고 해상 유닛이 다닌다
+        GridPathfinder                          _waterPathfinder; ///< 해상 유닛은 수가 적어 요청 줄 없이 그 자리에서 경로를 구한다
+        GridPathSolver                          _pathSolver;      ///< 땅 격자 경로 풀이(레인마다 탐색기) — `_pathQueue` 보다 먼저 선언한다
+        PathRequestQueue<GridPathSolver>        _pathQueue;       ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
+        PagedArray<RTSUnit, PagedArraySequence> _listUnit;        ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
+        vector<uint32>                          _listGeneration;  ///< 슬롯마다의 세대
         IDAllocator<uint32, IDPolicy::Reuse>    _freeSlot;
         vector<RTSPlayer>                       _listPlayer;
         NotificationBuffer<RTSEvent>            _eventBuffer;
         vector<uint8>                           _listTerrainBlocked;
-        FogOfWar                                _vision;  ///< 팀 시야(안개)와 다시 칠하기 타이머
-        RTSUnitBuckets                          _buckets; ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
+        vector<uint8>                           _listWater; ///< 칸마다 물이면 SW_TRUE
+        FogOfWar                                _vision;    ///< 팀 시야(안개)와 다시 칠하기 타이머
+        RTSUnitBuckets                          _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
         vector<float3>                          _listNeighborScratch;
         vector<RTSUnitID>                       _listQueryScratch;
         vector<int32>                           _listBuildingCountScratch; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수

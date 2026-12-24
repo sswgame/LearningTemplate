@@ -276,6 +276,7 @@ namespace
             written << kSize;
             written << kSize;
             written << sw::vector<uint8>( sw::MathUtil::multiplySize( kSize, kSize ), _terrain );
+            written << sw::vector<uint8>( sw::MathUtil::multiplySize( kSize, kSize ), static_cast<uint8>( SW_FALSE ) ); // 물
             written << static_cast<uint32>( _bDeadSecondSlot != SW_FALSE ? 2 : 1 );
             written << _generation;
             sw::StateIO::writeName( written, _defID );
@@ -1154,6 +1155,59 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
     SW_EXPECT_TRUE( world->isLowPower( enemy ) );
     run( 90 );
     SW_EXPECT_TRUE( world->isLowPower( enemy ) == false );
+}
+
+/** @brief [RTSSimulationTest] 해상 유닛은 물에서만 다니고, 조선소는 물에 닿은 곳에만 지으며, 수송선은 뭍이 닿는 곳에서만 내려놓는다. */
+SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
+        R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>)"
+        R"(<Unit id="shipyard" name="shipyard" kind="Building" hp="500" footprint="3"/><Unit id="gunboat" name="gunboat" naval="true" hp="100" speed="2.5" radius="0.4" producedBy="shipyard" sight="6"/>)"
+        R"(<Unit id="transport_ship" name="transport_ship" naval="true" garrison="4" hp="100" speed="2.5" radius="0.6" producedBy="shipyard" sight="6"/><Unit id="marine" name="marine" infantry="true" hp="40" speed="2.25" radius="0.35" sight="6"/></RTSCatalog>)",
+        "RTSSimulationTest" ) );
+    constexpr int32                   kSize = 32;
+    sw::optional<sw::RTSSimulation>   world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, kSize, kSize ) );
+    for ( int32 y = 0; y < kSize; ++y )
+    {
+        for ( int32 x = 8; x < 24; ++x )
+        {
+            world->setWater( x, y );
+        }
+    }
+    sw::Wallet  wallet;
+    const int32 owner = world->addPlayer( 0, wallet, sw::float3{} );
+    const auto  run   = [&world]( int32 steps )
+    {
+        for ( int32 step = 0; step < steps; ++step )
+        {
+            (void)world->update( sw::GameSeconds{ 0.05f }, 1.0f );
+        }
+    };
+
+    SW_EXPECT_FALSE( world->canPlaceBuilding( sw::hashed_string( "shipyard" ), sw::int2{ 1, 20 } ) );
+    SW_EXPECT_TRUE( world->canPlaceBuilding( sw::hashed_string( "shipyard" ), sw::int2{ 5, 4 } ) );
+
+    const sw::RTSUnitID boat = world->spawnUnit( sw::hashed_string( "gunboat" ), owner, sw::float3{ 6.5f, 0.0f, 20.5f } );
+    SW_REQUIRE_TRUE( boat.isValid() );
+    SW_EXPECT_TRUE( world->findUnit( boat )->_position._x >= 8.0f ); // 뭍에 놓으면 가까운 물로 옮긴다
+    (void)world->issueMove( boat, sw::float3{ 28.5f, 0.0f, 20.5f }, false );
+    run( 200 );
+    SW_EXPECT_TRUE( world->findUnit( boat )->_position._x < 24.0f ); // 뭍의 목표에는 물가까지만 간다
+
+    const sw::RTSUnitID ship   = world->spawnUnit( sw::hashed_string( "transport_ship" ), owner, sw::float3{ 8.5f, 0.0f, 10.5f } );
+    const sw::RTSUnitID marine = world->spawnUnit( sw::hashed_string( "marine" ), owner, sw::float3{ 6.5f, 0.0f, 10.5f } );
+    SW_REQUIRE_TRUE( world->issueEnter( marine, ship, false ) == sw::RTSCommandResult::Ok );
+    run( 60 );
+    SW_REQUIRE_TRUE( world->findUnit( marine )->isContained() );
+    (void)world->issueMove( ship, sw::float3{ 15.5f, 0.0f, 10.5f }, false );
+    run( 100 );
+    SW_EXPECT_EQ( world->unloadAll( ship ), 0 ); // 호수 가운데에서는 못 내린다
+    (void)world->issueMove( ship, sw::float3{ 23.5f, 0.0f, 10.5f }, false );
+    run( 100 );
+    SW_EXPECT_EQ( world->unloadAll( ship ), 1 );
+    SW_EXPECT_TRUE( world->findUnit( marine )->_position._x >= 24.0f );
 }
 
 SW_TEST_FILE_END()
