@@ -687,7 +687,7 @@ namespace sw
             vector<size_t> listEnemyIndex;
             gatherAliveEnemies( nullptr, listTarget, listEnemyIndex );
             const optional<ProjectileState> shot  = findShotInReach();
-            const optional<int32>           enemy = ActionHook::findTarget( player, _playerFacing, def._range, def._height, listTarget );
+            const optional<int32>           enemy = ActionHook::findTarget( player, _playerFacing, def._range, def._height, false, listTarget );
             if ( shot.has_value() )
             {
                 const float2 position{ shot->_position._x, shot->_position._y };
@@ -760,7 +760,7 @@ namespace sw
             listShot.push_back( &projectile );
         }
         const ActionHookDef&  def    = _pCatalog->getHookSettings();
-        const optional<int32> picked = ActionHook::findTarget( _body.getPosition(), _playerFacing, def._range, def._height, listPosition );
+        const optional<int32> picked = ActionHook::findTarget( _body.getPosition(), _playerFacing, def._range, def._height, false, listPosition );
         if ( picked.has_value() == false )
             return nullopt;
         return *listShot[static_cast<size_t>( *picked )];

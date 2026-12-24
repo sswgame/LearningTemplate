@@ -231,7 +231,7 @@ namespace sw
             }
             return;
         }
-        const optional<int32> nearest = ActionHook::findTarget( origin, facing, spell._range, height, listPosition );
+        const optional<int32> nearest = ActionHook::findTarget( origin, facing, spell._range, height, true, listPosition );
         if ( nearest.has_value() )
             outListIndex.push_back( *nearest );
     }

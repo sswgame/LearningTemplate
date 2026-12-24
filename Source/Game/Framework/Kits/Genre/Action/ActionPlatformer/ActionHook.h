@@ -42,8 +42,8 @@ namespace sw
 
         ActionHook();
 
-        /** @brief @p origin 에서 바라보는 쪽(@p facing, 같은 x 포함) @p range 안, 높이 차 @p height 안의 가장 가까운 자리 번호입니다. 없으면 값이 없습니다. 갈고리와 `Bolt` 주문이 함께 씁니다. */
-        [[nodiscard]] static optional<int32> findTarget( const float2& origin, int32 facing, float32 range, float32 height, const vector<float2>& listPosition );
+        /** @brief @p origin 에서 바라보는 쪽(@p facing) @p range 안, 높이 차 @p height 안의 가장 가까운 자리 번호입니다. 없으면 값이 없습니다. 같은 x 는 `Bolt` 주문만 눈앞으로 치고 갈고리는 치지 않습니다(@p bIncludeSameColumn). */
+        [[nodiscard]] static optional<int32> findTarget( const float2& origin, int32 facing, float32 range, float32 height, bool bIncludeSameColumn, const vector<float2>& listPosition );
 
         /** @brief 건 적에게 돌진할 때 서는 자리입니다(적 앞 `holdDistance` 의 절반). */
         [[nodiscard]] static float2 computeDashPosition( const float2& target, int32 facing, const ActionHookDef& def );
