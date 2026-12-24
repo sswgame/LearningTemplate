@@ -115,6 +115,9 @@ namespace sw
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
+        /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
+        struct BoundProperty;
+
         /** @brief 글꼴 @p font · 크기 @p fontSize(겉모습이 정한 값, 없으면 자기 값)에 글자 배율과 이 위젯의 흐름 방향을 적용한 배치 스타일입니다. */
         TextLayoutStyle makeLayoutStyle( const FontDesc& font, float32 fontSize, float32 textScale ) const;
         /** @brief 배치할 평문입니다. 리치 텍스트면 표기를 뺀 텍스트이며, 파싱은 텍스트가 바뀔 때 한 번만 합니다. */

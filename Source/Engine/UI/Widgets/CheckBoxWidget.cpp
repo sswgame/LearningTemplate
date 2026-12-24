@@ -9,20 +9,21 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
-    namespace
+    struct CheckBoxWidget::BoundProperty
     {
-        struct CheckBoxWidgetInternal
-        {
-            /** @brief 체크 칸의 무효화입니다(`:checked` 스타일과 표시). 세터와 바인딩이 함께 읽는다. */
-            static constexpr WidgetPropertyDirty kChecked{ "_bChecked", WidgetDirty::kStyle | WidgetDirty::kPaint };
-            static constexpr WidgetPropertyDirty kArrBoundProperty[] = { kChecked };
-        };
-    } // namespace
+        /** @brief 체크 칸의 무효화입니다(`:checked` 스타일과 표시). 세터와 바인딩이 함께 읽는다. */
+        static constexpr WidgetPropertyDirty kChecked{ SW_PROPERTY_NAME_TEXT( CheckBoxWidget, _bChecked ), WidgetDirty::kStyle | WidgetDirty::kPaint };
+        static constexpr WidgetPropertyDirty kArrRow[] = { kChecked };
+    };
+} // namespace sw
 
+namespace sw
+{
     CheckBoxWidget::CheckBoxWidget()
         : ButtonWidget{}
         , _onCheckedChanged{}
@@ -44,7 +45,7 @@ namespace sw
         if ( _bChecked == bChecked )
             return;
         _bChecked = bChecked;
-        invalidate( CheckBoxWidgetInternal::kChecked._dirtyReason );
+        invalidate( BoundProperty::kChecked._dirtyReason );
     }
 
     uint32 CheckBoxWidget::computeStyleStates() const
@@ -54,7 +55,7 @@ namespace sw
 
     void CheckBoxWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( CheckBoxWidgetInternal::kArrBoundProperty, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );
@@ -67,7 +68,7 @@ namespace sw
     {
         setChecked( _bChecked == false );
         _onCheckedChanged.broadcast( _bChecked );
-        notifyValueEdited( "_bChecked" );
+        notifyValueEdited( SW_PROPERTY_NAME( CheckBoxWidget, _bChecked ) );
         ButtonWidget::handleClick();
     }
 

@@ -225,7 +225,7 @@ namespace sw
         markAppeared();
     }
 
-    void TriggerComponent::onPropertyChanged( hashed_string propertyName )
+    void TriggerComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         if ( propertyName == getActivePropertyName() )
@@ -233,10 +233,10 @@ namespace sw
             _bActivatorInside = false; // 컴포넌트를 끄고 켜도 위와 같다
             markAppeared();
         }
-        const bool bSubTickProperty = propertyName == hashed_string( "_radius" ) || propertyName == hashed_string( "_cooldown" );
+        const bool bSubTickProperty = propertyName == SW_PROPERTY_NAME( TriggerComponent, _radius ) || propertyName == SW_PROPERTY_NAME( TriggerComponent, _cooldown );
         if ( bSubTickProperty && hasBegunPlay() )
             refreshSubTicks();
-        if ( propertyName == hashed_string( "_onEnter" ) )
+        if ( propertyName == SW_PROPERTY_NAME( TriggerComponent, _onEnter ) )
             compileEnterActions();
     }
 

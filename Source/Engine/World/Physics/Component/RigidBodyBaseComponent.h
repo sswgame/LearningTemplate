@@ -182,7 +182,7 @@ namespace sw
         ~RigidBodyBaseComponent() override = default;
 
         /** @brief 인스펙터가 `_bNotifyContactStay` 를 바꾸면 유지 듣기를 다시 겁니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         PhysicsBodyType getBodyType() const { return _bodyType; }
         /** @brief 바디 종류를 바꿉니다. 시작했으면 다음 물리 프레임에 바디에도 듭니다. */

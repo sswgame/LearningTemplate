@@ -69,7 +69,7 @@ namespace sw
         applyToClock();
     }
 
-    void TimeClockComponent::onPropertyChanged( hashed_string propertyName )
+    void TimeClockComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         applyToClock();

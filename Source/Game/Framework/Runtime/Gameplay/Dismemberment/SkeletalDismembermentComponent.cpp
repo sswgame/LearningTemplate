@@ -404,11 +404,10 @@ namespace sw
         return SpawnStateReset::Reset;
     }
 
-    void SkeletalDismembermentComponent::onPropertyChanged( hashed_string propertyName )
+    void SkeletalDismembermentComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_pathName( "_regionTablePath" );
-        if ( propertyName == s_pathName )
+        if ( propertyName == SW_PROPERTY_NAME( SkeletalDismembermentComponent, _regionTablePath ) )
             loadRegionTable();
     }
 

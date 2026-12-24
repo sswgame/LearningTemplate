@@ -39,7 +39,7 @@ namespace sw
         explicit NavMeshLinkComponent( GameObject& owner );
         ~NavMeshLinkComponent() override = default;
 
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /**
          * @brief 지금 오브젝트 자세의 링크(월드)를 채웁니다. 영역 이름은 @p settings 의 번호로 바꾸고, 비었으면 @p fallbackArea 입니다.

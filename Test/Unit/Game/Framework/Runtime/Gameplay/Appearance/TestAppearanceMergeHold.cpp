@@ -110,7 +110,7 @@ SW_TEST_CASE( AppearanceTickTest, IdleComponentLeavesTick )
     SW_EXPECT_FALSE( pAppearance->canEverTick() );
 
     // 표면 채널 바꾸기도 다시 켠다.
-    pAppearance->onPropertyChanged( hashed_string( "_surfaceChannelsPath" ) );
+    pAppearance->onPropertyChanged( pAppearance->getTypeInfo()->requireCodeProperty( hashed_string( "_surfaceChannelsPath" ) ).getPropertyName() );
     SW_EXPECT_TRUE( pAppearance->canEverTick() );
     manager.update( kAppearanceMergeHoldFrameSeconds );
     SW_EXPECT_FALSE( pAppearance->canEverTick() );

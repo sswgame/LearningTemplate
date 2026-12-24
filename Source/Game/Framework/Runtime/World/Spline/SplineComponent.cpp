@@ -70,7 +70,7 @@ namespace sw
         return true;
     }
 
-    void SplineComponent::onPropertyChanged( hashed_string propertyName )
+    void SplineComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         rebuildLocalPath();

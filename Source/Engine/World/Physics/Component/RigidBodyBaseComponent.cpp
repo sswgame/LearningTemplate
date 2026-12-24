@@ -683,11 +683,10 @@ namespace sw
         PhysicsComponent::onUnregister( manager );
     }
 
-    void RigidBodyBaseComponent::onPropertyChanged( hashed_string propertyName )
+    void RigidBodyBaseComponent::onPropertyChanged( PropertyName propertyName )
     {
         PhysicsComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_notifyContactStayName( "_bNotifyContactStay" );
-        if ( propertyName == s_notifyContactStayName )
+        if ( propertyName == SW_PROPERTY_NAME( RigidBodyBaseComponent, _bNotifyContactStay ) )
             applyContactStayListener();
     }
 

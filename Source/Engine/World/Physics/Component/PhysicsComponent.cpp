@@ -139,7 +139,7 @@ namespace sw
             resetMotion();
     }
 
-    void PhysicsComponent::onPropertyChanged( hashed_string propertyName )
+    void PhysicsComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         _bRebuildPending = true;

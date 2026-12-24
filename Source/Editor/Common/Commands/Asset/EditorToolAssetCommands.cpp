@@ -387,7 +387,7 @@ namespace sw::editor
         {
             if ( PropertySerializer::copyPropertyValue( *pProp, ObjectAddress{ pCdoComp }, MutableObjectAddress{ pInstanceComponent }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
                 return false;
-            pInstanceComponent->onPropertyChanged( pProp->_name );
+            pInstanceComponent->onPropertyChanged( pProp->getPropertyName() );
             return true;
         } );
         if ( bReverted == false )

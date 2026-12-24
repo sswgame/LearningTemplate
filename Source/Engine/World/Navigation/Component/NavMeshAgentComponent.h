@@ -88,7 +88,7 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
         /** @brief 몸 · 움직임 값이 바뀌었을 수 있어 다음 내비게이션 갱신이 군중 값을 다시 넣습니다(인스펙터 편집 포함). */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 풀 반환: 목적지를 지우고 멈춥니다(속도 0). 자리는 꺼낸 쪽이 `warp` 로 정합니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;

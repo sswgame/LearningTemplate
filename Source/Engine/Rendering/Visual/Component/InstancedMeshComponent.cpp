@@ -75,7 +75,7 @@ namespace sw
         rebuildBatch();
     }
 
-    void InstancedMeshComponent::onPropertyChanged( hashed_string propertyName )
+    void InstancedMeshComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         if ( propertyName == getActivePropertyName() )
@@ -88,10 +88,10 @@ namespace sw
             rebuildBatch();
     }
 
-    bool InstancedMeshComponent::isBatchProperty( hashed_string propertyName ) const
+    bool InstancedMeshComponent::isBatchProperty( PropertyName propertyName ) const
     {
         // 이 형식이 제 손으로 밝힌 칸만 본다(SceneComponent 아래 기반 칸은 넣지 않는다).
-        return StaticType()->findProperty( propertyName, TypeScope::Own ) != nullptr;
+        return StaticType()->findProperty( propertyName.get(), TypeScope::Own ) != nullptr;
     }
 
     void InstancedMeshComponent::onWorldTransformUpdated()

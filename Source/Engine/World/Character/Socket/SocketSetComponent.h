@@ -52,7 +52,7 @@ namespace sw
         ~SocketSetComponent() override = default;
 
         void onBeginPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 소켓 에셋 경로를 바꾸고 다시 읽습니다. */
         void setSocketSetPath( string_view path );

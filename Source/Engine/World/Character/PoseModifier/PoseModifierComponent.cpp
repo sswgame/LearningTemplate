@@ -227,17 +227,14 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void PoseModifierComponent::onPropertyChanged( hashed_string propertyName )
+    void PoseModifierComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_rigPathName( "_rigPath" );
-        static const hashed_string s_socketPathName( "_socketSetPath" );
-        static const hashed_string s_physicsPathName( "_physicsAssetPath" );
-        if ( propertyName == s_rigPathName )
+        if ( propertyName == SW_PROPERTY_NAME( PoseModifierComponent, _rigPath ) )
             setRigPath( _rigPath );
-        else if ( propertyName == s_socketPathName )
+        else if ( propertyName == SW_PROPERTY_NAME( PoseModifierComponent, _socketSetPath ) )
             setSocketSetPath( _socketSetPath );
-        else if ( propertyName == s_physicsPathName )
+        else if ( propertyName == SW_PROPERTY_NAME( PoseModifierComponent, _physicsAssetPath ) )
             setPhysicsAssetPath( _physicsAssetPath );
     }
 

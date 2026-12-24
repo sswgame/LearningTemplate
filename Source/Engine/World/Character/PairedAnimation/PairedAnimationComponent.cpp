@@ -191,11 +191,10 @@ namespace sw
         } );
     }
 
-    void PairedAnimationComponent::onPropertyChanged( hashed_string propertyName )
+    void PairedAnimationComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_pathName( "_pairedAnimationPath" );
-        if ( propertyName == s_pathName )
+        if ( propertyName == SW_PROPERTY_NAME( PairedAnimationComponent, _pairedAnimationPath ) )
             loadDef();
     }
 

@@ -71,7 +71,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 풀 반환: 애니메이션 히트박스(`Animated`)로 돌립니다 — 가중치 · 반응 · 움찔 · 기상 · 쌓인 충격을 비우고, 래그돌이 끈 컨트롤러를 다시 켭니다.
          * @details 바디가 있으면 물리 에셋을 다시 읽어 다음 물리 프레임이 바디째 다시 세운다 — 절단이 뗀 바디 · 지운 관절(`detachBoneBodies`)이 돌아온다. 바디를 세우기 전(갓 스폰)이면 바꿀 것이 없다.

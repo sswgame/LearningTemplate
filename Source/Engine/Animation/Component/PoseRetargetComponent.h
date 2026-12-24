@@ -48,7 +48,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 프로필 경로(`*.retarget.xml`)를 바꾸고 읽습니다. */
         void setProfilePath( string_view path );

@@ -138,7 +138,7 @@ namespace sw
         /** @brief 읽어 들인 조명 채널을 검사합니다(밖의 비트는 오류를 남기고 떼어 낸다 — 그림자 · 조명이 같은 값을 읽게). */
         void onPostLoad() override;
         /** @brief 인스펙터가 조명 채널을 고치면 로드와 같은 검사를 합니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 이 빛이 그림자를 드리우도록 켜졌으면 true 입니다. 그림자 칸이 없는 종류(면광원 · 2D 빛)는 false 다.
          * @details 그림자를 받을 수 있는 종류인지는 처리 표(`LightKindTable` 의 LocalShadow)가 정하고, 이 값은 빛마다의 켜기만 답한다.

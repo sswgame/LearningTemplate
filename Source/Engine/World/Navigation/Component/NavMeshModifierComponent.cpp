@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    void NavMeshModifierComponent::onPropertyChanged( hashed_string propertyName )
+    void NavMeshModifierComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         invalidateHierarchyArea();

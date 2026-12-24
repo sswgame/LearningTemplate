@@ -35,7 +35,7 @@ namespace
     {
         manager.beginPlay();
         SW_EXPECT_TRUE( test::ReflectedFieldRead::edit<AssetRefBase>( appearance, kSurfaceChannelsField ).assign( kDefaultSurfaceChannelsPath ) );
-        appearance.onPropertyChanged( hashed_string( kSurfaceChannelsField ) );
+        appearance.onPropertyChanged( appearance.getTypeInfo()->requireCodeProperty( hashed_string( kSurfaceChannelsField ) ).getPropertyName() );
     }
 } // namespace
 

@@ -444,21 +444,17 @@ namespace sw
         { pSection->markRenderStateDirty(); } );
     }
 
-    void MeshComponent::onPropertyChanged( hashed_string propertyName )
+    void MeshComponent::onPropertyChanged( PropertyName propertyName )
     {
         // 트랜스폼 PROPERTY 는 여기서 markTransformDirty 로 이어지고, 그 결과 월드 행렬이 다시
         // 계산될 때 트랜스폼 칸의 프리미티브 번호로 렌더 더티가 찍힌다. 그래서 여기서는 렌더 관련
         // PROPERTY 만 보면 된다. 어느 쪽이든 빠지는 경로가 없다.
         PrimitiveComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_materialPathName( "_materialPath" );
-        static const hashed_string s_meshIDName( "_meshID" );
-        static const hashed_string s_sectionName( "_sectionName" );
-        if ( propertyName == s_materialPathName || propertyName == s_meshIDName )
+        if ( propertyName == SW_PROPERTY_NAME( MeshComponent, _materialPath ) || propertyName == SW_PROPERTY_NAME( MeshComponent, _meshID ) )
             resolveRenderAssets();
-        static const hashed_string s_staticName( "_bStatic" );
-        if ( propertyName == s_sectionName )
+        if ( propertyName == SW_PROPERTY_NAME( MeshComponent, _sectionName ) )
             validateSectionName();
-        if ( propertyName == s_staticName && _pPrimitiveRegistry != nullptr )
+        if ( propertyName == SW_PROPERTY_NAME( MeshComponent, _bStatic ) && _pPrimitiveRegistry != nullptr )
             _pPrimitiveRegistry->markSetDirty(); // setStatic 과 같은 까닭
         markRenderStateDirty();
     }

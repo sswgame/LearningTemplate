@@ -30,15 +30,17 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct VFXPreviewViewModelInternal
         {
-            /// @brief 효과 문서의 방출기 목록 칸과 방출기의 열쇠 칸입니다(`VFXEffectDef::_listEmitter` · `VFXEmitterDef::_name`).
-            static constexpr string_view kEmitterList = "_listEmitter";
-            static constexpr string_view kEmitterKey  = "_name";
+            /// @brief 효과 문서의 방출기 목록 칸과 방출기의 열쇠 칸입니다.
+            static constexpr string_view kEmitterList = SW_PROPERTY_NAME_TEXT( VFXEffectDef, _listEmitter );
+            static constexpr string_view kEmitterKey  = SW_PROPERTY_NAME_TEXT( VFXEmitterDef, _name );
 
             static void fillRows( const VFXEffectDef& effect, vector<VFXPreviewEmitterRow>& outListRow )
             {

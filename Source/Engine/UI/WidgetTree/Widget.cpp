@@ -17,27 +17,28 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
-    static_assert( CursorShape{} == CursorShape::Arrow, "Widget::_cursorShape{} relies on Arrow being the zero value (the header sees only the forward declaration)" );
-
-    namespace
+    // 칸마다 무효화 한 줄 — 세터와 바인딩(`onBoundPropertyChanged`)이 함께 읽는다. 표에 없는 칸은 kLayout | kPaint(보수적)다.
+    struct Widget::BoundProperty
     {
-        struct WidgetInternal
-        {
-            // 칸마다 무효화 한 줄 — 세터와 바인딩(`onBoundPropertyChanged`)이 함께 읽는다. 표에 없는 칸은 kLayout | kPaint(보수적)다.
-            static constexpr WidgetPropertyDirty kOpacity{ "_opacity", WidgetDirty::kOpacity };
-            static constexpr WidgetPropertyDirty kRenderTransform{ "_renderTransform", WidgetDirty::kTransform | WidgetDirty::kArrange }; // 지난 슬롯 위치에 다시 배치한다
-            static constexpr WidgetPropertyDirty kVisibility{ "_visibility", WidgetDirty::kVisibility };
-            static constexpr WidgetPropertyDirty kEnabled{ "_bEnabled", WidgetDirty::kStyle | WidgetDirty::kPaint }; // 꺼짐 상태 스타일이 바뀐다
-            static constexpr WidgetPropertyDirty kStyleClass{ "_styleClass", WidgetDirty::kStyle };
-            static constexpr WidgetPropertyDirty kFlowDirection{ "_flowDirection", WidgetDirty::kArrange };
-            static constexpr WidgetPropertyDirty kOverrideFlowDirection{ "_bOverrideFlowDirection", WidgetDirty::kArrange };
-            static constexpr WidgetPropertyDirty kArrBoundProperty[] = { kOpacity, kRenderTransform, kVisibility, kEnabled, kStyleClass, kFlowDirection, kOverrideFlowDirection };
-        };
-    } // namespace
+        static constexpr WidgetPropertyDirty kOpacity{ SW_PROPERTY_NAME_TEXT( Widget, _opacity ), WidgetDirty::kOpacity };
+        static constexpr WidgetPropertyDirty kRenderTransform{ SW_PROPERTY_NAME_TEXT( Widget, _renderTransform ), WidgetDirty::kTransform | WidgetDirty::kArrange }; // 지난 슬롯 위치에 다시 배치한다
+        static constexpr WidgetPropertyDirty kVisibility{ SW_PROPERTY_NAME_TEXT( Widget, _visibility ), WidgetDirty::kVisibility };
+        static constexpr WidgetPropertyDirty kEnabled{ SW_PROPERTY_NAME_TEXT( Widget, _bEnabled ), WidgetDirty::kStyle | WidgetDirty::kPaint }; // 꺼짐 상태 스타일이 바뀐다
+        static constexpr WidgetPropertyDirty kStyleClass{ SW_PROPERTY_NAME_TEXT( Widget, _styleClass ), WidgetDirty::kStyle };
+        static constexpr WidgetPropertyDirty kFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _flowDirection ), WidgetDirty::kArrange };
+        static constexpr WidgetPropertyDirty kOverrideFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _bOverrideFlowDirection ), WidgetDirty::kArrange };
+        static constexpr WidgetPropertyDirty kArrRow[] = { kOpacity, kRenderTransform, kVisibility, kEnabled, kStyleClass, kFlowDirection, kOverrideFlowDirection };
+    };
+} // namespace sw
+
+namespace sw
+{
+    static_assert( CursorShape{} == CursorShape::Arrow, "Widget::_cursorShape{} relies on Arrow being the zero value (the header sees only the forward declaration)" );
 
     Widget::Widget()
         : _paintCache{}
@@ -90,7 +91,7 @@ namespace sw
         if ( _styleClass == styleClass )
             return;
         _styleClass = styleClass;
-        invalidate( WidgetInternal::kStyleClass._dirtyReason );
+        invalidate( BoundProperty::kStyleClass._dirtyReason );
     }
 
     void Widget::setVisibility( WidgetVisibility visibility )
@@ -98,7 +99,7 @@ namespace sw
         if ( _visibility == visibility )
             return;
         _visibility = visibility;
-        invalidate( WidgetInternal::kVisibility._dirtyReason );
+        invalidate( BoundProperty::kVisibility._dirtyReason );
     }
 
     bool Widget::isVisible() const
@@ -111,7 +112,7 @@ namespace sw
         if ( _bEnabled == bEnabled )
             return;
         _bEnabled = bEnabled;
-        invalidate( WidgetInternal::kEnabled._dirtyReason );
+        invalidate( BoundProperty::kEnabled._dirtyReason );
     }
 
     bool Widget::isEnabledInHierarchy() const
@@ -130,7 +131,7 @@ namespace sw
         if ( _opacity == clamped )
             return;
         _opacity = clamped;
-        invalidate( WidgetInternal::kOpacity._dirtyReason );
+        invalidate( BoundProperty::kOpacity._dirtyReason );
     }
 
     void Widget::setRenderTransform( const WidgetRenderTransform& transform )
@@ -139,7 +140,7 @@ namespace sw
             return;
         _renderTransform = transform;
         // 기하에 덧씌워지는 값이다. 이 위젯을 지난 슬롯 위치에 다시 배치(measure 0)해 자기와 자손 기하에 새 변환을 적용한다.
-        invalidate( WidgetInternal::kRenderTransform._dirtyReason );
+        invalidate( BoundProperty::kRenderTransform._dirtyReason );
     }
 
     void Widget::setFlowDirection( optional<TextDirection> flowDirection )
@@ -149,7 +150,7 @@ namespace sw
         _bOverrideFlowDirection = flowDirection.has_value();
         if ( flowDirection.has_value() )
             _flowDirection = *flowDirection;
-        invalidate( WidgetInternal::kFlowDirection._dirtyReason );
+        invalidate( BoundProperty::kFlowDirection._dirtyReason );
     }
 
     optional<TextDirection> Widget::getFlowDirection() const
@@ -365,12 +366,17 @@ namespace sw
 
     bool Widget::isIdentityProperty( const PropertyInfo& property )
     {
-        return &property == StaticType()->findProperty( hashed_string( "_name" ) );
+        return &property == StaticType()->findProperty( SW_PROPERTY_NAME( Widget, _name ).get() );
+    }
+
+    const PropertyName& Widget::getLayoutSlotPropertyName()
+    {
+        return SW_PROPERTY_NAME( Widget, _slot );
     }
 
     void Widget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( WidgetInternal::kArrBoundProperty, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         invalidate( pRow != nullptr ? pRow->_dirtyReason : WidgetDirty::kLayout | WidgetDirty::kPaint );
     }
 
@@ -395,11 +401,11 @@ namespace sw
     {
     }
 
-    void Widget::notifyValueEdited( const hashed_string& propertyName )
+    void Widget::notifyValueEdited( const PropertyName& propertyName )
     {
         UIScreen* pScreen = _pTree != nullptr ? _pTree->getScreen() : nullptr;
         if ( pScreen != nullptr )
-            pScreen->onWidgetValueEdited( *this, propertyName );
+            pScreen->onWidgetValueEdited( *this, propertyName.get() );
     }
 
     UISubsystem* Widget::findUISubsystem() const

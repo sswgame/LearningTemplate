@@ -552,15 +552,15 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    void CharacterAppearanceComponent::onPropertyChanged( hashed_string propertyName )
+    void CharacterAppearanceComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        const bool bAssembleProperty = propertyName == hashed_string( "_presetID" ) || propertyName == hashed_string( "_seed" ) || propertyName == hashed_string( "_bMergeParts" );
+        const bool bAssembleProperty = propertyName == SW_PROPERTY_NAME( CharacterAppearanceComponent, _presetID ) || propertyName == SW_PROPERTY_NAME( CharacterAppearanceComponent, _seed ) || propertyName == SW_PROPERTY_NAME( CharacterAppearanceComponent, _bMergeParts );
         if ( _bStarted == SW_TRUE && bAssembleProperty )
             requestAssemble();
         GameObjectManager* pManager      = findMutableManager();
         const bool         bSurfaceReady = _bStarted == SW_TRUE && pManager != nullptr;
-        if ( bSurfaceReady && propertyName == hashed_string( "_surfaceChannelsPath" ) )
+        if ( bSurfaceReady && propertyName == SW_PROPERTY_NAME( CharacterAppearanceComponent, _surfaceChannelsPath ) )
         {
             setCanEverTick( true ); // 새 채널은 틱이 감쇠시킨다
             rebuildSurfaceState( _surfaceRegionCount );

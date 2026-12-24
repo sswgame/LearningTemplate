@@ -73,7 +73,7 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    void TagComponent::onPropertyChanged( hashed_string propertyName )
+    void TagComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         _tags.normalizeAndReport( getOwnerName().c_str() );

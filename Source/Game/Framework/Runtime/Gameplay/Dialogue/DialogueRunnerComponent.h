@@ -115,7 +115,7 @@ namespace sw
         /** @brief 읽어 들인 `_graphPath` 로 그래프를 다시 엽니다. 플레이 전(에디터)에도 Start Dialogue 가 그 그래프를 돌립니다. */
         void onPostLoad() override;
         /** @brief `_graphPath` 가 바뀌면 그 그래프를 다시 엽니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 대화의 진행(상태 · 지금 노드 · 진행 번호)입니다. 줄 · 선택지는 노드에서 다시 선다. 그래프를 연 뒤(`onBeginPlay`)에 되돌린다. */
         SW_DECLARE_STATE_IO_OR_REVERT();
         SW_DEFERRED_STATE_RESTORE( _restore );

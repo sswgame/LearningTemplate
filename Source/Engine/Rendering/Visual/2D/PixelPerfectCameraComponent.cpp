@@ -97,7 +97,7 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
         /** @brief 켜고 끄면(`_bActive`) 띠 배치를 더티로 — 빌더가 다시 본다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /**
          * @brief 뷰포트 하나에서 배율 · 직교 높이 · 스냅 단위 · 띠를 고릅니다(순수 함수 — 테스트가 직접 부릅니다).
@@ -197,7 +197,7 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void PixelPerfectCameraComponent::onPropertyChanged( hashed_string propertyName )
+    void PixelPerfectCameraComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         if ( propertyName == getActivePropertyName() )

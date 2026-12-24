@@ -100,7 +100,7 @@ namespace sw
         /** @brief 읽어 들인 `_effectPath` 로 효과를 다시 만듭니다. */
         void onPostLoad() override;
         /** @brief `_effectPath` · `_seed` 가 바뀌면 효과를 다시 만들고, `_listUserParameter` 가 바뀌면 값만 다시 풉니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 처음부터 다시 재생합니다(입자를 지우고 방출기 시간을 0 으로). 효과가 없으면 재생하지 않습니다. */
         FUNCTION( Category = "Playback", DisplayName = "Play", CallInEditor )

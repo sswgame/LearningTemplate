@@ -72,7 +72,7 @@ namespace sw
         void onPostLoad() override;
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 정의를 코드로 넣습니다. 테이블보다 우선합니다. */
         void setDefinition( const InteractionDef& def );

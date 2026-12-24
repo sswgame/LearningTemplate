@@ -42,7 +42,7 @@ namespace sw
         explicit NavMeshObstacleComponent( GameObject& owner );
         ~NavMeshObstacleComponent() override = default;
 
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 지금 오브젝트 자세의 뚫는 부피입니다(로컬 월드). 오브젝트가 없으면 false 입니다. */
         [[nodiscard]] bool makeVolume( NavConvexVolume& outVolume ) const;

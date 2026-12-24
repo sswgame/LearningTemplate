@@ -636,13 +636,12 @@ namespace sw::editor
             componentTarget._collectEditTargets = SW_DELEGATE_METHOD( Delegate<void( vector<Component*>& )>, &InspectorViewModel::collectMultiEditTargets, &_viewModel );
         }
 
-        // 확장은 이 타입과 그 기반 타입들에 등록된 것 전부다(기반에서 파생 순서). 각자 자기 영역을 그리고 직접 그린 리플렉션 프로퍼티만 감춘다. 나머지 리플렉션
+        // 확장은 이 타입과 그 기반 타입들에 등록된 것 전부다(기반에서 파생 순서). 각자 자기 영역을 그리고 `InspectorExtension` 으로 선언한 프로퍼티만 감춘다. 나머지 리플렉션
         // 프로퍼티는 상속한 것까지 아래에서 그린다(언리얼 Details 의 `IDetailCustomization` 과 `HideProperty`). 확장은 대상을 값(씬 · 오브젝트 · 컴포넌트 id)으로 받는다.
         // 확장의 쓰기는 대상 하나에만 가므로 다중 선택 카드에는 걸지 않는다 — 그 프로퍼티는 반사 칸으로 그려 선택 전부에 입힌다.
-        static const vector<IComponentInspector*> s_listNoInspector{};
-        const vector<IComponentInspector*>&       listInspector = bSingleObject ? InspectorViewModel::getInspectorsForType( card._typeName ) : s_listNoInspector;
-        vector<hashed_string>                     listDrawnName;
-        for ( IComponentInspector* pInspector : listInspector )
+        static const ComponentInspectorSet s_noInspector{};
+        const ComponentInspectorSet&       inspectorSet = bSingleObject ? InspectorViewModel::getInspectorsForType( card._typeName ) : s_noInspector;
+        for ( IComponentInspector* pInspector : inspectorSet._listInspector )
         {
             // 확장 영역도 프로퍼티 위젯과 같은 규칙으로 되돌리기와 dirty 에 남긴다. 영역을 하나로 묶어 위젯 하나처럼 추적하므로
             // 영역이 위젯마다 추적하지 않아도 된다. 확장은 컴포넌트에 바로 쓰므로 처음 활성인 프레임에 그 컴포넌트의 값 글을 찍는다.
@@ -651,10 +650,9 @@ namespace sw::editor
                 pInspector->drawSection( componentTarget );
             }
             PropertyGridUndo::trackComponentRegion( _propertyGrid.editModel(), rules._scope, _state._objectID, card._componentID, card._typeDisplayName.c_str() );
-            pInspector->collectDrawnProperties( listDrawnName );
         }
 
-        _propertyGrid.drawProperties( componentTarget, "Properties", listDrawnName );
+        _propertyGrid.drawProperties( componentTarget, "Properties", inspectorSet._listDrawnProperty );
         if ( bSingleObject )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
@@ -666,7 +664,7 @@ namespace sw::editor
             _propertyGrid.drawListedMethods( componentTarget );
         }
 
-        for ( IComponentInspector* pInspector : listInspector )
+        for ( IComponentInspector* pInspector : inspectorSet._listInspector )
         {
             pInspector->drawFooter( componentTarget );
         }

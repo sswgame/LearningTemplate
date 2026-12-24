@@ -44,13 +44,6 @@ namespace sw::editor
                 const float3& world = values._worldPosition;
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "World", TextArgumentList().addDecimal( "worldX", static_cast<float64>( world._x ), 2 ).addDecimal( "worldY", static_cast<float64>( world._y ), 2 ).addDecimal( "worldZ", static_cast<float64>( world._z ), 2 ) ).c_str() );
             }
-
-            void collectDrawnProperties( vector<hashed_string>& outListName ) const override
-            {
-                static const hashed_string s_arrName[] = { hashed_string( "_localPosition" ), hashed_string( "_localRotation" ),
-                                                           hashed_string( "_localScale" ) };
-                outListName.insert( outListName.end(), std::begin( s_arrName ), std::end( s_arrName ) );
-            }
         };
     } // namespace
 

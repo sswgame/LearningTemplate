@@ -717,11 +717,10 @@ namespace sw
         applyWorldQuadScale();
     }
 
-    void WidgetComponent::onPropertyChanged( hashed_string propertyName )
+    void WidgetComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_worldSizeName( "_worldSize" );
-        if ( propertyName == s_worldSizeName )
+        if ( propertyName == SW_PROPERTY_NAME( WidgetComponent, _worldSize ) )
             applyWorldQuadScale();
     }
 } // namespace sw

@@ -717,31 +717,27 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void SkeletalAnimatorComponent::onPropertyChanged( hashed_string propertyName )
+    void SkeletalAnimatorComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_graphPathName( "_animationGraphPath" );
-        static const hashed_string s_setPathName( "_animationSetPath" );
-        static const hashed_string s_blendName( "_blend" );
-        static const hashed_string s_linkedLayerName( "_listLinkedLayer" );
-        if ( propertyName == s_graphPathName )
+        if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _animationGraphPath ) )
         {
             const hashed_string state = _graphPlayer.getCurrentStateName();
             loadGraph();
             (void)crossfade( state.empty() ? hashed_string( _initialState ) : state, LoopMode::Loop, Duration::zero() );
         }
-        else if ( propertyName == s_setPathName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _animationSetPath ) )
         {
             const string path = _animationSetPath.path();
             setAnimationSetPath( path ); // 재생 중이던 상태는 세터가 잇는다
             if ( _graphPlayer.getCurrentStateName().empty() )
                 (void)crossfade( hashed_string( _initialState ), LoopMode::Loop, Duration::zero() );
         }
-        else if ( propertyName == s_blendName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _blend ) )
         {
             _graphPlayer.setDefaultBlendSeconds( _blend );
         }
-        else if ( propertyName == s_linkedLayerName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _listLinkedLayer ) )
         {
             refreshLinkedLayers();
         }

@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Editor/Panels/Inspector/Model/IComponentInspector.h"
-
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -33,7 +33,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    const vector<IComponentInspector*>& InspectorComponentSubsystem::getInspectorsForType( const TypeInfo& type )
+    const ComponentInspectorSet& InspectorComponentSubsystem::getInspectorsForType( const TypeInfo& type )
     {
         // 모듈 리로드는 TypeInfo 주소를 바꾼다 — 레지스트리 세대가 바뀌면 타입별 목록을 버린다. 확장 목록이 바뀌면 `resetTypeCache` 가 버린다.
         const uint32 typeGeneration = TypeRegistry::getGeneration();
@@ -43,15 +43,21 @@ namespace sw::editor
         if ( iter != _mapTypeInspector.end() )
             return iter->second;
 
-        vector<IComponentInspector*> listInspector;
+        ComponentInspectorSet inspectorSet{};
         for ( const TypeInfo* pType : type.getTypeChain() )
         {
             IComponentInspector* pInspector = find( pType->_name.c_str() );
-            if ( pInspector != nullptr )
-                listInspector.push_back( pInspector );
+            if ( pInspector == nullptr )
+                continue;
+            inspectorSet._listInspector.push_back( pInspector );
+            for ( const PropertyInfo& prop : pType->getProperties( TypeScope::Own ) )
+            {
+                if ( prop._metadata->getEditor()._bInspectorExtension == SW_TRUE )
+                    inspectorSet._listDrawnProperty.push_back( prop._name );
+            }
         }
-        VectorUtil::reverse( listInspector ); // 사슬은 파생 → 기반이다. 확장은 기반 → 파생으로 그린다
-        return _mapTypeInspector.emplace( &type, std::move( listInspector ) ).first->second;
+        VectorUtil::reverse( inspectorSet._listInspector ); // 사슬은 파생 → 기반이다. 확장은 기반 → 파생으로 그린다
+        return _mapTypeInspector.emplace( &type, std::move( inspectorSet ) ).first->second;
     }
 
     void InspectorComponentSubsystem::resetTypeCache( uint32 typeGeneration )

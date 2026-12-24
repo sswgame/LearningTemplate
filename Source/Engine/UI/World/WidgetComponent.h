@@ -136,7 +136,7 @@ namespace sw
         /** @brief 등록을 해제합니다(화면 마커 위젯을 뗍니다). */
         void onEndPlay() override;
         /** @brief 플레이 중 인스펙터에서 바꾼 `World Size` 를 사각형 메시에도 건다(광선 판정과 보이는 사각형이 같아야 한다). */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 띄울 위젯을 넘깁니다. 시작 뒤면 곧바로 마커로 붙고, 시작 전이면 시작할 때 붙습니다(기존 위젯은 지웁니다). */
         void setContent( unique_ptr<Widget> content );

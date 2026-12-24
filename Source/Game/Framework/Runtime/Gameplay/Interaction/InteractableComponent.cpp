@@ -138,7 +138,7 @@ namespace sw
             resolveDefinition();
     }
 
-    void InteractableComponent::onPropertyChanged( hashed_string propertyName )
+    void InteractableComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         resolveDefinition();

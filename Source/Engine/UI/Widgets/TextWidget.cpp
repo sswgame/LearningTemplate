@@ -14,6 +14,7 @@
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -28,22 +29,29 @@ namespace sw
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
 
-            // 칸마다 무효화 한 줄 — 세터와 바인딩이 함께 읽는다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부른다.
-            static constexpr uint32              kPaintDirty         = WidgetDirty::kPaint;
-            static constexpr WidgetPropertyDirty kArrPaintProperty[] = {
-                {       "_color", kPaintDirty},
-                {"_outlineColor", kPaintDirty},
-                {"_outlineWidth", kPaintDirty}
-            };
-            static constexpr uint32              kTextDirty         = WidgetDirty::kLayout | WidgetDirty::kPaint;
-            static constexpr WidgetPropertyDirty kArrTextProperty[] = {
-                {      "_text", kTextDirty},
-                {     "_style", kTextDirty},
-                { "_bRichText", kTextDirty},
-                {"_bLocalized", kTextDirty}
-            };
+            /** @brief 색 · 외곽선은 그리기만, 글 칸은 배치까지 바뀝니다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부릅니다. */
+            static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
+            static constexpr uint32 kTextDirty  = WidgetDirty::kLayout | WidgetDirty::kPaint;
         };
     } // namespace
+} // namespace sw
+
+namespace sw
+{
+    struct TextWidget::BoundProperty
+    {
+        static constexpr WidgetPropertyDirty kArrPaintRow[] = {
+            {SW_PROPERTY_NAME_TEXT( TextWidget,        _color ), TextWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget, _outlineColor ), TextWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget, _outlineWidth ), TextWidgetInternal::kPaintDirty}
+        };
+        static constexpr WidgetPropertyDirty kArrTextRow[] = {
+            {SW_PROPERTY_NAME_TEXT( TextWidget,       _text ), TextWidgetInternal::kTextDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget,      _style ), TextWidgetInternal::kTextDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget,  _bRichText ), TextWidgetInternal::kTextDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget, _bLocalized ), TextWidgetInternal::kTextDirty}
+        };
+    };
 } // namespace sw
 
 namespace sw
@@ -120,13 +128,13 @@ namespace sw
 
     void TextWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( TextWidgetInternal::kArrPaintProperty, property );
+        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( BoundProperty::kArrPaintRow, property );
         if ( pPaintRow != nullptr )
         {
             invalidate( pPaintRow->_dirtyReason );
             return;
         }
-        if ( findBoundPropertyDirty( TextWidgetInternal::kArrTextProperty, property ) != nullptr )
+        if ( findBoundPropertyDirty( BoundProperty::kArrTextRow, property ) != nullptr )
         {
             invalidateText();
             return;

@@ -34,7 +34,7 @@ namespace sw
         const TagContainer& getTags() const;
 
         /** @brief 인스펙터가 `_tags` 를 직접 썼으면 정렬 · 유일을 다시 세우고(`TagContainer::normalizeAndReport`) 색인을 맞춥니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 상태 읽기가 `_tags` 를 채웠으면 스폰 태그를 버리고 색인을 맞춥니다. 정렬 · 유일은 읽기 끝이 세웠다(`TagContainer` 의 `SW_SERIALIZE_POST_READ`). */
         void onPostLoad() override;
         /** @brief 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 처음 쓰기 전의 태그로 되돌립니다(풀 반환). 쓴 적이 없으면 그대로입니다. */

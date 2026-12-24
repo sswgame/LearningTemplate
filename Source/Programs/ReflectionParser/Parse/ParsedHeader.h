@@ -260,6 +260,8 @@ namespace sw
         /** @brief 자동 읽기(`readProperties`)가 건너뛰고 주인의 손 코드가 읽는 칸입니다(PROPERTY(HandRead)). */
         uint8 _bHandRead        : 1;
         uint8 _bHideInInspector : 1;
+        /** @brief 인스펙터 확장이 직접 그리는 칸입니다(PROPERTY(InspectorExtension)). */
+        uint8 _bInspectorExtension : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
          * @details 코드젠은 오프셋 대신 그 메서드를 부르는 `PropertyInfo::_pValueAccessor` 를 냅니다(`_memberName` 이 메서드 이름).

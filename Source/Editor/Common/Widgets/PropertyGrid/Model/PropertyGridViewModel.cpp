@@ -189,9 +189,9 @@ namespace sw::editor
                     return;
                 // 이 알림을 빠뜨리면 값에 반응하는 상태(트랜스폼 캐시 · 렌더 상태)가 어긋난다. 검증은 로그 없이 맵 검사 결과만 바꾼다(끄는 동안 프레임마다 온다).
                 if ( pComponent != nullptr )
-                    pComponent->onPropertyChanged( request._path._root );
+                    pComponent->onPropertyChanged( PropertyName::fromData( request._path._root ) );
                 else
-                    pObject->onPropertyChanged( request._path._root );
+                    pObject->onPropertyChanged( PropertyName::fromData( request._path._root ) );
                 (void)ObjectValidation::reportGameObject( *pObject, false );
                 if ( listOther.empty() )
                     return;
@@ -1120,9 +1120,9 @@ namespace sw::editor
     void PropertyGridViewModel::notifyPropertyEdited( const PropertyInfo& prop )
     {
         if ( _pComponent != nullptr )
-            _pComponent->onPropertyChanged( prop._name );
+            _pComponent->onPropertyChanged( prop.getPropertyName() );
         else if ( _pObject != nullptr )
-            _pObject->onPropertyChanged( prop._name );
+            _pObject->onPropertyChanged( prop.getPropertyName() );
 
         // 씬 밖 객체(환경설정, 문서)는 대상이 지정한 곳으로 알린다.
         if ( _onEdited.isBound() )

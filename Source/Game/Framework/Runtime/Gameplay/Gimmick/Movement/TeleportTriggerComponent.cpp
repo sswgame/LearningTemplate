@@ -150,7 +150,7 @@ namespace sw
         _listApproach.clear();
     }
 
-    void TeleportTriggerComponent::onPropertyChanged( hashed_string propertyName )
+    void TeleportTriggerComponent::onPropertyChanged( PropertyName propertyName )
     {
         TriggerComponent::onPropertyChanged( propertyName );
         if ( propertyName != getActivePropertyName() )

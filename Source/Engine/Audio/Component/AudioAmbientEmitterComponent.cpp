@@ -24,7 +24,7 @@ namespace sw
         _seenTransformVersion = 0;
     }
 
-    void AudioAmbientEmitterComponent::onPropertyChanged( hashed_string propertyName )
+    void AudioAmbientEmitterComponent::onPropertyChanged( PropertyName propertyName )
     {
         AudioEmitterComponent::onPropertyChanged( propertyName );
         _seenTransformVersion = 0; // `setVolume` 과 같은 이유 — 인스펙터가 모양을 바꿨을 수 있다

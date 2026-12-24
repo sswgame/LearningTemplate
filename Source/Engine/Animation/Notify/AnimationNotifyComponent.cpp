@@ -99,11 +99,10 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void AnimationNotifyComponent::onPropertyChanged( hashed_string propertyName )
+    void AnimationNotifyComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_pathName( "_notifyTablePath" );
-        if ( propertyName == s_pathName )
+        if ( propertyName == SW_PROPERTY_NAME( AnimationNotifyComponent, _notifyTablePath ) )
             loadNotifyTable();
     }
 

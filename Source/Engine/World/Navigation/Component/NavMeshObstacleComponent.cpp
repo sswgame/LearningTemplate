@@ -73,7 +73,7 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    void NavMeshObstacleComponent::onPropertyChanged( hashed_string propertyName )
+    void NavMeshObstacleComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         _bShapeDirty = SW_TRUE;

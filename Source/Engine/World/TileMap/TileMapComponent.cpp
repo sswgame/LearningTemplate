@@ -222,14 +222,9 @@ namespace sw
         _bLoaded = SW_TRUE;
     }
 
-    void TileMapComponent::onPropertyChanged( hashed_string propertyName )
+    void TileMapComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_tileMapName( "_tileMapPath" );
-        static const hashed_string s_materialName( "_materialPath" );
-        static const hashed_string s_sortingLayerName( "_sortingLayer" );
-        static const hashed_string s_orderName( "_orderInLayer" );
-        static const hashed_string s_renderFlagsName( "_renderFlags" );
         // 켜고 끄기를 빌더가 다시 보게 — 다른 칸은 다음 rebuild 가 맞춘다.
         if ( propertyName == getActivePropertyName() )
         {
@@ -237,14 +232,14 @@ namespace sw
             return;
         }
         // 패스 · 레이어 값은 지금 배치에 다시 싣는다(배치가 값이 바뀐 항목을 더티로 표시한다). 다시 짓지 않는다.
-        if ( propertyName == s_renderFlagsName )
+        if ( propertyName == SW_PROPERTY_NAME( TileMapComponent, _renderFlags ) )
         {
             TileMapComponentInternal::forEachBatch( _listChunkBatch, [this]( SpriteInstanceBatch& batch )
             { batch.setOwnerComponent( this, _renderFlags ); } );
             return;
         }
         // 편집 중 미리보기 — 맵이 바뀌면 다시 읽고, 머티리얼 · 정렬이 바뀌면 배치를 다시 만든다.
-        if ( propertyName == s_tileMapName )
+        if ( propertyName == SW_PROPERTY_NAME( TileMapComponent, _tileMapPath ) )
         {
             _bLoaded = SW_FALSE;
             if ( _tileMapPath.empty() == false && loadTileMap() )
@@ -253,7 +248,7 @@ namespace sw
                 releaseChunks();
             return;
         }
-        const bool bLooksChanged = propertyName == s_materialName || propertyName == s_sortingLayerName || propertyName == s_orderName;
+        const bool bLooksChanged = propertyName == SW_PROPERTY_NAME( TileMapComponent, _materialPath ) || propertyName == SW_PROPERTY_NAME( TileMapComponent, _sortingLayer ) || propertyName == SW_PROPERTY_NAME( TileMapComponent, _orderInLayer );
         if ( bLooksChanged && _bLoaded == SW_TRUE )
             (void)rebuildChunks(); // 관리자가 없으면 그릴 곳이 없다
     }

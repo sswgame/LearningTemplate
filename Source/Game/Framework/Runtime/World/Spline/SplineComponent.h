@@ -45,7 +45,7 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 받은 상태는 시작이 지금 변환으로 굳힌 뒤에 연다. 언리얼 BeginPlay 뒤 리플레이 스트림 적용, 유니티 `OnAfterDeserialize` 자리다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 조절점, 방식, 닫힘을 한 번에 바꾸고 곡선을 다시 만듭니다. */
         void setControlPoints( const vector<float3>& listControlPoint, SplineKind type, bool bClosed );

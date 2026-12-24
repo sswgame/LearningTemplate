@@ -433,7 +433,7 @@ namespace sw::editor
                 changedCount += remapComponentAssetPaths( *pComponent, mapOldToNew, listChanged );
                 for ( const hashed_string& propertyName : listChanged )
                 {
-                    pComponent->onPropertyChanged( propertyName ); // 자원을 새 id 로 다시 잡는다(인스펙터 편집과 같은 알림)
+                    pComponent->onPropertyChanged( PropertyName::fromData( propertyName ) ); // 자원을 새 id 로 다시 잡는다(인스펙터 편집과 같은 알림)
                 }
             }
         } );

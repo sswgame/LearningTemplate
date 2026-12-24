@@ -56,7 +56,7 @@ namespace sw
         /** @brief 채움과 흔적을 참 비율 쪽으로 옮기고, 틱 뒤에 막대 값을 넣게 합니다. */
         void onTick( TickContext& context ) override;
         /** @brief 보임, 색, 비율 필드를 고치면 막대를 다시 채웁니다. 켜고 끄기도 포함합니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 풀 반환: 시작할 때의 보임으로 돌리고, 비율은 다시 켜진 뒤 첫 틱에 같은 오브젝트의 체력 원천에서 흔적 없이 다시 읽습니다(`onBeginPlay` 와 같은 규칙).
          * @details 되돌리는 순간에는 원천도 아직 되돌리기 전이거나 꺼낸 쪽이 체력을 정하기 전이라, 그 값을 믿지 않고 첫 틱에 읽는다. 원천이 없으면 시작할 때 저장된 칸이다.

@@ -49,6 +49,9 @@ namespace sw
         void   handleClick() override;
 
     private:
+        /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
+        struct BoundProperty;
+
         CheckedDelegate _onCheckedChanged;
         PROPERTY( DisplayName = "Box Color" )
         float4 _boxColor;

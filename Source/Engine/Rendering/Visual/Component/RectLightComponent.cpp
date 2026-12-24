@@ -32,25 +32,25 @@ namespace sw
     void RectLightComponent::setSourceWidth( float32 width )
     {
         _sourceWidth = MathUtil::max( width, kMinSourceSize );
-        onPropertyChanged( hashed_string( "_sourceWidth" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( RectLightComponent, _sourceWidth ) );
     }
 
     void RectLightComponent::setSourceHeight( float32 height )
     {
         _sourceHeight = MathUtil::max( height, kMinSourceSize );
-        onPropertyChanged( hashed_string( "_sourceHeight" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( RectLightComponent, _sourceHeight ) );
     }
 
     void RectLightComponent::setRadius( float32 radius )
     {
         _radius = MathUtil::max( radius, kMinRadius );
-        onPropertyChanged( hashed_string( "_radius" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( RectLightComponent, _radius ) );
     }
 
     void RectLightComponent::setTwoSided( bool bTwoSided )
     {
         _bTwoSided = bTwoSided ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bTwoSided" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( RectLightComponent, _bTwoSided ) );
     }
 
     void RectLightComponent::writeGPULightKindProperties( GPULight& outLight ) const

@@ -104,7 +104,7 @@ namespace sw
         /** @brief 플레이가 시작될 때 월드 행렬을 맞춥니다. */
         void onBeginPlay() override;
         /** @brief 로컬 TRS PROPERTY 가 바뀌면 월드 캐시를 더티로 표시합니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /**
          * @brief 월드 행렬이 실제로 다시 계산된 직후 불립니다.
@@ -373,13 +373,13 @@ namespace sw
 
     private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */
-        PROPERTY( Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
+        PROPERTY( InspectorExtension, Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
         float3& getLocalPositionRef() { return _pTransformPage->_arrLocalPosition[getPageIndex()]; }
         /** @brief 로컬 회전 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localRotation` 을 찾습니다. */
-        PROPERTY( Name = "_localRotation", Category = "Transform", DisplayName = "Rotation", Tooltip = "Local Euler angles (Pitch, Yaw, Roll)", Units = rad )
+        PROPERTY( InspectorExtension, Name = "_localRotation", Category = "Transform", DisplayName = "Rotation", Tooltip = "Local Euler angles (Pitch, Yaw, Roll)", Units = rad )
         float3& getLocalRotationRef() { return _pTransformPage->_arrLocalRotation[getPageIndex()]; }
         /** @brief 로컬 스케일 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localScale` 을 찾습니다. */
-        PROPERTY( Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
+        PROPERTY( InspectorExtension, Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
         float3& getLocalScaleRef() { return _pTransformPage->_arrLocalScale[getPageIndex()]; }
 
     private:

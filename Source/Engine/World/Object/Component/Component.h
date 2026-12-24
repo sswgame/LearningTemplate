@@ -399,7 +399,7 @@ namespace sw
          */
         virtual void onStateApplied( bool /*bRestored*/ ) {}
         /** @brief 프로퍼티가 바뀌었을 때 불리는 콜백입니다. */
-        virtual void onPropertyChanged( hashed_string propertyName );
+        virtual void onPropertyChanged( PropertyName propertyName );
         /**
          * @brief 시퀀서 · 트윈이 @p path 의 값을 읽습니다. 기본은 리플렉션 경로(`ReflectedAnimation`)라 형식 등록만으로 붙고, 파라미터 · 위젯처럼 칸이 아닌 값을 가진 컴포넌트가 재정의합니다.
          */
@@ -474,7 +474,7 @@ namespace sw
         /** @brief 컴포넌트를 켜거나 끕니다. */
         void setActive( bool bActive );
         /** @brief `setActive` 가 `onPropertyChanged` 로 알리는 프로퍼티 이름(`_bActive`)입니다. 파생 컴포넌트가 "켜고 끄기만 바뀌었다" 를 가를 때 이것과 견줍니다. */
-        static const hashed_string& getActivePropertyName();
+        static const PropertyName& getActivePropertyName();
         /**
          * @brief 주 틱에 참여할지 설정합니다. 생성자에서 끄면(언리얼의 `bCanEverTick = false`) 끈 것이 이깁니다.
          * @details 기본값은 "`onTick` 을 오버라이드했는가" 이다(유니티는 `Update` 가 있으면 부른다). `GameObject::addComponent` 가

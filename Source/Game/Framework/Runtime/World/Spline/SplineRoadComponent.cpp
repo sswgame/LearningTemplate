@@ -56,7 +56,7 @@ namespace sw
         refreshPreview();
     }
 
-    void SplineRoadComponent::onPropertyChanged( hashed_string propertyName )
+    void SplineRoadComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         refreshPreview();

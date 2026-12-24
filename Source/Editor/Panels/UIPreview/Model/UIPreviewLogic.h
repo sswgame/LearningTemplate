@@ -27,6 +27,7 @@ namespace sw
 
     class BoxPanel;
     class GridPanel;
+    class hashed_string;
     class PanelWidget;
     class TypeRegistry;
     class UIScreen;
@@ -222,7 +223,7 @@ namespace sw::editor
         /** @brief 문서 순서 번호 @p ordinal 의 위젯 번호입니다. 범위 밖이면 무효입니다. */
         static WidgetID findWidgetByOrdinal( const WidgetTree& tree, uint32 ordinal );
         /** @brief 위젯의 프로퍼티 @p name (기반 타입 것 포함)입니다. 없으면 nullptr 입니다. */
-        static const PropertyInfo* findWidgetProperty( const Widget& widget, string_view name );
+        static const PropertyInfo* findWidgetProperty( const Widget& widget, const hashed_string& name );
         /** @brief 프로퍼티의 지금 값을 문서에 쓰는 텍스트(XML 속성 값과 같은 형태)로 돌려줍니다. */
         static string formatWidgetProperty( const Widget& widget, const PropertyInfo& prop );
         /**

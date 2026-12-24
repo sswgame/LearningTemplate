@@ -84,7 +84,7 @@ namespace sw
         ~SkeletalMeshComponent() override;
 
         void onBeginPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 메시와 머티리얼을 해석하고, 스킨드 메시이면 컴포넌트 전용 메시를 만들고, 스켈레톤을 읽습니다. */
         void resolveRenderAssets() override;
 

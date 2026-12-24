@@ -102,7 +102,7 @@ namespace sw
         /** @brief 받은 회로 상태를 회로에 입힙니다(`applySavedState`). 시작에서 연 것이면 노드 연결 전이라 작동기는 돌지 않는다(`onPostLoad` 와 같은 길). */
         void onStateApplied( bool bRestored ) override;
         void onTick( TickContext& context ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 노드를 추가합니다. 코드로 만드는 회로와 테스트에 씁니다. @p target 이 비어 있으면 소유자입니다. 다음 `rebuild` 부터 반영됩니다. */
         void addNode( const hashed_string& id, const hashed_string& kind, string_view params, GameObjectHandle target = GameObjectHandle{} );

@@ -29,9 +29,8 @@ namespace sw
 
 namespace sw::editor
 {
+    struct ComponentInspectorSet;
     struct EditorCommandTarget;
-
-    class IComponentInspector;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -217,8 +216,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 확장 창구
         // ------------------------------------------------------------------------------
-        /** @brief 타입 이름 @p typeName 과 그 기반에 등록된 인스펙터 확장입니다(기반 → 파생 순서). */
-        static const vector<IComponentInspector*>& getInspectorsForType( const hashed_string& typeName );
+        /** @brief 타입 이름 @p typeName 과 그 기반에 등록된 인스펙터 확장(기반 → 파생 순서)과 그 확장이 그리는 칸입니다. */
+        static const ComponentInspectorSet& getInspectorsForType( const hashed_string& typeName );
         /**
          * @brief 보이는 오브젝트에 종류 @p typeName 의 컴포넌트를 더하라고 게임 스레드에 요청합니다(되돌리기 한 단계, `EditorSceneCommands::addComponent`).
          * @return 요청을 남겼으면 true, 보이는 오브젝트가 없어 요청하지 않았으면 false 입니다. 더하기의 성공은 아니다(실패는 게임 단계의 명령이 알린다).

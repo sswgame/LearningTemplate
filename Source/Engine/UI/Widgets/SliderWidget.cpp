@@ -10,6 +10,7 @@
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -21,21 +22,35 @@ namespace sw
             /** @brief 한 단계를 정하지 않았을 때의 범위 비율입니다. */
             static constexpr float32 kDefaultStepFraction = 0.05f;
 
-            // 칸마다 무효화 한 줄 — 세터와 바인딩이 함께 읽는다(값 · 범위 · 색은 그리기만 바뀐다).
-            static constexpr uint32              kPaintDirty               = WidgetDirty::kPaint;
-            static constexpr WidgetPropertyDirty kArrSliderBoundProperty[] = {
-                {   "_value", kPaintDirty},
-                {"_minValue", kPaintDirty},
-                {"_maxValue", kPaintDirty},
-                {    "_step", kPaintDirty}
-            };
-            static constexpr WidgetPropertyDirty kArrProgressBoundProperty[] = {
-                {        "_percent", kPaintDirty},
-                {      "_fillColor", kPaintDirty},
-                {"_backgroundColor", kPaintDirty}
-            };
+            /** @brief 값 · 범위 · 색은 그리기만 바뀝니다. 세터와 칸 표가 함께 읽는다. */
+            static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
         };
     } // namespace
+} // namespace sw
+
+namespace sw
+{
+    struct SliderWidget::BoundProperty
+    {
+        static constexpr WidgetPropertyDirty kArrRow[] = {
+            {SW_PROPERTY_NAME_TEXT( SliderWidget,    _value ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget, _minValue ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget, _maxValue ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget,     _step ), SliderWidgetInternal::kPaintDirty}
+        };
+    };
+} // namespace sw
+
+namespace sw
+{
+    struct ProgressBarWidget::BoundProperty
+    {
+        static constexpr WidgetPropertyDirty kArrRow[] = {
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,         _percent ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,       _fillColor ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget, _backgroundColor ), SliderWidgetInternal::kPaintDirty}
+        };
+    };
 } // namespace sw
 
 namespace sw
@@ -50,6 +65,26 @@ namespace sw
     }
 
     SliderWidget::~SliderWidget() = default;
+
+    const PropertyName& SliderWidget::getValuePropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _value );
+    }
+
+    const PropertyName& SliderWidget::getMinValuePropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _minValue );
+    }
+
+    const PropertyName& SliderWidget::getMaxValuePropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _maxValue );
+    }
+
+    const PropertyName& SliderWidget::getStepPropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _step );
+    }
 
     void SliderWidget::setRange( float32 minValue, float32 maxValue, float32 step )
     {
@@ -79,7 +114,7 @@ namespace sw
         const float32 previous = _value;
         setValue( value );
         if ( _value != previous )
-            notifyValueEdited( "_value" );
+            notifyValueEdited( getValuePropertyName() );
     }
 
     void SliderWidget::synchronizeProperties()
@@ -93,7 +128,7 @@ namespace sw
 
     void SliderWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( SliderWidgetInternal::kArrSliderBoundProperty, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );
@@ -237,7 +272,7 @@ namespace sw
 
     void ProgressBarWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( SliderWidgetInternal::kArrProgressBoundProperty, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );

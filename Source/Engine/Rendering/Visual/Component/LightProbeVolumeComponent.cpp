@@ -67,7 +67,7 @@ namespace sw
     void LightProbeVolumeComponent::setRealtime( bool bRealtime )
     {
         _bRealtime = bRealtime ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bRealtime" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightProbeVolumeComponent, _bRealtime ) );
     }
 
     AABB LightProbeVolumeComponent::computeRealtimeVoxelBounds() const
@@ -105,13 +105,13 @@ namespace sw
     void LightProbeVolumeComponent::setVolume( const VolumeBox& volume )
     {
         _volume = volume;
-        onPropertyChanged( hashed_string( "_volume" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightProbeVolumeComponent, _volume ) );
     }
 
     void LightProbeVolumeComponent::setSpacing( float32 spacing )
     {
         _spacing = MathUtil::max( spacing, LightProbeVolumeComponentInternal::kMinSpacing );
-        onPropertyChanged( hashed_string( "_spacing" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightProbeVolumeComponent, _spacing ) );
     }
 
     LightProbeGridLayout LightProbeVolumeComponent::computeLayout() const
@@ -161,12 +161,12 @@ namespace sw
         reloadProbeData();
     }
 
-    void LightProbeVolumeComponent::onPropertyChanged( hashed_string propertyName )
+    void LightProbeVolumeComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        if ( propertyName == hashed_string( "_volume" ) || propertyName == hashed_string( "_spacing" ) )
+        if ( propertyName == SW_PROPERTY_NAME( LightProbeVolumeComponent, _volume ) || propertyName == SW_PROPERTY_NAME( LightProbeVolumeComponent, _spacing ) )
             fitSpacingToProbeLimit();
-        if ( propertyName == hashed_string( "_probeDataPath" ) )
+        if ( propertyName == SW_PROPERTY_NAME( LightProbeVolumeComponent, _probeDataPath ) )
             reloadProbeData();
     }
 

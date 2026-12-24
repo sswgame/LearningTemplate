@@ -44,6 +44,7 @@
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
@@ -600,7 +601,7 @@ namespace sw::editor
         const bool bCannotEditSlot = pWidget == nullptr || UIPreviewLogic::canEditSlotByHandle( *pWidget ) == false || drawSize._x <= 0.0f || drawSize._y <= 0.0f;
         if ( bCannotEditSlot )
             return;
-        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( *pWidget, "_slot" );
+        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( *pWidget, Widget::getLayoutSlotPropertyName().get() );
         if ( pSlotProp == nullptr )
             return;
         const UIViewport& viewport = _model.getViewport();
@@ -825,7 +826,7 @@ namespace sw::editor
         const UIPreviewSlotParams params = UIPreviewLogic::findSlotProperties( widget );
         if ( params._bSizeOverride == false )
             return; // 루트 — 부모가 없어 슬롯을 읽는 쪽이 없다
-        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, "_slot" );
+        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, Widget::getLayoutSlotPropertyName().get() );
         if ( pSlotProp == nullptr )
             return;
         const TypeInfo*                          pParentType = widget.getParent()->getTypeInfo();

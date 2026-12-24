@@ -976,7 +976,7 @@ namespace sw::editor
                     const string_view path = value.getPath();
                     if ( path.empty() || PathText::isSameAssetID( path, relativePath ) == false )
                         return;
-                    pComponent->onPropertyChanged( value._pTopProperty->_name ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
+                    pComponent->onPropertyChanged( value._pTopProperty->getPropertyName() ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
                     ++notified;
                 } ) );
             }

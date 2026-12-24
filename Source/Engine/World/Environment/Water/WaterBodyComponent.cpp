@@ -298,7 +298,7 @@ namespace sw
         queueRebuild( *pManager );
     }
 
-    void WaterBodyComponent::onPropertyChanged( hashed_string propertyName )
+    void WaterBodyComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 켜고 끄기는 수면을 바꾸지 않는다. 다시 만들지 않고 빌더가 다시 확인하게만 한다.

@@ -49,28 +49,16 @@ namespace sw
         refreshDrawModeMesh();
     }
 
-    void SpriteComponent::onPropertyChanged( hashed_string propertyName )
+    void SpriteComponent::onPropertyChanged( PropertyName propertyName )
     {
         MeshComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_textureName( "_textureName" );
-        static const hashed_string s_normalMapName( "_normalMapName" );
-        static const hashed_string s_clipPath( "_clipPath" );
-        static const hashed_string s_spriteLibraryPath( "_spriteLibraryPath" );
-        static const hashed_string s_clipFrame( "_clipFrame" );
-        static const hashed_string s_uvRect( "_uvRect" );
-        static const hashed_string s_tint( "_tint" );
-        static const hashed_string s_sortingLayer( "_sortingLayer" );
-        static const hashed_string s_orderInLayer( "_orderInLayer" );
-        static const hashed_string s_drawMode( "_drawMode" );
-        static const hashed_string s_size( "_size" );
-        static const hashed_string s_sliceBorder( "_sliceBorder" );
-        const bool                 bInstanceDataChanged = propertyName == s_clipFrame || propertyName == s_uvRect || propertyName == s_tint;
-        const bool                 bDrawModeMeshChanged = propertyName == s_drawMode || propertyName == s_size || propertyName == s_sliceBorder;
-        if ( propertyName == s_clipPath || propertyName == s_spriteLibraryPath )
+        const bool bInstanceDataChanged = propertyName == SW_PROPERTY_NAME( SpriteComponent, _clipFrame ) || propertyName == SW_PROPERTY_NAME( SpriteComponent, _uvRect ) || propertyName == SW_PROPERTY_NAME( SpriteComponent, _tint );
+        const bool bDrawModeMeshChanged = propertyName == SW_PROPERTY_NAME( SpriteComponent, _drawMode ) || propertyName == SW_PROPERTY_NAME( SpriteComponent, _size ) || propertyName == SW_PROPERTY_NAME( SpriteComponent, _sliceBorder );
+        if ( propertyName == SW_PROPERTY_NAME( SpriteComponent, _clipPath ) || propertyName == SW_PROPERTY_NAME( SpriteComponent, _spriteLibraryPath ) )
         {
             reloadClip();
         }
-        else if ( propertyName == s_textureName || propertyName == s_normalMapName )
+        else if ( propertyName == SW_PROPERTY_NAME( SpriteComponent, _textureName ) || propertyName == SW_PROPERTY_NAME( SpriteComponent, _normalMapName ) )
         {
             refreshTextureInstance();
         }
@@ -83,7 +71,7 @@ namespace sw
         {
             refreshDrawModeMesh();
         }
-        else if ( propertyName == s_sortingLayer || propertyName == s_orderInLayer )
+        else if ( propertyName == SW_PROPERTY_NAME( SpriteComponent, _sortingLayer ) || propertyName == SW_PROPERTY_NAME( SpriteComponent, _orderInLayer ) )
         {
             refreshSortKey();
         }

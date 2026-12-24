@@ -34,6 +34,7 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -43,9 +44,9 @@ namespace sw::editor
     {
         struct RagdollPreviewViewModelInternal
         {
-            /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다(`PhysicsAsset::_listBody` · `PhysicsAssetBodyDef::_bone`).
-            static constexpr string_view kBodyList = "_listBody";
-            static constexpr string_view kBodyKey  = "_bone";
+            /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
+            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
+            static constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
 
             static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outListRow )
             {
@@ -205,8 +206,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::commitShapeDrag()
     {
-        static const hashed_string s_shapeList( "_listShape" );
-        const PropertyInfo*        pProp = getBodyType()->findProperty( s_shapeList );
+        const PropertyInfo* pProp = getBodyType()->findProperty( SW_PROPERTY_NAME( PhysicsAssetBodyDef, _listShape ).get() );
         if ( pProp != nullptr )
             commitBodyProperty( *pProp );
     }

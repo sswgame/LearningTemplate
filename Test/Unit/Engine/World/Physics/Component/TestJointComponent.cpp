@@ -33,7 +33,7 @@ namespace
             const TypeInfo& type = *JointComponent::StaticType();
             *type.requireCodeProperty( hashed_string( kAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) )       = axis;
             *type.requireCodeProperty( hashed_string( kNormalAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) ) = normalAxis;
-            joint.onPropertyChanged( hashed_string( kNormalAxisName ) );
+            joint.onPropertyChanged( type.requireCodeProperty( hashed_string( kNormalAxisName ) ).getPropertyName() );
         }
     };
 } // namespace
