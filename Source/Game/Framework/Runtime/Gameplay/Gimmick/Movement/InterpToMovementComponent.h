@@ -23,8 +23,8 @@ namespace sw
      * @details 결정: 움직이는 바닥 위 캐릭터의 예측이 서버와 어긋나지 않으려면, 바닥이 "지금까지 쌓은 시간" 이 아니라 "이 틱의 자리" 로 정해져야 한다.
      *          쌓은 시간은 프레임 수 · 멈춤 · 접속 시점에 따라 갈라지지만, 틱의 함수는 같은 틱이면 어디서 다시 돌려도 같다(되감아 다시 시뮬레이션해도 같다).
      *          틱 길이는 월드 서버 틱(`NetClock::kTickStep`) 하나다. 바닥마다 길이를 두면 서버(월드 시계)와 클라이언트(조종 틱)의 시각이 갈린다.
-     *          틱은 씬의 서버 틱이다 — 서버는 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`), 클라이언트와 혼자 하는 게임은 `ControlSystem::getServerTick`(조종 틱에 예측하는 쪽이 알린 차이를 더한 값). 조종 시스템이 없는 씬에서는 틱이 없으므로
-     *          움직이지 않고 한 번 알린다(쌓은 시간으로 대신하지 않는다).
+     *          틱은 씬의 서버 틱이다 — 서버는 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`), 클라이언트와 혼자 하는 게임은 `ControlSystem::getServerTick`(조종 틱에 예측하는 쪽이 알린 차이를 더한 값). 바닥이 조종 시스템을 쥐므로
+     *          폰 · 조종자가 없는 씬에서도 틱이 흐른다(쌓은 시간으로 대신하지 않는다).
      *          자리는 서브틱(`kApplySubTickID`, DuringPhysics)에서 낸다. 씬에 서버 틱을 알리는 틱이 있으면(`ControlSystem::getServerTickSource`) 그것을 선행 조건으로 걸어
      *          같은 프레임에 알린 틱을 읽는다 — 예전에는 알리는 쪽이 씬의 바닥을 모두 돌며 칸마다 차이를 써 넣어(틱 안 씬 순회) 바닥 틱과 겹쳤고 프레임 차이가 순서에 달렸다.
      *          선행 조건은 알리는 쪽이 생긴 뒤 첫 서브틱이 걸고 다음 프레임부터 든다(틱 중 등록은 틱 뒤로 미뤄진다).
@@ -43,6 +43,10 @@ namespace sw
         /** @brief 자리를 낼 서브틱입니다. */
         static constexpr uint32 kApplySubTickID = 1;
 
+        /** @brief 씬의 조종 틱을 쥡니다(`ControlSystem::holdTick`) — 폰 없는 씬에서도 바닥이 돈다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 조종 틱을 놓습니다. */
+        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 시작 자리를 잡습니다(되돌린 상태가 이미 들고 있으면 그대로). */
         void onBeginPlay() override;
         /** @brief 시작 자리를 버립니다 — 다시 시작하면(풀) 그때 놓인 자리에서 잰다. */
@@ -93,8 +97,6 @@ namespace sw
 
         PROPERTY( Transient )
         SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)
-        PROPERTY( Transient )
-        uint8 _bWarnedNoTick : 1;
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Started", Tooltip = "Runtime" )
         uint8 _bStarted : 1;
     };

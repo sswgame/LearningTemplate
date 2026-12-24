@@ -660,7 +660,6 @@ namespace sw
         , _bSectionsNeedProfiler{ SW_FALSE }
         , _bRunVisibilityRead{ SW_FALSE }
         , _bOffScreenRun{ SW_FALSE }
-        , _bSectionsDrawn{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -930,13 +929,11 @@ namespace sw
 
     void DebugHUDSubsystem::drawSections()
     {
-        const bool bShown = isShown();
-        if ( bShown == false && _bSectionsDrawn == SW_FALSE )
-            return;
+        // HUD 가 꺼져 있어도 지나간다 — `kDrawsWhileHidden` 섹션(디버그 카메라 조작, 내비 표면 걷기)은 그때도 부른다.
+        const bool                     bShown         = isShown();
         Scene* const                   pScene         = engine::findActiveScene();
         DebugDrawQueueSubsystem* const pQueue         = engine::findSubsystem<DebugDrawQueueSubsystem>();
         const bool                     bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;
-        _bSectionsDrawn                               = bShown && bNothingToDraw == false ? SW_TRUE : SW_FALSE;
         if ( bNothingToDraw )
             return;
         refreshSectionCache();
