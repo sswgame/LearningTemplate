@@ -60,8 +60,8 @@ namespace sw
         float32 _fractureStrain{ 300.0f };
         PROPERTY( Category = "Barrel", DisplayName = "Blast Impulse", Min = 0.0, Tooltip = "Impulse given to pieces broken off by the blast", Units = "N*s" )
         float32 _blastImpulse{ 400.0f };
-        PROPERTY( Category = "Barrel", DisplayName = "Blast Wind Speed", Min = 0.0, Units = "m/s",
-                  Tooltip = "Outward speed the blast gives effects, cloth, rigid bodies and characters within the radius (0 = none)" )
+        PROPERTY( Category = "Barrel", DisplayName = "Blast Wind Speed", Units = "m/s",
+                  Tooltip = "Outward speed the blast gives effects, cloth, rigid bodies and characters within the radius (negative pulls inward, 0 = none)" )
         float32 _blastWindSpeed{ 0.0f };
         PROPERTY( RuntimeState, Category = "Barrel", DisplayName = "Damage Taken", Tooltip = "Runtime" )
         float32 _damageTaken{ 0.0f };
